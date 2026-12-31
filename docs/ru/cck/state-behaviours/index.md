@@ -1,6 +1,6 @@
 ---
 title: "Поведения состояний"
-description: "Поведения StateMachineBehaviour для состояний Animator из пакета CCK: Animator Driver, BodyControl и StateMachineCallbackSender, а также общие правила их работы."
+description: "Поведения состояний Animator типа StateMachineBehaviour из CCK: Animator Driver, BodyControl и StateMachineCallbackSender, общие правила их работы."
 tags: [cck, animator, state-behaviours]
 source: "ABI.CCK.Components.AnimatorDriver (Assembly-CSharp.dll)"
 sourceHash: "d201a159476d"

@@ -1,6 +1,6 @@
 ---
 title: "Primer script de Lua"
-description: "Un primer script de Lua para ChilloutVR que escribe \"Hello, world!\" desde un prop, con instrucciones para subirlo, consultar el mensaje en el juego y conocer los conceptos básicos."
+description: "Primer script de Lua en ChilloutVR: imprimir «Hello, world!» desde un prop, subirlo y localizar el mensaje en el juego, con los conceptos básicos."
 tags: [lua, tutorial]
 sourceHash: "2d783b45639c"
 ---

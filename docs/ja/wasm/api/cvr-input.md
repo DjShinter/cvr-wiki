@@ -1,6 +1,6 @@
 ---
 title: CVR の入力
-description: "CVR.CVRInput を使うと、ワールド、プロップ、アバターのスクリプトでローカルプレイヤーの移動や視点操作、ボタンの状態を読み取れます。ワールドスクリプトでは入力を上書きすることもできます。"
+description: "CVR.CVRInput でワールド、プロップ、アバタースクリプトからローカルプレイヤーの移動、視点、ボタンの状態を読み取り、ワールドでは上書きできます。"
 tags: [wasm, api, input]
 source: "CVR.CVRInput (Assembly-CSharp.dll)"
 sourceHash: "88d2cd075136"

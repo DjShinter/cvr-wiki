@@ -1,6 +1,6 @@
 ---
 title: "PlayerAPI"
-description: "Den globala variabeln PlayerAPI och objektet Player ger tillgång till spelarlistor, kärnparametrar och positioner samt den lokala spelarens rörelser, teleportering och IK-styrning."
+description: "PlayerAPI och objektet Player: spelarlistor, kärnparametrarnas värden, positioner samt den lokala spelarens rörelser, teleportering och IK-styrning."
 tags: [lua, api, player]
 source: "ABI_RC.API.Player (Assembly-CSharp.dll)"
 sourceHash: "f0df5179cb61"

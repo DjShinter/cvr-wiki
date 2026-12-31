@@ -1,9 +1,9 @@
 ---
 title: スクリプトからアクセスできるもの
-description: ChilloutVR の WASM スクリプトがワールド、プロップ、アバターで読み取りや変更を行えるオブジェクト、オーナー限定の呼び出し、アクセス拒否時の例外とログ、現行のゲームビルドでのアバターの制約。
+description: "ChilloutVR WASM がワールド、プロップ、アバターで読み取りや変更が可能なオブジェクト、オーナー限定の呼び出し、拒否時の例外を解説します。"
 tags: [wasm, permissions, security]
 source: "WasmScripting.WasmAccessManager (Assembly-CSharp.dll)"
-sourceHash: "ec116a278d1e"
+sourceHash: "e08ab2fd2623"
 ---
 
 スクリプトは参照を取得できるものの大半を読み取れますが、変更できるのはスクリプトが属するコンテンツ内のオブジェクトだけです。また、`Prop.Destroy()` はコンテンツのオーナーのクライアントでのみ動作します。ワールド、プロップ、アバターでどのオブジェクトがスクリプトの属するコンテンツと見なされるか、呼び出しが拒否された場合の動作、アクセス規則に沿ったコードの書き方を説明します。

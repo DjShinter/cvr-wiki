@@ -1,9 +1,9 @@
 ---
 title: "Globale værdier og funktioner"
-description: "Alle de globale værdier og funktioner, et Lua-script i ChilloutVR starter med: require, hjælpefunktioner, kontekstflag, scriptets egne objekter, Bound Objects, spillets API'er og standardbiblioteket."
+description: "Globale værdier og funktioner ved Lua-scriptstart i ChilloutVR: require, hjælpefunktioner, kontekstflag, Bound Objects, spil-API'er og standardbibliotek."
 tags: [lua, api, globals]
 source: "ABI.Scripting.CVRSTL.Client.LuaScriptFactory (Assembly-CSharp.dll)"
-sourceHash: "abab6e93d630"
+sourceHash: "8d13ebf7a767"
 ---
 
 Alle scripts starter med det samme sæt globale værdier og funktioner: `require`, hjælpefunktionerne `cast`, `typeof` og `IsValid`, flag, der fortæller, hvor scriptet kører, scriptets egne `gameObject`, `transform`, `BoundObjects` og `Script`, lokal vedvarende lagring i `Storage` og seks af spillets API-objekter. Undgå at genbruge navnene til dine egne variabler. Alt andet hentes med `require(...)`.

@@ -1,6 +1,6 @@
 ---
 title: OpenFlight 移植版
-description: 将 Mattshark89 为 VRChat 编写的 Udon 脚本 OpenFlight 移植到 CVR WASM，保留飞行模式逻辑，移除依赖手部速度的挥翼升力模型。
+description: "Mattshark89 的 OpenFlight（VRChat Udon）移植到 CVR WASM，保留飞行模式逻辑，移除基于手部速度的挥翼模型。"
 tags: [wasm, ports, udonsharp]
 source: docs/examples/ports/OpenFlight/OpenFlight.cs
 sourceHash: "30be34ef9dd5"

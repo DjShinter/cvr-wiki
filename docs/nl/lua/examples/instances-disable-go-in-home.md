@@ -1,6 +1,6 @@
 ---
 title: "Inactief GameObject in de thuisinstantie"
-description: "Een GameObject in de content verbergen zolang de lokale speler zich in een offline thuisinstantie bevindt, met InstancesAPI.IsHomeInstance en een Bound Object."
+description: "Een GameObject in de content verbergen als de lokale speler in een offline thuisinstantie is, via InstancesAPI.IsHomeInstance en een Bound Object."
 tags: [lua, example]
 sourceHash: "67106baf3dd7"
 ---

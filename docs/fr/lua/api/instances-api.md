@@ -1,6 +1,6 @@
 ---
 title: "InstancesAPI"
-description: "Informations accessibles par la variable globale InstancesAPI, dont le ping, l’état de la connexion, le statut d’instance d’accueil, l’identifiant, le nom et la visibilité de l’instance actuelle."
+description: "Variable globale InstancesAPI : ping, état de connexion, statut d’instance d’accueil, identifiant, nom et visibilité de l’instance actuelle."
 tags: [lua, api, instances]
 source: "ABI_RC.API.InstancesAPI (Assembly-CSharp.dll)"
 sourceHash: "a00b4619659b"

@@ -1,9 +1,9 @@
 ---
 title: Zdarzenia
-description: Wszystkie zdarzenia dostępne dla skryptów WASM w ChilloutVR, ich sygnatury, moment wystąpienia, obsługiwane typy zawartości i klienci, a także niedostępne zdarzenia Unity oraz kolejność wykonywania.
+description: "Wszystkie zdarzenia skryptów WASM w ChilloutVR: sygnatury, moment i miejsce wystąpienia, zdarzenia Unity, które nie występują, i kolejność wykonywania."
 tags: [wasm, events]
 source: "WasmScripting.Enums.ScriptEvent (Assembly-CSharp.dll)"
-sourceHash: "e9b3b6bbe564"
+sourceHash: "7af89165bcaf"
 ---
 
 Skrypt otrzymuje zdarzenie, jeśli zawiera metodę o odpowiedniej nazwie i sygnaturze, podobnie jak Unity wywołuje `Update` w komponencie `MonoBehaviour`. Poniższy wykaz obejmuje wszystkie zdarzenia przekazywane przez grę, warunki ich występowania oraz zdarzenia Unity, które kompilują się, lecz nigdy nie występują w ChilloutVR.

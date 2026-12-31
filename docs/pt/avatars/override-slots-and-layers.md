@@ -1,9 +1,9 @@
 ---
 title: "Slots de substituição e camadas"
-description: "Nomes dos clipes que o jogo substitui para emotes, alternâncias, animações de assento e de morte em combate (Emote1 a Emote8, ToggleDefault a ToggleState7, LocSitting), os nomes exibidos no Quick Menu e as quatro camadas do Animator que o jogo usa."
+description: "Nomes dos clipes substituídos para emotes, alternâncias, assentos e mortes em combate (Emote1 a Emote8, ToggleDefault, LocSitting) e camadas do Animator."
 tags: [avatars, animator, emotes, layers]
 source: "ABI_RC.Core.Util.AnimatorManager.AvatarAnimatorManager (Assembly-CSharp.dll)"
-sourceHash: "b9ef3ab8401c"
+sourceHash: "78ce6c0ae1ce"
 ---
 
 Os emotes, os oito estados de alternância, as animações de assento e a animação de morte em combate funcionam por meio da substituição de clipes no controlador do campo Animation Overrides do [CVR Avatar](/cck/components/cvr-avatar). O jogo identifica cada slot pelo nome de um clipe no controlador em que se baseia o controlador de substituição. Por isso, cada slot só funciona se o controlador base contiver um clipe com exatamente esse nome. O controlador padrão `AvatarAnimator` do CCK contém todos eles.

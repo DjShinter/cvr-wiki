@@ -1,9 +1,9 @@
 ---
 title: Skriptarbete i WASM
-description: Arbetsgången för WASM-skript i ChilloutVR, regler för skriptklasser, anrop mellan skript, skriptkomponenter vid körning, preprocessorsymboler och begränsningar i C# och Unity.
+description: "WASM-skript i ChilloutVR: regler för skriptklasser, anrop mellan skript, tillägg av skript vid körning och C#-funktioner som saknas."
 tags: [wasm, authoring]
 source: "WasmScripting.WasmBehaviour (Assembly-CSharp.dll)"
-sourceHash: "1f767d644438"
+sourceHash: "9c23dab2c3fb"
 ---
 
 Ett WASM-skript är en C#-klass som ärver från `WasmBehaviour` och läggs som en komponent på ett objekt i en värld, prop eller avatar. Skriptet skrivs ungefär som en `MonoBehaviour` i Unity, men kompileringen till en modul som körs i en sandlåda ställer vissa krav. Här beskrivs reglerna och hur flera skript kan samarbeta.

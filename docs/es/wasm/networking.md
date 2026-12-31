@@ -1,9 +1,9 @@
 ---
 title: Comunicación en red
-description: Envío de mensajes binarios entre las copias de un script de mundo, prop o avatar en los clientes de otros jugadores, destinatarios, modos de entrega, límites de tamaño y tasa de envío, elección de autoridad, jugadores que entran más tarde y validación de los datos recibidos.
+description: "Mensajes de bytes entre copias de scripts WASM de CVR en otros clientes: entrega con o sin garantía, límites, autoridad y jugadores que entran más tarde."
 tags: [wasm, networking]
 source: "WasmScripting.WasmNetworkManager (Assembly-CSharp.dll)"
-sourceHash: "435f8db0950c"
+sourceHash: "253f04f45663"
 ---
 
 Cada jugador de una instancia ejecuta su propia copia del script y los cambios que hace cada copia no se comparten automáticamente. `Networking.SendMessage` envía bytes desde una copia a las del mismo script en los clientes de los demás jugadores, y `Networking.OnReceiveMessage` permite recibir los mensajes que envían esas otras copias. El creador decide qué datos enviar, quién controla cada parte del estado y cómo poner al día a los jugadores que entran más tarde. Funciona de la misma manera en mundos, props y avatares, sin necesidad de permisos, con una particularidad para los avatares que se explica en [Scripts de avatar](#avatar-scripts).

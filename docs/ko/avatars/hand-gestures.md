@@ -1,9 +1,9 @@
 ---
 title: "손동작"
-description: "게임이 GestureLeft와 GestureRight에 쓰는 값, VR 컨트롤러 종류별 및 데스크톱과 게임패드에서의 입력 방법, Lookalike에 손동작이 표시되는 방식을 설명합니다."
+description: "GestureLeft와 GestureRight 값, VR 컨트롤러별, 데스크톱, 게임패드 입력 방식과 Lookalike의 손 표시를 설명합니다."
 tags: [avatars, animator, gestures, input]
 source: "ABI_RC.Systems.InputManagement.XR.CVRXRModule (Assembly-CSharp.dll)"
-sourceHash: "f4b47bdb845b"
+sourceHash: "51173e6f70c1"
 ---
 
 게임은 양손의 손동작을 각각 `GestureLeft`와 `GestureRight`에 `-1`부터 `6`까지의 부동 소수점 값으로 기록합니다. `-1`은 손을 편 상태, `0`은 중립이고, `0`부터 `1`까지는 주먹을 쥔 정도를 연속적인 값으로 나타냅니다. `2`부터 `6`까지는 차례로 엄지 세우기, 손가락 권총, 검지로 가리키기, 브이, 록앤롤에 해당합니다. 각 값에 대응하는 버튼 입력이나 손가락 굽힘은 컨트롤러 종류에 따라 다릅니다.

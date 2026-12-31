@@ -1,9 +1,9 @@
 ---
 title: Ereignisse
-description: Alle Ereignisse für WASM-Skripte in ChilloutVR mit Signatur, Auslösezeitpunkt, betroffenen Clients und Inhaltstypen sowie nicht ausgelöste Unity-Ereignisse und die Ausführungsreihenfolge.
+description: "Alle Ereignisse für ChilloutVR-WASM-Skripte: Signaturen, wann und wo sie ausgelöst werden, nie ausgelöste Unity-Ereignisse und Ausführungsreihenfolge."
 tags: [wasm, events]
 source: "WasmScripting.Enums.ScriptEvent (Assembly-CSharp.dll)"
-sourceHash: "e9b3b6bbe564"
+sourceHash: "7af89165bcaf"
 ---
 
 Ein Skript empfängt ein Ereignis über eine Methode mit dem Namen und der Signatur des Ereignisses, so wie Unity `Update` eines `MonoBehaviour` aufruft. Diese Seite führt alle Ereignisse auf, die das Spiel auslöst, und beschreibt, wann und unter welchen Bedingungen sie auftreten. Sie enthält auch die Unity-Ereignisse, deren Methoden sich zwar kompilieren lassen, in ChilloutVR aber nie ausgeführt werden.

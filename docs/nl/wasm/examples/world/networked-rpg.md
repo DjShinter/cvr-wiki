@@ -1,9 +1,9 @@
 ---
 title: RPG met netwerksynchronisatie
-description: Een RPG voor meerdere spelers in een wereld waarin de speler met het laagste netwerk-ID de groep beheert. Groepsleden verdienen XP, stijgen in niveau en zien elkaars statistieken via een gesynchroniseerde momentopname.
+description: "Multiplayer-RPG voor werelden: de speler met het laagste netwerk-ID leidt de groep. Leden verdienen XP, stijgen in niveau en zien elkaars statistieken."
 tags: [wasm, examples, world, game, rpg, networking]
 source: docs/examples/world/NetworkedRpg.cs
-sourceHash: "597ec4b47e64"
+sourceHash: "24d9ba3af489"
 ---
 
 Dit is de multiplayerversie van de [RPG](rpg.md), waarin maximaal 64 spelers samen een groep vormen in een wereld. Eén speler beheert de gedeelde speltoestand (`List<PartyMember>`) en verwerkt elke actie. De overige spelers sturen verzoeken met `MSG_ATTACK`, `MSG_REST` of `MSG_JOIN_REQUEST`. De beslissende client controleert de verzoeken, voert de acties uit en verstuurt een volledige momentopname naar iedereen. De speler met het laagste netwerk-ID bepaalt de speltoestand. Elke client zoekt die speler zelf op via `Player.GetAllPlayers()`. De toestand blijft alleen in het geheugen bewaard zolang iemand met de laatste momentopname in de instantie aanwezig is. Zodra iedereen vertrekt, gaat die toestand verloren. Voeg permanente opslag via `FileStorage` toe als de speltoestand langer bewaard moet blijven. Het script gebruikt `LocalPlayer.PlayerObject`, `Player.GetAllPlayers()` en `Networking` en is bedoeld voor een wereld.

@@ -1,6 +1,6 @@
 ---
 title: "Deaktivierung eines GameObjects in der Heimatinstanz"
-description: "Ein GameObject des eigenen Inhalts mit InstancesAPI.IsHomeInstance und einem Bound Object ausblenden, solange sich der lokale Spieler in einer Offline-Heimatinstanz befindet."
+description: "Ein eigenes GameObject mit InstancesAPI.IsHomeInstance und einem Bound Object ausblenden, solange der lokale Spieler in einer Offline-Heimatinstanz ist."
 tags: [lua, example]
 sourceHash: "67106baf3dd7"
 ---

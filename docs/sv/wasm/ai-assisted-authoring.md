@@ -1,8 +1,8 @@
 ---
 title: "AI-stöd för WASM-skript"
-description: "Så används Claude, Gemini, ChatGPT eller en lokal Ollama-modell för att skriva WASM-skript som går att kompilera och köra i CVR, med sandlådans regler, en färdig systemprompt och en checklista för resultatet."
+description: "Claude, Gemini, ChatGPT och lokala modeller för WASM-skript som kan kompileras och köras i ChilloutVR: sandlådans regler, systemprompt och checklista."
 tags: [wasm, ai, authoring]
-sourceHash: "db772a7784b9"
+sourceHash: "9bedf9135059"
 ---
 
 AI-assistenter kan skriva WASM-skript för CVR när de från början får tydliga uppgifter om vad sandlådan tillåter. Ge assistenten systemprompten och översikten över CVR:s egna API nedan och kontrollera sedan resultatet mot checklistan längre ned. De flesta fel i AI-genererade skript beror på ett fåtal saker, som att `[ExternallyVisible]` saknas, att assistenten utgår från VRChat eller att prop- och avatarskript gör anrop som bara fungerar i världar.

@@ -1,9 +1,9 @@
 ---
 title: Атрибуты скриптов WASM
-description: Атрибуты C# в скриптах WASM для ChilloutVR, сохранение значений полей, вызов методов кнопками и совместимость атрибутов Unity со сборкой.
+description: "Атрибуты C# в скриптах WASM для ChilloutVR: какие поля получает скрипт, какие методы вызываются кнопками и какие атрибуты нарушают сборку."
 tags: [wasm, api, attributes]
 source: "WasmScripting.WasmSerializedAttribute (Assembly-CSharp.dll)"
-sourceHash: "e26fb788037a"
+sourceHash: "34a4c0f9f1b7"
 ---
 
 Атрибуты скрипта WASM определяют, какие значения полей из окна Inspector попадут в скрипт в игре и какие методы можно вызвать кнопкой или другим событием UnityEvent. В CVR для этого предусмотрены атрибуты `[WasmSerialized]`, `[NonWasmSerialized]` и `[ExternallyVisible]` в пространстве имён `WasmScripting`. Некоторые атрибуты Unity тоже работают, а несколько распространённых атрибутов приводят к ошибкам сборки.

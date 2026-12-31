@@ -1,6 +1,6 @@
 ---
 title: "API компонента CVR Lua Client Behaviour"
-description: "Члены глобального объекта Script (CVRLuaClientBehaviour) для идентификации и остановки скрипта, чтения глобальных переменных и вызова глобальных функций другого скрипта."
+description: "Члены глобального объекта Script (CVRLuaClientBehaviour): идентификация и остановка скрипта, чтение и вызов глобальных имён другого скрипта."
 tags: [lua, api]
 source: "ABI.CCK.Components.CVRLuaClientBehaviour (Assembly-CSharp.dll)"
 sourceHash: "2b20db67a9ba"

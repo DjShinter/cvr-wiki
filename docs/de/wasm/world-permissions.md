@@ -1,9 +1,9 @@
 ---
 title: Weltberechtigungen
-description: Optionale Berechtigungen für Weltskripte (echte Benutzer-IDs, Dateispeicher und dessen Speicherkontingent, Lesen eigener Dateien), die Anzeige für Spieler und die Verarbeitung ihrer Entscheidung im Skript.
+description: "Optionale Weltberechtigungen abfragen (echte Benutzer-IDs, Dateispeicher, eigene Dateien): Anzeige für Spieler und Verarbeitung der Antwort im Skript."
 tags: [wasm, permissions, world]
 source: "WasmScripting.WorldPermissionsManager (Assembly-CSharp.dll)"
-sourceHash: "1533bfa29b42"
+sourceHash: "6c3a99053c37"
 ---
 
 Ein Weltskript kann beim Spieler optionale Berechtigungen anfordern, um die echten Benutzer-IDs der Spieler abzurufen, Dateispeicher mit einem Speicherkontingent zu nutzen oder Dateien zu lesen, die der Spieler im Speicherordner der Welt abgelegt hat. Die Anfrage erfolgt über `WorldPermissions.Request`. Der Spieler trifft seine Entscheidung auf einer Seite im Quick Menu, und das Skript erhält die Antwort über `OnWorldPermissionsChanged`. Nur Weltskripte können diese Berechtigungen anfordern. Die Welt sollte auch dann weiter funktionieren, wenn der Spieler die Freigabe verweigert.

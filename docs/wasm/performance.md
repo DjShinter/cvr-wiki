@@ -1,6 +1,6 @@
 ---
 title: Performance
-description: "Keep CVR WASM scripts fast: what a call into the game costs, caching and batching, keeping allocations out of per-frame code, which events cost something every frame, and how to measure."
+description: "Keep ChilloutVR WASM scripts fast: what a call into the game costs, caching and batching, avoiding per-frame allocations and how to measure."
 tags: [wasm, performance]
 ---
 

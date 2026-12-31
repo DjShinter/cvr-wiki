@@ -1,9 +1,9 @@
 ---
 title: "동적 물리, Dynamic Bones, Magica Cloth와 바람"
-description: "현재 게임에서 아바타와 프롭의 보조 움직임을 처리하는 방식과 Dynamic Bones, Magica Cloth 1과 2, 상호 충돌, 바람 영역, 중력 동기화, 텔레포트 시 초기화 및 관련 콘텐츠 필터를 설명합니다."
+description: "아바타와 프롭의 Dynamic Bones, Magica Cloth 1과 2, 바람 영역 동작: 상호 충돌, 중력 동기화, 텔레포트, 필터."
 tags: [avatars, props, dynamics, magica-cloth, dynamic-bones, wind, runtime]
 source: "ABI_RC.Core.Player.CVRDynamicsManager (Assembly-CSharp.dll)"
-sourceHash: "f9a1d757d40c"
+sourceHash: "e823aa84bea6"
 ---
 
 보조 움직임은 머리카락, 꼬리, 귀, 치마, 천 등 자연스럽게 흔들리고 출렁이거나 펄럭이는 움직임을 말합니다. ChilloutVR에서는 Dynamic Bones, Magica Cloth 1, Magica Cloth 2의 세 시스템으로 이를 구현합니다. 아바타와 프롭을 로드한 뒤 게임이 어떤 컬링 설정을 덮어쓰는지, 다른 플레이어의 손이 동적 물리 대상과 어떻게 접촉하는지, 바람과 중력이 어떻게 적용되는지, 아바타를 보는 플레이어의 콘텐츠 필터가 무엇을 제거하는지 설명합니다.

@@ -1,9 +1,9 @@
 ---
 title: Verdenstillatelser
-description: Tilleggstillatelser som verdensskript kan be spilleren om (faktiske bruker-ID-er, fillagring med lagringskvote og lesing av spillerens egne filer), hva spilleren ser, og hvordan skriptet mottar og håndterer svaret.
+description: "Be spilleren om valgfrie tillatelser for verdensskript (faktiske bruker-ID-er, fillagring, egne filer), hva spilleren ser og hvordan svaret håndteres."
 tags: [wasm, permissions, world]
 source: "WasmScripting.WorldPermissionsManager (Assembly-CSharp.dll)"
-sourceHash: "1533bfa29b42"
+sourceHash: "6c3a99053c37"
 ---
 
 Et verdensskript kan be spilleren om noen tilleggstillatelser for å lese spillernes faktiske bruker-ID-er, lagre filer innenfor en lagringskvote og lese filer spilleren har lagt i verdenens lagringsmappe. Skriptet ber om tillatelsene med `WorldPermissions.Request`, spilleren velger på en side i Quick Menu, og skriptet mottar svaret i `OnWorldPermissionsChanged`. Bare verdensskript kan be om tillatelsene, og verdenen bør også fungere hvis spilleren avslår.

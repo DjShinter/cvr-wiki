@@ -1,9 +1,9 @@
 ---
 title: "Globale variabelen"
-description: "De globale variabelen die bij de start van elk Lua-script in ChilloutVR beschikbaar zijn, waaronder require, hulpfuncties, contextvlaggen, scriptobjecten, Bound Objects, API's van het spel en de standaardbibliotheek."
+description: "Alle globale variabelen bij de start van ChilloutVR Lua-scripts: require, hulpfuncties, contextvlaggen, Bound Objects, spel-API's en standaardbibliotheek."
 tags: [lua, api, globals]
 source: "ABI.Scripting.CVRSTL.Client.LuaScriptFactory (Assembly-CSharp.dll)"
-sourceHash: "abab6e93d630"
+sourceHash: "8d13ebf7a767"
 ---
 
 Elk script begint met dezelfde globale variabelen, waaronder `require`, de hulpfuncties `cast`, `typeof` en `IsValid`, vlaggen die aangeven waar het script draait, de eigen objecten `gameObject`, `transform`, `BoundObjects` en `Script`, permanente lokale opslag via `Storage` en zes API-objecten van het spel. Gebruik deze namen niet voor zelf gedefinieerde variabelen. Voor alles daarbuiten is `require(...)` nodig.

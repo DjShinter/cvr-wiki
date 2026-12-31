@@ -1,6 +1,6 @@
 ---
 title: "State behaviours"
-description: "De StateMachineBehaviours van de CCK voor Animator-toestanden: Animator Driver, BodyControl en StateMachineCallbackSender, met de regels die voor alle drie gelden."
+description: "De StateMachineBehaviours van de CCK voor Animator-toestanden: Animator Driver, BodyControl en StateMachineCallbackSender en hun gezamenlijke regels."
 tags: [cck, animator, state-behaviours]
 source: "ABI.CCK.Components.AnimatorDriver (Assembly-CSharp.dll)"
 sourceHash: "d201a159476d"

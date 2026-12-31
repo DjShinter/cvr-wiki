@@ -1,6 +1,6 @@
 ---
 title: "السياق والأذونات"
-description: "اللاعبون الذين يشغّلون نصوص Lua البرمجية في ChilloutVR، وما يمكن للنصوص قراءته وتعديله في الأفاتارات والعناصر القابلة للاستدعاء والعوالم، والأخطاء الناتجة عن الاستدعاءات غير المسموح بها."
+description: "اللاعبون الذين يشغّلون نص Lua في ChilloutVR، وما يقرأه ويعدّله في الأفاتارات والعناصر القابلة للاستدعاء والعوالم، وأخطاء الاستدعاءات غير المسموح بها."
 tags: [lua, permissions, security]
 source: "ABI.CCK.Components.CVRLuaClientBehaviour (Assembly-CSharp.dll)"
 sourceHash: "fbaf00101ae7"

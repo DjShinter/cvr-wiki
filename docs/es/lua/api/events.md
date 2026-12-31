@@ -1,9 +1,9 @@
 ---
 title: "Eventos"
-description: "Funciones que el juego invoca en un script de Lua de ChilloutVR: eventos de Unity y del juego, cuándo se ejecutan, sus límites de tiempo y las consecuencias de un error."
+description: "Funciones que invoca ChilloutVR en Lua: eventos de Unity y del juego, cuándo se ejecutan, límites de tiempo y consecuencias de un error."
 tags: [lua, api, events]
 source: "ABI.CCK.Components.CVRLuaClientBehaviour (Assembly-CSharp.dll)"
-sourceHash: "daa88b16b4de"
+sourceHash: "0a7d68525a41"
 ---
 
 Para responder a un evento, basta con definir una función global con su nombre. El juego la invoca cuando se produce el evento. Hay dos grupos: los eventos de Unity, como `Start`, `Update` y los callbacks de colisiones y activadores, que proceden del propio componente `CVR Lua ClientBehaviour`, y los eventos del juego relacionados con jugadores, avatares, props, la conexión con la instancia y los cambios de modo de VR.

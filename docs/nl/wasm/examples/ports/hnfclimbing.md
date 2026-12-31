@@ -1,6 +1,6 @@
 ---
 title: HnFClimbing-port
-description: Een port van HnFClimbing van HeroesNFools (VRChat Udon) naar CVR WASM, waarmee spelers kunnen klimmen door zich vast te grijpen via de assen voor de greepknoppen in CVRInput en het kijkpunt.
+description: "Port van HeroesNFools' HnFClimbing (VRChat Udon) naar CVR WASM: klimmen door vastgrijpen via CVRInput-assen voor greepknoppen en kijkpunt van het hoofd."
 tags: [wasm, ports, udonsharp]
 source: docs/examples/ports/HnFClimbing/HnFClimbing.cs
 sourceHash: "6dd076a053da"

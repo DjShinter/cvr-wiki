@@ -1,6 +1,6 @@
 ---
 title: CVR-invoer
-description: "Met CVR.CVRInput kunnen wereldscripts, propscripts en avatarscripts de bewegingsinvoer, kijkinvoer en knopstatus van de lokale speler uitlezen. Wereldscripts kunnen de invoer ook overschrijven."
+description: "CVR.CVRInput leest bewegings- en kijkinvoer en knopstatus van de lokale speler in wereld-, prop- en avatarscripts. Wereldscripts kunnen die overschrijven."
 tags: [wasm, api, input]
 source: "CVR.CVRInput (Assembly-CSharp.dll)"
 sourceHash: "88d2cd075136"

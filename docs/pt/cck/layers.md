@@ -1,9 +1,9 @@
 ---
 title: "Camadas"
-description: "Camadas do Unity reservadas pelo ChilloutVR, camadas permitidas em props, tratamento das camadas reservadas ao carregar mundos, matriz de colisão e camada exclusiva da câmera."
+description: "Camadas do Unity reservadas pelo ChilloutVR, as permitidas em props, camadas reservadas ao carregar mundos, matriz de colisão e camada exclusiva da câmera."
 tags: [cck, layers, worlds, props, avatars, physics]
 source: "ABI_RC.Core.CVRLayers (Assembly-CSharp.dll)"
-sourceHash: "085a62459203"
+sourceHash: "f53dd2440fa2"
 ---
 
 O ChilloutVR atribui uma função fixa à maioria das 32 camadas do Unity e transfere objetos que ocupam camadas não permitidas para o tipo de conteúdo em questão. Essas regras são importantes na configuração de colisões em mundos, de barreiras que só bloqueiam jogadores, de props que precisam permanecer em uma camada especial e de objetos que só devem aparecer na câmera portátil.

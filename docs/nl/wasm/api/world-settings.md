@@ -1,9 +1,9 @@
 ---
 title: Wereldinstellingen
-description: "Met CVR.WorldSettings kan een wereldscript props of andere spelers voor de lokale speler verbergen, bijvoorbeeld tijdens een voorstelling of in een stilteruimte. Deze pagina beschrijft wat de speler daarvan merkt."
+description: "CVR.WorldSettings laat een wereldscript props of andere spelers lokaal verbergen voor een voorstelling of stilteruimte, met uitleg over wat de speler ziet."
 tags: [wasm, api, world]
 source: "CVR.WorldSettings (Assembly-CSharp.dll)"
-sourceHash: "514182765e19"
+sourceHash: "1ab004f43061"
 ---
 
 Met `CVR.WorldSettings` kan een wereldscript props of andere spelers voor de lokale speler verbergen, bijvoorbeeld in een bioscoopzaal, tijdens een voorstelling of bij een puzzel die alleen moet worden opgelost. Beide aanroepen hebben alleen invloed op wat op die ene client zichtbaar is en werken uitsluitend in wereldscripts.

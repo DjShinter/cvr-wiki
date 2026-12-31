@@ -1,6 +1,6 @@
 ---
 title: "BodyControl"
-description: "Tillståndsbeteende som aktiverar eller inaktiverar den lokala spelarens IK för huvud, bäcken, armar, ben och förflyttning vid inträde i eller utträde ur ett Animator-tillstånd."
+description: "Tillståndsbeteende som växlar den lokala spelarens IK för huvud, bäcken, armar, ben och förflyttning vid inträde i eller utträde ur Animator-tillstånd."
 tags: [cck, animator, state-behaviours, ik, avatars]
 source: "ABI.CCK.Components.BodyControl (Assembly-CSharp.dll)"
 sourceHash: "8a8d6f8807b1"

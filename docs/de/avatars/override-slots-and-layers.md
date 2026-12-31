@@ -1,9 +1,9 @@
 ---
 title: "Override-Slots und Layer"
-description: "Clipnamen für den Austausch von Emotes, Toggles, Sitzanimationen und der Todesanimation im Kampfsystem (Emote1 bis Emote8, ToggleDefault bis ToggleState7, LocSitting), ihre Beschriftung im Quick Menu und die vier vom Spiel verwendeten Animator-Layer."
+description: "Clipnamen für Emotes, Toggles, Sitze und Kampftod (Emote1 bis Emote8, ToggleDefault, LocSitting), die ChilloutVR austauscht, und genutzte Animator-Layer."
 tags: [avatars, animator, emotes, layers]
 source: "ABI_RC.Core.Util.AnimatorManager.AvatarAnimatorManager (Assembly-CSharp.dll)"
-sourceHash: "b9ef3ab8401c"
+sourceHash: "78ce6c0ae1ce"
 ---
 
 Emotes, die acht Toggle-Zustände, Sitzanimationen und die Todesanimation im Kampfsystem funktionieren über den Austausch von Clips im Controller unter Animation Overrides der Komponente [CVR Avatar](/cck/components/cvr-avatar). Das Spiel identifiziert jeden Slot anhand eines Clipnamens im Controller, der dem Override Controller zugrunde liegt. Der Slot funktioniert daher nur, wenn dieser Basis-Controller einen Clip mit genau diesem Namen enthält. Der Standard-Controller `AvatarAnimator` des CCK enthält alle erforderlichen Clips.

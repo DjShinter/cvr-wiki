@@ -1,9 +1,9 @@
 ---
 title: "Sallitut komponentit"
-description: "Nykyisessä buildissa avatareissa, propeissa ja maailmoissa sallitut Unityn, kolmansien osapuolten ja CCK:n komponentit, säilyvät Unity Event- ja animaatiotapahtumakutsut sekä muiden komponenttien käsittely."
+description: "Avatareissa, propeissa ja maailmoissa sallitut Unityn, kolmansien osapuolten ja CCK:n komponentit, säilyvät Unity Event -kutsut ja muiden käsittely."
 tags: [cck, avatars, props, worlds, components, unity-events, reference]
 source: "ABI_RC.Core.Util.ContentFiltering.ContentProfiles (Assembly-CSharp.dll)"
-sourceHash: "d5c72fa6b23c"
+sourceHash: "0dc3fc3a954d"
 ---
 
 Pelillä on kullekin sisältötyypille oma sallittujen komponenttityyppien luettelo. Sisältöä ladattaessa peli tuhoaa kaikki luettelon ulkopuoliset komponentit. Tarkista tältä sivulta, miksi editorissa toimiva komponentti puuttuu pelistä, tai varmista ennen propin tai avatarin rakentamista, ettei tarvittava komponentti ole sallittu vain maailmoissa.

@@ -1,6 +1,6 @@
 ---
 title: "状态行为"
-description: "CCK 为 Animator 状态提供的 StateMachineBehaviours，包括 Animator Driver、BodyControl 和 StateMachineCallbackSender，以及三者共用的规则。"
+description: "CCK Animator 状态行为：Animator Driver、BodyControl、StateMachineCallbackSender 及共用规则。"
 tags: [cck, animator, state-behaviours]
 source: "ABI.CCK.Components.AnimatorDriver (Assembly-CSharp.dll)"
 sourceHash: "d201a159476d"

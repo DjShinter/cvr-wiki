@@ -1,9 +1,9 @@
 ---
 title: 编写 WASM 脚本
-description: ChilloutVR WASM 脚本的编写方法、脚本类的规则、脚本间的查找与调用、运行时添加脚本、编译常量，以及不可用的 C# 和 Unity 功能。
+description: "ChilloutVR WASM 脚本编写方法：所有脚本类遵循的规则、脚本间调用、运行时添加脚本及不可用的 C# 功能。"
 tags: [wasm, authoring]
 source: "WasmScripting.WasmBehaviour (Assembly-CSharp.dll)"
-sourceHash: "1f767d644438"
+sourceHash: "9c23dab2c3fb"
 ---
 
 WASM 脚本是继承自 `WasmBehaviour` 的 C# 类，以组件的形式添加到世界、道具或 avatar 中的对象上。编写方式与 Unity 的 `MonoBehaviour` 类似，但脚本需要编译为在沙箱中运行的模块，因此有几项额外规则。本页介绍这些规则以及多个脚本协作的方式。

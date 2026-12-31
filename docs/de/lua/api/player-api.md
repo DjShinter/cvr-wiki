@@ -1,6 +1,6 @@
 ---
 title: "PlayerAPI"
-description: "Die globale Variable PlayerAPI und das Player-Objekt liefern Spielerlisten, Kernparameter des Animators und Positionen. Beim lokalen Spieler lassen sich Bewegung, Teleportation und IK steuern."
+description: "PlayerAPI und Player-Objekt: Spielerlisten, Animator-Kernparameter, Positionen sowie Bewegung, Teleportation und IK-Steuerung des lokalen Spielers."
 tags: [lua, api, player]
 source: "ABI_RC.API.Player (Assembly-CSharp.dll)"
 sourceHash: "f0df5179cb61"

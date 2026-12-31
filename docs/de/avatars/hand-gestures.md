@@ -1,9 +1,9 @@
 ---
 title: "Handgesten"
-description: "Die Werte, die das Spiel in GestureLeft und GestureRight setzt, die Gestensteuerung je nach VR-Controller sowie im Desktop-Modus und per Gamepad und die Darstellung der Hände bei Lookalikes."
+description: "Werte von GestureLeft und GestureRight in ChilloutVR: Gesten je nach VR-Controller, im Desktop-Modus und per Gamepad sowie Handdarstellung bei Lookalikes."
 tags: [avatars, animator, gestures, input]
 source: "ABI_RC.Systems.InputManagement.XR.CVRXRModule (Assembly-CSharp.dll)"
-sourceHash: "f4b47bdb845b"
+sourceHash: "51173e6f70c1"
 ---
 
 Das Spiel setzt die Geste der jeweiligen Hand in `GestureLeft` und `GestureRight` als Float-Wert zwischen `-1` und `6`. Dabei steht `-1` für die offene Hand, `0` für die neutrale Handhaltung und der Bereich von `0` bis `1` für das stufenlose Schließen der Faust. Die Werte `2` bis `6` stehen für Daumen hoch, Fingerpistole, Zeigegeste, Victory-Zeichen und Rock-and-Roll-Zeichen. Welche Tastenbetätigungen oder Fingerbeugungen zu den jeweiligen Werten führen, hängt vom Controller-Typ ab.

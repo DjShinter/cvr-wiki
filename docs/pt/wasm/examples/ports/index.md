@@ -1,6 +1,6 @@
 ---
 title: Adaptações de UdonSharp
-description: Cinco pacotes UdonSharp da comunidade do VRChat adaptados para scripts CVR WASM, com observações sobre os recursos aproveitados e as mudanças necessárias em cada um.
+description: "Cinco pacotes UdonSharp da comunidade do VRChat adaptados para CVR WASM, com observações sobre o que foi aproveitado e o que mudou em cada um."
 tags: [wasm, ports, udonsharp, examples]
 sourceHash: "bc40654b6ced"
 ---

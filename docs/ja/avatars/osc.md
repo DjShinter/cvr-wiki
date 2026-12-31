@@ -1,9 +1,9 @@
 ---
 title: "OSC と OSCQuery"
-description: "現行の ChilloutVR が送受信するすべての OSC アドレス（アバターパラメーター、アバターとプロファイルの切り替え、目の高さ、入力、ChatBox、フェイストラッキング）に加え、ポート、起動引数、OSCQuery、ログの出力例、簡単なサンプルを解説します。"
+description: "OSC 全送受信アドレス、アバターパラメーター、アバター変更、入力、ChatBox、フェイストラッキング、ポート、OSCQuery を解説します。"
 tags: [avatars, osc, oscquery, input, chatbox]
 source: "ABI_RC.Systems.OSC.OSCServer (Assembly-CSharp.dll)"
-sourceHash: "8b183c152b8c"
+sourceHash: "6c745cd2124d"
 ---
 
 ChilloutVR には小規模な OSC サーバーがあり、PC 上の外部プログラムからアバターのパラメーターや切り替え、プレイヤーの移動、ChatBox への入力を操作できます。ゲームからもアバターのパラメーター値が外部プログラムに送られます。フェイストラッキング、心拍数、音楽の視覚化、コントローラーアプリといった OSC ツールに対応するアバターや、ツール自体を制作するときに使います。フェイストラッキングのパラメーター名と blob の詳細は [OSC フェイストラッキング](/avatars/osc-face-tracking/) で解説しています。

@@ -1,6 +1,6 @@
 ---
 title: "Desactivación de un GameObject en la instancia de inicio"
-description: "Cómo ocultar un GameObject del contenido cuando el jugador local está en una instancia de inicio sin conexión, mediante InstancesAPI.IsHomeInstance y un Bound Object."
+description: "Ocultar un GameObject del contenido si el jugador local está en una instancia de inicio sin conexión, con InstancesAPI.IsHomeInstance y un Bound Object."
 tags: [lua, example]
 sourceHash: "67106baf3dd7"
 ---

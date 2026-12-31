@@ -1,9 +1,9 @@
 ---
 title: Sieciowe RPG
-description: Wieloosobowe RPG w świecie, w którym drużyną zarządza gracz o najniższym identyfikatorze sieciowym, a jej członkowie zdobywają XP, awansują na kolejne poziomy i widzą wzajemnie swoje statystyki dzięki synchronizacji migawek stanu.
+description: "Wieloosobowe RPG w świecie: gracz o najniższym identyfikatorze sieciowym zarządza drużyną. Członkowie zdobywają XP, awansują i widzą wzajemne statystyki."
 tags: [wasm, examples, world, game, rpg, networking]
 source: docs/examples/world/NetworkedRpg.cs
-sourceHash: "597ec4b47e64"
+sourceHash: "24d9ba3af489"
 ---
 
 W wieloosobowej wersji [RPG](rpg.md) do wspólnej drużyny w świecie może należeć maksymalnie 64 graczy. Jeden z nich zarządza drużyną, przechowuje jej obowiązujący stan (`List<PartyMember>`) i obsługuje każdą akcję. Pozostali gracze wysyłają żądania `MSG_ATTACK`, `MSG_REST` lub `MSG_JOIN_REQUEST`, a gracz zarządzający stanem weryfikuje je, wprowadza wynikające z nich zmiany i rozsyła pełną migawkę stanu. Rolę tę pełni gracz o najniższym identyfikatorze sieciowym, którego każdy klient sam wybiera na podstawie listy `Player.GetAllPlayers()`. Stan pozostaje tylko w pamięci, więc zachowuje się go, dopóki w instancji przebywa ktoś z ostatnią migawką. Przepada, gdy wszyscy opuszczą instancję. Aby zachować stan na dłużej, dodaj trwały zapis danych przez `FileStorage`. Skrypt korzysta z `LocalPlayer.PlayerObject`, `Player.GetAllPlayers()` i `Networking` i jest przeznaczony do użycia w świecie.

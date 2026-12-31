@@ -1,6 +1,6 @@
 ---
 title: "PlayerAPI"
-description: "Den globale værdi PlayerAPI og objektet Player giver adgang til spillerlister, kerneparametre og positioner samt bevægelse, teleportering og IK-styring for den lokale spiller."
+description: "PlayerAPI og objektet Player: spillerlister, Animator-kerneparametre og positioner samt bevægelse, teleportering og IK-styring for den lokale spiller."
 tags: [lua, api, player]
 source: "ABI_RC.API.Player (Assembly-CSharp.dll)"
 sourceHash: "f0df5179cb61"

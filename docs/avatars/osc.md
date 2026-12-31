@@ -1,6 +1,6 @@
 ---
 title: "OSC and OSCQuery"
-description: "Every OSC address ChilloutVR listens on and sends in the current game build: avatar parameters, avatar and profile change, eye height, input, ChatBox and face tracking, plus ports, launch arguments, OSCQuery, log lines and a small example."
+description: "Every OSC address ChilloutVR listens on and sends: avatar parameters, avatar changes, input, ChatBox and face tracking, plus ports and OSCQuery."
 tags: [avatars, osc, oscquery, input, chatbox]
 source: "ABI_RC.Systems.OSC.OSCServer (Assembly-CSharp.dll)"
 ---

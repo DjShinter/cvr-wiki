@@ -1,9 +1,9 @@
 ---
 title: Skriptin käyttöoikeudet
-description: Mitä objekteja ChilloutVR:n WASM-skripti saa lukea ja muuttaa maailmoissa, propeissa ja avatareissa, omistajalle rajattu kutsu, hylätyn kutsun poikkeus ja lokirivi sekä nykyisen pelibuildin avatarirajoitukset.
+description: "WASM-skriptin luku- ja muokkausoikeudet ChilloutVR:n maailmoissa, propeissa ja avatareissa, vain omistajalle sallittu kutsu ja estetyn kutsun poikkeus."
 tags: [wasm, permissions, security]
 source: "WasmScripting.WasmAccessManager (Assembly-CSharp.dll)"
-sourceHash: "ec116a278d1e"
+sourceHash: "e08ab2fd2623"
 ---
 
 Skripti saa lukea useimpia objekteja, joihin se saa viitteen, mutta muuttaa vain oman sisältönsä objekteja. Yksi kutsu, `Prop.Destroy()`, toimii vain sisältöä hallitsevassa peliasiakkaassa. Tällä sivulla kuvataan, mikä lasketaan skriptin omaksi sisällöksi maailmoissa, propeissa ja avatareissa, mitä hylätystä kutsusta seuraa ja miten koodissa noudatetaan käyttöoikeuksia.

@@ -1,6 +1,6 @@
 ---
 title: WASM-esimerkit
-description: Kuusi toisiaan täydentävää WASM-esimerkkiä lokituksesta jaettuun tilaan verkossa sekä omat esimerkit avatareille, propeille ja maailmoille ja joukko UdonSharp-sovituksia.
+description: "Kuusi toisiinsa perustuvaa WASM-esimerkkiä lokituksesta jaettuun tilaan verkossa sekä avatarien, propien ja maailmojen esimerkit ja UdonSharp-sovituksia."
 tags: [wasm, examples]
 sourceHash: "3527be6aa954"
 ---

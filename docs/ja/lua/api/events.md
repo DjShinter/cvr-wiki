@@ -1,9 +1,9 @@
 ---
 title: "イベント"
-description: "ChilloutVR の Lua スクリプトでゲームが呼び出す関数について、Unity とゲームのイベント、実行タイミング、制限時間、エラー発生時の動作を説明します。"
+description: "ChilloutVR が Lua スクリプトで呼び出す Unity とゲームのイベント関数、実行タイミング、制限時間、エラー発生時の動作を解説します。"
 tags: [lua, api, events]
 source: "ABI.CCK.Components.CVRLuaClientBehaviour (Assembly-CSharp.dll)"
-sourceHash: "daa88b16b4de"
+sourceHash: "0a7d68525a41"
 ---
 
 処理したいイベントと同じ名前のグローバル関数を定義すると、イベントの発火時にゲームが呼び出します。イベントには 2 種類あります。`Start` や `Update`、衝突やトリガーのコールバックなど、`CVR Lua ClientBehaviour` コンポーネント自体が配信する Unity イベントと、プレイヤー、アバター、プロップ、インスタンスへの接続、VR モードの切り替えに関するゲームイベントです。

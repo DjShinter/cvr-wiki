@@ -1,9 +1,9 @@
 ---
 title: Mga object na maaaring gamitin ng script
-description: Mga object na maaaring basahin at baguhin ng ChilloutVR WASM script sa mga world, prop at avatar, ang tawag na para lamang sa may-ari, ang exception at linya ng log kapag tinanggihan ang tawag, at ang mga limitasyon ng avatar sa kasalukuyang build ng laro.
+description: "Mga object na mababasa at mababago ng WASM script sa ChilloutVR sa world, prop at avatar, tawag para lang sa may-ari at exception sa tinanggihang tawag."
 tags: [wasm, permissions, security]
 source: "WasmScripting.WasmAccessManager (Assembly-CSharp.dll)"
-sourceHash: "ec116a278d1e"
+sourceHash: "e08ab2fd2623"
 ---
 
 Puwedeng basahin ng script ang karamihan sa mga bagay na makukuhanan nito ng reference, pero mga object lamang sa sarili nitong content ang maaari nitong baguhin. May isang tawag, ang `Prop.Destroy()`, na gumagana lamang sa client na may-ari ng content. Ipinapaliwanag dito kung ano ang itinuturing na sariling content sa mga world, prop at avatar, kung ano ang mangyayari kapag tinanggihan ang isang tawag, at kung paano sumulat ng code na sumusunod sa mga patakaran.

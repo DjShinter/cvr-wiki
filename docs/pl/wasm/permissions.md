@@ -1,9 +1,9 @@
 ---
 title: Zakres dostępu skryptu
-description: Które obiekty skrypt WASM w ChilloutVR może odczytywać i zmieniać w światach, propach i avatarach, wywołanie zastrzeżone dla właściciela, wyjątek i wpis w logu przy odmowie dostępu oraz ograniczenia avatarów w obecnym buildzie gry.
+description: "Odczyt i modyfikacja obiektów w skryptach WASM ChilloutVR w światach, propach i avatarach, wywołanie tylko dla właściciela i wyjątek w razie odmowy."
 tags: [wasm, permissions, security]
 source: "WasmScripting.WasmAccessManager (Assembly-CSharp.dll)"
-sourceHash: "ec116a278d1e"
+sourceHash: "e08ab2fd2623"
 ---
 
 Skrypt może odczytywać większość obiektów, do których uzyska referencję, lecz zmieniać może tylko obiekty zawartości, do której sam należy. Jedno wywołanie, `Prop.Destroy()`, działa wyłącznie na kliencie właściciela zawartości. Zakres dostępu zależy od tego, czy skrypt działa w świecie, propie czy avatarze. Poniżej opisano reguły dostępu, skutki odmowy i sposoby pisania kodu zgodnego z tymi regułami.

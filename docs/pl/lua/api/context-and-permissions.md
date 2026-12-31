@@ -1,6 +1,6 @@
 ---
 title: "Kontekst i uprawnienia"
-description: "Gracze uruchamiający skrypty Lua w ChilloutVR, zasady odczytu i zmiany danych na avatarach, propach i w światach oraz błędy przy niedozwolonych wywołaniach."
+description: "Kto uruchamia skrypt Lua w ChilloutVR, co może on odczytywać i zmieniać w avatarach, propach i światach oraz błędy przy niedozwolonych wywołaniach."
 tags: [lua, permissions, security]
 source: "ABI.CCK.Components.CVRLuaClientBehaviour (Assembly-CSharp.dll)"
 sourceHash: "fbaf00101ae7"

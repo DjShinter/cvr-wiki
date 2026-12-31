@@ -1,9 +1,9 @@
 ---
 title: LocalPlayer.CharacterController
-description: "CVR.LocalPlayer.CharacterController dient zum Abfragen und Anpassen der Bewegung des lokalen Spielers, einschließlich Geschwindigkeiten, Reibung, Sprungverhalten, Schwerkraft, Kräften, Teleports und Bewegungssperre, mit allen Signaturen und den von Reset() wiederhergestellten Werten."
+description: "LocalPlayer.CharacterController liest und ändert lokale Spielerbewegung: Tempo, Reibung, Sprünge, Schwerkraft, Kräfte, Teleports, Bewegungssperre."
 tags: [wasm, api, player, movement]
 source: "CVR.LocalPlayer.CharacterController (Assembly-CSharp.dll)"
-sourceHash: "1618d0a92b50"
+sourceHash: "83fdd653a7cc"
 ---
 
 Mit `CVR.LocalPlayer.CharacterController` lässt sich die Bewegung des Spielers am jeweiligen Computer ändern, etwa für Zonen mit geringer Schwerkraft, Sprungplattformen, Geschwindigkeitssteigerungen, Teleports oder angepasstes Schwimm- und Flugverhalten. Die statische Klasse umfasst 138 API-Elemente und wirkt stets auf den lokalen Spieler des Clients, der den Aufruf ausführt.

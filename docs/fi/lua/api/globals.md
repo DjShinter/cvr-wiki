@@ -1,9 +1,9 @@
 ---
 title: "Globaalit muuttujat ja funktiot"
-description: "ChilloutVR:n Lua-skriptin valmiit globaalit muuttujat ja funktiot: require, apufunktiot, kontekstiliput, skriptin omat objektit, Bound Objects, pelin rajapinnat ja vakiokirjasto."
+description: "Lua-skriptin kaikki valmiit globaalit ChilloutVR:ssä: require, apufunktiot, kontekstiliput, Bound Objects, pelin rajapinnat ja vakiokirjasto."
 tags: [lua, api, globals]
 source: "ABI.Scripting.CVRSTL.Client.LuaScriptFactory (Assembly-CSharp.dll)"
-sourceHash: "abab6e93d630"
+sourceHash: "8d13ebf7a767"
 ---
 
 Jokaisella skriptillä on aluksi käytössään samat globaalit muuttujat ja funktiot: `require`, apufunktiot `cast`, `typeof` ja `IsValid`, skriptin suorituspaikan ilmaisevat liput, skriptin omat objektit `gameObject`, `transform`, `BoundObjects` ja `Script`, paikallinen pysyvä tallennus `Storage` sekä kuusi pelin rajapintaobjektia. Älä käytä näitä nimiä omille muuttujille. Muut toiminnot saa käyttöön kutsulla `require(...)`.

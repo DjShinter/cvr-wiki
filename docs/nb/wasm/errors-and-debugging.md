@@ -1,6 +1,6 @@
 ---
 title: Kompileringsfeil og feilsøking
-description: Feil som kan oppstå i et WASM-skript i ChilloutVR, fra validatorens feilkoder til byggefeil i Unity og meldinger i spilloggen, og hvordan du finner årsaken.
+description: "Feil i WASM-skript i ChilloutVR, fra validatorens feilkoder til byggefeil i Unity og logglinjer i spillet, og hvordan årsaken til hver feil finnes."
 tags: [wasm, troubleshooting, validator, debugging, ai]
 source: "WasmScripting.WasmVM (Assembly-CSharp.dll)"
 sourceHash: "a4d470851bbd"

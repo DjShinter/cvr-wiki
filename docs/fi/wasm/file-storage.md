@@ -1,9 +1,9 @@
 ---
 title: Tiedostotallennus
-description: Maailmaskriptin tietojen tallentaminen käyntikertojen välillä, rajapinta, tallennuskiintiö ja sen täyttyminen, tiedostonimien säännöt, nykyisen peliversion erityispiirteet ja tiedostojen sijainti testausta varten.
+description: "ChilloutVR-maailmaskriptin tallennus käyntien välillä: rajapinta, tallennuskiintiö ja sen täyttyminen, tiedostonimien säännöt ja testitiedostojen sijainti."
 tags: [wasm, storage]
 source: "WasmScripting.FileStorageManager (Assembly-CSharp.dll)"
-sourceHash: "7033cfb34f2f"
+sourceHash: "1fc588844907"
 ---
 
 `FileStorage` antaa maailmaskriptille mahdollisuuden tallentaa tiedostoja pelaajan tietokoneelle ja lukea ne myöhemmällä käyntikerralla. Näin voi säilyttää esimerkiksi pelitallennukset, asetukset ja ennätystulokset. Tallennus toimii vain maailmaskripteissä, kun pelaaja on sallinut sen ja tiedot mahtuvat pelaajan valitsemaan kiintiöön. Tiedostot säilyvät kunkin pelaajan omalla tietokoneella, eikä niitä jaeta tai synkronoida. Lähetä muiden pelaajien tarvitsemat tiedot [verkon kautta](networking.md).

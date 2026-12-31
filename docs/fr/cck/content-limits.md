@@ -1,6 +1,6 @@
 ---
 title: "Limites de contenu"
-description: "Limites strictes imposées aux avatars, aux props et aux mondes lors du chargement dans la version actuelle du jeu, avec leurs valeurs et les conséquences d’un dépassement."
+description: "Limites strictes de la version actuelle du jeu au chargement des avatars, props et mondes, leurs valeurs et les conséquences d’un dépassement."
 tags: [cck, avatars, props, worlds, limits, reference]
 source: "ABI_RC.Core.Util.ContentFiltering.ContentFilter (Assembly-CSharp.dll)"
 sourceHash: "1c1a7abab867"

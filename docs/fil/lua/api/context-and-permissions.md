@@ -1,6 +1,6 @@
 ---
 title: "Context at mga Pahintulot"
-description: "Mga manlalarong nagpapatakbo ng Lua script sa ChilloutVR, mga puwedeng basahin at baguhin ng script sa avatar, prop at world, at mga error kapag hindi pinapayagan ang isang tawag."
+description: "Mga manlalarong nagpapatakbo ng Lua script sa ChilloutVR, mga puwedeng basahin at baguhin sa avatar, prop at world, at error sa tawag na hindi pinapayagan."
 tags: [lua, permissions, security]
 source: "ABI.CCK.Components.CVRLuaClientBehaviour (Assembly-CSharp.dll)"
 sourceHash: "fbaf00101ae7"

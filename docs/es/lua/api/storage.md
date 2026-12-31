@@ -1,9 +1,9 @@
 ---
 title: "Storage"
-description: "La variable global Storage ofrece un almacén público en JSON y otro privado cifrado por recurso en el equipo del jugador local, además de acceso de solo lectura a los almacenes públicos de otros recursos."
+description: "Storage de Lua: almacenes público JSON y privado cifrado por contenido en el equipo del jugador, y acceso a almacenes públicos de otros contenidos."
 tags: [lua, api, persistence]
 source: "ABI_RC.Scripting.Persistence.PersistenceCollection (Assembly-CSharp.dll)"
-sourceHash: "3bd1ad1763e7"
+sourceHash: "4e7752838b20"
 ---
 
 `Storage` permite que un script conserve datos entre sesiones, como los ajustes, un récord de puntuación o el progreso en un mundo. `Storage.Public` y `Storage.Private` son almacenes de pares de clave y valor que se guardan en el equipo del jugador local para el avatar, el prop o el mundo correspondiente. Solo el propietario del contenido puede escribir en ellos. No existe un método `Save()`, ya que el juego escribe los cambios en disco de forma automática.

@@ -1,8 +1,8 @@
 ---
 title: "Écriture de scripts assistée par IA"
-description: "Règles du bac à sable, instruction système à copier et vérifications pour obtenir des scripts WASM de CVR qui compilent et fonctionnent en jeu avec Claude, Gemini, ChatGPT ou un modèle Ollama local."
+description: "Scripts WASM ChilloutVR à compiler et exécuter avec Claude, Gemini, ChatGPT ou un modèle local : règles du bac à sable, instruction système et contrôles."
 tags: [wasm, ai, authoring]
-sourceHash: "db772a7784b9"
+sourceHash: "9bedf9135059"
 ---
 
 Les assistants IA peuvent écrire des scripts WASM pour CVR à condition de connaître les possibilités du bac à sable dès le départ. Transmettez à l’assistant l’instruction système et le relevé de l’API propre à CVR qui figurent ci-dessous, puis contrôlez le résultat à l’aide des vérifications en fin de page. La plupart des scripts défectueux présentent les mêmes problèmes : absence de `[ExternallyVisible]`, habitudes héritées de VRChat ou appels réservés aux mondes dans des scripts de props ou d’avatars.

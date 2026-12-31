@@ -1,8 +1,8 @@
 ---
 title: API 约定
-description: ChilloutVR WASM API 的接口形式、CVR 类型的 Get 和 Set 方法、Unity 类型的属性、需要导入的命名空间、列表副本，以及已迁移的接口。
+description: "ChilloutVR WASM API 的形式：CVR 类型的 Get 和 Set 方法、Unity 类型的属性、要导入的命名空间及列表副本。"
 tags: [wasm, api, conventions]
-sourceHash: "2fd8e211de19"
+sourceHash: "e685847facf2"
 ---
 
 WASM API 中的 CVR 类型采用 `Get` 和 `Set` 方法，Unity 类型则保留 Unity 原有的属性。本页介绍这些接口的形式、需要导入的命名空间、与常规 Unity 代码不同的几项行为，以及近期 CCK 版本中发生变化的名称。封闭测试期间 API 仍在调整，如果之前能通过编译的调用突然出现编译错误，可以在本页查找原因。

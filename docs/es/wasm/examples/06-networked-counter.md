@@ -1,9 +1,9 @@
 ---
 title: "06: Contador sincronizado en red"
-description: Contador compartido por todos los jugadores de una instancia, en el que el jugador con el ID de red más bajo tiene la autoridad y envía actualizaciones con Reliable, cuyos datos se empaquetan con BufferWriter y se leen con BufferReader.
+description: "Contador compartido en una instancia: el jugador con el ID de red más bajo tiene autoridad y envía actualizaciones Reliable empaquetadas con BufferWriter."
 tags: [wasm, examples, networking]
 source: docs/examples/06_NetworkedCounter.cs
-sourceHash: "c633f67e1350"
+sourceHash: "23ef4113ad82"
 ---
 
 Esta variante del contador de clics comparte su valor con todos los jugadores de la instancia. Un solo jugador, el que tiene la autoridad, modifica `count` y lo envía a todos los demás. Cada cliente aplica las actualizaciones que recibe de ese jugador. El ejemplo usa `Networking.SendMessage`, `Networking.OnReceiveMessage`, `BufferWriter` y `BufferReader`, y muestra cómo transferir la autoridad cuando ese jugador sale de la instancia. Está pensado para mundos.

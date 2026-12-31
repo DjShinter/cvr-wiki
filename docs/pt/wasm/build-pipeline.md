@@ -1,9 +1,9 @@
 ---
 title: Pipeline de build
-description: O que acontece com os scripts WASM do ChilloutVR ao selecionar Build & Test ou Build & Upload, o que a primeira build instala, onde aparecem os erros de compilação e como interpretá-los, as builds Debug e Release e o CCK Wasm Project Descriptor.
+description: "O que ocorre em Build & Test ou Build & Upload de scripts WASM: o que a primeira build instala, leitura de erros de build e builds Debug e Release."
 tags: [wasm, build]
 source: "WasmBuildUtility (Assembly-CSharp-Editor.dll)"
-sourceHash: "d00b8bed260a"
+sourceHash: "6bd203f7a9c0"
 ---
 
 Os scripts são compilados a cada build de mundo, prop ou avatar no CCK, seja pelo botão Build & Test, seja pelo botão Build & Upload no painel de controle do CCK. Esta página explica como a build processa os scripts, o que a primeira build instala, como interpretar as falhas e quais configurações estão disponíveis no CCK Wasm Project Descriptor.

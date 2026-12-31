@@ -1,9 +1,9 @@
 ---
 title: "دليل الربط"
-description: "طريقة استخدام أنواع Unity وChilloutVR من Lua، وتحميل الوحدات باستدعاء require، وأنواع القيم وإنشاء الكائنات والبحث عن المكوّنات ووحدات System وCVR وTextMeshPro."
+description: "أنواع Unity وChilloutVR من منظور Lua: تحميل الوحدات عبر require، وأنواع القيم، والبحث عن المكوّنات، ووحدات System وCVR وTextMeshPro."
 tags: [lua, api, bindings, reference]
 source: "ABI.Scripting.CVRSTL.Client.LuaScriptFactory (Assembly-CSharp.dll)"
-sourceHash: "b3ef7d43dc7a"
+sourceHash: "5a065ae43a06"
 ---
 
 يقتصر استخدام نصوص Lua على الأنواع والأعضاء التي تتيحها اللعبة لها. وتتوفر واجهات اللعبة البرمجية مثل `PlayerAPI` و`Storage` تحت [أسماء عمومية](./globals) في كل نص برمجي. أما أنواع Unity ومكوّنات CCK وبعض أنواع اللعبة فتأتي من وحدات تُحمّل باستدعاء `require`. ويتعذّر استخدام أي نوع أو عضو غير مدرج ضمن الأنواع والأعضاء المتاحة لـ Lua، حتى لو كان موجودًا في Unity.

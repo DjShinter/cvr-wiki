@@ -1,9 +1,9 @@
 ---
 title: دورة حياة النص البرمجي
-description: بدء تشغيل نص WASM في ChilloutVR، وترتيب تنفيذ المُنشئ وتطبيق قيم لوحة Inspector واستدعاء Awake وOnEnable وStart، وما يُنفّذ كل إطار، والعملاء الذين ينفّذون الشيفرة، وما يحدث عند إزالة المحتوى أو إعادة تحميل العالم.
+description: "بدء نص WASM في ChilloutVR، وترتيب المُنشئ وAwake وOnEnable وStart، وما يُنفّذ كل إطار، وما يحدث عند الإزالة أو إعادة التحميل."
 tags: [wasm, lifecycle]
 source: "WasmScripting.WasmRuntimeBehaviour (Assembly-CSharp.dll)"
-sourceHash: "85f7cf74fe72"
+sourceHash: "1db24a98b7f5"
 ---
 
 يتّبع نص WASM ترتيب التنفيذ المعتاد في Unity (`Awake` ثم `OnEnable` ثم `Start` ثم أحداث الإطارات)، وتسبقه بضع خطوات لتطبيق قيم لوحة Inspector. تعمل نصوص العوالم على جميع العملاء، أمّا نصوص الأفاتارات والعناصر القابلة للاستدعاء فلا تعمل إلا على العملاء الذين يسمح مرشّح المحتوى Scripts لديهم بذلك. تشرح هذه الصفحة دورة حياة النص البرمجي من تحميله إلى إزالته، وكيفية اختبارها.

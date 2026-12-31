@@ -1,6 +1,6 @@
 ---
 title: Van UdonSharp naar WASM
-description: "Naslag voor het overzetten van VRChat-scripts naar CVR WASM, met de equivalenten voor UdonSharp-basisklassen, gebeurtenissen, netwerkcommunicatie, eigenaarschap en invoer."
+description: "Naslag voor VRChat-makers: equivalenten in CVR WASM voor UdonSharp-basisklassen, gebeurtenissen, netwerkcommunicatie, eigenaarschap en invoer."
 tags: [wasm, udonsharp, porting, mapping]
 sourceHash: "14198d6f7af2"
 ---

@@ -1,9 +1,9 @@
 ---
 title: Build erstellen
-description: Ablauf der WASM-Kompilierung bei Build & Test und Build & Upload in ChilloutVR, Installation der Build-Tools, Anzeige und Auswertung von Build-Fehlern, Debug- und Release-Builds sowie Einstellungen des CCK Wasm Project Descriptor.
+description: "WASM-Builds per Build & Test oder Build & Upload: Installation beim ersten Build, Auswertung von Build-Fehlern sowie Debug- und Release-Builds."
 tags: [wasm, build]
 source: "WasmBuildUtility (Assembly-CSharp-Editor.dll)"
-sourceHash: "d00b8bed260a"
+sourceHash: "6bd203f7a9c0"
 ---
 
 Bei jedem Build einer Welt, eines Props oder eines Avatars mit dem CCK werden die Skripte kompiliert, unabhängig davon, ob im CCK Control Panel Build & Test oder Build & Upload ausgewählt wird. Diese Seite beschreibt die Verarbeitung der Skripte beim Build, die Installation beim ersten Build, die Auswertung von Build-Fehlern und die Einstellungen des CCK Wasm Project Descriptor.

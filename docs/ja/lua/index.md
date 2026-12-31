@@ -1,6 +1,6 @@
 ---
 title: "Lua スクリプティング"
-description: "ChilloutVR は改変した MoonSharp インタープリターを使い、CVR Lua ClientBehaviour で割り当てた Lua スクリプトをアバター、プロップ、ワールドで実行します。"
+description: "アバター、プロップ、ワールドに CVR Lua Client Behaviour で Lua を追加し、改変版 MoonSharp で実行します。"
 tags: [lua, overview]
 sourceHash: "cc44eca42811"
 ---

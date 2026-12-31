@@ -1,9 +1,9 @@
 ---
 title: "Skalning och synlighetsgallring"
-description: "Universell avatarskalning i den aktuella spelbuilden (intervall, tillämpning, generiska avatarer, äldre skalningsanimationer, inställningar och OSC) samt hur andra spelares avatarer döljs, ersätts med Lookalikes och tas ur minnet och hur deras nätverksdata begränsas."
+description: "Universell avatarskalning i ChilloutVR: intervall, generiska avatarer, äldre skalning, OSC. Andras avatarer döljs, visas som Lookalikes och tas ur minnet."
 tags: [avatars, runtime, scaling, culling, network, osc]
 source: "ABI_RC.Systems.AvatarScaling.UniversalScaling (Assembly-CSharp.dll)"
-sourceHash: "9139927e76e3"
+sourceHash: "b5d2b85bf110"
 ---
 
 Alla avatarer kan ändra storlek i spelet även om skaparen inte har byggt en skalningsmeny. Andra spelares avatarer kan döljas, ersättas med sina Lookalikes eller få mindre nätverksdata när betraktaren inte behöver dem. Båda funktionerna påverkar avatarens rotskala, Animator och ansiktsrörelser hos andra spelare.

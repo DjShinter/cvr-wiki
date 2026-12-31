@@ -1,8 +1,8 @@
 ---
 title: "Creación de scripts con ayuda de IA"
-description: "Prompt de sistema, páginas de referencia y comprobaciones previas a la publicación para que Claude, Gemini, ChatGPT y los modelos locales se ajusten a la API real de Lua de ChilloutVR."
+description: "Prompt de sistema, páginas y comprobaciones previas a publicar para ajustar Claude, Gemini, ChatGPT o modelos locales a la API real de Lua de ChilloutVR."
 tags: [lua, ai, workflow]
-sourceHash: "08177fa872e5"
+sourceHash: "daa3eaee8c67"
 ---
 
 Por defecto, los modelos de lenguaje escriben código en Lua estándar. Cuando desconocen la API de CVR, tienden a inventar funciones y a recurrir a otras como `io.open`, `socket.http` u `os.execute`. Para evitarlo, conviene adoptar tres hábitos: incorporar el bloque de restricciones que figura a continuación al prompt de sistema, proporcionar al modelo las páginas de referencia y cotejar cada llamada con el [catálogo de enlaces de la API](/lua/api/bindings/) antes de publicar el script.

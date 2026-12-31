@@ -1,9 +1,9 @@
 ---
 title: Nätverk
-description: Bytebaserade meddelanden mellan kopior av världs-, prop- och avatarskript på spelares klienter, med mottagare, tillförlitlig och otillförlitlig leverans, storleks- och sändningsgränser, val av skrivrätt, spelare som ansluter senare och kontroll av mottagna meddelanden.
+description: "Byte mellan WASM-skriptkopior i ChilloutVR på andra klienter: tillförlitlig och otillförlitlig leverans, gränser, skrivrätt och senare anslutande spelare."
 tags: [wasm, networking]
 source: "WasmScripting.WasmNetworkManager (Assembly-CSharp.dll)"
-sourceHash: "435f8db0950c"
+sourceHash: "253f04f45663"
 ---
 
 Varje spelare i en instans kör en egen kopia av skriptet, och inget som ett skript ändrar delas automatiskt med de övriga. `Networking.SendMessage` skickar byte från den egna kopian till samma skript på andra spelares klienter, och via `Networking.OnReceiveMessage` tar kopian emot det som de andra skickar. Skriptet avgör vad som ska skickas, vem som får ändra respektive del av tillståndet och hur spelare som ansluter senare får det aktuella tillståndet. Nätverkskommunikationen fungerar på samma sätt i världar, props och avatarer och kräver ingen behörighet, med en begränsning för avatarer som beskrivs i [Avatarskript](#avatar-scripts).

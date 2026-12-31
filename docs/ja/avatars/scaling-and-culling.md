@@ -1,9 +1,9 @@
 ---
 title: "スケーリングとカリング"
-description: "現行ビルドでのアバター共通のスケーリング（範囲、適用方法、ジェネリックアバター、従来の拡縮アニメーション、設定、OSC）と、リモートアバターのカリング、Lookalike による代替表示、アンロード、通信量の制御を解説します。"
+description: "アバター共通スケーリングの範囲、ジェネリックアバター、従来の拡縮、OSC と、リモートアバターのカリング、Lookalike 表示、アンロードを解説します。"
 tags: [avatars, runtime, scaling, culling, network, osc]
 source: "ABI_RC.Systems.AvatarScaling.UniversalScaling (Assembly-CSharp.dll)"
-sourceHash: "9139927e76e3"
+sourceHash: "b5d2b85bf110"
 ---
 
 クリエイターが拡縮用メニューを用意していなくても、ゲーム内ではすべてのアバターのサイズを変更できます。また、表示する側のプレイヤーにとって必要性が低いリモートアバターは、非表示になったり、Lookalike に置き換わったり、通信量が抑えられたりすることがあります。こうした処理によって、ほかのプレイヤーの画面でのルートスケール、Animator、表情の動作が決まります。

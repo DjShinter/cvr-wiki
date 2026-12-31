@@ -1,9 +1,9 @@
 ---
 title: "Storage"
-description: "전역 항목 Storage는 로컬 플레이어의 컴퓨터에 콘텐츠별 공개 JSON 저장소와 암호화된 비공개 저장소를 두며 다른 콘텐츠의 공개 저장소를 읽기 전용으로 열 수 있습니다."
+description: "Lua의 Storage는 플레이어 컴퓨터의 콘텐츠별 공개 JSON 저장소와 암호화된 비공개 저장소, 다른 콘텐츠의 공개 저장소를 다룹니다."
 tags: [lua, api, persistence]
 source: "ABI_RC.Scripting.Persistence.PersistenceCollection (Assembly-CSharp.dll)"
-sourceHash: "3bd1ad1763e7"
+sourceHash: "4e7752838b20"
 ---
 
 `Storage`를 사용하면 스크립트가 설정, 최고 점수, 월드 진행 상황 등을 저장해 다음 접속 때도 사용할 수 있습니다. `Storage.Public`과 `Storage.Private`는 해당 아바타, 프롭 또는 월드의 데이터를 키와 값으로 저장하는 저장소입니다. 로컬 플레이어의 컴퓨터에 저장되며 콘텐츠 소유자만 데이터를 쓸 수 있습니다. 게임이 변경 사항을 자동으로 디스크에 기록하므로 별도로 호출하는 `Save()` 메서드는 없습니다.

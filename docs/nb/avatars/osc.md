@@ -1,9 +1,9 @@
 ---
 title: "OSC og OSCQuery"
-description: "Alle OSC-adresser ChilloutVR mottar og sender på i gjeldende spillbuild, for avatarparametere, avatar- og profilbytte, øyehøyde, inndata, ChatBox og ansiktssporing, samt porter, oppstartsalternativer, OSCQuery, logglinjer og et lite eksempel."
+description: "Alle OSC-adresser ChilloutVR mottar og sender på: avatarparametere, avatarbytte, inndata, ChatBox og ansiktssporing, samt porter og OSCQuery."
 tags: [avatars, osc, oscquery, input, chatbox]
 source: "ABI_RC.Systems.OSC.OSCServer (Assembly-CSharp.dll)"
-sourceHash: "8b183c152b8c"
+sourceHash: "6c745cd2124d"
 ---
 
 ChilloutVR kjører en liten OSC-server slik at programmer på PC-en kan styre avatarparameterne, bytte avatar, styre bevegelsene dine og skrive i ChatBox. Spillet rapporterer samtidig avatarens parameterverdier tilbake til programmene. Bruk denne oversikten når du lager en avatar for OSC-verktøy, for eksempel til ansiktssporing, pulsmåling, musikkvisualisering eller styring, eller når du skriver et slikt verktøy selv. [OSC-ansiktssporing](/avatars/osc-face-tracking/) beskriver parameternavnene og den binære datablokken for ansiktssporing i detalj.

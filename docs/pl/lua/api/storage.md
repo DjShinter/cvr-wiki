@@ -1,9 +1,9 @@
 ---
 title: "Storage"
-description: "Globalny obiekt Storage udostępnia publiczny magazyn danych JSON i zaszyfrowany magazyn prywatny dla każdego elementu zawartości na komputerze lokalnego gracza oraz dostęp do odczytu publicznych magazynów innych elementów zawartości."
+description: "Storage w Lua: publiczny magazyn JSON i szyfrowany prywatny dla każdej zawartości na komputerze gracza oraz publiczne magazyny innej zawartości."
 tags: [lua, api, persistence]
 source: "ABI_RC.Scripting.Persistence.PersistenceCollection (Assembly-CSharp.dll)"
-sourceHash: "3bd1ad1763e7"
+sourceHash: "4e7752838b20"
 ---
 
 `Storage` pozwala skryptowi zachować dane pomiędzy sesjami, np. ustawienia, najlepszy wynik lub postępy w świecie. `Storage.Public` i `Storage.Private` to magazyny klucz-wartość zapisywane na komputerze lokalnego gracza dla danego avatara, propa lub świata. Zapisywać w nich może tylko właściciel zawartości. Gra samodzielnie zapisuje zmiany na dysku, więc metoda `Save()` nie jest potrzebna i nie istnieje.

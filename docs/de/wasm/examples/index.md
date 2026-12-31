@@ -1,6 +1,6 @@
 ---
 title: Beispiele
-description: Sechs aufeinander aufbauende WASM-Beispiele von der Logausgabe bis zur Synchronisierung über das Netzwerk, ergänzt durch Skripte für Avatare, Props und Welten sowie UdonSharp-Portierungen.
+description: "Sechs aufeinander aufbauende WASM-Beispiele von Logs bis Netzwerksync, Kurzbeispiele für Avatare, Props und Welten sowie UdonSharp-Portierungen."
 tags: [wasm, examples]
 sourceHash: "3527be6aa954"
 ---

@@ -1,9 +1,9 @@
 ---
 title: "Dynamik med Dynamic Bones, Magica Cloth och vind"
-description: "Sekundär rörelse på avatarer och props i den aktuella spelbuilden, med Dynamic Bones, Magica Cloth 1 och 2, kollisioner mellan spelares innehåll, vindzoner, nätverkssynkroniserad gravitation, återställning vid teleportering och innehållsfilter som tar bort dynamik."
+description: "Dynamic Bones, Magica Cloth 1 och 2 och vindzoner på avatarer och props i ChilloutVR: inbördes kollisioner, nätsynkad gravitation, teleportering, filter."
 tags: [avatars, props, dynamics, magica-cloth, dynamic-bones, wind, runtime]
 source: "ABI_RC.Core.Player.CVRDynamicsManager (Assembly-CSharp.dll)"
-sourceHash: "f9a1d757d40c"
+sourceHash: "e823aa84bea6"
 ---
 
 Sekundär rörelse är allt som svänger, studsar eller fladdrar av sig självt, exempelvis hår, svansar, öron, kjolar och tyg. ChilloutVR använder tre system för detta, Dynamic Bones, Magica Cloth 1 och Magica Cloth 2. Här beskrivs hur spelet hanterar systemen när en avatar eller prop har lästs in, vilka inställningar för synlighetsgallring som åsidosätts, hur andra spelares händer påverkar dynamiken, hur vind och gravitation tillämpas och vad betraktarens innehållsfilter tar bort.

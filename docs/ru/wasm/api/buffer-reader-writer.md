@@ -1,9 +1,9 @@
 ---
 title: BufferReader и BufferWriter
-description: "WasmScripting.BufferWriter упаковывает значения в байты для сетевых сообщений и файлов сохранения, а BufferReader считывает их. Точный формат байтов и возможные исключения."
+description: "BufferWriter и BufferReader упаковывают значения в байты и читают их для сетевых сообщений и файлов сохранения. Точный формат байтов и ошибки."
 tags: [wasm, api, serialization, networking]
 source: "WasmScripting.BufferWriter (Assembly-CSharp.dll)"
-sourceHash: "e1973bff8162"
+sourceHash: "43a646d50921"
 ---
 
 Для отправки сетевого сообщения или сохранения файла данные нужно представить в виде байтов. `WasmScripting.BufferWriter` записывает числа, векторы, массивы и строки в расширяемый буфер байтов, а `WasmScripting.BufferReader` считывает их в том же порядке. Оба работают внутри скрипта без вызовов игры, поэтому доступны в скриптах миров, предметов и аватаров. Одна из перегрузок `Networking.SendMessage` принимает `BufferWriter` напрямую.

@@ -1,9 +1,9 @@
 ---
 title: Världsinställningar
-description: "CVR.WorldSettings låter ett världsskript dölja props eller andra spelare för den lokala spelaren, till exempel under en föreställning eller i ett tyst rum. Här beskrivs också vad spelaren ser när inställningarna ändras."
+description: "CVR.WorldSettings: hur världsskript döljer props eller andra spelare för den lokala spelaren vid en show eller i ett tyst rum och vad spelaren ser."
 tags: [wasm, api, world]
 source: "CVR.WorldSettings (Assembly-CSharp.dll)"
-sourceHash: "514182765e19"
+sourceHash: "1ab004f43061"
 ---
 
 Med `CVR.WorldSettings` kan ett världsskript dölja props eller andra spelare för den lokala spelaren, till exempel i en biosalong, under en föreställning eller i ett pussel som ska lösas på egen hand. Båda anropen ändrar bara vad den enskilda klienten visar och fungerar enbart i världsskript.

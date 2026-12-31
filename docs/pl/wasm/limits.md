@@ -1,9 +1,9 @@
 ---
 title: Limity
-description: Dostępny dla skryptu WASM w CVR czas obliczeń, pamięć, miejsce na pliki i przepustowość, skutki przekroczenia limitów, ograniczane i odrzucane wywołania Unity oraz sposoby pracy w ramach limitów.
+description: "Limity czasu, pamięci, miejsca i przepustowości skryptu WASM w ChilloutVR, skutki ich przekroczenia oraz ograniczane i odrzucane wywołania Unity."
 tags: [wasm, limits]
 source: "WasmScripting.WasmVM (Assembly-CSharp.dll)"
-sourceHash: "1eb92271faed"
+sourceHash: "10ec856e43ee"
 ---
 
 Każdy skrypt działa w ramach kilku ograniczeń. Obejmują one czas na każde wywołanie kodu, zabezpieczenia bardziej ryzykownych wywołań Unity, limit miejsca na pliki w danym świecie oraz budżet komunikacji sieciowej zawartości. Poniżej podano wartości limitów, skutki ich przekroczenia i sposoby pracy w ich ramach.

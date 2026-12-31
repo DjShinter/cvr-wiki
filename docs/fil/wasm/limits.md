@@ -1,9 +1,9 @@
 ---
 title: Mga limitasyon
-description: Mga limitasyon sa oras, memory, storage at bandwidth ng WASM script sa CVR, ang epekto ng paglampas sa mga ito, ang mga tawag sa Unity na nililimitahan o tinatanggihan ng laro, at ang mga paraan upang hindi lumampas sa mga limitasyon.
+description: "Budget sa oras, memory, storage at bandwidth ng WASM script sa ChilloutVR, epekto ng paglampas at mga tawag sa Unity na nililimitahan o tinatanggihan."
 tags: [wasm, limits]
 source: "WasmScripting.WasmVM (Assembly-CSharp.dll)"
-sourceHash: "1eb92271faed"
+sourceHash: "10ec856e43ee"
 ---
 
 May ilang limitasyon ang pagpapatakbo ng bawat script. May budget sa oras para sa bawat tawag sa code, mga guard para sa mga tawag sa Unity na mas mapanganib, quota sa storage ng bawat world at budget sa network ng bawat content. Nakalista rito ang mga limitasyon, ang mga nangyayari kapag lumampas sa mga ito at ang mga paraan upang maiwasan iyon.

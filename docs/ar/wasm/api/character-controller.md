@@ -1,9 +1,9 @@
 ---
 title: LocalPlayer.CharacterController
-description: "يتيح CVR.LocalPlayer.CharacterController قراءة إعدادات حركة اللاعب المحلي وضبط السرعات والاحتكاك والقفز والجاذبية والقوى والنقل الآني وتثبيت اللاعب في مكانه، مع توقيعات الدوال والقيم التي تستعيدها Reset()."
+description: "يقرأ LocalPlayer.CharacterController إعدادات حركة اللاعب المحلي ويضبطها: السرعات والاحتكاك والقفز والجاذبية والقوى والنقل الآني وتثبيت اللاعب في مكانه."
 tags: [wasm, api, player, movement]
 source: "CVR.LocalPlayer.CharacterController (Assembly-CSharp.dll)"
-sourceHash: "1618d0a92b50"
+sourceHash: "83fdd653a7cc"
 ---
 
 يغيّر `CVR.LocalPlayer.CharacterController` طريقة حركة اللاعب على هذا الحاسوب، ويُستخدم لإنشاء مناطق منخفضة الجاذبية ومنصّات القفز وزيادة السرعة والنقل الآني وضبط السباحة والطيران. وهو صنف ساكن يضمّ 138 عضوًا ويؤثّر دائمًا في اللاعب المحلي للعميل الذي ينفّذ سطر الشيفرة.

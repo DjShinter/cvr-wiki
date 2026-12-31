@@ -1,6 +1,6 @@
 ---
 title: Building
-description: What happens to your ChilloutVR WASM scripts when you press Build & Test or Build & Upload, what the first build installs, where build errors appear and how to read them, Debug and Release builds, and the CCK Wasm Project Descriptor.
+description: "What happens when you Build & Test or Build & Upload WASM scripts: what the first build installs, reading build errors, and Debug and Release builds."
 tags: [wasm, build]
 source: "WasmBuildUtility (Assembly-CSharp-Editor.dll)"
 ---

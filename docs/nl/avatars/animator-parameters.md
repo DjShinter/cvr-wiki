@@ -1,9 +1,9 @@
 ---
 title: "Animator-parameters"
-description: "De Animator-parameters die ChilloutVR op avatars uitleest of instelt, met de 25 kernparameters, de overdracht naar andere spelers, het lokale voorvoegsel # en toegang vanuit scripts."
+description: "Alle Animator-parameters die ChilloutVR op avatars leest of instelt: 25 kernparameters, overdracht naar andere spelers, lokaal voorvoegsel # en scripts."
 tags: [avatars, animator, parameters, runtime]
 source: "ABI_RC.Core.Util.AnimatorManager.AvatarDefinitions (Assembly-CSharp.dll)"
-sourceHash: "5b9dd39671ff"
+sourceHash: "87bdd7d6ee31"
 ---
 
 Het spel stuurt 25 parameters op de Animator van een avatar aan. Zodra de controller een parameter met de bijbehorende naam declareert, stelt het spel die in. Scripts, OSC en het menu Advanced Settings kunnen deze parameters niet wijzigen. Op de clients van andere spelers komen de waarden uit de bewegingsgegevens of worden ze lokaal berekend. Voor de overige parameters verloopt de synchronisatie via [Advanced Avatar Settings](/avatars/aas-bookkeeping/).

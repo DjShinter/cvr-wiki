@@ -1,9 +1,9 @@
 ---
 title: "Innholdsfiltrering"
-description: "Filtrering av avatarer, propper og verdener ved innlasting, med spillerens filterinnstillinger og størrelsesgrenser, blokkerte avatarer, Lookalikes og reservefiguren, behandling på tjeneren, shaderfiltrering, håndtering av innhold uten SPI-støtte og materialinstanser."
+description: "Innlasting av avatarer, propper og verdener i ChilloutVR: filterinnstillinger, størrelsesgrenser, blokkering, Lookalikes, tjenerbehandling og shaderfiltre."
 tags: [cck, avatars, props, worlds, content-filter, shaders]
 source: "ABI_RC.Core.Util.ContentFiltering.ContentFilter (Assembly-CSharp.dll)"
-sourceHash: "5a91f4b0a537"
+sourceHash: "6862615d6623"
 ---
 
 Alle avatarer, propper og verdener går gjennom spillets innholdsfilter på vei inn i scenen. Spillet fjerner både komponenter som ikke er tillatt, og komponenter som spilleren som skal se innholdet, har slått av. Det erstatter shadere ved behov og kopierer materialer for hver innlastede kopi. Når du kjenner filterreglene, er det lettere å forstå hvorfor noe fungerer i editoren, men forsvinner i spillet, og å tilpasse innholdet slik at andre spillere ser det slik du bygde det.

@@ -1,6 +1,6 @@
 ---
 title: Serialization
-description: Which inspector values reach the fields of a ChilloutVR WASM script, the supported types and attributes, references to objects and assets, UnityEvent fields, and what is not saved.
+description: "Which inspector values reach a ChilloutVR WASM script's fields: supported types, object and asset references, UnityEvent fields and what isn't saved."
 tags: [wasm, serialization]
 source: "WasmScripting.WasmSerializedAttribute (Assembly-CSharp.dll)"
 ---

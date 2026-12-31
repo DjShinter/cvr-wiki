@@ -1,6 +1,6 @@
 ---
 title: "Parameter Setters"
-description: "Every way an avatar's animator parameters change at runtime (the Advanced Settings menu, profiles, OSC, triggers, parameter streams, animator drivers, Lua and WASM), which of them reach other players, and the rules they share."
+description: "Every way an avatar's animator parameters change at runtime, from the Advanced Settings menu and OSC to triggers, streams, Lua and WASM, and which sync."
 tags: [avatars, animator, runtime, scripting]
 source: "ABI_RC.Core.Player.PlayerSetup (Assembly-CSharp.dll)"
 ---

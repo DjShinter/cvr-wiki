@@ -1,9 +1,9 @@
 ---
 title: 序列化
-description: ChilloutVR WASM 脚本字段可接收的 Inspector 设置值、受支持的类型与特性、对象与资源引用、UnityEvent 字段，以及不会保存的数据。
+description: "ChilloutVR WASM 脚本字段可接收的 Inspector 设置值：支持的类型、对象和资源引用、UnityEvent 字段及不会保存的数据。"
 tags: [wasm, serialization]
 source: "WasmScripting.WasmSerializedAttribute (Assembly-CSharp.dll)"
-sourceHash: "962b1ae39cb3"
+sourceHash: "5145a39ff112"
 ---
 
 构建内容时，CCK 会保存 Unity 的 Inspector 窗口中为脚本配置的值。游戏加载内容时，会在 `Awake` 之前将这些值恢复到脚本字段中。序列化的作用仅限于将编辑器中设置的值传入游戏。脚本运行期间所作的任何修改都不会保存，每次加载都会重新使用 Inspector 中的设置值。要在多次访问之间保留数据，世界脚本必须通过[文件存储](file-storage.md)写入数据。

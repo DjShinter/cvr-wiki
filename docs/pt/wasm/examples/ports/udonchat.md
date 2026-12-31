@@ -1,9 +1,9 @@
 ---
 title: Adaptação do UdonChat
-description: Adaptação do controlador principal e do manipulador de eventos do UdonChat para o CVR WASM, com chamadas diretas de métodos e comunicação explícita pela rede no lugar do disparo de eventos por strings do EventReceiver.
+description: "Controlador e manipulador de eventos do UdonChat adaptados para ChilloutVR WASM: chamadas diretas a métodos e rede explícita em vez de disparo por strings."
 tags: [wasm, ports, udonsharp]
 source: docs/examples/ports/UdonChat/ChatController.cs
-sourceHash: "55636cfb8507"
+sourceHash: "199b1896ca82"
 ---
 
 O funcionamento básico do UdonChat pode ser adaptado diretamente para o CVR WASM: ler um `InputField`, enviar uma mensagem de chat a todos e exibi-la no log. Como os scripts WASM podem chamar métodos uns dos outros diretamente, a adaptação substitui o barramento UdonStringEvent do pacote (`EventReceiver.SendEvent(name, payload)`) por uma referência e uma chamada de método. O sistema de teclado do mundo ficou de fora, pois o CVR oferece entrada de texto nativa e adaptar 13 scripts de monitoramento de teclas seria desnecessário.

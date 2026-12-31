@@ -1,6 +1,6 @@
 ---
 title: HnFClimbing 포팅
-description: HeroesNFools의 HnFClimbing(VRChat Udon)을 CVR WASM으로 포팅한 예제입니다. CVRInput의 그립 축과 머리 시점을 이용해 손으로 벽을 붙잡고 오르는 동작을 구현합니다.
+description: "HeroesNFools의 HnFClimbing(VRChat Udon) CVR WASM 포팅: CVRInput 그립 축, 머리 시점으로 손 등반."
 tags: [wasm, ports, udonsharp]
 source: docs/examples/ports/HnFClimbing/HnFClimbing.cs
 sourceHash: "6dd076a053da"

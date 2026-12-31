@@ -1,9 +1,9 @@
 ---
 title: "CVR Pointer"
-description: "Kennzeichnet einen Transform als Pointer für Avatar- und Spawnable-Trigger und beschreibt automatische Avatar-Pointer, das Kollisionssystem ohne Collider, seine Grenzen und nicht mehr funktionierende Konfigurationen."
+description: "CVR Pointer markiert Transforms für Avatar- und Spawnable-Trigger: Pointer an jedem Avatar, das System ohne Collider und dessen Grenzen."
 tags: [pointers, triggers, avatars, props, worlds]
 source: "ABI.CCK.Components.CVRPointer (Assembly-CSharp.dll)"
-sourceHash: "465fe730708a"
+sourceHash: "fcc425e17e26"
 ---
 
 Ein CVR Pointer kennzeichnet ein GameObject als Auslöser für Trigger. Dazu werden in `type` ein Typ als Zeichenkette und in `value` ein Wert festgelegt. Jeder Trigger, der den Typ akzeptiert, reagiert, wenn der Pointer seinen Bereich betritt, sich darin aufhält oder ihn verlässt. Das ist für Berührungsinteraktionen an Avataren und Props sowie für ältere Konfigurationen relevant, die seit der Umstellung des Kollisionssystems in 2026r181 nicht mehr reagieren.

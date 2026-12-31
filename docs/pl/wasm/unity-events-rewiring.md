@@ -1,9 +1,9 @@
 ---
 title: Wywoływanie skryptów ze zdarzeń Unity
-description: Wywoływanie metod skryptów WASM w ChilloutVR z komponentów UI Button, Toggle, Slider, pola tekstowego, komponentu CVR Interactable lub innego zdarzenia UnityEvent, obsługiwane typy argumentów i diagnozowanie wywołań bez efektu.
+description: "Wywołanie metody WASM ChilloutVR z UI Button, Toggle, Slider, CVR Interactable lub innego UnityEvent: obsługiwane typy argumentów i debugowanie."
 tags: [wasm, unity-events]
 source: "WasmScripting.ExternallyVisibleAttribute (Assembly-CSharp.dll)"
-sourceHash: "48e545845276"
+sourceHash: "817bbde9f529"
 ---
 
 W świecie lub propie można powiązać w panelu Inspector zdarzenie z komponentu interfejsu `Button`, `Toggle`, `Slider`, `Dropdown` lub pola tekstowego, z komponentu CVR Interactable albo z dowolnego innego komponentu udostępniającego UnityEvent z metodą skryptu, tak samo jak w zwykłym skrypcie Unity. Metoda musi być `public`, mieć atrybut `[ExternallyVisible]` i przyjmować najwyżej jeden argument typu `int`, `float`, `string`, `bool` lub `UnityEngine.Object`. Zdarzenia animacji nie mogą jej wywołać bezpośrednio (zob. [Źródła wywołań](#where-the-call-can-come-from)).

@@ -1,9 +1,9 @@
 ---
 title: "Opslag"
-description: "De globale variabele Storage biedt per contentasset openbare JSON-opslag en versleutelde privéopslag op de computer van de lokale speler, plus leestoegang tot de openbare opslag van andere content."
+description: "Lua Storage: per contentasset openbare JSON-opslag en versleutelde privéopslag op de pc van de speler, plus openbare opslag van andere content."
 tags: [lua, api, persistence]
 source: "ABI_RC.Scripting.Persistence.PersistenceCollection (Assembly-CSharp.dll)"
-sourceHash: "3bd1ad1763e7"
+sourceHash: "4e7752838b20"
 ---
 
 Met `Storage` kan een script gegevens tussen speelsessies bewaren, zoals instellingen, een topscore of voortgang in een wereld. `Storage.Public` en `Storage.Private` bevatten sleutel-waardeparen die de computer van de lokale speler bewaart voor de betreffende avatar, prop of wereld. Alleen de eigenaar van de content mag ernaar schrijven. Er bestaat geen methode `Save()`, omdat het spel wijzigingen zelf op schijf opslaat.

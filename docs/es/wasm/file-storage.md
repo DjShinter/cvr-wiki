@@ -1,9 +1,9 @@
 ---
 title: Almacenamiento de archivos
-description: Guardado de datos desde un script de mundo entre visitas, con la API, la cuota y qué ocurre al agotarla, las reglas de los nombres de archivo, las particularidades de la versión actual del juego y la ubicación de los archivos para las pruebas.
+description: "Guardado de datos en scripts de mundo de ChilloutVR entre visitas: API, cuota y efectos al agotarla, reglas de nombres y ubicación de archivos de prueba."
 tags: [wasm, storage]
 source: "WasmScripting.FileStorageManager (Assembly-CSharp.dll)"
-sourceHash: "7033cfb34f2f"
+sourceHash: "1fc588844907"
 ---
 
 `FileStorage` permite a un script de mundo guardar archivos en el equipo del jugador y volver a leerlos en otra visita, por ejemplo para guardar partidas, ajustes o récords de puntuación. Solo funciona en scripts de mundo, con el permiso del jugador y dentro de la cuota que este haya elegido. Cada jugador conserva su propia copia de los archivos en su equipo. Como los archivos no se comparten ni se sincronizan, los datos que necesiten otros jugadores se envían mediante la [Red](networking.md).

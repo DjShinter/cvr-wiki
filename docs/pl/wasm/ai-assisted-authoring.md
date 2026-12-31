@@ -1,8 +1,8 @@
 ---
 title: "Pisanie skryptów z pomocą AI"
-description: "Ograniczenia środowiska izolowanego, gotowy prompt systemowy i lista kontrolna, które pomagają pisać działające skrypty WASM dla CVR za pomocą Claude, Gemini, ChatGPT lub lokalnego modelu Ollama."
+description: "Claude, Gemini, ChatGPT lub model lokalny a kompilacja i działanie WASM w ChilloutVR: reguły środowiska izolowanego, prompt systemowy i lista kontrolna."
 tags: [wasm, ai, authoring]
-sourceHash: "db772a7784b9"
+sourceHash: "9bedf9135059"
 ---
 
 Asystenci AI potrafią pisać skrypty WASM dla CVR, jeśli przed rozpoczęciem pracy poznają ograniczenia środowiska izolowanego. Przekaż asystentowi poniższy prompt systemowy i wykaz API udostępnianego przez CVR, a następnie sprawdź wygenerowany kod według listy kontrolnej pod koniec strony. Większość niedziałających skryptów AI ma podobne przyczyny: brak atrybutu `[ExternallyVisible]`, przyzwyczajenia z VRChat i wywołania dostępne tylko w światach użyte w skryptach propów lub avatarów.

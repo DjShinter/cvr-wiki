@@ -1,9 +1,9 @@
 ---
 title: "允许使用的组件"
-description: "当前游戏版本允许 avatar、道具和世界使用的 Unity、第三方及 CCK 组件，可保留的 Unity Event 和动画事件调用，以及其他组件和调用的处理方式。"
+description: "ChilloutVR 的 avatar、道具和世界可使用的 Unity、第三方及 CCK 组件，可保留的 Unity 事件调用和其余内容的处理方式。"
 tags: [cck, avatars, props, worlds, components, unity-events, reference]
 source: "ABI_RC.Core.Util.ContentFiltering.ContentProfiles (Assembly-CSharp.dll)"
-sourceHash: "d5c72fa6b23c"
+sourceHash: "0dc3fc3a954d"
 ---
 
 游戏针对不同内容类型设有组件类型白名单，在加载内容时会销毁未列入白名单的组件。如果组件在编辑器内运行正常，进入游戏后却消失了，或计划在道具或 avatar 中使用可能仅限世界的组件，可先查阅本页。

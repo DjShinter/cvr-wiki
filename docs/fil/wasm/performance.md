@@ -1,8 +1,8 @@
 ---
 title: Bilis ng mga WASM script
-description: "Pagpapabilis ng mga CVR WASM script: gastos ng pagtawag sa laro, pag-cache at batching, pag-iwas sa allocation sa bawat frame, mga event na may gastos sa bawat frame, at pagsukat ng bilis."
+description: "Pagpapabilis ng WASM script sa ChilloutVR: gastos ng tawag sa laro, caching at batching, pag-iwas sa allocation bawat frame at paraan ng pagsukat."
 tags: [wasm, performance]
-sourceHash: "2e989ce0f2f9"
+sourceHash: "adf1ab8b0383"
 ---
 
 Mabilis tumakbo ang purong C# sa loob ng script. Ang bawat tawag mula sa script papunta sa Unity o CVR ang umuubos ng oras. Kaya nakatuon ang mga payo sa pahinang ito sa tatlong gawain: i-cache ang nakuhang data, gumamit ng mga tawag na sabay-sabay na nagpoproseso ng data, at iwasan ang allocation sa code na tumatakbo sa bawat frame. Lahat ng ito ay ibinabawas sa budget sa oras na nakasaad sa [Mga limitasyon](limits.md#compute-budget).

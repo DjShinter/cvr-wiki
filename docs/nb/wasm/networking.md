@@ -1,9 +1,9 @@
 ---
 title: Nettverk
-description: Sending av meldinger i form av byte mellom kopier av verdensskript, propskript og avatarskript på andre spilleres klienter, med mottakere, pålitelig og upålitelig levering, størrelses- og hastighetsgrenser, styringsrett, spillere som blir med senere, og kontroll av mottatte data.
+description: "Bytemeldinger mellom kopier av CVR WASM-skript på andre klienter: pålitelig og upålitelig levering, grenser, styringsrett og spillere som blir med senere."
 tags: [wasm, networking]
 source: "WasmScripting.WasmNetworkManager (Assembly-CSharp.dll)"
-sourceHash: "435f8db0950c"
+sourceHash: "253f04f45663"
 ---
 
 Hver spiller i en instans kjører sin egen kopi av skriptet ditt, og endringer fra skriptet synkroniseres ikke automatisk. `Networking.SendMessage` sender byte fra den lokale kopien til det samme skriptet på andre spilleres klienter, og `Networking.OnReceiveMessage` gir den lokale kopien meldingene de sender. Du bestemmer hva skriptene sender, hvilke spillere som styrer hvilke deler av tilstanden, og hvordan spillere som blir med senere, får gjeldende tilstand. Nettverksfunksjonene virker på samme måte i verdener, propper og avatarer, uten krav om tillatelse. For avatarer gjelder en begrensning som er beskrevet under [Avatarskript](#avatar-scripts).

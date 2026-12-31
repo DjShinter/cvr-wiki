@@ -1,9 +1,9 @@
 ---
 title: "Verktyg för testning och prestanda"
-description: "Verktyg för att testa och optimera innehåll i spelet, med Shader Performance Viewer, reservmetoden för innehåll utan SPI, MockHMD, gizmos vid körning, loggar, lokalt testinnehåll, förhandsvisning av Lookalikes, props i offlineläge och användbara startalternativ."
+description: "Test och optimering i ChilloutVR: Shader Performance Viewer, MockHMD, gizmos vid körning, loggar, lokalt testinnehåll och startalternativ."
 tags: [cck, testing, performance, debugging, shaders]
 source: "ABI_RC.Systems.ShaderPerformanceViewer.ShaderPerformanceViewer (Assembly-CSharp.dll)"
-sourceHash: "6a4b05ab0bc3"
+sourceHash: "fa7963942af6"
 ---
 
 ChilloutVR innehåller flera verktyg som gör det möjligt att kontrollera innehåll direkt i spelet som komplement till Unity-redigeraren. Här beskrivs var verktygen finns, vad de visar, vilka loggar som förklarar vad som hänt med innehållet och vad andra spelare ser under testningen.

@@ -1,9 +1,9 @@
 ---
 title: CVR-API
-description: ChilloutVRs skript-API etter type (Player, LocalPlayer, Avatar, AvatarPoint, Prop, Portal, Networking, WasmUtils, World, WorldSettings, WorldPermissions, FileStorage) med signaturer, resultater, hvor hvert medlem fungerer og hva det kan påvirke.
+description: "ChilloutVRs WASM-API etter type (Player, LocalPlayer, Avatar, Prop, Portal, Networking, World, FileStorage og flere) med signaturer og bruksområder."
 tags: [wasm, api, cvr]
 source: "CVR.Player (Assembly-CSharp.dll)"
-sourceHash: "f9095a3cefdb"
+sourceHash: "3dac43cd83bc"
 ---
 
 Med typene i ChilloutVR-API-et kan skriptet finne spillere, propper, avatarer og portaler, flytte den lokale spilleren, sende nettverksmeldinger og lagre filer. For hvert medlem finner du C#-signaturen, hva det returnerer eller gjør, hvilke innholdstyper det fungerer i, og det du trenger å vite for å bruke det.

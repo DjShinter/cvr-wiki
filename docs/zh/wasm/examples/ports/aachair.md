@@ -1,6 +1,6 @@
 ---
 title: AAChair 移植版
-description: 将 Kamishiro 为 VRChat 编写的 Udon 脚本 AAChair 移植到 CVR WASM，改用 CCK 座位，并以 avatar 身高代替骨骼数据来调整座位。
+description: "Kamishiro 的 AAChair（VRChat Udon）移植至 CVR WASM，CCK 座位和 avatar 高度缩放取代 Station、骨骼适配。"
 tags: [wasm, ports, udonsharp]
 source: docs/examples/ports/AAChair/AutoAdjustSeat.cs
 sourceHash: "07814f6ae411"

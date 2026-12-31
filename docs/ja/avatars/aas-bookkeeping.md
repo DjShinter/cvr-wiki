@@ -1,9 +1,9 @@
 ---
 title: "AAS の同期と保存"
-description: "Advanced Avatar Settings による Animator パラメーターの同期対象、3200 ビットの同期容量の配分、送信頻度、メニューに対応するパラメーター名、プロファイルに保存される値、同期失敗時のログを解説します。"
+description: "Advanced Avatar Settings の同期対象、3200 ビットの配分、送信頻度、同期失敗時のログを解説します。"
 tags: [avatars, animator, aas, sync]
 source: "ABI_RC.Core.Util.AnimatorManager.AvatarAnimatorManager (Assembly-CSharp.dll)"
-sourceHash: "a160c41863ae"
+sourceHash: "9c2cdfe2d684"
 ---
 
 Advanced Avatar Settings（AAS）は、アバターのカスタム Animator パラメーターをほかのプレイヤーと同期する仕組みです。[CVR Avatar](/cck/components/cvr-avatar) の Advanced Settings（折りたたみ見出しにあるチェックボックス）にチェックを入れた場合に限り、カスタムパラメーターが同期されます。同期上限は合計 3200 ビットで、浮動小数点型や整数型は 1 個につき 32 ビット、ブール型は最大 8 個を 1 組として 8 ビットを消費します。上限に収まらないパラメーターはローカル専用になります。カラー選択やジョイスティックのメニュー項目には接尾辞（`-r`、`-g`、`-b` と `-x`、`-y`、`-z`）を付けたパラメーター名が必要で、プロファイルにはメニュー項目に対応するパラメーターだけが保存されます。

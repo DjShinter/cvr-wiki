@@ -1,9 +1,9 @@
 ---
 title: Maailman käyttöoikeudet
-description: Maailmaskriptin valinnaisten käyttöoikeuksien pyytäminen (todelliset käyttäjätunnisteet, tiedostotallennus kiintiöineen ja pelaajan omien tiedostojen lukeminen), pelaajalle näkyvä pyyntö ja vastauksen käsitteleminen skriptissä.
+description: "Maailmaskriptin valinnaiset oikeudet (todelliset käyttäjätunnisteet, tiedostotallennus, omat tiedostot): pelaajalle näkyvä pyyntö ja vastauksen käsittely."
 tags: [wasm, permissions, world]
 source: "WasmScripting.WorldPermissionsManager (Assembly-CSharp.dll)"
-sourceHash: "1533bfa29b42"
+sourceHash: "6c3a99053c37"
 ---
 
 Maailmaskripti voi pyytää pelaajalta käyttöoikeuksia muutamiin valinnaisiin toimintoihin: pelaajien todellisten käyttäjätunnisteiden lukemiseen, tiedostotallennukseen määrätyn kiintiön rajoissa ja pelaajan maailman tallennuskansioon sijoittamien tiedostojen lukemiseen. Pyydä oikeuksia kutsulla `WorldPermissions.Request`. Pelaaja tekee valintansa Quick Menu -valikon sivulla, ja skripti saa vastauksen tapahtumassa `OnWorldPermissionsChanged`. Vain maailmaskriptit voivat pyytää näitä oikeuksia, ja maailman tulisi toimia myös silloin, kun pelaaja kieltäytyy.

@@ -1,6 +1,6 @@
 ---
 title: "Lancer de rayon depuis le point de vue du joueur"
-description: "Un script d’avatar qui lance un rayon depuis le point de vue du joueur qui le porte pour détecter les colliders des calques de l’eau et des joueurs distants."
+description: "Script d’avatar qui lance un rayon depuis le point de vue du porteur vers les calques de l’eau et des joueurs distants."
 tags: [lua, example]
 sourceHash: "74b99f8c2404"
 ---

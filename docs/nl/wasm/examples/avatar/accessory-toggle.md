@@ -1,9 +1,9 @@
 ---
 title: "Avatar: schakelaar voor accessoires"
-description: "Twee manieren om avataraccessoires aan of uit te zetten in de huidige build van het spel: een schakelaar in Advanced Settings zonder script, of een draagbare prop met een script dat tussen accessoires wisselt en de keuze synchroniseert voor spelers bij wie het script draait."
+description: "Avataraccessoires in ChilloutVR schakelen via Advanced Settings zonder script of een draagbare prop met script die de keuze voor kijkers synchroniseert."
 tags: [wasm, examples, avatar]
 source: docs/examples/avatar/AccessoryToggle.cs
-sourceHash: "c1fd3da0fdae"
+sourceHash: "5f06f12b4ab4"
 ---
 
 Dit voorbeeld toont en verbergt accessoires op een avatar, zoals hoeden, brillen en een staart. Een script op de avatar zelf kan dat in de huidige build van het spel niet. Er zijn twee manieren die wel werken: een schakelaar in Advanced Settings op de avatar, waarvoor geen code nodig is, en een draagbare prop waarvan het script met de sprintknop tussen de accessoires wisselt en de keuze synchroniseert voor spelers bij wie het script draait.

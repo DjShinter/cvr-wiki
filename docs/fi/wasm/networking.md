@@ -1,9 +1,9 @@
 ---
 title: Verkkoliikenne
-description: Tavumuotoisten viestien lähetys maailman, propin tai avatarin skriptikopioiden välillä, vastaanottajat, toimitustavat, lähetysrajat, tilasta vastaavan pelaajan valinta, myöhemmin liittyvät pelaajat ja vastaanotettujen viestien tarkistus.
+description: "WASM-skriptikopioiden tavuviestit eri ChilloutVR-asiakkaissa: luotettava ja epäluotettava toimitus, rajat, ohjausvastuu ja myöhemmin liittyvät pelaajat."
 tags: [wasm, networking]
 source: "WasmScripting.WasmNetworkManager (Assembly-CSharp.dll)"
-sourceHash: "435f8db0950c"
+sourceHash: "253f04f45663"
 ---
 
 Instanssin jokaisen pelaajan peliasiakas suorittaa omaa kopiota skriptistä, eivätkä skriptin tekemät muutokset välity muille automaattisesti. `Networking.SendMessage` lähettää tavuja paikalliselta kopiolta samalle skriptille muiden pelaajien peliasiakkailla, ja `Networking.OnReceiveMessage` välittää muiden lähettämät viestit paikalliselle kopiolle. Skriptissä on määritettävä, mitä lähetetään, kuka vastaa mistäkin tilan osasta ja miten myöhemmin liittyvä pelaaja saa nykyisen tilan. Verkkoliikenne toimii samalla tavalla maailmoissa, propeissa ja avatareissa ilman erillistä käyttöoikeutta. Avatareja koskeva poikkeus kuvataan kohdassa [Avatarien skriptit](#avatar-scripts).

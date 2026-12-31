@@ -1,9 +1,9 @@
 ---
 title: "Skalering og frasortering"
-description: "Universel avatarskalering i det aktuelle klientbuild (højdegrænser, anvendelse af skalering, generiske avatarer, ældre skaleringsanimationer, indstillinger og OSC) samt frasortering af andre spilleres avatarer, visning af Lookalikes, fjernelse fra hukommelsen og begrænsning af netværksdata."
+description: "Universel avatarskalering: interval, generiske avatarer, ældre skalering, OSC samt frasortering, Lookalikes og fjernelse af andre avatarer fra hukommelsen."
 tags: [avatars, runtime, scaling, culling, network, osc]
 source: "ABI_RC.Systems.AvatarScaling.UniversalScaling (Assembly-CSharp.dll)"
-sourceHash: "9139927e76e3"
+sourceHash: "b5d2b85bf110"
 ---
 
 Alle avatarer kan skaleres i spillet, uanset om indholdsskaberen har lavet en skaleringsmenu. En anden spillers klient kan skjule din avatar, vise dens Lookalike eller begrænse mængden af netværksdata, når spilleren ikke har brug for dem. Funktionerne har betydning for din avatars rodskalering, Animator og ansigtsbevægelser hos andre spillere.

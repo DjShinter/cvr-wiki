@@ -1,6 +1,6 @@
 ---
 title: "Komponent skryptu Lua"
-description: "Składowe elementu globalnego Script (CVRLuaClientBehaviour), identyfikacja i zatrzymywanie skryptu oraz odczytywanie elementów globalnych innego skryptu i wywoływanie jego funkcji globalnych."
+description: "Składowe globalnego Script (CVRLuaClientBehaviour): identyfikacja i zatrzymywanie skryptu oraz odczyt i wywoływanie elementów globalnych innego skryptu."
 tags: [lua, api]
 source: "ABI.CCK.Components.CVRLuaClientBehaviour (Assembly-CSharp.dll)"
 sourceHash: "2b20db67a9ba"

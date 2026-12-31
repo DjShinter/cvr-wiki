@@ -1,9 +1,9 @@
 ---
 title: Ustawienia widoczności w świecie
-description: "CVR.WorldSettings pozwala skryptowi świata ukrywać propy lub innych graczy przed lokalnym graczem, na przykład podczas pokazu lub w pokoju do odpoczynku. Opis tego, co gracz widzi po zmianie ustawień."
+description: "CVR.WorldSettings pozwala skryptowi świata ukrywać propy lub innych graczy przed lokalnym graczem np. na pokazie lub w cichym pokoju. Co wtedy widać."
 tags: [wasm, api, world]
 source: "CVR.WorldSettings (Assembly-CSharp.dll)"
-sourceHash: "514182765e19"
+sourceHash: "1ab004f43061"
 ---
 
 `CVR.WorldSettings` pozwala skryptowi świata ukrywać propy lub innych graczy przed lokalnym graczem, na przykład w sali kinowej, podczas pokazu lub przy łamigłówce do samodzielnego rozwiązania. Obie metody zmieniają jedynie to, co widać po stronie danego klienta, i działają wyłącznie w skryptach świata.

@@ -1,6 +1,6 @@
 ---
 title: "상태 비헤이비어"
-description: "CCK에서 Animator 상태에 사용할 수 있는 StateMachineBehaviour인 Animator Driver, BodyControl, StateMachineCallbackSender와 이들의 공통 동작 규칙을 설명합니다."
+description: "CCK Animator 상태용 Animator Driver, BodyControl, StateMachineCallbackSender와 공통 규칙"
 tags: [cck, animator, state-behaviours]
 source: "ABI.CCK.Components.AnimatorDriver (Assembly-CSharp.dll)"
 sourceHash: "d201a159476d"

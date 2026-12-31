@@ -1,9 +1,9 @@
 ---
 title: "Tilladte komponenter"
-description: "Unity-, tredjeparts- og CCK-komponenter, som avatarer, props og verdener må indeholde i det nuværende klientbuild, hvilke Unity Event-kald og animationshændelser der bevares, og hvad der sker med resten."
+description: "Tilladte Unity-, tredjeparts- og CCK-komponenter på avatarer, props og i verdener i ChilloutVR, bevarede Unity-hændelseskald og håndtering af resten."
 tags: [cck, avatars, props, worlds, components, unity-events, reference]
 source: "ABI_RC.Core.Util.ContentFiltering.ContentProfiles (Assembly-CSharp.dll)"
-sourceHash: "d5c72fa6b23c"
+sourceHash: "0dc3fc3a954d"
 ---
 
 Spillet har en tilladelsesliste over komponenttyper for hver indholdstype. Ved indlæsning af indholdet fjerner spillet alle komponenter, der ikke står på listen. Brug denne side, hvis noget fungerer i editoren, men mangler i spillet, eller inden du bygger en prop eller avatar op omkring en komponent, der kun må bruges i verdener.

@@ -1,8 +1,8 @@
 ---
 title: Ytelse
-description: "Hold WASM-skript i CVR raske. Kostnaden ved kall til spillet, mellomlagring, samling av operasjoner i ett kall, minnetildeling, hendelser som koster tid for hvert bilde, og ytelsesmåling."
+description: "Hold WASM-skript i ChilloutVR raske: kostnad ved kall til spillet, mellomlagring, samling av kall, unngå minnetildeling per bilde og mål ytelsen."
 tags: [wasm, performance]
-sourceHash: "2e989ce0f2f9"
+sourceHash: "adf1ab8b0383"
 ---
 
 Vanlig C#-kode i skriptet kjører raskt. Det som tar tid, er kall fra skriptet til Unity eller CVR. Mye av ytelsesarbeidet består derfor i å ta vare på verdier du har hentet, bruke kall som utfører flere operasjoner samtidig, og unngå minnetildeling i kode som kjører for hvert bilde. Alt dette belaster tidsbudsjettet som er beskrevet under [Grenser](limits.md#compute-budget).

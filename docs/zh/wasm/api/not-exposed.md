@@ -1,9 +1,9 @@
 ---
 title: 未开放的 API
-description: ChilloutVR WASM 脚本在 CCK 4.0.3-Preview.2-WASM 中无法使用的接口、尝试调用时的表现（构建错误、调用无效果或抛出异常）及替代方案。
+description: "ChilloutVR WASM 脚本无法使用的接口、调用时的表现（构建错误、调用无效果或抛出异常）及替代方案。"
 tags: [wasm, api, security]
 source: "WasmScripting.WasmStubs (Assembly-CSharp.dll)"
-sourceHash: "90d3c14866fb"
+sourceHash: "480103ba3e89"
 ---
 
 WASM 脚本只能使用已绑定的 Unity 类型、ChilloutVR API 和普通 C# 代码。本页列出了最常见的缺失接口、尝试使用时的表现及替代方案。

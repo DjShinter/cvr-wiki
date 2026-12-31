@@ -1,6 +1,6 @@
 ---
 title: cvr.wiki
-description: Referencia no oficial para la creación de contenido en ChilloutVR, con documentación sobre los componentes del CCK, los avatares y los scripts de WASM y Lua.
+description: "Referencia no oficial para crear contenido de ChilloutVR, desde componentes del CCK y avatares hasta scripts de WASM y Lua."
 tags: [cvr, overview]
 sourceHash: "5d5b610eb5d4"
 ---

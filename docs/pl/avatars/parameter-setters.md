@@ -1,9 +1,9 @@
 ---
 title: "Mechanizmy zapisu parametrów"
-description: "Wszystkie sposoby zmiany parametrów komponentu Animator avatara w grze (menu Advanced Settings, profile, OSC, wyzwalacze, strumienie parametrów, sterowniki komponentu Animator, Lua i WASM), zakres synchronizacji i wspólne zasady zapisu."
+description: "Zmiany parametrów Animatora avatara w grze: menu Advanced Settings, OSC, wyzwalacze, strumienie, Lua i WASM oraz parametry podlegające synchronizacji."
 tags: [avatars, animator, runtime, scripting]
 source: "ABI_RC.Core.Player.PlayerSetup (Assembly-CSharp.dll)"
-sourceHash: "7685783d392e"
+sourceHash: "d9a181474632"
 ---
 
 Parametry komponentu Animator avatara można zmieniać za pomocą menu Advanced Settings, aplikacji OSC, komponentów CCK na avatarze i skryptów. To, czy inni gracze zobaczą zmianę, zależy od mechanizmu zapisu i od samego parametru. Poniższe zasady pomagają ustalić przyczynę, gdy wartość zmienia się tylko u lokalnego gracza lub zapis nie przynosi efektu.

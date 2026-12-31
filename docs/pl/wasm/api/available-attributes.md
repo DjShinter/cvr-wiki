@@ -1,9 +1,9 @@
 ---
 title: Atrybuty C# w skryptach WASM
-description: Atrybuty C# określające, które pola trafiają do skryptu WASM w ChilloutVR i które metody mogą wywoływać przyciski, oraz wpływ atrybutów Unity na budowanie i działanie skryptu.
+description: "Atrybuty C# w skryptach WASM ChilloutVR: które pola trafiają do skryptu, które metody mogą wywoływać przyciski i które atrybuty uniemożliwiają budowanie."
 tags: [wasm, api, attributes]
 source: "WasmScripting.WasmSerializedAttribute (Assembly-CSharp.dll)"
-sourceHash: "e26fb788037a"
+sourceHash: "34a4c0f9f1b7"
 ---
 
 Atrybuty w skrypcie WASM określają, które wartości pól z panelu Inspector trafiają do działającego w grze skryptu i które metody może wywołać zdarzenie UnityEvent, na przykład zdarzenie kliknięcia przycisku. CVR dodaje atrybuty `[WasmSerialized]`, `[NonWasmSerialized]` i `[ExternallyVisible]` w przestrzeni nazw `WasmScripting`. Część atrybutów Unity również działa, ale kilka powszechnie stosowanych powoduje błąd budowania.

@@ -1,6 +1,6 @@
 ---
 title: AAChair-port
-description: Een port van AAChair van Kamishiro (VRChat Udon) naar CVR WASM met CCK-zitplaatsen in plaats van stations en aanpassing van de zithoogte op basis van de avatarhoogte.
+description: "Port van Kamishiro's AAChair (VRChat Udon) naar CVR WASM: stations en zithoogte via bones vervangen door CCK-zitplaatsen en schaling op avatarhoogte."
 tags: [wasm, ports, udonsharp]
 source: docs/examples/ports/AAChair/AutoAdjustSeat.cs
 sourceHash: "07814f6ae411"

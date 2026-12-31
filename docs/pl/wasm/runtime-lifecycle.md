@@ -1,9 +1,9 @@
 ---
 title: Cykl życia skryptu WASM
-description: Moment uruchomienia skryptu WASM w ChilloutVR, kolejność wywoływania konstruktora, odtwarzania wartości z panelu Inspector oraz zdarzeń Awake, OnEnable i Start, operacje wykonywane w każdej klatce, klienci wykonujący kod oraz skutki usunięcia zawartości lub ponownego wczytania świata.
+description: "Start skryptu WASM ChilloutVR: kolejność konstruktora, Awake, OnEnable i Start, działanie w każdej klatce oraz skutki usunięcia i ponownego wczytania."
 tags: [wasm, lifecycle]
 source: "WasmScripting.WasmRuntimeBehaviour (Assembly-CSharp.dll)"
-sourceHash: "85f7cf74fe72"
+sourceHash: "1db24a98b7f5"
 ---
 
 Skrypt WASM zachowuje znaną z Unity kolejność zdarzeń (`Awake`, `OnEnable`, `Start`, a następnie zdarzenia klatkowe). Poprzedza je kilka etapów, podczas których gra odtwarza wartości z panelu Inspector. Skrypty świata działają na każdym kliencie, a skrypty avatarów i propów tylko na klientach, na których pozwala na to filtr zawartości Scripts. Poniżej przedstawiono cykl życia skryptu od wczytania do usunięcia oraz sposób jego testowania.

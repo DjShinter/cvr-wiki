@@ -1,6 +1,6 @@
 ---
 title: "Scripts de Lua"
-description: "ChilloutVR ejecuta scripts de Lua en avatares, props y mundos mediante una versión modificada del intérprete MoonSharp y el componente CVR Lua ClientBehaviour."
+description: "ChilloutVR ejecuta Lua en avatares, props y mundos mediante un intérprete MoonSharp modificado y el componente CVR Lua Client Behaviour."
 tags: [lua, overview]
 sourceHash: "cc44eca42811"
 ---

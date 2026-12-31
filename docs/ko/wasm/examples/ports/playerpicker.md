@@ -1,9 +1,9 @@
 ---
 title: PlayerPicker 포팅 예제
-description: Reimajo의 PickingAvatarsUp(VRChat Udon)을 CVR WASM으로 옮긴 예제로, 붙잡힌 플레이어는 네트워크 메시지를 받아 자신을 집어 든 플레이어를 따라갑니다.
+description: "Reimajo의 PickingAvatarsUp(VRChat Udon) WASM 포팅: 잡힌 플레이어가 네트워크 메시지로 잡은 상대를 따라갑니다."
 tags: [wasm, ports, udonsharp]
 source: docs/examples/ports/PlayerPicker/PlayerPicker.cs
-sourceHash: "ab777a346efd"
+sourceHash: "0154a080d394"
 ---
 
 원본은 손과 다른 플레이어의 본 사이 거리를 확인해 상대를 집어 들고, 매 프레임 대상 플레이어의 원점을 텔레포트합니다. CVR WASM에서는 클라이언트마다 로컬 플레이어만 움직일 수 있어 이동을 처리하는 쪽을 바꿨습니다. 상대를 집어 든 플레이어가 붙잡혔다는 메시지를 브로드캐스트하면, 대상의 클라이언트에서 실행되는 스크립트가 로컬 플레이어를 상대 쪽으로 이동시킵니다. 보안 경계를 지키면서도 상대를 집어 드는 동작을 구현할 수 있습니다.

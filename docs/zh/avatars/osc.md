@@ -1,9 +1,9 @@
 ---
 title: "OSC 与 OSCQuery"
-description: "当前游戏版本中 ChilloutVR 监听和发送的所有 OSC 地址：avatar 参数、avatar 和预设切换、眼睛高度、输入、ChatBox 和面部追踪，以及端口、启动参数、OSCQuery、日志和简短示例。"
+description: "ChilloutVR 监听和发送的全部 OSC 地址：avatar 参数与切换、输入、ChatBox 和面部追踪，以及端口和 OSCQuery。"
 tags: [avatars, osc, oscquery, input, chatbox]
 source: "ABI_RC.Systems.OSC.OSCServer (Assembly-CSharp.dll)"
-sourceHash: "8b183c152b8c"
+sourceHash: "6c745cd2124d"
 ---
 
 ChilloutVR 运行一个小型 OSC 服务器，使电脑上的程序可以驱动 avatar 参数、切换 avatar、控制玩家移动和在 ChatBox 中输入文字，游戏也会向这些程序回传 avatar 的参数值。为 OSC 工具（如面部追踪、心率监测、音乐可视化和控制器应用）制作 avatar，或开发这类工具时，可以参考本页。面部追踪参数名及面部追踪数据块详见 [OSC 面部追踪](/avatars/osc-face-tracking/)。

@@ -1,6 +1,6 @@
 ---
 title: OpenFlight 포팅
-description: Mattshark89의 OpenFlight(VRChat Udon)를 CVR WASM으로 포팅한 예제입니다. 비행 모드를 결정하는 로직은 유지하고 손의 속도로 날갯짓을 계산하는 방식은 제외했습니다.
+description: "Mattshark89의 OpenFlight(VRChat Udon) 포팅: CVR WASM 비행 모드 로직 유지, 손 속도 기반 날갯짓 제외."
 tags: [wasm, ports, udonsharp]
 source: docs/examples/ports/OpenFlight/OpenFlight.cs
 sourceHash: "30be34ef9dd5"

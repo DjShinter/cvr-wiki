@@ -1,9 +1,9 @@
 ---
 title: "프롭 스크립팅 가이드"
-description: "CVR WASM 프롭 스크립트에서 사용할 수 있는 기능, 프롭의 소유권과 다른 클라이언트의 복사본 동작, 소환한 플레이어가 나갔을 때의 동작, 조준과 클릭 입력, 레이캐스트, 동기화 구현 방법을 설명합니다."
+description: "WASM 프롭 스크립트의 기능, 프롭 소유자, 소환한 플레이어가 나갔을 때의 동작, 조준, 클릭, 레이캐스트, 동기화 구현법입니다."
 tags: [wasm, prop, guide, physics, input, camera]
 source: "WasmScripting.BindingManager (Assembly-CSharp.dll)"
-sourceHash: "d621a0ccf0ca"
+sourceHash: "a3f527bf71e1"
 ---
 
 프롭 스크립트는 프롭을 소환한 플레이어뿐 아니라 프롭을 로드하고 스크립트 실행을 허용한 모든 클라이언트(기본적으로 소환한 플레이어와 그 친구들의 클라이언트)에서 실행됩니다. 물리 쿼리와 `Camera.main`, 플레이어의 시점, `CVRInput`, `Networking`을 사용할 수 있고, 해당 프롭 내부의 오브젝트를 변경할 수 있습니다. 흔히 막히는 부분은 입력 처리입니다. `UnityEngine.Input`으로 입력을 읽으면 오류 없이 `0` 또는 `false`가 반환되고, 게임은 `OnMouse*` 이벤트도 스크립트에 전달하지 않습니다. 조준 방향은 `Camera.main`을 기준으로 구하고, 메인 카메라가 없으면 `GetViewPoint()`를 사용합니다. 클릭은 `CVRInput.InteractRight`(데스크톱에서 마우스 왼쪽 버튼)와 `CVRInput.GripRight`(마우스 오른쪽 버튼)로 읽고, 프롭을 소환한 플레이어 쪽의 스크립트 복사본에서만 입력을 처리합니다.

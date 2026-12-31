@@ -1,6 +1,6 @@
 ---
 title: "Lua Behaviour"
-description: "グローバル名 Script（CVRLuaClientBehaviour）のメンバーについて、識別情報の取得、スクリプトの停止、別のスクリプトのグローバル変数の読み取りとグローバル関数の呼び出しを説明します。"
+description: "Script（CVRLuaClientBehaviour）の識別情報、停止、別のスクリプトのグローバル変数の読み取りと関数呼び出しを解説します。"
 tags: [lua, api]
 source: "ABI.CCK.Components.CVRLuaClientBehaviour (Assembly-CSharp.dll)"
 sourceHash: "2b20db67a9ba"

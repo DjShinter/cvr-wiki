@@ -1,9 +1,9 @@
 ---
 title: "Sisällön suodatus"
-description: "Miten peli käsittelee avatarit, propit ja maailmat latauksen aikana: pelaajan suodatusasetukset ja kokorajat, estetyt avatarit, Lookaliket ja varahahmo, palvelinkäsittely, varjostimien suodatus, SPI-tukea vailla oleva sisältö ja materiaalien instansointi."
+description: "ChilloutVR:n sisältöjen lataus: avatarien, propien ja maailmojen suodatusasetukset, kokorajat, estot, Lookaliket, palvelinkäsittely ja varjostinsuodatus."
 tags: [cck, avatars, props, worlds, content-filter, shaders]
 source: "ABI_RC.Core.Util.ContentFiltering.ContentFilter (Assembly-CSharp.dll)"
-sourceHash: "5a91f4b0a537"
+sourceHash: "6862615d6623"
 ---
 
 Jokainen avatar, prop ja maailma kulkee pelin sisältösuodattimen läpi skeneen latautuessaan. Peli poistaa kielletyt komponentit sekä ne, jotka katsoja on poistanut käytöstä asetuksissaan, korvaa tarvittaessa varjostimia ja kopioi materiaaleja ladattua kopiota varten. Suodatuksen tunteminen auttaa ymmärtämään, miksi editorissa toimiva ominaisuus katoaa pelissä, ja tekemään sisältöä, joka näkyy muille pelaajille tarkoitetulla tavalla.

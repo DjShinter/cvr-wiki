@@ -1,6 +1,6 @@
 ---
 title: "Tillståndsbeteenden"
-description: "De StateMachineBehaviour-skript som ingår i CCK för Animator-tillstånd, Animator Driver, BodyControl och StateMachineCallbackSender, samt deras gemensamma regler."
+description: "CCK:s StateMachineBehaviour-skript för Animator-tillstånd: Animator Driver, BodyControl och StateMachineCallbackSender samt deras gemensamma regler."
 tags: [cck, animator, state-behaviours]
 source: "ABI.CCK.Components.AnimatorDriver (Assembly-CSharp.dll)"
 sourceHash: "d201a159476d"

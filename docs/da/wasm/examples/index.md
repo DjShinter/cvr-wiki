@@ -1,6 +1,6 @@
 ---
 title: Eksempler
-description: Seks WASM-eksempler, der bygger på hinanden fra logning til netværkssynkroniseret tilstand, samt samlinger til avatarer, props og verdener og en række UdonSharp-porteringer.
+description: "Seks trinvise WASM-eksempler fra logning til netværkssynkroniseret tilstand, kontekstpakker til avatarer, props og verdener og UdonSharp-porteringer."
 tags: [wasm, examples]
 sourceHash: "3527be6aa954"
 ---

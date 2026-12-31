@@ -1,9 +1,9 @@
 ---
 title: CVR 摄像机
-description: "使用 Camera.main 获取玩家视角，其他用途则使用脚本所在内容中的 Camera 组件。当前版本无法使用 CCK 在 Unity 中提供的 CVR.CVRCamera 相关类型。"
+description: "用 Camera.main 获取玩家视角，其余用途使用 Camera 组件。当前版本无法使用 CCK 提供的 CVR.CVRCamera 类型。"
 tags: [wasm, api, camera]
 source: "CVR.CVRCamera (Assembly-CSharp.dll)"
-sourceHash: "db0a4525473f"
+sourceHash: "6cbf98fef009"
 ---
 
 从玩家视角瞄准或读取玩家的注视方向时，使用 `UnityEngine.Camera.main`。监控画面或镜面摄像机等自定义功能则可以在内容中添加 `Camera`，通过已绑定的 Unity 成员进行控制。CCK 在 Unity 中还提供 `CVR.CVRCamera` 类，其中包含 `PlayerCamera` 和 `PortableCamera`，但引用该类的脚本无法完成构建。

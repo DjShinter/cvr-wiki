@@ -1,9 +1,9 @@
 ---
 title: Verdenstilladelser
-description: Sådan anmoder et verdensscript spilleren om valgfrie tilladelser (faktiske bruger-id'er, fillager med en lagerkvote og læsning af spillerens egne filer), hvad spilleren ser, og hvordan scriptet modtager og håndterer svaret.
+description: "Bed spilleren om valgfrie tilladelser til verdensscripts (faktiske bruger-id'er, fillager, egne filer), hvad spilleren ser, og hvordan svaret håndteres."
 tags: [wasm, permissions, world]
 source: "WasmScripting.WorldPermissionsManager (Assembly-CSharp.dll)"
-sourceHash: "1533bfa29b42"
+sourceHash: "6c3a99053c37"
 ---
 
 Et verdensscript kan anmode spilleren om nogle valgfrie tilladelser, nemlig adgang til spillernes faktiske bruger-id'er, fillager med en lagerkvote og læsning af filer, som spilleren har lagt i verdenens lagermappe. Scriptet anmoder med `WorldPermissions.Request`, spilleren træffer sit valg på en side i Quick Menu, og scriptet modtager svaret i `OnWorldPermissionsChanged`. Kun verdensscripts kan anmode om tilladelser, og verdenen bør også fungere, hvis spilleren afslår.

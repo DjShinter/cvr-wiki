@@ -1,9 +1,9 @@
 ---
 title: BufferReader i BufferWriter
-description: "Zapis wartości w postaci bajtów i ich odczyt za pomocą WasmScripting.BufferWriter i BufferReader w wiadomościach sieciowych i plikach zapisu, z dokładnym układem bajtów i opisem zgłaszanych wyjątków."
+description: "BufferWriter i BufferReader zapisują wartości w bajtach i odczytują je w wiadomościach sieciowych i plikach zapisu: dokładny układ bajtów i błędy."
 tags: [wasm, api, serialization, networking]
 source: "WasmScripting.BufferWriter (Assembly-CSharp.dll)"
-sourceHash: "e1973bff8162"
+sourceHash: "43a646d50921"
 ---
 
 Wysyłanie wiadomości sieciowych i zapisywanie plików wymaga danych w postaci bajtów. `WasmScripting.BufferWriter` zapisuje liczby, wektory, tablice i ciągi znaków w buforze bajtów o zmiennej pojemności, a `WasmScripting.BufferReader` odczytuje je w tej samej kolejności. Oba typy działają wewnątrz skryptu bez wywoływania funkcji gry, więc są dostępne w skryptach światów, propów i avatarów. Jedno z przeciążeń `Networking.SendMessage` przyjmuje bezpośrednio `BufferWriter`.

@@ -1,9 +1,9 @@
 ---
 title: "OSC와 OSCQuery"
-description: "현재 게임 빌드에서 ChilloutVR이 송수신하는 아바타 파라미터, 아바타와 프로필 변경, 눈높이, 입력, ChatBox, 얼굴 추적의 모든 OSC 주소와 포트, 실행 인수, OSCQuery, 로그 및 간단한 예제를 설명합니다."
+description: "ChilloutVR의 모든 OSC 송수신 주소: 아바타 파라미터와 변경, 입력, ChatBox, 얼굴 추적, 포트, OSCQuery."
 tags: [avatars, osc, oscquery, input, chatbox]
 source: "ABI_RC.Systems.OSC.OSCServer (Assembly-CSharp.dll)"
-sourceHash: "8b183c152b8c"
+sourceHash: "6c745cd2124d"
 ---
 
 ChilloutVR은 소규모 OSC 서버를 실행합니다. PC의 프로그램에서 아바타 파라미터를 제어하거나 아바타를 바꾸고, 플레이어를 움직이고, ChatBox에 문자를 입력할 수 있으며 게임으로부터 아바타 파라미터 값도 받을 수 있습니다. 얼굴 추적, 심박수, 음악 시각화, 컨트롤러 앱 등의 OSC 도구와 연동할 아바타를 제작하거나 이러한 도구를 직접 개발할 때 사용합니다. 얼굴 추적 파라미터의 이름과 바이너리 데이터는 [OSC 얼굴 추적](/avatars/osc-face-tracking/)에서 자세히 다룹니다.

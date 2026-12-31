@@ -1,9 +1,9 @@
 ---
 title: "Animator-lager och platser för ersättningsklipp"
-description: "Namnen på klippen som spelet ersätter för emotes, växlingslägen, sittanimationer och dödsanimationen i strid (Emote1 till Emote8, ToggleDefault till ToggleState7, LocSitting), namnen i snabbmenyn och de fyra Animator-lager som spelet använder."
+description: "Klippen som ersätts för emotes, växlingslägen, säten och dödsfall i strid (Emote1 till Emote8, ToggleDefault, LocSitting) samt använda Animator-lager."
 tags: [avatars, animator, emotes, layers]
 source: "ABI_RC.Core.Util.AnimatorManager.AvatarAnimatorManager (Assembly-CSharp.dll)"
-sourceHash: "b9ef3ab8401c"
+sourceHash: "78ce6c0ae1ce"
 ---
 
 Emotes, de åtta växlingslägena, sittanimationer och dödsanimationen i strid fungerar genom att klipp byts ut i kontrollern som anges i fältet Animation Overrides på [CVR Avatar](/cck/components/cvr-avatar). Spelet hittar varje plats för ersättningsklipp efter namnet på ett klipp i den grundkontroller som kontrollern för ersättningsklippen bygger på. Platsen fungerar därför bara om grundkontrollern innehåller ett klipp med exakt det namnet. Alla platser finns i CCK:s standardkontroller `AvatarAnimator`.

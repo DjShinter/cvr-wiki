@@ -1,9 +1,9 @@
 ---
 title: Serialisointi
-description: ChilloutVR:n WASM-skriptin kenttiin välittyvät Inspectorin arvot, tuetut tyypit ja attribuutit, viittaukset objekteihin ja resursseihin, UnityEvent-kentät sekä tiedot, joita ei tallenneta.
+description: "WASM-skriptin kenttiin välittyvät Inspector-arvot ChilloutVR:ssä: tuetut tyypit, objekti- ja resurssiviitteet, UnityEvent-kentät ja tallentumattomat arvot."
 tags: [wasm, serialization]
 source: "WasmScripting.WasmSerializedAttribute (Assembly-CSharp.dll)"
-sourceHash: "962b1ae39cb3"
+sourceHash: "5145a39ff112"
 ---
 
 Unityn Inspectorissa skriptille asetetut arvot tallennetaan koonnissa, ja peli palauttaa ne skriptin kenttiin sisällön latautuessa ennen metodin `Awake` suoritusta. Serialisoinnin ainoa tehtävä on siirtää editorissa asetetut arvot peliin. Skriptin ajon aikana tekemät muutokset eivät tallennu, ja jokaisella latauskerralla lähtökohtana ovat Inspectorin arvot. Jos tietojen pitää säilyä käyntien välillä, maailmaskriptin on kirjoitettava ne [tiedostotallennuksella](file-storage.md).

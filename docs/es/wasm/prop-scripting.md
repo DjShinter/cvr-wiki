@@ -1,9 +1,9 @@
 ---
 title: "Scripts de WASM para props"
-description: "Funciones disponibles en los scripts de props de CVR, propiedad y comportamiento de las copias, salida del jugador que generó el prop y ejemplos de orientación, clics, lanzamiento de rayos y sincronización."
+description: "Scripts WASM de props en ChilloutVR: funciones, propiedad, qué pasa si sale quien generó el prop y ejemplos de orientación, clics, rayos y sincronización."
 tags: [wasm, prop, guide, physics, input, camera]
 source: "WasmScripting.BindingManager (Assembly-CSharp.dll)"
-sourceHash: "d621a0ccf0ca"
+sourceHash: "a3f527bf71e1"
 ---
 
 Un script de prop se ejecuta en todos los clientes que tienen cargado el prop y permiten sus scripts (de forma predeterminada, los de quien lo generó y sus amigos). Tiene acceso a las consultas de física, `Camera.main`, el punto de vista del jugador, `CVRInput` y `Networking`, y puede modificar objetos de su propio prop. La principal dificultad está en el procesamiento de entradas: las lecturas de `UnityEngine.Input` devuelven `0` o `false` sin indicar ningún error, y el juego nunca envía los eventos `OnMouse*` a los scripts. Para apuntar se usa `Camera.main`, con `GetViewPoint()` como alternativa. Los clics se leen mediante `CVRInput.InteractRight` (botón izquierdo del mouse en modo escritorio) y `CVRInput.GripRight` (botón derecho), y la entrada solo se procesa en la copia de quien generó el prop.

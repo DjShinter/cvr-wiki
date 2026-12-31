@@ -1,9 +1,9 @@
 ---
 title: LocalPlayer.CharacterController
-description: "CVR.LocalPlayer.CharacterController aflæser og justerer den lokale spillers bevægelse, herunder hastighed, friktion, hop, tyngdekraft, kræfter, teleportering og fastlåsning, med alle signaturer og de værdier, Reset() gendanner."
+description: "LocalPlayer.CharacterController aflæser og justerer lokal bevægelse: hastigheder, friktion, hop, tyngdekraft, kræfter, teleportering og fastlåsning."
 tags: [wasm, api, player, movement]
 source: "CVR.LocalPlayer.CharacterController (Assembly-CSharp.dll)"
-sourceHash: "1618d0a92b50"
+sourceHash: "83fdd653a7cc"
 ---
 
 `CVR.LocalPlayer.CharacterController` ændrer bevægelsen af spilleren ved denne computer. Klassen kan bruges til zoner med lav tyngdekraft, hoppeplatforme, hastighedsforøgelser, teleportering og justering af svømning og flyvning. Det er en statisk klasse med 138 medlemmer, som altid påvirker den lokale spiller på den klient, der udfører kodelinjen.

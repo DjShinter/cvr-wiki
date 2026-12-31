@@ -1,9 +1,9 @@
 ---
 title: Attributs C# disponibles
-description: Les attributs C# utiles dans les scripts WASM de ChilloutVR, les champs transmis aux scripts, les méthodes accessibles aux boutons et les effets des attributs Unity sur la compilation.
+description: "Attributs C# utiles aux scripts WASM de ChilloutVR : champs transmis au script, méthodes accessibles aux boutons et attributs bloquant la compilation."
 tags: [wasm, api, attributes]
 source: "WasmScripting.WasmSerializedAttribute (Assembly-CSharp.dll)"
-sourceHash: "e26fb788037a"
+sourceHash: "34a4c0f9f1b7"
 ---
 
 Dans un script WASM, les attributs déterminent quelles valeurs de l’Inspector parviennent au script en jeu et quelles méthodes un bouton ou un autre UnityEvent peut appeler. CVR fournit les attributs `[WasmSerialized]`, `[NonWasmSerialized]` et `[ExternallyVisible]` dans l’espace de noms `WasmScripting`. Plusieurs attributs Unity fonctionnent également. Certains attributs courants empêchent toutefois la compilation.

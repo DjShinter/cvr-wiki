@@ -1,9 +1,9 @@
 ---
 title: CVR API
-description: C# 시그니처, 반환값과 동작, 사용 가능한 콘텐츠 유형과 동작 대상까지 타입별로 정리한 ChilloutVR 스크립팅 API(Player, LocalPlayer, Avatar, AvatarPoint, Prop, Portal, Networking, WasmUtils, World, WorldSettings, WorldPermissions, FileStorage)입니다.
+description: "타입별 시그니처·범위:Player/LocalPlayer/Avatar/Prop/Portal/Networking/World/FileStorage 등"
 tags: [wasm, api, cvr]
 source: "CVR.Player (Assembly-CSharp.dll)"
-sourceHash: "f9095a3cefdb"
+sourceHash: "3dac43cd83bc"
 ---
 
 ChilloutVR 스크립트에서 플레이어, 프롭, 아바타, 포털을 찾거나 로컬 플레이어를 이동시키고, 네트워크 메시지를 보내거나 파일을 저장할 때 사용하는 타입입니다. 각 멤버의 C# 시그니처, 반환값과 동작, 사용 가능한 콘텐츠 유형, 호출할 때 알아 둘 사항을 정리했습니다.

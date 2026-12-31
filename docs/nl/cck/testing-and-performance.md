@@ -1,9 +1,9 @@
 ---
 title: "Hulpmiddelen voor testen en prestaties"
-description: "Hulpmiddelen in het spel voor het testen en optimaliseren van content, waaronder Shader Performance Viewer, de terugvaloptie voor non-SPI-content, MockHMD, runtimegizmo's, logbestanden, lokale testcontent, de voorvertoning van Lookalikes, offline props en handige startopties."
+description: "Test- en optimalisatietools in ChilloutVR: Shader Performance Viewer, MockHMD, runtimegizmo's, logbestanden, lokale testcontent en startopties."
 tags: [cck, testing, performance, debugging, shaders]
 source: "ABI_RC.Systems.ShaderPerformanceViewer.ShaderPerformanceViewer (Assembly-CSharp.dll)"
-sourceHash: "6a4b05ab0bc3"
+sourceHash: "fa7963942af6"
 ---
 
 ChilloutVR biedt verschillende hulpmiddelen om content ook in het spel zelf te controleren, als aanvulling op de Unity-editor. Deze pagina beschrijft waar de hulpmiddelen staan, wat ze weergeven, in welke logbestanden het verloop van het laden van content terug te vinden is en wat andere spelers tijdens tests zien.

@@ -1,9 +1,9 @@
 ---
 title: Fillagring
-description: Lagring av data fra verdensskript mellom besøk, med API-et, lagringskvoten og hva som skjer når den er brukt opp, regler for filnavn, særegenheter i gjeldende spillbuild og filplassering under testing.
+description: "Lagre data fra verdensskript i ChilloutVR mellom besøk: API-et, lagringskvoten, hva som skjer når den er full, filnavnregler og plassering av testfiler."
 tags: [wasm, storage]
 source: "WasmScripting.FileStorageManager (Assembly-CSharp.dll)"
-sourceHash: "7033cfb34f2f"
+sourceHash: "1fc588844907"
 ---
 
 Med `FileStorage` kan et verdensskript lagre filer på spillerens datamaskin og lese dem inn igjen ved et senere besøk, for eksempel lagrede spill, innstillinger eller rekordresultater. Fillagringen fungerer bare i verdensskript, når spilleren har gitt tillatelse, og innenfor lagringskvoten spilleren har valgt. Filene blir liggende på den enkelte spillerens maskin. Hver spiller har sin egen kopi, og ingen data deles eller synkroniseres, så send det andre spillere trenger, via [nettverket](networking.md).

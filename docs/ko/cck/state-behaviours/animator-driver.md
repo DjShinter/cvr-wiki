@@ -1,6 +1,6 @@
 ---
 title: "Animator Driver 상태 비헤이비어"
-description: "Animator 상태에 진입하거나 이탈할 때 Animator 파라미터를 설정하거나 복사하고, 무작위 값 또는 계산 결과를 넣는 상태 비헤이비어입니다."
+description: "Animator 상태 진입 또는 이탈 시 Animator 파라미터를 설정, 복사하거나 무작위 값이나 계산값을 넣는 상태 비헤이비어입니다."
 tags: [cck, animator, state-behaviours, parameters]
 source: "ABI.CCK.Components.AnimatorDriver (Assembly-CSharp.dll)"
 sourceHash: "14a0dc2a71a2"

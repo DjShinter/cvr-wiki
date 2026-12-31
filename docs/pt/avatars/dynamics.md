@@ -1,9 +1,9 @@
 ---
 title: "Dinâmica de avatares e props com Dynamic Bones, Magica Cloth e vento"
-description: "Movimento secundário em avatares e props na build atual do jogo, com Dynamic Bones, Magica Cloth 1 e 2, colisões entre conteúdos, zonas de vento, gravidade sincronizada, reinicialização após teletransporte e filtros de conteúdo."
+description: "Dynamic Bones, Magica Cloth 1 e 2 e zonas de vento em avatares e props: colisões entre conteúdos, gravidade sincronizada, teletransportes e filtros."
 tags: [avatars, props, dynamics, magica-cloth, dynamic-bones, wind, runtime]
 source: "ABI_RC.Core.Player.CVRDynamicsManager (Assembly-CSharp.dll)"
-sourceHash: "f9a1d757d40c"
+sourceHash: "e823aa84bea6"
 ---
 
 O movimento secundário abrange tudo que balança, quica ou ondula de forma independente, como cabelos, caudas, orelhas, saias e tecidos. O ChilloutVR usa três sistemas para simulá-lo: Dynamic Bones, Magica Cloth 1 e Magica Cloth 2. Esta página explica o comportamento desses sistemas após o carregamento do avatar ou prop, incluindo as configurações de culling que o jogo substitui, a interação com as mãos de outros jogadores, a ação do vento e da gravidade e o que os filtros de conteúdo de quem vê a cena removem.

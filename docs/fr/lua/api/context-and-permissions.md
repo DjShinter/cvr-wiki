@@ -1,6 +1,6 @@
 ---
 title: "Contexte et autorisations"
-description: "Joueurs qui exécutent un script Lua dans ChilloutVR, accès en lecture et en écriture sur les avatars, les props et les mondes, et erreurs en cas d’appel interdit."
+description: "Joueurs exécutant un script Lua de ChilloutVR, accès en lecture et en écriture sur les avatars, props et mondes, et erreurs en cas d’appel interdit."
 tags: [lua, permissions, security]
 source: "ABI.CCK.Components.CVRLuaClientBehaviour (Assembly-CSharp.dll)"
 sourceHash: "fbaf00101ae7"

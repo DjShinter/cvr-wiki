@@ -1,9 +1,9 @@
 ---
 title: "Parámetros del Animator"
-description: "Todos los parámetros del Animator de un avatar que lee o escribe ChilloutVR: los 25 parámetros básicos, su transmisión a otros jugadores, el prefijo local # y el acceso desde scripts."
+description: "Todos los parámetros del Animator de avatar que lee o escribe ChilloutVR: 25 básicos, envío a otros jugadores, prefijo local # y scripts."
 tags: [avatars, animator, parameters, runtime]
 source: "ABI_RC.Core.Util.AnimatorManager.AvatarDefinitions (Assembly-CSharp.dll)"
-sourceHash: "5b9dd39671ff"
+sourceHash: "87bdd7d6ee31"
 ---
 
 El juego controla 25 parámetros del Animator del avatar. Basta con declarar un parámetro con el nombre correspondiente en el controlador para que el juego escriba su valor. Los scripts, OSC y el menú Advanced Settings no pueden modificarlos. En los clientes de otros jugadores, los valores proceden de los datos de movimiento o del cálculo que realiza cada cliente. Los demás parámetros se sincronizan mediante [Advanced Avatar Settings](/avatars/aas-bookkeeping/).

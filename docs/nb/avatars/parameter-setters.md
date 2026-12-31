@@ -1,9 +1,9 @@
 ---
 title: "Parametersettere"
-description: "Alle måtene avatarens Animator-parametere kan endres på under kjøring (Advanced Settings-menyen, profiler, OSC, utløsere, parameterstrømmer, Animator-drivere, Lua og WASM), hvilke endringer som når andre spillere, og hvilke regler som gjelder."
+description: "Alle måter å endre Animator-parametere på avatarer under kjøring: Advanced Settings, OSC, utløsere, parameterstrømmer, Lua, WASM og hva som synkroniseres."
 tags: [avatars, animator, runtime, scripting]
 source: "ABI_RC.Core.Player.PlayerSetup (Assembly-CSharp.dll)"
-sourceHash: "7685783d392e"
+sourceHash: "d9a181474632"
 ---
 
 Avatarens Animator-parametere kan endres fra flere steder, blant annet Advanced Settings-menyen, OSC-apper, CCK-komponenter på avataren og skript. Om andre spillere ser en endring, avhenger av hvordan verdien ble satt, og hvilken parameter det gjelder. Se denne siden hvis en verdi endres på din egen skjerm uten at andre ser endringen, eller hvis en parameterendring tilsynelatende ikke har noen virkning.

@@ -1,6 +1,6 @@
 ---
 title: World Settings
-description: "CVR.WorldSettings lets a world script hide props or other players for the local player, for example during a show or in a quiet room, and shows what the player sees when it does."
+description: "CVR.WorldSettings lets a world script hide props or other players for the local player, for a show or a quiet room, and what the player sees then."
 tags: [wasm, api, world]
 source: "CVR.WorldSettings (Assembly-CSharp.dll)"
 ---

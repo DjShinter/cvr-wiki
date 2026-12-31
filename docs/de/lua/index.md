@@ -1,6 +1,6 @@
 ---
 title: "Lua-Skripting"
-description: "ChilloutVR führt Lua-Skripte über einen angepassten MoonSharp-Interpreter auf Avataren, Props und Welten aus. Die Skripte werden mit der Komponente CVR Lua ClientBehaviour eingebunden."
+description: "ChilloutVR führt Lua-Skripte auf Avataren, Props und Welten mit einem angepassten MoonSharp-Interpreter aus, eingebunden per CVR Lua Client Behaviour."
 tags: [lua, overview]
 sourceHash: "cc44eca42811"
 ---

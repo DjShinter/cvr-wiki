@@ -1,9 +1,9 @@
 ---
 title: Limieten
-description: De beschikbare rekentijd, het geheugen, de bestandsopslag en de bandbreedte voor CVR WASM-scripts, de gevolgen van overschrijdingen, begrensde en geweigerde Unity-aanroepen en manieren om binnen de limieten te blijven.
+description: "Tijd, geheugen, opslag en bandbreedte voor ChilloutVR WASM-scripts, gevolgen van overschrijding en welke Unity-aanroepen worden begrensd of geweigerd."
 tags: [wasm, limits]
 source: "WasmScripting.WasmVM (Assembly-CSharp.dll)"
-sourceHash: "1eb92271faed"
+sourceHash: "10ec856e43ee"
 ---
 
 Voor elk script geldt een tijdsbudget per aanroep, met beveiligingscontroles op risicovolle Unity-aanroepen, een opslagquotum per wereld en een netwerkbudget per geladen exemplaar van de content. Deze pagina beschrijft de limieten, de gevolgen van overschrijdingen en manieren om binnen het budget te blijven.

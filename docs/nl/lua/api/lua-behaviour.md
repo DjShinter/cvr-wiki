@@ -1,6 +1,6 @@
 ---
 title: "Lua-scriptinstantie"
-description: "API-elementen van de globale variabele Script (CVRLuaClientBehaviour), voor het identificeren en stoppen van scripts en het uitlezen of aanroepen van globale variabelen en functies van andere scripts."
+description: "API-elementen van Script (CVRLuaClientBehaviour): identiteit, scripts stoppen en globale variabelen of functies van andere scripts uitlezen of aanroepen."
 tags: [lua, api]
 source: "ABI.CCK.Components.CVRLuaClientBehaviour (Assembly-CSharp.dll)"
 sourceHash: "2b20db67a9ba"

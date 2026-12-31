@@ -1,9 +1,9 @@
 ---
 title: Kjøring av skript
-description: Kjøremiljøet for WASM-skript i ChilloutVR, deling mellom skript, hvorfor objektreferanser er håndtak, tidsbudsjettet per kall og hva som skjer når et skript kaster unntak.
+description: "Kjøremiljøet for WASM-skript i ChilloutVR, hva skriptene deler, hvorfor objektreferanser er håndtak, tidsbudsjett per kall og unntak."
 tags: [wasm, architecture]
 source: "WasmScripting.WasmVM (Assembly-CSharp.dll)"
-sourceHash: "9c9543a3a044"
+sourceHash: "a2be016b7f87"
 ---
 
 Når du bygger en verden, en prop eller en avatar, kompilerer CCK alle skriptene i innholdet til én WebAssembly-modul. Spillet kjører modulen i en sandkasse ved siden av innholdet. Denne siden beskriver hva skriptene deler og har tilgang til, hvorfor objektreferanser oppfører seg litt annerledes enn i vanlig Unity-kode, hvor lenge et kall kan vare, og hva spillet gjør når koden kaster unntak.

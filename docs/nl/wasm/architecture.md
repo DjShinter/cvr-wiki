@@ -1,9 +1,9 @@
 ---
 title: Uitvoering van scripts
-description: De uitvoeringsomgeving van ChilloutVR-WASM-scripts, gedeelde gegevens tussen scripts, objectreferenties als handles, het tijdsbudget per aanroep en de gevolgen van uitzonderingen.
+description: "Uitvoeringsomgeving van ChilloutVR WASM-scripts, wat scripts delen, waarom objectreferenties handles zijn, tijdsbudget per aanroep en uitzonderingen."
 tags: [wasm, architecture]
 source: "WasmScripting.WasmVM (Assembly-CSharp.dll)"
-sourceHash: "9c9543a3a044"
+sourceHash: "a2be016b7f87"
 ---
 
 Bij het bouwen van een wereld, prop of avatar compileert de CCK alle bijbehorende scripts tot één WebAssembly-module. Het spel voert die module naast de content uit in een sandbox. Deze pagina beschrijft wat scripts onderling delen, waartoe ze toegang hebben, waarom objectreferenties iets anders werken dan in gewone Unity-code, hoelang een aanroep mag duren en hoe het spel met uitzonderingen omgaat.

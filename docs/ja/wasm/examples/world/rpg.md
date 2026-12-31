@@ -1,6 +1,6 @@
 ---
 title: RPG（1 人用）
-description: HP、XP、レベル、所持金を管理し、レベルに応じて必要な XP が増加する仕組みと FileStorage による保存を備えた、ワールド向けの 1 人用 RPG です。
+description: "HP、XP、レベル、所持金、レベルアップ曲線、FileStorage による保存を備えたワールド向けの 1 人用 RPG です。"
 tags: [wasm, examples, world, game, rpg]
 source: docs/examples/world/RpgGame.cs
 sourceHash: "170fd737bfe1"

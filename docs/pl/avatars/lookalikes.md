@@ -1,9 +1,9 @@
 ---
 title: "Lookalikes"
-description: "Co inni gracze widzą w miejscu ukrytego avatara, czyli modele Lookalike tworzone przez serwery ChilloutVR dla każdego przesłanego avatara, postać zastępcza, stan na plakietce z nazwą gracza, ustawienia Lookalike, opcje dostępne dla graczy i sposób testowania."
+description: "Widok ukrytego avatara u innych graczy: model Lookalike tworzony dla każdego przesłanego avatara, postać zastępcza, ustawienia Lookalike i testowanie."
 tags: [avatars, runtime, content-filter]
 source: "ABI_RC.Systems.Lookalikes.LookalikeSystem (Assembly-CSharp.dll)"
-sourceHash: "f67e0101e231"
+sourceHash: "43b9e84eaffb"
 ---
 
 Lookalike to uproszczona kopia przesłanego avatara, którą tworzą serwery ChilloutVR. Klienci innych graczy wyświetlają ją w miejscu avatara podczas jego pobierania, po ukryciu ze względu na odległość, w przypadku blokady przez filtry lub gdy brakuje wersji avatara na ich platformę. Lookalike nie wymaga konfiguracji w Unity. Właściciel avatara decyduje jednak, czy inni gracze otrzymają jego kopię, dlatego warto znać możliwości i ograniczenia tego modelu.

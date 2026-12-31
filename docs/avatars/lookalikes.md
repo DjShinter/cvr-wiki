@@ -1,6 +1,6 @@
 ---
 title: "Lookalikes"
-description: "What other players see when your avatar isn't shown: the Lookalike ChilloutVR's servers make of every uploaded avatar, the fallback figure, the nameplate status, your Lookalike settings, the choices players make and how to test it."
+description: "What other players see when your avatar isn't shown: the Lookalike made of every uploaded avatar, the fallback figure, your Lookalike settings and testing."
 tags: [avatars, runtime, content-filter]
 source: "ABI_RC.Systems.Lookalikes.LookalikeSystem (Assembly-CSharp.dll)"
 ---

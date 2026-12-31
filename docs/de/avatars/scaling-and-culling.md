@@ -1,9 +1,9 @@
 ---
 title: "Skalierung und Culling"
-description: "Universelle Avatar-Skalierung im aktuellen Spiel-Build (Wertebereich, Anwendung der Skalierung, generische Avatare, ältere Skalierungsanimationen, Einstellungen, OSC) sowie das Ausblenden und Entladen von Avataren anderer Spieler, ihre Darstellung als Lookalikes und die Drosselung ihrer Netzwerkdaten."
+description: "Universelle Skalierung in ChilloutVR (Bereich, generische Avatare, ältere Skalierung, OSC), Culling, Lookalikes und Entladen von Avataren anderer Spieler."
 tags: [avatars, runtime, scaling, culling, network, osc]
 source: "ABI_RC.Systems.AvatarScaling.UniversalScaling (Assembly-CSharp.dll)"
-sourceHash: "9139927e76e3"
+sourceHash: "b5d2b85bf110"
 ---
 
 Jeder Avatar lässt sich im Spiel auch ohne eigenes Skalierungsmenü in der Größe verändern. Auf anderen Clients kann er je nach Bedarf ausgeblendet, durch sein Lookalike ersetzt oder mit weniger Netzwerkdaten versorgt werden. Beide Funktionen bestimmen, wie sich Änderungen an der Wurzelskalierung, am Animator und an der Gesichtsanimation eines Avatars auf anderen Clients auswirken.

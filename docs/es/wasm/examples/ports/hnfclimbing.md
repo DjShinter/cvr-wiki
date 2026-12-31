@@ -1,6 +1,6 @@
 ---
 title: Adaptación de HnFClimbing
-description: Adaptación a CVR WASM de HnFClimbing, de HeroesNFools (VRChat Udon), que permite escalar con agarres manuales mediante los ejes de agarre de CVRInput y el punto de vista de la cabeza.
+description: "HnFClimbing de HeroesNFools (VRChat Udon) adaptado a CVR WASM: escalada con agarres manuales, ejes de agarre de CVRInput y punto de vista de la cabeza."
 tags: [wasm, ports, udonsharp]
 source: docs/examples/ports/HnFClimbing/HnFClimbing.cs
 sourceHash: "6dd076a053da"

@@ -1,9 +1,9 @@
 ---
 title: "avatar 配饰切换"
-description: "当前游戏版本支持两种 avatar 配饰切换方式：无需脚本的 Advanced Settings 开关，以及带脚本的可穿戴道具，可轮换配饰并向允许该脚本运行的观看者同步状态。"
+description: "ChilloutVR 的 avatar 配饰切换方法：无需脚本的 Advanced Settings 开关，或带脚本且向观看者同步状态的可穿戴道具。"
 tags: [wasm, examples, avatar]
 source: docs/examples/avatar/AccessoryToggle.cs
-sourceHash: "c1fd3da0fdae"
+sourceHash: "5f06f12b4ab4"
 ---
 
 此示例控制 avatar 上帽子、眼镜和尾巴等配饰的显隐。当前游戏版本中，直接放在 avatar 上的脚本无法实现此功能，因此本页介绍两种可行的做法：直接在 avatar 上配置 Advanced Settings 开关，无需编写代码；或佩戴一个带脚本的道具，通过冲刺键轮换配饰，并向允许该脚本运行的观看者同步状态。

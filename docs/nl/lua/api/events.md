@@ -1,9 +1,9 @@
 ---
 title: "Gebeurtenissen"
-description: "De functies die ChilloutVR in een Lua-script aanroept bij gebeurtenissen van Unity en het spel, hun uitvoermomenten, tijdslimieten en de gevolgen van een fout."
+description: "Lua-functies die ChilloutVR aanroept voor Unity- en spelgebeurtenissen: uitvoermomenten, tijdslimieten en gevolgen van fouten."
 tags: [lua, api, events]
 source: "ABI.CCK.Components.CVRLuaClientBehaviour (Assembly-CSharp.dll)"
-sourceHash: "daa88b16b4de"
+sourceHash: "0a7d68525a41"
 ---
 
 Definieer voor het afhandelen van een gebeurtenis een globale functie met de naam van die gebeurtenis. Het spel roept die functie vervolgens aan. Er zijn twee groepen. Unity-gebeurtenissen zoals `Start`, `Update` en callbacks voor botsingen en triggers komen van de component `CVR Lua ClientBehaviour` zelf. De spelgebeurtenissen hebben betrekking op spelers, avatars, props, de verbinding met de instantie en het wisselen van VR-modus.

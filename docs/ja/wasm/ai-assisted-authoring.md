@@ -1,8 +1,8 @@
 ---
 title: "AI を使った WASM スクリプトの作成"
-description: "Claude、Gemini、ChatGPT、ローカルの Ollama モデルで、コンパイルが通り実際に動作する CVR の WASM スクリプトを作成するためのガイドです。サンドボックスの制約、貼り付けて使えるシステムプロンプト、生成コードの確認項目を紹介します。"
+description: "Claude、Gemini、ChatGPT、ローカルモデルで動く WASM コードを書くためのサンドボックス規則、システムプロンプト、確認項目を紹介します。"
 tags: [wasm, ai, authoring]
-sourceHash: "db772a7784b9"
+sourceHash: "9bedf9135059"
 ---
 
 AI アシスタントに CVR の WASM スクリプトを書かせるには、まずサンドボックスで許可されている操作を伝える必要があります。以下のシステムプロンプトと CVR 固有の公開 API 一覧を渡し、生成されたコードをページ後半のチェックリストで確認します。主な不具合の原因は、`[ExternallyVisible]` の付け忘れ、VRChat 向けの書き方の流用、プロップやアバターからのワールド専用 API の呼び出しです。

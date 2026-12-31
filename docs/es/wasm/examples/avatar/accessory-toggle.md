@@ -1,9 +1,9 @@
 ---
 title: "Visibilidad de los accesorios del avatar"
-description: "Dos formas de mostrar y ocultar accesorios del avatar en la versión actual del juego, con una opción Toggle en Advanced Settings sin script o con un prop acoplable cuyo script alterna los accesorios y sincroniza la selección entre los clientes que lo ejecutan."
+description: "Accesorios de avatar en ChilloutVR: mostrar y ocultar con un Toggle de Advanced Settings sin script o un prop acoplable con script y sincronización remota."
 tags: [wasm, examples, avatar]
 source: docs/examples/avatar/AccessoryToggle.cs
-sourceHash: "c1fd3da0fdae"
+sourceHash: "5f06f12b4ab4"
 ---
 
 Este ejemplo permite mostrar y ocultar accesorios del avatar, como sombreros, gafas o una cola. En la versión actual del juego, un script del propio avatar no puede hacerlo. Hay dos métodos que funcionan: una opción Toggle en Advanced Settings del avatar que no requiere código y un prop que se lleva acoplado al avatar, cuyo script alterna los accesorios con el botón de correr y sincroniza la selección entre los jugadores que lo ejecutan.

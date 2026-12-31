@@ -1,6 +1,6 @@
 ---
 title: CVR Input
-description: "Binabasa ng CVR.CVRInput ang galaw, direksiyon ng tingin at state ng mga button ng lokal na manlalaro sa mga script ng world, prop at avatar, at puwedeng i-override ng world script ang input."
+description: "Binabasa ng CVR.CVRInput ang paggalaw, pagtingin at state ng button ng lokal na manlalaro sa script ng world, prop at avatar. Puwedeng i-override sa world."
 tags: [wasm, api, input]
 source: "CVR.CVRInput (Assembly-CSharp.dll)"
 sourceHash: "88d2cd075136"

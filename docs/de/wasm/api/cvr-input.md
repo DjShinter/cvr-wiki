@@ -1,6 +1,6 @@
 ---
 title: CVR Input
-description: "CVR.CVRInput erfasst die Bewegungs-, Blick- und Tasteneingaben des lokalen Spielers in Welt-, Prop- und Avatarskripten und ermöglicht Weltskripten das Überschreiben dieser Eingaben."
+description: "CVR.CVRInput liest Bewegungs-, Blick- und Tasteneingaben des lokalen Spielers in Welt-, Prop- und Avatarskripten. Weltskripte können sie überschreiben."
 tags: [wasm, api, input]
 source: "CVR.CVRInput (Assembly-CSharp.dll)"
 sourceHash: "88d2cd075136"

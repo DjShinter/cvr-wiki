@@ -1,6 +1,6 @@
 ---
 title: "InstancesAPI"
-description: "グローバル名 InstancesAPI で取得できる、接続先の Ping、接続状態、ホームインスタンスを判定するフラグ、インスタンスの ID、名前、公開範囲のリファレンスです。"
+description: "InstancesAPI で取得できる Ping、接続状態、ホームインスタンスの判定フラグ、現在のインスタンス ID、名前、公開範囲を解説します。"
 tags: [lua, api, instances]
 source: "ABI_RC.API.InstancesAPI (Assembly-CSharp.dll)"
 sourceHash: "a00b4619659b"

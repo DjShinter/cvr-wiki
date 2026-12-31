@@ -1,9 +1,9 @@
 ---
 title: BufferReader et BufferWriter
-description: "WasmScripting.BufferWriter et BufferReader convertissent les valeurs en octets et les relisent pour les messages réseau et les fichiers de sauvegarde, avec le format binaire exact et les erreurs levées."
+description: "BufferWriter et BufferReader codent les valeurs en octets et les relisent pour messages réseau et fichiers de sauvegarde : format binaire exact et erreurs."
 tags: [wasm, api, serialization, networking]
 source: "WasmScripting.BufferWriter (Assembly-CSharp.dll)"
-sourceHash: "e1973bff8162"
+sourceHash: "43a646d50921"
 ---
 
 Les données à transmettre dans un message réseau ou à enregistrer dans un fichier doivent être converties en octets. `WasmScripting.BufferWriter` écrit des nombres, des vecteurs, des tableaux et des chaînes dans un tampon d’octets extensible. `WasmScripting.BufferReader` les relit dans le même ordre. Les deux fonctionnent directement dans le script, sans appel au jeu, et sont donc disponibles dans les scripts de monde, de prop et d’avatar. Une surcharge de `Networking.SendMessage` accepte directement un `BufferWriter`.

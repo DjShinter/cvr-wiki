@@ -1,9 +1,9 @@
 ---
 title: Grenzwerte
-description: Zeit, Arbeitsspeicher, Speicherplatz und Bandbreite für WASM-Skripte in CVR, die Folgen einer Überschreitung, beschränkte Unity-Aufrufe und Möglichkeiten zur Einhaltung der Grenzwerte.
+description: "Zeit, Arbeitsspeicher, Speicherplatz und Bandbreite für ChilloutVR-WASM-Skripte, Folgen bei Überschreitung sowie begrenzte oder verweigerte Unity-Aufrufe."
 tags: [wasm, limits]
 source: "WasmScripting.WasmVM (Assembly-CSharp.dll)"
-sourceHash: "1eb92271faed"
+sourceHash: "10ec856e43ee"
 ---
 
 Für jedes Skript gelten mehrere Grenzen. Dazu gehören ein Zeitlimit pro Aufruf des Skriptcodes, Schutzprüfungen für riskante Unity-Aufrufe, ein Speicherkontingent pro Welt und ein Versandbudget pro Inhalt. Diese Seite beschreibt die Grenzwerte, die sichtbaren Folgen einer Überschreitung und Möglichkeiten, innerhalb der Grenzen zu bleiben.

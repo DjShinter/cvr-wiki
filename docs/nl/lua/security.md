@@ -1,6 +1,6 @@
 ---
 title: "Beveiliging van Lua-scripts"
-description: "Het dreigingsmodel en de ontwerpregels voor Lua-scripts in ChilloutVR. Vertrouw de client nooit, beperk de zichtbaarheid van functies en variabelen en laat geheimen buiten het script."
+description: "Dreigingsmodel en ontwerpregels voor Lua-scripts in ChilloutVR: vertrouw de client nooit, beperk de scope en publiceer nooit geheimen."
 tags: [lua, security]
 sourceHash: "12e5c9537102"
 ---

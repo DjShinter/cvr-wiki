@@ -1,6 +1,6 @@
 ---
 title: BufferReader and BufferWriter
-description: "WasmScripting.BufferWriter and BufferReader pack values into bytes and read them back, for network messages and saved files, with the exact byte layout and the errors they throw."
+description: "BufferWriter and BufferReader pack values into bytes and read them back for network messages and saved files, with the exact byte layout and their errors."
 tags: [wasm, api, serialization, networking]
 source: "WasmScripting.BufferWriter (Assembly-CSharp.dll)"
 ---

@@ -1,9 +1,9 @@
 ---
 title: "تدفّقات المعاملات"
-description: "جميع أنواع التدفّقات في مكوّن CVR Parameter Stream والأرقام التي يحفظها CCK لها والقيم التي يقرأها كل نوع ونطاقها، وأوضاع تطبيق القيم وسلوك التدفّق على الأفاتار."
+description: "جميع أنواع CVR Parameter Stream وأرقامها المحفوظة، والقيم التي يقرأها كل نوع ونطاقها، وأوضاع تطبيقها وسلوك التدفّق على الأفاتار."
 tags: [avatars, animator, parameter-stream, runtime]
 source: "ABI.CCK.Components.CVRParameterStreamEntry (Assembly-CSharp.dll)"
-sourceHash: "b1f0f46ba12b"
+sourceHash: "add4fa130a4f"
 ---
 
 يمرّر مكوّن [CVR Parameter Stream](/cck/components/cvr-parameter-stream) قيم اللعبة الآنية، مثل الوقت وحالة كتم الميكروفون وزمن الاستجابة وسرعة جسم خاضع للفيزياء، إلى معاملات Animator من غير الحاجة إلى نصوص برمجية. تورد هذه الصفحة جميع أنواع التدفّقات والأرقام التي يحفظها CCK لها والقيم التي تقرأها ونطاق كل قيمة، ثم أوضاع تطبيقها. وتوضّح صفحة المكوّن حقوله وشروط التحديث والمكوّنات الأخرى التي تحتاج إليها كل فئة.

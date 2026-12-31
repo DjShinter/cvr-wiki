@@ -1,6 +1,6 @@
 ---
 title: "Skripting med Lua"
-description: "ChilloutVR bruker en modifisert MoonSharp-tolk til å kjøre Lua-skript på avatarer, propper og verdener. Skriptene knyttes til innholdet med CVR Lua ClientBehaviour."
+description: "ChilloutVR kjører Lua-skript på avatarer, propper og verdener med en modifisert MoonSharp-tolk. Komponenten CVR Lua ClientBehaviour knytter til skriptet."
 tags: [lua, overview]
 sourceHash: "cc44eca42811"
 ---

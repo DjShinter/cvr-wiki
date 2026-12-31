@@ -1,9 +1,9 @@
 ---
 title: "WASM-scripts til props"
-description: "Funktioner og begrænsninger for WASM-scripts til props i CVR, ejerskab og klienternes kopier, hvad der sker, når spilleren, der spawnede proppen, forlader instansen, samt opskrifter på sigtning, klik, raycasts og synkronisering."
+description: "WASM-propscripts i ChilloutVR: muligheder, ejerskab, når spilleren, der spawnede proppen, går, og eksempler på sigtning, klik, raycasts og synkronisering."
 tags: [wasm, prop, guide, physics, input, camera]
 source: "WasmScripting.BindingManager (Assembly-CSharp.dll)"
-sourceHash: "d621a0ccf0ca"
+sourceHash: "a3f527bf71e1"
 ---
 
 Et propscript kører på alle klienter, der har indlæst proppen og tillader dens scripts (som standard klienterne hos spilleren, der spawnede proppen, og spillerens venner). Scriptet kan udføre fysikforespørgsler, bruge `Camera.main`, spillerens synspunkt, `CVRInput` og `Networking` samt ændre objekter i sin egen prop. Input giver ofte problemer. Læsninger af `UnityEngine.Input` returnerer `0` eller `false` uden en fejl, og spillet sender aldrig `OnMouse*`-hændelser til scripts. Brug `Camera.main` til at sigte med `GetViewPoint()` som reserve, aflæs klik via `CVRInput.InteractRight` (venstre museknap i skrivebordstilstand) og `CVRInput.GripRight` (højre museknap), og behandl kun input i scriptkopien hos spilleren, der spawnede proppen.

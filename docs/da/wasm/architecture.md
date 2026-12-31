@@ -1,9 +1,9 @@
 ---
 title: Sådan kører scripts
-description: Kørselsmiljøet for WASM-scripts i ChilloutVR, hvad scripts deler, hvordan objektreferencer fungerer, tidsbudgettet for hvert kald, og hvad der sker, når et script kaster en undtagelse.
+description: "ChilloutVRs WASM-kørselsmiljø, hvad scripts deler, hvorfor objekter tilgås via referencer, tidsbudget pr. kald og undtagelser."
 tags: [wasm, architecture]
 source: "WasmScripting.WasmVM (Assembly-CSharp.dll)"
-sourceHash: "9c9543a3a044"
+sourceHash: "a2be016b7f87"
 ---
 
 Når du bygger en verden, en prop eller en avatar, kompilerer CCK alle dens scripts til ét WebAssembly-modul. Spillet kører modulet i en sandbox sammen med indholdet. Her gennemgås, hvad dine scripts deler, hvad de har adgang til, hvorfor objektreferencer fungerer lidt anderledes end i almindelig Unity-kode, hvor længe et kald må vare, og hvad spillet gør, når koden kaster en undtagelse.

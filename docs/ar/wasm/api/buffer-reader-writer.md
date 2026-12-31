@@ -1,9 +1,9 @@
 ---
 title: القراءة والكتابة باستخدام BufferReader وBufferWriter
-description: "يحزم WasmScripting.BufferWriter القيم في بايتات ويستعيدها BufferReader لرسائل الشبكة وملفات الحفظ، مع بيان ترتيب البايتات بالتفصيل والاستثناءات الناتجة عن الأخطاء."
+description: "يحزم BufferWriter القيم في بايتات ويستعيدها BufferReader لرسائل الشبكة وملفات الحفظ، مع بيان تخطيط البايتات بدقّة والأخطاء الناتجة."
 tags: [wasm, api, serialization, networking]
 source: "WasmScripting.BufferWriter (Assembly-CSharp.dll)"
-sourceHash: "e1973bff8162"
+sourceHash: "43a646d50921"
 ---
 
 تحتاج رسائل الشبكة وملفات الحفظ إلى البيانات على هيئة بايتات. يحزم `WasmScripting.BufferWriter` الأعداد والمتّجهات والمصفوفات والسلاسل النصية في مخزن بايتات قابل للتوسعة، ويستعيد `WasmScripting.BufferReader` القيم بالترتيب نفسه. يعمل الاثنان داخل النص البرمجي من دون استدعاء اللعبة، لذا يتوفّران في نصوص العوالم والعناصر القابلة للاستدعاء والأفاتارات، وتوفّر `Networking.SendMessage` صيغة تحميل زائد تقبل `BufferWriter` مباشرةً.

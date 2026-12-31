@@ -1,6 +1,6 @@
 ---
 title: "Orientações de segurança para criadores"
-description: "Modelo de ameaças e regras para scripts Lua no ChilloutVR, com foco em tratar o cliente como não confiável, limitar o escopo e manter segredos fora do conteúdo enviado."
+description: "Modelo de ameaças e regras para scripts Lua no ChilloutVR: nunca confie no cliente, limite o escopo e nunca inclua segredos no conteúdo enviado."
 tags: [lua, security]
 sourceHash: "12e5c9537102"
 ---

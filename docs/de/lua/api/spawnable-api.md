@@ -1,6 +1,6 @@
 ---
 title: "SpawnableAPI"
-description: "Die globale Variable SpawnableAPI und das Spawnable-Objekt liefern Prop-Listen, Kennungen der Props und die Spieler, die sie gespawnt haben. Außerdem lassen sich Prop-Bilder anfordern."
+description: "Die globale Variable SpawnableAPI und das Spawnable-Objekt: Prop-Listen, Prop-Kennungen, Spieler, die Props gespawnt haben, und Prop-Bilder."
 tags: [lua, api, props]
 source: "ABI_RC.API.Spawnable (Assembly-CSharp.dll)"
 sourceHash: "a4798356247b"

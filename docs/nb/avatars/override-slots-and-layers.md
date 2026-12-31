@@ -1,9 +1,9 @@
 ---
 title: "Overstyringsplasser og lag"
-description: "Klippnavnene spillet bruker ved bytte av klipp for emotes, vekslevalg, sitteanimasjoner og dødsanimasjonen i kamp (Emote1 til Emote8, ToggleDefault til ToggleState7, LocSitting), navnene i Quick Menu og de fire Animator-lagene spillet bruker."
+description: "Klippnavn ved emotes, vekslevalg, seter og dødsfall i kamp (Emote1 til Emote8, ToggleDefault, LocSitting) og Animator-lagene ChilloutVR bruker."
 tags: [avatars, animator, emotes, layers]
 source: "ABI_RC.Core.Util.AnimatorManager.AvatarAnimatorManager (Assembly-CSharp.dll)"
-sourceHash: "b9ef3ab8401c"
+sourceHash: "78ce6c0ae1ce"
 ---
 
 Emotes, de åtte tilstandsvalgene, sitteanimasjoner og dødsanimasjonen i kamp fungerer ved at spillet bytter ut klipp i kontrolleren angitt i Animation Overrides på [CVR Avatar](/cck/components/cvr-avatar). Spillet finner hver overstyringsplass ut fra navnet på et klipp i kontrolleren som ligger til grunn for overstyringene. Plassen fungerer derfor bare hvis denne kontrolleren inneholder et klipp med nøyaktig samme navn. Standardkontrolleren `AvatarAnimator` i CCK har alle plassene.

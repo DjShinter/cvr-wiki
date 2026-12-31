@@ -1,6 +1,6 @@
 ---
 title: Not Exposed
-description: What a ChilloutVR WASM script cannot use in CCK 4.0.3-Preview.2-WASM, what happens when you try (a build error, a call that does nothing, or an exception), and what to use instead.
+description: "What a ChilloutVR WASM script cannot use, what happens when you try (a build error, a call that does nothing or an exception) and what to use instead."
 tags: [wasm, api, security]
 source: "WasmScripting.WasmStubs (Assembly-CSharp.dll)"
 ---

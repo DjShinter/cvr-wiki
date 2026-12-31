@@ -1,6 +1,6 @@
 ---
 title: UdonSharp からの移植
-description: VRChat コミュニティの UdonSharp パッケージを CVR WASM スクリプティングに移植した 5 つの例を、引き継いだ実装と変更が必要だった箇所の解説とともに紹介します。
+description: "VRChat コミュニティの 5 つの UdonSharp パッケージの CVR WASM 移植例と、各例で引き継いだ部分、変更が必要だった部分を紹介します。"
 tags: [wasm, ports, udonsharp, examples]
 sourceHash: "bc40654b6ced"
 ---

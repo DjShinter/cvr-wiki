@@ -1,9 +1,9 @@
 ---
 title: "Mga Parameter Stream"
-description: "Lahat ng uri ng CVR Parameter Stream kasama ang numerong sine-save ng CCK para sa bawat isa, ang data na binabasa at ang range ng value nito, ang mga mode ng paglalapat ng value at ang pag-andar ng stream sa avatar."
+description: "Lahat ng type ng CVR Parameter Stream: naka-save na numero, binabasang value at range, mga mode ng paglalapat at pag-andar sa avatar."
 tags: [avatars, animator, parameter-stream, runtime]
 source: "ABI.CCK.Components.CVRParameterStreamEntry (Assembly-CSharp.dll)"
-sourceHash: "b1f0f46ba12b"
+sourceHash: "add4fa130a4f"
 ---
 
 Ipinapasa ng [CVR Parameter Stream](/cck/components/cvr-parameter-stream) sa mga parameter ng Animator ang mga kasalukuyang value mula sa laro, gaya ng oras, status ng mute ng lokal na manlalaro, ping o bilis ng rigidbody, kahit walang script. Nakalista sa pahinang ito ang bawat uri ng stream kasama ang numerong sine-save ng CCK, ang data na binabasa at ang range ng value, kasunod ang mga mode ng paglalapat ng value. Nasa pahina ng component ang mga field, mga kondisyon para sa pag-update at ang iba pang component na kailangan sa bawat kategorya.

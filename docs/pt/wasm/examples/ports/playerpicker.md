@@ -1,9 +1,9 @@
 ---
 title: Adaptação do PlayerPicker
-description: Adaptação do PickingAvatarsUp de Reimajo (VRChat Udon) para o CVR WASM, em que o jogador segurado acompanha quem o pegou por meio de mensagens de rede, sem ser movido diretamente por esse jogador.
+description: "Adaptação do PickingAvatarsUp de Reimajo de VRChat Udon para ChilloutVR WASM, em que o jogador segurado acompanha quem o pegou por mensagens de rede."
 tags: [wasm, ports, udonsharp]
 source: docs/examples/ports/PlayerPicker/PlayerPicker.cs
-sourceHash: "ab777a346efd"
+sourceHash: "0154a080d394"
 ---
 
 No script original, um jogador pode pegar outro após uma verificação da distância da mão até os ossos do avatar. A origem do jogador pego é então teletransportada a cada quadro. Como o CVR WASM só permite que cada cliente mova o próprio jogador local, a adaptação inverte esse processo. Quem pega o jogador envia a todos uma mensagem indicando que o alvo está sendo segurado. O script do alvo o move em direção a quem o pegou, no cliente do próprio alvo. Assim, a interação continua parecendo que um jogador pegou o outro e respeita os limites de segurança.

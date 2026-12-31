@@ -1,9 +1,9 @@
 ---
 title: "AAS-synkronointi ja profiilit"
-description: "Advanced Avatar Settingsin kautta synkronoituvat Animator-parametrit, 3 200 bitin budjetti, arvojen lähetystiheys, valikon nimeämissäännöt, profiileihin tallennettavat arvot ja synkronointivirheiden lokirivit."
+description: "Advanced Avatar Settings: synkronoituvat avatarin parametrit, jaettu 3 200 bitin budjetti, lähetystiheys ja synkronointivirheiden lokirivit."
 tags: [avatars, animator, aas, sync]
 source: "ABI_RC.Core.Util.AnimatorManager.AvatarAnimatorManager (Assembly-CSharp.dll)"
-sourceHash: "a160c41863ae"
+sourceHash: "9c2cdfe2d684"
 ---
 
 Advanced Avatar Settings (AAS) välittää avatarin omien Animator-parametrien arvot muille pelaajille. Omat parametrit synkronoituvat vain, jos [CVR Avatar](/cck/components/cvr-avatar) -komponentin Advanced Settings -valintaruutu on valittu (avattavan Advanced Settings -osion otsikkorivillä oleva ruutu). Parametreille on yhteensä 3 200 bitin budjetti. Jokainen synkronoitava liuku- tai kokonaisluku vie 32 bittiä, ja enintään kahdeksan totuusarvon ryhmä vie 8 bittiä. Budjetin ulkopuolelle jäävät parametrit ovat paikallisia. Väri- ja joystick-valikkokohdat tarvitsevat parametrinimiin päätteet (`-r`, `-g`, `-b` ja `-x`, `-y`, `-z`). Profiileihin tallennetaan vain valikkokohtiin kuuluvia parametreja.

@@ -1,9 +1,9 @@
 ---
 title: "パラメーターの書き込み"
-description: "アバターの Animator パラメーターを実行時に変更する全経路（Advanced Settings メニュー、プロファイル、OSC、トリガー、パラメーターストリーム、Animator Driver、Lua、WASM）と、ほかのプレイヤーへの同期の可否、共通の規則を解説します。"
+description: "Animator パラメーターの全実行時変更経路（Advanced Settings、OSC、トリガー、ストリーム、Lua、WASM など）と同期対象です。"
 tags: [avatars, animator, runtime, scripting]
 source: "ABI_RC.Core.Player.PlayerSetup (Assembly-CSharp.dll)"
-sourceHash: "7685783d392e"
+sourceHash: "d9a181474632"
 ---
 
 アバターの Animator パラメーターは、Advanced Settings メニューや OSC アプリ、アバターに追加した CCK コンポーネント、スクリプトなどから変更できます。ほかのプレイヤーにも変更が反映されるかどうかは、書き込み経路とパラメーター自体の設定によって決まります。アバターを使用しているプレイヤーの画面でしか値が変わらない場合や、書き込んでも変化がない場合は、このページで条件を確認できます。

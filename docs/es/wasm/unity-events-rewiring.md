@@ -1,9 +1,9 @@
 ---
 title: Llamadas a scripts desde eventos de Unity
-description: Cómo llamar a un método de un script de WASM de ChilloutVR desde un Button, Toggle, Slider o campo de entrada de la interfaz, un CVR Interactable u otro UnityEvent, qué tipos de argumentos se admiten y cómo depurar una llamada que no tiene efecto.
+description: "Llamadas a métodos WASM de ChilloutVR desde UI Button, Toggle, Slider, CVR Interactable u otro UnityEvent: tipos de argumento admitidos y depuración."
 tags: [wasm, unity-events]
 source: "WasmScripting.ExternallyVisibleAttribute (Assembly-CSharp.dll)"
-sourceHash: "48e545845276"
+sourceHash: "817bbde9f529"
 ---
 
 En un mundo o prop se puede vincular un componente de interfaz `Button`, `Toggle`, `Slider`, `Dropdown` o un campo de entrada, un CVR Interactable o cualquier otro componente con un UnityEvent a un método del script desde el Inspector, igual que con un script normal de Unity. El método debe ser `public`, llevar el atributo `[ExternallyVisible]` y no recibir argumentos o recibir uno de tipo `int`, `float`, `string`, `bool` o `UnityEngine.Object`. Los eventos de animación no pueden llamarlo directamente (véase [Origen de las llamadas](#where-the-call-can-come-from)).

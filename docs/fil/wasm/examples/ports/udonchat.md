@@ -1,9 +1,9 @@
 ---
 title: Port ng UdonChat
-description: Port ng pangunahing controller at event handler ng UdonChat sa CVR WASM, kung saan pinapalitan ng mga direktang tawag sa method at tahasang pagpapadala ng mensahe sa network ang EventReceiver na gumagamit ng string sa pag-dispatch.
+description: "Port ng controller at event handler ng UdonChat sa ChilloutVR WASM, gamit ang direktang tawag sa method at tahasang networking kapalit ng string dispatch."
 tags: [wasm, ports, udonsharp]
 source: docs/examples/ports/UdonChat/ChatController.cs
-sourceHash: "55636cfb8507"
+sourceHash: "199b1896ca82"
 ---
 
 Direktang maipo-port sa CVR WASM ang pangunahing daloy ng UdonChat. Binabasa nito ang `InputField`, ibino-broadcast ang mensahe sa chat at ipinapakita iyon sa log. Hindi na kailangan ang UdonStringEvent bus ng package (`EventReceiver.SendEvent(name, payload)`) dahil maaaring direktang tawagin ng mga WASM script ang mga method ng isa't isa, kaya reference at tawag sa method ang ipinalit dito sa port. Hindi isinama ang sistema ng keyboard sa loob ng world. May built-in na text input ang CVR, kaya wala nang maidaragdag ang pag-port ng 13 script na sumusubaybay sa mga key.

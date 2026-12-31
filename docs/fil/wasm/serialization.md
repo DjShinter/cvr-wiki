@@ -1,9 +1,9 @@
 ---
 title: Serialization
-description: Mga value sa Inspector na napupunta sa mga field ng ChilloutVR WASM script, mga suportadong type at attribute, mga reference sa object at asset, mga field ng UnityEvent, at mga hindi nase-save.
+description: "Mga value sa Inspector na umaabot sa field ng WASM script sa ChilloutVR: suportadong type, object at asset reference, UnityEvent field at hindi nase-save."
 tags: [wasm, serialization]
 source: "WasmScripting.WasmSerializedAttribute (Assembly-CSharp.dll)"
-sourceHash: "962b1ae39cb3"
+sourceHash: "5145a39ff112"
 ---
 
 Nase-save sa pag-build ang mga value ng script na itinakda sa Inspector ng Unity. Inilalagay muli ng laro ang mga value sa mga field kapag nilo-load ang content, bago ang `Awake`. Ito lamang ang ginagawa ng serialization, ang paglipat ng mga value mula sa editor papunta sa laro. Hindi nase-save ang anumang pagbabagong ginagawa ng script habang tumatakbo, at sa bawat pag-load ay nagsisimula muli sa mga value sa Inspector. Para mapanatili ang data sa pagitan ng mga pagbisita, kailangang isulat ito ng script ng world gamit ang [Storage ng file](file-storage.md).

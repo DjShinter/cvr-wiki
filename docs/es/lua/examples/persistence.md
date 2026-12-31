@@ -1,6 +1,6 @@
 ---
 title: "Persistencia"
-description: "Almacenamiento de los ajustes y el progreso del jugador mediante la variable global Storage, con números de versión para detectar partidas guardadas antiguas."
+description: "Guardado de ajustes y progreso del jugador con la variable global Storage, mediante números de versión para detectar archivos de guardado antiguos."
 tags: [lua, example, persistence]
 sourceHash: "d7ad74bd9d82"
 ---

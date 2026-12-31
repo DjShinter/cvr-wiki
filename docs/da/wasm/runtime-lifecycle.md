@@ -1,9 +1,9 @@
 ---
 title: Kørselsforløb
-description: Hvornår et WASM-script i ChilloutVR starter, rækkefølgen af konstruktøren, værdier fra Inspector, Awake, OnEnable og Start, hvad der kører for hvert billede, hvilke klienter der kører koden, og hvad der sker, når indhold fjernes, eller en verden genindlæses.
+description: "Start af WASM-scripts i ChilloutVR, rækkefølgen af konstruktør, Awake, OnEnable og Start, kørsel pr. billede og adfærd ved fjernelse eller genindlæsning."
 tags: [wasm, lifecycle]
 source: "WasmScripting.WasmRuntimeBehaviour (Assembly-CSharp.dll)"
-sourceHash: "85f7cf74fe72"
+sourceHash: "1db24a98b7f5"
 ---
 
 Et WASM-script følger den velkendte rækkefølge i Unity (`Awake`, `OnEnable`, `Start` og derefter hændelser for hvert billede), men indlæser først feltværdierne fra Inspector. Verdensscripts kører på alle klienter. Avatar- og propscripts kører kun på klienter, hvis indholdsfilter Scripts tillader dem. Her gennemgås hele forløbet fra indlæsning til fjernelse af scriptet og til sidst, hvordan du kan teste det.

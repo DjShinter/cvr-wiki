@@ -1,9 +1,9 @@
 ---
 title: Skriptaufrufe über Unity-Ereignisse
-description: Aufruf von Methoden eines ChilloutVR-WASM-Skripts über Button, Toggle, Slider, Eingabefelder, CVR Interactable oder andere UnityEvents, unterstützte Argumenttypen und Fehlerbehebung bei wirkungslosen Aufrufen.
+description: "ChilloutVR-WASM-Methoden per Button, Toggle, Slider, CVR Interactable oder anderem UnityEvent aufrufen: zulässige Argumenttypen und Debugging."
 tags: [wasm, unity-events]
 source: "WasmScripting.ExternallyVisibleAttribute (Assembly-CSharp.dll)"
-sourceHash: "48e545845276"
+sourceHash: "817bbde9f529"
 ---
 
 In Welten und Props lassen sich die UI-Komponenten `Button`, `Toggle`, `Slider`, `Dropdown` oder Eingabefelder sowie CVR Interactable und andere Komponenten mit einem UnityEvent im Inspector wie bei einem gewöhnlichen Unity-Skript mit einer Methode des WASM-Skripts verknüpfen. Die Methode muss als `public` deklariert sein, das Attribut `[ExternallyVisible]` tragen und kein Argument oder ein einzelnes Argument vom Typ `int`, `float`, `string`, `bool` oder `UnityEngine.Object` entgegennehmen. Animationsereignisse können die Methode nicht direkt aufrufen (siehe [Mögliche Aufrufquellen](#where-the-call-can-come-from)).

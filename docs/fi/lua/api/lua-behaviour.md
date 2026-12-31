@@ -1,6 +1,6 @@
 ---
 title: "Lua-skriptin komponentti"
-description: "Globaalin Script-muuttujan (CVRLuaClientBehaviour) jäsenet skriptin tunnistamiseen ja pysäyttämiseen sekä toisen skriptin globaalien muuttujien lukemiseen ja funktioiden kutsumiseen."
+description: "Globaalin Script-muuttujan (CVRLuaClientBehaviour) jäsenet: tunnistaminen, skriptin pysäytys, toisen skriptin globaalien arvojen luku ja funktiokutsut."
 tags: [lua, api]
 source: "ABI.CCK.Components.CVRLuaClientBehaviour (Assembly-CSharp.dll)"
 sourceHash: "2b20db67a9ba"

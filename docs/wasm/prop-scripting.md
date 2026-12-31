@@ -1,6 +1,6 @@
 ---
 title: "Prop Scripting Guide"
-description: "What a CVR WASM prop script can and cannot do, who owns a prop and what the other copies do, what happens when the spawner leaves, and recipes for aiming, clicks, raycasts and syncing."
+description: "What a ChilloutVR WASM prop script can do, who owns a prop, what happens when the spawner leaves, and recipes for aiming, clicks, raycasts and syncing."
 tags: [wasm, prop, guide, physics, input, camera]
 source: "WasmScripting.BindingManager (Assembly-CSharp.dll)"
 ---

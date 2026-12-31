@@ -1,9 +1,9 @@
 ---
 title: Networking
-description: Pagpapalitan ng mga mensahe bilang mga byte sa pagitan ng mga kopya ng script ng world, prop o avatar sa client ng bawat manlalaro, kasama ang pagpili ng tatanggap, reliable at unreliable na pagpapadala, mga limitasyon sa laki at rate, pagpili ng may awtoridad, mga manlalarong sumali kalaunan at pagsusuri ng natanggap na data.
+description: "Mensaheng byte sa kopya ng WASM script sa ChilloutVR sa ibang client: reliable at unreliable na pagpapadala, limitasyon, awtoridad, mga sumali kalaunan."
 tags: [wasm, networking]
 source: "WasmScripting.WasmNetworkManager (Assembly-CSharp.dll)"
-sourceHash: "435f8db0950c"
+sourceHash: "253f04f45663"
 ---
 
 Sariling kopya ng script ang pinapatakbo ng bawat manlalaro sa instance, at hindi awtomatikong nagsi-sync ang mga pagbabagong ginagawa ng script. Sa `Networking.SendMessage`, nakapagpapadala ang isang kopya ng mga byte sa kaparehong script sa client ng ibang manlalaro. Sa `Networking.OnReceiveMessage` naman natatanggap ang ipinadala ng ibang kopya. Ang creator ang magpapasya kung ano ang ipapadala, kung sino ang may-ari ng bawat bahagi ng state at kung paano makukuha ng manlalarong sumali kalaunan ang kasalukuyang state. Pareho ang paraan sa mga world, prop at avatar at walang kailangang pahintulot, ngunit may problema sa mga avatar na ipinaliliwanag sa [Mga script ng avatar](#avatar-scripts).

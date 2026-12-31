@@ -1,9 +1,9 @@
 ---
 title: "OSC e OSCQuery"
-description: "Todos os endereços OSC que o ChilloutVR recebe ou envia na build atual: parâmetros de avatar, troca de avatar e perfil, altura dos olhos, entrada, ChatBox e rastreamento facial, além de portas, argumentos de inicialização, OSCQuery, linhas do log e um exemplo simples."
+description: "Endereços OSC que o ChilloutVR recebe e envia: parâmetros e troca de avatar, entrada, ChatBox e rastreamento facial, além de portas e OSCQuery."
 tags: [avatars, osc, oscquery, input, chatbox]
 source: "ABI_RC.Systems.OSC.OSCServer (Assembly-CSharp.dll)"
-sourceHash: "8b183c152b8c"
+sourceHash: "6c745cd2124d"
 ---
 
 O ChilloutVR executa um pequeno servidor OSC que permite a aplicativos no computador controlar os parâmetros do avatar, trocar de avatar, movimentar o jogador e digitar no ChatBox. O jogo também informa a esses aplicativos os valores dos parâmetros do avatar. Esta referência é útil para preparar avatares para ferramentas OSC (rastreamento facial, frequência cardíaca, visualizadores de música e aplicativos de controle) ou desenvolver ferramentas desse tipo. A página [Rastreamento facial via OSC](/avatars/osc-face-tracking/) detalha os nomes dos parâmetros de rastreamento facial e o bloco de dados faciais.

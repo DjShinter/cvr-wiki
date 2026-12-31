@@ -1,9 +1,9 @@
 ---
 title: "OSC フェイストラッキング"
-description: "OSC フェイストラッキングをアバターに反映する方法を解説します。/avatar/parameters の浮動小数点値による Animator とフェイストラッキングへの書き込み、OSC モジュールが認識する目と Unified Expressions のパラメーター名、v2/ 接頭辞、タイムアウト、OSCQuery、フェイストラッキング用 blob のバイト順を扱います。"
+description: "OSC：/avatar/parameters の float、目と Unified Expressions 名、v2/、OSCQuery、顔の blob。"
 tags: [avatars, osc, face-tracking, animator]
 source: "ABI_RC.Systems.OSC.Modules.OSCAvatarModule (Assembly-CSharp.dll)"
-sourceHash: "035d3e909d4f"
+sourceHash: "02034ee2f5f5"
 ---
 
 PC 上のフェイストラッキングアプリから OSC を使ってアバターの表情を動かすには、`/avatar/parameters/<Name>` に個別の浮動小数点値を送る方法と、`/tracking/face/v1` に 102 バイトの blob をまとめて送る方法があります。フェイストラッキングモジュールに OSC を選ぶと、ゲームはどちらの形式の値も読み取り、アバターの [CVR Face Tracking](/cck/components/cvr-face-tracking) コンポーネントを通して表情に反映します。このページではパラメーター名とバイト順を説明します。ポートなど、その他の OSC の仕様は [OSC](/avatars/osc/) で確認できます。

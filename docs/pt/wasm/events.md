@@ -1,9 +1,9 @@
 ---
 title: Eventos
-description: Todos os eventos que um script WASM do ChilloutVR pode receber, com suas assinaturas, quando são disparados, em quais clientes e tipos de conteúdo, os eventos do Unity que nunca são disparados e a ordem de execução.
+description: "Eventos de scripts WASM do ChilloutVR: assinaturas, quando e onde são disparados, eventos do Unity que nunca disparam e ordem de execução."
 tags: [wasm, events]
 source: "WasmScripting.Enums.ScriptEvent (Assembly-CSharp.dll)"
-sourceHash: "e9b3b6bbe564"
+sourceHash: "7af89165bcaf"
 ---
 
 Um script recebe um evento quando tem um método com o nome e a assinatura do evento, da mesma forma que o Unity chama `Update` em um `MonoBehaviour`. Esta página reúne todos os eventos que o jogo envia, quando e onde cada um é disparado, além dos eventos do Unity que compilam, mas nunca são executados no ChilloutVR.

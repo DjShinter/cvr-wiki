@@ -1,6 +1,6 @@
 ---
 title: "Premier script Lua"
-description: "Écriture d’un premier script Lua dans ChilloutVR, envoi d’un prop qui affiche « Hello, world! » et consultation du message en jeu, avec les notions de base du langage."
+description: "Premier script Lua ChilloutVR : faire afficher « Hello, world! » par un prop, l’envoyer et retrouver le message en jeu, avec les notions de base."
 tags: [lua, tutorial]
 sourceHash: "2d783b45639c"
 ---

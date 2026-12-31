@@ -1,6 +1,6 @@
 ---
 title: CVR 입력
-description: "CVR.CVRInput은 월드, 프롭, 아바타 스크립트에서 로컬 플레이어의 이동, 시점, 버튼 상태를 읽고 월드 스크립트에서 입력을 덮어쓰는 기능을 제공합니다."
+description: "CVR.CVRInput은 월드, 프롭, 아바타 스크립트로 로컬 플레이어 이동, 시점, 버튼 상태를 읽고 월드에서 입력을 덮어쓸 수 있게 합니다."
 tags: [wasm, api, input]
 source: "CVR.CVRInput (Assembly-CSharp.dll)"
 sourceHash: "88d2cd075136"

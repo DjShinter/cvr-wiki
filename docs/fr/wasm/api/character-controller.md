@@ -1,9 +1,9 @@
 ---
 title: LocalPlayer.CharacterController
-description: "CVR.LocalPlayer.CharacterController permet de consulter et de régler les déplacements du joueur local, les vitesses, les frottements, les sauts, la gravité, les forces, les téléportations et l’immobilisation, avec toutes les signatures et les valeurs rétablies par Reset()."
+description: "LocalPlayer.CharacterController lit et règle le déplacement du joueur local : vitesses, frottement, sauts, gravité, forces, téléportation, immobilisation."
 tags: [wasm, api, player, movement]
 source: "CVR.LocalPlayer.CharacterController (Assembly-CSharp.dll)"
-sourceHash: "1618d0a92b50"
+sourceHash: "83fdd653a7cc"
 ---
 
 `CVR.LocalPlayer.CharacterController` permet de modifier les déplacements du joueur local, par exemple pour créer des zones de faible gravité, des tremplins et des accélérateurs, téléporter le joueur ou régler la nage et le vol. Cette classe statique compte 138 membres et agit toujours sur le joueur local du client qui exécute l’instruction.

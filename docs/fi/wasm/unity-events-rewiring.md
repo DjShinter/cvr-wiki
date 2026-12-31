@@ -1,9 +1,9 @@
 ---
 title: Skriptien kutsuminen Unity-tapahtumista
-description: ChilloutVR:n WASM-skriptin metodin kutsuminen Button-, Toggle- ja Slider-komponenteista, syötekentästä, CVR Interactable -komponentista tai muusta UnityEvent-tapahtumasta, tuetut argumenttityypit ja kutsun vianmääritys.
+description: "CVR:n WASM-metodin kutsu Button-, Toggle-, Slider- tai CVR Interactable -komponentista tai muusta UnityEventistä: argumenttityypit ja vianmääritys."
 tags: [wasm, unity-events]
 source: "WasmScripting.ExternallyVisibleAttribute (Assembly-CSharp.dll)"
-sourceHash: "48e545845276"
+sourceHash: "817bbde9f529"
 ---
 
 Maailmoissa ja propeissa skriptin metodin voi kytkeä Inspectorissa käyttöliittymän `Button`-, `Toggle`-, `Slider`- tai `Dropdown`-komponenttiin, syötekenttään, CVR Interactable -komponenttiin tai muuhun UnityEvent-tapahtuman sisältävään komponenttiin aivan kuten tavallisen Unity-skriptin metodin. Metodin on oltava `public`, sillä on oltava `[ExternallyVisible]`-attribuutti, ja se saa ottaa enintään yhden argumentin, jonka tyyppi on `int`, `float`, `string`, `bool` tai `UnityEngine.Object`. Animaatiotapahtuma ei voi kutsua metodia suoraan (katso [Kutsun lähteet](#where-the-call-can-come-from)).

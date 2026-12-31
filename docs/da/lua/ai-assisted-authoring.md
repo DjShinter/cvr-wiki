@@ -1,8 +1,8 @@
 ---
 title: "Lua-scriptudvikling med AI"
-description: "Systemprompt, referencesider og en tjekliste før udgivelse, så Claude, Gemini, ChatGPT eller lokale modeller holder sig til ChilloutVRs faktiske Lua-API."
+description: "Systemprompt, referencesider og tjekliste før udgivelse, så Claude, Gemini, ChatGPT eller lokale modeller holder sig til ChilloutVRs faktiske Lua-API."
 tags: [lua, ai, workflow]
-sourceHash: "08177fa872e5"
+sourceHash: "daa3eaee8c67"
 ---
 
 Sprogmodeller skriver som udgangspunkt almindelig Lua. Hvis de ikke kender CVR-API'et, finder de selv på et API og bruger funktioner som `io.open`, `socket.http` eller `os.execute`. Tre vaner hjælper med at holde modellen på sporet. Indsæt nedenstående begrænsninger i systemprompten, henvis modellen til referencesiderne, og kontrollér hvert kald i [bindingskataloget](/lua/api/bindings/) før udgivelse.

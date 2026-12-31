@@ -1,6 +1,6 @@
 ---
 title: "05: Notatnik z zapisem do pliku"
-description: Notatnik działający w świecie, z zapisem tekstu na dysku przez FileStorage, prośbą o uprawnienia świata i obsługą danych wejściowych przez zdarzenia interfejsu.
+description: "Notatnik w świecie zapisuje tekst na dysku przez FileStorage, prosi o uprawnienia świata i odbiera dane wejściowe przez zdarzenia UI."
 tags: [wasm, examples, storage]
 source: docs/examples/05_Notepad.cs
 sourceHash: "0defd506ec88"

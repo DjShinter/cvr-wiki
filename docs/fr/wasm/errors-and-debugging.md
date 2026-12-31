@@ -1,6 +1,6 @@
 ---
 title: Erreurs de compilation et débogage
-description: Diagnostic des erreurs des scripts WASM pour ChilloutVR à partir des codes du validateur, des échecs de compilation dans Unity et des messages du journal du jeu.
+description: "Diagnostic des erreurs WASM de ChilloutVR : identifiants du validateur, échecs de compilation Unity et messages du journal du jeu."
 tags: [wasm, troubleshooting, validator, debugging, ai]
 source: "WasmScripting.WasmVM (Assembly-CSharp.dll)"
 sourceHash: "a4d470851bbd"

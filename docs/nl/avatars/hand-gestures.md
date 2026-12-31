@@ -1,9 +1,9 @@
 ---
 title: "Handgebaren"
-description: "De waarden die het spel instelt voor GestureLeft en GestureRight, de invoer per type VR-controller, de bediening in desktopmodus en met een gamepad, en de weergave van handen bij een Lookalike."
+description: "GestureLeft en GestureRight in ChilloutVR: waarden per VR-controller, invoer in desktopmodus en via gamepad, en de handweergave bij een Lookalike."
 tags: [avatars, animator, gestures, input]
 source: "ABI_RC.Systems.InputManagement.XR.CVRXRModule (Assembly-CSharp.dll)"
-sourceHash: "f4b47bdb845b"
+sourceHash: "51173e6f70c1"
 ---
 
 Het spel stelt via `GestureLeft` en `GestureRight` voor elke hand een floatwaarde van `-1` tot en met `6` in. Bij `-1` is de hand open, bij `0` staat de hand neutraal en van `0` tot en met `1` sluit de hand geleidelijk tot een vuist. De waarden `2` tot en met `6` staan achtereenvolgens voor duim omhoog, pistoolgebaar, wijzen, vredesteken en rockgebaar. Welke knoppen of vingerbewegingen een waarde opleveren, verschilt per type controller.

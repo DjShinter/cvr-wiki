@@ -1,9 +1,9 @@
 ---
 title: Portage de PlayerPicker
-description: Portage de PickingAvatarsUp de Reimajo (VRChat Udon) vers CVR WASM, dans lequel le joueur saisi suit celui qui le tient grâce à des messages réseau et à son propre script de déplacement.
+description: "PickingAvatarsUp de Reimajo (VRChat Udon) porté en ChilloutVR WASM : le joueur saisi suit celui qui le tient via des messages réseau."
 tags: [wasm, ports, udonsharp]
 source: docs/examples/ports/PlayerPicker/PlayerPicker.cs
-sourceHash: "ab777a346efd"
+sourceHash: "0154a080d394"
 ---
 
 Le script d’origine permet de soulever un autre joueur en mesurant la distance entre les mains et les os de la cible, puis en téléportant l’origine de ce joueur à chaque image. CVR WASM autorise chaque client à déplacer uniquement son joueur local. Le portage inverse donc le fonctionnement de la prise. Le joueur qui saisit diffuse un message signalant la prise, puis le script du destinataire déplace son propre joueur en direction de celui qui le tient. L’effet de prise reste le même en jeu, dans les limites du modèle de sécurité.

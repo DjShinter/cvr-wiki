@@ -1,9 +1,9 @@
 ---
 title: UdonChat の CVR WASM 移植例
-description: UdonChat の主要なコントローラーとイベントハンドラーを CVR WASM に移植した例です。文字列で処理を振り分ける EventReceiver を、メソッドの直接呼び出しと明示的なネットワーク通信に置き換えます。
+description: "UdonChat のコントローラーとイベントハンドラーの CVR WASM 移植例です。文字列での振り分けをメソッドの直接呼び出しと明示的な通信に置換します。"
 tags: [wasm, ports, udonsharp]
 source: docs/examples/ports/UdonChat/ChatController.cs
-sourceHash: "55636cfb8507"
+sourceHash: "199b1896ca82"
 ---
 
 UdonChat の基本機能である `InputField` からの入力の読み取り、チャットメッセージの配信、ログへの表示は、CVR WASM にそのまま移植できます。WASM ではスクリプト同士がメソッドを直接呼び出せるため、パッケージの UdonStringEvent イベントバス（`EventReceiver.SendEvent(name, payload)`）は、参照を介したメソッド呼び出しに置き換えます。CVR には標準のテキスト入力機能があるので、キー入力を追跡する 13 本のスクリプトからなるワールド内キーボードは移植する必要がありません。

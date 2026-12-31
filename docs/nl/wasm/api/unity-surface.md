@@ -1,8 +1,8 @@
 ---
 title: Beschikbare UnityEngine-API
-description: De werking van de Unity-API in ChilloutVR-WASM-scripts, typen en API-elementen voor wereldscripts, veiligheidslimieten voor texturen, shaders, fysica en audio, herstel van instellingen bij het verlaten van een wereld en de benodigde Unity 2022-namen.
+description: "Unity-API in ChilloutVR WASM-scripts: API-elementen alleen voor werelden, veiligheidslimieten voor texturen, shaders, fysica en audio, en Unity 2022-namen."
 tags: [wasm, api, unity]
-sourceHash: "11708eeb6cd0"
+sourceHash: "0dd4bb909fad"
 ---
 
 WASM-scripts gebruiken de gebruikelijke Unity-API: `UnityEngine`, `UnityEngine.UI`, `TMPro`, `UnityEngine.AI`, `Unity.AI.Navigation`, `UnityEngine.Animations`, `UnityEngine.Rendering`, `UnityEngine.Playables` en `UnityEngine.EventSystems`. Het grootste deel werkt zoals in Unity. Deze pagina beschrijft de verschillen: welke objecten een script mag wijzigen, welke mogelijkheden alleen wereldscripts hebben, welke limieten het spel aan bepaalde aanroepen stelt en welke oudere Unity-namen nodig zijn. [Beschikbare bindings](bindings-surface.mdx) bevat alle gebonden API-elementen. Elk type heeft een eigen pagina in het [typenoverzicht](/wasm/api/types/).

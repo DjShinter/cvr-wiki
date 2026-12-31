@@ -1,9 +1,9 @@
 ---
 title: 事件
-description: ChilloutVR WASM 脚本可接收的所有事件及其签名、触发时机、适用客户端和内容类型，以及不会触发的 Unity 事件和脚本执行顺序。
+description: "ChilloutVR WASM 脚本可接收的全部事件：签名、何时何处触发、不会触发的 Unity 事件及执行顺序。"
 tags: [wasm, events]
 source: "WasmScripting.Enums.ScriptEvent (Assembly-CSharp.dll)"
-sourceHash: "e9b3b6bbe564"
+sourceHash: "7af89165bcaf"
 ---
 
 脚本中只要定义了与事件名称和签名一致的方法，就能接收相应的事件，和 Unity 调用 `MonoBehaviour` 的 `Update` 方法一样。本页列出游戏发送的所有事件、各自的触发时机和适用范围，以及能够通过编译但在 ChilloutVR 中不会运行的 Unity 事件。

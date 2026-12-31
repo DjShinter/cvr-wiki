@@ -1,9 +1,9 @@
 ---
 title: Netværk
-description: Netværksbeskeder mellem kopier af verdensscripts, propscripts og avatarscripts på forskellige spilleres klienter, modtagere, pålidelig og upålidelig levering, størrelsesgrænser, afsendelseshastighed, valg af styrende spiller, spillere, der kommer senere, og kontrol af modtagne data.
+description: "Bytebeskeder mellem kopier af ChilloutVR-WASM-scripts på andre klienter: pålidelig og upålidelig levering, grænser, styring og spillere, der kommer senere."
 tags: [wasm, networking]
 source: "WasmScripting.WasmNetworkManager (Assembly-CSharp.dll)"
-sourceHash: "435f8db0950c"
+sourceHash: "253f04f45663"
 ---
 
 Hver spiller i en instans kører sin egen kopi af dit script, og ændringer i scriptet deles ikke automatisk. `Networking.SendMessage` sender byte fra din kopi til det samme script på andre spilleres klienter, og `Networking.OnReceiveMessage` giver din kopi de data, andre sender. Du bestemmer, hvilke data der sendes, hvem der ejer de enkelte dele af tilstanden, og hvordan spillere, der kommer senere, får den aktuelle tilstand. API'et fungerer på samme måde i verdener, props og avatarer og kræver ingen tilladelse. For avatarer gælder dog en begrænsning, som beskrives under [Avatarscripts](#avatar-scripts).

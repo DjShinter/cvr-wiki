@@ -1,9 +1,9 @@
 ---
 title: "Toegestane componenten"
-description: "Welke Unity-, CCK- en externe componenten avatars, props en werelden in de huidige build mogen bevatten, welke aanroepen via Unity Events en animatiegebeurtenissen behouden blijven en wat er met de overige componenten en aanroepen gebeurt."
+description: "Toegestane Unity-, CCK- en externe componenten voor avatars, props en werelden in ChilloutVR, behouden UnityEvent-aanroepen en wat er met de rest gebeurt."
 tags: [cck, avatars, props, worlds, components, unity-events, reference]
 source: "ABI_RC.Core.Util.ContentFiltering.ContentProfiles (Assembly-CSharp.dll)"
-sourceHash: "d5c72fa6b23c"
+sourceHash: "0dc3fc3a954d"
 ---
 
 Het spel hanteert voor elk contenttype een toelatingslijst met componenttypen. Alles wat daarbuiten valt, wordt bij het laden van de content verwijderd. Raadpleeg deze pagina als iets in de editor werkt maar in het spel ontbreekt, of voordat een prop of avatar wordt gebouwd rond een component die alleen in werelden is toegestaan.

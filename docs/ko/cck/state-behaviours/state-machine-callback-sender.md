@@ -1,6 +1,6 @@
 ---
 title: "StateMachineCallbackSender"
-description: "Animator 기준의 상대 경로로 CVR Interactable 또는 Lua 스크립트를 찾아 상태 진입과 이탈을 전달하는 상태 비헤이비어입니다."
+description: "Animator 기준 상대 경로로 찾은 CVR Interactable이나 Lua 스크립트에 상태 진입, 이탈을 전달하는 상태 비헤이비어입니다."
 tags: [cck, animator, state-behaviours, interactable, lua]
 source: "ABI.CCK.Components.StateMachineCallbackSender (Assembly-CSharp.dll)"
 sourceHash: "2a08e3e5b993"

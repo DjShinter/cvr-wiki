@@ -1,6 +1,6 @@
 ---
 title: "Storage"
-description: "The Storage global: a public JSON bin and an encrypted private bin per piece of content, stored on the local player's computer, plus read-only access to other content's public bins."
+description: "The Lua Storage global: a public JSON bin and an encrypted private bin for each piece of content on the player's computer, and other content's public bins."
 tags: [lua, api, persistence]
 source: "ABI_RC.Scripting.Persistence.PersistenceCollection (Assembly-CSharp.dll)"
 ---

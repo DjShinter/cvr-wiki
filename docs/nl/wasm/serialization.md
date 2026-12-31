@@ -1,9 +1,9 @@
 ---
 title: Serialisatie
-description: Welke Inspector-waarden in de velden van een ChilloutVR WASM-script terechtkomen, de ondersteunde typen en attributen, verwijzingen naar objecten en assets, UnityEvent-velden en gegevens die niet worden opgeslagen.
+description: "Inspector-waarden in velden van ChilloutVR WASM-scripts: ondersteunde typen, object- en assetreferenties, UnityEvent-velden en wat niet wordt opgeslagen."
 tags: [wasm, serialization]
 source: "WasmScripting.WasmSerializedAttribute (Assembly-CSharp.dll)"
-sourceHash: "962b1ae39cb3"
+sourceHash: "5145a39ff112"
 ---
 
 De waarden die in de Unity Inspector op een script zijn ingesteld, worden tijdens de build opgeslagen. Het spel zet ze bij het laden van de content terug in de velden, vóór `Awake`. Serialisatie dient uitsluitend om de waarden uit de editor over te brengen naar het spel. Wijzigingen die een script tijdens het uitvoeren aanbrengt, worden niet opgeslagen. Bij elke laadbeurt begint het script opnieuw met de Inspector-waarden. Om gegevens tussen bezoeken te behouden, moet een wereldscript ze wegschrijven via [Bestandsopslag](file-storage.md).

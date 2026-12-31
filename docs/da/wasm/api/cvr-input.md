@@ -1,6 +1,6 @@
 ---
 title: CVR-input
-description: "CVR.CVRInput aflæser den lokale spillers bevægelse, blikretning og knaptilstand i verdensscripts, propscripts og avatarscripts og lader verdensscripts tilsidesætte inputtet."
+description: "CVR.CVRInput aflæser lokal bevægelse, blikretning og knaptilstand i verdensscripts, propscripts og avatarscripts. Verdensscripts kan tilsidesætte inputtet."
 tags: [wasm, api, input]
 source: "CVR.CVRInput (Assembly-CSharp.dll)"
 sourceHash: "88d2cd075136"

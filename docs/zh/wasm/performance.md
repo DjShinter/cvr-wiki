@@ -1,8 +1,8 @@
 ---
 title: 性能
-description: "提高 CVR WASM 脚本的运行效率，了解调用游戏接口的开销、缓存与批处理、如何避免每帧内存分配、哪些事件每帧都会产生开销，以及如何测量性能。"
+description: "优化 ChilloutVR WASM 脚本性能：调用游戏接口的开销、缓存和批处理、避免每帧分配及性能测量方法。"
 tags: [wasm, performance]
-sourceHash: "2e989ce0f2f9"
+sourceHash: "adf1ab8b0383"
 ---
 
 脚本内的纯 C# 代码执行速度很快。耗时主要来自每一次从脚本调用 Unity 或 CVR 接口，因此本页的优化建议大多可以归结为三个习惯：缓存读取结果，尽量使用一次完成多项操作的接口，并避免在逐帧执行的代码中分配内存。这些开销都计入[限制](limits.md#compute-budget)中介绍的时间额度。

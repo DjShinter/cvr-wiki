@@ -1,9 +1,9 @@
 ---
 title: CVR-rajapinta
-description: ChilloutVR:n skriptausrajapinta tyypeittäin (Player, LocalPlayer, Avatar, AvatarPoint, Prop, Portal, Networking, WasmUtils, World, WorldSettings, WorldPermissions, FileStorage). Jäsenten allekirjoitukset, palautusarvot, saatavuus ja sallitut kohteet.
+description: "ChilloutVR:n WASM-rajapinta tyypeittäin (Player, LocalPlayer, Avatar, Prop, Portal, Networking, World, FileStorage ym.): allekirjoitukset ja saatavuus."
 tags: [wasm, api, cvr]
 source: "CVR.Player (Assembly-CSharp.dll)"
-sourceHash: "f9095a3cefdb"
+sourceHash: "3dac43cd83bc"
 ---
 
 Näillä ChilloutVR:n tyypeillä skripti voi hakea pelaajia, propeja, avatareja ja portaaleja, siirtää paikallista pelaajaa, lähettää verkkoviestejä ja tallentaa tiedostoja. Kustakin jäsenestä käy ilmi C#-allekirjoitus, palautusarvo tai toiminta, tuetut sisältötyypit sekä kutsussa huomioitavat asiat.

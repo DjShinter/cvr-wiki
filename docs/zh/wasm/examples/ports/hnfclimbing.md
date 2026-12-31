@@ -1,6 +1,6 @@
 ---
 title: HnFClimbing 移植版
-description: 将 HeroesNFools 为 VRChat 编写的 Udon 脚本 HnFClimbing 移植到 CVR WASM，根据 CVRInput 的握持轴和头部视点实现抓握攀爬。
+description: "HeroesNFools 的 HnFClimbing（VRChat Udon）移植到 CVR WASM，以 CVRInput 握持轴和头部视点实现抓握攀爬。"
 tags: [wasm, ports, udonsharp]
 source: docs/examples/ports/HnFClimbing/HnFClimbing.cs
 sourceHash: "6dd076a053da"

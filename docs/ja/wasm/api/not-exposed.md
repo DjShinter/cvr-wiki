@@ -1,9 +1,9 @@
 ---
 title: 公開されていない API
-description: CCK 4.0.3-Preview.2-WASM の ChilloutVR 用 WASM スクリプトで利用できない API と、使用した場合にビルドエラーになるか、何も起きないか、例外が発生するかを、代替手段とあわせて説明します。
+description: "ChilloutVR WASM で利用できない機能、使用時のビルドエラー、何も起きない呼び出しや例外、代替手段を解説します。"
 tags: [wasm, api, security]
 source: "WasmScripting.WasmStubs (Assembly-CSharp.dll)"
-sourceHash: "90d3c14866fb"
+sourceHash: "480103ba3e89"
 ---
 
 WASM スクリプトで使えるのは、バインドされている Unity の型、ChilloutVR の API、通常の C# に限られます。ここでは、よく遭遇する制限と、該当する API を使った場合の動作、代替手段を紹介します。

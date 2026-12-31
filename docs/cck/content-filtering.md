@@ -1,6 +1,6 @@
 ---
 title: "Content Filtering"
-description: "What the game does to an avatar, prop or world while it loads: the player's filter settings and size limits, blocked avatars, Lookalikes and the fallback figure, server processing, shader filtering, non-SPI handling and material instancing."
+description: "What ChilloutVR does to avatars, props and worlds while they load: filter settings, size limits, blocking, Lookalikes, server processing, shader filters."
 tags: [cck, avatars, props, worlds, content-filter, shaders]
 source: "ABI_RC.Core.Util.ContentFiltering.ContentFilter (Assembly-CSharp.dll)"
 ---

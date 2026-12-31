@@ -1,9 +1,9 @@
 ---
 title: "Zdarzenia"
-description: "Funkcje obsługi zdarzeń Unity i gry wywoływane w skryptach Lua w ChilloutVR, kolejność ich wykonywania, limity czasu i skutki zgłoszenia błędu."
+description: "Funkcje wywoływane przez ChilloutVR w skryptach Lua: zdarzenia Unity i gry, moment ich wykonania, limity czasu i skutki zgłoszenia błędu."
 tags: [lua, api, events]
 source: "ABI.CCK.Components.CVRLuaClientBehaviour (Assembly-CSharp.dll)"
-sourceHash: "daa88b16b4de"
+sourceHash: "0a7d68525a41"
 ---
 
 Aby obsłużyć zdarzenie, zdefiniuj funkcję globalną o jego nazwie. Gra wywoła ją automatycznie. Zdarzenia dzielą się na dwie grupy. Zdarzenia Unity, takie jak `Start`, `Update` oraz zdarzenia kolizji i koliderów w trybie Is Trigger, pochodzą z samego komponentu `CVR Lua ClientBehaviour`. Zdarzenia gry dotyczą graczy, avatarów, propów, połączenia z instancją oraz przełączania trybu VR.

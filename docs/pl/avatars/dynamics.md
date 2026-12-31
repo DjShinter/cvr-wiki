@@ -1,9 +1,9 @@
 ---
 title: "Dynamika: Dynamic Bones, Magica Cloth i wiatr"
-description: "Obsługa ruchu wtórnego avatarów i propów w bieżącym buildzie gry: Dynamic Bones, Magica Cloth 1 i 2, wzajemne kolizje, strefy wiatru, synchronizacja grawitacji, reset po teleportacji i filtry zawartości usuwające te elementy."
+description: "Dynamic Bones, Magica Cloth 1 i 2 i strefy wiatru w avatarach i propach ChilloutVR: wzajemne kolizje, synchronizacja grawitacji, teleportacja i filtry."
 tags: [avatars, props, dynamics, magica-cloth, dynamic-bones, wind, runtime]
 source: "ABI_RC.Core.Player.CVRDynamicsManager (Assembly-CSharp.dll)"
-sourceHash: "f9a1d757d40c"
+sourceHash: "e823aa84bea6"
 ---
 
 Ruch wtórny obejmuje samoczynne kołysanie, podskakiwanie lub falowanie elementów takich jak włosy, ogony, uszy, spódnice i inne tkaniny. ChilloutVR obsługuje go za pomocą trzech systemów: Dynamic Bones, Magica Cloth 1 i Magica Cloth 2. Po wczytaniu avatara lub propa gra może zmieniać ustawienia symulacji zależne od widoczności, uwzględnia kontakt z dłońmi innych graczy, stosuje wiatr i grawitację oraz usuwa elementy dynamiki zgodnie z filtrami zawartości oglądającego.

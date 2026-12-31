@@ -1,9 +1,9 @@
 ---
 title: WASM 脚本
-description: 介绍 ChilloutVR 的 WASM 脚本、世界、道具和 avatar 脚本各自支持的功能，解答常见疑问，并提供指南、API 参考和示例的查阅入口。
+description: "ChilloutVR WASM 脚本简介、世界、道具和 avatar 脚本的功能、常见误解及指南、API 参考和示例的位置。"
 tags: [wasm, scripting]
 source: "WasmScripting.WasmBehaviour (Assembly-CSharp.dll)"
-sourceHash: "fbde854219f1"
+sourceHash: "1eb8878be023"
 ---
 
 WASM 脚本允许在世界、道具和 avatar 中使用 C# 脚本。`WasmBehaviour` 的编写方式与 Unity 的 `MonoBehaviour` 十分相似。构建内容时，CCK 会将该内容的所有脚本编译成一个 WebAssembly 模块，游戏则在每个加载该内容的客户端的沙箱中运行这个模块。

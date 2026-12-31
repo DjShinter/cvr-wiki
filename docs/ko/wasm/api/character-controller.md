@@ -1,9 +1,9 @@
 ---
 title: LocalPlayer.CharacterController
-description: "CVR.LocalPlayer.CharacterController로 로컬 플레이어의 이동 속력, 마찰, 점프, 중력, 힘, 텔레포트, 이동 잠금 상태를 조회하고 조정하는 방법과 모든 시그니처, Reset()이 복원하는 값을 설명합니다."
+description: "LocalPlayer.CharacterController의 로컬 플레이어 이동 설정: 속력, 마찰, 점프, 중력, 힘, 텔레포트, 이동 잠금."
 tags: [wasm, api, player, movement]
 source: "CVR.LocalPlayer.CharacterController (Assembly-CSharp.dll)"
-sourceHash: "1618d0a92b50"
+sourceHash: "83fdd653a7cc"
 ---
 
 `CVR.LocalPlayer.CharacterController`로 로컬 플레이어의 이동을 제어할 수 있습니다. 저중력 구역, 점프대, 이동 속력 증가, 텔레포트를 구현하거나 수영과 비행을 조정할 때 사용합니다. 멤버 138개를 제공하는 정적 클래스이며, 해당 코드를 실행하는 클라이언트의 로컬 플레이어에게 항상 적용됩니다.

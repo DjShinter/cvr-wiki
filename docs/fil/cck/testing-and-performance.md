@@ -1,9 +1,9 @@
 ---
 title: "Mga Tool sa Pagsusuri at Performance"
-description: "Mga tool sa laro para sa pagsusuri at pag-optimize ng content, kabilang ang Shader Performance Viewer, fallback para sa non-SPI, MockHMD, mga runtime gizmo, log, lokal na test content, preview ng Lookalike, offline na prop at mga kapaki-pakinabang na launch option."
+description: "Mga tool sa laro sa test at optimization ng content sa ChilloutVR: Shader Performance Viewer, MockHMD, runtime gizmo, log, lokal na test at launch option."
 tags: [cck, testing, performance, debugging, shaders]
 source: "ABI_RC.Systems.ShaderPerformanceViewer.ShaderPerformanceViewer (Assembly-CSharp.dll)"
-sourceHash: "6a4b05ab0bc3"
+sourceHash: "fa7963942af6"
 ---
 
 May ilang tool sa ChilloutVR para masuri ang content sa mismong laro bukod sa Unity Editor. Saklaw ng pahinang ito ang lokasyon ng mga tool, ang ipinapakita ng mga ito, ang mga log na nagpapaliwanag kung ano ang nangyari sa content, at ang nakikita ng ibang manlalaro habang isinasagawa ang pagsusuri.

@@ -1,9 +1,9 @@
 ---
 title: "Håndgestusser"
-description: "De værdier, spillet skriver til GestureLeft og GestureRight, hvordan de udløses med forskellige VR-controllere, tastatur og gamepad, og hvordan en Lookalike viser dine hænder."
+description: "ChilloutVRs værdier for GestureLeft og GestureRight, input fra hver VR-controller, skrivebordstilstand og gamepad samt håndvisning på en Lookalike."
 tags: [avatars, animator, gestures, input]
 source: "ABI_RC.Systems.InputManagement.XR.CVRXRModule (Assembly-CSharp.dll)"
-sourceHash: "f4b47bdb845b"
+sourceHash: "51173e6f70c1"
 ---
 
 Spillet skriver gestusværdien for hver hånd til henholdsvis `GestureLeft` og `GestureRight` som en float-værdi fra `-1` til `6`. Værdien `-1` står for en åben hånd, `0` for en neutral håndstilling, intervallet fra `0` til `1` for en analog værdi for en knyttet hånd, og værdierne fra `2` til `6` står i rækkefølge for tommelfinger op, fingerpistol, udstrakt pegefinger, V-tegn og rocktegn. Hvilke knapper eller fingerbøjninger der udløser hver værdi, afhænger af controllertypen. Her gennemgås de enkelte typer.

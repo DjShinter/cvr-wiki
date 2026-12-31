@@ -1,9 +1,9 @@
 ---
 title: "パラメーターストリーム"
-description: "CVR Parameter Stream の全データソースと CCK が保存する番号、読み取る値とその範囲、適用モード、アバターでの動作を解説します。"
+description: "CVR Parameter Stream の全データソース、保存される番号、読み取る値と範囲、適用モード、アバターでの動作を解説します。"
 tags: [avatars, animator, parameter-stream, runtime]
 source: "ABI.CCK.Components.CVRParameterStreamEntry (Assembly-CSharp.dll)"
-sourceHash: "b1f0f46ba12b"
+sourceHash: "add4fa130a4f"
 ---
 
 [CVR Parameter Stream](/cck/components/cvr-parameter-stream) を使うと、時刻やマイクのミュート状態、Ping、Rigidbody の速さなど、ゲーム内で変化する値をスクリプトなしで Animator パラメーターに反映できます。このページでは全データソースについて、CCK が保存する番号、読み取る値とその範囲、適用モードを紹介します。フィールドや更新条件、各分類で必要なコンポーネントについては、コンポーネントのページで確認できます。

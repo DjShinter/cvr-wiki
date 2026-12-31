@@ -1,6 +1,6 @@
 ---
 title: Voorbeelden
-description: Zes WASM-voorbeelden die op elkaar voortbouwen, van logregistratie tot een gedeelde toestand via het netwerk, aangevuld met voorbeelden voor avatars, props en werelden en een reeks UdonSharp-ports.
+description: "Zes opeenvolgende WASM-voorbeelden, van logregistratie tot netwerksynchronisatie, plus voorbeelden voor avatars, props en werelden en UdonSharp-ports."
 tags: [wasm, examples]
 sourceHash: "3527be6aa954"
 ---

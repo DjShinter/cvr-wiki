@@ -1,9 +1,9 @@
 ---
 title: "Capas"
-description: "Capas de Unity reservadas por ChilloutVR, capas admitidas en props, tratamiento de las capas reservadas al cargar mundos, matriz de colisiones del mundo y capa exclusiva de cámara."
+description: "Capas de Unity reservadas por ChilloutVR, admitidas en props y reservadas al cargar mundos, matriz de colisiones del mundo y capa exclusiva de cámara."
 tags: [cck, layers, worlds, props, avatars, physics]
 source: "ABI_RC.Core.CVRLayers (Assembly-CSharp.dll)"
-sourceHash: "085a62459203"
+sourceHash: "f53dd2440fa2"
 ---
 
 ChilloutVR asigna un propósito específico a la mayoría de las 32 capas de Unity y cambia de capa los objetos cuyo tipo de contenido no admite la asignada. Esto afecta a la configuración de colisiones en los mundos, las barreras que solo detienen a los jugadores, los props que deben permanecer en una capa determinada y los objetos que solo deben verse en la cámara portátil.

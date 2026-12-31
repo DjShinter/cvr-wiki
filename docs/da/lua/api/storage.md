@@ -1,9 +1,9 @@
 ---
 title: "Lager"
-description: "Den globale værdi Storage giver hvert asset et offentligt JSON-lager og et krypteret privat lager på den lokale spillers computer samt læseadgang til andet indholds offentlige lagre."
+description: "Lua Storage: offentligt JSON-lager og krypteret privat lager pr. stykke indhold på spillerens computer samt andre indholdselementers offentlige lagre."
 tags: [lua, api, persistence]
 source: "ABI_RC.Scripting.Persistence.PersistenceCollection (Assembly-CSharp.dll)"
-sourceHash: "3bd1ad1763e7"
+sourceHash: "4e7752838b20"
 ---
 
 Med `Storage` kan et script huske data mellem spilsessioner, f.eks. indstillinger, en rekord eller fremskridt i en verden. `Storage.Public` og `Storage.Private` er nøgle-værdi-lagre for den pågældende avatar, prop eller verden på den lokale spillers computer. Kun indholdets ejer har skriveadgang. Spillet skriver selv ændringerne til disken, så der findes ingen `Save()`-metode, du skal kalde.

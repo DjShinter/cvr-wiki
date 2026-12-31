@@ -1,9 +1,9 @@
 ---
 title: Mga pahintulot sa world
-description: Paghingi ng pahintulot sa manlalaro para sa mga opsyonal na kakayahan ng world script (aktuwal na user ID, storage ng file at quota nito, pagbasa ng sariling mga file), mga nakikita ng manlalaro at pagtanggap at pagproseso ng sagot sa script.
+description: "Paghingi ng pahintulot sa manlalaro para sa world script (tunay na user ID, storage ng file, sariling file), ang makikita at paghawak ng sagot."
 tags: [wasm, permissions, world]
 source: "WasmScripting.WorldPermissionsManager (Assembly-CSharp.dll)"
-sourceHash: "1533bfa29b42"
+sourceHash: "6c3a99053c37"
 ---
 
 Maaaring humingi ang world script ng pahintulot sa manlalaro para sa ilang opsyonal na kakayahan. Kabilang dito ang pagkuha ng aktuwal na user ID ng mga manlalaro, paggamit ng storage ng file na may quota, at pagbasa ng mga file na inilagay ng manlalaro sa folder ng storage ng world. Sa `WorldPermissions.Request` humihingi ng pahintulot ang script, sa isang pahina ng Quick Menu nagpapasya ang manlalaro, at sa `OnWorldPermissionsChanged` natatanggap ng script ang sagot. Mga script ng world lamang ang maaaring humingi ng pahintulot, at dapat gumana pa rin ang world kahit tumanggi ang manlalaro.

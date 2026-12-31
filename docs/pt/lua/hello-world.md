@@ -1,6 +1,6 @@
 ---
 title: "Olá, mundo em Lua"
-description: "Criação do primeiro script Lua no ChilloutVR, que imprime \"Hello, world!\" em um prop, com envio, consulta do resultado no jogo e apresentação dos termos básicos."
+description: "Crie um primeiro script Lua no ChilloutVR que imprime \"Hello, world!\" em um prop, envie-o e encontre a saída no jogo, aprendendo os termos básicos."
 tags: [lua, tutorial]
 sourceHash: "2d783b45639c"
 ---

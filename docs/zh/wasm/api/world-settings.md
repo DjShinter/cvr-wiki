@@ -1,9 +1,9 @@
 ---
 title: 世界设置
-description: "CVR.WorldSettings 允许世界脚本为本地玩家隐藏道具或其他玩家，例如在演出期间或安静的房间内，并说明玩家会看到什么。"
+description: "CVR.WorldSettings 允许世界脚本为本地玩家隐藏道具或其他玩家，适用于演出或安静的房间，并说明此时玩家看到的内容。"
 tags: [wasm, api, world]
 source: "CVR.WorldSettings (Assembly-CSharp.dll)"
-sourceHash: "514182765e19"
+sourceHash: "1ab004f43061"
 ---
 
 世界脚本可通过 `CVR.WorldSettings` 为本地玩家隐藏道具或其他玩家，例如在影院、演出期间或必须独自解开的谜题中使用。两个方法都只改变当前客户端看到的内容，且仅在世界脚本中有效。

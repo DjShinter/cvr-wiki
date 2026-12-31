@@ -1,8 +1,8 @@
 ---
 title: "AI를 활용한 Lua 스크립트 작성"
-description: "Claude, Gemini, ChatGPT 또는 로컬 모델이 실제 ChilloutVR Lua API 범위에서 작업하도록 하는 시스템 프롬프트, 모델용 참고 문서와 배포 전 점검 사항을 다룹니다."
+description: "Claude, Gemini, ChatGPT, 로컬 모델의 ChilloutVR Lua API 준수용 시스템 프롬프트, 참고 문서, 배포 전 점검표"
 tags: [lua, ai, workflow]
-sourceHash: "08177fa872e5"
+sourceHash: "daa3eaee8c67"
 ---
 
 언어 모델은 일반적으로 표준 Lua 코드를 작성합니다. CVR API에 대한 정보가 부족하면 존재하지 않는 API를 지어내거나 `io.open`, `socket.http`, `os.execute` 같은 기능을 사용하려고 합니다. 이를 막으려면 아래의 제약 조건을 시스템 프롬프트에 붙여 넣고 모델에 참고 문서를 제공한 뒤, 배포 전에 각각의 API 호출을 [바인딩 목록](/lua/api/bindings/)과 대조합니다.

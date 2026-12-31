@@ -1,9 +1,9 @@
 ---
 title: "Filtrowanie zawartości"
-description: "Działanie gry podczas wczytywania avatarów, propów i światów: ustawienia filtrów i limity rozmiaru, blokowanie avatarów, modele Lookalike i postać zastępcza, przetwarzanie na serwerze, filtrowanie shaderów, obsługa zawartości bez SPI i tworzenie kopii materiałów."
+description: "Wczytywanie avatarów, propów i światów ChilloutVR: ustawienia filtrów, limity rozmiaru, blokowanie, Lookalike, przetwarzanie na serwerze i filtry shaderów."
 tags: [cck, avatars, props, worlds, content-filter, shaders]
 source: "ABI_RC.Core.Util.ContentFiltering.ContentFilter (Assembly-CSharp.dll)"
-sourceHash: "5a91f4b0a537"
+sourceHash: "6862615d6623"
 ---
 
 Każdy avatar, prop i świat przechodzi przez filtr zawartości, zanim pojawi się na scenie. Gra usuwa niedozwolone komponenty oraz te, które oglądający wyłączył w ustawieniach, w razie potrzeby podmienia shadery i tworzy osobne kopie materiałów dla wczytywanych obiektów. Znajomość działania filtra pozwala ustalić, dlaczego coś działa w edytorze, a znika w grze, i dostosować zawartość tak, aby zachowała zamierzony wygląd u innych graczy.

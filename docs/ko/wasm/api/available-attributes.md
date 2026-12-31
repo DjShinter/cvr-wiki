@@ -1,9 +1,9 @@
 ---
 title: WASM 스크립트용 C# 특성
-description: ChilloutVR WASM 스크립트에서 어떤 필드 값이 전달되고 버튼으로 어떤 메서드를 호출할 수 있는지, Unity 특성 중 무엇이 빌드되는지, 무시되거나 빌드 오류가 나는지 설명합니다.
+description: "ChilloutVR WASM의 C# 특성: 스크립트에 전달되는 필드, 버튼에서 호출 가능한 메서드, 빌드 오류를 일으키는 특성을 설명합니다."
 tags: [wasm, api, attributes]
 source: "WasmScripting.WasmSerializedAttribute (Assembly-CSharp.dll)"
-sourceHash: "e26fb788037a"
+sourceHash: "34a4c0f9f1b7"
 ---
 
 WASM 스크립트의 특성은 Inspector에서 설정한 필드 값 중 게임에서 스크립트로 전달할 값과 버튼 등의 UnityEvent로 호출할 수 있는 메서드를 결정합니다. CVR은 `[WasmSerialized]`, `[NonWasmSerialized]`, `[ExternallyVisible]`을 `WasmScripting` 네임스페이스에 추가합니다. Unity 특성도 여러 가지를 사용할 수 있지만, 흔히 쓰는 특성 중 일부는 빌드 오류를 일으킵니다.

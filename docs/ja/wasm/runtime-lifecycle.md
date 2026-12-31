@@ -1,9 +1,9 @@
 ---
 title: スクリプトのライフサイクル
-description: ChilloutVR の WASM スクリプトが開始するタイミング、コンストラクター、Inspector の設定値、Awake、OnEnable、Start の処理順、毎フレームの処理、実行するクライアント、コンテンツの除去やワールドの再読み込み時の動作を説明します。
+description: "WASM スクリプトの開始時期、コンストラクター、Awake、OnEnable、Start の順序、毎フレームの処理、除去や再読み込み時の動作を解説します。"
 tags: [wasm, lifecycle]
 source: "WasmScripting.WasmRuntimeBehaviour (Assembly-CSharp.dll)"
-sourceHash: "85f7cf74fe72"
+sourceHash: "1db24a98b7f5"
 ---
 
 WASM スクリプトは Unity と同じ順序（`Awake`、`OnEnable`、`Start`、その後にフレームイベント）で実行されます。その前に、Inspector の設定値を適用するための処理がいくつかあります。ワールドスクリプトはすべてのクライアントで実行されますが、アバターとプロップのスクリプトは、コンテンツフィルターの Scripts で許可されているクライアントでのみ実行されます。読み込みから除去までの流れと、その動作を確認する方法を説明します。

@@ -1,9 +1,9 @@
 ---
 title: "Composants autorisés"
-description: "Composants Unity, tiers et du CCK que peuvent contenir les avatars, les props et les mondes dans la version actuelle du jeu, appels Unity Event et événements d’animation conservés, et devenir des autres éléments."
+description: "Composants Unity, tiers et CCK autorisés sur les avatars, props et mondes de ChilloutVR, appels Unity Event conservés et devenir des autres éléments."
 tags: [cck, avatars, props, worlds, components, unity-events, reference]
 source: "ABI_RC.Core.Util.ContentFiltering.ContentProfiles (Assembly-CSharp.dll)"
-sourceHash: "d5c72fa6b23c"
+sourceHash: "0dc3fc3a954d"
 ---
 
 Le jeu maintient une liste d’autorisation des types de composants pour chaque catégorie de contenu. Tout ce qui n’y figure pas est détruit au chargement du contenu. Consultez cette page lorsqu’un élément fonctionne dans l’éditeur mais disparaît en jeu, ou avant de concevoir un prop ou un avatar autour d’un composant réservé aux mondes.

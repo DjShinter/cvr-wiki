@@ -1,9 +1,9 @@
 ---
 title: Reperensiya ng API
-description: Mga puwedeng tawagin mula sa ChilloutVR WASM script, pagbasa ng impormasyon kung gumagana ang mga member sa world, prop at avatar sa mga pahina ng type, mga object na puwedeng baguhin, at resulta ng mga tawag na hindi gumagana sa kinalalagyan ng script.
+description: "Mga tawag sa WASM script sa ChilloutVR, pagbasa ng saklaw ng world, prop at avatar sa pahina ng type, mga mababagong object at mga tinanggihang tawag."
 tags: [wasm, api, reference]
 source: "WasmScripting.WasmAccessManager (Assembly-CSharp.dll)"
-sourceHash: "fe451dd01c74"
+sourceHash: "39eabaf4caf3"
 ---
 
 Bukod sa karaniwang C#, may tatlong API na magagamit sa mga script na `WasmBehaviour`, ang ChilloutVR API, mga helper sa `WasmScripting`, at malaking bahagi ng Unity API. Saklaw ng pahinang ito ang laman ng bawat isa, pagbasa ng impormasyon kung saan gumagana ang mga member sa mga pahina ng type, mga object na puwedeng baguhin at resulta ng mga tawag na hindi gumagana sa kinalalagyan ng script.

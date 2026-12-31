@@ -1,6 +1,6 @@
 ---
 title: "Eerste Lua-script"
-description: "De basisbegrippen van Lua aan de hand van een prop die met een eerste ChilloutVR-script \"Hello, world!\" afdrukt, van het schrijven en uploaden tot het bekijken van de uitvoer in het spel."
+description: "Leer de basis van Lua met een eerste ChilloutVR-script dat \"Hello, world!\" afdrukt vanuit een prop, upload het en bekijk de uitvoer in het spel."
 tags: [lua, tutorial]
 sourceHash: "2d783b45639c"
 ---

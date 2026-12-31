@@ -1,6 +1,6 @@
 ---
 title: OpenFlight für CVR WASM
-description: Die Portierung von Mattshark89s OpenFlight aus VRChat Udon auf CVR WASM übernimmt die Logik der Flugmodi und verzichtet auf die Auftriebsberechnung für Flügelschläge anhand der Handgeschwindigkeit.
+description: "Portierung von Mattshark89s OpenFlight (VRChat Udon) auf CVR WASM mit Flugmoduslogik ohne Flügelschlagmodell anhand der Handgeschwindigkeit."
 tags: [wasm, ports, udonsharp]
 source: docs/examples/ports/OpenFlight/OpenFlight.cs
 sourceHash: "30be34ef9dd5"

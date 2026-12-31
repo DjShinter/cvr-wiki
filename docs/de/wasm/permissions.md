@@ -1,9 +1,9 @@
 ---
 title: Zugriffsrechte von Skripten
-description: Welche Objekte ChilloutVR-WASM-Skripte in Welten, Props und Avataren lesen und ändern dürfen, der Aufruf mit Besitzerbeschränkung, Ausnahme und Logzeile bei verweigertem Zugriff sowie die Einschränkungen für Avatare im aktuellen Spiel-Build.
+description: "Lese- und Schreibzugriffe von ChilloutVR-WASM-Skripten in Welten, Props und Avataren, Aufruf mit Besitzerbeschränkung und Ausnahme bei Verweigerung."
 tags: [wasm, permissions, security]
 source: "WasmScripting.WasmAccessManager (Assembly-CSharp.dll)"
-sourceHash: "ec116a278d1e"
+sourceHash: "e08ab2fd2623"
 ---
 
 Ein Skript darf die meisten Objekte lesen, auf die es eine Referenz erhält. Änderungen sind jedoch auf Objekte innerhalb des eigenen Inhalts beschränkt. Ein Aufruf, `Prop.Destroy()`, ist außerdem dem Client des Besitzers vorbehalten. Diese Seite beschreibt, welche Objekte in Welten, Props und Avataren als eigener Inhalt gelten, was bei verweigerten Aufrufen geschieht und wie sich die Zugriffsregeln im Code einhalten lassen.

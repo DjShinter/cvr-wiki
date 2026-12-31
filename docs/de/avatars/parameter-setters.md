@@ -1,9 +1,9 @@
 ---
 title: "Schreibzugriffe auf Avatar-Parameter"
-description: "Alle Möglichkeiten, Animator-Parameter eines Avatars zur Laufzeit zu ändern (Advanced Settings, Profile, OSC, Trigger, Parameter-Streams, Animator Driver, Lua und WASM), ihre Synchronisierung mit anderen Spielern und die gemeinsamen Regeln."
+description: "Laufzeitänderungen von Avatar-Animator-Parametern per Advanced Settings, OSC, Trigger, Parameter-Streams, Lua und WASM sowie deren Synchronisierung."
 tags: [avatars, animator, runtime, scripting]
 source: "ABI_RC.Core.Player.PlayerSetup (Assembly-CSharp.dll)"
-sourceHash: "7685783d392e"
+sourceHash: "d9a181474632"
 ---
 
 Die Animator-Parameter eines Avatars lassen sich über das Menü Advanced Settings, OSC-Anwendungen, CCK-Komponenten am Avatar und Skripte ändern. Ob andere Spieler eine Änderung sehen, hängt vom Schreibzugriff und vom Parameter selbst ab. Diese Regeln helfen bei der Fehlersuche, wenn sich ein Wert nur auf dem eigenen Client ändert oder ein Schreibzugriff wirkungslos bleibt.

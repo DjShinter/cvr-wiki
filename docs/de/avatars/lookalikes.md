@@ -1,9 +1,9 @@
 ---
 title: "Lookalikes"
-description: "Was andere Spieler bei ausgeblendeten Avataren sehen: das von den ChilloutVR-Servern für jeden hochgeladenen Avatar erstellte Lookalike, die Ersatzfigur, der Status am Namensschild sowie die Einstellungen für Besitzer und andere Spieler und Möglichkeiten zum Testen."
+description: "Darstellung für andere Spieler bei ausgeblendetem Avatar: Lookalike jedes hochgeladenen Avatars, Ersatzfigur, eigene Lookalike-Einstellungen und Tests."
 tags: [avatars, runtime, content-filter]
 source: "ABI_RC.Systems.Lookalikes.LookalikeSystem (Assembly-CSharp.dll)"
-sourceHash: "f67e0101e231"
+sourceHash: "43b9e84eaffb"
 ---
 
 Ein Lookalike ist eine ressourcenschonende Kopie eines hochgeladenen Avatars, die von den ChilloutVR-Servern erstellt wird. Andere Clients zeigen es anstelle des Avatars an, solange dieser heruntergeladen oder aufgrund der Entfernung ausgeblendet wird, wenn er durch Inhaltsfilter blockiert ist oder keine Version für die jeweilige Plattform vorliegt. In Unity ist dafür keine Einrichtung erforderlich. Der Avatarbesitzer entscheidet über die Freigabe des Lookalikes für andere Spieler und sollte dessen Darstellungsmöglichkeiten kennen.

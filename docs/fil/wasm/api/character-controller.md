@@ -1,9 +1,9 @@
 ---
 title: LocalPlayer.CharacterController
-description: "Sa CVR.LocalPlayer.CharacterController, mababasa at mababago ang mga setting ng paggalaw ng lokal na manlalaro, gaya ng bilis, friction, pagtalon, gravity, puwersa, teleport at pagpigil sa paggalaw. Kasama ang bawat signature at mga value na ibinabalik ng Reset()."
+description: "Pagbasa at pag-ayos ng galaw ng lokal na manlalaro sa LocalPlayer.CharacterController: bilis, friction, talon, gravity, puwersa, teleport, immobilization."
 tags: [wasm, api, player, movement]
 source: "CVR.LocalPlayer.CharacterController (Assembly-CSharp.dll)"
-sourceHash: "1618d0a92b50"
+sourceHash: "83fdd653a7cc"
 ---
 
 Binabago ng `CVR.LocalPlayer.CharacterController` ang paggalaw ng manlalaro sa computer na ito para sa mga feature gaya ng mga zone na mahina ang gravity, mga jump pad, speed boost, teleport at pag-aayos ng paglangoy at paglipad. Isa itong static na class na may 138 member, at palaging sa lokal na manlalaro ng client na nagpapatakbo ng linya ng code umiiral ang epekto nito.

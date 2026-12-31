@@ -1,9 +1,9 @@
 ---
 title: Autorisations des mondes
-description: Autorisations facultatives qu’un script de monde peut demander au joueur (identifiants utilisateur réels, stockage de fichiers et quota, lecture de ses propres fichiers), interface de demande et traitement de la réponse dans le script.
+description: "Autorisations facultatives de monde : identifiants utilisateur réels, stockage de fichiers et fichiers du joueur, demande affichée et réponse à traiter."
 tags: [wasm, permissions, world]
 source: "WasmScripting.WorldPermissionsManager (Assembly-CSharp.dll)"
-sourceHash: "1533bfa29b42"
+sourceHash: "6c3a99053c37"
 ---
 
 Un script de monde peut demander au joueur quelques autorisations facultatives pour obtenir les identifiants utilisateur réels des joueurs, stocker des fichiers dans la limite d’un quota ou lire les fichiers que le joueur a placés dans le dossier de stockage du monde. Le script envoie la demande avec `WorldPermissions.Request`, le joueur se prononce sur une page du menu rapide et le script reçoit la réponse dans `OnWorldPermissionsChanged`. Seuls les scripts de monde peuvent faire cette demande. Le monde doit continuer de fonctionner en cas de refus.

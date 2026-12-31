@@ -1,9 +1,9 @@
 ---
 title: Rajapintaviite
-description: ChilloutVR:n WASM-skriptien käytettävissä olevat kutsut, tyyppisivujen saatavuusmerkinnät maailmoille, propeille ja avatareille, objektien muokkausoikeudet sekä eri sisältötyypeissä toimimattomien kutsujen käyttäytyminen.
+description: "ChilloutVR:n WASM-kutsut, tyyppisivujen saatavuusmerkinnät maailmoille, propeille ja avatareille, objektien muokkausoikeudet ja estetyt kutsut."
 tags: [wasm, api, reference]
 source: "WasmScripting.WasmAccessManager (Assembly-CSharp.dll)"
-sourceHash: "fe451dd01c74"
+sourceHash: "39eabaf4caf3"
 ---
 
 Tavallisen C#-koodin lisäksi `WasmBehaviour`-skripteissä voi käyttää ChilloutVR:n rajapintaa, nimiavaruuden `WasmScripting` aputoimintoja ja suurta osaa Unityn rajapinnasta. Sivulla esitellään kunkin osan sisältö, tyyppisivujen saatavuusmerkinnät, skriptin oikeudet muuttaa objekteja ja se, mitä tapahtuu, jos kutsu ei toimi skriptin sisältötyypissä.

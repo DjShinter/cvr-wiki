@@ -1,9 +1,9 @@
 ---
 title: "Escalado y ocultación"
-description: "Escalado universal de avatares en la versión actual del juego (intervalo, aplicación de la escala, avatares genéricos, animaciones de escalado antiguas, ajustes y OSC), ocultación de avatares remotos, sustitución por Lookalikes, descarga de memoria y limitación de sus datos de red."
+description: "Escalado universal de avatares en ChilloutVR (rango, avatares genéricos, escalado antiguo, OSC), ocultación remota, Lookalikes y descarga de avatares."
 tags: [avatars, runtime, scaling, culling, network, osc]
 source: "ABI_RC.Systems.AvatarScaling.UniversalScaling (Assembly-CSharp.dll)"
-sourceHash: "9139927e76e3"
+sourceHash: "b5d2b85bf110"
 ---
 
 Cualquier avatar puede cambiar de tamaño en el juego, aunque su creador no haya preparado un menú de escalado. También es posible ocultar un avatar remoto, sustituirlo por su Lookalike o reducir los datos que se reciben de él por la red cuando el espectador no los necesita. Ambos mecanismos determinan el comportamiento de la escala de la raíz, el Animator y la cara del avatar en las pantallas de los demás jugadores.

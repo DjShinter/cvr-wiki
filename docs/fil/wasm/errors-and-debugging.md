@@ -1,6 +1,6 @@
 ---
 title: Mga error ng compiler at pag-debug
-description: Mga error na maaaring mangyari sa WASM script ng ChilloutVR, mula sa mga ID ng validator hanggang sa mga nabigong build sa Unity at mga linya sa log ng laro, at kung paano matukoy ang sanhi ng bawat isa.
+description: "Mga error sa WASM script sa ChilloutVR, mula sa mga ID ng validator hanggang sa bigong Unity build at mga linya ng log ng laro, at pagtukoy sa sanhi."
 tags: [wasm, troubleshooting, validator, debugging, ai]
 source: "WasmScripting.WasmVM (Assembly-CSharp.dll)"
 sourceHash: "a4d470851bbd"

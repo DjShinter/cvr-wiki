@@ -1,9 +1,9 @@
 ---
 title: API-reference
-description: De kald, et WASM-script i ChilloutVR kan foretage, betydningen af tilgængeligheden for verdener, props og avatarer på typesiderne, hvilke objekter du må ændre, og hvad der sker, når et kald ikke virker dér, hvor scriptet kører.
+description: "WASM-kald i ChilloutVR, typesidernes angivelser af tilgængelighed for verdener, props og avatarer, tilladte objektændringer og afviste kald."
 tags: [wasm, api, reference]
 source: "WasmScripting.WasmAccessManager (Assembly-CSharp.dll)"
-sourceHash: "fe451dd01c74"
+sourceHash: "39eabaf4caf3"
 ---
 
 Ud over almindelig C#-kode kan dine `WasmBehaviour`-scripts bruge ChilloutVR's API, hjælpefunktionerne i `WasmScripting` og en stor del af Unitys API. Her kan du se, hvad hver del indeholder, hvordan typesiderne angiver tilgængeligheden, hvilke objekter scriptet må ændre, og hvad der sker, når et kald ikke virker dér, hvor scriptet kører.

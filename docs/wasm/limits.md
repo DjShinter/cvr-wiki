@@ -1,6 +1,6 @@
 ---
 title: Limits
-description: How much time, memory, storage and bandwidth a CVR WASM script gets, what happens when it goes over, which Unity calls the game clamps or refuses, and how to stay inside the limits.
+description: "How much time, memory, storage and bandwidth a ChilloutVR WASM script gets, what happens when it goes over, and which Unity calls are clamped or refused."
 tags: [wasm, limits]
 source: "WasmScripting.WasmVM (Assembly-CSharp.dll)"
 ---

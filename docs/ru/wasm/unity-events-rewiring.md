@@ -1,9 +1,9 @@
 ---
 title: Вызов скриптов из событий Unity
-description: Вызов методов скриптов WASM в ChilloutVR из компонентов интерфейса Button, Toggle, Slider или поля ввода, CVR Interactable и других источников UnityEvent, поддерживаемые типы аргументов и отладка несрабатывающих вызовов.
+description: "Вызов методов WASM в ChilloutVR из Button, Toggle, Slider, CVR Interactable и других источников UnityEvent, поддерживаемые типы аргументов и отладка."
 tags: [wasm, unity-events]
 source: "WasmScripting.ExternallyVisibleAttribute (Assembly-CSharp.dll)"
-sourceHash: "48e545845276"
+sourceHash: "817bbde9f529"
 ---
 
 В мирах и предметах можно привязать событие компонента интерфейса `Button`, `Toggle`, `Slider`, `Dropdown` или поля ввода, компонента CVR Interactable или любого другого компонента с UnityEvent к методу скрипта в окне Inspector, как при работе с обычным скриптом Unity. Метод должен быть объявлен как `public`, иметь атрибут `[ExternallyVisible]` и не принимать аргументов или принимать один аргумент типа `int`, `float`, `string`, `bool` или `UnityEngine.Object`. События анимации не могут вызывать его напрямую (см. [Источники вызова](#where-the-call-can-come-from)).

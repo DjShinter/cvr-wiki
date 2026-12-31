@@ -1,6 +1,6 @@
 ---
 title: "PlayerAPI"
-description: "Глобальный объект PlayerAPI и объект Player: списки игроков, основные параметры Animator, координаты и управление движением, телепортацией и IK локального игрока."
+description: "Глобальный PlayerAPI и объект Player: списки игроков, основные параметры Animator, позиции, управление движением, телепортацией и IK локального игрока."
 tags: [lua, api, player]
 source: "ABI_RC.API.Player (Assembly-CSharp.dll)"
 sourceHash: "f0df5179cb61"

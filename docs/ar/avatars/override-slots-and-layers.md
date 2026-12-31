@@ -1,9 +1,9 @@
 ---
 title: "خانات الاستبدال والطبقات"
-description: "أسماء مقاطع الحركة التي تستبدلها اللعبة للحركات التعبيرية وحالات التبديل وحركات الجلوس وحركة الموت في القتال (من Emote1 إلى Emote8، ومن ToggleDefault إلى ToggleState7، وLocSitting)، وتسمياتها في القائمة السريعة، وطبقات Animator الأربع التي تستخدمها اللعبة."
+description: "أسماء المقاطع التي تستبدلها اللعبة للحركات التعبيرية والتبديل والجلوس والموت في القتال (Emote1 إلى Emote8 وToggleDefault وLocSitting)، وطبقات Animator."
 tags: [avatars, animator, emotes, layers]
 source: "ABI_RC.Core.Util.AnimatorManager.AvatarAnimatorManager (Assembly-CSharp.dll)"
-sourceHash: "b9ef3ab8401c"
+sourceHash: "78ce6c0ae1ce"
 ---
 
 تعمل الحركات التعبيرية وحالات التبديل الثماني وحركات الجلوس وحركة الموت في القتال باستبدال المقاطع في وحدة التحكّم المحدّدة في Animation Overrides في مكوّن [CVR Avatar](/cck/components/cvr-avatar). تتعرّف اللعبة على كل خانة من اسم مقطع في وحدة التحكّم الأساسية التي تستند إليها وحدة تحكّم الاستبدال. لذا لا تعمل الخانة إلا إذا احتوت الوحدة الأساسية على مقطع يحمل ذلك الاسم حرفيًا. وتضمّ وحدة التحكّم الافتراضية `AvatarAnimator` في CCK جميع هذه المقاطع.

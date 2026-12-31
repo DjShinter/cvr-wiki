@@ -1,9 +1,9 @@
 ---
 title: "Storage"
-description: "Den globala variabeln Storage ger tillgång till ett offentligt JSON-lagringsutrymme och ett krypterat privat lagringsutrymme per resurs på den lokala spelarens dator samt läsåtkomst till andra resursers offentliga lagringsutrymmen."
+description: "Lua Storage: offentligt JSON-utrymme och krypterat privat lagringsutrymme per innehåll på spelarens dator samt andra innehålls offentliga utrymmen."
 tags: [lua, api, persistence]
 source: "ABI_RC.Scripting.Persistence.PersistenceCollection (Assembly-CSharp.dll)"
-sourceHash: "3bd1ad1763e7"
+sourceHash: "4e7752838b20"
 ---
 
 Med `Storage` kan ett skript spara exempelvis inställningar, rekordpoäng eller framsteg i en värld mellan spelsessioner. `Storage.Public` och `Storage.Private` är lagringsutrymmen för nyckel-värdepar som sparas på den lokala spelarens dator för den aktuella avataren, propen eller världen. Bara innehållets ägare får skriva till dem. Spelet skriver automatiskt ändringar till disk, så det finns inget behov av någon metod som `Save()` och någon sådan finns heller inte.

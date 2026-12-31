@@ -1,9 +1,9 @@
 ---
 title: LocalPlayer.CharacterController
-description: "CVR.LocalPlayer.CharacterController läser av och anpassar den lokala spelarens rörelse: fart, friktion, hopp, gravitation, krafter, teleportering och rörelselås, med alla signaturer och värden som Reset() återställer."
+description: "LocalPlayer.CharacterController läser och justerar den lokala spelarens rörelser: fart, friktion, hopp, gravitation, krafter, teleportering och rörelselås."
 tags: [wasm, api, player, movement]
 source: "CVR.LocalPlayer.CharacterController (Assembly-CSharp.dll)"
-sourceHash: "1618d0a92b50"
+sourceHash: "83fdd653a7cc"
 ---
 
 `CVR.LocalPlayer.CharacterController` ändrar hur den lokala spelaren rör sig och kan användas för zoner med låg gravitation, hoppplattor, fartökningar, teleportering och anpassning av simning och flygning. Klassen är statisk, har 138 medlemmar och påverkar alltid den lokala spelaren på klienten som kör kodraden.

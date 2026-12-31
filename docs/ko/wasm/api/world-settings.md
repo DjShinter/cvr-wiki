@@ -1,9 +1,9 @@
 ---
 title: 월드 설정
-description: "CVR.WorldSettings를 사용해 공연 중이나 조용한 방에서 로컬 플레이어에게 프롭이나 다른 플레이어를 숨기는 방법과 이때 플레이어에게 표시되는 내용을 설명합니다."
+description: "CVR.WorldSettings로 공연이나 조용한 방에서 로컬 플레이어에게 프롭이나 다른 플레이어를 숨기는 방법과 표시 결과를 설명합니다."
 tags: [wasm, api, world]
 source: "CVR.WorldSettings (Assembly-CSharp.dll)"
-sourceHash: "514182765e19"
+sourceHash: "1ab004f43061"
 ---
 
 `CVR.WorldSettings`를 사용하면 영화관이나 공연 중, 혼자 풀어야 하는 퍼즐 등에서 로컬 플레이어에게 프롭이나 다른 플레이어를 숨길 수 있습니다. 두 메서드 모두 호출한 클라이언트에서 보이는 대상만 바꾸며, 월드 스크립트에서만 동작합니다.

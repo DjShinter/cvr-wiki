@@ -1,9 +1,9 @@
 ---
 title: CVR:n kamerat
-description: "Pelaajan näkymän saa ominaisuudesta Camera.main. Muihin tarkoituksiin käytetään oman sisällön Camera-komponentteja. CCK:n Unityssa näyttämiä CVR.CVRCamera-tyyppejä ei voi käyttää tässä buildissa."
+description: "Pelaajan näkymä saadaan Camera.main-ominaisuudesta, muut näkymät Camera-komponenteilla. CCK:n CVR.CVRCamera-tyyppejä ei voi käyttää tässä buildissa."
 tags: [wasm, api, camera]
 source: "CVR.CVRCamera (Assembly-CSharp.dll)"
-sourceHash: "db0a4525473f"
+sourceHash: "6cbf98fef009"
 ---
 
 Käytä ominaisuutta `UnityEngine.Camera.main` pelaajan näkymän suunnasta tähtäämiseen tai katselusuunnan lukemiseen. Lisää esimerkiksi valvontamonitoria tai peiliä varten omaan sisältöön `Camera`-komponentti ja ohjaa sitä rajapinnassa käytettävissä olevilla Unityn jäsenillä. CCK näyttää Unityssa myös luokan `CVR.CVRCamera`, jolla on ominaisuudet `PlayerCamera` ja `PortableCamera`, mutta luokkaa käyttävän skriptin koonti epäonnistuu.

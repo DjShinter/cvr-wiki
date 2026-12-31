@@ -1,6 +1,6 @@
 ---
 title: CVR Cameras
-description: "Use Camera.main for the player's view and Camera components in your own content for everything else. The CVR.CVRCamera types the CCK shows in Unity cannot be used in this build."
+description: "Use Camera.main for the player's view and Camera components for everything else. The CVR.CVRCamera types the CCK shows cannot be used in this build."
 tags: [wasm, api, camera]
 source: "CVR.CVRCamera (Assembly-CSharp.dll)"
 ---

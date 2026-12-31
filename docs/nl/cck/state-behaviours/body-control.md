@@ -1,6 +1,6 @@
 ---
 title: "BodyControl"
-description: "State behaviour dat bij het betreden of verlaten van een Animator-toestand de IK voor hoofd, bekken, armen, benen en voortbeweging van de lokale speler in- of uitschakelt."
+description: "State behaviour schakelt bij betreden of verlaten van Animator-toestanden de IK van de lokale speler voor hoofd, bekken, armen, benen en voortbeweging."
 tags: [cck, animator, state-behaviours, ik, avatars]
 source: "ABI.CCK.Components.BodyControl (Assembly-CSharp.dll)"
 sourceHash: "8a8d6f8807b1"

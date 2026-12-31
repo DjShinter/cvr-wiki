@@ -1,9 +1,9 @@
 ---
 title: ビルド
-description: Build & Test や Build & Upload での ChilloutVR の WASM スクリプトの処理、初回ビルドでインストールされるツール、ビルドエラーの表示場所と読み方、Debug と Release のビルド、CCK Wasm Project Descriptor の設定を解説します。
+description: "WASM の Build & Test と Build & Upload、初回ビルドの導入内容、エラーの読み方、Debug と Release を解説します。"
 tags: [wasm, build]
 source: "WasmBuildUtility (Assembly-CSharp-Editor.dll)"
-sourceHash: "d00b8bed260a"
+sourceHash: "6bd203f7a9c0"
 ---
 
 CCK のコントロールパネルで Build & Test と Build & Upload のどちらを選んでも、ワールド、プロップ、アバターをビルドするたびにスクリプトがコンパイルされます。このページでは、ビルド時のスクリプトの処理、初回ビルドでインストールされるもの、ビルドに失敗したときのエラーの読み方、CCK Wasm Project Descriptor の設定を説明します。

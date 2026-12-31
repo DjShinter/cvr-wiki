@@ -1,9 +1,9 @@
 ---
 title: "事件"
-description: "游戏在 ChilloutVR Lua 脚本中调用的函数，包括 Unity 事件和游戏事件，以及它们的执行时机、时间限制和出错后的行为。"
+description: "ChilloutVR 在 Lua 脚本中调用的函数：Unity 事件和游戏事件、执行时机、时间限制及出错后的行为。"
 tags: [lua, api, events]
 source: "ABI.CCK.Components.CVRLuaClientBehaviour (Assembly-CSharp.dll)"
-sourceHash: "daa88b16b4de"
+sourceHash: "0a7d68525a41"
 ---
 
 要处理某个事件，只需定义与该事件同名的全局函数，游戏就会调用它。事件分为两类。一类是 Unity 事件，如 `Start`、`Update` 以及碰撞和触发器回调，由 `CVR Lua ClientBehaviour` 组件自身提供。另一类是与玩家、avatar、道具、实例连接和 VR 模式切换有关的游戏事件。

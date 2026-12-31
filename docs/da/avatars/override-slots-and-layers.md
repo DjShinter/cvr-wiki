@@ -1,9 +1,9 @@
 ---
 title: "Erstatningsklip og Animator-lag"
-description: "Navnene på de klip, spillet udskifter til emotes, skiftetilstande, siddeanimationer og dødsanimationen i kamp (Emote1 til Emote8, ToggleDefault til ToggleState7, LocSitting), deres navne i hurtigmenuen og de fire Animator-lag, spillet bruger."
+description: "Klipnavne til emotes, skift, sæder og dødsfald i kamp (Emote1 til Emote8, ToggleDefault, LocSitting) og de Animator-lag, ChilloutVR bruger."
 tags: [avatars, animator, emotes, layers]
 source: "ABI_RC.Core.Util.AnimatorManager.AvatarAnimatorManager (Assembly-CSharp.dll)"
-sourceHash: "b9ef3ab8401c"
+sourceHash: "78ce6c0ae1ce"
 ---
 
 Emotes, de otte skiftetilstande, siddeanimationer og dødsanimationen i kamp fungerer ved, at spillet udskifter klip i den controller på din [CVR Avatar](/cck/components/cvr-avatar), som er angivet i Animation Overrides. Spillet finder hver plads til erstatningsklip ud fra navnet på et klip i den controller, som override-controlleren bygger på. Derfor virker en plads kun, hvis den underliggende controller indeholder et klip med præcis det navn. CCK'ens standardcontroller `AvatarAnimator` indeholder dem alle.

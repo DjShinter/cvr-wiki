@@ -1,9 +1,9 @@
 ---
 title: API no expuesta
-description: Funciones que los scripts WASM de ChilloutVR no pueden usar con el CCK 4.0.3-Preview.2-WASM, consecuencias de intentar utilizarlas (un error de compilación, una llamada sin efecto o una excepción) y alternativas disponibles.
+description: "Funciones no disponibles en WASM de ChilloutVR, efectos al usarlas (error de compilación, llamada sin efecto o excepción) y alternativas."
 tags: [wasm, api, security]
 source: "WasmScripting.WasmStubs (Assembly-CSharp.dll)"
-sourceHash: "90d3c14866fb"
+sourceHash: "480103ba3e89"
 ---
 
 Los scripts de WASM solo tienen acceso a los tipos enlazados de Unity, la API de ChilloutVR y C# puro. Esta página recoge las limitaciones más habituales, lo que ocurre al intentar usar las API afectadas y las alternativas disponibles.

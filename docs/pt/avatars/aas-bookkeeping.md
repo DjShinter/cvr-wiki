@@ -1,9 +1,9 @@
 ---
 title: "Sincronização e perfis do AAS"
-description: "Parâmetros do Animator sincronizados pelas Advanced Avatar Settings, consumo do limite de 3200 bits, frequência de envio, nomes usados pelo menu, dados salvos em perfis e mensagens de falha de sincronização no log."
+description: "Parâmetros de avatar sincronizados pelas Advanced Avatar Settings, divisão do limite de 3200 bits, frequência de envio e log de falhas de sincronização."
 tags: [avatars, animator, aas, sync]
 source: "ABI_RC.Core.Util.AnimatorManager.AvatarAnimatorManager (Assembly-CSharp.dll)"
-sourceHash: "a160c41863ae"
+sourceHash: "9c2cdfe2d684"
 ---
 
 As Advanced Avatar Settings (AAS) permitem que os parâmetros personalizados do Animator cheguem aos outros jogadores. Esses parâmetros só são sincronizados quando a caixa de seleção Advanced Settings no [CVR Avatar](/cck/components/cvr-avatar) está marcada (a caixa no cabeçalho da seção expansível Advanced Settings). Todos compartilham um limite de 3200 bits, com 32 bits por valor de ponto flutuante ou inteiro sincronizado e 8 bits por grupo de até oito booleanos. Os parâmetros que excedem o limite ficam restritos ao cliente local. Os itens de cor e joystick do menu exigem sufixos nos nomes dos parâmetros (`-r`, `-g`, `-b` e `-x`, `-y`, `-z`), e somente parâmetros associados a um item do menu são salvos em perfis.

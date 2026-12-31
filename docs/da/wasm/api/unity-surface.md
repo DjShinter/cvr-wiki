@@ -1,8 +1,8 @@
 ---
 title: UnityEngine-grænsefladen
-description: Unity-API'ets adfærd i WASM-scripts i ChilloutVR, typer og medlemmer forbeholdt verdensscripts, sikkerhedsgrænser for teksturer, shadere, fysik og lyd, nulstilling ved verdensskift og navnene fra Unity 2022, der skal bruges i koden.
+description: "Unity-API'et i ChilloutVRs WASM-scripts: medlemmer kun til verdener, sikkerhedsgrænser for teksturer, shadere, fysik og lyd samt navnene fra Unity 2022."
 tags: [wasm, api, unity]
-sourceHash: "11708eeb6cd0"
+sourceHash: "0dd4bb909fad"
 ---
 
 Scriptet bruger Unitys almindelige API, herunder `UnityEngine`, `UnityEngine.UI`, `TMPro`, `UnityEngine.AI`, `Unity.AI.Navigation`, `UnityEngine.Animations`, `UnityEngine.Rendering`, `UnityEngine.Playables` og `UnityEngine.EventSystems`. Det meste fungerer som i Unity. Denne side gennemgår forskellene, herunder hvilke objekter scriptet må ændre, hvilke medlemmer der er forbeholdt verdensscripts, hvilke grænser spillet sætter for visse kald, og hvilke ældre Unity-navne du skal bruge i koden. [Bindingskataloget](bindings-surface.mdx) viser alle medlemmer med bindinger, og hver type har sin egen side i [typereferencen](/wasm/api/types/).

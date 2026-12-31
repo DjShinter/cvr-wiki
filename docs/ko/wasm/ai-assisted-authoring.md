@@ -1,8 +1,8 @@
 ---
 title: "AI를 활용한 WASM 스크립트 작성"
-description: "Claude, Gemini, ChatGPT 또는 로컬 Ollama 모델로 컴파일과 실행이 가능한 CVR WASM 스크립트를 작성하는 방법입니다. 샌드박스 규칙, 붙여 넣을 시스템 프롬프트, 결과 점검표를 제공합니다."
+description: "Claude, Gemini, ChatGPT, 로컬 모델로 WASM 스크립트 작성, 컴파일, 실행: 샌드박스 규칙, 시스템 프롬프트, 점검표."
 tags: [wasm, ai, authoring]
-sourceHash: "db772a7784b9"
+sourceHash: "9bedf9135059"
 ---
 
 AI를 활용해 CVR WASM 스크립트를 작성하려면 먼저 샌드박스에서 허용하는 동작을 알려 줘야 합니다. 아래 시스템 프롬프트와 CVR 전용 API 목록을 AI에 제공하고, 작성한 코드는 문서 끝부분의 점검표에 따라 확인합니다. AI가 작성한 스크립트 대부분은 비슷한 이유로 문제가 생깁니다. `[ExternallyVisible]`을 빠뜨리거나, VRChat에서 쓰던 방식을 적용하거나, 프롭과 아바타 스크립트에 월드 전용 API를 호출하는 코드를 넣는 경우입니다.

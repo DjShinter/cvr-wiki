@@ -1,9 +1,9 @@
 ---
 title: "绑定目录"
-description: "Lua 中的 Unity 和 ChilloutVR 类型：模块加载、值类型、对象创建、组件查找，以及 System、CVR 和 TextMeshPro 模块。"
+description: "Lua 中的 Unity 和 ChilloutVR 类型：require 模块、值类型、组件查找以及 System、CVR 和 TextMeshPro 模块。"
 tags: [lua, api, bindings, reference]
 source: "ABI.Scripting.CVRSTL.Client.LuaScriptFactory (Assembly-CSharp.dll)"
-sourceHash: "b3ef7d43dc7a"
+sourceHash: "5a065ae43a06"
 ---
 
 Lua 脚本只能使用游戏向其开放的类型和成员。`PlayerAPI` 和 `Storage` 等游戏 API 属于每个脚本都可直接使用的[全局名称](./globals)。Unity 类型、CCK 组件及少数游戏类型则来自通过 `require` 加载的模块。即使 Unity 提供了某个类型或成员，只要它不在 Lua 的绑定列表中，脚本就无法使用。

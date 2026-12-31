@@ -1,9 +1,9 @@
 ---
 title: Cycle de vie d’un script
-description: Démarrage d’un script WASM dans ChilloutVR, ordre du constructeur, de l’application des valeurs de l’Inspector, d’Awake, d’OnEnable et de Start, exécution par image et par client, retrait du contenu et rechargement du monde.
+description: "Démarrage WASM dans ChilloutVR : ordre du constructeur, Awake, OnEnable et Start, exécution par image et effets du retrait ou du rechargement."
 tags: [wasm, lifecycle]
 source: "WasmScripting.WasmRuntimeBehaviour (Assembly-CSharp.dll)"
-sourceHash: "85f7cf74fe72"
+sourceHash: "1db24a98b7f5"
 ---
 
 Un script WASM suit l’ordre habituel de Unity (`Awake`, `OnEnable`, `Start`, puis les événements par image), précédé de quelques étapes qui appliquent les valeurs définies dans l’Inspector. Les scripts de monde s’exécutent sur tous les clients, tandis que ceux des avatars et des props ne s’exécutent que sur les clients dont le filtre de contenu Scripts les autorise. Cette page décrit le cycle de vie d’un script, du chargement au retrait du contenu, puis la manière de le tester.

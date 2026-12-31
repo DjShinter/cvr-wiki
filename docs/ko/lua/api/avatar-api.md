@@ -1,6 +1,6 @@
 ---
 title: "AvatarAPI"
-description: "전역 항목 AvatarAPI와 Avatar 오브젝트에서 아바타 식별 정보, 키, 본, Animator 파라미터, 아바타 이미지를 다루는 방법입니다."
+description: "전역 항목 AvatarAPI와 Avatar 오브젝트: 식별 정보, 키, 본, Animator 파라미터, 아바타 이미지."
 tags: [lua, api, avatar]
 source: "ABI_RC.API.Avatar (Assembly-CSharp.dll)"
 sourceHash: "5d8062948b73"

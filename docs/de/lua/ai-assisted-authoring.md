@@ -1,8 +1,8 @@
 ---
 title: "KI-gestützte Skripterstellung"
-description: "Systemprompt, Referenzseiten und eine Checkliste, mit denen Claude, Gemini, ChatGPT oder lokale Modelle Lua-Skripte für die tatsächlich verfügbare API von ChilloutVR erstellen können."
+description: "Lua-API von ChilloutVR für Claude, Gemini, ChatGPT und lokale Modelle: Systemprompt, Referenzseiten für das Modell und Checkliste vor Veröffentlichung."
 tags: [lua, ai, workflow]
-sourceHash: "08177fa872e5"
+sourceHash: "daa3eaee8c67"
 ---
 
 Sprachmodelle erzeugen standardmäßig gewöhnlichen Lua-Code. Wenn ihnen die CVR-API unbekannt ist, erfinden sie API-Elemente oder greifen auf Funktionen wie `io.open`, `socket.http` oder `os.execute` zurück. Drei Maßnahmen helfen dabei, solche Fehler zu vermeiden. Der folgende Block legt die Einschränkungen im Systemprompt fest, die Referenzseiten informieren das Modell über die verfügbare API und vor der Veröffentlichung wird jeder Aufruf anhand der [Bindungsübersicht](/lua/api/bindings/) geprüft.

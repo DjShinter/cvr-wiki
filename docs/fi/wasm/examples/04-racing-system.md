@@ -1,6 +1,6 @@
 ---
 title: "04: Kierroskilpailu"
-description: "Maailman kierroskilpailu, jossa on järjestyksessä ylitettävät tarkistuspisteet, kierroslaskuri, parhaan kierrosajan seuranta, HUD-näyttö ja nollaustoiminto."
+description: "Maailman kierroskilpailu: järjestyksessä ylitettävät tarkistuspisteet, kierroslaskuri, parhaan kierrosajan seuranta, HUD ja nollaus."
 tags: [wasm, examples, world, racing]
 source: docs/examples/04_RaceController.cs
 sourceHash: "27b7f819629b"

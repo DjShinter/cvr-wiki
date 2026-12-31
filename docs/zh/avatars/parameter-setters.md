@@ -1,9 +1,9 @@
 ---
 title: "参数写入方式"
-description: "avatar Animator 参数在运行时的所有修改途径，包括 Advanced Settings 菜单、预设、OSC、触发器、参数流、Animator 驱动器、Lua 和 WASM，以及各途径的同步范围和共同规则。"
+description: "avatar Animator 参数的全部运行时修改途径及同步：Advanced Settings 菜单、OSC、触发器、参数流、Lua 和 WASM。"
 tags: [avatars, animator, runtime, scripting]
 source: "ABI_RC.Core.Player.PlayerSetup (Assembly-CSharp.dll)"
-sourceHash: "7685783d392e"
+sourceHash: "d9a181474632"
 ---
 
 Advanced Settings 菜单、OSC 应用、avatar 上的 CCK 组件和脚本都可以修改 avatar 的 Animator 参数。其他玩家能否看到变化，取决于参数本身及其写入方式。如果某个值只在佩戴者的客户端上发生变化，或者写入没有效果，可以参照本页排查。

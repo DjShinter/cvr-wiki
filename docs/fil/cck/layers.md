@@ -1,9 +1,9 @@
 ---
 title: "Mga Layer"
-description: "Mga Unity layer na nakalaan sa ChilloutVR, mga layer na magagamit ng prop, ang nangyayari sa mga nakalaang layer sa pag-load ng world, collision matrix ng world at layer para lamang sa camera."
+description: "Mga layer ng Unity na reserbado ng ChilloutVR, puwede sa prop at reserbado sa pag-load ng world, collision matrix ng world at layer para lang sa camera."
 tags: [cck, layers, worlds, props, avatars, physics]
 source: "ABI_RC.Core.CVRLayers (Assembly-CSharp.dll)"
-sourceHash: "085a62459203"
+sourceHash: "f53dd2440fa2"
 ---
 
 May partikular na gamit sa ChilloutVR ang karamihan sa 32 layer ng Unity, at inililipat ng laro ang mga object na nasa layer na hindi pinapayagan sa uri ng content. Mahalagang malaman ito sa paggawa ng collision sa world, mga harang para lamang sa mga manlalaro, mga prop na dapat manatili sa espesyal na layer, o mga object na dapat makita lamang sa portable camera.

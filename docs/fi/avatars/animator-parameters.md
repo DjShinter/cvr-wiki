@@ -1,9 +1,9 @@
 ---
 title: "Animator-parametrit"
-description: "ChilloutVR:n lukemat ja kirjoittamat avatarin Animator-parametrit, kaikki 25 ydinparametria, arvojen välittyminen muille pelaajille, paikallisten parametrien #-etuliite ja käyttö skripteissä."
+description: "ChilloutVR:n lukemat tai kirjoittamat avatarin Animator-parametrit: 25 ydinparametria, välitys muille pelaajille, paikallinen #-etuliite ja skriptaus."
 tags: [avatars, animator, parameters, runtime]
 source: "ABI_RC.Core.Util.AnimatorManager.AvatarDefinitions (Assembly-CSharp.dll)"
-sourceHash: "5b9dd39671ff"
+sourceHash: "87bdd7d6ee31"
 ---
 
 Peli ohjaa avatarin Animator-komponentissa 25 parametria. Määritä Animator-ohjaimeen oikeanniminen parametri, niin peli asettaa sen arvon automaattisesti. Skriptit, OSC ja Advanced Settings -valikko eivät voi kirjoittaa näihin parametreihin. Muut peliasiakkaat saavat arvot avatarin käyttäjän liiketiedoista tai laskevat ne itse. Muut parametrit synkronoituvat [Advanced Avatar Settingsin](/avatars/aas-bookkeeping/) kautta.

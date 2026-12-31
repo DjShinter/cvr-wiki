@@ -1,6 +1,6 @@
 ---
 title: Turbasert spill
-description: Tre på rad for to spillere i en verden, der spilleren med lavest nettverks-ID har styringsrett, kontrollerer alle trekk og sender brettets tilstand til alle.
+description: "Tre på rad for to spillere i verdener: spilleren med lavest nettverks-ID har styringsrett, kontrollerer alle trekk og sender brettets tilstand til alle."
 tags: [wasm, examples, world, game, turn-based, networking]
 source: docs/examples/world/TurnBasedGame.cs
 sourceHash: "3803cce71134"

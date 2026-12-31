@@ -1,9 +1,9 @@
 ---
 title: "06: Nettverkssynkronisert teller"
-description: En felles teller for alle i instansen, der spilleren med lavest nettverks-ID har styringsrett og sender Reliable-oppdateringer som pakkes med BufferWriter og leses med BufferReader.
+description: "En teller felles for alle i instansen: spilleren med lavest nettverks-ID har styringsrett og sender Reliable-oppdateringer pakket med BufferWriter."
 tags: [wasm, examples, networking]
 source: docs/examples/06_NetworkedCounter.cs
-sourceHash: "c633f67e1350"
+sourceHash: "23ef4113ad82"
 ---
 
 Dette eksemplet bygger videre på klikktelleren og deler tellerverdien med alle i instansen. Én spiller har styringsrett og endrer `count` og sender verdien til alle. De andre klientene tar i bruk oppdateringene de mottar fra denne spilleren. Eksemplet bruker `Networking.SendMessage`, `Networking.OnReceiveMessage`, `BufferWriter` og `BufferReader`, og overfører styringsretten når spilleren som har den, forlater instansen. Skriptet er skrevet for verdener.

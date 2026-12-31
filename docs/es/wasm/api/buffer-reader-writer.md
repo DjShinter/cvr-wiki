@@ -1,9 +1,9 @@
 ---
 title: BufferReader y BufferWriter
-description: "WasmScripting.BufferWriter y BufferReader empaquetan valores en bytes y los recuperan para mensajes de red y archivos de guardado. Se detalla el formato exacto de los bytes y las excepciones que lanzan."
+description: "BufferWriter y BufferReader empaquetan y recuperan datos en bytes para mensajes de red y archivos de guardado: formato exacto de los bytes y errores."
 tags: [wasm, api, serialization, networking]
 source: "WasmScripting.BufferWriter (Assembly-CSharp.dll)"
-sourceHash: "e1973bff8162"
+sourceHash: "43a646d50921"
 ---
 
 Para enviar un mensaje de red o guardar un archivo, los datos deben estar en forma de bytes. `WasmScripting.BufferWriter` empaqueta números, vectores, arreglos y cadenas en un búfer de bytes de capacidad ampliable, y `WasmScripting.BufferReader` recupera los valores en el mismo orden. Ambos se ejecutan dentro del script sin llamar al juego, por lo que funcionan en scripts de mundo, prop y avatar. Además, `Networking.SendMessage` tiene una sobrecarga que admite directamente un `BufferWriter`.

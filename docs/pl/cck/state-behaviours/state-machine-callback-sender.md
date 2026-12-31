@@ -1,6 +1,6 @@
 ---
 title: "StateMachineCallbackSender"
-description: "Zachowanie stanu przekazujące zdarzenia wejścia w stan komponentu Animator i wyjścia z niego do CVR Interactable lub skryptu Lua wskazanego ścieżką względną."
+description: "Zachowanie stanu przekazuje wejście i wyjście ze stanu Animatora do CVR Interactable lub skryptu Lua znalezionego po ścieżce względnej wobec Animatora."
 tags: [cck, animator, state-behaviours, interactable, lua]
 source: "ABI.CCK.Components.StateMachineCallbackSender (Assembly-CSharp.dll)"
 sourceHash: "2a08e3e5b993"

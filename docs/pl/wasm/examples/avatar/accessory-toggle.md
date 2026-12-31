@@ -1,9 +1,9 @@
 ---
 title: "Avatar: przełącznik akcesoriów"
-description: "Dwa sposoby przełączania akcesoriów avatara w obecnym buildzie gry: przełącznik Advanced Settings bez skryptu oraz prop mocowany do avatara ze skryptem, który zmienia akcesoria po kolei i synchronizuje stan u oglądających uruchamiających ten skrypt."
+description: "Akcesoria avatara w ChilloutVR: przełącznik Advanced Settings bez skryptu lub prop noszony na avatarze ze skryptem synchronizującym stan u oglądających."
 tags: [wasm, examples, avatar]
 source: docs/examples/avatar/AccessoryToggle.cs
-sourceHash: "c1fd3da0fdae"
+sourceHash: "5f06f12b4ab4"
 ---
 
 Przykład pokazuje, jak pokazywać i ukrywać akcesoria avatara (czapki, okulary, ogon). Skrypt umieszczony na samym avatarze nie może tego robić w obecnym buildzie gry, dlatego strona omawia dwa działające rozwiązania. Pierwsze wykorzystuje przełącznik Advanced Settings na avatarze i nie wymaga żadnego kodu. Drugie polega na zamocowaniu do avatara propa, którego skrypt przełącza kolejne akcesoria przyciskiem sprintu i synchronizuje stan u oglądających, którzy uruchamiają ten skrypt.

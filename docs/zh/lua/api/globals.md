@@ -1,9 +1,9 @@
 ---
 title: "全局名称"
-description: "ChilloutVR Lua 脚本启动时可用的所有全局名称，包括 require、辅助函数、上下文标志、脚本关联的对象、Bound Objects、游戏 API 和标准库。"
+description: "ChilloutVR Lua 脚本启动时的全部全局名称：require、辅助函数、上下文标志、Bound Objects、游戏 API 和标准库。"
 tags: [lua, api, globals]
 source: "ABI.Scripting.CVRSTL.Client.LuaScriptFactory (Assembly-CSharp.dll)"
-sourceHash: "abab6e93d630"
+sourceHash: "8d13ebf7a767"
 ---
 
 每个脚本启动时都可以使用同一组全局名称，包括 `require`，辅助函数 `cast`、`typeof` 和 `IsValid`，用于判断脚本运行环境的标志，脚本关联的 `gameObject`、`transform`、`BoundObjects` 和 `Script`，用于本地持久化存储的 `Storage`，以及六个游戏 API 对象。自行定义变量时不要占用这些名称。其他功能均通过 `require(...)` 加载。

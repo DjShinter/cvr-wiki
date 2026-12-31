@@ -1,9 +1,9 @@
 ---
 title: "Avatar: alternância de acessórios"
-description: "Duas formas de alternar acessórios do avatar na build atual do jogo: uma opção Toggle em Advanced Settings, sem script, ou um prop com script que se encaixa no avatar, percorre os acessórios e sincroniza a seleção entre os jogadores que executam o script."
+description: "Alternância de acessórios no ChilloutVR: Toggle em Advanced Settings sem script ou prop vestível com script que sincroniza quem visualiza o avatar."
 tags: [wasm, examples, avatar]
 source: docs/examples/avatar/AccessoryToggle.cs
-sourceHash: "c1fd3da0fdae"
+sourceHash: "5f06f12b4ab4"
 ---
 
 Este exemplo permite mostrar e ocultar acessórios do avatar, como chapéus, óculos e uma cauda. Na build atual do jogo, um script no próprio avatar não consegue realizar essa tarefa. Há duas alternativas que funcionam: uma opção Toggle em Advanced Settings do avatar, sem código, e um prop encaixado no avatar, cujo script alterna os acessórios com o botão de correr e sincroniza a seleção entre os jogadores que executam o script.

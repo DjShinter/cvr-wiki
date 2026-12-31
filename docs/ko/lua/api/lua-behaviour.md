@@ -1,6 +1,6 @@
 ---
 title: "Lua 스크립트 컴포넌트"
-description: "전역 항목 Script(CVRLuaClientBehaviour)의 멤버로 스크립트를 식별하고 중단하거나 다른 스크립트의 전역 값을 읽고 전역 함수를 호출하는 방법입니다."
+description: "전역 Script(CVRLuaClientBehaviour) 멤버: 식별 정보, 스크립트 중단, 다른 스크립트의 전역 값 조회와 함수 호출."
 tags: [lua, api]
 source: "ABI.CCK.Components.CVRLuaClientBehaviour (Assembly-CSharp.dll)"
 sourceHash: "2b20db67a9ba"

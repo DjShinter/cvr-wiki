@@ -1,9 +1,9 @@
 ---
 title: Chaîne de compilation
-description: Traitement des scripts WASM de ChilloutVR lors de Build & Test ou Build & Upload, installation des outils à la première compilation, lecture des erreurs, configurations Debug et Release et réglages du CCK Wasm Project Descriptor.
+description: "Compilation WASM via Build & Test ou Build & Upload : installations à la première compilation, lecture des erreurs et configurations Debug et Release."
 tags: [wasm, build]
 source: "WasmBuildUtility (Assembly-CSharp-Editor.dll)"
-sourceHash: "d00b8bed260a"
+sourceHash: "6bd203f7a9c0"
 ---
 
 Les scripts sont compilés à chaque compilation du monde, du prop ou de l’avatar avec le CCK, que celle-ci soit lancée avec Build & Test ou Build & Upload dans le panneau de contrôle du CCK. Cette page décrit le traitement des scripts, l’installation des outils à la première compilation, la lecture des erreurs et les réglages du composant CCK Wasm Project Descriptor.

@@ -1,6 +1,6 @@
 ---
 title: "Scaling and Culling"
-description: "Universal avatar scaling in the current game build (range, how the scale is applied, generic avatars, legacy scaling animations, settings, OSC) and how remote avatars are culled, drawn as Lookalikes, unloaded and their network data throttled."
+description: "Universal avatar scaling in ChilloutVR (range, generic avatars, legacy scaling, OSC) and how remote avatars are culled, shown as Lookalikes and unloaded."
 tags: [avatars, runtime, scaling, culling, network, osc]
 source: "ABI_RC.Systems.AvatarScaling.UniversalScaling (Assembly-CSharp.dll)"
 ---

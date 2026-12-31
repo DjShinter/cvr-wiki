@@ -1,9 +1,9 @@
 ---
 title: Netzwerk
-description: Binäre Nachrichten zwischen den Kopien von Welt-, Prop- oder Avatarskripten auf den Clients anderer Spieler, Empfängerauswahl, zuverlässige und unzuverlässige Zustellung, Größenlimits und Senderaten, Wahl des zuständigen Spielers, später beitretende Spieler und Prüfung empfangener Nachrichten.
+description: "Byte-Nachrichten zwischen CVR-WASM-Skriptkopien auf Clients: zuverlässige und unzuverlässige Zustellung, Limits, Zuständigkeit, später beitretende Spieler."
 tags: [wasm, networking]
 source: "WasmScripting.WasmNetworkManager (Assembly-CSharp.dll)"
-sourceHash: "435f8db0950c"
+sourceHash: "253f04f45663"
 ---
 
 Jeder Spieler in einer Instanz führt eine eigene Kopie eines Skripts aus, deren Änderungen nicht automatisch synchronisiert werden. Mit `Networking.SendMessage` sendet eine Kopie Bytes an dasselbe Skript auf den Clients anderer Spieler. Über `Networking.OnReceiveMessage` erhält sie deren Nachrichten. Welche Daten übertragen werden, welcher Client welchen Teil des Zustands verwaltet und wie später beitretende Spieler auf den aktuellen Stand gebracht werden, hängt von der Implementierung des Skripts ab. Das Verfahren funktioniert in Welten, Props und Avataren gleichermaßen ohne Berechtigung, mit einer unter [Avatarskripte](#avatar-scripts) beschriebenen Einschränkung für Avatare.

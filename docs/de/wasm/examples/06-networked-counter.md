@@ -1,9 +1,9 @@
 ---
 title: "06: Vernetzter Klickzähler"
-description: Ein gemeinsamer Zähler für alle Spieler einer Instanz, bei dem der Spieler mit der niedrigsten Netzwerk-ID zuständig ist und Aktualisierungen per Reliable sendet, deren Daten mit BufferWriter und BufferReader verarbeitet werden.
+description: "Gemeinsamer Zähler einer Instanz: Der Spieler mit der niedrigsten Netzwerk-ID ist zuständig und sendet mit BufferWriter gepackte Reliable-Updates."
 tags: [wasm, examples, networking]
 source: docs/examples/06_NetworkedCounter.cs
-sourceHash: "c633f67e1350"
+sourceHash: "23ef4113ad82"
 ---
 
 Dieses Beispiel erweitert den Klickzähler um einen gemeinsamen Zählerstand für alle Spieler einer Instanz. Der zuständige Spieler ändert `count` und sendet den Wert an alle, sodass die übrigen Clients die Aktualisierungen von diesem Spieler übernehmen. Das Beispiel verwendet `Networking.SendMessage`, `Networking.OnReceiveMessage`, `BufferWriter` und `BufferReader` und berücksichtigt den Wechsel der Zuständigkeit, wenn der zuständige Spieler die Instanz verlässt. Es ist für Welten konzipiert.

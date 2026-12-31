@@ -1,6 +1,6 @@
 ---
 title: "Avatar: Accessory Toggle"
-description: "Two ways to toggle avatar accessories in the current game build: an Advanced Settings toggle with no script, or a scripted wearable prop that cycles them and keeps the viewers who run its script in sync."
+description: "Two ways to toggle avatar accessories in ChilloutVR: an Advanced Settings toggle with no script, or a scripted wearable prop that keeps viewers in sync."
 tags: [wasm, examples, avatar]
 source: docs/examples/avatar/AccessoryToggle.cs
 ---

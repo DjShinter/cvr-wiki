@@ -1,6 +1,6 @@
 ---
 title: AAChair-sovitus
-description: Kamishiron AAChairin (VRChat Udon) CVR WASM -sovitus käyttää asemien ja luihin perustuvan istuinsäädön tilalla CCK:n istuimia ja avatarin pituuteen perustuvaa säätöä.
+description: "Kamishiron AAChair (VRChat Udon) CVR WASM -sovitus: CCK:n istuimet ja avatarin pituuden mukainen skaalaus korvaavat asemat ja luupohjaisen istuinsäädön."
 tags: [wasm, ports, udonsharp]
 source: docs/examples/ports/AAChair/AutoAdjustSeat.cs
 sourceHash: "07814f6ae411"

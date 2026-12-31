@@ -1,9 +1,9 @@
 ---
 title: Skriptien suoritus
-description: ChilloutVR:n WASM-skriptien suoritusympäristö, skriptien kesken jaetut tiedot, objektiviitteiden kahvat, kutsukohtainen aikabudjetti ja poikkeusten vaikutukset.
+description: "ChilloutVR:n WASM-skriptien ajoympäristö, skriptien jaetut tiedot, syy objektiviitteiden kahvojen käyttöön, kutsukohtainen aikabudjetti ja poikkeukset."
 tags: [wasm, architecture]
 source: "WasmScripting.WasmVM (Assembly-CSharp.dll)"
-sourceHash: "9c9543a3a044"
+sourceHash: "a2be016b7f87"
 ---
 
 Maailman, propin tai avatarin koonnissa CCK kääntää kaikki sen skriptit yhdeksi WebAssembly-moduuliksi, jota peli suorittaa hiekkalaatikossa sisällön rinnalla. Sivulla kuvataan, mitä skriptit jakavat keskenään, mihin ne pääsevät käsiksi, miksi objektiviitteet toimivat hieman eri tavalla kuin tavallisessa Unity-koodissa, kuinka kauan yksittäinen kutsu saa kestää ja miten peli käsittelee koodin aiheuttamat poikkeukset.

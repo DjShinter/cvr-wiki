@@ -1,6 +1,6 @@
 ---
 title: Calling Scripts from Unity Events
-description: How to call a method of a ChilloutVR WASM script from a UI Button, Toggle, Slider or input field, a CVR Interactable or another UnityEvent, which argument types work, and how to debug a call that does nothing.
+description: "Call a ChilloutVR WASM script method from a UI Button, Toggle, Slider, CVR Interactable or other UnityEvent, which argument types work and how to debug it."
 tags: [wasm, unity-events]
 source: "WasmScripting.ExternallyVisibleAttribute (Assembly-CSharp.dll)"
 ---

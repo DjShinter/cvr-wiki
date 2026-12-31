@@ -1,9 +1,9 @@
 ---
 title: LocalPlayer.CharacterController
-description: "CVR.LocalPlayer.CharacterController leest de beweging van de lokale speler uit en past die aan, met snelheden, wrijving, springen, zwaartekracht, krachten, teleports en bewegingsblokkade, alle signaturen en de waarden die Reset() herstelt."
+description: "LocalPlayer.CharacterController leest en regelt beweging van de lokale speler: snelheid, wrijving, sprongen, zwaartekracht, krachten, teleports, blokkade."
 tags: [wasm, api, player, movement]
 source: "CVR.LocalPlayer.CharacterController (Assembly-CSharp.dll)"
-sourceHash: "1618d0a92b50"
+sourceHash: "83fdd653a7cc"
 ---
 
 Met `CVR.LocalPlayer.CharacterController` is de beweging van de lokale speler aan te passen, bijvoorbeeld voor zones met lage zwaartekracht, springplatforms, snelheidsboosts, teleports en instellingen voor zwemmen en vliegen. Het is een statische klasse met 138 API-elementen die altijd betrekking hebben op de lokale speler van de client die de code uitvoert.

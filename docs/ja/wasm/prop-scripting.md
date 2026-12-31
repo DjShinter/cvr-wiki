@@ -1,9 +1,9 @@
 ---
 title: "プロップのスクリプティングガイド"
-description: "CVR の WASM プロップスクリプトで使える機能と制限、プロップのオーナーとほかのクライアント上の複製の動作、スポーンしたプレイヤーが退出した場合の挙動、照準、クリック入力、レイキャスト、同期の実装方法。"
+description: "WASM プロップスクリプトの機能、オーナー、スポーンしたプレイヤーの退出時の動作、照準、クリック、レイキャスト、同期の実装例を解説します。"
 tags: [wasm, prop, guide, physics, input, camera]
 source: "WasmScripting.BindingManager (Assembly-CSharp.dll)"
-sourceHash: "d621a0ccf0ca"
+sourceHash: "a3f527bf71e1"
 ---
 
 プロップスクリプトは、スポーンしたプレイヤーに限らず、プロップを読み込んでスクリプトの実行を許可したすべてのクライアント（既定ではスポーンしたプレイヤーとそのフレンド）で動作します。物理クエリ、`Camera.main`、プレイヤーの視点、`CVRInput`、`Networking` が使え、プロップ内のオブジェクトを変更できます。特に注意が必要なのは入力です。`UnityEngine.Input` で値を読み取ってもエラーは発生せず、`0` または `false` が返り、ゲームからスクリプトに `OnMouse*` イベントが配信されることもありません。照準には `Camera.main` を使い、取得できない場合は `GetViewPoint()` を使います。クリック入力は `CVRInput.InteractRight`（デスクトップではマウスの左ボタン）と `CVRInput.GripRight`（右ボタン）から読み取り、スポーンしたプレイヤーのクライアント上の複製でのみ処理します。

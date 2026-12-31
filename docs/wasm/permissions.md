@@ -1,6 +1,6 @@
 ---
 title: What a Script Can Touch
-description: Which objects a ChilloutVR WASM script may read and change in worlds, props and avatars, the owner-only call, the exception and log line you get when a call is refused, and the avatar limits of the current game build.
+description: "Which objects a ChilloutVR WASM script may read and change in worlds, props and avatars, the owner-only call and the exception thrown on a refused call."
 tags: [wasm, permissions, security]
 source: "WasmScripting.WasmAccessManager (Assembly-CSharp.dll)"
 ---

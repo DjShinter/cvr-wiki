@@ -1,9 +1,9 @@
 ---
 title: "06: Nätverkssynkroniserad räknare"
-description: En gemensam räknare för alla i instansen, där spelaren med lägst nätverks-ID har skrivrätt och skickar Reliable-uppdateringar som packas med BufferWriter och läses med BufferReader.
+description: "Gemensam räknare för alla i en instans där spelaren med lägst nätverks-ID har skrivrätt och skickar Reliable-uppdateringar packade med BufferWriter."
 tags: [wasm, examples, networking]
 source: docs/examples/06_NetworkedCounter.cs
-sourceHash: "c633f67e1350"
+sourceHash: "23ef4113ad82"
 ---
 
 Exemplet bygger vidare på klickräknaren genom att dela värdet med alla i instansen. En enda spelare har skrivrätt, ändrar `count` och skickar det till alla, medan övriga klienter tillämpar uppdateringarna från den spelaren. Exemplet använder `Networking.SendMessage`, `Networking.OnReceiveMessage`, `BufferWriter` och `BufferReader` samt visar hur skrivrätten överlåts när spelaren med skrivrätt lämnar instansen. Skriptet är skrivet för världar.

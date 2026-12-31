@@ -1,9 +1,9 @@
 ---
 title: "Mga Setter ng Parameter"
-description: "Lahat ng paraan ng pagbabago sa mga parameter ng Animator ng avatar sa runtime (Advanced Settings menu, mga profile, OSC, trigger, parameter stream, animator driver, Lua at WASM), kung alin sa mga ito ang nakakarating sa ibang manlalaro, at ang mga patakarang sinusunod ng mga ito."
+description: "Mga paraan ng pagbabago ng parameter ng Animator ng avatar sa runtime: Advanced Settings, OSC, trigger, stream, Lua at WASM, at kung alin ang nagsi-sync."
 tags: [avatars, animator, runtime, scripting]
 source: "ABI_RC.Core.Player.PlayerSetup (Assembly-CSharp.dll)"
-sourceHash: "7685783d392e"
+sourceHash: "d9a181474632"
 ---
 
 Maraming paraan para baguhin ang mga parameter ng Animator ng avatar, gaya ng Advanced Settings menu, mga OSC app, mga CCK component sa avatar at mga script. Depende sa paraang ginamit at sa mismong parameter kung makikita rin ng ibang manlalaro ang pagbabago. Makatutulong ang pahinang ito kapag nagbabago ang value sa screen ng gumagamit ng avatar pero walang pagbabago sa screen ng ibang manlalaro, o kapag tila walang epekto ang pagsulat ng value.

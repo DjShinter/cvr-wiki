@@ -1,8 +1,8 @@
 ---
 title: "Scriptontwikkeling met AI"
-description: "CVR WASM-scripts laten schrijven door Claude, Gemini, ChatGPT of een lokaal Ollama-model, met de sandboxregels, een kant-en-klare systeemprompt en een controlelijst voor werkende scripts."
+description: "Claude, Gemini, ChatGPT of een lokaal model werkende ChilloutVR WASM-scripts laten schrijven die compileren: sandboxregels, systeemprompt en controlelijst."
 tags: [wasm, ai, authoring]
-sourceHash: "db772a7784b9"
+sourceHash: "9bedf9135059"
 ---
 
 AI-assistenten kunnen CVR WASM-scripts schrijven als ze vooraf weten wat de sandbox toestaat. Geef de assistent de systeemprompt en het overzicht van de CVR-specifieke API hieronder. Controleer daarna het resultaat aan de hand van de controlelijst verderop. Bij de meeste onbruikbare AI-scripts gaat het om dezelfde problemen: een ontbrekend `[ExternallyVisible]`, gewoonten uit VRChat en aanroepen in prop- of avatarscripts die alleen in werelden werken.

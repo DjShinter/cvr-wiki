@@ -1,6 +1,6 @@
 ---
 title: WASM-eksempler
-description: Seks WASM-eksempler som bygger på hverandre, fra logging til nettverkssynkronisert tilstand, samt egne eksempler for avatarer, propper og verdener og porteringer fra UdonSharp.
+description: "Seks trinnvise WASM-eksempler fra logging til nettverkssynkronisert tilstand, egne eksempler for avatarer, propper og verdener og UdonSharp-porteringer."
 tags: [wasm, examples]
 sourceHash: "3527be6aa954"
 ---

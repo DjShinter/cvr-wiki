@@ -1,9 +1,9 @@
 ---
 title: "Lookalike"
-description: "아바타가 표시되지 않을 때 다른 플레이어에게 보이는 Lookalike(ChilloutVR 서버에서 업로드된 아바타마다 생성하는 모델), 대체 모델, 이름표 상태, Lookalike 설정, 플레이어의 선택 항목과 테스트 방법을 설명합니다."
+description: "아바타가 표시되지 않을 때 다른 플레이어에게 보이는 업로드별 Lookalike와 대체 모델, Lookalike 설정 및 테스트 방법입니다."
 tags: [avatars, runtime, content-filter]
 source: "ABI_RC.Systems.Lookalikes.LookalikeSystem (Assembly-CSharp.dll)"
-sourceHash: "f67e0101e231"
+sourceHash: "43b9e84eaffb"
 ---
 
 Lookalike는 ChilloutVR 서버에서 업로드된 아바타를 바탕으로 만드는 경량 복제 모델입니다. 아바타를 다운로드하는 중이거나 거리에 따라 숨겨진 경우, 상대방의 필터에 의해 차단된 경우, 상대방의 플랫폼에 맞는 버전이 없는 경우 등 아바타 자체가 표시되지 않을 때 다른 플레이어의 게임에서 대신 표시합니다. Unity에서 별도로 설정할 항목은 없지만 다른 플레이어에게 Lookalike를 제공할지는 직접 결정할 수 있으므로, 어떤 요소가 표시되는지 알아두면 좋습니다.

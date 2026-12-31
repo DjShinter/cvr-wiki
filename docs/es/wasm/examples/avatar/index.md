@@ -1,6 +1,6 @@
 ---
 title: Ejemplos de avatar
-description: "Posibilidades y límites de los scripts de WASM en avatares en la versión actual del juego, con alternativas para las funciones que aún no están disponibles."
+description: "Posibilidades y límites de los scripts WASM en avatares en la versión actual del juego, con patrones alternativos."
 tags: [wasm, examples, avatar]
 sourceHash: "59af78422ee4"
 ---

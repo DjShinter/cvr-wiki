@@ -1,9 +1,9 @@
 ---
 title: "Mga Galaw ng Kamay"
-description: "Mga value na isinusulat ng laro sa GestureLeft at GestureRight, ang mga kontrol sa bawat uri ng VR controller, desktop at gamepad na nagbibigay ng mga value, at ang pagpapakita ng mga kamay sa Lookalike."
+description: "Mga value ng GestureLeft at GestureRight sa ChilloutVR, input sa bawat VR controller, desktop at gamepad, at pagpapakita ng mga kamay sa Lookalike."
 tags: [avatars, animator, gestures, input]
 source: "ABI_RC.Systems.InputManagement.XR.CVRXRModule (Assembly-CSharp.dll)"
-sourceHash: "f4b47bdb845b"
+sourceHash: "51173e6f70c1"
 ---
 
 Isinusulat ng laro ang galaw ng bawat kamay sa `GestureLeft` at `GestureRight` bilang float mula `-1` hanggang `6`. Bukas ang kamay sa `-1`, neutral sa `0`, at mula `0` hanggang `1` ang analog na kamao. Katumbas naman ng `2` hanggang `6` ang thumbs up, baril gamit ang mga daliri, pagturo, peace sign at rock and roll. Nakadepende sa uri ng controller ang mga button o pagbaluktot ng daliri na nagbibigay ng bawat value.

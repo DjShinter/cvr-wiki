@@ -1,6 +1,6 @@
 ---
 title: "Override Slots & Layers"
-description: "The clip names the game swaps for emotes, toggles, seat animations and the combat death animation (Emote1 to Emote8, ToggleDefault to ToggleState7, LocSitting), how the Quick Menu names them, and the four animator layers the game uses."
+description: "The clip names ChilloutVR swaps for emotes, toggles, seats and combat deaths (Emote1 to Emote8, ToggleDefault, LocSitting) and the animator layers it uses."
 tags: [avatars, animator, emotes, layers]
 source: "ABI_RC.Core.Util.AnimatorManager.AvatarAnimatorManager (Assembly-CSharp.dll)"
 ---

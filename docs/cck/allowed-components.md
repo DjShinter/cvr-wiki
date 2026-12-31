@@ -1,6 +1,6 @@
 ---
 title: "Allowed Components"
-description: "Which Unity, third party and CCK components avatars, props and worlds may contain in the current game build, which Unity Event and animation event calls survive, and what happens to everything else."
+description: "Which Unity, third party and CCK components ChilloutVR avatars, props and worlds may contain, which Unity Event calls survive and what happens to the rest."
 tags: [cck, avatars, props, worlds, components, unity-events, reference]
 source: "ABI_RC.Core.Util.ContentFiltering.ContentProfiles (Assembly-CSharp.dll)"
 ---

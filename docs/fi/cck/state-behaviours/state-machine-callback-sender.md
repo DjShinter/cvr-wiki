@@ -1,6 +1,6 @@
 ---
 title: "StateMachineCallbackSender"
-description: "Tilatoiminto, joka välittää Animatorin tilaan saapumisen ja siitä poistumisen CVR Interactable -komponentille tai Lua-skriptille Animatoriin suhteutetun polun perusteella."
+description: "Tilatoiminto välittää Animatorin tilan alun ja lopun CVR Interactable -komponentille tai Lua-skriptille Animatoriin suhteutetun polun avulla."
 tags: [cck, animator, state-behaviours, interactable, lua]
 source: "ABI.CCK.Components.StateMachineCallbackSender (Assembly-CSharp.dll)"
 sourceHash: "2a08e3e5b993"

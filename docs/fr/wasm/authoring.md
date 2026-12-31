@@ -1,9 +1,9 @@
 ---
 title: Écriture d’un script WASM
-description: Écriture de scripts WASM pour ChilloutVR, règles de déclaration des classes, recherche et appels entre scripts, ajout de scripts à l’exécution, symboles de compilation et fonctionnalités C# et Unity indisponibles.
+description: "Écriture WASM dans ChilloutVR : règles des classes de script, appels entre scripts, ajout de scripts à l’exécution et fonctionnalités C# absentes."
 tags: [wasm, authoring]
 source: "WasmScripting.WasmBehaviour (Assembly-CSharp.dll)"
-sourceHash: "1f767d644438"
+sourceHash: "9c23dab2c3fb"
 ---
 
 Un script WASM est une classe C# qui hérite de `WasmBehaviour` et se place comme composant sur un objet d’un monde, d’un prop ou d’un avatar. Son écriture ressemble beaucoup à celle d’un `MonoBehaviour` Unity, avec quelques règles propres à sa compilation en module isolé dans un bac à sable. Cette page présente ces règles et les façons de faire coopérer les scripts.

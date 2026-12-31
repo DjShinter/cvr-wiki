@@ -1,6 +1,6 @@
 ---
 title: "CCK と RCC のバインディング"
-description: "ChilloutVR の Lua から CVR.CCK と RCC の各モジュールを通じて使える CCK コンポーネントと Realistic Car Controller の型。"
+description: "CVR.CCK と RCC を通じて Lua で使える CCK コンポーネントと Realistic Car Controller の型を解説します。"
 tags: [lua, api, bindings, cck]
 source: "ABI.Scripting.CVRSTL.Common.Modules.CVR_CCKLuaModule (Assembly-CSharp.dll)"
 sourceHash: "8c5786ddcee1"

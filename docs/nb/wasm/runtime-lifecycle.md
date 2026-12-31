@@ -1,9 +1,9 @@
 ---
 title: Livssyklusen til skript
-description: Når et WASM-skript i ChilloutVR starter, rekkefølgen for konstruktøren, verdiene fra Inspector, Awake, OnEnable og Start, hva som kjøres for hvert bilde, hvilke klienter som kjører koden, og hva som skjer når innhold fjernes eller en verden lastes inn på nytt.
+description: "WASM-skriptstart i ChilloutVR: rekkefølge for konstruktør, Awake, OnEnable og Start, kjøring per bilde og følger av fjerning eller ny innlasting."
 tags: [wasm, lifecycle]
 source: "WasmScripting.WasmRuntimeBehaviour (Assembly-CSharp.dll)"
-sourceHash: "85f7cf74fe72"
+sourceHash: "1db24a98b7f5"
 ---
 
 Et WASM-skript følger den kjente rekkefølgen fra Unity (`Awake`, `OnEnable`, `Start` og deretter hendelser per bilde), med noen ekstra trinn først for å sette verdiene fra Inspector. Verdensskript kjører på alle klienter. Avatar- og propskript kjører bare på klienter der innholdsfilteret Scripts tillater det. Denne siden følger skriptet fra innlasting til fjerning og forklarer til slutt hvordan du tester livssyklusen.

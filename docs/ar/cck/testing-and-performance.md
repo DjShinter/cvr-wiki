@@ -1,9 +1,9 @@
 ---
 title: "أدوات الاختبار والأداء"
-description: "أدوات داخل اللعبة لاختبار المحتوى وتحسين أدائه، تشمل Shader Performance Viewer وطريقة التصيير الاحتياطية للمحتوى غير الداعم لـ SPI وMockHMD والعلامات المرئية في وقت التشغيل والسجلات ومحتوى الاختبار المحلي ومعاينة Lookalike واستدعاء العناصر دون اتصال وخيارات التشغيل المفيدة."
+description: "أدوات اللعبة لاختبار المحتوى وتحسين أدائه: Shader Performance Viewer وMockHMD وعلامات وقت التشغيل المرئية والسجلات ومحتوى الاختبار المحلي وخيارات التشغيل."
 tags: [cck, testing, performance, debugging, shaders]
 source: "ABI_RC.Systems.ShaderPerformanceViewer.ShaderPerformanceViewer (Assembly-CSharp.dll)"
-sourceHash: "6a4b05ab0bc3"
+sourceHash: "fa7963942af6"
 ---
 
 يوفّر ChilloutVR أدوات لفحص المحتوى مباشرة في اللعبة إلى جانب الفحص في محرّر Unity. تبيّن هذه الصفحة أين توجد الأدوات وما تعرضه، وأي سجلات توضّح ما حدث للمحتوى، وما يراه اللاعبون الآخرون أثناء الاختبار.

@@ -1,6 +1,6 @@
 ---
 title: Correspondances entre UdonSharp et CVR WASM
-description: "Guide de portage pour les créateurs de VRChat : équivalences entre UdonSharp et CVR WASM pour les classes de base, les événements, les échanges réseau, la propriété des objets et les commandes du joueur."
+description: "Portage pour les créateurs VRChat : équivalences UdonSharp et CVR WASM pour classes de base, événements, réseau, propriété et commandes."
 tags: [wasm, udonsharp, porting, mapping]
 sourceHash: "14198d6f7af2"
 ---

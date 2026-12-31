@@ -1,9 +1,9 @@
 ---
 title: "Lagring"
-description: "Den globale verdien Storage gir hvert innholdselement et offentlig JSON-lager og et kryptert privat lager på den lokale spillerens maskin, samt lesetilgang til offentlige lagre for annet innhold."
+description: "Lua-verdien Storage: offentlig JSON-lager og kryptert privat lager per innholdselement på spillerens maskin, og offentlige lagre for annet innhold."
 tags: [lua, api, persistence]
 source: "ABI_RC.Scripting.Persistence.PersistenceCollection (Assembly-CSharp.dll)"
-sourceHash: "3bd1ad1763e7"
+sourceHash: "4e7752838b20"
 ---
 
 Med `Storage` kan et skript ta vare på innstillinger, poengrekorder eller framdrift i en verden mellom økter. `Storage.Public` og `Storage.Private` er nøkkelverdilagre for den aktuelle avataren, proppen eller verdenen på den lokale spillerens maskin. Bare innholdets eier kan skrive til dem. Spillet skriver selv endringene til disk, så det finnes ingen `Save()`-metode du trenger å kalle.

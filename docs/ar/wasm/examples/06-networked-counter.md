@@ -1,9 +1,9 @@
 ---
 title: "06: عدّاد متزامن عبر الشبكة"
-description: عدّاد مشترك بين جميع اللاعبين في الجلسة، يتولّى فيه اللاعب صاحب أدنى معرّف شبكة سلطة التحكّم ويرسل تحديثات من نوع Reliable تُحزم بياناتها باستخدام BufferWriter وتُقرأ باستخدام BufferReader.
+description: "عدّاد مشترك بين جميع لاعبي الجلسة. يتولّى اللاعب ذو أدنى معرّف شبكة سلطة التحكّم ويرسل تحديثات Reliable محزومة باستخدام BufferWriter."
 tags: [wasm, examples, networking]
 source: docs/examples/06_NetworkedCounter.cs
-sourceHash: "c633f67e1350"
+sourceHash: "23ef4113ad82"
 ---
 
 يشارك هذا المثال قيمة عدّاد النقرات مع جميع اللاعبين في الجلسة. يتولّى لاعب واحد سلطة التحكّم، فيغيّر قيمة `count` ويرسلها للجميع، ويطبّق كل عميل آخر التحديثات الواردة من ذلك اللاعب. يوضّح المثال استخدام `Networking.SendMessage` و`Networking.OnReceiveMessage` و`BufferWriter` و`BufferReader`، ونقل سلطة التحكّم عند مغادرة اللاعب الذي يتولّاها. وهو مصمّم للعوالم.

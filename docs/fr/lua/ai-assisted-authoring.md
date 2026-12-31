@@ -1,8 +1,8 @@
 ---
 title: "Écriture de scripts assistée par IA"
-description: "Une instruction système, des références à fournir au modèle et des vérifications avant publication pour que Claude, Gemini, ChatGPT ou un modèle local utilise l’API Lua réelle de ChilloutVR."
+description: "Usage de l’API Lua réelle de ChilloutVR avec Claude, Gemini, ChatGPT ou un modèle local : instruction système, pages sources et vérifications avant envoi."
 tags: [lua, ai, workflow]
-sourceHash: "08177fa872e5"
+sourceHash: "daa3eaee8c67"
 ---
 
 Les modèles de langage écrivent par défaut du Lua standard. Quand ils ne connaissent pas l’API de CVR, ils en inventent une et ont recours à des fonctions telles que `io.open`, `socket.http` ou `os.execute`. Pour limiter ces erreurs, insérez le bloc de contraintes ci-dessous dans l’instruction système, indiquez au modèle les pages de référence et vérifiez chaque appel dans le [catalogue des liaisons](/lua/api/bindings/) avant de publier le script.

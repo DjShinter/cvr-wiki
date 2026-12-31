@@ -1,6 +1,6 @@
 ---
 title: "홈 인스턴스의 게임 오브젝트 비활성화"
-description: "InstancesAPI.IsHomeInstance와 Bound Object를 사용해 로컬 플레이어가 오프라인 홈 인스턴스에 있을 때 콘텐츠의 게임 오브젝트를 숨깁니다."
+description: "InstancesAPI.IsHomeInstance와 Bound Object로 로컬 플레이어의 오프라인 홈에서 GameObject를 숨깁니다."
 tags: [lua, example]
 sourceHash: "67106baf3dd7"
 ---

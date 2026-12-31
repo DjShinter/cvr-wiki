@@ -1,6 +1,6 @@
 ---
 title: Port AAChair
-description: Port AAChair autorstwa Kamishiro z VRChat Udon na CVR WASM, w którym stacje zastąpiono siedzeniami CCK, a położenie siedziska zależy od wzrostu avatara zamiast od pozycji kości.
+description: "Port AAChair Kamishiro z VRChat Udon na CVR WASM: siedzenia CCK zamiast stacji i skalowanie według wzrostu avatara zamiast dopasowania według kości."
 tags: [wasm, ports, udonsharp]
 source: docs/examples/ports/AAChair/AutoAdjustSeat.cs
 sourceHash: "07814f6ae411"

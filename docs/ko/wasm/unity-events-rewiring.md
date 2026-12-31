@@ -1,9 +1,9 @@
 ---
 title: Unity 이벤트에서 스크립트 호출
-description: ChilloutVR WASM 스크립트의 메서드를 UI Button, Toggle, Slider, 입력 필드, CVR Interactable 등의 UnityEvent에서 호출하는 방법과 지원하는 인수 타입, 호출이 동작하지 않을 때의 디버깅 방법을 설명합니다.
+description: "UI Button, Toggle, Slider, CVR Interactable 등 UnityEvent의 WASM 호출법, 인수 타입, 디버깅."
 tags: [wasm, unity-events]
 source: "WasmScripting.ExternallyVisibleAttribute (Assembly-CSharp.dll)"
-sourceHash: "48e545845276"
+sourceHash: "817bbde9f529"
 ---
 
 월드나 프롭에서는 일반 Unity 스크립트와 마찬가지로 Inspector에서 UI `Button`, `Toggle`, `Slider`, `Dropdown`, 입력 필드, CVR Interactable 등 UnityEvent가 있는 컴포넌트를 스크립트의 메서드에 연결할 수 있습니다. 메서드는 `public`이어야 하고 `[ExternallyVisible]` 특성이 필요하며, 인수가 없거나 `int`, `float`, `string`, `bool`, `UnityEngine.Object` 중 한 타입의 인수를 받아야 합니다. 애니메이션 이벤트에서는 직접 호출할 수 없습니다([호출할 수 있는 이벤트](#where-the-call-can-come-from) 참고).

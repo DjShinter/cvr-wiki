@@ -1,6 +1,6 @@
 ---
 title: Portering fra UdonSharp til CVR WASM
-description: "Oppslagsverk for VRChat-skapere som porterer skript, med en sammenligning av basisklasser, hendelser, nettverk, eierskap og inndata i UdonSharp og CVR WASM."
+description: "Porteringsreferanse for VRChat-skapere: hvordan UdonSharp-basisklasser, hendelser, nettverk, eierskap og inndata tilsvarer funksjoner i CVR WASM."
 tags: [wasm, udonsharp, porting, mapping]
 sourceHash: "14198d6f7af2"
 ---

@@ -1,9 +1,9 @@
 ---
 title: Port PlayerPicker
-description: Port skryptu PickingAvatarsUp autorstwa Reimajo z VRChat Udon do CVR WASM, w którym podnoszony gracz podąża za chwytającym na podstawie wiadomości sieciowych, bez bezpośredniego przesuwania go przez chwytającego.
+description: "Port PickingAvatarsUp Reimajo z VRChat Udon do ChilloutVR WASM, w którym podnoszony gracz podąża za chwytającym przez wiadomości sieciowe."
 tags: [wasm, ports, udonsharp]
 source: docs/examples/ports/PlayerPicker/PlayerPicker.cs
-sourceHash: "ab777a346efd"
+sourceHash: "0154a080d394"
 ---
 
 Oryginał podnosi innego gracza na podstawie odległości dłoni od jego kości i w każdej klatce teleportuje jego punkt odniesienia. W CVR WASM każdy klient może przesuwać jedynie lokalnego gracza, więc w porcie mechanika działa w odwrotnym kierunku. Chwytający rozsyła wiadomość informującą o podniesieniu, a skrypt na kliencie podnoszonego gracza przesuwa go w stronę chwytającego. Efekt nadal wygląda jak podnoszenie i mieści się w granicach uprawnień klientów.

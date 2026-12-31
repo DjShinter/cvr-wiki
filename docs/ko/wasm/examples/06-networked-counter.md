@@ -1,9 +1,9 @@
 ---
 title: "06: 네트워크 카운터"
-description: 인스턴스 전체가 공유하는 카운터로, 네트워크 ID가 가장 작은 플레이어가 처리 권한을 맡아 Reliable로 갱신 정보를 전송합니다. BufferWriter와 BufferReader로 전송 데이터를 쓰고 읽습니다.
+description: "인스턴스 공유 카운터입니다. 최저 네트워크 ID의 플레이어가 처리 권한을 갖고 BufferWriter로 묶은 값을 Reliable로 전송합니다."
 tags: [wasm, examples, networking]
 source: docs/examples/06_NetworkedCounter.cs
-sourceHash: "c633f67e1350"
+sourceHash: "23ef4113ad82"
 ---
 
 클릭 카운터를 확장해 인스턴스에 있는 모든 플레이어가 값을 공유하도록 만든 예제입니다. 처리 권한을 가진 플레이어 한 명이 `count`를 변경해 모두에게 전송하면 나머지 클라이언트는 그 플레이어에게서 받은 갱신 정보를 반영합니다. `Networking.SendMessage`, `Networking.OnReceiveMessage`, `BufferWriter`, `BufferReader`를 사용하며, 처리 권한을 가진 플레이어가 나갈 때 권한을 인계하는 방법도 다룹니다. 월드용 예제입니다.

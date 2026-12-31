@@ -1,9 +1,9 @@
 ---
 title: "06. Compteur synchronisé sur le réseau"
-description: Compteur commun à tous les joueurs d’une instance. Le joueur dont l’identifiant réseau est le plus petit fait autorité et diffuse les mises à jour en mode Reliable, avec BufferWriter et BufferReader pour la sérialisation.
+description: "Compteur partagé dans une instance : le joueur au plus petit identifiant réseau fait autorité et envoie les mises à jour Reliable via BufferWriter."
 tags: [wasm, examples, networking]
 source: docs/examples/06_NetworkedCounter.cs
-sourceHash: "c633f67e1350"
+sourceHash: "23ef4113ad82"
 ---
 
 Cette variante du compteur de clics partage sa valeur avec tous les joueurs de l’instance. Un seul joueur fait autorité. Son client modifie `count` et diffuse la valeur à tous les autres clients, qui appliquent les mises à jour reçues de celui-ci. L’exemple utilise `Networking.SendMessage`, `Networking.OnReceiveMessage`, `BufferWriter` et `BufferReader` et prévoit un transfert d’autorité lorsque ce joueur quitte l’instance. Il est conçu pour un monde.

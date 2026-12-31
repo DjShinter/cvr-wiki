@@ -1,9 +1,9 @@
 ---
 title: "Dynamiksimulation mit Dynamic Bones, Magica Cloth und Wind"
-description: "Sekundärbewegungen an Avataren und Props im aktuellen Spiel-Build mit Dynamic Bones, Magica Cloth 1 und 2, Kollisionen zwischen Spielern, Windzonen, synchronisierter Schwerkraft, Zurücksetzen bei Teleports und Inhaltsfiltern."
+description: "Dynamic Bones, Magica Cloth 1 und 2 und Windzonen an Avataren und Props: Kollisionen zwischen Spielern, synchronisierte Schwerkraft, Teleports und Filter."
 tags: [avatars, props, dynamics, magica-cloth, dynamic-bones, wind, runtime]
 source: "ABI_RC.Core.Player.CVRDynamicsManager (Assembly-CSharp.dll)"
-sourceHash: "f9a1d757d40c"
+sourceHash: "e823aa84bea6"
 ---
 
 Sekundärbewegungen entstehen beispielsweise durch das Nachschwingen von Haaren, Schwänzen, Ohren, Röcken und anderen Stoffen. ChilloutVR verwendet dafür drei Systeme: Dynamic Bones, Magica Cloth 1 und Magica Cloth 2. Nach dem Laden eines Avatars oder Props bestimmt das Spiel, welche Culling-Einstellungen überschrieben werden, wie sich die Berührung durch Hände anderer Spieler auswirkt, wie Wind und Schwerkraft auf die Simulation wirken und welche Komponenten der Inhaltsfilter eines Betrachters entfernt.

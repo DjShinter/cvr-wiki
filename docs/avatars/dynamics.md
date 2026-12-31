@@ -1,6 +1,6 @@
 ---
 title: "Dynamics: Dynamic Bones, Magica Cloth and Wind"
-description: "How the current game build runs secondary motion on avatars and props: Dynamic Bones, Magica Cloth 1 and 2, intercollision, wind zones, networked gravity, teleport resets and the content filters that remove them."
+description: "How ChilloutVR runs Dynamic Bones, Magica Cloth 1 and 2 and wind zones on avatars and props: intercollision, networked gravity, teleports and filters."
 tags: [avatars, props, dynamics, magica-cloth, dynamic-bones, wind, runtime]
 source: "ABI_RC.Core.Player.CVRDynamicsManager (Assembly-CSharp.dll)"
 ---

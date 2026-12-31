@@ -1,6 +1,6 @@
 ---
 title: "InstancesAPI"
-description: "A variável global InstancesAPI informa o ping e o estado da conexão, sinaliza se a instância é a do mundo inicial e fornece o ID, o nome e a privacidade da instância atual."
+description: "Variável global InstancesAPI: ping, estado da conexão, indicação de instância do mundo inicial, ID, nome e privacidade da instância atual."
 tags: [lua, api, instances]
 source: "ABI_RC.API.InstancesAPI (Assembly-CSharp.dll)"
 sourceHash: "a00b4619659b"

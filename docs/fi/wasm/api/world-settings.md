@@ -1,9 +1,9 @@
 ---
 title: Maailman asetukset
-description: "CVR.WorldSettings-rajapinnalla maailmaskripti voi piilottaa propit tai muut pelaajat paikalliselta pelaajalta esimerkiksi esityksen ajaksi tai hiljaisessa huoneessa. Sivulla kuvataan myös, mitä pelaaja tällöin näkee."
+description: "CVR.WorldSettings: propien tai muiden pelaajien piilotus paikalliselta pelaajalta maailmaskriptillä esityksessä tai hiljaisessa huoneessa ja näkyvä tulos."
 tags: [wasm, api, world]
 source: "CVR.WorldSettings (Assembly-CSharp.dll)"
-sourceHash: "514182765e19"
+sourceHash: "1ab004f43061"
 ---
 
 `CVR.WorldSettings`-rajapinnalla maailmaskripti voi piilottaa propit tai muut pelaajat paikalliselta pelaajalta esimerkiksi elokuvahuoneessa, esityksen aikana tai yksin ratkaistavassa pulmatehtävässä. Molemmat kutsut vaikuttavat vain kyseisen peliasiakkaan näkymään ja toimivat vain maailmaskripteissä.

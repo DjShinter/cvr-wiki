@@ -1,6 +1,6 @@
 ---
 title: "AI-assisted Authoring"
-description: "How to keep Claude, Gemini, ChatGPT or local models inside the real ChilloutVR Lua API: a system prompt, pages to feed the model, and a checklist before you ship."
+description: "Keep Claude, Gemini, ChatGPT or local models inside the real ChilloutVR Lua API: a system prompt, pages to feed the model and a checklist before you ship."
 tags: [lua, ai, workflow]
 ---
 

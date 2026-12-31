@@ -1,9 +1,9 @@
 ---
 title: "Lookaliket"
-description: "Muiden pelaajien näkemät hahmot avatarin ollessa piilossa. ChilloutVR:n palvelimilla jokaisesta lähetetystä avatarista luotava Lookalike, varahahmo, nimikyltin tila, avatarin Lookalike-asetukset, pelaajien valinnat ja testaus."
+description: "Muille näkyvä hahmo avatarin ollessa piilossa: jokaisesta lähetetystä avatarista luotava Lookalike, varahahmo, Lookalike-asetukset ja testaus."
 tags: [avatars, runtime, content-filter]
 source: "ABI_RC.Systems.Lookalikes.LookalikeSystem (Assembly-CSharp.dll)"
-sourceHash: "f67e0101e231"
+sourceHash: "43b9e84eaffb"
 ---
 
 Lookalike on kevyt kopio lähetetystä avatarista, jonka ChilloutVR:n palvelimet luovat. Muiden pelaajien peliasiakkaat piirtävät sen avatarin tilalle, kun avatar vielä latautuu, on etäisyyden vuoksi piilossa, jää sisältösuodattimiin tai siitä ei ole versiota käytetylle alustalle. Unityssa ei tarvitse tehdä mitään Lookaliken luomiseksi, mutta avatarin käyttäjä päättää, saavatko muut pelaajat sen käyttöönsä. Lookaliken ominaisuudet ja rajoitukset on hyvä tuntea.

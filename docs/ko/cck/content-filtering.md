@@ -1,9 +1,9 @@
 ---
 title: "콘텐츠 필터링"
-description: "아바타, 프롭, 월드를 로드할 때 적용되는 플레이어 필터와 용량 제한, 아바타 차단, Lookalike와 대체 모델, 서버 처리, 셰이더 필터링, 비 SPI 콘텐츠 처리와 머티리얼 인스턴스 생성을 설명합니다."
+description: "ChilloutVR의 아바타, 프롭, 월드 로드 처리: 필터 설정, 용량 제한, 차단, Lookalike, 서버 처리, 셰이더 필터."
 tags: [cck, avatars, props, worlds, content-filter, shaders]
 source: "ABI_RC.Core.Util.ContentFiltering.ContentFilter (Assembly-CSharp.dll)"
-sourceHash: "5a91f4b0a537"
+sourceHash: "6862615d6623"
 ---
 
 모든 아바타, 프롭, 월드는 씬에 로드되기 전에 게임의 콘텐츠 필터를 거칩니다. 게임은 허용되지 않는 컴포넌트와 콘텐츠를 보는 플레이어가 끈 컴포넌트를 제거하고, 필요에 따라 셰이더를 교체하며 로드한 복사본마다 머티리얼을 복사합니다. 필터의 동작을 알면 에디터에서 작동하던 기능이 게임에서 사라지는 이유를 파악하고, 다른 플레이어에게도 의도한 모습으로 보이도록 콘텐츠를 구성할 수 있습니다.

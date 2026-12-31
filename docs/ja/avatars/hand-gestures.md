@@ -1,9 +1,9 @@
 ---
 title: "ハンドジェスチャー"
-description: "ゲームが GestureLeft と GestureRight に書き込む値、VR コントローラーの種類別の判定方法、デスクトップとゲームパッドでの操作、Lookalike での手の表示を解説します。"
+description: "GestureLeft と GestureRight の値、各 VR コントローラー、デスクトップ、ゲームパッドの判定、Lookalike の手の表示です。"
 tags: [avatars, animator, gestures, input]
 source: "ABI_RC.Systems.InputManagement.XR.CVRXRModule (Assembly-CSharp.dll)"
-sourceHash: "f4b47bdb845b"
+sourceHash: "51173e6f70c1"
 ---
 
 ゲームは左右の手のジェスチャーをそれぞれ `GestureLeft` と `GestureRight` に、`-1` から `6` までの浮動小数点値として書き込みます。`-1` は開いた手、`0` はニュートラル、`0` から `1` は握り具合に応じたアナログ値です。`2` から `6` は順にサムズアップ、指鉄砲、指差し、ピース、ロックンロールを表します。どのボタン操作や指の曲げ方で各値になるかは、コントローラーの種類によって異なります。

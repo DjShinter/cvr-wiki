@@ -1,9 +1,9 @@
 ---
 title: "バインディング一覧"
-description: "Lua での Unity と ChilloutVR の型の扱い方、require で読み込むモジュール、値型、オブジェクトの作成、コンポーネントの検索、System、CVR、TextMeshPro モジュールを説明します。"
+description: "Lua での Unity と ChilloutVR の型：require、値型、コンポーネント検索、System、CVR、TextMeshPro モジュール。"
 tags: [lua, api, bindings, reference]
 source: "ABI.Scripting.CVRSTL.Client.LuaScriptFactory (Assembly-CSharp.dll)"
-sourceHash: "b3ef7d43dc7a"
+sourceHash: "5a065ae43a06"
 ---
 
 Lua で使える型やメンバーは、ゲームが Lua に公開しているものに限られます。`PlayerAPI` や `Storage` などのゲーム API は、どのスクリプトでも使える[グローバル名](./globals)です。Unity の型、CCK コンポーネント、一部のゲーム固有の型は、`require` でモジュールを読み込むと使えます。Unity に存在する型やメンバーでも、Lua 向けの一覧にないものはスクリプトから利用できません。

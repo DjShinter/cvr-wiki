@@ -1,9 +1,9 @@
 ---
 title: "Toissijainen liike: Dynamic Bones, Magica Cloth ja tuuli"
-description: "Avatarien ja propien toissijainen liike nykyisessä pelin buildissa. Dynamic Bones, Magica Cloth 1 ja 2, sisältöjen väliset törmäykset, tuulialueet, verkossa välitetty painovoima, nollaus teleporttauksen yhteydessä ja sisältösuodattimet."
+description: "Avatarien ja propien Dynamic Bones, Magica Cloth 1 ja 2 sekä tuulialueet: keskinäiset törmäykset, synkronoitu painovoima, teleporttaukset ja suodatus."
 tags: [avatars, props, dynamics, magica-cloth, dynamic-bones, wind, runtime]
 source: "ABI_RC.Core.Player.CVRDynamicsManager (Assembly-CSharp.dll)"
-sourceHash: "f9a1d757d40c"
+sourceHash: "e823aa84bea6"
 ---
 
 Toissijaista liikettä on esimerkiksi hiusten, häntien, korvien, hameiden ja muiden kankaiden vapaa heiluminen, joustaminen ja liehuminen. ChilloutVR käyttää sen simulointiin kolmea järjestelmää: Dynamic Bonesia, Magica Cloth 1:tä ja Magica Cloth 2:ta. Tällä sivulla käsitellään, miten peli muuttaa niiden näkyvyysrajausasetuksia avatarin tai propin latautuessa, miten muiden pelaajien kädet voivat koskettaa niitä, miten tuuli ja painovoima vaikuttavat niihin ja mitä katsojan sisältösuodatin poistaa.

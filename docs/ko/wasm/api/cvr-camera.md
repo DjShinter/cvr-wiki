@@ -1,9 +1,9 @@
 ---
 title: CVR 카메라
-description: "플레이어의 시점에는 Camera.main을 사용하고, 그 외에는 스크립트가 속한 콘텐츠의 Camera 컴포넌트를 사용합니다. CCK가 Unity에서 제공하는 CVR.CVRCamera 타입은 현재 빌드에서 사용할 수 없습니다."
+description: "플레이어 시점은 Camera.main, 그 외는 Camera 컴포넌트를 씁니다. CCK의 CVR.CVRCamera 타입은 현재 사용 불가입니다."
 tags: [wasm, api, camera]
 source: "CVR.CVRCamera (Assembly-CSharp.dll)"
-sourceHash: "db0a4525473f"
+sourceHash: "6cbf98fef009"
 ---
 
 플레이어의 시점에서 조준하거나 바라보는 방향을 읽으려면 `UnityEngine.Camera.main`을 사용합니다. 감시 카메라나 거울 카메라처럼 직접 제어할 카메라는 스크립트와 같은 콘텐츠에 `Camera`를 추가하고 바인딩된 Unity 멤버로 제어합니다. CCK는 Unity에서 `CVR.CVRCamera` 클래스도 보여 줍니다. 여기에는 `PlayerCamera`와 `PortableCamera`가 있지만, 이를 사용하는 스크립트는 빌드에 실패합니다.

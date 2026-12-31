@@ -1,9 +1,9 @@
 ---
 title: BufferReader und BufferWriter
-description: "WasmScripting.BufferWriter schreibt Werte für Netzwerknachrichten und Speicherdateien als Bytefolgen, die BufferReader wieder einliest, mit genauem Byteformat und den möglichen Ausnahmen."
+description: "BufferWriter und BufferReader schreiben und lesen Bytefolgen für Netzwerknachrichten und Speicherdateien: genaues Byteformat und mögliche Fehler."
 tags: [wasm, api, serialization, networking]
 source: "WasmScripting.BufferWriter (Assembly-CSharp.dll)"
-sourceHash: "e1973bff8162"
+sourceHash: "43a646d50921"
 ---
 
 Beim Senden von Netzwerknachrichten und Speichern von Dateien werden die Daten als Bytefolge benötigt. `WasmScripting.BufferWriter` schreibt Zahlen, Vektoren, Arrays und Zeichenketten in einen erweiterbaren Bytepuffer, aus dem `WasmScripting.BufferReader` die Werte in derselben Reihenfolge wieder einliest. Beide Typen arbeiten innerhalb des Skripts ohne Aufrufe an das Spiel und funktionieren daher in Welt-, Prop- und Avatarskripten. Eine Überladung von `Networking.SendMessage` nimmt einen `BufferWriter` direkt entgegen.

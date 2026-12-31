@@ -1,9 +1,9 @@
 ---
 title: "Parametry komponentu Animator"
-description: "Wszystkie parametry komponentu Animator avatara, które ChilloutVR odczytuje lub zapisuje, w tym 25 parametrów podstawowych, przekazywanie ich wartości innym graczom, lokalny prefiks # i dostęp ze skryptów."
+description: "Parametry komponentu Animator avatara w ChilloutVR: odczyt i zapis, 25 podstawowych, przekazywanie innym graczom, lokalny prefiks # i dostęp ze skryptów."
 tags: [avatars, animator, parameters, runtime]
 source: "ABI_RC.Core.Util.AnimatorManager.AvatarDefinitions (Assembly-CSharp.dll)"
-sourceHash: "5b9dd39671ff"
+sourceHash: "87bdd7d6ee31"
 ---
 
 Gra steruje 25 parametrami komponentu Animator avatara. Wystarczy zadeklarować parametr o odpowiedniej nazwie w kontrolerze animacji, a gra będzie zapisywać jego wartość. Skrypty, OSC i menu Advanced Settings nie mogą zmieniać tych parametrów. Klienci innych graczy pobierają wartości z danych ruchu gracza korzystającego z avatara lub obliczają je samodzielnie. Za synchronizację pozostałych parametrów odpowiada funkcja [Advanced Avatar Settings](/avatars/aas-bookkeeping/).

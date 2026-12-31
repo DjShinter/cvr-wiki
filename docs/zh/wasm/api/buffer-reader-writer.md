@@ -1,9 +1,9 @@
 ---
 title: BufferReader 与 BufferWriter
-description: "WasmScripting.BufferWriter 和 BufferReader 可将值转换为字节并读回，用于收发网络消息和读写存档文件。本页介绍具体字节布局及可能抛出的异常。"
+description: "BufferWriter 和 BufferReader 将值打包为字节并读回，用于网络消息和存档文件，介绍确切的字节布局及错误。"
 tags: [wasm, api, serialization, networking]
 source: "WasmScripting.BufferWriter (Assembly-CSharp.dll)"
-sourceHash: "e1973bff8162"
+sourceHash: "43a646d50921"
 ---
 
 发送网络消息或保存文件时，需要将数据转换为字节。`WasmScripting.BufferWriter` 将数值、向量、数组和字符串写入可扩容的字节缓冲区，`WasmScripting.BufferReader` 则按相同顺序读回这些值。两者均在脚本内运行，无需调用游戏，因此在世界、道具和 avatar 脚本中均可使用。`Networking.SendMessage` 还提供可直接接收 `BufferWriter` 的重载。

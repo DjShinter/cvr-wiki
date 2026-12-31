@@ -1,9 +1,9 @@
 ---
 title: 이벤트
-description: ChilloutVR WASM 스크립트가 받을 수 있는 모든 이벤트의 시그니처, 발생 시점, 대상 클라이언트와 콘텐츠 유형, 발생하지 않는 Unity 이벤트 및 실행 순서를 설명합니다.
+description: "ChilloutVR WASM의 모든 이벤트: 시그니처, 발생 시점과 범위, 발생하지 않는 Unity 이벤트, 실행 순서."
 tags: [wasm, events]
 source: "WasmScripting.Enums.ScriptEvent (Assembly-CSharp.dll)"
-sourceHash: "e9b3b6bbe564"
+sourceHash: "7af89165bcaf"
 ---
 
 Unity가 `Update`를 `MonoBehaviour`에서 찾아 호출하는 것과 같이 스크립트에 이벤트와 이름 및 시그니처가 일치하는 메서드가 있으면 해당 이벤트를 받습니다. 게임에서 전달하는 모든 이벤트의 발생 시점과 적용 범위, 컴파일은 되지만 ChilloutVR에서 실행되지 않는 Unity 이벤트를 정리합니다.

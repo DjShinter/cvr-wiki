@@ -1,9 +1,9 @@
 ---
 title: ワールド権限
-description: 実際のユーザー ID、ファイルストレージと容量上限、プレイヤーが置いたファイルの読み取りに必要な権限の要求方法と、設定画面、スクリプトでの回答の受け取り方と処理方法を解説します。
+description: "ワールドスクリプトの任意権限（実際のユーザー ID、ファイルストレージ、プレイヤー自身のファイル）の要求方法、表示内容、回答の処理を解説します。"
 tags: [wasm, permissions, world]
 source: "WasmScripting.WorldPermissionsManager (Assembly-CSharp.dll)"
-sourceHash: "1533bfa29b42"
+sourceHash: "6c3a99053c37"
 ---
 
 ワールドスクリプトは、プレイヤーの実際のユーザー ID の取得、容量上限付きのファイルストレージ、プレイヤーがワールドのストレージフォルダーに置いたファイルの読み取りについて、プレイヤーに許可を求めることができます。`WorldPermissions.Request` で要求すると、プレイヤーが Quick Menu の設定ページで権限を選択し、その結果が `OnWorldPermissionsChanged` に届きます。権限を要求できるのはワールドスクリプトに限られます。プレイヤーが許可しなくてもワールドが動作するように実装します。

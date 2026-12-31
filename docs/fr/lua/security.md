@@ -1,6 +1,6 @@
 ---
 title: "Sécurité des scripts Lua pour les créateurs"
-description: "Modèle de menace et règles de conception des scripts Lua dans ChilloutVR : ne jamais faire confiance au client, limiter la portée et exclure les secrets des scripts."
+description: "Modèle de menace et règles de conception Lua dans ChilloutVR : ne jamais faire confiance au client, limiter la portée et ne jamais livrer de secrets."
 tags: [lua, security]
 sourceHash: "12e5c9537102"
 ---

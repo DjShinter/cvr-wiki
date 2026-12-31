@@ -1,9 +1,9 @@
 ---
 title: "Override-slots en Animator-lagen"
-description: "De clipnamen die het spel gebruikt voor emotes, schakelstanden, zitanimaties en de sterfanimatie in gevechten (Emote1 tot Emote8, ToggleDefault tot ToggleState7, LocSitting), de bijbehorende labels in het Quick Menu en de vier Animator-lagen die het spel gebruikt."
+description: "Clipnamen voor emotes, schakelstanden, zitplaatsen en sterfte in gevechten (Emote1 t/m Emote8, ToggleDefault, LocSitting) en Animator-lagen in ChilloutVR."
 tags: [avatars, animator, emotes, layers]
 source: "ABI_RC.Core.Util.AnimatorManager.AvatarAnimatorManager (Assembly-CSharp.dll)"
-sourceHash: "b9ef3ab8401c"
+sourceHash: "78ce6c0ae1ce"
 ---
 
 Emotes, de acht schakelstanden, zitanimaties en de sterfanimatie in gevechten werken allemaal door clips in de controller bij Animation Overrides op de [CVR Avatar](/cck/components/cvr-avatar) te vervangen. Het spel zoekt elk slot op aan de hand van een clipnaam in de controller waarop de overridecontroller is gebaseerd. Een slot werkt dus alleen als die basiscontroller een clip met exact die naam bevat. De standaardcontroller `AvatarAnimator` van de CCK bevat alle slots.

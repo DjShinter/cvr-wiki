@@ -1,6 +1,6 @@
 ---
 title: Visual Novel und Storyboard
-description: Kleines System für verzweigte Geschichten in Welten, das den Dialogtext Zeichen für Zeichen einblendet und an Verzweigungen jeweils zwei Auswahlmöglichkeiten bietet.
+description: "Kleine Engine für verzweigte Visual Novels in Welten mit zeichenweiser Texteinblendung und jeweils zwei Auswahlmöglichkeiten an Verzweigungen."
 tags: [wasm, examples, world, game, visual-novel]
 source: docs/examples/world/VisualNovel.cs
 sourceHash: "31eecae3d807"

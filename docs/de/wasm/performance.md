@@ -1,8 +1,8 @@
 ---
 title: Performance
-description: "CVR-WASM-Skripte beschleunigen: Aufwand von Spielaufrufen, Zwischenspeicherung und gebündelte Aufrufe, Speicherzuweisungen pro Frame vermeiden, Aufwand regelmäßiger Ereignisse und Laufzeitmessung."
+description: "ChilloutVR-WASM-Skripte optimieren: Kosten von Spielaufrufen, Zwischenspeicherung und Bündelung, Vermeidung von Speicherzuweisungen pro Frame und Messung."
 tags: [wasm, performance]
-sourceHash: "2e989ce0f2f9"
+sourceHash: "adf1ab8b0383"
 ---
 
 Reiner C#-Code innerhalb eines Skripts läuft schnell. Zeit kostet vor allem jeder Aufruf, der aus dem Skript an Unity oder CVR geht. Daher lässt sich die Performance vor allem durch drei Maßnahmen verbessern: gelesene Werte zwischenspeichern, mehrere Einzelzugriffe in einem Aufruf bündeln und Speicherzuweisungen in Code vermeiden, der in jedem Frame läuft. Der gesamte Aufwand wird auf das unter [Grenzwerte](limits.md#compute-budget) beschriebene Zeitbudget angerechnet.

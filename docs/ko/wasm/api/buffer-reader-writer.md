@@ -1,9 +1,9 @@
 ---
 title: BufferReader와 BufferWriter
-description: "WasmScripting.BufferWriter와 BufferReader로 네트워크 메시지와 저장 파일에 쓸 값을 바이트로 기록하고 다시 읽는 방법과 정확한 바이트 배치, 발생하는 오류를 설명합니다."
+description: "BufferWriter와 BufferReader로 네트워크 메시지와 저장 파일의 값을 바이트로 쓰고 읽는 법, 정확한 바이트 배치, 오류입니다."
 tags: [wasm, api, serialization, networking]
 source: "WasmScripting.BufferWriter (Assembly-CSharp.dll)"
-sourceHash: "e1973bff8162"
+sourceHash: "43a646d50921"
 ---
 
 네트워크 메시지를 보내거나 파일을 저장하려면 데이터가 바이트로 되어 있어야 합니다. `WasmScripting.BufferWriter`는 숫자, 벡터, 배열, 문자열을 크기를 늘릴 수 있는 바이트 버퍼에 기록하고, `WasmScripting.BufferReader`는 기록한 순서대로 값을 읽습니다. 둘 다 게임을 호출하지 않고 스크립트 안에서 동작하므로 월드, 프롭, 아바타 스크립트에서 사용할 수 있습니다. `Networking.SendMessage`에는 `BufferWriter`를 직접 받는 오버로드도 있습니다.

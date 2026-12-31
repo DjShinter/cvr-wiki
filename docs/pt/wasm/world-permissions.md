@@ -1,9 +1,9 @@
 ---
 title: Permissões de mundo
-description: Solicitação de recursos opcionais para scripts de mundos (IDs reais dos usuários, armazenamento de arquivos com cota e leitura dos arquivos do jogador), o que o jogador vê e como o script recebe e trata a resposta.
+description: "Permissões opcionais para scripts de mundos: IDs reais de usuários, armazenamento de arquivos e arquivos do jogador. O que ele vê e como tratar a resposta."
 tags: [wasm, permissions, world]
 source: "WasmScripting.WorldPermissionsManager (Assembly-CSharp.dll)"
-sourceHash: "1533bfa29b42"
+sourceHash: "6c3a99053c37"
 ---
 
 Um script de mundo pode solicitar ao jogador acesso a alguns recursos opcionais: os IDs reais dos usuários, armazenamento de arquivos com cota e leitura de arquivos que o jogador colocou na pasta de armazenamento do mundo. O script faz o pedido com `WorldPermissions.Request`, o jogador decide em uma página do Quick Menu e o script recebe a resposta em `OnWorldPermissionsChanged`. Apenas scripts de mundos podem fazer esse pedido, e o mundo deve continuar funcionando mesmo quando o jogador não concede as permissões.

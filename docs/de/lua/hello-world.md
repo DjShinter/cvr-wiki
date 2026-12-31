@@ -1,6 +1,6 @@
 ---
 title: "Das erste Lua-Skript"
-description: "Ein erstes Lua-Skript für ChilloutVR gibt von einem Prop aus \"Hello, world!\" aus. Das Beispiel erläutert den Upload, die Ausgabe im Spiel und die Grundbegriffe von Lua."
+description: "Erstes Lua-Skript für ChilloutVR mit „Hello, world!“ als Ausgabe eines Props: Erstellung, Upload, Ausgabe im Spiel und Grundbegriffe."
 tags: [lua, tutorial]
 sourceHash: "2d783b45639c"
 ---

@@ -1,9 +1,9 @@
 ---
 title: "WASM-Skripte für Props"
-description: "Möglichkeiten und Grenzen von CVR-WASM-Prop-Skripten, Besitzer und Verhalten der anderen Kopien, Folgen beim Verlassen der Instanz durch den Besitzer sowie Beispiele für Zielrichtung, Klicks, Raycasts und Synchronisierung."
+description: "CVR-WASM-Prop-Skripte: Möglichkeiten, Besitzer, Folgen, wenn der Spieler geht, der das Prop gespawnt hat, Rezepte für Zielen, Klicks, Raycasts und Sync."
 tags: [wasm, prop, guide, physics, input, camera]
 source: "WasmScripting.BindingManager (Assembly-CSharp.dll)"
-sourceHash: "d621a0ccf0ca"
+sourceHash: "a3f527bf71e1"
 ---
 
 Ein Prop-Skript läuft auf jedem Client, der das Prop geladen hat und dessen Skripte zulässt (standardmäßig auf dem Client des Spielers, der es gespawnt hat, und den Clients seiner Freunde). Physikabfragen, `Camera.main`, die Blickposition des Spielers, `CVRInput` und `Networking` sind verfügbar. Objekte innerhalb des eigenen Props lassen sich ändern. Bei Eingaben gelten besondere Einschränkungen: Lesezugriffe auf `UnityEngine.Input` liefern ohne Fehlermeldung `0` oder `false`, und das Spiel stellt Skripten keine `OnMouse*`-Ereignisse zu. Für die Zielrichtung eignet sich `Camera.main`, ersatzweise `GetViewPoint()`. Klicks lassen sich über `CVRInput.InteractRight` (linke Maustaste im Desktop-Modus) und `CVRInput.GripRight` (rechte Maustaste) abfragen. Die Eingaben sollten ausschließlich in der Skriptkopie des Spielers verarbeitet werden, der das Prop gespawnt hat.

@@ -1,6 +1,6 @@
 ---
 title: "Criação de scripts em Lua"
-description: "O ChilloutVR usa uma versão modificada do interpretador MoonSharp para executar scripts Lua em avatares, props e mundos por meio do componente CVR Lua ClientBehaviour."
+description: "O ChilloutVR executa scripts Lua em avatares, props e mundos com um interpretador MoonSharp modificado e o componente CVR Lua ClientBehaviour."
 tags: [lua, overview]
 sourceHash: "cc44eca42811"
 ---

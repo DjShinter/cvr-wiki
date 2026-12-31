@@ -1,6 +1,6 @@
 ---
 title: "Hello World sa Lua"
-description: "Paggawa ng unang Lua script para sa ChilloutVR na nagpi-print ng \"Hello, world!\" mula sa prop, pag-upload nito at paghahanap ng output sa laro, kasama ang mga batayang termino."
+description: "Unang Lua script sa ChilloutVR: mag-print ng \"Hello, world!\" mula sa prop, i-upload, hanapin ang output sa laro at alamin ang mga batayang termino."
 tags: [lua, tutorial]
 sourceHash: "2d783b45639c"
 ---

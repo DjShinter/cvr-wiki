@@ -1,9 +1,9 @@
 ---
 title: 制限
-description: CVR の WASM スクリプトが使える計算時間、メモリ、ストレージ、帯域幅と、上限を超えた場合の動作、Unity API の値の制限や呼び出しの拒否、制限内に収める方法を説明します。
+description: "WASM の計算時間、メモリ、ストレージ、帯域幅の上限と超過時の動作、値が制限される Unity 呼び出しや拒否される呼び出しを解説します。"
 tags: [wasm, limits]
 source: "WasmScripting.WasmVM (Assembly-CSharp.dll)"
-sourceHash: "1eb92271faed"
+sourceHash: "10ec856e43ee"
 ---
 
 すべてのスクリプトには、呼び出しごとの計算時間の割り当て、影響の大きい Unity API に対するガード、ワールドごとのストレージ容量上限、コンテンツごとの通信上限があります。ここでは、それぞれの制限値と、上限を超えた場合の動作、制限内に収める方法を説明します。

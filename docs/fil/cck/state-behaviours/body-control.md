@@ -1,6 +1,6 @@
 ---
 title: "BodyControl"
-description: "State behaviour na nag-o-on o nag-o-off ng IK ng lokal na manlalaro para sa ulo, balakang, mga braso, mga binti at locomotion sa pagpasok o paglabas sa state ng animator."
+description: "State behaviour na nagto-toggle ng IK ng lokal na manlalaro para sa ulo, pelvis, braso, binti at locomotion sa pagpasok o paglabas sa state ng Animator."
 tags: [cck, animator, state-behaviours, ik, avatars]
 source: "ABI.CCK.Components.BodyControl (Assembly-CSharp.dll)"
 sourceHash: "8a8d6f8807b1"

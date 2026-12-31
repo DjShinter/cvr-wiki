@@ -1,9 +1,9 @@
 ---
 title: "Suivi du visage par OSC"
-description: "Transmission du suivi du visage à l’avatar par OSC : les flottants sur /avatar/parameters alimentent l’Animator et le suivi du visage, noms reconnus pour les yeux et les Unified Expressions, préfixe v2/, délai de validité, OSCQuery et ordre des octets du bloc de données."
+description: "Suivi du visage OSC sur l’avatar : flottants sur /avatar/parameters, noms des yeux et Unified Expressions, préfixe v2/, OSCQuery et bloc de données facial."
 tags: [avatars, osc, face-tracking, animator]
 source: "ABI_RC.Systems.OSC.Modules.OSCAvatarModule (Assembly-CSharp.dll)"
-sourceHash: "035d3e909d4f"
+sourceHash: "02034ee2f5f5"
 ---
 
 Les applications de suivi du visage sur le PC peuvent animer le visage de l’avatar par OSC de deux façons, soit en envoyant des flottants individuels à l’adresse `/avatar/parameters/<Name>`, soit en envoyant un seul bloc de données de 102 octets à l’adresse `/tracking/face/v1`. Le jeu accepte les deux formats lorsque OSC est sélectionné comme module de suivi du visage, et l’avatar restitue les expressions grâce à ses composants [CVR Face Tracking](/cck/components/cvr-face-tracking). Cette page recense les noms et l’ordre des octets. Les ports et les autres adresses sont décrits dans la page [OSC](/avatars/osc/).

@@ -1,9 +1,9 @@
 ---
 title: API リファレンス
-description: ChilloutVR の WASM スクリプトから呼び出せる API、型リファレンスでワールド、プロップ、アバターごとの利用可否を確認する方法、変更できるオブジェクトの範囲、実行中のコンテンツで利用できないメンバーを呼び出した場合の動作を説明します。
+description: "ChilloutVR WASM で呼べる API、型ページでのワールド、プロップ、アバター別の利用可否の確認方法、変更可能な対象、呼び出し拒否を解説します。"
 tags: [wasm, api, reference]
 source: "WasmScripting.WasmAccessManager (Assembly-CSharp.dll)"
-sourceHash: "fe451dd01c74"
+sourceHash: "39eabaf4caf3"
 ---
 
 `WasmBehaviour` のスクリプトでは、通常の C# に加えて、ChilloutVR の API、`WasmScripting` の補助機能、Unity API の多くの機能を利用できます。このページでは、それぞれに含まれる機能、型リファレンスでの利用可否の確認方法、変更可能なオブジェクトの範囲、実行中のコンテンツに対応していないメンバーを呼び出したときの動作を説明します。

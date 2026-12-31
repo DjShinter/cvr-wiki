@@ -1,9 +1,9 @@
 ---
 title: Nätverkssynkroniserat rollspel
-description: Ett rollspel för flera spelare i en värld där spelaren med lägst nätverks-ID styr gruppen och medlemmarna får XP, går upp i nivå och ser varandras spelvärden i en synkroniserad ögonblicksbild.
+description: "Rollspel för flera spelare i en värld där spelaren med lägst nätverks-ID leder gruppen och medlemmarna får XP, går upp i nivå och ser varandras spelvärden."
 tags: [wasm, examples, world, game, rpg, networking]
 source: docs/examples/world/NetworkedRpg.cs
-sourceHash: "597ec4b47e64"
+sourceHash: "24d9ba3af489"
 ---
 
 I den här flerspelarversionen av [rollspelet](rpg.md) kan upp till 64 spelare bilda en gemensam grupp i en värld. En spelare har skrivrätt, förvaltar gruppens gemensamma tillstånd (`List<PartyMember>`) och behandlar varje åtgärd. Övriga spelare skickar begäranden med `MSG_ATTACK`, `MSG_REST` eller `MSG_JOIN_REQUEST`. Spelaren med skrivrätt validerar och utför åtgärderna och sänder ut en fullständig ögonblicksbild. Skrivrätten tillhör spelaren med lägst nätverks-ID, vilket varje klient själv avgör med `Player.GetAllPlayers()`. Tillståndet finns bara i minnet och bevaras så länge någon med den senaste ögonblicksbilden finns kvar i instansen. När alla lämnar försvinner tillståndet. För längre lagring kan sparning med `FileStorage` läggas till. Skriptet använder `LocalPlayer.PlayerObject`, `Player.GetAllPlayers()` och `Networking` och är avsett för världar.

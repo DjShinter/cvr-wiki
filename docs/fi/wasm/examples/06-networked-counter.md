@@ -1,9 +1,9 @@
 ---
 title: "06: Verkossa synkronoitava laskuri"
-description: Pienimmän verkkotunnisteen saanut pelaaja vastaa instanssin yhteisestä laskurista ja lähettää Reliable-päivityksiä, jotka pakataan BufferWriterilla ja luetaan BufferReaderilla.
+description: "Instanssin yhteistä laskuria ohjaa pienimmän verkkotunnisteen saanut pelaaja, joka lähettää BufferWriterilla pakattuja Reliable-päivityksiä."
 tags: [wasm, examples, networking]
 source: docs/examples/06_NetworkedCounter.cs
-sourceHash: "c633f67e1350"
+sourceHash: "23ef4113ad82"
 ---
 
 Tässä versiossa napsautuslaskurin arvo jaetaan kaikille instanssin pelaajille. Yksi pelaaja vastaa laskurista, muuttaa arvoa `count` ja lähettää sen kaikille. Muut peliasiakkaat päivittävät laskurinsa kyseiseltä pelaajalta saamiensa viestien perusteella. Esimerkissä käytetään jäseniä `Networking.SendMessage` ja `Networking.OnReceiveMessage` sekä tyyppejä `BufferWriter` ja `BufferReader`. Ohjausvastuu siirretään toiselle pelaajalle, kun laskurista vastaava pelaaja poistuu. Skripti on tarkoitettu maailmaan.

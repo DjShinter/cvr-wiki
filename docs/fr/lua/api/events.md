@@ -1,9 +1,9 @@
 ---
 title: "Événements"
-description: "Fonctions appelées par ChilloutVR dans un script Lua, événements Unity et du jeu, conditions d’exécution, limites de temps et conséquences des erreurs."
+description: "Fonctions Lua appelées par ChilloutVR : événements Unity et du jeu, moment d’exécution, limites de temps et conséquences des erreurs."
 tags: [lua, api, events]
 source: "ABI.CCK.Components.CVRLuaClientBehaviour (Assembly-CSharp.dll)"
-sourceHash: "daa88b16b4de"
+sourceHash: "0a7d68525a41"
 ---
 
 Pour traiter un événement, définissez une fonction globale qui porte son nom. Le jeu l’appelle lorsque l’événement survient. Les événements se répartissent en deux groupes. Les événements Unity, tels que `Start`, `Update` et les fonctions de rappel de collision et de déclenchement, proviennent du composant `CVR Lua ClientBehaviour` lui-même. Les événements du jeu concernent les joueurs, les avatars, les props, la connexion à l’instance et les changements de mode VR.

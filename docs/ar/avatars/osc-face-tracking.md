@@ -1,9 +1,9 @@
 ---
 title: "تتبّع الوجه عبر OSC"
-description: "كيفية وصول بيانات تتبّع الوجه عبر OSC إلى الأفاتار، من قيم الفاصلة العائمة على /avatar/parameters التي تغذّي Animator وتتبّع الوجه، إلى أسماء معاملات العينين وUnified Expressions التي تتعرّف عليها وحدات OSC، والبادئة v2/ والمهلة وOSCQuery وترتيب بايتات كتلة بيانات الوجه."
+description: "تتبّع وجه الأفاتار عبر OSC: أعداد بفاصلة عائمة على /avatar/parameters، وأسماء العينين وUnified Expressions، والبادئة v2/ وOSCQuery وكتلة بيانات الوجه."
 tags: [avatars, osc, face-tracking, animator]
 source: "ABI_RC.Systems.OSC.Modules.OSCAvatarModule (Assembly-CSharp.dll)"
-sourceHash: "035d3e909d4f"
+sourceHash: "02034ee2f5f5"
 ---
 
 تستطيع تطبيقات تتبّع الوجه على الحاسوب تحريك وجه الأفاتار عبر OSC بطريقتين، إما بإرسال قيم منفردة بفاصلة عائمة إلى `/avatar/parameters/<Name>`، أو بإرسال كتلة بيانات ثنائية واحدة بطول 102 بايت إلى `/tracking/face/v1`. تقرأ اللعبة البيانات بأيّ من الطريقتين عند اختيار OSC بوصفه وحدة تتبّع الوجه، وتظهر التعبيرات على الأفاتار من خلال مكوّنات [CVR Face Tracking](/cck/components/cvr-face-tracking) فيه. ترد أسماء المعاملات وترتيب البايتات في هذه الصفحة، أما المنافذ وسائر واجهات OSC فترد في صفحة [OSC](/avatars/osc/).

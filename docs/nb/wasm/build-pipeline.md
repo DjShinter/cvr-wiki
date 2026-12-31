@@ -1,9 +1,9 @@
 ---
 title: Byggeprosess for WASM
-description: Hva som skjer med WASM-skript i ChilloutVR ved Build & Test og Build & Upload, installasjon ved første build, hvor byggefeil vises og hvordan du leser dem, Debug- og Release-builds og CCK Wasm Project Descriptor.
+description: "WASM-skript ved Build & Test eller Build & Upload: hva første build installerer, lesing av byggefeil og Debug- og Release-builds."
 tags: [wasm, build]
 source: "WasmBuildUtility (Assembly-CSharp-Editor.dll)"
-sourceHash: "d00b8bed260a"
+sourceHash: "6bd203f7a9c0"
 ---
 
 CCK kompilerer skriptene hver gang du bygger verdenen, proppen eller avataren, enten du velger Build & Test eller Build & Upload i CCK-kontrollpanelet. Her finner du informasjon om hvordan skriptene bygges, hva som installeres første gang, hvordan du leser feilmeldinger når byggingen mislykkes, og hvilke innstillinger som finnes i CCK Wasm Project Descriptor.

@@ -1,6 +1,6 @@
 ---
 title: "ホームインスタンスでの GameObject の無効化"
-description: "InstancesAPI.IsHomeInstance と Bound Objects を使い、ローカルプレイヤーがオフラインのホームインスタンスにいる間、コンテンツ内の GameObject を非表示にする方法。"
+description: "InstancesAPI.IsHomeInstance と Bound Objects でオフラインのホームインスタンス中に GameObject を隠します。"
 tags: [lua, example]
 sourceHash: "67106baf3dd7"
 ---

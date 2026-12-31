@@ -1,6 +1,6 @@
 ---
 title: API Reference
-description: What a ChilloutVR WASM script can call, how to read the world, prop and avatar availability on the type pages, which objects you may change, and what happens when a call does not work where your script runs.
+description: "What a ChilloutVR WASM script can call, how to read world, prop and avatar availability on the type pages, which objects you may change and refused calls."
 tags: [wasm, api, reference]
 source: "WasmScripting.WasmAccessManager (Assembly-CSharp.dll)"
 ---

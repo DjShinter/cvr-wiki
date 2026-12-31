@@ -1,6 +1,6 @@
 ---
 title: نقل HnFClimbing إلى CVR WASM
-description: نسخة من HnFClimbing، الذي طوّره HeroesNFools باستخدام VRChat Udon، تتيح تسلّق الجدران بالإمساك بها في CVR WASM اعتمادًا على محوري القبضة في CVRInput ونقطة رؤية الرأس.
+description: "نقل HnFClimbing من HeroesNFools (VRChat Udon) إلى CVR WASM للتسلّق بالإمساك باليد، اعتمادًا على محاور القبضة في CVRInput ونقطة رؤية الرأس."
 tags: [wasm, ports, udonsharp]
 source: docs/examples/ports/HnFClimbing/HnFClimbing.cs
 sourceHash: "6dd076a053da"

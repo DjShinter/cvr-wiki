@@ -1,6 +1,6 @@
 ---
 title: "Lua 개발 환경 설정"
-description: "VSCode와 LuaLS 확장으로 ChilloutVR Lua 스크립트를 편집할 수 있도록 CCK 프로젝트를 설정하고 첫 스크립트 에셋을 만듭니다."
+description: "VSCode와 LuaLS 확장으로 ChilloutVR Lua 스크립트를 편집하도록 CCK 프로젝트를 설정하고 첫 스크립트 에셋을 만듭니다."
 tags: [lua, setup, vscode]
 source: "ABI.CCK.Scripting.LuaMenuItems (Assembly-CSharp-Editor.dll)"
 sourceHash: "9325510391c0"

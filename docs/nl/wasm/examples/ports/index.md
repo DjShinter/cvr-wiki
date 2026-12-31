@@ -1,6 +1,6 @@
 ---
 title: UdonSharp-ports
-description: Vijf UdonSharp-pakketten uit de VRChat-community die naar CVR WASM zijn overgezet, met toelichting op de behouden functies en de benodigde aanpassingen per pakket.
+description: "Vijf UdonSharp-pakketten uit de VRChat-community overgezet naar CVR WASM, met toelichting op wat behouden bleef en wat per pakket moest veranderen."
 tags: [wasm, ports, udonsharp, examples]
 sourceHash: "bc40654b6ced"
 ---

@@ -1,6 +1,6 @@
 ---
 title: HnFClimbing für CVR WASM
-description: Die Portierung von HeroesNFools' HnFClimbing aus VRChat Udon auf CVR WASM ermöglicht das Klettern durch Festhalten anhand der Grip-Achsen von CVRInput und der Blickposition am Kopf.
+description: "Portierung von HeroesNFools' HnFClimbing (VRChat Udon) auf CVR WASM: Klettern per Handgriff anhand der CVRInput-Grip-Achsen und Blickposition am Kopf."
 tags: [wasm, ports, udonsharp]
 source: docs/examples/ports/HnFClimbing/HnFClimbing.cs
 sourceHash: "6dd076a053da"

@@ -1,9 +1,9 @@
 ---
 title: "OSC 얼굴 추적"
-description: "OSC 얼굴 추적이 아바타에 적용되는 방식, /avatar/parameters의 부동 소수점 값이 Animator와 얼굴 추적에 전달되는 과정, 모듈이 인식하는 눈 추적 및 Unified Expressions 이름, v2/ 접두사, 타임아웃, OSCQuery와 얼굴 추적 바이너리 데이터의 바이트 순서를 설명합니다."
+description: "OSC 얼굴 추적: /avatar/parameters 실수, 눈·Unified Expressions 이름, v2/, OSCQuery, 얼굴 블롭"
 tags: [avatars, osc, face-tracking, animator]
 source: "ABI_RC.Systems.OSC.Modules.OSCAvatarModule (Assembly-CSharp.dll)"
-sourceHash: "035d3e909d4f"
+sourceHash: "02034ee2f5f5"
 ---
 
 PC의 얼굴 추적 앱은 OSC를 통해 두 가지 방식으로 아바타의 얼굴을 움직일 수 있습니다. `/avatar/parameters/<Name>`으로 부동 소수점 값을 개별 전송하거나 `/tracking/face/v1`으로 102바이트의 바이너리 데이터를 한 번에 전송합니다. 얼굴 추적 모듈로 OSC를 선택하면 게임에서 두 방식 모두 사용할 수 있으며, 아바타의 [CVR Face Tracking](/cck/components/cvr-face-tracking) 컴포넌트를 통해 얼굴 움직임이 표현됩니다. 이 페이지에서는 파라미터 이름과 바이트 순서를 다룹니다. 포트와 나머지 OSC 기능은 [OSC](/avatars/osc/)에 나와 있습니다.

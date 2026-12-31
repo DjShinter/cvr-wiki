@@ -1,9 +1,9 @@
 ---
 title: WASM-skriptin kirjoittaminen
-description: ChilloutVRin WASM-skriptin kirjoittaminen, skriptiluokkien säännöt, skriptien välinen yhteistoiminta, skriptien lisääminen ajon aikana, käännösaikaiset määrittelyt sekä C#:n ja Unityn ominaisuudet, jotka eivät ole käytettävissä.
+description: "ChilloutVR:n WASM-skriptien kirjoittaminen: luokkien säännöt, skriptien keskinäiset kutsut, skriptien lisääminen ajon aikana ja puuttuvat C#-ominaisuudet."
 tags: [wasm, authoring]
 source: "WasmScripting.WasmBehaviour (Assembly-CSharp.dll)"
-sourceHash: "1f767d644438"
+sourceHash: "9c23dab2c3fb"
 ---
 
 WASM-skripti on C#-luokka, joka perii luokan `WasmBehaviour` ja liitetään komponentiksi maailman, propin tai avatarin objektiin. Skripti kirjoitetaan pitkälti samoin kuin Unityn `MonoBehaviour`, mutta käännös hiekkalaatikossa toimivaksi moduuliksi asettaa omat vaatimuksensa. Tällä sivulla käsitellään näitä vaatimuksia ja skriptien yhteistoimintaa.

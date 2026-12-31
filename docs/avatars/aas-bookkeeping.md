@@ -1,6 +1,6 @@
 ---
 title: "AAS Bookkeeping"
-description: "Which avatar animator parameters sync through Advanced Avatar Settings, how they use the 3200 bit budget, how often values are sent, what the menu does to parameter names, what is saved to profiles and the log lines that tell you sync failed."
+description: "Which avatar parameters sync through Advanced Avatar Settings, how they share the 3200 bit budget, how often they send and the log lines for failed sync."
 tags: [avatars, animator, aas, sync]
 source: "ABI_RC.Core.Util.AnimatorManager.AvatarAnimatorManager (Assembly-CSharp.dll)"
 ---

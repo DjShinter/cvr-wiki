@@ -1,8 +1,8 @@
 ---
 title: "AI-stöd för Lua-skript"
-description: "En systemprompt, referenssidor att ge modellen och en checklista inför publicering som hjälper Claude, Gemini, ChatGPT och lokala modeller att hålla sig till ChilloutVR:s faktiska Lua-API."
+description: "Claude, Gemini, ChatGPT och lokala modeller inom ChilloutVR:s faktiska Lua-API: systemprompt, sidor att ge modellen och checklista inför publicering."
 tags: [lua, ai, workflow]
-sourceHash: "08177fa872e5"
+sourceHash: "daa3eaee8c67"
 ---
 
 Språkmodeller skriver som standard vanlig Lua. När de saknar kunskap om CVR:s API hittar de på ett eget och tar till funktioner som `io.open`, `socket.http` eller `os.execute`. Tre vanor hjälper modellen att hålla sig till spelets API. Klistra in reglerna nedan i systemprompten, låt modellen använda referenssidorna och stäm av varje anrop mot [bindningskatalogen](/lua/api/bindings/) inför publicering.

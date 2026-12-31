@@ -1,6 +1,6 @@
 ---
 title: Compilerfehler und Debugging
-description: Fehler bei WASM-Skripten in ChilloutVR anhand der Kennungen des Skriptvalidators, der Build-Fehler in Unity und der Meldungen im Spiellog eingrenzen und beheben.
+description: "Fehler bei ChilloutVR-WASM-Skripten und deren Eingrenzung anhand von Validator-IDs, Unity-Build-Fehlern und Logzeilen im Spiel."
 tags: [wasm, troubleshooting, validator, debugging, ai]
 source: "WasmScripting.WasmVM (Assembly-CSharp.dll)"
 sourceHash: "a4d470851bbd"

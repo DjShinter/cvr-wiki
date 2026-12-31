@@ -1,9 +1,9 @@
 ---
 title: LocalPlayer.CharacterController
-description: "CVR.LocalPlayer.CharacterController 用于读取和调整本地玩家的移动参数，包括速度、摩擦、跳跃、重力、施力、传送和移动锁定。本页列出全部签名及 Reset() 恢复的数值。"
+description: "LocalPlayer.CharacterController 读取和调整本地玩家移动：速度、摩擦、跳跃、重力、施力、传送和移动锁定。"
 tags: [wasm, api, player, movement]
 source: "CVR.LocalPlayer.CharacterController (Assembly-CSharp.dll)"
-sourceHash: "1618d0a92b50"
+sourceHash: "83fdd653a7cc"
 ---
 
 `CVR.LocalPlayer.CharacterController` 可调整本地玩家的移动方式，用于实现低重力区域、弹跳台、加速、传送，以及调整游泳和飞行参数。这个静态类包含 138 个成员，始终作用于执行该行代码的客户端上的本地玩家。

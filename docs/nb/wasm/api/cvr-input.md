@@ -1,6 +1,6 @@
 ---
 title: Inndata i CVR
-description: "CVR.CVRInput leser den lokale spillerens inndata for bevegelse, blikkretning og knappetilstand i verdensskript, propskript og avatarskript. Verdensskript kan også overstyre inndataene."
+description: "CVR.CVRInput leser lokal spillers bevegelse, blikkretning og knappetilstand i verdens-, prop- og avatarskript. Verdensskript kan overstyre inndataene."
 tags: [wasm, api, input]
 source: "CVR.CVRInput (Assembly-CSharp.dll)"
 sourceHash: "88d2cd075136"

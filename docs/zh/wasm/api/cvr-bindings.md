@@ -1,9 +1,9 @@
 ---
 title: CVR API
-description: 按类型介绍 ChilloutVR 脚本 API（Player、LocalPlayer、Avatar、AvatarPoint、Prop、Portal、Networking、WasmUtils、World、WorldSettings、WorldPermissions、FileStorage），列出各成员的签名、结果、适用范围和可操作的对象。
+description: "Player、LocalPlayer、Avatar、Prop、Portal、Networking、World、FileStorage 等类型的签名及适用范围。"
 tags: [wasm, api, cvr]
 source: "CVR.Player (Assembly-CSharp.dll)"
-sourceHash: "f9095a3cefdb"
+sourceHash: "3dac43cd83bc"
 ---
 
 脚本可以通过这些 ChilloutVR 类型查找玩家、道具、avatar 和传送门，移动本地玩家、发送网络消息以及保存文件。下表列出各成员的 C# 签名、返回值或作用、适用的内容类型和调用时需要注意的细节。

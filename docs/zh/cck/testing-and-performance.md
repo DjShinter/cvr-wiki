@@ -1,9 +1,9 @@
 ---
 title: "测试与性能工具"
-description: "用于在游戏内测试和优化内容的工具，包括 Shader Performance Viewer、非 SPI 兼容渲染、MockHMD、运行时辅助标记、日志、本地测试内容、Lookalike 预览、离线道具和常用启动选项。"
+description: "游戏内内容测试与优化工具：Shader Performance Viewer、MockHMD、运行时辅助标记、日志、本地测试内容和启动选项。"
 tags: [cck, testing, performance, debugging, shaders]
 source: "ABI_RC.Systems.ShaderPerformanceViewer.ShaderPerformanceViewer (Assembly-CSharp.dll)"
-sourceHash: "6a4b05ab0bc3"
+sourceHash: "fa7963942af6"
 ---
 
 ChilloutVR 提供了一些工具，可以在 Unity 编辑器之外直接在游戏内检查内容。本页介绍各工具的位置、显示的信息、用于了解内容处理情况的日志，以及测试期间其他玩家看到的效果。

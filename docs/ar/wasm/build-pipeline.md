@@ -1,9 +1,9 @@
 ---
 title: عملية البناء
-description: ما يحدث لنصوص WASM البرمجية في ChilloutVR عند اختيار Build & Test أو Build & Upload، والأدوات التي تُثبّت في البناء الأول، وأماكن ظهور أخطاء البناء وكيفية قراءتها، وإعدادا Debug وRelease، ومكوّن CCK Wasm Project Descriptor.
+description: "ما يحدث لنصوص WASM عند Build & Test أو Build & Upload، وما يُثبّت في البناء الأول، وقراءة أخطاء البناء، والبناء بإعدادَي Debug وRelease."
 tags: [wasm, build]
 source: "WasmBuildUtility (Assembly-CSharp-Editor.dll)"
-sourceHash: "d00b8bed260a"
+sourceHash: "6bd203f7a9c0"
 ---
 
 يصرّف CCK النصوص البرمجية في كل عملية بناء لعالم أو عنصر قابل للاستدعاء أو أفاتار، سواء استُخدم زر Build & Test أم Build & Upload في لوحة تحكّم CCK. وتشمل هذه الصفحة خطوات بناء النصوص البرمجية، والأدوات التي تُثبّت أول مرة، وكيفية قراءة أخطاء البناء، وإعدادات مكوّن CCK Wasm Project Descriptor.

@@ -1,6 +1,6 @@
 ---
 title: "ステートビヘイビア"
-description: "CCK が Animator のステート向けに提供する StateMachineBehaviour、Animator Driver、BodyControl、StateMachineCallbackSender の機能と共通のルールを解説します。"
+description: "CCK の Animator 用 Animator Driver、BodyControl、StateMachineCallbackSender と共通規則です。"
 tags: [cck, animator, state-behaviours]
 source: "ABI.CCK.Components.AnimatorDriver (Assembly-CSharp.dll)"
 sourceHash: "d201a159476d"

@@ -1,6 +1,6 @@
 ---
 title: "DebugAPI"
-description: "グローバル名 DebugAPI と、OnDrawRuntimeGizmos イベントから線、矢印、図形、コライダー、メッシュ、テキストを描画する RuntimeGizmos のリファレンスです。"
+description: "DebugAPI の RuntimeGizmos は OnDrawRuntimeGizmos で線、矢印、図形、コライダー、メッシュ、テキストを描画します。"
 tags: [lua, api, debug, gizmos]
 source: "ABI_RC.API.RuntimeGizmosAPI (Assembly-CSharp.dll)"
 sourceHash: "384fd560a15c"

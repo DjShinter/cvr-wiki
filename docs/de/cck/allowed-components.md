@@ -1,9 +1,9 @@
 ---
 title: "Zulässige Komponenten"
-description: "Zulässige Komponenten von Unity, Drittanbietern und dem CCK für Avatare, Props und Welten im aktuellen Spiel-Build, zulässige Aufrufe über Unity-Ereignisse und Animationsereignisse sowie der Umgang mit allen übrigen Komponenten und Aufrufen."
+description: "Zulässige Unity-, Drittanbieter- und CCK-Komponenten für Avatare, Props und Welten in ChilloutVR, erhaltene Unity-Ereignisaufrufe und Umgang mit dem Rest."
 tags: [cck, avatars, props, worlds, components, unity-events, reference]
 source: "ABI_RC.Core.Util.ContentFiltering.ContentProfiles (Assembly-CSharp.dll)"
-sourceHash: "d5c72fa6b23c"
+sourceHash: "0dc3fc3a954d"
 ---
 
 Das Spiel führt für jeden Inhaltstyp eine Positivliste zulässiger Komponententypen. Alle anderen Komponenten werden beim Laden des Inhalts zerstört. Die Liste hilft bei der Fehlersuche, wenn eine Komponente im Editor funktioniert, im Spiel jedoch fehlt, sowie bei der Planung von Avataren und Props mit Komponenten, die möglicherweise nur in Welten zulässig sind.

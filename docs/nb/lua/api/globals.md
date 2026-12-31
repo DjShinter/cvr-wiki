@@ -1,9 +1,9 @@
 ---
 title: "Globale verdier"
-description: "Alle globale verdier et Lua-skript i ChilloutVR har ved oppstart: require, hjelpefunksjoner, kontekstflagg, skriptets egne objekter, Bound Objects, spill-API-er og standardbiblioteket."
+description: "Alle globale verdier i Lua-skript ved oppstart i ChilloutVR: require, hjelpefunksjoner, kontekstflagg, Bound Objects, spill-API-er og standardbiblioteket."
 tags: [lua, api, globals]
 source: "ABI.Scripting.CVRSTL.Client.LuaScriptFactory (Assembly-CSharp.dll)"
-sourceHash: "abab6e93d630"
+sourceHash: "8d13ebf7a767"
 ---
 
 Alle skript starter med det samme settet av globale verdier: `require`, hjelpefunksjonene `cast`, `typeof` og `IsValid`, flagg som angir hvor skriptet kjører, skriptets egne objekter `gameObject`, `transform`, `BoundObjects` og `Script`, lokal og varig lagring i `Storage` og seks spill-API-objekter. Unngå å bruke disse navnene på egne variabler. Resten laster du inn med `require(...)`.

@@ -1,6 +1,6 @@
 ---
 title: "AI-assisted Authoring"
-description: "Getting Claude, Gemini, ChatGPT or a local Ollama model to write CVR WASM scripts that compile and run: the sandbox rules, a system prompt to paste, and a checklist for the result."
+description: "Get Claude, Gemini, ChatGPT or a local model to write ChilloutVR WASM scripts that compile and run: the sandbox rules, a system prompt and a checklist."
 tags: [wasm, ai, authoring]
 ---
 

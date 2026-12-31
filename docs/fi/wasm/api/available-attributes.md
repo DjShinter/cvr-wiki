@@ -1,9 +1,9 @@
 ---
 title: WASM-skriptien C#-attribuutit
-description: ChilloutVR:n WASM-skripteissä käytettävät C#-attribuutit, skriptiin välittyvät kentät, painikkeiden kutsumat metodit sekä Unityn attribuuttien vaikutus koontiin ja toimintaan.
+description: "ChilloutVR:n WASM-skriptien C#-attribuutit: skriptiin välittyvät kentät, painikkeiden kutsuttavissa olevat metodit ja koonnin estävät attribuutit."
 tags: [wasm, api, attributes]
 source: "WasmScripting.WasmSerializedAttribute (Assembly-CSharp.dll)"
-sourceHash: "e26fb788037a"
+sourceHash: "34a4c0f9f1b7"
 ---
 
 WASM-skriptin attribuutit määräävät, mitkä Inspectorissa asetetut kenttien arvot välittyvät skriptiin pelissä ja mitä metodeja painike tai muu UnityEvent voi kutsua. CVR lisää attribuutit `[WasmSerialized]`, `[NonWasmSerialized]` ja `[ExternallyVisible]` nimiavaruuteen `WasmScripting`. Myös monet Unityn attribuutit toimivat, mutta muutama yleisesti käytetty attribuutti aiheuttaa koontivirheen.

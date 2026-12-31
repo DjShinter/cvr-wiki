@@ -1,9 +1,9 @@
 ---
 title: Mga Setting ng World
-description: "Sa CVR.WorldSettings, puwedeng itago ng world script ang mga prop o ibang manlalaro para sa lokal na manlalaro, halimbawa habang may palabas o sa isang tahimik na kuwarto. Inilalarawan dito ang makikita ng manlalaro kapag ginawa ito."
+description: "Sa CVR.WorldSettings, maitatago ng world script ang prop o ibang manlalaro para sa lokal na manlalaro sa show o tahimik na silid, at ang makikita nito."
 tags: [wasm, api, world]
 source: "CVR.WorldSettings (Assembly-CSharp.dll)"
-sourceHash: "514182765e19"
+sourceHash: "1ab004f43061"
 ---
 
 Sa `CVR.WorldSettings`, puwedeng itago ng world script ang mga prop o ibang manlalaro para sa manlalarong nasa computer na ito, halimbawa sa isang sinehan, habang may palabas o sa isang puzzle na kailangang lutasin nang mag-isa. Ang nakikita lamang sa client na iyon ang binabago ng dalawang method, at pareho silang gumagana sa world script lamang.

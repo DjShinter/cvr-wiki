@@ -1,9 +1,9 @@
 ---
 title: Jeu de rôle en réseau
-description: Un jeu de rôle multijoueur pour les mondes, dans lequel le joueur au plus petit identifiant réseau gère le groupe. Les membres gagnent des XP, montent de niveau et consultent les caractéristiques des autres grâce à un instantané synchronisé de l’état.
+description: "RPG multijoueur de monde : le joueur au plus petit identifiant réseau gère le groupe, dont les membres gagnent des XP, des niveaux et voient leurs stats."
 tags: [wasm, examples, world, game, rpg, networking]
 source: docs/examples/world/NetworkedRpg.cs
-sourceHash: "597ec4b47e64"
+sourceHash: "24d9ba3af489"
 ---
 
 Cette version multijoueur du [jeu de rôle](rpg.md) permet de réunir jusqu’à 64 joueurs dans un groupe au sein d’un monde. Un seul joueur fait autorité. Il détient l’état de référence (`List<PartyMember>`) et traite chaque action. Les autres joueurs lui envoient des requêtes `MSG_ATTACK`, `MSG_REST` ou `MSG_JOIN_REQUEST`, qu’il valide et applique avant de diffuser un instantané complet de l’état. Le rôle revient au joueur dont l’identifiant réseau est le plus petit, que chaque client détermine à partir de `Player.GetAllPlayers()`. L’état est conservé uniquement en mémoire. Il subsiste donc tant qu’un joueur possédant le dernier instantané reste dans l’instance, puis disparaît lorsque tout le monde l’a quittée. Pour le conserver au-delà de cette durée, ajoutez un stockage persistant avec `FileStorage`. Le script utilise `LocalPlayer.PlayerObject`, `Player.GetAllPlayers()` et `Networking` et s’exécute dans un monde.

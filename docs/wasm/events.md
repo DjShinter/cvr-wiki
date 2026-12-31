@@ -1,6 +1,6 @@
 ---
 title: Events
-description: Every event a ChilloutVR WASM script can receive, with its signature, when it fires, on which clients and in which content types, the Unity events that never fire, and how execution order works.
+description: "Every event a ChilloutVR WASM script can receive: its signature, when and where it fires, the Unity events that never fire, and how execution order works."
 tags: [wasm, events]
 source: "WasmScripting.Enums.ScriptEvent (Assembly-CSharp.dll)"
 ---

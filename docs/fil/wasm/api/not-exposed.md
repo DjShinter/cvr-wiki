@@ -1,9 +1,9 @@
 ---
 title: Mga API na Hindi Available
-description: Mga hindi magagamit sa ChilloutVR WASM script sa CCK 4.0.3-Preview.2-WASM, ang resulta ng pagsubok na gamitin ang mga ito (error sa build, tawag na walang ginagawa o exception), at mga puwedeng gamitin bilang kapalit.
+description: "Mga hindi magagamit sa WASM script sa ChilloutVR, epekto ng pagsubok (build error, tawag na walang ginagawa o exception) at mga puwedeng ipalit."
 tags: [wasm, api, security]
 source: "WasmScripting.WasmStubs (Assembly-CSharp.dll)"
-sourceHash: "90d3c14866fb"
+sourceHash: "480103ba3e89"
 ---
 
 Tanging mga type ng Unity na may binding, ang ChilloutVR API at karaniwang C# ang magagamit sa WASM script. Nasa pahinang ito ang mga karaniwang kulang sa API, ang resulta kapag sinubukang gamitin ang mga ito at ang mga puwedeng gamitin bilang kapalit.

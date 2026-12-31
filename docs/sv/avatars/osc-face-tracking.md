@@ -1,9 +1,9 @@
 ---
 title: "Ansiktsspårning via OSC"
-description: "Så når ansiktsspårning via OSC avataren: flyttal på /avatar/parameters styr både Animator och ansiktsspårningen, med de namn för ögon och Unified Expressions som OSC-modulerna känner igen, prefixet v2/, tidsgränsen, OSCQuery och byteordningen i ansiktsblobben."
+description: "OSC-ansiktsspårning på avataren: flyttal via /avatar/parameters, namn för ögon och Unified Expressions, prefixet v2/, OSCQuery och ansiktsblobben."
 tags: [avatars, osc, face-tracking, animator]
 source: "ABI_RC.Systems.OSC.Modules.OSCAvatarModule (Assembly-CSharp.dll)"
-sourceHash: "035d3e909d4f"
+sourceHash: "02034ee2f5f5"
 ---
 
 Program för ansiktsspårning på datorn kan styra avatarens ansikte via OSC på två sätt: med enskilda flyttal på `/avatar/parameters/<Name>` eller med en enda blob på 102 byte på `/tracking/face/v1`. När OSC är valt som modul för ansiktsspårning läser spelet båda formaten, och avataren återger uttrycken med sina [CVR Face Tracking](/cck/components/cvr-face-tracking)-komponenter. Här beskrivs namnen och byteordningen. Portar och övriga delar av OSC-gränssnittet beskrivs under [OSC](/avatars/osc/).

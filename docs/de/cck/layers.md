@@ -1,9 +1,9 @@
 ---
 title: "Layer"
-description: "Reservierte Unity-Layer in ChilloutVR, für Props zulässige Layer, Behandlung reservierter Layer beim Laden einer Welt, Kollisionsmatrix und der Layer Camera Only."
+description: "Reservierte Unity-Layer in ChilloutVR, zulässige Prop-Layer, reservierte Layer beim Laden von Welten, Kollisionsmatrix der Welt und der Layer Camera Only."
 tags: [cck, layers, worlds, props, avatars, physics]
 source: "ABI_RC.Core.CVRLayers (Assembly-CSharp.dll)"
-sourceHash: "085a62459203"
+sourceHash: "f53dd2440fa2"
 ---
 
 In ChilloutVR haben die meisten der 32 Unity-Layer eine feste Funktion. Das Spiel verschiebt Objekte, deren Layer für den jeweiligen Inhaltstyp unzulässig ist. Die Layer sind etwa für Weltkollisionen, Barrieren ausschließlich für Spieler, Props auf einem bestimmten Layer oder Objekte relevant, die nur in der tragbaren Kamera sichtbar sein sollen.

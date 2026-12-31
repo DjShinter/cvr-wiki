@@ -1,8 +1,8 @@
 ---
 title: "Paggawa ng Script sa Tulong ng AI"
-description: "System prompt, mga pahinang ipababasa sa model at talaan ng mga dapat suriin bago mag-release upang API lamang ng ChilloutVR para sa Lua ang gamitin ng Claude, Gemini, ChatGPT o mga lokal na model."
+description: "Tunay na Lua API ng ChilloutVR para sa Claude, Gemini, ChatGPT o lokal na model: system prompt, mga pahina para sa model at talaang susuriin bago ilabas."
 tags: [lua, ai, workflow]
-sourceHash: "08177fa872e5"
+sourceHash: "daa3eaee8c67"
 ---
 
 Karaniwang sumusulat sa standard Lua ang mga language model. Kapag hindi pamilyar ang model sa API ng CVR, nag-iimbento ito ng sariling API at gumagamit ng mga function gaya ng `io.open`, `socket.http` o `os.execute`. Tatlong gawain ang makatutulong upang masunod nito ang API ng laro. I-paste sa system prompt ang block ng mga limitasyon sa ibaba, ipabasa sa model ang mga pahina ng reperensiya at suriin ang bawat tawag batay sa [Katalogo ng mga Binding](/lua/api/bindings/) bago i-release ang script.

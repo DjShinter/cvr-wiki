@@ -1,6 +1,6 @@
 ---
 title: PlayerPicker port
-description: A port of Reimajo's PickingAvatarsUp (VRChat Udon) to CVR WASM, where the held player follows the picker based on network messages instead of being moved by them.
+description: "A port of Reimajo's PickingAvatarsUp from VRChat Udon to ChilloutVR WASM, where the held player follows the picker through network messages."
 tags: [wasm, ports, udonsharp]
 source: docs/examples/ports/PlayerPicker/PlayerPicker.cs
 ---

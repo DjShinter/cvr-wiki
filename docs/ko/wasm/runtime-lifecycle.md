@@ -1,9 +1,9 @@
 ---
 title: 스크립트 생명 주기
-description: ChilloutVR WASM 스크립트가 시작되는 시점, 생성자와 Inspector 값 적용 및 Awake, OnEnable, Start의 실행 순서, 프레임마다 실행되는 코드와 실행되는 클라이언트, 콘텐츠 제거 및 월드 재로드 시 동작을 설명합니다.
+description: "WASM 스크립트 시작 시점, 생성자, Awake, OnEnable, Start 순서, 프레임별 실행 코드와 제거 및 재로드 시 동작입니다."
 tags: [wasm, lifecycle]
 source: "WasmScripting.WasmRuntimeBehaviour (Assembly-CSharp.dll)"
-sourceHash: "85f7cf74fe72"
+sourceHash: "1db24a98b7f5"
 ---
 
 WASM 스크립트는 Unity와 같은 순서로 실행되며(`Awake`, `OnEnable`, `Start`, 이후 프레임 이벤트), 그 전에 Inspector 값을 적용하는 단계가 몇 가지 추가됩니다. 월드 스크립트는 모든 클라이언트에서 실행되지만 아바타와 프롭 스크립트는 Scripts 콘텐츠 필터에서 허용한 클라이언트에서만 실행됩니다. 콘텐츠 로드부터 제거까지 스크립트의 생명 주기와 테스트 방법을 설명합니다.

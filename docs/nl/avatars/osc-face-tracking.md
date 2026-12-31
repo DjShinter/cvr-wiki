@@ -1,9 +1,9 @@
 ---
 title: "Gezichtstracking via OSC"
-description: "Gezichtstracking op avatars via OSC: floats op /avatar/parameters sturen zowel de Animator als de gezichtstracking aan, met de herkende namen voor oogtracking en Unified Expressions, het voorvoegsel v2/, de time-out, OSCQuery en de bytevolgorde van de blob voor gezichtstracking."
+description: "OSC-gezichtstracking op avatars: floats op /avatar/parameters, oog- en Unified Expressions-namen, prefix v2/, OSCQuery en blob voor gezichtstracking."
 tags: [avatars, osc, face-tracking, animator]
 source: "ABI_RC.Systems.OSC.Modules.OSCAvatarModule (Assembly-CSharp.dll)"
-sourceHash: "035d3e909d4f"
+sourceHash: "02034ee2f5f5"
 ---
 
 Apps voor gezichtstracking op dezelfde computer kunnen de gezichtsuitdrukking van de avatar op twee manieren via OSC aansturen: met afzonderlijke floats op `/avatar/parameters/<Name>` of met één blob van 102 bytes op `/tracking/face/v1`. Wanneer OSC als module voor gezichtstracking is geselecteerd, verwerkt het spel beide vormen van invoer. De avatar geeft de expressies weer via de componenten [CVR Face Tracking](/cck/components/cvr-face-tracking). Deze pagina bevat de parameternamen en de bytevolgorde. Zie [OSC](/avatars/osc/) voor de poorten en de overige OSC-mogelijkheden.

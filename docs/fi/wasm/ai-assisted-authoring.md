@@ -1,8 +1,8 @@
 ---
 title: "Tekoälyavusteinen WASM-skriptaus"
-description: "Ohjeet kääntyvien ja toimivien CVR:n WASM-skriptien kirjoittamiseen Claudella, Geminillä, ChatGPT:llä tai paikallisella Ollama-mallilla. Hiekkalaatikon säännöt, kopioitava järjestelmäkehote ja tarkistuslista."
+description: "Claude, Gemini, ChatGPT tai paikallinen malli: kääntyvät ja toimivat CVR:n WASM-skriptit, hiekkalaatikon säännöt, järjestelmäkehote ja tarkistuslista."
 tags: [wasm, ai, authoring]
-sourceHash: "db772a7784b9"
+sourceHash: "9bedf9135059"
 ---
 
 Tekoälyavustaja osaa kirjoittaa CVR:n WASM-skriptejä, kunhan se tuntee hiekkalaatikon rajoitukset ennen koodin kirjoittamista. Anna avustajalle alla oleva järjestelmäkehote ja kooste CVR:n omasta rajapinnasta. Tarkasta sen tuottama koodi sivun lopussa olevan tarkistuslistan avulla. Tekoälyn kirjoittamien skriptien yleisimmät ongelmat johtuvat puuttuvasta `[ExternallyVisible]`-attribuutista, VRChatista omaksutuista käytännöistä ja vain maailmoissa toimivien metodien kutsumisesta propien tai avatarien skripteissä.

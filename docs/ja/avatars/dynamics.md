@@ -1,9 +1,9 @@
 ---
 title: "揺れもののシミュレーション（Dynamic Bones、Magica Cloth、風）"
-description: "現行のゲームビルドでのアバターやプロップの揺れものの動作、Dynamic Bones、Magica Cloth 1 と 2、相互衝突、風の範囲、重力の同期、テレポート時のリセット、コンテンツフィルターによる除去を解説します。"
+description: "Dynamic Bones、Magica Cloth 1・2、風のアバターとプロップでの動作、相互衝突、重力同期、テレポート、フィルターを解説します。"
 tags: [avatars, props, dynamics, magica-cloth, dynamic-bones, wind, runtime]
 source: "ABI_RC.Core.Player.CVRDynamicsManager (Assembly-CSharp.dll)"
-sourceHash: "f9a1d757d40c"
+sourceHash: "e823aa84bea6"
 ---
 
 髪や尻尾、耳、スカートや布など、本体の動きに伴って揺れたり、弾んだり、なびいたりする部分を揺れものと呼びます。ChilloutVR には Dynamic Bones、Magica Cloth 1、Magica Cloth 2 の 3 つのシステムがあります。ここではアバターやプロップの読み込み後にゲームが変更するカリング設定、ほかのプレイヤーの手による接触、風や重力の影響、表示する側のコンテンツフィルターによる除去について解説します。

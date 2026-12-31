@@ -1,6 +1,6 @@
 ---
 title: "StateMachineCallbackSender"
-description: "Comportamiento de estado que reenvía la entrada y la salida de un estado del Animator a un CVR Interactable o a un script de Lua localizado mediante una ruta relativa al Animator."
+description: "Reenvía la entrada y salida de estados del Animator a un CVR Interactable o un script de Lua localizado por una ruta relativa al Animator."
 tags: [cck, animator, state-behaviours, interactable, lua]
 source: "ABI.CCK.Components.StateMachineCallbackSender (Assembly-CSharp.dll)"
 sourceHash: "2a08e3e5b993"

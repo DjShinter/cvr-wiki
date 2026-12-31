@@ -1,9 +1,9 @@
 ---
 title: نقل PlayerPicker إلى CVR WASM
-description: نسخة من PickingAvatarsUp الذي طوّره Reimajo باستخدام VRChat Udon، نُقلت إلى CVR WASM ليتبع اللاعب المحمول من يحمله استجابةً لرسائل الشبكة، دون أن يتولّى اللاعب الآخر تحريكه.
+description: "نقل PickingAvatarsUp من Reimajo من VRChat Udon إلى ChilloutVR WASM، حيث يتبع اللاعب المحمول من يحمله عبر رسائل الشبكة."
 tags: [wasm, ports, udonsharp]
 source: docs/examples/ports/PlayerPicker/PlayerPicker.cs
-sourceHash: "ab777a346efd"
+sourceHash: "0154a080d394"
 ---
 
 يتيح المثال الأصلي حمل لاعب آخر بفحص المسافة بين اليد وعظامه ونقل نقطة أصله آنيًا في كل إطار. وفي CVR WASM، تقتصر حركة اللاعبين التي يستطيع كل عميل إحداثها على لاعبه المحلي. لذا تعمل النسخة المنقولة بعكس الآلية الأصلية. يبثّ اللاعب الذي يبدأ الحمل رسالة تخبر المستهدف بأنه محمول، فيحرّك النص البرمجي لدى المستهدف لاعبه المحلي نحو من يحمله. هكذا يظهر اللاعب محمولًا مع احترام حدود الأمان.

@@ -1,9 +1,9 @@
 ---
 title: "06：联网计数器"
-description: 同一实例中的所有玩家共用一个计数器，由网络 ID 最小的玩家担任权威端，以 Reliable 方式发送更新，并用 BufferWriter 和 BufferReader 打包和读取消息。
+description: "实例内所有玩家共用的计数器，由网络 ID 最小的玩家担任权威端，以 Reliable 方式发送用 BufferWriter 打包的更新。"
 tags: [wasm, examples, networking]
 source: docs/examples/06_NetworkedCounter.cs
-sourceHash: "c633f67e1350"
+sourceHash: "23ef4113ad82"
 ---
 
 此示例在点击计数器的基础上加入网络同步，使同一实例中的所有玩家共用一个计数值。担任权威端的玩家修改 `count`，将其发送给所有玩家，其余客户端则应用收到的该玩家的更新。示例用到了 `Networking.SendMessage`、`Networking.OnReceiveMessage`、`BufferWriter` 和 `BufferReader`，并在权威端离开时完成交接。脚本面向世界编写。

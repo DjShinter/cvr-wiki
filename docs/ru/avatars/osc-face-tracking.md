@@ -1,9 +1,9 @@
 ---
 title: "Отслеживание мимики через OSC"
-description: "Передача мимики аватару через OSC: числа с плавающей точкой по адресу /avatar/parameters для Animator и отслеживания мимики, имена параметров глаз и Unified Expressions, префикс v2/, тайм-аут, OSCQuery и порядок байтов блока данных мимики."
+description: "Мимика аватара через OSC: значения float по /avatar/parameters, имена для глаз и Unified Expressions, префикс v2/, OSCQuery, двоичный блок данных мимики."
 tags: [avatars, osc, face-tracking, animator]
 source: "ABI_RC.Systems.OSC.Modules.OSCAvatarModule (Assembly-CSharp.dll)"
-sourceHash: "035d3e909d4f"
+sourceHash: "02034ee2f5f5"
 ---
 
 Приложения для отслеживания мимики на компьютере могут управлять лицом аватара через OSC двумя способами: отправлять отдельные числа с плавающей точкой по адресу `/avatar/parameters/<Name>` или единый двоичный блок из 102 байтов по адресу `/tracking/face/v1`. Если выбран модуль отслеживания мимики OSC, игра принимает данные в обоих форматах, а компоненты [CVR Face Tracking](/cck/components/cvr-face-tracking) воспроизводят мимику на аватаре. Здесь приведены имена параметров и порядок байтов. Порты и остальные возможности протокола описаны на странице [OSC](/avatars/osc/).

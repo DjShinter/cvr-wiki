@@ -1,8 +1,8 @@
 ---
 title: Performances
-description: "Optimisation des scripts WASM de CVR : coût des appels au jeu, mise en cache et appels groupés, maîtrise des allocations et des événements exécutés à chaque image, mesure des performances."
+description: "Performances WASM dans ChilloutVR : coût des appels au jeu, mise en cache, appels groupés, allocations par image à éviter et mesures."
 tags: [wasm, performance]
-sourceHash: "2e989ce0f2f9"
+sourceHash: "adf1ab8b0383"
 ---
 
 Les opérations en C# standard à l’intérieur d’un script sont rapides. Chaque appel à Unity ou à CVR prend du temps. Pour réduire ce coût, mettez en cache les valeurs récupérées, privilégiez les appels qui effectuent plusieurs opérations à la fois et évitez les allocations dans le code exécuté à chaque image. Toutes ces opérations sont décomptées du budget de temps décrit dans la page [Limites](limits.md#compute-budget).

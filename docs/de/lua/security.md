@@ -1,6 +1,6 @@
 ---
 title: "Sicherheitshinweise für Lua-Skripte"
-description: "Bedrohungsmodell und Entwurfsregeln für Lua-Skripte in ChilloutVR. Clientdaten gelten als manipulierbar, Geltungsbereiche bleiben klein und Geheimnisse gehören nicht ins Skript."
+description: "Bedrohungsmodell und Entwurfsregeln für ChilloutVR-Lua-Skripte: Clients nie vertrauen, Geltungsbereiche klein halten und keine Geheimnisse ausliefern."
 tags: [lua, security]
 sourceHash: "12e5c9537102"
 ---

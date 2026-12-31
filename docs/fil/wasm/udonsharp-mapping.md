@@ -1,6 +1,6 @@
 ---
 title: Pagtutugma ng mga feature ng UdonSharp at CVR WASM
-description: "Reperensiya sa pag-port para sa mga creator ng VRChat, na nagpapakita ng katumbas sa CVR WASM ng mga base class, event, networking, ownership at input ng UdonSharp."
+description: "Reperensiya sa pag-port para sa mga creator ng VRChat: katumbas ng UdonSharp base class, event, networking, ownership at input sa CVR WASM."
 tags: [wasm, udonsharp, porting, mapping]
 sourceHash: "14198d6f7af2"
 ---

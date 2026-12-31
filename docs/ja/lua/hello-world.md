@@ -1,6 +1,6 @@
 ---
 title: "Lua の Hello World"
-description: "スポーン時に「Hello, world!」と出力する初めての ChilloutVR Lua スクリプトを作り、プロップをアップロードしてゲーム内で出力を確認します。Lua の基本用語も学べます。"
+description: "プロップで「Hello, world!」を出力する初の Lua スクリプトを作成し、アップロードしてゲーム内で出力を確認しながら基本用語を学びます。"
 tags: [lua, tutorial]
 sourceHash: "2d783b45639c"
 ---

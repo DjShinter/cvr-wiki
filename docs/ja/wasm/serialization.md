@@ -1,9 +1,9 @@
 ---
 title: シリアライズ
-description: ChilloutVR の WASM スクリプトのフィールドに反映される Inspector の設定値、対応する型と属性、オブジェクトやアセットへの参照、UnityEvent フィールド、保存されないデータを説明します。
+description: "WASM フィールドに反映される Inspector の値、対応型、オブジェクトとアセットの参照、UnityEvent フィールド、保存されない値を解説します。"
 tags: [wasm, serialization]
 source: "WasmScripting.WasmSerializedAttribute (Assembly-CSharp.dll)"
-sourceHash: "962b1ae39cb3"
+sourceHash: "5145a39ff112"
 ---
 
 Unity の Inspector でスクリプトに設定した値はビルド時に保存され、コンテンツを読み込む際に、ゲームが `Awake` より前にフィールドの値を復元します。シリアライズは、このようにエディターで設定した値をゲームに引き継ぐための仕組みです。スクリプトが実行中に変更した値は保存されず、読み込むたびに Inspector の設定値から開始します。次回の訪問までデータを保持するには、ワールドスクリプトで [ファイルストレージ](file-storage.md) を使って書き込む必要があります。

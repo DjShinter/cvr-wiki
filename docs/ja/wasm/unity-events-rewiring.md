@@ -1,9 +1,9 @@
 ---
 title: UnityEvent からのスクリプトの呼び出し
-description: ChilloutVR の WASM スクリプトのメソッドを UI の Button、Toggle、Slider、入力フィールド、CVR Interactable などの UnityEvent から呼び出す方法と、対応する引数の型、呼び出しても何も起きない場合の調べ方を解説します。
+description: "Button、Toggle、Slider、CVR Interactable 等の UnityEvent から WASM メソッド呼び出し、引数型、デバッグです。"
 tags: [wasm, unity-events]
 source: "WasmScripting.ExternallyVisibleAttribute (Assembly-CSharp.dll)"
-sourceHash: "48e545845276"
+sourceHash: "817bbde9f529"
 ---
 
 ワールドやプロップでは、通常の Unity スクリプトと同じように、Inspector で UI の `Button`、`Toggle`、`Slider`、`Dropdown`、入力フィールド、CVR Interactable など、UnityEvent を持つコンポーネントからスクリプトのメソッドを呼び出すように設定できます。メソッドは `public` とし、`[ExternallyVisible]` 属性を付けます。引数はなし、または `int`、`float`、`string`、`bool`、`UnityEngine.Object` のいずれか 1 つです。アニメーションイベントから直接呼び出すことはできません（[呼び出し元](#where-the-call-can-come-from)を参照）。

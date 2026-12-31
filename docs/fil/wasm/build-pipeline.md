@@ -1,9 +1,9 @@
 ---
 title: Pag-build
-description: "Mga nangyayari sa mga WASM script ng ChilloutVR kapag pinindot ang Build & Test o Build & Upload, mga tool na ini-install sa unang build, lokasyon at pagbasa ng mga error sa build, mga build na Debug at Release, at ang CCK Wasm Project Descriptor."
+description: "Sa Build & Test o Build & Upload ng WASM script: ini-install sa unang build, pagbasa ng build error, at mga Debug at Release build."
 tags: [wasm, build]
 source: "WasmBuildUtility (Assembly-CSharp-Editor.dll)"
-sourceHash: "d00b8bed260a"
+sourceHash: "6bd203f7a9c0"
 ---
 
 Kino-compile ang mga script sa tuwing nagbi-build ng world, prop o avatar gamit ang CCK, sa Build & Test man o Build & Upload sa control panel ng CCK. Ipinaliliwanag dito kung ano ang ginagawa ng build sa mga script, ano ang ini-install sa unang build, paano basahin ang mga error kapag nabigo ang build at ano ang mga setting sa CCK Wasm Project Descriptor.

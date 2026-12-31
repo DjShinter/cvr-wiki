@@ -1,6 +1,6 @@
 ---
 title: Eksempler fra ChilloutVR-fellesskapet
-description: WASM-prosjekter som innholdsskapere i CVR har delt, med beskrivelser av hva de demonstrerer og hvilke endringer som trengs for å bygge dem med gjeldende CCK.
+description: "WASM-prosjekter delt av innholdsskapere i CVR, hva hvert prosjekt viser, og hvilke endringer som trengs for å bygge med gjeldende CCK."
 tags: [wasm, examples, community]
 sourceHash: "452207720110"
 ---

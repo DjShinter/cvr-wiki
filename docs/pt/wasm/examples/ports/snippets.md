@@ -1,6 +1,6 @@
 ---
 title: Exemplos de UdonSharp adaptados para CVR WASM
-description: "Seis exemplos curtos da documentação do VRChat em UdonSharp e suas adaptações para o CVR WASM, desde um cubo giratório até a comunicação entre comportamentos."
+description: "Seis exemplos curtos em UdonSharp da documentação do VRChat e suas adaptações para CVR WASM, de um cubo giratório à comunicação entre comportamentos."
 tags: [wasm, ports, udonsharp, quickref]
 source: docs/examples/ports/Snippets
 sourceHash: "cafdcfa439c0"

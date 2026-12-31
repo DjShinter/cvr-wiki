@@ -1,9 +1,9 @@
 ---
 title: "Hændelser"
-description: "De funktioner, spillet kalder i et Lua-script i ChilloutVR: Unity-hændelser og spilhændelser, deres kørsel og tidsgrænser, og hvad der sker ved fejl."
+description: "Funktioner, ChilloutVR kalder i Lua-scripts: Unity-hændelser og spilhændelser, kørselstidspunkter, tidsgrænser og følgerne af fejl."
 tags: [lua, api, events]
 source: "ABI.CCK.Components.CVRLuaClientBehaviour (Assembly-CSharp.dll)"
-sourceHash: "daa88b16b4de"
+sourceHash: "0a7d68525a41"
 ---
 
 Definér en global funktion med hændelsens navn for at håndtere den. Spillet kalder så funktionen. Hændelserne er opdelt i to grupper. Unity-hændelser som `Start`, `Update` og kollisions- og triggercallbacks kommer fra selve komponenten `CVR Lua ClientBehaviour`. Spilhændelserne vedrører spillere, avatarer, props, forbindelsen til instansen og skift mellem VR og skrivebordstilstand.

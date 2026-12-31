@@ -1,9 +1,9 @@
 ---
 title: "Strumienie parametrów"
-description: "Wszystkie typy strumieni CVR Parameter Stream wraz z numerami zapisywanymi przez CCK, źródłami i zakresami wartości, trybami zapisu oraz działaniem strumienia na avatarze."
+description: "Wszystkie typy CVR Parameter Stream: zapisywane numery, źródła i zakresy odczytywanych wartości, tryby zapisu i działanie strumienia na avatarze."
 tags: [avatars, animator, parameter-stream, runtime]
 source: "ABI.CCK.Components.CVRParameterStreamEntry (Assembly-CSharp.dll)"
-sourceHash: "b1f0f46ba12b"
+sourceHash: "add4fa130a4f"
 ---
 
 Komponent [CVR Parameter Stream](/cck/components/cvr-parameter-stream) przekazuje bieżące dane z gry, takie jak czas, stan wyciszenia mikrofonu, ping czy prędkość obiektu z komponentem Rigidbody, do parametrów komponentu Animator bez użycia skryptów. Na tej stronie zestawiono wszystkie typy strumieni wraz z numerami zapisywanymi przez CCK, źródłami i zakresami wartości, a następnie tryby zapisu. Dokumentacja komponentu opisuje jego pola, warunki aktualizacji oraz dodatkowe komponenty wymagane przez poszczególne kategorie strumieni.

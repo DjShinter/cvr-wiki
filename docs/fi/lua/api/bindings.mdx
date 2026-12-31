@@ -1,9 +1,9 @@
 ---
 title: "Sidontaluettelo"
-description: "Unityn ja ChilloutVR:n tyypit Luassa, require-moduulit, arvotyypit, objektien luominen, komponenttien haku sekä System-, CVR- ja TextMeshPro-moduulit."
+description: "Unityn ja ChilloutVR:n tyypit Luassa: require-moduulit, arvotyypit, komponenttien haku sekä System-, CVR- ja TextMeshPro-moduulit."
 tags: [lua, api, bindings, reference]
 source: "ABI.Scripting.CVRSTL.Client.LuaScriptFactory (Assembly-CSharp.dll)"
-sourceHash: "b3ef7d43dc7a"
+sourceHash: "5a065ae43a06"
 ---
 
 Lua-skripti voi käyttää vain pelin sen käyttöön antamia tyyppejä ja jäseniä. Pelin rajapinnat, kuten `PlayerAPI` ja `Storage`, ovat jokaisen skriptin käytettävissä [globaaleina muuttujina](./globals). Unityn tyypit, CCK-komponentit ja eräät pelin omat tyypit tulevat moduuleista, jotka ladataan `require`-kutsulla. Skripti ei voi käyttää tyyppiä tai jäsentä, jota ei ole lueteltu Lua-sidontojen joukossa, vaikka se olisi Unityssa käytettävissä.

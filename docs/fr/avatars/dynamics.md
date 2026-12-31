@@ -1,9 +1,9 @@
 ---
 title: "Simulation des mouvements secondaires : Dynamic Bones, Magica Cloth et vent"
-description: "Simulation des mouvements secondaires des avatars et des props dans la version actuelle du jeu : Dynamic Bones, Magica Cloth 1 et 2, collisions entre contenus, zones de vent, gravité synchronisée, réinitialisation après téléportation et filtres de contenu qui retirent ces éléments."
+description: "Dynamic Bones, Magica Cloth 1 et 2 et zones de vent des avatars et props dans ChilloutVR : collisions mutuelles, gravité réseau, téléportations et filtres."
 tags: [avatars, props, dynamics, magica-cloth, dynamic-bones, wind, runtime]
 source: "ABI_RC.Core.Player.CVRDynamicsManager (Assembly-CSharp.dll)"
-sourceHash: "f9a1d757d40c"
+sourceHash: "e823aa84bea6"
 ---
 
 Les mouvements secondaires regroupent tout ce qui oscille, rebondit ou ondule de manière autonome : cheveux, queues, oreilles, jupes et tissus. ChilloutVR les simule au moyen de trois systèmes, Dynamic Bones, Magica Cloth 1 et Magica Cloth 2. Après le chargement d’un avatar ou d’un prop, le jeu agit sur leurs réglages de masquage, gère les contacts avec les mains des autres joueurs, applique le vent et la gravité et retire certains éléments selon les filtres de contenu de l’observateur.

@@ -1,6 +1,6 @@
 ---
 title: Networked RPG
-description: A multi-player world RPG where the player with the lowest network id runs the party, and members gain XP, level up and see each other's stats through a synced snapshot.
+description: "A multiplayer world RPG where the player with the lowest network id runs the party, and members gain XP, level up and see each other's stats."
 tags: [wasm, examples, world, game, rpg, networking]
 source: docs/examples/world/NetworkedRpg.cs
 ---

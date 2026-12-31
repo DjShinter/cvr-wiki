@@ -1,6 +1,6 @@
 ---
 title: CVR:n syötteet
-description: "CVR.CVRInput-rajapinnasta voi lukea paikallisen pelaajan liike- ja katselusyötteet sekä painikkeiden tilan maailman, propin ja avatarin skripteissä. Maailmaskripti voi myös korvata syötteet."
+description: "CVR.CVRInput lukee paikallisen pelaajan liike- ja katselusyötteet ja painiketilat maailman, propin ja avatarin skripteissä. Maailmaskripti voi korvata ne."
 tags: [wasm, api, input]
 source: "CVR.CVRInput (Assembly-CSharp.dll)"
 sourceHash: "88d2cd075136"

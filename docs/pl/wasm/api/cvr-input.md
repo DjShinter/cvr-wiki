@@ -1,6 +1,6 @@
 ---
 title: Sterowanie w CVR
-description: "CVR.CVRInput pozwala skryptom światów, propów i avatarów odczytywać sygnały ruchu i rozglądania się oraz stan przycisków lokalnego gracza. Skrypty świata mogą także nadpisywać te wartości."
+description: "CVR.CVRInput odczytuje ruch, rozglądanie i stan przycisków lokalnego gracza w skryptach światów, propów i avatarów. Skrypt świata może je nadpisać."
 tags: [wasm, api, input]
 source: "CVR.CVRInput (Assembly-CSharp.dll)"
 sourceHash: "88d2cd075136"

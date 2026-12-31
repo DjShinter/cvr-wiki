@@ -1,9 +1,9 @@
 ---
 title: "Tillåtna komponenter"
-description: "Vilka komponenter från Unity, tredjepartspaket och CCK som tillåts på avatarer, props och i världar i den aktuella spelbuilden, vilka anrop från Unity-händelser och animationshändelser som behålls och vad som händer med resten."
+description: "Tillåtna Unity-, tredjeparts- och CCK-komponenter i ChilloutVR på avatarer, props och i världar, vilka Unity-händelseanrop som behålls och övrigas öde."
 tags: [cck, avatars, props, worlds, components, unity-events, reference]
 source: "ABI_RC.Core.Util.ContentFiltering.ContentProfiles (Assembly-CSharp.dll)"
-sourceHash: "d5c72fa6b23c"
+sourceHash: "0dc3fc3a954d"
 ---
 
 Spelet har en lista över tillåtna komponenttyper för varje innehållstyp och tar bort alla övriga när innehållet läses in. Listan kan förklara varför något fungerar i redigeraren men saknas i spelet, eller visa om en komponent som behövs för en prop eller avatar bara får användas i världar.

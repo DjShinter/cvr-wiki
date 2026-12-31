@@ -1,6 +1,6 @@
 ---
 title: Port ng OpenFlight
-description: Port sa CVR WASM ng OpenFlight ni Mattshark89 (VRChat Udon) na nagpapanatili sa logic ng flight mode at nag-aalis ng pag-angat sa pagaspas na nakabatay sa velocity ng kamay.
+description: "Port ng OpenFlight ni Mattshark89 (VRChat Udon) sa CVR WASM: pinapanatili ang logic ng flight mode at inaalis ang modelo ng pagaspas ayon sa hand velocity."
 tags: [wasm, ports, udonsharp]
 source: docs/examples/ports/OpenFlight/OpenFlight.cs
 sourceHash: "30be34ef9dd5"

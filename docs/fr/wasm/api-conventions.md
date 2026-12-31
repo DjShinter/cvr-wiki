@@ -1,8 +1,8 @@
 ---
 title: Conventions de l’API
-description: Organisation de l’API WASM de ChilloutVR, méthodes Get et Set des types CVR, propriétés des types Unity, espaces de noms à importer, copies de listes et API déplacées.
+description: "API WASM de ChilloutVR : méthodes Get et Set des types CVR, propriétés des types Unity, espaces de noms à importer et copies de listes."
 tags: [wasm, api, conventions]
-sourceHash: "2fd8e211de19"
+sourceHash: "e685847facf2"
 ---
 
 Les types CVR de l’API WASM utilisent des méthodes `Get` et `Set`, tandis que les types Unity conservent leurs propriétés habituelles. Cette page présente ces conventions, les espaces de noms à importer, quelques différences avec le comportement habituel du code Unity et les noms qui ont changé dans les versions récentes du CCK. L’API continue d’évoluer pendant la phase de test fermée. Consultez cette page lorsqu’un appel qui compilait auparavant ne compile plus.

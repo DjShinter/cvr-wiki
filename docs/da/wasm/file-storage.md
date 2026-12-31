@@ -1,9 +1,9 @@
 ---
 title: Fillager
-description: Gem data fra et verdensscript mellem besøg. Her finder du API'et, lagerkvoten og konsekvenserne af at overskride den, regler for filnavne, særregler i det nuværende klientbuild og filernes placering til brug ved test.
+description: "Gem data fra ChilloutVR-verdensscripts mellem besøg: API, lagerkvote og følgerne af fuldt lager, filnavneregler og placering af testfiler."
 tags: [wasm, storage]
 source: "WasmScripting.FileStorageManager (Assembly-CSharp.dll)"
-sourceHash: "7033cfb34f2f"
+sourceHash: "1fc588844907"
 ---
 
 Med `FileStorage` kan et verdensscript gemme filer på spillerens computer og læse dem igen ved et senere besøg, f.eks. til gemte spil, indstillinger eller pointrekorder. Funktionen er kun tilgængelig i verdensscripts, når spilleren har givet tilladelse, og inden for den valgte kvote. Hver spiller har sin egen kopi af filerne på sin egen computer. Lageret deles eller synkroniseres ikke, så send de data, andre spillere skal bruge, via [Netværk](networking.md).

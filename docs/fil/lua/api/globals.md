@@ -1,9 +1,9 @@
 ---
 title: "Mga Global"
-description: "Lahat ng global na magagamit sa simula ng isang Lua script sa ChilloutVR, kasama ang require, mga helper function, context flag, sariling mga object ng script, Bound Objects, mga API ng laro at standard library."
+description: "Lahat ng global sa simula ng Lua script sa ChilloutVR: require, helper function, context flag, Bound Objects, mga API ng laro at standard library."
 tags: [lua, api, globals]
 source: "ABI.Scripting.CVRSTL.Client.LuaScriptFactory (Assembly-CSharp.dll)"
-sourceHash: "abab6e93d630"
+sourceHash: "8d13ebf7a767"
 ---
 
 Iisang hanay ng mga global ang magagamit sa simula ng bawat script. Kasama rito ang `require`, mga helper na `cast`, `typeof` at `IsValid`, mga flag na nagsasaad kung saan tumatakbo ang script, sariling `gameObject`, `transform`, `BoundObjects` at `Script` ng script, lokal na pagpapanatili ng data sa pagitan ng mga session gamit ang `Storage`, at anim na API object ng laro. Huwag gamitin ang mga pangalan ng mga ito para sa ibang variable ng script. Mula sa `require(...)` ang lahat ng iba pa.

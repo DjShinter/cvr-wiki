@@ -1,6 +1,6 @@
 ---
 title: "Afhandeling van spelgebeurtenissen"
-description: "Een script dat gebeurtenissen rond instanties, spelers en avatars naar het logbestand schrijft en bij avatars en props controleert of de lokale speler de eigenaar is."
+description: "Script dat instantie-, speler- en avatargebeurtenissen logt, met een controle voor kopieën van avatars en props."
 tags: [lua, recipes]
 sourceHash: "a15a9061795c"
 ---

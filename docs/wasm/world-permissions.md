@@ -1,6 +1,6 @@
 ---
 title: World Permissions
-description: Ask the player for a world script's optional capabilities (real user IDs, file storage and its quota, reading their own files), what the player sees, and how your script learns and handles the answer.
+description: "Ask the player for a world script's optional capabilities (real user IDs, file storage, their own files), what they see and how to handle the answer."
 tags: [wasm, permissions, world]
 source: "WasmScripting.WorldPermissionsManager (Assembly-CSharp.dll)"
 ---

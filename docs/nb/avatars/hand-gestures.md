@@ -1,9 +1,9 @@
 ---
 title: "Håndbevegelser"
-description: "Verdiene spillet skriver til GestureLeft og GestureRight, hvordan de ulike VR-kontrollerne og styring i skrivebordsmodus og med spillkontroller gir disse verdiene, og hvordan en Lookalike viser hendene dine."
+description: "ChilloutVR-verdiene i GestureLeft og GestureRight fra ulike VR-kontrollere, skrivebordsmodus og spillkontrollere, og håndvisning på Lookalikes."
 tags: [avatars, animator, gestures, input]
 source: "ABI_RC.Systems.InputManagement.XR.CVRXRModule (Assembly-CSharp.dll)"
-sourceHash: "f4b47bdb845b"
+sourceHash: "51173e6f70c1"
 ---
 
 Spillet skriver håndbevegelsen for hver hånd til henholdsvis `GestureLeft` og `GestureRight` som et flyttall fra `-1` til `6`. Verdien `-1` betyr åpen hånd, `0` betyr nøytral hånd, og verdiene fra `0` til `1` angir en analog knyttneve. Fra `2` til `6` følger tommel opp, pistoltegn, peking med pekefingeren, V-tegn og rock and roll. Hvilke knapper eller grader av fingerbøy som gir de ulike verdiene, avhenger av kontrollertypen.

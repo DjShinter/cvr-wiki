@@ -1,9 +1,9 @@
 ---
 title: 限制
-description: CVR WASM 脚本的执行时间、内存、存储和带宽额度，超限后的表现，游戏会限制或拒绝的 Unity 调用，以及如何避免超限。
+description: "ChilloutVR WASM 脚本的时间、内存、存储和带宽额度，超限后的表现，以及受限或被拒绝的 Unity 调用。"
 tags: [wasm, limits]
 source: "WasmScripting.WasmVM (Assembly-CSharp.dll)"
-sourceHash: "1eb92271faed"
+sourceHash: "10ec856e43ee"
 ---
 
 所有脚本都受到几类限制，包括每次调用脚本代码的时间额度、对风险较高的 Unity 调用实施的保护机制、每个世界的存储配额，以及每份内容的网络发送预算。本页列出具体的限制值、超限后的表现及避免超限的方法。

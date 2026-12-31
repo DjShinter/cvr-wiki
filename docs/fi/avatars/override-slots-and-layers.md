@@ -1,9 +1,9 @@
 ---
 title: "Korvauspaikat ja tasot"
-description: "Eleanimaatioiden, vaihtovalintojen, istumisanimaatioiden ja taistelun kuolema-animaation leikkeiden nimet (Emote1 ... Emote8, ToggleDefault ... ToggleState7, LocSitting), niiden nimeäminen Quick Menussa ja neljä pelin käyttämää Animator-tasoa."
+description: "Pelin korvaamat ele-, vaihtovalinta-, istumis- ja taistelun kuolemaleikkeet (Emote1 ... Emote8, ToggleDefault, LocSitting) sekä Animator-tasot."
 tags: [avatars, animator, emotes, layers]
 source: "ABI_RC.Core.Util.AnimatorManager.AvatarAnimatorManager (Assembly-CSharp.dll)"
-sourceHash: "b9ef3ab8401c"
+sourceHash: "78ce6c0ae1ce"
 ---
 
 Eleanimaatiot, kahdeksan vaihtovalinnan tilaa, istumisanimaatiot ja taistelun kuolema-animaatio toimivat vaihtamalla animaatioleikkeitä [CVR Avatar](/cck/components/cvr-avatar) -komponentin Animation Overrides -kenttään määritetyssä ohjaimessa. Peli etsii kunkin korvauspaikan leikkeen nimen perusteella siitä ohjaimesta, johon korvaava ohjain perustuu. Paikka toimii siis vain, jos pohjana olevassa ohjaimessa on täsmälleen samanniminen leike. CCK:n oletusohjaimessa `AvatarAnimator` on kaikki nämä leikkeet.

@@ -1,9 +1,9 @@
 ---
 title: WASM 스크립트 실행 방식
-description: ChilloutVR WASM 스크립트의 실행 환경과 스크립트 간에 공유하는 데이터, 오브젝트 참조가 핸들인 이유, 호출별 연산 한도와 예외 발생 시 동작을 설명합니다.
+description: "ChilloutVR WASM의 실행 환경, 스크립트 간 공유 대상, 오브젝트 참조가 핸들인 이유, 호출별 시간 한도와 예외를 설명합니다."
 tags: [wasm, architecture]
 source: "WasmScripting.WasmVM (Assembly-CSharp.dll)"
-sourceHash: "9c9543a3a044"
+sourceHash: "a2be016b7f87"
 ---
 
 월드, 프롭, 아바타를 빌드하면 CCK는 해당 콘텐츠의 모든 스크립트를 하나의 WebAssembly 모듈로 컴파일하고, 게임은 콘텐츠와 함께 모듈을 샌드박스에서 실행합니다. 스크립트 간에 무엇을 공유하고 어디까지 접근할 수 있는지, 오브젝트 참조가 일반 Unity와 어떻게 다른지, 호출에 허용되는 시간과 예외 발생 시 게임의 동작을 설명합니다.

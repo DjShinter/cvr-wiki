@@ -1,9 +1,9 @@
 ---
 title: "Escrita de parâmetros"
-description: "Todas as formas de alterar os parâmetros do Animator de um avatar em tempo de execução (menu Advanced Settings, perfis, OSC, gatilhos, fluxos de parâmetros, drivers de animação, Lua e WASM), quais alterações chegam aos outros jogadores e as regras em comum."
+description: "Parâmetros do Animator em tempo de execução: alterações via menu Advanced Settings, OSC, gatilhos, fluxos, Lua e WASM e quais são sincronizadas."
 tags: [avatars, animator, runtime, scripting]
 source: "ABI_RC.Core.Player.PlayerSetup (Assembly-CSharp.dll)"
-sourceHash: "7685783d392e"
+sourceHash: "d9a181474632"
 ---
 
 Os parâmetros do Animator de um avatar podem mudar por meio do menu Advanced Settings, de aplicativos OSC, de componentes do CCK presentes no avatar e de scripts. A visibilidade da alteração para os outros jogadores depende do mecanismo de escrita e do próprio parâmetro. Consulte esta página quando um valor mudar apenas na tela de quem usa o avatar ou quando uma escrita parecer não surtir efeito.

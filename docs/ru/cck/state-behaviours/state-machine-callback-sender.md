@@ -1,6 +1,6 @@
 ---
 title: "StateMachineCallbackSender"
-description: "Поведение состояния, которое передаёт события входа в состояние Animator и выхода из него компоненту CVR Interactable или скрипту Lua, найденному по пути относительно Animator."
+description: "Поведение состояния передаёт события входа и выхода Animator компоненту CVR Interactable или скрипту Lua, найденному по пути относительно Animator."
 tags: [cck, animator, state-behaviours, interactable, lua]
 source: "ABI.CCK.Components.StateMachineCallbackSender (Assembly-CSharp.dll)"
 sourceHash: "2a08e3e5b993"

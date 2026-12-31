@@ -1,9 +1,9 @@
 ---
 title: "Face-Tracking per OSC"
-description: "Übertragung von Face-Tracking-Daten per OSC an den Avatar: Float-Werte unter /avatar/parameters für Animator und Face-Tracking, erkannte Parameter für Augen und Unified Expressions, das Präfix v2/, das Zeitlimit für den Datenempfang, OSCQuery und die Byte-Reihenfolge des Face-Tracking-Blobs."
+description: "OSC-Face-Tracking am Avatar: Floats unter /avatar/parameters, Namen für Augen und Unified Expressions, Präfix v2/, OSCQuery und Face-Tracking-Blob."
 tags: [avatars, osc, face-tracking, animator]
 source: "ABI_RC.Systems.OSC.Modules.OSCAvatarModule (Assembly-CSharp.dll)"
-sourceHash: "035d3e909d4f"
+sourceHash: "02034ee2f5f5"
 ---
 
 Face-Tracking-Anwendungen auf dem PC können das Gesicht des Avatars auf zwei Arten per OSC steuern: über einzelne Float-Werte unter `/avatar/parameters/<Name>` oder über einen 102 Byte großen Blob unter `/tracking/face/v1`. Wenn OSC als Face-Tracking-Modul ausgewählt ist, verarbeitet das Spiel beide Formate. Die Komponenten [CVR Face Tracking](/cck/components/cvr-face-tracking) des Avatars setzen die Daten in sichtbare Gesichtsausdrücke um. Die Parameternamen und die Byte-Reihenfolge sind hier aufgeführt. Angaben zu den Ports und den übrigen OSC-Adressen stehen unter [OSC](/avatars/osc/).

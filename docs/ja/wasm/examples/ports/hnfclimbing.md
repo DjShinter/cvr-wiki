@@ -1,6 +1,6 @@
 ---
 title: HnFClimbing の移植
-description: HeroesNFools による VRChat Udon 版 HnFClimbing の CVR WASM 移植例です。CVRInput のグリップ軸と頭の視点を使い、壁をつかんで登る動作を実装します。
+description: "HeroesNFools の HnFClimbing（VRChat Udon）の CVR WASM 移植で、CVRInput のグリップ軸と頭の視点で登ります。"
 tags: [wasm, ports, udonsharp]
 source: docs/examples/ports/HnFClimbing/HnFClimbing.cs
 sourceHash: "6dd076a053da"

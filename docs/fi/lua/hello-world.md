@@ -1,6 +1,6 @@
 ---
 title: "Ensimmäinen Lua-skripti"
-description: "Ensimmäisen ChilloutVR:n Lua-skriptin kirjoittaminen, lähettäminen ja testaaminen pelissä propilla, joka tulostaa viestin \"Hello, world!\", sekä skriptauksen peruskäsitteet."
+description: "Kirjoita ja lähetä ensimmäinen ChilloutVR:n Lua-skripti, joka tulostaa propista \"Hello, world!\". Etsi tuloste pelistä ja tutustu peruskäsitteisiin."
 tags: [lua, tutorial]
 sourceHash: "2d783b45639c"
 ---

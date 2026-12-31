@@ -1,9 +1,9 @@
 ---
 title: WASM スクリプトの作成
-description: ChilloutVR の WASM スクリプトの書き方、クラスの定義規則、スクリプト間の参照と呼び出し、実行時の追加、プリプロセッサー定義、利用できない C# と Unity の機能を解説します。
+description: "ChilloutVR WASM スクリプトの書き方を解説します。クラスの規則、スクリプト間の呼び出し、実行時の追加、使えない C# の機能。"
 tags: [wasm, authoring]
 source: "WasmScripting.WasmBehaviour (Assembly-CSharp.dll)"
-sourceHash: "1f767d644438"
+sourceHash: "9c23dab2c3fb"
 ---
 
 WASM スクリプトは、`WasmBehaviour` を継承する C# クラスです。ワールド、プロップ、アバター内のオブジェクトにコンポーネントとして追加します。基本的な書き方は Unity の `MonoBehaviour` と同じですが、サンドボックス内で動作するモジュールにコンパイルするため、いくつかの規則があります。このページでは、その規則と複数のスクリプトを連携させる方法を説明します。

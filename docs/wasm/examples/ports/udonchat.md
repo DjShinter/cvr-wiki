@@ -1,6 +1,6 @@
 ---
 title: UdonChat port
-description: A port of UdonChat's core controller and event handler to CVR WASM, with direct method calls and explicit networking in place of the string-dispatch EventReceiver.
+description: "A port of UdonChat's controller and event handler to ChilloutVR WASM, with direct method calls and explicit networking in place of string dispatch."
 tags: [wasm, ports, udonsharp]
 source: docs/examples/ports/UdonChat/ChatController.cs
 ---

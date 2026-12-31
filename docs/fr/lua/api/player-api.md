@@ -1,6 +1,6 @@
 ---
 title: "PlayerAPI"
-description: "La variable globale PlayerAPI et les objets Player donnent accès aux listes de joueurs, aux paramètres de base de leur Animator, à leurs positions et aux commandes de déplacement, de téléportation et de cinématique inverse du joueur local."
+description: "PlayerAPI et Player : listes de joueurs, paramètres de base de l’Animator, positions, contrôle du déplacement, téléportation et IK du joueur local."
 tags: [lua, api, player]
 source: "ABI_RC.API.Player (Assembly-CSharp.dll)"
 sourceHash: "f0df5179cb61"

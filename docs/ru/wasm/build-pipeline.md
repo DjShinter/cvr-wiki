@@ -1,9 +1,9 @@
 ---
 title: Сборка
-description: Что происходит со скриптами WASM для ChilloutVR при нажатии Build & Test или Build & Upload, какие инструменты устанавливаются при первой сборке, где найти и как читать ошибки сборки, конфигурации Debug и Release и компонент CCK Wasm Project Descriptor.
+description: "Сборка WASM через Build & Test или Build & Upload: что устанавливается при первой сборке, чтение ошибок, конфигурации Debug и Release."
 tags: [wasm, build]
 source: "WasmBuildUtility (Assembly-CSharp-Editor.dll)"
-sourceHash: "d00b8bed260a"
+sourceHash: "6bd203f7a9c0"
 ---
 
 CCK компилирует скрипты при каждой сборке мира, предмета или аватара, независимо от того, какая кнопка нажата на панели управления CCK, Build & Test или Build & Upload. Здесь описано, что происходит со скриптами при сборке, какие инструменты нужны, как разобраться в ошибках и какие настройки есть в компоненте CCK Wasm Project Descriptor.

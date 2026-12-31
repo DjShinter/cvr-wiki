@@ -1,6 +1,6 @@
 ---
 title: 컴파일러 오류와 디버깅
-description: ChilloutVR WASM 스크립트에서 발생하는 문제를 검증기의 진단 ID, Unity 빌드 오류, 게임 로그를 통해 찾아 해결하는 방법입니다.
+description: "ChilloutVR WASM 스크립트 오류와 추적 방법을 검증기 ID, Unity 빌드 오류, 게임 로그 줄까지 설명합니다."
 tags: [wasm, troubleshooting, validator, debugging, ai]
 source: "WasmScripting.WasmVM (Assembly-CSharp.dll)"
 sourceHash: "a4d470851bbd"

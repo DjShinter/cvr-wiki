@@ -1,8 +1,8 @@
 ---
 title: Saklaw ng UnityEngine
-description: Pag-andar ng Unity API sa mga WASM script ng ChilloutVR, mga type at member na para lamang sa world script, mga limitasyon sa kaligtasan para sa texture, shader, physics at audio, mga nire-reset kapag na-unload ang world, at mga pangalan sa Unity 2022 na kailangang gamitin.
+description: "Unity API sa WASM script sa ChilloutVR: mga member para lang sa world, safety limit sa texture, shader, physics at audio, at mga pangalan sa Unity 2022."
 tags: [wasm, api, unity]
-sourceHash: "11708eeb6cd0"
+sourceHash: "0dd4bb909fad"
 ---
 
 Ginagamit ng script ang karaniwang Unity API: `UnityEngine`, `UnityEngine.UI`, `TMPro`, `UnityEngine.AI`, `Unity.AI.Navigation`, `UnityEngine.Animations`, `UnityEngine.Rendering`, `UnityEngine.Playables` at `UnityEngine.EventSystems`. Karamihan dito ay gumagana gaya sa Unity. Inilalarawan sa pahinang ito ang mga pagkakaiba: kung kaninong mga object ang puwedeng baguhin, kung ano ang para lamang sa world script, ang mga limitasyon ng laro sa ilang tawag at ang mga lumang pangalan sa Unity na kailangang gamitin. Nakalista sa [Saklaw ng mga Binding](bindings-surface.mdx) ang bawat naka-bind na member, at may sariling pahina ang bawat type sa [Reperensiya ng mga type](/wasm/api/types/).

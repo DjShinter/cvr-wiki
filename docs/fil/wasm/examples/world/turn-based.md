@@ -1,6 +1,6 @@
 ---
 title: Larong turn-based
-description: Tic-tac-toe para sa dalawang manlalaro sa isang world, kung saan ang may awtoridad, ang manlalarong may pinakamababang network ID, ang sumusuri sa bawat galaw at nagbo-broadcast ng board.
+description: "Tic-tac-toe sa world para sa 2 manlalaro: may awtoridad ang may pinakamababang network ID, nagva-validate ng bawat galaw at nagbo-broadcast ng board."
 tags: [wasm, examples, world, game, turn-based, networking]
 source: docs/examples/world/TurnBasedGame.cs
 sourceHash: "3803cce71134"

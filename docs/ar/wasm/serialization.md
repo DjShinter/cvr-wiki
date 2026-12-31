@@ -1,9 +1,9 @@
 ---
 title: التسلسل
-description: قيم لوحة Inspector التي تصل إلى حقول نص WASM في ChilloutVR، والأنواع والسمات المدعومة، ومراجع الكائنات والأصول، وحقول UnityEvent، والبيانات التي لا تُحفَظ.
+description: "قيم لوحة Inspector التي تصل إلى حقول نص WASM في ChilloutVR: الأنواع المدعومة ومراجع الكائنات والأصول وحقول UnityEvent وما لا يُحفظ."
 tags: [wasm, serialization]
 source: "WasmScripting.WasmSerializedAttribute (Assembly-CSharp.dll)"
-sourceHash: "962b1ae39cb3"
+sourceHash: "5145a39ff112"
 ---
 
 تُحفَظ قيم النص البرمجي المضبوطة في لوحة Inspector في Unity وقت البناء، وتعيد اللعبة وضعها في الحقول عند تحميل المحتوى، قبل تنفيذ `Awake`. تقتصر وظيفة التسلسل على نقل قيم المحرّر إلى اللعبة. فلا تُحفَظ أي تغييرات يجريها النص أثناء تشغيله، ويبدأ كل تحميل من جديد بقيم لوحة Inspector. وللاحتفاظ بالبيانات بين الزيارات، يجب أن يكتبها نص برمجي في العالم باستخدام [تخزين الملفات](file-storage.md).

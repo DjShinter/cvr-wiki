@@ -1,6 +1,6 @@
 ---
 title: "BodyControl"
-description: "Tilatoiminto, joka ottaa paikallisen pelaajan pään, lantion, käsivarsien, jalkojen ja liikkumisen IK:n käyttöön tai pois käytöstä Animatorin tilaan siirryttäessä tai siitä poistuttaessa."
+description: "Tilatoiminto kytkee paikallisen pelaajan pään, lantion, käsivarsien, jalkojen ja liikkumisen IK:n päälle tai pois Animator-tilan alkaessa tai päättyessä."
 tags: [cck, animator, state-behaviours, ik, avatars]
 source: "ABI.CCK.Components.BodyControl (Assembly-CSharp.dll)"
 sourceHash: "8a8d6f8807b1"

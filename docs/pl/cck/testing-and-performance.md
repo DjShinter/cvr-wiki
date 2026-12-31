@@ -1,9 +1,9 @@
 ---
 title: "Narzędzia do testowania i pomiaru wydajności"
-description: "Narzędzia gry do testowania i optymalizacji zawartości: Shader Performance Viewer, tryb awaryjny dla zawartości bez SPI, MockHMD, gizma w grze, logi, lokalna zawartość testowa, podgląd modelu Lookalike, propy offline i przydatne opcje uruchamiania."
+description: "Testy i optymalizacja zawartości ChilloutVR w grze: Shader Performance Viewer, MockHMD, gizma w grze, logi, lokalna zawartość testowa i opcje uruchamiania."
 tags: [cck, testing, performance, debugging, shaders]
 source: "ABI_RC.Systems.ShaderPerformanceViewer.ShaderPerformanceViewer (Assembly-CSharp.dll)"
-sourceHash: "6a4b05ab0bc3"
+sourceHash: "fa7963942af6"
 ---
 
 ChilloutVR udostępnia kilka narzędzi, które pozwalają sprawdzić zawartość bezpośrednio w grze, poza edytorem Unity. Dokumentacja opisuje dostęp do narzędzi i wyświetlane przez nie informacje, wpisy w logach wyjaśniające, co dzieje się z zawartością, oraz to, co podczas testów widzą inni gracze.

@@ -1,9 +1,9 @@
 ---
 title: 제한
-description: CVR WASM 스크립트에 허용되는 실행 시간, 메모리, 저장 용량, 대역폭과 한도 초과 시 동작, 게임이 값을 제한하거나 거부하는 Unity 호출, 한도 내에서 스크립트를 실행하는 방법을 설명합니다.
+description: "ChilloutVR WASM의 실행 시간, 메모리, 저장 용량, 대역폭 한도와 초과 시 동작, 값이 제한되거나 거부되는 Unity 호출입니다."
 tags: [wasm, limits]
 source: "WasmScripting.WasmVM (Assembly-CSharp.dll)"
-sourceHash: "1eb92271faed"
+sourceHash: "10ec856e43ee"
 ---
 
 모든 스크립트에는 코드 호출마다 쓸 수 있는 실행 시간이 정해져 있으며, 위험성이 비교적 높은 Unity 호출에는 가드가 적용됩니다. 저장 용량은 월드별로, 네트워크 전송량은 콘텐츠별로 제한됩니다. 각 한도의 수치와 초과 시 나타나는 현상, 한도를 지키는 방법을 알아봅니다.

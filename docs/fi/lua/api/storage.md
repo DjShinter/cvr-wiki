@@ -1,9 +1,9 @@
 ---
 title: "Storage"
-description: "Globaali Storage-muuttuja tarjoaa kullekin sisällölle julkisen JSON-tallennustilan ja salatun yksityisen tallennustilan paikallisen pelaajan tietokoneella sekä lukuoikeuden muiden sisältöjen julkisiin tallennustiloihin."
+description: "Lua Storage: sisällön julkinen JSON-tallennustila ja salattu yksityinen tallennustila pelaajan koneella sekä muiden sisältöjen julkiset tallennustilat."
 tags: [lua, api, persistence]
 source: "ABI_RC.Scripting.Persistence.PersistenceCollection (Assembly-CSharp.dll)"
-sourceHash: "3bd1ad1763e7"
+sourceHash: "4e7752838b20"
 ---
 
 `Storage` mahdollistaa esimerkiksi asetusten, ennätyspisteiden tai maailmassa etenemisen tallentamisen pelikertojen välillä. `Storage.Public` ja `Storage.Private` ovat avain-arvopareja sisältäviä tallennustiloja, joita peli ylläpitää kyseiselle avatarille, propille tai maailmalle paikallisen pelaajan tietokoneella. Vain sisällön omistaja voi kirjoittaa niihin. Peli kirjoittaa muutokset levylle automaattisesti, joten erillistä `Save()`-metodia ei ole.

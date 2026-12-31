@@ -1,6 +1,6 @@
 ---
 title: Mga halimbawa mula sa komunidad
-description: Mga WASM project na ibinahagi ng mga creator ng CVR, kasama ang paliwanag sa bawat halimbawa at mga pagbabagong kailangan para ma-build ito gamit ang kasalukuyang CCK.
+description: "Mga WASM project na ibinahagi ng CVR creator, mga ipinapakita ng bawat isa at mga pagbabagong kailangan para ma-build sa kasalukuyang CCK."
 tags: [wasm, examples, community]
 sourceHash: "452207720110"
 ---

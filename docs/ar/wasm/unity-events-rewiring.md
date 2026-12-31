@@ -1,9 +1,9 @@
 ---
 title: استدعاء النصوص البرمجية من أحداث Unity
-description: طريقة استدعاء دالة في نص ChilloutVR WASM من Button أو Toggle أو Slider أو حقل إدخال في واجهة المستخدم أو مكوّن CVR Interactable أو أي UnityEvent آخر، وأنواع الوسائط المدعومة وطريقة تنقيح أخطاء الاستدعاءات التي لا يحدث شيء عند تنفيذها.
+description: "استدعاء دالة نص WASM في ChilloutVR من Button أو Toggle أو Slider أو CVR Interactable أو أي UnityEvent آخر، وأنواع الوسائط المدعومة وتنقيح الأخطاء."
 tags: [wasm, unity-events]
 source: "WasmScripting.ExternallyVisibleAttribute (Assembly-CSharp.dll)"
-sourceHash: "48e545845276"
+sourceHash: "817bbde9f529"
 ---
 
 يمكن في العالم أو العنصر القابل للاستدعاء ربط حدث أحد مكوّنات واجهة المستخدم، مثل `Button` أو `Toggle` أو `Slider` أو `Dropdown` أو حقل إدخال، أو حدث في مكوّن CVR Interactable أو أي مكوّن آخر يوفّر UnityEvent، بدالة من النص البرمجي عبر لوحة Inspector بالطريقة المعتادة لنصوص Unity. ويجب أن تكون الدالة `public` وأن تحمل السمة `[ExternallyVisible]` وألّا تقبل أيّ وسيط أو أن تقبل وسيطًا واحدًا من النوع `int` أو `float` أو `string` أو `bool` أو `UnityEngine.Object`. ولا يمكن لأحداث الحركة استدعاؤها مباشرةً (راجع [مصادر الاستدعاء](#where-the-call-can-come-from)).

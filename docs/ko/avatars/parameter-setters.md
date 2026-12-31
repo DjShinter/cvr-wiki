@@ -1,9 +1,9 @@
 ---
 title: "파라미터 설정 경로"
-description: "런타임에 아바타의 Animator 파라미터를 변경하는 모든 경로(Advanced Settings 메뉴, 프로필, OSC, 트리거, 파라미터 스트림, Animator 드라이버, Lua, WASM)와 다른 플레이어에게 전달되는 경로, 공통 규칙을 설명합니다."
+description: "아바타 Animator 파라미터 변경(Advanced Settings 메뉴, OSC, 트리거, 스트림, Lua, WASM) 경로와 동기화."
 tags: [avatars, animator, runtime, scripting]
 source: "ABI_RC.Core.Player.PlayerSetup (Assembly-CSharp.dll)"
-sourceHash: "7685783d392e"
+sourceHash: "d9a181474632"
 ---
 
 아바타의 Animator 파라미터는 Advanced Settings 메뉴, OSC 앱, 아바타에 배치된 CCK 컴포넌트, 스크립트 등 여러 곳에서 변경할 수 있습니다. 다른 플레이어에게도 변경 사항이 보이는지는 값을 설정한 경로와 파라미터 자체에 따라 달라집니다. 착용자의 화면에서만 값이 바뀌거나 값을 써도 아무 반응이 없다면 이 문서에서 해당 경로의 동작을 확인합니다.

@@ -1,6 +1,6 @@
 ---
 title: "04. Course sur plusieurs tours"
-description: "Course dans un monde avec des points de passage à franchir dans l’ordre, un compteur de tours, un relevé du meilleur temps au tour, un affichage tête haute et une remise à zéro."
+description: "Course dans un monde : points de passage ordonnés, compteur de tours, relevé du meilleur temps au tour, affichage tête haute et remise à zéro."
 tags: [wasm, examples, world, racing]
 source: docs/examples/04_RaceController.cs
 sourceHash: "27b7f819629b"

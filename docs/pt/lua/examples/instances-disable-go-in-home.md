@@ -1,6 +1,6 @@
 ---
 title: "Desativação de um GameObject no mundo inicial"
-description: "Ocultação de um GameObject do conteúdo enquanto o jogador local está em uma instância offline do mundo inicial, com InstancesAPI.IsHomeInstance e um objeto vinculado."
+description: "Oculte um GameObject enquanto o jogador local está em uma instância offline do mundo inicial, usando InstancesAPI.IsHomeInstance e um objeto vinculado."
 tags: [lua, example]
 sourceHash: "67106baf3dd7"
 ---

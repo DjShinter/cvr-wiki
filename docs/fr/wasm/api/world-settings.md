@@ -1,9 +1,9 @@
 ---
 title: Paramètres du monde
-description: "CVR.WorldSettings permet à un script de monde de masquer les props ou les autres joueurs pour le joueur local, par exemple pendant un spectacle ou dans une salle de repos. Effets de ces réglages pour le joueur."
+description: "CVR.WorldSettings : masquage local des props ou autres joueurs par un script de monde (spectacle ou salle calme) et ce que voit alors le joueur."
 tags: [wasm, api, world]
 source: "CVR.WorldSettings (Assembly-CSharp.dll)"
-sourceHash: "514182765e19"
+sourceHash: "1ab004f43061"
 ---
 
 `CVR.WorldSettings` permet à un script de monde de masquer les props ou les autres joueurs pour le joueur local, par exemple dans une salle de cinéma, pendant un spectacle ou dans une énigme à résoudre seul. Les deux appels modifient uniquement ce que voit ce client et sont réservés aux scripts de monde.

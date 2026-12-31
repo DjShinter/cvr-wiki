@@ -1,9 +1,9 @@
 ---
 title: Utilgjengelige API-er
-description: Hvilke API-er WASM-skript i ChilloutVR ikke kan bruke med CCK 4.0.3-Preview.2-WASM, hva som skjer ved forsøk på å bruke dem (byggefeil, kall uten virkning eller unntak), og hvilke alternativer som finnes.
+description: "API-er WASM-skript i ChilloutVR ikke kan bruke, følgene av forsøk (byggefeil, kall uten virkning eller unntak) og alternativer."
 tags: [wasm, api, security]
 source: "WasmScripting.WasmStubs (Assembly-CSharp.dll)"
-sourceHash: "90d3c14866fb"
+sourceHash: "480103ba3e89"
 ---
 
 WASM-skript kan bare bruke Unity-typene som har binding, ChilloutVRs API og vanlig C#. Nedenfor finner du de vanligste begrensningene, hvordan de kommer til uttrykk og hvilke alternativer du har.

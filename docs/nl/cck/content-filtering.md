@@ -1,9 +1,9 @@
 ---
 title: "Contentfilters"
-description: "Wat het spel tijdens het laden van avatars, props en werelden doet: filterinstellingen, groottelimieten, geblokkeerde avatars, Lookalikes en de vervangende figuur, serververwerking, shaderfilters, non-SPI-compatibiliteit en materiaalkopieën."
+description: "Laden van avatars, props en werelden in ChilloutVR: filterinstellingen, groottelimieten, blokkeren, Lookalikes, serververwerking en shaderfilters."
 tags: [cck, avatars, props, worlds, content-filter, shaders]
 source: "ABI_RC.Core.Util.ContentFiltering.ContentFilter (Assembly-CSharp.dll)"
-sourceHash: "5a91f4b0a537"
+sourceHash: "6862615d6623"
 ---
 
 Elke avatar, prop en wereld passeert het contentfilter van het spel voordat de content in de scène verschijnt. Het spel verwijdert componenten die niet zijn toegestaan of die de kijker heeft uitgeschakeld, vervangt indien nodig shaders en kopieert materialen per geladen exemplaar. De werking van het filter verklaart waarom iets in de editor werkt maar in het spel verdwijnt, en welke aanpassingen ervoor zorgen dat andere spelers de content zien zoals die is ontworpen.

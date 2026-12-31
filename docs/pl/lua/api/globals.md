@@ -1,9 +1,9 @@
 ---
 title: "Elementy globalne"
-description: "Początkowy zestaw elementów globalnych skryptu Lua w ChilloutVR, w tym require, funkcje pomocnicze, flagi kontekstu, obiekty skryptu, lista Bound Objects, API gry i biblioteka standardowa."
+description: "Początkowe elementy globalne skryptu Lua w ChilloutVR: require, funkcje pomocnicze, flagi kontekstu, Bound Objects, API gry i biblioteka standardowa."
 tags: [lua, api, globals]
 source: "ABI.Scripting.CVRSTL.Client.LuaScriptFactory (Assembly-CSharp.dll)"
-sourceHash: "abab6e93d630"
+sourceHash: "8d13ebf7a767"
 ---
 
 Każdy skrypt otrzymuje na początku ten sam zestaw elementów globalnych. Obejmuje on `require`, funkcje pomocnicze `cast`, `typeof` i `IsValid`, flagi określające kontekst działania skryptu, jego własne obiekty `gameObject`, `transform`, `BoundObjects` i `Script`, trwały zapis lokalny w `Storage` oraz sześć obiektów API gry. Nie nadawaj własnym zmiennym tych nazw. Pozostałe elementy udostępnia `require(...)`.

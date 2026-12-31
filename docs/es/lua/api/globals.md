@@ -1,9 +1,9 @@
 ---
 title: "Variables globales"
-description: "Variables globales iniciales de un script de Lua de ChilloutVR: require, funciones auxiliares, indicadores de contexto, objetos propios del script, Bound Objects, API del juego y biblioteca estándar."
+description: "Variables globales iniciales de Lua en CVR: require, funciones auxiliares, indicadores de contexto, Bound Objects, API del juego y biblioteca estándar."
 tags: [lua, api, globals]
 source: "ABI.Scripting.CVRSTL.Client.LuaScriptFactory (Assembly-CSharp.dll)"
-sourceHash: "abab6e93d630"
+sourceHash: "8d13ebf7a767"
 ---
 
 Todos los scripts parten del mismo conjunto de variables globales: `require`, las funciones auxiliares `cast`, `typeof` e `IsValid`, los indicadores que identifican dónde se ejecuta el script, sus propios objetos `gameObject`, `transform`, `BoundObjects` y `Script`, la persistencia local en `Storage` y seis objetos de la API del juego. Conviene reservar estos nombres y evitar su reutilización en variables propias. Todo lo demás se obtiene mediante `require(...)`.

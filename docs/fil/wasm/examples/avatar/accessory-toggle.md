@@ -1,9 +1,9 @@
 ---
 title: "Avatar: Pag-toggle ng mga accessory"
-description: "Dalawang paraan ng pag-toggle ng mga accessory ng avatar sa kasalukuyang build ng laro: toggle sa Advanced Settings na walang script, o prop na isinusuot at may script na nagpapalit ng accessory at nagsi-sync sa mga client na nagpapatakbo ng script nito."
+description: "Dalawang paraan ng pag-toggle ng accessory ng avatar sa ChilloutVR: toggle sa Advanced Settings na walang script o nasusuot na prop na may script at sync."
 tags: [wasm, examples, avatar]
 source: docs/examples/avatar/AccessoryToggle.cs
-sourceHash: "c1fd3da0fdae"
+sourceHash: "5f06f12b4ab4"
 ---
 
 Ipinapakita sa halimbawang ito kung paano magpakita at magtago ng mga accessory sa avatar, gaya ng sumbrero, salamin at buntot. Sa kasalukuyang build ng laro, hindi ito magagawa ng script sa mismong avatar. Dalawang paraan ang gumagana: toggle sa Advanced Settings ng avatar na walang kailangang code, at prop na isinusuot sa avatar na may script para magpalit ng accessory gamit ang sprint button at mag-sync sa mga client na nagpapatakbo ng script nito.

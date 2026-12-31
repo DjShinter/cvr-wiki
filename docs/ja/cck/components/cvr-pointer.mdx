@@ -1,9 +1,9 @@
 ---
 title: "CVR Pointer"
-description: "Transform をアバターやプロップのトリガーを発火させるポインターとして使う方法と、アバターに自動生成されるポインター、コライダーを使わない衝突判定の上限や移行時の影響を解説します。"
+description: "CVR Pointer はアバターやプロップのトリガー用 Transform を指定します。全アバターのポインター、コライダー不要の仕組みと制限を解説します。"
 tags: [pointers, triggers, avatars, props, worlds]
 source: "ABI.CCK.Components.CVRPointer (Assembly-CSharp.dll)"
-sourceHash: "465fe730708a"
+sourceHash: "fcc425e17e26"
 ---
 
 ゲームオブジェクトに CVR Pointer を追加すると、トリガーを発火させられます。タイプを表す文字列 `type` と渡す値 `value` を指定すると、そのタイプを受け付けるトリガーがポインターの進入時、滞在時、退出時に反応します。アバターやプロップに触れて操作する仕組みを作るときや、2026r181 の衝突判定の変更によって以前の構成が反応しなくなったときに参照できます。

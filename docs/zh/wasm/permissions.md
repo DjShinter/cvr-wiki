@@ -1,9 +1,9 @@
 ---
 title: 脚本的访问范围
-description: ChilloutVR WASM 脚本在世界、道具和 avatar 中可读取及修改的对象、仅限所有者执行的调用、调用被拒绝时的异常与日志，以及当前游戏版本对 avatar 的限制。
+description: "ChilloutVR WASM 脚本在世界、道具和 avatar 中可读取及修改的对象、仅限所有者的调用和调用被拒绝时抛出的异常。"
 tags: [wasm, permissions, security]
 source: "WasmScripting.WasmAccessManager (Assembly-CSharp.dll)"
-sourceHash: "ec116a278d1e"
+sourceHash: "e08ab2fd2623"
 ---
 
 脚本可以读取大多数能够获取引用的对象，但只能修改脚本所在内容中的对象。其中，`Prop.Destroy()` 只能在内容所有者的客户端调用。本页介绍世界、道具和 avatar 脚本各自的内容范围、调用被拒绝时的行为，以及如何编写符合访问规则的代码。
