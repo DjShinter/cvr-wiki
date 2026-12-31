@@ -5,7 +5,9 @@ tags: [lua, api, props]
 source: "ABI_RC.API.Spawnable (Assembly-CSharp.dll)"
 ---
 
-`SpawnableAPI` lists the props in the instance. Each [Spawnable](#spawnable) gives you its IDs, its spawner, its root object and a picture request. You can't spawn or delete props from Lua, since the API has no functions for that, but you can react to spawns and deletions through the [Spawnable Events](./events#spawnable-events).
+`SpawnableAPI` lists the props in the instance. Each [Spawnable](#spawnable) gives you its IDs, its spawner, its root object and a picture request. The API can't spawn props, but you can react to spawns and deletions through the [Spawnable Events](./events#spawnable-events).
+
+A prop script can remove its own prop: load the CCK module with `require("CVR.CCK")`, find the prop's `CVRSpawnable` component with `gameObject.GetComponentInParent("ABI.CCK.Components.CVRSpawnable")` and call `Delete()` on it. On the spawner's client that deletes the prop for everyone; on any other client it only hides the prop for that player.
 
 ## Static properties
 

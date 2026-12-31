@@ -1,47 +1,57 @@
 ---
 title: "CVR Object Sync"
-description: "Syncs a world object's position, rotation and pickup or attachment hold state across clients in the instance."
+description: "Syncs a world object's position, rotation, active state and holder across everyone in the instance."
 source: "ABI.CCK.Components.CVRObjectSync (Assembly-CSharp.dll)"
 ---
 
-Add Object Sync to a world object that isn't a [CVR Spawnable](cvr-spawnable) when you want its transform synced over the network. If the object also has a pickup or attachment, who is holding it is synced too.
+Add CVR Object Sync to an object in your world when everyone in the instance should see it in the same place and state, such as a ball players throw around or a lid that can be opened. Props can't use it: the game removes it from props and avatars when they load. In a prop, the [CVR Spawnable](cvr-spawnable) already syncs the root, and a child that should move on its own needs a [sub-sync](cvr-spawnable#sub-syncs) on the CVR Spawnable.
 
 <Badge text="Whitelisted: Worlds" variant="success" />
 
 ## Fields
 
-| Name        | Type     | Description |
-|-------------|----------|-------------|
-| `guid`      | `string` | Network id for this object, generated when the component is added (`Reset`). The inspector shows it as a network id field. It must be unique within the world. |
-| `syncOwner` | `string` | Hidden in the inspector. Not used by the current game-side class. |
+| Name   | Type     | Description |
+|--------|----------|-------------|
+| `guid` | `string` | Shown as Network ID. A new ID is generated when you add the component, and the Create button next to the field makes another. Every Object Sync in the world needs its own. |
 
-All the inspector shows is the network id and a note that the object's position and rotation are synced.
+The inspector shows only the Network ID and a note that the object's position and rotation are synced. In game, the GameObject also gets a [CVR Shared Physics Controller](cvr-shared-physics-controller) if it doesn't have one.
 
-## Behaviour
+When you build the world, the CCK's validation warns "Some networked components are missing Network IDs." or "Some networked components have conflicting Network IDs." Both warnings offer an automatic fix that creates new IDs. Take them seriously: an Object Sync with an empty Network ID never syncs, and when two share an ID, only the first one to start syncs while the other stays local, without a log line.
 
-On `Start` the game does two things:
+## What is synced
 
-1. Adds a [CVR Shared Physics Controller](cvr-shared-physics-controller) to the GameObject if there isn't one.
-2. Registers the object with the game's `SyncedObjectManager`. Registration is skipped when `guid` is empty.
+The component syncs its own GameObject and nothing below it.
 
-The sync layout built for an Object Sync covers the component's own transform, and only that object, not its children. If the same GameObject has a [CVR Pickup Object](cvr-pickup-object) or a [CVR Attachment](cvr-attachment), an extra hold slot syncs who is grabbing or wearing it. When the layout can't be built, the game logs `<name> cannot be synced: <reason>` and the object stays local.
+| What | Details |
+|------|---------|
+| Position and rotation | The world position and rotation of this transform. Children move along with it as usual, but changes you make to a child are not synced. Scale is not synced. |
+| Active state | Whether this GameObject is switched on (`activeSelf`). Switching it on or off on one client switches it for everyone. |
+| Who holds it | Only when a [CVR Pickup Object](cvr-pickup-object) or [CVR Attachment](cvr-attachment) is on the same GameObject. Other players then see the object in the holder's hand, or on the body part it is attached to. |
 
-The object unregisters itself when it is destroyed.
+Because the active state is synced, a local toggle on the synced GameObject itself (for example from an Interactable set to run locally) spreads to everyone. If a toggle should stay local, switch a parent or a child instead.
 
-## Runtime members
+The component starts the first time its GameObject is active on a client. An Object Sync that starts inactive does nothing on that client until it has been switched on once.
 
-| Name         | Type     | Description |
-|--------------|----------|-------------|
-| `SyncedByMe` | `bool`   | True when the local client is currently driving this object. |
-| `SyncedBy`   | `string` | Id of the user currently driving the object, or empty. Set by the game. |
-| `tasks`      | `List<CVRObjectSyncTask>` | Game-side list of extra sync tasks. The CCK component doesn't serialize it, so it's empty on uploaded content. |
+## Who moves it
 
-For reference, the `CVRObjectSyncTask.TaskType` values are `Position` (1), `Rotation` (2), `ActivityState` (3), `PickupOwner` (4), `AnimatorParameter` (5), `AnimatorAnimationProgress` (6) and `VariableBufferValue` (7).
+At any moment one player's client drives the object, and everyone else follows the updates it sends, smoothed between updates. The player holding the object, pulling it to their hand, wearing it as an attachment or sitting in a seat on it (a [CVR Interactable](cvr-interactable) Sit At Position action with Lock Controls on) drives it. So does a player whose body, particles or synced objects push it. When nobody interacts with it, the client that moves it by itself, through an animation, physics or another component, drives it.
+
+While another player drives the object, your copy turns kinematic with gravity off so it follows them, as the table on [CVR Shared Physics Controller](cvr-shared-physics-controller) shows. When they stop driving it, it returns to its own Rigidbody settings.
+
+## When it doesn't sync
+
+| What you see | Why |
+|--------------|-----|
+| The object only moves for you, and nothing is logged | The Network ID is empty, another Object Sync already uses it, or the GameObject has never been active on that client. |
+| `<name> cannot be synced: <reason>` in the player log | The game could not set syncing up for this object, and it stays local. |
+| `<network id> will not sync, <reason>` in the player log, with a Sync Error "Some objects are not synced" on the HUD | The server turned the object down, for example with the reason `another player loaded this world's objects differently`. The HUD message and a Synced Objects Error notification only appear for the first object that fails, and the player log lists every one. |
+
+Syncing only shows with a second player in the instance, so test with two clients: grab, push or toggle the object on one and watch it on the other.
+
+## Scripting
+
+On the scripting build, Lua scripts can read `SyncedByMe`, which is true while your client drives the object, `SyncedBy`, the user id of the player whose client drives it (an empty string while nobody does), and `guid`. Use `SyncedByMe` to run logic, such as an impact sound, only on the client that moves the object. WASM scripts have no class for the component.
 
 ## Related
 
 See [CVR Pickup Object](cvr-pickup-object), [CVR Shared Physics Controller](cvr-shared-physics-controller), [CVR Variable Buffer](cvr-variable-buffer) and [CVR Movement Parent](cvr-movement-parent).
-
-## Source
-
-`ABI.CCK.Components.CVRObjectSync`, `ABI.CCK.Components.CVRObjectSyncTask` and `ABI_RC.Systems.SyncedObjects.SyncLayoutBuilder` in `Assembly-CSharp.dll`.

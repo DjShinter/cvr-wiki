@@ -15,9 +15,9 @@ A script goes through three checks on its way into the game, and each one report
 | --- | --- | --- | --- |
 | 1. Validator | [Script Validator](validator.mdx), `POST https://cvr.wiki/api/validate`, or the `validate_script` MCP tool | `CS####`, `WASM####` (source `roslyn`) and `CVR####` (source `cvr`) | C# errors from a real compile against the CCK WASM module 0.0.86 and its source generator, and ChilloutVR rules: unbound APIs, world-only calls in props and avatars, stripped components, missing `partial` or `[ExternallyVisible]`. |
 | 2. CCK build in Unity | Unity Console, then a "Script Compilation Failed" dialog | `error CS`, `error NETSDK`, `error WASM`, `WasmCompilationException` | The same compiler errors against all the scripts the build collects, plus toolchain download and install problems. |
-| 3. Game runtime | `Player.log` in the game's data folder | `WasmAccessDeniedException`, `TrapException`, `No WasmModuleAsset found` and others | Access checks, compute budget overruns, guards, missing modules, world permissions, network failures, and your own `Debug.Log` output. |
+| 3. Game runtime | `Player.log` in the game's data folder | `WasmAccessDeniedException`, `TrapException`, `No WasmModuleAsset found` and others | Calls the game refuses, compute budget overruns, guards, missing modules, world permissions, network failures, and your own `Debug.Log` output. |
 
-Work through them in order. A script that fails the validator also fails the CCK build, and a script that builds can still do nothing at runtime, which leaves the game log as the only place to look once the first two are clean.
+Work through them in order. A `CS` or `WASM` error from the validator fails the CCK build too, because both come from the same compile (unless you left out a script the others use, see `CS0246` below). The `CVR` checks are stricter than the build: a world-only call checked as a prop builds and does nothing, and `System.IO.Path` raises `CVR0003` although it builds. A script that builds can still do nothing at runtime, which leaves the game log as the only place to look once the first two are clean.
 
 ## ChilloutVR checks (CVR ids)
 
@@ -37,11 +37,11 @@ The validator emits these ids with `source: "cvr"`, and an id never changes mean
 | `CVR0010` | Info | Lists the Unity events the script implements. | Nothing to fix. Check that every event you expect is listed; a misspelt name is missing here. |
 | `CVR0011` | Info | Lists the game events the script implements. | Same as `CVR0010`. |
 | `CVR0012` | Error | A call to a member of a CVR API type that the CCK stubs do not have, with the methods that exist and the closest match. | Use one of the listed methods. Do not invent helpers. |
-| `CVR0013` | Warning | A member of a bound Unity type that the game's binder does not expose, with the closest match. | Fix the typo or pick a bound member from the [Bindings Surface](api/bindings-surface.mdx). |
+| `CVR0013` | Warning | A member of a Unity type that scripts can use, where the game does not offer that member, with the closest match. | Fix the typo or pick a bound member from the [Bindings Surface](api/bindings-surface.mdx). |
 | `CVR0014` | Warning | A local variable whose type is not bound, not in the CCK and not declared in the script. | Add the missing `using`, or check the type with all your scripts together (see `CS0246` below). |
 | `CVR0015` | Warning | The same for a field. | Same as `CVR0014`. |
-| `CVR0016` | Info | A private field without `[WasmSerialized]`. It is not kept across serialization. | Add `[WasmSerialized]` if the value must survive; otherwise ignore. See [Serialization](serialization.md). |
-| `CVR0017` | Warning | A UI type with no binder of its own, such as `UnityEngine.UI.Button` or `TMP_InputField`. | Wire the UI to the script with persistent UnityEvents in the inspector and do not call its methods from the script. |
+| `CVR0016` | Info | A private field without `[SerializeField]` or `[WasmSerialized]`, so no value from the editor reaches it: in the game it starts with its initializer. | If you want to set it in the inspector, add `[SerializeField]`. Runtime state needs nothing. See [Serialization](serialization.md). |
+| `CVR0017` | Warning | The script names `UnityEngine.UI.Button`. The CCK WASM module has no `Button` type, so a `Button` field or variable also makes the CCK build fail with `CS0246`. | Wire the button's On Click to an `[ExternallyVisible]` method in the inspector. To change `interactable` from the script, declare the field as `Selectable` and drag the button onto it. |
 | `CVR0018` | Info | A public, non static `void` method with at most one argument that is not an event. If a UnityEvent calls it, it needs `[ExternallyVisible]`. | Add `[ExternallyVisible]` to every method a button, toggle or `CVRInteractable` calls. |
 | `CVR0019` | Warning | `[ExternallyVisible]` on a method that is not public. | Make it `public`. |
 | `CVR0020` | Warning | `[ExternallyVisible]` on a method with more than one argument. Persistent calls pass zero or one. | Take one `int`, `float`, `string`, `bool` or `Object` argument. |
@@ -49,8 +49,7 @@ The validator emits these ids with `source: "cvr"`, and an id never changes mean
 | `CVR0101` | Warning, Error | A world-only API used in a prop or avatar. It loads, does nothing and returns defaults. | Wrap it in `#if CVR_SCRIPTING_CONTEXT_WORLD` or move the logic to a world. |
 | `CVR0102` | Warning, Error | A component type that is stripped from this content type, so `GetComponent` never finds one. | Use a component that is on the allow list for the content type. |
 | `CVR0103` | Info, Error | An API that throws in this content type. In the current game build that is every member with an access check in an avatar script. | Avoid the call in that content type. See [Permissions](permissions.md). |
-| `CVR0104` | Info, Warning | A component that is kept only on your own avatar. | Expect it to be missing on other players' copies. |
-| `CVR0105` | Info, Warning | A member of which only some overloads are bound for props and avatars. No member has such a split in the current game build, so you should not see it today. | Use the overload the type page names, or move the call to a world script. |
+| `CVR0104` | Info, Warning | Part of an API works in this content type: either a component is kept only on your own avatar, or only some overloads of a member work in props and avatars (in a prop, only the eight-argument `new Texture2D(...)` constructor works). | Use the overload the message names, or expect the component to be missing on other players' copies. |
 
 The response's `success` is false as soon as any diagnostic from either source has severity error. The CVR checks read one file at a time, so a type declared in another of your scripts shows up as `CVR0014` or `CVR0015` unless you send all the files together in `files`.
 
@@ -61,11 +60,11 @@ The `roslyn` diagnostics come from compiling the script with the CCK WASM module
 | Id | Message (shortened) | ChilloutVR cause | Fix |
 | --- | --- | --- | --- |
 | `CS0260` | Missing partial modifier on declaration of type 'Hello'; another partial declaration of this type exists | The CCK source generator adds a second `partial` half to every `WasmBehaviour` for serialization and event dispatch. | Write `public partial class Hello : WasmBehaviour`. |
-| `CS1061` | 'Transform' does not contain a definition for 'positon' | A typo, or a member the shim assemblies do not have. Shows up with `CVR0013` and a suggestion. | Use the suggested member, or check the [Bindings Surface](api/bindings-surface.mdx). |
+| `CS1061` | 'Transform' does not contain a definition for 'positon' | A typo, or a member the CCK WASM module does not have. Shows up with `CVR0013` and a suggestion. | Use the suggested member, or check the [Bindings Surface](api/bindings-surface.mdx). |
 | `CS0117` | 'Networking' does not contain a definition for 'SendMesage' | A static member that the CVR API type does not have. Shows up with `CVR0012`, which lists the real methods. | Pick a listed method. |
 | `CS0246` | The type or namespace name 'DoorController' could not be found | A missing `using`, or a type declared in another of your scripts that was not part of the compile. | Add the `using`. In the validator send every script in `files`. In Unity, make sure the other script is on a `WasmBehaviour` in the hierarchy or listed in `includedScripts` on the `CCKWasmProjectDescriptor`; helper classes that are not behaviours must be listed there. |
 | `CS0103` | The name 'Application' does not exist in the current context | An undeclared variable, or a Unity type the shim does not have. Unity's own editor compile accepts it, but the WASM compile does not. Shows up with `CVR0003` for sandbox types. | Declare the variable, or replace the type with a bound one. |
-| `CS0029` | Cannot implicitly convert type 'string' to 'int' | A plain type error, often from a guessed return type of a CVR method. | Check the signature in [CVR Host Functions](api/cvr-bindings.md) and convert explicitly. |
+| `CS0029` | Cannot implicitly convert type 'string' to 'int' | A plain type error, often from a guessed return type of a CVR method. | Check the signature on the [CVR API](api/cvr-bindings.md) page and convert explicitly. |
 | `CS0115` | 'Hello.Update()': no suitable method found to override | Unity events on `WasmBehaviour` are found by name, not overridden. | Remove `override` and write `void Update()`. |
 | `CS7036` | There is no argument given that corresponds to the required parameter 'id' of 'MonoBehaviour.MonoBehaviour(long)' | The class inherits `MonoBehaviour`, whose shim has no parameterless constructor. Shows up with `CVR0006`. It also appears for a `[WasmSerialized]` type whose only constructor takes parameters, because the generated code calls `new T()`. | Inherit `WasmBehaviour`, or add a public parameterless constructor to the serialized type. |
 | `CS0122` | 'Data.Data()' is inaccessible due to its protection level | A private parameterless constructor on a `[WasmSerialized]` type. Shows up with `WASM0001`. | Make the constructor public. |
@@ -79,7 +78,7 @@ When you build or upload content, the CCK collects the scripts, installs the too
 
 The progress bar names the step. "Installing .NET SDK", "Installing WASI SDK" and "Installing CCK Wasm Module" are one time downloads into `ChilloutVR/CVRBuildTools/` under your local application data folder. "Compiling Wasm" with "Compiling Scripts" is the compile itself, and "Importing Compiled Wasm Module" means it finished.
 
-`WasmBuildUtility` in `Assembly-CSharp-Editor.dll` reads the compiler output, both standard output and standard error, line by line. A line containing `: warning ` is logged as a warning. A line containing `: error ` is logged as an error, whatever its id, so `error CS`, `error NETSDK` and `error WASM0001` from the source generator all count. The build fails when it saw an error line or when `dotnet publish` exits with a code other than 0. It then throws `WasmCompilationException` with the exit code and every output line that is not a warning, followed by a dialog titled "Script Compilation Failed" that says "Check logs for more info." The dialog never tells you the cause; that is in the red lines and in the exception text.
+The CCK reads the compiler output, both standard output and standard error, line by line. A line containing `: warning ` is logged as a warning. A line containing `: error ` is logged as an error, whatever its id, so `error CS`, `error NETSDK` and `error WASM0001` from the source generator all count. The build fails when it saw an error line or when `dotnet publish` exits with a code other than 0. It then throws `WasmCompilationException` with the exit code and every output line that is not a warning, followed by a dialog titled "Script Compilation Failed" that says "Check logs for more info." The dialog never tells you the cause; that is in the red lines and in the exception text.
 
 ```text
 <project>/Assets/Scripts/Door.cs(12,19): error CS1061: 'Transform' does not contain a definition for 'positon' and no accessible extension method 'positon' accepting a first argument of type 'Transform' could be found [<project>/Library/CCKWasmBuilds/<id>/WasmModule.csproj]
@@ -97,11 +96,11 @@ Download problems show up as `Failed to install .NET SDK 10.0.100-preview.5.2527
 
 During the build the CCK also logs one `[RewireUnityEvents]` line for every persistent UnityEvent call that targets a script, for example `Door.Open() -> TriggerScriptEvent`. If a button does nothing, look for its target here: a line ending in `-> no-op (disabled)` or an `Unhandled argument mode` warning explains it. [Unity Events Rewiring](unity-events-rewiring.md) covers the rewiring itself.
 
-In CCK test mode the module runs inside the editor and its `Debug.Log` output appears in the Unity Console. That is fine for quick checks, but confirm in the game, because ownership and access checks work differently there, avatar scripts in particular ([Permissions](permissions.md) explains why).
+In CCK test mode the module runs inside the editor and its `Debug.Log` output appears in the Unity Console. That is fine for quick checks, but confirm in the game, because ownership and access checks work differently there, avatar scripts in particular ([Permissions](permissions.md) explains why), and file storage runs newer code than the game ([File Storage](file-storage.md#differences-in-the-current-game-build)).
 
 ## Runtime debugging in the game
 
-Once the content is in the game, everything the host and your script report goes to Unity's player log. [Game Logs](/logs/) covers the log in general; this section focuses on what WASM scripts leave in it.
+Once the content is in the game, everything the game and your script report goes to Unity's player log. [Game Logs](/logs/) covers the log in general; this section focuses on what WASM scripts leave in it.
 
 ### Where the log is
 
@@ -124,41 +123,91 @@ Lines from the game's own logger carry a timestamp and the reporting method, for
 
 `Debug.Log`, `Debug.LogWarning` and `Debug.LogError` are bound in every content type and pass your text unchanged to Unity's `Debug.Log`, `LogWarning` and `LogError`. Nothing in the line says which script wrote it, so start every message with a tag you can search for, such as `[Door]`. It also pays to log the values you depend on (owner context, player ids, the result of `WorldPermissions.CurrentPermissions`) instead of just "got here".
 
-When a binding throws, the host logs `<import> threw <ExceptionType>, dispatching to the wasm module to handle.` with the full exception and then passes the exception into your script, where you can catch it. The import name (`FileStorage_fn_FileExists_1`, for example) tells you which API failed. If the script does not catch it, the message is usually printed a second time right after, prefixed with a hex address.
+When the game refuses or fails a call, it logs a `threw ... dispatching to the wasm module to handle.` line and hands the exception to your script; [Exceptions in your script](#exceptions-in-your-script) shows what that looks like and how to catch it.
+
+### Exceptions in your script
+
+When the game refuses or fails a Unity or CVR call, the log gets a line that names the call and the exception type, followed by the exception itself. The name is the game's internal name for the call you made: `FileStorage_fn_FileExists_1` is `FileStorage.FileExists`, and `Transform_set_position_1` is the `transform.position` setter.
+
+```text
+FileStorage_fn_FileExists_1 threw WasmAccessDeniedException, dispatching to the wasm module to handle.
+WasmScripting.WasmAccessDeniedException: File Storage API is currently not permitted.
+You must request permissions from the user and the user must accept.
+```
+
+Then the call throws in your script. What your `catch` receives depends on how the CCK built the module:
+
+| Build | What a `catch` receives |
+| --- | --- |
+| Release: Build & Test and uploads, unless Enable Debugging is on | For anything the game raised, a `WasmScripting.WasmRemoteException` carrying the game's message, whatever type the log names. Exceptions your own code throws keep their types. |
+| Debug: CCK test mode in Unity, or Enable Debugging on the `CCKWasmProjectDescriptor` | A wrapper around every exception thrown inside your code, with the real exception in `InnerException`. The wrapper's own `Message` says nothing useful, and a `catch` for a specific type never matches. |
+
+So catch `Exception` and read `e.GetBaseException()`, which is the real exception in both kinds of build:
+
+```csharp
+using System;
+using UnityEngine;
+using WasmScripting;
+
+public partial class SafeMove : WasmBehaviour
+{
+    public Transform target;
+
+    public void MoveTarget(Vector3 position)
+    {
+        try
+        {
+            target.position = position;
+        }
+        catch (Exception e)
+        {
+            // GetBaseException() is the real exception in Debug and Release builds.
+            // For a call the game refused, its message is the game's own text.
+            Debug.LogWarning("[SafeMove] " + e.GetBaseException().Message);
+        }
+    }
+}
+```
+
+Do not name `WasmRemoteException` or `WasmAccessDeniedException` in a `catch`. Unity compiles your scripts too, against the CCK's own copy of the API, and that copy has no `WasmRemoteException`, so Unity's compile fails. In the WASM build `WasmAccessDeniedException` is not in the `WasmScripting` namespace, so there the CCK build fails with `CS0246` instead.
+
+A Debug build also helps when an exception goes uncaught: the error it logs names the original exception and lists the statements of your code it passed through, each with its file and line. Turn Enable Debugging on while you chase a bug, and off again before you upload, because a Debug build is not optimized and does extra work around every statement.
+
+If nothing in your code catches an exception, the script runtime catches it at the end of the event, logs it as an error, and the content keeps running. For the per-frame events that costs more than one behaviour's call: every enabled behaviour gets `Update` (and likewise `LateUpdate`, `FixedUpdate` and the post phases) in a single pass, one after another in an order you cannot control (see [Execution order](events.md#execution-order)), so an exception in one ends the pass and the behaviours that had not had their turn miss that frame. Catch exceptions in per-frame code that calls into the game. Two cases are different: an exception from `OnWorldPermissionsChanged` is not caught for you, so that event stops at the script that threw and the log shows a `TrapException` instead of your exception (see [World Permissions](world-permissions.md#when-your-script-learns-the-answer)), and an exception in `OnAfterDeserialize`, a constructor or a field initializer stops the whole module (see [How Scripts Run](architecture.md#when-your-script-throws)).
 
 ### Log lines to search for
 
 | Search for | Meaning | What to do |
 | --- | --- | --- |
-| `Scene loaded, setting up Wasm scripting for all objects.` | The world's module is being set up. | If it is missing in a world with scripts, the world has no `WasmVMAnchor`; rebuild. |
-| `Registering wasm for` | A prop or avatar with a module is being set up. | If it is missing, the prop or avatar was uploaded without a module. |
-| `No WasmModuleAsset found on` | The content has a `WasmVMAnchor` but no module. No script on it runs. | Rebuild with the current CCK and fix every error it reports (see above). |
-| `World processing was done late, WASM will not be available for this world.` | The host skipped WASM setup for the whole world. | Not caused by the script. Rejoin the world. |
-| `requires Self scope, the target object is ExternalContent` | `WasmAccessDeniedException`: the script wrote to an object outside its own content root. | Only modify objects under your own root. See [Permissions](permissions.md). |
+| `Scene loaded, setting up Wasm scripting for all objects.` | Logged for every world as it loads, before its scripts start. | If `World processing was done late` appears instead, see that row. |
+| `Registering wasm for` | A prop or avatar with scripts is being set up. | If it is missing, the prop or avatar was uploaded without scripts. |
+| `No WasmModuleAsset found on` | The content was built with scripts but without a compiled module, so none of its scripts run. | Rebuild with the current CCK and fix every error it reports (see above). |
+| `World processing was done late, WASM will not be available for this world.` | The game skipped script setup for the whole world. | Not caused by the script. Rejoin the world. |
+| `requires Self scope, the target object is ExternalContent` | `WasmAccessDeniedException`: the script wrote to an object outside its own world, prop or avatar. | Only change objects inside your own content. See [Permissions](permissions.md). |
 | `requires Self owner context, this script runs as Other` | The call only works on the owning client, such as the prop's spawner. | Check `WasmUtils.GetOwnerContext()` first, or send a network message to the owner. |
 | `this script runs as None` | An avatar script hit an access check. In the current game build these all fail. | Keep avatar logic to calls without access checks, or move it to a prop or world. |
 | `File Storage API is currently not permitted.` | A world called `FileStorage` before the user approved it. | Request it with `WorldPermissions.Request` and wait for `OnWorldPermissionsChanged`. See [World Permissions](world-permissions.md). |
 | `only https protocol is allowed in http api` | A world permission request listed a non HTTPS address. | Use `https://` addresses only. |
-| `WasmVM threw a trap exception:` | A trap while creating or loading a behaviour. The VM is marked crashed and receives no more events. | Look at the message. Keep `Awake`, `Start` and field initializers short and catch exceptions there. |
-| `TrapException` | A trap during an event: the call ran past its [compute budget](limits.md#compute-budget), or the guest hit an unhandled exception or an invalid memory access. The VM keeps running, so it repeats. | Spread heavy work over several frames and catch expected exceptions. |
-| `WasmInvalidHandleException` with `is stale` | The script used an object that was destroyed. | Check `obj.IsDestroyed()` before using a stored reference. |
+| `WasmVM threw a trap exception:` | A call was stopped while the content's behaviours were being created and their fields restored. The content's scripts are marked crashed and get no more events. | Look at the message. Keep constructors and field initializers short. |
+| `TrapException` | A call was stopped: it ran past its [compute budget](limits.md#compute-budget), the script hit a fatal error, or an exception escaped `OnWorldPermissionsChanged`. A budget stop in the middle of your code is not recovered from: every later call into that content logs another one until the content is loaded again. | Spread heavy work over several frames, and catch exceptions in `OnWorldPermissionsChanged`. |
+| `threw NullReferenceException` | The script called a member on an object that has been destroyed. | Check `obj == null` (or `obj.IsDestroyed()`) before using a stored reference. |
 | `InvalidOperationException` with `capped at 1000`, `must be a finite number`, `Uninitialized texture creation is not allowed`, `Texture dimensions are out of range` or `Global shader properties must use an id` | A guard rejected the arguments. | Stay inside the [guards](limits.md#guards). |
-| `NotImplementedException` | The binding exists but is not implemented in this build. | Use another approach. See [CVR Host Functions](api/cvr-bindings.md). |
-| `Purposely crashing the WasmVM.` | The script called `WasmUtils.CrashVM()`. | Expected, if you meant to. |
+| `NotImplementedException` | The call exists but is not implemented in this build, for example `World.Name` or `Player.SetOriginPosition`. | Use another approach. See [CVR API](api/cvr-bindings.md). |
+| `Purposely crashing the WasmVM.` | The script called `CVRUtils.CrashVM()`, which stops the content's scripts. | Expected, if you meant to. |
 | `No WasmBehaviour Exists With Id:` | The content asked for a behaviour the module does not contain, usually because the module is older than the scene. | Rebuild so the module and the content match. |
-| `Destroying the wrapper.` | Instantiating an object with scripts failed, and the host removed it. | Read the exception that follows. |
-| `Failed to stub unresolved import` | The module imports a function the host could not fill in. | Rebuild with the current CCK. |
+| `Destroying the wrapper.` | Instantiating an object with scripts failed, and the game removed it. | Read the exception that follows. |
+| `Failed to stub unresolved import` | The game could not prepare one of the calls the module uses. | Rebuild with the current CCK. |
 | `Failed to load cached Wasm module` or `Failed to cache Wasm module for asset` | Only the module cache failed; the module is compiled from the bundle instead. | Harmless on its own. |
 | `[Outbound] Dropped` | Sending a batch of network messages threw, and the messages were lost. | Send less, and see [Networking](networking.md). |
 
-Some failures leave no trace in the log. A world-only call in a prop or avatar just does nothing, a network message over 8113 bytes or past the 256 KB queue is dropped without a log line, and a UnityEvent target without `[ExternallyVisible]` is never called. For those, the validator and your own tagged `Debug.Log` lines are all you have to go on.
+Some failures leave no trace in the log. A world-only call in a prop or avatar just does nothing, a network message over 8113 bytes or past the 256 KB queue is dropped without a log line, a UnityEvent target without `[ExternallyVisible]` is never called, and a permission prompt the player ignored is not reported anywhere. For those, the validator and your own tagged `Debug.Log` lines are all you have to go on.
 
 ## For AI assistants
 
 If you are an AI assistant writing ChilloutVR scripts for a person, follow these steps every time.
 
 1. Ask, or work out, which content type the script is for: world, prop or avatar. It changes which APIs work.
-2. Write the script against the documented surface only. Check every CVR and Unity member in the [Bindings Surface](api/bindings-surface.mdx) explorer, [CVR Host Functions](api/cvr-bindings.md) or the validator. Do not invent APIs, overloads or helpers.
+2. Write the script against the documented surface only. Check every CVR and Unity member in the [Bindings Surface](api/bindings-surface.mdx) explorer, [CVR API](api/cvr-bindings.md) or the validator. Do not invent APIs, overloads or helpers.
 3. If you can reach cvr.wiki, check the script: call the `validate_script` tool on the MCP server at `https://cvr.wiki/api/mcp`, or `POST https://cvr.wiki/api/validate` with a `User-Agent` that names your client, with `target` set to that content type. Send scripts that reference each other together in `files`. Fix every diagnostic with severity error and check again until `success` is true. If `compiler` is `unavailable`, say that the C# compile could not be checked.
 4. If you cannot reach cvr.wiki, do not keep retrying. Many AI sandboxes only allow a fixed list of sites, so the request fails before it leaves your environment. Give the person the script and ask them to paste it into the [Script Validator](validator.mdx) and send you any errors it lists. On claude.ai, the person can instead add `cvr.wiki` to the allowed domains in their settings, or add `https://cvr.wiki/api/mcp` as a custom connector.
 5. Read the warnings too. `CVR0101`, `CVR0102` and `CVR0103` mean the script compiles but does nothing or fails in some content type, and `CVR0018` and `CVR0021` point at missing `[ExternallyVisible]`.

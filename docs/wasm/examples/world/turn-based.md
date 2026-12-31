@@ -5,13 +5,13 @@ tags: [wasm, examples, world, game, turn-based, networking]
 source: docs/examples/world/TurnBasedGame.cs
 ---
 
-This is a 3×3 tic-tac-toe board where network ids decide the players: the two players with the lowest network ids become X and O. One authority validates every move, and that is the player with the lowest network id (so X, while X is in the instance). A client who clicks a cell sends a `MSG_MOVE` to the authority, and the authority applies it if it is legal and broadcasts the new state to everyone. It is a small, complete example of turn-based play with a single authority. The script only uses calls that props have too, but a shared game board belongs in the world.
+This is a 3×3 tic-tac-toe board where network ids decide the players: the two players with the lowest network ids become X and O. One authority validates every move, and that is the player with the lowest network id (so X, while X is in the instance). A client who clicks a cell sends a `MSG_MOVE` to the authority, and the authority applies it if it is legal and broadcasts the new state to everyone. It is a small, complete example of turn-based play with a single authority. It is written for a world; the script only uses calls that props have too, but a shared game board belongs in the world.
 
 ## Scene setup
 
-Build a world Canvas with a 3×3 grid of buttons. Each button's `onClick` calls `OnCellClicked(int)` on the `TurnBasedGame` component with a static int argument, from `0` for the top-left cell through `8` for the bottom-right, and the build rewires this to `TriggerScriptEventInt`.
+Build a world Canvas with a 3×3 grid of buttons. Each button's On Click () calls `OnCellClicked(int)` on the `TurnBasedGame` component with a static int argument typed into the entry, from `0` for the top-left cell through `8` for the bottom-right.
 
-Give each cell a `TextMeshProUGUI` child and fill the `cellLabels[]` array in order 0..8. Add a `statusLabel` (TMP) for turn and winner messages and a Reset button wired to `OnResetClicked`. Both targets are `public` and `[ExternallyVisible]`.
+Give each cell a `TextMeshProUGUI` child, put the `TurnBasedGame` component on a GameObject in the world, and fill its `Cell Labels` array in order 0..8. Add a `statusLabel` (TMP) for turn and winner messages and a Reset button wired to `OnResetClicked`. Both targets are `public` and `[ExternallyVisible]`.
 
 ## Message protocol
 
@@ -48,7 +48,16 @@ Check the sender on every inbound message. Another client shouldn't be able to s
 
 Don't try to order concurrent moves by timestamp. The authority's local order is what counts, and late arrivals are validated against the current board when they are received. `Player.GetAllPlayers()` returns players in a different order on each client, so never use the list position to hand out roles. `BindPlayers()` sorts by network id instead and runs again on `OnPlayerJoined` and `OnPlayerLeft`.
 
-`[WasmSerialized]` on the board array lets test state you fill in the inspector carry through to the runtime.
+Unity does not show `[WasmSerialized]` private fields, so the board starts empty on every load. To lay out a test position in the inspector, declare it `[SerializeField] private byte[] board = new byte[9];`.
+
+## Test it
+
+The game needs two players, so upload the world and join the same instance from two clients (another player or a second account); Build & Test only loads it on your own client.
+
+1. The status shows "X's turn". The client that is X clicks a cell and an X appears on both clients.
+2. The other client, O, takes the next turn. Clicking out of turn, or on a taken cell, does nothing.
+3. Finish a line to see the winner message, then press Reset.
+4. Have another client join mid-game. Its board shows the current state as soon as its copy of the world is ready.
 
 ## Validator
 
@@ -65,6 +74,8 @@ Paste `TurnBasedGame.cs` into the [validator](../../validator.mdx) with the **Wo
 | Move timer | The authority enforces a 30-second turn timer, and the current player forfeits if they don't move in time. |
 
 ## Full source
+
+You can also download it as [/assets/examples/world/TurnBasedGame.cs](/assets/examples/world/TurnBasedGame.cs).
 
 ```csharp
 using System;
@@ -313,4 +324,4 @@ public partial class TurnBasedGame : WasmBehaviour
 
 ## Related
 
-[Networking](../../networking.md) covers the lowest network id authority pattern, and the [networking events](../../events.md#networking-events) section lists `OnPlayerJoined` and `OnPlayerLeft`. For a simpler networked example with a single value, see [Example 06: Networked Counter](../06-networked-counter.md).
+[Networking](../../networking.md) covers the lowest network id authority pattern, and the [player events](../../events.md#player-events) section lists `OnPlayerJoined` and `OnPlayerLeft`. For a simpler networked example with a single value, see [Example 06: Networked Counter](../06-networked-counter.md).

@@ -4,12 +4,12 @@ description: "Swaps text, TextMeshPro text, audio clips or GameObjects based on 
 source: "ABI.CCK.Components.CVRTranslatable (Assembly-CSharp.dll)"
 ---
 
-CVR Translatable holds per-language versions of a text, TextMeshPro text, audio clip or GameObject and picks the one that matches the player's game language. In practice you can't use it right now: the current game has no content filter rule for it, so it's removed when content loads.
+CVR Translatable holds per-language versions of a text, TextMeshPro text, audio clip or GameObject, meant to pick the one that matches the player's game language. You can't use it right now: the current game build removes it when content loads.
 
 <Badge text="Not whitelisted" variant="caution" />
 
 :::caution[Removed on load]
-`CVRTranslatable` isn't listed in the game's content filter rules, and components without a rule are destroyed when avatars, props and worlds load. It's still in the CCK menu and isn't flagged `Deprecated`, but it has no effect in the current game build.
+The game has no allow list rule for `CVRTranslatable`, so it removes the component from avatars, props and worlds when they load, and your texts, clips and objects stay as you left them in the editor. It's still in the CCK menu and isn't marked deprecated, but it has no effect in the current game build.
 :::
 
 ## Fields
@@ -35,23 +35,9 @@ The `TextMeshPro` type and the `TmpText` field only exist in the CCK when the `C
 
 | Name       | Type         | Default | Description |
 |------------|--------------|---------|-------------|
-| `Language` | `string`     | `en`    | ISO 639-1 code. The inspector offers a dropdown from the static `CVRTranslatable.Languages` table (`ab` Abkhazian through `zu` Zulu). |
+| `Language` | `string`     | `en`    | ISO 639-1 code. The inspector offers a dropdown of languages from `ab` Abkhazian to `zu` Zulu. |
 | `Text`     | `string`     |         | Text for `Text` and `TextMeshPro`. |
 | `Clip`     | `AudioClip`  |         | Clip for `AudioClip`. |
 | `Object`   | `GameObject` |         | Object for `GameObject`. |
 
-## Game-side behaviour
-
-The translation logic is still present in the game-side class, so here is what it would do. For each entry it looks up the player's language, falls back to `FallbackLanguage` if there's no match, and applies the result according to the entry's type:
-
-| `Type` | Action |
-|--------|--------|
-| `Text` and `TextMeshPro` | Writes the matching translation's text. |
-| `AudioClip` | Assigns the matching clip to `Source` without playing it. |
-| `GameObject` | Activates the matching translation's object and deactivates the others. |
-
-When neither the player's language nor `FallbackLanguage` has a translation, a `Text`, `TextMeshPro` or `AudioClip` entry is left as it is. A `GameObject` entry still runs and deactivates every translation's object.
-
-## Source
-
-The code behind this page is `ABI.CCK.Components.CVRTranslatable` in `Assembly-CSharp.dll`, and `ABI.CCK.Scripts.Editor.CCK_CVRTranslatableEditor` in `Assembly-CSharp-Editor.dll`.
+To offer several languages today, switch them yourself, for example with separate objects that a [CVR Interactable](cvr-interactable) turns on and off.

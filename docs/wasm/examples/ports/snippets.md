@@ -39,7 +39,7 @@ public partial class SpinningCube : WasmBehaviour
 }
 ```
 
-`UdonSharpBehaviour` becomes `WasmBehaviour`, and the class must be `partial` because the binder emits the other partial half.
+`UdonSharpBehaviour` becomes `WasmBehaviour`, and the class must be `partial` because the CCK generates the other half of the class when it builds.
 
 Source: [`examples/ports/Snippets/SpinningCube.cs`](/assets/examples/ports/Snippets/SpinningCube.cs).
 
@@ -62,14 +62,14 @@ void Start()
     LocalPlayer.CharacterController.SetJumpImpulse(jumpImpulse);
     LocalPlayer.CharacterController.SetMaxWalkSpeed(walkSpeed);
 
-    // alignmentMode 0 = Auto, matching the game's PlayerAlignmentMode.
+    // alignmentMode: 0 Auto, 1 Disabled, 2 Instantly, 3 Custom.
     LocalPlayer.CharacterController.SetOverrideGravity(Vector3.down * 9.81f * gravityStrength, 0, 0f);
 
     if (immobilize) LocalPlayer.CharacterController.SetImmobilized(true);
 }
 ```
 
-`SetOverrideGravity` takes the alignment mode as an `int`. The game's `GravitySystem.PlayerAlignmentMode` values are `Auto` (0), `Disabled` (1), `Instantly` (2) and `Custom` (3).
+`SetOverrideGravity` takes the alignment mode as an `int`: `0` is Auto, `1` Disabled, `2` Instantly and `3` Custom, and the last argument is the alignment speed used by Custom. These player settings work in world and prop scripts; call `LocalPlayer.CharacterController.Reset()` when your gameplay ends so the player gets their normal movement back.
 
 Source: [`examples/ports/Snippets/PlayerSettings.cs`](/assets/examples/ports/Snippets/PlayerSettings.cs).
 
@@ -97,7 +97,7 @@ public partial class ClickMe : WasmBehaviour
 }
 ```
 
-CVR has no `Interact()` override. Instead, add a CCK `CVRInteractable` to the object with an `OnInteractDown` action and a `MethodCall` operation whose UnityEvent targets `OnInteracted`, which must be `public` and `[ExternallyVisible]`. [Unity Events Rewiring](../../unity-events-rewiring.md) explains how persistent calls reach the WASM guest.
+CVR has no `Interact()` override. Instead, add a CCK `CVRInteractable` to the object with an `OnInteractDown` action and a `MethodCall` operation whose UnityEvent targets `OnInteracted`, which must be `public` and `[ExternallyVisible]`. [Unity Events Rewiring](../../unity-events-rewiring.md) explains how inspector events reach your methods.
 
 Source: [`examples/ports/Snippets/ClickMe.cs`](/assets/examples/ports/Snippets/ClickMe.cs).
 
@@ -190,3 +190,7 @@ The port puts two behaviours (`CommsExample`, `AnotherExample`) in one file. Eac
 This is more verbose than the Udon version, but there is no way around it. The module has no reflection by default, so instead of looking up names, network dispatch maps a tag byte to a method in your own code. Messages are built with `BufferWriter` and read with `BufferReader`.
 
 Source: [`examples/ports/Snippets/CommsExample.cs`](/assets/examples/ports/Snippets/CommsExample.cs).
+
+## Testing the snippets
+
+Each snippet is a world script. Put it on a GameObject in a test world, wire the `CVR Interactable` or fields it needs, and use Build & Test in the CCK's builder. The spinning cube, player settings, interact and teleport snippets show their effect straight away, and the get players snippet writes to the game log ([Game Logs](/logs/)). The cross-behaviour snippet only shows its network half with a second client in the same instance, so upload the world for that one.

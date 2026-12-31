@@ -10,10 +10,6 @@ CVR Timeline Sync is an empty leftover that the CCK keeps so old scenes still lo
 
 ## Status
 
-The CCK class has no fields and is registered with `[AddComponentMenu("")]`, so it doesn't show up in the Add Component menu, although it isn't flagged `Deprecated` either. On the game side the class only has an empty `Start` method, and since the content filter has no rule for it, it's destroyed when content loads.
+The CCK class has no fields and is hidden from the Add Component menu, although it isn't marked deprecated either. The game has no allow list rule for it, so it removes the component from avatars, props and worlds when they load, and nothing you set on it reaches the game.
 
 To sync state, use [CVR Object Sync](cvr-object-sync) or scripting instead.
-
-## Source
-
-`ABI.CCK.Components.CVRTimelineSync` in `Assembly-CSharp.dll`.

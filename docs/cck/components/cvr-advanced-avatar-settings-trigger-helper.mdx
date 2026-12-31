@@ -10,14 +10,10 @@ This helper is deprecated, empty, and no longer exists in the client. Set up the
 
 ## Status
 
-The CCK class is marked `[CVRComponent(ComponentStatus.Deprecated)]` and hidden from the Add Component menu, with a comment saying the component "was removed from the client". Its old members (`triggers`, `onEnter`, `onExit`, `onStay`) are commented out, which leaves the class with no fields at all, and the game files contain no class with this name.
+The CCK marks the component as deprecated and hides it from the Add Component menu. It has no fields left: the old `triggers`, `onEnter`, `onExit` and `onStay` settings are gone. The game no longer knows the component, so in game it is a missing script that does nothing.
 
 If an old prefab still carries this component, delete it and configure the trigger itself.
 
 ## Related
 
 See [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger) and [CVR Pointer](cvr-pointer).
-
-## Source
-
-`ABI.CCK.Components.CVRAdvancedAvatarSettingsTriggerHelper` in `Assembly-CSharp.dll`.

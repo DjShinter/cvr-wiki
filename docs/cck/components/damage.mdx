@@ -9,6 +9,8 @@ source: "ABI.CCK.Components.Damage (Assembly-CSharp.dll)"
 
 <Badge text="Whitelisted: Props, Worlds" variant="success" />
 
+Avatars can't deal damage this way: the game removes the component from avatars when they load.
+
 ## Fields
 
 | Name                          | Type             | Default            | Description                                                         |
@@ -24,7 +26,7 @@ source: "ABI.CCK.Components.Damage (Assembly-CSharp.dll)"
 | `enableFalloff`               | `bool`           | `false`            | Reduce damage with distance.                                        |
 | `falloffDistance`             | `float`          | `5`                | Distance at which the falloff curve reaches its end. Falloff only applies when this is above `0`. |
 | `falloffCurve`                | `AnimationCurve` | linear 1 to 0      | Multiplier sampled at `distance / falloffDistance`.                 |
-| `falloffEffectDamageOverTime` | `bool`           | `false`            | Apply falloff to damage over time too.                              |
+| `falloffEffectDamageOverTime` | `bool`           | `false`            | Meant to apply falloff to damage over time. The current game build doesn't read it (see below). |
 
 ### Damage types
 
@@ -37,18 +39,22 @@ source: "ABI.CCK.Components.Damage (Assembly-CSharp.dll)"
 
 ## Behaviour
 
-The `Damage` component doesn't apply anything itself. The receiving `Health` component (the Combat System or an Object Health) does the work: it looks up `Damage` with `GetComponentInParent` on the other collider or particle system and applies it.
+The receiver applies the damage: when a player's [Combat System](combat-system) or an [Object Health](object-health) is touched by a collider or hit by a particle system, it looks for a `Damage` component on that object or one of its parents and applies it. A collider with no `Damage` up its hierarchy does nothing.
 
 | Event | Effect |
 |-------|--------|
 | Trigger enter | Deals `damageAmount` once, and starts damage over time for `damageOverTimeDuration` seconds if `damageOverTimeAmount` is not zero. |
-| Trigger stay | With `damageOverTimeContact` on, deals `damageOverTimeAmount * deltaTime` every frame. |
+| Trigger stay | With `damageOverTimeContact` on, deals `damageOverTimeAmount` per second, spread over the frames of contact. |
 | Particle collision | Every collision the particle system reports against the receiver deals `damageAmount` at the collision point and starts damage over time (when those amounts are not zero). |
 
-For falloff, the distance is measured from the damage source to the receiver and clamped to `falloffDistance`. With `falloffDistance` at `0` or below, falloff is skipped and the full damage applies. When the receiver is the Combat System, the local player's position is used.
+For particle collisions to deal damage without a [Gun Controller](gun-controller), set up the particle system's Collision module yourself: turn it on with Type World, tick Send Collision Messages, and keep the receivers' layers in Collides With, layer 8 (`PlayerLocal`) for players and the layer of each Object Health's collider. Without Send Collision Messages the particles deal no damage. A [CVR Damage Raycaster](cvr-damage-raycaster) doesn't need collision messages, because it casts its rays against the Collides With layers; leave them off there, or a particle that also collides deals its damage a second time. On a prop, players who hide prop particle systems or turn off particle collision for props in their content filter aren't hit by its particles (see [Content Filtering](/cck/content-filtering)).
 
-A downed receiver takes no damage. In the Combat System, damage from players on your own team is ignored unless friendly fire is on.
+For falloff, the distance is measured from where the damage came from to the receiver and clamped to `falloffDistance`. With `falloffDistance` at `0` or below, falloff is skipped and the full damage applies. When the receiver is the Combat System, the local player's position is used. Falloff needs a source position, so it applies to particle collisions, hits from a [CVR Damage Raycaster](cvr-damage-raycaster) or a Gun Controller in `Raycast` mode (measured from the gun), and damage over time ticks (from where the contact started), while the one-off hit and the contact damage of a trigger collider always do full damage. With `enableFalloff` on, damage over time gets the falloff whatever `falloffEffectDamageOverTime` says.
+
+Damage counts as coming from the player who last fired the [Gun Controller](gun-controller) above the `Damage` component, or the player holding the [CVR Pickup Object](cvr-pickup-object) above it; otherwise it comes from nobody.
+
+A downed receiver takes no damage. When the receiver is your own Combat System and its Friendly Fire is off, damage from a player on your own team is ignored, and players who aren't in a team all count as one team, so outside a team game other players can't hurt you. Damage that comes from nobody, such as a world hazard, always applies.
 
 ## Related
 
-[Gun Controller](gun-controller) is the usual way to fire projectiles that carry this component. The code is `ABI.CCK.Components.Damage` and `ABI.CCK.Scripts.Health` in `Assembly-CSharp.dll`.
+[Gun Controller](gun-controller) is the usual way to fire projectiles that carry this component.

@@ -9,7 +9,7 @@ A Gravity Zone gives a volume its own gravity, pulling along an axis or toward t
 
 <Badge text="Whitelisted: Props, Worlds" variant="success" />
 
-On props, players can strip Gravity Zones with their prop content filter.
+Avatars can't use it: the game removes it from avatars when they load. On props, players can strip Gravity Zones with their prop content filter.
 
 Physics objects ignore Gravity Zones unless they have a [Physics Influencer](physics-influencer) with local gravity enabled. This is the usual reason a rigidbody doesn't react to a zone.
 
@@ -20,7 +20,7 @@ Physics objects ignore Gravity Zones unless they have a [Physics Influencer](phy
 | `zoneShape`           | `ZoneShape`        | `Box`        | Shape of the zone, see below.                                  |
 | `center`              | `Vector3`          | zero         | Local offset of the shape. Not shown for `Custom`.             |
 | `size`                | `Vector3`          | `(1, 1, 1)`  | Box: full size along X, Y, Z. Sphere: `x` is the radius. Capsule and cylinder: `x` is the radius, `y` the height. The inspector shows Radius and Height fields for those shapes. |
-| `gravityDirection`    | `GravityDirection` | `DirectionY` | Box only. `DirectionX` (1), `DirectionY` (2), `DirectionZ` (3), or `TowardsCenter` (4). |
+| `gravityDirection`    | `GravityDirection` | `DirectionY` | Box only; the inspector sets every other shape to `TowardsCenter`. `DirectionX` (1), `DirectionY` (2), `DirectionZ` (3), or `TowardsCenter` (4). |
 | `customZoneShapeMesh` | `Mesh`             | none         | `Custom` only. Mesh for the zone.                              |
 
 ### Shapes
@@ -36,9 +36,13 @@ Physics objects ignore Gravity Zones unless they have a [Physics Influencer](phy
 | `HalfCylinder` (9), `QuarterCylinder` (10) | Capsule plus a cutting `BoxCollider`.                               |
 | `Custom` (11)                      | Convex trigger `MeshCollider` from `customZoneShapeMesh`.                   |
 
-The colliders sit on a generated child named `trigger` on layer 2. An object only counts as inside when it touches every collider of the zone, and that is how the masking boxes cut shapes into halves and quarters.
+The colliders sit on a generated child named `trigger` on layer 2 (Ignore Raycast). An object only counts as inside when it touches every collider of the zone, and that is how the masking boxes cut shapes into halves and quarters. The game builds them once when the zone starts, so changing the shape, `center` or `size` later, from an animation for example, doesn't move or resize the zone.
 
-If `Custom` has no mesh, the inspector shows the error "Custom Mesh cannot be null!", and in game the zone logs a warning and destroys itself.
+If `Custom` has no mesh, the inspector shows the error "Custom Mesh cannot be null!", and in game the zone logs `The Gravity Zone <name> has the zone shape set to Custom, but hasn't provided a Mesh. It will be destroyed.` and removes itself. You don't need a `MeshCollider` of your own: the game builds the convex trigger from `customZoneShapeMesh` on the generated `trigger` child.
+
+### Which way is down
+
+`DirectionX`, `DirectionY` and `DirectionZ` pull toward the zone's negative local X, Y or Z axis, so rotate the zone to aim the pull; the default pulls along its local down. `TowardsCenter` depends on the shape: a sphere pulls toward the center point, a capsule or cylinder toward the nearest point on its central axis, and a custom mesh toward the zone's own position. On a box, it pulls along whichever of the zone's six local axis directions points most directly from the player or object toward the center. The split between those directions ignores Size and runs along the diagonals of the zone's local space, so every face works as a floor only when the three Size values are equal. For a stretched box, keep Size equal on all axes and scale the GameObject instead. The direction blends near those diagonals. Keep Center at zero on a box set to TowardsCenter, because with an offset the pull can point away from the center.
 
 ## General configuration
 
@@ -60,12 +64,16 @@ With `Relative`, the multiplier applies to the world's base gravity, meaning the
 
 | Value          | Behaviour                                                                          |
 |----------------|------------------------------------------------------------------------------------|
-| `Auto` (0)     | Aligns at a speed based on the gravity strength. Players can override the speed in their settings, for comfort. Recommended. |
-| `Disabled` (1) | No alignment. The player keeps zero-g style controls.                              |
+| `Auto` (0)     | Aligns at a speed based on the gravity strength, and slower while swimming. In VR, players can replace it with their own gravity rotation setting (instant, a custom speed or snapping in steps), for comfort. Recommended. |
+| `Disabled` (1) | No alignment. The player isn't turned.                                             |
 | `Instantly` (2)| Snaps to the gravity direction immediately.                                        |
-| `Custom` (3)   | Turns at `playerGravityCustomAlignmentValue` degrees per second.                   |
+| `Custom` (3)   | Turns at `playerGravityCustomAlignmentValue` degrees per second. A speed of `0` behaves like `Disabled`. |
 
-`Auto` is the only mode that respects the player's own setting. Pick any other mode and the inspector warns you, because forced alignment can cause motion sickness.
+`Auto` is the only mode that respects the player's own setting. Pick any other mode and the inspector warns you, because forced alignment can cause motion sickness. When several zones overlap, the player follows the alignment mode of the highest-priority zone they are in. At equal priority an override zone beats additive ones, and among zones of the same kind and priority the one whose center is closest wins. So an additive zone with a higher priority than every override zone the player is in keeps the alignment, while its pull is added to the override zone's.
+
+## Turning zones on and off
+
+Everything except the shape is read continuously, so an animation that changes `strength` or `priority` takes effect right away. To switch a zone off, disable the component or its GameObject, for example with an animation or a Unity Event that calls `GameObject.SetActive`; everything inside is released at once and falls back to the remaining zones or the world gravity.
 
 ## Editor gizmos
 
@@ -73,4 +81,4 @@ The Editor Gizmos foldout holds editor-only options that apply to all zones at o
 
 ## Related
 
-For water and buoyancy, see [Fluid Volume](fluid-volume). For a push on a single rigidbody, see [Force Applicator](force-applicator). The world's base gravity is set on [CVR World](cvr-world). The code is `ABI.CCK.Components.GravityZone` and `ABI_RC.Systems.Gravity.GravitySystem` in `Assembly-CSharp.dll`, and `ABI.CCK.Components.CCK_GravityZoneEditor` in `Assembly-CSharp-Editor.dll`.
+For water and buoyancy, see [Fluid Volume](fluid-volume). For a push on a single rigidbody, see [Force Applicator](force-applicator). The world's base gravity is set on [CVR World](cvr-world).

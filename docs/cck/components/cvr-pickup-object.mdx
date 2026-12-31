@@ -8,7 +8,9 @@ Add CVR Pickup Object to anything players should be able to grab with their hand
 
 <Badge text="Whitelisted: Props, Worlds" variant="success" />
 
-The object needs a collider on the same GameObject, or it can't be grabbed. In game the component derives from `Pickupable`, and on `Awake` it adds a kinematic, gravity-free `Rigidbody` if there isn't one, plus a [CVR Shared Physics Controller](cvr-shared-physics-controller) if that's missing too.
+The object needs a collider on the same GameObject, or it can't be grabbed. When the content loads, the game adds a kinematic, gravity-free `Rigidbody` if there isn't one, plus a [CVR Shared Physics Controller](cvr-shared-physics-controller) if that's missing too.
+
+A pickup doesn't sync by itself. In a world, add a [CVR Object Sync](cvr-object-sync) to the same GameObject, or other players won't see the object move or see who holds it. In a prop, put the pickup on the GameObject with the [CVR Spawnable](cvr-spawnable) or on one of its sub-sync transforms; anywhere else it moves only for the player holding it. Test with two clients: grab and throw it on one and watch the other.
 
 ## Fields
 
@@ -21,7 +23,7 @@ The inspector groups the fields into Rules, Grip and Snap, and Physics.
 | `autoHold`              | `bool`  | `false` | Keep holding after the grab input is released, until you drop it explicitly. |
 | `disallowTheft`         | `bool`  | `false` | Other players can't grab it while someone else holds it. |
 | `disableObjectPushPull` | `bool`  | `false` | Disables pushing and pulling the held object. Only relevant with `Free` grip. |
-| `maximumGrabDistance`   | `float` | `5`     | Maximum grab distance in meters, clamped to `0`-`100`. `0` means proximity grab only. On desktop the game adds `1.5 * playSpaceScale`. |
+| `maximumGrabDistance`   | `float` | `5`     | Maximum grab distance in meters, `0` to `100`. In VR, `0` means proximity grab only. On desktop the game adds 1.5 m scaled with your avatar's viewpoint height (1.5 m at a 1.6 m viewpoint, 0.75 m at 0.8 m), so a pickup set to `0` can still be grabbed from a little way off there. The total is capped at `100`. |
 
 ### Grip and snap
 
@@ -36,30 +38,36 @@ The inspector groups the fields into Rules, Grip and Snap, and Physics.
 
 | Name                    | Type                  | Default                        | Description |
 |-------------------------|-----------------------|--------------------------------|-------------|
-| `moveMode`              | `MoveMode`            | `Rigidbody`                    | `Rigidbody (Physics)`: sets the velocity of a non-kinematic body, or position and rotation of a kinematic one, late in `FixedUpdate`; somewhat respects collisions. `Transform (Update)`: writes the transform late in `Update`; ignores collisions. |
+| `moveMode`              | `MoveMode`            | `Rigidbody`                    | `Rigidbody (Physics)`: on every physics step, sets the velocity of a non-kinematic body, or moves a kinematic one; somewhat respects collisions. `Transform (Update)`: moves the transform every frame; ignores collisions. |
 | `collisionWithPlayer`   | `CollisionWithPlayer` | `DisableWhileHeldAndColliding` | `DisableWhileHeldAndColliding` (`0`), `DisableWhileHeld` (`1`) or `DontDisable` (`2`). Controls collision between the held object and the player. |
 | `throwForceMultiplier`  | `float`               | `1.5`                          | Multiplier for throw strength on release. |
 | `throwForceMinVelocity` | `float`               | `1`                            | Minimum velocity before the multiplier applies. |
 | `updateWithPhysics`     | `bool`                | `true`                         | Legacy, replaced by `moveMode`. Only read when migrating old pickups. |
-| `version`               | `int`                 | `1` on new components          | Data version (`LATEST_VERSION = 1`). |
+| `version`               | `int`                 | `1` on new components          | Data version. `1` is current. |
 
 ### Migration of old pickups
 
-A pickup with `version` `0` is upgraded to version `1` by both the CCK (in `OnValidate`) and the game (in `Start`): if `updateWithPhysics` was off or `gripType` is `Origin`, `moveMode` becomes `Transform`, and a `maximumGrabDistance` of `0`, which used to mean unlimited, becomes `100`.
+A pickup with `version` `0` is upgraded to version `1` by the CCK when you edit it and by the game when it loads: if `updateWithPhysics` was off or `gripType` is `Origin`, `moveMode` becomes `Transform`, and a `maximumGrabDistance` of `0`, which used to mean unlimited, becomes `100`.
 
-### Game-only fields
+### Telepathic grab
 
-The game-side class also has `disableTelepathicGrab`, but the CCK doesn't serialize it, so telepathic grab is always allowed on uploaded pickups. Likewise the game's `SnappingReference` carries `target`, `distance` (default `9999`) and a cached `point` that the CCK never writes.
+The CCK has no setting for telepathic grab (pulling a pickup to your hand from a distance), so it is on for every uploaded pickup. On the scripting build, a Lua script can turn it off for a pickup in its own content by setting `disableTelepathicGrab` to `true`, and back on with `false`.
 
 ## Behaviour
 
-`CanPickup` is true when the pickup is pickupable, active and enabled, has an enabled collider, and (if `disallowTheft` is on) isn't held by someone else.
+A player can grab the pickup while it is pickupable, active and enabled, has an enabled collider, and (if `disallowTheft` is on) isn't held by someone else.
 
-On `Start` the current pose is stored as the respawn pose, and the world's respawn height (or `-100`) becomes the respawn height. A pickup that falls below that height is reset.
+When the pickup loads, its current pose is stored as the respawn pose, and the world's respawn height (or `-100`) becomes the respawn height. A pickup that falls below that height is reset.
 
-The game's runtime gizmo view draws the grip origin as the same hand-shaped wire gizmo you see in the editor.
+With the runtime gizmos in the game's Experimental settings on, including the one for pickups, the colliders on the pickup's GameObject are drawn as see-through white shapes. The hand-shaped grip origin gizmo only shows in the Unity editor.
 
-## Runtime API
+## Reacting to grabs
+
+To make something happen when a player grabs, drops or uses the pickup (presses the interact button, the trigger in VR, while holding it), add a [CVR Interactable](cvr-interactable) to the same GameObject and give it On Pickup Grab, On Pickup Drop, On Pickup Use Down or On Pickup Use Up actions. The pickup only reports to an interactable on its own GameObject, not on a parent or child. A Method Call action there can also call a method of your WASM script (see [Calling Scripts from Unity Events](/wasm/unity-events-rewiring)).
+
+## Unity Events and Lua
+
+Unity Events can call `SetAutoHold`, `ForceRelease` and `ForcePickup` and set `IsPickupable` and `enabled`. [Allowed Components](/cck/allowed-components) also lists `Drop`, `ResetLocation` and `ResetFlungStatus` because the game accepts them, but the CCK component doesn't have them, so the event inspector doesn't offer them. Lua scripts on the scripting build can use every member below.
 
 | Member | Description |
 |---|---|
@@ -72,8 +80,12 @@ The game's runtime gizmo view draws the grip origin as the same hand-shaped wire
 | `ResetLocation()` | Moves back to the respawn pose, drops it if you hold it and zeroes velocity on a non-kinematic body. |
 | `GetTimeSinceGrabStart()` | Seconds since the current grab started (`GrabStartTime`). |
 | `IsTelepathicGrabbed` | True while the object is being flung to your hand. Disabling the pickup clears it. |
-| `Initialized` | True once `Start` has run. |
+| `IsPickedUp`, `IsGrabbedByMe` | True while you hold it. |
+| `IsHeldByOther` | True while another player holds it or pulls it to their hand (needs the pickup to be synced). |
+| `Initialized` | True once the pickup has finished setting up after loading. |
+
+Lua can also read every field listed under [Fields](#fields) on any pickup, and change all of them except `maximumGrabDistance` on a pickup in its own content; [CCK and RCC Bindings](/lua/api/bindings-cck) lists the rest.
 
 ## Related
 
-The code behind this page is `ABI.CCK.Components.CVRPickupObject`, `CollisionWithPlayer` and `ABI.CCK.Components.SnappingReference` in `Assembly-CSharp.dll`. See also [CVR Interactable](cvr-interactable), [CVR Spawnable](cvr-spawnable), [CVR Snapping Point](cvr-snapping-point) and [CVR Object Sync](cvr-object-sync).
+See also [CVR Interactable](cvr-interactable), [CVR Spawnable](cvr-spawnable), [CVR Snapping Point](cvr-snapping-point) and [CVR Object Sync](cvr-object-sync).

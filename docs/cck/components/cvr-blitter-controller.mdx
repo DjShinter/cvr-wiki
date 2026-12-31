@@ -16,16 +16,12 @@ When several [CVR Blitter](cvr-blitter) components depend on each other, a Blitt
 
 ## Behaviour
 
-In `Awake`, the controller calls `SetupBlitterForExternalControl()` on every listed blitter, and each blitter responds by removing its own `Camera.onPreRender` handler. While the controller is enabled it hooks `Camera.onPreRender` itself, and when the camera is `Camera.main` it calls `Execute` on each blitter in list order.
+The listed blitters stop running on their own when the controller's GameObject first becomes active. From then on, once per frame just before the main camera renders, the controller runs them in list order while it is enabled. Disabling the controller pauses all of its blitters.
 
-If the viewer's content filter blocks cameras for that content, the game removes this component too (rule `Removable.Cameras`).
+If a player's content filter blocks cameras on your avatar or prop, the game removes this component too, for that player.
 
 To order blitters together with other render components such as [CVR Material Data Provider](cvr-material-data-provider), use [CVR Render Controller](cvr-render-controller) instead.
 
 ## Related
 
 See [CVR Blitter](cvr-blitter), [CVR Render Controller](cvr-render-controller) and [CVR Custom Render Texture Updater](cvr-custom-render-texture-updater).
-
-## Source
-
-`ABI.CCK.Components.CVRBlitterController` in `Assembly-CSharp.dll`.

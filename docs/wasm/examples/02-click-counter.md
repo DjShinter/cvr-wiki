@@ -1,21 +1,24 @@
 ---
 title: "02: Click Counter"
-description: A UI button that increments a counter shown in a TextMeshPro label, wired through Unity persistent event rewiring.
+description: A UI button that increments a counter shown in a TextMeshPro label, wired to the script in the button's On Click list.
 tags: [wasm, examples, ui]
 source: docs/examples/02_ClickCounter.cs
 ---
 
-This example shows how a UI button calls into a WASM script. The `UnityEngine.UI.Button.onClick` persistent call targets a `public`, `[ExternallyVisible]` method on the `ClickCounter` behaviour, and at CCK build time that call is rewritten so the click reaches the WASM guest as `TriggerScriptEvent("OnClicked")`. The count shows up in a `TextMeshProUGUI` label.
+This example builds a world-space button that counts clicks and shows the total in a TextMeshPro label. It shows how a UI button, or any other UnityEvent, calls a method on your script: you pick the method in the button's On Click list, and the method has to be `public` and marked `[ExternallyVisible]`. It is written for a world, and it also works in a prop.
 
-## Scene setup (World context)
+## Scene setup
 
-Create a `Canvas` with world-space rendering and give it two children: a `Button` (`UnityEngine.UI.Button`) and a `TextMeshProUGUI` for the display. A second `Button` for reset is optional.
+1. Create a `Canvas` set to World Space rendering in your world.
+2. Add a `Button` (`UnityEngine.UI.Button`) and a `TextMeshProUGUI` label as children. A second `Button` for reset is optional.
+3. Create a GameObject, add the `ClickCounter` component and drag the label into `Display`.
+4. In the button's On Click () list, add an entry, drag in the GameObject with `ClickCounter` and pick `ClickCounter > OnClicked`. Do the same on the reset button with `OnResetClicked`.
 
-Add a GameObject with the `ClickCounter` component and drag the display text into the `Display` field. In the button's **OnClick ()** list, target the `ClickCounter` component and pick `OnClicked`, and in the reset button's list target `OnResetClicked`. Put a `CCKWasmProjectDescriptor` on the content (world) root.
-
-Notice that the script never holds a reference to the button. `UnityEngine.UI.Button` is not in the bound Unity surface, so the wiring lives entirely in the persistent-call system.
+The script never holds a reference to the button. `UnityEngine.UI.Button` is not available to scripts, so you can't add listeners from code; the wiring lives in the inspector.
 
 ## Code
+
+This script runs in a world or a prop.
 
 ```csharp
 using TMPro;
@@ -67,31 +70,34 @@ public partial class ClickCounter : WasmBehaviour
 }
 ```
 
-Source file: `examples/02_ClickCounter.cs`.
+You can also download it as [/assets/examples/02_ClickCounter.cs](/assets/examples/02_ClickCounter.cs).
 
-## What happens at build time
+## How the click reaches your method
 
-For each `PersistentCall` on `Button.onClick` that targets a `WasmBehaviour`, the `m_Target` is redirected to the replacement `WasmRuntimeBehaviour` on the same GameObject. The `m_MethodName` is replaced with `TriggerScriptEvent` (for void callbacks like `OnClicked`), and the original method name `"OnClicked"` is stored as the `m_StringArgument`.
+When you build, the CCK rewrites every UnityEvent entry that points at one of your scripts so that the game can call the method by name. The Unity console prints a `[RewireUnityEvents]` line for each entry it handled. In game, the click then runs your method like any other event.
 
-At runtime the click calls `WasmRuntimeBehaviour.TriggerScriptEvent("OnClicked")`, which reaches the guest export `scripting_call_trigger_script_event` with the method name, and the generated dispatcher looks up `OnClicked` on this behaviour and invokes it. The dispatcher only exposes methods marked `[ExternallyVisible]`, so put that attribute on every UnityEvent target.
+Two rules decide whether that works. The method must be `public`, or Unity won't list it in the dropdown. And it must have `[ExternallyVisible]`: the CCK only makes methods with that attribute callable from events, and a click on an entry whose method lacks it simply does nothing.
 
-[Unity Events Rewiring](../unity-events-rewiring.md) covers the full mechanism, including the two-call form used for typed arguments.
-
-## Typed argument examples
-
-| Method | Rewiring |
+| Method | How to bind it |
 | --- | --- |
-| `AddAmount(int)` | Bind it with a static int argument in the inspector. The processor inserts a `set__InternalEventIntArg(42)` + `TriggerScriptEventInt("AddAmount")` pair. |
-| `SetLabel(string)` | The same with `set__InternalEventStringArg` + `TriggerScriptEventString`. |
+| `OnClicked()`, `OnResetClicked()` | No argument. Pick the method in the On Click () list. |
+| `AddAmount(int)` | Pick it and type the number into the entry (a static argument), for example `5`. |
+| `SetLabel(string)` | The same, with a static string argument. |
 
-Only single-argument methods can be rewired ([Events](../events.md#script-defined-events-reachable-from-unityevent-ui-bindings) has the rules).
+A method can take no argument or one argument of type `int`, `float`, `string`, `bool` or a `UnityEngine.Object`. Besides a static value typed into the entry, the argument can also come from the event itself, for example the `float` of a `Slider`'s On Value Changed or the `string` of an input field. [Events](../events.md#calling-your-methods-from-unity-events) has the full rules.
 
-## Permission model
+## Where it works
 
-The call goes from Unity input to `Button.onClick`, then through the persistent call, `WasmRuntimeBehaviour` and the guest export before it reaches your method. Writing `TextMeshProUGUI.text` requires the label to be inside your own content (scope `Self`), which a label in the same world satisfies.
+In a world, the label is part of the world's scene, so the script may write it. In a prop it works the same as long as the label is inside the prop. Writing `text` on a label that belongs to other content throws an exception that says the target is not your own content. On an avatar the label write throws in the current game build ([Avatar Context Examples](avatar/index.md)).
+
+The count is per client: every player has their own, and nobody else sees your clicks. [06: Networked Counter](06-networked-counter.md) shares it.
+
+## Test it
+
+Use Build & Test in the CCK's builder. In game, click the button with the laser or your mouse and watch the label count up, then press reset. If clicking does nothing, check the On Click () entry still points at `ClickCounter` and that the method has `[ExternallyVisible]`, then look in the game log ([Game Logs](/logs/)) for an exception.
 
 ## Things to try
 
-You could add a second `TextMeshProUGUI` that shows the time since the last click, computing `Time.time` deltas in `Update`. A slider also works: point its `onValueChanged(float)` at a `public`, `[ExternallyVisible]` `void SetStep(float)`, since a single float argument can be rewired. To keep the count across sessions, combine this with [05: File Storage Notepad](05-file-storage-notepad.md).
+Add a second `TextMeshProUGUI` that shows the time since the last click, computed from `Time.time` in `Update`. Point a `Slider`'s On Value Changed (Single) at a new `public`, `[ExternallyVisible]` `void SetStep(float)` and pick the dynamic entry so the slider's value is passed in. To keep the count between sessions, combine this with [05: File Storage Notepad](05-file-storage-notepad.md).
 
-[Events](../events.md) lists the argument types a script method can take.
+[Unity Events Rewiring](../unity-events-rewiring.md) covers the build step in more depth.

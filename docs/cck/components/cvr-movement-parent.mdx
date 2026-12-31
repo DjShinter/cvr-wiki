@@ -8,7 +8,7 @@ Put a Movement Parent on a moving platform's collider so players standing on it 
 
 <Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
 
-On avatars and props, a viewer's content filter can remove this component, since it is tagged with the `MovementParent` removable category.
+On avatars and props, players can turn movement parents off, or allow them only for friends, with Enable Movement Parent on the Interactions tab of their settings (one setting for both, Everyone by default; see [Content Filtering](/cck/content-filtering#filter-settings)), so don't make one essential to your avatar or prop.
 
 ## Fields
 
@@ -17,17 +17,15 @@ On avatars and props, a viewer's content filter can remove this component, since
 | `orientationMode`     | `OrientationMode`         | `RotateWithParent` | Whether the player rotates with the moving platform.         |
 | `velocityInheritance` | `VelocityInheritanceMode` | `Reference`        | How the player inherits velocity from the moving platform.   |
 
-Those two fields are all the CCK component serializes. The game-side class also has an `applyForcesFromPlayers` bool ("whether players should apply moving into and downwards force to the parent non-kinematic rigidbody"), but the CCK doesn't expose it, so on uploaded content it stays at its default of `false`.
-
 ## Enums
 
 ### VelocityInheritanceMode
 
-| Name        | Value | Description                                                                       |
-|-------------|-------|-----------------------------------------------------------------------------------|
-| `None`      | `0`   | No velocity is inherited.                                                         |
-| `Parent`    | `1`   | Velocity is sampled from the platform's transform position in `FixedUpdate`.     |
-| `Reference` | `2`   | Velocity is taken from the point where the player stands on the platform.         |
+| Name        | Value | Description |
+|-------------|-------|-------------|
+| `None`      | `0`   | No velocity is inherited. |
+| `Parent`    | `1`   | The platform's velocity is measured from how its position changes on each physics step. When the player steps or jumps off, that velocity is added to theirs. |
+| `Reference` | `2`   | Velocity is taken from the point where the player stands on the platform. |
 
 ### OrientationMode
 
@@ -35,6 +33,8 @@ Those two fields are all the CCK component serializes. The game-side class also 
 |--------------------|-------|-----------------------------------------------------|
 | `Disabled`         | `0`   | The player does not rotate with the platform.       |
 | `RotateWithParent` | `1`   | The player inherits the platform's rotation.        |
+
+With `RotateWithParent`, only the platform's heading (yaw) is passed on, unless a [Gravity Zone](gravity-zone) is on the same GameObject. Then the player follows the full rotation.
 
 :::tip[When to move platforms]
 If you move the platform from a script, do it in `FixedUpdate`, or set the Animator to update with physics. The local player controller simulates in the physics update, and a platform that moves outside it causes visual jitter.
@@ -44,26 +44,20 @@ If you move the platform from a script, do it in `FixedUpdate`, or set the Anima
 While a player stands on a platform, remote users see that player anchored relative to the platform, so they don't trail behind a fast-moving one. You can also use this on purpose to desync player positions across clients.
 :::
 
-## Public properties
-
-| Name            | Type      | Description |
-|-----------------|-----------|-------------|
-| `fixedVelocity` | `Vector3` | Read-only. The platform's velocity sampled in the last `FixedUpdate`. Only updated while the platform is the player's current parent and `velocityInheritance` is `Parent`; otherwise zero. Available to Lua client scripts. |
-
 ## Behaviour
 
-The game-side class derives from `RelativeSyncedBehaviour`, which handles the relative-position sync. On `Start` it sets `ApplyRelativeRotation` from `orientationMode`, so rotation only follows with `RotateWithParent`. It also sets `OnlyApplyRelativeHeading` to true unless a [Gravity Zone](gravity-zone) is on the same GameObject: without a gravity zone only the heading (yaw) is inherited, and with one the full rotation is.
+Players don't push platforms. A non-kinematic Rigidbody that has an active Movement Parent on it or anywhere below it isn't moved by players walking into it or standing on it.
 
-The ID that ties a marker to the same object on every client is a hash of its object path. When one GameObject holds more than one relative sync marker (movement parents, or seats made by Sit At Position actions), each one's path gets its index among those components added, so component order on that object decides which ID each marker gets. Keep that order the same if you want IDs to stay stable between uploads. Before 2026.4.0, all markers on one object hashed the same path and the later ones fell back to a shifted ID.
+On your own avatar the component removes itself, so you can't stand on yourself. On other players' copies of your avatar it works, so they can stand on you.
 
-Last, it destroys itself if it sits under the local `PlayerSetup`, so it never runs on the avatar you are wearing. Copies on remote players still work.
+Every client identifies a platform by its path in the hierarchy: the names of the GameObject and its parents, numbered when siblings share a name. When one GameObject holds more than one movement parent or seat (the seats that Sit At Position actions create), the order of those components on the GameObject tells them apart, so keep that order the same between uploads. Before 2026.4.0, they all got the same identity and the later ones fell back to a different one. If two platforms still end up with the same path, the player log shows `Duplicate RelativeSyncMarker found at path <path>`.
 
-Once the platform becomes the player's parent, velocity sampling only starts in `Parent` mode; `Reference` mode is resolved by the player controller at the contact point. The game's runtime gizmo view draws the platform's colliders in green.
+With the runtime gizmos in the game's Experimental settings on, the platform's colliders are drawn in green.
+
+## Lua
+
+Lua scripts on the scripting build can read `fixedVelocity` (`Vector3`), the platform's velocity measured on the last physics step. It is only updated while the platform is your current platform and `velocityInheritance` is `Parent`, and it is zero otherwise.
 
 ## Related
 
 See [CVR Movement Driver](cvr-movement-driver), [CVR Object Sync](cvr-object-sync) and [Gravity Zone](gravity-zone).
-
-## Source
-
-`ABI.CCK.Components.CVRMovementParent` in `Assembly-CSharp.dll`.

@@ -9,31 +9,33 @@ ChilloutVR hides your avatar's head in first person. An FPR Exclusion lets you d
 
 <Badge text="Whitelisted: Local avatar" variant="success" />
 
-It only affects the avatar you are wearing, and only your own view of it. Other players always see your full avatar.
+It only affects the avatar you are wearing, and only your own view of it. Other players always see your full avatar, and on their copy of your avatar, as on props and worlds, the game removes the component.
 
 ## Fields
 
-| Name           | Type        | Default | Description                                                                 |
-|----------------|-------------|---------|-----------------------------------------------------------------------------|
-| `isShown`      | `bool`      | `true`  | Show (`true`) or hide (`false`) the chain in first person. Animatable.      |
-| `target`       | `Transform` | none    | Root of the bone chain. Includes every child down to the next FPR Exclusion. |
-| `shrinkToZero` | `bool`      | `true`  | Hide mode. The inspector shows it as Shrink (`true`, scales the transforms to zero) or Cut (`false`, hides the mesh vertices). |
+| Name | Type | Default | Description |
+|---|---|---|---|
+| `isShown` | `bool` | `true` | Show (`true`) or hide (`false`) the chain in first person. Animatable. |
+| `target` | `Transform` | none | Root of the bone chain. Includes every child down to the next transform that is another FPR Exclusion's target. When empty, the component's own GameObject is the target. |
+| `shrinkToZero` | `bool` | `true` | Hide mode. The inspector shows it as Shrink (`true`) or Cut (`false`). Shrink collapses the parts of skinned meshes weighted to the chain to a point; Cut removes them from view. |
 
-You can have one FPR Exclusion per GameObject (`DisallowMultipleComponent`). The inspector lists the transforms it influences and draws gizmos for them.
+Renderers that sit on the chain itself, such as a hat mesh parented to the head bone, are hidden as a whole in either mode.
+
+You can have one FPR Exclusion per GameObject, but the component doesn't have to sit on the bone it controls: `target` can point at any transform in the avatar. Give every FPR Exclusion its own target, because when two share one, only the first in the hierarchy does anything. The inspector lists the transforms an exclusion influences and draws gizmos for them, and it warns when the component isn't under a CVR Avatar.
 
 ## Automatic head hiding
 
-The default head hiding is itself an FPR Exclusion. On a valid Humanoid avatar whose head bone has none, the game adds one at load with `target` set to the head and `isShown = false`. To change that default, add your own to the head bone.
+The default head hiding is itself an FPR Exclusion. On a valid Humanoid avatar whose head bone has none, the game adds one when the avatar loads, with `target` set to the head and `isShown` off. To change that default, add your own FPR Exclusion to the head bone; set `isShown` on it to keep the head visible.
 
-## Behaviour
+## Changing visibility in game
 
-At load the game attaches an exclusion behaviour that does the actual shrinking or cutting. The initial state is applied once, and only if `isShown` is `false`.
-
-You can toggle visibility from your animator without any code. When an animation changes `isShown`, the game picks it up through `OnDidApplyAnimationProperties` and updates the exclusion. `UpdateExclusions()` reapplies the current state.
+When your avatar loads, every chain whose `isShown` is off is hidden; the others stay visible. After that you can toggle a chain from your animator without any code: an animation that changes `isShown` shows or hides the chain the moment it applies. Drive the animation from a toggle in the Advanced Avatar Settings of your [CVR Avatar](cvr-avatar) to get a menu switch for it.
 
 ## Legacy `[FPR]` name tag
 
-The older way still works: a Renderer on a GameObject whose name contains `[FPR]` is skipped entirely when the first-person renderers are collected, so head hiding never touches it.
+The older way still works: the first-person system ignores a Renderer on a GameObject whose name contains `[FPR]`, so head hiding never hides it.
+
+Avatars built with the old FPR list on [CVR Avatar](cvr-avatar) show a notice in the CVR Avatar inspector. Migrate FPR Settings converts the list into FPR Exclusion components on a new GameObject named `CCK.FPRExclusions` at the avatar root, one child per entry, and Remove FPR Settings deletes the old list. Neither can be undone, and you may need to tweak the result.
 
 ## Debugging in game
 
@@ -41,4 +43,4 @@ The Portable Camera settings have a First Person Render Debug section with a Dis
 
 ## Related
 
-FPR Exclusion goes on bones under a [CVR Avatar](cvr-avatar). The code is `ABI.CCK.Components.FPRExclusion`, `ABI.CCK.Components.IExclusionBehaviour` and `ABI_RC.Core.Player.AvatarClone` in `Assembly-CSharp.dll`.
+FPR Exclusion goes on bones under a [CVR Avatar](cvr-avatar).

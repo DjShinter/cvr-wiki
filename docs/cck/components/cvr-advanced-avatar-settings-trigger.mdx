@@ -8,15 +8,17 @@ Put this on your avatar when you want a [CVR Pointer](cvr-pointer) touching an a
 
 <Badge text="Whitelisted: Local avatar" variant="success" />
 
-In the Add Component menu it is listed as "CVR Advanced Avatar Trigger". A GameObject can only have one (`[DisallowMultipleComponent]`).
+In the Add Component menu it is listed as "CVR Advanced Avatar Trigger". A GameObject can only have one.
 
-## How the game runs it
+The trigger only runs on your own client, for the avatar you are wearing; other players' copies of your avatar don't have it. A change it makes is applied like a change from the Advanced Avatar Settings menu: the menu follows it, and other players see the result through the normal parameter sync. On props and worlds use [CVR Spawnable Trigger](cvr-spawnable-trigger) or [CVR Interactable](cvr-interactable) instead.
 
-The game class extends `CVRTrigger`. In `Start` it calls `TriggerToContact.Create`, which disables the trigger component and adds a `ContactReceiver` (local only, cyan gizmo) to the same GameObject.
+## How it detects pointers
 
-If the GameObject has a collider, the receiver copies the first collider's shape (Box, Sphere and Capsule Colliders are kept as they are, anything else becomes a capsule around its bounds), and the game then disables the collider unless another component appears to be using it. Without a collider, the receiver is a box built from `areaOffset` and `areaSize`. Either way the area moves with whatever bone or GameObject it is parented to.
+The trigger doesn't use Unity physics. If the GameObject has a collider, the trigger area copies the first collider's shape: Box, Sphere and Capsule Colliders keep their shape, and anything else becomes a capsule around its bounds. The game then turns that collider off, unless a CVR Pickup Object, CVR Interactable, Physics Influencer or CVR Movement Parent on the same GameObject needs it. Without a collider, the area is a box built from `areaOffset` and `areaSize`. Either way the area moves with whatever bone or GameObject it is parented to.
 
-`isLocalInteractable` and `isNetworkInteractable` become the receiver's `allowSelf` and `allowOthers`. In advanced mode, `allowedPointer` becomes its filter when it has entries, otherwise `allowedTypes` does, cut to the first 16 and compared without regard to case. In simple mode there is no filter, so any pointer fires it, including the pointers the game adds to every avatar (your own hands and fingers too, while `isLocalInteractable` is on). See [CVR Pointer](/cck/components/cvr-pointer) for those pointers, the 256 pointer and trigger limit on your avatar, and the setups that broke when this system replaced Unity colliders in 2026r181.
+`isLocalInteractable` lets pointers on your own avatar fire it, including the hand and finger pointers the game adds to every avatar. `isNetworkInteractable` lets pointers from anything else fire it: other players' avatars, props and the world.
+
+In advanced mode, Allowed Pointers filters by specific pointer when it has entries, otherwise Allowed Types filters by the pointer's `type`, ignoring case. Only the first 16 entries of either list count. In simple mode there is no filter, so any pointer fires it, including the pointers the game adds to every avatar. See [CVR Pointer](/cck/components/cvr-pointer) for those pointers, the 256 pointer and trigger limit on your avatar, and the setups that broke when this system replaced Unity colliders in 2026r181.
 
 ## Fields
 
@@ -26,17 +28,17 @@ If the GameObject has a collider, the receiver copies the first collider's shape
 | `areaOffset` | `Vector3` | `(0, 0, 0)` | Box offset from the GameObject. |
 | `settingName` | `string` | | Parameter changed in simple mode. |
 | `settingValue` | `float` | `0` | Value set in simple mode. |
-| `useAdvancedTrigger` | `bool` | `false` | Off: a single enter task overrides `settingName` with `settingValue`. On: the task lists below run. |
-| `isLocalInteractable` | `bool` | `true` | Your own pointers can fire it. |
-| `isNetworkInteractable` | `bool` | `true` | Other players' pointers can fire it. |
-| `allowParticleInteraction` | `bool` | `false` | Particle systems that carry a `CVRPointer` can fire it. |
-| `allowedPointer` | `List<CVRPointer>` | empty | Specific pointers that may fire it. |
-| `allowedTypes` | `string[]` | empty | Allowed `CVRPointer.type` strings. |
+| `useAdvancedTrigger` | `bool` | `false` | Off: a pointer entering sets `settingName` to `settingValue`. On: the task lists below run. |
+| `isLocalInteractable` | `bool` | `true` | Pointers on your own avatar can fire it. |
+| `isNetworkInteractable` | `bool` | `true` | Pointers on other avatars, props and the world can fire it. |
+| `allowParticleInteraction` | `bool` | `false` | Particle systems that carry a `CVRPointer` can fire it with their particles. |
+| `allowedPointer` | `List<CVRPointer>` | empty | Specific pointers that may fire it (advanced mode). |
+| `allowedTypes` | `string[]` | empty | Allowed `CVRPointer.type` strings (advanced mode). |
 | `enterTasks` / `exitTasks` | task list | empty | Run when a pointer enters or leaves (advanced mode). |
 | `stayTasks` | stay task list | empty | Run every frame while a pointer is inside (advanced mode). |
 | `sampleDirection` | `SampleDirection` | `XPositive` | Axis that `SetFromPosition` samples: `XPositive`, `XNegative`, `YPositive`, `YNegative`, `ZPositive`, `ZNegative`. |
 
-The game-side `CVRTrigger` and task classes also have a `settingIndex`, which the game resolves at runtime and the CCK doesn't serialize.
+In simple mode nothing happens when the pointer leaves, so the parameter keeps `settingValue` until something else changes it. For a parameter that is on only while the area is touched, turn on `useAdvancedTrigger` and add an enter task (`Override`, value 1) and an exit task (`Override`, value 0) for the same parameter.
 
 ## Enter and exit tasks
 
@@ -46,7 +48,9 @@ The game-side `CVRTrigger` and task classes also have a `settingIndex`, which th
 | `settingValue` | `0` | Value used by `updateMethod`. |
 | `delay` | `0` | Seconds to wait before the task runs. |
 | `holdTime` | `0` | Seconds the pointer must stay inside before the task runs. |
-| `updateMethod` | `Override` | `Override` (1) sets the value. `Add` (2) and `Subtract` (3) change it by `settingValue`. `Toggle` (4) sets `settingValue` when the parameter is `0`, otherwise sets `0`. `SetFromPointer` (5) uses the pointer's value. |
+| `updateMethod` | `Override` | `Override` (1) sets the value. `Add` (2) and `Subtract` (3) change it by `settingValue`. `Toggle` (4) sets `settingValue` when the parameter is `0`, otherwise sets `0`. `SetFromPointer` (5) uses the pointer's `value`. |
+
+If the pointer leaves before the hold time is over, the enter task is cancelled. Once the hold time has passed, the task runs after its delay even if the pointer has left. A pointer entering while a task is still waiting restarts that task's countdown instead of queuing a second run.
 
 ## Stay tasks
 
@@ -54,16 +58,12 @@ The game-side `CVRTrigger` and task classes also have a `settingIndex`, which th
 |-------|---------|-------------|
 | `settingName` | | Target parameter. |
 | `minValue` / `maxValue` | `0` / `1` | Output range for `SetFromPosition`. |
-| `updateMethod` | `SetFromPosition` | `SetFromPosition` (1) maps the pointer's position along `sampleDirection` to `minValue`..`maxValue`. `Add` (2) and `Subtract` (3) change the value by `minValue` per second. `SetFromDistance` (4) uses the pointer's proximity to the receiver. `SetFromPointer` (5) uses the pointer's value. |
+| `updateMethod` | `SetFromPosition` | `SetFromPosition` (1) maps the pointer's position along `sampleDirection`, from one side of the area to the other, to `minValue`..`maxValue`. `Add` (2) and `Subtract` (3) change the value by `minValue` per second. `SetFromDistance` (4) writes how close the pointer is to the area's center, from `0` at the edge to `1` at the center, ignoring `minValue` and `maxValue`. `SetFromPointer` (5) uses the pointer's `value`. |
 
 :::note
-For `Add` and `Subtract` stay tasks, the game scales `minValue` by `Time.deltaTime`, not `maxValue`, so put the per-second rate in `minValue`.
+For `Add` and `Subtract` stay tasks, the rate per second comes from `minValue`, not `maxValue`.
 :::
 
 ## Related
 
 See [CVR Pointer](cvr-pointer), [CVR Toggle State Trigger](cvr-toggle-state-trigger) and [CVR Spawnable Trigger](cvr-spawnable-trigger).
-
-## Source
-
-`ABI.CCK.Components.CVRAdvancedAvatarSettingsTrigger`, `ABI.CCK.Components.CVRTrigger`, `ABI.CCK.Components.CVRTriggerTask`, `ABI.CCK.Components.CVRTriggerTaskStay` and `NAK.Contacts.TriggerToContact`, all in `Assembly-CSharp.dll`.

@@ -4,34 +4,36 @@ description: "Stores a single float that interactables, parameter streams and sc
 source: "ABI.CCK.Components.CVRVariableBuffer (Assembly-CSharp.dll)"
 ---
 
-A Variable Buffer is a single float value that lives on a GameObject in a world. [CVR Interactable](cvr-interactable) actions and operations, [CVR Parameter Stream](cvr-parameter-stream) entries and Lua scripts can all read and write it, and any interactable that references the buffer is notified when the value changes.
+A Variable Buffer is a single float value that lives on a GameObject in a world. [CVR Interactable](cvr-interactable) triggers and actions, [CVR Parameter Stream](cvr-parameter-stream) entries, Unity Events and Lua scripts can read and write it, and interactables that use the buffer react when the value changes. Use it as a counter, a score, a state number or a shared value that several interactables compare.
 
 <Badge text="Whitelisted: Worlds" variant="success" />
+
+Avatars and props can't use it: the game removes it from them when they load.
 
 ## Fields
 
 | Name           | Type    | Default | Description |
 |----------------|---------|---------|-------------|
-| `defaultValue` | `float` | `0`     | Value the buffer starts with. |
+| `defaultValue` | `float` | `0`     | Value the buffer starts with when the world loads. |
 
-`defaultValue` is the only field the CCK serializes. The game-side class adds a `value` field for the current value, which is set to `defaultValue` on `Start`.
+## Reading and writing it
 
-## Behaviour
+| From | How |
+|---|---|
+| CVR Interactable | The On Variable Buffer Update and On Variable Buffer Comparison triggers, and actions such as Variable Buffer Arithmetic, Set Animator Float By Var and Set Property By Value (see [CVR Interactable](cvr-interactable)). |
+| CVR Parameter Stream | An entry with target type `VariableBuffer` writes into the buffer on the stream's slow tick, about twice a second. |
+| Unity Events | `SetValue(float)`. |
+| Lua (scripting build) | World scripts can read `defaultValue` and `value` and call `SetValue` on a buffer in their own world. |
+| WASM | No direct access, because the WASM API has no class for the component. To react to a change, give an interactable an On Variable Buffer Update trigger with a Method Call action that calls a method of your script (see [Calling Scripts from Unity Events](/wasm/unity-events-rewiring)). A Set Animator Float By Var action placed before the Method Call in the same trigger can copy the value into an animator parameter that the script reads with `Animator.GetFloat`. |
 
-Each `CVRInteractable` registers itself (`AddInteracteable`) with every buffer referenced in the variable buffer slots of its actions or operations. While handling a registration, the buffer also drops interactables that no longer reference it.
+## When it changes
 
-`SetValue(float)` stores the new value and calls `OnVariableBufferChange()` on every registered interactable. These notifications are throttled. After one notification pass, further `SetValue` calls only store the value until a scheduled job resets the flag, which happens every 0.1 seconds, and writes made inside that window aren't announced afterwards. If you want the next `SetValue` before the reset to stay silent, call `SuppressNextUpdate()`: it turns notifications off until the scheduled reset turns them back on.
+Every write stores the new value and tells the interactables that use the buffer, so their On Variable Buffer Update triggers run and their On Variable Buffer Comparison triggers check their comparison. A buffer reports a change at most once every 0.1 seconds. A second write within that time still stores the value but fires no triggers, and it isn't announced later either, so space writes out if each one should trigger something.
 
-[CVR Parameter Stream](cvr-parameter-stream) entries that target a buffer write to it on the stream's slow tick, about twice a second.
+## Sync
 
-## Scripting
-
-Lua client scripts in world context can reach the class under `CVR.CCK`, including `defaultValue`, `value` and `SetValue`.
+The buffer itself isn't synced: every client keeps its own value, starting from `defaultValue`. It stays the same for everyone when every client makes the same writes. A networked On Variable Buffer Update trigger sends the buffer's value along with the trigger, and the other clients take that value before they run the actions, without firing their own triggers again. Players who join later start from `defaultValue`; [CVR Interactable](cvr-interactable) explains which networked triggers are replayed for them.
 
 ## Related
 
 See [CVR Interactable](cvr-interactable), [CVR Parameter Stream](cvr-parameter-stream) and [CVR Object Sync](cvr-object-sync).
-
-## Source
-
-The component is `ABI.CCK.Components.CVRVariableBuffer` in `Assembly-CSharp.dll`.

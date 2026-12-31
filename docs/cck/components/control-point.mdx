@@ -9,7 +9,7 @@ A Control Point holds the settings for a capture point that belongs to a [Game I
 <Badge text="Whitelisted: Worlds" variant="success" />
 
 :::caution
-In both the CCK and the game, the class has nothing but configuration fields and a `Reset()` that generates `referenceID`. Elsewhere in the game files it only shows up in the content filter allow list and the Lua type list, so the current build has no capture or scoring behaviour.
+The current game build has no capture or scoring logic for Control Points. The component stays in the world when it loads, and on the scripting build a Lua script can read its fields, but standing in the volume does nothing and no team gets score from it.
 :::
 
 ## Fields
@@ -17,7 +17,7 @@ In both the CCK and the game, the class has nothing but configuration fields and
 | Name | Type | Default | Description |
 |------|------|---------|-------------|
 | `gameInstanceController` | `GameInstanceController` | none | Controller that should receive capture and score events. |
-| `referenceID` | `string` | GUID on `Reset()` | Identifier used to track the point across peers. Don't edit it. |
+| `referenceID` | `string` | new GUID when added | Identifier meant to track the point across players. Don't edit it. |
 | `captureTime` | `float` | `10` | Seconds a single player must stay in the volume to capture it. |
 | `captureBonusForMultiplePeople` | `bool` | `false` | Intended to shorten capture time when several players are inside. |
 | `recaptureDelay` | `float` | `30` | Seconds after a capture before the point can be captured again. |
@@ -26,7 +26,3 @@ In both the CCK and the game, the class has nothing but configuration fields and
 ## Related
 
 See [Game Instance Controller](game-instance-controller), [Combat System](combat-system) and [Score Board Controller](score-board-controller).
-
-## Source
-
-`ABI.CCK.Components.ControlPoint` in `Assembly-CSharp.dll`.

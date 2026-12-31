@@ -21,14 +21,12 @@ IK Hinge Limit lets a bone rotate around one axis only, and optionally only betw
 
 ## Behaviour
 
-On `Awake` the game adds a Final IK `RotationLimitHinge` to the same GameObject and copies `axis`, `useLimits`, `minAngle` and `maxAngle` into it. Because they are copied again every `LateUpdate`, you can animate them.
+When the prop loads, the game adds a Final IK `RotationLimitHinge` to the same GameObject and copies `axis`, `useLimits`, `minAngle` and `maxAngle` into it. It copies them again every frame, so you can animate them. On avatars and worlds the component is removed when the content loads.
+
+Use it on the bones of a [CVR Leg](cvr-leg): the leg's IK respects rotation limits on the bones in its Segments, so a limit on a joint such as the knee keeps the solver from bending it the wrong way. The limit is only kept on props, so a CVR Leg on an avatar or in a world can't use it.
 
 With the object selected, the editor draws the axis, a cyan fan over the allowed range and a white line for `displayRotation`.
 
 ## Related
 
 See [CVR IK Angle Limit](cvr-ik-angle-limit) and [CVR Leg](cvr-leg).
-
-## Source
-
-`ABI.CCK.Components.CVRIKHingeLimit` in `Assembly-CSharp.dll`.

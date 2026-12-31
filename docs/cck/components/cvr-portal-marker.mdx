@@ -4,7 +4,7 @@ description: "Places a permanent portal to another world, chosen by GUID, when y
 source: "ABI.CCK.Components.CVRPortalMarker (Assembly-CSharp.dll)"
 ---
 
-Put a CVR Portal Marker in your world, give it the GUID of another world, and the game opens a permanent portal to that world at the marker when your world loads.
+Put a CVR Portal Marker in your world, give it the GUID of another world, and every player who loads your world gets a permanent portal to that world at the marker. Use it for hub worlds or to link your own worlds together.
 
 <Badge text="Whitelisted: Worlds" variant="success" />
 
@@ -14,12 +14,22 @@ Put a CVR Portal Marker in your world, give it the GUID of another world, and th
 |-------------|----------|-------------|
 | `worldGUID` | `string` | GUID of the destination world. You can find a world's GUID on its [CVR Asset Info](cvr-asset-info). |
 
-## Behaviour
+To help you place it, the editor draws a magenta wire cube at the marker's base and a wire sphere one meter above it, both scaled with the transform. The portal stands at the marker's position and rotation, and it moves with the marker.
 
-On `Start` the game calls `CVRPortalManager.CreateWorldPortal` with the marker's transform and `worldGUID`, using the default portal type and version, so the portal appears at the marker's position and rotation.
+## What players see
 
-To help you place it, the editor draws a magenta wire cube at the marker's base and a wire sphere one meter above it, both scaled with the transform.
+Each player's game creates the portal by itself when the marker starts, so it doesn't depend on anyone else in the instance, and it never expires. It also doesn't count as a dropped portal: it shows up and works even when your [CVR World](cvr-world) has `allowPortals` off, which only stops players from dropping their own.
+
+The portal loads the destination world's details and shows its panorama. Portals farther than 20 m away aren't shown, and at most the five nearest portals are shown at once, dropped portals included. A player standing within about a meter of the marker when the portal would first appear sees "You are standing on an unactivated portal" and "Walk away to make it visible" on the HUD, so keep the marker away from spawn points.
+
+| Player action | Result |
+|---------------|--------|
+| Walk up to the portal and face it (within about 1.5 m) | The HUD shows "Press J to enter the *world name* portal" on desktop, or "Press Trigger to enter ..." in VR. |
+| Press J, or the trigger in VR | The game creates a new instance of the destination world with the privacy and region the player chose for their home instance, and takes them there. Every player who enters gets their own new instance, so players don't arrive together. If the player's home instance privacy is set to offline, nothing happens. |
+| Click the portal with a menu open, or with the desktop cursor unlocked, from up to 5 m | The world's details page opens. |
+
+If the portal never shows anything, look in the player log for `[Portal] Failed to fetch portal details for <guid>`. The GUID is wrong, or the game could not get that world's details.
 
 ## Related
 
-The component is `ABI.CCK.Components.CVRPortalMarker` in `Assembly-CSharp.dll`. See also [CVR Asset Info](cvr-asset-info), [CVR World](cvr-world) and [CVR Avatar Pickup Marker](cvr-avatar-pickup-marker), the older marker for avatar pedestals.
+See also [CVR Asset Info](cvr-asset-info), [CVR World](cvr-world) and [CVR Avatar Pickup Marker](cvr-avatar-pickup-marker), the older marker for avatar pedestals.

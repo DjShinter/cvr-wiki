@@ -34,6 +34,10 @@ The HUD (`HnFStaminaBar`) pins itself to the head every `LateUpdate` with `view.
 2. Make a separate HUD root with `HnFStaminaBar`. Assign `currentStaminaOutput` and `maxStaminaOutput` (world-space `Text` components) and `staminaGraphicAnimator` if you have one, then drop it onto `HnFClimbing.staminaBar`.
 3. Tune `GripThreshold` (0.75 is a good default), `MaxStamina` (seconds of continuous grab) and `StaminaRecoveryRate`.
 
+## Test it
+
+The climbing script is for a world. Use Build & Test in the CCK's builder and test in VR: walk into the wall's trigger, hold a grip past the threshold and move your head down, and you move up the wall. The stamina bar drains while you hold on and refills when you let go. When stamina runs out you drop.
+
 ## Source
 
 The port is [`examples/ports/HnFClimbing/HnFClimbing.cs`](/assets/examples/ports/HnFClimbing/HnFClimbing.cs) and [`examples/ports/HnFClimbing/HnFStaminaBar.cs`](/assets/examples/ports/HnFClimbing/HnFStaminaBar.cs).

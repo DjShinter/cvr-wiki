@@ -14,12 +14,14 @@ Where you put the Parameter Stream matters, because some stream types read from 
 
 | Name                       | Type                             | Default | Description |
 |----------------------------|----------------------------------|---------|-------------|
-| `referenceType`            | `ReferenceType`                  | `World` | `World`, `Avatar` or `Spawnable`. Selects which enclosing content the stream belongs to. Not keyable by animations. |
+| `referenceType`            | `ReferenceType`                  | `World` | Shown as Stream Type: World, Avatar or Spawnable. You don't pick it: each time you select the component, the inspector sets it from where the component sits (under a CVR Avatar, under a CVR Spawnable, or neither). After you move a Parameter Stream into other content, select it once before you build. Not keyable by animations. |
 | `entries`                  | `List<CVRParameterStreamEntry>`  | empty   | One source-to-target mapping per entry. |
 | `onlyUpdateWhenHeld`       | `bool`                           | `false` | Update only while a parent [CVR Pickup Object](cvr-pickup-object) is grabbed by you. |
 | `onlyUpdateWhenAttached`   | `bool`                           | `false` | Update only while a parent [CVR Attachment](cvr-attachment) is attached. |
-| `onlyUpdateWhenControlled` | `bool`                           | `false` | Update only while you sit in a child seat (a `CVRSeat` with `lockControls`, searched under the stream and then under the spawnable). |
+| `onlyUpdateWhenControlled` | `bool`                           | `false` | Update only while you sit in a seat with Lock Controls on: a [CVR Interactable](cvr-interactable) Sit At Position action whose Sitting Location is under the Parameter Stream or, if there is none there, under the prop. |
 | `onlyUpdateWhenOwner`      | `bool`                           | `false` | Also allow updates while the parent [CVR Spawnable](cvr-spawnable) is yours. |
+
+In the inspector the four `onlyUpdateWhen*` fields are one Update Mode dropdown in which you can tick several entries (Update When Held, Update When Attached, Update When Controlled, Update When Owner). It only appears on props and worlds.
 
 ### Entry fields
 
@@ -34,13 +36,15 @@ Where you put the Parameter Stream matters, because some stream types read from 
 
 ## Update rules
 
+Without an update mode, every client in the instance runs a prop or world stream with its own values, so Local Ping on a prop shows each viewer their own ping. On an avatar only the wearer's copy has the component (see [Parameter Streams](/avatars/parameter-streams/)).
+
 The update gates only apply to `Spawnable` and `World` references, and only once at least one of held, attached or controlled is ticked. From then on the stream runs whenever any ticked condition is true. `onlyUpdateWhenOwner` counts as one more condition that can pass, but it doesn't turn gating on by itself.
 
 `CustomFloat` entries are skipped unless at least one update gate is ticked, which stops every client from writing the same sync value. `VariableBuffer` entries are only written on the slow tick (roughly twice a second), while the other targets update every frame.
 
-A stream set to `Avatar` does nothing unless it sits under a `CVRAvatar`, and one set to `Spawnable` does nothing unless it sits under a `CVRSpawnable`. `AvatarAnimator` targets are only written for your own avatar.
+A stream set to `Avatar` does nothing unless it sits under a [CVR Avatar](cvr-avatar), and one set to `Spawnable` does nothing unless it sits under a [CVR Spawnable](cvr-spawnable). `AvatarAnimator` targets are only written for your own avatar. A `target` has to be inside the same avatar, prop or world; the game clears a target outside it when the content loads.
 
-On `Animator` targets, Float and Int parameters are set directly, Bool parameters are set to `value >= 0.5`, and Trigger parameters aren't written at all. Parameters driven by an animation curve are skipped.
+On `Animator` targets, Float and Int parameters are set directly, Bool parameters are set to `value >= 0.5`, and Trigger parameters aren't written at all. Parameters driven by an animation curve are skipped. The game looks up each Animator target's parameter type once, when the Parameter Stream starts. If the Animator is disabled or has no controller at that moment, or has no parameter with that name, the entry never writes to it.
 
 Streamed values overwrite any manual change on every update, so don't drive the same parameter from somewhere else.
 
@@ -62,7 +66,7 @@ These don't need any other component.
 | Time Since Headset Removed | Float | Seconds since the headset was taken off. |
 | Time Since Game Unfocused | Float | Seconds since the window lost focus. |
 | Time Since AFK | Float | Seconds since you went AFK; `0` while not AFK. |
-| Time Since Local Avatar Loaded | Float | Seconds since your avatar finished loading. |
+| Time Since Local Avatar Loaded | Float | Seconds since the game last put a body on you. That happens when your avatar finishes loading, but also at the start of every avatar switch, when you put on the fallback figure that stands in while the avatar loads, and when you wear your Lookalike to preview it. A small value doesn't prove your uploaded avatar is ready. |
 | Local World Download Percentage | Float | Download progress of the next world (`0` to `1`). |
 | Local FPS | Float | Your current FPS, worked out as `1 / Time.deltaTime`; `0` on a frame whose delta time is zero. |
 | Local Ping | Int | Your ping to the game server. |
@@ -72,7 +76,7 @@ These don't need any other component.
 | Local Player Muted | Bool | Whether you are muted. |
 | Local Player Hud Enabled | Bool | Whether your HUD is enabled. |
 | Local Player Nameplates Enabled | Bool | Whether you can see nameplates. |
-| Local Player Height | Float | Your player height in centimeters (set in the menu). |
+| Local Player Height | Float | Your Player Height setting converted to meters and divided by `1.084`, so a setting of 175 cm streams about `1.61`. The CCK tooltip says centimeters, but the game doesn't stream centimeters. |
 | Local Player Left Controller Type | Int | Left controller type, see [Controller types](#controller-types). |
 | Local Player Right Controller Type | Int | Right controller type. |
 | Local Player Full Body Enabled | Bool | Whether full body is enabled with enough trackers. |
@@ -189,7 +193,7 @@ With `Avatar` the values describe your player. With any other reference they com
 
 ### Rigidbody
 
-These read the first Rigidbody on the same or a parent GameObject. Acceleration is computed in `FixedUpdate`.
+These read the first Rigidbody on the same or a parent GameObject. Acceleration is measured once per physics step.
 
 | Stream type | Param | Description |
 |---|---|---|
@@ -242,7 +246,9 @@ This reads a [CVR Leg](cvr-leg) on the same or a parent GameObject.
 |---|---|---|
 | Is on ground | Bool | Whether the leg touches the ground. |
 
-Before 2026.4.0, the game had no case for Local Player Eye Tracking, Local Player Mouth Tracking, Input Gesture Left and Right, the six Transform scale types or the nine Owner color types, so an entry using one streamed `0`. Content built with CCK 4.0.3-Preview.2-WASM that uses them works on 2026.4.0 and later.
+### Types added in CCK 4.0.3
+
+CCK 4.0.3-Preview.2-WASM added Local Player Eye Tracking, Local Player Mouth Tracking, Input Gesture Left and Right, the six Transform scale types and the nine Owner color types. Game builds before 2026.4.0 had no case for them, so an entry using one streamed `0` there. On 2026.4.0 and later they work like every other type, so content built with that CCK can use them.
 
 ## Value application
 
@@ -263,14 +269,8 @@ In the table below, `value` is the streamed value, `current` is the target's cur
 | Mod | `value % abs(static)` (integer modulo for seed values) |
 | Pow | `value ^ static` |
 
-All four "Current" operations read `current` from the target before applying the value. Animator targets use `Animator.GetFloat` on the named parameter. Avatar Animator targets read the parameter on the local player's avatar by its type: a float as it is, an int converted to a float, and a bool as `1` or `0`, with `0` for a name the avatar doesn't have. Variable Buffer targets read the buffer's `value`, and Custom Float targets read the synced value. Before build 27541677 (2026-12-20), Animator targets always used `0` for `current`, and Subtract With Current used `0` on every target type, so it behaved like Override.
-
-The game-side entry also knows a `DateTimeSecondsUtc` stream type, the `Clamp`, `Remap` and `ClampRemap` application types, and extra `staticValue2` to `staticValue4` fields. CCK 4.0.3-Preview.2-WASM still doesn't serialize or expose any of them, so they can't be used from the CCK yet.
+All four "Current" operations read `current` from the target before applying the value. Animator targets read the named parameter as a float. Avatar Animator targets read the parameter on the local player's avatar by its type: a float as it is, an int converted to a float, and a bool as `1` or `0`, with `0` for a name the avatar doesn't have. Variable Buffer targets read the buffer's `value`, and Custom Float targets read the synced value. Before build 27541677 (2026-12-20), Animator targets always used `0` for `current`, and Subtract With Current used `0` on every target type, so it behaved like Override.
 
 ## Related
 
 See [CVR Animator Driver](cvr-animator-driver), [CVR Variable Buffer](cvr-variable-buffer) and [CVR Leg](cvr-leg).
-
-## Source
-
-`ABI.CCK.Components.CVRParameterStream` and `ABI.CCK.Components.CVRParameterStreamEntry` in `Assembly-CSharp.dll`, and `ABI.CCK.Components.CCK_CVRParameterStreamEditor` in `Assembly-CSharp-Editor.dll`.

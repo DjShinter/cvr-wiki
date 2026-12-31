@@ -5,7 +5,7 @@ tags: [wasm, ports, udonsharp]
 source: docs/examples/ports/AAChair/AutoAdjustSeat.cs
 ---
 
-AAChair is a VRChat chair whose seat height fits itself to the avatar by sampling leg-bone positions (foot, lower leg, upper leg). CVR WASM has no station API and no remote-bone access, so the port replaces the station with a CCK `CVRSeat` wired through its UnityEvents, and replaces the bone math with a linear offset based on the local player's `Player.GetCurrentHeight()`.
+AAChair is a VRChat chair whose seat height fits itself to the avatar by sampling leg-bone positions (foot, lower leg, upper leg). CVR WASM has no station API and no remote-bone access, so the port replaces the station with a CVR Interactable Sit At Position action whose seat events call the script, and replaces the bone math with a linear offset based on the local player's `Player.GetCurrentHeight()`.
 
 ## What the original does
 
@@ -18,7 +18,7 @@ AAChair is a VRChat chair whose seat height fits itself to the avatar by samplin
 
 | Original | Port |
 | --- | --- |
-| `VRCStation` + `UseAttachedStation()` | CCK `CVRSeat`, `onEnterSeat` / `onExitSeat` → `OnSitClicked()` / `OnStandClicked()` |
+| `VRCStation` + `UseAttachedStation()` | CVR Interactable Sit At Position action, On Enter Seat / On Exit Seat → `OnSitClicked()` / `OnStandClicked()` |
 | `GetBonePosition(HumanBodyBones.*)` | `Player.GetCurrentHeight()` (scalar only) |
 | Per-bone fit | Linear: `delta.y = (h − referenceHeight) * verticalGain` |
 | `[UdonSynced]` + `RequestSerialization` | `BufferWriter` / `BufferReader` + `Networking.SendMessage(..., Reliable)` |
@@ -27,9 +27,17 @@ AAChair is a VRChat chair whose seat height fits itself to the avatar by samplin
 ## Wiring
 
 1. Put `AutoAdjustSeat` on the chair root.
-2. Add a CCK `CVRSeat` to the same GameObject, then wire its **On Enter Seat** UnityEvent to `AutoAdjustSeat.OnSitClicked` and **On Exit Seat** to `OnStandClicked`. `CVRSeat` invokes these only on the client of the player who sits down or stands up, so that client is the one that computes the offset and broadcasts it.
-3. Assign the `Animator` and the `enterPoint` transform (the child the seat uses as its anchor).
+2. Add a collider and a `CVR Interactable` to the chair. Give it an On Interact Down trigger with a Sit At Position action, set the action's Sitting Location to the `enterPoint` child, and wire its On Enter Seat event to `AutoAdjustSeat.OnSitClicked` and On Exit Seat to `OnStandClicked`. The seat follows its Sitting Location, so when the script moves `enterPoint` the seated player moves with it. Both events run only on the client of the player who sits down or stands up, so that client computes the offset and broadcasts it.
+3. Assign the `Animator` and the `enterPoint` transform (the child you set as the Sitting Location).
 4. Set `referenceHeight` to your "ideal" seated avatar height. `verticalGain` controls how far the seat drops for short avatars.
+
+## Test it
+
+The chair is a world script. Upload the world and join it with two clients, because the seat position is sent to everyone.
+
+1. Sit on the chair with the first client. The seat moves up or down depending on your avatar's height, and the second client sees the same seat position.
+2. Stand up. The seat goes back to its rest position on both clients.
+3. Have another client join while someone is seated. It gets the current seat position from the authority.
 
 ## Source
 

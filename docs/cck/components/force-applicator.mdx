@@ -9,6 +9,8 @@ A Force Applicator pushes a rigidbody along a local direction on every physics s
 
 <Badge text="Whitelisted: Props, Worlds" variant="success" />
 
+Avatars can't use it: the game removes it from avatars when they load.
+
 ## Fields
 
 | Name                | Type        | Description                                                                 |
@@ -20,16 +22,16 @@ A Force Applicator pushes a rigidbody along a local direction on every physics s
 
 ## Behaviour
 
-Every `FixedUpdate`, if `target` is set and the submerged check passes (or `onlyWhenSubmerged` is off), the component calls `target.AddForceAtPosition(transform.TransformDirection(forceVector) * strength, transform.position)`. The force is applied at this GameObject's position, not at the target's center of mass, so an applicator placed off center also spins the target. Put it on the center line if you only want a straight push.
+On every physics step, if `target` is set and the submerged check passes (or `onlyWhenSubmerged` is off), the applicator pushes `target` with `forceVector` times `strength`, turned into world space by this GameObject's rotation. It uses Unity's default force mode, so the push is a force in newtons and a heavier rigidbody accelerates less. The force acts at this GameObject's position, not at the target's center of mass, so an applicator placed off center also spins the target. Put it on the center line if you only want a straight push. Rotate or animate the applicator's GameObject to steer the push, and animate `strength` or disable the component to throttle it.
 
-For the submerged check, trigger enter and exit events track which Fluid Volumes the object is in. Only a volume's main trigger counts (`FluidVolume.IsMainTrigger`), and destroyed volumes are pruned each step. If `onlyWhenSubmerged` is on and the GameObject has no Collider, `Start` adds a trigger `SphereCollider` with radius `0.0125` so those trigger events can fire.
+For the submerged check, the applicator counts as submerged while its GameObject is inside the main volume of a Fluid Volume. It needs a collider to notice that: if `onlyWhenSubmerged` is on and the GameObject has no Collider, the game adds a tiny trigger `SphereCollider` (radius `0.0125`) when it starts, so the check happens at the applicator's position.
 
 The applicator only pushes; it does not add buoyancy. For floating, use [Physics Influencer](physics-influencer).
 
 ## Gizmos
 
-In the editor, a yellow line shows `forceVector` scaled by `max(strength * 0.001, 0.25)`. In game, a yellow runtime gizmo arrow points along the force direction and flips when `strength` is negative.
+In the editor, a yellow line shows `forceVector` scaled by `max(strength * 0.001, 0.25)`. In game, turn on Enable Gizmos under Runtime Gizmos on the Experimental tab of the settings to see a yellow arrow along the force direction, which flips when `strength` is negative. The Force Applicator gizmo type is on by default (see [Testing and Performance](/cck/testing-and-performance#runtime-gizmos)).
 
 ## Related
 
-To change gravity for everything inside an area, see [Gravity Zone](gravity-zone). The code is `ABI.CCK.Components.ForceApplicator` in `Assembly-CSharp.dll`.
+To change gravity for everything inside an area, see [Gravity Zone](gravity-zone).

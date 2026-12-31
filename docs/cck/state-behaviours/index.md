@@ -11,7 +11,7 @@ To add one, open the controller in Unity's Animator window, select a state and p
 
 ## Behaviours in the CCK
 
-The CCK ships three state behaviours. All of them live in the `ABI.CCK.Components` namespace and compile into `Assembly-CSharp.dll`.
+The CCK ships three state behaviours.
 
 | Behaviour | What it does | Avatars | Props | Worlds |
 | --- | --- | --- | --- | --- |
@@ -23,13 +23,13 @@ The Animator Driver state behaviour is not the same thing as the [CVR Animator D
 
 ## Enter and exit
 
-The game uses Unity's normal `OnStateEnter` and `OnStateExit` callbacks. Unity calls enter when a transition into the state starts and exit when the transition out of it finishes, so during a transition the old state's exit has not fired yet while the new state's enter already has. Keep that in mind when two states write the same parameter.
+The behaviours run when Unity enters and exits the state: enter runs when a transition into the state starts and exit when the transition out of it finishes, so during a transition the old state's exit has not fired yet while the new state's enter already has. Keep that in mind when two states write the same parameter.
 
 ## Which animator is running
 
-The Animator Driver and the StateMachineCallbackSender both work out, the first time they fire, what kind of animator they sit on. The order of checks is the same for both.
+The Animator Driver and the StateMachineCallbackSender both decide, the first time they fire, what kind of animator they sit on, in this order:
 
-| Kind | How the game decides |
+| Kind | Which animators |
 | --- | --- |
 | Local avatar | The animator is the main avatar animator of the local player. |
 | Remote avatar | The animator is the main avatar animator of another player's avatar on your client. |

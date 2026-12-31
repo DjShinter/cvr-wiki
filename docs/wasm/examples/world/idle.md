@@ -5,13 +5,13 @@ tags: [wasm, examples, world, game, idle]
 source: docs/examples/world/Idle.cs
 ---
 
-In this idle game, resources accumulate at `perSecond` per second, even while the player isn't in the world. When they come back, offline progress is calculated from a saved Unix-ms timestamp. The state is packed into a compact binary save with `BufferWriter` and `BufferReader` and stored with `FileStorage`, so the script needs the `FileStorageApiAllowed` world permission, and in the current game build `FileStorageReadRawFiles` as well. It only runs in a world, because `FileStorage` and `WorldPermissions` are only bound for worlds.
+In this idle game, resources accumulate at `perSecond` per second, even while the player isn't in the world. When they come back, offline progress is calculated from a saved Unix-ms timestamp. The state is packed into a compact binary save with `BufferWriter` and `BufferReader` and stored with `FileStorage`, so the script needs the `FileStorageApiAllowed` world permission, and in the current game build `FileStorageReadRawFiles` as well. It only works in a world, because `FileStorage` and `WorldPermissions` are world-only; in a prop the calls do nothing.
 
 ## Scene setup
 
-You need a world Canvas with `resourceLabel` (TMP) and `statusLabel` (TMP), and three buttons (Save, Load and Reset) wired to the `[ExternallyVisible]` methods `OnSaveClicked`, `OnLoadClicked` and `OnResetClicked`.
-
-Add an `Idle` component on the world root, wire the TMP fields, set `perSecond` to the rate you want and set `saveFileName` to a stable path (default `idle-save.bin`).
+1. Build a world-space Canvas with two `TextMeshProUGUI` labels, one for the resources and one for status messages.
+2. Add three buttons, Save, Load and Reset, and wire their On Click () to `OnSaveClicked`, `OnLoadClicked` and `OnResetClicked`.
+3. Add an `Idle` component to a GameObject in the world, drag the labels into `Resource Label` and `Status Label`, set `Per Second` to the rate you want and keep `Save File Name` stable (default `idle-save.bin`), since changing it later starts a new save.
 
 ## Save format
 
@@ -21,7 +21,7 @@ Add an `Idle` component on the world root, wire the TMP fields, set `perSecond` 
 [8 bytes ] lastTickUnixMs (long)
 ```
 
-That is 17 bytes per save. The packing is plain guest code, so the only host calls are one `FileStorage.WriteFile(saveFileName, w.Span)` on save and one `FileStorage.ReadFile` on load.
+That is 17 bytes per save. The packing happens in your script, so the only file operations are one `FileStorage.WriteFile(saveFileName, w.Span)` on save and one `FileStorage.ReadFile` on load.
 
 ## Offline progress
 
@@ -36,13 +36,19 @@ After that the live `Update` loop only has to handle progress while the player i
 
 ## Tips and common mistakes
 
-For wall-clock time use `DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()`. The module reads the clock through WASI, so UTC time is correct inside the sandbox. `Time.time` is the wrong clock here: it resets across scene loads and doesn't tick while the player is away.
+For wall-clock time use `DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()`, which gives real UTC time inside scripts. `Time.time` is the wrong clock here: it counts from when the game started and knows nothing about the time the player was away.
 
-Save on discrete events such as a button press, an upgrade or quitting, never every frame. `FileStorage.WriteFile` is a full-rewrite host call with a quota.
+Save on discrete events such as a button press or an upgrade, never every frame. `FileStorage.WriteFile` rewrites the whole file and counts against the quota. Scripts never receive `OnApplicationQuit`, so a save button or a save every few minutes is the safe choice.
 
-Put a version byte at the start of the save. That single byte lets you migrate old saves silently when you change the schema instead of losing them. Skip JSON: reflection-based serializers need reflection, which the module disables by default, and a 17-byte binary blob is far cheaper than parsing text. Keep resources in a `double` or an integer type, because a `float` loses precision once the value passes about 16 million.
+Put a version byte at the start of the save. That single byte lets you migrate old saves silently when you change the schema instead of losing them. Skip JSON: reflection-based serializers need reflection, which is off unless you tick Enable Reflection on a `CCK Wasm Project Descriptor`, and a 17-byte binary blob is far cheaper than parsing text. Keep resources in a `double` or an integer type, because a `float` loses precision once the value passes about 16 million.
 
 Gate every file access on `StorageReady()`, which checks both `FileStorageApiAllowed` and `FileStorageReadRawFiles`, so a fresh world or a user who said no still gets a working game. Handle a missing file too. A first-run player has no save, so check `FileExists` and start cleanly, because in the current game build `ReadFile` on a missing file throws instead of returning an empty `CVRFile`. The request goes out when either flag is missing, since the current game build cannot create the save file without both (see [File Storage](../../file-storage.md#differences-in-the-current-game-build)).
+
+## Test it
+
+1. Use Build & Test in the CCK's builder. Accept the permission prompt with File Storage and Read User Files on, and watch the resources count up.
+2. Press Save, leave the world, wait a minute and come back. The resources include the time you were away.
+3. Press Reset to delete the save. To see the permission prompt again, delete the world's `WasmPermissions.json` as described in [05: File Storage Notepad](../05-file-storage-notepad.md#where-the-note-is-saved).
 
 ## Validator
 
@@ -58,6 +64,8 @@ Paste `Idle.cs` into the [validator](../../validator.mdx) with the **World** con
 | Leaderboard | Broadcast `resources` occasionally with `Networking.SendMessage` and label each entry with the sender's `GetUsername()`. |
 
 ## Full source
+
+You can also download it as [/assets/examples/world/Idle.cs](/assets/examples/world/Idle.cs).
 
 ```csharp
 using System;

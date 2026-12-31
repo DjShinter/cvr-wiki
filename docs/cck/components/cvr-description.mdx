@@ -20,18 +20,10 @@ source: "ABI.CCK.Components.CVRDescription (Assembly-CSharp.dll)"
 
 ## Behaviour
 
-While unlocked, the inspector shows a text area for the description, the URL field, the icon popup and a **Lock info** button. Once locked, it shows the description in a help box with the icon you chose and, if `url` is set, a **Read more about this topic** button that opens it. There is no unlock button, so to edit `locked` again you have to switch the inspector to Debug mode.
+While unlocked, the inspector shows a text area for the description, the URL field, the icon popup and a Lock info button. Once locked, it shows the description in a help box with the icon you chose and, if `url` is set, a Read more about this topic button that opens it. There is no unlock button, so to edit `locked` again you have to switch the inspector to Debug mode.
 
-Because the component implements the CCK's editor-only marker interface (`ICCKEditorOnly`), the build strips it before upload and validation skips it. It never reaches the game.
+The build strips the component before upload and the build checks ignore it, so it never reaches the game.
 
 ## Related
 
 See [CCK Build Action](build-action).
-
-## Source
-
-| Type | Assembly |
-|------|----------|
-| `ABI.CCK.Components.CVRDescription` | `Assembly-CSharp.dll` |
-| `ABI.CCK.Scripts.Editor.CCK_CVRDescriptionEditor` | `Assembly-CSharp-Editor.dll` |
-| `ICCKEditorOnly` | `Assembly-CSharp.dll` |

@@ -5,13 +5,18 @@ tags: [wasm, examples, animation]
 source: docs/examples/03_TimedAnimator.cs
 ---
 
-This script moves a `Transform` along a sine wave around its starting position, which is enough for floating pickups, bobbing platforms and similar idle motion. Amplitude, frequency and axis are public fields, and `Play`, `Stop`, `SetAmplitude` and `SetFrequency` are `[ExternallyVisible]` methods you can bind to UI buttons or triggers or call from other scripts. Writing the position requires the target to be inside your own content (scope `Self`).
+This script moves a `Transform` along a sine wave around its starting position, which is enough for floating pickups, bobbing platforms and similar idle motion. Amplitude, frequency and axis are inspector fields, and `Play`, `Stop`, `SetAmplitude` and `SetFrequency` are `[ExternallyVisible]` methods you can call from UI buttons, a `CVR Interactable` or other scripts. It works in a world or a prop.
 
 ## Scene setup
 
-Put the `TimedAnimator` script on one GameObject and a `CCKWasmProjectDescriptor` on the content root. Either leave the `Target` field empty, in which case it defaults to the script's own transform, or wire it to a child Transform of your content root.
+1. Add the `TimedAnimator` component to a GameObject in your world or prop.
+2. Leave `Target` empty to move that GameObject, or drag in another transform that is part of the same world or prop.
+3. Set `Axis`, `Amplitude` (metres) and `Frequency Hz`, and untick `Auto Start` if a button should start it.
+4. Optionally wire buttons to `Play` and `Stop` in their On Click () lists, as in [02: Click Counter](02-click-counter.md).
 
 ## Code
+
+This script runs in a world or a prop.
 
 ```csharp
 using UnityEngine;
@@ -70,24 +75,24 @@ public partial class TimedAnimator : WasmBehaviour
 }
 ```
 
-The `cachedAxis` field saves a per-frame `sqrt` inside `axis.normalized`. `axis` stays a public field so you can tune it in the inspector, but a change only takes effect on the next `Play()`.
+You can also download it as [/assets/examples/03_TimedAnimator.cs](/assets/examples/03_TimedAnimator.cs).
 
-Source file: `examples/03_TimedAnimator.cs`.
-
-## Permission model
-
-| Call | Owner | Scope |
-| --- | --- | --- |
-| `Transform.localPosition` (get) | Any | `Self` or external content |
-| `Transform.localPosition` (set) | Any | `Self` only |
-| `Time.time` | Any | Any |
-
-`Mathf.Sin` and `Vector3.normalized` are plain guest C# and make no host call. If you drag a transform from other content (another prop, a player) into `Target`, the first assignment throws `WasmAccessDeniedException`. [Permissions](../permissions.md) explains why writes need `Self` scope.
+The `cachedAxis` field saves normalizing the axis every frame. `axis` stays a public field so you can tune it in the inspector, but a change only takes effect on the next `Play()`.
 
 ## Why store `originLocalPosition`
 
-Without it, the animator would oscillate around `(0,0,0)` in local space instead of around the position you placed the object at in the editor. Capturing the starting position in the first `Start` keeps your placement, and `[WasmSerialized]` keeps the private field in the serialized state ([Serialization](../serialization.md) covers why private fields need it).
+Without it, the animator would oscillate around `(0,0,0)` in local space instead of around the position you placed the object at in the editor. Capturing the starting position in `Start` keeps your placement. Note that `[WasmSerialized]` only means a field's build-time value is saved; the script still starts fresh on every load ([Serialization](../serialization.md) covers the rules).
+
+## Where it works
+
+Reading a transform works on any object, but writing `localPosition` only works on objects inside your own content: objects in the world's scene for a world script, objects under the prop for a prop script. If you drag a transform from other content into `Target`, such as another player's prop or an avatar, the first write throws an exception saying the target is not your own content, and the error shows in the game log. `Mathf.Sin` and the vector math run inside your script and work everywhere, and `Time.time` works in worlds and props. On an avatar, `Time.time` and the transform calls throw in the current game build ([Avatar Context Examples](avatar/index.md)).
+
+Every client runs its own copy of the script, so the motion is not synced between players. Each one starts the wave when the content loads for them, so two players may see the object at different points of the wave. For a world that is usually fine; if it matters, drive the phase from a shared value sent over [Networking](../networking.md).
+
+## Test it
+
+Use Build & Test in the CCK's builder and watch the object move. If you wired buttons, press Stop to send it back to its starting position and Play to start again.
 
 ## Things to try
 
-Set `axis` to `new Vector3(1f, 0f, 1f)` to move diagonally, or swap the `target.localPosition` write for a rotation with `target.localRotation = Quaternion.Euler(0f, offset * 90f, 0f)`. Adding `[Range(0.1f, 5f)]` to `frequencyHz` gives you an inspector slider (it is an editor attribute with no runtime effect), and binding `SetAmplitude(float)` to a UI slider lets you tune the motion live.
+Set `axis` to `new Vector3(1f, 0f, 1f)` to move diagonally, or swap the `target.localPosition` write for a rotation with `target.localRotation = Quaternion.Euler(0f, offset * 90f, 0f)`. Adding `[Range(0.1f, 5f)]` to `frequencyHz` gives you an inspector slider (it only affects the editor; `[Header]` and `[Tooltip]` work too, but `[Min]` and `[TextArea]` fail the build in the current CCK module), and binding `SetAmplitude(float)` to a UI slider lets you tune the motion live.

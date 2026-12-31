@@ -5,7 +5,7 @@ tags: [cck, components, rendering, deprecated]
 source: "ABI.CCK.Components.PlayerMaterialParser (Assembly-CSharp.dll)"
 ---
 
-Player Material Parser is deprecated and does nothing in game. The CCK class still holds a target material and property names, but the game's `PlayerMaterialParser` is an empty shell, and player positions now reach shaders through global shader properties instead.
+Player Material Parser is deprecated and does nothing in game. Player positions now reach every shader through global shader arrays, so read those instead of adding this component.
 
 <Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" /> <Badge text="Deprecated" variant="caution" />
 
@@ -25,11 +25,11 @@ Player Material Parser is deprecated and does nothing in game. The CCK class sti
 
 ## Behaviour
 
-The CCK marks the class `[CVRComponent(ComponentStatus.Deprecated)]` and hides it from the menu with `[AddComponentMenu("/")]`. On the game side the class has no fields or logic at all. It stays whitelisted only so that old content still loads.
+The CCK marks the component deprecated and hides it from the Add Component menu. The game keeps it on the allow list only so that old content still loads; it never writes to `targetMaterial`, whatever you put in the fields.
 
 ## Replacement
 
-Instead of a component, the game now sets global `Vector4` arrays of 255 entries each, and any shader can read them.
+The game sets these global `Vector4` arrays of 255 entries every frame, and any shader on an avatar, prop or world can read them. Declare them in your shader without adding them to the material's properties.
 
 ```hlsl
 float4 _CVR_PlayerRootPositions[255];
@@ -44,8 +44,35 @@ float4 _CVR_PlayerRightFootPositions[255];
 
 If you are porting an old shader, watch the `_CVR_` prefix: the old default property names didn't have it.
 
-Entry `0` is the local player with real bone positions. Remote players don't report real bone positions: their chest, hand and foot entries have zero XYZ (the hands keep the gesture value in `w`). For a remote avatar that is shown, the head entry is the root position moved up the root's own axis by the network eye height, and the hip entry comes from the network pose instead of the rendered hip bone. A remote avatar the game has disabled keeps only its root entry, with zero head and hip, so a shader that reads remote limbs gets the origin instead. Before 2026.4.0, remote entries came from the rendered bones.
+Positions are in world space. The `w` components carry extra data:
 
-## Source
+| Array | `w` |
+|---|---|
+| `_CVR_PlayerRootPositions` | The player's avatar height. |
+| `_CVR_PlayerLeftHandPositions`, `_CVR_PlayerRightHandPositions` | That hand's gesture, the same value as the `GestureLeft` and `GestureRight` animator parameters (see [Hand Gestures](/avatars/hand-gestures)). |
+| The others | `0`. |
 
-The code is `ABI.CCK.Components.PlayerMaterialParser` and `ABI_RC.Systems.PlayerParser.BetterPlayerShaderPositionsProvider` in `Assembly-CSharp.dll`.
+Entry `0` is always you. The following entries are the other players in the instance, as many as fit, and every entry after the last player is zero, so a loop can stop at the first root that is all zero. The order follows the game's player list and shifts when players join or leave, so don't use an index to follow one player over time.
+
+Your own entry uses your avatar's real bones when it is a Humanoid; on a Generic avatar only the root position is filled, and the hand entries still carry the gesture in `w`. Remote players don't report real bone positions: their chest, hand and foot entries have zero XYZ (the hands keep the gesture in `w`). For a remote avatar that is shown, the head entry is the root position moved up the root's own axis by the network eye height, and the hip entry comes from the network pose instead of the rendered hip bone. A remote avatar the game has disabled keeps only its root entry, with zero head and hip, so a shader that reads remote limbs gets the origin instead. Before 2026.4.0, remote entries came from the rendered bones.
+
+This helper returns the distance from a point to the nearest player's root:
+
+```hlsl
+float4 _CVR_PlayerRootPositions[255];
+
+float NearestPlayerDistance(float3 worldPos)
+{
+    float nearest = 1e6;
+    for (int i = 0; i < 255; i++)
+    {
+        float4 root = _CVR_PlayerRootPositions[i];
+        if (all(root == 0))
+            break;          // no more players
+        nearest = min(nearest, distance(worldPos, root.xyz));
+    }
+    return nearest;
+}
+```
+
+Players who hide custom shaders on avatars or props with their content filter get a replacement shader, so they won't see an effect built this way on your avatar or prop.

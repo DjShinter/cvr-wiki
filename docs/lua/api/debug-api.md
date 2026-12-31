@@ -5,13 +5,13 @@ tags: [lua, api, debug, gizmos]
 source: "ABI_RC.API.RuntimeGizmosAPI (Assembly-CSharp.dll)"
 ---
 
-`DebugAPI.RuntimeGizmos` draws debug shapes such as lines, spheres and text in the running game, which helps when you need to see what a script is doing. Call its draw methods only inside an `OnDrawRuntimeGizmos()` function, and turn on the game's experimental gizmo settings (gizmos enabled, plus the Lua gizmo type) to see them.
+`DebugAPI.RuntimeGizmos` draws debug shapes such as lines, spheres and text in the running game, which helps when you need to see what a script is doing: where a raycast goes, how big a trigger is, which target it picked. Call its draw methods only inside an `OnDrawRuntimeGizmos()` function, and turn on the game's experimental gizmos to see them.
 
 ## When gizmos are drawn
 
-If your script defines a global `OnDrawRuntimeGizmos()` function, the behaviour registers a runtime gizmo while it is enabled. The game calls that function each time it draws gizmos, and it only draws them when the player has enabled experimental gizmos and the Lua gizmo category in their settings. Players who leave those settings off never see your gizmos, so keep them out of anything gameplay depends on.
+Define a global `OnDrawRuntimeGizmos()` function at the top level of your script. While the component is enabled, the game calls it every time it draws gizmos, and like every event it has a 1 second limit. The game only draws gizmos for a player who has turned on experimental gizmos in the settings (off by default) and has not turned off the Lua gizmo type (on by default). Everyone else never sees them, so keep gizmos out of anything gameplay depends on.
 
-Calling a draw method anywhere outside `OnDrawRuntimeGizmos()` raises an error.
+Calling a draw method anywhere else, for example in `Update`, raises `Invalid attempt to use RuntimeGizmos outside of the designated gizmos callback context.` and stops the script.
 
 ## DebugAPI
 

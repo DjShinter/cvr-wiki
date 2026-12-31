@@ -1,6 +1,6 @@
 ---
 title: "CVR Builder Spawnable"
-description: "Deprecated builder-mode spawnable that only tints its renderers; it was never implemented in the client and is not whitelisted."
+description: "Deprecated leftover from a builder mode that never shipped; the game removes it from all content."
 source: "ABI.CCK.Components.CVRBuilderSpawnable (Assembly-CSharp.dll)"
 ---
 
@@ -10,26 +10,8 @@ CVR Builder Spawnable is a deprecated leftover from a builder mode that never sh
 
 ## Status
 
-The CCK marks the class `[CVRComponent(ComponentStatus.Deprecated)]` and hides it from the Add Component menu with the comment "Not implemented". It has no serialized fields, and its only logic is in `Reset()`, where the component destroys itself if the GameObject already has a `CVRSpawnable`. The game's content filter allow list doesn't include it.
-
-## Game-side fields
-
-The class in the game files still declares the fields below. The CCK version doesn't serialize them, so there is no way to set them from the CCK.
-
-| Name                   | Type     | Default    | Description |
-|------------------------|----------|------------|-------------|
-| `allowGenerateTrigger` | `bool`   | `true`     | Builder flag. Nothing else in the class reads it. |
-| `PrimaryColour`        | `string` | `#E100FF`  | HTML colour written to `_PrimaryColor` and `_Color`. |
-| `SecondaryColour`      | `string` | `#E100FF`  | HTML colour written to `_SecondaryColor` and `_EmissionColor`. |
-| `guid`                 | `string` | `""`       | Asset id. Nothing else in the class reads it. |
-| `instanceId`           | `string` | `""`       | Instance id. Nothing else in the class reads it. |
-
-`SetColours(string primary, string secondary)` parses both strings with `ColorUtility.TryParseHtmlString`, throws if either one is invalid, and applies a `MaterialPropertyBlock` to every child renderer. `Start()` calls it with the stored colours. There is no networking or sync code left in the game class.
+The CCK marks the component deprecated and hides it from the Add Component menu as not implemented. It has no settings, and if you add it to a GameObject that already has a [CVR Spawnable](cvr-spawnable), it removes itself. The game removes it from avatars, props and worlds when they load, so it never does anything in game.
 
 ## Related
 
 See [CVR Spawnable](cvr-spawnable).
-
-## Source
-
-`ABI.CCK.Components.CVRBuilderSpawnable` in `Assembly-CSharp.dll`.

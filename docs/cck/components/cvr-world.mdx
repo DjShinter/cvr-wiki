@@ -5,110 +5,128 @@ tags: [cck, components, world]
 source: "ABI.CCK.Components.CVRWorld (Assembly-CSharp.dll)"
 ---
 
-Every world needs exactly one `CVRWorld`. It decides where players spawn and respawn and which camera settings they get. Turn on Use Advanced Settings and it also controls the world's rules, movement values, gravity and layer collision matrix.
+Every world needs exactly one `CVRWorld`. It decides where players spawn and respawn and which camera settings they get, and its reference camera can shape how player voices sound. Turn on its Advanced Settings and it also controls the world's rules, movement values, gravity and layer collision matrix.
 
 <Badge text="Whitelisted: Worlds" variant="success" />
 
-When you edit the component it adds a [CVR Asset Info](cvr-asset-info) of type World to its GameObject, which the game also requires. `CVRWorld` runs with execution order `int.MinValue` so it initializes before other scripts, and if a scene contains a second one, the game destroys the extra.
+When you edit the component it adds a [CVR Asset Info](cvr-asset-info) of type World to its GameObject, which the game also requires. If a scene contains a second `CVRWorld`, the game destroys the extra one.
 
 ## General settings
 
-| Name                     | Type               | Default (CCK) | Description                                                        |
-|--------------------------|--------------------|---------------|--------------------------------------------------------------------|
-| `referenceCamera`        | `GameObject`       | none          | Camera whose settings are copied to the player cameras. Its `SteamAudioListener` is copied as well, but only `applyReverb`, `reverbType`, `useAllProbeBatches` and `probeBatches` (plus its `SteamAudioBakedListener` when the reverb type is baked). Its culling mask is not copied: players always see every layer except the reserved ones (see [Layers](/cck/layers)). Without one, the game uses its default camera values, which include HDR on. |
-| `spawns`                 | `GameObject[]`     | empty         | Spawn points (position and rotation). Empty entries are removed at load. With none, the `CVRWorld` transform is used. |
-| `spawnRule`              | `SpawnRule`        | `Random`      | `Sequential` (1) or `Random` (2).                                  |
-| `spawnRadius`            | `float`            | `0.5`         | Random offset around the spawn point. Set to `0.5` when the component is added; can't go below 0. |
-| `respawnHeightY`         | `int`              | `-25`         | Players that fall below this world Y are respawned (see below).   |
-| `objectRespawnBehaviour` | `RespawnBehaviour` | `Respawn`     | Intended for objects below the respawn height: `Respawn` (1) or `Destroy` (2). The current game build doesn't read it. |
+| Inspector label | Field | Type | Default | Description |
+|---|---|---|---|---|
+| Reference Camera | `referenceCamera` | `GameObject` | none | Camera whose settings the player cameras take over, see [Reference camera](#reference-camera). |
+| Spawns | `spawns` | `GameObject[]` | empty | Spawn points (position and rotation). Empty entries are removed at load. With none, the `CVRWorld` transform is used. |
+| Spawn Rule | `spawnRule` | `SpawnRule` | `Random` | `Sequential` (1) or `Random` (2). |
+| Spawn Radius | `spawnRadius` | `float` | `0.5` | Random offset around the spawn point. Set to `0.5` when the component is added; can't go below 0. |
+| Respawn Height Y | `respawnHeightY` | `int` | `-25` | Players that fall below this world Y are respawned (see below). |
+| Object Respawn Behaviour | `objectRespawnBehaviour` | `RespawnBehaviour` | `Respawn` | Intended for objects below the respawn height: `Respawn` (1) or `Destroy` (2). The current game build doesn't read it. |
 
-The editor also has an editor-only `portalReferenceTransform` for the portal preview. When it's empty, the preview uses the first spawn point, then the world object.
+Portal Pano Reference (`portalReferenceTransform`) only exists in the editor and places the portal preview capture. When it's empty, the preview uses the first spawn point, then the world object.
 
-:::note
-The game's own class has different field initializers (`-100` and `Destroy`). They only matter for content that never serialized these fields; anything built with the current CCK uses the values above.
-:::
+The respawn height players actually get is the lower of Respawn Height Y and one meter below the lowest spawn point (or below `y = 0`, if that is lower). Place spawn points slightly above the ground.
 
-The respawn height the player controller actually uses is the lower of `respawnHeightY` and one meter below the lowest spawn point (or below `y = 0`). Place spawn points slightly above the ground.
+## Reference camera
+
+When the world loads, the game copies these settings from the reference camera to the player's cameras and then disables the reference camera:
+
+| Setting | What the player camera gets |
+|---|---|
+| Far clipping plane | Your value, capped at 25000 m unless Allow Extreme Far Clip Plane is on in the advanced settings. |
+| HDR | Your value. |
+| Clear flags and background | Your values. |
+| Post Process Layer | Its volume layer mask, plus layer 13 for the game's own volume and minus layer 12. Post processing is always on, even if your layer is disabled. |
+| Flare Layer | Added when your camera has one. |
+| Steam Audio Listener | Only `applyReverb`, `reverbType`, `useAllProbeBatches` and `probeBatches`, plus its Steam Audio Baked Listener when the reverb type is baked. |
+
+The near clipping plane is always `0.01` and the depth texture is always on. The culling mask is not copied: players always see every layer except the reserved ones (see [Layers](/cck/layers)). Without a reference camera, players get the game's defaults: a far plane of 1000 m, HDR on and a skybox background.
+
+## Player voices
+
+Components on the reference camera's GameObject also act as a template for the voices of the other players:
+
+| Component | Effect on player voices |
+|---|---|
+| `AudioSource` | The game disables it. While its `mute` is on, every player voice is silent. |
+| `AudioLowPassFilter`, `AudioHighPassFilter`, `AudioEchoFilter`, `AudioDistortionFilter`, `AudioReverbFilter`, `AudioChorusFilter` | Each voice gets the same filter with the same settings, including whether it is enabled. |
+| `SteamAudioSource` | Each voice gets its settings (binaural, air absorption, directivity, occlusion and so on), and voices then skip the game's own occlusion. |
+
+The game reads these components again every frame, so changing them, from an animation for example, changes all voices at once for that client: mute everyone during a show with the audio source's `mute`, or switch a low pass filter on for a muffled underwater sound. A Unity Event can also set `AudioSource.mute`, since that setter is allowed in worlds (see [Allowed Components](/cck/allowed-components)). Voices of players who join later get the current state too.
 
 ## Advanced settings: world rules
 
-These only apply when `useAdvancedSettings` is on. Otherwise the game falls back to its defaults, which allow flying, props, portals, nameplates and zoom and use the default highlight profile and collision matrix.
+These only apply when Advanced Settings (`useAdvancedSettings`) is on. Otherwise the game uses its defaults, which allow flying, props, portals, nameplates and zoom and use the default highlight profile and collision matrix.
 
-| Name                           | Type               | Default | Description                                                    |
-|--------------------------------|--------------------|---------|----------------------------------------------------------------|
-| `useAdvancedSettings`          | `bool`             | `false` | Master toggle.                                                 |
-| `allowSpawnables`              | `bool`             | `true`  | Players can spawn props.                                       |
-| `allowPortals`                 | `bool`             | `true`  | Players can drop portals.                                      |
-| `allowFlying`                  | `bool`             | `true`  | Players can fly. When off, flying players are put back on the ground. |
-| `showNamePlates`               | `bool`             | `true`  | Show player nameplates.                                        |
-| `enableZoom`                   | `bool`             | `true`  | Desktop zoom. Turning it off blocks the zoom input but keeps the player's own desktop field of view. |
-| `enableDepthNormals`           | `bool`             | `false` | Intended to render depth normals for shaders. The current game build doesn't read it. |
-| `allowExtremeFarClippingPlane` | `bool`             | `false` | Copy the reference camera's far clip plane without the usual cap. Formerly `allowCustomFarClippingPlane`. |
-| `highlightProfile`             | `HighlightProfile` | none    | Highlight Plus profile for interactable outlines. Shown only when the Highlight Plus add-in is present. Falls back to the default profile. |
+| Inspector label | Field | Default | Description |
+|---|---|---|---|
+| Advanced Settings | `useAdvancedSettings` | `false` | Master toggle. |
+| Allow Spawning Props | `allowSpawnables` | `true` | Players can spawn props. |
+| Allow Spawning Portals | `allowPortals` | `true` | Players can drop portals. |
+| Allow Flight Mode | `allowFlying` | `true` | Players can fly. When off, flying players are put back on the ground. |
+| Show Nameplates | `showNamePlates` | `true` | Show player nameplates. |
+| Allow Desktop Zoom | `enableZoom` | `true` | Desktop zoom. Turning it off blocks the zoom input but keeps the player's own desktop field of view. |
+| Enable Depth Normals | `enableDepthNormals` | `false` | Intended to render depth normals for shaders. The current game build doesn't read it. |
+| Allow Extreme Far Clip Plane | `allowExtremeFarClippingPlane` | `false` | Copy the reference camera's far clip plane without the 25000 m cap. Formerly `allowCustomFarClippingPlane`. |
+| Highlighting Profile | `highlightProfile` | none | Highlight Plus profile for interactable outlines. Shown only when the Highlight Plus add-in is present. Falls back to the default profile. |
 
 Active rules (no flight, no props, no portals, no nameplates, no zoom, modified physics) are listed for players in the game menu.
 
-`enableBuilder` is still serialized but hidden and unused. The old `fov` field is gone, since field of view is now a player accessibility setting.
+A player who tries to spawn a prop while Allow Spawning Props is off gets the alert "Cannot spawn prop" with "Props are not allowed in this world". Dropping a portal while Allow Spawning Portals is off shows "Cannot drop portal" with "Portals are not allowed in this world".
+
+The old `fov` field is gone, since field of view is now a player accessibility setting. Builder and object catalog fields from older CCK versions are still serialized but hidden, and nothing in the current game build reads them.
 
 ## Advanced settings: movement and gravity
 
-| Name                                | Default | Description                                         |
-|-------------------------------------|---------|-----------------------------------------------------|
-| `baseMovementSpeed`                 | `2`     | Walk speed.                                         |
-| `sprintMultiplier`                  | `2`     | Sprint multiplier. Values below `0.01` are applied as `0.01`. |
-| `strafeMultiplier`                  | `1`     | Strafe multiplier.                                  |
-| `crouchMultiplier`                  | `0.5`   | Crouch speed multiplier.                            |
-| `proneMultiplier`                   | `0.3`   | Prone speed multiplier.                             |
-| `flyMultiplier`                     | `5`     | Flight speed multiplier.                            |
-| `inAirMovementMultiplier`           | `1`     | Air control multiplier.                             |
-| `jumpHeight`                        | `1`     | Jump impulse. Negative values are applied as `0`.   |
-| `airFriction`                       | `0.3`   | Friction while in the air, falling, or floating in zero gravity. Negative values are applied as `0`. |
-| `gravity`                           | `18`    | Player gravity.                                     |
-| `objectGravity`                     | `9.81`  | Gravity for physics objects. Also sets `Physics.gravity`. |
-| `playerGravityAlignmentMode`        | `Auto`  | Default player alignment, same options as [Gravity Zone](gravity-zone). |
-| `playerGravityCustomAlignmentValue` | `0`     | Degrees per second for `Custom`. Clamped to 0 to 3600. |
+| Inspector label | Field | Default | Description |
+|---|---|---|---|
+| Base Movement Speed | `baseMovementSpeed` | `2` | Walk speed. |
+| Sprint Multiplier | `sprintMultiplier` | `2` | Sprint multiplier. Values below `0.01` are applied as `0.01`. |
+| Strafe Multiplier | `strafeMultiplier` | `1` | Strafe multiplier. |
+| Crouch Multiplier | `crouchMultiplier` | `0.5` | Crouch speed multiplier. |
+| Prone Multiplier | `proneMultiplier` | `0.3` | Prone speed multiplier. |
+| Fly Multiplier | `flyMultiplier` | `5` | Flight speed multiplier. |
+| In-Air Movement Multiplier | `inAirMovementMultiplier` | `1` | Air control multiplier. |
+| Jump Height | `jumpHeight` | `1` | Jump impulse. Negative values are applied as `0`. |
+| Air Friction | `airFriction` | `0.3` | Friction while in the air, falling, or floating in zero gravity. Negative values are applied as `0`. |
+| Player Gravity | `gravity` | `18` | Player gravity. |
+| Object Gravity | `objectGravity` | `9.81` | Gravity for physics objects. Also sets Unity's `Physics.gravity`. |
+| Player Gravity Alignment Mode | `playerGravityAlignmentMode` | `Auto` | Default player alignment, same options as [Gravity Zone](gravity-zone). |
+| Rotation Speed (Degrees/second) | `playerGravityCustomAlignmentValue` | `0` | Degrees per second for `Custom`. Clamped to 0 to 3600. |
 
-If any of these values is NaN or infinite, the game logs a warning and uses the defaults for all of them. If any value differs from its default, the world is flagged as having modified physics. The clamps on `sprintMultiplier`, `jumpHeight` and `airFriction` also apply to values you set at runtime with `SetSprintMultiplier`, `SetJumpHeight` and `SetAirFriction`. They only affect what reaches the player controller, so the fields keep the values you set and still count toward that flag.
+If any of these values is NaN or infinite, the game logs `Attempted to apply NaN/Infinite world movement settings values. Ignoring...` and uses the defaults for all of them. If any value differs from its default, the world is flagged as having modified physics. The clamps on Sprint Multiplier, Jump Height and Air Friction also apply to values you set at runtime. They only affect what reaches the player, so the fields keep the values you set and still count toward that flag.
 
 ## Advanced settings: collision matrix
 
-| Name                       | Type                             | Description                                                    |
-|----------------------------|----------------------------------|----------------------------------------------------------------|
-| `useCustomCollisionMatrix` | `bool`                           | Apply `collisionMatrix` instead of the default.                |
-| `collisionMatrix`          | `List<CVRCollisionListWrapper>`  | Triangular table of which layers collide with the content layers 16 to 31. All `true` by default. |
+| Inspector label | Field | Description |
+|---|---|---|
+| Use Custom Collision Matrix | `useCustomCollisionMatrix` | Apply the table below instead of the default. |
+| (table) | `collisionMatrix` | Triangular table of which layers collide with the content layers 16 to 31. All `true` by default. |
 
-`CaptureCollisionMatrix()` fills the table from the project's current physics settings. Collisions with layer 8 (the local player) also update the player controller's collision layers. Without a custom matrix, layers 5 and 15 don't collide with layers 16 to 31. If the custom table is missing rows or a row is too short, every missing entry counts as `true`, so those layer pairs collide.
+Capture Collision Matrix fills the table from the project's current physics settings. Collisions with layer 8 (the local player) also decide what the player's own capsule collides with. Without a custom matrix, layers 5 and 15 don't collide with layers 16 to 31. If the custom table is missing rows or a row is too short, every missing entry counts as `true`, so those layer pairs collide.
 
 ## Voice reverb and occlusion
 
 Two experimental audio settings let players hear your world's acoustics on voices. Both are off by default, so treat them as extras and don't build anything that depends on them.
 
-With `AudioExperimentalReverbZones` on, the `AudioReverbZone` components in your world also add reverb to remote players' voices. Each frame the game picks the active zone with the strongest influence at the listener: full strength inside its `minDistance`, fading to nothing at its `maxDistance`. It copies that zone's reverb parameters and scales the room level by the influence. Only one zone applies at a time, and reverb zones on avatars or props don't count.
+With Reverb Zones Affect Voices on (Settings, Audio, Experimental), the `AudioReverbZone` components in your world also add reverb to remote players' voices. Each frame the game picks the active zone with the strongest influence at the listener: full strength inside its `minDistance`, fading to nothing at its `maxDistance`. That zone's reverb settings apply, with the room level scaled by the influence. Only one zone applies at a time, and reverb zones on avatars or props don't count.
 
-With `AudioExperimentalOcclusion` on, the game builds occlusion geometry for the world once, when the setting turns on or the world loads with it on. If the world has `SteamAudioStaticMesh` components with exported data, it uses those and nothing else. Otherwise it collects the world's colliders that are enabled, active, not triggers, not wheel colliders or character controllers, not attached to a Rigidbody, on layer 0, 3 or 16 to 31, and not under a pickup or a spawnable. The result is a snapshot: a collider that moves or turns off later still counts where it was when the geometry was built. World audio sources that carry their own `SteamAudioSource` are flagged to skip this occlusion.
+With Occlusion on (in the same section), the game builds occlusion geometry for the world once, when the setting turns on or the world loads with it on. If the world has `SteamAudioStaticMesh` components with exported data, it uses those and nothing else. Otherwise it collects the world's colliders that are enabled, active, not triggers, not wheel colliders or character controllers, not attached to a Rigidbody, on layer 0, 3 or 16 to 31, and not under a pickup or a spawnable. The result is a snapshot: a collider that moves or turns off later still counts where it was when the geometry was built. World audio sources that carry their own `SteamAudioSource` skip this occlusion, and so do voices when the reference camera has a `SteamAudioSource` (see [Player voices](#player-voices)).
 
-A third experimental setting, `AudioExperimentalDucking` (also off by default), lowers avatar, prop, world and video player audio by about 6 dB while a player whose voice reaches the listener at a quarter of full gain or more is talking, and eases it back afterwards.
-
-## Object catalog
-
-`objectCatalogCategories` (`List<CVRObjectCatalogCategory>`) and `objectCatalogEntries` (`List<CVRObjectCatalogEntry>`) hold builder catalog data, but the builder itself is no longer enabled (`enableBuilder` is unused).
+A third experimental setting, Duck Content For Voices on the Audio page of the quick menu (also off by default), lowers avatar, prop, world and video player audio by about 6 dB while a player whose voice reaches the listener at a quarter of full gain or more is talking, and eases it back afterwards.
 
 ## Methods
 
-Each of these setters changes its value and then calls `ApplyMovementSettings()`, so you can adjust movement at runtime from a UnityEvent, a [CVR Interactable](cvr-interactable) or a script:
+From Unity Events in your world, including the Method Call operation of a [CVR Interactable](cvr-interactable), you can call these. They act only on the client that runs the event.
 
-`SetBaseMovementSpeed`, `SetSprintMultiplier`, `SetStrafeMultiplier`, `SetCrouchMultiplier`, `SetProneMultiplier`, `SetFlyMultiplier`, `SetInAirMovementMultiplier`, `SetJumpHeight`, `SetAirFriction`, `SetGravity`, `SetObjectGravity`, `SetPlayerGravityAlignmentMode(int)`, `SetPlayerGravityCustomAlignmentValue`.
+| Method | Effect |
+|---|---|
+| `SetBaseMovementSpeed(float)`, `SetSprintMultiplier(float)`, `SetStrafeMultiplier(float)`, `SetCrouchMultiplier(float)`, `SetProneMultiplier(float)`, `SetFlyMultiplier(float)`, `SetInAirMovementMultiplier(float)`, `SetJumpHeight(float)`, `SetAirFriction(float)`, `SetGravity(float)`, `SetObjectGravity(float)`, `SetPlayerGravityCustomAlignmentValue(float)` | Change that value and apply it right away. |
+| `SetPlayerGravityAlignmentMode(int)` | `0` Auto, `1` Disabled, `2` Instantly, `3` Custom. Other numbers are ignored. |
+| `ApplyMovementSettings()` | Applies the current movement and gravity values again. |
+| `SetPlayerRemotePlayerVisibility(bool)` | Hides or shows every other player for this client. The HUD says "Player visibility changed by world!" and "Other players are now hidden for you" (or visible). |
+| `SetPlayerPropVisibility(bool)` | Hides or shows every spawned prop for this client. Hiding them also deletes the player's own props, with the HUD message "Your props were removed" and "This world hides props for you", and blocks spawning with the same reason until props are shown again. |
 
-The game build adds these methods:
-
-| Method                                       | Description                                             |
-|----------------------------------------------|---------------------------------------------------------|
-| `ApplyMovementSettings()`                    | Re-applies the movement and gravity values.             |
-| `SetPlayerRemotePlayerVisibility(bool)`      | Shows or hides remote players.                          |
-| `SetPlayerPropVisibility(bool)`              | Shows or hides props.                                   |
-| `GetVideoPlayer(...)`, `RegisterVideoPlayer`, `UnregisterVideoPlayer`, `ClearRegisteredVideoPlayers`, `ReannounceVideoPlayers` | Bookkeeping for [CVR Video Player](cvr-video-player) instances. |
-| `GetRespawnHeight()`, `GetSafeRespawnHeight()` | Resolved respawn thresholds.                          |
-| `GetReferenceCamera()`                       | The `Camera` on `referenceCamera`, if any (CCK).        |
+The movement and gravity setters only have an effect while Advanced Settings is on. Without it the game keeps applying its default values, whatever you set. Both visibility settings go back to visible when the player leaves the world. C# and Lua scripts can't call these methods directly. A world's C# script hides players or props with `CVR.WorldSettings.SetPlayerVisibility` and `SetPropVisibility` (see [World Settings](/wasm/api/world-settings)), and changes the local player's movement with `CVR.LocalPlayer.CharacterController` (see [Character Controller](/wasm/api/character-controller)).
 
 ## Distance from the origin
 
@@ -117,7 +135,3 @@ The game keeps players within 50,000 m of the world origin. A teleport past that
 ## Related
 
 See [CVR Asset Info](cvr-asset-info), [CVR Portal Marker](cvr-portal-marker), [Gravity Zone](gravity-zone) and [CVR Warp Point](cvr-warp-point).
-
-## Source
-
-The component is `ABI.CCK.Components.CVRWorld` in `Assembly-CSharp.dll`.

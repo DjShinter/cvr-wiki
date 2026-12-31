@@ -16,25 +16,33 @@ You can have only one CVR Pointer per GameObject (`DisallowMultipleComponent`). 
 | Name    | Type     | Default | Description |
 |---------|----------|---------|-------------|
 | `type`  | `string` |         | Label that triggers filter on. Matching ignores upper and lower case, so `LeftHand`, `lefthand` and `LEFTHAND` are the same type. |
-| `value` | `float`  | `0`     | Value carried by the pointer. Tasks set to `SetFromPointer` copy it. You can animate it; the game picks up the change, including one made while the pointer was disabled, which is applied when it turns back on. |
+| `value` | `float`  | `0`     | Value carried by the pointer. Tasks set to `SetFromPointer` copy it. Animate it to change it at runtime: the game picks up animated changes, including one made while the pointer was disabled, which is applied when it turns back on. A value set any other way, for example from a Lua script, only takes effect the next time the pointer component is enabled. |
 
 ## How pointers and triggers collide
 
-Since 2026r181, pointers and triggers no longer use Unity colliders or Unity's trigger messages. On `Start` the game turns each CVR Pointer into a contact sender (`PointerToContact.Create`) and each [CVR Advanced Avatar Settings Trigger](/cck/components/cvr-advanced-avatar-settings-trigger) or [CVR Spawnable Trigger](/cck/components/cvr-spawnable-trigger) into a contact receiver (`TriggerToContact.Create`). A manager, `NAK.Contacts.ContactManager`, tests every active sender against every active receiver with simple shape math in background jobs.
+Since 2026r181, pointers and triggers no longer use Unity colliders or Unity's trigger messages. When a pointer, a [CVR Advanced Avatar Settings Trigger](/cck/components/cvr-advanced-avatar-settings-trigger) or a [CVR Spawnable Trigger](/cck/components/cvr-spawnable-trigger) starts, the game reads its shape and settings once. From then on it checks every active pointer against every active trigger itself, with simple shape math.
 
 The check runs once per rendered frame, after constraints have moved everything, and its results are applied before the animators run on the next frame. It is not tied to the physics tick anymore, and exit tasks now fire reliably.
 
-Unity layers and the physics collision matrix play no part. A pointer and a trigger interact when all of these hold:
+Unity layers and the physics collision matrix play no part. A pointer and a trigger interact when all three of these hold:
 
-1. Their shapes overlap.
-2. The ownership rule passes. A pointer from the same avatar or prop as the trigger only counts when the trigger allows self interaction, and a pointer from anything else only counts when it allows others. Avatar triggers take these from `isLocalInteractable` and `isNetworkInteractable`; spawnable triggers always allow both.
-3. Their types match. A trigger with no filter accepts every pointer. A trigger with a filter needs at least one of its entries to match one of the pointer's types.
+| Condition | Rule |
+|-----------|------|
+| Overlap | Their shapes overlap. |
+| Ownership | A pointer from the same avatar or prop as the trigger only counts when the trigger allows self interaction, and a pointer from anything else only counts when it allows others. Avatar triggers take these from `isLocalInteractable` and `isNetworkInteractable`; spawnable triggers always allow both. |
+| Type | A trigger with no filter accepts every pointer. A trigger with a filter needs at least one of its entries to match one of the pointer's types. |
 
 When several pointers overlap the same trigger, only one of them drives its enter and stay tasks in a frame, so every client that sees the same overlap picks the same pointer. Exit tasks still run for each pointer that leaves.
 
+### Switching pointers and triggers on and off
+
+Toggle the GameObject to switch a pointer or trigger on and off. Once it has started, the component's own enabled checkbox has no effect any more (a trigger's component even shows as disabled in game). A pointer or trigger whose component is disabled when the content loads starts the first time you enable it.
+
+Because the settings are read once at the start, changing the collider, `areaSize`, `areaOffset`, `type` or the filter lists later does nothing. Moving, rotating and scaling the GameObject does take effect, and so does an animated `value`.
+
 ### Shapes
 
-The contact system knows three shapes: sphere, capsule and box. Pointers can only be spheres or capsules. Only the first collider on the GameObject is read, and the shape comes from it like this:
+There are three shapes: sphere, capsule and box. Pointers can only be spheres or capsules. Only the first collider on the GameObject is read, and the shape comes from it like this:
 
 | Collider on the GameObject | Pointer becomes | Trigger becomes |
 |----------------------------|-----------------|-----------------|
@@ -81,6 +89,8 @@ Since 2026r181 the game adds pointers to every humanoid avatar, yours and everyo
 Thumbs get no pointer. A part is skipped when the bones it needs are missing: the torso needs a spine and a neck, each hand needs its thumb and at least one finger base, and each foot needs a toes bone or a child whose name contains `toe` or `_end`. Generic (non humanoid) avatars get none. Their `value` is `1`, so a `SetFromPointer` task fed by one of them writes `1`.
 
 These pointers belong to the avatar that wears them, so they also touch your own avatar triggers whenever `isLocalInteractable` is on. A trigger in simple mode, or one in advanced mode with empty filters, now fires when your own hand, head or fingers brush it. Give it an `allowedTypes` list if that is not what you want.
+
+On other players, only a loaded avatar carries them. While your client shows another player as their [Lookalike](/avatars/lookalikes) or as the fallback figure (their avatar is still loading, hidden by distance, blocked by your filters or failed to load), that stand in has no pointers, contacts or colliders, so their hands and head can't set off triggers on your client until their real avatar is shown. Before 2026.6.0 the placeholder shown for a blocked avatar did carry them. On your own client, the fallback figure (while your avatar loads, or after it failed to load or was blocked) and your Lookalike while you preview it are set up like an avatar, so a humanoid one gets the generated pointers for the bones it has.
 
 ### The grab pointer
 
@@ -133,8 +143,8 @@ Give the pickup or interactable its own collider, and move the pointer or trigge
 
 | Component | How it uses pointers |
 |-----------|----------------------|
-| [CVR Advanced Avatar Settings Trigger](/cck/components/cvr-advanced-avatar-settings-trigger) | Contact receiver on your own avatar, filters by `allowedPointer` or `allowedTypes`. |
-| [CVR Spawnable Trigger](/cck/components/cvr-spawnable-trigger) | Contact receiver on a prop, filters by `allowedTypes` and changes sync values. |
+| [CVR Advanced Avatar Settings Trigger](/cck/components/cvr-advanced-avatar-settings-trigger) | Trigger on your own avatar that changes its animator parameters. Filters by `allowedPointer` or `allowedTypes`. |
+| [CVR Spawnable Trigger](/cck/components/cvr-spawnable-trigger) | Trigger on a prop that changes its sync values. Filters by `allowedTypes`. |
 | [CVR Interactable](/cck/components/cvr-interactable) | On Pointer Enter and Exit still use Unity trigger events, so they only see a pointer whose GameObject keeps an enabled collider (see the shapes section). The generated avatar pointers have no collider. Its `allowedTypes` check is an exact, case sensitive match. |
 | [CVR Toggle State Trigger](/cck/components/cvr-toggle-state-trigger) | Nothing in the current game acts on it. |
 
@@ -142,12 +152,10 @@ Give the pickup or interactable its own collider, and move the pointer or trigge
 
 The runtime gizmos in the game's Experimental settings can draw pointers and triggers. With them on, every pointer and trigger within 15 m of your camera is drawn with its shape and its list of types, including the generated avatar pointers, which is the quickest way to see why something doesn't fire.
 
-`OwnerId` and `SourceContentType` are runtime properties the game fills in when it loads the content, so leave them alone.
-
 :::caution[MagicaCloth]
 The CCK inspector shows an error when a MagicaCloth component sits on the pointer's GameObject or a parent, because pointers may then not work as intended.
 :::
 
 ## Related
 
-The code behind this page is `ABI.CCK.Components.CVRPointer`, `NAK.Contacts.PointerToContact`, `NAK.Contacts.TriggerToContact`, `NAK.Contacts.ContactConversion`, `NAK.Contacts.ContactsTools` and `NAK.Contacts.ContactManager` in `Assembly-CSharp.dll`. The pages you'll most likely need next are [CVR Advanced Avatar Settings Trigger](/cck/components/cvr-advanced-avatar-settings-trigger), [CVR Spawnable Trigger](/cck/components/cvr-spawnable-trigger) and [Hand Gestures](/avatars/hand-gestures).
+The pages you'll most likely need next are [CVR Advanced Avatar Settings Trigger](/cck/components/cvr-advanced-avatar-settings-trigger), [CVR Spawnable Trigger](/cck/components/cvr-spawnable-trigger) and [Hand Gestures](/avatars/hand-gestures).

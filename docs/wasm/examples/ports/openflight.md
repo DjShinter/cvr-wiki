@@ -16,7 +16,7 @@ In OpenFlight the lift comes from hand position deltas: the script detects a fla
 | `SwitchFlight(bool)` toggling a sub-GameObject | Yes | Same `SetActive(bool)` pattern |
 | `WingFlightPlusGlide` flap lift | No | Needs hand velocity; not exposed |
 | VR-only flight | Partial | No direct `IsUserInVR()`, but `LocalPlayer.GetPlaySpaceOffset()` returns `Vector3.zero` unconditionally in desktop (VR returns a non-zero playspace offset); use that as a heuristic. Edge case: a VR user at the exact tracking centre also reads zero until they move. |
-| JSON avatar whitelist downloaded at runtime | No | The world permissions include an HTTP flag (`HttpApiAllowed`); left to the author |
+| JSON avatar whitelist downloaded at runtime | No | The world permissions include an HTTPS Requests permission, but the current CCK module has no API for scripts to make the requests |
 
 ## Port strategy
 
@@ -28,8 +28,12 @@ Everything else (`PoolController`, `PlayerInfoStore`, the UI stack, `CyanPlayerO
 
 1. Put `OpenFlight` on an empty root object (world scale must be 1).
 2. Put `SimpleHoverFlight` on a child GameObject and assign that child to `OpenFlight.wingedFlight`.
-3. Put `AvatarDetection` on another GameObject, wire it to `OpenFlight.avatarDetection` and fill `flightWhitelist` with avatar content ids.
+3. Put `AvatarDetection` on another GameObject, wire it to `OpenFlight.avatarDetection`, fill `flightWhitelist` with avatar content ids, and drag the `OpenFlight` object into `AvatarDetection`'s Open Flight field, since `ReevaluateFlight` does nothing while it is empty.
 4. Call `avatarDetection.ReevaluateFlight()` when the player swaps avatars. Scripts get no avatar-change event, so call it from a button, a timer or `OnPlayerRespawned`.
+
+## Test it
+
+OpenFlight is a world script, and it only allows flight in VR. When it starts it treats a zero play-space offset as desktop and switches itself to Off, and `ReevaluateFlight` then changes nothing. For a desktop Build & Test, tick Ignore VR Check on `OpenFlight` first. Then wear an avatar whose content id is in `flightWhitelist` and call `ReevaluateFlight` (for example from a button). Flight turns on, and jump and sprint move you up and down while the movement keys steer. Switch to an avatar that is not on the list, call `ReevaluateFlight` again, and flight turns off.
 
 ## Source
 

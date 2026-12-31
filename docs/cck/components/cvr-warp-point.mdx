@@ -18,12 +18,8 @@ CVR Warp Point is a legacy marker that used to name a teleport target in a world
 
 The inspector header reads "Will teleport you to the position of this object on ui interaction."
 
-## Behaviour
+## Status
 
-Because the class carries `[AddComponentMenu("")]`, current CCK versions don't let you add it from the menu. `CVRWorld` still has a hidden `warpPoints` array (`CVRWarpPoint[]`), but it's kept for serialization only.
+Current CCK versions don't let you add it from the menu. [CVR World](cvr-world) still keeps a hidden list of warp points so old scenes load, but nothing uses it.
 
-The game files contain no `CVRWarpPoint` and the content filter has no rule for it, so it has no effect in game. Use [CVR World](cvr-world) spawn points or a [CVR Portal Marker](cvr-portal-marker) instead.
-
-## Source
-
-`CVRWarpPoint` in `Assembly-CSharp.dll`.
+The current game build has no such component and no allow list rule for it, so a warp point does nothing in game. Use [CVR World](cvr-world) spawn points, a [CVR Portal Marker](cvr-portal-marker), or the Teleport Player action of a [CVR Interactable](cvr-interactable) instead.

@@ -1,41 +1,51 @@
 ---
 title: "Avatar: Accessory Toggle"
-description: "Two ways to toggle avatar accessories in the current game build: an Advanced Settings toggle with no script, or a scripted wearable prop that cycles them and keeps every viewer in sync."
+description: "Two ways to toggle avatar accessories in the current game build: an Advanced Settings toggle with no script, or a scripted wearable prop that cycles them and keeps the viewers who run its script in sync."
 tags: [wasm, examples, avatar]
 source: docs/examples/avatar/AccessoryToggle.cs
 ---
 
-In the current game build a script on the avatar itself cannot show or hide anything, so this example toggles accessories in the two ways that do work today. Without code, an Advanced Settings toggle on the `CVR Avatar` component switches the accessory and the game syncs it. With code, the accessories live in a prop that attaches to your avatar: the spawner cycles them with the sprint button, the choice goes out over `Reliable`, and a viewer whose copy loads later asks the spawner for the current state.
+This example shows and hides accessories (hats, glasses, a tail) on your avatar. A script placed on the avatar itself cannot do that in the current game build, so the page covers the two routes that work: an Advanced Settings toggle on the avatar with no code at all, and a prop you wear on your avatar whose script cycles the accessories with the sprint button and keeps the viewers who run its script in sync.
 
 ## Why the script is not on the avatar
 
 Three things stop an avatar script from toggling accessories in the current game build, and any one of them would be enough on its own.
 
-First, an avatar root gets no owner context, so every member that runs an access check throws `WasmAccessDeniedException`. `GameObject.SetActive`, `Renderer.enabled` and `transform` are all checked, which means the script cannot change its own children.
+First, every call that reads or writes a Unity object fails in an avatar script, even on the avatar's own children. `GameObject.SetActive`, `Renderer.enabled` and `transform` all throw, and the message says why, for example `requires Self scope, the target object is ExternalContent.` for a write or `requires Any owner context, this script runs as None.` for a read.
 
-Second, `WasmUtils.GetOwnerContext()` returns `None` on every client, so the script cannot use it to tell the wearer from a viewer. Comparing `Avatar.GetCurrentAvatar().GetWearer()` with `LocalPlayer.PlayerObject` does work, because neither call runs an access check.
+Second, `WasmUtils.GetOwnerContext()` returns `None` on every client, so it cannot tell the wearer from a viewer. Comparing `Avatar.GetCurrentAvatar().GetWearer()` with `LocalPlayer.PlayerObject` does work.
 
-Third, messages from the wearer never reach the other copies of the avatar. Each VM gets a network ID from its root object's name. On every other client, your avatar sits under a player object named after your user ID, but on your own client it sits under `_PLAYERLOCAL`, so your copy ends up with a different ID from everyone else's. Batches the wearer sends carry that ID and are dropped by every other client, or reach the receiver's own avatar script if it has one. Viewers can still reach each other, because their copies share an ID.
+Third, network messages between the wearer's copy of the avatar and everyone else's copy never arrive, in either direction. Copies on two viewers' clients can reach each other, but the wearer, who is the one who should decide, cannot.
 
-The [Avatar Context Examples](index.md#current-state-on-402-preview3-wasm44) page lists every call that does run in an avatar.
+[Avatar Context Examples](index.md#what-runs-on-an-avatar-today) lists what an avatar script can still call.
 
 ## Without a script: Advanced Settings toggle
 
-This is the route to take if all you want is to show and hide things. It works for any number of accessories and needs no code.
+Take this route if all you want is to show and hide things. It works for any number of accessories, needs no code, and works on the default game branch too.
 
-Select the avatar root and open the `CVR Avatar` component. Expand **Advanced Settings** and add an entry, set its type to **Toggle**, give it a name such as `Hat`, and leave **Default Value** off if the hat should start hidden. Under **Autogeneration Options**, add the hat to **GameObject Targets**. Repeat for each accessory, then press **Create Controller** so the CCK writes the animator layers and parameters.
+1. Select the avatar root and open the `CVR Avatar` component.
+2. Expand Advanced Settings and add an entry. Set its type to Toggle, give it a name such as `Hat`, and leave Default Value off if the hat should start hidden.
+3. Under Autogeneration Options, add the hat to GameObject Targets.
+4. Repeat for each accessory, then press Create Controller so the CCK writes the animator layers and parameters.
 
-In game the toggle shows up in the avatar's Advanced Settings in the Quick Menu. The game syncs the parameter, so every viewer sees the same state, including players who join later. If only one accessory should show at a time, use a **Dropdown** entry with one option per accessory instead.
+In game the toggle shows up in the avatar's Advanced Settings in the Quick Menu. The game syncs the parameter, so every viewer sees the same state, including players who join later. If only one accessory should show at a time, use a Dropdown entry with one option per accessory instead.
 
 ## With a script: a wearable accessory prop
 
-Reach for a script when you want logic, for example cycling with a button, a timer or reacting to other players. A prop has everything the avatar lacks here: it gets owner context `Self` on the spawner's client and `Other` elsewhere, `SetActive` works on the prop's own children on every client, and every copy of the prop shares one network ID.
+Reach for a script when you want logic, for example cycling with a button, a timer or reacting to other players. A prop has everything the avatar lacks here. `WasmUtils.GetOwnerContext()` returns `Self` on the spawner's client and `Other` everywhere else, `SetActive` works on the prop's own children on every client, and every copy of the same spawned prop receives the messages the others send.
 
-### Scene setup (prop hierarchy)
+Only viewers whose Scripts content filter runs your prop's script see the selection. With the default filter that is you and your friends; everyone else has no copy of the script and sees the prop as you built it, with every accessory inactive. If players who aren't your friends should see the accessory, use the Advanced Settings toggle above.
 
-Make an empty root with a `CVR Spawnable` component and put the accessories (hats, glasses, a tail) under it as children. Leave them inactive at upload time, since the script turns on whichever index is active. Add a `CVR Attachment` to the root, set **Attachment Type** to Bone and **Bone Type** to Head (or the bone the accessories belong on), and give it a collider and a `CVR Pickup Object` so you can grab it and drop it onto that bone. Then add the `AccessoryToggle` component to the root and fill `accessories[]`.
+### Scene setup (prop)
 
-Once the prop is spawned, grab it and hold it at the bone to attach it. From then on it follows your avatar on every client.
+1. Make an empty GameObject as the prop root and add a `CVR Spawnable` component.
+2. Put the accessories under it as children and leave them inactive. The script turns on whichever one is selected.
+3. Add a `CVR Attachment` to the root. Set Attachment Type to Bone, Bone Type to Head (or the bone the accessories belong on) and a small Max Attachment Distance, so it only attaches when you hold it at that bone.
+4. Add a collider and a `CVR Pickup Object` to the root so you can grab it.
+5. Add a `CVR Interactable` with an action for the `OnPickupDrop` trigger whose Method Call operation calls `CVRAttachment.Attach`, and one for `OnPickupGrab` that calls `CVRAttachment.DeAttach`. [CVR Attachment](/cck/components/cvr-attachment) explains the fields.
+6. Add the `AccessoryToggle` component to the root and drag the accessories into `Accessories`. `Active Index` is the accessory shown at spawn, where `-1` shows none.
+
+Once the prop is spawned, grab it, hold it at your head and let go. From then on it follows your avatar on every client.
 
 ### Code highlights
 
@@ -69,11 +79,11 @@ private void HandleMessage(Player sender, Span<byte> message)
 
 ### Why the press is detected by hand
 
-In the current CCK module `WasPressedThisFrame` and `WasReleasedThisFrame` both return true whenever the button changes, on the press and again on the release, so a single tap would cycle twice. The script keeps last frame's state in `_wasDown` and acts only on the frame the button goes down. The [CVR Input caveats](/wasm/api/cvr-input/#caveats-in-module-0086) cover this in more detail.
+`CVRInput.GetButtonDown` is true for as long as the button is held, not only on the frame it goes down as Unity's `Input.GetButtonDown` is. In the current CCK module `CVRInput.WasPressedThisFrame` and `WasReleasedThisFrame` both return true whenever the button changes, on the press and again on the release, so a single tap would cycle twice. The script keeps last frame's state in `_wasDown` and acts only on the frame the button goes down; `CVRInput.GetButtonDown(CVRButton.Sprint) && !CVRInput.WasButtonDown(CVRButton.Sprint)` does the same without a field. The [CVR Input caveats](/wasm/api/cvr-input/#caveats-in-module-0086) cover this in more detail.
 
 ### Why only the spawner reads input
 
-In every VM, `CVRInput` holds the input of the user at this client, so on a viewer's client a sprint press is the viewer pressing sprint. `Update` returns early unless the owner context is `Self`, which is only true on the spawner's client, and that is what keeps the accessories under your control alone.
+`CVRInput` always holds the input of the player at this client, so on a viewer's client a sprint press is the viewer pressing sprint. `Update` returns early unless the script runs on the spawner's client, which keeps the accessories under your control alone.
 
 ### Why verify the sender
 
@@ -81,23 +91,35 @@ Any client can send `MSG_SET_INDEX`. Each copy accepts it only from `Prop.GetCur
 
 ### Why viewers ask for the state
 
-A viewer who joins later loads the prop after your last broadcast and has missed it. Rather than guessing when they are ready, their copy sends `MSG_REQUEST` to the spawner from `Start`, and the spawner answers only that player. Because the request leaves from the viewer's own VM, it can only arrive once that VM is able to receive the answer.
+A viewer who joins later loads the prop after your last broadcast and has missed it. Rather than guessing when they are ready, their copy sends `MSG_REQUEST` to the spawner from `Start`, and the spawner answers only that player. Because the request leaves from the viewer's own copy, it can only arrive once that copy is running and able to receive the answer.
+
+## Test it
+
+Build & Test does not spawn props in the current game build (ChilloutVR shows "Loading local test prop" and nothing appears), so upload the prop. Spawning and attaching it on your own client is enough to check that the sprint button cycles the accessories. To test the sync, join an instance with a second client (another player or a second account), and spawn and attach it on the first client. The second player must be your friend, or have the Scripts filter for props set to Show, for their client to run the prop's script.
+
+1. Press sprint on the spawner's client. The accessory changes on both clients.
+2. Press sprint on the second client. Nothing changes, because only the spawner's input counts.
+3. Have the second client leave and rejoin. Their copy asks for the current accessory and shows it.
+
+If nothing happens, open the game log (see [Game Logs](/logs/)) and look for exceptions from the script.
 
 ## Tips and common mistakes
 
-Read the owner context once in `Start` and gate input on it. Use `Reliable` sends, since a lost cosmetic update is easy to notice and cheap to resend, and check the sender on every `MSG_SET_INDEX` and clamp the index before you use it. `[WasmSerialized]` on `activeIndex` carries the starting accessory you pick in the inspector into the runtime. `Cycle` is `[ExternallyVisible]`, so a `CVR Interactable` or a UI button on the prop can call it too, though only the spawner's call takes effect.
+Read the owner context once in `Start` and gate input on it. Use `Reliable` sends, since a lost cosmetic update is easy to notice and cheap to resend, and check the sender on every `MSG_SET_INDEX` and clamp the index before you use it. `[WasmSerialized]` on `activeIndex` carries the starting accessory you pick in the inspector into the game. `Cycle` is `[ExternallyVisible]`, so a `CVR Interactable` or a UI button on the prop can call it too, though only the spawner's call takes effect.
 
-Don't move this script onto the avatar root in the current game build: `SetActive` throws, the owner check never passes and the wearer's messages are dropped. Toggling objects outside the prop fails as well, because the scope check rejects them. Keep sends rare (the script sends only from `Cycle` and in answer to a request, never every `Update`), and keep `Debug.Log` out of hot paths, since each log is a host call.
+Don't move this script onto the avatar root in the current game build: `SetActive` throws, the owner check never passes and the wearer's messages never reach anyone. Toggling objects outside the prop fails as well, because a prop script can only change objects inside its own prop. Keep sends rare (the script sends only from `Cycle` and in answer to a request, never every `Update`), and keep `Debug.Log` out of code that runs every frame.
 
 ## Validator
 
-Paste the script into the [validator](../../validator.mdx) and select the **Prop** context; nothing in it is world-only. If you switch to the **Avatar** context, the validator flags `GameObject.SetActive` as throwing, which is exactly why the script lives on a prop.
+Paste the script into the [validator](../../validator.mdx) and select the Prop context; nothing in it is world-only. If you switch to the Avatar context, the validator flags `GameObject.SetActive` as throwing, which is exactly why the script lives on a prop.
 
 ## Extending it
 
 For named outfits, replace `int activeIndex` with an outfit number that maps to groups of children. For a gesture toggle, read `CVRInput.GripLeft` and `CVRInput.GripRight` and call `Cycle` on a combination you choose. For a sound per accessory, play a one-shot `AudioSource` child in `Apply`.
 
 ## Full source
+
+The script is for a prop. You can also download it as [/assets/examples/avatar/AccessoryToggle.cs](/assets/examples/avatar/AccessoryToggle.cs).
 
 ```csharp
 using System;

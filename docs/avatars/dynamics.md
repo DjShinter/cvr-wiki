@@ -1,24 +1,24 @@
 ---
 title: "Dynamics: Dynamic Bones, Magica Cloth and Wind"
-description: "How the current game build runs secondary motion on avatars and props: Dynamic Bones, Magica Cloth 1 and 2, intercollision, the CVRWindZone wind system, networked gravity, teleport resets and the content filters that remove them."
+description: "How the current game build runs secondary motion on avatars and props: Dynamic Bones, Magica Cloth 1 and 2, intercollision, wind zones, networked gravity, teleport resets and the content filters that remove them."
 tags: [avatars, props, dynamics, magica-cloth, dynamic-bones, wind, runtime]
 source: "ABI_RC.Core.Player.CVRDynamicsManager (Assembly-CSharp.dll)"
 ---
 
-Secondary motion is everything that swings, bounces or flows on its own: hair, tails, ears, skirts and cloth. ChilloutVR runs three systems for it, Dynamic Bones, Magica Cloth 1 and Magica Cloth 2, and this page covers what the game does to them once your avatar or prop is loaded: which culling settings it overrides, how other players' hands touch your dynamics, how wind and gravity reach them, and what a viewer's content filter removes.
+Secondary motion is everything that swings, bounces or flows on its own: hair, tails, ears, skirts and cloth. ChilloutVR runs three systems for it, Dynamic Bones, Magica Cloth 1 and Magica Cloth 2. This page covers what the game does to them once your avatar or prop is loaded: which culling settings it overrides, how other players' hands touch your dynamics, how wind and gravity reach them, and what a viewer's content filter removes.
 
 ## Supported systems
 
-None of the three ship with the CCK. You import the package from the Unity Asset Store into your project and use its components as normal; the CCK has no add-on module for them. The game brings its own copy of each system and runs your serialized components with it.
+None of the three ship with the CCK. You import the package from the Unity Asset Store into your project and use its components as normal; the CCK has no add-on module for them. The game brings its own copy of each system and runs your saved components with it.
 
 | System | Allowed on | Notes |
 |--------|------------|-------|
-| Dynamic Bones (`DynamicBone`, `DynamicBoneCollider`, `DynamicBonePlaneCollider`) | avatars, props, worlds | The game runs them through its own job based implementation (`Zettai.DbJobsAvatarManager`). Multi root components apply their distribution curves to every root. |
-| Magica Cloth 2 (`MagicaCloth`, `MagicaCapsuleCollider`, `MagicaSphereCollider`, `MagicaPlaneCollider`) | avatars, props, worlds | Supported without any CCK module. Mesh cloth, bone cloth and bone spring all work. |
+| Dynamic Bones (`DynamicBone`, `DynamicBoneCollider`, `DynamicBonePlaneCollider`) | avatars, props, worlds | The game runs them with its own implementation, so a few details differ from the Asset Store version: multi root components apply their distribution curves to every root. |
+| Magica Cloth 2 (`MagicaCloth`, `MagicaCapsuleCollider`, `MagicaSphereCollider`, `MagicaPlaneCollider`) | avatars, props, worlds | Mesh cloth, bone cloth and bone spring all work. |
 | Magica Cloth 1 (`MagicaBoneCloth`, `MagicaBoneSpring`, `MagicaMeshCloth`, `MagicaMeshSpring`, `MagicaRenderDeformer`, `MagicaVirtualDeformer` and its colliders) | avatars, props, worlds | `MagicaAvatar`, `MagicaAvatarParts`, `MagicaPhysicsManager` and the Magica Cloth 1 wind components are allowed in worlds only. |
 | Unity `Cloth` | worlds only | Removed from avatars and props. |
 
-Magica Cloth 2 is a paid asset you buy separately. The game references it by its usual assembly name `MagicaClothV2`, so import the package as it comes and don't rename its assembly definition. The current game build doesn't record which Magica Cloth 2 version it ships, so the release notes are the place to check before you upgrade your project copy.
+Magica Cloth 2 is a paid asset you buy separately. The game references it by its usual assembly name `MagicaClothV2`, so import the package as it comes and don't rename its assembly definition. Check the release notes for the Magica Cloth 2 version the game ships before you upgrade your project copy.
 
 ## Culling settings the game enforces
 
@@ -30,25 +30,25 @@ When an avatar or prop loads, the game rewrites the camera culling settings on M
 | Magica Cloth 2, bone cloth and bone spring | Camera culling `Off` | Left as you set it |
 | Magica Cloth 1, all cloth | Culling mode overridden | Mesh cloth gets its culling mode overridden; other cloth is left as you set it |
 
-Your own avatar's cloth never pauses, so it keeps simulating while you look away or use a mirror. If you leave Magica Cloth 2 bone cloth on the default `AnimatorLinkage` culling mode, it follows the avatar's `Animator`, and the game sets remote avatar Animators to Cull Update Transforms. That maps to `Reset`, so bone cloth on other players' avatars resets when none of its renderers are visible.
+Your own avatar's cloth never pauses, so it keeps simulating while you look away or use a mirror. If you leave Magica Cloth 2 bone cloth on the default `AnimatorLinkage` culling mode, it follows the avatar's `Animator`, and the game sets every avatar `Animator`, other players' copies included, to Always Animate. Magica maps that to culling `Off`, so bone cloth on other players' avatars keeps simulating while none of its renderers are visible. Distance, view and rank culling still deactivate the whole avatar, cloth included (see [Scaling and Culling](/avatars/scaling-and-culling#what-happens-when-an-avatar-is-culled)).
 
 On avatars the game also switches off Magica's own teleport handling (Magica Cloth 2 `teleportMode` is set to none, and Magica Cloth 1 `ResetAfterTeleport` is cleared) because it resets cloth itself, see [Teleports](#teleports) below.
 
 ## Intercollision
 
-Intercollision lets one player's colliders push another player's Dynamic Bones and Magica Cloth 2. It is handled by `CVRDynamicsManager` and is controlled entirely by each viewer's settings, so you can't force it on or off from your avatar. Magica Cloth 1 takes no part in it.
+Intercollision lets one player's colliders push another player's Dynamic Bones and Magica Cloth 2. It is controlled entirely by each viewer's settings under Settings > Interactions > Dynamic Bone Interaction, so you can't force it on or off from your avatar. Magica Cloth 1 takes no part in it.
 
-| Setting key | Values | Value after the settings migration | What it controls |
-|-------------|--------|-------------------------------------|------------------|
-| `InteractionDynamicBoneInterCollisionEnabled` | on, off | on | Master switch. |
-| `InteractionDynamicBoneInterCollisionRelationFromMe` | `None`, `Friends`, `Everyone` | `Friends` | Whose dynamics your colliders may touch. |
-| `InteractionDynamicBoneInterCollisionRelationForMe` | `None`, `Friends`, `Everyone` | `Friends` | Whose colliders may touch your dynamics. |
-| `InteractionDynamicBoneInterCollisionRelationGlobal` | `None`, `Friends`, `Everyone` | `None` | Collisions between two other parties. With `Friends`, both have to be your friends. |
-| `InteractionDynamicBoneInterCollisionPlacement` | `Hands`, `HandAndFingers`, `Everything` | `Hands` | Which colliders are shared, by the humanoid bone they sit under. |
+| Setting (key) | Values | Default | What it controls |
+|---------------|--------|---------|------------------|
+| Enable Interaction (`InteractionDynamicBoneInterCollisionEnabled`) | on, off | on | Master switch. |
+| I can interact with (`InteractionDynamicBoneInterCollisionRelationFromMe`) | None, Friends, Everyone | Friends | Whose dynamics your colliders may touch. |
+| Can interact with me (`InteractionDynamicBoneInterCollisionRelationForMe`) | None, Friends, Everyone | Friends | Whose colliders may touch your dynamics. |
+| Global Interaction (`InteractionDynamicBoneInterCollisionRelationGlobal`) | None, Friends, Everyone | None | Collisions between two other parties. With Friends, both have to be your friends. |
+| Collision Placement (`InteractionDynamicBoneInterCollisionPlacement`) | Hands, HandAndFingers, Everything | Hands | Which colliders are shared, by the humanoid bone they sit under. |
 
-The placement of a collider is the nearest humanoid bone found by walking up its parents (at most 20 levels). `Hands` shares colliders under the left or right hand bone, `HandAndFingers` adds the finger bones, and `Everything` shares all of them, including colliders that sit under no humanoid bone at all.
+The placement of a collider is the nearest humanoid bone found by walking up its parents (at most 20 levels). Hands shares colliders under the left or right hand bone, HandAndFingers adds the finger bones, and Everything shares all of them, including colliders that sit under no humanoid bone at all.
 
-The game only treats a player's avatar as "you" or "a friend". Props count as their spawner's friend status, and a prop you spawned yourself counts as neither yours nor a friend's. With the default `Friends` relations your own hands therefore don't touch the cloth on your own props; that needs `Everyone`.
+The game only treats a player's avatar as "you" or "a friend". Props count as their spawner's friend status, and a prop you spawned yourself counts as neither yours nor a friend's. With the default Friends relations your own hands therefore don't touch the cloth on your own props; that needs Everyone.
 
 ### Default hand colliders
 
@@ -62,35 +62,30 @@ To keep a Dynamic Bone collider private, put `NIC` inside square brackets in its
 
 ### Global collisions for Magica Cloth 2
 
-Since 2026.4.0, Magica Cloth 2 intercollision runs through a shared collider pool instead of adding every allowed collider to every cloth. Each cloth only receives colliders from avatars and props whose reference point is within 3 m of its own, and the game refreshes the pool about once a second. This is what keeps crowded instances with the global relation enabled from hitching. Dynamic Bone intercollision has no such distance limit.
+Since 2026.4.0, Magica Cloth 2 intercollision runs through a shared collider pool instead of adding every allowed collider to every cloth. Each cloth only receives colliders from avatars and props whose reference point is within 3 m of its own, and the game refreshes the pool about once a second. This is what keeps crowded instances with Global Interaction enabled from hitching. Dynamic Bone intercollision has no such distance limit.
 
 ## Wind
 
-All wind in the game goes through one component, `ABI.CCK.Components.CVRWindZone` in `Assembly-CSharp.dll`. It isn't in the CCK. Instead, when a world or prop loads, the game adds a `CVRWindZone` next to every Unity `WindZone`, Magica Cloth 2 `MagicaWindZone` and Magica Cloth 1 wind component it finds, copies that component's settings into it, and then creates the missing counterparts on the same object. One zone then drives Unity's own wind (terrain trees and anything else that reads Unity Wind Zones), Magica Cloth 1, Magica Cloth 2 and Dynamic Bones together.
+Place one wind source in a prop or world, a Unity `WindZone` or a Magica Cloth 2 `MagicaWindZone` (the Magica Cloth 1 wind components work in worlds only), and it blows on everything: Unity's own wind (terrain trees and anything else that reads Unity Wind Zones), Magica Cloth 1, Magica Cloth 2 and Dynamic Bones. When the content loads, the game adds the matching wind for the other systems to that object, with the settings in the table below, so you don't need one of each. Wind from a Magica source also turns Unity's wind with the object.
 
-Wind sources are allowed on props and worlds only. Unity Wind Zones are no longer allowed on avatars, and neither are `MagicaWindZone` or `CVRWindZone`, so an avatar can't blow on its own hair. The Dynamic Bone wind setting that used to exist is gone: wind always applies to Dynamic Bones, and a viewer who doesn't want it removes wind zones from props with the wind zone content filter.
+Wind sources are allowed on props and worlds only. Unity Wind Zones and `MagicaWindZone` are not allowed on avatars, so an avatar can't blow on its own hair. The Dynamic Bone wind setting that used to exist is gone: wind always applies to Dynamic Bones, and a viewer who doesn't want it removes wind zones from props with the Wind Zones content filter.
 
-| `CVRWindZone` field | Default | Range | Notes |
-|---------------------|---------|-------|-------|
-| `mode` | `GlobalDirectional` | | Values below. |
-| `windMain` | `5` | `0` to `30` | Strength. |
-| `windTurbulence` | `1` | `0` to `1` | |
-| `radius` | `10` | | Sphere modes. Multiplied by the zone's world scale on X (`lossyScale.x`), so scaling the object scales the sphere. |
-| `boxSize` | `(10, 10, 10)` | | Box mode. |
-| `directionAngleX`, `directionAngleY` | `0` | `-180` to `180` | Direction for the directional modes, relative to the object. The Unity Wind Zone the game creates for it is a child that takes these angles as its local rotation, so Unity's wind turns with the object as well. |
-| `windPulseMagnitude` | `0.5` | `0` to `1` | Passed to Unity's wind. |
-| `windPulseFrequency` | `0.5` | `0` to `10` | Passed to Unity's wind and Magica Cloth 1. |
-| `attenuation` | ease in out from `1` to `0` | | Falloff across the area, from center to edge. |
-| `isAddition` | `false` | | Additive zone, see below. |
+| You place | Becomes | Copied from your component | Not copied |
+|-----------|---------|----------------------------|------------|
+| Unity `WindZone`, Directional | Global directional | Main, Turbulence, Pulse Magnitude, Pulse Frequency. The direction is the object's forward. | |
+| Unity `WindZone`, Spherical | Sphere radial | Main, Turbulence, Pulse Magnitude, Pulse Frequency | Radius. The zone always gets a radius of `10`, and the game sets the Unity zone's own Radius to `10` as well. |
+| `MagicaWindZone` | The same mode: global, sphere, box or sphere radial | Main, turbulence, direction angles, attenuation, the additive flag, and the radius or box size | Pulse magnitude and frequency |
+| Magica Cloth 1 directional wind | Global directional | Main, turbulence, frequency, direction | Pulse magnitude |
+| Magica Cloth 1 area wind | Box directional or sphere directional | Main, turbulence, frequency, direction, area radius and size | Attenuation |
+
+Values that aren't copied keep the game's defaults: strength `5` (range `0` to `30`), turbulence `1`, radius `10`, box size `10` on each axis, direction angles `0`, pulse magnitude `0.5`, pulse frequency `0.5`, an attenuation curve that eases from `1` at the centre to `0` at the edge, and not additive. Dynamic Bones measure a sphere zone as its radius times the object's X scale and a box zone in the object's local space, so scaling the object scales the area.
 
 | Mode | Unity Wind Zone | Magica Cloth 2 | Magica Cloth 1 |
 |------|-----------------|----------------|----------------|
-| `GlobalDirectional` | Directional | Global | `MagicaDirectionalWind` |
-| `SphereDirectional` | Directional | Sphere | `MagicaAreaWind` with `radius` |
-| `BoxDirectional` | Directional | Box | `MagicaAreaWind` with `boxSize` |
-| `SphereRadial` | Spherical | Sphere radial | `MagicaAreaWind` with `radius` |
-
-When the game converts existing components, a Unity Wind Zone set to Directional becomes `GlobalDirectional` and one set to Spherical becomes `SphereRadial`, keeping strength, turbulence and both pulse values. A `MagicaWindZone` keeps its mode, strength, turbulence, direction, attenuation, size and additive flag. A Magica Cloth 1 directional wind becomes `GlobalDirectional` and an area wind becomes `BoxDirectional` or `SphereDirectional`. Values the source doesn't have stay at the defaults above.
+| Global directional | Directional | Global | Directional wind |
+| Sphere directional | Directional | Sphere | Area wind with the radius |
+| Box directional | Directional | Box | Area wind with the box size |
+| Sphere radial | Spherical | Sphere radial | Area wind with the radius |
 
 ### How Dynamic Bones combine zones
 
@@ -102,11 +97,11 @@ Dynamic Bones copy Magica Cloth 2's way of adding up wind. Each frame the game s
 
 ## Gravity
 
-Gravity zones and changed world gravity bend your dynamics too. The direction is networked: your client puts the gravity it applies to you into your movement packet, and every other client applies that direction to the Dynamic Bones, Magica Cloth 1 and Magica Cloth 2 on its copy of your avatar. No client has to sample gravity for every avatar in the instance any more, and everyone sees your hair fall the same way. See [Gravity Zone](/cck/components/gravity-zone) for the zones themselves.
+Gravity zones and changed world gravity bend your dynamics too. The direction is networked: your client puts the gravity it applies to you into your movement data, and every other client applies that direction to the Dynamic Bones, Magica Cloth 1 and Magica Cloth 2 on its copy of your avatar, so everyone sees your hair fall the same way. See [Gravity Zone](/cck/components/gravity-zone) for the zones themselves.
 
 ## Teleports
 
-When you teleport without interpolation (respawning is one case), your client bumps a continuity counter that travels in your movement packet. Your own client and every remote client then reset the Dynamic Bones, Magica Cloth 1 and Magica Cloth 2 on your avatar while keeping their current pose, so hair and cloth snap to the new position instead of stretching across the map or jittering. This is why the game turns off Magica's own teleport detection on avatars.
+When you teleport without interpolation (respawning is one case), your own client and every remote client reset the Dynamic Bones, Magica Cloth 1 and Magica Cloth 2 on your avatar while keeping their current pose, so hair and cloth snap to the new position instead of stretching across the map or jittering. This is why the game turns off Magica's own teleport detection on avatars.
 
 ## Disabling Dynamic Bones
 
@@ -114,19 +109,19 @@ When a `DynamicBone` that the game is already simulating gets disabled, for exam
 
 ## Content filters
 
-A viewer's content filter can strip dynamics from your avatar or prop before it appears. The filters and their defaults are listed on [Content Filtering](/cck/content-filtering); this is what each one takes out of the dynamics systems.
+A viewer's content filter can strip dynamics from your avatar or prop before it appears. Each entry under Removables in Settings > Content Filters can be set to Hide, Friends or Show; [Content Filtering](/cck/content-filtering) lists the defaults. This is what each one takes out of the dynamics systems.
 
-| `Removable` flag | Removes |
-|------------------|---------|
-| `DynamicBones` | `DynamicBone`, Magica Cloth 2 bone cloth and bone spring, Magica Cloth 1 `MagicaBoneCloth` and `MagicaBoneSpring` |
-| `DynamicMesh` | Magica Cloth 2 mesh cloth, Magica Cloth 1 `MagicaMeshCloth` |
-| `DynamicBones` and `DynamicMesh` together | Magica Cloth 1 `MagicaMeshSpring`, `MagicaRenderDeformer` and `MagicaVirtualDeformer` |
-| `DynamicsColliders` | `DynamicBoneCollider`, `DynamicBonePlaneCollider` and every Magica Cloth 1 and 2 collider |
-| `WindZone` | Unity `WindZone`, `MagicaWindZone` and `CVRWindZone` on props |
+| Filter | Removes |
+|--------|---------|
+| Bone Dynamics | `DynamicBone`, Magica Cloth 2 bone cloth and bone spring, Magica Cloth 1 `MagicaBoneCloth` and `MagicaBoneSpring` |
+| Cloth Dynamics | Magica Cloth 2 mesh cloth, Magica Cloth 1 `MagicaMeshCloth` |
+| Bone Dynamics and Cloth Dynamics together | Magica Cloth 1 `MagicaMeshSpring`, `MagicaRenderDeformer` and `MagicaVirtualDeformer` |
+| Dynamics Colliders | `DynamicBoneCollider`, `DynamicBonePlaneCollider` and every Magica Cloth 1 and 2 collider |
+| Wind Zones (props only) | Unity `WindZone` and `MagicaWindZone`, along with the wind the game added for them |
 
-Before 2026.4.0 the Dynamic Mesh filter only removed Magica Cloth 2 mesh cloth when Dynamic Bones was filtered as well. Now each filter removes its own cloth type on its own.
+Before 2026.4.0 the Cloth Dynamics filter only removed Magica Cloth 2 mesh cloth when Bone Dynamics was filtered as well. Now each filter removes its own cloth type on its own.
 
-Build your avatar so it still looks right with dynamics removed: a skirt that only reads as a skirt while the cloth is simulating will look broken to anyone who filters it out.
+Build your avatar so it still looks right with dynamics removed: a skirt that only reads as a skirt while the cloth is simulating will look broken to anyone who filters it out. To check, set Bone Dynamics and Cloth Dynamics to Hide with Filter Own Avatar left on (it applies the filters to your own avatar and is on by default), reload your avatar and look at it in a mirror.
 
 ## Related
 

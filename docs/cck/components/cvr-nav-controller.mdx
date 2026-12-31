@@ -22,16 +22,16 @@ The Nav Controller sets the destination of a [NavMeshAgent](https://docs.unity3d
 
 ## Behaviour
 
-With Patrol Enabled on, each `Update` sets the destination to `patrolPoints[patrolPointIndex]`. Once the Nav Controller's own transform is within `patrolPointCheckDistance` of that point, the index moves on, wrapping back to `0` after the last one. Since the distance is measured from the controller's transform, put the component on the agent's GameObject.
+With Patrol Enabled on, every frame the controller sets the agent's destination to `patrolPoints[patrolPointIndex]`. Once the Nav Controller's own transform is within `patrolPointCheckDistance` of that point, the index moves on, wrapping back to `0` after the last one. Since the distance is measured from the controller's transform, put the component on the agent's GameObject.
 
-With patrol off, the destination is `navTargetList[navTargetIndex]`. That index never advances by itself, so drive it with an animation, a [CVR Interactable](cvr-interactable) or a script.
+With patrol off, the destination is `navTargetList[navTargetIndex]`. That index never advances by itself. Drive it with an animation that animates the field (a [CVR Interactable](cvr-interactable) or a trigger can set the animator parameter behind it), or set it from a Lua script on the scripting build, which can also change the lists and `patrolEnabled`. Unity Events can only switch the component on and off.
 
-If the current index is out of range or points at an empty entry, the destination isn't updated that frame, and in patrol mode the index stops advancing. Keep both lists free of empty slots.
+If the current index is past the end of its list or points at an empty entry, the destination isn't updated that frame, and in patrol mode the index stops advancing. A negative index makes the component throw an error every frame. Keep both lists free of empty slots and the indexes at `0` or above.
+
+Nothing about the Nav Controller is networked. Each client moves its own copy of the agent and nothing keeps the copies in step, so give every client the same index changes, for example from a synced animator parameter, if they should follow the same route.
+
+The agent needs a NavMesh to walk on, and only the world can provide one: NavMesh Surface, NavMesh Modifier, NavMesh Modifier Volume and NavMesh Link are removed from props, and prop scripts can't add NavMesh data. On a prop the Nav Controller therefore only works in worlds that have a NavMesh where the prop is placed; anywhere else the agent can't move.
 
 ## Related
 
 See [CVR Movement Driver](cvr-movement-driver) and [CVR Parameter Stream](cvr-parameter-stream).
-
-## Source
-
-`ABI.CCK.Components.CVRNavController` in `Assembly-CSharp.dll`.

@@ -5,13 +5,15 @@ tags: [wasm, examples, world, game, clicker]
 source: docs/examples/world/Clicker.cs
 ---
 
-A button increments a counter, and each time the counter crosses a configured threshold the matching `GameObject` becomes visible (a pedestal, a decoration, a door). Everything is local state with no networking, so every player has their own count. The tier table is set up in the inspector, state lives in `[WasmSerialized]` fields, and the HUD only updates when the state changes.
+This is a single-player clicker for a world. A button increments a counter, and each time the counter crosses a threshold you set, the matching `GameObject` becomes visible (a pedestal, a decoration, a door). Everything is local state with no networking, so every player has their own count. The tier table is set up in the inspector, the script's state lives in fields, and the HUD only updates when the state changes. The script uses nothing world-only, so it also runs in a prop.
 
 ## Scene setup
 
-Build a world Canvas with two buttons, "Click" (`onClick` → `OnClicked`) and "Reset" (`onClick` → `OnResetClicked`), plus two `TextMeshProUGUI`s named `countLabel` and `hintLabel`.
-
-Put a `Clicker` component on the world root, wire the two TMP fields and fill the `tiers[]` array in the inspector. Each tier points at a `GameObject` to toggle and carries a threshold and a human-readable label. Start the tier GameObjects inactive, and the script enables them as the count crosses their thresholds.
+1. Build a world-space Canvas with two buttons, Click and Reset, and two `TextMeshProUGUI` labels for the count and the hint.
+2. Put a `Clicker` component on a GameObject in the world and drag the labels into `Count Label` and `Hint Label`.
+3. Wire the Click button's On Click () to `OnClicked` and the Reset button's to `OnResetClicked`.
+4. Fill the `Tiers` array. Each tier has a `Threshold`, an `Unlock` GameObject to show and a `Label` for the hint text.
+5. Make the tier GameObjects inactive. The script turns them on as the count crosses their thresholds.
 
 ## Code
 
@@ -45,17 +47,21 @@ public partial class Clicker : WasmBehaviour
 }
 ```
 
-Source file: `examples/world/Clicker.cs`.
+You can also download it as [/assets/examples/world/Clicker.cs](/assets/examples/world/Clicker.cs).
 
-`Tier` is a `[Serializable]` struct with a `GameObject` and a `string`, so the CCK source generator emits serialization code for it. Declare such nested types `partial` so the generated half can attach to them.
+`Tier` is a `[Serializable]` struct, and the CCK generates the code that saves its inspector values, so declare such nested types `partial` like the behaviour itself. Without `partial` the script still compiles, but no saving code is generated for the struct, and as soon as `Tiers` has an entry the CCK build stops with an `InvalidCastException` while it saves the inspector values.
 
 ## Tips and common mistakes
 
-Keep `count` `[WasmSerialized]` so an inspector-set starting value carries into the runtime. Set the tiers up in the inspector rather than building them from code at runtime, since being able to drag and drop them is the whole point of the table.
+`count` starts at `0` on every load. To pick a starting count in the inspector, declare it `[SerializeField] private int count;`, because Unity does not show a `[WasmSerialized]` private field. Set the tiers up in the inspector rather than building them from code at runtime, since being able to drag and drop them is the whole point of the table.
 
-Only touch the scene when the tier changes. Looping over the tier array on every click is cheap guest code, and the `SetActive` calls only run when `newUnlocked` differs from `unlockedIndex`, so there is one `SetActive(...)` per tier transition rather than per click. You don't need a `StringBuilder` per click either: string interpolation once per event is fine, and thousands of clicks per second still fit.
+Only touch the scene when the tier changes. Looping over the tier array on every click is cheap, and the `SetActive` calls only run when `newUnlocked` differs from `unlockedIndex`, so there is one `SetActive(...)` per tier transition rather than per click. You don't need a `StringBuilder` per click either: string interpolation once per event is fine, and thousands of clicks per second still fit.
 
 If you want persistence, don't write `count` to `FileStorage` on every click. Save on reset, on an unlock or on a short idle timer, as [Idle](idle.md) does. And unless you have a multi-player mode, don't sync the count over the network at all. Clicker games are usually personal progress, and networking brings ownership problems with it.
+
+## Test it
+
+Use Build & Test in the CCK's builder. Click until the count passes the first threshold and check that the first tier's object appears and the hint moves on to the next tier. Press Reset to hide everything again. The count starts from zero on every load, since nothing is saved.
 
 ## Validator
 

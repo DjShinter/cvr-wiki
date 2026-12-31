@@ -1,6 +1,6 @@
 ---
 title: "CVR Distance LOD"
-description: "Turns GameObjects on or off depending on their distance from the local player."
+description: "Turns GameObjects on or off depending on the local player's distance from the Distance LOD."
 tags: [cck, components, rendering, optimization]
 source: "ABI.CCK.Components.CVRDistanceLod (Assembly-CSharp.dll)"
 ---
@@ -26,9 +26,11 @@ Distance LOD turns GameObjects on while the local player is inside a distance ba
 
 A group's GameObject is active when the measured distance is `>= MinDistance` and `<= MaxDistance`, and inactive otherwise. Each group is evaluated on its own, so bands are free to overlap or leave gaps.
 
+The distance is measured from the GameObject the Distance LOD is on, and that one distance is used for every group. It is not measured from each group's own GameObject, so to switch objects in different places by their own distance, give each one its own Distance LOD. Don't list the Distance LOD's own GameObject, or one of its parents, in a group: when the band switches it off, the Distance LOD goes off with it and stops checking, so the object stays off until something else turns it back on.
+
 ## Update cadence
 
-The distance is checked once on `Start`, then once per second through the game's scheduler while the component is enabled, and again whenever the local player teleports. Walking across a band edge can therefore take up to a second to show.
+The distance is checked when the component starts, then once per second while it is enabled, and again whenever the local player teleports. Walking across a band edge can therefore take up to a second to show. Each player's client measures their own distance, so the objects differ between players.
 
 ## Gizmos
 
@@ -37,7 +39,3 @@ With the object selected, the component draws a wire sphere at `MaxDistance` for
 ## Related
 
 See [CVR Distance Constrain](cvr-distance-constrain) and [CVR Movement Parent](cvr-movement-parent).
-
-## Source
-
-`ABI.CCK.Components.CVRDistanceLod` in `Assembly-CSharp.dll`, with its group type `ABI.CCK.Components.CVRDistanceLodGroup` in the same assembly.

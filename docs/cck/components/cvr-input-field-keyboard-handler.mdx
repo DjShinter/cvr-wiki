@@ -20,22 +20,18 @@ Put this next to an in-world `InputField` or `TMP_InputField` to decide what a c
 | Value          | Behaviour |
 |----------------|-----------|
 | `OpenKeyboard` | Clicking the field opens the ChilloutVR keyboard with the field's current text. Confirming the keyboard writes the result back into the field. |
-| `Disabled`     | No keyboard opens. The cursor is unlocked and the game's keyboard input (movement, shortcuts) is locked so key presses go into the field. Ending the edit (`onEndEdit`) releases both locks. |
+| `Disabled`     | No keyboard opens. The cursor is unlocked and the game's keyboard controls (movement, shortcuts) are paused so key presses go into the field. When the player finishes editing (the field's End Edit), both return to normal. |
 
 ## Behaviour
 
 The handler only reacts to left clicks, and only when the click landed on its own GameObject.
 
-On `Start`, a field set to Multi Line Newline is switched to Multi Line Submit, so Enter submits the field instead of inserting a line break. This happens for both TMP and legacy input fields.
+When the handler starts, a field set to Multi Line Newline is switched to Multi Line Submit, so Enter submits the field instead of inserting a line break. This happens for both TMP and legacy input fields.
 
 In `OpenKeyboard` mode the keyboard receives the field's text, its multi-line flag, its character limit and, when the placeholder is a legacy `Text`, the placeholder text. The field is deselected once the keyboard opens.
 
-If the GameObject has both kinds of field, the `TMP_InputField` takes priority. Either way the field must be active and enabled.
+If the GameObject has both kinds of field, the `TMP_InputField` takes priority. Either way the field must be active and enabled. The mode can only be set in the inspector; Unity Events can switch the handler on and off, but not change its mode. The keyboard and the typed text are local to the player who clicked; to share what they typed, read the field from a script or an event and sync it yourself.
 
 ## Related
 
 See [CVR Canvas Wrapper](cvr-canvas-wrapper) and [CVR Interactable](cvr-interactable).
-
-## Source
-
-`ABI.CCK.Components.CVRInputFieldKeyboardHandler` in `Assembly-CSharp.dll`.

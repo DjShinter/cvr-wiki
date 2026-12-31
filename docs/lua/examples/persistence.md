@@ -6,7 +6,11 @@ tags: [lua, example, persistence]
 
 This is the save and load part of a world script for a hypothetical RPG. Settings go in `Storage.Public`, player progress goes in `Storage.Private`, and each bin carries a version number so the script can tell when it is looking at an old save. The RPG code itself is left out, and every `Storage` member is documented in the [Storage API Reference](../api/storage).
 
-Keep in mind that the data is stored on the user's computer, so the user can delete or edit it.
+The data is stored on each player's own computer, per player and per world, so every player has their own save, and they can delete or edit it.
+
+## Setup
+
+Add a `CVR Lua ClientBehaviour` to any GameObject in the world, create a CVR Lua Script with the code below and drag it into Script Asset. The script needs no Bound Objects.
 
 ## Saving and loading
 
@@ -82,6 +86,18 @@ function Start()
     PLAYERS = private.GetTable("players") or {}
 end
 ```
+
+## How it works
+
+The script never calls a save function, because there isn't one: `Set*` changes the bin in memory and the game writes changed bins to disk on its own, at most every 30 seconds and when the world unloads. `SetTable` stores a copy of `PLAYERS`, so call `SaveGame()` again after you change the table.
+
+A missing `version` key means there is no save yet, because a bin without a file is simply empty. When you change what you store, raise `LATEST_PRIVATE_VERSION` and add an upgrade step for older saves instead of reading them as if they had the new layout.
+
+`SetTable` drops values it can't store, such as functions and userdata, so keep only numbers, strings, booleans and tables in `PLAYERS`.
+
+## Test it
+
+Join the world and check the Lua console in the main menu: it prints the path and size of both bins. The first visit creates the save. Leave the world, which makes the game write the save, and join again: the script finds the version and loads `PLAYERS` instead of creating it again. Open `public.json` at the printed path to see the settings in plain text, and delete the world's folder there, with the game closed, to test a first visit again.
 
 ## Reading another asset's public bin
 

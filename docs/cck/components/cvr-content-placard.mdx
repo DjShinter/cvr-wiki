@@ -5,7 +5,7 @@ tags: [cck, components, world, ui]
 source: "ABI.CCK.Components.CVRContentPlacard (Assembly-CSharp.dll)"
 ---
 
-A Content Placard puts an in-game card in your world that shows an avatar, prop, world, group or profile and lets players act on it. You place a `CVRContentPlacard`, pick a content type and paste a GUID; at runtime the game spawns its own placard card under that GameObject.
+A Content Placard puts an in-game card in your world that shows an avatar, prop, world, group or profile and lets players act on it. You place a `CVRContentPlacard`, pick a content type and paste a GUID; in game the card appears under that GameObject.
 
 <Badge text="Whitelisted: Worlds" variant="success" />
 
@@ -30,7 +30,7 @@ The component arrived in CCK 4.0.2 as the replacement for the now deprecated [CV
 
 ## Public methods
 
-All of these are public on the component, so UnityEvents and scripts can call them.
+You can call these from Unity Events, such as a UI button or a [CVR Interactable](cvr-interactable) Method Call.
 
 | Method                                                | Description                                                               |
 |-------------------------------------------------------|---------------------------------------------------------------------------|
@@ -39,25 +39,26 @@ All of these are public on the component, so UnityEvents and scripts can call th
 | `SetWorld(string guid)`                               | Shows a world.                                                            |
 | `SetGroup(string guid)`                               | Shows a group.                                                            |
 | `SetProfile(string guid)`                             | Shows a user profile.                                                     |
-| `TrySetContent(PlacardContentType type, string guid)` | Sets type and GUID together. Returns `false` if it can't apply the change. |
 | `Clear()`                                             | Clears the GUID and empties the card.                                     |
-| `PrimaryAction()`                                     | Runs the card's primary action, as if the player pressed its main button. |
-| `OpenDetails()`                                       | Opens the details view for the shown content.                             |
+| `PrimaryAction()`                                     | Runs the card's main action for the local player, as if they pressed its main button and confirmed. |
+| `OpenDetails()`                                       | Opens the details page for the shown content in the local player's menu. |
+
+## What players see
+
+The card loads the content and shows its picture, its name and a line under it ("by" and the creator's name; pronouns or rank for a profile), a pill with the content type and a second pill: Public, Shared or Private for avatars, props and worlds, and the join mode (Open, Request, Invite or Locked) and member count for a group. A profile card has no second pill in the current game build; the pronouns, or the rank when there are none, only appear in the line under the name. If the content can't be loaded, the card says "Content unavailable" and "Failed to load".
+
+When the player may use the content, the card has a main button and a details button; otherwise it has one wide details button. Pressing a button opens a small confirmation on the card. It stays open while the player points at it, and closes by itself once the pointer has been away for three seconds. The main button on an avatar card switches the player into that avatar, and on a prop card selects the prop so the player can place it. Group and profile cards only have the details button, and a world card's main button does nothing in the current game build.
+
+`PrimaryAction()` and `OpenDetails()` from a Unity Event skip the confirmation and do nothing until the card has loaded. Each of them works at most once every three seconds, counted across all placards and markers; the details limit is also shared with the Display Detail Page actions of [CVR Interactable](cvr-interactable).
 
 ## Behaviour
 
-On `Start` the game instantiates its content placard prefab as a child of your GameObject and then applies `contentType` and `guid`.
+When the world loads, the game puts its placard card under your GameObject and fills it from `contentType` and `guid`. The methods do nothing in the editor, so test placards in game.
 
-While the card is still fetching the previous content, `TrySetContent` returns `false` and logs a warning, so space out rapid changes. A GUID that parses is normalised to the hyphenated lowercase form before it is stored.
+While the card is still loading the previous content, a change is refused and `The Content Placard is still loading the previous content.` appears in the log, so space out rapid changes. A GUID that parses is normalised to the hyphenated lowercase form before it is stored.
 
 If the GameObject stays disabled for about 67 seconds, the card is cleared to free its data, and enabling it again fills the card back in from the stored type and GUID.
-
-In the CCK the methods are editor stubs; they only do something in the game.
 
 ## Related
 
 See [CVR Avatar Pickup Marker](cvr-avatar-pickup-marker), [Spawnable Pickup Marker](spawnable-pickup-marker) and [CVR Portal Marker](cvr-portal-marker).
-
-## Source
-
-`ABI.CCK.Components.CVRContentPlacard` in `Assembly-CSharp.dll`, and `ABI.CCK.Components.CCK_CVRContentPlacardEditor` in `Assembly-CSharp-Editor.dll`.

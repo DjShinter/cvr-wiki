@@ -15,7 +15,7 @@ A world can use up to five controllers. The game registers each one with the ser
 
 | Name                 | Type                 | Default   | Description                                                                 |
 |----------------------|----------------------|-----------|-----------------------------------------------------------------------------|
-| `referenceID`        | `string`             | new GUID  | Generated in `Reset()`. The server tracks the controller by this ID. Don't edit it by hand. |
+| `referenceID`        | `string`             | new GUID  | Generated when you add the component. The server tracks the controller by this ID. Don't edit it by hand. |
 | `teams`              | `List<Team>`         | empty     | The teams, see below. At most 16: a controller with more is removed when the world loads. |
 | `balanceTeamJoin`    | `bool`               | `false`   | New players join the team with the fewest players.                          |
 | `autoBalanceTeams`   | `bool`               | `false`   | Players can be moved to another team as new players join.                   |
@@ -42,16 +42,16 @@ A world can use up to five controllers. The game registers each one with the ser
 
 | Name             | Type         | Description                                  |
 |------------------|--------------|----------------------------------------------|
-| `index`          | `int`        | Team ID sent to the server.                  |
+| `index`          | `int`        | Team number the server uses for joins, scores and wins. Give every team in the world its own number, across all controllers: joins and scores for a number go to the first team registered with it, so a second team with the same number can't be joined. When you add a team to the list, Unity copies the previous team's values, number included, so change it. |
 | `name`           | `string`     | Display name.                                |
 | `color`          | `Color`      | Team color.                                  |
 | `playerLimit`    | `int`        | Maximum players in the team.                 |
 | `startingScore`  | `int`        | Score the team starts with.                  |
-| `teamJoinedEvent`, `teamLeaveEvent` | `UnityEvent` | A player joined or left the team. |
-| `teamWinRoundEvent`, `teamWinGameEvent` | `UnityEvent` | Invoked on the winning team when a round or game ends. |
+| `teamJoinedEvent`, `teamLeaveEvent` | `UnityEvent` | You joined or left this team. Fires only on your own client, not when other players join or leave. |
+| `teamWinRoundEvent`, `teamWinGameEvent` | `UnityEvent` | Fires on every client, on the team that won the round or game. |
 
 :::note
-The CCK's `Team` class also serializes `teamMemberReadyEvent` and `teamMemberUnReadyEvent`, but the game's `Team` has no such fields, so those events never fire.
+Each team in the CCK also has `teamMemberReadyEvent` and `teamMemberUnReadyEvent`, but the current game build has no such events, so they never fire.
 :::
 
 ## Global events
@@ -63,11 +63,11 @@ The CCK's `Team` class also serializes `teamMemberReadyEvent` and `teamMemberUnR
 | `roundEnded`   | A round ends, followed by the winning team's `teamWinRoundEvent`.    |
 | `gameEnded`    | The game ends, followed by the winning team's `teamWinGameEvent`.    |
 
-These serialized events go through the same content filter the game uses for other UnityEvents.
+The calls on these events are checked when the world loads, and calls to targets that aren't allowed are switched off (see [Allowed Components](/cck/allowed-components#unity-event-targets)).
 
 ## Methods
 
-The methods are public, so you can wire them to a [CVR Interactable](cvr-interactable) custom event or a UnityEvent, for example a join button for each team.
+You can call these from a [CVR Interactable](cvr-interactable) or any Unity Event in your world, for example a join button for each team. The join, leave, ready and score calls act for the player whose client runs them, so leave the interactable at the Local Not Networked broadcast type. With Global Networked, every client runs the call: a join button puts every player in the instance on that team, and `OwnScore` adds the points once for every player, each to their own team.
 
 | Method                     | Description                                                         |
 |----------------------------|---------------------------------------------------------------------|
@@ -93,4 +93,4 @@ If the same GameObject has an `Animator` with a controller assigned, the game wr
 
 ## Related
 
-A [Control Point](control-point) stores the settings for a capture point that belongs to this controller. The code is `ABI.CCK.Components.GameInstanceController` and `ABI.CCK.Components.Team` in `Assembly-CSharp.dll`.
+A [Control Point](control-point) stores the settings for a capture point that belongs to this controller.

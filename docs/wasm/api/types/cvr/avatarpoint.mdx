@@ -222,7 +222,7 @@ Combine with [`AvatarPoint.GetPointForward`](/wasm/api/types/cvr/avatarpoint#get
 
 ### GetPointTransform
 
-Returns the transform behind the point, which lets you read position and rotation in one go. The lamp uses it to follow its spawner's eyes. Written as a prop script.
+Returns the avatar's own transform behind the point, which lets you read position and rotation in one go. It is `null` while the player has no avatar loaded, so check it before use; the position and rotation getters keep working in that case. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="works" access="none" />
 
@@ -239,6 +239,7 @@ public partial class HeadLamp : WasmBehaviour
     {
         Player owner = Prop.GetCurrentProp().GetSpawner();
         Transform eyes = owner.GetViewPoint().GetPointTransform();
+        if (eyes == null) return;
         lamp.transform.SetPositionAndRotation(eyes.position + eyes.forward * 0.1f, eyes.rotation);
     }
 }

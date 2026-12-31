@@ -16,6 +16,8 @@ The template asks you to argue both sides. "Why?" makes the case for the change 
 
 Commit messages, pull request descriptions and review comments are written in plain prose: no bullet points, no em dashes, no emoji. Logs and command output go in fenced code blocks, where anything goes.
 
+Pages are for people making avatars, props and worlds and writing scripts, not for people reading the game's source. Describe what a creator sets, calls, receives and sees, what can fail and how to handle it, and the limits. Leave out the game's internal classes, managers and call chains unless a creator can see them, such as a log line or an error message. AGENTS.md has the details.
+
 ## Checking your description locally
 
 Save your description to a file and run:

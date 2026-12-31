@@ -5,13 +5,15 @@ tags: [wasm, examples, networking]
 source: docs/examples/06_NetworkedCounter.cs
 ---
 
-This takes the Click Counter and shares its value with everyone in the instance. One player, the authority, changes `count` and broadcasts it, and every other client applies the `Reliable` updates it receives from that player. Along the way it uses `Networking.SendMessage`, `Networking.OnReceiveMessage`, `BufferWriter` / `BufferReader` packing and an authority handoff through `OnPlayerLeft`.
+This takes the Click Counter and shares its value with everyone in the instance. One player, the authority, changes `count` and sends it to everyone, and every other client applies the updates it receives from that player. Along the way it uses `Networking.SendMessage`, `Networking.OnReceiveMessage`, `BufferWriter` and `BufferReader`, and a handover when the authority leaves. It is written for a world.
 
-## Scene setup (World context)
+## Scene setup
 
-Set up the scene the same way as [02: Click Counter](02-click-counter.md), with a Canvas, one or two Buttons and a `TextMeshProUGUI` for the display. Wire the buttons to `OnClicked` and `OnResetClicked`, and add the `NetworkedCounter` component instead of `ClickCounter`.
+Set up the scene the same way as [02: Click Counter](02-click-counter.md), with a world-space Canvas, one or two Buttons and a `TextMeshProUGUI` for the display, but add the `NetworkedCounter` component instead of `ClickCounter`. Drag the label into `Display` and wire the buttons to `OnClicked` and `OnResetClicked`.
 
 ## Code
+
+This script is for a world. It also runs in a prop.
 
 ```csharp
 using System;
@@ -120,47 +122,61 @@ public partial class NetworkedCounter : WasmBehaviour
 }
 ```
 
-Source file: `examples/06_NetworkedCounter.cs`.
+You can also download it as [/assets/examples/06_NetworkedCounter.cs](/assets/examples/06_NetworkedCounter.cs).
 
 ## The authority pattern
 
-The two hardest bugs in networked scripts are everyone changing the state, which leads to conflicts, divergence or last-writer-wins races, and clients without authority broadcasting noise that other clients accept.
+The two classic bugs in networked scripts are everyone changing the state, which ends in conflicts and clients drifting apart, and clients that are not in charge sending updates that others accept.
 
-This script avoids both by giving the state a single writer. `Networking.GetInstanceOwner()` looks like the obvious choice, but in the current game build it is a placeholder that returns no real player, so comparing it with `LocalPlayer.PlayerObject` is never true on any client. Instead every client works out the authority on its own: `GetAuthority` walks `Player.GetAllPlayers()` (the remote players plus you) and returns the one with the lowest network id. The server assigns network ids and they are the same everywhere, so every client lands on the same player without sending a message. The list order is not the same on every client, which is why the script compares ids instead of taking the first entry.
+This script avoids both by giving the state a single writer. `Networking.GetInstanceOwner()` looks like the obvious choice, but in the current game build it returns no real player, so comparing it with `LocalPlayer.PlayerObject` is never true on any client. Instead every client works out the authority on its own: `GetAuthority` walks `Player.GetAllPlayers()` (the remote players plus you) and returns the one with the lowest network id. The server assigns network ids and they are the same on every client, so every client lands on the same player without sending a message. The list order is not the same on every client, which is why the script compares ids instead of taking the first entry.
 
 Four parts of the code depend on it:
 
 1. Local writes are gated. `OnClicked` and `OnResetClicked` return early unless `IsAuthority()`, so clicking on any other client does nothing.
-2. Incoming messages are checked. `HandleMessage` drops anything whose `sender` is not `GetAuthority()`.
-3. Newcomers get the value. In `OnPlayerJoined` the authority broadcasts the current count, so the player who just arrived picks it up.
-4. A handoff re-syncs. `OnPlayerLeft` calls `IsAuthority(player)` with the leaving player as `ignore`, because that player can still be listed while the event runs. The client that becomes the new authority re-broadcasts at once, so everyone converges on its value.
+2. Incoming messages are checked. `HandleMessage` drops anything whose `sender` is not `GetAuthority()`. The game fills in `sender` itself, so a client cannot pretend to be someone else.
+3. Newcomers get the value. `OnPlayerJoined` runs on every client when someone joins (and also on your own client when you join), and the authority sends the current count so the newcomer picks it up.
+4. A handover re-syncs. `OnPlayerLeft` calls `IsAuthority(player)` with the leaving player as `ignore`, because that player can still be listed while the event runs. The client that becomes the new authority sends its count at once, so everyone converges on its value.
 
-## Serialization with BufferWriter and BufferReader
+## Packing the message
 
-The wire format is:
+The message is a tag byte followed by the count:
 
 ```text
 [1 byte tag][4 bytes int count]
 ```
 
-`BufferWriter` rents its backing array from the shared array pool, and the `using var` declaration returns it once the message is sent. `Networking.SendMessage(BufferWriter, ...)` sends only the bytes written so far (`writer.Span`). On the receiving side, `BufferReader` is a `ref struct` that reads straight from the `Span<byte>` the host passes in, without copying. [Buffer Reader and Writer](../api/buffer-reader-writer.md) documents the packing format.
+`BufferWriter` writes primitives into a byte buffer it rents from a shared pool, and the `using var` declaration hands the buffer back once the message is sent. `Networking.SendMessage(BufferWriter, ...)` sends only the bytes written so far. On the receiving side, `BufferReader` reads the values back in the same order from the `Span<byte>` your handler receives. Reading past the end throws `IndexOutOfRangeException`. [Buffer Reader and Writer](../api/buffer-reader-writer.md) documents the format.
 
-The tag byte lets you grow the protocol without breaking parsers. Later messages can define `MSG_RESET = 2`, `MSG_SNAPSHOT = 3` and so on, and the handler ignores tags it does not know.
+The tag byte lets you grow the protocol without breaking older code. Later messages can use `MSG_RESET = 2`, `MSG_SNAPSHOT = 3` and so on, and the handler ignores tags it does not know.
 
-## SendType choice
+## Choosing a send type
 
-Button clicks are discrete events, so `SendType.Reliable` is used to make sure every client sees every update in order. For continuous streams such as a position every frame, use `SendType.Unreliable` or `SendType.UnreliableSequenced` instead.
+Button clicks are discrete events, so the script passes `SendType.Reliable` to make sure every client sees every update, in order. If you leave the argument out, `SendMessage` uses `SendType.Unreliable`. For continuous streams such as a position every frame, `Unreliable` or `UnreliableSequenced` is the right choice.
 
-## Permission model
+## Limits
 
-`Networking.SendMessage`, `Networking.OnReceiveMessage`, `Player.GetAllPlayers`, `Player.GetNetworkId` and `LocalPlayer.PlayerObject` run no access check and are bound for worlds and props. Outgoing traffic is rate-limited per VM, and [Networking](../networking.md) lists the limits along with send types and addressing.
+All scripts in the world, or in one spawned copy of a prop, share one outgoing budget of about 8 KB per second with bursts up to 32 KB, and a message larger than 8113 bytes is dropped without an error. The sender does not receive its own message unless you pass `loopback: true`. [Networking](../networking.md) lists the limits and addressing rules.
+
+## Where it works
+
+Worlds and props can both use `Networking`; in a prop, each copy of the same spawned prop talks to the other copies. In an avatar the wearer's messages never reach the other players in the current game build ([Avatar Context Examples](avatar/index.md)).
+
+## Test it
+
+Build & Test only loads the world on your own client, so upload the world and join the same instance from two clients (another player or a second account).
+
+1. Click on both clients. Only one of them, the authority, changes the number, and both labels show the same value.
+2. Have a third player join, or rejoin with the second client. The newcomer's label shows the current count right away.
+3. Have the authority leave. The remaining client becomes the authority, keeps the count, and its clicks now work.
+
+If the labels disagree, look in each client's game log ([Game Logs](/logs/)) for exceptions in `HandleMessage`.
 
 ## Extending it
 
-Per-player counters need no authority at all: switch to a `Dictionary<short, int>` keyed by `Player.GetNetworkId()` and have each player broadcast their own value.
+Per-player counters need no authority at all: switch to a `Dictionary<short, int>` keyed by `Player.GetNetworkId()` and have each player send their own value.
 
-The script broadcasts to everyone when someone joins, which is cheap for one integer. With larger state, have the authority send `MSG_COUNT` only to `new short[] { player.GetNetworkId() }` in `OnPlayerJoined(Player player)`. The joiner's world may still be loading at that point, so a more reliable version has the joiner request the value from its own `Start`.
+The script sends to everyone when someone joins, which is cheap for one integer. With larger state, have the authority send `MSG_COUNT` only to `new short[] { player.GetNetworkId() }` in `OnPlayerJoined(Player player)`. The joiner's world may still be loading at that point, so a more reliable version has the joiner ask for the value from its own `Start`.
 
-If people click quickly, add a `Time.time` debounce so rapid clicks coalesce into fewer messages. And for an optimistic UI, let other clients send an "I clicked" request to the authority, which applies it and broadcasts the result.
+If people click quickly, add a `Time.time` debounce so rapid clicks turn into fewer messages. To let everyone click, have other clients send an "I clicked" request to the authority, which applies it and sends the result.
 
 [Events](../events.md) documents `OnPlayerJoined`, `OnPlayerLeft` and the `Networking.OnReceiveMessage` delegate, and [Networking](../networking.md) explains the authority pattern in more detail.

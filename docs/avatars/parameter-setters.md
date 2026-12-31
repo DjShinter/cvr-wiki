@@ -1,80 +1,61 @@
 ---
 title: "Parameter Setters"
-description: "Every runtime path that writes avatar animator parameters (OSC, the AAS menu, profiles, parameter streams, animator drivers, contacts, sensors, Lua and WASM) and which of them sync."
+description: "Every way an avatar's animator parameters change at runtime (the Advanced Settings menu, profiles, OSC, triggers, parameter streams, animator drivers, Lua and WASM), which of them reach other players, and the rules they share."
 tags: [avatars, animator, runtime, scripting]
 source: "ABI_RC.Core.Player.PlayerSetup (Assembly-CSharp.dll)"
 ---
 
-Avatar parameters can be written from many places, and whether a write syncs depends on the path it takes. Most paths end in `AvatarAnimatorManager.SetParameter`, which ignores core and curve-controlled parameters and, on the wearer's client, feeds the AAS sync payload. For the local avatar, `PlayerSetup.ChangeAnimatorParam` wraps it and also updates the menus. Paths that call Unity's `Animator` directly (contacts, sensors, WASM) change only the local animator.
+Your avatar's animator parameters can change from many places: the Advanced Settings menu, OSC apps, CCK components on the avatar and scripts. Whether other players see a change depends on the path it took and on the parameter itself. Check this page when a value changes on your screen but not for anyone else, or when a write seems to do nothing.
 
-## Mechanisms
+## Who can change a parameter
 
-| Mechanism | Game code | Path | Syncs? |
-| --- | --- | --- | --- |
-| OSC `/avatar/parameters/<name>` | `ABI_RC.Systems.OSC.Modules.OSCAvatarModule` | `ChangeAnimatorParam(..., OSC)`. Int, float and bool values; a message with no argument writes `1.0`. Floats also feed face tracking, see [OSC Face Tracking](/avatars/osc-face-tracking/). | yes |
-| AAS menu | `ABI_RC.Core.InteractionSystem.CVR_MenuManager` (Quick Menu), `ABI_RC.Core.InteractionSystem.ViewManager` (Main Menu) | `ChangeAnimatorParam(..., QuickMenu)` or `ChangeAnimatorParam(..., MainMenu)`. | yes |
-| Profiles | `ABI_RC.Core.Util.AnimatorManager.AvatarAnimatorManager` | `ApplyAdvancedSettingsFileProfile` calls `SetParameter` per saved value. | yes |
-| `CVRParameterStream` | `ABI.CCK.Components.CVRParameterStreamEntry` | The `AvatarAnimator` target calls `ChangeAnimatorParam`, only on the local player's own avatar. Other targets write a Unity `Animator`, a `CVRVariableBuffer` or a spawnable value. See [Parameter Streams](/avatars/parameter-streams/). | `AvatarAnimator` target only |
-| `CVRAnimatorDriver` | `ABI.CCK.Components.CVRAnimatorDriver` | On the local avatar's animator it calls `AvatarAnimatorManager.SetParameter`; on any other animator it calls `Animator.SetFloat`/`SetInteger`/`SetBool` directly. | on the local avatar |
-| [Animator Driver state behaviour](/cck/state-behaviours/animator-driver) | `ABI.CCK.Components.AnimatorDriver` | On your own avatar's main animator its enter and exit tasks call `PlayerSetup.ChangeAnimatorParam`, the same path as the menu; on remote copies, props and world animators it writes the animator directly. | Yes on your own avatar's main animator, otherwise local to each client |
-| Contacts (`ContactAnimator`) | `NAK.Contacts.ContactAnimator` | Writes the contact value with `Animator.SetFloat`, `SetInteger` or `SetBool`. | no |
-| Sensors (`Sensor`) | `Koneko.Sensors.Sensor` | Writes `Distance`, `BoxDistance`, signed distance and rotation components and per-target values with `Animator.Set*`. | no |
-| Lua | `ABI_RC.API.Avatar` | `Avatar.SetParameter`: `ChangeAnimatorParam` on the local avatar, `AvatarAnimatorManager.SetParameter` on remote copies (local only). See [AvatarAPI](/lua/api/avatar-api#animator-parameters). | on the local avatar |
-| WASM | namespace `WasmScripting.Bindings.UnityEngine` | Scripts call Unity `Animator.SetBool`/`SetFloat`/`SetInteger`/`SetTrigger` on animators they can access. | no |
+| Path | What you set up | Other players see it |
+| --- | --- | --- |
+| Advanced Settings menu, in the Quick Menu or the Main Menu | An entry in the Advanced Settings list on [CVR Avatar](/cck/components/cvr-avatar) | Yes |
+| Profiles and menu defaults | Nothing; the player saves profiles, and the defaults come from your menu entries | Yes |
+| OSC `/avatar/parameters/<name>` | An OSC app on the wearer's PC, see [OSC](/avatars/osc/) | Yes |
+| [CVR Advanced Avatar Settings Trigger](/cck/components/cvr-advanced-avatar-settings-trigger) | A trigger area on your avatar that pointers enter | Yes |
+| [CVR Parameter Stream](/cck/components/cvr-parameter-stream), Output set to Avatar Animator | A stream entry on your avatar, see [Parameter Streams](/avatars/parameter-streams/) | Yes |
+| CVR Parameter Stream, Output set to Sub Animator | A stream entry aimed at another `Animator` inside the avatar | No |
+| [CVR Animator Driver](/cck/components/cvr-animator-driver) aimed at the avatar's own `Animator` | A driver whose slot values your animations move | Yes |
+| [Animator Driver](/cck/state-behaviours/animator-driver) state behaviour on the avatar's controller | Enter and exit tasks on a state | Yes, when it runs on your own client |
+| Lua `SetParameter` | A Lua script, see [AvatarAPI](/lua/api/avatar-api#animator-parameters) | Yes on the local player's own avatar, no on anyone else's |
+| WASM | Not possible in the current scripting build, see [WASM scripts](#wasm-scripts) | |
 
-A "no" means the write does not go through the AAS payload. That is usually fine for contacts and sensors, because they normally run on every client anyway and each client computes its own value.
+"Yes" means the value is written on the wearer's own client and then reaches everyone else through Advanced Avatar Settings sync. That only happens for a parameter with a sync slot: the Advanced Settings checkbox on CVR Avatar is ticked, the name doesn't start with `#`, it isn't a trigger and it fits in the 3200 bit budget ([AAS Bookkeeping](/avatars/aas-bookkeeping/)). A parameter without a slot changes on the wearer's screen only, whichever path writes it.
 
-## The central dispatcher
+The Parameter Stream and the Advanced Avatar Settings Trigger run on your own copy of the avatar only. The game removes both from other players' copies when it loads them, so a Sub Animator stream entry moves that `Animator` on your screen and nowhere else.
 
-```csharp
-public void ChangeAnimatorParam(string parameterName, float value,
-                                ParameterChangeSource source = ParameterChangeSource.Default)
-{
-    AnimatorManager.SetParameter(parameterName, value);
-    if (source != ParameterChangeSource.QuickMenu)
-        CVR_MenuManager.Instance.SendAdvancedAvatarUpdate(parameterName, value);
-    if (source != ParameterChangeSource.MainMenu)
-    {
-        ViewManager.Instance.OnAdvancedAvatarUpdate(parameterName, value);
-        AvatarSettingsPreview.Instance.OnLocalParameterChanged(parameterName, value);
-    }
-}
-```
+The Animator Driver state behaviour also runs on other players' copies, where it changes their copy only, unless you tick Local Only. Its [Sync rules](/cck/state-behaviours/animator-driver#sync-rules) table covers every kind of animator. A CVR Animator Driver aimed at the avatar's own `Animator` likewise writes that parameter on each viewer's copy whenever their copy of the animation moves the slot.
 
-`ParameterChangeSource` is `Default`, `QuickMenu`, `MainMenu` or `OSC`. The only thing it decides is which menus hear about the change, so that a menu doesn't echo its own edit back. The write itself always goes through `AvatarAnimatorManager.SetParameter`.
+## Rules every path shares
 
-## Read-only protection
+The menu, profiles, OSC, the trigger, the Avatar Animator stream output, the Animator Driver state behaviour and Lua all go through the same parameter writer in the game, and so does a CVR Animator Driver aimed at the avatar's own `Animator`, but only on the wearer's own client. That writer applies these rules:
 
-On the animator manager, `SetParameter(name, value)` writes only when the parameter exists, is valid and is not read-only:
+1. The name must match a parameter on the avatar's `Animator` exactly, including case. A write to a name the controller doesn't declare is dropped without a message.
+2. The 25 [core parameters](/avatars/animator-parameters/), such as `GestureLeft` or `Grounded`, and any parameter an animation curve controls are read only. Writes to them are ignored.
+3. The value is converted to the parameter's declared type. A Float takes it as is, an Int rounds it to the nearest whole number, a Bool becomes `true` at `0.5` or more, and a Trigger is set at `0.5` or more and reset below that.
+4. A float, int or bool write that repeats the last value the game wrote is skipped, see [Repeated values are skipped](#repeated-values-are-skipped).
+5. Only a write on the wearer's own client can reach other players, and only for a parameter with a sync slot. Triggers never sync.
 
-```csharp
-if (Parameters.TryGetValue(name, out var p) && p.isValid && !p.IsReadOnly)
-{
-    ParameterChanged = true;
-    SetParameter_Internal(p, value);
-}
-```
-
-A parameter is read-only when an animation curve controls it or when it is one of the 25 [core parameters](/avatars/animator-parameters/), which now includes `Swimming`, `AFK` and `IsAnimatorEnabled` (earlier game builds left those writable). The game writes core parameters through typed properties on `AvatarAnimatorManager` (for example `MovementX = 1f`), and those skip this check.
-
-## Sync side effects
-
-`AvatarAnimatorManager` overrides the float, int and bool writers. After writing the animator, it raises `OnParameterChangedFloat`/`Int`/`Bool` (which OSC uses to send outgoing values) and, on the wearer's client, updates the parameter's slot in the AAS payload and marks it changed. Parameters without a sync slot skip the payload step: local `#` names, triggers, parameters over budget, and every parameter on an avatar without Advanced Avatar Settings. Triggers never touch the payload. The layout itself is covered in [AAS Bookkeeping](/avatars/aas-bookkeeping/).
+Two components bypass parts of this. A CVR Animator Driver turns a Bool slot `true` only above `0.5`, and a Trigger slot fires straight on the `Animator` each time its value changes to something above `0.5`, without the checks above. The Sub Animator output of a Parameter Stream writes its `Animator` directly: Int values lose their fraction instead of being rounded, a Bool is `true` at `0.5` or more, Trigger parameters are never written and curve controlled parameters are skipped. On other players' copies a CVR Animator Driver sets their `Animator` directly: Float and Int slots skip only curve controlled parameters, and Bool and Trigger slots skip nothing, so there a driver slot can also change a core parameter such as `Grounded` or a curve controlled bool.
 
 ## Repeated values are skipped
 
-The game remembers the last float, int and bool value it wrote to each parameter and skips writing the same value again, without looking at what the Animator currently holds, until the game itself resets the Animator (for example after a clip override). A skipped write also raises no change event and doesn't touch the AAS payload. If contacts, sensors or a Lua `Animator` setter change the Animator in between, writing the earlier value again through `SetParameter`, `ChangeAnimatorParam` or an animator driver does nothing. Triggers are exempt and fire on every write. Before 2026.4.0, every write reached the Animator.
+The game remembers the last float, int and bool value it wrote to each parameter and skips a write that repeats it, without looking at what the `Animator` holds now. A skipped write is not sent to other players and is not reported over OSC either. Triggers are exempt and fire on every write.
 
-## OSC dispatch
+This only bites when something changes the `Animator` behind the game's back, for example a Lua script calling Unity's `Animator` setters directly. After that, writing the earlier value again through any path on this page does nothing until the value differs. Don't mix the two kinds of write on one parameter. The game forgets the remembered values whenever it puts the controller back together: when a seat or death animation is swapped into an [override slot](/avatars/override-slots-and-layers/), when a hidden remote avatar is shown again, and when a viewer's client takes the humanoid rig off a remote avatar or puts it back (Dehumanize Remote Avatars). Before 2026.4.0, every write reached the `Animator`.
 
-`OSCAvatarModule` registers one queue per value type. Each queue looks up the parameter by name hash and calls `ChangeAnimatorParam` with `ParameterChangeSource.OSC`:
+## What the menus show
 
-```csharp
-_avatarFloatParamQueue = OSCJobSystem.RegisterQueue(8192, payload =>
-{
-    if (AvatarAnimatorManager.ParametersHash.TryGetValue(payload.NameHash, out var p))
-        PlayerSetup.Instance.ChangeAnimatorParam(p.name, payload.FloatValue, PlayerSetup.ParameterChangeSource.OSC);
-});
-```
+The Advanced Settings controls in the Quick Menu and the Main Menu follow changes made by the menus themselves, OSC, the trigger, the Avatar Animator stream output, the Animator Driver state behaviour and Lua. A CVR Animator Driver changes the parameter without telling the menus, so a menu entry that a driver also writes can show a stale value.
 
-Bools are sent as `1` or `0`. A mod that wants to watch incoming OSC writes can use the static `OnIncomingAvatarFloatOSCParameter`, `OnIncomingAvatarIntOSCParameter`, `OnIncomingAvatarBoolOSCParameter` and `OnIncomingAvatarNullOSCParameter` callbacks.
+The Main Menu's avatar settings page has an Auto Apply Changes toggle next to its Apply Changes button (setting `AvatarSettingsAutoApply`, on by default). With it off, a change made there only shows on the page's preview avatar until the player presses Apply Changes, and only then reaches the real avatar and other players.
+
+## WASM scripts
+
+In the current scripting build (public-scripting, build 27800895) a WASM script can't write avatar parameters. In an avatar script every `Animator` setter (`SetFloat`, `SetInteger`, `SetBool`, `SetTrigger`, `ResetTrigger`) throws, because the game gives avatar scripts no owner context and no content of their own. The game's log names the error `WasmAccessDeniedException`, but your script receives a `WasmScripting.WasmRemoteException` carrying the game's message, such as `Animator_fn_SetFloat_1 requires Self scope, the target object is ExternalContent.`, so catch it as `Exception` (see [Exceptions in your script](/wasm/errors-and-debugging#exceptions-in-your-script)). A world or prop script may call those setters only on animators inside its own world or prop, so it can't reach anyone's avatar either. Use an Advanced Settings entry, or Lua, which also runs only on the scripting build. Reading works from world and prop scripts, see [Animator Parameters](/avatars/animator-parameters/#scripting-view).
+
+## Testing
+
+To see which writes arrive, turn on Settings > Implementation > OSC > Enable Verbose Logging. The game then logs every avatar parameter it sends over OSC, and it only sends a parameter after a write actually changed it, so a skipped or ignored write leaves no line (see [OSC](/avatars/osc/)). To check what other players see, join the same instance with a second client or ask a friend (wearing the uploaded avatar, because a Build & Test avatar sends no parameter values and shows as Incompatible to other players): their copy of your avatar shows exactly the synced values and nothing that stayed local.

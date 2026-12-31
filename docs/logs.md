@@ -34,7 +34,7 @@ A few prefixes help when you are looking for something specific:
 
 | Search for | What it shows |
 | --- | --- |
-| `[AssetFilter]` | Content being checked as it loads: when filtering of an avatar, prop or world starts (`AF0000`), how long it took (`AF0002`), components it could not remove (`AF0004`), and legacy content getting best effort shader recovery (`AF0010`). |
+| `[AssetFilter]` | Content being checked as it loads: when filtering of an avatar, prop or world starts (`AF0000`), how long it took (`AF0002`), and components it could not remove (`AF0004`). |
 | `[Lua]` | Output and errors from Lua scripts, followed by the path of the object the script sits on and the script's name. |
 | `threw` | A WASM host function raised an exception inside a script. [Compiler Errors and Debugging](/wasm/errors-and-debugging/) explains these lines. |
 

@@ -9,12 +9,14 @@ The Wheel Hub Controller is the part of a vehicle that turns input into driving.
 
 <Badge text="Whitelisted: Props, Worlds" variant="success" />
 
+Avatars can't carry it: the game removes it from avatars when they load.
+
 ## Setup
 
 | Name        | Type                        | Description                                                        |
 |-------------|-----------------------------|--------------------------------------------------------------------|
 | `rigidBody` | `Rigidbody`                 | Vehicle body. Forward speed is its velocity along the hub's forward axis. |
-| `wheels`    | `List<CVRWheelController>`  | Wheels this hub drives. On `Start` the hub registers itself on each. |
+| `wheels`    | `List<CVRWheelController>`  | Wheels this hub drives. The hub takes them over when it starts. |
 
 ## Config
 
@@ -31,9 +33,9 @@ The Wheel Hub Controller is the part of a vehicle that turns input into driving.
 
 The CCK's default torque curve has keys (0, 0.25), (0.75, 1) and (1, 0), which gives a quarter of the torque from a standstill, full torque at three quarters of top speed and none at top speed. The speed factor it's sampled with is `|forwardSpeed|` divided by `maxSpeedForward` or `maxSpeedReverse`, clamped to 0 to 1.
 
-### Gearbox (CCK only)
+### Gearbox (ignored in game)
 
-The CCK 4.0.2 component also serializes `enableGearbox`, `gears` (each `CVRWheelHubControllerGear` has `maxSpeed`, `torque`, `shiftUpRatio` = `0.8`, `shiftDownRatio` = `0.2`), `shiftTime` (`0.1`), `mirrorGearsToReverse`, `automaticShifting` (`true`), and `desiredGear`. The current game build has no gearbox fields on `CVRWheelHubController`, so these settings have no effect in game yet.
+The inspector's Enable Gearbox section (Gears, Shift Time, Mirror Gears To Reverse, Automatic Shifting, Desired Gear) has no effect in game, because the current game build has no gearbox. It does work in Unity's play mode, where the CCK's own copy of the component shifts gears, so a vehicle tuned with it drives differently once uploaded. Leave Enable Gearbox off and tune `motorTorque`, `maxSpeedForward` and `torqueCurve` instead.
 
 ## Input
 
@@ -42,7 +44,9 @@ The CCK 4.0.2 component also serializes `enableGearbox`, `gears` (each `CVRWheel
 | `inputAccelerate`       | `float` | -1 to 1. Negative drives backwards.                                 |
 | `inputBrake`            | `float` | 0 to 1.                                                             |
 | `inputSteering`         | `float` | -1 (left) to 1 (right).                                             |
-| `useDefaultCarControls` | `bool`  | While the local player sits in the vehicle's first control seat, read the default car controls: accelerate minus brake for `inputAccelerate`, steering for `inputSteering`, and hand brake for `inputBrake`. |
+| `useDefaultCarControls` | `bool`  | While the local player sits in the vehicle's control seat, read the default car controls: accelerate minus brake for `inputAccelerate`, steering for `inputSteering`, and hand brake for `inputBrake`. |
+
+The control seat is the first Sit At Position action with Lock Controls on (see [CVR Interactable](cvr-interactable)) whose Sitting Location is inside the hub's hierarchy. Other seats on the vehicle carry passengers, and their input doesn't reach the hub. The inputs are only read on the client of the player in the control seat.
 
 Instead of using a seat, you can drive the inputs from an animation, a [CVR Interactable](cvr-interactable), or a WASM script going through an animator (see [From a WASM script](#from-a-wasm-script)).
 
@@ -77,35 +81,31 @@ Without skid steering, the hub sets these values on each physics step:
 
 With no input, motor and brake torque are zero unless passive braking applies. The wheels pass the values on to their colliders right away.
 
-## Methods
+## Reading the vehicle's state
 
-| Member                    | Description                                                      |
-|---------------------------|------------------------------------------------------------------|
-| `GetForwardSpeed()`       | Last forward speed in m/s (negative when reversing).             |
-| `GetSpeedFactor()`        | Current speed factor, 0 to 1.                                    |
-| `GetGrounded()`           | `true` if any wheel is grounded.                                 |
-| `TrySetControlSeat(seat)` | Called by a seat to become the control seat. The first one wins. |
-| `RemoveControlSeat(seat)` | Clears the control seat if it is that seat.                      |
+To show a speedometer, spin a steering wheel model or play engine sounds, stream the hub's values into animator parameters with a [CVR Parameter Stream](cvr-parameter-stream) on the hub's GameObject or one of its children:
 
-To get the hub's speed values into animator parameters, use a [CVR Parameter Stream](cvr-parameter-stream).
+| Stream type | Value |
+|---|---|
+| WheelHubController Current Speed | Forward speed in m/s, negative when reversing. |
+| WheelHubController Speed Factor | The speed factor, 0 to 1. |
+| WheelHubController Is Grounded | `1` if any wheel touches the ground. |
+
+Unity Events can only switch the hub on and off (`enabled`), and Lua has no access to it.
 
 ## From a WASM script
 
-The game binds no WASM functions for `CVRWheelHubController` or `CVRWheelController`, and the CCK WASM module has no class for them, so a script that names either type won't compile and you can't set `inputAccelerate` or read `GetForwardSpeed()` directly. A script on the same prop or world can still work with the vehicle in the ways below, all checked against the current game build.
+There is no WASM API for `CVRWheelHubController` or `CVRWheelController`: the CCK WASM module has no class for them, so a script that names either type won't compile, and a script can't set `inputAccelerate` or read the speed directly. A script on the same prop or world can still work with the vehicle in the ways below.
 
 | Goal | How |
 | --- | --- |
 | Drive the inputs | Animate `inputAccelerate`, `inputSteering` and `inputBrake` from animator parameters, then set the parameters from the script with `Animator.SetFloat`. The animator must be part of the script's own content. |
 | Read speed and grounded state | Add a [CVR Parameter Stream](cvr-parameter-stream) entry such as WheelHubController Current Speed, WheelHubController Speed Factor or WheelHubController Is Grounded that writes into an animator parameter, and read it with `Animator.GetFloat`. |
-| Turn the hub on or off | Get it as a plain component with `GetComponent<MonoBehaviour>()` or `GetComponents<MonoBehaviour>()` and set `enabled`. The game hands it to the script as `MonoBehaviour`, its nearest bound base type; `ToString()` returns the object name followed by the full type name, so you can tell it apart from other scripts. |
-| Drive the wheels yourself | `WheelCollider` is fully bound (`motorTorque`, `brakeTorque`, `steerAngle`, `rpm`, `isGrounded`, `GetGroundHit`, `GetWorldPose`). While the hub is enabled it overwrites torque, brake and steering on its wheels every physics step, so disable the hub first. |
+| Turn the hub on or off | Get it as a plain component with `GetComponent<MonoBehaviour>()` or `GetComponents<MonoBehaviour>()` and set `enabled`. Your script sees it as a `MonoBehaviour`; `ToString()` returns the object name followed by the full type name, so you can tell it apart from other scripts. |
+| Drive the wheels yourself | `WheelCollider` is available to scripts (`motorTorque`, `brakeTorque`, `steerAngle`, `rpm`, `isGrounded`, `GetGroundHit`, `GetWorldPose` and more). Every CVR Wheel Controller writes its own torque, brake and steer values into its collider on each physics step, and the hub sets those values while it is enabled, so disable the hub and the wheel controllers (or leave the wheel controllers out) before you set the colliders yourself. |
 
-Scripts can't reach the default car controls. The hub reads them from the game's input manager, and `CVR.CVRInput` exposes neither the vehicle accelerate, brake and steering values nor a way to write them. Avatars can't carry the hub at all, since the game only keeps it on props and worlds.
+Scripts can't reach the default car controls: the input a script receives has movement, look, jump, sprint, interact and grip, but no vehicle accelerate, brake or steering values, and no way to write them.
 
 ## Related
 
 See [CVR Wheel Controller](cvr-wheel-controller) and [CVR Parameter Stream](cvr-parameter-stream).
-
-## Source
-
-The component is `ABI.CCK.Components.CVRWheelHubController` in `Assembly-CSharp.dll`.

@@ -11,14 +11,14 @@ BodyControl lets an avatar animation take a body part away from tracking. On ent
 
 | Name | Type | Default | Description |
 | --- | --- | --- | --- |
-| `EnterTasks` | `List<BodyControlTask>` | empty | Tasks run in `OnStateEnter`. |
-| `ExitTasks` | `List<BodyControlTask>` | empty | Tasks run in `OnStateExit`. |
+| `EnterTasks` | `List<BodyControlTask>` | empty | Tasks run when the state is entered. |
+| `ExitTasks` | `List<BodyControlTask>` | empty | Tasks run when the state is exited. |
 
-Each list can hold each body part at most once. The editor only offers parts that are not in the list yet, and `OnValidate` removes duplicates.
+Each list can hold each body part at most once. The editor only offers parts that are not in the list yet and removes duplicates.
 
 ## Task fields
 
-Each entry is an `ABI.CCK.Components.BodyControlTask`.
+Each entry in the two lists has these fields.
 
 | Name | Type | Default | Description |
 | --- | --- | --- | --- |

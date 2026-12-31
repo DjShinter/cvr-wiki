@@ -1,10 +1,10 @@
 ---
 title: "CVRClone"
-description: "CVR.CVRClone for ChilloutVR WASM scripts: 12 bound members, usable in worlds only."
+description: "CVR.CVRClone for ChilloutVR WASM scripts: declared by the CCK WASM module, but the current game build binds none of its members."
 tags: [wasm, api, "CVR"]
 ---
 
-`CVR.CVRClone` is bound for ChilloutVR WASM scripts. Scripts in worlds only can use 12 bound members.
+`CVR.CVRClone` is part of the CCK WASM module that scripts compile against. The current game build binds none of its members, so every call compiles and does nothing in worlds, props and avatars.
 
 <ApiAvailability world="noop" prop="noop" avatar="noop" />
 

@@ -4,31 +4,39 @@ description: "A point that held pickups and attachments snap to, with events for
 source: "ABI.CCK.Components.CVRSnappingPoint (Assembly-CSharp.dll)"
 ---
 
-A CVR Snapping Point is a spot that a held [CVR Pickup Object](cvr-pickup-object) snaps to when one of its snapping references with a matching type comes close. Use it for things like slotting an item into a holder, and hook up its events to react when something snaps in or is pulled away.
+A CVR Snapping Point is a spot that a held [CVR Pickup Object](cvr-pickup-object) snaps to when one of its snapping references with a matching type comes close. Use it for slotting an item into a holder or a holster, and hook up its events to react when something snaps in or is pulled away.
 
 <Badge text="Whitelisted: Local avatar, Props, Worlds" variant="success" />
+
+On an avatar the point is only kept on your own copy. Other players' copies of your avatar don't have it, so only you can snap pickups into the points on your avatar.
 
 ## Fields
 
 | Name         | Type         | Default | Description |
 |--------------|--------------|---------|-------------|
-| `type`       | `string`     |         | Free-form tag. Only snapping references whose `allowedType` matches are considered. |
-| `distance`   | `float`      | `0.05`  | Snap radius in meters. |
+| `type`       | `string`     |         | Tag that snapping references must match. A reference only counts when its `allowedType` is exactly the same text, upper and lower case included. An empty type counts as `default`, so an empty point and an empty reference match each other. |
+| `distance`   | `float`      | `0.05`  | Snap radius in meters. It is measured in world space and doesn't change with the GameObject's scale. |
 | `onSnapped`  | `UnityEvent` |         | Invoked when a pickup or attachment snaps to this point. |
 | `onReleased` | `UnityEvent` |         | Invoked when the snapped object leaves this point. |
 
 When the point is selected, the editor draws the radius as a white wire sphere with axis lines, plus a dark sphere at 1.25 times the radius that shows where the pickup lets go.
 
-## Behaviour
+## Snapping a held pickup
 
-On `Start` the point registers with the game's `CVRSnappingPointManager`. Enabling or disabling the GameObject makes the manager refresh its list, and destroying it unregisters the point.
+While you hold a pickup, the game looks for the closest enabled snapping point that matches one of the pickup's snapping references and has that reference within its `distance`. It then moves the pickup so the reference point sits on the snapping point. Only the position changes: the pickup keeps the rotation your hand gives it. It stays snapped until your hand would carry the reference more than 1.25 times `distance` away.
 
-While you hold a pickup, the closest matching snapping point that has a snapping reference within its `distance` pulls the pickup so the reference point lines up with it. The pickup then stays snapped until the reference moves more than `1.25 * distance` away.
+`onSnapped` fires when the pickup snaps to a point. `onReleased` fires on that point when the holder pulls the pickup out of range or it snaps to another point. Letting go of the pickup fires neither, and the point stops pulling once nobody holds the pickup: it then behaves as it normally would, so give it no gravity, or make it kinematic, if it should stay in the slot.
 
-`onSnapped` fires when snapping to a new point starts, and `onReleased` fires on the previous point when the pickup moves away or snaps somewhere else. A [CVR Attachment](cvr-attachment) using the snapping point attachment type fires the same events: `onSnapped` when it attaches to a GameObject with this component, `onReleased` when it detaches.
+Snapping is worked out on the client of the player holding the pickup, and only that client invokes the events. Other players see the pickup move into place through its normal sync, but they don't get `onSnapped` or `onReleased`. Use the events for local effects, or to start something that syncs on its own.
 
-As with other CCK events, the game filters `onSnapped` and `onReleased` when content loads and drops calls that aren't allowed or that target objects outside the content.
+The point's `type` is read once when the point starts, so changing it later has no effect. A snapping reference's `allowedType` is read each time the pickup is grabbed, so a change takes effect from the next grab. Disabling the component or its GameObject takes the point out of use until you turn it back on.
+
+## Attachments
+
+A [CVR Attachment](cvr-attachment) set to the snapping point attachment type fires the same events: `onSnapped` when it attaches to a GameObject with this component, `onReleased` when it detaches. An attachment picks the nearest active snapping point using its own type list and maximum attachment distance, not this point's `distance`.
+
+As with other CCK events, the game checks the calls on `onSnapped` and `onReleased` when the content loads and switches off any that aren't allowed or that target objects outside your content (see [Allowed Components](/cck/allowed-components)).
 
 ## Related
 
-The code behind this page is `ABI.CCK.Components.CVRSnappingPoint` and `ABI_RC.Core.InteractionSystem.BasePickupHandler` in `Assembly-CSharp.dll`. The snapping references themselves are set up on [CVR Pickup Object](cvr-pickup-object), and attachments are covered on [CVR Attachment](cvr-attachment).
+The snapping references themselves are set up on [CVR Pickup Object](cvr-pickup-object), and attachments are covered on [CVR Attachment](cvr-attachment).

@@ -40,6 +40,28 @@ local me = PlayerAPI.LocalPlayer
 ## Closest player
 
 ```lua
--- Can return the local player if they are closest
+-- Can return the local player if they are closest. If nobody is within about 3 km
+-- you get an empty player rather than nil, so test it with IsValid(closest)
 local closest = PlayerAPI.GetClosestPlayer(transform.position)
 ```
+
+## Keeping players for later
+
+The lists change as players join and leave. To keep track of one player, store their `UserID` rather than their username, since usernames can change, and find them with `PlayerAPI.FindPlayerByUserId`. Like the other lookups, it returns an empty player rather than `nil` when nobody matches, and a stored player who left compares equal to `nil`, so test the result with `IsValid` rather than `~= nil`:
+
+```lua
+-- The UserID you saved earlier, for example from player.UserID
+local targetId = "the-user-id-you-saved"
+local target = nil
+
+function Start()
+    target = PlayerAPI.FindPlayerByUserId(targetId)
+end
+
+function Update()
+    if not IsValid(target) then return end -- not found, or they left
+    -- use target here
+end
+```
+
+A player who leaves and comes back is a new player object, so look them up again when they join. [Listening to Events](./listen-game-events) shows the join and leave events.

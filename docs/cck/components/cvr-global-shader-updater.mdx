@@ -5,51 +5,64 @@ tags: [cck, components, rendering, shaders]
 source: "ABI.CCK.Components.CVRGlobalShaderUpdater (Assembly-CSharp.dll)"
 ---
 
-The Global Shader Updater publishes four animatable `Vector4` globals (`CVR_CCK_Global_1` to `_4`) and, if you want, one global render texture under a name you choose. Any shader can then read them.
+The Global Shader Updater publishes a render texture as a global shader texture under a name you choose, so every shader in the world can sample it without a material reference. It also has four animatable `Vector4` globals (`CVR_CCK_Global_1` to `_4`), but the current game build never writes those.
 
 <Badge text="Whitelisted: Worlds" variant="success" />
 
+In a prop or avatar the component is removed when the content loads.
+
 ## Fields
 
-| Name               | Type            | Default        | Description |
-|--------------------|-----------------|----------------|-------------|
-| `updateValues`     | `bool`          | `true`         | When on, changed vector values are meant to be written as globals whenever an animation updates the component. The current game build rejects those writes; see [Allowed global names](#allowed-global-names). |
-| `CVR_CCK_Global_1` | `Vector4`       | `(0, 0, 0, 0)` | Global vector `CVR_CCK_Global_1`. |
-| `CVR_CCK_Global_2` | `Vector4`       | `(0, 0, 0, 0)` | Global vector `CVR_CCK_Global_2`. |
-| `CVR_CCK_Global_3` | `Vector4`       | `(0, 0, 0, 0)` | Global vector `CVR_CCK_Global_3`. |
-| `CVR_CCK_Global_4` | `Vector4`       | `(0, 0, 0, 0)` | Global vector `CVR_CCK_Global_4`. |
-| `updateTexture`    | `bool`          | `false`        | When on, `renderTexture` is bound as a global texture every frame. |
-| `renderTexture`    | `RenderTexture` | none           | Texture to publish. |
-| `propertyName`     | `string`        | empty          | Global texture name shaders sample. Leave empty to skip the texture. |
+| Name               | Inspector label  | Type            | Default        | Description |
+|--------------------|------------------|-----------------|----------------|-------------|
+| `updateValues`     | Update Values    | `bool`          | `true`         | Meant to write the four vectors as globals when an animation changes them. See [The vector globals](#the-vector-globals). |
+| `CVR_CCK_Global_1` | CVR_CCK_Global_1 | `Vector4`       | `(0, 0, 0, 0)` | Global vector `CVR_CCK_Global_1`. |
+| `CVR_CCK_Global_2` | CVR_CCK_Global_2 | `Vector4`       | `(0, 0, 0, 0)` | Global vector `CVR_CCK_Global_2`. |
+| `CVR_CCK_Global_3` | CVR_CCK_Global_3 | `Vector4`       | `(0, 0, 0, 0)` | Global vector `CVR_CCK_Global_3`. |
+| `CVR_CCK_Global_4` | CVR_CCK_Global_4 | `Vector4`       | `(0, 0, 0, 0)` | Global vector `CVR_CCK_Global_4`. |
+| `updateTexture`    | Update Texture   | `bool`          | `false`        | When on, `renderTexture` is bound as a global texture every frame. |
+| `renderTexture`    | Render Texture   | `RenderTexture` | none           | Texture to publish. |
+| `propertyName`     | Property Name    | `string`        | empty          | Global texture name shaders sample. Leave empty to skip the texture. |
 
-## Behaviour
+The inspector shows the four vectors only while Update Values is on, and Render Texture and Property Name only while Update Texture is on. Editing the component while a toggle is off clears the fields it hides.
 
-The vectors are only pushed from `OnDidApplyAnimationProperties`, so drive them with an animation, or with a script that triggers an animation update. Each one is written only if it changed since the last write.
+## Publishing a render texture
 
-The texture is handled by the game's texture-parser manager. The component registers with it on `Start` and unregisters on destroy, and every frame the manager binds `renderTexture` to the global for each active updater that has `updateTexture` on and a valid name. If several updaters use the same name, the first one wins each frame. The game no longer clears the global texture when the component is destroyed, so the last bound texture stays until something else overwrites it.
+1. Add the component anywhere in the world and turn on Update Texture.
+2. Assign the render texture (for example the target texture of a camera, or a [CVR Blitter](cvr-blitter) output).
+3. Set Property Name to a name that starts with `_CVR_CCK`, such as `_CVR_CCK_MyTexture` (see [Allowed global names](#allowed-global-names)).
+4. In each shader that reads it, declare a texture with that exact name outside the `Properties` block. A property with the same name in the `Properties` block takes the material's value instead of the global.
+
+```hlsl
+sampler2D _CVR_CCK_MyTexture;
+```
+
+Every frame, each active and enabled updater with Update Texture on and a name binds its texture to that global. If several updaters use the same name, the one that started first wins. You can switch Update Texture or the whole GameObject from an animation or a [CVR Interactable](cvr-interactable): while it is off, the global keeps the last texture it had.
+
+The name is read once when the component starts, so changing `propertyName` later does nothing. When the player leaves the world, the game clears every global the world set, so nothing carries over into the next world.
+
+## The vector globals
+
+The vectors are meant to be driven by an animation: Unity tells the component when an animation changed its fields, and each vector that changed would then be written as a global. In the current game build every one of those writes is rejected, on every branch, so shaders that read `CVR_CCK_Global_1` to `_4` never see your values. Each rejected change logs a `[ShaderGlobals] Rejected set for '<number>'` warning, where the number is the property id instead of the name. Use the texture, or a [CVR Global Material Property Updater](cvr-global-material-property-updater), instead.
 
 ## Allowed global names
 
-The game routes global shader writes through a guard that only lets through names registered with it first. What counts as an acceptable name depends on the branch. On the public branch any non-empty name is accepted, so the texture works under whatever `propertyName` you choose. The public-scripting and public-nightly branches enforce a prefix list, and a write under any other name is dropped with a `[ShaderGlobals] Rejected set` warning in the log:
+Which names the game accepts for the texture depends on the branch. On the public branch any non-empty name works. The public-scripting and public-nightly branches only accept names that start with one of these prefixes, and drop every other write with a warning in the log:
 
 ```text
 _CVR_CCK  _AudioTexture  _VideoTexture  _Udon  _IsAVProInput
 ```
 
-Naming the texture something like `_CVR_CCK_MyTexture` works on every branch, so use that.
+```text
+[ShaderGlobals] Rejected set for '<name>'. Register it via ShaderGlobals.PropertyToID with an allowed prefix first.
+```
 
-:::caution[The vector globals are never written]
-The component looks up its four vector globals as `CVR_CCK_Global_1` to `_4` directly through Unity instead of registering them with the guard, so the guard rejects every write to them on all current branches, whatever their name. If your shader reads these vectors and they never change in game, this is why. The global texture is registered properly and is not affected.
-:::
+A name such as `_CVR_CCK_MyTexture` works on every branch, so use that.
 
 ## Lua
 
-Lua sees the vectors and fields through a scripted wrapper (`ScriptedCVRGlobalShaderUpdater`), and a script can only write to its own content.
+On the scripting build, a Lua script can read `updateValues`, the four vectors, `updateTexture`, `renderTexture`, `propertyName` and `enabled` on any Global Shader Updater, and change them only on one inside its own content. A change to `renderTexture` or `updateTexture` is picked up on the next frame; changing the vectors or `propertyName` has no effect, for the reasons above.
 
 ## Related
 
 See [CVR Global Material Property Updater](cvr-global-material-property-updater), [CVR Texture Property Parser](cvr-texture-property-parser) and [CVR Material Driver](cvr-material-driver).
-
-## Source
-
-`ABI.CCK.Components.CVRGlobalShaderUpdater`, `ABI_RC.Core.InteractionSystem.CVRTexturePropertyParserManager` and `ABI_RC.Core.CVRShaderGlobals` in `Assembly-CSharp.dll`.

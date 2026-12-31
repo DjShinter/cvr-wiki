@@ -13,15 +13,15 @@ This is not the [CVR Animator Driver](/cck/components/cvr-animator-driver) compo
 
 | Name | Type | Default | Description |
 | --- | --- | --- | --- |
-| `EnterTasks` | `List<AnimatorDriverTask>` | empty | Tasks run in list order in `OnStateEnter`. Shown as On Enter Tasks. |
-| `ExitTasks` | `List<AnimatorDriverTask>` | empty | Tasks run in list order in `OnStateExit`. Shown as On Exit Tasks. |
+| `EnterTasks` | `List<AnimatorDriverTask>` | empty | Tasks run in list order when the state is entered. Shown as On Enter Tasks. |
+| `ExitTasks` | `List<AnimatorDriverTask>` | empty | Tasks run in list order when the state is exited. Shown as On Exit Tasks. |
 | `localOnly` | `bool` | `false` | Skip the tasks on remote copies of an avatar and on props you did not spawn. See [Sync rules](#sync-rules). |
 
 The inspector shows each task as a formula, for example `Counter = Counter + 1`, and has utility menu items to move a task (or all tasks) between the enter and exit lists. The driver cannot be edited in play mode.
 
 ## Task fields
 
-Each entry is an `ABI.CCK.Components.AnimatorDriverTask`.
+Each entry in the two lists has these fields.
 
 | Name | Type | Default | Description |
 | --- | --- | --- | --- |
@@ -59,7 +59,7 @@ Operand A is always read. B is read for every operator except `Set`, `IPart` and
 
 The game build spells two of the operators `LessThen` and `MoreThen`. Operators are stored by number, so this makes no difference to your controller.
 
-When the result is written, a Bool target becomes true at `0.5` or more, an Int target is rounded with `Mathf.RoundToInt`, and a Trigger target fires when the result is `0.5` or more (a lower result does nothing).
+When the result is written, a Bool target becomes true at `0.5` or more, an Int target is rounded to the nearest whole number (exactly halfway, such as `2.5`, goes to the even number), and a Trigger target fires when the result is `0.5` or more. A lower result does nothing on prop and world animators or avatar sub-animators, but on an avatar's main animator (your own, or your copy of another player's) it resets the trigger, which clears one that was set but not yet used by a transition.
 
 ## Enter and exit
 
@@ -71,8 +71,8 @@ The first time the behaviour fires, it decides which kind of animator it is on (
 
 | Animator | Runs when | How it writes |
 | --- | --- | --- |
-| Your own avatar's main animator | Always | `PlayerSetup.ChangeAnimatorParam`, the same path the menu uses. Synced parameters go out to other players as usual, and read-only parameters are ignored. |
-| Another player's avatar, main animator | Only when Local Only is off | The remote copy's animator manager. The write stays on your client. |
+| Your own avatar's main animator | Always | The same way the Advanced Settings menu writes it. Synced parameters go out to other players as usual, and read-only parameters are ignored (see [Parameter Setters](/avatars/parameter-setters)). |
+| Another player's avatar, main animator | Only when Local Only is off | On your copy of their avatar only. The write stays on your client. |
 | Prop animator, on the spawner's client | Always | If a sync value of the [CVR Spawnable](/cck/components/cvr-spawnable) uses this parameter name, the sync value is set and syncs to others. Otherwise the animator is written directly. |
 | Prop animator, on everyone else | Only when Local Only is off | Directly on the animator. The write stays on that client. |
 | World animators and avatar sub-animators | Always, Local Only is ignored | Directly on the animator, on every client. |

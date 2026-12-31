@@ -7,7 +7,7 @@ full: true
 
 Paste or load a C# script here to check it before you build. The validator finds every bound API the script uses and tells you, separately for worlds, props and avatars, whether each use works, does nothing, fails or hits a stripped component. It also compiles the script with the CCK's own WASM build module, so you see the same C# compiler errors Unity would show. AI clients can run the same checks through an API or the MCP server.
 
-The API data covers the bound surface of the current game build (Unity 6000.3.26f1) and the CCK 4.0.3-Preview.2-WASM stubs (WASM module 0.0.86), checked against game build public-scripting 2026-12-20 (build 27542724). You build with Unity 2021.3.19f1 to 2022.3.61f1, the range the CCK supports, but the game itself runs 6000.3.26f1, so API availability and the documentation links follow that version.
+The API data covers the bound surface of the current game build (Unity 6000.3.26f1) and the CCK 4.0.3-Preview.2-WASM stubs (WASM module 0.0.86), checked against game build public-scripting 2026-12-31 (build 27800895). You build with Unity 2021.3.19f1 to 2022.3.61f1, the range the CCK supports, but the game itself runs 6000.3.26f1, so API availability and the documentation links follow that version.
 
 <ScriptValidator />
 
@@ -18,8 +18,8 @@ The three cards at the top tell you whether the script works in a world, a prop 
 | Status | Meaning |
 | --- | --- |
 | Works | The member is bound for this content type and its access check can pass. |
-| Does nothing | The member is world-only. In a prop or avatar the call compiles and loads, but the game stubs it: it returns zero, false, an empty value or a non-null object with handle `0`, and raises no error. The validator also flags world-only constructors such as `new Material(...)` in props. |
-| Throws | The call throws. In the current game build this is every member with an access check when it runs in an avatar, because avatar scripts have no owner context, plus the few members that throw `NotImplementedException` everywhere (`World.Name`, `Player.SetOriginPosition`) and types the CCK module lacks (`PhysicsMaterial`; write `PhysicMaterial` instead). |
+| Does nothing | The member is world-only. In a prop or avatar the call compiles and loads, but the game does nothing for it: it returns zero, false, an empty value or an object that is not `null` but is not a real object either, and raises no error. The validator also flags world-only constructors such as `new Material(...)` in props. |
+| Throws | The call throws, or for a type the CCK module lacks (`PhysicsMaterial`; write `PhysicMaterial` instead) the build fails. In the current game build this is every member that checks what the script may touch when it runs in an avatar, because the game gives avatar scripts no owner, plus the few members the game has not implemented (`World.Name` in world scripts, `Player.SetOriginPosition` in worlds and props). The log names those `NotImplementedException`, but your script receives an exception with the message `The method or operation is not implemented.`, so catch `Exception`. |
 | Stripped | The component type is not on the content allow list (whitelist) for this content type, so the game removes it from loaded content and `GetComponent` never finds one. |
 | Limited | Part of the member works here: only some overloads are bound for props and avatars (for example one `new Texture2D(...)` overload), or the component is kept only on your own avatar. |
 
@@ -44,14 +44,13 @@ Every diagnostic has a stable id, and any other tool that runs these checks uses
 | `CVR0012` | Error | A call to a CVR API member the CCK stubs do not have, with the closest match. |
 | `CVR0013` | Warning | A member that is not in the bound surface of a bound Unity type, with the closest match. |
 | `CVR0014`, `CVR0015` | Warning | A variable or field whose type is not bound, not in the CCK and not declared in the script. |
-| `CVR0016` | Info | A private field without `[WasmSerialized]`, which is not kept across serialization. |
-| `CVR0017` | Warning | A UI type with no binder of its own, such as `UnityEngine.UI.Button`. |
+| `CVR0016` | Info | A private field without `[SerializeField]` or `[WasmSerialized]`, which starts with its initializer in the game. |
+| `CVR0017` | Warning | `UnityEngine.UI.Button`, which the WASM build does not have (the CCK build fails with `CS0246`). |
 | `CVR0018` to `CVR0021` | Info, Warning | `[ExternallyVisible]`: a public handler that may need it, the attribute on a method that is not public or takes more than one argument, and a method triggered by name that lacks it. |
 | `CVR0101` | Warning or Error | A world-only API used where it does nothing. |
 | `CVR0102` | Warning or Error | A component that is stripped from a content type. |
 | `CVR0103` | Info or Error | An API that fails in a content type. |
-| `CVR0104` | Warning | A component kept only on your own avatar. |
-| `CVR0105` | Info or Warning | A member of which only some overloads are bound for props and avatars. No member has such a split in the current game build. |
+| `CVR0104` | Info or Warning | Part of an API works: a component kept only on your own avatar, or a member of which only some overloads work in props and avatars (such as `new Texture2D(...)`). |
 
 [Compiler Errors and Debugging](errors-and-debugging.md) explains every id with its fix, the C# compiler errors creators hit most, and how to debug a script that compiles but fails in the game.
 
@@ -61,7 +60,7 @@ To find the APIs, the validator resolves variables to their types from declarati
 
 The C# compiler errors (ids starting with `CS`, plus `WASM` ids from the CCK's source generator) come from a real compile against the CCK WASM module, so overloads, argument types and generic constraints are checked there. The ChilloutVR checks (ids starting with `CVR`) look at one script at a time, so in the editor a type from another of your scripts shows up as unknown; the API accepts several files at once. Expressions it cannot type, such as LINQ chains or most method results on Unity types, end the chain silently instead of producing a guess.
 
-Unity value types such as `Vector3`, `Quaternion` and `Color` are copied through linear memory and implemented on the guest side, so they are not listed and not checked. Enums cross the boundary as integers and are not checked either.
+Unity value types such as `Vector3`, `Quaternion` and `Color` are implemented inside your script, without a call into the game, so they are not listed and not checked. Enums are passed to the game as plain numbers and are not checked either.
 
 Constructors are checked like any other member, so `new Material(...)` or `new GameObject()` in a prop script shows up as doing nothing there. A parameterless `new` on a value type such as `Vector3` calls nothing in the game, so it is never flagged.
 

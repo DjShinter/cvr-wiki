@@ -51,16 +51,12 @@ The matrix modes and `SkinnedMeshRendererPreviousVertexBuffer` ignore `dataType`
 
 ## Behaviour
 
-In the game the provider has no update loop of its own; only a `CVRRenderController` that lists it sets it up and runs it. During setup the provider checks its source, and if the source for the selected mode is missing (no renderer or mesh, no `smr`, no `rt`), the component is removed.
+The provider does nothing on its own; it only works while a [CVR Render Controller](cvr-render-controller) lists it. When the controller sets it up, a provider whose source for the selected mode is missing (no renderer or mesh, no `smr`, no `rt`) is removed. In worlds the component is removed when the world loads, and a player whose content filter blocks cameras on your avatar or prop doesn't get it either.
 
-The mesh and skinned modes add the raw buffer flag to the mesh or renderer so the buffer can be bound. If you don't want a shared mesh asset changed, add the renderer to the controller's `renderersToInstantiate`. `RenderTextureData` turns on random write for `rt` when it is off, which recreates the texture.
+The mesh and skinned modes switch on raw buffer access on the mesh or renderer so the buffer can be bound. If you don't want a shared mesh asset changed, add the renderer to the controller's `renderersToInstantiate`. `RenderTextureData` turns on random write for `rt` when it is off, which recreates the texture.
 
-When the avatar is worn by the local player, the skinned modes set `updateWhenOffscreen` on `smr` so the buffer keeps updating while the mesh is out of view. The previous-frame skinned mode copies the vertex buffer into two alternating buffers every frame.
+On the avatar you are wearing, the skinned modes turn on Update When Offscreen on `smr` so the buffer keeps updating while the mesh is out of view. On avatars and props, each loaded copy gets its own copies of the listed materials and of `rt`, so two players with the same avatar don't overwrite each other's data.
 
 ## Related
 
 See [CVR Render Controller](cvr-render-controller), [CVR Blitter](cvr-blitter) and [CVR Material Driver](cvr-material-driver).
-
-## Source
-
-`ABI.CCK.Components.CVRMaterialDataProvider` in `Assembly-CSharp.dll`, and `ABI.CCK.Components.CCK_CVRMaterialDataProviderEditor` in `Assembly-CSharp-Editor.dll`.

@@ -9,7 +9,7 @@ source: "CCK.CE.Runtime.BuildActions.CCKBuildAction (Assembly-CSharp.dll)"
 
 <Badge text="Editor only" variant="note" />
 
-Add it from **Add Component > ChilloutVR Editor > CCK Build Action**. All changes are made to the build copy, so the scene you work in stays as it is.
+Add it from Add Component > ChilloutVR Editor > CCK Build Action. All changes are made to the build copy, so the scene you work in stays as it is.
 
 ## Fields
 
@@ -41,18 +41,16 @@ Every entry has an `actionType` and a `targetObject`. The remaining fields only 
 
 ## Behaviour
 
-During pre-processing of avatars, spawnables and worlds, the build runs every `CCKBuildAction` in the content. Actions only run when the active build target matches `platformType`. If you uncheck the component in the inspector it is skipped, and its fields are greyed out while it stays disabled.
+Every build of an avatar, prop or world runs the CCK Build Actions in the content before anything is uploaded, including the Play Mode test build. Actions only run when the active build target matches `platformType`. If you uncheck the component in the inspector it is skipped, and its fields are greyed out while it stays disabled.
 
-`InstantiateObject` chains can nest, but they stop with an error at a depth of 10. Only the actions on the instantiated root run, not the ones on its children.
+`InstantiateObject` chains can nest, but they stop at a depth of 10 with `Maximum recursion depth reached in BuildAction.Execute` in the console. Only the actions on the instantiated root run, not the ones on its children.
 
-An exception is logged and stops the rest of that component's list.
+`InstantiateObject` puts the copy at the top level of the open scene, not under your content. In a world build that scene is the build copy of your world, so the copy is uploaded with it. In an avatar or prop build the copy ends up outside the avatar or prop: it isn't uploaded, and after an Online Publish or Local Test build it stays behind in your scene. Use `InstantiateObject` in worlds. For an avatar or prop, keep the object inside it and switch it per platform with `SetGameObjectOrBehaviourState` or `DestroyObject`.
 
-Because the component implements the CCK's editor-only marker interface (`ICCKEditorOnly`), the build strips it before upload.
+An exception thrown while an action runs is logged to the console and stops the rest of that component's list. The checks an action makes itself don't stop the list: a `SetGameObjectOrBehaviourState` target that is neither a GameObject nor a Behaviour, a `DestroyObject` target that isn't a GameObject or component in the scene, and a `SetPropertyValue` name that matches no public property or field each log an error and skip only that action. A `SetGameObjectLayer` or `InstantiateObject` target that isn't a GameObject, and a `SetPropertyValue` action without a target, are skipped without a message.
+
+The build strips the component itself before upload, so nothing of it reaches the game.
 
 ## Related
 
 See [CVR Description](cvr-description).
-
-## Source
-
-`CCK.CE.Runtime.BuildActions.CCKBuildAction` in `Assembly-CSharp.dll`, and `CVR.CCKEditor.ContentBuilder.Processors.CCKBuildActionProcessor` in `Assembly-CSharp-Editor.dll`.

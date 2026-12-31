@@ -4,9 +4,9 @@ description: "CVR.World for ChilloutVR WASM scripts: 3 bound members, usable in 
 tags: [wasm, api, "CVR"]
 ---
 
-The loaded world, with its name and content ID. It is for world scripts only, and in the current game build every member throws `NotImplementedException`. Scripts in worlds only can use 3 bound members.
+The loaded world, with its name and content ID. It is for world scripts only, and in the current game build every member throws there. The game's log names `NotImplementedException`, but your script receives an exception with the message `The method or operation is not implemented.`, so catch `System.Exception`. Scripts in worlds only can use 3 bound members. Avatar scripts are a different story in the current game build: 2 of the members throw there and none of them run.
 
-<ApiAvailability world="fails" prop="noop" avatar="noop" />
+<ApiAvailability world="fails" prop="limited" avatar="limited" />
 
 ## Example
 
@@ -31,7 +31,7 @@ public partial class WorldBanner : WasmBehaviour
             World world = World.GetCurrentWorld();
             banner.text = world.Name + "\n" + world.ContentId;
         }
-        catch (System.NotImplementedException)
+        catch (System.Exception)
         {
             banner.text = "Welcome";
         }
@@ -53,17 +53,17 @@ The badges show what happens when a world, prop or avatar script calls each memb
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
-| [`ContentId`](#contentid) | property (read) | <ApiAvailability world="fails" prop="noop" avatar="noop" note="Bound, but the current game build throws NotImplementedException on every call." compact /> | none |
-| [`GetCurrentWorld`](#getcurrentworld) | static method | <ApiAvailability world="fails" prop="noop" avatar="noop" note="Bound, but the current game build throws NotImplementedException on every call." compact /> | none |
-| [`Name`](#name) | property (read) | <ApiAvailability world="fails" prop="noop" avatar="noop" note="Bound, but the current game build throws NotImplementedException on every call." compact /> | none |
+| [`ContentId`](#contentid) | property (read) | <ApiAvailability world="fails" prop="fails" avatar="fails" note="Bound, but not implemented in the current game build: every call throws, and your script receives a `WasmRemoteException` (catch `Exception`). This member is world-only, and in props the empty stub returns no string, so reading it throws an ArgumentNullException." compact /> | none |
+| [`GetCurrentWorld`](#getcurrentworld) | static method | <ApiAvailability world="fails" prop="noop" avatar="noop" note="Bound, but not implemented in the current game build: every call throws, and your script receives a `WasmRemoteException` (catch `Exception`)." compact /> | none |
+| [`Name`](#name) | property (read) | <ApiAvailability world="fails" prop="fails" avatar="fails" note="Bound, but not implemented in the current game build: every call throws, and your script receives a `WasmRemoteException` (catch `Exception`). This member is world-only, and in props the empty stub returns no string, so reading it throws an ArgumentNullException." compact /> | none |
 
 ## Member examples
 
 ### ContentId
 
-The world's content ID, which throws `NotImplementedException` in the current game build. File storage is already per world anyway, so a fixed key does the job for now. Written as a world script.
+The world's content ID, which throws in the current game build, so the example catches `System.Exception`. File storage is already per world anyway, so a fixed key does the job for now. Written as a world script.
 
-<ApiAvailability world="fails" prop="noop" avatar="noop" access="none" note="Bound, but the current game build throws NotImplementedException on every call." />
+<ApiAvailability world="fails" prop="fails" avatar="fails" access="none" note="Bound, but not implemented in the current game build: every call throws, and your script receives a `WasmRemoteException` (catch `Exception`). This member is world-only, and in props the empty stub returns no string, so reading it throws an ArgumentNullException." />
 
 ```csharp
 using CVR;
@@ -77,7 +77,7 @@ public partial class SaveKey : WasmBehaviour
     void Start()
     {
         try { key = "save-" + World.GetCurrentWorld().ContentId; }
-        catch (System.NotImplementedException) { }
+        catch (System.Exception) { }
         Debug.Log("Using save key " + key);
     }
 }
@@ -87,9 +87,9 @@ Combine with [`World.GetCurrentWorld`](/wasm/api/types/cvr/world#getcurrentworld
 
 ### GetCurrentWorld
 
-Should return a handle to the loaded world, but in the current game build it throws `NotImplementedException`. Catch the exception so the rest of `Start` still runs. Written as a world script.
+Should return a handle to the loaded world, but in the current game build it throws. Catch `System.Exception` so the rest of `Start` still runs; a `catch (System.NotImplementedException)` never matches, because the exception does not reach your script under that type. Written as a world script.
 
-<ApiAvailability world="fails" prop="noop" avatar="noop" access="none" note="Bound, but the current game build throws NotImplementedException on every call." />
+<ApiAvailability world="fails" prop="noop" avatar="noop" access="none" note="Bound, but not implemented in the current game build: every call throws, and your script receives a `WasmRemoteException` (catch `Exception`)." />
 
 ```csharp
 using CVR;
@@ -105,7 +105,7 @@ public partial class WorldInfo : WasmBehaviour
             World world = World.GetCurrentWorld();
             Debug.Log("World handle acquired: " + (world != null));
         }
-        catch (System.NotImplementedException)
+        catch (System.Exception)
         {
             Debug.Log("World.GetCurrentWorld is not implemented in this game build");
         }
@@ -117,9 +117,9 @@ Combine with [`World.Name`](/wasm/api/types/cvr/world#name), [`World.ContentId`]
 
 ### Name
 
-The world's published name. Because it throws `NotImplementedException` in the current game build, keep a fallback string in the inspector. Written as a world script.
+The world's published name. Because it throws in the current game build, catch `System.Exception` and keep a fallback string in the inspector. Written as a world script.
 
-<ApiAvailability world="fails" prop="noop" avatar="noop" access="none" note="Bound, but the current game build throws NotImplementedException on every call." />
+<ApiAvailability world="fails" prop="fails" avatar="fails" access="none" note="Bound, but not implemented in the current game build: every call throws, and your script receives a `WasmRemoteException` (catch `Exception`). This member is world-only, and in props the empty stub returns no string, so reading it throws an ArgumentNullException." />
 
 ```csharp
 using CVR;
@@ -136,7 +136,7 @@ public partial class WorldTitle : WasmBehaviour
     {
         string name = fallbackName;
         try { name = World.GetCurrentWorld().Name; }
-        catch (System.NotImplementedException) { }
+        catch (System.Exception) { }
         title.text = name;
     }
 }

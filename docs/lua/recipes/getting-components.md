@@ -4,11 +4,15 @@ description: "Look up components on a GameObject, its children or its parents fr
 tags: [lua, recipes]
 ---
 
-Every GameObject and component wrapper has `GetComponent`, `GetComponentInChildren`, `GetComponentInParent`, `GetComponents`, `GetComponentsInChildren`, `GetComponentsInParent` and `TryGetComponent`. All of them take the full type name as a string. The script below tries each one on the current GameObject, its children and its parents.
+Every GameObject and most components have `GetComponent`, `GetComponentInChildren`, `GetComponentInParent`, `GetComponents`, `GetComponentsInChildren`, `GetComponentsInParent` and `TryGetComponent`, and all of them take the full type name as a string. Some component types don't have them, including the TextMeshPro text components and UI controls such as `Button`, `Toggle`, `Slider`, `Dropdown` and `InputField`, so bind their GameObject instead and call the lookups on that. The script below tries each one on the current GameObject, its children and its parents.
 
-`GetComponentInChildren`, `GetComponentInParent`, `GetComponentsInChildren` and `GetComponentsInParent` take an optional second parameter that decides whether disabled components are included. If you leave it out, disabled components are ignored.
+`GetComponentInChildren`, `GetComponentInParent`, `GetComponentsInChildren` and `GetComponentsInParent` take an optional second argument that decides whether components on inactive GameObjects are found. The default depends on what you call them on. On a GameObject, `GetComponentInChildren` and `GetComponentInParent` include inactive objects unless you pass `false`. On a component such as `transform`, and for `GetComponentsInChildren` and `GetComponentsInParent` on either, inactive objects are skipped unless you pass `true`. Pass the argument yourself when it matters.
 
-These lookups can be expensive, so avoid running them more often than you need to, and keep the result when you can.
+The type name is not case sensitive. If it doesn't match any type, the script log gets `Type <name> not found in game.` and the lookup returns `nil` (or an empty array). A lookup can also come back empty with nothing in the log. A type that exists in the game but has no Lua binding returns `nil` (or an empty array); the [Bindings Catalog](../api/bindings) lists the types you can get. And on a GameObject, `GetComponent`, `GetComponentInChildren` and `GetComponentInParent` give you an empty reference rather than `nil` when the component isn't there, so `if component then` still passes. Check results with `IsValid(component)`, which is `false` in all of these cases.
+
+Lookups work on any object you can reach. On components outside your own content you can read properties but not set them, and most methods that change things are blocked too, though a few, such as `AudioSource.Play` or `Rigidbody.AddForce`, still work there.
+
+These lookups can be expensive, so avoid running them more often than you need to: do them in `Start` and keep the result.
 
 ```lua
 UnityEngine = require "UnityEngine"
@@ -27,6 +31,7 @@ function Start()
 
     -- Example 2: GetComponentInChildren
     -- Attempts to retrieve the Transform component from the current GameObject or any of its children
+    -- (on a GameObject this includes inactive children, on a component such as transform it skips them)
     transformComponent = source.GetComponentInChildren("UnityEngine.Transform")
     print("component.GetComponentInChildren(\"UnityEngine.Transform\"): ", transformComponent, ", IsNull: ", transformComponent == nil)
 
@@ -37,6 +42,7 @@ function Start()
 
     -- Example 4: GetComponentInParent
     -- Attempts to retrieve the Transform component from the current GameObject or any of its parents
+    -- (on a GameObject this includes inactive parents, on a component it skips them)
     transformComponent = source.GetComponentInParent("UnityEngine.Transform")
     print("component.GetComponentInParent(\"UnityEngine.Transform\"): ", transformComponent, ", IsNull: ", transformComponent == nil)
 

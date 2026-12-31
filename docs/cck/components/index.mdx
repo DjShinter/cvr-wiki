@@ -60,8 +60,10 @@ The Allowed in values are Avatars, Local avatar (only on the avatar you are wear
 
 | Component | Allowed in | Purpose |
 |-----------|------------|---------|
-| [CVR Lua Client Behaviour](cvr-lua-client-behaviour) | Avatars, Props, Worlds | Runs a Lua script on the client. |
+| [CVR Lua Client Behaviour](cvr-lua-client-behaviour) | Avatars, Props, Worlds, on the scripting build only | Runs a Lua script on the client. |
 | [CVR Variable Buffer](cvr-variable-buffer) | Worlds | A single float shared by interactables, parameter streams, and scripts. |
+
+WASM scripts are your own `WasmBehaviour` classes rather than a CCK component; see [WASM Scripting](/wasm/). Like Lua, they only run on the scripting build (public-scripting) and are removed on the public build.
 
 ## Audio
 
@@ -150,7 +152,3 @@ The Allowed in values are Avatars, Local avatar (only on the avatar you are wear
 | [CVR Description](cvr-description) | Editor only | Inspector note with an icon and a link. |
 | [CVR Object Library](cvr-object-library) | Not allowed | Legacy object catalog, hidden. |
 | [CVR Warp Point](cvr-warp-point) | Not allowed | Legacy warp point, hidden. |
-
-## Source
-
-The allow list is taken from `ABI_RC.Core.Util.ContentFiltering.ContentProfiles` in `Assembly-CSharp.dll`. Deprecation status comes from the `CVRComponent` attribute in `ABI.CCK.Components.CVRComponentAttribute` in `Assembly-CSharp.dll`.

@@ -6,7 +6,7 @@ tags: [wasm, ai, authoring]
 
 AI assistants can write CVR WASM scripts, but only if you tell them what the sandbox allows before they start. Give the assistant the system prompt below and the snapshot of the CVR-specific API, then check what it writes against the checklist near the end. Most broken AI scripts fail on the same few things: a missing `[ExternallyVisible]`, VRChat habits, and world-only calls in prop or avatar scripts.
 
-CVR WASM scripts are C# compiled by NativeAOT into a `.wasm` module, which runs inside [Wasmtime](https://wasmtime.dev) in the CVR client. The host surface is small and clearly defined. AI assistants assume the whole .NET BCL is there, and they will write code that compiles in a normal C# project but fails the CCK build's validator or quietly does nothing at runtime.
+CVR WASM scripts are C# compiled ahead of time into a WebAssembly module, which the game runs in a sandbox. The API a script can call is small and clearly defined. AI assistants assume the whole .NET library and all of Unity are there, and they will write code that compiles in a normal C# project but fails the CCK build or quietly does nothing at runtime.
 
 ## Give the assistant the raw pages
 
@@ -25,30 +25,41 @@ inside Wasmtime under the ChilloutVR client. Constraints you MUST respect:
    The CCK build emits a companion partial; without `partial` the
    serialization plumbing won't compile.
 2. Methods invoked from Unity persistent events (Button.onClick, Toggle.
-   onValueChanged, CVRInteractable, animation events) MUST be public AND
-   carry the [ExternallyVisible] attribute. Without it the call rewires
-   to TriggerScriptEvent("X") at build time but the guest dispatcher has
-   no entry for the name and the call silently no-ops.
+   onValueChanged, CVRInteractable Method Call actions) MUST be public,
+   take no argument or one int/float/string/bool/Object, AND carry the
+   [ExternallyVisible] attribute. Without it the call rewires to
+   TriggerScriptEvent("X") at build time, but the script has no entry
+   for the name and the call silently does nothing. Animation events
+   cannot call a script: the game strips all but a few built-in ones.
+   Name the event CustomTrigger and put a CVRInteractable on the
+   Animator's object with an On Custom Trigger action doing a Method
+   Call instead.
 3. Lifecycle methods (Start, Update, LateUpdate, FixedUpdate, OnEnable,
    OnDisable, OnDestroy, OnTrigger*, OnCollision*) and CVR game events
    (OnPlayerJoined, OnPlayerLeft, OnPlayerTriggerEnter, OnInstanceOwnerChange,
    OnInputReady, OnWorldPermissionsChanged, OnPropSpawned/Despawned,
-   OnPortalCreated/Destroyed) are picked up by enum-name scan and do
-   NOT need [ExternallyVisible].
+   OnPortalCreated/Destroyed) are found by their names and do NOT need
+   [ExternallyVisible].
 4. Reflection is disabled by default. No System.Reflection.Emit. No
    dynamic. No `Activator.CreateInstance(typeof(...))` patterns.
 5. Bound API surface (rough categories — verify each call against the
    docs):
-   - WasmScripting.* (Networking, FileStorage, WorldPermissions,
-     BufferWriter, BufferReader, WasmUtils)
-   - CVR.* (LocalPlayer, LocalPlayer.CharacterController, Player, Avatar,
-     Prop, AvatarPoint, Portal, World, WorldSettings, CVRInput)
+   - WasmScripting.* (FileStorage, WorldPermissions, BufferWriter,
+     BufferReader, WasmUtils)
+   - CVR.* (LocalPlayer, LocalPlayer.CharacterController, Player,
+     Avatar, Prop, AvatarPoint, Portal, World, WorldSettings, CVRInput)
+   - Networking and SendType are in CVR in the game but in WasmScripting
+     in the CCK copy Unity compiles against: always add both
+     `using CVR;` and `using WasmScripting;` and never write either
+     namespace out.
    - UnityEngine subset (about 320 bound types across UnityEngine,
      UnityEngine.UI, TMPro, UnityEngine.AI, Unity.AI.Navigation,
      UnityEngine.Animations, UnityEngine.Rendering, UnityEngine.EventSystems,
      UnityEngine.Playables). No SceneManagement, no Audio mixer types.
 6. Explicitly NOT exposed: System.IO, System.Net, System.Threading
    (Tasks ok in single-thread mode), System.Reflection.Emit, Application.
+   StartCoroutine, Invoke, InvokeRepeating and the WaitFor* types are
+   not in the build either; run timers from Update.
    UnityEngine.Input works only in world scripts; prefer CVRInput.
 7. State sync between clients is byte-oriented via Networking.SendMessage
    + Networking.OnReceiveMessage. Pack with BufferWriter, unpack with
@@ -62,25 +73,38 @@ inside Wasmtime under the ChilloutVR client. Constraints you MUST respect:
    never assign roles by list position. In a prop the spawner
    (WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self) is the
    authority.
-8. [WasmSerialized] persists private state across save/load — NOT runtime
-   state between callbacks. Use plain fields for runtime state.
-9. Worlds get the full API. Props and avatars link against a smaller
-   surface: no Instantiate/AddComponent/constructors of Unity objects, no
+8. Private fields set in the inspector need [SerializeField], as in
+   Unity. [WasmSerialized] on a private field is not shown in the
+   inspector; it only carries the value the field holds in the editor
+   at build time. Neither attribute is a save system, and neither is
+   needed for runtime state between callbacks; use plain fields for
+   that, and FileStorage (worlds only) to keep data between visits.
+9. Worlds get the full API. Props and avatars get a smaller set of
+   calls: no Instantiate/AddComponent/constructors of Unity objects, no
    global RenderSettings/Shader globals/gravity/timeScale, no Input,
    Graphics or compute, no World/WorldSettings/WorldPermissions/FileStorage.
    Those calls compile but do nothing outside worlds (they return 0,
-   false or a non-null object with handle 0); wrap them in
-   #if CVR_SCRIPTING_CONTEXT_WORLD. new Material/Mesh/Texture2D/
+   false or a non-null object that is not real); wrap them in
+   #if CVR_SCRIPTING_CONTEXT_WORLD. AddComponent<T>() with one of your
+   own WasmBehaviour classes throws in every content type in the current
+   game build (it only works in the CCK's test mode in Unity), so put
+   that script on its object in Unity, unticked, and set enabled = true
+   instead. new Material/Mesh/Texture2D/
    RenderTexture/GameObject are world-only; small value objects such as
-   new MaterialPropertyBlock() or new Keyframe() work in props. Each
-   binding also checks owner and scope: you may only modify objects
-   inside your own content root. Avatars: the current game build gives
-   avatar scripts no owner context, so every member with an access check
-   throws there, including transform.position, SetActive and
-   GetComponent. Only the CVR getters, Networking, WasmUtils and
+   new MaterialPropertyBlock() or new Keyframe() work in props. The game
+   also checks what each call may touch: you may only modify objects
+   inside your own world, prop or avatar. Avatars: the current game build
+   gives avatar scripts no owner, so almost every Unity call throws
+   there, including transform.position, SetActive and GetComponent. Only the CVR getters, Networking, WasmUtils and
    Debug.Log run in an avatar. Check each member's badge on its
    https://cvr.wiki/wasm/api/types/ page.
    Compute budget per call: worlds 10-200 ms, props and avatars 2-50 ms.
+   Catch Exception and read e.GetBaseException().Message. Never catch a
+   specific type: Release builds turn every game error into
+   WasmRemoteException, Debug builds wrap every exception,
+   WasmRemoteException is missing from the CCK copy Unity compiles
+   against, and catch (WasmAccessDeniedException) does not compile in
+   the WASM build.
 10. Authoritative documentation: https://cvr.wiki/wasm
     — fetch and read pages from there before answering API questions.
 11. Most of the API is plain UnityEngine; defer to standard Unity
@@ -101,9 +125,22 @@ inside Wasmtime under the ChilloutVR client. Constraints you MUST respect:
     right grip). Aim with Camera.main, falling back to
     LocalPlayer.PlayerObject.GetViewPoint(). Gate input on
     WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self.
+14. Unity compiles every script too, against the CCK's own copy of the
+    API and without the WASM build's implicit usings, so write out
+    `using System;`, `using System.Linq;` and the rest. CVR.CVRUtils
+    (CrashVM) exists only in the WASM build; keep it inside
+    #if CVR_SCRIPTING_ENVIRONMENT.
+15. Testing: Unity's Play Mode treats every object as the script's own
+    and every script as the owner, so access errors, avatar throws and
+    the AddComponent failure never show there; test in the game. In the
+    current game build Build & Test does not spawn props (the HUD shows
+    "Loading local test prop" and nothing appears), so a prop must be
+    uploaded and spawned. Build & Test content exists only on the user's
+    own client and a test world runs offline, so networking and
+    owner-only code need uploaded content and a second client.
 
 When you are unsure whether a binding exists or what its signature is, say
-so and refuse to fabricate. Cite the docs page or the CCK stub path that
+so and refuse to fabricate. Cite the docs page or the CCK type that
 backs every API call you produce.
 
 If you can reach cvr.wiki (the validate_script tool on the MCP server at
@@ -121,9 +158,7 @@ and follow https://cvr.wiki/wasm/errors-and-debugging.md to read it.
 
 > This snapshot is for CCK 4.0.3-Preview.2-WASM (WASM module 0.0.86), so check it again after each new CCK. The Unity side is listed on [Bindings Surface](/wasm/api/bindings-surface/), with world-only types marked.
 
-Most of the API is Unity. Camera, Mesh, Animator, NavMeshAgent, RectTransform, AudioSource, Material, Texture2D and the rest behave as the Unity docs describe, except that world-only members do nothing in props and avatars. The classes below are the ones CVR added, which is why they are not in the Unity docs; for everything else an AI tool should go by the Unity docs.
-
-Each table shows just enough to know that a member exists, what it takes and what it returns. The per-API pages explain them properly, so link the AI to those before it writes anything complicated.
+Most of the API is Unity. Camera, Mesh, Animator, NavMeshAgent, RectTransform, AudioSource, Material, Texture2D and the rest behave as the Unity docs describe, except that world-only members do nothing in props and avatars. The classes below are the ones CVR added, which is why they are not in the Unity docs; for everything else an AI tool should go by the Unity docs. Each table shows just enough to know that a member exists, what it takes and what it returns. The per-API pages explain them properly, so link the AI to those before it writes anything complicated.
 
 ### `WasmScripting` namespace: base behaviour and runtime services
 
@@ -132,22 +167,7 @@ Each table shows just enough to know that a member exists, what it takes and wha
 | Member | Signature | Notes |
 |---|---|---|
 | `[ExternallyVisible]` (attribute on methods) | none | Required on any public method that Unity persistent events or `TriggerScriptEvent` target. Without it the call does nothing. |
-| `[WasmSerialized]` (attribute on fields) | none | Keeps the field across save and load. It is not for runtime state between callbacks. |
-
-`Networking` is the message bus between clients running the same content. It is available in worlds, props and avatars, and since none of its calls run an access check they work in avatar scripts too.
-
-| Member | Signature |
-|---|---|
-| `OnReceiveMessage` | `delegate void(Player sender, Span<byte> message)` (assignable event) |
-| `SendMessage` | `(BufferWriter writer, short[] playerIds = null, SendType sendType = Unreliable, bool loopback = false) → void` |
-| `SendMessage` | `(Span<byte> message, short[] playerIds = null, SendType sendType = Unreliable, bool loopback = false) → void` |
-| `WillMessageBeDropped` | `(int messageSize) → bool` |
-| `NetworkCloggedPercentage` | `() → float` |
-| `GetInstanceOwner` | `() → Player` (placeholder in the current game build: returns no real player, so use the [lowest network id pattern](/wasm/networking/#authority-patterns) instead) |
-| `Ping` | property `int` |
-| `GetServerStartTime` | `() → long` (unix ms) |
-| `GetServerUptime` | `() → long` (ms) |
-| `SendType` | enum: `Unreliable`, `UnreliableSequenced`, `Reliable` (the first two both go unreliable) |
+| `[WasmSerialized]` (attribute on fields) | none | Carries the editor value of a private field into the build without showing the field in the inspector. Use `[SerializeField]` for fields you set there. Not a save system and not for runtime state. |
 
 `BufferWriter` (a class, `IDisposable`) and `BufferReader` (a `ref struct`) pack and unpack message bytes. The full reference is [BufferReader and BufferWriter](/wasm/api/buffer-reader-writer/).
 
@@ -181,20 +201,35 @@ Each table shows just enough to know that a member exists, what it takes and wha
 | Member | Signature |
 |---|---|
 | `CurrentPermissions` | static `WorldPermissions` (current granted state) |
-| `Request` | `static (WorldPermissions permissions) → void` (once per session) |
+| `Request` | `static (WorldPermissions permissions) → void` (at most one prompt per world load; see [World Permissions](/wasm/world-permissions/)) |
 | Fields: `AccessUserIdentity` `bool` · `FileStorageApiAllowed` `bool` · `FileStorageReadRawFiles` `bool` · `FileStorageStorageLimit` `long` (default 4 MB) · `HttpApiAllowed` `bool` · `HttpAllowedDomains` `string[]` |
 
-`WasmUtils` tells the script which context it runs in. `/wasm/permissions/` explains what each context means.
+`WasmUtils` tells the script which context it runs in. `/wasm/permissions/` explains what each context means. Exceptions the game raises reach a Release build as `WasmRemoteException` and a Debug build wrapped, so catch `Exception` and read `GetBaseException()` ([Exceptions in your script](/wasm/errors-and-debugging/#exceptions-in-your-script)).
 
 | Member | Signature |
 |---|---|
-| `GetObjectContext` | `() → CVRScriptObjectContext` (World / Prop / Avatar, fixed at build time by the `CVR_SCRIPTING_CONTEXT_*` define; no host call) |
-| `GetScopeContext` | `(UnityEngine.Object unityObject) → CVRScriptScopeContext` (Self / ExternalContent / GameInternal / None) |
+| `GetObjectContext` | `() → CVRScriptObjectContext` (World / Prop / Avatar, fixed at build time by the `CVR_SCRIPTING_CONTEXT_*` define; no call into the game) |
+| `GetScopeContext` | `(UnityEngine.Object unityObject) → CVRScriptScopeContext` (Self / ExternalContent / None) |
 | `GetOwnerContext` | `() → CVRScriptOwnerContext` (worlds `Any`; props `Self` on the spawner, `Other` elsewhere; avatars `None` in the current game build) |
 
 ### `CVR` namespace: game-side surface
 
-`LocalPlayer` (static) is the person running this client. It is available in worlds and props. In avatars only the members without an access check run: `PlayerObject`, `GetPlaySpaceScale`, `GetPlaySpaceOffset` and the `CharacterController` getters.
+`Networking` is the message bus between clients running the same content. In the game it and `SendType` are in the `CVR` namespace, but the CCK copy Unity compiles against keeps them in `WasmScripting`, so use both `using` lines. It works in worlds, props and avatars, avatar scripts included, though the wearer's copy of an avatar cannot reach the other copies ([Networking](/wasm/networking/#avatar-scripts)).
+
+| Member | Signature |
+|---|---|
+| `OnReceiveMessage` | `delegate void(Player sender, Span<byte> message)` (assignable event) |
+| `SendMessage` | `(BufferWriter writer, short[] playerIds = null, SendType sendType = Unreliable, bool loopback = false) → void` |
+| `SendMessage` | `(Span<byte> message, short[] playerIds = null, SendType sendType = Unreliable, bool loopback = false) → void` |
+| `WillMessageBeDropped` | `(int messageSize) → bool` |
+| `NetworkCloggedPercentage` | `() → float` |
+| `GetInstanceOwner` | `() → Player` (placeholder in the current game build: returns no real player, so use the [lowest network id pattern](/wasm/networking/#authority-patterns) instead) |
+| `Ping` | property `int` |
+| `GetServerStartTime` | `() → long` (returns 0 in the current game build) |
+| `GetServerUptime` | `() → long` (the current Unix time in ms from the player's own clock in the current game build) |
+| `SendType` | enum: `Unreliable`, `UnreliableSequenced`, `Reliable` (the first two both go unreliable) |
+
+`LocalPlayer` (static) is the person running this client. It is available in worlds and props. In avatars only these members work: `PlayerObject`, `GetPlaySpaceScale`, `GetPlaySpaceOffset` and the `CharacterController` getters.
 
 | Member | Signature |
 |---|---|
@@ -232,7 +267,7 @@ Each table shows just enough to know that a member exists, what it takes and wha
 | `GetViewPoint` / `GetVoicePoint` | `() → AvatarPoint` |
 | `GetInitialHeight` / `GetCurrentHeight` | `() → float` |
 | `GetGravity` | `() → Vector3` |
-| `SetOriginPosition` / `SetOriginRotation` | `(Vector3) → void` / `(Quaternion) → void` (throw `NotImplementedException` in this build) |
+| `SetOriginPosition` / `SetOriginRotation` | `(Vector3) → void` / `(Quaternion) → void` (throw in this build; catch `Exception`, not `NotImplementedException`) |
 | `GetWornAvatar` | `() → Avatar` |
 | `GetSpawnedProps` | `() → Prop[]` |
 
@@ -252,7 +287,7 @@ Each table shows just enough to know that a member exists, what it takes and wha
 | `SetCollisionExcludeLayers` | `(LayerMask) → void` | `(LayerMask) → void` | n/a |
 | `GetCollisionExcludeLayers` / `ResetCollisionExcludeLayers` | both | both | n/a |
 
-`AvatarPoint` is the view or voice position on a player. The view point is parented to the avatar's head bone, so its forward direction follows the head bone rather than exactly following the camera; for crosshair aim use `Camera.main`. The [AvatarPoint section of CVR Host Functions](api/cvr-bindings.md#avatarpoint) has the details.
+`AvatarPoint` is the view or voice position on a player. The view point is parented to the avatar's head bone, so its forward direction follows the head bone rather than exactly following the camera; for crosshair aim use `Camera.main`. The [AvatarPoint section of the CVR API page](api/cvr-bindings.md#avatarpoint) has the details.
 
 | Member | Signature |
 |---|---|
@@ -261,7 +296,7 @@ Each table shows just enough to know that a member exists, what it takes and wha
 | `GetPointRotation` / `GetLocalPointRotation` / `GetRelativePointRotation` | `() → Quaternion` |
 | `GetPointForward` / `GetPointRight` / `GetPointUp` | `() → Vector3` |
 
-`World` is the handle to the current world and is world-only. Every member throws `NotImplementedException` in the current game build, so catch it or leave it alone.
+`World` is the handle to the current world and is world-only. In the current game build every member throws in world scripts (the log names `NotImplementedException`, but the script receives a `WasmRemoteException`, wrapped in a Debug build), so catch `Exception` or leave it alone.
 
 | Member | Signature |
 |---|---|
@@ -275,7 +310,7 @@ Each table shows just enough to know that a member exists, what it takes and wha
 | `SetPropVisibility` | `(bool visible) → void` |
 | `SetPlayerVisibility` | `(bool visible) → void` |
 
-`CVRInput` (static) is player input for every content type. `Set*` overrides only reach the game from the world VM, inside `OnInputReady`. See [CVRInput](/wasm/api/cvr-input/).
+`CVRInput` (static) is player input for every content type. `Set*` overrides only reach the game from a world script, inside `OnInputReady`. See [CVRInput](/wasm/api/cvr-input/).
 
 | Member | Signature |
 |---|---|
@@ -289,13 +324,13 @@ Each table shows just enough to know that a member exists, what it takes and wha
 | `SetInteractRight/Left` / `SetGripRight/Left` | `(float) → void` each |
 | `CVRButton` enum (flags, `ulong`) | `Jump`, `Sprint`, `InteractRight`, `InteractLeft`, `GripRight`, `GripLeft` |
 
-`CVRCamera`, `CVRPlayerCamera` and `CVRPortableCamera` still exist as CCK stubs, but this CCK and game build bind none of their members, so don't use them ([CVRCamera](/wasm/api/cvr-camera/) has more).
+`CVRCamera`, `CVRPlayerCamera` and `CVRPortableCamera` exist only in the CCK copy that Unity compiles against. The API your script is built against has none of them, so a script that names them compiles in Unity and then fails the CCK build (`CS0246` or `CS0103`, or `CS0234` when written as `CVR.CVRCamera`). Use `Camera.main` and your own cameras instead ([CVR Cameras](/wasm/api/cvr-camera/) has more). `CVRUtils.CrashVM()` stops the content's scripts on purpose; it exists only in the WASM build, so keep it inside `#if CVR_SCRIPTING_ENVIRONMENT`.
 
 ### `WasmScripting.ProxyExtensions`
 
 | Member | Signature |
 |---|---|
-| `IsDestroyed` (extension on `object`) | `() → bool` (returns true when a `UnityEngine.Object` proxy points at a destroyed asset) |
+| `IsDestroyed` (extension on `object`) | `() → bool` (true when the object a reference points at has been destroyed; `obj == null` does the same check) |
 
 That is the whole CVR-specific surface. Anything else the AI tries to call is either standard UnityEngine, standard `WasmScripting` (above) or made up, and it should refuse to write the made-up kind.
 
@@ -305,15 +340,16 @@ These pages are worth the context they take up.
 
 | Page | What it gives the AI |
 |------|----------------------|
-| `/wasm/api/cvr-bindings/` | Every host function in the `CVR` import module, organized by category. |
-| `/wasm/api/unity-surface/` | The ~280-binding subset of the Unity API that is actually exposed. |
+| `/wasm/api/cvr-bindings/` | Every CVR API member, organized by category. |
+| `/wasm/api/unity-surface/` | How the Unity API behaves in scripts: whose objects a script may change, world-only types and members, the safety limits and the Unity 2022 names to write. |
+| `/wasm/api/types/` | One page per type with every bound member and where it works, for example `/wasm/api/types/unityengine/transform/`. |
 | `/wasm/api/not-exposed/` | What the sandbox denies. Saves a lot of "why doesn't `File.WriteAllText` work" back and forth. |
 | `/wasm/api/available-attributes/` | `[WasmSerialized]`, `[ExternallyVisible]`, etc. |
-| `/wasm/events/` | Exact event names and signatures from the `ScriptEvent` enum. |
-| `/wasm/permissions/` | Linker split plus owner and scope checks. |
-| `/wasm/world-permissions/` | `FileStorageApiAllowed`, `AccessUserIdentity`, etc. |
+| `/wasm/events/` | Exact event names and signatures. |
+| `/wasm/permissions/` | What worlds, props and avatars may call and touch. |
+| `/wasm/world-permissions/` | Asking the player for `AccessUserIdentity`, `FileStorageApiAllowed` and the storage quota, and handling partial answers. |
 | `/wasm/unity-events-rewiring/` | Explains `[ExternallyVisible]` end to end and shows what happens without it. |
-| `/wasm/serialization/` | How `[WasmSerialized]` works and what counts as runtime state versus persisted state. |
+| `/wasm/serialization/` | How `[WasmSerialized]` works and which inspector values reach the script. |
 | `/wasm/networking/` | `Networking.SendMessage` overloads, `BufferWriter` and `BufferReader` patterns, send types. |
 | `/wasm/api/buffer-reader-writer/` | Exact pack and unpack syntax (AI tools like to invent overloads). |
 | `/wasm/errors-and-debugging/` | Every validator id with its fix, and how to read the game log when a script compiles but fails. |
@@ -323,27 +359,12 @@ If your tool can browse (Claude with WebFetch, Gemini with grounding, ChatGPT wi
 
 ## Tool-specific notes
 
-### Claude
-
-Project-level instructions hold the constraint block well; add the URLs as a "References" section in the same block. Turn on WebFetch and tell Claude to read the bindings page before it answers API questions.
-
-Claude tends to add XML doc comments several paragraphs long, so tell it "one-line comments only, no docstrings, no `<summary>` blocks." Once it has seen one `BufferWriter` and `BufferReader` example it handles those patterns well.
-
-### Gemini
-
-A Gem with the constraint block works, but Gemini drifts back to "I'll just use `System.Net.Http`" sooner than Claude does, so ground it again every few turns. Grounding from the public docs URL is reliable.
-
-Gemini sometimes confuses CVR's `Player` class with VRChat's `VRCPlayerApi` and mixes up their methods, which is worth catching early.
-
-### ChatGPT (GPT-4o / o1 / o3 / 4.5)
-
-Put the constraint block in Custom Instructions or a Project. The reasoning models (o1, o3) are good at planning the message tag table, so ask them to spell out the wire format before they write code. 4o is fine for single-file scripts, but longer designs with several behaviours go better with a planning pass first.
-
-### Ollama / local models
-
-Put the constraint block in the Modelfile `SYSTEM` and keep it short, because local models lose context sooner. For anything beyond a trivial script, avoid models below about 8B parameters.
-
-For larger work, split the job into separate passes: plan the API surface, write, then review. Each pass fits in a smaller context window than asking the model to do all three at once.
+| Tool | Where the constraint block goes | What to watch for |
+| --- | --- | --- |
+| Claude | Project instructions, with the URLs as a "References" section in the same block. Turn on WebFetch and have it read the bindings page before it answers API questions. | It writes long XML doc comments, so ask for one-line comments with no `<summary>` blocks. After one `BufferWriter` and `BufferReader` example it handles those patterns well. |
+| Gemini | A Gem. Grounding from the public docs URL is reliable. | It drifts back to "I'll just use `System.Net.Http`" sooner, so ground it again every few turns, and it mixes up CVR's `Player` with VRChat's `VRCPlayerApi`. |
+| ChatGPT (GPT-4o, o1, o3, 4.5) | Custom Instructions or a Project. | The reasoning models plan a message tag table well, so ask for the wire format before the code. 4o is fine for single-file scripts; larger designs go better with a planning pass first. |
+| Ollama and local models | The Modelfile `SYSTEM`, kept short, because local models lose context sooner. | Avoid models below about 8B parameters for anything beyond a trivial script, and split larger jobs into passes (plan the API surface, write, review) that each fit a smaller context. |
 
 ## A user-message prompt template
 
@@ -376,27 +397,29 @@ The most common silent failure is a missing `[ExternallyVisible]` on a Button ta
 
 `UnityEngine.Input.GetKey(...)` is bound only for world scripts. In props and avatars use `CVR.CVRInput.GetButtonDown(CVRButton.X)` or read the `CVRInput.Movement` and `Look` axes.
 
-`System.IO.File`, `StreamReader` and `Path.Combine` are not available, and persistence goes through `WasmScripting.FileStorage` instead. Some AIs invent a `FileStorage.WriteAllText` helper, but only `WriteFile(name, Span<byte>)` (plus an overload with an `offset`) exists. `HttpClient` and `UnityWebRequest` are not in the binder either; CVR has HTTP gated by a world permission, described on `/wasm/world-permissions/`.
+`System.IO.File`, `StreamReader` and `Path.Combine` are not available, and persistence goes through `WasmScripting.FileStorage` instead, in world scripts only. Some AIs invent a `FileStorage.WriteAllText` helper, but only `WriteFile(name, Span<byte>)` (plus an overload with an `offset`) exists. `HttpClient` and `UnityWebRequest` are not available either, and there is no HTTP API for scripts in the current game build; the HTTP world permission is only saved.
 
-Putting `async Task` everywhere doesn't help, because the guest is single-threaded. `async/await` works but gives you no parallelism, and worker threads are out. `UnityEngine.Object.Find` and `GameObject.Find` at runtime are bound, but they are slow and discouraged, and references wired in the inspector work better.
+Putting `async Task` everywhere doesn't help, because scripts are single-threaded. `async/await` works but gives you no parallelism, and worker threads are out. `GameObject.Find` and `Transform.Find` are bound (the `FindObjectOfType` family is not), but searching is slow, and references wired in the inspector work better.
 
 AI tools trained on VRChat's UdonSharp produce things like `Networking.LocalPlayer.IsUserInVR()`, `[UdonSynced]`, `RequestSerialization()` and `SendCustomNetworkEvent`, none of which apply here. [UdonSharp Mapping](/wasm/udonsharp-mapping/) is the conversion reference. The same goes for `override void Interact()`, VRChat's interaction event, which doesn't exist in WASM; wire a `CVRInteractable` to the method through a UnityEvent and `[ExternallyVisible]` instead.
 
-Assistants also assume `[WasmSerialized]` keeps runtime state between method calls. It is for save and load only, and runtime state belongs in plain fields.
+Assistants also assume `[WasmSerialized]` keeps runtime state between method calls or saves it between visits. It only carries a private field's editor value into the build; runtime state belongs in plain fields, and data that must survive a visit goes through `FileStorage`.
 
 ## Verification checklist before you ship
 
 1. The class is `public partial` and extends `WasmScripting.WasmBehaviour`.
 2. Every method that a UnityEvent persistent listener targets is `public` and has `[ExternallyVisible]`, and the inspector wiring matches the names in the script exactly.
 3. There are no imports of `System.IO`, `System.Net` or `System.Reflection.Emit`, and no heavy `System.Threading.Tasks` patterns.
-4. Every Unity and CVR API call has a matching entry in `/wasm/api/cvr-bindings/` or `/wasm/api/unity-surface/`. A quick way to spot-check is to give the AI the script with the bindings pages in context and ask it to flag any call it can't trace.
-5. Networked code uses `BufferWriter` and `BufferReader` and, on receive, checks `sender` against the expected source (the lowest network id authority, the prop spawner, a target id and so on).
-6. `[WasmSerialized]` is only on fields that really need to survive a save and load, not on counters or selected[] arrays.
+4. Every Unity and CVR API call has a matching member on its page under `/wasm/api/types/` or on `/wasm/api/cvr-bindings/`. A quick way to spot-check is to give the AI the script with those pages in context and ask it to flag any call it can't trace.
+5. Networked code uses `BufferWriter` and `BufferReader` and, on receive, checks `sender` against the expected source (the lowest network id authority, the prop spawner, a target id and so on) and the message length before reading.
+6. Private fields the user sets in the inspector have `[SerializeField]`, and `[WasmSerialized]` is not on counters or selected[] arrays.
 7. There are no hardcoded secrets. The threat model is the same as Lua: every byte of your script ships to every client.
+8. No script adds one of your own `WasmBehaviour` classes with `AddComponent<T>()`, which throws in the current game build. The script sits on its object in Unity, unticked if it should start off, and code switches it on with `enabled = true`.
+9. You tested in the game, not only in Unity's Play Mode: a world with Build & Test, a prop uploaded and spawned (Build & Test does not spawn props in the current game build), and anything networked or owner-only with the uploaded content and a second client.
 
 ## What to do when the AI is stuck
 
-Show it the CCK stubs cited on each binding page (`CVR.Player`, for example), since those are the real method signatures. If that is not enough, ask it for a tiny test program that uses only the two or three bindings you're unsure about and upload that; the smaller the script, the faster you find the problem.
+Show it the CVR API page for the CVR types (`CVR.Player`, for example), which has the exact signatures, and the type's page for a Unity member, which says whether it is bound and links to Unity's documentation. If that is not enough, ask it for a tiny test program that uses only the two or three bindings you're unsure about and upload that; the smaller the script, the faster you find the problem.
 
 For dispatch problems, paste the build's `[RewireUnityEvents]` log lines and let the AI read them. A button that highlights on hover but never fires usually shows up there.
 
@@ -406,4 +429,4 @@ If one tool stays stuck, try another. Claude, Gemini and ChatGPT have different 
 
 ## See also
 
-[Quickstart](/wasm/quickstart/) covers writing a script by hand and [Authoring](/wasm/authoring/) the full lifecycle. [Unity Events Rewiring](/wasm/unity-events-rewiring/) explains `[ExternallyVisible]` end to end, and [Permissions](/wasm/permissions/) covers the linker split and the owner and scope checks. [UdonSharp Mapping](/wasm/udonsharp-mapping/) helps AIs (and people) coming from VRChat, and [Examples](/wasm/examples/) has patterns the AI can learn from.
+[Quickstart](/wasm/quickstart/) covers writing a script by hand and [Authoring](/wasm/authoring/) the full lifecycle. [Unity Events Rewiring](/wasm/unity-events-rewiring/) explains `[ExternallyVisible]` end to end, and [Permissions](/wasm/permissions/) covers what each content type may call and touch. [UdonSharp Mapping](/wasm/udonsharp-mapping/) helps AIs (and people) coming from VRChat, and [Examples](/wasm/examples/) has patterns the AI can learn from.

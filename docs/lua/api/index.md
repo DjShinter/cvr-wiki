@@ -4,16 +4,16 @@ description: "Index of the ChilloutVR Lua API: globals, events, game APIs, stora
 tags: [lua, api]
 ---
 
-This is the reference for everything a ChilloutVR Lua script can call. If you are new to it, read [Globals](./globals) first for what every script gets without `require`, then [Events](./events) for the functions CVR calls on your script. When a call throws and you are not sure why, [Context & Permissions](./context-and-permissions) usually has the answer.
+This is the reference for everything a ChilloutVR Lua script can call. If you are new to it, read [Globals](./globals) first for what every script gets without `require`, then [Events](./events) for the functions the game calls on your script. When a call raises an error and your script stops, [Context & Permissions](./context-and-permissions) usually has the answer.
 
 ## Script basics
 
 | Page | Covers |
 | --- | --- |
-| [Globals](./globals) | Pre-registered globals, modules and helper functions. |
-| [Events](./events) | Unity and CVR event functions. |
+| [Globals](./globals) | The globals every script starts with, Bound Objects, the modules and the standard library. |
+| [Events](./events) | Unity and game event functions, startup order, time limits and errors. |
 | [Lua Behaviour](./lua-behaviour) | The `Script` global and calling into other scripts. |
-| [Context & Permissions](./context-and-permissions) | The four-axis access check on every wrapped member. |
+| [Context & Permissions](./context-and-permissions) | Which players run your script, what it may change, owner-only calls and access errors. |
 
 ## Game APIs
 
@@ -31,6 +31,6 @@ This is the reference for everything a ChilloutVR Lua script can call. If you ar
 
 | Page | Covers |
 | --- | --- |
-| [Bindings Catalog](./bindings) | How wrappers work, `_CVRSpecial`, `System`, `CVR`, `TextMeshPro` and the component helpers. |
+| [Bindings Catalog](./bindings) | How Unity types behave in Lua, the game API objects, component lookups, and the `System`, `CVR` and `TextMeshPro` modules. |
 | [UnityEngine Bindings](./bindings-unityengine) | `UnityEngine`, `UnityEngine.AI` and `UnityEngine.UI`. |
 | [CCK and RCC Bindings](./bindings-cck) | `CVR.CCK` and `RCC`. |

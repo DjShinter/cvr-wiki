@@ -20,12 +20,8 @@ In the editor the box is drawn as a solid green cube.
 
 ## Status
 
-You can still add it from the Add Component menu, it isn't flagged `Deprecated`, and the game keeps it on your own avatar. The game-side class only holds the three fields, though, and no game code reads them apart from the Lua bindings, which expose `toggleStateID`. For avatar interactions that actually work today, use a [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger).
+You can still add it from the Add Component menu, it isn't marked deprecated, and the game keeps it on the avatar you wear (other players' copies of your avatar lose it). Nothing in the game acts on it, though: a pointer entering the box changes nothing. On the scripting build a Lua script can read the three fields and change them on your own avatar, which has no effect either. For avatar interactions that actually work today, use a [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger).
 
 ## Related
 
 See [CVR Pointer](cvr-pointer), [CVR Toggle State Pointer](cvr-toggle-state-pointer) and [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger).
-
-## Source
-
-The component is `ABI.CCK.Components.CVRToggleStateTrigger` in `Assembly-CSharp.dll`.

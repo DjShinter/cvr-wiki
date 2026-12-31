@@ -9,14 +9,14 @@ A rigidbody in a world or prop ignores [Gravity Zone](gravity-zone) gravity and 
 
 <Badge text="Whitelisted: Props, Worlds" variant="success" />
 
-It requires a `Rigidbody` and a `Collider` (`RequireComponent`), so Unity adds a Rigidbody if one is missing. Each section of the inspector has a checkbox on its header that turns that section on or off.
+It needs a Rigidbody and a Collider on the same GameObject, and Unity adds the Rigidbody when you add the component. Each section of the inspector has a checkbox on its header that turns that section on or off.
 
 ## Change center of mass
 
 | Name                 | Type        | Description                                                               |
 |----------------------|-------------|---------------------------------------------------------------------------|
 | `changeCenterOfMass` | `bool`      | Section toggle.                                                           |
-| `centerOfMass`       | `Transform` | A child transform. The Rigidbody's center of mass is moved to its position on `Start`. Changes stability, the center of rotation, and indirectly the center of buoyancy. |
+| `centerOfMass`       | `Transform` | A child transform. The Rigidbody's center of mass is moved to its position when the object starts. Changes stability, the center of rotation, and indirectly the center of buoyancy. |
 | `updateContinuously` | `bool`      | Re-apply the center of mass every physics step to follow the transform.  |
 
 When `centerOfMass` is set, gravity is applied at that point rather than through the Rigidbody's center.
@@ -33,7 +33,7 @@ When `centerOfMass` is set, gravity is applied at that point rather than through
 | `fluidDrag`        | `float` | `3`     | Linear drag when submerged.                                  |
 | `fluidAngularDrag` | `float` | `1`     | Angular drag when submerged.                                 |
 
-The Recalculate Density and Volume button in the inspector, which also runs on `Reset`, measures the volume by setting the Rigidbody density to 1 and then restores the mass. Run it again whenever you change the colliders or the mass. A Fluid Volume density of `1` is water, so an object with a density below `1` floats in it.
+The Recalculate Density and Volume button in the inspector, which also runs when you add the component, measures the volume by setting the Rigidbody density to 1 and then restores the mass. Run it again whenever you change the colliders or the mass. A Fluid Volume density of `1` is water, so an object with a density below `1` floats in it.
 
 ## Local gravity
 
@@ -60,16 +60,11 @@ Both fields are serialized, but nothing in the current game build reads them, so
 
 ## Behaviour
 
-On `Start`, the influencer adds a [CVR Shared Physics Controller](cvr-shared-physics-controller) if there is none and marks it as influenced. From then on the influencer applies gravity itself every physics step. When local gravity is on and the object is in a zone, it uses the Gravity Zone result times `gravityFactor`. Otherwise it uses the world object gravity, multiplied by `gravityFactor` only when local gravity is on.
+The influencer takes over gravity for the Rigidbody and adds a [CVR Shared Physics Controller](cvr-shared-physics-controller) if the object has none. With Local Gravity on, the object falls with the [Gravity Zone](gravity-zone) gravity where it is, times Gravity Factor, and outside zones with the world's Object Gravity times Gravity Factor. With Local Gravity off, it always falls with the world's Object Gravity.
 
-For buoyancy, the component samples a grid of reference points across the colliders' bounds (5 per axis, a little denser on large objects) and snaps them onto the colliders. Each physics step while the object touches a Fluid Volume, it then does the following in order.
+In a Fluid Volume, an object whose density is below the fluid's floats, and one above it sinks. The influencer measures how much of the object is under water on a grid of points across its colliders (5 per axis, more on large objects), and the lift acts at the middle of the submerged points. As soon as part of the object is under water, drag jumps halfway from the air values to the fluid values, and it reaches the fluid values at half submersion. The first volume the object touched pushes it with its stream, harder the more of the object is under water. When the lift comes within 2.5% of the object's weight, the influencer adds neither force, so the object hovers instead of bobbing. Entering a volume spawns that volume's splash particle, sized to the object.
 
-1. `Depth` is the fraction of reference points inside a touching volume. The center of lift is their average.
-2. The submerged mass is `volume * Depth * fluidDensity * 1000`, and the first touching volume's stream force times the submerged volume is added.
-3. Drag lerps from the air to the fluid values by `Depth + 0.5`, so it reaches full fluid drag at half submersion.
-4. If the submerged mass differs from the Rigidbody mass by more than 2.5%, gravity is added at the center of mass and the buoyant force at the center of lift. Within 2.5%, neither is added, so the object hovers.
-
-Entering a volume spawns that volume's splash particle, sized by the object's bounds. While the network sync has handed physics to another owner (`applyForces` is off), no forces are applied. In game, the runtime gizmos show the center of mass, the gravity arrow and its strength, and the reference points, green when submerged and red otherwise.
+Only the client that simulates the object applies these forces. While another player holds the object or owns its synced position, your client follows the synced position and the influencer applies nothing. To watch it work, turn on Enable Gizmos under Runtime Gizmos on the Experimental tab of the game's settings (see [Testing and Performance](/cck/testing-and-performance#runtime-gizmos)). It draws the center of mass, the gravity arrow and its strength, and, with buoyancy on, the sample points, green under water and red above.
 
 ## Read-only properties
 
@@ -82,8 +77,8 @@ Entering a volume spawns that volume's splash particle, sized by the object's bo
 | `TimeSinceEnter`          | `float`   | Seconds since the object entered fluid.                  |
 | `TimeSinceExit`           | `float`   | Seconds since the object left all fluid.                 |
 
-The methods `GetDepth()`, `GetSubmerged()`, `GetAppliedGravity()`, `GetAppliedGravityDirection()`, `GetTimeSinceEnter()` and `GetTimeSinceExit()` return the same values.
+On the scripting build, Lua scripts can read these properties, and the methods `GetDepth()`, `GetSubmerged()`, `GetAppliedGravity()`, `GetAppliedGravityDirection()`, `GetTimeSinceEnter()` and `GetTimeSinceExit()` return the same values. Without a script, a [CVR Parameter Stream](cvr-parameter-stream) can feed the object's state into an animator.
 
 ## Related
 
-To push the object with an engine or propeller, add a [Force Applicator](force-applicator). The component is `ABI.CCK.Components.PhysicsInfluencer` in `Assembly-CSharp.dll`.
+To push the object with an engine or propeller, add a [Force Applicator](force-applicator).
