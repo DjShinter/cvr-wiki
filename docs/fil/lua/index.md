@@ -2,10 +2,10 @@
 title: "Pag-script sa Lua"
 description: "Pinapatakbo ng ChilloutVR sa binagong MoonSharp interpreter ang mga Lua script na ikinakabit sa avatar, prop at world gamit ang CVR Lua ClientBehaviour."
 tags: [lua, overview]
-sourceHash: "cc44eca42811"
+sourceHash: "3cf935876c5e"
 ---
 
-Pinapatakbo ng ChilloutVR ang mga script na [Lua](https://lua.org/about.html) gamit ang binagong bersiyon ng interpreter na [MoonSharp](https://moonsharp.org). Gumawa ng `.lua` file, ikabit ito sa avatar, prop o world gamit ang component na `CVR Lua ClientBehaviour` at i-upload ang content gamit ang CCK. Angkop ang Lua sa mga simpleng behaviour na tumutugon sa mga manlalaro at event, gaya ng pintong nabubuksan ng may-ari nito, prop na sumusunod sa manlalaro o world na nagtatanda ng setting.
+Pinapatakbo ng ChilloutVR ang mga script na [Lua](https://lua.org/about.html) gamit ang binagong bersiyon ng interpreter na [MoonSharp](https://www.moonsharp.org/). Gumawa ng `.lua` file, ikabit ito sa avatar, prop o world gamit ang component na `CVR Lua ClientBehaviour` at i-upload ang content gamit ang CCK. Angkop ang Lua sa mga simpleng behaviour na tumutugon sa mga manlalaro at event, gaya ng pintong nabubuksan ng may-ari nito, prop na sumusunod sa manlalaro o world na nagtatanda ng setting.
 
 ## Saklaw ng pagpapatakbo ng script [#where-scripts-run]
 

@@ -2,10 +2,10 @@
 title: "Lua 스크립팅"
 description: "CVR Lua ClientBehaviour로 연결한 아바타, 프롭, 월드의 Lua 스크립트를 수정된 MoonSharp 인터프리터에서 실행합니다."
 tags: [lua, overview]
-sourceHash: "cc44eca42811"
+sourceHash: "3cf935876c5e"
 ---
 
-ChilloutVR은 [Lua](https://lua.org/about.html) 스크립트를 수정된 [MoonSharp](https://moonsharp.org) 인터프리터로 실행합니다. `.lua` 파일을 작성하고 `CVR Lua ClientBehaviour` 컴포넌트로 아바타, 프롭 또는 월드에 연결한 뒤 CCK로 콘텐츠를 업로드합니다. 소유자에게만 열리는 문, 플레이어를 따라다니는 프롭, 설정을 기억하는 월드처럼 플레이어나 이벤트에 반응하는 간단한 기능을 구현할 때 Lua를 사용합니다.
+ChilloutVR은 [Lua](https://lua.org/about.html) 스크립트를 수정된 [MoonSharp](https://www.moonsharp.org/) 인터프리터로 실행합니다. `.lua` 파일을 작성하고 `CVR Lua ClientBehaviour` 컴포넌트로 아바타, 프롭 또는 월드에 연결한 뒤 CCK로 콘텐츠를 업로드합니다. 소유자에게만 열리는 문, 플레이어를 따라다니는 프롭, 설정을 기억하는 월드처럼 플레이어나 이벤트에 반응하는 간단한 기능을 구현할 때 Lua를 사용합니다.
 
 ## 스크립트 실행 범위 [#where-scripts-run]
 

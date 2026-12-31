@@ -4,7 +4,7 @@ description: "ChilloutVR runs Lua scripts on avatars, props and worlds through a
 tags: [lua, overview]
 ---
 
-ChilloutVR runs [Lua](https://lua.org/about.html) scripts through a modified [MoonSharp](https://moonsharp.org) interpreter. You write a `.lua` file, attach it to an avatar, prop or world with the `CVR Lua ClientBehaviour` component, and upload the content with the CCK. Use Lua for small behaviours that react to players and events, such as a door that opens for its owner, a prop that follows the player, or a world that remembers a setting.
+ChilloutVR runs [Lua](https://lua.org/about.html) scripts through a modified [MoonSharp](https://www.moonsharp.org/) interpreter. You write a `.lua` file, attach it to an avatar, prop or world with the `CVR Lua ClientBehaviour` component, and upload the content with the CCK. Use Lua for small behaviours that react to players and events, such as a door that opens for its owner, a prop that follows the player, or a world that remembers a setting.
 
 ## Where scripts run
 

@@ -2,10 +2,10 @@
 title: "Écriture de scripts Lua"
 description: "ChilloutVR exécute les scripts Lua des avatars, props et mondes via MoonSharp modifié, avec le composant CVR Lua Client Behaviour."
 tags: [lua, overview]
-sourceHash: "cc44eca42811"
+sourceHash: "3cf935876c5e"
 ---
 
-ChilloutVR exécute les scripts [Lua](https://lua.org/about.html) avec une version modifiée de l’interpréteur [MoonSharp](https://moonsharp.org). Écrivez un fichier `.lua`, associez-le à un avatar, à un prop ou à un monde avec le composant `CVR Lua ClientBehaviour`, puis envoyez le contenu à l’aide du CCK. Lua convient aux petits comportements qui réagissent aux joueurs et aux événements, comme une porte qui s’ouvre pour son propriétaire, un prop qui suit le joueur ou un monde qui mémorise un réglage.
+ChilloutVR exécute les scripts [Lua](https://lua.org/about.html) avec une version modifiée de l’interpréteur [MoonSharp](https://www.moonsharp.org/). Écrivez un fichier `.lua`, associez-le à un avatar, à un prop ou à un monde avec le composant `CVR Lua ClientBehaviour`, puis envoyez le contenu à l’aide du CCK. Lua convient aux petits comportements qui réagissent aux joueurs et aux événements, comme une porte qui s’ouvre pour son propriétaire, un prop qui suit le joueur ou un monde qui mémorise un réglage.
 
 ## Conditions d’exécution des scripts [#where-scripts-run]
 

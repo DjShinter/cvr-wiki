@@ -2,10 +2,10 @@
 title: "Lua 脚本"
 description: "ChilloutVR 以修改的 MoonSharp 解释器运行 Lua，用 CVR Lua ClientBehaviour 挂载到 avatar、道具和世界。"
 tags: [lua, overview]
-sourceHash: "cc44eca42811"
+sourceHash: "3cf935876c5e"
 ---
 
-ChilloutVR 运行 [Lua](https://lua.org/about.html) 脚本，所用解释器为经过修改的 [MoonSharp](https://moonsharp.org)。编写 `.lua` 文件，通过 `CVR Lua ClientBehaviour` 组件将其挂载到 avatar、道具或世界上，再使用 CCK 上传内容。Lua 适合编写响应玩家操作和各类事件的小型功能，例如只为所有者开启的门、跟随玩家移动的道具，以及能记住某项设置的世界。
+ChilloutVR 运行 [Lua](https://lua.org/about.html) 脚本，所用解释器为经过修改的 [MoonSharp](https://www.moonsharp.org/)。编写 `.lua` 文件，通过 `CVR Lua ClientBehaviour` 组件将其挂载到 avatar、道具或世界上，再使用 CCK 上传内容。Lua 适合编写响应玩家操作和各类事件的小型功能，例如只为所有者开启的门、跟随玩家移动的道具，以及能记住某项设置的世界。
 
 ## 脚本运行环境 [#where-scripts-run]
 

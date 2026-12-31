@@ -2,10 +2,10 @@
 title: "Lua-skriptaus"
 description: "ChilloutVR suorittaa avatareihin, propeihin ja maailmoihin CVR Lua ClientBehaviour -komponentilla liitetyt Lua-skriptit muokatulla MoonSharp-tulkilla."
 tags: [lua, overview]
-sourceHash: "cc44eca42811"
+sourceHash: "3cf935876c5e"
 ---
 
-ChilloutVR suorittaa [Lua](https://lua.org/about.html)-skriptit muokatulla [MoonSharp](https://moonsharp.org)-tulkilla. Kirjoita `.lua`-tiedosto, liitä se avatariin, propiin tai maailmaan `CVR Lua ClientBehaviour` -komponentilla ja lähetä sisältö peliin CCK:n avulla. Lua soveltuu pieniin pelaajiin ja tapahtumiin reagoiviin toimintoihin, kuten oveen, joka avautuu omistajalleen, pelaajaa seuraavaan propiin tai asetuksen muistavaan maailmaan.
+ChilloutVR suorittaa [Lua](https://lua.org/about.html)-skriptit muokatulla [MoonSharp](https://www.moonsharp.org/)-tulkilla. Kirjoita `.lua`-tiedosto, liitä se avatariin, propiin tai maailmaan `CVR Lua ClientBehaviour` -komponentilla ja lähetä sisältö peliin CCK:n avulla. Lua soveltuu pieniin pelaajiin ja tapahtumiin reagoiviin toimintoihin, kuten oveen, joka avautuu omistajalleen, pelaajaa seuraavaan propiin tai asetuksen muistavaan maailmaan.
 
 ## Skriptien suoritus [#where-scripts-run]
 
