@@ -8,7 +8,7 @@ sourceHash: "817bbde9f529"
 
 Maailmoissa ja propeissa skriptin metodin voi kytkeä Inspectorissa käyttöliittymän `Button`-, `Toggle`-, `Slider`- tai `Dropdown`-komponenttiin, syötekenttään, CVR Interactable -komponenttiin tai muuhun UnityEvent-tapahtuman sisältävään komponenttiin aivan kuten tavallisen Unity-skriptin metodin. Metodin on oltava `public`, sillä on oltava `[ExternallyVisible]`-attribuutti, ja se saa ottaa enintään yhden argumentin, jonka tyyppi on `int`, `float`, `string`, `bool` tai `UnityEngine.Object`. Animaatiotapahtuma ei voi kutsua metodia suoraan (katso [Kutsun lähteet](#where-the-call-can-come-from)).
 
-## Käyttöönotto
+## Käyttöönotto [#setting-it-up]
 
 1. Kirjoita `public`-metodi, jolla ei ole parametreja tai jolla on yksi tuetun tyyppinen parametri. Lisää metodiin `[ExternallyVisible]`-attribuutti.
 2. Valitse tapahtuman sisältävä komponentti, esimerkiksi `Button`, ja napsauta tapahtuman (On Click) alla olevaa +-painiketta.
@@ -30,7 +30,7 @@ public partial class Panel : WasmBehaviour
 }
 ```
 
-## `[ExternallyVisible]`-attribuutin käyttövaatimus
+## `[ExternallyVisible]`-attribuutin käyttövaatimus [#externallyvisible-is-required]
 
 Peli kutsuu metodia nimeltä ja löytää näin vain `[ExternallyVisible]`-attribuutilla merkityt metodit. Attribuutin puuttumisesta ei tule virheilmoitusta. Metodi näkyy Inspectorissa, koonti onnistuu ja ajon aikana kutsu jää vaikutuksettomaksi ilman virheilmoitusta. Attribuutti toimii myös yksityisissä metodeissa, mutta Unityn funktioluettelossa näkyvät vain julkiset metodit. Määritä siis metodi `public`-metodiksi.
 
@@ -38,7 +38,7 @@ Anna jokaiselle tällä tavalla kutsuttavalle metodille oma nimi. Moduuli tunnis
 
 Attribuuttia ei tarvita Unityn tapahtumien ja pelitapahtumien, kuten `Update`- ja `OnPlayerJoined`-tapahtumien, käsittelijöissä, `Networking.OnReceiveMessage`-tapahtuman kuuntelijoiksi tilatuissa metodeissa eikä omien skriptien välisissä kutsuissa.
 
-## Argumenttityypit
+## Argumenttityypit [#argument-types]
 
 | Parametrin tyyppi | Kiinteä arvo Inspectorista | Dynaaminen arvo tapahtumasta |
 | --- | --- | --- |
@@ -54,7 +54,7 @@ Kolmessa tapauksessa kutsu epäonnistuu ajon aikana ennen metodin suorittamista 
 
 Skriptin omien metodien lisäksi UnityEvent voi ottaa skriptin käyttöön tai poistaa sen käytöstä sen `enabled`-valintaruudun kautta. Koonti poistaa käytöstä perityt kutsut, joilla ei ole pelissä vaikutusta: `SendMessage`, `SendMessageUpwards`, `BroadcastMessage`, `CancelInvoke`, `StopCoroutine` ja `StopAllCoroutines`.
 
-## Kutsun lähteet
+## Kutsun lähteet [#where-the-call-can-come-from]
 
 | Lähde | Kytkeminen |
 | --- | --- |
@@ -63,7 +63,7 @@ Skriptin omien metodien lisäksi UnityEvent voi ottaa skriptin käyttöön tai p
 | Animaatiotapahtumat maailmoissa ja propeissa | Suora kutsu ei onnistu. Sisällön latautuessa peli poistaa kaikki animaatiotapahtumat, joiden funktio ei kuulu CVR-komponenttien sallittujen funktioiden suppeaan luetteloon. Skriptin metodin nimellä määritetty animaatiotapahtuma ei siis välity skriptiin. Käytä CVR Interactable -komponentin mukautettua laukaisinta. Anna animaatiotapahtuman funktiolle nimeksi `CustomTrigger`, lisää CVR Interactable samaan GameObjectiin kuin `Animator` ja lisää siihen On Custom Trigger -toiminto, jonka Method Call kutsuu skriptin metodia. |
 | Sisällön muut komponentit | Mikä tahansa UnityEvent sellaisessa komponentissa, jonka peli säilyttää kyseisessä sisältötyypissä. [Sallitut komponentit](/cck/allowed-components) luettelee sisältötyypeittäin säilytettävät komponentit ja tapahtumakutsut. |
 
-## Metodin suorittava peliasiakas
+## Metodin suorittava peliasiakas [#which-client-runs-the-method]
 
 UnityEvent suoritetaan sillä peliasiakkaalla, jolla tapahtuma laukeaa, eikä muille peliasiakkaille lähetetä mitään. Käyttöliittymän napsautus suorittaa metodin vain napsauttaneen pelaajan peliasiakkaalla. Jos tuloksen on tarkoitus näkyä kaikille, lähetä verkkoviesti ja käsittele se jokaisella peliasiakkaalla.
 
@@ -102,7 +102,7 @@ public partial class ClickBroadcaster : WasmBehaviour
 
 Kutsu toiseen suuntaan, eli skriptin `UnityEvent`-kentän laukaiseminen koodista, kuvataan kohdassa [UnityEvent-kentät](serialization.md#unityevent-fields). Kentän kuuntelijoita ei nykyisessä CCK:ssa koskaan suoriteta.
 
-## Miksi kutsu ei tee mitään?
+## Miksi kutsu ei tee mitään? [#when-the-call-does-nothing]
 
 Tarkista koonnin jälkeen Unityn Console-ikkuna ja napsautuksen jälkeen pelin loki. Koonti kirjaa yhden rivin jokaista uudelleenohjattua kutsua kohti, esimerkiksi `[RewireUnityEvents] Panel.OnButtonClicked() -> TriggerScriptEvent` tai `[RewireUnityEvents] Panel.OnSliderChanged (event-defined, Float) -> setter+trigger`.
 
@@ -119,6 +119,6 @@ Tarkista koonnin jälkeen Unityn Console-ikkuna ja napsautuksen jälkeen pelin l
 
 Lisää metodin ensimmäiselle riville `Debug.Log`-kutsu, jossa on tunnisteteksti. Pelin lokista voi tällöin tarkistaa, suoritettiinko metodia lainkaan.
 
-## Aiheesta lisää
+## Aiheesta lisää [#related]
 
 Sivulla [Tapahtumat](events.md) luetellaan pelin nimeltä kutsumat tapahtumat, sivulla [Skriptien kirjoittaminen](authoring.md) kuvataan skriptiluokkien vaatimukset ja sivulla [Käännösvirheet ja virheenkorjaus](errors-and-debugging.md) kerrotaan, mistä pelin loki löytyy.

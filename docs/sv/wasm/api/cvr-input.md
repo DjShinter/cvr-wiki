@@ -8,7 +8,7 @@ sourceHash: "88d2cd075136"
 
 Med `CVR.CVRInput` kan ett skript läsa av hur spelaren vid den egna datorn använder sina kontroller för rörelse, blick, interaktion, grepp, hopp och sprint, inklusive värdena från föregående bildruta för insignalerna. Avläsningen fungerar i världs-, prop- och avatarskript och kostar ingen beräkningstid för anrop eftersom spelet överför värdena till skriptet en gång per uppdatering av insignalerna. Världsskript kan även åsidosätta insignalerna.
 
-## Spelaren som insignalerna tillhör
+## Spelaren som insignalerna tillhör [#whose-input-you-read]
 
 `CVRInput` ger alltid värden för spelaren vid den egna datorn. Ett prop- eller avatarskript körs på varje klient som har innehållet inläst och tillåter skriptkörning. Varje skriptkopia läser därför av den lokala spelarens kontroller, oavsett vem som spawnade propen eller bär avataren. Följande kontroller avgör vilken skriptkopia som ska reagera på insignalerna.
 
@@ -42,7 +42,7 @@ public partial class ClickCounter : WasmBehaviour
 }
 ```
 
-## Knappbindningar
+## Knappbindningar [#which-button-is-which]
 
 | Fält och knapp | Skrivbordsläge | VR |
 | --- | --- | --- |
@@ -56,7 +56,7 @@ public partial class ClickCounter : WasmBehaviour
 
 I skrivbordsläget är värdena för interaktion och grepp `0` eller `1`, medan de i VR är analoga och kan variera mellan 0 och 1. Kolumnen för skrivbordsläge visar spelets fasta tangentbords- och musbindningar, som inte går att ändra i den aktuella spelbuilden. Om spelaren ställer in Keyboard Sprint Mode på Always hålls sprintknappen nere hela tiden, så `CVRButton.Sprint` kan ange att knappen är nedtryckt även när Skift inte hålls nere. `CVRInput` saknar uppgifter om huruvida en meny är öppen eller spelaren skriver text. [Guiden till propskript](../prop-scripting.md) visar hur en prop kan undvika att reagera på klick i en meny.
 
-## Avläsning av insignaler
+## Avläsning av insignaler [#reading]
 
 Värdena kommer från den senaste uppdateringen av insignalerna och är därför aktuella i `Update` och efterföljande händelser.
 
@@ -93,7 +93,7 @@ public partial class InputRead : WasmBehaviour
 | `float InteractRight`, `float InteractLeft` | `LastInteractRight`, `LastInteractLeft` | `InteractRightDelta`, `InteractLeftDelta` |
 | `float GripRight`, `float GripLeft` | `LastGripRight`, `LastGripLeft` | `GripRightDelta`, `GripLeftDelta` |
 
-## Avvikelser i modul 0.0.86
+## Avvikelser i modul 0.0.86 [#caveats-in-module-0086]
 
 Hjälpmetoderna för knappar och differensvärdena i CCK:s WASM-modul 0.0.86 fungerar annorlunda än namnen antyder.
 
@@ -113,7 +113,7 @@ bool pressed  = held && !CVRInput.WasButtonDown(CVRButton.InteractRight);
 bool released = !held && CVRInput.WasButtonDown(CVRButton.InteractRight);
 ```
 
-## Knappar
+## Knappar [#buttons]
 
 ```csharp
 [Flags]
@@ -128,7 +128,7 @@ public enum CVRButton : ulong
 }
 ```
 
-## Åsidosättning (världsskript)
+## Åsidosättning (världsskript) [#overriding-world-scripts]
 
 ```csharp
 public static void SetButton(CVRButton button, bool state);
@@ -163,11 +163,11 @@ public partial class AutoWalk : WasmBehaviour
 
 Spelet tolkar ändringar av interaktions- och greppknapparnas tillstånd som nedtryckningar och släpp. Ett skript kan därför skapa ett klick genom att hålla en knapp nere under en bildruta och släppa den i nästa.
 
-## OnInputReady
+## OnInputReady [#oninputready]
 
 `void OnInputReady()` körs en gång per uppdatering av insignalerna på varje aktiverad skriptkomponent som definierar metoden, i alla världs-, prop- och avatarskript på klienten. Trots namnet är det alltså en återkommande händelse. Metoden körs under spelets uppdatering av insignalerna med samma tidsbudget som övriga händelser (se [Begränsningar](../limits.md)), så håll körningen kort.
 
-## CVRInputStruct
+## CVRInputStruct [#cvrinputstruct]
 
 ```csharp
 public struct CVRInputStruct
@@ -184,6 +184,6 @@ public struct CVRInputStruct
 
 Strukturen innehåller värdena från en bildruta för insignalerna. Normalt läser skriptet av egenskaperna i `CVRInput` i stället.
 
-## Vidare läsning
+## Vidare läsning [#related]
 
 Sidan [Händelser](../events.md) beskriver `OnInputReady` tillsammans med övriga händelser. För att ändra rörelsefysiken i stället för insignalerna används [LocalPlayer.CharacterController](character-controller.md). `UnityEngine.Input` fungerar bara i världsskript, se [Tillgängliga delar av UnityEngine](unity-surface.md#input).

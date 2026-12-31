@@ -8,13 +8,13 @@ sourceHash: "0eeb88ef122b"
 
 이 방치형 게임에서는 플레이어가 월드에 없는 동안에도 초당 `perSecond`만큼 자원이 쌓입니다. 월드에 다시 들어오면 저장된 밀리초 단위의 Unix 타임스탬프를 기준으로 오프라인 진행을 계산합니다. `BufferWriter`와 `BufferReader`로 작은 바이너리 형식의 저장 데이터를 쓰고 읽으며, `FileStorage`에 저장하므로 `FileStorageApiAllowed` 월드 권한이 필요합니다. 현재 게임 빌드에서는 `FileStorageReadRawFiles` 권한도 필요합니다. `FileStorage`와 `WorldPermissions`는 월드 전용이므로 월드에서만 동작하며, 프롭에서 호출하면 아무 동작도 하지 않습니다.
 
-## 씬 설정
+## 씬 설정 [#scene-setup]
 
 1. 월드 좌표계로 Canvas를 만들고 자원량과 상태 메시지를 표시할 `TextMeshProUGUI` 레이블을 각각 하나씩 배치합니다.
 2. Save, Load, Reset 버튼을 추가하고 각 버튼의 On Click ()을 `OnSaveClicked`, `OnLoadClicked`, `OnResetClicked`에 연결합니다.
 3. 월드의 게임 오브젝트에 `Idle` 컴포넌트를 추가하고 각 레이블을 `Resource Label`과 `Status Label`에 끌어다 놓습니다. `Per Second`에 원하는 초당 생산량을 지정하고 `Save File Name`(기본값 `idle-save.bin`)은 그대로 유지합니다. 나중에 파일 이름을 바꾸면 새 저장 데이터로 시작합니다.
 
-## 저장 형식
+## 저장 형식 [#save-format]
 
 ```text
 [1 byte  ] SAVE_VERSION
@@ -24,7 +24,7 @@ sourceHash: "0eeb88ef122b"
 
 저장 데이터 하나의 크기는 17바이트입니다. 스크립트에서 데이터를 바이너리로 구성하므로 저장 시 `FileStorage.WriteFile(saveFileName, w.Span)`, 불러오기 시 `FileStorage.ReadFile`을 각각 한 번씩만 호출하면 됩니다.
 
-## 오프라인 진행
+## 오프라인 진행 [#offline-progress]
 
 자원량이 어느 시점의 값인지 알 수 있도록 자원량과 마지막 갱신 시각을 `(resources, lastTickUnixMs)`로 함께 저장합니다. 스크립트가 저장 데이터를 불러오는 과정은 다음과 같습니다.
 
@@ -35,7 +35,7 @@ sourceHash: "0eeb88ef122b"
 
 이후 `Update` 루프는 마지막 틱을 기준으로 실시간으로 자원을 쌓으면서 플레이어가 접속 중인 동안의 진행만 처리하면 됩니다.
 
-## 구현 시 주의 사항
+## 구현 시 주의 사항 [#tips-and-common-mistakes]
 
 실제 시각은 `DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()`로 가져옵니다. 스크립트에서도 실제 UTC 시각을 얻을 수 있습니다. `Time.time`은 게임을 실행한 시점부터 경과한 시간을 계산하므로 플레이어가 자리를 비운 시간을 알 수 없습니다.
 
@@ -45,17 +45,17 @@ sourceHash: "0eeb88ef122b"
 
 파일에 접근할 때마다 `StorageReady()`로 `FileStorageApiAllowed`와 `FileStorageReadRawFiles`를 모두 확인하면 새 월드나 권한 요청을 거절한 사용자도 게임을 이용할 수 있습니다. 저장 파일이 없는 경우도 처리합니다. 처음 플레이하는 사용자는 저장 데이터가 없으므로 `FileExists`로 확인하고 초기 상태에서 시작합니다. 현재 게임 빌드에서 없는 파일에 `ReadFile`을 호출하면 빈 `CVRFile`을 반환하는 대신 예외가 발생합니다. 이 빌드에서는 두 권한 플래그가 모두 있어야 저장 파일을 생성할 수 있으므로 하나라도 없으면 권한을 요청합니다. 자세한 내용은 [파일 저장소](../../file-storage.md#differences-in-the-current-game-build)에 나와 있습니다.
 
-## 동작 테스트
+## 동작 테스트 [#test-it]
 
 1. CCK 빌더의 Build & Test를 실행합니다. 권한 요청에서 File Storage와 Read User Files를 활성화하고 허용한 뒤 자원량이 늘어나는지 확인합니다.
 2. Save를 누르고 월드를 나간 다음 1분 후 다시 들어옵니다. 월드를 떠나 있던 동안 쌓인 자원도 반영됩니다.
 3. Reset을 눌러 저장 데이터를 삭제합니다. 권한 요청을 다시 표시하려면 [05: 파일 저장소 메모장](../05-file-storage-notepad.md#where-the-note-is-saved)에 설명된 대로 해당 월드의 `WasmPermissions.json`을 삭제합니다.
 
-## 검증기
+## 검증기 [#validator]
 
 `Idle.cs`를 [검증기](../../validator.mdx)에 붙여 넣고 컨텍스트를 **World**로 설정합니다. **Avatar** 또는 **Prop**에서는 `FileStorage`와 `WorldPermissions`가 월드 전용이라는 진단이 표시됩니다.
 
-## 확장 방법
+## 확장 방법 [#extending-it]
 
 | 추가 기능 | 구현 방법 |
 | --- | --- |
@@ -64,7 +64,7 @@ sourceHash: "0eeb88ef122b"
 | `perSecond`에 배율을 적용하는 업그레이드 | 구매한 업그레이드 단계는 `int[]`에 저장하고 불러올 때 초당 생산량을 다시 계산합니다. |
 | 순위표 | `resources`를 가끔 `Networking.SendMessage`로 브로드캐스트하고 각 항목에 송신자의 `GetUsername()`으로 얻은 사용자 이름을 표시합니다. |
 
-## 전체 소스
+## 전체 소스 [#full-source]
 
 [/assets/examples/world/Idle.cs](/assets/examples/world/Idle.cs)에서 다운로드할 수도 있습니다.
 
@@ -211,6 +211,6 @@ public partial class Idle : WasmBehaviour
 }
 ```
 
-## 관련 문서
+## 관련 문서 [#related]
 
 저장 API는 [파일 저장소](../../file-storage.md), 권한 요청 과정은 [월드 권한](../../world-permissions.md)에서 다룹니다. 바이너리 형식으로 데이터를 구성하는 방법은 [BufferReader와 BufferWriter](../../api/buffer-reader-writer.md)에 나와 있습니다.

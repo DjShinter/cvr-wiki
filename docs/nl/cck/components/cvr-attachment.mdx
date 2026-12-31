@@ -13,7 +13,7 @@ Bij bones en trackers gaat het altijd om die van de speler op wiens client `Atta
 
 Bevestigingspunten kunnen op de eigen avatar, op een prop of in de wereld staan. De lokale client verwijdert bevestigingspunten van avatars van andere spelers, waardoor het object daar niet aan kan vastklikken. Het vastgemaakte object volgt zijn doel aan het einde van het frame, na IK en animatie, zodat het op de uiteindelijke pose aansluit.
 
-## Velden
+## Velden [#fields]
 
 | Veld | Type | Beschrijving |
 |-------|------|-------------|
@@ -41,7 +41,7 @@ Bij selectie van meerdere typen heeft een bevestigingspunt binnen bereik voorran
 
 De geldige bones voor `BoneType` zijn `Hips`, `Spine`, `Chest`, `UpperChest`, `Neck`, `Head`, `LeftUpperLeg`, `LeftLowerLeg`, `LeftFoot`, `RightUpperLeg`, `RightLowerLeg`, `RightFoot`, `LeftShoulder`, `LeftArm`, `LeftForearm`, `LeftHand`, `RightShoulder`, `RightArm`, `RightForearm`, `RightHand` en `Root` (de Transform van het hoofdobject van de avatar).
 
-## Vast- en losmaken
+## Vast- en losmaken [#attaching-and-releasing]
 
 Roep `Attach()` en `DeAttach()` aan vanuit een UnityEvent (een Method Call van een [CVR Interactable](cvr-interactable) of een UI-knop) of vanuit animatiegebeurtenissen met de functienamen `Attach` en `DeAttach` op een clip die een Animator op hetzelfde GameObject afspeelt. `Attach()` zoekt bij de volgende update naar een doel en doet niets als er geen doel binnen bereik is.
 
@@ -53,6 +53,6 @@ In de build met scriptondersteuning kan een Lua-script `IsAttached()` en `DeAtta
 
 Bij het laden van de content behouden On Attach en On DeAttach alleen de aanroepen die het spel toestaat (zie [Toegestane componenten](/cck/allowed-components)).
 
-## Verwante onderwerpen
+## Verwante onderwerpen [#related]
 
 Zie [CVR Pickup Object](cvr-pickup-object), [CVR Avatar](cvr-avatar) en [CVR Snapping Point](cvr-snapping-point).

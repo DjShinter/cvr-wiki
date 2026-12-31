@@ -9,13 +9,13 @@ Et skript kan kalle en funksjon i et annet skript ved å binde det andre skripte
 
 I dette eksemplet rapporterer en utløsersone hver collider som kommer inn i sonen, til et telleskript som returnerer antallet registrerte collidere. Begge skriptene må ligge i samme innhold (avatar, prop eller verden), og det er enklest å prøve eksemplet i en verden.
 
-## Oppsett
+## Oppsett [#setup]
 
 1. Opprett et GameObject med navnet `Counter`, legg til en `CVR Lua ClientBehaviour` og knytt mottakerskriptet nedenfor til komponenten.
 2. Opprett et GameObject med navnet `Zone` med en `BoxCollider` der Is Trigger er aktivert. Legg til en `CVR Lua ClientBehaviour` og knytt avsenderskriptet nedenfor til komponenten.
 3. Legg til en oppføring i Bound Objects på skriptkomponenten til `Zone` med navnet `OtherScript`, dra inn `Counter` og bruk C-knappen til å velge komponenten `CVRLuaClientBehaviour`.
 
-## Mottakerskript
+## Mottakerskript [#receiving-script]
 
 ```lua
 local touches = 0
@@ -28,7 +28,7 @@ function RECEIVE_Touch(whoName)
 end
 ```
 
-## Avsenderskript
+## Avsenderskript [#sending-script]
 
 ```lua
 -- Load the Unity types that the trigger event passes in.
@@ -44,7 +44,7 @@ function OnTriggerEnter(other)
 end
 ```
 
-## Virkemåte
+## Virkemåte [#how-it-works]
 
 `CallGlobalFunction` kjører mottakerens funksjon med en gang og returnerer resultatet, slik at `total` inneholder telleren fra mottakeren. Bare globale funksjoner kan kalles på denne måten. Siden `touches` er `local`, kan avsenderen verken lese eller endre variabelen. Slik holder du tilstanden til skriptet privat.
 
@@ -52,6 +52,6 @@ Kallet mislykkes uten feilmelding hvis det ikke kan kjøres. Avsenderen får `ni
 
 Begge skriptene kjører på samme klient, og ingen data sendes til andre spillere. Andre medlemmer som er tilgjengelige via en referanse til skriptkomponenten, er oppført under [Skriptkomponent for Lua](../api/lua-behaviour).
 
-## Testing
+## Testing [#test-it]
 
 Gå inn i sonen. Lua-konsollen i hovedmenyen viser meldingen fra telleren under mottakerskriptets navn og totalantallet under avsenderskriptets navn. Begge tallene øker hver gang en collider kommer inn i sonen.

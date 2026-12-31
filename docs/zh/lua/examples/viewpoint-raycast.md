@@ -9,13 +9,13 @@ sourceHash: "74b99f8c2404"
 
 射线只检测远端玩家和水层，且仅在佩戴者的核心参数 `Toggle` 为 `1` 时发射。要设置该参数，打开 Quick Menu，进入 Emotes & Toggles，按下 Toggles 下的第二个按钮 `State 1`（avatar 可能为该按钮设置了其他名称，见[切换槽位](/avatars/override-slots-and-layers#toggle-slots)）。`Default` 可将参数重置为 `0`。桌面模式下也可通过切换状态的快捷键设置该参数。
 
-## 配置
+## 配置 [#setup]
 
 1. 在 avatar 内部的任意 GameObject 上添加 `CVR Lua ClientBehaviour`，保持 "Run only for Avatar's Wearer" 启用。
 2. 使用下方代码创建 CVR Lua Script，并将脚本拖入 Script Asset 字段。
 3. 上传 avatar。
 
-## 代码
+## 代码 [#code]
 
 ```lua
 
@@ -102,7 +102,7 @@ end
 
 ```
 
-## 实现原理
+## 实现原理 [#how-it-works]
 
 `Start` 会检查 `RunningInAvatar` 和 `IsWornByMe`，其中任意一个为 false 时，就会调用 `Script.Destroy` 并传入原因。启用运行开关后，本来就只有佩戴者会运行脚本。即使有人将脚本复制到道具上或关闭开关，这两项检查也能避免脚本在不适用的环境中运行。`Script.Destroy` 会将消息作为错误写入 `Player.log`，同时移除脚本，因此脚本也会从 Lua 控制台中消失。可在 `Player.log` 中查看移除原因。
 
@@ -110,7 +110,7 @@ end
 
 `UnityEngine.Physics.Raycast` 接收起点、方向、距离、层遮罩以及是否检测触发器的设置，并返回两个值：`true` 或 `false`，以及包含 `point`、`normal` 和 `distance` 的命中信息。每隔 200 帧执行一次检测可以避免日志过多，实际使用时可在需要检测结果时才发射射线。
 
-## 预期输出
+## 预期输出 [#expected-output]
 
 ```text
 print: Starting the Viewpoint Raycaster example!

@@ -11,7 +11,7 @@ Een CVR Spawnable Trigger is een triggergebied dat een synchronisatiewaarde van 
 
 De trigger heeft een CVR Spawnable nodig op hetzelfde GameObject of een bovenliggend object. De index in de lijst `syncValues` van die spawnable bepaalt welke synchronisatiewaarden de trigger wijzigt.
 
-## Velden
+## Velden [#fields]
 
 | Naam | Type | Standaard | Beschrijving |
 |----------------------------|-------------------------------------|----------------------|-------------|
@@ -27,7 +27,7 @@ De trigger heeft een CVR Spawnable nodig op hetzelfde GameObject of een bovenlig
 | `stayTasks` | `List<CVRSpawnableTriggerTaskStay>` | leeg | Geavanceerde stand: taken die elk frame worden uitgevoerd zolang een pointer in het gebied blijft. |
 | `sampleDirection` | `SampleDirection` | `XPositive` | As en richting voor verblijfstaken met `SetFromPosition`: `XPositive`, `XNegative`, `YPositive`, `YNegative`, `ZPositive`, `ZNegative`. |
 
-### Taken bij binnenkomst en vertrek
+### Taken bij binnenkomst en vertrek [#enter-and-exit-tasks]
 
 | Naam | Type | Standaard | Beschrijving |
 |----------------|----------------|------------|-------------|
@@ -37,7 +37,7 @@ De trigger heeft een CVR Spawnable nodig op hetzelfde GameObject of een bovenlig
 | `holdTime` | `float` | `0` | Aantal seconden dat de pointer in het gebied moet blijven voordat de taak wordt uitgevoerd. |
 | `updateMethod` | `UpdateMethod` | `Override` | `Override` (1) stelt de waarde in. `Add` (2) en `Subtract` (3) verhogen of verlagen die met `settingValue`. `Toggle` (4) wisselt tussen `0` en `settingValue`. `SetFromPointer` (5) neemt de `value` van de pointer over. |
 
-### Verblijfstaken
+### Verblijfstaken [#stay-tasks]
 
 | Naam | Type | Standaard | Beschrijving |
 |----------------|----------------|-------------------|-------------|
@@ -46,7 +46,7 @@ De trigger heeft een CVR Spawnable nodig op hetzelfde GameObject of een bovenlig
 | `maxValue` | `float` | `1` | Bovengrens voor `SetFromPosition`. |
 | `updateMethod` | `UpdateMethod` | `SetFromPosition` | `SetFromPosition` (1) interpoleert lineair tussen de onder- en bovengrens aan de hand van de positie van de pointer in de richting van `sampleDirection`. `Add` (2) en `Subtract` (3) verhogen of verlagen de waarde met `minValue` per seconde. `SetFromDistance` (4) gebruikt de nabijheid van de pointer en `SetFromPointer` (5) neemt de `value` van de pointer over. |
 
-## Gedrag
+## Gedrag [#behaviour]
 
 Het spel leest de vorm van de trigger eenmaal uit bij het starten. Als het GameObject een collider heeft, neemt de trigger die vorm over. Het spel schakelt de collider uit, tenzij een andere component op het GameObject die nog nodig kan hebben (zie [Vormen](/cck/components/cvr-pointer#shapes)). Zonder collider gebruikt de trigger het balkvormige gebied van `areaOffset` en `areaSize`. Vanaf dat moment wordt de component zelf in het spel als uitgeschakeld weergegeven. Zet daarom het GameObject aan of uit om de trigger in of uit te schakelen, zoals beschreven bij [CVR Pointer](/cck/components/cvr-pointer#switching-pointers-and-triggers-on-and-off).
 
@@ -56,7 +56,7 @@ Een binnenkomsttaak met een `holdTime` wordt geannuleerd als de pointer vertrekt
 
 Zonder filter activeert elke pointer de trigger, waaronder de pointers die het spel aan elke avatar toevoegt. Een spawnable-trigger accepteert altijd pointers op dezelfde prop. Elke actieve pointer en trigger op een prop telt mee voor de limiet van 64. Zie [CVR Pointer](/cck/components/cvr-pointer) voor de automatisch aangemaakte avatarpointers, de limieten en de configuraties die niet meer werken sinds dit systeem in 2026r181 de Unity-colliders verving.
 
-## Client die de waarde wijzigt
+## Client die de waarde wijzigt [#which-client-changes-the-value]
 
 Een taak wijzigt de synchronisatiewaarde op één client, waarna de prop de nieuwe waarde met alle andere clients synchroniseert. Om te voorkomen dat elke client hetzelfde contact verwerkt, voert een client een taak alleen uit als die waarschijnlijk de toestand van de prop bepaalt.
 
@@ -71,6 +71,6 @@ Controleer bij het testen eerst deze tabel als een trigger geen effect lijkt te 
 
 Bij selectie tekent de editor het balkvormige triggergebied in cyaan, of een bol als er alleen verblijfstaken met `SetFromDistance` zijn. Pijlen geven de meetrichting aan.
 
-## Verwante onderwerpen
+## Verwante onderwerpen [#related]
 
 Zie ook [CVR Spawnable](cvr-spawnable), [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger) en [CVR Pointer](cvr-pointer).

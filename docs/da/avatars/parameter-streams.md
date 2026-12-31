@@ -8,7 +8,7 @@ sourceHash: "add4fa130a4f"
 
 Med [CVR Parameter Stream](/cck/components/cvr-parameter-stream) kan du bruge aktuelle værdier fra spillet, f.eks. klokkeslættet, mikrofonens tilstand, din ping eller en Rigidbody-komponents hastighed, i Animator-parametre uden scripts. Denne side viser alle typer af parameterstrømme med det tal, CCK gemmer for hver type, hvad de aflæser, og hvilket interval værdien ligger i, efterfulgt af de mulige operationer på værdien. Komponentens egen side beskriver felterne, betingelserne for opdatering og de øvrige komponenter, hver kategori kræver.
 
-## Parameterstrømme på en avatar
+## Parameterstrømme på en avatar [#streams-on-an-avatar]
 
 En Parameter Stream på en avatar kører kun på din egen kopi. Spillet fjerner komponenten, når det indlæser andre spilleres kopier. På en avatar tilbyder Inspector to mål.
 
@@ -23,14 +23,14 @@ Da parameterstrømmen kun kører på din klient, aflæser alle typer, der læser
 
 De fleste typer opdateres pr. billede. Poster, der skriver til en CVR Variable Buffer, opdateres kun ved den langsomme opdatering, cirka to gange i sekundet.
 
-## Tid
+## Tid [#time]
 
 | ID | Navn i Inspector | Værdi |
 |----|----------------|-------|
 | `0` | Time Seconds | Lokal tid i sekunder siden midnat, med millisekunder som decimaldel. |
 | `10` | Time Seconds Utc | Samme værdi efter UTC. |
 
-## Headset, vinduesfokus og zoom
+## Headset, vinduesfokus og zoom [#headset-focus-and-zoom]
 
 | ID | Navn i Inspector | Værdi |
 |----|----------------|-------|
@@ -43,7 +43,7 @@ De fleste typer opdateres pr. billede. Poster, der skriver til en CVR Variable B
 | `131` | Time Since Game Unfocused | Sekunder siden spilvinduet mistede fokus, `0`, mens det har fokus. |
 | `132` | Time Since AFK | Sekunder siden du gik AFK, `0`, når du ikke er AFK. |
 
-## Øjne og læbesynkronisering
+## Øjne og læbesynkronisering [#eyes-and-lip-sync]
 
 | ID | Navn i Inspector | Værdi |
 |----|----------------|-------|
@@ -52,7 +52,7 @@ De fleste typer opdateres pr. billede. Poster, der skriver til en CVR Variable B
 | `100`, `110` | Eye Blinking Left, Right | Hvor lukket det pågældende øje er, fra `0` til `1`. |
 | `120` | Viseme Level | Lydstyrken ved læbesynkronisering, samme værdi som kerneparameteren `VisemeLoudness`. |
 
-## Avatar og lokal spiller
+## Avatar og lokal spiller [#avatar-and-local-player]
 
 | ID | Navn i Inspector | Værdi |
 |----|----------------|-------|
@@ -74,7 +74,7 @@ De fleste typer opdateres pr. billede. Poster, der skriver til en CVR Variable B
 | `400` | Avatar Height | Højden på avatarens synsposition (øjenhøjde) i meter, med skalering medregnet. |
 | `401` | Avatar Upright | Din aktuelle synshøjde divideret med synshøjden i stående stilling, fra `0` til `1`. Værdien falder, når du sætter dig på hug, lægger dig ned eller læner dig. |
 
-## Hænder og input
+## Hænder og input [#hands-and-input]
 
 | ID | Navn i Inspector | Værdi |
 |----|----------------|-------|
@@ -87,7 +87,7 @@ De fleste typer opdateres pr. billede. Poster, der skriver til en CVR Variable B
 | `1120` | Input Jump | `1`, så længe hoppeknappen holdes nede. |
 | `1150`, `1151` | Input Gesture Left, Right | Den pågældende hånds gestus, samme værdi som `GestureLeft` og `GestureRight` (se [Håndgestusser](/avatars/hand-gestures/)). |
 
-## Transform
+## Transform [#transform]
 
 Disse typer aflæser transformen på det GameObject, som komponenten Parameter Stream sidder på.
 
@@ -100,7 +100,7 @@ Disse typer aflæser transformen på det GameObject, som komponenten Parameter S
 | `530` til `532` | Transform Local Rotation X, Y, Z | Lokale Euler-vinkler, fra `0` til `360`. |
 | `533` til `535` | Transform Local Scale X, Y, Z | Lokal skalering. |
 
-## Væskevolumener
+## Væskevolumener [#fluid-volumes]
 
 På en avatar aflæser disse typer værdier for din egen spillerfigur. På en prop aflæser de komponenten [Physics Influencer](/cck/components/physics-influencer) på parameterstrømmens GameObject eller et overordnet objekt.
 
@@ -111,7 +111,7 @@ På en avatar aflæser disse typer værdier for din egen spillerfigur. På en pr
 | `602` | Fluid Volume Time Since Entered | Sekunder siden du eller proppen kom ind i en væske. |
 | `603` | Fluid Volume Time Since Exit | Sekunder siden du eller proppen forlod en væske. |
 
-## Instans og menuer
+## Instans og menuer [#instance-and-menus]
 
 | ID | Navn i Inspector | Værdi |
 |----|----------------|-------|
@@ -124,7 +124,7 @@ På en avatar aflæser disse typer værdier for din egen spillerfigur. På en pr
 | `3002` | Is Quick Menu Open | `1`, så længe Quick Menu er åben. |
 | `10000` | ChatBox Is Typing | `1`, så længe indikatoren for, at du skriver, vises. |
 
-## Fysik, køretøjer, kamp og navigation
+## Fysik, køretøjer, kamp og navigation [#physics-vehicles-combat-and-navigation]
 
 Hver af disse typer læser fra en komponent på parameterstrømmens GameObject eller et overordnet objekt. Værdien forbliver `0`, hvis komponenten mangler.
 
@@ -149,7 +149,7 @@ Hver af disse typer læser fra en komponent på parameterstrømmens GameObject e
 | `1904` | NavMeshAgent/OffMeshLink Type | `NavMeshAgent` | Typen af den aktuelle forbindelse, når en forbindelse er aktiv. |
 | `2000` | Leg/Is on ground | [CVR Leg](/cck/components/cvr-leg) | `1`, så længe den pågældende fod rører underlaget. |
 
-## Ejer, seedværdier og spillerfarver
+## Ejer, seedværdier og spillerfarver [#owner-seeds-and-player-colours]
 
 Disse typer virker på avatarer og props og har altid værdien `0` i en verden. Ejeren er spilleren, der bruger avataren eller spawnede proppen.
 
@@ -164,7 +164,7 @@ Disse typer virker på avatarer og props og har altid værdien `0` i en verden. 
 
 En CRC32 er et heltal på op til cirka 4,3 milliarder. En float kan kun repræsentere heltal nøjagtigt op til cirka 16,7 millioner, og halvdelen af alle CRC32-værdier er for store til en Int-parameter. Brug derfor seedværdierne med operationen `Mod` nedenfor, som regner med heltallet. Seed Owner med `Mod` og en statisk værdi på `4` giver hver spiller en stabil værdi fra `0` til `3`. Hvis ejeren ikke er i instansen, leverer farvekilderne ChilloutVRs standardfarver.
 
-## Operationer på kildeværdien
+## Operationer på kildeværdien [#application-modes]
 
 Hver post kombinerer værdien fra parameterstrømmen med en konstant (Static Value) eller med målets aktuelle værdi, inden posten skriver resultatet.
 

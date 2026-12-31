@@ -105,7 +105,7 @@ På alle GameObject og de fleste komponenter kan skriptet slå opp komponenter e
 
 `includeInactive` er valgfri. Ved kall på en komponent er standardverdien `false`. På et GameObject er standardverdien `true` for `GetComponentInChildren` og `GetComponentInParent`, og `false` for flertallsvariantene. Hvis typenavnet ikke samsvarer med noen type, får skriptloggen advarselen `Type <name> not found in game.` og oppslaget returnerer `nil` eller en tom tabell. `GetComponentInChildren` på et GameObject er unntaket. Metoden logger ingenting og utløser en feil, så sjekk navnene du oppgir. Når et oppslag på et GameObject ikke finner noe, får skriptet et tomt objekt i stedet for `nil`. Objektet regnes som lik `nil` ved sammenligning med `==`, men som sant i en `if`, så test resultatet med `IsValid(...)`. En komponent av en type uten Lua-støtte returneres som `nil`. Oppslagene fungerer på alle objekter skriptet har tilgang til, men treff utenfor eget innhold er stort sett skrivebeskyttet. Oppslagene er ressurskrevende, så slå opp en komponent én gang og ta vare på den. Oppskriften [Komponentoppslag fra Lua](../recipes/getting-components) viser bruk av alle metodene.
 
-## `System`
+## `System` [#system]
 
 ```lua
 System = require("System")
@@ -113,7 +113,7 @@ System = require("System")
 
 Modulen inneholder `System.ValueType`, basistypen for verdityper i .NET. Typen har ingen egne medlemmer og finnes for at Unity-strukturer skal kunne overføres mellom Lua og spillet. De fleste skript trenger aldri å laste modulen.
 
-## `CVR`
+## `CVR` [#cvr]
 
 ```lua
 CVR = require("CVR")
@@ -128,7 +128,7 @@ CVR = require("CVR")
 
 Eksemplet [Raycast fra synspunktet](../examples/viewpoint-raycast) bygger en lagmaske fra `CVR.CVRLayers`.
 
-## `TextMeshPro`
+## `TextMeshPro` [#textmeshpro]
 
 ```lua
 TMP = require("TextMeshPro")

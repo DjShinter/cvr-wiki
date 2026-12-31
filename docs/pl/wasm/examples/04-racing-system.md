@@ -8,7 +8,7 @@ sourceHash: "27b7f819629b"
 
 Ten przykład wyścigu na okrążenia w świecie składa się z dwóch współpracujących skryptów. Komponent `Checkpoint` umieszczony przy strefie wyzwalacza każdego punktu kontrolnego zgłasza przejazd lokalnego gracza, a jeden komponent `RaceController` sprawdza kolejność punktów, zlicza okrążenia, mierzy ich czas i aktualizuje HUD z etykietami TextMeshPro. Przykład pokazuje wykrywanie graczy w strefie wyzwalacza i wywoływanie metod jednego skryptu z drugiego.
 
-## Konfiguracja sceny
+## Konfiguracja sceny [#scene-setup]
 
 1. Utwórz w świecie obiekt GameObject o nazwie `Race` i dodaj do niego `RaceController`.
 2. Utwórz po jednym podrzędnym obiekcie GameObject na każdy punkt kontrolny, na przykład `Checkpoint_Start`, `Checkpoint_1`, `Checkpoint_2`. Do każdego dodaj `BoxCollider` (lub inny kolider) z zaznaczonym polem Is Trigger i dostosuj rozmiar kolidera tak, aby gracz przez niego przejeżdżał. Dodaj również komponent `Checkpoint`. Kolider i `Checkpoint` muszą znajdować się na tym samym obiekcie GameObject.
@@ -16,7 +16,7 @@ Ten przykład wyścigu na okrążenia w świecie składa się z dwóch współpr
 4. Dodaj w pobliżu toru `Canvas` renderowany w układzie współrzędnych świata z etykietami `TextMeshProUGUI` na numer okrążenia, bieżący i najlepszy czas okrążenia oraz opcjonalny wiersz stanu. Przeciągnij etykiety do odpowiednich pól `Lap Label`, `Time Label`, `Best Label` i `Status Label` w komponencie `RaceController`.
 5. Przeciągnij komponenty punktów kontrolnych na listę `Ordered Checkpoints` w kolejności przejazdu, zaczynając od linii startu i mety. Ustaw liczbę okrążeń w polu `Total Laps` (domyślnie `3`).
 
-## Checkpoint
+## Checkpoint [#checkpoint]
 
 Skrypt jest przeznaczony do użycia w świecie.
 
@@ -46,7 +46,7 @@ Kolidery graczy nigdy nie wywołują zdarzenia Unity `OnTriggerEnter(Collider)` 
 
 `raceController.ReportCheckpoint(index)` to zwykłe wywołanie w C#. Wszystkie skrypty danego świata są kompilowane do jednego modułu, mogą więc przechowywać odwołania do siebie nawzajem w polach i bezpośrednio wywoływać swoje metody.
 
-## RaceController
+## RaceController [#racecontroller]
 
 Skrypt jest przeznaczony do użycia w świecie.
 
@@ -221,7 +221,7 @@ Oba skrypty można również pobrać z [/assets/examples/04_Checkpoint.cs](/asse
 
 Metoda `Update` odświeża etykietę czasu tylko wtedy, gdy zmienia się wartość wyświetlana z dokładnością do setnej sekundy, co ogranicza liczbę zapisów tekstu.
 
-## Maszyna stanów
+## Maszyna stanów [#the-state-machine]
 
 ```mermaid
 stateDiagram-v2
@@ -243,21 +243,21 @@ stateDiagram-v2
 
 Gdy gracz przejedzie przez punkt kontrolny poza ustaloną kolejnością, skrypt wyświetla komunikat (`"Missed checkpoint N -- go back!"`), ale nie rozpoczyna okrążenia od nowa. Aby zaostrzyć zasady, zmień `ReportCheckpoint` tak, aby skrypt rozpoczynał okrążenie od nowa lub unieważniał jego czas.
 
-## Pomiar wyścigu po stronie klienta
+## Pomiar wyścigu po stronie klienta [#why-this-is-client-local]
 
 Każdy klient uruchamia własną kopię obu skryptów, zgłasza tylko przejazdy lokalnego gracza i mierzy czas niezależnie. Żadne dane nie są synchronizowane. To celowe rozwiązanie, ponieważ tylko klient danego gracza wie dokładnie, kiedy gracz pokonał punkt kontrolny. Nie trzeba więc uzgadniać kolejności zdarzeń ani ustalać, który klient zarządza stanem wyścigu.
 
 Aby dodać wspólną tablicę wyników, po ostatnim okrążeniu wyślij wiadomość o ukończeniu wyścigu za pomocą `Networking.SendMessage` i `SendType.Reliable`. Zbieraj wiadomości na każdym kliencie i wyświetlaj wyniki na osobnej etykiecie. Zasady wysyłania i odbierania wiadomości opisuje strona [Komunikacja sieciowa](../networking.md), a prosty przykład przedstawia [06: Licznik sieciowy](06-networked-counter.md).
 
-## Obsługiwane typy zawartości
+## Obsługiwane typy zawartości [#where-it-works]
 
 Wyścig jest przeznaczony do użycia w świecie. Zdarzenia wyzwalaczy działają również w propach, ale zapis do etykiet HUD-u działa tylko wtedy, gdy etykiety należą do tej samej zawartości co skrypt. Zmiany za pomocą `LocalPlayer.CharacterController`, jak w opisanym niżej pomyśle na odliczanie, dotyczą wyłącznie lokalnego gracza.
 
-## Testowanie
+## Testowanie [#test-it]
 
 Użyj funkcji Build & Test w narzędziu budowania CCK. W grze przejdź przez linię startu. Etykieta okrążenia zmieni się na `Lap 1 / 3` i rozpocznie się pomiar czasu. Pokonaj punkty kontrolne we właściwej kolejności i ponownie przekrocz linię startu, aby ukończyć okrążenie. Celowo pomiń jeden z punktów, aby sprawdzić komunikat „Missed checkpoint”. Jeśli nic nie reaguje, sprawdź, czy w każdym koliderze punktu kontrolnego zaznaczono Is Trigger i czy kolider znajduje się na tym samym obiekcie GameObject co jego `Checkpoint`. Sprawdź także, czy w logu gry wystąpiły wyjątki ([Logi gry](/logs/)).
 
-## Rozszerzenia przykładu
+## Rozszerzenia przykładu [#extending-it]
 
 | Rozszerzenie | Sposób realizacji |
 | --- | --- |

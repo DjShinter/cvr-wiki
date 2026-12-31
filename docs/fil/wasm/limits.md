@@ -8,7 +8,7 @@ sourceHash: "10ec856e43ee"
 
 May ilang limitasyon ang pagpapatakbo ng bawat script. May budget sa oras para sa bawat tawag sa code, mga guard para sa mga tawag sa Unity na mas mapanganib, quota sa storage ng bawat world at budget sa network ng bawat content. Nakalista rito ang mga limitasyon, ang mga nangyayari kapag lumampas sa mga ito at ang mga paraan upang maiwasan iyon.
 
-## Compute budget
+## Compute budget [#compute-budget]
 
 May iisang budget sa oras na pinagsasaluhan ng lahat ng behaviour sa bawat naka-load na kopya ng content (ang world, bawat prop na na-spawn at bawat avatar). Kumukuha rito ng oras ang bawat tawag sa mga script, gaya ng isang `Update`, physics callback, event ng manlalaro o natanggap na mensahe. Ang kabuuang aktuwal na oras mula sa pagpasok sa code hanggang sa pagbabalik nito ang sinusukat, kasama ang oras na ginugugol sa mga tawag sa Unity at CVR.
 
@@ -23,7 +23,7 @@ Bago ang bawat tawag, nadaragdagan ang natitirang budget ayon sa oras na lumipas
 
 May pagbubukod sa unang frame. Hangga't hindi pa tumatakbo ang unang physics frame ng content, maaaring gamitin ng isang tawag ang buong natitirang budget nang walang maximum bawat tawag. Kaya maaaring umabot sa 10 s sa world o 0.5 s sa prop o avatar ang paggawa ng mga behaviour, pagpapanumbalik ng mga value ng field at unang hanay ng mga event.
 
-### Epekto ng paglampas sa budget ng isang tawag
+### Epekto ng paglampas sa budget ng isang tawag [#what-a-call-that-runs-over-does]
 
 Pinatitigil agad ng laro ang tawag at makikita sa log ang `TrapException`. Depende sa kung kailan ito nangyari ang kasunod na epekto.
 
@@ -50,17 +50,17 @@ public partial class CrashOnPurpose : WasmBehaviour
 }
 ```
 
-### Rate ng physics
+### Rate ng physics [#physics-rate]
 
 Hindi tumatakbo ang `FixedUpdate` sa karaniwang 50 step bawat segundo ng Unity. Itinatakda ng laro ang `Time.fixedDeltaTime` batay sa refresh rate ng headset sa VR at sa limitasyon ng frame rate sa desktop (144 kapag walang limitasyon), mula 30 hanggang 144 step bawat segundo. Unti-unti nitong ibinababa ang rate sa mga takdang antas kapag mas matagal ang bawat frame. Nagkakaiba ito sa bawat manlalaro at maaaring magbago habang tumatakbo ang laro, kaya basahin ang `Time.fixedDeltaTime` sa halip na umasa sa isang tiyak na value.
 
-## Mga thread at memory
+## Mga thread at memory [#threads-and-memory]
 
 Iisang thread lamang ang ginagamit ng mga script. Walang worker thread at sa parehong thread nagpapatuloy ang `async` na code, kaya walang parallel na gawaing napapatakbo sa `await`.
 
 Walang sariling limitasyon ang laro sa memory ng script. Hindi isinusuko ang memory na ini-allocate ng script habang naka-load ang content, kahit na na-release na ito ng garbage collector sa loob ng script. Kaya kapag nag-allocate ng malaking array nang isang beses, mananatiling nakalaan ang memory na iyon sa buong session.
 
-## Mga guard
+## Mga guard [#guards]
 
 Sinusuri ng laro ang mga argument ng ilang tawag sa Unity na maaaring makasama sa laro o sa ibang content. Kapag tinanggihan ang isang tawag, naglalabas ito ng exception sa script na may mensaheng nakalista sa ibaba (pinapangalanan itong `InvalidOperationException` sa log, at nasa [Mga exception sa script](errors-and-debugging.md#exceptions-in-your-script) ang paraan ng pagsalo rito). Kapag nilimitahan sa range ang isang value, binabago ito nang walang error. Sa world lamang magagamit ang karamihan sa mga tawag na ito.
 
@@ -80,7 +80,7 @@ Dumadaan sa mixer ng laro para sa mga sound effect ng world ang mga audio source
 
 Kapag na-unload ang world, ibinabalik ng laro ang mga global na setting na binago ng mga script ng world. Ibinabalik ang `Time.timeScale` sa 1, ang gravity sa `(0, -9.81, 0)`, at ang mga 2D layer collision mask at mga setting ng shadow sa mga default na value. Nire-reset ang mga global na shader property na sinulatan ng script, nire-release ang mga pansamantalang render texture na pinanatili nito at inaalis ang mga NavMesh data, link at setting ng agent na ginawa nito.
 
-## Storage ng file
+## Storage ng file [#file-storage]
 
 Nasa [Storage ng file](file-storage.md) ang buong API.
 
@@ -91,7 +91,7 @@ Nasa [Storage ng file](file-storage.md) ang buong API.
 | Mga pangalan ng file | Hanggang 100 character na ASCII, maliban sa mga character na hindi pinapayagan ng Windows sa mga pangalan ng file. |
 | Saklaw | Para lamang sa mga script ng world, kapag pinayagan ng manlalaro ang File Storage. Kailangan din ang Read User Files upang gumawa ng file sa kasalukuyang build ng laro. |
 
-## Networking
+## Networking [#networking]
 
 Ipinaliliwanag sa [Networking](networking.md) kung paano ginagamit ang mga limitasyong ito sa queue at batching. May sariling budget ang bawat naka-load na kopya ng content.
 
@@ -102,11 +102,11 @@ Ipinaliliwanag sa [Networking](networking.md) kung paano ginagamit ang mga limit
 | Burst | 32 KB | Naghihintay ang mga mensahe hanggang madagdagan ang natitirang budget |
 | Queue | 256 KB | Itinatapon ang mga bagong mensahe nang walang error |
 
-## Dagdag na gawain sa unang pag-build at pag-load
+## Dagdag na gawain sa unang pag-build at pag-load [#startup-cost]
 
 Sa unang CCK build sa isang computer, dina-download ang .NET SDK, WASI SDK at CCK WASM module sa folder ng mga build tool ng CVR. Ginagamit muli ang mga ito sa mga susunod na build. Ganito rin ang ginagawa ng laro. Sa unang pag-load ng content, kino-compile nito ang module at inilalagay sa cache ang resulta. Ginagamit ang cache sa mga susunod na pag-load kaya mas mabilis ang mga ito.
 
-## Mga paraan upang hindi lumampas sa mga limitasyon
+## Mga paraan upang hindi lumampas sa mga limitasyon [#staying-inside-the-limits]
 
 | Dapat iwasan | Dahilan at maaaring gawin |
 | --- | --- |
@@ -116,6 +116,6 @@ Sa unang CCK build sa isang computer, dina-download ang .NET SDK, WASI SDK at CC
 | Pag-poll sa lahat ng manlalaro sa bawat frame | Magpanatili ng sariling listahan gamit ang `OnPlayerJoined` at `OnPlayerLeft`. |
 | Pagpapadala ng state sa bawat frame | Magpadala kapag nagbago ang state at panatilihing maliit ang mga mensaheng madalas ipadala. |
 
-## Mga kaugnay na pahina
+## Mga kaugnay na pahina [#related]
 
 Tinalakay sa [Bilis ng mga WASM script](performance.md) kung paano hindi lalampas sa compute budget, nakalista sa [Lifecycle ng runtime](runtime-lifecycle.md) ang mga tawag na gumagamit nito, at ipinapakita sa [Mga error ng compiler at pag-debug](errors-and-debugging.md) ang mga linyang lumalabas sa log kapag lumampas sa mga limitasyong ito.

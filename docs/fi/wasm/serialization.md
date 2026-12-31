@@ -8,7 +8,7 @@ sourceHash: "5145a39ff112"
 
 Unityn Inspectorissa skriptille asetetut arvot tallennetaan koonnissa, ja peli palauttaa ne skriptin kenttiin sisällön latautuessa ennen metodin `Awake` suoritusta. Serialisoinnin ainoa tehtävä on siirtää editorissa asetetut arvot peliin. Skriptin ajon aikana tekemät muutokset eivät tallennu, ja jokaisella latauskerralla lähtökohtana ovat Inspectorin arvot. Jos tietojen pitää säilyä käyntien välillä, maailmaskriptin on kirjoitettava ne [tiedostotallennuksella](file-storage.md).
 
-## Serialisoitavat kentät
+## Serialisoitavat kentät [#which-fields-are-included]
 
 | Kenttä | Serialisoidaanko? |
 | --- | --- |
@@ -58,7 +58,7 @@ public partial class FieldsDemo : WasmBehaviour
 }
 ```
 
-## Tuetut tyypit
+## Tuetut tyypit [#supported-types]
 
 | Ryhmä | Tyypit |
 | --- | --- |
@@ -72,13 +72,13 @@ public partial class FieldsDemo : WasmBehaviour
 
 Seuraavia tyyppejä ei tueta, ja niiden kentät ohitetaan ilman varoitusta: `decimal`, `Dictionary` ja muut kokoelmatyypit, taulukoita tai listoja sisältävät taulukot ja listat (`int[][]`, `List<int[]>`), omat geneeriset luokat sekä kentät, joiden tyyppinä on rajapinta. `UnityEvent<T>` ei käänny lainkaan.
 
-## Omat luokat ja tietuerakenteet
+## Omat luokat ja tietuerakenteet [#your-own-classes-and-structs]
 
 Merkitse luokka tai tietuerakenne attribuutilla `[System.Serializable]` ja määreellä `partial`. Unity tarvitsee attribuutin `[Serializable]` näyttääkseen tyypin Inspectorissa. Koonti luo tyypin `partial`-osaan arvot tallentavan koodin. Myös luokalle annettu attribuutti `[WasmSerialized]` toimii koonnissa, mutta Unity ei silloin näytä eikä tallenna kenttää. Tietuerakenteelle kyseistä attribuuttia ei voi antaa lainkaan.
 
 Tyypin jokaisen instanssikentän on itse täytettävä edellä kuvatut ehdot. Kentän on oltava julkinen ja tuettua tyyppiä tai merkitty attribuutilla `[SerializeField]`. Yhdenkin yksityisen apukentän, attribuutilla `[NonSerialized]` tai `[NonWasmSerialized]` merkityn kentän tai automaattisen ominaisuuden vuoksi koko tyyppi jää tuen ulkopuolelle. Kaikki sen tyyppiset kentät ohitetaan ilman varoitusta. Säilytä aputiedot skriptissä tai erillisessä tyypissä, jota ei serialisoida. Metodit sekä `static`- ja `const`-kentät eivät aiheuta ongelmia.
 
-## Viittaukset objekteihin ja resursseihin
+## Viittaukset objekteihin ja resursseihin [#references-to-objects-and-assets]
 
 Viitekenttä sisältää kahvan pelissä olevaan objektiin (katso [Skriptien suoritus](architecture.md#object-references-are-handles)). Viitteen käyttömahdollisuudet riippuvat sen kohteesta.
 
@@ -92,13 +92,13 @@ Viitekenttä sisältää kahvan pelissä olevaan objektiin (katso [Skriptien suo
 
 Kentät, joiden tyyppi on `AnimationCurve` tai `Gradient`, saavat toimivan viitteen pelin omaan kopioon, joten `speedCurve.Evaluate(t)` kutsuu peliä. Tallenna tulokset välimuistiin, jos arvoja lasketaan usein.
 
-## UnityEvent-kentät
+## UnityEvent-kentät [#unityevent-fields]
 
 Kenttä `public UnityEvent` kääntyy ja näyttää Inspectorissa tavallisen tapahtumaluettelon, mutta nykyinen CCK ei kytke luetteloon lisättyjä kuuntelijoita koonnissa. Kutsu `Invoke()` ei tee mitään kuuntelijoista riippumatta, eivätkä koonti tai peli varoita siitä. Kutsu tarvittavia metodeja suoraan skriptin koodista esimerkiksi kentän kautta, joka viittaa toiseen skriptiin.
 
 Toiseen suuntaan kutsuminen onnistuu myös argumenttien kanssa, kun käyttöliittymän painike tai CVR Interactable kutsuu skriptiä. Tätä käsitellään sivulla [Skriptien kutsuminen Unity-tapahtumista](unity-events-rewiring.md).
 
-## Koodin suoritus serialisoinnin yhteydessä
+## Koodin suoritus serialisoinnin yhteydessä [#running-code-around-serialization]
 
 Serialisoinnin yhteydessä voi käyttää kahta tapahtumaa. `OnBeforeSerialize` suoritetaan Unity-editorissa koonnin aikana juuri ennen arvojen lukemista. Siinä voi laskea koottavaan sisältöön tallennettavia tietoja. `OnAfterDeserialize` suoritetaan pelissä heti arvojen asettamisen jälkeen ja ennen metodia `Awake`. Poikkeus metodissa `OnAfterDeserialize` pysäyttää koko moduulin, joten pidä metodi yksinkertaisena.
 
@@ -126,11 +126,11 @@ public partial class BuildTimeTable : WasmBehaviour
 }
 ```
 
-## Inspectorin attribuutit
+## Inspectorin attribuutit [#inspector-attributes]
 
 Moduuli tuntee seuraavat Unityn attribuutit, joten niitä voi käyttää kentissä: `[SerializeField]`, `[HideInInspector]`, `[Header]`, `[Space]`, `[Tooltip]`, `[Range]`, `[ColorUsage]`. Luokissa voi käyttää attribuutteja `[RequireComponent]` ja `[DefaultExecutionOrder]` (jälkimmäinen kääntyy, mutta sillä ei ole vaikutusta, katso [Suoritusjärjestys](events.md#execution-order)). Muut Unityn attribuutit, kuten `[TextArea]`, `[Min]`, `[ContextMenu]` ja `[FormerlySerializedAs]`, kääntyvät Unityssa, mutta WASM-koonti epäonnistuu virheeseen `CS0246`. Rajaa ne ehdolla `#if !CVR_SCRIPTING_ENVIRONMENT` editoriin, jos niitä tarvitaan siellä (katso [WASM-skriptin kirjoittaminen](authoring.md#compile-defines)).
 
-## Tallentamatta jäävät tiedot
+## Tallentamatta jäävät tiedot [#what-is-not-saved]
 
 | Tieto | Mitä tapahtuu? |
 | --- | --- |
@@ -140,6 +140,6 @@ Moduuli tuntee seuraavat Unityn attribuutit, joten niitä voi käyttää kentiss
 | `static`-kentät | Yhteisiä yhden sisällön kaikille skripteille. Ne nollataan sisällön jokaisella latauskerralla. |
 | Kentät, joiden tyyppiä ei tueta | Kentän alustimessa määritetty arvo. |
 
-## Aiheesta lisää
+## Aiheesta lisää [#related]
 
 [WASM-skriptin kirjoittaminen](authoring.md) kuvaa attribuuttien käyttöä skriptiä kirjoitettaessa, [Skriptin elinkaari](runtime-lifecycle.md) kertoo, milloin arvot asetetaan, ja [Tapahtumat](events.md) sisältää täydellisen tapahtumaluettelon.

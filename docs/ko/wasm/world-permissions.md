@@ -8,7 +8,7 @@ sourceHash: "6c3a99053c37"
 
 월드 스크립트는 플레이어의 실제 사용자 ID, 할당량이 정해진 파일 저장소, 플레이어가 월드의 저장소 폴더에 넣은 파일 읽기 등의 선택적 권한을 요청할 수 있습니다. `WorldPermissions.Request`로 요청하면 플레이어가 퀵 메뉴의 권한 페이지에서 승인 여부를 결정하고, 스크립트는 `OnWorldPermissionsChanged`에서 응답을 받습니다. 월드 스크립트만 권한을 요청할 수 있으며 플레이어가 거부해도 월드는 계속 동작해야 합니다.
 
-## 권한별 기능
+## 권한별 기능 [#what-each-permission-unlocks]
 
 권한은 `WasmScripting.WorldPermissions` 클래스의 필드로 지정합니다. 아무 값도 설정하지 않고 `new WorldPermissions()`로 인스턴스를 만들면 다음 기본값을 갖습니다.
 
@@ -23,7 +23,7 @@ sourceHash: "6c3a99053c37"
 
 사용자 ID에 대한 권한 설정은 월드 자체의 스크립트에만 적용되는 것이 아닙니다. `Player.GetUserId()`는 현재 접속한 월드의 권한 설정에 따라 값을 반환하므로 월드에 해당 권한이 허용되면 같은 클라이언트의 프롭에서도 실제 ID를 얻을 수 있습니다.
 
-## 권한 요청
+## 권한 요청 [#asking]
 
 ```csharp
 public static void Request(WorldPermissions permissions);
@@ -94,7 +94,7 @@ public partial class AskOnce : WasmBehaviour
 }
 ```
 
-## 플레이어에게 표시되는 화면
+## 플레이어에게 표시되는 화면 [#what-the-player-sees]
 
 권한을 요청하면 퀵 메뉴가 열리고 "World Requesting Permissions"라는 제목의 대화 상자가 나타납니다. "This World is requesting certain permissions to function fully. Would you like to review and approve the requested permissions?"라는 메시지로 권한을 검토하고 승인할지 묻습니다. Review와 Ignore 버튼이 있습니다.
 
@@ -112,7 +112,7 @@ Ignore를 누르면 메뉴가 닫힙니다. 아무 설정도 저장되지 않고
 
 각 토글의 초기값은 요청 내용과 같지만 플레이어는 Apply를 누르기 전에 어느 토글이든 바꾸거나 슬라이더를 올리고 내릴 수 있습니다. 따라서 모든 권한을 허용할 수도 있고, 일부만 허용하거나(Read User Files 없이 파일 저장소만 허용하거나 요청보다 작은 할당량을 선택하는 경우) 모두 거부할 수도 있습니다. 스크립트는 모든 경우를 처리해야 합니다.
 
-## 스크립트의 응답 수신 시점
+## 스크립트의 응답 수신 시점 [#when-your-script-learns-the-answer]
 
 월드의 임의의 `WasmBehaviour`에 다음 형식 중 하나로 이벤트를 정의합니다.
 
@@ -127,17 +127,17 @@ void OnWorldPermissionsChanged(WorldPermissions granted);
 
 이 이벤트 안에서 예외를 직접 처리합니다. 대부분의 이벤트는 스크립트 밖으로 전파되는 예외를 처리하고 로그에 기록하지만 이 이벤트에서는 그렇게 하지 않습니다. 해당 스크립트에서 이벤트 호출이 중단되고 아직 차례가 오지 않은 스크립트는 이벤트를 받지 못합니다(`WorldPermissions.CurrentPermissions`에는 이미 새 설정이 들어 있습니다). 로그에는 원래 예외나 메시지 없이 `TrapException`만 표시됩니다. 스크립트는 계속 실행되며 이후 이벤트도 받지만, 플레이어가 Apply를 누른 뒤 이런 상황이 발생하면 월드를 다시 로드할 때까지 `Player.GetUserId()`는 이전 설정에 따라 값을 반환합니다.
 
-## 이후 권한 설정 변경 및 철회
+## 이후 권한 설정 변경 및 철회 [#changing-or-revoking-a-choice-later]
 
 플레이어는 언제든 권한 설정을 변경할 수 있습니다. 메인 메뉴에서 월드 상세 페이지를 열고 Permissions를 누르면 저장된 설정으로 동일한 페이지가 열립니다. 설정을 변경하면 Apply 버튼이 활성화됩니다. 현재 접속 중인 월드라면 스크립트에서 즉시 `OnWorldPermissionsChanged`를 받습니다.
 
 권한 철회도 포함됩니다. File Storage를 끄면 그 순간부터 모든 `FileStorage` 호출에서 다시 예외가 발생하므로 다음 저장이 실패할 때까지 기다리지 말고 이벤트 안에서 저장을 중단합니다.
 
-## 프롭과 아바타
+## 프롭과 아바타 [#props-and-avatars]
 
 프롭과 아바타에도 이 API가 있지만 실질적으로 활용할 수 있는 기능은 없습니다. `Request`는 컴파일되며 요청 창을 띄우거나 예외를 발생시키지 않고 반환합니다. 프롭은 `OnWorldPermissionsChanged`를 받지 않으므로 `CurrentPermissions`가 클래스의 기본값을 유지합니다. 다른 플레이어의 클라이언트에 로드된 아바타도 마찬가지입니다. 현재 게임 빌드에서는 착용자 자신의 클라이언트에서 월드의 `OnWorldPermissionsChanged`를 아바타에도 전달하므로 이때 `CurrentPermissions`에는 월드의 권한 설정이 반영됩니다. 그래도 아바타는 권한을 요청하거나 `FileStorage`를 사용할 수 없습니다. 여러 콘텐츠 유형에서 코드를 공유한다면 권한을 처리하는 부분을 `#if CVR_SCRIPTING_CONTEXT_WORLD`로 감쌉니다.
 
-## 테스트
+## 테스트 [#testing]
 
 게임은 월드 폴더의 `WasmPermissions.json`에 권한 설정을 저장합니다. 파일 저장소에서 사용하는 `LocalStorage` 폴더와 같은 위치에 있습니다.
 
@@ -155,7 +155,7 @@ void OnWorldPermissionsChanged(WorldPermissions granted);
 
 게임은 권한 요청 창에 관한 내용을 로그에 기록하지 않으므로 `Debug.Log("[Save] storage=" + p.FileStorageApiAllowed + " raw=" + p.FileStorageReadRawFiles + " limit=" + p.FileStorageStorageLimit)`과 같이 이벤트에서 받은 값을 로그에 남깁니다. 로그 위치는 [컴파일러 오류와 디버깅](errors-and-debugging.md#where-the-log-is)에 나와 있습니다.
 
-## 전체 예제
+## 전체 예제 [#complete-example]
 
 이 월드 스크립트는 월드에 다시 방문해도 음악 볼륨 설정을 유지합니다. 저장소 권한이 없어도 볼륨 조절은 동작하며 다음 방문 시 볼륨만 초기값으로 돌아갑니다. 그 이유는 텍스트 레이블로 플레이어에게 알려 줍니다. 저장소 권한이 있지만 Read User Files가 꺼져 있으면 현재 게임 빌드에서는 기존 저장 파일을 갱신할 수는 있어도 새 파일을 만들 수는 없으므로 해당 상태를 안내합니다. 플레이어가 저장소 권한을 허용하기 전에 선택한 볼륨도 유지하며 권한이 허용되면 저장합니다. 파일 쓰기에 실패해도(할당량이 너무 작거나 방금 저장소 권한이 철회된 경우) 로그에 기록하고 슬라이더는 계속 동작합니다.
 
@@ -294,6 +294,6 @@ public partial class MusicVolumeSave : WasmBehaviour
 
 UI Slider의 On Value Changed를 `SetVolume`에 연결하고 Inspector에서 음악을 재생하는 소스와 텍스트 레이블을 할당합니다. 위 테스트 절차에 따라 각 응답에서 슬라이더가 계속 동작하는지, 모든 권한을 허용했을 때만 다음 방문에 볼륨이 복원되는지 확인합니다.
 
-## 관련 문서
+## 관련 문서 [#related]
 
 [파일 저장소](file-storage.md)에서는 이 권한으로 사용할 수 있는 API와 할당량, 현재 게임 빌드 특유의 동작을 다룹니다. [권한](permissions.md)에서는 플레이어의 허용 여부와 관계없이 모든 스크립트에 적용되는 검사를 다룹니다. [네트워킹](networking.md)은 별도의 권한 없이 사용할 수 있습니다.

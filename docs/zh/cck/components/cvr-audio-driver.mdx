@@ -9,7 +9,7 @@ CVR Audio Driver 让一个 [AudioSource](https://docs.unity3d.com/ScriptReferenc
 
 <Badge text="已列入白名单（avatar、道具、世界）" variant="success" />
 
-## 字段
+## 字段 [#fields]
 
 | 名称 | 类型 | 默认值 | 说明 |
 |------|------|---------|-------------|
@@ -18,7 +18,7 @@ CVR Audio Driver 让一个 [AudioSource](https://docs.unity3d.com/ScriptReferenc
 | `selectedAudioClip` | `int` | `0` | 所选片段的索引。动画改变索引时，组件会切换到相应片段。在编辑器中通过 Inspector 修改索引时，效果相同。 |
 | `playOnSwitch` | `bool` | `true` | 切换选择后立即播放新片段。 |
 
-## 方法
+## 方法 [#methods]
 
 可通过 Unity 事件调用以下方法，例如 UI 按钮或 [CVR Interactable](cvr-interactable) 的 Method Call。在脚本版游戏中也可通过 Lua 调用。
 
@@ -32,7 +32,7 @@ CVR Audio Driver 让一个 [AudioSource](https://docs.unity3d.com/ScriptReferenc
 
 组件没有专门用于只选择片段而不播放的方法。要实现这一效果，可在 Inspector 中关闭 `playOnSwitch`，此时 `PlaySound(int index)` 仅选择片段，再通过 `PlaySound()` 播放。
 
-## 动画事件
+## 动画事件 [#animation-events]
 
 同一 GameObject 上的 Animator 所播放的动画片段，可以使用以下函数名添加动画事件。加载内容时，游戏会移除使用其他函数名的事件。
 
@@ -45,6 +45,6 @@ CVR Audio Driver 让一个 [AudioSource](https://docs.unity3d.com/ScriptReferenc
 
 该组件在每个玩家的客户端上独立运行。如果需要让所有玩家听到同一片段，可使用各客户端共享的值来驱动索引，例如已同步的 Animator 参数。如果某位玩家的内容过滤设置移除了 avatar 或道具的音频，该客户端上的组件就无法播放音频。
 
-## 相关组件
+## 相关组件 [#related]
 
 参见 [CVR Audio Material Parser](cvr-audio-material-parser) 和 [CVR Particle Sound](cvr-particle-sound)。

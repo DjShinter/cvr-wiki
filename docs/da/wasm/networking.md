@@ -8,7 +8,7 @@ sourceHash: "253f04f45663"
 
 Hver spiller i en instans kører sin egen kopi af dit script, og ændringer i scriptet deles ikke automatisk. `Networking.SendMessage` sender byte fra din kopi til det samme script på andre spilleres klienter, og `Networking.OnReceiveMessage` giver din kopi de data, andre sender. Du bestemmer, hvilke data der sendes, hvem der ejer de enkelte dele af tilstanden, og hvordan spillere, der kommer senere, får den aktuelle tilstand. API'et fungerer på samme måde i verdener, props og avatarer og kræver ingen tilladelse. For avatarer gælder dog en begrænsning, som beskrives under [Avatarscripts](#avatar-scripts).
 
-## API'et
+## API'et [#the-api]
 
 I spillet er medlemmerne statiske på `CVR.Networking`, og `SendType` ligger også i navnerummet `CVR`. I den udgave af API'et fra CCK, som Unity kompilerer dine scripts mod, ligger begge i `WasmScripting`. Sæt derfor `using CVR;` og `using WasmScripting;` øverst i et script, der kommunikerer over netværket, og undlad altid at angive det fulde navnerum ved brug af typerne.
 
@@ -44,7 +44,7 @@ public enum SendType { Unreliable, UnreliableSequenced, Reliable }
 
 Pak og udpak nyttedata med [BufferWriter og BufferReader](api/buffer-reader-writer.md). `BufferWriter.Position` angiver antallet af skrevne byte, mens `Length` angiver størrelsen på den bagvedliggende buffer, som normalt er større. Brug derfor `Position` til at måle beskedens størrelse.
 
-## Afsendelse og modtagelse
+## Afsendelse og modtagelse [#sending-and-receiving]
 
 Tilmeld hændelsesmetoden i `Start`, fjern tilmeldingen i `OnDestroy`, og indled hver besked med en mærkebyte, så modtageren ved, hvilke data der følger:
 
@@ -77,7 +77,7 @@ void OnMessage(Player sender, Span<byte> message)
 
 Det span, der modtages som `message`, er kun gyldigt, mens hændelsesmetoden kører, fordi spillet frigiver den bagvedliggende hukommelse, når metoden returnerer. Læs de nødvendige data med det samme, eller gem en kopi med `message.ToArray()`. Hvis hændelsesmetoden kaster en undtagelse, fanger spillet den og skriver den til loggen. De øvrige hændelsesmetoder for den pågældende besked springes over. Spillet kasserer en besked fra en spiller, som klienten endnu ikke kender, før beskeden når scriptet.
 
-## Modtagere
+## Modtagere [#who-receives-a-message]
 
 En besked sendes til det samme indhold på de andre klienter i instansen. For en verden er det verdenens script, og for en prop er det kopierne af den ene spawnede prop. Hvis samme prop spawnes to gange, holdes de to instanser adskilt og modtager ikke hinandens beskeder.
 
@@ -90,7 +90,7 @@ En klient, hvor indholdsfilteret Scripts har fjernet dit avatar- eller propscrip
 
 Din egen kopi får kun beskeden, hvis du angiver `loopback: true`. Med loopback kaldes din hændelsesmetode med det samme inde i `SendMessage` med `LocalPlayer.PlayerObject` som afsender. Det sker, selv hvis beskeden kasseres for alle andre.
 
-## Pålidelig og upålidelig levering
+## Pålidelig og upålidelig levering [#reliable-or-unreliable]
 
 | `SendType` | Levering i det nuværende klientbuild |
 | --- | --- |
@@ -100,7 +100,7 @@ Din egen kopi får kun beskeden, hvis du angiver `loopback: true`. Med loopback 
 
 Hvis rækkefølgen har betydning ved upålidelig levering, så medtag en tæller i hver besked, og ignorér data, der er ældre end dem, du allerede har.
 
-## Størrelsesgrænser og afsendelseshastighed
+## Størrelsesgrænser og afsendelseshastighed [#size-and-rate-limits]
 
 Budgettet tilhører hver enkelt indlæst kopi af indholdet. Verdenen, hver spawnet prop og hver avatar har sit eget budget.
 
@@ -115,19 +115,19 @@ Beskederne i køen beholder deres rækkefølge, så en ophobning af hyppige opda
 
 Hold hyppige beskeder små, og brug upålidelig levering til dem. Send tilstanden, når den ændrer sig, frem for i hvert billede, og del alt på over ca. 8 KB op i nummererede dele, som modtageren samler igen.
 
-## Samling og afsendelse af beskeder
+## Samling og afsendelse af beskeder [#batching-and-flushing]
 
 `SendMessage` lægger kun en besked i kø. Én gang pr. netværkstrin (40 gange i sekundet, medmindre instansen kører med en anden frekvens) sender spillet beskederne i køen. Beskeder, der ligger lige efter hinanden og har samme leveringsmåde og modtagere, samles i grupper på op til ca. 8 KB. Hver besked tilføjer 4 byte, og hver gruppe tilføjer 11 byte til den samlede størrelse. Disse byte tæller med i budgettet.
 
 Hver gruppe beskeder adresseres til det samme indhold på de andre klienter ud fra navnet på indholdets rodobjekt. Verdener og props har samme rodobjektnavn på alle klienter, så deres kopier finder hinanden.
 
-### Avatarscripts
+### Avatarscripts [#avatar-scripts]
 
 Kopier af en avatar finder ikke hinanden på denne måde i det nuværende klientbuild. En avatar ligger under spillerobjektet for den spiller, der bruger avataren. På de andre klienter er objektet opkaldt efter spillerens bruger-id, mens spillerens egen klient kalder det `_PLAYERLOCAL`. Spillerens egen kopi af avataren får derfor en anden adresse end alle de øvrige kopier. Beskeder, som spillerens egen avatar sender, når aldrig frem til de øvrige kopier, og beskeder til spillerens egen kopi kommer aldrig frem. Kopier på klienterne hos to andre spillere, der ser avataren, har samme adresse og kan sende til hinanden.
 
 Alle klienter giver deres eget spillerobjekt det samme navn, så beskederne fra spillerens egen kopi når alligevel frem et sted. På hver anden klient leveres de til avataren, som den pågældende spiller bruger, hvis den har scripts, også hvis det er en anden avatar. Et avatarscript, der er tilmeldt `OnReceiveMessage`, kan derfor modtage beskeder fra andre spilleres avatarer. Indled alle avatarbeskeder med et mærke, som kun din avatar bruger, kontrollér længden, og ignorér alt, du ikke genkender. Hvis din avatar har brug for logik med netværkssynkronisering, så læg den i en prop, som avataren spawner, som i eksemplet [Skift tilbehør](/wasm/examples/avatar/accessory-toggle/).
 
-## Modeller for styring
+## Modeller for styring [#authority-patterns]
 
 Den enkleste måde at håndtere fælles tilstand på er at lade én styrende spiller skrive tilstanden, mens alle andre kun læser den. I en verden ville instansejeren være det oplagte valg, men `Networking.GetInstanceOwner()` returnerer et objekt, der ikke svarer til en rigtig spiller i det nuværende klientbuild. Derfor er `GetInstanceOwner() == LocalPlayer.PlayerObject` falsk på alle klienter. `OnInstanceOwnerChange` hjælper heller ikke, fordi hændelsen kun udløses ved ejerskifte, og scriptet ikke får oplyst, hvem ejeren er inden da.
 
@@ -166,13 +166,13 @@ Kontrollér `IsAuthority()` før hver skrivning, og lad modtageren kun acceptere
 
 To andre modeller passer bedre til visse typer tilstand. Når hver spiller kun skriver sin egen post (egne point eller sit eget sæde), er der ikke brug for en styrende spiller. Hver spiller sender sin egen værdi, og modtagerne accepterer kun en post fra den spiller, den tilhører. Når spillerne sender enkelthandlinger (f.eks. »tilføj et point«), så send dem med pålidelig levering til den styrende spiller, lad denne spiller udføre dem i den rækkefølge, de modtages, og sende resultatet tilbage. Det gør eksemplet sidst på siden.
 
-## Spillere, der kommer senere
+## Spillere, der kommer senere [#late-joiners]
 
 Ingen tidligere beskeder sendes igen. En klient, der kommer ind i instansen, eller en kopi af en prop, der indlæses senere, får kun de beskeder, som sendes efter indlæsningen. Beskeder til indhold, klienten endnu ikke har indlæst, kasseres. Derfor skal nogen sende den aktuelle tilstand, når en ny spiller kommer til.
 
 I en verden gør den styrende spiller det i `OnPlayerJoined`, som kører på alle klienter, der allerede er i instansen, når en ny spiller kommer til, som vist i hjælpefunktionen ovenfor. På den nye spillers klient indlæses kopien af en prop ofte lidt efter, at spilleren er kommet ind, og går derfor glip af beskeden. Lad i stedet den nye kopi selv anmode om tilstanden. Send en anmodning fra `Start` til spilleren, der spawnede proppen, og lad denne spiller svare afsenderen. Eksemplet med en prop nedenfor viser det.
 
-## Kontrol af modtagne data
+## Kontrol af modtagne data [#checking-what-you-receive]
 
 Alle i instansen, som har indholdet indlæst, kan sende vilkårlige byte til det. Kontrollér derfor alle beskeder som input til dit script.
 
@@ -183,13 +183,13 @@ Alle i instansen, som har indholdet indlæst, kan sende vilkårlige byte til det
 | Hver enkelt værdi | Begræns tal til det interval, du bruger, og afvis indekser uden for dine arrays. Allokér ikke arrays eller strenge ud fra et antal angivet i beskeden uden at sætte en grænse. |
 | Hvad beskeden må gøre | Lad aldrig en besked give adgang til noget, som du ellers ikke ville give afsenderen adgang til. |
 
-## Test
+## Test [#testing]
 
 En verden, der køres med Build & Test, kører offline. Spillet afbryder din forbindelse inden indlæsningen og placerer dig i en lokal testinstans (i instansens oplysninger står der "You are currently in a local test instance."). Andre spillere kan derfor ikke komme ind, og ingen af de beskeder, du sender, forlader din klient. Test i stedet netværket i den uploadede verden.
 
 Brug to klienter i samme instans med en anden konto på den anden klient. Skriv hver afsendelse og modtagelse til loggen sammen med afsenderens netværks-id (`sender.GetNetworkId()`). Test derefter de situationer, der kan give fejl i netværkssynkroniserede scripts. En spiller kommer til, efter at tilstanden er ændret, den styrende spiller forlader instansen, en prop er spawnet før den anden klient kom ind, og for avatarscripts, om kopien hos spilleren, der bruger avataren, overhovedet deltager i kommunikationen.
 
-## Eksempler
+## Eksempler [#examples]
 
 Dette verdensscript vedligeholder ét fælles pointtal. Alle spillere kan trykke på knappen. Den styrende spiller udfører ændringen, sender det nye pointtal til alle, giver nye spillere den aktuelle tilstand og overdrager styringen, når spilleren forlader instansen.
 
@@ -390,6 +390,6 @@ public partial class PropVariant : WasmBehaviour
 
 Eksemplerne [Netværkssynkroniseret tæller](examples/06-networked-counter.md), [Turbaseret spil](examples/world/turn-based.md), [Rollespil over netværket](examples/world/networked-rpg.md) og [Terningekast](examples/prop/dice-roller.md) bruger de samme modeller i større scripts.
 
-## Relaterede sider
+## Relaterede sider [#related]
 
 [BufferWriter og BufferReader](api/buffer-reader-writer.md) gennemgår pakning af data. [Hændelser](events.md) beskriver `OnPlayerJoined` og `OnPlayerLeft`, [Scriptudvikling til props](prop-scripting.md) beskriver spilleren, der spawnede proppen, og proppens øvrige kopier, og [Grænser](limits.md) samler alle budgetterne.

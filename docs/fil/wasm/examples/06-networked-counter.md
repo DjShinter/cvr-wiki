@@ -8,11 +8,11 @@ sourceHash: "23ef4113ad82"
 
 Ginagamit sa halimbawang ito ang Counter para sa mga pag-click at ibinabahagi ang value nito sa lahat ng nasa instance. Isang manlalaro na may awtoridad ang nagbabago ng `count` at nagpapadala nito sa lahat. Inilalapat ng lahat ng iba pang client ang mga update na natatanggap mula sa manlalarong iyon. Ginagamit dito ang `Networking.SendMessage`, `Networking.OnReceiveMessage`, `BufferWriter` at `BufferReader`, pati ang paglipat ng awtoridad kapag umalis ang manlalarong may awtoridad. Para sa world ang halimbawa.
 
-## Pag-set up ng scene
+## Pag-set up ng scene [#scene-setup]
 
 Sundin ang pag-set up ng scene sa [02: Counter para sa mga pag-click](02-click-counter.md), na may Canvas na nasa world space, isa o dalawang Button at isang `TextMeshProUGUI` para ipakita ang bilang. Idagdag ang component na `NetworkedCounter` bilang kapalit ng `ClickCounter`. I-drag ang label sa `Display` at ikonekta ang mga button sa `OnClicked` at `OnResetClicked`.
 
-## Code ng script
+## Code ng script [#code]
 
 Para sa world ang script na ito. Gumagana rin ito sa prop.
 
@@ -125,7 +125,7 @@ public partial class NetworkedCounter : WasmBehaviour
 
 Maaari rin itong i-download bilang [/assets/examples/06_NetworkedCounter.cs](/assets/examples/06_NetworkedCounter.cs).
 
-## Modelo ng awtoridad
+## Modelo ng awtoridad [#the-authority-pattern]
 
 Dalawang karaniwang bug sa mga script na gumagamit ng networking ang pagbabago ng state ng lahat ng client, na nauuwi sa magkakasalungat na update at magkakaibang state sa mga client, at ang pagtanggap ng ibang client ng mga update mula sa mga client na walang awtoridad.
 
@@ -138,7 +138,7 @@ Apat na bahagi ng code ang nakadepende sa modelong ito.
 3. Nakukuha ng mga bagong sali ang value. Tumatakbo ang `OnPlayerJoined` sa bawat client kapag may sumali (kasama ang sariling client ng bagong saling manlalaro), at ipinapadala ng may awtoridad ang kasalukuyang bilang upang matanggap ito ng bagong sali.
 4. Muling nagsi-sync ang bilang sa paglipat ng awtoridad. Tinatawag ng `OnPlayerLeft` ang `IsAuthority(player)` at ipinapasa bilang `ignore` ang umaalis na manlalaro, dahil maaaring nasa listahan pa rin ito habang tumatakbo ang event. Agad na ipinapadala ng client na nagkaroon ng awtoridad ang bilang nito upang iyon din ang maging value sa lahat ng client.
 
-## Pag-pack ng mensahe
+## Pag-pack ng mensahe [#packing-the-message]
 
 Binubuo ang mensahe ng isang byte na tag na sinusundan ng bilang.
 
@@ -150,19 +150,19 @@ Isinusulat ng `BufferWriter` ang mga primitive na value sa isang byte buffer na 
 
 Dahil sa byte na tag, puwedeng palawakin ang protocol nang hindi nasisira ang lumang code. Maaaring gamitin sa mga susunod na mensahe ang `MSG_RESET = 2`, `MSG_SNAPSHOT = 3` at iba pa, at binabalewala ng handler ang mga tag na hindi nito kilala.
 
-## Pagpili ng uri ng pagpapadala
+## Pagpili ng uri ng pagpapadala [#choosing-a-send-type]
 
 Hiwalay na event ang bawat pagpindot sa button, kaya ipinapasa ng script ang `SendType.Reliable` upang matiyak na matatanggap ng bawat client ang bawat update sa tamang pagkakasunod-sunod. Kapag walang ipinasa na argument, ginagamit ng `SendMessage` ang `SendType.Unreliable`. Para sa tuloy-tuloy na stream, gaya ng posisyon sa bawat frame, angkop ang `Unreliable` o `UnreliableSequenced`.
 
-## Mga limitasyon
+## Mga limitasyon [#limits]
 
 Iisa ang budget sa pagpapadala ng lahat ng script sa world o sa isang na-spawn na kopya ng prop. Humigit-kumulang 8 KB kada segundo ito, na may mga panandaliang pagtaas hanggang 32 KB. Itinatapon nang walang error ang mensaheng lampas sa 8113 byte. Hindi natatanggap ng nagpapadala ang sarili nitong mensahe maliban kung ipinasa ang `loopback: true`. Nakalista sa [Networking](../networking.md) ang mga limitasyon at patakaran sa pagtukoy ng tatanggap.
 
-## Mga sinusuportahang uri ng content
+## Mga sinusuportahang uri ng content [#where-it-works]
 
 Parehong magagamit ng world at prop ang `Networking`. Sa prop, nakikipagpalitan ng mensahe ang bawat kopya ng parehong na-spawn na prop sa iba pang kopya. Sa avatar, hindi kailanman nakakarating sa ibang manlalaro ang mga mensahe ng gumagamit ng avatar sa kasalukuyang build ng laro ([Mga halimbawa sa context ng avatar](avatar/index.md)).
 
-## Pagsubok sa script
+## Pagsubok sa script [#test-it]
 
 Sa sariling client lamang nilo-load ng Build & Test ang world, kaya i-upload ang world at sumali sa iisang instance mula sa dalawang client (gamit ang isa pang manlalaro o pangalawang account).
 
@@ -172,7 +172,7 @@ Sa sariling client lamang nilo-load ng Build & Test ang world, kaya i-upload ang
 
 Kung magkaiba ang value sa mga label, suriin ang log ng laro ng bawat client ([Mga log ng laro](/logs/)) kung may mga exception sa `HandleMessage`.
 
-## Mga opsyon sa pagpapalawak ng halimbawa
+## Mga opsyon sa pagpapalawak ng halimbawa [#extending-it]
 
 Kung may sariling counter ang bawat manlalaro, hindi na kailangan ng awtoridad. Gumamit ng `Dictionary<short, int>` na may key mula sa `Player.GetNetworkId()` at hayaang magpadala ang bawat manlalaro ng sariling value.
 

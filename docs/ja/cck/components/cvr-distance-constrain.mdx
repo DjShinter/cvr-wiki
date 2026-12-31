@@ -12,7 +12,7 @@ CVR Distance Constrain は、対象の Transform からゲームオブジェク�
 
 Add Component メニューの表示名は ChilloutVR/CVR Distance Constraint ですが、コンポーネント名は以前のつづりである `Constrain` のままです。
 
-## フィールド
+## フィールド [#fields]
 
 | 名前 | 型 | 既定値 | 説明 |
 |---------------|-------------|---------|------------------------------------------------------------|
@@ -22,7 +22,7 @@ Add Component メニューの表示名は ChilloutVR/CVR Distance Constraint で
 
 エディターの Inspector には対象までの現在の距離が Current Distance として表示されるので、オブジェクトを動かしながら適切な値を探せます。
 
-## 動作
+## 動作 [#behaviour]
 
 ゲーム内ではコンポーネントが有効な間、オブジェクトは設定した距離の範囲内に保たれます。コンポーネントを無効にすると、自由に移動できるようになります。
 
@@ -36,10 +36,10 @@ Add Component メニューの表示名は ChilloutVR/CVR Distance Constraint で
 Transform を直接移動するコンポーネントなので、Rigidbody など物理演算で動くオブジェクトとの相性がよくありません。アニメーションで移動するオブジェクトや、親に追従して移動するオブジェクトに使います。
 :::
 
-## ギズモ
+## ギズモ [#gizmos]
 
 オブジェクトを選択すると、対象からオブジェクトへ向かう線が表示されます。`minDistance` までは赤、その先の `maxDistance` までの許容範囲は緑で、上限を設けていない場合は長い緑のレイになります。`maxDistance` が 0 以外で `minDistance` より小さい場合は何も描画されません。
 
-## 関連ページ
+## 関連ページ [#related]
 
 [CVR Distance LOD](cvr-distance-lod) と [CVR Movement Parent](cvr-movement-parent) も参照できます。

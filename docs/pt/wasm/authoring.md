@@ -8,7 +8,7 @@ sourceHash: "9c23dab2c3fb"
 
 Um script WASM é uma classe C# que herda de `WasmBehaviour` e funciona como componente de um objeto dentro de um mundo, prop ou avatar. A escrita do script segue o padrão de um `MonoBehaviour` do Unity, com algumas regras decorrentes da compilação para um módulo isolado em uma sandbox. Esta página apresenta essas regras e os padrões de comunicação entre scripts.
 
-## Criação de um comportamento WASM
+## Criação de um comportamento WASM [#create-a-behaviour]
 
 Na janela Project, selecione Create > CVR Wasm Behavior (C#). O Unity cria `NewWasmBehavior.cs` a partir deste modelo e atribui à classe o mesmo nome do arquivo:
 
@@ -34,7 +34,7 @@ public partial class NewWasmBehavior : WasmBehaviour
 
 Adicione o script como componente a qualquer objeto do conteúdo e gere a build. O CCK localiza automaticamente todos os componentes de script do conteúdo, inclusive os que estão em objetos inativos, sem necessidade de configuração adicional. O CCK Wasm Project Descriptor é opcional e serve apenas para definir configurações de build (consulte [Pipeline de build](build-pipeline.md#project-descriptor)).
 
-## Regras para classes de scripts
+## Regras para classes de scripts [#rules-for-script-classes]
 
 | Regra | O que acontece se a regra não for seguida |
 | --- | --- |
@@ -48,7 +48,7 @@ Adicione o script como componente a qualquer objeto do conteúdo e gere a build.
 
 É possível usar classes base abstratas, desde que as classes adicionadas aos objetos sejam concretas. Também é possível usar um namespace com escopo de arquivo.
 
-## Comunicação entre scripts
+## Comunicação entre scripts [#how-scripts-work-together]
 
 Todos os scripts de um mesmo conteúdo são executados no mesmo módulo e interagem como os scripts do Unity. Um campo cujo tipo é uma classe de script aparece no Inspector e chega ao jogo como referência ao objeto do outro script. `GetComponent<T>()`, `GetComponentInChildren<T>()`, `GetComponentInParent<T>()` e suas versões no plural localizam os scripts do mesmo conteúdo pela classe. Os campos `static` são compartilhados entre todos os scripts do conteúdo. Chamar um método de outro script é uma chamada C# comum, sem custo adicional.
 
@@ -96,7 +96,7 @@ public partial class Target : WasmBehaviour
 
 `[ExternallyVisible]` permite que um botão da interface ou um CVR Interactable chame `Hit` (consulte [Chamadas a scripts por eventos do Unity](unity-events-rewiring.md)). Scripts de outros conteúdos ficam fora do alcance. Um prop não consegue localizar nem chamar um script de mundo. Para se comunicar com as cópias do conteúdo em outros clientes, envie uma mensagem pela API de [Rede](networking.md).
 
-## Adição de scripts em tempo de execução
+## Adição de scripts em tempo de execução [#adding-scripts-at-run-time]
 
 `AddComponent<T>()` com uma classe de script personalizada compila e funciona no modo de teste do CCK dentro do editor, mas na build atual do jogo lança uma exceção em scripts de mundos e props. Adicione o script ao objeto no Unity com a caixa de seleção do componente desmarcada, configure os campos por código e ative-o com `enabled = true`. `OnEnable` é executado nesse momento, e `Start` é executado antes do próximo `Update` do componente. Estes dois scripts funcionam em mundos e props:
 
@@ -136,7 +136,7 @@ public partial class Spinner : WasmBehaviour
 
 A adição de componentes do Unity, como um `Light`, é exclusiva de mundos (consulte [Chamadas exclusivas de scripts de mundos](architecture.md#what-only-world-scripts-can-call)). Na build atual do jogo, scripts de avatares não podem adicionar nenhum componente.
 
-## Símbolos de compilação
+## Símbolos de compilação [#compile-defines]
 
 A build define exatamente um símbolo correspondente ao tipo de conteúdo, o que permite excluir código que não se aplica:
 
@@ -178,7 +178,7 @@ public partial class Lamp : WasmBehaviour
 }
 ```
 
-## Recursos indisponíveis
+## Recursos indisponíveis [#what-is-not-available]
 
 | Recurso indisponível | Alternativa |
 | --- | --- |
@@ -192,10 +192,10 @@ public partial class Lamp : WasmBehaviour
 | Scripts em assets de prefab fora da cena | Coloque o objeto na cena ou no prop, inativo se necessário, e copie-o com `Instantiate` (somente em mundos). |
 | Um `Animator` que anima campos do script | Controle os valores por código ou leia os parâmetros do Animator. |
 
-## Verificações antes da build
+## Verificações antes da build [#before-you-build]
 
 Verifique se todas as classes adicionadas a objetos herdam de `WasmBehaviour` e são declaradas como `partial`, se as chamadas exclusivas de mundos nos scripts compartilhados estão dentro de `#if CVR_SCRIPTING_CONTEXT_WORLD` e se cada método chamado por um botão tem `[ExternallyVisible]`. O [Validador de scripts](validator.mdx) verifica se um script atende a essas regras antes de iniciar uma build no Unity.
 
-## Tópicos relacionados
+## Tópicos relacionados [#related]
 
 [Eventos](events.md) lista todos os eventos e suas assinaturas. [Serialização](serialization.md) indica quais campos chegam ao jogo, [Acesso dos scripts](permissions.md) explica por que uma chamada pode ser recusada e [Pipeline de build](build-pipeline.md) descreve o que acontece ao acionar a build.

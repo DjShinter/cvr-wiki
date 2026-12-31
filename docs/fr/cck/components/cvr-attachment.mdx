@@ -13,7 +13,7 @@ Les os et les trackers sont toujours ceux du joueur sur le client duquel `Attach
 
 Les points d’accrochage peuvent se trouver sur l’avatar local, sur un prop ou dans le monde. Le jeu retire ceux des avatars distants sur le client local : aucune fixation à ces points n’est donc possible. L’objet fixé suit sa cible en fin d’image, après l’IK et l’animation, pour se placer sur la pose définitive.
 
-## Champs
+## Champs [#fields]
 
 | Champ | Type | Description |
 |-------|------|-------------|
@@ -41,7 +41,7 @@ Lorsque plusieurs types sont sélectionnés, la priorité revient aux points d�
 
 Les os valides de `BoneType` sont `Hips`, `Spine`, `Chest`, `UpperChest`, `Neck`, `Head`, `LeftUpperLeg`, `LeftLowerLeg`, `LeftFoot`, `RightUpperLeg`, `RightLowerLeg`, `RightFoot`, `LeftShoulder`, `LeftArm`, `LeftForearm`, `LeftHand`, `RightShoulder`, `RightArm`, `RightForearm`, `RightHand` et `Root` (le Transform racine de l’avatar).
 
-## Fixation et détachement
+## Fixation et détachement [#attaching-and-releasing]
 
 Appelez `Attach()` et `DeAttach()` depuis un événement Unity (une action Method Call d’un composant [CVR Interactable](cvr-interactable) ou un bouton d’interface), ou depuis des événements d’animation portant les noms de fonctions `Attach` et `DeAttach` dans un clip lu par un Animator du même GameObject. `Attach()` cherche une cible lors de la prochaine mise à jour et ne fait rien si aucune n’est à portée.
 
@@ -53,6 +53,6 @@ Dans la version avec scripts, un script Lua peut appeler `IsAttached()` et `DeAt
 
 Au chargement du contenu, On Attach et On DeAttach ne conservent que les appels autorisés par le jeu (voir [Composants autorisés](/cck/allowed-components)).
 
-## Composants associés
+## Composants associés [#related]
 
 Voir [CVR Pickup Object](cvr-pickup-object), [CVR Avatar](cvr-avatar) et [CVR Snapping Point](cvr-snapping-point).

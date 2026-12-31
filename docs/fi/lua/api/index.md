@@ -7,7 +7,7 @@ sourceHash: "528b7858f4f3"
 
 Rajapintaviite kattaa kaikki ChilloutVR:n Lua-skriptin käytettävissä olevat kutsut. Tutustu ensin sivuun [Globaalit muuttujat ja funktiot](./globals), jossa kuvataan skriptin käytettävissä olevat toiminnot ilman `require`-kutsua. Sivulla [Tapahtumat](./events) kerrotaan, mitä skriptin funktioita peli kutsuu. Jos kutsu aiheuttaa virheen ja skripti pysähtyy, syy selviää yleensä sivulta [Konteksti ja käyttöoikeudet](./context-and-permissions).
 
-## Skriptin perusteet
+## Skriptin perusteet [#script-basics]
 
 | Sivu | Sisältö |
 | --- | --- |
@@ -16,7 +16,7 @@ Rajapintaviite kattaa kaikki ChilloutVR:n Lua-skriptin käytettävissä olevat k
 | [Lua-skriptin komponentti](./lua-behaviour) | Globaali `Script`-muuttuja ja muiden skriptien funktioiden kutsuminen. |
 | [Konteksti ja käyttöoikeudet](./context-and-permissions) | Ketkä pelaajat suorittavat skriptin, mitä skripti saa muuttaa, vain omistajalle sallitut kutsut ja käyttöoikeusvirheet. |
 
-## Pelin rajapinnat
+## Pelin rajapinnat [#game-apis]
 
 | Sivu | Sisältö |
 | --- | --- |
@@ -28,7 +28,7 @@ Rajapintaviite kattaa kaikki ChilloutVR:n Lua-skriptin käytettävissä olevat k
 | [DebugAPI](./debug-api) | Ajonaikaiset gizmot. |
 | [Tallennus](./storage) | Paikallinen pysyvä tallennus. |
 
-## Sidonnat
+## Sidonnat [#bindings]
 
 | Sivu | Sisältö |
 | --- | --- |

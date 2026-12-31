@@ -12,7 +12,7 @@ Alt i denne delen tar utgangspunkt i CCK 4.0.3-Preview.2-WASM (WASM-modul 0.0.86
 
 > Status: WASM-innhold kan allerede kjøres på public-scripting, som følger den stabile utgivelsen, og på public-nightly. WASM-versjonen av CCK som bygger innholdet, er fortsatt under lukket testing. Planen er at WASM skal erstatte Lua-skripting i CVR, og både API-et og verktøykjeden endrer seg fortsatt mellom CCK-utgivelsene.
 
-## Verdensskript, propskript og avatarskript
+## Verdensskript, propskript og avatarskript [#world-prop-and-avatar-scripts]
 
 | | Verden | Prop | Avatar |
 | --- | --- | --- | --- |
@@ -30,7 +30,7 @@ Kall som er forbeholdt verdener, kan kompileres og lastes inn i propper og avata
 
 Hvis du skal skrive et propskript, begynn med [veiledningen i propskripting](/wasm/prop-scripting/). Den dekker hvilke kall som fungerer i propper, hvordan du sikter og utfører en raycast fra spillerens synspunkt, hvordan du registrerer klikk, og hvilke kall som er uten virkning og heller ikke gir feilmelding.
 
-## API-tilgang før skriptskriving
+## API-tilgang før skriptskriving [#before-you-write-code]
 
 Begrensningene i Unity-API-et gir to typer feil. Hvis et medlem mangler i CCK-modulen, mislykkes byggingen, vanligvis med `CS1061`, `CS0117`, `CS0103` eller `CS0246`. Hvis medlemmet kan kompileres, men ikke fungerer for innholdstypen du jobber med, som et kall forbeholdt verdener i en prop, gir kallet ingen feilmelding. Det returnerer `0`, `false`, en nullvektor, `null` eller en objektreferanse som ikke er `null`, men gir feil første gang du bruker den. Spillet logger ingen feil i disse tilfellene. Sjekk siden for hvert medlem i [typereferansen](/wasm/api/types/) eller [bindingsoversikten](/wasm/api/bindings-surface/) før du tar det i bruk. Tabellen viser hva innholdsskapere og KI-assistenter oftest tar feil av.
 
@@ -51,17 +51,17 @@ Begrensningene i Unity-API-et gir to typer feil. Hvis et medlem mangler i CCK-mo
 | Kan en verden lagre filer? | Ja, med `FileStorage` når spilleren har gitt tillatelsen `FileStorageApiAllowed`. I gjeldende spillbuild krever filoppretting også `FileStorageReadRawFiles`. Problemet viser seg ikke i testmodus i Unity-editoren, som bruker nyere lagringskode. Se [Fillagring](/wasm/file-storage/#differences-in-the-current-game-build). |
 | Mottar spillere som blir med senere, tidligere nettverksmeldinger? | Nei. Be klienten som har ansvaret, om gjeldende tilstand i `Start`. Se [Nettverk](/wasm/networking/). |
 
-## Sider i ren tekst
+## Sider i ren tekst [#reading-these-pages-as-plain-text]
 
 Hver side har en Markdown-kopi på samme adresse med `.md` lagt til, for eksempel https://cvr.wiki/wasm/events.md eller https://cvr.wiki/wasm/prop-scripting.md. En forespørsel til den vanlige adressen med `Accept: text/markdown` gir samme kopi. På https://cvr.wiki/llms.txt ligger en oversikt over alle sidene, mens https://cvr.wiki/wasm/llms-full.txt og https://cvr.wiki/wasm/api/llms-full.txt samler hver sin del i én fil. Tekstversjonene er nyttige når et verktøy bare gir et sammendrag av den viste siden eller utelater kodeblokkene.
 
-## Veiledninger og referanser
+## Veiledninger og referanser [#how-this-section-is-organized]
 
-### Første skript
+### Første skript [#start-here]
 
 [Hurtigstart](/wasm/quickstart/) viser hvordan du får et «Hello, world!»-skript til å kjøre på noen minutter. Hvis du vil ha hjelp av et KI-verktøy, les [Skriptskriving med KI](/wasm/ai-assisted-authoring/) og bruk [instruksjonsbyggeren](/wasm/prompt-builder/).
 
-### Begreper
+### Begreper [#concepts]
 
 | Side | Innhold |
 | --- | --- |
@@ -78,19 +78,19 @@ Hver side har en Markdown-kopi på samme adresse med `.md` lagt til, for eksempe
 
 Hvis noe går galt, kan du slå opp i [Feilsøking](/wasm/troubleshooting/) og [Kompileringsfeil og feilsøking](/wasm/errors-and-debugging/) eller bruke [validatoren](/wasm/validator/). Hvis du har erfaring fra VRChat, les [oversikten for UdonSharp-brukere](/wasm/udonsharp-mapping/).
 
-### Byggeprosess
+### Byggeprosess [#build]
 
 [Bygging](/wasm/build-pipeline/) forklarer hva som skjer når du trykker på Build & Test eller Build & Upload, hva som installeres første gang du bygger, hvordan du leser byggefeil, og innstillingene i prosjektbeskrivelsen.
 
-### Inn- og utdata
+### Inn- og utdata [#io]
 
 [Nettverk](/wasm/networking/) forklarer `SendType`, samling av meldinger i puljer, budsjetter og testkall. [Fillagring](/wasm/file-storage/) beskriver filene som hører til hver verden, og lagringskvoten som gjelder for dem.
 
-### Ytelse
+### Ytelse [#performance]
 
 [Ytelse](/wasm/performance/) handler om hva kall til spillet koster, hvordan du kan mellomlagre verdier og samle arbeidet i puljer, og hvordan du begrenser antallet minnetildelinger.
 
-### API-referanse
+### API-referanse [#api-reference]
 
 Begynn med [API-oversikten](/wasm/api/).
 
@@ -102,6 +102,6 @@ Begynn med [API-oversikten](/wasm/api/).
 | [Tilgjengelige UnityEngine-kall](/wasm/api/unity-surface/) | Hvilke Unity-medlemmer som har bindinger, og hvilke som er forbeholdt verdener. |
 | [Utilgjengelige API-er](/wasm/api/not-exposed/) | API-er som sandkassen ikke tilbyr, og hvilke alternativer du kan bruke. |
 
-### Eksempler
+### Eksempler [#examples]
 
 [Eksempeloversikten](/wasm/examples/) samler kontekstpakker for [avatarer](/wasm/examples/avatar/), [propper](/wasm/examples/prop/) og [verdener](/wasm/examples/world/) sammen med [porteringer fra UdonSharp](/wasm/examples/ports/). Under [Eksempler fra fellesskapet](/wasm/community-examples/) finner du skript som andre innholdsskapere har skrevet.

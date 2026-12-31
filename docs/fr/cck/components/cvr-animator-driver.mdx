@@ -11,7 +11,7 @@ Le composant CVR Animator Driver transmet les valeurs de 16 emplacements de flot
 
 Dans l’Inspector, chaque entrée comporte un champ Animator, un champ Parameter qui permet de choisir un paramètre de son contrôleur d’animation et un champ Value qui correspond à l’emplacement à animer. La liste contient jusqu’à 16 entrées.
 
-## Champs
+## Champs [#fields]
 
 | Nom | Type | Description |
 |-------------------------|------------------|-------------|
@@ -20,7 +20,7 @@ Dans l’Inspector, chaque entrée comporte un champ Animator, un champ Paramete
 | `animatorParameters` | `List<string>` | Nom du paramètre de chaque emplacement. Une valeur `-none-` ou vide fait ignorer l’emplacement. La liste conserve la même longueur que `animators`. |
 | `animatorParameterType` | `List<int>` | Type du paramètre de chaque emplacement, renseigné par l’éditeur à partir du contrôleur cible : `0` Float, `1` Int (arrondi à l’entier le plus proche), `2` Bool (`value > 0.5`), `3` Trigger (activé lorsque `value > 0.5`). La valeur `-1` indique un emplacement invalide. |
 
-## Comportement
+## Comportement [#behaviour]
 
 Chaque emplacement écrit sa valeur dans le paramètre cible dès qu’elle change. Le composant vérifie cette valeur à chaque image et juste après qu’une animation a modifié les emplacements. À l’initialisation, chaque emplacement se comporte comme si la valeur `0` avait déjà été écrite. Un emplacement qui reste à `0` n’écrit donc rien, et un emplacement de type Trigger s’active à chaque changement vers une valeur supérieure à `0.5`.
 
@@ -28,6 +28,6 @@ Un emplacement est ignoré si son Animator est absent, désactivé ou sans contr
 
 Lorsque la cible est l’Animator de l’avatar local, la valeur suit les mêmes règles que toute modification de paramètre d’avatar : les paramètres en lecture seule (les paramètres de base du jeu décrits dans [Paramètres de l’Animator](/avatars/animator-parameters) et ceux pilotés par une courbe d’animation) restent inchangés, et les paramètres synchronisés sont transmis aux autres joueurs (voir [Écriture des paramètres](/avatars/parameter-setters)). Le composant écrit directement dans les autres Animator, y compris ceux des avatars distants affichés sur le client local, en laissant intacts les paramètres Float et Int pilotés par une courbe d’animation. Le composant fonctionne sur chaque client où le contenu est chargé, de sorte que chaque copie pilote ses propres Animator.
 
-## Composants associés
+## Composants associés [#related]
 
 Voir [CVR Parameter Stream](cvr-parameter-stream) et [CVR Texture Property Parser](cvr-texture-property-parser).

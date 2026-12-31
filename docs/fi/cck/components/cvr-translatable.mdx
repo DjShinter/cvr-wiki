@@ -13,13 +13,13 @@ CVR Translatable sisältää eri kieliversiot tekstistä, TextMeshPro-tekstistä
 Pelin sallittujen komponenttien luettelossa ei ole sääntöä komponentille `CVRTranslatable`, joten peli poistaa sen avatareista, propeista ja maailmoista niiden latautuessa. Tekstit, äänileikkeet ja objektit säilyvät editorissa määritetyn mukaisina. Komponentti on edelleen CCK:n valikossa eikä sitä ole merkitty vanhentuneeksi, mutta nykyisessä peliversiossa sillä ei ole vaikutusta.
 :::
 
-## Kentät
+## Kentät [#fields]
 
 | Nimi | Tyyppi | Kuvaus |
 |---|---|---|
 | `Translatables` | `List<ObjectTranslatable_t>` | Yksi merkintä käännettävää kohdetta kohti. |
 
-### ObjectTranslatable_t
+### ObjectTranslatable_t [#objecttranslatable_t]
 
 | Nimi | Tyyppi | Oletus | Kuvaus |
 |---|---|---|---|
@@ -32,7 +32,7 @@ Pelin sallittujen komponenttien luettelossa ei ole sääntöä komponentille `CV
 
 CCK sisältää tyypin `TextMeshPro` ja kentän `TmpText` vain, jos esikääntäjän määrittely `CCK_ADDIN_TRANSLATABLE_TMP` on asetettu.
 
-### Translation_t
+### Translation_t [#translation_t]
 
 | Nimi | Tyyppi | Oletus | Kuvaus |
 |---|---|---|---|

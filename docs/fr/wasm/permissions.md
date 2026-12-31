@@ -10,7 +10,7 @@ Un script peut lire la plupart des objets dont il obtient une référence. Il pe
 
 Ces règles sont indépendantes des [Autorisations de monde](world-permissions.md), que le joueur accorde dans une boîte de dialogue pour permettre au monde d’utiliser le stockage de fichiers, son identifiant utilisateur ou les requêtes web.
 
-## Récapitulatif des règles
+## Récapitulatif des règles [#the-rules-at-a-glance]
 
 | | Script de monde | Script de prop | Script d’avatar (version actuelle du jeu) |
 | --- | --- | --- | --- |
@@ -20,7 +20,7 @@ Ces règles sont indépendantes des [Autorisations de monde](world-permissions.m
 | `Prop.Destroy()`, seul appel réservé au propriétaire | Autorisé sur tous les clients | Uniquement sur le client du joueur qui a fait apparaître le prop | Jamais |
 | `WasmUtils.GetOwnerContext()` | `Any` | `Self` pour le joueur qui a fait apparaître le prop, `Other` sur les autres clients | `None` |
 
-## Contenu propre au script
+## Contenu propre au script [#what-counts-as-your-own-content]
 
 Pour un script de monde, tous les objets de la scène du monde font partie de son contenu. Les joueurs, leurs avatars, les props, les portails et les objets ajoutés par le jeu pour ses menus et ses systèmes restent en dehors de cette scène, même s’ils sont présents dans le monde. Un script de monde peut donc les lire, mais ne peut pas les modifier.
 
@@ -30,13 +30,13 @@ Les ressources assignées aux champs dans l’Inspector, comme les matériaux, l
 
 Le jeu détermine si un objet appartient au contenu du script dès que celui-ci en obtient une première référence. Ce résultat reste définitif, même si l’objet change ensuite de parent. `WasmUtils.GetScopeContext(obj)` renvoie ce résultat, à savoir `CVRScriptScopeContext.Self` pour les objets propres au script, `ExternalContent` pour les autres objets accessibles et `None` pour les ressources de type prefab.
 
-## Lecture et modification
+## Lecture et modification [#reading-and-changing]
 
 La plupart des accesseurs en lecture des objets Unity, comme `transform.position`, `renderer.enabled` ou `light.color`, fonctionnent sur les objets propres au script et sur tous les autres objets accessibles. Les accesseurs en écriture et les méthodes qui modifient un objet, comme l’affectation de `transform.position`, `SetActive`, `Destroy` ou `AudioSource.Play`, fonctionnent uniquement sur les objets propres au script. Certains membres obéissent à des règles particulières, détaillées sur leur page dans la [Référence des types](/wasm/api/types/).
 
 La plupart des méthodes et accesseurs en lecture de CVR (`Player`, `Avatar`, `AvatarPoint`, `Prop`, `Portal`, les accesseurs en lecture de `LocalPlayer.CharacterController`) ainsi que les appels à `Networking` ne procèdent à aucun contrôle. Certains appels CVR acceptent n’importe quelle cible, quel que soit son propriétaire. `LocalPlayer.Respawn()`, les méthodes de déplacement de `LocalPlayer.CharacterController`, `Portal.SetPosition` et `SetRotation`, ainsi que les méthodes de gestion des calques de collision de `Avatar` et `Prop` fonctionnent depuis les scripts de monde et de prop sur tous les clients. Un script de prop s’exécute sur tous les clients qui ont chargé le prop et autorisent ses scripts à s’exécuter (par défaut, le client du joueur qui a fait apparaître le prop et ceux de ses amis). Un appel à `LocalPlayer.CharacterController.MoveTo(...)` sans condition dans un prop déplace donc le joueur local sur chacun de ces clients. Exécutez ce type d’appel uniquement sur le client concerné, par exemple à la pression d’un bouton, qui déclenche l’action uniquement pour le joueur qui l’a pressé, ou après avoir vérifié `WasmUtils.GetOwnerContext()`.
 
-## Refus d’accès
+## Refus d’accès [#when-a-call-is-refused]
 
 Un appel refusé lève une exception. Le jeu inscrit d’abord le message suivant dans le journal.
 
@@ -59,7 +59,7 @@ Si le script n’intercepte pas l’exception, le reste du traitement de cet év
 
 Un appel indisponible pour le type de contenu, comme `FileStorage.WriteFile` ou l’affectation de `RenderSettings.fog` dans un prop, reste sans effet, sans exception ni message dans le journal. Si l’appel renvoie un résultat, celui-ci vaut la valeur par défaut. Vérifiez le type de contenu avant ces appels plutôt que leur résultat après coup.
 
-## Scripts d’avatar
+## Scripts d’avatar [#avatar-scripts]
 
 Dans la version actuelle du jeu, un script d’avatar s’exécute sans propriétaire sur tous les clients, y compris celui du joueur qui porte l’avatar. Aucun contrôle d’accès n’accepte ce contexte. Tout membre soumis à un contrôle lève donc une exception, ce qui concerne presque tous les membres Unity, même les accesseurs en lecture comme `transform.position` et `Time.deltaTime`, ainsi que `Player.GetUsername()`. Les lectures échouent avec le message `... requires Any owner context, this script runs as None.` et les modifications des objets de l’avatar échouent avec `... requires Self scope, the target object is ExternalContent.`, car les objets de l’avatar ne sont pas considérés comme le contenu propre au script. Le mode de test du CCK dans l’éditeur ne reproduit pas ce comportement. Un script d’avatar qui y fonctionne peut donc échouer en jeu.
 
@@ -92,9 +92,9 @@ public partial class AvatarReader : WasmBehaviour
 }
 ```
 
-## Exemples pratiques
+## Exemples pratiques [#worked-examples]
 
-### Déplacement des éléments d’un prop
+### Déplacement des éléments d’un prop [#a-prop-moving-its-own-parts]
 
 Un prop peut déplacer ses objets enfants et lire les autres objets. Ce script vérifie qu’un objet appartient au prop avant de le modifier et intercepte tout de même l’exception si la vérification se révèle erronée.
 
@@ -131,7 +131,7 @@ public partial class PropMover : WasmBehaviour
 }
 ```
 
-### Appels réservés au propriétaire
+### Appels réservés au propriétaire [#owner-only-calls]
 
 `Prop.Destroy()` est le seul appel réservé au propriétaire. Seule la copie du script de prop exécutée sur le client qui l’a fait apparaître, ou un script de monde, peut l’effectuer. Sur le client du joueur qui a fait apparaître le prop, l’appel supprime le prop pour tout le monde. Sur tout autre client, par exemple lorsqu’un script de monde réagit à la pression d’un bouton par un joueur, il masque uniquement le prop sur ce client. Vérifiez d’abord le propriétaire pour éviter une exception sur les autres clients.
 
@@ -153,7 +153,7 @@ public partial class PropCleaner : WasmBehaviour
 }
 ```
 
-### Lecture des joueurs et déplacement des objets d’un monde
+### Lecture des joueurs et déplacement des objets d’un monde [#a-world-reading-players-and-moving-its-own-objects]
 
 Un script de monde peut lire les données de tous les joueurs et déplacer uniquement les objets du monde. Celui-ci dirige une flèche vers le joueur qui se trouve le plus haut.
 
@@ -195,7 +195,7 @@ public partial class PlayerTracker : WasmBehaviour
 }
 ```
 
-## Dépannage
+## Dépannage [#rules-of-thumb]
 
 | Symptôme | Cause et solution |
 | --- | --- |
@@ -206,6 +206,6 @@ public partial class PlayerTracker : WasmBehaviour
 | Aucune exception, aucun effet | L’appel est réservé aux mondes et le script est dans un prop ou un avatar. Utilisez `#if CVR_SCRIPTING_CONTEXT_WORLD` (voir [Écriture de scripts](authoring.md#compile-defines)). |
 | Fonctionnement dans l’éditeur, mais pas en jeu | Le mode de test dans l’éditeur exécute chaque script en tant que propriétaire avec un accès complet. Effectuez les tests en jeu. Pour le code réservé au propriétaire, testez un build envoyé avec un deuxième client, car le contenu chargé via Build & Test existe uniquement sur le client local. |
 
-## Ressources complémentaires
+## Ressources complémentaires [#related]
 
 La page [Exécution des scripts](architecture.md) explique les types de contenu et les références aux objets. La page [Autorisations de monde](world-permissions.md) présente les fonctionnalités soumises à l’accord du joueur et la page [API CVR](api/cvr-bindings.md) précise les règles de chaque appel CVR.

@@ -8,7 +8,7 @@ sourceHash: "31eecae3d807"
 
 Denne lille motoren for forgrenet dialog kan brukes til en visuell roman eller et storyboard i en verden. Historien ligger i en tabell med `DialogNode`-strukturer som du redigerer i Inspector. Hver node inneholder navnet på den som snakker, teksten, neste node som standard og to valgtekster med hver sin indeks for hvilken node historien skal gå videre til. Skriptet viser teksten tegn for tegn før det viser enten en knapp for å fortsette eller et panel med to valg, avhengig av om den gjeldende noden har valg. Alt skjer lokalt i scenen, uten lagring eller nettverkskommunikasjon, slik at hver spiller kan lese historien i sitt eget tempo. Skriptet er laget for verdener, men bruker ingen funksjoner som er forbeholdt verdener, så det kan også kjøres i en prop.
 
-## Sceneoppsett
+## Sceneoppsett [#scene-setup]
 
 Verdenen trenger en Canvas-komponent med følgende elementer.
 
@@ -21,7 +21,7 @@ Verdenen trenger en Canvas-komponent med følgende elementer.
 
 Koble opp knappene i listene On Click (), legg en `VisualNovel`-komponent på et GameObject i verdenen, dra inn tekstfeltene og panelene og bygg opp historien i tabellen `Nodes`. Hver oppføring har `speaker` og `text`, og enten `nextDefault` for å fortsette lineært eller `choiceA` / `choiceAGoto` / `choiceB` / `choiceBGoto` for å forgrene historien.
 
-## Dialognodens struktur
+## Dialognodens struktur [#shape]
 
 ```csharp
 [Serializable]
@@ -48,7 +48,7 @@ Her er noen eksempler på noder slik du kan fylle dem ut i Inspector i Unity.
 ...
 ```
 
-## Sentrale deler av koden
+## Sentrale deler av koden [#code-highlights]
 
 ```csharp
 void Update()
@@ -68,7 +68,7 @@ CCK genererer koden som lagrer verdiene for `DialogNode` fra Inspector, så dekl
 
 Du kan også laste ned skriptet fra [/assets/examples/world/VisualNovel.cs](/assets/examples/world/VisualNovel.cs).
 
-## Råd og vanlige feil
+## Råd og vanlige feil [#tips-and-common-mistakes]
 
 Samle hele dialogen i én `DialogNode[]` i Inspector, slik at skriptet slipper å tolke data under kjøring eller lese fra en fil for hver node. Innlasting fra `FileStorage` under kjøring ville krevd tillatelse fra spilleren og én fillesing per node, selv om dialogen egentlig er en statisk ressurs.
 
@@ -78,15 +78,15 @@ Deklarer `currentIndex` med `[SerializeField]` hvis du vil velge startnode i Ins
 
 Hvis historien skal forgrene seg etter hvem som spiller, bør du unngå `Player.GetUsername()` fordi brukernavnet ikke er en stabil identifikator. Til lagring per bruker kan du bruke `Player.GetUserId()` (krever tillatelsen `AccessUserIdentity`) eller ganske enkelt `FileStorage`, som allerede skiller mellom brukere.
 
-## Testing
+## Testing [#test-it]
 
 Bruk Build & Test i CCKs byggeverktøy. Teksten i den første noden kommer fram tegn for tegn. Trykk på fortsettknappen én gang for å vise hele teksten med en gang, og én gang til for å gå videre. Når en node har valg, vises begge valgknappene, som hver fører til sin egen node. Hvis en knapp ikke har noen virkning, kontroller at indeksen for noden ligger innenfor tabellen.
 
-## Validering
+## Validering [#validator]
 
 Lim inn `VisualNovel.cs` i [validatoren](../../validator.mdx) med konteksten **World**. Skriptet definerer ingen spillhendelser, siden dialogen foregår helt lokalt.
 
-## Mulige utvidelser
+## Mulige utvidelser [#extending-it]
 
 | Utvidelse | Framgangsmåte |
 | --- | --- |
@@ -96,7 +96,7 @@ Lim inn `VisualNovel.cs` i [validatoren](../../validator.mdx) med konteksten **W
 | Flaggstyrte forgreninger | Legg til en `bool[] flags` for tilstanden og betinget `goto`-logikk i `TakeChoice`. |
 | Formatert tekst | TMP støtter tagger i løpende tekst, så bruk `<color>` / `<b>` i nodeteksten for å formatere enkeltord. |
 
-## Fullstendig kildekode
+## Fullstendig kildekode [#full-source]
 
 ```csharp
 using System;
@@ -213,6 +213,6 @@ public partial class VisualNovel : WasmBehaviour
 }
 ```
 
-## Videre lesing
+## Videre lesing [#related]
 
 [Fillagring](../../file-storage.md) er nyttig hvis du legger til lagring av framdriften, og [Hendelser](../../events.md) gir en oversikt over hendelsene du kan bruke i stedet for korutiner.

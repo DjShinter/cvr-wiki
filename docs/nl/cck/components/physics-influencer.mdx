@@ -12,7 +12,7 @@ Een Rigidbody in een wereld of prop reageert pas op de zwaartekracht van een [Gr
 
 De component vereist een Rigidbody en een Collider op hetzelfde GameObject. Unity voegt bij het toevoegen van de component automatisch de Rigidbody toe. Het selectievakje in de kop van elk onderdeel in de Inspector schakelt dat onderdeel in of uit.
 
-## Verplaatsing van het massamiddelpunt
+## Verplaatsing van het massamiddelpunt [#change-center-of-mass]
 
 | Naam | Type | Beschrijving |
 |---|---|---|
@@ -22,7 +22,7 @@ De component vereist een Rigidbody en een Collider op hetzelfde GameObject. Unit
 
 Als `centerOfMass` is ingesteld, grijpt de zwaartekracht op dat punt aan in plaats van op het middelpunt van de Rigidbody.
 
-## Drijfkracht
+## Drijfkracht [#buoyancy]
 
 | Naam | Type | Standaard | Beschrijving |
 |---|---|---|---|
@@ -36,7 +36,7 @@ Als `centerOfMass` is ingesteld, grijpt de zwaartekracht op dat punt aan in plaa
 
 Met de knop Recalculate Density and Volume in de Inspector wordt het volume gemeten door de dichtheid van de Rigidbody tijdelijk op 1 in te stellen en vervolgens de massa te herstellen. Deze berekening vindt ook automatisch plaats bij het toevoegen van de component. Voer de berekening opnieuw uit na elke wijziging aan de colliders of de massa. Een Fluid Volume met dichtheid `1` komt overeen met water. Een object met een dichtheid kleiner dan `1` blijft daarin drijven.
 
-## Lokale zwaartekracht
+## Lokale zwaartekracht [#local-gravity]
 
 | Naam | Type | Standaard | Beschrijving |
 |---|---|---|---|
@@ -48,7 +48,7 @@ Met de knop Recalculate Density and Volume in de Inspector wordt het volume geme
 | `gentleAlignStability` | `float` | `0.3` | Demping. De component deelt deze waarde door `gentleAlignSpeed` (minimaal 0,01) om de huidige draaiing te voorspellen en tegen te werken. |
 | `gentleAlignAxis` | `Vector3` | nulvector | Lokale as waartoe het draaimoment beperkt blijft. Bij de nulvector geldt het voor alle assen. |
 
-## Bewegend platform
+## Bewegend platform [#movement-parent]
 
 | Naam | Type | Beschrijving |
 |---|---|---|
@@ -59,7 +59,7 @@ Met de knop Recalculate Density and Volume in de Inspector wordt het volume geme
 Unity serialiseert beide velden, maar de huidige build van het spel leest ze nergens uit. Ze hebben dus nog geen effect.
 :::
 
-## Gedrag
+## Gedrag [#behaviour]
 
 Physics Influencer neemt de zwaartekrachtberekening voor de Rigidbody over en voegt zo nodig een [CVR Shared Physics Controller](cvr-shared-physics-controller) toe. Als Local Gravity aanstaat, valt het object onder invloed van de zwaartekracht van de [Gravity Zone](gravity-zone) waarin het zich bevindt, vermenigvuldigd met Gravity Factor. Buiten zones geldt de Object Gravity van de wereld, eveneens vermenigvuldigd met Gravity Factor. Als Local Gravity uitstaat, geldt altijd de Object Gravity van de wereld.
 
@@ -67,7 +67,7 @@ In een Fluid Volume blijft een object drijven als de dichtheid kleiner is dan di
 
 Alleen de client die het object simuleert, past deze krachten toe. Zolang een andere speler het object vasthoudt of eigenaar is van de gesynchroniseerde positie, volgt de lokale client die positie en oefent Physics Influencer geen krachten uit. Schakel Enable Gizmos onder Runtime Gizmos op het tabblad Experimental van de spelinstellingen in om dit te bekijken (zie [Testen en prestaties](/cck/testing-and-performance#runtime-gizmos)). De gizmo toont het massamiddelpunt, de zwaartekrachtpijl met bijbehorende sterkte en, als drijfkracht aanstaat, de referentiepunten in groen onder water en rood erboven.
 
-## Eigenschappen zonder schrijftoegang
+## Eigenschappen zonder schrijftoegang [#read-only-properties]
 
 | Naam | Type | Beschrijving |
 |---|---|---|
@@ -80,6 +80,6 @@ Alleen de client die het object simuleert, past deze krachten toe. Zolang een an
 
 In de scriptingbuild kunnen Lua-scripts deze eigenschappen uitlezen. De methoden `GetDepth()`, `GetSubmerged()`, `GetAppliedGravity()`, `GetAppliedGravityDirection()`, `GetTimeSinceEnter()` en `GetTimeSinceExit()` geven dezelfde waarden terug. Zonder script kan een [CVR Parameter Stream](cvr-parameter-stream) de toestand van het object doorgeven aan een Animator.
 
-## Verwante onderwerpen
+## Verwante onderwerpen [#related]
 
 Voeg een [Force Applicator](force-applicator) toe voor voortstuwing van het object met een motor of schroef.

@@ -8,7 +8,7 @@ sourceHash: "27b7f819629b"
 
 Exemplet visar ett varvlopp i en värld med två samverkande skript. En `Checkpoint` på varje kontrollpunkts utlösarvolym rapporterar när den lokala spelaren passerar genom den. En gemensam `RaceController` kontrollerar ordningen, räknar och tar tid på varven samt uppdaterar en HUD med TextMeshPro. Exemplet visar hur skript kan upptäcka spelare i en utlösarvolym och anropa varandra.
 
-## Scenkonfiguration
+## Scenkonfiguration [#scene-setup]
 
 1. Skapa ett GameObject med namnet `Race` i världen och lägg till `RaceController`.
 2. Skapa ett GameObject som barnobjekt för varje kontrollpunkt, till exempel `Checkpoint_Start`, `Checkpoint_1`, `Checkpoint_2`. Lägg till en `BoxCollider` (eller en annan collider) på varje objekt, markera Is Trigger och anpassa storleken så att spelaren passerar genom volymen. Lägg till komponenten `Checkpoint`. Collidern och `Checkpoint` måste finnas på samma GameObject.
@@ -16,7 +16,7 @@ Exemplet visar ett varvlopp i en värld med två samverkande skript. En `Checkpo
 4. Lägg till en `Canvas` i världskoordinater nära banan med textkomponenter av typen `TextMeshProUGUI` för varv, tid och bästa varvtid samt en valfri statusrad. Dra dem till fälten `Lap Label`, `Time Label`, `Best Label` och `Status Label` på `RaceController`.
 5. Fyll listan `Ordered Checkpoints` genom att dra dit kontrollpunkternas komponenter i tävlingsordning, med start- och mållinjen först. Ange `Total Laps` (standardvärde `3`).
 
-## Checkpoint
+## Checkpoint [#checkpoint]
 
 Det här skriptet är avsett för världar.
 
@@ -46,7 +46,7 @@ I ett WASM-skript utlöser spelarens colliders aldrig Unity-händelsen `OnTrigge
 
 Anropet `raceController.ReportCheckpoint(index)` är ett vanligt C#-anrop. Alla skript i en värld byggs in i samma modul, så skripten kan ha referenser till varandra i sina fält och anropa varandras metoder direkt.
 
-## RaceController
+## RaceController [#racecontroller]
 
 Det här skriptet är avsett för världar.
 
@@ -221,7 +221,7 @@ Båda skripten finns även att ladda ned från [/assets/examples/04_Checkpoint.c
 
 `Update` skriver bara om tidstexten när de visade hundradelarna ändras, vilket minskar antalet skrivningar till textfältet.
 
-## Tillståndsmaskinen
+## Tillståndsmaskinen [#the-state-machine]
 
 ```mermaid
 stateDiagram-v2
@@ -243,21 +243,21 @@ stateDiagram-v2
 
 En passage i fel ordning ger ett statusmeddelande (`"Missed checkpoint N -- go back!"`), men återställer inte varvet. För strängare regler kan `ReportCheckpoint` ändras så att varvet återställs eller varvtiden ogiltigförklaras.
 
-## Lokal körning på klienten
+## Lokal körning på klienten [#why-this-is-client-local]
 
 Varje klient kör en egen kopia av båda skripten, rapporterar bara den egna spelarens passager och håller reda på den egna tidtagningen. Ingenting synkroniseras. Det är avsiktligt, eftersom spelarens egen klient är den enda som med säkerhet vet när spelaren passerade en kontrollpunkt. Därmed uppstår inga problem med ordningsföljd eller skrivrätt.
 
 För en gemensam topplista kan ett meddelande om avslutat lopp skickas med `Networking.SendMessage` och `SendType.Reliable` på sista varvet. Samla in meddelandena på varje klient och visa dem i ett separat textfält. [Nätverk](../networking.md) beskriver sändning och mottagning, och [06: Nätverkssynkroniserad räknare](06-networked-counter.md) visar ett litet exempel.
 
-## Innehållstyper
+## Innehållstyper [#where-it-works]
 
 Loppet är avsett för en värld. Händelser från utlösarvolymer fungerar även på props, men texten i HUD kan bara ändras om textkomponenterna ingår i skriptets eget innehåll. Ändringar via `LocalPlayer.CharacterController`, som nedräkningen nedan, påverkar bara den lokala spelaren.
 
-## Testning
+## Testning [#test-it]
 
 Använd Build & Test i CCK:s byggverktyg. Gå genom startlinjen i spelet. Varvtexten ändras till `Lap 1 / 3` och tidtagningen börjar. Passera kontrollpunkterna i ordning och sedan startlinjen igen för att slutföra ett varv. Hoppa avsiktligt över en kontrollpunkt för att se meddelandet "Missed checkpoint". Om inget reagerar, kontrollera att Is Trigger är markerat på varje kontrollpunkts collider och att collidern finns på samma GameObject som dess `Checkpoint`. Leta även efter undantag i spelloggen ([Spelloggar](/logs/)).
 
-## Utökningar
+## Utökningar [#extending-it]
 
 | Utökning | Genomförande |
 | --- | --- |

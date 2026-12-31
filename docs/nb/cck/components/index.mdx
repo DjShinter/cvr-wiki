@@ -13,7 +13,7 @@ Når du lager en avatar, verden eller prop for første gang, starter du med henh
 
 Kolonnen Tillatt i angir om komponenten fungerer i avatarer, på den lokale avataren (bare den du selv bruker), i propper eller i verdener. Spillet fjerner komponenter merket «Ikke tillatt» ved innlasting, og CCK fjerner komponenter merket «Bare i Unity-editoren» under bygging.
 
-## Kjernekomponenter
+## Kjernekomponenter [#core]
 
 | Komponent | Tillatt i | Bruksområde |
 | --- | --- | --- |
@@ -25,7 +25,7 @@ Kolonnen Tillatt i angir om komponenten fungerer i avatarer, på den lokale avat
 | [CVR Builder Spawnable](cvr-builder-spawnable) | Ikke tillatt | Utfaset komponent for utsetting av objekter i byggemodus. |
 | [CVR World Modifiers](cvr-world-modifiers) | Ikke tillatt | Eldre, skjult komponent som ikke lastes inn i spillet. |
 
-## Samhandling
+## Samhandling [#interaction]
 
 | Komponent | Tillatt i | Bruksområde |
 | --- | --- | --- |
@@ -41,7 +41,7 @@ Kolonnen Tillatt i angir om komponenten fungerer i avatarer, på den lokale avat
 | [CVR Input Field Keyboard Handler](cvr-input-field-keyboard-handler) | Propper, verdener | Styrer om CVR-tastaturet åpnes for et inndatafelt. |
 | [CVR Canvas Wrapper](cvr-canvas-wrapper) | Propper, verdener | Angir samhandlingsavstand og collider for brukergrensesnitt med Canvas i verdenskoordinater. |
 
-## Animasjon og tilstand
+## Animasjon og tilstand [#animation-and-state]
 
 | Komponent | Tillatt i | Bruksområde |
 | --- | --- | --- |
@@ -57,7 +57,7 @@ Kolonnen Tillatt i angir om komponenten fungerer i avatarer, på den lokale avat
 | [CVR Translatable](cvr-translatable) | Ikke tillatt | Bytter tekst, lyd eller objekter etter språk. Spillet fjerner komponenten. |
 | [CVR Timeline Sync](cvr-timeline-sync) | Ikke tillatt | Tom, eldre komponent. |
 
-## Skripting
+## Skripting [#scripting]
 
 | Komponent | Tillatt i | Bruksområde |
 | --- | --- | --- |
@@ -66,7 +66,7 @@ Kolonnen Tillatt i angir om komponenten fungerer i avatarer, på den lokale avat
 
 WASM-skript er egne `WasmBehaviour`-klasser som du skriver selv. WASM har ingen CCK-komponent for dette, se [Skripting med WASM](/wasm/). I likhet med Lua kjøres WASM-skript bare i skriptbuilden (public-scripting), og spillet fjerner dem i public-builden.
 
-## Lyd
+## Lyd [#audio]
 
 | Komponent | Tillatt i | Bruksområde |
 | --- | --- | --- |
@@ -74,7 +74,7 @@ WASM-skript er egne `WasmBehaviour`-klasser som du skriver selv. WASM har ingen 
 | [CVR Audio Material Parser](cvr-audio-material-parser) | Verdener | Skriver lydens spekter eller utdata til shaderparametere. |
 | [CVR Particle Sound](cvr-particle-sound) | Avatarer, propper, verdener | Spiller av lydklipp når partikler oppstår eller forsvinner. |
 
-## Gjengivelse og materialer
+## Gjengivelse og materialer [#rendering-and-materials]
 
 | Komponent | Tillatt i | Bruksområde |
 | --- | --- | --- |
@@ -97,7 +97,7 @@ WASM-skript er egne `WasmBehaviour`-klasser som du skriver selv. WASM har ingen 
 | [CVR Camera Helper](cvr-camera-helper) | Avatarer, propper, verdener | Skjermbilder fra kamera med erstatningsshadere. |
 | [Player Material Parser](player-material-parser) | Avatarer, propper, verdener | Utfaset. Spillerposisjoner ligger nå i globale shadertabeller. |
 
-## Fysikk og soner
+## Fysikk og soner [#physics-and-zones]
 
 | Komponent | Tillatt i | Bruksområde |
 | --- | --- | --- |
@@ -111,7 +111,7 @@ WASM-skript er egne `WasmBehaviour`-klasser som du skriver selv. WASM har ingen 
 | [CVR Haptic Area Chest](cvr-haptic-area-chest) | Lokal avatar, verdener | Haptisk område på brystet med 40 punkter, for bHaptics TactSuit X40. |
 | [FPR Exclusion](fpr-exclusion) | Lokal avatar | Viser eller skjuler kjeder av bein i din førstepersonsvisning. |
 
-## IK, bevegelse og kjøretøy
+## IK, bevegelse og kjøretøy [#ik-locomotion-and-vehicles]
 
 | Komponent | Tillatt i | Bruksområde |
 | --- | --- | --- |
@@ -124,7 +124,7 @@ WASM-skript er egne `WasmBehaviour`-klasser som du skriver selv. WASM har ingen 
 | [CVR Wheel Controller](cvr-wheel-controller) | Propper, verdener | Styrer én Wheel Collider og hjulets visuelle fremstilling. |
 | [CVR Wheel Hub Controller](cvr-wheel-hub-controller) | Propper, verdener | Omsetter kjøretøyets inndata til dreiemoment, bremsing og hjulstyring. |
 
-## Nettverk og medier
+## Nettverk og medier [#networking-and-media]
 
 | Komponent | Tillatt i | Bruksområde |
 | --- | --- | --- |
@@ -132,7 +132,7 @@ WASM-skript er egne `WasmBehaviour`-klasser som du skriver selv. WASM har ingen 
 | [CVR Video Player](cvr-video-player) | Propper, verdener | Nettverkssynkronisert videospiller med spillelister og hendelser. |
 | [CVR Face Tracking](cvr-face-tracking) | Avatarer, propper, verdener | Styrer blendshapes med data fra utstyr for ansiktssporing. |
 
-## Spillmekanikk
+## Spillmekanikk [#gameplay]
 
 | Komponent | Tillatt i | Bruksområde |
 | --- | --- | --- |
@@ -145,7 +145,7 @@ WASM-skript er egne `WasmBehaviour`-klasser som du skriver selv. WASM har ingen 
 | [Gun Controller](gun-controller) | Verdener | Skytevåpen med magasiner og avfyringsmoduser. |
 | [Control Point](control-point) | Verdener | Innstillinger for kontrollpunkter. Spillogikken bruker dem foreløpig ikke. |
 
-## Eldre komponenter og komponenter for Unity-editoren
+## Eldre komponenter og komponenter for Unity-editoren [#legacy-and-editor-only]
 
 | Komponent | Tillatt i | Bruksområde |
 | --- | --- | --- |

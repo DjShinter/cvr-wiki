@@ -8,7 +8,7 @@ sourceHash: "6c3a99053c37"
 
 ワールドスクリプトは、プレイヤーの実際のユーザー ID の取得、容量上限付きのファイルストレージ、プレイヤーがワールドのストレージフォルダーに置いたファイルの読み取りについて、プレイヤーに許可を求めることができます。`WorldPermissions.Request` で要求すると、プレイヤーが Quick Menu の設定ページで権限を選択し、その結果が `OnWorldPermissionsChanged` に届きます。権限を要求できるのはワールドスクリプトに限られます。プレイヤーが許可しなくてもワールドが動作するように実装します。
 
-## 各権限で利用できる機能
+## 各権限で利用できる機能 [#what-each-permission-unlocks]
 
 権限は `WasmScripting.WorldPermissions` クラスのフィールドとして定義されています。既定値は `new WorldPermissions()` で生成した直後の値です。
 
@@ -23,7 +23,7 @@ sourceHash: "6c3a99053c37"
 
 ユーザー ID の権限はワールドスクリプト以外にも適用されます。`Player.GetUserId()` の戻り値は現在のワールドに対してプレイヤーが設定した権限に従います。ワールドにユーザー ID の取得を許可すると、同じクライアント上のプロップでも実際の ID を取得できます。
 
-## 権限の要求
+## 権限の要求 [#asking]
 
 ```csharp
 public static void Request(WorldPermissions permissions);
@@ -94,7 +94,7 @@ public partial class AskOnce : WasmBehaviour
 }
 ```
 
-## プレイヤーに表示される画面
+## プレイヤーに表示される画面 [#what-the-player-sees]
 
 権限を要求すると Quick Menu が開き、「World Requesting Permissions」というタイトルのダイアログに「This World is requesting certain permissions to function fully. Would you like to review and approve the requested permissions?」と表示されます。Review と Ignore の 2 つのボタンがあります。
 
@@ -112,7 +112,7 @@ Ignore を押すとメニューが閉じます。設定は保存されず、ス�
 
 各トグルの初期状態は要求内容に従いますが、プレイヤーは Apply を押す前に自由にオンとオフを切り替えたり、スライダーで容量上限を増減したりできます。全権限が許可される場合も、一部だけが許可される場合（Read User Files なしでストレージだけを許可する場合や、要求より小さい容量上限を設定する場合）も、まったく許可されない場合もあります。スクリプトはどの回答にも対応する必要があります。
 
-## 回答を受け取るタイミング
+## 回答を受け取るタイミング [#when-your-script-learns-the-answer]
 
 ワールド内の任意の `WasmBehaviour` に、次のいずれかの形式でイベントを定義します。
 
@@ -127,17 +127,17 @@ void OnWorldPermissionsChanged(WorldPermissions granted);
 
 このイベント内で発生する例外はイベント内で捕捉します。ほかの多くのイベントではスクリプトから伝播した例外をゲームが捕捉してログに記録しますが、このイベントでは例外が発生したスクリプトで配信が中断され、まだ順番が来ていないスクリプトには届きません（`WorldPermissions.CurrentPermissions` はすでに新しい設定に更新されています）。ログには `TrapException` と表示され、スクリプトで発生した例外やそのメッセージは記録されません。スクリプトはその後も動作し、後続のイベントを受け取れます。ただしプレイヤーが Apply を押したときに発生した場合、ワールドを読み込み直すまで `Player.GetUserId()` は以前の設定に従って値を返し続けます。
 
-## 後から権限を変更または取り消す場合
+## 後から権限を変更または取り消す場合 [#changing-or-revoking-a-choice-later]
 
 プレイヤーはいつでも回答を変更できます。メインメニューでワールドの詳細ページを開き、Permissions を押します。保存済みの設定が反映された同じページが開き、変更を加えると Apply が有効になります。現在滞在中のワールドであれば、スクリプトに `OnWorldPermissionsChanged` がすぐに届きます。
 
 権限を取り消した場合も同様です。File Storage をオフにした時点から、すべての `FileStorage` 呼び出しで再び例外が発生します。次の保存に失敗するのを待たず、イベント内で保存処理を停止します。
 
-## プロップとアバター
+## プロップとアバター [#props-and-avatars]
 
 API はプロップとアバターにも存在しますが、権限を利用することはできません。`Request` はコンパイルでき、確認ダイアログの表示や例外の発生もなく処理が戻ります。プロップには `OnWorldPermissionsChanged` が届かず、`CurrentPermissions` にはクラスの既定値が残ります。ほかのプレイヤーのクライアント上にあるアバターの複製でも同様です。現行のゲームビルドでは、アバターを使用しているプレイヤー自身のクライアントに限り、ワールドの `OnWorldPermissionsChanged` がアバターにも届くため、`CurrentPermissions` にワールドの設定が反映されます。ただしアバターから権限を要求したり `FileStorage` を利用したりすることはできません。複数のコンテンツ種別で共通のコードを使う場合は、権限に関する部分を `#if CVR_SCRIPTING_CONTEXT_WORLD` で囲みます。
 
-## 動作確認
+## 動作確認 [#testing]
 
 ゲームは回答を、ワールドのフォルダー内にある `WasmPermissions.json` に保存します。ファイルストレージで使用する `LocalStorage` フォルダーと同じ階層にあります。
 
@@ -155,7 +155,7 @@ API はプロップとアバターにも存在しますが、権限を利用す�
 
 ゲーム自体は確認ダイアログに関する情報をログに出力しないため、`Debug.Log("[Save] storage=" + p.FileStorageApiAllowed + " raw=" + p.FileStorageReadRawFiles + " limit=" + p.FileStorageStorageLimit)` などでイベントから受け取った内容をログに残します。ログの保存先は[コンパイルエラーとデバッグ](errors-and-debugging.md#where-the-log-is)で確認できます。
 
-## 完成例
+## 完成例 [#complete-example]
 
 このワールドスクリプトは、前回の訪問時に設定した音楽の音量を保持します。ファイルストレージが許可されなくても動作し、次の訪問時に音量が初期値に戻る理由をプレイヤーにラベルで知らせます。ストレージが許可されていても Read User Files がオフの場合、現行のゲームビルドでは既存のセーブデータを更新できても新規作成はできないため、その旨を表示します。ストレージが許可される前にプレイヤーが設定した音量は保持され、許可が届いた時点で保存されます。容量上限が小さすぎる場合や、直前にストレージの権限が取り消された場合など、書き込みに失敗してもログに記録し、スライダーは引き続き使用できます。
 
@@ -294,6 +294,6 @@ public partial class MusicVolumeSave : WasmBehaviour
 
 UI の Slider の On Value Changed に `SetVolume` を設定し、Inspector で音楽の音源とテキストラベルを割り当てます。次に上記の手順で動作を確認します。どの回答でもスライダーは動作し、すべての権限を許可した場合に限り、次の訪問時に設定した音量が復元されます。
 
-## 関連ページ
+## 関連ページ [#related]
 
 [ファイルストレージ](file-storage.md)では、これらの権限で利用できる API、容量上限、現行のゲームビルドでの注意点を解説しています。[スクリプトからアクセスできるもの](permissions.md)では、プレイヤーの許可にかかわらず各スクリプトに適用されるチェックを解説しています。[ネットワーク通信](networking.md)には権限の要求は必要ありません。

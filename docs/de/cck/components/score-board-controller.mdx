@@ -12,7 +12,7 @@ Ein Score Board Controller verbindet `Text`-Elemente der älteren Unity-Benutzer
 
 Für Props und Avatare ist die Komponente nicht zulässig. Das Spiel entfernt sie beim Laden dieser Inhalte.
 
-## Felder
+## Felder [#fields]
 
 | Name | Typ | Beschreibung |
 |------|-----|--------------|
@@ -28,7 +28,7 @@ Jeder Eintrag vom Typ `ScoreBoardDisplayElementsTeam` enthält die folgenden Fel
 | `playerLists` | `List<Text>` | Liste der Teammitglieder mit einem Namen pro Zeile. Je nach Bereitschaftsstatus steht vor dem Namen `[R] ` (bereit) oder `[_] ` (nicht bereit). |
 | `teamScore` | `List<Text>` | Aktueller Punktestand des Teams. |
 
-## Verhalten
+## Verhalten [#behaviour]
 
 Die Spielstandsanzeige besitzt keine eigene Spiellogik. Nach ihrem Start aktualisiert der Game Instance Controller die Textanzeigen bei jeder Änderung der Teamliste, der Punktestände oder des Status. Ein Controller kann mehrere Spielstandsanzeigen versorgen.
 
@@ -45,6 +45,6 @@ Die Statusanzeigen geben den Spielzustand des Controllers wieder.
 Die Felder sind für `UnityEngine.UI.Text` aus der älteren Unity-Benutzeroberfläche vorgesehen. TextMeshPro-Anzeigen lassen sich daher nicht zuweisen.
 :::
 
-## Verwandte Themen
+## Verwandte Themen [#related]
 
 Weitere Komponenten zur Einrichtung eines Spiels sind das [Combat System](combat-system) und der [Control Point](control-point).

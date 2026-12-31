@@ -9,7 +9,7 @@ Sa CVR Audio Driver, puwedeng magpalit-palit ng clip mula sa isang listahan ang 
 
 <Badge text="Pinapayagan sa mga avatar, prop at world" variant="success" />
 
-## Mga field
+## Mga field [#fields]
 
 | Pangalan | Uri | Default | Paglalarawan |
 |------|------|---------|-------------|
@@ -18,7 +18,7 @@ Sa CVR Audio Driver, puwedeng magpalit-palit ng clip mula sa isang listahan ang 
 | `selectedAudioClip` | `int` | `0` | Index ng napiling clip. Kapag binago ito ng animation, lumilipat ang component sa clip na iyon. Ganito rin ang nangyayari sa editor kapag binago ito sa Inspector. |
 | `playOnSwitch` | `bool` | `true` | Pine-play agad ang bagong clip kapag nagbago ang napiling clip. |
 
-## Mga method
+## Mga method [#methods]
 
 Puwedeng tawagin ang mga ito mula sa mga Unity Event, gaya ng mula sa UI button o Method Call ng [CVR Interactable](cvr-interactable), at mula sa Lua sa scripting build.
 
@@ -32,7 +32,7 @@ Puwedeng tawagin ang mga ito mula sa mga Unity Event, gaya ng mula sa UI button 
 
 Walang method na sadyang pumipili ng clip nang hindi ito pine-play. Para magawa iyon, i-off ang `playOnSwitch` sa Inspector. Pipiliin na lamang ng `PlaySound(int index)` ang clip, at ang `PlaySound()` ang magpe-play nito.
 
-## Mga animation event
+## Mga animation event [#animation-events]
 
 Puwedeng gamitin ang mga function name na ito sa mga animation event sa clip na pine-play ng Animator sa parehong GameObject. Inaalis ng laro ang mga event na may ibang pangalan sa pag-load ng content.
 
@@ -45,6 +45,6 @@ Puwedeng gamitin ang mga function name na ito sa mga animation event sa clip na 
 
 Hiwalay na tumatakbo ang driver sa client ng bawat manlalaro, kaya kontrolin ang index gamit ang isang value na pare-pareho para sa lahat, gaya ng naka-sync na parameter ng Animator, kung kailangang marinig ng lahat ang parehong clip. Kung inalis ng content filter ng isang manlalaro ang audio sa avatar o prop, walang audio na maipe-play ang driver para sa manlalarong iyon.
 
-## Mga kaugnay na pahina
+## Mga kaugnay na pahina [#related]
 
 Tingnan ang [CVR Audio Material Parser](cvr-audio-material-parser) at [CVR Particle Sound](cvr-particle-sound).

@@ -9,13 +9,13 @@ Avatarskriptet skickar en stråle i bärarens blickriktning och skriver ut vad d
 
 Strålen kan bara träffa andra spelare och vattenlagret, och skickas bara när kärnparametern `Toggle` har värdet `1`. Öppna Quick Menu, gå till Emotes & Toggles och tryck på den andra knappen, `State 1`, under Toggles. Knappen kan ha fått ett annat namn på avataren, se [platser för växlingslägen](/avatars/override-slots-and-layers#toggle-slots). `Default` återställer värdet till `0`. I skrivbordsläge kan värdet även ställas in med tangentbindningarna för växlingslägena.
 
-## Konfiguration
+## Konfiguration [#setup]
 
 1. Lägg till en `CVR Lua ClientBehaviour` på valfritt GameObject i avataren och låt "Run only for Avatar's Wearer" vara markerat.
 2. Skapa en CVR Lua Script-resurs med koden nedan och dra den till Script Asset.
 3. Ladda upp avataren.
 
-## Kod
+## Kod [#code]
 
 ```lua
 
@@ -102,7 +102,7 @@ end
 
 ```
 
-## Funktion
+## Funktion [#how-it-works]
 
 `Start` kontrollerar `RunningInAvatar` och `IsWornByMe` och anropar `Script.Destroy` med en motivering om något av värdena är false. Om kryssrutan för skriptkörning är markerad körs skriptet ändå bara för spelaren som bär avataren. Kontrollerna skyddar om skriptet kopieras till en prop eller kryssrutan avmarkeras. `Script.Destroy` skriver sitt meddelande som ett fel i `Player.log` och tar bort skriptet, som då även försvinner från Lua-konsolen. Orsaken till att skriptet försvann finns i `Player.log`.
 
@@ -110,7 +110,7 @@ Lagermasker är tal med en bit per lager. `bit32.lshift(1, layer)` skapar masken
 
 Utöver startpunkten och riktningen tar `UnityEngine.Physics.Raycast` emot avståndet, lagermasken och en inställning för om strålen ska träffa colliders som fungerar som utlösare. Metoden returnerar två värden: `true` eller `false`, samt träffinformationen med `point`, `normal` och `distance`. Testet körs bara var 200:e bildruta för att hålla loggen läsbar. I ett färdigt skript skulle stråltestet utföras när resultatet behövs.
 
-## Förväntad utskrift
+## Förväntad utskrift [#expected-output]
 
 ```text
 print: Starting the Viewpoint Raycaster example!

@@ -10,19 +10,19 @@ Spawnable Pickup Marker markerer et sted i en verden der spillere kan forhåndsv
 
 <Badge text="Tillatt i verdener" variant="success" /> <Badge text="Utfaset" variant="caution" />
 
-## Felt
+## Felt [#fields]
 
 | Navn | Type | Beskrivelse |
 | --- | --- | --- |
 | `spawnableGuid` | `string` | GUID-en til proppen som skal vises. |
 
-## Utfasing
+## Utfasing [#deprecation]
 
 Komponenten er skjult i menyen Add Component, men eksisterende markører vises fortsatt i Inspector.
 
 Der vises meldingen «This component is deprecated. Use CVRContentPlacard instead.» sammen med knappen Convert to CVRContentPlacard. Knappen legger til en `CVRContentPlacard` på samme GameObject (eller bruker en som allerede finnes), setter `contentType` til `Prop`, kopierer GUID-en og fjerner markøren. Du kan konvertere en hel rad med sokler ved å velge flere objekter samtidig, og du kan angre konverteringen. Inspector varsler også hvis GUID-en er tom («GUID is empty») eller ikke kan tolkes («Invalid GUID»).
 
-## Virkemåte i spillet
+## Virkemåte i spillet [#runtime-behaviour]
 
 Når verdenen lastes inn, legger spillet til en [CVR Content Placard](cvr-content-placard) på markørens GameObject og stiller den inn til å vise proppen med markørens GUID. Dermed ser og bruker spillerne et innholdskort. Markørens metoder, som fortsatt kan kalles fra Unity-hendelser, virker på innholdskortet:
 
@@ -34,6 +34,6 @@ Når verdenen lastes inn, legger spillet til en [CVR Content Placard](cvr-conten
 
 I Unity-editoren vises markøren som en magentafarget trådmodell av sokkelens omriss.
 
-## Relaterte komponenter
+## Relaterte komponenter [#related]
 
 [CVR Avatar Pickup Marker](cvr-avatar-pickup-marker) er varianten for avatarer og er faset ut på samme måte. Selve proppen er en [CVR Spawnable](cvr-spawnable).

@@ -13,7 +13,7 @@ Bein og sporingsenheter tilhører alltid spilleren som kjører `Attach()` på si
 
 Festepunkter kan ligge på din egen avatar, på en prop eller i verdenen. Spillet fjerner festepunkter fra andre spilleres avatarer på din klient, så objektet kan ikke festes til disse. Objektet følger målet sent i bildeoppdateringen, etter IK og animasjon, slik at det sitter på den endelige posituren.
 
-## Felt
+## Felt [#fields]
 
 | Felt | Type | Beskrivelse |
 |-------|------|-------------|
@@ -41,7 +41,7 @@ Når flere typer er valgt, har et festepunkt innenfor rekkevidde forrang over en
 
 Gyldige bein for `BoneType` er `Hips`, `Spine`, `Chest`, `UpperChest`, `Neck`, `Head`, `LeftUpperLeg`, `LeftLowerLeg`, `LeftFoot`, `RightUpperLeg`, `RightLowerLeg`, `RightFoot`, `LeftShoulder`, `LeftArm`, `LeftForearm`, `LeftHand`, `RightShoulder`, `RightArm`, `RightForearm`, `RightHand` og `Root` (avatarens rottransform).
 
-## Festing og løsning av objekter
+## Festing og løsning av objekter [#attaching-and-releasing]
 
 Kall `Attach()` og `DeAttach()` fra en Unity Event (en [CVR Interactable](cvr-interactable) Method Call eller en knapp i brukergrensesnittet) eller fra animasjonshendelser med funksjonsnavnene `Attach` og `DeAttach` på et klipp som spilles av en Animator på samme GameObject. `Attach()` leter etter et mål ved neste oppdatering og gjør ingenting hvis ingen er innenfor rekkevidde.
 
@@ -53,6 +53,6 @@ I skriptbuilden kan et Lua-skript kalle `IsAttached()` og `DeAttach()` på alle 
 
 Når innholdet lastes inn, beholder On Attach og On DeAttach bare kallene som spillet tillater (se [Tillatte komponenter](/cck/allowed-components)).
 
-## Relaterte komponenter
+## Relaterte komponenter [#related]
 
 Se [CVR Pickup Object](cvr-pickup-object), [CVR Avatar](cvr-avatar) og [CVR Snapping Point](cvr-snapping-point).

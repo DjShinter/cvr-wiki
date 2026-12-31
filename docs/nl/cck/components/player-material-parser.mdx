@@ -10,7 +10,7 @@ Player Material Parser is verouderd en heeft geen functie meer in het spel. Tege
 
 <Badge text="Toegestaan voor avatars, props en werelden" variant="success" /> <Badge text="Verouderd" variant="caution" />
 
-## Velden (CCK)
+## Velden (CCK) [#fields-cck]
 
 | Naam | Type | Standaard |
 |---|---|---|
@@ -24,11 +24,11 @@ Player Material Parser is verouderd en heeft geen functie meer in het spel. Tege
 | `playerLeftFootPositions` | `string` | `_PlayerLeftFootPositions` |
 | `playerRightFootPositions` | `string` | `_PlayerRightFootPositions` |
 
-## Gedrag
+## Gedrag [#behaviour]
 
 De CCK heeft de component als verouderd gemarkeerd en verborgen in het menu Add Component. De component blijft uitsluitend op de toelatingslijst staan om bestaande content te kunnen laden. Ongeacht de ingevulde veldwaarden schrijft het spel nooit naar `targetMaterial`.
 
-## Globale shaderarrays
+## Globale shaderarrays [#replacement]
 
 Het spel vult elk frame de onderstaande globale arrays van het type `Vector4` met elk 255 elementen. Elke shader op een avatar, prop of wereld kan deze arrays uitlezen. Declareer ze in de shader zonder ze op te nemen in de materiaaleigenschappen.
 

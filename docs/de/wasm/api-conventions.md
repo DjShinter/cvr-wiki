@@ -7,7 +7,7 @@ sourceHash: "e685847facf2"
 
 Die CVR-Typen der WASM-API verwenden `Get`- und `Set`-Methoden, während die Unity-Typen ihre aus Unity bekannten Eigenschaften behalten. Diese Seite beschreibt die Aufrufkonventionen, die erforderlichen Namensräume, einige Unterschiede zu gewöhnlichem Unity-Code und die Bezeichner, die sich in neueren CCK-Versionen geändert haben. Da sich die API während der geschlossenen Testphase weiterhin ändert, kann die Seite bei der Suche nach der Ursache für Kompilierfehler in bisher funktionsfähigen Aufrufen helfen.
 
-## Methoden an CVR-Typen
+## Methoden an CVR-Typen [#methods-on-cvr-types]
 
 Bei den CVR-Typen (`Player`, `Avatar`, `Prop`, `AvatarPoint`, `LocalPlayer` und weiteren) sind fast alle Zugriffe auf Spieldaten als Methoden implementiert. Dadurch ist im Code erkennbar, dass jeder Aufruf eine Abfrage beim Spiel auslöst. Ein Wert sollte einmal pro Frame gelesen und in einer lokalen Variablen gespeichert werden, um wiederholte Aufrufe desselben Getters in einer Schleife zu vermeiden.
 
@@ -55,13 +55,13 @@ Das Beispiel funktioniert in Welt- und Prop-Skripten. In einem Avatarskript lös
 
 Einige Eigenschaften sind weiterhin vorhanden. `LocalPlayer.PlayerObject` und `Networking.Ping` fragen das Spiel bei jedem Lesezugriff ab. `Portal` besitzt neben den Eigenschaften `Spawner`, `RootObject` und `RootTransform` die Methoden `GetPosition()`, `GetRotation()`, `SetPosition()`, `SetRotation()` und `IsAnchored()`. Bei `World` gibt es `World.GetCurrentWorld()` und die Eigenschaften `Name` und `ContentId`. Im aktuellen Spiel-Build schlagen jedoch alle drei Zugriffe in Weltskripten fehl. Das Spiel löst eine `NotImplementedException` aus, die im Skript als `WasmRemoteException` mit der Meldung `The method or operation is not implemented.` ankommt.
 
-## Eigenschaften an Unity-Typen
+## Eigenschaften an Unity-Typen [#properties-on-unity-types]
 
 Gebundene Unity-Typen behalten ihre Eigenschaften und Methoden, etwa `transform.position`, `rigidbody.mass`, `light.color` und `text.text` an einem `TextMeshProUGUI`. Jeder Zugriff ist weiterhin ein Aufruf an das Spiel. Setter funktionieren nur bei Objekten innerhalb des eigenen Inhalts (siehe [Zugriffsrechte von Skripten](permissions.md#reading-and-changing)). Da nicht alle API-Elemente von Unity gebunden sind, lässt sich ihre Verfügbarkeit vor der Verwendung in der [Typreferenz](/wasm/api/types/) prüfen.
 
 Werttypen wie `Vector3`, `Quaternion`, `Color`, `Matrix4x4` und `Mathf` werden vollständig innerhalb des Moduls verarbeitet. Berechnungen damit erfordern daher keinen Aufruf an das Spiel.
 
-## Einzubindende Namensräume
+## Einzubindende Namensräume [#namespaces-to-import]
 
 Jedes Skript sollte mit `using CVR;` und `using WasmScripting;` beginnen und die API-Typen ohne vorangestellten Namensraum verwenden. Einige Typen, etwa `Networking` und `SendType`, liegen im Unity-Editor in einem anderen Namensraum als im Modul. Ein voll qualifizierter Name, der sich in einem der beiden Kontexte kompilieren lässt, schlägt daher im anderen fehl.
 
@@ -79,15 +79,15 @@ Jedes Skript sollte mit `using CVR;` und `using WasmScripting;` beginnen und die
 
 `Avatar` existiert sowohl als `CVR.Avatar` als auch als `UnityEngine.Avatar`. Sind beide Namensräume eingebunden, führt der alleinstehende Name `Avatar` zu einem Kompilierfehler (`CS0104`). Mit `using Avatar = CVR.Avatar;` lässt sich der gewünschte Typ wie im Beispiel oben eindeutig festlegen.
 
-## Kopien von Listen und Arrays
+## Kopien von Listen und Arrays [#lists-and-arrays-are-copies]
 
 Gibt ein gebundenes API-Element eine Liste oder ein Array zurück, etwa `Dropdown.options`, `Mesh.vertices` oder `Renderer.materials`, erhält das Skript bei jedem Zugriff eine neue Kopie. Änderungen an dieser Kopie, beispielsweise durch `dropdown.options.Add(...)` oder `mesh.vertices[0] = ...`, bleiben im Spiel wirkungslos. Damit die Änderung wirksam wird, lässt sich der Wert in eine Variable einlesen, dort ändern und wieder zuweisen (`renderer.materials = mats;`). Alternativ kann die Änderung über eine Methode des jeweiligen Typs erfolgen (`dropdown.AddOptions(...)`, `mesh.SetVertices(...)`). Bei den Objekten innerhalb solcher Listen verhält es sich anders. Ein Element wie `Dropdown.OptionData` verweist auf das tatsächliche Objekt und lässt sich daher direkt ändern.
 
-## Kompilierbare Aufrufe ohne Wirkung
+## Kompilierbare Aufrufe ohne Wirkung [#calls-that-compile-but-do-nothing]
 
 `Debug.DrawLine` und `Debug.DrawRay` lassen sich kompilieren, zeichnen jedoch nichts. Aufrufe, die nur in Welten verfügbar sind, lassen sich auch in Prop- und Avatarskripten kompilieren, geben dort aber Standardwerte zurück (siehe [Skriptausführung](architecture.md#what-only-world-scripts-can-call)). Einige API-Elemente sind im WASM-Modul des CCK deklariert, aber vom Spiel nicht gebunden, darunter sämtliche API-Elemente von `CVR.CVRClone`. Die Seite [Nicht verfügbare APIs](api/not-exposed.md) führt diese auf.
 
-## Geänderte API-Bezeichner
+## Geänderte API-Bezeichner [#names-that-have-moved]
 
 `BufferReaderWriter` wurde entfernt. Zum Schreiben dient jetzt `BufferWriter`, zum Lesen `BufferReader`. `LocalPlayer.SetPosition`, `SetVelocity`, `SetRotation` und die übrigen Methoden zur Bewegungssteuerung gehören nun zu `LocalPlayer.CharacterController`. Spielerdaten, die bisher über Eigenschaften wie `player.Username` zugänglich waren, werden jetzt über Methoden wie `player.GetUsername()` abgefragt.
 
@@ -95,6 +95,6 @@ Der Benutzername lässt sich ohne Berechtigung lesen. Nur `GetUserId()` ist von 
 
 Schlägt ein bisher gültiger Aufruf mit einem Kompilierfehler wie `error CS1061: 'Player' does not contain a definition for 'Username'` fehl, sollte zunächst nach der Methodenform des Namens gesucht werden (`GetUsername()`). Anschließend lässt sich die Seite des Typs in der [Typreferenz](/wasm/api/types/) prüfen oder das Skript in den [Skriptvalidator](validator.mdx) einfügen. Dieser führt die verfügbaren API-Elemente auf und schlägt das am besten passende vor.
 
-## Verwandte Themen
+## Verwandte Themen [#related]
 
 Die [CVR-API](api/cvr-bindings.md) führt alle CVR-Aufrufe und ihre Regeln auf. Die [Skripterstellung](authoring.md) beschreibt die Regeln für Skriptklassen. Unter [Zugriffsrechte von Skripten](permissions.md) ist erläutert, warum ein Aufruf eine Ausnahme auslösen kann.

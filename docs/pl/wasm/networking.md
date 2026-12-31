@@ -8,7 +8,7 @@ sourceHash: "253f04f45663"
 
 U każdego gracza w instancji działa osobna kopia skryptu, a zmiany wprowadzane przez skrypt nie są automatycznie synchronizowane. `Networking.SendMessage` przesyła bajty z jednej kopii do tego samego skryptu na klientach innych graczy, a `Networking.OnReceiveMessage` przekazuje kopii dane wysłane przez pozostałych. Od twórcy zależy, jakie dane są wysyłane, kto zarządza poszczególnymi elementami stanu i jak gracz dołączający później otrzymuje aktualny stan. Mechanizm działa tak samo w światach, propach i avatarach i nie wymaga uprawnień. W przypadku avatarów występuje jednak problem opisany w sekcji [Skrypty avatarów](#avatar-scripts).
 
-## API
+## API [#the-api]
 
 W grze statyczne składowe należą do `CVR.Networking`, a `SendType` również znajduje się w przestrzeni nazw `CVR`. W kopii API z CCK, z którą Unity kompiluje skrypty, oba znajdują się w `WasmScripting`. Umieść więc `using CVR;` oraz `using WasmScripting;` na początku skryptu korzystającego z komunikacji sieciowej i nie kwalifikuj nazw pełną nazwą żadnej z tych przestrzeni.
 
@@ -44,7 +44,7 @@ public enum SendType { Unreliable, UnreliableSequenced, Reliable }
 
 Do pakowania i rozpakowywania danych wiadomości służą [BufferWriter i BufferReader](api/buffer-reader-writer.md). `BufferWriter.Position` oznacza liczbę zapisanych bajtów, natomiast `Length` oznacza rozmiar bufora, zwykle większy od liczby zapisanych bajtów. Rozmiar wiadomości sprawdzaj więc za pomocą `Position`.
 
-## Wysyłanie i odbieranie
+## Wysyłanie i odbieranie [#sending-and-receiving]
 
 Zarejestruj funkcję obsługi w `Start`, wyrejestruj ją w `OnDestroy` i rozpocznij każdą wiadomość od bajtu znacznika, który pozwala odbiorcy rozpoznać dalsze dane:
 
@@ -77,7 +77,7 @@ void OnMessage(Player sender, Span<byte> message)
 
 Zakres bajtów `message` jest ważny tylko podczas działania funkcji obsługi, ponieważ pamięć jest zwalniana po jej zakończeniu. Odczytaj potrzebne dane od razu lub zachowaj kopię za pomocą `message.ToArray()`. Jeśli funkcja obsługi zgłosi wyjątek, gra przechwytuje go i zapisuje w logu, pomijając pozostałe funkcje obsługi tej wiadomości. Wiadomość od gracza, którego klient jeszcze nie rozpoznaje, zostaje odrzucona przed przekazaniem jej do skryptu.
 
-## Adresaci wiadomości
+## Adresaci wiadomości [#who-receives-a-message]
 
 Wiadomość trafia do tej samej zawartości na pozostałych klientach w instancji. W przypadku świata jest to skrypt świata, a w przypadku propa jego konkretne przywołane kopie. Dwa oddzielnie przywołane egzemplarze tego samego propa nie odbierają wiadomości od siebie nawzajem.
 
@@ -90,7 +90,7 @@ Jeśli filtr zawartości Scripts na kliencie usunął skrypt avatara lub propa, 
 
 Kopia nadawcy otrzymuje wiadomość tylko po przekazaniu `loopback: true`. Wówczas funkcja obsługi jest wywoływana natychmiast, wewnątrz `SendMessage`, z `LocalPlayer.PlayerObject` jako nadawcą, nawet jeśli wiadomość zostanie odrzucona dla wszystkich pozostałych graczy.
 
-## Tryby dostarczania
+## Tryby dostarczania [#reliable-or-unreliable]
 
 | `SendType` | Dostarczanie w bieżącym buildzie gry |
 | --- | --- |
@@ -100,7 +100,7 @@ Kopia nadawcy otrzymuje wiadomość tylko po przekazaniu `loopback: true`. Wówc
 
 Jeśli kolejność danych przesyłanych bez gwarancji dostarczenia ma znaczenie, umieść licznik w każdej wiadomości i pomijaj wiadomości starsze od już odebranych.
 
-## Limity rozmiaru i tempa wysyłania
+## Limity rozmiaru i tempa wysyłania [#size-and-rate-limits]
 
 Budżet jest osobny dla każdej wczytanej kopii zawartości, czyli świata, każdego przywołanego propa i każdego avatara.
 
@@ -115,19 +115,19 @@ Oczekujące wiadomości zachowują kolejność, więc zaległe częste aktualiza
 
 Częste wiadomości powinny być krótkie i przesyłane bez gwarancji dostarczenia. Wysyłaj stan po zmianie zamiast w każdej klatce, a dane większe niż około 8 KB dziel na ponumerowane fragmenty, które odbiorca składa w całość.
 
-## Grupowanie i wysyłanie wiadomości z kolejki
+## Grupowanie i wysyłanie wiadomości z kolejki [#batching-and-flushing]
 
 `SendMessage` jedynie umieszcza wiadomość w kolejce. Raz na krok sieciowy (40 razy na sekundę, o ile instancja nie działa z inną częstotliwością) gra wysyła zawartość kolejki, grupując kolejne wiadomości o tym samym trybie dostarczania i tych samych adresatach w partie o rozmiarze do około 8 KB. Każda wiadomość ma 4 dodatkowe bajty, a każda partia 11 dodatkowych bajtów, które wliczają się do budżetu.
 
 Każda partia trafia do tej samej zawartości na pozostałych klientach, rozpoznawanej po nazwie głównego obiektu zawartości. Światy i propy mają obiekt główny o tej samej nazwie na każdym kliencie, więc ich kopie mogą się odnaleźć.
 
-### Skrypty avatarów
+### Skrypty avatarów [#avatar-scripts]
 
 W bieżącym buildzie gry kopie avatarów nie odnajdują się w ten sposób. Avatar znajduje się pod obiektem gracza, który z niego korzysta. Inni klienci nadają temu obiektowi nazwę odpowiadającą identyfikatorowi użytkownika tego gracza, natomiast jego własny klient nazywa go `_PLAYERLOCAL`. Kopia na kliencie gracza korzystającego z avatara ma więc inny adres niż wszystkie pozostałe kopie. Wiadomości wysłane z avatara przez tego gracza nigdy nie docierają do pozostałych kopii, a wiadomości adresowane do jego kopii nigdy do niej nie trafiają. Kopie na klientach dwóch oglądających mają wspólny adres i mogą się komunikować.
 
 Każdy klient nadaje obiektowi własnego gracza taką samą nazwę, więc wiadomości wysłane z kopii avatara u gracza, który z niego korzysta, jednak gdzieś trafiają. Na każdym innym kliencie docierają do avatara używanego przez tamtego gracza, jeśli ma skrypty, nawet gdy jest to zupełnie inny avatar. Skrypt avatara zarejestrowany w `OnReceiveMessage` może więc otrzymywać wiadomości z avatarów innych osób. Rozpocznij każdą wiadomość avatara od znacznika używanego wyłącznie przez ten avatar, sprawdź długość wiadomości i pomijaj nierozpoznane dane. Jeśli logika avatara wymaga komunikacji sieciowej, umieść ją w propie przywoływanym przez avatar, jak w przykładzie [Przełącznik akcesorium](/wasm/examples/avatar/accessory-toggle/).
 
-## Zarządzanie wspólnym stanem
+## Zarządzanie wspólnym stanem [#authority-patterns]
 
 Najprościej zarządzać wspólnym stanem, gdy jeden wyznaczony gracz go zapisuje, a wszyscy pozostali jedynie odczytują. W świecie naturalnym wyborem byłby właściciel instancji, jednak w bieżącym buildzie gry `Networking.GetInstanceOwner()` zwraca obiekt, który nie reprezentuje rzeczywistego gracza. Wyrażenie `GetInstanceOwner() == LocalPlayer.PlayerObject` ma więc wartość fałszywą na każdym kliencie. `OnInstanceOwnerChange` również nie pomaga, ponieważ występuje tylko przy zmianie właściciela, a wcześniej skrypt nie otrzymuje informacji o tym, kto nim jest.
 
@@ -166,13 +166,13 @@ Uzależnij każdy zapis stanu od wyniku `IsAuthority()`, a po stronie odbiorcy p
 
 W przypadku niektórych rodzajów stanu lepiej sprawdzają się dwa inne rozwiązania. Jeśli każdy gracz zapisuje tylko własny wpis (swój wynik lub zajęte siedzenie), wyznaczony gracz zarządzający stanem jest zbędny. Każdy gracz wysyła własną wartość, a odbiorcy przyjmują dany wpis wyłącznie od gracza, do którego należy. Jeśli gracze wysyłają poszczególne akcje („dodaj punkt”), przesyłaj je z gwarancją dostarczenia do gracza zarządzającego stanem. Niech wykona je w kolejności odbioru i odeśle wynik. Tak działa przykład na końcu strony.
 
-## Gracze dołączający później
+## Gracze dołączający później [#late-joiners]
 
 Gra nie odtwarza historii wiadomości. Klient, który dołącza, lub kopia propa wczytana później otrzymuje tylko wiadomości wysłane po wczytaniu, a wiadomości kierowane do zawartości, której klient jeszcze nie wczytał, są odrzucane. Ktoś musi więc wysłać aktualny stan, gdy dołączy nowy gracz.
 
 W świecie gracz zarządzający stanem robi to w `OnPlayerJoined`, które jest wywoływane u każdego klienta znajdującego się już w instancji, jak pokazano w metodzie pomocniczej wyżej. Kopia propa na kliencie nowego gracza często wczytuje się chwilę po dołączeniu, czyli zbyt późno na odbiór takiej wiadomości. Niech później wczytana kopia sama poprosi o stan. Wyślij żądanie z `Start` do gracza, który przywołał prop, a następnie odeślij z jego kopii odpowiedź nadawcy. Przykład propa poniżej korzysta z tego rozwiązania.
 
-## Sprawdzanie odebranych danych
+## Sprawdzanie odebranych danych [#checking-what-you-receive]
 
 Każdy gracz w instancji, który ma wczytaną zawartość, może wysłać do niej dowolne bajty. Traktuj więc każdą wiadomość jako dane wejściowe wymagające sprawdzenia.
 
@@ -183,13 +183,13 @@ Każdy gracz w instancji, który ma wczytaną zawartość, może wysłać do nie
 | Każda wartość | Ograniczaj liczby do używanego zakresu i odrzucaj indeksy spoza zakresu tablic. Nie alokuj tablic ani ciągów znaków o rozmiarze podanym w wiadomości bez ustalonego limitu. |
 | Działanie dozwolone dla wiadomości | Nigdy nie pozwalaj, aby wiadomość przyznawała nadawcy coś, czego nie powinien otrzymać. |
 
-## Testowanie
+## Testowanie [#testing]
 
 Świat uruchomiony przez Build & Test działa offline. Gra rozłącza klienta przed wczytaniem świata i umieszcza go w lokalnej instancji testowej (w szczegółach instancji widnieje "You are currently in a local test instance."). Nikt inny nie może do niej dołączyć, a wysłane wiadomości nie opuszczają klienta. Testuj więc komunikację sieciową w przesłanym świecie.
 
 Uruchom dwie kopie klienta w tej samej instancji, drugą na osobnym koncie. Zapisuj w logu każde wysłanie i odebranie wiadomości wraz z identyfikatorem sieciowym nadawcy (`sender.GetNetworkId()`). Następnie sprawdź przypadki, które powodują problemy w skryptach sieciowych: dołączenie gracza po zmianie stanu, opuszczenie instancji przez gracza zarządzającego stanem, przywołanie propa przed dołączeniem drugiego klienta, a w przypadku skryptów avatarów także to, czy kopia na kliencie gracza korzystającego z avatara w ogóle uczestniczy w komunikacji.
 
-## Przykłady
+## Przykłady [#examples]
 
 Ten skrypt świata przechowuje jeden wspólny wynik. Każdy gracz może nacisnąć przycisk. Gracz zarządzający stanem wprowadza zmianę i wysyła nowy wynik wszystkim, aktualizuje stan u nowych graczy i przekazuje swoją rolę przy opuszczeniu instancji.
 
@@ -390,6 +390,6 @@ public partial class PropVariant : WasmBehaviour
 
 Przykłady [Licznik sieciowy](examples/06-networked-counter.md), [Gra turowa](examples/world/turn-based.md), [Sieciowe RPG](examples/world/networked-rpg.md) i [Rzut kością](examples/prop/dice-roller.md) stosują te same rozwiązania w większych skryptach.
 
-## Powiązane strony
+## Powiązane strony [#related]
 
 Strona [BufferWriter i BufferReader](api/buffer-reader-writer.md) omawia pakowanie danych, [Zdarzenia](events.md) wymienia `OnPlayerJoined` i `OnPlayerLeft`, [Skrypty WASM w propach](prop-scripting.md) opisuje gracza przywołującego prop i pozostałe kopie propa, a [Limity](limits.md) zbiera wszystkie budżety w jednym miejscu.

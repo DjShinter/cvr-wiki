@@ -8,7 +8,7 @@ sourceHash: "817bbde9f529"
 
 在世界或道具中，可在 Inspector 中将 UI 的 `Button`、`Toggle`、`Slider`、`Dropdown` 或输入框、CVR Interactable 以及其他带有 UnityEvent 的组件绑定到脚本方法，操作与普通 Unity 脚本相同。方法须声明为 `public`，带有 `[ExternallyVisible]` 特性，并且不接收实参，或仅接收一个 `int`、`float`、`string`、`bool` 或 `UnityEngine.Object` 实参。动画事件无法直接调用此方法（见[调用来源](#where-the-call-can-come-from)）。
 
-## 设置步骤
+## 设置步骤 [#setting-it-up]
 
 1. 编写一个不带参数或仅带一个受支持类型参数的 `public` 方法，并加上 `[ExternallyVisible]` 特性。
 2. 选择带有事件的组件，例如 `Button`，点击其事件（On Click）下的 + 按钮。
@@ -30,7 +30,7 @@ public partial class Panel : WasmBehaviour
 }
 ```
 
-## `[ExternallyVisible]` 使用要求
+## `[ExternallyVisible]` 使用要求 [#externallyvisible-is-required]
 
 游戏按名称调用脚本方法，只有标记了 `[ExternallyVisible]` 的方法才能通过这种方式找到。缺少此特性时，Inspector 中仍会显示方法，构建也会成功，但运行时调用没有效果，也不会报错。此特性同样适用于私有方法，但 Unity 的函数列表只提供公共方法，因此须将方法声明为 `public`。
 
@@ -38,7 +38,7 @@ public partial class Panel : WasmBehaviour
 
 游戏自动调用的 Unity 和游戏事件（例如 `Update` 或 `OnPlayerJoined`）、订阅 `Networking.OnReceiveMessage` 时使用的方法，以及自编脚本之间的调用均无需此特性。
 
-## 实参类型
+## 实参类型 [#argument-types]
 
 | 参数类型 | Inspector 中设置的静态实参 | 事件传入的动态实参 |
 | --- | --- | --- |
@@ -54,7 +54,7 @@ public partial class Panel : WasmBehaviour
 
 除了调用自定义方法，UnityEvent 还可以通过脚本的 `enabled` 复选框启用或停用脚本。继承而来的 `SendMessage`、`SendMessageUpwards`、`BroadcastMessage`、`CancelInvoke`、`StopCoroutine` 和 `StopAllCoroutines` 在游戏中没有实际用途，构建时会禁用对这些方法的调用。
 
-## 调用来源
+## 调用来源 [#where-the-call-can-come-from]
 
 | 来源 | 绑定方式 |
 | --- | --- |
@@ -63,7 +63,7 @@ public partial class Panel : WasmBehaviour
 | 世界和道具中的动画事件 | 无法直接调用。游戏加载内容时会移除函数名不在少量 CVR 组件函数名单中的所有动画事件，因此以脚本方法为目标的动画事件无法传到脚本。唯一可用的途径是 CVR Interactable 的自定义触发器：将动画事件的函数名设为 `CustomTrigger`，在 `Animator` 所在的 GameObject 上添加 CVR Interactable，再为该组件添加 On Custom Trigger 动作，通过 Method Call 调用脚本方法。 |
 | 内容中的其他组件 | 游戏会为相应内容类型保留的组件上的任何 UnityEvent。[允许使用的组件](/cck/allowed-components)列出了各内容类型会保留的组件及事件调用。 |
 
-## 方法的执行端
+## 方法的执行端 [#which-client-runs-the-method]
 
 UnityEvent 在触发事件的客户端上执行，不会向其他客户端发送任何信息。点击 UI 时，只有点击操作所在的客户端会运行脚本方法。如果需要让所有玩家看到结果，就发送网络消息，并在每个客户端上响应该消息：
 
@@ -102,7 +102,7 @@ public partial class ClickBroadcaster : WasmBehaviour
 
 反向调用，也就是在脚本中声明 `UnityEvent` 字段并通过代码触发事件的方式，见 [UnityEvent 字段](serialization.md#unityevent-fields)。当前 CCK 中，这些字段的监听器不会执行。
 
-## 调用无效果时的排查
+## 调用无效果时的排查 [#when-the-call-does-nothing]
 
 构建完成后查看 Unity 的 Console，点击后再查看游戏日志。每项重定向的调用都会在构建时生成一行日志，例如 `[RewireUnityEvents] Panel.OnButtonClicked() -> TriggerScriptEvent` 或 `[RewireUnityEvents] Panel.OnSliderChanged (event-defined, Float) -> setter+trigger`。
 
@@ -119,6 +119,6 @@ public partial class ClickBroadcaster : WasmBehaviour
 
 在方法首行添加一条带标签的 `Debug.Log`，即可通过游戏日志确认该方法是否执行。
 
-## 相关页面
+## 相关页面 [#related]
 
 [事件](events.md)列出了游戏按名称调用的事件，[编写 WASM 脚本](authoring.md)介绍脚本类的规则，[编译错误排查与运行时调试](errors-and-debugging.md)说明游戏日志的位置。

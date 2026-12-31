@@ -12,7 +12,7 @@ O Object Health permite que qualquer objeto receba dano, seja um alvo de tiro, u
 
 O Object Health tem as mesmas reservas de vida, armadura e escudo e os mesmos campos de regeneração e interface que o [Combat System](combat-system) oferece aos jogadores. O dano também funciona da mesma forma.
 
-## Vida, armadura e escudo
+## Vida, armadura e escudo [#health-armor-and-shield]
 
 | Nome | Valor padrão | Descrição |
 | --- | --- | --- |
@@ -29,7 +29,7 @@ O Object Health tem as mesmas reservas de vida, armadura e escudo e os mesmos ca
 
 Todos esses valores são do tipo `float`. A regeneração só ocorre enquanto o objeto não estiver caído.
 
-## Números de dano (interface)
+## Números de dano (interface) [#damage-numbers-ui]
 
 Recurso adicionado no CCK 4.0.2.
 
@@ -41,7 +41,7 @@ Recurso adicionado no CCK 4.0.2.
 | `damageColor` | `Color` | vermelho | Cor que indica dano. |
 | `healingColor` | `Color` | verde | Cor que indica cura (dano negativo). |
 
-## Comportamento com vida zero
+## Comportamento com vida zero [#down-behaviour]
 
 | Nome | Tipo | Valor padrão | Descrição |
 | --- | --- | --- | --- |
@@ -64,7 +64,7 @@ Recurso adicionado no CCK 4.0.2.
 Quando a vida chega a zero, o componente apenas marca o objeto como caído e dispara `downEvent`. As demais ações ocorrem em `Respawn()`, que restaura os valores base de vida, armadura e escudo. Em seguida, destrói o GameObject no modo `Destroy`, move-o para `respawnPoint` nas opções por tempo, rodada ou partida, ou mantém o objeto no lugar no modo `Manual`. Por fim, dispara `respawnEvent`.
 :::
 
-## Eventos
+## Eventos [#events]
 
 | Nome | Quando ocorre |
 | --- | --- |
@@ -73,17 +73,17 @@ Quando a vida chega a zero, o componente apenas marca o objeto como caído e dis
 
 Há também o evento `damageReceivedEvent`, disparado sempre que o objeto recebe dano positivo, embora ele não apareça no Inspector. As chamadas dos três eventos passam por verificação ao carregar o conteúdo, assim como as de qualquer UnityEvent (consulte [Componentes permitidos](/cck/allowed-components#unity-event-targets)).
 
-## Métodos
+## Métodos [#methods]
 
 | Nome | Descrição |
 | --- | --- |
 | `Respawn()` | Faz o objeto reaparecer conforme descrito acima. Chame o método a partir de um [CVR Interactable](cvr-interactable) ou de um UnityEvent. |
 
-## Exibição da vida e testes
+## Exibição da vida e testes [#showing-health-and-testing]
 
 Em um prop, um [CVR Parameter Stream](cvr-parameter-stream) no mesmo GameObject que o Object Health ou em um de seus filhos pode transmitir Current Health, Current Armor ou Current Shield a um parâmetro do Animator. Assim é possível controlar uma barra de vida sem script. Em um mundo, fora de um prop, o fluxo de parâmetros não tem acesso ao Object Health. Na build com suporte a scripts, scripts Lua podem ler `currentHealth`, `currentArmor`, `currentShield` e `isDown` e chamar `Respawn()`, `Down()` e `DealDamageManually(amount)`. Scripts WASM não têm acesso ao Object Health. Durante os testes, ative Enable Gizmos na seção Runtime Gizmos da aba Experimental das configurações do jogo. Com o tipo de gizmo Damage Raycaster ativo (como ocorre por padrão), cada impacto exibe um número de dano mesmo com Enable Damage Numbers desativado (consulte [Testes e desempenho](/cck/testing-and-performance#runtime-gizmos)).
 
-## Observações
+## Observações [#notes]
 
 O [Damage](damage) atinge o objeto por contato com um gatilho ou por colisão de partículas com seu collider. Por isso, adicione um collider ao mesmo GameObject que o Object Health. Um [CVR Damage Raycaster](cvr-damage-raycaster) só consegue atingir o objeto pelo primeiro collider desse GameObject. Um [Gun Controller](gun-controller) no modo Raycast também considera os colliders de objetos filhos.
 
@@ -91,6 +91,6 @@ Cada cliente mantém o próprio valor de vida do objeto e calcula o dano com bas
 
 Antes da build 27800784 (2026-12-31), um Object Health em um mundo gerava um erro durante a inicialização. Os reaparecimentos associados às rodadas ou partidas de um Game Instance Controller não eram registrados, e os impactos do CVR Damage Raycaster não atingiam o objeto. O problema não afetava o Object Health em props.
 
-## Tópicos relacionados
+## Tópicos relacionados [#related]
 
 As opções de reaparecimento vinculadas à rodada ou à partida exigem um [Game Instance Controller](game-instance-controller).

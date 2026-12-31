@@ -7,7 +7,7 @@ sourceHash: "0dd4bb909fad"
 
 O script usa a API normal do Unity, com `UnityEngine`, `UnityEngine.UI`, `TMPro`, `UnityEngine.AI`, `Unity.AI.Navigation`, `UnityEngine.Animations`, `UnityEngine.Rendering`, `UnityEngine.Playables` e `UnityEngine.EventSystems`. A maior parte da API funciona da mesma forma que no Unity. Esta página trata das diferenças, incluindo quais objetos podem ser alterados, quais recursos são exclusivos de scripts de mundo, os limites que o jogo impõe a algumas chamadas e os nomes de versões anteriores do Unity que precisam ser usados no código. [Bindings disponíveis](bindings-surface.mdx) lista todos os membros com binding, e cada tipo tem uma página na [Referência de tipos](/wasm/api/types/).
 
-## Leitura e alteração de objetos
+## Leitura e alteração de objetos [#reading-and-changing-objects]
 
 Os membros que consultam valores (acessores de leitura e métodos que apenas retornam algo) aceitam tanto o conteúdo do próprio script quanto outros conteúdos da cena. Os membros que fazem alterações (acessores de escrita e métodos como `SetActive`, `AddForce` ou `Play`) exigem que o objeto pertença ao conteúdo do script. Os objetos passados como argumentos seguem a mesma regra, então `renderer.sharedMaterial = material` exige que o renderizador e o material pertençam ao mesmo conteúdo que o script. Membros estáticos como `Physics.Raycast`, `Time.time` ou `Camera.main` não têm um alvo e funcionam em qualquer script de mundo ou prop. A [Referência da API](index.md#your-own-content) explica o que conta como conteúdo próprio.
 
@@ -15,11 +15,11 @@ Os assets referenciados pelos campos do script (materiais, malhas, texturas e cl
 
 Uma chamada recusada lança uma exceção com uma mensagem como `Transform_set_position_1 requires Self scope, the target object is ExternalContent.` Na build atual do jogo, em scripts de avatar todo membro sujeito a uma verificação de acesso lança uma exceção, inclusive na leitura. Apenas `Debug.Log`, `Debug.LogWarning`, `Debug.LogError`, `Object.ToString` e `Object.GetHashCode` funcionam nesses scripts.
 
-### Objetos retornados em raycasts e consultas de sobreposição
+### Objetos retornados em raycasts e consultas de sobreposição [#objects-returned-by-raycasts-and-overlaps]
 
 `Physics.Raycast`, `OverlapSphere` e as demais consultas podem retornar colliders de jogadores, avatares, outros props e do próprio jogo. É possível consultar o `transform`, `gameObject`, `parent` ou `position` desse collider independentemente de quem seja o proprietário. A chamada lança uma exceção ao tentar alterá-lo (por pertencer a outro conteúdo) ou caso o objeto tenha sido destruído desde a consulta. Verifique `WasmUtils.GetScopeContext(hit.collider)` antes de alterar qualquer objeto atingido. O [Guia de scripts para props](../prop-scripting.md) contém um exemplo completo de raycast.
 
-## Tipos exclusivos de mundos
+## Tipos exclusivos de mundos [#world-only-types]
 
 Todos os membros destes tipos funcionam exclusivamente em scripts de mundo. Em props e avatares, eles compilam e não têm efeito.
 
@@ -31,7 +31,7 @@ Todos os membros destes tipos funcionam exclusivamente em scripts de mundo. Em p
 | `Graphics` | Desenho direto e `Blit`. Uma sobrecarga também funciona em props, a de doze argumentos de `DrawMeshInstanced` que termina em `Camera`, `LightProbeUsage`, `LightProbeProxyVolume`. Em um prop, ela exige que a malha, o material, o bloco de propriedades, a câmera e o volume de sondas pertençam ao conteúdo do script ou sejam `null` |
 | `RenderParams` | Todos os construtores e propriedades, exceto `lightProbeProxyVolume`, que pode ser usada em props |
 
-## Membros exclusivos de mundos
+## Membros exclusivos de mundos [#world-only-members]
 
 Estes membros de tipos compartilhados funcionam exclusivamente em scripts de mundo. Eles criam objetos, alteram o estado compartilhado pela instância inteira ou fazem a renderização direta. Em props e avatares, eles compilam e não têm efeito.
 
@@ -57,7 +57,7 @@ A leitura dessas propriedades ainda funciona em props, por exemplo `RenderSettin
 
 `AudioSource.SetSpatializerFloat` não tem efeito em nenhum tipo de conteúdo e retorna `false` (veja [APIs não expostas](not-exposed.md#in-the-module-but-not-callable)).
 
-## Limites e regras de segurança
+## Limites e regras de segurança [#limits-and-safety-rules]
 
 O jogo verifica os valores de algumas chamadas ou os ajusta ao intervalo permitido. Valores fora dos limites fazem a chamada lançar uma exceção com a mensagem indicada (o jogo a registra como `InvalidOperationException` no log) ou são ajustados sem aviso.
 
@@ -99,15 +99,15 @@ public partial class GlobalPulse : WasmBehaviour
 }
 ```
 
-## Restauração do estado ao descarregar o mundo
+## Restauração do estado ao descarregar o mundo [#what-resets-when-the-world-unloads]
 
 Quando o jogador sai do mundo, o jogo restaura o estado compartilhado para evitar que as alterações afetem o próximo mundo. `Time.timeScale` volta a 1, a gravidade volta a `(0, -9.81, 0)` em 3D e 2D, todas as máscaras de colisão de camadas 2D voltam a incluir todas as camadas e a distância das sombras volta a 50, com quatro cascatas e as divisões padrão. As variáveis globais de shader definidas pelos scripts são limpas, as texturas de renderização temporárias que ainda não foram liberadas são liberadas e os dados, ligações e configurações de agentes da NavMesh adicionados pelos scripts são removidos. As configurações de movimento do jogador local também são restauradas, veja [LocalPlayer.CharacterController](character-controller.md). Dentro do mundo, nada é restaurado automaticamente, então restaure as configurações pelo script ao terminar a cena programada.
 
-## Entrada
+## Entrada [#input]
 
 `UnityEngine.Input` (`GetKey`, `GetKeyDown`, `GetAxis`, `GetButton`, `GetMouseButton`, `anyKey`, `inputString` e os demais membros) funciona exclusivamente em scripts de mundo. Na build atual do jogo, nada bloqueia essas leituras, então uma tecla pressionada pelo jogador enquanto usa um menu também chega ao script. Se isso afetar a interação, ignore as teclas enquanto a interface do próprio script não estiver em uso. `Input` não fornece informações úteis sobre os controles de VR e está totalmente indisponível em props e avatares. Por isso, [CVR Input](cvr-input.md) costuma ser a melhor opção.
 
-## Nomes do Unity 2022
+## Nomes do Unity 2022 [#unity-2022-names]
 
 O módulo WASM do CCK foi criado com base no Unity 2022, enquanto o jogo usa o Unity 6, no qual vários membros mudaram de nome. O script precisa usar os nomes do Unity 2022, que o jogo encaminha aos membros do Unity 6. Eles funcionam em mundos e props com as regras habituais de conteúdo próprio e lançam exceções em avatares, como todos os membros sujeitos a verificações.
 
@@ -126,6 +126,6 @@ Os seguintes membros também funcionam na forma de 2022: `Object.GetInstanceID`,
 | `Object.GetInstanceID`, os acessores de leitura de `TMP_Asset` `hashCode`, `instanceID` e `materialHashCode`, `TMP_FontAsset.version` ou `TMP_SpriteAsset.version` em outros conteúdos | Lança uma exceção, pois essas leituras exigem conteúdo próprio. Compare os objetos com `==` ou use `GetHashCode()` |
 | `TMP_TextInfo.Clear` ou `ClearLineInfo` | São executados, mas não limpam nada |
 
-## Tópicos relacionados
+## Tópicos relacionados [#related]
 
 [Bindings disponíveis](bindings-surface.mdx) lista todos os tipos e membros com binding, [APIs não expostas](not-exposed.md) apresenta os recursos ausentes e a [API do CVR](cvr-bindings.md) documenta os tipos do ChilloutVR.

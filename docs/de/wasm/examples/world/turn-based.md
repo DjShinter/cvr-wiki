@@ -8,13 +8,13 @@ sourceHash: "3803cce71134"
 
 Bei diesem Tic-Tac-Toe auf einem 3 × 3-Raster erhalten die beiden Spieler mit den niedrigsten Netzwerk-IDs die Spielzeichen X und O. Für die Prüfung aller Züge ist der Spieler mit der niedrigsten Netzwerk-ID zuständig, also X, solange dieser Spieler in der Instanz ist. Bei einem Klick auf ein Feld sendet der Client eine Nachricht `MSG_MOVE` an den zuständigen Client, der den Zug ausführt, sofern er zulässig ist, und den neuen Zustand an alle sendet. Das kompakte Beispiel bildet ein vollständiges rundenbasiertes Spiel mit einem einzigen zuständigen Spieler ab. Es ist für Welten konzipiert. Die verwendeten API-Aufrufe sind zwar auch in Props verfügbar, ein gemeinsames Spielfeld gehört jedoch in die Welt.
 
-## Aufbau der Szene
+## Aufbau der Szene [#scene-setup]
 
 In der Welt wird ein Canvas mit einem Raster aus 3 × 3 Schaltflächen angelegt. Über On Click () ruft jede Schaltfläche die Methode `OnCellClicked(int)` der Komponente `TurnBasedGame` auf. Als statisches Argument wird im jeweiligen Eintrag eine Ganzzahl von `0` für das Feld oben links bis `8` für das Feld unten rechts eingetragen.
 
 Jedes Feld erhält ein untergeordnetes GameObject mit `TextMeshProUGUI`. Die Komponente `TurnBasedGame` wird einem GameObject in der Welt zugewiesen und ihr Array `Cell Labels` in der Reihenfolge 0 bis 8 befüllt. Hinzu kommen eine TMP-Anzeige `statusLabel` für Meldungen zum aktuellen Zug und zum Gewinner sowie eine Schaltfläche Reset, die mit `OnResetClicked` verknüpft wird. Beide Zielmethoden sind `public` und mit `[ExternallyVisible]` gekennzeichnet.
 
-## Nachrichtenprotokoll
+## Nachrichtenprotokoll [#message-protocol]
 
 ```text
 MSG_MOVE  = 1   [1 byte tag][4 bytes cellIdx]
@@ -24,7 +24,7 @@ MSG_RESET = 3   [1 byte tag]
 
 Alle Nachrichten werden mit `SendType.Reliable` übertragen. Zug- und Rücksetzanfragen anderer Spieler gehen ausschließlich an den zuständigen Spieler (`new short[] { owner.GetNetworkId() }`, wobei `owner` der Rückgabewert von `GetAuthority()` ist). Der zuständige Client sendet seine Snapshots dagegen an alle (`playerIds: null`). Zum Erstellen der Nachrichten dient ein `BufferWriter`, zum Einlesen ein `BufferReader`.
 
-## Verarbeitung der Züge
+## Verarbeitung der Züge [#the-authority-loop]
 
 ```mermaid
 sequenceDiagram
@@ -39,7 +39,7 @@ sequenceDiagram
 
 Ein Klick verändert das lokale Spielfeld nur auf dem zuständigen Client. Bei den übrigen Clients ändert sich das Spielfeld erst durch eine eingehende Nachricht `MSG_STATE` des zuständigen Clients. So bleibt der Spielzustand konsistent, selbst wenn die Anzeige eines anderen Spielers um einen Frame zurückliegt.
 
-## Hinweise zur Umsetzung
+## Hinweise zur Umsetzung [#design-notes]
 
 Schreibzugriffe auf den gemeinsam genutzten Zustand sind dem zuständigen Client vorbehalten. `Networking.GetInstanceOwner()` eignet sich nicht zur Bestimmung dieses Spielers, da die Methode im aktuellen Spiel-Build lediglich ein Platzhalter ist und keinen tatsächlichen Spieler zurückgibt. Daher ermittelt jeder Client über `GetAuthority()` den Spieler mit der niedrigsten Netzwerk-ID aus `Player.GetAllPlayers()`. Der Server vergibt die Netzwerk-IDs, die auf sämtlichen Clients übereinstimmen. Damit bestimmen alle denselben zuständigen Spieler. Die Methoden, die das Spielfeld verändern (`ApplyMove`, `ResetLocal`), werden nur nach erfolgreicher Prüfung mit `IsAuthority()` oder in einem Nachrichtenhandler des zuständigen Clients aufgerufen. `OnCellClicked` ändert `board[]` nur dann unmittelbar, wenn der zuständige Spieler geklickt hat. Dieser direkte Zugriff muss auf die eigenen Klicks des zuständigen Spielers beschränkt bleiben.
 
@@ -51,7 +51,7 @@ Gleichzeitige Züge sollten nicht nach Zeitstempeln sortiert werden. Maßgeblich
 
 Unity zeigt private Felder mit `[WasmSerialized]` nicht im Inspector an. Das Spielfeld ist daher bei jedem Laden leer. Zum Einrichten einer Testposition im Inspector lässt sich das Feld als `[SerializeField] private byte[] board = new byte[9];` deklarieren.
 
-## Funktionstest
+## Funktionstest [#test-it]
 
 Für das Spiel sind zwei Spieler erforderlich. Dazu wird die Welt hochgeladen und dieselbe Instanz mit zwei Clients betreten (durch einen weiteren Spieler oder mit einem zweiten Konto). Build & Test lädt die Welt nur auf dem eigenen Client.
 
@@ -60,11 +60,11 @@ Für das Spiel sind zwei Spieler erforderlich. Dazu wird die Welt hochgeladen un
 3. Eine Reihe vervollständigen, die Gewinnmeldung prüfen und anschließend Reset betätigen.
 4. Einen weiteren Client während der Partie beitreten lassen. Prüfen, ob das Spielfeld den aktuellen Zustand anzeigt, sobald dessen Kopie der Welt bereit ist.
 
-## Validator
+## Validator [#validator]
 
 Zur Prüfung wird `TurnBasedGame.cs` in den [Validator](../../validator.mdx) eingefügt und der Kontext **World** ausgewählt. Das Skript definiert die Spielereignisse `OnPlayerJoined` und `OnPlayerLeft`.
 
-## Erweiterungen
+## Erweiterungen [#extending-it]
 
 | Erweiterung | Ansatz |
 | --- | --- |
@@ -74,7 +74,7 @@ Zur Prüfung wird `TurnBasedGame.cs` in den [Validator](../../validator.mdx) ein
 | Umgang mit Verbindungsabbrüchen | Wenn X während der Partie die Instanz verlässt, rückt der nächste Spieler aus der Warteschlange nach und der Zustand wird an alle gesendet. |
 | Zeitlimit pro Zug | Der zuständige Client setzt ein Zeitlimit von 30 Sekunden pro Zug durch. Wer innerhalb dieser Frist keinen Zug ausführt, verliert die Partie. |
 
-## Vollständiger Quellcode
+## Vollständiger Quellcode [#full-source]
 
 Der Quellcode steht auch unter [/assets/examples/world/TurnBasedGame.cs](/assets/examples/world/TurnBasedGame.cs) zum Download bereit.
 
@@ -323,6 +323,6 @@ public partial class TurnBasedGame : WasmBehaviour
 }
 ```
 
-## Verwandte Themen
+## Verwandte Themen [#related]
 
 Die Seite [Netzwerk](../../networking.md) erläutert das Verfahren zur Bestimmung der Zuständigkeit anhand der niedrigsten Netzwerk-ID. Der Abschnitt [Spielerereignisse](../../events.md#player-events) führt `OnPlayerJoined` und `OnPlayerLeft` auf. [Beispiel 06: Vernetzter Klickzähler](../06-networked-counter.md) zeigt ein einfacheres Netzwerkbeispiel mit einem einzigen Wert.

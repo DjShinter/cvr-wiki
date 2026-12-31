@@ -13,7 +13,7 @@ Kości i trackery zawsze należą do gracza, którego klient wykonuje `Attach()`
 
 Punkty mocowania mogą znajdować się na lokalnym avatarze, propie lub w świecie. Gra usuwa punkty mocowania z avatarów innych graczy po stronie lokalnego klienta, więc komponent nie może zamocować do nich obiektu. Zamocowany obiekt podąża za celem pod koniec klatki, po obliczeniach IK i animacji, dzięki czemu uwzględnia końcową pozę.
 
-## Pola
+## Pola [#fields]
 
 | Pole | Typ | Opis |
 |-------|------|-------------|
@@ -41,7 +41,7 @@ Jeśli zaznaczono kilka typów, punkt mocowania w zasięgu ma pierwszeństwo prz
 
 Dostępne kości `BoneType` to `Hips`, `Spine`, `Chest`, `UpperChest`, `Neck`, `Head`, `LeftUpperLeg`, `LeftLowerLeg`, `LeftFoot`, `RightUpperLeg`, `RightLowerLeg`, `RightFoot`, `LeftShoulder`, `LeftArm`, `LeftForearm`, `LeftHand`, `RightShoulder`, `RightArm`, `RightForearm`, `RightHand` i `Root` (transformacja obiektu głównego avatara).
 
-## Mocowanie i odłączanie
+## Mocowanie i odłączanie [#attaching-and-releasing]
 
 Wywołaj `Attach()` i `DeAttach()` ze zdarzenia Unity (akcji Method Call komponentu [CVR Interactable](cvr-interactable) lub przycisku interfejsu). Można też użyć zdarzeń animacji o nazwach funkcji `Attach` i `DeAttach` na klipie odtwarzanym przez komponent Animator na tym samym obiekcie GameObject. Metoda `Attach()` szuka celu przy najbliższej aktualizacji i nie podejmuje żadnego działania, jeśli w zasięgu nie ma celu.
 
@@ -53,6 +53,6 @@ W buildzie skryptowym skrypt Lua może wywołać `IsAttached()` i `DeAttach()` n
 
 W zdarzeniach On Attach i On DeAttach po wczytaniu zawartości pozostają tylko wywołania dopuszczone przez grę (zobacz [Dozwolone komponenty](/cck/allowed-components)).
 
-## Powiązane strony
+## Powiązane strony [#related]
 
 Zobacz [CVR Pickup Object](cvr-pickup-object), [CVR Avatar](cvr-avatar) i [CVR Snapping Point](cvr-snapping-point).

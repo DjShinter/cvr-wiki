@@ -9,13 +9,13 @@ Dieses Avatar-Skript sendet einen Strahl in Blickrichtung des Avatarträgers aus
 
 Der Strahl trifft nur andere Spieler und den Layer für Wasser. Der Raycast wird nur ausgeführt, solange der Kernparameter `Toggle` des Avatarträgers auf `1` steht. Der Wert lässt sich im Quick Menu unter Emotes & Toggles mit der zweiten Schaltfläche `State 1` im Bereich Toggles setzen (bei manchen Avataren ist die Schaltfläche umbenannt, siehe [Toggle-Slots](/avatars/override-slots-and-layers#toggle-slots)). `Default` setzt den Wert zurück auf `0`. Im Desktop-Modus lässt sich der Wert auch über die Tastenbelegung für Toggles einstellen.
 
-## Einrichtung
+## Einrichtung [#setup]
 
 1. Ein `CVR Lua ClientBehaviour` zu einem beliebigen GameObject innerhalb des Avatars hinzufügen und „Run only for Avatar's Wearer“ aktiviert lassen.
 2. Ein CVR Lua Script mit dem folgenden Code erstellen und in Script Asset ziehen.
 3. Den Avatar hochladen.
 
-## Code
+## Code [#code]
 
 ```lua
 
@@ -102,7 +102,7 @@ end
 
 ```
 
-## Funktionsweise
+## Funktionsweise [#how-it-works]
 
 `Start` prüft `RunningInAvatar` und `IsWornByMe`. Ist einer der Werte falsch, ruft die Funktion `Script.Destroy` mit einer Begründung auf. Bei aktivierter Ausführungsbeschränkung läuft das Skript ohnehin nur für den Avatarträger. Die Prüfungen verhindern eine unerwünschte Ausführung, falls das Skript auf ein Prop kopiert oder die Beschränkung deaktiviert wird. `Script.Destroy` schreibt seine Meldung als Fehler in `Player.log` und entfernt das Skript, sodass es auch aus der Lua-Konsole verschwindet. Der Grund dafür lässt sich in `Player.log` nachlesen.
 
@@ -110,7 +110,7 @@ Layermasken sind Zahlen mit einem Bit pro Layer. `bit32.lshift(1, layer)` erzeug
 
 `UnityEngine.Physics.Raycast` erwartet neben dem Ursprung und der Richtung die Reichweite, die Layermaske und die Angabe, ob Trigger getroffen werden sollen. Der Aufruf liefert zwei Werte zurück: `true` oder `false` sowie die Trefferinformationen mit `point`, `normal` und `distance`. Durch die Ausführung nur alle 200 Frames bleibt das Log übersichtlich. In einem produktiv eingesetzten Skript würde der Raycast bei Bedarf ausgeführt.
 
-## Erwartete Ausgabe
+## Erwartete Ausgabe [#expected-output]
 
 ```text
 print: Starting the Viewpoint Raycaster example!

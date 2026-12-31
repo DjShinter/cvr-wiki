@@ -9,7 +9,7 @@ Aby wyświetlić tekst ze skryptu, powiąż obiekt GameObject z tekstem pod nazw
 
 Jeśli powiązany jest sam komponent tekstowy zamiast jego obiektu GameObject (za pomocą przycisku C obok wpisu na liście Bound Objects), można pominąć `GetComponent` i ustawić bezpośrednio `BoundObjects.textGameObject.text`. Gra sama wczytuje odpowiedni moduł dla powiązanego komponentu.
 
-## TextMeshPro bez komponentu Canvas
+## TextMeshPro bez komponentu Canvas [#textmeshpro-version-without-canvas]
 
 ```lua
 UnityEngine = require("UnityEngine")
@@ -27,7 +27,7 @@ function Start()
 end
 ```
 
-## TextMeshPro z komponentem Canvas
+## TextMeshPro z komponentem Canvas [#textmeshpro-version-with-canvas]
 
 ```lua
 UnityEngine = require("UnityEngine")
@@ -45,7 +45,7 @@ function Start()
 end
 ```
 
-## Starszy komponent Unity UI Text (użycie niezalecane)
+## Starszy komponent Unity UI Text (użycie niezalecane) [#legacy-unity-ui-text-not-recommended]
 
 ```lua
 UnityEngine = require("UnityEngine")

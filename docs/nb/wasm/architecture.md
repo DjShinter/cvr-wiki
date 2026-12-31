@@ -8,7 +8,7 @@ sourceHash: "a2be016b7f87"
 
 Når du bygger en verden, en prop eller en avatar, kompilerer CCK alle skriptene i innholdet til én WebAssembly-modul. Spillet kjører modulen i en sandkasse ved siden av innholdet. Denne siden beskriver hva skriptene deler og har tilgang til, hvorfor objektreferanser oppfører seg litt annerledes enn i vanlig Unity-kode, hvor lenge et kall kan vare, og hva spillet gjør når koden kaster unntak.
 
-## Én modul per innhold
+## Én modul per innhold [#one-module-per-content]
 
 Hver innlastede kopi av en verden, en prop eller en avatar får sin egen kjørende kopi av modulen.
 
@@ -24,7 +24,7 @@ Innholdsfilteret Scripts hos en spiller avgjør om skriptene på en avatar eller
 
 Siden hver klient kjører sin egen kopi, kjører `Start` én gang på hver klient, tilfeldige tall varierer mellom klientene, og endringer i felt gjelder bare klienten som kjørte koden. Bestem hvilken klient som skal ha styringsrett (se [Livssyklusen til skript](runtime-lifecycle.md#who-runs-your-code)), og bruk [Nettverk](networking.md) til å informere de andre klientene.
 
-## Tilgang fra skript
+## Tilgang fra skript [#what-a-script-can-reach]
 
 Tre regler avgjør om et kall fungerer.
 
@@ -34,7 +34,7 @@ Regelen for eierskap avgjør hvilke objekter du kan endre. De fleste lesemetoder
 
 Avatarskript er et særtilfelle i gjeldende spillbuild. Alle medlemmer som kontrollerer eierskapet, kaster unntak i slike skript. Dette gjelder nesten alle Unity-medlemmer. Se [Avatarskript](permissions.md#avatar-scripts).
 
-### Kall som bare fungerer i verdensskript
+### Kall som bare fungerer i verdensskript [#what-only-world-scripts-can-call]
 
 | Gruppe | Medlemmer |
 | --- | --- |
@@ -48,7 +48,7 @@ Forsøk på å legge til et av dine egne skript med `gameObject.AddComponent<MyS
 
 Et kall som bare gjelder verdener, returnerer en standardverdi som `0`, `false`, en nullvektor eller `null` i propper og avatarer. Hvis kallet returnerer et objekt, får skriptet en objektreferanse som ikke er `null`, men som ikke peker på noe brukbart. Det første kallet på referansen feiler eller påvirker feil objekt. Bruk `#if CVR_SCRIPTING_CONTEXT_WORLD` (se [Skriptskriving](authoring.md#compile-defines)) til å utelate slike kall fra builds for propper og avatarer fremfor å sjekke returverdien.
 
-## Objektreferanser som håndtak
+## Objektreferanser som håndtak [#object-references-are-handles]
 
 Et spillobjekt av typen `GameObject`, `Transform`, `Player` eller en annen type i skriptet er representert med et lite håndtak som spillet slår opp ved hvert kall. Dette har tre følger.
 
@@ -90,13 +90,13 @@ public partial class LastPresser : WasmBehaviour
 }
 ```
 
-## Én tråd med ett kall om gangen
+## Én tråd med ett kall om gangen [#one-thread-one-call-at-a-time]
 
 Spillet kaller modulen fra Unitys hovedtråd, ett kall om gangen, og modulen har ingen egne tråder. Du trenger aldri en lås, men kan heller ikke vente inne i et kall. `StartCoroutine`, `Invoke` og `InvokeRepeating` finnes ikke og gir kompileringsfeil. En `async`-metode som må vente ved en `await`, har heller ingen mekanisme som gjenopptar den senere, fordi spillet bare kjører modulen når det sender en hendelse. Fordel arbeidet over flere bilder fra `Update` med egne tidsur.
 
 Hvert kall med binding kontrollerer at det kjøres på hovedtråden, og kaster ellers `InvalidOperationException` med meldingen `<member> must be called from the main thread.` Dette skjer ikke i vanlig hendelseskode.
 
-## Tidsbudsjett
+## Tidsbudsjett [#the-time-budget]
 
 Hvert kall til modulen, for eksempel én `Update` for alle skriptene eller én triggerhendelse, har en tidsgrense. Grensen beregnes ut fra et budsjett som fylles opp over tid.
 
@@ -111,7 +111,7 @@ Et verdensskript kan dermed i gjennomsnitt bruke 20 % av den faktiske tiden, men
 
 Når et kall overskrider tidsgrensen, avbryter spillet det umiddelbart. Ingen etterfølgende kode kjøres, verken `catch` eller `finally`, og skriptene som ennå ikke har fått sin tur i kallet, går glipp av det. Spillet logger en `TrapException` og fortsetter å sende hendelser, men en modul som avbrytes midt i koden, gjenopptar ikke kjøringen. Alle senere kall til innholdet feiler umiddelbart med en ny `TrapException`, og ingen av skriptene kjører igjen før innholdet lastes inn på nytt. Grensen er et absolutt tak. En overskridelse innebærer mer enn at ett bilde hoppes over. Hvis grensen nås mens spillet oppretter skriptene og setter verdiene fra Inspector, slutter spillet også å sende hendelser (se nedenfor).
 
-## Unntak i skriptet
+## Unntak i skriptet [#when-your-script-throws]
 
 Hva som skjer med et unntak du ikke fanger opp, avhenger av hvor det oppstår.
 
@@ -152,10 +152,10 @@ public partial class SafeCall : WasmBehaviour
 
 Hvis du vil stoppe modulen med vilje, kall `CVR.CVRUtils.CrashVM()`. Spillet logger `Purposely crashing the WasmVM.` og slutter å sende hendelser til innholdet. Siden klassen bare finnes i modulen og ikke i Unity-editoren, må kallet ligge i `#if CVR_SCRIPTING_ENVIRONMENT`.
 
-## Refleksjon
+## Refleksjon [#reflection-is-off]
 
 CCK bygger modulen uten metadata for refleksjon for å holde den liten. Kode som slår opp typer eller medlemmer etter navn under kjøring, som `Type.GetType`, `GetMethod` eller `Activator.CreateInstance`, fungerer dermed ikke. Bruk en `switch` eller en tabell med delegater, eller aktiver Enable Reflection i prosjektbeskrivelsen hvis du kan godta en betydelig større modul (se [Bygging](build-pipeline.md#project-descriptor)).
 
-## Relatert
+## Relatert [#related]
 
 [Livssyklusen til skript](runtime-lifecycle.md) beskriver når hver del av skriptet kjører, [Hva et skript har tilgang til](permissions.md) beskriver regelen for eierskap, [Hendelser](events.md) dekker alle hendelsene skriptet kan motta, og [Grenser](limits.md) angir grensene for tid, lagring og nettverk.

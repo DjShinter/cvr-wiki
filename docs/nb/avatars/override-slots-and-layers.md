@@ -8,7 +8,7 @@ sourceHash: "78ce6c0ae1ce"
 
 Emotes, de åtte tilstandsvalgene, sitteanimasjoner og dødsanimasjonen i kamp fungerer ved at spillet bytter ut klipp i kontrolleren angitt i Animation Overrides på [CVR Avatar](/cck/components/cvr-avatar). Spillet finner hver overstyringsplass ut fra navnet på et klipp i kontrolleren som ligger til grunn for overstyringene. Plassen fungerer derfor bare hvis denne kontrolleren inneholder et klipp med nøyaktig samme navn. Standardkontrolleren `AvatarAnimator` i CCK har alle plassene.
 
-## Oppsett av Animator-kontrolleren
+## Oppsett av Animator-kontrolleren [#how-the-game-sets-up-your-controller]
 
 Når avataren lastes inn, setter spillet kontrolleren fra Animation Overrides i CVR Avatar på avatarens `Animator` på rotobjektet. Plasser du lar stå tomme, får spillets eget klipp med samme navn hvis det finnes. Hvis avataren mangler en overstyringskontroller og `Animator` har en vanlig Animator Controller, erstatter spillet den med standardkontrolleren for avatarer. Da forsvinner også dine egne lag.
 
@@ -23,7 +23,7 @@ Spillet angir også noen innstillinger for `Animator` på rotobjektet, uavhengig
 
 Animasjoner kan ikke flytte eller rotere selve rotobjektet (GameObject-et med CVR Avatar og `Animator`). På din egen klient lagrer spillet rotobjektets lokale posisjon og rotasjon før `Animator` kjører, og gjenoppretter dem rett etterpå. Det samme gjelder når spillet selv tvinger frem oppdateringer av `Animator`. På andre spilleres klienter tilbakestiller spillet avatarens rotobjekt til spillerens posisjon og rotasjon for hvert bilde. Et klipp som animerer rotobjektets posisjon eller rotasjon, får derfor ingen synlig virkning. Animer heller et underordnet objekt, for eksempel skjelettet. Skaleringen av rotobjektet tilbakestilles ikke, så spillet oppdager fortsatt eldre skaleringsanimasjoner (se [Skalering og skjuling](/avatars/scaling-and-culling#legacy-scaling-animations)). Før 2026.6.0 gjenopprettet ikke spillet rotobjektets posisjon og rotasjon.
 
-## Overstyringsplasser for emotes
+## Overstyringsplasser for emotes [#emote-slots]
 
 | Overstyringsplass | Standardklipp |
 |------|--------------|
@@ -38,7 +38,7 @@ Animasjoner kan ikke flytte eller rotere selve rotobjektet (GameObject-et med CV
 
 På siden for avatarhandlinger i Quick Menu har kategorien Emotes åtte knapper. Hver knapp viser navnet på klippet du har lagt på plassen, eller standardnavnet ovenfor hvis plassen står tom. Spillerne ser dermed klippnavnene dine. En knapp med et av standardnavnene beholder ikonet for den emoten, mens andre navn får ikonet for egendefinerte emotes. Et knappetrykk setter kjerneparameteren `Emote` til plassens nummer i 0,1 s, og kontrolleren må ha en overgang basert på denne verdien (se [Animator-parametere](/avatars/animator-parameters/)). Hvis spilleren beveger seg under en emote, setter spillet `CancelEmote`, slik at standardkontrolleren avslutter emoten. I skrivebordsmodus spiller talltastene 1 til 8 av de samme åtte emotene.
 
-## Overstyringsplasser for vekslevalg
+## Overstyringsplasser for vekslevalg [#toggle-slots]
 
 | Overstyringsplass | Standardnavn på knappen | Verdi for `Toggle` |
 |------|---------------------|----------------|
@@ -53,15 +53,15 @@ På siden for avatarhandlinger i Quick Menu har kategorien Emotes åtte knapper.
 
 På samme side i Quick Menu har kategorien Toggles åtte knapper med klippnavnene for plassene du har overstyrt, og standardnavnene for de øvrige. Hver knapp setter kjerneparameteren `Toggle` til sin verdi, og verdien når andre spillere gjennom bevegelsesdataene dine. Tilstandsvalgene er uavhengige av Advanced Avatar Settings og bruker ingenting av synkroniseringsbudsjettet der. I skrivebordsmodus velger Ctrl sammen med en talltast fra 1 til 8 tilstandsvalg fra `0` til `7`.
 
-## Sitteanimasjoner: `LocSitting`
+## Sitteanimasjoner: `LocSitting` [#seat-animations-locsitting]
 
 Når handlingen Sit At Position på en [CVR Interactable](/cck/components/cvr-interactable) i en verden eller prop har en Overwrite Sit Animation, setter spillet dette klippet inn på plassen `LocSitting` mens du sitter der. Når du reiser deg, gjenoppretter spillet ditt eget `LocSitting`-klipp. Dette skjer på alle kopier av avataren din. Andre klienter finner setet ut fra sittetilstanden din og setet du er knyttet til. Spillet legger også inn klippet på nytt hvis avataren lastes inn eller byttes mens du fortsatt sitter. Før 2026.4.0 fikk bare din egen avatarkopi setets animasjon.
 
-## Dødsanimasjon i kamp: `Emote3`
+## Dødsanimasjon i kamp: `Emote3` [#combat-death-animation-emote3]
 
 I en verden med [Combat System](/cck/components/combat-system) ser andre spillere en dødsanimasjon på avataren din når du blir slått ut. Klientene deres setter spillets eget dødsklipp inn på plassen `Emote3`, spiller av klippet på plass 3 og gjenoppretter ditt eget `Emote3`-klipp etter tiden angitt i Respawn Time på Combat System. Verken verdenen eller avataren din bestemmer dødsklippet, og din egen avatarkopi spiller det ikke av. Under avspillingen ignorerer kopiene hos andre spillere verdiene for `Grounded` og `Emote` i bevegelsesdataene dine.
 
-## Lagene spillet bruker
+## Lagene spillet bruker [#layers-the-game-uses]
 
 | Lagnavn | Bruk |
 |------------|----------------------------|

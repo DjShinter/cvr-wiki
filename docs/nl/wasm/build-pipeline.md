@@ -8,7 +8,7 @@ sourceHash: "6bd203f7a9c0"
 
 De CCK compileert de scripts bij elke build van een wereld, prop of avatar, zowel met Build & Test als met Build & Upload in het CCK-paneel. Deze pagina beschrijft hoe de CCK scripts verwerkt, wat er bij de eerste build wordt geïnstalleerd, hoe buildfouten te lezen zijn en welke instellingen de CCK Wasm Project Descriptor biedt.
 
-## Verloop van de build
+## Verloop van de build [#what-happens-when-you-build]
 
 De CCK werkt op een kopie van de content, zodat de scène haar scripts en instellingen behoudt.
 
@@ -20,7 +20,7 @@ De CCK werkt op een kopie van de content, zodat de scène haar scripts en instel
 
 Bij content zonder scripts vervalt de compilatie. Na een geslaagde build start Build & Test ChilloutVR met de content lokaal op. Build & Upload gaat verder met de upload.
 
-## De eerste build
+## De eerste build [#the-first-build]
 
 Bij de eerste build op een computer downloadt de CCK drie hulpmiddelen naar een map CVRBuildTools. Alle volgende builds gebruiken die opnieuw:
 
@@ -34,7 +34,7 @@ De map is `%LOCALAPPDATA%\ChilloutVR\CVRBuildTools` op Windows en `~/.local/shar
 
 Bij een mislukte installatie toont de Console `Failed to install .NET SDK 10.0.100-preview.5.25277.114`, `Failed to install WASI SDK 25.0` of `Failed to install latest CCK Wasm Module` met de reden erbij. Controleer of de editor de genoemde hosts kan bereiken, verwijder de map met de mislukte installatie binnen CVRBuildTools en bouw opnieuw. Als de eerste compilatie mislukt bij het ophalen van de pakketten, controleer dan ook of de editor `pkgs.dev.azure.com` en `nuget.org` kan bereiken.
 
-## Locatie van buildfouten
+## Locatie van buildfouten [#where-build-errors-appear]
 
 Compileerfouten verschijnen als rode regels in de Console van Unity, één per probleem, in deze vorm:
 
@@ -49,7 +49,7 @@ Unity compileert de scripts ook, maar gebruikt daarbij de volledige Unity-API. D
 
 Als de compilatie slaagt maar de import van de module mislukt, stopt de build met `FileNotFoundException: Compiled wasm module Assets/WasmModule.wasm was not found or failed to import.`
 
-## Debug- en Release-builds
+## Debug- en Release-builds [#debug-and-release-builds]
 
 | Build | Toepassing | Resultaat |
 | --- | --- | --- |
@@ -60,11 +60,11 @@ Een Debug-build verandert één merkbaar aspect van de uitvoering. Elke uitzonde
 
 Zet Enable Debugging aan tijdens het opsporen van een uitzondering en schakel de instelling vóór het uploaden weer uit.
 
-## Reflectie
+## Reflectie [#reflection]
 
 Bij het bouwen laat de compiler de metadata voor reflectie weg om de module klein te houden. Daardoor werken `Type.GetType`, `GetMethod`, `Activator.CreateInstance` en vergelijkbare aanroepen niet. Enable Reflection op de projectdescriptor behoudt de metadata, waardoor de module aanzienlijk groter wordt.
 
-## Projectdescriptor
+## Projectdescriptor [#project-descriptor]
 
 De CCK Wasm Project Descriptor is optioneel. Voeg deze bij behoefte aan een van de instellingen toe aan het hoofdobject van de content, het object met de CVR World, CVR Spawnable of CVR Avatar, via Add Component > ChilloutVR Editor > CCK Wasm Project Descriptor. De projectdescriptor blijft in de editor en wordt niet geüpload.
 
@@ -80,7 +80,7 @@ Gebruik Included Scripts voor hulpklassen die geen componenten zijn. Omdat het t
 
 Project Defines worden teruggebracht tot letters, cijfers en underscores. Begin elk symbool met een letter of underscore. Als de huidige CCK tekens aan het begin moet verwijderen, verwijdert die ook evenveel tekens aan het einde. De preprocessorsymbolen voor het contenttype die het buildproces automatisch toevoegt, staan onder [Preprocessorsymbolen](authoring.md#compile-defines).
 
-## Pad naar een extern project
+## Pad naar een extern project [#external-project-path]
 
 Stel External Project Path in voor het gebruik van NuGet-pakketten of een eigen projectindeling. De CCK voert dan `dotnet publish` uit in die map in plaats van een project te genereren. De CCK voegt de scripts uit de scène niet aan dat project toe. Bij het ophalen van de pakketten gelden de eigen NuGet-instellingen plus de twee pakketbronnen die `WasmModule.props` toevoegt, namelijk `nuget.org` en de bron `dotnet-experimental` op `pkgs.dev.azure.com`. Vóór elke build schrijft de CCK `UnityEventRegister.cs` naar de map. Daarna verwacht de CCK de module op `Assets/WasmModule.wasm` in het Unity-project.
 
@@ -102,11 +102,11 @@ Het project moet daarom `WasmModule.props` uit de CCK WASM-module importeren, de
 
 De knop Generate Project vraagt om een map en maakt daar een basisbestand `WasmModule.csproj` aan waarin het uitvoerpad en de import al zijn ingesteld. Reflectie blijft aanstaan en het bestand bevat geen preprocessorsymbool voor het contenttype of lijst met scripts. Een project zonder scriptlijst compileert elk `.cs`-bestand in de projectmap, inclusief `UnityEventRegister.cs`.
 
-## Verbose Wasm Build
+## Verbose Wasm Build [#verbose-wasm-build]
 
 Op het tabblad Settings van het CCK-paneel staat de schakelaar Verbose Wasm Build. Als deze aanstaat, verschijnt elke uitvoerregel van de compiler in de Console en schrijft de compiler een binair buildlogbestand (`msbuild.binlog`) naar de projectmap. Het gegenereerde project staat in `Library/CCKWasmBuilds/` in het Unity-project, in een map met als naam een ID dat de CCK aan elk stuk content toekent.
 
-## Builduitvoer
+## Builduitvoer [#build-output]
 
 | Uitvoer | Toelichting |
 | --- | --- |
@@ -114,6 +114,6 @@ Op het tabblad Settings van het CCK-paneel staat de schakelaar Verbose Wasm Buil
 | `Library/CCKWasmBuilds/<id>/WasmModule.csproj` | Het gegenereerde project. De CCK schrijft dit bestand alleen opnieuw als de inhoud verandert. |
 | `Library/CCKWasmBuilds/<id>/UnityEventRegister.cs` | Gegenereerd aan de hand van de UnityEvent-velden van de scripts. De CCK schrijft dit bestand alleen opnieuw als het verandert. |
 
-## Verwante onderwerpen
+## Verwante onderwerpen [#related]
 
 [Ontwikkeling van WASM-scripts](authoring.md) behandelt het schrijven van scripts, [Compileerfouten en foutopsporing](errors-and-debugging.md) de foutcodes en het logbestand van het spel, en [Problemen en oplossingen](troubleshooting.md) de meest voorkomende problemen bij de eerste build.

@@ -8,7 +8,7 @@ sourceHash: "cafdcfa439c0"
 
 VRChat 월드 스크립팅을 처음 배울 때 자주 접하는 UdonSharp 코드 예제 여섯 개입니다. 각각 CVR WASM으로 포팅한 코드와 함께 달라진 부분을 설명합니다.
 
-## 1. 큐브 회전
+## 1. 큐브 회전 [#1-spinning-cube]
 
 큐브는 Y축을 중심으로 초당 90° 회전합니다. 기본 클래스만 바꾸면 되므로 이 중 포팅이 가장 간단한 예제입니다. UdonSharp 원본은 다음과 같습니다.
 
@@ -44,7 +44,7 @@ public partial class SpinningCube : WasmBehaviour
 
 소스는 [`examples/ports/Snippets/SpinningCube.cs`](/assets/examples/ports/Snippets/SpinningCube.cs)에 있습니다.
 
-## 2. 플레이어 설정
+## 2. 플레이어 설정 [#2-player-settings]
 
 이 예제는 이제 거의 그대로 포팅할 수 있습니다. VRChat 월드 스크립트는 `SetJumpImpulse`, `SetWalkSpeed`, `SetRunSpeed`, `SetGravityStrength`를 `VRCPlayerApi`에서 호출해 플레이어의 이동을 조절합니다. CVR에서는 `LocalPlayer.CharacterController`로 로컬 캐릭터 컨트롤러에 접근해 `SetJumpImpulse`, `SetMaxWalkSpeed`, `SetOverrideGravity`를 사용할 수 있지만 달리기 속도만 따로 설정하는 메서드는 없습니다. 포팅 예제는 `OnDestroy`에서 컨트롤러를 초기 상태로 되돌립니다. 참고로 UdonSharp 호출 코드는 다음과 같습니다.
 
@@ -74,7 +74,7 @@ void Start()
 
 소스는 [`examples/ports/Snippets/PlayerSettings.cs`](/assets/examples/ports/Snippets/PlayerSettings.cs)에 있습니다.
 
-## 3. 상호작용
+## 3. 상호작용 [#3-interact]
 
 GameObject를 클릭하면 해당 오브젝트가 비활성화됩니다. UdonSharp 코드는 다음과 같습니다.
 
@@ -102,7 +102,7 @@ CVR에서는 `Interact()`를 오버라이드할 수 없습니다. 오브젝트�
 
 소스는 [`examples/ports/Snippets/ClickMe.cs`](/assets/examples/ports/Snippets/ClickMe.cs)에 있습니다.
 
-## 4. 플레이어 텔레포트
+## 4. 플레이어 텔레포트 [#4-teleport-player]
 
 클릭하면 로컬 플레이어가 지정한 트랜스폼으로 텔레포트합니다. UdonSharp 코드는 다음과 같습니다.
 
@@ -137,7 +137,7 @@ public void OnInteracted()
 
 소스는 [`examples/ports/Snippets/TeleportPlayer.cs`](/assets/examples/ports/Snippets/TeleportPlayer.cs)에 있습니다.
 
-## 5. 인스턴스의 플레이어 목록
+## 5. 인스턴스의 플레이어 목록 [#5-get-players]
 
 인스턴스에 있는 모든 플레이어의 목록을 가져옵니다. UdonSharp 코드는 다음과 같습니다.
 
@@ -175,7 +175,7 @@ for (int i = 0; i < players.Length; i++)
 
 소스는 [`examples/ports/Snippets/GetPlayersExample.cs`](/assets/examples/ports/Snippets/GetPlayersExample.cs)에 있습니다.
 
-## 6. 비헤이비어 간 통신
+## 6. 비헤이비어 간 통신 [#6-cross-behaviour-communication]
 
 Udon 예제는 다른 비헤이비어의 필드를 읽고 메서드를 호출하는 방법, 전체 브로드캐스트와 소유자에게만 전송하는 방법을 보여 줍니다. CVR에서는 스크립트가 처리 권한을 가진 플레이어를 선택합니다. WASM에서는 앞의 두 동작을 일반 C# 코드로 처리하고 네트워크 메시지는 직접 전송합니다.
 
@@ -192,6 +192,6 @@ Udon 예제는 다른 비헤이비어의 필드를 읽고 메서드를 호출하
 
 소스는 [`examples/ports/Snippets/CommsExample.cs`](/assets/examples/ports/Snippets/CommsExample.cs)에 있습니다.
 
-## 예제 동작 테스트
+## 예제 동작 테스트 [#testing-the-snippets]
 
 각 예제는 월드 스크립트입니다. 테스트 월드의 GameObject에 추가하고 필요한 `CVR Interactable`이나 필드를 연결한 뒤 CCK 빌더의 Build & Test를 사용합니다. 큐브 회전, 플레이어 설정, 상호작용, 텔레포트 예제는 바로 결과를 볼 수 있으며, 플레이어 목록 예제는 게임 로그에 출력합니다([게임 로그](/logs/)). 비헤이비어 간 통신 예제의 네트워크 동작은 같은 인스턴스에 두 번째 클라이언트가 있어야 확인할 수 있으므로 월드를 업로드합니다.

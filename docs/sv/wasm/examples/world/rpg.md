@@ -8,7 +8,7 @@ sourceHash: "170fd737bfe1"
 
 Det här exemplet ger en enkel grund för ett rollspel med tre åtgärdsknappar (Attackera, Läk och Vila), fyra etiketter för spelvärden (HP, Nivå, XP och Guld), automatiska nivåhöjningar när XP passerar ett tröskelvärde och sparning med `FileStorage`. Lagringen är knuten till världen, men filinnehållet finns lokalt på varje klient så att alla spelare har varsin sparfil. Det befintliga speltillståndet kan byggas ut med fiendemöten, föremålslistor och uppdrag. Spelet fungerar bara i en värld eftersom det behöver `FileStorage`. I en prop har sparanropen ingen effekt.
 
-## Scenkonfiguration
+## Scenkonfiguration [#scene-setup]
 
 Skapa en Canvas i världen med fyra TMP-etiketter (`hpLabel`, `levelLabel`, `xpLabel`, `goldLabel`) samt en `statusLabel` som visar resultatet av åtgärderna.
 
@@ -16,7 +16,7 @@ Lägg till tre spelknappar (Attackera, Läk och Vila) kopplade till `OnAttackCli
 
 Placera komponenten `RpgGame` på ett GameObject i världen, dra in samtliga etiketter och ange `Save File Name` (standardvärdet är `rpg-save.bin`).
 
-## Sparformat
+## Sparformat [#save-format]
 
 ```text
 [1 byte  ] SAVE_VERSION
@@ -30,7 +30,7 @@ Placera komponenten `RpgGame` på ett GameObject i världen, dra in samtliga eti
 
 Sparfilen upptar 25 byte. Uppgifterna skrivs med en `BufferWriter`, skickas som `w.Span` till `FileStorage.WriteFile` och läses tillbaka med `new BufferReader(file.Bytes)`. Det räcker alltså med ett anrop till `FileStorage` per sparning eller inläsning.
 
-## XP-krav per nivå
+## XP-krav per nivå [#level-up-curve]
 
 ```csharp
 private void AddXp(int amount)
@@ -49,7 +49,7 @@ private void AddXp(int amount)
 
 Varje nivåhöjning ökar max-HP med 10, fyller på HP och höjer XP-kravet för nästa nivå med 50. Anpassa värdena efter spelet. Om en stor XP-bonus passerar flera tröskelvärden i samma anrop ser `while`-loopen till att alla nivåhöjningar genomförs.
 
-## Råd och vanliga misstag
+## Råd och vanliga misstag [#tips-and-common-mistakes]
 
 Här sparar skriptet vid varje knapptryckning eftersom kostnaden är mycket liten (25 byte per klick). I regel bör sparning bara ske vid betydelsefulla tillståndsändringar. Läs eller skriv aldrig filer i `Update`, eftersom sparning i varje bildruta innebär att spelet skriver till disk i varje bildruta. Det tar tid från bildrutans bearbetning och förbrukar skriptets tidsbudget. Lagringskvoten räknar bara filstorlekar, så upprepade skrivningar till samma lilla fil fyller aldrig kvoten. Undvik också att anropa `FileStorage.GetTotalSize()` vid varje sparning för att kontrollera kvoten. En skrivning som skulle överskrida kvoten misslyckas och `catch` rapporterar felet.
 
@@ -61,18 +61,18 @@ Lagra tillståndet med primitiva typer. `int` och `byte` tar liten plats när de
 
 För slumptal används `UnityEngine.Random.Range(...)` med hela namnrymden utskriven, eftersom `using System;` även gör `System.Random` tillgänglig.
 
-## Testning
+## Testning [#test-it]
 
 1. Använd Build & Test i CCK:s byggverktyg och godkänn behörighetsförfrågan med File Storage och Read User Files aktiverade.
 2. Tryck på Attackera tills spelaren går upp i nivå, sedan på Läk och Vila.
 3. Anslut till världen igen. Spelarens nivå, XP och guld återställs från sparfilen.
 4. Tryck på Återställ för att börja om. Ta bort världens `WasmPermissions.json` enligt [05: Anteckningsblock med fillagring](../05-file-storage-notepad.md#where-the-note-is-saved) för att visa behörighetsförfrågan igen.
 
-## Skriptvalideraren
+## Skriptvalideraren [#validator]
 
 Klistra in `RpgGame.cs` i [skriptvalideraren](../../validator.mdx) med kontexten **World**. Med **Avatar** eller **Prop** markerar valideraren att `FileStorage` och `WorldPermissions` bara fungerar i världar.
 
-## Utökningar
+## Utökningar [#extending-it]
 
 | Utökning | Tillvägagångssätt |
 | --- | --- |
@@ -81,7 +81,7 @@ Klistra in `RpgGame.cs` i [skriptvalideraren](../../validator.mdx) med kontexten
 | Uppdrag | Använd en `byte[] questFlags` där vissa bitar ändras när spelaren plockar upp ett föremål eller besöker en plats. |
 | Flerspelarläge | [Nätverkssynkroniserat rollspel](networked-rpg.md) visar hur flera spelare kan spela tillsammans i samma värld. |
 
-## Fullständig källkod
+## Fullständig källkod [#full-source]
 
 Källkoden finns också att ladda ned som [/assets/examples/world/RpgGame.cs](/assets/examples/world/RpgGame.cs).
 
@@ -266,6 +266,6 @@ public partial class RpgGame : WasmBehaviour
 }
 ```
 
-## Vidare läsning
+## Vidare läsning [#related]
 
 [Fillagring](../../file-storage.md) beskriver API:t för sparning och [BufferReader och BufferWriter](../../api/buffer-reader-writer.md) visar hur binärdata packas. [Idle-spelet](idle.md) använder en liknande modell för sparning och inläsning som bygger på tid.

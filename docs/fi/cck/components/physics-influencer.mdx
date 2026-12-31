@@ -12,7 +12,7 @@ Maailmassa tai propissa olevaan Rigidbody-objektiin ei vaikuta [Gravity Zone](gr
 
 Komponentti edellyttää samalla GameObjectilla olevia Rigidbody- ja Collider-komponentteja. Unity lisää Rigidbody-komponentin samalla, kun Physics Influencer lisätään. Inspectorin jokaisen osion otsikossa on valintaruutu, jolla kyseisen osion saa käyttöön tai pois käytöstä.
 
-## Massakeskipisteen siirtäminen
+## Massakeskipisteen siirtäminen [#change-center-of-mass]
 
 | Kenttä | Tyyppi | Kuvaus |
 |---|---|---|
@@ -22,7 +22,7 @@ Komponentti edellyttää samalla GameObjectilla olevia Rigidbody- ja Collider-ko
 
 Kun `centerOfMass` on määritetty, painovoima kohdistuu tähän pisteeseen Rigidbodyn keskipisteen sijasta.
 
-## Noste
+## Noste [#buoyancy]
 
 | Kenttä | Tyyppi | Oletus | Kuvaus |
 |---|---|---|---|
@@ -36,7 +36,7 @@ Kun `centerOfMass` on määritetty, painovoima kohdistuu tähän pisteeseen Rigi
 
 Inspectorin Recalculate Density and Volume -painike mittaa tilavuuden asettamalla Rigidbodyn tiheydeksi hetkellisesti 1 ja palauttamalla sitten alkuperäisen massan. Sama laskenta tehdään komponenttia lisättäessä. Tee laskenta painikkeella uudelleen aina, kun törmäyttimet tai massa muuttuvat. Fluid Volume -alueen tiheys `1` vastaa vettä, joten objekti kelluu siinä, kun objektin tiheys on alle `1`.
 
-## Paikallinen painovoima
+## Paikallinen painovoima [#local-gravity]
 
 | Kenttä | Tyyppi | Oletus | Kuvaus |
 |---|---|---|---|
@@ -48,7 +48,7 @@ Inspectorin Recalculate Density and Volume -painike mittaa tilavuuden asettamall
 | `gentleAlignStability` | `float` | `0.3` | Vaimennus. Arvo jaetaan arvolla `gentleAlignSpeed` (vähintään 0,01), jotta nykyistä pyörimisliikettä voidaan ennakoida ja vastustaa. |
 | `gentleAlignAxis` | `Vector3` | nolla | Paikallinen akseli, johon vääntömomentti rajataan. Nolla sallii kaikki akselit. |
 
-## Liikkuva alusta
+## Liikkuva alusta [#movement-parent]
 
 | Kenttä | Tyyppi | Kuvaus |
 |---|---|---|
@@ -59,7 +59,7 @@ Inspectorin Recalculate Density and Volume -painike mittaa tilavuuden asettamall
 Molemmat kentät serialisoidaan, mutta nykyinen pelibuild ei lue niitä, joten niillä ei vielä ole vaikutusta.
 :::
 
-## Toiminta
+## Toiminta [#behaviour]
 
 Physics Influencer vastaa Rigidbodyn painovoimasta ja lisää objektille [CVR Shared Physics Controller](cvr-shared-physics-controller) -komponentin, jos sitä ei vielä ole. Kun Local Gravity on käytössä, objekti putoaa sijaintinsa [Gravity Zone](gravity-zone) -alueen painovoiman mukaisesti kerrottuna Gravity Factor -arvolla. Alueiden ulkopuolella käytetään maailman Object Gravity -arvoa kerrottuna Gravity Factor -arvolla. Kun Local Gravity on pois käytöstä, objekti putoaa aina maailman Object Gravity -arvon mukaisesti.
 
@@ -67,7 +67,7 @@ Fluid Volume -alueella objekti kelluu, jos sen tiheys on nesteen tiheyttä piene
 
 Voimat kohdistaa vain objektin fysiikkaa simuloiva peliasiakas. Kun toinen pelaaja pitää objektia kädessään tai omistaa sen synkronoidun sijainnin, paikallinen peliasiakas seuraa synkronoitua sijaintia eikä Physics Influencer kohdista voimia. Ota toiminnan tarkastelua varten käyttöön Enable Gizmos pelin asetusten Experimental-välilehden Runtime Gizmos -osiossa (katso [Testaus ja suorituskyky](/cck/testing-and-performance#runtime-gizmos)). Gizmot näyttävät massakeskipisteen, painovoiman suunnan nuolella ja sen voimakkuuden. Kun noste on käytössä, mittauspisteet näkyvät veden alla vihreinä ja veden yläpuolella punaisina.
 
-## Vain luettavat ominaisuudet
+## Vain luettavat ominaisuudet [#read-only-properties]
 
 | Nimi | Tyyppi | Kuvaus |
 |---|---|---|
@@ -80,6 +80,6 @@ Voimat kohdistaa vain objektin fysiikkaa simuloiva peliasiakas. Kun toinen pelaa
 
 Skriptausversiossa Lua-skriptit voivat lukea näitä ominaisuuksia, ja metodit `GetDepth()`, `GetSubmerged()`, `GetAppliedGravity()`, `GetAppliedGravityDirection()`, `GetTimeSinceEnter()` ja `GetTimeSinceExit()` palauttavat samat arvot. Ilman skriptiä [CVR Parameter Stream](cvr-parameter-stream) voi välittää objektin tilan Animatorille.
 
-## Aiheesta lisää
+## Aiheesta lisää [#related]
 
 Lisää [Force Applicator](force-applicator) -komponentti, kun objektia on tarkoitus työntää moottorilla tai potkurilla.

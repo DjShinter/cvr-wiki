@@ -8,11 +8,11 @@ sourceHash: "23ef4113ad82"
 
 此示例在点击计数器的基础上加入网络同步，使同一实例中的所有玩家共用一个计数值。担任权威端的玩家修改 `count`，将其发送给所有玩家，其余客户端则应用收到的该玩家的更新。示例用到了 `Networking.SendMessage`、`Networking.OnReceiveMessage`、`BufferWriter` 和 `BufferReader`，并在权威端离开时完成交接。脚本面向世界编写。
 
-## 场景配置
+## 场景配置 [#scene-setup]
 
 参照 [02：点击计数器](02-click-counter.md) 搭建场景，放置一个世界空间的 Canvas、一到两个 Button 以及一个用于显示计数的 `TextMeshProUGUI`，但将 `ClickCounter` 组件换成 `NetworkedCounter`。将文本标签拖入 `Display`，并将按钮绑定到 `OnClicked` 和 `OnResetClicked`。
 
-## 代码
+## 代码 [#code]
 
 此脚本用于世界，也可以在道具中运行。
 
@@ -125,7 +125,7 @@ public partial class NetworkedCounter : WasmBehaviour
 
 也可以直接下载 [/assets/examples/06_NetworkedCounter.cs](/assets/examples/06_NetworkedCounter.cs)。
 
-## 权威端的选取与同步
+## 权威端的选取与同步 [#the-authority-pattern]
 
 联网脚本中有两种常见问题。一是所有客户端都修改状态，最终因写入冲突导致各端状态逐渐不一致。二是非权威端发送更新，其他客户端也会接受。
 
@@ -138,7 +138,7 @@ public partial class NetworkedCounter : WasmBehaviour
 3. 向新加入的玩家同步计数。有玩家加入时，各客户端都会调用 `OnPlayerJoined`（本地玩家加入时，其客户端上也会调用），权威端会发送当前计数，让新加入的玩家取得该值。
 4. 在权威端交接时重新同步。`OnPlayerLeft` 调用 `IsAuthority(player)`，将正在离开的玩家作为 `ignore` 传入，因为事件执行时该玩家可能还在列表中。接任权威端的客户端会立即发送自身的计数，使各端统一为该值。
 
-## 消息打包
+## 消息打包 [#packing-the-message]
 
 消息以一个标签字节开头，随后是计数值。
 
@@ -150,19 +150,19 @@ public partial class NetworkedCounter : WasmBehaviour
 
 标签字节使协议可以在保持旧代码正常运行的同时进行扩展。后续的消息可以使用 `MSG_RESET = 2`、`MSG_SNAPSHOT = 3` 等标签，处理方法会忽略无法识别的标签。
 
-## 发送类型的选择
+## 发送类型的选择 [#choosing-a-send-type]
 
 按钮点击是离散事件，因此脚本传入 `SendType.Reliable`，确保各客户端按顺序收到每一次更新。省略该参数时，`SendMessage` 默认使用 `SendType.Unreliable`。对于逐帧发送位置等连续数据流，适合使用 `Unreliable` 或 `UnreliableSequenced`。
 
-## 限制
+## 限制 [#limits]
 
 同一世界或同一个已生成道具副本中的所有脚本共用一份发送预算，持续发送速率约为每秒 8 KB，突发上限为 32 KB。超过 8113 字节的消息会被直接丢弃，不会报告错误。只有传入 `loopback: true`，发送端才会收到自己发送的消息。[网络通信](../networking.md) 列出了具体限额和寻址规则。
 
-## 适用范围
+## 适用范围 [#where-it-works]
 
 世界和道具均可使用 `Networking`。在道具中，同一个已生成道具的各客户端副本可以相互通信。当前游戏版本中，avatar 佩戴者发出的消息始终无法到达其他玩家（见 [avatar 上下文示例](avatar/index.md)）。
 
-## 测试
+## 测试 [#test-it]
 
 Build & Test 只在本地客户端加载世界，因此需要上传世界，再从两个客户端（另一位玩家或第二个账号）加入同一个实例。
 
@@ -172,7 +172,7 @@ Build & Test 只在本地客户端加载世界，因此需要上传世界，再�
 
 如果各端标签显示的数值不一致，查看各客户端的游戏日志（见[游戏日志](/logs/)），确认 `HandleMessage` 是否抛出了异常。
 
-## 扩展示例
+## 扩展示例 [#extending-it]
 
 为每位玩家分别计数时无需选取权威端。改用以 `Player.GetNetworkId()` 为键的 `Dictionary<short, int>`，让每位玩家发送各自的计数即可。
 

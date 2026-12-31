@@ -8,7 +8,7 @@ sourceHash: "83fdd653a7cc"
 
 Med `CVR.LocalPlayer.CharacterController` kan skript endre hvordan den lokale spilleren beveger seg, for eksempel for å lage soner med lav tyngdekraft, hoppflater, fartsøkninger og teleportering eller justere svømming og flyging. Klassen er statisk, har 138 medlemmer og virker alltid på den lokale spilleren på klienten som kjører kallet.
 
-## Tilgjengelighet og berørte spillere
+## Tilgjengelighet og berørte spillere [#where-it-works-and-whom-it-moves]
 
 Alle lesemetoder (`Get*`, `Is*`, `Was*`, `Has*`, samt `ConstrainVectorToPlane` og `ConstrainDirectionToPlane`) virker i verdensskript, propskript og avatarskript. Alle metoder som endrer tilstanden (settere, krefter, teleportering, `PauseGroundConstraint`, `Reset`), virker i verdensskript og propskript, men kaster unntak i avatarskript i gjeldende spillbuild.
 
@@ -16,7 +16,7 @@ Kallene endrer bare den lokale spilleren, men verdensskript kjører på alle kli
 
 Når spilleren forlater verdenen, kaller spillet `Reset()`, slik at justeringene ikke blir med videre til neste verden. I din egen verden gjelder de til du gjenoppretter verdiene, kaller `Reset()` eller en setter i `CVRWorld` kjører (se nedenfor). Som ellers i Unity oppgis avstander i meter, fart i meter per sekund og tid i sekunder.
 
-## Verdens bevegelsesinnstillinger
+## Verdens bevegelsesinnstillinger [#the-worlds-movement-settings]
 
 Verdens `CVRWorld`-komponent skriver noen av de samme verdiene (se [CVRWorld](/cck/components/cvr-world#advanced-settings-movement-and-gravity)). Med Advanced Settings aktivert angir Base Movement Speed gangfart, svømmefart og flyfart, mens Jump Height angir hoppimpulsen, som er kvadratroten av 36 ganger høyden. Standardhøyden på 1 gir 6, og en høyde på 2 gir omtrent 8,5. Uten Advanced Settings skriver komponenten verdiene 2 og 6. Komponenten skriver verdiene når verdenen lastes inn, og på nytt hver gang en UnityEvent kaller `ApplyMovementSettings` eller en av setterne i `CVRWorld`, for eksempel `SetBaseMovementSpeed`, `SetJumpHeight` eller `SetGravity`. Dermed overskrives skriptets innstillinger for disse fire verdiene.
 
@@ -24,7 +24,7 @@ Verdens `CVRWorld`-komponent skriver noen av de samme verdiene (se [CVRWorld](/c
 
 Fartsverdiene angir grunnfarten. Når spilleren sprinter, ganges gangfarten og svømmefarten med verdens Sprint Multiplier (2 som standard). På huk og i liggende stilling gjelder i stedet faktorene Crouch og Prone (0,5 og 0,3), unntatt ved helkroppssporing. Faktorene Strafe og In-Air Movement gjelder når spilleren beveger seg sideveis eller er i luften. Flyfarten ganges med Fly Multiplier (5 som standard, i VR bare mens spilleren holder inne hoppeknappen, med mindre VR Fast Flight er aktivert) og med ytterligere 2,5 under sprint. Med standardfaktorene kan en spiller i skrivebordsmodus dermed fly i 50 m/s med `SetMaxFlySpeed(10f)` og i 125 m/s under sprint. Hvis spilleren aktiverer Scale Movement Speed with Avatar Scale i spillinnstillingene, ganges dessuten alle fartsverdiene med `LocalPlayer.GetPlaySpaceScale()`, avgrenset til verdier fra 0,05 til 1. Spilleren beveger seg dermed langsommere med en liten avatar.
 
-## Collider og bakkekontakt
+## Collider og bakkekontakt [#collider-and-ground]
 
 | Innstilling | Les | Skriv | `Reset()` setter |
 | --- | --- | --- | --- |
@@ -57,7 +57,7 @@ Fartsverdiene angir grunnfarten. Når spilleren sprinter, ganges gangfarten og s
 | `bool IsConstrainedToPlane()`, `Vector3 GetPlaneConstraintNormal()` | Gjeldende lås |
 | `Vector3 ConstrainVectorToPlane(Vector3 vector)`, `Vector3 ConstrainDirectionToPlane(Vector3 direction)` | Projiserer egne vektorer på planet |
 
-## Plattformer og fysikkobjekter
+## Plattformer og fysikkobjekter [#platforms-and-physics-objects]
 
 | Innstilling | Les | Skriv | `Reset()` setter |
 | --- | --- | --- | --- |
@@ -69,7 +69,7 @@ Fartsverdiene angir grunnfarten. Når spilleren sprinter, ganges gangfarten og s
 
 Med `void IgnoreCollision(Collider collider, bool ignore)` kan du la spilleren passere gjennom en bestemt collider eller kollidere med den igjen.
 
-## Fart og friksjon
+## Fart og friksjon [#speeds-and-friction]
 
 | Innstilling | Les | Skriv | `Reset()` setter |
 | --- | --- | --- | --- |
@@ -98,7 +98,7 @@ Med `void IgnoreCollision(Collider collider, bool ignore)` kan du la spilleren p
 
 Les gjeldende bevegelse med `float GetSpeed()`, `float GetForwardSpeed()`, `float GetSidewaysSpeed()` og `float GetFallingTime()`.
 
-## Hopp
+## Hopp [#jumping]
 
 | Innstilling | Les | Skriv | `Reset()` setter |
 | --- | --- | --- | --- |
@@ -111,7 +111,7 @@ Les gjeldende bevegelse med `float GetSpeed()`, `float GetForwardSpeed()`, `floa
 
 `float GetJumpInputHoldTime()`, `float GetJumpForceTimeRemaining()` og `int GetJumpCurrentCount()` gir opplysninger om hoppet som pågår. Kall `SetJumpMaxCount(2)` for å gi spilleren dobbelthopp.
 
-## Krefter og hastighet
+## Krefter og hastighet [#forces-and-velocity]
 
 ```csharp
 public static void ClearAccumulatedForces();
@@ -145,7 +145,7 @@ public partial class JumpPad : WasmBehaviour
 }
 ```
 
-## Posisjon, rotasjon og teleportering
+## Posisjon, rotasjon og teleportering [#position-rotation-and-teleport]
 
 ```csharp
 public static void TeleportTo(Vector3 position, Quaternion rotation, bool interpolate, bool updateGround, bool preserveVelocity);
@@ -171,7 +171,7 @@ public static void SignalDiscontinuity();
 
 `TeleportTo`, `MoveTo` og `OffsetBy` avviser mål som ligger mer enn 50 000 m fra verdens origo, eller som ikke er et gyldig tall. I stedet for å flytte spilleren skriver metodene `Attempted to teleport further than the maximum allowed bounds.` eller `Attempted to move player further than the maximum allowed bounds.` i loggen.
 
-## Tyngdekraft og bevegelseslås
+## Tyngdekraft og bevegelseslås [#gravity-and-immobilize]
 
 ```csharp
 public static bool HasOverrideGravity();
@@ -190,7 +190,7 @@ public static void Reset();
 
 `Reset()` skriver verdiene i tabellene ovenfor, fjerner overstyringen av tyngdekraften og begrensningen til et plan, og frigjør skriptenes felles bevegelseslås. Bevegelseskapselen og kollisjonslagene berøres ikke.
 
-## Eksempel
+## Eksempel [#example]
 
 Denne sonen med lav tyngdekraft er et verdensskript på en triggercollider. Skriptet endrer hoppstyrken og tyngdekraften til spillere som går inn i sonen, på hver spillers egen klient, og gjenoppretter verdiene når spilleren går ut igjen.
 
@@ -228,6 +228,6 @@ public partial class LowGravityZone : WasmBehaviour
 
 Prøv sonen selv med Build & Test. En verden startet med Build & Test plasserer deg alene i en lokal testinstans. Last opp verdenen og gå inn i samme instans fra en annen klient for å kontrollere at en annen spiller bare påvirkes når spilleren selv går inn i sonen.
 
-## Relaterte sider
+## Relaterte sider [#related]
 
 [Vertsfunksjoner i CVR](cvr-bindings.md#localplayer) dekker resten av `LocalPlayer`, inkludert `Respawn()`. Med [CVR-inndata](cvr-input.md) styres bevegelsen via inndata i stedet for spillerkontrolleren, og [Hendelser](../events.md) viser triggerhendelsene.

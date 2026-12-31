@@ -8,7 +8,7 @@ sourceHash: "31eecae3d807"
 
 Ce petit moteur permet de créer des dialogues à embranchements, par exemple pour un roman visuel ou un storyboard dans un monde. Le récit se définit dans la fenêtre Inspector sous la forme d’un tableau de structures `DialogNode`. Chaque nœud contient le nom du personnage qui parle, le texte du dialogue, le nœud suivant par défaut et deux chaînes de caractères pour les choix, avec leurs indices de destination. Le script affiche le texte caractère par caractère, puis présente un bouton pour continuer ou un panneau proposant deux choix, selon que le nœud actuel prévoit des choix ou non. Tout se déroule localement dans la scène, sans stockage ni échanges réseau, pour que chaque joueur puisse lire le récit à son rythme. Le script est conçu pour un monde, mais il fonctionne aussi dans un prop, car il ne fait appel à aucune fonctionnalité réservée aux mondes.
 
-## Configuration de la scène
+## Configuration de la scène [#scene-setup]
 
 Un Canvas dans le monde doit comporter les éléments suivants.
 
@@ -21,7 +21,7 @@ Un Canvas dans le monde doit comporter les éléments suivants.
 
 Configurez les appels dans les listes On Click () des boutons, puis placez un composant `VisualNovel` sur un GameObject du monde, affectez les libellés et les panneaux par glisser-déposer et composez le récit dans son tableau `Nodes`. Chaque entrée comporte les champs `speaker` et `text`, ainsi que `nextDefault` pour poursuivre le récit de façon linéaire ou `choiceA` / `choiceAGoto` / `choiceB` / `choiceBGoto` pour créer un embranchement.
 
-## Structure des nœuds
+## Structure des nœuds [#shape]
 
 ```csharp
 [Serializable]
@@ -48,7 +48,7 @@ Voici quelques exemples de nœuds tels qu’ils peuvent être renseignés dans l
 ...
 ```
 
-## Fonctionnement du script
+## Fonctionnement du script [#code-highlights]
 
 ```csharp
 void Update()
@@ -68,7 +68,7 @@ Le CCK génère le code qui enregistre les valeurs de `DialogNode` renseignées 
 
 Le script est aussi disponible en téléchargement à l’adresse [/assets/examples/world/VisualNovel.cs](/assets/examples/world/VisualNovel.cs).
 
-## Conseils et erreurs courantes
+## Conseils et erreurs courantes [#tips-and-common-mistakes]
 
 Regroupez l’ensemble du dialogue dans un unique tableau `DialogNode[]` dans la fenêtre Inspector, sans analyse de texte à l’exécution ni lecture de fichier pour chaque nœud. Charger le dialogue en jeu avec `FileStorage` nécessiterait l’autorisation du joueur et une lecture de fichier par nœud pour ce qui est en fait une ressource statique.
 
@@ -78,15 +78,15 @@ Pour choisir le nœud de départ dans la fenêtre Inspector pendant les tests, d
 
 Pour des embranchements propres à chaque utilisateur, évitez `Player.GetUsername()`, car le nom d’utilisateur peut changer. Pour enregistrer une sauvegarde par utilisateur, utilisez `Player.GetUserId()` (qui nécessite l’autorisation `AccessUserIdentity`) ou simplement `FileStorage`, dont le stockage est déjà propre à chaque utilisateur.
 
-## Tests en jeu
+## Tests en jeu [#test-it]
 
 Utilisez Build & Test dans le panneau de compilation du CCK. Le texte du premier nœud s’affiche progressivement. Appuyez une première fois sur le bouton de continuation pour afficher immédiatement tout le texte, puis une seconde fois pour passer à la suite. Lorsqu’un nœud propose des choix, les deux boutons apparaissent et mènent chacun au nœud correspondant. Si un bouton reste sans effet, vérifiez que son indice de destination se trouve dans les limites du tableau.
 
-## Validateur
+## Validateur [#validator]
 
 Collez `VisualNovel.cs` dans le [validateur](../../validator.mdx) en sélectionnant le contexte **World**. Le script ne définit aucun événement de jeu, puisque le dialogue se déroule entièrement en local.
 
-## Pistes d’extension
+## Pistes d’extension [#extending-it]
 
 | Extension | Mise en œuvre |
 | --- | --- |
@@ -96,7 +96,7 @@ Collez `VisualNovel.cs` dans le [validateur](../../validator.mdx) en sélectionn
 | Embranchements selon des indicateurs | Ajoutez un état sous la forme d’un tableau `bool[] flags` et une logique conditionnelle de `goto` dans `TakeChoice`. |
 | Texte enrichi | TMP accepte les balises intégrées au texte. Insérez des balises `<color>` / `<b>` dans le texte du nœud pour mettre certains mots en forme. |
 
-## Code source complet
+## Code source complet [#full-source]
 
 ```csharp
 using System;
@@ -213,6 +213,6 @@ public partial class VisualNovel : WasmBehaviour
 }
 ```
 
-## Ressources connexes
+## Ressources connexes [#related]
 
 La page [Stockage de fichiers](../../file-storage.md) décrit les fonctions utiles pour ajouter une sauvegarde de la progression. La page [Événements](../../events.md) répertorie les événements utilisables à la place des coroutines.

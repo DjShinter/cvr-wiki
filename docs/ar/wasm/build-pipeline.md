@@ -8,7 +8,7 @@ sourceHash: "6bd203f7a9c0"
 
 يصرّف CCK النصوص البرمجية في كل عملية بناء لعالم أو عنصر قابل للاستدعاء أو أفاتار، سواء استُخدم زر Build & Test أم Build & Upload في لوحة تحكّم CCK. وتشمل هذه الصفحة خطوات بناء النصوص البرمجية، والأدوات التي تُثبّت أول مرة، وكيفية قراءة أخطاء البناء، وإعدادات مكوّن CCK Wasm Project Descriptor.
 
-## خطوات البناء
+## خطوات البناء [#what-happens-when-you-build]
 
 يعمل CCK على نسخة من المحتوى، فيحتفظ المشهد بنصوصه البرمجية وإعداداته.
 
@@ -20,7 +20,7 @@ sourceHash: "6bd203f7a9c0"
 
 يتخطّى CCK التصريف عند بناء محتوى بلا نصوص برمجية. وبعد نجاح البناء، يشغّل Build & Test لعبة ChilloutVR بالمحتوى محليًا، بينما ينتقل Build & Upload إلى مرحلة الرفع.
 
-## البناء الأول
+## البناء الأول [#the-first-build]
 
 ينزّل CCK ثلاث أدوات إلى مجلد CVRBuildTools عند البناء أول مرة على الجهاز، ويعيد استخدامها في كل عملية بناء لاحقة.
 
@@ -34,7 +34,7 @@ sourceHash: "6bd203f7a9c0"
 
 عند فشل التثبيت، تعرض نافذة Console الرسالة `Failed to install .NET SDK 10.0.100-preview.5.25277.114` أو `Failed to install WASI SDK 25.0` أو `Failed to install latest CCK Wasm Module` مع سبب الفشل. يلزم عندئذ التحقّق من إمكانية وصول المحرّر إلى المضيفين المذكورين أعلاه، وحذف مجلد الأداة التي تعذّر تثبيتها داخل CVRBuildTools، ثم إعادة البناء. وإذا فشل التصريف الأول أثناء استعادة الحزم، يلزم التحقّق أيضًا من إمكانية الوصول إلى `pkgs.dev.azure.com` و`nuget.org`.
 
-## موضع ظهور أخطاء البناء
+## موضع ظهور أخطاء البناء [#where-build-errors-appear]
 
 تظهر أخطاء المصرّف في نافذة Console في Unity على هيئة أسطر حمراء، لكل مشكلة سطر بالصيغة الآتية.
 
@@ -49,7 +49,7 @@ WasmCompilationException: Failed To Compile Wasm. dotnet publish exited with cod
 
 إذا نجح التصريف وتعذّر استيراد الوحدة، يتوقّف البناء بالاستثناء `FileNotFoundException: Compiled wasm module Assets/WasmModule.wasm was not found or failed to import.`
 
-## إعدادا البناء Debug وRelease
+## إعدادا البناء Debug وRelease [#debug-and-release-builds]
 
 | إعداد البناء | متى يُستخدم | النتيجة |
 | --- | --- | --- |
@@ -60,11 +60,11 @@ WasmCompilationException: Failed To Compile Wasm. dotnet publish exited with cod
 
 يُفعّل Enable Debugging أثناء البحث عن سبب الاستثناء، ثم يُعطّل قبل الرفع.
 
-## الاستبطان
+## الاستبطان [#reflection]
 
 تُبنى الوحدة بعد حذف البيانات الوصفية للاستبطان لتقليل حجمها، لذا لا تعمل الاستدعاءات `Type.GetType` و`GetMethod` و`Activator.CreateInstance` وما شابهها. ويتيح Enable Reflection في المكوّن الواصف للمشروع الاحتفاظ بهذه البيانات مقابل زيادة كبيرة في حجم الوحدة.
 
-## المكوّن الواصف للمشروع
+## المكوّن الواصف للمشروع [#project-descriptor]
 
 مكوّن CCK Wasm Project Descriptor اختياري. يُضاف عند الحاجة إلى أحد إعداداته إلى جذر المحتوى، أي الكائن الذي يحمل مكوّن CVR World أو CVR Spawnable أو CVR Avatar، من خلال Add Component > ChilloutVR Editor > CCK Wasm Project Descriptor. يبقى المكوّن في المحرّر ولا يُرفع مع المحتوى.
 
@@ -80,7 +80,7 @@ WasmCompilationException: Failed To Compile Wasm. dotnet publish exited with cod
 
 ينقّي CCK رموز Project Defines بحيث لا تتضمّن سوى الحروف والأرقام والشرطات السفلية. يلزم بدء كل رمز بحرف أو شرطة سفلية، لأن CCK الحالي إذا اضطرّ إلى حذف محارف من بداية الرمز، حذف العدد نفسه من المحارف من نهايته أيضًا. وترد رموز أنواع المحتوى التي تضيفها عملية البناء تلقائيًا في قسم [رموز التصريف](authoring.md#compile-defines).
 
-## مسار المشروع الخارجي
+## مسار المشروع الخارجي [#external-project-path]
 
 يُضبط External Project Path عند الحاجة إلى حزم NuGet أو تنظيم مخصّص للمشروع. ويشغّل CCK عندئذ الأمر `dotnet publish` في ذلك المجلد عوضًا عن توليد مشروع. ولا يضيف نصوص المشهد البرمجية إلى ذلك المشروع. وتعتمد استعادة الحزم على إعدادات NuGet الخاصة بالمشروع، إلى جانب المصدرين اللذين يضيفهما `WasmModule.props`، وهما `nuget.org` ومصدر الحزم `dotnet-experimental` على `pkgs.dev.azure.com`. وقبل كل بناء، يكتب CCK الملف `UnityEventRegister.cs` في المجلد، ويتوقّع بعد البناء وجود الوحدة في `Assets/WasmModule.wasm` ضمن مشروع Unity.
 
@@ -102,11 +102,11 @@ WasmCompilationException: Failed To Compile Wasm. dotnet publish exited with cod
 
 يطلب زر Generate Project تحديد مجلد ويكتب فيه ملف `WasmModule.csproj` أوليًا مع ضبط مسار المخرجات والاستيراد مسبقًا والإبقاء على الاستبطان مفعّلًا، دون رمز لنوع المحتوى أو قائمة بالنصوص البرمجية. ويصرّف المشروع الذي لا يتضمّن قائمة بالنصوص البرمجية كل ملف بامتداد `.cs` في مجلده، بما فيه `UnityEventRegister.cs`.
 
-## Verbose Wasm Build
+## Verbose Wasm Build [#verbose-wasm-build]
 
 تضمّ علامة التبويب Settings في لوحة تحكّم CCK خيار Verbose Wasm Build. وعند تفعيله، يظهر كل سطر من مخرجات المصرّف في نافذة Console ويكتب المصرّف سجلّ بناء ثنائيًا (`msbuild.binlog`) في مجلد المشروع. ويقع المشروع المولّد في `Library/CCKWasmBuilds/` داخل مشروع Unity، في مجلد يحمل المعرّف الذي يخصّصه CCK لكل محتوى.
 
-## مخرجات البناء
+## مخرجات البناء [#build-output]
 
 | المخرج | ملاحظات |
 | --- | --- |
@@ -114,6 +114,6 @@ WasmCompilationException: Failed To Compile Wasm. dotnet publish exited with cod
 | `Library/CCKWasmBuilds/<id>/WasmModule.csproj` | المشروع المولّد. لا يُعاد كتابته إلا عند تغيّر محتواه. |
 | `Library/CCKWasmBuilds/<id>/UnityEventRegister.cs` | ملف يولّد من حقول UnityEvent في النصوص البرمجية. لا يُعاد كتابته إلا عند تغيّره. |
 
-## صفحات ذات صلة
+## صفحات ذات صلة [#related]
 
 تشرح صفحة [كتابة النصوص البرمجية](authoring.md) طريقة كتابتها، وتتناول صفحة [أخطاء المصرّف وتنقيح الأخطاء](errors-and-debugging.md) معرّفات الأخطاء وسجلّ اللعبة، وتوضّح صفحة [استكشاف الأخطاء وإصلاحها](troubleshooting.md) مشكلات البناء الأول الشائعة.

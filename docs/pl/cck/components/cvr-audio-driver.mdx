@@ -9,7 +9,7 @@ CVR Audio Driver pozwala przełączać klipy z listy w jednym komponencie [Audio
 
 <Badge text="Dozwolone w avatarach, propach i światach" variant="success" />
 
-## Pola
+## Pola [#fields]
 
 | Nazwa | Typ | Wartość domyślna | Opis |
 |------|------|---------|-------------|
@@ -18,7 +18,7 @@ CVR Audio Driver pozwala przełączać klipy z listy w jednym komponencie [Audio
 | `selectedAudioClip` | `int` | `0` | Indeks wybranego klipu. Gdy animacja zmienia indeks, komponent przełącza klip. W edytorze działa tak samo po zmianie indeksu w panelu Inspector. |
 | `playOnSwitch` | `bool` | `true` | Odtwarza nowy klip natychmiast po zmianie wyboru. |
 
-## Metody
+## Metody [#methods]
 
 Metody można wywołać ze zdarzeń Unity, na przykład przycisku interfejsu lub akcji Method Call komponentu [CVR Interactable](cvr-interactable), a w buildzie skryptowym również z Lua.
 
@@ -32,7 +32,7 @@ Metody można wywołać ze zdarzeń Unity, na przykład przycisku interfejsu lub
 
 Żadna metoda nie służy wyłącznie do wyboru klipu bez jego odtwarzania. Aby rozdzielić te czynności, wyłącz `playOnSwitch` w panelu Inspector. Metoda `PlaySound(int index)` będzie wtedy tylko wybierała klip, a `PlaySound()` go odtworzy.
 
-## Zdarzenia animacji
+## Zdarzenia animacji [#animation-events]
 
 W zdarzeniach animacji na klipie odtwarzanym przez komponent Animator na tym samym obiekcie GameObject można użyć poniższych nazw funkcji. Przy wczytywaniu zawartości gra usuwa zdarzenia o innych nazwach funkcji.
 
@@ -45,6 +45,6 @@ W zdarzeniach animacji na klipie odtwarzanym przez komponent Animator na tym sam
 
 Komponent działa osobno u każdego klienta. Jeśli wszyscy gracze mają słyszeć ten sam klip, steruj indeksem za pomocą wspólnej dla nich wartości, na przykład synchronizowanego parametru komponentu Animator. Jeśli filtr zawartości gracza usunie dźwięk z avatara lub propa, komponent nie będzie miał czego odtwarzać dla tego gracza.
 
-## Powiązane strony
+## Powiązane strony [#related]
 
 Zobacz [CVR Audio Material Parser](cvr-audio-material-parser) i [CVR Particle Sound](cvr-particle-sound).

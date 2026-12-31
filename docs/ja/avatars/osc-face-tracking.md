@@ -8,17 +8,17 @@ sourceHash: "02034ee2f5f5"
 
 PC 上のフェイストラッキングアプリから OSC を使ってアバターの表情を動かすには、`/avatar/parameters/<Name>` に個別の浮動小数点値を送る方法と、`/tracking/face/v1` に 102 バイトの blob をまとめて送る方法があります。フェイストラッキングモジュールに OSC を選ぶと、ゲームはどちらの形式の値も読み取り、アバターの [CVR Face Tracking](/cck/components/cvr-face-tracking) コンポーネントを通して表情に反映します。このページではパラメーター名とバイト順を説明します。ポートなど、その他の OSC の仕様は [OSC](/avatars/osc/) で確認できます。
 
-## 有効化
+## 有効化 [#turning-it-on]
 
 Settings > Implementation > Face tracking の Eye Tracking Module と Mouth Tracking Module で OSC を選択します。目と口のモジュールは個別に選べます。OSC 自体も有効にする必要があります（[OSC](/avatars/osc/) を参照）。OSC モジュールは OSC サーバーの稼働中に限りトラッキングデータを返します。認識できる値を最後に受信してから 5 秒経つと、新しいデータが届くまでデータを返さなくなります。[パラメーターストリーム](/avatars/parameter-streams/) の Local Player Eye Tracking と Local Player Mouth Tracking も、同じ状態を読み取ります。
 
-## 浮動小数点値による Animator とフェイストラッキングへの書き込み
+## 浮動小数点値による Animator とフェイストラッキングへの書き込み [#floats-feed-the-animator-and-face-tracking]
 
 `/avatar/parameters/<Name>` に送った浮動小数点値は、2 つの用途に使われます。アバターに名前が完全に一致する Animator パラメーターがあれば、通常の OSC のパラメーター書き込みと同じように値を書き込みます。同時に、有効な OSC フェイストラッキングモジュールにも値が渡り、最後の `/` より後ろの名前でパラメーターを照合します。このため、`/avatar/parameters/EyeLidRight` と `/avatar/parameters/v2/EyeLidRight` はどちらもフェイストラッキングの `EyeLidRight` を動かします。Animator にこれらの名前を宣言しているかどうかは関係ありません。
 
 Animator への書き込みでは名前全体を使うため、`v2/EyeLidRight` は名前が完全に一致する `v2/EyeLidRight` にだけ書き込みます。接頭辞を付けた名前であれば、接頭辞のないアバター独自のパラメーターと競合することはありません。整数値やブール値、引数のないメッセージは Animator パラメーターにのみ書き込まれます。フェイストラッキングが受け付けるのは浮動小数点値だけです。
 
-## 目と眉のパラメーター
+## 目と眉のパラメーター [#eye-and-brow-parameters]
 
 目の OSC モジュールは次の名前を認識します。
 
@@ -35,7 +35,7 @@ Animator への書き込みでは名前全体を使うため、`v2/EyeLidRight` 
 
 以前のゲームビルドで使われていた単一の `PupilDilation` パラメーターは、`PupilDiameterRight` と `PupilDiameterLeft` に置き換わりました。値の範囲はモジュールの稼働中に決まるため、起動直後の値は表情に均等に反映されないことがあります。
 
-## 口、顎、舌（Unified Expressions）
+## 口、顎、舌（Unified Expressions） [#mouth-jaw-and-tongue-unified-expressions]
 
 口の OSC モジュールは、Unified Expressions v2 の各パラメーター名を口まわりの 1 つの表情に対応付けます。認識する名前は次のとおりです。
 
@@ -72,7 +72,7 @@ NeckFlexRight        NeckFlexLeft
 
 `SoftPalateClose`、`ThroatSwallow`、`NeckFlexRight`、`NeckFlexLeft` は現行のゲームビルドで追加されました。
 
-### 口まわりの符号付きパラメーター
+### 口まわりの符号付きパラメーター [#signed-mouth-parameters]
 
 一部のパラメーターは 1 つの符号付き浮動小数点値を受け取り、モジュールが符号に応じて 2 つの表情に振り分けます。
 
@@ -91,13 +91,13 @@ NeckFlexRight        NeckFlexLeft
 
 アバターにこれらの名前の Animator パラメーターを宣言している場合、そのパラメーターには符号付き浮動小数点値がそのまま書き込まれます。値の振り分けはフェイストラッキング側でのみ行われます。
 
-## OSCQuery
+## OSCQuery [#oscquery]
 
 OSCQuery では、アバターに宣言されているすべてのパラメーターが `/avatar/parameters/` に列挙されます。目の OSC モジュールの稼働中は、`v2/EyeLeftX`、`v2/EyeLeftY`、`v2/EyeRightX`、`v2/EyeRightY`、`v2/EyeLidRight`、`v2/EyeLidLeft` も列挙されます。アバターに CVR Face Tracking コンポーネントがある場合は、目の OSC モジュールの稼働中に目の残りの `v2/` 付きの名前（`v2/EyeSquintRight`、`v2/PupilDiameterRight` など）が、口の OSC モジュールの稼働中に口のすべての `v2/` 付きの名前が追加されます。アバターのパラメーター名の末尾が追加する名前とすでに一致している場合は省略されます。このため、すべての表情のパラメーターを宣言していなくても、OSCQuery に対応したアプリから各表情の送信先を見つけられます。
 
 OSCQuery には読み取り専用のブール値 `/avatar/avatarfullfacetracking` もあります。アバターに CVR Face Tracking コンポーネントがあり、同期対象のパラメーター名が `v2/` で始まるものや `/v2/` を含むものが一つもなく、目または口の OSC モジュールが稼働中なら真になります。送信側のアプリはこのフラグを読み取り（ゲームはアバターの切り替え時にも毎回送信します）、フェイストラッキング用 blob と `/avatar/parameters/` のどちらを使うか判断できます。
 
-## フェイストラッキング用 blob
+## フェイストラッキング用 blob [#face-blob]
 
 ゲームは `/tracking/face/v1` 宛ての単一の OSC メッセージでもフェイストラッキングデータを受信できます。引数は 102 バイトちょうどの blob 一つです。Unified Expressions の各表情に 1 バイトを割り当て、`0` から `255` の値を `0` から `1` に変換します。目の OSC モジュールは先頭の 26 バイトを、口の OSC モジュールは残りの 76 バイトを読み取ります。バイト数が異なる blob や引数が複数あるメッセージは無視されます。同じフレーム内に複数の blob が届いた場合は、最新のものだけが使われます。視線は左右それぞれの目の 4 方向の表情から算出します。
 
@@ -115,6 +115,6 @@ OSCQuery には読み取り専用のブール値 `/avatar/avatarfullfacetracking
 | `66` to `85` | MouthUpperRight, MouthUpperLeft, MouthLowerRight, MouthLowerLeft, MouthCornerPullRight, MouthCornerPullLeft, MouthCornerSlantRight, MouthCornerSlantLeft, MouthFrownRight, MouthFrownLeft, MouthStretchRight, MouthStretchLeft, MouthDimpleRight, MouthDimpleLeft, MouthRaiserUpper, MouthRaiserLower, MouthPressRight, MouthPressLeft, MouthTightenerRight, MouthTightenerLeft |
 | `86` to `101` | TongueOut, TongueUp, TongueDown, TongueRight, TongueLeft, TongueRoll, TongueBendDown, TongueCurlUp, TongueSquish, TongueFlat, TongueTwistRight, TongueTwistLeft, SoftPalateClose, ThroatSwallow, NeckFlexRight, NeckFlexLeft |
 
-## 動作確認
+## 動作確認 [#testing]
 
 Settings > Implementation > OSC > Enable Verbose Logging を有効にし、ゲームログに `[Receiving] Found handler and Queued action for /tracking/face/v1` や使用しているパラメーターのアドレスが出力されているか確認します（[OSC](/avatars/osc/#testing-your-setup) を参照）。ほかのプレイヤーから表情の動きが見えるのは、近くにいてアバターの方向を見ているときだけです。詳細は[スケーリングとカリング](/avatars/scaling-and-culling/#network-ik-interest)で確認できます。

@@ -8,7 +8,7 @@ sourceHash: "817bbde9f529"
 
 In Welten und Props lassen sich die UI-Komponenten `Button`, `Toggle`, `Slider`, `Dropdown` oder Eingabefelder sowie CVR Interactable und andere Komponenten mit einem UnityEvent im Inspector wie bei einem gewöhnlichen Unity-Skript mit einer Methode des WASM-Skripts verknüpfen. Die Methode muss als `public` deklariert sein, das Attribut `[ExternallyVisible]` tragen und kein Argument oder ein einzelnes Argument vom Typ `int`, `float`, `string`, `bool` oder `UnityEngine.Object` entgegennehmen. Animationsereignisse können die Methode nicht direkt aufrufen (siehe [Mögliche Aufrufquellen](#where-the-call-can-come-from)).
 
-## Einrichtung
+## Einrichtung [#setting-it-up]
 
 1. Eine `public`-Methode ohne Parameter oder mit einem Parameter eines unterstützten Typs schreiben und mit `[ExternallyVisible]` kennzeichnen.
 2. Die Komponente mit dem Ereignis auswählen, beispielsweise `Button`, und unter ihrem Ereignis (On Click) auf + klicken.
@@ -30,7 +30,7 @@ public partial class Panel : WasmBehaviour
 }
 ```
 
-## Erforderliches Attribut `[ExternallyVisible]`
+## Erforderliches Attribut `[ExternallyVisible]` [#externallyvisible-is-required]
 
 Das Spiel ruft die Methode anhand ihres Namens auf und kann sie auf diese Weise nur finden, wenn sie mit `[ExternallyVisible]` gekennzeichnet ist. Fehlt das Attribut, erscheint die Methode weiterhin im Inspector und der Build ist erfolgreich, doch zur Laufzeit bleibt der Aufruf ohne Fehlermeldung wirkungslos. Das Attribut funktioniert auch bei privaten Methoden. Da Unitys Funktionsliste jedoch nur öffentliche Methoden anbietet, muss die Methode als `public` deklariert werden.
 
@@ -38,7 +38,7 @@ Jede auf diese Weise aufgerufene Methode benötigt einen eindeutigen Namen. Das 
 
 Das Attribut ist bei automatisch vom Spiel aufgerufenen Methoden entbehrlich. Dazu zählen Unity- und Spielereignisse wie `Update` oder `OnPlayerJoined`, als Handler für `Networking.OnReceiveMessage` registrierte Methoden und Aufrufe zwischen eigenen Skripten.
 
-## Argumenttypen
+## Argumenttypen [#argument-types]
 
 | Parametertyp | Statischer Wert aus dem Inspector | Dynamischer Wert aus dem Ereignis |
 | --- | --- | --- |
@@ -54,7 +54,7 @@ In drei Fällen schlägt der Aufruf zur Laufzeit fehl. Dabei erscheint jeweils e
 
 Zusätzlich zu Methodenaufrufen lässt sich über ein UnityEvent das Skript mit dem Kontrollkästchen `enabled` aktivieren und deaktivieren. Die im Spiel funktionslosen geerbten Aufrufe `SendMessage`, `SendMessageUpwards`, `BroadcastMessage`, `CancelInvoke`, `StopCoroutine` und `StopAllCoroutines` werden beim Build deaktiviert.
 
-## Mögliche Aufrufquellen
+## Mögliche Aufrufquellen [#where-the-call-can-come-from]
 
 | Quelle | Einrichtung |
 | --- | --- |
@@ -63,7 +63,7 @@ Zusätzlich zu Methodenaufrufen lässt sich über ein UnityEvent das Skript mit 
 | Animationsereignisse in Welten und Props | Kein direkter Aufruf möglich. Beim Laden des Inhalts entfernt das Spiel alle Animationsereignisse mit Funktionen, die nicht auf seiner kurzen Liste von CVR-Komponentenfunktionen stehen. Ein Animationsereignis mit dem Namen der Skriptmethode wird daher nie ausgeführt. Der Aufruf ist nur über den benutzerdefinierten Trigger von CVR Interactable möglich. Dazu wird die Funktion des Animationsereignisses `CustomTrigger` genannt und ein CVR Interactable auf demselben GameObject wie der `Animator` hinzugefügt. In der Komponente wird eine On Custom Trigger-Aktion mit einem Method Call eingerichtet, der die Skriptmethode aufruft. |
 | Andere Komponenten desselben Inhalts | Jedes UnityEvent einer Komponente, die das Spiel für den jeweiligen Inhaltstyp beibehält. Unter [Freigegebene Komponenten](/cck/allowed-components) ist aufgeführt, welche Komponenten und Ereignisaufrufe für die einzelnen Inhaltstypen erhalten bleiben. |
 
-## Ausführender Client
+## Ausführender Client [#which-client-runs-the-method]
 
 Ein UnityEvent wird auf dem Client ausgeführt, auf dem es ausgelöst wurde. Andere Clients erhalten dabei keine Daten. Beim Anklicken einer Schaltfläche wird die Methode nur für den Spieler ausgeführt, der sie betätigt hat. Soll das Ergebnis für alle Spieler sichtbar sein, lässt sich eine Netzwerknachricht senden, auf die jeder Client reagiert.
 
@@ -102,7 +102,7 @@ Mit `loopback: true` wird die Nachricht auch an die Skriptkopie des Absenders zu
 
 Der umgekehrte Fall, ein `UnityEvent`-Feld im Skript, dessen Ereignis aus dem Code ausgelöst wird, ist unter [UnityEvent-Felder](serialization.md#unityevent-fields) beschrieben. Im aktuellen CCK werden die zugehörigen Listener nie ausgeführt.
 
-## Warum bleibt der Aufruf wirkungslos?
+## Warum bleibt der Aufruf wirkungslos? [#when-the-call-does-nothing]
 
 Nach dem Build gibt die Unity-Konsole Aufschluss über die Umleitung und nach dem Anklicken zeigt das Spiellog, ob ein Fehler aufgetreten ist. Beim Build erscheint für jeden umgeleiteten Aufruf eine Zeile wie `[RewireUnityEvents] Panel.OnButtonClicked() -> TriggerScriptEvent` oder `[RewireUnityEvents] Panel.OnSliderChanged (event-defined, Float) -> setter+trigger`.
 
@@ -119,6 +119,6 @@ Nach dem Build gibt die Unity-Konsole Aufschluss über die Umleitung und nach de
 
 Mit einem `Debug.Log`-Aufruf und einem Kennzeichen in der ersten Zeile der Methode lässt sich im Spiellog erkennen, ob die Methode überhaupt ausgeführt wurde.
 
-## Verwandte Themen
+## Verwandte Themen [#related]
 
 [Ereignisse](events.md) listet die Ereignisse auf, die das Spiel anhand ihres Namens aufruft. Unter [Erstellung eines WASM-Skripts](authoring.md) sind die Regeln für Skriptklassen beschrieben und [Compilerfehler und Debugging](errors-and-debugging.md) nennt den Speicherort des Spiellogs.

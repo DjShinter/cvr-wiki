@@ -8,11 +8,11 @@ sourceHash: "23ef4113ad82"
 
 Tässä versiossa napsautuslaskurin arvo jaetaan kaikille instanssin pelaajille. Yksi pelaaja vastaa laskurista, muuttaa arvoa `count` ja lähettää sen kaikille. Muut peliasiakkaat päivittävät laskurinsa kyseiseltä pelaajalta saamiensa viestien perusteella. Esimerkissä käytetään jäseniä `Networking.SendMessage` ja `Networking.OnReceiveMessage` sekä tyyppejä `BufferWriter` ja `BufferReader`. Ohjausvastuu siirretään toiselle pelaajalle, kun laskurista vastaava pelaaja poistuu. Skripti on tarkoitettu maailmaan.
 
-## Skenen valmistelu
+## Skenen valmistelu [#scene-setup]
 
 Valmistele skene kuten esimerkissä [02: Napsautuslaskuri](02-click-counter.md). Lisää maailmakoordinaatistossa näkyvä Canvas, yksi tai kaksi Button-komponenttia sekä näyttöä varten `TextMeshProUGUI`. Lisää kuitenkin `NetworkedCounter`-komponentti `ClickCounter`-komponentin tilalle. Vedä tekstikomponentti `Display`-kenttään ja kytke painikkeet metodeihin `OnClicked` ja `OnResetClicked`.
 
-## Koodi
+## Koodi [#code]
 
 Skripti on tarkoitettu maailmaan. Se toimii myös propissa.
 
@@ -125,7 +125,7 @@ public partial class NetworkedCounter : WasmBehaviour
 
 Skripti on myös ladattavissa tiedostona [/assets/examples/06_NetworkedCounter.cs](/assets/examples/06_NetworkedCounter.cs).
 
-## Laskurin ohjausvastuu
+## Laskurin ohjausvastuu [#the-authority-pattern]
 
 Verkossa toimivissa skripteissä on kaksi tyypillistä ongelmaa. Jos kaikki muuttavat yhteistä tilaa, päivitykset voivat olla ristiriidassa ja peliasiakkaiden arvot eriytyä. Ongelmia syntyy myös, jos muut peliasiakkaat hyväksyvät päivityksiä sellaiselta peliasiakkaalta, jolla ei ole ohjausvastuuta.
 
@@ -138,7 +138,7 @@ Ohjausvastuu määrää koodin toiminnan neljässä kohdassa.
 3. Liittyneet pelaajat saavat laskurin arvon. `OnPlayerJoined` suoritetaan jokaisessa peliasiakkaassa, kun joku liittyy instanssiin (myös liittyvän pelaajan omassa peliasiakkaassa). Laskurista vastaava pelaaja lähettää nykyisen arvon, jotta uusi pelaaja saa sen.
 4. Vastuun siirto synkronoi laskurin uudelleen. `OnPlayerLeft` kutsuu metodia `IsAuthority(player)` välittäen poistuvan pelaajan parametrina `ignore`, koska kyseinen pelaaja saattaa olla vielä luettelossa tapahtuman käsittelyn aikana. Vastuun saaneen pelaajan peliasiakas lähettää arvonsa heti kaikille, jotta laskurin arvo on taas sama kaikkialla.
 
-## Viestin pakkaaminen
+## Viestin pakkaaminen [#packing-the-message]
 
 Viestin alussa on tunnistetavu, jonka jälkeen tulee laskurin arvo.
 
@@ -150,19 +150,19 @@ Viestin alussa on tunnistetavu, jonka jälkeen tulee laskurin arvo.
 
 Viestin tunnistetavun ansiosta protokollaan voi lisätä uusia viestityyppejä rikkomatta vanhempaa koodia. Uusien viestien tunnisteet voivat olla esimerkiksi `MSG_RESET = 2` ja `MSG_SNAPSHOT = 3`, sillä tapahtumankäsittelijä ohittaa tunnisteet, joita se ei tunne.
 
-## Toimitustavan valinta
+## Toimitustavan valinta [#choosing-a-send-type]
 
 Painikkeen napsautukset ovat yksittäisiä tapahtumia, joten skripti käyttää toimitustapaa `SendType.Reliable`, jotta jokainen päivitys saapuu kaikille peliasiakkaille oikeassa järjestyksessä. Jos argumentti jätetään pois, `SendMessage` käyttää toimitustapaa `SendType.Unreliable`. Käytä jatkuvaan tietovirtaan, esimerkiksi joka ruudulla lähetettävään sijaintitietoon, toimitustapaa `Unreliable` tai `UnreliableSequenced`.
 
-## Rajoitukset
+## Rajoitukset [#limits]
 
 Maailman kaikki skriptit tai maailmaan tuodun propin yhden kopion kaikki skriptit jakavat saman lähtevän verkkoliikenteen budjetin, joka on noin 8 kilotavua sekunnissa. Lähetyspiikit voivat olla enintään 32 kilotavua, ja yli 8 113 tavun viesti hylätään ilman virheilmoitusta. Lähettäjä ei saa omaa viestiään, ellei kutsussa anneta argumenttia `loopback: true`. Rajoitukset ja viestien vastaanottajien määrityssäännöt luetellaan sivulla [Verkkoliikenne](../networking.md).
 
-## Tuetut sisältötyypit
+## Tuetut sisältötyypit [#where-it-works]
 
 `Networking` on käytettävissä sekä maailmoissa että propeissa. Propissa saman maailmaan tuodun propin kopiot voivat lähettää viestejä toisilleen. Avatarissa käyttäjän lähettämät viestit eivät pelin nykyisessä buildissa koskaan saavu muille pelaajille ([Avatarin WASM-esimerkit](avatar/index.md)).
 
-## Testaus
+## Testaus [#test-it]
 
 Build & Test lataa maailman vain paikalliseen peliasiakkaaseen. Lähetä siis maailma palvelimelle ja liity samaan instanssiin kahdella peliasiakkaalla (toisen pelaajan tai toisen tilin avulla).
 
@@ -172,7 +172,7 @@ Build & Test lataa maailman vain paikalliseen peliasiakkaaseen. Lähetä siis ma
 
 Jos näyttöjen arvot poikkeavat toisistaan, tarkista kummankin peliasiakkaan pelilokista ([Pelin lokit](/logs/)), onko metodissa `HandleMessage` tapahtunut poikkeuksia.
 
-## Esimerkin laajentaminen
+## Esimerkin laajentaminen [#extending-it]
 
 Pelaajakohtaisiin laskureihin ei tarvita yhteistä ohjausvastuuta. Vaihda tietorakenteeksi `Dictionary<short, int>`, käytä avaimena metodin `Player.GetNetworkId()` palauttamaa verkkotunnistetta ja lähetä kunkin pelaajan oma laskuriarvo tämän peliasiakkaalta.
 

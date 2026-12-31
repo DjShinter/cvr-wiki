@@ -14,7 +14,7 @@ Gravity Zone 可为特定区域设置独立的重力，使其沿坐标轴或朝�
 
 物理对象必须具有 [Physics Influencer](physics-influencer) 组件并启用局部重力，才能响应 Gravity Zone。刚体不受重力区域影响时，通常是这个原因。
 
-## 区域配置
+## 区域配置 [#zone-configuration]
 
 | 名称 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
@@ -24,7 +24,7 @@ Gravity Zone 可为特定区域设置独立的重力，使其沿坐标轴或朝�
 | `gravityDirection` | `GravityDirection` | `DirectionY` | 仅用于盒形区域，其他形状在 Inspector 中均设为 `TowardsCenter`。可选 `DirectionX`（1）、`DirectionY`（2）、`DirectionZ`（3）或 `TowardsCenter`（4）。 |
 | `customZoneShapeMesh` | `Mesh` | 无 | 仅用于 `Custom`，定义区域的网格。 |
 
-### 形状
+### 形状 [#shapes]
 
 | `ZoneShape` | 生成的触发器碰撞体 |
 | --- | --- |
@@ -41,11 +41,11 @@ Gravity Zone 可为特定区域设置独立的重力，使其沿坐标轴或朝�
 
 选择 `Custom` 但未指定网格时，Inspector 会显示错误“Custom Mesh cannot be null!”。进入游戏后，该区域会记录日志 `The Gravity Zone <name> has the zone shape set to Custom, but hasn't provided a Mesh. It will be destroyed.` 并移除自身。无需额外添加 `MeshCollider`，游戏会根据 `customZoneShapeMesh` 在生成的 `trigger` 子对象上创建凸形触发器碰撞体。
 
-### 重力方向
+### 重力方向 [#which-way-is-down]
 
 `DirectionX`、`DirectionY` 和 `DirectionZ` 分别沿区域局部空间的 X、Y、Z 轴负方向施加重力，旋转区域即可改变作用方向，默认朝局部空间的下方施力。`TowardsCenter` 的作用方向取决于形状。球体指向球心，胶囊体或圆柱体指向中轴线上最近的点，自定义网格则指向区域自身的位置。对于盒形区域，游戏会从局部空间三个坐标轴的六个方向中，选择从玩家或物体最直接指向中心的方向。各方向的分界线沿区域局部空间的对角线划分，与 Size 无关。因此只有 Size 的三项数值相等时，每个面才能正常作为地面使用。需要长方体区域时，保持各轴 Size 相等，通过缩放 GameObject 调整形状。重力方向在这些对角线附近平滑过渡。盒形区域使用 TowardsCenter 时，应保持 Center 为零，因为有偏移时，重力可能朝远离中心的方向作用。
 
-## 常规配置
+## 常规配置 [#general-configuration]
 
 | 名称 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
@@ -61,7 +61,7 @@ Gravity Zone 可为特定区域设置独立的重力，使其沿坐标轴或朝�
 
 `Relative` 模式中的倍率作用于世界的基础重力。玩家以世界设置的玩家重力为基准，物体以世界设置的物体重力（默认为 9.81）为基准。该倍率不会作用于其他区域的计算结果。
 
-### 玩家重力对齐模式
+### 玩家重力对齐模式 [#player-alignment-modes]
 
 | 值 | 行为 |
 | --- | --- |
@@ -72,14 +72,14 @@ Gravity Zone 可为特定区域设置独立的重力，使其沿坐标轴或朝�
 
 只有 `Auto` 模式会遵循玩家的个人设置。选择其他模式时，Inspector 会显示警告，因为强制调整朝向可能导致晕动不适。多个区域重叠时，玩家采用当前所在区域中优先级最高的区域的对齐模式。优先级相同时，覆盖区域优先于叠加区域。同类型且同优先级的区域中，中心距玩家最近的区域优先。如果某个叠加区域的优先级高于玩家所在的所有覆盖区域，对齐模式就由该叠加区域决定，其重力则叠加到覆盖区域的重力上。
 
-## 区域的启用与禁用
+## 区域的启用与禁用 [#turning-zones-on-and-off]
 
 除形状外，游戏会持续读取各项设置，因此通过动画改变 `strength` 或 `priority` 会立即生效。要关闭区域，可通过动画或调用 `GameObject.SetActive` 的 UnityEvent 等方式禁用组件或其 GameObject。区域内的所有对象和玩家都会立即脱离该区域的影响，恢复为其余区域的重力或世界重力。
 
-## 编辑器辅助标记
+## 编辑器辅助标记 [#editor-gizmos]
 
 Editor Gizmos 折叠栏包含仅在编辑器中生效的选项，统一作用于所有区域。Draw Gizmos 控制辅助标记的显示，Gravity Visual Animation 控制流动动画，无论动画是否开启，边框都会显示。Opacity 设置辅助标记的不透明度，范围为 0 至 1。
 
-## 相关内容
+## 相关内容 [#related]
 
 水体与浮力的设置见 [Fluid Volume](fluid-volume)。对单个刚体施力的方法见 [Force Applicator](force-applicator)。世界的基础重力在 [CVR World](cvr-world) 上设置。

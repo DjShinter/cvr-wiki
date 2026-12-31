@@ -9,7 +9,7 @@ Gamitin ang CVR Audio Material Parser upang tumugon sa musika o video player ang
 
 <Badge text="Pinapayagan sa mga world" variant="success" />
 
-## Mga field
+## Mga field [#fields]
 
 | Pangalan | Uri | Default | Paglalarawan |
 |------|------|---------|-------------|
@@ -29,7 +29,7 @@ Gamitin ang CVR Audio Material Parser upang tumugon sa musika o video player ang
 
 Maliliit na titik ang simula ng mga default na pangalan (`_leftSamples1`, `_rightSamples1`). Nilalaktawan ang mga parameter na walang nakasaad na pangalan.
 
-## Pagproseso ng audio
+## Pagproseso ng audio [#behaviour]
 
 Kada frame, kumukuha ang laro ng 4096 na value sa bawat channel at hinahati ang mga ito sa apat na magkakasunod na array na may tig-`fragmentSize` na float (`L1`..`L4`, `R1`..`R4`). Panatilihin ang `fragmentSize` sa `1024` o mas mababa. Kapag mas mataas dito, lalampas sa 4096 na sample ang mga kokopyahin. Naglalabas ng exception sa log kada frame at hindi nakakatanggap ng data ang mga kasunod na array, kabilang ang buong kanang channel (kapag higit sa 4096, walang array na nakakatanggap ng data). Kapag mas maliit ang value, ang unang `fragmentSize * 4` na sample lamang ng bawat channel ang ginagamit.
 
@@ -37,6 +37,6 @@ Kung magkahiwalay ang mga source, average ng dalawang source ang ginagamit para 
 
 Sa shader, ideklara ang bawat array bilang uniform na may ganoong haba, halimbawa `float _leftSamples1[1024];` para sa default na sukat. Kinukuwenta ng client ng bawat manlalaro ang mga value mula sa sarili nitong kopya ng audio.
 
-## Mga kaugnay na pahina
+## Mga kaugnay na pahina [#related]
 
 Tingnan ang [CVR Audio Driver](cvr-audio-driver), [CVR Material Driver](cvr-material-driver) at [CVR Video Player](cvr-video-player).

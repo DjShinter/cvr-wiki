@@ -12,7 +12,7 @@ CVR Distance Constrain utrzymuje odległość obiektu GameObject od docelowej tr
 
 W menu Add Component komponent występuje pod nazwą ChilloutVR/CVR Distance Constraint, natomiast jego nazwa zachowuje starszą pisownię `Constrain`.
 
-## Pola
+## Pola [#fields]
 
 | Nazwa | Typ | Wartość domyślna | Opis |
 |---------------|-------------|---------|------------------------------------------------------------|
@@ -22,7 +22,7 @@ W menu Add Component komponent występuje pod nazwą ChilloutVR/CVR Distance Con
 
 W edytorze w panelu Inspector jest także pole Current Distance, które pokazuje bieżącą odległość od celu. Można więc dobrać odpowiednie wartości, przesuwając obiekt na scenie.
 
-## Działanie
+## Działanie [#behaviour]
 
 W grze obiekt pozostaje w zadanym zakresie odległości, dopóki komponent jest włączony. Po jego wyłączeniu obiekt może znów poruszać się swobodnie.
 
@@ -36,10 +36,10 @@ Jeśli pole `target` jest puste w chwili włączenia komponentu, ograniczenie ni
 Ograniczenie zmienia transformację bezpośrednio, przez co może zakłócać ruch obiektów z komponentem Rigidbody i innych obiektów sterowanych przez silnik fizyki. Stosuj je na obiektach poruszanych przez animację lub wraz z obiektem nadrzędnym.
 :::
 
-## Gizma
+## Gizma [#gizmos]
 
 Po zaznaczeniu obiektu komponent rysuje linię od celu w stronę obiektu. Do `minDistance` jest ona czerwona, a w dopuszczalnym zakresie do `maxDistance` zielona. Bez górnej granicy zielony odcinek ma postać długiego promienia. Jeśli `maxDistance` ma wartość różną od zera i mniejszą od `minDistance`, komponent nie rysuje linii.
 
-## Powiązane komponenty
+## Powiązane komponenty [#related]
 
 Zobacz [CVR Distance LOD](cvr-distance-lod) i [CVR Movement Parent](cvr-movement-parent).

@@ -9,7 +9,7 @@ CVR Camera Helper lar et kamera gjengi bildet med en erstatningsshader og lagre 
 
 <Badge text="Tillatt i avatarer, propper og verdener" variant="success" />
 
-## Felt
+## Felt [#fields]
 
 | Navn | Type | Standardverdi | Beskrivelse |
 | --- | --- | --- | --- |
@@ -18,13 +18,13 @@ CVR Camera Helper lar et kamera gjengi bildet med en erstatningsshader og lagre 
 | `replacementShaders` | `List<Shader>` | tom | Shadere du kan bytte mellom via `selectedShader`. |
 | `selectedShader` | `int` | `-1` | Indeks i `replacementShaders`. Med `-1` går kameraet tilbake til sine egne shadere. |
 
-## Metoder
+## Metoder [#methods]
 
 | Navn | Beskrivelse |
 | --- | --- |
 | `TakeScreenshot()` | Lagrer kameraets gjengivelse som et bilde, på samme måte som spillets eget kamera, og viser meldingen «Taking screenshot» på HUD-en. |
 
-## Virkemåte
+## Virkemåte [#behaviour]
 
 Du kan kalle `TakeScreenshot()` fra Unity Events eller fra en animasjonshendelse med funksjonsnavnet `TakeScreenshot` i et animasjonsklipp som spilles av med Animator på samme GameObject. I skriptbuilden kan et Lua-skript i samme innhold også kalle metoden. Den lagrer bare et bilde når `cam` er tilordnet og har en `targetTexture`, det har gått minst ett sekund siden forrige bilde, og den lokale spilleren holder et objekt med [CVR Pickup Object](cvr-pickup-object) på samme GameObject som kamerakomponenten eller på et overordnet objekt. CVR Camera Helper leter etter denne komponenten én gang ved oppstart.
 
@@ -38,6 +38,6 @@ Funksjonene virker bare i spillet, så test dem der. Hvis lagringen mislykkes, v
 
 Som for alle kameraer som gjengir til en tekstur, sørger spillet for at kameraet til CVR Camera Helper ikke blir stående deaktivert når GameObject-et slås av og på. Se [Innholdsfiltrering](/cck/content-filtering#cameras-that-render-to-a-texture).
 
-## Relaterte emner
+## Relaterte emner [#related]
 
 Se også [CVR Mirror](cvr-mirror), [CVR Skybox Manipulator](cvr-skybox-manipulator) og [CVR Pickup Object](cvr-pickup-object).

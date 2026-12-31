@@ -11,7 +11,7 @@ sourceHash: "14198d6f7af2"
 
 对照依据为 UdonSharp（https://github.com/vrchat-community/UdonSharp），CVR 端则以 CCK 的 WASM 模块附带的、供脚本编译时引用的 `CVR` 和 `WasmScripting` 类为准。
 
-## 架构概览
+## 架构概览 [#high-level-architecture]
 
 | | UdonSharp | CVR WASM |
 | --- | --- | --- |
@@ -25,7 +25,7 @@ sourceHash: "14198d6f7af2"
 
 CVR 端的各项规则详见[脚本的运行方式](architecture.md)、[脚本生命周期](runtime-lifecycle.md)和[编写 WASM 脚本](authoring.md)。
 
-## 基类对照
+## 基类对照 [#base-class-mapping]
 
 ```csharp
 // UdonSharp (VRChat)
@@ -55,7 +55,7 @@ public partial class Foo : WasmBehaviour
 
 移植脚本时尤其容易遗漏 `partial`。继承 `WasmBehaviour` 的类必须采用分部声明，因为 CCK 会生成类的另一部分，用于还原 Inspector 设置值和分发事件（见[编写 WASM 脚本](authoring.md#create-a-behaviour)）。
 
-## 基本概念
+## 基本概念 [#concepts]
 
 | 概念 | UdonSharp | CVR WASM |
 | --- | --- | --- |
@@ -71,7 +71,7 @@ public partial class Foo : WasmBehaviour
 
 完整的玩家 API 见 [CVR API 的 Player 小节](api/cvr-bindings.md#player)，所有权和作用域规则见[脚本的访问范围](permissions.md)。
 
-## 事件回调
+## 事件回调 [#event-callbacks]
 
 | UdonSharp 事件 | CVR WASM 对应项 | 说明 |
 | --- | --- | --- |
@@ -93,11 +93,11 @@ public partial class Foo : WasmBehaviour
 
 [事件](events.md)列出了 CVR 提供的全部事件。
 
-## 网络通信
+## 网络通信 [#networking]
 
 网络通信是两者差异最明显的部分。
 
-### Udon 的联网状态同步
+### Udon 的联网状态同步 [#networked-state-udons-approach]
 
 ```csharp
 // UdonSharp
@@ -124,7 +124,7 @@ public class Counter : UdonSharpBehaviour
 
 Udon 会自动处理传输格式、序列化时机以及后加入玩家的同步。CVR 中需要自行实现这些逻辑。
 
-### CVR 的联网状态同步
+### CVR 的联网状态同步 [#networked-state-cvrs-approach]
 
 ```csharp
 // CVR WASM: explicit messaging
@@ -196,7 +196,7 @@ public partial class Counter : WasmBehaviour
 
 协议的设计、SendType 的选择以及发送者的权威端校验都需要自行处理。CVR 团队将这种方式视为一项优势，因为带宽占用可预期，后台也不会发生脚本未明确安排的同步，不过需要编写更多样板代码。[联网计数器示例](examples/06-networked-counter.md)提供了完整实现，[BufferReader 与 BufferWriter](api/buffer-reader-writer.md)说明了数据打包方式，[网络通信](networking.md)介绍发送预算及消息丢弃规则。
 
-### 所有权模型
+### 所有权模型 [#ownership-model]
 
 | | UdonSharp | CVR WASM |
 | --- | --- | --- |
@@ -210,7 +210,7 @@ CVR 确实有实例所有者，但当前游戏版本的脚本 API 无法读取�
 
 对于道具，可用 `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self` 判断该道具是否由本地玩家生成。当前客户端中，avatar 脚本的所有者上下文为 `None`（见[脚本的访问范围](permissions.md)）。
 
-### 跨客户端自定义事件
+### 跨客户端自定义事件 [#custom-events-across-clients]
 
 ```csharp
 // UdonSharp
@@ -230,7 +230,7 @@ Networking.SendMessage(w,
 
 若只需向权威端发送消息，从自定义的 `GetAuthority()` 辅助方法取得对应玩家，再将 `new short[] { owner.GetNetworkId() }` 作为 `playerIds` 传入。
 
-## 输入
+## 输入 [#input]
 
 | UdonSharp | CVR WASM |
 | --- | --- |
@@ -240,7 +240,7 @@ Networking.SendMessage(w,
 
 [CVR 输入](api/cvr-input.md)介绍输入值的更新时机，以及哪些脚本可以写入输入值。
 
-## 存储
+## 存储 [#storage]
 
 | | UdonSharp | CVR WASM |
 | --- | --- | --- |
@@ -250,7 +250,7 @@ Networking.SendMessage(w,
 
 对于单个世界的持久化存储，CVR 提供的存储机制很有优势。见[文件存储](file-storage.md)以及[放置游戏](examples/world/idle.md)和[角色扮演游戏](examples/world/rpg.md)示例。
 
-## HTTP 与外部 I/O
+## HTTP 与外部 I/O [#http--external-io]
 
 | | UdonSharp | CVR WASM |
 | --- | --- | --- |
@@ -258,7 +258,7 @@ Networking.SendMessage(w,
 | 从 URL 加载纹理 | `VRCImageDownloader.DownloadImage` | 暂不可用，需将纹理随世界一起打包 |
 | 原始套接字 | 不可用 | 不可用 |
 
-## 语言特性
+## 语言特性 [#language-features]
 
 | 特性 | UdonSharp | CVR WASM |
 | --- | --- | --- |
@@ -277,7 +277,7 @@ Networking.SendMessage(w,
 
 一般来说，遇到 UdonSharp 的语言限制时，使用普通 C# 编写的版本很可能在 WASM 中直接可用。反过来的情况则较少见。
 
-## C# 特性
+## C# 特性 [#attributes]
 
 | UdonSharp 特性 | CVR WASM 对应项 |
 | --- | --- |
@@ -289,9 +289,9 @@ Networking.SendMessage(w,
 | `[HideInInspector]`、`[Header]`、`[Tooltip]`、`[Range]`、`[Space]` | 支持，但除非在项目的编译常量中加入 `UNITY_EDITOR_ATTRIBUTES`，否则这些特性会从 WASM 模块中移除。见[可用特性](api/available-attributes.md)。 |
 | `[ExternallyVisible]` | 游戏按方法名调用的方法都必须带有此特性，包括 UnityEvent 持久化监听器（Button.onClick 等）和 `CVRInteractable` 的 Method Call 动作所调用的公共方法。方法须不接收实参，或只接收一个 `int`、`float`、`string`、`bool` 或 `Object` 实参。遗漏此特性时，调用不会生效，也不会报错。动画事件无法直接调用脚本，因为游戏只保留少量内置动画事件。将事件命名为 `CustomTrigger`，在 Animator 所在对象上添加 `CVRInteractable`，再添加执行 Method Call 的 On Custom Trigger 动作。生命周期事件（`Start`、`Update` 等）和游戏事件（`OnPlayerJoined`、`OnPlayerLeft` 等）会按名称识别，无需此特性。见[从 Unity 事件调用脚本](unity-events-rewiring.md#externallyvisible-is-required)。 |
 
-## 常见移植方案
+## 常见移植方案 [#common-porting-patterns]
 
-### 手动同步计数器
+### 手动同步计数器 [#manual-sync-counter]
 
 Udon：
 
@@ -383,7 +383,7 @@ public partial class Counter : WasmBehaviour
 
 [联网计数器示例](examples/06-networked-counter.md)分步介绍了权威端的选取与同步。
 
-### 基于玩家列表的计分板
+### 基于玩家列表的计分板 [#player-list-scoreboard]
 
 Udon：
 
@@ -404,11 +404,11 @@ if (players != null)
 
 `Player.GetAllPlayers()` 在世界、道具和 avatar 中均可使用。如果需要持续维护一份玩家列表，通过 `OnPlayerJoined` / `OnPlayerLeft` 游戏事件更新即可，无需轮询。
 
-### Station 与座位组件
+### Station 与座位组件 [#station--chair]
 
 Udon 内置了 Station（`VRCStation`），CVR 则提供自己的椅子和座位组件（CCK 的 `CVRSeat`），可通过 UnityEvent 绑定到 `WasmBehaviour`。玩家入座由组件负责，WASM 脚本只需监听相应的 UnityEvent。
 
-## 需要调整的 Udon 功能
+## 需要调整的 Udon 功能 [#things-that-dont-port-cleanly]
 
 | Udon 功能 | CVR 中的情况 |
 | --- | --- |
@@ -419,7 +419,7 @@ Udon 内置了 Station（`VRCStation`），CVR 则提供自己的椅子和座位
 | URL 加载 | CVR 尚未向脚本提供 HTTP API，目前只有相应的世界权限标志。暂时需要将下载内容改为随内容一起打包。 |
 | `OnPlayerHeldItemPickupDrop` | 无对应事件。 |
 
-## CVR 独有功能
+## CVR 独有功能 [#things-cvr-has-that-udon-doesnt]
 
 | 特性 | 用途 |
 | --- | --- |
@@ -432,12 +432,12 @@ Udon 内置了 Station（`VRCStation`），CVR 则提供自己的椅子和座位
 | 每份内容一个脚本模块（无需为每个组件单独设置） | 世界内的脚本行为可以直接共享状态，无需为每个组件分别生成程序。 |
 | 构建时保存 Inspector 设置值 | Inspector 中设置的字段值无需借助反射即可传入脚本。 |
 
-## 代码自动转换的可行性
+## 代码自动转换的可行性 [#is-a-translation-layer-feasible]
 
 由于两种运行时存在根本差异，逐句自动将 UdonSharp 代码转换为 WASM 并不现实。Udon 按 GameObject 分配的所有权在 WASM 中没有直接对应机制，合适的替代方案取决于脚本需要选用单一权威端（网络 ID 最小的玩家）、以生成者为权威端，还是采用分布式点对点模式。每个 `[UdonSynced]` 字段都需要确定同步方案（广播频率、发送增量还是快照、如何处理后加入的玩家），这些都无法由转换工具自行推断。Udon 又禁止使用泛型、LINQ 和 try/catch，因此 Udon 代码不会用到这些特性，反向转换则可能导致代码无法正常运行。
 
 实际可行的做法是参考本页和相关示例手动移植。[示例](/wasm/examples/)展示了 Udon 中常见的实现方式，如点击计数器、回合制游戏、联网状态和文件存储。[脚本验证器](validator.mdx)会指出从 UdonSharp 移植时最常见的错误，如属性访问（使用 `player.displayName` 而未使用 `player.GetUsername()`）、所有权调用以及未绑定的类型。
 
-## 相关页面
+## 相关页面 [#related]
 
 [脚本的运行方式](architecture.md)介绍 WASM 运行时的组织方式，[脚本的访问范围](permissions.md)说明世界、道具和 avatar 脚本可以调用哪些接口、访问哪些对象。[事件](events.md)列出了完整的事件目录和签名，[网络通信](networking.md)介绍如何收发消息。[示例](/wasm/examples/)提供了常见游戏玩法中可直接测试的实现方案，[未开放的 API](api/not-exposed.md)列出了 CVR 端沙箱禁止访问的接口。

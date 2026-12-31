@@ -10,7 +10,7 @@ I tillegg til vanlig C# kan `WasmBehaviour`-skript bruke tre grupper av API-er: 
 
 Denne delen av referansen gjelder CCK 4.0.3-Preview.2-WASM (CCK WASM-modul 0.0.86) og spillbuilden public-scripting fra 2026-12-31 (build-ID 27800895).
 
-## Tilgjengelige API-er
+## Tilgjengelige API-er [#what-you-can-call]
 
 | Gruppe | Navnerom | Innhold | Referanse |
 | --- | --- | --- | --- |
@@ -21,7 +21,7 @@ Denne delen av referansen gjelder CCK 4.0.3-Preview.2-WASM (CCK WASM-modul 0.0.8
 
 Alt annet, som `Application`, `PlayerPrefs` og korutiner, er utilgjengelig. [Utilgjengelige API-er](not-exposed.md) beskriver vanlige begrensninger og hvilke alternativer som finnes.
 
-## Kompilering i Unity og i builden
+## Kompilering i Unity og i builden [#write-code-that-compiles-in-unity-and-in-the-build]
 
 Skriptet kompileres to ganger. Unity kompilerer det mot CCKs kopi av API-et, slik at du kan redigere skriptet og fylle inn feltene i Inspector. Under byggingen kompilerer CCK skriptet på nytt mot API-et spillet bruker, CCK WASM-modul 0.0.86. Det er den andre kompileringen som er avgjørende, og API-ene samsvarer ikke helt.
 
@@ -41,7 +41,7 @@ Under byggingen definerer CCK også ett av symbolene `CVR_SCRIPTING_CONTEXT_WORL
 
 `CVR_SCRIPTING_ENVIRONMENT` er definert i alle builds og aldri i Unity, slik at `#if CVR_SCRIPTING_ENVIRONMENT` skjuler navn som bare finnes i builden, for Unity, og `#if !CVR_SCRIPTING_ENVIRONMENT` utelater kode som bare brukes i Unity, fra builden (se [Symboler for betinget kompilering](../authoring.md#compile-defines)).
 
-## Typesider
+## Typesider [#reading-a-type-page]
 
 Hver type med binding har en side under [Typereferanse](/wasm/api/types/). Hvert medlem har tre merker, ett for verdensskript, ett for propskript og ett for avatarskript.
 
@@ -62,7 +62,7 @@ Hver type med binding har en side under [Typereferanse](/wasm/api/types/). Hvert
 
 Lesing og skriving av samme egenskap har ofte ulike krav. Du kan lese `Transform.position` fra annet innhold, men bare skrive til eget innhold. [Bindingsoversikten](bindings-surface.mdx) samler den samme informasjonen om alle medlemmer i ett søk, og viser om spillet beholder hver komponenttype på avatarer, propper og verdener.
 
-## Eget innhold
+## Eget innhold [#your-own-content]
 
 De fleste kall som bruker et objekt, kontrollerer først hvilket innhold objektet tilhører.
 
@@ -113,7 +113,7 @@ public partial class SafeRotator : WasmBehaviour
 
 Play Mode i Unity tester ingen av disse kontrollene. I editoren behandler CCK alle objekter som eget innhold og alle skript som eiere, så kall som kaster unntak i spillet, fungerer der. Test verdensskript med Build & Test i spillet. Build & Test setter ikke ut propper i gjeldende spillbuild. Last derfor opp proppen, sett den ut og test den fra en annen klient som ikke satte den ut. Denne klienten kjører bare propskriptet hvis spilleren er en venn av deg eller har satt filteret Scripts for propper til Show.
 
-## Kall som ikke fungerer i skriptets innholdstype
+## Kall som ikke fungerer i skriptets innholdstype [#when-a-call-does-not-work-where-you-are]
 
 Fire ulike utfall er mulige, og bare det første viser seg under byggingen.
 
@@ -126,7 +126,7 @@ Fire ulike utfall er mulige, og bare det første viser seg under byggingen.
 
 Delt kode som kan brukes i en prop, bør sjekke `WasmUtils.GetObjectContext()` før den kaller et medlem som bare fungerer i verdener, fordi kallet ikke gir noen tilbakemelding om at det var uten virkning.
 
-### Unntak du kan fange
+### Unntak du kan fange [#errors-you-can-catch]
 
 Dette er de vanligste feilmeldingene.
 
@@ -146,7 +146,7 @@ Hva `catch` mottar, avhenger av hvordan skriptet ble bygd. I en vanlig build (Bu
 
 Spillet skriver også en linje som `Transform_set_position_1 threw WasmAccessDeniedException, dispatching to the wasm module to handle.` og hele unntaket til spilloggen, uansett om skriptet fanger unntaket. Unntak som skriptet ikke fanger, logges også (fra `OnWorldPermissionsChanged` vises de i stedet som en `TrapException`, se [Verdenstillatelser](../world-permissions.md#when-your-script-learns-the-answer)). Hvis hendelsen sendes til alle skriptene dine samtidig, som `Update`, avbrytes den også for de øvrige skriptene. Skriptkomponentene i samme verden eller prop som fortsatt venter på `Update`, går glipp av hendelsen i dette bildet.
 
-### Objektreferanser
+### Objektreferanser [#objects-you-hold]
 
 Objekter fra API-et er referanser til objekter i spillet og ligger i en tabell for skriptet på denne klienten. Sjekk dem med `== null`, som undersøker om objektet fortsatt finnes i spillet. `is null`, `?.` og `??` sjekker bare C#-variabelen. Et objekt som er fjernet, er lik `null` ved sammenligning, og kall på det kaster unntak.
 
@@ -154,7 +154,7 @@ En referanse har ingen betydning utenfor skriptet på denne klienten, så lagre 
 
 All kode i skriptet kjører på spillets hovedtråd, inne i hendelsen som kalte den. Refleksjon er deaktivert med mindre du aktiverer den i `CCKWasmProjectDescriptor`, noe som gjør modulen mye større.
 
-## Referansesider etter emne
+## Referansesider etter emne [#where-to-find-each-area]
 
 | Oppgave | Side |
 | --- | --- |

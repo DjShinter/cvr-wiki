@@ -9,7 +9,7 @@ Hier sind alle auf dem Branch für geschlossene Tests veröffentlichten Builds d
 
 Jeder Eintrag enthält die veröffentlichten Versionshinweise des Entwicklungsteams und, soweit vorhanden, die Steam-Build-ID. Steam-Branch-Schlüssel sind unkenntlich gemacht, Branch-Namen und Build-IDs bleiben erhalten. Die mit **[Bestätigt]** oder **[Nicht angekündigt]** gekennzeichneten Einträge beruhen auf einem Abgleich der Paketinhalte mit den Chatbeiträgen des Entwicklungsteams.
 
-## Versionen
+## Versionen [#versions]
 
 | Seite | Enthaltene Builds |
 | --- | --- |
@@ -19,7 +19,7 @@ Jeder Eintrag enthält die veröffentlichten Versionshinweise des Entwicklungste
 | [Release-Builds von 4.0.0](./4-0-0-release.md) | Release-WASM.28 bis Release-WASM.34 |
 | [Preview-Builds von 4.0.0](./4-0-0-preview.md) | Preview.11.WASM.1 bis Preview.27-WASM.27 |
 
-## Überblick
+## Überblick [#at-a-glance]
 
 | Version | Build-ID | Wichtigste Änderungen |
 | --- | --- | --- |
@@ -70,7 +70,7 @@ Jeder Eintrag enthält die veröffentlichten Versionshinweise des Entwicklungste
 
 Alle Builds der Reihe `Preview.27-WASM.2x` wurden auf dem Steam-Branch `feature_wasm` veröffentlicht. Die früheren Builds stammen aus der Zeit vor der Zusammenführung auf diesem Branch. Bei `Release-WASM.28` entfällt erstmals das Präfix `Preview.N` im Dateinamen (`CCK_4.0.0_Release-WASM.28.unitypackage`), obwohl sich die APIs zu diesem Zeitpunkt noch in der Entwicklung befanden. Ab Release-WASM.35 steht `4.0.1` im Dateinamen. Die Reihe 4.0.2 verwendet wieder die Preview-Kennung, zunächst als `CCK_WASM_4.0.2_Preview.N.unitypackage`, später als `CCK_4.0.2_Preview.3-Wasm.44.unitypackage`. Ab Release-WASM.34 wurden keine Versionshinweise des Entwicklungsteams mehr veröffentlicht. Die betreffenden Einträge basieren daher ausschließlich auf den Paketinhalten. Für `Release-WASM.37` liegt kein Paket im Archiv vor.
 
-## Client-Builds ohne neues CCK
+## Client-Builds ohne neues CCK [#client-builds-without-a-cck]
 
 Die folgenden Client-Builds auf `feature_wasm` wurden ohne neues CCK-Paket angekündigt. Die Spalte CCK nennt das für den jeweiligen Build vorgesehene Paket.
 
@@ -94,24 +94,24 @@ Die folgenden Client-Builds auf `feature_wasm` wurden ohne neues CCK-Paket angek
 | 2026-11-24 | nicht veröffentlicht | 4.0.2 Preview.3-Wasm.44 | Für GS2 mit `public-scripting` synchronisiert. Für Inhalte, die vor dem Umbau des Binders in 4.0.2 erstellt wurden, ist ein neuer Build erforderlich. |
 | 2026-11-27 | nicht veröffentlicht | 4.0.2 Preview.3-Wasm.44 | Mit dem neuesten Nightly-Build synchronisiert. Vorübergehende WASM-Bindungen für Unity 2022 ersetzen alle beim Umstieg des Clients auf Unity 6 entfallenen Bindungen. |
 
-## Client-Builds auf public-scripting
+## Client-Builds auf public-scripting [#public-scripting-client-builds]
 
 Diese Client-Builds auf `public-scripting` erschienen ohne neues CCK-Paket und ohne Entwicklerbeitrag. Die Einträge beschreiben daher die Änderungen im jeweiligen Spiel-Build.
 
-### 2026-12-31
+### 2026-12-31 [#2026-12-31]
 
 Build 27800895 für das CCK 4.0.3-Preview.2-WASM. Die Bindungen bleiben unverändert. Der Inhaltsfilter Scripts entfernt nun WASM-Skripte aus Avataren und Props auf Clients mit entsprechend gesetztem Filter. Die Getter für Avatarpunkte richten sich nach dem Lookalike eines anderen Spielers. Siehe [Builds von 4.0.3](./4-0-3.md#game-build-27800895).
 
-### 2026-12-20
+### 2026-12-20 [#2026-12-20]
 
 Build 27542724 für das CCK 4.0.3-Preview.2-WASM. Die Bindung für `AudioSource.SetSpatializerFloat` entfällt. Die Setter für `priority` und `spatialize` stehen nur noch in Welten zur Verfügung. Siehe [Builds von 4.0.3](./4-0-3.md#game-build-27542724).
 
-## Herkunft der Versionshinweise
+## Herkunft der Versionshinweise [#notes]
 
 Die mit **Entwicklerbeitrag** gekennzeichneten Abschnitte geben die Ankündigungen im CVR-Kanal für geschlossene Tests zum Zeitpunkt der Veröffentlichung wieder. Für das WASM CCK gibt es keine offizielle Datei mit Versionshinweisen. Die Beiträge bilden daher die einzige fortlaufende Aufzeichnung.
 
 Die Kennzeichnungen **[Bestätigt]**, **[Nicht angekündigt]** und **[Korrektur]** stehen für Erkenntnisse aus der Prüfung der veröffentlichten Builds und des aktuellen Spiel-Builds, die über die Entwicklerbeiträge hinausgehen. Bei Abweichungen zwischen Beitrag und veröffentlichtem Build ist der tatsächliche Build maßgeblich, und der Unterschied wird ausdrücklich vermerkt. Steam-Branch-Schlüssel wurden bewusst ausgelassen. Branch-Namen (`WASM`, `NAK`, `feature_wasm`) und Build-IDs bleiben erhalten.
 
-## Verwandte Themen
+## Verwandte Themen [#related]
 
 Die [API-Konventionen](../api-conventions.md) erläutern den Stand der Schnittstelle nach den Überarbeitungen. Unter [Architektur](../architecture.md) ist der heutige Aufbau der Laufzeitumgebung beschrieben. Mit dem [Validator](../validator.mdx) lassen sich Skripte interaktiv gegen den aktuell erfassten API-Umfang prüfen.

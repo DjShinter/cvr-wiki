@@ -11,13 +11,13 @@ CVR Variable Buffer は、ワールド内の GameObject で浮動小数点数を
 
 アバターとプロップでは読み込み時にゲームが除去するため、使用できません。
 
-## フィールド
+## フィールド [#fields]
 
 | 名前 | 型 | 既定値 | 説明 |
 |---|---|---|---|
 | `defaultValue` | `float` | `0` | ワールドを読み込んだときのバッファーの初期値です。 |
 
-## 読み書きの方法
+## 読み書きの方法 [#reading-and-writing-it]
 
 | 操作元 | 方法 |
 |---|---|
@@ -27,14 +27,14 @@ CVR Variable Buffer は、ワールド内の GameObject で浮動小数点数を
 | Lua（スクリプティング対応ビルド） | ワールドスクリプトから、同じワールド内のバッファーの `defaultValue` と `value` を読み取り、`SetValue` を呼び出せます。 |
 | WASM | WASM API にこのコンポーネントのクラスが用意されていないため、直接アクセスできません。値の変化に応じて処理するには、CVR Interactable に On Variable Buffer Update トリガーを設定し、Method Call アクションでスクリプトのメソッドを呼び出します（[UnityEvent からのスクリプトの呼び出し](/wasm/unity-events-rewiring) を参照）。同じトリガーで Method Call より前に Set Animator Float By Var アクションを配置すると、値を Animator パラメーターにコピーし、スクリプトから `Animator.GetFloat` で読み取れます。 |
 
-## 値の変更時
+## 値の変更時 [#when-it-changes]
 
 書き込むたびに新しい値が保存され、バッファーを参照している CVR Interactable に通知されます。On Variable Buffer Update トリガーは実行され、On Variable Buffer Comparison トリガーでは比較条件が確認されます。バッファーから変更が通知される頻度は 0.1 秒につき最大 1 回です。その時間内に再度書き込むと値は保存されますが、トリガーは発火せず、後から通知されることもありません。書き込みごとに何らかの処理を実行する必要がある場合は、十分な間隔を空けます。
 
-## 同期
+## 同期 [#sync]
 
 バッファー自体は同期されず、各クライアントが `defaultValue` から始まる独自の値を保持します。すべてのクライアントで同じ書き込みが行われれば、全員の値は一致します。ネットワーク同期する On Variable Buffer Update トリガーは、トリガーとともにバッファーの値も送信します。受信側のクライアントはアクションを実行する前にその値を取り込みますが、受信側でトリガーが再発火することはありません。途中参加したプレイヤーの値は `defaultValue` から始まります。途中参加者にどのネットワーク同期トリガーが再実行されるかについては [CVR Interactable](cvr-interactable) で確認できます。
 
-## 関連ページ
+## 関連ページ [#related]
 
 [CVR Interactable](cvr-interactable)、[CVR Parameter Stream](cvr-parameter-stream)、[CVR Object Sync](cvr-object-sync) も参照できます。

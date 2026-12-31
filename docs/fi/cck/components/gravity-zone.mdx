@@ -14,7 +14,7 @@ Komponenttia ei voi käyttää avatareissa, sillä peli poistaa sen avatarin lat
 
 Fysiikkaobjektit reagoivat painovoima-alueisiin vain, jos niissä on [Physics Influencer](physics-influencer) -komponentti, jossa paikallinen painovoima on käytössä. Jos Rigidbody-objekti ei reagoi alueeseen, tavallisin syy on se, ettei paikallinen painovoima ole käytössä tai komponentin puuttuminen.
 
-## Alueen asetukset
+## Alueen asetukset [#zone-configuration]
 
 | Nimi | Tyyppi | Oletus | Kuvaus |
 | --- | --- | --- | --- |
@@ -24,7 +24,7 @@ Fysiikkaobjektit reagoivat painovoima-alueisiin vain, jos niissä on [Physics In
 | `gravityDirection` | `GravityDirection` | `DirectionY` | Vain laatikolle. Muille muodoille Inspector asettaa arvoksi `TowardsCenter`. Vaihtoehdot ovat `DirectionX` (1), `DirectionY` (2), `DirectionZ` (3) ja `TowardsCenter` (4). |
 | `customZoneShapeMesh` | `Mesh` | ei asetettu | Vain muodolle `Custom`. Alueen mesh. |
 
-### Muodot
+### Muodot [#shapes]
 
 | `ZoneShape` | Luodut laukaisutörmäyttimet |
 | --- | --- |
@@ -41,11 +41,11 @@ Peli sijoittaa törmäyttimet luomaansa `trigger`-nimiseen lapsiobjektiin tasoll
 
 Jos muodolle `Custom` ei ole määritetty meshiä, Inspector näyttää virheilmoituksen "Custom Mesh cannot be null!". Pelissä alue kirjoittaa lokiin ilmoituksen `The Gravity Zone <name> has the zone shape set to Custom, but hasn't provided a Mesh. It will be destroyed.` ja poistaa itsensä. Erillistä `MeshCollider`-komponenttia ei tarvita, sillä peli luo kuperan laukaisutörmäyttimen kentän `customZoneShapeMesh` perusteella luotuun `trigger`-lapsiobjektiin.
 
-### Painovoiman suunta
+### Painovoiman suunta [#which-way-is-down]
 
 Arvot `DirectionX`, `DirectionY` ja `DirectionZ` vetävät alueen paikallisen X-, Y- tai Z-akselin negatiiviseen suuntaan. Suuntaa veto kiertämällä aluetta. Oletuksena veto suuntautuu alueen paikallisessa koordinaatistossa alaspäin. Arvon `TowardsCenter` toiminta riippuu muodosta. Pallo vetää kohti keskipistettään, kapseli ja sylinteri kohti keskiakselinsa lähintä pistettä ja mukautettu mesh kohti alueen omaa sijaintia. Laatikko vetää johonkin paikallisista kuudesta akselisuunnasta sen mukaan, mikä niistä osoittaa pelaajasta tai objektista suorimmin kohti keskipistettä. Suuntien rajat kulkevat alueen paikallisen koordinaatiston lävistäjiä pitkin Size-arvoista riippumatta. Siksi jokainen sivu toimii lattiana vain, kun kaikki kolme Size-arvoa ovat samat. Jos laatikosta tarvitaan pitkänomainen, pidä Size samana kaikilla akseleilla ja skaalaa GameObjectia. Vedon suunta muuttuu asteittain lävistäjien lähellä. Kun laatikon suunnaksi on valittu TowardsCenter, pidä Center nollassa, sillä siirtymä voi saada vedon suuntautumaan poispäin keskipisteestä.
 
-## Yleiset asetukset
+## Yleiset asetukset [#general-configuration]
 
 | Nimi | Tyyppi | Oletus | Kuvaus |
 | --- | --- | --- | --- |
@@ -61,7 +61,7 @@ Arvot `DirectionX`, `DirectionY` ja `DirectionZ` vetävät alueen paikallisen X-
 
 Tilassa `Relative` kerroin vaikuttaa maailman peruspainovoimaan, eli pelaajien kohdalla pelaajien painovoimaan ja objektien kohdalla objektien painovoimaan (oletuksena 9,81). Kerrointa ei koskaan sovelleta muiden alueiden yhteisvaikutukseen.
 
-### Pelaajan suuntaustilat
+### Pelaajan suuntaustilat [#player-alignment-modes]
 
 | Arvo | Toiminta |
 | --- | --- |
@@ -72,14 +72,14 @@ Tilassa `Relative` kerroin vaikuttaa maailman peruspainovoimaan, eli pelaajien k
 
 `Auto` on ainoa tila, joka huomioi pelaajan oman asetuksen. Inspector näyttää muissa tiloissa varoituksen, sillä pakotettu suuntaus voi aiheuttaa matkapahoinvointia. Jos alueet ovat päällekkäin, pelaajaa käännetään sen alueen suuntaustilan mukaan, jonka etusija on korkein. Samalla etusijalla korvaava alue voittaa lisäävät alueet. Saman tyyppisistä ja saman etusijan alueista voittaa se, jonka keskipiste on lähimpänä. Jos lisäävän alueen etusija on suurempi kuin yhdenkään pelaajaan vaikuttavan korvaavan alueen, sen suuntaustila jää voimaan ja sen veto lisätään korvaavan alueen vetoon.
 
-## Alueiden käyttöönotto ja käytöstä poistaminen
+## Alueiden käyttöönotto ja käytöstä poistaminen [#turning-zones-on-and-off]
 
 Muotoa lukuun ottamatta asetuksia luetaan jatkuvasti, joten kentän `strength` tai `priority` muuttaminen animaatiolla vaikuttaa heti. Alueen saa pois toiminnasta poistamalla sen komponentin tai GameObjectin käytöstä esimerkiksi animaatiolla tai Unity-tapahtumalla, joka kutsuu metodia `GameObject.SetActive`. Kaikki alueella olevat kohteet vapautuvat sen vaikutuksesta heti, ja niihin vaikuttavat jälleen muut jäljellä olevat alueet tai maailman painovoima.
 
-## Editorin gizmot
+## Editorin gizmot [#editor-gizmos]
 
 Avattava Editor Gizmos -osio sisältää vain editorissa käytettäviä, kaikkia alueita koskevia asetuksia. Draw Gizmos näyttää tai piilottaa gizmot. Gravity Visual Animation kytkee virtausanimaation päälle tai pois, mutta reunaviiva näkyy kummassakin tapauksessa. Opacity määrittää gizmojen peittävyyden välillä 0 ja 1.
 
-## Aiheesta lisää
+## Aiheesta lisää [#related]
 
 Katso veden ja nosteen osalta [Fluid Volume](fluid-volume). Yksittäiseen Rigidbody-objektiin voi kohdistaa työntövoimaa [Force Applicator](force-applicator) -komponentilla. Maailman peruspainovoima määritetään [CVR World](cvr-world) -komponentissa.

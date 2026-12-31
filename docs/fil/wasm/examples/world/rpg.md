@@ -8,7 +8,7 @@ sourceHash: "170fd737bfe1"
 
 Puwedeng gawing pundasyon ng isang RPG ang simpleng halimbawang ito. May tatlong button para sa mga aksiyon (Attack, Heal, Rest), apat na label para sa mga stat (HP, Level, XP, Gold), awtomatikong pag-level up kapag umabot sa takdang XP at pag-save gamit ang `FileStorage`. Nakalaan ang storage sa bawat world, pero hiwalay ang laman ng file para sa bawat lokal na client. Kaya may sariling save ang bawat manlalaro. Puwedeng dagdagan ng mga sagupaan sa kalaban, inventory at mga quest ang larong nakabatay sa state na sinusubaybayan na nito. Sa world lamang ito gumagana dahil kailangan nito ang `FileStorage`. Sa prop, walang epekto ang mga tawag para mag-save.
 
-## Pag-set up ng scene
+## Pag-set up ng scene [#scene-setup]
 
 Gumawa ng Canvas sa world na may apat na TMP label (`hpLabel`, `levelLabel`, `xpLabel`, `goldLabel`) at isang `statusLabel` para ipakita ang resulta ng aksiyon.
 
@@ -16,7 +16,7 @@ Magdagdag ng tatlong button para sa gameplay (Attack, Heal at Rest) at ikabit an
 
 Ilagay ang component na `RpgGame` sa isang GameObject sa world, i-drag ang lahat ng label sa mga field nito at itakda ang `Save File Name` (default na `rpg-save.bin`).
 
-## Format ng save file
+## Format ng save file [#save-format]
 
 ```text
 [1 byte  ] SAVE_VERSION
@@ -30,7 +30,7 @@ Ilagay ang component na `RpgGame` sa isang GameObject sa world, i-drag ang lahat
 
 25 byte ang save. Isinusulat ito gamit ang `BufferWriter` at ipinapasa bilang `w.Span` sa `FileStorage.WriteFile`. Binabasa naman ito gamit ang `new BufferReader(file.Bytes)`, kaya iisang tawag sa `FileStorage` ang kailangan sa bawat pag-save at pag-load.
 
-## Pagtaas ng kailangang XP sa bawat level
+## Pagtaas ng kailangang XP sa bawat level [#level-up-curve]
 
 ```csharp
 private void AddXp(int amount)
@@ -49,7 +49,7 @@ private void AddXp(int amount)
 
 Sa bawat pag-level up, nadaragdagan nang 10 ang max HP, napupuno ang HP at tumataas nang 50 ang XP na kailangan para sa susunod na level. Iangkop ang mga bilang sa laro. Mahalaga ang loop na `while` kapag sapat ang malaking bonus na XP para makalampas sa ilang takdang bilang sa iisang tawag, dahil nailalapat ang bawat level.
 
-## Mga tip at karaniwang pagkakamali
+## Mga tip at karaniwang pagkakamali [#tips-and-common-mistakes]
 
 Sa halimbawang ito, nagse-save sa bawat pindot ng button dahil napakaliit ng gastos (25 byte isang beses sa bawat pindot). Sa pangkalahatan, mag-save lamang kapag may mahalagang pagbabago sa state at huwag magbasa o magsulat sa `Update`. Ang pag-save sa bawat frame ay nagsusulat sa disk sa bawat frame, na kumakain ng oras para sa frame at ng budget sa oras ng script. Laki lamang ng mga file ang binibilang sa quota, kaya hindi ito mapupuno sa paulit-ulit na pagsulat ng iisang maliit na file. Huwag ding tawagin ang `FileStorage.GetTotalSize()` sa bawat pag-save para suriin ang quota. Mabibigo ang pagsulat na lalampas sa quota at iuulat ng `catch` ang error.
 
@@ -61,18 +61,18 @@ Gumamit ng mga primitive na type para sa state. Maliit ang espasyong kailangan n
 
 Para sa mga random na roll, gamitin ang `UnityEngine.Random.Range(...)` nang nakasulat ang buong namespace dahil kasama rin sa `using System;` ang `System.Random`.
 
-## Pagsubok sa script
+## Pagsubok sa script [#test-it]
 
 1. Gamitin ang Build & Test sa builder ng CCK at tanggapin ang prompt para sa pahintulot nang naka-on ang File Storage at Read User Files.
 2. Pindutin ang Attack nang ilang beses hanggang mag-level up, saka ang Heal at Rest.
 3. Sumali muli sa world. Ibinabalik mula sa save ang level, XP at gold ng manlalaro.
 4. Pindutin ang Reset para magsimula ulit. Para muling makita ang prompt para sa pahintulot, burahin ang `WasmPermissions.json` ng world gaya ng nakasaad sa [05: Notepad na may storage ng file](../05-file-storage-notepad.md#where-the-note-is-saved).
 
-## Validator ng Script
+## Validator ng Script [#validator]
 
 I-paste ang `RpgGame.cs` sa [Validator ng Script](../../validator.mdx) sa context na **World**. Sa **Avatar** o **Prop**, itinuturo ng validator na para lamang sa world ang `FileStorage` at `WorldPermissions`.
 
-## Mga posibleng dagdag
+## Mga posibleng dagdag [#extending-it]
 
 | Dagdag | Paraan |
 | --- | --- |
@@ -81,7 +81,7 @@ I-paste ang `RpgGame.cs` sa [Validator ng Script](../../validator.mdx) sa contex
 | Mga quest | Gumamit ng array na `byte[] questFlags` kung saan binabaligtad ang mga partikular na bit kapag pumulot ng item o bumisita sa isang lokasyon. |
 | Multiplayer | Ipinapakita sa [RPG na naka-sync sa network](networked-rpg.md) kung paano palawakin ang halimbawang ito bilang multiplayer na RPG sa iisang world na pinagsasaluhan ng mga manlalaro. |
 
-## Buong source code
+## Buong source code [#full-source]
 
 Puwede ring i-download ang script bilang [/assets/examples/world/RpgGame.cs](/assets/examples/world/RpgGame.cs).
 
@@ -266,6 +266,6 @@ public partial class RpgGame : WasmBehaviour
 }
 ```
 
-## Mga kaugnay na pahina
+## Mga kaugnay na pahina [#related]
 
 Nasa [Storage ng file](../../file-storage.md) ang dokumentasyon ng API para sa pag-save, at nasa [BufferReader at BufferWriter](../../api/buffer-reader-writer.md) ang paliwanag sa pag-pack ng binary data. Katulad ang paraan ng pag-save at pag-load na nakabatay sa oras sa [Larong idle](idle.md).

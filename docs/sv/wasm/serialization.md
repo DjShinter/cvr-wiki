@@ -8,7 +8,7 @@ sourceHash: "5145a39ff112"
 
 Värdena som anges för ett skript i Unitys Inspector sparas vid bygget och spelet återställer dem i fälten när innehållet läses in, före `Awake`. Serialiseringens enda uppgift är att föra över värden från redigeraren till spelet. Inga ändringar som skriptet gör vid körning sparas och varje inläsning utgår på nytt från värdena i Inspector. För att bevara data mellan besöken måste ett världsskript skriva dem med [Fillagring](file-storage.md).
 
-## Fält som ingår
+## Fält som ingår [#which-fields-are-included]
 
 | Fält | Ingår |
 | --- | --- |
@@ -58,7 +58,7 @@ public partial class FieldsDemo : WasmBehaviour
 }
 ```
 
-## Typer som stöds
+## Typer som stöds [#supported-types]
 
 | Kategori | Typer |
 | --- | --- |
@@ -72,13 +72,13 @@ public partial class FieldsDemo : WasmBehaviour
 
 Följande typer stöds inte och fält av dessa typer hoppas över utan varning: `decimal`, `Dictionary` och övriga samlingstyper, arrayer eller listor av arrayer eller listor (`int[][]`, `List<int[]>`), egna generiska klasser och fält vars typ är ett gränssnitt. `UnityEvent<T>` kan inte kompileras alls.
 
-## Egna klasser och strukturer
+## Egna klasser och strukturer [#your-own-classes-and-structs]
 
 Märk klassen eller strukturen med `[System.Serializable]` och `partial`. Unity behöver `[Serializable]` för att visa typen i Inspector, och byggprocessen genererar koden som sparar den i den andra `partial`-delen. `[WasmSerialized]` på en klass fungerar också vid bygget, men då varken visar eller sparar Unity fältet, och attributet kan över huvud taget inte användas på en struktur.
 
 Varje instansfält i typen måste omfattas av reglerna ovan, alltså vara publikt och av en typ som stöds, eller märkt med `[SerializeField]`. Ett enda privat hjälpfält, ett fält märkt med `[NonSerialized]` eller `[NonWasmSerialized]` eller en automatiskt implementerad egenskap gör att hela typen saknar stöd och att alla fält av typen hoppas över utan varning. Förvara hjälptillståndet i själva skriptet eller i en separat typ som inte serialiseras. Metoder, `static`-fält och `const`-fält går bra.
 
-## Referenser till objekt och resurser
+## Referenser till objekt och resurser [#references-to-objects-and-assets]
 
 Ett referensfält innehåller ett handtag till objektet i spelet (se [Skriptens körning](architecture.md#object-references-are-handles)). Vilka åtgärder som är möjliga beror på vad fältet refererar till.
 
@@ -92,13 +92,13 @@ Ett referensfält innehåller ett handtag till objektet i spelet (se [Skriptens 
 
 Fält av typen `AnimationCurve` och `Gradient` får referenser till de aktuella objekten i spelets kopia, så `speedCurve.Evaluate(t)` är ett anrop till spelet. Cacha resultaten om kurvorna utvärderas ofta.
 
-## UnityEvent-fält
+## UnityEvent-fält [#unityevent-fields]
 
 Ett `public UnityEvent`-fält kompileras och visar den vanliga händelselistan i Inspector, men i nuvarande CCK kopplar byggprocessen inte in de lyssnare som läggs till där. Ett anrop till `Invoke()` på fältet gör ingenting, oavsett vilka lyssnare som finns i listan, och varken byggprocessen eller spelet varnar för det. Anropa i stället de metoder som behövs direkt från skriptet, till exempel via ett fält som refererar till det andra skriptet.
 
 Anrop åt andra hållet, från en knapp i gränssnittet eller en CVR Interactable till skriptet, fungerar med argument och beskrivs i [Skriptanrop från Unity-händelser](unity-events-rewiring.md).
 
-## Kod före och efter serialisering
+## Kod före och efter serialisering [#running-code-around-serialization]
 
 Två händelser gör det möjligt att köra egen kod. `OnBeforeSerialize` körs i Unity-redigeraren vid bygget, direkt innan värdena läses av, så att data som ska ingå i builden kan beräknas. `OnAfterDeserialize` körs i spelet direkt efter att värdena tilldelats och före `Awake`. Ett undantag i `OnAfterDeserialize` stoppar hela modulen, så håll koden enkel.
 
@@ -126,11 +126,11 @@ public partial class BuildTimeTable : WasmBehaviour
 }
 ```
 
-## Attribut för Inspector
+## Attribut för Inspector [#inspector-attributes]
 
 Modulen känner till följande Unity-attribut som därför kan användas på fält: `[SerializeField]`, `[HideInInspector]`, `[Header]`, `[Space]`, `[Tooltip]`, `[Range]`, `[ColorUsage]` samt, på klasser, `[RequireComponent]` och `[DefaultExecutionOrder]` (som kompileras men saknar effekt, se [Körordning](events.md#execution-order)). Andra Unity-attribut som `[TextArea]`, `[Min]`, `[ContextMenu]` och `[FormerlySerializedAs]` kompileras i Unity men får WASM-bygget att misslyckas med `CS0246`. Dölj dem bakom `#if !CVR_SCRIPTING_ENVIRONMENT` om de behövs i redigeraren (se [Skriptarbete i WASM](authoring.md#compile-defines)).
 
-## Data som inte sparas
+## Data som inte sparas [#what-is-not-saved]
 
 | Data | Beteende |
 | --- | --- |
@@ -140,6 +140,6 @@ Modulen känner till följande Unity-attribut som därför kan användas på fä
 | `static`-fält | Delas mellan alla skript som tillhör samma innehåll och återställs varje gång innehållet läses in. |
 | Fält av typer som saknar stöd | Får värdet från fältinitieraren. |
 
-## Vidare läsning
+## Vidare läsning [#related]
 
 [Skriptarbete i WASM](authoring.md) visar när attributen används vid skriptarbete, [Modulens livscykel](runtime-lifecycle.md) när värdena tilldelas och [Händelser](events.md) listar samtliga händelser.

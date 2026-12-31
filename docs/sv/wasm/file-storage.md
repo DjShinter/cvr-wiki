@@ -8,7 +8,7 @@ sourceHash: "1fc588844907"
 
 Med `FileStorage` kan ett världsskript spara filer på spelarens dator och läsa tillbaka dem vid ett senare besök, exempelvis för sparade spel, inställningar eller rekord. Funktionen finns bara i världsskript, kräver spelarens godkännande och får endast användas inom den lagringskvot spelaren har valt. Filerna finns kvar på respektive spelares dator. Varje spelare har en egen kopia och inga data delas eller synkroniseras, så uppgifter som andra spelare behöver skickas med [Nätverk](networking.md).
 
-## Förutsättningar
+## Förutsättningar [#before-you-can-use-it]
 
 Skriptet måste vara ett världsskript. På props och avatarer kompileras alla anrop till `FileStorage` men får ingen effekt: `FileExists` returnerar `false`, `ReadFile` en tom fil, `GetFiles` en tom array, anropen som hämtar storlek returnerar 0 och skrivningar ignoreras. Inget undantag kastas.
 
@@ -16,7 +16,7 @@ Spelaren måste också ha godkänt File Storage. Fram till dess kastar alla anro
 
 I den aktuella spelbuilden behöver även `FileStorageReadRawFiles` begäras. Utan den behörigheten går det inte att skapa en ny fil, eftersom det första anropet till `WriteFile` med ett oanvänt filnamn kastar `ArgumentNullException`. Befintliga filer kan läsas och skrivas över med enbart `FileStorageApiAllowed`. Se [Skillnader i den aktuella spelbuilden](#differences-in-the-current-game-build).
 
-## API
+## API [#api]
 
 Alla medlemmar i `WasmScripting.FileStorage` är statiska. Filnamnen är strängar och innehållet består av byte i valfritt format.
 
@@ -38,7 +38,7 @@ Alla medlemmar i `WasmScripting.FileStorage` är statiska. Filnamnen är sträng
 
 Undantagstyperna på sidan är de som spelet anger i loggen. I skriptet fångas de som `Exception`, och spelets meddelande hämtas med `e.GetBaseException().Message` (se förklaringen i [Kompileringsfel och felsökning](errors-and-debugging.md#exceptions-in-your-script)). Lägg därför lagringskoden i `try`/`catch`.
 
-## Lagringskvot
+## Lagringskvot [#the-quota]
 
 Lagringskvoten är det värde för `FileStorageStorageLimit` som spelaren har sparat för världen. Det motsvarar värdet på reglaget när begäran besvarades, 4 MB om spelaren behöll begärans standardvärde och 0 om begäran aldrig besvarades. `GetTotalCapacity()` returnerar kvoten och `GetTotalSize()` returnerar den använda mängden.
 
@@ -52,7 +52,7 @@ Varje sparad fil räknas med sin storlek på disk, alltså datamängden plus 129
 
 Om mer utrymme behövs kan skriptet begära en större `FileStorageStorageLimit` (ett av reglagets steg). Spelaren kan också hänvisas till världens sida Permissions i huvudmenyn, där kvoten går att höja.
 
-## Filnamn
+## Filnamn [#file-names]
 
 Skriptet hänvisar till filerna med namn, medan spelet använder filnamnets hashvärde som namn på disk. Alla filer ligger på samma nivå utan undermappar, så grupperingar behöver framgå av själva namnet, exempelvis `slot1-progress.bin`.
 
@@ -64,13 +64,13 @@ Skriptet hänvisar till filerna med namn, medan spelet använder filnamnets hash
 | Högst 100 tecken per namn | Längre namn kapas till 101 tecken. När det finns en fil med ett namn på 101 tecken kastar `GetFiles` ett undantag. |
 | Namnen är skiftlägeskänsliga | `Save.bin` och `save.bin` är två olika filer. |
 
-## Läsning av spelarens egna filer
+## Läsning av spelarens egna filer [#reading-the-players-own-files]
 
 Med `FileStorageReadRawFiles` (Read User Files i behörighetsdialogen) hittar `ReadFile` även filer som spelaren har kopierat till världens mapp `LocalStorage`, med hjälp av filnamnet, och returnerar dem i befintligt skick. De räknas inte in i kvoten. Det gör att en värld kan läsa in innehåll som spelaren tillhandahåller, till exempel ROM-filer för en emulator. En sparad fil med samma namn har företräde framför spelarens fil.
 
 `GetFiles` listar spelarens filer oavsett om Read User Files har godkänts. Behörigheten behövs bara för att läsa dem. I dialogen står det att världar inte kan ändra dessa filer, men i den aktuella spelbuilden tar `DeleteFile` bort spelarens fil om Read User Files har godkänts. Låt därför dessa filer vara. Ett anrop till `RenameFile` sparar en kopia under det nya namnet och kastar sedan ett undantag medan spelarens fil blir kvar. Ett anrop till `WriteFile` med samma namn skapar en sparad fil som därefter döljer spelarens fil.
 
-## Skillnader i den aktuella spelbuilden
+## Skillnader i den aktuella spelbuilden [#differences-in-the-current-game-build]
 
 Spelets lagringskod i public-scripting, build 27800895, är äldre än motsvarigheten i CCK 4.0.3-Preview.2-WASM. Testläget i Unity-redigeraren använder CCK:s version, så ett skript som sparar utan problem i redigeraren kan ändå misslyckas i spelet. Utgå från beteendet i kolumnen för spelbuilden.
 
@@ -95,13 +95,13 @@ Spelets lagringskod i public-scripting, build 27800895, är äldre än motsvarig
 
 Tills den nyare koden kommer med i en spelbuild behöver skriptet begära `FileStorageReadRawFiles` tillsammans med `FileStorageApiAllowed`, använda korta filnamn med enbart ASCII-tecken och anropa `FileExists` före `ReadFile`, `GetFileSize` eller `DeleteFile` (ett anrop till `FileExists` skapar också mappen som `GetTotalSize` behöver). Kontrollera båda flaggorna innan en fil skapas och skriv om hela filen med `WriteFile(name, bytes)` om data på en viss position ska ändras. För att lägga till data i slutet skapas filen först med `WriteFile(name, bytes)`. Använd `WriteFile(name, bytes, GetFileSize(name))` först när filen finns, vilket fungerar i spelbuilden eftersom en skrivning vid en position större än 0 lägger till data i slutet.
 
-## Säker lagring
+## Säker lagring [#saving-safely]
 
 När en hel fil skrivs sparas innehållet i en tillfällig fil som sedan ersätter den gamla. I den aktuella spelbuilden tas den gamla filen bort först och ersätts även om skrivningen avbröts (till exempel när disken blev full), så en misslyckad skrivning kan lämna kvar en ofullständig fil. Om lagringskvoten överskrids kastas däremot ett undantag innan något ändras. Om en förlorad sparfil skulle få konsekvenser kan två kopior användas som skriptet växelvis skriver till, som i exemplet nedan. Lägg också in ett versionsnummer i data så att skadade eller inaktuella filer kan upptäckas.
 
 Spelet maskerar varje fil med en slumpmässig nyckel som lagras i samma fil. I dialogen beskrivs det som kryptering, men maskeringen döljer bara innehållet vid en ytlig granskning. Spelare kan läsa och ändra sina egna sparfiler. Förvara hemliga uppgifter på annan plats och kontrollera alla värden som läses in, eftersom spelaren kan ha ändrat dem.
 
-## Exempel
+## Exempel [#example]
 
 Världsskriptet använder två sparplatser, skriver växelvis till dem och läser in den nyaste som går att läsa utan fel. Anropa `Save` från en knapp eller från annan skriptkod efter en ändring.
 
@@ -221,7 +221,7 @@ public partial class TwoSlotSave : WasmBehaviour
 
 [BufferWriter och BufferReader](api/buffer-reader-writer.md) är praktiska för att packa data som i exemplet. Exemplet [Anteckningsblock med fillagring](examples/05-file-storage-notepad.md) sparar text, och [Världsbehörigheter](world-permissions.md#complete-example) visar hur inställningar sparas på ett sätt som fungerar även när spelaren nekar fillagring.
 
-## Filernas plats
+## Filernas plats [#where-the-files-are]
 
 Varje värld har en egen mapp, så varje värld har också en egen lagringskvot och en egen uppsättning filnamn.
 
@@ -232,6 +232,6 @@ Varje värld har en egen mapp, så varje värld har också en egen lagringskvot 
 
 Mappen öppnas med knappen Open Storage Folder på världens behörighetssida. Sparade filer får namn enligt `<hash>.wasmdata` och går därför inte att skilja åt med hjälp av namnen på disk. Filer som spelaren själv lägger i mappen behåller sina namn. En Build & Test-session använder ett eget världs-ID, skilt från den publicerade världens. För att börja om från tom lagring vid testning, lämna världen, ta bort mappen `LocalStorage` och läs in världen igen. Ta även bort `WasmPermissions.json` som ligger intill mappen för att visa behörighetsdialogen på nytt.
 
-## Vidare läsning
+## Vidare läsning [#related]
 
 [Världsbehörigheter](world-permissions.md) beskriver hur lagring och lagringskvot begärs, [Begränsningar](limits.md) samlar alla gränsvärden och [Behörigheter](permissions.md) förklarar vad ett skript har åtkomst till utanför lagringen.

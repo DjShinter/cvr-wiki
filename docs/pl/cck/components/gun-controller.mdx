@@ -12,7 +12,7 @@ Gun Controller przekształca system cząstek w broń synchronizowaną przez sie�
 
 Gra usuwa Gun Controller z propów i avatarów podczas ich wczytywania. Aby stworzyć broń jako prop, dodaj do systemu cząstek komponenty [Damage](damage) i [CVR Damage Raycaster](cvr-damage-raycaster).
 
-## Pola
+## Pola [#fields]
 
 | Nazwa | Typ | Wartość domyślna | Opis |
 |---|---|---|---|
@@ -31,7 +31,7 @@ Gra usuwa Gun Controller z propów i avatarów podczas ich wczytywania. Aby stwo
 
 Każdy Gun Controller wymaga unikalnego `referenceID`. Gdy broń zostanie zduplikowana w Unity lub ponownie umieszczona na scenie z tego samego prefabu, zachowuje identyfikator. Klienci innych graczy rozpoznają wtedy tylko jedną z tych broni i odtwarzają za jej pośrednictwem strzały z obu egzemplarzy. Strzał pojawia się w miejscu, z którego został oddany, ale reaguje tylko Animator i licznik amunicji rozpoznanej broni, a przy niej odtwarzają się dźwięki przeładowania i prób strzału z pustym magazynkiem. Podczas sprawdzania zawartości przed zbudowaniem CCK wyświetla ostrzeżenie "Some networked components have conflicting Network IDs.". Opcja Auto Fix nadaje każdej kopii nowy identyfikator.
 
-### Tryby strzelania
+### Tryby strzelania [#firing-modes]
 
 | Wartość | Działanie po `ShootDown()` |
 |---|---|
@@ -39,7 +39,7 @@ Każdy Gun Controller wymaga unikalnego `referenceID`. Gdy broń zostanie zdupli
 | `HalfAuto` (1) | Oddaje jeden strzał, jeśli upłynął wymagany odstęp między strzałami. Aby oddać kolejny, ponownie wywołaj `ShootDown()`. |
 | `FullAuto` (2) | Oddaje strzał co `1 / firingRate` sekund aż do wywołania `ShootUp()` lub opróżnienia magazynka. |
 
-### Wykrywanie trafień
+### Wykrywanie trafień [#hit-detection]
 
 W trybie `Particle` gra włącza kolizje w systemie cząstek, dodaje warstwę 8 do warstw kolizji i włącza komunikaty o kolizjach. Cząstki zadają obrażenia przy zderzeniu z graczem lub obiektem wyposażonym w [Object Health](object-health).
 
@@ -47,7 +47,7 @@ W trybie `Raycast` każdy strzał rzutuje promień do przodu zgodnie z transform
 
 W obu trybach sterowanie emisją przejmuje broń. Ustawienia systemu cząstek Rate over Time, Rate over Distance i Bursts przestają sterować emisją, więc cząstki pojawiają się tylko przy strzale. Przy każdym strzale komponent emituje tyle cząstek, ile wynosi stała wartość Rate over Time systemu cząstek, po odrzuceniu części ułamkowej i z dolnym ograniczeniem do jednej cząstki. Ustaw więc tę wartość na `1`, aby wyemitować jeden pocisk na strzał.
 
-## Metody
+## Metody [#methods]
 
 Wywołuj te metody wyłącznie na kliencie strzelającego gracza. Typowa konfiguracja wykorzystuje [CVR Interactable](cvr-interactable) na tym samym obiekcie GameObject co [CVR Pickup Object](cvr-pickup-object) broni. Dla wyzwalacza On Pickup Use Down akcja Method Call wywołuje `ShootDown()`, a dla wyzwalacza On Pickup Use Up wywołuje `ShootUp()`. W obu pozostaw tryb rozsyłania Local Not Networked. Broń samodzielnie rozsyła innym graczom informacje o każdym strzale, próbie strzału z pustym magazynkiem i przeładowaniu. Jeśli wywołanie wykona się na każdym kliencie (przez wyzwalacz Global Networked lub zdarzenie wywoływane u wszystkich), każdy klient odda i roześle własny strzał. Wszyscy zobaczą wtedy po jednym strzale na każdego gracza w instancji, a magazynek opróżni się odpowiednio szybciej.
 
@@ -64,7 +64,7 @@ Próba strzału z pustym magazynkiem, gdy nie trwa przeładowanie, odtwarza jede
 
 Dźwięki strzału, pustego magazynka i przeładowania są odtwarzane jako dźwięki świata. Każdy klient odtwarza jednocześnie najwyżej 50 jednorazowych dźwięków świata, a następne może pominąć (patrz [Limity zawartości](/cck/content-limits#one-shot-sounds)). Zniszczenie komponentu Gun Controller zatrzymuje jego dźwięki i anuluje rozpoczęte przeładowanie.
 
-## Parametry komponentu Animator
+## Parametry komponentu Animator [#animator-parameters]
 
 Jeżeli na obiekcie GameObject komponentu Gun Controller znajduje się `Animator` z kontrolerem animacji, gra zapisuje w nim poniższe parametry. W nazwach parametrów wielkość liter ma znaczenie.
 
@@ -80,6 +80,6 @@ Jeżeli na obiekcie GameObject komponentu Gun Controller znajduje się `Animator
 
 Gra ustawia `fire` i `dryFire` na `true`, ale nigdy nie przywraca im wartości `false`. Ustaw je jako parametry typu Trigger lub resetuj je w komponencie Animator, w przeciwnym razie po pierwszym strzale pozostaną ustawione na `true`.
 
-## Powiązane komponenty
+## Powiązane komponenty [#related]
 
 [CVR Damage Raycaster](cvr-damage-raycaster) jest prostszą opcją, gdy wystarcza jeden promień zadający obrażenia na każdą cząstkę, bez obsługi amunicji i strzelania.

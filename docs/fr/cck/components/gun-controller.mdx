@@ -12,7 +12,7 @@ Le composant Gun Controller permet de créer une arme synchronisée sur le rése
 
 Le jeu retire ce composant des props et des avatars à leur chargement. Pour créer une arme sous forme de prop, ajoutez plutôt les composants [Damage](damage) et [CVR Damage Raycaster](cvr-damage-raycaster) au système de particules.
 
-## Champs
+## Champs [#fields]
 
 | Nom | Type | Valeur par défaut | Description |
 | --- | --- | --- | --- |
@@ -31,7 +31,7 @@ Le jeu retire ce composant des props et des avatars à leur chargement. Pour cr�
 
 Chaque composant Gun Controller doit posséder son propre `referenceID`. Une arme dupliquée dans Unity ou ajoutée à nouveau depuis le même prefab conserve le même identifiant. Les autres clients ne reconnaissent alors qu’une seule des armes et reproduisent les tirs des deux sur celle-ci. Le tir apparaît à son point de départ réel, mais seuls l’Animator et le compteur de munitions de l’arme reconnue réagissent, et les sons de tir à vide et de rechargement proviennent de cette arme. Les vérifications du CCK à la compilation affichent alors l’avertissement « Some networked components have conflicting Network IDs. ». Le bouton Auto Fix attribue un nouvel identifiant à chaque copie.
 
-### Modes de tir
+### Modes de tir [#firing-modes]
 
 | Valeur | Comportement à l’appel de `ShootDown()` |
 | --- | --- |
@@ -39,7 +39,7 @@ Chaque composant Gun Controller doit posséder son propre `referenceID`. Une arm
 | `HalfAuto` (1) | Tire un coup lorsque le délai entre les tirs est écoulé. Appelez de nouveau `ShootDown()` pour tirer le coup suivant. |
 | `FullAuto` (2) | Tire toutes les `1 / firingRate` secondes jusqu’à l’appel de `ShootUp()` ou à l’épuisement du chargeur. |
 
-### Détection des impacts
+### Détection des impacts [#hit-detection]
 
 Avec `Particle`, le jeu active les collisions sur le système de particules, ajoute le calque 8 aux calques de collision et active les messages de collision. Les particules infligent des dégâts au contact d’un joueur ou d’un objet doté d’un composant [Object Health](object-health).
 
@@ -47,7 +47,7 @@ Avec `Raycast`, chaque tir lance un rayon vers l’avant à partir du Transform 
 
 Dans les deux modes, l’arme prend en charge l’émission des particules. Elle désactive les réglages Rate over Time, Rate over Distance et Bursts du système de particules, qui émet uniquement à chaque tir. Le nombre de particules émises par tir correspond à la valeur constante de Rate over Time réglée sur le système de particules, tronquée à l’entier inférieur, avec un minimum d’une particule. Réglez cette valeur sur `1` pour obtenir un seul projectile par tir.
 
-## Méthodes
+## Méthodes [#methods]
 
 Appelez ces méthodes uniquement sur le client du joueur qui tire. La configuration habituelle consiste à placer un composant [CVR Interactable](cvr-interactable) sur le même GameObject que le composant [CVR Pickup Object](cvr-pickup-object) de l’arme. Le déclencheur On Pickup Use Down appelle `ShootDown()` via Method Call et le déclencheur On Pickup Use Up appelle `ShootUp()`. Conservez le mode de diffusion Local Not Networked pour les deux déclencheurs. L’arme communique elle-même chaque tir, tir à vide et rechargement aux autres joueurs. Si l’appel est exécuté sur tous les clients (déclencheur Global Networked ou événement déclenché pour tous), chacun tire et transmet son propre tir. Les joueurs voient alors autant de tirs qu’il y a de joueurs dans l’instance et le chargeur se vide d’autant plus vite.
 
@@ -64,7 +64,7 @@ Une tentative de tir avec un chargeur vide, en dehors d’un rechargement en cou
 
 Les sons de tir, de tir à vide et de rechargement sont joués comme des sons du monde. Chaque client peut jouer au maximum 50 sons ponctuels du monde simultanément et peut ignorer les sons supplémentaires (voir [Limites du contenu](/cck/content-limits#one-shot-sounds)). La destruction du composant Gun Controller interrompt ses sons et annule tout rechargement en attente.
 
-## Paramètres de l’Animator
+## Paramètres de l’Animator [#animator-parameters]
 
 Si le GameObject du composant Gun Controller porte un `Animator` doté d’un contrôleur d’animation, le jeu y renseigne les paramètres suivants. Les noms sont sensibles à la casse.
 
@@ -80,6 +80,6 @@ Si le GameObject du composant Gun Controller porte un `Animator` doté d’un co
 
 Le jeu passe `fire` et `dryFire` à `true` sans jamais les rétablir à `false`. Définissez-les comme des paramètres de type Trigger ou réinitialisez-les dans l’Animator, sans quoi ils restent à `true` après le premier tir.
 
-## Composants associés
+## Composants associés [#related]
 
 Le composant [CVR Damage Raycaster](cvr-damage-raycaster) offre une solution plus simple lorsqu’il suffit de lancer un rayon de dégâts par particule sans gérer les munitions ni le déclenchement du tir.

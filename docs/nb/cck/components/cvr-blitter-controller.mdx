@@ -9,13 +9,13 @@ Når flere [CVR Blitter](cvr-blitter)-komponenter er avhengige av hverandre, kan
 
 <Badge text="Tillatt i avatarer, propper og verdener" variant="success" />
 
-## Felt
+## Felt [#fields]
 
 | Navn | Type | Beskrivelse |
 | --- | --- | --- |
 | `cvrBlitters` | `List<CVRBlitter>` | Komponentene i ønsket kjørerekkefølge. Tomme oppføringer hoppes over. |
 
-## Virkemåte
+## Virkemåte [#behaviour]
 
 Komponentene i listen slutter å kjøre på egen hånd første gang kontrollerens GameObject blir aktivt. Så lenge kontrolleren er aktivert, kjører den deretter komponentene i samme rekkefølge som i listen én gang per bilde, rett før hovedkameraet gjengir bildet. Deaktivering av kontrolleren setter alle CVR Blitter-komponentene i listen på pause.
 
@@ -23,6 +23,6 @@ Hvis innholdsfilteret til en spiller blokkerer kameraer på avataren eller propp
 
 Hvis kjørerekkefølgen også skal omfatte andre gjengivelseskomponenter som [CVR Material Data Provider](cvr-material-data-provider), bruker du [CVR Render Controller](cvr-render-controller).
 
-## Relaterte emner
+## Relaterte emner [#related]
 
 Se også [CVR Blitter](cvr-blitter), [CVR Render Controller](cvr-render-controller) og [CVR Custom Render Texture Updater](cvr-custom-render-texture-updater).

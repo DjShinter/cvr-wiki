@@ -8,7 +8,7 @@ sourceHash: "6862615d6623"
 
 Sinusuri ng content filter ng laro ang bawat avatar, prop at world bago ito maidagdag sa scene. Tinatanggal ng laro ang mga component na hindi pinapayagan at ang mga naka-off sa filter ng manlalarong makakakita sa content, pinapalitan ang mga shader kung kinakailangan, at kinokopya ang mga material para sa bawat naka-load na kopya. Kapag alam kung ano ang ginagawa ng filter, mas madaling matukoy kung bakit nawawala sa laro ang isang bagay na gumagana naman sa editor, at kung ano ang maaaring baguhin upang makita ng ibang manlalaro ang content ayon sa pagkakabuo nito.
 
-## Proseso ng pag-load ng content
+## Proseso ng pag-load ng content [#what-happens-when-content-loads]
 
 1. Kung pinoproseso pa ng mga server ng ChilloutVR ang upload, hihintayin muna ng laro na matapos ito (tingnan ang [Pagproseso sa server](#server-processing)).
 2. Bago mag-download ng avatar, tinitingnan ng laro kung papayagan ba itong makita ng manlalaro batay sa self moderation, mga tag ng content, setting na Show Avatars for, at mga limitasyon sa laki ng download at laki pagkatapos ng decompression. Kung hindi ito ipapakita, hindi ida-download ang avatar at sa halip ay makikita ng manlalaro ang Lookalike ng gumagamit ng avatar o ang fallback na pigura, kasama ang dahilan bilang status sa nameplate ng gumagamit ng avatar (tingnan ang [Naka-block na content, mga Lookalike at status sa nameplate](#blocked-content-lookalikes-and-the-nameplate-status)). Palaging dina-download ang sariling avatar at hindi ito sinusuri ayon sa sariling mga limitasyon sa laki. Gayunman, sa pag-load nito, nalalapat pa rin ang sariling setting para sa mature content at ang mga filter ng tag habang naka-on ang Filter Own Avatar (tingnan ang [Mature content at mga tag ng content](#mature-content-and-content-tags)). Kapag hinarang ito ng mga setting, ang fallback na pigura na mukhang pulang hologram ang magiging sariling avatar.
@@ -19,7 +19,7 @@ Sinusuri ng content filter ng laro ang bawat avatar, prop at world bago ito maid
 
 Sabay na dumaraan ang mga world sa hakbang 4 at 5 sa pag-load ng scene, at muli sa bawat prefab na ginagawa nilang instance kalaunan. Hindi nalalapat sa world ang mga setting ng filter ng manlalaro, kaya walang inaalis sa world ang alinman sa mga setting sa ibaba.
 
-## Mga setting ng filter
+## Mga setting ng filter [#filter-settings]
 
 Itinatakda ng bawat manlalaro ang mga filter sa Settings, sa tab na Content Filters, kung saan may magkahiwalay na listahan para sa mga avatar at prop. Nasa tab na Interactions ang ilang setting ng collision para sa mga avatar. May tatlong pagpipilian sa bawat filter.
 
@@ -68,23 +68,23 @@ Sa mga avatar, dinaragdagan ng kinematic na `Rigidbody` na walang gravity ang mg
 
 Walang inaalis ang Show Lookalikes for (Nobody, Friends o Everyone, default ang Everyone, naka-save bilang `ContentFilterLookalikes`). Dito nakabatay kung kaninong Lookalike ang makikita bilang kapalit ng avatar na hindi ipinapakita. Fallback na pigura ang makikita para sa mga manlalarong hindi saklaw ng setting (tingnan ang [Mga Lookalike](/avatars/lookalikes)).
 
-### Mga limitasyon sa laki
+### Mga limitasyon sa laki [#size-limits]
 
 Nagtatakda rin ang bawat manlalaro ng dalawang limitasyon sa laki para sa mga avatar at dalawa para sa mga prop. Ang limitasyon sa laki ng download ay `200` MB bilang default (`ContentFilterMaxDownloadSize`, at `ContentFilterPropsMaxDownloadSize` para sa prop), at ang limitasyon sa laki pagkatapos ng decompression ay `500` MB bilang default (`ContentFilterMaxDecompressedSize` at `ContentFilterPropsMaxDecompressedSize`). Ang isang MB dito ay 1,048,576 byte. Laki ng file ang laki ng download. Ang laki pagkatapos ng decompression ay ang numerong iniuulat ng mga server ng ChilloutVR para sa upload, na tinutukoy sa mga release note ng 2026.6.0 bilang tinatayang paggamit ng memory. Inuuna ng laro ang pagsusuri sa laki ng download. Kapag `0` ang limitasyon, walang takdang maximum, at palaging pumapasa sa limitasyon pagkatapos ng decompression ang upload na walang naiulat na ganitong laki. Kung may piniling limitasyon ang manlalaro sa lumang setting na iisa lamang ang limitasyon sa laki, mananatili iyon bilang limitasyon sa laki ng download.
 
 Hindi sinusuri ayon sa mga limitasyon sa laki ang sariling avatar, mga avatar na Build & Test, mga avatar o prop na sapilitang ipinakita ng manlalaro sa self moderation, at mga world. Nalalapat sa sariling mga prop ang sariling mga limitasyon hangga't fina-filter ang mga ito (`PlayerLocalPropFiltering`, naka-on bilang default). Hindi pinapayagang i-spawn ang prop na lampas sa limitasyon at lalabas ang Prop spawn refused, "Over your max download size" o "Over your max decompressed size". Kung may prop pa ring dumating na lampas sa limitasyon, inaalis ito at lalabas ang Your prop was removed.
 
-## Mga limitasyong inilalapat habang fina-filter ang content
+## Mga limitasyong inilalapat habang fina-filter ang content [#limits-applied-while-filtering]
 
 Binibilang ang ilang component sa bawat naka-load na kopya at tinatanggal ang anumang lampas sa takdang maximum. Hanggang 100 audio source at 100 audio filter sa bawat avatar at prop, at isang video player bawat prop. Nasa [Mga Limitasyon sa Content](/cck/content-limits) ang iba pang bilang at ang mga limitasyon ng eksperimental na Advanced Safety na maaaring i-on ng manlalaro.
 
-## Audio
+## Audio [#audio]
 
 Sa paghahanda ng bawat kopya, idinadaan ang bawat `AudioSource` sa mixer group para sa avatar, prop o world at binibigyan ito ng panimulang priority na 64 para sa mga world, 128 para sa mga avatar at 192 para sa mga prop. Isang beses lamang itinatakda ng laro ang priority sa pag-load at hindi na ito nire-reset kalaunan.
 
 Palaging naka-spatialize ang mga audio source sa avatar at prop, anuman ang Spatial Blend ng mga ito, at dumaraan ang mga ito sa spatializer ng laro. Itinatakda ng laro ang limitasyon ng abot ng tunog sa spatializer sa 40 m para sa mga audio source ng avatar, 80 m para sa mga audio source ng prop at 15 m para sa mga short range na source. Nagiging short range ang source kapag itinatago ng setting na Long Range Audio ng manlalarong makakarinig dito ang long range audio para sa avatar o prop na iyon. Nananatili ang mismong source. Pinananatili ng mga audio source sa world ang spatialize setting na itinakda ng creator. Sumusunod ang mga tunog mula sa [CVR Particle Sound](/cck/components/cvr-particle-sound) sa parehong mga tuntunin para sa avatar, prop o world, depende sa uri ng content na kinabibilangan ng mga ito.
 
-## Naka-block na content, mga Lookalike at status sa nameplate
+## Naka-block na content, mga Lookalike at status sa nameplate [#blocked-content-lookalikes-and-the-nameplate-status]
 
 Kapag hindi maaaring i-load o hindi dapat ipakita ang isang avatar sa manlalaro, hindi na ito pinapalitan ng fallback avatar na may nakasulat na dahilan sa mismong modelo. Makikita ng manlalaro ang [Lookalike](/avatars/lookalikes) ng gumagamit ng avatar o ang fallback na pigura, isang modelong kasama sa laro na kinukulayan ayon sa mga kulay ng gumagamit ng avatar. Lumalabas ang dahilan bilang status sa nameplate ng gumagamit ng avatar. Kung generic ang avatar na ginagamit, pinapalitan ng generic na modelo ng laro ang humanoid na Lookalike o fallback na pigura.
 
@@ -110,7 +110,7 @@ Kapag hindi ma-load ang sariling avatar, fallback na pigura na mukhang pulang ho
 
 Walang fallback na modelo ang mga prop. Kapag naka-block ang prop, hindi ito ini-spawn. Kung sariling prop ito ng manlalaro, lalabas sa HUD ang Your prop was removed kasama ang dahilan ("Prop Blocked by Self Moderation", "Blocked by Download Size", "Blocked by Decompressed Size", mga pangalan ng tag). Hindi nalalapat ang visibility filter sa sariling mga prop, at hindi kailanman bina-block ang prop na ini-spawn ng system.
 
-## Mature content at mga tag ng content
+## Mature content at mga tag ng content [#mature-content-and-content-tags]
 
 Mula sa metadata ng content ang mga tag na itinakda sa pag-upload: `Gore`, `Horror`, `Jumpscare`, `Explicit` (kahubaran), `Suggestive`, `Violence`, `FlashingEffects`, `LoudAudio`, `ScreenEffects` at `LongRangeAudio`. Ganito ang pagkakasunod-sunod ng pagsusuri ng laro.
 
@@ -128,7 +128,7 @@ Hindi kailanman bina-block ng mga tag na `LoudAudio` at `LongRangeAudio` ang buo
 
 Sa mga avatar, maaaring maglagay ng tag sa bawat GameObject gamit ang [Advanced Tagging](/cck/components/cvr-avatar). May epekto lamang ang mga entry habang naka-on ang Enable Advanced Tagging (`enableAdvancedTagging`). Kapag naka-off ito, babalewalain ang laman ng listahan sa lahat ng sumusunod na pagsusuri. Sa paghahanda ng kopya, binubura ang bawat entry na may tag na bina-block ng filter ng manlalarong makakakita rito at ino-on ang `fallbackGameObject` nito. Inaalis din ang mga entry na may tag na `Explicit` o `Gore` kapag naka-disable ang mature content ng manlalaro. Kung hindi pa naka-unlock ang mature content sa account, inaalis na ang mga entry sa pag-load pa lamang ng bundle.
 
-## Pagproseso sa server
+## Pagproseso sa server [#server-processing]
 
 Pinoproseso ng mga server ng ChilloutVR ang mga na-upload na avatar, prop at world. Kung iniuulat ng API na pinoproseso pa ang isang upload, hihintayin ng laro na matapos ang job bago i-download ang file, nang walang limitasyon sa oras ng paghihintay. Ayon sa mga release note ng 2026.6.0, inaayos sa prosesong ito ang content para sa kasalukuyang bersiyon ng Unity at pina-patch ang mga non-SPI na shader upang mag-render sa VR. Mula sa lokal na disk nilo-load ang Build & Test na bundle at hindi ito kailanman pinoproseso sa server.
 
@@ -142,25 +142,25 @@ Pinoproseso ng mga server ng ChilloutVR ang mga na-upload na avatar, prop at wor
 
 Kapag hindi pinayagang mag-spawn ng prop, maaari ring lumabas ang Prop spawn refused na may "Prop is being processed", "Processing it failed" o "Processing is paused for maintenance". Nakatala sa log ang `Server side processing failed for world <name> (<id>). This content will be unavailable. You can report this with job ID <id>` kung nabigo ang pagproseso ng world, `Server side processing is paused for maintenance. World <name> (<id>) will be unavailable until it resumes` kung naka-pause ito, at `Prop <prop id> (<instance id>) failed processing, job <id>` kung nabigo ang pagproseso ng prop. Isama ang job ID sa pag-uulat ng nabigong upload.
 
-## Pag-filter ng custom shader
+## Pag-filter ng custom shader [#custom-shader-filtering]
 
 Kapag nakatakda ang Custom Shaders na itago ang mga shader ng avatar o prop, binibigyan ng sariling instance ang bawat material sa kopya at muling hinahanap ang shader ng instance ayon sa pangalan gamit ang `Shader.Find`. Kung may mahanap na shader na may kaparehong pangalan, iyon ang gagamitin ng material. Kung wala, gagamitin ang shader na `Standard` ng Unity bilang fallback. Kasama ang mga material na ginagamit lamang sa pagpapalit ng material sa animation, kaya hindi maibabalik ng pagpapalit na iyon ang orihinal na shader. Sa preview ng avatar sa mga menu, mga filter lamang para sa particle at custom shader ang inilalapat.
 
 Dahil pinananatili ng `Standard` ang mga property na kapareho ng mga pangalan nito, mananatiling halos tama ang hitsura ng material na nasa `_MainTex` din ang pangunahing texture at nasa `_Color` ang kulay pagkatapos gamitin ang fallback.
 
-## Mga shader na walang suporta sa single pass instanced
+## Mga shader na walang suporta sa single pass instanced [#shaders-without-single-pass-instanced-support]
 
 Gumagamit ang ChilloutVR ng single pass instanced (SPI) stereo sa pag-render sa VR. Maaaring sa isang mata lamang lumitaw ang mga shader na ginawa para sa lumang double-wide stereo. Maaari pa ring markahan ng API ang upload bilang non-SPI, pero wala nang babala tungkol dito sa mga pahina ng detalye, at hindi na pinapalitan ng laro ang mga shader ng non-SPI na avatar at prop sa anumang world. Ayon sa mga release note ng 2026.6.0, pina-patch na ngayon ng mga server ng ChilloutVR ang non-SPI na content upang mag-render ito gamit ang SPI.
 
 Ang world na itinuturing pa rin ng laro na non-SPI ay nagre-render gamit ang manual na multi-pass fallback sa VR. May sariling camera na nagre-render para sa bawat mata at naka-on ang global na shader keyword na `CVR_NON_SPI_HACK`. Nakasaad sa log ang `World loaded, non-SPI world detected. Manual multi-pass mitigation strategy selected.` Hindi na humihingi ng kumpirmasyon sa paglipat sa VR sa ganitong world. Walang epekto ito sa desktop mode, kaya subukan sa VR ang lumang content.
 
-## Mga pagwawasto para sa lumang content
+## Mga pagwawasto para sa lumang content [#legacy-content-fixes]
 
 Hindi na inaayos ng kasalukuyang build ng laro ang mga lumang bundle habang nilo-load ang mga ito. Hindi na binabago ang `MeshCollider` na may mesh na hindi mabasa. Nananatili ang mga shader ng content na minarkahang non-SPI. Hindi na ibinabalik sa shader para sa gumagalaw na damo ng bundle ang damo sa terrain ng mga world na ginawa sa Unity 2019. Hindi na nilalagyan ng `keepGammaVertexColors` ang TextMeshPro na teksto sa content na binuo bago ang Unity 6. Ayon sa mga release note ng 2026.6.0, inaayos na ng mga server ng ChilloutVR ang mga upload para sa kasalukuyang bersiyon ng Unity (tingnan ang [Pagproseso sa server](#server-processing)). Para sa mga world na binuo bago ang Unity 6, muling hinahanap pa rin ang mga material ng TextMeshPro ayon sa pangalan ng shader.
 
 Kailangang mabasa ng Unity ang mesh upang makabuo ng Mesh Collider mula rito kapag iba sa default ang Cooking Options ng collider o hindi pantay ang scale sa bawat axis. Kaya i-on ang Read/Write para sa mga mesh na iyon, dahil hindi na gumagawa ang laro ng nababasang kopya.
 
-## Material instancing
+## Material instancing [#material-instancing]
 
 Hindi laging may sariling kopya ng bawat material ang mga avatar at prop. Kapag naka-on ang Minimal Instancing (Settings, Experimental, Content Filter, naka-on bilang default), ang mga material lamang na may render texture ang binibigyan ng sariling instance para sa bawat naka-load na kopya. Kinokopya ang lahat ng material kapag may Lua o WASM script ang content, kapag pinapalitan ng custom shader filter ang mga shader nito, o kapag ino-off ng manlalaro ang setting. Ang iba pang material ay nananatiling shared na material mula sa bundle, na ginagamit ng bawat naka-load na kopya ng avatar o prop na iyon.
 
@@ -168,7 +168,7 @@ Binibigyan din ng sariling kopya ang mga render texture na ginagamit ng mga kino
 
 Sa aktuwal na paggamit, anumang nagsusulat sa shared na material ay nagbabago sa bawat kopya sa instance. Sa shared na material nagsusulat ang [CVR Material Driver](/cck/components/cvr-material-driver), kaya para sa hitsurang hiwalay sa bawat avatar, i-animate ang mga material property sa renderer upang ilapat ng Unity ang mga pagbabago sa bawat renderer at hindi sa asset.
 
-## Iba pang laging ginagawa ng filter
+## Iba pang laging ginagawa ng filter [#other-things-the-filter-always-does]
 
 | Saklaw | Pagbabago |
 |----|--------|
@@ -178,7 +178,7 @@ Sa aktuwal na paggamit, anumang nagsusulat sa shared na material ay nagbabago sa
 | Mga prop | Inililipat sa `Default` ang mga object na nasa mga layer na hindi pinapayagang gamitin ng prop (tingnan ang [Mga Layer](/cck/layers)). |
 | Mga avatar | Inililipat ang bawat object sa layer ng lokal o remote na manlalaro. |
 
-## Paghahanda ng content para sa filter
+## Paghahanda ng content para sa filter [#making-your-content-survive-the-filter]
 
 | Ginagamit | Paghahanda |
 |------------|---------|
@@ -196,10 +196,10 @@ Sa aktuwal na paggamit, anumang nagsusulat sa shared na material ay nagbabago sa
 | Mga UnityEvent | Tumawag lamang sa mga pinapayagang target sa loob ng sariling content. |
 | Mga shared na material | Asahang makikita sa bawat kopya ang mga pagbabago sa material maliban kung may sariling instance ang material (tingnan sa itaas). |
 
-## Mga camera na nagre-render sa texture
+## Mga camera na nagre-render sa texture [#cameras-that-render-to-a-texture]
 
 Kapag nakapag-render na ang camera sa isang `targetTexture`, iniuugnay ito ng laro sa GameObject nito. Kapag na-deactivate ang GameObject na iyon, dini-disable ang camera kung naka-enable ito. Sa muling pag-activate ng GameObject, ine-enable ang camera kahit na-disable ito ng script o animation habang inactive ang GameObject. Kung i-off ang ganitong camera sa pamamagitan ng pag-disable ng component habang inactive ang GameObject nito, asahang mag-o-on muli ang camera kapag na-activate ang GameObject.
 
-## Mga kaugnay na pahina
+## Mga kaugnay na pahina [#related]
 
 Nakalista sa [Mga Pinapayagang Component](/cck/allowed-components) ang mga component na pinananatili sa bawat uri ng content at kung paano makikita kung alin ang inalis, sa [Mga Limitasyon sa Content](/cck/content-limits) ang mga takdang maximum para sa bawat uri ng content, sa [Mga Layer](/cck/layers) ang mga tuntunin sa layer, at sa [Mga Lookalike](/avatars/lookalikes) ang nakikita ng mga manlalaro bilang kapalit ng avatar na hindi nila ipinapakita. Nakasaad sa mga pahina ng [Reperensiya ng mga component](/cck/components/) ang kategorya ng filter na kinabibilangan ng bawat component.

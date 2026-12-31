@@ -18,7 +18,7 @@ function OnPlayerJoined(player)
 end
 ```
 
-## Tapahtumafunktioiden tunnistaminen
+## Tapahtumafunktioiden tunnistaminen [#how-the-game-finds-your-functions]
 
 Peli tarkistaa skriptin globaalit funktiot kerran heti skriptin ylimmän tason koodin suorituksen jälkeen. Vain sillä hetkellä olemassa olevia tapahtumafunktioita kutsutaan, joten määritä funktiot tiedoston ylimmällä tasolla. Jos tapahtumafunktio määritetään vasta myöhemmin esimerkiksi funktion `Start` sisällä, peli ei koskaan kutsu sitä. Tapahtumafunktioiden on oltava globaaleja. Määrittelyllä `local function Update()` luotua funktiota ei kutsuta.
 
@@ -32,14 +32,14 @@ Toinen skripti ei voi kutsua tapahtumafunktioita metodilla `CallGlobalFunction`.
 
 Myös maailmassa tai propissa oleva CVR Interactable voi kutsua skriptin funktioita. Lisää Lua Function Call -toiminto, vedä `CVR Lua ClientBehaviour` -komponentin sisältävä GameObject Lua Behaviour -kenttään ja kirjoita funktion nimi Global Function Name -kenttään. Peli kutsuu kyseistä globaalia funktiota ilman argumentteja. Kutsulla on sama yhden sekunnin aikaraja kuin tapahtumakutsulla. Jos nimettyä funktiota ei ole määritetty, mitään ei tapahdu. Jos nimi kuuluu skriptissä määritetylle tapahtumafunktiolle, skripti pysähtyy virheeseen `... is a Game Event function, and can't be manually called!`. Sivulla [CVR Interactable](/cck/components/cvr-interactable) luetellaan toiminnon käynnistämiseen sopivat laukaisimet.
 
-## Käynnistysjärjestys
+## Käynnistysjärjestys [#startup-order]
 
 1. Skriptin ylimmän tason koodi suoritetaan juuri ennen skriptin ensimmäistä tapahtumaa (tavallisesti `Awake`, kun objekti aktivoituu). Sijoita `require`-kutsut, vakiot ja funktiomäärittelyt tänne.
 2. Ensin suoritetaan `Awake`, sitten `OnEnable` ja lopuksi `Start`.
 3. `Update`, `LateUpdate` ja `FixedUpdate` suoritetaan jokaisella ruudulla tai fysiikka-askeleella komponentin ollessa käytössä. Muut tapahtumafunktiot suoritetaan tapahtumien lauetessa.
 4. `OnDisable` ja `OnDestroy` suoritetaan, kun objekti poistetaan käytöstä tai sisältö poistetaan muistista.
 
-## Aikarajat
+## Aikarajat [#time-limits]
 
 | Koodi | Aikaraja |
 | --- | --- |
@@ -49,7 +49,7 @@ Myös maailmassa tai propissa oleva CVR Interactable voi kutsua skriptin funktio
 
 Aikarajan ylittävä koodi pysäytetään virheeseen `Method <name> took too long to execute.` (ylimmän tason koodissa `RunScript`). Tällöin pätevät seuraavassa osiossa kuvatut säännöt. Aikaraja riittää hyvin tavallisille skripteille, ja se ylittyy vain päättymättömässä silmukassa tai hyvin laajassa työssä yhden ruudun aikana. Jaa suuret työt usealle ruudulle.
 
-## Virhetilanteet
+## Virhetilanteet [#when-something-goes-wrong]
 
 Lua-virhe tapahtumafunktiossa pysäyttää skriptin pysyvästi. Tähän kuuluvat käyttöoikeuden vuoksi hylätty kutsu, arvon `nil` kutsuminen funktiona, `error(...)`, epäonnistunut `assert` ja aikarajan ylitys. Peli kirjaa lokiin tekstin `Script Runtime Exception (Deferred): `, jota seuraavat virheviesti ja rivinumero, poistaa komponentin käytöstä eikä enää kutsu skriptin funktioita. Skripti ei voi siepata virheitä, koska funktiot `pcall` ja `xpcall` eivät ole käytettävissä. Skripti pysyy pysähtyneenä, kunnes sisältö ladataan uudelleen. Tuo prop uudelleen maailmaan, lataa avatar uudestaan tai liity maailmaan uudelleen.
 
@@ -57,16 +57,16 @@ Ylimmän tason koodin virhe kirjataan muodossa `Script Runtime Exception: ...` t
 
 Pelaajille ei näytetä viestiä skriptin pysähtyessä. Virhe löytyy tiedostosta `Player.log` riviltä, joka alkaa merkinnällä `[Lua]`, sekä pelin päävalikon Lua-konsolista. Tarkista jompikumpi, jos skripti ei näytä tekevän mitään.
 
-## Pelitapahtumat
+## Pelitapahtumat [#game]
 
-### Pelaajatapahtumat
+### Pelaajatapahtumat [#player-events]
 
 | Tapahtuma | Kuvaus |
 | --- | --- |
 | `OnPlayerJoined(remotePlayer)` (argumentti: [Pelaaja](player-api#player)) | Toinen pelaaja liittyy instanssiin. |
 | `OnPlayerLeft(remotePlayer)` (argumentti: [Pelaaja](player-api#player)) | Toinen pelaaja poistuu instanssista. |
 
-### Avatarien tapahtumat
+### Avatarien tapahtumat [#avatar-events]
 
 | Tapahtuma | Kuvaus |
 | --- | --- |
@@ -79,7 +79,7 @@ Nämä neljä tapahtumaa laukeavat vain varsinaisille avatareille. Pelaajan avat
 
 Toisen pelaajan avatar pysyy epäaktiivisena, kunnes peli on saanut sen käyttäjän ensimmäisen asennon ja avatarin asetukset. `OnRemotePlayerAvatarLoaded` laukeaa vasta odotuksen päätyttyä. Jos odotuksen aikana saapuu täydellinen synkronoitujen parametrien joukko, peli vertaa sitä avatarin parametrirakenteeseen ennen tapahtuman laukeamista ja ottaa parametrit käyttöön vain, jos joukko vastaa rakennetta. Tapahtumasta ei siis voi päätellä, ovatko parametrit synkronoituneet.
 
-### Instanssin yhteystapahtumat
+### Instanssin yhteystapahtumat [#instances-events]
 
 | Tapahtuma | Kuvaus |
 | --- | --- |
@@ -88,14 +88,14 @@ Toisen pelaajan avatar pysyy epäaktiivisena, kunnes peli on saanut sen käyttä
 | `OnInstanceConnectionLost()` | Yhteys verkkoinstanssiin katkeaa. |
 | `OnInstanceConnectionRecovered()` | Yhteys instanssiin palautuu. |
 
-### Propien tapahtumat
+### Propien tapahtumat [#spawnable-events]
 
 | Tapahtuma | Kuvaus |
 | --- | --- |
 | `OnSpawnableCreated(spawnable, spawner)` (argumentit: [Prop](spawnable-api#spawnable), [Pelaaja](player-api#player)) | Prop tuodaan maailmaan. |
 | `OnSpawnableDestroyed(spawnable, spawner)` (argumentit: [Prop](spawnable-api#spawnable), [Pelaaja](player-api#player)) | Prop poistetaan. |
 
-### VR-tilan vaihtotapahtumat
+### VR-tilan vaihtotapahtumat [#vr-mode-switch-events]
 
 | Tapahtuma | Kuvaus |
 | --- | --- |
@@ -103,11 +103,11 @@ Toisen pelaajan avatar pysyy epäaktiivisena, kunnes peli on saanut sen käyttä
 | `OnPostVRModeSwitch(switchingToXR : bool)` | Kutsutaan onnistunutta vaihtoa seuraavalla ruudulla. |
 | `OnFailedVRModeSwitch(switchingToXR : bool)` | Kutsutaan epäonnistunutta vaihtoa seuraavalla ruudulla. |
 
-## Unity
+## Unity [#unity]
 
 Peli välittää Unityn `MonoBehaviour`-viestit skriptille samoilla nimillä.
 
-### Yleiset tapahtumat
+### Yleiset tapahtumat [#general-events]
 
 | Tapahtuma | Kuvaus |
 | --- | --- |
@@ -124,7 +124,7 @@ Peli välittää Unityn `MonoBehaviour`-viestit skriptille samoilla nimillä.
 ChilloutVR määrittää fysiikan päivitystaajuuden VR-tilassa VR-lasien virkistystaajuuden ja työpöytätilassa tavoitekuvataajuuden perusteella välille 30 Hz ja 144 Hz. Peli pienentää taajuutta ruutujen hidastuessa. Siksi `FixedUpdate` suoritetaan eri pelaajille eri taajuuksilla. Kerro arvot `UnityEngine.Time.fixedDeltaTime`-arvolla kiinteän askelpituuden olettamisen sijaan.
 :::
 
-### Erillisen suoritusjärjestyksen tapahtumat
+### Erillisen suoritusjärjestyksen tapahtumat [#special-execution-order-events]
 
 | Tapahtuma | Kuvaus |
 | --- | --- |
@@ -132,7 +132,7 @@ ChilloutVR määrittää fysiikan päivitystaajuuden VR-tilassa VR-lasien virkis
 | `OnPostUpdate()` | Kuten `Update()`, mutta suoritetaan ruudun kaikkien muiden `Update()`-kutsujen jälkeen. |
 | `OnPostLateUpdate()` | Kuten `LateUpdate()`, mutta suoritetaan ruudun kaikkien muiden `LateUpdate()`-kutsujen jälkeen. |
 
-### Törmäystapahtumat
+### Törmäystapahtumat [#collision-events]
 
 | Tapahtuma | Kuvaus |
 | --- | --- |
@@ -144,7 +144,7 @@ ChilloutVR määrittää fysiikan päivitystaajuuden VR-tilassa VR-lasien virkis
 | `OnCollisionExit2D(collision)` | Funktion `OnCollisionExit` 2D-versio. |
 | `OnControllerColliderHit(hit)` | Ei käytettävissä Luassa nykyisessä pelin buildissa. Peli ei pysty välittämään osumatietoa Luaan, joten funktion määrittäminen pysäyttää skriptin, kun saman objektin `CharacterController` osuu ensimmäisen kerran törmäyttimeen. |
 
-### Laukaisutapahtumat
+### Laukaisutapahtumat [#trigger-events]
 
 | Tapahtuma | Kuvaus |
 | --- | --- |
@@ -155,7 +155,7 @@ ChilloutVR määrittää fysiikan päivitystaajuuden VR-tilassa VR-lasien virkis
 | `OnTriggerStay2D(collision)` | Funktion `OnTriggerStay` 2D-versio. |
 | `OnTriggerExit2D(collision)` | Funktion `OnTriggerExit` 2D-versio. |
 
-### Hiiritapahtumat
+### Hiiritapahtumat [#mouse-events]
 
 | Tapahtuma | Kuvaus |
 | --- | --- |
@@ -167,7 +167,7 @@ ChilloutVR määrittää fysiikan päivitystaajuuden VR-tilassa VR-lasien virkis
 | `OnMouseUp()` | Hiiren painike vapautetaan. |
 | `OnMouseUpAsButton()` | Hiiren painike vapautetaan saman törmäyttimen kohdalla, jossa painallus alkoi. |
 
-### Sovellustapahtumat
+### Sovellustapahtumat [#application-events]
 
 | Tapahtuma | Kuvaus |
 | --- | --- |
@@ -175,7 +175,7 @@ ChilloutVR määrittää fysiikan päivitystaajuuden VR-tilassa VR-lasien virkis
 | `OnApplicationPause(pause)` | Peli keskeytyy tai jatkaa toimintaansa. |
 | `OnApplicationFocus(focus)` | Peli-ikkuna saa tai menettää kohdistuksen. |
 
-### Animator-tapahtumat
+### Animator-tapahtumat [#animator-events]
 
 | Tapahtuma | Kuvaus |
 | --- | --- |
@@ -186,7 +186,7 @@ ChilloutVR määrittää fysiikan päivitystaajuuden VR-tilassa VR-lasien virkis
 
 `StateMachineCallbackSender` löytää vastaanottavan skriptin Animator-komponenttiin suhteutetun polun perusteella. Muiden pelaajien avatareissa ja muiden maailmaan tuomissa propeissa se välittää takaisinkutsun vain, jos sen `localOnly`-valinta on pois käytöstä.
 
-### Hiukkastapahtumat
+### Hiukkastapahtumat [#particle-events]
 
 | Tapahtuma | Kuvaus |
 | --- | --- |
@@ -195,7 +195,7 @@ ChilloutVR määrittää fysiikan päivitystaajuuden VR-tilassa VR-lasien virkis
 | `OnParticleTrigger()` | Hiukkaset täyttävät laukaisumoduulin ehdot. |
 | `OnParticleUpdateJobScheduled()` | Hiukkasjärjestelmän päivitystehtävä on ajastettu. |
 
-### Transform-tapahtumat
+### Transform-tapahtumat [#transform-events]
 
 | Tapahtuma | Kuvaus |
 | --- | --- |
@@ -203,7 +203,7 @@ ChilloutVR määrittää fysiikan päivitystaajuuden VR-tilassa VR-lasien virkis
 | `OnTransformChildrenChanged()` | Lapsiobjektien luettelo muuttuu. |
 | `OnBeforeTransformParentChanged()` | Kutsutaan ennen emo-objektin vaihtumista. |
 
-### Renderöintitapahtumat
+### Renderöintitapahtumat [#rendering-events]
 
 | Tapahtuma | Kuvaus |
 | --- | --- |
@@ -217,7 +217,7 @@ ChilloutVR määrittää fysiikan päivitystaajuuden VR-tilassa VR-lasien virkis
 | `OnRenderImage(source, destination)` | Kutsutaan kameran renderöinnin päätyttyä. Argumentteina ovat kameran lähde- ja kohderenderöintitekstuurit. |
 | `OnDrawRuntimeGizmos()` | Kutsutaan pelin piirtäessä ajonaikaisia gizmoja. [DebugAPI](./debug-api)-rajapinnan piirtokutsut toimivat vain tässä funktiossa. |
 
-### Canvas-tapahtumat
+### Canvas-tapahtumat [#canvas-events]
 
 | Tapahtuma | Kuvaus |
 | --- | --- |
@@ -225,7 +225,7 @@ ChilloutVR määrittää fysiikan päivitystaajuuden VR-tilassa VR-lasien virkis
 | `OnRectTransformRemoved()` | `RectTransform` poistetaan. |
 | `OnRectTransformDimensionsChange()` | `RectTransform`-komponentin koko muuttuu. |
 
-### Niveltapahtumat
+### Niveltapahtumat [#joint-events]
 
 | Tapahtuma | Kuvaus |
 | --- | --- |

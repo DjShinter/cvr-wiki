@@ -11,7 +11,7 @@ CVR Asset Info tallentaa avatarin, maailman tai propin lähetyksessä käytettä
 
 CCK merkitsee komponentin vanhentuneeksi ja piilottaa sen Add Component -valikosta, mutta komponentti on edelleen välttämätön. CVR Avatar, CVR World ja CVR Spawnable lisäävät sen omaan GameObjectiinsa ja määrittävät sen tyypin. Samassa GameObjectissa voi olla vain yksi tällainen komponentti.
 
-## Kentät
+## Kentät [#fields]
 
 | Nimi | Tyyppi | Kuvaus |
 |------|------|-------------|
@@ -24,20 +24,20 @@ CCK merkitsee komponentin vanhentuneeksi ja piilottaa sen Add Component -valikos
 
 Peli käyttää tallennettua CCK:n versiota vanhan sisällön yhteensopivuuden säilyttämiseen. Esimerkiksi vanhalla CCK:lla koottujen [CVR Interactable](cvr-interactable) -komponentin Teleport Player- ja Delete Game Object -toimintojen uuteen käyttötarkoitukseen otettujen kenttien arvot nollataan. Skriptausta tukevassa buildissa Lua-skriptit voivat lukea kentät `type`, `objectId`, `unityVersion` ja `cckVersion`.
 
-## Inspector
+## Inspector [#inspector]
 
 Kun komponenttiin ei ole liitetty tunnistetta, kirjoita tai liitä tunniste tekstikenttään ja suorita liittäminen. Varoitus kertoo, mitä liittäminen tekee. Tunniste hyväksytään vain, jos se voidaan tulkita GUID-tunnisteeksi.
 
 Liittämisen jälkeen Inspector näyttää nykyisen GUID-tunnisteen sekä Detach-painikkeen (joka pyytää vahvistuksen) ja Copy-painikkeen. Irrottaminen tyhjentää kentän `objectId`, mutta jättää vanhan arvon tekstikenttään muokattavaksi. Copy kopioi GUID-tunnisteen leikepöydälle, mikä helpottaa saman resurssin lähettämistä uudelleen toisesta projektista.
 
-## Miksi koontipaneeli hylkää GUID-tunnisteen?
+## Miksi koontipaneeli hylkää GUID-tunnisteen? [#when-the-build-panel-refuses-the-guid]
 
 Kun sisältörajapinta ilmoittaa, ettei liitettyä GUID-tunnistetta voi käyttää, koontipaneeli näyttää sisältötietojen sijaan virheilmoituksen ja tunnisteen irrottamiseen tarkoitetun painikkeen. CCK:n versiosta 4.0.3-Preview.2-WASM lähtien ilmoitus erottaa kaksi eri tapausta. Jos GUID-tunnisteeseen liittyvä sisältö on poistettu, ilmoitus kertoo tunnisteen poistamisesta ja neuvoo irrottamaan sen, jotta sisällön voi lähettää uutena. Muussa tapauksessa ilmoitus kertoo, ettei GUID-tunniste kuulu tilille, jolla CCK:hon on kirjauduttu. Vaihda omistajan tiliin tai irrota tunniste.
 
-## Resurssin GUID-tunnisteen haku
+## Resurssin GUID-tunnisteen haku [#finding-your-assets-guid]
 
 Avaa Hubissa My Content ja siirry kyseisen resurssityypin hallintaan. Siellä näkyvät kaikkien lähetettyjen resurssien GUID-tunnisteet.
 
-## Aiheesta lisää
+## Aiheesta lisää [#related]
 
 Katso [CVR Avatar](cvr-avatar), [CVR World](cvr-world) ja [CVR Spawnable](cvr-spawnable).

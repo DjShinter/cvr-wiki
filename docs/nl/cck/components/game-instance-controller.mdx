@@ -12,7 +12,7 @@ Met de component Game Instance Controller is een teamspel op te zetten waarvan d
 
 Per wereld zijn maximaal vijf controllers mogelijk. Het spel registreert elke controller bij de server tijdens de start en bij elke nieuwe verbinding met een instantie. Bij meer dan vijf controllers negeert het spel alle volgende controllers en verschijnt er een waarschuwing in het logbestand. Geef elke controller een eigen `referenceID`, omdat het spel ook een tweede controller met een al geregistreerd ID negeert.
 
-## Algemene velden
+## Algemene velden [#global-fields]
 
 | Naam | Type | Standaard | Beschrijving |
 |------|------|-----------|--------------|
@@ -29,7 +29,7 @@ Per wereld zijn maximaal vijf controllers mogelijk. Het spel registreert elke co
 | `endScore` | `int` | `0` | Score waarbij de ronde eindigt. |
 | `endTime` | `int` | `0` | Aantal seconden waarna de ronde eindigt. |
 
-### Eindvoorwaarden
+### Eindvoorwaarden [#end-conditions]
 
 | Waarde | Betekenis |
 |--------|-----------|
@@ -39,7 +39,7 @@ Per wereld zijn maximaal vijf controllers mogelijk. Het spel registreert elke co
 | `Elimination` (3) | Alleen met Combat System. De ronde eindigt zodra er één team over is. |
 | `TimeOrElimination` (4) | Alleen met Combat System. De ronde eindigt zodra de tijd om is of alle teams op één na zijn uitgeschakeld. |
 
-## Teamvelden
+## Teamvelden [#team-fields]
 
 | Naam | Type | Beschrijving |
 |------|------|--------------|
@@ -55,7 +55,7 @@ Per wereld zijn maximaal vijf controllers mogelijk. Het spel registreert elke co
 In de CCK heeft elk team ook `teamMemberReadyEvent` en `teamMemberUnReadyEvent`. Die gebeurtenissen bestaan in de huidige spelbuild niet en worden dus nooit geactiveerd.
 :::
 
-## Algemene gebeurtenissen
+## Algemene gebeurtenissen [#global-events]
 
 | Naam | Moment |
 |------|--------|
@@ -66,7 +66,7 @@ In de CCK heeft elk team ook `teamMemberReadyEvent` en `teamMemberUnReadyEvent`.
 
 Bij het laden van de wereld controleert het spel de aanroepen die aan deze gebeurtenissen zijn gekoppeld. Het schakelt aanroepen naar niet-toegestane doelobjecten uit (zie [Toegestane componenten](/cck/allowed-components#unity-event-targets)).
 
-## Methoden
+## Methoden [#methods]
 
 Deze methoden zijn aan te roepen vanuit een [CVR Interactable](cvr-interactable) of een willekeurige UnityEvent in de wereld, bijvoorbeeld via een knop per team waarmee spelers kunnen toetreden. Bij toetreden, vertrek, gereedmelden en het aanpassen van de score geldt de aanroep voor de speler op wiens client die wordt uitgevoerd. Laat het uitvoertype van de interactable daarom op Local Not Networked staan. Bij Global Networked voert elke client de aanroep uit. Een knop om tot een team toe te treden plaatst dan alle spelers in de instantie in dat team, en `OwnScore` telt voor elke speler eenmaal de punten op bij de score van diens eigen team.
 
@@ -82,7 +82,7 @@ Deze methoden zijn aan te roepen vanuit een [CVR Interactable](cvr-interactable)
 
 Wijzigingen van de score gaan als scorecorrecties naar de spelserver. Ze werken alleen bij een actieve verbinding met een instantie. Test het bijhouden van scores daarom in een instantie en niet in de editor.
 
-## Integratie met de Animator
+## Integratie met de Animator [#animator-integration]
 
 Als hetzelfde GameObject een `Animator` met een toegewezen controller bevat, stelt het spel de volgende parameters in. Daarmee zijn scoreweergaven of een aftelling via animaties aan te sturen zonder scripts te schrijven.
 
@@ -92,6 +92,6 @@ Als hetzelfde GameObject een `Animator` met een toegewezen controller bevat, ste
 | `status` | Huidige speltoestand: `0` wachten op spelers, `5` gereedmelden, `7` begin van de ronde, `10` spel bezig. |
 | `timer` | Rondetimer in seconden. |
 
-## Verwante onderwerpen
+## Verwante onderwerpen [#related]
 
 Een [Control Point](control-point) bevat de instellingen van een veroveringspunt dat bij deze controller hoort.

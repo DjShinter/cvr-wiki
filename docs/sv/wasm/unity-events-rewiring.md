@@ -8,7 +8,7 @@ sourceHash: "817bbde9f529"
 
 I en värld eller prop går det att koppla en UI-komponent som `Button`, `Toggle`, `Slider`, `Dropdown` eller ett inmatningsfält, en CVR Interactable eller valfri annan komponent med en Unity-händelse till en metod i skriptet. Kopplingen görs i Inspector på samma sätt som för vanliga Unity-skript. Metoden måste vara `public`, ha attributet `[ExternallyVisible]` och ta antingen inget argument eller ett argument av typen `int`, `float`, `string`, `bool` eller `UnityEngine.Object`. Animationshändelser kan inte anropa metoden direkt (se [Källor till anrop](#where-the-call-can-come-from)).
 
-## Konfiguration
+## Konfiguration [#setting-it-up]
 
 1. Skriv en `public`-metod utan parameter eller med en parameter av en typ som stöds, och märk metoden med `[ExternallyVisible]`.
 2. Markera komponenten med händelsen, till exempel `Button`, och tryck på + under dess händelse (On Click).
@@ -30,7 +30,7 @@ public partial class Panel : WasmBehaviour
 }
 ```
 
-## Krav på `[ExternallyVisible]`
+## Krav på `[ExternallyVisible]` [#externallyvisible-is-required]
 
 Spelet anropar metoden via namn och hittar bara metoder märkta med `[ExternallyVisible]` på det sättet. Om attributet saknas visas inget fel: metoden syns i Inspector, innehållet går att bygga och vid körning får anropet ingen effekt utan att något felmeddelande visas. Attributet fungerar även på privata metoder, men Unitys funktionslista visar bara publika metoder. Deklarera därför metoden som `public`.
 
@@ -38,7 +38,7 @@ Varje metod som anropas på det här sättet behöver ett eget namn. Modulen kä
 
 Attributet behövs inte för metoder som spelet anropar automatiskt, som Unity- och spelhändelserna `Update` och `OnPlayerJoined`, metoder som registreras som prenumeranter på `Networking.OnReceiveMessage` eller anrop mellan egna skript.
 
-## Argumenttyper
+## Argumenttyper [#argument-types]
 
 | Parametertyp | Statiskt värde från Inspector | Dynamiskt värde från händelsen |
 | --- | --- | --- |
@@ -54,7 +54,7 @@ Tre fall leder till körfel, som skrivs till spelloggen utan att metoden anropas
 
 Utöver metodanrop kan en Unity-händelse aktivera och inaktivera skriptet via dess kryssruta `enabled`. Vid bygget inaktiveras de ärvda anrop som saknar funktion i spelet, `SendMessage`, `SendMessageUpwards`, `BroadcastMessage`, `CancelInvoke`, `StopCoroutine` och `StopAllCoroutines`.
 
-## Källor till anrop
+## Källor till anrop [#where-the-call-can-come-from]
 
 | Källa | Koppling |
 | --- | --- |
@@ -63,7 +63,7 @@ Utöver metodanrop kan en Unity-händelse aktivera och inaktivera skriptet via d
 | Animationshändelser i världar och props | Direktanrop fungerar inte. När innehållet läses in tar spelet bort alla animationshändelser vars funktion inte ingår i en kort lista med funktioner från CVR-komponenter. En animationshändelse som anger skriptets metodnamn kommer därför aldrig fram. Anropet kan bara gå via en egen utlösare i CVR Interactable. Ange `CustomTrigger` som funktion i animationshändelsen, lägg en CVR Interactable på samma GameObject som `Animator` och lägg till en On Custom Trigger-åtgärd med en Method Call som anropar metoden. |
 | Andra komponenter i innehållet | Valfri Unity-händelse på en komponent som spelet behåller för den aktuella innehållstypen. I [Tillåtna komponenter](/cck/allowed-components) anges vilka komponenter som behålls för varje innehållstyp och vilka händelseanrop som finns kvar. |
 
-## Klienten som kör metoden
+## Klienten som kör metoden [#which-client-runs-the-method]
 
 En Unity-händelse körs på den klient där den utlöses, och inget skickas till andra klienter. Ett klick i gränssnittet anropar bara metoden hos spelaren som klickade. För att alla ska se resultatet behöver ett nätverksmeddelande skickas och hanteras på varje klient:
 
@@ -102,7 +102,7 @@ public partial class ClickBroadcaster : WasmBehaviour
 
 Den omvända riktningen, ett `UnityEvent`-fält i skriptet där händelsen utlöses från kod, beskrivs under [UnityEvent-fält](serialization.md#unityevent-fields). Lyssnarna i sådana fält körs aldrig med den aktuella CCK-versionen.
 
-## Anrop utan effekt
+## Anrop utan effekt [#when-the-call-does-nothing]
 
 Kontrollera Unitys Console efter bygget och spelloggen efter klicket. Vid bygget loggas varje omkopplat anrop på en egen rad, till exempel `[RewireUnityEvents] Panel.OnButtonClicked() -> TriggerScriptEvent` eller `[RewireUnityEvents] Panel.OnSliderChanged (event-defined, Float) -> setter+trigger`.
 
@@ -119,6 +119,6 @@ Kontrollera Unitys Console efter bygget och spelloggen efter klicket. Vid bygget
 
 Lägg till ett `Debug.Log`-anrop med en tagg på första raden i metoden så att spelloggen visar om metoden över huvud taget kördes.
 
-## Vidare läsning
+## Vidare läsning [#related]
 
 [Händelser](events.md) listar de händelser som spelet anropar via namn, [Skriptarbete i WASM](authoring.md) beskriver reglerna för skriptklasser och [Kompileringsfel och felsökning](errors-and-debugging.md) visar var spelloggen finns.

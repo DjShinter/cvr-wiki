@@ -9,7 +9,7 @@ sourceHash: "a93284959650"
 
 <Badge text="已列入白名单（世界）" variant="success" />
 
-## 字段
+## 字段 [#fields]
 
 | 名称 | 类型 | 默认值 | 说明 |
 |------|------|---------|-------------|
@@ -29,7 +29,7 @@ sourceHash: "a93284959650"
 
 默认参数名以小写字母开头（`_leftSamples1`、`_rightSamples1`）。参数名留空时，会跳过对应参数。
 
-## 运行方式
+## 运行方式 [#behaviour]
 
 游戏每帧对每个声道采样 4096 个值，并将其依次分为四个长度为 `fragmentSize` 的浮点数组（`L1` 至 `L4`、`R1` 至 `R4`）。将 `fragmentSize` 保持在 `1024` 或以下。超过此值会使复制操作超出 4096 个采样值的范围，导致每帧都记录异常，后续数组（包括整个右声道）无法获得数据。如果超过 4096，则所有数组均无法获得数据。设置较小的值时，每个声道仅使用前 `fragmentSize * 4` 个采样值。
 
@@ -37,6 +37,6 @@ sourceHash: "a93284959650"
 
 在着色器中，将每个数组声明为长度相符的 uniform 变量。例如，使用默认长度时可声明为 `float _leftSamples1[1024];`。各玩家的客户端根据本地音频副本计算数值。
 
-## 相关组件
+## 相关组件 [#related]
 
 参见 [CVR Audio Driver](cvr-audio-driver)、[CVR Material Driver](cvr-material-driver) 和 [CVR Video Player](cvr-video-player)。

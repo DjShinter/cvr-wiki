@@ -11,7 +11,7 @@ Der Animator Driver überträgt Werte aus 16 Float-Slots in Parameter anderer [A
 
 Jeder Eintrag im Inspector enthält die Felder Animator, Parameter zur Auswahl eines Parameters aus dem zugehörigen Controller und Value für den animierbaren Slot. Die Liste fasst bis zu 16 Einträge.
 
-## Felder
+## Felder [#fields]
 
 | Name                    | Typ              | Beschreibung |
 |-------------------------|------------------|-------------|
@@ -20,7 +20,7 @@ Jeder Eintrag im Inspector enthält die Felder Animator, Parameter zur Auswahl e
 | `animatorParameters`    | `List<string>`   | Parametername pro Slot. Bei `-none-` oder einem leeren Namen wird der Slot übersprungen. Die Liste hat dieselbe Länge wie `animators`. |
 | `animatorParameterType` | `List<int>`      | Parametertyp pro Slot, den der Editor aus dem Zielcontroller übernimmt: `0` Float (Gleitkommazahl), `1` Int (auf die nächste Ganzzahl gerundet), `2` Bool (`value > 0.5`), `3` Trigger (Auslösung bei `value > 0.5`). `-1` kennzeichnet einen ungültigen Slot. |
 
-## Verhalten
+## Verhalten [#behaviour]
 
 Ein Slot schreibt seinen Wert bei jeder Änderung in den Zielparameter. Die Prüfung erfolgt pro Frame sowie unmittelbar nach einer Änderung der Slots durch eine Animation. Jeder Slot verhält sich anfänglich so, als wäre bereits `0` geschrieben worden. Bleibt ein Slot bei `0`, erfolgt daher kein Schreibzugriff. Ein Trigger-Slot löst bei jeder Änderung auf einen Wert über `0.5` aus.
 
@@ -28,6 +28,6 @@ Ein Slot wird übersprungen, solange sein Animator fehlt, deaktiviert ist oder k
 
 Ist der Animator des eigenen Avatars das Ziel, gelten dieselben Regeln wie für andere Änderungen an Avatar-Parametern. Schreibgeschützte Parameter (die Kernparameter des Spiels unter [Animator-Parameter](/avatars/animator-parameters) und alle durch Animationskurven gesteuerten Parameter) behalten ihren Wert bei. Synchronisierte Parameter erreichen auch andere Spieler (siehe [Schreibzugriffe auf Parameter](/avatars/parameter-setters)). Bei allen anderen Animatoren, einschließlich der Avatare anderer Spieler auf dem lokalen Client, werden die Werte direkt geschrieben, wobei durch Animationskurven gesteuerte Float- und Int-Parameter unverändert bleiben. Die Komponente wird auf jedem Client ausgeführt, auf dem der Inhalt vorhanden ist, sodass jede Kopie ihre eigenen Animatoren steuert.
 
-## Verwandte Themen
+## Verwandte Themen [#related]
 
 Siehe [CVR Parameter Stream](cvr-parameter-stream) und [CVR Texture Property Parser](cvr-texture-property-parser).

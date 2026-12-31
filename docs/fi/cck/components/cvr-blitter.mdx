@@ -11,7 +11,7 @@ CVR Blitter piirtää tekstuurin `originTexture` materiaalin `blitMaterial` avul
 
 [CVR Blitter Controller](cvr-blitter-controller) tai [CVR Render Controller](cvr-render-controller) voi suorittaa komponentin muiden CVR Blitter -komponenttien kanssa määrätyssä järjestyksessä. Jokainen ladattu avatarin tai propin kopio saa omat instanssinsa piirtämiseen käytettävästä materiaalista ja renderöintitekstuureista. Näin kahden pelaajan sama avatar tai kaksi saman propin kopiota eivät piirrä samaan tekstuuriin.
 
-## Kentät
+## Kentät [#fields]
 
 | Kenttä | Tyyppi | Kuvaus |
 |------------------------|-------------------|-------------|
@@ -22,24 +22,24 @@ CVR Blitter piirtää tekstuurin `originTexture` materiaalin `blitMaterial` avul
 | `destinationTextures` | `RenderTexture[]` | Usean kohteen tilan kohdetekstuurit. Komponentti poistaa taulukon tyhjät kohdat käynnistyessään. |
 | `_MultiTargetBlitMode` | `bool` | Ottaa käyttöön useaan kohteeseen piirtävän GL-renderöintivaiheen. |
 
-## Toiminta
+## Toiminta [#behaviour]
 
 Piirto ohitetaan, jos komponentti on poissa käytöstä, sen GameObject ei ole aktiivinen tai jompikumpi kentistä `originTexture` ja `blitMaterial` on asettamatta.
 
-### Yhden kohteen tila (oletus)
+### Yhden kohteen tila (oletus) [#single-target-mode-default]
 
 Jos `destinationTexture` on asettamatta, komponentti kutsuu metodia `Graphics.Blit(originTexture, blitMaterial)`, joka piirtää nykyiseen renderöintikohteeseen. Muussa tapauksessa komponentti piirtää tekstuurin `originTexture` tekstuuriin `destinationTexture` materiaalin `blitMaterial` avulla. Jos lähde ja kohde ovat sama tekstuuri, komponentti piirtää ensin väliaikaiseen tekstuuriin ja kopioi tuloksen takaisin.
 
-### Usean kohteen tila
+### Usean kohteen tila [#multi-target-mode]
 
 Ota `_MultiTargetBlitMode` käyttöön, kun useita renderöintitekstuureja pitää täyttää yhdessä renderöintivaiheessa. Peli piirtää joka ruudussa koko ruudun kattavan nelikulmion materiaalin `blitMaterial` ensimmäisessä renderöintivaiheessa kaikkiin taulukon `destinationTextures` tekstuureihin kerralla. Käytössä on ensimmäisen tekstuurin syvyyspuskuri. Kirjoita fragmenttivarjostin niin, että se palauttaa yhden värin kutakin tekstuuria kohti. `SV_Target0` vastaa ensimmäistä tekstuuria, `SV_Target1` toista ja niin edelleen. Kentät `clearEveryFrame` ja `destinationTexture` ohitetaan tässä tilassa, mutta piirtäminen edellyttää tässäkin tilassa kentän `originTexture` asettamista. Aseta luettava tekstuuri itse materiaalin ominaisuuteen `_MainTex`, sillä peli ei vaihda siihen automaattisesti tekstuuria `originTexture`.
 
-## Suoritusjärjestys
+## Suoritusjärjestys [#execution-order]
 
 Itsenäinen CVR Blitter toimii kerran ruudussa juuri ennen pääkameran renderöintiä. Kun komponentti lisätään [CVR Blitter Controller](cvr-blitter-controller) -ohjaimen listalle, sen itsenäinen toiminta loppuu ja ohjain suorittaa sen listan mukaisessa järjestyksessä.
 
 Jos pelaajan sisältösuodatin estää kamerat kyseisessä avatarissa tai propissa, peli poistaa komponentin kyseisen pelaajan peliasiakkaassa.
 
-## Aiheesta lisää
+## Aiheesta lisää [#related]
 
 Katso [CVR Blitter Controller](cvr-blitter-controller), [CVR Render Controller](cvr-render-controller), [CVR Custom Render Texture Updater](cvr-custom-render-texture-updater) ja [CVR Global Shader Updater](cvr-global-shader-updater).

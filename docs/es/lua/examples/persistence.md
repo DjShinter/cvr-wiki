@@ -9,11 +9,11 @@ Este ejemplo contiene la parte dedicada al guardado y la carga de datos de un sc
 
 Los datos se guardan en el equipo de cada jugador y se organizan por jugador y por mundo. Así, cada jugador dispone de su propia partida guardada y puede eliminarla o modificarla.
 
-## Configuración
+## Configuración [#setup]
 
 Se añade un `CVR Lua ClientBehaviour` a cualquier GameObject del mundo, se crea un CVR Lua Script con el código siguiente y se arrastra al campo Script Asset. El script no requiere ningún objeto en Bound Objects.
 
-## Guardado y carga
+## Guardado y carga [#saving-and-loading]
 
 ```lua
 -- A world script. Persistence also works on avatars and props, but only the
@@ -88,7 +88,7 @@ function Start()
 end
 ```
 
-## Funcionamiento
+## Funcionamiento [#how-it-works]
 
 No existe una función de guardado que el script deba llamar. `Set*` modifica el almacén en memoria y el juego escribe los almacenes modificados en disco automáticamente, como máximo una vez cada 30 segundos y también al descargar el mundo. `SetTable` guarda una copia de `PLAYERS`, por lo que es necesario volver a llamar a `SaveGame()` cada vez que se modifica la tabla.
 
@@ -96,11 +96,11 @@ Si falta la clave `version`, todavía no hay datos guardados, ya que un almacén
 
 `SetTable` descarta los valores que no puede almacenar, como las funciones y los valores userdata, de modo que `PLAYERS` solo debe contener números, cadenas, booleanos y tablas.
 
-## Prueba
+## Prueba [#test-it]
 
 Al entrar al mundo, la consola de Lua del menú principal muestra la ruta y el tamaño de ambos almacenes. La primera visita crea la partida guardada. Al salir del mundo, el juego escribe los datos en disco. Al volver a entrar, el script encuentra la versión y carga `PLAYERS` sin volver a crearlo. Se puede abrir `public.json` en la ruta indicada para consultar los ajustes en texto plano. Para repetir la prueba de la primera visita, se elimina la carpeta del mundo en esa misma ubicación con el juego cerrado.
 
-## Lectura del almacén público de otro recurso
+## Lectura del almacén público de otro recurso [#reading-another-assets-public-bin]
 
 También se puede leer el almacén público de otro contenido, aunque el acceso es de solo lectura. Las condiciones se detallan en [Almacén público de solo lectura](../api/storage#read-only-public-bin).
 

@@ -11,7 +11,7 @@ Alle propper har en CVR Spawnable-komponent på rotobjektet. Den angir hvor høy
 
 Merket kan virke underlig for en propkomponent. Komponenten på rotobjektet beskriver selve innholdet, og spillet beholder den alltid. Tillatelseslisten gjelder bare ekstra `CVRSpawnable`-komponenter, som er tillatt i verdener (innebygde propper) og fjernes fra alt annet innhold. Når du legger til komponenten, legges det også til en [CVR Asset Info](cvr-asset-info) av typen `Spawnable` hvis objektet mangler en.
 
-## Felt
+## Felt [#fields]
 
 | Navn | Type | Standardverdi | Beskrivelse |
 |---|---|---|---|
@@ -23,7 +23,7 @@ Merket kan virke underlig for en propkomponent. Komponenten på rotobjektet besk
 | `spawnableType` | `SpawnableType` | `StandaloneSpawnable` | Skjult. `StandaloneSpawnable` (`0`) eller `WorldSpawnable` (`1`) for en prop som er bygd inn i en verden. |
 | `preGeneratedInstanceId` | `string` | tom | Skjult. Fast instans-ID for innebygde propper i verdener. |
 
-## Synkroniseringsbudsjett
+## Synkroniseringsbudsjett [#sync-budget]
 
 CCK tillater totalt 40 synkroniserte verdier i Inspector. En synkronisert verdi teller som 1, og hver synkroniserte akse i en delsynkronisering teller som `precision / 4`, det vil si 1 for `Full`, 0,5 for `Half` og 0,25 for `Quarter`. Summen for delsynkroniseringene rundes opp, og knappene for å legge til oppføringer forsvinner når totalsummen overstiger 39. Lavere presisjon på en delsynkronisering gir dermed plass til flere akser innenfor samme budsjett.
 
@@ -31,7 +31,7 @@ Spillet håndhever det samme budsjettet i byte, med 160 byte per prop. En synkro
 
 Hvis en liste har mer enn 160 oppføringer, forkaster spillet hele listen ved innlasting av proppen, med logglinjen `A spawnable carries <n> sync values, more than the 160 that can sync. All of them were dropped` (eller tilsvarende for delsynkroniseringer). En delsynkronisering med ugyldig presisjon synkroniseres ikke, og loggen oppgir presisjonen.
 
-## Synkroniserte verdier
+## Synkroniserte verdier [#sync-values]
 
 Hver oppføring i `syncValues` er av typen `CVRSpawnableValue`.
 
@@ -60,7 +60,7 @@ Tidskildene og `Spawner*`-kildene beregnes bare hos spilleren som satte ut propp
 
 Synkroniserte verdier endres på klienten der endringen skjer (via en utløser, et interaktivt objekt, en parameterstrøm, en av kildene ovenfor eller et Lua-skript). Synkroniseringen av proppen sender den nye verdien videre til alle andre. Mens en annen spillers klient endrer samme verdi, forkaster klienten din egne automatiske endringer av verdien (fra utløsere, parameterstrømmer, kildene ovenfor, Lua og handlinger på interaktive objekter som ikke kjøres som følge av dine egne inndata) og følger endringene fra den andre klienten.
 
-## Delsynkroniseringer
+## Delsynkroniseringer [#sub-syncs]
 
 Hver oppføring i `subSyncs` er av typen `CVRSpawnableSubSync`.
 
@@ -75,15 +75,15 @@ Når proppen er valgt, viser gizmoen grensen for hver delsynkronisering med redu
 
 Posisjonen og rotasjonen til proppens rotobjekt synkroniseres alltid. Hvem som holder et objekt med [CVR Pickup Object](cvr-pickup-object) eller [CVR Attachment](cvr-attachment), synkroniseres bare når komponenten ligger på rotobjektet eller på et objekt med delsynkronisering.
 
-## Innlasting av proppen
+## Innlasting av proppen [#when-the-prop-loads]
 
 Spillet legger til en [CVR Shared Physics Controller](cvr-shared-physics-controller) hvis en slik komponent mangler, setter alle synkroniserte verdier til deres `startValue`, finner CVR Pickup Object på rotobjektet og CVR Attachment-komponentene under det. Deretter overtar proppen tilstanden den allerede har i instansen.
 
-## Sletting av proppen
+## Sletting av proppen [#deleting-the-prop]
 
 En animasjonshendelse med funksjonsnavnet `DestroyProp` eller `DestroyThis` på en Animator-komponent på proppens rotobjekt sletter proppen. Hvis du satte den ut, slettes den for alle. På andre spilleres klienter skjules den bare for den aktuelle spilleren. Propper som er en del av en verden, kan ikke slettes på denne måten.
 
-## Skripting
+## Skripting [#scripting]
 
 Lua-skript i skriptbuilden kan bruke disse medlemmene.
 
@@ -101,6 +101,6 @@ Lua-skript i skriptbuilden kan bruke disse medlemmene.
 
 WASM API-et mangler en klasse for CVR Spawnable, så skript kan ikke lese eller sette de synkroniserte verdiene direkte. Et propskript kan lese en synkronisert verdi fra Animator-parameteren den skrives til, med `Animator.GetFloat` (`GetBool` eller `GetInteger` for de respektive parametertypene). `Prop.GetCurrentProp().Destroy()` sletter proppen etter samme regler som `Delete()`. I et propskript kan bare kopien hos spilleren som satte ut proppen, kalle metoden. I alle andre kopier kaster kallet et unntak, og spilloggen oppgir `WasmAccessDeniedException` (se [CVR API](/wasm/api/cvr-bindings#prop)). Send tilstanden som skriptet bestemmer, med `Networking.SendMessage` (se [Propskripting](/wasm/prop-scripting#syncing-state-and-late-joiners)).
 
-## Relatert
+## Relatert [#related]
 
 Se [CVR Asset Info](cvr-asset-info), [CVR Spawnable Trigger](cvr-spawnable-trigger), [CVR Pickup Object](cvr-pickup-object) og [Spawnable Pickup Marker](spawnable-pickup-marker).

@@ -8,7 +8,7 @@ sourceHash: "27b7f819629b"
 
 Binubuo ng dalawang magkaugnay na script ang karerang ito sa world na may mga lap. May `Checkpoint` sa trigger volume ng bawat checkpoint na nag-uulat ng pagdaan ng lokal na manlalaro. Isang `RaceController` ang sumusuri sa pagkakasunod-sunod, nagbibilang ng mga lap, sumusukat sa tagal ng bawat lap at nag-a-update ng TextMeshPro HUD. Ipinapakita ng halimbawa ang pagtukoy sa mga manlalarong nasa trigger at ang pagtawag ng isang script sa isa pang script.
 
-## Pag-set up ng scene
+## Pag-set up ng scene [#scene-setup]
 
 1. Gumawa ng GameObject na `Race` sa world at idagdag dito ang `RaceController`.
 2. Gumawa ng tig-isang child na GameObject para sa bawat checkpoint, halimbawa `Checkpoint_Start`, `Checkpoint_1`, `Checkpoint_2`. Sa bawat isa, magdagdag ng `BoxCollider` (o ibang collider) na naka-check ang Is Trigger. Itakda ang sukat upang madaanan ito ng manlalaro, saka idagdag ang component na `Checkpoint`. Kailangang nasa iisang GameObject ang collider at ang `Checkpoint`.
@@ -16,7 +16,7 @@ Binubuo ng dalawang magkaugnay na script ang karerang ito sa world na may mga la
 4. Magdagdag malapit sa track ng `Canvas` na nasa world space na may mga label na `TextMeshProUGUI` para sa lap, oras at pinakamabilis na lap, pati ng opsyonal na linya ng status. I-drag ang mga ito sa `Lap Label`, `Time Label`, `Best Label` at `Status Label` ng `RaceController`.
 5. Punan ang `Ordered Checkpoints` sa pamamagitan ng pag-drag sa mga component ng checkpoint ayon sa pagkakasunod-sunod sa karera, simula sa start at finish line, at itakda ang `Total Laps` (default na value na `3`).
 
-## Checkpoint
+## Checkpoint [#checkpoint]
 
 Para sa world ang script na ito.
 
@@ -46,7 +46,7 @@ Sa WASM script, hindi kailanman natatanggap ng `OnTriggerEnter(Collider)` ng Uni
 
 Ordinaryong tawag sa C# ang `raceController.ReportCheckpoint(index)`. Binubuo sa iisang module ang lahat ng script sa isang world, kaya puwedeng maglaman ang mga field ng reference sa ibang script at direktang tawagin ang mga method ng mga ito.
 
-## RaceController
+## RaceController [#racecontroller]
 
 Para sa world ang script na ito.
 
@@ -221,7 +221,7 @@ Maaari ring i-download ang dalawang script mula sa [/assets/examples/04_Checkpoi
 
 Isinusulat lamang muli ng `Update` ang label ng oras kapag nagbago ang ipinapakitang oras hanggang sa ikalawang decimal na puwesto, kaya nababawasan ang pagsusulat ng text.
 
-## State machine
+## State machine [#the-state-machine]
 
 ```mermaid
 stateDiagram-v2
@@ -243,21 +243,21 @@ stateDiagram-v2
 
 Kapag mali ang pagkakasunod-sunod ng pagdaan, may lalabas na mensahe sa status (`"Missed checkpoint N -- go back!"`) pero hindi mare-reset ang lap. Para sa mas mahigpit na mga patakaran, baguhin ang `ReportCheckpoint` upang i-reset ang lap o ituring na hindi valid ang oras nito.
 
-## Dahilan ng lokal na karera sa bawat client
+## Dahilan ng lokal na karera sa bawat client [#why-this-is-client-local]
 
 Nagpapatakbo ang bawat client ng sariling kopya ng dalawang script, nag-uulat lamang ng pagdaan ng sariling manlalaro at gumagamit ng sariling timer ng karera. Sadyang walang sini-sync na data. Ang sariling client lamang ng manlalaro ang tiyak na nakakaalam kung kailan ito dumaan sa checkpoint, kaya walang kailangang lutasin na problema sa pagkakasunod-sunod o awtoridad.
 
 Para sa leaderboard na makikita ng lahat, magpadala ng mensaheng nagsasabing katatapos lang ng karera gamit ang `Networking.SendMessage` at `SendType.Reliable` sa huling lap. Tipunin ang mga mensahe sa bawat client at ipakita ang mga ito sa isa pang label. Tinatalakay sa [Networking](../networking.md) ang pagpapadala at pagtanggap ng mensahe at may maikling halimbawa sa [06: Counter na naka-sync sa network](06-networked-counter.md).
 
-## Mga sinusuportahang uri ng content
+## Mga sinusuportahang uri ng content [#where-it-works]
 
 Para sa world ang karerang ito. Gumagana rin ang mga trigger event sa prop, pero sa loob lamang ng sariling content puwedeng magsulat sa mga label ng HUD. Sa manlalaro lamang ng lokal na client may epekto ang mga pagbabago gamit ang `LocalPlayer.CharacterController`, gaya ng countdown na nasa ibaba.
 
-## Pagsubok sa script
+## Pagsubok sa script [#test-it]
 
 Gamitin ang Build & Test sa builder ng CCK. Sa laro, dumaan sa start line. Magiging `Lap 1 / 3` ang label ng lap at magsisimula ang timer. Dumaan sa mga checkpoint sa tamang pagkakasunod-sunod at bumalik sa start line upang makumpleto ang isang lap. Sadyang laktawan ang isang checkpoint upang makita ang mensaheng "Missed checkpoint". Kung walang nangyayari, suriin kung naka-check ang Is Trigger ng collider ng bawat checkpoint at kung nasa iisang GameObject ito at ang `Checkpoint` nito. Suriin din kung may mga exception sa log ng laro ([Mga log ng laro](/logs/)).
 
-## Mga opsyon sa pagpapalawak ng halimbawa
+## Mga opsyon sa pagpapalawak ng halimbawa [#extending-it]
 
 | Dagdag na feature | Paraan |
 | --- | --- |

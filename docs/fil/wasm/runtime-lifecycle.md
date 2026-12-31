@@ -8,7 +8,7 @@ sourceHash: "1db24a98b7f5"
 
 Sinusunod ng WASM script ang karaniwang pagkakasunod-sunod sa Unity (`Awake`, `OnEnable`, `Start`, pagkatapos ay mga event sa bawat frame), na may ilang hakbang muna para ilapat ang mga value sa Inspector. Tumatakbo ang mga script ng world sa bawat client. Ang mga script ng avatar at prop ay tumatakbo lamang sa mga client kung saan pinapayagan ang mga ito ng content filter na Scripts. Saklaw ng pahinang ito ang lifecycle ng script mula sa pag-load hanggang sa pagtanggal nito, pati ang paraan ng pagsubok.
 
-## Pagsisimula ng mga script
+## Pagsisimula ng mga script [#when-your-scripts-start]
 
 | Content | Kailan nagsisimula ang module |
 | --- | --- |
@@ -57,7 +57,7 @@ public partial class LifecycleLogger : WasmBehaviour
 }
 ```
 
-## Mga event sa bawat frame
+## Mga event sa bawat frame [#every-frame]
 
 Natatanggap ng bawat naka-enable na script sa isang active na object ang mga event sa bawat frame na may depinisyon sa script.
 
@@ -75,7 +75,7 @@ Dumarating sa pagitan ng mga ito ang mga event sa laro gaya ng `OnPlayerJoined`,
 
 Walang takdang pagkakasunod-sunod ang pagpapatakbo ng mga script sa loob ng iisang event. Nako-compile ang `[DefaultExecutionOrder]` pero wala itong epekto sa kasalukuyang CCK (tingnan ang [Pagkakasunod ng pagpapatakbo](events.md#execution-order)).
 
-## Mga client na nagpapatakbo ng code
+## Mga client na nagpapatakbo ng code [#who-runs-your-code]
 
 Nilo-load ng bawat client sa instance ang world at lahat ng prop at avatar na hindi bina-block ng mga filter ng manlalaro nito. Tumatakbo ang mga script ng world sa bawat client. Tumatakbo lamang ang mga script ng avatar at prop kung pinapayagan ng content filter na Scripts ng manlalaro. Hiwalay na itinatakda ito para sa mga avatar at para sa mga prop sa Content Filters tab ng Settings. Bilang default, pinapayagan nitong tumakbo ang mga script ng sariling avatar at mga prop ng manlalaro, pati ng mga avatar at prop ng mga kaibigan nito, kaya walang kopya ng script ang manlalarong hindi kaibigan ng gumagamit ng avatar o ng nag-spawn ng prop. Kapag ginamit ng manlalaro ang Force Show sa isang avatar sa self moderation, tatakbo sa client nito ang mga script ng avatar anuman ang setting ng filter. Walang ganitong epekto kapag ginamit ang Force Show sa isang prop. Hindi kailanman sinasala ang mga world.
 
@@ -93,13 +93,13 @@ Para sa prop, hayaang ang kopya sa client ng nag-spawn ang magpasya at magpaalam
 
 Muling nilo-load mula sa simula ang content para sa manlalarong sumali kalaunan. Nagsisimula ang kopya nito sa hakbang 1 sa itaas gamit ang mga value sa Inspector, at hindi ang kasalukuyang state ng ibang client, kaya hayaang humingi ang mga bagong dating ng kasalukuyang state sa may awtoridad. Sa world, nangyayari rin ang `OnPlayerJoined` para sa bawat manlalarong nasa instance na, dahil nilo-load ng client ang world bago ito kumonekta sa instance. Nilo-load ang prop o avatar kapag naroon na ang mga manlalarong iyon, kaya hindi nito matatanggap ang `OnPlayerJoined` para sa kanila. Buuin ang unang listahan ng mga manlalaro mula sa `Player.GetAllPlayers()` sa `Start`. Sa parehong sitwasyon, laktawan ang mga manlalarong nasa listahan na.
 
-## Mga script na ginagawa sa runtime
+## Mga script na ginagawa sa runtime [#scripts-created-while-running]
 
 Maaaring kumopya ng mga object ang script ng world gamit ang `Instantiate`. Ginagawa ang bawat script sa kopya at inilalapat dito ang mga value sa Inspector na na-save sa build, sa halip na ang kasalukuyang mga value ng field ng orihinal. Pagkatapos ay tumatakbo ang `Awake`, `OnEnable` at `Start` gaya ng sa ibang script. Ang orihinal ay dapat na object sa content, at hindi prefab asset mula sa project.
 
 Naglalabas ng exception ang `gameObject.AddComponent<MyScript>()` na gumagamit ng sariling script class sa mga script ng world at prop sa kasalukuyang build ng laro (gumagana lamang ito sa test mode ng CCK sa editor). Ikabit ang script sa object sa Unity habang naka-disable ang component nito, at i-enable ito kapag kailangan. Tatakbo ang `OnEnable` sa puntong iyon, at ang `Start` bago ang susunod na `Update` nito.
 
-## Paghinto ng mga script
+## Paghinto ng mga script [#when-scripts-stop]
 
 Tinatawag ng `SetActive(false)` sa isang object o `enabled = false` sa isang script ang `OnDisable`, at humihinto ang mga event sa bawat frame para sa script hanggang sa ma-enable ito muli. Sa pagtatapos ng frame, tinatawag ng `Destroy` sa isang object sa content (sa mga script ng world at prop) ang `OnDisable` at `OnDestroy` sa mga script ng object.
 
@@ -115,7 +115,7 @@ Sinisira ng Unity ang mga object ng content, at inaalis ng laro ang module sa pa
 
 Kapag inalis sa memory ang world, nire-reset din ng laro ang mga global na setting na maaaring binago ng mga script ng world, gaya ng `Time.timeScale`, gravity, mga setting ng shadow, mga global na value ng shader at data ng NavMesh (tingnan ang [Mga limitasyon](limits.md#guards)). Kapag nilo-load muli ang world, nagsisimula ang module nito sa hakbang 1 gamit ang mga value sa Inspector, gaya ng unang pag-load. Nananatili sa pagitan ng mga pagbisita ang mga pagpiling ginawa ng manlalaro sa prompt para sa mga pahintulot sa world (tingnan ang [Mga pahintulot sa world](world-permissions.md)).
 
-## Pagsubok sa lifecycle
+## Pagsubok sa lifecycle [#testing-the-lifecycle]
 
 Gamitin ang Build & Test sa control panel ng CCK para i-build ang world o avatar at i-load ito sa ChilloutVR sa lokal na client, kung saan tatakbo ito ayon sa aktuwal na mga tuntunin ng laro. Sa kasalukuyang build ng laro, hindi nag-spawn ng prop ang Build & Test, kaya i-upload at i-spawn ang prop para masubukan ang script nito. Pinapatakbo rin ng test mode ng CCK sa Unity Editor ang mga script. Sa Builder tab ng control panel ng CCK, i-click ang maliit na button na may arrow sa kanan ng Selected Content dropdown at piliin ang Test in PlayMode. Piliin ang Exit PlayMode sa parehong menu para huminto. Lumalabas sa Unity Console ang output ng `Debug.Log` ng mga script, pero tumatakbo roon ang bawat script bilang may-ari na may buong access, kaya hindi lumalabas sa editor ang access error o exception na inilalabas ng avatar script sa laro.
 
@@ -123,6 +123,6 @@ Sa lokal na client lamang umiiral ang content na ginawa gamit ang Build & Test. 
 
 Kunin ang log ng laro bago muling buksan ang laro, dahil pinapalitan ito sa bawat pagbukas. Ipinaliliwanag sa [Mga error ng compiler at pag-debug](errors-and-debugging.md) kung saan ito makikita at kung anong mga linya ang hahanapin.
 
-## Mga kaugnay na pahina
+## Mga kaugnay na pahina [#related]
 
 Nasa [Mga Event](events.md) ang bawat event at ang signature nito. Tinatalakay sa [Pagpapatakbo ng mga script](architecture.md) kung ano ang pinagsasaluhan ng mga script at kung ano ang nangyayari sa mga exception, sa [Serialization](serialization.md) kung aling mga value sa Inspector ang napupunta sa mga field, at sa [Networking](networking.md) kung paano mapananatiling magkaka-sync ang mga client.

@@ -8,7 +8,7 @@ sourceHash: "6c3a99053c37"
 
 Ein Weltskript kann beim Spieler optionale Berechtigungen anfordern, um die echten Benutzer-IDs der Spieler abzurufen, Dateispeicher mit einem Speicherkontingent zu nutzen oder Dateien zu lesen, die der Spieler im Speicherordner der Welt abgelegt hat. Die Anfrage erfolgt über `WorldPermissions.Request`. Der Spieler trifft seine Entscheidung auf einer Seite im Quick Menu, und das Skript erhält die Antwort über `OnWorldPermissionsChanged`. Nur Weltskripte können diese Berechtigungen anfordern. Die Welt sollte auch dann weiter funktionieren, wenn der Spieler die Freigabe verweigert.
 
-## Verfügbare Berechtigungen
+## Verfügbare Berechtigungen [#what-each-permission-unlocks]
 
 Die Berechtigungen sind Felder der Klasse `WasmScripting.WorldPermissions`. Die angegebenen Standardwerte gelten unmittelbar nach `new WorldPermissions()`, bevor Felder gesetzt werden.
 
@@ -23,7 +23,7 @@ Die Berechtigungen sind Felder der Klasse `WasmScripting.WorldPermissions`. Die 
 
 Die Freigabe der Benutzer-ID gilt über das Weltskript hinaus. `Player.GetUserId()` berücksichtigt die Auswahl für die aktuell besuchte Welt. Sobald die Freigabe erteilt wurde, erhält auch ein Prop auf demselben Client die echten IDs.
 
-## Berechtigungsanfrage
+## Berechtigungsanfrage [#asking]
 
 ```csharp
 public static void Request(WorldPermissions permissions);
@@ -94,7 +94,7 @@ public partial class AskOnce : WasmBehaviour
 }
 ```
 
-## Anzeige für den Spieler
+## Anzeige für den Spieler [#what-the-player-sees]
 
 Eine Anfrage öffnet das Quick Menu mit einem Dialog mit dem Titel „World Requesting Permissions“ und dem Text „This World is requesting certain permissions to function fully. Would you like to review and approve the requested permissions?“ Der Dialog enthält die beiden Schaltflächen Review und Ignore.
 
@@ -112,7 +112,7 @@ Ignore schließt das Menü. Die Auswahl wird nicht gespeichert und das Skript er
 
 Die Schalter sind entsprechend der Anfrage vorbelegt. Vor dem Betätigen von Apply kann der Spieler jedoch jeden Schalter umlegen und den Schieberegler in beide Richtungen verschieben. Die Antwort kann folglich alle Berechtigungen, nur einen Teil davon (etwa Dateispeicher ohne Read User Files oder ein geringeres Kontingent als angefordert) oder gar keine umfassen. Das Skript muss alle Fälle berücksichtigen.
 
-## Empfang der Antwort im Skript
+## Empfang der Antwort im Skript [#when-your-script-learns-the-answer]
 
 Das Ereignis lässt sich in einer der beiden folgenden Formen auf einem beliebigen `WasmBehaviour` in der Welt definieren.
 
@@ -127,17 +127,17 @@ Innerhalb des Ereignisses gilt für `FileStorage` bereits die neue Auswahl, soda
 
 Ausnahmen sollten innerhalb dieses Ereignisses abgefangen werden. Bei den meisten Ereignissen fängt das Spiel Ausnahmen ab, die aus dem Skript nach außen gelangen, und protokolliert sie. Hier bricht jedoch der Ereignisaufruf beim betroffenen Skript ab. Skripte, die noch nicht an der Reihe waren, erhalten das Ereignis nicht (`WorldPermissions.CurrentPermissions` enthält bereits die neue Auswahl). Im Log erscheint eine `TrapException` ohne die ursprüngliche Ausnahme oder deren Meldung. Die Skripte laufen weiter und erhalten spätere Ereignisse. Tritt der Fehler jedoch nach dem Betätigen von Apply auf, verwendet `Player.GetUserId()` weiterhin die vorherige Auswahl, bis die Welt erneut geladen wird.
 
-## Nachträgliches Ändern oder Widerrufen der Auswahl
+## Nachträgliches Ändern oder Widerrufen der Auswahl [#changing-or-revoking-a-choice-later]
 
 Der Spieler kann seine Antwort jederzeit ändern. Dazu wird im Hauptmenü die Detailseite der Welt geöffnet und Permissions ausgewählt. Es öffnet sich dieselbe Seite mit der gespeicherten Auswahl. Sobald etwas geändert wurde, lässt sich Apply betätigen. Befindet sich der Spieler gerade in dieser Welt, erhält das Skript sofort `OnWorldPermissionsChanged`.
 
 Auf diese Weise lassen sich auch Berechtigungen entziehen. Wird File Storage deaktiviert, lösen ab diesem Zeitpunkt alle Aufrufe von `FileStorage` wieder eine Ausnahme aus. Das Skript sollte deshalb bereits im Ereignis das Speichern einstellen, bevor der nächste Speichervorgang fehlschlägt.
 
-## Props und Avatare
+## Props und Avatare [#props-and-avatars]
 
 Die API ist auch in Props und Avataren vorhanden, bietet dort aber keine Möglichkeit zur Freigabe. `Request` lässt sich kompilieren und kehrt ohne Abfrage oder Ausnahme zurück. Ein Prop erhält nie `OnWorldPermissionsChanged`, sodass `CurrentPermissions` die Standardwerte der Klasse behält. Dasselbe gilt für Kopien eines Avatars auf den Clients anderer Spieler. Auf dem Client des Avatarträgers stellt der aktuelle Spiel-Build dem Avatar das Ereignis `OnWorldPermissionsChanged` der Welt zu, sodass `CurrentPermissions` dort die Auswahl für die Welt widerspiegelt. Der Avatar kann trotzdem weder Berechtigungen anfordern noch `FileStorage` nutzen. Wird Code für mehrere Inhaltstypen verwendet, lässt sich der für Weltberechtigungen zuständige Abschnitt mit `#if CVR_SCRIPTING_CONTEXT_WORLD` umschließen.
 
-## Tests
+## Tests [#testing]
 
 Das Spiel speichert die Antwort in `WasmPermissions.json` im Ordner der Welt, neben dem vom Dateispeicher genutzten Ordner `LocalStorage`.
 
@@ -155,7 +155,7 @@ Die Welt-ID steht unter dem Titel der Berechtigungsseite. Bei Build & Test wird 
 
 Die vom Ereignis gelieferten Werte sollten beispielsweise mit `Debug.Log("[Save] storage=" + p.FileStorageApiAllowed + " raw=" + p.FileStorageReadRawFiles + " limit=" + p.FileStorageStorageLimit)` protokolliert werden, da das Spiel selbst keine Einträge zur Berechtigungsabfrage ins Log schreibt. Unter [Compilerfehler und Debugging](errors-and-debugging.md#where-the-log-is) ist der Speicherort des Logs beschrieben.
 
-## Vollständiges Beispiel
+## Vollständiges Beispiel [#complete-example]
 
 Dieses Weltskript speichert die Musiklautstärke für spätere Besuche. Auch ohne Dateispeicher funktioniert die Lautstärkeregelung. Die Lautstärke wird dann beim nächsten Besuch zurückgesetzt, und ein Textfeld erläutert dem Spieler den Grund dafür. Ist der Dateispeicher freigegeben, Read User Files jedoch deaktiviert, kann das Skript im aktuellen Spiel-Build eine vorhandene Speicherdatei aktualisieren, aber keine neue anlegen. Auch darauf weist der Text hin. Ein vor der Freigabe des Dateispeichers eingestellter Wert bleibt erhalten und wird gespeichert, sobald der Dateispeicher freigegeben wird. Ein fehlgeschlagener Schreibvorgang (etwa wegen eines zu kleinen Kontingents oder eines gerade erfolgten Widerrufs der Freigabe) wird protokolliert, ohne die Funktion des Schiebereglers zu beeinträchtigen.
 
@@ -294,6 +294,6 @@ public partial class MusicVolumeSave : WasmBehaviour
 
 Das Ereignis On Value Changed eines UI Sliders wird mit `SetVolume` verbunden. Im Inspector werden die Audioquelle für die Musik und ein Textfeld zugewiesen. Anschließend werden die obigen Testschritte durchgeführt. Bei jeder Antwort sollte der Schieberegler funktionsfähig bleiben. Nur bei vollständiger Freigabe sollte beim nächsten Besuch die Lautstärke wiederhergestellt werden.
 
-## Verwandte Themen
+## Verwandte Themen [#related]
 
 [Dateispeicher](file-storage.md) behandelt die durch diese Berechtigungen freigegebene API, das Speicherkontingent und die Besonderheiten des aktuellen Spiel-Builds. Unter [Berechtigungen](permissions.md) sind die Zugriffsprüfungen beschrieben, die für jedes Skript unabhängig von den erteilten Freigaben gelten. [Netzwerkfunktionen](networking.md) erfordern keine Weltberechtigungen.

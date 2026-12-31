@@ -12,7 +12,7 @@ Gun Controller gör ett partikelsystem till ett nätverkssynkroniserat vapen fö
 
 Gun Controller kan inte användas på props eller avatarer eftersom spelet tar bort komponenten från dem vid inläsning. För att skapa en prop som fungerar som vapen, lägg i stället till komponenterna [Damage](damage) och [CVR Damage Raycaster](cvr-damage-raycaster) på partikelsystemet.
 
-## Fält
+## Fält [#fields]
 
 | Namn | Typ | Standardvärde | Beskrivning |
 |------|-----|---------------|-------------|
@@ -31,7 +31,7 @@ Gun Controller kan inte användas på props eller avatarer eftersom spelet tar b
 
 Varje Gun Controller behöver ett eget `referenceID`. När ett vapen dupliceras i Unity eller placeras ut igen från samma prefab får det samma ID som originalet. På alla andra klienter går då bara ett av vapnen att identifiera, så skotten från båda spelas upp via det vapnet. Skotten visas på platsen där de avfyrades, men bara det ena vapnets Animator och ammunitionsräknare reagerar. Ljud vid avfyrningsförsök med tomt magasin och omladdning spelas också upp vid det vapnet. CCK:s byggkontroller varnar med "Some networked components have conflicting Network IDs.", och Auto Fix ger varje kopia ett nytt ID.
 
-### Eldlägen
+### Eldlägen [#firing-modes]
 
 | Värde | Beteende vid `ShootDown()` |
 |-------|----------------------------|
@@ -39,7 +39,7 @@ Varje Gun Controller behöver ett eget `referenceID`. När ett vapen dupliceras 
 | `HalfAuto` (1) | Avfyrar ett skott om tillräcklig tid har gått sedan föregående skott. Nästa skott kräver ett nytt anrop till `ShootDown()`. |
 | `FullAuto` (2) | Avfyrar ett skott med `1 / firingRate` sekunders mellanrum tills `ShootUp()` anropas eller magasinet är tomt. |
 
-### Träffdetektering
+### Träffdetektering [#hit-detection]
 
 Med `Particle` aktiverar spelet kollisioner på partikelsystemet, lägger till lager 8 bland dess kollisionslager och aktiverar kollisionsmeddelanden. Partiklar som träffar en spelare eller ett objekt med [Object Health](object-health) gör skada vid kollisionen.
 
@@ -47,7 +47,7 @@ Med `Raycast` skickar varje skott en stråle framåt från partikelsystemets tra
 
 I båda lägena tar vapnet över partikelemissionen. Partikelsystemets egen emission per tidsenhet och per avstånd samt partikelsalvor stängs av, och partiklar avges bara vid avfyrning. Vid varje skott avges lika många partiklar som det konstanta värdet i Rate over Time på partikelsystemet, avrundat nedåt till heltal och med minst en partikel. Ange därför `1` för en projektil per skott.
 
-## Metoder
+## Metoder [#methods]
 
 Metoderna ska bara anropas på klienten för den spelare som avfyrar vapnet. En vanlig konfiguration är en [CVR Interactable](cvr-interactable) på samma GameObject som vapnets [CVR Pickup Object](cvr-pickup-object). Utlösaren On Pickup Use Down får då en Method Call som anropar `ShootDown()` och On Pickup Use Up en som anropar `ShootUp()`. Behåll sändningsläget Local Not Networked för båda. Vapnet skickar självt varje skott, avfyrningsförsök med tomt magasin och omladdning till de andra spelarna. Om anropet i stället körs på alla klienter (med en Global Networked-utlösare eller en händelse som utlöses för alla) avfyrar och skickar varje klient ett eget skott. Alla ser då ett skott per spelare i instansen och magasinet töms lika många gånger snabbare.
 
@@ -64,7 +64,7 @@ Vid avfyrningsförsök med tomt magasin medan ingen omladdning pågår spelas et
 
 Ljud för skott, tomt magasin och omladdning spelas upp som världsljud. Varje klient spelar upp högst 50 engångsljud i världen samtidigt och kan utelämna ljud utöver den gränsen (se [Innehållsgränser](/cck/content-limits#one-shot-sounds)). Om Gun Controller förstörs stoppas dess ljud och en eventuell pågående omladdning avbryts.
 
-## Animator-parametrar
+## Animator-parametrar [#animator-parameters]
 
 Om GameObject där Gun Controller sitter har en `Animator` med en Animator Controller skriver spelet följande parametervärden till den. Namnen är skiftlägeskänsliga.
 
@@ -80,6 +80,6 @@ Om GameObject där Gun Controller sitter har en `Animator` med en Animator Contr
 
 Spelet sätter `fire` och `dryFire` till `true` utan att någonsin återställa dem till `false`. Använd därför parametrar av typen Trigger eller återställ dem i Animator. Annars förblir de `true` efter första skottet.
 
-## Vidare läsning
+## Vidare läsning [#related]
 
 [CVR Damage Raycaster](cvr-damage-raycaster) är ett enklare alternativ när det behövs en skadestråle per partikel och ingen logik för ammunition eller avfyrning.

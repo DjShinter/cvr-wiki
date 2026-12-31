@@ -8,7 +8,7 @@ sourceHash: "add4fa130a4f"
 
 [CVR Parameter Stream](/cck/components/cvr-parameter-stream) välittää pelistä ajantasaisia tietoja, kuten kellonajan, mikrofonin mykistystilan, verkkoviiveen tai Rigidbody-komponentin nopeuden, Animator-parametreihin ilman skriptausta. Tällä sivulla luetellaan kaikki parametrivirran tietolähteet, niiden CCK:n tallentamat numeeriset tunnisteet, luettavat arvot ja niiden vaihteluvälit sekä käsittelytavat. Komponentin omalla sivulla kuvataan kentät, päivityksen ehdot ja kunkin lähderyhmän tarvitsemat muut komponentit.
 
-## Parametrivirrat avatarissa
+## Parametrivirrat avatarissa [#streams-on-an-avatar]
 
 Avatarin parametrivirta toimii vain avatarin käyttäjän omassa kopiossa. Peli poistaa sen muiden pelaajien kopioista latauksen yhteydessä. Avatarilla Inspector-ikkunassa on kaksi lähtövaihtoehtoa.
 
@@ -23,14 +23,14 @@ Koska avatarin parametrivirta toimii vain käyttäjän peliasiakkaassa, paikalli
 
 Useimmat tietolähteet päivittyvät jokaisella ruudulla. CVR Variable Buffer -komponenttiin kirjoittavat merkinnät päivittyvät vain hitaalla päivitysvälillä, noin kaksi kertaa sekunnissa.
 
-## Aika
+## Aika [#time]
 
 | Tunniste | Nimi Inspector-ikkunassa | Arvo |
 |----|----------------|-------|
 | `0` | Time Seconds | Paikallinen kellonaika sekunteina vuorokauden alusta, millisekunnit murto-osana. |
 | `10` | Time Seconds Utc | Sama kellonaika UTC-ajassa. |
 
-## VR-lasit, peli-ikkunan kohdistus ja zoomaus
+## VR-lasit, peli-ikkunan kohdistus ja zoomaus [#headset-focus-and-zoom]
 
 | Tunniste | Nimi Inspector-ikkunassa | Arvo |
 |----|----------------|-------|
@@ -43,7 +43,7 @@ Useimmat tietolähteet päivittyvät jokaisella ruudulla. CVR Variable Buffer -k
 | `131` | Time Since Game Unfocused | Peli-ikkunan kohdistuksen menetyksestä kuluneet sekunnit, `0`, kun kohdistus on peli-ikkunassa. |
 | `132` | Time Since AFK | Poissaolotilan alkamisesta kuluneet sekunnit, `0`, kun pelaaja ei ole poissaolotilassa. |
 
-## Silmät ja huulisynkronointi
+## Silmät ja huulisynkronointi [#eyes-and-lip-sync]
 
 | Tunniste | Nimi Inspector-ikkunassa | Arvo |
 |----|----------------|-------|
@@ -52,7 +52,7 @@ Useimmat tietolähteet päivittyvät jokaisella ruudulla. CVR Variable Buffer -k
 | `100`, `110` | Eye Blinking Left, Right | Kyseisen silmän sulkeutumisaste välillä `0` ja `1`. |
 | `120` | Viseme Level | Pelaajan huulisynkronoinnin äänenvoimakkuus, sama arvo kuin ydinparametrissa `VisemeLoudness`. |
 
-## Avatar ja paikallinen pelaaja
+## Avatar ja paikallinen pelaaja [#avatar-and-local-player]
 
 | Tunniste | Nimi Inspector-ikkunassa | Arvo |
 |----|----------------|-------|
@@ -74,7 +74,7 @@ Useimmat tietolähteet päivittyvät jokaisella ruudulla. CVR Variable Buffer -k
 | `400` | Avatar Height | Avatarin katselupisteen (silmien) korkeus metreinä, skaalaus mukaan lukien. |
 | `401` | Avatar Upright | Pelaajan nykyinen katselukorkeus jaettuna seisten mitatulla korkeudella, välillä `0` ja `1`. Arvo pienenee pelaajan kyykistyessä, käydessä makuulle tai kallistuessa. |
 
-## Kädet ja ohjaussyötteet
+## Kädet ja ohjaussyötteet [#hands-and-input]
 
 | Tunniste | Nimi Inspector-ikkunassa | Arvo |
 |----|----------------|-------|
@@ -87,7 +87,7 @@ Useimmat tietolähteet päivittyvät jokaisella ruudulla. CVR Variable Buffer -k
 | `1120` | Input Jump | `1`, kun hyppypainiketta pidetään painettuna. |
 | `1150`, `1151` | Input Gesture Left, Right | Kyseisen käden ele, sama arvo kuin parametreissa `GestureLeft` ja `GestureRight` (katso [Käsieleet](/avatars/hand-gestures/)). |
 
-## Transform
+## Transform [#transform]
 
 Arvot luetaan CVR Parameter Stream -komponentin oman GameObjectin Transform-komponentista.
 
@@ -100,7 +100,7 @@ Arvot luetaan CVR Parameter Stream -komponentin oman GameObjectin Transform-komp
 | `530` ... `532` | Transform Local Rotation X, Y, Z | Euler-kulmat paikallisessa koordinaatistossa välillä `0` ja `360`. |
 | `533` ... `535` | Transform Local Scale X, Y, Z | Paikallinen skaala. |
 
-## Nestealueet
+## Nestealueet [#fluid-volumes]
 
 Avatarissa arvot luetaan avatarin käyttäjästä. Propissa ne luetaan parametrivirran GameObjectissa tai ylempänä samassa objektihierarkiassa olevasta [Physics Influencer](/cck/components/physics-influencer) -komponentista.
 
@@ -111,7 +111,7 @@ Avatarissa arvot luetaan avatarin käyttäjästä. Propissa ne luetaan parametri
 | `602` | Fluid Volume Time Since Entered | Nestealueelle saapumisesta kuluneet sekunnit. |
 | `603` | Fluid Volume Time Since Exit | Nestealueelta poistumisesta kuluneet sekunnit. |
 
-## Instanssi ja valikot
+## Instanssi ja valikot [#instance-and-menus]
 
 | Tunniste | Nimi Inspector-ikkunassa | Arvo |
 |----|----------------|-------|
@@ -124,7 +124,7 @@ Avatarissa arvot luetaan avatarin käyttäjästä. Propissa ne luetaan parametri
 | `3002` | Is Quick Menu Open | `1`, kun Quick Menu on auki. |
 | `10000` | ChatBox Is Typing | `1`, kun pelaajan kirjoittamisen ilmaisin näkyy. |
 
-## Fysiikka, ajoneuvot, taistelu ja navigointi
+## Fysiikka, ajoneuvot, taistelu ja navigointi [#physics-vehicles-combat-and-navigation]
 
 Kukin näistä lähteistä lukee tietoja parametrivirran GameObjectissa tai ylempänä samassa objektihierarkiassa olevasta komponentista. Ilman tarvittavaa komponenttia arvo pysyy arvossa `0`.
 
@@ -149,7 +149,7 @@ Kukin näistä lähteistä lukee tietoja parametrivirran GameObjectissa tai ylem
 | `1904` | NavMeshAgent/OffMeshLink Type | `NavMeshAgent` | Nykyisen linkin tyyppi, kun linkki on aktiivinen. |
 | `2000` | Leg/Is on ground | [CVR Leg](/cck/components/cvr-leg) | `1`, kun kyseinen jalka koskettaa maata. |
 
-## Omistaja, siemenluvut ja pelaajavärit
+## Omistaja, siemenluvut ja pelaajavärit [#owner-seeds-and-player-colours]
 
 Nämä lähteet toimivat avatareissa ja propeissa. Maailmassa arvoksi jää `0`. Omistaja on avatarin käyttäjä tai propin maailmaan tuonut pelaaja.
 
@@ -164,7 +164,7 @@ Nämä lähteet toimivat avatareissa ja propeissa. Maailmassa arvoksi jää `0`.
 
 CRC32 on kokonaisluku, jonka arvo on enintään noin 4,3 miljardia. Liukuluku pystyy esittämään kokonaisluvut tarkasti vain noin 16,7 miljoonaan asti, ja puolet CRC32-arvoista ei mahdu lainkaan Int-parametriin. Käytä siksi siemenlukujen kanssa alla kuvattua `Mod`-käsittelytapaa, joka laskee kokonaisluvuilla. Seed Owner yhdessä `Mod`-käsittelytavan ja vakioarvon `4` kanssa antaa kullekin pelaajalle pysyvän arvon väliltä `0` ja `3`. Jos omistaja ei ole instanssissa, lähteet palauttavat ChilloutVR:n oletusvärit.
 
-## Käsittelytavat
+## Käsittelytavat [#application-modes]
 
 Kukin merkintä yhdistää tietolähteen arvon vakioarvoon (Static Value) tai kohteen nykyiseen arvoon ennen kirjoitusta.
 

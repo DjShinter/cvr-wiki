@@ -9,7 +9,7 @@ CVR Audio Driver permite alternar entre varios clips desde un solo [AudioSource]
 
 <Badge text="Permitido en avatares, props y mundos" variant="success" />
 
-## Campos
+## Campos [#fields]
 
 | Nombre | Tipo | Valor predeterminado | Descripción |
 |------|------|---------|-------------|
@@ -18,7 +18,7 @@ CVR Audio Driver permite alternar entre varios clips desde un solo [AudioSource]
 | `selectedAudioClip` | `int` | `0` | Índice del clip seleccionado. Si una animación cambia el índice, el componente selecciona ese clip. En el editor ocurre lo mismo al cambiar el valor en el Inspector. |
 | `playOnSwitch` | `bool` | `true` | Reproduce el nuevo clip en cuanto cambia la selección. |
 
-## Métodos
+## Métodos [#methods]
 
 Se puede llamar a estos métodos desde eventos de Unity, como un botón de interfaz o una acción Method Call de [CVR Interactable](cvr-interactable), y desde Lua en la versión con soporte para scripts.
 
@@ -32,7 +32,7 @@ Se puede llamar a estos métodos desde eventos de Unity, como un botón de inter
 
 Ningún método selecciona un clip sin reproducirlo con la configuración predeterminada. Para hacerlo, se desactiva `playOnSwitch` en el Inspector. Así, `PlaySound(int index)` solo selecciona el clip y `PlaySound()` lo reproduce.
 
-## Eventos de animación
+## Eventos de animación [#animation-events]
 
 Los eventos de animación de un clip reproducido por un Animator del mismo GameObject admiten estos nombres de función. El juego elimina los eventos con cualquier otro nombre al cargar el contenido.
 
@@ -45,6 +45,6 @@ Los eventos de animación de un clip reproducido por un Animator del mismo GameO
 
 El componente funciona por separado en el cliente de cada jugador. Para que todos oigan el mismo clip, el índice debe depender de un valor compartido entre todos los jugadores, como un parámetro sincronizado del Animator. Si el filtro de contenido de un jugador elimina el audio del avatar o prop, el componente no tiene nada que reproducir en ese cliente.
 
-## Componentes relacionados
+## Componentes relacionados [#related]
 
 Véanse [CVR Audio Material Parser](cvr-audio-material-parser) y [CVR Particle Sound](cvr-particle-sound).

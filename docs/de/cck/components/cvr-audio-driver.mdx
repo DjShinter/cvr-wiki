@@ -9,7 +9,7 @@ Mit dem Audio Driver lässt sich auf einer einzelnen [Audio Source](https://docs
 
 <Badge text="Freigegeben für Avatare, Props und Welten" variant="success" />
 
-## Felder
+## Felder [#fields]
 
 | Name | Typ | Standardwert | Beschreibung |
 |------|------|---------|-------------|
@@ -18,7 +18,7 @@ Mit dem Audio Driver lässt sich auf einer einzelnen [Audio Source](https://docs
 | `selectedAudioClip` | `int` | `0` | Index des ausgewählten Clips. Ändert eine Animation den Index, wechselt die Komponente zum entsprechenden Clip. Im Editor erfolgt der Wechsel ebenso bei einer Änderung im Inspector. |
 | `playOnSwitch` | `bool` | `true` | Spielt den neuen Clip ab, sobald sich die Auswahl ändert. |
 
-## Methoden
+## Methoden [#methods]
 
 Die Methoden lassen sich über Unity-Ereignisse aufrufen, etwa über eine Schaltfläche der Benutzeroberfläche oder einen Method Call von [CVR Interactable](cvr-interactable), im Build mit Skripting-Unterstützung auch aus Lua.
 
@@ -32,7 +32,7 @@ Die Methoden lassen sich über Unity-Ereignisse aufrufen, etwa über eine Schalt
 
 Keine Methode ist ausschließlich zur Auswahl eines Clips ohne Wiedergabe vorgesehen. Dafür lässt sich `playOnSwitch` im Inspector deaktivieren. Anschließend wählt `PlaySound(int index)` den Clip nur aus und `PlaySound()` startet die Wiedergabe.
 
-## Animationsereignisse
+## Animationsereignisse [#animation-events]
 
 Animationsereignisse in einem Clip, den ein Animator am selben GameObject abspielt, können die folgenden Funktionsnamen verwenden. Ereignisse mit anderen Namen entfernt das Spiel beim Laden des Inhalts.
 
@@ -45,6 +45,6 @@ Animationsereignisse in einem Clip, den ein Animator am selben GameObject abspie
 
 Der Driver wird auf jedem Client separat ausgeführt. Sollen alle Spieler denselben Clip hören, muss die Quelle des Index allen Spielern denselben Wert liefern, beispielsweise über einen synchronisierten Animator-Parameter. Entfernt der Inhaltsfilter eines Spielers die Audioausgabe eines Avatars oder Props, kann der Driver dort nichts wiedergeben.
 
-## Verwandte Themen
+## Verwandte Themen [#related]
 
 Siehe [CVR Audio Material Parser](cvr-audio-material-parser) und [CVR Particle Sound](cvr-particle-sound).

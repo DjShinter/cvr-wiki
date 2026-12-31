@@ -11,7 +11,7 @@ En CVR Snapping Point-komponent trekker et objekt med [CVR Pickup Object](cvr-pi
 
 På en avatar beholder spillet festepunktet bare i den lokale kopien av avataren du bruker. Kopiene hos andre spillere mangler punktet, så bare du kan feste gjenstander til punktene på din egen avatar.
 
-## Felt
+## Felt [#fields]
 
 | Navn | Type | Standardverdi | Beskrivelse |
 |---|---|---|---|
@@ -22,7 +22,7 @@ På en avatar beholder spillet festepunktet bare i den lokale kopien av avataren
 
 Når festepunktet er valgt, viser editoren radiusen som en hvit trådmodell av en kule med akselinjer. En mørk kule med 1,25 ganger så stor radius viser hvor objektet løsner.
 
-## Festing av et objekt mens det holdes
+## Festing av et objekt mens det holdes [#snapping-a-held-pickup]
 
 Mens du holder et objekt, leter spillet etter det nærmeste aktiverte festepunktet som samsvarer med en av objektets festereferanser, og som har denne referansen innenfor sin `distance`. Spillet flytter deretter objektet slik at referansepunktet ligger på festepunktet. Bare posisjonen endres. Objektet beholder rotasjonen som hånden gir det. Det forblir festet til hånden ellers ville ha ført referansen mer enn 1,25 ganger `distance` unna punktet.
 
@@ -32,12 +32,12 @@ Klienten til spilleren som holder objektet, beregner festingen, og bare denne kl
 
 Spillet leser punktets `type` én gang ved oppstart, så senere endringer har ingen virkning. Festereferansens `allowedType` leses hver gang objektet gripes, slik at en endring trer i kraft neste gang noen griper objektet. Hvis du deaktiverer komponenten eller GameObject-et, kan punktet ikke brukes før du aktiverer det igjen.
 
-## Festing med CVR Attachment
+## Festing med CVR Attachment [#attachments]
 
 En [CVR Attachment](cvr-attachment) som er satt til å bruke festepunkter, utløser de samme hendelsene. `onSnapped` utløses når den festes til et GameObject med denne komponenten, og `onReleased` når den løsner. CVR Attachment velger det nærmeste aktive festepunktet ut fra sin egen typeliste og maksimale festeavstand, uavhengig av punktets `distance`.
 
 Som for andre CCK-hendelser kontrollerer spillet kallene i `onSnapped` og `onReleased` ved innlasting av innholdet. Det deaktiverer kall som ikke er tillatt eller som retter seg mot objekter utenfor innholdet ditt (se [Tillatte komponenter](/cck/allowed-components)).
 
-## Relatert
+## Relatert [#related]
 
 Selve festereferansene angis på [CVR Pickup Object](cvr-pickup-object), og festing til andre objekter er beskrevet på siden om [CVR Attachment](cvr-attachment).

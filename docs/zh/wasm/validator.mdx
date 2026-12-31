@@ -12,7 +12,7 @@ API 数据覆盖当前游戏版本（Unity 6000.3.26f1）及 CCK 4.0.3-Preview.2
 
 <ScriptValidator />
 
-## 结果解读
+## 结果解读 [#reading-the-result]
 
 顶部三张卡片分别显示脚本能否在世界、道具和 avatar 中运行。每张卡片都列出判断依据，点击其中一项即可将光标移至对应的代码行。模式切换决定哪些问题会被视为错误。Auto 会报告三种内容类型的结果，只有阻止脚本构建或加载的问题才会标为错误。确定脚本用于哪种内容后，选择 World、Prop 或 Avatar，即可将相应内容类型下的所有问题标为错误。
 
@@ -26,7 +26,7 @@ API 数据覆盖当前游戏版本（Unity 6000.3.26f1）及 CCK 4.0.3-Preview.2
 
 将鼠标指针悬停在编辑器中的 API 上，即可查看其类别、三种内容类型的可用性标记、访问检查的文字说明、组件的白名单范围和对应的 Unity 文档链接。按 Ctrl+Space 或输入半角句点，即可查看绑定范围内的补全建议。编辑器下方的表格会列出脚本使用的每个 API，并显示相同的可用性标记。
 
-## 诊断项目
+## 诊断项目 [#what-it-checks]
 
 每项诊断都有固定的 ID，其他执行这些检查的工具也使用相同的 ID。
 
@@ -57,7 +57,7 @@ API 数据覆盖当前游戏版本（Unity 6000.3.26f1）及 CCK 4.0.3-Preview.2
 
 为识别脚本使用的 API，验证器会根据声明、参数、字段、属性、`foreach` 循环、`var x = new T()`、`GetComponent<T>()` 和 CVR 方法的返回类型确定变量类型。对于 `hit.collider.attachedRigidbody` 这类链式访问，会逐级解析，并在已绑定的基类型中查找成员，因此可以将 `camera.transform` 解析为 `Component.transform`。属性的读取和写入往往有不同的访问检查条件，因此验证器会区分这两种操作。
 
-## 检查范围与限制
+## 检查范围与限制 [#limitations]
 
 C# 编译器错误（ID 以 `CS` 开头，以及 CCK 源代码生成器报告的 `WASM` 诊断）来自使用 CCK WASM 模块进行的实际编译，重载、实参类型和泛型约束也在此阶段检查。ChilloutVR 检查（ID 以 `CVR` 开头）一次只分析一个脚本，因此其他脚本中定义的类型在编辑器中会显示为未知类型，但通过 API 可以一次提交多个文件。遇到无法确定类型的表达式，例如 LINQ 调用链或 Unity 类型中大多数方法的返回值，验证器会直接停止解析该访问链，不会猜测类型。
 
@@ -65,17 +65,17 @@ C# 编译器错误（ID 以 `CS` 开头，以及 CCK 源代码生成器报告的
 
 构造函数与其他成员的检查方式相同，因此道具脚本中的 `new Material(...)` 或 `new GameObject()` 会被标为无效果。使用无参的 `new` 创建 `Vector3` 等值类型时，无需调用游戏端的方法，因此不会被标记。
 
-## 脚本分享
+## 脚本分享 [#sharing-a-script]
 
 修改脚本后，编辑器会将脚本保存在页面地址中，打开该地址即可还原当前编辑器里的内容。点击 Copy link 可将地址复制到剪贴板。脚本压缩后存放在地址的 `#` 之后。
 
 使用 `?example=<key>` 可直接打开指定示例。可用的键为 `hello`、`counter`、`animator`、`notepad`、`netcounter`、`clicker`、`idle`、`visual-novel`、`turn-based`、`rpg`、`networked-rpg`、`avatar-toggle`、`prop-dice` 和 `bad`。打开 avatar 或道具的示例时，还会自动选择相应的内容类型。例如，`/wasm/validator?example=rpg` 会打开单人角色扮演游戏的脚本框架。
 
-## 脚本的数据处理
+## 脚本的数据处理 [#your-scripts-are-not-stored]
 
 在此检查的每个脚本都会发送到 cvr.wiki 服务器，在内存中完成编译，随后随响应一起丢弃。服务器不会存储脚本或检查结果，也不会将其写入日志。
 
-## 面向 AI 客户端的 API
+## 面向 AI 客户端的 API [#api-for-ai-clients]
 
 能够访问 cvr.wiki 的 AI 助手和编程智能体可以执行同样的检查。许多 AI 沙箱只允许访问指定的网站。如果无法访问，助手应交付脚本，并提示将其粘贴到上方的验证器中。也可在助手的设置中允许访问 `cvr.wiki`，或将 MCP 服务器添加为连接器。
 
@@ -100,6 +100,6 @@ curl -s https://cvr.wiki/api/validate \
   -d '{"target":"prop","code":"using WasmScripting; public partial class Hello : WasmBehaviour { void Start() { UnityEngine.Debug.Log(\"hi\"); } }"}'
 ```
 
-## 相关文档
+## 相关文档 [#related]
 
 [绑定列表](api/bindings-surface.mdx)列出所有已绑定类型和成员，并使用相同的可用性标记。验证器无法进一步定位的问题，可参阅[编译错误与调试](errors-and-debugging.md)及[故障排查](troubleshooting.md)。各项检查所依据的参考文档为[未开放的 API](api/not-exposed.md)、[事件](events.md)、[脚本的访问范围](permissions.md)和 [API 约定](api-conventions.md)。

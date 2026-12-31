@@ -7,11 +7,11 @@ sourceHash: "bc40654b6ced"
 
 De fem UdonSharp-pakkene fra VRChat-fellesskapet er portert til CVR WASM. For hver pakke følger kildekoden og en forklaring på hvilke funksjoner som kunne overføres, og hvilke som måtte tilpasses. Hvis du kommer fra UdonSharp, kan du først bruke [API-oversikten for UdonSharp og CVR WASM](/wasm/udonsharp-mapping/) som referanse for API-kall og deretter lese disse sidene for å se løsningene i praksis.
 
-## Korte kodeeksempler
+## Korte kodeeksempler [#snippets]
 
 Når du bare skal portere et enkelt kodemønster, finner du i [porterte kodeeksempler fra UdonSharp](/wasm/examples/ports/snippets/) seks korte eksempler fra VRChat-dokumentasjonen side om side med CVR WASM-versjonene. De viser blant annet hvordan du roterer en kube, teleporterer en spiller, henter spillere og kommuniserer mellom skriptkomponenter.
 
-## Pakkeoversikt
+## Pakkeoversikt [#the-packages]
 
 | Pakke | Hovedfunksjon | Omfang av porteringen |
 | --- | --- | --- |
@@ -21,7 +21,7 @@ Når du bare skal portere et enkelt kodemønster, finner du i [porterte kodeekse
 | [PlayerPicker](/wasm/examples/ports/playerpicker/) | Løfting og flytting av andre spillere | Tilpasset CVR, som bruker eksplisitte meldinger til dette. |
 | [UdonChat](/wasm/examples/ports/udonchat/) | Chat i verdenen med tastatur | Bare chatkontrolleren. Tastaturets brukergrensesnitt kan du lage selv som en øvelse. |
 
-## Felles begrensninger for porteringene
+## Felles begrensninger for porteringene [#what-doesnt-translate-regardless-of-package]
 
 Noen Udon-funksjoner har ingen direkte motpart i CVR WASM. Pakker som avhenger av disse funksjonene, krever derfor mer omfattende endringer enn å bytte ut navn på API-kall.
 
@@ -36,7 +36,7 @@ Noen Udon-funksjoner har ingen direkte motpart i CVR WASM. Pakker som avhenger a
 
 Den fullstendige tabellen finnes på siden med tilsvarende API-kall.
 
-## Oppsett av porterte skript
+## Oppsett av porterte skript [#running-the-ports]
 
 Kildekoden til pakkene er tilgjengelig under `/assets/examples/ports/<package>/`. Legg pakkens skript i `Assets/`-mappen i Unity-prosjektet og koble feltene som beskrevet på siden for pakken. Alle fem er laget for verdener.
 

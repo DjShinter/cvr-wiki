@@ -10,7 +10,7 @@ Dalawang module ang nagbibigay ng access sa mga component ng CCK at sa mga sasak
 
 Buod ng bawat type ang nasa mga hanay sa ibaba. Ipinaliliwanag sa [Katalogo ng mga binding](./bindings) kung paano gumagana sa Lua ang mga type ng Unity at CCK, at nasa [mga pahina ng component ng CCK](/cck/) ang gamit ng bawat component. Puwedeng basahin ang anumang component na maa-access ng script. Kailangang nasa content mismo ng script ang component upang maitakda ang field nito o magamit ang karamihan sa mga method. Gayunman, gumagana ang ilang method sa component ng sinumang may-ari, gaya ng `CVRSpawnable.SetValue`, karamihan sa mga method ng `CVRPickupObject` (`ForcePickup`, `ForceRelease`, `ResetLocation`, `SetAutoHold`, mga setter para sa respawn, `UseDown` at `UseUp`), `CVRAttachment.DeAttach`, mga method para sa damage ng `Health`, `ObjectHealth` at `CombatSystem`, `CVRAudioDriver.PlaySound`, at `CallGlobalFunction`, `Crash` at `Destroy` ng isang `CVRLuaClientBehaviour`. Puwede ring tawagin ng mga script ng ibang content ang mga method na ito sa prop, kaya tiyaking maayos pa rin ang takbo ng prop kahit may tumawag sa alinman sa mga ito mula sa labas.
 
-## `CVR.CCK`
+## `CVR.CCK` [#cvrcck]
 
 ```lua
 CCK = require("CVR.CCK")
@@ -18,7 +18,7 @@ CCK = require("CVR.CCK")
 
 Nasa module ang 83 type ng CCK, na pinangkat ayon sa gamit sa ibaba. Sa mga script ng world lamang gumagana ang ilan sa mga ito, kabilang ang `CVRVideoPlayer` at mga playlist nito, at ang `CVRVariableBuffer`.
 
-### Avatar at pickup
+### Avatar at pickup [#avatar--pickup]
 
 | Uri | Buod |
 | --- | --- |
@@ -28,14 +28,14 @@ Nasa module ang 83 type ng CCK, na pinangkat ayon sa gamit sa ibaba. Sa mga scri
 | `CVRAttachment` | Nagkakabit ng object sa bone o tracker, na may `attachmentType`, `boneType`, `trackerType`, `IsAttached`, `Attach`, `DeAttach`. |
 | `Pickupable`, `SnappingReference`, `CVRSnappingPoint` | Suporta sa pickup at snapping ng prop. |
 
-### Advanced Avatar Settings
+### Advanced Avatar Settings [#advanced-avatar-settings]
 
 | Uri | Buod |
 | --- | --- |
 | `CVRAdvancedAvatarSettingsPointer` | Instance ng pointer ng menu. |
 | `CVRAdvancedAvatarSettingsTrigger` | Trigger zone at target ng pointer para sa AAS. |
 
-### Spawnable at state na naka-sync sa network
+### Spawnable at state na naka-sync sa network [#spawnable--networked-state]
 
 | Uri | Buod |
 | --- | --- |
@@ -48,7 +48,7 @@ Nasa module ang 83 type ng CCK, na pinangkat ayon sa gamit sa ibaba. Sa mga scri
 | `CVRParameterStream`, `CVRParameterStreamEntry` | Ipinapasa ang mga value mula sa laro gaya ng oras, input o tracking sa mga parameter ng Animator, variable buffer o sync value. Tingnan ang [CVR Parameter Stream](/cck/components/cvr-parameter-stream). |
 | `CVRVariableBuffer` | Float na value na puwedeng basahin at kontrolin ng ibang component ng CCK, na may `value`, `defaultValue`, `SetValue`. Sa mga script ng world lamang. |
 
-### Mga driver
+### Mga driver [#drivers]
 
 | Uri | Buod |
 | --- | --- |
@@ -60,7 +60,7 @@ Nasa module ang 83 type ng CCK, na pinangkat ayon sa gamit sa ibaba. Sa mga scri
 
 May property ang `CVRCustomRenderTextureUpdater` na `updatePeriod : float`, na nagsasaad ng bilang ng segundo sa pagitan ng mga update (nag-a-update bawat frame kapag `0`). Mababasa ito ng anumang script, pero maitatakda lamang sa component na nasa sariling content. Tingnan ang [CVR Custom Render Texture Updater](/cck/components/cvr-custom-render-texture-updater).
 
-### Interaksiyon
+### Interaksiyon [#interaction]
 
 | Uri | Buod |
 | --- | --- |
@@ -72,7 +72,7 @@ May property ang `CVRCustomRenderTextureUpdater` na `updatePeriod : float`, na n
 | `CVRPointer` | Component para sa pointer (menu o interaksiyon). |
 | `Interactable` | Base type ng `CVRInteractable`, kaya mayroon din ang isang `CVRInteractable` ng mga read-only na member na ito. Isinasaad ng `IsHovering` at `IsInteracting` kung nakaturo rito ang lokal na manlalaro o patuloy na pinipindot ang interact button. Ibinabalik ng `HoveringController` at `InteractingController` ang [`ControllerRay`](./bindings#cvr) ng lokal na manlalaro na gumagawa nito (walang laman na object kung wala, kaya suriin muna ang `IsHovering` o `IsInteracting`). Inililista naman ng `HoveringControllers` at `InteractingControllers` ang lahat ng ganoong ray. Isinasaad ng `IsInteractable` kung gumagana rito ang interact button, ng `CanInteract` kung magagamit ito sa kasalukuyan, ng `AllowMultipleInteractions` kung puwedeng gamitin ito ng maraming ray nang sabay (hindi ito posible sa `CVRInteractable`), at ng `IsInteractableWithinRange(position)` kung sapat ang lapit ng `position` para magamit ito. |
 
-### World at instance
+### World at instance [#world--instance]
 
 | Uri | Buod |
 | --- | --- |
@@ -94,7 +94,7 @@ May property ang `CVRCustomRenderTextureUpdater` na `updatePeriod : float`, na n
 | `ScoreBoardController`, `ScoreBoardDisplayElementsTeam` | UI ng scoreboard. |
 | `ControlPoint` | Objective na capture point. |
 
-### Haptics at face tracking
+### Haptics at face tracking [#haptics--face-tracking]
 
 | Uri | Buod |
 | --- | --- |
@@ -112,7 +112,7 @@ Bukod sa mga karaniwang field ng component, mayroon ding mga member sa ibaba ang
 
 Para sa mga script na ginawa batay sa mga nightly build bago ang 2026.4.0, alisin ang `IsLocal`, `OverridesBlinking`, `OverridesGaze`, `SyncUpdatedEyeExpressions`, `SyncUpdatedMouthExpressions`, `AnyBlinkingOverride` at `AnyGazeOverride`. Inalis muli ang mga ito bago ang stable release.
 
-### Combat at damage
+### Combat at damage [#combat--damage]
 
 | Uri | Buod |
 | --- | --- |
@@ -123,20 +123,20 @@ Para sa mga script na ginawa batay sa mga nightly build bago ang 2026.4.0, alisi
 | `ForceApplicator` | Pinagmumulan ng puwersa para sa pagtulak o knockback. |
 | `PhysicsInfluencer` | Impluwensiya sa physics ng bawat object. |
 
-### Video
+### Video [#video]
 
 | Uri | Buod |
 | --- | --- |
 | `CVRVideoPlayer` | Sa mga script ng world lamang. Video player na may `Play`, `Pause`, `Next`, `Previous`, `SetVideo`, `SetTime`, `IsPlaying`, `CurrentPlaylist`, `CurrentPlaylistVideo`, `PlayerState`. |
 | `CVRVideoPlayerPlaylist`, `CVRVideoPlayerPlaylistEntity` | Sa mga script ng world lamang. Mga playlist at mga entry ng mga ito. |
 
-### Mga shader
+### Mga shader [#shaders]
 
 | Uri | Buod |
 | --- | --- |
 | `PlayerMaterialParser` | Nagpa-parse ng mga global na value ng shader para sa bawat manlalaro. |
 
-### Bridge para sa pag-script
+### Bridge para sa pag-script [#scripting-bridge]
 
 | Uri | Buod |
 | --- | --- |
@@ -145,11 +145,11 @@ Para sa mga script na ginawa batay sa mga nightly build bago ang 2026.4.0, alisi
 | `CVRBaseLuaBehaviour.BoundObject` | Isang entry sa Bound Objects (pangalan at reference). |
 | `CVRAssetInfo` | `AssetType`, GUID at impormasyon sa upload sa root ng asset. |
 
-### Mga enum ng CCK
+### Mga enum ng CCK [#cck-enums]
 
 Nasa module rin ang mga enum ng CCK, kaya puwedeng direktang isulat ang `CCK.PropPrivacy.owner` (ang isa pang value ay `CCK.PropPrivacy.everyone`). Ang mga enum ay `ActionRegister`, `ActionType`, `AnimatorType`, `AssetType`, `AttachmentType`, `AudioDataType`, `BodyMask`, `BoneType`, `CVRAvatarVisemeMode`, `CVRAvatarVoiceParent`, `ExecutionType`, `GripType`, `InteractionFilter`, `InteractionInput`, `InteractionInputModifier`, `PlayerState`, `PropPrivacy`, `ReferenceType`, `RespawnBehavior`, `SpawnableType`, `Tags`, `TaskType`, `TrackerType`, `Type` (`CVRMaterialDriverTask.Type`).
 
-### Paggawa ng mga object ng CCK
+### Paggawa ng mga object ng CCK [#creating-cck-objects]
 
 Makukuha mula sa scene ang karamihan sa mga type ng CCK, pero may ilang puwedeng gawin mula sa Lua:
 
@@ -162,7 +162,7 @@ CCK.NewCVRSpawnableSubSync()
 CCK.NewCVRSpawnableValue()
 ```
 
-## `RCC` (Realistic Car Controller)
+## `RCC` (Realistic Car Controller) [#rcc-realistic-car-controller]
 
 ```lua
 RCC = require("RCC")

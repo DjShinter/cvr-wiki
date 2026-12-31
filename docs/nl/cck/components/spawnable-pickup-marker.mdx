@@ -10,19 +10,19 @@ Met Spawnable Pickup Marker wordt in een wereld een plek gemarkeerd waar spelers
 
 <Badge text="Toegestaan voor werelden" variant="success" /> <Badge text="Verouderd" variant="caution" />
 
-## Velden
+## Velden [#fields]
 
 | Naam | Type | Beschrijving |
 |---|---|---|
 | `spawnableGuid` | `string` | GUID van de weer te geven spawnable. |
 
-## Verouderde component en conversie
+## Verouderde component en conversie [#deprecation]
 
 De component is verborgen in het menu Add Component. Bestaande markeringen blijven zichtbaar in de Inspector.
 
 De Inspector toont de melding "This component is deprecated. Use CVRContentPlacard instead." met de knop Convert to CVRContentPlacard. Die knop voegt op hetzelfde GameObject een `CVRContentPlacard` toe (of gebruikt de al aanwezige kaart), stelt `contentType` in op `Prop`, kopieert de GUID en verwijdert de markering. De omzetting werkt ook als meerdere objecten zijn geselecteerd en kan ongedaan worden gemaakt. Zo is een hele rij standaards tegelijk om te zetten. De Inspector meldt het ook als de GUID leeg is ("GUID is empty") of niet kan worden verwerkt ("Invalid GUID").
 
-## Gedrag in het spel
+## Gedrag in het spel [#runtime-behaviour]
 
 Bij het laden van de wereld voegt het spel een [CVR Content Placard](cvr-content-placard) toe aan het GameObject van de markering, ingesteld op de prop met de GUID van die markering. Spelers zien en bedienen daardoor een kaart. De methoden van de markering, die nog steeds via UnityEvents aan te roepen zijn, werken op die kaart.
 
@@ -34,6 +34,6 @@ Bij het laden van de wereld voegt het spel een [CVR Content Placard](cvr-content
 
 In de editor is de markering zichtbaar als een magenta draadmodel van de omtrek van de standaard.
 
-## Verwante onderwerpen
+## Verwante onderwerpen [#related]
 
 [CVR Avatar Pickup Marker](cvr-avatar-pickup-marker) is de variant voor avatars en is op dezelfde manier uitgefaseerd. De prop zelf is een [CVR Spawnable](cvr-spawnable).

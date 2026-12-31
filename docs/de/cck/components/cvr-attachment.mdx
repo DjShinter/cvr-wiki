@@ -13,7 +13,7 @@ Knochen und Tracker beziehen sich immer auf den Spieler, auf dessen Client `Atta
 
 Einrastpunkte können sich am eigenen Avatar, an einem Prop oder in der Welt befinden. Das Spiel entfernt die Einrastpunkte von Avataren anderer Spieler auf dem lokalen Client, sodass dort keine Befestigung möglich ist. Das befestigte Objekt folgt seinem Ziel spät im Frame, nach IK und Animation, und sitzt dadurch an der endgültigen Pose.
 
-## Felder
+## Felder [#fields]
 
 | Feld | Typ | Beschreibung |
 |-------|------|-------------|
@@ -41,7 +41,7 @@ Bei Mehrfachauswahl hat ein Einrastpunkt in Reichweite Vorrang vor einem Tracker
 
 Zulässige Knochen für `BoneType` sind `Hips`, `Spine`, `Chest`, `UpperChest`, `Neck`, `Head`, `LeftUpperLeg`, `LeftLowerLeg`, `LeftFoot`, `RightUpperLeg`, `RightLowerLeg`, `RightFoot`, `LeftShoulder`, `LeftArm`, `LeftForearm`, `LeftHand`, `RightShoulder`, `RightArm`, `RightForearm`, `RightHand` und `Root` (Wurzel-Transform des Avatars).
 
-## Befestigen und Lösen
+## Befestigen und Lösen [#attaching-and-releasing]
 
 `Attach()` und `DeAttach()` lassen sich über ein Unity-Ereignis aufrufen, etwa einen Method Call von [CVR Interactable](cvr-interactable) oder eine Schaltfläche der Benutzeroberfläche. Auch Animationsereignisse mit den Funktionsnamen `Attach` und `DeAttach` in einem Animationsclip sind möglich, sofern ein Animator am selben GameObject den Clip abspielt. `Attach()` sucht beim nächsten Update nach einem Ziel und bleibt ohne Wirkung, wenn keines in Reichweite liegt.
 
@@ -53,6 +53,6 @@ Im Build mit Skripting-Unterstützung kann ein Lua-Skript `IsAttached()` und `De
 
 On Attach und On DeAttach behalten beim Laden des Inhalts nur die vom Spiel zugelassenen Aufrufe (siehe [Zulässige Komponenten](/cck/allowed-components)).
 
-## Verwandte Themen
+## Verwandte Themen [#related]
 
 Siehe [CVR Pickup Object](cvr-pickup-object), [CVR Avatar](cvr-avatar) und [CVR Snapping Point](cvr-snapping-point).

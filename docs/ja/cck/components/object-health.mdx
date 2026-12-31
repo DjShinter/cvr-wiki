@@ -12,7 +12,7 @@ Object Health を使うと、射撃の的や木箱、壊せるプロップなど
 
 プレイヤー向けの [Combat System](combat-system) と同じように、Object Health でも体力、アーマー、シールドの残量を管理でき、自動回復や UI のフィールド、ダメージの受け方も共通です。
 
-## 体力、アーマー、シールド
+## 体力、アーマー、シールド [#health-armor-and-shield]
 
 | 名前 | 既定値 | 説明 |
 | --- | --- | --- |
@@ -29,7 +29,7 @@ Object Health を使うと、射撃の的や木箱、壊せるプロップなど
 
 これらの値はすべて `float` 型です。自動回復が働くのはオブジェクトがダウンしていない間に限られます。
 
-## ダメージ数値（UI）
+## ダメージ数値（UI） [#damage-numbers-ui]
 
 CCK 4.0.2 で追加された機能です。
 
@@ -41,7 +41,7 @@ CCK 4.0.2 で追加された機能です。
 | `damageColor` | `Color` | 赤 | ダメージの表示色です。 |
 | `healingColor` | `Color` | 緑 | 回復（負のダメージ）の表示色です。 |
 
-## ダウン後の動作
+## ダウン後の動作 [#down-behaviour]
 
 | 名前 | 型 | 既定値 | 説明 |
 | --- | --- | --- | --- |
@@ -64,7 +64,7 @@ CCK 4.0.2 で追加された機能です。
 ダウンした時点では、ダウン状態に切り替わって `downEvent` が発火するだけです。その後の処理はすべて `Respawn()` で実行されます。まず体力、アーマー、シールドを基準値に戻し、`Destroy` の場合は GameObject を破壊します。経過時間やラウンド、ゲームの進行に連動する設定では `respawnPoint` に移動し、`Manual` では破壊も移動もありません。最後に `respawnEvent` が発火します。
 :::
 
-## イベント
+## イベント [#events]
 
 | 名前 | 発火するタイミング |
 | --- | --- |
@@ -73,17 +73,17 @@ CCK 4.0.2 で追加された機能です。
 
 正のダメージを受けるたびに発火する `damageReceivedEvent` もありますが、Inspector には表示されません。他の UnityEvent と同様に、コンテンツの読み込み時にこれら 3 つのイベントの呼び出し先がチェックされます（[使用可能なコンポーネント](/cck/allowed-components#unity-event-targets) を参照）。
 
-## メソッド
+## メソッド [#methods]
 
 | 名前 | 説明 |
 | --- | --- |
 | `Respawn()` | 上記の動作に従ってオブジェクトをリスポーンさせます。[CVR Interactable](cvr-interactable) や UnityEvent から呼び出します。 |
 
-## 体力の表示と動作確認
+## 体力の表示と動作確認 [#showing-health-and-testing]
 
 プロップでは、Object Health と同じ GameObject かその子に [CVR Parameter Stream](cvr-parameter-stream) を追加すると、Current Health、Current Armor、Current Shield の値を Animator パラメーターに渡せるため、スクリプトなしで体力ゲージを動かせます。ワールド内のプロップ以外のオブジェクトでは、CVR Parameter Stream で Object Health の値を読み取れません。スクリプティング対応ビルドでは、Lua スクリプトから `currentHealth`、`currentArmor`、`currentShield`、`isDown` を読み取ったり、`Respawn()`、`Down()`、`DealDamageManually(amount)` を呼び出したりできます。WASM スクリプトから Object Health にはアクセスできません。動作確認では、ゲームの設定の Experimental タブにある Runtime Gizmos で Enable Gizmos をオンにします。Damage Raycaster のギズモがオン（既定値）であれば、Enable Damage Numbers がオフでも命中するたびにダメージ数値が表示されます（[テストとパフォーマンス計測ツール](/cck/testing-and-performance#runtime-gizmos) を参照）。
 
-## 注意点
+## 注意点 [#notes]
 
 [Damage](damage) は、コライダーへのトリガー接触やパーティクルの衝突によってオブジェクトにダメージを与えるため、Object Health と同じ GameObject にコライダーを追加します。[CVR Damage Raycaster](cvr-damage-raycaster) で命中を検出できるのは、その GameObject の最初のコライダーに限られます。[Gun Controller](gun-controller) の Raycast モードでは、子オブジェクトのコライダーも命中判定の対象になります。
 
@@ -91,6 +91,6 @@ CCK 4.0.2 で追加された機能です。
 
 ビルド 27800784（2026-12-31）より前は、ワールド内の Object Health の初期化時にエラーが発生していました。Game Instance Controller のラウンドやゲームに連動するリスポーンが機能せず、CVR Damage Raycaster の命中もオブジェクトに届きませんでした。プロップ内の Object Health には影響ありませんでした。
 
-## 関連ページ
+## 関連ページ [#related]
 
 ラウンドやゲームの進行に合わせたリスポーンには [Game Instance Controller](game-instance-controller) が必要です。

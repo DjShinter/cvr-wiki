@@ -8,7 +8,7 @@ sourceHash: "34a4c0f9f1b7"
 
 Attributen bepalen in een WASM-script welke veldwaarden uit de Inspector in het spel beschikbaar zijn en welke methoden een knop of andere UnityEvent kan aanroepen. CVR voegt daarvoor de attributen `[WasmSerialized]`, `[NonWasmSerialized]` en `[ExternallyVisible]` toe aan de naamruimte `WasmScripting`. Ook diverse Unity-attributen werken, maar enkele veelgebruikte attributen laten de build mislukken.
 
-## Veldwaarden in het script
+## Veldwaarden in het script [#which-fields-reach-your-script]
 
 De CCK slaat de waarden uit de Inspector tijdens de build op. De velden bevatten die waarden al voordat `Awake` wordt uitgevoerd. Voor de volgende velden geldt:
 
@@ -30,7 +30,7 @@ De CCK slaat de waarden uit de Inspector tijdens de build op. De velden bevatten
 
 Het commentaar bij `[WasmSerialized]` vermeldt dat `IList` en `IDictionary` standaard worden opgeslagen. De huidige CCK slaat een veld van het type `List<T>` wel op, maar slaat velden met een interface als type, zoals `IList<T>`, en alle dictionaries over. Zie [Serialisatie](../serialization.md) voor de details.
 
-## CVR-attributen
+## CVR-attributen [#cvr-attributes]
 
 | Attribuut | Toepassing | Functie |
 | --- | --- | --- |
@@ -38,7 +38,7 @@ Het commentaar bij `[WasmSerialized]` vermeldt dat `IList` en `IDictionary` stan
 | `[NonWasmSerialized]` | Veld | Sluit een openbaar veld uit van serialisatie |
 | `[ExternallyVisible]` | Methode | Maakt een methode op naam aanroepbaar vanuit een UnityEvent, zoals de `onClick`-gebeurtenis van een knop |
 
-### `[WasmSerialized]` op een klasse
+### `[WasmSerialized]` op een klasse [#wasmserialized-on-a-class]
 
 Een klasse die als veldtype dient, moet `[WasmSerialized]` of `[Serializable]` hebben en als `partial` zijn gedeclareerd, omdat de CCK de code voor serialisatie aan de klasse zelf toevoegt. Zonder `partial` leidt de build tot een `InvalidCastException` zodra het veld een waarde bevat. Unity vult elk veld met `[Serializable]` dat in de Inspector verschijnt automatisch in. Voeg `[Serializable]` toe om de waarden in de Inspector te kunnen bewerken, want Unity toont daar alleen klassen met `[Serializable]`.
 
@@ -78,17 +78,17 @@ public partial class Track : WasmBehaviour
 }
 ```
 
-### `[ExternallyVisible]`
+### `[ExternallyVisible]` [#externallyvisible]
 
 Elke methode die vanuit een UnityEvent wordt aangeroepen, heeft dit attribuut nodig. Dat geldt voor opgeslagen listeners van `Button.onClick`, `Toggle.onValueChanged`, `Slider.onValueChanged` en andere UnityEvents in de content. Tijdens de build leidt de CCK zo'n listener om naar een aanroep op methodenaam, ongeacht de aanwezigheid van het attribuut. Het spel kan op naam alleen methoden met dit attribuut vinden. Zonder attribuut lijkt de knop in de Inspector correct gekoppeld, maar gebeurt er bij het indrukken niets en verschijnt er geen foutmelding. [Omleiding van UnityEvent-aanroepen](../unity-events-rewiring.md) beschrijft welke argumenttypen een methode mag hebben.
 
 Voor Unity-berichten (`Start`, `Update`, `OnTriggerEnter` en dergelijke), CVR-gebeurtenissen (`OnPlayerJoined`, `OnInputReady` en dergelijke), aanmelding via delegates zoals `Networking.OnReceiveMessage` en aanroepen tussen eigen scriptinstanties is het attribuut overbodig.
 
-### `[WasmRuntimeInitializeOnLoadMethod]`
+### `[WasmRuntimeInitializeOnLoadMethod]` [#wasmruntimeinitializeonloadmethod]
 
 De Unity-versie van de CCK-API declareert dit attribuut als tijdelijke aanduiding. Niets leest het uit en de API voor de WASM-build bevat het niet. Een script met dit attribuut leidt daarom bij de build tot fout CS0246.
 
-## Unity-attributen
+## Unity-attributen [#unity-attributes]
 
 | Attribuut | Werking in een WASM-script |
 | --- | --- |
@@ -103,6 +103,6 @@ De Unity-versie van de CCK-API declareert dit attribuut als tijdelijke aanduidin
 
 Als de ene scriptinstantie vóór de andere moet worden uitgevoerd, laat de eerste dan de tweede aanroepen. Laat bijvoorbeeld de `Update` van de ene scriptinstantie een methode van de andere aanroepen.
 
-## Verwante onderwerpen
+## Verwante onderwerpen [#related]
 
 [Serialisatie](../serialization.md) beschrijft welke waarden wanneer worden opgeslagen. [Omleiding van UnityEvent-aanroepen](../unity-events-rewiring.md) legt uit waarom `[ExternallyVisible]` nodig is en [Ontwikkeling van WASM-scripts](../authoring.md) laat zien waar deze attributen in het ontwikkelproces van pas komen.

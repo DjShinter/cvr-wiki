@@ -10,7 +10,7 @@ To moduler gir Lua tilgang til CCK-komponenter og kjøretøy. `require("CVR.CCK"
 
 Tabellene beskriver hver type i korte trekk. [Bindingsoversikten](./bindings) forklarer hvordan Unity- og CCK-typer fungerer i Lua, mens [sidene om CCK-komponenter](/cck/) beskriver hva hver komponent gjør. Skriptet kan lese alle komponenter det har tilgang til. For å sette et felt eller bruke de fleste metodene, må komponenten ligge i skriptets eget innhold. Enkelte metoder fungerer imidlertid på komponenter uansett eier, blant annet `CVRSpawnable.SetValue`, de fleste metodene i `CVRPickupObject` (`ForcePickup`, `ForceRelease`, `ResetLocation`, `SetAutoHold`, settermetodene for tilbakestilling, `UseDown` og `UseUp`), `CVRAttachment.DeAttach`, skademetodene i `Health`, `ObjectHealth` og `CombatSystem`, `CVRAudioDriver.PlaySound`, samt `CallGlobalFunction`, `Crash` og `Destroy` på en `CVRLuaClientBehaviour`. Skript på annet innhold kan også kalle disse metodene på dine propper. Sørg derfor for at proppen tåler slike kall utenfra.
 
-## `CVR.CCK`
+## `CVR.CCK` [#cvrcck]
 
 ```lua
 CCK = require("CVR.CCK")
@@ -123,7 +123,7 @@ Hvis du skrev et skript for nattlige builds før 2026.4.0, fjern `IsLocal`, `Ove
 | `ForceApplicator` | Kilde til skyvekraft eller tilbakeslag. |
 | `PhysicsInfluencer` | Påvirker fysikksimuleringen for enkeltobjekter. |
 
-### Video
+### Video [#video]
 
 | Type | Kort beskrivelse |
 | --- | --- |
@@ -162,7 +162,7 @@ CCK.NewCVRSpawnableSubSync()
 CCK.NewCVRSpawnableValue()
 ```
 
-## `RCC` (Realistic Car Controller)
+## `RCC` (Realistic Car Controller) [#rcc-realistic-car-controller]
 
 ```lua
 RCC = require("RCC")

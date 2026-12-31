@@ -12,7 +12,7 @@ Score Board Controller kytkee käyttöliittymän vanhanmalliset `Text`-komponent
 
 Komponenttia ei voi käyttää propeissa eikä avatareissa, sillä peli poistaa sen niistä latauksen yhteydessä.
 
-## Kentät
+## Kentät [#fields]
 
 | Kenttä | Tyyppi | Kuvaus |
 |---|---|---|
@@ -28,7 +28,7 @@ Kussakin `ScoreBoardDisplayElementsTeam`-alkiossa on seuraavat kentät.
 | `playerLists` | `List<Text>` | Joukkueen pelaajaluettelo, jossa kullakin rivillä on yksi nimi. Valmiin pelaajan nimen eteen lisätään `[R] ` ja muun pelaajan nimen eteen `[_] `. |
 | `teamScore` | `List<Text>` | Joukkueen nykyiset pisteet. |
 
-## Toiminta
+## Toiminta [#behaviour]
 
 Tulostaulu ei itse käsittele pelin tilaa. Tulostaulun käynnistyttyä Game Instance Controller päivittää sen tekstikentät aina, kun joukkueluettelo, pisteet tai pelin tila muuttuu. Yksi ohjain voi ohjata useita tulostauluja.
 
@@ -45,6 +45,6 @@ Tilatekstikentissä näkyy ohjaimen pelitila:
 Kenttien tyyppi on `UnityEngine.UI.Text` (vanhan käyttöliittymän teksti), joten kenttiin ei voi liittää TextMeshPro-komponentteja.
 :::
 
-## Aiheesta lisää
+## Aiheesta lisää [#related]
 
 Pelin muiden osien määrittämisestä kerrotaan sivuilla [Combat System](combat-system) ja [Control Point](control-point).

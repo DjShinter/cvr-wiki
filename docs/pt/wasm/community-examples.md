@@ -7,7 +7,7 @@ sourceHash: "452207720110"
 
 Esta página reúne projetos WASM que criadores compartilharam na comunidade de testes do CVR, com explicações sobre cada exemplo e as chamadas que precisam ser atualizadas para o CCK atual, na versão 4.0.3-Preview.2-WASM. A maioria dos scripts antigos apresenta problemas nos mesmos pontos. Os membros que eram propriedades passaram a ser métodos (`Player.Username` agora é `GetUsername()`), `BufferReaderWriter` foi dividido em `BufferWriter` e `BufferReader`, e o controle do movimento do jogador local passou para `LocalPlayer.CharacterController`.
 
-## Mudanças na API
+## Mudanças na API [#api-moves-to-check]
 
 | Antes | Agora |
 | --- | --- |
@@ -20,7 +20,7 @@ Esta página reúne projetos WASM que criadores compartilharam na comunidade de 
 
 `LocalPlayer.PlayerObject`, `GetPlaySpaceScale()`, `GetPlaySpaceOffset()`, `SetHeadHiddenCamera()` e `Respawn()` continuam em `LocalPlayer`.
 
-## GB Emulator
+## GB Emulator [#gb-emulator]
 
 | Campo | Valor |
 | --- | --- |
@@ -37,7 +37,7 @@ O emulador usa `System.Diagnostics.Stopwatch` para medir o tempo. Esse tipo comp
 
 Confira as mudanças na API da tabela anterior antes de compilar. O mundo precisa solicitar e obter as permissões `FileStorageApiAllowed` e `FileStorageReadRawFiles`. O nome da pasta `Assets/test_UdonProgramSources/` no repositório remonta a uma adaptação anterior para Udon (VRChat), da qual vieram os scripts.
 
-## Optime GBA
+## Optime GBA [#optime-gba]
 
 Código-fonte em https://github.com/Exterrata/CVROptimeGBA
 
@@ -49,7 +49,7 @@ Para migrar o projeto para o CCK atual, remova `Proxies/` e deixe o encaminhamen
 
 O projeto corresponde a uma versão antiga da API e precisa dessas alterações para compilar sem erros com o CCK atual.
 
-## Example Gimmicks World
+## Example Gimmicks World [#example-gimmicks-world]
 
 | Campo | Valor |
 | --- | --- |
@@ -60,7 +60,7 @@ O mundo registra no log os eventos de jogador `join`, `leave` e `respawn` e ofer
 
 Dos sete scripts do pacote, quatro precisam de pequenos ajustes para funcionar com o CCK atual.
 
-### Scripts do pacote
+### Scripts do pacote [#scripts-in-the-package]
 
 | Script | Situação | Observações |
 | --- | --- | --- |
@@ -72,7 +72,7 @@ Dos sete scripts do pacote, quatro precisam de pequenos ajustes para funcionar c
 | `SmallWorld.cs` | Compatível | Já usa `GetPlaySpaceScale()`. |
 | `TextWall.cs` | Ajuste necessário | Há quatro ocorrências de `player.Username` (`AddGlobalUserText`, `AddPlayerJoinedMessage`, `AddPlayerLeftMessage`, `AddPlayerRespawnedMessage`). Substitua todas por `player.GetUsername()`. |
 
-### Ajustes necessários para o CCK atual
+### Ajustes necessários para o CCK atual [#required-edits-for-current-cck]
 
 ```csharp
 // NetworkManager.cs
@@ -102,15 +102,15 @@ Dos sete scripts do pacote, quatro precisam de pequenos ajustes para funcionar c
 
 As linhas de `PlayerClone.cs` ilustram a forma das chamadas. Os nomes das variáveis no pacote podem ser diferentes. Se algum script também empacotar mensagens de rede com `BufferReaderWriter`, siga as linhas sobre os buffers na tabela do início da página.
 
-### Conferência no validador da sandbox
+### Conferência no validador da sandbox [#cross-reference-against-the-sandbox-validator]
 
 Ao colar o arquivo `TextWall.cs` original no [Validador de scripts](validator.mdx), a compilação falha com o erro `CS1061` ('Player' does not contain a definition for 'Username') nas quatro ocorrências. O validador também exibe a mensagem informativa `Game events detected: OnPlayerJoined, OnPlayerLeft, OnPlayerRespawned`. A versão corrigida exibe apenas essa mensagem sobre os eventos.
 
-## Lista simples de permissões
+## Lista simples de permissões [#simple-whitelist]
 
 Este exemplo mostra como restringir o acesso a um GameObject ou a execução de um callback a uma lista de IDs de usuários. O padrão serve, por exemplo, para itens de recompensa, sobreposições da interface de administração ou painéis de depuração que só os desenvolvedores devem ver.
 
-### Trecho original (desatualizado)
+### Trecho original (desatualizado) [#original-snippet-outdated]
 
 O trecho publicado usa a antiga propriedade `Player.UserId`, que não compila com o CCK atual.
 
@@ -120,7 +120,7 @@ if (whitelist == _localPlayer.UserId) { ... }
 
 A propriedade deu lugar ao método `GetUserId()`, que continua sujeito à permissão de mundo `AccessUserIdentity`. Sem essa permissão, o jogo retorna um GUID zerado (`00000000-0000-0000-0000-000000000000`) em vez do ID real, por isso o mundo precisa solicitá-la primeiro.
 
-### Versão corrigida (CCK atual)
+### Versão corrigida (CCK atual) [#fixed-version-current-cck]
 
 ```csharp
 using UnityEngine;
@@ -197,7 +197,7 @@ public partial class Whitelist : WasmBehaviour
 
 Em relação ao original, `UserId` passou a ser o método `GetUserId()`, e uma única solicitação com `WorldPermissions.Request(new WorldPermissions { AccessUserIdentity = true })` permite que `GetUserId()` retorne o ID real em vez do GUID zerado. Quando o jogador aceita a solicitação, `OnWorldPermissionsChanged()` agenda a verificação para o próximo quadro, pois durante essa chamada `GetUserId()` ainda retorna o resultado da escolha anterior. Em caso de recusa, o script simplesmente considera o jogador fora da lista de permissões. As verificações de valores nulos, vazios e zerados encerram a rotina antecipadamente, sem inundar o log de mensagens.
 
-### Uso em outro script
+### Uso em outro script [#consuming-from-another-script]
 
 ```csharp
 using UnityEngine;
@@ -224,10 +224,10 @@ public partial class AdminPanel : WasmBehaviour
 
 `Whitelist.IsWhitelisted` mantém o resultado em cache, de modo que outros scripts podem consultá-lo a cada quadro com baixo custo até receber a resposta.
 
-## Permissões necessárias
+## Permissões necessárias [#permissions-reminder]
 
 Apenas o exemplo da lista de permissões depende de uma autorização. No mundo Gimmicks, `NetworkManager` e `TextWall` chamam `GetUsername()`, que funciona sem permissão. A lista consulta `GetUserId()`, que exige `AccessUserIdentity`. Sem ela, o jogo retorna um GUID zerado, por isso o mundo precisa solicitar essa permissão. A página [Permissões de mundo](world-permissions.md) explica o que o jogador vê, como funcionam as respostas parciais e como testar novamente a solicitação.
 
-## Tópicos relacionados
+## Tópicos relacionados [#related]
 
 Cole os scripts acima no [Validador de scripts](validator.mdx) para identificar os erros de compatibilidade com o CCK atual. A página [Convenções da API](api-conventions.md) explica por que as propriedades deram lugar aos métodos `Get*()`, o [Histórico de alterações do CCK](changelog/index.md) mostra quando cada API mudou, e [Eventos](events.md) aborda os eventos de jogador, prop e rede usados nos exemplos.

@@ -13,7 +13,7 @@ Am Anfang der Einrichtung eines Avatars, einer Welt oder eines Props steht die e
 
 Die Spalte „Zulässig in“ verwendet die Angaben Avatare, Lokaler Avatar (ausschließlich der aktuell getragene Avatar des lokalen Spielers), Props und Welten. Bei „Nicht zulässig“ entfernt das Spiel die Komponente beim Laden des Inhalts, bei „Nur im Editor“ entfernt das CCK sie während des Builds.
 
-## Kernkomponenten
+## Kernkomponenten [#core]
 
 | Komponente | Zulässig in | Zweck |
 |------------|-------------|-------|
@@ -25,7 +25,7 @@ Die Spalte „Zulässig in“ verwendet die Angaben Avatare, Lokaler Avatar (aus
 | [CVR Builder Spawnable](cvr-builder-spawnable) | Nicht zulässig | Veraltetes Spawnable für den Builder-Modus. |
 | [CVR World Modifiers](cvr-world-modifiers) | Nicht zulässig | Ausgeblendete Komponente aus älteren Versionen, die das Spiel nicht lädt. |
 
-## Interaktion
+## Interaktion [#interaction]
 
 | Komponente | Zulässig in | Zweck |
 |------------|-------------|-------|
@@ -41,7 +41,7 @@ Die Spalte „Zulässig in“ verwendet die Angaben Avatare, Lokaler Avatar (aus
 | [CVR Input Field Keyboard Handler](cvr-input-field-keyboard-handler) | Props, Welten | Bestimmt, ob sich die CVR-Tastatur für ein Eingabefeld öffnet. |
 | [CVR Canvas Wrapper](cvr-canvas-wrapper) | Props, Welten | Legt Interaktionsreichweite und Collider für UI-Canvases im Weltkoordinatensystem fest. |
 
-## Animation und Zustand
+## Animation und Zustand [#animation-and-state]
 
 | Komponente | Zulässig in | Zweck |
 |------------|-------------|-------|
@@ -57,7 +57,7 @@ Die Spalte „Zulässig in“ verwendet die Angaben Avatare, Lokaler Avatar (aus
 | [CVR Translatable](cvr-translatable) | Nicht zulässig | Tauscht sprachabhängig Texte, Audio oder Objekte aus. Wird vom Spiel entfernt. |
 | [CVR Timeline Sync](cvr-timeline-sync) | Nicht zulässig | Leere Komponente aus älteren Versionen. |
 
-## Skripting
+## Skripting [#scripting]
 
 | Komponente | Zulässig in | Zweck |
 |------------|-------------|-------|
@@ -66,7 +66,7 @@ Die Spalte „Zulässig in“ verwendet die Angaben Avatare, Lokaler Avatar (aus
 
 WASM-Skripte werden als eigene `WasmBehaviour`-Klassen erstellt und kommen ohne eigene CCK-Komponente aus, siehe [WASM-Skripting](/wasm/). Wie Lua-Skripte werden sie nur im Build mit Skripting-Unterstützung (public-scripting) ausgeführt. Im public-Build werden sie entfernt.
 
-## Audio
+## Audio [#audio]
 
 | Komponente | Zulässig in | Zweck |
 |------------|-------------|-------|
@@ -74,7 +74,7 @@ WASM-Skripte werden als eigene `WasmBehaviour`-Klassen erstellt und kommen ohne 
 | [CVR Audio Material Parser](cvr-audio-material-parser) | Welten | Setzt Shader-Parameter anhand des Audiospektrums oder der Ausgabedaten. |
 | [CVR Particle Sound](cvr-particle-sound) | Avatare, Props, Welten | Spielt Audioclips beim Entstehen oder Verschwinden eines Partikels ab. |
 
-## Rendering und Materialien
+## Rendering und Materialien [#rendering-and-materials]
 
 | Komponente | Zulässig in | Zweck |
 |------------|-------------|-------|
@@ -97,7 +97,7 @@ WASM-Skripte werden als eigene `WasmBehaviour`-Klassen erstellt und kommen ohne 
 | [CVR Camera Helper](cvr-camera-helper) | Avatare, Props, Welten | Erstellt Kamera-Screenshots mit Replacement Shadern. |
 | [Player Material Parser](player-material-parser) | Avatare, Props, Welten | Veraltet. Spielerpositionen werden inzwischen als globale Shader-Arrays bereitgestellt. |
 
-## Physik und Zonen
+## Physik und Zonen [#physics-and-zones]
 
 | Komponente | Zulässig in | Zweck |
 |------------|-------------|-------|
@@ -111,7 +111,7 @@ WASM-Skripte werden als eigene `WasmBehaviour`-Klassen erstellt und kommen ohne 
 | [CVR Haptic Area Chest](cvr-haptic-area-chest) | Lokaler Avatar, Welten | Haptikbereich mit 40 Punkten an der Brust für bHaptics TactSuit X40. |
 | [FPR Exclusion](fpr-exclusion) | Lokaler Avatar | Blendet Knochenketten in der Ego-Perspektive ein oder aus. |
 
-## IK, Fortbewegung und Fahrzeuge
+## IK, Fortbewegung und Fahrzeuge [#ik-locomotion-and-vehicles]
 
 | Komponente | Zulässig in | Zweck |
 |------------|-------------|-------|
@@ -124,7 +124,7 @@ WASM-Skripte werden als eigene `WasmBehaviour`-Klassen erstellt und kommen ohne 
 | [CVR Wheel Controller](cvr-wheel-controller) | Props, Welten | Steuert einen WheelCollider und die Darstellung des zugehörigen Rads. |
 | [CVR Wheel Hub Controller](cvr-wheel-hub-controller) | Props, Welten | Übersetzt Fahreingaben in Motordrehmoment, Bremsmoment und Lenkwinkel für die Räder. |
 
-## Netzwerk und Medien
+## Netzwerk und Medien [#networking-and-media]
 
 | Komponente | Zulässig in | Zweck |
 |------------|-------------|-------|
@@ -132,7 +132,7 @@ WASM-Skripte werden als eigene `WasmBehaviour`-Klassen erstellt und kommen ohne 
 | [CVR Video Player](cvr-video-player) | Props, Welten | Netzwerksynchronisierter Videoplayer mit Playlists und Ereignissen. |
 | [CVR Face Tracking](cvr-face-tracking) | Avatare, Props, Welten | Steuert Blendshapes anhand der Werte von Face-Tracking-Hardware. |
 
-## Spielmechanik
+## Spielmechanik [#gameplay]
 
 | Komponente | Zulässig in | Zweck |
 |------------|-------------|-------|
@@ -145,7 +145,7 @@ WASM-Skripte werden als eigene `WasmBehaviour`-Klassen erstellt und kommen ohne 
 | [Gun Controller](gun-controller) | Welten | Fernkampfwaffe mit Magazinen und Feuermodi. |
 | [Control Point](control-point) | Welten | Einstellungen für Eroberungspunkte, die bisher von keiner Spiellogik ausgewertet werden. |
 
-## Ältere Komponenten und Editor-Komponenten
+## Ältere Komponenten und Editor-Komponenten [#legacy-and-editor-only]
 
 | Komponente | Zulässig in | Zweck |
 |------------|-------------|-------|

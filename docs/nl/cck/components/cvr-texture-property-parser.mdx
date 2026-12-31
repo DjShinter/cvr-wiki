@@ -11,7 +11,7 @@ Met CVR Texture Property Parser kan een rendertextuur gewone componentwaarden aa
 
 De component staat in het menu Add Component onder ChilloutVR/Texture Property Parser. Op avatars en props behoort die tot de verwijderbare categorie `Cameras`, zodat het contentfilter van een andere speler de parser samen met de camera's kan verwijderen.
 
-## Velden
+## Velden [#fields]
 
 | Naam | Type | Standaard | Beschrijving |
 |---------------------|--------------------------------------|----------------|-------------|
@@ -20,7 +20,7 @@ De component staat in het menu Add Component onder ChilloutVR/Texture Property P
 | `globalTextureName` | `string` | leeg | Naam van een globale textuur, bijvoorbeeld ingesteld met een [CVR Global Shader Updater](cvr-global-shader-updater). De naam moet naar een rendertextuur verwijzen. |
 | `tasks` | `List<CVRTexturePropertyParserTask>` | leeg | Uit te voeren lees- en schrijfbewerkingen. |
 
-### Velden per taak
+### Velden per taak [#task-fields]
 
 | Naam | Type | Standaard | Beschrijving |
 |----------------|--------------|---------|-------------|
@@ -34,7 +34,7 @@ De component staat in het menu Add Component onder ChilloutVR/Texture Property P
 | `typeIndex` | `int` | `0` | Type van de eigenschap, dat het spel bij het starten van de parser vaststelt. |
 | `targetIndex` | `int` | `0` | Onderdeel van de vector of kleur dat de parser instelt. |
 
-## Ondersteunde eigenschapstypen
+## Ondersteunde eigenschapstypen [#supported-property-types]
 
 Vóór het schrijven rekent de parser de kanaalwaarde om naar het bereik tussen `minValue` en `maxValue`. De omrekening begrenst de waarde niet, zodat de schaal kan worden omgekeerd door `minValue` hoger in te stellen dan `maxValue`.
 
@@ -52,7 +52,7 @@ Vóór het schrijven rekent de parser de kanaalwaarde om naar het bereik tussen 
 Kies een parameter van een [CVR Animator Driver](cvr-animator-driver) als doel van een taak om een Animator-parameter aan te sturen.
 :::
 
-## Lezen en schrijven
+## Lezen en schrijven [#reading-and-writing]
 
 Bij het starten van de parser zoekt elke taak op de betreffende component naar `propertyName`, eerst onder openbare velden en daarna onder openbare eigenschappen met schrijftoegang. Wordt geen van beide gevonden, dan doet de taak niets. Dat geldt ook wanneer de component ontbreekt of wanneer `target` of `component` naar een prefabasset verwijst in plaats van een object in de content. Het doel moet binnen dezelfde avatar, prop of wereld liggen. Bij het laden van de content wist het spel een `target` of `component` die daarbuiten valt.
 
@@ -62,6 +62,6 @@ Totdat de eerste pixels binnenkomen, en telkens als er geen textuur is of `x` en
 
 Het veld `texture` tijdens het uitvoeren naar een andere rendertextuur laten verwijzen werkt niet. De taken lezen dan zwart uit. Gebruik voor het wisselen van textuur de modus `GlobalTexture`. Zodra onder die globale naam een andere rendertextuur wordt ingesteld, leest de parser die nieuwe textuur uit.
 
-## Verwante onderwerpen
+## Verwante onderwerpen [#related]
 
 De parser wordt meestal gecombineerd met een [CVR Global Shader Updater](cvr-global-shader-updater) of een [CVR Animator Driver](cvr-animator-driver). Zie ook [CVR Global Material Property Updater](cvr-global-material-property-updater).

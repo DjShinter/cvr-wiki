@@ -8,7 +8,7 @@ sourceHash: "a2be016b7f87"
 
 월드, 프롭, 아바타를 빌드하면 CCK는 해당 콘텐츠의 모든 스크립트를 하나의 WebAssembly 모듈로 컴파일하고, 게임은 콘텐츠와 함께 모듈을 샌드박스에서 실행합니다. 스크립트 간에 무엇을 공유하고 어디까지 접근할 수 있는지, 오브젝트 참조가 일반 Unity와 어떻게 다른지, 호출에 허용되는 시간과 예외 발생 시 게임의 동작을 설명합니다.
 
-## 콘텐츠별 모듈
+## 콘텐츠별 모듈 [#one-module-per-content]
 
 월드, 프롭, 아바타의 각 인스턴스를 로드할 때마다 독립된 모듈 인스턴스가 실행됩니다.
 
@@ -24,7 +24,7 @@ sourceHash: "a2be016b7f87"
 
 각 클라이언트에서 독립된 모듈을 실행하므로 `Start`는 클라이언트마다 한 번 실행되고, 난수는 클라이언트마다 다르며, 필드 값을 바꿔도 코드를 실행한 클라이언트에만 반영됩니다. 어느 클라이언트가 처리 권한을 가질지 정하고([스크립트 생명 주기](runtime-lifecycle.md#who-runs-your-code) 참조), [네트워킹](networking.md)으로 다른 클라이언트에 알립니다.
 
-## 스크립트의 접근 범위
+## 스크립트의 접근 범위 [#what-a-script-can-reach]
 
 호출의 성공 여부는 세 가지 규칙에 따라 결정됩니다.
 
@@ -34,7 +34,7 @@ sourceHash: "a2be016b7f87"
 
 현재 게임 빌드에서는 아바타 스크립트에 예외적인 규칙이 적용됩니다. 소유권 검사를 하는 모든 멤버에서 예외가 발생하며, 거의 모든 Unity 멤버가 이에 해당합니다. [아바타 스크립트](permissions.md#avatar-scripts)를 참조합니다.
 
-### 월드 스크립트 전용 호출
+### 월드 스크립트 전용 호출 [#what-only-world-scripts-can-call]
 
 | 분류 | 멤버 |
 | --- | --- |
@@ -48,7 +48,7 @@ sourceHash: "a2be016b7f87"
 
 프롭이나 아바타에서 월드 전용 API를 호출하면 `0`, `false`, 영벡터, `null` 등의 기본값을 반환합니다. 오브젝트를 반환하는 호출에서는 `null`이 아니지만 유효한 대상을 가리키지 않는 오브젝트 참조를 받습니다. 이 참조를 사용해 처음 호출할 때 실패하거나 엉뚱한 오브젝트에 동작이 적용됩니다. 반환값을 검사하는 대신 `#if CVR_SCRIPTING_CONTEXT_WORLD`로 프롭과 아바타 빌드에서 해당 호출을 제외합니다([WASM 스크립트 작성](authoring.md#compile-defines) 참조).
 
-## 오브젝트 참조와 핸들
+## 오브젝트 참조와 핸들 [#object-references-are-handles]
 
 스크립트의 `GameObject`, `Transform`, `Player` 등의 게임 오브젝트는 게임이 호출할 때마다 조회하는 작은 핸들로 표현됩니다. 여기에는 세 가지 주의할 점이 있습니다.
 
@@ -90,13 +90,13 @@ public partial class LastPresser : WasmBehaviour
 }
 ```
 
-## 단일 스레드와 순차 호출
+## 단일 스레드와 순차 호출 [#one-thread-one-call-at-a-time]
 
 게임은 Unity의 메인 스레드에서 모듈을 한 번에 하나씩 호출하며 모듈 자체에는 스레드가 없습니다. 잠금이 필요하지 않지만 호출 도중 대기할 수도 없습니다. `StartCoroutine`, `Invoke`, `InvokeRepeating`은 제공되지 않아 컴파일되지 않습니다. 게임은 이벤트를 전달할 때만 모듈을 실행하므로 `async` 메서드가 `await`에서 대기하면 이후 실행을 재개할 수단이 없습니다. 직접 타이머를 구현해 `Update`에서 작업을 여러 프레임으로 나누어 처리합니다.
 
 모든 바인딩 호출은 메인 스레드에서 실행되는지 검사합니다. 다른 스레드에서 호출하면 `InvalidOperationException`이 발생하며 메시지는 `<member> must be called from the main thread.`입니다. 일반적인 이벤트 코드에서는 이 예외가 발생하지 않습니다.
 
-## 연산 한도
+## 연산 한도 [#the-time-budget]
 
 모든 스크립트의 `Update` 한 번이나 트리거 이벤트 한 번처럼 모듈에 대한 각 호출에는 시간 제한이 있습니다. 시간이 지나면서 충전되는 연산 예산에 따라 호출별 한도가 정해집니다.
 
@@ -111,7 +111,7 @@ public partial class LastPresser : WasmBehaviour
 
 호출이 한도를 넘으면 게임은 그 자리에서 실행을 중단합니다. 이후에는 `catch`나 `finally`도 실행되지 않으며, 해당 호출에서 아직 실행 순서가 돌아오지 않은 스크립트도 실행되지 않습니다. 게임은 `TrapException`을 로그에 남긴 뒤 계속 이벤트를 전달하지만 코드 실행 도중 중단된 모듈은 복구되지 않습니다. 이후 해당 콘텐츠에 대한 모든 호출에서도 즉시 `TrapException`이 발생하므로 콘텐츠를 다시 로드할 때까지 소속 스크립트가 하나도 실행되지 않습니다. 단순히 한 프레임을 건너뛰는 상황으로 생각하지 말고 반드시 지켜야 하는 상한으로 취급합니다. 게임이 스크립트를 생성하고 Inspector 값을 적용하는 동안 한도를 초과하면 이벤트 전달도 중단됩니다(아래 참조).
 
-## 스크립트 예외 발생 시 동작
+## 스크립트 예외 발생 시 동작 [#when-your-script-throws]
 
 스크립트에서 처리하지 않은 예외의 동작은 발생 위치에 따라 달라집니다.
 
@@ -152,10 +152,10 @@ public partial class SafeCall : WasmBehaviour
 
 모듈을 의도적으로 중단하려면 `CVR.CVRUtils.CrashVM()`을 호출합니다. 게임은 `Purposely crashing the WasmVM.`을 로그에 남기고 해당 콘텐츠에 이벤트를 더 이상 전달하지 않습니다. 클래스는 모듈에만 존재하고 Unity 에디터에는 없으므로 호출을 `#if CVR_SCRIPTING_ENVIRONMENT` 안에 넣습니다.
 
-## 리플렉션 비활성화
+## 리플렉션 비활성화 [#reflection-is-off]
 
 CCK는 모듈 크기를 줄이기 위해 리플렉션 메타데이터를 제거한 상태로 빌드합니다. `Type.GetType`, `GetMethod`, `Activator.CreateInstance`처럼 런타임에 이름으로 타입이나 멤버를 찾는 코드는 동작하지 않습니다. 대신 `switch`나 델리게이트 테이블을 사용합니다. 또는 프로젝트 디스크립터에서 Enable Reflection을 켤 수 있지만 모듈 크기가 크게 늘어납니다([빌드](build-pipeline.md#project-descriptor) 참조).
 
-## 관련 문서
+## 관련 문서 [#related]
 
 스크립트의 각 부분이 언제 실행되는지는 [스크립트 생명 주기](runtime-lifecycle.md)에, 소유권 규칙은 [스크립트의 접근 범위](permissions.md)에, 수신할 수 있는 모든 이벤트는 [이벤트](events.md)에, 시간, 저장소, 네트워킹의 제한 수치는 [제한](limits.md)에 나와 있습니다.

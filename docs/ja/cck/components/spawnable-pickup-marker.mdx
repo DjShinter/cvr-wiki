@@ -10,19 +10,19 @@ Spawnable Pickup Marker は、プレイヤーがプロップをプレビュー�
 
 <Badge text="許可対象：ワールド" variant="success" /> <Badge text="非推奨" variant="caution" />
 
-## フィールド
+## フィールド [#fields]
 
 | 名前 | 型 | 説明 |
 | --- | --- | --- |
 | `spawnableGuid` | `string` | 表示するプロップの GUID です。 |
 
-## 非推奨と移行方法
+## 非推奨と移行方法 [#deprecation]
 
 このコンポーネントは Add Component メニューには表示されませんが、配置済みのマーカーは引き続き Inspector に表示されます。
 
 Inspector には「This component is deprecated. Use CVRContentPlacard instead.」というメッセージと Convert to CVRContentPlacard ボタンが表示されます。ボタンを押すと、同じ GameObject に `CVRContentPlacard` が追加されます（すでにある場合はそれを使用します）。さらに `contentType` が `Prop` に設定され、GUID がコピーされた後、マーカーが削除されます。複数のオブジェクトを選択した状態で実行でき、操作の取り消しにも対応しているため、台座が並んでいる場合は一度に変換できます。また、GUID が空の場合（「GUID is empty」）や GUID として解釈できない場合（「Invalid GUID」）にも Inspector に警告が表示されます。
 
-## 実行時の動作
+## 実行時の動作 [#runtime-behaviour]
 
 ワールドの読み込み時に、ゲームはマーカーと同じ GameObject に [CVR Content Placard](cvr-content-placard) を追加し、マーカーの GUID に対応するプロップを表示するよう設定します。プレイヤーには CVR Content Placard が表示され、操作できるようになります。マーカーのメソッドは引き続き UnityEvent から呼び出すことができ、その CVR Content Placard に対して処理が実行されます。
 
@@ -34,6 +34,6 @@ Inspector には「This component is deprecated. Use CVRContentPlacard instead.�
 
 Unity エディターでは、マーカーは台座の輪郭を示すマゼンタのワイヤーフレームで描画されます。
 
-## 関連ページ
+## 関連ページ [#related]
 
 アバター版の [CVR Avatar Pickup Marker](cvr-avatar-pickup-marker) も同様に非推奨になりました。プロップ本体には [CVR Spawnable](cvr-spawnable) を使用します。

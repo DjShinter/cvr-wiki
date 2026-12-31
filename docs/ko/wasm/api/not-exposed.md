@@ -8,7 +8,7 @@ sourceHash: "480103ba3e89"
 
 WASM 스크립트에서 사용할 수 있는 기능은 바인딩된 Unity 타입, ChilloutVR API, 일반 C#으로 한정됩니다. 그중 자주 마주치는 미지원 기능과 호출 시 나타나는 현상, 대체 방법을 정리합니다.
 
-## 지원되지 않는 API의 동작
+## 지원되지 않는 API의 동작 [#how-a-missing-api-behaves]
 
 Unity는 전체 Unity API를 기준으로 스크립트를 컴파일하므로 게임에 없는 기능도 에디터에서는 사용할 수 있습니다. 이후 동작은 지원되지 않는 기능의 유형에 따라 달라집니다.
 
@@ -20,7 +20,7 @@ Unity는 전체 Unity API를 기준으로 스크립트를 컴파일하므로 게
 
 각 결과와 오류 메시지는 [API 레퍼런스](index.md#when-a-call-does-not-work-where-you-are)에 정리되어 있습니다.
 
-## Application, Screen, PlayerPrefs 및 로드 기능
+## Application, Screen, PlayerPrefs 및 로드 기능 [#application-screen-playerprefs-and-loading]
 
 모두 바인딩되어 있지 않으므로 이를 참조하는 코드는 빌드에 실패합니다.
 
@@ -33,19 +33,19 @@ Unity는 전체 Unity API를 기준으로 스크립트를 컴파일하므로 게
 | `Resources.Load`, `AssetBundle` | 스크립트의 필드로 에셋을 참조합니다. 콘텐츠를 업로드할 때 포함하지 않은 에셋은 로드할 수 없습니다. |
 | `SceneManager`, `Scene` | 사용할 수 없습니다. 게임이 월드 씬을 직접 로드합니다. |
 
-## 오브젝트 검색
+## 오브젝트 검색 [#finding-objects]
 
 `GameObject.Find(string)`은 월드와 프롭에서 동작하며 로드된 모든 씬의 활성 오브젝트를 검색합니다. 다른 콘텐츠의 오브젝트도 반환할 수 있으며 해당 오브젝트의 값은 읽을 수 있지만 변경할 수는 없습니다. `GameObject.FindWithTag`, `FindGameObjectsWithTag`, `Object.FindObjectOfType`, `FindObjectsOfType`, `FindFirstObjectByType`, `FindObjectsByType`, `DontDestroyOnLoad`는 빌드에 존재하지 않습니다. 필요한 오브젝트를 필드로 참조하거나 `Transform.Find`와 `GetComponentsInChildren<T>()`로 스크립트가 속한 콘텐츠의 루트 아래를 검색합니다.
 
-## 프롭과 아바타의 입력
+## 프롭과 아바타의 입력 [#input-in-props-and-avatars]
 
 `UnityEngine.Input`은 월드 전용입니다. 프롭과 아바타에서는 값을 읽는 호출이 모두 컴파일되지만 `0`, `false`를 반환하며 `Input.inputString`은 `null`을 반환합니다. 모든 콘텐츠 유형에서 동작하는 [CVR 입력](cvr-input.md)으로 플레이어의 조작 상태를 읽거나 UnityEvent가 있는 상호작용 컴포넌트를 사용합니다([Unity 이벤트 재연결](../unity-events-rewiring.md) 참조).
 
-## 오디오 믹서와 AudioListener
+## 오디오 믹서와 AudioListener [#audio-mixers-and-audiolistener]
 
 `AudioMixer`, `AudioMixerSnapshot`, `AudioListener`는 바인딩되어 있지 않습니다. `AudioMixerGroup`은 `AudioSource.outputAudioMixerGroup`의 값으로만 다룰 수 있으며, 이 속성을 설정하려면 오디오 소스와 믹서 그룹이 모두 스크립트가 속한 콘텐츠에 있어야 합니다. 월드 스크립트에서 런타임에 추가한 `AudioSource`와 `AudioSource.PlayClipAtPoint`에서 사용하는 오디오 소스의 소리는 월드 효과음 출력으로 전달됩니다.
 
-## 코루틴과 Invoke
+## 코루틴과 Invoke [#coroutines-and-invoke]
 
 `StartCoroutine`, `Invoke`, `InvokeRepeating`, `Coroutine`, `WaitFor*` 타입은 빌드에 존재하지 않습니다. 실행 시점을 제어해야 하는 작업은 `Update`에서 직접 타이머를 관리하거나 간단한 상태 머신을 갱신하는 방식으로 구현합니다.
 
@@ -69,11 +69,11 @@ public partial class Blinker : WasmBehaviour
 }
 ```
 
-## UnityEngine.Rendering에서 제한되는 타입
+## UnityEngine.Rendering에서 제한되는 타입 [#most-of-unityenginerendering]
 
 `UnityEngine.Rendering`에서 바인딩된 타입은 `CommandBuffer`, `RenderTargetIdentifier`, `RenderTargetBinding`, `ShaderTagId`, `GlobalKeyword`, `LocalKeyword`, `LocalKeywordSpace`, `SortingGroup`, `SphericalHarmonicsL2`의 아홉 가지입니다. `AsyncGPUReadbackRequest`, `GraphicsFence`, `RendererList`, `ScriptableCullingParameters` 및 레이 트레이싱 타입은 바인딩되어 있지 않습니다. 카메라에 커맨드 버퍼를 연결하는 기능은 월드 전용입니다.
 
-## 월드 전용 API
+## 월드 전용 API [#world-only-apis]
 
 다음 API는 존재하지만 월드 스크립트에서만 동작합니다. 아바타나 프롭에서 호출하면 컴파일되지만 아무 동작도 하지 않습니다.
 
@@ -88,7 +88,7 @@ public partial class Blinker : WasmBehaviour
 
 전체 목록은 [월드 전용 멤버](unity-surface.md#world-only-members)에서 확인할 수 있습니다.
 
-## 모듈에 선언되었으나 동작하지 않는 API
+## 모듈에 선언되었으나 동작하지 않는 API [#in-the-module-but-not-callable]
 
 다음 이름은 스크립트를 컴파일하는 두 환경 중 한쪽에만 존재하거나, 양쪽에 존재하지만 게임에서 동작하지 않습니다.
 
@@ -107,7 +107,7 @@ public partial class Blinker : WasmBehaviour
 | 직접 작성한 `WasmBehaviour` 클래스를 사용하는 `GameObject.AddComponent<T>()` | 월드와 프롭에서 예외가 발생합니다. Unity의 Play Mode에서는 동작하므로 게임에서 테스트해야 문제를 확인할 수 있습니다. Unity에서 해당 비헤이비어를 오브젝트에 추가하고 필요할 때 `enabled`로 활성화합니다. |
 | `[DefaultExecutionOrder]`, `[WasmRuntimeInitializeOnLoadMethod]` | [WASM 스크립트용 C# 특성](available-attributes.md) 참조 |
 
-## Unity 2022 이름
+## Unity 2022 이름 [#unity-2022-names]
 
 CCK WASM 모듈은 Unity 2022를 기준으로 만들어져 `Rigidbody.velocity`, `drag`, `angularDrag`, `Object.GetInstanceID`, `TMP_Text.enableWordWrapping`, `PhysicMaterial`, `OffMeshLink` 등 이전 이름을 제공하며 게임은 Unity 6에서 실행됩니다. 게임은 이 이름들을 Unity 6의 멤버로 연결하므로 `velocity`, `drag`, `angularDrag`는 각각 `linearVelocity`, `linearDamping`, `angularDamping`에 값을 반영합니다. 월드와 프롭에서 일반적인 콘텐츠 소속 조건을 충족하면 동작합니다. 전체 목록은 UnityEngine 바인딩 목록의 [Unity 2022 이름](unity-surface.md#unity-2022-names)에 나와 있습니다.
 
@@ -119,7 +119,7 @@ CCK WASM 모듈은 Unity 2022를 기준으로 만들어져 `Rigidbody.velocity`,
 | 아바타 스크립트에서 이 이름 사용 | 접근 검사를 거치는 모든 멤버와 마찬가지로 예외가 발생합니다. |
 | 프롭에서 `Rigidbody2D`, `ArticulationBody`, `AreaEffector2D`, `PointEffector2D` 사용 | 멤버는 존재하지만 게임이 이 컴포넌트를 월드에서만 유지하므로 프롭에는 호출할 대상이 없습니다. |
 
-## 사용 범위가 제한된 API
+## 사용 범위가 제한된 API [#bound-but-restricted]
 
 다음 API는 일정한 조건에서 동작합니다. `Object.Destroy`와 `DestroyImmediate`의 대상 오브젝트는 스크립트가 속한 콘텐츠에 있어야 합니다. 다른 콘텐츠의 오브젝트는 값을 읽는 호출만 가능하며 변경할 수 없습니다. 어느 씬에도 속하지 않은 프리팹 에셋은 읽기를 포함한 모든 호출에서 거부되며 `Instantiate`도 해당합니다. 월드에서 복제본을 소환하려면 월드 씬에 비활성화된 템플릿 오브젝트를 두고 이를 인스턴스화합니다.
 
@@ -141,11 +141,11 @@ public partial class Spawner : WasmBehaviour
 }
 ```
 
-## ScriptableObject와 Gizmos
+## ScriptableObject와 Gizmos [#scriptableobject-and-gizmos]
 
 `ScriptableObject`를 사용한 코드는 컴파일되지만 바인딩된 멤버가 없으므로 스크립트에서 ScriptableObject 에셋의 데이터를 읽을 수 없습니다. 공유 설정은 `[Serializable]`을 붙인 `partial` 클래스나 설정용 비헤이비어에 보관합니다([직렬화](../serialization.md#your-own-classes-and-structs) 참조). `Gizmos`는 `OnDrawGizmos` 코드가 빌드될 수 있도록 존재하지만 게임에서는 모든 `Gizmos` 호출이 아무 동작도 하지 않습니다.
 
-## 파일, 네트워크 및 시스템 접근
+## 파일, 네트워크 및 시스템 접근 [#files-network-and-system-access]
 
 파일 시스템은 제공되지 않습니다. `System.IO`를 사용한 코드는 컴파일되지만 디스크에는 접근할 수 없습니다. 월드에서 데이터를 저장하려면 [파일 저장소](../file-storage.md)를 사용합니다. 스크립트 인스턴스 간 [네트워킹](../networking.md) 외에는 네트워크 접근도 불가능하므로 소켓이나 HTTP를 사용할 수 없습니다. 월드 권한인 `HttpApiAllowed`와 `HttpAllowedDomains`는 존재하지만 현재 게임 빌드에는 이에 대응하는 HTTP API가 없습니다.
 
@@ -158,11 +158,11 @@ public partial class Spawner : WasmBehaviour
 | `System.Reflection.Emit` | CCK에서 사용하는 컴파일러가 지원하지 않습니다. 일반 리플렉션은 `CCKWasmProjectDescriptor`에서 활성화하지 않는 한 꺼져 있으며 활성화하면 모듈 크기가 크게 늘어납니다. |
 | `System.Threading.Thread`, `Task`, `async` | 컴파일되지만 스크립트는 단일 스레드에서 실행되므로 병렬로 실행되는 작업은 없습니다. 모든 Unity 및 CVR 호출은 메인 스레드에서 이루어져야 합니다. |
 
-## 실행되지 않는 이벤트
+## 실행되지 않는 이벤트 [#events-that-never-run]
 
 게임은 `WasmBehaviour`의 `OnGUI`, `OnApplicationQuit`, `OnApplicationFocus`, `OnApplicationPause`, `OnServerInitialized`, `OnConnectedToServer`를 호출하지 않습니다. 실제로 호출되는 이벤트는 [이벤트](../events.md)에서 확인할 수 있습니다.
 
-## 요약
+## 요약 [#summary]
 
 | 작업 | 사용 방법 |
 | --- | --- |
@@ -175,6 +175,6 @@ public partial class Spawner : WasmBehaviour
 | 런타임에 에셋 로드 | 빌드 전에 필드로 에셋 참조 |
 | 다른 스레드에서 작업 실행 | 지원하지 않음 |
 
-## 관련 문서
+## 관련 문서 [#related]
 
 [바인딩 목록](bindings-surface.mdx)에는 바인딩된 API 전체가 정리되어 있습니다. 월드 전용 멤버와 제한은 [UnityEngine 바인딩 목록](unity-surface.md)에, 바인딩된 멤버를 호출해도 예외가 발생하는 이유는 [권한](../permissions.md)에 나와 있습니다.

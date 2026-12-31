@@ -9,13 +9,13 @@ Kun useat [CVR Blitter](cvr-blitter) -komponentit riippuvat toisistaan, CVR Blit
 
 <Badge text="Sallittu avatareissa, propeissa ja maailmoissa" variant="success" />
 
-## Kentät
+## Kentät [#fields]
 
 | Kenttä | Tyyppi | Kuvaus |
 |---------------|--------------------|-------------|
 | `cvrBlitters` | `List<CVRBlitter>` | Suoritettavat CVR Blitter -komponentit järjestyksessä. Tyhjät kohdat ohitetaan. |
 
-## Toiminta
+## Toiminta [#behaviour]
 
 Listalla olevat komponentit lakkaavat toimimasta itsenäisesti, kun ohjaimen GameObject aktivoituu ensimmäisen kerran. Siitä lähtien ohjain suorittaa ne listan järjestyksessä kerran ruudussa juuri ennen pääkameran renderöintiä, kunhan ohjain on käytössä. Ohjaimen poistaminen käytöstä keskeyttää kaikkien sen ohjaamien CVR Blitter -komponenttien toiminnan.
 
@@ -23,6 +23,6 @@ Jos pelaajan sisältösuodatin estää kamerat kyseisessä avatarissa tai propis
 
 Määritä CVR Blitter -komponenttien ja muiden renderöintikomponenttien, kuten [CVR Material Data Provider](cvr-material-data-provider) -komponentin, yhteinen suoritusjärjestys [CVR Render Controller](cvr-render-controller) -komponentilla.
 
-## Aiheesta lisää
+## Aiheesta lisää [#related]
 
 Katso [CVR Blitter](cvr-blitter), [CVR Render Controller](cvr-render-controller) ja [CVR Custom Render Texture Updater](cvr-custom-render-texture-updater).

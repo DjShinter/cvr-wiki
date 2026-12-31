@@ -10,7 +10,7 @@ Met `CVRDescription` kan een GameObject een notitie bevatten voor de maker zelf 
 
 <Badge text="Alleen in de editor" variant="note" />
 
-## Velden
+## Velden [#fields]
 
 | Naam | Type | Beschrijving |
 |---|---|---|
@@ -19,12 +19,12 @@ Met `CVRDescription` kan een GameObject een notitie bevatten voor de maker zelf 
 | `type` | `int` | Pictogram naast de notitie: `0` None, `1` Info, `2` Warning, `3` Error. Het veld heet Icon Type in de Inspector. |
 | `locked` | `bool` | Bij `true` toont de Inspector de afgewerkte notitie in plaats van de bewerkingsvelden. |
 
-## Gedrag
+## Gedrag [#behaviour]
 
 Zolang de notitie niet is vergrendeld, toont de Inspector een tekstvak voor de beschrijving, het URL-veld, een keuzemenu voor het pictogram en de knop Lock info. Na vergrendeling verschijnt de beschrijving in een hulpvak met het gekozen pictogram. Als `url` is ingevuld, bevat het hulpvak ook de knop Read more about this topic om de link te openen. Omdat er geen ontgrendelknop is, moet de Inspector naar de modus Debug worden omgeschakeld om `locked` opnieuw te bewerken.
 
 Het buildproces verwijdert de component vóór het uploaden en de buildcontroles laten deze buiten beschouwing. De component komt daardoor nooit in het spel terecht.
 
-## Verwante onderwerpen
+## Verwante onderwerpen [#related]
 
 Zie [CCK Build Action](build-action).

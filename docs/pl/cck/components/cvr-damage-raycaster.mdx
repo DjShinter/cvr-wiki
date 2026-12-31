@@ -11,13 +11,13 @@ CVR Damage Raycaster rzutuje jeden promień na każdą nową cząstkę z systemu
 
 Na tym samym obiekcie GameObject wymagane są komponenty [Damage](damage) i [ParticleSystem](https://docs.unity3d.com/ScriptReference/ParticleSystem.html), które Unity dodaje wraz z CVR Damage Raycaster.
 
-## Pola
+## Pola [#fields]
 
 | Nazwa | Typ | Wartość domyślna | Opis |
 |------|------|---------|-------------|
 | `onlyCoverFromEmitter` | `bool` | `false` | Po włączeniu każdy promień sięga tylko na odległość potrzebną do dotarcia do cząstki. Przy wyłączonej opcji promienie mają nieograniczony zasięg. Włącz ją dla emisji w stożku, jeśli promienie mają kończyć się na zasięgu cząstek. |
 
-## Działanie
+## Działanie [#behaviour]
 
 Komponent w każdej klatce wykonuje następujące czynności:
 
@@ -31,10 +31,10 @@ Każdy klient rzutuje własne promienie i sam ustala, czy doszło do trafienia g
 
 Aby zobaczyć przebieg promieni, włącz w ustawieniach gry eksperymentalne gizma i opcję Damage Raycaster. Gra rysuje na czerwono promienie trafiające cele, które otrzymują obrażenia, a pozostałe na biało. W punktach trafienia pojawiają się liczby obrażeń.
 
-### Ograniczenie liczby promieni
+### Ograniczenie liczby promieni [#rate-limiting]
 
 Jeden komponent może rzutować najwyżej 20 promieni naraz, a następnie około 20 promieni na sekundę. Cząstki powstające po wyczerpaniu tego budżetu nie rzutują promieni. System cząstek emitujący je z większą częstotliwością zadaje więc mniej obrażeń, niż wynikałoby z liczby cząstek.
 
-## Powiązane komponenty
+## Powiązane komponenty [#related]
 
 Zobacz [Combat System](combat-system), [Damage](damage), [Gun Controller](gun-controller) i [Object Health](object-health).

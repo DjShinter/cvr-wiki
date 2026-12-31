@@ -8,7 +8,7 @@ sourceHash: "34a4c0f9f1b7"
 
 Attribut i WASM-skript styr vilka fältvärden från Inspector som når skriptet i spelet och vilka metoder en knapp eller ett annat UnityEvent kan anropa. CVR har attributen `[WasmSerialized]`, `[NonWasmSerialized]` och `[ExternallyVisible]` i namnrymden `WasmScripting`. Flera av Unitys attribut fungerar också, medan några vanliga attribut orsakar byggfel.
 
-## Fältvärden som når skriptet
+## Fältvärden som når skriptet [#which-fields-reach-your-script]
 
 Värdena som anges i Inspector sparas vid bygget och finns i fälten redan innan `Awake` körs. Följande fält sparas.
 
@@ -30,7 +30,7 @@ Värdena som anges i Inspector sparas vid bygget och finns i fälten redan innan
 
 Kommentaren till `[WasmSerialized]` anger att `IList` och `IDictionary` sparas som standard. I den aktuella CCK-versionen sparas fält av typen `List<T>`, medan fält med ett gränssnitt som typ, exempelvis `IList<T>`, och alla uppslagstabeller hoppas över. Mer information finns under [Serialisering](../serialization.md).
 
-## CVR-attribut
+## CVR-attribut [#cvr-attributes]
 
 | Attribut | Kan sättas på | Funktion |
 | --- | --- | --- |
@@ -38,7 +38,7 @@ Kommentaren till `[WasmSerialized]` anger att `IList` och `IDictionary` sparas s
 | `[NonWasmSerialized]` | Fält | Gör att ett publikt fält utelämnas |
 | `[ExternallyVisible]` | Metod | Gör att ett UnityEvent, exempelvis en knapps `onClick`, kan anropa metoden med namn |
 
-### `[WasmSerialized]` på en klass
+### `[WasmSerialized]` på en klass [#wasmserialized-on-a-class]
 
 En klass som används som fälttyp måste ha attributet `[WasmSerialized]` eller `[Serializable]` och deklareras som `partial`, eftersom CCK lägger till koden för att spara värden i själva klassen. Utan `partial` kastar CCK undantaget `InvalidCastException` vid bygget om fältet innehåller ett värde. Unity fyller i alla fält med `[Serializable]` som visas i Inspector. Lägg till `[Serializable]` för att kunna redigera värdena i Inspector, eftersom Unity bara visar klasser med `[Serializable]` där.
 
@@ -78,17 +78,17 @@ public partial class Track : WasmBehaviour
 }
 ```
 
-### `[ExternallyVisible]`
+### `[ExternallyVisible]` [#externallyvisible]
 
 Attributet behövs på alla metoder som anropas av ett UnityEvent, exempelvis genom beständiga lyssnare för `Button.onClick`, `Toggle.onValueChanged`, `Slider.onValueChanged` och övriga UnityEvent i innehållet. Vid bygget kopplar CCK om lyssnaren så att metoden anropas med namn oavsett om attributet finns, men spelet kan bara hitta metoder med attributet via namnet. Utan attributet ser knappen ut att vara kopplad i Inspector men inget händer när den trycks ned, och inget felmeddelande visas. Under [Omkoppling av Unity-händelser](../unity-events-rewiring.md) finns de argumenttyper metoden kan ta emot.
 
 Attributet behövs inte för Unitys meddelanden (`Start`, `Update`, `OnTriggerEnter` med flera), CVR:s händelser (`OnPlayerJoined`, `OnInputReady` med flera), delegater som skriptet prenumererar på, exempelvis `Networking.OnReceiveMessage`, eller anrop mellan egna skriptkomponenter.
 
-### `[WasmRuntimeInitializeOnLoadMethod]`
+### `[WasmRuntimeInitializeOnLoadMethod]` [#wasmruntimeinitializeonloadmethod]
 
 Attributet finns som platshållare i CCK:s Unity-version av API:t men läses aldrig. Det saknas i API:t som WASM-bygget använder, så ett skript som använder attributet får byggfelet CS0246.
 
-## Unity-attribut
+## Unity-attribut [#unity-attributes]
 
 | Attribut | Effekt i ett WASM-skript |
 | --- | --- |
@@ -103,6 +103,6 @@ Attributet finns som platshållare i CCK:s Unity-version av API:t men läses ald
 
 Om en skriptkomponent måste köras före en annan, anropa den andra från den första i stället för att förlita sig på körordningen. Låt den ena komponentens `Update` anropa en metod på den andra.
 
-## Vidare läsning
+## Vidare läsning [#related]
 
 [Serialisering](../serialization.md) beskriver vilka värden som sparas och när, [Omkoppling av Unity-händelser](../unity-events-rewiring.md) förklarar varför `[ExternallyVisible]` krävs och [Skriptarbete i WASM](../authoring.md) visar var attributen används i arbetsflödet.

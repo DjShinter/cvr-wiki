@@ -8,7 +8,7 @@ sourceHash: "d9a181474632"
 
 Avatarin Animator-parametrien arvot voivat muuttua Advanced Settings -valikosta, OSC-sovelluksista, avatarin CCK-komponenteista ja skripteistä. Muutoksen näkyminen muille pelaajille riippuu kirjoitustavasta ja itse parametrista. Tältä sivulta voi selvittää, miksi arvo muuttuu vain avatarin käyttäjän näkymässä tai miksi kirjoitus ei näytä vaikuttavan lainkaan.
 
-## Kirjoitustavat
+## Kirjoitustavat [#who-can-change-a-parameter]
 
 | Kirjoitustapa | Tarvittavat asetukset | Näkyy muille pelaajille |
 | --- | --- | --- |
@@ -29,7 +29,7 @@ CVR Parameter Stream ja CVR Advanced Avatar Settings Trigger toimivat vain avata
 
 Animator Driver -tilatoiminto suoritetaan myös muiden pelaajien kopioissa, joissa se muuttaa vain kyseistä kopiota, ellei Local Only -valintaruutua ole valittu. Sen [Synkronointisäännöt](/cck/state-behaviours/animator-driver#sync-rules)-osiossa oleva taulukko kattaa kaikki Animator-komponenttien käyttökohteet. Avatarin omaan `Animator`-komponenttiin kohdistuva CVR Animator Driver kirjoittaa samoin kyseisen parametrin arvon kunkin katsojan kopioon aina, kun animaatio muuttaa parametriohjaimen paikan arvoa kyseisessä kopiossa.
 
-## Kirjoittamisen yhteiset säännöt
+## Kirjoittamisen yhteiset säännöt [#rules-every-path-shares]
 
 Valikko, profiilit, OSC, laukaisin, parametrivirran Avatar Animator -lähtö, Animator Driver -tilatoiminto ja Lua käyttävät samaa pelin parametrien kirjoitustoimintoa. Myös avatarin omaan `Animator`-komponenttiin kohdistuva CVR Animator Driver käyttää sitä, mutta vain avatarin käyttäjän omassa peliasiakkaassa. Kirjoitustoimintoon sovelletaan seuraavia sääntöjä.
 
@@ -41,22 +41,22 @@ Valikko, profiilit, OSC, laukaisin, parametrivirran Avatar Animator -lähtö, An
 
 Kaksi komponenttia ohittaa osan näistä säännöistä. CVR Animator Driver asettaa Bool-paikan arvoksi `true` vain, kun arvo ylittää `0.5`. Trigger-paikka puolestaan aktivoi laukaisimen suoraan `Animator`-komponentissa aina, kun sen arvo muuttuu suuremmaksi kuin `0.5`, ilman edellä mainittuja tarkistuksia. Parametrivirran Sub Animator -lähtö kirjoittaa suoraan kohteena olevaan `Animator`-komponenttiin. Int-arvoista poistetaan murto-osa pyöristämättä, Bool saa arvon `true` vähintään arvolla `0.5`, Trigger-parametreihin ei koskaan kirjoiteta ja animaatiokäyrien ohjaamat parametrit ohitetaan. Muiden pelaajien kopioissa CVR Animator Driver kirjoittaa suoraan niiden `Animator`-komponenttiin. Float- ja Int-paikat ohittavat ainoastaan animaatiokäyrien ohjaamat parametrit. Bool- ja Trigger-paikoilla ei ole tällaisia rajoituksia, joten niillä voi muuttaa myös ydinparametria, kuten `Grounded`, tai animaatiokäyrän ohjaamaa totuusarvoa.
 
-## Toistuvien arvojen ohitus
+## Toistuvien arvojen ohitus [#repeated-values-are-skipped]
 
 Peli muistaa viimeksi kuhunkin parametriin kirjoittamansa liukuluvun, kokonaisluvun tai totuusarvon. Jos kirjoitettava arvo on sama, peli ohittaa kirjoituksen tarkistamatta `Animator`-komponentin nykyistä arvoa. Ohitettu kirjoitus ei välity muille pelaajille eikä siitä tule OSC-ilmoitusta. Laukaisimet ovat poikkeus, sillä ne aktivoituvat jokaisella kirjoituksella.
 
 Ongelma ilmenee vain, jos `Animator`-komponentin arvo muuttuu pelin kirjoitustoiminnon ohi, esimerkiksi Lua-skriptin kutsuessa suoraan Unityn `Animator`-kirjoitusmetodeja. Tämän jälkeen aiemman arvon kirjoittaminen uudelleen millä tahansa tällä sivulla kuvatulla tavalla ei vaikuta, ennen kuin kirjoitettava arvo vaihtuu. Vältä näiden kahden kirjoitustavan yhdistämistä samassa parametrissa. Peli unohtaa aiemmin kirjoitetut arvot, kun se kokoaa Animator-ohjaimen uudelleen. Näin käy, kun istuin- tai kuolemaanimaatio vaihdetaan [korvauspaikkaan](/avatars/override-slots-and-layers/), piilotettu toisen pelaajan avatar näytetään uudelleen tai katsojan peliasiakas poistaa toisen pelaajan avatarin humanoidirigin tai palauttaa sen (Dehumanize Remote Avatars). Ennen versiota 2026.4.0 jokainen kirjoitus välittyi `Animator`-komponenttiin.
 
-## Parametrien näkyminen valikoissa
+## Parametrien näkyminen valikoissa [#what-the-menus-show]
 
 Quick Menu- ja Main Menu -valikkojen Advanced Settings -säätimet päivittyvät, kun muutoksia tehdään valikkojen, OSC:n, laukaisimen, parametrivirran Avatar Animator -lähdön, Animator Driver -tilatoiminnon tai Luan kautta. CVR Animator Driver muuttaa parametria ilmoittamatta siitä valikoille, joten parametriohjaimenkin muuttaman parametrin valikkokohta voi näyttää vanhentunutta arvoa.
 
 Main Menu -valikon avatarin asetussivulla on Auto Apply Changes -vaihtovalinta Apply Changes -painikkeen vieressä (asetus `AvatarSettingsAutoApply`, oletusarvoisesti käytössä). Jos valinta poistetaan käytöstä, asetussivulla tehty muutos näkyy vain sivun esikatseluavatarissa, kunnes pelaaja painaa Apply Changes -painiketta. Vasta silloin muutos välittyy varsinaiseen avatariin ja muille pelaajille.
 
-## WASM-skriptit
+## WASM-skriptit [#wasm-scripts]
 
 Nykyisessä skriptausta tukevassa buildissa (public-scripting, koontitunnus 27800895) WASM-skripti ei voi kirjoittaa avatarin parametreihin. Avatarin skriptissä jokainen `Animator`-kirjoitusmetodi (`SetFloat`, `SetInteger`, `SetBool`, `SetTrigger`, `ResetTrigger`) aiheuttaa poikkeuksen, koska peli ei anna avatarien skripteille omistajakontekstia eikä omaa sisältöä. Pelin lokissa virheen nimi on `WasmAccessDeniedException`, mutta skripti saa poikkeuksen `WasmScripting.WasmRemoteException`, joka sisältää pelin viestin, esimerkiksi `Animator_fn_SetFloat_1 requires Self scope, the target object is ExternalContent.`. Käsittele se siis tyyppinä `Exception` (katso [Skriptin poikkeukset](/wasm/errors-and-debugging#exceptions-in-your-script)). Maailman tai propin skripti voi kutsua näitä kirjoitusmetodeja vain oman maailmansa tai propinsa Animator-komponenteilla, joten sekään ei pääse käsiksi pelaajien avatareihin. Käytä Advanced Settings -valikkokohtaa tai Luaa, joka sekin toimii vain skriptausta tukevassa buildissa. Parametrien lukeminen onnistuu maailman ja propin skripteistä, katso [Animator-parametrit](/avatars/animator-parameters/#scripting-view).
 
-## Testaus
+## Testaus [#testing]
 
 Ota käyttöön Settings > Implementation > OSC > Enable Verbose Logging, jotta kirjoitusten välittymistä voi seurata. Peli kirjaa silloin lokiin jokaisen OSC:n kautta lähettämänsä avatarin parametrin. Peli lähettää parametrin vain, jos kirjoitus todella muutti sitä, joten ohitetusta kirjoituksesta ei tule lokiriviä (katso [OSC](/avatars/osc/)). Tarkista muiden pelaajien näkymä liittymällä samaan instanssiin toisella peliasiakkaalla tai pyytämällä ystävää tarkistamaan avatar. Käytä palvelimelle lähetettyä avataria, sillä Build & Test -avatar ei lähetä parametriarvoja ja näkyy muille pelaajille Incompatible-tilassa. Toisen pelaajan kopiossa näkyvät täsmälleen synkronoidut arvot, ja paikalliset muutokset jäävät näkymättä.

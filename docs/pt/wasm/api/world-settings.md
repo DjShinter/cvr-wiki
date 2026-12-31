@@ -8,7 +8,7 @@ sourceHash: "1ab004f43061"
 
 `CVR.WorldSettings` permite que um script de mundo oculte props ou outros jogadores para o jogador local, por exemplo em uma sala de cinema, durante um espetáculo ou em um quebra-cabeça que precisa ser resolvido individualmente. As duas chamadas afetam apenas o que aparece no cliente local e funcionam exclusivamente em scripts de mundo.
 
-## Membros
+## Membros [#members]
 
 ```csharp
 namespace CVR
@@ -25,19 +25,19 @@ A cópia da classe no CCK também contém `SetPropUsability`, `SetPenVisibility`
 
 Em scripts de prop ou avatar, as duas chamadas compilam e não têm efeito. Nenhuma delas tem um método de consulta ou evento, então registre os valores definidos nos próprios campos do script. Uma chamada com o valor que já está em vigor não tem efeito nem exibe mensagem.
 
-## Visibilidade de props
+## Visibilidade de props [#prop-visibility]
 
 `SetPropVisibility(false)` tem quatro efeitos no cliente. Se o jogador colocou props na cena, eles são excluídos para todos, e o HUD exibe "Your props were removed" com "This world hides props for you". Os props dos demais jogadores são desativados, mas continuam carregados, de modo que reaparecem imediatamente quando reativados. Não é possível colocar props na cena, e o jogo informa o motivo da recusa com a mensagem "This world hides props for you". Os props que outros jogadores colocam na cena enquanto estão ocultos só são baixados quando voltam a ficar visíveis.
 
 `SetPropVisibility(true)` reativa os props e permite o download e a exibição dos props pendentes. Os props excluídos do jogador não reaparecem. É preciso colocá-los na cena novamente.
 
-## Visibilidade de jogadores
+## Visibilidade de jogadores [#player-visibility]
 
 `SetPlayerVisibility(false)` desativa todos os outros jogadores nesse cliente, incluindo o avatar e a voz, e mantém ocultos também os jogadores que entram na instância ou trocam de avatar posteriormente. O HUD exibe "Player visibility changed by world!" com "Other players are now hidden for you". `SetPlayerVisibility(true)` volta a exibi-los, com a mensagem "Other players are now visible for you".
 
 Os demais jogadores ainda conseguem ver e ouvir o jogador local, pois a configuração afeta apenas esse cliente. Os props não são afetados.
 
-## Jogadores afetados
+## Jogadores afetados [#who-it-affects]
 
 Um script de mundo é executado em todos os clientes, então uma chamada sem condição oculta os props ou jogadores para todos na instância, cada um no próprio computador. Para afetar um único jogador, faça a verificação no cliente dele, por exemplo quando o jogador local entra em um gatilho.
 
@@ -75,18 +75,18 @@ public partial class QuietZone : WasmBehaviour
 }
 ```
 
-## Configuração sem script
+## Configuração sem script [#without-a-script]
 
 O componente `CVRWorld` do mundo tem dois métodos públicos com a mesma função, `SetPlayerPropVisibility(bool)` e `SetPlayerRemotePlayerVisibility(bool)`. O jogo aceita os dois em UnityEvents de mundos, então um botão ou objeto interativo pode chamá-los sem código.
 
-## Restauração da visibilidade
+## Restauração da visibilidade [#when-it-resets]
 
 As duas configurações voltam ao estado visível quando o jogador sai do mundo, sem afetar o próximo mundo. Dentro do mundo, elas permanecem com os valores definidos até que sejam alteradas. Por isso, restaure sempre a visibilidade quando terminar a cena que exigia a ocultação, inclusive em `OnDisable`, como no exemplo acima.
 
-## Testes
+## Testes [#testing]
 
 Um mundo executado com Build & Test coloca o jogador sozinho em uma instância de teste local, à qual nenhum segundo cliente pode se conectar. Envie o mundo e entre na mesma instância a partir de um segundo cliente. Verifique se a mensagem do HUD aparece uma vez por alteração, se um prop colocado na cena pelo segundo cliente desaparece e reaparece e se o segundo cliente continua vendo o primeiro mesmo enquanto os jogadores estão ocultos para este último. Nada disso aparece no Play Mode do Unity, pois os props, os jogadores e o HUD existem apenas no jogo.
 
-## Tópicos relacionados
+## Tópicos relacionados [#related]
 
 Consulte a [API do CVR](cvr-bindings.md#worldsettings) para os demais recursos da API do ChilloutVR e [Eventos](../events.md) para `OnPlayerTriggerEnter` e `OnPlayerTriggerExit`.

@@ -10,7 +10,7 @@ Oprócz zwykłego kodu C# skrypty `WasmBehaviour` mogą korzystać z API Chillou
 
 Ta część dokumentacji dotyczy CCK 4.0.3-Preview.2-WASM (moduł WASM 0.0.86 dla CCK) i buildu gry public-scripting z 2026-12-31 (build 27800895).
 
-## Dostępne API
+## Dostępne API [#what-you-can-call]
 
 | Grupa | Przestrzenie nazw | Zawartość | Dokumentacja |
 | --- | --- | --- | --- |
@@ -21,7 +21,7 @@ Ta część dokumentacji dotyczy CCK 4.0.3-Preview.2-WASM (moduł WASM 0.0.86 dl
 
 Pozostałe elementy, takie jak `Application`, `PlayerPrefs` czy korutyny, są całkowicie niedostępne. Strona [Niedostępne API](not-exposed.md) opisuje najczęstsze braki i dostępne zamienniki.
 
-## Zgodność kodu z Unity i buildem
+## Zgodność kodu z Unity i buildem [#write-code-that-compiles-in-unity-and-in-the-build]
 
 Skrypt jest kompilowany dwukrotnie. Unity kompiluje go z użyciem kopii API dostarczonej przez CCK, dzięki czemu można edytować skrypt i uzupełniać jego pola w panelu Inspector. Podczas budowania CCK kompiluje skrypt ponownie z użyciem API działającego w grze, czyli modułu WASM 0.0.86 dla CCK. O wyniku budowania decyduje druga kompilacja, a zakresy obu API nie pokrywają się dokładnie.
 
@@ -41,7 +41,7 @@ Podczas budowania definiowany jest też jeden z symboli `CVR_SCRIPTING_CONTEXT_W
 
 Symbol `CVR_SCRIPTING_ENVIRONMENT` jest zdefiniowany w każdym buildzie i nigdy w Unity. Zatem `#if CVR_SCRIPTING_ENVIRONMENT` ukrywa przed Unity nazwy dostępne tylko w buildzie, a `#if !CVR_SCRIPTING_ENVIRONMENT` wyklucza z buildu kod przeznaczony wyłącznie dla Unity (zobacz [Symbole preprocesora](../authoring.md#compile-defines)).
 
-## Oznaczenia w dokumentacji typów
+## Oznaczenia w dokumentacji typów [#reading-a-type-page]
 
 Każdy typ, dla którego istnieje powiązanie, ma własną stronę w [dokumentacji typów](/wasm/api/types/). Każda składowa ma trzy wyróżniki, po jednym dla skryptów światów, propów i avatarów.
 
@@ -62,7 +62,7 @@ Każdy typ, dla którego istnieje powiązanie, ma własną stronę w [dokumentac
 
 Warunki odczytu i zapisu tej samej właściwości często się różnią. Odczyt `Transform.position` dopuszcza zawartość zewnętrzną, a zapis wymaga, aby obiekt należał do tej samej zawartości co skrypt. [Wykaz powiązań API](bindings-surface.mdx) pozwala wyszukać te informacje dla każdej składowej, a także sprawdzić, czy gra zachowuje poszczególne typy komponentów w avatarach, propach i światach.
 
-## Zawartość, do której należy skrypt
+## Zawartość, do której należy skrypt [#your-own-content]
 
 Przy większości operacji na obiekcie gra najpierw sprawdza jego przynależność do zawartości.
 
@@ -113,7 +113,7 @@ public partial class SafeRotator : WasmBehaviour
 
 Tryb Play Mode w Unity nie sprawdza żadnego z tych warunków. W edytorze CCK traktuje każdy obiekt jako należący do tej samej zawartości co skrypt, a każdy skrypt jako działający w kontekście właściciela. Wywołanie zgłaszające wyjątek w grze działa więc poprawnie w edytorze. Testuj skrypty świata w grze za pomocą Build & Test. W bieżącym buildzie gry Build & Test nie przywołuje propów, więc prześlij propa, przywołaj go, a następnie sprawdź jego działanie z drugiego klienta, który go nie przywołał. Drugi klient wykona skrypt propa tylko wtedy, gdy jego gracz jest znajomym gracza, który przywołał propa, lub ustawił dla propów filtr Scripts na Show.
 
-## Skutki wywołania składowej niedostępnej w danym skrypcie
+## Skutki wywołania składowej niedostępnej w danym skrypcie [#when-a-call-does-not-work-where-you-are]
 
 Możliwe są cztery wyniki. Tylko pierwszy ujawnia się podczas budowania.
 
@@ -126,7 +126,7 @@ Możliwe są cztery wyniki. Tylko pierwszy ujawnia się podczas budowania.
 
 W kodzie współdzielonym, który może trafić do propa, sprawdź `WasmUtils.GetObjectContext()` przed wywołaniem składowej dostępnej tylko w światach, ponieważ po wywołaniu nic nie sygnalizuje, że operacja się nie wykonała.
 
-### Wyjątki możliwe do przechwycenia
+### Wyjątki możliwe do przechwycenia [#errors-you-can-catch]
 
 Najczęściej występują poniższe komunikaty.
 
@@ -146,7 +146,7 @@ To, jaki wyjątek trafia do `catch`, zależy od sposobu budowania. W zwykłym bu
 
 Gra zapisuje też w logu wpis taki jak `Transform_set_position_1 threw WasmAccessDeniedException, dispatching to the wasm module to handle.` oraz pełny wyjątek niezależnie od tego, czy skrypt go przechwyci. Nieprzechwycony wyjątek również trafia do logu (w przypadku `OnWorldPermissionsChanged` jako `TrapException`, zobacz [Uprawnienia świata](../world-permissions.md#when-your-script-learns-the-answer)). W przypadku zdarzenia przekazywanego jednocześnie do wszystkich skryptów, takiego jak `Update`, wyjątek przerywa także obsługę zdarzenia przez pozostałe skrypty. Komponenty, które w tym samym świecie lub propie nadal oczekują na `Update`, pomijają je w tej klatce.
 
-### Referencje do obiektów
+### Referencje do obiektów [#objects-you-hold]
 
 Obiekty otrzymane z API są referencjami do obiektów w grze, przechowywanymi w tabeli danego skryptu na lokalnym kliencie. Sprawdzaj je za pomocą `== null`, które sprawdza w grze, czy obiekt nadal istnieje. Operatory `is null`, `?.` i `??` uwzględniają wyłącznie wartość zmiennej C#. Zniszczony obiekt jest w porównaniu równy `null`, a wywołania na nim zgłaszają wyjątek.
 
@@ -154,7 +154,7 @@ Referencja ma znaczenie wyłącznie w danym skrypcie na lokalnym kliencie, więc
 
 Cały kod skryptu wykonuje się w głównym wątku gry, w ramach zdarzenia, które go wywołało. Refleksja jest domyślnie wyłączona. Włączenie jej w `CCKWasmProjectDescriptor` znacznie zwiększa rozmiar modułu.
 
-## Dokumentacja według zastosowań
+## Dokumentacja według zastosowań [#where-to-find-each-area]
 
 | Zastosowanie | Strona |
 | --- | --- |

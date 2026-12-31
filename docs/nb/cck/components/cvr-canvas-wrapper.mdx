@@ -9,13 +9,13 @@ Legg til CVR Canvas Wrapper ved siden av en `Canvas` for å bestemme på hvilken
 
 <Badge text="Tillatt i propper og verdener" variant="success" />
 
-## Felt
+## Felt [#fields]
 
 | Navn | Type | Standardverdi | Beskrivelse |
 | --- | --- | --- | --- |
 | `interactionDistance` | `float` | `100` | Største samhandlingsavstand i meter, målt fra startpunktet til spillerens peker frem til treffpunktet. CCK begrenser verdien til intervallet fra `0` til `100`, og pekeren når uansett ikke lenger enn 100 m. |
 
-## Kall fra Unity Events
+## Kall fra Unity Events [#unity-event-calls]
 
 Unity Events kan kalle denne metoden, men kan ikke endre `interactionDistance`. Angi derfor avstanden i Inspector.
 
@@ -23,7 +23,7 @@ Unity Events kan kalle denne metoden, men kan ikke endre `interactionDistance`. 
 | --- | --- |
 | `UpdateColliderForRenderMode()` | Aktiverer `BoxCollider` bare når Canvas er satt til World Space, og tilpasser størrelsen til `RectTransform`. Kall metoden etter bytte av gjengivelsesmodus eller endring av Canvas-størrelsen under kjøring. |
 
-## Virkemåte
+## Virkemåte [#behaviour]
 
 Komponenten trenger en `Canvas` på samme GameObject. Hvis den mangler, logger komponenten `CVRCanvasWrapper requires a Canvas component on the GameObject.` og fjerner seg selv.
 
@@ -39,6 +39,6 @@ Collideren som opprettes, dekker bare Canvas-rektangelet. Interaktive elementer 
 Hvis spillerne ikke skal kunne samhandle med en Canvas i verdenskoordinater, legger du til denne komponenten, deaktiverer den og lar Canvas være uten egen collider. Når CVR Canvas Wrapper er deaktivert, starter den aldri. Dermed opprettes ingen collider, og pekeren passerer gjennom Canvas.
 :::
 
-## Relaterte emner
+## Relaterte emner [#related]
 
 Se også [CVR Input Field Keyboard Handler](cvr-input-field-keyboard-handler) og [CVR Interactable](cvr-interactable).

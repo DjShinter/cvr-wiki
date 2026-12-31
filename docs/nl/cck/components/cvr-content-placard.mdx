@@ -12,14 +12,14 @@ CVR Content Placard toont in een wereld een interactieve kaart voor een avatar, 
 
 Sinds CCK 4.0.2 vervangt deze component de inmiddels verouderde [CVR Avatar Pickup Marker](cvr-avatar-pickup-marker) en [Spawnable Pickup Marker](spawnable-pickup-marker). In de Inspector van beide markers staat een knop voor omzetting naar een CVR Content Placard. De kaart zelf is een prefab van het spel. Het GameObject bepaalt alleen de positie en de inhoud van de kaart. In de scène geeft een gizmo met een magenta kader van 1 bij 1,5 eenheid en het draaipunt midden onderaan aan hoeveel ruimte de kaart inneemt.
 
-## Velden
+## Velden [#fields]
 
 | Naam | Type | Standaard | Beschrijving |
 |---|---|---|---|
 | `contentType` | `PlacardContentType` | `Avatar` | Contenttype waarnaar `guid` verwijst. Het veld heet Content Type in de Inspector. |
 | `guid` | `string` | leeg | GUID van de te tonen content. Bij een ongeldige GUID toont de Inspector een foutmelding. |
 
-### PlacardContentType
+### PlacardContentType [#placardcontenttype]
 
 | Waarde | Betekenis |
 |---|---|
@@ -29,7 +29,7 @@ Sinds CCK 4.0.2 vervangt deze component de inmiddels verouderde [CVR Avatar Pick
 | `Group` | Een groep |
 | `Profile` | Een gebruikersprofiel |
 
-## Openbare methoden
+## Openbare methoden [#public-methods]
 
 Deze methoden zijn aan te roepen vanuit Unity Events, bijvoorbeeld via een UI-knop of via Method Call van een [CVR Interactable](cvr-interactable).
 
@@ -44,7 +44,7 @@ Deze methoden zijn aan te roepen vanuit Unity Events, bijvoorbeeld via een UI-kn
 | `PrimaryAction()` | Voert de hoofdactie van de kaart voor de lokale speler uit, alsof die de hoofdknop heeft ingedrukt en de actie heeft bevestigd. |
 | `OpenDetails()` | Opent de detailpagina van de getoonde content in het menu van de lokale speler. |
 
-## Weergave voor spelers
+## Weergave voor spelers [#what-players-see]
 
 De kaart laadt de content en toont de bijbehorende afbeelding en naam, met daaronder een tekstregel ("by" gevolgd door de naam van de maker, of de voornaamwoorden of rang bij een profiel). Verder toont de kaart een afgerond label met het contenttype en een tweede label: Public, Shared of Private voor avatars, props en werelden, of de toetredingsmodus (Open, Request, Invite of Locked) en het aantal leden voor een groep. In de huidige build van het spel heeft een profielkaart geen tweede label. De voornaamwoorden, of de rang als er geen voornaamwoorden zijn opgegeven, staan alleen op de regel onder de naam. Als de content niet kan worden geladen, toont de kaart "Content unavailable" en "Failed to load".
 
@@ -52,7 +52,7 @@ Als de speler de content mag gebruiken, heeft de kaart een hoofdknop en een knop
 
 Bij een aanroep vanuit een Unity Event slaan `PrimaryAction()` en `OpenDetails()` de bevestiging over en hebben ze pas effect zodra de kaart is geladen. Beide methoden werken elk hoogstens eenmaal per drie seconden, gerekend over alle kaarten en markers samen. De limiet voor de detailpagina geldt ook gezamenlijk voor de Display Detail Page-acties van [CVR Interactable](cvr-interactable).
 
-## Gedrag
+## Gedrag [#behaviour]
 
 Bij het laden van de wereld plaatst het spel de kaart onder het GameObject en vult deze op basis van `contentType` en `guid`. De methoden hebben geen effect in de editor. Test de kaarten daarom in het spel.
 
@@ -60,6 +60,6 @@ Zolang de kaart de vorige content nog aan het laden is, wordt een wijziging gewe
 
 Als het GameObject ongeveer 67 seconden uitgeschakeld blijft, maakt het spel de kaart leeg om de gegevens vrij te geven. Zodra het object weer actief wordt, vult het spel de kaart opnieuw met het opgeslagen type en de GUID.
 
-## Verwante onderwerpen
+## Verwante onderwerpen [#related]
 
 Zie [CVR Avatar Pickup Marker](cvr-avatar-pickup-marker), [Spawnable Pickup Marker](spawnable-pickup-marker) en [CVR Portal Marker](cvr-portal-marker).

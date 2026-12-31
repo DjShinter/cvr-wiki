@@ -11,7 +11,7 @@ CVR Asset Info gemmer uploadens GUID (`objectId`) for en avatar, verden eller pr
 
 CCK markerer komponenten som udfaset og skjuler den i menuen Add Component, men den er stadig påkrævet. CVR Avatar, CVR World og CVR Spawnable tilføjer den til deres GameObject og angiver dens type. Et GameObject kan kun have én.
 
-## Felter
+## Felter [#fields]
 
 | Navn | Type | Beskrivelse |
 |------|------|-------------|
@@ -24,20 +24,20 @@ CCK markerer komponenten som udfaset og skjuler den i menuen Add Component, men 
 
 Spillet læser den gemte CCK-version for at bevare understøttelsen af ældre indhold. Eksempelvis nulstilles genbrugte felter i handlingerne Teleport Player og Delete Game Object på [CVR Interactable](cvr-interactable), når indholdet er bygget med ældre CCK-versioner. I buildet med scriptunderstøttelse kan Lua-scripts læse `type`, `objectId`, `unityVersion` og `cckVersion`.
 
-## Inspector
+## Inspector [#inspector]
 
 Når komponenten ikke har et tilknyttet id, kan du skrive eller indsætte et id i feltet og tilknytte det. En advarsel forklarer, hvad tilknytningen indebærer, og feltet accepterer kun et gyldigt GUID.
 
 Når et GUID er tilknyttet, viser Inspector det sammen med knappen Detach, som kræver bekræftelse, og knappen Copy. Detach rydder `objectId`, men beholder den gamle værdi i tekstfeltet, så du kan redigere den. Copy kopierer GUID'et til udklipsholderen, hvilket er praktisk, hvis du vil uploade samme asset igen fra et andet projekt.
 
-## Hvorfor afviser buildpanelet det tilknyttede GUID?
+## Hvorfor afviser buildpanelet det tilknyttede GUID? [#when-the-build-panel-refuses-the-guid]
 
 Når indholds-API'et svarer, at det tilknyttede GUID ikke kan bruges, viser buildpanelet en fejlmeddelelse med en knap til at fjerne tilknytningen i stedet for indholdets oplysninger. Fra CCK 4.0.3-Preview.2-WASM skelner meddelelsen mellem to tilfælde. Hvis indholdet bag GUID'et er slettet, står der, at GUID'et er slettet, og at du skal fjerne tilknytningen for at uploade som nyt indhold. Ellers står der, at GUID'et ikke tilhører den konto, du er logget ind med, og at du skal skifte til ejerens konto eller fjerne tilknytningen.
 
-## GUID'er for uploadede assets
+## GUID'er for uploadede assets [#finding-your-assets-guid]
 
 Åbn My Content i Hub, og vælg administration af den relevante assettype for at se GUID'erne for alt, du har uploadet.
 
-## Relaterede sider
+## Relaterede sider [#related]
 
 Se [CVR Avatar](cvr-avatar), [CVR World](cvr-world) og [CVR Spawnable](cvr-spawnable).

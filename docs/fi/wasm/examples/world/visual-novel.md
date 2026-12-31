@@ -8,7 +8,7 @@ sourceHash: "31eecae3d807"
 
 Pienellä tarinamoottorilla voi toteuttaa haarautuvan dialogin esimerkiksi maailmaan sijoitettavassa visuaalisessa romaanissa tai kuvakäsikirjoituksessa. Tarina muodostuu Inspectorissa muokattavasta `DialogNode`-tietuerakenteiden taulukosta. Kussakin dialogisolmussa määritellään puhuja, teksti, oletusarvoinen seuraava solmu sekä kahden vaihtoehdon tekstit ja indeksit, jotka osoittavat vaihtoehtoja vastaaviin solmuihin. Skripti tuo tekstin näkyviin merkki kerrallaan ja näyttää sitten joko jatkopainikkeen tai kahden vaihtoehdon valintapaneelin sen mukaan, sisältääkö nykyinen solmu valintoja. Kaikki tapahtuu paikallisesti skenessä ilman tallennusta tai verkkoliikennettä, joten jokainen pelaaja lukee tarinaa omaan tahtiinsa. Skripti on tehty maailmaa varten, mutta se toimii myös propissa, sillä se ei käytä pelkästään maailmoissa saatavilla olevia toimintoja.
 
-## Skenen asetukset
+## Skenen asetukset [#scene-setup]
 
 Luo maailmaan Canvas-objekti, jossa on seuraavat osat.
 
@@ -21,7 +21,7 @@ Luo maailmaan Canvas-objekti, jossa on seuraavat osat.
 
 Määritä painikkeiden kutsut niiden On Click () -luetteloissa. Lisää sitten `VisualNovel`-komponentti maailman GameObjectiin, vedä tekstikentät ja paneelit niille tarkoitettuihin kenttiin ja rakenna tarina komponentin `Nodes`-taulukkoon. Kussakin solmussa on kentät `speaker` ja `text` sekä joko suoraan seuraavaan solmuun johtava `nextDefault` tai haarautumisen määrittävät kentät `choiceA` / `choiceAGoto` / `choiceB` / `choiceBGoto`.
 
-## Dialogisolmun rakenne
+## Dialogisolmun rakenne [#shape]
 
 ```csharp
 [Serializable]
@@ -48,7 +48,7 @@ Seuraavassa on muutama esimerkki Unityn Inspectorissa määriteltävistä solmui
 ...
 ```
 
-## Dialogin eteneminen
+## Dialogin eteneminen [#code-highlights]
 
 ```csharp
 void Update()
@@ -68,7 +68,7 @@ CCK generoi koodin, jolla `DialogNode`-tietuerakenteen Inspector-arvot tallennet
 
 Lähdekoodin voi myös ladata tiedostona [/assets/examples/world/VisualNovel.cs](/assets/examples/world/VisualNovel.cs).
 
-## Käytännön ohjeet ja tavalliset virheet
+## Käytännön ohjeet ja tavalliset virheet [#tips-and-common-mistakes]
 
 Pidä kaikki dialogi Inspectorissa yhtenä `DialogNode[]`-taulukkona, jolloin tekstiä ei tarvitse jäsentää ajon aikana eikä tiedostoja lukea solmu kerrallaan. Käytännössä kyse on staattisesta resurssista, jonka lataaminen ajon aikana `FileStorage`-rajapinnasta edellyttäisi pelaajan myöntämää käyttöoikeutta ja tiedoston lukemista jokaisen solmun kohdalla.
 
@@ -78,15 +78,15 @@ Määrittele `currentIndex` attribuutilla `[SerializeField]`, jotta aloitussolmu
 
 Jos tarina haarautuu käyttäjän mukaan, älä käytä metodia `Player.GetUsername()`, koska sen palauttama nimi voi muuttua. Käytä käyttäjäkohtaiseen tallennukseen metodia `Player.GetUserId()` (edellyttää `AccessUserIdentity`-käyttöoikeutta) tai suoraan `FileStorage`-rajapintaa, jonka tallennukset ovat jo käyttäjäkohtaisia.
 
-## Testaus
+## Testaus [#test-it]
 
 Käytä CCK:n koontityökalun Build & Test -toimintoa. Ensimmäisen solmun teksti tulee näkyviin merkki kerrallaan. Paina jatkopainiketta kerran, niin koko teksti tulee heti näkyviin, ja uudelleen, niin tarina etenee. Valintoja sisältävässä solmussa näkyvät molemmat valintapainikkeet, ja kumpikin johtaa omaan solmuunsa. Jos painikkeesta ei tapahdu mitään, tarkista, että sen kohdeindeksi on taulukon rajojen sisällä.
 
-## Tarkistin
+## Tarkistin [#validator]
 
 Liitä `VisualNovel.cs` [skriptien tarkistimeen](../../validator.mdx) ja valitse kontekstiksi **World**. Skripti ei määrittele pelitapahtumia, koska dialogi toimii kokonaan paikallisesti.
 
-## Laajennusideat
+## Laajennusideat [#extending-it]
 
 | Laajennus | Toteutus |
 | --- | --- |
@@ -96,7 +96,7 @@ Liitä `VisualNovel.cs` [skriptien tarkistimeen](../../validator.mdx) ja valitse
 | Haarautuminen lippujen perusteella | Lisää tilan seurantaan `bool[] flags` ja ehdolliset `goto`-siirtymät metodiin `TakeChoice`. |
 | Muotoiltu teksti | TMP tukee tekstin sisäisiä tunnisteita, joten muotoile yksittäisiä sanoja lisäämällä solmun tekstiin tunnisteita `<color>` / `<b>`. |
 
-## Koko lähdekoodi
+## Koko lähdekoodi [#full-source]
 
 ```csharp
 using System;
@@ -213,6 +213,6 @@ public partial class VisualNovel : WasmBehaviour
 }
 ```
 
-## Aiheesta lisää
+## Aiheesta lisää [#related]
 
 [Tiedostotallennus](../../file-storage.md)-sivusta on apua edistymisen tallennuksen lisäämisessä. [Tapahtumat](../../events.md)-sivulla luetellaan tapahtumat, joita voi käyttää korutiinien sijaan.

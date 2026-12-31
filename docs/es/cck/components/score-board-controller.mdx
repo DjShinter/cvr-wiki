@@ -12,7 +12,7 @@ El Score Board Controller vincula etiquetas `Text` de la interfaz clásica con u
 
 El componente no se puede usar en props ni en avatares, ya que el juego lo elimina al cargarlos.
 
-## Campos
+## Campos [#fields]
 
 | Campo | Tipo | Descripción |
 |---|---|---|
@@ -28,7 +28,7 @@ Cada entrada `ScoreBoardDisplayElementsTeam` tiene los siguientes campos.
 | `playerLists` | `List<Text>` | Lista de integrantes del equipo, con un nombre por línea precedido de `[R] ` si el jugador está listo o de `[_] ` en caso contrario. |
 | `teamScore` | `List<Text>` | Puntuación actual del equipo. |
 
-## Comportamiento
+## Comportamiento [#behaviour]
 
 El marcador carece de lógica propia. Una vez que se inicia, el Game Instance Controller escribe en sus etiquetas cada vez que cambian la lista de equipos, las puntuaciones o el estado. Un mismo controlador puede actualizar varios marcadores.
 
@@ -45,6 +45,6 @@ Las etiquetas de estado muestran el estado de la partida del controlador.
 Los campos son de tipo `UnityEngine.UI.Text` (texto de la interfaz clásica), por lo que no admiten etiquetas TextMeshPro.
 :::
 
-## Componentes relacionados
+## Componentes relacionados [#related]
 
 Las páginas de [Combat System](combat-system) y [Control Point](control-point) describen el resto de la configuración de una partida.

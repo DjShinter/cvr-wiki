@@ -8,7 +8,7 @@ sourceHash: "83fdd653a7cc"
 
 Mit `CVR.LocalPlayer.CharacterController` lässt sich die Bewegung des Spielers am jeweiligen Computer ändern, etwa für Zonen mit geringer Schwerkraft, Sprungplattformen, Geschwindigkeitssteigerungen, Teleports oder angepasstes Schwimm- und Flugverhalten. Die statische Klasse umfasst 138 API-Elemente und wirkt stets auf den lokalen Spieler des Clients, der den Aufruf ausführt.
 
-## Verfügbarkeit und betroffene Spieler
+## Verfügbarkeit und betroffene Spieler [#where-it-works-and-whom-it-moves]
 
 Sämtliche Getter (`Get*`, `Is*`, `Was*`, `Has*` sowie `ConstrainVectorToPlane` und `ConstrainDirectionToPlane`) funktionieren in Welt-, Prop- und Avatarskripten. Alle Aufrufe, die Änderungen vornehmen (Setter, Kräfte, Teleports, `PauseGroundConstraint`, `Reset`), funktionieren in Welt- und Prop-Skripten und lösen im aktuellen Spiel-Build in Avatarskripten eine Ausnahme aus.
 
@@ -16,7 +16,7 @@ Die Aufrufe wirken nur auf den lokalen Spieler. Da Weltskripte aber auf jedem Cl
 
 Beim Verlassen der Welt ruft das Spiel `Reset()` auf, sodass Änderungen nicht in die nächste Welt übernommen werden. Innerhalb der Welt bleiben sie wirksam, bis das Skript sie rückgängig macht, `Reset()` aufruft oder ein Setter von `CVRWorld` ausgeführt wird (siehe unten). Wie in Unity üblich werden Entfernungen in Metern, Geschwindigkeiten in Metern pro Sekunde und Zeiten in Sekunden angegeben.
 
-## Bewegungseinstellungen der Welt
+## Bewegungseinstellungen der Welt [#the-worlds-movement-settings]
 
 Die Komponente `CVRWorld` der Welt setzt einige derselben Werte (siehe [CVRWorld](/cck/components/cvr-world#advanced-settings-movement-and-gravity)). Bei aktivierter Einstellung Advanced Settings legt Base Movement Speed die Geh-, Schwimm- und Fluggeschwindigkeit fest. Jump Height legt den Sprungimpuls als Quadratwurzel aus dem 36-Fachen der Höhe fest. Die Standardhöhe von 1 ergibt 6, eine Höhe von 2 ergibt etwa 8,5. Ohne Advanced Settings setzt die Komponente die Werte 2 und 6. Sie setzt sie beim Laden der Welt und erneut bei jedem Aufruf von `ApplyMovementSettings` oder einem Setter von `CVRWorld` wie `SetBaseMovementSpeed`, `SetJumpHeight` oder `SetGravity` durch ein UnityEvent. Dadurch werden die vier vom Skript gesetzten Werte überschrieben.
 
@@ -24,7 +24,7 @@ Die Komponente `CVRWorld` der Welt setzt einige derselben Werte (siehe [CVRWorld
 
 Bei den Geschwindigkeiten handelt es sich um Basisgeschwindigkeiten. Beim Sprinten werden die Geh- und Schwimmgeschwindigkeit mit dem Sprint Multiplier der Welt multipliziert (standardmäßig 2). Beim Hocken und Liegen gelten stattdessen die Multiplikatoren Crouch und Prone (0,5 und 0,3), außer bei Full-Body-Tracking. Bei seitlicher Bewegung oder Bewegung in der Luft gelten die Multiplikatoren Strafe und In-Air Movement. Die Fluggeschwindigkeit wird mit dem Fly Multiplier multipliziert (standardmäßig 5, in VR nur bei gedrückter Sprungtaste, sofern VR Fast Flight nicht aktiviert ist) und beim Sprinten zusätzlich mit 2,5. Bei den Standardmultiplikatoren kann ein Spieler im Desktop-Modus mit `SetMaxFlySpeed(10f)` also 50 m/s schnell fliegen, beim Sprinten 125 m/s. Ist die Option Scale Movement Speed with Avatar Scale in den Spieleinstellungen aktiviert, werden außerdem sämtliche Geschwindigkeiten mit `LocalPlayer.GetPlaySpaceScale()` multipliziert, wobei der Faktor auf den Bereich von 0,05 bis 1 beschränkt bleibt. Spieler mit kleinen Avataren bewegen sich dadurch langsamer.
 
-## Collider und Bodenkontakt
+## Collider und Bodenkontakt [#collider-and-ground]
 
 | Einstellung | Lesen | Schreiben | `Reset()` setzt |
 | --- | --- | --- | --- |
@@ -57,7 +57,7 @@ Bei den Geschwindigkeiten handelt es sich um Basisgeschwindigkeiten. Beim Sprint
 | `bool IsConstrainedToPlane()`, `Vector3 GetPlaneConstraintNormal()` | Aktuelle Beschränkung |
 | `Vector3 ConstrainVectorToPlane(Vector3 vector)`, `Vector3 ConstrainDirectionToPlane(Vector3 direction)` | Projizieren Vektoren auf diese Ebene |
 
-## Plattformen und Physikobjekte
+## Plattformen und Physikobjekte [#platforms-and-physics-objects]
 
 | Einstellung | Lesen | Schreiben | `Reset()` setzt |
 | --- | --- | --- | --- |
@@ -69,7 +69,7 @@ Bei den Geschwindigkeiten handelt es sich um Basisgeschwindigkeiten. Beim Sprint
 
 Mit `void IgnoreCollision(Collider collider, bool ignore)` lässt sich die Kollision des Spielers mit einem einzelnen Collider deaktivieren und wieder aktivieren.
 
-## Geschwindigkeiten und Reibung
+## Geschwindigkeiten und Reibung [#speeds-and-friction]
 
 | Einstellung | Lesen | Schreiben | `Reset()` setzt |
 | --- | --- | --- | --- |
@@ -98,7 +98,7 @@ Mit `void IgnoreCollision(Collider collider, bool ignore)` lässt sich die Kolli
 
 Die aktuelle Bewegung lässt sich mit `float GetSpeed()`, `float GetForwardSpeed()`, `float GetSidewaysSpeed()` und `float GetFallingTime()` abfragen.
 
-## Sprungverhalten
+## Sprungverhalten [#jumping]
 
 | Einstellung | Lesen | Schreiben | `Reset()` setzt |
 | --- | --- | --- | --- |
@@ -111,7 +111,7 @@ Die aktuelle Bewegung lässt sich mit `float GetSpeed()`, `float GetForwardSpeed
 
 `float GetJumpInputHoldTime()`, `float GetJumpForceTimeRemaining()` und `int GetJumpCurrentCount()` liefern Angaben zum laufenden Sprung. Mit `SetJumpMaxCount(2)` lässt sich ein Doppelsprung ermöglichen.
 
-## Kräfte und Geschwindigkeitsvektor
+## Kräfte und Geschwindigkeitsvektor [#forces-and-velocity]
 
 ```csharp
 public static void ClearAccumulatedForces();
@@ -145,7 +145,7 @@ public partial class JumpPad : WasmBehaviour
 }
 ```
 
-## Position, Rotation und Teleportation
+## Position, Rotation und Teleportation [#position-rotation-and-teleport]
 
 ```csharp
 public static void TeleportTo(Vector3 position, Quaternion rotation, bool interpolate, bool updateGround, bool preserveVelocity);
@@ -171,7 +171,7 @@ public static void SignalDiscontinuity();
 
 `TeleportTo`, `MoveTo` und `OffsetBy` lehnen Zielpositionen ab, die mehr als 50.000 m vom Weltursprung entfernt liegen oder eine Koordinate enthalten, die keine Zahl ist. Der Spieler wird dann nicht versetzt und im Log erscheint `Attempted to teleport further than the maximum allowed bounds.` oder `Attempted to move player further than the maximum allowed bounds.`.
 
-## Schwerkraft und Bewegungssperre
+## Schwerkraft und Bewegungssperre [#gravity-and-immobilize]
 
 ```csharp
 public static bool HasOverrideGravity();
@@ -190,7 +190,7 @@ public static void Reset();
 
 `Reset()` setzt die Werte aus den obigen Tabellen, hebt die abweichende Schwerkraft und die Beschränkung auf eine Bewegungsebene auf und löst die gemeinsame Bewegungssperre der Skripte. Die Werte für die Bewegungskapsel und die Kollisions-Layer bleiben erhalten.
 
-## Beispiel
+## Beispiel [#example]
 
 Dieses Weltskript an einem Trigger-Collider stellt eine Zone mit geringer Schwerkraft dar. Es ändert Sprungverhalten und Schwerkraft für jeden eintretenden Spieler auf dessen eigenem Client und stellt sie beim Verlassen der Zone wieder her.
 
@@ -228,6 +228,6 @@ public partial class LowGravityZone : WasmBehaviour
 
 Die Zone lässt sich mit Build & Test ausprobieren. Da eine mit Build & Test gestartete Welt nur einen Spieler in einer lokalen Testinstanz enthält, muss die Welt hochgeladen und dieselbe Instanz von einem zweiten Client aus betreten werden, um zu prüfen, ob der zweite Spieler erst beim eigenen Betreten der Zone betroffen ist.
 
-## Verwandte Themen
+## Verwandte Themen [#related]
 
 Die [CVR-API](cvr-bindings.md#localplayer) beschreibt die übrigen Funktionen von `LocalPlayer`, einschließlich `Respawn()`. Mit [CVR-Eingabe](cvr-input.md) wird die Bewegung über Eingaben statt über den Controller gesteuert. Unter [Ereignisse](../events.md) sind die Trigger-Ereignisse aufgeführt.

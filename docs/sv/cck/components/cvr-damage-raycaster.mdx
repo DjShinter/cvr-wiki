@@ -11,13 +11,13 @@ CVR Damage Raycaster skickar ut en stråle för varje ny partikel från partikel
 
 Komponenten kräver [Damage](damage) och [ParticleSystem](https://docs.unity3d.com/ScriptReference/ParticleSystem.html) på samma GameObject, vilka Unity lägger till tillsammans med den.
 
-## Fält
+## Fält [#fields]
 
 | Namn | Typ | Standardvärde | Beskrivning |
 |------|------|---------|-------------|
 | `onlyCoverFromEmitter` | `bool` | `false` | På: varje stråle begränsas till avståndet fram till partikeln. Av: obegränsad räckvidd. Inställningen passar för konformade mönster där strålarna ska stanna vid partiklarnas räckvidd. |
 
-## Beteende
+## Beteende [#behaviour]
 
 Varje bildruta går komponenten igenom följande steg.
 
@@ -31,10 +31,10 @@ Varje klient utför egna stråltest, så spelarens egen klient avgör om spelare
 
 Strålarna kan visas genom att aktivera spelets experimentella gizmos i inställningarna och slå på typen Damage Raycaster. Strålar som träffar något som tar skada ritas i rött, övriga i vitt. Vid träffpunkterna visas skadevärdena.
 
-### Begränsning av antalet stråltest
+### Begränsning av antalet stråltest [#rate-limiting]
 
 Komponenten skickar ut högst 20 strålar i en salva och därefter ungefär 20 strålar per sekund. Partiklar som skapas när den kvoten är förbrukad ger inga stråltest, så ett partikelsystem som skapar partiklar snabbare än så gör mindre skada än antalet partiklar antyder.
 
-## Vidare läsning
+## Vidare läsning [#related]
 
 Se även [Combat System](combat-system), [Damage](damage), [Gun Controller](gun-controller) och [Object Health](object-health).

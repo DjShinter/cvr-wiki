@@ -10,19 +10,19 @@ Spawnable Pickup Marker merkitsee maailmaan paikan, jossa pelaajat voivat esikat
 
 <Badge text="Sallittu maailmoissa" variant="success" /> <Badge text="Vanhentunut" variant="caution" />
 
-## Kentät
+## Kentät [#fields]
 
 | Kenttä | Tyyppi | Kuvaus |
 |---|---|---|
 | `spawnableGuid` | `string` | Näytettävän propin GUID-tunniste. |
 
-## Komponentin vanhentuminen
+## Komponentin vanhentuminen [#deprecation]
 
 Komponentti on piilotettu Add Component -valikosta, mutta aiemmin lisätyt merkit näkyvät edelleen Inspectorissa.
 
 Inspector näyttää ilmoituksen ”This component is deprecated. Use CVRContentPlacard instead.” ja Convert to CVRContentPlacard -painikkeen. Painike lisää samalle GameObjectille `CVRContentPlacard`-komponentin (tai käyttää jo olemassa olevaa komponenttia), asettaa kentän `contentType` arvoksi `Prop`, kopioi GUID-tunnisteen ja poistaa merkin. Painike toimii myös usean objektin ollessa valittuna ja muunnoksen voi kumota, joten kokonaisen esittelypisterivin voi muuntaa kerralla. Inspector ilmoittaa myös tyhjästä GUID-tunnisteesta (”GUID is empty”) tai virheellisessä muodossa olevasta GUID-tunnisteesta (”Invalid GUID”).
 
-## Ajonaikainen toiminta
+## Ajonaikainen toiminta [#runtime-behaviour]
 
 Maailman latautuessa peli lisää merkin GameObjectille [CVR Content Placard](cvr-content-placard) -komponentin ja asettaa sen näyttämään merkin GUID-tunnistetta vastaavaa propia. Pelaajat näkevät siis sisältökortin ja käyttävät sitä. Merkin metodit, joita voi yhä kutsua Unity-tapahtumista, kohdistuvat kyseiseen sisältökorttiin:
 
@@ -34,6 +34,6 @@ Maailman latautuessa peli lisää merkin GameObjectille [CVR Content Placard](cv
 
 Unity-editorissa merkki näkyy magentanvärisenä rautalankakuvana, joka esittää esittelyjalustan ääriviivat.
 
-## Aiheesta lisää
+## Aiheesta lisää [#related]
 
 Avatareille tarkoitettu vastaava [CVR Avatar Pickup Marker](cvr-avatar-pickup-marker) on vanhentunut samalla tavalla. Itse propissa käytetään [CVR Spawnable](cvr-spawnable) -komponenttia.

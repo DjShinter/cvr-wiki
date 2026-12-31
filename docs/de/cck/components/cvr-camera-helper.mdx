@@ -9,7 +9,7 @@ Der CVR Camera Helper ergänzt eine Kamera um die Möglichkeit, mit einem Replac
 
 <Badge text="Freigegeben für Avatare, Props und Welten" variant="success" />
 
-## Felder
+## Felder [#fields]
 
 | Name | Typ | Standardwert | Beschreibung |
 | --- | --- | --- | --- |
@@ -18,13 +18,13 @@ Der CVR Camera Helper ergänzt eine Kamera um die Möglichkeit, mit einem Replac
 | `replacementShaders` | `List<Shader>` | leer | Shader, zwischen denen sich über `selectedShader` wechseln lässt. |
 | `selectedShader` | `int` | `-1` | Index in `replacementShaders`. Mit `-1` verwendet die Kamera wieder ihre eigenen Shader. |
 
-## Methoden
+## Methoden [#methods]
 
 | Name | Beschreibung |
 | --- | --- |
 | `TakeScreenshot()` | Speichert das von der Kamera gerenderte Bild auf dieselbe Weise wie die spielinterne Kamera und zeigt im HUD die Meldung „Taking screenshot“ an. |
 
-## Verhalten
+## Verhalten [#behaviour]
 
 `TakeScreenshot()` lässt sich über Unity-Ereignisse und über ein Animationsereignis mit dem Funktionsnamen `TakeScreenshot` in einem Animationsclip aufrufen, der von einem Animator am selben GameObject abgespielt wird. Im Build mit Skripting-Unterstützung ist auch der Aufruf aus einem Lua-Skript im selben Inhalt möglich. Eine Aufnahme wird nur gespeichert, wenn `cam` zugewiesen ist und eine `targetTexture` besitzt, seit der letzten Aufnahme mindestens eine Sekunde vergangen ist und der lokale Spieler ein [CVR Pickup Object](cvr-pickup-object) hält, das sich am selben oder an einem übergeordneten GameObject befindet. Der CVR Camera Helper sucht das Pickup einmalig beim Start.
 
@@ -38,6 +38,6 @@ Da diese Funktionen im Editor keine Wirkung haben, muss der Test im Spiel erfolg
 
 Wie bei allen Kameras, die in eine Textur rendern, verhindert das Spiel, dass die Kamera des CVR Camera Helper nach dem Umschalten des zugehörigen GameObjects deaktiviert bleibt. Näheres unter [Inhaltsfilter](/cck/content-filtering#cameras-that-render-to-a-texture).
 
-## Verwandte Themen
+## Verwandte Themen [#related]
 
 Siehe [CVR Mirror](cvr-mirror), [CVR Skybox Manipulator](cvr-skybox-manipulator) und [CVR Pickup Object](cvr-pickup-object).

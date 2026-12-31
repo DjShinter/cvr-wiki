@@ -13,7 +13,7 @@ Przy pierwszej konfiguracji avatara, świata lub propa zacznij od głównego kom
 
 W kolumnie „Dostępność” występują avatary, lokalny avatar (tylko ten, z którego korzysta lokalny gracz), propy i światy. „Niedozwolony” oznacza, że gra usuwa komponent podczas wczytywania zawartości, a „Tylko w edytorze”, że CCK usuwa go podczas budowania.
 
-## Podstawowe komponenty
+## Podstawowe komponenty [#core]
 
 | Komponent | Dostępność | Zastosowanie |
 |---|---|---|
@@ -25,7 +25,7 @@ W kolumnie „Dostępność” występują avatary, lokalny avatar (tylko ten, z
 | [CVR Builder Spawnable](cvr-builder-spawnable) | Niedozwolony | Przestarzały prop trybu budowania. |
 | [CVR World Modifiers](cvr-world-modifiers) | Niedozwolony | Ukryty komponent starszego typu, którego gra nie wczytuje. |
 
-## Interakcje
+## Interakcje [#interaction]
 
 | Komponent | Dostępność | Zastosowanie |
 |---|---|---|
@@ -41,7 +41,7 @@ W kolumnie „Dostępność” występują avatary, lokalny avatar (tylko ten, z
 | [CVR Input Field Keyboard Handler](cvr-input-field-keyboard-handler) | Propy, światy | Określa, czy dla pola tekstowego ma się otwierać klawiatura CVR. |
 | [CVR Canvas Wrapper](cvr-canvas-wrapper) | Propy, światy | Ustala zasięg interakcji i kolider dla interfejsów Canvas w układzie współrzędnych świata. |
 
-## Animacja i stan
+## Animacja i stan [#animation-and-state]
 
 | Komponent | Dostępność | Zastosowanie |
 |---|---|---|
@@ -57,7 +57,7 @@ W kolumnie „Dostępność” występują avatary, lokalny avatar (tylko ten, z
 | [CVR Translatable](cvr-translatable) | Niedozwolony | Podmienia tekst, dźwięk lub obiekty zależnie od języka. Gra usuwa go podczas wczytywania. |
 | [CVR Timeline Sync](cvr-timeline-sync) | Niedozwolony | Pusty komponent starszego typu. |
 
-## Pisanie skryptów
+## Pisanie skryptów [#scripting]
 
 | Komponent | Dostępność | Zastosowanie |
 |---|---|---|
@@ -66,7 +66,7 @@ W kolumnie „Dostępność” występują avatary, lokalny avatar (tylko ten, z
 
 Skrypty WASM mają postać własnych klas `WasmBehaviour`, poza zestawem komponentów CCK. Sposób ich tworzenia opisuje dział [Skrypty WASM](/wasm/). Podobnie jak Lua działają wyłącznie w buildzie skryptowym (public-scripting), a w buildzie publicznym są usuwane.
 
-## Dźwięk
+## Dźwięk [#audio]
 
 | Komponent | Dostępność | Zastosowanie |
 |---|---|---|
@@ -74,7 +74,7 @@ Skrypty WASM mają postać własnych klas `WasmBehaviour`, poza zestawem kompone
 | [CVR Audio Material Parser](cvr-audio-material-parser) | Światy | Zapisuje widmo dźwięku lub dane wyjściowe audio w parametrach shadera. |
 | [CVR Particle Sound](cvr-particle-sound) | Avatary, propy, światy | Odtwarza klipy przy powstaniu lub zniknięciu cząstki. |
 
-## Renderowanie i materiały
+## Renderowanie i materiały [#rendering-and-materials]
 
 | Komponent | Dostępność | Zastosowanie |
 |---|---|---|
@@ -97,7 +97,7 @@ Skrypty WASM mają postać własnych klas `WasmBehaviour`, poza zestawem kompone
 | [CVR Camera Helper](cvr-camera-helper) | Avatary, propy, światy | Zrzuty obrazu z kamery z użyciem shaderów zastępczych. |
 | [Player Material Parser](player-material-parser) | Avatary, propy, światy | Przestarzały komponent. Pozycje graczy są obecnie dostępne w globalnych tablicach shaderów. |
 
-## Fizyka i strefy
+## Fizyka i strefy [#physics-and-zones]
 
 | Komponent | Dostępność | Zastosowanie |
 |---|---|---|
@@ -111,7 +111,7 @@ Skrypty WASM mają postać własnych klas `WasmBehaviour`, poza zestawem kompone
 | [CVR Haptic Area Chest](cvr-haptic-area-chest) | Lokalny avatar, światy | Obszar haptyczny na klatce piersiowej z 40 punktami dla bHaptics TactSuit X40. |
 | [FPR Exclusion](fpr-exclusion) | Lokalny avatar | Pokazuje lub ukrywa łańcuchy kości w widoku pierwszoosobowym lokalnego gracza. |
 
-## IK, ruch i pojazdy
+## IK, ruch i pojazdy [#ik-locomotion-and-vehicles]
 
 | Komponent | Dostępność | Zastosowanie |
 |---|---|---|
@@ -124,7 +124,7 @@ Skrypty WASM mają postać własnych klas `WasmBehaviour`, poza zestawem kompone
 | [CVR Wheel Controller](cvr-wheel-controller) | Propy, światy | Steruje jednym komponentem WheelCollider oraz wyglądem koła. |
 | [CVR Wheel Hub Controller](cvr-wheel-hub-controller) | Propy, światy | Przelicza sygnały sterowania pojazdem na moment napędowy, hamowanie i skręt kół. |
 
-## Sieć i multimedia
+## Sieć i multimedia [#networking-and-media]
 
 | Komponent | Dostępność | Zastosowanie |
 |---|---|---|
@@ -132,7 +132,7 @@ Skrypty WASM mają postać własnych klas `WasmBehaviour`, poza zestawem kompone
 | [CVR Video Player](cvr-video-player) | Propy, światy | Odtwarzacz wideo synchronizowany przez sieć, z obsługą playlist i zdarzeń. |
 | [CVR Face Tracking](cvr-face-tracking) | Avatary, propy, światy | Steruje blendshape’ami na podstawie danych z urządzeń do śledzenia twarzy. |
 
-## Rozgrywka
+## Rozgrywka [#gameplay]
 
 | Komponent | Dostępność | Zastosowanie |
 |---|---|---|
@@ -145,7 +145,7 @@ Skrypty WASM mają postać własnych klas `WasmBehaviour`, poza zestawem kompone
 | [Gun Controller](gun-controller) | Światy | Broń dystansowa z magazynkiem i trybami strzelania. |
 | [Control Point](control-point) | Światy | Ustawienia punktu przejęcia, których logika gry jeszcze nie wykorzystuje. |
 
-## Komponenty starszego typu i komponenty edytora
+## Komponenty starszego typu i komponenty edytora [#legacy-and-editor-only]
 
 | Komponent | Dostępność | Zastosowanie |
 |---|---|---|

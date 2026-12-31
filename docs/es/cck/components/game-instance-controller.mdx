@@ -12,7 +12,7 @@ El Game Instance Controller gestiona partidas por equipos cuyo estado registra e
 
 Cada mundo admite hasta cinco controladores. El juego los registra en el servidor al iniciarse y cada vez que se establece una conexión con una instancia. A partir del sexto, los ignora y emite una advertencia en el registro. Cada controlador debe tener un `referenceID` único, ya que también se ignora cualquier controlador cuyo ID ya esté registrado.
 
-## Campos globales
+## Campos globales [#global-fields]
 
 | Nombre | Tipo | Valor predeterminado | Descripción |
 |---|---|---|---|
@@ -29,7 +29,7 @@ Cada mundo admite hasta cinco controladores. El juego los registra en el servido
 | `endScore` | `int` | `0` | Puntuación que pone fin a una ronda. |
 | `endTime` | `int` | `0` | Segundos hasta el final de la ronda. |
 
-### Condiciones de fin
+### Condiciones de fin [#end-conditions]
 
 | Valor | Significado |
 |---|---|
@@ -39,7 +39,7 @@ Cada mundo admite hasta cinco controladores. El juego los registra en el servido
 | `Elimination` (3) | Solo con Combat System. La ronda termina cuando queda un solo equipo. |
 | `TimeOrElimination` (4) | Solo con Combat System. La ronda termina al agotarse el tiempo o por eliminación, según lo que ocurra primero. |
 
-## Campos de equipo
+## Campos de equipo [#team-fields]
 
 | Nombre | Tipo | Descripción |
 |---|---|---|
@@ -55,7 +55,7 @@ Cada mundo admite hasta cinco controladores. El juego los registra en el servido
 En el CCK, cada equipo también dispone de `teamMemberReadyEvent` y `teamMemberUnReadyEvent`, pero estos eventos no existen en la versión actual del juego y nunca se invocan.
 :::
 
-## Eventos globales
+## Eventos globales [#global-events]
 
 | Nombre | Momento de invocación |
 |---|---|
@@ -66,7 +66,7 @@ En el CCK, cada equipo también dispone de `teamMemberReadyEvent` y `teamMemberU
 
 Al cargar el mundo, el juego comprueba las llamadas de estos eventos y desactiva las que tienen destinos no permitidos (véase [Componentes permitidos](/cck/allowed-components#unity-event-targets)).
 
-## Métodos
+## Métodos [#methods]
 
 Estos métodos se pueden llamar desde un [CVR Interactable](cvr-interactable) o cualquier UnityEvent del mundo, por ejemplo, mediante un botón para incorporarse a cada equipo. Las llamadas para incorporarse, salir, marcarse como listo y puntuar afectan al jugador cuyo cliente las ejecuta, por lo que el tipo de difusión del objeto interactivo debe ser Local Not Networked. Con Global Networked, todos los clientes ejecutan la llamada. Un botón para incorporarse a un equipo asigna a ese equipo a todos los jugadores de la instancia, y `OwnScore` suma los puntos una vez por jugador, al equipo de cada uno.
 
@@ -82,7 +82,7 @@ Estos métodos se pueden llamar desde un [CVR Interactable](cvr-interactable) o 
 
 Los cambios de puntuación se envían al servidor del juego como modificadores de puntuación. Solo funcionan mientras hay conexión con una instancia, por lo que las pruebas de puntuación deben hacerse allí, fuera del editor.
 
-## Integración con Animator
+## Integración con Animator [#animator-integration]
 
 Si el mismo GameObject tiene un `Animator` con un controlador asignado, el juego escribe los siguientes parámetros en él. Esto permite controlar marcadores o una cuenta regresiva mediante animaciones sin necesidad de scripts.
 
@@ -92,6 +92,6 @@ Si el mismo GameObject tiene un `Animator` con un controlador asignado, el juego
 | `status` | Estado actual de la partida. `0` indica la espera de jugadores, `5` la fase en que se marcan como listos, `7` el inicio de la ronda y `10` la partida en curso. |
 | `timer` | Temporizador de la ronda en segundos. |
 
-## Componentes relacionados
+## Componentes relacionados [#related]
 
 Un [Control Point](control-point) contiene los ajustes de un punto de captura asociado a este controlador.

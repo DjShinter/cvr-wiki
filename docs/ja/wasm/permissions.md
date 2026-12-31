@@ -10,7 +10,7 @@ sourceHash: "e08ab2fd2623"
 
 ここで扱う規則は、ファイルの保存、ユーザー ID の取得、Web リクエストをワールドに許可するためにプレイヤーに表示される[ワールド権限](world-permissions.md)とは別のものです。
 
-## アクセス規則の概要
+## アクセス規則の概要 [#the-rules-at-a-glance]
 
 | | ワールドスクリプト | プロップスクリプト | アバタースクリプト（現行のゲームビルド） |
 | --- | --- | --- | --- |
@@ -20,7 +20,7 @@ sourceHash: "e08ab2fd2623"
 | `Prop.Destroy()`（唯一のオーナー限定の呼び出し） | すべてのクライアントで許可 | スポーンしたプレイヤーのクライアントのみ | 不可 |
 | `WasmUtils.GetOwnerContext()` | `Any` | スポーンしたプレイヤーでは `Self`、ほかのクライアントでは `Other` | `None` |
 
-## スクリプトが属するコンテンツの範囲
+## スクリプトが属するコンテンツの範囲 [#what-counts-as-your-own-content]
 
 ワールドスクリプトでは、ワールドのシーン内にあるすべてのオブジェクトが対象です。プレイヤー、アバター、プロップ、ポータル、ゲームがメニューや各種機能のために追加するオブジェクトは、ワールド内に存在していてもワールドのシーンには含まれません。そのため、ワールドスクリプトから読み取ることはできますが、変更はできません。
 
@@ -30,13 +30,13 @@ Inspector のフィールドに割り当てたマテリアル、メッシュ、�
 
 ゲームは、スクリプトが最初にオブジェクトの参照を取得した時点で所属を判定します。その後、オブジェクトを別の親の下に移動しても判定結果は変わりません。`WasmUtils.GetScopeContext(obj)` でその結果を取得できます。スクリプトが属するコンテンツ内のオブジェクトなら `CVRScriptScopeContext.Self`、それ以外の参照可能なオブジェクトなら `ExternalContent`、プレハブアセットなら `None` が返ります。
 
-## 読み取りと変更
+## 読み取りと変更 [#reading-and-changing]
 
 Unity オブジェクトのゲッターは、`transform.position`、`renderer.enabled`、`light.color` など、その大半がスクリプトが属するコンテンツ内のオブジェクトにも、参照可能なほかのオブジェクトにも使えます。`transform.position` の設定、`SetActive`、`Destroy`、`AudioSource.Play` など、状態を変更するセッターやメソッドはスクリプトが属するコンテンツ内のオブジェクトに限って使えます。一部のメンバーには異なる規則があり、[型リファレンス](/wasm/api/types/)の各ページで確認できます。
 
 CVR のゲッターの大半（`Player`、`Avatar`、`AvatarPoint`、`Prop`、`Portal`、`LocalPlayer.CharacterController` のゲッター）と `Networking` の呼び出しにはアクセスチェックがありません。一部の CVR の呼び出しは、対象の所属を問わず実行できます。`LocalPlayer.Respawn()`、`LocalPlayer.CharacterController` の移動メソッド、`Portal.SetPosition` と `SetRotation`、`Avatar` と `Prop` の衝突レイヤーを設定するメソッドは、ワールドスクリプトとプロップスクリプトからすべてのクライアントで使えます。プロップスクリプトは、プロップを読み込んでスクリプトの実行を許可したすべてのクライアント（既定ではスポーンしたプレイヤーとそのフレンド）で動作します。プロップで実行するクライアントを限定せずに `LocalPlayer.CharacterController.MoveTo(...)` を呼び出すと、それぞれのローカルプレイヤーが移動します。このような処理は、操作したプレイヤーだけで動くボタンの押下イベントから呼び出すか、`WasmUtils.GetOwnerContext()` で確認するなど、実際に処理すべきクライアントでのみ実行します。
 
-## 呼び出しが拒否された場合の動作
+## 呼び出しが拒否された場合の動作 [#when-a-call-is-refused]
 
 拒否された呼び出しでは例外が発生します。ゲームはまず次のようなログを出力します。
 
@@ -59,7 +59,7 @@ Transform_set_position_1 threw WasmAccessDeniedException, dispatching to the was
 
 プロップでの `FileStorage.WriteFile` や `RenderSettings.fog` の設定のように、そのコンテンツの種類に対応していない呼び出しでは、例外もログも発生せず、何も処理されません。戻り値がある場合は既定値が返ります。結果で判定することはできないため、呼び出し前にコンテンツの種類を確認します。
 
-## アバタースクリプト
+## アバタースクリプト [#avatar-scripts]
 
 現行のゲームビルドでは、アバタースクリプトはアバターを使用しているプレイヤーのクライアントも含め、すべてのクライアントでオーナーがいない状態で動作します。この状態ではアクセスチェックを通過できないため、チェックを伴うメンバーはすべて例外をスローします。`transform.position` や `Time.deltaTime` のようなゲッターを含め、Unity のほぼすべてのメンバーと `Player.GetUsername()` が該当します。ゲッターでは `... requires Any owner context, this script runs as None.`、アバター内のオブジェクトを変更すると `... requires Self scope, the target object is ExternalContent.` というエラーが発生します。アバター内のオブジェクトさえもスクリプトが属するコンテンツに含まれないためです。Unity エディターの CCK テストモードではこの挙動を再現できず、そこで動作したアバタースクリプトもゲーム内では失敗することがあります。
 
@@ -92,9 +92,9 @@ public partial class AvatarReader : WasmBehaviour
 }
 ```
 
-## 実装例
+## 実装例 [#worked-examples]
 
-### プロップ内のパーツの移動
+### プロップ内のパーツの移動 [#a-prop-moving-its-own-parts]
 
 プロップでは子オブジェクトを移動でき、ほかのオブジェクトも読み取れます。次のプロップスクリプトでは、書き込み前にオブジェクトがそのプロップに属するかを確認し、判定が間違っていた場合に備えて例外も捕捉します。
 
@@ -131,7 +131,7 @@ public partial class PropMover : WasmBehaviour
 }
 ```
 
-### オーナー限定の呼び出し
+### オーナー限定の呼び出し [#owner-only-calls]
 
 唯一のオーナー限定の呼び出しは `Prop.Destroy()` です。プロップをスポーンしたプレイヤーのクライアント上のプロップスクリプト、またはワールドスクリプトのみが呼び出せます。スポーンしたプレイヤーのクライアントで実行すると、すべてのプレイヤーからプロップが消えます。ほかのクライアントで、たとえばワールドスクリプトがあるプレイヤーのボタン操作に応じて実行した場合は、そのクライアント上でのみプロップが非表示になります。ほかのクライアントで例外が発生しないよう、先にオーナーを確認します。
 
@@ -153,7 +153,7 @@ public partial class PropCleaner : WasmBehaviour
 }
 ```
 
-### ワールドでのプレイヤー情報の取得とオブジェクトの移動
+### ワールドでのプレイヤー情報の取得とオブジェクトの移動 [#a-world-reading-players-and-moving-its-own-objects]
 
 ワールドスクリプトはすべてのプレイヤーの情報を読み取れますが、移動できるのはワールド内のオブジェクトだけです。次の例では、最も高い位置に立っているプレイヤーを矢印で指します。
 
@@ -195,7 +195,7 @@ public partial class PlayerTracker : WasmBehaviour
 }
 ```
 
-## アクセス可否の目安
+## アクセス可否の目安 [#rules-of-thumb]
 
 | 症状 | 原因と対処 |
 | --- | --- |
@@ -206,6 +206,6 @@ public partial class PlayerTracker : WasmBehaviour
 | 例外が発生せず何も起きない | ワールド専用の機能をプロップやアバターのスクリプトで呼び出しています。`#if CVR_SCRIPTING_CONTEXT_WORLD` を使います（[WASM スクリプトの作成](authoring.md#compile-defines)を参照）。 |
 | Unity エディターでは動作するがゲーム内では動作しない | エディターのテストモードでは、すべてのスクリプトがオーナーとして完全なアクセス権限で動作します。ゲーム内でテストします。Build & Test のコンテンツはローカルクライアントにしか存在しないため、オーナー限定の処理はアップロード済みのビルドと 2 つ目のクライアントを使って確認します。 |
 
-## 関連ページ
+## 関連ページ [#related]
 
 [スクリプトの実行の仕組み](architecture.md)ではコンテンツの種類とオブジェクト参照、[ワールド権限](world-permissions.md)ではプレイヤーの許可が必要な機能、[CVR API](api/cvr-bindings.md)では各 CVR の呼び出しの規則を確認できます。

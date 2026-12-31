@@ -8,7 +8,7 @@ sourceHash: "7af89165bcaf"
 
 Un script reçoit un événement s’il possède une méthode dont le nom et la signature lui correspondent, de la même manière que Unity appelle `Update` sur un `MonoBehaviour`. Cette page répertorie tous les événements transmis par le jeu, précise quand et où ils se déclenchent et indique les événements Unity dont les méthodes compilent mais ne sont jamais appelées dans ChilloutVR.
 
-## Réception des événements par un script
+## Réception des événements par un script [#how-your-script-receives-events]
 
 Déclarez une méthode d’instance dont le nom et les paramètres correspondent exactement à ceux des tableaux ci-dessous. Elle peut être `private`. N’utilisez pas `override`, qui provoque une erreur de compilation. Une méthode portant le bon nom mais dont les paramètres sont de types différents compile également, mais son appel échoue à l’exécution et une erreur apparaît dans le journal. Reprenez donc les signatures à l’identique.
 
@@ -16,7 +16,7 @@ Les méthodes de traitement des événements peuvent être définies dans une cl
 
 Les événements ne sont pas transmis sur le réseau. Chaque client les déclenche pour sa propre copie du contenu. Les tableaux indiquent les clients concernés. Sauf indication contraire, tous ces événements se déclenchent dans les scripts de monde, de prop et d’avatar. Toutefois, la majeure partie de l’API reste inaccessible depuis les méthodes de traitement des événements d’un script d’avatar (voir [Scripts d’avatar](permissions.md#avatar-scripts)). Le jeu ignore les événements qu’aucun script du contenu ne traite, à une exception près. Tant qu’au moins un script du contenu est activé, le jeu appelle son module pour `Update`, `LateUpdate`, `FixedUpdate` et les trois événements `Post`, même si aucun script ne définit les méthodes correspondantes.
 
-## Événements du cycle de vie
+## Événements du cycle de vie [#lifecycle-events]
 
 | Événement | Signature | Déclenchement |
 | --- | --- | --- |
@@ -30,7 +30,7 @@ Les événements ne sont pas transmis sur le réseau. Chaque client les déclenc
 
 La page [Cycle de vie à l’exécution](runtime-lifecycle.md) présente l’ordre complet des événements et le déroulement du retrait du contenu. La page [Sérialisation](serialization.md#running-code-around-serialization) donne un exemple d’utilisation des deux événements de sérialisation.
 
-## Événements par image
+## Événements par image [#frame-events]
 
 | Événement | Signature | Déclenchement |
 | --- | --- | --- |
@@ -44,7 +44,7 @@ La page [Cycle de vie à l’exécution](runtime-lifecycle.md) présente l’ord
 
 Les événements par image sont transmis à tous les scripts activés sur des objets actifs, sur chaque client.
 
-## Événements de physique
+## Événements de physique [#physics-events]
 
 Unity transmet ces événements aux scripts du GameObject portant le collider ou à ceux du GameObject portant le composant `Rigidbody` auquel appartient le collider. Comme dans Unity, les scripts désactivés les reçoivent également.
 
@@ -66,7 +66,7 @@ Unity transmet ces événements aux scripts du GameObject portant le collider ou
 
 Lorsqu’un collider de joueur ou un collider situé dans un prop entre en contact avec celui du contenu, le jeu transmet les [événements liés aux joueurs](#player-events) ou les [événements liés aux props](#prop-events) décrits ci-dessous. Dans ce cas, `OnTriggerEnter` et `OnCollisionEnter` ne se déclenchent pas.
 
-## Événements de rendu
+## Événements de rendu [#rendering-events]
 
 | Événement | Signature | Déclenchement dans la version actuelle du jeu |
 | --- | --- | --- |
@@ -79,7 +79,7 @@ Lorsqu’un collider de joueur ou un collider situé dans un prop entre en conta
 
 Les événements de rendu s’exécutent une fois par caméra. Plusieurs caméras peuvent effectuer un rendu au cours d’une même image (miroirs, caméra portable). Limitez donc au strict minimum les traitements effectués lors de ces événements.
 
-## Événements d’animation, d’audio et de Transform
+## Événements d’animation, d’audio et de Transform [#animation-audio-and-transform-events]
 
 | Événement | Signature | Déclenchement dans la version actuelle du jeu |
 | --- | --- | --- |
@@ -89,11 +89,11 @@ Les événements de rendu s’exécutent une fois par caméra. Plusieurs caméra
 | `OnTransformChildrenChanged` | `void OnTransformChildrenChanged()` | Jamais. |
 | `OnTransformParentChanged` | `void OnTransformParentChanged()` | Jamais. |
 
-## Événements de la souris
+## Événements de la souris [#mouse-events]
 
 Les méthodes `OnMouseEnter`, `OnMouseOver`, `OnMouseExit`, `OnMouseDown`, `OnMouseUp`, `OnMouseUpAsButton` et `OnMouseDrag` compilent mais ne sont jamais appelées, quel que soit le type de contenu, en mode bureau comme en VR. Pour traiter les clics, utilisez un composant d’interface `Button` ou un composant CVR Interactable qui appelle une méthode du script (voir [Appel de scripts depuis les événements Unity](unity-events-rewiring.md)), ou lisez `CVRInput` et effectuez un lancer de rayon dans le script (voir le [Guide des scripts de props](prop-scripting.md#raycasting-from-a-prop)).
 
-## Événements liés aux joueurs
+## Événements liés aux joueurs [#player-events]
 
 | Événement | Signature | Déclenchement |
 | --- | --- | --- |
@@ -109,7 +109,7 @@ Les méthodes `OnMouseEnter`, `OnMouseOver`, `OnMouseExit`, `OnMouseDown`, `OnMo
 
 Les trois premiers événements sont transmis à tous les scripts activés qui définissent les méthodes correspondantes. Les événements de déclenchement et de collision ne parviennent qu’au script du GameObject touché et ne précisent pas quel collider de cet objet est concerné. Placez chaque zone sur son propre GameObject pour les distinguer. Le `Player` reçu peut correspondre à un joueur qui a déjà quitté l’instance au moment où le script utilise cette référence. Commencez donc la méthode de traitement par `if (player == null) return;`.
 
-## Événements liés aux props
+## Événements liés aux props [#prop-events]
 
 | Événement | Signature | Déclenchement |
 | --- | --- | --- |
@@ -162,14 +162,14 @@ public partial class TriggerZone : WasmBehaviour
 }
 ```
 
-## Événements liés aux portails
+## Événements liés aux portails [#portal-events]
 
 | Événement | Signature | Déclenchement |
 | --- | --- | --- |
 | `OnPortalCreated` | `void OnPortalCreated(Portal portal)` | Sur chaque client, lorsqu’un portail apparaît dans l’instance. |
 | `OnPortalDestroyed` | `void OnPortalDestroyed(Portal portal)` | Sur chaque client, lorsqu’un portail se ferme. |
 
-## Propriétaire de l’instance et messages réseau
+## Propriétaire de l’instance et messages réseau [#instance-owner-and-network-messages]
 
 | Événement | Signature | Déclenchement |
 | --- | --- | --- |
@@ -208,7 +208,7 @@ public partial class NetListener : WasmBehaviour
 
 Le délégué est invoqué pour chaque message reçu par le contenu, que le script abonné soit activé ou non. La page [Échanges réseau](networking.md) détaille l’envoi des messages, les limites et la gestion des nouveaux arrivants.
 
-## Événement lié aux autorisations de monde
+## Événement lié aux autorisations de monde [#world-permissions-event]
 
 | Événement | Signature | Déclenchement |
 | --- | --- | --- |
@@ -235,11 +235,11 @@ public partial class PermissionsWatcher : WasmBehaviour
 }
 ```
 
-## Événements jamais transmis
+## Événements jamais transmis [#events-that-never-run]
 
 Les méthodes `OnServerInitialized()`, `OnConnectedToServer()`, `OnGUI()`, `OnApplicationQuit()`, `OnApplicationFocus(bool)` et `OnApplicationPause(bool)` ont une implémentation vide dans `WasmBehaviour`. Les définir est donc sans effet. Les fonctions de rappel de l’éditeur, comme `OnValidate`, `Reset` et `OnDrawGizmos`, s’exécutent sur le composant dans l’éditeur Unity, où le script est un composant ordinaire. Elles ne sont jamais appelées en jeu.
 
-## Ordre d’exécution
+## Ordre d’exécution [#execution-order]
 
 L’attribut `[DefaultExecutionOrder]` compile, mais reste sans effet dans la version actuelle du CCK. La compilation attribue le même ordre à tous les scripts, si bien que leur ordre d’exécution pour un événement donné n’est pas garanti. Cela concerne les événements par image, les événements `Post`, `OnInputReady`, `OnInstanceOwnerChange` et les événements liés aux joueurs, aux props et aux portails transmis à tous les scripts, ainsi que `Awake`, `OnEnable`, `Start`, `OnDisable`, `OnDestroy` et les événements de déclenchement et de collision, que Unity appelle par objet. Aucun ordre n’est garanti non plus par rapport aux systèmes du jeu ou aux autres contenus. Lorsqu’un script doit précéder un autre, faites en sorte que le premier appelle le second, ou effectuez la seconde partie du traitement lors d’un événement `Post`, qui intervient après que tous les scripts ont terminé la phase correspondante. Dans cet exemple pour un monde ou un prop, le gestionnaire appelle lui-même les scripts qui dépendent de lui.
 
@@ -283,10 +283,10 @@ public partial class Follower : WasmBehaviour
 
 Si un script lève une exception lors d’un événement commun et ne l’intercepte pas, les scripts qui n’avaient pas encore été exécutés ne reçoivent pas cet événement pour l’image en cours (voir [Fonctionnement des scripts](architecture.md#when-your-script-throws)).
 
-## Appel de méthodes depuis les événements Unity
+## Appel de méthodes depuis les événements Unity [#calling-your-methods-from-unity-events]
 
 Dans un monde ou un prop, un composant d’interface `Button`, `Toggle`, `Slider` ou un composant CVR Interactable peut appeler une méthode du script si l’association est configurée dans l’Inspector. La méthode doit être `public`, porter l’attribut `[ExternallyVisible]` et accepter soit aucun argument, soit un seul argument de type `int`, `float`, `string`, `bool` ou `UnityEngine.Object`. Les événements d’animation ne peuvent pas l’appeler directement. La page [Appel de scripts depuis les événements Unity](unity-events-rewiring.md) explique comment configurer ces appels et quoi vérifier lorsqu’ils restent sans effet.
 
-## Pages connexes
+## Pages connexes [#related]
 
 La page [Cycle de vie à l’exécution](runtime-lifecycle.md) présente ces événements dans l’ordre, du chargement au retrait du contenu. La page [Autorisations et contrôle d’accès](permissions.md) explique pourquoi un appel effectué lors d’un événement peut lever une exception, et la page [Performances](performance.md) indique comment limiter le coût des événements par image.

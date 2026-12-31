@@ -14,7 +14,7 @@ Komponenten kan inte användas på avatarer eftersom spelet tar bort den där vi
 
 Fysikobjekt påverkas bara av gravitationszoner om de har en [Physics Influencer](physics-influencer) med lokal gravitation aktiverad. Att komponenten eller inställningen saknas är den vanligaste orsaken till att en fysikkropp inte reagerar på zonen.
 
-## Zoninställningar
+## Zoninställningar [#zone-configuration]
 
 | Namn | Typ | Standardvärde | Beskrivning |
 |------|-----|---------------|-------------|
@@ -24,7 +24,7 @@ Fysikobjekt påverkas bara av gravitationszoner om de har en [Physics Influencer
 | `gravityDirection` | `GravityDirection` | `DirectionY` | Gäller bara lådor. För övriga former sätter Inspector värdet till `TowardsCenter`. Möjliga värden är `DirectionX` (1), `DirectionY` (2), `DirectionZ` (3) och `TowardsCenter` (4). |
 | `customZoneShapeMesh` | `Mesh` | ingen | Bara för `Custom`. Mesh som anger zonens form. |
 
-### Former
+### Former [#shapes]
 
 | `ZoneShape` | Genererade colliders för utlösare |
 |-------------|-----------------------------------|
@@ -41,11 +41,11 @@ Zonens colliders placeras på ett genererat barnobjekt med namnet `trigger` på 
 
 Om ingen mesh har angetts för `Custom` visar Inspector felmeddelandet "Custom Mesh cannot be null!". I spelet skriver zonen loggmeddelandet `The Gravity Zone <name> has the zone shape set to Custom, but hasn't provided a Mesh. It will be destroyed.` och tar bort sig själv. Ingen egen `MeshCollider` behövs eftersom spelet skapar den konvexa utlösaren från `customZoneShapeMesh` på det genererade barnobjektet `trigger`.
 
-### Gravitationsriktning
+### Gravitationsriktning [#which-way-is-down]
 
 `DirectionX`, `DirectionY` och `DirectionZ` drar längs den negativa riktningen på zonens lokala X-, Y- respektive Z-axel. Gravitationsriktningen ställs alltså in genom att rotera zonen, och som standard verkar gravitationen längs zonens lokala riktning nedåt. Med `TowardsCenter` beror riktningen på formen. En sfär drar mot sin mittpunkt, en kapsel eller cylinder mot närmaste punkt på sin mittaxel och en egen mesh mot zonens position. I en låda verkar gravitationen längs den av zonens sex lokala axelriktningar som pekar mest direkt från spelaren eller objektet mot mitten. Gränserna mellan riktningarna följer diagonalerna i zonens lokala koordinatsystem oberoende av Size. Alla sidor fungerar därför som golv bara när de tre värdena i Size är lika. För en avlång låda, behåll samma Size på alla axlar och skala GameObject i stället. Riktningen övergår gradvis mellan axelriktningarna nära diagonalerna. Behåll Center på noll för en låda med TowardsCenter, eftersom en förskjutning kan få gravitationen att verka bort från mitten.
 
-## Allmänna inställningar
+## Allmänna inställningar [#general-configuration]
 
 | Namn | Typ | Standardvärde | Beskrivning |
 |------|-----|---------------|-------------|
@@ -61,7 +61,7 @@ Om ingen mesh har angetts för `Custom` visar Inspector felmeddelandet "Custom M
 
 Med `Relative` gäller multiplikatorn världens grundgravitation, alltså spelargravitationen för spelare och objektgravitationen (9,81 som standard) för objekt. Resultatet av andra zoner multipliceras aldrig.
 
-### Lägen för spelarens orientering
+### Lägen för spelarens orientering [#player-alignment-modes]
 
 | Värde | Beteende |
 |-------|----------|
@@ -72,14 +72,14 @@ Med `Relative` gäller multiplikatorn världens grundgravitation, alltså spelar
 
 `Auto` är det enda läge som tar hänsyn till spelarens egen inställning. Vid övriga lägen visar Inspector en varning eftersom påtvingad rotation kan orsaka åksjuka. När flera zoner överlappar gäller orienteringsläget för den zon med högst prioritet som spelaren befinner sig i. Vid samma prioritet har en åsidosättande zon företräde framför additiva zoner. Bland zoner av samma slag och med samma prioritet avgör avståndet till zonernas mittpunkt, så den närmaste gäller. Om en additiv zon har högre prioritet än alla åsidosättande zoner som spelaren befinner sig i gäller därför dess orienteringsläge, och dess gravitation adderas till den åsidosättande zonens gravitation.
 
-## Aktivering och inaktivering av zoner
+## Aktivering och inaktivering av zoner [#turning-zones-on-and-off]
 
 Alla inställningar utom formen läses kontinuerligt, så en animation som ändrar `strength` eller `priority` får omedelbar effekt. En zon stängs av genom att komponenten eller dess GameObject inaktiveras, till exempel med en animation eller en Unity-händelse som anropar `GameObject.SetActive`. Allt som befinner sig i zonen slutar då genast påverkas av den och följer i stället gravitationen från återstående zoner eller världen.
 
-## Gizmos i redigeraren
+## Gizmos i redigeraren [#editor-gizmos]
 
 Inställningarna under den utfällbara rubriken Editor Gizmos gäller bara i redigeraren och påverkar alla zoner samtidigt. Draw Gizmos styr om gizmos visas, Gravity Visual Animation styr om flödet animeras (konturen visas i båda fallen) och Opacity anger deras opacitet från 0 till 1.
 
-## Vidare läsning
+## Vidare läsning [#related]
 
 För vatten och lyftkraft, se [Fluid Volume](fluid-volume). För kraftpåverkan på en enskild fysikkropp, se [Force Applicator](force-applicator). Världens grundgravitation ställs in på [CVR World](cvr-world).

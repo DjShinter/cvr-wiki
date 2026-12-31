@@ -12,7 +12,7 @@ Le composant Game Instance Controller organise des parties en équipe suivies pa
 
 Le nombre de contrôleurs est limité à cinq par monde. Le jeu enregistre chaque contrôleur auprès du serveur au démarrage et à chaque connexion à une instance. Au-delà du cinquième, le jeu ignore les contrôleurs supplémentaires et inscrit un avertissement dans le journal. Attribuez un `referenceID` distinct à chaque contrôleur, car le jeu ignore également tout contrôleur dont l’identifiant est déjà enregistré.
 
-## Champs globaux
+## Champs globaux [#global-fields]
 
 | Nom | Type | Valeur par défaut | Description |
 | --- | --- | --- | --- |
@@ -29,7 +29,7 @@ Le nombre de contrôleurs est limité à cinq par monde. Le jeu enregistre chaqu
 | `endScore` | `int` | `0` | Score qui met fin à la manche. |
 | `endTime` | `int` | `0` | Délai en secondes avant la fin de la manche. |
 
-### Conditions de fin
+### Conditions de fin [#end-conditions]
 
 | Valeur | Signification |
 | --- | --- |
@@ -39,7 +39,7 @@ Le nombre de contrôleurs est limité à cinq par monde. Le jeu enregistre chaqu
 | `Elimination` (3) | Réservé au composant Combat System. La manche prend fin quand il ne reste qu’une équipe. |
 | `TimeOrElimination` (4) | Réservé au composant Combat System. La manche prend fin à l’expiration du délai ou par élimination, selon la première condition remplie. |
 
-## Champs des équipes
+## Champs des équipes [#team-fields]
 
 | Nom | Type | Description |
 | --- | --- | --- |
@@ -55,7 +55,7 @@ Le nombre de contrôleurs est limité à cinq par monde. Le jeu enregistre chaqu
 Dans le CCK, chaque équipe possède aussi les événements `teamMemberReadyEvent` et `teamMemberUnReadyEvent`. Ils ne se déclenchent jamais, car ces événements n’existent pas dans la version actuelle du jeu.
 :::
 
-## Événements globaux
+## Événements globaux [#global-events]
 
 | Nom | Moment du déclenchement |
 | --- | --- |
@@ -66,7 +66,7 @@ Dans le CCK, chaque équipe possède aussi les événements `teamMemberReadyEven
 
 Le jeu vérifie les appels associés à ces événements au chargement du monde et désactive ceux dont la cible est interdite (voir [Composants autorisés](/cck/allowed-components#unity-event-targets)).
 
-## Méthodes
+## Méthodes [#methods]
 
 Ces méthodes peuvent être appelées depuis un composant [CVR Interactable](cvr-interactable) ou tout Unity Event du monde, par exemple depuis un bouton d’inscription pour chaque équipe. Les appels d’inscription, de départ, de préparation et de modification du score agissent au nom du joueur dont le client les exécute. Conservez donc le mode de diffusion Local Not Networked sur le composant interactif. En mode Global Networked, chaque client exécute l’appel. Un bouton d’inscription place alors tous les joueurs de l’instance dans la même équipe, et `OwnScore` ajoute les points une fois par joueur, au score de son équipe respective.
 
@@ -82,7 +82,7 @@ Ces méthodes peuvent être appelées depuis un composant [CVR Interactable](cvr
 
 Les changements de score sont transmis au serveur de jeu sous forme de modificateurs de score. Ils nécessitent une connexion à une instance. Testez donc les scores en jeu plutôt que dans l’éditeur.
 
-## Intégration à l’Animator
+## Intégration à l’Animator [#animator-integration]
 
 Si un composant `Animator` doté d’un contrôleur d’animation se trouve sur le même GameObject, le jeu y renseigne les paramètres suivants. Des animations peuvent ainsi commander l’affichage des scores ou du compte à rebours sans script.
 
@@ -92,6 +92,6 @@ Si un composant `Animator` doté d’un contrôleur d’animation se trouve sur 
 | `status` | État actuel de la partie (`0` attente de joueurs, `5` phase de préparation, `7` lancement de la manche, `10` partie en cours). |
 | `timer` | Temps de la manche en secondes. |
 
-## Composants associés
+## Composants associés [#related]
 
 Le composant [Control Point](control-point) contient les réglages d’un point de capture rattaché à ce contrôleur.

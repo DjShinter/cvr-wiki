@@ -13,7 +13,7 @@ In het menu Add Component staat de component onder de naam "CVR Advanced Avatar 
 
 De trigger werkt uitsluitend op de client van de speler die de avatar draagt. De kopieën van de avatar bij andere spelers bevatten de component niet. Het spel verwerkt een wijziging door de trigger op dezelfde manier als een wijziging via het AAS-menu. Het menu volgt de gewijzigde waarde en andere spelers zien het resultaat via de normale parametersynchronisatie. Gebruik op props en in werelden [CVR Spawnable Trigger](cvr-spawnable-trigger) of [CVR Interactable](cvr-interactable).
 
-## Detectie van pointers
+## Detectie van pointers [#how-it-detects-pointers]
 
 De trigger maakt geen gebruik van de fysicasimulatie van Unity. Als het GameObject een collider heeft, neemt het triggergebied de vorm van de eerste collider over. Bij een Box Collider, Sphere Collider of Capsule Collider blijft de vorm behouden. Voor andere typen gebruikt het spel een capsule rond de begrenzing. Vervolgens schakelt het spel die collider uit, tenzij een CVR Pickup Object, CVR Interactable, Physics Influencer of CVR Movement Parent op hetzelfde GameObject die nodig heeft. Zonder collider vormt het spel een rechthoekig gebied op basis van `areaOffset` en `areaSize`. In beide gevallen beweegt het gebied mee met de bovenliggende bone of het bovenliggende GameObject.
 
@@ -21,7 +21,7 @@ Met `isLocalInteractable` kunnen pointers op de eigen avatar de trigger activere
 
 In de geavanceerde stand filtert Allowed Pointers op specifieke pointers als de lijst gevuld is. Anders filtert Allowed Types op het veld `type` van de pointer, ongeacht hoofdletters. Van beide lijsten tellen alleen de eerste 16 vermeldingen mee. De eenvoudige stand gebruikt geen filter, waardoor elke pointer de trigger kan activeren, inclusief de pointers die het spel aan elke avatar toevoegt. Zie [CVR Pointer](/cck/components/cvr-pointer) voor deze pointers, de limiet van 256 pointers en triggers op de avatar en de configuraties die niet meer werken sinds dit systeem in 2026r181 de Unity-colliders verving.
 
-## Velden
+## Velden [#fields]
 
 | Naam | Type | Standaardwaarde | Beschrijving |
 |------|------|---------|-------------|
@@ -41,7 +41,7 @@ In de geavanceerde stand filtert Allowed Pointers op specifieke pointers als de 
 
 In de eenvoudige stand gebeurt er niets als de pointer het gebied verlaat. De parameter behoudt dus `settingValue` totdat iets anders de waarde wijzigt. Schakel voor een parameter die alleen bij aanraking aanstaat `useAdvancedTrigger` in en voeg voor dezelfde parameter een taak bij binnenkomst (`Override`, waarde 1) en een taak bij vertrek (`Override`, waarde 0) toe.
 
-## Taken bij binnenkomst en vertrek
+## Taken bij binnenkomst en vertrek [#enter-and-exit-tasks]
 
 | Veld | Standaardwaarde | Beschrijving |
 |-------|---------|-------------|
@@ -53,7 +53,7 @@ In de eenvoudige stand gebeurt er niets als de pointer het gebied verlaat. De pa
 
 Als de pointer voor het verstrijken van de vereiste verblijfsduur vertrekt, vervalt de taak bij binnenkomst. Zodra die duur verstreken is, wordt de taak na de ingestelde wachttijd alsnog uitgevoerd, ook als de pointer inmiddels vertrokken is. Komt een pointer binnen terwijl een taak nog wacht, dan begint de wachttijd van die taak opnieuw, zonder een tweede uitvoering in de wachtrij te plaatsen.
 
-## Verblijfstaken
+## Verblijfstaken [#stay-tasks]
 
 | Veld | Standaardwaarde | Beschrijving |
 |-------|---------|-------------|
@@ -65,6 +65,6 @@ Als de pointer voor het verstrijken van de vereiste verblijfsduur vertrekt, verv
 Bij de verblijfstaken `Add` en `Subtract` bepaalt `minValue` de verandering per seconde, onafhankelijk van `maxValue`.
 :::
 
-## Verwante onderwerpen
+## Verwante onderwerpen [#related]
 
 Zie [CVR Pointer](cvr-pointer), [CVR Toggle State Trigger](cvr-toggle-state-trigger) en [CVR Spawnable Trigger](cvr-spawnable-trigger).

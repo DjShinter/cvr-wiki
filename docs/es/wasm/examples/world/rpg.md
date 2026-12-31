@@ -8,7 +8,7 @@ sourceHash: "170fd737bfe1"
 
 Este ejemplo proporciona una base sencilla sobre la que desarrollar un RPG. Incluye tres botones de acción (Atacar, Curarse y Descansar), cuatro etiquetas de estadísticas (HP, nivel, XP y oro), subidas de nivel automáticas al superar un umbral de XP y partidas guardadas mediante `FileStorage`. El almacenamiento se organiza por mundo, pero el contenido de los archivos es local a cada cliente, de modo que cada jugador dispone de su propia partida guardada. A partir del estado que ya mantiene el script se pueden incorporar encuentros con enemigos, inventario y misiones. Solo funciona en mundos porque necesita `FileStorage`. En un prop, las llamadas de guardado no tienen efecto.
 
-## Configuración de la escena
+## Configuración de la escena [#scene-setup]
 
 Se crea un Canvas en el mundo con cuatro etiquetas de TMP (`hpLabel`, `levelLabel`, `xpLabel`, `goldLabel`) y una etiqueta `statusLabel` que indica el resultado de las acciones.
 
@@ -16,7 +16,7 @@ Se añaden tres botones de juego (Atacar, Curarse y Descansar), conectados a `On
 
 Se coloca el componente `RpgGame` en un GameObject del mundo, se arrastran todas las etiquetas a sus campos correspondientes y se ajusta `Save File Name` (el valor predeterminado es `rpg-save.bin`).
 
-## Formato de guardado
+## Formato de guardado [#save-format]
 
 ```text
 [1 byte  ] SAVE_VERSION
@@ -30,7 +30,7 @@ Se coloca el componente `RpgGame` en un GameObject del mundo, se arrastran todas
 
 El archivo de guardado ocupa 25 bytes. Los datos se escriben con un `BufferWriter`, se pasan como `w.Span` a `FileStorage.WriteFile` y se vuelven a leer con `new BufferReader(file.Bytes)`. Así, para guardar o cargar la partida basta una llamada a `FileStorage`.
 
-## Curva de subida de nivel
+## Curva de subida de nivel [#level-up-curve]
 
 ```csharp
 private void AddXp(int amount)
@@ -49,7 +49,7 @@ private void AddXp(int amount)
 
 Cada subida de nivel aumenta en 10 el máximo de HP, recupera todos los HP y eleva en 50 el costo del siguiente nivel. Las cifras se pueden ajustar al diseño del juego. El bucle `while` es importante cuando una bonificación grande de XP supera varios umbrales en una sola llamada, pues permite aplicar todas las subidas de nivel.
 
-## Consejos y errores comunes
+## Consejos y errores comunes [#tips-and-common-mistakes]
 
 En este ejemplo, cada pulsación guarda la partida porque el costo es mínimo (25 bytes una vez por clic). En general, solo se debe guardar cuando se producen cambios relevantes del estado y nunca se debe leer ni escribir en `Update`. Guardar la partida en cada fotograma implica escribir en disco en cada uno de ellos, lo que consume tiempo de procesamiento del fotograma y agota el presupuesto de tiempo del script. La cuota solo tiene en cuenta el tamaño de los archivos, de modo que reescribir el mismo archivo pequeño nunca la llena. Tampoco hace falta invocar `FileStorage.GetTotalSize()` cada vez que se guarda para comprobar la cuota. Si una escritura fuera a superarla, la operación falla y el bloque `catch` informa del error.
 
@@ -61,18 +61,18 @@ Conviene representar el estado mediante tipos primitivos. Los valores `int` y `b
 
 Para las tiradas aleatorias se usa `UnityEngine.Random.Range(...)` con el espacio de nombres completo, puesto que `using System;` también permite acceder a `System.Random`.
 
-## Pruebas
+## Pruebas [#test-it]
 
 1. Usar Build & Test en la herramienta de compilación del CCK y aceptar la solicitud de permisos con File Storage y Read User Files activados.
 2. Pulsar Atacar varias veces hasta subir de nivel y luego pulsar Curarse y Descansar.
 3. Volver a entrar en el mundo. El nivel, los XP y el oro se recuperan de la partida guardada.
 4. Pulsar Reiniciar para empezar de nuevo. Para que vuelva a aparecer la solicitud de permisos, eliminar el archivo `WasmPermissions.json` del mundo como se describe en [05: Bloc de notas con almacenamiento de archivos](../05-file-storage-notepad.md#where-the-note-is-saved).
 
-## Validador de scripts
+## Validador de scripts [#validator]
 
 Para comprobar el ejemplo, se pega `RpgGame.cs` en el [validador de scripts](../../validator.mdx) con el contexto **World**. En **Avatar** o **Prop**, el validador señala que `FileStorage` y `WorldPermissions` son exclusivos de mundos.
 
-## Ampliaciones del ejemplo
+## Ampliaciones del ejemplo [#extending-it]
 
 | Ampliación | Implementación |
 | --- | --- |
@@ -81,7 +81,7 @@ Para comprobar el ejemplo, se pega `RpgGame.cs` en el [validador de scripts](../
 | Misiones | Un arreglo `byte[] questFlags` en el que se cambian bits concretos al recoger objetos o visitar lugares. |
 | Multijugador | El [RPG sincronizado en red](networked-rpg.md) muestra cómo ampliar este ejemplo a un RPG multijugador en un mundo compartido. |
 
-## Código fuente completo
+## Código fuente completo [#full-source]
 
 El archivo también se puede descargar desde [/assets/examples/world/RpgGame.cs](/assets/examples/world/RpgGame.cs).
 
@@ -266,6 +266,6 @@ public partial class RpgGame : WasmBehaviour
 }
 ```
 
-## Páginas relacionadas
+## Páginas relacionadas [#related]
 
 [Almacenamiento de archivos](../../file-storage.md) documenta la API de guardado y [BufferReader y BufferWriter](../../api/buffer-reader-writer.md) explica el empaquetado binario. El [juego incremental pasivo](idle.md) utiliza un patrón similar de guardado y carga basado en el tiempo.

@@ -8,7 +8,7 @@ sourceHash: "480103ba3e89"
 
 Ett WASM-skript kan enbart använda Unity-typer med bindning, ChilloutVR:s API och vanlig C#. Här beskrivs de vanligaste begränsningarna, följderna av dem och vilka alternativ som finns.
 
-## Beteende när ett API saknas
+## Beteende när ett API saknas [#how-a-missing-api-behaves]
 
 Unity kompilerar skriptet mot hela Unitys API, så redigeraren godtar även sådant som saknas i spelet. Vad som händer därefter beror på begränsningens art.
 
@@ -20,7 +20,7 @@ Unity kompilerar skriptet mot hela Unitys API, så redigeraren godtar även såd
 
 [API-referensen](index.md#when-a-call-does-not-work-where-you-are) förklarar varje utfall och felmeddelandena.
 
-## Application, Screen, PlayerPrefs och inläsning
+## Application, Screen, PlayerPrefs och inläsning [#application-screen-playerprefs-and-loading]
 
 Ingen av dessa har bindning, och kod som använder dem går inte att bygga.
 
@@ -33,19 +33,19 @@ Ingen av dessa har bindning, och kod som använder dem går inte att bygga.
 | `Resources.Load`, `AssetBundle` | Referera till resurser i skriptets fält. Innehållet kan bara läsa in resurser som ingick i uppladdningen |
 | `SceneManager`, `Scene` | Inte tillgängliga. Spelet läser självt in världarnas scener |
 
-## Sökning efter objekt
+## Sökning efter objekt [#finding-objects]
 
 `GameObject.Find(string)` fungerar i världar och props och söker bland aktiva objekt i alla inlästa scener. Metoden kan därför returnera objekt från annat innehåll, som skriptet får läsa från men inte ändra. `GameObject.FindWithTag`, `FindGameObjectsWithTag`, `Object.FindObjectOfType`, `FindObjectsOfType`, `FindFirstObjectByType`, `FindObjectsByType` och `DontDestroyOnLoad` saknas i builden. Referera till de objekt som behövs i fält, eller sök under det egna rotobjektet med `Transform.Find` och `GetComponentsInChildren<T>()`.
 
-## Insignaler i props och avatarer
+## Insignaler i props och avatarer [#input-in-props-and-avatars]
 
 `UnityEngine.Input` fungerar bara i världar. I props och avatarer går alla läsanrop att kompilera, men de returnerar `0`, `false` eller `null` för `Input.inputString`. Spelarens kontroller kan läsas av med [CVR:s insignaler](cvr-input.md), som fungerar i alla innehållstyper, eller hanteras via interaktionskomponenter med Unity-händelser (se [Omkoppling av Unity-händelser](../unity-events-rewiring.md)).
 
-## Ljudmixrar och AudioListener
+## Ljudmixrar och AudioListener [#audio-mixers-and-audiolistener]
 
 `AudioMixer`, `AudioMixerSnapshot` och `AudioListener` saknar bindning. `AudioMixerGroup` förekommer bara som värde för `AudioSource.outputAudioMixerGroup`. För att ändra värdet måste såväl ljudkällan som mixergruppen tillhöra skriptets eget innehåll. En `AudioSource` som ett världsskript lägger till under körning och den ljudkälla som används av `AudioSource.PlayClipAtPoint` kopplas till världens utgång för ljudeffekter.
 
-## Korutiner och Invoke
+## Korutiner och Invoke [#coroutines-and-invoke]
 
 `StartCoroutine`, `Invoke`, `InvokeRepeating`, `Coroutine` och `WaitFor*`-typerna saknas i builden. Tidsstyrda åtgärder kan utföras i `Update` med en egen tidtagare eller en liten tillståndsmaskin som stegas fram där.
 
@@ -69,11 +69,11 @@ public partial class Blinker : WasmBehaviour
 }
 ```
 
-## Begränsat stöd för UnityEngine.Rendering
+## Begränsat stöd för UnityEngine.Rendering [#most-of-unityenginerendering]
 
 Nio typer i `UnityEngine.Rendering` har bindning: `CommandBuffer`, `RenderTargetIdentifier`, `RenderTargetBinding`, `ShaderTagId`, `GlobalKeyword`, `LocalKeyword`, `LocalKeywordSpace`, `SortingGroup` och `SphericalHarmonicsL2`. `AsyncGPUReadbackRequest`, `GraphicsFence`, `RendererList`, `ScriptableCullingParameters` och typerna för strålspårning saknar bindning. En kommandobuffert kan bara kopplas till en kamera i världsskript.
 
-## API:er som bara fungerar i världar
+## API:er som bara fungerar i världar [#world-only-apis]
 
 Dessa API:er är tillgängliga för världsskript. I avatarer och props kompileras anropen men får ingen effekt.
 
@@ -88,7 +88,7 @@ Dessa API:er är tillgängliga för världsskript. I avatarer och props kompiler
 
 En fullständig lista finns under [Medlemmar som bara fungerar i världar](unity-surface.md#world-only-members).
 
-## Deklarerade API:er utan fungerande anrop
+## Deklarerade API:er utan fungerande anrop [#in-the-module-but-not-callable]
 
 Följande namn finns bara i en av de två miljöer där skriptet kompileras, eller finns i båda men fungerar inte i spelet.
 
@@ -107,7 +107,7 @@ Följande namn finns bara i en av de två miljöer där skriptet kompileras, ell
 | `GameObject.AddComponent<T>()` med en egen `WasmBehaviour`-klass | Kastar undantag i världar och props. Anropet fungerar i Unitys Play Mode, så felet märks först vid ett test i spelet. Lägg skriptkomponenten på objektet i Unity och aktivera den vid behov med `enabled` |
 | `[DefaultExecutionOrder]`, `[WasmRuntimeInitializeOnLoadMethod]` | Se [Tillgängliga attribut](available-attributes.md) |
 
-## Namn från Unity 2022
+## Namn från Unity 2022 [#unity-2022-names]
 
 CCK:s WASM-modul bygger på Unity 2022 och erbjuder därför de äldre namnen (`Rigidbody.velocity`, `drag`, `angularDrag`, `Object.GetInstanceID`, `TMP_Text.enableWordWrapping`, `PhysicMaterial`, `OffMeshLink` med flera), medan spelet körs med Unity 6. Spelet vidarebefordrar anropen till motsvarande medlemmar i Unity 6, så `velocity`, `drag` och `angularDrag` styr `linearVelocity`, `linearDamping` respektive `angularDamping`. Namnen fungerar i världar och props enligt de vanliga reglerna för åtkomst till eget innehåll. En fullständig lista finns under [Namn från Unity 2022](unity-surface.md#unity-2022-names) på sidan om tillgängliga delar av UnityEngine.
 
@@ -119,7 +119,7 @@ CCK:s WASM-modul bygger på Unity 2022 och erbjuder därför de äldre namnen (`
 | Något av dessa namn i ett avatarskript | Kastar undantag, precis som varje medlem med åtkomstkontroll |
 | `Rigidbody2D`, `ArticulationBody`, `AreaEffector2D` eller `PointEffector2D` i en prop | Medlemmarna finns, men spelet behåller bara dessa komponenter i världar. En prop saknar därför komponenterna som anropen gäller |
 
-## Bindningar med begränsad åtkomst
+## Bindningar med begränsad åtkomst [#bound-but-restricted]
 
 Dessa anrop fungerar inom vissa gränser. `Object.Destroy` och `DestroyImmediate` kräver att objektet tillhör skriptets eget innehåll. Anrop på objekt från annat innehåll får läsa från objekten men inte ändra dem. Alla anrop på en prefabresurs utanför en scen nekas, inklusive läsanrop och `Instantiate`. För att spawna kopior i en värld kan skriptet instansiera ett inaktivt mallobjekt i världens scen.
 
@@ -141,11 +141,11 @@ public partial class Spawner : WasmBehaviour
 }
 ```
 
-## ScriptableObject och Gizmos
+## ScriptableObject och Gizmos [#scriptableobject-and-gizmos]
 
 `ScriptableObject` går att kompilera men har inga medlemmar med bindning. Ett skript kan därför inte läsa data från en ScriptableObject-resurs. Delade inställningar kan i stället lagras i `[Serializable]` `partial`-klasser eller i en skriptkomponent för inställningar (se [Serialisering](../serialization.md#your-own-classes-and-structs)). `Gizmos` finns för att kod i `OnDrawGizmos` ska gå att bygga, men inget anrop till `Gizmos` har någon effekt i spelet.
 
-## Filer, nätverk och systemåtkomst
+## Filer, nätverk och systemåtkomst [#files-network-and-system-access]
 
 Det finns inget filsystem. `System.IO` kompileras, men inga data når disken. I världar kan data sparas med [Fillagring](../file-storage.md). Nätverksåtkomst saknas också, bortsett från [Nätverk](../networking.md) för kommunikation mellan kopior av skriptet. Varken nätverkssocklar eller HTTP finns tillgängliga. Världsbehörigheterna `HttpApiAllowed` och `HttpAllowedDomains` finns, men den aktuella spelbuilden saknar motsvarande HTTP-API.
 
@@ -158,11 +158,11 @@ Det finns inget filsystem. `System.IO` kompileras, men inga data når disken. I 
 | `System.Reflection.Emit` | Stöds inte av kompilatorn som CCK använder. Vanlig reflektion är avstängd om funktionen inte har aktiverats på `CCKWasmProjectDescriptor`, vilket gör modulen betydligt större |
 | `System.Threading.Thread`, `Task`, `async` | Går att kompilera, men skriptet har en enda tråd så inget körs parallellt. Alla anrop till Unity och CVR måste göras från huvudtråden |
 
-## Händelser utan stöd
+## Händelser utan stöd [#events-that-never-run]
 
 Spelet anropar aldrig `OnGUI`, `OnApplicationQuit`, `OnApplicationFocus`, `OnApplicationPause`, `OnServerInitialized` eller `OnConnectedToServer` på en `WasmBehaviour`. De händelser som stöds beskrivs under [Händelser](../events.md).
 
-## Sammanfattning
+## Sammanfattning [#summary]
 
 | Uppgift | API eller arbetssätt |
 | --- | --- |
@@ -175,6 +175,6 @@ Spelet anropar aldrig `OnGUI`, `OnApplicationQuit`, `OnApplicationFocus`, `OnApp
 | Läsa in en resurs under körning | Referera till resursen i ett fält innan innehållet byggs |
 | Köra kod på en annan tråd | Stöds inte |
 
-## Vidare läsning
+## Vidare läsning [#related]
 
 [Bindningsöversikten](bindings-surface.mdx) visar alla bindningar. [Tillgängliga delar av UnityEngine](unity-surface.md) beskriver medlemmar som bara fungerar i världar och vilka gränser som gäller. [Behörigheter](../permissions.md) förklarar varför även ett anrop med bindning kan kasta ett undantag.

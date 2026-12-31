@@ -8,7 +8,7 @@ sourceHash: "fbaf00101ae7"
 
 Jedes Lua-Skript wird innerhalb des Inhalts ausgeführt, mit dem es hochgeladen wurde. Bei jedem Aufruf prüft das Spiel drei Kriterien: den Inhaltstyp (Avatar, Prop oder Welt), ob der lokale Spieler Besitzer des Inhalts ist und ob das angesprochene Objekt zum selben Inhalt wie das Skript gehört. Lesezugriffe sind fast überall zulässig. Änderungen beschränken sich größtenteils auf den eigenen Inhalt, und einige Aufrufe sind dem Besitzer vorbehalten. Da unzulässige Aufrufe einen Fehler auslösen, der das Skript beendet, beschreibt diese Seite, wie sich solche Fehler vermeiden lassen.
 
-## Ausführung von Skripten auf den Clients
+## Ausführung von Skripten auf den Clients [#which-players-run-your-script]
 
 Lua bietet keine Netzwerkfunktionen. Jeder Spieler, bei dem ein Skript läuft, führt daher eine eigene Kopie auf seinem Computer aus. Welche Spieler überhaupt eine Kopie ausführen, hängt vom Inhaltstyp und einer Option an der Komponente `CVR Lua ClientBehaviour` ab.
 
@@ -27,7 +27,7 @@ Wird ein Skript blockiert, erscheint für den Spieler keine Meldung und das Skri
 
 Obwohl Lua keine Nachrichten zwischen Spielern senden kann, lässt sich für alle Spieler dasselbe Ergebnis sichtbar machen. Dazu bleibt die Option aktiviert, sodass nur die Skriptkopie des Besitzers Entscheidungen trifft und Änderungen an bereits vom Spiel synchronisierten Werten vornimmt. Bei einem Prop wird die Bewegung des Wurzelobjekts (das Objekt mit `CVR Spawnable`) oder eines für Sub-Sync konfigurierten untergeordneten Objekts an alle Spieler übertragen. Mit `SetValue(index, value)` am `CVR Spawnable` des Props wird einer seiner Synchronisierungswerte gesetzt (Index `0` entspricht dem ersten Wert im Inspector, vor der Komponentensuche muss das Modul `CVR.CCK` geladen werden). Der dadurch gesteuerte Animator-Parameter ändert sich bei allen Spielern. Bei einem Avatar ändert `SetParameter` am Avatar des Trägers einen synchronisierten Parameter für alle Spieler, genauso wie das Menü ([AvatarAPI](./avatar-api#animator-parameters)).
 
-## Lese- und Schreibzugriffe auf Objekte
+## Lese- und Schreibzugriffe auf Objekte [#reading-and-changing-objects]
 
 Ein Skript kann fast alles lesen, worauf es Zugriff hat, darunter die Avatare anderer Spieler, von anderen Spielern gespawnte Props, Objekte in der Welt und Raycast-Treffer. Abgesehen von den wenigen unter der Tabelle genannten Methoden darf es nur Objekte ändern, die zum selben Inhalt wie das Skript gehören.
 
@@ -62,7 +62,7 @@ end
 
 Dieselbe Regel gilt für [Bound Objects](./globals#bound-objects). Ein Eintrag, der auf ein Objekt außerhalb des eigenen Inhalts verweist, liefert `nil`. Die Ursache steht im Skriptlog. Prefabs lassen sich ausschließlich in Weltskripten binden.
 
-## Aufrufe, die dem Besitzer vorbehalten sind
+## Aufrufe, die dem Besitzer vorbehalten sind [#calls-that-need-the-owner]
 
 Besitzer eines Avatars ist dessen Träger, Besitzer eines Props der Spieler, der es gespawnt hat. Weltskripte werden immer mit Besitzerberechtigungen ausgeführt. Solange die zuvor beschriebene Option aktiviert ist, läuft das Skript ohnehin nur beim Besitzer. Die Einschränkungen dieser Aufrufe werden daher relevant, sobald die Option deaktiviert wird.
 
@@ -74,7 +74,7 @@ Besitzer eines Avatars ist dessen Träger, Besitzer eines Props der Spieler, der
 
 Bewegungsaufrufe wie `TeleportPlayerTo`, `AddForce` und `SetPosition` setzen keine Besitzerberechtigungen voraus. Das Spiel wendet sie jedoch nur an, wenn sowohl die Bewegungseinstellungen des Spielers als auch die Welt dies zulassen. Die Regeln sind unter [Berechtigungen für Aufrufe](./player-api#who-can-call-what) beschrieben.
 
-## Aufrufe für bestimmte Inhaltstypen
+## Aufrufe für bestimmte Inhaltstypen [#calls-that-only-work-on-one-content-type]
 
 Der größte Teil der API funktioniert gleichermaßen in Avatar-, Prop- und Weltskripten. Für die folgenden API-Elemente gelten Einschränkungen.
 
@@ -85,7 +85,7 @@ Der größte Teil der API funktioniert gleichermaßen in Avatar-, Prop- und Welt
 
 Ein solcher Aufruf aus einem unzulässigen Inhaltstyp löst einen Fehler aus, der den Inhaltstyp nennt, etwa `Access to property CurrentAvatar (get) denied in a PROP object context.`
 
-## Verweigerte Aufrufe
+## Verweigerte Aufrufe [#when-a-call-is-denied]
 
 Ein verweigerter Aufruf löst einen Lua-Fehler aus, dessen Meldung die fehlgeschlagene Prüfung benennt.
 
@@ -106,7 +106,7 @@ Der Fehler beendet die Ereignisfunktion, aus der der Aufruf stammt, und stoppt d
 | `INTERNAL scope context` | Das Objekt gehört zum Spiel selbst, etwa zum Spieler-Rig oder zu den Menüs. | Statt der Objekte die Spiel-APIs (`PlayerAPI`, `AvatarAPI`) verwenden. |
 | `NONE scope context` | Das Objekt ist ein Prefab-Asset und kein Szenenobjekt. | Ein Prefab-Asset lässt sich aus Lua weder lesen noch ändern, da jedes API-Element daran diesen Fehler auslöst. Ein Weltskript kann es binden, an `GameObject.Instantiate` übergeben und anschließend mit der Kopie arbeiten. |
 
-## Zugriffsprüfungen in wiederverwendbarem Code
+## Zugriffsprüfungen in wiederverwendbarem Code [#guarding-shared-code]
 
 Kann ein Skript auch auf den Clients anderer Spieler laufen oder wird es für mehrere Inhaltstypen verwendet, sollte es die Zugriffsberechtigung vor dem Aufruf von besitzer- oder inhaltstypspezifischen API-Elementen prüfen.
 
@@ -132,6 +132,6 @@ Durch das Laden von `UnityEngine` kann das Spiel den Collider an `OnTriggerEnter
 
 Diese Prüfungen finden auf dem Computer des jeweiligen Spielers statt. Sie bestimmen das Verhalten des Skripts auf dem jeweiligen Client und legen keine Berechtigungen für Aktionen innerhalb der Instanz fest. Welche Folgen dies für sicherheitsrelevante Funktionen hat, erläutert die Seite [Sicherheit](../security).
 
-## Verwandte Themen
+## Verwandte Themen [#related]
 
 Die Seite [Globale Variablen](./globals) führt die Kontextflags auf, [Ereignisse](./events) die vom Spiel aufgerufenen Funktionen und die [Bindungsübersicht](./bindings) die für Lua zugänglichen Typen. Für WASM-Skripte gilt ein ähnliches Modell, das unter [Berechtigungen](/wasm/permissions) beschrieben ist.

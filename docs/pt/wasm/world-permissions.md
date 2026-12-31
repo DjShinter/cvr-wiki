@@ -8,7 +8,7 @@ sourceHash: "6c3a99053c37"
 
 Um script de mundo pode solicitar ao jogador acesso a alguns recursos opcionais: os IDs reais dos usuários, armazenamento de arquivos com cota e leitura de arquivos que o jogador colocou na pasta de armazenamento do mundo. O script faz o pedido com `WorldPermissions.Request`, o jogador decide em uma página do Quick Menu e o script recebe a resposta em `OnWorldPermissionsChanged`. Apenas scripts de mundos podem fazer esse pedido, e o mundo deve continuar funcionando mesmo quando o jogador não concede as permissões.
 
-## Recursos liberados por cada permissão
+## Recursos liberados por cada permissão [#what-each-permission-unlocks]
 
 As permissões são campos da classe `WasmScripting.WorldPermissions`. Os valores padrão são os que uma instância criada com `new WorldPermissions()` contém antes de qualquer configuração.
 
@@ -23,7 +23,7 @@ As permissões são campos da classe `WasmScripting.WorldPermissions`. Os valore
 
 A escolha sobre os IDs de usuário vale além dos scripts do próprio mundo. `Player.GetUserId()` responde de acordo com a escolha feita para o mundo atual, portanto um prop executado no mesmo cliente também obtém os IDs reais quando o mundo recebe essa permissão.
 
-## Solicitação de permissões
+## Solicitação de permissões [#asking]
 
 ```csharp
 public static void Request(WorldPermissions permissions);
@@ -94,7 +94,7 @@ public partial class AskOnce : WasmBehaviour
 }
 ```
 
-## O que o jogador vê
+## O que o jogador vê [#what-the-player-sees]
 
 A solicitação abre o Quick Menu com uma caixa de diálogo intitulada "World Requesting Permissions" que exibe a mensagem "This World is requesting certain permissions to function fully. Would you like to review and approve the requested permissions?" Há dois botões, Review e Ignore.
 
@@ -112,7 +112,7 @@ Ignore fecha o menu. Nenhuma escolha é salva e o script não recebe aviso, port
 
 Todas as opções começam com os valores solicitados, mas o jogador pode ativá-las ou desativá-las e aumentar ou reduzir a cota no controle deslizante antes de pressionar Apply. A resposta pode conceder todas as permissões, apenas parte delas (armazenamento sem Read User Files ou uma cota menor que a solicitada), ou nenhuma. O script precisa lidar com todos esses casos.
 
-## Recebimento da resposta pelo script
+## Recebimento da resposta pelo script [#when-your-script-learns-the-answer]
 
 Defina uma das formas do evento em qualquer `WasmBehaviour` no mundo.
 
@@ -127,17 +127,17 @@ Dentro do evento, a nova escolha já se aplica a `FileStorage`, portanto é poss
 
 Trate as exceções dentro desse evento. A maioria dos eventos captura e registra uma exceção que escapa do código, mas este evento não faz isso. A chamada para naquele script, os scripts que ainda não receberam o evento deixam de recebê-lo (`WorldPermissions.CurrentPermissions` já contém a nova escolha) e o log registra uma `TrapException` sem a exceção original nem sua mensagem. Os scripts continuam em execução e recebem eventos posteriores, mas, se isso ocorrer após o jogador pressionar Apply, `Player.GetUserId()` continua respondendo de acordo com a escolha anterior até o mundo ser carregado novamente.
 
-## Alteração ou revogação posterior de permissões
+## Alteração ou revogação posterior de permissões [#changing-or-revoking-a-choice-later]
 
 O jogador pode alterar a resposta a qualquer momento. No menu principal, abra a página de detalhes do mundo e pressione Permissions. A mesma página abre com as escolhas salvas, e Apply fica disponível assim que alguma opção é alterada. Se for o mundo atual do jogador, o script recebe `OnWorldPermissionsChanged` imediatamente.
 
 Isso inclui a revogação de permissões. Quando File Storage é desativado, toda chamada a `FileStorage` volta a lançar exceção a partir daquele momento. Interrompa as gravações no próprio evento, sem esperar pela falha da próxima tentativa de salvar.
 
-## Props e avatares
+## Props e avatares [#props-and-avatars]
 
 A API existe em props e avatares, mas não oferece funcionalidade útil nesses contextos. `Request` compila e retorna sem exibir a solicitação nem lançar exceção. Um prop nunca recebe `OnWorldPermissionsChanged`, de modo que `CurrentPermissions` mantém os valores padrão da classe. O mesmo vale para as cópias remotas de um avatar. No cliente de quem usa o avatar, a build atual do jogo envia ao avatar o evento `OnWorldPermissionsChanged` do mundo, portanto `CurrentPermissions` reflete as escolhas do mundo nesse contexto. O avatar continua sem poder solicitar permissões ou usar `FileStorage`. Se o código for compartilhado entre tipos de conteúdo, delimite o trecho de permissões com `#if CVR_SCRIPTING_CONTEXT_WORLD`.
 
-## Testes
+## Testes [#testing]
 
 O jogo salva a resposta em `WasmPermissions.json` dentro da pasta do mundo, ao lado da pasta `LocalStorage` usada pelo armazenamento de arquivos.
 
@@ -155,7 +155,7 @@ O ID do mundo é aquele exibido abaixo do título da página de permissões. Uma
 
 Registre no log os valores recebidos pelo evento, por exemplo, `Debug.Log("[Save] storage=" + p.FileStorageApiAllowed + " raw=" + p.FileStorageReadRawFiles + " limit=" + p.FileStorageStorageLimit)`, pois o próprio jogo não registra nada sobre a solicitação no log. A página [Erros de compilação e depuração](errors-and-debugging.md#where-the-log-is) explica onde encontrar o log.
 
-## Exemplo completo
+## Exemplo completo [#complete-example]
 
 Este script de mundo conserva o volume da música entre visitas. Sem armazenamento, ele continua funcionando, mas o volume volta ao valor inicial na próxima visita, e um rótulo informa o motivo ao jogador. Com armazenamento, mas sem Read User Files, o script consegue atualizar um arquivo de salvamento que já existe, porém não consegue criar um na build atual do jogo, e informa isso ao jogador. O valor escolhido antes da autorização de armazenamento é mantido e salvo assim que a permissão é concedida. Se uma gravação falhar (por uma cota pequena demais ou porque o armazenamento acabou de ser desativado), o script registra a falha no log sem interromper o funcionamento do controle deslizante.
 
@@ -294,6 +294,6 @@ public partial class MusicVolumeSave : WasmBehaviour
 
 Vincule o evento On Value Changed de um Slider da interface a `SetVolume` e atribua a fonte da música e um rótulo de texto no Inspector. Depois, siga os passos de teste acima. O controle deslizante deve continuar funcionando com qualquer resposta, e apenas a concessão de todas as permissões deve restaurar o volume na próxima visita.
 
-## Tópicos relacionados
+## Tópicos relacionados [#related]
 
 A página [Armazenamento de arquivos](file-storage.md) aborda a API liberada por essas permissões, sua cota e as particularidades da build atual do jogo. A página [Permissões e controle de acesso](permissions.md) explica as verificações pelas quais todo script passa, independentemente do que o jogador autorizar. A comunicação em [rede](networking.md) dispensa permissões.

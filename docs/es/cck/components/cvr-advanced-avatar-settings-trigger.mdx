@@ -13,7 +13,7 @@ En el menú Add Component figura como «CVR Advanced Avatar Trigger». Solo se a
 
 El activador solo funciona en el cliente local y en el avatar que lleva el jugador. Las copias del avatar que ven los demás jugadores carecen del componente. Cada cambio se aplica del mismo modo que desde el menú de Advanced Avatar Settings, que refleja el nuevo valor. Los demás jugadores ven el resultado mediante la sincronización habitual de parámetros. En props y mundos se utiliza [CVR Spawnable Trigger](cvr-spawnable-trigger) o [CVR Interactable](cvr-interactable).
 
-## Detección de punteros
+## Detección de punteros [#how-it-detects-pointers]
 
 El activador funciona sin recurrir a la física de Unity. Si el GameObject tiene un colisionador, la zona de activación adopta la forma del primero. Se conserva la forma de los componentes Box Collider, Sphere Collider y Capsule Collider. Cualquier otro colisionador se sustituye por una cápsula que envuelve sus límites. Luego el juego desactiva ese colisionador, salvo que un CVR Pickup Object, CVR Interactable, Physics Influencer o CVR Movement Parent del mismo GameObject lo necesite. Si falta el colisionador, la zona es una caja definida por `areaOffset` y `areaSize`. En ambos casos, la zona acompaña al hueso o GameObject del que depende.
 
@@ -21,7 +21,7 @@ El activador funciona sin recurrir a la física de Unity. Si el GameObject tiene
 
 En modo avanzado, Allowed Pointers filtra por punteros concretos si la lista contiene entradas. En caso contrario, Allowed Types filtra según el `type` del puntero, sin distinguir mayúsculas de minúsculas. Solo cuentan las primeras 16 entradas de cada lista. El modo simple carece de filtro, por lo que cualquier puntero puede activar la zona, incluidos los que el juego añade a todos los avatares. La página de [CVR Pointer](/cck/components/cvr-pointer) describe esos punteros, el límite de 256 punteros y activadores del avatar local y las configuraciones que dejaron de funcionar cuando este sistema sustituyó a los colisionadores de Unity en 2026r181.
 
-## Campos
+## Campos [#fields]
 
 | Nombre | Tipo | Valor predeterminado | Descripción |
 |------|------|---------|-------------|
@@ -41,7 +41,7 @@ En modo avanzado, Allowed Pointers filtra por punteros concretos si la lista con
 
 En modo simple no ocurre nada al salir el puntero, de modo que el parámetro conserva `settingValue` hasta que otra acción lo modifica. Para mantener un parámetro activo solo mientras haya contacto con la zona, se activa `useAdvancedTrigger` y se añade una tarea de entrada (`Override`, valor 1) y otra de salida (`Override`, valor 0) para el mismo parámetro.
 
-## Tareas de entrada y salida
+## Tareas de entrada y salida [#enter-and-exit-tasks]
 
 | Campo | Valor predeterminado | Descripción |
 |-------|---------|-------------|
@@ -53,7 +53,7 @@ En modo simple no ocurre nada al salir el puntero, de modo que el parámetro con
 
 Si el puntero sale antes de que se cumpla el tiempo de permanencia, se cancela la tarea de entrada. Una vez cumplido ese tiempo, la tarea se ejecuta tras el retardo aunque el puntero haya salido. Si entra un puntero mientras hay una tarea pendiente, se reinicia la cuenta atrás de esa tarea en lugar de programar una segunda ejecución.
 
-## Tareas de permanencia
+## Tareas de permanencia [#stay-tasks]
 
 | Campo | Valor predeterminado | Descripción |
 |-------|---------|-------------|
@@ -65,6 +65,6 @@ Si el puntero sale antes de que se cumpla el tiempo de permanencia, se cancela l
 En las tareas de permanencia `Add` y `Subtract`, la variación por segundo viene dada por `minValue`, no por `maxValue`.
 :::
 
-## Componentes relacionados
+## Componentes relacionados [#related]
 
 Véanse [CVR Pointer](cvr-pointer), [CVR Toggle State Trigger](cvr-toggle-state-trigger) y [CVR Spawnable Trigger](cvr-spawnable-trigger).

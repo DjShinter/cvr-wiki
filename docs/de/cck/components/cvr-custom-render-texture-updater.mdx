@@ -9,7 +9,7 @@ Der CVR Custom Render Texture Updater ruft [`Update()`](https://docs.unity3d.com
 
 <Badge text="Freigegeben für Avatare, Props und Welten" variant="success" />
 
-## Felder
+## Felder [#fields]
 
 | Name | Typ | Beschreibung |
 | --- | --- | --- |
@@ -20,10 +20,10 @@ Bei positivem `updatePeriod` aktualisiert die Komponente die Textur höchstens e
 
 Blockiert der Inhaltsfilter eines Spielers Kameras eines Avatars oder Props, entfernt das Spiel für diesen Spieler die Komponente.
 
-## Kopien von Render-Texturen
+## Kopien von Render-Texturen [#copied-render-textures]
 
 Beim Laden eines Avatars oder Props erhält jede Instanz eine eigene Kopie der Custom Render Texture. Zwei Spieler mit demselben Avatar teilen sich somit keine Textur. Auch die Materialien der Texturkopie für Aktualisierung und Initialisierung werden kopiert, sofern sie auf eine Render-Textur verweisen. Die kopierten Materialien verweisen dann auf die Render-Texturen der jeweiligen Instanz statt auf die gemeinsam genutzten Originale. Eine auf Realtime eingestellte Textur wird auf OnDemand umgeschaltet. Das Spiel aktualisiert sie dann im Intervall Update Period der Textur, solange das Wurzelobjekt des Avatars oder Props aktiv ist. Bei inaktivem Wurzelobjekt setzt die Aktualisierung aus. Ändert ein Skript nachträglich `updateMode` oder `updatePeriod` dieser Kopie, laufen die Aktualisierungen im bisherigen Intervall weiter.
 
-## Verwandte Themen
+## Verwandte Themen [#related]
 
 Siehe [CVR Blitter](cvr-blitter) und [CVR Global Shader Updater](cvr-global-shader-updater).

@@ -10,7 +10,7 @@ Ein Lua-Skript kann ausschließlich die Typen und API-Elemente verwenden, die da
 
 Die Modulübersicht verteilt sich auf drei Seiten. Diese Seite beschreibt die Verwendung der Typen in Lua, die Objekte der Spiel-API, die Komponentensuche und die kleinen Module `System`, `CVR` und `TextMeshPro`. Die [UnityEngine-Bindungen](./bindings-unityengine) behandeln `UnityEngine`, `UnityEngine.AI` und `UnityEngine.UI`, die [CCK- und RCC-Bindungen](./bindings-cck) hingegen `CVR.CCK` und `RCC`.
 
-## Module
+## Module [#modules]
 
 | Modul | Aufruf zum Laden | Inhalt |
 | --- | --- | --- |
@@ -25,7 +25,7 @@ Die Modulübersicht verteilt sich auf drei Seiten. Diese Seite beschreibt die Ve
 
 Bei allen anderen Modulnamen gibt `require` den Wert `nil` zurück. Ein erneuter Aufruf für ein geladenes Modul liefert dasselbe Modul. Ist über Bound Objects eine Komponente aus einem dieser Module gebunden, lädt das Spiel das zugehörige Modul automatisch, sodass sich das Objekt verwenden lässt. Für den Zugriff auf die Typen, Enums und Konstruktoren des Moduls ist dennoch `require` erforderlich.
 
-## Verwendung von Unity-Typen
+## Verwendung von Unity-Typen [#working-with-unity-types]
 
 Die über Wrapper bereitgestellten Typen behalten ihre Unity-Namen und API-Elemente. Die Unity-Dokumentation eignet sich daher als Referenz für deren Verhalten. Lua verwendet die Namen aus Unity 6, beispielsweise `Rigidbody.linearVelocity` und `linearDamping`. Beim Rigidbody bleiben die älteren Namen `velocity`, `drag` und `angularDrag` als Aliasse gültig. Für jeden Unity-Typ ist nur ein Teil der API verfügbar. Die Tabellen auf den Modulseiten führen die relevanten API-Elemente auf.
 
@@ -66,7 +66,7 @@ end
 
 `typeof(value)` liefert den Typnamen eines über einen Wrapper bereitgestellten Werts, `cast(value, "UnityEngine.Collider")` liefert dasselbe Objekt als anderen Typ und `IsValid(value)` prüft, ob es noch existiert. Alle drei Funktionen sind unter [Globale Variablen](./globals#helper-functions) beschrieben.
 
-## Objekte der Spiel-API
+## Objekte der Spiel-API [#game-api-objects]
 
 Diese Objekte sind über die globalen Variablen bereits verfügbar, ohne Aufruf von `require`.
 
@@ -89,7 +89,7 @@ Diese Objekte sind über die globalen Variablen bereits verfügbar, ohne Aufruf 
 | `Storage.Private` | Verschlüsselter Speicher, auf den nur der Besitzer Zugriff hat. | [Storage](./storage#private-bin) |
 | Speicherbereich aus `GetPublicStorage` | Schreibgeschützter Zugriff auf den öffentlichen Speicher eines anderen Assets. | [Storage](./storage#read-only-public-bin) |
 
-## Hilfsfunktionen für die Komponentensuche
+## Hilfsfunktionen für die Komponentensuche [#component-helpers]
 
 An jedem GameObject und an den meisten Komponenten lassen sich Komponenten anhand ihres Typnamens suchen. Als Argument dient der vollständige Typname, beispielsweise `"UnityEngine.Transform"`, `"TMPro.TextMeshPro"` oder `"ABI.CCK.Components.CVRSpawnable"`. Groß- und Kleinschreibung spielen dabei keine Rolle. Die Textkomponenten von TextMeshPro, uGUI-Bedienelemente wie `Button`, `Slider` und `Toggle` sowie die meisten RCC-Komponenten bieten weder Suchfunktionen noch `gameObject`. Daher sollte das GameObject, an dem sie gefunden wurden, gespeichert werden.
 
@@ -105,7 +105,7 @@ An jedem GameObject und an den meisten Komponenten lassen sich Komponenten anhan
 
 Das Argument `includeInactive` ist optional. Bei einem Aufruf an einer Komponente gilt standardmäßig `false`. An einem GameObject verwenden `GetComponentInChildren` und `GetComponentInParent` den Standardwert `true`, die Varianten für mehrere Treffer hingegen `false`. Entspricht der Typname keinem Typ, erscheint die Warnung `Type <name> not found in game.` im Skriptlog und der Aufruf liefert `nil` oder ein leeres Array. Eine Ausnahme bildet `GetComponentInChildren` an einem GameObject. Diese Methode erzeugt keinen Logeintrag, sondern löst einen Fehler aus. Die übergebenen Typnamen müssen daher geprüft werden. Bei einer erfolglosen Suche an einem GameObject lautet das Ergebnis statt `nil` ein leeres Objekt. Im Vergleich mit `nil` über `==` gelten beide als gleich, in einer `if`-Bedingung wird das leere Objekt jedoch als wahr gewertet. Zur Prüfung des Ergebnisses eignet sich daher `IsValid(...)`. Bei einer Komponente, deren Typ in Lua nicht unterstützt wird, lautet das Ergebnis `nil`. Die Suche funktioniert an jedem für das Skript erreichbaren Objekt, doch Treffer außerhalb des eigenen Inhalts lassen sich größtenteils nur lesen. Da die Suche Rechenzeit kostet, empfiehlt es sich, Komponenten einmal zu suchen und die Referenzen zu speichern. Das Rezept [Komponenten abrufen](../recipes/getting-components) zeigt alle Varianten.
 
-## `System`
+## `System` [#system]
 
 ```lua
 System = require("System")
@@ -113,7 +113,7 @@ System = require("System")
 
 Das Modul enthält `System.ValueType`, den Basistyp der .NET-Werttypen. Er besitzt keine eigenen API-Elemente und ermöglicht die Übergabe von Unity-Structs zwischen Lua und dem Spiel. Die meisten Skripte benötigen das Modul nicht.
 
-## `CVR`
+## `CVR` [#cvr]
 
 ```lua
 CVR = require("CVR")
@@ -128,7 +128,7 @@ CVR = require("CVR")
 
 Das Beispiel [Raycast vom Blickpunkt](../examples/viewpoint-raycast) bildet eine Layermaske aus `CVR.CVRLayers`.
 
-## `TextMeshPro`
+## `TextMeshPro` [#textmeshpro]
 
 ```lua
 TMP = require("TextMeshPro")
@@ -149,10 +149,10 @@ Das Modul stellt Wrapper für `TMPro.TMP_Text` und die beiden zugehörigen Kompo
 
 TextMeshPro-Objekte besitzen in Lua weder `gameObject` noch `transform`. Falls das zugehörige GameObject benötigt wird, sollte seine Referenz bei der Suche gespeichert werden. Das Rezept [Textausgabe](../recipes/outputting-text) zeigt die Suche nach einer Textkomponente und das Setzen ihres Texts.
 
-## `CVR.Network` (entfernt)
+## `CVR.Network` (entfernt) [#cvrnetwork-removed]
 
 Frühere Spiel-Builds enthielten das Modul `CVR.Network` zum Senden von Skriptnachrichten. Im aktuellen Spiel-Build liefert `require("CVR.Network")` den Wert `nil`. Lua bietet keine Netzwerk-API mehr. Jeder Spieler führt eine eigene Kopie eines Skripts aus, und die Kopien können keine Nachrichten untereinander austauschen. Der Abschnitt [Ausführung von Skripten auf den Clients](./context-and-permissions#which-players-run-your-script) beschreibt, wie dennoch für alle Spieler dasselbe Ergebnis sichtbar wird.
 
-## Verwandte Themen
+## Verwandte Themen [#related]
 
 Die Seite [Globale Variablen](./globals) führt die ohne `require` verfügbaren API-Elemente auf, [Kontext und Berechtigungen](./context-and-permissions) erläutert die zulässigen Änderungen und [Ereignisse](./events) listet die vom Spiel aufgerufenen Funktionen auf.

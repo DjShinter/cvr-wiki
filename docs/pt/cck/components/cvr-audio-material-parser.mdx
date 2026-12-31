@@ -9,7 +9,7 @@ Use o CVR Audio Material Parser para criar elementos visuais no mundo que reajam
 
 <Badge text="Permitido em mundos" variant="success" />
 
-## Campos
+## Campos [#fields]
 
 | Nome | Tipo | Padrão | Descrição |
 |------|------|---------|-------------|
@@ -29,7 +29,7 @@ Use o CVR Audio Material Parser para criar elementos visuais no mundo que reajam
 
 Os nomes padrão começam com letra minúscula (`_leftSamples1`, `_rightSamples1`). O componente ignora os parâmetros cujos nomes ficarem em branco.
 
-## Comportamento
+## Comportamento [#behaviour]
 
 A cada quadro, o jogo coleta 4096 amostras por canal e as divide em quatro arrays consecutivos de `fragmentSize` valores de ponto flutuante (`L1`..`L4`, `R1`..`R4`). Mantenha `fragmentSize` em `1024` ou menos. Com um valor maior, a cópia ultrapassa o limite de 4096 amostras, o jogo registra uma exceção no log a cada quadro e os últimos arrays, inclusive todos os do canal direito, deixam de receber dados. Acima de 4096, nenhum array recebe dados. Com um valor menor, o jogo usa apenas as primeiras `fragmentSize * 4` amostras de cada canal.
 
@@ -37,6 +37,6 @@ Com fontes separadas, os parâmetros escalares recebem a média dos valores das 
 
 No shader, declare cada array como um uniform com o comprimento configurado, por exemplo, `float _leftSamples1[1024];` para o tamanho padrão. O cliente de cada jogador calcula os valores a partir de sua própria cópia do áudio.
 
-## Tópicos relacionados
+## Tópicos relacionados [#related]
 
 Consulte [CVR Audio Driver](cvr-audio-driver), [CVR Material Driver](cvr-material-driver) e [CVR Video Player](cvr-video-player).

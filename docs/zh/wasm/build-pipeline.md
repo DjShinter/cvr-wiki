@@ -8,7 +8,7 @@ sourceHash: "6bd203f7a9c0"
 
 每次使用 CCK 构建世界、道具或 avatar 时，无论在 CCK 控制面板中点击 Build & Test 还是 Build & Upload，都会编译脚本。本页介绍脚本的构建流程、首次构建时安装的工具、构建失败时的排查方法，以及 CCK Wasm Project Descriptor 中的设置。
 
-## 构建流程
+## 构建流程 [#what-happens-when-you-build]
 
 CCK 在内容的副本上执行构建，原场景中的脚本和设置会保留。
 
@@ -20,7 +20,7 @@ CCK 在内容的副本上执行构建，原场景中的脚本和设置会保留�
 
 不含脚本的内容会跳过编译步骤。构建成功后，Build & Test 会启动 ChilloutVR 并在本地加载内容，Build & Upload 则会继续上传。
 
-## 首次构建
+## 首次构建 [#the-first-build]
 
 在一台计算机上首次构建时，CCK 会将三项工具下载到 CVRBuildTools 文件夹中，后续构建会重复使用这些工具：
 
@@ -34,7 +34,7 @@ Windows 上的文件夹为 `%LOCALAPPDATA%\ChilloutVR\CVRBuildTools`，Linux 上
 
 安装失败时，Console 会显示 `Failed to install .NET SDK 10.0.100-preview.5.25277.114`、`Failed to install WASI SDK 25.0` 或 `Failed to install latest CCK Wasm Module`，并附上失败原因。确认编辑器能够访问上述站点，删除 CVRBuildTools 内安装失败的工具文件夹，再次构建。如果首次编译在还原包时失败，还应确认编辑器能够访问 `pkgs.dev.azure.com` 和 `nuget.org`。
 
-## 构建错误的位置
+## 构建错误的位置 [#where-build-errors-appear]
 
 编译器报出的错误会以红色文字显示在 Unity 的 Console 中，每个问题占一行，格式如下：
 
@@ -49,7 +49,7 @@ Unity 也会编译脚本，使用的是完整的 Unity API。WASM 编译使用�
 
 如果编译成功但模块无法导入，构建会因 `FileNotFoundException: Compiled wasm module Assets/WasmModule.wasm was not found or failed to import.` 而中止。
 
-## Debug 和 Release 构建配置
+## Debug 和 Release 构建配置 [#debug-and-release-builds]
 
 | 构建配置 | 使用条件 | 结果 |
 | --- | --- | --- |
@@ -60,11 +60,11 @@ Debug 构建有一项可观察到的行为差异：`try` 块内抛出的每个�
 
 排查异常时启用 Enable Debugging，上传前再关闭。
 
-## 反射
+## 反射 [#reflection]
 
 构建时默认移除模块中的反射元数据，以减小体积，因此 `Type.GetType`、`GetMethod`、`Activator.CreateInstance` 等调用无法正常工作。启用项目描述符中的 Enable Reflection 可以保留元数据，但模块体积会明显增大。
 
-## 项目描述符
+## 项目描述符 [#project-descriptor]
 
 CCK Wasm Project Descriptor 是可选组件。需要其中的设置时，在内容根对象（即带有 CVR World、CVR Spawnable 或 CVR Avatar 的对象）上选择 Add Component > ChilloutVR Editor > CCK Wasm Project Descriptor 来添加组件。该组件仅保留在编辑器中，不会上传。
 
@@ -80,7 +80,7 @@ CCK Wasm Project Descriptor 是可选组件。需要其中的设置时，在内�
 
 Project Defines 中的编译常量名称只保留字母、数字和下划线。名称应以字母或下划线开头：当前 CCK 如果需要删除开头的字符，也会从末尾删除相同数量的字符。构建时自动添加的内容类型编译常量见[编译常量](authoring.md#compile-defines)。
 
-## 外部项目路径
+## 外部项目路径 [#external-project-path]
 
 需要使用 NuGet 包或自定义项目结构时，设置 External Project Path。CCK 会在该文件夹中运行 `dotnet publish`，无需生成项目文件。CCK 不会将场景中的脚本添加到该项目。还原包时采用自定义 NuGet 设置以及 `WasmModule.props` 提供的两个包源，即 `nuget.org` 和 `pkgs.dev.azure.com` 上的 `dotnet-experimental` 包源。每次构建前，CCK 会将 `UnityEventRegister.cs` 写入该文件夹，构建后要求模块出现在 Unity 项目的 `Assets/WasmModule.wasm`。
 
@@ -102,11 +102,11 @@ Project Defines 中的编译常量名称只保留字母、数字和下划线。�
 
 点击 Generate Project 按钮后，选择一个文件夹，CCK 会在其中生成可作为起点的 `WasmModule.csproj`。该项目已设置输出路径和导入项，保留反射，但不包含内容类型编译常量或脚本列表。没有脚本列表的项目会编译所在文件夹内的所有 `.cs` 文件，包括 `UnityEventRegister.cs`。
 
-## 详细 WASM 构建日志
+## 详细 WASM 构建日志 [#verbose-wasm-build]
 
 CCK 控制面板的 Settings 选项卡中有 Verbose Wasm Build 开关。启用后，编译器输出的每一行都会显示在 Console 中，同时编译器会在项目文件夹中写入二进制构建日志（`msbuild.binlog`）。自动生成的项目存放在 Unity 项目的 `Library/CCKWasmBuilds/` 下，所在文件夹以 CCK 为每个内容分配的 ID 命名。
 
-## 构建产物
+## 构建产物 [#build-output]
 
 | 输出 | 说明 |
 | --- | --- |
@@ -114,6 +114,6 @@ CCK 控制面板的 Settings 选项卡中有 Verbose Wasm Build 开关。启用�
 | `Library/CCKWasmBuilds/<id>/WasmModule.csproj` | 自动生成的项目。仅在文件内容变化时重写。 |
 | `Library/CCKWasmBuilds/<id>/UnityEventRegister.cs` | 根据脚本的 UnityEvent 字段生成。仅在文件内容变化时重写。 |
 
-## 相关页面
+## 相关页面 [#related]
 
 [编写 WASM 脚本](authoring.md)介绍脚本的编写方法，[编译错误与调试](errors-and-debugging.md)介绍各错误 ID 和游戏日志，[故障排查](troubleshooting.md)介绍首次构建时常见的问题。

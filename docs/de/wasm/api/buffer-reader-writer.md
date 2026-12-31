@@ -8,7 +8,7 @@ sourceHash: "43a646d50921"
 
 Beim Senden von Netzwerknachrichten und Speichern von Dateien werden die Daten als Bytefolge benötigt. `WasmScripting.BufferWriter` schreibt Zahlen, Vektoren, Arrays und Zeichenketten in einen erweiterbaren Bytepuffer, aus dem `WasmScripting.BufferReader` die Werte in derselben Reihenfolge wieder einliest. Beide Typen arbeiten innerhalb des Skripts ohne Aufrufe an das Spiel und funktionieren daher in Welt-, Prop- und Avatarskripten. Eine Überladung von `Networking.SendMessage` nimmt einen `BufferWriter` direkt entgegen.
 
-## API-Elemente
+## API-Elemente [#members]
 
 ```csharp
 public class BufferWriter : IDisposable
@@ -55,7 +55,7 @@ public ref struct BufferReader
 
 Für die Weitergabe der Bytes ist ausschließlich `writer.Span` vorgesehen. `writer.Buffer` und `writer.Length` sind ungeeignet, da der Puffer aus einem gemeinsamen Pool stammt und meist größer als die geschriebenen Daten ist.
 
-## Byteformat
+## Byteformat [#byte-layout]
 
 Die Typen und ihre Reihenfolge müssen beim Schreiben und Lesen genau übereinstimmen, da die Bytefolge keine Typinformationen enthält.
 
@@ -73,7 +73,7 @@ Spans und Arrays sind in diesem Format nicht austauschbar, da nur Arrays ein Fla
 
 Ein Lesezugriff über das Pufferende hinaus löst eine `IndexOutOfRangeException` mit der Meldung `Cannot read 4 byte(s) at position 10; only 2 byte(s) remain.` aus, wobei die Zahlen dem konkreten Aufruf entsprechen. Eine Nachricht eines anderen Clients kann kürzer als erwartet sein, etwa nach einer Änderung des Formats. Deshalb sollte das Skript vor dem Lesen `Remaining` prüfen oder die Lesezugriffe in einen `try`-Block einschließen und `Exception` abfangen (in einem Debug-Build greift `catch (IndexOutOfRangeException)` nie, siehe [Abfangbare Fehler](index.md#errors-you-can-catch)).
 
-## Senden und Empfangen
+## Senden und Empfangen [#sending-and-receiving]
 
 Dieses in Welten, Props und Avataren nutzbare Skript sendet eine Zustandsnachricht mit Nachrichtentag und liest sie auf den anderen Clients wieder ein.
 
@@ -117,7 +117,7 @@ public partial class PositionSync : WasmBehaviour
 
 `BufferReader` ist ein `ref struct` und lässt sich daher weder in einem Feld speichern noch per Boxing in ein Objekt umwandeln. Auch über ein `await` hinweg darf er nicht erhalten bleiben. Der Reader wird im Ereignishandler angelegt, die Lesevorgänge dort abgeschlossen und die benötigten Daten in gewöhnliche Felder kopiert. Auch der Span mit den Nachrichtendaten ist nur während des Ereignishandlers gültig.
 
-## Puffer vergrößern, Schreibposition zurücksetzen und Bytes reservieren
+## Puffer vergrößern, Schreibposition zurücksetzen und Bytes reservieren [#growing-rewinding-and-reserving]
 
 Der Writer beginnt mit einem Array von mindestens `initialSize` Byte. Würde ein Schreibvorgang dessen Ende erreichen, bezieht er ein Array mit der doppelten benötigten Größe aus dem Pool, kopiert den bisherigen Inhalt und gibt das alte Array zurück. Durch Festlegen von `initialSize` auf die Größe einer typischen Nachricht lassen sich diese Kopiervorgänge vermeiden.
 
@@ -125,7 +125,7 @@ Durch Setzen von `Position` wird die Position des nächsten Schreibvorgangs vers
 
 Netzwerknachrichten sollten klein bleiben. Das Spiel verwirft einzelne Nachrichten von mehr als 8113 Byte sowie Nachrichten, durch die die Sendewarteschlange 262144 Byte überschreiten würde, ohne Fehlermeldung (siehe [Netzwerk](../networking.md)).
 
-## Dateien speichern
+## Dateien speichern [#saving-files]
 
 Da `FileStorage.WriteFile(string, Span<byte>)` denselben Span entgegennimmt, eignet sich der Writer auch für Speicherdateien einer Welt.
 
@@ -163,6 +163,6 @@ public partial class SaveGame : WasmBehaviour
 
 Eine wie im Beispiel zuerst geschriebene Versionsnummer ermöglicht es späteren Versionen der Welt, auch alte Speicherdateien zu lesen. Voraussetzung ist die Freigabe des Dateispeichers durch den Spieler. Im aktuellen Spiel-Build erfordert der erste Aufruf von `WriteFile` mit einem neuen Dateinamen außerdem `FileStorageReadRawFiles`. Die Berechtigungen und Speicherkontingente sind unter [Dateispeicher](../file-storage.md) beschrieben.
 
-## Verwandte Themen
+## Verwandte Themen [#related]
 
 Weitere Informationen stehen unter [Netzwerk](../networking.md) und [Dateispeicher](../file-storage.md). Unter [Serialisierung](../serialization.md) ist die davon unabhängige Serialisierung von Feldern im Inspector beschrieben.

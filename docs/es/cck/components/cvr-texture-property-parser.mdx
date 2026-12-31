@@ -11,7 +11,7 @@ CVR Texture Property Parser permite controlar los valores de otros componentes m
 
 El componente se encuentra en el menú Add Component bajo ChilloutVR/Texture Property Parser. En avatares y props pertenece a la categoría de componentes que se pueden eliminar `Cameras`, por lo que el filtro de contenido del espectador puede eliminarlo junto con las cámaras.
 
-## Campos
+## Campos [#fields]
 
 | Nombre | Tipo | Valor predeterminado | Descripción |
 |---|---|---|---|
@@ -20,7 +20,7 @@ El componente se encuentra en el menú Add Component bajo ChilloutVR/Texture Pro
 | `globalTextureName` | `string` | vacío | Nombre de una textura global, por ejemplo, una asignada por [CVR Global Shader Updater](cvr-global-shader-updater). Debe identificar una textura de renderizado. |
 | `tasks` | `List<CVRTexturePropertyParserTask>` | vacío | Operaciones de lectura y escritura que se realizan. |
 
-### Campos de las tareas
+### Campos de las tareas [#task-fields]
 
 | Nombre | Tipo | Valor predeterminado | Descripción |
 |---|---|---|---|
@@ -34,7 +34,7 @@ El componente se encuentra en el menú Add Component bajo ChilloutVR/Texture Pro
 | `typeIndex` | `int` | `0` | Tipo de la propiedad, que el juego detecta al inicializar el componente. |
 | `targetIndex` | `int` | `0` | Componente del vector o color en el que se escribe. |
 
-## Tipos de propiedades admitidos
+## Tipos de propiedades admitidos [#supported-property-types]
 
 Antes de la escritura, el valor del canal se convierte al intervalo entre `minValue` y `maxValue`. La conversión no aplica límites al valor, de modo que `minValue` puede ser mayor que `maxValue` para invertirlo.
 
@@ -52,7 +52,7 @@ Antes de la escritura, el valor del canal se convierte al intervalo entre `minVa
 Para controlar parámetros del Animator, se puede asignar a una tarea un parámetro de [CVR Animator Driver](cvr-animator-driver).
 :::
 
-## Lectura y escritura
+## Lectura y escritura [#reading-and-writing]
 
 Cada tarea localiza `propertyName` en su componente al inicializarse CVR Texture Property Parser. Primero busca campos públicos y después propiedades públicas con permiso de escritura. Si no encuentra ninguno, no realiza ninguna operación. La tarea tampoco actúa si falta su componente o si `target` o `component` apuntan a un recurso de prefab en vez de a un objeto del contenido. El destino debe pertenecer al mismo avatar, prop o mundo. Al cargar el contenido, el juego borra las referencias de `target` o `component` que apuntan fuera de él.
 
@@ -62,6 +62,6 @@ Hasta que llegan los primeros píxeles, y siempre que falte la textura o las coo
 
 Cambiar `texture` para que apunte a otra textura de renderizado durante la ejecución hace que las tareas lean negro. Para cambiar de textura se usa el modo `GlobalTexture`. Al asignar otra textura de renderizado al mismo nombre global, el componente lee la nueva textura.
 
-## Véase también
+## Véase también [#related]
 
 Este componente suele combinarse con [CVR Global Shader Updater](cvr-global-shader-updater) o [CVR Animator Driver](cvr-animator-driver). Véase también [CVR Global Material Property Updater](cvr-global-material-property-updater).

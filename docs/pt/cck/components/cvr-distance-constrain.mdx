@@ -12,7 +12,7 @@ O CVR Distance Constrain limita a distância entre um GameObject e um transform 
 
 No menu Add Component, o componente aparece como ChilloutVR/CVR Distance Constraint, mas o nome do componente conserva a grafia antiga, `Constrain`.
 
-## Campos
+## Campos [#fields]
 
 | Nome | Tipo | Padrão | Descrição |
 |---------------|-------------|---------|------------------------------------------------------------|
@@ -22,7 +22,7 @@ No menu Add Component, o componente aparece como ChilloutVR/CVR Distance Constra
 
 No editor, o Inspector também mostra Current Distance, a distância atual até o alvo. Assim, é possível encontrar valores adequados movendo o objeto pela cena.
 
-## Comportamento
+## Comportamento [#behaviour]
 
 No jogo, o objeto permanece dentro da faixa enquanto o componente está habilitado e volta a se mover livremente quando ele é desabilitado.
 
@@ -36,10 +36,10 @@ Se `target` estiver vazio quando o componente for habilitado, a restrição não
 A restrição move o transform diretamente e pode interferir em corpos rígidos ou outros objetos controlados pela física. Use o componente em objetos movidos por animação ou que acompanham o movimento de um objeto pai.
 :::
 
-## Gizmos
+## Gizmos [#gizmos]
 
 Com o objeto selecionado, o componente desenha uma linha que parte do alvo em direção ao objeto. A linha é vermelha até `minDistance` e verde na faixa permitida até `maxDistance`, ou se prolonga como um raio verde quando não há limite superior. Se `maxDistance` for diferente de zero e menor que `minDistance`, o componente não desenha nada.
 
-## Tópicos relacionados
+## Tópicos relacionados [#related]
 
 Consulte [CVR Distance LOD](cvr-distance-lod) e [CVR Movement Parent](cvr-movement-parent).

@@ -13,7 +13,7 @@ Kapag unang beses mag-set up ng avatar, world o prop, magsimula sa pangunahing c
 
 Ang mga value sa kolum na Pinapayagan sa ay Mga avatar, Lokal na avatar (para lamang sa avatar na kasalukuyang ginagamit ng lokal na manlalaro), Mga prop at Mga world. Ang "Hindi pinapayagan" ay nangangahulugang inaalis ng laro ang component sa pag-load, at ang "Sa editor lamang" ay nangangahulugang inaalis ito ng CCK habang nagbi-build.
 
-## Mga pangunahing component
+## Mga pangunahing component [#core]
 
 | Component | Pinapayagan sa | Gamit |
 | --- | --- | --- |
@@ -25,7 +25,7 @@ Ang mga value sa kolum na Pinapayagan sa ay Mga avatar, Lokal na avatar (para la
 | [CVR Builder Spawnable](cvr-builder-spawnable) | Hindi pinapayagan | Spawnable para sa builder mode na hindi na inirerekomendang gamitin. |
 | [CVR World Modifiers](cvr-world-modifiers) | Hindi pinapayagan | Lumang component na nakatago at hindi nilo-load ng laro. |
 
-## Interaksiyon
+## Interaksiyon [#interaction]
 
 | Component | Pinapayagan sa | Gamit |
 | --- | --- | --- |
@@ -41,7 +41,7 @@ Ang mga value sa kolum na Pinapayagan sa ay Mga avatar, Lokal na avatar (para la
 | [CVR Input Field Keyboard Handler](cvr-input-field-keyboard-handler) | Mga prop, Mga world | Kinokontrol kung magbubukas ang CVR keyboard para sa input field. |
 | [CVR Canvas Wrapper](cvr-canvas-wrapper) | Mga prop, Mga world | Distansiya ng interaksiyon at collider para sa mga UI canvas sa world space. |
 
-## Animation at state
+## Animation at state [#animation-and-state]
 
 | Component | Pinapayagan sa | Gamit |
 | --- | --- | --- |
@@ -57,7 +57,7 @@ Ang mga value sa kolum na Pinapayagan sa ay Mga avatar, Lokal na avatar (para la
 | [CVR Translatable](cvr-translatable) | Hindi pinapayagan | Nagpapalit ng teksto, audio o mga object batay sa wika. Inaalis ng laro ang component. |
 | [CVR Timeline Sync](cvr-timeline-sync) | Hindi pinapayagan | Lumang component na walang laman. |
 
-## Pag-script
+## Pag-script [#scripting]
 
 | Component | Pinapayagan sa | Gamit |
 | --- | --- | --- |
@@ -66,7 +66,7 @@ Ang mga value sa kolum na Pinapayagan sa ay Mga avatar, Lokal na avatar (para la
 
 Sariling mga class na `WasmBehaviour` ang mga WASM script sa halip na CCK component. Tingnan ang [Pag-script gamit ang WASM](/wasm/). Gaya ng Lua, sa scripting build (public-scripting) lang tumatakbo ang mga ito at inaalis sa public build.
 
-## Audio
+## Audio [#audio]
 
 | Component | Pinapayagan sa | Gamit |
 | --- | --- | --- |
@@ -74,7 +74,7 @@ Sariling mga class na `WasmBehaviour` ang mga WASM script sa halip na CCK compon
 | [CVR Audio Material Parser](cvr-audio-material-parser) | Mga world | Nagsusulat ng audio spectrum o output data sa mga parameter ng shader. |
 | [CVR Particle Sound](cvr-particle-sound) | Mga avatar, Mga prop, Mga world | Nagpe-play ng mga clip sa pagsilang o pagkamatay ng particle. |
 
-## Rendering at mga material
+## Rendering at mga material [#rendering-and-materials]
 
 | Component | Pinapayagan sa | Gamit |
 | --- | --- | --- |
@@ -97,7 +97,7 @@ Sariling mga class na `WasmBehaviour` ang mga WASM script sa halip na CCK compon
 | [CVR Camera Helper](cvr-camera-helper) | Mga avatar, Mga prop, Mga world | Mga screenshot mula sa camera gamit ang mga replacement shader. |
 | [Player Material Parser](player-material-parser) | Mga avatar, Mga prop, Mga world | Hindi na inirerekomendang gamitin. Mga global na shader array na ngayon ang ginagamit para sa mga posisyon ng manlalaro. |
 
-## Physics at mga zone
+## Physics at mga zone [#physics-and-zones]
 
 | Component | Pinapayagan sa | Gamit |
 | --- | --- | --- |
@@ -111,7 +111,7 @@ Sariling mga class na `WasmBehaviour` ang mga WASM script sa halip na CCK compon
 | [CVR Haptic Area Chest](cvr-haptic-area-chest) | Lokal na avatar, Mga world | Haptic area sa dibdib na may 40 haptic point para sa bHaptics TactSuit X40. |
 | [FPR Exclusion](fpr-exclusion) | Lokal na avatar | Nagpapakita o nagtatago ng mga bone chain sa first-person view ng lokal na manlalaro. |
 
-## IK, locomotion at mga sasakyan
+## IK, locomotion at mga sasakyan [#ik-locomotion-and-vehicles]
 
 | Component | Pinapayagan sa | Gamit |
 | --- | --- | --- |
@@ -124,7 +124,7 @@ Sariling mga class na `WasmBehaviour` ang mga WASM script sa halip na CCK compon
 | [CVR Wheel Controller](cvr-wheel-controller) | Mga prop, Mga world | Kinokontrol ang isang WheelCollider at ang visual na anyo nito. |
 | [CVR Wheel Hub Controller](cvr-wheel-hub-controller) | Mga prop, Mga world | Ginagawang torque, pagpreno at pagliko ng mga gulong ang input ng sasakyan. |
 
-## Networking at media
+## Networking at media [#networking-and-media]
 
 | Component | Pinapayagan sa | Gamit |
 | --- | --- | --- |
@@ -132,7 +132,7 @@ Sariling mga class na `WasmBehaviour` ang mga WASM script sa halip na CCK compon
 | [CVR Video Player](cvr-video-player) | Mga prop, Mga world | Video player na naka-sync sa network, na may mga playlist at event. |
 | [CVR Face Tracking](cvr-face-tracking) | Mga avatar, Mga prop, Mga world | Kinokontrol ang mga blendshape gamit ang hardware para sa face tracking. |
 
-## Gameplay
+## Gameplay [#gameplay]
 
 | Component | Pinapayagan sa | Gamit |
 | --- | --- | --- |
@@ -145,7 +145,7 @@ Sariling mga class na `WasmBehaviour` ang mga WASM script sa halip na CCK compon
 | [Gun Controller](gun-controller) | Mga world | Armas na pangmalayuan na may mga magazine at firing mode. |
 | [Control Point](control-point) | Mga world | Mga setting ng capture point na hindi pa ginagamit ng anumang lohika ng laro. |
 
-## Mga lumang component at para lamang sa editor
+## Mga lumang component at para lamang sa editor [#legacy-and-editor-only]
 
 | Component | Pinapayagan sa | Gamit |
 | --- | --- | --- |

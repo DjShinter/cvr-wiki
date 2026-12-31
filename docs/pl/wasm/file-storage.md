@@ -8,7 +8,7 @@ sourceHash: "1fc588844907"
 
 Dzięki `FileStorage` skrypt świata może zapisywać pliki na komputerze gracza i odczytywać je podczas kolejnej wizyty, na przykład w celu zachowania stanu gry, ustawień lub najlepszych wyników. Mechanizm działa wyłącznie w skryptach światów, po uzyskaniu zgody gracza i w granicach wybranego przez niego limitu miejsca. Każdy gracz ma własną kopię plików na swoim komputerze. Pliki nie są udostępniane ani synchronizowane, więc dane potrzebne innym graczom należy przesłać za pomocą [komunikacji sieciowej](networking.md).
 
-## Warunki korzystania
+## Warunki korzystania [#before-you-can-use-it]
 
 Mechanizm wymaga skryptu świata. W propie lub avatarze każde wywołanie `FileStorage` kompiluje się, ale nie wykonuje żadnej operacji. Metoda `FileExists` zwraca `false`, `ReadFile` pusty plik, `GetFiles` pustą tablicę, a metody sprawdzające rozmiar zwracają 0. Gra nie wykonuje też zapisów i nie zgłasza wyjątków.
 
@@ -16,7 +16,7 @@ Gracz musi również zezwolić na przechowywanie plików (File Storage). Do tego
 
 W bieżącym buildzie gry poproś również o uprawnienie `FileStorageReadRawFiles`. Bez niego nie można utworzyć nowego pliku. Pierwsze wywołanie `WriteFile` z nową nazwą zgłasza wyjątek `ArgumentNullException`. Do odczytu i nadpisywania istniejących plików wystarczy `FileStorageApiAllowed`. Szczegóły opisano w sekcji [Różnice w bieżącym buildzie gry](#differences-in-the-current-game-build).
 
-## API
+## API [#api]
 
 Wszystkie składowe klasy `WasmScripting.FileStorage` są statyczne. Nazwy plików są ciągami znaków, a zawartość ma postać bajtów. Format danych można wybrać dowolnie.
 
@@ -38,7 +38,7 @@ Typ `CVRFile` ma dwie składowe, `Bytes` i `int Length`. W grze `Bytes` ma typ `
 
 Typy wyjątków podane na tej stronie odpowiadają nazwom w logu gry. Skrypt przechwytuje je jako `Exception`, a `e.GetBaseException().Message` zwraca komunikat gry ([Błędy kompilatora i debugowanie](errors-and-debugging.md#exceptions-in-your-script) wyjaśniają przyczynę), więc obejmij kod obsługi plików blokami `try`/`catch`.
 
-## Limit miejsca
+## Limit miejsca [#the-quota]
 
 Limit miejsca to wartość `FileStorageStorageLimit` zapisana przez gracza dla danego świata. Odpowiada wartości suwaka wybranej przy udzielaniu zgody, wynosi 4 MB, jeśli gracz pozostawił domyślną wartość wniosku, lub 0, jeśli nigdy nie odpowiedział. Metoda `GetTotalCapacity()` zwraca limit, a `GetTotalSize()` ilość zajętego miejsca.
 
@@ -52,7 +52,7 @@ Każdy zapisany plik wlicza się do limitu według rozmiaru na dysku, czyli rozm
 
 Aby uzyskać więcej miejsca, ponownie poproś o zgodę, podając większą wartość `FileStorageStorageLimit` (jedną z wartości dostępnych na suwaku), lub wskaż graczowi stronę Permissions danego świata w menu głównym, gdzie może sam zwiększyć limit.
 
-## Nazwy plików
+## Nazwy plików [#file-names]
 
 Skrypt odwołuje się do plików za pomocą nazw, a gra nadaje każdemu plikowi nazwę wyznaczoną na podstawie skrótu jego nazwy. Wszystkie nazwy należą więc do jednej przestrzeni bez podkatalogów. Aby pogrupować pliki, uwzględnij grupę w samej nazwie, na przykład `slot1-progress.bin`.
 
@@ -64,13 +64,13 @@ Skrypt odwołuje się do plików za pomocą nazw, a gra nadaje każdemu plikowi 
 | Maksymalnie 100 znaków w nazwie | Dłuższe nazwy są skracane do 101 znaków. Gdy istnieje plik o nazwie składającej się ze 101 znaków, metoda `GetFiles` zgłasza wyjątek. |
 | Rozróżnianie wielkości liter | `Save.bin` i `save.bin` to dwa różne pliki. |
 
-## Odczyt plików gracza
+## Odczyt plików gracza [#reading-the-players-own-files]
 
 Z uprawnieniem `FileStorageReadRawFiles` (Read User Files w oknie z pytaniem o zgodę) metoda `ReadFile` wyszukuje po nazwie także pliki skopiowane przez gracza do katalogu `LocalStorage` danego świata i zwraca ich zawartość w postaci zapisanej na dysku. Nie wliczają się one do limitu miejsca. W ten sposób świat może wczytywać dane dostarczone przez gracza, na przykład pliki ROM dla emulatora. Zapisany przez skrypt plik o takiej samej nazwie ma pierwszeństwo przed plikiem gracza.
 
 Metoda `GetFiles` wymienia pliki gracza bez względu na zgodę na Read User Files. Uprawnienia wymaga sam odczyt. W oknie z pytaniem o zgodę widnieje informacja, że światy nie mogą modyfikować tych plików. Jednak w bieżącym buildzie gry po przyznaniu uprawnienia Read User Files wywołanie `DeleteFile` z taką nazwą usuwa plik gracza, więc nie modyfikuj tych plików. Wywołanie `RenameFile` dla takiego pliku zapisuje kopię pod nową nazwą, a następnie zgłasza wyjątek i pozostawia plik gracza na dysku. Wywołanie `WriteFile` z tą samą nazwą tworzy zapisany plik, który od tej chwili przesłania plik gracza.
 
-## Różnice w bieżącym buildzie gry
+## Różnice w bieżącym buildzie gry [#differences-in-the-current-game-build]
 
 Kod obsługi przechowywania plików w grze, w buildzie 27800895 gałęzi public-scripting, jest starszy od wersji w CCK 4.0.3-Preview.2-WASM. Tryb testowy w edytorze Unity korzysta z wersji CCK. Skrypt, który prawidłowo zapisuje pliki w edytorze, może więc zawieść w grze. Pisz skrypty zgodnie z zachowaniem opisanym w kolumnie dotyczącej gry.
 
@@ -95,13 +95,13 @@ Kod obsługi przechowywania plików w grze, w buildzie 27800895 gałęzi public-
 
 Dopóki gra nie zacznie korzystać z nowszej wersji kodu, proś o uprawnienie `FileStorageReadRawFiles` razem z `FileStorageApiAllowed`, stosuj krótkie nazwy plików złożone ze znaków ASCII, wywołuj `FileExists` przed `ReadFile`, `GetFileSize` lub `DeleteFile` (jedno wywołanie `FileExists` tworzy też katalog potrzebny metodzie `GetTotalSize`), sprawdzaj obie flagi przed utworzeniem pliku i nadpisuj cały plik przez `WriteFile(name, bytes)` zamiast zapisywać fragment od określonego przesunięcia. Aby dopisywać dane, utwórz plik przez `WriteFile(name, bytes)` i używaj `WriteFile(name, bytes, GetFileSize(name))` dopiero po jego utworzeniu. W tym buildzie gry taki zapis działa, ponieważ każde przesunięcie większe od 0 powoduje dopisanie danych na końcu.
 
-## Bezpieczny zapis
+## Bezpieczny zapis [#saving-safely]
 
 Podczas pełnego zapisu dane trafiają do pliku tymczasowego, który następnie zastępuje poprzedni plik. W bieżącym buildzie gry poprzedni plik jest najpierw usuwany, a plik tymczasowy zajmuje jego miejsce nawet wtedy, gdy zapis przerwano z powodu błędu (na przykład przy zapełnieniu dysku). Nieudany zapis może więc pozostawić niekompletny plik. Przekroczenie limitu miejsca nie stanowi takiego zagrożenia, ponieważ gra zgłasza wyjątek przed wprowadzeniem jakichkolwiek zmian. Jeśli utrata zapisu byłaby dotkliwa, przechowuj dwie kopie i zapisuj je naprzemiennie, jak w poniższym przykładzie, oraz umieść w danych numer wersji, aby można było rozpoznać uszkodzony lub nieaktualny plik.
 
 Gra maskuje zawartość każdego pliku losowym kluczem zapisanym w tym samym pliku. W oknie z pytaniem o zgodę mechanizm ten nazwano szyfrowaniem, ale maskuje on dane jedynie przed pobieżnym wglądem. Każdy gracz może odczytać lub zmienić własne zapisy. Nie przechowuj w nich poufnych informacji i sprawdzaj każdą wczytaną wartość, ponieważ gracz może ją zmodyfikować.
 
-## Przykład
+## Przykład [#example]
 
 Ten skrypt świata przechowuje dwa sloty zapisu, zapisuje je naprzemiennie i wczytuje najnowszy, który uda się poprawnie odczytać. Wywołuj `Save` za pomocą przycisku lub z kodu skryptu po wprowadzeniu zmiany.
 
@@ -221,7 +221,7 @@ public partial class TwoSlotSave : WasmBehaviour
 
 [BufferWriter i BufferReader](api/buffer-reader-writer.md) ułatwiają pakowanie danych w postaci bajtów, tak jak w tym przykładzie. [Notatnik z zapisem do pliku](examples/05-file-storage-notepad.md) pokazuje zapis tekstu, a strona [Uprawnienia świata](world-permissions.md#complete-example) zawiera przykład zapisywania ustawień, który działa także wtedy, gdy gracz odmówi zgody na przechowywanie plików.
 
-## Położenie plików
+## Położenie plików [#where-the-files-are]
 
 Każdy świat ma odrębny katalog, a więc również własny limit miejsca i własny zestaw nazw plików.
 
@@ -232,6 +232,6 @@ Każdy świat ma odrębny katalog, a więc również własny limit miejsca i wł
 
 Katalog otwiera przycisk Open Storage Folder na stronie uprawnień świata. Zapisane pliki noszą nazwy w formacie `<hash>.wasmdata`, więc nie można ich rozpoznać po nazwie. Plik umieszczony w katalogu przez gracza zachowuje swoją nazwę. Sesja Build & Test korzysta z własnego identyfikatora świata, innego niż identyfikator opublikowanego świata. Aby rozpocząć testy od pustego magazynu danych, opuść świat, usuń katalog `LocalStorage` i ponownie wczytaj świat. Usuń też znajdujący się obok plik `WasmPermissions.json`, aby ponownie wyświetlić okno z pytaniem o zgodę.
 
-## Powiązane strony
+## Powiązane strony [#related]
 
 Strona [Uprawnienia świata](world-permissions.md) opisuje pytanie o zgodę na przechowywanie plików i limit miejsca, [Limity skryptów WASM](limits.md) zawierają zestawienie wszystkich limitów, a strona [Uprawnienia](permissions.md) wyjaśnia, do czego skrypt może uzyskać dostęp poza magazynem danych.

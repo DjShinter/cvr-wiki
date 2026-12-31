@@ -12,7 +12,7 @@ Score Board Controller は、旧式の UI `Text` ラベルを [Game Instance Con
 
 プロップやアバターでは読み込み時にゲームがこのコンポーネントを除去するため、使用できません。
 
-## フィールド
+## フィールド [#fields]
 
 | 名前 | 型 | 説明 |
 | --- | --- | --- |
@@ -28,7 +28,7 @@ Score Board Controller は、旧式の UI `Text` ラベルを [Game Instance Con
 | `playerLists` | `List<Text>` | チームのメンバー一覧です。名前を 1 行に 1 人ずつ表示し、準備完了なら名前の前に `[R] `、準備が済んでいなければ `[_] ` が付きます。 |
 | `teamScore` | `List<Text>` | チームの現在の得点です。 |
 
-## 動作
+## 動作 [#behaviour]
 
 スコアボードには独自の処理ロジックはありません。起動後はチーム一覧、得点、ゲームの状態が変わるたびに Game Instance Controller が各ラベルを更新します。1 つのコントローラーで複数のスコアボードを更新できます。
 
@@ -45,6 +45,6 @@ Score Board Controller は、旧式の UI `Text` ラベルを [Game Instance Con
 フィールドには旧式 UI のテキスト型 `UnityEngine.UI.Text` が使われているため、TextMeshPro のラベルは割り当てられません。
 :::
 
-## 関連ページ
+## 関連ページ [#related]
 
 ゲームの構成に必要なその他の設定については、[Combat System](combat-system) と [Control Point](control-point) を参照します。

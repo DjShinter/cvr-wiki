@@ -8,7 +8,7 @@ sourceHash: "31eecae3d807"
 
 Isa itong maliit na engine para sa dialog na nagsasanga, gaya ng ginagamit sa visual novel o storyboard sa isang world. Nakaayos ang kuwento bilang array ng mga struct na `DialogNode` na maaaring i-edit sa Inspector. Nakasaad sa bawat node kung sino ang nagsasalita, ang teksto, ang susunod na node bilang default, at ang dalawang string para sa mga pagpipilian kasama ang index na pupuntahan ng bawat isa. Paisa-isang character na ipinapakita ng script ang teksto, saka ito nagpapakita ng button para magpatuloy o panel na may dalawang pagpipilian, depende kung may nakatakdang pagpipilian sa kasalukuyang node. Lokal sa scene ang buong proseso at walang ginagamit na storage o networking, kaya nababasa ng bawat manlalaro ang kuwento sa sarili niyang bilis. Ginawa ang script para sa world at wala itong ginagamit na feature na para lamang sa world, kaya tumatakbo rin ito sa prop.
 
-## Pag-set up ng scene
+## Pag-set up ng scene [#scene-setup]
 
 Kailangan ng Canvas sa world na may mga sumusunod na elemento.
 
@@ -21,7 +21,7 @@ Kailangan ng Canvas sa world na may mga sumusunod na elemento.
 
 Ikabit ang mga button sa kani-kanilang listahan ng On Click (), saka ilagay ang component na `VisualNovel` sa isang GameObject sa world. I-drag ang mga label at panel sa mga kaukulang field at ayusin ang kuwento sa array nitong `Nodes`. May `speaker` at `text` ang bawat entry, kasama ang `nextDefault` para sa tuloy-tuloy na kuwento o ang `choiceA` / `choiceAGoto` / `choiceB` / `choiceBGoto` para sa sangay ng kuwento.
 
-## Istruktura ng mga node
+## Istruktura ng mga node [#shape]
 
 ```csharp
 [Serializable]
@@ -48,7 +48,7 @@ Narito ang ilang halimbawang node na maaaring ilagay sa Inspector ng Unity.
 ...
 ```
 
-## Mahahalagang bahagi ng code
+## Mahahalagang bahagi ng code [#code-highlights]
 
 ```csharp
 void Update()
@@ -68,7 +68,7 @@ Bumubuo ang CCK ng code na nagse-save ng mga value ng `DialogNode` sa Inspector,
 
 Maaari rin itong i-download bilang [/assets/examples/world/VisualNovel.cs](/assets/examples/world/VisualNovel.cs).
 
-## Mga tip at karaniwang pagkakamali
+## Mga tip at karaniwang pagkakamali [#tips-and-common-mistakes]
 
 Ilagay ang buong dialog sa Inspector bilang iisang `DialogNode[]` upang hindi kailangang mag-parse sa runtime o magbasa ng file sa bawat node. Kung ilo-load ang dialog mula sa `FileStorage` sa runtime, kakailanganin ang pahintulot ng manlalaro at pagbasa ng file sa bawat node kahit static na asset lamang ito.
 
@@ -78,15 +78,15 @@ Upang mapili sa Inspector ang panimulang node habang sinusubukan ang dialog, ide
 
 Kung nakadepende sa user ang sangay ng kuwento, huwag gamitin ang `Player.GetUsername()` dahil maaaring magbago ang username. Para sa hiwalay na save ng bawat user, gamitin ang `Player.GetUserId()` (kailangan ang pahintulot na `AccessUserIdentity`) o ang `FileStorage`, na nakahiwalay na para sa bawat user.
 
-## Pagsubok sa script
+## Pagsubok sa script [#test-it]
 
 Gamitin ang Build & Test sa builder ng CCK. Unti-unting lalabas ang teksto ng unang node na parang tina-type. Pindutin nang isang beses ang button para magpatuloy upang agad makita ang buong teksto, at pindutin ulit ito upang lumipat sa susunod na node. Sa node na may mga pagpipilian, lalabas ang parehong button para sa mga pagpipilian, at bawat isa ay magdadala sa nakatalaga nitong node. Kung walang epekto ang isang button, suriin kung pasok sa array ang goto index nito.
 
-## Validator ng Script
+## Validator ng Script [#validator]
 
 I-paste ang `VisualNovel.cs` sa [Validator ng Script](../../validator.mdx) sa context na **World**. Walang idinedeklarang event sa laro ang script dahil ganap na lokal ang dialog.
 
-## Mga posibleng dagdag
+## Mga posibleng dagdag [#extending-it]
 
 | Dagdag | Paraan |
 | --- | --- |
@@ -96,7 +96,7 @@ I-paste ang `VisualNovel.cs` sa [Validator ng Script](../../validator.mdx) sa co
 | Mga sangay ng kuwento batay sa mga flag | Magdagdag ng state na `bool[] flags` at logic para sa kondisyunal na `goto` sa `TakeChoice`. |
 | Rich text | Sinusuportahan ng TMP ang mga inline tag, kaya maglagay ng `<color>` / `<b>` sa teksto ng node upang baguhin ang estilo ng mga piling salita. |
 
-## Buong source code
+## Buong source code [#full-source]
 
 ```csharp
 using System;
@@ -213,6 +213,6 @@ public partial class VisualNovel : WasmBehaviour
 }
 ```
 
-## Mga kaugnay na pahina
+## Mga kaugnay na pahina [#related]
 
 Makatutulong ang [Storage ng File](../../file-storage.md) kung magdaragdag ng pag-save ng progreso, at nakalista sa [Mga Event](../../events.md) ang mga event na maaaring gamitin bilang kapalit ng mga coroutine.

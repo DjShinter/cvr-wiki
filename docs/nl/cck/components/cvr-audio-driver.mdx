@@ -9,7 +9,7 @@ Met de component CVR Audio Driver kan één [Audio Source](https://docs.unity3d.
 
 <Badge text="Toegestaan voor avatars, props en werelden" variant="success" />
 
-## Velden
+## Velden [#fields]
 
 | Naam | Type | Standaardwaarde | Beschrijving |
 |------|------|---------|-------------|
@@ -18,7 +18,7 @@ Met de component CVR Audio Driver kan één [Audio Source](https://docs.unity3d.
 | `selectedAudioClip` | `int` | `0` | Index van de geselecteerde clip. Als een animatie de index wijzigt, schakelt de component over naar die clip. In de editor gebeurt dat ook bij een wijziging in de Inspector. |
 | `playOnSwitch` | `bool` | `true` | Speelt de nieuwe clip af zodra de selectie wijzigt. |
 
-## Methoden
+## Methoden [#methods]
 
 Deze methoden zijn aan te roepen vanuit UnityEvents, bijvoorbeeld via een UI-knop of een Method Call van een [CVR Interactable](cvr-interactable), en in de build met scriptondersteuning ook vanuit Lua.
 
@@ -32,7 +32,7 @@ Deze methoden zijn aan te roepen vanuit UnityEvents, bijvoorbeeld via een UI-kno
 
 Er is geen aparte methode die een clip uitsluitend selecteert. Schakel daarvoor `playOnSwitch` uit in de Inspector. `PlaySound(int index)` selecteert dan alleen de clip en `PlaySound()` speelt die af.
 
-## Animatiegebeurtenissen
+## Animatiegebeurtenissen [#animation-events]
 
 Animatiegebeurtenissen op een clip die door een Animator op hetzelfde GameObject wordt afgespeeld, kunnen de volgende functienamen gebruiken. Het spel verwijdert gebeurtenissen met andere namen bij het laden van de content.
 
@@ -45,6 +45,6 @@ Animatiegebeurtenissen op een clip die door een Animator op hetzelfde GameObject
 
 De driver werkt op elke client afzonderlijk. Stuur de index daarom aan vanuit een gedeelde waarde, bijvoorbeeld een gesynchroniseerde Animator-parameter, als alle spelers dezelfde clip moeten horen. Als het contentfilter van een speler het geluid van de avatar of prop verwijdert, kan de driver voor die speler niets afspelen.
 
-## Verwante onderwerpen
+## Verwante onderwerpen [#related]
 
 Zie [CVR Audio Material Parser](cvr-audio-material-parser) en [CVR Particle Sound](cvr-particle-sound).

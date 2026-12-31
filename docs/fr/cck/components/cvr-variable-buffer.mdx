@@ -11,13 +11,13 @@ Le composant CVR Variable Buffer stocke un seul flottant sur un GameObject d’u
 
 Le tampon est réservé aux mondes. Le jeu le retire des avatars et des props au chargement.
 
-## Champs
+## Champs [#fields]
 
 | Nom | Type | Valeur par défaut | Description |
 | --- | --- | --- | --- |
 | `defaultValue` | `float` | `0` | Valeur initiale du tampon au chargement du monde. |
 
-## Lecture et écriture
+## Lecture et écriture [#reading-and-writing-it]
 
 | Origine | Accès |
 | --- | --- |
@@ -27,14 +27,14 @@ Le tampon est réservé aux mondes. Le jeu le retire des avatars et des props au
 | Lua (version avec scripts) | Les scripts de monde peuvent lire `defaultValue` et `value` et appeler `SetValue` sur un tampon de leur propre monde. |
 | WASM | Aucun accès direct, car l’API WASM ne propose pas de classe pour ce composant. Pour réagir à une modification, configurez un déclencheur On Variable Buffer Update sur un élément interactif, avec une action Method Call qui appelle une méthode du script (voir [Appel de scripts depuis les événements Unity](/wasm/unity-events-rewiring)). Une action Set Animator Float By Var placée avant Method Call dans le même déclencheur peut copier la valeur dans un paramètre de l’Animator que le script lit avec `Animator.GetFloat`. |
 
-## Réaction aux changements de valeur
+## Réaction aux changements de valeur [#when-it-changes]
 
 Chaque écriture enregistre la nouvelle valeur et avertit les éléments interactifs qui utilisent le tampon. Leurs déclencheurs On Variable Buffer Update s’exécutent et leurs déclencheurs On Variable Buffer Comparison évaluent leur condition de comparaison. Le tampon signale au maximum une modification toutes les 0,1 seconde. Une deuxième écriture dans cet intervalle enregistre bien la valeur, mais ne déclenche aucune action et ne donne lieu à aucune notification différée. Espacez donc les écritures si chacune doit entraîner une action.
 
-## Synchronisation
+## Synchronisation [#sync]
 
 Chaque client conserve sa propre valeur, initialisée à `defaultValue`, car le tampon lui-même n’est pas synchronisé. La valeur reste identique pour tous si chaque client effectue les mêmes écritures. Un déclencheur On Variable Buffer Update configuré pour fonctionner sur le réseau transmet la valeur du tampon avec le déclenchement. Les autres clients adoptent cette valeur avant d’exécuter les actions, sans déclencher à nouveau leurs propres événements. Les joueurs qui rejoignent l’instance plus tard commencent avec `defaultValue`. La page [CVR Interactable](cvr-interactable) détaille les déclencheurs réseau rejoués pour ces joueurs.
 
-## Voir aussi
+## Voir aussi [#related]
 
 Consultez [CVR Interactable](cvr-interactable), [CVR Parameter Stream](cvr-parameter-stream) et [CVR Object Sync](cvr-object-sync).

@@ -8,7 +8,7 @@ sourceHash: "817bbde9f529"
 
 Sa world o prop, puwedeng ikonekta sa method ng script ang UI `Button`, `Toggle`, `Slider`, `Dropdown` o input field, CVR Interactable, o anumang ibang component na may UnityEvent. Sa Inspector ito ginagawa, gaya ng sa karaniwang Unity script. Kailangang `public` ang method, may attribute na `[ExternallyVisible]` at walang argument o may iisang argument na `int`, `float`, `string`, `bool` o `UnityEngine.Object`. Hindi ito direktang matatawag ng mga animation event (tingnan ang [Mga pinagmumulan ng tawag](#where-the-call-can-come-from)).
 
-## Pag-set up ng tawag
+## Pag-set up ng tawag [#setting-it-up]
 
 1. Sumulat ng `public` na method na walang parameter o may iisang parameter na suportado ang type. Lagyan ito ng `[ExternallyVisible]`.
 2. Piliin ang component na may event, halimbawa ang `Button`, at pindutin ang + sa ilalim ng event nito (On Click).
@@ -30,7 +30,7 @@ public partial class Panel : WasmBehaviour
 }
 ```
 
-## Pangangailangan sa `[ExternallyVisible]`
+## Pangangailangan sa `[ExternallyVisible]` [#externallyvisible-is-required]
 
 Hinahanap ng laro ang method ayon sa pangalan nito, at mga method lamang na may `[ExternallyVisible]` ang mahahanap sa ganitong paraan. Kapag wala ang attribute, walang lumalabas na error o warning. Makikita ang method sa Inspector at magtatagumpay ang build, pero sa runtime, walang epekto ang tawag at walang abiso. Gumagana rin ang attribute sa mga private na method, pero public na method lamang ang nasa listahan ng mga function sa Unity, kaya gawing `public` ang method.
 
@@ -38,7 +38,7 @@ Gumamit ng magkakaibang pangalan para sa bawat method na tinatawag sa ganitong p
 
 Hindi kailangan ang attribute sa mga method na awtomatikong tinatawag ng laro, gaya ng mga event ng Unity at ng laro na `Update` o `OnPlayerJoined`, mga method na inirehistro bilang listener sa `Networking.OnReceiveMessage`, at mga tawag sa pagitan ng sariling mga script.
 
-## Mga type ng argument
+## Mga type ng argument [#argument-types]
 
 | Uri ng parameter | Static na value mula sa Inspector | Dynamic na value mula sa event |
 | --- | --- | --- |
@@ -54,7 +54,7 @@ May tatlong sitwasyon kung saan pumapalya ang tawag sa runtime. Sa bawat isa, ma
 
 Bukod sa mga method ng script, puwede ring i-enable at i-disable ng UnityEvent ang script gamit ang checkbox na `enabled` nito. Dini-disable sa build ang mga minanang tawag na walang gamit sa laro, ang `SendMessage`, `SendMessageUpwards`, `BroadcastMessage`, `CancelInvoke`, `StopCoroutine` at `StopAllCoroutines`.
 
-## Mga pinagmumulan ng tawag
+## Mga pinagmumulan ng tawag [#where-the-call-can-come-from]
 
 | Pinagmulan | Paraan ng pagkonekta |
 | --- | --- |
@@ -63,7 +63,7 @@ Bukod sa mga method ng script, puwede ring i-enable at i-disable ng UnityEvent a
 | Mga animation event, sa mga world at prop | Hindi direktang matatawag ang method. Kapag nilo-load ang content, inaalis ng laro ang bawat animation event na ang function ay wala sa maikling listahan ng mga function ng CVR component, kaya hindi nakakarating sa script ang animation event na nakapangalan sa method nito. Ang tanging paraan ay ang custom trigger ng CVR Interactable. Pangalanang `CustomTrigger` ang function ng animation event, maglagay ng CVR Interactable sa GameObject na kinalalagyan ng `Animator`, at bigyan ito ng action na On Custom Trigger na may Method Call na tumatawag sa method. |
 | Iba pang component sa content | Anumang UnityEvent ng component na pinapanatili ng laro para sa uri ng content. Nakalista sa [Mga pinapayagang component](/cck/allowed-components) ang mga component na pinapanatili sa bawat uri ng content at ang mga tawag mula sa event na gumagana pa rin. |
 
-## Client na nagpapatakbo ng method
+## Client na nagpapatakbo ng method [#which-client-runs-the-method]
 
 Tumatakbo ang UnityEvent sa client kung saan ito na-trigger at walang ipinapadala sa ibang client. Kapag nag-click sa UI, sa client lamang ng manlalarong nag-click tumatakbo ang method. Para makita ng lahat ang resulta, magpadala ng mensahe sa network at patakbuhin ang kaukulang aksiyon sa bawat client:
 
@@ -102,7 +102,7 @@ Sa `loopback: true`, nakakarating din ang mensahe sa sariling instance ng script
 
 Inilalarawan naman sa [Mga field na UnityEvent](serialization.md#unityevent-fields) ang kabaligtarang direksiyon, kung saan may field na `UnityEvent` sa script na tini-trigger mula sa code. Hindi kailanman tumatakbo ang mga listener nito sa kasalukuyang CCK.
 
-## Bakit walang epekto ang tawag?
+## Bakit walang epekto ang tawag? [#when-the-call-does-nothing]
 
 Suriin ang Unity Console pagkatapos ng build at ang log ng laro pagkatapos mag-click. Nagsusulat ang build ng isang linya sa log para sa bawat tawag na na-redirect, gaya ng `[RewireUnityEvents] Panel.OnButtonClicked() -> TriggerScriptEvent` o `[RewireUnityEvents] Panel.OnSliderChanged (event-defined, Float) -> setter+trigger`.
 
@@ -119,6 +119,6 @@ Suriin ang Unity Console pagkatapos ng build at ang log ng laro pagkatapos mag-c
 
 Magdagdag ng `Debug.Log` na may tag sa unang linya ng method para malaman mula sa log ng laro kung tumakbo ang method.
 
-## Mga kaugnay na pahina
+## Mga kaugnay na pahina [#related]
 
 Nakalista sa [Mga Event](events.md) ang mga event na tinatawag ng laro ayon sa pangalan, nasa [Paggawa ng WASM script](authoring.md) ang mga tuntunin para sa mga class ng script, at nasa [Mga error ng compiler at pag-debug](errors-and-debugging.md) ang lokasyon ng log ng laro.

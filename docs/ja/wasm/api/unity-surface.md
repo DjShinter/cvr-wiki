@@ -7,7 +7,7 @@ sourceHash: "0dd4bb909fad"
 
 スクリプトでは通常の Unity API（`UnityEngine`、`UnityEngine.UI`、`TMPro`、`UnityEngine.AI`、`Unity.AI.Navigation`、`UnityEngine.Animations`、`UnityEngine.Rendering`、`UnityEngine.Playables`、`UnityEngine.EventSystems`）を使い、ほとんどの処理は Unity と同じように動作します。ここでは、変更できるオブジェクトの範囲、ワールドスクリプト専用の機能、一部の呼び出しに対してゲームが設けている制限、記述する必要がある旧バージョンの Unity のメンバー名など、通常の Unity との違いを説明します。[バインディング一覧](bindings-surface.mdx)ではバインディングが用意されているすべてのメンバーを確認でき、[型リファレンス](/wasm/api/types/)には型ごとのページがあります。
 
-## オブジェクトの読み取りと変更
+## オブジェクトの読み取りと変更 [#reading-and-changing-objects]
 
 読み取り用のメンバー（ゲッターや、値を返すだけのメソッド）は、スクリプトが属するコンテンツにも、シーン内のほかのコンテンツにも使えます。変更を加えるメンバー（セッターや `SetActive`、`AddForce`、`Play` などのメソッド）は、スクリプトが属するコンテンツを対象にする必要があります。引数として渡すオブジェクトにも同じ確認が行われるため、`renderer.sharedMaterial = material` では Renderer とマテリアルの両方がスクリプトが属するコンテンツのものでなければなりません。`Physics.Raycast`、`Time.time`、`Camera.main` などの静的メンバーには対象のオブジェクトがなく、すべてのワールドスクリプトとプロップスクリプトで使えます。何がスクリプトが属するコンテンツとして扱われるかは [API リファレンス](index.md#your-own-content)で確認できます。
 
@@ -15,11 +15,11 @@ sourceHash: "0dd4bb909fad"
 
 呼び出しが拒否されると、`Transform_set_position_1 requires Self scope, the target object is ExternalContent.` などのメッセージを伴う例外が発生します。現在のゲームビルドでは、アバタースクリプトでアクセスチェックのあるメンバーを使うと読み取りでも例外が発生します。動作するのは `Debug.Log`、`Debug.LogWarning`、`Debug.LogError`、`Object.ToString`、`Object.GetHashCode` だけです。
 
-### レイキャストや重なりの判定で取得したオブジェクト
+### レイキャストや重なりの判定で取得したオブジェクト [#objects-returned-by-raycasts-and-overlaps]
 
 `Physics.Raycast`、`OverlapSphere` などの検索処理では、プレイヤー、アバター、ほかのプロップ、ゲーム自体のコライダーを取得することがあります。取得したコライダーの `transform`、`gameObject`、`parent`、`position` は、所属にかかわらず読み取れます。ほかのコンテンツに属するコライダーを変更しようとすると例外が発生します。検索後に対象のオブジェクトが破棄されていた場合も例外が発生します。ヒットしたオブジェクトを変更する前に `WasmUtils.GetScopeContext(hit.collider)` で確認します。[プロップのスクリプティングガイド](../prop-scripting.md)にはレイキャストの実装例があります。
 
-## ワールド専用の型
+## ワールド専用の型 [#world-only-types]
 
 次の型のメンバーはワールドスクリプトでのみ機能します。プロップやアバターではコンパイルできますが、何も起きません。
 
@@ -31,7 +31,7 @@ sourceHash: "0dd4bb909fad"
 | `Graphics` | 直接描画と `Blit`。12 引数の `DrawMeshInstanced` のうち、末尾が `Camera`、`LightProbeUsage`、`LightProbeProxyVolume` のオーバーロードだけはプロップでも使えます。その場合、メッシュ、マテリアル、プロパティブロック、カメラ、プローブボリュームはスクリプトが属するコンテンツのものか `null` である必要があります。 |
 | `RenderParams` | すべてのコンストラクターとプロパティ。ただし `lightProbeProxyVolume` はプロップでも使えます。 |
 
-## ワールド専用のメンバー
+## ワールド専用のメンバー [#world-only-members]
 
 次のメンバーは複数のコンテンツ種別で使える型に含まれていますが、ワールドスクリプトでのみ機能します。オブジェクトの生成、インスタンス全体で共有する状態の変更、直接レンダリングなどの処理です。プロップやアバターではコンパイルできますが、何も起きません。
 
@@ -57,7 +57,7 @@ sourceHash: "0dd4bb909fad"
 
 `AudioSource.SetSpatializerFloat` はどのコンテンツ種別でも何も行わず、`false` を返します（[公開されていない API](not-exposed.md#in-the-module-but-not-callable)を参照）。
 
-## 制限と安全上の規則
+## 制限と安全上の規則 [#limits-and-safety-rules]
 
 一部の呼び出しでは、ゲームが値を検証したり、許容範囲内に収めたりします。制限を超えた値を渡すと、表に示すメッセージを伴う例外が発生する（ゲームは `InvalidOperationException` としてログに記録します）か、通知なしで値が許容範囲内に収められます。
 
@@ -99,15 +99,15 @@ public partial class GlobalPulse : WasmBehaviour
 }
 ```
 
-## ワールドのアンロード時にリセットされる設定
+## ワールドのアンロード時にリセットされる設定 [#what-resets-when-the-world-unloads]
 
 プレイヤーがワールドを離れると、ゲームは次のワールドに設定を持ち越さないよう、共有状態を元に戻します。`Time.timeScale` は 1、3D と 2D の重力は `(0, -9.81, 0)`、2D の各レイヤーの衝突マスクはすべてのレイヤー、シャドウの距離は 50 に戻り、シャドウカスケードは 4 段階で既定の分割位置に戻ります。スクリプトが書き込んだグローバルなシェーダープロパティはクリアされ、未解放の一時レンダーテクスチャは解放されます。スクリプトで追加した NavMesh データ、リンク、エージェント設定も削除されます。ローカルプレイヤーの移動設定もリセットされます。詳細は [LocalPlayer.CharacterController](character-controller.md) を参照してください。同じワールド内では自動的にリセットされないため、スクリプトによる演出が終わったら設定を元に戻します。
 
-## Input
+## Input [#input]
 
 `UnityEngine.Input`（`GetKey`、`GetKeyDown`、`GetAxis`、`GetButton`、`GetMouseButton`、`anyKey`、`inputString` など）はワールドスクリプト専用です。現在のゲームビルドではこれらの読み取り結果が無効になることはなく、プレイヤーがメニューを開いている間に押したキーもスクリプトに届きます。問題になる場合は、スクリプト側の UI が使われていない間はキー入力を無視するようにします。`Input` では実用的な形で VR コントローラーの入力を取得できず、プロップやアバターではそもそも利用できないので、通常は [CVR Input](cvr-input.md) のほうが適しています。
 
-## Unity 2022 のメンバー名
+## Unity 2022 のメンバー名 [#unity-2022-names]
 
 CCK の WASM モジュールは Unity 2022 をもとに作られていますが、ゲームは一部のメンバー名が変更された Unity 6 で動作します。スクリプトでは Unity 2022 の名前を使う必要があり、ゲームはそれを対応する Unity 6 のメンバーに引き渡します。ワールドとプロップでは通常どおり、スクリプトが属するコンテンツに関する規則が適用されます。アバターではアクセスチェックのあるほかのメンバーと同じく例外が発生します。
 
@@ -126,6 +126,6 @@ CCK の WASM モジュールは Unity 2022 をもとに作られていますが�
 | ほかのコンテンツに対する `Object.GetInstanceID`、`TMP_Asset` の `hashCode`、`instanceID`、`materialHashCode` ゲッター、`TMP_FontAsset.version`、`TMP_SpriteAsset.version` の呼び出し | 例外が発生します。これらの読み取りはスクリプトが属するコンテンツに限られます。代わりに `==` でオブジェクトを比較するか、`GetHashCode()` を使います。 |
 | `TMP_TextInfo.Clear` または `ClearLineInfo` | 実行されますが、何もクリアされません。 |
 
-## 関連ページ
+## 関連ページ [#related]
 
 バインディングが用意されているすべての型とメンバーは[バインディング一覧](bindings-surface.mdx)、利用できないものは[公開されていない API](not-exposed.md)、ChilloutVR の型については [CVR API](cvr-bindings.md)で確認できます。

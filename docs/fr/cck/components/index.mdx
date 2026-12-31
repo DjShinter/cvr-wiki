@@ -13,7 +13,7 @@ Pour configurer un avatar, un monde ou un prop pour la première fois, commencez
 
 La colonne « Autorisé dans » comporte les catégories Avatars, Avatar local (uniquement l’avatar porté par le joueur local), Props et Mondes. La mention « Non autorisé » signifie que le jeu retire le composant au chargement. La mention « Réservé à l’éditeur » signifie que le CCK le retire à la compilation.
 
-## Composants de base
+## Composants de base [#core]
 
 | Composant | Autorisé dans | Rôle |
 | --- | --- | --- |
@@ -25,7 +25,7 @@ La colonne « Autorisé dans » comporte les catégories Avatars, Avatar local (
 | [CVR Builder Spawnable](cvr-builder-spawnable) | Non autorisé | Ancien objet à faire apparaître en mode de construction, désormais obsolète. |
 | [CVR World Modifiers](cvr-world-modifiers) | Non autorisé | Composant hérité, masqué et ignoré au chargement par le jeu. |
 
-## Interaction
+## Interaction [#interaction]
 
 | Composant | Autorisé dans | Rôle |
 | --- | --- | --- |
@@ -41,7 +41,7 @@ La colonne « Autorisé dans » comporte les catégories Avatars, Avatar local (
 | [CVR Input Field Keyboard Handler](cvr-input-field-keyboard-handler) | Props, Mondes | Contrôle l’ouverture du clavier de ChilloutVR pour un champ de saisie. |
 | [CVR Canvas Wrapper](cvr-canvas-wrapper) | Props, Mondes | Distance d’interaction et collider des Canvas d’interface placés dans le repère du monde. |
 
-## Animation et états
+## Animation et états [#animation-and-state]
 
 | Composant | Autorisé dans | Rôle |
 | --- | --- | --- |
@@ -57,7 +57,7 @@ La colonne « Autorisé dans » comporte les catégories Avatars, Avatar local (
 | [CVR Translatable](cvr-translatable) | Non autorisé | Remplace le texte, le son ou les objets selon la langue. Retiré par le jeu. |
 | [CVR Timeline Sync](cvr-timeline-sync) | Non autorisé | Ancien composant vide. |
 
-## Écriture de scripts
+## Écriture de scripts [#scripting]
 
 | Composant | Autorisé dans | Rôle |
 | --- | --- | --- |
@@ -66,7 +66,7 @@ La colonne « Autorisé dans » comporte les catégories Avatars, Avatar local (
 
 En WASM, les scripts prennent la forme de classes `WasmBehaviour` personnalisées, sans composant du CCK dédié. Voir [Écriture de scripts WASM](/wasm/). Comme les scripts Lua, ils fonctionnent uniquement dans la version avec scripts (public-scripting) et sont retirés dans la version publique.
 
-## Audio
+## Audio [#audio]
 
 | Composant | Autorisé dans | Rôle |
 | --- | --- | --- |
@@ -74,7 +74,7 @@ En WASM, les scripts prennent la forme de classes `WasmBehaviour` personnalisée
 | [CVR Audio Material Parser](cvr-audio-material-parser) | Mondes | Écrit le spectre audio ou les données de sortie dans des paramètres de shader. |
 | [CVR Particle Sound](cvr-particle-sound) | Avatars, Props, Mondes | Joue des clips lors de la création ou de la disparition des particules. |
 
-## Rendu et matériaux
+## Rendu et matériaux [#rendering-and-materials]
 
 | Composant | Autorisé dans | Rôle |
 | --- | --- | --- |
@@ -97,7 +97,7 @@ En WASM, les scripts prennent la forme de classes `WasmBehaviour` personnalisée
 | [CVR Camera Helper](cvr-camera-helper) | Avatars, Props, Mondes | Captures d’écran par caméra avec shaders de remplacement. |
 | [Player Material Parser](player-material-parser) | Avatars, Props, Mondes | Obsolète. Les positions des joueurs sont maintenant disponibles dans des tableaux globaux de shader. |
 
-## Physique et zones
+## Physique et zones [#physics-and-zones]
 
 | Composant | Autorisé dans | Rôle |
 | --- | --- | --- |
@@ -111,7 +111,7 @@ En WASM, les scripts prennent la forme de classes `WasmBehaviour` personnalisée
 | [CVR Haptic Area Chest](cvr-haptic-area-chest) | Avatar local, Mondes | Zone haptique de 40 points sur le torse pour le bHaptics TactSuit X40. |
 | [FPR Exclusion](fpr-exclusion) | Avatar local | Affiche ou masque des chaînes d’os dans la vue à la première personne du joueur local. |
 
-## Cinématique inverse, locomotion et véhicules
+## Cinématique inverse, locomotion et véhicules [#ik-locomotion-and-vehicles]
 
 | Composant | Autorisé dans | Rôle |
 | --- | --- | --- |
@@ -124,7 +124,7 @@ En WASM, les scripts prennent la forme de classes `WasmBehaviour` personnalisée
 | [CVR Wheel Controller](cvr-wheel-controller) | Props, Mondes | Contrôle un WheelCollider et son rendu visuel. |
 | [CVR Wheel Hub Controller](cvr-wheel-hub-controller) | Props, Mondes | Convertit les commandes du véhicule en couple moteur, freinage et braquage des roues. |
 
-## Réseau et médias
+## Réseau et médias [#networking-and-media]
 
 | Composant | Autorisé dans | Rôle |
 | --- | --- | --- |
@@ -132,7 +132,7 @@ En WASM, les scripts prennent la forme de classes `WasmBehaviour` personnalisée
 | [CVR Video Player](cvr-video-player) | Props, Mondes | Lecteur vidéo synchronisé sur le réseau, avec listes de lecture et événements. |
 | [CVR Face Tracking](cvr-face-tracking) | Avatars, Props, Mondes | Pilote les blendshapes à partir de périphériques de suivi du visage. |
 
-## Mécaniques de jeu
+## Mécaniques de jeu [#gameplay]
 
 | Composant | Autorisé dans | Rôle |
 | --- | --- | --- |
@@ -145,7 +145,7 @@ En WASM, les scripts prennent la forme de classes `WasmBehaviour` personnalisée
 | [Gun Controller](gun-controller) | Mondes | Arme à distance dotée de chargeurs et de modes de tir. |
 | [Control Point](control-point) | Mondes | Réglages d’un point de capture. Aucune mécanique de jeu ne les exploite encore. |
 
-## Composants hérités et réservés à l’éditeur
+## Composants hérités et réservés à l’éditeur [#legacy-and-editor-only]
 
 | Composant | Autorisé dans | Rôle |
 | --- | --- | --- |

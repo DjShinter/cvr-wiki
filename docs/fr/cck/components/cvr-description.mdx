@@ -10,7 +10,7 @@ sourceHash: "c3c42df423c5"
 
 <Badge text="Réservé à l’éditeur" variant="note" />
 
-## Champs
+## Champs [#fields]
 
 | Nom | Type | Description |
 |---|---|---|
@@ -19,12 +19,12 @@ sourceHash: "c3c42df423c5"
 | `type` | `int` | Icône affichée à côté de la note : `0` None, `1` Info, `2` Warning, `3` Error. Libellé dans la fenêtre Inspector : Icon Type. |
 | `locked` | `bool` | Lorsque la valeur est `true`, la fenêtre Inspector affiche la note mise en forme à la place des champs de saisie. |
 
-## Comportement
+## Comportement [#behaviour]
 
 Lorsque la note est déverrouillée, la fenêtre Inspector propose une zone de saisie pour la description, le champ d’URL, un menu de sélection de l’icône et le bouton Lock info. Après le verrouillage, la description apparaît dans un encadré d’aide avec l’icône sélectionnée. Si `url` est renseigné, un bouton Read more about this topic ouvre le lien. En l’absence de bouton de déverrouillage, passez la fenêtre Inspector en mode Debug pour modifier à nouveau `locked`.
 
 Les vérifications de compilation ignorent ce composant, que la compilation retire avant l’envoi. Il n’est donc jamais présent en jeu.
 
-## Composants associés
+## Composants associés [#related]
 
 Consultez aussi [CCK Build Action](build-action).

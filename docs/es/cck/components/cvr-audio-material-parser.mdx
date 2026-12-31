@@ -9,7 +9,7 @@ CVR Audio Material Parser permite que los elementos visuales de un mundo reaccio
 
 <Badge text="Permitido en mundos" variant="success" />
 
-## Campos
+## Campos [#fields]
 
 | Nombre | Tipo | Valor predeterminado | Descripción |
 |------|------|---------|-------------|
@@ -29,7 +29,7 @@ CVR Audio Material Parser permite que los elementos visuales de un mundo reaccio
 
 Los nombres predeterminados empiezan con minúscula (`_leftSamples1`, `_rightSamples1`). Se omiten los parámetros cuyo nombre esté vacío.
 
-## Comportamiento
+## Comportamiento [#behaviour]
 
 En cada fotograma, el juego toma 4096 muestras por canal y las divide en cuatro arreglos consecutivos de `fragmentSize` valores de coma flotante (`L1`..`L4`, `R1`..`R4`). El valor de `fragmentSize` debe ser de `1024` o inferior. Con un valor superior, las copias exceden las 4096 muestras, se registra una excepción en cada fotograma y los últimos arreglos, incluido todo el canal derecho, quedan sin datos (por encima de 4096, ninguno recibe datos). Con un valor inferior, solo se utilizan las primeras `fragmentSize * 4` muestras de cada canal.
 
@@ -37,6 +37,6 @@ Cuando se usan fuentes separadas, los parámetros escalares son el promedio de l
 
 En el shader se declara cada arreglo como una variable uniforme de esa longitud, por ejemplo, `float _leftSamples1[1024];` para el tamaño predeterminado. El cliente de cada jugador calcula los valores a partir de su propia copia del audio.
 
-## Componentes relacionados
+## Componentes relacionados [#related]
 
 Véanse [CVR Audio Driver](cvr-audio-driver), [CVR Material Driver](cvr-material-driver) y [CVR Video Player](cvr-video-player).

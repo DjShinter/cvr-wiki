@@ -9,14 +9,14 @@ Este script solicita la imagen de perfil del jugador local y la imagen de su ava
 
 Funciona en mundos, props y avatares, siempre que ambos planos formen parte del mismo contenido. Cada jugador que ejecuta el script ve sus propias imágenes. Si se activa la casilla de ejecución exclusiva del propietario en un avatar o prop, solo lo ejecuta quien lleva el avatar o quien generó el prop, por lo que los demás jugadores ven los planos con su material original.
 
-## Configuración
+## Configuración [#setup]
 
 1. Crear dos planos dentro del contenido, uno para la imagen de perfil y otro para la imagen del avatar. Asignarles un material cuyo shader tenga una textura `_MainTex`, como Standard o Unlit/Texture de Unity.
 2. Añadir un `CVR Lua ClientBehaviour` a cualquier GameObject del mismo contenido.
 3. Añadir `playerMeshRenderer` y `avatarMeshRenderer` en Bound Objects. Arrastrar cada plano a su entrada y usar el botón C para seleccionar su componente Mesh Renderer. Así se vincula el renderizador y la entrada muestra el icono de Mesh Renderer. Si se vinculan los GameObjects, el script debe llamar a `GetComponent("UnityEngine.MeshRenderer")` en cada uno.
 4. Crear un CVR Lua Script con el código siguiente y arrastrarlo a Script Asset.
 
-## Código
+## Código [#code]
 
 ```lua
 UnityEngine = require "UnityEngine"
@@ -74,7 +74,7 @@ function OnAvatarImage(texture, avatar, avatarMeshRenderer)
 end
 ```
 
-## Funcionamiento
+## Funcionamiento [#how-it-works]
 
 `RequestProfileImage` y `RequestImage` retornan de inmediato y llaman más tarde a la función indicada, una vez descargada la imagen. El primer argumento es la textura, o `nil` si falla la descarga, y el segundo es el ID del usuario (para `RequestProfileImage`) o el ID del avatar (para `RequestImage`). Las funciones anónimas de este ejemplo envuelven los manejadores para que estos también reciban el jugador y el renderizador correspondiente.
 
@@ -82,6 +82,6 @@ El segundo argumento, `true`, solicita una `Texture` en lugar de una `Texture2D`
 
 `player.Avatar.IsLoaded` permite comprobar si se puede solicitar la imagen del avatar, ya que todavía no hay una imagen que obtener mientras se está cargando el avatar del jugador.
 
-## Prueba
+## Prueba [#test-it]
 
 Al cargar el contenido, el primer plano muestra al cabo de un momento la imagen de perfil del jugador local y el segundo muestra la de su avatar actual. En la consola de Lua del menú principal aparecen las líneas «Requesting» y «Received». Si algún plano queda en blanco, conviene buscar en la consola «it was nil», que indica un fallo en la descarga, y comprobar que el material del plano utiliza `_MainTex`.

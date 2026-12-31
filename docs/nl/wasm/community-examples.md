@@ -7,7 +7,7 @@ sourceHash: "452207720110"
 
 Makers uit de CVR-testcommunity hebben de onderstaande WASM-projecten gedeeld. Per project staat beschreven wat het demonstreert en welke aanroepen aan de huidige CCK (4.0.3-Preview.2-WASM) moeten worden aangepast. De meeste oudere scripts lopen tegen dezelfde problemen aan. Eigenschappen zijn methoden geworden (`Player.Username` heet nu `GetUsername()`), `BufferReaderWriter` is opgesplitst in `BufferWriter` en `BufferReader`, en de bewegingsfuncties voor de lokale speler zijn verplaatst naar `LocalPlayer.CharacterController`.
 
-## Te controleren API-wijzigingen
+## Te controleren API-wijzigingen [#api-moves-to-check]
 
 | Oud | Huidig |
 | --- | --- |
@@ -20,7 +20,7 @@ Makers uit de CVR-testcommunity hebben de onderstaande WASM-projecten gedeeld. P
 
 `LocalPlayer.PlayerObject`, `GetPlaySpaceScale()`, `GetPlaySpaceOffset()`, `SetHeadHiddenCamera()` en `Respawn()` blijven onderdeel van `LocalPlayer`.
 
-## GB Emulator
+## GB Emulator [#gb-emulator]
 
 | Veld | Waarde |
 | --- | --- |
@@ -37,7 +37,7 @@ Voor tijdmetingen gebruikt de emulator `System.Diagnostics.Stopwatch`, dat in ee
 
 Controleer vóór het bouwen de API-wijzigingen uit bovenstaande tabel. De wereld moet de rechten `FileStorageApiAllowed` en `FileStorageReadRawFiles` aanvragen en krijgen. De mapnaam `Assets/test_UdonProgramSources/` in de repository stamt uit de voorgeschiedenis van het project. De scripts zijn ontleend aan een eerdere Udon-port (VRChat).
 
-## Optime GBA
+## Optime GBA [#optime-gba]
 
 Broncode: https://github.com/Exterrata/CVROptimeGBA
 
@@ -49,7 +49,7 @@ Verwijder bij de overstap op de huidige CCK de map `Proxies/` en laat de brongen
 
 Deze oudere versie van het project vereist de genoemde aanpassingen om zonder problemen met de huidige CCK te bouwen.
 
-## Example Gimmicks World
+## Example Gimmicks World [#example-gimmicks-world]
 
 | Veld | Waarde |
 | --- | --- |
@@ -60,7 +60,7 @@ Deze wereld logt de spelergebeurtenissen `join`, `leave` en `respawn` en biedt t
 
 Vier van de zeven scripts in het pakket vereisen kleine wijzigingen voor de huidige CCK.
 
-### Scripts in het pakket
+### Scripts in het pakket [#scripts-in-the-package]
 
 | Script | Status | Toelichting |
 | --- | --- | --- |
@@ -72,7 +72,7 @@ Vier van de zeven scripts in het pakket vereisen kleine wijzigingen voor de huid
 | `SmallWorld.cs` | In orde | Gebruikt al `GetPlaySpaceScale()`. |
 | `TextWall.cs` | Aanpassing nodig | `player.Username` komt vier keer voor (`AddGlobalUserText`, `AddPlayerJoinedMessage`, `AddPlayerLeftMessage`, `AddPlayerRespawnedMessage`). Vervang alle aanroepen door `player.GetUsername()`. |
 
-### Vereiste aanpassingen voor de huidige CCK
+### Vereiste aanpassingen voor de huidige CCK [#required-edits-for-current-cck]
 
 ```csharp
 // NetworkManager.cs
@@ -102,15 +102,15 @@ Vier van de zeven scripts in het pakket vereisen kleine wijzigingen voor de huid
 
 De regels voor `PlayerClone.cs` tonen de aanroepwijze. De namen van variabelen in het pakket kunnen anders zijn. Pas bij scripts die ook netwerkberichten samenstellen met `BufferReaderWriter` de wijzigingen voor buffers uit de tabel bovenaan deze pagina toe.
 
-### Controle met de sandboxvalidator
+### Controle met de sandboxvalidator [#cross-reference-against-the-sandbox-validator]
 
 Bij het invoeren van de ongewijzigde `TextWall.cs` in de [Scriptvalidator](validator.mdx) mislukt de compilatie met fout `CS1061` ('Player' does not contain a definition for 'Username') op alle vier de plaatsen waar de eigenschap wordt gebruikt. Ook verschijnt de informatieve logregel `Game events detected: OnPlayerJoined, OnPlayerLeft, OnPlayerRespawned`. Bij de aangepaste versie verschijnt alleen die informatieve melding over gebeurtenissen.
 
-## Eenvoudige toelatingslijst
+## Eenvoudige toelatingslijst [#simple-whitelist]
 
 Met dit patroon kan de toegang tot een GameObject of de uitvoering van een callback afhangen van een lijst met gebruikers-ID's. Denk aan uitrusting als beloning, overlays voor beheerders of debugpanelen die alleen ontwikkelaars mogen zien.
 
-### Oorspronkelijk codefragment (verouderd)
+### Oorspronkelijk codefragment (verouderd) [#original-snippet-outdated]
 
 Het gedeelde codefragment gebruikt nog de oude eigenschap `Player.UserId`, die met de huidige CCK niet compileert.
 
@@ -120,7 +120,7 @@ if (whitelist == _localPlayer.UserId) { ... }
 
 De eigenschap is vervangen door `GetUserId()`, waarvoor het wereldrecht `AccessUserIdentity` nog steeds vereist is. Zonder dat recht retourneert het spel een GUID die volledig uit nullen bestaat (`00000000-0000-0000-0000-000000000000`) in plaats van het werkelijke ID. De wereld moet het recht daarom eerst aanvragen.
 
-### Aangepaste versie (huidige CCK)
+### Aangepaste versie (huidige CCK) [#fixed-version-current-cck]
 
 ```csharp
 using UnityEngine;
@@ -197,7 +197,7 @@ public partial class Whitelist : WasmBehaviour
 
 Ten opzichte van het origineel is `UserId` vervangen door de methode `GetUserId()`. Met een eenmalige aanroep van `WorldPermissions.Request(new WorldPermissions { AccessUserIdentity = true })` vraagt het script het recht aan om via `GetUserId()` het werkelijke ID te ontvangen in plaats van een GUID met alleen nullen. Als de speler toestemming geeft, plant `OnWorldPermissionsChanged()` de controle in voor het volgende frame. Tijdens die aanroep retourneert `GetUserId()` namelijk nog de vorige keuze. Bij weigering geldt de speler stilzwijgend als niet toegelaten. Bij null, een lege waarde of een GUID met alleen nullen stopt de controle direct, zonder het logbestand met meldingen te vullen.
 
-### Gebruik vanuit een ander script
+### Gebruik vanuit een ander script [#consuming-from-another-script]
 
 ```csharp
 using UnityEngine;
@@ -224,10 +224,10 @@ public partial class AdminPanel : WasmBehaviour
 
 `Whitelist.IsWhitelisted` bewaart de uitkomst, zodat andere scripts die met weinig overhead elk frame kunnen controleren totdat het antwoord binnenkomt.
 
-## Vereiste rechten
+## Vereiste rechten [#permissions-reminder]
 
 Van deze voorbeelden voor het opvragen van gebruikersgegevens heeft alleen de toelatingslijst een recht nodig. De scripts `NetworkManager` en `TextWall` uit Example Gimmicks World gebruiken `GetUsername()`, waarvoor geen recht vereist is. De toelatingslijst gebruikt `GetUserId()`, dat `AccessUserIdentity` vereist. Zonder dit recht volgt een GUID met alleen nullen, dus moet de wereld die vlag aanvragen. [Wereldrechten](world-permissions.md) beschrijft wat de speler te zien krijgt, hoe gedeeltelijke toestemming werkt en hoe het toestemmingsvenster opnieuw te testen is.
 
-## Verwante onderwerpen
+## Verwante onderwerpen [#related]
 
 Plak een van de bovenstaande scripts in de [Scriptvalidator](validator.mdx) om te zien welke fouten optreden met de huidige CCK. [API-conventies](api-conventions.md) legt uit waarom eigenschappen zijn vervangen door `Get*()`-methoden, het [wijzigingsoverzicht van de WASM CCK](changelog/index.md) vermeldt wanneer de API's zijn verplaatst en [Gebeurtenissen](events.md) behandelt de gebruikte speler-, prop- en netwerkgebeurtenissen.

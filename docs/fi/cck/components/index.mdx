@@ -13,7 +13,7 @@ Kun avatarin, maailman tai propin luominen aloitetaan ensimmäistä kertaa, lis�
 
 Sallittu-sarakkeen arvot ovat Avatareissa, Paikallisessa avatarissa (vain avatarissa, joka on paikallisen pelaajan käytössä), Propeissa ja Maailmoissa. Merkintä "Ei sallittu" tarkoittaa, että peli poistaa komponentin latauksen yhteydessä. Merkintä "Vain editorissa" tarkoittaa, että CCK poistaa komponentin koonnin aikana.
 
-## Ydinkomponentit
+## Ydinkomponentit [#core]
 
 | Komponentti | Sallittu | Käyttötarkoitus |
 | --- | --- | --- |
@@ -25,7 +25,7 @@ Sallittu-sarakkeen arvot ovat Avatareissa, Paikallisessa avatarissa (vain avatar
 | [CVR Builder Spawnable](cvr-builder-spawnable) | Ei sallittu | Vanhentunut rakennustilassa käytettävä prop. |
 | [CVR World Modifiers](cvr-world-modifiers) | Ei sallittu | Vanha piilotettu komponentti, jota peli ei lataa. |
 
-## Vuorovaikutus
+## Vuorovaikutus [#interaction]
 
 | Komponentti | Sallittu | Käyttötarkoitus |
 | --- | --- | --- |
@@ -41,7 +41,7 @@ Sallittu-sarakkeen arvot ovat Avatareissa, Paikallisessa avatarissa (vain avatar
 | [CVR Input Field Keyboard Handler](cvr-input-field-keyboard-handler) | Propeissa, Maailmoissa | Ohjaa CVR:n näppäimistön avautumista syötekenttää varten. |
 | [CVR Canvas Wrapper](cvr-canvas-wrapper) | Propeissa, Maailmoissa | Määrittää maailmakoordinaatistossa olevan Canvas-käyttöliittymän vuorovaikutusetäisyyden ja törmäyttimen. |
 
-## Animaatiot ja tilat
+## Animaatiot ja tilat [#animation-and-state]
 
 | Komponentti | Sallittu | Käyttötarkoitus |
 | --- | --- | --- |
@@ -57,7 +57,7 @@ Sallittu-sarakkeen arvot ovat Avatareissa, Paikallisessa avatarissa (vain avatar
 | [CVR Translatable](cvr-translatable) | Ei sallittu | Vaihtaa tekstiä, ääntä tai objekteja kielen perusteella. Peli poistaa komponentin. |
 | [CVR Timeline Sync](cvr-timeline-sync) | Ei sallittu | Vanha tyhjä komponentti. |
 
-## Skriptaus
+## Skriptaus [#scripting]
 
 | Komponentti | Sallittu | Käyttötarkoitus |
 | --- | --- | --- |
@@ -66,7 +66,7 @@ Sallittu-sarakkeen arvot ovat Avatareissa, Paikallisessa avatarissa (vain avatar
 
 WASM-skriptit toteutetaan omina `WasmBehaviour`-luokkina CCK-komponentin sijaan. Katso [WASM-skriptaus](/wasm/). Lua-skriptien tavoin ne toimivat vain skriptausversiossa (public-scripting), ja peli poistaa ne public-buildissa.
 
-## Ääni
+## Ääni [#audio]
 
 | Komponentti | Sallittu | Käyttötarkoitus |
 | --- | --- | --- |
@@ -74,7 +74,7 @@ WASM-skriptit toteutetaan omina `WasmBehaviour`-luokkina CCK-komponentin sijaan.
 | [CVR Audio Material Parser](cvr-audio-material-parser) | Maailmoissa | Kirjoittaa taajuusspektrin tai lähtösignaalin näytteet varjostimen parametreihin. |
 | [CVR Particle Sound](cvr-particle-sound) | Avatareissa, Propeissa, Maailmoissa | Toistaa äänileikkeitä hiukkasten syntyessä tai hävitessä. |
 
-## Renderöinti ja materiaalit
+## Renderöinti ja materiaalit [#rendering-and-materials]
 
 | Komponentti | Sallittu | Käyttötarkoitus |
 | --- | --- | --- |
@@ -97,7 +97,7 @@ WASM-skriptit toteutetaan omina `WasmBehaviour`-luokkina CCK-komponentin sijaan.
 | [CVR Camera Helper](cvr-camera-helper) | Avatareissa, Propeissa, Maailmoissa | Ottaa kameralla kuvakaappauksia käyttäen korvaavia varjostimia. |
 | [Player Material Parser](player-material-parser) | Avatareissa, Propeissa, Maailmoissa | Vanhentunut. Pelaajien sijainnit ovat nykyään globaaleissa varjostintaulukoissa. |
 
-## Fysiikka ja alueet
+## Fysiikka ja alueet [#physics-and-zones]
 
 | Komponentti | Sallittu | Käyttötarkoitus |
 | --- | --- | --- |
@@ -111,7 +111,7 @@ WASM-skriptit toteutetaan omina `WasmBehaviour`-luokkina CCK-komponentin sijaan.
 | [CVR Haptic Area Chest](cvr-haptic-area-chest) | Paikallisessa avatarissa, Maailmoissa | Rintakehän 40 haptiikkapisteen alue bHaptics TactSuit X40 -liiville. |
 | [FPR Exclusion](fpr-exclusion) | Paikallisessa avatarissa | Näyttää tai piilottaa luuketjuja paikallisen pelaajan ensimmäisen persoonan näkymässä. |
 
-## IK, liikkuminen ja ajoneuvot
+## IK, liikkuminen ja ajoneuvot [#ik-locomotion-and-vehicles]
 
 | Komponentti | Sallittu | Käyttötarkoitus |
 | --- | --- | --- |
@@ -124,7 +124,7 @@ WASM-skriptit toteutetaan omina `WasmBehaviour`-luokkina CCK-komponentin sijaan.
 | [CVR Wheel Controller](cvr-wheel-controller) | Propeissa, Maailmoissa | Ohjaa yhtä WheelCollider-komponenttia ja pyörän ulkoasua. |
 | [CVR Wheel Hub Controller](cvr-wheel-hub-controller) | Propeissa, Maailmoissa | Muuntaa ajoneuvon syötteen pyörien vääntömomentiksi, jarrutukseksi ja ohjaukseksi. |
 
-## Verkkoliikenne ja media
+## Verkkoliikenne ja media [#networking-and-media]
 
 | Komponentti | Sallittu | Käyttötarkoitus |
 | --- | --- | --- |
@@ -132,7 +132,7 @@ WASM-skriptit toteutetaan omina `WasmBehaviour`-luokkina CCK-komponentin sijaan.
 | [CVR Video Player](cvr-video-player) | Propeissa, Maailmoissa | Verkossa synkronoitu videosoitin, jossa on soittolistoja ja tapahtumia. |
 | [CVR Face Tracking](cvr-face-tracking) | Avatareissa, Propeissa, Maailmoissa | Ohjaa blendshapeja kasvonseurantalaitteiston tiedoilla. |
 
-## Pelimekaniikka
+## Pelimekaniikka [#gameplay]
 
 | Komponentti | Sallittu | Käyttötarkoitus |
 | --- | --- | --- |
@@ -145,7 +145,7 @@ WASM-skriptit toteutetaan omina `WasmBehaviour`-luokkina CCK-komponentin sijaan.
 | [Gun Controller](gun-controller) | Maailmoissa | Lippaallinen ampuma-ase, jossa on eri tulitiloja. |
 | [Control Point](control-point) | Maailmoissa | Valtauspisteen asetukset, joita ei vielä käytetä pelilogiikassa. |
 
-## Vanhat ja vain editorissa käytettävät komponentit
+## Vanhat ja vain editorissa käytettävät komponentit [#legacy-and-editor-only]
 
 | Komponentti | Sallittu | Käyttötarkoitus |
 | --- | --- | --- |

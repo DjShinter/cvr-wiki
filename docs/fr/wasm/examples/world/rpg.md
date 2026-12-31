@@ -8,7 +8,7 @@ sourceHash: "170fd737bfe1"
 
 Ce jeu de rôle minimal sert de base à un projet plus complet. Il comprend trois boutons d’action (Attack, Heal, Rest), quatre libellés de caractéristiques (HP, Level, XP, Gold), une montée de niveau automatique dès que les XP dépassent un seuil et des sauvegardes gérées par `FileStorage`. Le stockage est associé au monde, mais le contenu des fichiers est propre à chaque client local. Chaque joueur dispose ainsi de sa propre sauvegarde. Le script gère déjà un état sur lequel peuvent s’appuyer des combats contre des ennemis, un inventaire et des quêtes. Il fonctionne uniquement dans un monde, car il nécessite `FileStorage`. Dans un prop, les appels de sauvegarde restent sans effet.
 
-## Configuration de la scène
+## Configuration de la scène [#scene-setup]
 
 Créez un Canvas dans le monde avec quatre libellés TMP (`hpLabel`, `levelLabel`, `xpLabel`, `goldLabel`) et un libellé `statusLabel` pour afficher le résultat des actions.
 
@@ -16,7 +16,7 @@ Ajoutez trois boutons d’action (Attack, Heal et Rest) associés respectivement
 
 Placez le composant `RpgGame` sur un GameObject du monde, glissez tous les libellés dans les champs correspondants et renseignez `Save File Name` (`rpg-save.bin` par défaut).
 
-## Format de sauvegarde
+## Format de sauvegarde [#save-format]
 
 ```text
 [1 byte  ] SAVE_VERSION
@@ -30,7 +30,7 @@ Placez le composant `RpgGame` sur un GameObject du monde, glissez tous les libel
 
 La sauvegarde occupe 25 octets. Le script l’encode avec un `BufferWriter`, transmet `w.Span` à `FileStorage.WriteFile` et relit les données avec `new BufferReader(file.Bytes)`. L’enregistrement et le chargement nécessitent ainsi chacun un seul appel à `FileStorage`.
 
-## Courbe de progression
+## Courbe de progression [#level-up-curve]
 
 ```csharp
 private void AddXp(int amount)
@@ -49,7 +49,7 @@ private void AddXp(int amount)
 
 À chaque montée de niveau, le maximum de points de vie augmente de 10, le joueur récupère tous ses points de vie et le seuil d’XP du niveau suivant augmente de 50. Adaptez ces valeurs aux besoins du jeu. La boucle `while` est importante lorsqu’un gain conséquent d’XP permet de franchir plusieurs seuils en un seul appel, car elle applique chaque montée de niveau.
 
-## Conseils et erreurs courantes
+## Conseils et erreurs courantes [#tips-and-common-mistakes]
 
 Dans cet exemple, chaque clic sur un bouton déclenche une sauvegarde, puisque le coût est négligeable (25 octets par clic). En général, réservez les sauvegardes aux changements d’état significatifs et évitez toute lecture ou écriture dans `Update`. Enregistrer à chaque image entraîne une écriture sur le disque à chaque image, ce qui augmente le temps de traitement de l’image et entame le budget de temps du script. Le quota porte uniquement sur la taille des fichiers. Réécrire constamment le même petit fichier ne suffit donc jamais à le remplir. Évitez également d’appeler `FileStorage.GetTotalSize()` à chaque sauvegarde pour vérifier le quota. Une écriture qui le dépasserait échoue et le bloc `catch` signale l’erreur.
 
@@ -61,18 +61,18 @@ Représentez l’état avec des types primitifs. `int` et `byte` sont encodés d
 
 Pour les tirages aléatoires, utilisez `UnityEngine.Random.Range(...)` en indiquant l’espace de noms complet, puisque `using System;` rend aussi `System.Random` accessible.
 
-## Test du jeu
+## Test du jeu [#test-it]
 
 1. Utilisez Build & Test dans l’outil de compilation du CCK et acceptez la demande d’autorisation en activant File Storage et Read User Files.
 2. Appuyez plusieurs fois sur Attack jusqu’à monter de niveau, puis sur Heal et Rest.
 3. Rejoignez de nouveau le monde. Le niveau, les XP et l’or sont restaurés à partir de la sauvegarde.
 4. Appuyez sur Reset pour recommencer. Pour afficher de nouveau la demande d’autorisation, supprimez le fichier `WasmPermissions.json` du monde comme indiqué dans [05. Bloc-notes avec stockage de fichiers](../05-file-storage-notepad.md#where-the-note-is-saved).
 
-## Validateur
+## Validateur [#validator]
 
 Collez `RpgGame.cs` dans le [validateur](../../validator.mdx) avec le contexte **World**. Dans les contextes **Avatar** et **Prop**, il signale que `FileStorage` et `WorldPermissions` sont réservés aux mondes.
 
-## Pistes d’extension
+## Pistes d’extension [#extending-it]
 
 | Extension | Mise en œuvre |
 | --- | --- |
@@ -81,7 +81,7 @@ Collez `RpgGame.cs` dans le [validateur](../../validator.mdx) avec le contexte *
 | Quêtes | Un tableau `byte[] questFlags` dans lequel des bits précis changent de valeur lorsqu’un joueur ramasse un objet ou visite un lieu. |
 | Multijoueur | L’exemple [Jeu de rôle en réseau](networked-rpg.md) montre comment adapter ce jeu à plusieurs joueurs dans un monde partagé. |
 
-## Code source complet
+## Code source complet [#full-source]
 
 Le fichier est également disponible au téléchargement sous [/assets/examples/world/RpgGame.cs](/assets/examples/world/RpgGame.cs).
 
@@ -266,6 +266,6 @@ public partial class RpgGame : WasmBehaviour
 }
 ```
 
-## Voir aussi
+## Voir aussi [#related]
 
 La page [Stockage de fichiers](../../file-storage.md) décrit l’API de sauvegarde et [BufferReader et BufferWriter](../../api/buffer-reader-writer.md) présente l’encodage binaire. Le [jeu à progression passive](idle.md) utilise un mécanisme similaire de sauvegarde et de chargement qui tient compte du temps écoulé.

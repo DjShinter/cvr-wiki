@@ -8,11 +8,11 @@ sourceHash: "24d9ba3af489"
 
 I den här flerspelarversionen av [rollspelet](rpg.md) kan upp till 64 spelare bilda en gemensam grupp i en värld. En spelare har skrivrätt, förvaltar gruppens gemensamma tillstånd (`List<PartyMember>`) och behandlar varje åtgärd. Övriga spelare skickar begäranden med `MSG_ATTACK`, `MSG_REST` eller `MSG_JOIN_REQUEST`. Spelaren med skrivrätt validerar och utför åtgärderna och sänder ut en fullständig ögonblicksbild. Skrivrätten tillhör spelaren med lägst nätverks-ID, vilket varje klient själv avgör med `Player.GetAllPlayers()`. Tillståndet finns bara i minnet och bevaras så länge någon med den senaste ögonblicksbilden finns kvar i instansen. När alla lämnar försvinner tillståndet. För längre lagring kan sparning med `FileStorage` läggas till. Skriptet använder `LocalPlayer.PlayerObject`, `Player.GetAllPlayers()` och `Networking` och är avsett för världar.
 
-## Scenkonfiguration
+## Scenkonfiguration [#scene-setup]
 
 Lägg till två TMP-etiketter, `partyLabel` för alla medlemmars spelvärden och `statusLabel` för återkoppling vid åtgärder. Lägg också till knapparna Attackera och Vila och koppla dem till metoderna med attributet `[ExternallyVisible]`, `OnAttackClicked` respektive `OnRestClicked`. Placera komponenten `NetworkedRpg` på ett GameObject i världen och dra in båda etiketterna.
 
-## Tilldelning av skrivrätt
+## Tilldelning av skrivrätt [#authority-model]
 
 `Networking.GetInstanceOwner()` vore ett naturligt sätt att utse spelaren med skrivrätt, men i den aktuella spelbuilden är metoden en platshållare som inte returnerar någon faktisk spelare. Ett villkor som `GetInstanceOwner() == LocalPlayer.PlayerObject` blir därför aldrig sant på någon klient. Skriptet utser själv spelaren med skrivrätt. `GetAuthority()` returnerar spelaren med lägst nätverks-ID från `Player.GetAllPlayers()`. Eftersom servern tilldelar nätverks-ID:n och alla klienter ser samma ID:n kommer klienterna överens om samma spelare. Ordningen i `GetAllPlayers()` kan inte användas för detta eftersom den varierar mellan klienterna.
 
@@ -28,7 +28,7 @@ sequenceDiagram
   Note over E: Check sender == GetAuthority(),<br/>replace party[] with the payload, refresh the UI
 ```
 
-## Meddelandeprotokoll
+## Meddelandeprotokoll [#message-protocol]
 
 | Tagg | Namn | Avsändare → mottagare | Meddelandedata |
 | --- | --- | --- | --- |
@@ -49,7 +49,7 @@ Varje gruppmedlem upptar 18 byte.
 
 En ögonblicksbild med fyra spelare upptar 77 byte, varav en byte för taggen, fyra för antalet medlemmar och 4 × 18 byte för medlemsuppgifterna. En `BufferWriter` skapas med exakt den kapaciteten (`5 + party.Count * 18`) och växer vid behov.
 
-## Skriptets utformning
+## Skriptets utformning [#design-notes]
 
 Lagra gruppens tillstånd i en kompakt struktur (`PartyMember`) med enbart de fält som faktiskt synkroniseras. Objektreferenser som `Player` och `Transform` ska hållas utanför det synkroniserade tillståndet eftersom de bara har betydelse på den klient som har dem. Skicka `netId` och slå upp spelaren lokalt via `Player.GetAllPlayers()` vid behov. För att identifiera spelaren används `GetNetworkId()` (inom sessionen) eller `GetUserId()` (beständigt, kräver `AccessUserIdentity`). Använd aldrig `GetUsername()` eftersom användarnamn kan ändras.
 
@@ -61,7 +61,7 @@ Sänd bara ut tillståndet när det faktiskt ändras (vid en träff, när en spe
 
 Att spara `party` med `FileStorage` kräver eftertanke eftersom det påverkar överföringen av tillståndet när spelaren med skrivrätt lämnar instansen. Lägg bara till beständig lagring om spelets utformning kräver det och lös först frågan om överföringen.
 
-## Testning
+## Testning [#test-it]
 
 Ladda upp världen och anslut till samma instans med minst två klienter (andra spelare eller extra konton). Build & Test läser bara in världen på den lokala klienten.
 
@@ -70,13 +70,13 @@ Ladda upp världen och anslut till samma instans med minst två klienter (andra 
 3. Låt en ny spelare ansluta. Spelaren visas i gruppen på nivå 1.
 4. Låt spelaren med skrivrätt lämna instansen. Spelaren med näst lägst nätverks-ID tar över, bevarar gruppen och tar bort medlemmen som lämnade.
 
-## Skriptvalideraren
+## Skriptvalideraren [#validator]
 
 Klistra in `NetworkedRpg.cs` i [skriptvalideraren](../../validator.mdx) med kontexten **World**. Skriptet definierar spelhändelserna `OnPlayerJoined` och `OnPlayerLeft`.
 
 `PartyMember` är en struktur med primitiva typer och attributet `[Serializable]`, vilket gör att `List<PartyMember>` kan märkas med `[WasmSerialized]`. Liksom alla egna serialiserbara typer deklareras den som `partial` så att CCK kan generera koden som sparar den.
 
-## Utökningar
+## Utökningar [#extending-it]
 
 | Utökning | Idé |
 | --- | --- |
@@ -85,7 +85,7 @@ Klistra in `NetworkedRpg.cs` i [skriptvalideraren](../../validator.mdx) med kont
 | Föremålslista och utdelning av byte | Lagra föremålen i en separat array per medlem (ett arrayfält skulle göra att `PartyMember` inte längre är en enkel struktur) och skicka ändringen när byte delas ut. |
 | Gruppchatt | Använd taggen `MSG_CHAT` för en sträng som skrivs med `BufferWriter.Write(string)`. Spelaren med skrivrätt sänder meddelandet vidare och kan därmed filtrera skräppost. |
 
-## Fullständig källkod
+## Fullständig källkod [#full-source]
 
 Källkoden finns också att ladda ned som [/assets/examples/world/NetworkedRpg.cs](/assets/examples/world/NetworkedRpg.cs).
 
@@ -348,6 +348,6 @@ public partial class NetworkedRpg : WasmBehaviour
 }
 ```
 
-## Vidare läsning
+## Vidare läsning [#related]
 
 [Nätverk](../../networking.md) beskriver SendType, adressering och gränser för meddelandestorlek. Avsnittet om [spelarhändelser](../../events.md#player-events) listar `OnPlayerJoined` och `OnPlayerLeft`, som styr överlåtelsen av skrivrätt. [Turbaserat spel](turn-based.md) visar en enklare tillståndsmaskin med en enda spelare som har skrivrätt.

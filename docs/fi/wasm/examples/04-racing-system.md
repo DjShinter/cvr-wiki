@@ -8,7 +8,7 @@ sourceHash: "27b7f819629b"
 
 Maailmaan tarkoitettu kierroskilpailu koostuu kahdesta yhdessä toimivasta skriptistä. Kunkin tarkistuspisteen laukaisualueella oleva `Checkpoint` ilmoittaa paikallisen pelaajan ylityksistä. Yksi `RaceController` tarkistaa ylitysjärjestyksen, laskee kierrokset, mittaa kierrosajat ja päivittää TextMeshProlla toteutetun HUD-näytön. Esimerkki havainnollistaa pelaajien tunnistamista laukaisualueella ja skriptien välisiä metodikutsuja.
 
-## Skenen valmistelu
+## Skenen valmistelu [#scene-setup]
 
 1. Luo maailmaan `Race`-niminen GameObject ja lisää siihen `RaceController`.
 2. Luo sen alle yksi GameObject kutakin tarkistuspistettä varten, esimerkiksi `Checkpoint_Start`, `Checkpoint_1`, `Checkpoint_2`. Lisää kuhunkin `BoxCollider` (tai muu törmäytin), valitse Is Trigger ja mitoita törmäytin niin, että pelaaja kulkee sen läpi. Lisää myös `Checkpoint`-komponentti. Törmäyttimen ja `Checkpoint`-komponentin on oltava samassa GameObjectissa.
@@ -16,7 +16,7 @@ Maailmaan tarkoitettu kierroskilpailu koostuu kahdesta yhdessä toimivasta skrip
 4. Lisää radan lähelle maailmakoordinaatistossa näkyvä `Canvas` ja siihen `TextMeshProUGUI`-tekstikomponentit kierrosnumerolle, ajalle ja parhaalle kierrosajalle sekä halutessasi tilaviestille. Vedä ne kenttiin `Lap Label`, `Time Label`, `Best Label` ja `Status Label` komponentissa `RaceController`.
 5. Täytä `Ordered Checkpoints` vetämällä tarkistuspisteiden komponentit siihen ajojärjestyksessä, yhteinen lähtö- ja maaliviiva ensimmäisenä. Aseta kierrosmäärä kenttään `Total Laps` (oletus `3`).
 
-## Checkpoint
+## Checkpoint [#checkpoint]
 
 Skripti on tarkoitettu maailmaan.
 
@@ -46,7 +46,7 @@ Pelaajien törmäyttimet eivät koskaan laukaise Unityn `OnTriggerEnter(Collider
 
 `raceController.ReportCheckpoint(index)` on tavallinen C#-metodikutsu. Yhden maailman kaikki skriptit kootaan samaan moduuliin, joten ne voivat viitata toisiinsa kenttien kautta ja kutsua suoraan toistensa metodeja.
 
-## RaceController
+## RaceController [#racecontroller]
 
 Skripti on tarkoitettu maailmaan.
 
@@ -221,7 +221,7 @@ Molemmat skriptit ovat myös ladattavissa tiedostoina [/assets/examples/04_Check
 
 `Update` päivittää ajan tekstikomponenttiin vain, kun näytettävä sekunnin sadasosa vaihtuu. Näin tekstin kirjoituskertoja on vähemmän.
 
-## Tilakone
+## Tilakone [#the-state-machine]
 
 ```mermaid
 stateDiagram-v2
@@ -243,21 +243,21 @@ stateDiagram-v2
 
 Jos pelaaja ylittää tarkistuspisteen väärässä järjestyksessä, skripti näyttää tilaviestin (`"Missed checkpoint N -- go back!"`), mutta kierros jatkuu. Tiukenna tarvittaessa sääntöjä muuttamalla `ReportCheckpoint`-metodia niin, että se aloittaa kierroksen alusta tai hylkää kierrosajan.
 
-## Kilpailun toiminta paikallisessa peliasiakkaassa
+## Kilpailun toiminta paikallisessa peliasiakkaassa [#why-this-is-client-local]
 
 Jokainen peliasiakas suorittaa oman kopionsa molemmista skripteistä, ilmoittaa vain paikallisen pelaajan ylityksistä ja mittaa kilpailuaikaa omalla kellollaan. Tietoja ei tarkoituksellisesti synkronoida. Vain pelaajan oma peliasiakas tietää varmasti, milloin pelaaja ylitti tarkistuspisteen, joten tapahtumajärjestystä ei tarvitse sovittaa yhteen eikä ohjausvastuusta tarvitse sopia.
 
 Toteuta kaikille yhteinen tulostaulu lähettämällä viimeisen kierroksen päättyessä ilmoitus maaliin saapumisesta metodilla `Networking.SendMessage` ja toimitustavalla `SendType.Reliable`. Kerää viestit jokaisessa peliasiakkaassa ja näytä tulokset erillisessä tekstikomponentissa. Viestien lähetys ja vastaanotto kuvataan sivulla [Verkkoliikenne](../networking.md), ja sivulla [06: Verkossa synkronoitava laskuri](06-networked-counter.md) on pieni esimerkki.
 
-## Tuetut sisältötyypit
+## Tuetut sisältötyypit [#where-it-works]
 
 Kilpailu on tarkoitettu maailmaan. Laukaisutapahtumat toimivat myös propissa, mutta HUD-näytön tekstejä voi muuttaa vain skriptin omassa sisällössä. `LocalPlayer.CharacterController`-rajapinnan kautta tehdyt muutokset, kuten alla ehdotettu lähtölaskenta, vaikuttavat vain kyseisen peliasiakkaan paikalliseen pelaajaan.
 
-## Testaus
+## Testaus [#test-it]
 
 Käytä CCK:n koontipaneelin Build & Test -toimintoa. Kulje pelissä lähtöviivan yli. Kierrosnäyttöön ilmestyy `Lap 1 / 3` ja ajanotto alkaa. Ylitä tarkistuspisteet järjestyksessä ja lopuksi uudelleen lähtöviiva, jolloin kierros päättyy. Jätä tarkoituksella yksi tarkistuspiste väliin, jotta näytössä näkyy viesti "Missed checkpoint". Jos mikään ei reagoi, tarkista, että kunkin tarkistuspisteen törmäyttimessä on Is Trigger valittuna ja että törmäytin on samassa GameObjectissa kuin kyseinen `Checkpoint`. Tarkista myös mahdolliset poikkeukset pelin lokista ([Pelin lokit](/logs/)).
 
-## Esimerkin laajentaminen
+## Esimerkin laajentaminen [#extending-it]
 
 | Laajennus | Toteutus |
 | --- | --- |

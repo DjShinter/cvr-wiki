@@ -8,7 +8,7 @@ sourceHash: "6862615d6623"
 
 Jokainen avatar, prop ja maailma kulkee pelin sisältösuodattimen läpi skeneen latautuessaan. Peli poistaa kielletyt komponentit sekä ne, jotka katsoja on poistanut käytöstä asetuksissaan, korvaa tarvittaessa varjostimia ja kopioi materiaaleja ladattua kopiota varten. Suodatuksen tunteminen auttaa ymmärtämään, miksi editorissa toimiva ominaisuus katoaa pelissä, ja tekemään sisältöä, joka näkyy muille pelaajille tarkoitetulla tavalla.
 
-## Sisällön latauksen vaiheet
+## Sisällön latauksen vaiheet [#what-happens-when-content-loads]
 
 1. Jos sisällön käsittely ChilloutVR:n palvelimilla on vielä kesken, peli odottaa ensin sen valmistumista (katso [Palvelinkäsittely](#server-processing)).
 2. Ennen avatarin lataamista verkosta peli tarkistaa, saako avatar ylipäätään näkyä katsojalle. Tarkistuksessa huomioidaan pelaajan omat moderointivalinnat, sisältötunnisteet, Show Avatars for -asetus sekä ladattavan tiedoston ja puretun sisällön kokorajat. Jos avatar ei saa näkyä, peli ei lataa sitä verkosta. Katsoja näkee sen käyttäjän Lookaliken tai varahahmon, ja eston syy näkyy avatarin käyttäjän nimikyltissä (katso [Estetty sisältö, Lookaliket ja nimikyltin tila](#blocked-content-lookalikes-and-the-nameplate-status)). Oma avatar ladataan aina verkosta, eikä siihen sovelleta omia kokorajoja. Latauksen aikana siihen sovelletaan kuitenkin aikuisille tarkoitetun sisällön asetusta sekä sisältötunnisteiden suodatusta, jos Filter Own Avatar on käytössä (katso [Aikuisille tarkoitettu sisältö ja sisältötunnisteet](#mature-content-and-content-tags)). Jos ne estävät oman avatarin, sen tilalle tulee punaisena hologrammina näkyvä varahahmo.
@@ -19,7 +19,7 @@ Jokainen avatar, prop ja maailma kulkee pelin sisältösuodattimen läpi skeneen
 
 Maailmat käyvät vaiheet 4 ja 5 läpi samalla kertaa skenen latautuessa ja myöhemmin uudelleen jokaisen luotavan prefabin kohdalla. Katsojan suodatusasetukset eivät koske maailmoja, joten alla olevat asetukset eivät poista maailmoista mitään.
 
-## Suodatusasetukset
+## Suodatusasetukset [#filter-settings]
 
 Jokainen pelaaja määrittää suodattimet Settings-valikon Content Filters -välilehdellä, jossa avatareille ja propeille on omat luettelonsa. Osa avatarien törmäysasetuksista sijaitsee Interactions-välilehdellä. Suodattimissa on kolme vaihtoehtoa.
 
@@ -68,23 +68,23 @@ Avatarin suodatuksen läpäiseviin törmäyttimiin lisätään kinemaattinen `Ri
 
 Show Lookalikes for (Nobody, Friends tai Everyone, oletuksena Everyone, tallennetaan nimellä `ContentFilterLookalikes`) ei poista mitään. Asetus määrää, keiden pelaajien Lookalike näkyy piilotetun avatarin tilalla. Muiden pelaajien kohdalla näkyy varahahmo (katso [Lookaliket](/avatars/lookalikes)).
 
-### Kokorajat
+### Kokorajat [#size-limits]
 
 Pelaaja määrittää lisäksi kaksi kokorajaa avatareille ja kaksi propeille. Ladattavan tiedoston kokoraja on oletuksena `200` Mt (`ContentFilterMaxDownloadSize`, propeilla `ContentFilterPropsMaxDownloadSize`) ja puretun sisällön kokoraja `500` Mt (`ContentFilterMaxDecompressedSize` ja `ContentFilterPropsMaxDecompressedSize`). Yksi megatavu vastaa tässä 1 048 576 tavua. Ladattavan sisällön koko tarkoittaa tiedostokokoa. Puretun sisällön koko on ChilloutVR:n palvelimien lähetykselle ilmoittama arvo, jota version 2026.6.0 julkaisutiedoissa kuvataan arvioiduksi muistinkulutukseksi. Peli tarkistaa ensin tiedostokoon. Raja-arvo `0` tarkoittaa rajatonta kokoa, ja lähetys, jonka purettua kokoa ei ole ilmoitettu, läpäisee aina kyseisen tarkistuksen. Jos pelaaja oli valinnut rajan vanhassa, vain yhden kokorajan sisältäneessä asetuksessa, se säilyy ladattavan tiedoston kokorajana.
 
 Kokorajoja ei tarkisteta koskaan oman avatarin, Build & Test -avatarin, omilla moderointivalinnoilla näkyviin pakotetun avatarin tai propin eikä maailman kohdalla. Omiin propeihin sovelletaan omia kokorajoja, kun omien propien suodatus (`PlayerLocalPropFiltering`, oletuksena käytössä) on päällä. Peli estää rajan ylittävän propin tuomisen maailmaan ja näyttää ilmoituksen Prop spawn refused, "Over your max download size" tai "Over your max decompressed size". Jos rajan ylittävä prop silti saapuu, peli poistaa sen ja näyttää ilmoituksen Your prop was removed.
 
-## Suodatuksessa sovellettavat rajat
+## Suodatuksessa sovellettavat rajat [#limits-applied-while-filtering]
 
 Peli laskee tiettyjen komponenttien määrät jokaisesta ladatusta kopiosta ja poistaa sallitun määrän ylittävät komponentit. Avatareissa ja propeissa saa olla 100 äänilähdettä ja 100 äänisuodatinta, ja kussakin propissa yksi videosoitin. Muut lukumäärärajat sekä pelaajan käyttöön otettavissa olevat kokeelliset Advanced Safety -rajat on kuvattu sivulla [Sisällön rajat](/cck/content-limits).
 
-## Ääni
+## Ääni [#audio]
 
 Kopion valmistelun aikana jokainen `AudioSource` ohjataan avatarien, propien tai maailmojen äänimikseriryhmään ja saa alkuarvon prioriteetilleen. Maailmoilla arvo on 64, avatareilla 128 ja propeilla 192. Peli asettaa prioriteetin kerran latauksen yhteydessä ja jättää sen sen jälkeen ennalleen.
 
 Avatarien ja propien äänilähteissä Spatialize on aina käytössä Spatial Blend -arvosta riippumatta, ja ääni kulkee pelin äänen tilallistajan kautta. Peli asettaa tilallistajassa kantamarajaksi avatarien äänilähteille 40 m, propien äänilähteille 80 m ja lyhyen kantaman äänilähteille 15 m. Äänilähde on lyhyen kantaman lähde, kun katsojan Long Range Audio -asetus piilottaa pitkän kantaman äänet kyseiseltä avatarilta tai propilta. Itse äänilähde säilyy. Maailmojen äänilähteet säilyttävät sisällöntuottajan määrittämän Spatialize-asetuksen. [CVR Particle Sound](/cck/components/cvr-particle-sound) -komponentin ääniin sovelletaan samoja sääntöjä sen mukaan, kuuluvatko ne avatariin, propiin vai maailmaan.
 
-## Estetty sisältö, Lookaliket ja nimikyltin tila
+## Estetty sisältö, Lookaliket ja nimikyltin tila [#blocked-content-lookalikes-and-the-nameplate-status]
 
 Kun avatarin lataaminen katsojalle epäonnistuu tai estetään, peli ei enää näytä vanhaa vara-avataria, johon eston syy oli kirjoitettu. Katsoja näkee avatarin käyttäjän [Lookaliken](/avatars/lookalikes) tai varahahmon, pelin oman sijaismallin, joka on sävytetty avatarin käyttäjän pelaajaväreillä. Syy näkyy tilarivinä avatarin käyttäjän nimikyltissä. Jos käytössä on Generic-avatar, humanoidimallinen Lookalike tai varahahmo korvataan pelin yleisellä sijaismallilla.
 
@@ -110,7 +110,7 @@ Kun oman avatarin lataaminen epäonnistuu, pelaajan omana avatarina näkyy punai
 
 Propeilla ei ole varamallia. Estettyä propia ei tuoda maailmaan. Jos kyseessä on oma prop, HUD-näytöllä näkyy Your prop was removed sekä syy ("Prop Blocked by Self Moderation", "Blocked by Download Size", "Blocked by Decompressed Size" tai tunnisteiden nimet). Omat propit ohittavat näkyvyyssuodattimen, eikä järjestelmän maailmaan tuomaa propia koskaan estetä.
 
-## Aikuisille tarkoitettu sisältö ja sisältötunnisteet
+## Aikuisille tarkoitettu sisältö ja sisältötunnisteet [#mature-content-and-content-tags]
 
 Tunnisteet tulevat lähetyksen yhteydessä määritetyistä sisällön metatiedoista. Tunnisteita ovat `Gore`, `Horror`, `Jumpscare`, `Explicit` (alastomuus), `Suggestive`, `Violence`, `FlashingEffects`, `LoudAudio`, `ScreenEffects` ja `LongRangeAudio`. Peli tarkistaa ne seuraavassa järjestyksessä.
 
@@ -128,7 +128,7 @@ Vaiheet 5 ja 6 voivat molemmat estää sisällön, jolloin nimikyltin tilassa lu
 
 Avatarin [Advanced Tagging](/cck/components/cvr-avatar) -ominaisuudella voi merkitä yksittäisiä GameObjecteja. Merkinnät vaikuttavat vain, kun Enable Advanced Tagging (`enableAdvancedTagging`) on käytössä. Muussa tapauksessa kaikki jäljempänä kuvatut tarkistukset ohittavat täytetynkin luettelon. Kopion valmistelussa peli tuhoaa jokaisessa katsojan suodattamia tunnisteita sisältävässä merkinnässä määritetyn kohteen ja aktivoi sen `fallbackGameObject`-objektin. Myös tunnisteella `Explicit` tai `Gore` merkityt kohteet poistetaan, jos katsoja ei ole sallinut aikuisille tarkoitettua sisältöä. Jos tilillä ei ole avattua käyttöoikeutta, ne poistetaan jo sisältöpaketin latautuessa.
 
-## Palvelinkäsittely
+## Palvelinkäsittely [#server-processing]
 
 ChilloutVR:n palvelimet käsittelevät lähetetyt avatarit, propit ja maailmat. Jos rajapinta ilmoittaa lähetyksen olevan vielä käsittelyssä, peli odottaa käsittelytehtävän valmistumista ilman aikarajaa ennen tiedoston lataamista. Version 2026.6.0 julkaisutietojen mukaan palvelinkäsittely korjaa sisällön toimimaan nykyisessä Unity-versiossa ja muokkaa SPI-tukea vailla olevia varjostimia niin, että ne renderöityvät VR:ssä. Build & Test -sisältöpaketti ladataan omalta levyltä, eikä sitä käsitellä palvelimilla.
 
@@ -142,25 +142,25 @@ ChilloutVR:n palvelimet käsittelevät lähetetyt avatarit, propit ja maailmat. 
 
 Estetystä propin tuomisesta maailmaan voi tulla myös ilmoitus Prop spawn refused, jonka yhteydessä lukee "Prop is being processed", "Processing it failed" tai "Processing is paused for maintenance". Maailman epäonnistuneesta käsittelystä lokiin kirjautuu `Server side processing failed for world <name> (<id>). This content will be unavailable. You can report this with job ID <id>`, keskeytetystä käsittelystä `Server side processing is paused for maintenance. World <name> (<id>) will be unavailable until it resumes` ja propin epäonnistuneesta käsittelystä `Prop <prop id> (<instance id>) failed processing, job <id>`. Ilmoita käsittelytehtävän tunniste, kun raportoit epäonnistuneesta lähetyksestä.
 
-## Mukautettujen varjostimien suodatus
+## Mukautettujen varjostimien suodatus [#custom-shader-filtering]
 
 Kun Custom Shaders -asetus piilottaa avatarin tai propin varjostimet, jokainen kopion materiaali saa oman instanssin, jonka varjostin haetaan uudelleen nimellä metodilla `Shader.Find`. Jos samanniminen varjostin löytyy, materiaali käyttää sitä. Muussa tapauksessa materiaalille otetaan käyttöön Unityn `Standard`-varjostin. Käsittelyyn kuuluvat myös materiaalit, joita käytetään vain animaatioiden materiaalivaihdoissa, joten materiaalin vaihtaminen animaatiolla ei palauta alkuperäistä varjostinta. Valikkojen avatarin esikatselussa sovelletaan vain hiukkasten ja mukautettujen varjostimien suodattimia.
 
 Koska `Standard` säilyttää omien ominaisuuksiensa kanssa samannimiset ominaisuudet, materiaali näyttää korvaamisen jälkeen edelleen suunnilleen oikealta, jos sen päätekstuuri on tallennettu ominaisuuteen `_MainTex` ja väri ominaisuuteen `_Color`.
 
-## Varjostimet ilman single pass instanced -tukea
+## Varjostimet ilman single pass instanced -tukea [#shaders-without-single-pass-instanced-support]
 
 ChilloutVR käyttää VR:ssä single pass instanced (SPI) -stereorenderöintiä. Vanhaa rinnakkaisiin kuvapuoliskoihin perustuvaa stereorenderöintiä varten kirjoitetut varjostimet voivat näkyä vain toisessa silmässä. Rajapinta voi yhä merkitä lähetyksen SPI-tukea vailla olevaksi, mutta tietosivuilla ei enää varoiteta siitä, eikä peli korvaa SPI-tukea vailla olevien avatarien ja propien varjostimia missään maailmassa. Version 2026.6.0 julkaisutietojen mukaan ChilloutVR:n palvelimet muokkaavat nykyisin SPI-tukea vailla olevaa sisältöä renderöitymään SPI-tilassa.
 
 Jos peli käsittelee maailmaa edelleen SPI-tukea vailla olevana, VR:ssä käytetään usean renderöintikierroksen vararatkaisua. Kumpikin silmä renderöidään omalla kamerallaan, ja globaali varjostimen avainsana `CVR_NON_SPI_HACK` on käytössä. Lokiin tulee `World loaded, non-SPI world detected. Manual multi-pass mitigation strategy selected.` Siirtyminen VR-tilaan tällaisessa maailmassa ei enää edellytä pelaajan vahvistusta. Työpöytätilaan tämä ei vaikuta, joten testaa vanha sisältö VR:ssä.
 
-## Vanhan sisällön korjaukset
+## Vanhan sisällön korjaukset [#legacy-content-fixes]
 
 Nykyinen peliversio ei enää korjaa vanhoja sisältöpaketteja latauksen aikana. Jos `MeshCollider`-komponentin meshiä ei voi lukea, peli jättää sen ennalleen. SPI-tukea vailla olevaksi merkitty sisältö säilyttää varjostimensa. Unity 2019:llä koottujen maailmojen maastossa kasvavan ruohon varjostinta ei enää vaihdeta takaisin sisältöpaketin tuulessa huojuvan ruohon varjostimeen. Ennen Unity 6:ta kootun sisällön TextMeshPro-teksteille ei enää aseteta `keepGammaVertexColors`-arvoa. Version 2026.6.0 julkaisutietojen mukaan ChilloutVR:n palvelimet korjaavat lähetykset nykyiselle Unity-versiolle (katso [Palvelinkäsittely](#server-processing)). Ennen Unity 6:ta kootuissa maailmoissa TextMeshPro-materiaalien varjostimet haetaan edelleen uudelleen nimen perusteella.
 
 Unityn on pystyttävä lukemaan mesh, jotta se voi luoda siitä Mesh Collider -törmäyttimen, kun Cooking Options poikkeaa oletusasetuksista tai skaalaus ei ole sama kaikilla akseleilla. Ota tällaisissa mesheissä Read/Write käyttöön, sillä peli ei enää luo niistä luettavaa kopiota.
 
-## Materiaalien instansointi
+## Materiaalien instansointi [#material-instancing]
 
 Avatarit ja propit eivät aina saa omaa kopiota jokaisesta materiaalista. Kun Minimal Instancing on käytössä (Settings, Experimental, Content Filter, oletuksena käytössä), ladattu kopio saa oman instanssin vain renderöintitekstuuria käyttävästä materiaalista. Kaikki materiaalit kopioidaan, jos sisällössä on Lua- tai WASM-skripti, mukautettujen varjostimien suodatin korvaa sen varjostimet tai pelaaja poistaa asetuksen käytöstä. Muutoin saman avatarin tai propin kaikki ladatut kopiot käyttävät sisältöpaketin jaettuja materiaaleja.
 
@@ -168,7 +168,7 @@ Myös kopioitujen materiaalien renderöintitekstuureista, kameroiden kohdetekstu
 
 Käytännössä kaikki jaettuun materiaaliin tehtävät muutokset vaikuttavat instanssin jokaiseen kopioon. [CVR Material Driver](/cck/components/cvr-material-driver) kirjoittaa jaettuun materiaaliin. Jos tarkoituksena on muuttaa vain yksittäisen avatarin ulkoasua, animoi materiaalin ominaisuuksia renderöijässä. Unity soveltaa niitä renderöijäkohtaisesti muuttamatta materiaaliresurssia.
 
-## Muut suodatuksessa aina tehtävät muutokset
+## Muut suodatuksessa aina tehtävät muutokset [#other-things-the-filter-always-does]
 
 | Sisältö | Muutos |
 |----|--------|
@@ -178,7 +178,7 @@ Käytännössä kaikki jaettuun materiaaliin tehtävät muutokset vaikuttavat in
 | Propit | Objekteille, jotka ovat propeilta kielletyillä tasoilla, asetetaan tasoksi `Default` (katso [Tasot](/cck/layers)). |
 | Avatarit | Jokainen objekti siirretään paikallisen tai muun pelaajan tasolle. |
 
-## Sisällön toimivuus suodatuksen jälkeen
+## Sisällön toimivuus suodatuksen jälkeen [#making-your-content-survive-the-filter]
 
 | Sisällön ominaisuus | Toimenpide |
 |------------|---------|
@@ -196,10 +196,10 @@ Käytännössä kaikki jaettuun materiaaliin tehtävät muutokset vaikuttavat in
 | UnityEvent-kutsut | Kutsu vain sallittuja, oman sisällön sisällä olevia kohteita. |
 | Jaetut materiaalit | Varaudu siihen, että materiaalimuutokset näkyvät jokaisessa kopiossa, ellei materiaalista luoda omaa instanssia (katso edellä). |
 
-## Tekstuuriin renderöivät kamerat
+## Tekstuuriin renderöivät kamerat [#cameras-that-render-to-a-texture]
 
 Kun kamera on kerran renderöinyt tekstuuriin `targetTexture`, peli kytkee sen toiminnan GameObjectin aktiivisuustilaan. Kun GameObject poistetaan käytöstä, myös kamera poistetaan käytöstä, jos se oli käytössä. Kun GameObject aktivoidaan uudelleen, myös kamera otetaan käyttöön, vaikka skripti tai animaatio olisi sillä välin poistanut kameran käytöstä. Jos poistat tällaisen kamerakomponentin käytöstä GameObjectin ollessa passiivinen, varaudu siihen, että kamera otetaan taas käyttöön GameObjectia aktivoitaessa.
 
-## Aiheesta lisää
+## Aiheesta lisää [#related]
 
 [Sallitut komponentit](/cck/allowed-components) kertoo, mitkä komponentit kussakin sisältötyypissä säilyvät ja miten poistuneet komponentit saa selville. [Sisällön rajat](/cck/content-limits) kuvaa sisältökohtaiset rajat, [Tasot](/cck/layers) tasojen säännöt ja [Lookaliket](/avatars/lookalikes) sen, mitä pelaajat näkevät piilotetun avatarin tilalla. [CCK-komponenttien](/cck/components/) omilla sivuilla kerrotaan, mihin suodatusluokkaan kukin komponentti kuuluu.

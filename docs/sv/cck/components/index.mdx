@@ -13,7 +13,7 @@ Vid den första konfigurationen av en avatar, värld eller prop är respektive k
 
 Under Tillåten i anges Avatarer, Lokal avatar (bara avataren som den lokala spelaren bär), Props och Världar. ”Inte tillåten” innebär att spelet avlägsnar komponenten vid inläsning. ”Bara i redigeraren” innebär att CCK tar bort komponenten när innehållet byggs.
 
-## Kärnkomponenter
+## Kärnkomponenter [#core]
 
 | Komponent | Tillåten i | Funktion |
 |-----------|------------|----------|
@@ -25,7 +25,7 @@ Under Tillåten i anges Avatarer, Lokal avatar (bara avataren som den lokala spe
 | [CVR Builder Spawnable](cvr-builder-spawnable) | Inte tillåten | Utfasad komponent för props i byggläget. |
 | [CVR World Modifiers](cvr-world-modifiers) | Inte tillåten | Äldre dold komponent som spelet inte läser in. |
 
-## Interaktion
+## Interaktion [#interaction]
 
 | Komponent | Tillåten i | Funktion |
 |-----------|------------|----------|
@@ -41,7 +41,7 @@ Under Tillåten i anges Avatarer, Lokal avatar (bara avataren som den lokala spe
 | [CVR Input Field Keyboard Handler](cvr-input-field-keyboard-handler) | Props, Världar | Styr om CVR-tangentbordet öppnas för ett inmatningsfält. |
 | [CVR Canvas Wrapper](cvr-canvas-wrapper) | Props, Världar | Interaktionsavstånd och collider för Canvas-komponenter med gränssnitt i världskoordinater. |
 
-## Animation och tillstånd
+## Animation och tillstånd [#animation-and-state]
 
 | Komponent | Tillåten i | Funktion |
 |-----------|------------|----------|
@@ -57,7 +57,7 @@ Under Tillåten i anges Avatarer, Lokal avatar (bara avataren som den lokala spe
 | [CVR Translatable](cvr-translatable) | Inte tillåten | Växlar text, ljud eller objekt efter språk. Tas bort av spelet. |
 | [CVR Timeline Sync](cvr-timeline-sync) | Inte tillåten | Äldre komponent utan funktion. |
 
-## Skriptning
+## Skriptning [#scripting]
 
 | Komponent | Tillåten i | Funktion |
 |-----------|------------|----------|
@@ -66,7 +66,7 @@ Under Tillåten i anges Avatarer, Lokal avatar (bara avataren som den lokala spe
 
 WASM-skript består av egna `WasmBehaviour`-klasser och använder ingen CCK-komponent, se [WASM-skriptning](/wasm/). Precis som Lua körs de bara i builden med skriptstöd (public-scripting) och tas bort i den publika builden.
 
-## Ljud
+## Ljud [#audio]
 
 | Komponent | Tillåten i | Funktion |
 |-----------|------------|----------|
@@ -74,7 +74,7 @@ WASM-skript består av egna `WasmBehaviour`-klasser och använder ingen CCK-komp
 | [CVR Audio Material Parser](cvr-audio-material-parser) | Världar | Skriver spektrum- eller utdata från ljudet till shaderparametrar. |
 | [CVR Particle Sound](cvr-particle-sound) | Avatarer, Props, Världar | Spelar upp ljudklipp när partiklar uppstår eller försvinner. |
 
-## Rendering och material
+## Rendering och material [#rendering-and-materials]
 
 | Komponent | Tillåten i | Funktion |
 |-----------|------------|----------|
@@ -97,7 +97,7 @@ WASM-skript består av egna `WasmBehaviour`-klasser och använder ingen CCK-komp
 | [CVR Camera Helper](cvr-camera-helper) | Avatarer, Props, Världar | Skärmbilder från en kamera med ersättningsshaders. |
 | [Player Material Parser](player-material-parser) | Avatarer, Props, Världar | Utfasad. Spelarpositionerna finns numera i globala shaderarrayer. |
 
-## Fysik och zoner
+## Fysik och zoner [#physics-and-zones]
 
 | Komponent | Tillåten i | Funktion |
 |-----------|------------|----------|
@@ -111,7 +111,7 @@ WASM-skript består av egna `WasmBehaviour`-klasser och använder ingen CCK-komp
 | [CVR Haptic Area Chest](cvr-haptic-area-chest) | Lokal avatar, Världar | Haptikområde med 40 punkter över bröstet för bHaptics TactSuit X40. |
 | [FPR Exclusion](fpr-exclusion) | Lokal avatar | Visar eller döljer kedjor av skelettben i spelarens förstapersonsvy. |
 
-## IK, förflyttning och fordon
+## IK, förflyttning och fordon [#ik-locomotion-and-vehicles]
 
 | Komponent | Tillåten i | Funktion |
 |-----------|------------|----------|
@@ -124,7 +124,7 @@ WASM-skript består av egna `WasmBehaviour`-klasser och använder ingen CCK-komp
 | [CVR Wheel Controller](cvr-wheel-controller) | Props, Världar | Styr en WheelCollider och hjulets visuella representation. |
 | [CVR Wheel Hub Controller](cvr-wheel-hub-controller) | Props, Världar | Omvandlar fordonets insignaler till vridmoment, bromsning och styrning för hjulen. |
 
-## Nätverk och medier
+## Nätverk och medier [#networking-and-media]
 
 | Komponent | Tillåten i | Funktion |
 |-----------|------------|----------|
@@ -132,7 +132,7 @@ WASM-skript består av egna `WasmBehaviour`-klasser och använder ingen CCK-komp
 | [CVR Video Player](cvr-video-player) | Props, Världar | Nätverkssynkroniserad videospelare med spellistor och händelser. |
 | [CVR Face Tracking](cvr-face-tracking) | Avatarer, Props, Världar | Styr blendshapes med data från utrustning för ansiktsspårning. |
 
-## Spelmekanik
+## Spelmekanik [#gameplay]
 
 | Komponent | Tillåten i | Funktion |
 |-----------|------------|----------|
@@ -145,7 +145,7 @@ WASM-skript består av egna `WasmBehaviour`-klasser och använder ingen CCK-komp
 | [Gun Controller](gun-controller) | Världar | Distansvapen med magasin och eldlägen. |
 | [Control Point](control-point) | Världar | Inställningar för en erövringspunkt som ännu inte används av spellogiken. |
 
-## Äldre komponenter och komponenter för redigeraren
+## Äldre komponenter och komponenter för redigeraren [#legacy-and-editor-only]
 
 | Komponent | Tillåten i | Funktion |
 |-----------|------------|----------|

@@ -8,11 +8,11 @@ sourceHash: "b5d2b85bf110"
 
 Cualquier avatar puede cambiar de tamaño en el juego, aunque su creador no haya preparado un menú de escalado. También es posible ocultar un avatar remoto, sustituirlo por su Lookalike o reducir los datos que se reciben de él por la red cuando el espectador no los necesita. Ambos mecanismos determinan el comportamiento de la escala de la raíz, el Animator y la cara del avatar en las pantallas de los demás jugadores.
 
-## Escalado universal
+## Escalado universal [#universal-scaling]
 
 El escalado universal permite que quien lleva el avatar elija su altura. La medida corresponde a la altura de los ojos en metros. Cuando se sube y se carga el avatar, el juego usa la coordenada Y del campo View Position de [CVR Avatar](/cck/components/cvr-avatar) como altura natural de los ojos y calcula todas las escalas a partir de ella.
 
-### Intervalo de escalado
+### Intervalo de escalado [#range]
 
 El intervalo permitido depende del origen de la solicitud.
 
@@ -25,7 +25,7 @@ En la versión actual, los mundos no pueden limitar el escalado. El juego admite
 
 El gesto de escalado en VR consiste en activar el agarre con ambas manos (cerrar los puños) y acercarlas o separarlas. Con Invert Scale Gesture desactivado, al acercar las manos aumenta la altura y al separarlas disminuye. La ayuda emergente de este ajuste en el menú describe lo contrario. Si Avatar Scale Gesture está en Grip + Trigger, también hay que mantener pulsados ambos gatillos. Mientras se mantiene el gesto, el juego muestra la altura entre las manos y ajusta el valor a la altura natural del avatar al pasar por ella.
 
-### Aplicación de la escala
+### Aplicación de la escala [#how-the-scale-is-applied]
 
 En el cliente local, el juego establece la escala de la raíz del avatar en cada fotograma. En los tres ejes aplica el valor del eje Y de la escala de la raíz con la que se subió el avatar, multiplicado por la altura elegida y dividido por la altura natural de los ojos. Como solo se utiliza el valor del eje Y de la raíz, una escala no uniforme pasa a ser uniforme mientras el escalado universal está activo. Después de cambiar la escala, el juego ajusta el tamaño del colisionador del personaje (nunca por debajo de `0.05`), el espacio de juego, la cámara portátil, los menús y los rayos de los mandos.
 
@@ -45,13 +45,13 @@ Los siguientes ajustes del jugador se encuentran en Settings > Interactions > Av
 
 La última altura elegida se guarda en `AvatarHeight` (`0` si no hay ninguna guardada).
 
-### Animaciones de escalado antiguas
+### Animaciones de escalado antiguas [#legacy-scaling-animations]
 
 Los avatares antiguos pueden cambiar de tamaño animando la escala de la raíz mediante un interruptor o un deslizador del menú. Para evitar conflictos con el escalado universal, el juego detecta esos cambios. Si Detect Legacy Scaling está activado y la raíz recibe una escala distinta de la que ha escrito el juego, una vez transcurrido más de un segundo desde el último cambio de escalado universal, se activa el modo antiguo. El juego deja de sobrescribir la escala de la raíz, permite que se aplique la animación y actualiza la altura guardada para que coincida con el resultado. Como esa altura se transmite a los demás jugadores, estos también ven el tamaño animado.
 
 Al volver a usar el deslizador, el gesto u OSC, el escalado universal recupera el control y sobrescribe el valor de la animación. Si Detect Legacy Scaling está desactivado, el juego conserva el control en todo momento y las animaciones de escala de la raíz no surten efecto. La detección también se bloquea durante el primer segundo después de cargar el avatar, por lo que se sobrescribe la escala de la raíz que establezca un estado predeterminado.
 
-### Direcciones OSC
+### Direcciones OSC [#osc-endpoints]
 
 La escala se puede consultar y modificar mediante OSC, y los valores de solo lectura también aparecen en OSCQuery. El resto de las funciones disponibles se describe en [OSC](/avatars/osc/).
 
@@ -62,7 +62,7 @@ La escala se puede consultar y modificar mediante OSC, y los valores de solo lec
 | `/avatar/eyeheightmax` | Salida | float | Altura máxima que puede elegir el jugador. |
 | `/avatar/eyeheightscalingallowed` | Salida | bool | Indica si se permite el escalado manual. Siempre vale `true` en la versión actual (véase [Intervalo de escalado](#range)). |
 
-### Configuración del avatar
+### Configuración del avatar [#what-to-do-as-a-creator]
 
 1. Colocar View Position de [CVR Avatar](/cck/components/cvr-avatar) a la altura de los ojos. Esa posición define la altura de los ojos que sirve de referencia para todos los cálculos de escala. Si queda demasiado alta, el avatar se verá demasiado pequeño a cualquier altura elegida. También importa en los avatares genéricos, ya que los demás clientes solo escalan aquellos cuya altura de View Position es mayor que cero.
 2. Retirar los interruptores y deslizadores de tamaño que animan la escala de la raíz. El escalado universal cumple esa función para todos los jugadores, y aquellos que tengan Detect Legacy Scaling desactivado nunca verán la animación.
@@ -70,17 +70,17 @@ La escala se puede consultar y modificar mediante OSC, y los valores de solo lec
 
 Para comprobar el resultado, se puede mover el deslizador Avatar Height y observar el avatar en un espejo. Después, desde un segundo cliente, se comprueba que los demás jugadores lo ven con el mismo tamaño.
 
-## Ocultación de avatares remotos
+## Ocultación de avatares remotos [#remote-avatar-culling]
 
 Cada cliente decide si renderiza el avatar de cada jugador remoto y cuántos datos de red solicita de él.
 
-### Cámaras que se tienen en cuenta
+### Cámaras que se tienen en cuenta [#cameras-that-count]
 
 El juego comprueba la posición de cada jugador remoto respecto a la vista local y a la cámara portátil y su modo de trayectoria mientras están activos. Así, los jugadores que aparecen en esas tomas cuentan como visibles aunque la vista local apunte en otra dirección. Los espejos y las cámaras de mundos o props quedan excluidos, al igual que cualquier otra cámara. Con Cull Avatars by View activado, un jugador que está fuera de la vista local (véase más adelante) también queda oculto en el espejo o en la pantalla de una cámara del mundo desde la que se lo esté observando.
 
 Un jugador se considera a la vista si su raíz está a menos de `3` m de alguna de esas cámaras o si forma un ángulo inferior a unos 101 grados con la dirección frontal de una cámara (producto escalar de al menos `-0.2`). Se comprueba un cono amplio, sin usar el volumen de visión de la cámara. En todos los casos que se describen a continuación, la distancia se mide desde la cámara más cercana de las que se tienen en cuenta.
 
-### Criterios de ocultación
+### Criterios de ocultación [#why-an-avatar-gets-culled]
 
 Cada criterio de ocultación corresponde a un ajuste del espectador en Settings > Content Filters > Avatar Distance Disabling. Si los tres ajustes están desactivados, ninguno oculta avatares. La ocultación por distancia está activada de forma predeterminada. Al crear o restablecer el archivo de ajustes, Disable Avatars at Distance se activa a `25` m y Filter Friends también se activa. El juego guarda todos los ajustes, incluidos sus valores predeterminados, por lo que los jugadores que ya tenían un archivo de ajustes antes de 2026.6.0 conservan los valores guardados. Quienes nunca hayan cambiado esos ajustes mantienen los valores predeterminados antiguos, con la ocultación por distancia desactivada a `10` m y los amigos exentos. La tabla recoge los valores predeterminados de la versión actual del juego.
 
@@ -94,7 +94,7 @@ Filter Friends (`ContentFilterBlockAvatarsAtDistanceDistanceFilterFriends`) est�
 
 Las etiquetas de nombre se ocultan por separado. La etiqueta se muestra mientras el jugador está a la vista y a una distancia máxima de `25` m.
 
-### Secuencia de ocultación y reactivación
+### Secuencia de ocultación y reactivación [#what-happens-when-an-avatar-is-culled]
 
 Mientras el avatar permanece oculto por distancia o por posición en la clasificación, el cliente del espectador renderiza en su lugar el [Lookalike](/avatars/lookalikes) del jugador o la figura de sustitución, con una pose obtenida mediante IK de red, siempre que el jugador esté a la vista o Cull Avatars by View esté desactivado. Si Cull Avatars by View oculta al jugador, no se renderiza ninguna figura en su lugar.
 
@@ -111,7 +111,7 @@ Un avatar remoto visible sigue animándose incluso si ninguno de sus renderizado
 
 Con Dehumanize Remote Avatars activado (en la misma sección, desactivado de forma predeterminada), el cliente del espectador retira el rig humanoide de los avatares de los demás jugadores que tengan como máximo 256 capas y 1024 parámetros mientras controla sus poses mediante IK de red. Cuando reproducen un emote, lo restaura y conserva el estado del Animator. El menú advierte que la reproducción de emotes puede sufrir interrupciones momentáneas y reiniciar las transiciones en curso.
 
-## Interés de red para la IK
+## Interés de red para la IK [#network-ik-interest]
 
 Independientemente de la ocultación, el cliente de cada espectador recibe menos datos de seguimiento de un jugador cuanto mayor es la distancia entre este y las cámaras del espectador que se tienen en cuenta. Los datos se reducen aún más cuando el avatar está oculto o fuera de la vista. El servidor determina los intervalos exactos de distancia.
 
@@ -119,6 +119,6 @@ Solo se solicitan datos de seguimiento facial, ocular y de dedos de los jugadore
 
 Cuando el nivel de interés de un avatar remoto deja de incluir los datos faciales, el juego desactiva su sincronización labial y el movimiento ocular. Los visemas, el parpadeo, el movimiento ocular y los valores del [seguimiento facial por OSC](/avatars/osc-face-tracking) dejan de actualizarse en esa copia hasta que el jugador vuelve a estar cerca y a la vista. Conviene tenerlo en cuenta al crear efectos que dependen de los parámetros de seguimiento facial, ya que no se verá su movimiento desde lejos ni cuando el avatar quede detrás del espectador.
 
-## Documentación relacionada
+## Documentación relacionada [#related]
 
 [Parámetros del Animator](/avatars/animator-parameters) enumera `IsAnimatorEnabled` y los demás parámetros básicos. [Lookalikes](/avatars/lookalikes) explica qué se renderiza en los clientes de los espectadores en lugar de un avatar oculto. [OSC](/avatars/osc) describe el resto de las funciones disponibles a través de OSC y [CVR Avatar](/cck/components/cvr-avatar) es el componente en el que se configura View Position.

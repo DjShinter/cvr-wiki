@@ -7,7 +7,7 @@ sourceHash: "e685847facf2"
 
 تستخدم أنواع CVR في واجهة WASM البرمجية دوال `Get` و`Set`، وتحتفظ أنواع Unity بخصائصها المعتادة في Unity. تشرح هذه الصفحة صيغ الاستدعاءات ونطاقات الأسماء الواجب استيرادها، وبعض الاختلافات عن شيفرة Unity العادية، والأسماء التي تغيّرت في إصدارات CCK الأخيرة. لا تزال الواجهة البرمجية تتغيّر خلال الاختبار المغلق، لذا تفيد هذه الصفحة عند تعذّر تصريف استدعاء كان يعمل سابقًا.
 
-## الدوال في أنواع CVR
+## الدوال في أنواع CVR [#methods-on-cvr-types]
 
 تأتي معظم الأعضاء التي تعيد بيانات اللعبة في أنواع CVR (`Player` و`Avatar` و`Prop` و`AvatarPoint` و`LocalPlayer` وغيرها) على هيئة دوال، ليكون واضحًا في الشيفرة أن كل استدعاء يطلب قيمة من اللعبة. تكفي قراءة القيمة مرّة واحدة في كل إطار وحفظها في متغيّر محلي بدلًا من تكرار استدعاء دالة قراءتها داخل حلقة.
 
@@ -55,13 +55,13 @@ public partial class ApiShapes : WasmBehaviour
 
 لا تزال هناك بعض الخصائص. يستعلم كل من `LocalPlayer.PlayerObject` و`Networking.Ping` من اللعبة عند كل قراءة. ويحتفظ النوع `Portal` بالخصائص `Spawner` و`RootObject` و`RootTransform` إلى جانب دواله `GetPosition()` و`GetRotation()` و`SetPosition()` و`SetRotation()` و`IsAnchored()`. ويضمّ النوع `World` الدالة `World.GetCurrentWorld()` والخاصيتين `Name` و`ContentId`، لكن استعمال أيٍّ من الثلاثة في نصوص العوالم يفشل في نسخة اللعبة الحالية. تطرح اللعبة `NotImplementedException`، ويصل إلى النص البرمجي على هيئة `WasmRemoteException` بالرسالة `The method or operation is not implemented.`
 
-## الخصائص في أنواع Unity
+## الخصائص في أنواع Unity [#properties-on-unity-types]
 
 تحتفظ أنواع Unity المربوطة بخصائصها ودوالها، مثل `transform.position` و`rigidbody.mass` و`light.color` و`text.text` في مكوّن `TextMeshProUGUI`. لا يزال كل وصول إلى أحد الأعضاء استدعاءً للعبة، ولا تعمل دوال الضبط إلا على الكائنات داخل المحتوى الخاص بالنص البرمجي (انظر [الكائنات التي يمكن للنص البرمجي الوصول إليها](permissions.md#reading-and-changing)). لا تتاح جميع أعضاء Unity عبر الربط، وترد الأعضاء المتاحة في [مرجع الأنواع](/wasm/api/types/).
 
 تعمل أنواع القيم مثل `Vector3` و`Quaternion` و`Color` و`Matrix4x4` و`Mathf` بكاملها داخل الوحدة، فلا تستلزم العمليات الحسابية عليها أي استدعاء للعبة.
 
-## نطاقات الأسماء المطلوبة
+## نطاقات الأسماء المطلوبة [#namespaces-to-import]
 
 يبدأ كل نص برمجي بكلٍّ من `using CVR;` و`using WasmScripting;`، وتُستخدم أسماء أنواع الواجهة البرمجية دون بادئة نطاق الأسماء. تندرج بعض الأنواع تحت نطاق أسماء في محرّر Unity يختلف عن نطاقها في الوحدة، مثل `Networking` و`SendType`، لذا قد ينجح تصريف الاسم المؤهّل بالكامل في أحد الموضعين ويفشل في الآخر.
 
@@ -79,15 +79,15 @@ public partial class ApiShapes : WasmBehaviour
 
 يوجد النوع `Avatar` بالاسمين `CVR.Avatar` و`UnityEngine.Avatar`، لذا يفشل تصريف الاسم المجرّد `Avatar` عند استيراد نطاقَي الأسماء معًا (`CS0104`). وتُحلّ المشكلة بإضافة `using Avatar = CVR.Avatar;` كما في المثال السابق.
 
-## النسخ المستقلة من القوائم والمصفوفات
+## النسخ المستقلة من القوائم والمصفوفات [#lists-and-arrays-are-copies]
 
 يعيد العضو المربوط الذي يرجع قائمة أو مصفوفة، مثل `Dropdown.options` أو `Mesh.vertices` أو `Renderer.materials`، نسخة جديدة إلى النص البرمجي في كل مرّة. لا يؤثّر تعديل تلك النسخة في اللعبة، مثل `dropdown.options.Add(...)` أو `mesh.vertices[0] = ...`. تُقرأ القيمة في متغيّر وتُعدّل ثم تُسند من جديد (`renderer.materials = mats;`)، أو تُستخدم دالة النوع المخصّصة للتعديل (`dropdown.AddOptions(...)` أو `mesh.SetVertices(...)`). ويختلف الأمر مع الكائنات داخل القائمة، إذ يكون العنصر مثل `Dropdown.OptionData` مرجعًا إلى الكائن الفعلي، ويؤثّر تعديله مباشرةً في اللعبة.
 
-## الاستدعاءات التي ينجح تصريفها بلا أثر
+## الاستدعاءات التي ينجح تصريفها بلا أثر [#calls-that-compile-but-do-nothing]
 
 ينجح تصريف `Debug.DrawLine` و`Debug.DrawRay` دون أن ترسما شيئًا. وينجح تصريف الاستدعاءات المخصّصة للعوالم في نصوص العناصر القابلة للاستدعاء والأفاتارات، لكنها تعيد القيم الافتراضية فيها (انظر [كيفية تشغيل النصوص البرمجية](architecture.md#what-only-world-scripts-can-call)). بعض الأعضاء معرّفة في وحدة WASM الخاصة بـ CCK من دون أن تتيحها اللعبة عبر الربط، ومنها جميع أعضاء `CVR.CVRClone`، وترد في صفحة [الأعضاء غير المتاحة](api/not-exposed.md).
 
-## الأسماء التي تغيّرت مواضعها
+## الأسماء التي تغيّرت مواضعها [#names-that-have-moved]
 
 لم يعد `BufferReaderWriter` موجودًا، وتُستخدم `BufferWriter` للكتابة و`BufferReader` للقراءة. وانتقلت `LocalPlayer.SetPosition` و`SetVelocity` و`SetRotation` وسائر استدعاءات الحركة إلى `LocalPlayer.CharacterController`. وأصبحت بيانات اللاعب التي كانت خصائص، مثل `player.Username`، تُقرأ بدوال مثل `player.GetUsername()`.
 
@@ -95,6 +95,6 @@ public partial class ApiShapes : WasmBehaviour
 
 عندما يفشل استدعاء كان ينجح تصريفه سابقًا بخطأ مثل `error CS1061: 'Player' does not contain a definition for 'Username'`، يُبحث أولًا عن صيغة الدالة المقابلة للاسم (`GetUsername()`)، ثم يُرجع إلى صفحة النوع في [مرجع الأنواع](/wasm/api/types/) أو يُلصق النص البرمجي في [أداة التحقق من النصوص البرمجية](validator.mdx)، التي تعرض الأعضاء الموجودة وتقترح أقرب عضو مطابق.
 
-## صفحات ذات صلة
+## صفحات ذات صلة [#related]
 
 تسرد صفحة [واجهة CVR البرمجية](api/cvr-bindings.md) جميع استدعاءات CVR وقواعدها، وتشرح صفحة [كتابة النصوص البرمجية](authoring.md) قواعد أصناف النصوص، وتبيّن صفحة [الكائنات التي يمكن للنص البرمجي الوصول إليها](permissions.md) أسباب طرح الاستثناءات.

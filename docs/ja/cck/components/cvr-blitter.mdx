@@ -11,7 +11,7 @@ CVR Blitter はメインカメラが描画する直前に、毎フレーム 1 �
 
 [CVR Blitter Controller](cvr-blitter-controller) または [CVR Render Controller](cvr-render-controller) を使うと、ほかの CVR Blitter も含めて実行順を指定できます。アバターとプロップでは、読み込まれた個々のコピーが専用のマテリアルとレンダーテクスチャを持ちます。2 人のプレイヤーが同じアバターを使用していても、同じプロップが 2 つ存在していても、ブリット先のテクスチャは共有されません。
 
-## フィールド
+## フィールド [#fields]
 
 | 名前 | 型 | 説明 |
 |------------------------|-------------------|-------------|
@@ -22,24 +22,24 @@ CVR Blitter はメインカメラが描画する直前に、毎フレーム 1 �
 | `destinationTextures` | `RenderTexture[]` | マルチターゲットモードの出力先です。コンポーネントの動作開始時に空の項目が除かれます。 |
 | `_MultiTargetBlitMode` | `bool` | マルチターゲット用の GL パスに切り替えます。 |
 
-## 動作
+## 動作 [#behaviour]
 
 コンポーネントが無効な場合やゲームオブジェクトが非アクティブな場合、`originTexture` または `blitMaterial` が未設定の場合は、ブリットが実行されません。
 
-### 単一ターゲットモード（既定）
+### 単一ターゲットモード（既定） [#single-target-mode-default]
 
 `destinationTexture` が未設定の場合は、`Graphics.Blit(originTexture, blitMaterial)` を呼び出し、現在のレンダーターゲットに書き込みます。設定してある場合は、`originTexture` から `destinationTexture` へ、`blitMaterial` を使ってブリットします。転送元と出力先が同じテクスチャの場合は、一時テクスチャにブリットしてから結果を元のテクスチャにコピーします。
 
-### マルチターゲットモード
+### マルチターゲットモード [#multi-target-mode]
 
 `_MultiTargetBlitMode` をオンにすると、1 パスで複数のレンダーテクスチャに描画できます。毎フレーム、ゲームは `blitMaterial` の最初のパスを使い、`destinationTextures` 内のすべてのテクスチャに画面全体を覆う四角形を同時に描画します。深度バッファーには最初のテクスチャのものを使います。フラグメントシェーダーはテクスチャごとに色を 1 つ返すように記述します。`SV_Target0` はリストの最初の項目、`SV_Target1` は 2 番目の項目に対応し、以降も同様です。このモードでは `clearEveryFrame` と `destinationTexture` は無視されますが、`originTexture` を設定しておかないと描画されません。読み取るテクスチャはマテリアルの `_MainTex` に直接割り当てます。ゲームが `originTexture` を割り当ててくれるわけではありません。
 
-## 実行順序
+## 実行順序 [#execution-order]
 
 単独で使う場合は毎フレーム 1 回、メインカメラの描画直前に実行されます。[CVR Blitter Controller](cvr-blitter-controller) のリストに登録すると、単独での実行が停止し、コントローラーによってリストの順に実行されるようになります。
 
 表示する側のプレイヤーのコンテンツフィルターでアバターやプロップのカメラが禁止されている場合、そのプレイヤーのクライアントではこのコンポーネントが除去されます。
 
-## 関連ページ
+## 関連ページ [#related]
 
 [CVR Blitter Controller](cvr-blitter-controller)、[CVR Render Controller](cvr-render-controller)、[CVR Custom Render Texture Updater](cvr-custom-render-texture-updater)、[CVR Global Shader Updater](cvr-global-shader-updater) も参照できます。

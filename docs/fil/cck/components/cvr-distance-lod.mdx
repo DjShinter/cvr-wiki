@@ -10,14 +10,14 @@ Ina-activate ng Distance LOD ang mga GameObject habang nasa itinakdang range ng 
 
 <Badge text="Pinapayagan sa mga world" variant="success" />
 
-## Mga field
+## Mga field [#fields]
 
 | Field | Uri | Default | Paglalarawan |
 |--------------|-----------------------------|---------|-------------|
 | `distance3D` | `bool` | `false` | Kapag naka-on, ginagamit ang buong distansya sa 3D. Kapag naka-off, pino-project ang dalawang posisyon sa plane na perpendikular sa up vector ng lokal na manlalaro at ginagamit ang distansya sa patag na 2D plane, kaya hindi isinasaalang-alang ang diperensiya sa taas. |
 | `Groups` | `List<CVRDistanceLodGroup>` | walang laman | Mga range ng distansya. |
 
-### CVRDistanceLodGroup
+### CVRDistanceLodGroup [#cvrdistancelodgroup]
 
 | Field | Uri | Paglalarawan |
 |---------------|--------------|-------------|
@@ -29,14 +29,14 @@ Active ang GameObject ng grupo kapag `>= MinDistance` at `<= MaxDistance` ang na
 
 Mula sa GameObject na kinalalagyan ng Distance LOD sinusukat ang distansya, at iisang distansya ang ginagamit para sa lahat ng grupo. Hindi ito sinusukat mula sa sariling GameObject ng bawat grupo, kaya para i-on o i-off ang mga object sa iba't ibang puwesto batay sa kani-kanilang distansya, lagyan ang bawat isa ng sariling Distance LOD. Huwag isama sa isang grupo ang mismong GameObject ng Distance LOD o alinman sa mga parent nito. Kapag na-deactivate ito ayon sa range, made-deactivate rin ang Distance LOD at hihinto ang pagsusuri, kaya mananatiling naka-off ang object hanggang may ibang mag-activate dito.
 
-## Dalas ng pag-update
+## Dalas ng pag-update [#update-cadence]
 
 Sinusuri ang distansya sa pagsisimula ng component, pagkatapos ay isang beses kada segundo habang naka-enable ito, at tuwing nagte-teleport ang lokal na manlalaro. Kaya maaaring abutin ng isang segundo bago makita ang epekto ng paglakad lampas sa hangganan ng range. Sinusukat ng client ng bawat manlalaro ang sarili nitong distansya, kaya maaaring magkakaiba ang nakikitang mga object ng mga manlalaro.
 
-## Mga gizmo
+## Mga gizmo [#gizmos]
 
 Kapag napili ang object, gumuguhit ang component ng wireframe na sphere sa `MaxDistance` ng bawat grupo. Berde, dilaw at pula ang unang tatlong grupo at puti ang mga susunod mula sa ikaapat. Kapag naka-off ang `distance3D`, nagiging patag na bilog ang mga sphere.
 
-## Mga kaugnay na pahina
+## Mga kaugnay na pahina [#related]
 
 Tingnan ang [CVR Distance Constrain](cvr-distance-constrain) at [CVR Movement Parent](cvr-movement-parent).

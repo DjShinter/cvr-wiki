@@ -8,7 +8,7 @@ sourceHash: "43b9e84eaffb"
 
 Een Lookalike is een vereenvoudigde kopie van een geüploade avatar die de servers van ChilloutVR maken. Andere spelers krijgen die kopie te zien als hun client de avatar zelf niet weergeeft. Dat gebeurt tijdens het downloaden, als de avatar vanwege afstand verborgen is, als contentfilters de avatar blokkeren of als er geen versie voor hun platform bestaat. In Unity is hiervoor geen configuratie nodig. De eigenaar bepaalt of andere spelers de Lookalike ontvangen en kan rekening houden met wat deze wel en niet kan weergeven.
 
-## Eigenschappen van een Lookalike
+## Eigenschappen van een Lookalike [#what-a-lookalike-is]
 
 CCK 4.0.3-Preview.2 heeft geen component of instelling voor Lookalikes. De servers maken de Lookalike op basis van de geüploade avatar. Zodra een speler een avatar aantrekt, downloaden de clients van andere spelers die de Lookalike mogen tonen deze net als andere content. Zo is de kopie beschikbaar zodra de avatar zelf niet wordt weergegeven. Een client downloadt de Lookalike ook als de avatar de ingestelde groottelimieten overschrijdt, omdat die limieten alleen voor de avatar gelden.
 
@@ -16,7 +16,7 @@ Een Lookalike heeft maximaal drie detailniveaus. Elk niveau bestaat uit één me
 
 Het spel rendert een Lookalike uitsluitend met zijn eigen shader en gebruikt daarbij geen materialen van de avatar. De verlichting komt van de lichtbronnen en lichtprobes in de wereld. Reflectieprobes worden niet gebruikt. Op pc krijgt het meest gedetailleerde niveau volledige shading en kan het realtime schaduwen werpen en ontvangen. De twee eenvoudigere niveaus en alle niveaus op Android gebruiken verlichting per hoekpunt zonder schaduwen. Lookalikes van andere spelers staan net als hun avatars op de laag `PlayerNetwork` (10), waardoor ze ook zichtbaar zijn in spiegels en camera's die andere spelers in beeld brengen.
 
-## Zichtbaarheid voor andere spelers
+## Zichtbaarheid voor andere spelers [#when-other-players-see-it]
 
 Voor elke andere speler van wie de avatar verborgen is, kiest de client een van drie lichamen: de Lookalike van die speler, de vervangende figuur of het generieke vervangende model. De vervangende figuur is het ingebouwde vervangende model van het spel. Deze krijgt de primaire en secundaire spelerskleur en beweegt op dezelfde manier als een Lookalike.
 
@@ -42,7 +42,7 @@ Als een speler een Generic-avatar draagt of de eigen client geen IK voor de avat
 
 Als een Lookalike pas beschikbaar komt terwijl een speler de avatar al draagt, schakelen andere clients over zodra de server de kopie verzendt. Zolang hun cullinginstellingen de speler verbergen, stellen die clients ook het downloaden van de avatar uit. De speler blijft als Lookalike zichtbaar totdat deze weer binnen bereik komt.
 
-## Beweging
+## Beweging [#how-it-moves]
 
 Elk frame stuurt de netwerk-IK de pose van een Lookalike aan. De humanoïde bones, inclusief de vingers, volgen de pose die de client van de andere speler ontvangt. Ook de heupen volgen de via het netwerk ontvangen pose, behalve kort nadat de eigen client van de speler een nieuw lichaam heeft ingesteld. Op dat moment blijven de heupen in hun rustpositie. Bones buiten de humanoïde rig (haar, staarten, oren, rokken en accessoires) blijven in hun rustpose.
 
@@ -52,7 +52,7 @@ De vingers nemen de vingerpose van de avatar over via netwerk-IK. Het resultaat 
 
 De grootte volgt de huidige ooghoogte van de speler, zodat universele schaling ook op de Lookalike van toepassing is. Een Lookalike van een Generic-avatar is een statisch model dat naar de lengte van de speler wordt geschaald. Zolang de Lookalike zichtbaar is, staat het naamplaatje van de speler boven het hoofd en volgen het stem- en kijkpunt het hoofd.
 
-## Detailniveaus
+## Detailniveaus [#detail-levels]
 
 Het weergegeven detailniveau hangt af van de hoogte van de Lookalike op het scherm ten opzichte van de volledige schermhoogte. De hoogte wordt bepaald vanuit de dichtstbijzijnde camera die meetelt voor culling (zie [Camera's die meetellen](/avatars/scaling-and-culling#cameras-that-count)).
 
@@ -67,7 +67,7 @@ Het weergegeven detailniveau hangt af van de hoogte van de Lookalike op het sche
 
 Het spel laadt eerst de twee eenvoudigere niveaus. Het laadt het meest gedetailleerde niveau pas wanneer de Lookalike daarvoor groot genoeg in beeld is en verwijdert dat niveau ongeveer 10 seconden nadat het voor het laatst nodig was. Het kan even duren voordat een Lookalike scherper wordt als een speler dichterbij komt. In een drukke instantie kan het enkele frames duren voordat nieuwe Lookalikes verschijnen.
 
-## Contenttags en filters
+## Contenttags en filters [#content-tags-and-filters]
 
 De client van een andere speler gebruikt de Lookalike alleen als alle redenen om de avatar niet te tonen binnen de volgende gevallen vallen: de avatar laadt nog of is verborgen door Avatar Distance Disabling, de instelling Show Avatars for, de limiet voor de downloadgrootte of uitgepakte grootte, het filter voor de tag Flashing Effects, Screen Effects of Jumpscare, een incompatibele upload of een upload die nog wordt verwerkt, een Build & Test-avatar of Lookalike-voorbeeld, of Force Lookalike. Daarnaast moet de instelling Show Lookalikes for de speler toelaten, tenzij de andere speler Force Lookalike heeft gekozen.
 
@@ -75,7 +75,7 @@ Content voor volwassenen (een avatar met de tag `Explicit` of `Gore` bij een and
 
 Volgens de officiële pagina over Lookalikes verbergt elke geblokkeerde contenttag ook de Lookalike. In de huidige build van het spel geldt dat voor Explicit, Suggestive, Violence, Gore en Horror. Een andere speler die Flashing Effects, Screen Effects of Jumpscare blokkeert, ziet de Lookalike echter wel. De volledige volgorde van de filtercontroles staat in [Contentfilters](/cck/content-filtering#mature-content-and-content-tags).
 
-## Keuzes van spelers
+## Keuzes van spelers [#what-players-choose]
 
 | Keuze | Locatie | Werking |
 | --- | --- | --- |
@@ -87,7 +87,7 @@ Volgens de officiële pagina over Lookalikes verbergt elke geblokkeerde contentt
 
 Force Lookalike toont altijd de Lookalike van die speler met de status Lookalike, ook als Show Lookalikes for de drager uitsluit. De client downloadt de avatar zelf nooit. Content voor volwassenen vormt de enige uitzondering. Als de avatar de tag `Explicit` of `Gore` heeft en de andere speler content voor volwassenen heeft uitgeschakeld, luidt de status Mature. De Lookalike verschijnt dan alleen als de eigenaar heeft aangegeven dat de bake geen van de tags van de avatar heeft en Show Lookalikes for van de andere speler de drager toelaat. Anders verschijnt de vervangende figuur. Force Hide toont de vervangende figuur met de status Self Moderation en Force Show voegt de status Shown toe zodra de avatar geladen is.
 
-## Status op het naamplaatje
+## Status op het naamplaatje [#the-nameplate-status]
 
 De reden waarom de avatar van een speler niet wordt weergegeven en de voortgang van het laden verschijnen in een korte statusregel op het naamplaatje. De regel is alleen zichtbaar als het naamplaatje zelf zichtbaar is, waarvoor de speler in beeld en binnen 25 m moet zijn. Bij een geladen avatar die vanwege afstand verborgen is, ontbreekt de status, tenzij voor de speler Force Show is gekozen (Shown) of de Lookalike die ervoor in de plaats komt nog laadt (Loading). Het spel toont precies de volgende teksten:
 
@@ -113,7 +113,7 @@ De reden waarom de avatar van een speler niet wordt weergegeven en de voortgang 
 
 Als meerdere redenen van toepassing zijn, toont de status de eerste reden in de volgorde Self Moderation, Visibility en vervolgens de tags in bovenstaande volgorde. Het spel voegt ` +` toe, bijvoorbeeld `Visibility +`.
 
-## Lookalike-instellingen van de eigenaar
+## Lookalike-instellingen van de eigenaar [#your-lookalike-settings]
 
 De detailpagina van een eigen geüploade avatar bevat een Lookalike-paneel. Bij avatars van anderen ontbreekt dat paneel. Het paneel toont de Lookalike in rustpose op het meest gedetailleerde niveau dat het spel binnen ongeveer 5 seconden kon laden. Het model is te draaien door te slepen. Het paneel bevat twee schakelaars waarvan de instellingen voor die avatar op de servers van ChilloutVR worden opgeslagen. De onderstaande labels komen uit de officiële documentatie.
 
@@ -133,7 +133,7 @@ Bij het opslaan verschijnt een van de volgende meldingen:
 
 Vanuit het spel zelf is geen nieuwe bake aan te vragen. De officiële pagina [Lookalikes](https://docs.chilloutvr.net/cck/avatar/lookalikes/) beschrijft hoe de servers Lookalikes bakken, hoe een nieuwe bake via de Community Hub kan worden aangevraagd en welke materialen zich minder goed laten bakken.
 
-## Een eigen Lookalike dragen
+## Een eigen Lookalike dragen [#wearing-your-lookalike]
 
 Met Wear Lookalike in het paneel kan een speler de Lookalike van de avatar aantrekken, uitsluitend op de eigen client. Zo kan de speler de Lookalike in een spiegel bekijken en ermee bewegen. Hiervoor moet de speler een geüploade avatar dragen die volledig geladen is. Het spel haalt de instellingen opnieuw op, wacht maximaal 5 seconden op het meest gedetailleerde niveau en vervangt vervolgens de avatar door de Lookalike op een humanoïde rig die door de IK van de speler wordt aangestuurd (de Lookalike van een Generic-avatar wordt als statisch model gedragen). Daarna verschijnt de melding "Wearing lookalike locally".
 
@@ -147,25 +147,25 @@ Met Wear Lookalike in het paneel kan een speler de Lookalike van de avatar aantr
 
 Tijdens de voorbeeldweergave zien andere spelers de speler als lokale testavatar, met de vervangende figuur in de spelerskleuren en de status Incompatible. Ze ontvangen geen avatarinstellingen van de speler. Reload Avatar beëindigt de voorbeeldweergave door de eerder gedragen avatar opnieuw te laden. Wisselen van avatar beëindigt deze ook.
 
-## De eigen avatar tijdens het laden
+## De eigen avatar tijdens het laden [#your-own-avatar-while-it-loads]
 
 Terwijl de eigen avatar wordt gedownload en geladen, draagt de speler de vervangende figuur als hologram in de eigen spelerskleuren, op een humanoïde rig die door de eigen IK wordt aangestuurd. De ingestelde lengte blijft bij de wissel behouden. Op het eigen naamplaatje verschijnen de statussen Queued, Downloading N% en Loading. Als de eigen avatar om welke reden dan ook niet kan worden geladen of op de eigen client is geblokkeerd, draagt de speler de vervangende figuur als rood hologram. De inlogruimte is de uitzondering. Daar verschijnt de gewone vervangende figuur met de status Not logged in. Het spel toetst de eigen avatar nooit aan de eigen groottelimieten.
 
 In desktopmodus behoudt de weergave de afstand en richting ten opzichte van het oude kijkpunt zolang de speler de laadfiguur draagt. Zodra de nieuwe avatar geladen is, verplaatst de weergave zich geleidelijk naar het nieuwe kijkpunt.
 
-## Weergavemogelijkheden van een bake
+## Weergavemogelijkheden van een bake [#what-a-bake-can-show]
 
 Het uiterlijk van een Lookalike komt uitsluitend uit de bake, met één textuur per detailniveau die het spel met zijn eigen shader rendert. Alles waarvoor de shaders, blendshapes of animaties van de avatar tijdens het spelen nodig zijn, ontbreekt. Hetzelfde geldt voor deeltjes en alles wat een script tekent. Ook Generic-avatars krijgen een Lookalike, in de vorm van een statisch model.
 
 De instelling voor tags wordt per bake opgeslagen en geldt dus voor de bake die in het paneel zichtbaar was. Bij een ontbrekende, onbeschikbare of beschadigde Lookalike verschijnt de vervangende figuur. Als er voor het platform van een andere speler geen versie van de avatar beschikbaar is, kan die speler desondanks de Lookalike zien als er een beschikbaar is.
 
-## Pointers, markering en scripts
+## Pointers, markering en scripts [#pointers-highlighting-and-scripts]
 
 Een speler die op een client als Lookalike of vervangende figuur zichtbaar is, heeft daar geen colliders, pointers of contacten van de avatar. Het spel voegt deze ook niet toe aan het vervangende model. Alleen de spelerscapsule blijft over. De handen en het hoofd van die speler kunnen op de client dus geen triggers of contacten activeren totdat de avatar zelf zichtbaar is. De vervangende figuur die de speler zelf draagt tijdens het laden van de eigen avatar heeft een humanoïde rig en krijgt wel de contacten die het spel aanmaakt.
 
 Scripts krijgen geen avatar te zien voor een speler van wie de avatar op die client niet geladen is. In WASM geeft `Player.GetWornAvatar()` de waarde `null` terug zolang de avatar nog laadt, op de speler wacht, geblokkeerd of gefilterd is, geforceerd als Lookalike wordt weergegeven of na langdurige onzichtbaarheid uit het geheugen is verwijderd. Voor een speler die alleen vanwege afstand of rangorde verborgen is en als Lookalike verschijnt, geeft de functie nog steeds de avatar terug, met een inactief hoofdobject, totdat de avatar uit het geheugen is verwijderd (zie [Animator-parameters](/avatars/animator-parameters#scripting-view)). Lua activeert de gebeurtenissen voor het laden en verwijderen van een avatar uitsluitend voor echte avatars, nooit voor een Lookalike of de vervangende figuur. Het kijkpunt en stempunt van een andere speler (in WASM `Player.GetViewPoint()` en `GetVoicePoint()`) volgen het hoofd van de Lookalike zolang deze zichtbaar is.
 
-## Logregels
+## Logregels [#log-lines]
 
 De volgende regels in `Player.log` (zie [Logbestanden van het spel](/logs/)) verklaren waarom een Lookalike niet verscheen of niet kon worden gedragen.
 
@@ -178,7 +178,7 @@ De volgende regels in `Player.log` (zie [Logbestanden van het spel](/logs/)) ver
 | `Could not display lookalike: <reason>` | De voorbeeldweergave in het Lookalike-paneel is mislukt. |
 | `Avatar announced for <name>: reason ..., avatar <id>, number <n>, failed job <id>` | De server heeft een avatar aangekondigd waarvan de verwerking is mislukt. Vermeld bij een melding van het probleem het ID van de taak. |
 
-## Testprocedure
+## Testprocedure [#testing]
 
 1. Open de detailpagina van de geüploade avatar en vervolgens het Lookalike-paneel. Draai het voorbeeld om de bake te controleren.
 2. Druk op Wear Lookalike, beweeg en bekijk de Lookalike in een spiegel om te zien hoe het model vervormt.
@@ -186,6 +186,6 @@ De volgende regels in `Player.log` (zie [Logbestanden van het spel](/logs/)) ver
 4. Controleer bij een avatar met contenttags de weergave via een account dat deze tags blokkeert, zowel voor als na het wijzigen van de instelling voor tags. Andere spelers krijgen de opgeslagen wijziging pas nadat de speler van avatar wisselt of opnieuw deelneemt aan de instantie.
 5. Zet Avatar Visibility terug op Use Content Filter.
 
-## Verwante onderwerpen
+## Verwante onderwerpen [#related]
 
 [Schaling en culling](/avatars/scaling-and-culling) behandelt het verbergen van avatars op afstand en Generic-avatars, [Contentfilters](/cck/content-filtering) de filters en de volgorde van hun controles, en [Hulpmiddelen voor testen en prestaties](/cck/testing-and-performance#local-test-avatars-and-other-players) wat andere spelers tijdens het testen zien.

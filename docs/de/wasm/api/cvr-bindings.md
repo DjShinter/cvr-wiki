@@ -10,7 +10,7 @@ sourceHash: "3dac43cd83bc"
 
 Die Tabellen gelten für CCK 4.0.3-Preview.2-WASM (CCK-WASM-Modul 0.0.86) mit dem Spiel-Build 27800895 vom 31. Dezember 2026 aus dem Branch public-scripting.
 
-## Aufbau der Tabellen
+## Aufbau der Tabellen [#reading-the-tables]
 
 Die Spalte „Verfügbar in“ gibt an, in welchen Inhaltstypen ein Aufruf wirksam ist. „Alle“ steht für Welt-, Prop- und Avatarskripte. „Welt, Prop“ kennzeichnet API-Elemente mit Zugriffsprüfung, die in Welten und Props funktionieren und in Avatarskripten eine Ausnahme auslösen, weil der aktuelle Spiel-Build Avatarskripten keinen Besitzer zuordnet und jede Prüfung einen Besitzer voraussetzt (siehe [Eigene Inhalte](index.md#your-own-content)). „Welt“ steht ausschließlich für Weltskripte. In einem Prop oder Avatar lässt sich ein solcher Aufruf kompilieren, bleibt aber ohne Wirkung und liefert einen Standardwert.
 
@@ -20,7 +20,7 @@ Ein Aufruf wirkt auf dem jeweiligen Client. Nur wenn die Tabellenzeile es ausdr�
 
 Am Anfang der Skripte werden sowohl `using CVR;` als auch `using WasmScripting;` benötigt. `Networking` und `SendType` liegen bei der Kompilierung in Unity im Namensraum `WasmScripting` und beim Build mit dem CCK in `CVR`. Ein vollqualifizierter Name führt daher in einem der beiden Fälle zu einem Fehler.
 
-## Player
+## Player [#player]
 
 `CVR.Player` repräsentiert einen Spieler in der Instanz, einschließlich des lokalen Spielers.
 
@@ -44,7 +44,7 @@ Am Anfang der Skripte werden sowohl `using CVR;` als auch `using WasmScripting;`
 
 `GetUserId()` berücksichtigt auch in Prop-Skripten die Berechtigungsentscheidung des Spielers für die aktuelle Welt. Innerhalb von `OnWorldPermissionsChanged` unmittelbar nach der Zustimmung des Spielers liefert die Methode noch die leere ID, weil das Spiel die neue Entscheidung erst nach dem Aufruf der Skripte übernimmt. Die ID lässt sich später abfragen, etwa im nächsten `Update`. Siehe [Weltberechtigungen](../world-permissions.md).
 
-## LocalPlayer
+## LocalPlayer [#localplayer]
 
 `CVR.LocalPlayer` ist eine statische Klasse für den Spieler am jeweiligen Rechner. Bewegung und Physik werden über `LocalPlayer.CharacterController` gesteuert, siehe die eigene Referenz zu [LocalPlayer.CharacterController](character-controller.md).
 
@@ -58,7 +58,7 @@ Am Anfang der Skripte werden sowohl `using CVR;` als auch `using WasmScripting;`
 
 `Respawn()` und sämtliche Setter von `CharacterController` wirken auf den Spieler, dessen Client die Anweisung ausführt. Bei einem Prop sind das alle Spieler, deren Client das Prop-Skript ausführt (standardmäßig der Spieler, der das Prop gespawnt hat, und seine Freunde). Ruft ein Prop daher `LocalPlayer.Respawn()` in `Start` auf, respawnen alle diese Spieler. Ältere Skripte, die `LocalPlayer.SetPosition`, `SetVelocity`, `SetRotation`, `SetImmobilized` oder `IgnoreCollision` aufrufen, benötigen stattdessen die entsprechenden Methoden von `LocalPlayer.CharacterController`.
 
-## Avatar
+## Avatar [#avatar]
 
 `CVR.Avatar` repräsentiert einen in der Instanz geladenen Avatar. Da Unity ebenfalls eine Klasse namens `Avatar` hat, muss in einem Skript mit `using CVR;` und `using UnityEngine;` der Name `CVR.Avatar` verwendet werden. Andernfalls schlägt der Build mit CS0104 fehl.
 
@@ -75,7 +75,7 @@ Am Anfang der Skripte werden sowohl `using CVR;` als auch `using WasmScripting;`
 | `LayerMask GetCollisionExcludeLayers()` | Zuletzt über diese API gesetzte Layermaske | Alle | `0`, bis die Maske gesetzt wird. Liest die Collider nicht aus |
 | `void ResetCollisionExcludeLayers()` | Leert die Exclude Layers aller Collider des Avatars | Welt, Prop | Alle Ausschlüsse werden entfernt. Die beim Upload festgelegten Werte werden dabei nicht wiederhergestellt |
 
-## AvatarPoint
+## AvatarPoint [#avatarpoint]
 
 `CVR.AvatarPoint` repräsentiert einen Punkt, der den Bewegungen eines Avatars folgt. Er lässt sich mit `Player.GetViewPoint()` oder `Player.GetVoicePoint()` abfragen. Da keines dieser API-Elemente eine Zugriffsprüfung hat, funktionieren alle in Welt-, Prop- und Avatarskripten.
 
@@ -100,7 +100,7 @@ Wird der Avatar eines Spielers über das Netzwerk als generisch übertragen, ers
 
 Beim lokalen Spieler sind die Ersatzfigur während des Ladens des eigenen Avatars, nach einem Ladefehler oder einer Blockierung sowie das Lookalike während seiner Vorschau wie ein Avatar eingerichtet. Deshalb folgen sowohl die Punkte als auch `GetPointTransform()` dem jeweiligen Modell. Die Transforms der Punkte gehören nicht zum Inhalt des Skripts und lassen sich nur lesen.
 
-## Prop
+## Prop [#prop]
 
 `CVR.Prop` repräsentiert ein in der Instanz gespawntes Prop.
 
@@ -147,7 +147,7 @@ public partial class TimedProp : WasmBehaviour
 }
 ```
 
-## Portal
+## Portal [#portal]
 
 `CVR.Portal` repräsentiert ein Portal in der Instanz. Das Skript erhält Portale über `OnPortalCreated(Portal portal)` und `OnPortalDestroyed(Portal portal)`, siehe [Ereignisse](../events.md).
 
@@ -164,7 +164,7 @@ public partial class TimedProp : WasmBehaviour
 
 Im Gegensatz zu den anderen Typen ergibt der Vergleich eines `Portal` mit `null` auch nach dem Schließen des Portals keine Gleichheit. Stattdessen lässt sich `portal.RootObject == null` prüfen.
 
-## Networking
+## Networking [#networking]
 
 `Networking` sendet Bytes zwischen den Kopien eines Skripts auf verschiedenen Clients. Unter [Netzwerk](../networking.md) sind die Zustellung, die Übertragungslimits und Verfahren zur Bestimmung des zuständigen Clients beschrieben.
 
@@ -182,7 +182,7 @@ Im Gegensatz zu den anderen Typen ergibt der Vergleich eines `Portal` mit `null`
 
 Nachrichten mit mehr als 8113 Byte oder Nachrichten, durch die die Warteschlange 262144 Byte überschreiten würde, werden ohne Fehlermeldung verworfen. Dasselbe gilt für alle Nachrichten, die gesendet werden, während der Client nicht verbunden ist. `SendType` umfasst `Unreliable`, `UnreliableSequenced` und `Reliable`. Im aktuellen Spiel-Build wird `UnreliableSequenced` genauso behandelt wie `Unreliable`. Mit `loopback: true` wird auch der eigene Handler `OnReceiveMessage` sofort mit dem lokalen Spieler als Absender aufgerufen, ohne das Netzwerk zu durchlaufen.
 
-## WasmUtils
+## WasmUtils [#wasmutils]
 
 `WasmScripting.WasmUtils` liefert Informationen über das Skript selbst und über Objekte. Keines der API-Elemente führt eine Zugriffsprüfung durch.
 
@@ -196,7 +196,7 @@ Die Werte lauten `CVRScriptObjectContext.None` 0, `Avatar` 1, `Prop` 2, `World` 
 
 `WasmScripting.ProxyExtensions` ergänzt `bool IsDestroyed(this object obj)`, das wahr ergibt, sobald das Objekt nicht mehr existiert. Die Prüfung entspricht `obj == null`. Das Hinzufügen einer eigenen `WasmBehaviour`-Klasse mit `GameObject.AddComponent<T>()` scheint möglich, löst im aktuellen Spiel-Build allerdings eine Ausnahme aus (siehe [Nicht verfügbare APIs](not-exposed.md#in-the-module-but-not-callable)). `CVR.CVRUtils.CrashVM()` funktioniert dagegen im Spiel. Der Aufruf stoppt alle Skripte der eigenen Welt oder der jeweiligen Kopie des eigenen Props oder Avatars auf diesem Client, bis der Inhalt erneut geladen wird. Da die Methode nur in der API für den Build vorhanden ist, muss der Aufruf innerhalb von `#if CVR_SCRIPTING_ENVIRONMENT` stehen, damit die Kompilierung in Unity nicht fehlschlägt (siehe [Grenzwerte](../limits.md#what-a-call-that-runs-over-does)).
 
-## World
+## World [#world]
 
 `CVR.World` ist zur Beschreibung der aktuellen Welt vorgesehen. Alle drei API-Elemente sind ausschließlich für Weltskripte gebunden, im aktuellen Spiel-Build jedoch nicht implementiert. Der Aufruf löst eine Ausnahme aus und das Skript erhält eine `WasmRemoteException` mit der Meldung „The method or operation is not implemented.“ Ein `catch (NotImplementedException)` fängt diese Ausnahme nicht ab. Dazu ist `Exception` erforderlich.
 
@@ -206,7 +206,7 @@ Die Werte lauten `CVRScriptObjectContext.None` 0, `Avatar` 1, `Prop` 2, `World` 
 | `string Name { get; }` | Name der Welt |
 | `string ContentId { get; }` | Inhalts-ID der Welt |
 
-## WorldSettings
+## WorldSettings [#worldsettings]
 
 `CVR.WorldSettings` blendet für den lokalen Spieler Props oder andere Spieler aus. Beide Methoden funktionieren ausschließlich in Weltskripten und bleiben in Props und Avataren ohne Wirkung. Unter [Welteinstellungen](world-settings.md) ist beschrieben, was der Spieler dabei sieht.
 
@@ -215,7 +215,7 @@ Die Werte lauten `CVRScriptObjectContext.None` 0, `Avatar` 1, `Prop` 2, `World` 
 | `static void SetPropVisibility(bool visibility)` | `false` entfernt eigene Props, blendet alle fremden Props aus und verhindert das Spawnen auf diesem Client |
 | `static void SetPlayerVisibility(bool visibility)` | `false` blendet alle anderen Spieler auf diesem Client aus |
 
-## WorldPermissions
+## WorldPermissions [#worldpermissions]
 
 `WasmScripting.WorldPermissions` fordert beim Spieler den Zugriff auf Benutzer-IDs und Dateispeicher an. Berechtigungen lassen sich nur in Weltskripten anfordern. Unter [Weltberechtigungen](../world-permissions.md) sind die Berechtigungsabfrage und der Speicherort der Entscheidungen beschrieben.
 
@@ -232,7 +232,7 @@ Die Werte lauten `CVRScriptObjectContext.None` 0, `Avatar` 1, `Prop` 2, `World` 
 
 Die Antwort des Spielers wird über `void OnWorldPermissionsChanged(WorldPermissions permissions)` zurückgemeldet. Das Ereignis wird auf jedem Behaviour der Welt ausgelöst, unabhängig davon, ob es aktiviert ist. Wird das Argument nicht benötigt, funktioniert auch `void OnWorldPermissionsChanged()`.
 
-## FileStorage
+## FileStorage [#filestorage]
 
 `WasmScripting.FileStorage` liest und schreibt Dateien der aktuellen Welt auf dem Rechner des Spielers. Die API funktioniert ausschließlich in Weltskripten. Bis der Spieler die Berechtigung für den Dateispeicher erteilt hat, lösen alle Aufrufe außer `GetTotalCapacity()` eine Ausnahme mit der Meldung `File Storage API is currently not permitted.` aus. Unter [Dateispeicher](../file-storage.md) sind Dateinamen, Speicherkontingente und Fehler beschrieben.
 
@@ -254,10 +254,10 @@ Im aktuellen Spiel-Build wird ein Name, unter dem noch keine Datei existiert, nu
 
 `CVRFile` besitzt `int Length` und `Bytes`. `Bytes` ist im Build ein `Span<byte>` und in Unity ein `byte[]`. Die Nutzung als Span (`new BufferReader(file.Bytes)`, `file.Bytes.Length`) lässt sich in beiden Fällen kompilieren.
 
-## CVRInput und weitere Typen
+## CVRInput und weitere Typen [#cvrinput-and-the-rest]
 
 `CVR.CVRInput` liest Bewegungs- und Blickeingaben sowie Tastenzustände des lokalen Spielers und ermöglicht es Weltskripten, diese zu überschreiben. Die eigene Referenz dazu steht unter [CVR-Eingabe](cvr-input.md). `CVR.CVRClone` und `CVR.CVRCamera` erscheinen in einigen Fassungen der API, lassen sich in diesem Build jedoch nicht verwenden (siehe [Nicht verfügbare APIs](not-exposed.md#in-the-module-but-not-callable) und [CVR-Kameras](cvr-camera.md)).
 
-## Verwandte Themen
+## Verwandte Themen [#related]
 
 Die [API-Referenz](index.md) erläutert die Zugriffsregeln für eigene Inhalte und das Verhalten bei fehlgeschlagenen Aufrufen. Die [Typreferenz](/wasm/api/types/) enthält eine Seite pro Typ mit Kennzeichnungen zur Verfügbarkeit. Unter [Berechtigungen](../permissions.md) werden die Zugriffsprüfungen genauer beschrieben.

@@ -9,7 +9,7 @@ Med CVR Audio Driver kan en enda [Audio Source](https://docs.unity3d.com/ScriptR
 
 <Badge text="Tillåten på avatarer och props samt i världar" variant="success" />
 
-## Fält
+## Fält [#fields]
 
 | Namn | Typ | Standardvärde | Beskrivning |
 |------|------|---------|-------------|
@@ -18,7 +18,7 @@ Med CVR Audio Driver kan en enda [Audio Source](https://docs.unity3d.com/ScriptR
 | `selectedAudioClip` | `int` | `0` | Index för det valda klippet. När en animation ändrar indexet växlar komponenten till motsvarande klipp. Samma sak sker i redigeraren när värdet ändras i Inspector. |
 | `playOnSwitch` | `bool` | `true` | Spelar upp det nya klippet så snart valet ändras. |
 
-## Metoder
+## Metoder [#methods]
 
 Metoderna kan anropas från Unity-händelser, till exempel från en knapp i gränssnittet eller en Method Call i [CVR Interactable](cvr-interactable), och i builden med skriptstöd från Lua.
 
@@ -32,7 +32,7 @@ Metoderna kan anropas från Unity-händelser, till exempel från en knapp i grä
 
 Ingen metod väljer ett klipp utan uppspelning. För att välja klipp utan att spela upp det, stäng av `playOnSwitch` i Inspector. Då väljer `PlaySound(int index)` bara klippet och `PlaySound()` spelar upp det.
 
-## Animationshändelser
+## Animationshändelser [#animation-events]
 
 Animationshändelser i ett klipp som spelas av en Animator på samma GameObject kan använda följande funktionsnamn. Spelet tar bort händelser med andra namn när innehållet läses in.
 
@@ -45,6 +45,6 @@ Animationshändelser i ett klipp som spelas av en Animator på samma GameObject 
 
 Komponenten körs separat på varje spelares klient. Om alla ska höra samma klipp behöver indexet därför styras av ett gemensamt värde, exempelvis en synkroniserad Animator-parameter. Om en spelares innehållsfilter tar bort ljud från en avatar eller prop har komponenten inget att spela upp för den spelaren.
 
-## Vidare läsning
+## Vidare läsning [#related]
 
 Se [CVR Audio Material Parser](cvr-audio-material-parser) och [CVR Particle Sound](cvr-particle-sound).

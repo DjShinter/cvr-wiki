@@ -10,7 +10,7 @@ Med `CVRDescription` kan du legge igjen et notat på et GameObject til deg selv 
 
 <Badge text="Bare i Unity-editoren" variant="note" />
 
-## Felt
+## Felt [#fields]
 
 | Navn | Type | Beskrivelse |
 | --- | --- | --- |
@@ -19,12 +19,12 @@ Med `CVRDescription` kan du legge igjen et notat på et GameObject til deg selv 
 | `type` | `int` | Ikonet ved siden av notatet. `0` None, `1` Info, `2` Warning, `3` Error. Feltet heter Icon Type i Inspector. |
 | `locked` | `bool` | Med `true` viser Inspector det ferdige notatet i stedet for redigeringsfeltene. |
 
-## Virkemåte
+## Virkemåte [#behaviour]
 
 Så lenge notatet er ulåst, viser Inspector et tekstområde for beskrivelsen, URL-feltet, menyen for ikonvalg og knappen Lock info. Når du låser notatet, viser Inspector beskrivelsen i en hjelpeboks med ikonet du valgte. Hvis `url` er angitt, vises også knappen Read more about this topic, som åpner lenken. Det finnes ingen knapp for å låse opp notatet, så du må bytte Inspector til Debug-modus for å endre `locked` igjen.
 
 Byggeprosessen fjerner komponenten før opplasting, og byggekontrollene ser bort fra den. Komponenten følger derfor aldri med inn i spillet.
 
-## Relaterte emner
+## Relaterte emner [#related]
 
 Se også [CCK Build Action](build-action).

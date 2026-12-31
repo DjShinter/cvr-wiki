@@ -9,13 +9,13 @@ Nagka-cast ng ray ang avatar script na ito mula sa viewpoint ng gumagamit ng ava
 
 Mga remote na manlalaro at layer ng tubig lamang ang maaaring tamaan ng ray, at nagka-cast lamang ito habang `1` ang value ng core parameter na `Toggle`. Para itakda ito, buksan ang Quick Menu, pumunta sa Emotes & Toggles at pindutin ang `State 1` sa ilalim ng Toggles, ang pangalawang button (maaaring iba ang pangalan nito sa avatar, tingnan ang [Mga slot ng toggle](/avatars/override-slots-and-layers#toggle-slots)). Ibinabalik ng `Default` sa `0` ang value, at sa desktop, maaari rin itong itakda gamit ang mga keybind para sa toggle.
 
-## Pag-set up
+## Pag-set up [#setup]
 
 1. Magdagdag ng `CVR Lua ClientBehaviour` sa anumang GameObject sa loob ng avatar, at hayaang naka-on ang "Run only for Avatar's Wearer".
 2. Gumawa ng CVR Lua Script gamit ang code sa ibaba at i-drag ito sa Script Asset.
 3. I-upload ang avatar.
 
-## Code
+## Code [#code]
 
 ```lua
 
@@ -102,7 +102,7 @@ end
 
 ```
 
-## Pag-andar ng script
+## Pag-andar ng script [#how-it-works]
 
 Sinusuri ng `Start` ang `RunningInAvatar` at `IsWornByMe` at tinatawag ang `Script.Destroy` kasama ang dahilan kung false ang alinman sa dalawa. Kapag naka-on ang toggle para sa pagpapatakbo ng script, ang gumagamit lamang ng avatar ang nagpapatakbo nito. Tinitiyak ng mga pagsusuring ito na ligtas ang script kung may kumopya nito sa prop o nag-off ng toggle. Isinusulat ng `Script.Destroy` ang mensahe nito sa `Player.log` bilang error at inaalis ang script, kaya nawawala rin ito sa Lua console. Suriin ang `Player.log` upang malaman kung bakit ito inalis.
 
@@ -110,7 +110,7 @@ Mga numero ang layer mask na may tig-isang bit para sa bawat layer. Bumubuo ang 
 
 Bukod sa panimulang point at direksiyon, tinatanggap ng `UnityEngine.Physics.Raycast` ang distansiya, ang layer mask at kung dapat bang tamaan ang mga trigger. Dalawang value ang ibinabalik nito, `true` o `false`, at ang impormasyon tungkol sa tinamaan na may `point`, `normal` at `distance`. Para madaling basahin ang log, kada 200 frame lamang ito pinapatakbo. Sa script na aktuwal na gagamitin, gawin lamang ang raycast kapag kailangan ang resulta.
 
-## Inaasahang output
+## Inaasahang output [#expected-output]
 
 ```text
 print: Starting the Viewpoint Raycaster example!

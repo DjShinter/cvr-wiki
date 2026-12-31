@@ -8,7 +8,7 @@ sourceHash: "88d2cd075136"
 
 `CVR.CVRInput`-rajapinnasta skripti voi lukea tällä tietokoneella pelaavan pelaajan liike-, katselu-, vuorovaikutus- ja tarttumissyötteet sekä hyppy- ja juoksupainikkeiden tilan. Myös edellisen syötepäivityksen arvot ovat luettavissa. Lukeminen toimii maailman, propin ja avatarin skripteissä ilman lisäkustannuksia, koska peli välittää arvot skriptille kerran syötepäivityksessä. Maailmaskripti voi myös korvata syötteet.
 
-## Syötteiden alkuperä
+## Syötteiden alkuperä [#whose-input-you-read]
 
 `CVRInput` välittää aina tällä tietokoneella pelaavan pelaajan syötteet. Propin tai avatarin skripti suoritetaan jokaisessa peliasiakkaassa, johon prop tai avatar on ladattu ja joka sallii sen skriptien suorituksen. Kukin skriptin kopio lukee siis paikallisen pelaajan syötteitä, vaikka propin olisi tuonut maailmaan toinen pelaaja tai avatar olisi toisen pelaajan käytössä. Ratkaise ennen syötteiden käsittelyä, minkä kopion kuuluu reagoida niihin.
 
@@ -42,7 +42,7 @@ public partial class ClickCounter : WasmBehaviour
 }
 ```
 
-## Painikkeiden vastaavuudet
+## Painikkeiden vastaavuudet [#which-button-is-which]
 
 | Kenttä ja painike | Työpöytätila | VR |
 | --- | --- | --- |
@@ -56,7 +56,7 @@ public partial class ClickCounter : WasmBehaviour
 
 Työpöytätilassa vuorovaikutus- ja tarttumissyötteiden arvot ovat `0` tai `1`. VR-tilassa ne ovat analogisia arvoja väliltä 0 ja 1. Työpöytäsarakkeessa näkyvät pelin kiinteät näppäimistön ja hiiren ohjausmääritykset, joita nykyisessä pelin buildissa ei voi muuttaa. Jos pelaaja valitsee Keyboard Sprint Mode -asetuksen arvoksi Always, Sprint-toiminto on jatkuvasti aktiivinen. Tällöin `CVRButton.Sprint` voi ilmaista painikkeen olevan pohjassa, vaikka Shift-näppäintä ei paineta. `CVRInput` ei välitä tietoa avoimesta valikosta tai tekstin kirjoittamisesta. [Propien skriptausopas](../prop-scripting.md) neuvoo, miten propin reagoinnin valikkoon tarkoitettuihin napsautuksiin voi estää.
 
-## Syötteiden lukeminen
+## Syötteiden lukeminen [#reading]
 
 Arvot ovat peräisin uusimmasta syötepäivityksestä, joten ne ovat ajan tasalla `Update`-tapahtumassa ja sitä seuraavissa tapahtumissa.
 
@@ -93,7 +93,7 @@ public partial class InputRead : WasmBehaviour
 | `float InteractRight`, `float InteractLeft` | `LastInteractRight`, `LastInteractLeft` | `InteractRightDelta`, `InteractLeftDelta` |
 | `float GripRight`, `float GripLeft` | `LastGripRight`, `LastGripLeft` | `GripRightDelta`, `GripLeftDelta` |
 
-## Apumetodien ja erotusten toiminta moduulin versiossa 0.0.86
+## Apumetodien ja erotusten toiminta moduulin versiossa 0.0.86 [#caveats-in-module-0086]
 
 CCK:n WASM-moduulin versiossa 0.0.86 painikkeiden apumetodit ja erotukset toimivat eri tavoin kuin nimet antavat ymmärtää.
 
@@ -113,7 +113,7 @@ bool pressed  = held && !CVRInput.WasButtonDown(CVRButton.InteractRight);
 bool released = !held && CVRInput.WasButtonDown(CVRButton.InteractRight);
 ```
 
-## Painikkeet
+## Painikkeet [#buttons]
 
 ```csharp
 [Flags]
@@ -128,7 +128,7 @@ public enum CVRButton : ulong
 }
 ```
 
-## Syötteiden korvaaminen maailmaskripteissä
+## Syötteiden korvaaminen maailmaskripteissä [#overriding-world-scripts]
 
 ```csharp
 public static void SetButton(CVRButton button, bool state);
@@ -163,11 +163,11 @@ public partial class AutoWalk : WasmBehaviour
 
 Peli tulkitsee vuorovaikutus- ja tarttumispainikkeiden tilan muutokset painalluksiksi ja vapautuksiksi. Kun skripti asettaa painikkeen pohjaan yhdellä syötepäivityksellä ja vapauttaa sen seuraavalla, syntyy napsautus.
 
-## OnInputReady
+## OnInputReady [#oninputready]
 
 Peli kutsuu metodia `void OnInputReady()` kerran syötepäivityksessä jokaisessa käytössä olevassa käyttäytymiskomponentissa, joka määrittelee sen, kaikissa peliasiakkaan maailman, propien ja avatarien skripteissä. Nimestään huolimatta kyse on toistuvasta tapahtumasta. Pidä käsittely lyhyenä, sillä se tapahtuu pelin syötepäivityksen aikana ja siihen pätee sama aikabudjetti kuin muihinkin tapahtumiin (katso [Rajat](../limits.md)).
 
-## CVRInputStruct
+## CVRInputStruct [#cvrinputstruct]
 
 ```csharp
 public struct CVRInputStruct
@@ -184,6 +184,6 @@ public struct CVRInputStruct
 
 Tietuerakenne sisältää yhden syötepäivityksen arvot. Lue arvot tavallisesti suoraan `CVRInput`-rajapinnan ominaisuuksista.
 
-## Aiheesta lisää
+## Aiheesta lisää [#related]
 
 Sivu [Tapahtumat](../events.md) käsittelee muiden tapahtumien ohella tapahtumaa `OnInputReady`. Käytä [LocalPlayer.CharacterController](character-controller.md) -rajapintaa, kun tarkoitus on muuttaa liikkumisen fysiikkaa syötteiden sijaan. `UnityEngine.Input` toimii vain maailmaskripteissä, katso [UnityEngine-rajapinta](unity-surface.md#input).

@@ -8,7 +8,7 @@ sourceHash: "6c3a99053c37"
 
 世界脚本可以向玩家申请几项可选权限，包括获取玩家的真实用户 ID、使用指定配额的文件存储，以及读取玩家放入世界存储文件夹的文件。脚本通过 `WorldPermissions.Request` 提出请求，玩家在 Quick Menu 的权限页面作出选择，脚本随后通过 `OnWorldPermissionsChanged` 得知结果。只有世界脚本可以申请这些权限，玩家拒绝授权时，世界也应能继续正常使用。
 
-## 各项权限的用途
+## 各项权限的用途 [#what-each-permission-unlocks]
 
 权限以 `WasmScripting.WorldPermissions` 类的字段表示。下表中的默认值是创建 `new WorldPermissions()` 后、尚未设置任何字段时的值。
 
@@ -23,7 +23,7 @@ sourceHash: "6c3a99053c37"
 
 用户 ID 权限也会影响世界以外的脚本。`Player.GetUserId()` 会根据当前所在世界的授权设置返回结果，因此玩家允许该世界获取真实用户 ID 后，同一客户端上的道具也能获取真实 ID。
 
-## 权限申请
+## 权限申请 [#asking]
 
 ```csharp
 public static void Request(WorldPermissions permissions);
@@ -94,7 +94,7 @@ public partial class AskOnce : WasmBehaviour
 }
 ```
 
-## 玩家看到的权限界面
+## 玩家看到的权限界面 [#what-the-player-sees]
 
 提出请求后，游戏会打开 Quick Menu，并显示标题为「World Requesting Permissions」的对话框，内容为「This World is requesting certain permissions to function fully. Would you like to review and approve the requested permissions?」，即该世界需要一些权限才能完整运行，询问玩家是否愿意查看并批准这些权限。对话框有 Review 和 Ignore 两个按钮。
 
@@ -112,7 +112,7 @@ public partial class AskOnce : WasmBehaviour
 
 各开关的初始状态均来自脚本的请求，但玩家可以在点击 Apply 前切换任意开关，并调高或调低配额。玩家可能批准全部权限、只批准部分权限（例如允许文件存储但关闭 Read User Files，或选择低于申请值的配额），也可能全部拒绝。脚本需要处理每一种情况。
 
-## 脚本接收授权结果的时机
+## 脚本接收授权结果的时机 [#when-your-script-learns-the-answer]
 
 在世界中的任意 `WasmBehaviour` 上定义以下任一形式的事件方法。
 
@@ -127,17 +127,17 @@ void OnWorldPermissionsChanged(WorldPermissions granted);
 
 在此事件内部捕获脚本抛出的异常。大多数事件会捕获脚本未处理的异常并写入日志，但此事件不会。如果异常未被捕获，事件调用会在出错的脚本处停止，尚未轮到的脚本将错过此次通知（此时 `WorldPermissions.CurrentPermissions` 已保存新的选择），日志中只会显示 `TrapException`，不会显示脚本抛出的异常及其消息。脚本仍会继续运行，也会收到后续事件，但如果这一情况发生在玩家点击 Apply 之后，`Player.GetUserId()` 将继续按照之前的设置返回结果，直到重新加载世界。
 
-## 后续修改或撤销授权
+## 后续修改或撤销授权 [#changing-or-revoking-a-choice-later]
 
 玩家可以随时修改授权设置。在主菜单中打开世界详情页，点击 Permissions。游戏会打开同一权限页面，显示已经保存的选择。修改任意设置后，Apply 按钮即可使用。如果修改的是玩家当前所在世界的权限，脚本会立即收到 `OnWorldPermissionsChanged`。
 
 玩家也可以撤销权限。关闭 File Storage 后，所有 `FileStorage` 调用从这一刻起都会再次抛出异常，因此应在事件中停止保存，避免等到下一次保存失败才处理。
 
-## 道具和 avatar
+## 道具和 avatar [#props-and-avatars]
 
 道具和 avatar 中也有这套 API，但基本不起作用。`Request` 可以编译，调用后直接返回，不会提示或抛出异常。道具始终收不到 `OnWorldPermissionsChanged`，因此其 `CurrentPermissions` 会保留类默认值。其他玩家客户端上的 avatar 副本也是如此。对于 avatar 佩戴者自己的客户端，当前游戏版本会将世界的 `OnWorldPermissionsChanged` 发送给 avatar，因此此处的 `CurrentPermissions` 会反映世界的授权设置，但 avatar 仍然不能申请权限或使用 `FileStorage`。多个内容类型共用代码时，用 `#if CVR_SCRIPTING_CONTEXT_WORLD` 包裹权限相关的部分。
 
-## 测试
+## 测试 [#testing]
 
 游戏将授权结果保存在世界文件夹中的 `WasmPermissions.json` 文件内，与文件存储所使用的 `LocalStorage` 文件夹处于同一级。
 
@@ -155,7 +155,7 @@ void OnWorldPermissionsChanged(WorldPermissions granted);
 
 将事件传来的结果写入日志，例如 `Debug.Log("[Save] storage=" + p.FileStorageApiAllowed + " raw=" + p.FileStorageReadRawFiles + " limit=" + p.FileStorageStorageLimit)`，因为游戏本身不会在日志中记录任何有关权限提示的信息。[编译错误与调试](errors-and-debugging.md#where-the-log-is)说明了日志的位置。
 
-## 完整示例
+## 完整示例 [#complete-example]
 
 此世界脚本可以在多次进入世界之间记住音乐音量。没有存储权限时，音量控制仍可使用，只是下次进入世界时会重置，文本标签会向玩家说明原因。如果允许文件存储但关闭 Read User Files，在当前游戏版本中只能更新已有存档，无法新建存档，标签也会说明这一情况。玩家在允许存储前选择的音量会保留下来，取得权限后再保存。如果写入失败（配额设得过小，或刚刚关闭了存储权限），脚本会将错误写入日志，滑动条仍可正常使用。
 
@@ -294,6 +294,6 @@ public partial class MusicVolumeSave : WasmBehaviour
 
 将 UI Slider 的 On Value Changed 事件连接到 `SetVolume`，并在 Inspector 中指定音乐音源和文本标签。然后按上面的测试步骤逐项检查。无论玩家如何授权，滑动条都应正常工作，只有完整批准请求后，下次进入世界时才能恢复音量。
 
-## 相关文档
+## 相关文档 [#related]
 
 [文件存储](file-storage.md)介绍这些权限开放的 API、存储配额以及当前游戏版本中的特殊情况。[脚本的访问范围](permissions.md)介绍所有脚本都必须通过的检查，无论玩家授予哪些权限。[网络通信](networking.md)则无需申请权限。

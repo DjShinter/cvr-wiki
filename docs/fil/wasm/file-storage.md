@@ -8,7 +8,7 @@ sourceHash: "1fc588844907"
 
 Sa tulong ng `FileStorage`, maaaring mag-save ang script ng world ng mga file sa computer ng manlalaro at basahin muli ang mga ito sa susunod na pagbisita, halimbawa para sa progreso ng laro, mga setting o pinakamataas na score. Sa script ng world lamang ito gumagana, kapag pinayagan na ng manlalaro at hanggang sa quota na pinili niya. Nananatili ang mga file sa sariling computer ng bawat manlalaro. May kanya-kanyang kopya ang mga manlalaro at walang ibinabahagi o sini-sync, kaya gamitin ang [Networking](networking.md) upang ipadala ang data na kailangan ng iba.
 
-## Mga kinakailangan
+## Mga kinakailangan [#before-you-can-use-it]
 
 Kailangang script ng world ang gumagamit nito. Sa prop o avatar, nako-compile ang bawat tawag sa `FileStorage` ngunit wala itong ginagawa. Ibinabalik ng `FileExists` ang `false`, ng `ReadFile` ang file na walang laman, ng `GetFiles` ang array na walang laman at ng mga tawag para sa laki ang 0. Binabalewala ang mga pagsulat at walang exception sa alinman sa mga ito.
 
@@ -16,7 +16,7 @@ Kailangan ding pinayagan ng manlalaro ang File Storage. Hangga't hindi ito pinap
 
 Sa kasalukuyang build ng laro, hingin din ang `FileStorageReadRawFiles`. Kung wala ito, hindi makagagawa ng file na wala pa. Ang unang `WriteFile` sa bagong pangalan ay naglalabas ng `ArgumentNullException`. Sapat ang `FileStorageApiAllowed` para basahin at patungan ang mga umiiral nang file. Nasa [Mga pagkakaiba sa kasalukuyang build ng laro](#differences-in-the-current-game-build) ang mga detalye.
 
-## API
+## API [#api]
 
 Static ang lahat ng member ng `WasmScripting.FileStorage`. Mga string ang pangalan ng file at mga byte ang nilalaman. Malayang pumili ng format ng data.
 
@@ -38,7 +38,7 @@ May dalawang member ang `CVRFile`, ang `Bytes` at `int Length`. Sa laro, ang `By
 
 Ang mga type ng exception sa pahinang ito ang mga pangalang nakalagay sa log ng laro. Sinasalo ng script ang mga ito bilang `Exception` at makukuha ang mensahe ng laro gamit ang `e.GetBaseException().Message` (ipinapaliwanag ang dahilan sa [Mga error ng compiler at pag-debug](errors-and-debugging.md#exceptions-in-your-script)), kaya ilagay ang code para sa storage sa loob ng `try`/`catch`.
 
-## Quota
+## Quota [#the-quota]
 
 Ang quota ay ang `FileStorageStorageLimit` na na-save ng manlalaro para sa world. Ito ang value ng slider sa sagot niya, 4 MB kung pinanatili ang default na value ng kahilingan, at 0 kung hindi pa siya nakasagot. Ibinabalik ng `GetTotalCapacity()` ang quota at ng `GetTotalSize()` ang nagamit na.
 
@@ -52,7 +52,7 @@ Binibilang ang bawat naka-save na file ayon sa laki nito sa disk, kasama ang dat
 
 Para madagdagan ang espasyo, humingi muli ng pahintulot gamit ang mas mataas na `FileStorageStorageLimit` (isa sa mga value na mapipili sa slider), o ituro sa manlalaro ang pahina ng Permissions ng world sa Main Menu, kung saan maaari niyang taasan ang quota.
 
-## Mga pangalan ng file
+## Mga pangalan ng file [#file-names]
 
 Pangalan ang ginagamit upang tukuyin ang file, at ginagawang pangalan ng file sa disk ng laro ang hash nito. Iisang antas lamang ang mga pangalan sa storage at walang mga subfolder, kaya isama sa pangalan mismo ang anumang pagpapangkat, gaya ng `slot1-progress.bin`.
 
@@ -64,13 +64,13 @@ Pangalan ang ginagamit upang tukuyin ang file, at ginagawang pangalan ng file sa
 | Hanggang 100 character lamang ang pangalan | Pinuputol ang mas mahahabang pangalan sa 101 character, at kapag may file nang 101 character ang pangalan, naglalabas ng exception ang `GetFiles`. |
 | Case sensitive ang mga pangalan | Magkaibang file ang `Save.bin` at `save.bin`. |
 
-## Pagbasa ng sariling mga file ng manlalaro
+## Pagbasa ng sariling mga file ng manlalaro [#reading-the-players-own-files]
 
 Kapag pinayagan ang `FileStorageReadRawFiles` (Read User Files sa prompt), nahahanap din ng `ReadFile` ang mga file na kinopya ng manlalaro sa folder na `LocalStorage` ng world gamit ang pangalan ng file, at ibinabalik ang mga ito ayon sa pagkakasulat sa disk. Hindi kabilang ang mga ito sa quota. Sa ganitong paraan makapaglo-load ang world ng content mula sa manlalaro, gaya ng mga ROM para sa emulator. Kung may naka-save na file na kapangalan, iyon ang unang ginagamit sa halip na file ng manlalaro.
 
 Inililista ng `GetFiles` ang mga file ng manlalaro kahit hindi pinayagan ang Read User Files. Kailangan lamang ang pahintulot upang basahin ang mga ito. Nakasaad sa prompt na hindi mababago ng world ang mga file na ito, ngunit sa kasalukuyang build ng laro, kapag pinayagan ang Read User Files, binubura ng `DeleteFile` ang file ng manlalaro kung pangalan nito ang ginamit, kaya huwag itong galawin. Nagse-save ang `RenameFile` ng kopya sa bagong pangalan, saka naglalabas ng exception at iniiwan ang file ng manlalaro. Lumilikha ang `WriteFile` sa parehong pangalan ng naka-save na file na magtatago sa file ng manlalaro mula noon.
 
-## Mga pagkakaiba sa kasalukuyang build ng laro
+## Mga pagkakaiba sa kasalukuyang build ng laro [#differences-in-the-current-game-build]
 
 Mas luma ang code ng storage sa public-scripting build 27800895 kaysa sa kopya sa CCK 4.0.3-Preview.2-WASM, at ang kopya ng CCK ang ginagamit sa test mode ng Unity editor. Maaaring mabigo sa laro ang script na maayos namang nakapag-save sa editor, kaya sundin ang kolum para sa laro.
 
@@ -95,13 +95,13 @@ Mas luma ang code ng storage sa public-scripting build 27800895 kaysa sa kopya s
 
 Hangga't wala pa sa build ng laro ang mas bagong code, hingin ang `FileStorageReadRawFiles` kasama ng `FileStorageApiAllowed`, gumamit ng maiikling pangalan na ASCII lamang, tawagin ang `FileExists` bago ang `ReadFile`, `GetFileSize` o `DeleteFile` (nalilikha rin sa isang tawag sa `FileExists` ang folder na kailangan ng `GetTotalSize`), suriin ang parehong flag bago gumawa ng file, at muling isulat ang buong file gamit ang `WriteFile(name, bytes)` sa halip na baguhin ang isang bahagi sa offset. Para magdagdag sa dulo, gumawa ng file gamit ang `WriteFile(name, bytes)` at gamitin lamang ang `WriteFile(name, bytes, GetFileSize(name))` kapag mayroon nang file. Gumagana ito sa build ng laro dahil sa anumang offset na higit sa 0, sa dulo idinaragdag ang data.
 
-## Ligtas na pag-save
+## Ligtas na pag-save [#saving-safely]
 
 Kapag buong file ang isinusulat, sa pansamantalang file muna napupunta ang data at iyon ang ipinapalit sa luma. Sa kasalukuyang build ng laro, binubura muna ang lumang file at natutuloy ang pagpapalit kahit nabigo ang pagsulat bago matapos (halimbawa, kung puno na ang disk), kaya maaaring maiwan ang file na kulang ang laman. Walang problema kung nabigo lamang ang pagsusuri sa quota dahil naglalabas ito ng exception bago may mabago. Kung mahalagang hindi mawala ang naka-save na data, magtabi ng dalawang kopya at salit-salitang sulatan ang mga ito tulad sa halimbawa sa ibaba. Maglagay rin ng numero ng bersiyon sa data upang matukoy kung sira o luma na ang file.
 
 Tinatakpan ng laro ang tunay na anyo ng bawat file gamit ang random na key na nakasulat sa mismong file. Tinatawag itong encrypted sa prompt, ngunit sapat lamang ito upang hindi agad makita ang laman. Maaaring basahin o baguhin ng sinuman ang sariling naka-save na data. Huwag maglagay ng lihim na data sa storage at suriin ang bawat value na nilo-load, dahil maaaring binago ito ng manlalaro.
 
-## Halimbawa
+## Halimbawa [#example]
 
 May dalawang save slot ang script ng world na ito. Salitan itong nagsusulat sa mga slot at nilo-load ang pinakabagong slot na nababasa nang walang problema. Tawagin ang `Save` mula sa button o sa sariling code pagkatapos ng pagbabago.
 
@@ -221,7 +221,7 @@ public partial class TwoSlotSave : WasmBehaviour
 
 Madaling pagsama-samahin ang mga byte gamit ang [BufferWriter at BufferReader](api/buffer-reader-writer.md), tulad sa halimbawang ito. Nagse-save ng text ang halimbawang [Notepad na may storage ng file](examples/05-file-storage-notepad.md), at nasa [Mga pahintulot sa world](world-permissions.md#complete-example) ang halimbawa ng pag-save ng mga setting na gumagana pa rin kapag tinanggihan ng manlalaro ang pahintulot para sa storage.
 
-## Lokasyon ng mga file
+## Lokasyon ng mga file [#where-the-files-are]
 
 May sariling folder ang bawat world, kaya hiwalay ang quota at mga pangalan ng file ng bawat isa.
 
@@ -232,6 +232,6 @@ May sariling folder ang bawat world, kaya hiwalay ang quota at mga pangalan ng f
 
 Binubuksan ito ng button na Open Storage Folder sa pahina ng mga pahintulot ng world. Nakapangalan ang mga naka-save na file bilang `<hash>.wasmdata`, kaya hindi matutukoy ang bawat isa sa pangalan lamang. Nananatili naman ang sariling pangalan ng file na inilagay ng manlalaro. Gumagamit ang Build & Test session ng sariling world ID na hiwalay sa na-publish na world. Para magsimula muli sa testing nang walang naka-save na data, umalis sa world, burahin ang folder na `LocalStorage` at i-load muli ang world. Burahin din ang katabing `WasmPermissions.json` upang lumabas muli ang prompt para sa pahintulot.
 
-## Mga kaugnay na pahina
+## Mga kaugnay na pahina [#related]
 
 Tinalakay sa [Mga pahintulot sa world](world-permissions.md) ang paghingi ng pahintulot para sa storage at ang quota. Nasa [Mga limitasyon](limits.md) ang talaan ng lahat ng limitasyon, at ipinapaliwanag sa [Mga Pahintulot at Pagkontrol sa Access](permissions.md) kung ano ang puwedeng gamitin o baguhin ng script sa labas ng storage.

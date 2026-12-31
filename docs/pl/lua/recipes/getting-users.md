@@ -7,7 +7,7 @@ sourceHash: "b7816a666406"
 
 Globalny obiekt `PlayerAPI` udostępnia wszystkie operacje potrzebne do wyszukiwania graczy. Poniższe fragmenty kodu przedstawiają typowe zastosowania, a pełny wykaz składowych zawiera strona [PlayerAPI](../api/player-api).
 
-## Liczba graczy
+## Liczba graczy [#player-count]
 
 ```lua
 -- Includes the local player
@@ -16,7 +16,7 @@ local count = PlayerAPI.PlayerCount
 local count2 = #PlayerAPI.AllPlayers
 ```
 
-## Wszyscy gracze
+## Wszyscy gracze [#all-players]
 
 ```lua
 -- Everyone in the instance, including you
@@ -25,20 +25,20 @@ for _, player in ipairs(PlayerAPI.AllPlayers) do
 end
 ```
 
-## Inni gracze
+## Inni gracze [#remote-players]
 
 ```lua
 -- Everyone except you
 local others = PlayerAPI.RemotePlayers
 ```
 
-## Lokalny gracz
+## Lokalny gracz [#local-player]
 
 ```lua
 local me = PlayerAPI.LocalPlayer
 ```
 
-## Najbliższy gracz
+## Najbliższy gracz [#closest-player]
 
 ```lua
 -- Can return the local player if they are closest. If nobody is within about 3 km
@@ -46,7 +46,7 @@ local me = PlayerAPI.LocalPlayer
 local closest = PlayerAPI.GetClosestPlayer(transform.position)
 ```
 
-## Zachowywanie referencji do graczy
+## Zachowywanie referencji do graczy [#keeping-players-for-later]
 
 Listy zmieniają się, gdy gracze dołączają do instancji lub ją opuszczają. Aby śledzić konkretnego gracza, zapisz jego `UserID`, ponieważ nazwa użytkownika może się zmienić, i wyszukaj go za pomocą `PlayerAPI.FindPlayerByUserId`. Tak jak pozostałe metody wyszukiwania, zwraca ona pusty obiekt gracza zamiast `nil`, jeśli nikt nie pasuje do kryterium. Z kolei zachowany obiekt gracza, który opuścił instancję, w porównaniu jest równy `nil`, więc sprawdzaj wynik za pomocą `IsValid` zamiast `~= nil`.
 

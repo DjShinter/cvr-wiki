@@ -8,7 +8,7 @@ sourceHash: "199b1896ca82"
 
 O funcionamento básico do UdonChat pode ser adaptado diretamente para o CVR WASM: ler um `InputField`, enviar uma mensagem de chat a todos e exibi-la no log. Como os scripts WASM podem chamar métodos uns dos outros diretamente, a adaptação substitui o barramento UdonStringEvent do pacote (`EventReceiver.SendEvent(name, payload)`) por uma referência e uma chamada de método. O sistema de teclado do mundo ficou de fora, pois o CVR oferece entrada de texto nativa e adaptar 13 scripts de monitoramento de teclas seria desnecessário.
 
-## Escopo da adaptação
+## Escopo da adaptação [#what-ports-and-what-doesnt]
 
 | Script do UdonChat | Estado da adaptação |
 | --- | --- |
@@ -19,9 +19,9 @@ O funcionamento básico do UdonChat pode ser adaptado diretamente para o CVR WAS
 | `InWorldKeyboardManager` + 12 scripts de teclado | Não adaptados, use o teclado nativo |
 | `PlayerTracker`, `GenericButton*`, `KeyEventListener` | Não adaptados, fazem parte da lógica da interface específica do teclado |
 
-## Estratégia de adaptação
+## Estratégia de adaptação [#port-strategy]
 
-### Chamadas diretas no lugar do disparo de eventos por strings do EventReceiver
+### Chamadas diretas no lugar do disparo de eventos por strings do EventReceiver [#from-eventreceiver-string-dispatch-to-direct-calls]
 
 Como o UdonSharp não oferece suporte genérico a ponteiros de função ou delegates para chamadas entre comportamentos, o UdonChat usa strings com os nomes dos eventos para dispará-los.
 
@@ -45,15 +45,15 @@ Networking.SendMessage(writer, null, SendType.Reliable, loopback: true);
 receiver.Handle(sender.GetUsername(), text);
 ```
 
-### Rede
+### Rede [#networking]
 
 O envio a todos é feito por uma chamada explícita a `Networking.SendMessage` com `loopback: true`, de modo que o remetente também receba a própria mensagem e a exiba no log. A mensagem contém `[byte tag, string text]`. O método `BufferWriter.Write(string)` acrescenta o sinalizador de valor nulo e o prefixo de comprimento, e `BufferReader.Read(out string)` os interpreta na leitura. O nome do autor vem do argumento `sender` do callback de recebimento, portanto não depende dos dados enviados e ninguém pode publicar com o nome de outra pessoa. Os destinatários também limitam o texto a `maxMessageLength`.
 
-### Filtro de palavras impróprias
+### Filtro de palavras impróprias [#bad-word-filter]
 
 A adaptação mantém o filtro. O script normaliza substituições comuns de letras por números no leet (`1→i`, `3→e` etc.), converte o texto em minúsculas e verifica cada palavra bloqueada com `IndexOf(..., OrdinalIgnoreCase)`. Todo esse processo ocorre no cliente do remetente antes do envio a todos.
 
-## Configuração dos componentes
+## Configuração dos componentes [#wiring]
 
 1. Crie um Canvas com um `InputField` no espaço do mundo para digitar, um `Text` para exibir o log e um `Button` para enviar mensagens.
 2. Adicione `ChatController` ao lado do `InputField`. Vincule `input` ao `InputField`, `receiver` ao `ChatEventHandler` (veja abaixo) e configure o array `badWords` no Inspector.
@@ -61,10 +61,10 @@ A adaptação mantém o filtro. O script normaliza substituições comuns de let
 4. Adicione `ChatEventHandler` a um GameObject irmão e vincule seu campo `logger` a um `UdonChatLog`.
 5. Vincule o campo `output` de `UdonChatLog` ao `Text` do log.
 
-## Teste
+## Teste [#test-it]
 
 O chat é um script de mundo. Envie o mundo e entre na mesma instância com dois clientes. Digite uma mensagem em um deles e pressione o botão de envio. A mensagem aparece no log de ambos os clientes com o nome de usuário do remetente. Experimente uma palavra de `badWords` e confirme que a mensagem nunca chega ao outro cliente.
 
-## Código-fonte
+## Código-fonte [#source]
 
 A adaptação está nos arquivos [`examples/ports/UdonChat/ChatController.cs`](/assets/examples/ports/UdonChat/ChatController.cs), [`examples/ports/UdonChat/ChatEventHandler.cs`](/assets/examples/ports/UdonChat/ChatEventHandler.cs) e [`examples/ports/UdonChat/UdonChatLog.cs`](/assets/examples/ports/UdonChat/UdonChatLog.cs).

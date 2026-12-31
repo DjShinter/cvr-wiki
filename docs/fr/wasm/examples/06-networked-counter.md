@@ -8,11 +8,11 @@ sourceHash: "23ef4113ad82"
 
 Cette variante du compteur de clics partage sa valeur avec tous les joueurs de l’instance. Un seul joueur fait autorité. Son client modifie `count` et diffuse la valeur à tous les autres clients, qui appliquent les mises à jour reçues de celui-ci. L’exemple utilise `Networking.SendMessage`, `Networking.OnReceiveMessage`, `BufferWriter` et `BufferReader` et prévoit un transfert d’autorité lorsque ce joueur quitte l’instance. Il est conçu pour un monde.
 
-## Configuration de la scène
+## Configuration de la scène [#scene-setup]
 
 Reprenez la configuration de la scène de l’exemple [02. Compteur de clics](02-click-counter.md), avec un composant Canvas dans le repère du monde, un ou deux composants Button et un composant `TextMeshProUGUI` pour l’affichage. Ajoutez cependant le composant `NetworkedCounter` à la place de `ClickCounter`. Faites glisser le libellé dans le champ `Display` et reliez les boutons à `OnClicked` et `OnResetClicked`.
 
-## Code
+## Code [#code]
 
 Ce script est destiné aux mondes. Il fonctionne aussi dans un prop.
 
@@ -125,7 +125,7 @@ public partial class NetworkedCounter : WasmBehaviour
 
 Le script est aussi disponible au téléchargement à l’adresse [/assets/examples/06_NetworkedCounter.cs](/assets/examples/06_NetworkedCounter.cs).
 
-## Attribution de l’autorité
+## Attribution de l’autorité [#the-authority-pattern]
 
 Deux problèmes classiques se rencontrent dans les scripts réseau. Si tous les clients modifient l’état partagé, des conflits apparaissent et les valeurs divergent d’un client à l’autre. Des clients qui ne font pas autorité peuvent aussi envoyer des mises à jour que les autres acceptent.
 
@@ -138,7 +138,7 @@ Quatre parties du code reposent sur cette attribution.
 3. Les nouveaux arrivants reçoivent la valeur. `OnPlayerJoined` s’exécute sur tous les clients lorsqu’un joueur rejoint l’instance, y compris sur le client de ce joueur. Le client qui fait autorité envoie la valeur actuelle du compteur pour que le nouvel arrivant puisse la récupérer.
 4. Le transfert d’autorité entraîne une resynchronisation. `OnPlayerLeft` appelle `IsAuthority(player)` avec le joueur qui quitte l’instance comme argument `ignore`, car ce joueur peut encore apparaître dans la liste pendant le traitement de l’événement. Le client qui prend le relais envoie aussitôt sa valeur du compteur pour que tous les clients adoptent cette valeur.
 
-## Sérialisation du message
+## Sérialisation du message [#packing-the-message]
 
 Le message contient un octet servant de marqueur, suivi de la valeur du compteur.
 
@@ -150,19 +150,19 @@ Le message contient un octet servant de marqueur, suivi de la valeur du compteur
 
 L’octet servant de marqueur permet de faire évoluer le protocole sans perturber le code existant. Les messages ajoutés par la suite peuvent utiliser les marqueurs `MSG_RESET = 2`, `MSG_SNAPSHOT = 3`, etc. La méthode de traitement ignore les marqueurs inconnus.
 
-## Choix du mode de livraison
+## Choix du mode de livraison [#choosing-a-send-type]
 
 Les clics sont des événements ponctuels. Le script utilise donc `SendType.Reliable` pour que chaque client reçoive toutes les mises à jour dans l’ordre. En l’absence de cet argument, `SendMessage` utilise `SendType.Unreliable`. Pour un flux continu, comme une position transmise à chaque image, utilisez `Unreliable` ou `UnreliableSequenced`.
 
-## Limites
+## Limites [#limits]
 
 Tous les scripts d’un monde, ou d’une même copie de prop apparue en jeu, partagent un budget d’envoi d’environ 8 Kio par seconde, avec des pointes jusqu’à 32 Kio. Tout message de plus de 8 113 octets est ignoré sans erreur. L’expéditeur ne reçoit son propre message que si l’argument `loopback: true` est passé. La page [Réseau](../networking.md) indique les limites et les règles de désignation des destinataires.
 
-## Compatibilité
+## Compatibilité [#where-it-works]
 
 Les mondes et les props peuvent utiliser `Networking`. Dans un prop, chaque copie d’un même prop apparu en jeu communique avec les autres copies. Dans un avatar, les messages du joueur qui le porte ne parviennent jamais aux autres joueurs dans la version actuelle du jeu ([Exemples pour les avatars](avatar/index.md)).
 
-## Test en jeu
+## Test en jeu [#test-it]
 
 Build & Test charge le monde uniquement sur le client local. Envoyez donc le monde au service et rejoignez la même instance depuis deux clients (avec un autre joueur ou un deuxième compte).
 
@@ -172,7 +172,7 @@ Build & Test charge le monde uniquement sur le client local. Envoyez donc le mon
 
 Si les libellés affichent des valeurs différentes, recherchez dans le journal du jeu de chaque client ([Journaux du jeu](/logs/)) les exceptions dans `HandleMessage`.
 
-## Extensions de l’exemple
+## Extensions de l’exemple [#extending-it]
 
 Les compteurs individuels ne nécessitent aucune autorité commune. Utilisez un `Dictionary<short, int>` dont les clés proviennent de `Player.GetNetworkId()` et faites envoyer à chaque joueur sa propre valeur.
 

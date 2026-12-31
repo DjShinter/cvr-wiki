@@ -9,7 +9,7 @@ CVR Camera Helper mahdollistaa kameran renderöinnin korvaavalla varjostimella j
 
 <Badge text="Sallittu avatareissa, propeissa ja maailmoissa" variant="success" />
 
-## Kentät
+## Kentät [#fields]
 
 | Kenttä | Tyyppi | Oletus | Kuvaus |
 |------------------------|----------------|---------|-------------|
@@ -18,13 +18,13 @@ CVR Camera Helper mahdollistaa kameran renderöinnin korvaavalla varjostimella j
 | `replacementShaders` | `List<Shader>` | tyhjä | Varjostimet, joihin voi vaihtaa kentän `selectedShader` avulla. |
 | `selectedShader` | `int` | `-1` | Indeksi listassa `replacementShaders`. Arvolla `-1` kamera palaa käyttämään omia varjostimiaan. |
 
-## Metodit
+## Metodit [#methods]
 
 | Metodi | Kuvaus |
 |-------------------------------------------|-------------|
 | `TakeScreenshot()` | Tallentaa kameran renderöimän näkymän kuvaksi samalla tavalla kuin pelin oma kamera ja näyttää HUD-näytössä ilmoituksen "Taking screenshot". |
 
-## Toiminta
+## Toiminta [#behaviour]
 
 Metodia `TakeScreenshot()` voi kutsua Unity-tapahtumista, saman GameObjectin Animator-komponentin toistaman animaatioleikkeen tapahtumasta funktionimellä `TakeScreenshot` ja skriptausta tukevassa peliversiossa saman sisällön Lua-skriptistä. Kuva tallentuu vain, jos `cam` on asetettu ja kameralla on `targetTexture`, edellisestä kuvasta on kulunut vähintään sekunti ja paikallinen pelaaja pitää kädessään [CVR Pickup Object](cvr-pickup-object) -esinettä, jonka komponentti on samassa GameObjectissa tai sen yläobjektissa. CVR Camera Helper etsii esineen kerran käynnistyessään.
 
@@ -38,6 +38,6 @@ Toiminnot eivät ole käytettävissä editorissa, joten testaa ne pelissä. Jos 
 
 Kuten kaikkien tekstuuriin renderöivien kameroiden kohdalla, peli estää myös tämän komponentin kameraa jäämästä pois käytöstä, kun sen GameObjectin aktiivisuutta vaihdetaan. Katso [Sisällön suodatus](/cck/content-filtering#cameras-that-render-to-a-texture).
 
-## Aiheesta lisää
+## Aiheesta lisää [#related]
 
 Katso [CVR Mirror](cvr-mirror), [CVR Skybox Manipulator](cvr-skybox-manipulator) ja [CVR Pickup Object](cvr-pickup-object).

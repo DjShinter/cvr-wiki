@@ -8,7 +8,7 @@ sourceHash: "34a4c0f9f1b7"
 
 Attributter avgjør hvilke feltverdier fra Inspector skriptet får i spillet, og hvilke metoder en knapp eller en annen UnityEvent kan kalle. CVR har de egne attributtene `[WasmSerialized]`, `[NonWasmSerialized]` og `[ExternallyVisible]` i navnerommet `WasmScripting`. Flere av Unitys attributter fungerer også, men noen vanlige attributter fører til byggefeil.
 
-## Felt som skriptet får verdier fra
+## Felt som skriptet får verdier fra [#which-fields-reach-your-script]
 
 CCK lagrer verdiene du angir i Inspector under bygging, og feltene har disse verdiene før `Awake` kjører. Disse feltene blir lagret:
 
@@ -30,7 +30,7 @@ CCK lagrer verdiene du angir i Inspector under bygging, og feltene har disse ver
 
 Kommentaren til `[WasmSerialized]` oppgir at `IList` og `IDictionary` lagres som standard. Gjeldende CCK lagrer felt av typen `List<T>`, men hopper over felt med en grensesnittype som `IList<T>`, og alle oppslagstabeller. Se [Serialisering](../serialization.md) for detaljer.
 
-## CVR-attributter
+## CVR-attributter [#cvr-attributes]
 
 | Attributt | Brukes på | Virkning |
 | --- | --- | --- |
@@ -38,7 +38,7 @@ Kommentaren til `[WasmSerialized]` oppgir at `IList` og `IDictionary` lagres som
 | `[NonWasmSerialized]` | Felt | Utelater et offentlig felt |
 | `[ExternallyVisible]` | Metode | Lar en UnityEvent, for eksempel en knapps `onClick`, kalle metoden ved navn |
 
-### `[WasmSerialized]` på en klasse
+### `[WasmSerialized]` på en klasse [#wasmserialized-on-a-class]
 
 En klasse du bruker som felttype, må være merket med `[WasmSerialized]` eller `[Serializable]` og deklarert som `partial`, fordi CCK legger koden for lagring til i selve klassen. Uten `partial` kaster CCK et `InvalidCastException` under bygging hvis feltet har en verdi, og Unity fyller inn hvert `[Serializable]`-felt som vises i Inspector. Legg til `[Serializable]` hvis du vil redigere verdiene i Inspector, siden Unity bare viser `[Serializable]`-klasser der.
 
@@ -78,17 +78,17 @@ public partial class Track : WasmBehaviour
 }
 ```
 
-### `[ExternallyVisible]`
+### `[ExternallyVisible]` [#externallyvisible]
 
 Alle metoder som en UnityEvent kaller, trenger attributtet. Det gjelder lagrede UnityEvent-lyttere på `Button.onClick`, `Toggle.onValueChanged`, `Slider.onValueChanged` og de andre UnityEvent-hendelsene i innholdet. Under bygging kobler CCK om lytteren slik at den kaller metoden ved navn, uansett om metoden har attributtet. Spillet finner imidlertid bare metoder med attributtet ved navneoppslag. Uten attributtet kan knappen se riktig koblet ut i Inspector, men ingenting skjer når du trykker på den, og du får ingen feilmelding. [Omkobling av Unity-hendelser](../unity-events-rewiring.md) viser hvilke argumenttyper metoden kan ta imot.
 
 Du trenger ikke attributtet for Unity-meldinger (`Start`, `Update`, `OnTriggerEnter` og lignende), CVR-hendelser (`OnPlayerJoined`, `OnInputReady` og lignende), delegater du abonnerer på, som `Networking.OnReceiveMessage`, eller kall mellom dine egne skriptkomponenter.
 
-### `[WasmRuntimeInitializeOnLoadMethod]`
+### `[WasmRuntimeInitializeOnLoadMethod]` [#wasmruntimeinitializeonloadmethod]
 
 CCKs API for Unity deklarerer attributtet som en plassholder. Ingen kode leser det, og API-et som brukes under bygging, mangler det. Et skript som bruker attributtet, får derfor byggefeilen CS0246.
 
-## Unity-attributter
+## Unity-attributter [#unity-attributes]
 
 | Attributt | I et WASM-skript |
 | --- | --- |
@@ -103,6 +103,6 @@ CCKs API for Unity deklarerer attributtet som en plassholder. Ingen kode leser d
 
 Hvis én skriptkomponent må kjøre før en annen, bør den første kalle den andre direkte. La for eksempel `Update` i den ene skriptkomponenten kalle en metode i den andre.
 
-## Relaterte sider
+## Relaterte sider [#related]
 
 [Serialisering](../serialization.md) beskriver hva som lagres og når, [Omkobling av Unity-hendelser](../unity-events-rewiring.md) forklarer hvorfor `[ExternallyVisible]` er påkrevd, og [Skriptskriving](../authoring.md) viser hvor attributtene hører hjemme i arbeidsflyten.

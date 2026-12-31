@@ -11,14 +11,14 @@ Skriptet må kjøres som verdensskript. Oppretting av mesher og bruk av `Mesh` e
 
 Bevegelsen er bare ment som en demonstrasjon. Det er ressurskrevende å oppdatere en mesh i oppdateringsløkken. I en verden som skal brukes i praksis, bør du generere meshene én gang og la dem være statiske.
 
-## Oppsett
+## Oppsett [#setup]
 
 1. Opprett et tomt GameObject i verdenen, og legg til en `MeshFilter`, en `MeshRenderer` med et valgfritt materiale og en `MeshCollider`.
 2. Legg til en `CVR Lua ClientBehaviour` på objektet.
 3. Legg til `meshFilter` og `meshCollider` under Bound Objects. Dra inn GameObject-et og bruk C-knappen til å velge henholdsvis Mesh Filter og Mesh Collider, siden skriptet trenger selve komponentene. Hvis du vil binde GameObject-er, endre koden slik at den kaller `GetComponent` på dem.
 4. Opprett et CVR Lua Script med koden nedenfor, og dra det til Script Asset.
 
-## Kode
+## Kode [#code]
 
 ```lua
 
@@ -196,7 +196,7 @@ end
 
 ```
 
-## Virkemåte
+## Virkemåte [#how-it-works]
 
 `UnityEngine.Mesh()` oppretter en tom mesh som tilhører verdenen og fjernes når verdenen lastes ut. En mesh består av en liste med verteksposisjoner, en liste med trekanter som viser til posisjonene med indekser (tre indekser per trekant, med telling fra `0` selv om Lua-tabeller begynner på `1`), og eventuelle normaler. Hver side får fire egne vertekser, slik at normalene kan peke rett ut fra siden. Derfor trenger kuben 24 vertekser i stedet for 8.
 
@@ -206,6 +206,6 @@ En Mesh Collider registrerer ikke endringer i meshen automatisk. Skriptet deakti
 
 Hvis ett av de bundne objektene mangler, stopper `Script.Destroy` skriptet før det feiler på den første `nil`-verdien, og fjerner komponenten, slik at skriptet forsvinner fra Lua-konsollen. Meldingen (`No MeshCollider component found!` eller `No MeshFilter component found!`) vises som en feil i `Player.log` etter skriptets `[Lua]`-prefiks.
 
-## Testing
+## Testing [#test-it]
 
 Bygg verdenen. Objektet viser en kube som bølger opp og ned på tvers av bredden, og du kolliderer med formen kuben har til enhver tid. Lua-konsollen i hovedmenyen viser `Cube Mesh created and Wobble initialized successfully! Vertice Count: 24`. Hvis skriptet mangler helt i Lua-konsollen, se etter en av de to meldingene ovenfor i `Player.log`.

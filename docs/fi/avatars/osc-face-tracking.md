@@ -8,17 +8,17 @@ sourceHash: "02034ee2f5f5"
 
 Tietokoneen kasvonseurantasovellukset voivat ohjata avatarin kasvoja OSC:n kautta joko yksittäisillä liukuluvuilla osoitteessa `/avatar/parameters/<Name>` tai yhdellä 102 tavun binäärilohkolla osoitteessa `/tracking/face/v1`. Peli lukee kumpaakin muotoa, kun kasvonseurantamoduuliksi on valittu OSC. Ilmeet näkyvät avatarissa [CVR Face Tracking](/cck/components/cvr-face-tracking) -komponenttien kautta. Tällä sivulla luetellaan parametrinimet ja tavujärjestys. Portit ja muut OSC-toiminnot kuvataan sivulla [OSC](/avatars/osc/).
 
-## Käyttöönotto
+## Käyttöönotto [#turning-it-on]
 
 Valitse OSC kohdissa Settings > Implementation > Face tracking > Eye Tracking Module ja Mouth Tracking Module. Moduulit voi valita toisistaan riippumatta. Myös OSC:n on oltava käytössä (katso [OSC](/avatars/osc/)). OSC-moduuli ilmoittaa seurantatietoa vain palvelimen ollessa käynnissä. Kun viimeisen tunnistetun arvon saapumisesta on kulunut 5 sekuntia, moduuli lakkaa ilmoittamasta seurantatietoa, kunnes uutta tietoa saapuu. [Parametrivirtojen](/avatars/parameter-streams/) tyypit Local Player Eye Tracking ja Local Player Mouth Tracking lukevat samaa tilaa.
 
-## Liukulukujen välitys Animatoriin ja kasvonseurantaan
+## Liukulukujen välitys Animatoriin ja kasvonseurantaan [#floats-feed-the-animator-and-face-tracking]
 
 Jokainen osoitteeseen `/avatar/parameters/<Name>` lähetetty liukuluku vaikuttaa kahdella tavalla. Arvo kirjoitetaan täsmälleen samannimiseen Animator-parametriin, jos avatarille on määritetty sellainen, aivan kuten muissakin OSC:n parametrikirjoituksissa. Arvo välitetään lisäksi aktiivisille kasvonseurannan OSC-moduuleille, jotka tunnistavat parametrin nimen viimeisen `/`-merkin jälkeisestä osasta. Sekä `/avatar/parameters/EyeLidRight` että `/avatar/parameters/v2/EyeLidRight` ohjaavat siis kasvonseurannan arvoa `EyeLidRight` riippumatta siitä, onko Animatorissa määritetty kumpaakaan nimeä.
 
 Animatorissa ratkaisee koko nimi. `v2/EyeLidRight` kirjoittaa vain parametriin, jonka nimi on täsmälleen `v2/EyeLidRight`. Etuliitteelliset nimet eivät näin ollen mene sekaisin avatarin omien etuliitteettömien parametrien kanssa. Kokonaisluvut, totuusarvot ja argumentittomat viestit kirjoittavat vain Animator-parametriin. Kasvonseuranta hyväksyy ainoastaan liukulukuja.
 
-## Silmien ja kulmakarvojen parametrit
+## Silmien ja kulmakarvojen parametrit [#eye-and-brow-parameters]
 
 Silmänseurannan OSC-moduuli tunnistaa seuraavat nimet:
 
@@ -35,7 +35,7 @@ Silmänseurannan OSC-moduuli tunnistaa seuraavat nimet:
 
 `PupilDiameterRight` ja `PupilDiameterLeft` korvaavat aiempien peliversioiden yhteisen parametrin `PupilDilation`. Moduuli määrittää vaihteluvälin toimintansa aikana, joten ensimmäiset arvot käynnistyksen jälkeen voivat vaikuttaa mustuaisen kokoon epätasaisesti.
 
-## Suu, leuka ja kieli (Unified Expressions)
+## Suu, leuka ja kieli (Unified Expressions) [#mouth-jaw-and-tongue-unified-expressions]
 
 Suunseurannan OSC-moduulissa jokainen Unified Expressions v2 -nimi vastaa yhtä suun ilmettä. Moduuli tunnistaa seuraavat nimet:
 
@@ -72,7 +72,7 @@ NeckFlexRight        NeckFlexLeft
 
 `SoftPalateClose`, `ThroatSwallow`, `NeckFlexRight` ja `NeckFlexLeft` ovat nykyisen peliversion uusia parametreja.
 
-### Suun etumerkilliset parametrit
+### Suun etumerkilliset parametrit [#signed-mouth-parameters]
 
 Osa parametreista välittää yhden etumerkillisen liukuluvun. Moduuli jakaa nämä arvot kahden ilmeen kesken etumerkin perusteella.
 
@@ -91,13 +91,13 @@ Osa parametreista välittää yhden etumerkillisen liukuluvun. Moduuli jakaa nä
 
 Jos avatarille on määritetty jokin näistä nimistä, sen Animator-parametriin välitetään edelleen alkuperäinen etumerkillinen liukuluku. Jako tehdään vain kasvonseurannassa.
 
-## OSCQuery
+## OSCQuery [#oscquery]
 
 OSCQuery luettelee kaikki avatarille määritetyt parametrit osoitteen `/avatar/parameters/` alla. Silmänseurannan OSC-moduulin ollessa käynnissä luettelossa ovat myös `v2/EyeLeftX`, `v2/EyeLeftY`, `v2/EyeRightX`, `v2/EyeRightY`, `v2/EyeLidRight` ja `v2/EyeLidLeft`. Jos avatarilla on CVR Face Tracking -komponentti, luetteloon lisätään muutkin `v2/`-alkuiset silmäparametrit (`v2/EyeSquintRight`, `v2/PupilDiameterRight` ja niin edelleen) silmänseurannan OSC-moduulin ollessa käynnissä sekä kaikki `v2/`-alkuiset suun parametrit suunseurannan OSC-moduulin ollessa käynnissä. Nimi jätetään pois, jos jokin avatarin omista parametreista päättyy siihen. OSCQuerya tukeva sovellus löytää näin kanavan jokaiselle ilmeelle, vaikka avatarille ei olisi määritetty vastaavia parametreja.
 
 OSCQuery luettelee myös osoitteen `/avatar/avatarfullfacetracking`. Sen vain luettavissa oleva totuusarvo on tosi, kun avatarilla on CVR Face Tracking -komponentti, minkään synkronoitavan parametrin nimi ei ala merkkijonolla `v2/` eikä sisällä merkkijonoa `/v2/` ja silmän- tai suunseurannan OSC-moduuli on käynnissä. Lähettävä sovellus voi lukea lipun (peli lähettää sen myös jokaisen avatarin vaihdon jälkeen) ja valita sen perusteella kasvonseurannan binäärilohkon tai kanavan `/avatar/parameters/`.
 
-## Kasvonseurannan binäärilohko
+## Kasvonseurannan binäärilohko [#face-blob]
 
 Peli vastaanottaa kasvonseurantatietoa myös yhtenä OSC-viestinä osoitteessa `/tracking/face/v1`. Viestin ainoa argumentti on täsmälleen 102 tavun binäärilohko, jossa jokaista Unified Expressions -ilmettä vastaa yksi tavu. Arvot väliltä `0` ... `255` muunnetaan välille `0` ... `1`. Silmänseurannan OSC-moduuli lukee ensimmäiset 26 tavua ja suunseurannan OSC-moduuli loput 76 tavua. Peli ohittaa muunpituiset lohkot ja viestit, joissa on useampi kuin yksi argumentti. Jos saman ruudun aikana saapuu useita lohkoja, käytetään vain uusinta. Katsesuunta lasketaan kummankin silmän neljästä katsesuunnan ilmeestä.
 
@@ -115,6 +115,6 @@ Peli vastaanottaa kasvonseurantatietoa myös yhtenä OSC-viestinä osoitteessa `
 | `66` ... `85` | MouthUpperRight, MouthUpperLeft, MouthLowerRight, MouthLowerLeft, MouthCornerPullRight, MouthCornerPullLeft, MouthCornerSlantRight, MouthCornerSlantLeft, MouthFrownRight, MouthFrownLeft, MouthStretchRight, MouthStretchLeft, MouthDimpleRight, MouthDimpleLeft, MouthRaiserUpper, MouthRaiserLower, MouthPressRight, MouthPressLeft, MouthTightenerRight, MouthTightenerLeft |
 | `86` ... `101` | TongueOut, TongueUp, TongueDown, TongueRight, TongueLeft, TongueRoll, TongueBendDown, TongueCurlUp, TongueSquish, TongueFlat, TongueTwistRight, TongueTwistLeft, SoftPalateClose, ThroatSwallow, NeckFlexRight, NeckFlexLeft |
 
-## Testaus
+## Testaus [#testing]
 
 Ota käyttöön Settings > Implementation > OSC > Enable Verbose Logging ja etsi pelin lokista rivi `[Receiving] Found handler and Queued action for /tracking/face/v1` tai vastaavat käytössä olevien parametrien osoitteet (katso [Testaus](/avatars/osc/#testing-your-setup) OSC-sivulla). Muut pelaajat näkevät avatarin kasvojen liikkeet vain ollessaan lähellä ja katsoessaan avataria. Katso [Skaalaus ja näkyvyysrajaus](/avatars/scaling-and-culling/#network-ik-interest).

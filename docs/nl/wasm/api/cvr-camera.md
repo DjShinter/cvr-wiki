@@ -8,7 +8,7 @@ sourceHash: "6cbf98fef009"
 
 Gebruik `UnityEngine.Camera.main` om vanuit het camerabeeld van de speler te richten of de kijkrichting uit te lezen. Plaats voor eigen camera's, bijvoorbeeld bij een beveiligingsmonitor of een spiegel, een `Camera` in de content en stuur die aan via de beschikbare API-elementen van Unity. De CCK toont in Unity ook de klasse `CVR.CVRCamera` met `PlayerCamera` en `PortableCamera`, maar de build van een script dat deze klasse gebruikt mislukt.
 
-## Camerabeeld van de speler via Camera.main
+## Camerabeeld van de speler via Camera.main [#the-players-view-cameramain]
 
 `Camera.main` werkt in wereldscripts en propscripts en geeft de hoofdcamera van het spel terug, waar de speler doorheen kijkt. Het spel gebruikt die camera ook als oorsprong voor de stralen die het vanuit het scherm uitzet. Elke client krijgt de camera van zijn eigen speler, waardoor elke kopie van een prop de kijkrichting van de speler op die computer volgt. In avatarscripts leidt de aanroep tot een uitzondering, net als elke aanroep met een toegangscontrole in de huidige spelbuild.
 
@@ -47,13 +47,13 @@ Elke client verplaatst de prop naar een punt voor de eigen speler, waardoor elke
 
 De kijkrichting van een speler is ook op te vragen via `Player.GetViewPoint()`. Dat kijkpunt volgt de bone van het hoofd van de avatar in plaats van de camera en werkt ook voor andere spelers. Gebruik bij voorkeur `Camera.main` wanneer de richting met het richtkruis in desktopmodus moet overeenkomen, en het kijkpunt voor andere spelers (zie [AvatarPoint](cvr-bindings.md#avatarpoint) en de [Handleiding voor propscripts](../prop-scripting.md)).
 
-## Camera’s in eigen content
+## Camera’s in eigen content [#cameras-in-your-own-content]
 
 Een `Camera` in de eigen wereld of prop behoort tot de eigen content. Een script kan dus de instellingen Clipping Planes, Culling Mask, Clear Flags, Field of View en `targetTexture` aanpassen. Dat werkt ook in props. Alleen wereldscripts kunnen handmatig renderen: `Camera.Render`, `RenderWithShader`, `RenderToCubemap` en de methoden voor commandobuffers hebben in props geen effect (zie [API-elementen uitsluitend voor werelden](unity-surface.md#world-only-members)).
 
 Roep `LocalPlayer.SetHeadHiddenCamera(camera, true)` aan om het hoofd van de lokale avatar uit het beeld van zo'n camera te houden (zie [LocalPlayer](cvr-bindings.md#localplayer)). De camera moet tot de eigen content behoren en de aanroep werkt in wereldscripts en propscripts.
 
-## CVR.CVRCamera in de CCK
+## CVR.CVRCamera in de CCK [#cvrcvrcamera-in-the-cck]
 
 De versie van de API die de CCK in Unity aanbiedt, declareert de volgende typen. Daardoor verschijnen ze bij de automatische aanvulling in de editor:
 
@@ -90,6 +90,6 @@ public enum CVRCameraRenderingMode { Normal, FakeMultiPass, MockHMD }
 
 De API waarmee het script wordt gebouwd, CCK WASM-module 0.0.86, bevat geen van deze typen en het spel biedt er geen functionaliteit voor. Een script waarin ze voorkomen compileert in Unity, maar de build mislukt: `CVRCamera.PlayerCamera` geeft CS0103 (`The name 'CVRCamera' does not exist in the current context`), een variabele van een van deze typen geeft CS0246 en de volledige naam `CVR.CVRCamera` geeft CS0234. Gebruik `Camera.main` en camera's in eigen content.
 
-## Verwante onderwerpen
+## Verwante onderwerpen [#related]
 
 Zie [CVR-API](cvr-bindings.md), [Beschikbare UnityEngine-API](unity-surface.md) en [Niet beschikbaar](not-exposed.md).

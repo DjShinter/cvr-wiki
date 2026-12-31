@@ -11,7 +11,7 @@ Le composant CVR Snapping Point attire un objet tenu en main muni d’un composa
 
 Sur un avatar, le point est conservé uniquement dans la copie locale du joueur qui le porte. Ce joueur est donc le seul à pouvoir accrocher des objets saisissables aux points de son avatar, car les autres clients ne possèdent pas ces points.
 
-## Champs
+## Champs [#fields]
 
 | Nom | Type | Valeur par défaut | Description |
 | --- | --- | --- | --- |
@@ -22,7 +22,7 @@ Sur un avatar, le point est conservé uniquement dans la copie locale du joueur 
 
 Lorsque le point est sélectionné, l’éditeur représente le rayon par une sphère blanche en fil de fer avec les axes. Une sphère sombre, d’un rayon 1,25 fois supérieur, indique la limite à laquelle l’objet se décroche.
 
-## Accrochage d’un objet tenu en main
+## Accrochage d’un objet tenu en main [#snapping-a-held-pickup]
 
 Tant qu’un joueur tient un objet saisissable, le jeu recherche le point d’accrochage activé le plus proche qui correspond à l’une des références de l’objet et dont cette référence se trouve dans le rayon `distance`. Il déplace alors l’objet pour faire coïncider la référence avec le point. Seule la position change, l’objet conserve la rotation donnée par la main. L’objet reste accroché jusqu’à ce que le mouvement de la main éloigne la référence de plus de 1,25 fois `distance`.
 
@@ -32,12 +32,12 @@ Le client du joueur qui tient l’objet calcule l’accrochage et invoque seul l
 
 Le jeu lit le champ `type` du point une seule fois à son initialisation, toute modification ultérieure reste donc sans effet. En revanche, le champ `allowedType` d’une référence est lu à chaque saisie de l’objet, une modification prend donc effet à la saisie suivante. La désactivation du composant ou de son GameObject rend le point inutilisable jusqu’à sa réactivation.
 
-## Fixations
+## Fixations [#attachments]
 
 Un composant [CVR Attachment](cvr-attachment) configuré pour une fixation sur un point d’accrochage déclenche les mêmes événements. `onSnapped` se produit lors de sa fixation à un GameObject muni de ce composant, et `onReleased` lors de son détachement. La fixation choisit le point d’accrochage actif le plus proche selon sa propre liste de types et sa distance maximale de fixation, indépendamment de la valeur `distance` du point.
 
 Comme pour les autres événements du CCK, le jeu vérifie les appels associés à `onSnapped` et à `onReleased` au chargement du contenu. Il désactive ceux qui sont interdits ou qui ciblent des objets extérieurs à ce contenu (voir [Composants autorisés](/cck/allowed-components)).
 
-## Voir aussi
+## Voir aussi [#related]
 
 Les références d’accrochage se configurent sur le composant [CVR Pickup Object](cvr-pickup-object). Le fonctionnement des fixations est décrit sur la page [CVR Attachment](cvr-attachment).

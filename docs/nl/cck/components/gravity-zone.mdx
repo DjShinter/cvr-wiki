@@ -14,7 +14,7 @@ Op avatars werkt de component niet, omdat het spel die bij het laden verwijdert.
 
 Fysicaobjecten reageren alleen op Gravity Zones als ze een [Physics Influencer](physics-influencer) hebben waarop lokale zwaartekracht is ingeschakeld. Dit ontbreekt meestal wanneer een Rigidbody niet op een zone reageert.
 
-## Configuratie van de zone
+## Configuratie van de zone [#zone-configuration]
 
 | Naam | Type | Standaard | Beschrijving |
 |------|------|-----------|--------------|
@@ -24,7 +24,7 @@ Fysicaobjecten reageren alleen op Gravity Zones als ze een [Physics Influencer](
 | `gravityDirection` | `GravityDirection` | `DirectionY` | Alleen bij een balk. Voor alle andere vormen stelt de Inspector `TowardsCenter` in. De opties zijn `DirectionX` (1), `DirectionY` (2), `DirectionZ` (3) en `TowardsCenter` (4). |
 | `customZoneShapeMesh` | `Mesh` | geen | Alleen bij `Custom`. De mesh die de vorm van de zone bepaalt. |
 
-### Vormen
+### Vormen [#shapes]
 
 | `ZoneShape` | Gegenereerde triggercolliders |
 |-------------|-----------------------------|
@@ -41,11 +41,11 @@ De colliders bevinden zich op een gegenereerd onderliggend object met de naam `t
 
 Als bij `Custom` geen mesh is opgegeven, toont de Inspector de foutmelding "Custom Mesh cannot be null!". In het spel schrijft de zone `The Gravity Zone <name> has the zone shape set to Custom, but hasn't provided a Mesh. It will be destroyed.` naar het logbestand en verwijdert ze zichzelf. Een aparte `MeshCollider` toevoegen is overbodig. Het spel bouwt de convexe trigger uit `customZoneShapeMesh` op het gegenereerde onderliggende object `trigger`.
 
-### Richting van de zwaartekracht
+### Richting van de zwaartekracht [#which-way-is-down]
 
 `DirectionX`, `DirectionY` en `DirectionZ` trekken in de negatieve richting langs de lokale X-, Y- of Z-as van de zone. Draai de zone om de zwaartekracht te richten. Standaard wijst de kracht naar de lokale onderkant. Bij `TowardsCenter` hangt de richting af van de vorm. Een bol trekt naar zijn middelpunt, een capsule of cilinder naar het dichtstbijzijnde punt op de centrale as en een aangepaste mesh naar de positie van de zone zelf. Bij een balk kiest de zone uit de zes richtingen langs haar lokale assen de richting die vanaf de speler of het object het meest rechtstreeks naar het middelpunt wijst. De grens tussen deze richtingen volgt de diagonalen in het lokale coördinatenstelsel van de zone, ongeacht Size. Daardoor kan elk vlak alleen als vloer dienen als de drie waarden van Size gelijk zijn. Houd voor een uitgerekte balk Size op alle assen gelijk en schaal het GameObject. Bij de diagonalen gaat de ene richting geleidelijk over in de andere. Laat Center op nul staan bij een balk met TowardsCenter, omdat de kracht bij een verschuiving van het middelpunt juist van dat punt af kan wijzen.
 
-## Algemene instellingen
+## Algemene instellingen [#general-configuration]
 
 | Naam | Type | Standaard | Beschrijving |
 |------|------|-----------|--------------|
@@ -61,7 +61,7 @@ Als bij `Custom` geen mesh is opgegeven, toont de Inspector de foutmelding "Cust
 
 Bij `Relative` werkt de vermenigvuldigingsfactor op de basiszwaartekracht van de wereld. Voor spelers geldt de wereldinstelling voor zwaartekracht op spelers, voor objecten de instelling voor zwaartekracht op objecten (standaard 9,81). Het resultaat van andere zones speelt bij deze vermenigvuldiging nooit een rol.
 
-### Modi voor uitlijning van spelers
+### Modi voor uitlijning van spelers [#player-alignment-modes]
 
 | Waarde | Gedrag |
 |--------|--------|
@@ -72,14 +72,14 @@ Bij `Relative` werkt de vermenigvuldigingsfactor op de basiszwaartekracht van de
 
 Alleen in de stand `Auto` houdt het spel rekening met de eigen instelling van de speler. Bij elke andere stand toont de Inspector een waarschuwing, omdat geforceerde uitlijning bewegingsziekte kan veroorzaken. Bij overlap van meerdere zones geldt voor de speler de uitlijningsmodus van de zone met de hoogste prioriteit waarin de speler zich bevindt. Bij gelijke prioriteit krijgt een zone met Override voorrang op zones met Additive. Bij zones van hetzelfde type en met dezelfde prioriteit is de afstand tot het middelpunt van de zone doorslaggevend: de kleinste afstand wint. Een zone met Additive waarvan de prioriteit hoger is dan die van alle zones met Override waarin de speler zich bevindt, blijft dus bepalend voor de uitlijning. Haar zwaartekracht wordt opgeteld bij die van de zone met Override.
 
-## In- en uitschakelen van zones
+## In- en uitschakelen van zones [#turning-zones-on-and-off]
 
 Het spel leest alle instellingen behalve de vorm voortdurend uit. Een animatie die `strength` of `priority` wijzigt, heeft dus direct effect. Schakel een zone uit door de component of het bijbehorende GameObject te deactiveren, bijvoorbeeld met een animatie of een UnityEvent die `GameObject.SetActive` aanroept. Alles binnen de zone wordt onmiddellijk losgelaten en valt terug op de overige zones of de zwaartekracht van de wereld.
 
-## Gizmo's in de editor
+## Gizmo's in de editor [#editor-gizmos]
 
 De uitklapsectie Editor Gizmos bevat instellingen die uitsluitend in de editor gelden en voor alle zones tegelijk van toepassing zijn. Draw Gizmos schakelt de gizmo's in of uit. Gravity Visual Animation bepaalt of de stromingsanimatie zichtbaar is, waarbij de rand altijd zichtbaar blijft. Opacity regelt de dekking van 0 tot 1.
 
-## Verwante onderwerpen
+## Verwante onderwerpen [#related]
 
 Zie [Fluid Volume](fluid-volume) voor water en drijfkracht en [Force Applicator](force-applicator) voor het uitoefenen van kracht op één Rigidbody. De basiszwaartekracht van de wereld wordt ingesteld op de [CVR World](cvr-world).

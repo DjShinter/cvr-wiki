@@ -8,7 +8,7 @@ sourceHash: "6bd203f7a9c0"
 
 Les scripts sont compilés à chaque compilation du monde, du prop ou de l’avatar avec le CCK, que celle-ci soit lancée avec Build & Test ou Build & Upload dans le panneau de contrôle du CCK. Cette page décrit le traitement des scripts, l’installation des outils à la première compilation, la lecture des erreurs et les réglages du composant CCK Wasm Project Descriptor.
 
-## Déroulement de la compilation
+## Déroulement de la compilation [#what-happens-when-you-build]
 
 Le CCK travaille sur une copie du contenu. La scène conserve ainsi ses scripts et ses réglages.
 
@@ -20,7 +20,7 @@ Le CCK travaille sur une copie du contenu. La scène conserve ainsi ses scripts 
 
 Si le contenu ne comporte aucun script, cette compilation est ignorée. Après une compilation réussie, Build & Test lance ChilloutVR avec le contenu en local, tandis que Build & Upload passe à l’envoi.
 
-## Première compilation
+## Première compilation [#the-first-build]
 
 La première compilation sur un ordinateur télécharge trois outils dans un dossier CVRBuildTools. Toutes les compilations suivantes les réutilisent.
 
@@ -34,7 +34,7 @@ Le dossier se trouve dans `%LOCALAPPDATA%\ChilloutVR\CVRBuildTools` sous Windows
 
 Si une installation échoue, la fenêtre Console affiche `Failed to install .NET SDK 10.0.100-preview.5.25277.114`, `Failed to install WASI SDK 25.0` ou `Failed to install latest CCK Wasm Module`, accompagné de la cause de l’erreur. Vérifiez que l’éditeur peut accéder aux hôtes cités plus haut, supprimez le dossier concerné dans CVRBuildTools, puis relancez la compilation. Si la première compilation échoue pendant la restauration des paquets, vérifiez aussi que l’éditeur peut accéder à `pkgs.dev.azure.com` et à `nuget.org`.
 
-## Emplacement des erreurs de compilation
+## Emplacement des erreurs de compilation [#where-build-errors-appear]
 
 Les erreurs du compilateur apparaissent en rouge dans la fenêtre Console de Unity, à raison d’une ligne par problème, sous la forme suivante.
 
@@ -49,7 +49,7 @@ Unity compile également les scripts, mais avec l’API Unity complète. La comp
 
 Si la compilation réussit mais que l’importation du module échoue, le build s’interrompt avec l’erreur `FileNotFoundException: Compiled wasm module Assets/WasmModule.wasm was not found or failed to import.`
 
-## Configurations Debug et Release
+## Configurations Debug et Release [#debug-and-release-builds]
 
 | Configuration | Utilisation | Résultat |
 | --- | --- | --- |
@@ -60,11 +60,11 @@ La configuration Debug modifie un comportement observable. Toute exception levé
 
 Activez Enable Debugging pendant la recherche de la cause d’une exception, puis désactivez-le avant l’envoi.
 
-## Réflexion
+## Réflexion [#reflection]
 
 La compilation retire les métadonnées de réflexion du module pour réduire sa taille. Les appels tels que `Type.GetType`, `GetMethod` et `Activator.CreateInstance` ne fonctionnent donc pas. L’option Enable Reflection du descripteur de projet conserve ces métadonnées, au prix d’un module beaucoup plus volumineux.
 
-## Descripteur de projet
+## Descripteur de projet [#project-descriptor]
 
 Le composant CCK Wasm Project Descriptor est facultatif. Si l’un de ses réglages est nécessaire, ajoutez-le à la racine du contenu, sur l’objet qui porte le composant CVR World, CVR Spawnable ou CVR Avatar, via Add Component > ChilloutVR Editor > CCK Wasm Project Descriptor. Il reste dans l’éditeur et ne fait pas partie du contenu envoyé.
 
@@ -80,7 +80,7 @@ Utilisez Included Scripts pour les classes utilitaires autres que les composants
 
 Le CCK ne conserve que les lettres, les chiffres et les caractères de soulignement dans Project Defines. Commencez chaque symbole par une lettre ou un caractère de soulignement. Si le CCK actuel doit supprimer des caractères au début, il en supprime aussi le même nombre à la fin. Les symboles correspondant au type de contenu que la compilation ajoute automatiquement figurent dans la rubrique [Symboles de compilation](authoring.md#compile-defines).
 
-## Chemin du projet externe
+## Chemin du projet externe [#external-project-path]
 
 Renseignez External Project Path pour utiliser des paquets NuGet ou une organisation personnalisée du projet. Le CCK exécute alors `dotnet publish` dans ce dossier au lieu de générer un projet. Il n’ajoute pas les scripts de la scène à ce projet. La restauration utilise les réglages NuGet du projet ainsi que les deux flux ajoutés par `WasmModule.props`, `nuget.org` et le flux `dotnet-experimental` sur `pkgs.dev.azure.com`. Avant chaque compilation, le CCK écrit `UnityEventRegister.cs` dans le dossier et attend ensuite le module à l’emplacement `Assets/WasmModule.wasm` dans le projet Unity.
 
@@ -102,11 +102,11 @@ Le projet doit donc importer le fichier `WasmModule.props` du module WASM du CCK
 
 Le bouton Generate Project demande de choisir un dossier et y écrit un fichier `WasmModule.csproj` de départ. Le chemin de sortie et l’importation sont déjà définis, la réflexion reste activée, et aucun symbole de type de contenu ni aucune liste de scripts ne sont définis. Un projet sans liste de scripts compile tous les fichiers `.cs` de son dossier, dont `UnityEventRegister.cs`.
 
-## Verbose Wasm Build
+## Verbose Wasm Build [#verbose-wasm-build]
 
 L’onglet Settings du panneau de contrôle du CCK comporte une option Verbose Wasm Build. Lorsqu’elle est activée, chaque ligne émise par le compilateur apparaît dans la fenêtre Console, et le compilateur écrit un journal de compilation binaire (`msbuild.binlog`) dans le dossier du projet. Le projet généré se trouve dans `Library/CCKWasmBuilds/`, à l’intérieur du projet Unity, dans un dossier nommé d’après un identifiant que le CCK attribue à chaque contenu.
 
-## Fichiers produits par la compilation
+## Fichiers produits par la compilation [#build-output]
 
 | Fichier | Remarques |
 | --- | --- |
@@ -114,6 +114,6 @@ L’onglet Settings du panneau de contrôle du CCK comporte une option Verbose W
 | `Library/CCKWasmBuilds/<id>/WasmModule.csproj` | Projet généré. Réécrit uniquement lorsque son contenu change. |
 | `Library/CCKWasmBuilds/<id>/UnityEventRegister.cs` | Généré à partir des champs UnityEvent des scripts. Réécrit uniquement lorsqu’il change. |
 
-## Pages connexes
+## Pages connexes [#related]
 
 La page [Écriture d’un script WASM](authoring.md) décrit l’écriture des scripts, la page [Erreurs de compilation et débogage](errors-and-debugging.md) présente chaque code d’erreur et le journal du jeu, et la page [Dépannage](troubleshooting.md) traite les problèmes courants de première compilation.

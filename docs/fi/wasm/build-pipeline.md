@@ -8,7 +8,7 @@ sourceHash: "6bd203f7a9c0"
 
 CCK kääntää skriptit joka kerta, kun maailma, prop tai avatar kootaan CCK:n ohjauspaneelin Build & Test- tai Build & Upload -painikkeella. Tällä sivulla kuvataan skriptien käsittely koonnissa, ensimmäisellä kerralla asennettavat työkalut, epäonnistuneen koonnin virheilmoitusten lukeminen ja CCK Wasm Project Descriptor -komponentin asetukset.
 
-## Koonnin vaiheet
+## Koonnin vaiheet [#what-happens-when-you-build]
 
 CCK käsittelee sisällön kopiota, joten skenen skriptit ja asetukset säilyvät.
 
@@ -20,7 +20,7 @@ CCK käsittelee sisällön kopiota, joten skenen skriptit ja asetukset säilyvä
 
 Jos sisältö ei sisällä skriptejä, käännös ohitetaan. Onnistuneen koonnin jälkeen Build & Test käynnistää ChilloutVRin paikallista sisältötestiä varten, ja Build & Upload siirtyy sisällön lähetykseen.
 
-## Ensimmäinen koonti
+## Ensimmäinen koonti [#the-first-build]
 
 Ensimmäinen koonti tietokoneella lataa kolme työkalua CVRBuildTools-kansioon. Seuraavat koonnit käyttävät samoja työkaluja.
 
@@ -34,7 +34,7 @@ Kansion polku on Windowsissa `%LOCALAPPDATA%\ChilloutVR\CVRBuildTools` ja Linuxi
 
 Jos asennus epäonnistuu, Console-ikkunassa näkyy virheilmoitus `Failed to install .NET SDK 10.0.100-preview.5.25277.114`, `Failed to install WASI SDK 25.0` tai `Failed to install latest CCK Wasm Module` sekä virheen syy. Tarkista, että editori saa yhteyden edellä mainittuihin palvelimiin, poista epäonnistuneen asennuksen kansio CVRBuildTools-kansiosta ja käynnistä koonti uudelleen. Jos ensimmäinen käännös epäonnistuu pakettien palautuksen aikana, tarkista myös yhteys palvelimiin `pkgs.dev.azure.com` ja `nuget.org`.
 
-## Koontivirheiden sijainti
+## Koontivirheiden sijainti [#where-build-errors-appear]
 
 Kääntäjän virheet näkyvät Unityn Console-ikkunassa punaisina riveinä, yksi rivi kutakin ongelmaa kohden, seuraavassa muodossa.
 
@@ -49,7 +49,7 @@ Myös Unity kääntää skriptit, mutta käyttää koko Unity-rajapintaa. WASM-k
 
 Jos käännös onnistuu mutta moduulin tuonti epäonnistuu, koonti keskeytyy virheeseen `FileNotFoundException: Compiled wasm module Assets/WasmModule.wasm was not found or failed to import.`
 
-## Debug- ja Release-buildit
+## Debug- ja Release-buildit [#debug-and-release-builds]
 
 | Build | Milloin käytössä | Tulos |
 | --- | --- | --- |
@@ -60,11 +60,11 @@ Debug-buildissa on yksi skriptin toimintaan vaikuttava ero. Jokainen `try`-lohko
 
 Ota Enable Debugging käyttöön poikkeuksen syytä selvitettäessä ja poista se käytöstä ennen sisällön lähettämistä.
 
-## Reflektio
+## Reflektio [#reflection]
 
 Moduuli kootaan ilman reflektiometatietoja, mikä pitää sen koon pienenä. Siksi `Type.GetType`, `GetMethod`, `Activator.CreateInstance` ja vastaavat kutsut eivät toimi. Projektikuvaajan Enable Reflection -asetus säilyttää metatiedot, mutta kasvattaa moduulin kokoa huomattavasti.
 
-## Projektikuvaaja
+## Projektikuvaaja [#project-descriptor]
 
 CCK Wasm Project Descriptor on valinnainen. Jos sen asetuksia tarvitaan, lisää komponentti sisällön juuriobjektiin, jossa on CVR World, CVR Spawnable tai CVR Avatar, valitsemalla Add Component > ChilloutVR Editor > CCK Wasm Project Descriptor. Komponentti jää editoriin eikä sitä lähetetä sisällön mukana.
 
@@ -80,7 +80,7 @@ Lisää Included Scripts -luetteloon apuluokat, jotka eivät ole komponentteja. 
 
 Project Defines -määrittelyistä poistetaan muut merkit kuin kirjaimet, numerot ja alaviivat. Aloita kukin määrittely kirjaimella tai alaviivalla. Jos nykyinen CCK joutuu poistamaan merkkejä alusta, se poistaa saman määrän merkkejä myös lopusta. Koonnin automaattisesti lisäämät sisältötyyppien määrittelyt on lueteltu osiossa [Käännösaikaiset määrittelyt](authoring.md#compile-defines).
 
-## Ulkoisen projektin polku
+## Ulkoisen projektin polku [#external-project-path]
 
 Määritä External Project Path, jos koonnissa tarvitaan NuGet-paketteja tai omaa projektirakennetta. CCK ajaa tällöin komennon `dotnet publish` kyseisessä kansiossa ja jättää projektin luomatta. Skenen skriptejä ei lisätä ulkoiseen projektiin automaattisesti. Pakettien palautus käyttää projektin omia NuGet-asetuksia ja kahta tiedoston `WasmModule.props` lisäämää pakettilähdettä, `nuget.org` ja `dotnet-experimental`-lähdettä palvelimella `pkgs.dev.azure.com`. Ennen jokaista koontia CCK kirjoittaa kansioon tiedoston `UnityEventRegister.cs`. Koonnin jälkeen moduulin on löydyttävä Unity-projektin polusta `Assets/WasmModule.wasm`.
 
@@ -102,11 +102,11 @@ Ulkoisen projektin on siis tuotava CCK:n WASM-moduulin `WasmModule.props`, säil
 
 Generate Project -painike pyytää valitsemaan kansion ja kirjoittaa sinne pohjaksi tiedoston `WasmModule.csproj`, jossa tulospolku ja tuonti ovat valmiina ja reflektio on käytössä. Sisältötyypin määrittelyä tai skriptiluetteloa ei ole. Projekti, jossa ei ole skriptiluetteloa, kääntää kaikki kansionsa `.cs`-tiedostot, myös tiedoston `UnityEventRegister.cs`.
 
-## Verbose Wasm Build
+## Verbose Wasm Build [#verbose-wasm-build]
 
 CCK:n ohjauspaneelin Settings-välilehdellä on Verbose Wasm Build -asetus. Kun se on käytössä, kaikki kääntäjän tulostamat rivit näkyvät Console-ikkunassa ja kääntäjä kirjoittaa binäärimuotoisen koontilokin (`msbuild.binlog`) projektikansioon. CCK:n luoma projekti sijaitsee Unity-projektin kansiossa `Library/CCKWasmBuilds/`, kullekin sisällölle CCK:n antaman tunnisteen mukaan nimetyssä alikansiossa.
 
-## Koonnin tulokset
+## Koonnin tulokset [#build-output]
 
 | Tulos | Kuvaus |
 | --- | --- |
@@ -114,6 +114,6 @@ CCK:n ohjauspaneelin Settings-välilehdellä on Verbose Wasm Build -asetus. Kun 
 | `Library/CCKWasmBuilds/<id>/WasmModule.csproj` | Koonnin luoma projekti. Kirjoitetaan uudelleen vain, jos sisältö muuttuu. |
 | `Library/CCKWasmBuilds/<id>/UnityEventRegister.cs` | Luodaan skriptien UnityEvent-kenttien perusteella. Kirjoitetaan uudelleen vain, jos sisältö muuttuu. |
 
-## Aiheesta lisää
+## Aiheesta lisää [#related]
 
 [Skriptien kirjoittaminen](authoring.md) käsittelee skriptien laatimista, [Kääntäjän virheet ja virheenkorjaus](errors-and-debugging.md) kaikkia virhetunnisteita ja pelin lokia ja [Vianmääritys](troubleshooting.md) ensimmäisen koonnin tavallisia ongelmia.

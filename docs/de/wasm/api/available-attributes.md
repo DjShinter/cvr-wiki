@@ -8,7 +8,7 @@ sourceHash: "34a4c0f9f1b7"
 
 Attribute bestimmen in einem WASM-Skript, welche Feldwerte aus dem Inspector das Skript im Spiel erhält und welche Methoden sich über eine Schaltfläche oder ein anderes UnityEvent aufrufen lassen. CVR ergänzt die Attribute `[WasmSerialized]`, `[NonWasmSerialized]` und `[ExternallyVisible]` im Namensraum `WasmScripting`. Auch einige Unity-Attribute werden unterstützt, während andere gebräuchliche Attribute zu Build-Fehlern führen.
 
-## Übernahme von Feldwerten ins Skript
+## Übernahme von Feldwerten ins Skript [#which-fields-reach-your-script]
 
 Die im Inspector eingestellten Werte werden beim Build gespeichert und stehen in den Feldern bereits vor dem Aufruf von `Awake` bereit. Folgende Felder werden gespeichert.
 
@@ -30,7 +30,7 @@ Die im Inspector eingestellten Werte werden beim Build gespeichert und stehen in
 
 Der Kommentar zu `[WasmSerialized]` führt `IList` und `IDictionary` als standardmäßig speicherbare Typen auf. Das aktuelle CCK übernimmt ein Feld vom Typ `List<T>`, überspringt jedoch Felder mit einem Interfacetyp wie `IList<T>` sowie sämtliche Dictionaries. Einzelheiten stehen unter [Serialisierung](../serialization.md).
 
-## CVR-Attribute
+## CVR-Attribute [#cvr-attributes]
 
 | Attribut | Anwendbar auf | Wirkung |
 | --- | --- | --- |
@@ -38,7 +38,7 @@ Der Kommentar zu `[WasmSerialized]` führt `IList` und `IDictionary` als standar
 | `[NonWasmSerialized]` | Feld | Schließt ein öffentliches Feld von der Speicherung aus |
 | `[ExternallyVisible]` | Methode | Ermöglicht einem UnityEvent, etwa dem `onClick` einer Schaltfläche, den Aufruf der Methode anhand ihres Namens |
 
-### `[WasmSerialized]` an einer Klasse
+### `[WasmSerialized]` an einer Klasse [#wasmserialized-on-a-class]
 
 Eine als Feldtyp verwendete Klasse muss mit `[WasmSerialized]` oder `[Serializable]` gekennzeichnet und als `partial` deklariert sein, weil das CCK den Code zur Speicherung direkt in der Klasse ergänzt. Ohne `partial` löst das CCK beim Build eine `InvalidCastException` aus, sobald das Feld einen Wert enthält. Unity belegt jedes im Inspector angezeigte `[Serializable]`-Feld mit einem Wert. Zur Bearbeitung der Werte im Inspector ist `[Serializable]` erforderlich, da Unity dort ausschließlich Klassen mit `[Serializable]` anzeigt.
 
@@ -78,17 +78,17 @@ public partial class Track : WasmBehaviour
 }
 ```
 
-### `[ExternallyVisible]`
+### `[ExternallyVisible]` [#externallyvisible]
 
 Das Attribut ist für alle Methoden erforderlich, die ein UnityEvent aufruft. Dazu zählen persistente Listener von `Button.onClick`, `Toggle.onValueChanged`, `Slider.onValueChanged` und anderen UnityEvents im Inhalt. Beim Build leitet das CCK solche Listener unabhängig vom Attribut auf einen Methodenaufruf anhand des Namens um. Im Spiel lassen sich jedoch nur Methoden mit dem Attribut anhand ihres Namens finden. Fehlt das Attribut, erscheint die Schaltfläche im Inspector korrekt verknüpft, bleibt beim Betätigen aber ohne Wirkung und erzeugt keine Fehlermeldung. Die zulässigen Argumenttypen der Methoden sind unter [Umleitung von Unity-Ereignissen](../unity-events-rewiring.md) aufgeführt.
 
 Für Unity-Nachrichten (`Start`, `Update`, `OnTriggerEnter` und weitere), CVR-Ereignisse (`OnPlayerJoined`, `OnInputReady` und weitere), registrierte Delegates wie `Networking.OnReceiveMessage` und Aufrufe zwischen eigenen Behaviours ist das Attribut nicht erforderlich.
 
-### `[WasmRuntimeInitializeOnLoadMethod]`
+### `[WasmRuntimeInitializeOnLoadMethod]` [#wasmruntimeinitializeonloadmethod]
 
 In der Unity-Fassung der CCK-API ist das Attribut als Platzhalter deklariert und wird nirgends ausgewertet. Da es in der API für den WASM-Build fehlt, scheitert der Build eines Skripts mit diesem Attribut am Compilerfehler CS0246.
 
-## Unity-Attribute
+## Unity-Attribute [#unity-attributes]
 
 | Attribut | Wirkung im WASM-Skript |
 | --- | --- |
@@ -103,6 +103,6 @@ In der Unity-Fassung der CCK-API ist das Attribut als Platzhalter deklariert und
 
 Wenn ein Behaviour vor einem anderen ausgeführt werden muss, lässt sich die Reihenfolge durch einen direkten Aufruf festlegen. Dazu ruft `Update` des ersten Behaviours eine Methode des zweiten auf.
 
-## Verwandte Themen
+## Verwandte Themen [#related]
 
 Die Seite zur [Serialisierung](../serialization.md) beschreibt, welche Werte zu welchem Zeitpunkt gespeichert werden. Die [Umleitung von Unity-Ereignissen](../unity-events-rewiring.md) erläutert, warum `[ExternallyVisible]` erforderlich ist. Der Leitfaden zur [Skripterstellung](../authoring.md) ordnet die Attribute in den Entwicklungsablauf ein.

@@ -12,7 +12,7 @@ Met Object Health kan elk object schade oplopen, bijvoorbeeld een schietdoel, ee
 
 Object Health heeft dezelfde waarden voor gezondheid, pantser en schild en dezelfde velden voor regeneratie en UI als het [Combat System](combat-system) voor spelers. Ook de schadeverwerking werkt op dezelfde manier.
 
-## Gezondheid, pantser en schild
+## Gezondheid, pantser en schild [#health-armor-and-shield]
 
 | Naam | Standaard | Beschrijving |
 |---|---|---|
@@ -29,7 +29,7 @@ Object Health heeft dezelfde waarden voor gezondheid, pantser en schild en dezel
 
 Al deze waarden hebben het type `float`. Regeneratie vindt alleen plaats zolang het object niet is uitgeschakeld.
 
-## Schadegetallen (UI)
+## Schadegetallen (UI) [#damage-numbers-ui]
 
 Beschikbaar sinds CCK 4.0.2.
 
@@ -41,7 +41,7 @@ Beschikbaar sinds CCK 4.0.2.
 | `damageColor` | `Color` | rood | Kleur bij schade. |
 | `healingColor` | `Color` | groen | Kleur bij genezing (negatieve schade). |
 
-## Gedrag bij uitschakeling
+## Gedrag bij uitschakeling [#down-behaviour]
 
 | Naam | Type | Standaard | Beschrijving |
 |---|---|---|---|
@@ -64,7 +64,7 @@ Beschikbaar sinds CCK 4.0.2.
 Bij uitschakeling verandert alleen de toestand van het object en wordt `downEvent` geactiveerd. De overige handelingen vinden plaats in `Respawn()`. Deze methode zet gezondheid, pantser en schild terug op hun beginwaarden. Bij `Destroy` vernietigt de methode het GameObject. Bij een respawn na een wachttijd, bij een ronde of bij een spel verplaatst de methode het object naar `respawnPoint`. Bij `Manual` blijft het object bestaan en op zijn plaats. Tot slot activeert de methode `respawnEvent`.
 :::
 
-## Gebeurtenissen
+## Gebeurtenissen [#events]
 
 | Naam | Wanneer |
 |---|---|
@@ -73,17 +73,17 @@ Bij uitschakeling verandert alleen de toestand van het object en wordt `downEven
 
 Bij schade met een positieve waarde activeert het spel ook `damageReceivedEvent`, maar deze gebeurtenis is verborgen in de Inspector. Bij het laden van de content controleert het spel de aanroepen van alle drie de gebeurtenissen, zoals bij elke UnityEvent (zie [Toegestane componenten](/cck/allowed-components#unity-event-targets)).
 
-## Methoden
+## Methoden [#methods]
 
 | Naam | Beschrijving |
 |---|---|
 | `Respawn()` | Voert de hierboven beschreven respawn uit. Roep deze methode aan vanuit een [CVR Interactable](cvr-interactable) of een UnityEvent. |
 
-## Gezondheid weergeven en testen
+## Gezondheid weergeven en testen [#showing-health-and-testing]
 
 Bij een prop kan een [CVR Parameter Stream](cvr-parameter-stream) op hetzelfde GameObject als Object Health of op een onderliggend object de waarden Current Health, Current Armor of Current Shield doorgeven aan een Animator-parameter. Zo is een gezondheidsbalk zonder script aan te sturen. In een wereld, buiten een prop, kan de parameterstream geen Object Health uitlezen. In de scriptingbuild kunnen Lua-scripts `currentHealth`, `currentArmor`, `currentShield` en `isDown` uitlezen en `Respawn()`, `Down()` en `DealDamageManually(amount)` aanroepen. WASM-scripts hebben geen toegang tot Object Health. Schakel tijdens het testen Enable Gizmos in onder Runtime Gizmos op het tabblad Experimental van de spelinstellingen. Als het gizmo-type Damage Raycaster aanstaat (standaard), verschijnt bij elke treffer een schadegetal, ook als Enable Damage Numbers uitstaat (zie [Testen en prestaties](/cck/testing-and-performance#runtime-gizmos)).
 
-## Opmerkingen
+## Opmerkingen [#notes]
 
 [Damage](damage) bereikt het object via triggercontact of een botsing van een deeltje met de collider. Plaats daarom een collider op hetzelfde GameObject als Object Health. Een [CVR Damage Raycaster](cvr-damage-raycaster) kan het object alleen via de eerste collider op dat GameObject raken. Een [Gun Controller](gun-controller) in de stand Raycast neemt ook colliders op onderliggende objecten mee.
 
@@ -91,6 +91,6 @@ Elke client houdt de gezondheid van het object zelf bij en berekent schade op ba
 
 Vóór build 27800784 (2026-12-31) trad bij het starten van Object Health in een wereld een fout op. Respawns die gekoppeld waren aan rondes of spellen van een Game Instance Controller werkten daardoor niet en treffers van CVR Damage Raycaster bereikten het object niet. Bij props trad dit probleem niet op.
 
-## Verwante onderwerpen
+## Verwante onderwerpen [#related]
 
 Voor respawnopties die aan een ronde of spel zijn gekoppeld, is een [Game Instance Controller](game-instance-controller) nodig.

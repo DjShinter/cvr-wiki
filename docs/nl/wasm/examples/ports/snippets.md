@@ -8,7 +8,7 @@ sourceHash: "cafdcfa439c0"
 
 Dit zijn de zes UdonSharp-codefragmenten waarmee veel makers voor het eerst kennismaken bij het schrijven van wereldscripts voor VRChat. Bij elk voorbeeld staat de CVR WASM-port met uitleg over de aanpassingen.
 
-## 1. Draaiende kubus
+## 1. Draaiende kubus [#1-spinning-cube]
 
 De kubus draait rond de Y-as met 90°/s. Dit is de eenvoudigste port uit de reeks, omdat alleen de basisklasse verandert. Het origineel in UdonSharp:
 
@@ -44,7 +44,7 @@ public partial class SpinningCube : WasmBehaviour
 
 Broncode: [`examples/ports/Snippets/SpinningCube.cs`](/assets/examples/ports/Snippets/SpinningCube.cs).
 
-## 2. Spelerinstellingen
+## 2. Spelerinstellingen [#2-player-settings]
 
 Dit voorbeeld is inmiddels vrijwel rechtstreeks over te zetten. Wereldscripts in VRChat stellen `SetJumpImpulse`, `SetWalkSpeed`, `SetRunSpeed` en `SetGravityStrength` in via `VRCPlayerApi`. CVR biedt toegang tot de Character Controller van de lokale speler via `LocalPlayer.CharacterController`, met de methoden `SetJumpImpulse`, `SetMaxWalkSpeed` en `SetOverrideGravity`. Er is geen afzonderlijke setter voor de rensnelheid. De port herstelt de controller ook in `OnDestroy`. Ter vergelijking, de UdonSharp-aanroepen:
 
@@ -74,7 +74,7 @@ void Start()
 
 Broncode: [`examples/ports/Snippets/PlayerSettings.cs`](/assets/examples/ports/Snippets/PlayerSettings.cs).
 
-## 3. Interactie
+## 3. Interactie [#3-interact]
 
 Een klik op een GameObject schakelt het uit. In UdonSharp:
 
@@ -102,7 +102,7 @@ CVR heeft geen `Interact()`-override. Voeg aan het object een CCK-component `CVR
 
 Broncode: [`examples/ports/Snippets/ClickMe.cs`](/assets/examples/ports/Snippets/ClickMe.cs).
 
-## 4. Speler teleporteren
+## 4. Speler teleporteren [#4-teleport-player]
 
 Een klik teleporteert de lokale speler naar een Transform. In UdonSharp:
 
@@ -137,7 +137,7 @@ public void OnInteracted()
 
 Broncode: [`examples/ports/Snippets/TeleportPlayer.cs`](/assets/examples/ports/Snippets/TeleportPlayer.cs).
 
-## 5. Spelers ophalen
+## 5. Spelers ophalen [#5-get-players]
 
 Dit voorbeeld geeft een lijst van alle spelers in de instantie. In UdonSharp:
 
@@ -175,7 +175,7 @@ Gebruik `Player.GetRemotePlayers()` voor alle spelers behalve de lokale speler.
 
 Broncode: [`examples/ports/Snippets/GetPlayersExample.cs`](/assets/examples/ports/Snippets/GetPlayersExample.cs).
 
-## 6. Communicatie tussen scriptinstanties
+## 6. Communicatie tussen scriptinstanties [#6-cross-behaviour-communication]
 
 Het Udon-voorbeeld laat vier werkwijzen zien: een veld van een andere scriptinstantie uitlezen, een methode ervan aanroepen, naar iedereen uitzenden en de eigenaar als ontvanger kiezen (in CVR een speler die het script zeggenschap toekent). In WASM kunnen de eerste twee met gewone C#-code, terwijl de netwerkcommunicatie expliciet blijft.
 
@@ -192,6 +192,6 @@ De WASM-versie vereist hierdoor meer code dan de Udon-versie. De module beschikt
 
 Broncode: [`examples/ports/Snippets/CommsExample.cs`](/assets/examples/ports/Snippets/CommsExample.cs).
 
-## Test van de codefragmenten
+## Test van de codefragmenten [#testing-the-snippets]
 
 Elk voorbeeld is een wereldscript. Plaats het op een GameObject in een testwereld, configureer de benodigde `CVR Interactable` of velden en gebruik Build & Test in de builder van de CCK. Het effect van de draaiende kubus, de spelerinstellingen, de interactie en het teleporteren is meteen zichtbaar. Het voorbeeld dat spelers ophaalt schrijft naar het logbestand van het spel ([Logbestanden van het spel](/logs/)). Bij het voorbeeld over communicatie tussen scriptinstanties is een tweede client in dezelfde instantie nodig om de netwerkcommunicatie te zien. Upload voor die test de wereld.

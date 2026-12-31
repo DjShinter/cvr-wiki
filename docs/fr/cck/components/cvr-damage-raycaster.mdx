@@ -11,13 +11,13 @@ Le composant CVR Damage Raycaster lance un rayon à chaque nouvelle particule du
 
 Il nécessite un composant [Damage](damage) et un composant [ParticleSystem](https://docs.unity3d.com/ScriptReference/ParticleSystem.html) sur le même GameObject, que Unity ajoute en même temps que lui.
 
-## Champs
+## Champs [#fields]
 
 | Nom | Type | Valeur par défaut | Description |
 |---|---|---|---|
 | `onlyCoverFromEmitter` | `bool` | `false` | Activé, ce réglage limite chaque rayon à la distance nécessaire pour atteindre la particule. Désactivé, il laisse les rayons sans limite de portée. Activez-le pour les tirs en cône dont la portée doit correspondre à celle des particules. |
 
-## Comportement
+## Comportement [#behaviour]
 
 À chaque image, le composant effectue les opérations suivantes.
 
@@ -31,10 +31,10 @@ Chaque client effectue ses propres lancers de rayons. Le client de chaque joueur
 
 Pour visualiser les rayons, activez les gizmos expérimentaux dans les paramètres du jeu ainsi que le type Damage Raycaster. Les rayons qui touchent une cible subissant des dégâts apparaissent en rouge, les autres en blanc. Les valeurs des dégâts s’affichent aux points d’impact.
 
-### Limitation de la fréquence des lancers
+### Limitation de la fréquence des lancers [#rate-limiting]
 
 Le composant peut lancer jusqu’à 20 rayons en rafale, puis environ 20 rayons par seconde. Les particules qui apparaissent alors que ce budget est épuisé ne produisent aucun rayon. Un système qui émet des particules plus rapidement inflige donc moins de dégâts que leur nombre ne le laisse supposer.
 
-## Composants associés
+## Composants associés [#related]
 
 Consultez aussi [Combat System](combat-system), [Damage](damage), [Gun Controller](gun-controller) et [Object Health](object-health).

@@ -14,13 +14,13 @@ Magdeklara ng global na function na `OnDrawRuntimeGizmos()` sa top-level na code
 
 Kapag tumawag ng method sa pagguhit sa ibang lugar, halimbawa sa `Update`, naglalabas ito ng error na `Invalid attempt to use RuntimeGizmos outside of the designated gizmos callback context.` at tumitigil ang script.
 
-## DebugAPI
+## DebugAPI [#debugapi]
 
 | Property | Paglalarawan |
 | --- | --- |
 | `RuntimeGizmos` | Object para sa pagguhit ng mga gizmo na inilalarawan sa ibaba. |
 
-## RuntimeGizmos
+## RuntimeGizmos [#runtimegizmos]
 
 ### Mga property [#properties]
 

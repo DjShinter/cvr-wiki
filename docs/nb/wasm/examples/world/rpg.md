@@ -8,7 +8,7 @@ sourceHash: "170fd737bfe1"
 
 Dette er et enkelt rammeverk du kan bygge et rollespill på. Spillet har tre handlingsknapper (Attack, Heal, Rest), fire tekstfelt for figurverdier (HP, Level, XP, Gold), automatisk nivåøkning når XP passerer en terskel, og lagring med `FileStorage`. Lagringen er knyttet til verdenen, men filinnholdet er lokalt på hver klient, slik at hver spiller har sin egen lagringsfil. Du kan bygge videre på spilltilstanden med fiendemøter, inventar og oppdrag. Spillet fungerer bare i verdener fordi det trenger `FileStorage`. I en prop har lagringskallene ingen virkning.
 
-## Sceneoppsett
+## Sceneoppsett [#scene-setup]
 
 Opprett en Canvas i verdenen med fire TMP-tekstfelt (`hpLabel`, `levelLabel`, `xpLabel`, `goldLabel`) og et felt, `statusLabel`, for tilbakemelding på handlinger.
 
@@ -16,7 +16,7 @@ Legg til de tre handlingsknappene Attack, Heal og Rest, og koble dem til henhold
 
 Legg en `RpgGame`-komponent på et GameObject i verdenen, dra inn alle tekstfeltene og angi `Save File Name` (standardverdien er `rpg-save.bin`).
 
-## Lagringsformat
+## Lagringsformat [#save-format]
 
 ```text
 [1 byte  ] SAVE_VERSION
@@ -30,7 +30,7 @@ Legg en `RpgGame`-komponent på et GameObject i verdenen, dra inn alle tekstfelt
 
 Lagringsfilen er på 25 byte. Skriptet skriver dataene med en `BufferWriter`, sender dem som `w.Span` til `FileStorage.WriteFile` og leser dem tilbake med `new BufferReader(file.Bytes)`. Både lagring og innlasting krever dermed bare ett kall til `FileStorage` per operasjon.
 
-## XP-krav og nivåøkning
+## XP-krav og nivåøkning [#level-up-curve]
 
 ```csharp
 private void AddXp(int amount)
@@ -49,7 +49,7 @@ private void AddXp(int amount)
 
 For hver nivåøkning får figuren 10 ekstra i maksimal HP, HP fylles opp, og kravet til neste nivå øker med 50 XP. Tilpass tallene til spillet ditt. Hvis en stor XP-bonus passerer flere terskler i ett kall, sørger `while`-løkken for at hver nivåøkning blir gjennomført.
 
-## Praktiske råd og vanlige feil
+## Praktiske råd og vanlige feil [#tips-and-common-mistakes]
 
 I dette eksemplet utløser hvert knappetrykk en lagring, siden det er snakk om svært lite data (25 byte per klikk). Som hovedregel bør du bare lagre ved vesentlige endringer i tilstanden, og unngå all lesing og skriving i `Update`. Lagring for hvert bilde medfører skriving til disk for hvert bilde, noe som øker tiden det tar å behandle hvert bilde og bruker av skriptets tidsbudsjett. Lagringskvoten gjelder bare filstørrelsene, så å skrive over den samme lille filen fyller aldri opp kvoten. Unngå også å kalle `FileStorage.GetTotalSize()` ved hver lagring for å sjekke kvoten. En skriveoperasjon som ville overskredet kvoten, mislykkes, og `catch` melder fra om det.
 
@@ -61,18 +61,18 @@ Bruk primitive typer i spilltilstanden. `int` og `byte` kan pakkes kompakt med `
 
 Bruk `UnityEngine.Random.Range(...)` med hele navnerommet når du trekker tilfeldige tall, fordi `using System;` også gjør `System.Random` tilgjengelig.
 
-## Testing
+## Testing [#test-it]
 
 1. Bruk Build & Test i CCKs byggeverktøy og godta forespørselen om tillatelser med File Storage og Read User Files aktivert.
 2. Trykk på Attack noen ganger til du går opp i nivå, og deretter på Heal og Rest.
 3. Gå inn i verdenen på nytt. Nivå, XP og gull gjenopprettes fra lagringsfilen.
 4. Trykk på Reset for å starte på nytt. Hvis du vil se forespørselen om tillatelser igjen, sletter du verdenens `WasmPermissions.json` som beskrevet i [05: Notisblokk med fillagring](../05-file-storage-notepad.md#where-the-note-is-saved).
 
-## Validering
+## Validering [#validator]
 
 Lim inn `RpgGame.cs` i [validatoren](../../validator.mdx) med konteksten **World**. Under **Avatar** eller **Prop** markerer validatoren `FileStorage` og `WorldPermissions` som forbeholdt verdener.
 
-## Mulige utvidelser
+## Mulige utvidelser [#extending-it]
 
 | Utvidelse | Framgangsmåte |
 | --- | --- |
@@ -81,7 +81,7 @@ Lim inn `RpgGame.cs` i [validatoren](../../validator.mdx) med konteksten **World
 | Oppdrag | Bruk en tabell som `byte[] questFlags`, der bestemte biter skifter verdi når spilleren plukker opp en gjenstand eller besøker et sted. |
 | Flerspiller | [Rollespill over nettverk](networked-rpg.md) viser hvordan du kan utvide eksemplet til et rollespill for flere spillere i samme verden. |
 
-## Fullstendig kildekode
+## Fullstendig kildekode [#full-source]
 
 Du kan også laste ned [/assets/examples/world/RpgGame.cs](/assets/examples/world/RpgGame.cs).
 
@@ -266,6 +266,6 @@ public partial class RpgGame : WasmBehaviour
 }
 ```
 
-## Videre lesning
+## Videre lesning [#related]
 
 [Fillagring](../../file-storage.md) beskriver lagrings-API-et, og [BufferReader og BufferWriter](../../api/buffer-reader-writer.md) forklarer hvordan du pakker binærdata. [Spill med passiv framdrift](idle.md) bruker et lignende mønster for lagring og innlasting, med tid som grunnlag for framdriften.

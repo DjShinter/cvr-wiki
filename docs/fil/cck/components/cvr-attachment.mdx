@@ -13,7 +13,7 @@ Ang mga bone at tracker na tinutukoy ay palaging sa manlalarong may client na na
 
 Puwedeng nasa lokal na avatar, prop o world ang mga snapping point. Inaalis ng laro ang mga snapping point mula sa mga avatar ng ibang manlalaro sa lokal na client, kaya hindi puwedeng mag-snap sa mga iyon ang attachment. Sumusunod ang nakakabit na object sa target nito sa huling bahagi ng frame, pagkatapos ng IK at animation, kaya nakapuwesto ito ayon sa huling pose.
 
-## Mga field
+## Mga field [#fields]
 
 | Field | Uri | Paglalarawan |
 |-------|------|-------------|
@@ -41,7 +41,7 @@ Kapag maraming uri ang napili, inuuna ang snapping point na nasa range bago ang 
 
 Ang mga valid na bone ng `BoneType` ay `Hips`, `Spine`, `Chest`, `UpperChest`, `Neck`, `Head`, `LeftUpperLeg`, `LeftLowerLeg`, `LeftFoot`, `RightUpperLeg`, `RightLowerLeg`, `RightFoot`, `LeftShoulder`, `LeftArm`, `LeftForearm`, `LeftHand`, `RightShoulder`, `RightArm`, `RightForearm`, `RightHand` at `Root` (root transform ng avatar).
 
-## Pagkabit at pag-alis
+## Pagkabit at pag-alis [#attaching-and-releasing]
 
 Tawagin ang `Attach()` at `DeAttach()` mula sa Unity Event (Method Call ng [CVR Interactable](cvr-interactable) o UI button) o mula sa mga animation event na may function name na `Attach` at `DeAttach`, sa clip na pine-play ng Animator sa parehong GameObject. Naghahanap ng target ang `Attach()` sa susunod na update at walang ginagawa kung walang target sa range.
 
@@ -53,6 +53,6 @@ Sa scripting build, puwedeng tawagin ng Lua script ang `IsAttached()` at `DeAtta
 
 Pinananatili ng On Attach at On DeAttach ang mga tawag lamang na pinapayagan ng laro sa pag-load ng content (tingnan ang [Mga pinapayagang component](/cck/allowed-components)).
 
-## Mga kaugnay na pahina
+## Mga kaugnay na pahina [#related]
 
 Tingnan ang [CVR Pickup Object](cvr-pickup-object), [CVR Avatar](cvr-avatar) at [CVR Snapping Point](cvr-snapping-point).

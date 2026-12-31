@@ -12,7 +12,7 @@ Saklaw ng data ng API ang mga binding sa kasalukuyang build ng laro (Unity 6000.
 
 <ScriptValidator />
 
-## Mga resulta ng pagsusuri
+## Mga resulta ng pagsusuri [#reading-the-result]
 
 Ipinapakita ng tatlong card sa itaas kung gagana ang script sa world, prop at avatar. Nakalista sa bawat card ang mga dahilan ng resulta. Kapag nag-click sa isang dahilan, lilipat ang cursor sa kaukulang linya. Depende sa napiling mode kung ano ang ituturing na problema. Sa Auto, may resulta para sa tatlong uri ng content at itinuturing na error ang mga problemang pumipigil sa pag-build o pag-load ng script. Kapag tiyak na ang paggagamitan ng script, piliin ang World, Prop o Avatar upang mamarkahang error ang bawat problema para sa uring iyon.
 
@@ -26,7 +26,7 @@ Ipinapakita ng tatlong card sa itaas kung gagana ang script sa world, prop at av
 
 Itapat ang pointer sa isang API sa editor upang makita ang uri nito, ang tatlong badge na nagsasaad kung saan ito magagamit, ang payak na paliwanag sa pagsusuri ng access, ang allowlist ng component at ang link sa pahina ng dokumentasyon ng Unity. Pindutin ang Ctrl+Space o mag-type ng tuldok para sa mga mungkahi mula sa mga API na may binding. Nakalista sa talahanayan sa ilalim ng editor ang bawat API na ginagamit ng script, kasama ang parehong mga badge.
 
-## Mga pagsusuri ng validator
+## Mga pagsusuri ng validator [#what-it-checks]
 
 May nakapirming ID ang bawat diagnostic, at iyon din ang ginagamit ng ibang tool na nagpapatakbo ng mga pagsusuring ito.
 
@@ -57,7 +57,7 @@ Sa [Mga error ng compiler at pag-debug ng mga script](errors-and-debugging.md), 
 
 Para matukoy ang mga API, inaalam ng validator ang type ng mga variable batay sa mga deklarasyon, parameter, field, property, `foreach` loop, `var x = new T()`, `GetComponent<T>()` at mga type na ibinabalik ng mga method ng CVR. Sinusundan nito ang magkakasunod na reference gaya ng `hit.collider.attachedRigidbody` at hinahanap ang mga member sa mga base type na may binding, kaya natutukoy ang `camera.transform` bilang `Component.transform`. Magkahiwalay ang pagtukoy sa pagbasa at pagsulat sa property dahil madalas na magkaiba ang pagsusuri ng access sa dalawang operasyon.
 
-## Mga limitasyon
+## Mga limitasyon [#limitations]
 
 Sa aktuwal na pag-compile gamit ang WASM module ng CCK nagmumula ang mga error ng C# compiler (mga ID na nagsisimula sa `CS`, pati ang mga `WASM` ID mula sa source generator ng CCK). Doon sinusuri ang mga overload, type ng argument at generic constraint. Sa mga pagsusuri ng ChilloutVR (mga ID na nagsisimula sa `CVR`), paisa-isang script ang sinusuri, kaya lumalabas na unknown sa editor ang type na nasa ibang script. Sa API, puwedeng magsumite ng maraming file nang sabay-sabay. Kapag hindi matukoy ang type ng isang expression, gaya ng LINQ chain o karamihan sa mga resultang ibinabalik ng method ng mga type ng Unity, humihinto ang pagsusuri sa chain nang walang abiso at walang hinuhulaang type.
 
@@ -65,17 +65,17 @@ Nasa mismong script ang implementasyon ng mga value type ng Unity gaya ng `Vecto
 
 Kapareho ng ibang member ang pagsusuri sa mga constructor, kaya minamarkahang walang epekto ang `new Material(...)` o `new GameObject()` sa script ng prop. Walang tinatawag sa laro ang `new` na walang parameter sa value type gaya ng `Vector3`, kaya hindi ito kailanman minamarkahan.
 
-## Pagbabahagi ng script
+## Pagbabahagi ng script [#sharing-a-script]
 
 Kapag may binago sa editor, pinapanatili nito ang script sa address ng pahina upang maibalik ang eksaktong nakikita sa editor. Pindutin ang Copy link upang kopyahin ang address sa clipboard. Nasa bahagi pagkatapos ng `#` ang naka-compress na script.
 
 Gamitin ang `?example=<key>` para direktang buksan ang isang halimbawa. Ang mga key ay `hello`, `counter`, `animator`, `notepad`, `netcounter`, `clicker`, `idle`, `visual-novel`, `turn-based`, `rpg`, `networked-rpg`, `avatar-toggle`, `prop-dice` at `bad`. Kapag halimbawa para sa avatar o prop ang binuksan, awtomatikong pinipili rin ang katugmang uri ng content. Halimbawa, binubuksan ng `/wasm/validator?example=rpg` ang panimulang script para sa single-player RPG.
 
-## Pansamantalang pagproseso ng mga script
+## Pansamantalang pagproseso ng mga script [#your-scripts-are-not-stored]
 
 Ipinapadala sa server ng cvr.wiki ang bawat script na sinusuri rito upang ma-compile. Kino-compile ito sa memory at itinatapon kasabay ng response. Walang script o resulta na sine-save o isinusulat sa log.
 
-## API para sa mga AI client
+## API para sa mga AI client [#api-for-ai-clients]
 
 Magagawa rin ng mga AI assistant at coding agent ang parehong mga pagsusuri kung may access ang mga ito sa cvr.wiki. Maraming AI sandbox ang nagbibigay lamang ng access sa mga site na nasa takdang listahan. Sa ganoong kaso, dapat ibigay ng assistant ang script para i-paste sa validator sa itaas. Puwede ring payagan ang `cvr.wiki` sa mga setting ng assistant o idagdag ang MCP server bilang connector.
 
@@ -100,6 +100,6 @@ curl -s https://cvr.wiki/api/validate \
   -d '{"target":"prop","code":"using WasmScripting; public partial class Hello : WasmBehaviour { void Start() { UnityEngine.Debug.Log(\"hi\"); } }"}'
 ```
 
-## Mga kaugnay na pahina
+## Mga kaugnay na pahina [#related]
 
 Nakalista sa tool sa paghahanap na [Saklaw ng mga Binding](api/bindings-surface.mdx) ang bawat type at member na may binding, kasama ang parehong mga badge. Para sa mga problemang kailangan pang siyasatin matapos ang pagsusuri, tingnan ang [Mga error ng compiler at pag-debug ng mga script](errors-and-debugging.md) at [Pag-aayos ng problema](troubleshooting.md). Ang [Mga API na Hindi Available](api/not-exposed.md), [Mga Event](events.md), [Mga Pahintulot at Pagkontrol sa Access](permissions.md) at [Mga Convention ng API](api-conventions.md) ang mga reperensiya para sa mga pagsusuri ng validator.

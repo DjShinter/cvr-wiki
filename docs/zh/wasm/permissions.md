@@ -10,7 +10,7 @@ sourceHash: "e08ab2fd2623"
 
 这些规则独立于[世界权限](world-permissions.md)。世界权限通过提示框让玩家决定是否允许世界使用文件存储、玩家的用户 ID 或网页请求。
 
-## 访问规则概览
+## 访问规则概览 [#the-rules-at-a-glance]
 
 | | 世界脚本 | 道具脚本 | avatar 脚本（当前游戏版本） |
 | --- | --- | --- | --- |
@@ -20,7 +20,7 @@ sourceHash: "e08ab2fd2623"
 | `Prop.Destroy()`，唯一仅限所有者调用的接口 | 所有客户端均可调用 | 仅限生成者的客户端 | 不可调用 |
 | `WasmUtils.GetOwnerContext()` | `Any` | 生成者为 `Self`，其他客户端为 `Other` | `None` |
 
-## 脚本所在内容的范围
+## 脚本所在内容的范围 [#what-counts-as-your-own-content]
 
 对世界脚本而言，世界场景中的每个对象都属于脚本所在的内容。玩家、玩家的 avatar、道具、传送门以及游戏为菜单和各项系统添加的对象，即使位于世界中，也不属于世界场景。因此世界脚本可以读取这些对象，但不能修改它们。
 
@@ -30,13 +30,13 @@ sourceHash: "e08ab2fd2623"
 
 脚本首次获取对象引用时，游戏就会确定该对象是否属于脚本所在的内容。即使之后更改对象的父对象，这一判定也不会改变。`WasmUtils.GetScopeContext(obj)` 返回判定结果：脚本所在内容的对象为 `CVRScriptScopeContext.Self`，其他能够访问的对象为 `ExternalContent`，预制件资源为 `None`。
 
-## 读取与修改
+## 读取与修改 [#reading-and-changing]
 
 Unity 对象上的大多数读取方法，例如 `transform.position`、`renderer.enabled` 或 `light.color`，既可用于脚本所在内容的对象，也可用于其他能够访问的对象。写入方法及其他修改方法，例如设置 `transform.position`、调用 `SetActive`、`Destroy` 或 `AudioSource.Play`，则只能用于脚本所在内容的对象。少数成员的规则有所不同，可在[类型参考](/wasm/api/types/)中查看对应页面。
 
 大多数 CVR 读取方法（`Player`、`Avatar`、`AvatarPoint`、`Prop`、`Portal` 以及 `LocalPlayer.CharacterController` 的读取方法）和 `Networking` 调用均不进行访问检查。少数 CVR 调用可以作用于任意目标，无论对象属于哪个内容：世界和道具脚本均可在每个客户端调用 `LocalPlayer.Respawn()`、`LocalPlayer.CharacterController` 上的移动方法、`Portal.SetPosition` 和 `SetRotation`，以及 `Avatar` 和 `Prop` 的碰撞层相关方法。道具脚本会在所有已加载该道具且允许其脚本运行的客户端上执行（默认是生成者及其好友的客户端），因此如果在道具中直接调用 `LocalPlayer.CharacterController.MoveTo(...)` 而不加限制，就会移动这些客户端各自的本地玩家。这类调用应仅在需要执行操作的客户端运行，例如通过按钮按下事件触发（只有按下按钮的玩家会执行），或先检查 `WasmUtils.GetOwnerContext()`。
 
-## 调用被拒绝时的行为
+## 调用被拒绝时的行为 [#when-a-call-is-refused]
 
 调用被拒绝时会抛出异常。游戏先记录以下日志。
 
@@ -59,7 +59,7 @@ Transform_set_position_1 threw WasmAccessDeniedException, dispatching to the was
 
 对于当前内容类型不提供的调用，例如在道具中调用 `FileStorage.WriteFile` 或设置 `RenderSettings.fog`，情况有所不同：调用不会抛出异常、记录日志或产生效果，有返回值的调用则返回默认值。应在调用前检查内容类型，避免依赖调用后的返回值判断是否成功。
 
-## avatar 脚本
+## avatar 脚本 [#avatar-scripts]
 
 在当前游戏版本中，avatar 脚本在所有客户端上运行，包括佩戴者的客户端，但没有所有者。任何访问检查都无法通过，因此所有执行这类检查的成员都会抛出异常。这包括几乎所有 Unity 成员，甚至 `transform.position`、`Time.deltaTime` 等读取方法，以及 `Player.GetUsername()`。读取时会出现 `... requires Any owner context, this script runs as None.`，修改 avatar 自身的对象时会出现 `... requires Self scope, the target object is ExternalContent.`，因为 avatar 的对象也不属于脚本所在内容的范围。CCK 的编辑器测试模式无法复现这一行为，因此在编辑器中正常运行的 avatar 脚本可能会在游戏中失败。
 
@@ -92,9 +92,9 @@ public partial class AvatarReader : WasmBehaviour
 }
 ```
 
-## 实例
+## 实例 [#worked-examples]
 
-### 道具移动自身部件
+### 道具移动自身部件 [#a-prop-moving-its-own-parts]
 
 道具可以移动自己的子对象，也可以读取其他对象。下例中的道具脚本会在写入前检查对象是否属于自身，并捕获异常，以防检查结果有误。
 
@@ -131,7 +131,7 @@ public partial class PropMover : WasmBehaviour
 }
 ```
 
-### 仅限所有者的调用
+### 仅限所有者的调用 [#owner-only-calls]
 
 `Prop.Destroy()` 是唯一仅限所有者执行的调用，只有生成者客户端上的道具脚本副本或世界脚本可以调用它。在生成者的客户端调用时，所有客户端上的该道具都会被删除。在其他任何客户端调用时，例如世界脚本响应某个玩家的按钮操作，只会在该客户端隐藏道具。先检查所有者上下文，避免其他客户端抛出异常。
 
@@ -153,7 +153,7 @@ public partial class PropCleaner : WasmBehaviour
 }
 ```
 
-### 世界读取玩家数据并移动自身对象
+### 世界读取玩家数据并移动自身对象 [#a-world-reading-players-and-moving-its-own-objects]
 
 世界脚本可以读取每位玩家的数据，但只能移动世界中的对象。下面的脚本会将箭头指向位置最高的玩家。
 
@@ -195,7 +195,7 @@ public partial class PlayerTracker : WasmBehaviour
 }
 ```
 
-## 常见问题排查
+## 常见问题排查 [#rules-of-thumb]
 
 | 现象 | 原因及处理方式 |
 | --- | --- |
@@ -206,6 +206,6 @@ public partial class PlayerTracker : WasmBehaviour
 | 没有异常，也没有效果 | 道具或 avatar 脚本调用了仅限世界使用的接口。使用 `#if CVR_SCRIPTING_CONTEXT_WORLD`（见[编写 WASM 脚本](authoring.md#compile-defines)）。 |
 | 编辑器中正常，游戏中失败 | 编辑器测试模式以所有者身份运行每个脚本，并授予完整的访问权限。应在游戏中测试，并使用已上传的构建产物和第二个客户端测试仅限所有者的代码，因为 Build & Test 的内容仅存在于本地客户端。 |
 
-## 相关文档
+## 相关文档 [#related]
 
 [脚本的运行方式](architecture.md)介绍内容类型和对象引用，[世界权限](world-permissions.md)介绍需要玩家授权的功能，[CVR API](api/cvr-bindings.md)说明各项 CVR 调用的规则。

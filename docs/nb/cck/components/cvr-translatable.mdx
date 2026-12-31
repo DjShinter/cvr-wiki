@@ -13,13 +13,13 @@ CVR Translatable inneholder språkvarianter av vanlig tekst, TextMeshPro-tekst, 
 Spillet mangler en regel for `CVRTranslatable` på tillatelseslisten. Det fjerner derfor komponenten fra avatarer, propper og verdener når de lastes inn, slik at tekstene, lydklippene og objektene forblir slik du satte dem opp i editoren. Komponenten ligger fortsatt i CCK-menyen og er ikke merket som utfaset, men har ingen virkning i gjeldende spillbuild.
 :::
 
-## Felt
+## Felt [#fields]
 
 | Navn | Type | Beskrivelse |
 |---|---|---|
 | `Translatables` | `List<ObjectTranslatable_t>` | Én oppføring per mål som skal oversettes. |
 
-### ObjectTranslatable_t
+### ObjectTranslatable_t [#objecttranslatable_t]
 
 | Navn | Type | Standardverdi | Beskrivelse |
 |---|---|---|---|
@@ -32,7 +32,7 @@ Spillet mangler en regel for `CVRTranslatable` på tillatelseslisten. Det fjerne
 
 Typen `TextMeshPro` og feltet `TmpText` finnes bare i CCK når det betingede kompileringssymbolet `CCK_ADDIN_TRANSLATABLE_TMP` er satt.
 
-### Translation_t
+### Translation_t [#translation_t]
 
 | Navn | Type | Standardverdi | Beskrivelse |
 |---|---|---|---|

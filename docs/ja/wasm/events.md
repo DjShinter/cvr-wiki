@@ -8,7 +8,7 @@ sourceHash: "7af89165bcaf"
 
 Unity が `Update` を `MonoBehaviour` 上で呼び出すのと同じように、イベントの名前とシグネチャに合ったメソッドを定義すると、スクリプトでそのイベントを受け取れます。ゲームが配信するすべてのイベントと、その発火条件や対象、コンパイルできても ChilloutVR では実行されない Unity イベントを紹介します。
 
-## スクリプトでのイベントの受け取り方
+## スクリプトでのイベントの受け取り方 [#how-your-script-receives-events]
 
 以下の表にある名前とパラメーターに正確に合わせてインスタンスメソッドを定義します。`private` でも構いません。`override` を付けるとコンパイルに失敗します。名前が合っていればパラメーターの型が異なっていてもコンパイルできますが、実行時の呼び出しに失敗してログにエラーが出るため、シグネチャは正確に記述します。
 
@@ -16,7 +16,7 @@ Unity が `Update` を `MonoBehaviour` 上で呼び出すのと同じように�
 
 イベントはネットワークで同期されません。各クライアントが、そのクライアント上のコンテンツのコピーに対して発火させます。どのクライアントで発火するかは以下の表に示します。特に記載がない限り、すべてのイベントはワールド、プロップ、アバタースクリプトで発火します。ただしアバタースクリプトでは、イベント内からほとんどの API を呼び出せません（[アバタースクリプト](permissions.md#avatar-scripts)を参照）。コンテンツ内のどのスクリプトにも定義されていないイベントはゲームが省略しますが、例外があります。コンテンツ内に有効なスクリプトが 1 つでもある間は、該当のメソッドが定義されているかどうかにかかわらず、ゲームは `Update`、`LateUpdate`、`FixedUpdate` と 3 つの `Post` イベントについて WASM モジュールを呼び出します。
 
-## ライフサイクルイベント
+## ライフサイクルイベント [#lifecycle-events]
 
 | イベント | シグネチャ | 発火するタイミング |
 | --- | --- | --- |
@@ -30,7 +30,7 @@ Unity が `Update` を `MonoBehaviour` 上で呼び出すのと同じように�
 
 [スクリプトのライフサイクル](runtime-lifecycle.md)では、全体の実行順序とコンテンツの削除時の動作を説明しています。[シリアライズ](serialization.md#running-code-around-serialization)には 2 つのシリアライズ関連イベントのサンプルがあります。
 
-## フレームイベント
+## フレームイベント [#frame-events]
 
 | イベント | シグネチャ | 発火するタイミング |
 | --- | --- | --- |
@@ -44,7 +44,7 @@ Unity が `Update` を `MonoBehaviour` 上で呼び出すのと同じように�
 
 フレームイベントは、すべてのクライアントで、アクティブなオブジェクト上の有効なスクリプトすべてに配信されます。
 
-## 物理演算のイベント
+## 物理演算のイベント [#physics-events]
 
 Unity は、コライダーが付いたゲームオブジェクトか、そのコライダーが属する `Rigidbody` が付いたゲームオブジェクト上のスクリプトに、以下のイベントを配信します。Unity と同様に、無効なスクリプトにも配信されます。
 
@@ -66,7 +66,7 @@ Unity は、コライダーが付いたゲームオブジェクトか、その�
 
 プレイヤーのコライダーやプロップ内のコライダーが接触した場合は、ゲームが以下の[プレイヤーイベント](#player-events)または[プロップイベント](#prop-events)を配信します。この接触では `OnTriggerEnter` や `OnCollisionEnter` は発火しません。
 
-## レンダリングのイベント
+## レンダリングのイベント [#rendering-events]
 
 | イベント | シグネチャ | 現在のゲームビルドでの発火 |
 | --- | --- | --- |
@@ -79,7 +79,7 @@ Unity は、コライダーが付いたゲームオブジェクトか、その�
 
 レンダリングのイベントはカメラごとに 1 回実行され、1 フレームで複数のカメラ（ミラーや携帯カメラ）が描画することもあるため、イベント内の処理はごく軽いものにします。
 
-## アニメーション、音声、Transform のイベント
+## アニメーション、音声、Transform のイベント [#animation-audio-and-transform-events]
 
 | イベント | シグネチャ | 現在のゲームビルドでの発火 |
 | --- | --- | --- |
@@ -89,11 +89,11 @@ Unity は、コライダーが付いたゲームオブジェクトか、その�
 | `OnTransformChildrenChanged` | `void OnTransformChildrenChanged()` | 発火しません。 |
 | `OnTransformParentChanged` | `void OnTransformParentChanged()` | 発火しません。 |
 
-## マウスイベント
+## マウスイベント [#mouse-events]
 
 `OnMouseEnter`、`OnMouseOver`、`OnMouseExit`、`OnMouseDown`、`OnMouseUp`、`OnMouseUpAsButton`、`OnMouseDrag` はコンパイルできますが、どのコンテンツでも発火せず、デスクトップでも VR でも同じです。クリックに反応させるには、UI の `Button` や CVR Interactable からスクリプトのメソッドを呼び出すように設定するか（[UnityEvent からのスクリプトの呼び出し](unity-events-rewiring.md)を参照）、`CVRInput` を読み取ってレイキャストを実行します（[プロップのスクリプティングガイド](prop-scripting.md#raycasting-from-a-prop)を参照）。
 
-## プレイヤーイベント
+## プレイヤーイベント [#player-events]
 
 | イベント | シグネチャ | 発火するタイミング |
 | --- | --- | --- |
@@ -109,7 +109,7 @@ Unity は、コライダーが付いたゲームオブジェクトか、その�
 
 最初の 3 つは、対応するメソッドを定義したすべての有効なスクリプトに配信されます。トリガーと衝突のイベントは、接触したゲームオブジェクト上のスクリプトにのみ配信され、どのコライダーに接触したかは分かりません。区別する必要がある場合は、領域ごとに別のゲームオブジェクトを用意します。受け取った `Player` を使用する時点では、そのプレイヤーがすでに退出していることがあるため、ハンドラーの先頭に `if (player == null) return;` を記述します。
 
-## プロップイベント
+## プロップイベント [#prop-events]
 
 | イベント | シグネチャ | 発火するタイミング |
 | --- | --- | --- |
@@ -162,14 +162,14 @@ public partial class TriggerZone : WasmBehaviour
 }
 ```
 
-## ポータルイベント
+## ポータルイベント [#portal-events]
 
 | イベント | シグネチャ | 発火するタイミング |
 | --- | --- | --- |
 | `OnPortalCreated` | `void OnPortalCreated(Portal portal)` | インスタンスにポータルが現れると、全クライアントで発火します。 |
 | `OnPortalDestroyed` | `void OnPortalDestroyed(Portal portal)` | ポータルが閉じると、全クライアントで発火します。 |
 
-## インスタンスのオーナーとネットワークメッセージ
+## インスタンスのオーナーとネットワークメッセージ [#instance-owner-and-network-messages]
 
 | イベント | シグネチャ | 発火するタイミング |
 | --- | --- | --- |
@@ -208,7 +208,7 @@ public partial class NetListener : WasmBehaviour
 
 購読しているスクリプトが有効かどうかにかかわらず、コンテンツがメッセージを受信するたびにデリゲートが呼び出されます。[ネットワーク通信](networking.md)では送信方法、制限、途中参加したプレイヤーへの対応を説明しています。
 
-## ワールド権限のイベント
+## ワールド権限のイベント [#world-permissions-event]
 
 | イベント | シグネチャ | 発火するタイミング |
 | --- | --- | --- |
@@ -235,11 +235,11 @@ public partial class PermissionsWatcher : WasmBehaviour
 }
 ```
 
-## 実行されないイベント
+## 実行されないイベント [#events-that-never-run]
 
 `OnServerInitialized()`、`OnConnectedToServer()`、`OnGUI()`、`OnApplicationQuit()`、`OnApplicationFocus(bool)`、`OnApplicationPause(bool)` は `WasmBehaviour` では空の実装になっているため、定義しても効果がありません。`OnValidate`、`Reset`、`OnDrawGizmos` などのエディターコールバックは、スクリプトが通常のコンポーネントとして扱われる Unity エディター内で実行されますが、ゲーム内では実行されません。
 
-## 実行順序
+## 実行順序 [#execution-order]
 
 `[DefaultExecutionOrder]` はコンパイルできますが、現在の CCK では効果がありません。ビルド時にすべてのスクリプトに同じ実行順序が割り当てられるため、同じイベント内でのスクリプト間の実行順序は保証されません。フレームイベント、`Post` イベント、`OnInputReady`、`OnInstanceOwnerChange`、全スクリプトに配信されるプレイヤー、プロップ、ポータルのイベントのほか、Unity がオブジェクトごとに呼び出す `Awake`、`OnEnable`、`Start`、`OnDisable`、`OnDestroy`、トリガーや衝突のイベントも同様です。ゲーム自体のシステムやほかのコンテンツとの実行順序も保証されません。あるスクリプトを別のスクリプトより先に実行する必要がある場合は、先に実行する側から後のスクリプトを呼び出すか、後半の処理を対応するフェーズが全スクリプトで終了したあとに実行される `Post` イベントに記述します。次のワールドまたはプロップ向けの例では、管理用のスクリプトが配下のスクリプトを直接実行します。
 
@@ -283,10 +283,10 @@ public partial class Follower : WasmBehaviour
 
 共有イベント内でスクリプトが例外をスローし、捕捉しなかった場合、そのフレームでまだ実行順が回ってきていないスクリプトにはイベントが配信されません（[スクリプトの実行の仕組み](architecture.md#when-your-script-throws)を参照）。
 
-## UnityEvent からのメソッドの呼び出し
+## UnityEvent からのメソッドの呼び出し [#calling-your-methods-from-unity-events]
 
 ワールドやプロップでは、Inspector で呼び出し先を設定すると、UI の `Button`、`Toggle`、`Slider` や CVR Interactable からスクリプトのメソッドを呼び出せます。メソッドは `public` として宣言して `[ExternallyVisible]` を付け、引数を取らないか、`int`、`float`、`string`、`bool`、`UnityEngine.Object` のいずれかの引数を 1 つ取る必要があります。アニメーションイベントからは直接呼び出せません。[UnityEvent からのスクリプトの呼び出し](unity-events-rewiring.md)では、設定方法と呼び出しても何も起きない場合の確認箇所を説明しています。
 
-## 関連ページ
+## 関連ページ [#related]
 
 [スクリプトのライフサイクル](runtime-lifecycle.md)では読み込みから削除までのイベントの順序、[スクリプトからアクセスできるもの](permissions.md)ではイベント内での呼び出しによって例外が発生する理由、[パフォーマンス](performance.md)ではフレームイベントの処理負荷を抑える方法を説明しています。

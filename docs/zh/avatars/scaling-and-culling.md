@@ -8,11 +8,11 @@ sourceHash: "b5d2b85bf110"
 
 无论制作者是否提供了缩放菜单，所有 avatar 都可以在游戏内调整大小。观看者无需看到某个远端 avatar 或接收其全部数据时，游戏可以隐藏该 avatar、改为显示 Lookalike 或减少网络数据传输。这些机制决定了其他玩家的客户端上 avatar 的根节点缩放、Animator 和面部动画会如何表现。
 
-## 通用缩放
+## 通用缩放 [#universal-scaling]
 
 通用缩放允许佩戴者为任意 avatar 选择高度，以米为单位表示 avatar 的眼睛高度。avatar 上传并加载后，游戏将 [CVR Avatar](/cck/components/cvr-avatar) 的 View Position 的 Y 值作为其原始眼睛高度，所有缩放都以此为基准。
 
-### 高度范围
+### 高度范围 [#range]
 
 可设置的高度范围取决于请求来源。
 
@@ -25,7 +25,7 @@ sourceHash: "b5d2b85bf110"
 
 VR 缩放手势的操作方式是双手按住握持键（握拳），再让双手靠拢或分开。关闭 Invert Scale Gesture 时，双手靠拢会增大高度，分开则会减小高度，菜单中该设置的工具提示恰好将方向说反了。Avatar Scale Gesture 设为 Grip + Trigger 时，还需同时按住两个扳机。保持手势期间，游戏会在双手之间显示高度，调整高度经过 avatar 的原始眼睛高度时会自动吸附到该值。
 
-### 缩放的应用方式
+### 缩放的应用方式 [#how-the-scale-is-applied]
 
 本地客户端每帧都会设置 avatar 根节点的缩放。三个轴上的缩放值均为上传时根节点缩放的 Y 值乘以选定高度与原始眼睛高度之比。游戏只使用根节点缩放的 Y 值，因此通用缩放生效时，原本各轴不同的缩放会变为等比缩放。缩放变化后，游戏会调整角色碰撞体（最小为 `0.05`）、活动空间、便携摄像机、菜单和手柄射线的大小。
 
@@ -45,13 +45,13 @@ VR 缩放手势的操作方式是双手按住握持键（握拳），再让双�
 
 上次选定的高度保存在 `AvatarHeight` 中（未保存时为 `0`）。
 
-### 旧版缩放动画
+### 旧版缩放动画 [#legacy-scaling-animations]
 
 旧版 avatar 通常使用菜单开关或滑动条播放动画，通过改变根节点缩放调整大小。为避免通用缩放与这类动画冲突，游戏会检测根节点缩放的变化。开启 Detect Legacy Scaling 后，如果距上次通用缩放变化已超过一秒，且根节点缩放变为游戏未写入的值，游戏就会切换到旧版模式，停止覆盖根节点缩放，让动画生效，并将保存的高度调整为对应值。其他玩家接收到的正是该高度，因此也能看到动画改变后的尺寸。
 
 下次使用滑动条、缩放手势或 OSC 时，通用缩放会重新接管并覆盖动画。关闭 Detect Legacy Scaling 时，游戏始终覆盖根节点缩放，根节点的缩放动画不会生效。avatar 加载后的第一秒内也不进行检测，因此设置根节点缩放的默认状态会直接被覆盖。
 
-### OSC 地址
+### OSC 地址 [#osc-endpoints]
 
 缩放数据可通过 OSC 访问，其中只读值也会列在 OSCQuery 中。其他 OSC 接口见 [OSC](/avatars/osc/)。
 
@@ -62,7 +62,7 @@ VR 缩放手势的操作方式是双手按住握持键（握拳），再让双�
 | `/avatar/eyeheightmax` | 发送 | float | 玩家可选的最高高度。 |
 | `/avatar/eyeheightscalingallowed` | 发送 | bool | 是否允许手动缩放。当前游戏版本中始终为 `true`，详见[高度范围](#range)。 |
 
-### 制作时的缩放配置
+### 制作时的缩放配置 [#what-to-do-as-a-creator]
 
 1. 将 [CVR Avatar](/cck/components/cvr-avatar) 的 View Position 设在双眼位置。该字段定义了所有缩放所依据的眼睛高度，视点设得过高会导致 avatar 在任意选定高度下都偏小。通用 avatar 也需注意这一点，只有 View Position 高度大于零时，其他玩家的客户端才会缩放该 avatar。
 2. 移除通过动画改变根节点缩放的尺寸开关和滑动条。所有玩家都可以使用通用缩放，关闭 Detect Legacy Scaling 的玩家则无法看到此类动画的效果。
@@ -70,17 +70,17 @@ VR 缩放手势的操作方式是双手按住握持键（握拳），再让双�
 
 测试时，调整 Avatar Height 滑动条并在镜中观察 avatar，再从第二个客户端确认其他玩家所见的尺寸是否一致。
 
-## 远端 avatar 剔除
+## 远端 avatar 剔除 [#remote-avatar-culling]
 
 各客户端分别决定是否渲染每个远端玩家的 avatar，以及应请求多少网络数据。
 
-### 纳入计算的摄像机
+### 纳入计算的摄像机 [#cameras-that-count]
 
 游戏会根据本地玩家的视野以及启用中的便携摄像机和路径模式判断每个远端玩家是否在画面内。这样，即使本地玩家看向别处，被便携摄像机拍摄的玩家也会被视为在画面内。其他摄像机均不参与计算，包括镜子以及世界和道具内的摄像机。开启 Cull Avatars by View 后，即使通过镜子或世界摄像机的屏幕观察视野外的玩家（见下文），该玩家也会在其中隐藏。
 
 只要玩家根节点距其中任意一台摄像机不超过 `3` 米，或与某台摄像机的前向方向夹角小于约 101 度（点积至少为 `-0.2`），游戏就会将该玩家视为在视野内。判断依据是一个宽锥形范围，而非视锥体。下文中的距离均指到最近一台参与计算的摄像机的距离。
 
-### 剔除条件
+### 剔除条件 [#why-an-avatar-gets-culled]
 
 下列三种剔除条件均可由观看者在 Settings > Content Filters > Avatar Distance Disabling 中设置。全部关闭时，游戏不会因剔除而隐藏 avatar，但距离隐藏默认开启。新建或重置的设置文件默认开启 Disable Avatars at Distance，距离为 `25` 米，同时开启 Filter Friends。游戏会保存所有设置，包括默认值，因此在 2026.6.0 之前已有设置文件的玩家会继续使用已保存的值。如果从未修改过这些设置，则会保留旧默认值，即关闭距离隐藏、距离为 `10` 米且好友不受限制。下表列出当前游戏版本的默认值。
 
@@ -94,7 +94,7 @@ Filter Friends（`ContentFilterBlockAvatarsAtDistanceDistanceFilterFriends`）�
 
 名牌单独进行剔除，只有玩家处于视野内且距离不超过 `25` 米时才会显示。
 
-### 剔除过程
+### 剔除过程 [#what-happens-when-an-avatar-is-culled]
 
 avatar 因距离或排名隐藏期间，只要玩家仍在视野内，或 Cull Avatars by View 处于关闭状态，观看者的客户端就会改为渲染该玩家的 [Lookalike](/avatars/lookalikes) 或备用形象，并通过网络 IK 驱动其姿势。因 Cull Avatars by View 而隐藏的玩家则完全不会被渲染。
 
@@ -111,7 +111,7 @@ avatar 因距离或排名隐藏期间，只要玩家仍在视野内，或 Cull A
 
 开启 Dehumanize Remote Avatars（位于同一设置分类，默认关闭）后，观看者的客户端在通过网络 IK 驱动其他玩家的 avatar 时，会暂时移除其人形骨架，前提是该 avatar 最多有 256 个动画层和 1024 个参数。播放表情动作时，客户端会恢复人形骨架，并保留 Animator 的状态。菜单提示此功能可能导致表情动作播放不流畅，并重置正在进行的过渡。
 
-## 网络 IK 关注级别
+## 网络 IK 关注级别 [#network-ik-interest]
 
 除了控制显隐，每个观看者的客户端还会根据玩家距参与计算的摄像机的距离减少接收的追踪数据，距离越远，接收到的数据越少。avatar 隐藏或处于视野外时，接收到的数据还会进一步减少。具体距离档位由服务器决定。
 
@@ -119,6 +119,6 @@ avatar 因距离或排名隐藏期间，只要玩家仍在视野内，或 Cull A
 
 远端 avatar 的关注级别不再包含面部数据时，游戏会禁用该副本的口型同步和眼球转动。因此，音素口型、眨眼、眼球转动以及 [OSC 面部追踪](/avatars/osc-face-tracking) 值都会停止更新，直到玩家重新靠近并进入视野。制作依赖面部追踪参数的效果时，需要考虑到远处或处于观看者身后的 avatar 不会显示这些动作。
 
-## 相关内容
+## 相关内容 [#related]
 
 [Animator 参数](/avatars/animator-parameters)列出 `IsAnimatorEnabled` 和其他核心参数，[Lookalike](/avatars/lookalikes)介绍 avatar 隐藏后观看者所见的替代形象，[OSC](/avatars/osc)介绍其余 OSC 接口，View Position 则在 [CVR Avatar](/cck/components/cvr-avatar) 上设置。

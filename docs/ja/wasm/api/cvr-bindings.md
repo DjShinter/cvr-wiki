@@ -10,7 +10,7 @@ ChilloutVR には、プレイヤー、プロップ、アバター、ポータル
 
 以下の表は、CCK 4.0.3-Preview.2-WASM（CCK WASM モジュール 0.0.86）とゲームの public-scripting 2026-12-31 版（ビルド 27800895）を組み合わせた場合のものです。
 
-## 表の読み方
+## 表の読み方 [#reading-the-tables]
 
 「利用可能な種別」列は、呼び出しが機能するコンテンツ種別を示します。「すべて」はワールド、プロップ、アバターのスクリプトを指します。「ワールド、プロップ」はアクセスチェックがあるメンバーです。現行のゲームビルドではアバタースクリプトにオーナーが設定されず、アクセスチェックにはオーナーが必要なため、アバターから呼び出すと例外が発生します（[スクリプトが属するコンテンツ](index.md#your-own-content)を参照）。「ワールド」はワールドスクリプト専用です。プロップやアバターでもコンパイルは通りますが、呼び出しても何も起こらず、既定値を返します。
 
@@ -20,7 +20,7 @@ ChilloutVR には、プレイヤー、プロップ、アバター、ポータル
 
 スクリプトの先頭には `using CVR;` と `using WasmScripting;` の両方を記述します。`Networking` と `SendType` は Unity でのコンパイル時には `WasmScripting` に、CCK でのビルド時には `CVR` に属するため、完全修飾名で記述するとどちらかでエラーになります。
 
-## Player
+## Player [#player]
 
 `CVR.Player` は、ローカルプレイヤーまたはインスタンス内のほかのプレイヤー 1 人を表します。
 
@@ -44,7 +44,7 @@ ChilloutVR には、プレイヤー、プロップ、アバター、ポータル
 
 `GetUserId()` は、プロップスクリプトから呼び出した場合も、プレイヤーが現在いるワールドに対して選択した権限に従います。プレイヤーが確認画面で許可を選んだ直後の `OnWorldPermissionsChanged` 内では、まだ空の ID が返ります。ゲームがスクリプトを呼び出したあとに新しい選択を適用するためです。次の `Update` など、適用後に読み取ります。詳しくは[ワールド権限](../world-permissions.md)を参照します。
 
-## LocalPlayer
+## LocalPlayer [#localplayer]
 
 `CVR.LocalPlayer` は、スクリプトを実行しているクライアントのプレイヤーを扱う静的クラスです。移動と物理演算は `LocalPlayer.CharacterController` が担当します。詳しくは [LocalPlayer.CharacterController](character-controller.md) を参照します。
 
@@ -58,7 +58,7 @@ ChilloutVR には、プレイヤー、プロップ、アバター、ポータル
 
 `Respawn()` と `CharacterController` のすべてのセッターは、呼び出しを実行したクライアントのプレイヤーに作用します。プロップの場合、そのスクリプトを実行するすべてのクライアントのプレイヤー（既定ではスポーンしたプレイヤーとそのフレンド）が対象です。プロップが `LocalPlayer.Respawn()` を `Start` で呼び出すと、対象の全員がリスポーンします。古いスクリプトで `LocalPlayer.SetPosition`、`SetVelocity`、`SetRotation`、`SetImmobilized`、`IgnoreCollision` を呼び出している場合は、`LocalPlayer.CharacterController` の対応するメンバーに置き換えます。
 
-## Avatar
+## Avatar [#avatar]
 
 `CVR.Avatar` は、インスタンス内で読み込まれているアバターを表します。Unity にも `Avatar` クラスがあるため、`using CVR;` と `using UnityEngine;` の両方を記述したスクリプトでは `CVR.Avatar` と指定する必要があります。型名が曖昧なままだと CS0104 でビルドに失敗します。
 
@@ -75,7 +75,7 @@ ChilloutVR には、プレイヤー、プロップ、アバター、ポータル
 | `LayerMask GetCollisionExcludeLayers()` | この API で最後に設定したレイヤーマスク | すべて | 設定されるまでは `0` です。コライダーの設定を直接読み取るわけではありません。 |
 | `void ResetCollisionExcludeLayers()` | アバターのすべてのコライダーの除外レイヤーを解除する | ワールド、プロップ | 除外するレイヤーがない状態になります。アップロード時の設定には戻りません。 |
 
-## AvatarPoint
+## AvatarPoint [#avatarpoint]
 
 `CVR.AvatarPoint` は、プレイヤーのアバターに追従する点を表します。`Player.GetViewPoint()` または `Player.GetVoicePoint()` で取得します。どのメンバーにもアクセスチェックがないため、ワールド、プロップ、アバターのすべてのスクリプトで使えます。
 
@@ -100,7 +100,7 @@ ChilloutVR には、プレイヤー、プロップ、アバター、ポータル
 
 ローカルプレイヤーの場合、アバターの読み込み中や読み込み失敗後、ブロック後に使用する代替モデルと、プレビュー中の Lookalike はアバターと同じように設定されます。そのため、各点と `GetPointTransform()` はそれらに追従します。点の Transform はスクリプトが属するコンテンツの外にあるため、読み取りはできますが移動はできません。
 
-## Prop
+## Prop [#prop]
 
 `CVR.Prop` は、インスタンス内でスポーンしたプロップを表します。
 
@@ -147,7 +147,7 @@ public partial class TimedProp : WasmBehaviour
 }
 ```
 
-## Portal
+## Portal [#portal]
 
 `CVR.Portal` は、インスタンス内のポータルを表します。スクリプトでは `OnPortalCreated(Portal portal)` と `OnPortalDestroyed(Portal portal)` でポータルを受け取ります。詳しくは[イベント](../events.md)を参照します。
 
@@ -164,7 +164,7 @@ public partial class TimedProp : WasmBehaviour
 
 ほかの型とは異なり、ポータルが閉じたあとも `Portal` は `null` と等しいと判定されません。代わりに `portal.RootObject == null` で確認します。
 
-## Networking
+## Networking [#networking]
 
 `Networking` は、クライアントごとに実行される同じスクリプトの間でバイト列を送信します。メッセージの配信、通信上限、更新権限を管理する方法については[ネットワーク通信](../networking.md)で説明します。
 
@@ -182,7 +182,7 @@ public partial class TimedProp : WasmBehaviour
 
 8113 バイトを超えるメッセージや、追加するとキューが 262144 バイトを超えるメッセージは、エラーを出さず破棄されます。クライアントが未接続の間に送信したメッセージもすべて破棄されます。`SendType` には `Unreliable`、`UnreliableSequenced`、`Reliable` があり、現行のゲームビルドでは `UnreliableSequenced` も `Unreliable` と同じ方式で送信されます。`loopback: true` を指定すると、ネットワークを経由せず、ローカルプレイヤーを送信元としてローカルの `OnReceiveMessage` も即座に呼び出されます。
 
-## WasmUtils
+## WasmUtils [#wasmutils]
 
 `WasmScripting.WasmUtils` では、スクリプト自身やオブジェクトに関する情報を取得できます。どのメンバーにもアクセスチェックはありません。
 
@@ -196,7 +196,7 @@ public partial class TimedProp : WasmBehaviour
 
 `WasmScripting.ProxyExtensions` は、オブジェクトが存在しなくなると真を返す `bool IsDestroyed(this object obj)` を追加します。`obj == null` による判定と同じです。独自の `WasmBehaviour` クラスは `GameObject.AddComponent<T>()` で追加できるように見えますが、現行のゲームビルドでは例外が発生します（[公開されていない API](not-exposed.md#in-the-module-but-not-callable)を参照）。`CVR.CVRUtils.CrashVM()` はゲーム内で動作し、ローカルクライアント上のワールド、または対象のプロップやアバターの複製に属するすべてのスクリプトを、コンテンツが再び読み込まれるまで停止します。ビルド時の API にしか存在しないため、呼び出しを `#if CVR_SCRIPTING_ENVIRONMENT` の中に記述します。そうしないと Unity でのコンパイルに失敗します（[実行上限](../limits.md#what-a-call-that-runs-over-does)を参照）。
 
-## World
+## World [#world]
 
 `CVR.World` は、現在のワールドに関する情報を取得するための型です。3 つのメンバーはいずれもワールドスクリプト専用としてバインドされていますが、現行のゲームビルドでは未実装です。呼び出すと "The method or operation is not implemented." というメッセージを持つ `WasmRemoteException` がスクリプトに渡されます。`catch (NotImplementedException)` では捕捉できないため、`Exception` を捕捉します。
 
@@ -206,7 +206,7 @@ public partial class TimedProp : WasmBehaviour
 | `string Name { get; }` | ワールド名 |
 | `string ContentId { get; }` | ワールドのコンテンツ ID |
 
-## WorldSettings
+## WorldSettings [#worldsettings]
 
 `CVR.WorldSettings` は、ローカルプレイヤーに対してプロップやほかのプレイヤーを非表示にします。どちらのメンバーもワールドスクリプト専用で、プロップやアバターから呼び出しても何も起こりません。プレイヤーからどう見えるかについては[ワールド設定](world-settings.md)で説明します。
 
@@ -215,7 +215,7 @@ public partial class TimedProp : WasmBehaviour
 | `static void SetPropVisibility(bool visibility)` | `false` を渡すとローカルプレイヤーがスポーンしたプロップを取り除き、ほかのプレイヤーのプロップを非表示にして、ローカルクライアントでのスポーンを禁止します。 |
 | `static void SetPlayerVisibility(bool visibility)` | `false` を渡すとローカルクライアントでほかのプレイヤー全員を非表示にします。 |
 
-## WorldPermissions
+## WorldPermissions [#worldpermissions]
 
 `WasmScripting.WorldPermissions` は、ユーザー ID とファイルストレージへのアクセス許可をプレイヤーに求めるための型です。権限のリクエストはワールドスクリプトからのみ行えます。確認画面や選択内容の保存先については[ワールド権限](../world-permissions.md)で説明します。
 
@@ -232,7 +232,7 @@ public partial class TimedProp : WasmBehaviour
 
 プレイヤーの回答は `void OnWorldPermissionsChanged(WorldPermissions permissions)` で受け取ります。このイベントは、有効かどうかにかかわらずワールドのすべてのビヘイビアーで実行されます。引数が不要な場合は `void OnWorldPermissionsChanged()` でも受け取れます。
 
-## FileStorage
+## FileStorage [#filestorage]
 
 `WasmScripting.FileStorage` は、プレイヤーのコンピューター上で現在のワールドに属するファイルを読み書きします。ワールドスクリプト専用で、プレイヤーがファイルストレージを許可するまでは、`GetTotalCapacity()` 以外のすべての呼び出しで `File Storage API is currently not permitted.` というメッセージの例外が発生します。ファイル名、容量上限、エラーについては[ファイルストレージ](../file-storage.md)で説明します。
 
@@ -254,10 +254,10 @@ public partial class TimedProp : WasmBehaviour
 
 `CVRFile` には `int Length` と `Bytes` があります。`Bytes` はビルド時には `Span<byte>`、Unity では `byte[]` なので、Span として扱います（`new BufferReader(file.Bytes)`、`file.Bytes.Length`）。これでどちらでもコンパイルできます。
 
-## CVRInput とその他の API
+## CVRInput とその他の API [#cvrinput-and-the-rest]
 
 `CVR.CVRInput` はローカルプレイヤーの移動、視線、ボタンの入力を読み取り、ワールドスクリプトからそれらを上書きできます。詳しくは [CVR の入力](cvr-input.md)を参照します。`CVR.CVRClone` と `CVR.CVRCamera` は一部のバージョンの API に含まれていますが、このビルドでは使用できません。[公開されていない API](not-exposed.md#in-the-module-but-not-callable)と [CVR のカメラ](cvr-camera.md)を参照します。
 
-## 関連ページ
+## 関連ページ [#related]
 
 [API リファレンス](index.md)では、スクリプトが属するコンテンツに関するルールと、呼び出しに失敗した場合の動作を説明しています。[型リファレンス](/wasm/api/types/)には型ごとのページがあり、バッジで利用可否を確認できます。アクセスチェックについては[権限](../permissions.md)で詳しく説明しています。

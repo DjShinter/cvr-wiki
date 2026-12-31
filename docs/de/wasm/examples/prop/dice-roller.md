@@ -8,14 +8,14 @@ sourceHash: "791d921ed5c1"
 
 Dieser Würfel mit einstellbarer Seitenzahl zeigt anhand eines kurzen Beispiels, wie sich der Zustand eines Props für alle Spieler synchronisieren lässt. Würfeln darf ausschließlich der Spieler, der das Prop gespawnt hat. Das Ergebnis wird als Nachricht vom Typ `Reliable` versandt. Jede Kopie des Props akzeptiert Ergebnisse nur von diesem Spieler. Wird das Prop auf einem Client erst später geladen, fragt dessen Kopie beim selben Spieler die aktuelle Augenzahl ab.
 
-## Aufbau der Szene
+## Aufbau der Szene [#scene-setup]
 
 1. Das Wurzelobjekt des Props mit der Komponente `CVR Spawnable` erstellen und ihm die Komponente `DiceRoller` hinzufügen.
 2. Unter dem Wurzelobjekt ein `Canvas` im Weltkoordinatensystem mit einem `TextMeshProUGUI` für die Augenzahl hinzufügen und die Textanzeige per Drag-and-drop in `Face Label` eintragen. Eine zweite Textanzeige für `Status Label` ist optional.
 3. `Sides` festlegen (Standardwert `6`).
 4. Eine Interaktionsmöglichkeit zum Würfeln einrichten, entweder einen `Button` auf dem Canvas, dessen On Click () die Methode `Roll()` aufruft, oder ein `CVR Interactable` an einem Collider mit einer Aktion, deren Operation Method Call die Methode `DiceRoller.Roll` aufruft. `Roll` ist als `public` deklariert und mit `[ExternallyVisible]` versehen. Beides ist für die Aufrufe erforderlich (siehe [Skriptaufrufe über Unity-Ereignisse](../../unity-events-rewiring.md)).
 
-## Auszug aus dem Skript
+## Auszug aus dem Skript [#code-highlights]
 
 ```csharp
 [ExternallyVisible]
@@ -36,26 +36,26 @@ private bool IsSpawner()
 
 Der vollständige Name `UnityEngine.Random` ist erforderlich, weil `using System;` auch `System.Random` im selben Geltungsbereich verfügbar macht.
 
-## Nachrichtenprotokoll
+## Nachrichtenprotokoll [#message-protocol]
 
 | Tag | Name | Absender und Empfänger | Nutzdaten |
 | --- | --- | --- | --- |
 | 1 | `MSG_RESULT` | Vom Spieler, der das Prop gespawnt hat, an alle oder an einen einzelnen Anfragenden | Augenzahl als `int` |
 | 2 | `MSG_REQUEST` | Vom Betrachter an den Spieler, der das Prop gespawnt hat | Keine |
 
-## Zuständigkeit für das Würfelergebnis
+## Zuständigkeit für das Würfelergebnis [#why-the-spawner-decides]
 
 Das Prop existiert in der Szene jedes Betrachters, sein Zustand sollte jedoch nur vom Spieler geändert werden, der es gespawnt hat. Würde jeder Client selbst würfeln, sähen alle Spieler unterschiedliche Zahlen. Würfelt ausschließlich der zuständige Spieler und versendet sein Ergebnis, erhalten alle dieselbe Anzeige. Durch die Prüfung des Absenders beim Empfang können andere Spieler keinen Wurf vortäuschen. Da das Spiel die Absenderangabe unabhängig von der Nachricht festlegt, ist diese Angabe vertrauenswürdig.
 
-## Synchronisierung für später beitretende Spieler
+## Synchronisierung für später beitretende Spieler [#late-viewers]
 
 Betritt ein Spieler die Instanz erst nach einem Wurf, lädt sein Client das Prop später als der zuständige Client. Das Ergebnis wurde bereits gesendet, bevor die lokale Kopie existierte. Die Kopie fragt ihren Zustand daher selbst ab, sobald sie bereit ist. In `Start` sendet jede Kopie außer der des zuständigen Spielers eine Nachricht vom Typ `MSG_REQUEST` an dessen Netzwerk-ID. Dieser antwortet mit `MSG_RESULT` gezielt an den Absender der Anfrage. Da die Kopie auf dem anfragenden Client die Nachricht selbst sendet, ist sie zu diesem Zeitpunkt bereits aktiv.
 
-## Unterstützte Inhaltstypen
+## Unterstützte Inhaltstypen [#where-it-works]
 
 Das Skript ist für Props vorgesehen. Weil es keine ausschließlich in Welten verfügbaren Funktionen verwendet, lässt es sich auch in einer Welt erstellen und ausführen. Dort liefert `WasmUtils.GetOwnerContext()` allerdings `Any`, und `IsSpawner()` ist auf allen Clients false. Würfeln ist erst möglich, wenn die Prüfung des Spielers, der das Prop gespawnt hat, durch eine eigene Zuständigkeitsregelung ersetzt wird, wie in [06: Synchronisierter Zähler](../06-networked-counter.md). Auf einem Avatar funktioniert das Skript im aktuellen Spiel-Build nicht (siehe [Beispiele im Avatar-Kontext](../avatar/index.md)). Bei Props wird es nur auf den Clients ausgeführt, deren Inhaltsfilter Scripts die Skripte des Props zulässt. Standardmäßig sind dies der Spieler, der das Prop gespawnt hat, und seine Freunde. Alle anderen sehen den Würfel ohne Skript und daher keine Würfelergebnisse.
 
-## Funktionstest
+## Funktionstest [#test-it]
 
 Im aktuellen Spiel-Build werden bei Build & Test keine Props gespawnt. ChilloutVR zeigt "Loading local test prop" an, aber das Prop erscheint nicht. Das Prop muss daher hochgeladen werden. Zum Prüfen der Würfelfunktion genügt das Spawnen auf dem eigenen Client. Für den Synchronisierungstest muss ein zweiter Client derselben Instanz beitreten, dessen Spieler mit dem ersten befreundet ist oder dessen Filter Scripts für Props auf Show steht. Andernfalls wird auf diesem Client keine Kopie des Skripts ausgeführt.
 
@@ -63,7 +63,7 @@ Im aktuellen Spiel-Build werden bei Build & Test keine Props gespawnt. ChilloutV
 2. Auf dem zweiten Client versuchen zu würfeln. Die Statuszeile zeigt "only the spawner can roll" an und das Ergebnis bleibt unverändert.
 3. Die Instanz mit dem zweiten Client erneut betreten. Dessen Kopie zeigt unmittelbar nach dem Laden die letzte Augenzahl an.
 
-## Hinweise und häufige Fehler
+## Hinweise und häufige Fehler [#tips-and-common-mistakes]
 
 Mit `WasmUtils.GetOwnerContext()` lässt sich prüfen, ob der lokale Spieler das Prop gespawnt hat. Bei jedem eingehenden `MSG_RESULT` wird der Absender mit `Prop.GetCurrentProp().GetSpawner()` abgeglichen. Fehlt diese Prüfung bei einer zustandsändernden Nachricht, können andere Spieler den Zustand manipulieren. Auch die Nutzdaten müssen geprüft werden. Der Ereignishandler verwirft Augenzahlen außerhalb von `1..sides`. Für einzelne Ereignisse wie Würfelwürfe eignet sich der Sendetyp `Reliable`. Da jeder Wurf von einem Spieler ausgelöst wird, genügt eine Nachricht pro Wurf anstelle eines Versands bei jedem `Update`. Antworten auf Anfragen werden mit `new short[] { sender.GetNetworkId() }` gezielt an den Absender gesendet.
 
@@ -71,11 +71,11 @@ Mit `WasmUtils.GetOwnerContext()` lässt sich prüfen, ob der lokale Spieler das
 
 Bei der Ganzzahlüberladung von `Random.Range` ist `min` eingeschlossen und `max` ausgeschlossen. Da `Random.Range(1, 7)` somit Zahlen von 1 bis 6 liefert, verwendet das Beispiel `sides + 1` als Obergrenze.
 
-## Validator
+## Validator [#validator]
 
 Zur Prüfung wird das Skript in den [Validator](../../validator.mdx) eingefügt und der Kontext Prop ausgewählt. Da das Skript keine ausschließlich in Welten verfügbaren Funktionen nutzt, besteht es auch die Prüfung im Kontext World.
 
-## Erweiterungen
+## Erweiterungen [#extending-it]
 
 | Erweiterung | Umsetzung |
 | --- | --- |
@@ -84,7 +84,7 @@ Zur Prüfung wird das Skript in den [Validator](../../validator.mdx) eingefügt 
 | Würfelanimation | Die Augenzahl in der Textanzeige 200 ms lang wechseln lassen und anschließend das Ergebnis anzeigen. |
 | Würfelverlauf | Die letzten 10 Ergebnisse in einem Ringpuffer aufbewahren und in einer zweiten Textanzeige ausgeben. |
 
-## Vollständiger Quellcode
+## Vollständiger Quellcode [#full-source]
 
 Das Skript ist für Props vorgesehen. Es lässt sich auch unter [/assets/examples/prop/DiceRoller.cs](/assets/examples/prop/DiceRoller.cs) herunterladen.
 
@@ -201,6 +201,6 @@ public partial class DiceRoller : WasmBehaviour
 }
 ```
 
-## Verwandte Themen
+## Verwandte Themen [#related]
 
 Eine Übersicht über die verfügbaren Funktionen steht unter [Prop-Kontext](/wasm/examples/prop/), die Signaturen der Prop-Ereignisse unter [Ereignisse](../../events.md#prop-events) und die Einzelheiten zur Adressierung und zu `SendType` unter [Netzwerk](../../networking.md).

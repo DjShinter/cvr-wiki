@@ -9,7 +9,7 @@ sourceHash: "12a8fdc4abbc"
 
 De component vereist [CVR Asset Info](cvr-asset-info) op hetzelfde GameObject. De CCK voegt die automatisch toe. Bij het laden van de avatar behoudt het spel de `CVRAvatar` op het hoofdobject en verwijdert een tweede exemplaar verderop in de hiërarchie.
 
-## Algemene avatarinstellingen
+## Algemene avatarinstellingen [#general-avatar-settings]
 
 | Instelling | Type | Standaardwaarde | Beschrijving |
 |---------|------|---------|-------------|
@@ -26,11 +26,11 @@ De component vereist [CVR Asset Info](cvr-asset-info) op hetzelfde GameObject. D
 
 Vanaf 1 m wordt de stem zachter en tussen 11,25 m en 15 m neemt het volume geleidelijk af tot nul. Het geluid is ook richtingsafhankelijk. Een luisteraar achter het stempunt hoort de stem tot 35 procent zachter en gedempt.
 
-## Avataraanpassing
+## Avataraanpassing [#avatar-customization]
 
 Met Overrides (Animation Overrides), een geserialiseerde `AnimatorOverrideController`, zijn afzonderlijke standaardanimaties te vervangen. Zie [Override-slots en Animator-lagen](/avatars/override-slots-and-layers).
 
-## Oogbeweging
+## Oogbeweging [#eye-movement]
 
 Als Use Eye Movement aanstaat (standaard), richten de ogen zich op spelers in de buurt. Switch target interval (Seconds) bepaalt de kortste en langste wachttijd voordat de ogen een nieuw doel kiezen, tussen 1 en 30 seconden (standaard 5 tot 10). Eye Look Mode bepaalt de aansturing van de ogen.
 
@@ -47,7 +47,7 @@ Vink Is Left aan bij de vermelding voor het linkeroog. Dit bepaalt welke richtin
 Oogbeweging kan tijdens het spelen met een animatie worden uitgeschakeld.
 :::
 
-## Knippergedrag
+## Knippergedrag [#blinking]
 
 | Instelling | Type | Standaardwaarde | Beschrijving |
 |---------|------|---------|-------------|
@@ -68,7 +68,7 @@ In de stand Separate toont de Inspector twee slots, Left Blink en Right Blink, e
 Knipperen werkt niet meer als een animatie de daarvoor gekozen blendshapes aanstuurt. Gebruik daarom aparte blendshapes voor knipperen en voor animaties.
 :::
 
-## Visemen
+## Visemen [#visemes]
 
 | Instelling | Type | Standaardwaarde | Beschrijving |
 |---------|------|---------|-------------|
@@ -88,7 +88,7 @@ Knipperen werkt niet meer als een animatie de daarvoor gekozen blendshapes aanst
 De visemen werken niet meer als een animatie de daarvoor gekozen blendshapes aanstuurt. Gebruik daarom aparte blendshapes voor visemen en voor animaties.
 :::
 
-## Advanced Tagging
+## Advanced Tagging [#advanced-tagging]
 
 Met Advanced Tagging krijgen specifieke GameObjects eigen contenttags, zodat het spel ze afzonderlijk van de tag op de avatar als geheel kan filteren. Enable Advanced Tagging activeert filtering op basis van `advancedTaggingList`.
 
@@ -104,11 +104,11 @@ Advanced Tagging List is een `List<CVRAvatarAdvancedTaggingEntry>` met de volgen
 | `gameObject` | GameObject waaraan de tags worden toegekend. |
 | `fallbackGameObject` | Optioneel object dat wordt geactiveerd als een filterregel `gameObject` wegfiltert. |
 
-## Advanced Avatar Settings
+## Advanced Avatar Settings [#advanced-avatar-settings]
 
 Avatar Uses Advanced Settings (de schakelaar Advanced Settings in de Inspector) activeert het menu Advanced Avatar Settings voor deze avatar. De instelling regelt ook de parametersynchronisatie. Als die uitstaat, bereikt geen enkele eigen Animator-parameter andere spelers. Staat die aan, dan delen de gesynchroniseerde parameters een budget van 3200 bits (32 per float of int, 8 per groep van maximaal acht bools). De Inspector toont hoeveel bits in gebruik zijn. De menu-items worden op de CVR Avatar zelf opgeslagen, zonder aparte asset. Voeg ze in deze sectie toe en druk daarna op Create Controller om een kopie van de basiscontroller te genereren met de benodigde lagen en parameters. Zie [Synchronisatie en opslag met AAS](/avatars/aas-bookkeeping) voor de parameters die worden gesynchroniseerd.
 
-### Invoertypen
+### Invoertypen [#input-types]
 
 De waarden van `SettingsType` zijn `Toggle`, `Dropdown`, `Color`, `Slider`, `Joystick2D`, `Joystick3D`, `InputSingle`, `InputVector2` en `InputVector3`.
 
@@ -124,18 +124,18 @@ De waarden van `SettingsType` zijn `Toggle`, `Dropdown`, `Color`, `Slider`, `Joy
 
 Material Color-items gebruiken bij aanvang altijd hun eigen standaardwaarde.
 
-## Renderinstellingen voor het eigen perspectief (verouderd)
+## Renderinstellingen voor het eigen perspectief (verouderd) [#first-person-render-settings-deprecated]
 
 De CCK bevat nog `enableCustomFPR` en `fprSettingsList` (`List<CVRAvatarFPREntry>`, met per vermelding `visibility` en `transform`). Deze velden bestaan alleen in de editor en zijn als verouderd gemarkeerd, zodat ze nooit in de build terechtkomen. Gebruik [FPR Exclusion](fpr-exclusion) als vervanging.
 
-## Update Mode van de Animator
+## Update Mode van de Animator [#animator-update-mode]
 
 Sinds CCK 4.0.3-Preview.2-WASM controleert de CCK bij het bouwen de `Animator` op het hoofdobject van de avatar en breekt de build met een foutmelding af als Update Mode op een andere waarde dan Normal staat. De melding geeft aan dat andere standen niet worden ondersteund en de werking van enkele spelsystemen verstoren. De automatische correctie zet de instelling terug op Normal (met Undo). Oudere CCK-versies bouwden zulke avatars zonder melding.
 
-## Lua
+## Lua [#lua]
 
 In de build met scriptondersteuning kan een Lua-script `WornByMe`, `WornByFriend` en de instellingen voor het kijkpunt, de stempositie, oogbewegingen, knippergedrag en visemen uitlezen en `GetViewWorldPosition()`, `GetViewRelativePosition()` en `GetVoiceWorldPosition()` aanroepen. Die methoden geven de actuele kijk- en stemposities terug van de speler die de avatar draagt, zowel lokaal als bij andere spelers. Bij een avatar die niemand draagt, geven ze de positie van het hoofdobject plus View Position of Voice Position terug (voor de relatieve positie alleen View Position).
 
-## Verwante onderwerpen
+## Verwante onderwerpen [#related]
 
 Zie [CVR Asset Info](cvr-asset-info), [CVR Parameter Stream](cvr-parameter-stream) en [CVR Face Tracking](cvr-face-tracking).

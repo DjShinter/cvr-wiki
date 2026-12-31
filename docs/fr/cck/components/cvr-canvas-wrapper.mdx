@@ -9,13 +9,13 @@ Ajoutez un composant CVR Canvas Wrapper à côté d’un `Canvas` pour détermin
 
 <Badge text="Autorisé pour les props et les mondes" variant="success" />
 
-## Champs
+## Champs [#fields]
 
 | Nom | Type | Valeur par défaut | Description |
 |---|---|---|---|
 | `interactionDistance` | `float` | `100` | Distance maximale d’interaction en mètres, mesurée entre l’origine du pointeur du joueur et le point d’impact. Le CCK limite la valeur à l’intervalle de `0` à `100`. Le pointeur ne peut de toute façon pas atteindre plus de 100 m. |
 
-## Appels depuis les événements Unity
+## Appels depuis les événements Unity [#unity-event-calls]
 
 Les événements Unity peuvent appeler la méthode suivante. Réglez `interactionDistance` dans la fenêtre Inspector, car ces événements ne peuvent pas modifier ce champ.
 
@@ -23,7 +23,7 @@ Les événements Unity peuvent appeler la méthode suivante. Réglez `interactio
 |---|---|
 | `UpdateColliderForRenderMode()` | Active le `BoxCollider` uniquement lorsque le Canvas est en mode World Space et le redimensionne selon le `RectTransform`. Appelez cette méthode après un changement de mode de rendu ou un redimensionnement du Canvas en jeu. |
 
-## Comportement
+## Comportement [#behaviour]
 
 Le composant a besoin d’un `Canvas` sur le même GameObject. En son absence, il inscrit `CVRCanvasWrapper requires a Canvas component on the GameObject.` dans le journal et se supprime.
 
@@ -39,6 +39,6 @@ Le collider généré couvre uniquement le rectangle du Canvas. Les éléments i
 Pour empêcher les joueurs d’interagir avec un Canvas dans le repère du monde, ajoutez ce composant, désactivez-le et veillez à ce que le Canvas n’ait pas de collider propre. Le composant désactivé ne démarre jamais, aucun collider n’est ajouté et le pointeur traverse le Canvas.
 :::
 
-## Composants associés
+## Composants associés [#related]
 
 Consultez aussi [CVR Input Field Keyboard Handler](cvr-input-field-keyboard-handler) et [CVR Interactable](cvr-interactable).

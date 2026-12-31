@@ -7,7 +7,7 @@ sourceHash: "0dd4bb909fad"
 
 脚本使用常规的 Unity API，包括 `UnityEngine`、`UnityEngine.UI`、`TMPro`、`UnityEngine.AI`、`Unity.AI.Navigation`、`UnityEngine.Animations`、`UnityEngine.Rendering`、`UnityEngine.Playables` 和 `UnityEngine.EventSystems`，其中大部分接口的行为与 Unity 一致。本页介绍其中的差异，包括可以修改哪些对象、哪些接口仅限世界脚本、游戏对部分调用施加的限制，以及编写脚本时必须使用的旧版 Unity 名称。[绑定列表](bindings-surface.mdx)列出了所有已绑定成员，每个类型在[类型参考](/wasm/api/types/)中都有独立的页面。
 
-## 读取和修改对象
+## 读取和修改对象 [#reading-and-changing-objects]
 
 读取成员（属性读取方法及只返回数据的方法）可用于脚本自身的内容和场景中的其他内容。修改成员（属性写入方法以及 `SetActive`、`AddForce` 或 `Play` 等方法）要求对象属于脚本所在的内容，传入的对象也会受到同样的检查。因此执行 `renderer.sharedMaterial = material` 时，渲染器和材质都必须属于自身内容。`Physics.Raycast`、`Time.time` 或 `Camera.main` 等静态成员没有目标对象，在所有世界和道具脚本中均有效。[API 参考](index.md#your-own-content)解释了自身内容的判定规则。
 
@@ -15,11 +15,11 @@ sourceHash: "0dd4bb909fad"
 
 调用被拒绝时会抛出异常，消息类似 `Transform_set_position_1 requires Self scope, the target object is ExternalContent.`。当前游戏版本中，avatar 脚本调用任何执行访问检查的成员都会抛出异常，读取成员也不例外。只有 `Debug.Log`、`Debug.LogWarning`、`Debug.LogError`、`Object.ToString` 和 `Object.GetHashCode` 能在其中运行。
 
-### 射线检测和重叠检测返回的对象
+### 射线检测和重叠检测返回的对象 [#objects-returned-by-raycasts-and-overlaps]
 
 `Physics.Raycast`、`OverlapSphere` 等查询可以返回玩家、avatar、其他道具以及游戏自身的碰撞体。无论碰撞体属于谁，都可以读取其 `transform`、`gameObject`、`parent` 或 `position`。如果尝试修改属于其他内容的碰撞体，或者对象在查询之后已销毁，则调用会抛出异常。修改命中的对象之前，先检查 `WasmUtils.GetScopeContext(hit.collider)`。[道具脚本指南](../prop-scripting.md)中有完整的射线检测示例。
 
-## 仅限世界的类型
+## 仅限世界的类型 [#world-only-types]
 
 这些类型的成员仅在世界脚本中有效。在道具和 avatar 中，它们可以通过编译，但调用无效果。
 
@@ -31,7 +31,7 @@ sourceHash: "0dd4bb909fad"
 | `Graphics` | 直接绘制和 `Blit`。其中有一个共用重载，即接受 12 个参数的 `DrawMeshInstanced`，最后三个参数为 `Camera`、`LightProbeUsage`、`LightProbeProxyVolume`。在道具中调用时，网格、材质、属性块、摄像机和探针代理体必须属于自身内容或为 `null` |
 | `RenderParams` | 所有构造函数和属性，只有 `lightProbeProxyVolume` 例外，道具也可使用该属性 |
 
-## 仅限世界的成员
+## 仅限世界的成员 [#world-only-members]
 
 共用类型中的以下成员仅在世界脚本中有效。它们用于创建对象、修改整个实例共用的状态或直接渲染。在道具和 avatar 中可以通过编译，但调用无效果。
 
@@ -57,7 +57,7 @@ sourceHash: "0dd4bb909fad"
 
 `AudioSource.SetSpatializerFloat` 在任何内容类型中均无效果，并返回 `false`（见[未开放的 API](not-exposed.md#in-the-module-but-not-callable)）。
 
-## 限制和安全规则
+## 限制和安全规则 [#limits-and-safety-rules]
 
 游戏会检查部分调用的参数，或将参数限制在指定范围内。值超出限制时，调用会抛出异常并显示下表中的消息（游戏将其记为 `InvalidOperationException`），或直接将值限制在允许范围内而不提示。
 
@@ -99,15 +99,15 @@ public partial class GlobalPulse : WasmBehaviour
 }
 ```
 
-## 卸载世界时重置的状态
+## 卸载世界时重置的状态 [#what-resets-when-the-world-unloads]
 
 玩家离开世界时，游戏会恢复共用状态，以免影响下一个世界。`Time.timeScale` 恢复为 1，3D 和 2D 重力恢复为 `(0, -9.81, 0)`，所有 2D 层碰撞遮罩恢复为包含全部层，阴影距离恢复为 50，采用四级阴影级联和默认分割点。脚本写入的全局着色器属性会被清除，未释放的临时渲染纹理会被释放，脚本添加的导航网格数据、连接和代理设置也会被移除。本地玩家的移动设置同样会重置，见 [LocalPlayer.CharacterController](character-controller.md)。在当前世界内，这些状态不会自动重置，因此脚本控制的环节结束时需要自行恢复设置。
 
-## 输入
+## 输入 [#input]
 
 `UnityEngine.Input`（`GetKey`、`GetKeyDown`、`GetAxis`、`GetButton`、`GetMouseButton`、`anyKey`、`inputString` 等）仅在世界脚本中有效。当前游戏版本不会屏蔽这些读取操作，因此即使玩家在使用菜单时按键，脚本也能读到输入。如果这会造成问题，可以在脚本自身的 UI 未使用时主动忽略按键。`Input` 无法有效读取 VR 手柄输入，在道具和 avatar 中也不可用，因此通常更适合使用 [CVR 输入](cvr-input.md)。
 
-## Unity 2022 名称
+## Unity 2022 名称 [#unity-2022-names]
 
 CCK 的 WASM 模块基于 Unity 2022 制作，而游戏运行在 Unity 6，部分成员已更名。脚本必须使用 Unity 2022 的名称，游戏会将调用转给相应的 Unity 6 成员。这些成员在世界和道具内遵循常规的自身内容访问规则，在 avatar 中则与所有执行访问检查的成员一样会抛出异常。
 
@@ -126,6 +126,6 @@ CCK 的 WASM 模块基于 Unity 2022 制作，而游戏运行在 Unity 6，部�
 | 对其他内容调用 `Object.GetInstanceID`、`TMP_Asset` 的 `hashCode`、`instanceID` 和 `materialHashCode` 读取方法、`TMP_FontAsset.version` 或 `TMP_SpriteAsset.version` | 抛出异常，这些读取操作要求对象属于自身内容。可改用 `==` 比较对象，或使用 `GetHashCode()` |
 | `TMP_TextInfo.Clear` 或 `ClearLineInfo` | 能运行，但不会清除任何内容 |
 
-## 相关页面
+## 相关页面 [#related]
 
 [绑定列表](bindings-surface.mdx)列出所有已绑定的类型和成员，[未开放的 API](not-exposed.md)介绍缺少的接口，[CVR API](cvr-bindings.md)介绍 ChilloutVR 类型。

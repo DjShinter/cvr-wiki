@@ -8,7 +8,7 @@ sourceHash: "88d2cd075136"
 
 Über `CVR.CVRInput` lassen sich die Eingaben des Spielers am lokalen Computer abfragen: Bewegung, Blickrichtung, Interaktion, Greifen, Springen und Sprinten sowie die entsprechenden Werte des vorigen Eingabeframes. Der Lesezugriff in Welt-, Prop- und Avatarskripten verursacht keinen zusätzlichen Aufwand, da das Spiel die Werte einmal pro Eingabeframe an das Skript übergibt. Weltskripte können die Eingaben auch überschreiben.
 
-## Zuordnung der Eingaben zum Spieler
+## Zuordnung der Eingaben zum Spieler [#whose-input-you-read]
 
 `CVRInput` meldet stets die Eingaben des Spielers am lokalen Computer. Ein Prop- oder Avatarskript läuft auf jedem Client, der das Prop oder den Avatar geladen hat und die Skriptausführung zulässt. Jede Skriptkopie erfasst damit die Eingaben des lokalen Spielers, unabhängig davon, wer das Prop gespawnt hat oder den Avatar trägt. Vor der Verarbeitung der Eingaben lässt sich festlegen, welche Kopie darauf reagieren soll.
 
@@ -42,7 +42,7 @@ public partial class ClickCounter : WasmBehaviour
 }
 ```
 
-## Tastenbelegung
+## Tastenbelegung [#which-button-is-which]
 
 | Feld und Taste | Desktop | VR |
 | --- | --- | --- |
@@ -56,7 +56,7 @@ public partial class ClickCounter : WasmBehaviour
 
 Im Desktop-Modus liefern Interaktion und Greifen die Werte `0` oder `1`, in VR sind analoge Werte von 0 bis 1 möglich. Die Desktop-Spalte zeigt die feste Tastatur- und Mausbelegung des Spiels, die sich im aktuellen Spiel-Build nicht ändern lässt. Bei der Einstellung Always unter Keyboard Sprint Mode bleibt Sprint dauerhaft aktiv, sodass `CVRButton.Sprint` auch ohne gedrückte Umschalttaste als gehalten gemeldet werden kann. Aus `CVRInput` geht weder hervor, ob ein Menü geöffnet ist, noch ob gerade Text eingegeben wird. Der [Leitfaden zum Prop-Skripting](../prop-scripting.md) beschreibt, wie sich Reaktionen auf Klicks verhindern lassen, die einem Menü gelten.
 
-## Lesezugriff auf Eingaben
+## Lesezugriff auf Eingaben [#reading]
 
 Die Werte stammen aus dem jüngsten Eingabeframe und sind daher in `Update` und nachfolgenden Ereignissen aktuell.
 
@@ -93,7 +93,7 @@ public partial class InputRead : WasmBehaviour
 | `float InteractRight`, `float InteractLeft` | `LastInteractRight`, `LastInteractLeft` | `InteractRightDelta`, `InteractLeftDelta` |
 | `float GripRight`, `float GripLeft` | `LastGripRight`, `LastGripLeft` | `GripRightDelta`, `GripLeftDelta` |
 
-## Besonderheiten in Modulversion 0.0.86
+## Besonderheiten in Modulversion 0.0.86 [#caveats-in-module-0086]
 
 Die Rückgabewerte der Hilfsfunktionen für Tasten und der Differenzen im WASM-Modul 0.0.86 des CCK weichen von dem ab, was ihre Namen erwarten lassen.
 
@@ -113,7 +113,7 @@ bool pressed  = held && !CVRInput.WasButtonDown(CVRButton.InteractRight);
 bool released = !held && CVRInput.WasButtonDown(CVRButton.InteractRight);
 ```
 
-## Tasten
+## Tasten [#buttons]
 
 ```csharp
 [Flags]
@@ -128,7 +128,7 @@ public enum CVRButton : ulong
 }
 ```
 
-## Überschreiben von Eingaben in Weltskripten
+## Überschreiben von Eingaben in Weltskripten [#overriding-world-scripts]
 
 ```csharp
 public static void SetButton(CVRButton button, bool state);
@@ -163,11 +163,11 @@ public partial class AutoWalk : WasmBehaviour
 
 Das Spiel erkennt das Drücken und Loslassen der Tasten für Interaktion und Greifen anhand ihrer Zustandswechsel. Wird eine Taste für einen Frame aktiviert und im nächsten deaktiviert, entsteht ein Klick.
 
-## OnInputReady
+## OnInputReady [#oninputready]
 
 `void OnInputReady()` wird in allen Welt-, Prop- und Avatarskripten auf dem Client einmal pro Eingabeframe für jedes aktivierte Behaviour aufgerufen, das dieses Ereignis definiert. Es handelt sich somit um ein regelmäßig ausgelöstes Ereignis. Es läuft während der Eingabeverarbeitung des Spiels und unterliegt demselben Zeitbudget wie andere Ereignisse (siehe [Grenzwerte](../limits.md)), weshalb der Code kurz bleiben sollte.
 
-## CVRInputStruct
+## CVRInputStruct [#cvrinputstruct]
 
 ```csharp
 public struct CVRInputStruct
@@ -184,6 +184,6 @@ public struct CVRInputStruct
 
 Das Struct beschreibt den Aufbau eines Eingabeframes. Der Zugriff erfolgt üblicherweise über die Eigenschaften von `CVRInput`.
 
-## Verwandte Themen
+## Verwandte Themen [#related]
 
 Die Seite [Ereignisse](../events.md) beschreibt `OnInputReady` zusammen mit den übrigen Ereignissen. Änderungen an der Bewegungsphysik selbst sind über [LocalPlayer.CharacterController](character-controller.md) möglich. `UnityEngine.Input` funktioniert nur in Weltskripten, siehe [Umfang der UnityEngine-API](unity-surface.md#input).

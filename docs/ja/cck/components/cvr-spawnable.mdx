@@ -11,7 +11,7 @@ sourceHash: "0a185a0473ba"
 
 プロップのルートにある CVR Spawnable はコンテンツの情報を定義するため、常に保持されます。上のバッジは追加の `CVRSpawnable` コンポーネントに適用される許可リストを示しています。このような追加のコンポーネントはワールドに組み込まれたスポーン可能なアイテムとしてのみ許可され、それ以外では除去されます。コンポーネントの追加時に既存の CVR Asset Info がなければ、タイプが `Spawnable` の [CVR Asset Info](cvr-asset-info) も追加されます。
 
-## フィールド
+## フィールド [#fields]
 
 | 名前 | 型 | 既定値 | 説明 |
 |---|---|---|---|
@@ -23,7 +23,7 @@ sourceHash: "0a185a0473ba"
 | `spawnableType` | `SpawnableType` | `StandaloneSpawnable` | 非表示です。`StandaloneSpawnable`（`0`）またはワールドに組み込まれたスポーン可能なアイテム用の `WorldSpawnable`（`1`）です。 |
 | `preGeneratedInstanceId` | `string` | 空 | 非表示です。ワールドに組み込まれたスポーン可能なアイテムが使う固定のインスタンス ID です。 |
 
-## 同期上限
+## 同期上限 [#sync-budget]
 
 CCK の Inspector では、同期の消費量の合計が 40 に制限されます。同期値は 1 件につき 1、子の同期では軸ごとに `precision / 4` を消費するため、`Full` なら 1、`Half` なら 0.5、`Quarter` なら 0.25 になります。子の同期の合計は切り上げられ、同期値も含めた全体の合計が 39 を超えると追加ボタンが非表示になります。子の同期の精度を下げると、同じ同期容量でより多くの軸を同期できます。
 
@@ -31,7 +31,7 @@ CCK の Inspector では、同期の消費量の合計が 40 に制限されま�
 
 リストのエントリーが 160 件を超えていると、プロップの読み込み時に超過分を含めたリスト全体が破棄され、ログに `A spawnable carries <n> sync values, more than the 160 that can sync. All of them were dropped`（または子の同期についての同様のメッセージ）が出ます。子の同期で無効な精度を指定したエントリーも同期されず、ログにその精度が出力されます。
 
-## 同期値
+## 同期値 [#sync-values]
 
 `syncValues` の各エントリーは `CVRSpawnableValue` です。
 
@@ -60,7 +60,7 @@ CCK の Inspector では、同期の消費量の合計が 40 に制限されま�
 
 同期値はトリガー、CVR Interactable、CVR Parameter Stream、上記のデータソース、Lua スクリプトなどによって変更が生じたクライアントで更新され、プロップの同期によってほかの全員に新しい値が伝わります。ほかのプレイヤーのクライアントが同じ値を変更している間、ローカルクライアントではその値に対する自動更新（トリガー、CVR Parameter Stream、上記のデータソース、Lua、ローカルプレイヤーの入力によらない CVR Interactable のアクションによるもの）が破棄され、相手の値に追従します。
 
-## 子の同期
+## 子の同期 [#sub-syncs]
 
 `subSyncs` の各エントリーは `CVRSpawnableSubSync` です。
 
@@ -75,15 +75,15 @@ CCK の Inspector では、同期の消費量の合計が 40 に制限されま�
 
 プロップのルートは位置と回転が常に同期されます。[CVR Pickup Object](cvr-pickup-object) や [CVR Attachment](cvr-attachment) で誰が持っているかの情報が同期されるのは、ルートまたは子の同期に登録されている Transform に付いている場合に限ります。
 
-## プロップの読み込み時
+## プロップの読み込み時 [#when-the-prop-loads]
 
 ゲームは [CVR Shared Physics Controller](cvr-shared-physics-controller) がなければ追加し、すべての同期値を `startValue` に設定します。ルートの CVR Pickup Object とその配下にある CVR Attachment を探してから、インスタンス内でプロップがすでに保持している状態を適用します。
 
-## プロップの削除
+## プロップの削除 [#deleting-the-prop]
 
 プロップのルートにある Animator のアニメーションイベントで、関数名に `DestroyProp` または `DestroyThis` を指定するとプロップを削除できます。スポーンしたプレイヤーのクライアントで実行すると全員に対して削除され、それ以外のクライアントで実行するとそのプレイヤーにだけ非表示になります。ワールドに組み込まれたスポーン可能なアイテムはこの方法では削除できません。
 
-## スクリプティング
+## スクリプティング [#scripting]
 
 スクリプティング対応ビルドでは Lua スクリプトから次のメンバーを利用できます。
 
@@ -101,6 +101,6 @@ CCK の Inspector では、同期の消費量の合計が 40 に制限されま�
 
 WASM スクリプトには CVR Spawnable のクラスが用意されていないため、同期値を直接読み書きできません。プロップスクリプトで同期値を読み取るには、その値の書き込み先となる Animator パラメーターを `Animator.GetFloat`（パラメーターの型に応じて `GetBool` または `GetInteger`）で取得します。`Prop.GetCurrentProp().Destroy()` は `Delete()` と同じ条件でプロップを削除します。プロップスクリプトでこのメソッドを呼び出せるのは、スポーンしたプレイヤー側のコピーだけです。それ以外のコピーで呼び出すと例外が発生し、ゲームログに `WasmAccessDeniedException` が出ます（[CVR API](/wasm/api/cvr-bindings#prop) を参照）。スクリプトが決定した状態は `Networking.SendMessage` で送信します（[プロップのスクリプティングガイド](/wasm/prop-scripting#syncing-state-and-late-joiners) を参照）。
 
-## 関連ページ
+## 関連ページ [#related]
 
 [CVR Asset Info](cvr-asset-info)、[CVR Spawnable Trigger](cvr-spawnable-trigger)、[CVR Pickup Object](cvr-pickup-object)、[Spawnable Pickup Marker](spawnable-pickup-marker) も参照できます。

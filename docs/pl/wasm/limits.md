@@ -8,7 +8,7 @@ sourceHash: "10ec856e43ee"
 
 Każdy skrypt działa w ramach kilku ograniczeń. Obejmują one czas na każde wywołanie kodu, zabezpieczenia bardziej ryzykownych wywołań Unity, limit miejsca na pliki w danym świecie oraz budżet komunikacji sieciowej zawartości. Poniżej podano wartości limitów, skutki ich przekroczenia i sposoby pracy w ich ramach.
 
-## Budżet czasu obliczeń
+## Budżet czasu obliczeń [#compute-budget]
 
 Każda wczytana kopia zawartości (świat, każdy przywołany prop i każdy avatar) ma pulę czasu obliczeń wspólną dla wszystkich swoich komponentów skryptów. Z puli korzysta każde wywołanie kodu, między innymi `Update`, funkcja obsługi zdarzenia fizyki, zdarzenie gracza czy odbiór wiadomości. Liczy się rzeczywisty czas od rozpoczęcia wykonywania kodu do zakończenia wywołania, wliczając czas zajęty przez wywołania Unity i CVR.
 
@@ -23,7 +23,7 @@ Przed każdym wywołaniem gra uzupełnia pulę odpowiednio do czasu, który upł
 
 Wyjątkiem jest pierwsza klatka. Do zakończenia pierwszej klatki fizyki danej zawartości wywołanie może wykorzystać całą pulę bez górnego limitu na wywołanie. Utworzenie komponentów skryptów, przywrócenie wartości ich pól i pierwsza obsługa zdarzeń mogą więc zająć do 10 s w świecie lub do 0,5 s w propie albo avatarze.
 
-### Skutki przekroczenia czasu wywołania
+### Skutki przekroczenia czasu wywołania [#what-a-call-that-runs-over-does]
 
 Gra przerywa wywołanie w miejscu wykonywania kodu, a w logu pojawia się `TrapException`. Dalsze działanie zależy od momentu przerwania.
 
@@ -50,17 +50,17 @@ public partial class CrashOnPurpose : WasmBehaviour
 }
 ```
 
-### Częstotliwość symulacji fizyki
+### Częstotliwość symulacji fizyki [#physics-rate]
 
 `FixedUpdate` nie działa ze standardową dla Unity częstotliwością 50 kroków na sekundę. Gra ustala `Time.fixedDeltaTime` na podstawie częstotliwości odświeżania gogli w VR lub limitu liczby klatek na sekundę w trybie desktopowym (144 przy braku limitu), w zakresie od 30 do 144 kroków na sekundę. Gdy klatki trwają dłużej, gra stopniowo obniża częstotliwość. Wartość różni się między graczami i może zmieniać się w trakcie gry, więc odczytaj `Time.fixedDeltaTime` zamiast przyjmować stałą wartość.
 
-## Wątki i pamięć
+## Wątki i pamięć [#threads-and-memory]
 
 Skrypty działają jednowątkowo. Nie ma wątków roboczych, a kod `async` kontynuuje działanie w tym samym wątku, więc `await` nie umożliwia równoległego wykonywania operacji.
 
 Gra nie narzuca własnego limitu pamięci skryptu. Pamięć zaalokowana przez skrypt nie jest zwracana przez cały czas, gdy zawartość pozostaje wczytana, nawet po zwolnieniu jej wewnątrz skryptu przez mechanizm odśmiecania pamięci. Jednorazowa alokacja dużej tablicy zajmuje więc tę pamięć na całą sesję.
 
-## Zabezpieczenia
+## Zabezpieczenia [#guards]
 
 Gra sprawdza argumenty wywołań Unity, które mogą zaszkodzić grze lub innej zawartości. Odrzucenie wywołania powoduje wyjątek w skrypcie z podanym niżej komunikatem (w logu ma nazwę `InvalidOperationException`; sposób przechwycenia opisano w sekcji [Wyjątki w skrypcie](errors-and-debugging.md#exceptions-in-your-script)). Jeśli gra ograniczy wartość do dozwolonego zakresu, zmienia ją bez zgłaszania błędu. Większość tych wywołań i tak jest dostępna tylko w światach.
 
@@ -80,7 +80,7 @@ Gra kieruje źródła dźwięku dodane przez skrypt za pomocą `AddComponent` do
 
 Przy wyładowywaniu świata gra cofa globalne zmiany wprowadzone przez jego skrypty. Przywraca `Time.timeScale` do 1, grawitację do `(0, -9.81, 0)`, maski kolizji warstw 2D oraz ustawienia cieni do wartości domyślnych. Resetuje zapisane przez skrypt globalne właściwości shaderów, zwalnia zachowane przez niego tymczasowe tekstury renderowania i usuwa utworzone przez niego dane NavMesh, połączenia oraz ustawienia agentów.
 
-## Przechowywanie plików
+## Przechowywanie plików [#file-storage]
 
 Pełne API opisano na stronie [Przechowywanie plików](file-storage.md).
 
@@ -91,7 +91,7 @@ Pełne API opisano na stronie [Przechowywanie plików](file-storage.md).
 | Nazwy plików | Najwyżej 100 znaków ASCII, z wyłączeniem znaków niedozwolonych w nazwach plików w systemie Windows. |
 | Dostępność | Tylko w skryptach światów, po przyznaniu przez gracza uprawnienia File Storage. W bieżącym buildzie gry utworzenie pliku wymaga także uprawnienia Read User Files. |
 
-## Komunikacja sieciowa
+## Komunikacja sieciowa [#networking]
 
 Strona [Komunikacja sieciowa](networking.md) opisuje zastosowanie tych wartości przy kolejkowaniu i grupowaniu wiadomości. Każda wczytana kopia zawartości ma własny budżet.
 
@@ -102,11 +102,11 @@ Strona [Komunikacja sieciowa](networking.md) opisuje zastosowanie tych wartości
 | Chwilowy limit wysyłania | 32 KB | Wiadomości czekają do uzupełnienia puli |
 | Kolejka | 256 KB | Gra odrzuca nowe wiadomości bez błędu |
 
-## Koszt pierwszego budowania i wczytywania
+## Koszt pierwszego budowania i wczytywania [#startup-cost]
 
 Przy pierwszym budowaniu na danym komputerze CCK pobiera .NET SDK, WASI SDK i moduł WASM CCK do folderu narzędzi budowania CVR. Podczas kolejnych operacji budowania korzysta z pobranych plików. Gra działa podobnie. Przy pierwszym wczytaniu zawartości kompiluje moduł i zapisuje wynik w pamięci podręcznej, z której korzysta przy kolejnych, znacznie szybszych wczytaniach.
 
-## Praca w ramach limitów
+## Praca w ramach limitów [#staying-inside-the-limits]
 
 | Operacje niewskazane | Przyczyna i zalecenie |
 | --- | --- |
@@ -116,6 +116,6 @@ Przy pierwszym budowaniu na danym komputerze CCK pobiera .NET SDK, WASI SDK i mo
 | Odpytywanie każdego gracza w każdej klatce | Prowadź własną listę na podstawie zdarzeń `OnPlayerJoined` i `OnPlayerLeft`. |
 | Wysyłanie stanu w każdej klatce | Wysyłaj stan po zmianie i ogranicz rozmiar często wysyłanych wiadomości. |
 
-## Powiązane strony
+## Powiązane strony [#related]
 
 Strona [Wydajność](performance.md) opisuje sposoby pracy w ramach budżetu czasu obliczeń, [Cykl życia skryptu](runtime-lifecycle.md) wymienia wywołania korzystające z tego budżetu, a [Błędy kompilatora i debugowanie](errors-and-debugging.md) pokazuje wpisy w logu związane z tymi limitami.

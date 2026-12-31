@@ -8,7 +8,7 @@ sourceHash: "6c3a99053c37"
 
 Een wereldscript kan de speler om toestemming vragen voor een aantal extra mogelijkheden: toegang tot de werkelijke gebruikers-ID's van spelers, bestandsopslag met een opslagquotum en het lezen van bestanden die de speler in de opslagmap van de wereld heeft geplaatst. Het script doet de aanvraag via `WorldPermissions.Request`. De speler maakt een keuze op een pagina in het Quick Menu en het script ontvangt het antwoord via `OnWorldPermissionsChanged`. Alleen wereldscripts kunnen deze rechten aanvragen. Ook als de speler toestemming weigert, hoort de wereld te blijven werken.
 
-## Mogelijkheden per recht
+## Mogelijkheden per recht [#what-each-permission-unlocks]
 
 De rechten zijn velden van de klasse `WasmScripting.WorldPermissions`. De standaardwaarden gelden direct na het aanmaken van een `new WorldPermissions()`, voordat er velden zijn ingesteld.
 
@@ -23,7 +23,7 @@ De rechten zijn velden van de klasse `WasmScripting.WorldPermissions`. De standa
 
 De keuze over de gebruikers-ID's geldt ook buiten het eigen script van de wereld. `Player.GetUserId()` volgt de keuze voor de huidige wereld, zodat een prop op dezelfde client eveneens de werkelijke ID's krijgt zodra de speler de wereld daarvoor toestemming heeft gegeven.
 
-## Aanvraag van rechten
+## Aanvraag van rechten [#asking]
 
 ```csharp
 public static void Request(WorldPermissions permissions);
@@ -94,7 +94,7 @@ public partial class AskOnce : WasmBehaviour
 }
 ```
 
-## Aanvraagweergave voor de speler
+## Aanvraagweergave voor de speler [#what-the-player-sees]
 
 Een aanvraag opent het Quick Menu met een dialoogvenster getiteld "World Requesting Permissions" en de tekst "This World is requesting certain permissions to function fully. Would you like to review and approve the requested permissions?" Het venster bevat twee knoppen, Review en Ignore.
 
@@ -112,7 +112,7 @@ Ignore sluit het menu. Het spel slaat niets op en het script ontvangt geen meldi
 
 De schakelaars staan aanvankelijk zoals in de aanvraag is opgegeven. De speler kan elke schakelaar omzetten en het quotum verhogen of verlagen voordat Apply wordt ingedrukt. De speler kan dus alle rechten verlenen, een deel ervan (bijvoorbeeld opslag zonder Read User Files of een kleiner quotum dan aangevraagd) of helemaal geen rechten. Het script moet in alle gevallen goed blijven werken.
 
-## Ontvangst van het antwoord
+## Ontvangst van het antwoord [#when-your-script-learns-the-answer]
 
 Definieer een van de twee vormen van de gebeurtenis in een willekeurige `WasmBehaviour` in de wereld.
 
@@ -127,17 +127,17 @@ Tijdens de gebeurtenis gelden de nieuwe keuzes al voor `FileStorage`, zodat het 
 
 Vang uitzonderingen binnen deze gebeurtenis af. Bij de meeste gebeurtenissen vangt het spel een uitzondering die het script zelf niet afhandelt op en schrijft die naar het logbestand. Bij deze gebeurtenis stopt de afhandeling bij het betreffende script en ontvangen de scripts die nog niet aan de beurt waren de gebeurtenis niet (`WorldPermissions.CurrentPermissions` bevat al de nieuwe keuze). In het logbestand verschijnt een `TrapException` zonder de oorspronkelijke uitzondering of de bijbehorende melding. De scripts blijven werken en ontvangen latere gebeurtenissen. Als dit gebeurt nadat de speler op Apply heeft gedrukt, blijft `Player.GetUserId()` echter de vorige keuze volgen totdat de wereld opnieuw wordt geladen.
 
-## Latere wijziging of intrekking van rechten
+## Latere wijziging of intrekking van rechten [#changing-or-revoking-a-choice-later]
 
 Een speler kan de gemaakte keuzes op elk moment aanpassen. Open in het hoofdmenu de detailpagina van de wereld en druk op Permissions. Dezelfde pagina verschijnt met de opgeslagen keuzes. Zodra er iets verandert, wordt Apply beschikbaar. Als de speler zich in die wereld bevindt, ontvangt het script onmiddellijk `OnWorldPermissionsChanged`.
 
 Dit geldt ook voor het intrekken van rechten. Als File Storage wordt uitgezet, leidt elke aanroep van `FileStorage` vanaf dat moment weer tot een uitzondering. Stop dus tijdens de afhandeling van de gebeurtenis met opslaan, voordat de eerstvolgende opslagpoging mislukt.
 
-## Props en avatars
+## Props en avatars [#props-and-avatars]
 
 De API is ook aanwezig in props en avatars, maar biedt daar geen bruikbare mogelijkheden. `Request` compileert en keert terug zonder aanvraag of uitzondering. Een prop ontvangt nooit `OnWorldPermissionsChanged`, zodat `CurrentPermissions` de standaardwaarden van de klasse behoudt. Hetzelfde geldt voor de kopieën van een avatar op de clients van andere spelers. Op de client van de speler die de avatar draagt, geeft de huidige spelbuild de gebeurtenis `OnWorldPermissionsChanged` van de wereld wel door aan de avatar. Daar weerspiegelt `CurrentPermissions` dus de keuzes voor de wereld, maar de avatar kan zelf geen rechten aanvragen of gebruikmaken van `FileStorage`. Plaats bij code die meerdere contenttypen delen het gedeelte voor de rechten binnen `#if CVR_SCRIPTING_CONTEXT_WORLD`.
 
-## Testprocedure
+## Testprocedure [#testing]
 
 Het spel bewaart het antwoord in `WasmPermissions.json` in de map van de wereld, naast de map `LocalStorage` voor bestandsopslag.
 
@@ -155,7 +155,7 @@ Het wereld-ID staat onder de titel op de pagina voor wereldrechten. Bij een sess
 
 Schrijf de gegevens uit de gebeurtenis naar het logbestand, bijvoorbeeld met `Debug.Log("[Save] storage=" + p.FileStorageApiAllowed + " raw=" + p.FileStorageReadRawFiles + " limit=" + p.FileStorageStorageLimit)`. Het spel schrijft zelf niets over de aanvraag naar het logbestand. [Compileerfouten en foutopsporing](errors-and-debugging.md#where-the-log-is) beschrijft waar het logbestand staat.
 
-## Volledig voorbeeld
+## Volledig voorbeeld [#complete-example]
 
 Dit wereldscript bewaart het muziekvolume tussen bezoeken. Zonder toestemming voor opslag blijft het script werken, maar bij het volgende bezoek krijgt het volume weer de beginwaarde. Een tekstlabel legt de speler uit waarom. Met toestemming voor opslag maar zonder Read User Files kan het script in de huidige spelbuild wel een bestaand opslagbestand bijwerken, maar geen nieuw bestand aanmaken. Ook dat vermeldt het tekstlabel. Een volume dat de speler kiest voordat opslag wordt toegestaan, blijft behouden en wordt opgeslagen zodra er toestemming is. Als het schrijven mislukt (door een te klein quotum of doordat opslag zojuist is uitgezet), komt er een melding in het logbestand en blijft de schuifregelaar werken.
 
@@ -294,6 +294,6 @@ public partial class MusicVolumeSave : WasmBehaviour
 
 Koppel On Value Changed van een UI Slider aan `SetVolume` en wijs de muziekbron en een tekstlabel toe in de Inspector. Doorloop daarna de bovenstaande teststappen. De schuifregelaar moet bij elk antwoord blijven werken. Alleen bij volledige toestemming moet het volume bij een volgend bezoek weer worden ingesteld op de opgeslagen waarde.
 
-## Verwante onderwerpen
+## Verwante onderwerpen [#related]
 
 [Bestandsopslag](file-storage.md) behandelt de API die met deze rechten beschikbaar komt, het opslagquotum en de bijzonderheden van de huidige spelbuild. [Rechten](permissions.md) beschrijft de controles die voor elk script gelden, ongeacht wat de speler toestaat. Voor [Netwerkcommunicatie](networking.md) is helemaal geen toestemming nodig.

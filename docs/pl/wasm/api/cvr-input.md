@@ -8,7 +8,7 @@ sourceHash: "88d2cd075136"
 
 Za pomocą `CVR.CVRInput` skrypt odczytuje sygnały sterowania gracza korzystającego z lokalnego komputera, czyli ruch, rozglądanie się, interakcję, chwyt, skok i sprint, a także wartości z poprzedniej klatki sterowania. Odczyt działa w skryptach światów, propów i avatarów i nie wiąże się z dodatkowym kosztem, ponieważ gra przekazuje skryptowi wartości raz na klatkę sterowania. Skrypt świata może także nadpisywać sygnały sterowania.
 
-## Źródło sygnałów sterowania
+## Źródło sygnałów sterowania [#whose-input-you-read]
 
 `CVRInput` zawsze udostępnia sygnały sterowania lokalnego gracza. Skrypt propa lub avatara działa na każdym kliencie, który wczytał tę zawartość i zezwala na wykonywanie jej skryptów. Każda kopia odczytuje więc sygnały sterowania własnego gracza, niezależnie od tego, kto przywołał propa lub korzysta z avatara. Przed obsłużeniem sygnału ustal, która kopia skryptu ma na niego reagować.
 
@@ -42,7 +42,7 @@ public partial class ClickCounter : WasmBehaviour
 }
 ```
 
-## Przypisania przycisków
+## Przypisania przycisków [#which-button-is-which]
 
 | Pole i przycisk | Tryb desktopowy | VR |
 | --- | --- | --- |
@@ -56,7 +56,7 @@ public partial class ClickCounter : WasmBehaviour
 
 W trybie desktopowym sygnały interakcji i chwytu mają wartości `0` lub `1`. W VR są to wartości analogowe od 0 do 1. Tabela podaje stałe przypisania klawiatury i myszy, których w bieżącym buildzie gry nie można zmienić. Gdy gracz ustawi Keyboard Sprint Mode na Always, Sprint jest aktywny przez cały czas, więc `CVRButton.Sprint` może wskazywać wciśnięcie nawet bez przytrzymania klawisza Shift. `CVRInput` nie udostępnia informacji o otwartym menu ani o wpisywaniu tekstu. [Poradnik pisania skryptów do propów](../prop-scripting.md) pokazuje, jak zapobiec reagowaniu propa na kliknięcia przeznaczone dla menu.
 
-## Odczyt sygnałów sterowania
+## Odczyt sygnałów sterowania [#reading]
 
 Wartości pochodzą z ostatniej klatki sterowania, dlatego są aktualne w `Update` i późniejszych zdarzeniach.
 
@@ -93,7 +93,7 @@ public partial class InputRead : WasmBehaviour
 | `float InteractRight`, `float InteractLeft` | `LastInteractRight`, `LastInteractLeft` | `InteractRightDelta`, `InteractLeftDelta` |
 | `float GripRight`, `float GripLeft` | `LastGripRight`, `LastGripLeft` | `GripRightDelta`, `GripLeftDelta` |
 
-## Rozbieżności w wynikach odczytu w module 0.0.86
+## Rozbieżności w wynikach odczytu w module 0.0.86 [#caveats-in-module-0086]
 
 W module WASM 0.0.86 dla CCK nazwy metod pomocniczych do odczytu stanu przycisków i właściwości opisujących różnice między klatkami nie oddają ich rzeczywistego działania.
 
@@ -113,7 +113,7 @@ bool pressed  = held && !CVRInput.WasButtonDown(CVRButton.InteractRight);
 bool released = !held && CVRInput.WasButtonDown(CVRButton.InteractRight);
 ```
 
-## Przyciski
+## Przyciski [#buttons]
 
 ```csharp
 [Flags]
@@ -128,7 +128,7 @@ public enum CVRButton : ulong
 }
 ```
 
-## Nadpisywanie sygnałów sterowania (skrypty świata)
+## Nadpisywanie sygnałów sterowania (skrypty świata) [#overriding-world-scripts]
 
 ```csharp
 public static void SetButton(CVRButton button, bool state);
@@ -163,11 +163,11 @@ public partial class AutoWalk : WasmBehaviour
 
 Gra interpretuje zmiany stanu przycisków interakcji i chwytu jako ich naciśnięcie lub zwolnienie. Wymuszenie stanu wciśniętego w jednej klatce i zwolnionego w następnej powoduje więc kliknięcie.
 
-## OnInputReady
+## OnInputReady [#oninputready]
 
 `void OnInputReady()` wykonuje się raz na klatkę sterowania w każdym włączonym komponencie skryptu na lokalnym kliencie, o ile komponent definiuje tę metodę. Dotyczy to skryptów światów, propów i avatarów. Mimo nazwy zdarzenie nie służy do jednorazowej inicjalizacji. Gra wywołuje je w trakcie aktualizacji sterowania. Obowiązuje ten sam budżet czasu co dla pozostałych zdarzeń (zobacz [Limity](../limits.md)), dlatego ogranicz ilość wykonywanej w nim pracy.
 
-## CVRInputStruct
+## CVRInputStruct [#cvrinputstruct]
 
 ```csharp
 public struct CVRInputStruct
@@ -184,6 +184,6 @@ public struct CVRInputStruct
 
 Struktura przedstawia dane jednej klatki sterowania. W praktyce do odczytu zwykle służą właściwości `CVRInput`.
 
-## Powiązane tematy
+## Powiązane tematy [#related]
 
 Strona [Zdarzenia](../events.md) opisuje `OnInputReady` wraz z pozostałymi zdarzeniami. Do zmiany fizyki ruchu zamiast sygnałów sterowania służy [LocalPlayer.CharacterController](character-controller.md). `UnityEngine.Input` działa wyłącznie w skryptach świata, zobacz [Zakres API UnityEngine](unity-surface.md#input).

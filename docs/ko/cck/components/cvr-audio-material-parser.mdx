@@ -9,7 +9,7 @@ CVR Audio Material Parser는 음악이나 동영상 플레이어의 소리에 �
 
 <Badge text="월드에서 사용 가능" variant="success" />
 
-## 필드
+## 필드 [#fields]
 
 | 이름 | 타입 | 기본값 | 설명 |
 |------|------|---------|-------------|
@@ -29,7 +29,7 @@ CVR Audio Material Parser는 음악이나 동영상 플레이어의 소리에 �
 
 기본 이름은 소문자로 시작합니다(`_leftSamples1`, `_rightSamples1`). 이름을 비워 둔 파라미터는 건너뜁니다.
 
-## 동작
+## 동작 [#behaviour]
 
 게임은 매 프레임 채널마다 값 4096개를 샘플링하고 부동 소수점 값 `fragmentSize`개씩을 담은 배열 네 개(`L1`..`L4`, `R1`..`R4`)로 차례대로 나눕니다. `fragmentSize`는 `1024` 이하로 설정합니다. 값이 더 크면 4096개 샘플의 범위를 벗어나 복사하므로 매 프레임 예외가 로그에 기록되며, 오른쪽 채널 전체를 포함한 뒤쪽 배열에는 데이터가 전달되지 않습니다(4096보다 크면 모든 배열에 데이터가 들어가지 않습니다). 값을 줄이면 각 채널의 처음 `fragmentSize * 4`개 샘플만 사용합니다.
 
@@ -37,6 +37,6 @@ AudioSource를 따로 지정하면 스칼라 파라미터는 두 소스의 평�
 
 셰이더에서는 각 배열을 해당 길이의 유니폼으로 선언합니다. 예를 들어 기본 크기에서는 `float _leftSamples1[1024];`로 선언합니다. 각 플레이어의 클라이언트는 자신이 재생하는 오디오에서 값을 계산합니다.
 
-## 관련 문서
+## 관련 문서 [#related]
 
 [CVR Audio Driver](cvr-audio-driver), [CVR Material Driver](cvr-material-driver), [CVR Video Player](cvr-video-player)를 참고합니다.

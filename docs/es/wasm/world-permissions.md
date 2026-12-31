@@ -8,7 +8,7 @@ sourceHash: "6c3a99053c37"
 
 Un script de mundo puede solicitar al jugador varios permisos adicionales para acceder a los ID reales de usuario de los jugadores, almacenar archivos con una cuota y leer los archivos que el jugador haya colocado en la carpeta de almacenamiento del mundo. La solicitud se realiza mediante `WorldPermissions.Request`, el jugador decide en una página del Quick Menu y el script recibe la respuesta en `OnWorldPermissionsChanged`. Solo los scripts de mundo pueden solicitar permisos. El mundo debe seguir funcionando si el jugador los deniega.
 
-## Funciones que habilita cada permiso
+## Funciones que habilita cada permiso [#what-each-permission-unlocks]
 
 Los permisos son campos de la clase `WasmScripting.WorldPermissions`. Los valores predeterminados son los que contiene una instancia de `new WorldPermissions()` antes de modificar sus campos.
 
@@ -23,7 +23,7 @@ Los permisos son campos de la clase `WasmScripting.WorldPermissions`. Los valore
 
 La decisión sobre los ID de usuario también afecta a otros scripts. `Player.GetUserId()` responde según la decisión correspondiente al mundo actual, por lo que un prop del mismo cliente también obtiene los ID reales cuando el jugador concede este permiso al mundo.
 
-## Solicitud de permisos
+## Solicitud de permisos [#asking]
 
 ```csharp
 public static void Request(WorldPermissions permissions);
@@ -94,7 +94,7 @@ public partial class AskOnce : WasmBehaviour
 }
 ```
 
-## Interfaz de solicitud para el jugador
+## Interfaz de solicitud para el jugador [#what-the-player-sees]
 
 La solicitud abre el Quick Menu con un cuadro de diálogo titulado «World Requesting Permissions» que muestra el mensaje «This World is requesting certain permissions to function fully. Would you like to review and approve the requested permissions?». Tiene dos botones, Review e Ignore.
 
@@ -112,7 +112,7 @@ Ignore cierra el menú. No se guarda nada ni se avisa al script, por lo que la a
 
 Cada opción parte del valor solicitado, pero el jugador puede cambiar cualquiera de ellas y subir o bajar el valor del deslizador antes de pulsar Apply. Por tanto, puede conceder todos los permisos, solo una parte (almacenamiento sin Read User Files o una cuota inferior a la solicitada) o ninguno. El script debe gestionar todos estos casos.
 
-## Recepción de la respuesta en el script
+## Recepción de la respuesta en el script [#when-your-script-learns-the-answer]
 
 Cualquiera de las dos variantes del evento se puede definir en cualquier `WasmBehaviour` del mundo.
 
@@ -127,17 +127,17 @@ Dentro del evento, la nueva decisión ya se aplica a `FileStorage`, por lo que s
 
 Las excepciones deben capturarse dentro de este evento. La mayoría de los eventos capturan y registran las excepciones que salen del código, pero este evento no lo hace. La llamada se detiene en el script donde se produjo la excepción, los scripts que todavía no habían recibido el evento se quedan sin recibirlo (`WorldPermissions.CurrentPermissions` ya contiene la nueva decisión) y el registro muestra una `TrapException` sin la excepción original ni su mensaje. Los scripts siguen ejecutándose y reciben los eventos posteriores, pero si esto sucede después de que el jugador pulse Apply, `Player.GetUserId()` sigue respondiendo según la decisión anterior hasta que se vuelve a cargar el mundo.
 
-## Modificación o revocación posterior de permisos
+## Modificación o revocación posterior de permisos [#changing-or-revoking-a-choice-later]
 
 El jugador puede cambiar su respuesta en cualquier momento. Desde el menú principal, se abre la página de detalles del mundo y se pulsa Permissions. Se abre la misma página con las decisiones guardadas y Apply pasa a estar disponible cuando se modifica algo. Si es el mundo en el que se encuentra el jugador, el script recibe `OnWorldPermissionsChanged` de inmediato.
 
 Esto incluye la revocación de permisos. Al desactivar File Storage, todas las llamadas a `FileStorage` vuelven a lanzar excepciones desde ese momento. El guardado debe detenerse dentro del evento, sin esperar a que falle la siguiente operación de guardado.
 
-## Props y avatares
+## Props y avatares [#props-and-avatars]
 
 La API existe en props y avatares, pero no ofrece funciones útiles en ellos. `Request` compila y retorna sin mostrar un cuadro de solicitud ni lanzar una excepción. Un prop nunca recibe `OnWorldPermissionsChanged`, por lo que su propiedad `CurrentPermissions` conserva los valores predeterminados de la clase. Lo mismo sucede con las copias de un avatar que ven los demás jugadores. En el cliente de quien lleva el avatar, la versión actual del juego sí envía al avatar el evento `OnWorldPermissionsChanged` del mundo, por lo que `CurrentPermissions` refleja las decisiones del mundo. Aun así, el avatar no puede solicitar permisos ni utilizar `FileStorage`. Si se comparte código entre tipos de contenido, la parte relativa a los permisos se debe delimitar con `#if CVR_SCRIPTING_CONTEXT_WORLD`.
 
-## Pruebas
+## Pruebas [#testing]
 
 El juego guarda la respuesta en `WasmPermissions.json`, dentro de la carpeta del mundo, junto a la carpeta `LocalStorage` que utiliza el almacenamiento de archivos.
 
@@ -155,7 +155,7 @@ El ID del mundo es el que aparece debajo del título de la página de permisos. 
 
 Conviene registrar los datos que llegan con el evento, por ejemplo, `Debug.Log("[Save] storage=" + p.FileStorageApiAllowed + " raw=" + p.FileStorageReadRawFiles + " limit=" + p.FileStorageStorageLimit)`, ya que el juego no escribe nada en el registro sobre el cuadro de solicitud. La guía de [errores del compilador y depuración de scripts](errors-and-debugging.md#where-the-log-is) indica dónde encontrar el registro.
 
-## Ejemplo completo
+## Ejemplo completo [#complete-example]
 
 Este script de mundo recuerda el volumen de la música entre visitas. Sin almacenamiento, sigue funcionando, pero el volumen se restablece en la siguiente visita y una etiqueta explica al jugador el motivo. Con almacenamiento, pero sin Read User Files, puede actualizar un archivo guardado que ya exista, aunque en la versión actual del juego no puede crear uno nuevo, y así se lo indica al jugador. Si el jugador elige un volumen antes de conceder el almacenamiento, el valor se conserva y se guarda cuando se concede el permiso. Si falla una escritura (porque la cuota es demasiado pequeña o se acaba de desactivar el almacenamiento), el fallo se registra sin interrumpir el funcionamiento del deslizador.
 
@@ -294,6 +294,6 @@ public partial class MusicVolumeSave : WasmBehaviour
 
 Para configurar el ejemplo, se conecta On Value Changed de un Slider de la interfaz a `SetVolume` y se asignan la fuente de música y una etiqueta de texto en el Inspector. A continuación se realizan las pruebas anteriores. El deslizador debe seguir funcionando con todas las respuestas y el volumen solo debe recuperarse en la siguiente visita si se han concedido todos los permisos solicitados.
 
-## Páginas relacionadas
+## Páginas relacionadas [#related]
 
 [Almacenamiento de archivos](file-storage.md) describe la API que habilitan estos permisos, su cuota y las particularidades de la versión actual del juego. [Permisos y control de acceso](permissions.md) explica las comprobaciones a las que se somete todo script con independencia de los permisos que conceda el jugador. La [comunicación en red](networking.md) no requiere ningún permiso.

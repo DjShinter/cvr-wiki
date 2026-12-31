@@ -12,7 +12,7 @@ Le composant CVR Distance Constrain maintient un GameObject entre une distance m
 
 Le menu Add Component affiche le libellé ChilloutVR/CVR Distance Constraint, tandis que le nom du composant conserve l’ancienne graphie `Constrain`.
 
-## Champs
+## Champs [#fields]
 
 | Nom | Type | Valeur par défaut | Description |
 |---|---|---|---|
@@ -22,7 +22,7 @@ Le menu Add Component affiche le libellé ChilloutVR/CVR Distance Constraint, ta
 
 Dans l’éditeur, la fenêtre Inspector affiche également le champ Current Distance, qui indique en direct la distance jusqu’à la cible. Déplacez l’objet pour trouver les valeurs appropriées.
 
-## Comportement
+## Comportement [#behaviour]
 
 En jeu, l’objet reste dans la plage de distances définie tant que le composant est activé. Il peut de nouveau se déplacer librement lorsque celui-ci est désactivé.
 
@@ -36,10 +36,10 @@ Si `target` n’est pas renseigné à l’activation du composant, celui-ci rest
 La contrainte déplace directement le Transform et se prête mal aux objets dotés d’un composant Rigidbody ou déplacés par la simulation physique. Utilisez-la sur des objets déplacés par animation ou par leur parent.
 :::
 
-## Gizmos
+## Gizmos [#gizmos]
 
 Lorsque l’objet est sélectionné, le composant trace une ligne depuis la cible en direction de l’objet. Elle apparaît en rouge jusqu’à `minDistance`, puis en vert sur la plage autorisée jusqu’à `maxDistance`. En l’absence de borne supérieure, un long rayon vert prolonge la ligne. Si `maxDistance` est différent de zéro et inférieur à `minDistance`, aucun trait n’apparaît.
 
-## Composants associés
+## Composants associés [#related]
 
 Consultez aussi [CVR Distance LOD](cvr-distance-lod) et [CVR Movement Parent](cvr-movement-parent).

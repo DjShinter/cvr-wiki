@@ -8,7 +8,7 @@ sourceHash: "170fd737bfe1"
 
 Dit voorbeeld biedt een eenvoudige basis voor een RPG. Het bevat drie actieknoppen (Attack, Heal, Rest), vier labels voor statistieken (HP, Level, XP, Gold), automatische niveauverhoging zodra de XP een drempel bereikt en opslag via `FileStorage`. De opslag is gekoppeld aan de wereld, maar de bestandsinhoud is lokaal per client, zodat elke speler een eigen opslagbestand heeft. Ontmoetingen met vijanden, een inventaris en missies kunnen voortbouwen op de bestaande speltoestand. Het voorbeeld werkt alleen in een wereld vanwege de afhankelijkheid van `FileStorage`. In een prop hebben de opslagaanroepen geen effect.
 
-## Scèneconfiguratie
+## Scèneconfiguratie [#scene-setup]
 
 Maak een Canvas in de wereld met vier TMP-labels (`hpLabel`, `levelLabel`, `xpLabel`, `goldLabel`) en een `statusLabel` voor het resultaat van acties.
 
@@ -16,7 +16,7 @@ Voeg drie actieknoppen toe (Attack, Heal en Rest) en koppel ze in die volgorde a
 
 Plaats de component `RpgGame` op een GameObject in de wereld, sleep alle labels naar de component en stel `Save File Name` in (standaard `rpg-save.bin`).
 
-## Indeling van het opslagbestand
+## Indeling van het opslagbestand [#save-format]
 
 ```text
 [1 byte  ] SAVE_VERSION
@@ -30,7 +30,7 @@ Plaats de component `RpgGame` op een GameObject in de wereld, sleep alle labels 
 
 Het opslagbestand beslaat 25 bytes. Het script bouwt de binaire gegevens op met een `BufferWriter`, geeft ze als `w.Span` door aan `FileStorage.WriteFile` en leest ze terug met `new BufferReader(file.Bytes)`. Zo volstaat per opslag- of laadbewerking één aanroep naar `FileStorage`.
 
-## Oplopende XP-drempels
+## Oplopende XP-drempels [#level-up-curve]
 
 ```csharp
 private void AddXp(int amount)
@@ -49,7 +49,7 @@ private void AddXp(int amount)
 
 Bij elk nieuw niveau stijgt de maximale HP met 10, wordt de HP volledig aangevuld en stijgt de XP-drempel voor het volgende niveau met 50. Pas de waarden aan het spel aan. De `while`-lus zorgt ervoor dat ook bij een grote XP-bonus die in één aanroep meerdere drempels overschrijdt, alle niveauverhogingen worden toegepast.
 
-## Tips en veelgemaakte fouten
+## Tips en veelgemaakte fouten [#tips-and-common-mistakes]
 
 In dit voorbeeld wordt na elke druk op een knop opgeslagen, omdat de bewerking weinig kost (25 bytes per klik). Sla in het algemeen alleen op bij relevante wijzigingen in de speltoestand en lees of schrijf nooit in `Update`. Elke schrijfbewerking naar schijf kost tijd, waardoor opslaan per frame ten koste gaat van de beschikbare frametijd en het tijdsbudget van het script. Het opslagquotum telt alleen de bestandsgroottes, dus herhaaldelijk hetzelfde kleine bestand herschrijven vult het quotum niet. Roep ook niet bij elke opslagbewerking `FileStorage.GetTotalSize()` aan om het quotum te controleren. Een schrijfbewerking die het quotum zou overschrijden mislukt en de `catch` meldt de fout.
 
@@ -61,18 +61,18 @@ Bewaar de speltoestand in primitieve typen. `int` en `byte` laten zich compact o
 
 Gebruik voor willekeurige worpen `UnityEngine.Random.Range(...)` met de volledige naamruimte, omdat `using System;` ook `System.Random` beschikbaar maakt.
 
-## Testprocedure
+## Testprocedure [#test-it]
 
 1. Gebruik Build & Test in de builder van de CCK en accepteer het toestemmingsverzoek met File Storage en Read User Files ingeschakeld.
 2. Druk enkele keren op Attack tot het niveau stijgt en daarna op Heal en Rest.
 3. Betreed de wereld opnieuw. Het niveau, de XP en het goud worden hersteld uit het opslagbestand.
 4. Druk op Reset om opnieuw te beginnen. Verwijder het bestand `WasmPermissions.json` van de wereld om het toestemmingsverzoek opnieuw te zien, zoals beschreven in [05: Kladblok met bestandsopslag](../05-file-storage-notepad.md#where-the-note-is-saved).
 
-## Scriptvalidator
+## Scriptvalidator [#validator]
 
 Plak `RpgGame.cs` in de [scriptvalidator](../../validator.mdx) en kies de context **World**. Bij **Avatar** of **Prop** merkt de validator `FileStorage` en `WorldPermissions` aan als API's die alleen in werelden beschikbaar zijn.
 
-## Uitbreidingen
+## Uitbreidingen [#extending-it]
 
 | Uitbreiding | Aanpak |
 | --- | --- |
@@ -81,7 +81,7 @@ Plak `RpgGame.cs` in de [scriptvalidator](../../validator.mdx) en kies de contex
 | Missies | Gebruik een array `byte[] questFlags` waarin specifieke bits omslaan zodra de speler een voorwerp oppakt of een locatie bezoekt. |
 | Multiplayer | [RPG met netwerksynchronisatie](networked-rpg.md) laat zien hoe dit voorbeeld uit te breiden is tot een RPG voor meerdere spelers in een gedeelde wereld. |
 
-## Volledige broncode
+## Volledige broncode [#full-source]
 
 Het script is ook te downloaden via [/assets/examples/world/RpgGame.cs](/assets/examples/world/RpgGame.cs).
 
@@ -266,6 +266,6 @@ public partial class RpgGame : WasmBehaviour
 }
 ```
 
-## Verwante onderwerpen
+## Verwante onderwerpen [#related]
 
 [Bestandsopslag](../../file-storage.md) beschrijft de opslag-API en [BufferReader en BufferWriter](../../api/buffer-reader-writer.md) de binaire indeling. Het [idle-spel](idle.md) gebruikt een vergelijkbaar opslag- en laadpatroon voor voortgang op basis van tijd.

@@ -7,7 +7,7 @@ sourceHash: "cc44eca42811"
 
 ChilloutVR は [Lua](https://lua.org/about.html) スクリプトの実行に、改変した [MoonSharp](https://moonsharp.org) インタープリターを使います。`.lua` ファイルを作成し、`CVR Lua ClientBehaviour` コンポーネントでアバター、プロップ、ワールドに割り当て、CCK からコンテンツをアップロードします。Lua は、オーナーにだけ開くドア、プレイヤーに追従するプロップ、設定を保存するワールドなど、プレイヤーやイベントに反応する小規模な機能の実装に使えます。
 
-## スクリプトの実行対象
+## スクリプトの実行対象 [#where-scripts-run]
 
 スクリプトを実行できるのは、Steam で安定版に追従する public-scripting または public-nightly に切り替えたプレイヤーだけです。既定の public ブランチではすべてのコンテンツから Lua コンポーネントが除去されるため、スクリプトがなくてもコンテンツが動作するように作ります。
 
@@ -21,7 +21,7 @@ ChilloutVR は [Lua](https://lua.org/about.html) スクリプトの実行に、�
 
 プレイヤーはコンテンツフィルターの Scripts フィルターでアバターやプロップのスクリプトをブロックできます。既定ではフレンドが使用するアバターやスポーンしたプロップのスクリプトだけが実行され、自分のコンテンツもフレンドと同じ扱いになります。ワールドのスクリプトはこの設定ではブロックできません。詳細は[実行コンテキストと権限](/lua/api/context-and-permissions/)を参照します。
 
-## スクリプトの機能
+## スクリプトの機能 [#what-a-script-can-do]
 
 スクリプト内では、ゲームが呼び出す関数を定義します。`Start`、`Update`、衝突などの Unity のイベントに加え、プレイヤーの参加、アバターの読み込み、インスタンスへの接続状態の変化などのゲームイベントも扱えます。これらの関数内ではゲームのグローバル API（`PlayerAPI`、`AvatarAPI`、`InstancesAPI`、`SpawnableAPI`、`WorldAPI`、`DebugAPI`）、ローカルにデータを永続化する `Storage`、`require(...)` で読み込む Unity や CCK の型を利用できます。
 
@@ -31,7 +31,7 @@ ChilloutVR は [Lua](https://lua.org/about.html) スクリプトの実行に、�
 
 名称はポルトガル語で「月」を意味する *Lua* と表記します。略語ではありません。
 
-## 入門とリファレンス
+## 入門とリファレンス [#start-here]
 
 | ページ | 内容 |
 | --- | --- |
@@ -41,6 +41,6 @@ ChilloutVR は [Lua](https://lua.org/about.html) スクリプトの実行に、�
 | [セキュリティガイド](/lua/security/) | クライアント側のスクリプトで保護できる範囲と限界。 |
 | [AI を使ったスクリプト作成](/lua/ai-assisted-authoring/) | LLM で実際に使える API に沿ったスクリプトを書く方法。 |
 
-## サンプルとレシピ
+## サンプルとレシピ [#examples-and-recipes]
 
 [サンプル](/lua/examples/)では、レイキャストやデータの永続化、実行時のメッシュ生成などを扱う完成したスクリプトと設定方法を紹介しています。[レシピ](/lua/recipes/)にはよく使う処理の短いコード例を掲載しています。ゲームのバージョンごとの API の変更は[変更履歴](/lua/changelog/)で確認できます。

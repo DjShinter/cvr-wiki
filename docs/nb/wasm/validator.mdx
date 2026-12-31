@@ -12,7 +12,7 @@ API-dataene dekker API-ene med binding i gjeldende spillbuild (Unity 6000.3.26f1
 
 <ScriptValidator />
 
-## Resultater for hver innholdstype
+## Resultater for hver innholdstype [#reading-the-result]
 
 De tre kortene øverst viser om skriptet fungerer i en verden, en prop og en avatar. Hvert kort forklarer resultatet. Klikk på en melding for å flytte skrivemerket til den aktuelle linjen. Modusvalget avgjør hvilke problemer som regnes som feil. Auto viser resultatene for alle tre innholdstypene og melder bare problemer som hindrer bygging eller innlasting av skriptet, som feil. Når du vet hvilken innholdstype skriptet skal brukes i, kan du velge World, Prop eller Avatar for å få alle problemer for den valgte innholdstypen meldt som feil.
 
@@ -26,7 +26,7 @@ De tre kortene øverst viser om skriptet fungerer i en verden, en prop og en ava
 
 Hold musepekeren over et API i editoren for å se hvilken type API det er, de tre tilgjengelighetsmerkene, en enkel forklaring på tilgangskontrollen, komponentens tillatelsesliste og en lenke til siden i Unity-dokumentasjonen. Trykk Ctrl+Space eller skriv punktum for å få forslag til autofullføring fra API-ene med binding. Tabellen under editoren viser alle API-ene skriptet bruker, med de samme merkene.
 
-## Kontroller og meldingskoder
+## Kontroller og meldingskoder [#what-it-checks]
 
 Hver kontrollmelding har en fast kode som også brukes av andre verktøy som utfører de samme kontrollene.
 
@@ -57,7 +57,7 @@ Hver kontrollmelding har en fast kode som også brukes av andre verktøy som utf
 
 Validatoren finner API-ene ved å bestemme variabeltypene ut fra deklarasjoner, parametere, felt, egenskaper, `foreach`-løkker, `var x = new T()`, `GetComponent<T>()` og returtypene fra CVR-metodene. Den følger kjeder som `hit.collider.attachedRigidbody` og slår opp medlemmer i basistypene med binding, slik at `camera.transform` knyttes til `Component.transform`. Validatoren skiller mellom lesing og skriving av en egenskap, fordi de to handlingene ofte har ulik tilgangskontroll.
 
-## Begrensninger
+## Begrensninger [#limitations]
 
 C#-kompileringsfeilene (koder som begynner med `CS` og `WASM`-koder fra CCKs kildekodegenerator) kommer fra en faktisk kompilering mot WASM-modulen i CCK. Kompilatoren kontrollerer dermed overlastede varianter, argumenttyper og krav til generiske typer. ChilloutVR-kontrollene (koder som begynner med `CVR`) undersøker ett skript om gangen. I editoren vises derfor en type fra et annet av skriptene dine som ukjent, mens API-et kan ta imot flere filer samtidig. Hvis validatoren ikke kan bestemme typen til et uttrykk, for eksempel i LINQ-kjeder eller de fleste returverdier fra metoder på Unity-typer, stopper oppslaget der uten noen melding eller gjetning.
 
@@ -65,17 +65,17 @@ Unity-verdityper som `Vector3`, `Quaternion` og `Color` er implementert inne i s
 
 Validatoren kontrollerer konstruktører på samme måte som andre medlemmer. Den viser derfor at `new Material(...)` eller `new GameObject()` ikke har noen virkning i et propskript. Et parameterløst `new` for en verditype som `Vector3` medfører ingen kall til spillet, så validatoren markerer det aldri.
 
-## Deling av skript
+## Deling av skript [#sharing-a-script]
 
 Når du endrer noe i editoren, legger den skriptet i sideadressen. Adressen gjenskaper dermed alltid innholdet i editoren. Knappen Copy link kopierer adressen til utklippstavlen. Skriptet komprimeres og legges i delen av adressen etter `#`.
 
 Bruk `?example=<key>` for å åpne et eksempel direkte. Nøklene er `hello`, `counter`, `animator`, `notepad`, `netcounter`, `clicker`, `idle`, `visual-novel`, `turn-based`, `rpg`, `networked-rpg`, `avatar-toggle`, `prop-dice` og `bad`. Eksemplene for avatarer og propper velger også den tilsvarende innholdstypen. For eksempel åpner `/wasm/validator?example=rpg` et grunnskript for et rollespill for én spiller.
 
-## Behandling av skript og resultater
+## Behandling av skript og resultater [#your-scripts-are-not-stored]
 
 Validatoren sender hvert skript du kontrollerer, til cvr.wiki-serveren for kompilering. Serveren kompilerer skriptet i minnet og forkaster det sammen med svaret. Serveren verken lagrer eller logger skript eller resultater.
 
-## API for KI-klienter
+## API for KI-klienter [#api-for-ai-clients]
 
 KI-assistenter og kodeagenter kan kjøre de samme kontrollene når de har tilgang til cvr.wiki. Mange KI-sandkasser gir bare tilgang til nettsteder på en fast liste. I så fall bør assistenten gi deg skriptet og be deg lime det inn i validatoren ovenfor. Du kan også tillate `cvr.wiki` i assistentens innstillinger eller legge til MCP-serveren som en tilkobling.
 
@@ -100,6 +100,6 @@ curl -s https://cvr.wiki/api/validate \
   -d '{"target":"prop","code":"using WasmScripting; public partial class Hello : WasmBehaviour { void Start() { UnityEngine.Debug.Log(\"hi\"); } }"}'
 ```
 
-## Relatert dokumentasjon
+## Relatert dokumentasjon [#related]
 
 [Bindingsoversikten for WASM](api/bindings-surface.mdx) viser alle typer og medlemmer med binding, med de samme merkene. [Kompileringsfeil og feilsøking](errors-and-debugging.md) og [Feilsøking](troubleshooting.md) gir mer hjelp når validatoren ikke strekker til. Kontrollene bygger på referansesidene [Utilgjengelige API-er](api/not-exposed.md), [Hendelser](events.md), [Tilgang for skript](permissions.md) og [API-konvensjoner](api-conventions.md).

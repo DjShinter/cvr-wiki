@@ -8,7 +8,7 @@ sourceHash: "6862615d6623"
 
 Todo avatar, prop e mundo passa pelo filtro de conteúdo do jogo antes de aparecer na cena. O jogo remove componentes proibidos e aqueles que o jogador que visualiza a cena desativou, substitui shaders quando necessário e copia materiais para cada instância carregada. Conhecer esse processo ajuda a entender por que um recurso funciona no editor e desaparece no jogo, e quais ajustes permitem que outros jogadores vejam o conteúdo como foi criado.
 
-## Carregamento de conteúdo
+## Carregamento de conteúdo [#what-happens-when-content-loads]
 
 1. Se os servidores do ChilloutVR ainda estiverem processando o envio, o jogo aguarda o término dessa etapa (consulte [Processamento no servidor](#server-processing)).
 2. Antes de baixar um avatar, o jogo verifica se quem visualiza a cena pode exibi-lo, considerando a moderação pessoal, as tags de conteúdo, a configuração Show Avatars for e os limites de tamanho de download e descomprimido. Se o avatar estiver bloqueado, o jogo não o baixa e exibe o Lookalike de quem usa o avatar ou a figura substituta, com o motivo indicado pelo status na placa de identificação do jogador (consulte [Conteúdo bloqueado, Lookalikes e status na placa de identificação](#blocked-content-lookalikes-and-the-nameplate-status)). O jogo sempre baixa o avatar local e dispensa a verificação dos limites de tamanho do próprio jogador. Durante o carregamento, porém, a configuração de conteúdo adulto continua valendo para esse avatar, assim como os filtros de tags enquanto Filter Own Avatar estiver ativada (consulte [Conteúdo adulto e tags de conteúdo](#mature-content-and-content-tags)). Se esses filtros bloquearem o avatar, o jogador passa a usar a figura substituta como um holograma vermelho.
@@ -19,7 +19,7 @@ Todo avatar, prop e mundo passa pelo filtro de conteúdo do jogo antes de aparec
 
 Em mundos, as etapas 4 e 5 ocorrem juntas no carregamento da cena e se repetem para cada prefab que o mundo instancia depois. As configurações de filtragem de quem visualiza a cena não se aplicam a mundos. Nenhuma das opções abaixo remove recursos de um mundo.
 
-## Configurações de filtragem
+## Configurações de filtragem [#filter-settings]
 
 Cada jogador configura os filtros em Settings, na aba Content Filters, com uma lista para avatares e outra para props. Algumas configurações de colisão de avatares ficam na aba Interactions. Cada filtro tem três opções.
 
@@ -68,23 +68,23 @@ Em avatares, os colliders que passam pelo filtro recebem um `Rigidbody` cinemát
 
 Show Lookalikes for (Nobody, Friends ou Everyone, sendo Everyone o padrão, salva como `ContentFilterLookalikes`) não remove componentes. A opção determina de quais jogadores o Lookalike aparece no lugar de um avatar que não é exibido. Para os demais, aparece a figura substituta (consulte [Lookalikes](/avatars/lookalikes)).
 
-### Limites de tamanho
+### Limites de tamanho [#size-limits]
 
 Cada jogador também define dois limites de tamanho para avatares e dois para props. O limite de tamanho de download é de `200` MB por padrão (`ContentFilterMaxDownloadSize` e, para props, `ContentFilterPropsMaxDownloadSize`), e o limite de tamanho descomprimido é de `500` MB por padrão (`ContentFilterMaxDecompressedSize` e `ContentFilterPropsMaxDecompressedSize`). Nesse contexto, 1 MB equivale a 1.048.576 bytes. O tamanho de download corresponde ao tamanho do arquivo. O tamanho descomprimido é o valor que os servidores do ChilloutVR informam para o conteúdo enviado, descrito nas notas da versão 2026.6.0 como uma estimativa do uso de memória. O jogo verifica primeiro o tamanho de download. Um limite de `0` significa que não há limite, e um envio sem informação de tamanho descomprimido sempre passa por essa verificação. Se o jogador havia definido um limite na antiga configuração única de tamanho, esse valor passa a ser o limite de tamanho de download.
 
 O jogo não verifica o tamanho do avatar local, dos avatares de Build & Test, de avatares ou props cuja exibição o jogador tenha forçado na moderação pessoal, nem de mundos. Os props do jogador local estão sujeitos aos limites desse jogador enquanto a filtragem dos próprios props estiver ativada (`PlayerLocalPropFiltering`, ativada por padrão). Ao tentar colocar na cena um prop acima de um dos limites, o jogo recusa a ação com Prop spawn refused, "Over your max download size" ou "Over your max decompressed size". Se um prop acima do limite ainda chegar ao cliente, o jogo o remove com a mensagem Your prop was removed.
 
-## Limites aplicados durante a filtragem
+## Limites aplicados durante a filtragem [#limits-applied-while-filtering]
 
 O jogo conta alguns componentes por cópia carregada e remove o que exceder os limites de 100 fontes de áudio e 100 filtros de áudio em avatares e props, e de um reprodutor de vídeo por prop. Os demais valores e os limites experimentais de Advanced Safety que o jogador pode ativar constam em [Limites de conteúdo](/cck/content-limits).
 
-## Áudio
+## Áudio [#audio]
 
 Durante a preparação de cada cópia, o jogo encaminha todos os componentes `AudioSource` ao grupo do mixer correspondente a avatares, props ou mundos e atribui uma prioridade inicial de 64 para mundos, 128 para avatares e 192 para props. O jogo define a prioridade uma única vez no carregamento e não a redefine depois.
 
 As fontes de áudio de avatares e props sempre ficam com a espacialização ativada, independentemente do valor de Spatial Blend, e passam pelo espacializador do jogo. O jogo define um limite de alcance no espacializador de 40 m para fontes de avatares, 80 m para fontes de props e 15 m para fontes de curto alcance. Uma fonte passa a ter curto alcance quando a configuração Long Range Audio de quem visualiza a cena bloqueia o áudio de longo alcance daquele avatar ou prop. A fonte permanece no conteúdo. As fontes de mundos mantêm a configuração de espacialização definida pelo criador. Os sons do [CVR Particle Sound](/cck/components/cvr-particle-sound) seguem as mesmas regras de avatares, props ou mundos, conforme o conteúdo ao qual pertencem.
 
-## Conteúdo bloqueado, Lookalikes e status na placa de identificação
+## Conteúdo bloqueado, Lookalikes e status na placa de identificação [#blocked-content-lookalikes-and-the-nameplate-status]
 
 Quando um avatar não pode ou não deve ser carregado para determinado jogador, o jogo deixou de usar um avatar substituto com o motivo escrito no modelo. Quem visualiza a cena vê o [Lookalike](/avatars/lookalikes) de quem usa o avatar ou a figura substituta, um modelo integrado ao jogo que recebe as cores do jogador representado. O motivo aparece em uma linha de status na placa de identificação de quem usa o avatar. Se esse jogador usa um avatar genérico, o jogo troca o Lookalike humanoide ou a figura substituta pelo modelo genérico de substituição.
 
@@ -110,7 +110,7 @@ Quando o avatar local não pode ser carregado, o jogador passa a usar a figura s
 
 Props não têm modelo de substituição. Quando um prop é bloqueado, o jogo deixa de colocá-lo na cena. Se for um prop do jogador local, o HUD exibe Your prop was removed com o motivo ("Prop Blocked by Self Moderation", "Blocked by Download Size", "Blocked by Decompressed Size" ou os nomes das tags). Os props do jogador local ignoram o filtro de visibilidade, e props colocados na cena pelo sistema nunca são bloqueados.
 
-## Conteúdo adulto e tags de conteúdo
+## Conteúdo adulto e tags de conteúdo [#mature-content-and-content-tags]
 
 As tags vêm dos metadados definidos no envio do conteúdo: `Gore`, `Horror`, `Jumpscare`, `Explicit` (nudez), `Suggestive`, `Violence`, `FlashingEffects`, `LoudAudio`, `ScreenEffects` e `LongRangeAudio`. O jogo faz as verificações na seguinte ordem.
 
@@ -128,7 +128,7 @@ As tags `LoudAudio` e `LongRangeAudio` nunca bloqueiam um avatar ou prop inteiro
 
 Em avatares, [Advanced Tagging](/cck/components/cvr-avatar) permite marcar GameObjects individuais. As entradas só são consideradas enquanto Enable Advanced Tagging (`enableAdvancedTagging`) estiver ativada. Com a opção desativada, mesmo uma lista preenchida é ignorada por todas as verificações a seguir. Durante a preparação de uma cópia, o jogo destrói cada entrada com tags filtradas por quem visualiza a cena e ativa o respectivo `fallbackGameObject`. Entradas com a tag `Explicit` ou `Gore` também são removidas quando quem visualiza a cena está com o conteúdo adulto desativado. Se a conta não tiver desbloqueado esse recurso, a remoção já ocorre no carregamento do bundle.
 
-## Processamento no servidor
+## Processamento no servidor [#server-processing]
 
 Os servidores do ChilloutVR processam avatares, props e mundos enviados. Se a API informar que um envio ainda está em processamento, o jogo aguarda a conclusão da tarefa antes de baixar o arquivo, sem limite de tempo. Segundo as notas da versão 2026.6.0, o processamento corrige o conteúdo para a versão atual do Unity e adapta shaders incompatíveis com SPI para que sejam renderizados em VR. O jogo carrega bundles de Build & Test do disco local, sem passar pelo processamento no servidor.
 
@@ -142,25 +142,25 @@ Os servidores do ChilloutVR processam avatares, props e mundos enviados. Se a AP
 
 Ao recusar a colocação de um prop na cena, o jogo também pode exibir Prop spawn refused com "Prop is being processed", "Processing it failed" ou "Processing is paused for maintenance". O log registra uma falha no processamento de um mundo como `Server side processing failed for world <name> (<id>). This content will be unavailable. You can report this with job ID <id>`, uma pausa como `Server side processing is paused for maintenance. World <name> (<id>) will be unavailable until it resumes` e uma falha no processamento de um prop como `Prop <prop id> (<instance id>) failed processing, job <id>`. Informe o ID da tarefa ao relatar um envio cujo processamento falhou.
 
-## Filtragem de shaders personalizados
+## Filtragem de shaders personalizados [#custom-shader-filtering]
 
 Quando a configuração Custom Shaders oculta os shaders de um avatar ou prop, cada material daquela cópia recebe uma instância própria, e o jogo procura novamente o shader da instância pelo nome com `Shader.Find`. Se encontrar um shader com o mesmo nome, o material passa a usá-lo. Caso contrário, usa o shader `Standard` do Unity. Isso inclui materiais usados apenas em trocas de material por animação, de modo que essas trocas não restaurem o shader original. A pré-visualização do avatar nos menus aplica apenas os filtros de partículas e shaders personalizados.
 
 Como `Standard` preserva propriedades com nomes correspondentes, um material que também armazena a textura principal em `_MainTex` e a cor em `_Color` mantém uma aparência semelhante após a substituição.
 
-## Shaders sem suporte a single pass instanced
+## Shaders sem suporte a single pass instanced [#shaders-without-single-pass-instanced-support]
 
 O ChilloutVR usa renderização estéreo single pass instanced (SPI) em VR. Shaders feitos para a antiga renderização estéreo em largura dupla podem aparecer em apenas um olho. A API ainda pode marcar um envio como incompatível com SPI, mas as páginas de detalhes deixaram de exibir um aviso sobre isso, e o jogo deixou de substituir shaders de avatares e props sem SPI em qualquer mundo. Segundo as notas da versão 2026.6.0, os servidores do ChilloutVR agora adaptam conteúdo sem SPI para que seja renderizado com SPI.
 
 Um mundo que o jogo ainda considera incompatível com SPI usa a renderização alternativa manual em múltiplas passagens no modo VR. Uma câmera renderiza cada olho e a palavra-chave global de shader `CVR_NON_SPI_HACK` fica ativa. O log registra `World loaded, non-SPI world detected. Manual multi-pass mitigation strategy selected.` Ao alternar para VR nesse tipo de mundo, o jogo deixou de solicitar confirmação. Como o modo desktop não é afetado, teste conteúdo antigo em VR.
 
-## Correções para conteúdo legado
+## Correções para conteúdo legado [#legacy-content-fixes]
 
 A build atual do jogo deixou de corrigir bundles antigos durante o carregamento. Um `MeshCollider` com malha ilegível permanece como está. Conteúdo marcado como incompatível com SPI mantém os shaders originais. A grama de terrenos em mundos do Unity 2019 deixou de voltar a usar o shader de grama animada do bundle. Textos do TextMeshPro em conteúdo cuja build foi gerada antes do Unity 6 deixaram de receber `keepGammaVertexColors`. Segundo as notas da versão 2026.6.0, os servidores do ChilloutVR passaram a corrigir os envios para a versão atual do Unity (consulte [Processamento no servidor](#server-processing)). Em mundos cuja build foi gerada antes do Unity 6, o jogo ainda procura novamente os shaders dos materiais do TextMeshPro pelo nome.
 
 O Unity precisa ler uma malha para gerar um Mesh Collider a partir dela quando o collider usa valores diferentes dos padrões em Cooking Options ou uma escala não uniforme. Por isso, ative Read/Write nessas malhas. O jogo deixou de gerar uma cópia legível automaticamente.
 
-## Instanciamento de materiais
+## Instanciamento de materiais [#material-instancing]
 
 Avatares e props nem sempre recebem uma cópia própria de cada material. Com Minimal Instancing ativada (Settings, Experimental, Content Filter, ativada por padrão), uma cópia carregada só recebe uma instância própria de um material se ele contiver uma textura de renderização. O jogo copia todos os materiais quando o conteúdo tem um script Lua ou WASM, quando o filtro de shaders personalizados substitui os shaders ou quando o jogador desativa a configuração. Os demais materiais continuam sendo os materiais compartilhados do bundle, usados por todas as cópias carregadas daquele avatar ou prop.
 
@@ -168,7 +168,7 @@ As texturas de renderização usadas pelos materiais copiados, pelos destinos de
 
 Na prática, qualquer alteração por escrita em um material compartilhado afeta todas as cópias na instância. O [CVR Material Driver](/cck/components/cvr-material-driver) escreve nesse material. Para definir a aparência de cada avatar individualmente, anime as propriedades do material no renderizador. O Unity aplica essas alterações por renderizador, sem modificar o asset.
 
-## Outras alterações do filtro
+## Outras alterações do filtro [#other-things-the-filter-always-does]
 
 | Conteúdo | Alteração |
 |----|--------|
@@ -178,7 +178,7 @@ Na prática, qualquer alteração por escrita em um material compartilhado afeta
 | Props | Objetos em camadas proibidas para props passam para `Default` (consulte [Camadas](/cck/layers)). |
 | Avatares | Todos os objetos passam para a camada do jogador local ou do jogador remoto. |
 
-## Preparação de conteúdo para a filtragem
+## Preparação de conteúdo para a filtragem [#making-your-content-survive-the-filter]
 
 | Recurso | Ajuste |
 |------------|---------|
@@ -196,10 +196,10 @@ Na prática, qualquer alteração por escrita em um material compartilhado afeta
 | UnityEvents | Faça chamadas apenas a destinos permitidos dentro do mesmo conteúdo. |
 | Materiais compartilhados | Considere que as alterações aparecem em todas as cópias, exceto quando o material tem uma instância própria (veja acima). |
 
-## Câmeras que renderizam para uma textura
+## Câmeras que renderizam para uma textura [#cameras-that-render-to-a-texture]
 
 Depois que uma câmera renderiza em uma `targetTexture`, o jogo vincula a câmera ao seu GameObject. Ao desativar esse GameObject, o jogo desabilita a câmera se ela estiver habilitada. Quando o GameObject é reativado, a câmera é habilitada, mesmo que um script ou uma animação a tenha desabilitado nesse intervalo. Ao desligar uma câmera desse tipo desabilitando o componente enquanto o GameObject está inativo, considere que ela voltará a funcionar quando o GameObject for ativado.
 
-## Tópicos relacionados
+## Tópicos relacionados [#related]
 
 [Componentes permitidos](/cck/allowed-components) lista os componentes que podem permanecer em cada tipo de conteúdo e explica como consultar o que foi removido, [Limites de conteúdo](/cck/content-limits) apresenta os limites por tipo de conteúdo, [Camadas](/cck/layers) descreve as regras de camadas e [Lookalikes](/avatars/lookalikes) explica o que os jogadores veem no lugar de um avatar que não exibem. As páginas de [Componentes do CCK](/cck/components/) indicam a categoria de filtro de cada componente.

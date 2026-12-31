@@ -8,7 +8,7 @@ sourceHash: "34a4c0f9f1b7"
 
 Dalawa ang itinatakda ng mga attribute sa WASM script: kung aling mga value ng field mula sa Inspector ang umaabot sa script sa laro at kung aling mga method ang maaaring tawagin ng button o iba pang UnityEvent. Idinagdag ng CVR ang `[WasmSerialized]`, `[NonWasmSerialized]` at `[ExternallyVisible]` sa namespace na `WasmScripting`. Gumagana rin ang ilang attribute ng Unity, habang may ilang karaniwang attribute na nagdudulot ng error sa build.
 
-## Mga field na umaabot sa script
+## Mga field na umaabot sa script [#which-fields-reach-your-script]
 
 Sine-save sa pag-build ang mga value na itinakda sa Inspector, at nasa mga field na ang mga ito bago tumakbo ang `Awake`. Sine-save ang sumusunod na mga field:
 
@@ -30,7 +30,7 @@ Sine-save sa pag-build ang mga value na itinakda sa Inspector, at nasa mga field
 
 Nakalista sa comment ng `[WasmSerialized]` ang `IList` at `IDictionary` bilang mga sine-save bilang default. Sa kasalukuyang CCK, sine-save ang field na `List<T>`, ngunit nilalaktawan ang mga field na interface ang type gaya ng `IList<T>` at lahat ng dictionary. Nasa [Serialization](../serialization.md) ang mga detalye.
 
-## Mga attribute ng CVR
+## Mga attribute ng CVR [#cvr-attributes]
 
 | Attribute | Maaaring lagyan | Gamit |
 | --- | --- | --- |
@@ -38,7 +38,7 @@ Nakalista sa comment ng `[WasmSerialized]` ang `IList` at `IDictionary` bilang m
 | `[NonWasmSerialized]` | Field | Hindi isinasama ang public na field |
 | `[ExternallyVisible]` | Method | Nagbibigay-daan sa UnityEvent, gaya ng `onClick` ng button, na tawagin ang method gamit ang pangalan nito |
 
-### `[WasmSerialized]` sa class
+### `[WasmSerialized]` sa class [#wasmserialized-on-a-class]
 
 Kailangang may `[WasmSerialized]` o `[Serializable]` at idineklarang `partial` ang class na ginagamit bilang type ng field, dahil sa mismong class idinaragdag ng CCK ang code para sa pag-save. Kung walang `partial`, maglalabas ang CCK ng `InvalidCastException` sa pag-build tuwing may value ang field, at nilalagyan ng Unity ng value ang bawat `[Serializable]` na field na ipinapakita nito sa Inspector. Idagdag ang `[Serializable]` para ma-edit ang mga value sa Inspector, dahil mga class lamang na may `[Serializable]` ang ipinapakita roon ng Unity.
 
@@ -78,17 +78,17 @@ public partial class Track : WasmBehaviour
 }
 ```
 
-### `[ExternallyVisible]`
+### `[ExternallyVisible]` [#externallyvisible]
 
 Kailangan ang attribute sa bawat method na tinatawag ng UnityEvent, kabilang ang mga persistent listener ng `Button.onClick`, `Toggle.onValueChanged`, `Slider.onValueChanged` at iba pang UnityEvent sa content. Sa pag-build, nire-redirect ng CCK ang listener upang tawagin ang method gamit ang pangalan nito, may attribute man o wala. Sa laro, mga method lamang na may attribute ang mahahanap gamit ang pangalan. Kung wala ito, mukhang nakakonekta ang button sa Inspector ngunit walang nangyayari kapag pinindot, at walang error. Nakalista sa [Pag-redirect ng mga UnityEvent](../unity-events-rewiring.md) ang mga type ng argument na maaaring tanggapin ng method.
 
 Hindi kailangan ang attribute para sa mga mensahe ng Unity (`Start`, `Update`, `OnTriggerEnter` at iba pa), mga event ng CVR (`OnPlayerJoined`, `OnInputReady` at iba pa), mga delegate na sinasubscribe gaya ng `Networking.OnReceiveMessage`, o mga tawag sa pagitan ng sariling mga behaviour.
 
-### `[WasmRuntimeInitializeOnLoadMethod]`
+### `[WasmRuntimeInitializeOnLoadMethod]` [#wasmruntimeinitializeonloadmethod]
 
 Placeholder lamang ang deklarasyon ng attribute na ito sa kopya ng CCK para sa Unity. Walang bumabasa rito at wala ito sa API na ginagamit sa pag-build, kaya hindi mai-build ang script na gumagamit nito at lalabas ang CS0246.
 
-## Mga attribute ng Unity
+## Mga attribute ng Unity [#unity-attributes]
 
 | Attribute | Sa WASM script |
 | --- | --- |
@@ -103,6 +103,6 @@ Placeholder lamang ang deklarasyon ng attribute na ito sa kopya ng CCK para sa U
 
 Kung kailangang tumakbo ang isang behaviour bago ang isa pa, tawagin ang pangalawa mula sa una upang matiyak ang pagkakasunod-sunod. Ipatawag sa `Update` ng unang behaviour ang method ng isa pa.
 
-## Mga kaugnay na pahina
+## Mga kaugnay na pahina [#related]
 
 Saklaw ng [Serialization](../serialization.md) kung ano ang sine-save at kung kailan. Ipinaliliwanag sa [Pag-redirect ng mga UnityEvent](../unity-events-rewiring.md) kung bakit kailangan ang `[ExternallyVisible]`, at ipinapakita sa [Paggawa ng WASM script](../authoring.md) kung saan ginagamit ang mga attribute na ito sa paggawa ng script.

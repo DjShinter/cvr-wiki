@@ -8,7 +8,7 @@ sourceHash: "480103ba3e89"
 
 WASM-skriptin käytettävissä ovat ainoastaan sidotut Unityn tyypit, ChilloutVR:n rajapinta ja tavallinen C#. Sivulla esitellään tavallisimmat puuttuvat toiminnot, niiden kutsumisen seuraukset ja korvaavat ratkaisut.
 
-## Puuttuvien rajapintojen kutsut
+## Puuttuvien rajapintojen kutsut [#how-a-missing-api-behaves]
 
 Unity kääntää skriptin koko Unityn rajapintaa vasten, joten editori hyväksyy myös sellaisia toimintoja, joita pelissä ei ole. Kutsun seuraukset riippuvat siitä, millä tavalla toiminto puuttuu.
 
@@ -20,7 +20,7 @@ Unity kääntää skriptin koko Unityn rajapintaa vasten, joten editori hyväksy
 
 [Rajapintaviite](index.md#when-a-call-does-not-work-where-you-are) selittää kunkin seurauksen ja virheilmoitukset.
 
-## Application, Screen, PlayerPrefs ja lataaminen
+## Application, Screen, PlayerPrefs ja lataaminen [#application-screen-playerprefs-and-loading]
 
 Millään näistä ei ole sidontaa, joten niihin viittaavan koodin koonti epäonnistuu.
 
@@ -33,19 +33,19 @@ Millään näistä ei ole sidontaa, joten niihin viittaavan koodin koonti epäon
 | `Resources.Load`, `AssetBundle` | Viittaa resursseihin skriptin kentissä. Sisältö voi ladata vain resursseja, jotka lähetettiin sen mukana |
 | `SceneManager`, `Scene` | Ei käytettävissä. Peli lataa maailmojen skenet itse |
 
-## Objektien etsiminen
+## Objektien etsiminen [#finding-objects]
 
 `GameObject.Find(string)` toimii maailmoissa ja propeissa ja etsii aktiivisista objekteista kaikissa ladatuissa skeneissä. Se voi siis palauttaa myös muuhun sisältöön kuuluvia objekteja, joita skripti saa lukea mutta ei muuttaa. Jäsenet `GameObject.FindWithTag`, `FindGameObjectsWithTag`, `Object.FindObjectOfType`, `FindObjectsOfType`, `FindFirstObjectByType`, `FindObjectsByType` ja `DontDestroyOnLoad` puuttuvat buildista. Viittaa tarvittaviin objekteihin kentissä tai etsi niitä skriptin oman sisällön juuriobjektin alta metodeilla `Transform.Find` ja `GetComponentsInChildren<T>()`.
 
-## Syötteet propeissa ja avatareissa
+## Syötteet propeissa ja avatareissa [#input-in-props-and-avatars]
 
 `UnityEngine.Input` toimii vain maailmoissa. Propeissa ja avatareissa kaikki lukukutsut kääntyvät ja palauttavat arvon `0`, `false` tai arvon `null`, kun luetaan ominaisuutta `Input.inputString`. Lue pelaajan syötteet kaikissa sisältötyypeissä toimivasta [CVR:n syöterajapinnasta](cvr-input.md) tai käytä Unity-tapahtumia sisältäviä vuorovaikutuskomponentteja (katso [Unity-tapahtumien uudelleenkytkentä](../unity-events-rewiring.md)).
 
-## Äänimikserit ja AudioListener
+## Äänimikserit ja AudioListener [#audio-mixers-and-audiolistener]
 
 Tyypeille `AudioMixer`, `AudioMixerSnapshot` ja `AudioListener` ei ole sidontaa. `AudioMixerGroup` on käytettävissä vain ominaisuuden `AudioSource.outputAudioMixerGroup` arvona, ja sen asettaminen edellyttää, että sekä äänilähde että mikseriryhmä kuuluvat skriptin omaan sisältöön. Peli ohjaa maailmaskriptin ajon aikana lisäämän `AudioSource`-komponentin äänen sekä metodilla `AudioSource.PlayClipAtPoint` toistettavan äänen maailman äänitehostelähtöön.
 
-## Korutiinit ja Invoke
+## Korutiinit ja Invoke [#coroutines-and-invoke]
 
 `StartCoroutine`, `Invoke`, `InvokeRepeating`, `Coroutine` ja `WaitFor*`-tyypit puuttuvat buildista. Ajoita toiminnot omalla ajastimella tapahtumassa `Update` tai päivitä samassa tapahtumassa pientä tilakonetta.
 
@@ -69,11 +69,11 @@ public partial class Blinker : WasmBehaviour
 }
 ```
 
-## UnityEngine.Rendering-nimiavaruuden rajallinen tuki
+## UnityEngine.Rendering-nimiavaruuden rajallinen tuki [#most-of-unityenginerendering]
 
 Nimiavaruudesta `UnityEngine.Rendering` on sidottu yhdeksän tyyppiä: `CommandBuffer`, `RenderTargetIdentifier`, `RenderTargetBinding`, `ShaderTagId`, `GlobalKeyword`, `LocalKeyword`, `LocalKeywordSpace`, `SortingGroup` ja `SphericalHarmonicsL2`. Tyypeille `AsyncGPUReadbackRequest`, `GraphicsFence`, `RendererList`, `ScriptableCullingParameters` ja säteenseurantatyypeille ei ole sidontaa. Komentopuskurin voi liittää kameraan vain maailmaskriptissä.
 
-## Vain maailmoissa käytettävät rajapinnat
+## Vain maailmoissa käytettävät rajapinnat [#world-only-apis]
 
 Nämä toiminnot ovat olemassa, mutta käytettävissä vain maailmaskripteissä. Avatareissa ja propeissa kutsut kääntyvät, mutta eivät tee mitään.
 
@@ -88,7 +88,7 @@ Nämä toiminnot ovat olemassa, mutta käytettävissä vain maailmaskripteissä.
 
 Täydellinen luettelo on kohdassa [Vain maailmoissa käytettävät jäsenet](unity-surface.md#world-only-members).
 
-## Moduulissa olevat toimimattomat jäsenet
+## Moduulissa olevat toimimattomat jäsenet [#in-the-module-but-not-callable]
 
 Nämä nimet ovat olemassa joko vain toisessa skriptin kahdesta käännösympäristöstä tai molemmissa siten, että kutsut eivät toimi pelissä.
 
@@ -107,7 +107,7 @@ Nämä nimet ovat olemassa joko vain toisessa skriptin kahdesta käännösympär
 | `GameObject.AddComponent<T>()`, kun tyyppinä on jokin sisällön omista `WasmBehaviour`-luokista | Aiheuttaa poikkeuksen maailmoissa ja propeissa. Kutsu toimii Unityn Play Mode -tilassa, joten virhe näkyy vasta pelissä testattaessa. Lisää käyttäytymiskomponentti objektiin Unityssa ja ota se tarvittaessa käyttöön ominaisuudella `enabled` |
 | `[DefaultExecutionOrder]`, `[WasmRuntimeInitializeOnLoadMethod]` | Katso [Käytettävissä olevat attribuutit](available-attributes.md) |
 
-## Unity 2022:n nimet
+## Unity 2022:n nimet [#unity-2022-names]
 
 CCK:n WASM-moduuli perustuu Unity 2022:een, joten siinä käytetään vanhoja nimiä (`Rigidbody.velocity`, `drag`, `angularDrag`, `Object.GetInstanceID`, `TMP_Text.enableWordWrapping`, `PhysicMaterial`, `OffMeshLink` ja muut), kun taas peli käyttää Unity 6:ta. Peli välittää vanhoilla nimillä tehdyt kutsut Unity 6:n jäsenille, joten ominaisuudet `velocity`, `drag` ja `angularDrag` ohjaavat ominaisuuksia `linearVelocity`, `linearDamping` ja `angularDamping`. Ne toimivat maailmoissa ja propeissa tavallisten omaa sisältöä koskevien ehtojen mukaisesti. Täydellinen luettelo on UnityEngine-rajapinnan kohdassa [Unity 2022:n nimet](unity-surface.md#unity-2022-names).
 
@@ -119,7 +119,7 @@ CCK:n WASM-moduuli perustuu Unity 2022:een, joten siinä käytetään vanhoja ni
 | Mikä tahansa näistä nimistä avatarin skriptissä | Aiheuttaa poikkeuksen kaikkien muidenkin käyttöoikeustarkistuksen sisältävien jäsenten tavoin |
 | `Rigidbody2D`, `ArticulationBody`, `AreaEffector2D` tai `PointEffector2D` propissa | Jäsenet ovat olemassa, mutta peli säilyttää nämä komponentit vain maailmoissa, joten propissa ei ole komponentteja, joihin kutsut voisi kohdistaa |
 
-## Sidotut mutta rajoitetut toiminnot
+## Sidotut mutta rajoitetut toiminnot [#bound-but-restricted]
 
 Seuraavat toiminnot toimivat tietyin rajoituksin. Metodit `Object.Destroy` ja `DestroyImmediate` edellyttävät, että objekti kuuluu skriptin omaan sisältöön. Muun sisällön objekteihin kohdistuvilla kutsuilla voi lukea objektien tietoja, mutta ei muuttaa niitä. Jos prefab-resurssi ei sijaitse missään skenessä, kaikki siihen kohdistuvat kutsut estetään, myös lukeminen ja `Instantiate`. Luo maailmaan kopioita pitämällä maailman skenessä käytöstä poistettua malliobjektia ja luomalla kopiot siitä.
 
@@ -141,11 +141,11 @@ public partial class Spawner : WasmBehaviour
 }
 ```
 
-## ScriptableObject ja Gizmos
+## ScriptableObject ja Gizmos [#scriptableobject-and-gizmos]
 
 `ScriptableObject` kääntyy, mutta sillä ei ole sidottuja jäseniä, joten skripti ei voi lukea ScriptableObject-resurssin tietoja. Säilytä jaetut asetukset attribuutilla `[Serializable]` merkityissä `partial`-luokissa tai asetuksille varatussa käyttäytymiskomponentissa (katso [Serialisointi](../serialization.md#your-own-classes-and-structs)). `Gizmos` on olemassa, jotta tapahtuman `OnDrawGizmos` koodi kääntyy, mutta yksikään `Gizmos`-kutsu ei tee pelissä mitään.
 
-## Tiedostot, verkko ja järjestelmän käyttö
+## Tiedostot, verkko ja järjestelmän käyttö [#files-network-and-system-access]
 
 Tiedostojärjestelmä ei ole skriptin käytettävissä. `System.IO` kääntyy, mutta kutsut eivät välity levylle saakka. Tallenna maailmojen tiedot [tiedostotallennustilaan](../file-storage.md). Verkon käyttö rajoittuu skriptin kopioiden väliseen [verkkoliikenteeseen](../networking.md), joten vastakkeita tai HTTP:tä ei voi käyttää. Maailman käyttöoikeudet `HttpApiAllowed` ja `HttpAllowedDomains` ovat olemassa, mutta niitä vastaavaa HTTP-rajapintaa ei ole nykyisessä pelin buildissa.
 
@@ -158,11 +158,11 @@ Tiedostojärjestelmä ei ole skriptin käytettävissä. `System.IO` kääntyy, m
 | `System.Reflection.Emit` | CCK:n käyttämä kääntäjä ei tue sitä. Tavallinen reflektio on poissa käytöstä, ellei sitä oteta käyttöön kohteessa `CCKWasmProjectDescriptor`, mikä kasvattaa moduulia huomattavasti |
 | `System.Threading.Thread`, `Task`, `async` | Kääntyvät, mutta skriptillä on vain yksi säie, joten mitään ei suoriteta rinnakkain. Kaikki Unityn ja CVR:n kutsut on tehtävä pääsäikeestä |
 
-## Tapahtumat, joita ei välitetä
+## Tapahtumat, joita ei välitetä [#events-that-never-run]
 
 Peli ei koskaan kutsu tapahtumia `OnGUI`, `OnApplicationQuit`, `OnApplicationFocus`, `OnApplicationPause`, `OnServerInitialized` tai `OnConnectedToServer` komponentissa `WasmBehaviour`. Käytettävissä olevat tapahtumat on kuvattu sivulla [Tapahtumat](../events.md).
 
-## Vaihtoehdot eri käyttötarkoituksiin
+## Vaihtoehdot eri käyttötarkoituksiin [#summary]
 
 | Käyttötarkoitus | Ratkaisu |
 | --- | --- |
@@ -175,6 +175,6 @@ Peli ei koskaan kutsu tapahtumia `OnGUI`, `OnApplicationQuit`, `OnApplicationFoc
 | Resurssin lataaminen ajon aikana | Viittaa resurssiin kentässä ennen koontia |
 | Koodin suorittaminen toisessa säikeessä | Ei mahdollista |
 
-## Aiheesta lisää
+## Aiheesta lisää [#related]
 
 [Rajapinnan sidonnat](bindings-surface.mdx) sisältää kaikki sidotut jäsenet. Sivulla [UnityEngine-rajapinta](unity-surface.md) kerrotaan vain maailmoissa käytettävistä jäsenistä ja rajoituksista. [Käyttöoikeudet](../permissions.md) selittää, miksi kutsu voi aiheuttaa poikkeuksen, vaikka jäsenelle on sidonta.

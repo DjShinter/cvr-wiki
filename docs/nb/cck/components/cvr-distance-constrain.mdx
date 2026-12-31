@@ -12,7 +12,7 @@ CVR Distance Constrain holder et GameObject innenfor en minste og en største av
 
 I menyen Add Component heter komponenten ChilloutVR/CVR Distance Constraint, mens komponentnavnet har beholdt den eldre skrivemåten `Constrain`.
 
-## Felt
+## Felt [#fields]
 
 | Navn | Type | Standardverdi | Beskrivelse |
 | --- | --- | --- | --- |
@@ -22,7 +22,7 @@ I menyen Add Component heter komponenten ChilloutVR/CVR Distance Constraint, men
 
 I Unity-editoren viser Inspector også Current Distance, den aktuelle avstanden til målet. Slik kan du finne passende verdier ved å flytte objektet rundt.
 
-## Virkemåte
+## Virkemåte [#behaviour]
 
 I spillet holder komponenten objektet innenfor intervallet så lenge den er aktivert. Objektet kan bevege seg fritt igjen når du deaktiverer komponenten.
 
@@ -36,10 +36,10 @@ Hvis `target` er tomt når komponenten aktiveres, skjer det ingenting, og ingent
 Komponenten flytter objektet ved å endre posisjonen direkte på Transform og fungerer dårlig sammen med Rigidbody-komponenter eller andre fysikkstyrte objekter. Bruk den på objekter som flyttes ved hjelp av animasjon eller følger et overordnet objekt.
 :::
 
-## Gizmoer
+## Gizmoer [#gizmos]
 
 Når objektet er valgt, tegner komponenten en linje fra målet mot objektet. Linjen er rød frem til `minDistance` og grønn over det tillatte intervallet frem til `maxDistance`. Hvis det ikke finnes en øvre grense, vises en lang grønn stråle. Hvis `maxDistance` er forskjellig fra null og mindre enn `minDistance`, tegnes ingenting.
 
-## Relaterte emner
+## Relaterte emner [#related]
 
 Se også [CVR Distance LOD](cvr-distance-lod) og [CVR Movement Parent](cvr-movement-parent).

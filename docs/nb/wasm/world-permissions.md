@@ -8,7 +8,7 @@ sourceHash: "6c3a99053c37"
 
 Et verdensskript kan be spilleren om noen tilleggstillatelser for å lese spillernes faktiske bruker-ID-er, lagre filer innenfor en lagringskvote og lese filer spilleren har lagt i verdenens lagringsmappe. Skriptet ber om tillatelsene med `WorldPermissions.Request`, spilleren velger på en side i Quick Menu, og skriptet mottar svaret i `OnWorldPermissionsChanged`. Bare verdensskript kan be om tillatelsene, og verdenen bør også fungere hvis spilleren avslår.
 
-## Virkningen av hver tillatelse
+## Virkningen av hver tillatelse [#what-each-permission-unlocks]
 
 Tillatelsene er felt i klassen `WasmScripting.WorldPermissions`. Standardverdiene er verdiene i en `new WorldPermissions()` før du setter noen av feltene.
 
@@ -23,7 +23,7 @@ Tillatelsene er felt i klassen `WasmScripting.WorldPermissions`. Standardverdien
 
 Valget om bruker-ID gjelder også utenfor verdenens eget skript. `Player.GetUserId()` returnerer verdier i henhold til valget for verdenen du befinner deg i. En prop på samme klient får dermed også de faktiske bruker-ID-ene når spilleren har gitt verdenen tillatelse.
 
-## Forespørsel om tillatelser
+## Forespørsel om tillatelser [#asking]
 
 ```csharp
 public static void Request(WorldPermissions permissions);
@@ -94,7 +94,7 @@ public partial class AskOnce : WasmBehaviour
 }
 ```
 
-## Spillerens dialogboks og valg
+## Spillerens dialogboks og valg [#what-the-player-sees]
 
 En forespørsel åpner Quick Menu med dialogboksen «World Requesting Permissions» og teksten «This World is requesting certain permissions to function fully. Would you like to review and approve the requested permissions?» Den har to knapper, Review og Ignore.
 
@@ -112,7 +112,7 @@ Ignore lukker menyen. Spillet verken lagrer et svar eller varsler skriptet, så 
 
 Alle av/på-bryterne står i utgangspunktet slik skriptet ba om, men spilleren kan endre hver av dem og flytte glidebryteren opp eller ned før Apply trykkes. Spilleren kan dermed gi alle tillatelsene, bare noen av dem (fillagring uten Read User Files eller en mindre lagringskvote enn forespurt) eller avslå alle. Skriptet må håndtere hvert av utfallene.
 
-## Mottak av svaret i skriptet
+## Mottak av svaret i skriptet [#when-your-script-learns-the-answer]
 
 Definer hendelsen i en av disse to formene på en hvilken som helst `WasmBehaviour` i verdenen.
 
@@ -127,17 +127,17 @@ Inne i hendelsen gjelder de nye valgene allerede for `FileStorage`, så skriptet
 
 Fang unntakene i selve hendelsesbehandleren. De fleste hendelser fanger og logger unntak som forplanter seg ut av koden din, men denne gjør det ikke. Kallet stopper ved skriptet som kastet unntaket, og skriptene som ennå ikke har fått sin tur, går glipp av hendelsen (`WorldPermissions.CurrentPermissions` inneholder allerede det nye valget). Loggen viser en `TrapException` uten det opprinnelige unntaket eller tilhørende melding. Skriptene fortsetter å kjøre og mottar senere hendelser, men hvis dette skjer etter at spilleren har trykket Apply, fortsetter `Player.GetUserId()` å returnere verdier etter det forrige valget frem til verdenen lastes inn på nytt.
 
-## Endring eller tilbaketrekking av tillatelser
+## Endring eller tilbaketrekking av tillatelser [#changing-or-revoking-a-choice-later]
 
 Spilleren kan endre svaret når som helst. Åpne detaljsiden for verdenen i hovedmenyen og trykk Permissions. Den samme tillatelsessiden åpnes med de lagrede valgene, og Apply blir tilgjengelig så snart noe er endret. Hvis spilleren befinner seg i den aktuelle verdenen, mottar skriptet `OnWorldPermissionsChanged` umiddelbart.
 
 Dette gjelder også når spilleren trekker en tillatelse tilbake. Når File Storage slås av, kaster alle kall til `FileStorage` igjen unntak fra det øyeblikket. Stopp derfor lagringen i hendelsesbehandleren før neste lagringsforsøk feiler.
 
-## Propper og avatarer
+## Propper og avatarer [#props-and-avatars]
 
 API-et finnes også i propper og avatarer, men har ingen praktisk nytte der. `Request` kompilerer og returnerer uten å vise en dialogboks eller kaste et unntak. En prop mottar aldri `OnWorldPermissionsChanged`, så proppens `CurrentPermissions` beholder standardverdiene for klassen. Det samme gjelder avatarkopiene på andre spilleres klienter. På klienten til spilleren som bruker avataren, sender gjeldende spillbuild også verdenens `OnWorldPermissionsChanged` til avataren. Der gjenspeiler `CurrentPermissions` derfor valgene for verdenen, men avataren kan fortsatt verken be om tillatelser eller bruke `FileStorage`. Hvis du deler kode mellom innholdstypene, kan du avgrense delen som gjelder tillatelser, med `#if CVR_SCRIPTING_CONTEXT_WORLD`.
 
-## Testing
+## Testing [#testing]
 
 Spillet lagrer svaret i `WasmPermissions.json` i verdenens mappe, ved siden av `LocalStorage`-mappen som brukes til fillagring.
 
@@ -155,7 +155,7 @@ Verdens ID vises under tittelen på tillatelsessiden. Under en Build & Test-økt
 
 Logg verdiene fra hendelsen, for eksempel med `Debug.Log("[Save] storage=" + p.FileStorageApiAllowed + " raw=" + p.FileStorageReadRawFiles + " limit=" + p.FileStorageStorageLimit)`, fordi spillet selv ikke skriver noe om dialogboksen i loggen. [Kompileringsfeil og feilsøking](errors-and-debugging.md#where-the-log-is) beskriver hvor du finner loggen.
 
-## Fullstendig eksempel
+## Fullstendig eksempel [#complete-example]
 
 Dette verdensskriptet husker musikkvolumet mellom besøk. Også uten fillagring fungerer volumkontrollen, men ved neste besøk går volumet tilbake til startverdien. Et tekstfelt forklarer spilleren hvorfor. Med tillatelse til fillagring, men uten Read User Files, kan skriptet oppdatere en eksisterende lagringsfil, men i gjeldende spillbuild kan det ikke opprette en ny. Skriptet gir beskjed om dette. Skriptet beholder volumet spilleren velger før fillagring tillates, og lagrer verdien når tillatelsen gis. Hvis et skriveforsøk feiler (for eksempel fordi lagringskvoten er for liten eller tillatelsen nettopp ble trukket tilbake), logger skriptet feilen uten at glidebryteren slutter å virke.
 
@@ -294,6 +294,6 @@ public partial class MusicVolumeSave : WasmBehaviour
 
 Koble On Value Changed på en UI Slider til `SetVolume`, og tilordne musikkens lydkilde og et tekstfelt i Inspector. Gå deretter gjennom testtrinnene ovenfor. Glidebryteren skal fungere uansett hva spilleren svarer, og volumet skal bare gjenopprettes ved neste besøk hvis spilleren ga alle tillatelsene.
 
-## Relatert dokumentasjon
+## Relatert dokumentasjon [#related]
 
 [Fillagring](file-storage.md) beskriver API-et disse tillatelsene gir tilgang til, lagringskvoten og særegenhetene i gjeldende spillbuild. [Tilgang for skript](permissions.md) beskriver tilgangskontrollene som gjelder alle skript uansett hvilke tillatelser spilleren gir. [Nettverk](networking.md) krever ingen tillatelse.

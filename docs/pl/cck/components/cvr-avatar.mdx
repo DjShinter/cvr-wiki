@@ -9,7 +9,7 @@ sourceHash: "12a8fdc4abbc"
 
 Komponent wymaga [CVR Asset Info](cvr-asset-info) na tym samym obiekcie GameObject, który CCK dodaje automatycznie. Przy wczytywaniu avatara gra zachowuje `CVRAvatar` na obiekcie głównym, a drugi taki komponent umieszczony głębiej w hierarchii usuwa.
 
-## Ogólne ustawienia avatara
+## Ogólne ustawienia avatara [#general-avatar-settings]
 
 | Ustawienie | Typ | Wartość domyślna | Opis |
 |---------|------|---------|-------------|
@@ -26,11 +26,11 @@ Komponent wymaga [CVR Asset Info](cvr-asset-info) na tym samym obiekcie GameObje
 
 Powyżej 1 m głos stopniowo cichnie, a między 11,25 m a 15 m wygasa całkowicie. Głos ma również charakter kierunkowy. Do słuchacza znajdującego się za punktem emisji głosu dociera przytłumiony dźwięk o głośności obniżonej nawet o 35 procent.
 
-## Dostosowanie animacji avatara
+## Dostosowanie animacji avatara [#avatar-customization]
 
 Pole Overrides (Animation Overrides) przechowuje serializowany `AnimatorOverrideController`, który pozwala zastąpić poszczególne animacje domyślne. Zobacz [Sloty podmiany klipów i warstwy](/avatars/override-slots-and-layers).
 
-## Ruch oczu
+## Ruch oczu [#eye-movement]
 
 Domyślnie włączona opcja Use Eye Movement sprawia, że oczy avatara kierują wzrok na pobliskich graczy. Pole Switch target interval (Seconds) określa najkrótszy i najdłuższy czas oczekiwania przed wyborem kolejnego celu, w zakresie od 1 do 30 sekund (domyślnie od 5 do 10). Eye Look Mode określa sposób poruszania oczami.
 
@@ -47,7 +47,7 @@ Zaznacz Is Left we wpisie lewego oka. Opcja określa, który kierunek ruchu prow
 Ruch oczu można wyłączyć w trakcie gry za pomocą animacji.
 :::
 
-## Mruganie
+## Mruganie [#blinking]
 
 | Ustawienie | Typ | Wartość domyślna | Opis |
 |---------|------|---------|-------------|
@@ -68,7 +68,7 @@ W trybie Separate panel Inspector pokazuje dwa sloty, Left Blink i Right Blink, 
 Blendshape’y przypisane do mrugania powinny służyć wyłącznie do tego celu, ponieważ ich animowanie w innych klipach wyłącza mruganie.
 :::
 
-## Wizemy
+## Wizemy [#visemes]
 
 | Ustawienie | Typ | Wartość domyślna | Opis |
 |---------|------|---------|-------------|
@@ -88,7 +88,7 @@ Blendshape’y przypisane do mrugania powinny służyć wyłącznie do tego celu
 Blendshape’y przypisane do wizemów powinny służyć wyłącznie do tego celu, ponieważ ich animowanie w innych klipach wyłącza wizemy.
 :::
 
-## Tagi poszczególnych obiektów
+## Tagi poszczególnych obiektów [#advanced-tagging]
 
 Tagi zawartości przypisane do konkretnych obiektów GameObject pozwalają filtrować te obiekty niezależnie od tagów całego avatara. Opcja Enable Advanced Tagging włącza filtrowanie na podstawie listy `advancedTaggingList`.
 
@@ -104,11 +104,11 @@ Pole Advanced Tagging List ma typ `List<CVRAvatarAdvancedTaggingEntry>`, a każd
 | `gameObject` | Obiekt GameObject, do którego przypisane są tagi. |
 | `fallbackGameObject` | Opcjonalny obiekt, który gra włącza, gdy reguła odfiltruje `gameObject`. |
 
-## Zaawansowane ustawienia avatara
+## Zaawansowane ustawienia avatara [#advanced-avatar-settings]
 
 Avatar Uses Advanced Settings (przełącznik Advanced Settings w panelu Inspector) włącza menu Advanced Avatar Settings dla danego avatara. Przełącznik włącza jednocześnie synchronizację parametrów. Gdy jest wyłączony, żaden z niestandardowych parametrów komponentu Animator nie dociera do innych graczy. Po włączeniu synchronizowane parametry współdzielą budżet 3200 bitów (32 bity na każdy float lub int, 8 bitów na każdą grupę do ośmiu parametrów bool), a panel Inspector pokazuje jego wykorzystanie. Komponent CVR Avatar przechowuje wpisy menu bezpośrednio, bez osobnego zasobu. Dodaj je w tej sekcji, a następnie naciśnij Create Controller, aby wygenerować kopię bazowego kontrolera animacji z wymaganymi warstwami i parametrami. Strona [Synchronizacja AAS i profile](/avatars/aas-bookkeeping) opisuje, które parametry podlegają synchronizacji.
 
-### Typy elementów sterujących
+### Typy elementów sterujących [#input-types]
 
 Dostępne wartości `SettingsType` to `Toggle`, `Dropdown`, `Color`, `Slider`, `Joystick2D`, `Joystick3D`, `InputSingle`, `InputVector2` i `InputVector3`.
 
@@ -124,18 +124,18 @@ Dostępne wartości `SettingsType` to `Toggle`, `Dropdown`, `Color`, `Slider`, `
 
 Wpisy Material Color zawsze zaczynają od własnej wartości domyślnej.
 
-## Ustawienia renderowania w widoku pierwszoosobowym (przestarzałe)
+## Ustawienia renderowania w widoku pierwszoosobowym (przestarzałe) [#first-person-render-settings-deprecated]
 
 CCK nadal zawiera pola `enableCustomFPR` i `fprSettingsList` (`List<CVRAvatarFPREntry>`, każdy wpis zawiera `visibility` i `transform`). Istnieją tylko w edytorze, a CCK oznacza je jako przestarzałe, więc nigdy nie trafiają do buildu. Do tego celu użyj komponentu [FPR Exclusion](fpr-exclusion).
 
-## Tryb aktualizacji komponentu Animator
+## Tryb aktualizacji komponentu Animator [#animator-update-mode]
 
 Od wersji CCK 4.0.3-Preview.2-WASM proces budowania sprawdza komponent `Animator` na obiekcie głównym avatara i kończy się błędem, gdy w polu Update Mode ustawiono tryb inny niż Normal. Komunikat CCK informuje, że pozostałe tryby nie są obsługiwane i zakłócają działanie niektórych systemów gry. Błąd można usunąć automatyczną poprawką, która przywraca tryb Normal (z możliwością cofnięcia przez Undo). Starsze wersje CCK budowały takie avatary bez komunikatu.
 
-## Lua
+## Lua [#lua]
 
 W buildzie skryptowym skrypt Lua może odczytać `WornByMe`, `WornByFriend` oraz ustawienia punktu widoku, emisji głosu, ruchu oczu, mrugania i wizemów, a także wywołać `GetViewWorldPosition()`, `GetViewRelativePosition()` i `GetVoiceWorldPosition()`. Metody zwracają aktualny punkt widoku i punkt emisji głosu gracza używającego avatara, zarówno lokalnego, jak i innego gracza. W przypadku avatara, którego nikt nie używa, zwracają pozycję obiektu głównego powiększoną odpowiednio o View Position lub Voice Position (metoda zwracająca pozycję względną zwraca samo View Position).
 
-## Powiązane strony
+## Powiązane strony [#related]
 
 Zobacz [CVR Asset Info](cvr-asset-info), [CVR Parameter Stream](cvr-parameter-stream) i [CVR Face Tracking](cvr-face-tracking).

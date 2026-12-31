@@ -10,7 +10,7 @@ Mit CVR Leg lassen sich die Beine von Kreaturen und Laufmaschinen prozedural ste
 
 <Badge text="Freigegeben für Avatare, Props und Welten" variant="success" />
 
-## Felder für die Einrichtung
+## Felder für die Einrichtung [#setup-fields]
 
 | Name | Typ | Standardwert | Beschreibung |
 |------|-----|--------------|--------------|
@@ -20,7 +20,7 @@ Mit CVR Leg lassen sich die Beine von Kreaturen und Laufmaschinen prozedural ste
 | `layerMask` | `LayerMask` | keine | Layer, die von den Raycasts zur Schrittberechnung und Abstützung erfasst werden. Trigger-Collider bleiben unberücksichtigt. |
 | `LinkedRigidBody` | `Rigidbody` | keiner | Körper, dessen Geschwindigkeit zur Berechnung des vorverlegten Aufsetzpunkts dient. |
 
-## Schrittparameter
+## Schrittparameter [#stepping-fields]
 
 | Name | Typ | Standardwert | Beschreibung |
 |------|-----|--------------|--------------|
@@ -35,7 +35,7 @@ Mit CVR Leg lassen sich die Beine von Kreaturen und Laufmaschinen prozedural ste
 | `SpeedCompensationFactor` | `float` | `0.1` | Faktor, mit dem die Geschwindigkeit von `LinkedRigidBody` für die Bestimmung des nächsten Aufsetzpunkts multipliziert wird. |
 | `BipedalMode` | `bool` | `false` | Löst auch dann einen Schritt aus, wenn der Fuß mehr als 25 % von `StepAreaRadius` vom neuen Aufsetzpunkt am Boden entfernt ist. Dadurch ergibt sich bei Zweibeinern eine engere Schrittfolge. |
 
-## Felder für die Beinkoordination
+## Felder für die Beinkoordination [#coordination-fields]
 
 | Name | Typ | Beschreibung |
 |------|-----|--------------|
@@ -43,7 +43,7 @@ Mit CVR Leg lassen sich die Beine von Kreaturen und Laufmaschinen prozedural ste
 | `NeighbourA` | `CVRLeg` | Entsprechende Einstellung für ein benachbartes Bein. |
 | `NeighbourB` | `CVRLeg` | Entsprechende Einstellung für ein zweites benachbartes Bein. |
 
-## Felder für externe IK-Ziele
+## Felder für externe IK-Ziele [#external-target-fields]
 
 | Name | Typ | Beschreibung |
 |------|-----|--------------|
@@ -51,7 +51,7 @@ Mit CVR Leg lassen sich die Beine von Kreaturen und Laufmaschinen prozedural ste
 | `inputTargetLocation` | `Transform` | IK-Ziel bei aktiviertem `useTargetLocation`, beispielsweise ein animierter Transform. |
 | `outputTargetLocation` | `Transform` | Wird im Automatikmodus bei jedem Physik-Tick an das aktuelle IK-Ziel versetzt. Dadurch lassen sich Effekte am Fuß befestigen. |
 
-## Verhalten
+## Verhalten [#behaviour]
 
 Bei jedem Physik-Tick führt das Bein vom Beinansatz aus einen Raycast in Richtung `StepAreaOffset` zuzüglich der skalierten Geschwindigkeit aus. Die Reichweite beträgt bis zum Vierfachen der Versatzlänge. Ist das aktuelle Fußziel weiter als `StepAreaRadius` von seiner Sollposition entfernt, beginnt ein Schritt zum Trefferpunkt. Voraussetzung ist, dass weder das Bein selbst noch eines der verknüpften Beine gerade einen Schritt ausführt und seit dem letzten eigenen Schritt mindestens `minDelay` vergangen ist.
 
@@ -61,7 +61,7 @@ Bei einem Prop mit [CVR Movement Driver](cvr-movement-driver) übt jedes Bein de
 
 Ein [CVR Parameter Stream](cvr-parameter-stream) kann den Bodenkontakt eines Beins auf demselben oder einem übergeordneten GameObject übertragen, damit ein Animator auf Schritte reagieren kann. Jeder Client bewegt seine eigene Kopie des Beins, weshalb die Schritte bei verschiedenen Spielern zu leicht unterschiedlichen Zeitpunkten erfolgen können.
 
-## Aufrufe über Unity-Ereignisse
+## Aufrufe über Unity-Ereignisse [#unity-event-calls]
 
 | API-Element | Beschreibung |
 |-------------|--------------|
@@ -69,6 +69,6 @@ Ein [CVR Parameter Stream](cvr-parameter-stream) kann den Bodenkontakt eines Bei
 
 Über Unity-Ereignisse lässt sich das Bein außerdem aktivieren und deaktivieren. Um beim Testen die Schrittziele sichtbar zu machen, können in den Spieleinstellungen die experimentellen Gizmos mit dem Typ Leg aktiviert werden.
 
-## Verwandte Themen
+## Verwandte Themen [#related]
 
 Weitere Informationen finden sich unter [CVR Movement Driver](cvr-movement-driver), [CVR Parameter Stream](cvr-parameter-stream), [CVR IK Angle Limit](cvr-ik-angle-limit) und [CVR IK Hinge Limit](cvr-ik-hinge-limit).

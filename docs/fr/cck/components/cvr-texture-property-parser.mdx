@@ -11,7 +11,7 @@ Le composant CVR Texture Property Parser permet à une texture de rendu de pilot
 
 Le composant se trouve dans le menu Add Component, sous ChilloutVR/Texture Property Parser. Sur les avatars et les props, il appartient à la catégorie de retrait `Cameras`, ce qui permet au filtre de contenu d’un joueur de le retirer avec les caméras.
 
-## Champs
+## Champs [#fields]
 
 | Nom | Type | Valeur par défaut | Description |
 | --- | --- | --- | --- |
@@ -20,7 +20,7 @@ Le composant se trouve dans le menu Add Component, sous ChilloutVR/Texture Prope
 | `globalTextureName` | `string` | vide | Nom d’une texture globale, par exemple celle définie par un composant [CVR Global Shader Updater](cvr-global-shader-updater). Ce nom doit désigner une texture de rendu. |
 | `tasks` | `List<CVRTexturePropertyParserTask>` | vide | Opérations de lecture et d’écriture à effectuer. |
 
-### Champs des tâches
+### Champs des tâches [#task-fields]
 
 | Nom | Type | Valeur par défaut | Description |
 | --- | --- | --- | --- |
@@ -34,7 +34,7 @@ Le composant se trouve dans le menu Add Component, sous ChilloutVR/Texture Prope
 | `typeIndex` | `int` | `0` | Type de la propriété, détecté par le jeu à l’initialisation du composant. |
 | `targetIndex` | `int` | `0` | Composante du vecteur ou de la couleur dans laquelle écrire. |
 
-## Types de propriétés pris en charge
+## Types de propriétés pris en charge [#supported-property-types]
 
 Avant l’écriture, la valeur du canal est convertie selon les bornes `minValue` et `maxValue`. La conversion n’applique aucun bornage, il est donc possible de donner à `minValue` une valeur supérieure à `maxValue` pour inverser le sens de variation.
 
@@ -52,7 +52,7 @@ Avant l’écriture, la valeur du canal est convertie selon les bornes `minValue
 Pour piloter les paramètres de l’Animator, ciblez un paramètre d’un composant [CVR Animator Driver](cvr-animator-driver) dans une tâche.
 :::
 
-## Lecture et écriture
+## Lecture et écriture [#reading-and-writing]
 
 À l’initialisation du composant, chaque tâche recherche `propertyName` sur son composant cible, d’abord parmi les champs publics, puis parmi les propriétés publiques modifiables. En l’absence de correspondance, la tâche reste sans effet. Il en va de même si son composant est absent ou si `target` ou `component` désigne une ressource de prefab au lieu d’un objet du contenu. La cible doit se trouver dans le même avatar, prop ou monde. Au chargement du contenu, le jeu efface les références `target` ou `component` qui pointent à l’extérieur de celui-ci.
 
@@ -62,6 +62,6 @@ Avant l’arrivée des premiers pixels, en l’absence de texture ou lorsque `x`
 
 Si le champ `texture` désigne une autre texture de rendu alors que le composant fonctionne, les tâches lisent du noir. Pour changer de texture, utilisez le mode `GlobalTexture`. Lorsqu’une autre texture de rendu est associée à ce nom global, le composant lit la nouvelle texture.
 
-## Voir aussi
+## Voir aussi [#related]
 
 Le composant s’utilise généralement avec un composant [CVR Global Shader Updater](cvr-global-shader-updater) ou [CVR Animator Driver](cvr-animator-driver). Consultez aussi [CVR Global Material Property Updater](cvr-global-material-property-updater).

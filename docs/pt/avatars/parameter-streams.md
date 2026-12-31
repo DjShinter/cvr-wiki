@@ -8,7 +8,7 @@ sourceHash: "add4fa130a4f"
 
 O [CVR Parameter Stream](/cck/components/cvr-parameter-stream) fornece dados do jogo em tempo real aos parâmetros do Animator, como o horário, o estado do microfone, o ping ou a velocidade de um corpo rígido, sem precisar de scripts. Esta página reúne todos os tipos de fluxo, com o número que o CCK salva para cada um, os dados que leem e o intervalo de valores, seguidos dos modos de aplicação. A página do componente descreve os campos, as condições de atualização e os demais componentes necessários para cada categoria.
 
-## Fluxos em avatares
+## Fluxos em avatares [#streams-on-an-avatar]
 
 Em um avatar, o Parameter Stream só é executado na cópia de quem usa o avatar. O jogo remove o componente das cópias dos outros jogadores ao carregá-las. No caso de avatares, o Inspector oferece duas opções de saída.
 
@@ -23,14 +23,14 @@ Como apenas o cliente de quem usa o avatar executa o fluxo, todos os tipos que c
 
 A maioria dos tipos é atualizada a cada quadro. As entradas que escrevem em um CVR Variable Buffer só são atualizadas no ciclo lento, cerca de duas vezes por segundo.
 
-## Horário
+## Horário [#time]
 
 | ID | Nome no Inspector | Valor |
 |----|----------------|-------|
 | `0` | Time Seconds | Horário local em segundos desde a meia-noite, com os milissegundos na parte fracionária. |
 | `10` | Time Seconds Utc | O mesmo valor em UTC. |
 
-## Headset, foco e zoom
+## Headset, foco e zoom [#headset-focus-and-zoom]
 
 | ID | Nome no Inspector | Valor |
 |----|----------------|-------|
@@ -43,7 +43,7 @@ A maioria dos tipos é atualizada a cada quadro. As entradas que escrevem em um 
 | `131` | Time Since Game Unfocused | Segundos desde que o jogo perdeu o foco, `0` enquanto estiver em foco. |
 | `132` | Time Since AFK | Segundos desde que o jogador ficou ausente, `0` enquanto estiver presente. |
 
-## Olhos e sincronização labial
+## Olhos e sincronização labial [#eyes-and-lip-sync]
 
 | ID | Nome no Inspector | Valor |
 |----|----------------|-------|
@@ -52,7 +52,7 @@ A maioria dos tipos é atualizada a cada quadro. As entradas que escrevem em um 
 | `100`, `110` | Eye Blinking Left, Right | Grau de fechamento do olho correspondente, de `0` a `1`. |
 | `120` | Viseme Level | Intensidade da sincronização labial do jogador, o mesmo valor do parâmetro principal `VisemeLoudness`. |
 
-## Avatar e jogador local
+## Avatar e jogador local [#avatar-and-local-player]
 
 | ID | Nome no Inspector | Valor |
 |----|----------------|-------|
@@ -74,7 +74,7 @@ A maioria dos tipos é atualizada a cada quadro. As entradas que escrevem em um 
 | `400` | Avatar Height | Altura do ponto de vista (olhos) do avatar em metros, considerando a escala. |
 | `401` | Avatar Upright | Altura atual do ponto de vista do jogador dividida pela altura em pé, de `0` a `1`. O valor diminui quando o jogador se agacha, se deita de bruços ou se inclina. |
 
-## Mãos e comandos de entrada
+## Mãos e comandos de entrada [#hands-and-input]
 
 | ID | Nome no Inspector | Valor |
 |----|----------------|-------|
@@ -87,7 +87,7 @@ A maioria dos tipos é atualizada a cada quadro. As entradas que escrevem em um 
 | `1120` | Input Jump | `1` enquanto o comando de pulo estiver pressionado. |
 | `1150`, `1151` | Input Gesture Left, Right | Gesto da mão correspondente, o mesmo valor de `GestureLeft` e `GestureRight` (consulte [Gestos das mãos](/avatars/hand-gestures/)). |
 
-## Transform
+## Transform [#transform]
 
 Esses tipos leem o transform do GameObject em que está o componente Parameter Stream.
 
@@ -100,7 +100,7 @@ Esses tipos leem o transform do GameObject em que está o componente Parameter S
 | `530` a `532` | Transform Local Rotation X, Y, Z | Ângulos de Euler locais, de `0` a `360`. |
 | `533` a `535` | Transform Local Scale X, Y, Z | Escala local. |
 
-## Volumes de fluido
+## Volumes de fluido [#fluid-volumes]
 
 Em um avatar, esses tipos consultam o jogador que o usa. Em um prop, consultam o [Physics Influencer](/cck/components/physics-influencer) no GameObject do fluxo ou em um de seus pais.
 
@@ -111,7 +111,7 @@ Em um avatar, esses tipos consultam o jogador que o usa. Em um prop, consultam o
 | `602` | Fluid Volume Time Since Entered | Segundos desde a entrada em um fluido. |
 | `603` | Fluid Volume Time Since Exit | Segundos desde a saída de um fluido. |
 
-## Instância e menus
+## Instância e menus [#instance-and-menus]
 
 | ID | Nome no Inspector | Valor |
 |----|----------------|-------|
@@ -124,7 +124,7 @@ Em um avatar, esses tipos consultam o jogador que o usa. Em um prop, consultam o
 | `3002` | Is Quick Menu Open | `1` enquanto o Quick Menu estiver aberto. |
 | `10000` | ChatBox Is Typing | `1` enquanto o indicador de digitação do jogador estiver visível. |
 
-## Física, veículos, combate e navegação
+## Física, veículos, combate e navegação [#physics-vehicles-combat-and-navigation]
 
 Cada um desses tipos lê os dados de um componente no GameObject do fluxo ou em um de seus pais e permanece em `0` na ausência desse componente.
 
@@ -149,7 +149,7 @@ Cada um desses tipos lê os dados de um componente no GameObject do fluxo ou em 
 | `1904` | NavMeshAgent/OffMeshLink Type | `NavMeshAgent` | Tipo da ligação atual enquanto houver uma ligação ativa. |
 | `2000` | Leg/Is on ground | [CVR Leg](/cck/components/cvr-leg) | `1` enquanto o pé correspondente estiver em contato com o chão. |
 
-## Proprietário, sementes e cores do jogador
+## Proprietário, sementes e cores do jogador [#owner-seeds-and-player-colours]
 
 Esses tipos funcionam em avatares e props e permanecem em `0` em mundos. O proprietário é quem usa o avatar ou quem colocou o prop na cena.
 
@@ -164,7 +164,7 @@ Esses tipos funcionam em avatares e props e permanecem em `0` em mundos. O propr
 
 Um CRC32 é um número inteiro de até cerca de 4,3 bilhões. Um float só consegue representar números inteiros de forma exata até cerca de 16,7 milhões, e metade dos valores possíveis de CRC32 ultrapassa inclusive o limite de um parâmetro Int. Por isso, use as sementes com o modo `Mod` descrito abaixo, que opera sobre o número inteiro. Seed Owner com `Mod` e um valor estático de `4` atribui a cada jogador um valor estável de `0` a `3`. Se o proprietário não estiver na instância, a leitura retorna as cores padrão do ChilloutVR.
 
-## Modos de aplicação
+## Modos de aplicação [#application-modes]
 
 Cada entrada combina o valor lido pelo fluxo com uma constante (Static Value) ou com o valor atual do destino antes da escrita.
 

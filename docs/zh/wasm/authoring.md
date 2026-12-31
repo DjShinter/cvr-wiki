@@ -8,7 +8,7 @@ sourceHash: "9c23dab2c3fb"
 
 WASM 脚本是继承自 `WasmBehaviour` 的 C# 类，以组件的形式添加到世界、道具或 avatar 中的对象上。编写方式与 Unity 的 `MonoBehaviour` 类似，但脚本需要编译为在沙箱中运行的模块，因此有几项额外规则。本页介绍这些规则以及多个脚本协作的方式。
 
-## 脚本组件的创建
+## 脚本组件的创建 [#create-a-behaviour]
 
 在 Project 窗口选择 Create > CVR Wasm Behavior (C#)。Unity 会按以下模板创建 `NewWasmBehavior.cs`，类名与文件名一致：
 
@@ -34,7 +34,7 @@ public partial class NewWasmBehavior : WasmBehaviour
 
 将脚本作为组件添加到内容中的任意对象，然后执行构建。CCK 会自动查找内容中的所有脚本组件，包括非激活对象上的组件，无需其他设置。CCK Wasm Project Descriptor 是可选组件，仅用于保存构建设置（见[构建流程](build-pipeline.md#project-descriptor)）。
 
-## 脚本类的规则
+## 脚本类的规则 [#rules-for-script-classes]
 
 | 规则 | 不遵守规则的后果 |
 | --- | --- |
@@ -48,7 +48,7 @@ public partial class NewWasmBehavior : WasmBehaviour
 
 可以使用抽象基类，但添加到对象上的类必须是非抽象类。也支持文件范围的命名空间。
 
-## 脚本间的协作
+## 脚本间的协作 [#how-scripts-work-together]
 
 同一内容中的所有脚本都在同一个模块内运行，因此可以像 Unity 脚本一样相互协作。声明一个以自定义脚本类为类型的字段后，该字段会显示在 Inspector 中，进入游戏后其值就是所引用的脚本对象。`GetComponent<T>()`、`GetComponentInChildren<T>()`、`GetComponentInParent<T>()` 及其复数形式可以按类查找同一内容中的脚本。`static` 字段由该内容中的所有脚本共享。调用其他脚本的方法是普通的 C# 调用，没有额外开销。
 
@@ -96,7 +96,7 @@ public partial class Target : WasmBehaviour
 
 `[ExternallyVisible]` 允许 UI 按钮或 CVR Interactable 调用 `Hit`（见[从 Unity 事件调用脚本](unity-events-rewiring.md)）。脚本无法访问其他内容的脚本，例如道具无法查找或调用世界脚本。要与同一内容在其他客户端上的副本通信，可通过[网络通信](networking.md)发送消息。
 
-## 运行时添加脚本
+## 运行时添加脚本 [#adding-scripts-at-run-time]
 
 对自定义脚本类调用 `AddComponent<T>()` 可以通过编译，也能在 CCK 的编辑器测试模式下运行，但在当前游戏版本中，世界和道具脚本执行此调用会抛出异常。可以预先在 Unity 中将脚本添加到对象上，取消勾选该组件，再通过代码设置其字段，并用 `enabled = true` 启用组件。此时会立即执行 `OnEnable`，并在下一次 `Update` 前执行 `Start`。以下两个脚本可用于世界和道具：
 
@@ -136,7 +136,7 @@ public partial class Spinner : WasmBehaviour
 
 添加 `Light` 等 Unity 组件的操作仅限世界使用（见[仅限世界脚本调用的 API](architecture.md#what-only-world-scripts-can-call)）。当前游戏版本中的 avatar 脚本无法添加任何组件。
 
-## 编译常量
+## 编译常量 [#compile-defines]
 
 构建时只会定义一个表示内容类型的编译常量，因此可以排除不适用于该类型的代码：
 
@@ -178,7 +178,7 @@ public partial class Lamp : WasmBehaviour
 }
 ```
 
-## 不可用的功能
+## 不可用的功能 [#what-is-not-available]
 
 | 不可用的功能 | 替代方法 |
 | --- | --- |
@@ -192,10 +192,10 @@ public partial class Lamp : WasmBehaviour
 | 场景外的预制件资源上的脚本 | 将对象放入场景或道具中，必要时保持非激活，再用 `Instantiate` 创建副本（仅限世界）。 |
 | 通过 `Animator` 为脚本字段制作动画 | 通过代码控制字段值，或读取 Animator 参数。 |
 
-## 构建前检查
+## 构建前检查 [#before-you-build]
 
 确认对象上的所有脚本类均继承自 `WasmBehaviour`，且声明为 `partial`。共享脚本中仅限世界的调用应放在 `#if CVR_SCRIPTING_CONTEXT_WORLD` 条件编译块中，按钮调用的每个方法都应带有 `[ExternallyVisible]`。[脚本验证器](validator.mdx)可以在 Unity 构建前检查脚本是否符合这些规则。
 
-## 相关页面
+## 相关页面 [#related]
 
 [事件](events.md)列出了所有事件及其签名，[序列化](serialization.md)说明哪些字段会传入游戏，[脚本的访问范围](permissions.md)说明调用可能被拒绝的原因，[构建流程](build-pipeline.md)介绍点击构建按钮后发生的操作。

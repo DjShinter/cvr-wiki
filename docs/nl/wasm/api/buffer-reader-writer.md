@@ -8,7 +8,7 @@ sourceHash: "43a646d50921"
 
 Voor het verzenden van netwerkberichten of het opslaan van bestanden zijn gegevens in de vorm van bytes nodig. `WasmScripting.BufferWriter` schrijft getallen, vectoren, arrays en tekenreeksen naar een bytebuffer die zo nodig groeit. `WasmScripting.BufferReader` leest ze in dezelfde volgorde weer uit. Beide werken binnen het script zonder aanroepen naar het spel, zodat ze in wereldscripts, propscripts en avatarscripts werken. Een overload van `Networking.SendMessage` accepteert rechtstreeks een `BufferWriter`.
 
-## API-elementen
+## API-elementen [#members]
 
 ```csharp
 public class BufferWriter : IDisposable
@@ -55,7 +55,7 @@ Het type `T` moet unmanaged zijn. Dat geldt voor getallen, `bool`, `char`, enums
 
 Gebruik bij het doorgeven van de bytes altijd `writer.Span` en vermijd `writer.Buffer` en `writer.Length`. De buffer komt uit een gedeelde pool en is meestal groter dan de hoeveelheid geschreven gegevens.
 
-## Byte-indeling
+## Byte-indeling [#byte-layout]
 
 De verzendende en lezende code moeten dezelfde typen in dezelfde volgorde gebruiken, omdat de bytes zelf geen type-informatie bevatten.
 
@@ -73,7 +73,7 @@ Spans en arrays zijn niet uitwisselbaar, omdat alleen een array een vlag bevat d
 
 Lezen voorbij het einde leidt tot een `IndexOutOfRangeException` met de melding `Cannot read 4 byte(s) at position 10; only 2 byte(s) remain.` (met de betreffende getallen). Een bericht van een andere client kan korter zijn dan verwacht, bijvoorbeeld na een wijziging in de indeling. Controleer daarom vóór het lezen `Remaining` of plaats de leesbewerkingen in een `try` en vang `Exception` op (in een debugbuild wordt een `catch (IndexOutOfRangeException)` nooit uitgevoerd, zie [Uitzonderingen die kunnen worden opgevangen](index.md#errors-you-can-catch)).
 
-## Verzenden en ontvangen
+## Verzenden en ontvangen [#sending-and-receiving]
 
 Dit script werkt in werelden, props en avatars. Het verzendt een toestandsbericht met een tag en leest het op de andere clients weer uit.
 
@@ -117,7 +117,7 @@ public partial class PositionSync : WasmBehaviour
 
 Omdat `BufferReader` een `ref struct` is, kan die niet in een veld worden opgeslagen, worden geboxed of over een `await` heen blijven bestaan. Maak de reader aan in de afhandelingsfunctie, lees de gegevens daar uit en kopieer de benodigde waarden naar gewone velden. Ook de span met de berichtgegevens is alleen geldig zolang de afhandelingsfunctie wordt uitgevoerd.
 
-## Buffergroei, terugzetten en reserveren
+## Buffergroei, terugzetten en reserveren [#growing-rewinding-and-reserving]
 
 De writer begint met een array van minstens `initialSize` bytes. Zodra een schrijfbewerking het einde zou bereiken, vraagt de writer een array met tweemaal de benodigde grootte op uit de pool, kopieert de bestaande gegevens en geeft de oude array terug. Stem `initialSize` af op de gebruikelijke berichtgrootte om die kopieerbewerkingen te besparen.
 
@@ -125,7 +125,7 @@ Met `Position` is de positie voor de volgende schrijfbewerking in te stellen. Om
 
 Houd netwerkberichten klein. Het spel verwerpt zonder foutmelding elk afzonderlijk bericht van meer dan 8113 bytes en elk bericht waardoor de verzendwachtrij groter dan 262144 bytes zou worden (zie [Netwerkcommunicatie](../networking.md)).
 
-## Bestandsopslag
+## Bestandsopslag [#saving-files]
 
 `FileStorage.WriteFile(string, Span<byte>)` accepteert dezelfde span, waardoor de writer ook geschikt is voor opslagbestanden in een wereld.
 
@@ -163,6 +163,6 @@ public partial class SaveGame : WasmBehaviour
 
 Schrijf eerst een versienummer, zoals in het voorbeeld, zodat latere versies van de wereld oudere opslagbestanden nog kunnen lezen. De speler moet eerst toestemming geven voor bestandsopslag. In de huidige spelbuild is bij de eerste aanroep van `WriteFile` met een nieuwe bestandsnaam ook `FileStorageReadRawFiles` vereist. Zie [Bestandsopslag](../file-storage.md) voor de rechten en quota.
 
-## Verwante onderwerpen
+## Verwante onderwerpen [#related]
 
 Zie [Netwerkcommunicatie](../networking.md) en [Bestandsopslag](../file-storage.md). [Serialisatie](../serialization.md) behandelt het afzonderlijke systeem voor velden in de Inspector.

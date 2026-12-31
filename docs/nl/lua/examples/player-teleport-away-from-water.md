@@ -13,7 +13,7 @@ Dit wereldscript teleporteert de lokale speler naar een vaste plek zodra die vol
 2. Voeg een `CVR Lua ClientBehaviour` toe aan een GameObject in de wereld, bijvoorbeeld een leeg object met de naam `Scripts`.
 3. Maak een CVR Lua Script aan met de onderstaande code en sleep het naar Script Asset. Vervang `(0, 10, 0)` door een veilige positie in de wereld.
 
-## Code
+## Code [#code]
 
 ```lua
 UnityEngine = require("UnityEngine")

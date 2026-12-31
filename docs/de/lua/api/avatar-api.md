@@ -8,18 +8,18 @@ sourceHash: "5d8062948b73"
 
 Über `AvatarAPI` lassen sich zwei Avatare ansprechen: `AvatarAPI.LocalAvatar` bezeichnet den Avatar des lokalen Spielers, `AvatarAPI.CurrentAvatar` den Avatar, auf dem das Skript ausgeführt wird. Ein [Avatar-Objekt](#avatar) erlaubt es, dessen ID, Größe, Knochen des Humanoid-Rigs und Animator-Parameter abzufragen sowie das Avatarbild anzufordern. Die Callbacks beim Laden und Entfernen sind unter [Avatar-Ereignisse](./events#avatar-events) dokumentiert.
 
-## Statische Eigenschaften
+## Statische Eigenschaften [#static-properties]
 
 | Name | Beschreibung |
 | --- | --- |
 | `LocalAvatar : Avatar` | Avatar des lokalen Spielers. |
 | `CurrentAvatar : Avatar` | Avatar, auf dem das Skript ausgeführt wird. Nur in Avatar-Skripten verfügbar. Beim Lesen der Eigenschaft in einem Prop- oder Weltskript tritt der Fehler `Access to property CurrentAvatar (get) denied in a PROP object context.` (bzw. `WORLD`) auf und das Skript wird beendet. |
 
-## Avatar
+## Avatar [#avatar]
 
 Ein `Avatar`-Objekt lässt sich entweder über `AvatarAPI` oder über die Eigenschaft `Player.Avatar` eines [Spielers](./player-api#player) abrufen.
 
-### Eigenschaften
+### Eigenschaften [#properties]
 
 | Eigenschaft | Beschreibung |
 | --- | --- |
@@ -28,14 +28,14 @@ Ein `Avatar`-Objekt lässt sich entweder über `AvatarAPI` oder über die Eigens
 | `IsLoaded : bool` | Gibt an, ob der Avatar des Spielers auf dem lokalen Client geladen ist. Der Wert lautet `false`, während der Avatar geladen wird, wenn aufgrund einer Blockierung oder eines Fehlers das Lookalike oder das Ersatzmodell angezeigt wird sowie nachdem ein ausgeblendeter Avatar aus dem Speicher entfernt wurde (siehe [Avatar-Ereignisse](./events#avatar-events)). |
 | `IsHuman : bool` | Gibt an, ob der Animator des Avatars humanoid ist. |
 
-### Größe
+### Größe [#height]
 
 | Methode | Beschreibung |
 | --- | --- |
 | `GetHeight() : float` | Gibt die Größe des Avatars zurück. Ist kein Avatar geladen, wird die Höhe der Blickposition geliefert. |
 | `GetInitialHeight() : float` | Gibt die ursprüngliche Größe des Avatars zurück. Ist kein Avatar geladen, lautet der Rückgabewert `1.6`. |
 
-### Knochen
+### Knochen [#bones]
 
 | Methode | Beschreibung |
 | --- | --- |
@@ -46,7 +46,7 @@ Ein `Avatar`-Objekt lässt sich entweder über `AvatarAPI` oder über die Eigens
 
 Das Enum `HumanBodyBones` stammt aus dem Modul `UnityEngine`. Ein Beispiel für einen seiner Werte ist `UnityEngine.HumanBodyBones.Head`.
 
-### Animator-Parameter
+### Animator-Parameter [#animator-parameters]
 
 | Methode | Beschreibung |
 | --- | --- |
@@ -62,7 +62,7 @@ Bei Float-, Int- und Bool-Parametern hat `SetParameter` keine Wirkung, wenn der 
 
 Jedes Skript kann `SetParameter` unabhängig vom Inhalt und dessen Besitzer aufrufen. Somit lassen sich auch aus Welt- oder Prop-Skripten Parameter am lokalen Avatar setzen. Ist der Schalter für die Skriptausführung aktiviert, läuft ein Avatar-Skript nur beim Avatarträger. Entsprechend ändert `AvatarAPI.CurrentAvatar.SetParameter(...)` dessen eigenen Avatar und die synchronisierten Parameter werden an die anderen Spieler übertragen.
 
-### Avatarbild
+### Avatarbild [#avatar-picture]
 
 Da das Bild zunächst heruntergeladen werden muss, liefert `RequestImage` keinen Rückgabewert und ruft die übergebene Funktion erst nach Abschluss der Anfrage auf. Die Anwendung zeigt das [Beispiel zu Spielerprofil und Avatarbild](../examples/player-profile-picture).
 

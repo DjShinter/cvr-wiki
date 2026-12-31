@@ -11,7 +11,7 @@ Sa Texture Property Parser, nagagamit ang render texture para kontrolin ang mga 
 
 Makikita ito sa Add Component menu bilang ChilloutVR/Texture Property Parser. Sa mga avatar at prop, kabilang ito sa kategoryang `Cameras` na maaaring alisin, kaya puwedeng alisin ito kasama ng mga camera ng content filter ng manlalarong nakakakita sa content.
 
-## Mga field
+## Mga field [#fields]
 
 | Pangalan | Uri | Default | Paglalarawan |
 |---|---|---|---|
@@ -20,7 +20,7 @@ Makikita ito sa Add Component menu bilang ChilloutVR/Texture Property Parser. Sa
 | `globalTextureName` | `string` | walang laman | Pangalan ng global na texture, halimbawa, ang itinakda ng [CVR Global Shader Updater](cvr-global-shader-updater). Kailangang tumukoy ito sa isang render texture. |
 | `tasks` | `List<CVRTexturePropertyParserTask>` | walang laman | Mga pagbasa at pagsulat ng value na gagawin. |
 
-### Mga field ng task
+### Mga field ng task [#task-fields]
 
 | Pangalan | Uri | Default | Paglalarawan |
 |---|---|---|---|
@@ -34,7 +34,7 @@ Makikita ito sa Add Component menu bilang ChilloutVR/Texture Property Parser. Sa
 | `typeIndex` | `int` | `0` | Type ng property na tinutukoy ng laro sa pagsisimula ng parser. |
 | `targetIndex` | `int` | `0` | Bahagi ng vector o kulay na pagsusulatan. |
 
-## Mga sinusuportahang type ng property
+## Mga sinusuportahang type ng property [#supported-property-types]
 
 Bago isulat ang value ng channel, itinutugma ito sa pagitan ng `minValue` at `maxValue`. Hindi nililimitahan sa range ang pagtutugma, kaya puwedeng mas mataas ang `minValue` kaysa sa `maxValue` para baligtarin ang pagtaas at pagbaba ng value.
 
@@ -52,7 +52,7 @@ Bago isulat ang value ng channel, itinutugma ito sa pagitan ng `minValue` at `ma
 Para kontrolin ang mga parameter ng Animator, itakda bilang target ng task ang isang parameter ng [CVR Animator Driver](cvr-animator-driver).
 :::
 
-## Pagbasa at pagsulat
+## Pagbasa at pagsulat [#reading-and-writing]
 
 Hinahanap ng bawat task ang `propertyName` sa component nito sa pagsisimula ng parser. Inuuna ang paghahanap sa mga public field bago ang mga public property na puwedeng sulatan, at walang ginagawa ang task kung wala itong matagpuan. Wala ring ginagawa ang task kung nawawala ang component nito, o kung tumutukoy ang `target` o `component` sa isang prefab asset sa halip na object sa content. Kailangang nasa parehong avatar, prop o world ang target. Sa pag-load ng content, inaalis ng laro ang reference sa `target` o `component` na nasa labas nito.
 
@@ -62,6 +62,6 @@ Hanggang sa dumating ang mga unang pixel, at tuwing walang texture o nasa labas 
 
 Hindi gumagana ang pagpapalit sa ibang render texture na tinutukoy ng `texture` habang tumatakbo ang parser, dahil itim na ang mababasa ng mga task. Para magpalit ng texture, gamitin ang mode na `GlobalTexture`. Kapag nagtatalaga ng ibang render texture sa parehong global na pangalan, ang bagong texture ang binabasa ng parser.
 
-## Mga kaugnay na pahina
+## Mga kaugnay na pahina [#related]
 
 Karaniwang ginagamit ang parser kasama ng [CVR Global Shader Updater](cvr-global-shader-updater) o [CVR Animator Driver](cvr-animator-driver). Tingnan din ang [CVR Global Material Property Updater](cvr-global-material-property-updater).

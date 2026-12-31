@@ -11,13 +11,13 @@ Ang Variable Buffer ay isang float na value na nasa isang GameObject sa world. P
 
 Hindi ito magagamit sa mga avatar at prop dahil inaalis ito ng laro sa pag-load ng mga iyon.
 
-## Mga field
+## Mga field [#fields]
 
 | Pangalan | Uri | Default | Paglalarawan |
 |---|---|---|---|
 | `defaultValue` | `float` | `0` | Panimulang value ng buffer sa pag-load ng world. |
 
-## Pagbasa at pagsulat sa buffer
+## Pagbasa at pagsulat sa buffer [#reading-and-writing-it]
 
 | Mula sa | Paraan |
 |---|---|
@@ -27,14 +27,14 @@ Hindi ito magagamit sa mga avatar at prop dahil inaalis ito ng laro sa pag-load 
 | Lua (scripting build) | Puwedeng basahin ng mga world script ang `defaultValue` at `value` at tawagin ang `SetValue` sa buffer na nasa sarili nilang world. |
 | WASM | Walang direktang access dahil walang class para sa component sa WASM API. Para tumugon sa pagbabago, lagyan ang interactable ng On Variable Buffer Update trigger na may Method Call action na tumatawag sa isang method ng script (tingnan ang [Pagtawag sa mga script mula sa Unity Events](/wasm/unity-events-rewiring)). Puwedeng kopyahin ng Set Animator Float By Var action na inilagay bago ang Method Call sa parehong trigger ang value sa parameter ng Animator na binabasa ng script gamit ang `Animator.GetFloat`. |
 
-## Pagbabago ng value
+## Pagbabago ng value [#when-it-changes]
 
 Sa bawat pagsulat, iniimbak ang bagong value at inaabisuhan ang mga interactable na gumagamit ng buffer, kaya tumatakbo ang mga On Variable Buffer Update trigger ng mga ito at sinusuri ng mga On Variable Buffer Comparison trigger ang kani-kanilang paghahambing. Hanggang isang beses lamang kada 0.1 segundo nag-uulat ng pagbabago ang buffer. Iniimbak pa rin ang value sa pangalawang pagsulat sa loob ng tagal na iyon pero wala itong tina-trigger at wala ring abiso pagkatapos, kaya maglaan ng pagitan sa mga pagsulat kung kailangang may ma-trigger sa bawat isa.
 
-## Pag-sync
+## Pag-sync [#sync]
 
 Hindi sini-sync ang mismong buffer. May sariling value ang bawat client, na nagsisimula sa `defaultValue`. Nananatili itong pareho para sa lahat kapag pareho ang mga isinusulat ng bawat client. Ipinapadala ng On Variable Buffer Update trigger na gumagamit ng networking ang value ng buffer kasama ng trigger. Tinatanggap ng ibang client ang value na iyon bago patakbuhin ang mga action, nang hindi muling pinapagana ang sarili nilang mga trigger. Nagsisimula sa `defaultValue` ang mga manlalarong sumali kalaunan. Nasa [CVR Interactable](cvr-interactable) ang paliwanag kung aling mga trigger na gumagamit ng networking ang pinapatakbo muli para sa kanila.
 
-## Mga kaugnay na pahina
+## Mga kaugnay na pahina [#related]
 
 Tingnan ang [CVR Interactable](cvr-interactable), [CVR Parameter Stream](cvr-parameter-stream) at [CVR Object Sync](cvr-object-sync).

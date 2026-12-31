@@ -12,7 +12,7 @@ Game Instance Controller styr en lagbaserad match vars tillstånd hanteras av se
 
 En värld kan innehålla upp till fem sådana komponenter. Spelet registrerar varje komponent hos servern när den startar och vid varje anslutning till en instans. Komponenter utöver de första fem ignoreras, med en varning i loggen. Ge varje komponent ett unikt `referenceID`, eftersom även en komponent vars ID redan är registrerat ignoreras.
 
-## Globala fält
+## Globala fält [#global-fields]
 
 | Namn | Typ | Standardvärde | Beskrivning |
 |------|-----|---------------|-------------|
@@ -29,7 +29,7 @@ En värld kan innehålla upp till fem sådana komponenter. Spelet registrerar va
 | `endScore` | `int` | `0` | Poänggräns för att avsluta en runda. |
 | `endTime` | `int` | `0` | Tid i sekunder innan en runda avslutas. |
 
-### Slutvillkor
+### Slutvillkor [#end-conditions]
 
 | Värde | Betydelse |
 |-------|-----------|
@@ -39,7 +39,7 @@ En värld kan innehålla upp till fem sådana komponenter. Spelet registrerar va
 | `Elimination` (3) | Endast för Combat System. Rundan avslutas när ett lag återstår. |
 | `TimeOrElimination` (4) | Endast för Combat System. Rundan avslutas när tiden går ut eller ett lag återstår, beroende på vad som händer först. |
 
-## Fält för varje lag
+## Fält för varje lag [#team-fields]
 
 | Namn | Typ | Beskrivning |
 |------|-----|-------------|
@@ -55,7 +55,7 @@ En värld kan innehålla upp till fem sådana komponenter. Spelet registrerar va
 I CCK finns även `teamMemberReadyEvent` och `teamMemberUnReadyEvent` för varje lag. Dessa händelser saknas i den aktuella spelbuilden och utlöses därför aldrig.
 :::
 
-## Globala händelser
+## Globala händelser [#global-events]
 
 | Namn | När |
 |------|-----|
@@ -66,7 +66,7 @@ I CCK finns även `teamMemberReadyEvent` och `teamMemberUnReadyEvent` för varje
 
 Anrop som är kopplade till dessa händelser kontrolleras när världen läses in. Anrop med otillåtna mål inaktiveras (se [Tillåtna komponenter](/cck/allowed-components#unity-event-targets)).
 
-## Metoder
+## Metoder [#methods]
 
 Metoderna kan anropas från en [CVR Interactable](cvr-interactable) eller valfri Unity-händelse i världen, till exempel en knapp för att gå med i respektive lag. Anrop för lagval, utträde, klarmarkering och poäng gäller spelaren på den klient som utför anropet. Behåll därför sändningsläget Local Not Networked på det interaktiva objektet. Med Global Networked utför alla klienter anropet. En knapp för lagval placerar då alla spelare i instansen i det laget, och `OwnScore` ger poäng en gång per spelare till respektive spelares lag.
 
@@ -82,7 +82,7 @@ Metoderna kan anropas från en [CVR Interactable](cvr-interactable) eller valfri
 
 Poängförändringar skickas till spelservern som justeringar av poängen. De fungerar bara när klienten är ansluten till en instans, så poängräkningen måste provas där och inte i Unity-redigeraren.
 
-## Integration med Animator
+## Integration med Animator [#animator-integration]
 
 Om samma GameObject har en `Animator` med tilldelad Animator Controller skriver spelet följande parametervärden till den. Det gör det möjligt att visa poäng eller en nedräkning med hjälp av animationer utan skriptning.
 
@@ -92,6 +92,6 @@ Om samma GameObject har en `Animator` med tilldelad Animator Controller skriver 
 | `status` | Aktuellt matchläge. `0` väntan på spelare, `5` klarmarkering, `7` rundstart, `10` pågående match. |
 | `timer` | Rundtid i sekunder. |
 
-## Vidare läsning
+## Vidare läsning [#related]
 
 En [Control Point](control-point) lagrar inställningarna för en erövringspunkt som hör till Game Instance Controller-komponenten.

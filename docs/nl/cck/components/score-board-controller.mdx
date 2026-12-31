@@ -12,7 +12,7 @@ Met de component Score Board Controller worden tekstlabels van het oudere UI-typ
 
 De component werkt uitsluitend in werelden. Bij het laden van props en avatars verwijdert het spel de component.
 
-## Velden
+## Velden [#fields]
 
 | Naam | Type | Beschrijving |
 |---|---|---|
@@ -28,7 +28,7 @@ Elk element van het type `ScoreBoardDisplayElementsTeam` heeft de volgende velde
 | `playerLists` | `List<Text>` | Spelerslijst van het team met één naam per regel, voorafgegaan door `[R] ` als de speler klaar is of `[_] ` als de speler nog niet klaar is. |
 | `teamScore` | `List<Text>` | Actuele score van het team. |
 
-## Gedrag
+## Gedrag [#behaviour]
 
 Het scorebord bevat zelf geen spellogica. Vanaf het moment dat het scorebord actief wordt, werkt de Game Instance Controller de labels bij telkens wanneer de teamlijst, de scores of de status veranderen. Eén controller kan meerdere scoreborden aansturen.
 
@@ -45,6 +45,6 @@ De statuslabels geven de speltoestand van de controller weer.
 De velden zijn van het oudere UI-type `UnityEngine.UI.Text` en accepteren daarom geen TextMeshPro-labels.
 :::
 
-## Verwante onderwerpen
+## Verwante onderwerpen [#related]
 
 Zie [Combat System](combat-system) en [Control Point](control-point) voor de overige onderdelen van de spelopzet.

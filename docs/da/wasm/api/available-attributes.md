@@ -8,7 +8,7 @@ sourceHash: "34a4c0f9f1b7"
 
 Attributter afgør, hvilke feltværdier fra Inspector et WASM-script modtager i spillet, og hvilke metoder en knap eller en anden UnityEvent kan kalde. CVR tilføjer attributterne `[WasmSerialized]`, `[NonWasmSerialized]` og `[ExternallyVisible]` i navnerummet `WasmScripting`. Flere af Unitys attributter virker også, mens nogle almindelige attributter giver fejl under build.
 
-## Felter, der overføres til scriptet
+## Felter, der overføres til scriptet [#which-fields-reach-your-script]
 
 CCK gemmer de værdier, du angiver i Inspector, under build. Felterne indeholder værdierne, inden `Awake` kører. Følgende felter gemmes:
 
@@ -30,7 +30,7 @@ CCK gemmer de værdier, du angiver i Inspector, under build. Felterne indeholder
 
 Kommentaren til `[WasmSerialized]` angiver, at `IList` og `IDictionary` gemmes som standard. Den aktuelle CCK-version gemmer felter af typen `List<T>`, men springer felter med en interfacetype som `IList<T>` og alle opslagstabeller over. Se [Serialisering](../serialization.md) for nærmere oplysninger.
 
-## CVR-attributter
+## CVR-attributter [#cvr-attributes]
 
 | Attribut | Anvendelsessted | Virkning |
 | --- | --- | --- |
@@ -38,7 +38,7 @@ Kommentaren til `[WasmSerialized]` angiver, at `IList` og `IDictionary` gemmes s
 | `[NonWasmSerialized]` | Felt | Udelader et offentligt felt |
 | `[ExternallyVisible]` | Metode | Gør det muligt for en UnityEvent, f.eks. en knaps `onClick`, at kalde metoden ved navn |
 
-### `[WasmSerialized]` på en klasse
+### `[WasmSerialized]` på en klasse [#wasmserialized-on-a-class]
 
 En klasse, du bruger som felttype, skal have `[WasmSerialized]` eller `[Serializable]` og erklæres som `partial`, fordi CCK tilføjer koden til serialisering i selve klassen. Uden `partial` kaster CCK en `InvalidCastException` under build, når feltet indeholder en værdi. Unity udfylder alle felter med `[Serializable]`, som det viser i Inspector. Tilføj `[Serializable]`, hvis værdierne skal kunne redigeres i Inspector, hvor Unity kun viser klasser med `[Serializable]`.
 
@@ -78,17 +78,17 @@ public partial class Track : WasmBehaviour
 }
 ```
 
-### `[ExternallyVisible]`
+### `[ExternallyVisible]` [#externallyvisible]
 
 Alle metoder, som en UnityEvent kalder, skal have attributten. Det gælder faste hændelseslyttere på `Button.onClick`, `Toggle.onValueChanged`, `Slider.onValueChanged` og andre UnityEvents i indholdet. Under build omlægger CCK lytteren, så den kalder metoden ved navn, uanset om attributten er tilføjet. Spillet kan dog kun finde metoder med attributten ved navn. Uden attributten ser knappen ud til at være tilknyttet korrekt i Inspector, men et tryk har ingen virkning, og der kommer ingen fejlmeddelelse. [Omlægning af Unity-hændelser](../unity-events-rewiring.md) viser, hvilke argumenttyper metoden kan modtage.
 
 Attributten er ikke nødvendig ved Unitys beskeder (`Start`, `Update`, `OnTriggerEnter` og de øvrige), CVR-hændelser (`OnPlayerJoined`, `OnInputReady` og de øvrige), delegater, du abonnerer på, såsom `Networking.OnReceiveMessage`, eller kald mellem dine egne scriptkomponenter.
 
-### `[WasmRuntimeInitializeOnLoadMethod]`
+### `[WasmRuntimeInitializeOnLoadMethod]` [#wasmruntimeinitializeonloadmethod]
 
 Den udgave af CCK's API, som Unity bruger, erklærer attributten som en pladsholder. Ingen kode læser den, og attributten findes ikke i det API, WASM-scriptet bygges mod. Et script, der bruger den, giver derfor kompileringsfejlen CS0246 under build.
 
-## Unity-attributter
+## Unity-attributter [#unity-attributes]
 
 | Attribut | Virkning i WASM-scripts |
 | --- | --- |
@@ -103,6 +103,6 @@ Den udgave af CCK's API, som Unity bruger, erklærer attributten som en pladshol
 
 Hvis en scriptkomponent skal køre før en anden, så kald den anden fra den første i stedet for at afhænge af kørselsrækkefølgen. Lad den ene scriptkomponents `Update` kalde en metode på den anden.
 
-## Relaterede sider
+## Relaterede sider [#related]
 
 [Serialisering](../serialization.md) beskriver, hvad der gemmes og hvornår. [Omlægning af Unity-hændelser](../unity-events-rewiring.md) forklarer, hvorfor `[ExternallyVisible]` er påkrævet, og [Scriptudvikling](../authoring.md) viser, hvor i arbejdsforløbet attributterne bruges.

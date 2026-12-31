@@ -11,7 +11,7 @@ De CVR Animator Driver geeft de waarden van 16 floatslots door aan parameters va
 
 Elke regel in de Inspector bevat een Animator, een Parameter uit de bijbehorende controller en een Value die als animeerbaar slot dient. De lijst biedt ruimte aan maximaal 16 regels.
 
-## Velden
+## Velden [#fields]
 
 | Naam | Type | Beschrijving |
 |-------------------------|------------------|-------------|
@@ -20,7 +20,7 @@ Elke regel in de Inspector bevat een Animator, een Parameter uit de bijbehorende
 | `animatorParameters` | `List<string>` | Parameternaam per slot. Bij `-none-` of een lege naam slaat de component het slot over. De lijst blijft even lang als `animators`. |
 | `animatorParameterType` | `List<int>` | Parametertype per slot. De editor leidt dit af uit de doelcontroller: `0` Float, `1` Int (afgerond naar het dichtstbijzijnde gehele getal), `2` Bool (waar als `value > 0.5`), `3` Trigger (geactiveerd als `value > 0.5`). `-1` duidt een ongeldig slot aan. |
 
-## Gedrag
+## Gedrag [#behaviour]
 
 Zodra een slotwaarde verandert, schrijft de component die naar de doelparameter. De controle vindt elk frame plaats en nogmaals direct nadat een animatie de slots heeft gewijzigd. Voor elk slot gaat de component er bij aanvang van uit dat `0` al is geschreven. Een slot dat op `0` blijft, schrijft dus niets. Een Trigger-slot activeert de trigger telkens wanneer de waarde verandert naar een waarde boven `0.5`.
 
@@ -28,6 +28,6 @@ De component slaat een slot over zolang de Animator ontbreekt, uitgeschakeld is 
 
 Als de doelanimator bij de lokale avatar hoort, verwerkt het spel de waarde als elke andere wijziging van een avatarparameter. Alleen-lezen parameters (de kernparameters van het spel uit [Animator-parameters](/avatars/animator-parameters) en parameters die door een animatiecurve worden aangestuurd) behouden hun waarde. Gesynchroniseerde parameters bereiken ook andere spelers (zie [Schrijfmogelijkheden voor avatarparameters](/avatars/parameter-setters)). Naar alle andere Animators, inclusief die van andere spelers op de lokale client, schrijft de component rechtstreeks. Daarbij blijven Float- en Int-parameters die door een animatiecurve worden aangestuurd ongewijzigd. De component werkt op elke client die de content heeft geladen, zodat elke lokale kopie de eigen Animators aanstuurt.
 
-## Verwante onderwerpen
+## Verwante onderwerpen [#related]
 
 Zie [CVR Parameter Stream](cvr-parameter-stream) en [CVR Texture Property Parser](cvr-texture-property-parser).

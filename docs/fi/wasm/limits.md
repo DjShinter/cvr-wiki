@@ -8,7 +8,7 @@ sourceHash: "10ec856e43ee"
 
 Skriptien toimintaa rajoittavat kutsukohtainen suoritusaika, riskialttiimpien Unity-kutsujen suojaukset, maailmakohtainen tallennuskiintiö ja sisältökohtainen verkkoliikenteen budjetti. Tällä sivulla esitellään raja-arvot, niiden ylittämisen seuraukset ja keinot pysyä rajoissa.
 
-## Laskentabudjetti
+## Laskentabudjetti [#compute-budget]
 
 Kullakin ladatulla sisällön kopiolla (maailmalla, jokaisella maailmaan tuodulla propilla ja jokaisella avatarilla) on aikavaranto, jonka kaikki sen käyttäytymiskomponentit jakavat. Jokainen skriptikutsu kuluttaa varantoa, olipa kyseessä `Update`, fysiikan takaisinkutsu, pelaajatapahtuma tai vastaanotettu viesti. Aika mitataan skriptin koodiin siirtymisestä siihen, kun kutsu palaa. Myös skriptin tekemissä Unity- ja CVR-kutsuissa kulunut aika lasketaan mukaan.
 
@@ -23,7 +23,7 @@ Ennen jokaista kutsua aikavaranto täydentyy edellisestä kutsusta kuluneen ajan
 
 Ensimmäinen ruutu on poikkeus. Ennen kuin sisällön ensimmäinen fysiikkaruutu on käsitelty, kutsu voi käyttää koko aikavarannon ilman kutsukohtaista ylärajaa. Käyttäytymiskomponenttien luomiseen, niiden kenttäarvojen palauttamiseen ja ensimmäisiin tapahtumiin voi siis kulua maailmassa enintään 10 s ja propissa tai avatarissa 0,5 s.
 
-### Kutsun aikarajan ylittämisen seuraukset
+### Kutsun aikarajan ylittämisen seuraukset [#what-a-call-that-runs-over-does]
 
 Peli keskeyttää kutsun ja lokissa näkyy `TrapException`. Seuraukset riippuvat siitä, milloin raja ylittyi.
 
@@ -50,17 +50,17 @@ public partial class CrashOnPurpose : WasmBehaviour
 }
 ```
 
-### Fysiikan päivitystaajuus
+### Fysiikan päivitystaajuus [#physics-rate]
 
 `FixedUpdate` ei toimi Unityn tavanomaisella 50 askeleen sekuntinopeudella. Peli määrittää arvon `Time.fixedDeltaTime` VR-tilassa VR-lasien virkistystaajuuden ja työpöytätilassa ruutunopeusrajan perusteella (144, jos rajaa ei ole). Fysiikka-askelia on 30:stä 144:ään sekunnissa, ja peli pienentää taajuutta portaittain, kun ruutujen käsittely kestää pidempään. Taajuus vaihtelee pelaajittain ja voi muuttua pelin aikana, joten lue `Time.fixedDeltaTime` suoraan.
 
-## Säikeet ja muisti
+## Säikeet ja muisti [#threads-and-memory]
 
 Skriptit toimivat yhdessä säikeessä. Työsäikeitä ei ole, ja `async`-koodin suoritus jatkuu samassa säikeessä, joten `await` ei mahdollista rinnakkaista laskentaa.
 
 Peli ei aseta skriptille omaa muistirajaa. Skriptin varaamaa muistia ei palauteta sisällön ollessa ladattuna, vaikka roskienkeruu vapauttaisi sen skriptin sisällä. Siksi suuri kerrankin varattu taulukko pitää muistin varattuna koko istunnon ajan.
 
-## Suojaukset
+## Suojaukset [#guards]
 
 Peli tarkistaa sellaisten Unity-kutsujen argumentit, jotka voivat haitata peliä tai muuta sisältöä. Estetty kutsu aiheuttaa skriptissä poikkeuksen ja taulukossa ilmoitetun virheviestin (lokissa poikkeuksen nimi on `InvalidOperationException`. Sivun kohta [Skriptin poikkeukset](errors-and-debugging.md#exceptions-in-your-script) näyttää, miten poikkeus käsitellään). Jos arvo rajataan sallitulle välille, peli muuttaa sitä ilman virhettä. Useimmat näistä kutsuista ovat muutenkin käytettävissä vain maailmoissa.
 
@@ -80,7 +80,7 @@ Skriptin metodilla `AddComponent` lisäämät äänilähteet ohjataan pelin maai
 
 Kun maailman lataus puretaan, peli kumoaa maailmaskriptien globaalit muutokset. Arvo `Time.timeScale` palautuu arvoon 1 ja painovoima arvoon `(0, -9.81, 0)`. Peli palauttaa 2D-tasojen törmäysmaskien ja varjoasetusten oletusarvot sekä nollaa skriptin kirjoittamat globaalit varjostinominaisuudet. Peli vapauttaa myös skriptin käytössä olleet väliaikaiset renderöintitekstuurit ja poistaa sen luomat NavMesh-tiedot, linkit ja agenttiasetukset.
 
-## Tiedostotallennus
+## Tiedostotallennus [#file-storage]
 
 Koko rajapinta kuvataan sivulla [Tiedostotallennus](file-storage.md).
 
@@ -91,7 +91,7 @@ Koko rajapinta kuvataan sivulla [Tiedostotallennus](file-storage.md).
 | Tiedostonimet | Enintään 100 ASCII-merkkiä. Windowsin tiedostonimissä kielletyt merkit eivät ole sallittuja. |
 | Käyttöalue | Vain maailmaskripteissä, kun pelaaja on myöntänyt File Storage -käyttöoikeuden. Tiedoston luominen edellyttää nykyisessä peliversiossa myös Read User Files -käyttöoikeutta. |
 
-## Verkkoliikenne
+## Verkkoliikenne [#networking]
 
 Sivulla [Verkkoliikenne](networking.md) kuvataan, miten nämä rajat vaikuttavat lähetysjonoon ja erälähetykseen. Kullakin sisällön ladatulla kopiolla on oma budjettinsa.
 
@@ -102,11 +102,11 @@ Sivulla [Verkkoliikenne](networking.md) kuvataan, miten nämä rajat vaikuttavat
 | Lähetyspiikki | 32 kt | Viestit odottavat, kunnes lähetysvaranto täydentyy |
 | Jono | 256 kt | Uudet viestit hylätään ilman virhettä |
 
-## Ensimmäinen koonti ja lataus
+## Ensimmäinen koonti ja lataus [#startup-cost]
 
 Ensimmäisellä koontikerralla CCK lataa koneelle .NET SDK:n, WASI SDK:n ja CCK:n WASM-moduulin CVR:n koontityökalujen kansioon. Myöhemmät koonnit käyttävät samoja tiedostoja. Peli puolestaan kääntää moduulin sisällön ensimmäisellä latauskerralla ja tallentaa tuloksen välimuistiin. Seuraavilla latauskerroilla peli käyttää välimuistia, mikä nopeuttaa latausta huomattavasti.
 
-## Rajoissa pysyminen
+## Rajoissa pysyminen [#staying-inside-the-limits]
 
 | Vältä | Syy ja vaihtoehto |
 | --- | --- |
@@ -116,6 +116,6 @@ Ensimmäisellä koontikerralla CCK lataa koneelle .NET SDK:n, WASI SDK:n ja CCK:
 | Jokaisen pelaajan tietojen kyselyä joka ruudussa | Ylläpidä omaa luetteloa tapahtumien `OnPlayerJoined` ja `OnPlayerLeft` perusteella. |
 | Tilan lähettämistä joka ruudussa | Lähetä tila sen muuttuessa ja pidä usein lähetettävät viestit pieninä. |
 
-## Aiheesta lisää
+## Aiheesta lisää [#related]
 
 [Suorituskyky](performance.md) käsittelee laskentabudjetissa pysymistä, [Ajonaikainen elinkaari](runtime-lifecycle.md) luettelee sitä kuluttavat kutsut ja [Kääntäjän virheet ja virheenkorjaus](errors-and-debugging.md) näyttää näistä rajoituksista johtuvat lokirivit.

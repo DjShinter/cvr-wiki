@@ -9,13 +9,13 @@ Wenn mehrere Komponenten vom Typ [CVR Blitter](cvr-blitter) voneinander abhänge
 
 <Badge text="Freigegeben für Avatare, Props und Welten" variant="success" />
 
-## Felder
+## Felder [#fields]
 
 | Name | Typ | Beschreibung |
 | --- | --- | --- |
 | `cvrBlitters` | `List<CVRBlitter>` | Liste der Blitter in Ausführungsreihenfolge. Leere Einträge werden übersprungen. |
 
-## Verhalten
+## Verhalten [#behaviour]
 
 Sobald das GameObject des Controllers erstmals aktiv wird, stellen die eingetragenen Blitter ihre eigenständige Ausführung ein. Solange der Controller aktiviert ist, führt er sie fortan einmal pro Frame in der Reihenfolge der Liste aus, unmittelbar bevor die Hauptkamera rendert. Beim Deaktivieren des Controllers setzen alle zugehörigen Blitter aus.
 
@@ -23,6 +23,6 @@ Blockiert der Inhaltsfilter eines Spielers die Kameras eines Avatars oder Props,
 
 Für eine gemeinsame Ausführungsreihenfolge mit anderen Render-Komponenten wie dem [CVR Material Data Provider](cvr-material-data-provider) ist der [CVR Render Controller](cvr-render-controller) vorgesehen.
 
-## Verwandte Themen
+## Verwandte Themen [#related]
 
 Siehe [CVR Blitter](cvr-blitter), [CVR Render Controller](cvr-render-controller) und [CVR Custom Render Texture Updater](cvr-custom-render-texture-updater).

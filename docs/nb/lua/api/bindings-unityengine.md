@@ -10,7 +10,7 @@ Det meste et skript gjør i scenen, går gjennom disse tre modulene. `require("U
 
 Bare deler av hver Unity-type er tilgjengelige. Tabellene viser medlemmene som de fleste skript trenger, uten å ta med alle overlastede varianter. Forsøk på å bruke et utilgjengelig medlem gir en feil. Spillet bruker Unity 6, så Lua har navn fra Unity 6 som `Rigidbody.linearVelocity`, `linearDamping` og `angularDamping` (de gamle navnene `velocity`, `drag` og `angularDrag` fungerer fortsatt som aliaser), og nyere medlemmer som `GetEntityId` og `Time.timeAsRational`. [Bindingsoversikten](./bindings) forklarer hvordan verdier, operatorer og konstruktører fungerer, mens [Kontekst og tillatelser](./context-and-permissions) beskriver tilgangsreglene.
 
-## `UnityEngine`
+## `UnityEngine` [#unityengine]
 
 ```lua
 UnityEngine = require("UnityEngine")
@@ -154,7 +154,7 @@ Strukturene `AnimatorClipInfo`, `AnimatorStateInfo` og `AnimatorTransitionInfo` 
 | `TextMesh` | Eldre 3D-tekst med `text`, `font`, `fontSize`, `color` og `alignment`. |
 | `BillboardAsset` | Billboard for trær eller erstatningsbilder av 3D-objekter. |
 
-## `UnityEngine.AI`
+## `UnityEngine.AI` [#unityengineai]
 
 ```lua
 UnityEngineAI = require("UnityEngine.AI")
@@ -167,7 +167,7 @@ UnityEngineAI = require("UnityEngine.AI")
 | `NavMeshData` | Ressurs med forhåndsgenerert NavMesh. |
 | `NavMeshHit` | Resultatstruktur fra `SamplePosition` eller `Raycast`, med `position`, `normal`, `distance`, `mask` og `hit`. |
 
-## `UnityEngine.UI`
+## `UnityEngine.UI` [#unityengineui]
 
 ```lua
 UI = require("UnityEngine.UI")

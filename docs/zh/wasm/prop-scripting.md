@@ -10,7 +10,7 @@ sourceHash: "a3f527bf71e1"
 
 本页内容均已对照当前游戏版本（public-scripting 2026-12-31，构建 ID 27800895）和 CCK 4.0.3-Preview.2-WASM（WASM 模块 0.0.86）核对。avatar 脚本可调用的接口与道具相同，但当前游戏版本没有为 avatar 脚本提供所有者，因此几乎所有 Unity 调用都会抛出异常（只有 `Debug.Log*`、`Object.ToString` 和 `Object.GetHashCode` 可用），CVR 一侧则只有读取方法、`Networking` 和 `WasmUtils.GetOwnerContext` 能够执行（见[脚本的访问范围](/wasm/permissions/)）。
 
-## 道具的所有者
+## 道具的所有者 [#who-owns-a-prop]
 
 通过 `WasmUtils.GetOwnerContext()`，每个副本都可以判断自己所在的客户端与所有者的关系。
 
@@ -23,7 +23,7 @@ sourceHash: "a3f527bf71e1"
 
 副本加载时就会确定所有者，之后在其运行期间不会发生变化。这在生成者离开时尤为重要。
 
-## 生成者离开后的行为
+## 生成者离开后的行为 [#when-the-spawner-leaves]
 
 服务器通知游戏移除某位玩家的道具时，游戏就会将其移除。如果生成者离开后道具仍然存在，其余副本会继续以 `Other` 身份运行。没有任何副本会成为所有者，所有客户端上仅限所有者执行的代码都将停止执行，而 `GetSpawner()` 返回的玩家对象在比较时等于 `null`。这些副本仍会收到生成者对应的 `OnPlayerLeft` 事件，因此可在此时冻结道具或隐藏已经失效的控件。
 
@@ -49,7 +49,7 @@ public partial class SpawnerLeft : WasmBehaviour
 }
 ```
 
-## 道具可用接口
+## 道具可用接口 [#what-works-in-a-prop]
 
 读取操作包括读取方法和只读方法，可用于场景中的任意对象，预制件资源除外。写入操作包括写入方法及其他修改方法，只能用于脚本所在道具内的对象，对其他对象执行写入会抛出异常。标为仅限世界的调用在道具中可以编译和加载，但不会产生效果：它会返回 `0`、`false`、空值或首次使用时就会失败的非 `null` 对象，且不会抛出异常或写入日志。各成员的可用性徽标见[类型参考](/wasm/api/types/)中对应的类型页面。
 
@@ -76,7 +76,7 @@ public partial class SpawnerLeft : WasmBehaviour
 
 `Player.GetUserId()` 未列入表格，因为其返回值取决于当前世界的权限。只有当前世界获得读取用户 ID 的授权后，才会返回真实的用户 ID，否则返回全零 ID。
 
-## 基于玩家视角的瞄准
+## 基于玩家视角的瞄准 [#aim-from-the-players-view]
 
 道具脚本可以使用 `Camera.main` 获取游戏的主摄像机，即本地玩家的视角。游戏在桌面模式下也通过它确定自身指针的方向，此时沿摄像机前向向量发出的射线会穿过准星。这台摄像机不在脚本所在的道具内，因此可以读取 `transform.position` 和 `transform.forward`，但对其执行任何写入都会抛出异常。
 
@@ -106,7 +106,7 @@ bool GetAim(out Vector3 origin, out Vector3 forward)
 }
 ```
 
-## 桌面模式与 VR 的按键输入
+## 桌面模式与 VR 的按键输入 [#read-clicks-on-desktop-and-in-vr]
 
 在桌面模式下，游戏默认将鼠标左键绑定到 Interact，右键绑定到 Grab。这两项操作分别更新 `CVRInput.InteractRight`、`CVRInput.GripRight` 以及 `CVRButton.InteractRight`、`CVRButton.GripRight` 对应的标志位。在 VR 中，同一组字段的值来自右手手柄的扳机和握持键。包括道具脚本在内的所有脚本，每个输入帧都会收到更新后的 `CVRInput` 值。
 
@@ -122,7 +122,7 @@ bool rightDown = CVRInput.GetButtonDown(CVRButton.GripRight);
 
 `UnityEngine.Input.GetMouseButton` 在道具中无效果，始终返回 `false`。
 
-## 道具脚本中的射线检测
+## 道具脚本中的射线检测 [#raycasting-from-a-prop]
 
 下例结合了前面的几种处理方式。只有生成者客户端上的副本会处理输入，瞄准方向取自玩家视角，而且每次命中后，脚本都会先检查命中对象，再沿对象层级访问其他对象。
 
@@ -178,13 +178,13 @@ public partial class ClickPicker : WasmBehaviour
 
 有些道具创作者反映，访问玩家的变换或射线命中的游戏对象的变换时会遇到访问错误。当前游戏版本读取变换时不会出现这种错误。如果遇到此问题，应检查是否执行了写入操作。对象在命中后被销毁则会引发 `NullReferenceException`。
 
-## 状态同步与后加入的玩家
+## 状态同步与后加入的玩家 [#syncing-state-and-late-joiners]
 
 游戏内置的道具同步独立于脚本网络通信，不占用脚本预算。依赖该机制同步脚本造成的移动前，应使用两个客户端验证。如果其他玩家必须看到道具的位置，也可以通过 `Networking` 自行发送位置。
 
 脚本决定的其他状态（例如选中项、分数或顺序）只会留在一个客户端，直到通过 `Networking.SendMessage` 发送出去。每个生成的道具都有独立的网络预算，持续发送速率为 8 KB/s，突发上限为 32 KB，队列容量为 256 KB。其消息只会传给这一个道具的各个副本。游戏不会重放消息，后来加载道具的客户端收不到此前发送的消息。因此，应让晚加载的副本在 `Start` 中向生成者请求当前状态，并让生成者客户端上的副本接收请求，向请求的发送者回复。[网络通信](networking.md#late-joiners)中有一个完整的道具示例，[掷骰子](/wasm/examples/prop/dice-roller/)则在规模更大的脚本中采用了同样的方式。
 
-## 为什么调用没有效果，也没有报错？
+## 为什么调用没有效果，也没有报错？ [#why-a-call-silently-does-nothing]
 
 依次排查以下可能的原因。
 
@@ -196,13 +196,13 @@ public partial class ClickPicker : WasmBehaviour
 
 构建阶段的问题见[故障排查](/wasm/troubleshooting/)。
 
-## 每帧开销
+## 每帧开销 [#cost-per-frame]
 
 道具脚本的时间额度总量为 500 ms，每秒补充 50 ms，每次调用可获得 2 至 50 ms（见[限制](/wasm/limits/)）。访问任意 Unity 成员都需要调用游戏接口，`RaycastHit` 的每个读取方法也不例外，因此应只读取一次 `hit.point`，并将结果存入局部变量。`Physics.OverlapSphere`、`OverlapBox` 和 `OverlapCapsule` 每次调用都会分配新的数组，此处不提供 NonAlloc 版本，条件允许时应按计时器设定的间隔执行，避免逐帧调用。如果每帧需要处理大量命中结果，则可使用 `RaycastNonAlloc`、`SphereCastNonAlloc`、`BoxCastNonAlloc` 和 `CapsuleCastNonAlloc`。
 
 缓存 `Camera.main`、`LocalPlayer.PlayerObject` 和视点，并每隔一两秒刷新，因为玩家在桌面模式和 VR 之间切换时，主摄像机可能会更换。更多说明见[性能](/wasm/performance/)。
 
-## 道具脚本的测试
+## 道具脚本的测试 [#testing-a-prop-script]
 
 CCK 的编辑器测试模式以所有者身份运行每个脚本，`GetOwnerContext()` 始终返回 `Self`，因此其他副本的代码永远不会执行。应将道具上传到游戏中，使用另一个账号的第二个客户端进入同一实例来测试这部分代码。第二个账号必须是好友，或将道具的 Scripts 过滤选项设为 Show，因为使用默认过滤设置时，陌生人的客户端不会加载该道具的脚本副本。
 
@@ -212,6 +212,6 @@ CCK 的编辑器测试模式以所有者身份运行每个脚本，`GetOwnerCont
 
 将 `WasmUtils.GetOwnerContext()` 的返回值连同标签一起在 `Start` 中写入日志，以便在各客户端的 `Player.log` 中识别对应的副本。
 
-## 相关文档
+## 相关文档 [#related]
 
 [道具脚本示例](/wasm/examples/prop/)结合实例说明推荐和应避免的写法，[绑定列表](/wasm/api/bindings-surface/)可检索所有成员，[网络通信](networking.md)介绍副本之间的消息传递，[AI 辅助编写脚本](/wasm/ai-assisted-authoring/)提供了一份可交给编程助手的说明。

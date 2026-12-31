@@ -8,7 +8,7 @@ sourceHash: "d9a181474632"
 
 Avatarens Animator-parametrar kan ändras via menyn Advanced Settings, OSC-program, CCK-komponenter på avataren och skript. Om andra spelare ser ändringen beror både på hur värdet skrivs och på vilken parameter det gäller. Reglerna nedan hjälper vid felsökning av värden som bara ändras lokalt eller skrivningar som verkar sakna effekt.
 
-## Sätt att ändra en parameter
+## Sätt att ändra en parameter [#who-can-change-a-parameter]
 
 | Skrivväg | Konfiguration | Andra spelare ser ändringen |
 | --- | --- | --- |
@@ -29,7 +29,7 @@ Parameterströmmen och komponenten Advanced Avatar Settings Trigger körs bara p
 
 Tillståndsbeteendet Animator Driver körs även på andra spelares kopior, där det bara ändrar den lokala kopian, såvida Local Only inte är markerat. Tabellen [Synkroniseringsregler](/cck/state-behaviours/animator-driver#sync-rules) omfattar alla typer av Animator-komponenter. En CVR Animator Driver-komponent med avatarens egen `Animator` som mål skriver på samma sätt till parametern på varje betraktares kopia när animationen på den kopian ändrar fältvärdet.
 
-## Gemensamma regler för parameterskrivning
+## Gemensamma regler för parameterskrivning [#rules-every-path-shares]
 
 Menyn, profiler, OSC, utlösaren, parameterströmmens utgång Avatar Animator, tillståndsbeteendet Animator Driver och Lua använder samma skrivmetod i spelet. En CVR Animator Driver-komponent med avatarens egen `Animator` som mål använder också metoden, men bara på bärarens klient. Följande regler gäller:
 
@@ -41,22 +41,22 @@ Menyn, profiler, OSC, utlösaren, parameterströmmens utgång Avatar Animator, t
 
 Två komponenter förbigår delar av reglerna. I CVR Animator Driver blir ett Bool-fält `true` först över `0.5`. Ett Trigger-fält utlöser parametern direkt på `Animator` varje gång värdet ändras till något över `0.5`, utan kontrollerna ovan. Med utgången Sub Animator skriver parameterströmmen direkt till sin `Animator`. Decimaldelen i Int-värden kapas utan avrundning, Bool blir `true` vid `0.5` eller högre, utlösarparametrar skrivs aldrig och parametrar som styrs av animationskurvor hoppas över. På andra spelares kopior skriver CVR Animator Driver direkt till respektive `Animator`. Float- och Int-fälten hoppar bara över kurvstyrda parametrar, medan Bool- och Trigger-fälten inte hoppar över några parametrar. Där kan ett fält i drivaren alltså även ändra en kärnparameter som `Grounded` eller en kurvstyrd boolesk parameter.
 
-## Upprepade parametervärden
+## Upprepade parametervärden [#repeated-values-are-skipped]
 
 Spelet minns det senaste flyttal, heltal eller booleska värde som det skrev till varje parameter. En ny skrivning av samma värde hoppas över utan kontroll av det aktuella värdet i `Animator`. En skrivning som hoppas över skickas varken till andra spelare eller via OSC. Utlösarparametrar är undantagna och utlöses vid varje skrivning.
 
 Problemet uppstår bara när något ändrar `Animator` utan att gå via spelets skrivmetod, till exempel ett Lua-skript som anropar Unitys egna skrivmetoder i `Animator` direkt. En ny skrivning av det tidigare värdet via någon av vägarna på den här sidan får då ingen effekt förrän skrivvärdet ändras. Undvik att blanda de två skrivsätten för samma parameter. Spelet glömmer de sparade värdena varje gång det sätter ihop kontrollern på nytt. Det sker när en sitt- eller dödsanimation byts in på en [plats för ersättningsklipp](/avatars/override-slots-and-layers/), när en dold avatar tillhörande en annan spelare visas igen och när en betraktares klient tar bort eller återställer humanoidriggen på en annan spelares avatar (Dehumanize Remote Avatars). Före 2026.4.0 nådde varje skrivning `Animator`.
 
-## Värden som visas i menyerna
+## Värden som visas i menyerna [#what-the-menus-show]
 
 Reglagen under Advanced Settings i Quick Menu och Main Menu följer ändringar från menyerna själva, OSC, utlösaren, parameterströmmens utgång Avatar Animator, tillståndsbeteendet Animator Driver och Lua. Komponenten CVR Animator Driver ändrar parametern utan att meddela menyerna. En menypost som också skrivs av en sådan drivare kan därför visa ett gammalt värde.
 
 På sidan för avatarinställningar i Main Menu finns alternativet Auto Apply Changes bredvid knappen Apply Changes (inställningen `AvatarSettingsAutoApply`, aktiverad som standard). När alternativet är avstängt syns en ändring som görs på sidan bara på förhandsvisningsavataren tills spelaren trycker på Apply Changes. Först då når den den faktiska avataren och andra spelare.
 
-## WASM-skript
+## WASM-skript [#wasm-scripts]
 
 I den aktuella skriptbuilden (public-scripting, build 27800895) kan WASM-skript inte skriva till avatarparametrar. I ett avatarskript ger varje skrivmetod i `Animator` (`SetFloat`, `SetInteger`, `SetBool`, `SetTrigger`, `ResetTrigger`) ett undantag eftersom spelet inte ger avatarskript någon ägarkontext eller något eget innehåll. I spelloggen heter felet `WasmAccessDeniedException`, men skriptet får ett `WasmScripting.WasmRemoteException` med spelets felmeddelande, exempelvis `Animator_fn_SetFloat_1 requires Self scope, the target object is ExternalContent.`. Fånga därför undantaget som `Exception` (se [Undantag i skript](/wasm/errors-and-debugging#exceptions-in-your-script)). Ett världs- eller propskript får bara anropa dessa skrivmetoder på Animator-komponenter inom den egna världen eller propen och kan alltså inte heller nå någon spelares avatar. Använd en post i Advanced Settings eller Lua, som också bara körs i skriptbuilden. Läsning fungerar från världs- och propskript, se [Animator-parametrar](/avatars/animator-parameters/#scripting-view).
 
-## Testning
+## Testning [#testing]
 
 Aktivera Settings > Implementation > OSC > Enable Verbose Logging för att kontrollera vilka skrivningar som når parametern. Spelet loggar då varje avatarparameter som skickas via OSC och skickar bara en parameter när en skrivning faktiskt har ändrat den. En skrivning som hoppas över eller ignoreras ger därför ingen loggrad (se [OSC](/avatars/osc/)). Anslut till samma instans med en andra klient eller be en vän kontrollera avataren för att se vad andra spelare ser. Använd den uppladdade avataren vid testet, eftersom en Build & Test-avatar inte skickar några parametervärden och visas som Incompatible för andra spelare. Kopian av avataren hos andra spelare visar precis de synkroniserade värdena, utan de ändringar som stannat lokalt.

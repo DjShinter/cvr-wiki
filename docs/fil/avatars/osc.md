@@ -27,7 +27,7 @@ Nakikinig ang laro para sa UDP sa bawat network interface at nagpapadala mula sa
 
 Itinatala sa log at nilalaktawan ang invalid na value o value na labas sa range, kaya nananatili ang default. Kung ginagamit na ng ibang program ang port 9000, hindi makapagsisimula ang server at magbibigay ang log ng tagubiling pumili ng ibang port gamit ang `--osc-listener-port=`. Idagdag ang mga argument sa Properties > General > Launch Options ng laro sa Steam, halimbawa `--osc-listener-port=9010 --osc-sender-port=9011`.
 
-## OSCQuery
+## OSCQuery [#oscquery]
 
 Kasabay ng pagsisimula ng server, sinisimulan din ng laro ang OSCQuery service. Binubuo ang pangalan nito ng prefix, gitling at anim na random na hex digit, gaya ng `ChilloutVR-GameClient-3FA91C`. Nagbabago ang pangalan sa bawat pagsisimula ng server. Prefix lamang ang pinapalitan ng `--osc-query-prefix=` at palaging idinaragdag ang random na suffix. Makakatulong ang pagpapalit ng prefix sa mga OSC app na naghahanap ng partikular na pangalan ng service at hindi nakakakilala sa ChilloutVR.
 
@@ -183,7 +183,7 @@ Tumatanggap ng float, int o numeric na string ang value. Inilalapat lamang ito k
 
 Nakalista ang lahat ng 44 na pangalan ng input sa ilalim ng `/input` sa OSCQuery bilang mga write-only na node.
 
-## ChatBox
+## ChatBox [#chatbox]
 
 May dalawang address ang ChatBox. Parehong kailangang naka-enable ang ChatBox at naka-on ang Settings > Audio & Comms > ChatBox > Enable OSC Msgs (`ChatBoxOSCMessagesEnabled`, naka-on bilang default) upang magamit ang mga ito. Kapag naka-off ang setting na ito, hindi rin nakikita ng manlalaro ang mga mensahe mula sa OSC ng iba, maliban kung may itinakdang override para sa partikular na user.
 

@@ -12,14 +12,14 @@ Le composant CVR Content Placard crée dans un monde une fiche interactive prés
 
 Introduit dans le CCK 4.0.2, ce composant remplace les composants [CVR Avatar Pickup Marker](cvr-avatar-pickup-marker) et [Spawnable Pickup Marker](spawnable-pickup-marker), désormais obsolètes. Dans la fenêtre Inspector, un bouton permet de convertir chacun de ces marqueurs en fiche. Le jeu fournit le prefab de la fiche. Le GameObject détermine seulement sa position et son contenu, tandis que le gizmo dans la scène matérialise son encombrement par un cadre magenta de 1 × 1,5 unité, dont le pivot se situe au milieu du bord inférieur.
 
-## Champs
+## Champs [#fields]
 
 | Nom | Type | Valeur par défaut | Description |
 |---|---|---|---|
 | `contentType` | `PlacardContentType` | `Avatar` | Type de contenu désigné par `guid`. Libellé dans la fenêtre Inspector : Content Type. |
 | `guid` | `string` | vide | GUID du contenu à présenter. La fenêtre Inspector affiche une erreur si la valeur ne correspond pas à un GUID valide. |
 
-### PlacardContentType
+### PlacardContentType [#placardcontenttype]
 
 | Valeur | Signification |
 |---|---|
@@ -29,7 +29,7 @@ Introduit dans le CCK 4.0.2, ce composant remplace les composants [CVR Avatar Pi
 | `Group` | Un groupe |
 | `Profile` | Un profil utilisateur |
 
-## Méthodes publiques
+## Méthodes publiques [#public-methods]
 
 Ces méthodes peuvent être appelées depuis des événements Unity, par exemple via un bouton d’interface ou une action Method Call d’un composant [CVR Interactable](cvr-interactable).
 
@@ -44,7 +44,7 @@ Ces méthodes peuvent être appelées depuis des événements Unity, par exemple
 | `PrimaryAction()` | Déclenche l’action principale de la fiche pour le joueur local, comme s’il avait appuyé sur son bouton principal puis confirmé. |
 | `OpenDetails()` | Ouvre la page détaillée du contenu affiché dans le menu du joueur local. |
 
-## Affichage pour les joueurs
+## Affichage pour les joueurs [#what-players-see]
 
 La fiche charge le contenu et présente son image, son nom et une ligne sous celui-ci (« by », suivi du nom de son créateur, ou les pronoms ou le rang pour un profil). Une pastille indique le type de contenu et une seconde affiche le statut Public, Shared ou Private pour les avatars, les props et les mondes. Pour un groupe, elle indique le mode d’adhésion (Open, Request, Invite ou Locked) et le nombre de membres. Dans le build actuel du jeu, la fiche d’un profil ne comporte pas de seconde pastille. Les pronoms, ou le rang en leur absence, apparaissent seulement sous le nom. Si le contenu ne peut pas être chargé, la fiche affiche « Content unavailable » et « Failed to load ».
 
@@ -52,7 +52,7 @@ Lorsque le joueur est autorisé à utiliser le contenu, la fiche présente un bo
 
 Lorsqu’elles sont appelées depuis un événement Unity, les méthodes `PrimaryAction()` et `OpenDetails()` passent outre la confirmation et restent sans effet tant que la fiche n’a pas terminé son chargement. Chacune fonctionne au maximum une fois toutes les trois secondes, toutes fiches et tous marqueurs confondus. La limite de fréquence d’accès aux détails est également partagée avec les actions Display Detail Page du composant [CVR Interactable](cvr-interactable).
 
-## Comportement
+## Comportement [#behaviour]
 
 Au chargement du monde, le jeu ajoute sa fiche comme enfant du GameObject du composant et la remplit à partir de `contentType` et de `guid`. Les méthodes restent sans effet dans l’éditeur. Testez donc les fiches en jeu.
 
@@ -60,6 +60,6 @@ Espacez les changements de contenu. Si la fiche charge encore le contenu précé
 
 Si le GameObject reste désactivé pendant environ 67 secondes, le jeu vide la fiche pour libérer ses données. À la réactivation du GameObject, il la remplit de nouveau à partir du type et du GUID enregistrés.
 
-## Composants associés
+## Composants associés [#related]
 
 Consultez aussi [CVR Avatar Pickup Marker](cvr-avatar-pickup-marker), [Spawnable Pickup Marker](spawnable-pickup-marker) et [CVR Portal Marker](cvr-portal-marker).

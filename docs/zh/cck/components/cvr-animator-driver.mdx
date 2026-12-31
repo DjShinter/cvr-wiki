@@ -11,7 +11,7 @@ CVR Animator Driver 将 16 个浮点槽位的值复制到其他 [Animator](https
 
 Inspector 中的每个条目都包含 Animator、从该 Animator 控制器中选择的 Parameter，以及可由动画控制的槽位 Value。列表最多包含 16 个条目。
 
-## 字段
+## 字段 [#fields]
 
 | 名称 | 类型 | 说明 |
 |-------------------------|------------------|-------------|
@@ -20,7 +20,7 @@ Inspector 中的每个条目都包含 Animator、从该 Animator 控制器中选
 | `animatorParameters` | `List<string>` | 各槽位对应的参数名称。填写 `-none-` 或留空时跳过该槽位。列表始终与 `animators` 等长。 |
 | `animatorParameterType` | `List<int>` | 各槽位对应的参数类型，由编辑器根据目标控制器填写：`0` 为 Float，`1` 为 Int（四舍五入为最接近的整数），`2` 为 Bool（`value > 0.5` 时为真），`3` 为 Trigger（`value > 0.5` 时触发）。`-1` 表示无效槽位。 |
 
-## 运行方式
+## 运行方式 [#behaviour]
 
 槽位的值发生变化时，组件会将其写入目标参数。组件每帧检查一次，动画改变槽位后也会立即再检查一次。各槽位的初始状态相当于已写入过 `0`，因此一直保持 `0` 的槽位不会写入任何值，而 Trigger 槽位每次变为大于 `0.5` 的新值时都会触发。
 
@@ -28,6 +28,6 @@ Inspector 中的每个条目都包含 Animator、从该 Animator 控制器中选
 
 目标为本地玩家当前佩戴的 avatar 的 Animator 时，参数值按常规的 avatar 参数修改方式处理：只读参数（见 [Animator 参数](/avatars/animator-parameters) 中的游戏核心参数，以及任何由动画曲线驱动的参数）保持原值，同步参数则会传给其他玩家（参见[参数写入方式](/avatars/parameter-setters)）。对于其他 Animator，包括当前客户端中其他玩家 avatar 的 Animator，组件会直接写入参数，但跳过由动画曲线驱动的 Float 和 Int 参数。每个加载此内容的客户端都会运行该组件，因此各客户端上的内容副本会驱动各自的 Animator。
 
-## 相关组件
+## 相关组件 [#related]
 
 参见 [CVR Parameter Stream](cvr-parameter-stream) 和 [CVR Texture Property Parser](cvr-texture-property-parser)。

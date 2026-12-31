@@ -8,7 +8,7 @@ sourceHash: "170fd737bfe1"
 
 Pelkistetty roolipeli toimii pohjana oman pelin toteutukselle. Pelissä on kolme toimintopainiketta (Attack, Heal, Rest) ja neljä hahmoarvojen tekstikenttää (HP, Level, XP, Gold). Taso nousee automaattisesti, kun kokemuspisteet ylittävät kynnysarvon, ja tallennukset tehdään `FileStorage`-rajapinnalla. Tallennustila on maailmakohtainen, mutta tiedostojen sisältö on paikallisen peliasiakkaan oma, joten jokaisella pelaajalla on oma tallennuksensa. Skriptin jo seuraaman tilan varaan voi rakentaa viholliskohtaamisia, esinevalikoiman ja tehtäviä. Peli toimii vain maailmassa, koska se tarvitsee `FileStorage`-rajapinnan. Propissa tallennuskutsuilla ei ole vaikutusta.
 
-## Skenen asetukset
+## Skenen asetukset [#scene-setup]
 
 Luo maailmaan Canvas ja lisää siihen neljä TMP-tekstikenttää (`hpLabel`, `levelLabel`, `xpLabel`, `goldLabel`) sekä `statusLabel` toimintojen palautetekstille.
 
@@ -16,7 +16,7 @@ Lisää kolme pelitoimintojen painiketta (Attack, Heal ja Rest) ja kytke ne vast
 
 Lisää `RpgGame`-komponentti maailman GameObject-objektiin, vedä kaikki tekstikentät komponentin vastaaviin kenttiin ja määritä `Save File Name` (oletusarvo `rpg-save.bin`).
 
-## Tallennusmuoto
+## Tallennusmuoto [#save-format]
 
 ```text
 [1 byte  ] SAVE_VERSION
@@ -30,7 +30,7 @@ Lisää `RpgGame`-komponentti maailman GameObject-objektiin, vedä kaikki teksti
 
 Tallennuksen koko on 25 tavua. Skripti kirjoittaa sen `BufferWriter`-luokalla, välittää tavut näkymänä `w.Span` metodille `FileStorage.WriteFile` ja lukee ne takaisin lausekkeella `new BufferReader(file.Bytes)`. Jokaiseen tallennukseen ja lataukseen tarvitaan siis yksi `FileStorage`-kutsu.
 
-## Tasonnousun kokemusvaatimus
+## Tasonnousun kokemusvaatimus [#level-up-curve]
 
 ```csharp
 private void AddXp(int amount)
@@ -49,7 +49,7 @@ private void AddXp(int amount)
 
 Jokaisella tasonnousulla terveyspisteiden enimmäismäärä kasvaa kymmenellä ja pisteet palautuvat täyteen. Samalla seuraavaan tasonnousuun vaadittava kokemuspistemäärä kasvaa 50 pisteellä. Sovita luvut pelin tarpeisiin. Jos suuri kokemuspistebonus ylittää useita kynnysarvoja yhdellä kutsulla, `while`-silmukka käsittelee jokaisen tasonnousun erikseen.
 
-## Käytännön ohjeet ja tavalliset virheet
+## Käytännön ohjeet ja tavalliset virheet [#tips-and-common-mistakes]
 
 Tässä esimerkissä jokainen painikkeen painallus käynnistää tallennuksen, sillä 25 tavun kirjoittaminen kerran painallusta kohti on kevyt toimenpide. Tallenna yleensä vain olennaisten tilamuutosten yhteydessä. Älä lue tai kirjoita tiedostoja metodissa `Update`. Jatkuva kirjoittaminen levylle joka ruudulla hidastaa ruudunpäivitystä ja kuluttaa skriptin käytettävissä olevaa suoritusaikaa. Kiintiössä huomioidaan vain tiedostojen koko, joten saman pienen tiedoston kirjoittaminen uudelleen ei täytä kiintiötä. Älä myöskään tarkista kiintiötä jokaisen tallennuksen yhteydessä kutsumalla metodia `FileStorage.GetTotalSize()`. Kiintiön ylittävä kirjoitus epäonnistuu, ja `catch`-lohko ilmoittaa siitä.
 
@@ -61,18 +61,18 @@ Säilytä pelin tila perustyyppisinä arvoina. `int`- ja `byte`-arvot voi pakata
 
 Arvo satunnaisluvut kutsulla `UnityEngine.Random.Range(...)` ja kirjoita nimiavaruus näkyviin, koska `using System;` tuo näkyviin myös tyypin `System.Random`.
 
-## Testaus
+## Testaus [#test-it]
 
 1. Käytä CCK:n Builder-ikkunan Build & Test -toimintoa ja hyväksy käyttöoikeuspyyntö niin, että File Storage ja Read User Files ovat käytössä.
 2. Paina Attack muutaman kerran, kunnes taso nousee, ja paina sitten Heal ja Rest.
 3. Liity maailmaan uudelleen. Taso, kokemuspisteet ja kulta palautuvat tallennuksesta.
 4. Aloita alusta painamalla Reset. Jos käyttöoikeuspyyntö pitää saada uudelleen näkyviin, poista maailman `WasmPermissions.json` sivun [05: Tiedostoon tallentava muistio](../05-file-storage-notepad.md#where-the-note-is-saved) ohjeen mukaan.
 
-## Tarkistin
+## Tarkistin [#validator]
 
 Liitä `RpgGame.cs` [skriptien tarkistimeen](../../validator.mdx) ja valitse kontekstiksi **World**. Konteksteissa **Avatar** ja **Prop** tarkistin ilmoittaa, että `FileStorage` ja `WorldPermissions` ovat käytettävissä vain maailmoissa.
 
-## Laajennusideoita
+## Laajennusideoita [#extending-it]
 
 | Laajennus | Toteutus |
 | --- | --- |
@@ -81,7 +81,7 @@ Liitä `RpgGame.cs` [skriptien tarkistimeen](../../validator.mdx) ja valitse kon
 | Tehtävät | Käytä taulukkoa `byte[] questFlags`, jossa tiettyjen bittien arvo vaihtuu, kun pelaaja poimii esineen tai käy tietyssä paikassa. |
 | Moninpeli | [Verkossa pelattava roolipeli](networked-rpg.md) näyttää, miten esimerkin voi laajentaa yhteisessä maailmassa pelattavaksi monen pelaajan roolipeliksi. |
 
-## Koko lähdekoodi
+## Koko lähdekoodi [#full-source]
 
 Lähdekoodin voi myös ladata osoitteesta [/assets/examples/world/RpgGame.cs](/assets/examples/world/RpgGame.cs).
 
@@ -266,6 +266,6 @@ public partial class RpgGame : WasmBehaviour
 }
 ```
 
-## Aiheesta lisää
+## Aiheesta lisää [#related]
 
 Tallennusrajapinta kuvataan sivulla [Tiedostotallennus](../../file-storage.md) ja tietojen pakkaaminen binäärimuotoon sivulla [BufferReader ja BufferWriter](../../api/buffer-reader-writer.md). [Joutopelissä](idle.md) tallennus ja lataus toimivat samaan tapaan, mutta perustuvat ajan seurantaan.

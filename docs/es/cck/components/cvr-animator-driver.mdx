@@ -11,7 +11,7 @@ CVR Animator Driver copia los valores de 16 ranuras de coma flotante a parámetr
 
 En el Inspector, cada entrada contiene un Animator, un Parameter seleccionado de su controlador y un Value, que es la ranura que se anima. La lista admite hasta 16 entradas.
 
-## Campos
+## Campos [#fields]
 
 | Nombre | Tipo | Descripción |
 |-------------------------|------------------|-------------|
@@ -20,7 +20,7 @@ En el Inspector, cada entrada contiene un Animator, un Parameter seleccionado de
 | `animatorParameters` | `List<string>` | Nombre del parámetro de cada ranura. Si vale `-none-` o está vacío, se omite la ranura. La lista mantiene la misma longitud que `animators`. |
 | `animatorParameterType` | `List<int>` | Tipo de parámetro de cada ranura, que el editor obtiene del controlador de destino: `0` Float (valor de coma flotante), `1` Int (redondeo al entero más cercano), `2` Bool (`value > 0.5`), `3` Trigger (se dispara si `value > 0.5`). `-1` indica una ranura no válida. |
 
-## Comportamiento
+## Comportamiento [#behaviour]
 
 Cada ranura escribe su valor en el destino cuando este cambia. La comprobación se realiza en cada fotograma y de nuevo justo después de que una animación modifique las ranuras. Al inicio se considera que todas las ranuras ya han escrito el valor `0`, por lo que una ranura que permanezca en `0` no escribe nada. Una ranura de tipo Trigger se dispara cada vez que su valor cambia a otro superior a `0.5`.
 
@@ -28,6 +28,6 @@ Se omite la ranura mientras falte su Animator, esté desactivado o carezca de co
 
 Si el destino es el Animator del avatar local, el valor se aplica del mismo modo que cualquier otra modificación de un parámetro de avatar. Los parámetros de solo lectura (los parámetros básicos del juego descritos en [Parámetros del Animator](/avatars/animator-parameters) y los que controla una curva de animación) conservan su valor, y los parámetros sincronizados llegan a los demás jugadores (véase [Escritura de parámetros](/avatars/parameter-setters)). En cualquier otro Animator, incluidos los de avatares de otros jugadores visibles en pantalla, se escribe directamente el valor, salvo en los parámetros Float e Int controlados por una curva de animación. El componente funciona en cada cliente que tiene el contenido, por lo que cada copia controla sus propios Animator.
 
-## Componentes relacionados
+## Componentes relacionados [#related]
 
 Véanse [CVR Parameter Stream](cvr-parameter-stream) y [CVR Texture Property Parser](cvr-texture-property-parser).

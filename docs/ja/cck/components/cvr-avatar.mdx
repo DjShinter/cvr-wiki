@@ -9,7 +9,7 @@ sourceHash: "12a8fdc4abbc"
 
 同じ GameObject に [CVR Asset Info](cvr-asset-info) が必要で、CCK が自動的に追加します。アバターの読み込み時にゲームはルートの `CVRAvatar` を保持し、階層の下にもう 1 つあれば除去します。
 
-## General Avatar Settings
+## General Avatar Settings [#general-avatar-settings]
 
 | 設定 | 型 | 既定値 | 説明 |
 |---------|------|---------|-------------|
@@ -26,11 +26,11 @@ sourceHash: "12a8fdc4abbc"
 
 音声は 1 m を超えると小さくなり、11.25 m から 15 m の間で完全に聞こえなくなるまで減衰します。また、指向性があるため、音声位置の後方にいるプレイヤーには最大 35% 小さく、こもった音声として聞こえます。
 
-## Avatar Customization
+## Avatar Customization [#avatar-customization]
 
 Overrides（Animation Overrides）はシリアライズされた `AnimatorOverrideController` で、個別の既定アニメーションを差し替えるために使います。[オーバーライドスロットとレイヤー](/avatars/override-slots-and-layers) を参照してください。
 
-## Eye Movement
+## Eye Movement [#eye-movement]
 
 Use Eye Movement（既定で有効）を使うと、目が近くのプレイヤーを向きます。Switch target interval (Seconds) は次の対象を選ぶまでの最短時間と最長時間で、1 秒から 30 秒の範囲で設定します（既定値は 5 秒から 10 秒）。Eye Look Mode で目の動かし方を選択します。
 
@@ -47,7 +47,7 @@ Use Eye Movement（既定で有効）を使うと、目が近くのプレイヤ�
 アニメーションで実行時に目の動きを無効にできます。
 :::
 
-## まばたき
+## まばたき [#blinking]
 
 | 設定 | 型 | 既定値 | 説明 |
 |---------|------|---------|-------------|
@@ -68,7 +68,7 @@ Separate モードでは Inspector に Left Blink と Right Blink の 2 つの�
 まばたき用に選んだブレンドシェイプをアニメーションで操作すると、まばたきが機能しなくなります。アニメーションで使うブレンドシェイプとは別に用意します。
 :::
 
-## ビジーム
+## ビジーム [#visemes]
 
 | 設定 | 型 | 既定値 | 説明 |
 |---------|------|---------|-------------|
@@ -88,7 +88,7 @@ Separate モードでは Inspector に Left Blink と Right Blink の 2 つの�
 ビジーム用に選んだブレンドシェイプをアニメーションで操作すると、ビジームが機能しなくなります。アニメーションで使うブレンドシェイプとは別に用意します。
 :::
 
-## Advanced Tagging
+## Advanced Tagging [#advanced-tagging]
 
 Advanced Tagging では特定の GameObject にコンテンツタグを付け、アバター全体のタグとは個別にフィルターを適用できます。Enable Advanced Tagging を有効にすると、`advancedTaggingList` に基づくフィルターが適用されます。
 
@@ -104,11 +104,11 @@ Advanced Tagging List は `List<CVRAvatarAdvancedTaggingEntry>` で、各項目�
 | `gameObject` | タグを付ける GameObject。 |
 | `fallbackGameObject` | `gameObject` がルールによってフィルターで除外されたときに有効になるオブジェクト。指定は任意です。 |
 
-## Advanced Avatar Settings
+## Advanced Avatar Settings [#advanced-avatar-settings]
 
 Avatar Uses Advanced Settings（Inspector の Advanced Settings のチェックボックス）を有効にすると、このアバターの Advanced Avatar Settings メニューが使えるようになります。この設定はパラメーター同期の切り替えも兼ねています。無効の場合、カスタム Animator パラメーターは他のプレイヤーに届きません。有効の場合、同期対象のパラメーターで 3200 ビットを共有します（float と int はそれぞれ 32 ビット、bool は最大 8 個を 1 グループとして 8 ビット）。Inspector に使用量が表示されます。メニューの項目は CVR Avatar 本体に保存されます。別のアセットに保存する必要はありません。このセクションで項目を追加し、Create Controller を押すと、必要なレイヤーとパラメーターを追加したベースのコントローラーのコピーが生成されます。同期されるパラメーターについては [AAS の同期と保存](/avatars/aas-bookkeeping) を参照してください。
 
-### 入力項目の種類
+### 入力項目の種類 [#input-types]
 
 `SettingsType` の値は `Toggle`、`Dropdown`、`Color`、`Slider`、`Joystick2D`、`Joystick3D`、`InputSingle`、`InputVector2`、`InputVector3` です。
 
@@ -124,18 +124,18 @@ Avatar Uses Advanced Settings（Inspector の Advanced Settings のチェック�
 
 Material Color の項目は常にそれぞれの既定値から始まります。
 
-## 一人称視点の描画設定（非推奨）
+## 一人称視点の描画設定（非推奨） [#first-person-render-settings-deprecated]
 
 CCK には現在も `enableCustomFPR` と `fprSettingsList`（`List<CVRAvatarFPREntry>` で、各項目に `visibility` と `transform` を持つ）が存在します。いずれもエディター専用の非推奨設定であり、ビルドには含まれません。代わりに [FPR Exclusion](fpr-exclusion) を使います。
 
-## Animator の Update Mode
+## Animator の Update Mode [#animator-update-mode]
 
 CCK 4.0.3-Preview.2-WASM 以降、ビルド時にアバターのルートの `Animator` がチェックされ、Update Mode が Normal 以外の場合はエラーで停止します。CCK のメッセージでは、他のモードはサポートされておらず、ゲームの一部の機能が動作しなくなると表示されます。エラーの自動修正で Normal に戻すことができます（Undo に対応）。以前の CCK では特に警告なくこのようなアバターをビルドできました。
 
-## Lua
+## Lua [#lua]
 
 スクリプティング対応ビルドでは Lua スクリプトから `WornByMe`、`WornByFriend` と、視点、音声、目の動き、まばたき、ビジームの設定を読み取れます。また、`GetViewWorldPosition()`、`GetViewRelativePosition()`、`GetVoiceWorldPosition()` を呼び出せます。これらはローカルかリモートかを問わず、アバターを使用しているプレイヤーの現在の視点や音声の位置を返します。誰も装着していないアバターでは、ルートの位置に View Position または Voice Position を加えた値を返します（相対位置を返すメソッドでは View Position のみ）。
 
-## 関連ページ
+## 関連ページ [#related]
 
 [CVR Asset Info](cvr-asset-info)、[CVR Parameter Stream](cvr-parameter-stream)、[CVR Face Tracking](cvr-face-tracking) を参照してください。

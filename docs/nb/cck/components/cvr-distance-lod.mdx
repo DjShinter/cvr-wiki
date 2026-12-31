@@ -10,14 +10,14 @@ CVR Distance LOD aktiverer GameObjects når den lokale spilleren er innenfor et 
 
 <Badge text="Tillatt i verdener" variant="success" />
 
-## Felt
+## Felt [#fields]
 
 | Navn | Type | Standardverdi | Beskrivelse |
 | --- | --- | --- | --- |
 | `distance3D` | `bool` | `false` | Når feltet er på, brukes avstanden i 3D. Ellers projiseres begge posisjonene på et plan vinkelrett på den lokale spillerens oppvektor. Avstanden måles i planet, slik at høydeforskjeller ikke påvirker resultatet. |
 | `Groups` | `List<CVRDistanceLodGroup>` | tom | Avstandsintervaller. |
 
-### CVRDistanceLodGroup
+### CVRDistanceLodGroup [#cvrdistancelodgroup]
 
 | Navn | Type | Beskrivelse |
 | --- | --- | --- |
@@ -29,14 +29,14 @@ GameObject-et til en gruppe er aktivt når den målte avstanden er `>= MinDistan
 
 Komponenten måler avstanden fra GameObject-et som CVR Distance LOD sitter på, og bruker denne avstanden for alle gruppene. Hvis objekter på forskjellige steder skal slås av og på etter sin egen avstand til spilleren, må hvert av dem ha en egen CVR Distance LOD. Ikke før opp GameObject-et til CVR Distance LOD eller et av dets overordnede objekter i en gruppe. Når objektet deaktiveres utenfor intervallet, deaktiveres også CVR Distance LOD og slutter å kontrollere avstanden. Objektet forblir dermed inaktivt til noe annet aktiverer det igjen.
 
-## Oppdateringsfrekvens
+## Oppdateringsfrekvens [#update-cadence]
 
 Komponenten kontrollerer avstanden ved oppstart, deretter én gang i sekundet så lenge den er aktivert, og på nytt hver gang den lokale spilleren teleporterer. Når spilleren går over en avstandsgrense, kan det derfor ta opptil ett sekund før endringen vises. Hver klient måler avstanden til den lokale spilleren, så ulike objekter kan være aktive hos forskjellige spillere.
 
-## Gizmoer
+## Gizmoer [#gizmos]
 
 Når objektet er valgt, tegner komponenten en kule i trådmodell med radius `MaxDistance` for hver gruppe. Kulene for de tre første gruppene er henholdsvis grønne, gule og røde, mens resten er hvite. Når `distance3D` er av, flates kulene ut til sirkler.
 
-## Relaterte emner
+## Relaterte emner [#related]
 
 Se også [CVR Distance Constrain](cvr-distance-constrain) og [CVR Movement Parent](cvr-movement-parent).

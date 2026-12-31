@@ -12,7 +12,7 @@ Toda esta sección toma como referencia el CCK 4.0.3-Preview.2-WASM (módulo de 
 
 > Estado actual. El contenido con WASM ya funciona tanto en la rama public-scripting, que sigue la versión estable del juego, como en public-nightly, aunque el CCK con el que se compila sigue en pruebas cerradas. Está previsto que WASM sustituya a Lua como sistema de scripts de CVR. Tanto la API como las herramientas de compilación siguen cambiando entre versiones del CCK.
 
-## Scripts de mundo, prop y avatar
+## Scripts de mundo, prop y avatar [#world-prop-and-avatar-scripts]
 
 | | Mundo | Prop | Avatar |
 | --- | --- | --- | --- |
@@ -30,7 +30,7 @@ Una llamada exclusiva de mundos desde un prop o avatar se compila y se carga, pe
 
 La [Guía de scripts para props](/wasm/prop-scripting/) es el punto de partida para escribir scripts de este tipo de contenido. Explica a qué miembros puede llamar un prop, cómo apuntar y lanzar rayos desde el punto de vista del jugador, cómo detectar clics y qué llamadas no tienen efecto ni generan avisos.
 
-## Comprobaciones antes de escribir código
+## Comprobaciones antes de escribir código [#before-you-write-code]
 
 La API no incluye todos los miembros de Unity, y esa limitación puede provocar dos tipos de fallo. Si el módulo del CCK carece de un miembro, la compilación falla, normalmente con `CS1061`, `CS0117`, `CS0103` o `CS0246`. Si un miembro se compila, pero no funciona en el tipo de contenido del script, como una llamada exclusiva de mundos desde un prop, el fallo no genera avisos. La llamada devuelve `0`, `false`, un vector cero, `null` o una referencia a un objeto distinta de `null` que falla al usarla por primera vez. Ninguno de estos casos deja un error en el registro. Antes de emplear un miembro, conviene comprobar su disponibilidad en la página correspondiente de la [Referencia de tipos](/wasm/api/types/) o en el [Explorador de enlaces de la API](/wasm/api/bindings-surface/). La tabla reúne los casos que más confunden a los creadores y a los asistentes de IA.
 
@@ -51,17 +51,17 @@ La API no incluye todos los miembros de Unity, y esa limitación puede provocar 
 | ¿Puede un mundo guardar archivos? | Sí, mediante `FileStorage` cuando el jugador concede `FileStorageApiAllowed`. En la versión actual del juego también se necesita `FileStorageReadRawFiles` para crear un archivo. El modo de prueba del editor ejecuta una versión más reciente del código de almacenamiento, por lo que el fallo pasa inadvertido en esas pruebas. Véase [Almacenamiento de archivos](/wasm/file-storage/#differences-in-the-current-game-build). |
 | ¿Reciben los jugadores que entran más tarde los mensajes de red anteriores a su llegada? | No. El script debe solicitar al cliente con autoridad el estado actual en `Start`. Véase [Red](/wasm/networking/). |
 
-## Copias de las páginas en texto plano
+## Copias de las páginas en texto plano [#reading-these-pages-as-plain-text]
 
 Cada página dispone de una copia en Markdown en la dirección habitual con la extensión `.md`, por ejemplo https://cvr.wiki/wasm/events.md o https://cvr.wiki/wasm/prop-scripting.md. Una solicitud a la dirección habitual con `Accept: text/markdown` devuelve la misma copia. https://cvr.wiki/llms.txt enumera todas las páginas, mientras que https://cvr.wiki/wasm/llms-full.txt y https://cvr.wiki/wasm/api/llms-full.txt reúnen secciones completas en un solo archivo cada una. Estas copias sirven cuando una herramienta solo devuelve un resumen de la página renderizada u omite los bloques de código.
 
-## Organización de esta sección
+## Organización de esta sección [#how-this-section-is-organized]
 
-### Primeros pasos
+### Primeros pasos [#start-here]
 
 La guía de [Inicio rápido](/wasm/quickstart/) permite poner en marcha un script de «Hello, world!» en pocos minutos. Para trabajar con una herramienta de IA, la guía de [Creación de scripts con ayuda de IA](/wasm/ai-assisted-authoring/) explica el procedimiento y el [Generador de prompts](/wasm/prompt-builder/) permite preparar las instrucciones.
 
-### Conceptos
+### Conceptos [#concepts]
 
 | Página | Contenido |
 | --- | --- |
@@ -78,19 +78,19 @@ La guía de [Inicio rápido](/wasm/quickstart/) permite poner en marcha un scrip
 
 Para diagnosticar fallos están disponibles [Solución de problemas](/wasm/troubleshooting/), [Errores del compilador y depuración de scripts](/wasm/errors-and-debugging/) y el [Validador](/wasm/validator/). Para adaptar scripts de VRChat, se pueden consultar las [Equivalencias con UdonSharp](/wasm/udonsharp-mapping/).
 
-### Compilación
+### Compilación [#build]
 
 El [Proceso de compilación](/wasm/build-pipeline/) explica qué ocurre al pulsar Build & Test o Build & Upload, qué se instala durante la primera compilación, cómo interpretar los errores de compilación y los ajustes del descriptor del proyecto.
 
-### Entrada y salida
+### Entrada y salida [#io]
 
 La página de [Red](/wasm/networking/) explica `SendType`, la agrupación de mensajes en lotes, los presupuestos de envío y las sondas. La de [Almacenamiento de archivos](/wasm/file-storage/) describe los archivos y las cuotas de cada mundo.
 
-### Rendimiento
+### Rendimiento [#performance]
 
 La página de [Rendimiento](/wasm/performance/) trata el costo de las llamadas al juego, el uso de la caché, la agrupación de operaciones y la reducción de las asignaciones de memoria.
 
-### Referencia de la API
+### Referencia de la API [#api-reference]
 
 La [Introducción a la API](/wasm/api/) sirve de punto de partida.
 
@@ -102,6 +102,6 @@ La [Introducción a la API](/wasm/api/) sirve de punto de partida.
 | [API de UnityEngine](/wasm/api/unity-surface/) | Qué miembros de Unity tienen enlace y cuáles son exclusivos de mundos. |
 | [API no expuesta](/wasm/api/not-exposed/) | Funciones que el entorno aislado no ofrece y alternativas disponibles. |
 
-### Ejemplos
+### Ejemplos [#examples]
 
 El [índice de ejemplos](/wasm/examples/) reúne paquetes de contexto para [avatares](/wasm/examples/avatar/), [props](/wasm/examples/prop/) y [mundos](/wasm/examples/world/), además de [adaptaciones de UdonSharp](/wasm/examples/ports/). En [Ejemplos de la comunidad](/wasm/community-examples/) se recopilan scripts escritos por otros creadores.

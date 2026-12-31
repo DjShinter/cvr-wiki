@@ -10,14 +10,14 @@ CVR Distance LOD houdt GameObjects actief zolang de lokale speler zich binnen ee
 
 <Badge text="Toegestaan voor werelden" variant="success" />
 
-## Velden
+## Velden [#fields]
 
 | Naam | Type | Standaard | Beschrijving |
 |---|---|---|---|
 | `distance3D` | `bool` | `false` | Als de instelling aanstaat, meet de component de volledige afstand in 3D. Anders projecteert de component beide posities op het vlak loodrecht op de opwaartse vector van de lokale speler en meet de afstand in 2D, zodat hoogteverschillen buiten beschouwing blijven. |
 | `Groups` | `List<CVRDistanceLodGroup>` | leeg | Afstandsbereiken. |
 
-### CVRDistanceLodGroup
+### CVRDistanceLodGroup [#cvrdistancelodgroup]
 
 | Naam | Type | Beschrijving |
 |---|---|---|
@@ -29,14 +29,14 @@ Het GameObject van een groep is actief als voor de gemeten afstand zowel `>= Min
 
 De component meet de afstand vanaf het GameObject waarop de Distance LOD staat en gebruikt diezelfde afstand voor alle groepen. De afstand wordt dus niet vanaf het GameObject van elke afzonderlijke groep gemeten. Geef objecten op verschillende locaties elk een eigen Distance LOD om ze op basis van hun eigen afstand in of uit te schakelen. Neem het GameObject van de Distance LOD zelf of een van zijn bovenliggende objecten niet op in een groep. Als het object buiten het afstandsbereik valt en wordt uitgeschakeld, gaat ook de Distance LOD uit en stoppen de controles. Het object blijft dan uitgeschakeld totdat iets anders het weer inschakelt.
 
-## Afstandscontroles
+## Afstandscontroles [#update-cadence]
 
 De component controleert de afstand bij het starten, vervolgens eenmaal per seconde zolang de component is ingeschakeld en opnieuw telkens als de lokale speler teleporteert. Als de speler over de grens van een afstandsbereik loopt, kan het daardoor tot een seconde duren voordat het object van toestand verandert. De client van elke speler meet de eigen afstand. Welke objecten actief zijn, kan dus per speler verschillen.
 
-## Gizmo's
+## Gizmo's [#gizmos]
 
 Bij selectie van het object tekent de component voor elke groep een bol in draadmodel op `MaxDistance`. De bollen zijn voor de eerste drie groepen achtereenvolgens groen, geel en rood, en vanaf de vierde groep wit. Als `distance3D` uitstaat, worden de bollen afgeplat tot cirkels.
 
-## Verwante onderwerpen
+## Verwante onderwerpen [#related]
 
 Zie [CVR Distance Constrain](cvr-distance-constrain) en [CVR Movement Parent](cvr-movement-parent).

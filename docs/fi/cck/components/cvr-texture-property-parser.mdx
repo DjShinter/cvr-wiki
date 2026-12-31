@@ -11,7 +11,7 @@ CVR Texture Property Parser -komponentilla voi ohjata tavallisten komponenttien 
 
 Komponentti löytyy Add Component -valikon kohdasta ChilloutVR/Texture Property Parser. Avatareissa ja propeissa se kuuluu poistettavien komponenttien luokkaan `Cameras`, joten katsojan sisältösuodatin voi poistaa sen kameroiden mukana.
 
-## Kentät
+## Kentät [#fields]
 
 | Nimi | Tyyppi | Oletus | Kuvaus |
 |---|---|---|---|
@@ -20,7 +20,7 @@ Komponentti löytyy Add Component -valikon kohdasta ChilloutVR/Texture Property 
 | `globalTextureName` | `string` | tyhjä | Globaalin tekstuurin nimi. Tekstuurin voi asettaa esimerkiksi [CVR Global Shader Updater](cvr-global-shader-updater) -komponentilla. Nimen on viitattava renderöintitekstuuriin. |
 | `tasks` | `List<CVRTexturePropertyParserTask>` | tyhjä | Suoritettavat luku- ja kirjoitustehtävät. |
 
-### Tehtävän kentät
+### Tehtävän kentät [#task-fields]
 
 | Nimi | Tyyppi | Oletus | Kuvaus |
 |---|---|---|---|
@@ -34,7 +34,7 @@ Komponentti löytyy Add Component -valikon kohdasta ChilloutVR/Texture Property 
 | `typeIndex` | `int` | `0` | Ominaisuuden tyyppi, jonka peli tunnistaa komponentin käynnistyessä. |
 | `targetIndex` | `int` | `0` | Vektorin tai värin osa, johon kirjoitetaan. |
 
-## Tuetut ominaisuustyypit
+## Tuetut ominaisuustyypit [#supported-property-types]
 
 Ennen kirjoittamista kanavan arvo muunnetaan arvojen `minValue` ja `maxValue` määrittämälle välille. Muunnosta ei rajata, joten arvon suunnan voi kääntää asettamalla arvon `minValue` suuremmaksi kuin `maxValue`.
 
@@ -52,7 +52,7 @@ Ennen kirjoittamista kanavan arvo muunnetaan arvojen `minValue` ja `maxValue` m�
 Ohjaa Animator-parametreja valitsemalla tehtävän kohteeksi [CVR Animator Driver](cvr-animator-driver) -komponentin parametri.
 :::
 
-## Lukeminen ja kirjoittaminen
+## Lukeminen ja kirjoittaminen [#reading-and-writing]
 
 Komponentin käynnistyessä kukin tehtävä etsii kohdekomponentista nimellä `propertyName` ensin julkista kenttää ja sitten kirjoitettavaa julkista ominaisuutta. Jos kumpaakaan ei löydy, tehtävä ei tee mitään. Tehtävää ei myöskään suoriteta, jos kohdekomponentti puuttuu tai `target` tai `component` viittaa prefab-resurssiin sisällössä olevan objektin sijaan. Kohteen on oltava samassa avatarissa, propissa tai maailmassa. Sisällön latautuessa peli tyhjentää sen ulkopuolelle viittaavan kentän `target` tai `component`.
 
@@ -62,6 +62,6 @@ Tehtävä lukee täysin peittävää mustaa, kunnes ensimmäiset pikselit saapuv
 
 Kentän `texture` vaihtaminen toiseen renderöintitekstuuriin ajon aikana ei toimi, vaan tehtävät lukevat silloin mustaa. Käytä tekstuurien vaihtamiseen tilaa `GlobalTexture`. Kun kyseiselle globaalille nimelle asetetaan toinen renderöintitekstuuri, komponentti lukee uutta tekstuuria.
 
-## Aiheesta lisää
+## Aiheesta lisää [#related]
 
 Komponenttia käytetään yleensä yhdessä [CVR Global Shader Updater](cvr-global-shader-updater)- tai [CVR Animator Driver](cvr-animator-driver) -komponentin kanssa. Katso myös [CVR Global Material Property Updater](cvr-global-material-property-updater).

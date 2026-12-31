@@ -10,14 +10,14 @@ O CVR Distance LOD ativa GameObjects enquanto o jogador local está dentro de um
 
 <Badge text="Permitido em mundos" variant="success" />
 
-## Campos
+## Campos [#fields]
 
 | Nome | Tipo | Padrão | Descrição |
 |--------------|-----------------------------|---------|-------------|
 | `distance3D` | `bool` | `false` | Com a opção ativada, o componente mede a distância em 3D. Quando desativada, projeta as duas posições no plano perpendicular ao vetor que aponta para cima no referencial do jogador local e mede a distância em 2D nesse plano, ignorando a diferença de altura. |
 | `Groups` | `List<CVRDistanceLodGroup>` | vazio | Faixas de distância. |
 
-### CVRDistanceLodGroup
+### CVRDistanceLodGroup [#cvrdistancelodgroup]
 
 | Nome | Tipo | Descrição |
 |---------------|--------------|-------------|
@@ -29,14 +29,14 @@ O GameObject de um grupo fica ativo quando a distância medida é `>= MinDistanc
 
 O componente mede a distância a partir do GameObject ao qual o Distance LOD está associado e usa essa mesma distância para todos os grupos. Ele não mede a distância até o GameObject de cada grupo. Para alternar objetos em locais diferentes conforme a distância de cada um, adicione um Distance LOD a cada objeto. Não inclua o próprio GameObject do Distance LOD nem um de seus pais em um grupo. Quando a faixa desativa esse objeto, o Distance LOD também deixa de funcionar e para de verificar a distância. O objeto permanece inativo até que outro mecanismo volte a ativá-lo.
 
-## Frequência de atualização
+## Frequência de atualização [#update-cadence]
 
 O componente verifica a distância ao iniciar, depois uma vez por segundo enquanto está habilitado e também sempre que o jogador local se teletransporta. Por isso, ao cruzar a pé o limite de uma faixa, o jogador pode levar até um segundo para ver a mudança. O cliente de cada jogador mede a respectiva distância, portanto os objetos ativos podem variar de um jogador para outro.
 
-## Gizmos
+## Gizmos [#gizmos]
 
 Com o objeto selecionado, o componente desenha uma esfera em wireframe de raio `MaxDistance` para cada grupo. As três primeiras esferas são verde, amarela e vermelha, respectivamente, e a partir da quarta todas são brancas. Com `distance3D` desativado, as esferas são achatadas e formam círculos.
 
-## Tópicos relacionados
+## Tópicos relacionados [#related]
 
 Consulte [CVR Distance Constrain](cvr-distance-constrain) e [CVR Movement Parent](cvr-movement-parent).

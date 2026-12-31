@@ -10,7 +10,7 @@ Der Player Material Parser ist veraltet und im Spiel ohne Funktion. Die Spielerp
 
 <Badge text="Freigegeben für Avatare, Props und Welten" variant="success" /> <Badge text="Veraltet" variant="caution" />
 
-## Felder (CCK)
+## Felder (CCK) [#fields-cck]
 
 | Name | Typ | Standardwert |
 |------|-----|--------------|
@@ -24,11 +24,11 @@ Der Player Material Parser ist veraltet und im Spiel ohne Funktion. Die Spielerp
 | `playerLeftFootPositions` | `string` | `_PlayerLeftFootPositions` |
 | `playerRightFootPositions` | `string` | `_PlayerRightFootPositions` |
 
-## Verhalten
+## Verhalten [#behaviour]
 
 Das CCK kennzeichnet die Komponente als veraltet und blendet sie im Menü Add Component aus. Sie bleibt lediglich freigegeben, damit sich ältere Inhalte weiterhin laden lassen. Unabhängig von den Feldwerten schreibt das Spiel keine Daten in `targetMaterial`.
 
-## Globale Shader-Arrays als Ersatz
+## Globale Shader-Arrays als Ersatz [#replacement]
 
 Das Spiel setzt die folgenden globalen `Vector4`-Arrays mit jeweils 255 Einträgen in jedem Frame. Sie lassen sich von jedem Shader auf einem Avatar, einem Prop oder in einer Welt auslesen. Dazu werden die Arrays im Shader deklariert, ohne sie in die Materialeigenschaften aufzunehmen.
 

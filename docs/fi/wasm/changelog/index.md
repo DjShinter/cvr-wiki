@@ -9,7 +9,7 @@ Tälle sivulle on koottu kaikki suljetulla testihaaralla julkaistut CVR:n WASM C
 
 Jokaisen buildin kohdalla on kehittäjien julkaisema muutosloki ja mahdollinen Steamin koontitunnus. Steamin haara-avaimet on poistettu, mutta haarojen nimet ja koontitunnukset ovat mukana. Merkinnät **[varmistettu]** ja **[ei ilmoitettu]** osoittavat havainnot, jotka perustuvat pakettien sisällön ja kehittäjien keskustelukanavalle lähettämien ilmoitusten vertailuun.
 
-## Versiot
+## Versiot [#versions]
 
 | Sivu | Koontiversiot |
 | --- | --- |
@@ -19,7 +19,7 @@ Jokaisen buildin kohdalla on kehittäjien julkaisema muutosloki ja mahdollinen S
 | [Version 4.0.0 julkaisuversiot](./4-0-0-release.md) | Release-WASM.28:sta Release-WASM.34:ään |
 | [Version 4.0.0 esiversiot](./4-0-0-preview.md) | Preview.11.WASM.1:stä Preview.27-WASM.27:ään |
 
-## Keskeiset muutokset
+## Keskeiset muutokset [#at-a-glance]
 
 | Versio | Koontitunnus | Muutos |
 | --- | --- | --- |
@@ -70,7 +70,7 @@ Jokaisen buildin kohdalla on kehittäjien julkaisema muutosloki ja mahdollinen S
 
 Kaikki `Preview.27-WASM.2x`-buildit julkaistiin Steamin `feature_wasm`-haaralla. Tätä edeltävät buildit julkaistiin ennen testaamisen keskittämistä kyseiselle haaralle. `Release-WASM.28` oli ensimmäinen build, jonka tiedostonimestä jätettiin pois etuliite `Preview.N` (`CCK_4.0.0_Release-WASM.28.unitypackage`). Esiversiomerkinnästä luovuttiin, vaikka rajapintojen suunnittelu oli yhä kesken. Release-WASM.35:stä alkaen tiedostonimessä on `4.0.1`. Versiossa 4.0.2 esiversiomerkintään palattiin ensin nimellä `CCK_WASM_4.0.2_Preview.N.unitypackage` ja sitten nimellä `CCK_4.0.2_Preview.3-Wasm.44.unitypackage`. Release-WASM.34:stä lähtien kehittäjät eivät julkaisseet muutoslokeja, joten näiden versioiden tiedot perustuvat yksinomaan pakettien sisältöön. Arkistossa ei ole `Release-WASM.37`-pakettia.
 
-## Peliasiakkaan buildit ilman uutta CCK-pakettia
+## Peliasiakkaan buildit ilman uutta CCK-pakettia [#client-builds-without-a-cck]
 
 Seuraavista `feature_wasm`-haaran peliasiakkaan buildeista ilmoitettiin ilman uutta CCK-pakettia. CCK-sarakkeessa on paketti, jonka kanssa buildia oli tarkoitus käyttää.
 
@@ -94,24 +94,24 @@ Seuraavista `feature_wasm`-haaran peliasiakkaan buildeista ilmoitettiin ilman uu
 | 2026-11-24 | Ei ilmoitettu | 4.0.2 Preview.3-Wasm.44 | Synkronoitiin haaran `public-scripting` kanssa GS2:ta varten. Ennen version 4.0.2 sidontaluokan muutosta koottu sisältö on koottava uudelleen. |
 | 2026-11-27 | Ei ilmoitettu | 4.0.2 Preview.3-Wasm.44 | Synkronoitiin uusimman yökoonnin kanssa. Unity 2022:n väliaikaiset WASM-sidonnat kattavat peliasiakkaan Unity 6 -päivityksessä poistetut toiminnot. |
 
-## Public-scripting-haaran peliasiakkaan buildit
+## Public-scripting-haaran peliasiakkaan buildit [#public-scripting-client-builds]
 
 Seuraavat `public-scripting`-haaran peliasiakkaan buildit julkaistiin ilman uutta CCK-pakettia tai kehittäjien ilmoitusta. Merkinnöissä kuvataan itse peliversiossa tapahtuneet muutokset.
 
-### 2026-12-31
+### 2026-12-31 [#2026-12-31]
 
 Build 27800895, käytössä CCK 4.0.3-Preview.2-WASM:n kanssa. Sidontoihin ei muutoksia. Scripts-sisältösuodatin poistaa nyt WASM-skriptit avatareista ja propeista niillä peliasiakkailla, joilla ne suodatetaan. Avatarin pisteiden lukumetodit noudattavat nyt etäpelaajan Lookalikea. Katso [version 4.0.3 buildit](./4-0-3.md#game-build-27800895).
 
-### 2026-12-20
+### 2026-12-20 [#2026-12-20]
 
 Build 27542724, käytössä CCK 4.0.3-Preview.2-WASM:n kanssa. Metodilla `AudioSource.SetSpatializerFloat` ei enää ole sidontaa, ja ominaisuuksien `priority` ja `spatialize` kirjoitusmetodit toimivat jatkossa vain maailmoissa. Katso [version 4.0.3 buildit](./4-0-3.md#game-build-27542724).
 
-## Huomautukset
+## Huomautukset [#notes]
 
 **Kehittäjän ilmoitus** -osioissa lainataan CVR:n suljetun testikanavan ilmoituksia, jotka on säilytetty sellaisina kuin ne julkaistiin buildien yhteydessä. WASM CCK:sta ei ole virallista erillistä muutoslokitiedostoa, joten nämä ilmoitukset ovat ainoa kronologinen kuvaus muutoksista.
 
 Merkinnät **[varmistettu]**, **[ei ilmoitettu]** ja **[korjaus]** osoittavat havainnot, jotka perustuvat julkaistujen buildien ja nykyisen peliversion tarkasteluun kehittäjien ilmoitusten sijaan. Jos ilmoitus ja julkaistun buildin sisältö poikkeavat toisistaan, tiedot esitetään buildin mukaisina ja ero mainitaan. Steamin haara-avaimet on tarkoituksella jätetty pois. Haarojen nimet (`WASM`, `NAK`, `feature_wasm`) ja koontitunnukset ovat mukana.
 
-## Aiheesta lisää
+## Aiheesta lisää [#related]
 
 Sivulla [WASM-rajapinnan käytännöt](../api-conventions.md) kuvataan rajapinta nykyisessä muodossaan uudistusten jälkeen. Sivulla [WASM-ajoympäristön arkkitehtuuri](../architecture.md) esitellään ajoympäristön nykyinen rakenne. [Skriptien tarkistimella](../validator.mdx) voi tarkistaa skriptin yhteensopivuuden nykyisten rajapintojen kanssa.

@@ -9,13 +9,13 @@ Un script puede llamar a una función de otro script si vincula el `CVR Lua Clie
 
 En este ejemplo, un volumen de activación informa a un script contador de cada colisionador que entra en él, y el contador devuelve el número total de entradas. Ambos scripts deben estar en el mismo contenido (avatar, prop o mundo). Lo más sencillo es probarlos en un mundo.
 
-## Configuración
+## Configuración [#setup]
 
 1. Crear un GameObject llamado `Counter`, añadirle un `CVR Lua ClientBehaviour` y asignarle el script receptor del ejemplo.
 2. Crear un GameObject llamado `Zone` con un `BoxCollider` que tenga activada la casilla Is Trigger, añadirle un `CVR Lua ClientBehaviour` y asignarle el script emisor del ejemplo.
 3. Añadir al campo Bound Objects del componente de `Zone` una entrada llamada `OtherScript`, arrastrar `Counter` y usar el botón C para seleccionar su componente `CVRLuaClientBehaviour`.
 
-## Script receptor
+## Script receptor [#receiving-script]
 
 ```lua
 local touches = 0
@@ -28,7 +28,7 @@ function RECEIVE_Touch(whoName)
 end
 ```
 
-## Script emisor
+## Script emisor [#sending-script]
 
 ```lua
 -- Load the Unity types that the trigger event passes in.
@@ -44,7 +44,7 @@ function OnTriggerEnter(other)
 end
 ```
 
-## Funcionamiento
+## Funcionamiento [#how-it-works]
 
 `CallGlobalFunction` ejecuta de inmediato la función del receptor y devuelve su resultado, de modo que `total` contiene el recuento del receptor. Solo se pueden llamar funciones globales de esta forma. Como `touches` se declara con `local`, el emisor no puede leerlo ni modificarlo, lo que permite mantener privado el estado de un script.
 
@@ -52,6 +52,6 @@ Cuando la llamada no se puede ejecutar, falla sin generar un error en el emisor 
 
 Ambos scripts se ejecutan en el mismo cliente y no se envían datos a los demás jugadores. Los otros miembros accesibles mediante una referencia al comportamiento se enumeran en [Comportamiento de Lua](../api/lua-behaviour).
 
-## Prueba
+## Prueba [#test-it]
 
 Cuando el jugador entra en la zona, la consola de Lua del menú principal muestra el mensaje del contador bajo el nombre del script receptor y el total bajo el nombre del script emisor. Ambos recuentos aumentan con cada colisionador que entra en la zona.

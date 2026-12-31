@@ -11,7 +11,7 @@ CVR Blitter overfører `originTexture` via `blitMaterial` én gang per bilde, re
 
 En [CVR Blitter Controller](cvr-blitter-controller) eller [CVR Render Controller](cvr-render-controller) kan styre kjørerekkefølgen sammen med andre CVR Blitter-komponenter. Hver kopi av en avatar eller prop får egne instanser av materialet for overføringen og av renderteksturene ved innlasting. Dermed skriver to spillere med samme avatar eller to kopier av samme prop til hver sin tekstur.
 
-## Felt
+## Felt [#fields]
 
 | Navn | Type | Beskrivelse |
 | --- | --- | --- |
@@ -22,24 +22,24 @@ En [CVR Blitter Controller](cvr-blitter-controller) eller [CVR Render Controller
 | `destinationTextures` | `RenderTexture[]` | Rendermål i modus med flere mål. Komponenten fjerner tomme oppføringer ved oppstart. |
 | `_MultiTargetBlitMode` | `bool` | Velger GL-passeringen med flere rendermål. |
 
-## Virkemåte
+## Virkemåte [#behaviour]
 
 Komponenten hopper over overføringen hvis den er deaktivert, GameObject-et er inaktivt eller `originTexture` eller `blitMaterial` mangler.
 
-### Modus med ett mål (standard)
+### Modus med ett mål (standard) [#single-target-mode-default]
 
 Hvis `destinationTexture` er tomt, kaller komponenten `Graphics.Blit(originTexture, blitMaterial)`, som skriver til gjeldende rendermål. Ellers overfører den `originTexture` til `destinationTexture` via `blitMaterial`. Hvis kilden og målet er samme tekstur, skriver komponenten først til en midlertidig tekstur og kopierer deretter resultatet tilbake.
 
-### Modus med flere mål
+### Modus med flere mål [#multi-target-mode]
 
 Slå på `_MultiTargetBlitMode` for å fylle flere renderteksturer i én passering. For hvert bilde tegner spillet en firkant som dekker hele skjermen, med første passering i `blitMaterial`, til alle teksturene i `destinationTextures` samtidig. Spillet bruker dybdebufferen til den første teksturen. Skriv fragmentshaderen slik at den returnerer én farge per tekstur. `SV_Target0` går til første oppføring, `SV_Target1` til andre og så videre. I denne modusen ser komponenten bort fra `clearEveryFrame` og `destinationTexture`, men `originTexture` må fortsatt være tilordnet for at noe skal tegnes. Tilordne selv teksturen som skal leses, til materialets `_MainTex`. Du kan ikke regne med at spillet setter inn `originTexture` der.
 
-## Kjørerekkefølge
+## Kjørerekkefølge [#execution-order]
 
 En frittstående CVR Blitter-komponent kjører én gang per bilde rett før hovedkameraet gjengir bildet. Når komponenten står i listen til en [CVR Blitter Controller](cvr-blitter-controller), overtar kontrolleren kjøringen etter rekkefølgen i listen.
 
 Hvis innholdsfilteret til en spiller blokkerer kameraer på avataren eller proppen din, fjerner spillet denne komponenten hos den spilleren.
 
-## Relaterte emner
+## Relaterte emner [#related]
 
 Se også [CVR Blitter Controller](cvr-blitter-controller), [CVR Render Controller](cvr-render-controller), [CVR Custom Render Texture Updater](cvr-custom-render-texture-updater) og [CVR Global Shader Updater](cvr-global-shader-updater).

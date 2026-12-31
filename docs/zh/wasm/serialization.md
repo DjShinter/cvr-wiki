@@ -8,7 +8,7 @@ sourceHash: "5145a39ff112"
 
 构建内容时，CCK 会保存 Unity 的 Inspector 窗口中为脚本配置的值。游戏加载内容时，会在 `Awake` 之前将这些值恢复到脚本字段中。序列化的作用仅限于将编辑器中设置的值传入游戏。脚本运行期间所作的任何修改都不会保存，每次加载都会重新使用 Inspector 中的设置值。要在多次访问之间保留数据，世界脚本必须通过[文件存储](file-storage.md)写入数据。
 
-## 参与序列化的字段
+## 参与序列化的字段 [#which-fields-are-included]
 
 | 字段 | 是否参与序列化 |
 | --- | --- |
@@ -58,7 +58,7 @@ public partial class FieldsDemo : WasmBehaviour
 }
 ```
 
-## 受支持的类型
+## 受支持的类型 [#supported-types]
 
 | 类别 | 类型 |
 | --- | --- |
@@ -72,13 +72,13 @@ public partial class FieldsDemo : WasmBehaviour
 
 以下类型不受支持，构建时会直接跳过这些类型的字段，不会发出警告：`decimal`、`Dictionary` 及其他集合类型，元素为数组或列表的数组或列表（`int[][]`、`List<int[]>`），自定义泛型类，以及以接口为类型的字段。`UnityEvent<T>` 则完全无法编译。
 
-## 自定义类与结构体
+## 自定义类与结构体 [#your-own-classes-and-structs]
 
 为类或结构体添加 `[System.Serializable]` 和 `partial`。Unity 需要 `[Serializable]` 才会在 Inspector 窗口中显示该类型，构建时会在 `partial` 声明的另一部分生成保存数据所需的代码。在类上添加 `[WasmSerialized]` 也能正常构建，但 Unity 不会显示或保存该字段，而且结构体完全无法使用此特性。
 
 该类型的每个实例字段都必须符合上述序列化规则，即为类型受支持的公共字段，或标注了 `[SerializeField]`。只要存在一个私有辅助字段、一个标注了 `[NonSerialized]` 或 `[NonWasmSerialized]` 的字段，或一个自动实现的属性，整个类型就不再受支持。属于该类型的所有字段都会被跳过，且不会发出警告。辅助状态应保留在脚本中，或放在另一个不参与序列化的类型中。方法、`static` 字段和 `const` 字段不影响序列化。
 
-## 对象与资源引用
+## 对象与资源引用 [#references-to-objects-and-assets]
 
 引用字段保存的是游戏中对象的句柄（见[脚本的运行方式](architecture.md#object-references-are-handles)）。能对该对象执行哪些操作取决于引用指向的内容。
 
@@ -92,13 +92,13 @@ public partial class FieldsDemo : WasmBehaviour
 
 `AnimationCurve` 和 `Gradient` 字段持有游戏中相应副本的有效引用，因此 `speedCurve.Evaluate(t)` 会调用游戏中的方法。如果求值频繁，应缓存结果。
 
-## UnityEvent 字段
+## UnityEvent 字段 [#unityevent-fields]
 
 `public UnityEvent` 字段可以编译，并在 Inspector 窗口中显示常规的事件列表。但当前 CCK 在构建时不会连接其中添加的监听器，因此无论配置了哪些监听器，调用字段的 `Invoke()` 都没有效果，构建和游戏运行时均不会发出警告。应直接从脚本调用所需的方法，例如通过引用其他脚本的字段来调用相应方法。
 
 反过来，UI 按钮或 CVR Interactable 可以调用脚本并传入实参，具体方式见[从 Unity 事件调用脚本](unity-events-rewiring.md)。
 
-## 序列化相关事件
+## 序列化相关事件 [#running-code-around-serialization]
 
 可以通过两个事件在序列化前后执行代码。`OnBeforeSerialize` 在构建期间的 Unity 编辑器中运行，时机在读取设置值之前，因此可以计算需要保存到构建产物中的数据。`OnAfterDeserialize` 在游戏中应用完设置值后立即运行，早于 `Awake`。`OnAfterDeserialize` 中出现异常会导致整个模块停止运行，因此应尽量保持代码简单。
 
@@ -126,11 +126,11 @@ public partial class BuildTimeTable : WasmBehaviour
 }
 ```
 
-## Inspector 特性
+## Inspector 特性 [#inspector-attributes]
 
 模块支持以下 Unity 特性，可用于字段：`[SerializeField]`、`[HideInInspector]`、`[Header]`、`[Space]`、`[Tooltip]`、`[Range]`、`[ColorUsage]`。类上还可使用 `[RequireComponent]` 和 `[DefaultExecutionOrder]`（后者可以编译，但没有效果，见[执行顺序](events.md#execution-order)）。其他 Unity 特性如 `[TextArea]`、`[Min]`、`[ContextMenu]` 或 `[FormerlySerializedAs]` 在 Unity 中可以编译，但会导致 WASM 构建失败并报错 `CS0246`。如需在编辑器中使用，可通过 `#if !CVR_SCRIPTING_ENVIRONMENT` 将其排除在 WASM 构建之外（见[编写 WASM 脚本](authoring.md#compile-defines)）。
 
-## 不会保存的数据
+## 不会保存的数据 [#what-is-not-saved]
 
 | 数据 | 实际行为 |
 | --- | --- |
@@ -140,6 +140,6 @@ public partial class BuildTimeTable : WasmBehaviour
 | `static` 字段 | 由同一内容中的所有脚本共享，每次加载内容时重置。 |
 | 类型不受支持的字段 | 保留字段初始化器赋予的值。 |
 
-## 相关页面
+## 相关页面 [#related]
 
 [编写 WASM 脚本](authoring.md)介绍脚本编写过程中这些特性的用途，[脚本生命周期](runtime-lifecycle.md)说明设置值的应用时机，[事件](events.md)列出了所有事件。

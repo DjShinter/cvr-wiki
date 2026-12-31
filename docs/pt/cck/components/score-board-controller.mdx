@@ -12,7 +12,7 @@ O Score Board Controller vincula rótulos `Text` da interface legada do Unity a 
 
 O componente não funciona em props nem em avatares, pois o jogo o remove desses conteúdos quando os carrega.
 
-## Campos
+## Campos [#fields]
 
 | Nome | Tipo | Descrição |
 | --- | --- | --- |
@@ -28,7 +28,7 @@ Cada entrada de `ScoreBoardDisplayElementsTeam` contém os campos abaixo.
 | `playerLists` | `List<Text>` | Lista de jogadores da equipe, com um nome por linha, precedido de `[R] ` se o jogador estiver pronto ou de `[_] ` caso contrário. |
 | `teamScore` | `List<Text>` | Pontuação atual da equipe. |
 
-## Comportamento
+## Comportamento [#behaviour]
 
 O placar não tem lógica própria. Após a inicialização, o Game Instance Controller atualiza os rótulos sempre que a lista de equipes, as pontuações ou o status mudam. Um controlador pode atualizar vários placares.
 
@@ -45,6 +45,6 @@ Os rótulos de status exibem o estado da partida indicado pelo controlador:
 Os campos exigem rótulos do tipo `UnityEngine.UI.Text` (texto da interface legada). Não é possível atribuir rótulos TextMeshPro a eles.
 :::
 
-## Tópicos relacionados
+## Tópicos relacionados [#related]
 
 Para as demais configurações de uma partida, consulte [Combat System](combat-system) e [Control Point](control-point).

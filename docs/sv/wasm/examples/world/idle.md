@@ -8,13 +8,13 @@ sourceHash: "0eeb88ef122b"
 
 I det här idle-spelet ökar resursmängden med `perSecond` per sekund, även när spelaren är borta från världen. När spelaren återvänder beräknas framstegen under frånvaron utifrån en sparad Unix-tidsstämpel i millisekunder. Tillståndet packas i ett kompakt binärt format med `BufferWriter` och `BufferReader` och sparas med `FileStorage`. Skriptet behöver därför världsbehörigheten `FileStorageApiAllowed` samt, i den aktuella spelbuilden, `FileStorageReadRawFiles`. Spelet fungerar bara i en värld eftersom `FileStorage` och `WorldPermissions` är begränsade till världar. I en prop har anropen ingen effekt.
 
-## Scenkonfiguration
+## Scenkonfiguration [#scene-setup]
 
 1. Skapa en Canvas i världskoordinater med två `TextMeshProUGUI`-etiketter, en för resursmängden och en för statusmeddelanden.
 2. Lägg till tre knappar, Spara, Läs in och Återställ, och koppla On Click () till `OnSaveClicked`, `OnLoadClicked` respektive `OnResetClicked`.
 3. Lägg komponenten `Idle` på ett GameObject i världen. Dra etiketterna till `Resource Label` och `Status Label`, ange önskad ökningstakt i `Per Second` och behåll samma värde i `Save File Name` (standardvärdet är `idle-save.bin`). Om filnamnet ändras senare påbörjas en ny sparfil.
 
-## Sparformat
+## Sparformat [#save-format]
 
 ```text
 [1 byte  ] SAVE_VERSION
@@ -24,7 +24,7 @@ I det här idle-spelet ökar resursmängden med `perSecond` per sekund, även n�
 
 Varje sparfil upptar 17 byte. Skriptet packar själv uppgifterna, så de enda filoperationerna är ett anrop till `FileStorage.WriteFile(saveFileName, w.Span)` vid sparning och ett till `FileStorage.ReadFile` vid inläsning.
 
-## Framsteg under spelarens frånvaro
+## Framsteg under spelarens frånvaro [#offline-progress]
 
 Både resursmängden och tidpunkten för den senaste uppdateringen behövs, så skriptet sparar `(resources, lastTickUnixMs)` tillsammans. Vid inläsning utför skriptet följande steg.
 
@@ -35,7 +35,7 @@ Både resursmängden och tidpunkten för den senaste uppdateringen behövs, så 
 
 Därefter behöver `Update`-loopen bara hantera framstegen medan spelaren är i världen. Resurserna räknas upp i realtid sedan den senaste uppdateringen.
 
-## Råd och vanliga misstag
+## Råd och vanliga misstag [#tips-and-common-mistakes]
 
 Den aktuella tiden hämtas med `DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()`, som ger faktisk UTC-tid i skript. `Time.time` är olämplig här eftersom den räknar tiden sedan spelet startade och inte tar hänsyn till spelarens frånvaro.
 
@@ -45,17 +45,17 @@ Låt den första byten i sparfilen ange formatversionen så att gamla sparfiler 
 
 Kontrollera `StorageReady()` före varje filåtkomst. Metoden kontrollerar både `FileStorageApiAllowed` och `FileStorageReadRawFiles` så att spelet fortfarande fungerar i en ny värld eller om spelaren nekar behörighet. Hantera även att sparfilen kan saknas. Kontrollera `FileExists` och börja med ett nytt tillstånd första gången spelaren kör spelet, eftersom `ReadFile` i den aktuella spelbuilden kastar ett undantag om filen saknas i stället för att returnera en tom `CVRFile`. Behörighet begärs när någon av flaggorna saknas, eftersom båda krävs för att skapa sparfilen i den aktuella spelbuilden (se [Fillagring](../../file-storage.md#differences-in-the-current-game-build)).
 
-## Testning
+## Testning [#test-it]
 
 1. Använd Build & Test i CCK:s byggverktyg. Godkänn behörighetsförfrågan med File Storage och Read User Files aktiverade och kontrollera att resursmängden ökar.
 2. Tryck på Spara, lämna världen, vänta en minut och återvänd. Resursmängden inkluderar nu ökningen under frånvaron.
 3. Tryck på Återställ för att ta bort sparfilen. Ta bort världens `WasmPermissions.json` enligt [05: Anteckningsblock med fillagring](../05-file-storage-notepad.md#where-the-note-is-saved) för att visa behörighetsförfrågan igen.
 
-## Skriptvalideraren
+## Skriptvalideraren [#validator]
 
 Klistra in `Idle.cs` i [skriptvalideraren](../../validator.mdx) med kontexten **World**. Med **Avatar** eller **Prop** markerar valideraren att `FileStorage` och `WorldPermissions` bara fungerar i världar.
 
-## Utökningar
+## Utökningar [#extending-it]
 
 | Utökning | Tillvägagångssätt |
 | --- | --- |
@@ -64,7 +64,7 @@ Klistra in `Idle.cs` i [skriptvalideraren](../../validator.mdx) med kontexten **
 | Uppgraderingar som multiplicerar `perSecond` | Lagra de köpta nivåerna i en `int[]` och beräkna ökningstakten på nytt vid inläsning. |
 | Topplista | Sänd ut `resources` då och då med `Networking.SendMessage` och märk varje post med avsändarens namn från `GetUsername()`. |
 
-## Fullständig källkod
+## Fullständig källkod [#full-source]
 
 Källkoden finns också att ladda ned som [/assets/examples/world/Idle.cs](/assets/examples/world/Idle.cs).
 
@@ -211,6 +211,6 @@ public partial class Idle : WasmBehaviour
 }
 ```
 
-## Vidare läsning
+## Vidare läsning [#related]
 
 [Fillagring](../../file-storage.md) beskriver API:t för sparning, [Världsbehörigheter](../../world-permissions.md) går igenom behörighetsförfrågan och [BufferReader och BufferWriter](../../api/buffer-reader-writer.md) visar hur binärdata packas.

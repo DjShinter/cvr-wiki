@@ -9,7 +9,7 @@ CVR Camera Helper を使うと、カメラの描画に置換シェーダーを�
 
 <Badge text="許可対象：アバター、プロップ、ワールド" variant="success" />
 
-## フィールド
+## フィールド [#fields]
 
 | 名前 | 型 | 既定値 | 説明 |
 |------------------------|----------------|---------|-------------|
@@ -18,13 +18,13 @@ CVR Camera Helper を使うと、カメラの描画に置換シェーダーを�
 | `replacementShaders` | `List<Shader>` | 空 | `selectedShader` で選択できるシェーダーです。 |
 | `selectedShader` | `int` | `-1` | `replacementShaders` 内のインデックスです。`-1` にするとカメラ本来のシェーダーに戻ります。 |
 
-## メソッド
+## メソッド [#methods]
 
 | 名前 | 説明 |
 |-------------------------------------------|-------------|
 | `TakeScreenshot()` | ゲーム標準のカメラと同じ方法で、カメラの描画結果を画像として保存し、HUD に「Taking screenshot」と表示します。 |
 
-## 動作
+## 動作 [#behaviour]
 
 `TakeScreenshot()` は UnityEvent から呼び出せます。同じゲームオブジェクトの Animator が再生するクリップから、関数名を `TakeScreenshot` にしたアニメーションイベントでも呼び出せます。スクリプティング対応ビルドでは、同じコンテンツ内の Lua スクリプトからも呼び出せます。撮影には、`cam` が割り当て済みで `targetTexture` が設定されていること、前回の撮影から 1 秒以上経過していること、同じゲームオブジェクトかその親にある [CVR Pickup Object](cvr-pickup-object) をローカルプレイヤーが手に持っていることが必要です（CVR Camera Helper がこのコンポーネントを検索するのは動作開始時の 1 回だけです）。
 
@@ -38,6 +38,6 @@ CVR Camera Helper を使うと、カメラの描画に置換シェーダーを�
 
 テクスチャに描画するほかのカメラと同じく、このコンポーネントのカメラには、ゲームオブジェクトのアクティブ状態を切り替えた際にカメラが無効のままになるのを防ぐ処理が適用されます。詳細は[コンテンツフィルタリング](/cck/content-filtering#cameras-that-render-to-a-texture)で確認できます。
 
-## 関連ページ
+## 関連ページ [#related]
 
 [CVR Mirror](cvr-mirror)、[CVR Skybox Manipulator](cvr-skybox-manipulator)、[CVR Pickup Object](cvr-pickup-object) も参照できます。

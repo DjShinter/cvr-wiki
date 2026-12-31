@@ -12,7 +12,7 @@ Deze sectie gaat uit van CCK 4.0.3-Preview.2-WASM (WASM-module 0.0.86) en public
 
 > Status: WASM-content werkt al op public-scripting, de branch die de stabiele release volgt, en op public-nightly. De WASM-CCK waarmee deze content wordt gebouwd, bevindt zich nog in een besloten testfase. De bedoeling is dat WASM Lua als scriptomgeving van CVR vervangt. Zowel de API als de toolchain veranderen nog tussen CCK-releases.
 
-## Scripts voor werelden, props en avatars
+## Scripts voor werelden, props en avatars [#world-prop-and-avatar-scripts]
 
 | | Wereld | Prop | Avatar |
 | --- | --- | --- | --- |
@@ -30,7 +30,7 @@ Een prop- of avatarscript met een aanroep die alleen voor werelden beschikbaar i
 
 Begin bij de [Handleiding voor propscripts](/wasm/prop-scripting/) voor het schrijven van een propscript. Deze handleiding behandelt de beschikbare aanroepen, het richten en uitvoeren van raycasts vanuit het perspectief van de speler, het uitlezen van muisklikken en aanroepen die zonder melding niets doen.
 
-## Voorbereiding op scriptontwikkeling
+## Voorbereiding op scriptontwikkeling [#before-you-write-code]
 
 Een API-element van Unity kan op twee manieren onbeschikbaar zijn. Als het in de CCK-module ontbreekt, mislukt de build, meestal met `CS1061`, `CS0117`, `CS0103` of `CS0246`. Als een API-element wel compileert maar niet werkt voor het betreffende contenttype, bijvoorbeeld een aanroep voor werelden vanuit een prop, mislukt de aanroep zonder melding. De retourwaarde is dan `0`, `false`, een nulvector, `null` of een objectreferentie die geen `null` is maar al bij het eerste gebruik niet werkt. In geen van die gevallen verschijnt een foutmelding in het logbestand. Controleer vóór gebruik elk API-element op de bijbehorende pagina in het [typenoverzicht](/wasm/api/types/) of bij [Beschikbare bindings](/wasm/api/bindings-surface/). De tabel behandelt de vragen waarbij makers en AI-assistenten het vaakst de fout ingaan.
 
@@ -51,17 +51,17 @@ Een API-element van Unity kan op twee manieren onbeschikbaar zijn. Als het in de
 | Kan een wereld bestanden opslaan? | Ja, via `FileStorage` zodra de speler `FileStorageApiAllowed` verleent. In de huidige build is voor het aanmaken van bestanden ook `FileStorageReadRawFiles` nodig. De testmodus in de editor gebruikt nieuwere opslagcode, waardoor het probleem daar uitblijft. Zie [Bestandsopslag](/wasm/file-storage/#differences-in-the-current-game-build). |
 | Ontvangen spelers die later aansluiten ook eerdere netwerkberichten? | Nee. Vraag in `Start` de actuele toestand op bij de client die de toestand bepaalt. Zie [Netwerkcommunicatie](/wasm/networking/). |
 
-## Pagina's als platte tekst
+## Pagina's als platte tekst [#reading-these-pages-as-plain-text]
 
 De Markdown-versie van elke pagina staat op hetzelfde adres met `.md` erachter, bijvoorbeeld https://cvr.wiki/wasm/events.md of https://cvr.wiki/wasm/prop-scripting.md. Een aanvraag op het gewone adres met `Accept: text/markdown` levert dezelfde versie op. https://cvr.wiki/llms.txt bevat een overzicht van alle pagina's. Op https://cvr.wiki/wasm/llms-full.txt en https://cvr.wiki/wasm/api/llms-full.txt staat telkens een volledige sectie in één bestand. Deze versies zijn handig als een tool alleen een samenvatting van de weergegeven pagina teruggeeft of de codeblokken weglaat.
 
-## Opbouw van de WASM-documentatie
+## Opbouw van de WASM-documentatie [#how-this-section-is-organized]
 
-### Eerste stappen
+### Eerste stappen [#start-here]
 
 Met [Eerste stappen](/wasm/quickstart/) draait binnen enkele minuten een "Hello, world!"-script. Raadpleeg voor hulp van een AI-tool [Scriptontwikkeling met AI](/wasm/ai-assisted-authoring/) en gebruik de [Promptbouwer](/wasm/prompt-builder/).
 
-### Begrippen
+### Begrippen [#concepts]
 
 | Pagina | Onderwerpen |
 | --- | --- |
@@ -78,19 +78,19 @@ Met [Eerste stappen](/wasm/quickstart/) draait binnen enkele minuten een "Hello,
 
 Raadpleeg bij problemen [Problemen en oplossingen](/wasm/troubleshooting/), [Compileerfouten en foutopsporing](/wasm/errors-and-debugging/) en de [Scriptvalidator](/wasm/validator/). Voor makers met ervaring in VRChat is er [Van UdonSharp naar WASM](/wasm/udonsharp-mapping/).
 
-### Buildproces
+### Buildproces [#build]
 
 [Buildproces](/wasm/build-pipeline/) beschrijft wat er gebeurt bij Build & Test en Build & Upload, wat de eerste build installeert, hoe buildfouten te lezen zijn en welke instellingen de projectdescriptor bevat.
 
-### Invoer en uitvoer
+### Invoer en uitvoer [#io]
 
 [Netwerkcommunicatie](/wasm/networking/) behandelt `SendType`, het bundelen van berichten, budgetten en probes. [Bestandsopslag](/wasm/file-storage/) beschrijft de bestanden per wereld en de bijbehorende opslagquota.
 
-### Prestaties
+### Prestaties [#performance]
 
 [Prestaties](/wasm/performance/) beschrijft wat aanroepen naar het spel kosten, hoe caching en bundeling helpen en hoe het aantal geheugentoewijzingen beperkt kan blijven.
 
-### API-naslag
+### API-naslag [#api-reference]
 
 Begin bij het [API-overzicht](/wasm/api/).
 
@@ -102,6 +102,6 @@ Begin bij het [API-overzicht](/wasm/api/).
 | [Beschikbare UnityEngine-API](/wasm/api/unity-surface/) | Welke API-elementen van Unity een binding hebben en welke alleen in werelden beschikbaar zijn. |
 | [Niet beschikbaar](/wasm/api/not-exposed/) | Functies die de sandbox niet biedt en de beschikbare alternatieven. |
 
-### Voorbeelden
+### Voorbeelden [#examples]
 
 [Voorbeelden](/wasm/examples/) bevat voorbeelden per contenttype voor [avatars](/wasm/examples/avatar/), [props](/wasm/examples/prop/) en [werelden](/wasm/examples/world/), plus [UdonSharp-ports](/wasm/examples/ports/). Scripts van andere makers staan bij [Voorbeelden uit de community](/wasm/community-examples/).

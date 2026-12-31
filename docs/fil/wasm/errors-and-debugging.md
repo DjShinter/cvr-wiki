@@ -8,7 +8,7 @@ sourceHash: "a4d470851bbd"
 
 Sa tatlong yugto maaaring magkaproblema ang WASM script. Iniuulat ng validator ng cvr.wiki ang mga ID ng C# compiler (`CS` at `WASM`) at mga ID ng ChilloutVR (`CVR`). Ipinapakita ng Unity Console ang problema habang bina-build ng CCK ang module, at itinatala sa `Player.log` ng laro ang mga nangyayari sa runtime. Ayusin muna ang lahat ng error sa validator, pagkatapos ay suriin sa Unity Console ang mga nabigong build. Kung nako-compile ang script pero hindi gumagana, kunin ang `Player.log` bago muling buksan ang laro.
 
-## Mga pinagmumulan ng error
+## Mga pinagmumulan ng error [#where-errors-come-from]
 
 Dumaraan ang isang script sa tatlong pagsusuri bago at habang tumatakbo ito sa laro. Magkakaiba ang lugar kung saan iniuulat ang mga problema sa bawat yugto.
 
@@ -20,7 +20,7 @@ Dumaraan ang isang script sa tatlong pagsusuri bago at habang tumatakbo ito sa l
 
 Suriin ang mga ito ayon sa pagkakasunod-sunod. Kapag nag-ulat ang validator ng error na `CS` o `WASM`, mabibigo rin ang CCK build dahil pareho ang proseso ng pag-compile (maliban kung may script na kailangan ng ibang script pero hindi isinama, tingnan ang `CS0246` sa ibaba). Mas mahigpit ang mga pagsusuri ng `CVR` kaysa sa build. Nako-compile ang tawag na para lamang sa world kapag sinuri bilang prop, pero walang epekto ito. Naglalabas naman ng `CVR0003` para sa `System.IO.Path` kahit matagumpay ang build. Posibleng walang epekto sa runtime ang isang script na matagumpay na na-build, kaya sa log ng laro na lamang makapaghahanap ng sanhi kung walang problema sa unang dalawang yugto.
 
-## Mga pagsusuri ng ChilloutVR (mga CVR ID)
+## Mga pagsusuri ng ChilloutVR (mga CVR ID) [#chilloutvr-checks-cvr-ids]
 
 Iniuulat ng validator ang mga ID na ito na may `source: "cvr"`, at hindi nagbabago ang kahulugan ng bawat ID. Sa auto mode, ang unang nakalistang antas ang ginagamit sa bawat pagsusuri. Kapag pumili ng uri ng content (`world`, `prop` o `avatar`), itinataas sa ikalawang antas ang mga pagsusuri para sa uri ng content (`CVR0101` hanggang `CVR0104`).
 
@@ -54,7 +54,7 @@ Iniuulat ng validator ang mga ID na ito na may `source: "cvr"`, at hindi nagbaba
 
 Nagiging false ang `success` ng response kapag may kahit isang diagnostic mula sa alinmang source na may antas na error. Paisa-isang file ang binabasa sa mga pagsusuri ng CVR, kaya maaaring lumabas ang `CVR0014` o `CVR0015` para sa type na nakadeklara sa ibang script kung hindi ipinadala nang magkakasama ang lahat ng file sa `files`.
 
-## Mga error ng C# compiler
+## Mga error ng C# compiler [#c-compiler-errors]
 
 Ang mga diagnostic na `roslyn` ay mula sa pag-compile ng script gamit ang CCK WASM module, kaya pareho ang mga ito sa mga error na ipinapakita ng Unity habang nagbi-build ang CCK. Narito ang mga error na pinakamadalas makita ng mga creator, kasama ang aktuwal na mensahe mula sa validator at ang sanhi ng bawat isa sa ChilloutVR.
 
@@ -73,7 +73,7 @@ Ang mga diagnostic na `roslyn` ay mula sa pag-compile ng script gamit ang CCK WA
 
 Hindi nakapipigil sa build ang mga warning gaya ng `CS0169` (may field na hindi kailanman ginagamit). `WASM0001` lamang ang ID na itinakda ng source generator sa CCK WASM module 0.0.86.
 
-## Mga error sa pag-build sa Unity
+## Mga error sa pag-build sa Unity [#build-errors-in-unity]
 
 Kapag nagbi-build o nag-a-upload ng content, kinokolekta ng CCK ang mga script, ini-install ang toolchain kung kailangan at pinapatakbo ang `dotnet publish`. Nasa [Pag-build](build-pipeline.md) ang mga hakbang at paglalarawan ng nabuong project. Nakatuon ang seksiyong ito sa mga mensaheng makikita kapag may problema.
 
@@ -99,11 +99,11 @@ Sa build, nagtatala rin ang CCK ng isang linyang `[RewireUnityEvents]` para sa b
 
 Sa test mode ng CCK, tumatakbo ang module sa loob ng editor at lumalabas sa Unity Console ang output ng `Debug.Log` nito. Sapat ito para sa mabilisang pagsusuri, pero kumpirmahin din sa laro dahil iba roon ang paghawak sa ownership at pagsusuri ng access, lalo na sa mga avatar script (ipinaliliwanag ang dahilan sa [Mga Pahintulot at Pagkontrol sa Access](permissions.md)). Mas bagong code rin ang ginagamit ng storage ng file sa editor kaysa sa laro ([Storage ng file](file-storage.md#differences-in-the-current-game-build)).
 
-## Pag-debug sa runtime ng laro
+## Pag-debug sa runtime ng laro [#runtime-debugging-in-the-game]
 
 Kapag nasa laro na ang content, napupunta sa log ng laro ng Unity ang lahat ng ulat ng laro at ng script. Nasa [Mga log ng laro](/logs/) ang pangkalahatang gabay sa log, habang nakatuon ang seksiyong ito sa mga tala mula sa mga WASM script.
 
-### Lokasyon ng log
+### Lokasyon ng log [#where-the-log-is]
 
 Isinusulat ng kasalukuyang build ng laro ang `Player.log` sa persistent data path ng Unity. Para sa ChilloutVR, ito ang folder na `ChilloutVR\ChilloutVR` sa ilalim ng `AppData\LocalLow`. Tinutukoy ito sa mga error message ng laro bilang `AppData\LocalLow\ChilloutVR\ChilloutVR\player.log`.
 
@@ -114,11 +114,11 @@ Isinusulat ng kasalukuyang build ng laro ang `Player.log` sa persistent data pat
 
 Gumagawa ang Unity ng bagong `Player.log` sa bawat pagbukas ng laro at pinapalitan ng `Player-prev.log` ang pangalan ng nauna, kaya kunin ang log bago mag-restart. Kung isang beses nang na-restart ang laro, nasa `Player-prev.log` ang session na nagkaproblema. Mawawala na ito sa ikalawang pag-restart.
 
-### Pagbubukas ng folder ng mga log
+### Pagbubukas ng folder ng mga log [#opening-the-logs-folder]
 
 May button para rito sa main menu. Buksan ang Settings, piliin ang kategoryang Support at pindutin ang "Open Logs Folder". Sa Windows, bubukas ang Explorer na napili na ang `Player.log`. Sa Proton, ang sariling Explorer ng Wine ang pinapatakbo ng button at maaaring hindi nito mabuksan ang file manager ng desktop, kaya mas madaling puntahan nang direkta ang folder sa itaas.
 
-### Anyo ng log
+### Anyo ng log [#what-the-log-looks-like]
 
 May timestamp at pangalan ng method na nag-ulat sa mga linyang mula sa sariling logger ng laro, gaya ng `2026-12-08 21:44:10 (WasmScriptingBridge.Initialize:36 | Info) Scene loaded, setting up Wasm scripting for all objects.` Walang timestamp ang mga linyang mula sa class na `Debug` ng Unity at madalas na may ilang kasunod na linya ng stack trace.
 
@@ -126,7 +126,7 @@ May binding sa bawat uri ng content ang `Debug.Log`, `Debug.LogWarning` at `Debu
 
 Kapag tinanggihan ng laro ang isang tawag o nabigo ito, nagtatala ang laro ng linyang `threw ... dispatching to the wasm module to handle.` at ipinapasa ang exception sa script. Ipinapakita sa [Mga exception sa script](#exceptions-in-your-script) ang anyo nito at kung paano ito i-catch.
 
-### Mga exception sa script
+### Mga exception sa script [#exceptions-in-your-script]
 
 Kapag tinanggihan ng laro ang isang tawag sa Unity o CVR o nabigo ang tawag, nagdaragdag ito sa log ng isang linya na tumutukoy sa tawag at sa type ng exception, kasunod ang mismong exception. Ang nakasaad ay ang internal na pangalan ng tawag sa laro. Ang `FileStorage_fn_FileExists_1` ay `FileStorage.FileExists`, at ang `Transform_set_position_1` ay ang setter ng `transform.position`.
 
@@ -176,7 +176,7 @@ Nakakatulong din ang Debug build kapag may exception na hindi na-catch. Tinutuko
 
 Kung walang code sa script na nag-catch sa exception, kino-catch ito ng runtime ng script sa dulo ng event at itinatala bilang error. Patuloy na tumatakbo ang content. Para sa mga event na tumatakbo sa bawat frame, maaaring higit sa isang behaviour ang maapektuhan. Tinatawag ang `Update` ng bawat naka-enable na behaviour (gayundin ang `LateUpdate`, `FixedUpdate` at mga kasunod na phase) nang magkakasunod sa iisang pass, sa pagkakasunod-sunod na hindi makokontrol ng creator (tingnan ang [Pagkakasunod ng pagpapatakbo](events.md#execution-order)). Kaya kapag naglabas ng exception ang isa, natatapos ang pass at hindi na natatawag sa frame na iyon ang mga behaviour na hindi pa nagkakaroon ng pagkakataong tumakbo. I-catch ang mga exception sa code na tumatakbo sa bawat frame at tumatawag sa mga API ng laro. May dalawang pagbubukod. Hindi awtomatikong kino-catch ang exception mula sa `OnWorldPermissionsChanged`, kaya humihinto ang event na iyon sa script na naglabas ng exception at `TrapException` ang lumalabas sa log sa halip na ang mismong exception (tingnan ang [Mga pahintulot sa world](world-permissions.md#when-your-script-learns-the-answer)). Humihinto naman ang buong module kapag may exception sa `OnAfterDeserialize`, constructor o field initializer (tingnan ang [Pagpapatakbo ng mga script](architecture.md#when-your-script-throws)).
 
-### Mga linyang hahanapin sa log
+### Mga linyang hahanapin sa log [#log-lines-to-search-for]
 
 | Hahanapin | Kahulugan | Solusyon |
 | --- | --- | --- |
@@ -203,7 +203,7 @@ Kung walang code sa script na nag-catch sa exception, kino-catch ito ng runtime 
 
 May mga problemang walang naiiwang tala sa log. Walang epekto ang tawag na para lamang sa world kapag ginamit sa prop o avatar. Itinatapon nang walang tala ang mensahe sa network na lampas sa 8113 byte o sa 256 KB na kapasidad ng queue. Hindi kailanman tinatawag ang target ng UnityEvent na walang `[ExternallyVisible]`, at hindi iniuulat kahit saan kapag binalewala ng manlalaro ang prompt para sa pahintulot. Sa mga kasong iyon, ang validator at mga sariling linyang may tag mula sa `Debug.Log` ng script lamang ang mapagkukunan ng impormasyon.
 
-## Mga tagubilin para sa mga AI assistant
+## Mga tagubilin para sa mga AI assistant [#for-ai-assistants]
 
 Sa tuwing sumusulat ang isang AI assistant ng mga ChilloutVR script para sa isang tao, sundin ang mga hakbang na ito.
 
@@ -238,6 +238,6 @@ Also tell me:
 
 Hindi nakikita ng validator ang scene, mga koneksiyon sa Inspector o ibang manlalaro, kaya hindi sapat na batayan ang matagumpay na pag-compile para sabihing gumagana ang script. Irekomenda lamang ang mga API na nahanap sa tool sa paghahanap sa Saklaw ng mga Binding o sa validator. Sa pagsagot sa taong humiling ng script, sipiin lamang ang mga linyang may kaugnayan sa problema sa halip na i-paste pabalik ang buong log.
 
-## Mga kaugnay na pahina
+## Mga kaugnay na pahina [#related]
 
 Nasa pahina ng [Validator ng Script](validator.mdx) ang editor at reperensiya ng API nito, at nakaayos ayon sa sintomas ang mga karaniwang problema sa [Pag-aayos ng problema](troubleshooting.md). Ipinaliliwanag sa [Pag-build](build-pipeline.md) ang proseso ng pag-build. Nasa [Mga limitasyon](limits.md), [Mga Pahintulot at Pagkontrol sa Access](permissions.md), [Lifecycle ng runtime](runtime-lifecycle.md) at [Networking](networking.md) ang mga patakaran sa runtime na nauugnay sa mga linya sa log, at nasa [Pagsulat ng Script sa Tulong ng AI](ai-assisted-authoring.md) ang gabay para sa mga AI tool.

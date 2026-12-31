@@ -11,7 +11,7 @@ May CVR Spawnable sa root ng bawat prop. Itinatakda nito ang taas ng prop sa pag
 
 Maaaring nakalilito ang badge sa itaas para sa isang component ng prop. Kapag nasa root ng prop, inilalarawan ng component ang content at palagi itong pinananatili. Mga karagdagang component na `CVRSpawnable` lamang ang saklaw ng allowlist. Pinapayagan ang mga ito sa mga world (bilang mga world spawnable) at inaalis sa iba pang content. Kapag idinagdag ang component, idinaragdag din ang [CVR Asset Info](cvr-asset-info) na may type na `Spawnable` kung wala pa nito.
 
-## Mga field
+## Mga field [#fields]
 
 | Pangalan | Uri | Default | Paglalarawan |
 |---|---|---|---|
@@ -23,7 +23,7 @@ Maaaring nakalilito ang badge sa itaas para sa isang component ng prop. Kapag na
 | `spawnableType` | `SpawnableType` | `StandaloneSpawnable` | Nakatago. `StandaloneSpawnable` (`0`) o `WorldSpawnable` (`1`) para sa prop na naka-bake sa world. |
 | `preGeneratedInstanceId` | `string` | walang laman | Nakatago. Nakapirming instance ID na ginagamit ng mga world spawnable. |
 
-## Budget sa pag-sync
+## Budget sa pag-sync [#sync-budget]
 
 Hanggang 40 ang kabuuang naka-sync na value na pinapayagan ng Inspector ng CCK. Katumbas ng 1 ang bawat sync value sa budget, at katumbas ng `precision / 4` ang bawat naka-sync na axis ng sub-sync, kaya 1 para sa `Full`, 0.5 para sa `Half` at 0.25 para sa `Quarter`. Nire-round up ang kabuuan para sa mga sub-sync at nawawala ang mga button sa pagdagdag kapag lumampas sa 39 ang kabuuang nagamit. Kaya mas maraming axis ang magkakasya sa parehong budget kung bababaan ang precision ng sub-sync.
 
@@ -31,7 +31,7 @@ Ipinapatupad ng laro ang parehong budget sa byte, na 160 byte bawat prop. Gumaga
 
 Kapag may higit sa 160 entry ang isang listahan, inaalis ang buong listahan sa pag-load ng prop, kasama ang mga entry na pasok sana sa limitasyon, at lalabas sa log ang `A spawnable carries <n> sync values, more than the 160 that can sync. All of them were dropped` (o ang katumbas para sa mga sub-sync). Hindi sini-sync ang sub-sync na may invalid na precision, at binabanggit sa log ang precision nito.
 
-## Mga sync value
+## Mga sync value [#sync-values]
 
 Ang bawat entry sa `syncValues` ay may type na `CVRSpawnableValue`.
 
@@ -60,7 +60,7 @@ Sa client lamang ng manlalarong nag-spawn ng prop kinukuwenta ang mga source ng 
 
 Nagbabago ang sync value sa client na gumawa ng pagbabago (mula sa trigger, interactable, Parameter Stream, source sa itaas o Lua script), at ipinapadala ang bagong value sa ibang manlalaro sa pamamagitan ng pag-sync ng prop. Habang binabago ng client ng ibang manlalaro ang parehong value, binabalewala ng lokal na client ang sarili nitong mga awtomatikong pagbabago sa value (mula sa mga trigger, Parameter Stream, mga source sa itaas, Lua at mga action ng interactable na hindi tumatakbo dahil sa sariling input ng lokal na manlalaro) at sinusunod ang mga pagbabago ng ibang client.
 
-## Mga sub-sync
+## Mga sub-sync [#sub-syncs]
 
 Ang bawat entry sa `subSyncs` ay may type na `CVRSpawnableSubSync`.
 
@@ -75,15 +75,15 @@ Kapag napili ang prop, iginuguhit ng gizmo ang hangganan ng bawat sub-sync na ma
 
 Palaging sini-sync ang posisyon at rotation ng root ng prop. Sini-sync lamang ng [CVR Pickup Object](cvr-pickup-object) o [CVR Attachment](cvr-attachment) kung sino ang may hawak dito kapag nasa root ito o nasa isang transform na kasama sa sub-sync.
 
-## Pag-load ng prop
+## Pag-load ng prop [#when-the-prop-loads]
 
 Nagdaragdag ang laro ng [CVR Shared Physics Controller](cvr-shared-physics-controller) kung wala pa nito, itinatakda ang bawat sync value sa `startValue` nito, hinahanap ang pickup sa root at ang mga attachment sa ilalim ng root, at saka inilalapat ang kasalukuyang state ng prop sa instance.
 
-## Pag-delete ng prop
+## Pag-delete ng prop [#deleting-the-prop]
 
 Dine-delete ang prop sa pamamagitan ng animation event na may function name na `DestroyProp` o `DestroyThis` sa Animator na nasa root ng prop. Sa client ng manlalarong nag-spawn nito, nade-delete ang prop para sa lahat. Sa client ng ibang manlalaro, sa kanila lamang ito naitatago. Hindi puwedeng i-delete sa ganitong paraan ang mga prop na bahagi ng world.
 
-## Pag-script
+## Pag-script [#scripting]
 
 Magagamit ng mga Lua script sa scripting build ang mga sumusunod na member.
 
@@ -101,6 +101,6 @@ Pinananatili lamang ang `isPhysicsSynced` at `SyncType` upang gumana pa rin ang 
 
 Walang class para sa CVR Spawnable ang WASM, kaya hindi direktang mabasa o maitakda ng script ang mga sync value nito. Puwedeng basahin ng prop script ang sync value mula sa parameter ng Animator na pagsusulatan ng value gamit ang `Animator.GetFloat` (`GetBool` o `GetInteger` para sa mga type na iyon ng parameter). Dine-delete ng `Prop.GetCurrentProp().Destroy()` ang prop ayon sa parehong mga patakaran ng `Delete()`. Sa prop script, tanging ang kopya ng manlalarong nag-spawn ang puwedeng tumawag dito. Sa lahat ng ibang kopya, naglalabas ng exception ang call at binabanggit sa log ng laro ang `WasmAccessDeniedException` (tingnan ang [CVR API](/wasm/api/cvr-bindings#prop)). Ipadala ang state na tinukoy ng script gamit ang `Networking.SendMessage` (tingnan ang [Pag-script sa prop](/wasm/prop-scripting#syncing-state-and-late-joiners)).
 
-## Mga kaugnay na pahina
+## Mga kaugnay na pahina [#related]
 
 Tingnan ang [CVR Asset Info](cvr-asset-info), [CVR Spawnable Trigger](cvr-spawnable-trigger), [CVR Pickup Object](cvr-pickup-object) at [Spawnable Pickup Marker](spawnable-pickup-marker).

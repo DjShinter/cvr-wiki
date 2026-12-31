@@ -10,7 +10,7 @@ Esses três módulos dão acesso à maior parte das operações que um script re
 
 Apenas parte dos membros de cada tipo do Unity está disponível. As tabelas indicam os membros mais usados pelos scripts, sem enumerar todas as sobrecargas. O uso de um membro indisponível gera um erro. Como o jogo usa o Unity 6, Lua oferece os nomes dessa versão, como `Rigidbody.linearVelocity`, `linearDamping` e `angularDamping` (os antigos `velocity`, `drag` e `angularDrag` continuam funcionando como aliases), além de membros mais recentes, como `GetEntityId` e `Time.timeAsRational`. O [Catálogo de bindings](./bindings) explica o funcionamento dos valores, operadores e construtores, e [Contexto e permissões](./context-and-permissions) descreve as regras de acesso.
 
-## `UnityEngine`
+## `UnityEngine` [#unityengine]
 
 ```lua
 UnityEngine = require("UnityEngine")
@@ -18,7 +18,7 @@ UnityEngine = require("UnityEngine")
 
 Este é o maior módulo, por isso cada linha resume um tipo sem listar todos os membros. Quatro tipos são exclusivos de scripts de mundo: `Mesh`, `MeshFilter`, `CharacterController` e `RenderSettings`. Qualquer uso desses tipos em um script de avatar ou prop gera um erro.
 
-### Estruturas básicas de matemática e geometria
+### Estruturas básicas de matemática e geometria [#core-math--geometry-structs]
 
 Esses tipos são passados por valor. A leitura retorna uma cópia. Para criar uma instância, chame o tipo, como em `UnityEngine.Vector3(x, y, z)`, ou use a função correspondente, como `UnityEngine.NewVector3(x, y, z)` e `UnityEngine.NewQuaternion(x, y, z, w)`.
 
@@ -49,7 +49,7 @@ Esses tipos são passados por valor. A leitura retorna uma cópia. Para criar um
 | `WheelHit` | Amostra do contato do collider da roda com o solo. |
 | `LayerMask` | Funções auxiliares para máscaras de bits das camadas. |
 
-### Funções auxiliares estáticas
+### Funções auxiliares estáticas [#static-helpers]
 
 O acesso ocorre pela instância única do módulo, por exemplo, `UnityEngine.Mathf.Sin(x)`.
 
@@ -66,7 +66,7 @@ O acesso ocorre pela instância única do módulo, por exemplo, `UnityEngine.Mat
 | `RenderSettings` | Exclusivo de scripts de mundo. `skybox`, iluminação ambiente (`ambientLight`, `ambientMode` e relacionados), neblina (`fog`, `fogColor`, `fogDensity` e relacionados). |
 | `Compass` | Bússola de dispositivos móveis. Está disponível, mas pode não ter efeito no modo desktop. |
 
-### Hierarquia de GameObjects, componentes e transforms
+### Hierarquia de GameObjects, componentes e transforms [#gameobject-tree-components-transforms]
 
 | Tipo | Membros (resumo) |
 | --- | --- |
@@ -76,7 +76,7 @@ O acesso ocorre pela instância única do módulo, por exemplo, `UnityEngine.Mat
 | `RectTransform` | Acrescenta `anchoredPosition`, `anchoredPosition3D`, `sizeDelta`, `pivot`, `anchorMin`, `anchorMax`, `offsetMin` e `offsetMax`. |
 | `Component`, `Behaviour`, `MonoBehaviour`, `ScriptableObject`, `StateMachineBehaviour`, `TrackedReference` | Membros das classes base, principalmente `gameObject`, `transform`, `enabled` e comparação de igualdade. |
 
-### Renderização e malhas
+### Renderização e malhas [#rendering--mesh]
 
 | Tipo | Observações |
 | --- | --- |
@@ -93,7 +93,7 @@ O acesso ocorre pela instância única do módulo, por exemplo, `UnityEngine.Mat
 | `Gradient` | `colorKeys`, `alphaKeys`, `Evaluate`, `mode`. |
 | `ScriptableCullingParameters` | Estrutura de parâmetros do pipeline de descarte de objetos. |
 
-### Animação
+### Animação [#animation]
 
 | Tipo | Observações |
 | --- | --- |
@@ -110,7 +110,7 @@ O acesso ocorre pela instância única do módulo, por exemplo, `UnityEngine.Mat
 
 O módulo também expõe as estruturas `AnimatorClipInfo`, `AnimatorStateInfo` e `AnimatorTransitionInfo`. Esses são os tipos por valor retornados pelas consultas ao Animator.
 
-### Física
+### Física [#physics]
 
 | Tipo | Observações |
 | --- | --- |
@@ -124,7 +124,7 @@ O módulo também expõe as estruturas `AnimatorClipInfo`, `AnimatorStateInfo` e
 | `PhysicsMaterial2D` | Material de física 2D. |
 | `PhysicsUpdateBehaviour2D` | Classe base dos effectors 2D. |
 
-### Física 2D
+### Física 2D [#physics-2d]
 
 | Tipo | Observações |
 | --- | --- |
@@ -132,7 +132,7 @@ O módulo também expõe as estruturas `AnimatorClipInfo`, `AnimatorStateInfo` e
 | `AreaEffector2D`, `BuoyancyEffector2D`, `Effector2D` | Effectors para campos de força 2D. |
 | `BoxCollider2D`, `CapsuleCollider2D`, `CircleCollider2D`, `CompositeCollider2D`, `Collider2D` | Colliders 2D, com `size`, `radius`, `edgeRadius` e consultas de contato. |
 
-### Áudio
+### Áudio [#audio]
 
 | Tipo | Observações |
 | --- | --- |
@@ -142,11 +142,11 @@ O módulo também expõe as estruturas `AnimatorClipInfo`, `AnimatorStateInfo` e
 | `AudioReverbZone` | Predefinição de reverberação da zona. |
 | `AudioBehaviour` | Classe base. |
 
-### Partículas
+### Partículas [#particles]
 
 `ParticleSystem` inclui os seguintes tipos de módulos: `Burst`, `ColliderData`, `CollisionModule`, `ColorBySpeedModule`, `ColorOverLifetimeModule`, `CustomDataModule`, `EmissionModule`, `EmitParams`, `ExternalForcesModule`, `ForceOverLifetimeModule`, `InheritVelocityModule`, `LifetimeByEmitterSpeedModule`, `LightsModule`, `LimitVelocityOverLifetimeModule`, `SubEmittersModule`, `MinMaxGradient`, `NoiseModule`, `Particle`, `PlaybackState`, `RotationBySpeedModule`, `RotationOverLifetimeModule`, `ShapeModule`, `SizeBySpeedModule`, `SizeOverLifetimeModule`, `TextureSheetAnimationModule`, `TrailModule`, `Trails`, `VelocityOverLifetimeModule`. Cada tipo corresponde ao módulo de mesmo nome no Unity e expõe as opções de ativação e as curvas correspondentes.
 
-### Outros tipos de cena e assets
+### Outros tipos de cena e assets [#misc--scene--assets]
 
 | Tipo | Observações |
 | --- | --- |
@@ -154,7 +154,7 @@ O módulo também expõe as estruturas `AnimatorClipInfo`, `AnimatorStateInfo` e
 | `TextMesh` | Texto 3D legado, com `text`, `font`, `fontSize`, `color` e `alignment`. |
 | `BillboardAsset` | Billboard de árvore ou impostor. |
 
-## `UnityEngine.AI`
+## `UnityEngine.AI` [#unityengineai]
 
 ```lua
 UnityEngineAI = require("UnityEngine.AI")
@@ -167,7 +167,7 @@ UnityEngineAI = require("UnityEngine.AI")
 | `NavMeshData` | Asset da malha de navegação gerada. |
 | `NavMeshHit` | Estrutura retornada por `SamplePosition` ou `Raycast`, com `position`, `normal`, `distance`, `mask` e `hit`. |
 
-## `UnityEngine.UI`
+## `UnityEngine.UI` [#unityengineui]
 
 ```lua
 UI = require("UnityEngine.UI")

@@ -7,7 +7,7 @@ sourceHash: "2d783b45639c"
 
 Pierwszy skrypt powstanie na propie w kształcie sześcianu, który po przywołaniu wypisze komunikat „Hello, world!”. W tym celu wystarczy dodać do sześcianu komponent `CVR Lua ClientBehaviour`, przypisać mu nowy zasób CVR Lua Script z wywołaniem `print("Hello, world!")` w `Start()`, przesłać sześcian jako prop i odczytać komunikat w grze. Przykład objaśnia też podstawowe pojęcia Lua.
 
-## Przygotowanie sześcianu
+## Przygotowanie sześcianu [#set-up-the-cube]
 
 1. W edytorze Unity utwórz sześcian, wybierając *GameObject* > *3D Object* > *Cube*.
 2. Zaznacz sześcian, kliknij *Add Component* i dodaj *CVR Spawnable*. Dzięki temu sześcian stanie się propem.
@@ -15,14 +15,14 @@ Pierwszy skrypt powstanie na propie w kształcie sześcianu, który po przywoła
 
 Komponent ma dwie sekcje. Lua Script zawiera domyślnie włączony przełącznik „Run only for Prop's Spawner”, dzięki któremu skrypt działa wyłącznie u gracza, który przywołał prop. W tej sekcji znajduje się również pole Script Asset i podgląd treści skryptu. W sekcji Bound Objects wskazuje się pozostałe obiekty potrzebne skryptowi. Ten skrypt ich nie potrzebuje.
 
-## Tworzenie skryptu
+## Tworzenie skryptu [#create-the-script]
 
 1. Utwórz folder na skrypty, na przykład `Lua/Hello World`. Folder jest opcjonalny, ale pomaga zachować porządek w projekcie.
 2. Kliknij folder prawym przyciskiem myszy i wybierz *Create* > *CVR Lua Script*.
 3. Nadaj plikowi nazwę `helloworld.lua` i przeciągnij go do pola Script Asset komponentu.
 4. Otwórz w VSCode folder projektu (folder nadrzędny wobec `Assets`), a następnie plik `helloworld.lua`. Jeśli VSCode wymaga jeszcze konfiguracji, przejdź do poradnika [Pierwsze kroki z Lua](/lua/getting-started/).
 
-## Zawartość szablonu
+## Zawartość szablonu [#what-the-template-contains]
 
 ```lua
 -- Start is called before the first frame update
@@ -44,7 +44,7 @@ Dwa łączniki (`--`) rozpoczynają *komentarz*. Interpreter go pomija, więc ko
 
 `Start` i `Update` to *zdarzenia*, czyli funkcje o specjalnych nazwach, które gra wywołuje automatycznie. Podobnie jak `MonoBehaviour` w Unity, skrypt zaczyna działać po wczytaniu avatara, propa lub obiektu świata i istnieje aż do zniszczenia tego obiektu. Gra wywołuje `Start()` raz, przy uruchomieniu skryptu, a następnie `Update()` w każdej klatce, gdy komponent jest włączony. Pełny wykaz funkcji wywoływanych przez grę zawiera strona [Zdarzenia](/lua/api/events/).
 
-## Wypisywanie komunikatu
+## Wypisywanie komunikatu [#print-the-message]
 
 Dodaj wywołanie `print` wewnątrz `Start()` i usuń pustą funkcję `Update()`, ponieważ ten skrypt jej nie potrzebuje.
 
@@ -63,7 +63,7 @@ Argumenty są *pozycyjne*. Pierwsza przekazana wartość trafia do pierwszego pa
 
 Zapisz plik i wróć do Unity. Nowy wiersz w podglądzie skryptu w komponencie potwierdza, że Unity wczytało zmianę.
 
-## Przesyłanie i testowanie propa
+## Przesyłanie i testowanie propa [#upload-and-test]
 
 1. Upewnij się, że w Steam wybrana jest gałąź public-scripting lub public-nightly. Domyślna gałąź nie uruchamia skryptów.
 2. Prześlij sześcian jako prop za pomocą CCK.
@@ -80,6 +80,6 @@ Lokalizację pliku `Player.log` podaje strona [Logi gry](/logs/).
 
 Gdy przełącznik „Run only for Prop's Spawner” jest włączony, skrypt działa wyłącznie na kliencie gracza, który przywołał prop. Znajomy widzący sześcian nie uruchamia skryptu, więc w jego logu nic się nie pojawia. Po wyłączeniu przełącznika każdy gracz, którego filtr zawartości zezwala na skrypty na propach przywołanych przez właściciela tego propa, uruchamia własną kopię skryptu i otrzymuje komunikat. Domyślnie dotyczy to tylko znajomych gracza przywołującego prop, ponieważ filtr Scripts dla propów blokuje skrypty na propach osób spoza listy znajomych.
 
-## Dlaczego komunikat się nie pojawia?
+## Dlaczego komunikat się nie pojawia? [#if-nothing-shows-up]
 
 Sprawdź, czy pole Script Asset komponentu jest uzupełnione, czy podgląd zawiera właściwy kod i czy gra działa na gałęzi obsługującej skrypty. Następnie poszukaj w konsoli Lua wpisu zaczynającego się od `Syntax Error:` (w `Player.log` ten sam tekst znajduje się po prefiksie `[Lua] ...:`). Oznacza on, że analiza składni skryptu zakończyła się błędem i żaden jego fragment się nie wykonał. Wpis zaczynający się od `Script Runtime Exception (Deferred):` oznacza, że składnia była poprawna, ale podczas obsługi zdarzenia, na przykład `Start`, wystąpił błąd, choćby wskutek literówki w nazwie wywoływanej funkcji, takiej jak `prnt`. Komunikat podaje ścieżkę skryptu i numer wiersza. Skrypt pozostaje zatrzymany do ponownego przywołania propa. Skrypty na własnych propach przechodzą przez filtr zawartości, chyba że filtr Scripts dla propów blokuje je u wszystkich graczy.

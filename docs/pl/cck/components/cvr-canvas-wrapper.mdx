@@ -9,13 +9,13 @@ Dodaj CVR Canvas Wrapper na obiekcie z komponentem `Canvas`, aby określić zasi
 
 <Badge text="Dozwolone w propach i światach" variant="success" />
 
-## Pola
+## Pola [#fields]
 
 | Nazwa | Typ | Wartość domyślna | Opis |
 |-----------------------|---------|---------|-------------|
 | `interactionDistance` | `float` | `100` | Maksymalna odległość interakcji w metrach, mierzona od początku wskaźnika gracza do punktu trafienia. CCK ogranicza ją do przedziału od `0` do `100`, a zasięg samego wskaźnika i tak nie przekracza 100 m. |
 
-## Wywołania ze zdarzeń Unity
+## Wywołania ze zdarzeń Unity [#unity-event-calls]
 
 Zdarzenia Unity mogą wywołać poniższą metodę. Nie mogą zmienić wartości `interactionDistance`, więc ustaw ją w panelu Inspector.
 
@@ -23,7 +23,7 @@ Zdarzenia Unity mogą wywołać poniższą metodę. Nie mogą zmienić wartości
 |---------------------------------|-------------|
 | `UpdateColliderForRenderMode()` | Włącza `BoxCollider` tylko wtedy, gdy obszar interfejsu działa w trybie World Space, i dopasowuje jego rozmiar do `RectTransform`. Wywołaj metodę po zmianie trybu renderowania lub rozmiaru obszaru interfejsu podczas gry. |
 
-## Działanie
+## Działanie [#behaviour]
 
 Komponent wymaga `Canvas` na tym samym obiekcie GameObject. Jeśli go brakuje, zapisuje w logu komunikat `CVRCanvasWrapper requires a Canvas component on the GameObject.` i usuwa się.
 
@@ -39,6 +39,6 @@ Wygenerowany kolider obejmuje tylko prostokąt interfejsu, więc elementy intera
 Aby zablokować interakcje graczy z obszarem interfejsu w układzie współrzędnych świata, dodaj ten komponent, wyłącz go i pozostaw obiekt Canvas bez własnego kolidera. Wyłączony CVR Canvas Wrapper się nie uruchomi, więc kolider nie powstanie, a wskaźnik będzie przenikał przez obszar interfejsu.
 :::
 
-## Powiązane komponenty
+## Powiązane komponenty [#related]
 
 Zobacz [CVR Input Field Keyboard Handler](cvr-input-field-keyboard-handler) i [CVR Interactable](cvr-interactable).

@@ -8,7 +8,7 @@ sourceHash: "83fdd653a7cc"
 
 `CVR.LocalPlayer.CharacterController` 可调整本地玩家的移动方式，用于实现低重力区域、弹跳台、加速、传送，以及调整游泳和飞行参数。这个静态类包含 138 个成员，始终作用于执行该行代码的客户端上的本地玩家。
 
-## 适用范围与作用对象
+## 适用范围与作用对象 [#where-it-works-and-whom-it-moves]
 
 所有读取方法（`Get*`、`Is*`、`Was*`、`Has*`，以及 `ConstrainVectorToPlane` 和 `ConstrainDirectionToPlane`）均适用于世界、道具和 avatar 脚本。所有修改方法（写入、施力、传送、`PauseGroundConstraint`、`Reset`）均适用于世界和道具脚本，在当前游戏版本中，avatar 脚本调用这些方法会抛出异常。
 
@@ -16,7 +16,7 @@ sourceHash: "83fdd653a7cc"
 
 玩家离开世界时，游戏会调用 `Reset()`，因此调整后的参数不会带入下一个世界。在当前世界内，这些参数会一直保留，直到脚本将其改回、调用 `Reset()` 或执行 `CVRWorld` 的写入方法（见下文）。与 Unity 中的其他参数一样，距离以米为单位，速度以米每秒为单位，时间以秒为单位。
 
-## 世界的移动设置
+## 世界的移动设置 [#the-worlds-movement-settings]
 
 世界的 `CVRWorld` 组件也会写入其中一些值（参见 [CVRWorld](/cck/components/cvr-world#advanced-settings-movement-and-gravity)）。启用 Advanced Settings 后，Base Movement Speed 设置行走、游泳和飞行速度，Jump Height 设置跳跃冲量，数值为高度乘以 36 后的平方根。默认高度为 1 时冲量为 6，高度为 2 时约为 8.5。未启用 Advanced Settings 时，组件会分别写入 2 和 6。世界加载时，以及 UnityEvent 每次调用 `ApplyMovementSettings` 或 `CVRWorld` 的写入方法（如 `SetBaseMovementSpeed`、`SetJumpHeight`、`SetGravity`）时，组件都会重新写入这四个值，覆盖脚本先前设置的值。
 
@@ -24,7 +24,7 @@ sourceHash: "83fdd653a7cc"
 
 这些速度均为基础速度。玩家冲刺时，行走和游泳速度会乘以世界的 Sprint Multiplier（默认为 2）。蹲下和趴下时则分别使用 Crouch 和 Prone 倍率（0.5 和 0.3），全身追踪模式除外。玩家横向移动或处于空中时，还会应用 Strafe 和 In-Air Movement 倍率。飞行速度会乘以 Fly Multiplier（默认为 5，在 VR 中，除非开启 VR Fast Flight，否则仅在按住跳跃键时生效），冲刺时再乘以 2.5。因此，在默认倍率下，调用 `SetMaxFlySpeed(10f)` 可让桌面模式玩家以 50 m/s 飞行，冲刺时可达 125 m/s。如果玩家在游戏设置中启用了 Scale Movement Speed with Avatar Scale，所有速度还会乘以限制在 0.05 到 1 之间的 `LocalPlayer.GetPlaySpaceScale()`，因此使用小体型 avatar 时移动较慢。
 
-## 碰撞体与接地状态
+## 碰撞体与接地状态 [#collider-and-ground]
 
 | 设置 | 读取 | 写入 | `Reset()` 设置的值 |
 | --- | --- | --- | --- |
@@ -57,7 +57,7 @@ sourceHash: "83fdd653a7cc"
 | `bool IsConstrainedToPlane()`, `Vector3 GetPlaneConstraintNormal()` | 当前平面约束的状态 |
 | `Vector3 ConstrainVectorToPlane(Vector3 vector)`, `Vector3 ConstrainDirectionToPlane(Vector3 direction)` | 将传入的向量投影到该平面上 |
 
-## 平台与物理对象
+## 平台与物理对象 [#platforms-and-physics-objects]
 
 | 设置 | 读取 | 写入 | `Reset()` 设置的值 |
 | --- | --- | --- | --- |
@@ -69,7 +69,7 @@ sourceHash: "83fdd653a7cc"
 
 `void IgnoreCollision(Collider collider, bool ignore)` 可让玩家穿过指定的碰撞体，或恢复与该碰撞体的碰撞。
 
-## 移动速度与摩擦
+## 移动速度与摩擦 [#speeds-and-friction]
 
 | 设置 | 读取 | 写入 | `Reset()` 设置的值 |
 | --- | --- | --- | --- |
@@ -98,7 +98,7 @@ sourceHash: "83fdd653a7cc"
 
 可通过 `float GetSpeed()`、`float GetForwardSpeed()`、`float GetSidewaysSpeed()` 和 `float GetFallingTime()` 读取当前移动状态。
 
-## 跳跃
+## 跳跃 [#jumping]
 
 | 设置 | 读取 | 写入 | `Reset()` 设置的值 |
 | --- | --- | --- | --- |
@@ -111,7 +111,7 @@ sourceHash: "83fdd653a7cc"
 
 `float GetJumpInputHoldTime()`、`float GetJumpForceTimeRemaining()` 和 `int GetJumpCurrentCount()` 返回当前跳跃的状态。调用 `SetJumpMaxCount(2)` 即可让玩家进行二段跳。
 
-## 施力与速度
+## 施力与速度 [#forces-and-velocity]
 
 ```csharp
 public static void ClearAccumulatedForces();
@@ -145,7 +145,7 @@ public partial class JumpPad : WasmBehaviour
 }
 ```
 
-## 位置、旋转与传送
+## 位置、旋转与传送 [#position-rotation-and-teleport]
 
 ```csharp
 public static void TeleportTo(Vector3 position, Quaternion rotation, bool interpolate, bool updateGround, bool preserveVelocity);
@@ -171,7 +171,7 @@ public static void SignalDiscontinuity();
 
 如果目标距世界原点超过 50,000 m，或目标坐标不是数值，`TeleportTo`、`MoveTo` 和 `OffsetBy` 会拒绝移动玩家，改为在日志中写入 `Attempted to teleport further than the maximum allowed bounds.` 或 `Attempted to move player further than the maximum allowed bounds.`。
 
-## 重力与移动锁定
+## 重力与移动锁定 [#gravity-and-immobilize]
 
 ```csharp
 public static bool HasOverrideGravity();
@@ -190,7 +190,7 @@ public static void Reset();
 
 `Reset()` 会写入上表所列的数值，清除重力覆盖和平面约束，并解除脚本共用的移动锁定。移动胶囊体和碰撞层保持原样。
 
-## 示例
+## 示例 [#example]
 
 这个低重力区域示例是挂在触发器碰撞体上的世界脚本。玩家进入区域时，脚本会在该玩家自己的客户端上修改跳跃参数和重力，离开区域时恢复相应设置：
 
@@ -228,6 +228,6 @@ public partial class LowGravityZone : WasmBehaviour
 
 使用 Build & Test 测试该区域。通过 Build & Test 运行世界时，本地测试实例中只有一名玩家。若要确认第二名玩家仅在自己进入区域时才会受到影响，需要上传世界，再通过第二个客户端加入同一实例。
 
-## 相关页面
+## 相关页面 [#related]
 
 [CVR API](cvr-bindings.md#localplayer)介绍 `LocalPlayer` 的其余接口，包括 `Respawn()`。[CVR 输入](cvr-input.md)介绍如何通过输入驱动移动，而无需直接操作控制器。[事件](../events.md)列出触发器事件。

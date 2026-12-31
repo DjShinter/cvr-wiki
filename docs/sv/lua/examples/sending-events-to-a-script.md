@@ -9,13 +9,13 @@ Ett skript kan anropa en funktion i ett annat skript genom att binda mottagarens
 
 I exemplet rapporterar en utlösarzon varje collider som kommer in i zonen till ett räknarskript, som returnerar antalet registrerade inträden. Båda skripten måste ingå i samma innehåll (avatar, prop eller värld), och exemplet är lättast att testa i en värld.
 
-## Konfiguration
+## Konfiguration [#setup]
 
 1. Skapa ett GameObject med namnet `Counter`, lägg till en `CVR Lua ClientBehaviour` och tilldela mottagarskriptet nedan.
 2. Skapa ett GameObject med namnet `Zone` med en `BoxCollider` där Is Trigger är aktiverat, lägg till en `CVR Lua ClientBehaviour` och tilldela avsändarskriptet nedan.
 3. Öppna skriptkomponenten för `Zone` och lägg till en post med namnet `OtherScript` under Bound Objects, dra in `Counter` och välj dess `CVRLuaClientBehaviour`-komponent med knappen C.
 
-## Mottagarskriptet
+## Mottagarskriptet [#receiving-script]
 
 ```lua
 local touches = 0
@@ -28,7 +28,7 @@ function RECEIVE_Touch(whoName)
 end
 ```
 
-## Avsändarskriptet
+## Avsändarskriptet [#sending-script]
 
 ```lua
 -- Load the Unity types that the trigger event passes in.
@@ -44,7 +44,7 @@ function OnTriggerEnter(other)
 end
 ```
 
-## Funktion
+## Funktion [#how-it-works]
 
 `CallGlobalFunction` kör mottagarens funktion direkt och returnerar resultatet, så `total` innehåller mottagarens räknarvärde. Bara globala funktioner kan anropas på det här sättet. `touches` är `local`, så avsändaren kan varken läsa eller ändra variabeln. På så sätt hålls skriptets tillstånd privat.
 
@@ -52,6 +52,6 @@ Om anropet inte kan utföras misslyckas det utan felmeddelande. Avsändaren får
 
 Båda skripten körs på samma klient och inga uppgifter skickas till andra spelare. Sidan [Lua Behaviour](../api/lua-behaviour) listar övriga medlemmar som kan användas via en referens till en skriptkomponent.
 
-## Testning
+## Testning [#test-it]
 
 Gå in i zonen. Lua-konsolen i huvudmenyn visar räknarens meddelande under mottagarskriptets namn och totalsumman under avsändarskriptets namn. Båda värdena ökar för varje collider som kommer in i zonen.

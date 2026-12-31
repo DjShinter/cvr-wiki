@@ -11,13 +11,13 @@ CVR Damage Raycaster sender ut én stråle for hver nye partikkel fra partikkels
 
 Komponenten trenger også en [Damage](damage)-komponent og en [ParticleSystem](https://docs.unity3d.com/ScriptReference/ParticleSystem.html)-komponent på samme GameObject. Unity legger dem til sammen med komponenten.
 
-## Felt
+## Felt [#fields]
 
 | Navn | Type | Standardverdi | Beskrivelse |
 | --- | --- | --- | --- |
 | `onlyCoverFromEmitter` | `bool` | `false` | Når feltet er på, går hver stråle bare så langt som nødvendig for å nå partikkelen. Ellers har strålene ubegrenset rekkevidde. Bruk feltet til kjeglemønstre der strålene ikke skal strekke seg lenger enn partiklene. |
 
-## Virkemåte
+## Virkemåte [#behaviour]
 
 Komponenten utfører disse trinnene for hvert bilde.
 
@@ -31,10 +31,10 @@ Hver klient sender ut sine egne stråler, så spillerens egen klient avgjør om 
 
 For å se strålene kan du aktivere spillets eksperimentelle gizmoer i innstillingene og slå på typen Damage Raycaster. Stråler som treffer noe som tar skade, vises i rødt, mens resten vises i hvitt. Skadeverdiene vises ved treffpunktene.
 
-### Begrensning av antall raycasts
+### Begrensning av antall raycasts [#rate-limiting]
 
 Komponenten kan sende ut opptil 20 stråler i én salve og deretter omtrent 20 stråler i sekundet. Partikler som oppstår mens budsjettet er brukt opp, fører ikke til noen raycast. Et partikkelsystem som oppretter partikler raskere enn dette, påfører dermed mindre skade enn antallet partikler tilsier.
 
-## Relaterte emner
+## Relaterte emner [#related]
 
 Se også [Combat System](combat-system), [Damage](damage), [Gun Controller](gun-controller) og [Object Health](object-health).

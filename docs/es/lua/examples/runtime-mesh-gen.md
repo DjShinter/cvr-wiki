@@ -11,14 +11,14 @@ Debe ejecutarse como script de mundo. La creación de mallas y el uso de `Mesh` 
 
 La oscilación sirve únicamente como demostración. Actualizar una malla en cada iteración del bucle de actualización resulta costoso, por lo que en un mundo real conviene generar las mallas una sola vez y mantenerlas estáticas.
 
-## Configuración
+## Configuración [#setup]
 
 1. Crear un GameObject vacío en el mundo y añadir un `MeshFilter`, un `MeshRenderer` con cualquier material y un `MeshCollider`.
 2. Añadirle un `CVR Lua ClientBehaviour`.
 3. Añadir `meshFilter` y `meshCollider` en Bound Objects. Arrastrar el GameObject y usar el botón C para seleccionar los componentes Mesh Filter y Mesh Collider, ya que el script necesita referencias a los componentes. Si se prefiere vincular los GameObjects, hay que modificar el código para llamar a `GetComponent` en ellos.
 4. Crear un CVR Lua Script con el código siguiente y arrastrarlo a Script Asset.
 
-## Código
+## Código [#code]
 
 ```lua
 
@@ -196,7 +196,7 @@ end
 
 ```
 
-## Funcionamiento
+## Funcionamiento [#how-it-works]
 
 `UnityEngine.Mesh()` crea una malla vacía que pertenece al mundo y se elimina junto con él. Una malla consta de una lista de posiciones de vértices, una lista de triángulos que hacen referencia a esas posiciones mediante índices (tres índices por triángulo, empezando por `0` aunque las tablas de Lua empiecen por `1`) y, opcionalmente, las normales. Cada cara dispone de cuatro vértices propios para que sus normales apunten directamente hacia afuera. Por eso un cubo necesita 24 vértices en lugar de 8.
 
@@ -206,6 +206,6 @@ El componente Mesh Collider no detecta las modificaciones de su malla, por lo qu
 
 Si falta cualquiera de los objetos de Bound Objects, `Script.Destroy` detiene el script antes de que falle al encontrar el primer `nil` y elimina el componente, por lo que el script deja de aparecer en la consola de Lua. El mensaje correspondiente (`No MeshCollider component found!` o `No MeshFilter component found!`) aparece en `Player.log` como un error tras el prefijo `[Lua]` del script.
 
-## Prueba
+## Prueba [#test-it]
 
 Tras compilar el mundo, el objeto muestra un cubo que se ondula de arriba abajo a lo largo de su anchura. El jugador colisiona con la forma que tiene el cubo en cada momento, y la consola de Lua del menú principal muestra `Cube Mesh created and Wobble initialized successfully! Vertice Count: 24`. Si el script no aparece en la consola de Lua, conviene buscar en `Player.log` alguno de los dos mensajes anteriores.

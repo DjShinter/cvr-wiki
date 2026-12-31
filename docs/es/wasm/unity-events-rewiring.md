@@ -8,7 +8,7 @@ sourceHash: "817bbde9f529"
 
 En un mundo o prop se puede vincular un componente de interfaz `Button`, `Toggle`, `Slider`, `Dropdown` o un campo de entrada, un CVR Interactable o cualquier otro componente con un UnityEvent a un método del script desde el Inspector, igual que con un script normal de Unity. El método debe ser `public`, llevar el atributo `[ExternallyVisible]` y no recibir argumentos o recibir uno de tipo `int`, `float`, `string`, `bool` o `UnityEngine.Object`. Los eventos de animación no pueden llamarlo directamente (véase [Origen de las llamadas](#where-the-call-can-come-from)).
 
-## Configuración
+## Configuración [#setting-it-up]
 
 1. Escribir un método `public` sin parámetros o con un parámetro de un tipo admitido y añadirle `[ExternallyVisible]`.
 2. Seleccionar el componente con el evento, por ejemplo el `Button`, y pulsar + debajo de su evento (On Click).
@@ -30,7 +30,7 @@ public partial class Panel : WasmBehaviour
 }
 ```
 
-## Requisito del atributo `[ExternallyVisible]`
+## Requisito del atributo `[ExternallyVisible]` [#externallyvisible-is-required]
 
 El juego invoca el método por nombre y solo puede localizar así los métodos marcados con `[ExternallyVisible]`. Si falta el atributo, no aparece ningún aviso. El Inspector muestra el método, la compilación termina correctamente y, durante la ejecución, la llamada no tiene efecto ni genera errores. El atributo también funciona en métodos privados, pero la lista de funciones de Unity solo ofrece métodos públicos, por lo que el método debe ser `public`.
 
@@ -38,7 +38,7 @@ Cada método que se invoque de esta forma debe tener un nombre propio. El módul
 
 Los métodos que el juego invoca automáticamente no necesitan el atributo. Es el caso de los eventos de Unity y del juego, como `Update` u `OnPlayerJoined`, los métodos que se suscriben a `Networking.OnReceiveMessage` y las llamadas entre scripts propios.
 
-## Tipos de argumentos
+## Tipos de argumentos [#argument-types]
 
 | Tipo de parámetro | Valor fijo del Inspector | Valor dinámico del evento |
 | --- | --- | --- |
@@ -54,7 +54,7 @@ Hay tres casos que fallan durante la ejecución, cada uno con un error en el reg
 
 Además de invocar métodos del script, un UnityEvent puede activarlo y desactivarlo mediante su casilla `enabled`. Durante la compilación se desactivan las llamadas heredadas que no tienen sentido en el juego: `SendMessage`, `SendMessageUpwards`, `BroadcastMessage`, `CancelInvoke`, `StopCoroutine` y `StopAllCoroutines`.
 
-## Origen de las llamadas
+## Origen de las llamadas [#where-the-call-can-come-from]
 
 | Origen | Configuración de la llamada |
 | --- | --- |
@@ -63,7 +63,7 @@ Además de invocar métodos del script, un UnityEvent puede activarlo y desactiv
 | Eventos de animación, en mundos y props | No directamente. Al cargar el contenido, el juego elimina todos los eventos de animación cuya función no figura en su lista reducida de funciones de componentes de CVR, por lo que el script nunca recibe un evento de animación con el nombre de su método. La única vía es el activador personalizado de CVR Interactable. La función del evento de animación debe llamarse `CustomTrigger`, debe haber un CVR Interactable en el mismo GameObject que el `Animator` y este componente debe tener una acción On Custom Trigger con un Method Call que invoque el método. |
 | Otros componentes del contenido | Cualquier UnityEvent de un componente que el juego conserve para ese tipo de contenido. [Componentes permitidos](/cck/allowed-components) indica qué componentes se conservan en cada tipo de contenido y qué llamadas de eventos se mantienen. |
 
-## Cliente que ejecuta el método
+## Cliente que ejecuta el método [#which-client-runs-the-method]
 
 Un UnityEvent se ejecuta en el cliente donde se invoca, sin enviar nada a los demás clientes. Al pulsar un botón de la interfaz, el método solo se ejecuta para el jugador que lo pulsó. Para que todos perciban el resultado, el script debe enviar un mensaje de red y reaccionar a él en cada cliente:
 
@@ -102,7 +102,7 @@ public partial class ClickBroadcaster : WasmBehaviour
 
 El sentido inverso, un campo `UnityEvent` del script que se invoca desde el código, se describe en [Campos UnityEvent](serialization.md#unityevent-fields). Sus escuchas nunca se ejecutan en el CCK actual.
 
-## ¿Por qué no tiene efecto la llamada?
+## ¿Por qué no tiene efecto la llamada? [#when-the-call-does-nothing]
 
 La ventana Console de Unity después de compilar y el registro del juego después de pulsar el botón permiten identificar el problema. Durante la compilación se registra una línea por cada llamada redirigida, como `[RewireUnityEvents] Panel.OnButtonClicked() -> TriggerScriptEvent` o `[RewireUnityEvents] Panel.OnSliderChanged (event-defined, Float) -> setter+trigger`.
 
@@ -119,6 +119,6 @@ La ventana Console de Unity después de compilar y el registro del juego despué
 
 Si se añade un `Debug.Log` con una etiqueta en la primera línea del método, el registro del juego permite comprobar si el método llegó a ejecutarse.
 
-## Páginas relacionadas
+## Páginas relacionadas [#related]
 
 [Eventos](events.md) enumera los eventos que el juego invoca por nombre, [Creación de scripts](authoring.md) recoge las reglas de las clases de scripts y [Errores de compilación y depuración](errors-and-debugging.md) indica dónde encontrar el registro del juego.

@@ -9,11 +9,11 @@ Este exemplo mostra a parte de um script de mundo responsável por salvar e carr
 
 Os dados ficam no computador de cada jogador, separados por jogador e por mundo. Assim, cada jogador tem o próprio arquivo de salvamento e pode excluí-lo ou editá-lo.
 
-## Configuração
+## Configuração [#setup]
 
 Adicione um `CVR Lua ClientBehaviour` a qualquer GameObject do mundo, crie um CVR Lua Script com o código abaixo e arraste o script para Script Asset. O script não precisa de entradas em Bound Objects.
 
-## Salvamento e carregamento de dados
+## Salvamento e carregamento de dados [#saving-and-loading]
 
 ```lua
 -- A world script. Persistence also works on avatars and props, but only the
@@ -88,7 +88,7 @@ function Start()
 end
 ```
 
-## Funcionamento
+## Funcionamento [#how-it-works]
 
 O script nunca chama uma função de salvamento, pois ela não existe. As funções `Set*` alteram o compartimento em memória e o próprio jogo grava no disco os compartimentos alterados, no máximo uma vez a cada 30 segundos e também quando o mundo é descarregado. Como `SetTable` armazena uma cópia de `PLAYERS`, chame `SaveGame()` novamente após alterar a tabela.
 
@@ -96,11 +96,11 @@ A ausência da chave `version` indica que ainda não há dados salvos, pois um c
 
 `SetTable` descarta os valores que não consegue armazenar, como funções e userdata. Por isso, mantenha em `PLAYERS` apenas números, strings, booleanos e tabelas.
 
-## Teste
+## Teste [#test-it]
 
 Entre no mundo e consulte o console Lua no menu principal, que mostra o caminho e o tamanho dos dois compartimentos. O arquivo de salvamento é criado na primeira visita. Saia do mundo para que o jogo grave os dados e entre novamente. Dessa vez, o script encontra a versão e carrega `PLAYERS` sem recriar a tabela. Abra `public.json` no caminho indicado para ver as configurações em texto simples. Para repetir o teste da primeira visita, feche o jogo e exclua a pasta do mundo nesse local.
 
-## Leitura do compartimento público de outro recurso
+## Leitura do compartimento público de outro recurso [#reading-another-assets-public-bin]
 
 Também é possível ler o compartimento público de outro conteúdo, mas sem permissão para gravar nele. Os detalhes estão na seção [Compartimento público de somente leitura](../api/storage#read-only-public-bin).
 

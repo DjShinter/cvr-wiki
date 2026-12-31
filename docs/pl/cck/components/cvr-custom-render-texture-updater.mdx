@@ -9,7 +9,7 @@ Komponent wywołuje metodę [`Update()`](https://docs.unity3d.com/ScriptReferenc
 
 <Badge text="Dozwolone w avatarach, propach i światach" variant="success" />
 
-## Pola
+## Pola [#fields]
 
 | Nazwa | Typ | Opis |
 |-----------------------|-----------------------|-------------|
@@ -20,10 +20,10 @@ Przy dodatniej wartości `updatePeriod` komponent aktualizuje teksturę najwyże
 
 Jeśli filtr zawartości innego gracza blokuje kamery w oglądanym avatarze lub propie, gra usuwa u tego gracza również ten komponent.
 
-## Kopie tekstur renderowania
+## Kopie tekstur renderowania [#copied-render-textures]
 
 Przy wczytywaniu avatara lub propa każda jego kopia otrzymuje własną kopię zasobu Custom Render Texture, więc dwaj gracze korzystający z tego samego avatara nie współdzielą jednej tekstury. Jeśli materiały do aktualizacji i inicjalizacji tekstury odwołują się do tekstury renderowania, gra również je kopiuje. Kopie materiałów wskazują wtedy tekstury renderowania danej kopii zawartości zamiast współdzielonych oryginałów. Gra przełącza teksturę ustawioną w trybie Realtime na OnDemand i aktualizuje ją w odstępach określonych w polu Update Period samej tekstury, dopóki obiekt główny avatara lub propa jest aktywny. Gdy staje się nieaktywny, aktualizacje ustają. Późniejsza zmiana `updateMode` lub `updatePeriod` tej kopii ze skryptu nie zatrzymuje aktualizacji ani nie zmienia odstępów między nimi.
 
-## Powiązane komponenty
+## Powiązane komponenty [#related]
 
 Zobacz [CVR Blitter](cvr-blitter) i [CVR Global Shader Updater](cvr-global-shader-updater).

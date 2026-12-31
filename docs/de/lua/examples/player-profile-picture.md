@@ -9,14 +9,14 @@ Das Skript fordert das Profilbild des lokalen Spielers und das Bild seines aktue
 
 Das Skript funktioniert in Welten, auf Props und auf Avataren, sofern beide Plane-Objekte zum selben Inhalt gehören. Jeder Spieler, bei dem das Skript ausgeführt wird, sieht seine eigenen Bilder. Ist auf einem Avatar oder Prop die Ausführungsbeschränkung aktiviert, läuft das Skript nur für den Avatarträger beziehungsweise den Spieler, der das Prop gespawnt hat. Andere Spieler sehen die Plane-Objekte mit ihrem ursprünglichen Material.
 
-## Einrichtung
+## Einrichtung [#setup]
 
 1. Zwei Plane-Objekte innerhalb des Inhalts erstellen, eines für das Profilbild und eines für das Avatarbild. Beiden ein Material zuweisen, dessen Shader über eine Textur namens `_MainTex` verfügt, etwa Standard oder Unlit/Texture aus Unity.
 2. Ein `CVR Lua ClientBehaviour` zu einem beliebigen GameObject desselben Inhalts hinzufügen.
 3. Unter Bound Objects die Einträge `playerMeshRenderer` und `avatarMeshRenderer` hinzufügen. Das jeweilige Plane-Objekt in den Eintrag ziehen und über die Schaltfläche C dessen Mesh Renderer auswählen, sodass der Eintrag auf die Komponente verweist und das Symbol des Mesh Renderer zeigt. Bei einer Bindung der GameObjects muss deren Komponente im Skript mit `GetComponent("UnityEngine.MeshRenderer")` abgerufen werden.
 4. Ein CVR Lua Script mit dem folgenden Code erstellen und in Script Asset ziehen.
 
-## Code
+## Code [#code]
 
 ```lua
 UnityEngine = require "UnityEngine"
@@ -74,7 +74,7 @@ function OnAvatarImage(texture, avatar, avatarMeshRenderer)
 end
 ```
 
-## Funktionsweise
+## Funktionsweise [#how-it-works]
 
 `RequestProfileImage` und `RequestImage` kehren sofort zurück. Nach Abschluss des Downloads rufen sie die übergebene Funktion auf. Das erste Argument enthält die Textur oder bei fehlgeschlagenem Download `nil`, das zweite die Benutzer-ID (bei `RequestProfileImage`) beziehungsweise die Avatar-ID (bei `RequestImage`). Die anonymen Funktionen im Beispiel umschließen die eigentlichen Ereignishandler, damit auch der zugehörige Spieler und Renderer übergeben werden können.
 
@@ -82,6 +82,6 @@ Mit dem zweiten Argument `true` wird eine `Texture` anstelle einer `Texture2D` a
 
 `player.Avatar.IsLoaded` stellt vor der Anfrage sicher, dass der Avatar geladen ist. Während des Ladevorgangs kann noch kein Avatarbild abgerufen werden.
 
-## Überprüfung im Spiel
+## Überprüfung im Spiel [#test-it]
 
 Kurz nach dem Laden des Inhalts zeigt die erste Fläche das eigene Profilbild und die zweite das Bild des aktuellen Avatars. In der Lua-Konsole im Main Menu erscheinen die Zeilen mit „Requesting“ und „Received“. Bleibt eine Fläche leer, lässt sich in der Konsole nach „it was nil“ suchen. Diese Meldung weist auf einen fehlgeschlagenen Download hin. Außerdem sollte geprüft werden, ob das Material der Fläche `_MainTex` verwendet.

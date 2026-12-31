@@ -8,7 +8,7 @@ sourceHash: "83fdd653a7cc"
 
 `CVR.LocalPlayer.CharacterController`-luokalla voi muuttaa paikallisen pelaajan liikkumista esimerkiksi heikon painovoiman alueilla ja toteuttaa hyppyalustoja, nopeutuksia, teleporttauksia sekä säätää uintia ja lentämistä. Staattisessa luokassa on 138 jäsentä, ja ne vaikuttavat aina koodirivin suorittavan peliasiakkaan paikalliseen pelaajaan.
 
-## Saatavuus ja vaikutuksen kohde
+## Saatavuus ja vaikutuksen kohde [#where-it-works-and-whom-it-moves]
 
 Kaikki lukumetodit (`Get*`, `Is*`, `Was*`, `Has*` sekä `ConstrainVectorToPlane` ja `ConstrainDirectionToPlane`) toimivat maailman, propin ja avatarin skripteissä. Tilaa muuttavat jäsenet (kirjoitusmetodit, voimat, teleporttaukset, `PauseGroundConstraint` ja `Reset`) toimivat maailman ja propin skripteissä, mutta aiheuttavat pelin nykyisessä buildissa poikkeuksen avatarin skripteissä.
 
@@ -16,7 +16,7 @@ Kutsut muuttavat vain paikallista pelaajaa, mutta maailmaskriptit suoritetaan ka
 
 Kun pelaaja poistuu maailmasta, peli kutsuu metodia `Reset()`, joten liikkumisasetusten muutokset eivät siirry seuraavaan maailmaan. Maailmassa muutokset säilyvät, kunnes skripti palauttaa arvot, kutsuu metodia `Reset()` tai jokin `CVRWorld`-komponentin kirjoitusmetodi suoritetaan (katso alta). Unityn tapaan etäisyydet ilmoitetaan metreinä, nopeudet metreinä sekunnissa ja ajat sekunteina.
 
-## Maailman liikkumisasetukset
+## Maailman liikkumisasetukset [#the-worlds-movement-settings]
 
 Maailman `CVRWorld`-komponentti kirjoittaa osan samoista arvoista (katso [CVRWorld](/cck/components/cvr-world#advanced-settings-movement-and-gravity)). Kun Advanced Settings on käytössä, Base Movement Speed määrittää kävely-, uinti- ja lentonopeuden. Jump Height määrittää hyppyimpulssin, joka on 36:n ja korkeuden tulon neliöjuuri. Oletuskorkeus 1 antaa arvon 6 ja korkeus 2 noin 8,5. Kun Advanced Settings ei ole käytössä, komponentti kirjoittaa arvot 2 ja 6. Komponentti kirjoittaa arvot maailman latautuessa ja aina uudelleen, kun UnityEvent kutsuu metodia `ApplyMovementSettings` tai jotakin `CVRWorld`-komponentin kirjoitusmetodia, kuten `SetBaseMovementSpeed`, `SetJumpHeight` tai `SetGravity`. Tämä korvaa skriptin neljälle asetukselle antamat arvot.
 
@@ -24,7 +24,7 @@ Maailman `CVRWorld`-komponentti kirjoittaa osan samoista arvoista (katso [CVRWor
 
 Nopeudet ovat perusnopeuksia. Pelaajan juostessa kävely- ja uintinopeus kerrotaan maailman Sprint Multiplier -arvolla (oletuksena 2). Kyykistyessä ja makuulle mentäessä käytetään Crouch- ja Prone-kertoimia (0,5 ja 0,3), paitsi koko kehon seurannassa. Strafe- ja In-Air Movement -kertoimet vaikuttavat sivuttaisliikkeeseen ja ilmassa liikkumiseen. Lentonopeus kerrotaan Fly Multiplier -arvolla (oletuksena 5, VR:ssä vain hyppypainikkeen ollessa pohjassa, ellei VR Fast Flight ole käytössä) ja juostessa lisäksi kertoimella 2,5. Esimerkiksi `SetMaxFlySpeed(10f)` antaa oletuskertoimilla työpöytätilassa lentonopeudeksi 50 m/s tai juostessa 125 m/s. Jos pelaaja ottaa pelin asetuksista käyttöön Scale Movement Speed with Avatar Scale -asetuksen, kaikki nopeudet kerrotaan lisäksi metodin `LocalPlayer.GetPlaySpaceScale()` palauttamalla arvolla, joka rajataan välille 0,05 ja 1. Pienellä avatarilla pelaaja liikkuu siis hitaammin.
 
-## Törmäytin ja maakosketus
+## Törmäytin ja maakosketus [#collider-and-ground]
 
 | Asetus | Luku | Kirjoitus | `Reset()` asettaa |
 | --- | --- | --- | --- |
@@ -57,7 +57,7 @@ Nopeudet ovat perusnopeuksia. Pelaajan juostessa kävely- ja uintinopeus kerrota
 | `bool IsConstrainedToPlane()`, `Vector3 GetPlaneConstraintNormal()` | Nykyinen rajoite |
 | `Vector3 ConstrainVectorToPlane(Vector3 vector)`, `Vector3 ConstrainDirectionToPlane(Vector3 direction)` | Projisoivat skriptin vektorit kyseiselle tasolle |
 
-## Liikkuvat alustat ja fysiikkaobjektit
+## Liikkuvat alustat ja fysiikkaobjektit [#platforms-and-physics-objects]
 
 | Asetus | Luku | Kirjoitus | `Reset()` asettaa |
 | --- | --- | --- | --- |
@@ -69,7 +69,7 @@ Nopeudet ovat perusnopeuksia. Pelaajan juostessa kävely- ja uintinopeus kerrota
 
 `void IgnoreCollision(Collider collider, bool ignore)` antaa pelaajan kulkea tietyn törmäyttimen läpi tai palauttaa törmäykset sen kanssa.
 
-## Nopeudet ja kitka
+## Nopeudet ja kitka [#speeds-and-friction]
 
 | Asetus | Luku | Kirjoitus | `Reset()` asettaa |
 | --- | --- | --- | --- |
@@ -98,7 +98,7 @@ Nopeudet ovat perusnopeuksia. Pelaajan juostessa kävely- ja uintinopeus kerrota
 
 Liikkeen nykyiset tiedot voi lukea metodeilla `float GetSpeed()`, `float GetForwardSpeed()`, `float GetSidewaysSpeed()` ja `float GetFallingTime()`.
 
-## Hyppääminen
+## Hyppääminen [#jumping]
 
 | Asetus | Luku | Kirjoitus | `Reset()` asettaa |
 | --- | --- | --- | --- |
@@ -111,7 +111,7 @@ Liikkeen nykyiset tiedot voi lukea metodeilla `float GetSpeed()`, `float GetForw
 
 Metodit `float GetJumpInputHoldTime()`, `float GetJumpForceTimeRemaining()` ja `int GetJumpCurrentCount()` kertovat meneillään olevan hypyn tilasta. Salli pelaajalle kaksoishyppy kutsumalla metodia `SetJumpMaxCount(2)`.
 
-## Voimat ja nopeus
+## Voimat ja nopeus [#forces-and-velocity]
 
 ```csharp
 public static void ClearAccumulatedForces();
@@ -145,7 +145,7 @@ public partial class JumpPad : WasmBehaviour
 }
 ```
 
-## Sijainti, kierto ja teleporttaus
+## Sijainti, kierto ja teleporttaus [#position-rotation-and-teleport]
 
 ```csharp
 public static void TeleportTo(Vector3 position, Quaternion rotation, bool interpolate, bool updateGround, bool preserveVelocity);
@@ -171,7 +171,7 @@ public static void SignalDiscontinuity();
 
 `TeleportTo`, `MoveTo` ja `OffsetBy` hylkäävät kohteen, joka on yli 50 000 metrin päässä maailman origosta tai joka ei ole luku. Pelaajaa ei siirretä, vaan lokiin kirjoitetaan `Attempted to teleport further than the maximum allowed bounds.` tai `Attempted to move player further than the maximum allowed bounds.`
 
-## Painovoima ja liikkeen lukitseminen
+## Painovoima ja liikkeen lukitseminen [#gravity-and-immobilize]
 
 ```csharp
 public static bool HasOverrideGravity();
@@ -190,7 +190,7 @@ public static void Reset();
 
 `Reset()` kirjoittaa yllä olevien taulukoiden arvot, poistaa korvaavan painovoiman ja tasorajoitteen sekä vapauttaa skriptien yhteisen liikelukon. Liikekapselin ja törmäystasojen asetukset säilyvät.
 
-## Esimerkki
+## Esimerkki [#example]
 
 Seuraava heikon painovoiman alue on maailmaskripti laukaisutörmäyttimessä. Se muuttaa alueelle astuvan pelaajan hyppyä ja painovoimaa tämän omalla peliasiakkaalla ja palauttaa arvot pelaajan poistuessa.
 
@@ -228,6 +228,6 @@ public partial class LowGravityZone : WasmBehaviour
 
 Kokeile aluetta Build & Test -toiminnolla. Build & Test avaa paikallisen testi-instanssin, jossa on vain yksi pelaaja. Tarkista, että vaikutus kohdistuu toiseen pelaajaan vasta tämän astuessa itse alueelle, lähettämällä maailma ja liittymällä samaan instanssiin toisella peliasiakkaalla.
 
-## Aiheesta lisää
+## Aiheesta lisää [#related]
 
 [CVR-rajapinta](cvr-bindings.md#localplayer) käsittelee tyypin `LocalPlayer` muita toimintoja, kuten `Respawn()`. [CVR:n syötteet](cvr-input.md) ohjaa liikkumista syötteiden kautta liikeohjaimen sijaan, ja [Tapahtumat](../events.md) luettelee laukaisutapahtumat.

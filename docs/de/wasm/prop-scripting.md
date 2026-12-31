@@ -10,7 +10,7 @@ Ein Prop-Skript läuft auf jedem Client, der das Prop geladen hat und dessen Skr
 
 Die Angaben auf dieser Seite wurden anhand des aktuellen Spiel-Builds (public-scripting vom 31. Dezember 2026, Build 27800895) und des CCK 4.0.3-Preview.2-WASM (WASM-Modul 0.0.86) geprüft. Avatarskripten stehen dieselben Aufrufe wie Prop-Skripten zur Verfügung. Da ihnen der aktuelle Spiel-Build jedoch keinen Besitzer zuweist, lösen in Avataren fast alle Unity-Aufrufe eine Ausnahme aus (nur `Debug.Log*`, `Object.ToString` und `Object.GetHashCode` funktionieren). Von den CVR-Aufrufen funktionieren nur die Getter, `Networking` und `WasmUtils.GetOwnerContext` (siehe [Zugriffsrechte von Skripten](/wasm/permissions/)).
 
-## Besitzer eines Props
+## Besitzer eines Props [#who-owns-a-prop]
 
 Mit `WasmUtils.GetOwnerContext()` lässt sich feststellen, auf welchem Client die jeweilige Skriptkopie läuft.
 
@@ -23,7 +23,7 @@ Jede Kopie führt `Start`, `Update` und die übrigen Ereignismethoden aus und ka
 
 Der Besitzer wird beim Laden einer Kopie festgelegt und bleibt während ihrer gesamten Laufzeit unverändert. Das ist insbesondere relevant, wenn der Spieler, der das Prop gespawnt hat, die Instanz verlässt.
 
-## Verlassen der Instanz durch den Besitzer
+## Verlassen der Instanz durch den Besitzer [#when-the-spawner-leaves]
 
 Das Spiel entfernt die Props eines Spielers, sobald der Server dies veranlasst. Bleibt ein Prop nach dem Verlassen der Instanz durch den Spieler, der es gespawnt hat, bestehen, laufen die übrigen Kopien weiterhin im Besitzerkontext `Other`. Keine übernimmt die Rolle des Besitzers, Code mit Besitzerbeschränkung wird auf keinem Client mehr ausgeführt und `GetSpawner()` gibt einen Spieler zurück, der beim Vergleich mit `null` als gleich gilt. Die Kopien erhalten weiterhin `OnPlayerLeft` mit diesem Spieler. Bei diesem Ereignis lässt sich das Prop daher anhalten oder es lassen sich Bedienelemente ausblenden, die keine Funktion mehr haben:
 
@@ -49,7 +49,7 @@ public partial class SpawnerLeft : WasmBehaviour
 }
 ```
 
-## Verfügbare APIs in Props
+## Verfügbare APIs in Props [#what-works-in-a-prop]
 
 Lesezugriffe umfassen Getter und schreibgeschützte Methoden. Sie funktionieren für alle Objekte in der Szene mit Ausnahme von Prefab-Assets. Schreibzugriffe über Setter und verändernde Methoden funktionieren nur bei Objekten innerhalb des eigenen Props und lösen bei anderen Objekten eine Ausnahme aus. Ein nur in Welten verfügbarer Aufruf lässt sich in einem Prop kompilieren und laden, bleibt aber ohne Wirkung. Er liefert `0`, `false`, einen leeren Wert oder ein Objekt, das von `null` verschieden ist, aber beim ersten Zugriff einen Fehler verursacht. Der ursprüngliche Aufruf löst dabei weder eine Ausnahme noch einen Logeintrag aus. Die Seiten der [Typreferenz](/wasm/api/types/) kennzeichnen die Verfügbarkeit der einzelnen API-Elemente.
 
@@ -76,7 +76,7 @@ Auch die Überladungen für Strahlen sind verfügbar. Sowohl `Physics.Raycast(Ra
 
 `Player.GetUserId()` ist in der Tabelle nicht aufgeführt, weil der Rückgabewert von der Welt abhängt. Die Methode liefert erst dann die tatsächlichen Benutzer-IDs, wenn der aktuellen Welt der Zugriff gestattet wurde. Andernfalls besteht die zurückgegebene ID ausschließlich aus Nullen.
 
-## Zielrichtung aus der Spielersicht
+## Zielrichtung aus der Spielersicht [#aim-from-the-players-view]
 
 `Camera.main` funktioniert in Props und liefert die Hauptkamera des Spiels, also die Perspektive des lokalen Spielers. Das Spiel richtet daran seinen Desktop-Pointer aus. Im Desktop-Modus verläuft der Vorwärtsvektor dieser Kamera durch das Fadenkreuz. Da die Kamera außerhalb des eigenen Props liegt, lassen sich `transform.position` und `transform.forward` lesen, während jeder Schreibzugriff auf die Kamera eine Ausnahme auslöst.
 
@@ -106,7 +106,7 @@ bool GetAim(out Vector3 origin, out Vector3 forward)
 }
 ```
 
-## Klicks im Desktop- und VR-Modus erfassen
+## Klicks im Desktop- und VR-Modus erfassen [#read-clicks-on-desktop-and-in-vr]
 
 In der Standard-Tastenbelegung des Desktop-Modus ist die linke Maustaste mit Interact und die rechte mit Grab belegt. Beide Eingaben werden an `CVRInput.InteractRight` und `CVRInput.GripRight` sowie an die Bits `CVRButton.InteractRight` und `CVRButton.GripRight` weitergegeben. Im VR-Modus stammen dieselben Werte von Trigger und Grip des rechten Controllers. Jedes Skript, einschließlich Prop-Skripten, erhält einmal pro Eingabeframe aktualisierte `CVRInput`-Werte.
 
@@ -122,7 +122,7 @@ bool rightDown = CVRInput.GetButtonDown(CVRButton.GripRight);
 
 `UnityEngine.Input.GetMouseButton` bleibt in einem Prop ohne Wirkung und liefert stets `false`.
 
-## Raycasts aus einem Prop
+## Raycasts aus einem Prop [#raycasting-from-a-prop]
 
 Das folgende Beispiel vereint die bisherigen Ansätze. Nur die Skriptkopie des Spielers, der das Prop gespawnt hat, verarbeitet Eingaben. Die Zielrichtung entspricht der Spielersicht und jeder Treffer wird geprüft, bevor das Skript die Objekthierarchie durchsucht.
 
@@ -178,13 +178,13 @@ Die Prüfung des Geltungsbereichs deckt Sonderfälle ab. Im aktuellen Spiel-Buil
 
 Einige Prop-Ersteller berichten von Zugriffsfehlern beim Zugriff auf den Transform eines Spielers oder eines per Raycast getroffenen GameObjects. Im aktuellen Spiel-Build tritt dieser Fehler bei Lesezugriffen nicht auf. Bei einem solchen Fehler sollte daher geprüft werden, ob es sich um einen Schreibzugriff handelte. Wurde das Objekt seit dem Treffer zerstört, entsteht stattdessen eine `NullReferenceException`.
 
-## Zustandssynchronisierung und später beitretende Spieler
+## Zustandssynchronisierung und später beitretende Spieler [#syncing-state-and-late-joiners]
 
 Die spieleigene Prop-Synchronisierung arbeitet unabhängig von den Netzwerknachrichten des Skripts und beansprucht kein Skriptbudget. Bevor die Synchronisierung für skriptgesteuerte Bewegungen eingesetzt wird, sollte ihr Verhalten mit zwei Clients geprüft werden. Müssen andere Spieler die Position des Props sehen, lässt sie sich auch mit `Networking` übertragen.
 
 Weitere vom Skript festgelegte Zustände (etwa eine Auswahl, ein Punktestand oder eine Reihenfolge) bleiben auf einem Client, bis sie mit `Networking.SendMessage` übertragen werden. Jedes gespawnte Prop besitzt ein eigenes Budget mit einer dauerhaften Senderate von 8 KB/s, einem Kurzzeitlimit von 32 KB und einer Warteschlange von 256 KB. Seine Nachrichten erreichen nur die Kopien dieses einen gespawnten Props. Frühere Nachrichten werden nicht erneut zugestellt. Ein Client, der das Prop später lädt, erhält somit keine zuvor gesendeten Daten. Daher sollte die später geladene Kopie in `Start` den aktuellen Zustand beim Spieler anfordern, der das Prop gespawnt hat. Dessen Skriptkopie nimmt die Anfragen entgegen und antwortet dem jeweiligen Absender. Unter [Netzwerk](networking.md#late-joiners) steht ein vollständiges Prop-Beispiel. Der [Würfel](/wasm/examples/prop/dice-roller/) verwendet denselben Ansatz in einem umfangreicheren Skript.
 
-## Warum bleibt ein Aufruf ohne erkennbare Wirkung?
+## Warum bleibt ein Aufruf ohne erkennbare Wirkung? [#why-a-call-silently-does-nothing]
 
 Die wahrscheinlichen Ursachen lassen sich der Reihe nach prüfen:
 
@@ -196,13 +196,13 @@ Die wahrscheinlichen Ursachen lassen sich der Reihe nach prüfen:
 
 Ursachen bei der Erstellung des Builds sind unter [Fehlerbehebung](/wasm/troubleshooting/) beschrieben.
 
-## Aufwand pro Frame
+## Aufwand pro Frame [#cost-per-frame]
 
 Ein Prop-Skript erhält pro Aufruf 2 bis 50 ms aus einem Zeitvorrat von 500 ms, der mit 50 ms pro Sekunde aufgefüllt wird (siehe [Grenzwerte](/wasm/limits/)). Jeder Zugriff auf ein Unity-API-Element erfordert einen Spielaufruf, auch jeder Getter von `RaycastHit`. Daher sollte beispielsweise `hit.point` einmal in eine lokale Variable eingelesen werden. `Physics.OverlapSphere`, `OverlapBox` und `OverlapCapsule` legen bei jedem Aufruf ein neues Array an und besitzen hier keine NonAlloc-Variante. Wenn möglich, sollten sie in festen Zeitabständen statt in jedem Frame aufgerufen werden. Sind viele Treffer pro Frame erforderlich, funktionieren `RaycastNonAlloc`, `SphereCastNonAlloc`, `BoxCastNonAlloc` und `CapsuleCastNonAlloc`.
 
 `Camera.main`, `LocalPlayer.PlayerObject` und die Blickposition sollten zwischengespeichert und alle ein bis zwei Sekunden aktualisiert werden, da sich die Hauptkamera beim Wechsel zwischen Desktop- und VR-Modus ändern kann. Weitere Hinweise stehen unter [Performance](/wasm/performance/).
 
-## Prop-Skripte testen
+## Prop-Skripte testen [#testing-a-prop-script]
 
 Im CCK-Testmodus im Editor läuft jedes Skript als Besitzer. `GetOwnerContext()` liefert dort stets `Self`, weshalb der Code für die anderen Kopien nie ausgeführt wird. Diese Teile lassen sich im Spiel mit dem hochgeladenen Prop und einem zweiten Client unter einem anderen Benutzerkonto in derselben Instanz testen. Das zweite Konto muss mit dem ersten befreundet sein oder den Filter Scripts für Props auf Show setzen. Andernfalls lädt der Client eines nicht befreundeten Spielers bei der Standardeinstellung keine Kopie des Prop-Skripts.
 
@@ -212,6 +212,6 @@ Im CCK-Testmodus im Editor läuft jedes Skript als Besitzer. `GetOwnerContext()`
 
 `WasmUtils.GetOwnerContext()` lässt sich in `Start` mit einem Kennzeichen protokollieren, sodass in `Player.log` jedes Clients erkennbar ist, um welche Kopie es sich handelt.
 
-## Verwandte Themen
+## Verwandte Themen [#related]
 
 [Beispiele im Prop-Kontext](/wasm/examples/prop/) zeigen anhand von Beispielen geeignete und ungeeignete Vorgehensweisen. In der [Übersicht der API-Bindungen](/wasm/api/bindings-surface/) lassen sich alle API-Elemente durchsuchen. [Netzwerk](networking.md) behandelt Nachrichten zwischen den Kopien und [KI-gestützte Skripterstellung](/wasm/ai-assisted-authoring/) enthält eine Einführung für Programmierassistenten.

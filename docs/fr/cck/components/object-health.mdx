@@ -12,7 +12,7 @@ Le composant Object Health permet à n’importe quel objet de subir des dégât
 
 Le composant Object Health reprend les mêmes réserves de points de vie, d’armure et de bouclier que le composant [Combat System](combat-system) pour les joueurs, ainsi que les champs de régénération et d’interface. Les dégâts s’appliquent de la même manière.
 
-## Points de vie, armure et bouclier
+## Points de vie, armure et bouclier [#health-armor-and-shield]
 
 | Nom | Valeur par défaut | Description |
 | --- | --- | --- |
@@ -29,7 +29,7 @@ Le composant Object Health reprend les mêmes réserves de points de vie, d’ar
 
 Toutes ces valeurs sont de type `float`. La régénération ne fonctionne que tant que l’objet est encore en état de combattre.
 
-## Affichage des dégâts dans l’interface
+## Affichage des dégâts dans l’interface [#damage-numbers-ui]
 
 Disponible depuis la version 4.0.2 du CCK.
 
@@ -41,7 +41,7 @@ Disponible depuis la version 4.0.2 du CCK.
 | `damageColor` | `Color` | rouge | Couleur des dégâts. |
 | `healingColor` | `Color` | vert | Couleur des soins (dégâts négatifs). |
 
-## Comportement après la mise hors combat
+## Comportement après la mise hors combat [#down-behaviour]
 
 | Nom | Type | Valeur par défaut | Description |
 | --- | --- | --- | --- |
@@ -64,7 +64,7 @@ Disponible depuis la version 4.0.2 du CCK.
 La mise hors combat se limite à enregistrer cet état et à déclencher `downEvent`. Tout le reste a lieu dans `Respawn()`, qui rétablit les valeurs de base des points de vie, de l’armure et du bouclier, puis détruit le GameObject en mode `Destroy` ou le déplace vers `respawnPoint` dans les modes liés à un délai, à une manche ou à une partie. En mode `Manual`, l’objet reste intact et sur place. La méthode déclenche enfin `respawnEvent`.
 :::
 
-## Événements
+## Événements [#events]
 
 | Nom | Déclenchement |
 | --- | --- |
@@ -73,17 +73,17 @@ La mise hors combat se limite à enregistrer cet état et à déclencher `downEv
 
 Un autre événement, `damageReceivedEvent`, se déclenche chaque fois que l’objet subit des dégâts d’une valeur positive, mais il reste masqué dans l’Inspector. Les appels associés aux trois événements sont vérifiés au chargement du contenu, comme pour tout UnityEvent (voir [Composants autorisés](/cck/allowed-components#unity-event-targets)).
 
-## Méthodes
+## Méthodes [#methods]
 
 | Nom | Description |
 | --- | --- |
 | `Respawn()` | Fait réapparaître l’objet selon le comportement décrit plus haut. Appelez la méthode depuis un composant [CVR Interactable](cvr-interactable) ou un UnityEvent. |
 
-## Affichage des points de vie et tests
+## Affichage des points de vie et tests [#showing-health-and-testing]
 
 Dans un prop, un composant [CVR Parameter Stream](cvr-parameter-stream) placé sur le GameObject du composant Object Health ou sur l’un de ses enfants peut transmettre Current Health, Current Armor ou Current Shield à un paramètre de l’Animator. Une barre de vie peut ainsi être pilotée sans script. Dans un monde, en dehors d’un prop, le flux de paramètres n’a accès à aucun composant Object Health. Dans la version avec scripts, les scripts Lua peuvent lire `currentHealth`, `currentArmor`, `currentShield` et `isDown`, et appeler `Respawn()`, `Down()` et `DealDamageManually(amount)`. Les scripts WASM n’ont pas accès au composant Object Health. Pendant les tests, activez Enable Gizmos dans la rubrique Runtime Gizmos de l’onglet Experimental des paramètres du jeu. Lorsque le type de gizmo Damage Raycaster est activé (par défaut), chaque impact affiche les dégâts, même si Enable Damage Numbers est désactivé (voir [Tests et performances](/cck/testing-and-performance#runtime-gizmos)).
 
-## Notes
+## Notes [#notes]
 
 Un composant [Damage](damage) atteint l’objet par contact avec un collider de déclenchement ou par collision d’une particule avec son collider. Ajoutez donc un collider au même GameObject que le composant Object Health. Un composant [CVR Damage Raycaster](cvr-damage-raycaster) ne peut atteindre l’objet qu’en touchant le premier collider de ce GameObject. En mode Raycast, un composant [Gun Controller](gun-controller) prend également en compte les colliders des objets enfants.
 
@@ -91,6 +91,6 @@ Chaque client gère ses propres points de vie pour l’objet et calcule les dég
 
 Avant le build 27800784 (2026-12-31), le démarrage d’un composant Object Health dans un monde provoquait une erreur. Les réapparitions associées aux manches ou aux parties d’un composant Game Instance Controller ne se déclenchaient jamais, et les impacts du composant CVR Damage Raycaster n’atteignaient pas l’objet. Le composant Object Health des props échappait à ce problème.
 
-## Composants associés
+## Composants associés [#related]
 
 Les options de réapparition liées aux manches et aux parties nécessitent un composant [Game Instance Controller](game-instance-controller).

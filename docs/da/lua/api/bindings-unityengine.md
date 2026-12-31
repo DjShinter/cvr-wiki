@@ -10,7 +10,7 @@ Et script arbejder med scenen primært gennem disse tre moduler. `require("Unity
 
 Kun en del af hver Unity-type er tilgængelig. Tabellerne viser de medlemmer, de fleste scripts har brug for, uden at gennemgå alle overbelastninger. Hvis scriptet bruger et medlem, der ikke er tilgængeligt, opstår der en fejl. Spillet kører på Unity 6, så Lua bruger navne fra Unity 6 som `Rigidbody.linearVelocity`, `linearDamping` og `angularDamping` (de gamle navne `velocity`, `drag` og `angularDrag` virker stadig som aliaser) samt nyere medlemmer som `GetEntityId` og `Time.timeAsRational`. [Bindingskataloget](./bindings) forklarer, hvordan værdier, operatorer og konstruktører fungerer, og [Kontekst og tilladelser](./context-and-permissions) gennemgår adgangsreglerne.
 
-## `UnityEngine`
+## `UnityEngine` [#unityengine]
 
 ```lua
 UnityEngine = require("UnityEngine")
@@ -93,7 +93,7 @@ Disse medlemmer er tilgængelige via modulets singleton, f.eks. `UnityEngine.Mat
 | `Gradient` | `colorKeys`, `alphaKeys`, `Evaluate`, `mode`. |
 | `ScriptableCullingParameters` | Struct med parametre til frasortering i renderingspipelinen. |
 
-### Animation
+### Animation [#animation]
 
 | Type | Bemærkninger |
 | --- | --- |
@@ -154,7 +154,7 @@ Til `ParticleSystem` hører modultyperne `Burst`, `ColliderData`, `CollisionModu
 | `TextMesh` | 3D-tekst fra det ældre tekstsystem med `text`, `font`, `fontSize`, `color`, `alignment`. |
 | `BillboardAsset` | Billboard til træer og impostors. |
 
-## `UnityEngine.AI`
+## `UnityEngine.AI` [#unityengineai]
 
 ```lua
 UnityEngineAI = require("UnityEngine.AI")
@@ -167,7 +167,7 @@ UnityEngineAI = require("UnityEngine.AI")
 | `NavMeshData` | Asset med data fra bagning af NavMesh. |
 | `NavMeshHit` | Resultat fra `SamplePosition` eller `Raycast` i en struct med `position`, `normal`, `distance`, `mask`, `hit`. |
 
-## `UnityEngine.UI`
+## `UnityEngine.UI` [#unityengineui]
 
 ```lua
 UI = require("UnityEngine.UI")

@@ -9,13 +9,13 @@ Dette avatarskriptet kaster en stråle fra synspunktet til spilleren som bruker 
 
 Strålen kan bare treffe spillere på andre klienter og vannlaget, og skriptet kaster den bare mens kjerneparameteren `Toggle` har verdien `1`. Åpne Quick Menu, gå til Emotes & Toggles og trykk på `State 1` (den andre knappen under Toggles) for å angi verdien. På avataren din kan knappen ha fått et annet navn, se [Plasser for vekslevalg](/avatars/override-slots-and-layers#toggle-slots). `Default` setter verdien tilbake til `0`, og i skrivebordsmodus kan du også endre verdien med hurtigtastene for vekslevalgene.
 
-## Oppsett
+## Oppsett [#setup]
 
 1. Legg til en `CVR Lua ClientBehaviour` på et valgfritt GameObject i avataren, og la "Run only for Avatar's Wearer" være aktivert.
 2. Opprett et CVR Lua Script med koden nedenfor, og dra det til Script Asset.
 3. Last opp avataren.
 
-## Kode
+## Kode [#code]
 
 ```lua
 
@@ -102,7 +102,7 @@ end
 
 ```
 
-## Virkemåte
+## Virkemåte [#how-it-works]
 
 `Start` sjekker `RunningInAvatar` og `IsWornByMe`. Hvis en av dem er usann, kaller funksjonen `Script.Destroy` med en begrunnelse. Når innstillingen for å kjøre skriptet bare for eieren er aktivert, kjører skriptet uansett bare hos spilleren som bruker avataren. Sjekkene sikrer riktig virkemåte hvis noen kopierer skriptet til en prop eller deaktiverer innstillingen. `Script.Destroy` skriver meldingen som en feil i `Player.log` og fjerner skriptet, slik at det også forsvinner fra Lua-konsollen. Se i `Player.log` for å finne årsaken.
 
@@ -110,7 +110,7 @@ Lagmasker er tall med én bit per lag. `bit32.lshift(1, layer)` lager masken for
 
 I tillegg til et startpunkt og en retning tar `UnityEngine.Physics.Raycast` imot avstanden, lagmasken og et valg om strålen skal treffe triggercollidere. Funksjonen returnerer to verdier, `true` eller `false`, og treffinformasjonen med `point`, `normal` og `distance`. Ved å utføre en raycast bare for hvert 200. bilde holder eksemplet loggen oversiktlig. I praksis ville et skript gjort en raycast når det trenger svaret.
 
-## Forventet utskrift
+## Forventet utskrift [#expected-output]
 
 ```text
 print: Starting the Viewpoint Raycaster example!

@@ -9,11 +9,11 @@ Los asistentes de IA pueden escribir scripts de WASM para CVR si desde el princi
 
 Los scripts de WASM de CVR se escriben en C# y se compilan de antemano en un módulo WebAssembly que el juego ejecuta en un entorno aislado. La API disponible para el script es reducida y está bien definida. Los asistentes de IA suelen dar por hecho que tienen acceso a toda la biblioteca de .NET y a toda la API de Unity. Por eso generan código que compila en un proyecto normal de C#, pero falla al compilar con el CCK o no tiene ningún efecto durante la ejecución.
 
-## Páginas en formato Markdown para el asistente
+## Páginas en formato Markdown para el asistente [#give-the-assistant-the-raw-pages]
 
 Las herramientas de consulta web suelen devolver un resumen de la página renderizada y omitir los bloques de código. Conviene proporcionar al asistente las copias en Markdown. Basta con agregar `.md` a la dirección de la página (por ejemplo, https://cvr.wiki/wasm/api/cvr-input.md). Para consultar secciones completas están https://cvr.wiki/wasm/llms-full.txt y https://cvr.wiki/wasm/api/llms-full.txt, y el índice de páginas (https://cvr.wiki/llms.txt) permite localizar el resto. Para un script de prop, la [Guía de scripts de props](prop-scripting.md) (https://cvr.wiki/wasm/prop-scripting.md) es la referencia concisa que reúne la información necesaria sobre la disponibilidad de cada miembro de Physics, Camera, Input y las API de CVR, además de un patrón funcional de lanzamiento de rayos.
 
-## Requisitos que debe conocer la IA antes de escribir código
+## Requisitos que debe conocer la IA antes de escribir código [#what-the-ai-must-understand-before-it-writes-a-line]
 
 El siguiente bloque se incorpora al prompt de sistema, ya sea en las instrucciones del proyecto de Claude, en el contexto de un Gem de Gemini, en Custom Instructions de ChatGPT o en `SYSTEM` de un Modelfile de Ollama.
 
@@ -155,13 +155,13 @@ not work in game, ask for Player.log (or Player-prev.log if they restarted)
 and follow https://cvr.wiki/wasm/errors-and-debugging.md to read it.
 ```
 
-## API específica de CVR (referencia de la versión actual)
+## API específica de CVR (referencia de la versión actual) [#cvr-specific-binding-surface-snapshot]
 
 > Esta referencia corresponde a CCK 4.0.3-Preview.2-WASM (módulo de WASM 0.0.86), por lo que conviene volver a comprobarla con cada versión nueva del CCK. La parte de Unity figura en [Enlaces de la API](/wasm/api/bindings-surface/), donde se indican los tipos exclusivos de los mundos.
 
 La mayor parte de la API procede de Unity. Camera, Mesh, Animator, NavMeshAgent, RectTransform, AudioSource, Material, Texture2D y los demás tipos se comportan como describe la documentación de Unity, salvo que los miembros exclusivos de los mundos no tienen efecto en props ni en avatares. Las clases que se presentan a continuación son las que añade CVR y, por tanto, no aparecen en la documentación de Unity. Para el resto, los asistentes de IA pueden consultar la documentación de Unity. Las tablas permiten comprobar la existencia de cada miembro, los argumentos que recibe y el valor que devuelve. Las páginas de cada API explican su uso en detalle y conviene facilitárselas al asistente antes de que escriba código complejo.
 
-### Espacio de nombres `WasmScripting`: comportamiento base y servicios del entorno de ejecución
+### Espacio de nombres `WasmScripting`: comportamiento base y servicios del entorno de ejecución [#wasmscripting-namespace-base-behaviour-and-runtime-services]
 
 `WasmBehaviour` es la clase base de la que heredan los scripts.
 
@@ -213,7 +213,7 @@ La mayor parte de la API procede de Unity. Camera, Mesh, Animator, NavMeshAgent,
 | `GetScopeContext` | `(UnityEngine.Object unityObject) → CVRScriptScopeContext` (Self / ExternalContent / None) |
 | `GetOwnerContext` | `() → CVRScriptOwnerContext` (mundos: `Any`, props: `Self` para quien generó el prop y `Other` para los demás, avatares: `None` en la versión actual del juego) |
 
-### Espacio de nombres `CVR`: API del juego
+### Espacio de nombres `CVR`: API del juego [#cvr-namespace-game-side-surface]
 
 `Networking` permite intercambiar mensajes entre los clientes que ejecutan el mismo contenido. En el juego, tanto esta clase como `SendType` pertenecen al espacio de nombres `CVR`, pero la versión del CCK con la que compila Unity los mantiene en `WasmScripting`, de modo que hacen falta las dos directivas `using`. Funciona en mundos, props y avatares, incluidos los scripts de avatar, aunque la copia del avatar de quien lo lleva no puede enviar mensajes a las demás copias ([Red](/wasm/networking/#avatar-scripts)).
 
@@ -327,7 +327,7 @@ La mayor parte de la API procede de Unity. Camera, Mesh, Animator, NavMeshAgent,
 
 `CVRCamera`, `CVRPlayerCamera` y `CVRPortableCamera` solo existen en la versión del CCK con la que compila Unity. Ninguna de ellas está en la API con la que se compila el script, por lo que un script que las mencione compila en Unity pero falla al compilar con el CCK (`CS0246` o `CS0103`, o `CS0234` si se escribe `CVR.CVRCamera`). Se puede recurrir a `Camera.main` y a las cámaras del propio contenido (véase [Cámaras de CVR](/wasm/api/cvr-camera/)). `CVRUtils.CrashVM()` detiene intencionalmente los scripts del contenido. Solo existe en la build de WASM, por lo que debe quedar dentro de `#if CVR_SCRIPTING_ENVIRONMENT`.
 
-### `WasmScripting.ProxyExtensions`
+### `WasmScripting.ProxyExtensions` [#wasmscriptingproxyextensions]
 
 | Miembro | Firma |
 |---|---|
@@ -335,7 +335,7 @@ La mayor parte de la API procede de Unity. Camera, Mesh, Animator, NavMeshAgent,
 
 Estas son todas las API específicas de CVR. Cualquier otra llamada que proponga el asistente tiene que pertenecer a la API estándar de UnityEngine o de `WasmScripting` descrita antes. Si la llamada es inventada, debe descartar su uso.
 
-## Direcciones de consulta para la IA
+## Direcciones de consulta para la IA [#urls-to-feed-the-ai-or-have-it-fetch]
 
 Las siguientes páginas contienen referencias que merece la pena incluir en la ventana de contexto del asistente.
 
@@ -358,7 +358,7 @@ Las siguientes páginas contienen referencias que merece la pena incluir en la v
 
 Si la herramienta puede consultar la web (Claude con WebFetch, Gemini con consulta de fuentes o ChatGPT con navegación), conviene pedirle que abra estas páginas en lugar de recurrir a sus datos de entrenamiento.
 
-## Configuración por herramienta
+## Configuración por herramienta [#tool-specific-notes]
 
 | Herramienta | Ubicación del bloque de restricciones | Aspectos que conviene vigilar |
 | --- | --- | --- |
@@ -367,7 +367,7 @@ Si la herramienta puede consultar la web (Claude con WebFetch, Gemini con consul
 | ChatGPT (GPT-4o, o1, o3, 4.5) | Custom Instructions o un proyecto. | Los modelos de razonamiento suelen planificar bien las tablas de etiquetas de mensajes, por lo que conviene pedir el formato de transmisión antes de que escriban código. 4o funciona bien con scripts de un solo archivo. Los diseños más complejos se benefician de una fase previa de planificación. |
 | Ollama y otros modelos locales | `SYSTEM` del Modelfile. El bloque debe ser breve, porque los modelos locales pierden el contexto antes. | Para scripts que vayan más allá de lo básico se desaconsejan los modelos de menos de unos 8 000 millones de parámetros. Conviene dividir las tareas grandes en fases (planificación de la API disponible, escritura y revisión) que quepan en ventanas de contexto más pequeñas. |
 
-## Plantilla de prompt para el mensaje del usuario
+## Plantilla de prompt para el mensaje del usuario [#a-user-message-prompt-template]
 
 ```text
 Goal: <one sentence>
@@ -392,7 +392,7 @@ Before writing, list the bindings (which APIs from /wasm/api/*) and events
 
 Si se pide al modelo que enumere los enlaces de la API y espere una confirmación antes de escribir, es posible detectar la mayoría de las API que inventa.
 
-## Errores habituales de los asistentes de IA
+## Errores habituales de los asistentes de IA [#common-pitfalls-ai-assistants-fall-into]
 
 El fallo silencioso más habitual es la ausencia de `[ExternallyVisible]` en un método asociado a un componente Button. El código parece correcto, compila y se puede subir, pero al pulsar el botón no ocurre nada. Conviene localizar en el código generado todos los métodos a los que apunta `Button.onClick` y comprobar que llevan el atributo.
 
@@ -406,7 +406,7 @@ Las herramientas de IA entrenadas con UdonSharp de VRChat generan construcciones
 
 Otro error frecuente de los asistentes es suponer que `[WasmSerialized]` conserva el estado durante la ejecución entre llamadas a métodos o que lo guarda entre visitas. Solo transfiere a la build el valor de un campo privado en el editor. El estado durante la ejecución se mantiene en campos normales y los datos que deben conservarse entre visitas se guardan mediante `FileStorage`.
 
-## Lista de comprobación antes de publicar
+## Lista de comprobación antes de publicar [#verification-checklist-before-you-ship]
 
 1. La clase se declara como `public partial` y hereda de `WasmScripting.WasmBehaviour`.
 2. Todos los métodos a los que apuntan las escuchas persistentes de UnityEvent son `public` y llevan `[ExternallyVisible]`. Las conexiones del Inspector coinciden exactamente con los nombres del script.
@@ -418,7 +418,7 @@ Otro error frecuente de los asistentes es suponer que `[WasmSerialized]` conserv
 8. Ningún script agrega una clase propia de tipo `WasmBehaviour` mediante `AddComponent<T>()`, que lanza una excepción en la versión actual del juego. El script está en su objeto en Unity, con la casilla desmarcada si debe comenzar desactivado, y se activa por código con `enabled = true`.
 9. Las pruebas se han realizado en el juego además de en Play Mode de Unity. Un mundo se prueba con Build & Test, un prop se sube y se genera (Build & Test no genera props en la versión actual del juego), y las funciones de red o exclusivas del propietario se prueban con el contenido subido y un segundo cliente.
 
-## ¿Qué hacer si la IA no logra resolver el problema?
+## ¿Qué hacer si la IA no logra resolver el problema? [#what-to-do-when-the-ai-is-stuck]
 
 Para los tipos de CVR (por ejemplo, `CVR.Player`), conviene proporcionar al asistente la página de la API de CVR, que contiene las firmas exactas. Para los miembros de Unity se proporciona la página del tipo correspondiente, que indica si el miembro está enlazado y contiene enlaces a la documentación de Unity. Si eso no basta, se puede pedir un pequeño programa de prueba que solo utilice los dos o tres enlaces de la API que generan dudas y subirlo al juego. Cuanto más pequeño sea el script, más rápido se podrá localizar el problema.
 
@@ -428,6 +428,6 @@ Cuando un script compila pero no se comporta como se espera en el juego, convien
 
 Si una herramienta sigue sin resolver el problema, se puede probar otra. Claude, Gemini y ChatGPT tienen limitaciones distintas y una segunda revisión suele permitir avanzar.
 
-## Páginas relacionadas
+## Páginas relacionadas [#see-also]
 
 [Inicio rápido](/wasm/quickstart/) explica cómo escribir un script a mano y [Creación de scripts](/wasm/authoring/) abarca todo su ciclo de vida. [Reconexión de eventos de Unity](/wasm/unity-events-rewiring/) detalla el funcionamiento de `[ExternallyVisible]` y [Permisos](/wasm/permissions/) explica qué llamadas puede realizar cada tipo de contenido y a qué objetos puede acceder. [Equivalencias de UdonSharp](/wasm/udonsharp-mapping/) sirve de referencia tanto a los asistentes como a las personas que vienen de VRChat, y [Ejemplos](/wasm/examples/) reúne patrones que puede aprender la IA.

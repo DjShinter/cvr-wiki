@@ -9,7 +9,7 @@ O CVR Audio Driver permite alternar entre os clipes de uma lista em um único [A
 
 <Badge text="Permitido em avatares, props e mundos" variant="success" />
 
-## Campos
+## Campos [#fields]
 
 | Nome | Tipo | Padrão | Descrição |
 |------|------|---------|-------------|
@@ -18,7 +18,7 @@ O CVR Audio Driver permite alternar entre os clipes de uma lista em um único [A
 | `selectedAudioClip` | `int` | `0` | Índice do clipe selecionado. O componente troca de clipe quando uma animação altera esse valor ou quando o valor é alterado no Inspector do editor. |
 | `playOnSwitch` | `bool` | `true` | Reproduz o novo clipe assim que a seleção muda. |
 
-## Métodos
+## Métodos [#methods]
 
 É possível chamar esses métodos por meio de eventos do Unity, como os de um botão da interface ou de uma ação Method Call do [CVR Interactable](cvr-interactable), e também em Lua na build com suporte a scripts.
 
@@ -32,7 +32,7 @@ O CVR Audio Driver permite alternar entre os clipes de uma lista em um único [A
 
 Nenhum método permite selecionar um clipe sem reproduzi-lo com a configuração padrão. Para fazer isso, desative `playOnSwitch` no Inspector. Nesse caso, `PlaySound(int index)` apenas seleciona o clipe, e `PlaySound()` o reproduz.
 
-## Eventos de animação
+## Eventos de animação [#animation-events]
 
 Os eventos de animação em um clipe reproduzido por um Animator no mesmo GameObject podem usar os seguintes nomes de função. O jogo remove eventos com qualquer outro nome ao carregar o conteúdo.
 
@@ -45,6 +45,6 @@ Os eventos de animação em um clipe reproduzido por um Animator no mesmo GameOb
 
 O CVR Audio Driver funciona separadamente no cliente de cada jogador. Para que todos ouçam o mesmo clipe, controle o índice por um valor compartilhado entre os clientes, como um parâmetro do Animator sincronizado. Se o filtro de conteúdo de um jogador remover o áudio do avatar ou do prop, o componente não terá áudio para reproduzir nesse cliente.
 
-## Tópicos relacionados
+## Tópicos relacionados [#related]
 
 Consulte [CVR Audio Material Parser](cvr-audio-material-parser) e [CVR Particle Sound](cvr-particle-sound).

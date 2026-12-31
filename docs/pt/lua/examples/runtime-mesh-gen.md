@@ -11,14 +11,14 @@ O script precisa pertencer a um mundo. Tanto a criação de malhas quanto o uso 
 
 Use a oscilação apenas como demonstração. Atualizar uma malha no loop de atualização tem um custo alto. No conteúdo final de um mundo, gere as malhas uma única vez e mantenha-as estáticas.
 
-## Configuração
+## Configuração [#setup]
 
 1. No mundo, crie um GameObject vazio e adicione um `MeshFilter`, um `MeshRenderer` com qualquer material e um `MeshCollider`.
 2. Adicione um `CVR Lua ClientBehaviour` ao mesmo objeto.
 3. Em Bound Objects, adicione `meshFilter` e `meshCollider`. Arraste o GameObject para as entradas e use o botão C para selecionar os componentes MeshFilter e MeshCollider, pois o script precisa dos componentes em vez do GameObject. Se optar por vincular os GameObjects, altere o código para chamar `GetComponent` neles.
 4. Crie um CVR Lua Script com o código abaixo e arraste-o para Script Asset.
 
-## Código
+## Código [#code]
 
 ```lua
 
@@ -196,7 +196,7 @@ end
 
 ```
 
-## Funcionamento
+## Funcionamento [#how-it-works]
 
 `UnityEngine.Mesh()` cria uma malha vazia que pertence ao mundo e é descartada junto com ele. Uma malha contém uma lista de posições dos vértices, uma lista de triângulos que referenciam essas posições por índice (três índices por triângulo, a partir de `0`, embora as tabelas Lua comecem em `1`) e, opcionalmente, normais. Cada face tem quatro vértices próprios para que as normais apontem diretamente para fora. Por isso, o cubo precisa de 24 vértices em vez de 8.
 
@@ -206,6 +206,6 @@ Como o Mesh Collider não detecta alterações na própria malha, o script desat
 
 Se faltar qualquer um dos objetos vinculados em Bound Objects, `Script.Destroy` encerra o script antes que ele falhe ao acessar o primeiro `nil` e remove o componente. Por isso, o script deixa de aparecer no console Lua. A mensagem (`No MeshCollider component found!` ou `No MeshFilter component found!`) fica registrada em `Player.log` como erro, após o prefixo `[Lua]` do script.
 
-## Teste
+## Teste [#test-it]
 
 Gere a build do mundo. O objeto exibe um cubo que ondula para cima e para baixo ao longo da largura, com colisões que acompanham a forma atual. O console Lua no menu principal mostra `Cube Mesh created and Wobble initialized successfully! Vertice Count: 24`. Se o script nem aparecer no console Lua, procure uma das duas mensagens acima em `Player.log`.

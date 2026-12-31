@@ -13,7 +13,7 @@ Voeg bij het opzetten van een avatar, wereld of prop eerst de bijbehorende kernc
 
 De mogelijke waarden in de kolom Toegestaan in zijn Avatars, Lokale avatar (uitsluitend de avatar die de lokale speler draagt), Props en Werelden. Bij "Niet toegestaan" verwijdert het spel de component tijdens het laden. Bij "Alleen in de editor" verwijdert de CCK de component tijdens de build.
 
-## Kerncomponenten
+## Kerncomponenten [#core]
 
 | Component | Toegestaan in | Functie |
 |-----------|---------------|---------|
@@ -25,7 +25,7 @@ De mogelijke waarden in de kolom Toegestaan in zijn Avatars, Lokale avatar (uits
 | [CVR Builder Spawnable](cvr-builder-spawnable) | Niet toegestaan | Verouderde spawnable voor de bouwmodus. |
 | [CVR World Modifiers](cvr-world-modifiers) | Niet toegestaan | Verborgen component uit oudere versies die het spel niet laadt. |
 
-## Interactie
+## Interactie [#interaction]
 
 | Component | Toegestaan in | Functie |
 |-----------|---------------|---------|
@@ -41,7 +41,7 @@ De mogelijke waarden in de kolom Toegestaan in zijn Avatars, Lokale avatar (uits
 | [CVR Input Field Keyboard Handler](cvr-input-field-keyboard-handler) | Props, werelden | Regelt of bij een invoerveld het CVR-toetsenbord verschijnt. |
 | [CVR Canvas Wrapper](cvr-canvas-wrapper) | Props, werelden | Bepaalt de interactieafstand en collider van UI-canvassen in het wereldcoördinatenstelsel. |
 
-## Animatie en toestand
+## Animatie en toestand [#animation-and-state]
 
 | Component | Toegestaan in | Functie |
 |-----------|---------------|---------|
@@ -57,7 +57,7 @@ De mogelijke waarden in de kolom Toegestaan in zijn Avatars, Lokale avatar (uits
 | [CVR Translatable](cvr-translatable) | Niet toegestaan | Wisselt tekst, audio of objecten afhankelijk van de taal. Het spel verwijdert deze component. |
 | [CVR Timeline Sync](cvr-timeline-sync) | Niet toegestaan | Lege component uit oudere versies. |
 
-## Scripts
+## Scripts [#scripting]
 
 | Component | Toegestaan in | Functie |
 |-----------|---------------|---------|
@@ -66,7 +66,7 @@ De mogelijke waarden in de kolom Toegestaan in zijn Avatars, Lokale avatar (uits
 
 WASM-scripts bestaan uit zelfgeschreven `WasmBehaviour`-klassen in plaats van een CCK-component. Zie [WASM-scripts](/wasm/). Net als Lua-scripts worden ze alleen in de scriptingbuild (public-scripting) uitgevoerd. De public-build verwijdert ze.
 
-## Audio
+## Audio [#audio]
 
 | Component | Toegestaan in | Functie |
 |-----------|---------------|---------|
@@ -74,7 +74,7 @@ WASM-scripts bestaan uit zelfgeschreven `WasmBehaviour`-klassen in plaats van ee
 | [CVR Audio Material Parser](cvr-audio-material-parser) | Werelden | Schrijft spectrumgegevens of uitvoergegevens van audio naar shaderparameters. |
 | [CVR Particle Sound](cvr-particle-sound) | Avatars, props, werelden | Speelt clips af wanneer deeltjes ontstaan of verdwijnen. |
 
-## Rendering en materialen
+## Rendering en materialen [#rendering-and-materials]
 
 | Component | Toegestaan in | Functie |
 |-----------|---------------|---------|
@@ -97,7 +97,7 @@ WASM-scripts bestaan uit zelfgeschreven `WasmBehaviour`-klassen in plaats van ee
 | [CVR Camera Helper](cvr-camera-helper) | Avatars, props, werelden | Maakt met een camera schermafbeeldingen met vervangende shaders. |
 | [Player Material Parser](player-material-parser) | Avatars, props, werelden | Verouderd. Spelerposities zijn nu beschikbaar in globale shaderarrays. |
 
-## Fysica en zones
+## Fysica en zones [#physics-and-zones]
 
 | Component | Toegestaan in | Functie |
 |-----------|---------------|---------|
@@ -111,7 +111,7 @@ WASM-scripts bestaan uit zelfgeschreven `WasmBehaviour`-klassen in plaats van ee
 | [CVR Haptic Area Chest](cvr-haptic-area-chest) | Lokale avatar, werelden | Haptisch borstgebied met veertig punten voor de bHaptics TactSuit X40. |
 | [FPR Exclusion](fpr-exclusion) | Lokale avatar | Toont of verbergt boneketens in de eerstepersoonsweergave. |
 
-## IK, voortbeweging en voertuigen
+## IK, voortbeweging en voertuigen [#ik-locomotion-and-vehicles]
 
 | Component | Toegestaan in | Functie |
 |-----------|---------------|---------|
@@ -124,7 +124,7 @@ WASM-scripts bestaan uit zelfgeschreven `WasmBehaviour`-klassen in plaats van ee
 | [CVR Wheel Controller](cvr-wheel-controller) | Props, werelden | Stuurt één WheelCollider inclusief de visuele onderdelen aan. |
 | [CVR Wheel Hub Controller](cvr-wheel-hub-controller) | Props, werelden | Zet invoer van de voertuigbediening om in motorkoppel, remkracht en stuurbewegingen van de wielen. |
 
-## Netwerk en media
+## Netwerk en media [#networking-and-media]
 
 | Component | Toegestaan in | Functie |
 |-----------|---------------|---------|
@@ -132,7 +132,7 @@ WASM-scripts bestaan uit zelfgeschreven `WasmBehaviour`-klassen in plaats van ee
 | [CVR Video Player](cvr-video-player) | Props, werelden | Videospeler met netwerksynchronisatie, afspeellijsten en gebeurtenissen. |
 | [CVR Face Tracking](cvr-face-tracking) | Avatars, props, werelden | Stuurt blendshapes aan met gegevens van hardware voor gezichtstracking. |
 
-## Spelmechanieken
+## Spelmechanieken [#gameplay]
 
 | Component | Toegestaan in | Functie |
 |-----------|---------------|---------|
@@ -145,7 +145,7 @@ WASM-scripts bestaan uit zelfgeschreven `WasmBehaviour`-klassen in plaats van ee
 | [Gun Controller](gun-controller) | Werelden | Afstandswapen met magazijnen en schietstanden. |
 | [Control Point](control-point) | Werelden | Instellingen voor een veroveringspunt. De spellogica gebruikt deze nog niet. |
 
-## Verouderde componenten en editorcomponenten
+## Verouderde componenten en editorcomponenten [#legacy-and-editor-only]
 
 | Component | Toegestaan in | Functie |
 |-----------|---------------|---------|

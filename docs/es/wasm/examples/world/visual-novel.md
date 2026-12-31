@@ -8,7 +8,7 @@ sourceHash: "31eecae3d807"
 
 Este pequeño motor permite crear diálogos con ramificaciones, como los de una novela visual o un guion gráfico dentro de un mundo. La historia se edita en el Inspector como un arreglo de estructuras `DialogNode`. Cada nodo contiene el nombre de quien habla, el texto, el siguiente nodo predeterminado y las cadenas de texto de dos opciones con sus índices de destino. El script muestra el texto carácter por carácter y, después, un botón para continuar o un panel con dos opciones, según si el nodo actual define opciones. Todo ocurre localmente en la escena, sin almacenamiento ni comunicación por red, de manera que cada jugador lee la historia a su ritmo. Está pensado para mundos y no usa ninguna función exclusiva de estos, por lo que también funciona en props.
 
-## Configuración de la escena
+## Configuración de la escena [#scene-setup]
 
 Se necesita un Canvas del mundo con los siguientes elementos.
 
@@ -21,7 +21,7 @@ Se necesita un Canvas del mundo con los siguientes elementos.
 
 Se conectan los botones en sus listas On Click (). Después se añade un componente `VisualNovel` a un GameObject del mundo, se arrastran las referencias de las etiquetas y los paneles a sus campos y se organiza la historia en el arreglo `Nodes`. Cada entrada contiene `speaker`, `text` y, además, `nextDefault` para continuar en secuencia o `choiceA` / `choiceAGoto` / `choiceB` / `choiceBGoto` para definir una bifurcación.
 
-## Estructura de los nodos
+## Estructura de los nodos [#shape]
 
 ```csharp
 [Serializable]
@@ -48,7 +48,7 @@ Estos son algunos ejemplos de cómo rellenar los nodos en el Inspector de Unity.
 ...
 ```
 
-## Aspectos destacados del código
+## Aspectos destacados del código [#code-highlights]
 
 ```csharp
 void Update()
@@ -68,7 +68,7 @@ El CCK genera el código que guarda los valores de `DialogNode` configurados en 
 
 El script también está disponible para descargar como [/assets/examples/world/VisualNovel.cs](/assets/examples/world/VisualNovel.cs).
 
-## Consejos y errores comunes
+## Consejos y errores comunes [#tips-and-common-mistakes]
 
 Conviene conservar todo el diálogo en un único `DialogNode[]` en el Inspector, sin analizar datos en tiempo de ejecución ni leer archivos por cada nodo. Cargar el diálogo desde `FileStorage` en tiempo de ejecución requeriría el permiso del jugador y una lectura de archivo por cada nodo de lo que en realidad es un recurso estático.
 
@@ -78,15 +78,15 @@ Para elegir el nodo inicial desde el Inspector durante las pruebas, se declara `
 
 Si las ramificaciones dependen del usuario, no se debe usar `Player.GetUsername()` porque no proporciona una identidad estable. Para guardar datos por usuario, se puede usar `Player.GetUserId()` (requiere el permiso `AccessUserIdentity`) o simplemente `FileStorage`, que ya separa los datos por usuario.
 
-## Pruebas
+## Pruebas [#test-it]
 
 Se usa Build & Test en el panel de compilación del CCK. El texto del primer nodo aparece carácter por carácter. Una pulsación del botón para continuar muestra el texto completo y otra avanza al siguiente nodo. En un nodo con opciones aparecen los dos botones de elección, y cada uno salta a su nodo correspondiente. Si un botón no tiene efecto, conviene comprobar que su índice de destino esté dentro del arreglo.
 
-## Validador de scripts
+## Validador de scripts [#validator]
 
 Para validar el script, se pega el contenido de `VisualNovel.cs` en el [validador de scripts](../../validator.mdx) con el contexto **World**. El script no define eventos del juego, ya que el diálogo se ejecuta íntegramente en local.
 
-## Ampliaciones del ejemplo
+## Ampliaciones del ejemplo [#extending-it]
 
 | Ampliación | Implementación |
 | --- | --- |
@@ -96,7 +96,7 @@ Para validar el script, se pega el contenido de `VisualNovel.cs` en el [validado
 | Ramificaciones según indicadores | Se añade un estado `bool[] flags` y una lógica de salto condicional con `goto` en `TakeChoice`. |
 | Texto enriquecido | TMP admite etiquetas en línea, por lo que se pueden insertar `<color>` / `<b>` en el texto de los nodos para dar formato a palabras concretas. |
 
-## Código fuente completo
+## Código fuente completo [#full-source]
 
 ```csharp
 using System;
@@ -213,6 +213,6 @@ public partial class VisualNovel : WasmBehaviour
 }
 ```
 
-## Páginas relacionadas
+## Páginas relacionadas [#related]
 
 [Almacenamiento de archivos](../../file-storage.md) sirve de referencia para incorporar el guardado del progreso, y [Eventos](../../events.md) enumera los eventos que se pueden usar en lugar de corrutinas.

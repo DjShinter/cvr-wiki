@@ -12,7 +12,7 @@ Los cuerpos rígidos de un mundo o de un prop necesitan un Physics Influencer pa
 
 El componente necesita un Rigidbody y un Collider en el mismo GameObject. Unity añade el Rigidbody al añadir el componente. Cada sección del Inspector se activa o desactiva con la casilla de su encabezado.
 
-## Ajuste del centro de masa
+## Ajuste del centro de masa [#change-center-of-mass]
 
 | Campo | Tipo | Descripción |
 |---|---|---|
@@ -22,7 +22,7 @@ El componente necesita un Rigidbody y un Collider en el mismo GameObject. Unity 
 
 Si se asigna `centerOfMass`, la gravedad se aplica en ese punto en lugar del centro del Rigidbody.
 
-## Flotabilidad
+## Flotabilidad [#buoyancy]
 
 | Campo | Tipo | Valor predeterminado | Descripción |
 |---|---|---|---|
@@ -36,7 +36,7 @@ Si se asigna `centerOfMass`, la gravedad se aplica en ese punto en lugar del cen
 
 El botón Recalculate Density and Volume del Inspector mide el volumen fijando la densidad del Rigidbody en 1 y después restaura la masa. Este cálculo también se ejecuta al añadir el componente. Se debe repetir con el botón cada vez que cambien los colisionadores o la masa. En un Fluid Volume, una densidad de `1` corresponde al agua, por lo que un objeto de densidad inferior a `1` flota en ella.
 
-## Gravedad local
+## Gravedad local [#local-gravity]
 
 | Campo | Tipo | Valor predeterminado | Descripción |
 |---|---|---|---|
@@ -48,7 +48,7 @@ El botón Recalculate Density and Volume del Inspector mide el volumen fijando l
 | `gentleAlignStability` | `float` | `0.3` | Amortiguación. Se divide por `gentleAlignSpeed` (con un mínimo de 0,01) para anticipar y contrarrestar el giro actual. |
 | `gentleAlignAxis` | `Vector3` | cero | Eje local al que se limita el par de giro. Con cero se aplica en todos los ejes. |
 
-## Movimiento con plataformas
+## Movimiento con plataformas [#movement-parent]
 
 | Campo | Tipo | Descripción |
 |---|---|---|
@@ -59,7 +59,7 @@ El botón Recalculate Density and Volume del Inspector mide el volumen fijando l
 Ambos campos se serializan, pero la versión actual del juego no los lee, por lo que aún carecen de efecto.
 :::
 
-## Comportamiento
+## Comportamiento [#behaviour]
 
 El Physics Influencer se encarga de aplicar la gravedad al Rigidbody y añade un [CVR Shared Physics Controller](cvr-shared-physics-controller) si el objeto aún no tiene uno. Con Local Gravity activado, el objeto cae según la gravedad del [Gravity Zone](gravity-zone) en el que se encuentra, multiplicada por Gravity Factor. Fuera de las zonas se usa el valor Object Gravity del mundo multiplicado por Gravity Factor. Con Local Gravity desactivado, el objeto siempre cae según el valor Object Gravity del mundo.
 
@@ -67,7 +67,7 @@ En un Fluid Volume, un objeto de densidad inferior a la del fluido flota y uno d
 
 Solo el cliente que simula el objeto aplica estas fuerzas. Mientras otro jugador sostiene el objeto o controla su posición sincronizada, el cliente local sigue esa posición y el Physics Influencer no aplica fuerzas. Para observar su funcionamiento, se activa Enable Gizmos en Runtime Gizmos, en la pestaña Experimental de los ajustes del juego (véase [Pruebas y rendimiento](/cck/testing-and-performance#runtime-gizmos)). Se muestran el centro de masa, la flecha de gravedad y su intensidad y, con la flotabilidad activada, los puntos de referencia en verde si están bajo el agua y en rojo si están por encima.
 
-## Propiedades de solo lectura
+## Propiedades de solo lectura [#read-only-properties]
 
 | Propiedad | Tipo | Descripción |
 |---|---|---|
@@ -80,6 +80,6 @@ Solo el cliente que simula el objeto aplica estas fuerzas. Mientras otro jugador
 
 En la versión con soporte para scripts, los scripts de Lua pueden leer estas propiedades. Los métodos `GetDepth()`, `GetSubmerged()`, `GetAppliedGravity()`, `GetAppliedGravityDirection()`, `GetTimeSinceEnter()` y `GetTimeSinceExit()` devuelven los mismos valores. Sin scripts, un [CVR Parameter Stream](cvr-parameter-stream) puede transmitir el estado del objeto a un Animator.
 
-## Componentes relacionados
+## Componentes relacionados [#related]
 
 Para impulsar el objeto con un motor o una hélice, se añade un [Force Applicator](force-applicator).

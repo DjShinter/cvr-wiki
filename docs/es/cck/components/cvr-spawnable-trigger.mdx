@@ -11,7 +11,7 @@ CVR Spawnable Trigger define un volumen de activación que modifica un valor sin
 
 El activador necesita un CVR Spawnable en el mismo GameObject o en uno de sus antecesores. Los valores sincronizados se identifican por su índice en la lista `syncValues` de ese componente.
 
-## Campos
+## Campos [#fields]
 
 | Nombre | Tipo | Valor predeterminado | Descripción |
 |---|---|---|---|
@@ -27,7 +27,7 @@ El activador necesita un CVR Spawnable en el mismo GameObject o en uno de sus an
 | `stayTasks` | `List<CVRSpawnableTriggerTaskStay>` | vacío | Modo avanzado: tareas que se ejecutan en cada fotograma mientras hay un puntero dentro. |
 | `sampleDirection` | `SampleDirection` | `XPositive` | Eje que usan las tareas de permanencia `SetFromPosition`: `XPositive`, `XNegative`, `YPositive`, `YNegative`, `ZPositive`, `ZNegative`. |
 
-### Tareas de entrada y salida
+### Tareas de entrada y salida [#enter-and-exit-tasks]
 
 | Nombre | Tipo | Valor predeterminado | Descripción |
 |---|---|---|---|
@@ -37,7 +37,7 @@ El activador necesita un CVR Spawnable en el mismo GameObject o en uno de sus an
 | `holdTime` | `float` | `0` | Segundos que debe permanecer el puntero para que se ejecute la tarea. |
 | `updateMethod` | `UpdateMethod` | `Override` | `Override` (1) asigna el valor, `Add` (2) y `Subtract` (3) suman o restan `settingValue`, `Toggle` (4) alterna entre `0` y `settingValue`, y `SetFromPointer` (5) copia el `value` del puntero. |
 
-### Tareas de permanencia
+### Tareas de permanencia [#stay-tasks]
 
 | Nombre | Tipo | Valor predeterminado | Descripción |
 |---|---|---|---|
@@ -46,7 +46,7 @@ El activador necesita un CVR Spawnable en el mismo GameObject o en uno de sus an
 | `maxValue` | `float` | `1` | Límite superior para `SetFromPosition`. |
 | `updateMethod` | `UpdateMethod` | `SetFromPosition` | `SetFromPosition` (1) interpola linealmente entre el mínimo y el máximo según la posición del puntero a lo largo de `sampleDirection`, `Add` (2) y `Subtract` (3) suman o restan `minValue` por segundo, `SetFromDistance` (4) utiliza la proximidad del puntero y `SetFromPointer` (5) copia el `value` del puntero. |
 
-## Comportamiento
+## Comportamiento [#behaviour]
 
 Al inicializar el activador, el juego lee su forma una sola vez. Si hay un colisionador en el GameObject, el activador adopta su forma y el colisionador se deshabilita, salvo que otro componente del GameObject pueda necesitarlo (véase [Formas](/cck/components/cvr-pointer#shapes)). Si no hay colisionador, se utiliza la caja definida por `areaOffset` y `areaSize`. A partir de entonces el propio componente aparece deshabilitado en el juego, por lo que se debe activar o desactivar el GameObject para habilitar o deshabilitar el activador, tal como se explica en [CVR Pointer](/cck/components/cvr-pointer#switching-pointers-and-triggers-on-and-off).
 
@@ -56,7 +56,7 @@ Una tarea de entrada con `holdTime` se cancela si el puntero sale antes de que t
 
 Sin filtro, cualquier puntero activa el componente, incluidos los que el juego añade a todos los avatares y los punteros del mismo prop, que CVR Spawnable Trigger siempre admite. Cada puntero y activador activo del prop cuenta para su límite de 64. En [CVR Pointer](/cck/components/cvr-pointer) se describen los punteros generados en los avatares, los límites y las configuraciones que dejaron de funcionar cuando este sistema sustituyó a los colisionadores de Unity en 2026r181.
 
-## Cliente que modifica el valor
+## Cliente que modifica el valor [#which-client-changes-the-value]
 
 La tarea modifica el valor sincronizado en un cliente y la sincronización del prop transmite el nuevo valor a los demás. Para evitar que todos los clientes apliquen el mismo contacto, cada cliente solo ejecuta la tarea cuando probablemente está a cargo del prop:
 
@@ -71,6 +71,6 @@ Si el activador parece no tener efecto durante una prueba, conviene comprobar pr
 
 Al seleccionar el activador en el editor, se dibuja la caja en color cian (o una esfera si solo tiene tareas de permanencia `SetFromDistance`), con flechas que indican la dirección de muestreo.
 
-## Véase también
+## Véase también [#related]
 
 Véanse [CVR Spawnable](cvr-spawnable), [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger) y [CVR Pointer](cvr-pointer).

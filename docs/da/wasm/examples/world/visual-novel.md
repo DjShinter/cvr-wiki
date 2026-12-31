@@ -8,7 +8,7 @@ sourceHash: "31eecae3d807"
 
 Eksemplet viser en lille motor til forgrenet dialog, som kan bruges til en visuel roman eller et storyboard i en verden. Historien ligger i et array af structs af typen `DialogNode`, som du redigerer i Inspector. Hver dialogknude indeholder taleren, replikken, den næste knude som standard samt to valgtekster med hver sit indeks for, hvor valget fører hen. Scriptet viser teksten tegn for tegn og viser derefter enten en knap til at fortsætte eller et panel med to valgmuligheder, alt efter om den aktuelle knude indeholder valg. Alt foregår lokalt i scenen uden lagring eller netværk, så hver spiller læser historien i sit eget tempo. Scriptet er skrevet til en verden og bruger ingen funktioner, der er forbeholdt verdener, så det kører også i en prop.
 
-## Sceneopsætning
+## Sceneopsætning [#scene-setup]
 
 Opret et Canvas i verdenen med følgende elementer.
 
@@ -21,7 +21,7 @@ Opret et Canvas i verdenen med følgende elementer.
 
 Tilknyt knappernes kald i deres On Click ()-lister, tilføj derefter komponenten `VisualNovel` til et GameObject i verdenen, træk tekstfelter og paneler ind i komponenten, og byg historien op i dens array `Nodes`. Hver post har `speaker`, `text` og enten `nextDefault` til at fortsætte ad samme vej eller `choiceA` / `choiceAGoto` / `choiceB` / `choiceBGoto` til en forgrening.
 
-## Dialogknudens struktur
+## Dialogknudens struktur [#shape]
 
 ```csharp
 [Serializable]
@@ -48,7 +48,7 @@ Her er nogle eksempler på dialogknuder, som du kan udfylde dem i Unitys Inspect
 ...
 ```
 
-## Tekstvisning og valg
+## Tekstvisning og valg [#code-highlights]
 
 ```csharp
 void Update()
@@ -68,7 +68,7 @@ CCK genererer koden, der gemmer værdierne fra Inspector for `DialogNode`. Erkl�
 
 Scriptet kan også hentes som [/assets/examples/world/VisualNovel.cs](/assets/examples/world/VisualNovel.cs).
 
-## Praktiske råd og typiske fejl
+## Praktiske råd og typiske fejl [#tips-and-common-mistakes]
 
 Saml hele dialogen i ét `DialogNode[]` i Inspector, så scriptet hverken skal fortolke data under kørsel eller læse en fil for hver dialogknude. Indlæsning fra `FileStorage` under kørsel ville kræve spillerens tilladelse og en fillæsning for hver knude, selv om dialogen er et statisk asset.
 
@@ -78,15 +78,15 @@ Erklær `currentIndex` med `[SerializeField]`, hvis du under test vil vælge sta
 
 Hvis historien forgrener sig efter den enkelte bruger, bør du undgå `Player.GetUsername()`, da brugernavnet ikke er en stabil identifikator. Brug `Player.GetUserId()` (kræver tilladelsen `AccessUserIdentity`) til at gemme data for den enkelte bruger, eller brug blot `FileStorage`, som allerede holder brugernes data adskilt.
 
-## Afprøvning
+## Afprøvning [#test-it]
 
 Brug Build & Test i CCK's buildpanel. Den første dialogknudes tekst vises tegn for tegn. Tryk én gang på knappen til at fortsætte for at vise resten af teksten straks og igen for at gå videre. Ved en knude med valgmuligheder vises begge valgknapper, som fører videre til hver sin knude. Hvis en knap ikke gør noget, skal du kontrollere, at dens målindeks ligger inden for arrayets grænser.
 
-## Validator
+## Validator [#validator]
 
 Indsæt `VisualNovel.cs` i [validatoren](../../validator.mdx) med **World** som kontekst. Scriptet definerer ingen spilhændelser, eftersom dialogen foregår helt lokalt.
 
-## Mulige udvidelser
+## Mulige udvidelser [#extending-it]
 
 | Udvidelse | Fremgangsmåde |
 | --- | --- |
@@ -96,7 +96,7 @@ Indsæt `VisualNovel.cs` i [validatoren](../../validator.mdx) med **World** som 
 | Forgrening styret af flag | Tilføj en tilstand i `bool[] flags` og betinget `goto`-logik i `TakeChoice`. |
 | Formateret tekst | TMP understøtter formateringskoder i teksten, så brug `<color>` / `<b>` i dialogknudens tekst til at formatere enkelte ord. |
 
-## Komplet kildekode
+## Komplet kildekode [#full-source]
 
 ```csharp
 using System;
@@ -213,6 +213,6 @@ public partial class VisualNovel : WasmBehaviour
 }
 ```
 
-## Relaterede sider
+## Relaterede sider [#related]
 
 Siden om [fillager](../../file-storage.md) hjælper, hvis du tilføjer lagring af fremskridt, og siden om [hændelser](../../events.md) gennemgår de hændelser, du kan bruge i stedet for korutiner.

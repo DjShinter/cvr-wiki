@@ -13,7 +13,7 @@ Im Menü Add Component lautet der Eintrag "CVR Advanced Avatar Trigger". Die Kom
 
 Der Trigger wird ausschließlich auf dem Client des Avatarträgers ausgeführt. Die Kopien des Avatars auf anderen Clients enthalten ihn nicht. Eine Änderung durch den Trigger entspricht einer Änderung im Menü der Advanced Avatar Settings. Das Menü übernimmt den neuen Wert und andere Spieler sehen das Ergebnis über die reguläre Parametersynchronisierung. Für Props und Welten sind [CVR Spawnable Trigger](cvr-spawnable-trigger) oder [CVR Interactable](cvr-interactable) vorgesehen.
 
-## Erkennung von Pointern
+## Erkennung von Pointern [#how-it-detects-pointers]
 
 Der Trigger arbeitet unabhängig von der Unity-Physik. Besitzt das GameObject einen Collider, übernimmt der Triggerbereich die Form des ersten Colliders. Bei Komponenten vom Typ Box Collider, Sphere Collider und Capsule Collider bleibt die Form erhalten, bei anderen Collidern wird eine Kapsel um deren Begrenzungsvolumen gebildet. Das Spiel deaktiviert anschließend diesen Collider, sofern ihn kein CVR Pickup Object, CVR Interactable, Physics Influencer oder CVR Movement Parent am selben GameObject benötigt. Ohne Collider ergibt sich ein quaderförmiger Bereich aus `areaOffset` und `areaSize`. In beiden Fällen folgt der Bereich dem übergeordneten Knochen oder GameObject.
 
@@ -21,7 +21,7 @@ Mit `isLocalInteractable` können Pointer am eigenen Avatar den Trigger auslöse
 
 Im erweiterten Modus filtert Allowed Pointers nach konkreten Pointern, sofern die Liste Einträge enthält. Andernfalls filtert Allowed Types nach dem `type` des Pointers, unabhängig von der Groß- und Kleinschreibung. In beiden Listen werden jeweils nur die ersten 16 Einträge berücksichtigt. Im einfachen Modus erfolgt keine Filterung, sodass alle Pointer den Trigger auslösen können, auch die vom Spiel hinzugefügten. Unter [CVR Pointer](/cck/components/cvr-pointer) sind diese Pointer, die Grenze von 256 Pointern und Triggern am eigenen Avatar sowie die Konfigurationen beschrieben, die seit der Ablösung der Unity-Collider durch dieses System in 2026r181 nicht mehr funktionieren.
 
-## Felder
+## Felder [#fields]
 
 | Name | Typ | Standardwert | Beschreibung |
 |------|------|---------|-------------|
@@ -41,7 +41,7 @@ Im erweiterten Modus filtert Allowed Pointers nach konkreten Pointern, sofern di
 
 Im einfachen Modus behält der Parameter beim Verlassen des Bereichs den Wert `settingValue` bei, bis eine andere Funktion ihn ändert. Soll ein Parameter nur bei Berührung aktiv sein, wird `useAdvancedTrigger` aktiviert und für denselben Parameter je eine Aufgabe beim Betreten (`Override`, Wert 1) und beim Verlassen (`Override`, Wert 0) hinzugefügt.
 
-## Aufgaben beim Betreten und Verlassen
+## Aufgaben beim Betreten und Verlassen [#enter-and-exit-tasks]
 
 | Feld | Standardwert | Beschreibung |
 |-------|---------|-------------|
@@ -53,7 +53,7 @@ Im einfachen Modus behält der Parameter beim Verlassen des Bereichs den Wert `s
 
 Verlässt der Pointer den Bereich vor Ablauf der Mindestaufenthaltsdauer, wird die Aufgabe beim Betreten abgebrochen. Nach Ablauf dieser Dauer wird die Aufgabe nach der eingestellten Wartezeit auch dann ausgeführt, wenn der Pointer den Bereich bereits verlassen hat. Betritt ein Pointer den Bereich, während eine Aufgabe noch auf ihre Ausführung wartet, beginnt deren Wartezeit erneut, ohne eine zweite Ausführung in die Warteschlange aufzunehmen.
 
-## Aufgaben während des Aufenthalts
+## Aufgaben während des Aufenthalts [#stay-tasks]
 
 | Feld | Standardwert | Beschreibung |
 |-------|---------|-------------|
@@ -65,6 +65,6 @@ Verlässt der Pointer den Bereich vor Ablauf der Mindestaufenthaltsdauer, wird d
 Bei den Aufgaben während des Aufenthalts `Add` und `Subtract` bestimmt `minValue` die Änderung pro Sekunde, nicht `maxValue`.
 :::
 
-## Verwandte Themen
+## Verwandte Themen [#related]
 
 Siehe [CVR Pointer](cvr-pointer), [CVR Toggle State Trigger](cvr-toggle-state-trigger) und [CVR Spawnable Trigger](cvr-spawnable-trigger).

@@ -11,7 +11,7 @@ sourceHash: "56aabed08014"
 
 Для интерактивного каталога нужен JavaScript. Если он отключён, воспользуйтесь обычными страницами [справочника типов](/wasm/api/types/), где каждому типу отведена своя страница (например, на странице [Physics](/wasm/api/types/unityengine/physics/) есть все перегрузки `Raycast`, `SphereCast` и `OverlapSphere`), или данными JSON по адресу `/assets/wasm-api.json`. Для работы только с предметами достаточно более краткого [руководства по скриптам для предметов](../prop-scripting.md).
 
-## Отметки доступности
+## Отметки доступности [#how-to-read-the-badges]
 
 | Отметка | Значение |
 | --- | --- |
@@ -29,7 +29,7 @@ sourceHash: "56aabed08014"
 
 <BindingsExplorer />
 
-## Количество типов и членов по модулям
+## Количество типов и членов по модулям [#counts-by-module]
 
 | Модуль | Типы | Члены типов | Члены, доступные только в мирах |
 | --- | --- | --- | --- |
@@ -50,7 +50,7 @@ sourceHash: "56aabed08014"
 
 Имена вложенных типов записаны через точку, как в C# (`Camera.GateFitParameters`, `ParticleSystem.MainModule`). В сообщениях об ошибках игра пишет их через знак подчёркивания, например `ParticleSystem_MainModule_get_duration_1`.
 
-## Типы, доступные только в мирах
+## Типы, доступные только в мирах [#world-only-types]
 
 Все члены перечисленных ниже типов работают только в скриптах миров. В предметах и аватарах их вызовы ничего не делают.
 
@@ -68,10 +68,10 @@ sourceHash: "56aabed08014"
 
 У многих общих типов тоже есть члены, доступные только в мирах: конструкторы объектов (`new GameObject`, `new Material`, `new Mesh`, `new RenderTexture`, все перегрузки `new Texture2D`, кроме перегрузки с восемью аргументами), общие настройки, такие как `Physics.gravity` и методы записи свойств `RenderSettings`, методы записи свойств `AudioSource.priority` и `spatialize`, средства прямого рендеринга (`Camera.Render`, методы командного буфера, конструкторы `RenderParams`) и запекание NavMesh. Конструкторы значений, такие как `new MaterialPropertyBlock()`, `new Keyframe(...)` и `new Gradient()`, работают и в предметах, как и `new PhysicMaterial()`. Типы `Graphics` и `RenderParams` тоже доступны только в мирах, за исключением перегрузки `Graphics.DrawMeshInstanced` с двенадцатью аргументами и `RenderParams.lightProbeProxyVolume`, которые работают и в предметах (см. [Имена в Unity 2022](unity-surface.md#unity-2022-names)). Чтобы вывести все члены, доступные только в мирах, выберите в каталоге фильтр «World-only members only».
 
-## Типы ChilloutVR
+## Типы ChilloutVR [#chilloutvr-types]
 
 Записи CVR относятся к API ChilloutVR: `CVR.Player`, `CVR.LocalPlayer` и его `CharacterController`, `CVR.Avatar`, `CVR.AvatarPoint`, `CVR.Prop`, `CVR.Portal`, `CVR.World`, `CVR.WorldSettings`. В этот же раздел каталога входят `FileStorage`, `WorldPermissions`, `WasmUtils` (пространство имён C# `WasmScripting`) и `Networking` (`WasmScripting` в Unity, `CVR` в сборке). В разделе `WasmUtils` также перечислены `IsDestroyed`, `AddWasmBehaviour` и `CrashVM`. Чтобы вызвать `IsDestroyed`, используйте `obj.IsDestroyed()`, а для вызова `CrashVM` используйте `CVR.CVRUtils.CrashVM()`. Последний вызов останавливает на этом клиенте все скрипты мира или данной копии предмета или аватара до повторной загрузки контента. Метод `AddWasmBehaviour` используется при вызове `GameObject.AddComponent<T>()`, когда `T` является одним из собственных компонентов скрипта. Даже при наличии отметки Works этот вызов завершается исключением во всех типах контента в текущей сборке игры (он работает только в тестовом режиме CCK в Unity). Добавьте скрипт на объект в Unity и включайте его через `enabled`, как описано на странице [Недоступные API](not-exposed.md#in-the-module-but-not-callable). Вспомогательные средства, которые не обращаются к игре, такие как `CVRInput`, `BufferWriter` и `BufferReader`, в каталоге отсутствуют. Полный API описан на странице [API CVR](cvr-bindings.md).
 
-## См. также
+## См. также [#related]
 
 На странице [Доступный API UnityEngine](unity-surface.md) описаны члены, доступные только в мирах, ограничения и имена в Unity 2022. Страница [Недоступные API](not-exposed.md) перечисляет отсутствующие возможности и способы их замены. [Валидатор скриптов](../validator.mdx) проверяет весь скрипт на соответствие доступному API.

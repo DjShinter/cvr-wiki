@@ -12,7 +12,7 @@ Esta seção tem como referência o CCK 4.0.3-Preview.2-WASM (módulo WASM 0.0.8
 
 > Situação atual: o jogo já executa conteúdo WASM na branch public-scripting, que acompanha a versão estável, e na public-nightly, mas o CCK para WASM, que gera esse conteúdo, ainda está em testes fechados. O plano é substituir os scripts Lua do CVR por WASM, e tanto a API quanto as ferramentas de compilação ainda mudam de uma versão do CCK para outra.
 
-## Scripts de mundos, props e avatares
+## Scripts de mundos, props e avatares [#world-prop-and-avatar-scripts]
 
 | | Mundo | Prop | Avatar |
 | --- | --- | --- | --- |
@@ -30,7 +30,7 @@ Uma chamada exclusiva de mundos em um script de prop ou avatar compila e é carr
 
 Para escrever scripts de prop, comece pelo [Guia de scripts para props](/wasm/prop-scripting/). Ele mostra quais chamadas estão disponíveis, como mirar e lançar raios a partir do ponto de vista do jogador, como detectar cliques e quais chamadas são executadas sem efeito e sem aviso.
 
-## Verificações antes da implementação
+## Verificações antes da implementação [#before-you-write-code]
 
 Nem todos os membros do Unity estão disponíveis, e as falhas ocorrem de duas formas. Um membro ausente no módulo do CCK provoca um erro de compilação, geralmente `CS1061`, `CS0117`, `CS0103` ou `CS0246`. Um membro que compila, mas não funciona para determinado tipo de conteúdo, como uma chamada exclusiva de mundos em um prop, falha silenciosamente. A chamada retorna `0`, `false`, um vetor zero, `null` ou uma referência de objeto diferente de `null` que falha na primeira tentativa de acesso, sem registrar erro no log. Antes de usar um membro, consulte a página correspondente na [Referência de tipos](/wasm/api/types/) ou no catálogo de [Bindings disponíveis](/wasm/api/bindings-surface/). A tabela reúne os enganos mais frequentes de quem escreve scripts e dos assistentes de IA.
 
@@ -51,17 +51,17 @@ Nem todos os membros do Unity estão disponíveis, e as falhas ocorrem de duas f
 | Um mundo pode salvar arquivos? | Sim, com `FileStorage`, assim que o jogador conceder `FileStorageApiAllowed`. Na build atual do jogo, a criação de arquivos também exige `FileStorageReadRawFiles`. Esse problema passa despercebido no modo de teste do editor, que usa um código de armazenamento mais recente. Consulte [Armazenamento de arquivos](/wasm/file-storage/#differences-in-the-current-game-build). |
 | Quem entra depois recebe as mensagens de rede já enviadas? | Não. Solicite o estado atual ao cliente responsável em `Start`. Consulte [Rede](/wasm/networking/). |
 
-## Leitura das páginas em texto simples
+## Leitura das páginas em texto simples [#reading-these-pages-as-plain-text]
 
 Cada página tem uma cópia em Markdown, acessível pelo endereço da página com `.md` no final, como https://cvr.wiki/wasm/events.md ou https://cvr.wiki/wasm/prop-scripting.md. Uma solicitação ao endereço normal com o cabeçalho `Accept: text/markdown` retorna a mesma cópia. O endereço https://cvr.wiki/llms.txt lista todas as páginas, e https://cvr.wiki/wasm/llms-full.txt e https://cvr.wiki/wasm/api/llms-full.txt reúnem o conteúdo de seções inteiras em um arquivo cada. Essas versões ajudam quando uma ferramenta retorna apenas um resumo da página renderizada ou omite os blocos de código.
 
-## Organização desta seção
+## Organização desta seção [#how-this-section-is-organized]
 
-### Primeiros passos
+### Primeiros passos [#start-here]
 
 O [Guia rápido](/wasm/quickstart/) mostra como colocar um script "Hello, world!" em execução em poucos minutos. Para usar uma ferramenta de IA como auxílio, consulte [Criação de scripts com assistência de IA](/wasm/ai-assisted-authoring/) e use o [Gerador de prompts](/wasm/prompt-builder/).
 
-### Conceitos
+### Conceitos [#concepts]
 
 | Página | Conteúdo |
 | --- | --- |
@@ -78,19 +78,19 @@ O [Guia rápido](/wasm/quickstart/) mostra como colocar um script "Hello, world!
 
 Para investigar uma falha, consulte [Solução de problemas](/wasm/troubleshooting/), [Erros de compilação e depuração de scripts WASM](/wasm/errors-and-debugging/) e o [Validador](/wasm/validator/). Na transição do VRChat para o CVR, consulte [Correspondências entre UdonSharp e CVR WASM](/wasm/udonsharp-mapping/).
 
-### Build
+### Build [#build]
 
 A página [Geração de builds](/wasm/build-pipeline/) explica o que acontece ao clicar em Build & Test ou Build & Upload, o que a primeira build instala, como interpretar erros de build e as configurações do descritor de projeto.
 
-### Entrada e saída
+### Entrada e saída [#io]
 
 [Rede](/wasm/networking/) explica `SendType`, o agrupamento em lotes, os limites de envio e as sondas. [Armazenamento de arquivos](/wasm/file-storage/) explica os arquivos de cada mundo e suas cotas.
 
-### Desempenho
+### Desempenho [#performance]
 
 [Desempenho](/wasm/performance/) aborda o custo das chamadas ao jogo, o uso de cache, o agrupamento em lotes e a redução das alocações de memória.
 
-### Referência da API
+### Referência da API [#api-reference]
 
 Comece pela [Visão geral da API](/wasm/api/).
 
@@ -102,6 +102,6 @@ Comece pela [Visão geral da API](/wasm/api/).
 | [API exposta do UnityEngine](/wasm/api/unity-surface/) | Membros do Unity que têm binding e os que são exclusivos de mundos. |
 | [Recursos não expostos](/wasm/api/not-exposed/) | Recursos indisponíveis na sandbox e alternativas. |
 
-### Exemplos
+### Exemplos [#examples]
 
 O [Índice de exemplos](/wasm/examples/) reúne conjuntos de exemplos por contexto para [avatares](/wasm/examples/avatar/), [props](/wasm/examples/prop/) e [mundos](/wasm/examples/world/), além de [adaptações de scripts UdonSharp](/wasm/examples/ports/). A página [Exemplos da comunidade](/wasm/community-examples/) reúne scripts escritos por outros criadores.

@@ -9,7 +9,7 @@ sourceHash: "431d6f134f50"
 
 ゲームオブジェクトの代わりにテキストコンポーネントそのものを登録する場合（Bound Objects の項目の横にある C ボタンを使用）、`GetComponent` を省いて `BoundObjects.textGameObject.text` を直接設定できます。登録したコンポーネントに対応するモジュールはゲームが読み込みます。
 
-## TextMeshPro（Canvas なし）
+## TextMeshPro（Canvas なし） [#textmeshpro-version-without-canvas]
 
 ```lua
 UnityEngine = require("UnityEngine")
@@ -27,7 +27,7 @@ function Start()
 end
 ```
 
-## TextMeshPro（Canvas あり）
+## TextMeshPro（Canvas あり） [#textmeshpro-version-with-canvas]
 
 ```lua
 UnityEngine = require("UnityEngine")
@@ -45,7 +45,7 @@ function Start()
 end
 ```
 
-## 旧式の Unity UI Text（非推奨）
+## 旧式の Unity UI Text（非推奨） [#legacy-unity-ui-text-not-recommended]
 
 ```lua
 UnityEngine = require("UnityEngine")

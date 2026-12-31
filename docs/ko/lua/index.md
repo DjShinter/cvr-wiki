@@ -7,7 +7,7 @@ sourceHash: "cc44eca42811"
 
 ChilloutVR은 [Lua](https://lua.org/about.html) 스크립트를 수정된 [MoonSharp](https://moonsharp.org) 인터프리터로 실행합니다. `.lua` 파일을 작성하고 `CVR Lua ClientBehaviour` 컴포넌트로 아바타, 프롭 또는 월드에 연결한 뒤 CCK로 콘텐츠를 업로드합니다. 소유자에게만 열리는 문, 플레이어를 따라다니는 프롭, 설정을 기억하는 월드처럼 플레이어나 이벤트에 반응하는 간단한 기능을 구현할 때 Lua를 사용합니다.
 
-## 스크립트 실행 범위
+## 스크립트 실행 범위 [#where-scripts-run]
 
 스크립트는 Steam에서 안정 릴리스를 따르는 public-scripting 브랜치나 public-nightly 브랜치를 선택한 플레이어에게만 실행됩니다. 기본 공개 브랜치에서는 모든 콘텐츠에서 Lua 컴포넌트가 제거되므로 스크립트 없이도 콘텐츠를 사용할 수 있도록 제작합니다.
 
@@ -21,7 +21,7 @@ ChilloutVR은 [Lua](https://lua.org/about.html) 스크립트를 수정된 [MoonS
 
 플레이어는 콘텐츠 필터 설정의 Scripts 필터로 아바타와 프롭의 스크립트를 차단할 수도 있습니다. 기본 설정에서는 친구가 착용하거나 소환한 콘텐츠의 스크립트만 실행하며, 자신의 콘텐츠도 친구의 콘텐츠와 같은 기준을 적용받습니다. 월드 스크립트는 이 방법으로 차단할 수 없습니다. 자세한 내용은 [컨텍스트와 권한](/lua/api/context-and-permissions/)에 나와 있습니다.
 
-## 스크립트로 구현할 수 있는 기능
+## 스크립트로 구현할 수 있는 기능 [#what-a-script-can-do]
 
 스크립트에는 게임이 호출할 함수를 정의합니다. `Start`, `Update`, 충돌과 같은 Unity 이벤트와 플레이어 참가, 아바타 로드, 인스턴스 연결 상태 변경과 같은 게임 이벤트를 처리하는 함수입니다. 함수 안에서는 게임의 전역 API(`PlayerAPI`, `AvatarAPI`, `InstancesAPI`, `SpawnableAPI`, `WorldAPI`, `DebugAPI`)와 `Storage`를 통한 로컬 데이터 저장 기능, `require(...)`로 불러온 Unity 및 CCK 타입을 사용합니다.
 
@@ -31,7 +31,7 @@ ChilloutVR은 [Lua](https://lua.org/about.html) 스크립트를 수정된 [MoonS
 
 이름은 *Lua*로 표기하며, 포르투갈어로 달을 뜻하는 단어입니다. 약어가 아닙니다.
 
-## 입문 문서와 API 레퍼런스
+## 입문 문서와 API 레퍼런스 [#start-here]
 
 | 문서 | 주요 내용 |
 | --- | --- |
@@ -41,6 +41,6 @@ ChilloutVR은 [Lua](https://lua.org/about.html) 스크립트를 수정된 [MoonS
 | [보안 가이드](/lua/security/) | 클라이언트에서 실행되는 스크립트로 보호할 수 있는 범위와 한계 |
 | [AI를 활용한 Lua 스크립트 작성](/lua/ai-assisted-authoring/) | LLM이 실제로 제공되는 API만 사용해 스크립트를 작성하도록 하는 방법 |
 
-## 예제와 레시피
+## 예제와 레시피 [#examples-and-recipes]
 
 [예제](/lua/examples/)에는 레이캐스트와 데이터 저장부터 런타임 메시 생성까지 여러 기능을 구현한 완성 스크립트와 설정 방법이 나와 있습니다. [레시피](/lua/recipes/)에는 자주 하는 작업에 쓸 수 있는 짧은 코드 예제가 모여 있습니다. 게임 버전별 API 변경 사항은 [변경 기록](/lua/changelog/)에 정리되어 있습니다.

@@ -11,7 +11,7 @@ CVR Animator Driver kopiuje wartości z 16 slotów typu float do parametrów inn
 
 W panelu Inspector każdy wpis zawiera pola Animator, Parameter (wybierany z kontrolera animacji wskazanego komponentu) i Value, czyli slot, którego wartość można animować. Lista mieści maksymalnie 16 wpisów.
 
-## Pola
+## Pola [#fields]
 
 | Nazwa | Typ | Opis |
 |-------------------------|------------------|-------------|
@@ -20,7 +20,7 @@ W panelu Inspector każdy wpis zawiera pola Animator, Parameter (wybierany z kon
 | `animatorParameters` | `List<string>` | Nazwa parametru dla każdego slotu. Wartość `-none-` lub puste pole powoduje pominięcie slotu. Lista ma zawsze tyle samo wpisów co `animators`. |
 | `animatorParameterType` | `List<int>` | Typ parametru dla danego slotu, odczytywany przez edytor z docelowego kontrolera animacji. Dostępne typy to `0` Float, `1` Int (z zaokrągleniem do najbliższej liczby całkowitej), `2` Bool (`value > 0.5`) i `3` Trigger (wyzwalany, gdy `value > 0.5`). Wartość `-1` oznacza nieprawidłowy slot. |
 
-## Działanie
+## Działanie [#behaviour]
 
 Komponent zapisuje wartość slotu w docelowym parametrze przy każdej zmianie tej wartości. Sprawdza ją w każdej klatce oraz bezpośrednio po zmianie wartości slotów przez animację. Początkowo traktuje każdy slot tak, jakby zapisał już wartość `0`, więc slot o niezmiennej wartości `0` niczego nie zapisuje. Slot typu Trigger wyzwala parametr przy każdej zmianie wartości na większą niż `0.5`.
 
@@ -28,6 +28,6 @@ Komponent pomija slot, gdy brakuje przypisanego komponentu Animator, jest on wy�
 
 Jeśli docelowy komponent Animator należy do lokalnego avatara, gra traktuje zapis tak jak każdą inną zmianę parametru avatara. Parametry tylko do odczytu (parametry podstawowe gry opisane na stronie [Parametry komponentu Animator](/avatars/animator-parameters) oraz parametry sterowane krzywą animacji) zachowują swoje wartości, a parametry synchronizowane docierają do innych graczy (zobacz [Mechanizmy zapisu parametrów](/avatars/parameter-setters)). W każdym innym komponencie Animator, w tym na avatarach innych graczy widocznych u lokalnego gracza, gra zapisuje wartości bezpośrednio, pomijając parametry Float i Int sterowane krzywą animacji. Komponent działa u każdego klienta, który ma daną zawartość, więc kopia u każdego gracza steruje własnymi komponentami Animator.
 
-## Powiązane strony
+## Powiązane strony [#related]
 
 Zobacz [CVR Parameter Stream](cvr-parameter-stream) i [CVR Texture Property Parser](cvr-texture-property-parser).

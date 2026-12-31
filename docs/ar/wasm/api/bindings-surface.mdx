@@ -11,7 +11,7 @@ sourceHash: "56aabed08014"
 
 يتطلّب المستكشف تشغيل JavaScript. وفي حال تعطيله، يمكن الرجوع إلى الصفحات النصية في [مرجع الأنواع](/wasm/api/types/)، حيث تُخصّص صفحة لكل نوع (مثل [Physics](/wasm/api/types/unityengine/physics/) التي تضمّ جميع صيغ التحميل الزائد لدوال `Raycast` و`SphereCast` و`OverlapSphere`)، أو إلى ملف JSON على المسار `/assets/wasm-api.json`. ويقدّم [دليل برمجة العناصر القابلة للاستدعاء](../prop-scripting.md) شرحًا موجزًا لمن يقتصر عمله على هذا النوع من المحتوى.
 
-## دلالات الشارات
+## دلالات الشارات [#how-to-read-the-badges]
 
 | الشارة | المعنى |
 | --- | --- |
@@ -29,7 +29,7 @@ sourceHash: "56aabed08014"
 
 <BindingsExplorer />
 
-## أعداد الأنواع والأعضاء بحسب الوحدة
+## أعداد الأنواع والأعضاء بحسب الوحدة [#counts-by-module]
 
 | الوحدة | الأنواع | الأعضاء | الأعضاء المخصّصة للعوالم فقط |
 | --- | --- | --- | --- |
@@ -50,7 +50,7 @@ sourceHash: "56aabed08014"
 
 تُكتب الأنواع المتداخلة باستخدام نقطة كما في C# (`Camera.GateFitParameters` و`ParticleSystem.MainModule`). أما رسائل الخطأ في اللعبة فتستخدم الشرطة السفلية، كما في `ParticleSystem_MainModule_get_duration_1`.
 
-## الأنواع المخصّصة للعوالم فقط
+## الأنواع المخصّصة للعوالم فقط [#world-only-types]
 
 تعمل جميع أعضاء الأنواع الآتية في نصوص العوالم وحدها. تمرّ استدعاءاتها في العناصر القابلة للاستدعاء والأفاتارات من دون أثر.
 
@@ -68,10 +68,10 @@ sourceHash: "56aabed08014"
 
 تضمّ أنواع مشتركة كثيرة أعضاء تقتصر على العوالم أيضًا، مثل مُنشئات الكائنات (`new GameObject` و`new Material` و`new Mesh` و`new RenderTexture` وجميع صيغ التحميل الزائد لـ `new Texture2D` باستثناء الصيغة ذات الوسائط الثمانية)، والحالة المشتركة مثل `Physics.gravity` ودوال ضبط `RenderSettings`، ودالتَي ضبط `AudioSource.priority` و`spatialize`، والتصيير المباشر (`Camera.Render` ودوال مخزن الأوامر ومُنشئات `RenderParams`)، وبناء شبكة الملاحة NavMesh. وتعمل مُنشئات القيم مثل `new MaterialPropertyBlock()` و`new Keyframe(...)` و`new Gradient()` في العناصر القابلة للاستدعاء، وكذلك `new PhysicMaterial()`. ويقتصر `Graphics` و`RenderParams` على العوالم أيضًا، باستثناء صيغة التحميل الزائد لـ `Graphics.DrawMeshInstanced` ذات الوسائط الاثني عشر والعضو `RenderParams.lightProbeProxyVolume`، إذ يمكن استخدامهما في العناصر القابلة للاستدعاء أيضًا (راجع [أسماء Unity 2022](unity-surface.md#unity-2022-names)). ولعرض جميع الأعضاء المخصّصة للعوالم فقط، يُختار «World-only members only» في مرشّح المستكشف.
 
-## أنواع ChilloutVR
+## أنواع ChilloutVR [#chilloutvr-types]
 
 تضمّ صفوف CVR واجهة ChilloutVR البرمجية، وتشمل `CVR.Player` و`CVR.LocalPlayer` والصنف `CharacterController` التابع له، و`CVR.Avatar` و`CVR.AvatarPoint` و`CVR.Prop` و`CVR.Portal` و`CVR.World` و`CVR.WorldSettings`، وكذلك `FileStorage` و`WorldPermissions` و`WasmUtils` (ضمن نطاق الأسماء `WasmScripting` في C#) و`Networking` (ضمن `WasmScripting` في Unity و`CVR` في نسخة اللعبة)، وهي أيضًا مدرجة تحت CVR في المستكشف. ويعرض المستكشف تحت `WasmUtils` أيضًا الأعضاء `IsDestroyed` و`AddWasmBehaviour` و`CrashVM`. ويمكن استدعاء `IsDestroyed` عبر `obj.IsDestroyed()`، واستدعاء `CrashVM` عبر `CVR.CVRUtils.CrashVM()` الذي يوقف جميع نصوص العالم أو نصوص تلك النسخة من العنصر القابل للاستدعاء أو الأفاتار على هذا العميل إلى أن يُحمّل المحتوى من جديد. تُستخدم الدالة `AddWasmBehaviour` عند استدعاء `GameObject.AddComponent<T>()` حين يكون `T` أحد مكوّنات التشغيل التي يعرّفها منشئ المحتوى. وحتى حين تشير شارتها إلى أنها تعمل، يطرح هذا الاستدعاء استثناءً في جميع أنواع المحتوى في نسخة اللعبة الحالية (إذ لا يعمل إلا في وضع الاختبار في CCK داخل Unity). ويُضاف النص البرمجي إلى الكائن في Unity ثم يُفعّل باستخدام `enabled`، كما توضّح صفحة [الواجهات غير المتاحة](not-exposed.md#in-the-module-but-not-callable). ولا تُدرج الأدوات المساعدة التي تعمل دون استدعاء اللعبة، مثل `CVRInput` و`BufferWriter` و`BufferReader`. وتغطي صفحة [واجهة CVR البرمجية](cvr-bindings.md) الواجهة كاملةً.
 
-## صفحات ذات صلة
+## صفحات ذات صلة [#related]
 
 تشرح صفحة [الواجهات المربوطة من UnityEngine](unity-surface.md) الأعضاء المخصّصة للعوالم فقط والحدود وأسماء Unity 2022. وتبيّن صفحة [الواجهات غير المتاحة](not-exposed.md) الواجهات الغائبة والبدائل المتاحة. ويمكن استخدام [أداة التحقق من النصوص البرمجية](../validator.mdx) لفحص نص برمجي كامل والتأكّد من توافقه مع هذه الواجهات.

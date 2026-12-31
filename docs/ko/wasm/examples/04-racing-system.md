@@ -8,7 +8,7 @@ sourceHash: "27b7f819629b"
 
 두 스크립트를 연동해 월드에 랩 레이스를 구현하는 예제입니다. 각 체크포인트의 트리거 영역에 배치한 `Checkpoint`는 로컬 플레이어가 통과하면 이를 알리고, 하나의 `RaceController`가 통과 순서와 랩 수, 랩 기록을 관리하며 TextMeshPro HUD를 갱신합니다. 트리거에 들어온 플레이어를 감지하고 스크립트 간에 메서드를 호출하는 방법을 익힐 수 있습니다.
 
-## 씬 설정
+## 씬 설정 [#scene-setup]
 
 1. 월드에 `Race` 게임 오브젝트를 만들고 `RaceController`를 추가합니다.
 2. 체크포인트마다 `Checkpoint_Start`, `Checkpoint_1`, `Checkpoint_2`와 같은 자식 게임 오브젝트를 만듭니다. 각 오브젝트에 `BoxCollider`(또는 다른 콜라이더)를 추가한 뒤 Is Trigger를 켜고 플레이어가 통과할 수 있도록 크기를 조절합니다. `Checkpoint` 컴포넌트도 추가합니다. 콜라이더와 `Checkpoint`는 같은 게임 오브젝트에 있어야 합니다.
@@ -16,7 +16,7 @@ sourceHash: "27b7f819629b"
 4. 트랙 근처에 월드 좌표계 `Canvas`를 배치하고 랩, 시간, 최고 랩 기록을 표시할 `TextMeshProUGUI` 레이블을 만듭니다. 상태 메시지가 필요하면 레이블을 하나 더 추가합니다. 각 레이블을 `RaceController`의 `Lap Label`, `Time Label`, `Best Label`, `Status Label`에 끌어다 놓습니다.
 5. 출발선 겸 결승선부터 레이스 진행 순서대로 체크포인트 컴포넌트를 `Ordered Checkpoints`에 끌어다 놓고 `Total Laps`를 설정합니다(기본값은 `3`).
 
-## Checkpoint
+## Checkpoint [#checkpoint]
 
 월드용 스크립트입니다.
 
@@ -46,7 +46,7 @@ WASM 스크립트에서는 플레이어 콜라이더가 Unity의 `OnTriggerEnter
 
 `raceController.ReportCheckpoint(index)`는 일반적인 C# 메서드 호출입니다. 한 월드에 속한 모든 스크립트는 같은 모듈로 빌드되므로 필드에 서로의 참조를 저장하고 메서드를 직접 호출할 수 있습니다.
 
-## RaceController
+## RaceController [#racecontroller]
 
 월드용 스크립트입니다.
 
@@ -221,7 +221,7 @@ public partial class RaceController : WasmBehaviour
 
 `Update`는 표시되는 시간이 100분의 1초 단위에서 달라질 때만 시간 레이블에 새 값을 써서 텍스트 갱신 횟수를 줄입니다.
 
-## 상태 머신
+## 상태 머신 [#the-state-machine]
 
 ```mermaid
 stateDiagram-v2
@@ -243,21 +243,21 @@ stateDiagram-v2
 
 정해진 순서와 다른 체크포인트를 지나면 상태 메시지(`"Missed checkpoint N -- go back!"`)가 표시되지만 랩은 초기화되지 않습니다. 통과 순서를 더 엄격하게 적용하려면 `ReportCheckpoint`를 수정해 현재 랩을 초기화하거나 랩 기록을 무효로 처리합니다.
 
-## 클라이언트별 레이스 처리의 이유
+## 클라이언트별 레이스 처리의 이유 [#why-this-is-client-local]
 
 각 클라이언트는 두 스크립트를 따로 실행하며, 로컬 플레이어의 체크포인트 통과만 보고하고 레이스 시간을 독립적으로 측정합니다. 상태는 의도적으로 동기화하지 않습니다. 플레이어가 체크포인트를 통과한 시점을 확실히 알 수 있는 곳은 해당 플레이어의 클라이언트뿐이므로 처리 순서나 처리 권한을 조율할 필요도 없습니다.
 
 모든 플레이어가 볼 수 있는 순위표를 만들려면 마지막 랩을 마칠 때 `Networking.SendMessage`와 `SendType.Reliable`을 사용해 완주했음을 알리는 메시지를 보냅니다. 각 클라이언트에서 받은 메시지를 모아 별도의 레이블에 표시합니다. 메시지 송수신 방법은 [네트워킹](../networking.md)에 나와 있으며, [06: 네트워크 카운터](06-networked-counter.md)에서 간단한 예제를 볼 수 있습니다.
 
-## 동작 범위
+## 동작 범위 [#where-it-works]
 
 월드용 레이스입니다. 트리거 이벤트는 프롭에서도 동작하지만 HUD 레이블은 스크립트가 속한 콘텐츠 안에 있는 경우에만 값을 쓸 수 있습니다. 아래 카운트다운 예시와 같이 `LocalPlayer.CharacterController`를 변경하면 해당 클라이언트의 플레이어에게만 적용됩니다.
 
-## 동작 테스트
+## 동작 테스트 [#test-it]
 
 CCK 빌더에서 Build & Test를 실행합니다. 게임에서 출발선을 걸어서 통과하면 랩 레이블이 `Lap 1 / 3`으로 바뀌고 시간 측정이 시작됩니다. 체크포인트를 순서대로 통과하고 출발선을 다시 지나면 한 랩이 완료됩니다. 일부러 체크포인트를 건너뛰어 "Missed checkpoint" 메시지가 표시되는지 확인합니다. 아무 반응이 없으면 각 체크포인트의 콜라이더에서 Is Trigger가 켜져 있는지, 해당 `Checkpoint`와 같은 게임 오브젝트에 있는지 확인하고 게임 로그([게임 로그](/logs/))에 예외가 기록되었는지 살펴봅니다.
 
-## 기능 확장
+## 기능 확장 [#extending-it]
 
 | 추가 기능 | 구현 방법 |
 | --- | --- |

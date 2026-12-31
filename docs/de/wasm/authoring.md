@@ -8,7 +8,7 @@ sourceHash: "9c23dab2c3fb"
 
 Ein WASM-Skript ist eine C#-Klasse, die von `WasmBehaviour` erbt und als Komponente an einem Objekt in einer Welt, einem Prop oder einem Avatar hängt. Der Aufbau ähnelt einem Unity-`MonoBehaviour`, wobei durch die Kompilierung zu einem Modul in einer Sandbox einige zusätzliche Regeln gelten. Diese Seite beschreibt diese Regeln und die Möglichkeiten der Zusammenarbeit zwischen Skripten.
 
-## Behaviour erstellen
+## Behaviour erstellen [#create-a-behaviour]
 
 Über Create > CVR Wasm Behavior (C#) im Project-Fenster erstellt Unity die Datei `NewWasmBehavior.cs` aus der folgenden Vorlage. Der Klassenname entspricht dem Dateinamen:
 
@@ -34,7 +34,7 @@ public partial class NewWasmBehavior : WasmBehaviour
 
 Das Skript wird einem beliebigen Objekt innerhalb des Inhalts als Komponente hinzugefügt. Anschließend kann der Build erstellt werden. Das CCK erfasst alle Skriptkomponenten des Inhalts automatisch, auch auf inaktiven Objekten. Weitere Einstellungen sind daher nicht erforderlich. Der CCK Wasm Project Descriptor ist optional und enthält ausschließlich Build-Einstellungen (siehe [Build erstellen](build-pipeline.md#project-descriptor)).
 
-## Regeln für Skriptklassen
+## Regeln für Skriptklassen [#rules-for-script-classes]
 
 | Regel | Folgen bei Abweichung |
 | --- | --- |
@@ -48,7 +48,7 @@ Das Skript wird einem beliebigen Objekt innerhalb des Inhalts als Komponente hin
 
 Abstrakte Basisklassen sind zulässig, sofern die als Komponenten verwendeten Klassen selbst nicht abstrakt sind. Auch dateiweite Namensraumdeklarationen werden unterstützt.
 
-## Zusammenarbeit zwischen Skripten
+## Zusammenarbeit zwischen Skripten [#how-scripts-work-together]
 
 Alle Skripte eines Inhalts laufen im selben Modul und können daher wie Unity-Skripte zusammenarbeiten. Ein Feld mit einer eigenen Skriptklasse als Typ erscheint im Inspector und enthält im Spiel eine Referenz auf das andere Skriptobjekt. Mit `GetComponent<T>()`, `GetComponentInChildren<T>()`, `GetComponentInParent<T>()` und den entsprechenden Varianten für mehrere Komponenten lassen sich Skripte desselben Inhalts anhand ihrer Klasse finden. `static`-Felder werden von allen Skripten des Inhalts gemeinsam genutzt. Methoden anderer Skripte lassen sich ohne zusätzlichen Aufwand über einen regulären C#-Aufruf ausführen.
 
@@ -96,7 +96,7 @@ public partial class Target : WasmBehaviour
 
 Über `[ExternallyVisible]` lässt sich `Hit` von einer Schaltfläche oder einem CVR Interactable aufrufen (siehe [Skriptaufrufe über Unity-Ereignisse](unity-events-rewiring.md)). Skripte fremder Inhalte sind nicht zugänglich. Ein Prop kann beispielsweise weder ein Weltskript finden noch aufrufen. Über das [Netzwerk](networking.md) lassen sich Nachrichten an die Kopien desselben Inhalts auf anderen Clients senden.
 
-## Skripte zur Laufzeit hinzufügen
+## Skripte zur Laufzeit hinzufügen [#adding-scripts-at-run-time]
 
 `AddComponent<T>()` lässt sich mit einer eigenen Skriptklasse kompilieren und funktioniert im Testmodus des CCK im Editor, löst aber im aktuellen Spiel-Build in Welt- und Prop-Skripten eine Ausnahme aus. Stattdessen wird das Skript bereits in Unity am Objekt angelegt und über das Kontrollkästchen der Komponente deaktiviert. Aus einem anderen Skript lassen sich die Felder setzen und die Komponente mit `enabled = true` aktivieren. In diesem Moment läuft `OnEnable`, während `Start` vor dem nächsten `Update` ausgeführt wird. Diese beiden Skripte funktionieren in Welten und Props:
 
@@ -136,7 +136,7 @@ public partial class Spinner : WasmBehaviour
 
 Unity-Komponenten wie ein `Light` lassen sich nur in Welten hinzufügen (siehe [Aufrufe, die nur Weltskripten zur Verfügung stehen](architecture.md#what-only-world-scripts-can-call)). Avatarskripte können im aktuellen Spiel-Build überhaupt keine Komponenten hinzufügen.
 
-## Präprozessorsymbole
+## Präprozessorsymbole [#compile-defines]
 
 Der Build definiert genau ein Präprozessorsymbol für den jeweiligen Inhaltstyp. Dadurch lässt sich Code von der Kompilierung ausschließen, der für den betreffenden Inhaltstyp nicht geeignet ist:
 
@@ -178,7 +178,7 @@ public partial class Lamp : WasmBehaviour
 }
 ```
 
-## Nicht verfügbare Funktionen
+## Nicht verfügbare Funktionen [#what-is-not-available]
 
 | Nicht verfügbar | Alternative |
 | --- | --- |
@@ -192,10 +192,10 @@ public partial class Lamp : WasmBehaviour
 | Skripte auf Prefab-Assets außerhalb der Szene | Das Objekt in der Szene oder im Prop platzieren, bei Bedarf deaktivieren und mit `Instantiate` kopieren (nur in Welten). |
 | Animation von Skriptfeldern durch einen `Animator` | Werte aus dem Code steuern oder Animator-Parameter auslesen. |
 
-## Prüfungen vor dem Build
+## Prüfungen vor dem Build [#before-you-build]
 
 Vor dem Build ist zu prüfen, ob alle als Komponenten eingesetzten Klassen von `WasmBehaviour` erben und als `partial` deklariert sind, ob nur in Welten verfügbare Aufrufe in gemeinsam genutzten Skripten mit `#if CVR_SCRIPTING_CONTEXT_WORLD` eingeschlossen sind und ob jede über eine Schaltfläche aufgerufene Methode mit `[ExternallyVisible]` versehen ist. Der [Skriptvalidator](validator.mdx) prüft ein Skript bereits vor dem Build in Unity auf die Einhaltung dieser Regeln.
 
-## Verwandte Themen
+## Verwandte Themen [#related]
 
 Unter [Ereignisse](events.md) sind alle Ereignisse mit ihrer Signatur aufgeführt. Die [Serialisierung](serialization.md) beschreibt, welche Felder ins Spiel gelangen. Die Seite zu den [Zugriffsrechten von Skripten](permissions.md) erläutert, warum Aufrufe verweigert werden können. Der Abschnitt [Build erstellen](build-pipeline.md) erklärt den Build-Ablauf.

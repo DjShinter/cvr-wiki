@@ -8,7 +8,7 @@ sourceHash: "a4d470851bbd"
 
 Trois sources permettent de repérer les erreurs d’un script WASM. Le validateur de cvr.wiki fournit les codes du compilateur C# (`CS` et `WASM`) et de ChilloutVR (`CVR`), la fenêtre Console d’Unity indique la cause des échecs de compilation du module par le CCK, et le fichier `Player.log` du jeu consigne ce qui se passe à l’exécution. Corrigez d’abord toutes les erreurs du validateur, puis consultez la fenêtre Console si la compilation échoue. Si le script compile mais ne fonctionne pas, récupérez `Player.log` avant de relancer le jeu.
 
-## Origine des erreurs
+## Origine des erreurs [#where-errors-come-from]
 
 Un script passe par trois contrôles avant de s’exécuter en jeu. Chacun signale les problèmes à un endroit différent.
 
@@ -20,7 +20,7 @@ Un script passe par trois contrôles avant de s’exécuter en jeu. Chacun signa
 
 Suivez cet ordre. Une erreur `CS` ou `WASM` du validateur entraîne aussi l’échec de la compilation par le CCK, car les deux proviennent de la même compilation (sauf si un script dont dépendent les autres a été omis, voir `CS0246` plus bas). Les contrôles `CVR` sont plus stricts que ceux de la compilation. Un appel réservé aux mondes, validé pour un prop, compile mais reste sans effet. De même, `System.IO.Path` déclenche le diagnostic `CVR0003` bien qu’il compile. Un script qui compile peut tout de même rester sans effet en jeu. Lorsque les deux premiers contrôles ne révèlent plus d’erreur, seul le journal du jeu permet de poursuivre le diagnostic.
 
-## Contrôles de ChilloutVR (codes CVR)
+## Contrôles de ChilloutVR (codes CVR) [#chilloutvr-checks-cvr-ids]
 
 Le validateur émet ces codes avec `source: "cvr"`. Chaque code conserve toujours la même signification. En mode automatique, chaque contrôle a le premier niveau de gravité indiqué. Lorsque le type de contenu est précisé (`world`, `prop` ou `avatar`), les contrôles propres au type de contenu (`CVR0101` à `CVR0104`) passent au second niveau.
 
@@ -54,7 +54,7 @@ Le validateur émet ces codes avec `source: "cvr"`. Chaque code conserve toujour
 
 Le champ `success` de la réponse vaut faux dès qu’un diagnostic de l’une des deux sources a le niveau de gravité erreur. Les contrôles CVR examinent un fichier à la fois. Un type déclaré dans un autre script déclenche donc le diagnostic `CVR0014` ou `CVR0015`, à moins que tous les fichiers soient envoyés ensemble dans `files`.
 
-## Erreurs du compilateur C#
+## Erreurs du compilateur C# [#c-compiler-errors]
 
 Les diagnostics `roslyn` proviennent de la compilation du script avec le module WASM du CCK. Ce sont donc les mêmes erreurs que celles affichées dans Unity lors de la compilation par le CCK. Voici les erreurs les plus fréquentes chez les créateurs, avec les messages réels du validateur et leur cause dans ChilloutVR.
 
@@ -73,7 +73,7 @@ Les diagnostics `roslyn` proviennent de la compilation du script avec le module 
 
 Les avertissements comme `CS0169` (un champ n’est jamais utilisé) n’interrompent pas la compilation. `WASM0001` est le seul code de diagnostic défini par le générateur de code source du module WASM 0.0.86 du CCK.
 
-## Erreurs de compilation dans Unity
+## Erreurs de compilation dans Unity [#build-errors-in-unity]
 
 Lors de la compilation ou de l’envoi d’un contenu, le CCK rassemble les scripts, installe la chaîne d’outils si nécessaire, puis lance `dotnet publish`. La page [Chaîne de compilation](build-pipeline.md) décrit les étapes et le projet généré. Cette rubrique présente les messages visibles en cas d’échec.
 
@@ -99,11 +99,11 @@ Pendant la compilation, le CCK inscrit aussi une ligne `[RewireUnityEvents]` pou
 
 En mode de test du CCK, le module s’exécute dans l’éditeur et les messages de `Debug.Log` apparaissent dans la fenêtre Console d’Unity. Utilisez ce mode pour les vérifications rapides, puis confirmez le résultat en jeu. Les règles de propriété et les contrôles d’accès y fonctionnent différemment, en particulier pour les scripts d’avatar (voir la page [Autorisations](permissions.md)). Le stockage de fichiers repose également sur un code plus récent que celui du jeu (voir [Stockage de fichiers](file-storage.md#differences-in-the-current-game-build)).
 
-## Débogage en jeu
+## Débogage en jeu [#runtime-debugging-in-the-game]
 
 Une fois le contenu chargé en jeu, tous les messages du jeu et du script sont consignés dans le journal d’exécution d’Unity. La page [Journaux du jeu](/logs/) présente ce journal dans son ensemble. Cette rubrique décrit les traces qu’y laissent les scripts WASM.
 
-### Emplacement du journal
+### Emplacement du journal [#where-the-log-is]
 
 La version actuelle du jeu écrit `Player.log` dans le dossier de données persistantes d’Unity, qui correspond dans ChilloutVR au dossier `ChilloutVR\ChilloutVR` sous `AppData\LocalLow`. Les messages d’erreur du jeu indiquent le chemin `AppData\LocalLow\ChilloutVR\ChilloutVR\player.log`.
 
@@ -114,11 +114,11 @@ La version actuelle du jeu écrit `Player.log` dans le dossier de données persi
 
 À chaque lancement du jeu, Unity crée un nouveau `Player.log` et renomme le précédent en `Player-prev.log`. Récupérez donc le journal avant de relancer le jeu. Après un premier redémarrage, la session où le problème est survenu se trouve dans `Player-prev.log`. Au deuxième redémarrage, ce journal est perdu.
 
-### Accès au dossier des journaux
+### Accès au dossier des journaux [#opening-the-logs-folder]
 
 Le menu principal comporte un bouton prévu à cet effet. Ouvrez Settings, choisissez la catégorie Support et cliquez sur « Open Logs Folder ». Sous Windows, l’Explorateur de fichiers s’ouvre avec `Player.log` sélectionné. Sous Proton, le bouton lance l’Explorateur de Wine, qui n’ouvre pas nécessairement le gestionnaire de fichiers du bureau. Il est donc plus simple d’accéder directement au dossier indiqué plus haut.
 
-### Contenu du journal
+### Contenu du journal [#what-the-log-looks-like]
 
 Les lignes produites par le système de journalisation du jeu comportent un horodatage et le nom de la méthode qui les a émises, par exemple `2026-12-08 21:44:10 (WasmScriptingBridge.Initialize:36 | Info) Scene loaded, setting up Wasm scripting for all objects.` Les messages de la classe `Debug` d’Unity ne comportent pas d’horodatage et sont souvent suivis de quelques lignes de la trace de la pile d’appels.
 
@@ -126,7 +126,7 @@ Les méthodes `Debug.Log`, `Debug.LogWarning` et `Debug.LogError` sont exposées
 
 Lorsque le jeu refuse un appel ou que celui-ci échoue, il inscrit une ligne `threw ... dispatching to the wasm module to handle.` dans le journal et transmet l’exception au script. La rubrique [Exceptions dans les scripts](#exceptions-in-your-script) montre comment reconnaître et intercepter ces exceptions.
 
-### Exceptions dans les scripts
+### Exceptions dans les scripts [#exceptions-in-your-script]
 
 Lorsque le jeu refuse un appel Unity ou CVR ou que cet appel échoue, le journal reçoit une ligne précisant l’appel et le type d’exception, suivie de l’exception elle-même. Le nom indiqué est celui que le jeu attribue en interne à l’appel effectué. Ainsi, `FileStorage_fn_FileExists_1` correspond à `FileStorage.FileExists` et `Transform_set_position_1` à l’accesseur en écriture de `transform.position`.
 
@@ -176,7 +176,7 @@ Une compilation en mode Debug facilite également le diagnostic des exceptions n
 
 Si aucun bloc du script n’intercepte l’exception, l’environnement d’exécution des scripts l’intercepte à la fin de l’événement, la consigne comme erreur et le contenu continue de fonctionner. Pour les événements exécutés à chaque image, les conséquences dépassent l’appel à un seul comportement. Tous les comportements activés reçoivent `Update` (et de même `LateUpdate`, `FixedUpdate` et les événements de fin de phase) au cours d’un seul passage, les uns après les autres dans un ordre impossible à imposer (voir [Ordre d’exécution](events.md#execution-order)). Une exception dans un comportement interrompt ce passage et prive les comportements qui n’ont pas encore reçu l’événement de leur appel pour cette image. Interceptez les exceptions dans le code exécuté à chaque image qui appelle des API du jeu. Il existe deux cas particuliers. Une exception issue de `OnWorldPermissionsChanged` n’est pas interceptée automatiquement. L’événement s’arrête donc au script qui a levé l’exception et le journal affiche une `TrapException` à la place de l’exception du script (voir [Autorisations des mondes](world-permissions.md#when-your-script-learns-the-answer)). Une exception dans `OnAfterDeserialize`, un constructeur ou un initialiseur de champ arrête le module entier (voir [Fonctionnement des scripts](architecture.md#when-your-script-throws)).
 
-### Lignes à rechercher dans le journal
+### Lignes à rechercher dans le journal [#log-lines-to-search-for]
 
 | Texte à rechercher | Signification | Que faire |
 | --- | --- | --- |
@@ -203,7 +203,7 @@ Si aucun bloc du script n’intercepte l’exception, l’environnement d’exé
 
 Certaines erreurs ne laissent aucune trace dans le journal. Un appel réservé aux mondes reste simplement sans effet dans un prop ou un avatar. Un message réseau de plus de 8 113 octets ou qui ferait dépasser la limite de 256 Ko de la file d’attente est écarté sans message dans le journal. La méthode ciblée par un UnityEvent n’est jamais appelée en l’absence de `[ExternallyVisible]`, et aucune trace n’indique qu’un joueur a ignoré une demande d’autorisation. Dans ces cas, le diagnostic repose sur le validateur et les messages étiquetés émis par les appels à `Debug.Log` du script.
 
-## Consignes pour les assistants IA
+## Consignes pour les assistants IA [#for-ai-assistants]
 
 Pour toute demande d’écriture d’un script ChilloutVR, appliquez systématiquement la procédure suivante.
 
@@ -238,6 +238,6 @@ Also tell me:
 
 Le validateur n’a accès ni à la scène, ni aux liaisons configurées dans la fenêtre Inspector, ni aux autres joueurs. Une compilation réussie ne suffit donc pas pour affirmer que le script fonctionne. Recommandez uniquement les API dont la présence a été vérifiée dans l’explorateur des Liaisons disponibles ou dans le validateur. Dans la réponse à la personne, citez uniquement les lignes pertinentes du journal.
 
-## Pages associées
+## Pages associées [#related]
 
 La page du [Validateur de scripts](validator.mdx) donne accès à l’éditeur et à la référence de l’API. La page [Dépannage](troubleshooting.md) présente les problèmes courants par symptôme et la [Chaîne de compilation](build-pipeline.md) décrit la compilation. Les règles d’exécution qui permettent d’interpréter les lignes du journal figurent dans les pages [Limites](limits.md), [Autorisations](permissions.md), [Cycle de vie à l’exécution](runtime-lifecycle.md) et [Réseau](networking.md). Les consignes propres aux assistants IA se trouvent sur la page [Écriture de scripts assistée par IA](ai-assisted-authoring.md).

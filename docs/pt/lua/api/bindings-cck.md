@@ -10,7 +10,7 @@ Dois módulos dão acesso a componentes do CCK e a veículos em Lua. A chamada `
 
 As tabelas apresentam a função de cada tipo de forma resumida. O [Catálogo de bindings](./bindings) explica o funcionamento dos tipos do Unity e do CCK em Lua, e as [páginas de componentes do CCK](/cck/) descrevem cada componente. O script pode ler qualquer componente acessível. A escrita em um campo e a maioria dos métodos exigem que o componente esteja no próprio conteúdo em que o script é executado. Alguns métodos, porém, funcionam em componentes de qualquer proprietário, entre eles `CVRSpawnable.SetValue`, a maioria dos métodos de `CVRPickupObject` (`ForcePickup`, `ForceRelease`, `ResetLocation`, `SetAutoHold`, os métodos de escrita das configurações de reaparecimento, `UseDown` e `UseUp`), `CVRAttachment.DeAttach`, os métodos de dano de `Health`, `ObjectHealth` e `CombatSystem`, `CVRAudioDriver.PlaySound` e os métodos `CallGlobalFunction`, `Crash` e `Destroy` de um `CVRLuaClientBehaviour`. Scripts de outros conteúdos também podem chamar esses métodos nos props. Ao criar um prop, garanta que continue funcionando mesmo quando algum desses métodos for chamado de fora.
 
-## `CVR.CCK`
+## `CVR.CCK` [#cvrcck]
 
 ```lua
 CCK = require("CVR.CCK")
@@ -18,7 +18,7 @@ CCK = require("CVR.CCK")
 
 O módulo contém 83 tipos do CCK, agrupados abaixo por função. Alguns são exclusivos de scripts de mundo: `CVRVideoPlayer` e suas playlists, além de `CVRVariableBuffer`.
 
-### Avatares e objetos que podem ser pegos
+### Avatares e objetos que podem ser pegos [#avatar--pickup]
 
 | Tipo | Resumo |
 | --- | --- |
@@ -28,14 +28,14 @@ O módulo contém 83 tipos do CCK, agrupados abaixo por função. Alguns são ex
 | `CVRAttachment` | Encaixa um objeto em um osso ou rastreador. Expõe `attachmentType`, `boneType`, `trackerType`, `IsAttached`, `Attach` e `DeAttach`. |
 | `Pickupable`, `SnappingReference`, `CVRSnappingPoint` | Recursos para pegar e encaixar props. |
 
-### Advanced Avatar Settings
+### Advanced Avatar Settings [#advanced-avatar-settings]
 
 | Tipo | Resumo |
 | --- | --- |
 | `CVRAdvancedAvatarSettingsPointer` | Instância do ponteiro do menu. |
 | `CVRAdvancedAvatarSettingsTrigger` | Zona de gatilho do AAS que serve de alvo para o ponteiro. |
 
-### Props e estado em rede
+### Props e estado em rede [#spawnable--networked-state]
 
 | Tipo | Resumo |
 | --- | --- |
@@ -48,7 +48,7 @@ O módulo contém 83 tipos do CCK, agrupados abaixo por função. Alguns são ex
 | `CVRParameterStream`, `CVRParameterStreamEntry` | Transferem valores do jogo, como dados de tempo, entrada ou rastreamento, para parâmetros do Animator, buffers de variáveis ou valores sincronizados. Consulte [CVR Parameter Stream](/cck/components/cvr-parameter-stream). |
 | `CVRVariableBuffer` | Valor float que outros componentes do CCK podem consultar e controlar. Expõe `value`, `defaultValue` e `SetValue`. Exclusivo de scripts de mundo. |
 
-### Drivers
+### Drivers [#drivers]
 
 | Tipo | Resumo |
 | --- | --- |
@@ -60,7 +60,7 @@ O módulo contém 83 tipos do CCK, agrupados abaixo por função. Alguns são ex
 
 O componente `CVRCustomRenderTextureUpdater` tem a propriedade `updatePeriod : float`, que indica o intervalo entre atualizações, em segundos (`0` atualiza a cada quadro). Qualquer script pode consultá-la, mas só pode alterá-la em um componente do próprio conteúdo em que é executado. Consulte [CVR Custom Render Texture Updater](/cck/components/cvr-custom-render-texture-updater).
 
-### Interação
+### Interação [#interaction]
 
 | Tipo | Resumo |
 | --- | --- |
@@ -72,7 +72,7 @@ O componente `CVRCustomRenderTextureUpdater` tem a propriedade `updatePeriod : f
 | `CVRPointer` | Componente que serve de ponteiro para menu ou interação. |
 | `Interactable` | Tipo base de `CVRInteractable`. Assim, um `CVRInteractable` também possui estes membros de somente leitura. `IsHovering` e `IsInteracting` indicam se o jogador local está apontando para o objeto ou mantendo pressionado o botão de interação sobre ele. `HoveringController` e `InteractingController` retornam o [`ControllerRay`](./bindings#cvr) do jogador local responsável pela ação (um objeto vazio quando não há nenhum, portanto verifique primeiro `IsHovering` ou `IsInteracting`), e `HoveringControllers` e `InteractingControllers` listam todos esses raios. `IsInteractable` indica se o botão de interação funciona no objeto, `CanInteract` se ele está disponível para interação naquele momento, `AllowMultipleInteractions` se vários raios podem interagir com ele ao mesmo tempo (nunca em um `CVRInteractable`) e `IsInteractableWithinRange(position)` se `position` está perto o suficiente para a interação. |
 
-### Mundo e instância
+### Mundo e instância [#world--instance]
 
 | Tipo | Resumo |
 | --- | --- |
@@ -94,7 +94,7 @@ O componente `CVRCustomRenderTextureUpdater` tem a propriedade `updatePeriod : f
 | `ScoreBoardController`, `ScoreBoardDisplayElementsTeam` | Interface do placar. |
 | `ControlPoint` | Ponto de captura que serve de objetivo. |
 
-### Resposta háptica e rastreamento facial
+### Resposta háptica e rastreamento facial [#haptics--face-tracking]
 
 | Tipo | Resumo |
 | --- | --- |
@@ -112,7 +112,7 @@ Além dos campos usuais do componente, `CVRFaceTracking` oferece os membros abai
 
 Em scripts escritos para builds noturnas anteriores à versão 2026.4.0, remova `IsLocal`, `OverridesBlinking`, `OverridesGaze`, `SyncUpdatedEyeExpressions`, `SyncUpdatedMouthExpressions`, `AnyBlinkingOverride` e `AnyGazeOverride`. Esses membros foram removidos antes da versão estável.
 
-### Combate e dano
+### Combate e dano [#combat--damage]
 
 | Tipo | Resumo |
 | --- | --- |
@@ -123,20 +123,20 @@ Em scripts escritos para builds noturnas anteriores à versão 2026.4.0, remova 
 | `ForceApplicator` | Fonte de força para empurrar ou lançar para trás. |
 | `PhysicsInfluencer` | Influência física sobre objetos individuais. |
 
-### Vídeo
+### Vídeo [#video]
 
 | Tipo | Resumo |
 | --- | --- |
 | `CVRVideoPlayer` | Exclusivo de scripts de mundo. Reprodutor de vídeo com `Play`, `Pause`, `Next`, `Previous`, `SetVideo`, `SetTime`, `IsPlaying`, `CurrentPlaylist`, `CurrentPlaylistVideo` e `PlayerState`. |
 | `CVRVideoPlayerPlaylist`, `CVRVideoPlayerPlaylistEntity` | Exclusivos de scripts de mundo. Playlists e suas entradas. |
 
-### Shaders
+### Shaders [#shaders]
 
 | Tipo | Resumo |
 | --- | --- |
 | `PlayerMaterialParser` | Interpreta os valores das variáveis globais de shader de cada jogador. |
 
-### Integração com scripts
+### Integração com scripts [#scripting-bridge]
 
 | Tipo | Resumo |
 | --- | --- |
@@ -145,11 +145,11 @@ Em scripts escritos para builds noturnas anteriores à versão 2026.4.0, remova 
 | `CVRBaseLuaBehaviour.BoundObject` | Uma entrada de Bound Objects (nome e referência). |
 | `CVRAssetInfo` | `AssetType`, GUID e informações de envio na raiz do recurso. |
 
-### Enums do CCK
+### Enums do CCK [#cck-enums]
 
 O módulo também contém os enums do CCK, o que permite usar `CCK.PropPrivacy.owner` diretamente (o outro valor é `CCK.PropPrivacy.everyone`). Os enums são `ActionRegister`, `ActionType`, `AnimatorType`, `AssetType`, `AttachmentType`, `AudioDataType`, `BodyMask`, `BoneType`, `CVRAvatarVisemeMode`, `CVRAvatarVoiceParent`, `ExecutionType`, `GripType`, `InteractionFilter`, `InteractionInput`, `InteractionInputModifier`, `PlayerState`, `PropPrivacy`, `ReferenceType`, `RespawnBehavior`, `SpawnableType`, `Tags`, `TaskType`, `TrackerType` e `Type` (`CVRMaterialDriverTask.Type`).
 
-### Criação de objetos do CCK
+### Criação de objetos do CCK [#creating-cck-objects]
 
 O script obtém a maioria dos tipos do CCK na cena, mas é possível criar alguns diretamente em Lua:
 
@@ -162,7 +162,7 @@ CCK.NewCVRSpawnableSubSync()
 CCK.NewCVRSpawnableValue()
 ```
 
-## `RCC` (Realistic Car Controller)
+## `RCC` (Realistic Car Controller) [#rcc-realistic-car-controller]
 
 ```lua
 RCC = require("RCC")

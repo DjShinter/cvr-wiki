@@ -10,7 +10,7 @@ Player Material Parser on vanhentunut, eikä se tee pelissä mitään. Pelaajien
 
 <Badge text="Sallittu avatareissa, propeissa ja maailmoissa" variant="success" /> <Badge text="Vanhentunut" variant="caution" />
 
-## CCK:n kentät
+## CCK:n kentät [#fields-cck]
 
 | Kenttä | Tyyppi | Oletus |
 |---|---|---|
@@ -24,11 +24,11 @@ Player Material Parser on vanhentunut, eikä se tee pelissä mitään. Pelaajien
 | `playerLeftFootPositions` | `string` | `_PlayerLeftFootPositions` |
 | `playerRightFootPositions` | `string` | `_PlayerRightFootPositions` |
 
-## Toiminta
+## Toiminta [#behaviour]
 
 CCK merkitsee komponentin vanhentuneeksi ja piilottaa sen Add Component -valikosta. Peli pitää komponentin sallittujen komponenttien luettelossa ainoastaan siksi, että vanha sisältö latautuisi edelleen. Kenttien arvoista riippumatta peli ei koskaan kirjoita materiaaliin `targetMaterial`.
 
-## Globaalit varjostinominaisuudet
+## Globaalit varjostinominaisuudet [#replacement]
 
 Peli asettaa jokaisella ruudulla seuraavat globaalit `Vector4`-taulukot, joissa kussakin on 255 alkiota. Niitä voi lukea missä tahansa avatarin, propin tai maailman varjostimessa. Määrittele taulukot varjostimessa lisäämättä niitä materiaalin ominaisuuksiin.
 

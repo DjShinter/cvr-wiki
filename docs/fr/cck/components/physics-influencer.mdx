@@ -12,7 +12,7 @@ Dans un monde ou un prop, un corps rigide n’est soumis à la gravité d’un c
 
 Les composants Rigidbody et Collider doivent être présents sur le même GameObject. Unity ajoute le composant Rigidbody lors de l’ajout du composant Physics Influencer. Dans l’Inspector, chaque section dispose d’une case à cocher dans son en-tête pour l’activer ou la désactiver.
 
-## Déplacement du centre de masse
+## Déplacement du centre de masse [#change-center-of-mass]
 
 | Nom | Type | Description |
 | --- | --- | --- |
@@ -22,7 +22,7 @@ Les composants Rigidbody et Collider doivent être présents sur le même GameOb
 
 Lorsque `centerOfMass` est renseigné, la gravité s’applique au point désigné, qui remplace le centre du Rigidbody pour ce calcul.
 
-## Flottabilité
+## Flottabilité [#buoyancy]
 
 | Nom | Type | Valeur par défaut | Description |
 | --- | --- | --- | --- |
@@ -36,7 +36,7 @@ Lorsque `centerOfMass` est renseigné, la gravité s’applique au point désign
 
 Le bouton Recalculate Density and Volume de l’Inspector mesure le volume en fixant la masse volumique du Rigidbody à 1, puis rétablit sa masse initiale. Ce calcul s’effectue également à l’ajout du composant. Relancez-le à chaque modification des colliders ou de la masse. Pour un composant Fluid Volume, une masse volumique de `1` correspond à celle de l’eau. Un objet dont la masse volumique est inférieure à `1` y flotte donc.
 
-## Gravité locale
+## Gravité locale [#local-gravity]
 
 | Nom | Type | Valeur par défaut | Description |
 | --- | --- | --- | --- |
@@ -48,7 +48,7 @@ Le bouton Recalculate Density and Volume de l’Inspector mesure le volume en fi
 | `gentleAlignStability` | `float` | `0.3` | Amortissement. La valeur est divisée par `gentleAlignSpeed` (au minimum 0,01) pour anticiper et contrer la rotation en cours. |
 | `gentleAlignAxis` | `Vector3` | zéro | Axe local auquel limiter le couple. Zéro autorise tous les axes. |
 
-## Plateforme mobile
+## Plateforme mobile [#movement-parent]
 
 | Nom | Type | Description |
 | --- | --- | --- |
@@ -59,7 +59,7 @@ Le bouton Recalculate Density and Volume de l’Inspector mesure le volume en fi
 Les deux champs sont sérialisés, mais la version actuelle du jeu ne les lit pas. Ils restent donc sans effet pour le moment.
 :::
 
-## Comportement
+## Comportement [#behaviour]
 
 Le composant Physics Influencer prend en charge la gravité du Rigidbody et ajoute un composant [CVR Shared Physics Controller](cvr-shared-physics-controller) si l’objet n’en possède pas encore. Lorsque Local Gravity est activé, la chute de l’objet suit la gravité du composant [Gravity Zone](gravity-zone) dans la zone où il se trouve, multipliée par Gravity Factor. En dehors des zones, le jeu utilise le réglage Object Gravity du monde, multiplié par Gravity Factor. Lorsque Local Gravity est désactivé, seul le réglage Object Gravity du monde s’applique.
 
@@ -67,7 +67,7 @@ Dans un volume de fluide, les objets dont la masse volumique est inférieure à 
 
 Seul le client chargé de simuler l’objet applique ces forces. Tant qu’un autre joueur tient l’objet ou possède sa position synchronisée, le client local suit cette position et le composant Physics Influencer n’applique aucune force. Pour visualiser son fonctionnement, activez Enable Gizmos dans la rubrique Runtime Gizmos de l’onglet Experimental des paramètres du jeu (voir [Tests et performances](/cck/testing-and-performance#runtime-gizmos)). Les gizmos indiquent le centre de masse ainsi que la direction et l’intensité de la gravité par une flèche. Si la flottabilité est activée, ils représentent aussi les points de mesure, en vert sous l’eau et en rouge au-dessus.
 
-## Propriétés en lecture seule
+## Propriétés en lecture seule [#read-only-properties]
 
 | Nom | Type | Description |
 | --- | --- | --- |
@@ -80,6 +80,6 @@ Seul le client chargé de simuler l’objet applique ces forces. Tant qu’un au
 
 Dans la version avec scripts, les scripts Lua peuvent lire ces propriétés. Les méthodes `GetDepth()`, `GetSubmerged()`, `GetAppliedGravity()`, `GetAppliedGravityDirection()`, `GetTimeSinceEnter()` et `GetTimeSinceExit()` renvoient les mêmes valeurs. Sans script, un composant [CVR Parameter Stream](cvr-parameter-stream) peut transmettre l’état de l’objet à un Animator.
 
-## Composants associés
+## Composants associés [#related]
 
 Pour propulser l’objet à l’aide d’un moteur ou d’une hélice, ajoutez un composant [Force Applicator](force-applicator).

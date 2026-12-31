@@ -8,7 +8,7 @@ sourceHash: "a2be016b7f87"
 
 Maailman, propin tai avatarin koonnissa CCK kääntää kaikki sen skriptit yhdeksi WebAssembly-moduuliksi, jota peli suorittaa hiekkalaatikossa sisällön rinnalla. Sivulla kuvataan, mitä skriptit jakavat keskenään, mihin ne pääsevät käsiksi, miksi objektiviitteet toimivat hieman eri tavalla kuin tavallisessa Unity-koodissa, kuinka kauan yksittäinen kutsu saa kestää ja miten peli käsittelee koodin aiheuttamat poikkeukset.
 
-## Sisältökohtainen moduuli
+## Sisältökohtainen moduuli [#one-module-per-content]
 
 Jokainen ladattu kopio maailmasta, propista tai avatarista saa oman ajossa olevan kopion moduulistaan.
 
@@ -24,7 +24,7 @@ Pelaajan Scripts-sisältösuodatin määrää, suoritetaanko avatarin tai propin
 
 Koska jokainen peliasiakas suorittaa omaa kopiotaan, `Start` suoritetaan kerran kussakin peliasiakkaassa, satunnaisluvut poikkeavat peliasiakkaiden välillä ja kentän arvo muuttuu vain koodin suorittaneessa peliasiakkaassa. Määritä, mikä peliasiakas vastaa toiminnasta (katso [Skriptin elinkaari](runtime-lifecycle.md#who-runs-your-code)), ja välitä tiedot muille [verkkorajapinnan](networking.md) kautta.
 
-## Skriptin pääsy objekteihin ja rajapintoihin
+## Skriptin pääsy objekteihin ja rajapintoihin [#what-a-script-can-reach]
 
 Kutsun toimivuuteen vaikuttaa kolme sääntöä.
 
@@ -34,7 +34,7 @@ Omistajuussääntö määrää, mitä objekteja skripti voi muuttaa. Useimmat lu
 
 Avatarin skriptit ovat pelin nykyisessä buildissa poikkeustapaus. Kaikki omistajuuden tarkistavat jäsenet aiheuttavat niissä poikkeuksen, mikä kattaa lähes kaikki Unityn jäsenet. Katso [Avatarin skriptit](permissions.md#avatar-scripts).
 
-### Vain maailmaskripteissä käytettävät kutsut
+### Vain maailmaskripteissä käytettävät kutsut [#what-only-world-scripts-can-call]
 
 | Ryhmä | Jäsenet |
 | --- | --- |
@@ -48,7 +48,7 @@ Oman skriptin lisääminen metodilla `gameObject.AddComponent<MyScript>()` aiheu
 
 Vain maailmoissa käytettävä kutsu palauttaa propissa tai avatarissa oletusarvon, esimerkiksi `0`, `false`, nollavektorin tai `null`. Jos kutsu palauttaa objektin, tuloksena on objektiviite, joka ei ole `null` mutta ei viittaa käyttökelpoiseen objektiin. Ensimmäinen siihen kohdistuva kutsu epäonnistuu tai vaikuttaa väärään objektiin. Rajaa tällaiset kutsut pois propien ja avatarien buildeista määrittelyllä `#if CVR_SCRIPTING_CONTEXT_WORLD` (katso [WASM-skriptin kirjoittaminen](authoring.md#compile-defines)) paluuarvon tarkistamisen sijaan.
 
-## Objektiviitteet kahvoina
+## Objektiviitteet kahvoina [#object-references-are-handles]
 
 Skriptin `GameObject`, `Transform`, `Player` tai muu pelin objekti on pieni kahva, jonka perusteella peli etsii objektin jokaisella kutsulla. Tällä on kolme seurausta.
 
@@ -90,13 +90,13 @@ public partial class LastPresser : WasmBehaviour
 }
 ```
 
-## Yksi säie ja yksi kutsu kerrallaan
+## Yksi säie ja yksi kutsu kerrallaan [#one-thread-one-call-at-a-time]
 
 Peli kutsuu moduulia Unityn pääsäikeestä yksi kutsu kerrallaan, eikä moduulilla ole omia säikeitä. Lukkoja ei tarvita, mutta kutsun sisällä ei myöskään voi jäädä odottamaan. `StartCoroutine`, `Invoke` ja `InvokeRepeating` puuttuvat, joten niitä käyttävä koodi ei käänny. Jos `async`-metodi joutuu odottamaan kohdassa `await`, mikään ei jatka sen suoritusta myöhemmin, sillä peli suorittaa moduulia vain lähettäessään sille tapahtumia. Jaa työ useaan ruutuun käyttämällä metodissa `Update` omia ajastimia.
 
 Jokainen sidottu kutsu tarkistaa, että se suoritetaan pääsäikeessä, ja aiheuttaa muussa tapauksessa `InvalidOperationException`-poikkeuksen viestillä `<member> must be called from the main thread.` Tavallisessa tapahtumakoodissa tätä virhettä ei esiinny.
 
-## Aikabudjetti
+## Aikabudjetti [#the-time-budget]
 
 Jokaisella moduuliin kohdistuvalla kutsulla, esimerkiksi kaikkien skriptien yhteisellä `Update`-kutsulla tai yksittäisellä laukaisutapahtumalla, on aikaraja. Raja määräytyy ajan myötä täydentyvän budjetin perusteella.
 
@@ -111,7 +111,7 @@ Maailmaskripti voi siis käyttää keskimäärin 20 % todellisesta ajasta ja pro
 
 Kun kutsu ylittää aikarajan, peli keskeyttää sen heti. Keskeytyskohdan jälkeistä koodia, edes lohkoja `catch` ja `finally`, ei suoriteta, ja ne skriptit, joiden vuoro ei vielä ollut, jäävät ilman kyseistä kutsua. Peli kirjaa `TrapException`-poikkeuksen lokiin ja jatkaa tapahtumien lähettämistä, mutta kesken koodin pysäytetty moduuli ei toivu. Jokainen myöhempi kutsu samaan sisältöön epäonnistuu heti uudella `TrapException`-poikkeuksella, joten yksikään sen skripti ei enää toimi ennen sisällön uudelleenlatausta. Pidä aikarajaa ehdottomana enimmäisrajana, sillä sen ylittäminen ei ole vain yhden ruudun ohittaminen. Jos raja ylittyy, kun peli luo skriptit ja asettaa niiden Inspector-arvot, peli lopettaa myös tapahtumien lähettämisen (katso seuraava osio).
 
-## Skriptin aiheuttamat poikkeukset
+## Skriptin aiheuttamat poikkeukset [#when-your-script-throws]
 
 Sieppaamattoman poikkeuksen vaikutus riippuu siitä, missä se syntyy.
 
@@ -152,10 +152,10 @@ public partial class SafeCall : WasmBehaviour
 
 Jos moduuli on tarkoitus pysäyttää tahallaan, kutsu metodia `CVR.CVRUtils.CrashVM()`. Peli kirjaa lokiin viestin `Purposely crashing the WasmVM.` eikä enää lähetä tapahtumia kyseiselle sisällölle. Luokka on olemassa vain moduulissa, joten sijoita kutsu määrittelyn `#if CVR_SCRIPTING_ENVIRONMENT` sisään Unity-editoria varten.
 
-## Reflektio pois käytöstä
+## Reflektio pois käytöstä [#reflection-is-off]
 
 CCK poistaa moduulin koonnissa reflektiometatiedot, jotta moduuli pysyy pienenä. Ajonaikaisesti tyyppejä tai jäseniä nimen perusteella etsivä koodi, kuten `Type.GetType`, `GetMethod` tai `Activator.CreateInstance`, ei toimi. Käytä sen sijaan `switch`-lausetta tai delegaattien taulukkoa tai ota projektikuvaajasta käyttöön Enable Reflection ja hyväksy huomattavasti suurempi moduulikoko (katso [Koontiprosessi](build-pipeline.md#project-descriptor)).
 
-## Aiheesta lisää
+## Aiheesta lisää [#related]
 
 Sivulla [Skriptin elinkaari](runtime-lifecycle.md) käsitellään skriptin eri osien suoritusajankohtia, sivulla [Skriptin pääsy objekteihin](permissions.md) omistajuussääntöä, sivulla [Tapahtumat](events.md) kaikkia vastaanotettavia tapahtumia ja sivulla [Rajoitukset](limits.md) ajan, tallennuksen ja verkkoliikenteen raja-arvoja.

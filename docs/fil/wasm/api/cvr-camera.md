@@ -8,7 +8,7 @@ sourceHash: "6cbf98fef009"
 
 Para tumutok mula sa view ng manlalaro o malaman kung saan siya nakatingin, gamitin ang `UnityEngine.Camera.main`. Para sa sariling camera ng content, gaya ng camera para sa security monitor o salamin, maglagay ng `Camera` sa content at kontrolin ito gamit ang mga member ng Unity na may binding. Ipinapakita rin ng CCK sa Unity ang class na `CVR.CVRCamera` na may `PlayerCamera` at `PortableCamera`, pero papalya ang pag-build ng script na gumagamit nito.
 
-## View ng manlalaro mula sa Camera.main
+## View ng manlalaro mula sa Camera.main [#the-players-view-cameramain]
 
 Gumagana ang `Camera.main` sa mga script ng world at prop at ibinabalik nito ang pangunahing camera ng laro, kung saan tumitingin ang manlalaro. Sa camera ring ito nanggagaling ang mga ray na inilalabas ng mismong laro mula sa screen. Nakukuha ng bawat client ang camera ng sarili nitong manlalaro, kaya sa isang prop, sumusunod ang bawat kopya sa view ng manlalaro sa computer na iyon. Sa mga script ng avatar, naglalabas ng exception ang tawag, gaya ng bawat tawag na may pagsusuri ng access sa kasalukuyang build ng laro.
 
@@ -47,13 +47,13 @@ Inililipat ng bawat client ang prop sa harap ng sarili nitong manlalaro, kaya ma
 
 May isa pang paraan upang malaman kung saan nakatingin ang manlalaro, ang `Player.GetViewPoint()`, na sumusunod sa bone sa ulo ng avatar sa halip na sa camera at gumagana rin para sa mga remote na manlalaro. Gamitin ang `Camera.main` kapag kailangang tumugma ang direksiyon ng pagtutok sa crosshair sa desktop, at gamitin ang viewpoint para sa ibang manlalaro (tingnan ang [AvatarPoint](cvr-bindings.md#avatarpoint) at ang [Gabay sa pag-script para sa mga prop](../prop-scripting.md)).
 
-## Mga camera sa sariling content
+## Mga camera sa sariling content [#cameras-in-your-own-content]
 
 Bahagi ng sariling content ng script ang `Camera` na nasa loob ng world o prop nito, kaya puwedeng itakda mula sa script ang mga clip plane, culling mask, clear flag, field of view at `targetTexture` nito. Magagawa rin ito sa mga prop. Para lamang sa world ang direktang pag-render. Walang epekto sa mga prop ang `Camera.Render`, `RenderWithShader`, `RenderToCubemap` at mga method ng command buffer (tingnan ang [Mga member na para lamang sa world](unity-surface.md#world-only-members)).
 
 Upang hindi makita ang ulo ng avatar ng lokal na manlalaro sa output ng ganitong camera, tawagin ang `LocalPlayer.SetHeadHiddenCamera(camera, true)` (tingnan ang [LocalPlayer](cvr-bindings.md#localplayer)). Kailangang bahagi ng sariling content ng script ang camera, at gumagana ang tawag sa mga script ng world at prop.
 
-## CVR.CVRCamera sa CCK
+## CVR.CVRCamera sa CCK [#cvrcvrcamera-in-the-cck]
 
 Idinedeklara sa kopya ng API ng CCK para sa Unity ang mga type na ito, kaya lumalabas ang mga ito sa autocomplete ng editor:
 
@@ -90,6 +90,6 @@ public enum CVRCameraRenderingMode { Normal, FakeMultiPass, MockHMD }
 
 Wala ang alinman sa mga ito sa API na ginagamit sa pag-build ng script, ang CCK WASM module 0.0.86, at wala rin itong katumbas na gumaganang API sa laro. Nako-compile sa Unity ang script na bumabanggit sa mga ito pero pumapalya sa pag-build. Nagdudulot ang `CVRCamera.PlayerCamera` ng CS0103 (`The name 'CVRCamera' does not exist in the current context`), ang variable na gumagamit ng isa sa mga type na ito ng CS0246, at ang buong pangalang `CVR.CVRCamera` ng CS0234. Gamitin ang `Camera.main` at ang mga camera sa sariling content.
 
-## Mga kaugnay na pahina
+## Mga kaugnay na pahina [#related]
 
 Tingnan ang [API ng CVR](cvr-bindings.md), [Saklaw ng mga binding ng UnityEngine](unity-surface.md) at [Mga API na hindi available](not-exposed.md).

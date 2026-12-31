@@ -9,7 +9,7 @@ sourceHash: "431d6f134f50"
 
 게임 오브젝트 대신 텍스트 컴포넌트 자체를 연결하면(Bound Objects 항목 옆의 C 버튼 사용) `GetComponent`를 호출하지 않고 `BoundObjects.textGameObject.text`를 직접 설정할 수 있습니다. 연결된 컴포넌트에 필요한 모듈은 게임이 자동으로 불러옵니다.
 
-## TextMeshPro (Canvas 미사용)
+## TextMeshPro (Canvas 미사용) [#textmeshpro-version-without-canvas]
 
 ```lua
 UnityEngine = require("UnityEngine")
@@ -27,7 +27,7 @@ function Start()
 end
 ```
 
-## TextMeshPro (Canvas 사용)
+## TextMeshPro (Canvas 사용) [#textmeshpro-version-with-canvas]
 
 ```lua
 UnityEngine = require("UnityEngine")
@@ -45,7 +45,7 @@ function Start()
 end
 ```
 
-## 레거시 Unity UI Text (사용 비권장)
+## 레거시 Unity UI Text (사용 비권장) [#legacy-unity-ui-text-not-recommended]
 
 ```lua
 UnityEngine = require("UnityEngine")

@@ -8,7 +8,7 @@ sourceHash: "7af89165bcaf"
 
 Een script ontvangt een gebeurtenis als het een methode met de naam en signatuur van die gebeurtenis bevat, op dezelfde manier waarop Unity `Update` aanroept op een `MonoBehaviour`. Deze pagina beschrijft alle gebeurtenissen die het spel verstuurt, wanneer en waar ze optreden en welke Unity-gebeurtenissen wel compileren maar nooit worden uitgevoerd in ChilloutVR.
 
-## Ontvangst van gebeurtenissen
+## Ontvangst van gebeurtenissen [#how-your-script-receives-events]
 
 Schrijf een instantiemethode met precies de naam en parameters uit de onderstaande tabellen. De methode mag `private` zijn. Gebruik geen `override`, want dan mislukt de compilatie. Een methode met de juiste naam maar andere parametertypen compileert ook, maar de aanroep mislukt tijdens het uitvoeren en levert een foutmelding in het logbestand op. Neem de signaturen daarom exact over.
 
@@ -16,7 +16,7 @@ Methoden voor gebeurtenissen kunnen ook in een basisklasse staan die meerdere sc
 
 Gebeurtenissen worden niet via het netwerk gesynchroniseerd. Elke client activeert ze voor de eigen kopie van de content. De tabellen vermelden op welke clients een gebeurtenis optreedt. Tenzij anders aangegeven, treedt elke gebeurtenis op in wereldscripts, propscripts en avatarscripts. Avatarscripts kunnen vanuit deze methoden echter het grootste deel van de API niet aanroepen (zie [Avatarscripts](permissions.md#avatar-scripts)). Het spel slaat gebeurtenissen over waarvoor geen enkel script in de content een methode definieert, met één uitzondering. Zolang er een script in de content is ingeschakeld, roept het spel de module aan voor `Update`, `LateUpdate`, `FixedUpdate` en de drie `Post`-gebeurtenissen, ongeacht of een script ze definieert.
 
-## Levenscyclusgebeurtenissen
+## Levenscyclusgebeurtenissen [#lifecycle-events]
 
 | Gebeurtenis | Signatuur | Moment van activering |
 | --- | --- | --- |
@@ -30,7 +30,7 @@ Gebeurtenissen worden niet via het netwerk gesynchroniseerd. Elke client activee
 
 [Levenscyclus tijdens het uitvoeren](runtime-lifecycle.md) beschrijft de volledige volgorde en wat er gebeurt wanneer content wordt verwijderd. [Serialisatie](serialization.md#running-code-around-serialization) bevat een voorbeeld van de twee serialisatiegebeurtenissen.
 
-## Framegebeurtenissen
+## Framegebeurtenissen [#frame-events]
 
 | Gebeurtenis | Signatuur | Moment van activering |
 | --- | --- | --- |
@@ -44,7 +44,7 @@ Gebeurtenissen worden niet via het netwerk gesynchroniseerd. Elke client activee
 
 Framegebeurtenissen bereiken op elke client alle ingeschakelde scripts op actieve objecten.
 
-## Fysicagebeurtenissen
+## Fysicagebeurtenissen [#physics-events]
 
 Unity stuurt deze gebeurtenissen naar scripts op het GameObject met de collider of het GameObject met de `Rigidbody` waartoe de collider behoort. Net als in Unity bereiken ze ook uitgeschakelde scripts.
 
@@ -66,7 +66,7 @@ Unity stuurt deze gebeurtenissen naar scripts op het GameObject met de collider 
 
 Wanneer een collider van een speler of een collider binnen een prop tegen de collider van het scriptobject komt, verstuurt het spel de onderstaande [spelergebeurtenissen](#player-events) of [propgebeurtenissen](#prop-events). In dat geval treedt `OnTriggerEnter` of `OnCollisionEnter` niet op.
 
-## Rendergebeurtenissen
+## Rendergebeurtenissen [#rendering-events]
 
 | Gebeurtenis | Signatuur | Treedt op in de huidige build van het spel |
 | --- | --- | --- |
@@ -79,7 +79,7 @@ Wanneer een collider van een speler of een collider binnen een prop tegen de col
 
 Rendergebeurtenissen worden per camera uitgevoerd. Omdat meerdere camera's binnen één frame kunnen renderen (spiegels, de draagbare camera), is het belangrijk om de hoeveelheid werk per aanroep minimaal te houden.
 
-## Gebeurtenissen voor animatie, audio en Transforms
+## Gebeurtenissen voor animatie, audio en Transforms [#animation-audio-and-transform-events]
 
 | Gebeurtenis | Signatuur | Treedt op in de huidige build van het spel |
 | --- | --- | --- |
@@ -89,11 +89,11 @@ Rendergebeurtenissen worden per camera uitgevoerd. Omdat meerdere camera's binne
 | `OnTransformChildrenChanged` | `void OnTransformChildrenChanged()` | Nooit. |
 | `OnTransformParentChanged` | `void OnTransformParentChanged()` | Nooit. |
 
-## Muisgebeurtenissen
+## Muisgebeurtenissen [#mouse-events]
 
 `OnMouseEnter`, `OnMouseOver`, `OnMouseExit`, `OnMouseDown`, `OnMouseUp`, `OnMouseUpAsButton` en `OnMouseDrag` compileren, maar treden bij geen enkel contenttype op, zowel in desktopmodus als in VR. Gebruik voor het afhandelen van klikken een `Button` in de UI of een CVR Interactable die een scriptmethode aanroept (zie [Omleiding van UnityEvent-aanroepen](unity-events-rewiring.md)), of lees `CVRInput` uit en voer zelf een raycast uit (zie de [handleiding voor propscripts](prop-scripting.md#raycasting-from-a-prop)).
 
-## Spelergebeurtenissen
+## Spelergebeurtenissen [#player-events]
 
 | Gebeurtenis | Signatuur | Moment van activering |
 | --- | --- | --- |
@@ -109,7 +109,7 @@ Rendergebeurtenissen worden per camera uitgevoerd. Omdat meerdere camera's binne
 
 De eerste drie gebeurtenissen bereiken elk ingeschakeld script dat ze definieert. De trigger- en botsingsgebeurtenissen bereiken alleen het script op het GameObject dat wordt geraakt. Uit de gebeurtenis blijkt niet om welke collider van het object het gaat. Plaats elke zone op een eigen GameObject als dit onderscheid nodig is. Tegen de tijd dat het script de ontvangen `Player` gebruikt, kan de bijbehorende speler al zijn vertrokken. Begin de afhandelingsfunctie daarom met `if (player == null) return;`.
 
-## Propgebeurtenissen
+## Propgebeurtenissen [#prop-events]
 
 | Gebeurtenis | Signatuur | Moment van activering |
 | --- | --- | --- |
@@ -162,14 +162,14 @@ public partial class TriggerZone : WasmBehaviour
 }
 ```
 
-## Portaalgebeurtenissen
+## Portaalgebeurtenissen [#portal-events]
 
 | Gebeurtenis | Signatuur | Moment van activering |
 | --- | --- | --- |
 | `OnPortalCreated` | `void OnPortalCreated(Portal portal)` | Op elke client wanneer een portaal in de instantie verschijnt. |
 | `OnPortalDestroyed` | `void OnPortalDestroyed(Portal portal)` | Op elke client wanneer een portaal sluit. |
 
-## Instantie-eigenaar en netwerkberichten
+## Instantie-eigenaar en netwerkberichten [#instance-owner-and-network-messages]
 
 | Gebeurtenis | Signatuur | Moment van activering |
 | --- | --- | --- |
@@ -208,7 +208,7 @@ public partial class NetListener : WasmBehaviour
 
 De delegate wordt aangeroepen voor elk bericht dat de content ontvangt, ook als het geabonneerde script is uitgeschakeld. [Netwerkcommunicatie](networking.md) behandelt het verzenden van berichten, limieten en spelers die later aansluiten.
 
-## Gebeurtenis voor wereldrechten
+## Gebeurtenis voor wereldrechten [#world-permissions-event]
 
 | Gebeurtenis | Signatuur | Moment van activering |
 | --- | --- | --- |
@@ -235,11 +235,11 @@ public partial class PermissionsWatcher : WasmBehaviour
 }
 ```
 
-## Gebeurtenissen die nooit worden uitgevoerd
+## Gebeurtenissen die nooit worden uitgevoerd [#events-that-never-run]
 
 `OnServerInitialized()`, `OnConnectedToServer()`, `OnGUI()`, `OnApplicationQuit()`, `OnApplicationFocus(bool)` en `OnApplicationPause(bool)` zijn leeg op `WasmBehaviour`. Het heeft dus geen effect om ze te definiëren. Editorcallbacks zoals `OnValidate`, `Reset` en `OnDrawGizmos` worden uitgevoerd op de component in de Unity-editor, waar het script een gewone component is, maar nooit in het spel.
 
-## Uitvoeringsvolgorde
+## Uitvoeringsvolgorde [#execution-order]
 
 `[DefaultExecutionOrder]` compileert, maar heeft geen effect in de huidige CCK. Tijdens de build krijgen alle scripts dezelfde uitvoeringsvolgorde, waardoor de onderlinge volgorde van scripts binnen één gebeurtenis niet vastligt. Dit geldt voor de framegebeurtenissen, de `Post`-gebeurtenissen, `OnInputReady`, `OnInstanceOwnerChange` en de speler-, prop- en portaalgebeurtenissen die alle scripts bereiken. Hetzelfde geldt voor `Awake`, `OnEnable`, `Start`, `OnDisable`, `OnDestroy` en de trigger- en botsingsgebeurtenissen, die Unity per object aanroept. Ook ten opzichte van de eigen systemen van het spel of andere content hebben scripts geen vaste volgorde. Laat als een script vóór een ander script moet worden uitgevoerd het eerste script het tweede aanroepen, of voer het tweede deel uit in een `Post`-gebeurtenis. Die treedt op nadat alle scripts de bijbehorende fase hebben afgerond. In deze wereld of prop roept het managerscript zelf de bijbehorende scripts aan:
 
@@ -283,10 +283,10 @@ public partial class Follower : WasmBehaviour
 
 Wanneer een script in een van de gedeelde gebeurtenissen een uitzondering veroorzaakt en die niet afvangt, missen de scripts die nog niet aan de beurt waren die gebeurtenis voor het betreffende frame (zie [Uitvoering van scripts](architecture.md#when-your-script-throws)).
 
-## Aanroep van scriptmethoden vanuit Unity-gebeurtenissen
+## Aanroep van scriptmethoden vanuit Unity-gebeurtenissen [#calling-your-methods-from-unity-events]
 
 In een wereld of prop kan een `Button`, `Toggle` of `Slider` in de UI of een CVR Interactable een scriptmethode aanroepen via een koppeling in de Inspector. De methode moet `public` zijn, het attribuut `[ExternallyVisible]` hebben en geen argument of één argument van het type `int`, `float`, `string`, `bool` of `UnityEngine.Object` accepteren. Animatiegebeurtenissen kunnen de methode niet rechtstreeks aanroepen. [Omleiding van UnityEvent-aanroepen](unity-events-rewiring.md) beschrijft de configuratie en wat er te controleren valt als de aanroep geen effect heeft.
 
-## Verwante onderwerpen
+## Verwante onderwerpen [#related]
 
 [Levenscyclus tijdens het uitvoeren](runtime-lifecycle.md) plaatst deze gebeurtenissen in de volgorde van laden tot verwijderen. [Toegang tot objecten vanuit scripts](permissions.md) legt uit waarom een aanroep binnen een gebeurtenis tot een uitzondering kan leiden. [Prestaties](performance.md) helpt de uitvoeringskosten van framegebeurtenissen laag te houden.

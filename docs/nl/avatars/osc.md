@@ -8,13 +8,13 @@ sourceHash: "6c745cd2124d"
 
 Via de OSC-server van ChilloutVR kunnen programma's op dezelfde computer avatarparameters instellen, van avatar wisselen, de speler bewegen en tekst in de ChatBox invoeren. Het spel stuurt de parameterwaarden van de avatar terug. Deze interface is van belang bij het maken van avatars voor OSC-tools (gezichtstracking, hartslagmeting, muziekvisualisaties, controllerapps) en bij het ontwikkelen van zulke tools. De pagina [Gezichtstracking via OSC](/avatars/osc-face-tracking/) behandelt de parameternamen en de blob voor gezichtstracking in detail.
 
-## Activering van OSC
+## Activering van OSC [#turning-osc-on]
 
 De schakelaar Settings > Implementation > OSC > Enable OSC (instelling `ImplementationOSCServerEnabled`) staat standaard aan. Omschakelen start of stopt de server direct, zonder het spel opnieuw te starten. Met `--safe-mode` zet het spel de instelling uit en slaat die zo op. Zet OSC na een sessie in de veilige modus weer aan. In dat geval staat in het logbestand `OSC has been disabled in the settings, this happens when starting the game in safe mode.`
 
 In dezelfde sectie staat Enable Verbose Logging (`ImplementationOSCVerboseLoggingEnabled`, standaard uit). Hiermee registreert het spel alle ontvangen en verzonden berichten, alle berichten die geen enkel onderdeel van de server accepteert en de reden waarom een waarde is afgewezen. Schakel deze optie als eerste in wanneer een tool geen effect lijkt te hebben. Zie [Configuratie testen](#testing-your-setup) voor de relevante logregels.
 
-## Poorten, host en startopties
+## Poorten, host en startopties [#ports-host-and-launch-arguments]
 
 Het spel luistert op alle netwerkinterfaces naar UDP en verzendt via dezelfde socket, zodat antwoorden vanaf de luisterpoort komen.
 
@@ -27,7 +27,7 @@ Het spel luistert op alle netwerkinterfaces naar UDP en verzendt via dezelfde so
 
 Bij een ongeldige waarde of een waarde buiten het bereik vermeldt het spel dit in het logbestand, negeert het de waarde en behoudt het de standaardwaarde. Als een ander programma poort 9000 al gebruikt, start de server niet en vermeldt het logbestand dat met `--osc-listener-port=` een andere poort moet worden gekozen. Voeg startopties in Steam toe onder Eigenschappen > Algemeen > Startopties van het spel, bijvoorbeeld `--osc-listener-port=9010 --osc-sender-port=9011`.
 
-## OSCQuery
+## OSCQuery [#oscquery]
 
 Samen met de server start het spel een OSCQuery-service. De naam bestaat uit het voorvoegsel, een koppelteken en zes willekeurige hexadecimale cijfers, bijvoorbeeld `ChilloutVR-GameClient-3FA91C`. Bij elke start van de server verandert de naam. `--osc-query-prefix=` vervangt alleen het voorvoegsel. Het willekeurige achtervoegsel wordt altijd toegevoegd. Een aangepast voorvoegsel helpt bij OSC-apps die naar een specifieke servicenaam zoeken en ChilloutVR niet herkennen.
 
@@ -46,7 +46,7 @@ Het spel zoekt ook naar andere apps die `_oscjson._tcp` aankondigen. Per app lee
 
 Het spel slaat services over waarvan de naam begint met `ChilloutVR-GameClient`, ongeacht het hoofdlettergebruik. Het gaat daarbij om andere ChilloutVR-clients, bijvoorbeeld een tweede client op dezelfde computer. Het spel stuurt er geen berichten naartoe en schrijft `Ignoring the service <name> because it's another ChilloutVR client` naar het logbestand. Een client die met een ander `--osc-query-prefix=` is gestart, valt buiten die controle en wordt als elke andere app behandeld.
 
-## Waardetypen
+## Waardetypen [#value-types]
 
 | OSC-type | Tag | Gebruik in het spel |
 | --- | --- | --- |
@@ -59,11 +59,11 @@ Het spel slaat services over waarvan de naam begint met `ChilloutVR-GameClient`,
 
 Het spel accepteert bundels en haalt de afzonderlijke berichten eruit. Bij adresvoorvoegsels zoals `/avatar/parameters/` en `/input/` maakt hoofdlettergebruik geen verschil. Het spel verwerkt ontvangen berichten eenmaal per frame, per type. Berichten van hetzelfde type (bijvoorbeeld schrijfacties naar floatparameters) worden in volgorde van ontvangst toegepast. Elk type wordt echter als afzonderlijke groep verwerkt. De volgorde tussen een schrijfopdracht met een int en een schrijfopdracht met een float in hetzelfde frame is dus niet gegarandeerd. Als binnen één frame meer dan 8192 parameterberichten van hetzelfde type (of 1024 berichten van hetzelfde invoertype) binnenkomen, verwerpt het spel de extra berichten. Alleen de eerste 128 floats van een frame gaan ook naar de gezichtstracking.
 
-## Avataradressen
+## Avataradressen [#avatar-addresses]
 
 Deze adressen hebben uitsluitend effect op de lokale avatar.
 
-### Ontvangen berichten
+### Ontvangen berichten [#received]
 
 | Adres | Argumenten | Effect |
 | --- | --- | --- |
@@ -72,7 +72,7 @@ Deze adressen hebben uitsluitend effect op de lokale avatar.
 | `/avatar/profile/change` | `s` met een profielnaam | Laadt het betreffende profiel voor Advanced Avatar Settings. `default` laadt de standaardwaarden. Het spel negeert een onbekende naam en vermeldt de profielnamen van de huidige avatar in het logbestand. |
 | `/avatar/eyeheight` | `f` in meters | Stelt de ooghoogte in, zie [Schaling](#scaling). |
 
-### Verzonden berichten
+### Verzonden berichten [#sent]
 
 | Adres | Type | Moment |
 | --- | --- | --- |
@@ -84,11 +84,11 @@ Deze adressen hebben uitsluitend effect op de lokale avatar.
 | `/avatar/eyeheightmin`, `/avatar/eyeheightmax` | `f` | Bij het laden van een avatar en bij het verlaten van een wereld. De adressen geven altijd `0.2` en `5` terug, het bereik van de schuifregelaar in het spel, omdat werelden in de huidige build geen eigen bereik kunnen instellen. |
 | `/avatar/eyeheightscalingallowed` | `T`/`F` | Op dezelfde momenten als hierboven. In de huidige build altijd `true`. |
 
-### Alleen via OSCQuery
+### Alleen via OSCQuery [#oscquery-only]
 
 `/avatar/name` is een alleen-lezen tekenreeks met de naam van de huidige avatar. Het spel verstuurt die naam nooit als bericht. Lees de naam uit via OSCQuery, dat de waarde ververst als het avatarknooppunt opnieuw wordt opgebouwd. `/avatar/avatarfullfacetracking` kan daar ook worden uitgelezen.
 
-### Parameters
+### Parameters [#parameters]
 
 De tekst na `/avatar/parameters/` is de exacte naam van de Animator-parameter, inclusief eventuele schuine strepen (`/avatar/parameters/v2/JawOpen` verwijst naar een parameter met de naam `v2/JawOpen`) en hoofdlettergebruik. Het spel zoekt de naam op in de Animator van de lokale avatar. Als de avatar de parameter niet declareert, verwerpt het spel het bericht zonder foutmelding, ook bij uitgebreide logregistratie. Een float gaat in dat geval nog wel naar de modules voor gezichtstracking. Zo werkt gezichtstracking via OSC ook op avatars die niet elke expressie declareren (zie [Gezichtstracking via OSC](/avatars/osc-face-tracking/)). Het spel wijst berichten met meer dan één argument of met een tekenreeks als argument af.
 
@@ -115,21 +115,21 @@ De tabel volgt [Animator-parameters](/avatars/animator-parameters/) en [Synchron
 
 Het spel meldt een gedeclareerde parameter zodra de waarde daadwerkelijk verandert via de eigen schrijfroute van het spel. Dat geldt voor kernparameters zoals `GestureLeft` of `MovementY`, menuwijzigingen, Animator-drivers, parameterstreams, triggers, Lua en de eigen schrijfacties via OSC die het spel terugstuurt. Het spel meldt geen schrijfacties die alleen de vorige waarde herhalen, en evenmin wijzigingen die rechtstreeks in de Unity-`Animator` worden ingesteld. Elke parameter wordt alleen verzonden als de waarde afwijkt van de laatst verzonden waarde. Bij een avatarwisseling wist het spel de opgeslagen vorige waarden, zodat de nieuwe avatar elke waarde opnieuw meldt zodra die wordt ingesteld.
 
-## Schaling
+## Schaling [#scaling]
 
 `/avatar/eyeheight` vraagt een ooghoogte in meters aan. Het spel negeert een niet-eindig getal en begrenst de hoogte anders tot het bereik van `0.01` tot `10000` meter. Dat is ruimer dan de `0.2` tot `5` meter die de schuifregelaar in het spel toestaat, de waarden die `/avatar/eyeheightmin` en `/avatar/eyeheightmax` teruggeven. Werelden kunnen in de huidige build geen van beide bereiken beperken (zie [Bereik](/avatars/scaling-and-culling/#range)). [Schaling en culling](/avatars/scaling-and-culling/) legt uit hoe de hoogte wordt omgezet naar de schaal van de avatar.
 
-## Gezichtstracking
+## Gezichtstracking [#face-tracking]
 
 `/tracking/face/v1` accepteert één blobargument van exact 102 bytes, één byte per expressie uit Unified Expressions. Het spel negeert alle andere invoer en gebruikt alleen de nieuwste blob per frame. De OSC-modules voor oog- en mondtracking lezen de blob uit. Floats voor gezichtstracking kunnen ook via `/avatar/parameters/` binnenkomen.
 
 Het spel verzendt `/avatar/avatarfullfacetracking` als `true` wanneer de huidige avatar een component [CVR Face Tracking](/cck/components/cvr-face-tracking) heeft, geen van de gesynchroniseerde parameters het voorvoegsel `v2/` heeft (of `/v2/` bevat) en er een OSC-module voor oog- of mondtracking draait. Een verzendende app kan die vlag uitlezen om te kiezen tussen de blob en afzonderlijke parameters. De bytevolgorde van de blob, de parameternamen en de extra vermeldingen met `v2/` in OSCQuery staan op [Gezichtstracking via OSC](/avatars/osc-face-tracking/).
 
-## Invoeradressen
+## Invoeradressen [#input-addresses]
 
 `/input/<name>` stuurt een invoerbron aan die naast het toetsenbord en de controllers werkt. Bij de namen maakt hoofdlettergebruik geen verschil. Elke waarde blijft gelden tot er een nieuwe binnenkomt. Een knop blijft dus ingedrukt totdat `F` of `0` binnenkomt.
 
-### Assen
+### Assen [#axes]
 
 Een as accepteert een float, int of numerieke tekenreeks. Het spel begrenst de waarde tot het bereik van `-1` tot `1`.
 
@@ -142,7 +142,7 @@ Een as accepteert een float, int of numerieke tekenreeks. Het spel begrenst de w
 | `MoveHoldFB` | Scrollwaarde om vastgehouden objecten weg te duwen of dichterbij te trekken. |
 | `GripLeftValue`, `GripRightValue` | Analoge greepinvoer, verder begrensd tot `0` tot `1`. |
 
-### Knoppen
+### Knoppen [#buttons]
 
 Een knop accepteert `T`/`F`, een int `0` of `1`, een float `0` of `1`, of de tekenreeksen `0`, `1`, `true` of `false`. Het spel wijst andere waarden af. De meeste knoppen reageren bij het indrukken, dus op de overgang van uit naar aan.
 
@@ -171,7 +171,7 @@ Een knop accepteert `T`/`F`, een int `0` of `1`, een float `0` of `1`, of de tek
 | `PanicButton` | Alle avatars van andere spelers verbergen en alle props verwijderen. Soms is het nodig opnieuw deel te nemen aan de instantie om ze terug te krijgen. |
 | `QuitGame` | Het spel afsluiten. |
 
-### Waarden
+### Waarden [#values]
 
 Een waarde kan een float, int of numerieke tekenreeks zijn. Het spel past die alleen toe als de waarde afwijkt van de vorige ontvangen waarde.
 
@@ -183,7 +183,7 @@ Een waarde kan een float, int of numerieke tekenreeks zijn. Het spel past die al
 
 OSCQuery vermeldt alle 44 invoernamen onder `/input` als knooppunten die alleen schrijfbaar zijn.
 
-## ChatBox
+## ChatBox [#chatbox]
 
 De ChatBox heeft twee adressen. Voor beide moeten de ChatBox en Settings > Audio & Comms > ChatBox > Enable OSC Msgs (`ChatBoxOSCMessagesEnabled`, standaard aan) ingeschakeld zijn. Spelers die deze instelling uitzetten, zien ook de OSC-berichten van anderen niet, tenzij ze voor een specifieke speler een uitzondering instellen.
 
@@ -194,7 +194,7 @@ De ChatBox heeft twee adressen. Voor beide moeten de ChatBox en Settings > Audio
 
 De vlaggen moeten echte booleans zijn. Het spel wijst ints af. Bij een ChatBox-bericht met een onjuist aantal argumenten of een onjuist argumenttype schrijft het spel een waarschuwing die begint met `Attempted to send a ChatBox Msg`, `Attempted to set the ChatBox isTyping` of `Attempted to set ChatBox typing notify value` en het ongeldige argument noemt, ook als uitgebreide logregistratie uitstaat. De gebruikelijke ChatBox-limieten gelden voor berichten die op deze manier worden verzonden. Het maximum is 256 tekens, 1300 bytes na codering (een teken buiten ASCII kost maximaal 4 bytes) en vier berichten per periode van 10 seconden. Extra berichten worden zonder melding verworpen. Stuurtekens behalve regeleinden en tabs worden verwijderd. Andere spelers zien OSC-berichten in een blauwgroene ballon.
 
-## Eenvoudige OSC-tool
+## Eenvoudige OSC-tool [#a-minimal-tool]
 
 Dit korte Python-voorbeeld gebruikt het pakket `python-osc`. Het stelt een floatparameter en een boolparameter op de avatar in en verstuurt een ChatBox-bericht. `HairColor-r` en `HatOn` staan voor parameters die de avatar declareert.
 
@@ -218,7 +218,7 @@ dispatcher.map("/avatar/parameters/*", lambda address, *args: print(address, arg
 BlockingOSCUDPServer(("127.0.0.1", 9001), dispatcher).serve_forever()
 ```
 
-## Configuratie testen
+## Configuratie testen [#testing-your-setup]
 
 Open het logbestand van het spel (zie [Logbestanden van het spel](/logs/) voor de locatie) en zoek naar de volgende regels.
 

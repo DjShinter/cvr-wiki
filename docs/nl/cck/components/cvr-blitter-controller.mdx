@@ -9,13 +9,13 @@ Als meerdere [CVR Blitter](cvr-blitter)-componenten van elkaar afhankelijk zijn,
 
 <Badge text="Toegestaan voor avatars, props en werelden" variant="success" />
 
-## Velden
+## Velden [#fields]
 
 | Naam | Type | Beschrijving |
 |---|---|---|
 | `cvrBlitters` | `List<CVRBlitter>` | Uit te voeren blitters, in volgorde. Lege vermeldingen worden overgeslagen. |
 
-## Gedrag
+## Gedrag [#behaviour]
 
 Zodra het GameObject van de controller voor het eerst actief wordt, stoppen de blitters in de lijst met hun zelfstandige uitvoering. Vanaf dat moment voert de controller ze eenmaal per frame in de volgorde van de lijst uit, vlak voordat de hoofdcamera rendert en zolang de controller is ingeschakeld. Bij uitschakeling van de controller worden al zijn blitters gepauzeerd.
 
@@ -23,6 +23,6 @@ Als het contentfilter van een speler camera's op een avatar of prop blokkeert, v
 
 Om blitters samen met andere rendercomponenten, zoals [CVR Material Data Provider](cvr-material-data-provider), in een vaste volgorde uit te voeren, is er [CVR Render Controller](cvr-render-controller).
 
-## Verwante onderwerpen
+## Verwante onderwerpen [#related]
 
 Zie [CVR Blitter](cvr-blitter), [CVR Render Controller](cvr-render-controller) en [CVR Custom Render Texture Updater](cvr-custom-render-texture-updater).

@@ -15,7 +15,7 @@ Med `AvatarAPI` har scriptet adgang til to avatarer. `AvatarAPI.LocalAvatar` hen
 | `LocalAvatar : Avatar` | Den lokale spillers avatar. |
 | `CurrentAvatar : Avatar` | Avataren, som scriptet kører på. Kun tilgængelig for avatarscripts. Hvis et prop- eller verdensscript læser egenskaben, opstår fejlen `Access to property CurrentAvatar (get) denied in a PROP object context.` (eller `WORLD`), og scriptet stopper. |
 
-## Avatar
+## Avatar [#avatar]
 
 Et script får et `Avatar`-objekt enten fra `AvatarAPI` eller fra egenskaben `Player.Avatar` på et [Player](./player-api#player)-objekt.
 

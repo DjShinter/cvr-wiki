@@ -8,7 +8,7 @@ sourceHash: "43a646d50921"
 
 Wysyłanie wiadomości sieciowych i zapisywanie plików wymaga danych w postaci bajtów. `WasmScripting.BufferWriter` zapisuje liczby, wektory, tablice i ciągi znaków w buforze bajtów o zmiennej pojemności, a `WasmScripting.BufferReader` odczytuje je w tej samej kolejności. Oba typy działają wewnątrz skryptu bez wywoływania funkcji gry, więc są dostępne w skryptach światów, propów i avatarów. Jedno z przeciążeń `Networking.SendMessage` przyjmuje bezpośrednio `BufferWriter`.
 
-## Składowe
+## Składowe [#members]
 
 ```csharp
 public class BufferWriter : IDisposable
@@ -55,7 +55,7 @@ Parametr `T` musi być typem niezarządzanym. Może to być typ liczbowy, `bool`
 
 Do przekazywania bajtów używaj wyłącznie `writer.Span`. Nie używaj `writer.Buffer` ani `writer.Length`, ponieważ bufor pochodzi ze wspólnej puli i zazwyczaj jest dłuższy od zapisanych danych.
 
-## Układ bajtów
+## Układ bajtów [#byte-layout]
 
 Kod wysyłający i odczytujący dane musi korzystać z tych samych typów w tej samej kolejności, ponieważ same bajty nie zawierają informacji o typach.
 
@@ -73,7 +73,7 @@ Zakresów elementów i tablic nie można stosować zamiennie, ponieważ tylko fo
 
 Próba odczytu poza końcem danych zgłasza wyjątek `IndexOutOfRangeException` z komunikatem `Cannot read 4 byte(s) at position 10; only 2 byte(s) remain.` (z wartościami odpowiadającymi danym). Wiadomość od innego klienta może być krótsza, niż zakłada kod, na przykład po zmianie formatu. Sprawdź więc `Remaining` przed odczytem lub umieść operacje odczytu w bloku `try` i przechwyć `Exception` (w buildzie debugowania `catch (IndexOutOfRangeException)` nigdy nie przechwytuje tego wyjątku, zobacz [Wyjątki możliwe do przechwycenia](index.md#errors-you-can-catch)).
 
-## Wysyłanie i odbieranie
+## Wysyłanie i odbieranie [#sending-and-receiving]
 
 Poniższy skrypt działa w światach, propach i avatarach. Wysyła wiadomość o stanie ze znacznikiem i odczytuje ją na pozostałych klientach:
 
@@ -117,7 +117,7 @@ public partial class PositionSync : WasmBehaviour
 
 `BufferReader` jest strukturą typu `ref struct`, więc nie można przechowywać go w polu, poddawać boxingowi ani zachować do wznowienia wykonania po `await`. Utwórz go w funkcji obsługi zdarzenia, zakończ w niej odczyt i skopiuj potrzebne dane do zwykłych pól. Sam zakres bajtów wiadomości również jest ważny tylko podczas wykonywania tej funkcji.
 
-## Powiększanie bufora, cofanie pozycji i rezerwowanie miejsca
+## Powiększanie bufora, cofanie pozycji i rezerwowanie miejsca [#growing-rewinding-and-reserving]
 
 Obiekt zapisujący otrzymuje na początek tablicę o rozmiarze co najmniej `initialSize` bajtów. Gdy kolejny zapis sięgnąłby końca bufora, obiekt pobiera z puli tablicę dwukrotnie większą od wymaganej, kopiuje do niej dotychczasową zawartość i zwraca poprzednią tablicę do puli. Ustawienie `initialSize` na rozmiar typowej wiadomości pozwala uniknąć tego kopiowania.
 
@@ -125,7 +125,7 @@ Ustawienie `Position` zmienia miejsce następnego zapisu, a `Span` zawsze kończ
 
 Wysyłaj krótkie wiadomości. Gra bez zgłaszania błędu odrzuca każdą pojedynczą wiadomość przekraczającą 8113 bajtów oraz każdą wiadomość, która zwiększyłaby rozmiar kolejki wysyłania powyżej 262144 bajtów (zobacz [Komunikacja sieciowa](../networking.md)).
 
-## Zapisywanie plików
+## Zapisywanie plików [#saving-files]
 
 Metoda `FileStorage.WriteFile(string, Span<byte>)` przyjmuje ten sam zakres bajtów, więc obiekt zapisujący nadaje się także do tworzenia plików zapisu w świecie:
 
@@ -163,6 +163,6 @@ public partial class SaveGame : WasmBehaviour
 
 Zapisz najpierw numer wersji, tak jak powyżej, aby późniejsza wersja świata nadal mogła odczytywać starsze zapisy. Gracz musi wcześniej udzielić uprawnienia do przechowywania plików, a w bieżącym buildzie gry pierwsze wywołanie `WriteFile` dla nowej nazwy wymaga również `FileStorageReadRawFiles`. Uprawnienia i limity opisuje strona [Przechowywanie plików](../file-storage.md).
 
-## Powiązane tematy
+## Powiązane tematy [#related]
 
 Zobacz [Komunikacja sieciowa](../networking.md) i [Przechowywanie plików](../file-storage.md). Strona [Serializacja](../serialization.md) opisuje odrębny mechanizm obsługi pól w panelu Inspector.

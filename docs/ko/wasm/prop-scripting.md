@@ -10,7 +10,7 @@ sourceHash: "a3f527bf71e1"
 
 이 페이지의 모든 내용은 현재 게임 빌드(public-scripting 2026-12-31, 빌드 27800895)와 CCK 4.0.3-Preview.2-WASM(WASM 모듈 0.0.86)에서 확인했습니다. 아바타 스크립트에서도 프롭과 같은 호출을 사용할 수 있지만, 현재 게임 빌드는 아바타 스크립트에 소유자를 부여하지 않습니다. 따라서 아바타에서는 거의 모든 Unity 호출에서 예외가 발생하고(`Debug.Log*`, `Object.ToString`, `Object.GetHashCode`만 동작합니다), CVR의 읽기 접근자와 `Networking`, `WasmUtils.GetOwnerContext`만 실행됩니다([스크립트의 접근 범위](/wasm/permissions/) 참조).
 
-## 프롭의 소유권
+## 프롭의 소유권 [#who-owns-a-prop]
 
 `WasmUtils.GetOwnerContext()`를 호출하면 각 복사본이 어느 클라이언트에서 실행되는지 알 수 있습니다.
 
@@ -23,7 +23,7 @@ sourceHash: "a3f527bf71e1"
 
 복사본이 로드될 때 소유자가 정해지며 실행 중에는 바뀌지 않습니다. 소환한 플레이어가 나갔을 때 이 점이 중요합니다.
 
-## 소환한 플레이어가 나갔을 때의 동작
+## 소환한 플레이어가 나갔을 때의 동작 [#when-the-spawner-leaves]
 
 게임은 서버에서 지시를 받으면 해당 플레이어의 프롭을 제거합니다. 소환한 플레이어가 나간 뒤에도 프롭이 남아 있으면 나머지 복사본은 `Other` 상태로 계속 실행됩니다. 어느 복사본도 소유자가 될 수 없어 소유자 전용 코드는 모든 클라이언트에서 실행되지 않으며, `GetSpawner()`가 반환하는 플레이어는 `null`과 같다고 판정됩니다. 남은 복사본에도 소환한 플레이어의 `OnPlayerLeft` 이벤트가 전달되므로 이때 프롭의 동작을 멈추거나 기능을 잃은 조작 요소를 숨길 수 있습니다.
 
@@ -49,7 +49,7 @@ public partial class SpawnerLeft : WasmBehaviour
 }
 ```
 
-## 프롭의 API 지원 범위
+## 프롭의 API 지원 범위 [#what-works-in-a-prop]
 
 읽기는 읽기 접근자와 읽기 전용 메서드를 뜻하며 프리팹 에셋을 제외한 씬의 모든 오브젝트를 대상으로 할 수 있습니다. 쓰기는 설정자와 상태를 바꾸는 메서드를 뜻하며 스크립트가 속한 프롭 내부의 오브젝트에서만 동작합니다. 그 밖의 오브젝트를 대상으로 하면 예외가 발생합니다. 월드 전용 호출도 프롭에서 컴파일하고 로드할 수 있지만 아무 동작도 하지 않습니다. 예외나 로그 없이 `0`, `false`, 빈 값 또는 `null`은 아니지만 처음 사용할 때 실패하는 오브젝트를 반환합니다. 멤버별 배지는 [타입 레퍼런스](/wasm/api/types/)의 각 타입 페이지에서 확인할 수 있습니다.
 
@@ -76,7 +76,7 @@ public partial class SpawnerLeft : WasmBehaviour
 
 `Player.GetUserId()`는 현재 월드에 부여된 권한에 따라 결과가 달라지므로 표에서 제외했습니다. 현재 월드에 사용자 ID 접근 권한이 부여된 뒤에만 실제 ID를 반환하고, 그 외에는 모든 자리가 0인 ID를 반환합니다.
 
-## 플레이어 시점 기준 조준
+## 플레이어 시점 기준 조준 [#aim-from-the-players-view]
 
 `Camera.main`은 프롭에서도 동작하며 로컬 플레이어의 시점인 게임의 메인 카메라를 반환합니다. 게임에서도 데스크톱 포인터를 조준할 때 이 카메라를 사용하고, 데스크톱 모드에서 카메라의 전방 벡터는 화면의 조준점을 통과합니다. 카메라는 해당 프롭 안에 없으므로 `transform.position`과 `transform.forward`를 읽을 수 있지만 값을 설정하면 예외가 발생합니다.
 
@@ -106,7 +106,7 @@ bool GetAim(out Vector3 origin, out Vector3 forward)
 }
 ```
 
-## 데스크톱 및 VR의 클릭 입력
+## 데스크톱 및 VR의 클릭 입력 [#read-clicks-on-desktop-and-in-vr]
 
 데스크톱에서 게임의 기본 입력 설정은 마우스 왼쪽 버튼을 Interact에, 오른쪽 버튼을 Grab에 연결합니다. 이 입력은 `CVRInput.InteractRight`와 `CVRInput.GripRight`, 그리고 `CVRButton.InteractRight`와 `CVRButton.GripRight` 비트에 반영됩니다. VR에서는 오른쪽 컨트롤러의 트리거와 그립 입력이 같은 필드에 반영됩니다. 프롭을 비롯한 모든 스크립트는 입력 프레임마다 한 번씩 갱신된 `CVRInput` 값을 받습니다.
 
@@ -122,7 +122,7 @@ bool rightDown = CVRInput.GetButtonDown(CVRButton.GripRight);
 
 프롭에서 `UnityEngine.Input.GetMouseButton`은 아무 동작도 하지 않고 항상 `false`를 반환합니다.
 
-## 프롭의 레이캐스트 처리
+## 프롭의 레이캐스트 처리 [#raycasting-from-a-prop]
 
 다음은 앞서 설명한 내용을 하나로 합친 예제입니다. 소환한 플레이어 쪽 복사본에서만 입력을 처리하고 플레이어 시점을 기준으로 조준하며, 레이캐스트에 맞은 오브젝트마다 접근 가능 여부를 확인한 뒤 계층 구조를 탐색합니다.
 
@@ -178,13 +178,13 @@ public partial class ClickPicker : WasmBehaviour
 
 일부 프롭 제작자는 레이캐스트에 맞은 플레이어나 게임 오브젝트의 트랜스폼에 접근할 때 오류가 발생한다고 보고했습니다. 현재 게임 빌드에서는 읽기 호출로 그 오류가 발생하지 않으므로 오류가 나면 쓰기 호출이었는지 확인합니다. 레이캐스트에 맞은 뒤 오브젝트가 파괴된 경우에는 `NullReferenceException`이 발생합니다.
 
-## 상태 동기화와 나중에 들어온 플레이어
+## 상태 동기화와 나중에 들어온 플레이어 [#syncing-state-and-late-joiners]
 
 게임의 프롭 동기화는 스크립트 네트워킹과 별도로 동작하며 스크립트에는 비용이 들지 않습니다. 스크립트에서 프롭을 움직일 때 게임의 동기화 기능으로 그 움직임을 전달하려면 먼저 두 클라이언트에서 확인합니다. 다른 플레이어도 프롭의 위치를 확인할 수 있어야 한다면 `Networking`으로 위치를 직접 전송할 수도 있습니다.
 
 선택 결과, 점수, 순서 등 스크립트가 정하는 다른 상태는 `Networking.SendMessage`로 전송하기 전까지 해당 클라이언트에만 남습니다. 소환된 프롭마다 지속 전송 한도는 8 KB/s, 순간 전송 한도는 32 KB이고 전송 대기열의 용량은 256 KB입니다. 메시지는 해당 프롭의 복사본에만 전달됩니다. 이미 전송한 메시지는 다시 전달되지 않으므로 프롭을 나중에 로드한 클라이언트는 이전 메시지를 받을 수 없습니다. 나중에 로드한 복사본이 `Start`에서 소환한 플레이어에게 현재 상태를 요청하고, 소환한 플레이어 쪽 복사본이 요청을 받아 송신자에게 응답하도록 구성합니다. [네트워킹](networking.md#late-joiners)에 완전한 프롭 예제가 있으며, [주사위 굴리기](/wasm/examples/prop/dice-roller/)에서도 같은 방식을 더 큰 스크립트에 적용합니다.
 
-## 호출해도 아무 반응이 없습니까?
+## 호출해도 아무 반응이 없습니까? [#why-a-call-silently-does-nothing]
 
 다음 순서대로 가능성이 높은 원인부터 확인합니다.
 
@@ -196,13 +196,13 @@ public partial class ClickPicker : WasmBehaviour
 
 빌드 단계에서 발생하는 문제는 [문제 해결](/wasm/troubleshooting/)에 나와 있습니다.
 
-## 프레임당 비용
+## 프레임당 비용 [#cost-per-frame]
 
 프롭 스크립트에는 초당 50 ms씩 보충되는 500 ms의 연산 예산이 주어지며 한 번의 호출에는 2~50 ms를 사용할 수 있습니다([제한](/wasm/limits/) 참조). `RaycastHit`의 읽기 접근자를 비롯한 모든 Unity 멤버는 사용할 때마다 게임을 호출하므로 `hit.point`를 한 번만 읽어 지역 변수에 저장합니다. `Physics.OverlapSphere`, `OverlapBox`, `OverlapCapsule`은 호출할 때마다 새 배열을 할당하며 여기서는 NonAlloc 버전을 사용할 수 없으므로 가능하면 매 프레임 대신 타이머로 일정한 간격을 두고 호출합니다. 한 프레임에 여러 충돌 결과가 필요하면 `RaycastNonAlloc`, `SphereCastNonAlloc`, `BoxCastNonAlloc`, `CapsuleCastNonAlloc`을 사용할 수 있습니다.
 
 `Camera.main`, `LocalPlayer.PlayerObject`, 시점은 캐시하되 플레이어가 데스크톱과 VR 사이를 전환할 때 메인 카메라가 바뀔 수 있으므로 1~2초마다 갱신합니다. 자세한 내용은 [성능](/wasm/performance/)에서 설명합니다.
 
-## 프롭 스크립트 테스트
+## 프롭 스크립트 테스트 [#testing-a-prop-script]
 
 에디터의 CCK 테스트 모드에서는 모든 스크립트가 소유자로 실행됩니다. `GetOwnerContext()`가 항상 `Self`이므로 다른 복사본을 위한 코드는 실행되지 않습니다. 해당 코드는 게임에 프롭을 업로드한 뒤 다른 계정으로 실행한 두 번째 클라이언트를 같은 인스턴스에 접속시켜 테스트합니다. 기본 필터에서는 친구가 아닌 플레이어의 클라이언트에 해당 프롭의 스크립트 복사본이 없으므로 두 번째 계정은 친구로 등록되어 있거나 프롭의 Scripts 필터가 Show로 설정되어 있어야 합니다.
 
@@ -212,6 +212,6 @@ public partial class ClickPicker : WasmBehaviour
 
 `WasmUtils.GetOwnerContext()`의 결과를 `Start`에서 태그와 함께 로그에 기록하면 각 클라이언트의 `Player.log`에서 어느 복사본인지 알 수 있습니다.
 
-## 관련 문서
+## 관련 문서 [#related]
 
 [프롭 컨텍스트 예제](/wasm/examples/prop/)에는 권장하는 방식과 피해야 할 방식이 예제와 함께 정리되어 있습니다. [바인딩 목록](/wasm/api/bindings-surface/)에서 모든 멤버를 검색할 수 있고, [네트워킹](networking.md)에서는 복사본 사이의 메시지 전달을 설명하며, [AI를 활용한 WASM 스크립트 작성](/wasm/ai-assisted-authoring/)에는 코딩 도우미에 전달할 안내가 있습니다.

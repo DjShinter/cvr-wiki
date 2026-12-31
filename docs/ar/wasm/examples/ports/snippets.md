@@ -8,7 +8,7 @@ sourceHash: "cafdcfa439c0"
 
 تجمع الصفحة ستة مقتطفات من UdonSharp يتعرّف إليها منشئو المحتوى عادةً في بداية تعلّم برمجة عوالم VRChat، ويقابل كلًّا منها مثال منقول إلى CVR WASM مع بيان التغييرات.
 
-## 1. تدوير مكعّب
+## 1. تدوير مكعّب [#1-spinning-cube]
 
 يدور المكعّب حول المحور Y بسرعة 90 درجة في الثانية. وهذا أبسط الأمثلة من حيث النقل، إذ يكفي تغيير الصنف الأساسي. في UdonSharp تبدو الشيفرة الأصلية كما يلي.
 
@@ -44,7 +44,7 @@ public partial class SpinningCube : WasmBehaviour
 
 الشيفرة المصدرية في [`examples/ports/Snippets/SpinningCube.cs`](/assets/examples/ports/Snippets/SpinningCube.cs).
 
-## 2. إعدادات اللاعب
+## 2. إعدادات اللاعب [#2-player-settings]
 
 أصبح نقل هذا المثال ممكنًا بتغييرات طفيفة. تضبط النصوص البرمجية لعوالم VRChat حركة اللاعب باستدعاء `SetJumpImpulse` و`SetWalkSpeed` و`SetRunSpeed` و`SetGravityStrength` على `VRCPlayerApi`. ويتيح CVR الوصول إلى وحدة التحكّم في شخصية اللاعب المحلي عبر `LocalPlayer.CharacterController`، التي توفّر `SetJumpImpulse` و`SetMaxWalkSpeed` و`SetOverrideGravity` من دون دالة مستقلة لضبط سرعة الركض. وتعيد النسخة المنقولة ضبط وحدة التحكّم في `OnDestroy`. هذه استدعاءات UdonSharp للمقارنة.
 
@@ -74,7 +74,7 @@ void Start()
 
 الشيفرة المصدرية في [`examples/ports/Snippets/PlayerSettings.cs`](/assets/examples/ports/Snippets/PlayerSettings.cs).
 
-## 3. التفاعل
+## 3. التفاعل [#3-interact]
 
 يؤدّي النقر على كائن GameObject إلى تعطيله. في UdonSharp تكون الشيفرة كما يلي.
 
@@ -102,7 +102,7 @@ public partial class ClickMe : WasmBehaviour
 
 الشيفرة المصدرية في [`examples/ports/Snippets/ClickMe.cs`](/assets/examples/ports/Snippets/ClickMe.cs).
 
-## 4. نقل اللاعب آنيًا
+## 4. نقل اللاعب آنيًا [#4-teleport-player]
 
 تنقل النقرة اللاعب المحلي آنيًا إلى الموضع والاتجاه اللذين يحدّدهما مكوّن Transform. في UdonSharp تكون الشيفرة كما يلي.
 
@@ -137,7 +137,7 @@ public void OnInteracted()
 
 الشيفرة المصدرية في [`examples/ports/Snippets/TeleportPlayer.cs`](/assets/examples/ports/Snippets/TeleportPlayer.cs).
 
-## 5. جلب قائمة اللاعبين
+## 5. جلب قائمة اللاعبين [#5-get-players]
 
 يسرد المثال جميع اللاعبين في الجلسة. في UdonSharp تكون الشيفرة كما يلي.
 
@@ -175,7 +175,7 @@ for (int i = 0; i < players.Length; i++)
 
 الشيفرة المصدرية في [`examples/ports/Snippets/GetPlayersExample.cs`](/assets/examples/ports/Snippets/GetPlayersExample.cs).
 
-## 6. التواصل بين مكوّنات التشغيل
+## 6. التواصل بين مكوّنات التشغيل [#6-cross-behaviour-communication]
 
 يعرض مثال Udon أربع طرق للتواصل، وهي قراءة حقل في مكوّن تشغيل آخر، واستدعاء إحدى دواله، والبثّ للجميع، والإرسال إلى المالك (وفي CVR يؤدّي هذا الدور لاعب يختاره النص البرمجي ليكون صاحب سلطة التحكّم). تكفي شيفرة C# العادية في WASM للطريقتين الأوليين، بينما تتطلّب الأخريان استدعاءات صريحة عبر الشبكة.
 
@@ -192,6 +192,6 @@ for (int i = 0; i < players.Length; i++)
 
 الشيفرة المصدرية في [`examples/ports/Snippets/CommsExample.cs`](/assets/examples/ports/Snippets/CommsExample.cs).
 
-## اختبار المقتطفات
+## اختبار المقتطفات [#testing-the-snippets]
 
 جميع المقتطفات نصوص برمجية للعوالم. لاختبار أحدها يوضع على كائن GameObject في عالم تجريبي، ويُربط مكوّن `CVR Interactable` أو الحقول المطلوبة حسب المثال، ثم يُستخدم Build & Test في أداة البناء في CCK. يظهر أثر مقتطفات تدوير المكعّب وإعدادات اللاعب والتفاعل والنقل الآني مباشرة، بينما يكتب مقتطف جلب اللاعبين في سجل اللعبة (انظر [سجلات اللعبة](/logs/)). لا يظهر أثر الاتصال عبر الشبكة في مثال التواصل بين مكوّنات التشغيل إلا بوجود عميل ثانٍ في الجلسة نفسها، لذا يلزم رفع العالم لهذا الاختبار.

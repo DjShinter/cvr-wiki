@@ -11,7 +11,7 @@ Ang CVR Snapping Point ang puwestong pinupuntahan ng hawak na [CVR Pickup Object
 
 Sa avatar, pinananatili ang punto sa kopya lamang ng gumagamit mismo ng avatar. Wala ito sa mga kopya ng avatar sa ibang client, kaya ang gumagamit lamang ng avatar ang makapag-snap ng pickup sa sariling mga snapping point.
 
-## Mga field
+## Mga field [#fields]
 
 | Pangalan | Uri | Default | Paglalarawan |
 |---|---|---|---|
@@ -22,7 +22,7 @@ Sa avatar, pinananatili ang punto sa kopya lamang ng gumagamit mismo ng avatar. 
 
 Kapag napili ang punto, iginuguhit ng editor ang radius bilang puting wireframe na sphere na may mga linya ng axis. May madilim ding sphere na 1.25 beses ang radius nito upang ipakita kung saan kumakalas ang pickup.
 
-## Pag-snap ng hawak na pickup
+## Pag-snap ng hawak na pickup [#snapping-a-held-pickup]
 
 Habang hawak ng manlalaro ang pickup, hinahanap ng laro ang pinakamalapit na naka-enable na snapping point na tugma sa isa sa mga snapping reference ng pickup at nasa loob ng `distance` nito ang reference. Inililipat ang pickup upang tumapat ang reference point sa snapping point. Posisyon lamang ang nagbabago at nananatili ang rotation na galing sa kamay ng manlalaro. Mananatiling naka-snap ang pickup hanggang sa ilayo ng kamay ang reference nang higit sa 1.25 beses ng `distance`.
 
@@ -32,12 +32,12 @@ Sa client ng manlalarong may hawak ng pickup tinutukoy ang pag-snap, at iyon lam
 
 Isang beses lamang binabasa ang `type` ng punto sa pagsisimula nito, kaya walang epekto ang mga pagbabago rito pagkatapos. Binabasa naman ang `allowedType` ng snapping reference sa bawat paghawak sa pickup, kaya magkakabisa ang pagbabago sa susunod na paghawak. Kapag na-disable ang component o ang GameObject nito, hindi magagamit ang punto hanggang sa ma-enable ulit.
 
-## Mga attachment
+## Mga attachment [#attachments]
 
 Parehong mga event ang tina-trigger ng [CVR Attachment](cvr-attachment) na nakatakda sa snapping point na uri ng attachment. Tina-trigger ang `onSnapped` kapag kumabit ito sa GameObject na may ganitong component, at ang `onReleased` kapag kumalas. Pinipili ng attachment ang pinakamalapit na aktibong snapping point batay sa sarili nitong listahan ng mga type at maximum na distansiya ng pagkabit, sa halip na sa `distance` ng puntong ito.
 
 Gaya ng ibang CCK event, sinusuri ng laro ang mga call sa `onSnapped` at `onReleased` kapag nag-load ang content at dini-disable ang mga hindi pinapayagan o nakatuon sa mga object sa labas ng content (tingnan ang [Mga pinapayagang component](/cck/allowed-components)).
 
-## Mga kaugnay na pahina
+## Mga kaugnay na pahina [#related]
 
 Sa [CVR Pickup Object](cvr-pickup-object) mismo itinatakda ang mga snapping reference, at nasa [CVR Attachment](cvr-attachment) ang paliwanag tungkol sa mga attachment.

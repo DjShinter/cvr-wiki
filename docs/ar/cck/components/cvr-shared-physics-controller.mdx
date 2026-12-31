@@ -9,7 +9,7 @@ sourceHash: "8a2b9516a4bc"
 
 <Badge text="مسموح به في العناصر القابلة للاستدعاء والعوالم" variant="success" />
 
-## الحقول
+## الحقول [#fields]
 
 لا توجد حقول. يقتصر دور المكوّن في CCK على إتاحة إضافته مرة واحدة لكل GameObject والإشارة إليه. وتعرض لوحة Inspector المكوّنات المدعومة التي تجدها على GameObject (`CVRAttachment` و`CVRPickupObject` و`PhysicsInfluencer` و`CVRObjectSync` و`CVRSpawnable`)، وتحذّر إذا لم تجد أيًّا منها.
 
@@ -19,7 +19,7 @@ sourceHash: "8a2b9516a4bc"
 
 لا حاجة إلى إضافة المكوّن يدويًا في الحالات الشائعة، إذ يضيف كلّ من [CVR Pickup Object](cvr-pickup-object) و[CVR Object Sync](cvr-object-sync) وحدة التحكّم وقت التشغيل إذا كانت غائبة.
 
-## السلوك
+## السلوك [#behaviour]
 
 عند تحميل الكائن، تحفظ وحدة التحكّم قيم `useGravity` و`isKinematic` و`interpolation` من مكوّن Rigidbody لتستخدمها قيمًا افتراضية. وبعد ذلك، كلّما جرى الإمساك بالكائن أو تثبيته أو مزامنته أو التأثير عليه، أو انتهت إحدى هذه الحالات، تحدّد الوحدة حالته وفق أول صف ينطبق عليه في الجدول.
 
@@ -43,7 +43,7 @@ sourceHash: "8a2b9516a4bc"
 
 إذا كان الإمساك والتثبيت نشطَين في الوقت نفسه، يُعتمد الوضع الأكثر تقييدًا من وضعَي التصادم.
 
-## أحداث Unity وLua
+## أحداث Unity وLua [#unity-events-and-lua]
 
 يمكن لأحداث Unity استدعاء `SetDefaultUseGravity(bool)` و`SetDefaultIsKinematic(bool)` لضبط القيم الافتراضية الموضّحة أدناه، كما يمكنها تفعيل المكوّن وتعطيله. وتستقبل `SetDefaultPlayerCollisionMode` قيمة من نوع تعداد، وهو نوع لا تعرضه لوحة Inspector لأحداث Unity. ويمكن لنصوص Lua في النسخة الداعمة للنصوص البرمجية قراءة الخصائص التالية وضبط الخصائص القابلة للتعديل منها في وحدة تحكّم ضمن المحتوى التابع لها، بما فيها `DefaultPlayerCollisionMode`.
 
@@ -56,6 +56,6 @@ sourceHash: "8a2b9516a4bc"
 | `DefaultPlayerCollisionMode` | وضع `CollisionWithPlayer` الافتراضي، قابل للضبط. القيمة الافتراضية الأولية في اللعبة هي `DisableWhileHeld`. |
 | `IsBeingPushed`، `IsPushedByPlayer`، `WasStruck` | تبيّن ما إذا كان شيء محلي قد دفع الكائن أو صدمه مؤخرًا. |
 
-## صفحات ذات صلة
+## صفحات ذات صلة [#related]
 
 انظر أيضًا [CVR Object Sync](cvr-object-sync) و[CVR Pickup Object](cvr-pickup-object) و[Physics Influencer](physics-influencer).

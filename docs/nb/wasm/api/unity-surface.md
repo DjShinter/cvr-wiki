@@ -7,7 +7,7 @@ sourceHash: "0dd4bb909fad"
 
 Skriptet bruker det vanlige Unity-API-et, med `UnityEngine`, `UnityEngine.UI`, `TMPro`, `UnityEngine.AI`, `Unity.AI.Navigation`, `UnityEngine.Animations`, `UnityEngine.Rendering`, `UnityEngine.Playables` og `UnityEngine.EventSystems`. Det meste fungerer som i Unity. Denne siden forklarer forskjellene, hvilke objekter du kan endre, hva som bare fungerer i verdensskript, hvilke grenser spillet setter for enkelte kall, og hvilke eldre Unity-navn du må bruke. [Bindingsoversikten](bindings-surface.mdx) viser alle medlemmer med binding, og hver type har sin egen side i [Typereferansen](/wasm/api/types/).
 
-## Lesing og endring av objekter
+## Lesing og endring av objekter [#reading-and-changing-objects]
 
 Medlemmer som leser (lesemetoder og metoder som bare returnerer en verdi), fungerer på både ditt eget innhold og annet innhold i scenen. Medlemmer som endrer noe (settere og metoder som `SetActive`, `AddForce` eller `Play`), krever at objektet tilhører ditt eget innhold. Spillet sjekker også objekter som sendes inn som argumenter. For `renderer.sharedMaterial = material` må derfor både gjengivelseskomponenten og materialet tilhøre ditt eget innhold. Statiske medlemmer som `Physics.Raycast`, `Time.time` eller `Camera.main` har ikke noe målobjekt og fungerer i alle verdens- og propskript. [API-referansen](index.md#your-own-content) forklarer hva som regnes som eget innhold.
 
@@ -15,11 +15,11 @@ Ressurser som skriptet refererer til fra egne felt (materialer, mesher, teksture
 
 Et avvist kall kaster et unntak med en melding som `Transform_set_position_1 requires Self scope, the target object is ExternalContent.` I avatarskript kaster alle medlemmer som har tilgangskontroll, unntak i gjeldende spillbuild, også ved lesing. Bare `Debug.Log`, `Debug.LogWarning`, `Debug.LogError`, `Object.ToString` og `Object.GetHashCode` kjører der.
 
-### Objekter fra raycasts og overlappsøk
+### Objekter fra raycasts og overlappsøk [#objects-returned-by-raycasts-and-overlaps]
 
 `Physics.Raycast`, `OverlapSphere` og de øvrige fysikkspørringene kan returnere collidere som tilhører spillere, avatarer, andre propper og selve spillet. Du kan lese `transform`, `gameObject`, `parent` eller `position` på en slik collider uansett hvem den tilhører. Et kall på den kaster unntak hvis du prøver å endre den (den tilhører annet innhold), eller hvis objektet er ødelagt siden spørringen. Sjekk `WasmUtils.GetScopeContext(hit.collider)` før du endrer noe du treffer. [Veiledningen i propskripting](../prop-scripting.md) har et fullstendig eksempel med en raycast.
 
-## Typer forbeholdt verdensskript
+## Typer forbeholdt verdensskript [#world-only-types]
 
 Alle medlemmene på disse typene fungerer bare i verdensskript. I propper og avatarer kompilerer de uten å ha noen virkning.
 
@@ -31,7 +31,7 @@ Alle medlemmene på disse typene fungerer bare i verdensskript. I propper og ava
 | `Graphics` | Direkte tegning og `Blit`. Én overlastet variant er felles, nemlig `DrawMeshInstanced` med tolv argumenter, som slutter med `Camera`, `LightProbeUsage`, `LightProbeProxyVolume`. I en prop må meshen, materialet, egenskapsblokken, kameraet og probevolumet tilhøre ditt eget innhold eller være `null` |
 | `RenderParams` | Alle konstruktører og egenskaper unntatt `lightProbeProxyVolume`, som propper kan bruke |
 
-## Medlemmer forbeholdt verdensskript
+## Medlemmer forbeholdt verdensskript [#world-only-members]
 
 Disse medlemmene på felles typer fungerer bare i verdensskript. De oppretter objekter, endrer tilstand som hele instansen deler, eller gjengir direkte. I propper og avatarer kompilerer de uten å ha noen virkning.
 
@@ -57,7 +57,7 @@ Propskript kan fortsatt lese disse egenskapene, for eksempel `RenderSettings.fog
 
 `AudioSource.SetSpatializerFloat` har ingen virkning i noen av innholdstypene og returnerer `false` (se [Utilgjengelige API-er](not-exposed.md#in-the-module-but-not-callable)).
 
-## Grenser og sikkerhetsregler
+## Grenser og sikkerhetsregler [#limits-and-safety-rules]
 
 For enkelte kall sjekker spillet verdiene eller justerer dem til tillatt intervall. Verdier utenfor grensene fører enten til at kallet kaster et unntak med den oppgitte meldingen (spillet logger det som en `InvalidOperationException`), eller at verdiene justeres uten melding.
 
@@ -99,15 +99,15 @@ public partial class GlobalPulse : WasmBehaviour
 }
 ```
 
-## Tilbakestilling ved utlasting av verdenen
+## Tilbakestilling ved utlasting av verdenen [#what-resets-when-the-world-unloads]
 
 Når spilleren forlater verdenen, tilbakestiller spillet delt tilstand slik at den ikke påvirker neste verden. `Time.timeScale` settes tilbake til 1, tyngdekraften til `(0, -9.81, 0)` i 3D og 2D, alle kollisjonsmasker for 2D-lag til å omfatte alle lag, og skyggeavstanden til 50 med fire kaskader og standard kaskadeinndeling. Spillet nullstiller globale shaderegenskaper som skriptene har skrevet, frigjør midlertidige renderteksturer du ikke har frigjort, og fjerner NavMesh-data, -forbindelser og agentinnstillinger som skriptene har lagt til. Den lokale spillerens bevegelsesinnstillinger tilbakestilles også, se [LocalPlayer.CharacterController](character-controller.md). Mens verdenen er innlastet, tilbakestilles ingenting automatisk. Tilbakestill derfor innstillingene selv når den skriptstyrte sekvensen er over.
 
-## Inndata
+## Inndata [#input]
 
 `UnityEngine.Input` (`GetKey`, `GetKeyDown`, `GetAxis`, `GetButton`, `GetMouseButton`, `anyKey`, `inputString` og de øvrige) fungerer bare i verdensskript. I gjeldende spillbuild filtrerer ingenting denne avlesningen, så en tast spilleren trykker på mens en meny er i bruk, registreres også av skriptet. Hvis dette er viktig for funksjonen, må du selv ignorere tastetrykk mens ditt eget brukergrensesnitt ikke er i bruk. `Input` gir ingen nyttig informasjon om VR-kontrollere, og propper og avatarer har ikke tilgang til den. [CVR Input](cvr-input.md) er derfor som regel et bedre valg.
 
-## Navn fra Unity 2022
+## Navn fra Unity 2022 [#unity-2022-names]
 
 CCKs WASM-modul ble laget med Unity 2022, mens spillet kjører Unity 6, der flere medlemmer har fått nye navn. Skriptet må bruke navnene fra Unity 2022, og spillet videresender kallene til medlemmene i Unity 6. De fungerer i verdener og propper etter de vanlige reglene for eget innhold, og kaster unntak i avatarer som alle andre medlemmer med tilgangskontroll.
 
@@ -126,6 +126,6 @@ Disse fungerer også med formen fra 2022: `Object.GetInstanceID`, `RaycastHit.co
 | `Object.GetInstanceID`, `TMP_Asset` med lesemetodene `hashCode`, `instanceID` og `materialHashCode`, `TMP_FontAsset.version` eller `TMP_SpriteAsset.version` på annet innhold | Kaster unntak. Disse avlesningene krever eget innhold. Sammenlign objekter med `==` eller bruk `GetHashCode()` i stedet |
 | `TMP_TextInfo.Clear` eller `ClearLineInfo` | Kjører, men tømmer ingenting |
 
-## Relatert
+## Relatert [#related]
 
 [Bindingsoversikten](bindings-surface.mdx) viser alle typer og medlemmer med binding, [Utilgjengelige API-er](not-exposed.md) beskriver det som mangler, og [CVR-API-et](cvr-bindings.md) dokumenterer ChilloutVR-typene.

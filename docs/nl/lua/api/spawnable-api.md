@@ -18,7 +18,7 @@ Een propscript kan de eigen prop verwijderen. Laad de CCK-module met `require("C
 | `MySpawnables : List<Spawnable>` | Props die de lokale speler heeft gespawnd. |
 | `OthersSpawnables : List<Spawnable>` | Props die andere spelers hebben gespawnd. |
 
-## Spawnable
+## Spawnable [#spawnable]
 
 Een `Spawnable` is beschikbaar via `SpawnableAPI` of via `Player.Spawnables` op een [Player](./player-api#player).
 

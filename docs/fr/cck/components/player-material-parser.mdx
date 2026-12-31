@@ -10,7 +10,7 @@ Le composant Player Material Parser est obsolète et n’a plus d’effet en jeu
 
 <Badge text="Autorisé pour les avatars, les props et les mondes" variant="success" /> <Badge text="Obsolète" variant="caution" />
 
-## Champs (CCK)
+## Champs (CCK) [#fields-cck]
 
 | Nom | Type | Valeur par défaut |
 | --- | --- | --- |
@@ -24,11 +24,11 @@ Le composant Player Material Parser est obsolète et n’a plus d’effet en jeu
 | `playerLeftFootPositions` | `string` | `_PlayerLeftFootPositions` |
 | `playerRightFootPositions` | `string` | `_PlayerRightFootPositions` |
 
-## Comportement
+## Comportement [#behaviour]
 
 Le CCK marque le composant comme obsolète et le masque dans le menu Add Component. Le jeu le conserve sur la liste d’autorisation uniquement pour permettre le chargement des anciens contenus. Il n’écrit jamais dans `targetMaterial`, quelles que soient les valeurs renseignées dans les champs.
 
-## Propriétés globales des shaders
+## Propriétés globales des shaders [#replacement]
 
 Le jeu renseigne les tableaux globaux de `Vector4` suivants à chaque image. Ils comptent chacun 255 entrées et tout shader d’un avatar, d’un prop ou d’un monde peut les lire. Déclarez-les dans le shader sans les ajouter aux propriétés du matériau.
 

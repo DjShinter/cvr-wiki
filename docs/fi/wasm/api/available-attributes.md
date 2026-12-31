@@ -8,7 +8,7 @@ sourceHash: "34a4c0f9f1b7"
 
 WASM-skriptin attribuutit määräävät, mitkä Inspectorissa asetetut kenttien arvot välittyvät skriptiin pelissä ja mitä metodeja painike tai muu UnityEvent voi kutsua. CVR lisää attribuutit `[WasmSerialized]`, `[NonWasmSerialized]` ja `[ExternallyVisible]` nimiavaruuteen `WasmScripting`. Myös monet Unityn attribuutit toimivat, mutta muutama yleisesti käytetty attribuutti aiheuttaa koontivirheen.
 
-## Skriptiin välittyvät kentät
+## Skriptiin välittyvät kentät [#which-fields-reach-your-script]
 
 CCK tallentaa Inspectorissa asetetut arvot koonnin aikana. Kenttien arvot ovat käytettävissä jo ennen `Awake`-metodin suoritusta. Seuraavat kentät tallentuvat:
 
@@ -30,7 +30,7 @@ CCK tallentaa Inspectorissa asetetut arvot koonnin aikana. Kenttien arvot ovat k
 
 Attribuutin `[WasmSerialized]` dokumentaatiokommentin mukaan `IList` ja `IDictionary` tallentuvat oletusarvoisesti. Nykyinen CCK tallentaa `List<T>`-kentän, mutta ohittaa kentät, joiden tyyppinä on rajapinta kuten `IList<T>`, sekä kaikki sanakirjat. Lisätietoja on sivulla [Serialisointi](../serialization.md).
 
-## CVR:n attribuutit
+## CVR:n attribuutit [#cvr-attributes]
 
 | Attribuutti | Kohde | Vaikutus |
 | --- | --- | --- |
@@ -38,7 +38,7 @@ Attribuutin `[WasmSerialized]` dokumentaatiokommentin mukaan `IList` ja `IDictio
 | `[NonWasmSerialized]` | Kenttä | Jättää julkisen kentän tallentamatta |
 | `[ExternallyVisible]` | Metodi | Sallii UnityEvent-tapahtuman, esimerkiksi painikkeen `onClick`-tapahtuman, kutsua metodia nimeltä |
 
-### `[WasmSerialized]` luokassa
+### `[WasmSerialized]` luokassa [#wasmserialized-on-a-class]
 
 Kentän tyyppinä käytettävällä omalla luokalla on oltava attribuutti `[WasmSerialized]` tai `[Serializable]`, ja luokka on määriteltävä `partial`-luokaksi, koska CCK lisää tallennuskoodin itse luokkaan. Ilman `partial`-määrettä CCK aiheuttaa koonnin aikana poikkeuksen `InvalidCastException` aina, kun kentällä on arvo. Unity puolestaan alustaa kaikki Inspectorissa näkyvät `[Serializable]`-kentät. Lisää `[Serializable]`, jos arvoja on tarkoitus muokata Inspectorissa, sillä Unity näyttää siellä vain `[Serializable]`-luokat.
 
@@ -78,17 +78,17 @@ public partial class Track : WasmBehaviour
 }
 ```
 
-### `[ExternallyVisible]`
+### `[ExternallyVisible]` [#externallyvisible]
 
 Lisää attribuutti jokaiseen UnityEvent-tapahtuman kutsumaan metodiin. Näitä ovat `Button.onClick`-, `Toggle.onValueChanged`- ja `Slider.onValueChanged`-tapahtumien sekä muiden sisällön UnityEvent-tapahtumien pysyvien kuuntelijoiden kohdemetodit. CCK kytkee kuuntelijan koonnin aikana kutsumaan metodia nimeltä riippumatta siitä, onko metodilla attribuuttia. Peli löytää nimeltä kuitenkin vain attribuutilla merkityt metodit. Ilman attribuuttia painike näyttää Inspectorissa oikein kytketyltä, mutta painallus ei tee mitään eikä aiheuta virheilmoitusta. Metodin sallitut argumenttityypit luetellaan sivulla [Unity-tapahtumien uudelleenkytkentä](../unity-events-rewiring.md).
 
 Attribuuttia ei tarvita Unityn viesteissä (`Start`, `Update`, `OnTriggerEnter` ja muut), CVR:n tapahtumissa (`OnPlayerJoined`, `OnInputReady` ja muut), tilattavien delegaattien kuten `Networking.OnReceiveMessage` kohdalla eikä omien käyttäytymiskomponenttien välisissä metodikutsuissa.
 
-### `[WasmRuntimeInitializeOnLoadMethod]`
+### `[WasmRuntimeInitializeOnLoadMethod]` [#wasmruntimeinitializeonloadmethod]
 
 CCK:n Unityssa käytettävä rajapintaversio määrittelee attribuutin paikkamerkkinä. Mikään ei lue sitä, eikä WASM-buildin rajapinnassa ole koko attribuuttia. Sitä käyttävän skriptin koonti epäonnistuu virheellä CS0246.
 
-## Unityn attribuutit
+## Unityn attribuutit [#unity-attributes]
 
 | Attribuutti | Vaikutus WASM-skriptissä |
 | --- | --- |
@@ -103,6 +103,6 @@ CCK:n Unityssa käytettävä rajapintaversio määrittelee attribuutin paikkamer
 
 Jos yhden käyttäytymiskomponentin on suoritettava koodinsa ennen toista, kutsu toista ensimmäisestä komponentista suoritusjärjestykseen luottamisen sijaan. Yhden komponentin `Update` voi kutsua toisen komponentin metodia.
 
-## Aiheesta lisää
+## Aiheesta lisää [#related]
 
 [Serialisointi](../serialization.md) kertoo, mitä tallennetaan ja milloin. [Unity-tapahtumien uudelleenkytkentä](../unity-events-rewiring.md) selittää, miksi `[ExternallyVisible]` tarvitaan, ja [Skriptien kirjoittaminen](../authoring.md) kuvaa, missä työvaiheissa attribuutteja käytetään.

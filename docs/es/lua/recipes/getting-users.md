@@ -7,7 +7,7 @@ sourceHash: "b7816a666406"
 
 La variable global `PlayerAPI` proporciona todo lo necesario para buscar jugadores. Estos fragmentos muestran las consultas más habituales y la página de [PlayerAPI](../api/player-api) recoge la lista completa de miembros.
 
-## Número de jugadores
+## Número de jugadores [#player-count]
 
 ```lua
 -- Includes the local player
@@ -16,7 +16,7 @@ local count = PlayerAPI.PlayerCount
 local count2 = #PlayerAPI.AllPlayers
 ```
 
-## Todos los jugadores
+## Todos los jugadores [#all-players]
 
 ```lua
 -- Everyone in the instance, including you
@@ -25,20 +25,20 @@ for _, player in ipairs(PlayerAPI.AllPlayers) do
 end
 ```
 
-## Jugadores remotos
+## Jugadores remotos [#remote-players]
 
 ```lua
 -- Everyone except you
 local others = PlayerAPI.RemotePlayers
 ```
 
-## Jugador local
+## Jugador local [#local-player]
 
 ```lua
 local me = PlayerAPI.LocalPlayer
 ```
 
-## Jugador más cercano
+## Jugador más cercano [#closest-player]
 
 ```lua
 -- Can return the local player if they are closest. If nobody is within about 3 km
@@ -46,7 +46,7 @@ local me = PlayerAPI.LocalPlayer
 local closest = PlayerAPI.GetClosestPlayer(transform.position)
 ```
 
-## Conservación de referencias a jugadores
+## Conservación de referencias a jugadores [#keeping-players-for-later]
 
 Las listas cambian a medida que los jugadores entran y salen. Para mantener localizado a un jugador, se guarda su `UserID` en lugar del nombre de usuario, ya que este puede cambiar, y se busca mediante `PlayerAPI.FindPlayerByUserId`. Al igual que las demás búsquedas, devuelve un objeto de jugador vacío en lugar de `nil` cuando no hay coincidencias, y una referencia guardada de un jugador que salió se compara como igual a `nil`. Por tanto, el resultado se comprueba con `IsValid` en lugar de `~= nil`.
 

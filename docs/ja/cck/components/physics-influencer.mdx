@@ -12,7 +12,7 @@ sourceHash: "97df081dfb0f"
 
 同じ GameObject に Rigidbody と Collider が必要です。Rigidbody はこのコンポーネントを追加すると Unity が自動で追加します。Inspector の各セクションは、見出しにあるチェックボックスで個別にオン・オフを切り替えられます。
 
-## 重心の変更
+## 重心の変更 [#change-center-of-mass]
 
 | 名前 | 型 | 説明 |
 | --- | --- | --- |
@@ -22,7 +22,7 @@ sourceHash: "97df081dfb0f"
 
 `centerOfMass` を設定すると、重力の作用点が Rigidbody の中心から指定した位置に移ります。
 
-## 浮力
+## 浮力 [#buoyancy]
 
 | 名前 | 型 | 既定値 | 説明 |
 | --- | --- | --- | --- |
@@ -36,7 +36,7 @@ sourceHash: "97df081dfb0f"
 
 Inspector の Recalculate Density and Volume ボタンを押すと、Rigidbody の密度を 1 に設定して体積を測り、質量を元に戻します。コンポーネントを追加したときにも同じ処理が実行されます。コライダーや質量を変更するたびに、このボタンで再計算します。Fluid Volume の密度が `1` なら水に相当し、密度が `1` 未満のオブジェクトは浮きます。
 
-## ローカル重力
+## ローカル重力 [#local-gravity]
 
 | 名前 | 型 | 既定値 | 説明 |
 | --- | --- | --- | --- |
@@ -48,7 +48,7 @@ Inspector の Recalculate Density and Volume ボタンを押すと、Rigidbody �
 | `gentleAlignStability` | `float` | `0.3` | 減衰の設定です。この値を `gentleAlignSpeed`（最小 0.01）で割り、現在の回転を予測して打ち消すのに使います。 |
 | `gentleAlignAxis` | `Vector3` | ゼロ | トルクを制限するローカル軸です。ゼロの場合は全軸が対象になります。 |
 
-## 動く足場
+## 動く足場 [#movement-parent]
 
 | 名前 | 型 | 説明 |
 | --- | --- | --- |
@@ -59,7 +59,7 @@ Inspector の Recalculate Density and Volume ボタンを押すと、Rigidbody �
 どちらのフィールドもシリアライズされますが、現在のゲームビルドでは参照されないため、まだ動作には影響しません。
 :::
 
-## 動作
+## 動作 [#behaviour]
 
 Physics Influencer は Rigidbody への重力の適用を担当し、オブジェクトに [CVR Shared Physics Controller](cvr-shared-physics-controller) がなければ追加します。Local Gravity がオンの場合、[Gravity Zone](gravity-zone) の範囲内ではその領域の重力、範囲外ではワールドの Object Gravity が使われ、いずれも Gravity Factor を掛けた重力でオブジェクトが落下します。Local Gravity がオフの場合は、常にワールドの Object Gravity が使われます。
 
@@ -67,7 +67,7 @@ Fluid Volume 内では、流体より密度の低いオブジェクトは浮き�
 
 これらの力を加えるのは、オブジェクトの物理演算を担当するクライアントだけです。別のプレイヤーがオブジェクトを持っているか、同期される位置のオーナーである間、ローカルクライアントは同期された位置に追従し、Physics Influencer は力を加えません。動作を確認するには、ゲームの設定の Experimental タブにある Runtime Gizmos で Enable Gizmos をオンにします（[テストとパフォーマンス計測ツール](/cck/testing-and-performance#runtime-gizmos) を参照）。重心、重力の向きと強さを示す矢印が描画され、浮力がオンなら基準点も表示されます。水中の点は緑、水面より上の点は赤です。
 
-## 読み取り専用プロパティ
+## 読み取り専用プロパティ [#read-only-properties]
 
 | 名前 | 型 | 説明 |
 | --- | --- | --- |
@@ -80,6 +80,6 @@ Fluid Volume 内では、流体より密度の低いオブジェクトは浮き�
 
 スクリプティング対応ビルドでは Lua スクリプトからこれらのプロパティを読み取れます。各メソッド `GetDepth()`、`GetSubmerged()`、`GetAppliedGravity()`、`GetAppliedGravityDirection()`、`GetTimeSinceEnter()`、`GetTimeSinceExit()` もそれぞれ同じ値を返します。スクリプトを使わない場合は [CVR Parameter Stream](cvr-parameter-stream) でオブジェクトの状態を Animator に渡せます。
 
-## 関連ページ
+## 関連ページ [#related]
 
 エンジンやプロペラの推力でオブジェクトを動かすには、[Force Applicator](force-applicator) を追加します。

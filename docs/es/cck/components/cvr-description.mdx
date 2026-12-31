@@ -10,7 +10,7 @@ El `CVRDescription` permite dejar una nota en un GameObject como recordatorio pa
 
 <Badge text="Solo en el editor" variant="note" />
 
-## Campos
+## Campos [#fields]
 
 | Campo | Tipo | Descripción |
 |---|---|---|
@@ -19,12 +19,12 @@ El `CVRDescription` permite dejar una nota en un GameObject como recordatorio pa
 | `type` | `int` | Icono que aparece junto a la nota: `0` None, `1` Info, `2` Warning, `3` Error. Etiqueta en el Inspector: Icon Type. |
 | `locked` | `bool` | Con `true`, el Inspector muestra la nota terminada en lugar de los campos de edición. |
 
-## Comportamiento
+## Comportamiento [#behaviour]
 
 Mientras la nota está desbloqueada, el Inspector muestra un área de texto para la descripción, el campo de URL, el menú de selección del icono y el botón Lock info. Una vez bloqueada, muestra la descripción en un cuadro de ayuda con el icono seleccionado y, si se ha asignado `url`, el botón Read more about this topic, que abre el enlace. No hay un botón de desbloqueo, por lo que para volver a editar `locked` es necesario cambiar el Inspector al modo Debug.
 
 La compilación elimina el componente antes de la subida y las comprobaciones de compilación lo ignoran, por lo que nunca llega al juego.
 
-## Componentes relacionados
+## Componentes relacionados [#related]
 
 Véase [CCK Build Action](build-action).

@@ -10,19 +10,19 @@ Mit einem Spawnable Pickup Marker lässt sich in einer Welt eine Stelle markiere
 
 <Badge text="Freigegeben für Welten" variant="success" /> <Badge text="Veraltet" variant="caution" />
 
-## Felder
+## Felder [#fields]
 
 | Name | Typ | Beschreibung |
 |------|-----|--------------|
 | `spawnableGuid` | `string` | GUID des anzuzeigenden Spawnables. |
 
-## Status und Umstellung
+## Status und Umstellung [#deprecation]
 
 Im Menü Add Component ist die Komponente ausgeblendet. Bereits vorhandene Marker erscheinen weiterhin im Inspector.
 
 Dort wird der Hinweis „This component is deprecated. Use CVRContentPlacard instead.“ zusammen mit der Schaltfläche Convert to CVRContentPlacard angezeigt. Die Schaltfläche fügt dem GameObject ein `CVRContentPlacard` hinzu oder verwendet eine bereits vorhandene Komponente weiter, setzt `contentType` auf `Prop`, übernimmt die GUID und entfernt den Marker. Der Vorgang unterstützt die Mehrfachauswahl und lässt sich rückgängig machen, sodass sich eine ganze Reihe von Podesten in einem Schritt umwandeln lässt. Der Inspector meldet außerdem eine leere GUID mit „GUID is empty“ und eine nicht lesbare GUID mit „Invalid GUID“.
 
-## Verhalten zur Laufzeit
+## Verhalten zur Laufzeit [#runtime-behaviour]
 
 Beim Laden der Welt fügt das Spiel dem GameObject des Markers ein [CVR Content Placard](cvr-content-placard) hinzu, das auf das Prop mit der GUID des Markers eingestellt ist. Spieler sehen und bedienen somit eine Inhaltskarte. Die Methoden des Markers lassen sich weiterhin über Unity-Ereignisse aufrufen und wirken auf diese Inhaltskarte.
 
@@ -34,6 +34,6 @@ Beim Laden der Welt fügt das Spiel dem GameObject des Markers ein [CVR Content 
 
 Im Editor stellt ein magentafarbenes Drahtgitter den Umriss des Podests dar.
 
-## Verwandte Themen
+## Verwandte Themen [#related]
 
 Der [CVR Avatar Pickup Marker](cvr-avatar-pickup-marker) ist die entsprechende Komponente für Avatare und auf dieselbe Weise veraltet. Das Prop selbst ist ein [CVR Spawnable](cvr-spawnable).

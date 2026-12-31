@@ -12,14 +12,14 @@ Das CVR Content Placard erzeugt in einer Welt eine Inhaltskarte für einen Avata
 
 Die Komponente wurde mit CCK 4.0.2 als Ersatz für den inzwischen veralteten [CVR Avatar Pickup Marker](cvr-avatar-pickup-marker) und [Spawnable Pickup Marker](spawnable-pickup-marker) eingeführt. Beide Marker lassen sich über eine Schaltfläche im jeweiligen Inspector in ein CVR Content Placard umwandeln. Für die Karte verwendet das Spiel ein eigenes Prefab. Das GameObject legt lediglich die Position und den angezeigten Inhalt fest. Ein magentafarbener Gizmo-Rahmen von 1 × 1,5 Einheiten mit dem Pivot unten in der Mitte zeigt in der Szene den Platzbedarf der Karte.
 
-## Felder
+## Felder [#fields]
 
 | Name | Typ | Standardwert | Beschreibung |
 | --- | --- | --- | --- |
 | `contentType` | `PlacardContentType` | `Avatar` | Art des Inhalts, auf den `guid` verweist. Das Feld heißt im Inspector Content Type. |
 | `guid` | `string` | leer | GUID des anzuzeigenden Inhalts. Bei einer ungültigen GUID meldet der Inspector einen Fehler. |
 
-### PlacardContentType
+### PlacardContentType [#placardcontenttype]
 
 | Wert | Bedeutung |
 | --- | --- |
@@ -29,7 +29,7 @@ Die Komponente wurde mit CCK 4.0.2 als Ersatz für den inzwischen veralteten [CV
 | `Group` | Gruppe |
 | `Profile` | Benutzerprofil |
 
-## Öffentliche Methoden
+## Öffentliche Methoden [#public-methods]
 
 Diese Methoden lassen sich über Unity-Ereignisse aufrufen, beispielsweise über eine Schaltfläche der Benutzeroberfläche oder den Method Call eines [CVR Interactable](cvr-interactable).
 
@@ -44,7 +44,7 @@ Diese Methoden lassen sich über Unity-Ereignisse aufrufen, beispielsweise über
 | `PrimaryAction()` | Führt die Hauptaktion der Karte für den lokalen Spieler so aus, als hätte dieser die Hauptschaltfläche betätigt und die Aktion bestätigt. |
 | `OpenDetails()` | Öffnet die Detailseite des angezeigten Inhalts im Menü des lokalen Spielers. |
 
-## Anzeige für Spieler
+## Anzeige für Spieler [#what-players-see]
 
 Die Karte lädt den Inhalt und zeigt dessen Bild, Namen und eine Zeile darunter an (bei Inhalten „by“ und den Namen des Erstellers, bei Profilen Pronomen oder Rang). Als abgerundete Kennzeichnung erscheint der Inhaltstyp. Eine zweite Kennzeichnung zeigt bei Avataren, Props und Welten Public, Shared oder Private an, bei Gruppen den Beitrittsmodus (Open, Request, Invite oder Locked) und die Mitgliederzahl. Profilkarten haben im aktuellen Spiel-Build keine zweite Kennzeichnung. Die Pronomen oder, falls keine angegeben sind, der Rang erscheinen ausschließlich in der Zeile unter dem Namen. Lässt sich der Inhalt nicht laden, zeigt die Karte „Content unavailable“ und „Failed to load“ an.
 
@@ -52,7 +52,7 @@ Darf der Spieler den Inhalt nutzen, enthält die Karte eine Hauptschaltfläche u
 
 Bei einem Aufruf von `PrimaryAction()` oder `OpenDetails()` über ein Unity-Ereignis entfällt die Bestätigungsabfrage. Bis die Karte geladen ist, bleiben beide Aufrufe wirkungslos. Jede der beiden Methoden lässt sich höchstens einmal alle drei Sekunden ausführen. Dieses Zeitlimit gilt über alle Inhaltskarten und Marker hinweg. Für Detailaufrufe gilt es gemeinsam mit den Aktionen Display Detail Page von [CVR Interactable](cvr-interactable).
 
-## Verhalten
+## Verhalten [#behaviour]
 
 Beim Laden der Welt erzeugt das Spiel die Inhaltskarte unterhalb des GameObjects und füllt sie anhand von `contentType` und `guid`. Im Editor bleiben die Methoden wirkungslos, daher muss der Test im Spiel erfolgen.
 
@@ -60,6 +60,6 @@ Solange die Karte noch den vorherigen Inhalt lädt, wird eine Änderung abgelehn
 
 Bleibt das GameObject etwa 67 Sekunden lang deaktiviert, wird die Karte geleert, um ihre Daten freizugeben. Beim erneuten Aktivieren erhält sie wieder den Inhalt entsprechend dem gespeicherten Inhaltstyp und der GUID.
 
-## Verwandte Themen
+## Verwandte Themen [#related]
 
 Siehe [CVR Avatar Pickup Marker](cvr-avatar-pickup-marker), [Spawnable Pickup Marker](spawnable-pickup-marker) und [CVR Portal Marker](cvr-portal-marker).

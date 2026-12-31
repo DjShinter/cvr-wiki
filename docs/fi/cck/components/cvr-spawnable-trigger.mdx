@@ -11,7 +11,7 @@ CVR Spawnable Trigger on laukaisualue, joka muuttaa [CVR Spawnable](cvr-spawnabl
 
 Laukaisin edellyttää CVR Spawnable -komponenttia samalla GameObjectilla tai sen yläobjektilla. Laukaisin valitsee synkronointiarvot indeksin perusteella komponentin `syncValues`-luettelosta.
 
-## Kentät
+## Kentät [#fields]
 
 | Nimi | Tyyppi | Oletus | Kuvaus |
 |---|---|---|---|
@@ -27,7 +27,7 @@ Laukaisin edellyttää CVR Spawnable -komponenttia samalla GameObjectilla tai se
 | `stayTasks` | `List<CVRSpawnableTriggerTaskStay>` | tyhjä | Tarkennetun tilan tehtävät, jotka suoritetaan joka ruudussa osoittimen ollessa alueella. |
 | `sampleDirection` | `SampleDirection` | `XPositive` | Oleskelutehtävien `SetFromPosition` käyttämä akselin suunta: `XPositive`, `XNegative`, `YPositive`, `YNegative`, `ZPositive`, `ZNegative`. |
 
-### Saapumis- ja poistumistehtävät
+### Saapumis- ja poistumistehtävät [#enter-and-exit-tasks]
 
 | Nimi | Tyyppi | Oletus | Kuvaus |
 |---|---|---|---|
@@ -37,7 +37,7 @@ Laukaisin edellyttää CVR Spawnable -komponenttia samalla GameObjectilla tai se
 | `holdTime` | `float` | `0` | Aika sekunteina, jonka osoittimen on pysyttävä alueella ennen tehtävän suorittamista. |
 | `updateMethod` | `UpdateMethod` | `Override` | `Override` (1) asettaa arvon. `Add` (2) lisää ja `Subtract` (3) vähentää määrän `settingValue`. `Toggle` (4) vaihtaa arvojen `0` ja `settingValue` välillä. `SetFromPointer` (5) kopioi osoittimen arvon `value`. |
 
-### Oleskelutehtävät
+### Oleskelutehtävät [#stay-tasks]
 
 | Nimi | Tyyppi | Oletus | Kuvaus |
 |---|---|---|---|
@@ -46,7 +46,7 @@ Laukaisin edellyttää CVR Spawnable -komponenttia samalla GameObjectilla tai se
 | `maxValue` | `float` | `1` | Toiminnon `SetFromPosition` yläraja. |
 | `updateMethod` | `UpdateMethod` | `SetFromPosition` | `SetFromPosition` (1) interpoloi ala- ja ylärajan välillä osoittimen sijainnin perusteella suunnassa `sampleDirection`. `Add` (2) lisää ja `Subtract` (3) vähentää määrän `minValue` sekunnissa. `SetFromDistance` (4) käyttää osoittimen etäisyyttä. `SetFromPointer` (5) kopioi osoittimen arvon `value`. |
 
-## Toiminta
+## Toiminta [#behaviour]
 
 Peli lukee laukaisualueen muodon kerran laukaisimen käynnistyessä. Jos GameObjectilla on törmäytin, laukaisin käyttää sen muotoa ja peli poistaa törmäyttimen käytöstä, ellei toinen samalla GameObjectilla oleva komponentti mahdollisesti tarvitse sitä (katso [Muodot](/cck/components/cvr-pointer#shapes)). Muussa tapauksessa alueena käytetään kenttien `areaOffset` ja `areaSize` määrittämää laatikkoa. Komponentti itse näkyy tästä lähtien pelissä käytöstä poistettuna. Ota siis laukaisin käyttöön ja poista se käytöstä GameObjectin kautta, kuten sivulla [CVR Pointer](/cck/components/cvr-pointer#switching-pointers-and-triggers-on-and-off) kuvataan.
 
@@ -56,7 +56,7 @@ Jos osoitin poistuu alueelta ennen saapumistehtävän ajan `holdTime` päättymi
 
 Ilman suodatinta mikä tahansa osoitin aktivoi laukaisimen, myös pelin jokaiselle avatarille lisäämät osoittimet ja saman propin osoittimet, jotka propin laukaisin hyväksyy aina. Propin jokainen aktiivinen osoitin ja laukaisin lasketaan 64:n yhteisrajaan. Sivulla [CVR Pointer](/cck/components/cvr-pointer) kuvataan automaattisesti luodut avatarien osoittimet, rajat ja kokoonpanot, jotka lakkasivat toimimasta järjestelmän korvattua Unityn törmäyttimet versiossa 2026r181.
 
-## Arvoa muuttava peliasiakas
+## Arvoa muuttava peliasiakas [#which-client-changes-the-value]
 
 Tehtävä muuttaa synkronointiarvoa yhdessä peliasiakkaassa, ja propin synkronointi välittää uuden arvon muille. Jotta jokainen peliasiakas ei käsittelisi samaa kosketusta, peliasiakas suorittaa tehtävän vain, jos propin ohjausvastuu on todennäköisesti sillä.
 
@@ -71,6 +71,6 @@ Tarkista tämä taulukko ensin, jos laukaisin ei näytä reagoivan testissä.
 
 Editori piirtää valitun laukaisimen alueen syaanina laatikkona (tai pallona, jos laukaisimella on vain `SetFromDistance`-oleskelutehtäviä). Nuolet osoittavat mittaussuunnan.
 
-## Aiheesta lisää
+## Aiheesta lisää [#related]
 
 Katso myös [CVR Spawnable](cvr-spawnable), [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger) ja [CVR Pointer](cvr-pointer).

@@ -98,11 +98,11 @@ sourceHash: "c5dedabde4ff"
 
 以下 `public-scripting` 客户端构建发布时没有新 CCK 安装包，也没有开发者公告，因此各条目记录的是游戏版本本身的变更。
 
-### 2026-12-31
+### 2026-12-31 [#2026-12-31]
 
 构建 27800895，搭配 CCK 4.0.3-Preview.2-WASM 使用。绑定无变更。如果客户端通过 Scripts 内容过滤设置屏蔽脚本，avatar 和道具中的 WASM 脚本现会被移除。获取 avatar 参考点的方法也会跟随远端玩家的 Lookalike。参见 [4.0.3 系列](./4-0-3.md#game-build-27800895)。
 
-### 2026-12-20
+### 2026-12-20 [#2026-12-20]
 
 构建 27542724，搭配 CCK 4.0.3-Preview.2-WASM 使用。`AudioSource.SetSpatializerFloat` 不再有绑定，`priority` 和 `spatialize` 的写入方法改为仅限世界使用。参见 [4.0.3 系列](./4-0-3.md#game-build-27542724)。
 

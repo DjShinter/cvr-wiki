@@ -8,7 +8,7 @@ sourceHash: "cafdcfa439c0"
 
 以下六段代码是学习 VRChat 世界脚本时常见的 UdonSharp 入门示例。每段都附有 CVR WASM 移植版以及移植时需要调整的地方。
 
-## 1. 旋转立方体
+## 1. 旋转立方体 [#1-spinning-cube]
 
 立方体以每秒 90° 的速度绕 Y 轴旋转。这是最容易移植的示例，只需更换基类。UdonSharp 原版如下。
 
@@ -44,7 +44,7 @@ public partial class SpinningCube : WasmBehaviour
 
 源码见 [`examples/ports/Snippets/SpinningCube.cs`](/assets/examples/ports/Snippets/SpinningCube.cs)。
 
-## 2. 玩家移动设置
+## 2. 玩家移动设置 [#2-player-settings]
 
 这个示例现在几乎可以直接移植。VRChat 世界脚本调用 `SetJumpImpulse`、`SetWalkSpeed`、`SetRunSpeed` 和 `SetGravityStrength` 调整移动参数，这些方法均由 `VRCPlayerApi` 提供。CVR 通过 `LocalPlayer.CharacterController` 提供本地角色控制器，可调用 `SetJumpImpulse`、`SetMaxWalkSpeed` 和 `SetOverrideGravity`，但没有单独设置奔跑速度的方法。移植版还会在 `OnDestroy` 中重置控制器。UdonSharp 的调用方式如下，供对照。
 
@@ -74,7 +74,7 @@ void Start()
 
 源码见 [`examples/ports/Snippets/PlayerSettings.cs`](/assets/examples/ports/Snippets/PlayerSettings.cs)。
 
-## 3. 点击交互
+## 3. 点击交互 [#3-interact]
 
 玩家点击游戏对象时，该对象会被停用。UdonSharp 写法如下。
 
@@ -102,7 +102,7 @@ CVR 中没有可重写的 `Interact()` 方法。需要在对象上添加 CCK 的
 
 源码见 [`examples/ports/Snippets/ClickMe.cs`](/assets/examples/ports/Snippets/ClickMe.cs)。
 
-## 4. 玩家传送
+## 4. 玩家传送 [#4-teleport-player]
 
 点击后将本地玩家传送到指定 Transform 所在位置。UdonSharp 写法如下。
 
@@ -137,7 +137,7 @@ public void OnInteracted()
 
 源码见 [`examples/ports/Snippets/TeleportPlayer.cs`](/assets/examples/ports/Snippets/TeleportPlayer.cs)。
 
-## 5. 实例玩家列表
+## 5. 实例玩家列表 [#5-get-players]
 
 列出实例中的所有玩家。UdonSharp 写法如下。
 
@@ -175,7 +175,7 @@ for (int i = 0; i < players.Length; i++)
 
 源码见 [`examples/ports/Snippets/GetPlayersExample.cs`](/assets/examples/ports/Snippets/GetPlayersExample.cs)。
 
-## 6. 跨脚本行为通信
+## 6. 跨脚本行为通信 [#6-cross-behaviour-communication]
 
 Udon 示例展示四种通信方式：读取其他脚本行为的字段、调用其方法、向所有玩家广播，以及向所有者发送消息（在 CVR 中由脚本选取权威端作为接收方）。在 WASM 中，前两种可直接采用普通 C# 写法，后两种仍需显式发送网络消息。
 
@@ -192,6 +192,6 @@ Udon 示例展示四种通信方式：读取其他脚本行为的字段、调用
 
 源码见 [`examples/ports/Snippets/CommsExample.cs`](/assets/examples/ports/Snippets/CommsExample.cs)。
 
-## 示例测试
+## 示例测试 [#testing-the-snippets]
 
 每个示例都是世界脚本。将脚本添加到测试世界中的游戏对象上，配置所需的 `CVR Interactable` 或字段，然后在 CCK 构建工具中使用 Build & Test。旋转立方体、玩家移动设置、点击交互和传送示例可立即看到效果，玩家列表示例会写入游戏日志（参见[游戏日志](/logs/)）。跨脚本行为通信示例需要第二个客户端加入同一实例才能观察网络通信效果，因此需要上传世界。

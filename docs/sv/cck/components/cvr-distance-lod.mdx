@@ -10,14 +10,14 @@ CVR Distance LOD aktiverar GameObject när den lokala spelaren befinner sig inom
 
 <Badge text="Tillåten i världar" variant="success" />
 
-## Fält
+## Fält [#fields]
 
 | Namn | Typ | Standardvärde | Beskrivning |
 |--------------|-----------------------------|---------|-------------|
 | `distance3D` | `bool` | `false` | När fältet är aktiverat används hela avståndet i 3D. När det är avstängt projiceras båda positionerna på ett plan vinkelrätt mot den lokala spelarens uppåtriktade vektor. Avståndet mäts då i 2D, utan hänsyn till höjdskillnader. |
 | `Groups` | `List<CVRDistanceLodGroup>` | tom | Avståndsintervall. |
 
-### CVRDistanceLodGroup
+### CVRDistanceLodGroup [#cvrdistancelodgroup]
 
 | Namn | Typ | Beskrivning |
 |---------------|--------------|-------------|
@@ -29,14 +29,14 @@ En grupps GameObject är aktivt när det uppmätta avståndet är `>= MinDistanc
 
 Avståndet mäts från det GameObject där CVR Distance LOD sitter och samma avstånd används för alla grupper. Avståndet mäts alltså inte från varje grupps eget GameObject. Om objekt på olika platser ska styras utifrån avståndet till respektive objekt behövs en egen CVR Distance LOD för varje objekt. Undvik att ange det GameObject där CVR Distance LOD sitter eller något av dess föräldraobjekt i en grupp. Om intervallet inaktiverar ett sådant objekt inaktiveras också CVR Distance LOD och avståndskontrollerna upphör, så objektet förblir inaktivt tills något annat aktiverar det igen.
 
-## Uppdateringsintervall
+## Uppdateringsintervall [#update-cadence]
 
 Avståndet kontrolleras när komponenten startar och därefter en gång per sekund så länge den är aktiverad, samt varje gång den lokala spelaren teleporterar sig. När spelaren går över en intervallgräns kan det därför dröja upp till en sekund innan ändringen syns. Varje spelares klient mäter avståndet till den egna spelaren, så olika spelare kan se olika objekt.
 
-## Gizmos
+## Gizmos [#gizmos]
 
 När objektet är markerat ritar komponenten en sfär i trådmodell med radien `MaxDistance` för varje grupp. De tre första grupperna visas i grönt, gult respektive rött och från den fjärde gruppen är sfärerna vita. När `distance3D` är avstängt plattas sfärerna ut till cirklar.
 
-## Vidare läsning
+## Vidare läsning [#related]
 
 Se även [CVR Distance Constrain](cvr-distance-constrain) och [CVR Movement Parent](cvr-movement-parent).

@@ -12,7 +12,7 @@ Game Instance Controller 用于组织由服务器记录对局状态的团队游�
 
 每个世界最多使用 5 个控制器。游戏在控制器启动时以及每次连接到实例时都会向服务器注册控制器，超出 5 个的控制器会被忽略，并在日志中记录警告。各个控制器必须使用不同的 `referenceID`，如果某个 ID 已注册，使用相同 ID 的后续控制器也会被忽略。
 
-## 全局字段
+## 全局字段 [#global-fields]
 
 | 名称 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
@@ -29,7 +29,7 @@ Game Instance Controller 用于组织由服务器记录对局状态的团队游�
 | `endScore` | `int` | `0` | 结束回合所需的分数。 |
 | `endTime` | `int` | `0` | 回合结束前的时长，单位为秒。 |
 
-### 结束条件
+### 结束条件 [#end-conditions]
 
 | 值 | 含义 |
 | --- | --- |
@@ -39,7 +39,7 @@ Game Instance Controller 用于组织由服务器记录对局状态的团队游�
 | `Elimination`（3） | 仅适用于 Combat System。场上只剩一支队伍时结束回合。 |
 | `TimeOrElimination`（4） | 仅适用于 Combat System。以先满足的时间或淘汰条件为准。 |
 
-## 队伍字段
+## 队伍字段 [#team-fields]
 
 | 名称 | 类型 | 说明 |
 | --- | --- | --- |
@@ -55,7 +55,7 @@ Game Instance Controller 用于组织由服务器记录对局状态的团队游�
 CCK 中每支队伍还有 `teamMemberReadyEvent` 和 `teamMemberUnReadyEvent`，但当前游戏版本没有这两个事件，因此始终不会触发。
 :::
 
-## 全局事件
+## 全局事件 [#global-events]
 
 | 名称 | 触发时机 |
 | --- | --- |
@@ -66,7 +66,7 @@ CCK 中每支队伍还有 `teamMemberReadyEvent` 和 `teamMemberUnReadyEvent`，
 
 游戏加载世界时会检查这些事件中的调用，并禁用目标不在允许范围内的调用（见[允许使用的组件](/cck/allowed-components#unity-event-targets)）。
 
-## 方法
+## 方法 [#methods]
 
 可通过 [CVR Interactable](cvr-interactable) 或世界中的任意 UnityEvent 调用下列方法，例如为各队设置加入按钮。加入、离开、就绪和计分操作均以执行调用的客户端上的玩家为主体，因此应将可交互对象的广播类型保持为 Local Not Networked。使用 Global Networked 时，每个客户端都会执行调用。按下加入按钮会导致实例中的所有玩家加入该队，而调用 `OwnScore` 会为每名玩家分别加一次分，分数计入其各自所在的队伍。
 
@@ -82,7 +82,7 @@ CCK 中每支队伍还有 `teamMemberReadyEvent` 和 `teamMemberUnReadyEvent`，
 
 分数变化会以分数增量的形式发送给游戏服务器。只有连接到实例时才能生效，因此应在实例中测试计分功能。
 
-## Animator 集成
+## Animator 集成 [#animator-integration]
 
 如果同一个 GameObject 上存在已指定控制器的 `Animator`，游戏就会写入下列参数，以便直接通过动画驱动比分显示或倒计时，无需编写脚本。
 
@@ -92,6 +92,6 @@ CCK 中每支队伍还有 `teamMemberReadyEvent` 和 `teamMemberUnReadyEvent`，
 | `status` | 当前对局状态：`0` 为等待玩家，`5` 为准备阶段，`7` 为回合即将开始，`10` 为对局进行中。 |
 | `timer` | 回合计时，单位为秒。 |
 
-## 相关内容
+## 相关内容 [#related]
 
 [Control Point](control-point) 保存隶属于该控制器的占领点设置。

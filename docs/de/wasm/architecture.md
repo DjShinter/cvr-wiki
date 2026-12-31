@@ -8,7 +8,7 @@ sourceHash: "a2be016b7f87"
 
 Beim Build einer Welt, eines Props oder eines Avatars kompiliert das CCK alle zugehörigen Skripte in ein WebAssembly-Modul, das das Spiel in einer eigenen Sandbox neben dem Inhalt ausführt. Diese Seite erläutert, welche Daten Skripte gemeinsam nutzen, worauf sie zugreifen können, wie sich Objektverweise von denen in gewöhnlichem Unity-Code unterscheiden, wie lange ein Aufruf dauern darf und wie das Spiel auf Ausnahmen im Skript reagiert.
 
-## Ein Modul pro Inhalt
+## Ein Modul pro Inhalt [#one-module-per-content]
 
 Jede geladene Kopie einer Welt, eines Props oder eines Avatars erhält eine eigene laufende Kopie des zugehörigen Moduls.
 
@@ -24,7 +24,7 @@ Der Inhaltsfilter Scripts eines Spielers bestimmt, ob die Skripte eines Avatars 
 
 Da jeder Client seine eigene Kopie ausführt, läuft `Start` auf jedem Client einmal, Zufallszahlen unterscheiden sich zwischen den Clients und Änderungen an einem Feld wirken sich nur auf dem ausführenden Client aus. Deshalb muss festgelegt werden, welcher Client zuständig ist (siehe [Lebenszyklus von Skripten](runtime-lifecycle.md#who-runs-your-code)). Über das [Netzwerk](networking.md) lassen sich die übrigen Clients informieren.
 
-## Zugriffsrechte von Skripten
+## Zugriffsrechte von Skripten [#what-a-script-can-reach]
 
 Ob ein Aufruf erfolgreich ist, hängt von drei Regeln ab.
 
@@ -34,7 +34,7 @@ Die Besitzverhältnisse bestimmen, welche Objekte sich ändern lassen. Die meist
 
 Avatarskripte bilden im aktuellen Spiel-Build einen Sonderfall. Bei ihnen löst jedes API-Element mit einer Prüfung der Besitzverhältnisse eine Ausnahme aus. Das betrifft fast alle Unity-API-Elemente. Siehe [Avatarskripte](permissions.md#avatar-scripts).
 
-### Ausschließlich in Weltskripten verfügbare Aufrufe
+### Ausschließlich in Weltskripten verfügbare Aufrufe [#what-only-world-scripts-can-call]
 
 | Gruppe | API-Elemente |
 | --- | --- |
@@ -48,7 +48,7 @@ Wird ein eigenes Skript mit `gameObject.AddComponent<MyScript>()` hinzugefügt, 
 
 Ein Aufruf, der nur in Welten verfügbar ist, gibt in einem Prop oder Avatar einen Standardwert wie `0`, `false`, einen Nullvektor oder `null` zurück. Bei einer Objektrückgabe ist die Referenz nicht `null`, verweist aber auf kein brauchbares Objekt. Der erste Aufruf an diesem Objekt schlägt daher fehl oder wirkt auf das falsche Objekt. Solche Aufrufe sollten mit `#if CVR_SCRIPTING_CONTEXT_WORLD` (siehe [Skripterstellung](authoring.md#compile-defines)) aus Prop- und Avatar-Builds ausgeschlossen werden, anstatt das Ergebnis zu prüfen.
 
-## Handles als Objektverweise
+## Handles als Objektverweise [#object-references-are-handles]
 
 Ein `GameObject`, `Transform`, `Player` oder anderes Spielobjekt wird im Skript durch ein kleines Handle repräsentiert, das das Spiel bei jedem Aufruf auflöst. Daraus ergeben sich drei Folgen.
 
@@ -90,13 +90,13 @@ public partial class LastPresser : WasmBehaviour
 }
 ```
 
-## Ein Thread, jeweils ein Aufruf
+## Ein Thread, jeweils ein Aufruf [#one-thread-one-call-at-a-time]
 
 Das Spiel ruft das Modul aus dem Hauptthread von Unity auf und führt dabei jeweils einen Aufruf aus. Das Modul besitzt keine eigenen Threads. Eine Sperre ist daher nicht erforderlich, allerdings kann ein Aufruf auch nicht auf etwas warten. `StartCoroutine`, `Invoke` und `InvokeRepeating` existieren nicht und lassen sich nicht kompilieren. Muss eine `async`-Methode bei einem `await` warten, wird sie später nicht fortgesetzt, da das Spiel das Modul nur bei der Zustellung eines Ereignisses ausführt. Arbeit lässt sich stattdessen über eigene Timer in `Update` auf mehrere Frames verteilen.
 
 Jeder gebundene Aufruf prüft, ob er im Hauptthread ausgeführt wird, und löst andernfalls eine `InvalidOperationException` mit der Meldung `<member> must be called from the main thread.` aus. Bei gewöhnlichem Code in Ereignishandlern tritt diese Ausnahme nicht auf.
 
-## Zeitbudget
+## Zeitbudget [#the-time-budget]
 
 Jeder Aufruf des Moduls, etwa ein gemeinsames `Update` für alle Skripte oder ein Trigger-Ereignis, unterliegt einem Zeitlimit. Dieses richtet sich nach einem Budget, das sich mit der Zeit wieder auffüllt.
 
@@ -111,7 +111,7 @@ Im Durchschnitt kann ein Weltskript somit 20 % der realen Zeit beanspruchen, ein
 
 Überschreitet ein Aufruf sein Zeitlimit, bricht das Spiel ihn sofort ab. Danach wird kein weiterer Code ausgeführt, auch kein `catch` oder `finally`. Skripte, die innerhalb dieses Aufrufs noch nicht an der Reihe waren, werden übergangen. Das Spiel protokolliert eine `TrapException` und sendet weiterhin Ereignisse, doch ein mitten in der Skriptausführung angehaltenes Modul kann sich nicht erholen. Jeder spätere Aufruf an diesen Inhalt schlägt sofort mit einer weiteren `TrapException` fehl, sodass keines seiner Skripte bis zum erneuten Laden des Inhalts wieder ausgeführt wird. Das Zeitlimit ist daher als feste Obergrenze zu behandeln, da eine Überschreitung weitreichendere Folgen hat als ein ausgelassener Frame. Wird das Limit bereits bei der Erstellung der Skripte und der Übernahme ihrer Inspector-Werte erreicht, stellt das Spiel auch die Zustellung von Ereignissen ein (siehe unten).
 
-## Ausnahmen in Skripten
+## Ausnahmen in Skripten [#when-your-script-throws]
 
 Die Auswirkungen einer nicht abgefangenen Ausnahme hängen davon ab, wo sie ausgelöst wird.
 
@@ -152,10 +152,10 @@ public partial class SafeCall : WasmBehaviour
 
 Mit `CVR.CVRUtils.CrashVM()` lässt sich das Modul gezielt anhalten. Das Spiel protokolliert `Purposely crashing the WasmVM.` und sendet keine weiteren Ereignisse an den Inhalt. Da die Klasse ausschließlich im Modul existiert und im Unity-Editor fehlt, muss der Aufruf innerhalb von `#if CVR_SCRIPTING_ENVIRONMENT` stehen.
 
-## Deaktivierte Reflection
+## Deaktivierte Reflection [#reflection-is-off]
 
 Beim Build entfernt das CCK die Reflection-Metadaten aus dem Modul, um dessen Größe gering zu halten. Code, der zur Laufzeit Typen oder API-Elemente anhand ihres Namens abfragt, etwa `Type.GetType`, `GetMethod` oder `Activator.CreateInstance`, funktioniert daher nicht. Als Alternative eignet sich ein `switch` oder eine Tabelle mit Delegaten. Mit Enable Reflection am Projektdeskriptor lässt sich Reflection aktivieren, wodurch das Modul allerdings deutlich größer wird (siehe [Build-Vorgang](build-pipeline.md#project-descriptor)).
 
-## Verwandte Themen
+## Verwandte Themen [#related]
 
 Der [Lebenszyklus von Skripten](runtime-lifecycle.md) beschreibt, wann welche Skriptteile ausgeführt werden. Unter [Zugriffsrechte von Skripten](permissions.md) sind die Regeln zu Besitzverhältnissen erläutert, unter [Ereignisse](events.md) sämtliche empfangbaren Ereignisse und unter [Grenzwerte](limits.md) die Werte für Zeitbudget, Speicher und Netzwerk.

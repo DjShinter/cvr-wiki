@@ -12,14 +12,14 @@ CVR Content Placard luo maailmaan sisältökortin, joka esittelee avatarin, prop
 
 Komponentti tuli CCK:n versioon 4.0.2 vanhentuneiden [CVR Avatar Pickup Marker](cvr-avatar-pickup-marker)- ja [Spawnable Pickup Marker](spawnable-pickup-marker) -komponenttien tilalle. Kummankin Inspectorissa on painike, jolla esittelypisteen voi muuntaa sisältökortiksi. Kortti on pelin oma prefab. GameObject määrää kortin sijainnin ja näytettävän sisällön. Skenen gizmo näyttää kortin viemän tilan magentanvärisenä 1 × 1,5 yksikön kehyksenä, jonka kiertopiste on alareunan keskellä.
 
-## Kentät
+## Kentät [#fields]
 
 | Kenttä | Tyyppi | Oletus | Kuvaus |
 |---------------|-----------------------|----------|----------------------------------------------------------------------|
 | `contentType` | `PlacardContentType` | `Avatar` | Sisältötyyppi, johon `guid` viittaa. Kentän nimi Inspectorissa on Content Type. |
 | `guid` | `string` | tyhjä | Näytettävän sisällön GUID-tunniste. Inspector näyttää virheen, jos arvo ei ole kelvollinen GUID-tunniste. |
 
-### PlacardContentType
+### PlacardContentType [#placardcontenttype]
 
 | Arvo | Merkitys |
 |-----------|----------------------|
@@ -29,7 +29,7 @@ Komponentti tuli CCK:n versioon 4.0.2 vanhentuneiden [CVR Avatar Pickup Marker](
 | `Group` | Ryhmä |
 | `Profile` | Käyttäjäprofiili |
 
-## Julkiset metodit
+## Julkiset metodit [#public-methods]
 
 Seuraavia metodeja voi kutsua Unity-tapahtumista, esimerkiksi käyttöliittymän painikkeella tai [CVR Interactable](cvr-interactable) -komponentin Method Call -toiminnolla.
 
@@ -44,7 +44,7 @@ Seuraavia metodeja voi kutsua Unity-tapahtumista, esimerkiksi käyttöliittymän
 | `PrimaryAction()` | Suorittaa kortin päätoiminnon paikalliselle pelaajalle aivan kuin pelaaja painaisi pääpainiketta ja vahvistaisi valinnan. |
 | `OpenDetails()` | Avaa kortilla esitellyn sisällön tietosivun paikallisen pelaajan valikossa. |
 
-## Kortin sisältö pelaajille
+## Kortin sisältö pelaajille [#what-players-see]
 
 Kortti lataa sisällön ja näyttää sen kuvan, nimen ja nimen alla olevan tekstirivin (tekijän nimen sanan "by" jäljessä, profiilin tapauksessa pronominit tai käyttäjän arvoluokan). Kortilla on pyöristetty sisältötyyppimerkintä ja toinen vastaava merkintä, jossa lukee avatarin, propin tai maailman kohdalla Public, Shared tai Private. Ryhmän kohdalla siinä näkyy liittymistapa (Open, Request, Invite tai Locked) ja jäsenmäärä. Nykyisessä peliversiossa profiilikortilla ei ole toista merkintää, vaan pronominit tai niiden puuttuessa arvoluokka näkyvät ainoastaan nimen alla. Jos sisältöä ei voi ladata, kortissa lukee "Content unavailable" ja "Failed to load".
 
@@ -52,7 +52,7 @@ Kun pelaaja saa käyttää sisältöä, kortilla näkyvät pääpainike ja tieto
 
 Kun metodeja `PrimaryAction()` ja `OpenDetails()` kutsutaan Unity-tapahtumasta, vahvistus ohitetaan. Kummallakaan metodilla ei ole vaikutusta ennen kortin latautumista. Kumpikin metodi toimii enintään kerran kolmessa sekunnissa kaikkien sisältökorttien ja esittelypisteiden yhteisen rajoituksen mukaan. Tietosivun avaamisen rajoitus on yhteinen myös [CVR Interactable](cvr-interactable) -komponentin Display Detail Page -toimintojen kanssa.
 
-## Toiminta
+## Toiminta [#behaviour]
 
 Kun maailma latautuu, peli sijoittaa sisältökortin GameObjectin alle ja täyttää sen kenttien `contentType` ja `guid` perusteella. Metodit eivät toimi editorissa, joten testaa sisältökortit pelissä.
 
@@ -60,6 +60,6 @@ Jos kortti lataa vielä edellistä sisältöä, peli hylkää muutoksen ja kirja
 
 Jos GameObject on poissa käytöstä noin 67 sekuntia, peli tyhjentää kortin vapauttaakseen sen tiedot muistista. Kun GameObject otetaan uudelleen käyttöön, peli täyttää kortin tallennetun sisältötyypin ja GUID-tunnisteen perusteella.
 
-## Aiheesta lisää
+## Aiheesta lisää [#related]
 
 Katso [CVR Avatar Pickup Marker](cvr-avatar-pickup-marker), [Spawnable Pickup Marker](spawnable-pickup-marker) ja [CVR Portal Marker](cvr-portal-marker).

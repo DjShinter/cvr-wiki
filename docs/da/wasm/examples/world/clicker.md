@@ -8,7 +8,7 @@ sourceHash: "ad2093759bf5"
 
 Dette klikspil til en verden er beregnet til én spiller. En knap øger en tæller, og hver gang tælleren når en oplåsningsgrænse, du har angivet, bliver det tilhørende `GameObject` synligt (en piedestal, en dekoration eller en dør). Hele tilstanden er lokal uden netværkssynkronisering, så hver spiller har sin egen tæller. Tabellen med oplåsningstrin indstilles i Inspector, scriptet holder sin tilstand i felter, og HUD'en opdateres kun, når tilstanden ændrer sig. Scriptet bruger ingen funktioner, der er forbeholdt verdener, og kører derfor også på en prop.
 
-## Sceneopsætning
+## Sceneopsætning [#scene-setup]
 
 1. Opret et Canvas i verdensrummet med de to knapper Click og Reset samt to `TextMeshProUGUI`-tekstfelter til henholdsvis tælleren og et tip.
 2. Tilføj komponenten `Clicker` til et GameObject i verdenen, og træk tekstfelterne ind i `Count Label` og `Hint Label`.
@@ -16,7 +16,7 @@ Dette klikspil til en verden er beregnet til én spiller. En knap øger en tæll
 4. Udfyld arrayet `Tiers`. Hvert oplåsningstrin har en `Threshold`, et GameObject i `Unlock`, der skal vises, og en `Label` til tippets tekst.
 5. Deaktivér oplåsningstrinnenes GameObjects. Scriptet aktiverer dem, efterhånden som tælleren når de respektive grænser.
 
-## Kode
+## Kode [#code]
 
 ```csharp
 public partial class Clicker : WasmBehaviour
@@ -52,7 +52,7 @@ Koden kan også hentes som [/assets/examples/world/Clicker.cs](/assets/examples/
 
 `Tier` er en struct markeret med `[Serializable]`, og CCK genererer koden, der gemmer dens værdier fra Inspector. Erklær derfor den slags indlejrede typer som `partial`, ligesom selve scriptkomponenten. Uden `partial` kompilerer scriptet stadig, men CCK genererer ingen kode til at gemme structen. Så snart `Tiers` har et element, stopper CCK-buildet med en `InvalidCastException`, mens værdierne fra Inspector gemmes.
 
-## Implementering og typiske fejl
+## Implementering og typiske fejl [#tips-and-common-mistakes]
 
 `count` starter ved `0` ved hver indlæsning. Erklær feltet som `[SerializeField] private int count;` for at vælge en startværdi i Inspector, da Unity ikke viser et privat felt med `[WasmSerialized]`. Indstil oplåsningstrinnene i Inspector, så du kan trække og slippe objekterne direkte i tabellen uden at opbygge den i kode under kørsel.
 
@@ -60,19 +60,19 @@ Foretag kun ændringer i scenen ved skift mellem oplåsningstrin. Det kræver f�
 
 Hvis spillet skal have vedvarende lagring, så undgå at skrive `count` til `FileStorage` ved hvert klik. Gem ved nulstilling, ved oplåsning eller efter et kort tidsrum uden aktivitet, som vist i [Passivt spil](idle.md). Synkronisér kun tælleren over netværket, hvis spillet har en flerspillertilstand. Klikspil handler som regel om den enkelte spillers fremskridt, og netværkssynkronisering medfører problemer med ejerskab.
 
-## Afprøvning
+## Afprøvning [#test-it]
 
 Brug Build & Test i CCK's buildpanel. Klik, indtil tælleren når den første oplåsningsgrænse, og kontrollér, at objektet på første trin dukker op, og at tippet viser næste trin. Tryk på Reset for at skjule det hele igen. Tælleren starter ved nul ved hver indlæsning, fordi intet gemmes.
 
-## Validering
+## Validering [#validator]
 
 Indsæt `Clicker.cs` i [validatoren](../../validator.mdx), og vælg konteksten **World**. Scriptet bruger ingen funktioner, der er forbeholdt verdener, så det kan også køre på en prop.
 
-## Udvidelser af eksemplet
+## Udvidelser af eksemplet [#extending-it]
 
 En automatisk klikfunktion, der øger tælleren over tid, fører videre til [Passivt spil](idle.md). Hvis en opgradering skal koste noget, så træk prisen fra `count`, når opgraderingen låses op, og læg beløbet til igen ved nulstilling. Tilføj et underobjekt med en `AudioSource`, og afspil et klip i `OnClicked` for at give spilleren lyd som feedback (`AudioSource.Play()` er bundet).
 
-## Komplet kildekode
+## Komplet kildekode [#full-source]
 
 ```csharp
 using TMPro;

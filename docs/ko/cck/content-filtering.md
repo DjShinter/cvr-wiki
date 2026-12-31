@@ -8,7 +8,7 @@ sourceHash: "6862615d6623"
 
 모든 아바타, 프롭, 월드는 씬에 로드되기 전에 게임의 콘텐츠 필터를 거칩니다. 게임은 허용되지 않는 컴포넌트와 콘텐츠를 보는 플레이어가 끈 컴포넌트를 제거하고, 필요에 따라 셰이더를 교체하며 로드한 복사본마다 머티리얼을 복사합니다. 필터의 동작을 알면 에디터에서 작동하던 기능이 게임에서 사라지는 이유를 파악하고, 다른 플레이어에게도 의도한 모습으로 보이도록 콘텐츠를 구성할 수 있습니다.
 
-## 콘텐츠 로드 처리 순서
+## 콘텐츠 로드 처리 순서 [#what-happens-when-content-loads]
 
 1. ChilloutVR 서버에서 아직 업로드한 콘텐츠를 처리 중이면 작업이 끝날 때까지 기다립니다([서버 처리](#server-processing) 참조).
 2. 아바타를 다운로드하기 전에 콘텐츠를 보는 플레이어의 개인 차단 설정, 콘텐츠 태그, Show Avatars for 설정, 다운로드 및 압축 해제 후 용량 제한을 확인해 아바타를 표시할 수 있는지 판단합니다. 표시할 수 없다면 다운로드하지 않고 착용자의 Lookalike나 대체 모델을 표시하며, 착용자의 이름표에 사유를 상태 문구로 표시합니다([차단된 콘텐츠, Lookalike와 이름표 상태](#blocked-content-lookalikes-and-the-nameplate-status) 참조). 자신의 아바타는 항상 다운로드하며 자신이 설정한 용량 제한은 적용하지 않습니다. 다만 로드할 때 성인용 콘텐츠 설정을 적용하고 Filter Own Avatar가 켜져 있으면 태그 필터도 적용합니다([성인용 콘텐츠와 콘텐츠 태그](#mature-content-and-content-tags) 참조). 이 설정에 의해 차단되면 착용자에게 붉은 홀로그램 형태의 대체 모델을 적용합니다.
@@ -19,7 +19,7 @@ sourceHash: "6862615d6623"
 
 월드는 씬을 로드할 때 4단계와 5단계를 함께 거치며 이후 프리팹을 생성할 때마다 같은 처리를 반복합니다. 월드에는 콘텐츠를 보는 플레이어의 필터 설정을 적용하지 않으므로 아래 설정으로 제거되는 월드 요소는 없습니다.
 
-## 필터 설정
+## 필터 설정 [#filter-settings]
 
 각 플레이어는 Settings의 Content Filters 탭에서 아바타와 프롭의 필터를 별도로 설정합니다. 아바타 충돌 관련 설정 중 일부는 Interactions 탭에 있습니다. 각 필터에는 세 가지 선택 항목이 있습니다.
 
@@ -68,23 +68,23 @@ Filter Own Avatar(기본값으로 켜짐)가 켜져 있으면 자신의 아바�
 
 Show Lookalikes for(Nobody, Friends, Everyone 중 선택, 기본값 Everyone, `ContentFilterLookalikes`로 저장)는 콘텐츠를 제거하는 설정이 아닙니다. 표시되지 않는 아바타를 대신해 누구의 Lookalike를 표시할지 결정하며, 설정에서 제외된 플레이어에게는 대체 모델을 표시합니다([Lookalike](/avatars/lookalikes) 참조).
 
-### 용량 제한
+### 용량 제한 [#size-limits]
 
 각 플레이어는 아바타와 프롭에 각각 두 가지 용량 제한을 설정합니다. 다운로드 용량 제한의 기본값은 `200` MB(`ContentFilterMaxDownloadSize`, 프롭은 `ContentFilterPropsMaxDownloadSize`), 압축 해제 후 용량 제한의 기본값은 `500` MB(`ContentFilterMaxDecompressedSize`, `ContentFilterPropsMaxDecompressedSize`)입니다. 여기서 1 MB는 1,048,576바이트입니다. 다운로드 용량은 파일 크기이며, 압축 해제 후 용량은 ChilloutVR 서버에서 업로드한 콘텐츠에 대해 제공하는 수치로 2026.6.0 릴리스 노트에서는 예상 메모리 사용량이라고 설명합니다. 게임은 다운로드 용량을 먼저 확인하며, 제한값 `0`은 제한 없음을 뜻합니다. 압축 해제 후 용량 수치가 제공되지 않는 콘텐츠는 항상 해당 검사를 통과합니다. 이전에 하나의 용량 제한만 있던 설정에서 제한값을 지정한 경우 그 값을 다운로드 용량 제한으로 유지합니다.
 
 자신의 아바타, Build & Test 아바타, 개인 차단 설정에서 Force Show를 선택한 아바타와 프롭, 월드는 용량을 검사하지 않습니다. 자신의 프롭은 로컬 프롭 필터링(`PlayerLocalPropFiltering`, 기본값으로 켜짐)이 활성 상태인 동안 자신이 설정한 용량 제한을 적용받습니다. 제한을 초과한 프롭을 소환하면 Prop spawn refused와 함께 "Over your max download size" 또는 "Over your max decompressed size"가 나타납니다. 제한을 초과한 프롭을 그래도 받게 되면 Your prop was removed 메시지와 함께 제거됩니다.
 
-## 필터링 중 적용하는 제한
+## 필터링 중 적용하는 제한 [#limits-applied-while-filtering]
 
 일부 컴포넌트는 로드한 복사본마다 개수를 확인해 한도를 넘은 항목을 제거합니다. 아바타와 프롭에는 오디오 소스와 오디오 필터를 각각 100개까지, 프롭에는 동영상 플레이어를 하나까지 유지합니다. 나머지 수치와 플레이어가 켤 수 있는 실험 설정 Advanced Safety의 한도는 [콘텐츠 제한](/cck/content-limits)에 나와 있습니다.
 
-## 오디오
+## 오디오 [#audio]
 
 각 복사본을 준비할 때 모든 `AudioSource`는 아바타, 프롭 또는 월드의 믹서 그룹으로 연결되고 초기 우선순위가 지정됩니다. 월드는 64, 아바타는 128, 프롭은 192입니다. 게임은 로드 시 한 번만 우선순위를 설정하고 이후 다시 설정하지 않습니다.
 
 아바타와 프롭의 오디오 소스는 Spatial Blend 값과 관계없이 항상 Spatialize가 켜지며 게임의 공간화 플러그인을 거칩니다. 게임은 공간화 플러그인에 아바타 소스는 40 m, 프롭 소스는 80 m, 근거리 소스는 15 m의 범위 제한을 지정합니다. 콘텐츠를 보는 플레이어가 Long Range Audio에서 해당 아바타나 프롭의 장거리 오디오를 숨기도록 설정하면 소스 자체는 유지하고 근거리 소스로 설정합니다. 월드의 오디오 소스는 제작 시 지정한 Spatialize 설정을 유지합니다. [CVR Particle Sound](/cck/components/cvr-particle-sound)의 소리도 소속된 콘텐츠에 따라 같은 아바타, 프롭, 월드 규칙을 따릅니다.
 
-## 차단된 콘텐츠, Lookalike와 이름표 상태
+## 차단된 콘텐츠, Lookalike와 이름표 상태 [#blocked-content-lookalikes-and-the-nameplate-status]
 
 콘텐츠를 보는 플레이어에게 아바타를 로드할 수 없거나 로드하지 않아야 할 때 게임은 더 이상 사유가 적힌 대체 아바타로 교체하지 않습니다. 대신 착용자의 [Lookalike](/avatars/lookalikes) 또는 착용자의 플레이어 색상이 적용된 게임 내장 대체 모델을 표시하며, 착용자의 이름표에 사유를 상태 문구로 표시합니다. 착용자가 Generic 아바타를 사용하면 휴머노이드 Lookalike나 대체 모델을 게임의 Generic 대체 모델로 바꿉니다.
 
@@ -110,7 +110,7 @@ Show Lookalikes for(Nobody, Friends, Everyone 중 선택, 기본값 Everyone, `C
 
 프롭에는 대체 모델이 없으므로 차단되면 소환되지 않습니다. 자신의 프롭이 차단되면 HUD에 Your prop was removed와 함께 사유("Prop Blocked by Self Moderation", "Blocked by Download Size", "Blocked by Decompressed Size", 태그 이름)가 표시됩니다. 자신의 프롭에는 표시 필터를 적용하지 않으며 시스템이 소환한 프롭은 차단하지 않습니다.
 
-## 성인용 콘텐츠와 콘텐츠 태그
+## 성인용 콘텐츠와 콘텐츠 태그 [#mature-content-and-content-tags]
 
 태그는 업로드 시 설정한 콘텐츠 메타데이터에서 가져옵니다. `Gore`, `Horror`, `Jumpscare`, `Explicit`(노출), `Suggestive`, `Violence`, `FlashingEffects`, `LoudAudio`, `ScreenEffects`, `LongRangeAudio`가 있으며 다음 순서로 확인합니다.
 
@@ -128,7 +128,7 @@ Show Lookalikes for(Nobody, Friends, Everyone 중 선택, 기본값 Everyone, `C
 
 아바타의 [고급 태그 지정](/cck/components/cvr-avatar)을 사용하면 GameObject마다 태그를 지정할 수 있습니다. 항목은 Enable Advanced Tagging(`enableAdvancedTagging`)이 켜져 있을 때만 적용되며, 꺼져 있으면 목록을 채워도 아래의 모든 검사에서 무시합니다. 복사본을 준비할 때 콘텐츠를 보는 플레이어의 태그 필터에 걸리는 항목을 제거하고 해당 항목의 `fallbackGameObject`를 활성화합니다. 플레이어의 성인용 콘텐츠 설정이 꺼져 있으면 `Explicit` 또는 `Gore` 태그가 있는 항목도 제거합니다. 계정에서 성인용 콘텐츠의 잠금을 해제하지 않았다면 번들을 로드할 때 이미 제거됩니다.
 
-## 서버 처리
+## 서버 처리 [#server-processing]
 
 ChilloutVR 서버에서는 업로드된 아바타, 프롭, 월드를 처리합니다. API에서 아직 업로드한 콘텐츠를 처리 중이라고 알려 주면 게임은 파일을 다운로드하기 전에 시간 제한 없이 작업이 끝날 때까지 기다립니다. 2026.6.0 릴리스 노트에 따르면 현재 Unity 버전에 맞게 콘텐츠를 수정하고 비 SPI 셰이더가 VR에서 렌더링되도록 보정합니다. Build & Test 번들은 로컬 디스크에서 로드하며 서버 처리를 거치지 않습니다.
 
@@ -142,25 +142,25 @@ ChilloutVR 서버에서는 업로드된 아바타, 프롭, 월드를 처리합�
 
 프롭 소환이 거부되면 Prop spawn refused와 함께 "Prop is being processed", "Processing it failed" 또는 "Processing is paused for maintenance"가 나타날 수도 있습니다. 월드 처리에 실패하면 로그에 `Server side processing failed for world <name> (<id>). This content will be unavailable. You can report this with job ID <id>`, 처리가 일시 중지되면 `Server side processing is paused for maintenance. World <name> (<id>) will be unavailable until it resumes`가 기록됩니다. 프롭 처리 실패 시에는 `Prop <prop id> (<instance id>) failed processing, job <id>`가 기록됩니다. 업로드한 콘텐츠의 처리 실패를 제보할 때는 작업 ID도 전달합니다.
 
-## 커스텀 셰이더 필터링
+## 커스텀 셰이더 필터링 [#custom-shader-filtering]
 
 Custom Shaders에서 아바타나 프롭의 셰이더를 숨기도록 설정하면 해당 복사본의 모든 머티리얼을 개별 인스턴스로 만들고 `Shader.Find`로 인스턴스의 셰이더를 이름으로 다시 찾습니다. 같은 이름의 셰이더가 있으면 해당 셰이더를 사용하고, 없으면 Unity의 `Standard` 셰이더로 대체합니다. 애니메이션으로 머티리얼을 교체할 때만 사용하는 머티리얼도 포함하므로 교체 애니메이션으로 원래 셰이더가 다시 나타날 수 없습니다. 메뉴의 아바타 미리보기에는 파티클과 커스텀 셰이더 필터만 적용합니다.
 
 `Standard` 셰이더는 이름이 같은 속성의 값을 유지하므로 기본 텍스처를 `_MainTex`에, 색상을 `_Color`에 저장하는 머티리얼은 대체 후에도 대체로 비슷한 모습으로 보입니다.
 
-## Single Pass Instanced 미지원 셰이더
+## Single Pass Instanced 미지원 셰이더 [#shaders-without-single-pass-instanced-support]
 
 ChilloutVR은 VR에서 Single Pass Instanced(SPI) 방식으로 스테레오 렌더링을 수행합니다. 이전의 더블 와이드 스테레오 경로용 셰이더는 한쪽 눈에만 보일 수 있습니다. API에서는 업로드한 콘텐츠를 여전히 비 SPI로 표시할 수 있지만 상세 페이지에서는 더 이상 이에 대한 경고가 나타나지 않으며 어떤 월드에서도 비 SPI 아바타와 프롭의 셰이더를 교체하지 않습니다. 2026.6.0 릴리스 노트에 따르면 이제 ChilloutVR 서버에서 비 SPI 콘텐츠를 SPI 방식으로 렌더링할 수 있도록 보정합니다.
 
 게임에서 여전히 비 SPI로 처리하는 월드는 VR에서 수동 멀티패스 방식으로 렌더링합니다. 눈마다 별도의 카메라로 렌더링하고 전역 셰이더 키워드 `CVR_NON_SPI_HACK`을 켭니다. 로그에는 `World loaded, non-SPI world detected. Manual multi-pass mitigation strategy selected.`가 기록됩니다. 이러한 월드에서 VR 모드로 전환할 때 더 이상 확인을 요청하지 않습니다. 데스크톱 모드에는 영향이 없으므로 이전 콘텐츠는 VR에서 테스트합니다.
 
-## 레거시 콘텐츠 보정
+## 레거시 콘텐츠 보정 [#legacy-content-fixes]
 
 현재 게임 빌드는 이전 버전의 번들을 로드할 때 더 이상 보정하지 않습니다. 메시를 읽을 수 없는 `MeshCollider`는 그대로 두며, 비 SPI로 표시된 콘텐츠는 기존 셰이더를 유지합니다. Unity 2019 월드의 지형에 있는 풀을 번들의 흔들리는 풀 셰이더로 되돌리지 않습니다. Unity 6 이전 버전으로 빌드한 콘텐츠의 TextMeshPro 텍스트에 `keepGammaVertexColors`도 더 이상 적용하지 않습니다. 2026.6.0 릴리스 노트에 따르면 대신 ChilloutVR 서버에서 업로드한 콘텐츠를 현재 Unity 버전에 맞게 수정합니다([서버 처리](#server-processing) 참조). Unity 6 이전 버전으로 빌드한 월드의 TextMeshPro 머티리얼은 여전히 셰이더 이름으로 다시 조회합니다.
 
 Mesh Collider에서 Cooking Options가 기본값과 다르거나 스케일이 균일하지 않으면 Unity가 콜라이더를 생성하기 위해 메시를 읽어야 합니다. 게임은 더 이상 읽을 수 있는 복사본을 만들지 않으므로 해당 메시의 Read/Write를 켭니다.
 
-## 머티리얼 인스턴스 생성
+## 머티리얼 인스턴스 생성 [#material-instancing]
 
 아바타와 프롭은 항상 모든 머티리얼을 개별 복사하는 것은 아닙니다. Minimal Instancing(Settings, Experimental, Content Filter에서 설정, 기본값으로 켜짐)이 켜져 있으면 렌더 텍스처를 사용하는 머티리얼만 로드한 복사본마다 개별 인스턴스로 생성합니다. 콘텐츠에 Lua 또는 WASM 스크립트가 있거나 커스텀 셰이더 필터가 셰이더를 교체하거나 플레이어가 해당 설정을 끄면 모든 머티리얼을 복사합니다. 나머지 머티리얼은 번들의 공유 머티리얼로 남아 해당 아바타나 프롭의 모든 로드된 복사본에서 사용합니다.
 
@@ -168,7 +168,7 @@ Mesh Collider에서 Cooking Options가 기본값과 다르거나 스케일이 �
 
 공유 머티리얼의 값을 바꾸면 인스턴스에 있는 모든 복사본에 변경 사항이 적용됩니다. [CVR Material Driver](/cck/components/cvr-material-driver)는 공유 머티리얼에 값을 쓰므로 아바타마다 다르게 표시하려면 렌더러의 머티리얼 속성을 애니메이션합니다. 이 경우 Unity는 에셋을 변경하지 않고 렌더러마다 개별 적용합니다.
 
-## 필터의 공통 처리
+## 필터의 공통 처리 [#other-things-the-filter-always-does]
 
 | 대상 | 변경 사항 |
 |----|--------|
@@ -178,7 +178,7 @@ Mesh Collider에서 Cooking Options가 기본값과 다르거나 스케일이 �
 | 프롭 | 프롭에서 사용할 수 없는 레이어의 오브젝트를 `Default`로 옮깁니다([레이어](/cck/layers) 참조). |
 | 아바타 | 모든 오브젝트를 로컬 또는 원격 플레이어 레이어로 옮깁니다. |
 
-## 필터를 고려한 콘텐츠 구성
+## 필터를 고려한 콘텐츠 구성 [#making-your-content-survive-the-filter]
 
 | 사용하는 항목 | 구성 방법 |
 |------------|---------|
@@ -196,10 +196,10 @@ Mesh Collider에서 Cooking Options가 기본값과 다르거나 스케일이 �
 | UnityEvent | 같은 콘텐츠 내부에서 허용되는 대상만 호출합니다. |
 | 공유 머티리얼 | 위 설명과 같이 개별 인스턴스로 생성하지 않은 머티리얼의 변경 사항은 모든 복사본에 나타난다는 점을 고려합니다. |
 
-## 텍스처에 렌더링하는 카메라
+## 텍스처에 렌더링하는 카메라 [#cameras-that-render-to-a-texture]
 
 카메라가 `targetTexture`에 한 번이라도 렌더링하면 게임은 카메라의 동작을 해당 GameObject의 활성 상태와 연결합니다. GameObject를 비활성화할 때 카메라가 켜져 있으면 카메라를 끄고, GameObject를 다시 활성화할 때는 그사이에 스크립트나 애니메이션에서 카메라를 껐더라도 다시 켭니다. 따라서 GameObject가 비활성 상태일 때 카메라 컴포넌트를 꺼도 GameObject를 다시 활성화하면 카메라가 켜질 수 있습니다.
 
-## 관련 문서
+## 관련 문서 [#related]
 
 콘텐츠 유형별로 유지할 수 있는 컴포넌트와 제거된 항목을 확인하는 방법은 [허용 컴포넌트](/cck/allowed-components), 콘텐츠별 개수 한도는 [콘텐츠 제한](/cck/content-limits), 레이어 규칙은 [레이어](/cck/layers), 아바타가 표시되지 않을 때 다른 플레이어에게 보이는 모습은 [Lookalike](/avatars/lookalikes)에 나와 있습니다. [CCK 컴포넌트](/cck/components/)의 개별 페이지에서는 컴포넌트별 필터 범주를 확인할 수 있습니다.

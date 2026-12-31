@@ -8,11 +8,11 @@ sourceHash: "23ef4113ad82"
 
 클릭 카운터를 확장해 인스턴스에 있는 모든 플레이어가 값을 공유하도록 만든 예제입니다. 처리 권한을 가진 플레이어 한 명이 `count`를 변경해 모두에게 전송하면 나머지 클라이언트는 그 플레이어에게서 받은 갱신 정보를 반영합니다. `Networking.SendMessage`, `Networking.OnReceiveMessage`, `BufferWriter`, `BufferReader`를 사용하며, 처리 권한을 가진 플레이어가 나갈 때 권한을 인계하는 방법도 다룹니다. 월드용 예제입니다.
 
-## 씬 설정
+## 씬 설정 [#scene-setup]
 
 [02: 클릭 카운터](02-click-counter.md)와 마찬가지로 월드 좌표계 Canvas, Button 한두 개, 값을 표시할 `TextMeshProUGUI`를 배치합니다. 이번에는 `NetworkedCounter` 컴포넌트를 `ClickCounter` 대신 추가합니다. 레이블을 `Display`에 끌어다 놓고 버튼을 `OnClicked`와 `OnResetClicked`에 연결합니다.
 
-## 코드
+## 코드 [#code]
 
 월드용 스크립트입니다. 프롭에서도 동작합니다.
 
@@ -125,7 +125,7 @@ public partial class NetworkedCounter : WasmBehaviour
 
 [/assets/examples/06_NetworkedCounter.cs](/assets/examples/06_NetworkedCounter.cs)에서도 다운로드할 수 있습니다.
 
-## 처리 권한을 정하는 방식
+## 처리 권한을 정하는 방식 [#the-authority-pattern]
 
 네트워크 스크립트에서 흔히 발생하는 두 가지 문제는 모두가 상태를 변경해 값이 충돌하고 클라이언트마다 달라지는 경우와, 처리 권한이 없는 클라이언트가 보낸 갱신 정보를 다른 클라이언트가 받아들이는 경우입니다.
 
@@ -138,7 +138,7 @@ public partial class NetworkedCounter : WasmBehaviour
 3. 새로 들어온 플레이어에게 값을 전달합니다. 플레이어가 들어오면 모든 클라이언트에서 `OnPlayerJoined`가 실행됩니다(새로 들어온 플레이어의 클라이언트에서도 실행됩니다). 처리 권한을 가진 플레이어가 현재 카운터 값을 전송하므로 새로 들어온 플레이어도 그 값을 받습니다.
 4. 처리 권한을 인계할 때 다시 동기화합니다. 이벤트가 실행되는 동안 나가는 플레이어가 목록에 남아 있을 수 있으므로 `OnPlayerLeft`는 그 플레이어를 `ignore` 인수로 넘겨 `IsAuthority(player)`를 호출합니다. 새로 처리 권한을 받은 클라이언트가 카운터 값을 즉시 전송하면 모든 클라이언트가 그 값으로 맞춰집니다.
 
-## 메시지 직렬화
+## 메시지 직렬화 [#packing-the-message]
 
 메시지는 태그 바이트에 이어 카운터 값을 담습니다.
 
@@ -150,19 +150,19 @@ public partial class NetworkedCounter : WasmBehaviour
 
 태그 바이트를 사용하면 기존 코드를 유지하면서 프로토콜을 확장할 수 있습니다. 나중에 추가할 메시지에는 `MSG_RESET = 2`, `MSG_SNAPSHOT = 3` 등의 값을 사용하고, 핸들러는 인식하지 못하는 태그를 무시합니다.
 
-## 전송 유형 선택
+## 전송 유형 선택 [#choosing-a-send-type]
 
 버튼 클릭은 개별 이벤트이므로 모든 클라이언트가 모든 갱신 정보를 순서대로 받도록 `SendType.Reliable`을 전달합니다. 이 인수를 생략하면 `SendMessage`는 `SendType.Unreliable`을 사용합니다. 매 프레임의 위치처럼 계속 전송되는 데이터에는 `Unreliable` 또는 `UnreliableSequenced`가 적합합니다.
 
-## 제한
+## 제한 [#limits]
 
 월드 전체 또는 소환된 프롭 하나에 속한 모든 스크립트는 초당 약 8 KB의 전송 한도와 최대 32 KB의 순간 전송 한도를 공유합니다. 8113바이트를 초과하는 메시지는 오류 없이 폐기됩니다. `loopback: true`를 전달하지 않으면 송신자는 자신이 보낸 메시지를 받지 않습니다. 전송 한도와 수신 대상 지정 규칙은 [네트워킹](../networking.md)에 나와 있습니다.
 
-## 동작 범위
+## 동작 범위 [#where-it-works]
 
 월드와 프롭 모두 `Networking`을 사용할 수 있습니다. 프롭에서는 동일한 소환 프롭의 각 클라이언트 측 복사본끼리 메시지를 주고받습니다. 현재 게임 빌드에서 아바타 착용자가 보낸 메시지는 다른 플레이어에게 전달되지 않습니다([아바타 컨텍스트 예제](avatar/index.md) 참고).
 
-## 동작 테스트
+## 동작 테스트 [#test-it]
 
 Build & Test는 로컬 클라이언트에서만 월드를 로드하므로 월드를 업로드하고 두 클라이언트(다른 플레이어 또는 두 번째 계정)에서 같은 인스턴스에 들어갑니다.
 
@@ -172,7 +172,7 @@ Build & Test는 로컬 클라이언트에서만 월드를 로드하므로 월드
 
 레이블의 값이 서로 다르면 각 클라이언트의 게임 로그([게임 로그](/logs/))에서 `HandleMessage`의 예외를 확인합니다.
 
-## 기능 확장
+## 기능 확장 [#extending-it]
 
 플레이어별 카운터에는 별도의 처리 권한이 필요하지 않습니다. `Dictionary<short, int>`로 바꾸고 `Player.GetNetworkId()`를 키로 사용해 각 플레이어가 자신의 카운터 값을 보내도록 구성합니다.
 

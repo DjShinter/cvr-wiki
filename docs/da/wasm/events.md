@@ -8,7 +8,7 @@ sourceHash: "7af89165bcaf"
 
 Dit script modtager en hændelse, når det har en metode med hændelsens navn og signatur, ligesom når Unity kalder `Update` på en `MonoBehaviour`. Her finder du alle de hændelser, spillet sender, hvornår og hvor de udløses, samt de Unity-hændelser, der kan kompileres, men aldrig kører i ChilloutVR.
 
-## Modtagelse af hændelser
+## Modtagelse af hændelser [#how-your-script-receives-events]
 
 Skriv en instansmetode med præcis det navn og de parametre, der står i tabellerne nedenfor. Den kan være `private`. Undlad at markere den med `override`, da det giver en kompileringsfejl. En metode med det rigtige navn, men andre parametertyper, kan også kompileres, men kaldet mislykkes under kørsel med en fejl i loggen. Kopiér derfor signaturerne nøjagtigt.
 
@@ -16,7 +16,7 @@ Hændelsesmetoder kan ligge i en basisklasse, som flere scripts deler. Gør dem 
 
 Hændelser synkroniseres ikke over netværket. Hver klient udløser dem for sin egen kopi af dit indhold, og tabellerne angiver, på hvilke klienter hændelserne udløses. Medmindre andet er angivet, udløses alle hændelser i verdensscripts, propscripts og avatarscripts. Avatarscripts kan dog ikke kalde det meste af API'et fra deres hændelsesmetoder (se [Avatarscripts](permissions.md#avatar-scripts)). Spillet springer hændelser over, som ingen scripts i dit indhold definerer, med én undtagelse. Så længe mindst ét script i indholdet er aktiveret, kalder spillet dit modul for `Update`, `LateUpdate`, `FixedUpdate` og de tre `Post`-hændelser, uanset om et script definerer dem.
 
-## Livscyklushændelser
+## Livscyklushændelser [#lifecycle-events]
 
 | Hændelse | Signatur | Tidspunkt |
 | --- | --- | --- |
@@ -30,7 +30,7 @@ Hændelser synkroniseres ikke over netværket. Hver klient udløser dem for sin 
 
 [Kørselsforløb](runtime-lifecycle.md) viser hele rækkefølgen, og hvad der sker, når indholdet fjernes. [Serialisering](serialization.md#running-code-around-serialization) indeholder et eksempel på de to serialiseringshændelser.
 
-## Hændelser pr. billede
+## Hændelser pr. billede [#frame-events]
 
 | Hændelse | Signatur | Tidspunkt |
 | --- | --- | --- |
@@ -44,7 +44,7 @@ Hændelser synkroniseres ikke over netværket. Hver klient udløser dem for sin 
 
 Disse hændelser når hvert aktiveret script på et aktivt objekt på alle klienter.
 
-## Fysikhændelser
+## Fysikhændelser [#physics-events]
 
 Unity sender disse hændelser til scripts på det GameObject, der har collideren, eller på det GameObject, der har den `Rigidbody`, collideren tilhører. Ligesom i Unity modtager deaktiverede scripts også hændelserne.
 
@@ -66,7 +66,7 @@ Unity sender disse hændelser til scripts på det GameObject, der har collideren
 
 Når en spillers collider eller en collider i en prop berører din collider, sender spillet i stedet de [spillerhændelser](#player-events) eller [prophændelser](#prop-events), der er beskrevet nedenfor. `OnTriggerEnter` eller `OnCollisionEnter` udløses derfor ikke for den pågældende collider.
 
-## Renderingshændelser
+## Renderingshændelser [#rendering-events]
 
 | Hændelse | Signatur | Udløses i det aktuelle spilbuild |
 | --- | --- | --- |
@@ -79,7 +79,7 @@ Når en spillers collider eller en collider i en prop berører din collider, sen
 
 Renderingshændelser kører én gang pr. kamera, og flere kameraer kan rendere samme billede (spejle og det bærbare kamera). Hold derfor beregningerne i disse hændelsesmetoder på et minimum.
 
-## Animations-, lyd- og transformhændelser
+## Animations-, lyd- og transformhændelser [#animation-audio-and-transform-events]
 
 | Hændelse | Signatur | Udløses i det aktuelle spilbuild |
 | --- | --- | --- |
@@ -89,11 +89,11 @@ Renderingshændelser kører én gang pr. kamera, og flere kameraer kan rendere s
 | `OnTransformChildrenChanged` | `void OnTransformChildrenChanged()` | Aldrig. |
 | `OnTransformParentChanged` | `void OnTransformParentChanged()` | Aldrig. |
 
-## Musehændelser
+## Musehændelser [#mouse-events]
 
 `OnMouseEnter`, `OnMouseOver`, `OnMouseExit`, `OnMouseDown`, `OnMouseUp`, `OnMouseUpAsButton` og `OnMouseDrag` kan kompileres, men udløses aldrig, uanset indholdstype, hverken på desktop eller i VR. Brug en `Button` i brugerfladen eller en CVR Interactable, der kalder en af dine metoder (se [Kald til scripts fra Unity-hændelser](unity-events-rewiring.md)), eller læs `CVRInput` og udfør selv et raycast (se [Vejledning i propscripts](prop-scripting.md#raycasting-from-a-prop)) for at reagere på klik.
 
-## Spillerhændelser
+## Spillerhændelser [#player-events]
 
 | Hændelse | Signatur | Tidspunkt |
 | --- | --- | --- |
@@ -109,7 +109,7 @@ Renderingshændelser kører én gang pr. kamera, og flere kameraer kan rendere s
 
 De første tre hændelser når alle aktiverede scripts, der definerer dem. Trigger- og kollisionshændelser når kun scriptet på det GameObject, der blev berørt, og angiver ikke, hvilken af objektets collidere der blev berørt. Placér hver zone på sit eget GameObject, hvis du skal kunne skelne mellem dem. Den `Player`, du modtager, kan tilhøre en spiller, der allerede har forladt instansen, når du bruger den. Start derfor hændelsesmetoden med `if (player == null) return;`.
 
-## Prophændelser
+## Prophændelser [#prop-events]
 
 | Hændelse | Signatur | Tidspunkt |
 | --- | --- | --- |
@@ -162,14 +162,14 @@ public partial class TriggerZone : WasmBehaviour
 }
 ```
 
-## Portalhændelser
+## Portalhændelser [#portal-events]
 
 | Hændelse | Signatur | Tidspunkt |
 | --- | --- | --- |
 | `OnPortalCreated` | `void OnPortalCreated(Portal portal)` | På alle klienter, når en portal dukker op i instansen. |
 | `OnPortalDestroyed` | `void OnPortalDestroyed(Portal portal)` | På alle klienter, når en portal lukkes. |
 
-## Instansejer og netværksbeskeder
+## Instansejer og netværksbeskeder [#instance-owner-and-network-messages]
 
 | Hændelse | Signatur | Tidspunkt |
 | --- | --- | --- |
@@ -208,7 +208,7 @@ public partial class NetListener : WasmBehaviour
 
 Delegaten kaldes for hver besked, dit indhold modtager, uanset om det script, der abonnerer, er aktiveret. [Netværk](networking.md) gennemgår afsendelse, begrænsninger og spillere, der kommer senere.
 
-## Hændelse ved ændring af verdenstilladelser
+## Hændelse ved ændring af verdenstilladelser [#world-permissions-event]
 
 | Hændelse | Signatur | Tidspunkt |
 | --- | --- | --- |
@@ -235,11 +235,11 @@ public partial class PermissionsWatcher : WasmBehaviour
 }
 ```
 
-## Hændelser, der aldrig kører
+## Hændelser, der aldrig kører [#events-that-never-run]
 
 `OnServerInitialized()`, `OnConnectedToServer()`, `OnGUI()`, `OnApplicationQuit()`, `OnApplicationFocus(bool)` og `OnApplicationPause(bool)` er tomme metoder på `WasmBehaviour`, så det har ingen effekt at definere dem. Editorcallbacks som `OnValidate`, `Reset` og `OnDrawGizmos` kører på komponenten i Unity-editoren, hvor dit script er en almindelig komponent, men aldrig i spillet.
 
-## Kørselsrækkefølge
+## Kørselsrækkefølge [#execution-order]
 
 `[DefaultExecutionOrder]` kan kompileres, men har ingen effekt i det aktuelle CCK. Under build får alle scripts samme kørselsrækkefølge, så du kan ikke regne med en bestemt rækkefølge for dine scripts inden for en enkelt hændelse. Det gælder hændelserne pr. billede, `Post`-hændelserne, `OnInputReady`, `OnInstanceOwnerChange` og de spiller-, prop- og portalhændelser, der når alle scripts. Det gælder også `Awake`, `OnEnable`, `Start`, `OnDisable`, `OnDestroy` samt trigger- og kollisionshændelser, som Unity kalder for hvert objekt. Der er heller ingen fast kørselsrækkefølge mellem dine scripts og spillets egne systemer eller andet indhold. Hvis ét script skal køre før et andet, så lad det første kalde det andet, eller udfør anden del i en `Post`-hændelse, som kører, når alle scripts er færdige med den tilsvarende fase. I dette eksempel til en verden eller en prop kalder styrescriptet selv de scripts, det styrer:
 
@@ -283,10 +283,10 @@ public partial class Follower : WasmBehaviour
 
 Hvis et script udløser en undtagelse i en af de fælles hændelser og ikke håndterer den, går de scripts, der endnu ikke har kørt, glip af hændelsen i det pågældende billede (se [Kørsel af scripts](architecture.md#when-your-script-throws)).
 
-## Kald til dine metoder fra Unity-hændelser
+## Kald til dine metoder fra Unity-hændelser [#calling-your-methods-from-unity-events]
 
 I en verden eller på en prop kan en `Button`, `Toggle` eller `Slider` i brugerfladen eller en CVR Interactable kalde en metode på dit script, når du opretter tilknytningen i Inspector. Metoden skal være `public`, have `[ExternallyVisible]` og tage enten nul argumenter eller ét argument af typen `int`, `float`, `string`, `bool` eller `UnityEngine.Object`. Animationshændelser kan ikke kalde metoden direkte. [Kald til scripts fra Unity-hændelser](unity-events-rewiring.md) forklarer opsætningen, og hvad du skal kontrollere, hvis kaldet ingen effekt har.
 
-## Relaterede sider
+## Relaterede sider [#related]
 
 [Kørselsforløb](runtime-lifecycle.md) angiver rækkefølgen af hændelserne fra indlæsning til fjernelse, [Scripts' adgang til indhold](permissions.md) forklarer, hvorfor et kald i en hændelsesmetode kan udløse en undtagelse, og [Ydeevne](performance.md) hjælper med at begrænse ressourceforbruget i hændelser pr. billede.

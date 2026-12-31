@@ -13,7 +13,7 @@ CVR Attachment прикрепляет игровой объект к кости 
 
 Точки крепления могут находиться на собственном аватаре, на предмете или в мире. Игра удаляет точки крепления с аватаров других игроков на локальном клиенте, поэтому прикрепить к ним объект нельзя. Прикреплённый объект следует за целью в конце кадра, после обратной кинематики и анимации, поэтому его положение соответствует итоговой позе.
 
-## Поля
+## Поля [#fields]
 
 | Поле | Тип | Описание |
 |-------|------|-------------|
@@ -41,7 +41,7 @@ CVR Attachment прикрепляет игровой объект к кости 
 
 Допустимые кости `BoneType`: `Hips`, `Spine`, `Chest`, `UpperChest`, `Neck`, `Head`, `LeftUpperLeg`, `LeftLowerLeg`, `LeftFoot`, `RightUpperLeg`, `RightLowerLeg`, `RightFoot`, `LeftShoulder`, `LeftArm`, `LeftForearm`, `LeftHand`, `RightShoulder`, `RightArm`, `RightForearm`, `RightHand` и `Root` (Transform корневого объекта аватара).
 
-## Прикрепление и открепление
+## Прикрепление и открепление [#attaching-and-releasing]
 
 Вызывайте `Attach()` и `DeAttach()` из Unity Event (действие Method Call компонента [CVR Interactable](cvr-interactable) или кнопка интерфейса) либо из событий анимации с именами функций `Attach` и `DeAttach` в клипе, который воспроизводит Animator на том же игровом объекте. Метод `Attach()` ищет цель при следующем обновлении. Если ни одна цель не находится в пределах заданного расстояния, ничего не происходит.
 
@@ -53,6 +53,6 @@ CVR Attachment прикрепляет игровой объект к кости 
 
 При загрузке контента в On Attach и On DeAttach сохраняются только разрешённые игрой вызовы (см. [Разрешённые компоненты](/cck/allowed-components)).
 
-## См. также
+## См. также [#related]
 
 См. [CVR Pickup Object](cvr-pickup-object), [CVR Avatar](cvr-avatar) и [CVR Snapping Point](cvr-snapping-point).

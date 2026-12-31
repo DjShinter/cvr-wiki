@@ -8,7 +8,7 @@ sourceHash: "9c23dab2c3fb"
 
 Een WASM-script is een C#-klasse die erft van `WasmBehaviour` en als component op een object in een wereld, prop of avatar staat. Het schrijven ervan lijkt op dat van een Unity-`MonoBehaviour`, met enkele aanvullende regels omdat de CCK het script compileert tot een module in een sandbox. Deze pagina behandelt die regels en de manieren waarop scripts kunnen samenwerken.
 
-## Aanmaken van een scriptcomponent
+## Aanmaken van een scriptcomponent [#create-a-behaviour]
 
 Kies in het Project-venster Create > CVR Wasm Behavior (C#). Unity maakt `NewWasmBehavior.cs` aan op basis van het volgende sjabloon en geeft de klasse de naam van het bestand:
 
@@ -34,7 +34,7 @@ public partial class NewWasmBehavior : WasmBehaviour
 
 Voeg het script als component toe aan een willekeurig object in de content en bouw de content. De CCK vindt alle scriptcomponenten in de content automatisch, ook die op inactieve objecten. Verdere configuratie is dus overbodig. De CCK Wasm Project Descriptor is optioneel en bevat alleen buildinstellingen (zie [Buildproces](build-pipeline.md#project-descriptor)).
 
-## Regels voor scriptklassen
+## Regels voor scriptklassen [#rules-for-script-classes]
 
 | Regel | Gevolg bij afwijking |
 | --- | --- |
@@ -48,7 +48,7 @@ Voeg het script als component toe aan een willekeurig object in de content en bo
 
 Abstracte basisklassen zijn toegestaan zolang de klassen op de objecten zelf niet abstract zijn. Een naamruimte die voor het hele bestand geldt, wordt ook ondersteund.
 
-## Samenwerking tussen scripts
+## Samenwerking tussen scripts [#how-scripts-work-together]
 
 Alle scripts binnen dezelfde content draaien in dezelfde module en werken dus net als Unity-scripts samen. Een veld met een eigen scripttype verschijnt in de Inspector en verwijst in het spel naar het andere scriptobject. Met `GetComponent<T>()`, `GetComponentInChildren<T>()`, `GetComponentInParent<T>()` en hun meervoudsvarianten zijn scripts binnen dezelfde content op klasse te vinden. Alle scripts van de content delen de `static` velden. Een methodeaanroep naar een ander script is een gewone C#-aanroep zonder extra kosten.
 
@@ -96,7 +96,7 @@ public partial class Target : WasmBehaviour
 
 Met `[ExternallyVisible]` kan een UI-knop of CVR Interactable de methode `Hit` aanroepen (zie [Omleiding van UnityEvent-aanroepen](unity-events-rewiring.md)). Scripts van andere content zijn onbereikbaar. Een prop kan bijvoorbeeld geen wereldscript vinden of aanroepen. Verstuur met [Netwerkcommunicatie](networking.md) een bericht om de kopieën van de content op andere clients te bereiken.
 
-## Scripts toevoegen tijdens het uitvoeren
+## Scripts toevoegen tijdens het uitvoeren [#adding-scripts-at-run-time]
 
 `AddComponent<T>()` met een eigen scriptklasse compileert en werkt in de testmodus van de CCK in de editor, maar leidt in de huidige spelbuild bij wereld- en propscripts tot een uitzondering. Plaats het script in Unity op het object en schakel de component uit. Stel de velden vanuit code in en zet de component aan met `enabled = true`. Op dat moment wordt `OnEnable` uitgevoerd, gevolgd door `Start` vóór de eerstvolgende `Update`. Deze twee scripts werken in werelden en props:
 
@@ -136,7 +136,7 @@ public partial class Spinner : WasmBehaviour
 
 Unity-componenten zoals een `Light` toevoegen kan alleen in werelden (zie [API-elementen uitsluitend voor wereldscripts](architecture.md#what-only-world-scripts-can-call)). Avatarscripts kunnen in de huidige spelbuild helemaal geen componenten toevoegen.
 
-## Preprocessorsymbolen
+## Preprocessorsymbolen [#compile-defines]
 
 Het buildproces definieert precies één symbool voor het contenttype, zodat code die daarvoor niet van toepassing is buiten beschouwing kan blijven:
 
@@ -178,7 +178,7 @@ public partial class Lamp : WasmBehaviour
 }
 ```
 
-## Niet-beschikbare functies
+## Niet-beschikbare functies [#what-is-not-available]
 
 | Niet beschikbaar | Alternatief |
 | --- | --- |
@@ -192,10 +192,10 @@ public partial class Lamp : WasmBehaviour
 | Scripts op prefab-assets buiten de scène | Plaats het object in de scène of prop, zo nodig inactief, en kopieer het met `Instantiate` (alleen in werelden). |
 | Velden van een script animeren met een `Animator` | Stel de waarden in vanuit code of lees Animator-parameters uit. |
 
-## Controle vóór de build
+## Controle vóór de build [#before-you-build]
 
 Controleer of elke klasse op een object erft van `WasmBehaviour` en als `partial` is gedeclareerd, of aanroepen die alleen in werelden werken in gedeelde scripts achter `#if CVR_SCRIPTING_CONTEXT_WORLD` staan en of elke methode die een knop aanroept het attribuut `[ExternallyVisible]` heeft. De [Scriptvalidator](validator.mdx) toetst een script aan deze regels voordat de build in Unity begint.
 
-## Verwante onderwerpen
+## Verwante onderwerpen [#related]
 
 [Gebeurtenissen](events.md) bevat alle gebeurtenissen met hun signatuur, [Serialisatie](serialization.md) vermeldt welke velden in het spel terechtkomen, [Toegang tot objecten vanuit scripts](permissions.md) verklaart waarom een aanroep kan worden geweigerd en [Buildproces](build-pipeline.md) beschrijft wat er tijdens een build gebeurt.

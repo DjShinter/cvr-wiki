@@ -8,7 +8,7 @@ sourceHash: "a2be016b7f87"
 
 Kapag nag-build ng world, prop o avatar, kino-compile ng CCK ang lahat ng script nito sa iisang WebAssembly module, at pinapatakbo ng laro ang module na iyon sa sandbox kasama ng content. Inilalarawan sa pahinang ito kung ano ang pinagsasaluhan at naa-access ng mga script, kung bakit bahagyang naiiba ang pag-andar ng mga reference sa object kumpara sa karaniwang Unity, kung gaano katagal puwedeng tumakbo ang isang tawag, at kung ano ang ginagawa ng laro kapag nag-throw ng exception ang code.
 
-## Isang module bawat content
+## Isang module bawat content [#one-module-per-content]
 
 Ang bawat naka-load na kopya ng world, prop o avatar ay may sariling tumatakbong kopya ng module nito.
 
@@ -24,7 +24,7 @@ Ang content filter na Scripts ng manlalaro ang nagtatakda kung tatakbo ang mga s
 
 Dahil pinapatakbo ng bawat client ang sariling kopya, isang beses tumatakbo ang `Start` sa bawat client, magkakaiba ang mga random na numero sa mga client, at sa client lamang na nagpatakbo ng code nagbabago ang field na binago nito. Tukuyin kung aling client ang may awtoridad (tingnan ang [Lifecycle ng runtime](runtime-lifecycle.md#who-runs-your-code)) at gamitin ang [Networking](networking.md) upang ipaalam sa iba ang mga pagbabago.
 
-## Mga naa-access ng script
+## Mga naa-access ng script [#what-a-script-can-reach]
 
 Tatlong tuntunin ang nagtatakda kung gagana ang isang tawag.
 
@@ -34,7 +34,7 @@ Ang tuntunin sa ownership ang nagtatakda kung aling mga object ang puwedeng bagu
 
 May natatanging kondisyon para sa mga avatar script sa kasalukuyang build ng laro. Nagti-throw ng exception ang bawat member na nagsusuri ng ownership, na halos lahat ng member ng Unity. Tingnan ang [Mga script ng avatar](permissions.md#avatar-scripts).
 
-### Mga tawag na para lamang sa world script
+### Mga tawag na para lamang sa world script [#what-only-world-scripts-can-call]
 
 | Kategorya | Mga member |
 | --- | --- |
@@ -48,7 +48,7 @@ Nagti-throw ng exception ang pagdagdag ng isa sa mga sariling script gamit ang `
 
 Nagbabalik ng default na value gaya ng `0`, `false`, zero vector o `null` ang tawag na para lamang sa world kapag ginawa sa prop o avatar. Kung nagbabalik ito ng object, reference sa object ang matatanggap na hindi `null` pero walang kapaki-pakinabang na tinutukoy, at nabibigo ang unang tawag dito o may epekto sa maling object. Gamitin ang `#if CVR_SCRIPTING_CONTEXT_WORLD` upang hindi maisama ang mga ganitong tawag sa build ng prop at avatar (tingnan ang [Paggawa ng WASM script](authoring.md#compile-defines)) sa halip na suriin ang resulta.
 
-## Mga handle bilang reference sa object
+## Mga handle bilang reference sa object [#object-references-are-handles]
 
 Ang `GameObject`, `Transform`, `Player` o ibang object ng laro sa script ay isang maliit na handle na hinahanap ng laro sa bawat tawag. Tatlo ang epekto nito.
 
@@ -90,13 +90,13 @@ public partial class LastPresser : WasmBehaviour
 }
 ```
 
-## Iisang thread at isang tawag sa bawat pagkakataon
+## Iisang thread at isang tawag sa bawat pagkakataon [#one-thread-one-call-at-a-time]
 
 Tinatawag ng laro ang module mula sa main thread ng Unity, paisa-isa ang tawag, at walang sariling thread ang module. Hindi kailanman kailangan ang lock, pero hindi rin puwedeng maghintay sa loob ng isang tawag. Hindi umiiral ang `StartCoroutine`, `Invoke` at `InvokeRepeating` at hindi nako-compile ang mga ito. Wala ring magpapatuloy kalaunan sa isang `async` na method na kailangang maghintay sa `await`, dahil pinapatakbo lamang ng laro ang module kapag nagpapadala ito ng event. Sa halip, hatiin ang gawain sa ilang frame mula sa `Update` gamit ang mga sariling timer.
 
 Sinusuri ng bawat naka-bind na tawag kung tumatakbo ito sa main thread at nagti-throw ng `InvalidOperationException` na may mensaheng `<member> must be called from the main thread.` kung hindi. Hindi ito makikita mula sa karaniwang code ng event.
 
-## Budget sa oras
+## Budget sa oras [#the-time-budget]
 
 May limitasyon sa oras ang bawat tawag sa module, gaya ng isang `Update` para sa lahat ng script o isang trigger event. Nakabatay ang limitasyon sa budget na nadaragdagan habang lumilipas ang oras.
 
@@ -111,7 +111,7 @@ Kaya sa average, 20 % ng aktuwal na oras ang magagamit ng world script at 5 % ng
 
 Kapag lumampas sa limitasyon ang isang tawag, agad itong pinatitigil ng laro. Wala nang tatakbo pagkatapos ng puntong iyon: walang `catch`, walang `finally`, at malalaktawan ang mga script na hindi pa natatawag sa tawag na iyon. Nagre-record ang laro ng `TrapException` sa log at patuloy na nagpapadala ng mga event, pero hindi na nakakabawi ang module na pinatigil sa gitna ng code. Agad na nabibigo ang bawat kasunod na tawag sa content na iyon na may panibagong `TrapException`, kaya wala nang tatakbong script nito hanggang i-load muli ang content. Ituring ang limitasyon bilang mahigpit na hangganan na may mas malaking epekto kaysa paglaktaw lamang sa isang frame. Kung umabot sa limitasyon habang ginagawa ng laro ang mga script at inilalapat ang mga value mula sa Inspector, tumitigil din ang laro sa pagpapadala ng mga event (tingnan sa ibaba).
 
-## Mga exception mula sa script
+## Mga exception mula sa script [#when-your-script-throws]
 
 Depende sa pinagmulan ng exception kung ano ang mangyayari kapag hindi ito na-catch.
 
@@ -152,10 +152,10 @@ public partial class SafeCall : WasmBehaviour
 
 Upang sadyang patigilin ang module, tawagin ang `CVR.CVRUtils.CrashVM()`. Nire-record ng laro sa log ang `Purposely crashing the WasmVM.` at wala nang ipinapadalang event sa content na iyon. Sa module lamang umiiral ang class at wala ito sa Unity Editor, kaya ilagay ang tawag sa loob ng `#if CVR_SCRIPTING_ENVIRONMENT`.
 
-## Naka-disable na reflection
+## Naka-disable na reflection [#reflection-is-off]
 
 Binu-build ng CCK ang module nang inaalis ang metadata para sa reflection upang manatiling maliit ito. Hindi gumagana ang code na naghahanap ng type o member ayon sa pangalan sa runtime, gaya ng `Type.GetType`, `GetMethod` o `Activator.CreateInstance`. Gumamit sa halip ng `switch` o table ng mga delegate, o i-enable ang Enable Reflection sa project descriptor at tanggapin ang mas malaking module (tingnan ang [Build pipeline ng WASM](build-pipeline.md#project-descriptor)).
 
-## Mga kaugnay na pahina
+## Mga kaugnay na pahina [#related]
 
 Inilalarawan sa [Lifecycle ng runtime](runtime-lifecycle.md) kung kailan tumatakbo ang bawat bahagi ng script, nasa [Mga Pahintulot at Pagkontrol sa Access](permissions.md) ang tuntunin sa ownership, nasa [Mga Event](events.md) ang bawat event na puwedeng matanggap, at nasa [Mga limitasyon](limits.md) ang mga bilang para sa oras, storage at networking.

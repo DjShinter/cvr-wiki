@@ -13,7 +13,7 @@ sourceHash: "6002fd0e5afc"
 
 触发器仅在佩戴该 avatar 的玩家自己的客户端上运行，其他玩家客户端中的该 avatar 副本不带此组件。触发器修改参数的效果与在 Advanced Avatar Settings 菜单中修改相同：菜单会随之更新，其他玩家也会通过正常的参数同步看到变化。道具和世界可使用 [CVR Spawnable Trigger](cvr-spawnable-trigger) 或 [CVR Interactable](cvr-interactable)。
 
-## 指针检测方式
+## 指针检测方式 [#how-it-detects-pointers]
 
 触发器不依赖 Unity 物理系统。如果 GameObject 上有碰撞体，触发区域会采用第一个碰撞体的形状。Box Collider、Sphere Collider 和 Capsule Collider 保持原有形状，其他碰撞体则转换为包围其边界的胶囊形区域。随后游戏会禁用该碰撞体，除非同一 GameObject 上的 CVR Pickup Object、CVR Interactable、Physics Influencer 或 CVR Movement Parent 需要使用它。没有碰撞体时，触发区域是由 `areaOffset` 和 `areaSize` 确定的盒形区域。无论采用哪种形状，区域都会跟随所属骨骼或 GameObject 移动。
 
@@ -21,7 +21,7 @@ sourceHash: "6002fd0e5afc"
 
 在高级模式下，如果 Allowed Pointers 中有条目，就按具体指针筛选，否则通过 Allowed Types 按指针的 `type` 筛选，不区分大小写。两个列表均仅前 16 项有效。简单模式不进行筛选，任何指针都能触发，包括游戏为每个 avatar 添加的指针。有关这些指针、单个 avatar 的 256 个指针和触发器数量限制，以及 2026r181 中此系统取代 Unity 碰撞体后失效的配置方式，参见 [CVR Pointer](/cck/components/cvr-pointer)。
 
-## 字段
+## 字段 [#fields]
 
 | 名称 | 类型 | 默认值 | 说明 |
 |------|------|---------|-------------|
@@ -41,7 +41,7 @@ sourceHash: "6002fd0e5afc"
 
 在简单模式下，指针离开时不会执行任何操作，所以参数会保持 `settingValue`，直到被其他操作修改。若要让参数仅在接触区域时处于开启状态，启用 `useAdvancedTrigger`，为同一个参数添加进入任务（`Override`，值为 1）和离开任务（`Override`，值为 0）。
 
-## 进入和离开任务
+## 进入和离开任务 [#enter-and-exit-tasks]
 
 | 字段 | 默认值 | 说明 |
 |-------|---------|-------------|
@@ -53,7 +53,7 @@ sourceHash: "6002fd0e5afc"
 
 如果指针未达到规定的停留时间就离开，进入任务会取消。达到停留时间后，即使指针已经离开，任务仍会在延迟结束时执行。如果任务仍在等待时又有指针进入，该任务会重新开始倒计时，不会另行排队执行一次。
 
-## 停留任务
+## 停留任务 [#stay-tasks]
 
 | 字段 | 默认值 | 说明 |
 |-------|---------|-------------|
@@ -65,6 +65,6 @@ sourceHash: "6002fd0e5afc"
 `Add` 和 `Subtract` 停留任务的每秒变化量取自 `minValue`，与 `maxValue` 无关。
 :::
 
-## 相关组件
+## 相关组件 [#related]
 
 参见 [CVR Pointer](cvr-pointer)、[CVR Toggle State Trigger](cvr-toggle-state-trigger) 和 [CVR Spawnable Trigger](cvr-spawnable-trigger)。

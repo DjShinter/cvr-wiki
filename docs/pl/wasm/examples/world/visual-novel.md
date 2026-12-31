@@ -8,7 +8,7 @@ sourceHash: "31eecae3d807"
 
 Ten niewielki silnik rozgałęzionych dialogów nadaje się do tworzenia visual novel lub storyboardów w świecie. Historię edytuje się w panelu Inspector jako tablicę struktur `DialogNode`. Każdy węzeł zawiera nazwę mówiącej postaci, tekst kwestii, domyślny następny węzeł oraz dwa ciągi znaków z treścią opcji i indeksami węzłów, do których prowadzą. Skrypt pokazuje tekst znak po znaku, a potem wyświetla przycisk przejścia dalej lub panel z dwiema opcjami, zależnie od tego, czy bieżący węzeł przewiduje wybór. Wszystko odbywa się lokalnie na scenie, bez zapisywania danych i komunikacji sieciowej, więc każdy gracz czyta historię we własnym tempie. Skrypt jest przeznaczony do świata, ale nie korzysta z funkcji dostępnych wyłącznie w światach, więc działa również w propie.
 
-## Konfiguracja sceny
+## Konfiguracja sceny [#scene-setup]
 
 Utwórz w świecie obiekt z komponentem Canvas, zawierający poniższe elementy.
 
@@ -21,7 +21,7 @@ Utwórz w świecie obiekt z komponentem Canvas, zawierający poniższe elementy.
 
 Ustaw wywołania na listach On Click () przycisków, następnie dodaj komponent `VisualNovel` do obiektu GameObject w świecie, przeciągnij etykiety i panele do odpowiednich pól i ułóż historię w tablicy `Nodes`. W każdym wpisie uzupełnij `speaker` i `text` oraz `nextDefault`, jeśli dialog ma przebiegać liniowo, albo `choiceA` / `choiceAGoto` / `choiceB` / `choiceBGoto` w przypadku rozgałęzienia.
 
-## Struktura dialogu
+## Struktura dialogu [#shape]
 
 ```csharp
 [Serializable]
@@ -48,7 +48,7 @@ Przykładowe węzły z wartościami, które można wpisać w panelu Inspector w 
 ...
 ```
 
-## Najważniejsze fragmenty kodu
+## Najważniejsze fragmenty kodu [#code-highlights]
 
 ```csharp
 void Update()
@@ -68,7 +68,7 @@ CCK generuje kod zapisujący wartości pól struktury `DialogNode` z panelu Insp
 
 Plik można też pobrać bezpośrednio z [/assets/examples/world/VisualNovel.cs](/assets/examples/world/VisualNovel.cs).
 
-## Wskazówki i częste błędy
+## Wskazówki i częste błędy [#tips-and-common-mistakes]
 
 Przechowuj cały dialog w panelu Inspector w jednej tablicy `DialogNode[]`. Skrypt nie musi wtedy analizować danych podczas działania ani odczytywać pliku dla każdego węzła. Wczytywanie dialogu z `FileStorage` podczas działania wymagałoby zgody gracza i odczytu pliku przy każdym węźle, mimo że dialog jest zasobem statycznym.
 
@@ -78,15 +78,15 @@ Aby podczas testowania wybrać początkowy węzeł w panelu Inspector, zadeklaru
 
 Jeżeli przebieg dialogu zależy od użytkownika, nie używaj `Player.GetUsername()` do ustalania jego tożsamości, ponieważ nazwa użytkownika może się zmienić. Do zapisu postępu poszczególnych użytkowników użyj `Player.GetUserId()` (wymaga uprawnienia `AccessUserIdentity`) lub po prostu `FileStorage`, które już przechowuje dane osobno dla każdego użytkownika.
 
-## Testowanie
+## Testowanie [#test-it]
 
 Użyj Build & Test w narzędziu budowania CCK. Tekst pierwszego węzła pojawia się znak po znaku. Naciśnij przycisk przejścia dalej raz, aby od razu wyświetlić całą kwestię, i jeszcze raz, aby przejść do następnej. W węźle z wyborem pojawiają się oba przyciski opcji i każdy prowadzi do przypisanego mu węzła. Jeśli przycisk niczego nie zmienia, sprawdź, czy jego indeks docelowy mieści się w zakresie tablicy.
 
-## Walidator
+## Walidator [#validator]
 
 Wklej zawartość pliku `VisualNovel.cs` do [walidatora](../../validator.mdx) i wybierz kontekst **World**. Skrypt nie definiuje funkcji obsługi zdarzeń gry, ponieważ cały dialog przebiega lokalnie.
 
-## Rozszerzenia
+## Rozszerzenia [#extending-it]
 
 | Rozszerzenie | Sposób realizacji |
 | --- | --- |
@@ -96,7 +96,7 @@ Wklej zawartość pliku `VisualNovel.cs` do [walidatora](../../validator.mdx) i 
 | Rozgałęzienia zależne od flag | Dodaj do stanu tablicę `bool[] flags` i uzależnij przejścia `goto` w `TakeChoice` od wartości flag. |
 | Formatowanie tekstu | TMP obsługuje znaczniki wewnątrz tekstu, więc umieść `<color>` / `<b>` w treści węzła, aby sformatować poszczególne słowa. |
 
-## Pełny kod źródłowy
+## Pełny kod źródłowy [#full-source]
 
 ```csharp
 using System;
@@ -213,6 +213,6 @@ public partial class VisualNovel : WasmBehaviour
 }
 ```
 
-## Powiązane strony
+## Powiązane strony [#related]
 
 Strona [Przechowywanie plików](../../file-storage.md) przyda się przy dodawaniu zapisu postępu, a strona [Zdarzenia](../../events.md) zawiera wykaz zdarzeń, z których można korzystać zamiast korutyn.

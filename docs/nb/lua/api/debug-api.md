@@ -14,13 +14,13 @@ Definer en global `OnDrawRuntimeGizmos()`-funksjon på øverste nivå i skriptet
 
 Kall til en tegnemetode andre steder, for eksempel i `Update`, utløser feilen `Invalid attempt to use RuntimeGizmos outside of the designated gizmos callback context.` og stopper skriptet.
 
-## DebugAPI
+## DebugAPI [#debugapi]
 
 | Egenskap | Beskrivelse |
 | --- | --- |
 | `RuntimeGizmos` | Objektet som tegner gizmoer, beskrevet nedenfor. |
 
-## RuntimeGizmos
+## RuntimeGizmos [#runtimegizmos]
 
 ### Egenskaper [#properties]
 

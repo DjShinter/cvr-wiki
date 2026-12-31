@@ -8,7 +8,7 @@ sourceHash: "cafdcfa439c0"
 
 С этих шести фрагментов кода на UdonSharp обычно знакомятся со скриптами для миров VRChat. Для каждого примера рядом с оригиналом приведена версия для CVR WASM и пояснение к изменениям.
 
-## 1. Вращение куба
+## 1. Вращение куба [#1-spinning-cube]
 
 Куб вращается вокруг оси Y со скоростью 90°/с. Этот пример перенести проще всего, поскольку меняется только базовый класс. Исходный код на UdonSharp:
 
@@ -44,7 +44,7 @@ public partial class SpinningCube : WasmBehaviour
 
 Исходный код: [`examples/ports/Snippets/SpinningCube.cs`](/assets/examples/ports/Snippets/SpinningCube.cs).
 
-## 2. Настройки игрока
+## 2. Настройки игрока [#2-player-settings]
 
 Теперь этот пример можно перенести почти напрямую. Скрипты миров VRChat настраивают движение игрока методами `SetJumpImpulse`, `SetWalkSpeed`, `SetRunSpeed` и `SetGravityStrength` у `VRCPlayerApi`. В CVR контроллер локального игрока доступен через `LocalPlayer.CharacterController` и предоставляет методы `SetJumpImpulse`, `SetMaxWalkSpeed` и `SetOverrideGravity`. Отдельного метода для задания скорости бега нет. Кроме того, порт сбрасывает настройки контроллера в `OnDestroy`. Для сравнения, вызовы в UdonSharp:
 
@@ -74,7 +74,7 @@ void Start()
 
 Исходный код: [`examples/ports/Snippets/PlayerSettings.cs`](/assets/examples/ports/Snippets/PlayerSettings.cs).
 
-## 3. Взаимодействие с объектом
+## 3. Взаимодействие с объектом [#3-interact]
 
 При нажатии на игровой объект скрипт его отключает. Реализация на UdonSharp:
 
@@ -102,7 +102,7 @@ public partial class ClickMe : WasmBehaviour
 
 Исходный код: [`examples/ports/Snippets/ClickMe.cs`](/assets/examples/ports/Snippets/ClickMe.cs).
 
-## 4. Телепортация игрока
+## 4. Телепортация игрока [#4-teleport-player]
 
 При нажатии локальный игрок телепортируется в точку, заданную компонентом Transform. В UdonSharp:
 
@@ -137,7 +137,7 @@ public void OnInteracted()
 
 Исходный код: [`examples/ports/Snippets/TeleportPlayer.cs`](/assets/examples/ports/Snippets/TeleportPlayer.cs).
 
-## 5. Получение списка игроков
+## 5. Получение списка игроков [#5-get-players]
 
 Скрипт выводит список всех игроков в экземпляре мира. В UdonSharp:
 
@@ -175,7 +175,7 @@ for (int i = 0; i < players.Length; i++)
 
 Исходный код: [`examples/ports/Snippets/GetPlayersExample.cs`](/assets/examples/ports/Snippets/GetPlayersExample.cs).
 
-## 6. Обмен данными между компонентами
+## 6. Обмен данными между компонентами [#6-cross-behaviour-communication]
 
 Пример на Udon показывает четыре приёма: чтение поля другого компонента, вызов его метода, рассылку всем игрокам и отправку сообщения владельцу (в CVR это игрок, которого скрипт выбирает для управления общим состоянием). Первые две операции в WASM выполняются обычным кодом C#, сетевые сообщения по-прежнему отправляются явно.
 
@@ -192,6 +192,6 @@ for (int i = 0; i < players.Length; i++)
 
 Исходный код: [`examples/ports/Snippets/CommsExample.cs`](/assets/examples/ports/Snippets/CommsExample.cs).
 
-## Проверка примеров
+## Проверка примеров [#testing-the-snippets]
 
 Все примеры представляют собой скрипты для мира. Добавьте скрипт на игровой объект в тестовом мире, настройте нужный ему `CVR Interactable` или поля и выберите Build & Test в окне сборки CCK. Эффект вращения куба, настройки игрока, взаимодействия и телепортации виден сразу, а пример получения списка игроков выводит имена в журнал игры (см. [Журналы игры](/logs/)). Сетевую часть примера обмена данными между компонентами можно проверить только со вторым клиентом в том же экземпляре мира, поэтому для него загрузите мир.

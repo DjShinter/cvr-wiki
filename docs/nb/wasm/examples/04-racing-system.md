@@ -8,7 +8,7 @@ sourceHash: "27b7f819629b"
 
 Dette eksemplet viser et rundeløp i en verden, med to skript som samarbeider. En `Checkpoint` på hvert kontrollpunkts triggervolum melder fra når den lokale spilleren passerer, mens én felles `RaceController` kontrollerer rekkefølgen, teller runder, tar tiden og oppdaterer en HUD med TextMeshPro. Eksemplet viser hvordan skript kan registrere spillere i et triggervolum og kalle metoder i andre skript.
 
-## Sceneoppsett
+## Sceneoppsett [#scene-setup]
 
 1. Opprett et GameObject med navnet `Race` i verdenen, og legg til `RaceController`.
 2. Opprett ett underordnet GameObject per kontrollpunkt, for eksempel `Checkpoint_Start`, `Checkpoint_1`, `Checkpoint_2`. Legg til en `BoxCollider` (eller en annen collider) med Is Trigger avkrysset på hvert objekt, og tilpass størrelsen slik at spilleren passerer gjennom den. Legg også til komponenten `Checkpoint`. Collideren og `Checkpoint` må ligge på samme GameObject.
@@ -16,7 +16,7 @@ Dette eksemplet viser et rundeløp i en verden, med to skript som samarbeider. E
 4. Legg til et `Canvas` i verdenskoordinater nær banen, med `TextMeshProUGUI`-tekstfelt for rundenummer, tid og beste rundetid, samt en valgfri statuslinje. Dra dem inn i `Lap Label`, `Time Label`, `Best Label` og `Status Label` på `RaceController`.
 5. Dra kontrollpunktkomponentene inn i `Ordered Checkpoints` i løpsrekkefølge, med start- og målstreken først, og angi `Total Laps` (standardverdien er `3`).
 
-## Checkpoint
+## Checkpoint [#checkpoint]
 
 Skriptet er beregnet på verdener.
 
@@ -46,7 +46,7 @@ Spillernes collidere utløser aldri Unitys `OnTriggerEnter(Collider)` i et WASM-
 
 `raceController.ReportCheckpoint(index)` er et vanlig C#-kall. Alle skriptene i én verden kompileres til samme modul, så de kan ha referanser til hverandre i felt og kalle hverandres metoder direkte.
 
-## RaceController
+## RaceController [#racecontroller]
 
 Skriptet er beregnet på verdener.
 
@@ -221,7 +221,7 @@ Du kan også laste ned begge skriptene fra [/assets/examples/04_Checkpoint.cs](/
 
 `Update` skriver bare til tidsfeltet når hundredelene som vises, endrer seg. Det begrenser antallet tekstoppdateringer.
 
-## Løpets tilstandsmaskin
+## Løpets tilstandsmaskin [#the-state-machine]
 
 ```mermaid
 stateDiagram-v2
@@ -243,21 +243,21 @@ stateDiagram-v2
 
 Når spilleren passerer et kontrollpunkt i feil rekkefølge, viser skriptet statusmeldingen (`"Missed checkpoint N -- go back!"`), men runden fortsetter. Hvis du vil ha strengere regler, kan du endre `ReportCheckpoint` slik at metoden nullstiller runden eller forkaster rundetiden.
 
-## Løpslogikk på den lokale klienten
+## Løpslogikk på den lokale klienten [#why-this-is-client-local]
 
 Hver klient kjører sin egen kopi av begge skriptene, registrerer bare sin lokale spillers passeringer og fører sin egen løpsklokke. Ingenting synkroniseres. Dette er et bevisst valg, fordi bare spillerens egen klient vet sikkert når spilleren passerte et kontrollpunkt. Dermed slipper klientene å samordne rekkefølgen på passeringene eller fordele styringsretten.
 
 Hvis du vil ha en felles resultatliste, kan du sende en melding om at spilleren er i mål med `Networking.SendMessage` og `SendType.Reliable` på siste runde. Samle meldingene på hver klient og vis resultatene i et eget tekstfelt. Siden om [nettverk](../networking.md) beskriver sending og mottak av meldinger, og [06: Nettverkssynkronisert teller](06-networked-counter.md) viser et lite eksempel.
 
-## Støttede innholdstyper
+## Støttede innholdstyper [#where-it-works]
 
 Løpet er beregnet på verdener. Triggerhendelsene fungerer også i en prop, men skriptet kan bare skrive til HUD-tekstfelt i sitt eget innhold. Endringer via `LocalPlayer.CharacterController`, som i nedtellingseksemplet nedenfor, påvirker bare den lokale spilleren.
 
-## Testing
+## Testing [#test-it]
 
 Bruk Build & Test i byggeverktøyet til CCK. Gå gjennom startstreken i spillet. Rundetelleren viser `Lap 1 / 3`, og tidtakingen begynner. Passer kontrollpunktene i riktig rekkefølge og kryss startstreken igjen for å fullføre en runde. Hopp over et kontrollpunkt med vilje for å se meldingen "Missed checkpoint". Hvis ingenting skjer, sjekk at Is Trigger er avkrysset på hvert kontrollpunkts collider, og at collideren ligger på samme GameObject som `Checkpoint`. Se også etter unntak i [spilloggen](/logs/).
 
-## Mulige utvidelser
+## Mulige utvidelser [#extending-it]
 
 | Utvidelse | Framgangsmåte |
 | --- | --- |

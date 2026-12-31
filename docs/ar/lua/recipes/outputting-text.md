@@ -9,7 +9,7 @@ sourceHash: "431d6f134f50"
 
 عند ربط مكوّن النص نفسه بدلًا من كائن GameObject الذي يحمله (باستخدام الزر C بجوار الإدخال في Bound Objects)، يمكن الاستغناء عن `GetComponent` وتعيين `BoundObjects.textGameObject.text` مباشرةً. تحمّل اللعبة الوحدة المناسبة للمكوّن المربوط تلقائيًا.
 
-## TextMeshPro من دون Canvas
+## TextMeshPro من دون Canvas [#textmeshpro-version-without-canvas]
 
 ```lua
 UnityEngine = require("UnityEngine")
@@ -27,7 +27,7 @@ function Start()
 end
 ```
 
-## TextMeshPro مع Canvas
+## TextMeshPro مع Canvas [#textmeshpro-version-with-canvas]
 
 ```lua
 UnityEngine = require("UnityEngine")
@@ -45,7 +45,7 @@ function Start()
 end
 ```
 
-## مكوّن UI Text القديم في Unity (غير موصى به)
+## مكوّن UI Text القديم في Unity (غير موصى به) [#legacy-unity-ui-text-not-recommended]
 
 ```lua
 UnityEngine = require("UnityEngine")

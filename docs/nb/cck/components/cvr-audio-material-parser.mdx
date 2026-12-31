@@ -9,7 +9,7 @@ Bruk CVR Audio Material Parser når visuelle effekter i en verden skal reagere p
 
 <Badge text="Tillatt i verdener" variant="success" />
 
-## Felt
+## Felt [#fields]
 
 | Navn | Type | Standardverdi | Beskrivelse |
 |------|------|---------|-------------|
@@ -29,7 +29,7 @@ Bruk CVR Audio Material Parser når visuelle effekter i en verden skal reagere p
 
 Standardnavnene har liten forbokstav (`_leftSamples1`, `_rightSamples1`). Komponenten hopper over alle parametere som du lar stå uten navn.
 
-## Virkemåte
+## Virkemåte [#behaviour]
 
 For hvert bilde henter spillet 4096 lydprøver per kanal og deler dem inn i fire påfølgende tabeller med `fragmentSize` flyttall (`L1`..`L4`, `R1`..`R4`). Hold `fragmentSize` på `1024` eller lavere. Med en større verdi forsøker komponenten å kopiere forbi de 4096 lydprøvene. Et unntak loggføres for hvert bilde, og de senere tabellene, inkludert hele høyre kanal, mottar ingen data (over 4096 mottar ingen av dem data). En mindre verdi bruker bare de første `fragmentSize * 4` lydprøvene fra hver kanal.
 
@@ -37,6 +37,6 @@ Ved separate lydkilder er enkeltverdiene gjennomsnittet av de to kildene, og avs
 
 Deklarer hver tabell som en uniform med den aktuelle lengden i shaderen, for eksempel `float _leftSamples1[1024];` ved standardstørrelsen. Hver spillers klient beregner verdiene fra sin egen kopi av lyden.
 
-## Relaterte komponenter
+## Relaterte komponenter [#related]
 
 Se [CVR Audio Driver](cvr-audio-driver), [CVR Material Driver](cvr-material-driver) og [CVR Video Player](cvr-video-player).

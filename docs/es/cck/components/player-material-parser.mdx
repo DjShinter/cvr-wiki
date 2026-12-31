@@ -10,7 +10,7 @@ El Player Material Parser es un componente obsoleto sin efecto en el juego. Ahor
 
 <Badge text="Permitido en avatares, props y mundos" variant="success" /> <Badge text="Obsoleto" variant="caution" />
 
-## Campos (CCK)
+## Campos (CCK) [#fields-cck]
 
 | Campo | Tipo | Valor predeterminado |
 |---|---|---|
@@ -24,11 +24,11 @@ El Player Material Parser es un componente obsoleto sin efecto en el juego. Ahor
 | `playerLeftFootPositions` | `string` | `_PlayerLeftFootPositions` |
 | `playerRightFootPositions` | `string` | `_PlayerRightFootPositions` |
 
-## Comportamiento
+## Comportamiento [#behaviour]
 
 El CCK marca el componente como obsoleto y lo oculta del menú Add Component. El juego solo lo mantiene en la lista de componentes permitidos para que se pueda seguir cargando el contenido antiguo. Nunca escribe en `targetMaterial`, independientemente de los valores asignados a los campos.
 
-## Arreglos globales de shader
+## Arreglos globales de shader [#replacement]
 
 El juego establece en cada fotograma los siguientes arreglos globales de `Vector4` de 255 entradas, que puede leer cualquier shader de un avatar, prop o mundo. Se declaran en el shader sin añadirlos a las propiedades del material.
 

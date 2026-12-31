@@ -9,7 +9,7 @@ Endringsloggen dekker alle CVR WASM CCK-buildene som har kommet ut på den lukke
 
 Hver oppføring inneholder endringsloggen fra utviklerne og Steam-build-ID-en der den er kjent. Steam-grennøklene er skjult, mens grennavnene og build-ID-ene er beholdt. Oppføringer merket **[bekreftet]** eller **[upublisert]** bygger på observasjoner fra en sammenligning av pakkeinnholdet med innleggene fra utviklerne.
 
-## Versjoner
+## Versjoner [#versions]
 
 | Side | Versjoner som dekkes |
 | --- | --- |
@@ -19,7 +19,7 @@ Hver oppføring inneholder endringsloggen fra utviklerne og Steam-build-ID-en de
 | [4.0.0 Release-builds](./4-0-0-release.md) | Release-WASM.28 til Release-WASM.34 |
 | [4.0.0 Preview-builds](./4-0-0-preview.md) | Preview.11.WASM.1 til Preview.27-WASM.27 |
 
-## Versjonsoversikt
+## Versjonsoversikt [#at-a-glance]
 
 | Versjon | Build-ID | Viktigste endringer |
 | --- | --- | --- |
@@ -70,7 +70,7 @@ Hver oppføring inneholder endringsloggen fra utviklerne og Steam-build-ID-en de
 
 Alle buildene i serien `Preview.27-WASM.2x` kom ut på Steam-grenen `feature_wasm`. De tidligere buildene kom før testingen ble samlet på denne grenen. `Release-WASM.28` er den første builden med et filnavn uten prefikset `Preview.N` (`CCK_4.0.0_Release-WASM.28.unitypackage`). Forhåndsmerkingen forsvant selv om arbeidet med utformingen av API-ene fortsatte. Fra Release-WASM.35 står det `4.0.1` i filnavnet. 4.0.2-serien gikk tilbake til forhåndsmerkingen, først med `CCK_WASM_4.0.2_Preview.N.unitypackage` og deretter med `CCK_4.0.2_Preview.3-Wasm.44.unitypackage`. Utviklerne publiserte ingen endringslogger fra og med Release-WASM.34, så disse oppføringene bygger bare på innholdet i pakkene. Arkivet inneholder ingen pakke for `Release-WASM.37`.
 
-## Klientbuilds uten ny CCK-pakke
+## Klientbuilds uten ny CCK-pakke [#client-builds-without-a-cck]
 
 Disse klientbuildene ble kunngjort på `feature_wasm` uten en ny CCK-pakke. Kolonnen CCK angir hvilken pakke som var beregnet for bruk med den enkelte builden.
 
@@ -94,24 +94,24 @@ Disse klientbuildene ble kunngjort på `feature_wasm` uten en ny CCK-pakke. Kolo
 | 2026-11-24 | Ikke publisert | 4.0.2 Preview.3-Wasm.44 | Synkronisert med `public-scripting` for GS2. Innhold som ble bygd før endringen i bindingskoden i 4.0.2, må bygges på nytt. |
 | 2026-11-27 | Ikke publisert | 4.0.2 Preview.3-Wasm.44 | Synkronisert med siste nattlige build. Midlertidige WASM-bindinger for funksjonalitet fra Unity 2022 som forsvant da klienten ble oppgradert til Unity 6. |
 
-## Klientbuilds på public-scripting
+## Klientbuilds på public-scripting [#public-scripting-client-builds]
 
 Disse klientbuildene på `public-scripting` kom ut uten ny CCK-pakke eller kunngjøring fra utviklerne. Hver oppføring beskriver derfor endringene i selve spillbuilden.
 
-### 2026-12-31
+### 2026-12-31 [#2026-12-31]
 
 Build 27800895, brukes med CCK 4.0.3-Preview.2-WASM. Ingen endringer i bindingene. Innholdsfilteret Scripts fjerner nå WASM-skript fra avatarer og propper på klienter som filtrerer dem bort. Lesemetodene for avatarpunkter følger Lookalike-kopien til en spiller på en annen klient. Se [4.0.3-builds](./4-0-3.md#game-build-27800895).
 
-### 2026-12-20
+### 2026-12-20 [#2026-12-20]
 
 Build 27542724, brukes med CCK 4.0.3-Preview.2-WASM. `AudioSource.SetSpatializerFloat` har ikke lenger binding, og setter-metodene for `priority` og `spatialize` kan bare brukes i verdener. Se [4.0.3-builds](./4-0-3.md#game-build-27542724).
 
-## Merknader
+## Merknader [#notes]
 
 Avsnittene merket **Fra utviklerne** gjengir kunngjøringene fra CVRs lukkede testkanal slik de lød da buildene ble utgitt. WASM CCK har ingen egen offisiell endringsloggfil, så innleggene er den eneste sammenhengende kronologiske kilden.
 
 Merkene **[bekreftet]**, **[upublisert]** og **[rettelse]** angir observasjoner fra en gjennomgang av de utgitte buildene og den gjeldende spillbuilden. Ved avvik mellom kunngjøringen og pakkeinnholdet har pakkeinnholdet forrang, og avviket er beskrevet. Steam-grennøklene er utelatt med vilje. Grennavnene (`WASM`, `NAK`, `feature_wasm`) og build-ID-ene er beholdt.
 
-## Relaterte sider
+## Relaterte sider [#related]
 
 [API-konvensjoner](../api-conventions.md) beskriver API-et slik det fungerer etter omleggingene, [Arkitektur](../architecture.md) beskriver dagens kjøremiljø, og [skriptvalidatoren](../validator.mdx) gir interaktiv kontroll mot den gjeldende bindingsoversikten.

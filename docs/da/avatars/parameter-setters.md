@@ -8,7 +8,7 @@ sourceHash: "d9a181474632"
 
 Animator-parametrene på din avatar kan ændres fra menuen Advanced Settings, OSC-programmer, CCK-komponenter på avataren og scripts. Om andre spillere ser en ændring, afhænger af metoden og selve parameteren. Brug denne side, hvis en værdi ændres på din skærm, men andre spillere ikke ser ændringen, eller hvis en skrivning til en parameter tilsyneladende ingen virkning har.
 
-## Metoder til ændring af parametre
+## Metoder til ændring af parametre [#who-can-change-a-parameter]
 
 | Metode | Det, du skal sætte op | Ændringen er synlig for andre spillere |
 | --- | --- | --- |
@@ -29,7 +29,7 @@ Parameter Stream og Advanced Avatar Settings Trigger kører kun på din egen kop
 
 Tilstandsadfærden Animator Driver kører også på andre spilleres kopier, hvor den kun ændrer deres egen kopi, medmindre du markerer Local Only. Tabellen over [synkroniseringsregler](/cck/state-behaviours/animator-driver#sync-rules) dækker alle typer Animator-komponenter. En CVR Animator Driver med avatarens egen `Animator` som mål skriver ligeledes til parameteren på hver spillers kopi, når animationen på den pågældende kopi ændrer værdien i driverens plads.
 
-## Fælles regler for alle metoder
+## Fælles regler for alle metoder [#rules-every-path-shares]
 
 Menuen, profiler, OSC, triggeren, parameterstrømme med Avatar Animator som mål, tilstandsadfærden Animator Driver og Lua bruger alle den samme metode i spillet til at skrive parameterværdier. Det gør en CVR Animator Driver med avatarens egen `Animator` som mål også, dog kun på klienten hos den spiller, der bruger avataren. Metoden følger disse regler.
 
@@ -47,16 +47,16 @@ Spillet husker den seneste float-, int- og bool-værdi, det skrev til hver param
 
 Det giver kun problemer, når noget ændrer `Animator` uden om spillets metode, f.eks. et Lua-script, der kalder Unitys skrivemetoder på `Animator` direkte. Derefter har det ingen virkning at skrive den tidligere værdi igen via en af metoderne på denne side, før værdien er forskellig fra den huskede værdi. Undgå at blande de to skrivemåder på samme parameter. Spillet glemmer de huskede værdier, hver gang det sammensætter controlleren på ny. Det sker, når en sidde- eller dødsanimation sættes ind på en [plads til erstatningsklip](/avatars/override-slots-and-layers/), når en anden spillers skjulte avatar vises igen, og når en klient fjerner eller genindsætter Humanoid-rigget på en anden spillers avatar (Dehumanize Remote Avatars). Før 2026.4.0 nåede alle skrivninger frem til `Animator`.
 
-## Visning i menuerne
+## Visning i menuerne [#what-the-menus-show]
 
 Kontrolelementerne i Advanced Settings i Quick Menu og Main Menu følger ændringer, der kommer fra menuerne selv, OSC, triggeren, parameterstrømme med Avatar Animator som mål, tilstandsadfærden Animator Driver og Lua. En CVR Animator Driver ændrer parameteren uden at give menuerne besked, så en menupost, som en driver også skriver til, kan vise en forældet værdi.
 
 Siden med avatarindstillinger i Main Menu har indstillingen Auto Apply Changes ved siden af knappen Apply Changes (indstillingen `AvatarSettingsAutoApply`, som er slået til som standard). Når den er slået fra, vises en ændring på siden kun på avatarens forhåndsvisning, indtil spilleren trykker på Apply Changes. Først da når ændringen frem til den egentlige avatar og de andre spillere.
 
-## WASM-scripts
+## WASM-scripts [#wasm-scripts]
 
 I det aktuelle build med scriptunderstøttelse (public-scripting, build 27800895) kan WASM-scripts ikke skrive til avatarparametre. I et avatarscript kaster alle skrivemetoder på `Animator` (`SetFloat`, `SetInteger`, `SetBool`, `SetTrigger`, `ResetTrigger`) en undtagelse, fordi spillet hverken giver avatarscripts en ejerkontekst eller deres eget indhold. I spillets log hedder fejlen `WasmAccessDeniedException`, men dit script modtager en `WasmScripting.WasmRemoteException` med spillets fejlmeddelelse, f.eks. `Animator_fn_SetFloat_1 requires Self scope, the target object is ExternalContent.`. Fang derfor undtagelsen som `Exception` (se [Undtagelser i dit script](/wasm/errors-and-debugging#exceptions-in-your-script)). Et verdensscript eller propscript må kun kalde disse skrivemetoder på Animator-komponenter i sin egen verden eller prop og kan derfor heller ikke skrive til avatarer. Brug en post i Advanced Settings eller Lua, som også kun kører i buildet med scriptunderstøttelse. Verdensscripts og propscripts kan godt læse parametre. Se [Animator-parametre](/avatars/animator-parameters/#scripting-view).
 
-## Test
+## Test [#testing]
 
 Slå Settings > Implementation > OSC > Enable Verbose Logging til for at se, hvilke skrivninger der når frem. Spillet skriver derefter alle avatarparametre, det sender via OSC, til loggen. Spillet sender først en parameter, når en skrivning faktisk har ændret den, så en oversprunget eller ignoreret skrivning giver ingen linje i loggen (se [OSC](/avatars/osc/)). Gå ind i samme instans med en anden klient, eller bed en ven om at kontrollere, hvad andre spillere ser. Brug den uploadede avatar, da en avatar fra Build & Test ikke sender parameterværdier og vises som Incompatible for andre spillere. Deres kopi af din avatar viser kun de værdier, der er blevet synkroniseret.

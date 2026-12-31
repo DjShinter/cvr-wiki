@@ -10,7 +10,7 @@ sourceHash: "c3c42df423c5"
 
 <Badge text="Bara i redigeraren" variant="note" />
 
-## Fält
+## Fält [#fields]
 
 | Namn | Typ | Beskrivning |
 |---------------|----------|-------------------------------------------------------------------------------------|
@@ -19,12 +19,12 @@ sourceHash: "c3c42df423c5"
 | `type` | `int` | Ikon som visas bredvid anteckningen: `0` None, `1` Info, `2` Warning, `3` Error. Fältet heter Icon Type i Inspector. |
 | `locked` | `bool` | Vid `true` visar Inspector den färdiga anteckningen i stället för redigeringsfälten. |
 
-## Beteende
+## Beteende [#behaviour]
 
 När anteckningen är olåst visar Inspector en textruta för beskrivningen, ett fält för webbadressen, en meny för ikonval och knappen Lock info. Efter låsning visas beskrivningen i en hjälpruta med den valda ikonen och, om `url` har angetts, knappen Read more about this topic som öppnar länken. Det finns ingen upplåsningsknapp, så för att ändra `locked` igen behöver Inspector växlas till läget Debug.
 
 Komponenten tas bort före uppladdningen och kontrollerna under bygget hoppar över den, så den når aldrig spelet.
 
-## Vidare läsning
+## Vidare läsning [#related]
 
 Se även [CCK Build Action](build-action).

@@ -8,7 +8,7 @@ sourceHash: "1fc588844907"
 
 Met `FileStorage` kan een wereldscript bestanden op de computer van de speler opslaan en bij een volgend bezoek weer uitlezen, bijvoorbeeld voor opgeslagen spelvoortgang, instellingen of recordscores. De API werkt alleen in wereldscripts, nadat de speler toestemming heeft gegeven en binnen het gekozen opslagquotum. Elke speler heeft een eigen lokale kopie van de bestanden. De gegevens worden niet gedeeld of gesynchroniseerd. Verstuur gegevens die andere spelers nodig hebben daarom via [Netwerkcommunicatie](networking.md).
 
-## Voorwaarden
+## Voorwaarden [#before-you-can-use-it]
 
 Het script moet een wereldscript zijn. In een prop of avatar compileert elke aanroep van `FileStorage` wel, maar heeft die zonder melding geen effect. `FileExists` geeft `false` terug, `ReadFile` een leeg bestand, `GetFiles` een lege array en de aanroepen voor de bestandsgrootte geven 0 terug. Schrijfbewerkingen worden genegeerd. Geen van deze aanroepen leidt tot een uitzondering.
 
@@ -16,7 +16,7 @@ De speler moet ook toestemming hebben gegeven voor File Storage. Zolang die toes
 
 Vraag in de huidige build ook `FileStorageReadRawFiles` aan. Zonder dit recht kan het script nog niet bestaande bestanden niet aanmaken. De eerste aanroep van `WriteFile` met een nieuwe naam leidt tot een `ArgumentNullException`. Voor het lezen en overschrijven van bestaande bestanden volstaat `FileStorageApiAllowed`. Zie [Verschillen in de huidige build van het spel](#differences-in-the-current-game-build) voor de details.
 
-## API
+## API [#api]
 
 Alle API-elementen van `WasmScripting.FileStorage` zijn statisch. Bestandsnamen zijn tekenreeksen en de inhoud bestaat uit bytes. Het script bepaalt zelf de indeling.
 
@@ -38,7 +38,7 @@ Alle API-elementen van `WasmScripting.FileStorage` zijn statisch. Bestandsnamen 
 
 De typen uitzonderingen op deze pagina zijn de typen die het spel in het logbestand vermeldt. Het script vangt ze op als `Exception` en `e.GetBaseException().Message` geeft het bericht van het spel terug ([Compileerfouten en foutopsporing](errors-and-debugging.md#exceptions-in-your-script) legt uit waarom). Plaats opslagbewerkingen daarom binnen `try`/`catch`.
 
-## Opslagquotum
+## Opslagquotum [#the-quota]
 
 Het opslagquotum is de waarde van `FileStorageStorageLimit` die de speler voor de wereld heeft opgeslagen. Dit is de waarde van de schuifregelaar bij het beantwoorden van de toestemmingsvraag, 4 MB als de speler de standaardwaarde van het verzoek heeft behouden en 0 als de vraag nog nooit is beantwoord. `GetTotalCapacity()` geeft het quotum terug en `GetTotalSize()` het gebruikte aantal bytes.
 
@@ -52,7 +52,7 @@ Elk opgeslagen bestand telt mee met zijn grootte op schijf, dus de gegevens plus
 
 Vraag extra ruimte aan met een grotere `FileStorageStorageLimit` (een van de stappen van de schuifregelaar) of verwijs de speler naar de pagina Permissions van de wereld in het hoofdmenu, waar die het quotum zelf kan verhogen.
 
-## Bestandsnamen
+## Bestandsnamen [#file-names]
 
 Het script spreekt bestanden aan bij naam. Het spel maakt voor elke naam een bestand aan met een hash van die naam als bestandsnaam. De opslag heeft daardoor één verzameling namen zonder submappen. Verwerk eventuele groepering in de naam zelf, bijvoorbeeld `slot1-progress.bin`.
 
@@ -64,13 +64,13 @@ Het script spreekt bestanden aan bij naam. Het spel maakt voor elke naam een bes
 | Beperk namen tot maximaal 100 tekens | Langere namen worden afgekapt tot 101 tekens. Zodra er een bestand met een naam van 101 tekens bestaat, leidt `GetFiles` tot een uitzondering. |
 | Namen zijn hoofdlettergevoelig | `Save.bin` en `save.bin` zijn twee verschillende bestanden. |
 
-## Bestanden van de speler uitlezen
+## Bestanden van de speler uitlezen [#reading-the-players-own-files]
 
 Met `FileStorageReadRawFiles` (Read User Files in de toestemmingsvraag) vindt `ReadFile` ook bestanden die de speler naar de map `LocalStorage` van de wereld heeft gekopieerd. De methode zoekt op bestandsnaam en geeft de inhoud terug zoals die op schijf staat. Deze bestanden tellen niet mee voor het opslagquotum. Een wereld kan zo door de speler aangeleverde content laden, zoals ROM-bestanden voor een emulator. Een opgeslagen bestand met dezelfde naam heeft voorrang op het bestand van de speler.
 
 `GetFiles` vermeldt de bestanden van de speler ongeacht de toestemming voor Read User Files. Het recht is alleen nodig om ze te lezen. De toestemmingsvraag vermeldt dat werelden deze bestanden niet kunnen wijzigen, maar met Read User Files kan `DeleteFile` in de huidige build wel een bestand van de speler verwijderen. Laat deze bestanden daarom ongemoeid. `RenameFile` slaat een kopie op onder de nieuwe naam en leidt vervolgens tot een uitzondering, waarbij het bestand van de speler blijft staan. Een aanroep van `WriteFile` met dezelfde naam maakt een opgeslagen bestand aan dat het bestand van de speler voortaan afschermt.
 
-## Verschillen in de huidige build van het spel
+## Verschillen in de huidige build van het spel [#differences-in-the-current-game-build]
 
 De opslagcode in public-scripting-build 27800895 van het spel is ouder dan de versie in CCK 4.0.3-Preview.2-WASM. De testmodus in de Unity-editor gebruikt de CCK-versie. Een script dat in de editor zonder problemen opslaat, kan daardoor in het spel mislukken. Ga bij het schrijven uit van de kolom voor het spel.
 
@@ -95,13 +95,13 @@ De opslagcode in public-scripting-build 27800895 van het spel is ouder dan de ve
 
 Vraag zolang het spel de oudere code gebruikt `FileStorageReadRawFiles` samen met `FileStorageApiAllowed` aan. Gebruik korte bestandsnamen met alleen ASCII-tekens en roep `FileExists` aan vóór `ReadFile`, `GetFileSize` of `DeleteFile` (één aanroep van `FileExists` maakt ook de map aan die `GetTotalSize` nodig heeft). Controleer vóór het aanmaken van een bestand of beide rechten zijn verleend. Herschrijf bij een gedeeltelijke wijziging het volledige bestand met `WriteFile(name, bytes)`. Maak voor het toevoegen van gegevens eerst het bestand aan met `WriteFile(name, bytes)` en gebruik `WriteFile(name, bytes, GetFileSize(name))` pas als het bestand bestaat. In de huidige build werkt dit doordat elke offset groter dan 0 de gegevens achteraan toevoegt.
 
-## Veilig opslaan
+## Veilig opslaan [#saving-safely]
 
 Bij een volledige schrijfbewerking schrijft het spel eerst naar een tijdelijk bestand dat daarna het oude bestand vervangt. In de huidige build verwijdert het spel eerst het oude bestand en voert het de vervanging ook uit als het schrijven tussentijds is mislukt (bijvoorbeeld bij een volle schijf). Er kan daardoor een onvolledig bestand achterblijven. Een mislukte quotumcontrole levert geen probleem op, omdat die tot een uitzondering leidt voordat er iets wordt gewijzigd. Bewaar twee kopieën en schrijf ze om beurten als het verlies van opgeslagen gegevens een probleem zou zijn, zoals in het voorbeeld hieronder. Neem ook een versienummer op in de gegevens om beschadigde of verouderde bestanden te herkennen.
 
 Het spel maskeert elk bestand met een willekeurige sleutel die in hetzelfde bestand staat. De toestemmingsvraag noemt dit versleuteling, maar de gegevens zijn alleen bij oppervlakkige inspectie onleesbaar. Iedereen kan de eigen opgeslagen gegevens lezen en bewerken. Bewaar geen geheimen in deze opslag en controleer elke ingelezen waarde, omdat de speler die kan wijzigen.
 
-## Voorbeeld
+## Voorbeeld [#example]
 
 Dit wereldscript bewaart twee opslagslots, schrijft ze om beurten en laadt het nieuwste slot dat zonder problemen kan worden ingelezen. Roep `Save` aan via een knop of vanuit het script na een wijziging.
 
@@ -221,7 +221,7 @@ public partial class TwoSlotSave : WasmBehaviour
 
 [BufferWriter en BufferReader](api/buffer-reader-writer.md) zijn handig om gegevens in bytes te verpakken, zoals in dit voorbeeld. Het voorbeeld [Kladblok met bestandsopslag](examples/05-file-storage-notepad.md) slaat tekst op en [Wereldrechten](world-permissions.md#complete-example) bevat een voorbeeld voor het opslaan van instellingen dat ook blijft werken als de speler bestandsopslag weigert.
 
-## Bestandslocaties
+## Bestandslocaties [#where-the-files-are]
 
 Elke wereld heeft een eigen map en daarmee een eigen opslagquotum en naamruimte voor bestanden.
 
@@ -232,6 +232,6 @@ Elke wereld heeft een eigen map en daarmee een eigen opslagquotum en naamruimte 
 
 De knop Open Storage Folder op de pagina met wereldrechten opent deze map. Opgeslagen bestanden hebben de naam `<hash>.wasmdata` en zijn daardoor niet aan hun naam te herkennen. Een bestand dat de speler in de map zet, behoudt zijn eigen naam. Een Build & Test-sessie gebruikt een eigen wereld-ID, los van de gepubliceerde wereld. Verlaat voor een test met lege opslag de wereld, verwijder de map `LocalStorage` en laad de wereld opnieuw. Verwijder ook het bestand `WasmPermissions.json` naast de map om de toestemmingsvraag opnieuw te laten verschijnen.
 
-## Verwante onderwerpen
+## Verwante onderwerpen [#related]
 
 [Wereldrechten](world-permissions.md) beschrijft hoe het script opslagruimte aanvraagt en hoe het opslagquotum werkt. [Limieten](limits.md) bevat een overzicht van alle limieten en [Rechten](permissions.md) legt uit tot welke onderdelen buiten de opslag een script toegang heeft.

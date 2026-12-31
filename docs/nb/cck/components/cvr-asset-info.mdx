@@ -11,7 +11,7 @@ CVR Asset Info lagrer opplastings-GUID-en (`objectId`) til en avatar, en verden 
 
 CCK merker komponenten som utfaset og skjuler den i Add Component-menyen, men den er fortsatt påkrevd. CVR Avatar, CVR World og CVR Spawnable legger den til på sitt GameObject og angir typen. Hvert GameObject kan bare ha én slik komponent.
 
-## Felt
+## Felt [#fields]
 
 | Navn | Type | Beskrivelse |
 |------|------|-------------|
@@ -24,20 +24,20 @@ CCK merker komponenten som utfaset og skjuler den i Add Component-menyen, men de
 
 Spillet leser den lagrede CCK-versjonen for å sikre at eldre innhold fortsatt fungerer. For eksempel tilbakestilles gjenbrukte felt i handlingene Teleport Player og Delete Game Object i [CVR Interactable](cvr-interactable) når de er bygget med eldre CCK-versjoner. I skriptbuilden kan Lua-skript lese `type`, `objectId`, `unityVersion` og `cckVersion`.
 
-## Inspector
+## Inspector [#inspector]
 
 Når komponenten ikke har en tilknyttet GUID, skriver eller limer du inn en ID i feltet og knytter den til. En advarsel forklarer hva tilknytningen innebærer, og CCK godtar bare ID-er med gyldig GUID-format.
 
 Når en GUID er knyttet til, viser Inspector den gjeldende GUID-en med knappene Detach (krever bekreftelse) og Copy. Når du kobler fra GUID-en, tømmes `objectId`, men den gamle verdien blir stående i tekstfeltet slik at du kan redigere den. Copy kopierer GUID-en til utklippstavlen, noe som er nyttig hvis du vil laste opp samme ressurs fra et annet prosjekt.
 
-## Hvorfor avviser byggepanelet GUID-en?
+## Hvorfor avviser byggepanelet GUID-en? [#when-the-build-panel-refuses-the-guid]
 
 Når innholds-API-et svarer at den tilknyttede GUID-en ikke kan brukes, viser byggepanelet en feilmelding med en knapp for å koble den fra i stedet for innholdsdetaljene. Fra CCK 4.0.3-Preview.2-WASM skiller meldingen mellom to tilfeller. Hvis innholdet som GUID-en viser til, er slettet, sier meldingen at GUID-en er slettet og at du bør koble den fra for å laste opp nytt innhold. Ellers sier meldingen at GUID-en ikke tilhører kontoen du er logget inn med, og at du må bytte til eierens konto eller koble fra GUID-en.
 
-## Ressursens GUID i Hub
+## Ressursens GUID i Hub [#finding-your-assets-guid]
 
 Åpne My Content i Hub og gå til administrasjon av den aktuelle ressurstypen for å se GUID-ene til alt du har lastet opp.
 
-## Relaterte komponenter
+## Relaterte komponenter [#related]
 
 Se [CVR Avatar](cvr-avatar), [CVR World](cvr-world) og [CVR Spawnable](cvr-spawnable).

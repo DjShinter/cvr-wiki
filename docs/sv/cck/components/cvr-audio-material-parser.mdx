@@ -9,7 +9,7 @@ Med CVR Audio Material Parser kan grafiken i en värld reagera på musik eller l
 
 <Badge text="Tillåten i världar" variant="success" />
 
-## Fält
+## Fält [#fields]
 
 | Namn | Typ | Standardvärde | Beskrivning |
 |------|------|---------|-------------|
@@ -29,7 +29,7 @@ Med CVR Audio Material Parser kan grafiken i en värld reagera på musik eller l
 
 Standardnamnen inleds med en gemen efter understrecket (`_leftSamples1`, `_rightSamples1`). Parametrar med tomma namn hoppas över.
 
-## Beteende
+## Beteende [#behaviour]
 
 Varje bildruta läser spelet 4 096 sampel per kanal och delar upp dem i fyra arrayer med vardera `fragmentSize` flyttal i följd (`L1`..`L4`, `R1`..`R4`). Håll `fragmentSize` på högst `1024`. Ett större värde gör att kopieringen går utanför de 4 096 samplen, så ett undantag loggas varje bildruta och de senare arrayerna får aldrig några data, inklusive hela höger kanal (vid värden över 4 096 får ingen array data). Ett mindre värde använder bara de första `fragmentSize * 4` samplen i varje kanal.
 
@@ -37,6 +37,6 @@ Med separata ljudkällor beräknas de skalära parametrarna som medelvärden fr�
 
 Deklarera varje array i shadern som en uniform med motsvarande längd, till exempel `float _leftSamples1[1024];` för standardstorleken. Varje spelares klient beräknar värdena utifrån sin egen kopia av ljudet.
 
-## Vidare läsning
+## Vidare läsning [#related]
 
 Se [CVR Audio Driver](cvr-audio-driver), [CVR Material Driver](cvr-material-driver) och [CVR Video Player](cvr-video-player).

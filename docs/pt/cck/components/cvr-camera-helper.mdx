@@ -9,7 +9,7 @@ O CVR Camera Helper permite que uma câmera renderize com um shader de substitui
 
 <Badge text="Permitido em avatares, props e mundos" variant="success" />
 
-## Campos
+## Campos [#fields]
 
 | Nome | Tipo | Padrão | Descrição |
 |------------------------|----------------|---------|-------------|
@@ -18,13 +18,13 @@ O CVR Camera Helper permite que uma câmera renderize com um shader de substitui
 | `replacementShaders` | `List<Shader>` | vazio | Shaders que podem ser selecionados por meio de `selectedShader`. |
 | `selectedShader` | `int` | `-1` | Índice em `replacementShaders`. O valor `-1` restaura os shaders da própria câmera. |
 
-## Métodos
+## Métodos [#methods]
 
 | Nome | Descrição |
 |-------------------------------------------|-------------|
 | `TakeScreenshot()` | Salva a imagem renderizada pela câmera da mesma forma que a câmera do próprio jogo e exibe a mensagem "Taking screenshot" no HUD. |
 
-## Comportamento
+## Comportamento [#behaviour]
 
 É possível chamar `TakeScreenshot()` a partir de eventos do Unity, de um evento de animação com o nome de função `TakeScreenshot` em um clipe reproduzido por um Animator no mesmo GameObject e, na build com suporte a scripts, de um script Lua no mesmo conteúdo. A captura só é salva se `cam` estiver atribuída e tiver uma `targetTexture`, se tiver passado pelo menos um segundo desde a última captura e se o jogador local estiver segurando um [CVR Pickup Object](cvr-pickup-object) presente nesse GameObject ou em um dos pais (o componente procura por ele uma única vez ao iniciar).
 
@@ -38,6 +38,6 @@ Essas funções só têm efeito no jogo, portanto faça os testes nele. Se ocorr
 
 Como acontece com toda câmera que renderiza para uma textura, o jogo impede que a câmera do componente permaneça desabilitada após uma mudança de estado do GameObject. Consulte [Filtragem de conteúdo](/cck/content-filtering#cameras-that-render-to-a-texture).
 
-## Tópicos relacionados
+## Tópicos relacionados [#related]
 
 Consulte [CVR Mirror](cvr-mirror), [CVR Skybox Manipulator](cvr-skybox-manipulator) e [CVR Pickup Object](cvr-pickup-object).

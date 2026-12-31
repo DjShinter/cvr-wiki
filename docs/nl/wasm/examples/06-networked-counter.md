@@ -8,11 +8,11 @@ sourceHash: "23ef4113ad82"
 
 Deze variant op de klikteller deelt de tellerstand met iedereen in de instantie. Eén speler bepaalt de stand door `count` te wijzigen en naar iedereen te versturen. Alle andere clients passen de updates van die speler toe. Het voorbeeld gebruikt `Networking.SendMessage`, `Networking.OnReceiveMessage`, `BufferWriter` en `BufferReader`, en draagt het beheer van de teller over wanneer de verantwoordelijke speler vertrekt. Het script is geschreven voor een wereld.
 
-## Scèneconfiguratie
+## Scèneconfiguratie [#scene-setup]
 
 Richt de scène in zoals in [02: Klikteller](02-click-counter.md), met een Canvas in het wereldcoördinatenstelsel, een of twee Button-componenten en een `TextMeshProUGUI` voor de tellerweergave. Voeg de component `NetworkedCounter` toe in plaats van `ClickCounter`. Sleep het label naar `Display` en koppel de knoppen aan `OnClicked` en `OnResetClicked`.
 
-## Code
+## Code [#code]
 
 Dit script is bedoeld voor een wereld. Het werkt ook in een prop.
 
@@ -125,7 +125,7 @@ public partial class NetworkedCounter : WasmBehaviour
 
 Het script is ook te downloaden als [/assets/examples/06_NetworkedCounter.cs](/assets/examples/06_NetworkedCounter.cs).
 
-## Beheer van de teller door één speler
+## Beheer van de teller door één speler [#the-authority-pattern]
 
 Twee veelvoorkomende fouten in netwerkscripts zijn dat iedereen de gedeelde toestand kan wijzigen, waardoor wijzigingen botsen en de toestand per client uiteen gaat lopen, en dat clients updates accepteren van spelers die de toestand niet mogen bepalen.
 
@@ -138,7 +138,7 @@ Op vier plaatsen in het script speelt die keuze een rol.
 3. Spelers die aansluiten ontvangen de waarde. `OnPlayerJoined` wordt op elke client uitgevoerd wanneer iemand aansluit (ook op de eigen client bij het aansluiten). De speler die de teller beheert stuurt de huidige stand rond, zodat de nieuwe speler die ontvangt.
 4. Bij overdracht wordt opnieuw gesynchroniseerd. `OnPlayerLeft` roept `IsAuthority(player)` aan met de vertrekkende speler als `ignore`, omdat die speler tijdens de gebeurtenis nog in de lijst kan staan. De client die het beheer overneemt stuurt meteen zijn tellerstand rond, zodat alle clients die waarde krijgen.
 
-## Samenstelling van het bericht
+## Samenstelling van het bericht [#packing-the-message]
 
 Het bericht bestaat uit een tagbyte gevolgd door de tellerstand:
 
@@ -150,19 +150,19 @@ Het bericht bestaat uit een tagbyte gevolgd door de tellerstand:
 
 Met de tagbyte kan het protocol worden uitgebreid terwijl bestaande code blijft werken. Latere berichten kunnen `MSG_RESET = 2`, `MSG_SNAPSHOT = 3` enzovoort gebruiken, omdat de afhandelingsfunctie onbekende tags negeert.
 
-## Keuze van het verzendtype
+## Keuze van het verzendtype [#choosing-a-send-type]
 
 Elke druk op een knop is een afzonderlijke gebeurtenis. Daarom gebruikt het script `SendType.Reliable` om alle updates in de juiste volgorde bij elke client af te leveren. Zonder dat argument gebruikt `SendMessage` standaard `SendType.Unreliable`. Voor doorlopende gegevensstromen, zoals een positie elk frame, is `Unreliable` of `UnreliableSequenced` geschikt.
 
-## Limieten
+## Limieten [#limits]
 
 Alle scripts in de wereld, of in één gespawnd exemplaar van een prop, delen een budget voor uitgaand verkeer van ongeveer 8 KB per seconde met pieken tot 32 KB. Berichten groter dan 8113 bytes worden zonder foutmelding genegeerd. De afzender ontvangt het eigen bericht alleen als `loopback: true` wordt meegegeven. [Netwerkcommunicatie](../networking.md) beschrijft de limieten en de regels voor het aanwijzen van ontvangers.
 
-## Ondersteunde contenttypen
+## Ondersteunde contenttypen [#where-it-works]
 
 Werelden en props kunnen beide `Networking` gebruiken. Bij een prop communiceert elke kopie van dezelfde gespawnde prop met de andere kopieën. In een avatar bereiken berichten van de speler die de avatar draagt in de huidige build nooit de andere spelers ([Voorbeelden voor avatars](avatar/index.md)).
 
-## Testprocedure
+## Testprocedure [#test-it]
 
 Build & Test laadt de wereld alleen op de lokale client. Upload daarom de wereld en sluit vanuit twee clients aan bij dezelfde instantie (met een andere speler of een tweede account).
 
@@ -172,7 +172,7 @@ Build & Test laadt de wereld alleen op de lokale client. Upload daarom de wereld
 
 Als de labels verschillen, controleer dan op elke client het logbestand van het spel ([Logbestanden van het spel](/logs/)) op uitzonderingen in `HandleMessage`.
 
-## Mogelijke uitbreidingen
+## Mogelijke uitbreidingen [#extending-it]
 
 Bij afzonderlijke tellers per speler hoeft geen speler een gedeelde stand te beheren. Gebruik een `Dictionary<short, int>` met `Player.GetNetworkId()` als sleutel en laat elke speler de eigen tellerstand versturen.
 

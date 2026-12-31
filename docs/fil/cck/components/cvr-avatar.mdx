@@ -9,7 +9,7 @@ Ang `CVRAvatar` ang root descriptor na kailangan ng bawat avatar. Ilagay ito sa 
 
 Kailangan nito ng [CVR Asset Info](cvr-asset-info) sa parehong GameObject, na awtomatikong idinaragdag ng CCK. Pinananatili ng laro ang `CVRAvatar` sa root kapag nilo-load ang avatar. Kung may pangalawa sa mas mababang bahagi ng hierarchy ng avatar, inaalis ito.
 
-## Mga pangkalahatang setting ng avatar
+## Mga pangkalahatang setting ng avatar [#general-avatar-settings]
 
 | Setting | Uri | Default | Paglalarawan |
 |---------|------|---------|-------------|
@@ -26,11 +26,11 @@ Kailangan nito ng [CVR Asset Info](cvr-asset-info) sa parehong GameObject, na aw
 
 Humihina ang boses ng gumagamit ng avatar lampas sa 1 m at unti-unting nawawala sa pagitan ng 11.25 m at 15 m. Depende rin ito sa direksiyon. Hanggang 35 porsiyentong mas mahina at mas kulob ang tunog ng boses para sa nakikinig sa likod ng voice point.
 
-## Pag-customize ng avatar
+## Pag-customize ng avatar [#avatar-customization]
 
 Ang Overrides (Animation Overrides) ay isang naka-serialize na `AnimatorOverrideController` na ginagamit para palitan nang paisa-isa ang mga default na animation. Tingnan ang [Mga override slot at layer](/avatars/override-slots-and-layers).
 
-## Galaw ng mata
+## Galaw ng mata [#eye-movement]
 
 Pinapatingin ng Use Eye Movement (naka-on bilang default) ang mga mata sa kalapit na mga manlalaro. Itinatakda ng Switch target interval (Seconds) ang pinakamaikli at pinakamahabang paghihintay bago pumili ng bagong target, mula 1 hanggang 30 segundo (5 hanggang 10 bilang default). Sa Eye Look Mode pinipili kung paano gagalaw ang mga mata:
 
@@ -47,7 +47,7 @@ Lagyan ng tsek ang Is Left sa entry para sa kaliwang mata. Tinutukoy nito kung a
 Puwedeng i-off ang galaw ng mata sa runtime gamit ang animation.
 :::
 
-## Pagkurap
+## Pagkurap [#blinking]
 
 | Setting | Uri | Default | Paglalarawan |
 |---------|------|---------|-------------|
@@ -68,7 +68,7 @@ Sa Separate mode, nagpapakita ang Inspector ng dalawang slot, Left Blink at Righ
 Hindi na gagana ang pagkurap kapag in-animate ang mga blendshape na pinili para rito, kaya ihiwalay ang mga blendshape para sa pagkurap sa mga ginagamit ng mga animation.
 :::
 
-## Mga viseme
+## Mga viseme [#visemes]
 
 | Setting | Uri | Default | Paglalarawan |
 |---------|------|---------|-------------|
@@ -88,7 +88,7 @@ Hindi na gagana ang pagkurap kapag in-animate ang mga blendshape na pinili para 
 Hindi na gagana ang mga viseme kapag in-animate ang mga blendshape na pinili para sa mga ito, kaya ihiwalay ang mga blendshape para sa viseme sa mga ginagamit ng mga animation.
 :::
 
-## Advanced Tagging
+## Advanced Tagging [#advanced-tagging]
 
 Nilalagyan ng Advanced Tagging ng mga content tag ang mga partikular na GameObject upang ma-filter ang bawat isa nang hiwalay sa tag ng buong avatar. Pinapagana ng Enable Advanced Tagging ang pag-filter batay sa `advancedTaggingList`.
 
@@ -104,11 +104,11 @@ Ang Advanced Tagging List ay isang `List<CVRAvatarAdvancedTaggingEntry>`, na may
 | `gameObject` | GameObject na lalagyan ng tag. |
 | `fallbackGameObject` | Opsyonal na object na ginagawang active kapag inalis ng isang patakaran sa pag-filter ang `gameObject`. |
 
-## Advanced Avatar Settings
+## Advanced Avatar Settings [#advanced-avatar-settings]
 
 Pinapagana ng Avatar Uses Advanced Settings (ang Advanced Settings toggle sa Inspector) ang menu ng Advanced Avatar Settings para sa avatar. Ito rin ang switch para sa pag-sync ng parameter. Kapag naka-off ito, walang custom na parameter ng Animator na naipapasa sa ibang manlalaro. Kapag naka-on ito, pinaghahatian ng mga naka-sync na parameter ang 3200 bit (32 kada float o int, 8 kada grupo ng hanggang walong bool) at makikita sa Inspector kung ilan ang ginagamit. Nakaimbak ang mga entry ng menu sa mismong CVR Avatar, at hindi sa hiwalay na asset. Idagdag ang mga ito sa seksiyong ito, saka pindutin ang Create Controller upang makabuo ng kopya ng base controller na may mga kinakailangang layer at parameter. Tingnan ang [Pagsubaybay sa mga parameter ng AAS](/avatars/aas-bookkeeping) para sa mga parameter na nagsi-sync.
 
-### Mga uri ng input
+### Mga uri ng input [#input-types]
 
 Ang mga value ng `SettingsType` ay `Toggle`, `Dropdown`, `Color`, `Slider`, `Joystick2D`, `Joystick3D`, `InputSingle`, `InputVector2` at `InputVector3`.
 
@@ -124,18 +124,18 @@ Ang mga value ng `SettingsType` ay `Toggle`, `Dropdown`, `Color`, `Slider`, `Joy
 
 Palaging nagsisimula ang mga Material Color entry sa kani-kanilang default na value.
 
-## Mga setting ng first-person rendering (hindi na inirerekomendang gamitin)
+## Mga setting ng first-person rendering (hindi na inirerekomendang gamitin) [#first-person-render-settings-deprecated]
 
 Nasa CCK pa rin ang `enableCustomFPR` at `fprSettingsList` (`List<CVRAvatarFPREntry>`, na may `visibility` at `transform` sa bawat entry). Sa editor lamang makikita ang mga ito at may markang hindi na inirerekomendang gamitin, kaya hindi kailanman nasasama sa build. Gamitin ang [FPR Exclusion](fpr-exclusion) bilang kapalit.
 
-## Update Mode ng Animator
+## Update Mode ng Animator [#animator-update-mode]
 
 Simula sa CCK 4.0.3-Preview.2-WASM, sinusuri sa build ang `Animator` sa root ng avatar at tumitigil ang build na may error kapag iba sa Normal ang Update Mode. Ayon sa mensahe ng CCK, hindi suportado ang ibang mode at nagiging sanhi ang mga ito ng pagpalya ng ilang system ng laro. May autofix ang error na nagbabalik sa mode sa Normal (na puwedeng bawiin gamit ang Undo). Sa mga lumang CCK, natatapos ang build ng ganitong mga avatar nang walang abiso.
 
-## Lua
+## Lua [#lua]
 
 Sa scripting build, puwedeng basahin ng Lua script ang `WornByMe` at `WornByFriend`, pati ang mga setting ng view, boses, galaw ng mata, pagkurap at viseme. Puwede rin nitong tawagin ang `GetViewWorldPosition()`, `GetViewRelativePosition()` at `GetVoiceWorldPosition()`. Ibinabalik ng mga method na ito ang kasalukuyang posisyon ng view at boses ng manlalarong gumagamit ng avatar, lokal man o remote. Sa avatar na walang gumagamit, ibinabalik ng mga ito ang posisyon ng root na dinagdagan ng View Position o Voice Position (View Position lamang para sa relative na posisyon).
 
-## Mga kaugnay na pahina
+## Mga kaugnay na pahina [#related]
 
 Tingnan ang [CVR Asset Info](cvr-asset-info), [CVR Parameter Stream](cvr-parameter-stream) at [CVR Face Tracking](cvr-face-tracking).

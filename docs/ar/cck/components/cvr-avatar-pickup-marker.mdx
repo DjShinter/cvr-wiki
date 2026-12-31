@@ -9,19 +9,19 @@ sourceHash: "b09b7ff592c4"
 
 <Badge text="مسموح به في العوالم" variant="success" /> <Badge text="مهمل" variant="caution" />
 
-## الحالة
+## الحالة [#status]
 
 منذ CCK 4.0.2 أصبح المكوّن مخفيًا من قائمة Add Component، وتعرض لوحة Inspector تحذيرًا بإهماله بجوار زر Convert to CVRContentPlacard. يضيف الضغط على الزر مكوّن CVR Content Placard (أو يعيد استخدام الموجود) مع ضبط نوع المحتوى على Avatar والاحتفاظ بمعرّف GUID نفسه، ثم يزيل العلامة. ويمكن التراجع عن التحويل أو تنفيذه على عدة كائنات دفعة واحدة.
 
 تظلّ العلامات الموضوعة سابقًا تعمل. تضيف اللعبة لكل علامة مكوّن CVR Content Placard للأفاتار المقابل على GameObject نفسه، فيرى اللاعبون بطاقة العرض ويستخدمونها، وتعمل دوال العلامة عليها.
 
-## الحقول
+## الحقول [#fields]
 
 | الحقل | النوع | الوصف |
 |--------------|----------|-------------|
 | `avatarGuid` | `string` | معرّف GUID للأفاتار المراد عرضه. |
 
-## الدوال
+## الدوال [#methods]
 
 | الدالة | الوصف |
 |------|-------------|
@@ -33,6 +33,6 @@ sourceHash: "b09b7ff592c4"
 عند الاستدعاء من أحداث Unity، تعمل كلٌّ من `ShowAvatarDetailsPage()` و`ChangeAvatar()` مرة واحدة على الأكثر كل ثلاث ثوانٍ، وهذا الحدّ مشترك بين جميع بطاقات العرض والعلامات في العالم.
 :::
 
-## صفحات ذات صلة
+## صفحات ذات صلة [#related]
 
 ترد التفاصيل ذات الصلة في صفحات [CVR Content Placard](cvr-content-placard) و[Spawnable Pickup Marker](spawnable-pickup-marker) و[CVR Portal Marker](cvr-portal-marker).

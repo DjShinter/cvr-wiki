@@ -11,13 +11,13 @@ CVR Variable Buffer almacena un único valor de coma flotante en un GameObject d
 
 No se puede utilizar en avatares ni props, ya que el juego lo elimina al cargarlos.
 
-## Campos
+## Campos [#fields]
 
 | Nombre | Tipo | Valor predeterminado | Descripción |
 |---|---|---|---|
 | `defaultValue` | `float` | `0` | Valor inicial del búfer al cargar el mundo. |
 
-## Lectura y escritura
+## Lectura y escritura [#reading-and-writing-it]
 
 | Desde | Método |
 |---|---|
@@ -27,14 +27,14 @@ No se puede utilizar en avatares ni props, ya que el juego lo elimina al cargarl
 | Lua (versión con soporte para scripts) | Los scripts de mundo pueden leer `defaultValue` y `value` y llamar a `SetValue` en un búfer de su propio mundo. |
 | WASM | No hay acceso directo, ya que la API de WASM carece de una clase para el componente. Para reaccionar a un cambio, se configura un objeto interactivo con el activador On Variable Buffer Update y una acción Method Call que llama a un método del script (véase [Llamadas a scripts desde eventos de Unity](/wasm/unity-events-rewiring)). Una acción Set Animator Float By Var situada antes de Method Call en el mismo activador puede copiar el valor a un parámetro del Animator que el script lee con `Animator.GetFloat`. |
 
-## Cambios de valor
+## Cambios de valor [#when-it-changes]
 
 Cada escritura almacena el nuevo valor y avisa a los objetos interactivos que usan el búfer, de modo que se ejecutan sus activadores On Variable Buffer Update y los activadores On Variable Buffer Comparison comprueban sus comparaciones. El búfer notifica los cambios como máximo una vez cada 0,1 segundos. Una segunda escritura en ese intervalo también almacena el valor, pero no hace que se ejecute ningún activador ni se notifica posteriormente. Por tanto, conviene espaciar las escrituras si cada una debe desencadenar una acción.
 
-## Sincronización
+## Sincronización [#sync]
 
 El búfer no se sincroniza por sí mismo. Cada cliente mantiene su propio valor, que parte de `defaultValue`. El valor coincide para todos los jugadores cuando todos los clientes realizan las mismas escrituras. Un activador On Variable Buffer Update que se ejecuta en red envía el valor del búfer junto con el evento de activación. Los demás clientes adoptan ese valor antes de ejecutar las acciones, sin volver a ejecutar sus propios activadores. Los jugadores que se incorporan más tarde parten de `defaultValue`. En [CVR Interactable](cvr-interactable) se explica qué activadores en red se vuelven a ejecutar para ellos.
 
-## Véase también
+## Véase también [#related]
 
 Véanse [CVR Interactable](cvr-interactable), [CVR Parameter Stream](cvr-parameter-stream) y [CVR Object Sync](cvr-object-sync).

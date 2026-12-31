@@ -8,7 +8,7 @@ sourceHash: "27b7f819629b"
 
 Este exemplo implementa uma corrida por voltas em um mundo com dois scripts que trabalham em conjunto. Um `Checkpoint` fica no volume de gatilho de cada checkpoint e informa quando o jogador local passa por ele. Um único `RaceController` verifica a ordem das passagens, conta e cronometra as voltas e atualiza um HUD feito com TextMeshPro. O exemplo mostra como detectar jogadores em um gatilho e como um script chama outro.
 
-## Configuração da cena
+## Configuração da cena [#scene-setup]
 
 1. Crie um GameObject chamado `Race` no mundo e adicione o componente `RaceController`.
 2. Crie um GameObject filho para cada checkpoint, como `Checkpoint_Start`, `Checkpoint_1`, `Checkpoint_2`. Em cada um, adicione um `BoxCollider` (ou outro collider) com Is Trigger marcado e ajuste o tamanho para que o jogador passe por dentro dele. Adicione também o componente `Checkpoint`. O collider e o `Checkpoint` precisam estar no mesmo GameObject.
@@ -16,7 +16,7 @@ Este exemplo implementa uma corrida por voltas em um mundo com dois scripts que 
 4. Adicione um `Canvas` no modo World Space perto da pista, com rótulos `TextMeshProUGUI` para a volta atual, o tempo e a melhor volta, além de uma linha de status opcional. Arraste os rótulos para os campos `Lap Label`, `Time Label`, `Best Label` e `Status Label` do `RaceController`.
 5. Preencha `Ordered Checkpoints` arrastando os componentes dos checkpoints na ordem da corrida, começando pela linha de largada e chegada, e defina `Total Laps` (valor padrão `3`).
 
-## Checkpoint
+## Checkpoint [#checkpoint]
 
 Este script é destinado a mundos.
 
@@ -46,7 +46,7 @@ Os colliders dos jogadores nunca chegam ao método `OnTriggerEnter(Collider)` do
 
 `raceController.ReportCheckpoint(index)` é uma chamada comum de C#. Todos os scripts de um mundo são compilados no mesmo módulo, por isso podem manter referências uns aos outros em campos e chamar seus métodos diretamente.
 
-## RaceController
+## RaceController [#racecontroller]
 
 Este script é destinado a mundos.
 
@@ -221,7 +221,7 @@ Os dois scripts também estão disponíveis para download em [/assets/examples/0
 
 `Update` só atualiza o rótulo do cronômetro quando muda o tempo exibido em centésimos de segundo, o que reduz a quantidade de alterações de texto.
 
-## Máquina de estados
+## Máquina de estados [#the-state-machine]
 
 ```mermaid
 stateDiagram-v2
@@ -243,21 +243,21 @@ stateDiagram-v2
 
 Quando o jogador cruza um checkpoint fora da sequência, o script exibe uma mensagem de status (`"Missed checkpoint N -- go back!"`) e mantém a volta em andamento. Para aplicar regras mais rígidas, altere `ReportCheckpoint` para reiniciar a volta ou invalidar o tempo daquela volta.
 
-## Execução local da corrida
+## Execução local da corrida [#why-this-is-client-local]
 
 Cada cliente executa uma cópia dos dois scripts, informa apenas as passagens do próprio jogador e mantém um cronômetro independente, sem sincronização. Essa escolha é deliberada. Só o cliente do jogador sabe com certeza quando ele cruzou um checkpoint, o que dispensa a coordenação de ordem e autoridade entre clientes.
 
 Para montar um placar com todos os jogadores, envie uma mensagem de conclusão da corrida com `Networking.SendMessage` e `SendType.Reliable` na última volta. Reúna as mensagens em cada cliente e exiba os resultados em outro rótulo. A página [Rede](../networking.md) explica como enviar e receber mensagens, e [06: Contador em rede](06-networked-counter.md) apresenta um exemplo simples.
 
-## Tipos de conteúdo compatíveis
+## Tipos de conteúdo compatíveis [#where-it-works]
 
 A corrida foi feita para mundos. Os eventos de gatilho também funcionam em props, mas só é possível alterar os rótulos do HUD que pertencem ao mesmo conteúdo que o script. Alterações em `LocalPlayer.CharacterController`, como na sugestão de contagem regressiva abaixo, afetam apenas o jogador do cliente local.
 
-## Teste do exemplo
+## Teste do exemplo [#test-it]
 
 Use Build & Test na ferramenta de build do CCK. No jogo, atravesse a linha de largada. O rótulo de volta passa a exibir `Lap 1 / 3` e o cronômetro começa a contar. Cruze os checkpoints na ordem correta e passe pela linha de largada novamente para concluir uma volta. Pule um checkpoint de propósito para ver a mensagem "Missed checkpoint". Se nada reagir, verifique se o collider de cada checkpoint está com Is Trigger marcado e se fica no mesmo GameObject que o respectivo `Checkpoint`. Procure também por exceções no log do jogo ([Logs do jogo](/logs/)).
 
-## Extensões do exemplo
+## Extensões do exemplo [#extending-it]
 
 | Recurso | Como implementar |
 | --- | --- |

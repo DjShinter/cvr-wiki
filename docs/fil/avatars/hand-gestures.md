@@ -8,7 +8,7 @@ sourceHash: "51173e6f70c1"
 
 Isinusulat ng laro ang galaw ng bawat kamay sa `GestureLeft` at `GestureRight` bilang float mula `-1` hanggang `6`. Bukas ang kamay sa `-1`, neutral sa `0`, at mula `0` hanggang `1` ang analog na kamao. Katumbas naman ng `2` hanggang `6` ang thumbs up, baril gamit ang mga daliri, pagturo, peace sign at rock and roll. Nakadepende sa uri ng controller ang mga button o pagbaluktot ng daliri na nagbibigay ng bawat value.
 
-## Mga value ng galaw
+## Mga value ng galaw [#gesture-values]
 
 Ito ang mga value at katumbas na pangalan na ginagamit ng CCK:
 
@@ -25,11 +25,11 @@ Ito ang mga value at katumbas na pangalan na ginagamit ng CCK:
 
 Nasa `GestureLeftIdx` at `GestureRightIdx` ang parehong value na ni-round sa pinakamalapit na buong numero (tingnan ang [Mga Parameter ng Animator](/avatars/animator-parameters/)). Mababasa ang mga ito sa Lua gamit ang `Player.Core` (tingnan ang [PlayerAPI](/lua/api/player-api#gesture-values)).
 
-## Pagtukoy ng galaw ayon sa device
+## Pagtukoy ng galaw ayon sa device [#per-device-behaviour]
 
 Sa VR, pumipili ang laro ng isa sa tatlong paraan ayon sa uri ng controller sa bawat kamay. Nakabatay sa pagbaluktot ng daliri ang Valve Index controller at XR hand tracking, sa trackpad naman ang Vive wand at Windows Mixed Reality controller, at sa default na paraan ang lahat ng iba pang controller (gaya ng mga controller na katulad ng Touch).
 
-### Default na paraan (mga controller na gaya ng Touch)
+### Default na paraan (mga controller na gaya ng Touch) [#default-touch-style-controllers]
 
 Default na paraan ang ginagamit para sa mga controller na hindi kabilang sa Index, hand tracking, Vive o Mixed Reality. Sinusuri kung nakadikit ang hinlalaki sa thumbstick o sa alinman sa dalawang face button, kung nahahawakan o napipisil ang trigger, at kung nahahawakan o napipisil ang grip, kahit bahagya lamang.
 
@@ -45,7 +45,7 @@ Default na paraan ang ginagamit para sa mga controller na hindi kabilang sa Inde
 
 Sa anumang ibang kombinasyon, `0` ang resulta. Kailangang aktibo ang tatlong input para sa analog na kamao, at sumusunod ito sa grip axis sa halip na sa trigger.
 
-### Vive at Windows Mixed Reality
+### Vive at Windows Mixed Reality [#vive-and-windows-mixed-reality]
 
 Binabasa bilang anggulo ang input sa trackpad (`Primary2DAxis`), kaya nakabatay ang galaw sa bahagi ng trackpad na kinaroroonan ng hinlalaki. Sa dead zone sa gitna ng trackpad (30% ng radius nito), sumusunod sa trigger ang analog na kamao. Kapag lumampas sa `0.5` ang value ng grip nang walang click sa trackpad, `-1` ang resulta.
 
@@ -59,7 +59,7 @@ Binabasa bilang anggulo ang input sa trackpad (`Primary2DAxis`), kaya nakabatay 
 | sa loob ng dead zone at walang click | value ng trigger | value ng trigger |
 | grip `> 0.5` at walang click | `-1` | `-1` |
 
-### Index at XR hand tracking
+### Index at XR hand tracking [#index-and-xr-hand-tracking]
 
 Inihahambing ng laro ang antas ng pagbaluktot ng limang daliri (`0` kapag tuwid hanggang `1` kapag ganap na nakabaluktot) sa `0.5` at `0.75`:
 
@@ -81,10 +81,10 @@ Sa XR hand tracking, sumusunod sa talahanayan ang galaw habang parehong naka-on 
 
 Puwede ring i-bind ang `ControllerLockGestures` sa SteamVR upang mapanatiling nakapirmi ang galaw ng dalawang kamay hanggang sa muling pagpindot.
 
-### Desktop at gamepad
+### Desktop at gamepad [#desktop-and-gamepad]
 
 Sa mga default na key binding, pindutin nang matagal ang Left Shift para sa kaliwang kamay o Right Shift para sa kanan at pindutin ang number key mula 1 hanggang 8. Ang value ng galaw ay ang numero na binawasan ng dalawa. Ang 1 ay bukas na kamay (`-1`), 2 ay neutral (`0`), 3 ay ganap na nakatikom na kamao (`1`), 4 ay thumbs up, 5 ay baril gamit ang mga daliri, 6 ay pagturo, 7 ay peace sign at 8 ay rock and roll. Mananatili ito hanggang sa magtakda ng ibang galaw, kaya ibinabalik ng Shift at 2 sa neutral ang kamay. Sa gamepad, pindutin nang matagal ang kaliwa o kanang shoulder button at pindutin ang isang direksiyon sa D-pad. Katumbas ng 1 hanggang 8 ang walong direksiyon, paikot pakanan mula sa itaas. Ito ang pinakamabilis na paraan upang subukan ang mga animation ng galaw ng kamay nang walang headset.
 
-## Galaw ng kamay kapag hindi ipinapakita ang avatar
+## Galaw ng kamay kapag hindi ipinapakita ang avatar [#when-a-viewer-doesnt-see-your-avatar]
 
 Kapag hindi nakikita ng ibang manlalaro ang avatar (naka-block, sinala ng filter, naglo-load pa o nakatago dahil sa distansiya), ang [Lookalike](/avatars/lookalikes) o ang fallback na pigura ang ipinapakita bilang kapalit. Walang nagbabasa ng `GestureLeft` o `GestureRight` sa dalawa. Parehong kinokopya ng mga ito ang pose ng mga daliri ng avatar mula sa network IK. Kaya nakikita sa mga ito ang anumang epekto ng mga animation ng galaw o finger tracking sa mga daliri ng avatar, ngunit habang natatanggap lamang ng client ng tumitinging manlalaro ang data ng mga daliri. Kailangang nasa view at sapat na malapit ang gumagamit ng avatar. Kapag Lookalike ang ipinapakita para sa isang manlalarong nakatago dahil sa distansiya o rank, data ng katawan lamang ang hinihingi ng client ng tumitinging manlalaro, kaya hindi na sumusunod ang mga daliri.

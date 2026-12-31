@@ -8,7 +8,7 @@ sourceHash: "1fc588844907"
 
 Med `FileStorage` kan et verdensscript gemme filer på spillerens computer og læse dem igen ved et senere besøg, f.eks. til gemte spil, indstillinger eller pointrekorder. Funktionen er kun tilgængelig i verdensscripts, når spilleren har givet tilladelse, og inden for den valgte kvote. Hver spiller har sin egen kopi af filerne på sin egen computer. Lageret deles eller synkroniseres ikke, så send de data, andre spillere skal bruge, via [Netværk](networking.md).
 
-## Forudsætninger
+## Forudsætninger [#before-you-can-use-it]
 
 Scriptet skal være et verdensscript. På props og avatarer kan alle kald til `FileStorage` kompileres, men de har ingen virkning. `FileExists` returnerer `false`, `ReadFile` returnerer en tom fil, `GetFiles` returnerer et tomt array, og kald til aflæsning af størrelser returnerer 0. Skrivekald ignoreres, og ingen af kaldene kaster en undtagelse.
 
@@ -16,7 +16,7 @@ Spilleren skal desuden have givet tilladelsen File Storage. Indtil da kaster all
 
 Anmod også om `FileStorageReadRawFiles` i det nuværende klientbuild. Uden den kan scriptet ikke oprette en fil. Det første kald til `WriteFile` med et nyt navn kaster `ArgumentNullException`. Læsning og overskrivning af eksisterende filer kræver kun `FileStorageApiAllowed`. Se [Forskelle i det nuværende klientbuild](#differences-in-the-current-game-build).
 
-## API
+## API [#api]
 
 Alle medlemmer af `WasmScripting.FileStorage` er statiske. Filnavne er strenge, og indholdet er byte. Du vælger selv dataformatet.
 
@@ -38,7 +38,7 @@ Alle medlemmer af `WasmScripting.FileStorage` er statiske. Filnavne er strenge, 
 
 Undtagelsestyperne på denne side er dem, spillet angiver i loggen. Scriptet opfanger dem som `Exception`, og `e.GetBaseException().Message` giver dig spillets meddelelse ([Kompileringsfejl og fejlfinding](errors-and-debugging.md#exceptions-in-your-script) forklarer hvorfor). Brug derfor `try`/`catch` omkring kode, der tilgår lageret.
 
-## Kvote
+## Kvote [#the-quota]
 
 Kvoten er værdien af `FileStorageStorageLimit`, som spilleren har gemt for verdenen. Den svarer til skyderens værdi i spillerens svar, 4 MB hvis spilleren beholdt standardværdien i din anmodning, og 0 hvis der endnu ikke er svaret. `GetTotalCapacity()` returnerer kvoten, og `GetTotalSize()` returnerer den brugte plads.
 
@@ -52,7 +52,7 @@ Hver gemt fil tæller med sin størrelse på disken, dvs. dine data plus 129 byt
 
 Hvis der er brug for mere plads, så anmod igen med en større værdi af `FileStorageStorageLimit` (et af skyderens trin), eller henvis spilleren til verdens Permissions-side i hovedmenuen, hvor kvoten kan sættes op.
 
-## Filnavne
+## Filnavne [#file-names]
 
 Scriptet tilgår filer ved navn, og spillet bruger navnets hashværdi som filnavn på disken. Lageret har derfor ingen undermapper. Indarbejd eventuel gruppering i selve navnet, f.eks. `slot1-progress.bin`.
 
@@ -64,13 +64,13 @@ Scriptet tilgår filer ved navn, og spillet bruger navnets hashværdi som filnav
 | Brug højst 100 tegn i navnet | Længere navne afkortes til 101 tegn. Så snart der findes en fil med et navn på 101 tegn, kaster `GetFiles` en undtagelse. |
 | Der skelnes mellem store og små bogstaver | `Save.bin` og `save.bin` er to forskellige filer. |
 
-## Læsning af spillerens egne filer
+## Læsning af spillerens egne filer [#reading-the-players-own-files]
 
 Med `FileStorageReadRawFiles` (Read User Files i tilladelsesdialogen) finder `ReadFile` også filer, som spilleren har kopieret til verdensmappen `LocalStorage`, ved deres filnavn og returnerer deres indhold, som det ligger på disken. De tæller ikke med i kvoten. På den måde kan en verden indlæse indhold fra spilleren, f.eks. ROM-filer til en emulator. En gemt fil med samme navn har forrang for spillerens fil.
 
 `GetFiles` viser spillerens filer uanset tilladelsen Read User Files. Kun læsning kræver tilladelsen. Dialogboksen fortæller spillerne, at verdener ikke kan ændre disse filer, men i det nuværende klientbuild sletter `DeleteFile` spillerens fil, hvis Read User Files er givet. Undlad derfor at ændre dem. `RenameFile` gemmer en kopi under det nye navn, kaster derefter en undtagelse og lader spillerens fil ligge. Et kald til `WriteFile` med samme navn opretter en gemt fil, som derefter skjuler spillerens fil.
 
-## Forskelle i det nuværende klientbuild
+## Forskelle i det nuværende klientbuild [#differences-in-the-current-game-build]
 
 Fillagerets kode i public-scripting build 27800895 er ældre end den i CCK 4.0.3-Preview.2-WASM. Testtilstanden i Unity-editoren bruger CCK's udgave. Et script kan derfor godt gemme filer i editoren og alligevel fejle i spillet. Skriv efter kolonnen for klientbuildet.
 
@@ -95,13 +95,13 @@ Fillagerets kode i public-scripting build 27800895 er ældre end den i CCK 4.0.3
 
 Indtil et klientbuild overtager den nyere kode, skal scriptet anmode om `FileStorageReadRawFiles` sammen med `FileStorageApiAllowed`. Hold filnavnene korte og brug kun ASCII-tegn. Kald `FileExists` før `ReadFile`, `GetFileSize` eller `DeleteFile` (ét kald til `FileExists` opretter også den mappe, som `GetTotalSize` kræver). Kontrollér begge flag, før scriptet opretter en fil, og skriv hele filen igen med `WriteFile(name, bytes)`, hvis indholdet skal ændres ved en bestemt forskydning. Hvis scriptet skal føje data til slutningen, så opret først filen med `WriteFile(name, bytes)`, og brug først `WriteFile(name, bytes, GetFileSize(name))`, når filen findes. Det virker i klientbuildet, fordi enhver forskydning over 0 får kaldet til at skrive sidst i filen.
 
-## Sikker lagring
+## Sikker lagring [#saving-safely]
 
 Ved skrivning af en hel fil gemmes dataene i en midlertidig fil, som derefter erstatter den gamle. I det nuværende klientbuild slettes den gamle fil først, og erstatningen udføres også, hvis skrivningen mislykkes undervejs (f.eks. hvis disken er fuld). En mislykket skrivning kan derfor efterlade en afkortet fil. Hvis kvotekontrollen fejler, er der ingen risiko for filen, da kaldet kaster en undtagelse, før noget ændres. Er det vigtigt at bevare gemte data, så behold to kopier og skift mellem dem ved hver skrivning, som i eksemplet nedenfor. Gem også et versionsnummer i dataene, så scriptet kan genkende en beskadiget eller forældet fil.
 
 Spillet maskerer hver fil med en tilfældig nøgle, som ligger i samme fil. Dialogboksen kalder det kryptering, men det skjuler kun dataene ved et hurtigt eftersyn. Alle kan læse eller redigere deres egne gemmefiler. Hold hemmelige oplysninger uden for lageret, og kontrollér alle indlæste værdier, da spilleren kan have ændret dem.
 
-## Eksempel
+## Eksempel [#example]
 
 Dette verdensscript bruger to gemmepladser, skriver skiftevis til dem og indlæser den nyeste, der kan læses uden fejl. Kald `Save` fra en knap eller fra din egen kode efter en ændring.
 
@@ -221,7 +221,7 @@ public partial class TwoSlotSave : WasmBehaviour
 
 [BufferWriter og BufferReader](api/buffer-reader-writer.md) gør det nemt at pakke byte som i eksemplet. Eksemplet [Notesblok med fillager](examples/05-file-storage-notepad.md) gemmer tekst, og [Verdenstilladelser](world-permissions.md#complete-example) viser, hvordan indstillinger kan håndteres, selv når spilleren afslår adgang til lageret.
 
-## Filernes placering
+## Filernes placering [#where-the-files-are]
 
 Hver verden får sin egen mappe og har derfor sin egen kvote og sine egne filnavne.
 
@@ -232,6 +232,6 @@ Hver verden får sin egen mappe og har derfor sin egen kvote og sine egne filnav
 
 Knappen Open Storage Folder på verdens tilladelsesside åbner mappen. Gemte filer hedder `<hash>.wasmdata`, så de kan ikke skelnes fra hinanden ud fra navnene. En fil, som spilleren selv lægger i mappen, beholder sit eget navn. En Build & Test-session bruger sit eget verdens-id, som er forskelligt fra den udgivne verdens id. Hvis du vil starte med et tomt lager under test, så forlad verdenen, slet mappen `LocalStorage`, og indlæs verdenen igen. Slet også `WasmPermissions.json` ved siden af mappen, hvis tilladelsesdialogen skal vises igen.
 
-## Relaterede sider
+## Relaterede sider [#related]
 
 [Verdenstilladelser](world-permissions.md) beskriver anmodningen om adgang til lageret og kvoten, [Grænser](limits.md) samler alle grænser ét sted, og [Tilladelser](permissions.md) forklarer, hvad et script har adgang til uden for lageret.

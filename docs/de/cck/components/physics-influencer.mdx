@@ -12,7 +12,7 @@ Ein Rigidbody in einer Welt oder einem Prop reagiert erst mit einem Physics Infl
 
 Ein Rigidbody und ein Collider müssen sich auf demselben GameObject befinden. Unity fügt den Rigidbody beim Hinzufügen der Komponente automatisch hinzu. Jeder Abschnitt im Inspector lässt sich über ein Kontrollkästchen in seiner Überschrift aktivieren oder deaktivieren.
 
-## Verlagerung des Schwerpunkts
+## Verlagerung des Schwerpunkts [#change-center-of-mass]
 
 | Name | Typ | Beschreibung |
 |------|-----|--------------|
@@ -22,7 +22,7 @@ Ein Rigidbody und ein Collider müssen sich auf demselben GameObject befinden. U
 
 Ist `centerOfMass` festgelegt, setzt die Schwerkraft an diesem Punkt statt in der Mitte des Rigidbodys an.
 
-## Auftrieb
+## Auftrieb [#buoyancy]
 
 | Name | Typ | Standardwert | Beschreibung |
 |------|-----|--------------|--------------|
@@ -36,7 +36,7 @@ Ist `centerOfMass` festgelegt, setzt die Schwerkraft an diesem Punkt statt in de
 
 Die Schaltfläche Recalculate Density and Volume im Inspector ermittelt das Volumen, indem die Dichte des Rigidbodys auf 1 gesetzt und anschließend seine ursprüngliche Masse wiederhergestellt wird. Diese Berechnung erfolgt auch beim Hinzufügen der Komponente und muss nach jeder Änderung der Collider oder der Masse erneut ausgeführt werden. In einem Fluid Volume entspricht eine Dichte von `1` der Dichte von Wasser. Objekte mit einer Dichte unter `1` schwimmen darin.
 
-## Lokale Schwerkraft
+## Lokale Schwerkraft [#local-gravity]
 
 | Name | Typ | Standardwert | Beschreibung |
 |------|-----|--------------|--------------|
@@ -48,7 +48,7 @@ Die Schaltfläche Recalculate Density and Volume im Inspector ermittelt das Volu
 | `gentleAlignStability` | `float` | `0.3` | Dämpfungswert, der durch `gentleAlignSpeed` (mindestens 0,01) geteilt wird, um die aktuelle Drehbewegung vorherzusagen und ihr entgegenzuwirken. |
 | `gentleAlignAxis` | `Vector3` | Nullvektor | Lokale Achse, auf die das Drehmoment begrenzt wird. Ein Nullvektor lässt alle Achsen zu. |
 
-## Movement Parent
+## Movement Parent [#movement-parent]
 
 | Name | Typ | Beschreibung |
 |------|-----|--------------|
@@ -59,7 +59,7 @@ Die Schaltfläche Recalculate Density and Volume im Inspector ermittelt das Volu
 Beide Felder werden serialisiert, im aktuellen Spiel-Build jedoch nicht ausgelesen und sind daher bisher wirkungslos.
 :::
 
-## Verhalten
+## Verhalten [#behaviour]
 
 Der Physics Influencer übernimmt die Anwendung der Schwerkraft auf den Rigidbody und fügt bei Bedarf einen [CVR Shared Physics Controller](cvr-shared-physics-controller) hinzu. Bei aktiviertem Local Gravity wirkt die Schwerkraft der [Gravity Zone](gravity-zone) am Aufenthaltsort des Objekts, multipliziert mit Gravity Factor. Außerhalb solcher Zonen gilt der Wert Object Gravity der Welt, ebenfalls multipliziert mit Gravity Factor. Ist Local Gravity deaktiviert, gilt stets der unveränderte Wert Object Gravity der Welt.
 
@@ -67,7 +67,7 @@ In einem Fluid Volume schwimmt ein Objekt, dessen Dichte unter der Dichte der Fl
 
 Nur der Client, der das Objekt simuliert, wendet diese Kräfte an. Hält ein anderer Spieler das Objekt oder ist er für die Synchronisierung seiner Position zuständig, folgen die übrigen Clients der synchronisierten Position, ohne Kräfte durch den Physics Influencer anzuwenden. Zur Beobachtung lassen sich in den Spieleinstellungen auf der Registerkarte Experimental unter Runtime Gizmos über die Option Enable Gizmos die Laufzeit-Gizmos aktivieren (siehe [Werkzeuge für Tests und Leistungsanalyse](/cck/testing-and-performance#runtime-gizmos)). Die Anzeige umfasst den Schwerpunkt, den Richtungspfeil der Schwerkraft mit ihrer Stärke sowie bei aktiviertem Auftrieb die Messpunkte. Eingetauchte Punkte erscheinen grün, die übrigen rot.
 
-## Schreibgeschützte Eigenschaften
+## Schreibgeschützte Eigenschaften [#read-only-properties]
 
 | Name | Typ | Beschreibung |
 |------|-----|--------------|
@@ -80,6 +80,6 @@ Nur der Client, der das Objekt simuliert, wendet diese Kräfte an. Hält ein and
 
 Im Build mit Skripting-Unterstützung können Lua-Skripte diese Eigenschaften auslesen. Die Methoden `GetDepth()`, `GetSubmerged()`, `GetAppliedGravity()`, `GetAppliedGravityDirection()`, `GetTimeSinceEnter()` und `GetTimeSinceExit()` geben dieselben Werte zurück. Ohne Skript lässt sich der Zustand des Objekts über einen [CVR Parameter Stream](cvr-parameter-stream) an einen Animator übertragen.
 
-## Verwandte Themen
+## Verwandte Themen [#related]
 
 Für den Antrieb des Objekts durch einen Motor oder Propeller lässt sich ein [Force Applicator](force-applicator) hinzufügen.

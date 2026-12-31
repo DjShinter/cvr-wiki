@@ -9,7 +9,7 @@ sourceHash: "12a8fdc4abbc"
 
 Sur le même GameObject, il faut aussi un composant [CVR Asset Info](cvr-asset-info), que le CCK ajoute automatiquement. Au chargement de l’avatar, le jeu conserve le composant `CVRAvatar` de la racine et retire tout deuxième composant de ce type situé plus bas dans la hiérarchie.
 
-## General Avatar Settings
+## General Avatar Settings [#general-avatar-settings]
 
 | Réglage | Type | Valeur par défaut | Description |
 |---------|------|---------|-------------|
@@ -26,11 +26,11 @@ Sur le même GameObject, il faut aussi un composant [CVR Asset Info](cvr-asset-i
 
 Le volume de la voix diminue au-delà de 1 m et s’atténue progressivement jusqu’à disparaître entre 11,25 m et 15 m. Le son est aussi directionnel : un joueur situé derrière le point vocal entend une voix jusqu’à 35 % moins forte et étouffée.
 
-## Avatar Customization
+## Avatar Customization [#avatar-customization]
 
 Le champ Overrides (Animation Overrides) contient un `AnimatorOverrideController` sérialisé qui permet de remplacer les animations par défaut une à une. Voir [Emplacements de remplacement et couches](/avatars/override-slots-and-layers).
 
-## Eye Movement
+## Eye Movement [#eye-movement]
 
 L’option Use Eye Movement (activée par défaut) fait suivre du regard les joueurs à proximité. Le champ Switch target interval (Seconds) définit les durées minimale et maximale avant que les yeux choisissent une nouvelle cible, entre 1 et 30 secondes (5 à 10 par défaut). Le champ Eye Look Mode détermine le mode de mouvement des yeux.
 
@@ -47,7 +47,7 @@ Cochez Is Left dans l’entrée de l’œil gauche. Cette option détermine le s
 Une animation peut désactiver le mouvement des yeux en jeu.
 :::
 
-## Blinking
+## Blinking [#blinking]
 
 | Réglage | Type | Valeur par défaut | Description |
 |---------|------|---------|-------------|
@@ -68,7 +68,7 @@ En mode Separate, l’Inspector affiche deux emplacements, Left Blink et Right B
 Le clignement cesse de fonctionner si les blendshapes qui lui sont attribués sont également animés. Réservez donc des blendshapes distincts au clignement et aux animations.
 :::
 
-## Visemes
+## Visemes [#visemes]
 
 | Réglage | Type | Valeur par défaut | Description |
 |---------|------|---------|-------------|
@@ -88,7 +88,7 @@ Le clignement cesse de fonctionner si les blendshapes qui lui sont attribués so
 Les visèmes cessent de fonctionner si les blendshapes qui leur sont attribués sont également animés. Réservez donc des blendshapes distincts aux visèmes et aux animations.
 :::
 
-## Advanced Tagging
+## Advanced Tagging [#advanced-tagging]
 
 L’marquage avancé attribue des étiquettes de contenu à des GameObjects précis afin que le filtre puisse les traiter individuellement, indépendamment des étiquettes de l’avatar entier. L’option Enable Advanced Tagging active le filtrage à partir de `advancedTaggingList`.
 
@@ -104,11 +104,11 @@ Le champ Advanced Tagging List contient une `List<CVRAvatarAdvancedTaggingEntry>
 | `gameObject` | GameObject auquel attribuer les étiquettes. |
 | `fallbackGameObject` | Objet facultatif que le jeu active lorsqu’une règle de filtrage masque `gameObject`. |
 
-## Advanced Avatar Settings
+## Advanced Avatar Settings [#advanced-avatar-settings]
 
 L’option Avatar Uses Advanced Settings (case Advanced Settings dans l’Inspector) active le menu Advanced Avatar Settings de l’avatar. Elle commande aussi la synchronisation des paramètres : si elle est désactivée, aucun des paramètres personnalisés de l’Animator n’est transmis aux autres joueurs. Une fois l’option activée, les paramètres synchronisés se partagent 3 200 bits (32 par flottant ou entier, 8 par groupe de huit booléens au maximum). L’Inspector affiche le nombre de bits utilisés. Les entrées du menu sont enregistrées directement dans le composant CVR Avatar, sans ressource distincte. Ajoutez-les dans cette rubrique, puis cliquez sur Create Controller pour générer une copie du contrôleur d’animation de base avec les couches et les paramètres nécessaires. Voir [Synchronisation AAS](/avatars/aas-bookkeeping) pour connaître les paramètres synchronisés.
 
-### Types de commandes
+### Types de commandes [#input-types]
 
 Les valeurs de `SettingsType` sont `Toggle`, `Dropdown`, `Color`, `Slider`, `Joystick2D`, `Joystick3D`, `InputSingle`, `InputVector2` et `InputVector3`.
 
@@ -124,18 +124,18 @@ Les valeurs de `SettingsType` sont `Toggle`, `Dropdown`, `Color`, `Slider`, `Joy
 
 Les entrées Material Color partent toujours de leur propre valeur par défaut.
 
-## Paramètres de rendu à la première personne (obsolètes)
+## Paramètres de rendu à la première personne (obsolètes) [#first-person-render-settings-deprecated]
 
 Le CCK contient encore `enableCustomFPR` et `fprSettingsList` (`List<CVRAvatarFPREntry>`, dont chaque entrée possède `visibility` et `transform`). Ces paramètres existent uniquement dans l’éditeur et sont signalés comme obsolètes. Ils ne sont donc jamais inclus dans un build. Utilisez le composant [FPR Exclusion](fpr-exclusion).
 
-## Mode de mise à jour de l’Animator
+## Mode de mise à jour de l’Animator [#animator-update-mode]
 
 Depuis CCK 4.0.3-Preview.2-WASM, la compilation vérifie l’`Animator` à la racine de l’avatar et échoue avec une erreur si son réglage Update Mode diffère de Normal. Le message du CCK précise que les autres modes ne sont pas pris en charge et empêchent certains systèmes du jeu de fonctionner correctement. La correction automatique proposée remet le mode sur Normal (avec possibilité d’annulation via Undo). Les anciens CCK compilaient ces avatars sans avertissement.
 
-## Lua
+## Lua [#lua]
 
 Dans la version avec scripts, un script Lua peut lire `WornByMe`, `WornByFriend` et les réglages du point de vue, du point vocal, du mouvement des yeux, du clignement et des visèmes. Il peut aussi appeler `GetViewWorldPosition()`, `GetViewRelativePosition()` et `GetVoiceWorldPosition()`. Ces méthodes renvoient les positions actuelles du point de vue et du point vocal du joueur qui porte l’avatar, local ou distant. Si personne ne porte l’avatar, elles renvoient la position de sa racine additionnée à View Position ou Voice Position (View Position seul pour la méthode qui renvoie la position relative).
 
-## Composants associés
+## Composants associés [#related]
 
 Voir [CVR Asset Info](cvr-asset-info), [CVR Parameter Stream](cvr-parameter-stream) et [CVR Face Tracking](cvr-face-tracking).

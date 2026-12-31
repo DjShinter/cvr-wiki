@@ -8,7 +8,7 @@ sourceHash: "817bbde9f529"
 
 In een wereld of prop is een UI-component zoals een `Button`, `Toggle`, `Slider`, `Dropdown` of invoerveld, een CVR Interactable of een andere component met een UnityEvent via de Inspector aan een scriptmethode te koppelen. Dit werkt zoals bij gewone Unity-scripts. De methode moet `public` zijn, het attribuut `[ExternallyVisible]` hebben en geen argument of één argument van het type `int`, `float`, `string`, `bool` of `UnityEngine.Object` accepteren. Animatiegebeurtenissen kunnen de methode niet rechtstreeks aanroepen (zie [Bronnen van aanroepen](#where-the-call-can-come-from)).
 
-## Configuratie
+## Configuratie [#setting-it-up]
 
 1. Schrijf een `public` methode zonder parameter of met één parameter van een ondersteund type en voeg het attribuut `[ExternallyVisible]` toe.
 2. Selecteer de component met de gebeurtenis, bijvoorbeeld de `Button`, en klik op + onder de gebeurtenis (On Click).
@@ -30,7 +30,7 @@ public partial class Panel : WasmBehaviour
 }
 ```
 
-## Verplicht attribuut `[ExternallyVisible]`
+## Verplicht attribuut `[ExternallyVisible]` [#externallyvisible-is-required]
 
 Het spel roept de methode op naam aan en kan daarbij alleen methoden vinden die het attribuut `[ExternallyVisible]` hebben. Zonder het attribuut verschijnt er geen enkele melding. De Inspector toont de methode, de build slaagt en tijdens het uitvoeren heeft de aanroep geen effect. Het attribuut werkt ook op private methoden, maar de functielijst van Unity biedt alleen openbare methoden aan. Maak de methode daarom `public`.
 
@@ -38,7 +38,7 @@ Geef elke methode die op deze manier wordt aangeroepen een unieke naam. De modul
 
 Methoden die het spel automatisch aanroept, hebben het attribuut niet nodig. Dit geldt voor Unity- en spelgebeurtenissen zoals `Update` en `OnPlayerJoined`, methoden die als callback voor `Networking.OnReceiveMessage` zijn geregistreerd en aanroepen tussen eigen scripts.
 
-## Argumenttypen
+## Argumenttypen [#argument-types]
 
 | Parametertype | Vaste waarde uit de Inspector | Dynamische waarde van de gebeurtenis |
 | --- | --- | --- |
@@ -54,7 +54,7 @@ In drie gevallen mislukt de aanroep tijdens het uitvoeren, met een foutmelding i
 
 Een UnityEvent kan naast het aanroepen van scriptmethoden ook het script aan- en uitzetten via het selectievakje `enabled`. De build schakelt overgeërfde aanroepen uit die in het spel geen functie hebben, namelijk `SendMessage`, `SendMessageUpwards`, `BroadcastMessage`, `CancelInvoke`, `StopCoroutine` en `StopAllCoroutines`.
 
-## Bronnen van aanroepen
+## Bronnen van aanroepen [#where-the-call-can-come-from]
 
 | Bron | Koppeling |
 | --- | --- |
@@ -63,7 +63,7 @@ Een UnityEvent kan naast het aanroepen van scriptmethoden ook het script aan- en
 | Animatiegebeurtenissen in werelden en props | Alleen indirect. Bij het laden van content verwijdert het spel alle animatiegebeurtenissen waarvan de functie niet voorkomt op een korte lijst met CVR-componentfuncties. Een animatiegebeurtenis die rechtstreeks de naam van een scriptmethode opgeeft, wordt daardoor nooit uitgevoerd. Gebruik de eigen trigger van CVR Interactable. Geef de functie van de animatiegebeurtenis de naam `CustomTrigger`, plaats een CVR Interactable op hetzelfde GameObject als de `Animator` en voeg een On Custom Trigger-actie toe met een Method Call die de scriptmethode aanroept. |
 | Andere componenten van de content | Elke UnityEvent op een component die het spel voor het betreffende contenttype behoudt. [Toegestane componenten](/cck/allowed-components) vermeldt welke componenten en aanroepen van gebeurtenissen per contenttype behouden blijven. |
 
-## Client waarop de methode wordt uitgevoerd
+## Client waarop de methode wordt uitgevoerd [#which-client-runs-the-method]
 
 Een UnityEvent wordt uitgevoerd op de client waarop de gebeurtenis optreedt. Die client stuurt niets naar andere clients. Bij een klik op de UI wordt de methode alleen uitgevoerd voor de speler die klikt. Verstuur daarom een netwerkbericht en reageer erop op elke client als het resultaat voor alle spelers zichtbaar moet zijn:
 
@@ -102,7 +102,7 @@ Met `loopback: true` komt het bericht ook aan bij de lokale scriptinstantie van 
 
 De omgekeerde richting, waarbij code een `UnityEvent`-veld van het script activeert, wordt beschreven onder [UnityEvent-velden](serialization.md#unityevent-fields). De listeners van zulke velden worden in de huidige CCK nooit uitgevoerd.
 
-## Waarom heeft de aanroep geen effect?
+## Waarom heeft de aanroep geen effect? [#when-the-call-does-nothing]
 
 Controleer na het bouwen de Unity Console en na het klikken het logbestand van het spel. De build schrijft per omgeleide aanroep één logregel, bijvoorbeeld `[RewireUnityEvents] Panel.OnButtonClicked() -> TriggerScriptEvent` of `[RewireUnityEvents] Panel.OnSliderChanged (event-defined, Float) -> setter+trigger`.
 
@@ -119,6 +119,6 @@ Controleer na het bouwen de Unity Console en na het klikken het logbestand van h
 
 Voeg als eerste regel van de methode een `Debug.Log` met een herkenbaar label toe, zodat uit het logbestand van het spel blijkt of de methode überhaupt is uitgevoerd.
 
-## Verwante onderwerpen
+## Verwante onderwerpen [#related]
 
 [Gebeurtenissen](events.md) vermeldt de gebeurtenissen die het spel op naam aanroept, [Ontwikkeling van WASM-scripts](authoring.md) beschrijft de regels voor scriptklassen en [Compileerfouten en foutopsporing](errors-and-debugging.md) geeft aan waar het logbestand van het spel staat.

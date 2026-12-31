@@ -8,18 +8,18 @@ sourceHash: "5d8062948b73"
 
 `AvatarAPI` tarjoaa pääsyn kahteen avatariin. `AvatarAPI.LocalAvatar` viittaa paikallisen pelaajan avatariin ja `AvatarAPI.CurrentAvatar` avatariin, jonka skriptiä suoritetaan. [Avatar](#avatar)-objektista saa avatarin tunnisteen, korkeuden, humanoidiluut ja Animator-parametrit. Sen kautta voi myös pyytää avatarin kuvan. Avatarin lataukseen ja tyhjentämiseen liittyvät takaisinkutsut kuvataan kohdassa [Avatarin tapahtumat](./events#avatar-events).
 
-## Staattiset ominaisuudet
+## Staattiset ominaisuudet [#static-properties]
 
 | Nimi | Kuvaus |
 | --- | --- |
 | `LocalAvatar : Avatar` | Paikallisen pelaajan avatar. |
 | `CurrentAvatar : Avatar` | Avatar, jonka skriptiä suoritetaan. Käytettävissä vain avatarin skripteissä. Propin skriptissä tai maailmaskriptissä ominaisuuden lukeminen aiheuttaa virheen `Access to property CurrentAvatar (get) denied in a PROP object context.` (tai `WORLD`) ja pysäyttää skriptin. |
 
-## Avatar
+## Avatar [#avatar]
 
 `Avatar`-objekti on saatavilla joko `AvatarAPI`-rajapinnasta tai [Player](./player-api#player)-objektin `Player.Avatar`-ominaisuudesta.
 
-### Ominaisuudet
+### Ominaisuudet [#properties]
 
 | Ominaisuus | Kuvaus |
 | --- | --- |
@@ -28,14 +28,14 @@ sourceHash: "5d8062948b73"
 | `IsLoaded : bool` | Ilmaisee, onko pelaajan avatar ladattu paikalliseen peliasiakkaaseen. Arvo on `false` latauksen aikana, kun estettyä tai virheellistä avataria korvaa Lookalike tai varahahmo, sekä sen jälkeen, kun piilotettu avatar on poistettu muistista (katso [Avatarin tapahtumat](./events#avatar-events)). |
 | `IsHuman : bool` | Ilmaisee, käyttääkö avatarin Animator humanoidirigiä. |
 
-### Korkeus
+### Korkeus [#height]
 
 | Metodi | Kuvaus |
 | --- | --- |
 | `GetHeight() : float` | Avatarin korkeus. Jos avataria ei ole ladattu, palauttaa katselupisteen korkeuden. |
 | `GetInitialHeight() : float` | Avatarin alkuperäinen korkeus. Jos avataria ei ole ladattu, palauttaa arvon `1.6`. |
 
-### Humanoidiluut
+### Humanoidiluut [#bones]
 
 | Metodi | Kuvaus |
 | --- | --- |
@@ -46,7 +46,7 @@ sourceHash: "5d8062948b73"
 
 `HumanBodyBones` kuuluu `UnityEngine`-moduuliin. Esimerkiksi pääluuta vastaa `UnityEngine.HumanBodyBones.Head`.
 
-### Animator-parametrit
+### Animator-parametrit [#animator-parameters]
 
 | Metodi | Kuvaus |
 | --- | --- |
@@ -62,7 +62,7 @@ sourceHash: "5d8062948b73"
 
 Kaikki skriptit voivat kutsua metodia `SetParameter` sisällöstä ja sen omistajasta riippumatta. Myös maailman tai propin skripti voi siis asettaa paikallisen avatarin parametreja. Kun avatarin skriptin suoritus on kytketty päälle, skripti toimii vain avatarin käyttäjällä. Tällöin `AvatarAPI.CurrentAvatar.SetParameter(...)` muuttaa käyttäjän omaa avataria, ja sen synkronoitavat parametrit välittyvät muille pelaajille.
 
-### Avatarin kuva
+### Avatarin kuva [#avatar-picture]
 
 Kuva on ensin ladattava, joten `RequestImage` ei palauta arvoa. Metodi kutsuu sille annettua funktiota, kun pyyntö on valmis. Käyttötapa näkyy esimerkissä [Pelaajaprofiili ja avatarin kuva](../examples/player-profile-picture).
 

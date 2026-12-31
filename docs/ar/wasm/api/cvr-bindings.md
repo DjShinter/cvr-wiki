@@ -10,7 +10,7 @@ sourceHash: "3dac43cd83bc"
 
 تصف الجداول طقم CCK 4.0.3-Preview.2-WASM (وحدة WASM في CCK بالإصدار 0.0.86) عند تشغيله في نسخة اللعبة public-scripting المؤرّخة في 2026-12-31 (معرّف النسخة 27800895).
 
-## طريقة قراءة الجداول
+## طريقة قراءة الجداول [#reading-the-tables]
 
 يبيّن عمود «يعمل في» أين يكون للاستدعاء أثر. تعني «الكل» نصوص العوالم والعناصر القابلة للاستدعاء والأفاتارات. وتعني «عالم، عنصر» أن العضو يتحقّق من صلاحية الوصول، فيعمل في العوالم والعناصر القابلة للاستدعاء ويطرح استثناءً في نصوص الأفاتارات، لأن نسخة اللعبة الحالية لا تعيّن مالكًا لنصوص الأفاتارات، وكل تحقّق يتطلّب مالكًا (راجع [المحتوى الخاص بالنص البرمجي](index.md#your-own-content)). وتعني «عالم» نصوص العوالم فقط. ينجح تصريف مثل هذا الاستدعاء في عنصر قابل للاستدعاء أو أفاتار، لكنه لا يُحدث أثرًا ويعيد قيمة افتراضية.
 
@@ -20,7 +20,7 @@ sourceHash: "3dac43cd83bc"
 
 يلزم إدراج `using CVR;` و`using WasmScripting;` في مطلع النصوص البرمجية. يقع النوعان `Networking` و`SendType` في نطاق الأسماء `WasmScripting` عندما يصرّف Unity النص، وفي نطاق الأسماء `CVR` عندما يبنيه CCK، لذا يفشل استخدام الاسم المؤهّل بالكامل في إحدى المرحلتين.
 
-## Player
+## Player [#player]
 
 يمثّل `CVR.Player` لاعبًا واحدًا في الجلسة، سواء أكان محليًا أم بعيدًا.
 
@@ -44,7 +44,7 @@ sourceHash: "3dac43cd83bc"
 
 تتبع `GetUserId()` اختيار اللاعب في العالم الذي يوجد فيه، حتى عند استدعائها من نص عنصر قابل للاستدعاء. وتظل تعيد المعرّف الفارغ داخل `OnWorldPermissionsChanged` مباشرةً بعد موافقة اللاعب على المطالبة، لأن اللعبة لا تطبّق الاختيار الجديد إلا بعد استدعاء النصوص البرمجية. لذلك تُقرأ القيمة لاحقًا، مثلًا في استدعاء `Update` التالي. راجع [أذونات العالم](../world-permissions.md).
 
-## LocalPlayer
+## LocalPlayer [#localplayer]
 
 `CVR.LocalPlayer` صنف ساكن يمثّل اللاعب على هذا الحاسوب. تتولّى `LocalPlayer.CharacterController` الحركة والفيزياء، وترد تفاصيلها في صفحة [LocalPlayer.CharacterController](character-controller.md).
 
@@ -58,7 +58,7 @@ sourceHash: "3dac43cd83bc"
 
 تؤثّر `Respawn()` وكل دوال الضبط في `CharacterController` في اللاعب الذي ينفّذ عميله السطر. وفي العنصر القابل للاستدعاء يشمل ذلك كل لاعب يشغّل عميله نص العنصر (افتراضيًا اللاعب الذي استدعاه وأصدقاءه)، لذا فإن استدعاء `LocalPlayer.Respawn()` في `Start` يعيد ظهورهم جميعًا. وتحتاج النصوص القديمة التي تستدعي `LocalPlayer.SetPosition` أو `SetVelocity` أو `SetRotation` أو `SetImmobilized` أو `IgnoreCollision` إلى استخدام الدوال المقابلة في `LocalPlayer.CharacterController`.
 
-## Avatar
+## Avatar [#avatar]
 
 يمثّل `CVR.Avatar` أفاتارًا محمّلًا في الجلسة. وفي Unity صنف باسم `Avatar` أيضًا، لذا يلزم في النص الذي يجمع بين `using CVR;` و`using UnityEngine;` استخدام `CVR.Avatar`، وإلا فشل البناء بالخطأ CS0104.
 
@@ -75,7 +75,7 @@ sourceHash: "3dac43cd83bc"
 | `LayerMask GetCollisionExcludeLayers()` | آخر قناع ضُبط عبر هذه الواجهة البرمجية | الكل | `0` حتى يُضبط. لا تقرأ الدالة إعدادات مكوّنات Collider |
 | `void ResetCollisionExcludeLayers()` | تمحو طبقات الاستبعاد من كل مكوّن Collider في الأفاتار | عالم، عنصر | تفرّغ قائمة الطبقات المستبعدة دون استعادة الإعدادات التي رُفع بها الأفاتار |
 
-## AvatarPoint
+## AvatarPoint [#avatarpoint]
 
 يمثّل `CVR.AvatarPoint` نقطة يجري تتبّعها على أفاتار اللاعب. تعيد الدالتان `Player.GetViewPoint()` و`Player.GetVoicePoint()` مرجعًا إليها. ولا يتحقّق أيّ من أعضاء النوع من صلاحية الوصول، لذا تعمل كلّها في نصوص العوالم والعناصر القابلة للاستدعاء والأفاتارات.
 
@@ -100,7 +100,7 @@ sourceHash: "3dac43cd83bc"
 
 يُعدّ المجسّم البديل الذي يستخدمه اللاعب المحلي أثناء تحميل أفاتاره أو بعد فشل تحميله أو حظره، ونسخة Lookalike الخاصة به أثناء معاينتها، كما يُعدّ الأفاتار، لذا تتبع نقاط اللاعب المحلي وقيمة `GetPointTransform()` هذه النماذج. وتقع مكوّنات Transform الخاصة بالنقاط خارج المحتوى الخاص بالنص البرمجي، فتتاح قراءتها دون نقلها.
 
-## Prop
+## Prop [#prop]
 
 يمثّل `CVR.Prop` عنصرًا قابلًا للاستدعاء جرى استدعاؤه في الجلسة.
 
@@ -147,7 +147,7 @@ public partial class TimedProp : WasmBehaviour
 }
 ```
 
-## Portal
+## Portal [#portal]
 
 يمثّل `CVR.Portal` بوابةً في الجلسة. يتلقّى النص البرمجي البوابات في `OnPortalCreated(Portal portal)` و`OnPortalDestroyed(Portal portal)`، راجع [الأحداث](../events.md).
 
@@ -164,7 +164,7 @@ public partial class TimedProp : WasmBehaviour
 
 خلافًا للأنواع الأخرى، لا يتساوى مرجع `Portal` مع `null` بعد إغلاق البوابة. لذا يُفحص الشرط `portal.RootObject == null` بدلًا من ذلك.
 
-## Networking
+## Networking [#networking]
 
 يرسل `Networking` البايتات بين نُسخ النص البرمجي لدى العملاء المختلفين. وتشرح صفحة [الاتصال عبر الشبكة](../networking.md) آليات إيصال الرسائل وحدود الإرسال وأنماط سلطة التحكّم.
 
@@ -182,7 +182,7 @@ public partial class TimedProp : WasmBehaviour
 
 تُسقط الرسالة دون خطأ إذا تجاوز حجمها 8113 بايت، أو إذا رفعت حجم الطابور فوق 262144 بايت، ويُسقط أيضًا كل ما يُرسل عندما يكون العميل غير متّصل. يضمّ `SendType` القيم `Unreliable` و`UnreliableSequenced` و`Reliable`، وتُرسل نسخة اللعبة الحالية رسائل `UnreliableSequenced` بالطريقة نفسها التي تُرسل بها رسائل `Unreliable`. وعند تمرير `loopback: true`، يُنفّذ `OnReceiveMessage` المحلي فورًا أيضًا، ويكون اللاعب المحلي هو المرسِل، دون المرور عبر الشبكة.
 
-## WasmUtils
+## WasmUtils [#wasmutils]
 
 يتيح `WasmScripting.WasmUtils` الاستعلام عن خصائص النص البرمجي نفسه وعن الكائنات. ولا يتحقّق أيّ من أعضائه من صلاحية الوصول.
 
@@ -196,7 +196,7 @@ public partial class TimedProp : WasmBehaviour
 
 يضيف `WasmScripting.ProxyExtensions` الدالة `bool IsDestroyed(this object obj)`، التي تعيد قيمة صحيحة حالما يزول الكائن، وهو الفحص نفسه الذي تجريه `obj == null`. تبدو إضافة صنف `WasmBehaviour` خاص بالنص باستخدام `GameObject.AddComponent<T>()` ممكنة، لكنها تطرح استثناءً في نسخة اللعبة الحالية (راجع [الواجهات غير المتاحة](not-exposed.md#in-the-module-but-not-callable)). وتعمل `CVR.CVRUtils.CrashVM()` في اللعبة، فتوقف كل نصوص العالم أو كل نصوص تلك النسخة من العنصر القابل للاستدعاء أو الأفاتار لدى العميل المحلي حتى يُحمّل المحتوى مجددًا. ولا توجد الدالة إلا في الواجهة البرمجية المستخدمة للبناء، لذا يجب وضع الاستدعاء داخل `#if CVR_SCRIPTING_ENVIRONMENT` وإلا فشل التصريف في Unity (راجع [الحدود](../limits.md#what-a-call-that-runs-over-does)).
 
-## World
+## World [#world]
 
 الغرض من `CVR.World` هو وصف العالم الحالي. والأعضاء الثلاثة مربوطة بنصوص العوالم فقط، ولم يُنفّذ أيّ منها في نسخة اللعبة الحالية. يطرح الاستدعاء استثناءً ويتلقّى النص البرمجي `WasmRemoteException` بالرسالة «The method or operation is not implemented.» ولا يلتقطه `catch (NotImplementedException)` أبدًا، لذا يُلتقط الاستثناء من نوع `Exception`.
 
@@ -206,7 +206,7 @@ public partial class TimedProp : WasmBehaviour
 | `string Name { get; }` | اسم العالم |
 | `string ContentId { get; }` | معرّف محتوى العالم |
 
-## WorldSettings
+## WorldSettings [#worldsettings]
 
 يتيح `CVR.WorldSettings` إخفاء العناصر القابلة للاستدعاء أو اللاعبين الآخرين عن اللاعب المحلي. ويعمل العضوان في نصوص العوالم فقط، دون أي أثر في العناصر القابلة للاستدعاء والأفاتارات. وتوضّح صفحة [إعدادات العالم](world-settings.md) ما يراه اللاعب.
 
@@ -215,7 +215,7 @@ public partial class TimedProp : WasmBehaviour
 | `static void SetPropVisibility(bool visibility)` | تزيل `false` العناصر التي استدعاها اللاعب المحلي، وتخفي عناصر الجميع سواه، وتمنع استدعاء العناصر لدى العميل المحلي |
 | `static void SetPlayerVisibility(bool visibility)` | تخفي `false` كل اللاعبين الآخرين لدى العميل المحلي |
 
-## WorldPermissions
+## WorldPermissions [#worldpermissions]
 
 يطلب `WasmScripting.WorldPermissions` من اللاعب الإذن بالوصول إلى معرّفات المستخدمين وتخزين الملفات. ولا يعمل تقديم الطلب إلا في نصوص العوالم. تعرض صفحة [أذونات العالم](../world-permissions.md) مطالبة الإذن وموضع حفظ الاختيارات.
 
@@ -232,7 +232,7 @@ public partial class TimedProp : WasmBehaviour
 
 يصل ردّ اللاعب عبر `void OnWorldPermissionsChanged(WorldPermissions permissions)`، الذي يُنفّذ على كل مكوّنات التشغيل في العالم، سواء أكانت مفعّلة أم لا. وإذا لم يكن الوسيط ضروريًا، يمكن أيضًا استخدام `void OnWorldPermissionsChanged()`.
 
-## FileStorage
+## FileStorage [#filestorage]
 
 يقرأ `WasmScripting.FileStorage` الملفات الخاصة بهذا العالم على حاسوب اللاعب ويكتبها. ويعمل في نصوص العوالم فقط، ويطرح كل استدعاء عدا `GetTotalCapacity()` استثناءً حتى يمنح اللاعب إذن تخزين الملفات، بالرسالة `File Storage API is currently not permitted.` وتشرح صفحة [تخزين الملفات](../file-storage.md) الأسماء وحصص التخزين والأخطاء.
 
@@ -254,10 +254,10 @@ public partial class TimedProp : WasmBehaviour
 
 يحتوي `CVRFile` على `int Length` و`Bytes`. وتكون `Bytes` من النوع `Span<byte>` عند البناء ومن النوع `byte[]` في Unity، لذا تُستخدم كنطاق بيانات (`new BufferReader(file.Bytes)`، `file.Bytes.Length`)، وهو ما ينجح تصريفه في الحالتين.
 
-## CVRInput والواجهات الأخرى
+## CVRInput والواجهات الأخرى [#cvrinput-and-the-rest]
 
 يقرأ `CVR.CVRInput` مدخلات حركة اللاعب المحلي ونظره وأزراره، ويتيح لنص العالم تجاوزها. وترد تفاصيله في صفحة [مدخلات CVR](cvr-input.md). ويظهر النوعان `CVR.CVRClone` و`CVR.CVRCamera` في بعض إصدارات الواجهة البرمجية، لكن يتعذّر استخدامهما في هذه النسخة، راجع [الواجهات غير المتاحة](not-exposed.md#in-the-module-but-not-callable) و[كاميرات CVR](cvr-camera.md).
 
-## صفحات ذات صلة
+## صفحات ذات صلة [#related]
 
 يشرح [مرجع الواجهة البرمجية](index.md) قاعدة المحتوى الخاص بالنص البرمجي وما يحدث عند فشل الاستدعاءات. ويضمّ [مرجع الأنواع](/wasm/api/types/) صفحة لكل نوع مع شارات تبيّن مدى إتاحته، كما تفصّل صفحة [الأذونات](../permissions.md) التحقّق من صلاحية الوصول.

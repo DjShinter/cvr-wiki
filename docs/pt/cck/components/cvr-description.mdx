@@ -10,7 +10,7 @@ O `CVRDescription` permite deixar uma anotação em um GameObject, como lembrete
 
 <Badge text="Apenas no editor" variant="note" />
 
-## Campos
+## Campos [#fields]
 
 | Nome | Tipo | Descrição |
 |---------------|----------|-------------------------------------------------------------------------------------|
@@ -19,12 +19,12 @@ O `CVRDescription` permite deixar uma anotação em um GameObject, como lembrete
 | `type` | `int` | Ícone exibido ao lado da anotação: `0` None, `1` Info, `2` Warning, `3` Error. Rótulo no Inspector: Icon Type. |
 | `locked` | `bool` | Quando o valor é `true`, o Inspector exibe a anotação pronta em vez dos campos de edição. |
 
-## Comportamento
+## Comportamento [#behaviour]
 
 Enquanto a edição estiver desbloqueada, o Inspector mostra uma área de texto para a descrição, o campo da URL, o seletor de ícone e o botão Lock info. Com a edição bloqueada, o Inspector apresenta a descrição em uma caixa de ajuda com o ícone selecionado e, se houver um endereço em `url`, o botão Read more about this topic, que abre o link. Como não há um botão de desbloqueio, alterne o Inspector para o modo Debug para voltar a editar `locked`.
 
 O CCK remove o componente durante a build, antes do envio, e as verificações da build o ignoram. Dessa forma, ele nunca chega ao jogo.
 
-## Tópicos relacionados
+## Tópicos relacionados [#related]
 
 Consulte [CCK Build Action](build-action).

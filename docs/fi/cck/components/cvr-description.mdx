@@ -10,7 +10,7 @@ sourceHash: "c3c42df423c5"
 
 <Badge text="Vain editorissa" variant="note" />
 
-## Kentät
+## Kentät [#fields]
 
 | Kenttä | Tyyppi | Kuvaus |
 |---------------|----------|-------------------------------------------------------------------------------------|
@@ -19,12 +19,12 @@ sourceHash: "c3c42df423c5"
 | `type` | `int` | Muistiinpanon vieressä näkyvä kuvake: `0` None, `1` Info, `2` Warning, `3` Error. Kentän nimi Inspectorissa on Icon Type. |
 | `locked` | `bool` | Arvolla `true` Inspector näyttää valmiin muistiinpanon muokkauskenttien sijaan. |
 
-## Toiminta
+## Toiminta [#behaviour]
 
 Kun komponenttia ei ole lukittu, Inspector näyttää kuvauksen tekstialueen, URL-kentän, kuvakkeen valintavalikon ja Lock info -painikkeen. Lukittuna kuvaus näkyy ohjelaatikossa valitun kuvakkeen kanssa. Jos `url` on asetettu, näkyvissä on myös linkin avaava Read more about this topic -painike. Lukituksen avaamiseen ei ole painiketta, joten vaihda Inspector Debug-tilaan, kun kenttää `locked` on muokattava uudelleen.
 
 Koontiprosessi poistaa komponentin ennen lähetystä ja koonnin tarkistukset ohittavat sen, joten komponentti ei koskaan päädy peliin.
 
-## Aiheesta lisää
+## Aiheesta lisää [#related]
 
 Katso [CCK Build Action](build-action).

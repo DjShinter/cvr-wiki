@@ -9,7 +9,7 @@ sourceHash: "12a8fdc4abbc"
 
 Am selben GameObject wird ein [CVR Asset Info](cvr-asset-info) benötigt, das das CCK automatisch hinzufügt. Beim Laden des Avatars behält das Spiel den `CVRAvatar` am Wurzelobjekt bei und entfernt eine zweite Instanz weiter unten in der Hierarchie.
 
-## Allgemeine Avatar-Einstellungen
+## Allgemeine Avatar-Einstellungen [#general-avatar-settings]
 
 | Einstellung | Typ | Standardwert | Beschreibung |
 |---------|------|---------|-------------|
@@ -26,11 +26,11 @@ Am selben GameObject wird ein [CVR Asset Info](cvr-asset-info) benötigt, das da
 
 Ab einem Meter Entfernung wird die Stimme leiser und zwischen 11,25 m und 15 m vollständig ausgeblendet. Die Sprachquelle ist zudem gerichtet. Hinter der Sprachposition hören Spieler die Stimme um bis zu 35 Prozent leiser und gedämpft.
 
-## Anpassung der Animationen
+## Anpassung der Animationen [#avatar-customization]
 
 Unter Overrides (Animation Overrides) lassen sich mit einem serialisierten `AnimatorOverrideController` einzelne Standardanimationen ersetzen. Siehe [Override-Slots und Layer](/avatars/override-slots-and-layers).
 
-## Augenbewegungen
+## Augenbewegungen [#eye-movement]
 
 Mit Use Eye Movement (standardmäßig aktiviert) richten sich die Augen auf Spieler in der Nähe. Switch target interval (Seconds) legt die kürzeste und längste Wartezeit bis zur Wahl eines neuen Blickziels fest, zwischen 1 und 30 Sekunden (standardmäßig 5 bis 10). Eye Look Mode bestimmt die Art der Augenbewegung.
 
@@ -47,7 +47,7 @@ Für den Eintrag des linken Auges muss Is Left aktiviert sein. Die Einstellung b
 Die Augenbewegungen lassen sich zur Laufzeit per Animation deaktivieren.
 :::
 
-## Blinzeln
+## Blinzeln [#blinking]
 
 | Einstellung | Typ | Standardwert | Beschreibung |
 |---------|------|---------|-------------|
@@ -68,7 +68,7 @@ Im Modus Separate zeigt der Inspector zwei Slots namens Left Blink und Right Bli
 Das Blinzeln fällt aus, sobald eine Animation die dafür ausgewählten Blendshapes ansteuert. Daher sind für das Blinzeln separate Blendshapes erforderlich.
 :::
 
-## Viseme
+## Viseme [#visemes]
 
 | Einstellung | Typ | Standardwert | Beschreibung |
 |---------|------|---------|-------------|
@@ -88,7 +88,7 @@ Das Blinzeln fällt aus, sobald eine Animation die dafür ausgewählten Blendsha
 Die Visemsteuerung fällt aus, sobald eine Animation die dafür ausgewählten Blendshapes ansteuert. Daher sind für die Viseme separate Blendshapes erforderlich.
 :::
 
-## Advanced Tagging
+## Advanced Tagging [#advanced-tagging]
 
 Mit Advanced Tagging lassen sich einzelne GameObjects mit Inhalts-Tags versehen, damit der Inhaltsfilter sie unabhängig vom Tag des gesamten Avatars behandeln kann. Enable Advanced Tagging aktiviert die Filterung anhand von `advancedTaggingList`.
 
@@ -104,11 +104,11 @@ Advanced Tagging List enthält eine `List<CVRAvatarAdvancedTaggingEntry>` mit fo
 | `gameObject` | GameObject, für das die Tags gelten. |
 | `fallbackGameObject` | Optionales Ersatzobjekt, das aktiviert wird, wenn eine Filterregel `gameObject` ausblendet. |
 
-## Advanced Avatar Settings
+## Advanced Avatar Settings [#advanced-avatar-settings]
 
 Avatar Uses Advanced Settings (die Option Advanced Settings im Inspector) aktiviert das Menü der Advanced Avatar Settings für den Avatar. Die Option steuert zugleich die Parametersynchronisierung. Ist sie deaktiviert, werden keine benutzerdefinierten Animator-Parameter an andere Spieler übertragen. Bei aktivierter Option teilen sich die synchronisierten Parameter ein Budget von 3200 Bits (32 pro Float oder Int, 8 pro Gruppe von bis zu acht Bools). Der Inspector zeigt an, wie viele Bits belegt sind. Die Menüeinträge werden direkt in CVR Avatar gespeichert. Sie werden in diesem Abschnitt hinzugefügt und über die Schaltfläche Create Controller wird eine Kopie des Basiscontrollers mit den erforderlichen Layern und Parametern erzeugt. Unter [AAS-Synchronisierung](/avatars/aas-bookkeeping) ist beschrieben, welche Parameter synchronisiert werden.
 
-### Eingabetypen
+### Eingabetypen [#input-types]
 
 Die Werte für `SettingsType` sind `Toggle`, `Dropdown`, `Color`, `Slider`, `Joystick2D`, `Joystick3D`, `InputSingle`, `InputVector2` und `InputVector3`.
 
@@ -124,18 +124,18 @@ Die Werte für `SettingsType` sind `Toggle`, `Dropdown`, `Color`, `Slider`, `Joy
 
 Einträge vom Typ Material Color beginnen stets mit ihrem eigenen Standardwert.
 
-## Render-Einstellungen für die Ego-Perspektive (veraltet)
+## Render-Einstellungen für die Ego-Perspektive (veraltet) [#first-person-render-settings-deprecated]
 
 Das CCK enthält weiterhin `enableCustomFPR` und `fprSettingsList` (`List<CVRAvatarFPREntry>`, je Eintrag mit `visibility` und `transform`). Beide Felder sind nur im Editor vorhanden und als veraltet gekennzeichnet, sodass sie nicht in den Build gelangen. Für diesen Zweck ist [FPR Exclusion](fpr-exclusion) vorgesehen.
 
-## Update Mode des Animators
+## Update Mode des Animators [#animator-update-mode]
 
 Seit CCK 4.0.3-Preview.2-WASM wird beim Build der `Animator` am Wurzelobjekt des Avatars geprüft. Steht Update Mode auf einem anderen Wert als Normal, bricht der Build mit einer Fehlermeldung ab. Die Meldung weist darauf hin, dass andere Modi nicht unterstützt werden und einige Systeme des Spiels beeinträchtigen. Eine automatische Korrektur setzt den Modus auf Normal zurück und lässt sich über Undo rückgängig machen. Ältere CCK-Versionen erstellten solche Avatare ohne Meldung.
 
-## Lua
+## Lua [#lua]
 
 Im Build mit Skripting-Unterstützung kann ein Lua-Skript `WornByMe`, `WornByFriend` sowie die Einstellungen für Blick- und Sprachposition, Augenbewegung, Blinzeln und Viseme lesen und `GetViewWorldPosition()`, `GetViewRelativePosition()` und `GetVoiceWorldPosition()` aufrufen. Diese Methoden geben die aktuellen Blick- und Sprachpositionen des Avatarträgers zurück, unabhängig davon, ob es sich um den lokalen Spieler oder einen anderen Spieler handelt. Wird der Avatar von keinem Spieler getragen, geben die Methoden die Position des Wurzelobjekts zuzüglich View Position bzw. Voice Position zurück (bei der relativen Methode nur View Position).
 
-## Verwandte Themen
+## Verwandte Themen [#related]
 
 Siehe [CVR Asset Info](cvr-asset-info), [CVR Parameter Stream](cvr-parameter-stream) und [CVR Face Tracking](cvr-face-tracking).

@@ -13,7 +13,7 @@ CVR Attachment 可将 GameObject 吸附到最大距离范围内的 avatar 骨骼
 
 吸附点可以位于本地 avatar、道具或世界中。游戏会移除当前客户端中其他玩家 avatar 上的吸附点，因此道具无法吸附到这些点。附着对象在每帧末尾、IK 和动画更新后跟随目标，从而贴合目标最终的位姿。
 
-## 字段
+## 字段 [#fields]
 
 | 字段 | 类型 | 说明 |
 |-------|------|-------------|
@@ -41,7 +41,7 @@ CVR Attachment 可将 GameObject 吸附到最大距离范围内的 avatar 骨骼
 
 `BoneType` 支持的骨骼为 `Hips`、`Spine`、`Chest`、`UpperChest`、`Neck`、`Head`、`LeftUpperLeg`、`LeftLowerLeg`、`LeftFoot`、`RightUpperLeg`、`RightLowerLeg`、`RightFoot`、`LeftShoulder`、`LeftArm`、`LeftForearm`、`LeftHand`、`RightShoulder`、`RightArm`、`RightForearm`、`RightHand` 和 `Root`（avatar 根对象的 Transform）。
 
-## 附着和解除附着
+## 附着和解除附着 [#attaching-and-releasing]
 
 通过 Unity 事件（如 [CVR Interactable](cvr-interactable) 的 Method Call 或 UI 按钮）调用 `Attach()` 和 `DeAttach()`，也可在同一 GameObject 上的 Animator 所播放的动画片段中，添加函数名为 `Attach` 和 `DeAttach` 的动画事件。`Attach()` 会在下次更新时寻找目标，如果范围内没有目标，则不执行任何操作。
 
@@ -53,6 +53,6 @@ CVR Attachment 可将 GameObject 吸附到最大距离范围内的 avatar 骨骼
 
 加载内容时，On Attach 和 On DeAttach 中只会保留游戏允许的调用（参见[允许的组件](/cck/allowed-components)）。
 
-## 相关组件
+## 相关组件 [#related]
 
 参见 [CVR Pickup Object](cvr-pickup-object)、[CVR Avatar](cvr-avatar) 和 [CVR Snapping Point](cvr-snapping-point)。

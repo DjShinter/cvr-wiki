@@ -8,13 +8,13 @@ sourceHash: "6c745cd2124d"
 
 ChilloutVR 运行一个小型 OSC 服务器，使电脑上的程序可以驱动 avatar 参数、切换 avatar、控制玩家移动和在 ChatBox 中输入文字，游戏也会向这些程序回传 avatar 的参数值。为 OSC 工具（如面部追踪、心率监测、音乐可视化和控制器应用）制作 avatar，或开发这类工具时，可以参考本页。面部追踪参数名及面部追踪数据块详见 [OSC 面部追踪](/avatars/osc-face-tracking/)。
 
-## 启用 OSC
+## 启用 OSC [#turning-osc-on]
 
 开关位于 Settings > Implementation > OSC > Enable OSC（设置项 `ImplementationOSCServerEnabled`），默认开启。切换开关后，服务器立即启动或停止，无需重启游戏。使用 `--safe-mode` 启动游戏时，游戏会关闭此设置并保存，因此退出安全模式后需要重新开启。此时日志会显示 `OSC has been disabled in the settings, this happens when starting the game in safe mode.`。
 
 同一设置页面上还有 Enable Verbose Logging（`ImplementationOSCVerboseLoggingEnabled`，默认关闭）。开启后，游戏日志会记录所有收到和发出的消息、服务器未能处理的消息，以及拒绝某个值的原因。如果工具似乎没有生效，首先开启此项，[配置测试](#testing-your-setup)中列出了需要查找的日志。
 
-## 端口、主机与启动参数
+## 端口、主机与启动参数 [#ports-host-and-launch-arguments]
 
 游戏在所有网络接口上监听 UDP，并通过同一个套接字发送消息，因此回复来自监听端口。
 
@@ -27,7 +27,7 @@ ChilloutVR 运行一个小型 OSC 服务器，使电脑上的程序可以驱动 
 
 无效或超出范围的值会被记录到日志并忽略，游戏仍使用默认值。如果 9000 端口已被其他程序占用，服务器将无法启动，日志会提示使用 `--osc-listener-port=` 选择其他端口。在 Steam 中打开游戏的属性 > 通用 > 启动选项，添加启动参数，例如 `--osc-listener-port=9010 --osc-sender-port=9011`。
 
-## OSCQuery
+## OSCQuery [#oscquery]
 
 OSC 服务器启动时，游戏也会启动 OSCQuery 服务。服务名称由前缀、连字符和六位随机十六进制数字组成，例如 `ChilloutVR-GameClient-3FA91C`，每次启动服务器时都会变化。`--osc-query-prefix=` 只替换前缀，随机后缀始终会添加。如果某个 OSC 应用按特定服务名称查找且无法识别 ChilloutVR，可以尝试修改前缀。
 
@@ -46,7 +46,7 @@ OSC 服务器启动时，游戏也会启动 OSCQuery 服务。服务名称由前
 
 游戏会跳过名称以 `ChilloutVR-GameClient` 开头的服务（不区分大小写），因为这些服务属于其他 ChilloutVR 客户端，例如同一台电脑上的第二个客户端。游戏不会向其发送消息，并记录 `Ignoring the service <name> because it's another ChilloutVR client`。使用不同的 `--osc-query-prefix=` 启动的客户端不符合此判断条件，游戏会将其当作普通应用处理。
 
-## 值类型
+## 值类型 [#value-types]
 
 | OSC 类型 | 类型标签 | 游戏中的用途 |
 | --- | --- | --- |
@@ -59,11 +59,11 @@ OSC 服务器启动时，游戏也会启动 OSCQuery 服务。服务名称由前
 
 游戏支持 OSC 消息包（Bundle），会将其拆分为各条消息。`/avatar/parameters/` 和 `/input/` 等地址前缀的匹配不区分大小写。游戏每帧按类别处理一次收到的消息。同一类别中的消息（例如浮点参数写入）按接收顺序生效，但不同类别分批处理，因此不要依赖同一帧内整数和浮点数写入之间的顺序。如果一帧内收到同一类型的参数消息超过 8192 条（同一类别的输入消息超过 1024 条），超出部分将被丢弃，每帧中只有前 128 个浮点值还会发送给面部追踪模块。
 
-## Avatar 地址
+## Avatar 地址 [#avatar-addresses]
 
 这些地址只会影响本地 avatar。
 
-### 接收
+### 接收 [#received]
 
 | 地址 | 参数 | 效果 |
 | --- | --- | --- |
@@ -72,7 +72,7 @@ OSC 服务器启动时，游戏也会启动 OSCQuery 服务。服务名称由前
 | `/avatar/profile/change` | `s` 预设名称 | 加载相应的 Advanced Avatar Settings 预设。`default` 加载默认值。未知名称会被忽略，日志会列出当前 avatar 的预设名称。 |
 | `/avatar/eyeheight` | `f`，单位为米 | 设置眼睛高度，见[缩放](#scaling)。 |
 
-### 发送
+### 发送 [#sent]
 
 | 地址 | 类型 | 发送时机 |
 | --- | --- | --- |
@@ -84,11 +84,11 @@ OSC 服务器启动时，游戏也会启动 OSCQuery 服务。服务名称由前
 | `/avatar/eyeheightmin`、`/avatar/eyeheightmax` | `f` | avatar 加载时和离开世界时。始终报告 `0.2` 和 `5`，即游戏内滑动条的范围，因为当前游戏版本不允许世界自定义范围。 |
 | `/avatar/eyeheightscalingallowed` | `T`/`F` | 同上。当前游戏版本始终为 `true`。 |
 
-### 仅 OSCQuery 可用
+### 仅 OSCQuery 可用 [#oscquery-only]
 
 `/avatar/name` 是包含当前 avatar 名称的只读字符串。游戏不会主动将其作为消息发送，需通过 OSCQuery 读取，avatar 节点重建时会刷新此值。`/avatar/avatarfullfacetracking` 也可通过 OSCQuery 读取。
 
-### 参数
+### 参数 [#parameters]
 
 `/avatar/parameters/` 后的文本必须与 Animator 参数名完全一致，包括斜杠（`/avatar/parameters/v2/JawOpen` 对应名称为 `v2/JawOpen` 的参数）和大小写。游戏会在本地 avatar 的 Animator 中查找该名称。如果 avatar 未声明该参数，即使开启详细日志，消息也会被直接丢弃而不会报错。但浮点值仍会交给面部追踪模块，因此即使 avatar 没有为每个表情声明参数，OSC 面部追踪也能正常工作（见 [OSC 面部追踪](/avatars/osc-face-tracking/)）。含有多个参数或字符串参数的消息会被拒绝。
 
@@ -115,21 +115,21 @@ OSC 和 Advanced Avatar Settings 菜单使用相同的参数写入方式，因�
 
 每当已声明的参数通过游戏自身的参数写入方式发生实际变化，游戏都会报告该值。这包括 `GestureLeft` 或 `MovementY` 等核心参数、菜单操作、Animator Driver、参数流、触发器、Lua，以及通过 OSC 写入后回传的值。重复写入上次的值或直接设置 Unity 的 `Animator` 均不会触发报告。只有参数值与上次发送的值不同时，游戏才会发送该参数。更换 avatar 时会清除这一记录，因此新加载的 avatar 会在各参数被写入时重新报告数值。
 
-## 缩放
+## 缩放 [#scaling]
 
 `/avatar/eyeheight` 用于设定以米为单位的眼睛高度。非有限数值会被忽略，其余数值限制在 `0.01` 到 `10000` 米之间。这比游戏内滑动条允许的 `0.2` 到 `5` 米范围更宽，`/avatar/eyeheightmin` 与 `/avatar/eyeheightmax` 报告的是滑动条的范围。当前游戏版本不允许世界缩小任一范围（见[范围](/avatars/scaling-and-culling/#range)）。[缩放与剔除](/avatars/scaling-and-culling/)说明了游戏如何根据高度确定 avatar 的缩放比例。
 
-## 面部追踪
+## 面部追踪 [#face-tracking]
 
 `/tracking/face/v1` 接收一个长度恰好为 102 字节的二进制数据块参数，每个 Unified Expressions 表情占 1 字节。其他格式均会被忽略，每帧只使用最新的数据块。OSC 眼动和口部追踪模块会读取该数据。面部追踪浮点值也可通过 `/avatar/parameters/` 接收。
 
 游戏发送的 `/avatar/avatarfullfacetracking` 在以下条件同时满足时为 `true`：当前 avatar 有 [CVR Face Tracking](/cck/components/cvr-face-tracking) 组件，没有名称以 `v2/` 开头或包含 `/v2/` 的同步参数，且 OSC 眼动或口部追踪模块正在运行。发送端可读取此标志，选择发送数据块或逐项发送参数。数据块的字节顺序、参数名和 OSCQuery 额外列出的 `v2/` 条目见 [OSC 面部追踪](/avatars/osc-face-tracking/)。
 
-## 输入地址
+## 输入地址 [#input-addresses]
 
 `/input/<name>` 提供一种可与键盘和手柄同时使用的输入方式。名称匹配不区分大小写。每个输入值都会保持到收到新值为止，因此按钮会持续按下，直到收到 `F` 或 `0`。
 
-### 输入轴
+### 输入轴 [#axes]
 
 输入轴接受浮点数、整数或数字字符串，取值限制在 `-1` 到 `1`。
 
@@ -142,7 +142,7 @@ OSC 和 Advanced Avatar Settings 菜单使用相同的参数写入方式，因�
 | `MoveHoldFB` | 滚动值，用于推拉手持物体。 |
 | `GripLeftValue`、`GripRightValue` | 模拟握持值，进一步限制在 `0` 到 `1`。 |
 
-### 按钮
+### 按钮 [#buttons]
 
 按钮接受 `T`/`F`、整数 `0` 或 `1`、浮点数 `0` 或 `1`，以及字符串 `0`、`1`、`true` 或 `false`。其他值均会被拒绝。大多数按钮在按下时生效，即状态从关闭变为开启时。
 
@@ -171,7 +171,7 @@ OSC 和 Advanced Avatar Settings 菜单使用相同的参数写入方式，因�
 | `PanicButton` | 隐藏其他所有玩家的 avatar 并移除所有道具，可能需要重新加入实例才能恢复。 |
 | `QuitGame` | 退出游戏。 |
 
-### 数值输入
+### 数值输入 [#values]
 
 数值输入接受浮点数、整数或数字字符串，只有收到的值与上次发送的值不同时才会生效。
 
@@ -183,7 +183,7 @@ OSC 和 Advanced Avatar Settings 菜单使用相同的参数写入方式，因�
 
 OSCQuery 将全部 44 个输入名称列在 `/input` 下，均为只写节点。
 
-## ChatBox
+## ChatBox [#chatbox]
 
 ChatBox 提供两个地址，两者均要求启用 ChatBox，同时开启 Settings > Audio & Comms > ChatBox > Enable OSC Msgs（`ChatBoxOSCMessagesEnabled`，默认开启）。关闭此设置的玩家也看不到他人发出的 OSC 消息，除非针对特定用户单独设置例外。
 
@@ -194,7 +194,7 @@ ChatBox 提供两个地址，两者均要求启用 ChatBox，同时开启 Settin
 
 标志必须使用布尔值，整数会被拒绝。ChatBox 消息的参数数量或类型不正确时，即使关闭详细日志，游戏也会记录以 `Attempted to send a ChatBox Msg`、`Attempted to set the ChatBox isTyping` 或 `Attempted to set ChatBox typing notify value` 开头的警告，指出有误的参数。通过这些地址发送的消息遵循常规 ChatBox 限制：最多 256 个字符，编码后最多 1300 字节（每个非 ASCII 字符最多占 4 字节），任意 10 秒内最多 4 条消息，超出的消息会直接丢弃。换行和制表符之外的控制字符会被移除，其他玩家看到的 OSC 消息会显示在蓝绿色气泡中。
 
-## 最简工具示例
+## 最简工具示例 [#a-minimal-tool]
 
 此 Python 示例使用 `python-osc` 包，将浮点值和布尔值分别写入 avatar 的两个参数，并发送一条 ChatBox 消息。`HairColor-r` 和 `HatOn` 代表 avatar 声明的参数。
 
@@ -218,7 +218,7 @@ dispatcher.map("/avatar/parameters/*", lambda address, *args: print(address, arg
 BlockingOSCUDPServer(("127.0.0.1", 9001), dispatcher).serve_forever()
 ```
 
-## 配置测试
+## 配置测试 [#testing-your-setup]
 
 打开游戏日志（位置见[游戏日志](/logs/)），查找以下内容。
 
