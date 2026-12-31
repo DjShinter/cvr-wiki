@@ -11,7 +11,7 @@ sourceHash: "9bedf9135059"
 
 ## مراجع Markdown للمساعد [#give-the-assistant-the-raw-pages]
 
-غالبًا ما تعيد أدوات جلب صفحات الويب ملخّصًا لمحتوى الصفحة المعروضة وتحذف منه كتل الشيفرة. لذلك يُفضَّل إمداد المساعد بنسخ Markdown، وذلك بإضافة `.md` إلى عنوان أي صفحة (مثل https://cvr.wiki/wasm/api/cvr-input.md)، أو تزويده بالعنوانين https://cvr.wiki/wasm/llms-full.txt وhttps://cvr.wiki/wasm/api/llms-full.txt لأقسام كاملة، وبالعنوان https://cvr.wiki/llms.txt لفهرس الصفحات. ولبرمجة عنصر قابل للاستدعاء، يقدّم [دليل برمجة العناصر القابلة للاستدعاء](prop-scripting.md) (https://cvr.wiki/wasm/prop-scripting.md) أقصر مرجع دقيق يبيّن الأعضاء المتاحة من Physics وCamera وInput وواجهات CVR، مع طريقة صالحة لفحص الإصابة بشعاع.
+غالبًا ما تعيد أدوات جلب صفحات الويب ملخّصًا لمحتوى الصفحة المعروضة وتحذف منه كتل الشيفرة. لذلك يُفضَّل إمداد المساعد بنسخ Markdown، وذلك بإضافة `.md` إلى عنوان أي صفحة (مثل https://cvr.wiki/wasm/api/cvr-input.md )، أو تزويده بالعنوانين https://cvr.wiki/wasm/llms-full.txt وhttps://cvr.wiki/wasm/api/llms-full.txt لأقسام كاملة، وبالعنوان https://cvr.wiki/llms.txt لفهرس الصفحات. ولبرمجة عنصر قابل للاستدعاء، يقدّم [دليل برمجة العناصر القابلة للاستدعاء](prop-scripting.md) (https://cvr.wiki/wasm/prop-scripting.md) أقصر مرجع دقيق يبيّن الأعضاء المتاحة من Physics وCamera وInput وواجهات CVR، مع طريقة صالحة لفحص الإصابة بشعاع.
 
 ## تعليمات النظام قبل كتابة الشيفرة [#what-the-ai-must-understand-before-it-writes-a-line]
 

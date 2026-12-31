@@ -1,5 +1,5 @@
 ---
-title: Maailmakontekstin esimerkit
+title: Maailmojen WASM-esimerkit
 description: "Maailman WASM-skriptin lisämahdollisuudet propin skriptiin verrattuna, jäljellä olevat rajoitukset ja kaikki peliesimerkit."
 tags: [wasm, examples, world]
 sourceHash: "95b9cd8260ea"

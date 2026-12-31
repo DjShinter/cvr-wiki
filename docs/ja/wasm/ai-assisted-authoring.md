@@ -11,7 +11,7 @@ CVR の WASM スクリプトは C# から WebAssembly モジュールに事前�
 
 ## AI に渡す Markdown 版の資料 [#give-the-assistant-the-raw-pages]
 
-Web ページ取得ツールは、表示用のページを要約してコードブロックを省くことがよくあります。AI には Markdown 版を指定します。個別のページは URL の末尾に `.md` を追加すると取得できます（例 https://cvr.wiki/wasm/api/cvr-input.md）。セクション全体は https://cvr.wiki/wasm/llms-full.txt と https://cvr.wiki/wasm/api/llms-full.txt、ページの索引は https://cvr.wiki/llms.txt から取得できます。プロップ用のコードを書く場合は、[プロップのスクリプティングガイド](prop-scripting.md) (https://cvr.wiki/wasm/prop-scripting.md) に必要な情報が簡潔にまとまっています。Physics、Camera、Input、CVR の API の利用可否がメンバー単位で記載され、実際に動作するレイキャストの実装例もあります。
+Web ページ取得ツールは、表示用のページを要約してコードブロックを省くことがよくあります。AI には Markdown 版を指定します。個別のページは URL の末尾に `.md` を追加すると取得できます（例 https://cvr.wiki/wasm/api/cvr-input.md ）。セクション全体は https://cvr.wiki/wasm/llms-full.txt と https://cvr.wiki/wasm/api/llms-full.txt 、ページの索引は https://cvr.wiki/llms.txt から取得できます。プロップ用のコードを書く場合は、[プロップのスクリプティングガイド](prop-scripting.md) (https://cvr.wiki/wasm/prop-scripting.md) に必要な情報が簡潔にまとまっています。Physics、Camera、Input、CVR の API の利用可否がメンバー単位で記載され、実際に動作するレイキャストの実装例もあります。
 
 ## 実装前に AI に伝える制約 [#what-the-ai-must-understand-before-it-writes-a-line]
 

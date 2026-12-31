@@ -9,7 +9,7 @@ VRChat에서 UdonSharp를 사용했다면 기존 지식 대부분을 CVR WASM에
 
 두 환경은 특히 두 가지 부분에서 크게 다릅니다. Udon은 필드를 자동으로 동기화하지만 WASM에서는 공유할 상태를 모두 메시지로 명시적으로 전송해야 합니다. WASM은 Udon에서 지원하지 않는 제네릭, LINQ, 상속, 예외 처리(try/catch), 바이너리 직렬화도 지원합니다. 아래 표에서 기능별 대응 관계를 확인하며 스크립트를 포팅할 수 있습니다.
 
-비교 기준은 UdonSharp(https://github.com/vrchat-community/UdonSharp)와 CCK의 WASM 모듈에 포함되어 스크립트 컴파일에 사용되는 `CVR` 및 `WasmScripting` 클래스입니다.
+비교 기준은 UdonSharp(https://github.com/vrchat-community/UdonSharp )와 CCK의 WASM 모듈에 포함되어 스크립트 컴파일에 사용되는 `CVR` 및 `WasmScripting` 클래스입니다.
 
 ## 전체 구조 [#high-level-architecture]
 

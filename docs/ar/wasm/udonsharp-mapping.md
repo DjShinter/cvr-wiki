@@ -9,7 +9,7 @@ sourceHash: "14198d6f7af2"
 
 يتركّز الاختلاف بين النظامين في جانبين. يزامن Udon الحقول تلقائيًا، بينما يتطلّب تبادل أيّ حالة مشتركة في WASM إرسال رسائل صريحة. ويدعم WASM الأنواع المعمّمة وLINQ والوراثة وtry/catch والتسلسل الثنائي، وهي ميزات لا يدعمها Udon. وتبيّن الجداول التالية ما يقابل كل وظيفة في النظام الآخر لتيسير نقل النصوص البرمجية جزءًا بعد آخر.
 
-تستند المقارنة إلى UdonSharp (https://github.com/vrchat-community/UdonSharp)، وإلى الأصناف التي تُصرّف نصوص CVR بالاستناد إليها، وهي أصناف `CVR` و`WasmScripting` المرفقة بوحدة WASM في CCK.
+تستند المقارنة إلى UdonSharp (https://github.com/vrchat-community/UdonSharp )، وإلى الأصناف التي تُصرّف نصوص CVR بالاستناد إليها، وهي أصناف `CVR` و`WasmScripting` المرفقة بوحدة WASM في CCK.
 
 ## البنية العامة [#high-level-architecture]
 

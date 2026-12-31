@@ -1,5 +1,5 @@
 ---
-title: Exempel för världskontexten
+title: WASM-exempel för världar
 description: "Vad ett WASM-skript i en värld kan göra utöver vad som är möjligt i en prop, vilka begränsningar som finns och samtliga spelexempel."
 tags: [wasm, examples, world]
 sourceHash: "95b9cd8260ea"
