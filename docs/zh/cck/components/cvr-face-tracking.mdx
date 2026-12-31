@@ -1,100 +1,104 @@
 ---
 title: "CVR Face Tracking"
-description: "按旧版表情集或 Unified Expressions，将面部追踪设备的数据映射到面部、眼部和嘴部的 Blend Shape 以及 Animator 的本地参数。"
+description: "使用旧版表情集或 Unified Expressions，将面部追踪设备的数据用于驱动面部、眼部和嘴部的 Blend Shape 以及 Animator 的本地参数。"
 tags: [cck, components, avatars, face-tracking]
 source: "ABI.CCK.Components.CVRFaceTracking (Assembly-CSharp.dll)"
-sourceHash: "7b99cf219b2f"
+sourceHash: "8fc1bbcb3982"
 ---
 
-CVR Face Tracking 可用面部追踪数据驱动 avatar 上某个 `SkinnedMeshRenderer` 的 Blend Shape，也可同时驱动 avatar 的 Animator 本地浮点参数。选定旧版表情集（37 个 SRanipal 风格的表情）或 Unified Expressions 后，再为需要驱动的各个表情指定对应的 Blend Shape 和参数。
+CVR Face Tracking 将面部追踪数据映射到 avatar 上某个 `SkinnedMeshRenderer` 的 Blend Shape，也可同时驱动 avatar 的 Animator 本地浮点参数。先选择旧版表情集（SRanipal 风格，共 37 个表情）或 Unified Expressions，再为需要驱动的各个表情指定 Blend Shape 和参数。
 
 <Badge text="已列入白名单（avatar、道具、世界）" variant="success" />
 
 ## 字段 [#fields]
 
 | 名称 | 类型 | 默认值 | Inspector 标签 | 说明 |
-|----------------------|----------------------------------|---------|-----------------|-------------|
-| `UseFacialTracking` | `bool` | `true` | Enable Facial Tracking | 面部追踪总开关，可用动画控制。关闭时，组件会将所有已映射的 Blend Shape 和参数重置为 `0`。 |
-| `BlendShapeStrength` | `float` | `100` | Blend Shape Weight | 缩放追踪值的倍率，Inspector 中对应的滑动条范围为 50 到 500。 |
-| `FaceMesh` | `SkinnedMeshRenderer` | 无 | Face Mesh | 指定包含面部追踪所用 Blend Shape 的网格。若留空，组件既不会驱动 Blend Shape，也不会驱动参数。 |
-| `expressionsMode` | `CVRFaceTrackingExpressionsMode` | `Legacy` | Expression Mode | 指定要使用的表情集。新添加的组件会将该字段重置为 `UnifiedExpressions`。无法设置关键帧。 |
-| `PauseBuiltInBlinking` | `bool` | `true` | Pause Built-in Blinking | 仅在 Unified Expressions 模式下显示。启用眼动追踪时，该选项会暂停内置眨眼，改由闭眼 Blend Shape 表现眨眼。可通过动画控制。 |
-| `PauseBuiltInGaze` | `bool` | `true` | Pause Built-in Eye Movement | 仅在 Unified Expressions 模式下显示。启用眼动追踪时，该选项会暂停内置眼球转动，改由视线方向 Blend Shape 带动眼球。如果这些 Blend Shape 只移动眼睑，应关闭此选项。可通过动画控制。 |
-| `version` | `int` | `0` | 无 | `0` 表示只包含 `FaceBlendShapes` 的旧格式，`1` 表示条目格式。新添加的组件初始值为 `1`。无法设置关键帧。 |
-| `ExpressionEntries` | `List<CVRFaceTrackingExpressionEntry>` | 空 | 表情列表 | 列出组件要驱动的表情，仅在 `version` 为 `1` 时使用。无法设置关键帧。 |
-| `FaceBlendShapes` | `string[]` | 空 | Blend Shapes（仅旧格式） | 记录各槽位对应的 Blend Shape 名称，Legacy 有 37 个槽位，Unified Expressions 有 88 个。使用条目格式时，CCK 也会根据条目填充旧布局的槽位，供只能读取旧格式的游戏版本使用。 |
+|----|----|----|----|----|
+| `UseFacialTracking` | `bool` | `true` | Enable Facial Tracking | 总开关。关闭后，所有已映射的 Blend Shape 和参数都会重置为 `0`。可通过动画控制。 |
+| `BlendShapeStrength` | `float` | `100` | Blend Shape Weight | 追踪值的倍率。Inspector 中滑动条的范围为 50 到 500。 |
+| `FaceMesh` | `SkinnedMeshRenderer` | 无 | Face Mesh | 含有面部追踪所用 Blend Shape 的网格。留空时整个组件都不会生效，包括参数映射。 |
+| `expressionsMode` | `CVRFaceTrackingExpressionsMode` | `Legacy` | Expression Mode | 使用的表情集。新添加组件时会重置为 `UnifiedExpressions`。无法设置关键帧。 |
+| `PauseBuiltInBlinking` | `bool` | `true` | Pause Built-in Blinking | 仅在 Unified Expressions 模式下显示。眼动追踪开启时暂停内置眨眼，改由闭眼 Blend Shape 实现眨眼。可通过动画控制。 |
+| `PauseBuiltInGaze` | `bool` | `true` | Pause Built-in Eye Movement | 仅在 Unified Expressions 模式下显示。眼动追踪开启时暂停内置眼球转动，改由视线方向 Blend Shape 带动眼球。如果这些 Blend Shape 只控制眼睑，则关闭此选项。可通过动画控制。 |
+| `version` | `int` | `0` | 无 | `0` 表示只有 `FaceBlendShapes` 的旧格式，`1` 表示条目格式。新组件的初始值为 `1`。无法设置关键帧。 |
+| `ExpressionEntries` | `List<CVRFaceTrackingExpressionEntry>` | 空 | 表情列表 | 组件要驱动的表情，`version` 为 `1` 时使用。无法设置关键帧。 |
+| `FaceBlendShapes` | `string[]` | 空 | Blend Shapes（仅旧格式） | 各槽位对应的 Blend Shape 名称。Legacy 有 37 个槽位，Unified Expressions 有 88 个槽位。采用条目格式时，CCK 仍会根据条目填充旧版槽位布局，供只能读取旧格式的游戏版本使用。 |
 
-每个 `CVRFaceTrackingExpressionEntry` 包含以下三个字段，都无法设置关键帧。
+每个 `CVRFaceTrackingExpressionEntry` 包含三个字段，均无法设置关键帧。
 
 | 名称 | 类型 | 说明 |
-|------|------|-------------|
-| `expressionID` | `int` | 游戏使用的表情 ID，取自当前模式的表情列表。 |
-| `blendshapeName` | `string` | 此表情在 `FaceMesh` 上驱动的 Blend Shape。留空时不驱动 Blend Shape。 |
-| `machineName` | `string` | 此表情在 avatar 的 Animator 中驱动的本地浮点参数。留空时不驱动参数。 |
+|----|----|----|
+| `expressionID` | `int` | 表情在游戏中的 ID，取自当前模式的表情列表。 |
+| `blendshapeName` | `string` | 该表情在 `FaceMesh` 上驱动的 Blend Shape，留空则不驱动。 |
+| `machineName` | `string` | 该表情在 avatar 的 Animator 中驱动的本地浮点参数，留空则不驱动。 |
 
-Unified Expressions 组件自行驱动眼部时，`PauseBuiltInBlinking` 和 `PauseBuiltInGaze` 分别决定是否暂停内置眨眼和眼球转动，详见「运行方式」。2026.4.0 之前，游戏会忽略这两个字段。
+当 Unified Expressions 组件自行驱动眼部时，`PauseBuiltInBlinking` 和 `PauseBuiltInGaze` 分别决定是否暂停内置眨眼和眼球转动，详见[内置眨眼和眼球转动](#built-in-blinking-and-eye-movement)。2026.4.0 之前的游戏版本会忽略这两个字段。
 
 ### CVRFaceTrackingExpressionsMode [#cvrfacetrackingexpressionsmode]
 
 | 值 | 说明 |
-|----------------------|-------------|
-| `Legacy` | 采用 SRanipal 风格的 37 个表情，仅涵盖嘴部和嘴唇，如 `Jaw_Right`、`Mouth_Smile_Left` 和 `Tongue_Roll`。 |
-| `UnifiedExpressions` | 采用 Unified Expressions 的表情名称。条目格式列出全部 144 个表情，包括 26 个眼部和眉部表情（含八个 `EyeLook` 方向和 `EyeClosedRight`、`EyeClosedLeft`）、76 个鼻部、脸颊、下颌、嘴唇、嘴部、舌头、咽喉和颈部表情，以及 42 个混合表情，如 `EyeClosed`、`BrowDown` 和 `MouthSmile`。旧格式只提供 88 个槽位，前 16 个对应眼部和眉部（如 `EyeWideRight`、`BrowInnerUpLeft`），后 72 个对应嘴部、下颌、脸颊、鼻部和舌头。 |
+|----|----|
+| `Legacy` | 共 37 个 SRanipal 风格的表情（`Jaw_Right`、`Mouth_Smile_Left`、`Tongue_Roll` 等），仅涉及嘴部和嘴唇。 |
+| `UnifiedExpressions` | 使用 Unified Expressions 的表情名称。条目格式列出全部 144 个表情，包括 26 个眼部和眉部表情（含八个 `EyeLook` 方向以及 `EyeClosedRight` 和 `EyeClosedLeft`）、76 个鼻部、脸颊、下颌、嘴唇、嘴部、舌头、咽喉和颈部表情，以及 42 个混合表情，例如 `EyeClosed`、`BrowDown` 和 `MouthSmile`。旧格式共 88 个槽位，前 16 个是眼部和眉部形状（`EyeWideRight`、`BrowInnerUpLeft` 等），后 72 个是嘴部、下颌、脸颊、鼻部和舌头形状。 |
 
 ## 旧格式与条目格式 [#old-format-and-entries-format]
 
-用 CCK 4.0.2 或更早版本构建的组件采用旧格式，每个固定槽位只能指定一个 Blend Shape，无法指定参数。CCK 仍会在 Inspector 中列出这些槽位，提示组件可照常使用，并提供 Convert to new format 按钮。转换时，CCK 按游戏加载旧格式组件时所用的对应关系，将每个已配置的槽位转换为相应表情的条目，并将 `version` 设为 `1`。使用 Undo 可恢复旧布局。
+使用 CCK 4.0.2 或更早版本构建的组件采用旧格式，每个固定槽位对应一个 Blend Shape，无法映射参数。CCK 的 Inspector 仍会显示这些槽位，提示组件可以继续正常使用，并提供 Convert to new format 按钮。转换时，CCK 根据游戏加载旧格式组件时采用的槽位与表情对应关系，将每个已设置的槽位转换为条目，并将 `version` 设为 `1`。需要恢复旧布局时，使用 Undo 即可。
 
-通过 CCK 4.0.3-Preview.2-WASM 添加的组件从一开始就采用条目格式。
+在 CCK 4.0.3-Preview.2-WASM 中添加的所有组件默认采用条目格式。
 
 ## 编辑器辅助功能 [#editor-helpers]
 
-使用条目格式时，Inspector 会列出当前模式的全部表情，并按名称的第一个单词分到可展开和折叠的组中，如 `Eye`、`Brow`、`Mouth` 和 `Tongue`。其中，`Nasal` 表情归入 `Nose`，`SoftPalateClose`、`ThroatSwallow` 和两个 `NeckFlex` 表情归入 `Throat & Neck`，Unified Expressions 的混合表情则列在 `Blended` 中。每行都有两个下拉菜单。Blendshape 列出 `FaceMesh` 上的 Blend Shape，Parameter 则列出名称以 `#` 开头的本地浮点参数，参数来自 CVR Avatar 的 `overrides` 字段指定的 Animator 控制器。如果所选 Blend Shape 不在网格上，或 Animator 中所选参数不属于本地浮点参数，对应的下拉菜单就会变红。将鼠标指针悬停在菜单上可查看原因。可通过搜索框和 Mapped only 开关筛选列表，列表顶部会显示已映射的表情数量。
+在条目格式下，Inspector 将当前模式的所有表情按名称中的首个单词分组，各组可以展开和折叠（`Eye`、`Brow`、`Mouth`、`Tongue` 等）。`Nasal` 表情归入 `Nose`，`SoftPalateClose`、`ThroatSwallow` 和两个 `NeckFlex` 表情归入 `Throat & Neck`，Unified Expressions 的混合表情归入 `Blended`。每行的 Blendshape 下拉菜单列出 `FaceMesh` 上的 Blend Shape，Parameter 下拉菜单则列出本地浮点参数（名称以 `#` 开头），这些参数来自 CVR Avatar 的 `overrides` 字段所指定的控制器。如果所选值在游戏中无法生效（网格上没有该 Blend Shape，或者 Animator 中的参数不是本地参数或不是浮点类型），对应的下拉菜单会变红。悬停即可查看原因。通过搜索框和 Mapped only 开关可筛选列表，顶部会显示已映射的表情数量。
 
-Auto select Blendshapes 会按名称为各个表情匹配 Blend Shape。比较前，Inspector 会将名称统一转为小写，并去掉 `_`、空格、`.`、`/` 和 `-`，因此 `Jaw_Open` 和 `jawOpen` 都能匹配 `JawOpen`。Inspector 优先采用完全匹配的名称，找不到时才查找以表情名结尾的 Blend Shape，所以带前缀的 `v2/JawOpen` 也能匹配，而 `EyeWide` 不会匹配到 `EyeWideRight`。如果自动匹配会改动已有的 Blend Shape 映射，可在对话框中选择只为尚未映射的表情补上 Blend Shape，或一并替换已有映射。两种操作均不修改参数。Clear all 会在确认后清除全部条目。
+Auto select Blendshapes 按表情名称自动匹配对应的 Blend Shape。比较时将名称统一转为小写，同时去掉 `_`、空格、`.`、`/` 和 `-`，因此 `Jaw_Open` 和 `jawOpen` 都能匹配 `JawOpen`。完全匹配优先于仅以表情名结尾的名称，因此带前缀的 `v2/JawOpen` 可以匹配，而 `EyeWide` 不会匹配 `EyeWideRight`。如果自动匹配会更换某些已有映射的 Blend Shape，弹出的对话框可选择仅补齐未映射的表情，或同时替换已有映射。两种操作都不会修改参数。Clear all 会在确认后删除所有条目。
 
-使用条目格式时，同一个表情 ID 在不同模式下对应不同的表情，因此更改 Expression Mode 时，Inspector 会要求确认，再清除全部条目。ID 超出当前模式范围的条目不会出现在列表中，警告会显示这些条目的数量，并提供 Remove them 按钮。游戏会把越界的 ID 改为该模式第一个或最后一个表情的 ID。
+条目格式下，不同模式中的同一表情 ID 对应不同表情，因此切换 Expression Mode 时会先要求确认，再删除全部条目。如果条目的 ID 超出当前模式的列表范围，Inspector 会隐藏该条目，并通过带有 Remove them 按钮的警告提示这类条目的数量。游戏会将越界 ID 限制为该模式首个或末个表情的 ID。
 
-在旧格式下，Auto select Blendshapes 会为每个槽位选用网格上第一个名称中含有该槽位名的 Blend Shape。查找时不区分大小写，如果仍未找到匹配项，再忽略下划线查找一次。
+旧格式下，Auto select Blendshapes 会为每个槽位选取网格中第一个名称包含槽位名的 Blend Shape。匹配不区分大小写，未能匹配时会再忽略下划线尝试一次。
 
-通过 Open Blendshape Generator (Experimental) 可打开面部追踪工具窗口，在网格副本上生成简单的追踪用 Blend Shape。Reset to original Mesh 可恢复原始网格。使用 Unified Expressions 模式时，Inspector 也会提供 Unified Expressions 文档的链接。
+Open Blendshape Generator (Experimental) 会打开面部追踪工具窗口，可在网格副本上生成简单的追踪用 Blend Shape。Reset to original Mesh 可恢复最初使用的网格。Unified Expressions 模式下，Inspector 还提供 Unified Expressions 文档的链接。
 
 ## 验证 [#validation]
 
-CCK 会在构建 avatar 时检查其所有面部追踪组件，一旦发现错误便中止构建。
+构建 avatar 时，CCK 会检查其中的所有面部追踪组件。如果存在错误，构建就会中止。
 
-| 问题 | 严重程度 |
-|---------|----------|
-| 同一 avatar 上的面部追踪组件采用不同的 Expression Mode，但游戏对每个 avatar 只发送一套面部追踪数据。 | 错误 |
+| 问题 | 严重级别 |
+|----|----|
+| 同一 avatar 上的面部追踪组件使用不同的 Expression Mode。游戏对整个 avatar 只发送一套面部追踪数据。 | 错误 |
 | 有组件未指定 Face Mesh。 | 错误 |
-| 有条目驱动的参数名不以 `#` 开头。面部追踪不会通过 Advanced Avatar Settings 同步，因此只能驱动本地参数。 | 错误 |
-| 有条目驱动的本地参数在 avatar 的 Animator 中不存在，或类型并非浮点。 | 错误 |
-| 有组件使用了指定 Face Mesh 上没有的 Blend Shape。 | 错误 |
-| avatar 的 Animator 中有动画片段和面部追踪驱动同一个 Blend Shape。动画会覆盖该 Blend Shape 的追踪结果，这可能是有意设置的。检查结果会列出相关动画片段，展开片段即可查看它驱动的 Blend Shape。 | 提示 |
-| avatar 的 Animator 中有名称以 `v2/` 开头或包含 `/v2/` 的同步参数，因此 VRCFaceTracking 会对该 avatar 采用旧版参数模式。检查结果会列出这些参数，但不计入由动画曲线驱动的参数。 | 警告 |
+| 某个条目驱动的参数名不以 `#` 开头。面部追踪不会通过 Advanced Avatar Settings 同步，因此只能驱动本地参数。 | 错误 |
+| 某个条目驱动的本地参数在 avatar 的 Animator 中不存在，或不是浮点类型。 | 错误 |
+| 有组件使用了 Face Mesh 上不存在的 Blend Shape。 | 错误 |
+| 面部追踪使用的 Blend Shape 同时受 avatar 的 Animator 中某个动画片段控制。检查结果会列出相关片段，展开每个片段即可查看其控制的 Blend Shape。虽然提示声称动画会覆盖面部追踪，但当前游戏版本中，只要组件处于启用状态，面部追踪就会优先生效（详见[运行方式](#runtime-behaviour)）。 | 提示 |
+| avatar 的 Animator 中存在名称以 `v2/` 开头或包含 `/v2/` 的同步参数，因此 VRCFaceTracking 对该 avatar 使用旧版参数模式。检查结果会列出这些参数，由动画曲线控制的参数不计入其中。 | 警告 |
 
 ## 运行方式 [#runtime-behaviour]
 
-当前游戏版本会读取 `version` 和 `ExpressionEntries`。加载旧格式组件（`version` 为 0）时，游戏会在 `Awake` 中将 `FaceBlendShapes` 一次性转换成条目，并将 Legacy 或 Unified Expressions 的槽位索引换算成游戏使用的表情 ID。以条目格式构建的组件则可直接使用。
+当前游戏版本使用 `version` 和 `ExpressionEntries`。旧格式组件（`version` 为 0）在加载时会一次性转换为条目，槽位与表情的对应关系与 CCK 的 Convert to new format 按钮相同。采用条目格式构建的组件则直接使用。
 
-在 `Start` 时，游戏会丢弃超出当前模式容量的条目（Legacy 为 37 个表情，Unified Expressions 为 144 个表情），再将各条目的 `expressionID` 限制在相应范围内，并在 `FaceMesh` 上查找对应的 Blend Shape 索引。即使找不到对应的 Blend Shape，该条目仍可驱动其参数。
+组件启动时，游戏会丢弃空条目及超出表情数量上限的条目（Legacy 为 37 个，Unified Expressions 为 144 个），将每个 `expressionID` 限制在相应范围内，并在 `FaceMesh` 上查找各个 Blend Shape。找不到 Blend Shape 或未指定 Blend Shape 名称的条目仍会驱动其参数。如果 `FaceMesh` 上未指定网格，所有条目也仍可驱动参数。如果连 `FaceMesh` 本身都未指定，组件不会报错，但既不驱动 Blend Shape，也不驱动参数。
 
-对本地玩家而言，两种模式都会更新嘴部表情，但只有 Unified Expressions 模式会更新眼部表情。游戏将追踪权重乘以 `BlendShapeStrength` 后写入 Blend Shape，因此强度保持默认的 100 时，追踪权重 1 对应的 Blend Shape 值就是 100。远端玩家的追踪值通过网络接收，再以同样的方式应用到远端副本上。
+对于本地 avatar，两种模式均更新嘴部表情，只有 Unified Expressions 模式会更新眼部表情。Blend Shape 的值为追踪权重乘以 `BlendShapeStrength`，因此默认强度为 100 时，权重 1 对应的 Blend Shape 值为 100。其他玩家通过网络接收表情数据，并在发送方 avatar 的本地副本上以同样的方式应用这些值。
 
-处于活动状态的 Unified Expressions 组件若将闭眼表情（`EyeClosedRight`、`EyeClosedLeft` 或混合表情 `EyeClosed`）或视线方向表情（八个 `EyeLook` 方向）映射到 `FaceMesh` 上的 Blend Shape 或有效参数，那么只要眼动追踪数据仍在驱动 avatar，组件就会暂停相应的内置眨眼或眼球转动。本地 avatar 和远端副本均适用。将 `PauseBuiltInBlinking` 或 `PauseBuiltInGaze` 设为 `false`，可保留相应的内置行为。旧格式的 88 个槽位转换后得不到这两组表情的 ID，因此该规则只会影响已映射其中任一表情的条目格式组件。
+每帧中，游戏先运行 avatar 的 Animator，再应用面部追踪。只要组件处于启用状态，就会逐帧写入已映射的 Blend Shape，没有追踪数据时写入 `0`，`UseFacialTracking` 关闭期间也是如此。因此，控制其中任一 Blend Shape 的动画片段都不会产生可见效果。要将 Blend Shape 交还给动画控制，需要禁用组件（例如通过同一动画），仅关闭 `UseFacialTracking` 无法达到这一效果。在构建版本 27541677（2026-12-20）之前，面部追踪早于 Animator 运行，因此动画控制的 Blend Shape 会覆盖面部追踪结果。
 
-组件会在每一帧应用眼动追踪数据时自行请求暂停。在本地，组件处理眼部表情且有眼动追踪数据可用时会发出请求。在远端副本上，只要该玩家最近一次移动数据包仍表明有面部追踪数据，组件就会发出请求。眼部控制器在每次更新后清除请求，因此只要某一帧没有任何组件发出请求，暂停就会在这一帧结束。这种情况可能出现在组件被禁用、面部追踪已关闭、本地眼动追踪数据不可用，或远端玩家的数据包报告没有面部追踪数据时。远端副本会沿用最近一次报告的状态，直至收到新的数据包。
+### 内置眨眼和眼球转动 [#built-in-blinking-and-eye-movement]
 
-游戏会综合 avatar 上所有处于活动状态的面部追踪组件的眼部和嘴部更新，决定是否发送追踪数据。因此，混用两种模式时，即使第一个组件使用 Legacy，排在后面的 Unified Expressions 组件更新眼部也会启用发送。游戏发送旧版还是 Unified Expressions 数据集，仍由第一个组件决定。
+如果处于活动状态的 Unified Expressions 组件通过条目将闭眼表情（`EyeClosedRight`、`EyeClosedLeft` 或混合表情 `EyeClosed`）或视线方向表情（八个 `EyeLook` 方向）映射到 `FaceMesh` 上的 Blend Shape 或有效参数，那么眼动追踪数据驱动该 avatar 期间，组件会暂停相应的内置眨眼或眼球转动。本地 avatar 和其他玩家客户端上的副本均适用。将 `PauseBuiltInBlinking` 或 `PauseBuiltInGaze` 设为 `false` 即可保留相应的内置行为。旧格式的 88 个槽位转换后不包含这两组表情的 ID，因此不会暂停内置行为，而映射了其中任一表情的条目格式组件则可以暂停。
 
-如果条目指定的参数存在于 avatar 的 Animator 中且不参与同步，游戏还会将追踪权重乘以 `BlendShapeStrength`，再乘以 `0.01`，最后写入该参数。采用默认强度时，参数值就是 0 到 1 的追踪权重。调高强度会让参数值和 Blend Shape 值按相同比例增大，参数值也可能超过 1。禁用组件或关闭 `UseFacialTracking` 时，游戏会将已映射的 Blend Shape 和参数重置为 `0`。
+只有组件实际提供眼动数据时，暂停才会持续。禁用组件、关闭面部追踪或眼动数据中断后的下一帧，游戏就会恢复内置行为。其他玩家客户端上的表现取决于佩戴者的移动更新中报告的面部追踪状态，因此远端副本会保持最近一次报告的状态，直到收到下一次更新。
+
+### 数据发送与参数 [#sending-and-parameters]
+
+同一 avatar 上的所有面部追踪组件都应使用相同的 Expression Mode。游戏对整个 avatar 只发送一套面部追踪数据，具体采用哪套数据由第一个组件的模式决定。CCK 构建检查会将混用模式判定为错误。
+
+如果条目指定了 avatar 的 Animator 中存在且不参与同步的参数，游戏还会将追踪权重乘以 `BlendShapeStrength`，再乘以 `0.01`，将结果写入该参数。默认强度下，参数值就是追踪权重（0 到 1）。提高强度则可使参数值按 Blend Shape 的增大比例超过 1。禁用组件或关闭 `UseFacialTracking` 时，已映射的 Blend Shape 和参数都会重置为 `0`。
+
+测试时，启用面部追踪设备（也可以使用 OSC 面部追踪，详见 [OSC 面部追踪](/avatars/osc-face-tracking/)），使用该 avatar，在镜子前观察表情，并请另一位玩家确认能否看到这些表情。
 
 各个 Blend Shape 的含义见 [VIVE Eye and Facial Tracking SDK](https://developer.vive.com/resources/vive-sense/sdk/vive-eye-and-facial-tracking-sdk/) 和 Unified Expressions 参考文档。
 
 ## 相关资料 [#related]
 
 另见 [CVR Avatar](cvr-avatar)、[CVR Parameter Stream](cvr-parameter-stream) 和 [OSC 面部追踪](/avatars/osc-face-tracking/)。
-
-## 源码 [#source]
-
-`ABI.CCK.Components.CVRFaceTracking` 和 `ABI.CCK.Components.CVRFaceTrackingExpressions` 定义在 `Assembly-CSharp.dll` 中，Inspector 类型 `ABI.CCK.Components.CCK_CVRFaceTrackingEditor` 和验证步骤 `CVR.CCKEditor.Validations.Steps.FaceTrackingStep` 定义在 `Assembly-CSharp-Editor.dll` 中。

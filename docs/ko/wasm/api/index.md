@@ -1,116 +1,172 @@
 ---
 title: API 레퍼런스
-description: CVR WASM 스크립트에서 호출할 수 있는 API와 임포트 이름 규칙을 설명하고, 월드와 프롭 및 아바타에서 사용할 수 있는 바인딩을 비교합니다.
+description: ChilloutVR WASM 스크립트에서 호출할 수 있는 API, 타입 문서에서 월드, 프롭, 아바타별 지원 여부를 확인하는 방법, 변경할 수 있는 오브젝트와 현재 콘텐츠에서 지원되지 않는 호출의 결과를 설명합니다.
 tags: [wasm, api, reference]
-source: "WasmScripting.BindingManager (Assembly-CSharp.dll)"
-sourceHash: "6a68d70e660f"
+source: "WasmScripting.WasmAccessManager (Assembly-CSharp.dll)"
+sourceHash: "fe451dd01c74"
 ---
 
-C# 스크립트에서 Unity 타입과 일부 CVR 타입(`CVR.Player`, `CVR.Prop`, `WasmScripting.Networking` 등)의 멤버를 호출하면 각 호출은 WASM 임포트로 컴파일됩니다. 게임은 콘텐츠 유형에 따라 두 링커 중 하나에서 임포트에 맞는 바인딩을 찾습니다. 월드 스크립트에는 월드 링커를, 프롭과 아바타 스크립트에는 프롭 링커를 사용합니다. 월드 링커는 프롭 링커의 모든 바인딩에 더해 오브젝트 생성, 전역 렌더링 및 물리 상태, GPU 연산, `Input`, World, WorldSettings, WorldPermissions, FileStorage API를 제공합니다.
+`WasmBehaviour` 스크립트에서는 일반 C#에 더해 ChilloutVR API, `WasmScripting`의 편의 기능, Unity API의 상당 부분을 사용할 수 있습니다. 각 API의 구성과 타입 문서에서 지원 여부를 확인하는 방법, 변경할 수 있는 오브젝트, 실행 중인 콘텐츠에서 호출이 지원되지 않을 때의 동작을 설명합니다.
 
-이 문서의 설명은 CCK 4.0.3-Preview.2-WASM(WASM 모듈 0.0.86)과 게임의 public-scripting 브랜치 빌드(2026-12-08, 빌드 27217775, 스크립팅을 지원하는 2026.4.0 정식 릴리스)를 기준으로 합니다.
+이 절의 설명은 CCK 4.0.3-Preview.2-WASM(CCK WASM 모듈 0.0.86)과 게임의 public-scripting 2026-12-31 빌드(27800895)를 기준으로 합니다.
 
-## API 레퍼런스 문서 [#pages-in-this-section]
+## 호출할 수 있는 API
 
-| 문서 | 주요 내용 |
+| 구분 | 네임스페이스 | 구성 | 관련 문서 |
+| --- | --- | --- | --- |
+| ChilloutVR API | `CVR` | `Player`, `LocalPlayer`, `LocalPlayer.CharacterController`, `Avatar`, `AvatarPoint`, `Prop`, `Portal`, `World`, `WorldSettings`, `CVRInput`, 그리고 `Networking`과 `SendType`(빌드에서는 `CVR`, Unity에서는 `WasmScripting`에 속하므로 두 네임스페이스를 모두 가져옵니다.) | [CVR API](cvr-bindings.md) |
+| 스크립팅 편의 기능 | `WasmScripting` | `WasmBehaviour`, `FileStorage`, `WorldPermissions`, `WasmUtils`, `BufferWriter`, `BufferReader`, 직렬화 및 이벤트 특성 | [CVR API](cvr-bindings.md), [BufferReader와 BufferWriter](buffer-reader-writer.md), [WASM 스크립트용 C# 특성](available-attributes.md) |
+| Unity API | `UnityEngine`, `UnityEngine.UI`, `TMPro`, `UnityEngine.AI`, `Unity.AI.Navigation`, `UnityEngine.Animations`, `UnityEngine.Rendering`, `UnityEngine.Playables`, `UnityEngine.EventSystems` | 트랜스폼, 물리, 렌더링, 오디오, 애니메이션, UI, 텍스트, 내비게이션 관련 타입 약 320개 | [UnityEngine 바인딩 목록](unity-surface.md), [타입 레퍼런스](/wasm/api/types/), [바인딩 목록](bindings-surface.mdx) |
+| 일반 C# | `System` 및 나머지 .NET | 수학 연산, 문자열, 컬렉션, LINQ 및 `Vector3`, `Quaternion`, `Color`와 같은 Unity 값 타입 | 게임에 요청할 필요 없이 스크립트 내부에서 실행되므로 모든 콘텐츠 유형에서 동작합니다. |
+
+`Application`, `PlayerPrefs`, 코루틴 등 이외의 기능은 제공되지 않습니다. 자주 사용하는 API 중 지원되지 않는 항목과 대체 방법은 [노출되지 않은 API](not-exposed.md)에 정리되어 있습니다.
+
+## Unity와 빌드에서 모두 컴파일되는 코드 작성
+
+스크립트는 두 번 컴파일됩니다. Unity는 CCK에 포함된 API를 기준으로 컴파일하므로 스크립트를 편집하고 Inspector에서 필드 값을 설정할 수 있습니다. 빌드할 때 CCK는 게임에서 실행하는 API인 CCK WASM 모듈 0.0.86을 기준으로 다시 컴파일합니다. 실제 게임에서는 두 번째 컴파일 결과를 사용하며 두 API의 내용은 정확히 일치하지 않습니다.
+
+| Unity에서 | 빌드에서 | 대응 방법 |
+| --- | --- | --- |
+| `StartCoroutine`, `Invoke`, `Application`, `PlayerPrefs`, `Resources`, `[TextArea]`, `[ContextMenu]` 등 바인딩되지 않은 Unity 멤버 | 존재하지 않습니다. 주로 CS0103, CS0117, CS0246 또는 CS1061 오류로 빌드가 실패합니다. | 사용하지 않습니다. Unity 전용 특성은 `#if !CVR_SCRIPTING_ENVIRONMENT` 안에 작성합니다. |
+| `Networking`과 `SendType`이 `WasmScripting`에 속함 | `CVR`에 속함 | `using CVR;`과 `using WasmScripting;`을 작성하고 짧은 이름을 사용합니다. |
+| `WasmAccessDeniedException`이 존재함 | 해당 이름으로 존재하지 않음 | `Exception`을 처리합니다. [처리할 수 있는 오류](#errors-you-can-catch)를 참조합니다. |
+| `CVRFile.Bytes`의 타입은 `byte[]` | 타입은 `Span<byte>` | 스팬으로 사용합니다. |
+| `CVR.CVRCamera`가 존재함 | 존재하지 않음 | 사용하지 않습니다. [CVR 카메라](cvr-camera.md)를 참조합니다. |
+| `CVR.CVRClone`, `CVR.CVRUtils`, `CVR.WasmVM`이 존재하지 않음 | 존재함 | 이 타입을 사용하는 코드는 `#if CVR_SCRIPTING_ENVIRONMENT` 안에 작성합니다. 실제로 동작하는 것은 `CVRUtils.CrashVM()`뿐입니다. [제한](../limits.md#what-a-call-that-runs-over-does)을 참조합니다. |
+| `CVRLayers`가 `ABI_RC.Core`에 속함 | `CVR.CVRLayers` | [레이어](/cck/layers#the-layer-table)에 나온 레이어 번호를 사용합니다. |
+
+두 환경 모두에서 이름이 충돌하는 경우도 있습니다. `using CVR;`과 `using UnityEngine;`을 함께 쓰면 `Avatar`가 `CVR.Avatar` 또는 `UnityEngine.Avatar`를 가리킬 수 있으므로 `CVR.Avatar`로 작성해야 합니다. 그렇지 않으면 CS0104 오류로 컴파일에 실패합니다.
+
+빌드 시 콘텐츠 유형에 따라 `CVR_SCRIPTING_CONTEXT_WORLD`, `CVR_SCRIPTING_CONTEXT_PROP`, `CVR_SCRIPTING_CONTEXT_AVATAR` 중 하나가 정의되므로 `#if CVR_SCRIPTING_CONTEXT_WORLD`로 프롭에서 월드 전용 코드를 제외할 수 있습니다. Unity에서는 이 기호가 모두 정의되지 않으며, 런타임에는 `WasmUtils.GetObjectContext()`로 같은 정보를 확인할 수 있습니다.
+
+`CVR_SCRIPTING_ENVIRONMENT`는 모든 빌드에서 정의되며 Unity에서는 정의되지 않습니다. 따라서 `#if CVR_SCRIPTING_ENVIRONMENT`로 Unity에서 빌드 전용 이름을 제외하고 `#if !CVR_SCRIPTING_ENVIRONMENT`로 빌드에서 Unity 전용 코드를 제외할 수 있습니다([전처리기 기호](../authoring.md#compile-defines) 참조).
+
+## 타입 문서 읽는 방법
+
+바인딩된 모든 타입은 [타입 레퍼런스](/wasm/api/types/)에 개별 문서가 있습니다. 멤버마다 월드, 프롭, 아바타 스크립트의 지원 여부를 나타내는 배지 세 개가 표시됩니다.
+
+| 배지 | 의미 |
 | --- | --- |
-| [바인딩 목록](bindings-surface.mdx) | 네임스페이스별 전체 Unity 바인딩 타입과 월드 및 프롭에서의 지원 여부 |
-| [CVR 호스트 함수](cvr-bindings.md) | API별로 정리한 `CVR` 모듈의 전체 임포트와 접근 검사 조건 |
-| [LocalPlayer.CharacterController](character-controller.md) | 로컬 플레이어의 이동, 중력, 점프, 텔레포트 제어 |
-| [UnityEngine 바인딩 목록](unity-surface.md) | 스크립트에서 자주 쓰는 Unity 타입의 활용법 |
-| [노출되지 않은 API](not-exposed.md) | 샌드박스에서 빠진 API와 대체 수단 |
-| [WASM 스크립트용 C# 특성](available-attributes.md) | WASM 빌드 도구 모음에서 인식하는 특성 |
-| [BufferReader와 BufferWriter](buffer-reader-writer.md) | 네트워크 메시지와 파일 데이터를 바이너리 형식으로 묶는 헬퍼 |
-| [CVR 입력](cvr-input.md) | `CVR.CVRInput`을 통한 로컬 플레이어 입력 읽기와 덮어쓰기 |
-| [CVR 카메라](cvr-camera.md) | `CVR.CVRCamera` 스텁의 현재 빌드 지원 상태 |
-| [월드 설정](world-settings.md) | `CVR.WorldSettings`를 통한 프롭과 플레이어의 로컬 표시 여부 제어 |
+| Works | 호출이 동작합니다. Access 열에서 사용할 수 있는 오브젝트를 확인합니다. |
+| Limited | 일부 오버로드만 동작하거나 읽기 또는 쓰기 중 한쪽만 가능합니다. |
+| Does nothing | 월드 전용 멤버입니다. 프롭과 아바타에서는 컴파일되지만 아무 동작도 하지 않고 기본값을 반환합니다. |
+| Throws | 호출하면 예외가 발생합니다. 아바타에서는 접근 검사를 거치는 모든 멤버가 해당합니다. |
 
-## 스크립트에서 게임까지의 호출 경로 [#how-a-call-reaches-the-game]
+| Access | 의미 |
+| --- | --- |
+| none | 검사하지 않으므로 아바타 스크립트에서도 동작합니다. |
+| any target | 모든 오브젝트를 허용합니다. 월드와 프롭에서는 예외가 발생하지 않고 아바타에서는 항상 예외가 발생합니다. |
+| own or other content | 스크립트가 속한 콘텐츠와 씬의 다른 콘텐츠를 허용합니다. 프리팹 에셋을 대상으로 하면 예외가 발생합니다. |
+| own content only | 스크립트가 속한 콘텐츠의 오브젝트만 허용하며 나머지는 예외가 발생합니다. |
+| spawner's copy only | 프롭에서는 소환한 플레이어의 클라이언트에서 실행되는 스크립트 인스턴스만 호출할 수 있습니다. 월드 스크립트는 항상 검사를 통과합니다. |
 
-```mermaid
-flowchart LR
-  script["Your C# call"] --> imp["WASM import"] --> host["Linker delegate<br/>and access check"] --> call["Unity or CVR"]
+같은 속성도 읽기와 쓰기의 조건이 서로 다른 경우가 많습니다. `Transform.position`은 다른 콘텐츠의 값도 읽을 수 있지만 쓰려면 스크립트가 속한 콘텐츠여야 합니다. [바인딩 목록](bindings-surface.mdx)에서는 모든 멤버의 동일한 정보를 한곳에서 검색할 수 있으며, 게임이 아바타, 프롭, 월드에 각 컴포넌트 타입을 유지하는지도 확인할 수 있습니다.
+
+## 스크립트가 속한 콘텐츠
+
+오브젝트를 다루는 대부분의 호출은 먼저 그 오브젝트가 어느 콘텐츠에 속하는지 검사합니다.
+
+| 스크립트 위치 | 스크립트가 속한 콘텐츠의 범위 |
+| --- | --- |
+| 월드 | 월드 자체 씬의 모든 오브젝트(스크립트가 해당 씬에 생성한 오브젝트 포함) |
+| 프롭 | 프롭의 루트 오브젝트와 그 아래의 모든 오브젝트 |
+| 아바타 | 현재 게임 빌드에서 사용할 수 있는 대상 없음(아래 설명 참조) |
+
+플레이어와 그 아바타, 다른 프롭, 포털, 게임 자체 오브젝트 등 나머지는 모두 다른 콘텐츠에 해당합니다. 다른 콘텐츠의 값은 대개 읽을 수 있지만 변경하면 예외가 발생합니다. 어느 씬에도 속하지 않은 프리팹 에셋은 읽기를 포함한 모든 호출에서 거부됩니다. `Instantiate`도 마찬가지이므로 월드에서 복제본을 소환하려면 씬에 비활성화된 템플릿 오브젝트를 두고 이를 인스턴스화합니다. `Physics.Raycast`나 `Time.time`과 같은 정적 멤버에는 대상 오브젝트가 없으므로 스크립트가 실행되는 콘텐츠 유형에만 영향을 받습니다.
+
+프롭 스크립트는 프롭을 로드한 클라이언트 중 Scripts 콘텐츠 필터에서 실행을 허용한 모든 클라이언트에서 실행됩니다(기본값은 프롭을 소환한 플레이어와 그 친구들의 클라이언트). 소환한 플레이어의 컴퓨터에서 실행되는 인스턴스만 소유자로 취급되며 `Prop.Destroy()` 같은 일부 호출은 소유자의 인스턴스에서만 가능합니다. `WasmUtils.GetOwnerContext()`로 현재 인스턴스가 어느 쪽인지 확인합니다. 월드 스크립트 역시 모든 클라이언트에서 실행되며 소유자 관련 검사를 모두 통과합니다.
+
+아바타 스크립트는 로드되고 실행되지만 현재 게임 빌드에서는 소유자가 지정되지 않으므로 접근 검사를 거치는 모든 호출에서 예외가 발생합니다. `Debug.Log`, `Debug.LogWarning`, `Debug.LogError`, `Object.ToString`, `Object.GetHashCode`를 제외한 모든 Unity 멤버와 값을 변경하는 모든 CVR 호출이 해당합니다. 일반 C#, 대부분의 CVR 읽기 접근자(`Player.GetUserId()`, `GetUsername()` 제외), `Networking`, `CVRInput`, `== null` 검사는 여전히 동작하며 타입 문서에서 멤버별 지원 여부를 확인할 수 있습니다.
+
+오브젝트를 변경할 수 있는지 미리 확인하려면 `WasmUtils.GetScopeContext(obj)`를 호출합니다. 스크립트가 속한 콘텐츠는 `Self`, 다른 콘텐츠는 `ExternalContent`, 프리팹 에셋은 `None`을 반환합니다. 다음 월드 또는 프롭 스크립트는 지정한 오브젝트가 같은 월드 또는 프롭에 속할 때만 회전시킵니다.
+
+```csharp
+using System;
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class SafeRotator : WasmBehaviour
+{
+    public Transform target;   // any object, set in the inspector
+
+    void Update()
+    {
+        if (target == null) return;   // never set, or destroyed since
+
+        // Only change objects that belong to this world or prop.
+        if (WasmUtils.GetScopeContext(target) != CVRScriptScopeContext.Self) return;
+
+        try
+        {
+            target.Rotate(0f, 45f * Time.deltaTime, 0f);
+        }
+        catch (Exception e)
+        {
+            Exception cause = e.GetBaseException();   // debug builds wrap the error, see below
+            Debug.LogWarning("SafeRotator stopped: " + cause.Message);
+            target = null;
+        }
+    }
+}
 ```
 
-스크립트를 컴파일할 때는 CCK WASM 모듈의 호환 코드를 참조합니다. 호환 코드는 Unity나 CVR 멤버 호출을 WASM 임포트로 바꾸며, 예를 들어 `UnityEngine` 모듈의 `Transform_set_position_1`이 이런 임포트 이름입니다. 게임에서는 월드 또는 프롭 링커의 호스트 델리게이트가 임포트를 받아 `WasmAccessManager.CheckAccess`로 소유자, 범위, 대상 오브젝트의 범위를 검사한 뒤 실제 Unity 또는 CVR 멤버를 호출합니다.
+Unity의 Play Mode에서는 이러한 접근 조건을 검증할 수 없습니다. 에디터에서 CCK는 모든 오브젝트를 스크립트가 속한 콘텐츠로, 모든 스크립트를 소유자로 취급하므로 게임에서 예외가 발생하는 호출도 정상적으로 동작합니다. 월드 스크립트는 Build & Test로 게임에서 테스트합니다. 현재 게임 빌드에서 Build & Test는 프롭을 소환하지 않으므로 프롭을 업로드하고 소환한 후 소환한 플레이어가 아닌 두 번째 클라이언트에서 다시 확인합니다. 해당 플레이어가 소환한 플레이어의 친구이거나 프롭의 Scripts 필터를 Show로 설정했을 때만 두 번째 클라이언트에서 프롭 스크립트가 실행됩니다.
 
-CCK는 빌드 시 게스트 호환 코드가 들어 있는 CCK WASM 모듈을 다운로드합니다. 호스트 구현은 타입별로 `WasmScripting.Bindings.<Namespace>.<Type>Links` 클래스(예를 들어 `WasmScripting.Bindings.UnityEngine.TransformLinks`)로 생성되며, CCK와 게임의 `Assembly-CSharp.dll`에 각각 포함됩니다. 일부 Unity 바인딩은 `WasmScripting.Bindings.Manual`에 직접 작성하고, CVR API는 `WasmScripting.PlayerBindings` 같은 바인더 클래스에 둡니다.
+## 현재 콘텐츠에서 지원되지 않는 호출의 동작
 
-## 임포트 이름 규칙 [#import-naming]
+네 가지 결과가 발생할 수 있으며 빌드 중에 확인할 수 있는 것은 첫 번째뿐입니다.
 
-WASM 임포트는 바인딩된 타입의 C# 네임스페이스에 따라 모듈을 나눕니다. Unity 바인딩의 모듈 이름은 `UnityEngine`, `UnityEngine.AI`, `UnityEngine.Animations`, `UnityEngine.EventSystems`, `UnityEngine.Playables`, `UnityEngine.Rendering`, `UnityEngine.UI`, `Unity.AI.Navigation`, `TMPro`이며, CVR API는 `CVR` 모듈에 들어갑니다. 각 모듈에서 임포트 이름은 같은 규칙을 따릅니다.
-
-| 이름 형식 | 예시 | 멤버 종류 |
+| 결과 | 발생 조건 | 확인할 수 있는 현상 |
 | --- | --- | --- |
-| `<Type>_fn_<Method>_<n>` | `Player_fn_GetUserId_1` | 메서드이며, `<n>`은 오버로드를 구분하는 번호입니다. |
-| `<Type>_get_<Property>_<n>` | `World_get_Name_1` | 속성의 읽기 접근자 |
-| `<Type>_set_<Property>_<n>` | `Transform_set_position_1` | 속성 설정자 |
-| `<Type>_ctor_<n>` | `GameObject_ctor_1` | 생성자 |
+| 빌드 실패 | 빌드의 API에 멤버가 없음 | Unity에서 스크립트가 컴파일되었더라도 CCK 빌드 출력에 C# 오류가 표시됩니다. 주로 CS0103, CS0117, CS0246 또는 CS1061입니다. |
+| 호출이 아무 동작도 하지 않음 | 프롭 또는 아바타 스크립트에서 월드 전용 멤버 호출 | 오류가 발생하지 않습니다. 숫자는 0, `bool`은 false, 구조체는 모든 값이 0으로 반환됩니다. Unity 멤버의 문자열과 배열은 `null`, `FileStorage` 같은 CVR 멤버에서는 빈 문자열과 배열을 반환합니다. 오브젝트를 반환해야 하는 호출은 `null`이나 `null`은 아니지만 실제로 존재하지 않는 오브젝트를 반환합니다. 이를 사용하면 `Handle resolves to ..., expected ...` 오류가 발생하거나 스크립트가 속한 콘텐츠의 다른 오브젝트에 동작이 적용됩니다. |
+| 호출에서 예외 발생 | 접근 검사 실패, 제한 도달 또는 미구현 멤버 호출 | 게임의 메시지가 포함된 예외가 발생합니다. 아래 설명을 참조합니다. |
+| 스크립트 실행 중단 | 한 번의 호출이 허용된 실행 시간을 초과함 | [제한](../limits.md) 참조 |
 
-중첩 타입의 이름은 `ParticleSystem_MainModule`처럼 바깥 타입과 안쪽 타입 사이를 밑줄로 연결합니다. 호환 코드가 임포트 이름을 자동으로 정하므로 빌드 로그, 트랩 메시지, [바인딩 데이터](bindings-surface.mdx)에서만 이 이름을 접하게 됩니다.
+프롭에서도 사용할 수 있는 공용 코드라면 월드 전용 멤버를 호출하기 전에 `WasmUtils.GetObjectContext()`로 콘텐츠 유형을 검사해야 합니다. 호출한 뒤에는 아무 동작도 하지 않았는지 확인할 방법이 없기 때문입니다.
 
-## 월드 링커와 프롭 링커 [#world-linker-versus-prop-linker]
+### 처리할 수 있는 오류
 
-시작 시 `WasmManager`가 만드는 `Linker` 오브젝트 두 개는 하나의 `Engine`을 공유합니다. `BindingManager.BindWorld`는 월드 링커에, `BindingManager.BindProp`은 프롭 링커에 각각 바인딩을 등록합니다. 콘텐츠가 로드되면 `WasmScriptingBridge`는 월드 모듈의 인스턴스를 `WasmManager.WorldLinker`로 만들고, 아바타와 프롭 모듈의 인스턴스는 모두 `WasmManager.PropLinker`로 만듭니다.
+자주 발생하는 오류 메시지는 다음과 같습니다.
 
-| 바인딩 그룹 | 월드 스크립트 | 프롭 스크립트 | 아바타 스크립트 |
-| --- | --- | --- | --- |
-| 자동으로 생성하는 Unity 바인딩(대부분의 타입) | 사용 가능 | 접근 검사 통과 시 사용 가능 | 예외 발생(아래 설명 참고) |
-| `Input`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `AvatarBuilder`, `RenderParams` 생성자, 인수 12개를 받는 `DrawMeshInstanced` 오버로드를 제외한 모든 `Graphics` 호출 | 사용 가능 | 스텁만 제공 | 스텁만 제공 |
-| 공유 타입의 월드 전용 멤버(오브젝트 생성자, 전역 설정자, 직접 렌더링) | 사용 가능 | 스텁만 제공 | 스텁만 제공 |
-| `Object.Instantiate`, `GameObject.AddComponent`(직접 작성한 바인딩) | 사용 가능 | 스텁만 제공 | 스텁만 제공 |
-| Unity 2022 호환 임포트(`Rigidbody.velocity`, `drag`, `PhysicMaterial`, `Object.GetInstanceID` 등, [Unity 2022 호환 임포트](unity-surface.md#compatibility-imports) 참고) | 사용 가능 | 접근 검사 통과 시 사용 가능 | 예외 발생 |
-| `Debug.Log`, `Debug.LogWarning`, `Debug.LogError`(직접 작성한 바인딩, 접근 검사 없음) | 사용 가능 | 사용 가능 | 사용 가능 |
-| `Object.Destroy`, `GameObject.GetComponent*`(직접 작성한 바인딩) | 사용 가능 | 접근 검사 통과 시 사용 가능 | 예외 발생 |
-| `CVR`의 Player, Avatar, AvatarPoint, LocalPlayer, LocalPlayer.CharacterController, Networking, Portal, Prop, WasmUtils | 사용 가능 | 사용 가능 | 사용 가능(아래 설명 참고) |
-| `CVR`의 World, WorldSettings, WorldPermissions, FileStorage | 사용 가능(모든 `World` 멤버에서 `NotImplementedException` 발생) | 스텁만 제공 | 스텁만 제공 |
-
-공유 타입이라도 오브젝트를 생성하거나 전역 상태를 바꾸는 Unity 멤버는 월드 전용입니다. 생성자 중에서는 `new GameObject()`, `new Material()`, `new Mesh()`, `new Texture2D()`(오버로드 하나 제외), `new RenderTexture()`, `new AnimationClip()`이 이에 해당합니다. 그 밖에 `RenderTexture.GetTemporary`, `Sprite.Create`, 모든 `RenderSettings` 설정자, `Shader.SetGlobal*`, `Physics.gravity`, `Time.timeScale`, `Random.InitState`, `QualitySettings`의 그림자 설정자, `NavMesh.AddNavMeshData`, `NavMeshSurface.BuildNavMesh`, `Camera.Render`, 커맨드 버퍼 메서드 등이 있으며, 타입별 멤버는 [바인딩 목록](bindings-surface.mdx)에 정리되어 있습니다.
-
-프롭이나 아바타 모듈이 월드 전용 함수를 임포트해도 모듈은 로드됩니다. 모듈의 인스턴스를 만들기 전에 `WasmVM.FillNonLinkedWithEmptyStubs`가 링커에서 찾지 못한 임포트를 모두 반환값을 0으로 채우는 스텁으로 정의하기 때문입니다. 스텁을 호출하면 아무 동작도 하지 않고 예외도 발생하지 않으며, 반환 타입에 따라 `0`, `false`, 모든 값이 0인 구조체, 빈 문자열을 돌려줍니다. 오브젝트를 반환하는 호출에서는 핸들 `0`이 돌아오지만, 모듈은 `-1`만 null로 처리하므로 이 핸들을 null이 아닌 오브젝트로 감쌉니다. 따라서 요청한 오브젝트를 받지 못했는데도 null 검사를 통과합니다.
-
-현재 게임 빌드의 `CVRScriptContext`는 프롭의 `CVRSpawnable`과 월드의 `CVRWorld`만 콘텐츠 루트로 인식하므로, 아바타의 오브젝트 컨텍스트와 소유자 컨텍스트는 모두 `None`입니다. `CheckAccess`를 통과하려면 소유자 마스크와 스크립트의 소유자 컨텍스트에 겹치는 비트가 있어야 하지만, `None`은 어떤 마스크와도 겹치지 않습니다. 이 때문에 아바타 스크립트에서 접근 검사를 하는 바인딩을 호출하면 대상 제한이 없어도 `WasmAccessDeniedException`이 발생합니다. Unity 멤버는 `Debug.Log`, `Debug.LogWarning`, `Debug.LogError`, `Object.GetHashCode`, `Object.ToString`을 제외하면 모두 이 제약을 받으며, 상태를 바꾸는 CVR 멤버도 마찬가지입니다. 접근 검사 없이 동작하는 멤버는 `Player`, `Avatar`, `AvatarPoint`, `Prop`, `Portal`의 읽기 접근자, `LocalPlayer.CharacterController`의 읽기 접근자, `Networking.SendMessage`를 비롯한 모든 `Networking` 호출, `WasmUtils.GetOwnerContext`입니다. 바인딩된 멤버 가운데 아바타에서 동작하는 약 137개는 [타입 레퍼런스](types/)에 각각 표시되어 있습니다. `Vector3`, `Quaternion`, `Mathf`의 산술 연산처럼 호스트를 호출하지 않는 코드는 모듈 내부에서 실행되므로 모든 콘텐츠 유형에서 동작합니다.
-
-## 접근 검사 [#access-checks]
-
-`CheckAccess`가 받는 인수는 호출에 필요한 소유자 마스크와 범위 마스크, 그리고 대상 오브젝트의 범위입니다. 오브젝트 컨텍스트는 앞서 설명한 링커 구분으로 처리하므로 여기서는 검사하지 않습니다.
-
-| 검사 항목 | 값 | 값이 결정되는 방식 |
-| --- | --- | --- |
-| 소유자 | `Self`, `Other`, `Any` | 프롭을 소환한 플레이어의 클라이언트에서는 `Self`, 다른 클라이언트에서는 `Other`입니다. 월드에는 `Any`, 아바타에는 `None`이 적용됩니다. |
-| 범위 | `Self`, `ExternalContent`, `GameInternal`, `Any` | 핸들마다 범위가 정해집니다. 대상이 스크립트와 같은 콘텐츠에 속하면 `Self`, 외부에 있으면 `ExternalContent`이며, 프리팹 에셋에는 `None`이 적용됩니다. |
-
-Unity의 읽기 접근자는 대개 `Self | ExternalContent` 범위를 요구하고 설정자는 `Self` 범위를 요구하므로, 다른 콘텐츠의 값도 읽을 수 있지만 변경할 수 있는 값은 스크립트가 속한 콘텐츠의 값으로 한정됩니다. 정적 멤버와 값 타입의 멤버에는 보통 대상 오브젝트가 없어 소유자 컨텍스트만 검사합니다. 이 경우 월드와 프롭 스크립트는 모두 검사를 통과하고 아바타 스크립트에서는 예외가 발생합니다. 타입 문서에는 이런 멤버를 ‘대상 제한 없음’으로 표시하며, 검사 규칙은 [권한과 접근 제어](../permissions.md)에 나와 있습니다.
-
-## 표의 열과 WASM 타입 표기 [#reading-the-tables]
-
-| 열 | 의미 |
+| 메시지 | 원인 |
 | --- | --- |
-| 임포트 | `CVR` 모듈의 임포트 이름이며, 모듈 접두사는 생략합니다. |
-| 소유자 / 범위 | `CheckAccess`에 넘기는 마스크입니다. 값이 `none`이면 바인딩은 `CheckAccess`를 호출하지 않습니다. |
+| `... requires Self scope, the target object is ExternalContent.` | 스크립트가 속한 콘텐츠 밖의 오브젝트를 변경함 |
+| `... requires Self or ExternalContent scope, the target object is None.` | 대상 오브젝트가 프리팹 에셋임 |
+| `... requires Any owner context, this script runs as None.` | 아바타 스크립트에서 접근 검사를 거치는 멤버를 호출함 |
+| `... requires Self owner context, this script runs as Other.` | 소환한 플레이어 외의 클라이언트에서 실행되는 프롭 스크립트가 소유자 전용 멤버를 호출함 |
+| `The method or operation is not implemented.` | 멤버는 존재하지만 아직 구현되지 않음(`World`, `Player.SetOriginPosition`) |
+| `Texture dimensions are out of range ...`, `Physics.gravity magnitude is capped at 1000.` 등 | 안전 제한에 도달함. [제한 및 안전 규칙](unity-surface.md#limits-and-safety-rules) 참조 |
+| `File Storage API is currently not permitted. ...` | 플레이어가 파일 저장소 권한을 허용하지 않음 |
 
-시그니처는 WASM 타입으로 표기합니다. `i32`는 32비트 값으로 게스트 메모리의 포인터와 길이에도 쓰이고, `i64`는 오브젝트 핸들에 쓰이는 64비트 값입니다. `f32`와 `f64`는 부동 소수점 값을 나타냅니다.
+접근 오류 메시지의 첫 단어는 게임에서 사용하는 멤버 이름입니다. 예를 들어 `Transform_set_position_1`은 `Transform.position`의 설정자를 가리킵니다.
 
-## 핸들과 메모리 [#handles-and-memory]
+빌드 방식에 따라 `catch`에서 받는 예외가 달라집니다. 일반 빌드(Build & Test, 업로드)에서 게임이 보고하는 모든 오류는 위 메시지를 담은 `WasmScripting.WasmRemoteException`으로 전달됩니다. 이 타입은 빌드에만 존재하므로 Unity에서는 해당 타입을 대상으로 한 `catch`를 컴파일할 수 없습니다. 디버그 빌드(Unity의 Play Mode 또는 `CCKWasmProjectDescriptor`에서 디버깅을 켠 경우)에서는 `try` 안에서 발생한 모든 예외를 CCK가 별도의 예외로 감싸서 `catch`에 전달하며, 직접 작성한 코드에서 발생한 오류도 마찬가지입니다. 이때 `e.Message`는 실제 오류 메시지가 아닙니다(감싸는 예외 자체에는 메시지가 없고 리플렉션을 켜지 않았다면 `Exception_WasThrown, ...` 같은 형태로 표시됩니다). 실제 예외는 `e.InnerException`에 있습니다. 따라서 `catch`에서는 특정 예외 타입 대신 `Exception`을 처리하고 위 예제처럼 `e.GetBaseException().Message`로 메시지를 읽습니다. `catch (IndexOutOfRangeException)`처럼 타입을 지정하면 일반 빌드에서는 해당 예외를 처리할 수 있지만 디버그 빌드에서는 일치하지 않습니다.
 
-호스트와 게스트 사이에서는 호스트 오브젝트를 64비트 핸들로 전달합니다. 핸들은 하위 32비트에 슬롯 인덱스, 상위 32비트에 버전을 담으며, 핸들과 오브젝트를 연결하는 테이블은 `WasmAccessManager`에 있습니다.
+예외 처리 여부와 관계없이 게임은 `Transform_set_position_1 threw WasmAccessDeniedException, dispatching to the wasm module to handle.` 같은 로그 줄과 예외의 전체 내용을 기록합니다. 처리하지 않은 예외도 로그에 기록됩니다(`OnWorldPermissionsChanged`에서 발생하면 `TrapException`으로 표시됩니다. [월드 권한](../world-permissions.md#when-your-script-learns-the-answer) 참조). `Update`처럼 여러 스크립트에 한꺼번에 전달되는 이벤트에서 예외가 발생하면 나머지 스크립트에 대한 이벤트 전달도 중단됩니다. 같은 월드나 프롭에서 아직 `Update`를 받지 못한 비헤이비어는 해당 프레임에 이벤트를 받지 못합니다.
 
-핸들은 포인터가 아니므로 핸들을 대상으로 산술 연산을 하거나 나중에 재사용할 목적으로 저장하지 않습니다. 슬롯이 해제되면 버전이 바뀌므로 예전 핸들을 사용하면 `WasmInvalidHandleException`("Handle ... is stale")이 발생합니다. null을 나타내는 핸들은 `-1`입니다.
+### 오브젝트 참조
 
-문자열이나 배열처럼 길이가 가변적인 결과를 반환할 때는 호스트가 게스트 익스포트 `scripting_alloc(size)`를 호출하고, 돌려받은 버퍼에 결과를 쓴 뒤 포인터와 길이를 반환합니다. 호스트 예외는 `scripting_raise_exception`을 통해 게스트에서 발생하므로 C#의 `try`와 `catch`로 처리할 수 있습니다.
+API에서 받은 오브젝트는 게임 내부 오브젝트에 대한 참조이며 해당 클라이언트의 스크립트용 테이블에 보관됩니다. `== null`로 검사하면 게임에 오브젝트가 아직 존재하는지 확인할 수 있습니다. `is null`, `?.`, `??`는 C# 변수만 확인합니다. 파괴된 오브젝트는 `null`과 같다고 판정되며 호출하면 예외가 발생합니다.
 
-## 소스 [#source]
+참조는 현재 클라이언트의 해당 스크립트에서만 의미가 있으므로 파일 저장소에 보관하거나 네트워크 메시지로 전송하지 않습니다. 대신 `Player.GetNetworkId()`나 스크립트가 속한 콘텐츠의 오브젝트 배열 인덱스처럼 일정하게 유지되는 값을 전송합니다. `Player.GetAllPlayers()`나 `GetComponents<T>()` 등으로 받은 배열은 호출 시점에 만들어진 복사본입니다. 최신 데이터가 필요하면 다시 호출하고, 매 프레임 요청하는 대신 가져온 값을 필드에 보관합니다([성능](../performance.md) 참조).
 
-| 타입 | 관련 멤버 또는 역할 |
+모든 코드는 호출한 이벤트가 실행되는 동안 게임의 메인 스레드에서 실행됩니다. `CCKWasmProjectDescriptor`에서 활성화하지 않는 한 리플렉션은 꺼져 있으며, 활성화하면 모듈 크기가 크게 늘어납니다.
+
+## 기능별 문서
+
+| 작업 | 문서 |
 | --- | --- |
-| `WasmScripting.BindingManager` | `BindWorld`, `BindProp`, `BindManualShared` |
-| `WasmManager` | `WorldLinker`, `PropLinker` |
-| `WasmScriptingBridge` | 콘텐츠 유형에 따른 링커 선택 |
-| `CVRScriptContext` | 오브젝트 컨텍스트와 소유자 컨텍스트 결정 |
-| `WasmAccessManager` | 핸들 관리, 범위 판정, `CheckAccess` |
-| `RegisterBindings` | `RegisterWorld`, `RegisterProp` |
-| `WasmScripting.Bindings.Legacy2022.Legacy2022Links` | 두 링커에 등록되는 Unity 2022 호환 임포트 |
-
-## 관련 문서 [#related]
-
-API가 동작하는 구조는 [WASM 런타임 구조](../architecture.md)에, 접근 조건과 실행 한도는 [권한과 접근 제어](../permissions.md)와 [제한](../limits.md)에 나와 있습니다.
+| 플레이어, 프롭, 아바타, 포털 찾기 | [CVR API](cvr-bindings.md) |
+| 로컬 플레이어 이동, 속력, 점프, 중력 변경 | [LocalPlayer.CharacterController](character-controller.md) |
+| 플레이어 입력 읽기 또는 덮어쓰기 | [CVR 입력](cvr-input.md) |
+| 프롭이나 다른 플레이어 숨기기 | [월드 설정](world-settings.md) |
+| 플레이어의 카메라 또는 직접 만든 카메라 사용 | [CVR 카메라](cvr-camera.md) |
+| 다른 플레이어에게 데이터 전송 | [네트워킹](../networking.md) 및 [BufferReader와 BufferWriter](buffer-reader-writer.md) |
+| 다음 방문까지 데이터 저장 | [파일 저장소](../file-storage.md) 및 [월드 권한](../world-permissions.md) |
+| Inspector에서 필드 설정, 버튼으로 메서드 호출 | [WASM 스크립트용 C# 특성](available-attributes.md) 및 [직렬화](../serialization.md) |
+| 플레이어 입장, 트리거 및 입력에 반응 | [이벤트](../events.md) |
+| Unity 타입 사용 및 제한 확인 | [UnityEngine 바인딩 목록](unity-surface.md) |
+| 지원되지 않는 기능의 원인 확인 | [노출되지 않은 API](not-exposed.md) |
+| 개별 멤버 확인 | [타입 레퍼런스](/wasm/api/types/) 또는 [바인딩 목록](bindings-surface.mdx) |

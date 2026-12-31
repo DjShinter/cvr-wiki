@@ -1,29 +1,27 @@
 ---
 title: Novela visual o guion gráfico
-description: Motor sencillo para crear novelas visuales en mundos, con texto que aparece carácter por carácter y dos opciones en cada bifurcación.
+description: Motor sencillo de novela visual con ramificaciones para mundos, con texto que aparece carácter por carácter y bifurcaciones de dos opciones.
 tags: [wasm, examples, world, game, visual-novel]
 source: docs/examples/world/VisualNovel.cs
-sourceHash: "5f00569b5a63"
+sourceHash: "31eecae3d807"
 ---
 
-Este motor sencillo permite crear diálogos con ramificaciones para una novela visual o un guion gráfico dentro de un mundo. La historia se edita en el Inspector como un arreglo de estructuras `DialogNode`. Cada nodo indica quién habla, qué texto se muestra, cuál es el siguiente nodo de forma predeterminada y qué texto e índice de destino corresponden a cada una de las dos opciones.
+Este pequeño motor permite crear diálogos con ramificaciones, como los de una novela visual o un guion gráfico dentro de un mundo. La historia se edita en el Inspector como un arreglo de estructuras `DialogNode`. Cada nodo contiene el nombre de quien habla, el texto, el siguiente nodo predeterminado y las cadenas de texto de dos opciones con sus índices de destino. El script muestra el texto carácter por carácter y, después, un botón para continuar o un panel con dos opciones, según si el nodo actual define opciones. Todo ocurre localmente en la escena, sin almacenamiento ni comunicación por red, de manera que cada jugador lee la historia a su ritmo. Está pensado para mundos y no usa ninguna función exclusiva de estos, por lo que también funciona en props.
 
-El script muestra el texto carácter por carácter y, al terminar, presenta un panel con dos opciones si el nodo actual define una bifurcación o un botón para continuar si el diálogo sigue en secuencia. Todo se ejecuta localmente en la escena, sin recurrir al almacenamiento ni a la red.
+## Configuración de la escena
 
-## Configuración de la escena [#scene-setup]
-
-La interfaz se monta en un Canvas del mundo con los siguientes elementos.
+Se necesita un Canvas del mundo con los siguientes elementos.
 
 | Elemento | Función |
 | --- | --- |
-| `speakerLabel` (TMP) | Identifica al personaje que habla. |
-| `textLabel` (TMP) | Texto del diálogo, que se muestra de forma gradual. |
-| `continuePanel` | Aloja el botón `Advance`, cuyo evento `onClick` llama a `OnAdvanceClicked`. |
-| `choicePanel` | Dos botones con las etiquetas `choiceALabel` y `choiceBLabel`, conectados respectivamente a `OnChoiceAClicked` y `OnChoiceBClicked`. |
+| `speakerLabel` (TMP) | Identifica a quien habla. |
+| `textLabel` (TMP) | Texto del diálogo (aparece de forma gradual). |
+| `continuePanel` | Aloja el botón `Advance` (`onClick` → `OnAdvanceClicked`). |
+| `choicePanel` | Dos botones con las etiquetas `choiceALabel`, `choiceBLabel`, conectados respectivamente a `OnChoiceAClicked` y `OnChoiceBClicked`. |
 
-El componente `VisualNovel` se añade a la raíz del mundo y la historia se organiza en su arreglo `nodes[]`. Cada entrada incluye `speaker` y `text`, además de `nextDefault` para continuar en secuencia o de `choiceA` / `choiceAGoto` / `choiceB` / `choiceBGoto` para definir una bifurcación.
+Se conectan los botones en sus listas On Click (). Después se añade un componente `VisualNovel` a un GameObject del mundo, se arrastran las referencias de las etiquetas y los paneles a sus campos y se organiza la historia en el arreglo `Nodes`. Cada entrada contiene `speaker`, `text` y, además, `nextDefault` para continuar en secuencia o `choiceA` / `choiceAGoto` / `choiceB` / `choiceBGoto` para definir una bifurcación.
 
-## Estructura de los nodos [#shape]
+## Estructura de los nodos
 
 ```csharp
 [Serializable]
@@ -39,7 +37,7 @@ public partial struct DialogNode
 }
 ```
 
-Estos ejemplos muestran cómo se configuran los nodos en el Inspector de Unity.
+Estos son algunos ejemplos de cómo rellenar los nodos en el Inspector de Unity.
 
 ```text
 [0] speaker: "Narrator"  text: "You stand at a crossroads."  nextDefault: 1
@@ -50,7 +48,7 @@ Estos ejemplos muestran cómo se configuran los nodos en el Inspector de Unity.
 ...
 ```
 
-## Métodos principales [#code-highlights]
+## Aspectos destacados del código
 
 ```csharp
 void Update()
@@ -64,37 +62,41 @@ void Update()
 }
 ```
 
-Si el texto aún se está mostrando carácter por carácter, `OnAdvanceClicked` lo muestra completo de inmediato. Si ya se ve entero, el método avanza al nodo indicado por `nextDefault`. Tanto `OnChoiceAClicked` como `OnChoiceBClicked` saltan al nodo que corresponde al índice de destino. Los tres métodos son `public` y llevan el atributo `[ExternallyVisible]`, ya que los botones los invocan mediante UnityEvents.
+Si el texto todavía está apareciendo, `OnAdvanceClicked` lo muestra completo de inmediato. En caso contrario, pasa al nodo indicado por `nextDefault`. `OnChoiceAClicked` y `OnChoiceBClicked` saltan al nodo que corresponda al índice de destino. Los tres métodos son `public` y llevan el atributo `[ExternallyVisible]` porque los botones los invocan mediante UnityEvents.
 
-Como `DialogNode` contiene cadenas, el generador de código fuente del CCK produce el código necesario para serializar la estructura. La declaración `partial` permite incorporar ese código al tipo.
+El CCK genera el código que guarda los valores de `DialogNode` configurados en el Inspector, por lo que la estructura se debe declarar como `partial`, igual que el comportamiento. Sin `partial`, el script compila, pero no se genera el código necesario para guardar los valores de la estructura. En cuanto `Nodes` contiene una entrada, la compilación del CCK se detiene con una `InvalidCastException` al intentar guardar los valores del Inspector.
 
-El código procede de `examples/world/VisualNovel.cs`.
+El script también está disponible para descargar como [/assets/examples/world/VisualNovel.cs](/assets/examples/world/VisualNovel.cs).
 
-## Consejos y errores comunes [#tips-and-common-mistakes]
+## Consejos y errores comunes
 
-Mantener todo el diálogo en un solo `DialogNode[]` en el Inspector evita tener que analizar datos durante la ejecución o leer un archivo por nodo. Cargar el diálogo desde `FileStorage` durante la ejecución exigiría un permiso del usuario y una llamada al anfitrión por cada lectura, aunque el diálogo es un recurso estático.
+Conviene conservar todo el diálogo en un único `DialogNode[]` en el Inspector, sin analizar datos en tiempo de ejecución ni leer archivos por cada nodo. Cargar el diálogo desde `FileStorage` en tiempo de ejecución requeriría el permiso del jugador y una lectura de archivo por cada nodo de lo que en realidad es un recurso estático.
 
-Para mostrar el texto de forma gradual, el script lee `Time.time` en `Update` y calcula cuánto tiempo ha transcurrido desde el instante guardado en `revealStartTime`. El cálculo consume pocos recursos y los desfases que se produzcan a lo largo de la sesión no afectan al ritmo del texto. Las corrutinas de Unity no se pueden usar aquí porque `StartCoroutine` no forma parte de la API disponible. Mientras aparece el texto, `Substring` reserva memoria una vez por fotograma. Ese costo es aceptable, pero conviene evitar la creación de cadenas adicionales.
+Para mostrar el texto de forma gradual, el script calcula la diferencia de `Time.time` en `Update` con respecto al instante guardado en `revealStartTime`. El cálculo consume pocos recursos y los desfases a lo largo de una sesión no afectan al ritmo del texto. Aquí no se pueden usar corrutinas de Unity, ya que `StartCoroutine` no está disponible para los scripts. `Substring` reserva memoria una vez por fotograma mientras aparece el texto. Ese costo es aceptable, pero conviene evitar la creación de cadenas adicionales.
 
-Al declarar `currentIndex` con `[WasmSerialized]`, se puede elegir el nodo inicial desde el Inspector durante las pruebas. Antes de cambiar de nodo, se comprueba que `nextDefault`, `choiceAGoto` y `choiceBGoto` estén dentro del intervalo válido que determina `nodes.Length`, ya que, si el índice no es válido, el script no cambia de nodo ni emite ningún aviso.
+Para elegir el nodo inicial desde el Inspector durante las pruebas, se declara `currentIndex` con `[SerializeField]`. En el ejemplo lleva `[WasmSerialized]`, que Unity no muestra, por lo que la historia siempre comienza en el nodo 0. Hay que comprobar los valores de `nextDefault`, `choiceAGoto` y `choiceBGoto` con respecto a `nodes.Length` antes de saltar a otro nodo, ya que los índices no válidos no tienen efecto ni generan ningún aviso.
 
-Si las ramificaciones dependen del usuario, `Player.GetUsername()` no sirve como identificador estable porque el nombre de usuario puede cambiar. Para guardar el progreso de cada usuario se puede usar el identificador que devuelve `Player.GetUserId()` (requiere el permiso `AccessUserIdentity`) o recurrir a `FileStorage`, que ya separa los datos por usuario.
+Si las ramificaciones dependen del usuario, no se debe usar `Player.GetUsername()` porque no proporciona una identidad estable. Para guardar datos por usuario, se puede usar `Player.GetUserId()` (requiere el permiso `AccessUserIdentity`) o simplemente `FileStorage`, que ya separa los datos por usuario.
 
-## Validador de scripts [#validator]
+## Pruebas
 
-Para validar el script, se pega el contenido de `VisualNovel.cs` en el [validador de scripts](../../validator.mdx) con el contexto **World**. Como el diálogo se ejecuta íntegramente en local, el código no define eventos del juego.
+Se usa Build & Test en el panel de compilación del CCK. El texto del primer nodo aparece carácter por carácter. Una pulsación del botón para continuar muestra el texto completo y otra avanza al siguiente nodo. En un nodo con opciones aparecen los dos botones de elección, y cada uno salta a su nodo correspondiente. Si un botón no tiene efecto, conviene comprobar que su índice de destino esté dentro del arreglo.
 
-## Ampliaciones del ejemplo [#extending-it]
+## Validador de scripts
+
+Para validar el script, se pega el contenido de `VisualNovel.cs` en el [validador de scripts](../../validator.mdx) con el contexto **World**. El script no define eventos del juego, ya que el diálogo se ejecuta íntegramente en local.
+
+## Ampliaciones del ejemplo
 
 | Ampliación | Implementación |
 | --- | --- |
 | Audio por intervención | Se añade un campo `AudioClip` a `DialogNode` y se reproduce el clip en `ShowNode`. |
-| Retratos | Se añade un campo `Sprite` cuyo valor se asigna a un componente `UnityEngine.UI.Image` reservado para los retratos. |
-| Guardado del progreso | El patrón de guardado del [juego incremental pasivo](idle.md) se puede incorporar para recordar entre sesiones el último nodo que se mostró. |
-| Ramificaciones según indicadores | Se añade un estado `bool[] flags` y se definen saltos condicionales con `goto` en `TakeChoice`. |
-| Texto enriquecido | Como TMP admite etiquetas en línea, se pueden insertar `<color>` / `<b>` en el texto del nodo para dar formato a palabras concretas. |
+| Retratos | Se añade un campo `Sprite` y se asigna su valor a un componente `UnityEngine.UI.Image` reservado para los retratos. |
+| Guardado del progreso | Se incorpora el patrón de guardado del [juego incremental pasivo](idle.md) para recordar entre sesiones el último nodo que se mostró. |
+| Ramificaciones según indicadores | Se añade un estado `bool[] flags` y una lógica de salto condicional con `goto` en `TakeChoice`. |
+| Texto enriquecido | TMP admite etiquetas en línea, por lo que se pueden insertar `<color>` / `<b>` en el texto de los nodos para dar formato a palabras concretas. |
 
-## Código fuente completo [#full-source]
+## Código fuente completo
 
 ```csharp
 using System;
@@ -211,6 +213,6 @@ public partial class VisualNovel : WasmBehaviour
 }
 ```
 
-## Páginas relacionadas [#related]
+## Páginas relacionadas
 
 [Almacenamiento de archivos](../../file-storage.md) sirve de referencia para incorporar el guardado del progreso, y [Eventos](../../events.md) enumera los eventos que se pueden usar en lugar de corrutinas.

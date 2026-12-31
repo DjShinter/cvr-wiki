@@ -1,33 +1,29 @@
 ---
 title: "Control Point"
-description: "Game Instance Controller にスコアを渡す占領地点を設定するためのコンポーネントです。現在のゲームビルドでは、この設定を利用する処理は実装されていません。"
+description: "Game Instance Controller にスコアを渡すための占領地点の設定です。現在のゲームビルドには設定を利用する処理がありません。"
 source: "ABI.CCK.Components.ControlPoint (Assembly-CSharp.dll)"
-sourceHash: "354892348e24"
+sourceHash: "9faa19b79fa4"
 ---
 
-Control Point は、[Game Instance Controller](game-instance-controller) にひも付く占領地点の設定を保持します。現在のゲームビルドでできるのは設定の保存までで、設定値を読み取って占領を処理する機能はありません。
+Control Point は [Game Instance Controller](game-instance-controller) に属する占領地点を設定するコンポーネントです。現在のゲームビルドでは値を保持するだけで、設定を読み取って占領を処理する機能はありません。
 
 <Badge text="許可対象：ワールド" variant="success" />
 
 :::caution
-CCK 版とゲーム版のどちらのクラスも、設定用のフィールドと、`referenceID` を生成する `Reset()` のみで構成されています。ゲームのほかの箇所では、コンテンツフィルターの許可リストと Lua の型リストにしかこのクラスは現れず、現在のビルドには占領や得点を処理する実装がありません。
+現在のゲームビルドには Control Point の占領や得点処理が実装されていません。ワールドを読み込んだ後もコンポーネントは残り、スクリプティング対応ビルドでは Lua スクリプトでフィールドを読み取れます。ただし、範囲内に立っても何も起こらず、チームにスコアは加算されません。
 :::
 
 ## フィールド [#fields]
 
 | 名前 | 型 | 既定値 | 説明 |
 |------|------|---------|-------------|
-| `gameInstanceController` | `GameInstanceController` | なし | 占領と得点のイベントを受け取る想定のコントローラーです。 |
-| `referenceID` | `string` | `Reset()` 時に生成する GUID | 各クライアント間で同じ地点を識別するための ID です。編集しないでください。 |
-| `captureTime` | `float` | `10` | 1 人のプレイヤーが占領するために範囲内にとどまる秒数です。 |
-| `captureBonusForMultiplePeople` | `bool` | `false` | 範囲内に複数のプレイヤーがいるときに、占領時間を短縮するための設定です。 |
-| `recaptureDelay` | `float` | `30` | 占領後、再び占領できるようになるまでの秒数です。 |
-| `scorePerSecond` | `int` | `1` | 地点を確保しているチームが 1 秒ごとに得るスコアです。 |
+| `gameInstanceController` | `GameInstanceController` | なし | 占領や得点のイベントを受け取る予定のコントローラーです。 |
+| `referenceID` | `string` | 追加時に生成される GUID | プレイヤー間で占領地点を識別するための ID です。編集しないでください。 |
+| `captureTime` | `float` | `10` | プレイヤー 1 人で占領する際に範囲内にとどまる必要がある秒数です。 |
+| `captureBonusForMultiplePeople` | `bool` | `false` | 範囲内に複数のプレイヤーがいる場合に占領時間を短縮するための設定です。 |
+| `recaptureDelay` | `float` | `30` | 占領してから再び占領できるようになるまでの秒数です。 |
+| `scorePerSecond` | `int` | `1` | 地点を確保しているチームが 1 秒あたりに得るスコアです。 |
 
 ## 関連ページ [#related]
 
-関連するコンポーネントの詳細は [Game Instance Controller](game-instance-controller)、[Combat System](combat-system)、[Score Board Controller](score-board-controller) で確認できます。
-
-## 実装の参照先 [#source]
-
-コンポーネントの実装は `Assembly-CSharp.dll` の `ABI.CCK.Components.ControlPoint` にあります。
+[Game Instance Controller](game-instance-controller)、[Combat System](combat-system)、[Score Board Controller](score-board-controller) も参照してください。

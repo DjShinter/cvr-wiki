@@ -1,31 +1,57 @@
 ---
 title: Mga Attribute na Magagamit sa WASM
-description: Mga C# attribute para sa serialization at mga tawag mula sa UnityEvent sa mga CVR WASM script, kasama ang mga attribute ng Unity na hindi binabasa ng runtime.
+description: Mga C# attribute na mahalaga sa mga WASM script ng ChilloutVR, mga field na umaabot sa script, mga method na maaaring tawagin ng button at mga attribute ng Unity na matagumpay na nai-build, walang epekto o nagdudulot ng error sa build.
 tags: [wasm, api, attributes]
-source: "WasmScripting (Assembly-CSharp.dll)"
-sourceHash: "5273d362909f"
+source: "WasmScripting.WasmSerializedAttribute (Assembly-CSharp.dll)"
+sourceHash: "e26fb788037a"
 ---
 
-Nagdagdag ang CVR ng apat na sariling attribute sa namespace na `WasmScripting`. Ang mga ito ay `[WasmSerialized]`, `[NonWasmSerialized]`, `[ExternallyVisible]` at ang placeholder na `[WasmRuntimeInitializeOnLoadMethod]`. Sa unang tatlo itinatakda kung ano ang ise-serialize sa module at kung aling mga method ang maaaring tawagin ng host gamit ang pangalan ng mga ito. Gumagana pa rin sa editor ang mga attribute ng Unity para sa Inspector, bagaman hindi kailanman binabasa ng CVR runtime ang mga ito. Ganiyan pa rin ang pag-andar ng mga attribute sa CCK 4.0.3-Preview.2-WASM.
+Dalawa ang itinatakda ng mga attribute sa WASM script: kung aling mga value ng field mula sa Inspector ang umaabot sa script sa laro at kung aling mga method ang maaaring tawagin ng button o iba pang UnityEvent. Idinagdag ng CVR ang `[WasmSerialized]`, `[NonWasmSerialized]` at `[ExternallyVisible]` sa namespace na `WasmScripting`. Gumagana rin ang ilang attribute ng Unity, habang may ilang karaniwang attribute na nagdudulot ng error sa build.
 
-## Mga attribute ng CVR [#cvr-attributes]
+## Mga field na umaabot sa script
 
-Nasa namespace na `WasmScripting` ng CCK (Assembly-CSharp.dll) ang mga depinisyon ng attribute, at may katumbas na kopya ang laro sa sarili nitong namespace na `WasmScripting` (`WasmScripting.WasmSerializedAttribute`, `WasmScripting.NonWasmSerializedAttribute`, `WasmScripting.ExternallyVisibleAttribute`, `WasmScripting.WasmRuntimeInitializeOnLoadMethod`).
+Sine-save sa pag-build ang mga value na itinakda sa Inspector, at nasa mga field na ang mga ito bago tumakbo ang `Awake`. Sine-save ang sumusunod na mga field:
+
+| Field | Sine-save |
+| --- | --- |
+| `public` | Oo, maliban kung may `[NonWasmSerialized]` o `[NonSerialized]` |
+| `private` na may `[WasmSerialized]` o `[SerializeField]` | Oo |
+| Iba pang `private` na field | Hindi, nagsisimula sa default na value |
+
+| Uri ng field | Sine-save |
+| --- | --- |
+| Mga numero, `bool`, enum at struct ng Unity gaya ng `Vector3`, `Color` o `LayerMask` | Oo |
+| `string` | Oo |
+| Mga reference sa mga object ng Unity, gaya ng component, GameObject, material, audio clip at iba pang asset | Oo |
+| `UnityEvent` | Oo |
+| Mga sariling class na may `[WasmSerialized]` o `[Serializable]`, idineklarang `partial` at hindi generic | Oo, isa-isang sine-save ang mga field, basta sine-save ang bawat instance field ng class ayon sa mga patakarang ito. Kung may kahit isang hindi maisa-save (private na field na walang `[SerializeField]` o `[WasmSerialized]`, field na may `[NonSerialized]` o `[NonWasmSerialized]`, dictionary o auto-property), nilalaktawan ang lahat ng field na may ganoong type nang walang warning |
+| Mga array at `List<T>` ng mga type sa itaas | Oo |
+| Mga dictionary, field na interface ang type gaya ng `IList<T>`, at class na walang alinman sa dalawang attribute | Hindi |
+
+Nakalista sa comment ng `[WasmSerialized]` ang `IList` at `IDictionary` bilang mga sine-save bilang default. Sa kasalukuyang CCK, sine-save ang field na `List<T>`, ngunit nilalaktawan ang mga field na interface ang type gaya ng `IList<T>` at lahat ng dictionary. Nasa [Serialization](../serialization.md) ang mga detalye.
+
+## Mga attribute ng CVR
 
 | Attribute | Maaaring lagyan | Gamit |
 | --- | --- | --- |
-| `[WasmSerialized]` | field, class | Isinasama ang private na field sa serialization. Kapag nasa class ang attribute, maaaring i-serialize ang mga field na gumagamit sa class na iyon bilang type. |
-| `[NonWasmSerialized]` | field | Tinitiyak na hindi isasama ang public na field sa serialization. |
-| `[ExternallyVisible]` | method | Nagbibigay-daan sa host na gamitin ang pangalan ng method upang tawagin ito mula sa mga UnityEvent at script event. |
-| `[WasmRuntimeInitializeOnLoadMethod]` | anumang target | Placeholder na may TODO sa source code at hindi binabasa ng anumang bahagi ng system. |
+| `[WasmSerialized]` | Field o class | Sine-save ang value ng private na field. Kapag nasa class ang attribute, puwedeng i-save ang mga field na gumagamit sa class na iyon bilang type |
+| `[NonWasmSerialized]` | Field | Hindi isinasama ang public na field |
+| `[ExternallyVisible]` | Method | Nagbibigay-daan sa UnityEvent, gaya ng `onClick` ng button, na tawagin ang method gamit ang pangalan nito |
 
-### `[WasmSerialized]` [#wasmserialized]
+### `[WasmSerialized]` sa class
 
-Nasa `WasmScripting.allow` ang depinisyon ng attribute. Ayon sa comment sa code, kabilang sa mga sine-serialize bilang default ang mga pangunahing type ng C# (`int`, `bool`, `string`, ...), mga object ng Unity, mga array, `IList` at `IDictionary`. Kapag custom class na walang `[WasmSerialized]` ang type ng field, nilalaktawan ang field nang buo, kaya walang value para rito na makararating sa module mula sa Inspector.
+Kailangang may `[WasmSerialized]` o `[Serializable]` at idineklarang `partial` ang class na ginagamit bilang type ng field, dahil sa mismong class idinaragdag ng CCK ang code para sa pag-save. Kung walang `partial`, maglalabas ang CCK ng `InvalidCastException` sa pag-build tuwing may value ang field, at nilalagyan ng Unity ng value ang bawat `[Serializable]` na field na ipinapakita nito sa Inspector. Idagdag ang `[Serializable]` para ma-edit ang mga value sa Inspector, dahil mga class lamang na may `[Serializable]` ang ipinapakita roon ng Unity.
+
+Kailangang maisa-save ang bawat instance field ng class ayon sa mga patakaran sa itaas. Kapag may kahit isang private na helper field, field na may `[NonSerialized]` o `[NonWasmSerialized]` o auto-property, lalaktawan ng CCK ang lahat ng field na may ganoong type nang walang warning, kahit ipinapakita pa rin ng Unity ang class na may `[Serializable]` sa Inspector. Ilagay ang state na ginagamit ng helper sa behaviour. Puwedeng gumamit ng mga method, `static` na field at `const` na field (tingnan ang [Serialization](../serialization.md#your-own-classes-and-structs)).
 
 ```csharp
-[WasmSerialized]
-public class Checkpoint
+using System;
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+[Serializable, WasmSerialized]
+public partial class Checkpoint
 {
     public int index;
     public Vector3 position;
@@ -33,54 +59,50 @@ public class Checkpoint
 
 public partial class Track : WasmBehaviour
 {
-    public Checkpoint[] checkpoints;            // serialized: Checkpoint has the attribute
-    [WasmSerialized] private int privateState;  // private field opted in
-}
-```
+    public Checkpoint[] checkpoints;                // saved: Checkpoint is partial and marked
+    [SerializeField] private float lapRecord;       // private, opted in by [SerializeField]
+    [WasmSerialized] private int bestLapIndex;      // private, opted in by [WasmSerialized]
+    [NonWasmSerialized] public float debugTimer;    // public, left out
 
-Sa pag-build tumatakbo ang serializer (`WasmScripting.Serialization.WasmSerializer`) upang isulat ang mga value ng bawat behaviour sa katumbas nitong `WasmRuntimeBehaviour`. Tingnan ang [Serialization](../serialization.md).
+#if !CVR_SCRIPTING_ENVIRONMENT
+    [TextArea]
+#endif
+    public string notes;                            // [TextArea] exists only in Unity, so guard it
 
-### `[NonWasmSerialized]` [#nonwasmserialized]
-
-Nasa `WasmScripting.allow` din ang depinisyon ng attribute na ito. Gamitin ito sa public na field na kailangang manatili sa labas ng module, gaya ng state para sa pag-debug o para lamang sa editor.
-
-```csharp
-[NonWasmSerialized] public float debugTimer;
-```
-
-### `[ExternallyVisible]` [#externallyvisible]
-
-Sa `WasmScripting.ExternallyVisibleAttribute`, nakasaad ang `[AttributeUsage(AttributeTargets.Method)]`.
-
-Kailangan ang attribute sa bawat method na tinatawag ng host gamit ang pangalan nito, kabilang ang mga method para sa mga persistent listener ng UnityEvent (`Button.onClick`, `Toggle.onValueChanged`, `Slider.onValueChanged`, mga animation event) at para sa anumang script event na tina-trigger ng host ayon sa pangalan ng method. Nire-redirect ng build processor ang listener kahit walang attribute, ngunit sa ganitong kaso ay walang entry ang guest dispatcher para sa pangalan ng method, kaya walang epekto ang tawag. Makikitang nakakonekta ang button sa Inspector kahit walang nangyayari kapag pinindot ito.
-
-```csharp
-public partial class Panel : WasmBehaviour
-{
     [ExternallyVisible]
-    public void OnButtonClicked() { }
+    public void OnResetPressed()                    // wired to a Button's onClick in the inspector
+    {
+        bestLapIndex = 0;
+        lapRecord = 0f;
+    }
 }
 ```
 
-Hindi kailangan ang attribute sa mga lifecycle at physics method ng Unity (`Start`, `Update`, `OnTriggerEnter`, ...), mga event sa laro ng CVR (`OnPlayerJoined`, `OnPlayerLeft`, ...), mga subscription sa delegate gaya ng `Networking.OnReceiveMessage` at mga direktang tawag sa pagitan ng mga behaviour sa sariling code. Tingnan ang [Pag-redirect ng mga Event ng Unity](../unity-events-rewiring.md).
+### `[ExternallyVisible]`
 
-### `[WasmRuntimeInitializeOnLoadMethod]` [#wasmruntimeinitializeonloadmethod]
+Kailangan ang attribute sa bawat method na tinatawag ng UnityEvent, kabilang ang mga persistent listener ng `Button.onClick`, `Toggle.onValueChanged`, `Slider.onValueChanged` at iba pang UnityEvent sa content. Sa pag-build, nire-redirect ng CCK ang listener upang tawagin ang method gamit ang pangalan nito, may attribute man o wala. Sa laro, mga method lamang na may attribute ang mahahanap gamit ang pangalan. Kung wala ito, mukhang nakakonekta ang button sa Inspector ngunit walang nangyayari kapag pinindot, at walang error. Nakalista sa [Pag-redirect ng mga UnityEvent](../unity-events-rewiring.md) ang mga type ng argument na maaaring tanggapin ng method.
 
-Deklarasyon ng class at TODO para sa pagpapatupad lamang ang nasa `WasmScripting.WasmRuntimeInitializeOnLoadMethod`. Dahil walang bumabasa sa attribute sa CCK build o sa laro, hindi ito kailanman nati-trigger.
+Hindi kailangan ang attribute para sa mga mensahe ng Unity (`Start`, `Update`, `OnTriggerEnter` at iba pa), mga event ng CVR (`OnPlayerJoined`, `OnInputReady` at iba pa), mga delegate na sinasubscribe gaya ng `Networking.OnReceiveMessage`, o mga tawag sa pagitan ng sariling mga behaviour.
 
-## Mga attribute ng Unity [#unity-attributes]
+### `[WasmRuntimeInitializeOnLoadMethod]`
 
-| Attribute | Epekto sa WASM script |
+Placeholder lamang ang deklarasyon ng attribute na ito sa kopya ng CCK para sa Unity. Walang bumabasa rito at wala ito sa API na ginagamit sa pag-build, kaya hindi mai-build ang script na gumagamit nito at lalabas ang CS0246.
+
+## Mga attribute ng Unity
+
+| Attribute | Sa WASM script |
 | --- | --- |
-| `[SerializeField]` | Ipinapakita ang private na field sa Inspector, ngunit kailangan pa rin ang `[WasmSerialized]` upang maisama ang value sa module dahil mga public na field lamang ang sine-serialize bilang default. |
-| `[Serializable]` | Ginagawang nae-edit sa Inspector ang custom class. Ipares sa `[WasmSerialized]` upang ma-serialize ang mga value. |
-| `[Header]`, `[Tooltip]`, `[Range]`, `[Space]`, `[TextArea]`, `[ColorUsage]`, `[HideInInspector]`, `[FormerlySerializedAs]` | Sa editor lamang ginagamit ang mga ito upang ayusin ang pagpapakita ng mga field sa Inspector habang binubuo ang `WasmBehaviour`. |
-| `[ContextMenu]` | Sa editor lamang tumatakbo ang command, kaya hindi ito magagamit sa CVR. |
-| `[DefaultExecutionOrder]` | Walang epekto sa kung kailan tumatakbo ang VM kaugnay ng mga system ng Unity o CVR. Para sa bawat `Update`, `LateUpdate` at `FixedUpdate`, gumagawa ang host ng isang tawag bawat VM at kasama roon ang mga handle ng lahat ng aktibong behaviour. Sa guest runtime nakasalalay ang pagkakasunod-sunod ng mga behaviour. Dahil hindi kasama ang code ng guest runtime sa mga reperensiya, huwag umasa sa pagkakasunod-sunod na iyon. |
-| `[RuntimeInitializeOnLoadMethod]` | Hindi kailanman tinatawag ng WASM runtime ang bersiyon ng Unity. |
-| `[DllImport]` | Hindi ito gagana dahil limitado ang mga import ng module sa mga tinutukoy ng CVR linker. |
-| `[Preserve]` | Hindi nito naaapektuhan ang trimming ng NativeAOT. |
+| `[SerializeField]` | Ipinapakita ang private na field sa Inspector at sine-save ang value nito, gaya ng `[WasmSerialized]` |
+| `[Serializable]` | Ipinapakita ang class sa Inspector at sine-save ito kapag may `partial` (tingnan sa itaas) |
+| `[NonSerialized]` | Hindi isinasama ang public na field, gaya ng `[NonWasmSerialized]` |
+| `[Header]`, `[Tooltip]`, `[Range]`, `[Space]`, `[ColorUsage]`, `[HideInInspector]`, `[RequireComponent]` | Matagumpay na nai-build at sa Unity Editor lamang may epekto. Sine-save pa rin ang public na field na may `[HideInInspector]`, anuman ang value na pinanatili ng Unity para rito |
+| `[TextArea]`, `[Multiline]`, `[Min]`, `[FormerlySerializedAs]`, `[ContextMenu]` | Sa Unity lamang umiiral ang mga ito, kaya pumapalya ang build. Ilagay ang mga ito sa loob ng `#if !CVR_SCRIPTING_ENVIRONMENT`, gaya sa halimbawa |
+| `[RuntimeInitializeOnLoadMethod]`, `[Preserve]` | Wala ang mga ito sa build, kaya pumapalya ang build. Wala ring tatawag sa mga ito |
+| `[DefaultExecutionOrder]` | Matagumpay na nai-build, ngunit walang epekto sa laro. Pareho ang execution order na nakatalaga sa bawat behaviour, at walang tiyak na pagkakasunod-sunod ang mga behaviour ng iisang content |
+| `[DllImport]` | Matagumpay na nai-build, ngunit walang native code na maaaring i-load sa laro. Naglalabas ng `PlatformNotSupportedException` ang pagtawag sa method (`Lazy PInvoke resolution is not supported when targeting WebAssembly.`) |
 
-## Mga kaugnay na pahina [#related]
+Kung kailangang tumakbo ang isang behaviour bago ang isa pa, tawagin ang pangalawa mula sa una upang matiyak ang pagkakasunod-sunod. Ipatawag sa `Update` ng unang behaviour ang method ng isa pa.
 
-Ipinapakita sa [Pagsulat ng WASM Script](../authoring.md) kung kailan ginagamit ang mga attribute na ito sa paggawa ng script. Saklaw ng [Serialization](../serialization.md) kung ano ang sine-serialize at kung paano ito ginagawa, samantalang ipinaliliwanag sa [Pag-redirect ng mga Event ng Unity](../unity-events-rewiring.md) kung bakit kailangan ang `[ExternallyVisible]`.
+## Mga kaugnay na pahina
+
+Saklaw ng [Serialization](../serialization.md) kung ano ang sine-save at kung kailan. Ipinaliliwanag sa [Pag-redirect ng mga UnityEvent](../unity-events-rewiring.md) kung bakit kailangan ang `[ExternallyVisible]`, at ipinapakita sa [Paggawa ng WASM script](../authoring.md) kung saan ginagamit ang mga attribute na ito sa paggawa ng script.

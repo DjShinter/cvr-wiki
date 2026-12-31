@@ -1,55 +1,61 @@
 ---
 title: "Damage"
-description: "Gør en collider eller et partikelsystem til en skadekilde for Combat System med indstillinger for skadesfaktorer, afstandsdæmpning og skade over tid."
+description: "Gør en collider eller et partikelsystem til en skadekilde for Combat System med skadesfaktorer, afstandsdæmpning og skade over tid."
 tags: [cck, components, gameplay, combat]
 source: "ABI.CCK.Components.Damage (Assembly-CSharp.dll)"
-sourceHash: "635423b43261"
+sourceHash: "8d8a43084bde"
 ---
 
-Med `Damage` kan en trigger-collider eller et partikelsystem med kollisioner gøre skade ved kontakt. Komponenten kan også bruges sammen med en [CVR Damage Raycaster](cvr-damage-raycaster), som kræver den. Skaden kan ramme alt med liv, både spillere i [Combat System](combat-system) og objekter med [Object Health](object-health).
+Med `Damage` kan objekter påføre skade. Placér komponenten på en trigger-collider, et partikelsystem med kollisioner eller sammen med en [CVR Damage Raycaster](cvr-damage-raycaster), som kræver den. Alt med liv, som komponenten rammer, tager skade, både spillere i [Combat System](combat-system) og objekter med [Object Health](object-health).
 
 <Badge text="Tilladt på props og i verdener" variant="success" />
+
+Avatarer kan ikke påføre skade på denne måde, da spillet fjerner komponenten fra dem ved indlæsning.
 
 ## Felter [#fields]
 
 | Navn | Type | Standardværdi | Beskrivelse |
-| --- | --- | --- | --- |
-| `damageType` | `DamageType` | `Stack` | Bestemmer, hvordan skaden fordeles på skjold, rustning og liv. Se tabellen med skadetyper nedenfor. |
-| `damageAmount` | `float` | `10` | Den skade, der påføres én gang ved kontakt. En negativ værdi heler modtageren. |
-| `damageOverTimeAmount` | `float` | `0` | Skadens størrelse pr. sekund. |
-| `damageOverTimeDuration` | `float` | `0` | Hvor mange sekunder modtageren fortsat tager skade efter kontakten. |
-| `damageOverTimeContact` | `bool` | `false` | Påfører også skade over tid pr. billede, så længe modtageren er i kontakt med triggeren. |
-| `healthMultiplier` | `float` | `1` | Den faktor, som skade på liv ganges med. |
-| `armorMultiplier` | `float` | `1` | Den faktor, som skade på rustning ganges med. |
-| `shieldMultiplier` | `float` | `1` | Den faktor, som skade på skjold ganges med. |
-| `enableFalloff` | `bool` | `false` | Lader skaden aftage med afstanden. |
-| `falloffDistance` | `float` | `5` | Den afstand, der svarer til dæmpningskurvens slutpunkt. |
-| `falloffCurve` | `AnimationCurve` | lineær fra 1 til 0 | Faktoren for afstandsdæmpning, som aflæses på kurven ved `distance / falloffDistance`. |
-| `falloffEffectDamageOverTime` | `bool` | `false` | Lader også afstandsdæmpningen gælde for skade over tid. |
+|---|---|---|---|
+| `damageType` | `DamageType` | `Stack` | Angiver, om skaden rammer skjold, rustning eller liv. Se nedenfor. |
+| `damageAmount` | `float` | `10` | Skade, der påføres én gang ved kontakt. En negativ værdi giver heling. |
+| `damageOverTimeAmount` | `float` | `0` | Skade pr. sekund. |
+| `damageOverTimeDuration` | `float` | `0` | Antal sekunder, hvor der fortsat påføres skade over tid efter kontakt. |
+| `damageOverTimeContact` | `bool` | `false` | Påfører også skade over tid pr. billede, så længe triggeren er i kontakt med modtageren. |
+| `healthMultiplier` | `float` | `1` | Faktor for skade på liv. |
+| `armorMultiplier` | `float` | `1` | Faktor for skade på rustning. |
+| `shieldMultiplier` | `float` | `1` | Faktor for skade på skjold. |
+| `enableFalloff` | `bool` | `false` | Reducerer skaden med afstanden. |
+| `falloffDistance` | `float` | `5` | Afstanden, hvor dæmpningskurven når sit slutpunkt. Afstandsdæmpning gælder kun, når værdien er større end `0`. |
+| `falloffCurve` | `AnimationCurve` | lineær fra 1 til 0 | Faktor aflæst på kurven ved `distance / falloffDistance`. |
+| `falloffEffectDamageOverTime` | `bool` | `false` | Beregnet til at anvende afstandsdæmpning på skade over tid. Spillet læser ikke feltet i det aktuelle klientbuild (se nedenfor). |
 
 ### Skadetyper [#damage-types]
 
 | Værdi | Virkning |
-| --- | --- |
-| `Stack` (0) | Skaden rammer skjoldet først, derefter rustningen og til sidst modtagerens liv. Skaden ganges med den tilhørende faktor for hver af de tre. |
-| `Shield` (1) | Skaden rammer kun skjoldet. |
-| `Armor` (2) | Skaden rammer kun rustningen. |
-| `Health` (3) | Skaden rammer kun modtagerens liv. |
+|---|---|
+| `Stack` (0) | Rammer først skjold, derefter rustning og til sidst liv, hver med sin egen skadesfaktor. Er en af faktorerne `0`, springes den pågældende type over, og skaden går videre til den næste. |
+| `Shield` (1) | Kun skjold. |
+| `Armor` (2) | Kun rustning. |
+| `Health` (3) | Kun liv. |
 
 ## Virkemåde [#behaviour]
 
-`Damage` angiver, hvor meget skade kilden kan gøre. Modtagerens `Health`-komponent, enten Combat System eller Object Health, finder `Damage` ved at kalde `GetComponentInParent` på den anden collider eller det andet partikelsystem og påfører så modtageren skaden.
+Modtageren påfører selv skaden. Når en collider berører en spillers [Combat System](combat-system) eller en [Object Health](object-health), eller et partikelsystem rammer en af dem, søger modtageren efter en `Damage`-komponent på den collider eller det partikelsystem, der ramte modtageren, eller på et af de overordnede objekter og påfører skaden. En collider uden `Damage` i sit overordnede hierarki har ingen virkning.
 
 | Hændelse | Virkning |
-| --- | --- |
-| Første kontakt med triggeren | Modtageren tager `damageAmount` i skade én gang og tager derefter skade over tid i `damageOverTimeDuration` sekunder, hvis `damageOverTimeAmount` er forskellig fra nul. |
-| Fortsat kontakt med triggeren | Med `damageOverTimeContact` slået til tager modtageren `damageOverTimeAmount * deltaTime` i skade pr. billede. |
-| Partikelkollision | En partikel, der rammer modtageren, gør skade på det sted, hvor den rammer. |
+|---|---|
+| Første kontakt med triggeren | Påfører `damageAmount` én gang og starter skade over tid i `damageOverTimeDuration` sekunder, hvis `damageOverTimeAmount` er forskellig fra nul. |
+| Fortsat kontakt med triggeren | Med `damageOverTimeContact` slået til påføres `damageOverTimeAmount` pr. sekund, fordelt over de billeder, hvor der er kontakt. |
+| Partikelkollision | Hver kollision, som partikelsystemet rapporterer med modtageren, påfører `damageAmount` ved træfpunktet og starter skade over tid (hvis værdierne er forskellige fra nul). |
 
-Afstandsdæmpningen beregnes ud fra afstanden mellem skadekilden og modtageren, dog højst `falloffDistance`. Er modtageren Combat System, måles afstanden til den lokale spillers position.
+For at partikelkollisioner kan påføre skade uden en [Gun Controller](gun-controller), skal du selv sætte partikelsystemets Collision-modul op. Slå modulet til med Type sat til World, markér Send Collision Messages, og behold modtagernes lag i Collides With, dvs. lag 8 (`PlayerLocal`) for spillere og laget for hver Object Health-collider. Uden Send Collision Messages påfører partiklerne ingen skade. En [CVR Damage Raycaster](cvr-damage-raycaster) behøver ingen kollisionsbeskeder, da den sender sine stråler mod lagene i Collides With. Lad dem være slået fra her, ellers påfører en partikel, der også kolliderer, skaden endnu en gang. Hvis spillere skjuler partikelsystemer på props eller slår partikelkollision for props fra i deres indholdsfilter, rammes de ikke af proppens partikler (se [Indholdsfiltrering](/cck/content-filtering)).
 
-En modtager, der er slået ned, tager ingen skade. Combat System ser desuden bort fra skade fra holdkammerater, medmindre indstillingen for skade mellem holdkammerater er slået til.
+Afstandsdæmpningen beregnes ud fra afstanden fra skadekilden til modtageren, begrænset til højst `falloffDistance`. Er `falloffDistance` lig med eller mindre end `0`, springes afstandsdæmpningen over, og den fulde skade påføres. Når modtageren er Combat System, bruges den lokale spillers position. Afstandsdæmpning kræver en kildeposition og gælder derfor for partikelkollisioner, træffere fra en [CVR Damage Raycaster](cvr-damage-raycaster) eller en Gun Controller i tilstanden `Raycast` (målt fra våbnet) samt de løbende påføringer af skade over tid (målt fra det sted, hvor kontakten begyndte). Den første skade og den løbende kontaktskade fra en trigger-collider påføres altid med fuld styrke. Når `enableFalloff` er slået til, gælder afstandsdæmpningen også for skade over tid, uanset værdien af `falloffEffectDamageOverTime`.
+
+Skaden tilskrives den spiller, der senest affyrede den [Gun Controller](gun-controller), som ligger over `Damage`-komponenten i hierarkiet, eller den spiller, der holder objektet med den overordnede [CVR Pickup Object](cvr-pickup-object). Ellers tilskrives skaden ingen spiller.
+
+En modtager, der er slået ud tager ingen skade. Når modtageren er dit eget Combat System, og Friendly Fire er slået fra, ignoreres skade fra spillere på dit eget hold. Alle spillere uden hold regnes som ét hold, så uden for et holdspil kan andre spillere ikke skade dig. Skade uden en spiller som kilde, eksempelvis en fare i verdenen, påføres altid.
 
 ## Relaterede sider [#related]
 
-[Gun Controller](gun-controller) bruges normalt til at affyre projektiler med Damage. Implementeringen ligger i `ABI.CCK.Components.Damage` og `ABI.CCK.Scripts.Health` i `Assembly-CSharp.dll`.
+[Gun Controller](gun-controller) bruges normalt til at affyre projektiler med denne komponent.

@@ -1,12 +1,12 @@
 ---
 title: "CVR Warp Point"
-description: "Znacznik punktu teleportacji zachowany w CCK ze względu na starsze sceny, ukryty w menu Add Component i pomijany przy wczytywaniu przez grę."
+description: "Znacznik punktu teleportacji starszego typu, zachowany w CCK na potrzeby dawnych scen, ukryty w menu Add Component i niewczytywany przez grę."
 tags: [cck, components, world, legacy]
 source: "CVRWarpPoint (Assembly-CSharp.dll)"
-sourceHash: "84cae5c57609"
+sourceHash: "70fb8500d736"
 ---
 
-CVR Warp Point to znacznik starszego typu, który nadawał nazwę punktowi teleportacji w świecie. CCK zachowuje tę klasę na potrzeby deserializacji starszych scen. Komponent jest ukryty w menu Add Component i nie ma odpowiednika w grze, więc można go usunąć ze starszych prefabów.
+CVR Warp Point to dawny znacznik służący do nadawania nazwy celowi teleportacji w świecie. CCK nadal zawiera tę klasę, aby umożliwić deserializację starszych scen, ale komponent jest ukryty w menu Add Component i nie ma odpowiednika w działającej grze. Można go usunąć ze starych prefabów.
 
 <Badge text="Niedozwolone" variant="caution" />
 
@@ -14,17 +14,13 @@ CVR Warp Point to znacznik starszego typu, który nadawał nazwę punktowi telep
 
 | Nazwa | Typ | Opis |
 |---|---|---|
-| `warpPointName` | `string` | Nazwa, pod którą był wyświetlany punkt teleportacji. |
-| `warpPointDescription` | `string` | Opis widoczny obok nazwy punktu. |
+| `warpPointName` | `string` | Wyświetlana nazwa punktu teleportacji. |
+| `warpPointDescription` | `string` | Opis wyświetlany obok nazwy. |
 
-Nagłówek w panelu Inspector zapowiada teleportację do pozycji tego obiektu po interakcji z interfejsem („Will teleport you to the position of this object on ui interaction.”).
+W panelu Inspector widnieje nagłówek „Will teleport you to the position of this object on ui interaction.”, który informuje o teleportacji do pozycji obiektu po interakcji z interfejsem.
 
-## Działanie [#behaviour]
+## Status [#status]
 
-W obecnych wersjach CCK atrybut `[AddComponentMenu("")]` ukrywa komponent w menu, więc nie da się go stamtąd dodać. Klasa `CVRWorld` nadal zawiera ukrytą tablicę `warpPoints` (`CVRWarpPoint[]`), którą zachowano wyłącznie na potrzeby serializacji.
+Obecne wersje CCK nie pozwalają dodać tego komponentu z menu. Komponent [CVR World](cvr-world) nadal przechowuje ukrytą listę punktów teleportacji, aby starsze sceny mogły się wczytać, ale lista ta nie jest nigdzie używana.
 
-Gra nie zawiera klasy `CVRWarpPoint` ani reguły filtra zawartości dla tej klasy, dlatego komponent nie ma w grze żadnego wpływu. Użyj punktów pojawiania się graczy w komponencie [CVR World](cvr-world) albo komponentu [CVR Portal Marker](cvr-portal-marker).
-
-## Źródło [#source]
-
-Klasa `CVRWarpPoint` w bibliotece `Assembly-CSharp.dll`.
+Obecny build gry nie zawiera tego komponentu ani reguły dopuszczającej go na liście dozwolonych komponentów, więc punkt teleportacji nie działa w grze. Zamiast niego użyj punktów pojawiania się graczy w komponencie [CVR World](cvr-world), komponentu [CVR Portal Marker](cvr-portal-marker) lub akcji Teleport Player w komponencie [CVR Interactable](cvr-interactable).

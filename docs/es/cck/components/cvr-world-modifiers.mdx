@@ -3,37 +3,33 @@ title: "CVR World Modifiers"
 description: "Componente antiguo de ajustes de mundo que el CCK conserva por compatibilidad con escenas antiguas. Está oculto en el menú Add Component y el juego no lo carga."
 tags: [cck, components, world, legacy]
 source: "ABI.CCK.Components.CVRWorldModifiers (Assembly-CSharp.dll)"
-sourceHash: "9e7b6331c854"
+sourceHash: "12a9978743de"
 ---
 
-CVR World Modifiers permitía sustituir los ajustes de alcance de la voz, movimiento y permisos de un mundo. El CCK conserva la clase para que las escenas antiguas puedan deserializarse, aunque el componente queda oculto en el menú Add Component y carece de equivalente en el juego. Las opciones equivalentes se configuran en [CVR World](cvr-world).
+El componente CVR World Modifiers permitía modificar el alcance de la voz, el movimiento y los permisos de un mundo. El CCK conserva la clase para poder deserializar escenas antiguas, aunque el componente está oculto en el menú Add Component y carece de equivalente en el juego. Las opciones equivalentes se configuran en [CVR World](cvr-world).
 
 <Badge text="Fuera de la lista de componentes permitidos" variant="caution" />
 
 ## Campos [#fields]
 
 | Nombre | Tipo | Valor predeterminado | Descripción |
-|--------|------|----------------------|-------------|
-| `voiceCommsMinDistance` | `float` | `1.5` | Distancia a partir de la cual se atenúa la voz. Admite valores de 1 a 5. |
-| `voiceCommsMaxDistance` | `float` | `10` | Distancia a la que concluye la atenuación de la voz. Admite valores de 3 a 50. |
-| `baseMovementSpeed` | `float` | `2` | Velocidad base de marcha. |
-| `jumpHeight` | `float` | `1` | Altura que alcanza el salto. |
-| `disableJumping` | `bool` | `false` | Inhabilita el salto. |
-| `disableFlight` | `bool` | `false` | Inhabilita el vuelo. |
-| `disableTeleportRequests` | `bool` | `false` | Inhabilita las solicitudes de teletransporte. |
-| `disableProps` | `bool` | `false` | Inhabilita los props. |
-| `newtonEnabled` | `bool` | `false` | Campo de la sección «Newton Runtime». |
-| `autoRegisterFlavors` | `bool` | `false` | Campo de la sección «Newton Runtime». |
-| `useGameObjectRegistry` | `bool` | `false` | Campo de la sección «Newton Runtime». |
+|---|---|---|---|
+| `voiceCommsMinDistance` | `float` | `1.5` | Distancia a la que empieza la atenuación de la voz. Admite valores de 1 a 5. |
+| `voiceCommsMaxDistance` | `float` | `10` | Distancia a la que termina la atenuación de la voz. Admite valores de 3 a 50. |
+| `baseMovementSpeed` | `float` | `2` | Velocidad base al caminar. |
+| `jumpHeight` | `float` | `1` | Altura del salto. |
+| `disableJumping` | `bool` | `false` | Desactiva el salto. |
+| `disableFlight` | `bool` | `false` | Desactiva el vuelo. |
+| `disableTeleportRequests` | `bool` | `false` | Desactiva las solicitudes de teletransporte. |
+| `disableProps` | `bool` | `false` | Desactiva los props. |
+| `newtonEnabled` | `bool` | `false` | Campo bajo el encabezado «Newton Runtime». |
+| `autoRegisterFlavors` | `bool` | `false` | Campo bajo el encabezado «Newton Runtime». |
+| `useGameObjectRegistry` | `bool` | `false` | Campo bajo el encabezado «Newton Runtime». |
 
 ## Comportamiento [#behaviour]
 
-En las versiones actuales del CCK, el atributo `[AddComponentMenu("")]` impide añadir el componente desde el menú. Ninguno de estos valores tiene efecto en el juego, ya que sus archivos no incluyen `CVRWorldModifiers` y el filtro de contenido no tiene ninguna regla para ese tipo.
+Las versiones actuales del CCK impiden añadir el componente desde el menú. La versión actual del juego carece de este componente y de una regla que permita su uso, por lo que ninguno de estos valores tiene efecto en el juego. Las opciones de movimiento, vuelo y props se encuentran ahora en los ajustes avanzados de [CVR World](cvr-world).
 
 ## Componentes relacionados [#related]
 
 También están relacionados [CVR World](cvr-world), [Gravity Zone](gravity-zone) y [Fluid Volume](fluid-volume).
-
-## Código fuente [#source]
-
-La clase `ABI.CCK.Components.CVRWorldModifiers` se encuentra en `Assembly-CSharp.dll`.

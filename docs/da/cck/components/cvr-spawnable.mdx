@@ -1,93 +1,106 @@
 ---
 title: "CVR Spawnable"
-description: "En props rodkomponent med indstillinger for spawnhøjde, adgang til interaktion og synkronisering af værdier og underobjekters transformer."
+description: "En props rodkomponent med indstillinger for spawnhøjde, synkroniseringsværdier og synkronisering af underobjekters transformer."
 source: "ABI.CCK.Components.CVRSpawnable (Assembly-CSharp.dll)"
-sourceHash: "60014696e11b"
+sourceHash: "0a185a0473ba"
 ---
 
-På rodobjektet af hver prop sidder en CVR Spawnable, hvor du angiver, hvor højt proppen spawner, og hvem der kan interagere med den. Komponenten rummer også de float-værdier og transformer for underobjekter, som spillet synkroniserer over netværket.
+Alle props har en CVR Spawnable på rodobjektet. Komponenten angiver proppens spawnhøjde og indeholder de float-værdier og transformer for underobjekter, som spillet synkroniserer over netværket.
 
 <Badge text="Tilladt i verdener" variant="success" />
 
-Mærket ovenfor gælder kun ekstra forekomster af komponenten. På proppens rodobjekt beskriver komponenten selve indholdet, og spillet beholder den derfor altid. Indholdsfilteret tillader ekstra `CVRSpawnable`-komponenter til props i verdener og fjerner dem alle andre steder. Når du tilføjer komponenten, tilføjer CCK også en [CVR Asset Info](cvr-asset-info) af typen `Spawnable`, hvis der ikke allerede er en.
+Mærket ovenfor kan virke underligt for en propkomponent. På rodobjektet af en prop beskriver komponenten selve indholdet, og spillet beholder den altid. Tilladelseslisten gælder kun yderligere `CVRSpawnable`-komponenter, som er tilladt i verdener (props indbygget i verdenen) og fjernes alle andre steder. Når du tilføjer komponenten, tilføjer CCK også en [CVR Asset Info](cvr-asset-info) af typen `Spawnable`, hvis der ikke allerede er en.
 
 ## Felter [#fields]
 
 | Navn | Type | Standard | Beskrivelse |
 |---|---|---|---|
-| `spawnHeight` | `float` | `0` | Højden over gulvet, som proppen placeres i. Når proppen er valgt, viser en gizmo højden med en linje ned til en ring på gulvet. |
-| `useAdditionalValues` | `bool` | `false` | Slår afsnittet for synkroniseringsværdier og delsynkroniseringer til i Inspector. |
-| `syncValues` | `List<CVRSpawnableValue>` | tom | Float-værdier, som spillet synkroniserer, og som er beskrevet nedenfor. |
-| `propPrivacy` | `PropPrivacy` | `everyone` | `everyone` (`1`) eller `owner` (`2`). |
-| `subSyncs` | `List<CVRSpawnableSubSync>` | tom | Transformer for underobjekter, hvis position og rotation spillet synkroniserer. |
-| `spawnableType` | `SpawnableType` | `StandaloneSpawnable` | Skjult felt med værdien `StandaloneSpawnable` (`0`) eller `WorldSpawnable` (`1`), hvor sidstnævnte gælder props, der er indbygget i en verden. |
-| `preGeneratedInstanceId` | `string` | tom | Skjult felt med det faste instans-id, som en prop indbygget i en verden bruger. |
+| `spawnHeight` | `float` | `0` | Højden over gulvet, som proppen placeres i. Når proppen er valgt, tegner en gizmo en linje ned til en ring på gulvet. |
+| `useAdditionalValues` | `bool` | `false` | Aktiverer afsnittet med synkroniseringsværdier og delsynkroniseringer i Inspector. |
+| `syncValues` | `List<CVRSpawnableValue>` | tom | Synkroniserede float-værdier, se nedenfor. |
+| `propPrivacy` | `PropPrivacy` | `everyone` | `everyone` (`1`) eller `owner` (`2`). Feltet vises ikke i Inspector, og det aktuelle klientbuild bruger det ikke. |
+| `subSyncs` | `List<CVRSpawnableSubSync>` | tom | Transformer for underobjekter, hvis position og rotation synkroniseres. |
+| `spawnableType` | `SpawnableType` | `StandaloneSpawnable` | Skjult felt. `StandaloneSpawnable` (`0`) eller `WorldSpawnable` (`1`) for en prop indbygget i en verden. |
+| `preGeneratedInstanceId` | `string` | tom | Skjult felt. Fast instans-id for props indbygget i verdener. |
 
 ## Synkroniseringsbudget [#sync-budget]
 
-I Inspector tillader CCK i alt 40 synkroniserede værdier (`CVRCommon.SPAWNABLE_BIT_LIMIT`). Hver synkroniseringsværdi tæller som 1, mens en akse i en delsynkronisering tæller som `precision / 4`. Det svarer til 1 for `Full`, 0,5 for `Half` og 0,25 for `Quarter`. CCK runder summen for delsynkroniseringer op og skjuler knapperne til at tilføje poster, når det samlede forbrug overstiger 39. Jo lavere præcision du vælger for en delsynkronisering, desto flere akser er der plads til inden for budgettet.
+CCK tillader i alt 40 synkroniserede værdier i Inspector. En synkroniseringsværdi tæller som 1, og hver synkroniseret akse i en delsynkronisering tæller som `precision / 4`, dvs. 1 for `Full`, 0,5 for `Half` og 0,25 for `Quarter`. CCK runder summen for delsynkroniseringer op, og knapperne til at tilføje poster forsvinder, når det samlede forbrug overstiger 39. Ved at sænke præcisionen for en delsynkronisering kan du derfor få plads til flere akser inden for budgettet.
 
-I spillet må listerne over synkroniseringsværdier og delsynkroniseringer hver have højst 160 poster. Overskrider en liste grænsen, ser spillet bort fra alle poster på listen. Spillet synkroniserer kun delsynkroniseringer med gyldig præcision.
+Spillet håndhæver samme budget i byte: 160 byte pr. prop, hvor en synkroniseringsværdi fylder 4 byte, og hver synkroniseret akse i en delsynkronisering fylder 4, 2 eller 1 byte for `Full`, `Half` eller `Quarter`. Spillet tæller først synkroniseringsværdierne og derefter delsynkroniseringerne, i listernes rækkefølge. Fra og med den første post, der ikke er plads til, synkroniseres ingen yderligere poster. Spillets log viser da `<prop name> is over the sync limit, only the first <n> of its <total> sync values will sync` eller en tilsvarende besked om delsynkroniseringer.
+
+Hvis en liste har mere end 160 poster, kasserer spillet hele listen, når proppen indlæses. Loggen viser `A spawnable carries <n> sync values, more than the 160 that can sync. All of them were dropped` (eller en tilsvarende besked om delsynkroniseringer). En delsynkronisering med ugyldig præcision synkroniseres ikke, og loggen angiver præcisionen.
 
 ## Synkroniseringsværdier [#sync-values]
 
-De enkelte poster i `syncValues` har typen `CVRSpawnableValue`.
+Hver post i `syncValues` har typen `CVRSpawnableValue`:
 
 | Navn | Type | Standard | Beskrivelse |
 |---|---|---|---|
-| `name` | `string` | | Betegnelse, som [CVR Parameter Stream](cvr-parameter-stream) og andre komponenter bruger til at finde værdien. |
-| `startValue` | `float` | `0` | Den værdi, proppen starter med, når den spawner. |
-| `updatedBy` | `UpdatedBy` | `None` | Valgfri kilde, som komponenten kan opdatere værdien automatisk fra. Kilderne er angivet nedenfor. |
-| `updateMethod` | `UpdateMethod` | `Override` | Metode til at anvende kildeværdien. Vælg mellem `Override` (`1`), `AddToDefault` (`2`), `AddToCurrent` (`3`), `SubtractFromDefault` (`4`), `SubtractFromCurrent` (`5`), `MultiplyWithDefault` (`6`) og `DefaultDividedByCurrent` (`7`). |
-| `animator` | `Animator` | | Den Animator, som spillet skriver værdien til. |
-| `animatorParameterName` | `string` | | Navn på den parameter, som spillet skriver værdien til. Er feltet tomt eller sat til `-none-`, skriver spillet ingen værdi. Spillet fastslår parametertypen (Float, Int, Bool eller Trigger) ved `Start`. |
+| `name` | `string` | | Betegnelse. Bruges også af [CVR Parameter Stream](cvr-parameter-stream) og andre komponenter til at finde værdien. |
+| `startValue` | `float` | `0` | Værdi ved spawn. |
+| `updatedBy` | `UpdatedBy` | `None` | Valgfri kilde til automatisk opdatering, se nedenfor. |
+| `updateMethod` | `UpdateMethod` | `Override` | Metode til at anvende kildeværdien: `Override` (`1`), `AddToDefault` (`2`), `AddToCurrent` (`3`), `SubtractFromDefault` (`4`), `SubtractFromCurrent` (`5`), `MultiplyWithDefault` (`6`), `DefaultDividedByCurrent` (`7`). |
+| `animator` | `Animator` | | Animator, som værdien skrives til. |
+| `animatorParameterName` | `string` | | Parameter, som værdien skrives til. Tomt felt eller `-none-` slår skrivningen fra. Spillet slår parametertypen op, når proppen starter. |
 
-Feltet `updatedBy` vælger en kilde fra tabellen nedenfor.
+Hver gang værdien sættes, modtager en Float-parameter værdien, og en Int-parameter modtager værdien konverteret til et heltal. En Bool-parameter får værdien `true` fra `0.5` og opefter, og en Trigger-parameter aktiveres, hvis værdien er `0.5` eller derover. Spillet skriver ingen værdi, hvis Animator er deaktiveret eller mangler en controller, eller hvis en animationskurve styrer parameteren.
+
+`updatedBy` kan bruge en af følgende kilder:
 
 | Gruppe | Værdier |
 |---|---|
 | Tid | `SystemTime` (1), `WorldTime` (2) |
-| Positionen for den spiller, der spawnede proppen | `SpawnerPositionX` (3), `SpawnerPositionY` (4), `SpawnerPositionZ` (5), `SpawnerDistance` (6) |
-| Blikretning og hændernes retning hos spilleren, der spawnede proppen | `SpawnerLookDirectionX/Y/Z` (7-9), `SpawnerLeftHandDirectionX/Y/Z` (10-12), `SpawnerRightHandDirectionX/Y/Z` (13-15) |
+| Position for spilleren, der spawnede proppen | `SpawnerPositionX` (3), `SpawnerPositionY` (4), `SpawnerPositionZ` (5), `SpawnerDistance` (6) |
+| Blikretning og håndretninger for spilleren, der spawnede proppen | `SpawnerLookDirectionX/Y/Z` (7-9), `SpawnerLeftHandDirectionX/Y/Z` (10-12), `SpawnerRightHandDirectionX/Y/Z` (13-15) |
 | Input fra spilleren, der spawnede proppen | `SpawnerLeftGrip` (16), `SpawnerRightGrip` (17), `SpawnerLeftTrigger` (18), `SpawnerRightTrigger` (19) |
 | Input fra spilleren, der holder proppen | `OwnerLeftGrip` (20), `OwnerRightGrip` (21), `OwnerLeftTrigger` (22), `OwnerRightTrigger` (23), `OwnerCurrentGrip` (24), `OwnerCurrentTrigger` (25), `OwnerOppositeGrip` (26), `OwnerOppositeTrigger` (27) |
 
-Kun klienten hos den spiller, der spawnede proppen, beregner værdier fra tidskilderne og `Spawner*`. Kilderne med `Owner*` kræver en [CVR Pickup Object](cvr-pickup-object) på proppens rodobjekt, og din klient beregner værdierne, så længe ingen andre holder proppen. Når du slipper proppen, sætter spillet de `OwnerCurrentGrip`-værdier, der bruger `Override`, til `0`.
+Kun spilleren, der spawnede proppen, beregner værdier fra tidskilderne og `Spawner*`. Kilder med `Owner*` kræver en [CVR Pickup Object](cvr-pickup-object) på proppens rodobjekt, og din klient beregner dem, så længe ingen andre holder proppen. Når du slipper proppen, nulstiller spillet de `OwnerCurrentGrip`-værdier, der bruger `Override`, til `0`.
+
+En synkroniseringsværdi ændres på den klient, der foretager ændringen (via en trigger, et interaktivt objekt, en Parameter Stream, en af kilderne ovenfor eller et Lua-script), og proppens synkronisering overfører den nye værdi til alle andre. Mens en anden spillers klient ændrer samme værdi, ser din klient bort fra sine egne automatiske ændringer (fra triggere, parameterstrømme, de ovenstående kilder, Lua og handlinger på interaktive objekter, som ikke kommer fra dit eget input) og følger den anden klients værdi.
 
 ## Delsynkroniseringer [#sub-syncs]
 
-De enkelte poster i `subSyncs` har typen `CVRSpawnableSubSync`.
+Hver post i `subSyncs` har typen `CVRSpawnableSubSync`:
 
 | Navn | Type | Standard | Beskrivelse |
 |---|---|---|---|
-| `transform` | `Transform` | | Underobjektets Transform, som spillet skal synkronisere. |
-| `syncedValues` | `SyncFlags` | alle seks akser | Akserne vælges med flagene `TransformX` (2), `TransformY` (4), `TransformZ` (8), `RotationX` (16), `RotationY` (32) og `RotationZ` (64). |
-| `precision` | `SyncPrecision` | `Full` | Præcision pr. akse, angivet som `Quarter` (1 byte), `Half` (2 byte) eller `Full` (4 byte). |
-| `syncBoundary` | `float` | `0.5` | Ved `Half` og `Quarter` begrænser spillet lokale positioner til et interval omkring nul med feltets værdi som øvre og samme værdi med modsat fortegn som nedre grænse. |
+| `transform` | `Transform` | | Underobjektets transform, som skal synkroniseres. |
+| `syncedValues` | `SyncFlags` | alle seks akser | Flag: `TransformX` (2), `TransformY` (4), `TransformZ` (8), `RotationX` (16), `RotationY` (32), `RotationZ` (64). |
+| `precision` | `SyncPrecision` | `Full` | `Quarter` (1 byte), `Half` (2 byte) eller `Full` (4 byte) pr. akse. |
+| `syncBoundary` | `float` | `0.5` | Ved `Half` og `Quarter` er lokale positioner begrænset til intervallet fra minus til plus denne værdi. |
 
-Når proppen er valgt, viser en gizmo grænsen for hver delsynkronisering med reduceret præcision som en terning omkring det overordnede objekt. Terningen er blå, så længe transformen er inden for grænsen, og bliver rød, når transformen kommer uden for den.
+Når proppen er valgt, tegner en gizmo grænsen for hver delsynkronisering med reduceret præcision som en terning omkring det overordnede objekt. Terningen er blå, mens transformen er inden for grænsen, og bliver rød, når den er udenfor.
 
-## Virkemåde under kørsel [#runtime-behaviour]
+Proppens rodobjekt synkroniserer altid sin position og rotation. En [CVR Pickup Object](cvr-pickup-object) eller [CVR Attachment](cvr-attachment) synkroniserer kun, hvem der holder objektet, hvis komponenten sidder på rodobjektet eller en transform i en delsynkronisering.
 
-Ved `Start` tilføjer spillet en [CVR Shared Physics Controller](cvr-shared-physics-controller), hvis der ikke allerede sidder en, og registrerer derefter proppen. Spillet sætter så alle synkroniseringsværdier til `startValue` og leder efter et gribart objekt på rodobjektet og fastgørelser på underobjekterne, inden det anvender den oprindelige netværkssynkroniserede tilstand.
+## Indlæsning af proppen [#when-the-prop-loads]
 
-Komponenten giver under kørsel adgang til `ownerId`, `guid`, `instanceId`, `customData`, `SpawnedByMe`, `SpawnedByFriend` og `ContentType` (som altid er `Spawnable`) samt metoderne i tabellen.
+Spillet tilføjer en [CVR Shared Physics Controller](cvr-shared-physics-controller), hvis den mangler, sætter alle synkroniseringsværdier til deres `startValue`, finder det gribbare objekt på rodobjektet og fastgørelserne på underobjekterne og overtager derefter proppens eksisterende tilstand i instansen.
 
-| Metode | Beskrivelse |
+## Sletning af proppen [#deleting-the-prop]
+
+En animationshændelse med funktionsnavnet `DestroyProp` eller `DestroyThis` på en Animator på proppens rodobjekt sletter proppen. Hvis du spawnede proppen, slettes den for alle. På andre spilleres klienter skjules den kun for den pågældende spiller. Props, der er en del af en verden, kan ikke slettes på denne måde.
+
+## Scriptudvikling [#scripting]
+
+Lua-scripts i et build med scriptunderstøttelse kan bruge følgende medlemmer:
+
+| Medlem | Beskrivelse |
 |---|---|
-| `SetValue(int index, float value)` | Ændrer synkroniseringsværdien på den lokale klient. |
-| `GetValue(int index)` | Returnerer den aktuelle værdi, hvis indekset er gyldigt, og ellers `0`. |
-| `UpdateValueIfNecessary(string name, float value)` | Sætter de synkroniseringsværdier, hvor `animatorParameterName` svarer til det angivne navn. Metoden virker kun for den spiller, der spawnede proppen. |
-| `IsMine()` | Er sand, hvis proppen blev spawnet af den lokale spiller. |
-| `IsSyncedByMe()` | Er sand, hvis den lokale spiller holder proppens gribbare objekt, eller hvis en af proppens fastgørelser skal synkroniseres fra den lokale klient. |
-| `CheckTransformInSync(Transform t)` | Er sand, hvis `t` indgår som transform i en delsynkronisering. |
-| `Delete()` | Sender en anmodning om at fjerne proppen. |
-| `AnimEventDestroyProp`, `AnimEventDestroyThis` | Sletter proppen via animationshændelser. |
+| `ownerId`, `guid`, `instanceId`, `customData` | Bruger-id for spilleren, der spawnede proppen, proppens indholds-GUID, instans-id og brugerdefinerede data. |
+| `SpawnedByMe`, `SpawnedByFriend` | Om du eller en af dine venner spawnede proppen. |
+| `SetValue(int index, float value)` | Sætter en synkroniseringsværdi, som derefter synkroniseres. |
+| `UpdateValueIfNecessary(string name, float value)` | Sætter alle synkroniseringsværdier med et matchende `animatorParameterName`. Fungerer kun for spilleren, der spawnede proppen. |
+| `IsMine()` | Er sand, hvis du spawnede proppen. |
+| `IsSyncedByMe()` | Er sand, hvis du holder proppens gribbare objekt, eller en af dens fastgørelser synkroniseres fra din klient. |
+| `Delete()` | Sletter proppen efter samme regler som animationshændelserne. |
+
+`isPhysicsSynced` og `SyncType` er kun bevaret, så ældre Lua-scripts fortsat fungerer, og `ForceUpdate` og `SetSyncTickRate` har ikke længere nogen virkning.
+
+WASM-scripts har ingen klasse for CVR Spawnable og kan derfor ikke læse eller sætte dens synkroniseringsværdier direkte. Et propscript kan læse en synkroniseringsværdi fra den Animator-parameter, den skriver til, med `Animator.GetFloat` (`GetBool` eller `GetInteger` for de pågældende parametertyper). `Prop.GetCurrentProp().Destroy()` sletter proppen efter samme regler som `Delete()`. Kun kopien af propscriptet hos spilleren, der spawnede proppen, må kalde metoden. I alle andre kopier udløser kaldet en undtagelse, og spillets log angiver `WasmAccessDeniedException` (se [CVR API](/wasm/api/cvr-bindings#prop)). Send tilstande, som dit script bestemmer, med `Networking.SendMessage` (se [Propscripts](/wasm/prop-scripting#syncing-state-and-late-joiners)).
 
 ## Relaterede sider [#related]
 
-Relaterede komponenter er [CVR Asset Info](cvr-asset-info), [CVR Spawnable Trigger](cvr-spawnable-trigger), [CVR Pickup Object](cvr-pickup-object) og [Spawnable Pickup Marker](spawnable-pickup-marker).
-
-## Kilde [#source]
-
-Spillets klasser er `ABI.CCK.Components.CVRSpawnable`, `ABI.CCK.Components.CVRSpawnableValue` og `ABI.CCK.Components.CVRSpawnableSubSync` i `Assembly-CSharp.dll`. Visningen i Inspector ligger i `ABI.CCK.Components.CCK_CVRSpawnableEditor` i `Assembly-CSharp-Editor.dll`.
+Se [CVR Asset Info](cvr-asset-info), [CVR Spawnable Trigger](cvr-spawnable-trigger), [CVR Pickup Object](cvr-pickup-object) og [Spawnable Pickup Marker](spawnable-pickup-marker).

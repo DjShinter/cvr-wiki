@@ -1,163 +1,237 @@
 ---
 title: 文件存储
-description: CVR 世界脚本的跨会话文件存储，包括磁盘布局、用户授权的存储配额和当前游戏版本的已知问题。
+description: 在世界脚本中保存下次访问时仍可读取的数据，介绍 API、存储配额及用尽时的行为、文件命名规则、当前游戏版本的特殊行为，以及测试时的文件位置。
 tags: [wasm, storage]
 source: "WasmScripting.FileStorageManager (Assembly-CSharp.dll)"
-sourceHash: "e0f2cca18d79"
+sourceHash: "7033cfb34f2f"
 ---
 
-跨会话保存数据仅向世界脚本开放，道具和 avatar 脚本均无法使用这项功能。游戏在本地应用数据目录下为每个世界单独存放文件，路径为 `ChilloutVR/WorldData/{worldId}/LocalStorage/`，并用各文件独有的 128 字节随机密钥做异或混淆。脚本按逻辑名称访问文件，游戏则以名称的哈希值作为磁盘上的文件名，因此这套接口用起来就像键值存储。存储配额由世界权限决定，默认是 4 MB，也可以申请更大的配额。
+`FileStorage` 允许世界脚本在玩家电脑上保存文件，下次访问世界时再读取，可用于保存游戏存档、设置或最高分。这项功能仅限世界脚本使用，须经玩家授权，并受玩家选择的存储配额限制。每位玩家的文件都保存在各自的电脑上，文件不会共享或同步，因此其他玩家需要的数据应通过[网络通信](networking.md)发送。
 
-## 使用条件 [#prerequisites]
+## 使用条件
 
-`FileStorage` 函数只在世界链接器中提供，道具或 avatar 脚本调用这些函数时，只会进入返回默认值的空存根。
+脚本必须是世界脚本。在道具或 avatar 脚本中，所有 `FileStorage` 调用都能通过编译，但运行时不会产生实际效果：`FileExists` 返回 `false`，`ReadFile` 返回空文件，`GetFiles` 返回空数组，查询大小时返回 0，写入操作则会被丢弃，这些调用均不会抛出异常。
 
-世界还须获得用户授予的 `FileStorageApiAllowed` 权限。在此之前，每次调用都会抛出 `WasmAccessDeniedException`，错误消息为“File Storage API is currently not permitted.”（见[世界权限](world-permissions.md)）。写入数据时，总用量必须控制在获批的 `FileStorageStorageLimit` 内。
+玩家还必须允许 File Storage（文件存储）。在获得授权前，除 `GetTotalCapacity()` 外的所有调用都会抛出异常，消息以 `File Storage API is currently not permitted.` 开头。通过 `WorldPermissions.Request` 申请权限，在 `OnWorldPermissionsChanged` 报告已获准 `FileStorageApiAllowed` 后开始使用存储。[世界权限](world-permissions.md)介绍了授权提示、部分授权的处理方式及测试方法。
 
-当前游戏版本还要求先取得 `FileStorageReadRawFiles` 权限才能创建文件。缺少这项权限时，查找尚未使用的文件名会得到空结果，首次以该名称调用 `WriteFile` 时便会抛出 `ArgumentNullException`。详见[当前游戏版本的行为差异](#differences-in-the-current-game-build)。
+在当前游戏版本中，还需一并申请 `FileStorageReadRawFiles`。缺少这项权限时无法创建尚不存在的文件，首次对新文件名调用 `WriteFile` 会抛出 `ArgumentNullException`。读取和覆盖已有文件则只需 `FileStorageApiAllowed`。详见[当前游戏版本的行为差异](#differences-in-the-current-game-build)。
 
-## 权限申请 [#permission-request]
+## API
 
-当前 CCK 存根中的 `WasmScripting.FileStorage` 只是将调用直接转发给 `FileStorageManager`。由于它未提供 `CanUseFileStorage` 或 `RequestUseFileStorage` 辅助方法，脚本需要直接调用 `WorldPermissions.Request`，并同时申请原始文件读取权限，才能在当前游戏版本中创建文件。
+`WasmScripting.FileStorage` 的所有成员均为静态成员。文件名使用字符串，文件内容采用字节数据，格式由脚本自行决定。
 
-```csharp
-var granted = WorldPermissions.CurrentPermissions;
-if (!granted.FileStorageApiAllowed || !granted.FileStorageReadRawFiles)
-{
-    WorldPermissions.Request(new WorldPermissions
-    {
-        FileStorageApiAllowed = true,
-        FileStorageReadRawFiles = true,
-        FileStorageStorageLimit = 4_194_304,
-    });
-    return;
-}
+| 成员 | 当前游戏版本中的行为 |
+| --- | --- |
+| `CVRFile ReadFile(string fileName)` | 读取整个文件。如果文件名没有对应的文件，则抛出异常，因此应先调用 `FileExists`。 |
+| `CVRFile ReadFile(string fileName, int offset, int length)` | 读取 `length` 个字节，起始位置为 `offset`。如果读取范围超出文件末尾，或 `length` 为 0 且 `offset` 大于 0，则返回空文件。 |
+| `void WriteFile(string fileName, Span<byte> bytes)` | 用 `bytes` 替换文件内容，或创建文件。 |
+| `void WriteFile(string fileName, Span<byte> bytes, int offset)` | 用于从指定偏移量写入。当 `offset` 为 0 时覆盖文件开头并保留其余内容。当 `offset` 大于 0 时，无论具体值是多少，都会将 `bytes` 追加到末尾。如果文件尚不存在，则抛出异常。 |
+| `void DeleteFile(string fileName)` | 用于删除文件。在当前游戏版本中，如果要删除脚本保存的文件，游戏会抛出 `IOException`（“The process cannot access the file ... because it is being used by another process”，因为游戏查找文件名时打开了文件，尚未关闭），文件仍然保留。获得 Read User Files 权限后，则确实会删除玩家自行放入文件夹的文件。 |
+| `void RenameFile(string oldFileName, string newFileName)` | 旧文件名没有对应文件时无效果。新文件名已被占用时，抛出 `IOException`，消息为“Target file already exists.”。对脚本保存的文件操作时，会以新文件名写入副本（当前版本需要 Read User Files 权限），随后在删除旧文件时抛出 `IOException`，因此两个文件名对应的文件都会保留。 |
+| `bool FileExists(string fileName)` | 文件名没有对应文件时返回 `false`，因此应在调用 `ReadFile`、`GetFileSize` 或 `DeleteFile` 前先调用此方法。对于不符合[文件命名规则](#file-names)的名称（以 `.wasmdata` 结尾，或移除字符后为空），仍会抛出异常。 |
+| `string[] GetFiles()` | 返回所有已保存文件的名称，以及玩家自行放入文件夹的所有文件名。 |
+| `int GetFileSize(string fileName)` | 返回磁盘上的大小，包括数据、129 字节的文件头和文件名。 |
+| `long GetTotalSize()` | 按存储配额的计算方式返回世界已使用的字节数。在其他调用创建世界的存储文件夹之前，会抛出 `DirectoryNotFoundException`。调用任意一次 `FileExists` 即可创建该文件夹。 |
+| `long GetTotalCapacity()` | 返回以字节为单位的存储配额。无需授权即可调用，玩家从未回应过该世界的授权申请时返回 0。 |
 
-byte[] save = FileStorage.FileExists("save.dat")
-    ? FileStorage.ReadFile("save.dat").Bytes
-    : null; // no save yet, start from the initial state
-```
+`CVRFile` 有两个成员，分别为 `Bytes` 和 `int Length`。在游戏中，`Bytes` 是一个 `Span<byte>`，指向属于 `CVRFile` 的内存，该对象被垃圾回收后，内存也会释放。如果读取后还要继续使用数据，用 `file.Bytes.ToArray()` 复制一份。Unity 编译脚本时使用的 CCK 版本将 `Bytes` 声明为 `byte[]`，因此需添加 `using System.Linq;`，使上述代码在两种环境下均可编译。
 
-处理 `OnWorldPermissionsChanged` 事件，以便用户授权后继续执行原来的操作。用户可以允许文件存储，同时拒绝读取原始文件，因此两个权限标志都要检查。
+本页所列异常类型是游戏日志中显示的类型。脚本应以 `Exception` 捕获异常，并通过 `e.GetBaseException().Message` 获取游戏的异常消息（原因见[编译错误与调试](errors-and-debugging.md#exceptions-in-your-script)），因此应将存储操作放在 `try`/`catch` 中。
 
-```csharp
-void OnWorldPermissionsChanged()
-{
-    var granted = WorldPermissions.CurrentPermissions;
-    if (granted.FileStorageApiAllowed && granted.FileStorageReadRawFiles) LoadFromDisk();
-}
-```
+## 存储配额
 
-## API 参考 [#api-surface]
+存储配额为玩家针对该世界保存的 `FileStorageStorageLimit`，即回应授权申请时滑动条上的数值。如果玩家保留申请中的默认值，配额为 4 MB，如果从未回应，则为 0。`GetTotalCapacity()` 返回配额，`GetTotalSize()` 返回已用空间。
 
-`FileStorageBindings`（CCK 中的对应类型为 `WasmScripting.FileStorageBindings`）在 `CVR` 导入模块中定义了 11 个宿主函数，这些函数只绑定到世界链接器。每个函数都先以 `(Any, Any, Any)` 执行访问检查，再调用 `FileStorageManager.CheckAPIAccess`。
+每个已保存文件都按实际磁盘占用计入配额，包括数据、129 字节和文件名长度。文件夹内还有一个 `index.wasmdata`，每当调用找到已有文件时，游戏都会自行写入这个文件。游戏不会用它查找文件，但它同样占用配额。玩家自行放入文件夹的文件不占用配额。
 
-| 模块端 API（`WasmScripting.FileStorage`） | 宿主导入项 | 行为 |
-| --- | --- | --- |
-| `CVRFile ReadFile(string name)` | `FileStorage_fn_ReadFile_1` | 读取整个文件，由宿主在模块内存中为结果分配空间 |
-| `CVRFile ReadFile(string name, int offset, int length)` | `FileStorage_fn_ReadFile_2` | 读取指定范围，范围越过文件末尾时返回空结果 |
-| `void WriteFile(string name, Span<byte> bytes)` | `FileStorage_fn_WriteFile_1` | 整体替换文件内容，写入时检查存储配额 |
-| `void WriteFile(string name, Span<byte> bytes, int offset)` | `FileStorage_fn_WriteFile_2` | 本应从指定偏移量写入，当前游戏版本会将数据追加到文件末尾（见下文） |
-| `void DeleteFile(string name)` | `FileStorage_fn_DeleteFile_1` | |
-| `void RenameFile(string oldName, string newName)` | `FileStorage_fn_RenameFile_1` | 只能在同一世界内重命名，目标名称已有对应文件时抛出 `IOException` |
-| `bool FileExists(string name)` | `FileStorage_fn_FileExists_1` | |
-| `string[] GetFiles()` | `FileStorage_fn_GetFiles_1` | 列出全部文件名 |
-| `int GetFileSize(string name)` | `FileStorage_fn_GetFileSize_1` | 当前游戏版本返回文件在磁盘上的字节数，文件头也计入大小 |
-| `long GetTotalSize()` | `FileStorage_fn_GetTotalSize_1` | 返回该世界已用的字节数 |
-| `long GetTotalCapacity()` | `FileStorage_fn_GetTotalCapacity_1` | 返回当前配额 |
+| 限制 | 达到限制时的行为 |
+| --- | --- |
+| 存储配额 | 如果写入会导致总用量超出配额，游戏会在写入任何数据前抛出异常，旧文件保持原样。异常消息为“The directory size limit was reach. Writing of files that crosses this limit is not allowed. Delete or overwrite files to write more”。覆盖文件时只计算大小差值，而配额检查只计入写入的字节，不计新文件的文件头，因此文件夹的总大小可能超出配额一个文件头的大小。 |
+| 1000 个文件 | 文件夹中已有 1000 个已保存文件时，再创建文件会抛出异常，消息为“The max file limit was reached. Creating more files are not allowed. Delete other files to create more”。游戏的索引文件也是这 1000 个文件之一。当前游戏版本中，`DeleteFile` 无法删除脚本保存的文件，因此应复用已有文件名，避免不断新建文件。 |
+| 调低配额 | 如果玩家将配额调至低于当前用量，文件仍会保留且可以读取，但只有写入后的总用量不超过配额，写入才会成功。由于当前游戏版本中 `DeleteFile` 无法删除脚本保存的文件，脚本只能通过用较少的数据覆盖文件来降低用量，而且一次写入就必须使总用量降到配额以内（覆盖时只计算大小差值）。 |
 
-文件名在模块与宿主之间以 UTF-8 编码传递（`WasmBindingUtils.ReadString`）。
+需要更多空间时，可以增大 `FileStorageStorageLimit`（选择滑动条中的一档）并重新申请，或引导玩家在主菜单中打开该世界的 Permissions 页面，自行提高配额。
 
-## 磁盘布局 [#on-disk-layout]
+## 文件命名规则
 
-```text
-<LocalApplicationData>/ChilloutVR/WorldData/{worldId}/
-  WasmPermissions.json       permission decisions (see World Permissions)
-  LocalStorage/
-    index.wasmdata           hash to original-name map
-    {hash}.wasmdata          one committed file per entry
-```
+脚本按名称访问文件，游戏根据每个名称的哈希值为磁盘上的文件命名。所有文件名都处于同一层级，不支持子文件夹，因此可将分组信息写入文件名，例如 `slot1-progress.bin`。
 
-`FileStorageManager` 写入的每个 `.wasmdata` 文件都采用以下布局。
+| 规则 | 效果 |
+| --- | --- |
+| 移除 Windows 文件名不允许使用的字符（`\ / : * ? " < > \|` 及控制字符），并去除首尾空格 | `saves/slot1.bin` 和 `savesslot1.bin` 指向同一个文件。如果处理后名称为空，则抛出 `ArgumentException`，消息为“Given file name is not valid”。 |
+| 禁止使用以 `.wasmdata` 结尾的名称 | 抛出 `UnauthorizedAccessException`，消息为“Accessing raw contents of internal files is not allowed.”。 |
+| 仅使用 ASCII 字符 | 在当前游戏版本中，含有其他字符的文件名可以保存，但此后无法再找到对应文件。`FileExists` 返回 `false`，文件仍占用配额，且 `GetFiles` 返回的名称会出现乱码。 |
+| 名称长度不超过 100 个字符 | 更长的名称会被截断至 101 个字符。一旦存在名称长达 101 个字符的文件，`GetFiles` 就会抛出异常。 |
+| 名称区分大小写 | `Save.bin` 和 `save.bin` 是两个文件。 |
 
-```text
-[ 1 byte      ] filename length (N), limit 100 chars
-[ N bytes     ] UTF-8 filename
-[ 128 bytes   ] random XOR key (one per file)
-[ remaining   ] data XOR-masked with the 128-byte key (repeating)
-```
+## 读取玩家自行放入的文件
 
-游戏先把数据写入 `{hash}.part.wasmdata`，写入结束后删除旧的 `{hash}.wasmdata`，再将临时文件移到旧文件的位置。即使写入中途抛出异常，游戏仍会删除旧文件并移入临时文件，因此写入失败可能留下内容不完整的文件。
+获得 `FileStorageReadRawFiles`（授权提示中的 Read User Files）后，`ReadFile` 也能按文件名查找玩家复制到世界的 `LocalStorage` 文件夹中的文件，并返回磁盘上的原始内容。这些文件不占用配额。世界可借此加载玩家提供的内容，比如模拟器所需的 ROM。如果脚本保存的文件与玩家放入的文件同名，则优先读取前者。
 
-`index.wasmdata` 与其他 `.wasmdata` 文件一样，既占用存储配额，也计入 1000 个文件的上限。当前游戏版本无法通过索引找到文件，读到匹配记录只会结束索引查找，游戏随后会改为扫描目录。如果扫描找到了文件，游戏会从索引停止读取的位置写入一条记录，每条记录占（32 + 文件名长度）× 2 + 2 字节。索引较小时，写入位置在文件末尾，因此索引会增大。一旦索引大于读取缓冲区，或查找因提前遇到匹配项而停止，写入就可能覆盖已有字节。索引因此无法可靠地记录文件名与哈希值的对应关系，其全部大小仍计入存储配额。
+无论玩家是否允许 Read User Files，`GetFiles` 都会列出玩家的文件，只有读取时才需要此权限。授权提示告知玩家世界无法修改这些文件，但在当前游戏版本中，获得 Read User Files 权限后，对这类文件名调用 `DeleteFile` 会删除玩家的文件，因此应避免操作这些文件。对其调用 `RenameFile` 会以新名称保存一份副本，随后抛出异常，玩家的原文件仍会保留。以同名调用 `WriteFile` 会创建一个脚本保存的文件，此后它将遮蔽玩家放入的原文件。
 
-## 文件寻址 [#addressing]
+## 当前游戏版本的行为差异
 
-脚本传入的是逻辑名称，例如 `"player_stats.bin"` 或 `"session/last-run.json"`。游戏对完整名称取哈希值，磁盘上的文件始终以单个哈希值命名，所以名称中的斜杠不会创建子目录。所有文件共用一个扁平的命名空间，需要分组时可直接用名称区分。
-
-## 存储配额 [#quota]
-
-申请的默认配额为 4 MB（`WorldPermissions` 和 CCK 存根中的 `FileStorageStorageLimit = 4194304`）。世界还没有任何已生效的权限申请时，配额为 0。用户可以在首次授权提示中调整配额，也可以稍后在 CVR 界面中修改，1 KB 到 16 GB 之间共有 46 档可选。
-
-如果一次写入会使 `sum(file sizes) + bufferSize` 超出 `_maxSizeLimit`，`FileStorageManager.CheckCanWrite` 会在遍历目录后拒绝写入并抛出异常。如果已有 1000 个 `.wasmdata` 文件，尝试新建文件也会抛出异常（`MaxFileLimit = 1000`）。`GetTotalCapacity()` 返回当前配额，`GetTotalSize()` 返回已用空间，文件头和索引也计入用量。
-
-## 原始文件 [#raw-files]
-
-第二个权限标志 `FileStorageReadRawFiles` 允许世界读取用户自行放入存储目录的原始文件，也就是并非由该脚本写入的文件。这项读取权限用于用户主动放入目录的大型只读内容包，这些文件不占用存储配额，脚本写入数据时仍要遵守配额限制。
-
-在当前游戏版本中，无论是否获准读取原始文件，`GetFiles` 都会列出 `LocalStorage/` 中所有名称不以 `.wasmdata` 结尾的文件，但按名称读取仍须取得权限。游戏将这类文件视为 `IsUserFile`，不会对其做异或混淆，也不会将其计入配额。对这类文件调用 `DeleteFile` 或 `RenameFile` 时，实际删除或移动的是用户放入的文件。
-
-## 当前游戏版本的行为差异 [#differences-in-the-current-game-build]
-
-游戏中的 `FileStorageManager`（public-scripting 2026-12-08，构建号 27217775，即支持脚本的 2026.4.0 稳定版）仍早于 CCK 4.0.3-Preview.2-WASM 中的实现。编辑器的测试模式用的是 CCK 实现，因此脚本即使在 Play Mode 下能正常保存，进入游戏后仍可能失败。编写脚本时以表中的游戏行为为准。
+public-scripting 构建 27800895 中的文件存储实现早于 CCK 4.0.3-Preview.2-WASM 中的实现。Unity 编辑器的测试模式使用 CCK 中的实现，因此即使脚本在编辑器中可以正常保存，进入游戏后仍可能失败。编写脚本时应以表格中的游戏行为为准。
 
 | 调用条件 | 当前游戏版本 | 编辑器中的 CCK 4.0.3-Preview.2-WASM |
 | --- | --- | --- |
-| 以尚无对应文件的名称调用 `WriteFile(name, bytes)`，或用 `RenameFile` 将文件改为该名称 | 如果没有 `FileStorageReadRawFiles` 权限，则抛出 `ArgumentNullException` | 创建新文件 |
-| 以尚无对应文件的名称调用 `WriteFile(name, bytes, offset)` | 无论是否获准读取原始文件，均抛出异常（`ArgumentNullException` 或 `FileNotFoundException`） | 创建新文件 |
-| 以尚无对应文件的名称调用 `ReadFile(name)` 或 `GetFileSize(name)` | 未获准读取原始文件时抛出 `ArgumentNullException`，获准时抛出 `FileNotFoundException` | 返回空文件或 `0` |
-| 以尚无对应文件的名称调用 `DeleteFile(name)` | 如果未获准读取原始文件，则抛出 `ArgumentNullException` | 不执行任何操作 |
-| 调用 `WriteFile(name, bytes, offset)`，其中 `offset` 大于 0 | 无论偏移量是多少，均保留全部原有内容，并将 `bytes` 追加到末尾 | 先复制文件开头的 `offset` 个字节（超出文件末尾的部分补零），再写入 `bytes`，最后保留原文件剩余的内容 |
+| 对尚无对应文件的名称调用 `WriteFile(name, bytes)` 或将文件 `RenameFile` 到该名称 | 抛出 `ArgumentNullException`，除非已获准 `FileStorageReadRawFiles` | 创建文件 |
+| 对尚无对应文件的名称调用 `WriteFile(name, bytes, offset)` | 无论是否获准读取原始文件，均抛出异常（`ArgumentNullException` 或 `FileNotFoundException`） | 创建文件 |
+| 对尚无对应文件的名称调用 `ReadFile(name)` 或 `GetFileSize(name)` | 抛出异常（未获准读取原始文件时为 `ArgumentNullException`，获准时为 `FileNotFoundException`） | 返回空文件或 `0` |
+| 对尚无对应文件的名称调用 `DeleteFile(name)` | 未获准读取原始文件时抛出 `ArgumentNullException` | 无效果 |
+| 对脚本保存的文件调用 `DeleteFile` | 抛出 `IOException`，文件仍保留 | 删除文件 |
+| 对脚本保存的文件调用 `RenameFile` | 以新名称写入文件，随后抛出 `IOException`，两个文件均保留 | 重命名文件 |
+| 调用 `WriteFile(name, bytes, offset)`，其中 `offset` 大于 0 | 无论偏移量是多少，均保留全部原有内容，并将 `bytes` 追加到末尾 | 先复制文件开头的 `offset` 个字节（超出末尾的部分补零），再写入 `bytes`，最后保留原文件剩余的内容 |
 | 调用 `ReadFile(name, offset, 0)`，其中 `offset` 大于 0 | 返回空文件 | 从 `offset` 读取至文件末尾 |
-| `GetFileSize(name)` | 返回磁盘上的字节数，包含文件头中固定的 129 字节及文件名所占的字节 | 只返回数据长度 |
-| `GetFiles()` | 无论是否获准读取原始文件，都会一并列出名称不以 `.wasmdata` 结尾的文件 | 仅在获准读取原始文件时列出用户放入的文件 |
-| 在其他调用创建 `LocalStorage/` 之前调用 `GetTotalSize()` | 抛出 `DirectoryNotFoundException` 异常 | 返回 `0` |
-| 对用户放入的原始文件调用 `DeleteFile` 或 `RenameFile` | 删除或移动该文件 | 抛出 `UnauthorizedAccessException` 异常 |
-| `offset` 或 `length` 为负值 | 不检查负值 | 抛出 `ArgumentOutOfRangeException` 异常 |
-| 文件名含有非 ASCII 字符 | 文件可以保存，但保存后无法再找到，因为文件头记录的是字符数，查找时却用 UTF-8 字节数与之比较 | 可正常保存和查找 |
-| `index.wasmdata` | 无法通过索引找到文件，但调用成功找到现有文件后会写入索引，可能使索引增大，也可能覆盖已有记录 | 不使用索引 |
+| `GetFileSize(name)` | 磁盘占用大小，包括 129 字节的文件头和文件名 | 仅返回数据长度 |
+| `GetFiles()` | 无论是否获准读取原始文件，均额外列出玩家自行放入文件夹的所有文件 | 仅在获准读取原始文件时列出玩家放入的文件 |
+| 在其他调用创建文件夹之前调用 `GetTotalSize()` | 抛出 `DirectoryNotFoundException` | 返回 `0` |
+| 对玩家放入的文件调用 `DeleteFile` | 删除文件 | 抛出 `UnauthorizedAccessException` |
+| 对玩家放入的文件调用 `RenameFile` | 以新名称保存副本，随后抛出 `IOException`，玩家放入的原文件仍保留 | 抛出 `UnauthorizedAccessException` |
+| `offset` 或 `length` 为负值 | 不检查负值 | 抛出 `ArgumentOutOfRangeException` |
+| 名称包含非 ASCII 字符 | 可以保存，但此后无法再找到文件 | 可正常使用 |
+| `index.wasmdata` | 游戏不会用它查找文件，但调用找到已有文件时会写入索引，且索引占用配额 | 不使用 |
 
-在游戏采用新版实现前，一并申请 `FileStorageReadRawFiles` 和 `FileStorageApiAllowed`，并让文件名只包含 ASCII 字符。在调用 `ReadFile`、`GetFileSize` 或 `DeleteFile` 前，先调用 `FileExists` 确认文件是否存在。调用一次 `FileExists` 也会创建 `GetTotalSize` 所需的目录。创建文件前先检查两个权限标志。修改文件内容时，用 `WriteFile(name, bytes)` 重写整个文件，避免按偏移量写入。需要追加数据时，先用 `WriteFile(name, bytes)` 创建文件，等文件存在后再调用 `WriteFile(name, bytes, GetFileSize(name))`。当前游戏版本会将偏移量大于 0 的写入当作追加，因此这种用法可以生效。
+在游戏采用新版实现之前，一并申请 `FileStorageReadRawFiles` 和 `FileStorageApiAllowed`，使用较短且仅含 ASCII 字符的文件名，先调用 `FileExists`，再调用 `ReadFile`、`GetFileSize` 或 `DeleteFile`（调用一次 `FileExists` 还会创建 `GetTotalSize` 所需的文件夹），创建文件前检查两项权限标志，并使用 `WriteFile(name, bytes)` 重写整个文件，避免按偏移量修改文件。需要追加数据时，先用 `WriteFile(name, bytes)` 创建文件，待文件存在后再调用 `WriteFile(name, bytes, GetFileSize(name))`。当前游戏版本会将偏移量大于 0 的写入作为追加操作处理，因此这种方法可以生效。
 
-## 写入原子性 [#atomicity]
+## 安全保存数据
 
-整文件写入会先将数据写到临时文件，但当前游戏版本会在移动临时文件前删除旧文件，即使写入失败也会继续移动。如果存档丢失会造成较大损失，保留一份副本，或在数据中存入一个版本字节。部分写入同样不具备原子性。
+整文件写入会先将数据写入临时文件，再用它替换旧文件。在当前游戏版本中，游戏会先删除旧文件，即使写入中途失败（例如磁盘已满），也会继续替换文件，因此写入失败后可能只剩下一个数据不完整的文件。配额检查失败时则会在改动任何文件前抛出异常。如果丢失存档的代价较高，可参照下方示例保留两份副本并交替写入，同时在数据中存入版本号，以便识别损坏或过时的文件。
 
-## 存储安全性 [#security]
+游戏使用存放在文件内部的随机密钥混淆该文件的数据。授权提示将这一处理称为加密，但它只能防止随手查看文件时直接看出数据内容，任何玩家都能读取或编辑自己的存档。避免在文件存储中保存机密信息，并检查读出的每个值，因为玩家可能修改这些值。
 
-这种存储仅用异或混淆数据，密钥又存放在文件中的固定位置，因此无法提供密码学保护。任何能访问文件系统的人都能读取数据。这项功能适合保存普通状态，凭据、令牌等机密信息应存放在别处。
+## 示例
 
-文件保存在各自的 `{worldId}` 目录中，因此每个世界都有独立的存储配额和命名空间。
+下面的世界脚本保留两个存档槽位，交替写入，并加载最新且可正常读取的一份存档。将 `Save` 绑定到按钮，或在数据发生变化后通过脚本调用。
 
-## 二进制数据处理 [#working-with-binary-data]
+```csharp
+using System;
+using System.Linq;
+using UnityEngine;
+using WasmScripting;
 
-文件只存储不带类型信息的字节数据，序列化格式由脚本自行决定。
+// World script. Keeps two save slots and writes them in turn, so a write that fails
+// partway can only damage the older copy. Loads the newest slot that reads back cleanly.
+public partial class TwoSlotSave : WasmBehaviour
+{
+    const uint Magic = 0x31564153; // "SAV1"
+    static readonly string[] Slots = { "save-a.bin", "save-b.bin" };
 
-| 数据类型 | 序列化格式 |
-|------|--------|
-| 少量结构化状态 | 使用 JSON，可通过 .NET 的 `System.Text.Json` 处理。 |
-| 固定格式的二进制数据 | 用 `BinaryWriter` 写入、用 `BinaryReader` 读取，或用 `MemoryMarshal.AsBytes`。 |
-| 基元类型的数组 | 仅用 `MemoryMarshal.AsBytes` 即可快速复用已有数据。 |
+    public int coins;
+    public int level = 1;
 
-## 源码参考 [#source]
+    uint sequence;  // goes up by one with every save
+    bool canRead;   // FileStorageApiAllowed
+    bool canCreate; // FileStorageReadRawFiles as well, needed to create files in this game build
+    bool loaded;
 
-| 类型 | 职责 |
-|------|------|
-| `FileStorageManager` | 定义磁盘上的异或混淆格式，检查存储配额，并将文件数限制为 1000 个、文件名长度限制为 100 个字符。 |
-| `FileStorageBindings` | 提供 11 个宿主绑定函数。 |
-| `CVRFile` | 封装返回给模块的结果（`byte[] Bytes`、`int Length`）。 |
-| `WasmScripting.FileStorage` | 为模块提供适配层。 |
+    void Start()
+    {
+        WorldPermissions.Request(new WorldPermissions
+        {
+            FileStorageApiAllowed = true,
+            FileStorageReadRawFiles = true,
+        });
+    }
 
-## 相关页面 [#related]
+    void OnWorldPermissionsChanged(WorldPermissions p)
+    {
+        try
+        {
+            canRead = p.FileStorageApiAllowed;
+            canCreate = canRead && p.FileStorageReadRawFiles;
+            if (canRead && !loaded)
+            {
+                loaded = true;
+                LoadNewest();
+            }
+        }
+        catch (Exception e)
+        {
+            Debug.LogError("[Save] " + e.GetBaseException().Message);
+        }
+    }
 
-[世界权限](world-permissions.md)介绍了相关权限标志和配额滑动条，[权限](permissions.md)说明了这套 API 为何只向世界脚本开放。[文件存储记事本示例](examples/05-file-storage-notepad.md)演示了如何在同一个脚本中配合使用这些功能。
+    [ExternallyVisible]
+    public void Save()
+    {
+        if (!canRead) return;
+        string slot = Slots[(int)((sequence + 1) % 2)];
+        try
+        {
+            if (!canCreate && !FileStorage.FileExists(slot)) return;
+            using var w = new BufferWriter(16);
+            w.Write(Magic);
+            w.Write(sequence + 1);
+            w.Write(coins);
+            w.Write(level);
+            FileStorage.WriteFile(slot, w.Span);
+            sequence++;
+        }
+        catch (Exception e)
+        {
+            // The quota or the file limit was reached, or storage was just turned off.
+            Debug.LogWarning("[Save] could not save " + slot + ": " + e.GetBaseException().Message);
+        }
+    }
+
+    void LoadNewest()
+    {
+        bool found = false;
+        foreach (string slot in Slots)
+        {
+            if (!TryRead(slot, out uint seq, out int savedCoins, out int savedLevel)) continue;
+            if (found && seq <= sequence) continue;
+            found = true;
+            sequence = seq;
+            coins = savedCoins;
+            level = savedLevel;
+        }
+    }
+
+    static bool TryRead(string slot, out uint seq, out int coins, out int level)
+    {
+        seq = 0;
+        coins = 0;
+        level = 1;
+        try
+        {
+            if (!FileStorage.FileExists(slot)) return false;
+            // Copy the bytes out: in the game, CVRFile.Bytes points at memory the
+            // CVRFile frees later. (System.Linq makes this line compile in Unity too.)
+            byte[] data = FileStorage.ReadFile(slot).Bytes.ToArray();
+            var r = new BufferReader(data);
+            if (r.Remaining != 16) return false;
+            r.Read(out uint magic);
+            r.Read(out seq);
+            r.Read(out coins);
+            r.Read(out level);
+            // Players can edit or damage their files, so check every value.
+            return magic == Magic && coins >= 0 && level >= 1 && level <= 100;
+        }
+        catch (Exception e)
+        {
+            Debug.LogWarning("[Save] could not read " + slot + ": " + e.GetBaseException().Message);
+            return false;
+        }
+    }
+}
+```
+
+可以像本例一样使用 [BufferWriter 和 BufferReader](api/buffer-reader-writer.md) 方便地封装字节数据。[文件存储记事本](examples/05-file-storage-notepad.md)示例演示了文本保存，[世界权限](world-permissions.md#complete-example)则提供了一个保存设置的示例，即使玩家拒绝存储权限也能继续运行。
+
+## 文件位置
+
+每个世界都有单独的文件夹，各自拥有独立的存储配额和文件命名空间。
+
+| 系统 | 文件夹 |
+| --- | --- |
+| Windows | `%LOCALAPPDATA%\ChilloutVR\WorldData\<world ID>\LocalStorage\` |
+| 使用 Proton 的 Linux | 游戏所在 Steam 库中的 `steamapps/compatdata/661130/pfx/drive_c/users/steamuser/AppData/Local/ChilloutVR/WorldData/<world ID>/LocalStorage/` |
+
+世界权限页面上的 Open Storage Folder 按钮可打开该文件夹。脚本保存的文件名采用 `<hash>.wasmdata` 的形式，因此无法通过磁盘上的文件名区分对应数据，而玩家自行放入的文件会保留原名。Build & Test 会话使用单独的世界 ID，与已发布的世界分开。测试时若要清空数据，先离开世界，删除 `LocalStorage` 文件夹，再重新加载世界。如需再次显示授权提示，再删除与该文件夹同级的 `WasmPermissions.json`。
+
+## 相关页面
+
+[世界权限](world-permissions.md)介绍存储权限的申请和配额，[限制](limits.md)汇总各项限制，[脚本的访问范围](permissions.md)说明脚本在文件存储之外可访问的内容。

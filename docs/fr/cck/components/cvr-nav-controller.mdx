@@ -1,11 +1,11 @@
 ---
 title: "CVR Nav Controller"
-description: "Pilote un NavMeshAgent d’Unity pour rejoindre une cible désignée ou suivre un circuit de patrouille."
+description: "Dirige un NavMeshAgent d’Unity vers une cible donnée ou le long d’un circuit de patrouille."
 source: "ABI.CCK.Components.CVRNavController (Assembly-CSharp.dll)"
-sourceHash: "ad071e3e4495"
+sourceHash: "0ac8ed2ea7cf"
 ---
 
-À chaque image, le composant CVR Nav Controller indique à un [NavMeshAgent](https://docs.unity3d.com/ScriptReference/AI.NavMeshAgent.html) sa destination. Selon sa configuration, il dirige l’agent vers la cible sélectionnée ou lui fait parcourir en boucle une série de points de patrouille.
+Le composant CVR Nav Controller définit à chaque image la destination d’un [NavMeshAgent](https://docs.unity3d.com/ScriptReference/AI.NavMeshAgent.html). Il permet de diriger l’agent vers une cible choisie ou de lui faire parcourir une série de points de patrouille en boucle.
 
 <Badge text="Autorisé pour les props et les mondes" variant="success" />
 
@@ -13,26 +13,26 @@ sourceHash: "ad071e3e4495"
 
 | Nom | Type | Valeur par défaut | Description |
 | --- | --- | --- | --- |
-| `navMeshAgent` | `NavMeshAgent` | | Agent piloté par le composant. Tant que ce champ est vide, le composant ne fait rien. |
-| `navTargetList` | `Transform[]` | | Cibles que l’agent peut rejoindre. |
-| `navTargetIndex` | `int` | `0` | Indice de la cible actuelle dans `navTargetList`. |
-| `patrolPoints` | `Transform[]` | | Points de patrouille que l’agent visite dans l’ordre. |
-| `patrolPointIndex` | `int` | `0` | Indice du point de patrouille actuel. Il avance automatiquement pendant la patrouille et vous pouvez aussi le régler vous-même. |
-| `patrolPointCheckDistance` | `float` | `0.5` | Distance maximale en mètres pour considérer le point de patrouille comme atteint. |
-| `patrolEnabled` | `bool` | `false` | Active le mode patrouille. Tant qu’il est actif, le composant ignore `navTargetList`. |
+| `navMeshAgent` | `NavMeshAgent` | | Agent à piloter. Le composant reste sans effet tant que ce champ est vide. |
+| `navTargetList` | `Transform[]` | | Cibles vers lesquelles l’agent peut se déplacer. |
+| `navTargetIndex` | `int` | `0` | Indice de la cible en cours dans `navTargetList`. |
+| `patrolPoints` | `Transform[]` | | Points de patrouille à visiter dans l’ordre. |
+| `patrolPointIndex` | `int` | `0` | Indice du point de patrouille en cours. Il progresse automatiquement pendant la patrouille, mais peut aussi être modifié manuellement. |
+| `patrolPointCheckDistance` | `float` | `0.5` | Distance maximale en mètres pour considérer un point de patrouille comme atteint. |
+| `patrolEnabled` | `bool` | `false` | Active le mode patrouille, dans lequel `navTargetList` est ignoré. |
 
 ## Comportement [#behaviour]
 
-Quand l’option Patrol Enabled est cochée, chaque appel de `Update` fixe la destination à `patrolPoints[patrolPointIndex]`. Dès que le Transform de CVR Nav Controller se trouve dans le rayon `patrolPointCheckDistance` autour de ce point, l’indice avance et revient à `0` après le dernier point. Comme la distance est mesurée depuis le Transform du contrôleur, placez le composant sur le GameObject de l’agent.
+Lorsque Patrol Enabled est activé, le contrôleur définit à chaque image la destination de l’agent sur `patrolPoints[patrolPointIndex]`. Dès que le Transform de CVR Nav Controller est à moins de `patrolPointCheckDistance` de ce point, l’indice passe au suivant et revient à `0` après le dernier. Placez le composant sur le GameObject de l’agent, car la distance est mesurée depuis le Transform du contrôleur lui-même.
 
-Lorsque le mode patrouille est désactivé, l’agent se dirige vers `navTargetList[navTargetIndex]`. Comme cet indice reste fixe, pilotez-le à l’aide d’une animation, d’un composant [CVR Interactable](cvr-interactable) ou d’un script.
+En dehors du mode patrouille, la destination est `navTargetList[navTargetIndex]` et l’indice ne change jamais automatiquement. Animez ce champ à l’aide d’un clip d’animation (un composant [CVR Interactable](cvr-interactable) ou un déclencheur peut modifier le paramètre de l’Animator qui le pilote), ou définissez-le depuis un script Lua dans la version avec scripts, qui permet également de modifier les listes et `patrolEnabled`. Les événements Unity permettent uniquement d’activer ou de désactiver le composant.
 
-Un indice hors des limites de la liste ou qui désigne une entrée vide laisse la destination inchangée pour l’image en cours et, en mode patrouille, bloque la progression de l’indice. Renseignez donc toutes les entrées des deux listes.
+Si l’indice dépasse la fin de la liste ou désigne une entrée vide, la destination reste inchangée pour cette image et, en mode patrouille, l’indice cesse de progresser. Un indice négatif provoque une erreur à chaque image. Renseignez toutes les entrées des deux listes et utilisez des indices supérieurs ou égaux à `0`.
+
+Le composant CVR Nav Controller ne synchronise aucune donnée sur le réseau. Chaque client déplace sa propre copie de l’agent sans mécanisme de synchronisation entre les copies. Pour leur faire suivre le même trajet, transmettez les mêmes changements d’indice à tous les clients, par exemple au moyen d’un paramètre synchronisé de l’Animator.
+
+L’agent a besoin d’un NavMesh pour se déplacer, et seul le monde peut le fournir. Les composants NavMesh Surface, NavMesh Modifier, NavMesh Modifier Volume et NavMesh Link sont retirés des props, dont les scripts ne peuvent pas non plus ajouter de données NavMesh. Sur un prop, CVR Nav Controller fonctionne donc uniquement dans les mondes disposant d’un NavMesh à l’emplacement du prop. Ailleurs, l’agent ne peut pas se déplacer.
 
 ## Composants associés [#related]
 
-Consultez aussi [CVR Movement Driver](cvr-movement-driver) et [CVR Parameter Stream](cvr-parameter-stream).
-
-## Source [#source]
-
-Le type `ABI.CCK.Components.CVRNavController` est défini dans `Assembly-CSharp.dll`.
+Consultez [CVR Movement Driver](cvr-movement-driver) et [CVR Parameter Stream](cvr-parameter-stream).

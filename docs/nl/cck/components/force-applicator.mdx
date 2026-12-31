@@ -1,36 +1,38 @@
 ---
 title: "Force Applicator"
-description: "Oefent een constante kracht uit op een Rigidbody in een richting die lokaal is vastgelegd, desgewenst alleen binnen een Fluid Volume."
+description: "Oefent een constante kracht uit op een Rigidbody langs een lokale vector, desgewenst alleen bij onderdompeling in een Fluid Volume."
 tags: [cck, components, physics]
 source: "ABI.CCK.Components.ForceApplicator (Assembly-CSharp.dll)"
-sourceHash: "610e3d2947d0"
+sourceHash: "37fece577ab4"
 ---
 
-De component Force Applicator oefent bij elke simulatiestap kracht uit op een Rigidbody in een lokaal ingestelde richting. Daarmee is de component geschikt voor stuwmotoren, straalaandrijving en schroeven. Schakel Only While Submerged in om alleen kracht uit te oefenen zolang de component zich in een [Fluid Volume](fluid-volume) bevindt.
+De component Force Applicator duwt bij elke simulatiestap een Rigidbody in een lokaal ingestelde richting. De component dient voor stuwmotoren, straalaandrijving en schroeven. Met Only While Submerged aangevinkt oefent die uitsluitend kracht uit binnen een [Fluid Volume](fluid-volume).
 
 <Badge text="Toegestaan voor props en werelden" variant="success" />
+
+De component is niet beschikbaar voor avatars. Het spel verwijdert deze bij het laden van avatars.
 
 ## Velden [#fields]
 
 | Naam | Type | Beschrijving |
-|------|------|--------------|
-| `target` | `Rigidbody` | Rigidbody die de kracht ondervindt. |
+|---|---|---|
+| `target` | `Rigidbody` | Rigidbody waarop de kracht wordt uitgeoefend. |
 | `forceVector` | `Vector3` | Krachtrichting in het lokale coördinatenstelsel van dit GameObject. |
-| `strength` | `float` | Factor voor `forceVector`, waarbij een negatieve waarde de krachtrichting omkeert. |
-| `onlyWhenSubmerged` | `bool` | Beperkt de werking tot de tijd dat dit GameObject zich binnen een Fluid Volume bevindt. |
+| `strength` | `float` | Factor voor `forceVector`. Een negatieve waarde keert de richting om. |
+| `onlyWhenSubmerged` | `bool` | Oefent alleen kracht uit zolang dit GameObject zich in een Fluid Volume bevindt. |
 
 ## Gedrag [#behaviour]
 
-Bij elke `FixedUpdate` roept de component `target.AddForceAtPosition(transform.TransformDirection(forceVector) * strength, transform.position)` aan als `target` is ingesteld. Staat `onlyWhenSubmerged` aan, dan moet het GameObject bovendien ondergedompeld zijn. De kracht grijpt aan op de positie van dit GameObject, waardoor de Rigidbody ook draait als de kracht langs het massamiddelpunt heen werkt. Plaats de component zo dat de kracht door het massamiddelpunt werkt als de kracht geen draaiing mag veroorzaken.
+Bij elke simulatiestap oefent de component kracht uit op `target`, mits dat veld is ingesteld en het object ondergedompeld is (of `onlyWhenSubmerged` uitstaat). De kracht op `target` is gelijk aan `forceVector` vermenigvuldigd met `strength` en wordt door de rotatie van het eigen GameObject omgezet naar het wereldcoördinatenstelsel. De component gebruikt de standaardkrachtmodus van Unity, waarbij de kracht in newton wordt uitgedrukt en een zwaardere Rigidbody minder snel versnelt. De kracht grijpt aan op de positie van dit GameObject. Ligt die buiten de lijn door het massamiddelpunt in de krachtrichting, dan laat de component de Rigidbody ook draaien. Plaats de component op die lijn voor een rechtlijnige stuwkracht. Draai of animeer het GameObject van de Force Applicator om de stuwrichting te sturen en animeer `strength` of schakel de component uit om de stuwkracht te regelen.
 
-Om vast te stellen in welke vloeistofvolumes het GameObject zich bevindt, luistert de component naar gebeurtenissen bij het betreden en verlaten van triggers. Per volume telt alleen de hoofdtrigger mee (`FluidVolume.IsMainTrigger`), en bij elke simulatiestap haalt de component vernietigde volumes uit de lijst. Als `onlyWhenSubmerged` aanstaat en het GameObject geen Collider heeft, voegt `Start` een `SphereCollider` met straal `0.0125` toe als trigger, zodat het GameObject de triggergebeurtenissen kan ontvangen.
+Voor de onderdompelingscontrole geldt de component als ondergedompeld zolang het eigen GameObject zich in het hoofdvolume van een Fluid Volume bevindt. Daarvoor is een collider nodig. Als `onlyWhenSubmerged` aanstaat en het GameObject geen Collider heeft, voegt het spel bij het starten een kleine `SphereCollider` als trigger toe (straal `0.0125`), zodat de controle plaatsvindt op de positie van de Force Applicator.
 
-De component levert uitsluitend stuwkracht. Gebruik voor drijfkracht een [Physics Influencer](physics-influencer).
+De component levert uitsluitend stuwkracht. Gebruik een [Physics Influencer](physics-influencer) voor drijfkracht.
 
 ## Gizmo's [#gizmos]
 
-In de editor geeft een gele lijn `forceVector` weer, geschaald met `max(strength * 0.001, 0.25)`. Tijdens het spelen geeft een gele pijl als runtimegizmo de krachtrichting aan. Bij een negatieve `strength` wijst die pijl de andere kant op.
+In de editor toont een gele lijn `forceVector`, geschaald met `max(strength * 0.001, 0.25)`. Schakel tijdens het spelen Enable Gizmos in onder Runtime Gizmos op het tabblad Experimental van de instellingen om een gele pijl in de krachtrichting te zien. Bij een negatieve `strength` wijst de pijl de andere kant op. Het gizmo-type Force Applicator staat standaard aan (zie [Hulpmiddelen voor testen en prestaties](/cck/testing-and-performance#runtime-gizmos)).
 
 ## Verwante onderwerpen [#related]
 
-Gebruik de component [Gravity Zone](gravity-zone) om de zwaartekracht voor alles binnen een gebied te wijzigen. Force Applicator is gedefinieerd als `ABI.CCK.Components.ForceApplicator` in `Assembly-CSharp.dll`.
+Gebruik een [Gravity Zone](gravity-zone) om de zwaartekracht voor alles binnen een gebied te wijzigen.

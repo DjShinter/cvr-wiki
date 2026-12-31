@@ -1,35 +1,43 @@
 ---
 title: "CVR Snapping Point"
-description: "Punkt mocowania dla trzymanych i mocowanych obiektów. Udostępnia zdarzenia dopasowania i odłączenia."
+description: "Punkt mocowania dla trzymanych obiektów i mocowań, ze zdarzeniami dopasowania i odłączenia."
 source: "ABI.CCK.Components.CVRSnappingPoint (Assembly-CSharp.dll)"
-sourceHash: "2f9c4cec1284"
+sourceHash: "06f66856ec79"
 ---
 
-CVR Snapping Point wyznacza miejsce, do którego dopasowuje się trzymany obiekt z komponentem [CVR Pickup Object](cvr-pickup-object), gdy zbliży się do niego punkt odniesienia zgodnego typu. W ten sposób można na przykład osadzić przedmiot w uchwycie, a zdarzenia komponentu pozwalają zareagować zarówno na jego dopasowanie do punktu, jak i na odsunięcie.
+CVR Snapping Point to punkt, do którego dopasowuje się trzymany obiekt z komponentem [CVR Pickup Object](cvr-pickup-object), gdy zbliży się do niego punkt odniesienia obiektu o pasującym typie. Komponent pozwala umieścić przedmiot w uchwycie lub kaburze i reagować za pomocą zdarzeń na jego wsunięcie lub wyciągnięcie.
 
 <Badge text="Dozwolone w lokalnym avatarze, propach i światach" variant="success" />
 
-## Pola [#fields]
+W przypadku avatara gra zachowuje punkt mocowania tylko w lokalnej kopii. Kopie avatara u innych graczy nie zawierają tego komponentu, więc tylko osoba nosząca avatar może dopasowywać przedmioty do jego punktów mocowania.
+
+## Pola
 
 | Nazwa | Typ | Wartość domyślna | Opis |
 |---|---|---|---|
-| `type` | `string` | | Dowolna etykieta typu. Pasują tylko punkty odniesienia, których `allowedType` odpowiada tej etykiecie. |
-| `distance` | `float` | `0.05` | Promień, w którym następuje dopasowanie do punktu, podany w metrach. |
-| `onSnapped` | `UnityEvent` | | Zdarzenie wywoływane, gdy do punktu dopasuje się obiekt trzymany lub mocowany. |
-| `onReleased` | `UnityEvent` | | Zdarzenie wywoływane, gdy dopasowany obiekt odłączy się od tego punktu. |
+| `type` | `string` | | Tag, z którym musi być zgodny punkt odniesienia. Gra uwzględnia punkt odniesienia tylko wtedy, gdy jego `allowedType` zawiera identyczny tekst, łącznie z wielkością liter. Pusty typ jest traktowany jak `default`, więc punkt mocowania i punkt odniesienia z pustymi typami pasują do siebie. |
+| `distance` | `float` | `0.05` | Promień dopasowania w metrach, mierzony w układzie współrzędnych świata, niezależnie od skali obiektu GameObject. |
+| `onSnapped` | `UnityEvent` | | Zdarzenie wywoływane przy dopasowaniu obiektu do chwytania lub mocowania do tego punktu. |
+| `onReleased` | `UnityEvent` | | Zdarzenie wywoływane, gdy dopasowany obiekt opuszcza punkt mocowania. |
 
-Po zaznaczeniu punktu mocowania edytor rysuje jego zasięg jako biały obrys kuli z liniami osi. Druga, ciemna kula ma promień równy 1,25 promienia przyciągania i wyznacza granicę, po której przekroczeniu obiekt odłącza się od punktu.
+Po zaznaczeniu punktu edytor pokazuje jego promień jako białą sferę siatkową z liniami osi. Ciemna sfera o promieniu 1,25 razy większym wskazuje granicę, po której przekroczeniu obiekt przestaje być przyciągany.
 
-## Dopasowanie i odłączenie obiektu [#behaviour]
+## Dopasowanie trzymanego obiektu
 
-W `Start` punkt mocowania rejestruje się w menedżerze `CVRSnappingPointManager`. Menedżer odświeża listę po włączeniu lub wyłączeniu obiektu GameObject i usuwa z niej punkt, gdy obiekt zostanie zniszczony.
+Gdy gracz trzyma obiekt do chwytania, gra szuka najbliższego włączonego punktu mocowania, który pasuje do jednego z punktów odniesienia obiektu, a punkt odniesienia znajduje się w zasięgu `distance`. Następnie przesuwa obiekt tak, aby oba punkty się pokryły. Zmienia się tylko pozycja, a obrót nadal zależy od ułożenia dłoni gracza. Obiekt pozostaje dopasowany, dopóki pozycja dłoni nie odpowiada położeniu punktu odniesienia w odległości większej niż 1,25 wartości `distance`.
 
-Gdy gracz trzyma obiekt, przyciąga go najbliższy punkt mocowania o zgodnym typie, w którego zasięgu `distance` znajduje się punkt odniesienia obiektu. Obiekt ustawia się tak, aby punkty się pokryły, i pozostaje dopasowany, dopóki jego punkt odniesienia nie oddali się o więcej niż `1.25 * distance`.
+Zdarzenie `onSnapped` następuje przy dopasowaniu obiektu do punktu. Zdarzenie `onReleased` następuje w tym punkcie, gdy gracz wyciągnie obiekt poza zasięg lub obiekt dopasuje się do innego punktu. Puszczenie obiektu nie wywołuje żadnego z tych zdarzeń. Punkt przestaje go przyciągać, gdy nikt go nie trzyma, więc obiekt zachowuje się wtedy jak zwykle. Aby pozostał w uchwycie, wyłącz jego grawitację lub ustaw go w trybie kinematycznym.
 
-Gdy obiekt zaczyna dopasowywać się do nowego punktu, ten wywołuje `onSnapped`. Zdarzenie `onReleased` jest wywoływane na poprzednim punkcie, gdy obiekt oddali się lub dopasuje do innego punktu. Komponent [CVR Attachment](cvr-attachment) skonfigurowany do użycia punktu mocowania również wywołuje `onSnapped` przy zamocowaniu do obiektu GameObject z komponentem CVR Snapping Point oraz `onReleased` przy odłączeniu.
+Dopasowanie oblicza klient gracza trzymającego obiekt i tylko ten klient wywołuje zdarzenia. Pozostali gracze widzą, jak obiekt trafia na miejsce dzięki jego zwykłej synchronizacji, ale nie otrzymują zdarzeń `onSnapped` ani `onReleased`. Użyj ich do lokalnych efektów lub do uruchomienia mechanizmu z własną synchronizacją.
 
-Podczas wczytywania zawartości gra filtruje `onSnapped` i `onReleased` tak samo jak inne zdarzenia CCK, pomijając wywołania niedozwolone lub skierowane do obiektów spoza tej zawartości.
+Gra odczytuje `type` tylko raz przy uruchomieniu punktu mocowania, więc późniejsze zmiany nie mają skutku. Pole `allowedType` punktu odniesienia jest odczytywane przy każdym chwyceniu obiektu, więc zmiana obowiązuje od następnego chwycenia. Wyłączenie komponentu lub jego obiektu GameObject powoduje, że punkt nie działa aż do ponownego włączenia.
 
-## Powiązane komponenty [#related]
+## Mocowania
 
-Dopasowanie obsługują typy `ABI.CCK.Components.CVRSnappingPoint` i `ABI_RC.Core.InteractionSystem.BasePickupHandler` z biblioteki `Assembly-CSharp.dll`. Punkty odniesienia konfiguruje się w komponencie [CVR Pickup Object](cvr-pickup-object), a obsługę mocowań opisuje strona [CVR Attachment](cvr-attachment).
+Komponent [CVR Attachment](cvr-attachment) ustawiony na typ mocowania do punktu mocowania wywołuje te same zdarzenia: `onSnapped` przy przymocowaniu do obiektu GameObject z tym komponentem oraz `onReleased` przy odłączeniu. Mocowanie wybiera najbliższy aktywny punkt według własnej listy typów i maksymalnej odległości mocowania, niezależnie od wartości `distance` punktu.
+
+Podobnie jak przy innych zdarzeniach CCK, gra sprawdza wywołania przypisane do `onSnapped` i `onReleased` podczas wczytywania zawartości. Wyłącza niedozwolone wywołania oraz te, których obiekty docelowe znajdują się poza daną zawartością (patrz [Dozwolone komponenty](/cck/allowed-components)).
+
+## Powiązane komponenty
+
+Punkty odniesienia konfiguruje się w komponencie [CVR Pickup Object](cvr-pickup-object), a mocowania opisano na stronie [CVR Attachment](cvr-attachment).

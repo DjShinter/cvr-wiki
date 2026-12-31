@@ -1,33 +1,29 @@
 ---
 title: "Control Point"
-description: "Inställningar för en erövringspunkt avsedda att ge poäng till en Game Instance Controller. Den aktuella spelbuilden använder inte inställningarna."
+description: "Inställningar för en erövringspunkt avsedd att ge poäng till en Game Instance Controller-komponent. Den aktuella spelbuilden saknar logik som använder inställningarna."
 source: "ABI.CCK.Components.ControlPoint (Assembly-CSharp.dll)"
-sourceHash: "354892348e24"
+sourceHash: "9faa19b79fa4"
 ---
 
-Komponenten Control Point lagrar inställningarna för en erövringspunkt som hör till en [Game Instance Controller](game-instance-controller). I den aktuella spelbuilden stannar det vid lagring, eftersom spelet saknar logik som använder värdena för att hantera erövringar.
+En Control Point-komponent innehåller inställningarna för en erövringspunkt som hör till en [Game Instance Controller](game-instance-controller). I den aktuella spelbuilden lagras bara värdena, eftersom spelet saknar logik som läser dem för att hantera erövringar.
 
 <Badge text="Tillåten i världar" variant="success" />
 
 :::caution
-Klassen innehåller i både CCK och spelet enbart inställningsfält och metoden `Reset()`, som genererar `referenceID`. I övriga spelfiler förekommer klassen bara i innehållsfiltrets lista över tillåtna komponenter och i listan över Lua-typer. Den aktuella spelbuilden har därför ingen funktion för att erövra punkten eller dela ut poäng för den.
+Den aktuella spelbuilden saknar logik för erövringar och poängutdelning med Control Point. Komponenten finns kvar när världen läses in, och i builden med skriptstöd kan ett Lua-skript läsa dess fält. Att stå i volymen har dock ingen effekt och inget lag får några poäng från den.
 :::
 
 ## Fält [#fields]
 
 | Namn | Typ | Standardvärde | Beskrivning |
 |------|------|---------|-------------|
-| `gameInstanceController` | `GameInstanceController` | ingen | Den komponent som ska ta emot händelser om erövringar och poäng. |
-| `referenceID` | `string` | GUID vid `Reset()` | Identifierare för att känna igen samma erövringspunkt hos olika klienter. Värdet ska lämnas orört. |
-| `captureTime` | `float` | `10` | Tid i sekunder som en ensam spelare måste befinna sig i volymen för att erövra punkten. |
+| `gameInstanceController` | `GameInstanceController` | ingen | Komponenten som ska ta emot erövrings- och poänghändelser. |
+| `referenceID` | `string` | ny GUID när komponenten läggs till | Identifierare avsedd att hålla reda på samma punkt hos olika spelare. Värdet ska lämnas orört. |
+| `captureTime` | `float` | `10` | Antal sekunder en ensam spelare måste stanna i volymen för att erövra punkten. |
 | `captureBonusForMultiplePeople` | `bool` | `false` | Avsett att förkorta erövringstiden när flera spelare befinner sig i volymen. |
-| `recaptureDelay` | `float` | `30` | Tid i sekunder från en erövring tills punkten kan erövras på nytt. |
-| `scorePerSecond` | `int` | `1` | Antal poäng per sekund till laget som håller erövringspunkten. |
+| `recaptureDelay` | `float` | `30` | Antal sekunder efter en erövring innan punkten kan erövras igen. |
+| `scorePerSecond` | `int` | `1` | Poäng per sekund till laget som håller punkten. |
 
 ## Vidare läsning [#related]
 
 Se [Game Instance Controller](game-instance-controller), [Combat System](combat-system) och [Score Board Controller](score-board-controller).
-
-## Källa [#source]
-
-Komponenten är `ABI.CCK.Components.ControlPoint` i `Assembly-CSharp.dll`.

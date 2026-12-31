@@ -1,71 +1,70 @@
 ---
 title: "CVR Movement Driver"
-description: "Styrer et gående vesen eller kjøretøy med en Rigidbody-komponent, CVR Leg-komponenter og PID-regulering av farten."
+description: "Styrer en Rigidbody-komponent som et gående vesen eller kjøretøy ved hjelp av CVR Leg-komponenter og PID-regulering av farten."
 tags: [cck, components, locomotion, physics]
 source: "ABI.CCK.Components.CVRMovementDriver (Assembly-CSharp.dll)"
-sourceHash: "b6ef8e32b8e9"
+sourceHash: "c105df08cd06"
 ---
 
-CVR Movement Driver beveger en Rigidbody-komponent ut fra inndata for gass, sideveis bevegelse og styring. PID-regulatorer justerer farten gradvis, mens [CVR Leg](cvr-leg)-komponenter holder kroppen oppe. Har objektet et sete med låste kontroller under seg i hierarkiet, kan spilleren i setet styre objektet med sine egne kontroller.
+CVR Movement Driver beveger en propps Rigidbody-komponent ut fra inndata for gass, sideveis bevegelse og styring. Farten økes og reduseres gradvis mens [CVR Leg](cvr-leg)-komponenter holder kroppen oppe. Legg til et sete med låste kontroller, så kan spilleren i setet styre proppen med sine egne kontroller, for eksempel som et gående eller svevende kjøretøy.
 
 <Badge text="Tillatt i propper" variant="success" />
 
-CVR Movement Driver krever en [Rigidbody](https://docs.unity3d.com/ScriptReference/Rigidbody.html)-komponent på samme GameObject (`[RequireComponent(typeof(Rigidbody))]`). Søk etter komponentnavnet for å legge den til, siden den ikke har en egen oppføring i **Add Component**.
+Komponenten krever en [Rigidbody](https://docs.unity3d.com/ScriptReference/Rigidbody.html)-komponent på samme GameObject, og Unity legger til en når du legger til CVR Movement Driver. Den har ingen oppføring under ChilloutVR i menyen Add Component, så søk etter Movement Driver i stedet. Inspector viser et varsel om at komponenten er eksperimentell. I verdener og på avatarer fjerner spillet komponenten når innholdet lastes inn.
 
 ## Felt [#fields]
 
 ### Oppsett [#setup]
 
 | Navn | Type | Standardverdi | Beskrivelse |
-|---|---|---|---|
-| `Legs` | `List<CVRLeg>` | tom | Bein som støtter opp Rigidbody-komponenten ved å påføre den en kraft i hvert fysikksteg. |
+|------|------|--------------|-------------|
+| `Legs` | `List<CVRLeg>` | tom | Bein som skyver Rigidbody-komponenten oppover for hvert fysikksteg. Se [CVR Leg](cvr-leg). |
 
 ### Fart [#speed]
 
 | Navn | Type | Standardverdi | Beskrivelse |
-|---|---|---|---|
-| `MaxForwardSpeed` | `float` | `10` | Høyeste fart framover, målt i m/s. |
-| `MaxBackwardSpeed` | `float` | `10` | Høyeste fart bakover, målt i m/s. |
-| `MaxSidewaysSpeed` | `float` | `10` | Høyeste fart langs den lokale X-aksen, målt i m/s. |
-| `timeToTopSpeed` | `float` | `2` | Tiden det tar å øke målfarten fra null til toppfart, målt i sekunder. |
-| `timeToZeroSpeed` | `float` | `1` | Tiden det tar før målfarten faller til null når inndata opphører, målt i sekunder. |
-| `steerForce` | `float` | `100` | Dreiemoment per enhet styreutslag, målt rundt den lokale oppaksen. |
+|------|------|--------------|-------------|
+| `MaxForwardSpeed` | `float` | `10` | Toppfart framover i m/s. |
+| `MaxBackwardSpeed` | `float` | `10` | Toppfart bakover i m/s. |
+| `MaxSidewaysSpeed` | `float` | `10` | Toppfart sideveis (lokal X-akse) i m/s. |
+| `timeToTopSpeed` | `float` | `2` | Antall sekunder det tar å øke målfarten fra null til maksimum. |
+| `timeToZeroSpeed` | `float` | `1` | Antall sekunder det tar før målfarten faller tilbake til null når inndata opphører. |
+| `steerForce` | `float` | `100` | Dreiemoment rundt den lokale oppaksen per enhet styreutslag. |
 
 ### Inndata [#input]
 
 | Navn | Type | Standardverdi | Beskrivelse |
-|---|---|---|---|
-| `inputAccelerate` | `float` | `0` | Fra `-1` til `1`. Positive verdier driver objektet framover, mens negative verdier driver det bakover. |
-| `inputSteering` | `float` | `0` | Styreutslag fra `-1` til `1` som brukes direkte som dreiemoment. |
-| `inputStrafe` | `float` | `0` | Inndata fra `-1` til `1` for sideveis bevegelse. |
-| `useDefaultCarControls` | `bool` | `false` | Henter inndata fra den lokale spilleren som sitter i setet (se nedenfor). |
+|------|------|--------------|-------------|
+| `inputAccelerate` | `float` | `0` | Fra `-1` til `1`. Positive verdier driver objektet framover, negative bakover. |
+| `inputSteering` | `float` | `0` | Fra `-1` til `1`. Brukes direkte som dreiemoment. |
+| `inputStrafe` | `float` | `0` | Fra `-1` til `1`. Sideveis bevegelse. |
+| `useDefaultCarControls` | `bool` | `false` | Henter inndata fra kontrollene til spilleren i setet (se nedenfor). |
 
-Inndataene kan komme fra en animasjon, en [CVR Interactable](cvr-interactable)-komponent eller et skript.
+Uten `useDefaultCarControls` må du styre inndataene med en animasjon av disse feltene. De er ikke tilgjengelige fra Unity Events eller skript.
 
 ## Styring fra førersetet [#seat-control]
 
-Et sete med låste kontroller registrerer seg som førersete hvis det ligger på samme GameObject som CVR Movement Driver eller på et underordnet objekt. Er det flere slike seter, blir det første førersete. Når `useDefaultCarControls` er på, henter komponenten inndata for hvert bilde så lenge den lokale spilleren sitter i førersetet.
+Legg til en [CVR Interactable](cvr-interactable) med handlingen Sit At Position, med Lock Controls på og med dette GameObject-et eller et av de underordnede objektene som Sitting Location. Setet blir da førersete for komponenten. Hvis flere slike seter finnes, brukes det første. Med `useDefaultCarControls` på henter komponenten inndata for hvert bilde så lenge spilleren sitter i førersetet.
 
 | Inndata | Kilde |
-|---|---|
-| `inputAccelerate` | Gassverdien fratrukket bremseverdien. |
-| `inputSteering` | Spillerens styreutslag. |
-| `inputStrafe` | X-aksen på spaken for blikkretning i VR. I skrivebordsmodus brukes `Q` mot venstre og `E` mot høyre. |
+|---------|-------|
+| `inputAccelerate` | Gass minus brems. |
+| `inputSteering` | Styreutslag. |
+| `inputStrafe` | X-aksen på spaken for synsretning i VR, eller `Q` (venstre) og `E` (høyre) i skrivebordsmodus. |
 
-## Fysikkberegning [#behaviour]
+Gass, brems og styring er de samme kjøretøyinndataene som [CVR Parameter Stream](cvr-parameter-stream) leser som Input Car Accelerate, Input Car Brake og Input Car Steering. Tabellen Input car på den siden viser tilhørende taster og knapper. Bare klienten til spilleren i setet leser inndataene. Den sittende spilleren styrer proppen, og alle andre mottar proppens posisjon gjennom den vanlige synkroniseringen av proppen.
 
-Komponenten utfører disse trinnene ved hver `FixedUpdate`.
+Komponenten skriver bare inndata mens spilleren sitter i førersetet. Når du reiser deg, beholder feltene verdiene fra det siste bildet i setet, og komponenten fortsetter å bruke dem. Hvis du forlater setet mens du fremdeles bruker gass, brems, styring eller sideveis bevegelse, fortsetter kroppen derfor å bevege seg eller rotere på klienten din. Slipp kontrollene før du trykker på menyknappen for å reise deg.
 
-1. Regn om Rigidbody-komponentens hastighet til lokale koordinater.
-2. Kall `ApplyForce` på hvert bein i `Legs` med Rigidbody-komponenten som argument.
-3. Juster målfarten i lengderetningen og sideveis hver for seg. Før den gradvis mot `input * max speed` i løpet av `timeToTopSpeed` eller tilbake mot null i løpet av `timeToZeroSpeed` hvis inndataverdien for den aktuelle retningen er `0`.
-4. Regn om forskjellen mellom målfart og gjeldende fart til en kraft med en PID-regulator, og multipliser resultatet med Rigidbody-komponentens masse. Hver akse har én regulator for akselerasjon og én for bremsing, med utverdier begrenset til `-10..10`.
-5. Påfør kraften i verdenskoordinater og et dreiemoment på `inputSteering * steerForce` rundt `transform.up`.
+## Kroppens bevegelse [#how-it-moves-the-body]
+
+For hvert fysikksteg utfører komponenten følgende.
+
+1. Hvert bein i `Legs` skyver kroppen oppover.
+2. For bevegelse framover og sideveis justeres hver sin målfart mot produktet av inndata og tilsvarende toppfart. Det tar `timeToTopSpeed` å gå fra null til toppfart. Når inndata er `0`, går målfarten tilbake til null i løpet av `timeToZeroSpeed`.
+3. En kraft skyver Rigidbody-komponenten mot målfarten. Kraften skaleres med kroppens masse, slik at akselerasjonen den gir, er høyst 10 m/s² langs hver akse uansett masse.
+4. Et dreiemoment lik `inputSteering` multiplisert med `steerForce` dreier kroppen rundt dens egen oppakse. Dreiemomentet skaleres ikke med massen, så en tyngre eller større kropp dreier langsommere med samme `steerForce`.
 
 ## Relaterte komponenter [#related]
 
 Se [CVR Leg](cvr-leg), [CVR Movement Parent](cvr-movement-parent), [CVR Nav Controller](cvr-nav-controller) og [CVR Wheel Hub Controller](cvr-wheel-hub-controller).
-
-## Kilde [#source]
-
-`ABI.CCK.Components.CVRMovementDriver` og `ABI_RC.Core.InteractionSystem.CVRSeat` i `Assembly-CSharp.dll`.

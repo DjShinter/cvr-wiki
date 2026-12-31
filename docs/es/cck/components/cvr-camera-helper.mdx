@@ -1,48 +1,43 @@
 ---
 title: "CVR Camera Helper"
-description: "Añade a una cámara la selección de shaders de reemplazo y el guardado de capturas de pantalla, con un límite de una por segundo."
+description: "Permite cambiar los shaders de reemplazo de una cámara y guardar capturas de pantalla, con un límite de una por segundo."
 source: "ABI.CCK.Components.CVRCameraHelper (Assembly-CSharp.dll)"
-sourceHash: "adae924607fc"
+sourceHash: "f364ebaf37e5"
 ---
 
-CVR Camera Helper permite renderizar con un shader de reemplazo y guardar en la galería capturas obtenidas de la textura de renderizado de la cámara. El componente está pensado para cámaras de mano, por lo que el guardado solo funciona mientras el jugador local sostiene el objeto agarrable al que está vinculada la cámara en la jerarquía.
+El CVR Camera Helper permite que una cámara renderice con un shader de reemplazo y guarde capturas de su textura de renderizado en la galería. Está pensado para cámaras de mano, ya que solo guarda capturas mientras el jugador local sostiene el objeto agarrable del que depende.
 
 <Badge text="Permitido en avatares, props y mundos" variant="success" />
 
-## Campos [#fields]
+## Campos
 
 | Campo | Tipo | Valor predeterminado | Descripción |
-|------------------------|----------------|---------|-------------|
-| `cam`                  | `Camera`       |         | Referencia obligatoria a la cámara que renderiza la imagen y de la que se toman las capturas. |
-| `setAsMirroringCamera` | `bool`         | `false` | Identifica la cámara como cámara de espejo, aunque la clase no lee el campo. |
-| `replacementShaders`   | `List<Shader>` | vacía   | Lista de shaders de reemplazo que se pueden seleccionar con `selectedShader`. |
-| `selectedShader`       | `int`          | `-1`    | Índice del shader en `replacementShaders`. El valor `-1` restablece los shaders propios de la cámara. |
+|---|---|---|---|
+| `cam` | `Camera` | | Cámara que se usa para renderizar y tomar capturas de pantalla. Obligatoria. |
+| `setAsMirroringCamera` | `bool` | `false` | Aparece en el Inspector como Mirroring Camera, pero carece de efecto en la versión actual del juego. La ayuda emergente del CCK indica que la función aún no está implementada. |
+| `replacementShaders` | `List<Shader>` | vacía | Shaders de reemplazo que se pueden seleccionar mediante `selectedShader`. |
+| `selectedShader` | `int` | `-1` | Índice en `replacementShaders`. Con `-1`, la cámara vuelve a sus propios shaders. |
 
-## Métodos [#methods]
+## Métodos
 
 | Método | Descripción |
-|-------------------------------------------|-------------|
-| `TakeScreenshot()`                        | Guarda `cam.targetTexture` mediante `CVRPlatformGalleryHelper.TakePicture` y muestra «Taking screenshot» en el HUD. Se puede llamar al método desde scripts (`AvailableToScripting`, en el cliente y con alcance propio). |
-| `AnimEventTakeScreenshot(AnimationEvent)` | Recibe la llamada del evento de animación y solo se ejecuta si `AnimationEventsHelper.CanExecute` lo permite. |
+|---|---|
+| `TakeScreenshot()` | Guarda lo que renderiza la cámara como una imagen, del mismo modo que la cámara del juego, y muestra el mensaje «Taking screenshot» en el HUD. |
 
-## Comportamiento [#behaviour]
+## Comportamiento
 
-Para que `TakeScreenshot()` guarde una captura, deben cumplirse las tres condiciones siguientes.
+Se puede llamar a `TakeScreenshot()` desde eventos de Unity, desde un evento de animación con el nombre de función `TakeScreenshot` en un clip que reproduce un Animator del mismo GameObject y, en la versión con soporte para scripts, desde un script de Lua del mismo contenido. Solo se guarda una imagen si se ha asignado `cam` y tiene una `targetTexture`, ha pasado al menos un segundo desde la última captura y el jugador local sostiene un [CVR Pickup Object](cvr-pickup-object) situado en el mismo GameObject o en uno de sus antecesores (el CVR Camera Helper lo busca una sola vez, al iniciarse).
 
-1. La cámara `cam` está asignada y tiene una `targetTexture`.
-2. Ha transcurrido al menos un segundo desde la última captura. El tiempo de espera se mide con un temporizador que avanza en `Update` y se reinicia con cada captura.
-3. El jugador local sostiene el `CVRPickupObject`, que está en el mismo GameObject que el componente o en un objeto padre. El componente busca el objeto agarrable una sola vez, en `Start`.
+El CVR Pickup Object no está permitido en avatares, por lo que el CVR Camera Helper nunca guarda capturas desde un avatar, aunque los shaders de reemplazo sí funcionan.
 
-En cada `Update`, si el índice es válido, el componente aplica `replacementShaders[selectedShader]` mediante `SetReplacementShader`. Para restablecer los shaders de la cámara, llama a `ResetReplacementShader` cuando `selectedShader` vale `-1`.
+En cada fotograma, la cámara renderiza con `replacementShaders[selectedShader]` como shader de reemplazo si el índice es válido, o con sus propios shaders si `selectedShader` es `-1`. Se puede animar `selectedShader` para alternar entre efectos visuales, como visión nocturna o térmica.
 
-El juego implementa el comportamiento descrito. La versión del CCK se limita a declarar los campos y una implementación vacía de `TakeScreenshot()`.
+La imagen se guarda como PNG en la carpeta de imágenes del jugador, dentro de ChilloutVR, en una carpeta correspondiente al año y al mes, con un nombre como `ChilloutVR-2026-12-24_18-30-00.png`. El registro del juego muestra `Saved picture` seguido de la ruta completa. Si los ajustes de captura del jugador lo permiten, como ocurre de forma predeterminada, también se guarda una copia en sus capturas de Steam.
 
-Al igual que con las demás cámaras que renderizan en una textura, el juego evita que la cámara del componente quede deshabilitada al cambiar el estado de activación de su GameObject. El mecanismo se describe en [Filtrado de contenido](/cck/content-filtering#cameras-that-render-to-a-texture).
+Este comportamiento solo está disponible en el juego, por lo que las pruebas deben hacerse allí. Si falla el guardado, el registro del juego muestra `Picture capture failed:` seguido del motivo.
 
-## Componentes relacionados [#related]
+Como en todas las cámaras que renderizan en una textura, el juego evita que la cámara del CVR Camera Helper quede deshabilitada al activar o desactivar su GameObject. Véase [Filtrado de contenido](/cck/content-filtering#cameras-that-render-to-a-texture).
 
-[CVR Mirror](cvr-mirror), [CVR Skybox Manipulator](cvr-skybox-manipulator) y [CVR Pickup Object](cvr-pickup-object).
+## Componentes relacionados
 
-## Código fuente [#source]
-
-`ABI.CCK.Components.CVRCameraHelper` en `Assembly-CSharp.dll`.
+Véanse [CVR Mirror](cvr-mirror), [CVR Skybox Manipulator](cvr-skybox-manipulator) y [CVR Pickup Object](cvr-pickup-object).

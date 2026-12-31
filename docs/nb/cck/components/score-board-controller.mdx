@@ -1,36 +1,38 @@
 ---
 title: "Score Board Controller"
-description: "Viser verdier fra Game Instance Controller i tekstfelt av typen Text i Unity, blant annet tidsur, kampstatus, lagpoeng og spillerlister."
+description: "Viser tilstanden i Game Instance Controller (tidsur, status, lagpoeng og spillerlister) i tekstfelt av typen Text i Unitys brukergrensesnitt."
 tags: [cck, components, gameplay, ui, world]
 source: "ABI.CCK.Components.ScoreBoardController (Assembly-CSharp.dll)"
-sourceHash: "96ee2794f355"
+sourceHash: "15de542d659e"
 ---
 
-Score Board Controller knytter tekstfelt av den eldre typen `Text` til en [Game Instance Controller](game-instance-controller), slik at spillet kan vise rundetid, kampstatus, lagpoeng og spillerlister i brukergrensesnittet.
+En Score Board Controller kobler tekstfelt av den eldre typen `Text` i brukergrensesnittet til en [Game Instance Controller](game-instance-controller). Spillet fyller deretter ut rundetid, kampstatus, lagpoeng og spillerlister i disse tekstfeltene.
 
 <Badge text="Tillatt i verdener" variant="success" />
 
-## Felt [#fields]
+Komponenten fungerer bare i verdener. Spillet fjerner den fra propper og avatarer ved innlasting.
+
+## Felt
 
 | Navn | Type | Beskrivelse |
 | --- | --- | --- |
-| `gameInstanceController` | `GameInstanceController` | Game Instance Controller som leverer data til poengtavlen. |
-| `roundTimers` | `List<Text>` | Tekstfelt for rundetiden i formatet `mm:ss`. |
-| `roundStatus` | `List<Text>` | Tekstfelt for kampens statustekst. |
-| `teamElements` | `List<ScoreBoardDisplayElementsTeam>` | Én oppføring for hvert lag, i den rekkefølgen lagene står i kontrollerens `teams`-liste. |
+| `gameInstanceController` | `GameInstanceController` | Kontrolleren som styrer poengtavlen. |
+| `roundTimers` | `List<Text>` | Tekstfelt som viser rundetid i formatet `mm:ss`. |
+| `roundStatus` | `List<Text>` | Tekstfelt som viser kampens statustekst. |
+| `teamElements` | `List<ScoreBoardDisplayElementsTeam>` | Én oppføring per lag, i samme rekkefølge som i kontrollerens `teams`-liste. |
 
-En oppføring av typen `ScoreBoardDisplayElementsTeam` inneholder feltene for spillerliste og poengsum.
+Hver oppføring av typen `ScoreBoardDisplayElementsTeam` inneholder følgende felt.
 
 | Navn | Type | Beskrivelse |
 | --- | --- | --- |
-| `playerLists` | `List<Text>` | Lagets spillerliste har ett navn per linje, med `[R] ` foran navnet til spillere som er klare, og `[_] ` foran resten. |
-| `teamScore` | `List<Text>` | Poengsummen laget har nå. |
+| `playerLists` | `List<Text>` | Lagets spillerliste med ett navn per linje og prefikset `[R] ` for spillere som er klare, eller `[_] ` for dem som ikke er klare. |
+| `teamScore` | `List<Text>` | Lagets gjeldende poengsum. |
 
-## Virkemåte [#behaviour]
+## Virkemåte
 
-Poengtavlen oppdaterer ingen felt selv. Ved `Start` registrerer den seg i kontrollerens `ScoreBoardControllers`-liste. Deretter oppdaterer kontrolleren tekstfeltene hver gang laglisten, poengsummene eller kampstatusen endres.
+Poengtavlen har ingen egen logikk. Etter oppstart oppdaterer Game Instance Controller tekstfeltene hver gang laglisten, poengsummene eller kampstatusen endres. Én kontroller kan styre flere poengtavler.
 
-Kontrolleren henter statusteksten fra `GameInstanceController.GameStates`.
+Statusfeltene viser kampstatusen fra kontrolleren:
 
 | Tilstand | Tekst |
 | --- | --- |
@@ -40,9 +42,9 @@ Kontrolleren henter statusteksten fra `GameInstanceController.GameStates`.
 | `10` | `game in progress` |
 
 :::note
-Feltene tar bare imot Unitys eldre tekstkomponent `UnityEngine.UI.Text`. Du kan derfor ikke tilordne TextMeshPro-felt.
+Feltene krever den eldre tekstkomponenten `UnityEngine.UI.Text`. Det er derfor ikke mulig å tilordne tekstfelt av typen TextMeshPro.
 :::
 
-## Relaterte komponenter [#related]
+## Relaterte komponenter
 
-Resten av kampoppsettet er beskrevet under [Combat System](combat-system) og [Control Point](control-point). Typene `ABI.CCK.Components.ScoreBoardController`, `ABI.CCK.Components.ScoreBoardDisplayElementsTeam` og `ABI.CCK.Components.GameInstanceController` ligger i `Assembly-CSharp.dll`.
+Resten av kampoppsettet er beskrevet på sidene om [Combat System](combat-system) og [Control Point](control-point).

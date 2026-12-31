@@ -1,15 +1,19 @@
 ---
 title: "Persistência de dados"
-description: "Exemplo de armazenamento de configurações e progresso dos jogadores com a variável global Storage, usando números de versão para identificar dados salvos em formatos anteriores."
+description: "Armazenamento de configurações e do progresso dos jogadores com a variável global Storage, usando números de versão para identificar arquivos de salvamento antigos."
 tags: [lua, example, persistence]
-sourceHash: "7076a132992c"
+sourceHash: "d7ad74bd9d82"
 ---
 
-Este exemplo reúne as operações de salvamento e carregamento de dados de um script de mundo para um RPG fictício. As configurações ficam em `Storage.Public`, e o progresso dos jogadores fica em `Storage.Private`. Cada compartimento registra um número de versão, que o script usa para reconhecer dados salvos em formatos anteriores. O exemplo deixa de fora a lógica do RPG, e a [referência da API de armazenamento](../api/storage) documenta todos os membros de `Storage`.
+Este exemplo mostra a parte de um script de mundo responsável por salvar e carregar dados em um RPG fictício. As configurações ficam em `Storage.Public` e o progresso dos jogadores, em `Storage.Private`. Cada compartimento contém um número de versão que permite ao script identificar um salvamento antigo. A lógica do RPG fica fora do exemplo. Todos os membros de `Storage` estão documentados na [referência da API de armazenamento](../api/storage).
 
-Como os dados ficam no computador do usuário, ele pode excluir ou editar os arquivos.
+Os dados ficam no computador de cada jogador, separados por jogador e por mundo. Assim, cada jogador tem o próprio arquivo de salvamento e pode excluí-lo ou editá-lo.
 
-## Salvamento e carregamento de dados [#saving-and-loading]
+## Configuração
+
+Adicione um `CVR Lua ClientBehaviour` a qualquer GameObject do mundo, crie um CVR Lua Script com o código abaixo e arraste o script para Script Asset. O script não precisa de entradas em Bound Objects.
+
+## Salvamento e carregamento de dados
 
 ```lua
 -- A world script. Persistence also works on avatars and props, but only the
@@ -84,9 +88,21 @@ function Start()
 end
 ```
 
-## Leitura do compartimento público de outro recurso [#reading-another-assets-public-bin]
+## Funcionamento
 
-O script também pode ler o compartimento público de outro conteúdo, sem permissão para gravar nele. A seção [Compartimento público de somente leitura](../api/storage#read-only-public-bin) descreve esse acesso.
+O script nunca chama uma função de salvamento, pois ela não existe. As funções `Set*` alteram o compartimento em memória e o próprio jogo grava no disco os compartimentos alterados, no máximo uma vez a cada 30 segundos e também quando o mundo é descarregado. Como `SetTable` armazena uma cópia de `PLAYERS`, chame `SaveGame()` novamente após alterar a tabela.
+
+A ausência da chave `version` indica que ainda não há dados salvos, pois um compartimento sem arquivo fica vazio. Ao alterar o formato dos dados armazenados, aumente o valor de `LATEST_PRIVATE_VERSION` e inclua uma etapa de atualização dos salvamentos antigos para evitar que o script tente lê-los como se já estivessem no formato novo.
+
+`SetTable` descarta os valores que não consegue armazenar, como funções e userdata. Por isso, mantenha em `PLAYERS` apenas números, strings, booleanos e tabelas.
+
+## Teste
+
+Entre no mundo e consulte o console Lua no menu principal, que mostra o caminho e o tamanho dos dois compartimentos. O arquivo de salvamento é criado na primeira visita. Saia do mundo para que o jogo grave os dados e entre novamente. Dessa vez, o script encontra a versão e carrega `PLAYERS` sem recriar a tabela. Abra `public.json` no caminho indicado para ver as configurações em texto simples. Para repetir o teste da primeira visita, feche o jogo e exclua a pasta do mundo nesse local.
+
+## Leitura do compartimento público de outro recurso
+
+Também é possível ler o compartimento público de outro conteúdo, mas sem permissão para gravar nele. Os detalhes estão na seção [Compartimento público de somente leitura](../api/storage#read-only-public-bin).
 
 ```lua
 CVR = require("CVR")

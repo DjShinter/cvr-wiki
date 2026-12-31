@@ -1,49 +1,45 @@
 ---
 title: "CVR Blitter"
-description: "Copie une texture à chaque image avec Graphics.Blit et un matériau. La cible peut être effacée au préalable et le mode à cibles multiples permet d’écrire dans plusieurs textures de rendu à la fois."
+description: "Copie une texture avec Graphics.Blit et un matériau à chaque image, avec effacement facultatif et écriture simultanée dans plusieurs textures de rendu."
 source: "CVRBlitter (Assembly-CSharp.dll)"
-sourceHash: "e3191202d1f8"
+sourceHash: "04f68c70bb96"
 ---
 
-À chaque image, juste avant le rendu de la caméra principale, le composant CVR Blitter copie la texture `originTexture` en lui appliquant le matériau `blitMaterial`. Le composant peut effacer la cible avant la copie ou écrire dans plusieurs textures de rendu en une seule passe.
+Le composant CVR Blitter copie `originTexture` en lui appliquant le matériau `blitMaterial` une fois par image, juste avant le rendu de la caméra principale. Il peut effacer la cible au préalable ou écrire dans plusieurs textures de rendu en une seule passe.
 
 <Badge text="Autorisé pour les avatars, les props et les mondes" variant="success" />
 
-Comme `CVRBlitter` hérite de `CVRRenderComponent`, son exécution peut être confiée à un composant [CVR Blitter Controller](cvr-blitter-controller) ou [CVR Render Controller](cvr-render-controller).
+Un composant [CVR Blitter Controller](cvr-blitter-controller) ou [CVR Render Controller](cvr-render-controller) peut l’exécuter dans un ordre défini par rapport aux autres composants CVR Blitter. Chaque exemplaire d’un avatar ou d’un prop chargé dispose de ses propres instances du matériau de copie et des textures de rendu. Deux joueurs qui portent le même avatar, ou deux exemplaires d’un prop, écrivent ainsi dans des textures distinctes.
 
-## Champs [#fields]
+## Champs
 
-| Nom                    | Type              | Description |
-|------------------------|-------------------|-------------|
-| `originTexture`        | `RenderTexture`   | Texture source. Obligatoire. |
-| `destinationTexture`   | `RenderTexture`   | Sortie en mode à cible unique. |
-| `blitMaterial`         | `Material`        | Matériau utilisé pour la copie. Obligatoire. |
-| `clearEveryFrame`      | `bool`            | Efface `destinationTexture` en la rendant transparente avant chaque copie (en mode à cible unique). |
-| `destinationTextures`  | `RenderTexture[]` | Sorties en mode à cibles multiples. `Start` retire les entrées vides. |
-| `_MultiTargetBlitMode` | `bool`            | Active la passe GL à cibles multiples. |
+| Nom | Type | Description |
+|---|---|---|
+| `originTexture` | `RenderTexture` | Texture source. Obligatoire. |
+| `destinationTexture` | `RenderTexture` | Texture de sortie en mode à cible unique. |
+| `blitMaterial` | `Material` | Matériau utilisé pour la copie. Obligatoire. |
+| `clearEveryFrame` | `bool` | Rend `destinationTexture` entièrement transparente avant chaque copie (en mode à cible unique). |
+| `destinationTextures` | `RenderTexture[]` | Textures de sortie en mode à cibles multiples. Les entrées vides sont retirées au démarrage du composant. |
+| `_MultiTargetBlitMode` | `bool` | Active la passe GL à cibles multiples. |
 
-## Comportement [#behaviour]
+## Comportement
 
-L’appel à `Execute` est sans effet si le composant est désactivé ou si son GameObject est inactif. Il en va de même lorsque `originTexture` ou `blitMaterial` n’est pas renseigné.
+La copie est suspendue si le composant est désactivé, si son GameObject est inactif ou si `originTexture` ou `blitMaterial` n’est pas renseigné.
 
-### Mode à cible unique (par défaut) [#single-target-mode-default]
+### Mode à cible unique (par défaut)
 
-Si `destinationTexture` n’est pas renseigné, le composant écrit dans la cible de rendu active en appelant `Graphics.Blit(originTexture, blitMaterial)`. Si une destination est définie, il copie `originTexture` dans `destinationTexture` en appliquant `blitMaterial`. Lorsque la source et la destination désignent la même texture, le composant effectue la copie dans une texture temporaire avant de transférer le résultat dans la texture de destination.
+Si `destinationTexture` n’est pas renseigné, le composant appelle `Graphics.Blit(originTexture, blitMaterial)`, qui écrit dans la cible de rendu active. Sinon, il copie `originTexture` dans `destinationTexture` en appliquant `blitMaterial`. Lorsque la source et la destination désignent la même texture, il effectue la copie dans une texture temporaire, puis retransfère le résultat.
 
-### Mode à cibles multiples [#multi-target-mode]
+### Mode à cibles multiples
 
-Lorsque `_MultiTargetBlitMode` est activé, le composant lie simultanément les tampons de couleur des textures de `destinationTextures` et utilise le tampon de profondeur de `destinationTextures[0]` pour dessiner un quadrilatère plein écran avec la passe 0 de `blitMaterial`. Pendant cette passe, la propriété `_MainTex` du matériau désigne `originTexture`, puis reprend sa valeur précédente.
+Activez `_MultiTargetBlitMode` pour remplir plusieurs textures de rendu en une seule passe. À chaque image, le jeu dessine un quadrilatère plein écran avec la première passe de `blitMaterial` dans toutes les textures de `destinationTextures` à la fois, en utilisant le tampon de profondeur de la première texture. Écrivez le shader de fragment de façon à renvoyer une couleur par texture. La sortie `SV_Target0` correspond à la première entrée, `SV_Target1` à la deuxième, et ainsi de suite. Dans ce mode, le jeu ignore `clearEveryFrame` et `destinationTexture`, mais `originTexture` doit tout de même être renseigné pour que le rendu ait lieu. Assignez directement la texture à lire à la propriété `_MainTex` du matériau. Le jeu ne lui affecte pas automatiquement `originTexture`.
 
-## Ordre d’exécution [#execution-order]
+## Ordre d’exécution
 
-En fonctionnement autonome, le composant s’exécute lors de l’événement `Camera.onPreRender` de `Camera.main`. S’il figure dans la liste d’un composant [CVR Blitter Controller](cvr-blitter-controller), le contrôleur appelle `SetupBlitterForExternalControl()` et prend le relais en exécutant les composants dans l’ordre de la liste.
+En fonctionnement autonome, le composant s’exécute une fois par image, juste avant le rendu de la caméra principale. Dès qu’il figure dans la liste d’un composant [CVR Blitter Controller](cvr-blitter-controller), le contrôleur prend le relais et l’exécute selon l’ordre de la liste.
 
-Le jeu retire ce composant si les réglages du joueur qui affiche le contenu en bloquent les caméras (règle `Removable.Cameras` du filtre de contenu).
+Lorsque le filtre de contenu d’un joueur bloque les caméras d’un avatar ou d’un prop, le jeu retire ce composant pour ce joueur.
 
-## Composants associés [#related]
+## Composants associés
 
 Consultez aussi [CVR Blitter Controller](cvr-blitter-controller), [CVR Render Controller](cvr-render-controller), [CVR Custom Render Texture Updater](cvr-custom-render-texture-updater) et [CVR Global Shader Updater](cvr-global-shader-updater).
-
-## Source [#source]
-
-`CVRBlitter` et `ABI.CCK.Components.CVRRenderComponent` dans `Assembly-CSharp.dll`.

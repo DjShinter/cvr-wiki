@@ -3,24 +3,24 @@ title: "05: Notesblok med fillager"
 description: En notesblok til verdener, som gemmer tekst på disken med FileStorage, anmoder om verdenstilladelser og modtager tekst via hændelser fra brugerfladen.
 tags: [wasm, examples, storage]
 source: docs/examples/05_Notepad.cs
-sourceHash: "789074d8c654"
+sourceHash: "0defd506ec88"
 ---
 
-Notesblokken er forbeholdt verdener og gemmer tekst på disken, så den er tilgængelig mellem sessioner. Når teksten ændres i et `TMP_InputField`, når `onValueChanged(string)` frem til `OnTextChanged(string)` gennem et omlagt kald til en fast hændelseslytter. Knapperne Save, Load og Clear gemmer teksten i en fil via `FileStorage`, læser den tilbage i inputfeltet eller rydder feltet. Første gang scriptet kører, anmoder det om `FileStorageApiAllowed` med en kvote på 64 KB. Hvis brugeren afslår, viser scriptet en statusbesked og fortsætter.
+Notesblokken gemmer tekst på spillerens computer mellem besøg i verdenen. Spilleren skriver i et `TMP_InputField`, og knapperne Save, Load og Clear gemmer teksten i en fil med `FileStorage`, læser den tilbage og sletter den. Ved første indlæsning anmoder scriptet spilleren om adgang til fillageret med en kvote på 64 KB. Hvis spilleren afslår, fortsætter scriptet med at fungere og viser en statusbesked. Fillager er kun tilgængeligt i verdener.
 
-## Sceneopsætning (verdenskontekst) [#scene-setup-world-context]
+## Sceneopsætning
 
-1. Placér et `Canvas` i World Space.
-2. Opret et underobjekt med et `TMP_InputField` til tekstindtastning, og slå eventuelt indtastning på flere linjer til.
-3. Tilføj eventuelt et underobjekt med en `TextMeshProUGUI`, så den indlæste tekst også vises separat.
-4. Opret et underobjekt med en `TextMeshProUGUI` til statusbeskederne.
-5. Opret tre underobjekter med en `Button` på hvert. Giv dem navnene `SaveBtn`, `LoadBtn` og `ClearBtn`.
-6. Opret et GameObject med scriptet `Notepad`, og tilknyt `Input Field` til `TMP_InputField`. Tilknyt `Display Label` til TMP-tekstfeltet for den indlæste tekst, hvis der er et, og lad ellers feltet stå tomt. Tilknyt `Status Label` til TMP-tekstfeltet for statusbeskeder. `File Name` har standardværdien `"notepad.txt"`.
-7. Tilføj et kald i listen `On Value Changed (String)` på `TMP_InputField`, og angiv `Notepad` som mål. Vælg den dynamiske variant af `OnTextChanged`, så inputfeltet sender den aktuelle tekst ved hvert tastetryk.
-8. Tilknyt de tre knappers `Button.OnClick ()` til henholdsvis `OnSaveClicked`, `OnLoadClicked` og `OnClearClicked`.
-9. Placér en `CCKWasmProjectDescriptor` på verdenens rodobjekt.
+1. Opret et `Canvas` i World Space i verdenen.
+2. Tilføj et underobjekt med et `TMP_InputField` til tekstindtastning. Indtastning på flere linjer er valgfri.
+3. Tilføj et underobjekt med en `TextMeshProUGUI` til statusbeskeder og eventuelt endnu et, der viser den indlæste tekst.
+4. Tilføj tre underobjekter med en `Button` på hvert: `SaveBtn`, `LoadBtn` og `ClearBtn`.
+5. Opret et GameObject med komponenten `Notepad`. Tilknyt inputfeltet i `Input Field`, statusfeltet i `Status Label` og tekstfeltet til visning af den indlæste tekst i `Display Label` (eller lad det sidste felt stå tomt). Standardværdien for `File Name` er `notepad.txt`.
+6. Tilføj et kald i inputfeltets liste On Value Changed (String) med `Notepad` som mål, og vælg `OnTextChanged` i den dynamiske sektion øverst, så feltet sender den aktuelle tekst ved hvert tastetryk.
+7. Vælg `OnSaveClicked`, `OnLoadClicked` eller `OnClearClicked` i hver knaps liste On Click ().
 
-## Kode [#code]
+## Kode
+
+Dette script er til verdener.
 
 ```csharp
 using System;
@@ -168,45 +168,59 @@ public partial class Notepad : WasmBehaviour
 }
 ```
 
-Kildekoden ligger i `examples/05_Notepad.cs`.
+Scriptet kan også hentes som [/assets/examples/05_Notepad.cs](/assets/examples/05_Notepad.cs).
 
-Bindingerne til TMPro omfatter `TMP_InputField` og dets medlemmer `text` og `SetTextWithoutNotify`. Når scriptet indlæser eller rydder teksten, bruger det `SetTextWithoutNotify`, så ændringen i feltet ikke udløser `onValueChanged` og dermed et nyt kald til `OnTextChanged`. Begge måder at skrive til feltet på kræver, at feltet ligger i dit eget indhold (adgangsområdet `Self`).
+Scripts kan bruge `TMP_InputField`, herunder `text` og `SetTextWithoutNotify`. Scriptet bruger `SetTextWithoutNotify`, når det indlæser eller rydder teksten, så skrivningen til feltet ikke udløser On Value Changed og dermed et nyt kald til `OnTextChanged`. Som ved enhver skrivning skal inputfeltet være en del af din egen verden.
 
-## Forløb for anmodning om tilladelser [#permission-flow]
+## Anmodningen i spillet
 
-1. Ved første kørsel kalder `Start` metoden `WorldPermissions.Request(...)`, så siden med tilladelser åbner, og brugeren kan godkende anmodningen, justere kvoten eller afslå. Anmodningen omfatter `FileStorageReadRawFiles`, fordi det aktuelle klientbuild ellers kaster en undtagelse, første gang scriptet gemmer en ny fil (se [Fillager](../file-storage.md#differences-in-the-current-game-build)). En `try`/`catch` fanger undtagelsen fra gemmekaldet, så scriptet kan vise fejlen i statuslinjen.
-2. Når værten udløser spilhændelsen `OnWorldPermissionsChanged`, læser scriptet `WorldPermissions.CurrentPermissions.FileStorageApiAllowed` igen og opdaterer statuslinjen. Da opslaget bruger metodens navn, behøver metoden ingen attribut.
-3. Før scriptet kører i en senere session, indlæser spillet de gemte tilladelser fra `WasmPermissions.json`, så `FileStorageApiAllowed` allerede er sand, når scriptet starter. `permissionsRequested` forhindrer kun, at anmodningen vises igen i samme session.
+`WorldPermissions.Request(...)` i `Start` åbner Quick Menu med beskeden "World Requesting Permissions", hvor spilleren kan vælge at gennemgå tilladelserne med Review eller afvise anmodningen med Ignore. Review åbner siden Configure World Permissions, hvor de ønskede indstillinger allerede er valgt: File Storage, Read User Files og en skyder for lagerkvoten med teksten "File Storage Limit: 64 KB". Spilleren kan ændre hver af indstillingerne og trykker derefter på Apply.
 
-Brugeren kan til enhver tid ændre tilladelserne i CVR's brugerflade, og ved hver ændring modtager scriptet `OnWorldPermissionsChanged` igen. [Verdenstilladelser](../world-permissions.md) viser, hvordan anmodningen ser ud for brugeren.
+Spillet viser højst anmodningen én gang pr. indlæsning af verdenen, og kun hvis de tilladelser, du anmoder om, afviger fra spillerens tidligere gemte valg for verdenen. Alle felter tæller med, også lagerkvoten. Hvis spilleren har ændret skyderen til en anden værdi, regnes den næste anmodning som forskellig, når spilleren kommer ind i verdenen igen, og spillet viser anmodningen på ny.
 
-## Filstruktur på disken [#file-layout-on-disk]
+## Forløb for anmodning om tilladelser
 
-```text
-%LOCALAPPDATA%/ChilloutVR/WorldData/{worldId}/
-├── WasmPermissions.json
-└── LocalStorage/
-    ├── index.wasmdata
-    └── {hash-of-"notepad.txt"}.wasmdata
-```
+1. Når verdenen indlæses, læser spillet spillerens gemte valg for verdenen og kører din `OnWorldPermissionsChanged` med dem. Spillet finder metoden ved navn, så den behøver ingen attribut. Ved første besøg er der endnu ingen tilladelser.
+2. `Start` sender anmodningen. Den omfatter `FileStorageReadRawFiles`, fordi det aktuelle klientbuild ellers kaster en undtagelse, første gang scriptet gemmer en ny fil (se [Fillager](../file-storage.md#differences-in-the-current-game-build)). En `try`/`catch` omkring gemmekaldet sørger for, at fejlen vises i statuslinjen.
+3. Når spilleren trykker på Apply, gemmer spillet valgene, og `OnWorldPermissionsChanged` kører igen. Scriptet læser `WorldPermissions.CurrentPermissions.FileStorageApiAllowed` på ny og indlæser noten.
+4. Ved senere besøg får scriptet de gemte valg på samme måde, så noten indlæses uden en anmodning. `permissionsRequested` forhindrer kun, at scriptet anmoder to gange i samme session.
 
-Hver datafil har filhovedet `[1 byte filename length][N bytes UTF-8 filename][128 bytes random XOR key]`, efterfulgt af indholdet i XOR-krypteret form. Dataene skrives først til en `.part.wasmdata`-fil, som erstatter den gamle fil, når alle data er skrevet. [Fillager](../file-storage.md) beskriver hele API'et og filformatet.
+Spilleren kan senere åbne verdenens tilladelsesside igen fra spillets menu. Scriptet modtager `OnWorldPermissionsChanged` igen, når spilleren anvender en ændring. [Verdenstilladelser](../world-permissions.md) gennemgår anmodningen i detaljer.
 
-## Tilladelsesmodel [#permission-model]
+## Manglende tilladelse
 
-`FileStorage.*`, `WorldPermissions.Request` og `WorldSettings.*` har kun bindinger i verdenslinkeren. I moduler til props og avatarer udfylder værten importerne med tomme stubbe, så kaldene blot returnerer standardværdier uden anden virkning. I verdener kontrollerer hvert kald til `FileStorage` også `FileStorageApiAllowed` og kvoten. Scriptet behandler teksten og kalder `Encoding.UTF8.GetBytes` og `GetString` direkte i gæstens C#-kode uden at bruge bindinger.
+Alle kald til `FileStorage` undtagen `GetTotalCapacity()` kaster en undtagelse, mens File Storage er slået fra. Fejlmeddelelsen er `File Storage API is currently not permitted.` efterfulgt af `You must request permissions from the user and the user must accept.` på næste linje. Derfor kontrollerer Save og Load først `WorldPermissions.CurrentPermissions.FileStorageApiAllowed`, og hver hændelsesmetode omslutter filkaldene med `try`/`catch` (Clear bruger kun catch-delen). Hvis spilleren afslår eller senere slår tilladelsen fra, fungerer brugerfladen stadig, og Save, Load og Clear viser i statuslinjen, hvad der gik galt.
 
-## Hvordan fungerer notesblokken uden adgang til fillageret? [#when-permission-is-denied]
+Andre mulige fejl vedrører kvoten (en skrivning, der ville overskride grænsen, kaster en undtagelse med teksten `The directory size limit was reach...`), grænsen på 1000 filer og filnavne. Tegn, der ikke er tilladt i filnavne, fjernes, navnene afkortes til omkring 100 tegn, og navne, der ender på `.wasmdata`, afvises. I det aktuelle klientbuild kaster `ReadFile` en undtagelse, hvis filen ikke findes, så scriptet kontrollerer først `FileExists`.
 
-Hver hændelsesmetode kontrollerer `WorldPermissions.CurrentPermissions.FileStorageApiAllowed` igen, før den bruger fil-API'et, og foretager selve kaldet i en `try`/`catch`. Brugerfladen fungerer stadig, hvis brugeren afslår eller senere tilbagekalder tilladelsen. Hvis brugeren forsøger at gemme, indlæse eller rydde teksten, forklarer statuslinjen, hvad der gik galt.
+## Notens placering
 
-## Udvidelser [#extending-it]
+Spillet gemmer hver verdens data under `%LOCALAPPDATA%\ChilloutVR\WorldData\` i en mappe med verdens-id'et som navn. De filer, dit script skriver, gemmes krypteret i undermappen `LocalStorage`, og spillerens valg af tilladelser gemmes i filen `WasmPermissions.json` ved siden af. Knappen Open Storage Folder på tilladelsessiden åbner mappen `LocalStorage`.
+
+Build & Test giver verdenen sit eget id, som er forskelligt fra den uploadede verdens id. En Build & Test-session har derfor sin egen mappe, sin egen gemte note og sine egne gemte valg. Den uploadede verden viser anmodningen igen. Tilladelsessiden (tryk på Review i anmodningen) viser verdens-id'et under titlen, og knappen Open Storage Folder åbner den pågældende verdens mappe `LocalStorage`.
+
+Hvis du vil starte forfra under afprøvningen, så slet `WasmPermissions.json` for at få anmodningen igen, eller slet hele mappen for også at fjerne den gemte note.
+
+## Anvendelsesområder
+
+`FileStorage`, `WorldPermissions` og `OnWorldPermissionsChanged` er beregnet til verdener. I en prop kompilerer kaldene, men har ingen virkning. `WorldPermissions.CurrentPermissions.FileStorageApiAllowed` forbliver `false`, så dette script bliver ved med at vise "Waiting for storage permission...". På en avatar kaster selv skrivningen til statusfeltet en undtagelse i det aktuelle klientbuild, så der vises slet intet. Den lokale spillers egen kopi af avataren modtager ganske vist verdens `OnWorldPermissionsChanged`, men dens kald til `FileStorage` har stadig ingen virkning ([Verdenstilladelser](../world-permissions.md#props-and-avatars)). Tekstbehandlingen og `Encoding.UTF8` fungerer i alle indholdstyper.
+
+`FileStorage` er adskilt for hver spiller og hver verden. Hver spiller har sin egen `notepad.txt` på sin egen computer, som ingen andre kan læse.
+
+## Afprøvning
+
+1. Brug Build & Test i CCK's buildpanel. Når anmodningen om tilladelser vises ved indlæsning af verdenen, så tryk på Review, kontrollér, at File Storage og Read User Files er slået til, og tryk på Apply. Statuslinjen viser "No saved note." (scriptet viser først "Permission granted.", men indlæsningen erstatter teksten i samme billede).
+2. Skriv noget, og tryk på Save. Statuslinjen viser antallet af gemte byte.
+3. Gå ind i verdenen igen, og tryk på Load (eller vent blot, da scriptet indlæser noten ved start). Teksten kommer tilbage.
+4. Slet `WasmPermissions.json` som beskrevet ovenfor, gå ind i verdenen igen, og tryk denne gang på Ignore. Save, Load og Clear viser nu, at tilladelsen mangler, så fejlen ikke går ubemærket hen.
+
+## Udvidelser
 
 | Udvidelse | Fremgangsmåde |
 | --- | --- |
-| Flere noter | Tilføj en `public` metode med `[ExternallyVisible]` og signaturen `void SetFileName(string)`, og lad en `TMP_Dropdown` kalde den. |
-| Automatisk lagring | Markér teksten som ændret med et flag i `OnTextChanged`, så `Update` kan gemme den, når brugeren har holdt pause i indtastningen i ét sekund. |
+| Flere noter | Tilføj en `public` metode med attributten `[ExternallyVisible]` og signaturen `void SetFileName(string)`, og lad en `TMP_Dropdown` kalde den. |
+| Automatisk lagring | Markér teksten som ændret med et flag i `OnTextChanged`, og gem fra `Update`, når spilleren ikke har skrevet i ét sekund. |
 | Kvotevisning | Hent forbrug og kapacitet med få sekunders mellemrum via `FileStorage.GetTotalSize()` og `FileStorage.GetTotalCapacity()`, og vis `"Used: 12.3 KB of 64.0 KB"`. |
-| Binære formater | Saml de data, der skal gemmes, med `WasmScripting.BufferWriter`, og giv `writer.Span` som argument til `FileStorage.WriteFile`. Læs derefter dataene tilbage med `new BufferReader(file.Bytes)`, som vist i eksemplet [Passivt spil](world/idle.md). |
+| Binære formater | Saml de data, der skal gemmes, med `WasmScripting.BufferWriter`, og giv `writer.Span` som argument til `FileStorage.WriteFile`. Læs dataene tilbage med `new BufferReader(file.Bytes)`. Eksemplet [Passivt spil](world/idle.md) viser denne fremgangsmåde. |
 
-[Omlægning af Unity-hændelser](../unity-events-rewiring.md) beskriver, hvordan strengen fra inputfeltet når frem til `OnTextChanged`.
+[Omlægning af Unity-hændelser](../unity-events-rewiring.md) beskriver, hvordan teksten fra inputfeltet når frem til `OnTextChanged`.

@@ -1,20 +1,22 @@
 ---
 title: "Exemplos de scripts Lua"
-description: "Scripts completos em Lua para uso no ChilloutVR."
+description: "Scripts Lua completos para o ChilloutVR, com o tipo de conteúdo indicado, a configuração necessária e orientações de teste."
 tags: [lua, example]
-sourceHash: "b6f1a29fc7b7"
+sourceHash: "6b0aeca5daaf"
 ---
 
-Cada exemplo traz um script completo, pronto para ser adicionado a um componente `CVRLuaClientBehaviour`. Como cada script foi escrito para um tipo específico de conteúdo (prop, avatar ou mundo), confira as orientações da página antes de reutilizá-lo em outro contexto.
+Cada exemplo contém um script completo para um `CVR Lua ClientBehaviour`, a configuração necessária e os resultados esperados durante o teste. Os exemplos são escritos para tipos específicos de conteúdo, pois as permissões do script dependem de ele estar em um avatar, prop ou mundo (consulte [Contexto e permissões](/lua/api/context-and-permissions/)). Confira as orientações antes de reutilizar um script em outro tipo de conteúdo.
 
-| Exemplo | O que faz |
-|---------|--------------|
-| [Cubo giratório](/lua/examples/funny-cube/) | Gira um prop em torno de um eixo aleatório e muda a posição dele. |
-| [Desativar um GameObject no mundo inicial](/lua/examples/instances-disable-go-in-home/) | Desativa um GameObject na instância do seu mundo inicial. |
-| [Teletransporte para fora da água](/lua/examples/player-teleport-away-from-water/) | Teletransporta o jogador quando ele fica totalmente submerso. |
-| [Lançar o jogador com o gesto de polegar para cima](/lua/examples/player-thumbs-up-launch/) | Lança o jogador para cima quando ele faz o gesto de polegar para cima com as duas mãos. |
-| [Raycast a partir do ponto de vista](/lua/examples/viewpoint-raycast/) | Lança um raio a partir do ponto de vista do jogador. |
-| [Imagens do perfil e do avatar](/lua/examples/player-profile-picture/) | Mostra as imagens do perfil do jogador e do avatar. |
-| [Persistência de dados](/lua/examples/persistence/) | Salva e carrega dados no computador do usuário. |
-| [Geração de malha em tempo de execução (cubo que balança)](/lua/examples/runtime-mesh-gen/) | Cria e anima uma malha em um mundo. |
-| [Envio de eventos personalizados a um script](/lua/examples/sending-events-to-a-script/) | Chama uma função em outro script. |
+| Exemplo | Conteúdo | Funcionamento |
+|---------|---------|--------------|
+| [Cubo giratório](/lua/examples/funny-cube/) | Prop | Gira um prop em torno de um eixo aleatório e muda sua posição. |
+| [Desativação de um GameObject no mundo inicial](/lua/examples/instances-disable-go-in-home/) | Qualquer tipo | Oculta um objeto enquanto o jogador está na instância do mundo inicial. |
+| [Teletransporte para fora da água](/lua/examples/player-teleport-away-from-water/) | Mundo | Teletransporta o jogador quando fica totalmente submerso. |
+| [Impulso com o gesto de polegar para cima](/lua/examples/player-thumbs-up-launch/) | Mundo | Lança o jogador para cima quando ele faz o gesto de polegar para cima com as duas mãos. |
+| [Raycast a partir do ponto de vista](/lua/examples/viewpoint-raycast/) | Avatar | Lança um raio a partir do ponto de vista de quem usa o avatar. |
+| [Imagens do perfil e do avatar](/lua/examples/player-profile-picture/) | Qualquer tipo | Exibe a imagem do perfil do jogador e a do avatar em dois planos. |
+| [Persistência de dados](/lua/examples/persistence/) | Mundo | Salva e carrega configurações e progresso no computador do jogador. |
+| [Geração de malha em tempo de execução (cubo que balança)](/lua/examples/runtime-mesh-gen/) | Mundo | Cria e anima uma malha por código. |
+| [Envio de eventos personalizados a um script](/lua/examples/sending-events-to-a-script/) | Qualquer tipo | Chama uma função de outro script. |
+
+Para testar qualquer exemplo, envie o conteúdo pelo CCK e carregue-o no jogo na branch public-scripting ou public-nightly. As mensagens de `print` e os erros do script aparecem no console Lua do menu principal e em `Player.log`. Quando um erro interrompe um script, ele permanece parado até que o prop seja colocado novamente na cena, o avatar seja recarregado ou o jogador entre novamente no mundo.

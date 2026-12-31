@@ -1,20 +1,20 @@
 ---
 title: RPG na naka-sync sa network
-description: Sa multiplayer na RPG na ito para sa mga world, ang manlalarong may pinakamababang network ID ang namamahala sa party. Nakakakuha ng XP at nagle-level up ang mga miyembro, at nakikita nila ang mga stat ng isa't isa sa naka-sync na snapshot.
+description: Multiplayer na RPG para sa mga world kung saan ang manlalarong may pinakamababang network ID ang namamahala sa party. Nakakakuha ng XP at nagle-level up ang mga miyembro, at nakikita nila ang mga stat ng isa't isa sa naka-sync na snapshot.
 tags: [wasm, examples, world, game, rpg, networking]
 source: docs/examples/world/NetworkedRpg.cs
-sourceHash: "6dbf374bdd64"
+sourceHash: "597ec4b47e64"
 ---
 
-Sa multiplayer na bersiyon ng [RPG](rpg.md), hanggang 64 na manlalaro sa isang world ang puwedeng bumuo ng iisang party. Hawak ng manlalarong may awtoridad ang opisyal na state ng party (`List<PartyMember>`) at siya ang nagpoproseso ng bawat aksiyon. Kapag nagpadala ang ibang manlalaro ng kahilingang `MSG_ATTACK`, `MSG_REST` o `MSG_JOIN_REQUEST`, sinusuri at inilalapat ng may awtoridad ang kahilingan bago i-broadcast ang buong snapshot. Ginagamit ng bawat client ang `Player.GetAllPlayers()` upang matukoy kung sino ang may pinakamababang network ID at, dahil dito, may awtoridad. Sa memory lamang nakaimbak ang state, kaya nananatili ito habang may manlalaro pa sa instance na may hawak ng huling snapshot at nawawala kapag nakalabas na ang lahat. Gamitin ang `FileStorage` kung kailangang mapanatili ang state nang mas matagal. Gumagamit ang script ng `LocalPlayer.PlayerObject`, `Player.GetAllPlayers()` at `Networking`.
+Ito ang multiplayer na bersiyon ng [RPG](rpg.md), kung saan hanggang 64 na manlalaro sa isang world ang kabilang sa iisang party. Hawak ng isang manlalarong may awtoridad ang opisyal na state ng party (`List<PartyMember>`) at siya ang nagpoproseso ng bawat aksiyon. Nagpapadala ang ibang manlalaro ng mga kahilingang `MSG_ATTACK`, `MSG_REST` o `MSG_JOIN_REQUEST`, na sinusuri at inilalapat ng may awtoridad bago nito i-broadcast ang buong snapshot. Ang manlalarong may pinakamababang network ID ang may awtoridad, ayon sa sariling pagsusuri ng bawat client sa `Player.GetAllPlayers()`. Sa memory lamang nakaimbak ang state, kaya nananatili ito habang may nasa instance pang may hawak ng huling snapshot, at nawawala ito kapag umalis na ang lahat. Magdagdag ng pagpapanatili ng data sa pagitan ng mga session gamit ang `FileStorage` kung kailangang mas tumagal ang state. Gumagamit ang script ng `LocalPlayer.PlayerObject`, `Player.GetAllPlayers()` at `Networking`, at ginawa ito para sa world.
 
-## Pag-set up ng scene [#scene-setup]
+## Pag-set up ng scene
 
-Magdagdag ng dalawang TMP label. Sa `partyLabel` ilista ang mga stat ng bawat miyembro, at sa `statusLabel` ipakita ang resulta ng aksiyon. Ikabit ang mga button na Attack at Rest sa mga method na may `[ExternallyVisible]`, ang `OnAttackClicked` at `OnRestClicked`, ayon sa pagkakasunod. Sa root ng world, idagdag ang component na `NetworkedRpg`.
+Magdagdag ng dalawang TMP label, ang `partyLabel` para ilista ang mga stat ng bawat miyembro at ang `statusLabel` para ipakita ang resulta ng aksiyon. Magdagdag din ng dalawang button, Attack at Rest, na nakakabit sa mga method na may `[ExternallyVisible]` na `OnAttackClicked` at `OnRestClicked`. Ilagay ang component na `NetworkedRpg` sa isang GameObject sa world at i-drag ang dalawang label sa mga field nito.
 
-## Pagtatalaga ng awtoridad [#authority-model]
+## Pagtatalaga ng awtoridad
 
-Karaniwang sa may-ari ng instance mapupunta ang awtoridad, pero placeholder ang `Networking.GetInstanceOwner()` sa kasalukuyang build ng laro at wala itong ibinabalik na aktuwal na manlalaro. Dahil dito, laging false ang kondisyong gaya ng `GetInstanceOwner() == LocalPlayer.PlayerObject` sa lahat ng client. Kaya ang script mismo ang pumipili sa pamamagitan ng `GetAuthority()`, na nagbabalik ng manlalarong may pinakamababang network ID sa listahan ng `Player.GetAllPlayers()`. Pareho ang napipili ng lahat ng client dahil iisa ang nakikita nilang mga network ID na itinalaga ng server. Nagkakaiba naman sa bawat client ang pagkakasunod-sunod ng listahan mula sa `GetAllPlayers()`, kaya huwag ibatay roon ang pagpili.
+Ang `Networking.GetInstanceOwner()` sana ang karaniwang batayan sa pagtatalaga ng awtoridad, pero placeholder ito sa kasalukuyang build ng laro at wala itong ibinabalik na aktuwal na manlalaro. Kaya hindi kailanman true ang pagsusuring gaya ng `GetInstanceOwner() == LocalPlayer.PlayerObject` sa anumang client. Ang script mismo ang pumipili ng may awtoridad. Ibinabalik ng `GetAuthority()` ang manlalarong may pinakamababang network ID mula sa `Player.GetAllPlayers()`. Dahil server ang nagtatalaga ng mga network ID at pare-pareho ang nakikita ng bawat client, iisang manlalaro ang napipili ng lahat. Huwag ibatay ang pagpili sa pagkakasunod-sunod ng resulta ng `GetAllPlayers()` dahil nagkakaiba ito sa bawat client.
 
 ```mermaid
 sequenceDiagram
@@ -28,16 +28,16 @@ sequenceDiagram
   Note over E: Check sender == GetAuthority(),<br/>replace party[] with the payload, refresh the UI
 ```
 
-## Protocol ng mga mensahe [#message-protocol]
+## Protocol ng mga mensahe
 
 | Tag | Pangalan | Nagpadala → Tatanggap | Payload |
 | --- | --- | --- | --- |
-| 1 | `MSG_JOIN_REQUEST` | Sinumang manlalaro → may awtoridad | Wala |
-| 2 | `MSG_STATE` | May awtoridad → lahat | Bilang ng mga miyembro ng party (`int`) at 18 byte para sa bawat miyembro |
-| 3 | `MSG_ATTACK` | Sinumang manlalaro → may awtoridad | Wala |
-| 4 | `MSG_REST` | Sinumang manlalaro → may awtoridad | Wala |
+| 1 | `MSG_JOIN_REQUEST` | Sinuman → may awtoridad | (wala) |
+| 2 | `MSG_STATE` | May awtoridad → lahat | Bilang ng miyembro ng party na `int` + 18 byte bawat miyembro |
+| 3 | `MSG_ATTACK` | Sinuman → may awtoridad | (wala) |
+| 4 | `MSG_REST` | Sinuman → may awtoridad | (wala) |
 
-Ganito hinahati ang 18 byte na kailangan para sa bawat miyembro.
+18 byte ang kailangan sa bawat miyembro.
 
 ```text
 [2 bytes] netId (short)
@@ -47,36 +47,47 @@ Ganito hinahati ang 18 byte na kailangan para sa bawat miyembro.
 [4 bytes] xp (int)
 ```
 
-Sa party na may apat na manlalaro, 77 byte ang kabuuang laki ng snapshot. Isang byte ang para sa tag, 4 byte ang para sa bilang ng miyembro, at 4 × 18 byte ang para sa data ng mga miyembro. Eksakto ang panimulang kapasidad ng `BufferWriter` (`5 + party.Count * 18`), at lumalaki ito kung kailangan.
+77 byte ang snapshot para sa apat na manlalaro, na binubuo ng 1 byte para sa tag, 4 byte para sa bilang at 4 × 18 byte para sa mga miyembro. Ginagawa ang `BufferWriter` nang may eksaktong kapasidad na ganoon (`5 + party.Count * 18`), at lumalaki ito kung kinakailangan.
 
-## Mga tala sa disenyo [#design-notes]
+## Mga tala sa disenyo
 
-Itago ang state ng party sa isang maliit na struct (`PartyMember`) at isama lamang ang mga field na kailangang i-sync. Huwag isama sa sini-sync na state ang mga handle ng Unity gaya ng `Player` o `Transform`. Ipadala ang `netId` upang mahanap sa lokal na client ang katumbas na manlalaro gamit ang `Player.GetAllPlayers()` kapag kailangan. Para matukoy ang manlalaro, gamitin ang `GetNetworkId()` kung sa loob lamang ng session kailangan ang ID, o ang `GetUserId()` kung kailangan ng ID na nananatili sa iba't ibang session (kailangan ang pahintulot na `AccessUserIdentity`). Huwag gamitin ang `GetUsername()` dahil maaaring magbago ang username.
+Itago ang state ng party sa maliit na struct (`PartyMember`) na naglalaman lamang ng mga field na talagang kailangang i-sync. Huwag isama sa sini-sync na state ang mga reference sa object gaya ng `Player` o `Transform` dahil may kahulugan lamang ang mga ito sa client na may hawak ng mga reference. Ipadala ang `netId` at hanapin ang katumbas na manlalaro sa lokal na client gamit ang `Player.GetAllPlayers()` kapag kailangan. Para sa identity, gamitin ang `GetNetworkId()` (sa bawat session) o `GetUserId()` (nananatili sa pagitan ng mga session, kailangan ng `AccessUserIdentity`). Iwasan ang `GetUsername()` dahil nagbabago ang username.
 
-Nananatili ang party kahit sa ibang manlalaro mapunta ang awtoridad. Kapag may umalis, tinatawag ng `OnPlayerLeft` ang `IsAuthority(player)` at ipinapasa rito ang umalis na manlalaro upang hindi siya maisama sa pagsusuri, dahil maaaring nasa listahan pa siya habang tumatakbo ang event. Kung ang may awtoridad ang umalis, papasa na sa pagsusuri ang manlalarong may kasunod na pinakamababang network ID. Hawak na ng papalit na manlalaro ang huling snapshot na natanggap niya, kaya isinasama niya ang sarili kung wala pa siya sa party at inaalis ang umalis na miyembro bago muling i-broadcast ang snapshot. Maaaring palitan ng isang snapshot ang nauna. Kapag nagkasalubong sa network ang `MSG_JOIN_REQUEST` ng manlalarong sumali kalaunan at ang `MSG_STATE` na naipadala na, dalawang snapshot ang magkasunod na matatanggap ng manlalaro sa maikling pagitan at papalitan ng pangalawa ang una.
+Nananatili ang party kapag lumipat ang awtoridad. Kapag umalis ang isang manlalaro, tinatawag ng `OnPlayerLeft` ang `IsAuthority(player)` upang hindi isama sa pagsusuri ang umaalis na manlalaro dahil maaaring nasa listahan pa siya habang tumatakbo ang event. Kung ang may awtoridad ang umalis, papasa na sa pagsusuri ang manlalarong may kasunod na pinakamababang network ID. Hawak na ng papalit na manlalaro ang huling natanggap na snapshot, kaya isinasama niya ang sarili kung wala pa, inaalis ang umalis na miyembro at muling nagba-broadcast. Puwedeng patungan ng mga snapshot ang isa't isa. Kung nagkasalubong ang `MSG_JOIN_REQUEST` ng manlalarong sumali kalaunan at ang `MSG_STATE` na kasalukuyang nasa network, dalawang state ang magkasunod na matatanggap ng manlalaro sa maikling pagitan at ang pangalawa ang gagamitin.
 
-Tanggapin lamang ang `MSG_STATE` mula sa kasalukuyang may awtoridad. Tiyaking totoo ang `sender == GetAuthority()` bago magbago ng anumang data at suriin ang mga hangganan ng array sa pagtanggap ng mensahe. Maaaring magsaad ang nagpadala ng huwad na `count = 2147483647`, kaya limitahan ang bilang sa makatwirang halaga (64 sa halimbawang ito) bago maglaan ng memory.
+Tanggapin lamang ang `MSG_STATE` mula sa kasalukuyang may awtoridad. Suriin ang `sender == GetAuthority()` bago baguhin ang anumang data at tiyaking pasok sa mga hangganan ng array ang mga index sa pagtanggap. Maaaring magpanggap ang isang mapaminsalang nagpadala na `count = 2147483647`, kaya limitahan ang bilang sa makatwirang value (64 dito) bago maglaan ng memory.
 
-Mag-broadcast lamang kapag nagbago ang state, gaya ng kapag tumama ang isang atake, may sumali o umalis na manlalaro, o lumipat ang awtoridad. Huwag mag-broadcast sa bawat frame. Sa ganitong laki ng party, maliit pa ang isang buong snapshot at mas simple itong gamitin kaysa magpadala ng hiwalay na delta para sa bawat stat. Nagiging kapaki-pakinabang ang protocol na gumagamit ng mga delta kapag daan-daan na ang miyembro o kapag mas detalyado ang state ng mga posisyon.
+Mag-broadcast lamang kapag talagang nagbago ang state (tumama ang atake, may sumali o umalis na manlalaro, o lumipat ang awtoridad). Huwag gawin ito sa bawat frame. Mas simple ang isang buong snapshot kaysa magkakahiwalay na delta para sa bawat stat at sapat ang liit nito sa ganitong dami ng miyembro. Nagiging kapaki-pakinabang ang protocol na gumagamit ng delta kapag daan-daan na ang miyembro o kapag detalyado ang state ng mga posisyon.
 
-Bago i-save ang `party` sa `FileStorage`, pag-isipan kung paano gagamitin ang naka-save na data kapag umalis ang may awtoridad at kailangang ilipat ang state. Kung kailangan ang pag-save sa disenyo ng laro, planuhin muna ang paglipat bago idagdag ang pag-save.
+Pag-isipang mabuti ang pag-save ng `party` sa `FileStorage`. Nagiging mas komplikado ang pagpapanatili ng data sa pagitan ng mga session kapag umalis ang may awtoridad at kailangang ilipat ang state. Idagdag lamang ito kung kailangan sa disenyo ng laro, at planuhin muna kung paano hahawakan ang ganitong sitwasyon.
 
-## Validator ng Script [#validator]
+## Pagsubok sa script
 
-I-paste ang `NetworkedRpg.cs` sa [Validator ng Script](../../validator.mdx) sa context na **World**. Nakadeklara sa script ang mga event sa laro na `OnPlayerJoined` at `OnPlayerLeft`.
+I-upload ang world at sumali sa iisang instance mula sa dalawa o higit pang client (ibang mga manlalaro o pangalawang account). Sa sariling client lamang nilo-load ng Build & Test ang world.
 
-Puro primitive na type ang mga field ng `PartyMember`, isang struct na may `[Serializable]`. Dahil dito, maaaring ideklara ang `List<PartyMember>` na may `[WasmSerialized]`. Gaya ng iba pang custom na type na puwedeng i-serialize, idinedeklara itong `partial` upang madagdagan ito ng CCK source generator.
+1. Nakalista sa label ng party sa bawat client ang lahat ng miyembro ayon sa network ID.
+2. Pindutin ang Attack sa client na walang awtoridad. Tataas ang XP nito sa bawat client matapos ilapat ng may awtoridad ang aksiyon.
+3. Pasalihin ang isang bagong manlalaro. Lalabas siya sa party sa level 1.
+4. Paalisin ang manlalarong may awtoridad. Ang may kasunod na pinakamababang network ID ang papalit, pananatilihin ang party at aalisin ang manlalarong umalis.
 
-## Mga posibleng dagdag [#extending-it]
+## Validator ng Script
+
+I-paste ang `NetworkedRpg.cs` sa [Validator ng Script](../../validator.mdx) sa context na **World**. Nakadeklara rito ang mga event sa laro na `OnPlayerJoined` at `OnPlayerLeft`.
+
+Ang `PartyMember` ay isang struct na may `[Serializable]` at binubuo ng mga primitive na type, kaya maaaring ideklara ang `List<PartyMember>` na may `[WasmSerialized]`. Gaya ng bawat custom na type na puwedeng i-serialize, idinedeklara ito bilang `partial` para makagawa ang CCK ng code na nagse-save nito.
+
+## Mga posibleng dagdag
 
 | Dagdag | Ideya |
 | --- | --- |
-| Pagpapanatili ng party sa pagitan ng mga session | Sa bawat broadcast, isinusulat ng may awtoridad ang `party` sa `FileStorage`. Tinatawag naman ng susunod na may awtoridad ang `Load()` sa paglipat ng pamamahala sa kaniya. Pagpasiyahan kung sa world o sa mga partikular na user nakaugnay ang state. |
-| Mga kalabang NPC | Patakbuhin ang simulation ng mga NPC sa client na may awtoridad. Kabilang ang mga NPC sa `party` at minamarkahan sila gamit ang sign bit ng negatibong `netId`. Walang aksiyon mula sa client na maaaring tumarget sa kanila. |
-| Inventory at mga loot drop | Ilagay ang mga item ng bawat miyembro sa hiwalay na array, dahil hindi na magiging simpleng struct ang `PartyMember` kung may array itong field. Magpadala ng delta kapag may nalaglag na loot. |
-| Chat ng party | Gumamit ng tag na `MSG_CHAT` na may kalakip na string at isulat ang string gamit ang `BufferWriter.Write(string)`. Sa muling pag-broadcast ng mensahe, maaaring salain ng may awtoridad ang spam. |
+| Pagpapanatili ng party sa pagitan ng mga session | Isinusulat ng may awtoridad ang `party` sa `FileStorage` sa bawat broadcast, at ginagamit ng susunod na may awtoridad ang `Load()` paglipat ng awtoridad sa kaniya. Pagpasiyahan kung sa world o sa mga partikular na user nakaugnay ang state. |
+| Mga kalabang NPC | I-simulate ang mga ito sa client na may awtoridad. Bahagi ng `party` ang mga NPC na may flag bit para sa negatibong `netId`, at walang aksiyon mula sa client ang maaaring tumarget sa mga ito. |
+| Inventory at mga loot drop | Itago ang mga item sa hiwalay na array para sa bawat miyembro (hindi na magiging plain struct ang `PartyMember` kung may array itong field) at magpadala ng delta kapag may loot na bumagsak. |
+| Chat ng party | Gumamit ng tag na `MSG_CHAT` na may string na isinusulat gamit ang `BufferWriter.Write(string)`. Muli itong ibo-broadcast ng may awtoridad, kaya makakapag-filter ito ng spam. |
 
-## Buong source code [#full-source]
+## Buong source code
+
+Puwede ring i-download ang script bilang [/assets/examples/world/NetworkedRpg.cs](/assets/examples/world/NetworkedRpg.cs).
 
 ```csharp
 using System;
@@ -337,6 +348,6 @@ public partial class NetworkedRpg : WasmBehaviour
 }
 ```
 
-## Mga kaugnay na pahina [#related]
+## Mga kaugnay na pahina
 
-Saklaw ng [Networking](../../networking.md) ang SendType, pagtukoy sa tatanggap ng mensahe, at MTU. Nakalista sa [Mga event sa networking](../../events.md#networking-events) ang `OnPlayerJoined` at `OnPlayerLeft`, na ginagamit sa paglipat ng awtoridad. Nasa [Larong turn-based](turn-based.md) ang mas simpleng halimbawa ng state machine na iisa ang may awtoridad.
+Tinatalakay sa [Networking](../../networking.md) ang SendType, pagtukoy sa tatanggap at mga limitasyon sa laki ng mensahe. Nakalista sa seksiyon ng [mga event ng manlalaro](../../events.md#player-events) ang `OnPlayerJoined` at `OnPlayerLeft`, na ginagamit sa paglipat ng awtoridad. Para sa mas simpleng state machine na may iisang may awtoridad, tingnan ang [Larong turn-based](turn-based.md).

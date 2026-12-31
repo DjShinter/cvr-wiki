@@ -1,38 +1,40 @@
 ---
 title: "CVR Variable Buffer"
-description: "Yhden liukuluvun puskuri, jonka arvoa voi lukea, asettaa ja verrata vuorovaikutustoiminnoissa, parametrivirroissa ja skripteissä."
+description: "Säilyttää yhden liukuluvun, jota vuorovaikutustoiminnot, parametrivirrat ja skriptit voivat lukea, kirjoittaa ja verrata."
 source: "ABI.CCK.Components.CVRVariableBuffer (Assembly-CSharp.dll)"
-sourceHash: "e3a57097e014"
+sourceHash: "30b57b71430f"
 ---
 
-Maailman GameObjectiin liitettävä CVR Variable Buffer säilyttää yhden liukuluvun. Arvoa voi lukea ja muuttaa [CVR Interactable](cvr-interactable) -komponentin toiminnoilla ja operaatioilla, [CVR Parameter Stream](cvr-parameter-stream) -komponentin merkinnöillä sekä Lua-skripteillä. Puskuri ilmoittaa arvon muutoksesta siihen viittaaville CVR Interactable -komponenteille.
+CVR Variable Buffer säilyttää yhden liukuluvun maailman GameObjectissa. Arvoa voi lukea ja kirjoittaa [CVR Interactable](cvr-interactable) -komponentin laukaisimilla ja toiminnoilla, [CVR Parameter Stream](cvr-parameter-stream) -komponentin merkinnöillä, Unity-tapahtumilla ja Lua-skripteillä. Puskuria käyttävät CVR Interactable -komponentit reagoivat arvon muutoksiin. Käytä muuttujapuskuria esimerkiksi laskurina, pistemääränä, tilaa kuvaavana lukuna tai jaettuna arvona, jota useat vuorovaikutustoiminnot vertaavat.
 
 <Badge text="Sallittu maailmoissa" variant="success" />
 
-## Kentät [#fields]
+Komponenttia ei voi käyttää avatareissa tai propeissa, sillä peli poistaa sen niistä latauksen yhteydessä.
+
+## Kentät
 
 | Nimi | Tyyppi | Oletus | Kuvaus |
-|------|--------|--------|--------|
-| `defaultValue` | `float` | `0` | Puskurin alkuarvo. |
+|---|---|---|---|
+| `defaultValue` | `float` | `0` | Puskurin alkuarvo maailman latautuessa. |
 
-CCK serialisoi vain kentän `defaultValue`, kun taas pelin luokka säilyttää kulloisenkin arvon kentässä `value`. Peli alustaa sen kentän `defaultValue` arvolla metodissa `Start`.
+## Lukeminen ja kirjoittaminen
 
-## Toiminta [#behaviour]
+| Lähde | Käyttötapa |
+|---|---|
+| CVR Interactable | Laukaisimet On Variable Buffer Update ja On Variable Buffer Comparison sekä toiminnot kuten Variable Buffer Arithmetic, Set Animator Float By Var ja Set Property By Value (katso [CVR Interactable](cvr-interactable)). |
+| CVR Parameter Stream | Kohdetyypin `VariableBuffer` merkintä kirjoittaa puskuriin parametrivirran hitaalla päivitysvälillä, noin kahdesti sekunnissa. |
+| Unity Events | `SetValue(float)`. |
+| Lua (skriptausversio) | Maailman skriptit voivat lukea kenttiä `defaultValue` ja `value` sekä kutsua metodia `SetValue` oman maailmansa puskurille. |
+| WASM | Suora käyttö ei onnistu, sillä WASM-rajapinnassa ei ole komponentille luokkaa. Lisää muutokseen reagoimista varten CVR Interactable -komponenttiin On Variable Buffer Update -laukaisin ja Method Call -toiminto, joka kutsuu skriptin metodia (katso [Skriptien kutsuminen Unity-tapahtumista](/wasm/unity-events-rewiring)). Saman laukaisimen Method Call -toimintoa edeltävä Set Animator Float By Var -toiminto voi kopioida arvon Animator-parametriin, jonka skripti lukee metodilla `Animator.GetFloat`. |
 
-Kukin `CVRInteractable` rekisteröityy metodilla `AddInteracteable` kaikkiin puskureihin, jotka on määritetty sen toimintojen tai operaatioiden muuttujapuskuripaikkoihin. Kun puskuri käsittelee rekisteröintiä, se poistaa rekisteristään samalla ne komponentit, joiden viittaus puskuriin on poistunut.
+## Arvon muutokset
 
-`SetValue(float)` tallentaa uuden arvon ja ilmoittaa muutoksesta kutsumalla metodia `OnVariableBufferChange()` jokaisessa rekisteröidyssä komponentissa. Ilmoituskierroksen jälkeen seuraavat `SetValue`-kutsut tallentavat pelkän arvon, kunnes 0,1 sekunnin välein suoritettava tehtävä nollaa ilmoituslipun. Tänä aikana tehdyistä muutoksista ei lähetetä ilmoituksia jälkikäteen. Estä seuraavan ennen nollausta tehtävän `SetValue`-kutsun ilmoitus kutsumalla metodia `SuppressNextUpdate()`, joka estää ilmoitukset seuraavaan ajastettuun nollaukseen saakka.
+Jokainen kirjoitus tallentaa uuden arvon ja ilmoittaa muutoksesta puskuria käyttäville CVR Interactable -komponenteille, jolloin niiden On Variable Buffer Update -laukaisimet suoritetaan ja On Variable Buffer Comparison -laukaisimet tarkistavat vertailuehtonsa. Puskuri ilmoittaa muutoksesta enintään kerran 0,1 sekunnissa. Tänä aikana tehty toinen kirjoitus tallentaa arvon, mutta ei aktivoi laukaisimia eikä siitä ilmoiteta jälkikäteenkään. Jätä siis kirjoitusten väliin riittävästi aikaa, jos jokaisen muutoksen pitää käynnistää toiminto.
 
-Puskuriin kohdistuva [CVR Parameter Stream](cvr-parameter-stream) -merkintä kirjoittaa arvon parametrivirran hitaamman päivityksen yhteydessä eli noin kahdesti sekunnissa.
+## Synkronointi
 
-## Skriptaus [#scripting]
+Puskuri itsessään ei synkronoidu. Jokainen peliasiakas säilyttää oman arvonsa, jonka alkuarvo on `defaultValue`. Arvo pysyy samana kaikilla, kun jokainen peliasiakas tekee samat kirjoitukset. Verkossa synkronoitava On Variable Buffer Update -laukaisin lähettää puskurin arvon laukaisimen mukana, ja muut peliasiakkaat ottavat arvon käyttöön ennen toimintojen suorittamista aktivoimatta omia laukaisimiaan uudelleen. Myöhemmin liittyvät pelaajat aloittavat arvosta `defaultValue`. Sivulla [CVR Interactable](cvr-interactable) kerrotaan, mitkä verkossa synkronoitavat laukaisimet toistetaan heille.
 
-Maailman kontekstissa toimivilla Lua-asiakasskripteillä on pääsy luokkaan nimiavaruuden `CVR.CCK` kautta. Skriptit voivat käyttää esimerkiksi kenttiä `defaultValue` ja `value` sekä metodia `SetValue`.
+## Aiheesta lisää
 
-## Aiheesta lisää [#related]
-
-Aiheeseen liittyvät komponentit ovat [CVR Interactable](cvr-interactable), [CVR Parameter Stream](cvr-parameter-stream) ja [CVR Object Sync](cvr-object-sync).
-
-## Lähde [#source]
-
-Komponentin luokka on `ABI.CCK.Components.CVRVariableBuffer` kokoonpanossa `Assembly-CSharp.dll`.
+Katso [CVR Interactable](cvr-interactable), [CVR Parameter Stream](cvr-parameter-stream) ja [CVR Object Sync](cvr-object-sync).

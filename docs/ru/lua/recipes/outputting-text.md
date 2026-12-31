@@ -2,12 +2,14 @@
 title: "Вывод текста в интерфейсе"
 description: "Запись текста из Lua в компоненты TextMeshPro, TextMeshProUGUI или устаревший UI Text."
 tags: [lua, recipes]
-sourceHash: "3db8c718060b"
+sourceHash: "431d6f134f50"
 ---
 
-Для вывода текста привяжите игровой объект с текстовым компонентом под именем `textGameObject`, найдите на нём компонент по полному имени типа (`TMPro.TextMeshPro`, `TMPro.TextMeshProUGUI` или `UnityEngine.UI.Text`) и задайте значение свойства `text`. Игровой объект должен входить в собственный контент скрипта, поскольку запись за его пределами запрещена.
+Для вывода текста из скрипта привяжите игровой объект с текстом под именем `textGameObject`, получите его компонент `TMPro.TextMeshPro`, `TMPro.TextMeshProUGUI` или `UnityEngine.UI.Text` по имени типа и задайте свойство `text`. Сначала подключите модуль, которому соответствует компонент (`TextMeshPro` или `UnityEngine.UI`), чтобы полученный компонент был доступен из Lua. Объект с текстом должен входить в собственный контент скрипта. Попытка записать `text` у любого другого объекта вызывает ошибку доступа и останавливает скрипт.
 
-## TextMeshPro (без Canvas) [#textmeshpro-version-without-canvas]
+При привязке непосредственно текстового компонента вместо его игрового объекта (кнопка C рядом с записью в Bound Objects) можно обойтись без `GetComponent` и задать значение `BoundObjects.textGameObject.text` напрямую. Игра сама подключает нужный модуль для привязанного компонента.
+
+## TextMeshPro (без Canvas)
 
 ```lua
 UnityEngine = require("UnityEngine")
@@ -25,7 +27,7 @@ function Start()
 end
 ```
 
-## TextMeshPro (с Canvas) [#textmeshpro-version-with-canvas]
+## TextMeshPro (с Canvas)
 
 ```lua
 UnityEngine = require("UnityEngine")
@@ -43,10 +45,11 @@ function Start()
 end
 ```
 
-## Устаревший Unity UI Text (не рекомендуется) [#legacy-unity-ui-text-not-recommended]
+## Устаревший Unity UI Text (не рекомендуется)
 
 ```lua
 UnityEngine = require("UnityEngine")
+UI = require("UnityEngine.UI")
 
 function Start()
     -- Bind the gameObject and use GetComponent
@@ -59,3 +62,5 @@ function Start()
     textComponentFromGameObject.text = "Text (Legacy) - Success"
 end
 ```
+
+У компонентов TextMeshPro в Lua доступно лишь несколько членов (`text`, `fontSize`, `color`, `alpha`, `alignment`, `outlineColor`, `outlineWidth` и `SetText`). Они перечислены в [каталоге привязок](../api/bindings#textmeshpro). Для проверки загрузите контент и посмотрите на объект с текстом. На нём появится строка со словом «Success». Если её нет, в консоли Lua в главном меню можно узнать, был ли получен `nil` (неверное имя типа или объект) или скрипт остановился с ошибкой.

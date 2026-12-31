@@ -1,24 +1,20 @@
 ---
 title: "CVR Advanced Avatar Settings Trigger Helper"
-description: "مكوّن مساعد فارغ ومهمل لحيّز تشغيل إعدادات الأفاتار المتقدّمة، أُزيل من عميل اللعبة وبقي في CCK لأصول Prefab القديمة فحسب."
+description: "مكوّن مساعد مهمل وفارغ لمشغّلات إعدادات الأفاتار المتقدّمة، أُزيل من العميل وبقي في CCK لأصول Prefab القديمة فقط."
 source: "ABI.CCK.Components.CVRAdvancedAvatarSettingsTriggerHelper (Assembly-CSharp.dll)"
-sourceHash: "41338fcb6424"
+sourceHash: "632067076384"
 ---
 
-بعد إزالة هذا المكوّن المساعد الفارغ والمهمل من عميل اللعبة، يُضبط مكوّن [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger) مباشرةً.
+أصبح هذا المكوّن المساعد مهمَلًا وفارغًا ولم يعد موجودًا في العميل. يُضبط مكوّن [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger) مباشرةً بدلًا منه.
 
 <Badge text="غير مسموح به" variant="caution" /> <Badge text="مهمل" variant="caution" />
 
-## الحالة [#status]
+## الحالة
 
-يصنّف CCK هذا الصنف على أنه مهمل بالسمة `[CVRComponent(ComponentStatus.Deprecated)]` ويخفيه من قائمة Add Component، ويشير تعليق في الشيفرة إلى أن المكوّن أُزيل من العميل. ولم يبقَ للصنف أي حقل لأن تعريفات أعضائه القديمة (`triggers` و`onEnter` و`onExit` و`onStay`) حُوّلت إلى تعليقات، كما تخلو ملفات اللعبة من أي صنف يحمل اسمه.
+يصنّف CCK المكوّن على أنه مهمل ويخفيه من قائمة Add Component. لم تبقَ فيه أي حقول، فقد أُزيلت الإعدادات القديمة `triggers` و`onEnter` و`onExit` و`onStay`. ولم تعد اللعبة تتعرّف على المكوّن، فيظهر داخلها كنص برمجي مفقود بلا أثر.
 
-إذا كان المكوّن لا يزال موجودًا في أصل قديم من نوع Prefab، فيُحذف ويُضبط مكوّن حيّز التشغيل نفسه.
+إذا بقي هذا المكوّن في أصل Prefab قديم، فيلزم حذفه وضبط المشغّل نفسه.
 
-## صفحات ذات صلة [#related]
+## صفحات ذات صلة
 
-المكوّنان ذوا الصلة هما [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger) و[CVR Pointer](cvr-pointer).
-
-## المصدر [#source]
-
-يَرِد النوع `ABI.CCK.Components.CVRAdvancedAvatarSettingsTriggerHelper` في `Assembly-CSharp.dll`.
+ترد التفاصيل ذات الصلة في صفحتَي [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger) و[CVR Pointer](cvr-pointer).

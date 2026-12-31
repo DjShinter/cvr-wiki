@@ -1,30 +1,26 @@
 ---
 title: "CVR Warp Point"
-description: "为兼容旧场景而保留的传送点标记，在 Add Component 菜单中隐藏，游戏不会加载该组件。"
+description: "CCK 为兼容旧场景保留的旧版传送点标记，已从 Add Component 菜单中隐藏，游戏不会加载此组件。"
 tags: [cck, components, world, legacy]
 source: "CVRWarpPoint (Assembly-CSharp.dll)"
-sourceHash: "84cae5c57609"
+sourceHash: "70fb8500d736"
 ---
 
-CVR Warp Point 过去用于给世界中的传送目标命名。CCK 仍保留此类，以便旧场景能够反序列化，但组件已从 Add Component 菜单中隐藏，游戏中也没有对应的运行时实现。旧预制件上如有此组件，可以删除。
+CVR Warp Point 是旧版的标记组件，曾用于命名世界中的传送目标。为了让旧场景能够正常反序列化，CCK 仍提供此类，但已经在 Add Component 菜单中隐藏，游戏也没有对应的运行时组件。如果旧预制件上还有此组件，可将其删除。
 
 <Badge text="未列入白名单" variant="caution" />
 
 ## 字段 [#fields]
 
 | 名称 | 类型 | 说明 |
-| --- | --- | --- |
-| `warpPointName` | `string` | 界面上显示的传送点名称。 |
-| `warpPointDescription` | `string` | 随传送点名称一同显示的说明。 |
+|---|---|---|
+| `warpPointName` | `string` | 传送点的显示名称。 |
+| `warpPointDescription` | `string` | 与传送点名称一同显示的说明。 |
 
-Inspector 标题为「Will teleport you to the position of this object on ui interaction.」，表示在界面上进行交互时，玩家会被传送到该对象所在的位置。
+Inspector 中的标题为「Will teleport you to the position of this object on ui interaction.」，意为通过界面交互时将玩家传送到该对象的位置。
 
-## 运行机制 [#behaviour]
+## 当前状态 [#status]
 
-此类使用了 `[AddComponentMenu("")]`，因此当前版本的 CCK 无法通过菜单添加该组件。`CVRWorld` 中仍保留隐藏的 `warpPoints` 数组（`CVRWarpPoint[]`），仅供序列化使用。
+当前版本的 CCK 已无法通过菜单添加此组件。[CVR World](cvr-world) 仍保留隐藏的传送点列表以便加载旧场景，但没有任何功能会使用该列表。
 
-游戏文件中没有 `CVRWarpPoint`，内容过滤器也没有对应规则，因此该组件在游戏中不会生效。可改用 [CVR World](cvr-world) 的出生点或 [CVR Portal Marker](cvr-portal-marker)。
-
-## 实现 [#source]
-
-类型为 `Assembly-CSharp.dll` 中的 `CVRWarpPoint`。
+当前游戏版本没有此组件，也没有相应的白名单规则，因此传送点在游戏中无效果。可改用 [CVR World](cvr-world) 的出生点、[CVR Portal Marker](cvr-portal-marker)，或 [CVR Interactable](cvr-interactable) 的 Teleport Player 操作。

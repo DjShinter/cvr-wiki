@@ -1,79 +1,85 @@
 ---
 title: "Gun Controller"
-description: "Gun Controller -komponentilla voi ottaa nopeasti käyttöön lippaallisen ampuma-aseen, jossa on tulitilat, äänet, Animator-parametrit sekä hiukkasiin tai sädetestiin perustuva osumantunnistus."
+description: "Nopea ampuma-aseen käyttöönotto. Tukee lippaita, tulitiloja, hiukkas- tai sädetestiosumia, ääniä ja Animator-parametreja."
 tags: [cck, components, gameplay, combat]
 source: "ABI.CCK.Components.GunController (Assembly-CSharp.dll)"
-sourceHash: "71c7b93e7e79"
+sourceHash: "5d2ca26d6232"
 ---
 
-Gun Controller muuttaa hiukkasjärjestelmän verkossa toimivaksi aseeksi [Combat System](combat-system) -komponenttia varten. Ase seuraa lippaan ja varaston patruunamääriä, ohjaa ampumista valitun tulitilan mukaan, toistaa laukaus- ja latausäänet sekä asettaa animoinnissa käytettävät Animator-parametrit. Osumista aiheutuvan vahingon käsittelee hiukkasjärjestelmään liitetty [Damage](damage)-komponentti.
+Gun Controller tekee hiukkasjärjestelmästä verkossa toimivan aseen [Combat System](combat-system) -järjestelmään. Komponentti pitää kirjaa lippaan ja varaston patruunoista, hoitaa ampumisen tulitilan mukaan, toistaa laukaus- ja latausäänet sekä asettaa aseen animaatioissa käytettävät Animator-parametrit. Varsinaisen vahingon tuottaa hiukkasjärjestelmän [Damage](damage)-komponentti.
 
 <Badge text="Sallittu maailmoissa" variant="success" />
 
-## Kentät [#fields]
+Peli poistaa Gun Controller -komponentin propeista ja avatareista niiden latautuessa, joten komponenttia ei voi käyttää niissä. Jos tarkoituksena on tehdä aseprop, lisää hiukkasjärjestelmään [Damage](damage)- ja [CVR Damage Raycaster](cvr-damage-raycaster) -komponentit.
 
-| Kenttä | Tyyppi | Oletus | Kuvaus |
-|--------|--------|--------|--------|
-| `referenceID` | `string` | uusi GUID-tunniste | Luodaan metodissa `Reset()`. Tunnistaa aseen, kun laukaus välitetään verkossa. Älä muokkaa tunnistetta. |
-| `particleSystem` | `ParticleSystem` | ei asetettu | Ammusten hiukkasjärjestelmä. Ase tarvitsee sen toimiakseen. |
-| `shootSounds` | `List<AudioClip>` | tyhjä | Joka laukaukselle valitaan satunnainen ääni. |
-| `reloadSounds` | `List<AudioClip>` | tyhjä | Latauksen alkaessa valitaan satunnainen ääni. |
-| `emptyShootSounds` | `List<AudioClip>` | tyhjä | Kun yrität ampua tyhjällä lippaalla, valitaan satunnainen ääni. |
-| `magazineSize` | `int` | `1` | Patruunoita lippaassa. |
-| `ammoCapacity` | `int` | `10` | Patruunoita varastossa. |
-| `firingMode` | `FiringMode` | `HalfAuto` | Katso tulitilojen taulukko. |
-| `firingRate` | `float` | `1` | Tulinopeus laukauksina sekunnissa. Laukausten väli on vähintään `1 / firingRate`. |
-| `reloadTime` | `float` | `1` | Latausaika sekunteina. |
-| `hitDetection` | `HitDetection` | `Particle` | `Particle` (0) tai `Raycast` (1). Katso osumantunnistus alta. |
+## Kentät
+
+| Nimi | Tyyppi | Oletus | Kuvaus |
+| --- | --- | --- | --- |
+| `referenceID` | `string` | uusi GUtunniste | Luodaan komponentin lisäyksen yhteydessä. Tunnistaa aseen, kun laukaukset välitetään verkossa. Älä muokkaa tunnistetta. |
+| `particleSystem` | `ParticleSystem` | ei asetettu | Ammusten hiukkasjärjestelmä. Pakollinen, sillä ase ei toimi ilman sitä. |
+| `shootSounds` | `List<AudioClip>` | tyhjä | Jokaiselle laukaukselle valitaan satunnaisesti yksi ääni. |
+| `reloadSounds` | `List<AudioClip>` | tyhjä | Latauksen alkaessa valitaan yksi ääni satunnaisesti. |
+| `emptyShootSounds` | `List<AudioClip>` | tyhjä | Tyhjällä lippaalla ammuttaessa valitaan satunnaisesti yksi ääni. |
+| `magazineSize` | `int` | `1` | Patruunoiden määrä lippaassa. |
+| `ammoCapacity` | `int` | `10` | Varapatruunat. |
+| `firingMode` | `FiringMode` | `HalfAuto` | Katso tulitilat alta. |
+| `firingRate` | `float` | `1` | Tulinopeus laukauksina sekunnissa. Laukausten pienin mahdollinen väli on `1 / firingRate`. |
+| `reloadTime` | `float` | `1` | Latauksen kesto sekunteina. |
+| `hitDetection` | `HitDetection` | `Particle` | `Particle` (0) tai `Raycast` (1), katso alempaa. |
 | `hitMask` | `LayerMask` | tasot 0 ja 8 | Tasot, joihin sädetesti voi osua. |
 
-### Tulitilat [#firing-modes]
+Jokainen Gun Controller tarvitsee yksilöllisen tunnisteen `referenceID`. Unityssa monistetulla aseella tai samasta prefabista uudelleen lisätyllä aseella on sama tunniste kuin alkuperäisellä aseella. Tällöin muiden pelaajien peliasiakkaat tunnistavat vain yhden näistä aseista ja toistavat molempien laukaukset sen kautta. Laukaus näkyy oikeassa paikassa, mutta vain kyseisen aseen Animator ja patruunalaskuri reagoivat, ja tyhjän lippaan äänet ja latausäänet kuuluvat kyseisestä aseesta. CCK:n koontitarkistukset antavat varoituksen "Some networked components have conflicting Network IDs." Auto Fix antaa jokaiselle kopiolle uuden tunnisteen.
 
-| Arvo | Toiminta, kun kutsut metodia `ShootDown()` |
-|------|---------------------------------------------|
-| `Single` (0) | Ampuu yhden laukauksen, jos edellisestä laukauksesta on kulunut riittävästi aikaa, ja aloittaa heti latauksen. |
-| `HalfAuto` (1) | Ampuu yhden laukauksen, jos edellisestä laukauksesta on kulunut riittävästi aikaa. Kutsu metodia `ShootDown()` uudelleen seuraavaa laukausta varten. |
-| `FullAuto` (2) | Ampuu `1 / firingRate` sekunnin välein, kunnes kutsut metodia `ShootUp()` tai lipas tyhjenee. |
+### Tulitilat
 
-### Osumantunnistus [#hit-detection]
+| Arvo | Toiminta kutsuttaessa metodia `ShootDown()` |
+| --- | --- |
+| `Single` (0) | Ampuu yhden laukauksen, jos vähimmäislaukausväli on kulunut, ja aloittaa heti latauksen. |
+| `HalfAuto` (1) | Ampuu yhden laukauksen, jos vähimmäislaukausväli on kulunut. Kutsu metodia `ShootDown()` uudelleen seuraavaa laukausta varten. |
+| `FullAuto` (2) | Ampuu `1 / firingRate` sekunnin välein, kunnes metodia `ShootUp()` kutsutaan tai lipas tyhjenee. |
 
-Kun osumantunnistustavaksi on valittu `Particle`, peli lisää tason 8 hiukkasjärjestelmän törmäystasoihin ja kytkee sekä törmäykset että törmäysviestit käyttöön. Jos hiukkanen törmää pelaajaan tai objektiin, jossa on [Object Health](object-health) -komponentti, törmäys aiheuttaa vahinkoa.
+### Osumantunnistus
 
-Kun osumantunnistustavaksi on valittu `Raycast`, peli tekee jokaisella laukauksella sädetestin hiukkasjärjestelmän Transform-komponentin sijainnista eteenpäin. Testi käyttää tasomaskia `hitMask`, johon peli lisää aina tason 8, ja ohittaa laukaisutörmäyttimet. Jos säde osuu pelaajaan tai Object Health -komponentilla varustettuun objektiin, se aiheuttaa vahinkoa osumakohdassa. Hiukkasjärjestelmä tuottaa edelleen hiukkasia pelkkänä tehosteena, ja sen törmäysviestit ovat pois käytöstä.
+Tilassa `Particle` peli ottaa hiukkasjärjestelmän törmäykset käyttöön, lisää tason 8 sen törmäystasoihin ja ottaa käyttöön törmäysviestit. Pelaajaan tai [Object Health](object-health) -komponentilla varustettuun objektiin osuvat hiukkaset aiheuttavat vahinkoa törmäyksessä.
 
-Kummassakin tilassa ase määrää, milloin hiukkasia syntyy. Peli kytkee hiukkasjärjestelmän Rate over Time-, Rate over Distance- ja Bursts-asetukset pois käytöstä, jotta hiukkasia syntyy ainoastaan aseen lauetessa.
+Tilassa `Raycast` jokaisella laukauksella tehdään sädetesti hiukkasjärjestelmän Transformin sijainnista eteenpäin tasomaskia `hitMask` vasten. Peli lisää maskiin aina tason 8 ja ohittaa laukaisutörmäyttimet. Osuma pelaajaan tai Object Health -komponentilla varustettuun objektiin aiheuttaa vahinkoa osumakohdassa. Hiukkasjärjestelmä tuottaa edelleen hiukkasia visuaalisena tehosteena, mutta törmäysviestit ovat pois käytöstä.
 
-## Metodit [#methods]
+Kummassakin tilassa ase ohjaa hiukkasten tuottamista. Peli poistaa hiukkasjärjestelmän omat Rate over Time-, Rate over Distance- ja Bursts-toiminnot käytöstä, jolloin hiukkasia syntyy vain aseen lauetessa. Kukin laukaus tuottaa hiukkasia hiukkasjärjestelmässä määritetyn Rate over Time -vakioarvon mukaisen määrän, alaspäin kokonaisluvuksi pyöristettynä ja vähintään yhden. Jos laukauksesta halutaan yksi ammus, aseta arvoksi `1`.
 
-Metodeja voi kutsua [CVR Interactable](cvr-interactable) -komponentista, tartuttavan esineen syötetapahtumista tai mistä tahansa UnityEvent-tapahtumasta.
+## Metodit
+
+Kutsu näitä metodeja vain ampuvan pelaajan peliasiakkaassa. Tavallisessa kokoonpanossa [CVR Interactable](cvr-interactable) -komponentti lisätään samaan GameObjectiin kuin aseen [CVR Pickup Object](cvr-pickup-object) -komponentti. Sen On Pickup Use Down -laukaisimen Method Call kutsuu metodia `ShootDown()` ja On Pickup Use Up -laukaisin metodia `ShootUp()`. Jätä kummankin Broadcast Type -arvoksi Local Not Networked. Ase välittää itse jokaisen laukauksen, tyhjällä lippaalla tehdyn laukaisuyrityksen ja latauksen muille pelaajille. Jos kutsu sen sijaan suoritetaan kaikissa peliasiakkaissa (Global Networked -laukaisin tai kaikille laukeava tapahtuma), kukin peliasiakas ampuu ja välittää oman laukauksensa. Kaikki näkevät siten yhden laukauksen jokaista instanssin pelaajaa kohti ja lipas tyhjenee yhtä monta kertaa nopeammin.
 
 | Metodi | Kuvaus |
-|--------|--------|
-| `Shoot()` | Ampuu heti yhden laukauksen tulitilasta ja laukausvälistä riippumatta. Kuluttaa patruunan. |
-| `ShootDown()` | Liipaisimen painallus. Aloittaa ampumisen asetuksen `firingMode` mukaan. VR:ssä aloittaa myös latauksen, jos lipas on tyhjä. |
+| --- | --- |
+| `Shoot()` | Ampuu heti yhden laukauksen tulitilasta ja laukausvälistä riippumatta. Kuluttaa silti patruunan. |
+| `ShootDown()` | Liipaisimen painallus. Aloittaa ampumisen asetuksen `firingMode` mukaisesti. VR:ssä aloittaa myös latauksen, jos lipas on tyhjä. |
 | `ShootUp()` | Liipaisimen vapautus. Lopettaa sarjatulen. |
-| `Reload()` | Aloittaa latauksen. Siirtää varastosta lippaaseen enintään `magazineSize - current` patruunaa, kun `reloadTime` on kulunut. Laukaus keskeyttää latauksen. |
+| `Reload()` | Aloittaa latauksen. Siirtää varastosta lippaaseen enintään `magazineSize - current` patruunaa, kun `reloadTime` on kulunut. Metodilla ei ole vaikutusta latauksen ollessa jo käynnissä. Laukaus keskeyttää käynnissä olevan latauksen. |
 | `GrantMagazineAmmo(int)` | Lisää lippaaseen patruunoita enintään arvoon `magazineSize` asti. |
 | `GrantReserveAmmo(int)` | Lisää varastoon patruunoita enintään arvoon `ammoCapacity` asti. |
 
-Jos tyhjällä lippaalla yritetään ampua eikä lataus ole käynnissä, peli toistaa yhden tyhjän lippaan äänistä ja asettaa parametrin `dryFire`. Peli välittää laukaukset, tyhjällä lippaalla tehdyt laukaisuyritykset ja lataukset verkossa, jotta muutkin pelaajat näkevät ja kuulevat ne.
+Jos aseella yritetään ampua tyhjällä lippaalla eikä lataus ole käynnissä, peli toistaa yhden tyhjän lippaan äänistä ja asettaa parametrin `dryFire`. Laukaukset, tyhjällä lippaalla tehdyt laukaisuyritykset ja lataukset välitetään kaikille pelaajille, joten muutkin näkevät ja kuulevat ne.
 
-## Animator-parametrit [#animator-parameters]
+Laukausäänet, tyhjän lippaan äänet ja latausäänet toistetaan maailman ääninä. Kukin peliasiakas toistaa enintään 50 maailman kertaääntä samanaikaisesti ja voi jättää ylimääräiset äänet toistamatta (katso [Sisällön rajoitukset](/cck/content-limits#one-shot-sounds)). Gun Controller -komponentin tuhoaminen pysäyttää sen äänet ja keskeyttää mahdollisen keskeneräisen latauksen.
 
-Peli kirjoittaa alla olevien parametrien arvot `Animator`-komponenttiin, jos se on samassa GameObjectissa kuin Gun Controller ja sillä on Animator-ohjain. Kirjainkoko vaikuttaa parametrien nimien tunnistukseen.
+## Animator-parametrit
+
+Jos Gun Controller -komponentin GameObjectissa on `Animator`, jolla on Animator-ohjain, peli kirjoittaa siihen seuraavat parametrit. Parametrien nimissä isot ja pienet kirjaimet erotetaan toisistaan.
 
 | Parametri | Tyyppi | Arvo |
-|-----------|--------|------|
-| `clipAmmoMax` | `int` | Lippaan koko. Asetetaan kerran käynnistyessä. |
-| `clipAmmo` | `int` | Patruunoita lippaassa. |
-| `reserveAmmoMax` | `int` | Varaston enimmäiskoko. Asetetaan kerran käynnistyessä. |
-| `reserveAmmo` | `int` | Patruunoita varastossa. |
+| --- | --- | --- |
+| `clipAmmoMax` | `int` | Lippaan koko, asetetaan kerran käynnistyessä. |
+| `clipAmmo` | `int` | Lippaassa olevien patruunoiden määrä. |
+| `reserveAmmoMax` | `int` | Varapatruunoiden enimmäismäärä, asetetaan kerran käynnistyessä. |
+| `reserveAmmo` | `int` | Varastossa olevien patruunoiden määrä. |
 | `reloading` | `bool` | `true` latauksen ajan. |
-| `fire` | `bool` | Asetetaan arvoon `true` joka laukauksella. |
-| `dryFire` | `bool` | Asetetaan arvoon `true`, kun yrität ampua ilman patruunoita. |
+| `fire` | `bool` | Asetetaan arvoon `true` jokaisella laukauksella. |
+| `dryFire` | `bool` | Asetetaan arvoon `true`, kun aseella yritetään ampua ilman patruunoita. |
 
-Peli asettaa parametrien `fire` ja `dryFire` arvoksi `true` eikä palauta niitä arvoon `false`. Määritä ne laukaisinparametreiksi tai nollaa arvot Animatorissa, jotta arvoksi ei jää `true` ensimmäisen laukauksen jälkeen.
+Peli asettaa parametrit `fire` ja `dryFire` arvoon `true` eikä koskaan palauta niitä arvoon `false`. Määritä ne laukaisinparametreiksi tai nollaa ne Animator-ohjaimessa, sillä muuten niiden arvoksi jää `true` ensimmäisen laukauksen jälkeen.
 
-## Aiheesta lisää [#related]
+## Aiheesta lisää
 
-[CVR Damage Raycaster](cvr-damage-raycaster) on yksinkertaisempi vaihtoehto, jos kutakin hiukkasta kohti tarvitaan vain yksi vahinkoa tekevä säde eikä patruunoita tai ampumislogiikkaa tarvita. Komponentin luokka `ABI.CCK.Components.GunController` on kokoonpanossa `Assembly-CSharp.dll`.
+[CVR Damage Raycaster](cvr-damage-raycaster) on yksinkertaisempi vaihtoehto, kun kutakin hiukkasta kohti tarvitaan yksi vahinkoa aiheuttava säde eikä patruunoiden tai ampumisen ohjausta tarvita.

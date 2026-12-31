@@ -1,39 +1,41 @@
 ---
 title: "CVR Lua Client Behaviour"
-description: "在道具、avatar 或世界上挂载客户端 Lua 脚本，使其可以接收 Unity 生命周期、输入和 CVR API 事件。"
+description: "在道具、avatar 或世界上挂载客户端 Lua 脚本，接收 Unity 生命周期、输入和 CVR API 事件。"
 tags: [cck, components, lua, scripting]
 source: "ABI.CCK.Components.CVRLuaClientBehaviour (Assembly-CSharp.dll)"
-sourceHash: "d3df66cb1742"
+sourceHash: "3de190148e1b"
 ---
 
-CVR Lua Client Behaviour 负责在客户端运行挂载到 avatar、道具或世界上的 Lua 脚本资源。游戏会根据 Unity 或 ChilloutVR 事件调用脚本中定义的相应函数，例如 `Start`、`Update` 或 `OnPlayerJoined`。
+CVR Lua Client Behaviour 在客户端执行 avatar、道具或世界中的 Lua 脚本资源。游戏会根据事件调用脚本中定义的 Unity 和 ChilloutVR 事件函数，例如 `Start`、`Update` 或 `OnPlayerJoined`。
 
-<Badge text="已列入白名单（avatar、道具、世界）" variant="success" />
+<Badge text="已列入白名单（avatar、道具、世界，仅限脚本版游戏）" variant="success" />
 
-组件菜单中的条目为 **ChilloutVR/CVR Lua ClientBehaviour**。该组件继承自 `CVRBaseLuaBehaviour`，并通过实现 `IStateMachineCallbackReceiver`，让脚本也能接收 Animator 状态机回调。
+组件在菜单中的名称为 ChilloutVR/CVR Lua ClientBehaviour。Animator 状态也可通过 [State Machine Callback Sender](/cck/state-behaviours/state-machine-callback-sender) 状态行为调用脚本。
+
+Lua 仅在脚本版游戏（public-scripting 分支）中运行。稳定版游戏不允许使用此组件，加载 avatar、道具和世界时都会将其移除，因此脚本不会启动。
 
 :::note
-组件字段和脚本可实现的事件函数见下文。有关脚本编写方法，参阅 [Lua 脚本](/lua)中的 [Hello World](/lua/hello-world) 入门示例。
+本页介绍组件的字段及脚本可实现的事件。有关脚本编写方法，参阅 [Lua 脚本](/lua)，可从 [Hello World](/lua/hello-world) 开始。
 :::
 
 ## 字段 [#fields]
 
 | 名称 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
-| `asset` | `CVRLuaScript` | 无 | 必须指定要运行的脚本资源。`CVRLuaScript` 是一种 ScriptableObject，保存脚本文本（`m_ScriptText`）及源文件路径（`m_ScriptPath`）。 |
-| `localOnly` | `bool` | `true` | 基类声明的字段，无法设置关键帧。启用后，avatar 脚本仅在使用该 avatar 的玩家客户端运行，道具脚本则仅在生成该道具的玩家客户端运行。世界目前会忽略此设置。 |
-| `boundObjects` | `BoundObject[]` | 空 | 基类声明的字段，将名称与对象配对，组件会在脚本启动时把这些配对传入脚本。 |
+| `asset` | `CVRLuaScript` | 无 | 要运行的脚本资源（导入项目的 `.lua` 文件），必须指定。 |
+| `localOnly` | `bool` | `true` | 无法设置关键帧。启用后，avatar 上的脚本仅在佩戴者的客户端运行，道具上的脚本仅在生成该道具的玩家客户端运行。世界目前会忽略此设置。 |
+| `boundObjects` | `BoundObject[]` | 空 | 脚本启动时接收的一组名称和对象配对。 |
 
 ### BoundObject [#boundobject]
 
 | 名称 | 类型 | 说明 |
 | --- | --- | --- |
-| `name` | `string` | 脚本按此键查找绑定的对象。 |
-| `boundThing` | `UnityEngine.Object` | 要绑定的 Unity 对象，可以是 GameObject、组件、Animator、音源等。 |
+| `name` | `string` | 脚本用于查找对象的键。 |
+| `boundThing` | `UnityEngine.Object` | 任意 Unity 对象，例如 GameObject、组件、Animator、Audio Source 等。 |
 
 ## 支持的事件函数 [#supported-event-functions]
 
-脚本可以实现下表中的任意 Lua 函数，其中一部分沿用 Unity 的消息名称，其余为 ChilloutVR 专用事件函数。
+脚本可实现下表中的任意 Lua 函数。这些函数沿用 Unity 的消息名称，其中还包括一些 CVR 专用事件。
 
 | 类别 | 函数 |
 | --- | --- |
@@ -50,22 +52,28 @@ CVR Lua Client Behaviour 负责在客户端运行挂载到 avatar、道具或世
 | VR 模式 | `OnPreVRModeSwitch`、`OnPostVRModeSwitch`、`OnFailedVRModeSwitch` |
 | 更新后事件 | `OnPostFixedUpdate`、`OnPostUpdate`、`OnPostLateUpdate` |
 | 状态机 | `OnStateMachineEnter`、`OnStateMachineExit` |
-| 运行时辅助标记 | `OnDrawRuntimeGizmos`。如果脚本定义了此函数，组件会附加一个 `RuntimeGizmo`，由它在 `LateUpdate` 的辅助标记绘制上下文中调用该函数。 |
+| 运行时辅助标记 | `OnDrawRuntimeGizmos`。玩家开启游戏中的实验性辅助标记功能并启用 Lua 类型后，游戏会在每帧的后期调用此函数，脚本可借此绘制调试图形。 |
 
-CVR API 和碰撞事件传给脚本的对象经过封装，使用 `_LUAINSTANCE_*` 类型，例如 `_LUAINSTANCE_ScriptedPlayer`、`_LUAINSTANCE_ScriptedCollision` 和 `_LUAINSTANCE_ScriptedRenderTexture`。各对象可用的接口见 Lua API 文档。
+CVR API 和碰撞事件传给脚本的玩家、碰撞及纹理对象与 Lua API 其他接口使用的对象一致，均经过封装。[事件](/lua/api/events) 列出了各事件接收的参数，[Lua API](/lua/api) 文档介绍了各类对象提供的功能。
 
 ## 执行规则 [#execution-notes]
 
-组件在 `Start` 中为脚本已定义的事件函数注册监听器，并在 `OnDestroy` 中移除这些监听器。
+游戏只调用脚本中已定义的事件函数，且只在组件存在时调用。组件销毁后不会再收到事件调用。
 
-每次事件调用的时限为 1000 毫秒，加载并首次运行脚本的时限为 5000 毫秒。超过任一时限，游戏都会将脚本标记为已崩溃。
+每次事件调用的时限为 1 秒，脚本顶层代码的时限为 5 秒。执行超时会导致代码停止，并报错 `Method <name> took too long to execute.` 事件中发生任何 Lua 错误（包括超时）都会使脚本停止运行。游戏会记录 `Script Runtime Exception (Deferred): ...`，这条日志以 `[Lua]` 开头，位于 `Player.log` 中。随后，游戏会禁用组件，直到内容重新加载才会再次调用其函数。顶层代码执行出错时，日志会记录 `Script Runtime Exception: ...`，若代码无法解析，则记录 `Syntax Error: ...`。发生运行时错误后，出错行之前已定义的函数仍可作为事件函数运行。详情见[事件](/lua/api/events#when-something-goes-wrong)。
 
-Unity 事件函数只能由游戏调用。例如，在 Lua 中手动调用 `Update()`，就会收到“Game Event function, and can't be manually called!”这条错误消息。
+Unity 事件函数无法手动调用。例如，在 Lua 中调用 `Update()` 会报错“Game Event function, and can't be manually called!”。
+
+## 运行范围 [#where-it-runs]
+
+| 内容类型 | 运行脚本的玩家 |
+| --- | --- |
+| 世界 | 实例中的所有玩家。游戏会忽略 `localOnly`，玩家的内容过滤器不会阻止世界脚本运行。 |
+| avatar | 开启 `localOnly` 时仅佩戴者运行。关闭时，所有实际加载该 avatar（显示其 Lookalike 或备用形象的情况除外）的玩家客户端都会运行脚本，除非内容过滤器移除了其中的 Scripts（强制显示该 avatar 可以覆盖此限制）。不运行脚本的副本仍保留此组件，但组件无效果。 |
+| 道具 | 开启 `localOnly` 时仅生成该道具的玩家运行，游戏会从其他所有玩家的道具副本上移除组件。关闭时，所有内容过滤器允许道具使用 Scripts 的玩家都会运行脚本。 |
+
+每个客户端各自运行一份脚本。需要在玩家之间共享状态时，使用 Lua API 提供的网络通信函数。
 
 ## 相关组件 [#related]
 
-相关组件包括 [CVR Spawnable](cvr-spawnable)、[CVR World](cvr-world) 和 [CVR Avatar](cvr-avatar)。
-
-## 来源 [#source]
-
-`ABI.CCK.Components.CVRLuaClientBehaviour`、`ABI.CCK.Components.CVRBaseLuaBehaviour` 和 `ABI.CCK.Components.ScriptableObjects.CVRLuaScript` 均位于 `Assembly-CSharp.dll`。
+另见 [CVR Spawnable](cvr-spawnable)、[CVR World](cvr-world) 和 [CVR Avatar](cvr-avatar)。

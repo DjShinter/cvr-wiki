@@ -1,24 +1,24 @@
 ---
 title: "DebugAPI"
-description: "La variable global DebugAPI y el objeto RuntimeGizmos, que dibuja líneas, flechas, formas, colisionadores, mallas y texto desde el evento OnDrawRuntimeGizmos."
+description: "La variable global DebugAPI y su objeto de dibujo RuntimeGizmos, con el que se dibujan líneas, flechas, formas, colisionadores, mallas y texto desde el evento OnDrawRuntimeGizmos."
 tags: [lua, api, debug, gizmos]
 source: "ABI_RC.API.RuntimeGizmosAPI (Assembly-CSharp.dll)"
-sourceHash: "edc42c7f388d"
+sourceHash: "384fd560a15c"
 ---
 
-`DebugAPI.RuntimeGizmos` permite ver qué hace un script mientras el juego está en marcha, ya que dibuja elementos de depuración como líneas, esferas y texto. Sus métodos de dibujo solo se pueden llamar desde una función `OnDrawRuntimeGizmos()`. Para que los gizmos se vean, deben estar activadas tanto la opción experimental de gizmos como la categoría de Lua en los ajustes del juego.
+`DebugAPI.RuntimeGizmos` dibuja formas de depuración, como líneas, esferas y texto, mientras el juego está en marcha. Sirve para visualizar lo que hace un script, como la trayectoria de un rayo, el tamaño de un volumen de activación o el objetivo seleccionado. Sus métodos de dibujo solo deben invocarse desde una función `OnDrawRuntimeGizmos()` y es necesario activar los gizmos experimentales del juego para verlos.
 
 ## Condiciones de dibujo de los gizmos [#when-gizmos-are-drawn]
 
-El componente registra un gizmo durante la ejecución si está habilitado y el script define la función global `OnDrawRuntimeGizmos()`. El juego llama a esa función cada vez que dibuja los gizmos, algo que solo ocurre si el jugador ha activado tanto los gizmos experimentales como la categoría de Lua en sus ajustes. Como quienes dejen esas opciones desactivadas no verán los gizmos del script, la jugabilidad debe funcionar sin ellos.
+La función global `OnDrawRuntimeGizmos()` se define en el nivel superior del script. Mientras el componente esté habilitado, el juego invoca la función cada vez que dibuja los gizmos. Al igual que los demás eventos, tiene un límite de 1 segundo. El juego solo dibuja los gizmos para los jugadores que tienen activada la opción experimental de gizmos en los ajustes (desactivada de forma predeterminada) y mantienen activa la categoría de gizmos de Lua (activada de forma predeterminada). Los demás jugadores nunca los ven, por lo que ningún elemento de la jugabilidad debe depender de ellos.
 
-Las llamadas a los métodos de dibujo fuera de `OnDrawRuntimeGizmos()` provocan un error.
+Invocar un método de dibujo en cualquier otro lugar, por ejemplo, en `Update`, genera el error `Invalid attempt to use RuntimeGizmos outside of the designated gizmos callback context.` y detiene el script.
 
 ## DebugAPI [#debugapi]
 
 | Propiedad | Descripción |
 | --- | --- |
-| `RuntimeGizmos` | Objeto de dibujo de gizmos que se describe en el apartado siguiente. |
+| `RuntimeGizmos` | Objeto de dibujo de gizmos descrito a continuación. |
 
 ## RuntimeGizmos [#runtimegizmos]
 
@@ -26,17 +26,17 @@ Las llamadas a los métodos de dibujo fuera de `OnDrawRuntimeGizmos()` provocan 
 
 | Nombre | Descripción |
 | --- | --- |
-| `Color : Color` | Color que se usa si la llamada de dibujo no especifica ninguno. |
-| `Opacity : float` | Opacidad que se usa si la llamada de dibujo no especifica ninguna. |
+| `Color : Color` | Color predeterminado para las llamadas de dibujo que no lo especifican. |
+| `Opacity : float` | Opacidad predeterminada para las llamadas de dibujo que no la especifican. |
 
 ### Métodos [#methods]
 
-Cada método admite dos sobrecargas adicionales. Una recibe un `Color` como último argumento y la otra recibe un `Color` y un `opacity` en las dos últimas posiciones.
+Cada método cuenta además con dos sobrecargas que añaden un `Color`, o un `Color` y un `opacity`, como últimos argumentos.
 
 | Método | Descripción |
 | --- | --- |
 | `DrawLine(Vector3 from, Vector3 to, float thickness)` | Una línea. |
-| `DrawArrow(Vector3 from, Vector3 to, float thickness)` | Una flecha con origen en `from` y destino en `to`. |
+| `DrawArrow(Vector3 from, Vector3 to, float thickness)` | Una flecha desde `from` hasta `to`. |
 | `DrawSphere(Vector3 position, float radius)` | Una esfera. |
 | `DrawCube(Vector3 position, Quaternion rotation, Vector3 size)` | Una caja. |
 | `DrawCylinder(Vector3 position, Quaternion rotation, float height, float radius)` | Un cilindro. |

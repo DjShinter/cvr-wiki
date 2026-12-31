@@ -1,16 +1,16 @@
 ---
 title: "CVR Movement Driver"
-description: "Controla o movimento do Rigidbody de uma criatura com pernas ou de um veículo com componentes CVR Leg e controladores PID de velocidade."
+description: "Controla o Rigidbody de uma criatura com pernas ou de um veículo usando componentes CVR Leg e controle PID de velocidade."
 tags: [cck, components, locomotion, physics]
 source: "ABI.CCK.Components.CVRMovementDriver (Assembly-CSharp.dll)"
-sourceHash: "b6ef8e32b8e9"
+sourceHash: "c105df08cd06"
 ---
 
-O CVR Movement Driver move um Rigidbody em resposta às entradas de aceleração, movimento lateral e direção, ajustando a velocidade gradualmente com controladores PID enquanto os componentes [CVR Leg](cvr-leg) sustentam o corpo. Se houver um assento com bloqueio de controles no mesmo GameObject ou em um GameObject filho, o jogador pode comandar o movimento com os próprios controles enquanto ocupa o assento.
+O Movement Driver move o Rigidbody de um prop a partir das entradas de aceleração, movimento lateral e direção, aumentando e reduzindo a velocidade gradualmente enquanto um conjunto de [CVR Legs](cvr-leg) sustenta o corpo. Adicione um assento com bloqueio dos controles para que o jogador sentado possa comandar o prop com os próprios controles, como um veículo que caminha ou flutua.
 
 <Badge text="Permitido em props" variant="success" />
 
-O CVR Movement Driver exige um [Rigidbody](https://docs.unity3d.com/ScriptReference/Rigidbody.html) no mesmo GameObject (`[RequireComponent(typeof(Rigidbody))]`). Adicione o CVR Movement Driver pelo nome, pois ele não aparece no menu **Add Component**.
+O componente exige um [Rigidbody](https://docs.unity3d.com/ScriptReference/Rigidbody.html) no mesmo GameObject, que o Unity adiciona automaticamente se necessário. Como não há uma entrada para ele na categoria ChilloutVR do menu Add Component, busque por Movement Driver. O Inspector exibe um aviso de que se trata de um componente experimental. Em mundos ou avatares, o jogo o remove ao carregar o conteúdo.
 
 ## Campos [#fields]
 
@@ -18,7 +18,7 @@ O CVR Movement Driver exige um [Rigidbody](https://docs.unity3d.com/ScriptRefere
 
 | Nome | Tipo | Padrão | Descrição |
 |---|---|---|---|
-| `Legs` | `List<CVRLeg>` | vazio | Pernas que aplicam sua força de sustentação a esse Rigidbody a cada passo da física. |
+| `Legs` | `List<CVRLeg>` | vazia | Pernas que empurram esse Rigidbody para cima a cada passo da física. Consulte [CVR Leg](cvr-leg). |
 
 ### Velocidade [#speed]
 
@@ -26,7 +26,7 @@ O CVR Movement Driver exige um [Rigidbody](https://docs.unity3d.com/ScriptRefere
 |---|---|---|---|
 | `MaxForwardSpeed` | `float` | `10` | Velocidade máxima para a frente, em m/s. |
 | `MaxBackwardSpeed` | `float` | `10` | Velocidade máxima em marcha a ré, em m/s. |
-| `MaxSidewaysSpeed` | `float` | `10` | Velocidade lateral máxima no eixo X local, em m/s. |
+| `MaxSidewaysSpeed` | `float` | `10` | Velocidade máxima de movimento lateral (eixo X local), em m/s. |
 | `timeToTopSpeed` | `float` | `2` | Tempo em segundos para a velocidade alvo subir de zero até o máximo. |
 | `timeToZeroSpeed` | `float` | `1` | Tempo em segundos para a velocidade alvo voltar a zero quando a entrada cessa. |
 | `steerForce` | `float` | `100` | Torque em torno do eixo vertical local por unidade de entrada de direção. |
@@ -38,13 +38,13 @@ O CVR Movement Driver exige um [Rigidbody](https://docs.unity3d.com/ScriptRefere
 | `inputAccelerate` | `float` | `0` | De `-1` a `1`. Valores positivos movem para a frente e negativos movem para trás. |
 | `inputSteering` | `float` | `0` | De `-1` a `1`. Aplicado diretamente como torque. |
 | `inputStrafe` | `float` | `0` | De `-1` a `1`. Movimento lateral. |
-| `useDefaultCarControls` | `bool` | `false` | Lê as entradas do jogador local sentado (veja abaixo). |
+| `useDefaultCarControls` | `bool` | `false` | Preenche as entradas com os controles do jogador sentado (veja abaixo). |
 
-Uma animação, um [CVR Interactable](cvr-interactable) ou um script pode definir os valores de entrada.
+Com `useDefaultCarControls` desativado, use uma animação que controle os valores desses campos. Não é possível acessá-los por eventos do Unity ou scripts.
 
 ## Controle pelo assento [#seat-control]
 
-Um assento com bloqueio de controles ativado se registra como assento do motorista se estiver no mesmo GameObject ou em um GameObject filho. Quando há mais de um, o primeiro tem prioridade. Com `useDefaultCarControls` ativado, o componente lê as entradas a cada quadro enquanto o jogador local ocupa esse assento.
+Adicione um [CVR Interactable](cvr-interactable) com uma ação Sit At Position, com Lock Controls ativado e Sitting Location apontando para esse GameObject ou um de seus filhos. Esse assento passa a controlar o driver. Se houver vários, o primeiro tem prioridade. Com `useDefaultCarControls` ativado, o componente preenche as entradas a cada quadro enquanto o jogador ocupa o assento.
 
 | Entrada | Origem |
 |---|---|
@@ -52,20 +52,19 @@ Um assento com bloqueio de controles ativado se registra como assento do motoris
 | `inputSteering` | Direção. |
 | `inputStrafe` | Eixo X do analógico que controla a visão em VR, ou `Q` (esquerda) e `E` (direita) no modo desktop. |
 
-## Comportamento [#behaviour]
+A aceleração, o freio e a direção correspondem às entradas de veículo que o [CVR Parameter Stream](cvr-parameter-stream) lê como Input Car Accelerate, Input Car Brake e Input Car Steering. A tabela Input car dessa página indica as teclas e botões correspondentes. Apenas o cliente do jogador sentado lê essas entradas. Com esse jogador no controle, a posição do prop chega aos demais pela sincronização normal do prop.
 
-A cada `FixedUpdate`, o CVR Movement Driver executa as etapas abaixo.
+As entradas só são atualizadas enquanto o jogador ocupa o assento de controle. Ao se levantar, os campos mantêm os valores do último quadro no assento e o driver continua aplicando esses valores. Se o jogador sair enquanto ainda estiver acionando o acelerador, freio, direção ou movimento lateral, o corpo continuará se movendo ou girando no cliente dele. Solte os controles antes de pressionar o botão do menu para se levantar.
 
-1. Converte a velocidade do Rigidbody para o espaço local.
-2. Chama `ApplyForce` em cada perna da lista `Legs`, passando o Rigidbody como argumento.
-3. Ajusta separadamente as velocidades alvo longitudinal e lateral até atingir `input * max speed` ao longo de `timeToTopSpeed`. Usa `timeToZeroSpeed` para levar a velocidade alvo de cada eixo de volta a zero se a entrada desse eixo for `0`.
-4. Calcula a força a partir da diferença entre a velocidade alvo e a atual, com um controlador PID para acelerar e outro para frear em cada eixo. Limita a saída do PID ao intervalo `-10..10` antes de multiplicá-la pela massa do Rigidbody.
-5. Aplica a força no espaço do mundo e acrescenta um torque de `inputSteering * steerForce` em torno de `transform.up`.
+## Movimento do corpo [#how-it-moves-the-body]
+
+A cada passo da física, o driver executa as seguintes etapas:
+
+1. Cada perna em `Legs` empurra o corpo para cima.
+2. Para os movimentos longitudinal e lateral, de forma independente, a velocidade alvo se aproxima do produto da entrada pela velocidade máxima correspondente, levando `timeToTopSpeed` para passar de zero ao máximo. Quando a entrada é `0`, a velocidade alvo retorna a zero ao longo de `timeToZeroSpeed`.
+3. Uma força faz a velocidade do Rigidbody se aproximar da velocidade alvo. A força é proporcional à massa do corpo, de modo que a aceleração produzida não passa de 10 m/s² em cada eixo, independentemente da massa.
+4. Um torque igual ao produto de `inputSteering` por `steerForce` gira o corpo ao redor do próprio eixo vertical. O torque não é ajustado pela massa, portanto um corpo mais pesado ou maior gira mais devagar com o mesmo valor de `steerForce`.
 
 ## Tópicos relacionados [#related]
 
-Consulte também [CVR Leg](cvr-leg), [CVR Movement Parent](cvr-movement-parent), [CVR Nav Controller](cvr-nav-controller) e [CVR Wheel Hub Controller](cvr-wheel-hub-controller).
-
-## Código-fonte [#source]
-
-`ABI.CCK.Components.CVRMovementDriver` e `ABI_RC.Core.InteractionSystem.CVRSeat` em `Assembly-CSharp.dll`.
+Consulte [CVR Leg](cvr-leg), [CVR Movement Parent](cvr-movement-parent), [CVR Nav Controller](cvr-nav-controller) e [CVR Wheel Hub Controller](cvr-wheel-hub-controller).

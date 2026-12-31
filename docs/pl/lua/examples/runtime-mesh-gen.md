@@ -1,17 +1,24 @@
 ---
 title: "Generowanie siatki podczas działania (falujący sześcian)"
-description: "Skrypt świata tworzy siatkę sześcianu z kodu, przypisuje ją do komponentów Mesh Filter i Mesh Collider, a następnie wprawia jej wierzchołki w ruch."
+description: "Skrypt świata tworzy siatkę sześcianu z kodu, przypisuje ją do komponentów Mesh Filter i Mesh Collider oraz wprawia jej wierzchołki w ruch."
 tags: [lua, example]
-sourceHash: "940a81539602"
+sourceHash: "5b831cc47d10"
 ---
 
-Skrypt tworzy siatkę sześcianu w całości z kodu, przypisuje ją do powiązanych komponentów `MeshFilter` i `MeshCollider`, a następnie zmienia położenie jej wierzchołków w każdej klatce. Dodaj go w świecie, ponieważ konstruktory siatki są dostępne wyłącznie dla skryptów świata.
+Skrypt świata tworzy siatkę sześcianu w całości z kodu, przypisuje ją do powiązanych komponentów `MeshFilter` i `MeshCollider`, a następnie wprawia jej wierzchołki w ruch w każdej klatce. Przykład pokazuje tworzenie obiektu Unity z poziomu Lua i uzupełnianie jego danych tablicami wektorów i indeksów.
 
-Animacja wierzchołków służy tu wyłącznie jako demonstracja. Aktualizowanie siatki w każdej klatce jest kosztowne, więc w docelowym świecie wygeneruj siatki raz i pozostaw je bez zmian.
+Skrypt musi działać w świecie. Tworzenie siatki oraz korzystanie z `Mesh` lub `MeshFilter` jest dostępne tylko dla skryptów świata. W propie lub avatarze już pierwsza linia tworząca siatkę powoduje błąd `Access to constructor (static) .ctor() denied in a PROP object context.` (lub `AVATAR`), a skrypt przestaje działać.
 
-Aby silnik fizyki uwzględnił nowy kształt kolidera, skrypt po każdej zmianie wyłącza i ponownie włącza komponent Mesh Collider.
+Animacja służy wyłącznie celom demonstracyjnym. Aktualizowanie siatki w pętli aktualizacji jest kosztowne, dlatego w docelowym świecie najlepiej wygenerować siatki raz i pozostawić je bez zmian.
 
-Na liście Bound Objects powiąż bezpośrednio komponent Mesh Filter pod nazwą `meshFilter`, a komponent Mesh Collider pod nazwą `meshCollider`. Jeśli powiązania wskazują obiekty GameObject, zmień kod, aby wywoływał na nich `GetComponent`.
+## Konfiguracja [#setup]
+
+1. Utwórz w świecie pusty obiekt GameObject i dodaj komponenty `MeshFilter`, `MeshRenderer` z dowolnym materiałem oraz `MeshCollider`.
+2. Dodaj do niego komponent `CVR Lua ClientBehaviour`.
+3. Na liście Bound Objects dodaj wpisy `meshFilter` i `meshCollider`. Przeciągnij obiekt GameObject do obu wpisów i przyciskiem C wybierz odpowiednio komponenty Mesh Filter i Mesh Collider. Skrypt potrzebuje samych komponentów, a nie obiektu GameObject. Jeśli powiązania mają wskazywać obiekty GameObject, zmień kod, aby wywoływał na nich `GetComponent`.
+4. Utwórz zasób CVR Lua Script z poniższym kodem i przeciągnij go do pola Script Asset.
+
+## Kod [#code]
 
 ```lua
 
@@ -188,3 +195,17 @@ function Update()
 end
 
 ```
+
+## Działanie skryptu [#how-it-works]
+
+Wywołanie `UnityEngine.Mesh()` tworzy pustą siatkę, która należy do świata i zostaje usunięta przy jego zwalnianiu z pamięci. Siatka składa się z listy pozycji wierzchołków, listy trójkątów odwołujących się do tych pozycji za pomocą indeksów (trzech na trójkąt, liczonych od `0`, choć tablice Lua są indeksowane od `1`) oraz opcjonalnych wektorów normalnych. Każda ściana ma własne cztery wierzchołki, aby jej wektory normalne mogły być skierowane prostopadle na zewnątrz. Dlatego sześcian potrzebuje 24 wierzchołków zamiast 8.
+
+Skrypt zachowuje tablicę `originalVertices` i na jej podstawie oblicza pozycje w każdej klatce, dzięki czemu odkształcenia nie kumulują się z czasem. Ponowne przypisanie wartości do `mesh.vertices` aktualizuje pozycje wierzchołków siatki.
+
+Komponent Mesh Collider nie wykrywa zmian siatki, dlatego skrypt po każdej zmianie wyłącza go i ponownie włącza, aby przebudować kształt kolidera. Ta przebudowa jest najbardziej kosztowną częścią pętli.
+
+Jeśli brakuje jednego z powiązań na liście Bound Objects, `Script.Destroy` zatrzymuje skrypt i usuwa jego komponent, zanim pierwsza wartość `nil` doprowadzi do błędu. Skrypt znika więc z konsoli Lua. Jego komunikat (`No MeshCollider component found!` lub `No MeshFilter component found!`) pojawia się w pliku `Player.log` jako błąd po prefiksie skryptu `[Lua]`.
+
+## Testowanie [#test-it]
+
+Zbuduj świat. Obiekt wyświetla sześcian, którego powierzchnia faluje w górę i w dół na całej szerokości. Kolizje gracza z obiektem uwzględniają jego bieżący kształt. W konsoli Lua w menu głównym pojawia się komunikat `Cube Mesh created and Wobble initialized successfully! Vertice Count: 24`. Jeśli skrypt w ogóle nie pojawia się w konsoli Lua, poszukaj w pliku `Player.log` jednego z dwóch powyższych komunikatów.

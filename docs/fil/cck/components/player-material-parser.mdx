@@ -1,12 +1,12 @@
 ---
 title: "Player Material Parser"
-description: "Hindi na inirerekomendang gamitin ang component na dating nagsusulat ng mga posisyon ng manlalaro sa isang material. Inilalagay na ngayon ng laro ang mga posisyon sa mga global na array para sa mga shader."
+description: "Component na hindi na inirerekomendang gamitin at dating nagsusulat ng mga posisyon ng manlalaro sa isang material. Inilalagay na ng laro ang mga posisyon sa mga global na array ng shader."
 tags: [cck, components, rendering, deprecated]
 source: "ABI.CCK.Components.PlayerMaterialParser (Assembly-CSharp.dll)"
-sourceHash: "9a4d637b5d05"
+sourceHash: "58b49890cce2"
 ---
 
-Hindi na inirerekomendang gamitin ang Player Material Parser, na wala nang epekto sa laro. Nasa class ng CCK pa rin ang target na material at mga pangalan ng property, samantalang walang laman ang `PlayerMaterialParser` sa laro. Mula na sa mga global na property binabasa ng mga shader ang mga posisyon ng manlalaro.
+Hindi na inirerekomendang gamitin ang Player Material Parser at wala na itong ginagawa sa laro. Mababasa na ng lahat ng shader ang mga posisyon ng manlalaro mula sa mga global na array. Gamitin ang mga array na iyon bilang kapalit ng component.
 
 <Badge text="Pinapayagan sa mga avatar, prop at world" variant="success" /> <Badge text="Hindi na inirerekomendang gamitin" variant="caution" />
 
@@ -26,11 +26,11 @@ Hindi na inirerekomendang gamitin ang Player Material Parser, na wala nang epekt
 
 ## Pag-andar ng component [#behaviour]
 
-Minamarkahan ng CCK ang class bilang hindi na inirerekomendang gamitin sa pamamagitan ng `[CVRComponent(ComponentStatus.Deprecated)]`, at itinatago ito sa menu sa pamamagitan ng `[AddComponentMenu("/")]`. Walang anumang field o lohika ang class sa laro. Nasa allowlist pa rin ito para lamang ma-load ang lumang content.
+Minamarkahan ng CCK na hindi na inirerekomendang gamitin ang component at itinatago ito sa menu na Add Component. Nananatili ito sa allowlist ng laro para ma-load pa rin ang lumang content. Anuman ang ilagay sa mga field, walang isinusulat ang laro sa `targetMaterial`.
 
 ## Mga global na array para sa mga shader [#replacement]
 
-Bilang kapalit ng component, nagtatakda na ang laro ng mga global na array ng `Vector4` na may tig-255 entry at mababasa ng anumang shader.
+Sa bawat frame, itinatakda ng laro ang mga global na array na ito ng `Vector4` na may tig-255 entry. Mababasa ang mga ito ng anumang shader sa avatar, prop o world. I-declare ang mga array sa shader nang hindi idinaragdag ang mga ito sa mga property ng material.
 
 ```hlsl
 float4 _CVR_PlayerRootPositions[255];
@@ -43,10 +43,37 @@ float4 _CVR_PlayerLeftFootPositions[255];
 float4 _CVR_PlayerRightFootPositions[255];
 ```
 
-Sa pag-port ng lumang shader, isama ang prefix na `_CVR_`, na wala sa mga dating default na pangalan ng property.
+Kapag nagpo-port ng lumang shader, tandaan ang prefix na `_CVR_` dahil wala ito sa mga dating default na pangalan ng property.
 
-Para sa lokal na manlalaro ang entry na `0`, na may aktuwal na mga posisyon ng bone. Sa mga remote na manlalaro, zero ang XYZ ng mga entry para sa dibdib, kamay at paa, pero nananatili sa `w` ng mga kamay ang value ng gesture. Kapag ipinapakita ang remote na avatar, ang entry para sa ulo ay ang posisyon ng root na iniangat sa sarili nitong axis ayon sa taas ng mata na natanggap sa network. Mula sa network pose ang entry para sa balakang sa halip na sa bone na nire-render. Kapag naka-disable ang remote na avatar, ang entry lamang ng root ang pinananatili at zero ang para sa ulo at balakang. Kaya origin ang nakukuha ng shader na nagbabasa ng mga limb ng remote na avatar. Bago ang 2026.4.0, mula sa mga bone na nire-render ang mga remote na entry.
+Nasa world space ang mga posisyon. May karagdagang data sa mga component na `w`.
 
-## Pinagmulan [#source]
+| Array | `w` |
+| --- | --- |
+| `_CVR_PlayerRootPositions` | Taas ng avatar ng manlalaro. |
+| `_CVR_PlayerLeftHandPositions`, `_CVR_PlayerRightHandPositions` | Galaw ng kaukulang kamay, na may parehong value sa mga parameter ng Animator na `GestureLeft` at `GestureRight` (tingnan ang [Mga Galaw ng Kamay](/avatars/hand-gestures)). |
+| Ang iba pa | `0`. |
 
-Matatagpuan ang `ABI.CCK.Components.PlayerMaterialParser` at `ABI_RC.Systems.PlayerParser.BetterPlayerShaderPositionsProvider` sa `Assembly-CSharp.dll`.
+Palaging para sa lokal na manlalaro ang entry na `0`. Kasunod nito ang mga entry ng iba pang manlalaro sa instance hanggang sa mapuno ang array. Zero ang bawat entry pagkatapos ng huling manlalaro, kaya maaaring ihinto ang loop sa unang root na puro zero ang mga value. Ayon sa listahan ng mga manlalaro ng laro ang pagkakasunod-sunod at nagbabago ito kapag may sumali o umalis. Kaya huwag gumamit ng index para patuloy na subaybayan ang isang partikular na manlalaro.
+
+Sa entry ng lokal na manlalaro, ginagamit ang aktuwal na mga bone ng avatar kung Humanoid ito. Sa Generic na avatar, posisyon lamang ng root ang may laman, pero nasa `w` pa rin ng mga entry ng kamay ang galaw ng kamay. Hindi nagpapadala ng aktuwal na posisyon ng mga bone ang mga remote na manlalaro. Zero ang XYZ ng mga entry para sa dibdib, mga kamay at paa nila (nasa `w` pa rin ng mga kamay ang galaw ng kamay). Para sa remote na avatar na ipinapakita, ang entry ng ulo ay posisyon ng root na iniangat sa sarili nitong axis ayon sa taas ng mata mula sa network, at mula sa network pose ang entry ng balakang sa halip na sa bone ng balakang na nire-render. Kapag na-disable ng laro ang remote na avatar, entry lamang ng root ang natitira at zero ang mga entry ng ulo at balakang. Kaya origin ang nakukuha ng shader na nagbabasa ng mga limb ng remote na avatar. Bago ang 2026.4.0, mula sa mga bone na nire-render ang mga remote na entry.
+
+Ibinabalik ng helper function na ito ang distansya mula sa isang punto hanggang sa root ng pinakamalapit na manlalaro.
+
+```hlsl
+float4 _CVR_PlayerRootPositions[255];
+
+float NearestPlayerDistance(float3 worldPos)
+{
+    float nearest = 1e6;
+    for (int i = 0; i < 255; i++)
+    {
+        float4 root = _CVR_PlayerRootPositions[i];
+        if (all(root == 0))
+            break;          // no more players
+        nearest = min(nearest, distance(worldPos, root.xyz));
+    }
+    return nearest;
+}
+```
+
+Replacement shader ang makikita ng mga manlalarong nagtatago ng mga custom na shader sa mga avatar o prop gamit ang content filter. Kaya hindi nila makikita ang effect na ginawa sa ganitong paraan sa avatar o prop.

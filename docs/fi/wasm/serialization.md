@@ -1,111 +1,145 @@
 ---
 title: Serialisointi
-description: "WasmBehaviour-kenttien arvojen siirto Inspectorista skriptille ja serialisoitavien kenttien valinta attribuuteilla."
+description: ChilloutVR:n WASM-skriptin kenttiin välittyvät Inspectorin arvot, tuetut tyypit ja attribuutit, viittaukset objekteihin ja resursseihin, UnityEvent-kentät sekä tiedot, joita ei tallenneta.
 tags: [wasm, serialization]
 source: "WasmScripting.WasmSerializedAttribute (Assembly-CSharp.dll)"
-sourceHash: "325d825ffc60"
+sourceHash: "962b1ae39cb3"
 ---
 
-Serialisointi välittää skriptille Unityn Inspectorissa `WasmBehaviour`-komponentille asetetut alkuarvot. Koonti tallentaa arvot osaksi komponentin serialisoitua tilaa, jonka WASM-vierasmoduuli deserialisoi komponentin instanssia luotaessa. Oletuksena serialisoidaan julkiset kentät, joiden tyyppiä tuetaan. Sisällytä yksityiset kentät tai omat luokat attribuutilla `[WasmSerialized]` ja jätä julkinen kenttä serialisoinnin ulkopuolelle attribuutilla `[NonWasmSerialized]`.
+Unityn Inspectorissa skriptille asetetut arvot tallennetaan koonnissa, ja peli palauttaa ne skriptin kenttiin sisällön latautuessa ennen metodin `Awake` suoritusta. Serialisoinnin ainoa tehtävä on siirtää editorissa asetetut arvot peliin. Skriptin ajon aikana tekemät muutokset eivät tallennu, ja jokaisella latauskerralla lähtökohtana ovat Inspectorin arvot. Jos tietojen pitää säilyä käyntien välillä, maailmaskriptin on kirjoitettava ne [tiedostotallennuksella](file-storage.md).
 
-## Oletuksena serialisoitavat kentät [#default-behavior]
+## Serialisoitavat kentät
 
-Ilman attribuuttia serialisoidaan vain julkinen instanssikenttä, joka kuuluu `WasmBehaviour`-aliluokkaan tai johon päästään serialisoitavien luokkien ketjun kautta. Lisäksi kentän tyypin on oltava jokin alla kuvatuista. Tyypit on koottu `WasmSerializedAttribute`-attribuutin dokumentaatiokommentista.
+| Kenttä | Serialisoidaanko? |
+| --- | --- |
+| Tuettua tyyppiä oleva `public`-instanssikenttä | Kyllä, ellei kentällä ole attribuuttia `[NonWasmSerialized]` tai `[System.NonSerialized]`. |
+| `private`-, `protected`- tai `internal`-kenttä, jolla on attribuutti `[SerializeField]` | Kyllä, ja Unity näyttää kentän Inspectorissa. |
+| `private`-kenttä, jolla on attribuutti `[WasmSerialized]` | Kyllä, mutta Unity ei näytä eikä tallenna kenttää, joten peliin siirtyy vain kentän arvo editorissa koontihetkellä. |
+| `static`- ja `const`-kentät | Ei. |
+| Ominaisuudet, myös automaattiset ominaisuudet | Ei. |
+| `public readonly`-kenttä | Koonti epäonnistuu virheeseen `CS0192`. Lisää attribuutti `[NonWasmSerialized]` tai poista määre `readonly`. |
+
+Käytä Inspectorissa muokattavalle yksityiselle kentälle attribuuttia `[SerializeField]` aivan kuten Unityssa tavallisesti. `[WasmSerialized]` on hyödyllinen vain editorissa lasketulle arvolle, esimerkiksi metodissa `OnBeforeSerialize`.
+
+Serialisoinnin ulkopuolelle jäävä kenttä saa pelissä kentän alustimessa tai konstruktorissa määritetyn arvon, koska peli luo skriptin operaattorilla `new` ennen tallennettujen arvojen asettamista.
+
+```csharp
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+using WasmScripting;
+
+[Serializable]
+public partial class Checkpoint
+{
+    public string name;
+    public Transform marker;
+    public float bonusSeconds;
+}
+
+public partial class FieldsDemo : WasmBehaviour
+{
+    [Header("Race")]
+    [Range(1, 10)] public int laps = 3;
+    [Tooltip("Seconds before the race starts")]
+    public float countdown = 5f;
+    public Checkpoint[] checkpoints;
+    public List<Color> teamColors;
+    public AnimationCurve speedCurve;
+
+    [SerializeField] private Transform startLine;
+    [NonWasmSerialized] public float elapsed;
+    private int currentLap = 1;
+
+    void Start()
+    {
+        Debug.Log("[Race] lap " + currentLap + ", " + checkpoints.Length + " checkpoints, start at " + startLine.position);
+    }
+}
+```
+
+## Tuetut tyypit
 
 | Ryhmä | Tyypit |
 | --- | --- |
-| C#:n perustyypit | `bool`, `byte`, `sbyte`, `short`, `ushort`, `int`, `uint`, `long`, `ulong`, `float`, `double`, `decimal`, `char`, `string` |
-| Unity-objektit | `UnityEngine.Object`-aliluokat (`GameObject`, `Component`, `ScriptableObject` ja resurssit) |
-| Säiliötyypit | `T[]`, `IList<T>`, `IDictionary<K,V>`, kun `T`, `K` ja `V` ovat itse serialisoitavia |
+| C#:n arvot | `bool`, `byte`, `sbyte`, `short`, `ushort`, `int`, `uint`, `long`, `ulong`, `char`, `float`, `double`, `string` ja mikä tahansa `enum`-tyyppi |
+| Unityn arvot | `Vector2`, `Vector3`, `Vector4`, `Vector2Int`, `Vector3Int`, `Quaternion`, `Color`, `Color32`, `Rect`, `RectInt`, `Bounds`, `BoundsInt`, `Matrix4x4`, `LayerMask`, `Plane`, `Ray`, `Ray2D` |
+| Unityn objektit | `GameObject`, kaikki komponentit omat skriptit mukaan lukien sekä resurssit, kuten `Material`, `Mesh`, `Texture2D` tai `AudioClip` |
+| Käyrät | `AnimationCurve`, `Gradient` |
+| Tapahtumat | `UnityEvent` kääntyy ja sen kuuntelijat säilyvät Inspectorissa, mutta niitä ei kutsuta nykyisellä CCK:lla (katso [UnityEvent-kentät](#unityevent-fields)) |
+| Omat tyypit | Luokat ja tietuerakenteet, jotka on merkitty attribuutilla `[Serializable]` ja määreellä `partial` (katso jäljempänä) |
+| Kokoelmat | `T[]` ja `List<T>` kaikille edellä mainituille tyypeille |
 
-Unityn tietuerakenteet, kuten `Vector3`, `Quaternion`, `Color` ja `Bounds`, serialisoidaan Unity-tyyppeinä, jos tyypillä on sidonta WASM-rajapinnassa. Vakiotietuerakenteille on tällaiset sidonnat.
+Seuraavia tyyppejä ei tueta, ja niiden kentät ohitetaan ilman varoitusta: `decimal`, `Dictionary` ja muut kokoelmatyypit, taulukoita tai listoja sisältävät taulukot ja listat (`int[][]`, `List<int[]>`), omat geneeriset luokat sekä kentät, joiden tyyppinä on rajapinta. `UnityEvent<T>` ei käänny lainkaan.
 
-## Attribuutit [#the-attributes]
+## Omat luokat ja tietuerakenteet
 
-Attribuutit määritellään `WasmScripting`-nimiavaruudessa nimillä `WasmScripting.WasmSerializedAttribute` ja `WasmScripting.NonWasmSerializedAttribute`.
+Merkitse luokka tai tietuerakenne attribuutilla `[System.Serializable]` ja määreellä `partial`. Unity tarvitsee attribuutin `[Serializable]` näyttääkseen tyypin Inspectorissa. Koonti luo tyypin `partial`-osaan arvot tallentavan koodin. Myös luokalle annettu attribuutti `[WasmSerialized]` toimii koonnissa, mutta Unity ei silloin näytä eikä tallenna kenttää. Tietuerakenteelle kyseistä attribuuttia ei voi antaa lainkaan.
 
-```csharp
-[AttributeUsage(AttributeTargets.Field | AttributeTargets.Class)]
-public class WasmSerializedAttribute : Attribute {}   // include
+Tyypin jokaisen instanssikentän on itse täytettävä edellä kuvatut ehdot. Kentän on oltava julkinen ja tuettua tyyppiä tai merkitty attribuutilla `[SerializeField]`. Yhdenkin yksityisen apukentän, attribuutilla `[NonSerialized]` tai `[NonWasmSerialized]` merkityn kentän tai automaattisen ominaisuuden vuoksi koko tyyppi jää tuen ulkopuolelle. Kaikki sen tyyppiset kentät ohitetaan ilman varoitusta. Säilytä aputiedot skriptissä tai erillisessä tyypissä, jota ei serialisoida. Metodit sekä `static`- ja `const`-kentät eivät aiheuta ongelmia.
 
-[AttributeUsage(AttributeTargets.Field)]
-public class NonWasmSerializedAttribute : Attribute {} // exclude
-```
+## Viittaukset objekteihin ja resursseihin
 
-### `[WasmSerialized]` kentässä [#wasmserialized-on-a-field]
+Viitekenttä sisältää kahvan pelissä olevaan objektiin (katso [Skriptien suoritus](architecture.md#object-references-are-handles)). Viitteen käyttömahdollisuudet riippuvat sen kohteesta.
 
-Merkitse kenttä tällä attribuutilla, jos kenttä pitää serialisoida, vaikka se ei ole julkinen.
-
-```csharp
-public partial class LapState : WasmBehaviour
-{
-    [WasmSerialized] private int bestLapMs = int.MaxValue;
-}
-```
-
-### `[WasmSerialized]` luokassa [#wasmserialized-on-a-class]
-
-Merkitse oma luokka tällä attribuutilla, jotta sen kentät serialisoidaan. Vaatimus koskee omia, Unityn ulkopuolisia luokkia. Jos attribuutti puuttuu luokasta, serialisoija käsittelee viitteen ja ohittaa viitatun objektin kentät.
-
-```csharp
-[WasmSerialized]
-public class Checkpoint
-{
-    public int  index;
-    public Vector3 position;
-}
-
-public partial class Track : WasmBehaviour
-{
-    public Checkpoint[] checkpoints;  // array of a WasmSerialized class -> deep serialized
-}
-```
-
-### `[NonWasmSerialized]` julkisessa kentässä [#nonwasmserialized-on-a-public-field]
-
-Merkitse tällä attribuutilla julkiset kentät, jotka sisältävät serialisoinnista pois jätettävää tilapäistä käyttöliittymä- tai virheenkorjaustietoa.
-
-```csharp
-public partial class Hud : WasmBehaviour
-{
-    public int score;
-    [NonWasmSerialized] public float debugAnimatedValue;  // not baked
-}
-```
-
-## Serialisoinnin ajankohta [#when-serialization-happens]
-
-1. Koonnissa `WasmBuildProcessor.BuildScripts` kutsuu metodia `WasmSerializer.SerializeBehaviour(component, eventContext)` kullekin skenen `WasmBehaviour`-komponentille. Metodi kokoaa Inspectorissa asetetun tilan `WasmSerializedObject`-objektiin, joka sisältää `references[]`-taulukon ja binäärilohkon. Koonti tallentaa objektin korvaavan komponentin `WasmRuntimeBehaviour.serializationData`-kenttään.
-2. Ajonaikaisessa virtuaalikoneen alustuksessa `AccessManager.FromObject(behaviour, CVRScriptScopeContext.Self, overrideScope: true)` antaa kullekin käyttäytymiskomponentille WASM-kahvan. `MarshalSerializedObject(vmData)` kopioi serialisoidun binäärilohkon vierasmoduulin muistiin ja palauttaa osoittimen siihen. Kutsu `_deserializeInstance(handle, ptr)` pyytää vierasmoduulia palauttamaan kenttien tilan osoittimen avulla.
-
-Serialisoitujen tietojen mukana siirtyy Unityn objektiviitteiden taulukko `references[]`, joten GameObject- ja Component-kentät viittaavat ajon aikana samoihin objekteihin kuin koonnissa.
-
-## Serialisoinnissa pois jäävät tiedot [#what-does-not-survive-serialization]
-
-| Tieto | Syy |
+| Kentän viittauksen kohde | Pelissä |
 | --- | --- |
-| Kentät, joiden tyyppi ei ole tuettujen luettelossa ja joilla ei ole attribuuttia `[WasmSerialized]` | Arvo on aina null deserialisoinnin jälkeen. |
-| Metodien paikalliset muuttujat | Ne ovat olemassa vain ajon aikana. |
-| Staattiset kentät | Ne kuuluvat vierasmoduulin globaaliin tilaan, joka on yhteinen käyttäytymiskomponenteille ja säilyy virtuaalikoneen uudelleenkäynnistykseen asti. |
-| Delegaatit, funktio-osoittimet ja raa'at natiiviosoittimet | Niitä ei siirretä ajonaikaiseen moduuliin. |
+| Oman sisällön objekti tai komponentti | Toimiva viite, jonka kautta objektia voi lukea ja muuttaa. |
+| Toinen oman sisällön skripti | Itse skriptiobjekti kenttineen ja metodeineen. |
+| Resurssi, kuten materiaali, mesh, tekstuuri tai äänileike | Viite, jonka kautta resurssia voi lukea ja muuttaa. |
+| Projektin prefab-resurssi | Käyttökelvoton. Kaikki viitteen tarkistavat kutsut epäonnistuvat, myös `Instantiate`. Viittaa sen sijaan skenessä tai propissa olevaan kopioon. |
+| Oma ScriptableObject | Ei tuettu. Moduulissa ei ole kopiota resurssin luokasta tai tiedoista, joten säilytä jaetut tiedot skriptissä. |
 
-## Unity-tapahtumien kutsut [#unityevents]
+Kentät, joiden tyyppi on `AnimationCurve` tai `Gradient`, saavat toimivan viitteen pelin omaan kopioon, joten `speedCurve.Evaluate(t)` kutsuu peliä. Tallenna tulokset välimuistiin, jos arvoja lasketaan usein.
 
-Unityn Inspectorissa esimerkiksi `Button.onClick`-tapahtumaan lisätty pysyvä kutsu ohjataan koonnissa kohteeseen `WasmRuntimeBehaviour.TriggerScriptEvent*(...)`. Koonti vaihtaa vain kutsun kohteen, joten alkuperäinen serialisoitu tila (`m_Arguments` ja `m_Mode`) säilyy. Tarkempi kuvaus on sivulla [Unity-tapahtumien uudelleenkytkentä](unity-events-rewiring.md).
+## UnityEvent-kentät
 
-## Merkintärajapinta [#interface]
+Kenttä `public UnityEvent` kääntyy ja näyttää Inspectorissa tavallisen tapahtumaluettelon, mutta nykyinen CCK ei kytke luetteloon lisättyjä kuuntelijoita koonnissa. Kutsu `Invoke()` ei tee mitään kuuntelijoista riippumatta, eivätkä koonti tai peli varoita siitä. Kutsu tarvittavia metodeja suoraan skriptin koodista esimerkiksi kentän kautta, joka viittaa toiseen skriptiin.
 
-Tyypin osallistuminen serialisointiin tunnistetaan merkintärajapinnasta `IWasmSerialized`, joka tunnetaan nimillä `WasmScripting.IWasmSerialized` ja `IWasmSerialized`. Luokka `WasmBehaviour` toteuttaa rajapinnan implisiittisesti.
+Toiseen suuntaan kutsuminen onnistuu myös argumenttien kanssa, kun käyttöliittymän painike tai CVR Interactable kutsuu skriptiä. Tätä käsitellään sivulla [Skriptien kutsuminen Unity-tapahtumista](unity-events-rewiring.md).
 
-## Kenttien ja attribuuttien valinta [#practical-guidance]
+## Koodin suoritus serialisoinnin yhteydessä
 
-| Tieto | Mitä tehdä |
+Serialisoinnin yhteydessä voi käyttää kahta tapahtumaa. `OnBeforeSerialize` suoritetaan Unity-editorissa koonnin aikana juuri ennen arvojen lukemista. Siinä voi laskea koottavaan sisältöön tallennettavia tietoja. `OnAfterDeserialize` suoritetaan pelissä heti arvojen asettamisen jälkeen ja ennen metodia `Awake`. Poikkeus metodissa `OnAfterDeserialize` pysäyttää koko moduulin, joten pidä metodi yksinkertaisena.
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class BuildTimeTable : WasmBehaviour
+{
+    public float[] sineTable;
+
+    // Runs in the Unity editor when you build, before the values are saved.
+    void OnBeforeSerialize()
+    {
+        sineTable = new float[64];
+        for (int i = 0; i < sineTable.Length; i++)
+            sineTable[i] = Mathf.Sin(i / 64f * Mathf.PI * 2f);
+    }
+
+    // Runs in the game right after the saved values are applied, before Awake.
+    void OnAfterDeserialize()
+    {
+        Debug.Log("[Table] loaded " + sineTable.Length + " entries");
+    }
+}
+```
+
+## Inspectorin attribuutit
+
+Moduuli tuntee seuraavat Unityn attribuutit, joten niitä voi käyttää kentissä: `[SerializeField]`, `[HideInInspector]`, `[Header]`, `[Space]`, `[Tooltip]`, `[Range]`, `[ColorUsage]`. Luokissa voi käyttää attribuutteja `[RequireComponent]` ja `[DefaultExecutionOrder]` (jälkimmäinen kääntyy, mutta sillä ei ole vaikutusta, katso [Suoritusjärjestys](events.md#execution-order)). Muut Unityn attribuutit, kuten `[TextArea]`, `[Min]`, `[ContextMenu]` ja `[FormerlySerializedAs]`, kääntyvät Unityssa, mutta WASM-koonti epäonnistuu virheeseen `CS0246`. Rajaa ne ehdolla `#if !CVR_SCRIPTING_ENVIRONMENT` editoriin, jos niitä tarvitaan siellä (katso [WASM-skriptin kirjoittaminen](authoring.md#compile-defines)).
+
+## Tallentamatta jäävät tiedot
+
+| Tieto | Mitä tapahtuu? |
 | --- | --- |
-| Inspectorissa näytettävä tieto | Käytä julkista kenttää. Arvo säilyy ja sitä on helppo muokata. |
-| Yksityinen apukenttä, jonka arvon pitää säilyä pelikertojen välillä | Käytä attribuuttia `[WasmSerialized]`. |
-| Välimuisti tai käyttöliittymän tila, jonka luot uudelleen metodissa `Start` tai `OnEnable` | Merkitse julkinen kenttä attribuutilla `[NonWasmSerialized]` tai jätä kenttä yksityiseksi ilman attribuuttia `[WasmSerialized]`. |
-| Omat tietotyypit | Merkitse luokka attribuutilla `[WasmSerialized]`. Kenttiin pätevät tavalliset julkisuutta ja attribuutteja koskevat säännöt. |
+| Skriptin ajon aikana tekemät muutokset | Katoavat, kun sisältö puretaan. Tallenna maailman tiedot [tiedostotallennuksella](file-storage.md). |
+| Muiden peliasiakkaiden tila | Jokainen peliasiakas, myös myöhemmin liittyvän pelaajan asiakas, aloittaa Inspectorin arvoista. Lähetä tila [verkkorajapinnan](networking.md) kautta. |
+| Alkuperäisen objektin kenttäarvot, kun objekti kopioidaan metodilla `Instantiate` | Kopion skriptit saavat koonnissa tallennetut Inspectorin arvot. Aseta kopion tarvitsemat arvot kutsun `Instantiate` jälkeen. |
+| `static`-kentät | Yhteisiä yhden sisällön kaikille skripteille. Ne nollataan sisällön jokaisella latauskerralla. |
+| Kentät, joiden tyyppiä ei tueta | Kentän alustimessa määritetty arvo. |
 
-## Aiheesta lisää [#related]
+## Aiheesta lisää
 
-[WASM-skriptin kirjoittaminen](authoring.md) kertoo, missä työnkulun vaiheessa attribuutteja käytetään, ja [Ajonaikainen elinkaari](runtime-lifecycle.md) käy läpi, miten kutsuun `_deserializeInstance` päädytään. Tilan muokkaamiseen tallennuksen tai palautuksen yhteydessä voi käyttää sivulla [Tapahtumat](events.md) kuvattuja takaisinkutsuja `OnBeforeSerialize` ja `OnAfterDeserialize`.
+[WASM-skriptin kirjoittaminen](authoring.md) kuvaa attribuuttien käyttöä skriptiä kirjoitettaessa, [Skriptin elinkaari](runtime-lifecycle.md) kertoo, milloin arvot asetetaan, ja [Tapahtumat](events.md) sisältää täydellisen tapahtumaluettelon.

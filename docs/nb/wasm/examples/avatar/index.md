@@ -1,58 +1,60 @@
 ---
 title: Eksempler for avatarer
-description: Muligheter og begrensninger for WASM-skript på avatarer i gjeldende spillbuild, med eksempler på hvordan du kan arbeide innenfor dem.
+description: "Muligheter og begrensninger for WASM-skript på avatarer i gjeldende spillbuild, og alternative løsninger."
 tags: [wasm, examples, avatar]
-sourceHash: "d8da6dcc54a7"
+sourceHash: "59af78422ee4"
 ---
 
-Når en klient laster inn en avatar, kjører den også avatarskriptet. Det gjelder både klienten til spilleren som bruker avataren, og klientene til dem som ser den. Avatarmoduler bruker de samme bindingene som propper, der `FileStorage`, `WorldPermissions`, `WorldSettings` og `World` er tomme stuber. I gjeldende spillbuild får dessuten avatarens rotobjekt ingen skriptkontekst, så alle kall med tilgangskontroll kaster unntak. Les neste avsnitt før du setter opp et skript på en avatar.
+Et avatarskript kjører på alle klienter som laster inn avataren og tillater at skriptene kjøres, også hos andre spillere enn den som bruker avataren. Med standardinnstillingen for Scripts-filteret kjøres skriptet bare hvis avataren brukes av den lokale spilleren eller en av spillerens venner, med mindre spilleren velger å tvinge visning av avataren (se [Hvem kjører koden din](/wasm/runtime-lifecycle#who-runs-your-code)). I gjeldende spillbuild kan avatarskript gjøre svært lite, fordi nesten alle kall som berører Unity-objekter, mislykkes, også på avatarens egne underordnede objekter. Les neste avsnitt før du lager noe med skript på en avatar. Ofte er det bedre å legge skriptet på en prop som festes til avataren.
 
-## Status i 4.0.3-Preview.2-WASM [#current-state-on-403-preview2-wasm]
+## Tilgjengelige kall på avatarer i dag
 
-I gjeldende spillbuild (public-scripting fra 2026-12-08, build 27217775, den stabile utgaven 2026.4.0 med skriptstøtte) tildeler `CVRScriptContext` bare skriptkontekst til rotobjekter med `CVRSpawnable` (prop) eller `CVRWorld` (verden). Avatarens rotobjekt (`CVRAvatar`) får `None` som både objektkontekst og eierkontekst. Alle bindinger med tilgangskontroll kaster derfor `WasmAccessDeniedException`, fordi `None` ikke oppfyller noen krav til eierkontekst, heller ikke `Any`.
+I gjeldende spillbuild (public-scripting 27800895) behandler spillet avatarskript som skript uten eier, og alle objekter regnes som en annens innhold, også avatarens egne underordnede objekter. Alle kall som leser eller skriver til Unity-objekter, kaster dermed unntak. Det gjelder `transform.position`, `Time.time`, `GetComponent`, `GameObject.SetActive` og nesten alle andre Unity-medlemmer, i tillegg til CVR-kall som `Player.GetUsername`, `Player.GetUserId`, `LocalPlayer.Respawn` og settermetodene i `LocalPlayer.CharacterController`. Unntaksmeldingen angir medlemmet og årsaken, for eksempel `requires Any owner context, this script runs as None.` ved lesing eller `requires Self scope, the target object is ExternalContent.` ved skriving. Samme tekst vises i spilloggen.
 
-Dette omfatter alle Unity-medlemmer unntatt `Debug.Log*`, `Object.ToString` og `Object.GetHashCode`. Både `transform.position`, `Time.time` og `GetComponent` kaster dermed unntak, i likhet med CVR-kall med tilgangskontroll, som `Player.GetUsername`, `LocalPlayer.Respawn` og `Avatar.SetCollisionExcludeLayers`. Objekter inne i avataren regnes ikke med i tilgangsområdet `Self`, så skriveoperasjoner som `GameObject.SetActive` avvises også på avatarens egne underordnede objekter. `WasmUtils.GetOwnerContext()` returnerer `None` der det ellers skulle ha returnert `Self` eller `Other`.
+Følgende kall fungerer fortsatt:
 
-Kall uten tilgangskontroll fungerer fortsatt. Dette gjelder `Debug.Log`, `Networking.*`, `Avatar.GetCurrentAvatar()`, `Avatar.GetWearer()`, de øvrige lesemetodene for `Player`, `Avatar`, `AvatarPoint`, `Prop` og `Portal`, `LocalPlayer.PlayerObject`, lesemetodene i `LocalPlayer.CharacterController` og lesing fra `CVRInput`. Siden begge kallene går uten tilgangskontroll, kan skriptet sammenligne `Avatar.GetCurrentAvatar().GetWearer()` med `LocalPlayer.PlayerObject` for å se om det kjører på klienten til spilleren som bruker avataren.
+| Fungerer på avatarer | Merknader |
+| --- | --- |
+| `Debug.Log`, `Debug.LogWarning`, `Debug.LogError` | Skriver til spilloggen. |
+| `Avatar.GetCurrentAvatar()`, `Avatar.GetWearer()` og de øvrige lesemetodene for `Player`, `Avatar`, `AvatarPoint`, `Prop` og `Portal` | Omfatter `Player.GetAllPlayers`, `GetRemotePlayers` og `GetNetworkId`. `GetUsername` og `GetUserId` fungerer ikke. |
+| `LocalPlayer.PlayerObject` og lesemetodene i `LocalPlayer.CharacterController` | Settermetodene kaster unntak. |
+| Lesing fra `CVRInput` | Inndata kommer alltid fra den lokale spilleren. |
+| `Networking.SendMessage` og `Networking.OnReceiveMessage` | Kallene fungerer med begrensningen nedenfor. |
+| `WasmUtils.GetObjectContext()` | Returnerer `Avatar`. CCK fastsetter verdien når skriptet bygges. |
+| `WasmUtils.GetOwnerContext()` | Returnerer `None` på alle klienter og kan dermed ikke skille spilleren som bruker avataren, fra dem som ser den. |
 
-Selv om kall til `Networking` kan kjøres, avhenger det av nettverks-ID-en hvilke avatarkopier som kan utveksle meldinger. ID-en avledes fra navnet på rotobjektet. Spillerobjektet heter `_PLAYERLOCAL` på klienten til spilleren som bruker avataren, mens det har spillerens bruker-ID som navn på alle de andre klientene. Avatarkopien på spillerens egen klient får dermed en annen nettverks-ID enn de øvrige kopiene. Meldinger fra den kopien når aldri de andre, og meldinger til den kommer heller ikke frem. [Nettverk](/wasm/networking/#batching-and-flushing) forklarer hvordan nettverks-ID-en brukes.
+For å finne ut om skriptet kjører hos spilleren som bruker avataren, sammenligner du `Avatar.GetCurrentAvatar().GetWearer()` med `LocalPlayer.PlayerObject`. Begge kallene fungerer på avatarer.
 
-Sidene i [typereferansen](/wasm/api/types/) markerer hvilke medlemmer som fungerer på avatarer. Test avatarskript på gjeldende spillklient før du tar dem i bruk. Resten av siden og eksemplene viser hvordan avatarskript er ment å fungere når skriptkonteksten kommer på plass.
+Nettverkskommunikasjonen har en vesentlig begrensning. Avatarkopien på spillerens egen klient og kopiene hos alle andre gjenkjenner ikke hverandre som samme objekt. Meldinger fra spillerens egen kopi når derfor aldri de andre kopiene, og meldinger til den kommer heller ikke frem. Kopiene på klientene til to spillere som ser avataren, kan kommunisere med hverandre. [Nettverk](/wasm/networking/#batching-and-flushing) forklarer hvordan kopiene knyttes til hverandre.
 
-## Tiltenkt funksjonalitet for avatarskript [#what-avatar-scripts-are-meant-to-do]
+Hver side i [typereferansen](/wasm/api/types/) markerer hvilke medlemmer som fungerer på avatarer. Test avatarskript i selve spillet i tillegg til i Unity-editoren.
 
-Funksjonene nedenfor beskriver den tiltenkte virkemåten. I gjeldende spillbuild kaster kallene som gjelder avatarhierarkiet, unntak, og `WasmUtils.GetOwnerContext()` returnerer `None` på alle klienter.
+## Tiltenkte funksjoner for avatarskript
 
-Et avatarskript skal kunne lese og skrive i avatarens eget hierarki, altså i `transform`, underordnede `GameObject` og komponentene deres. Skriptet reagerer på Unitys livssyklushendelser (`Awake`, `Start`, `Update`, `LateUpdate`, `FixedUpdate`, `OnEnable`, `OnDisable`) og på trigger- og kollisjonshendelser fra avatarens egne collidere. Det kan også lytte til spillhendelser i CVR, som `OnPlayerJoined`, `OnPlayerLeft`, `OnPlayerRespawned`, `OnInstanceOwnerChange` (som utløses når instanseieren skifter, selv om `Networking.GetInstanceOwner()` ikke returnerer noen faktisk spiller i gjeldende spillbuild) og `OnInputReady`.
+CCK-modulen beskriver avatarskript som kan skille spilleren som bruker avataren (`Self`), fra dem som ser den (`Other`), og endre objekter i sin egen avatar. I gjeldende spillbuild får avatarskript ennå ikke denne konteksten. Bruk derfor en prop til synlige endringer og nettverkssynkronisering, og hold deg til kallene i tabellen ovenfor når du skriver avatarskript.
 
-Skriptet skal kunne skille spilleren som bruker avataren, fra spillerne som ser den, ved hjelp av `WasmUtils.GetOwnerContext()`. Kallet skal returnere `Self` på klienten til spilleren som bruker avataren, og `Other` på de andre klientene. Skriptet sender og mottar nettverksmeldinger med `WasmScripting.Networking`, men i gjeldende spillbuild kan spillerens egen avatarkopi og de andre kopiene ikke utveksle meldinger. Når skriptet leser inndata med `CVR.CVRInput`, kommer verdiene alltid fra den lokale spilleren. Skriving med `CVRInput.Set*` får bare virkning i virtuelle maskiner for verdener.
+## Begrensninger for avatarskript
 
-## Begrensninger for avatarskript [#what-avatar-scripts-cannot-do]
+`FileStorage`, `WorldPermissions`, `WorldSettings` og `World` er forbeholdt verdener. Kallene kompilerer i avatarskript, men har ingen virkning og returnerer standardverdier. `OnWorldPermissionsChanged` kjøres aldri på andre spilleres kopier av avataren. I gjeldende spillbuild mottar kopien hos spilleren som bruker avataren, valgene for verdenstillatelsene, men kan fortsatt verken be om tillatelser eller bruke `FileStorage` (se [Verdenstillatelser](/wasm/world-permissions/#props-and-avatars)). Det samme gjelder oppretting av objekter (`Instantiate`, `AddComponent`, `new GameObject()` og lignende) og Unity-typer som er forbeholdt verdener, for eksempel `Graphics`, `ComputeShader` og `Input`. Alle øvrige kall som berører Unity-objekter, kaster unntak som beskrevet ovenfor. Hold derfor avatarskript til kallene i tabellen.
 
-`FileStorage`, `WorldPermissions`, `WorldSettings` og `World` mangler bindinger for avatarer, så kallene har ingen virkning og gir heller ingen feilmelding. Avatarskript har heller ingen tilgang til Unity-typene som er forbeholdt verdener (`Graphics`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `RenderParams`, `AvatarBuilder`, `Input`). Proplenkeren har bindinger for én overlastet variant av `Graphics.DrawMeshInstanced` og for `RenderParams.lightProbeProxyVolume`, men begge har tilgangskontroll. De kaster derfor unntak i avatarskript, i likhet med navnene fra Unity 2022 som nå fungerer i propper (`Rigidbody.velocity`, `PhysicMaterial` og flere).
+Det finnes ikke noe lagrings-API for avatarer, så tilstanden bevares bare så lenge avataren er lastet inn. `OnApplicationQuit`, `OnApplicationFocus`, `OnApplicationPause` og `OnGUI` kalles aldri på noen skript (se [Hendelser](/wasm/events/) for hendelsene du kan lytte til).
 
-Sjekken av tilgangsområdet avviser endringer på objekter utenfor avatarens eget rotobjekt. Avatarskript mottar heller aldri `OnWorldPermissionsChanged`, som bare utløses i virtuelle maskiner for verdener.
+## Løsninger innenfor begrensningene
 
-## Oppsett og tilpasninger [#working-with-these-limits]
+Enkle vekslevalg krever ingen skript. Avatarens Advanced Settings viser og skjuler objekter, og spillet synkroniserer valgene for alle som ser avataren.
 
-I gjeldende spillbuild returnerer `WasmUtils.GetOwnerContext()` verdien `None` i avatarskript, så en betingelse med `== Self` blir aldri sann. For å sjekke om skriptet kjører på klienten til spilleren som bruker avataren, kan du sammenligne `Avatar.GetCurrentAvatar().GetWearer()` med `LocalPlayer.PlayerObject` én gang i `Start` og lagre resultatet til senere bruk.
+Bruk helst en prop festet til avataren med en `CVR Attachment` til alt som skal vises eller synkroniseres over nettverket. I en prop fungerer `SetActive` på proppens egne underordnede objekter på alle klienter som kjører skriptet. Med `WasmUtils.GetOwnerContext()` kan skriptet identifisere spilleren som satte ut proppen, og meldingene kommer frem til alle kopiene av skriptet. Eksemplet [Tilbehørsvalg for avatarer](/wasm/examples/avatar/accessory-toggle/) viser akkurat dette.
 
-Bruk en prop til endringer som skal være synlige eller synkroniseres over nettverket. Fester du proppen til avataren med `CVR Attachment`, kan propskriptet bruke `SetActive` på proppens egne underordnede objekter og synkronisere endringene mellom klientene. Til enkle vekslevalg holder det å bruke avatarens Advanced Settings uten skript.
+Hvis du beholder et skript på avataren, må du huske at det kjøres på alle klienter som tillater det. Bruk sjekken ovenfor til å sørge for at handlinger som bare skal skje én gang, utføres på klienten til spilleren som bruker avataren. Reager også bare på `CVRInput` på denne klienten, siden verdiene på andre klienter beskriver spillerne som ser avataren.
 
-Kode som endrer utseendet, kjører på alle klienter, mens logikk som bare skal kjøres én gang, hører hjemme hos spilleren som bruker avataren. Bruk sjekken ovenfor til å avgrense ressurskrevende kode og kode som styrer den felles tilstanden, til denne spillerens klient. Det samme gjelder behandlingen av inndata. Siden `CVRInput` på hver klient leser inndata fra den lokale spilleren, skal bare klienten til spilleren som bruker avataren, reagere på dem.
+## Testing
 
-Koble brukergrensesnittet til `public`-metoder merket med `[ExternallyVisible]` via lagrede UnityEvent-lyttere. Bruk `[WasmSerialized]` på private felt som har verdier angitt i Inspector, for eksempel tilstanden til et vekslevalg eller indeksen til et tilbehørsobjekt.
+Last opp avataren (eller bruk Build & Test i CCK, som bare laster den inn på din egen klient), ta den i bruk og åpne spilloggen som beskrevet i [Spillogger](/logs/). Hvert mislykkede kall etterlater en linje med en unntaksmelding. Bli med i en instans med en annen klient for å se hva andre spillere får, siden skriptet kjøres separat på hver klient. En venns klient lar deg se kopien av skriptet hos en spiller som ser avataren. En klient som tilhører en spiller du ikke er venn med, viser hva de fleste andre spillere får. Med standardinnstillingen for Scripts får de ingen kopi av skriptet.
 
-## Vanlige feil [#common-mistakes]
+## Eksempel i denne delen
 
-Sjekken av tilgangsområdet hindrer avatarskript i å endre tilstanden i verdenen. Av samme grunn kan et avatarskript ikke skrive til Transform-komponenter i annet innhold, selv om det har referanser til dem. Om skriptet kan lese fra dem, avhenger av masken for tilgangsområde i den enkelte bindingen.
+[Tilbehørsvalg for avatarer](/wasm/examples/avatar/accessory-toggle/) viser hvordan du kan veksle mellom tilbehørsobjekter i gjeldende spillbuild, enten med et vekslevalg i Advanced Settings uten skript, eller med en prop festet til avataren med et skript som synkroniserer valget for dem som kjører det.
 
-Avatarer har ikke noe lagrings-API, så tilstanden går tapt når avataren ikke lenger er lastet inn. Avatarskript mottar heller ikke `OnApplicationQuit`, `OnGUI` eller `OnApplicationFocus`. [Hendelser](/wasm/events/) viser hvilke hendelser du kan lytte til fra et avatarskript.
+## Relaterte emner
 
-## Eksempel på avatartilbehør [#included-in-this-book]
-
-[Synlighet for avatartilbehør](/wasm/examples/avatar/accessory-toggle/) viser hvordan du styrer hvilke tilbehørsobjekter som vises i gjeldende spillbuild. Bruk et vekslevalg i Advanced Settings uten skript, eller fest en prop med et skript som synkroniserer valget for alle som ser avataren.
-
-## Relaterte emner [#related]
-
-[Tillatelser](/wasm/permissions/) forklarer tilgangsmodellen, [Nettverk](/wasm/networking/) beskriver hvordan skript kommuniserer med andre klienter, og [CVR Input](/wasm/api/cvr-input/) gir reglene for lesing og skriving av inndata.
+[Tillatelser](/wasm/permissions/) beskriver tilgangsmodellen, [Nettverk](/wasm/networking/) forklarer kommunikasjon med andre klienter, og [CVR Input](/wasm/api/cvr-input/) gir reglene for lesing og skriving av inndata.

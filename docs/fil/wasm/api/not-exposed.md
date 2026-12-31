@@ -1,159 +1,180 @@
 ---
 title: Mga API na Hindi Available
-description: Mga API na hindi magagamit ng mga CVR WASM script sa CCK 4.0.3-Preview.2-WASM, ang resulta ng pagtawag sa mga ito, at ang mga posibleng kapalit.
+description: Mga hindi magagamit sa ChilloutVR WASM script sa CCK 4.0.3-Preview.2-WASM, ang resulta ng pagsubok na gamitin ang mga ito (error sa build, tawag na walang ginagawa o exception), at mga puwedeng gamitin bilang kapalit.
 tags: [wasm, api, security]
 source: "WasmScripting.WasmStubs (Assembly-CSharp.dll)"
-sourceHash: "44e37b56b9ce"
+sourceHash: "90d3c14866fb"
 ---
 
-Mga type lamang ng Unity na may binder, mga host function ng `CVR` at ilang WASI stub ang maaaring tawagin ng WASM script. Sa labas ng saklaw na ito, maaaring mabigong mag-compile ang script para sa guest runtime o mapunta ang tawag sa stub na walang ginagawa at nagbabalik ng mga resultang naka-zero. Nakalista rito ang mga limitasyong pinakamalamang na makaharap sa pag-script, pati ang mga posibleng kapalit.
+Tanging mga type ng Unity na may binding, ang ChilloutVR API at karaniwang C# ang magagamit sa WASM script. Nasa pahinang ito ang mga karaniwang kulang sa API, ang resulta kapag sinubukang gamitin ang mga ito at ang mga puwedeng gamitin bilang kapalit.
 
-## Resulta ng pagtawag sa API na walang binding [#how-a-missing-api-behaves]
+## Resulta ng pagtawag sa API na hindi available [#how-a-missing-api-behaves]
 
-Allowlist ang sinusunod ng linker, kaya gagana lamang ang tawag kung naka-define ang import sa linker na ginagamit ng content. Nagmumula ang mga definition ng import sa mga awtomatikong binuong binder ng Unity sa `WasmScripting.Bindings.*` (tingnan ang [Saklaw ng mga Binding](bindings-surface.mdx)), sa mga host function ng `CVR` (tingnan ang [Mga Host Function ng CVR](cvr-bindings.md)) at sa mga stub ng WASI at runtime sa `WasmStubs`.
-
-Bago gumawa ng instance ng module, nilalagyan ng stub na walang ginagawa ang bawat import na kailangan ng module ngunit wala sa linker (`WasmVM.FillNonLinkedWithEmptyStubs`). Nire-reset ng stub ang resulta, kaya `0`, `false`, struct na puro zero o string na walang laman ang ibinabalik ng tawag at walang inilalabas na exception. Kung object ang dapat ibalik, handle na `0` ang resulta at binabalot ito ng module bilang object. Dahil `-1` lamang ang kumakatawan sa null, papasa pa rin ang resulta sa null check. Ganito rin ang nangyayari kapag tumawag ang avatar o prop script sa function na para lamang sa world, dahil walang katumbas na import sa prop linker. Tingnan ang seksiyong [Dalawang linker](unity-surface.md#two-linkers) sa pahinang Saklaw ng mga Binding ng UnityEngine.
-
-## UnityEngine.Application [#unityengineapplication]
-
-Walang binding para sa type na ito.
-
-| Member | Katumbas na paraan |
-| --- | --- |
-| `Application.platform`, `version`, `productName` | Hindi magagamit ang mga ito. Sa pag-compile, gamitin ang mga define na `CVR_SCRIPTING_CONTEXT_AVATAR`, `_PROP` at `_WORLD` upang piliin kung aling bahagi ng code ang isasama. |
-| `Application.Quit`, `OpenURL` | Hindi magagamit ang mga ito dahil CVR ang may kontrol sa proseso. |
-| `Application.persistentDataPath`, `streamingAssetsPath` | Hindi magagamit ang mga ito. Gamitin ang [Storage ng File](../file-storage.md) bilang kapalit. |
-
-## UnityEngine.Input (mga avatar at prop) [#unityengineinput-avatars-and-props]
-
-Sa mga world script lamang magagamit ang binding ng `Input`, kabilang ang `GetKey`, `GetKeyDown`, `GetAxis`, `GetButton`, `GetMouseButton`, `anyKey`, `inputString` at mga kaugnay na member. Habang hinaharang ng CVR ang input, gaya ng kapag nasa menu ang focus, `0`, `false` o string na walang laman ang ibinabalik ng bawat isa.
-
-Dahil walang binding ng `Input` para sa mga avatar at prop script, gamitin ang input API ng CVR (tingnan ang [CVR Input](cvr-input.md)) o mga component para sa interaksiyon na may persistent na UnityEvent (tingnan ang [Pag-redirect ng mga Event ng Unity](../unity-events-rewiring.md)). Kahit sa world, mas angkop ang input API ng CVR para basahin ang mga button ng VR controller, dahil limitado ang impormasyong nakukuha ng `Input` mula sa mga ito.
-
-## UnityEngine.Screen, PlayerPrefs, Resources, AssetBundle [#unityenginescreen-playerprefs-resources-assetbundle]
-
-Wala sa mga type na ito ang may binding.
-
-| Uri | Mga detalye |
-| --- | --- |
-| `Screen` | Ang CVR mismo ang namamahala sa window. |
-| `PlayerPrefs` | Para sa world, gamitin ang [Storage ng File](../file-storage.md). Walang storage ang mga avatar at prop para mapanatili ang data sa pagitan ng mga session. |
-| `Resources.Load`, `AssetBundle` | Mga asset lamang na kasama sa na-upload na content ang maaaring i-load. Sa mga naka-serialize na field ilagay ang mga reference sa asset. |
-
-## UnityEngine.SceneManagement [#unityenginescenemanagement]
-
-Walang binding para sa namespace na ito, kasama ang struct na `Scene` na magagamit pa sa mga naunang build. Ang CVR mismo ang naglo-load ng mga scene ng world.
-
-## Mga audio mixer at AudioListener [#audio-mixers-and-audiolistener]
-
-Wala nang binding para sa `AudioMixer`, `AudioMixerSnapshot` at `AudioListener`. Makukuha lamang ang `AudioMixerGroup` bilang value ng `AudioSource.outputAudioMixerGroup`, at maitatakda lamang ang value kung ang audio source at mixer group ay nasa content din ng script. Awtomatikong idinadaan sa mixer group ng world ang `AudioSource` na idinagdag sa runtime o pinatugtog gamit ang `AudioSource.PlayClipAtPoint`.
-
-## Mga coroutine at yield instruction [#coroutines-and-yield-instructions]
-
-Dahil walang binder para sa `Coroutine`, `MonoBehaviour.StartCoroutine` at mga type na `WaitFor*`, patakbuhin mula sa `Update` ang code na kailangang gumana sa takdang oras gamit ang mga timer ng script, o gumamit ng maliit na state machine na ina-update mismo ng script sa bawat tick.
-
-## Limitadong saklaw ng UnityEngine.Rendering [#most-of-unityenginerendering]
-
-Siyam na type lamang sa Rendering ang may binding. Ang mga ito ay `CommandBuffer`, `RenderTargetIdentifier`, `RenderTargetBinding`, `ShaderTagId`, `GlobalKeyword`, `LocalKeyword`, `LocalKeywordSpace`, `SortingGroup` at `SphericalHarmonicsL2`. Inalis na ang `AsyncGPUReadbackRequest`, `GraphicsFence`, `RendererList`, `ScriptableCullingParameters`, mga type para sa ray tracing mula sa `UnityEngine.Experimental.Rendering` at iba pang kasama sa mga naunang build. Sa world lamang maaaring magkabit ng command buffer sa camera.
-
-## Mga API na para lamang sa world [#world-only-apis]
-
-Sa world linker lamang naka-define ang mga API na ito, kaya sa mga stub na walang ginagawa napupunta ang mga tawag mula sa avatar o prop.
-
-| Pangkat | Mga API |
-| --- | --- |
-| Paggawa ng object | `Object.Instantiate`, `GameObject.AddComponent`, `new GameObject()`, `new Material()`, `new Mesh()`, mga constructor ng render texture at lahat ng constructor ng texture maliban sa `Texture2D` na may walong argument, `Sprite.Create`, `AudioClip.Create`, `RenderTexture.GetTemporary` |
-| Mga setter ng global na state | `RenderSettings.*`, `Shader.SetGlobal*`, `Physics.gravity`, `Time.timeScale`, `Random.InitState`, mga setting para sa shadow sa `QualitySettings`, pati data at mga link ng NavMesh |
-| GPU at direktang pag-render | `Graphics.Blit` at lahat ng overload ng `Graphics.DrawMeshInstanced` maliban sa may labindalawang argument na nagtatapos sa `LightProbeProxyVolume`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, mga constructor ng `RenderParams`, `Camera.Render*`, `ReflectionProbe.RenderProbe`, `Texture2D.ReadPixels` |
-| Input at mga avatar | `Input`, `AvatarBuilder` |
-| Mga API ng CVR para sa world | `World`, `WorldSettings`, `WorldPermissions`, `FileStorage` |
-
-Makikita ang kumpletong listahan sa seksiyong [Mga miyembrong para lang sa world](unity-surface.md#world-only-members) sa pahinang Saklaw ng mga Binding ng UnityEngine.
-
-## Mga hindi gumaganang API na deklarado sa module [#in-the-module-but-not-callable]
-
-Dahil magkaiba ang mga pangalang sinusuportahan ng CCK WASM module at ng build ng laro, may ilang API na hindi gumagana sa anumang uri ng content.
-
-| API | Resulta ng tawag sa kasalukuyang build ng laro |
-| --- | --- |
-| `CVR.CVRClone` (`Create`, `GetCloneRoot`, `SetPosition` at iba pa) | May deklarasyon sa module, ngunit walang import na `CVRClone_*` sa alinmang linker. Kaya sa stub napupunta ang bawat tawag mula sa world, prop o avatar. Nagbabalik ang `Create` ng clone na may handle na `0` kahit walang object na nako-clone. |
-| `UnityEngine.PhysicsMaterial` | May binding sa laro ang `PhysicsMaterial`, ang pangalan sa Unity 6. Sa module, `PhysicMaterial` lamang ang kinikilalang pangalan dahil iyon ang gamit sa Unity 2022, kaya hindi magko-compile ang code na gumagamit ng `PhysicsMaterial`. Maaaring gamitin ang `PhysicMaterial` dahil ipinapasa ng mga import para sa compatibility ang mga tawag nito sa `PhysicsMaterial`. Sa world at prop, gumagana ang `new PhysicMaterial()` at ang mga property nito para sa friction at bounciness. Maaari ring italaga ang material sa collider na nasa mismong content na nagpapatakbo ng script (tingnan ang [Mga pangalan mula sa Unity 2022](#unity-2022-names)). |
-| `Player.SetOriginPosition`, `Player.SetOriginRotation` | May mga binding na laging naglalabas ng `NotImplementedException`. Bilang kapalit, gamitin ang `LocalPlayer.CharacterController.SetPosition` at `SetRotation`. |
-| `World.GetCurrentWorld`, `World.Name`, `World.ContentId` | May binding para sa world ang mga ito, ngunit bawat tawag ay naglalabas ng `NotImplementedException`. Sa prop at avatar, sa stub napupunta ang mga tawag. |
-
-## Mga pangalan mula sa Unity 2022 [#unity-2022-names]
-
-Binuo ang CCK WASM module para sa Unity 2022, kaya ginagamit pa nito ang mga dating pangalan (`Rigidbody.velocity`, `drag`, `angularDrag`, `Object.GetInstanceID`, `TMP_Text.enableWordWrapping`, `PhysicMaterial`, `OffMeshLink` at iba pa), samantalang Unity 6 ang ginagamit ng laro. Para gumana ang mga pangalang iyon, inirerehistro ng laro sa world linker at prop linker ang mga import para sa compatibility mula sa `WasmScripting.Bindings.Legacy2022.Legacy2022Links` sa `Assembly-CSharp.dll`. Kaya magagamit ang mga pangalang ito sa world at prop, at dumaraan pa rin ang mga tawag sa karaniwang pagsusuri ng access. Ang `velocity`, `drag` at `angularDrag` ay tumutugma sa `linearVelocity`, `linearDamping` at `angularDamping` ng Unity 6. Nasa seksiyong [Mga import para sa compatibility](unity-surface.md#compatibility-imports) ng pahinang Saklaw ng mga Binding ng UnityEngine ang kumpletong listahan at ang mga katumbas na member.
-
-May ilang sitwasyong may ibang resulta o karagdagang limitasyon.
+Kino-compile ng Unity ang script gamit ang buong Unity API, kaya tinatanggap ng editor ang ilang bagay na wala sa laro. Depende sa kung ano ang kulang ang susunod na mangyayari.
 
 | Sitwasyon | Resulta |
 | --- | --- |
-| Paggamit ng pangalan mula sa Unity 6 gaya ng `Rigidbody.linearVelocity`, `Rigidbody.linearDamping`, `Rigidbody.angularDamping`, `TMP_Text.textWrappingMode` o `PhysicsMaterial` | Hindi magko-compile ang script dahil wala sa module ang member na iyon. Ang pangalan mula sa Unity 2022 ang magagamit. |
-| `TMP_TextInfo.Clear` o `ClearLineInfo` | May binding ang mga ito, pero sinusuri lamang ng laro ang access at wala itong binubura. |
-| `Object.GetInstanceID` sa object mula sa ibang content | Naglalabas ng `WasmAccessDeniedException` dahil kailangan ang saklaw na `Self`. Para sa object mula sa ibang content, maaaring direktang ihambing ang mga object o gamitin ang `GetHashCode()`. |
-| Paggamit ng alinman sa mga pangalang ito sa script ng avatar | Naglalabas ng exception, gaya ng bawat member na dumaraan sa pagsusuri ng access (tingnan ang [Mga Pahintulot](../permissions.md)). |
-| Paggamit ng mga member ng `Rigidbody2D`, `ArticulationBody`, `AreaEffector2D` o `PointEffector2D` sa prop | May binding ang mga tawag, pero sa world lamang pinananatili ng laro ang mga component na ito, kaya walang ganoong component sa prop na maaaring paggamitan ng mga tawag. |
+| Wala sa API ng build ang type o member (`Application`, `StartCoroutine`, `FindObjectOfType` at iba pa sa pahinang ito) | Nabibigo ang build dahil sa CS0103, CS0117, CS0246 o CS1061, kahit na-compile ng Unity ang script |
+| Naroon ang member pero para lamang sa world, at nasa prop o avatar ang script | Nako-compile ito at walang ginagawa. Ibinabalik ang 0, `false`, struct na puno ng zero, `null` (pati para sa mga string at array mula sa mga member ng Unity), o object na hindi totoong object |
+| Naroon ang member pero hindi ito sinusuportahan ng laro | Naglalabas ito ng exception o walang ginagawa sa lahat ng uri ng content, tingnan ang [Mga API sa module na hindi puwedeng tawagin](#in-the-module-but-not-callable) |
 
-## Mga binding na limitado ang access [#things-that-exist-but-are-restricted]
+Ipinaliliwanag sa [Reperensiya ng API](index.md#when-a-call-does-not-work-where-you-are) ang bawat resulta at ang mga mensahe ng error.
 
-May binding ang mga API na ito, at ang resulta ng pagsusuri ng saklaw ang nagtatakda kung anong operasyon ang pinapayagan.
+## Application, Screen, PlayerPrefs at pag-load [#application-screen-playerprefs-and-loading]
 
-May binding ang `GameObject.Find` sa lahat ng uri ng content at maaari itong magbalik ng mga object mula sa ibang content. `ExternalContent` ang saklaw ng mga object na iyon, kaya pinapayagan lamang ang pagbasa sa mga ito. Para sa `Object.Destroy` at `DestroyImmediate`, kailangang nasa content kung saan tumatakbo ang script ang target na object.
+Walang binding ang alinman sa mga ito, kaya nabibigo ang pag-build ng code na gumagamit sa mga ito.
 
-Dahil `None` ang saklaw ng mga prefab asset, hinaharang ang lahat ng tawag na gumagamit ng handle ng isang prefab asset, pati ang mga tawag para sa pagbasa. Magagamit lamang ang prefab asset sa pamamagitan ng `Instantiate`, na para lamang sa world.
-
-## ScriptableObject [#scriptableobject]
-
-Walang suporta para sa `ScriptableObject`, na lumilitaw lamang bilang base type na tinutukoy ng reference. Wala itong binder at hindi isinasama sa module ang field na may hawak na `ScriptableObject`. Para sa data na pinagsasaluhan, gamitin ang mga class na may `[WasmSerialized]` sa isang `WasmBehaviour` o ang mga karaniwang field ng behaviour para sa configuration. Tingnan ang [Serialization](../serialization.md).
-
-## System.IO [#systemio]
-
-Walang filesystem na magagamit. Ang mga WASI import ay mga stub sa `WasmStubs` na gumagana ayon sa talahanayan.
-
-| Import | Resulta ng tawag |
+| API | Kapalit |
 | --- | --- |
-| `fd_read`, `fd_write`, `fd_seek`, `fd_close`, `fd_filestat_get`, `fd_fdstat_get`, `fd_prestat_get`, ... | `8` (`EBADF`) ang ibinabalik |
-| `path_open`, `path_filestat_get`, `path_readlink`, `path_unlink_file` | `0` ang ibinabalik at walang nalilikhang data |
-| `environ_get`, `environ_sizes_get` | `0` ang ibinabalik, na may output na walang laman |
-| `clock_time_get` | Kinukuha ang oras mula sa aktuwal na clock |
-| `random_get`, `mono_wasm_browser_entropy` | Pinupunan ang buffer ng data mula sa `System.Random` |
-| `sched_yield`, `poll_oneoff` | `0` ang ibinabalik |
+| `Application.platform`, `version`, `productName` | Paghiwa-hiwalayin ang code ayon sa uri ng content sa oras ng pag-build gamit ang `#if CVR_SCRIPTING_CONTEXT_WORLD`, `_PROP` o `_AVATAR`, o tawagin ang `WasmUtils.GetObjectContext()` |
+| `Application.Quit`, `OpenURL` | Hindi posible. Ang laro ang may kontrol sa process |
+| `Application.persistentDataPath`, `streamingAssetsPath`, `PlayerPrefs` | [Storage ng file](../file-storage.md) sa mga world. Walang storage ang mga prop at avatar |
+| `Screen`, `Cursor` | Hindi available. Pag-aari ng laro ang window |
+| `Resources.Load`, `AssetBundle` | Maglagay ng mga reference sa asset sa mga field ng script. Hindi makapag-load ang content ng mga asset na hindi kasama sa pag-upload nito |
+| `SceneManager`, `Scene` | Hindi available. Ang laro mismo ang naglo-load ng mga scene ng world |
 
-Gamitin ang [Storage ng File](../file-storage.md) para mapanatili ang data sa world sa pagitan ng mga session. Kumukuha ng data ang `random_get` sa `System.Random`, kaya hindi ligtas para sa cryptography ang entropy na ibinibigay nito.
+## Paghahanap ng mga object [#finding-objects]
 
-## System.Net at mga socket [#systemnet-and-sockets]
+Gumagana ang `GameObject.Find(string)` sa mga world at prop at naghahanap sa mga aktibong object sa bawat naka-load na scene. Kaya maaari itong magbalik ng mga object mula sa ibang content, na puwedeng basahin pero hindi baguhin. Wala sa build ang `GameObject.FindWithTag`, `FindGameObjectsWithTag`, `Object.FindObjectOfType`, `FindObjectsOfType`, `FindFirstObjectByType`, `FindObjectsByType` at `DontDestroyOnLoad`. Maglagay ng mga reference sa mga kailangang object sa mga field, o maghanap sa ilalim ng sariling root gamit ang `Transform.Find` at `GetComponentsInChildren<T>()`.
 
-Dahil walang direktang access sa TCP, UDP o HTTP, gamitin ang [Networking](../networking.md) upang makipag-ugnayan sa ibang manlalaro sa instance. Nasa world ang mga pahintulot na `HttpApiAllowed` at `HttpAllowedDomains`, ngunit walang kaukulang HTTP host function sa build na ito. Tingnan ang [Mga Pahintulot sa World](../world-permissions.md).
+## Input sa mga prop at avatar [#input-in-props-and-avatars]
 
-## Mga proseso, P/Invoke at Reflection.Emit [#processes-pinvoke-and-reflectionemit]
+Para lamang sa world ang `UnityEngine.Input`. Sa mga prop at avatar, nako-compile ang bawat pagbasa at nagbabalik ng `0`, `false`, o `null` para sa `Input.inputString`. Basahin ang mga kontrol ng manlalaro gamit ang [CVR Input](cvr-input.md), na gumagana sa lahat ng uri ng content, o gumamit ng mga component para sa interaksiyon na may UnityEvent (tingnan ang [Pag-redirect ng mga UnityEvent](../unity-events-rewiring.md)).
 
-| API | Saklaw ng suporta |
+## Mga audio mixer at AudioListener [#audio-mixers-and-audiolistener]
+
+Walang binding ang `AudioMixer`, `AudioMixerSnapshot` at `AudioListener`. Magagamit lamang ang `AudioMixerGroup` bilang value ng `AudioSource.outputAudioMixerGroup`, at para maitakda ito, kailangang parehong kabilang sa sariling content ang source at group. Sa output para sa mga sound effect ng world dinadala ang audio mula sa `AudioSource` na idinagdag ng world script sa runtime, pati ang ginagamit ng `AudioSource.PlayClipAtPoint`.
+
+## Mga coroutine at Invoke [#coroutines-and-invoke]
+
+Wala sa build ang `StartCoroutine`, `Invoke`, `InvokeRepeating`, `Coroutine` at mga type na `WaitFor*`. Gamitin ang `Update` na may sariling timer para sa mga gawaing may takdang oras, o magpatakbo roon ng maliit na state machine sa bawat tick.
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class Blinker : WasmBehaviour
+{
+    public GameObject lamp;
+    public float interval = 0.5f;
+    float next;
+
+    void Update()
+    {
+        if (Time.time < next) return;   // a timer in Update instead of a coroutine or Invoke
+        next = Time.time + interval;
+        lamp.SetActive(!lamp.activeSelf);
+    }
+}
+```
+
+## Limitadong saklaw ng UnityEngine.Rendering [#most-of-unityenginerendering]
+
+Siyam na type ng `UnityEngine.Rendering` ang may binding: `CommandBuffer`, `RenderTargetIdentifier`, `RenderTargetBinding`, `ShaderTagId`, `GlobalKeyword`, `LocalKeyword`, `LocalKeywordSpace`, `SortingGroup` at `SphericalHarmonicsL2`. Walang binding ang `AsyncGPUReadbackRequest`, `GraphicsFence`, `RendererList`, `ScriptableCullingParameters` at mga type para sa ray tracing. Sa world lamang puwedeng ikabit ang command buffer sa camera.
+
+## Mga API na para lamang sa world [#world-only-apis]
+
+Naroon ang mga API na ito, pero sa mga world script lamang magagamit. Nako-compile ang mga ito sa mga avatar at prop pero walang ginagawa.
+
+| Pangkat | Mga API |
 | --- | --- |
-| `System.Diagnostics.Process` | Hindi maaaring magpatakbo ng subprocess. |
-| `[DllImport]` | Mga function lamang na naka-define sa linker ng CVR ang maaaring i-import ng module. Sa mga stub na walang ginagawa napupunta ang natitirang mga import. |
-| `System.Reflection.Emit` | Hindi ito gumagana sa NativeAOT toolchain. Itinatakda rin ng awtomatikong binuong project ang `IlcDisableReflection` maliban kung naka-enable ang reflection sa `CCKWasmProjectDescriptor`. Kapag naka-enable ang reflection, lumalaki nang husto ang module. |
+| Paggawa ng object | `Object.Instantiate`, `GameObject.AddComponent`, `new GameObject()`, `new Material()`, `new Mesh()`, mga constructor ng render texture, bawat constructor ng texture maliban sa isa na may walong argument para sa `Texture2D`, `Sprite.Create`, `AudioClip.Create`, `RenderTexture.GetTemporary` |
+| Shared na state | Mga setter ng `RenderSettings`, `Shader.SetGlobal*`, `Physics.gravity`, `Time.timeScale`, `Random.InitState`, mga setter para sa shadow sa `QualitySettings`, data at mga link ng NavMesh |
+| GPU at direktang pag-render | `Graphics` (maliban sa isang overload ng `DrawMeshInstanced`), `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, mga constructor ng `RenderParams`, `Camera.Render*`, `ReflectionProbe.RenderProbe`, `Texture2D.ReadPixels` |
+| Mga setting ng audio source | Mga setter ng `AudioSource.priority` at `AudioSource.spatialize` (gumagana ang pagbasa sa mga ito sa prop) |
+| Input at mga avatar | `Input`, `AvatarBuilder` |
+| ChilloutVR | `World`, `WorldSettings`, `WorldPermissions`, `FileStorage` |
 
-## Mga thread at async [#threads-and-async]
+Nasa [Mga member na para lamang sa world](unity-surface.md#world-only-members) ang buong talaan.
 
-Dahil hindi naka-enable ang mga WASM thread sa configuration ng Wasmtime, hindi makapagsisimula ng aktuwal na thread ang `System.Threading.Thread`. Nako-compile ang code na gumagamit ng `Task` at `async`, ngunit tumatakbo ang lahat sa iisang thread ng VM habang pinoproseso pa ang tawag sa event na nagpasimula nito. Naglalabas din ng `InvalidOperationException` ang bawat binding ng Unity at CVR kapag tinawag mula sa ibang thread bukod sa main thread.
+## Mga API sa module na hindi puwedeng tawagin [#in-the-module-but-not-callable]
 
-## Mga event na hindi dini-dispatch [#disallowed-events]
+Nasa isa lamang sa dalawang pinagdaraanan ng pag-compile ng script ang mga pangalang ito, o nasa pareho pero hindi gumagana sa laro.
 
-Hindi kailanman dini-dispatch ng host ang `OnGUI`, `OnApplicationQuit`, `OnApplicationFocus`, `OnApplicationPause`, `OnServerInitialized` o `OnConnectedToServer`. Tingnan ang [Mga Event](../events.md).
+| API | Resulta sa kasalukuyang build ng laro |
+| --- | --- |
+| `CVR.CVRClone` (`Create`, `GetCloneRoot`, `SetPosition` at iba pa) | Naroon sa build pero wala sa Unity, kaya hindi nako-compile sa Unity ang script na gumagamit nito. Kahit sa build, walang ginagawa sa laro ang bawat tawag, at nagbabalik ang `Create` ng clone na hindi totoong object |
+| `CVR.CVRCamera`, `CVRPlayerCamera`, `CVRPortableCamera` | Naroon sa Unity pero wala sa build, kaya nabibigo ang build. Tingnan ang [Mga camera ng CVR](cvr-camera.md) |
+| `CVR.WasmVM` (`GetThisVM`, `SendMessage`, `SubscribeToMessage` at iba pa) | Naroon sa build pero wala sa Unity. Walang ginagawa ang bawat member at nagbabalik ng `null` o `0` |
+| `CVR.CVRUtils.CrashVM()` | Naroon sa build pero wala sa Unity, kaya ilagay ang tawag sa loob ng `#if CVR_SCRIPTING_ENVIRONMENT`. Gumagana ito sa laro at pinatitigil ang bawat script ng sariling world o ng kopya ng prop o avatar na iyon sa client na ito hanggang sa muling mag-load ang content (tingnan ang [Mga limitasyon](../limits.md#what-a-call-that-runs-over-does)) |
+| `catch (WasmAccessDeniedException)` | Naroon ang class sa Unity pero wala sa pangalang iyon sa build, kaya nabibigo ang build. Saluhin ang `Exception` |
+| `UnityEngine.PhysicsMaterial` | Nabibigo ang build. Isulat ang pangalan mula sa Unity 2022 na `PhysicMaterial`, na gumagana sa mga world at prop (tingnan ang [Mga pangalan mula sa Unity 2022](#unity-2022-names)) |
+| `Player.SetOriginPosition`, `Player.SetOriginRotation` | Palaging naglalabas ng exception. Itinatala ng laro ang `NotImplementedException` sa log, pero exception na may mensaheng `The method or operation is not implemented.` ang natatanggap ng script (error sa access kung avatar), kaya saluhin ang `Exception`. Gamitin ang `LocalPlayer.CharacterController.SetPosition` at `SetRotation` |
+| `World.GetCurrentWorld`, `World.Name`, `World.ContentId` | Para lamang sa mga world script, at palaging naglalabas doon ng parehong error na hindi pa naipatupad ang member, kaya saluhin ang `Exception`. Sa prop o avatar, nagbabalik ang `GetCurrentWorld` ng object na hindi totoong object, at ang `Name` at `ContentId` ay naglalabas ng `ArgumentNullException` |
+| `Networking.GetInstanceOwner()` | Nagbabalik ng player object na hindi totoong manlalaro, tingnan ang [Networking](../networking.md) |
+| `AudioSource.SetSpatializerFloat` | Walang ginagawa sa anumang uri ng content at nagbabalik ng `false`. Gumagana pa rin ang pagbasa gamit ang `GetSpatializerFloat`. I-adjust ang 3D sound gamit ang `spatialBlend`, `spread`, `minDistance` at `maxDistance` |
+| `GameObject.AddComponent<T>()` gamit ang isa sa mga sariling class na `WasmBehaviour` | Naglalabas ng exception sa mga world at prop. Gumagana ito sa Play Mode ng Unity, kaya sa test lamang sa laro makikita ang error. Ilagay ang behaviour sa object sa Unity at i-on ito gamit ang `enabled` kapag kailangan |
+| `[DefaultExecutionOrder]`, `[WasmRuntimeInitializeOnLoadMethod]` | Tingnan ang [Mga Attribute na Magagamit sa WASM](available-attributes.md) |
+
+## Mga pangalan mula sa Unity 2022 [#unity-2022-names]
+
+Mula sa Unity 2022 ginawa ang CCK WASM module, kaya lumang mga pangalan ang available rito (`Rigidbody.velocity`, `drag`, `angularDrag`, `Object.GetInstanceID`, `TMP_Text.enableWordWrapping`, `PhysicMaterial`, `OffMeshLink` at iba pa) habang Unity 6 ang pinapatakbo ng laro. Itinutugma ng laro ang mga pangalang ito sa mga member ng Unity 6, kaya ang `velocity`, `drag` at `angularDrag` ang kumokontrol sa `linearVelocity`, `linearDamping` at `angularDamping`. Gumagana ang mga ito sa mga world at prop alinsunod sa mga karaniwang patakaran para sa sariling content. Nasa [Mga pangalan mula sa Unity 2022](unity-surface.md#unity-2022-names) sa pahinang Saklaw ng mga Binding ng UnityEngine ang buong talaan.
+
+| Sitwasyon | Resulta |
+| --- | --- |
+| Paggamit ng pangalan mula sa Unity 6 gaya ng `Rigidbody.linearVelocity`, `linearDamping`, `angularDamping`, `TMP_Text.textWrappingMode` o `PhysicsMaterial` | Nabibigo ang build. Gamitin ang pangalan mula sa Unity 2022 |
+| `TMP_TextInfo.Clear` o `ClearLineInfo` | Tumatakbo pero walang nililinis |
+| `Object.GetInstanceID` sa object mula sa ibang content | Naglalabas ng exception dahil kailangang kabilang sa sariling content ang object. Paghambingin ang mga object gamit ang `==` o gamitin ang `GetHashCode()` |
+| Alinman sa mga pangalang ito sa avatar script | Naglalabas ng exception, gaya ng bawat member na may pagsusuri ng access |
+| `Rigidbody2D`, `ArticulationBody`, `AreaEffector2D` o `PointEffector2D` sa prop | Naroon ang mga member, pero sa mga world lamang pinapanatili ng laro ang mga component na ito, kaya walang ganoong component sa prop na puwedeng gamitin sa mga tawag |
+
+## Mga binding na limitado ang access [#bound-but-restricted]
+
+Gumagana ang mga ito nang may limitasyon. Sa `Object.Destroy` at `DestroyImmediate`, kailangang kabilang sa sariling content ang object. Puwedeng basahin ng mga tawag ang mga object mula sa ibang content, pero hindi puwedeng baguhin ang mga ito. Tinatanggihan sa bawat tawag ang prefab asset na wala sa anumang scene, pati sa pagbasa at sa `Instantiate`. Para mag-spawn ng mga kopya sa world, maglagay ng naka-disable na template object sa scene ng world at gumawa ng mga instance nito.
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class Spawner : WasmBehaviour
+{
+    public GameObject template;   // a disabled object in this world's scene, not a prefab asset
+
+    [ExternallyVisible]
+    public void SpawnOne()
+    {
+        GameObject copy = Instantiate(template, transform.position, transform.rotation);
+        copy.SetActive(true);
+    }
+}
+```
+
+## ScriptableObject at Gizmos [#scriptableobject-and-gizmos]
+
+Nako-compile ang `ScriptableObject`, pero wala itong member na may binding, kaya hindi mababasa ng script ang data sa isang ScriptableObject asset. Ilagay ang shared na mga setting sa mga class na `[Serializable]` at `partial` o sa behaviour para sa mga setting (tingnan ang [Serialization](../serialization.md#your-own-classes-and-structs)). Naroon ang `Gizmos` para ma-build ang code na may `OnDrawGizmos`, pero walang ginagawa ang bawat tawag sa `Gizmos` sa laro.
+
+## Mga file, network at access sa system [#files-network-and-system-access]
+
+Walang file system. Nako-compile ang `System.IO`, pero walang naisusulat sa disk. I-save ang data gamit ang [Storage ng file](../file-storage.md) sa mga world. Wala ring access sa network maliban sa [Networking](../networking.md) sa pagitan ng mga kopya ng script. Walang socket at walang HTTP. Naroon ang mga pahintulot sa world na `HttpApiAllowed` at `HttpAllowedDomains`, pero walang HTTP API para sa mga ito sa kasalukuyang build ng laro.
+
+Mula sa aktuwal na mga orasan ang binabasa ng `DateTime.UtcNow` at `Stopwatch`. Ang mga random na value na hinihingi ng runtime sa system, gaya ng mula sa `Guid.NewGuid()`, `RandomNumberGenerator` at mga default na seed, ay mula sa generator na hindi cryptographically secure, kaya huwag itong gamitin para sa mga secret. Magsulat ng output gamit ang `Debug.Log`, na napupunta sa log ng laro.
+
+| API | Status |
+| --- | --- |
+| `System.Diagnostics.Process` | Walang mga process |
+| `[DllImport]` | Nako-compile, pero naglalabas ng `PlatformNotSupportedException` ang pagtawag sa method (`Lazy PInvoke resolution is not supported when targeting WebAssembly.`). Walang native na code na matatawag |
+| `System.Reflection.Emit` | Hindi sinusuportahan ng compiler na ginagamit ng CCK. Naka-off ang karaniwang reflection maliban kung i-enable ito sa `CCKWasmProjectDescriptor`, na nagpapalaki nang husto sa module |
+| `System.Threading.Thread`, `Task`, `async` | Nako-compile, pero iisa ang thread ng script, kaya walang sabay-sabay na pagpapatakbo. Kailangang mula sa main thread ang bawat tawag sa Unity at CVR |
+
+## Mga event na hindi kailanman tumatakbo [#events-that-never-run]
+
+Hindi kailanman tinatawag ng laro ang `OnGUI`, `OnApplicationQuit`, `OnApplicationFocus`, `OnApplicationPause`, `OnServerInitialized` o `OnConnectedToServer` sa isang `WasmBehaviour`. Tingnan ang [Mga Event](../events.md) para sa mga tinatawag nito.
 
 ## Buod [#summary]
 
-| Gawain | Paraan |
+| Gawain | Gamitin |
 | --- | --- |
-| Pagbasa o pagsulat ng file | [Storage ng File](../file-storage.md) sa world, kung may pahintulot |
+| Pagbasa o pagsulat ng file | [Storage ng file](../file-storage.md) (world, kailangan ng pahintulot ng manlalaro) |
 | Pagpapadala ng data sa ibang manlalaro | [Networking](../networking.md) |
-| Pagbasa ng input mula sa keyboard o mouse | `Input` para sa world at [CVR Input](cvr-input.md) para sa lahat ng uri ng content |
-| Pag-spawn ng object sa runtime | `Instantiate` para sa world lamang. Hindi ito magagawa sa avatar o prop. |
-| Pagbasa sa pagkakakilanlan ng user | `Player.GetUserId()` kung may pahintulot sa world na `AccessUserIdentity` |
-| Pag-load ng asset sa runtime | Maglagay ng reference sa asset sa oras ng pag-build. |
-| Pagpapatakbo ng code sa ibang thread | Hindi ito magagawa. |
+| Pagbasa ng input mula sa keyboard, mouse o controller | [CVR Input](cvr-input.md) sa lahat ng uri ng content, `Input` sa mga world |
+| Pag-spawn ng mga object sa runtime | `Instantiate` ng template sa scene sa mga world. Hindi ito magagawa sa mga prop at avatar |
+| Paghihintay bago magsagawa ng aksiyon | Timer sa `Update` |
+| Pagbasa sa identity ng manlalaro | `Player.GetUserId()` na may pahintulot sa world na `AccessUserIdentity` |
+| Pag-load ng asset sa runtime | Maglagay ng reference sa asset sa isang field bago mag-build |
+| Pagpapatakbo ng gawain sa ibang thread | Hindi posible |
 
 ## Mga kaugnay na pahina [#related]
 
-Nasa [Saklaw ng mga Binding](bindings-surface.mdx) ang kumpletong talaan ng mga may binding. Tinalakay sa [Saklaw ng mga Binding ng UnityEngine](unity-surface.md) ang mga member na para lamang sa world at ang mga guard na naglilimita sa mga tawag. Ipinaliliwanag sa [Mga Pahintulot at Pagkontrol ng Access](../permissions.md) kung bakit maaari pa ring maglabas ng exception ang tawag kahit may binding.
+Nasa [Saklaw ng mga Binding](bindings-surface.mdx) ang talaan ng lahat ng may binding. Tinatalakay sa [Saklaw ng mga Binding ng UnityEngine](unity-surface.md) ang mga member na para lamang sa world at mga limitasyon, at ipinaliliwanag sa [Mga Pahintulot at Pagkontrol sa Access](../permissions.md) kung bakit maaari pa ring maglabas ng exception ang tawag na may binding.

@@ -1,32 +1,28 @@
 ---
 title: "CVR Toggle State Trigger"
-description: "Triggergebied dat de schakelstand van een avatar hoort te wijzigen zodra een CVR Pointer binnenkomt."
+description: "Triggergebied dat bedoeld is om de schakelstand van de lokale avatar te wijzigen wanneer een CVR Pointer binnenkomt."
 source: "ABI.CCK.Components.CVRToggleStateTrigger (Assembly-CSharp.dll)"
-sourceHash: "cbb6454bd9ca"
+sourceHash: "0f114dc3eaf8"
 ---
 
-De CVR Toggle State Trigger legt op een avatar een balkvormig triggergebied vast waaraan een schakelstand-ID is gekoppeld. Volgens de CCK hoort de avatar die stand aan te nemen zodra een [CVR Pointer](cvr-pointer) het gebied binnenkomt, maar in de huidige build reageert het spel daar niet op.
+Een CVR Toggle State Trigger is een balkvormig gebied op de avatar waaraan een schakelstand-ID is gekoppeld. Volgens de CCK hoort de component de schakelstand van de avatar in te stellen wanneer een [CVR Pointer](cvr-pointer) binnenkomt. In het huidige spel leidt dit echter niet tot een wijziging.
 
 <Badge text="Toegestaan voor de lokale avatar" variant="success" />
 
-## Velden [#fields]
+## Velden
 
 | Naam | Type | Standaard | Beschrijving |
-|------|------|-----------|--------------|
-| `areaSize` | `Vector3` | `(0.05, 0.05, 0.05)` | Afmetingen van de balk die als triggergebied dient. |
-| `areaOffset` | `Vector3` | `(0, 0, 0)` | Verschuiving per as van het triggergebied ten opzichte van het GameObject. |
-| `toggleStateID` | `int` | `0` | Nummer van de te activeren schakelstand, met `0` voor de standaardstand, `1` voor de eerste schakelstand, enzovoort. |
+|-----------------|-----------|----------------------|-------------|
+| `areaSize` | `Vector3` | `(0.05, 0.05, 0.05)` | Afmetingen van het balkvormige triggergebied. |
+| `areaOffset` | `Vector3` | `(0, 0, 0)` | Positieverschuiving van het gebied ten opzichte van het GameObject. |
+| `toggleStateID` | `int` | `0` | Te activeren schakelstand. `0` is de standaardstand, `1` de eerste schakelstand, enzovoort. |
 
-In de editor is het triggergebied zichtbaar als een gevulde groene kubus.
+De editor tekent het gebied als een gevulde groene kubus.
 
-## Status [#status]
+## Status
 
-De component is nog beschikbaar via het menu Add Component en heeft geen markering `Deprecated`. Het spel laat de component op de lokale avatar staan, maar de klasse in het spel bevat alleen de drie velden. Ze worden nergens uitgelezen, behalve door de Lua-bindings die `toggleStateID` beschikbaar stellen. Gebruik voor avatarinteracties die in de huidige build werken een [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger).
+De component is nog toe te voegen via het menu Add Component en is niet als verouderd gemarkeerd. Het spel behoudt de component op de lokale avatar, maar verwijdert die uit de kopieën van andere spelers. Het spel doet er verder niets mee. Als een pointer het gebied binnenkomt, verandert er niets. Op de scriptingbuild kan een Lua-script de drie velden op de lokale avatar uitlezen en wijzigen, eveneens zonder effect. Gebruik voor werkende avatarinteracties in de huidige build een [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger).
 
-## Verwante onderwerpen [#related]
+## Verwante onderwerpen
 
-Verwante componenten zijn [CVR Pointer](cvr-pointer), [CVR Toggle State Pointer](cvr-toggle-state-pointer) en [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger).
-
-## Bron [#source]
-
-De component is geïmplementeerd als `ABI.CCK.Components.CVRToggleStateTrigger` in `Assembly-CSharp.dll`.
+Zie [CVR Pointer](cvr-pointer), [CVR Toggle State Pointer](cvr-toggle-state-pointer) en [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger).

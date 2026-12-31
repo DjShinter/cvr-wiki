@@ -3,128 +3,147 @@ title: "CVR Video Player"
 description: "Lecteur vidéo synchronisé pour les mondes et les props, avec listes de lecture, interface intégrée, modes audio, événements de lecture, activation par joueur, règles de confiance des URL, décodeurs et autorisations de contrôle."
 tags: [cck, components, video, audio, world, props]
 source: "ABI.CCK.Components.CVRVideoPlayer (Assembly-CSharp.dll)"
-sourceHash: "22e5cf555604"
+sourceHash: "a3a570c5bf48"
 ---
 
-Le composant CVR Video Player synchronise la lecture vidéo dans les mondes et les props. Il affiche la vidéo sur une texture de rendu, peut présenter l’interface intégrée de la vidéothèque et propose les modes audio Direct, Audio Source et Room Scale. Ses UnityEvents signalent le démarrage, la fin et la mise en pause de la lecture ainsi que les changements d’URL.
+Le composant CVR Video Player lit une vidéo ou un flux depuis une URL sur une texture de rendu, et synchronise l’URL, l’état et la position de lecture pour tous les joueurs de l’instance. Utilisez-le pour un écran de cinéma dans un monde ou un téléviseur sous forme de prop. Il peut afficher la vidéothèque intégrée avec les listes de lecture configurées, diffuser le son selon trois modes et déclencher des UnityEvents au démarrage, à la pause et à la fin de la lecture.
 
 <Badge text="Autorisé pour les props et les mondes" variant="success" />
 
-Un prop accepte au maximum un lecteur vidéo, car le jeu retire les lecteurs supplémentaires au chargement. Le filtre de contenu des props permet également aux joueurs de retirer ces lecteurs.
+Le jeu retire les lecteurs vidéo des avatars au chargement. Un prop conserve au maximum un lecteur vidéo, les autres étant retirés, tandis qu’un monde peut en contenir autant que nécessaire. Chaque joueur peut également retirer les lecteurs vidéo des props dans la catégorie Video players de son filtre de contenu (voir [Composants autorisés](/cck/allowed-components#viewer-filter-categories)).
+
+Chaque exemplaire d’un prop apparu en jeu reçoit sa propre copie de la texture de projection, et les matériaux qui l’affichent utilisent cette copie. Deux exemplaires d’un même prop affichent donc chacun leur propre vidéo et la synchronisent indépendamment.
 
 ## Paramètres généraux [#general]
 
-| Nom | Type | Valeur par défaut | Description |
-| --- | --- | --- | --- |
-| `playerId` | `string` | nouveau GUID | Champ masqué, généré dans `Reset()`. Identifie le lecteur pour la synchronisation. |
-| `syncEnabled` | `bool` | `true` | Libellé Network Sync dans l’Inspector. Synchronise l’URL, l’état de lecture et la position de lecture avec l’instance. |
-| `autoplay` | `bool` | `false` | Libellé Play On Awake dans l’Inspector. Si aucune lecture n’est en cours au démarrage, lance `playOnAwakeObject` ou, à défaut, la première vidéo de la première liste de lecture. |
-| `interactiveUI` | `bool` | `true` | Affiche l’interface intégrée de la vidéothèque. Nécessite `videoPlayerUIPosition`. |
-| `videoPlayerUIPosition` | `Transform` | aucun | Parent de l’interface. Déplacez-le ou changez son échelle pour placer l’interface. Un GameObject vide suffit. L’éditeur trace le contour de l’interface à cet emplacement. |
-| `localPlaybackSpeed` | `float` | `1` | Vitesse de lecture, de 0,5 à 2. À `2`, deux secondes de vidéo s’écoulent en une seconde. |
-| `ProjectionTexture` | `RenderTexture` | aucune | Texture de sortie. Le bouton Create Sample Render Texture de l’Inspector en crée une. Le lecteur conserve les proportions de la vidéo en ajoutant des bandes si nécessaire pour l’adapter à la texture. |
-| `subtitleTextComponents` | `List<Text>` | vide | Champ du CCK pour les libellés de sous-titres. La version actuelle du jeu n’a pas de champ équivalent et affiche les sous-titres dans sa propre interface. |
+| Libellé dans l’Inspector | Champ | Valeur par défaut | Description |
+|---|---|---|---|
+| Network Sync | `syncEnabled` | `true` | Synchronise l’URL, l’état et la position de lecture avec l’instance. Si cette option est désactivée, chaque joueur dispose d’un lecteur local. |
+| Network ID | `playerId` | nouveau GUID | Identifie le lecteur pour la synchronisation. Le bouton Create génère un nouvel identifiant. |
+| Use Interactive Library UI | `interactiveUI` | `true` | Affiche l’interface intégrée de la vidéothèque. Nécessite UI Position/Parent, sans quoi le jeu désactive l’option. |
+| UI Position/Parent | `videoPlayerUIPosition` | aucun | Parent de l’interface. Déplacez-le ou modifiez son échelle pour placer l’interface. Un GameObject vide suffit. L’éditeur y trace le contour de l’interface. |
+| Projection Texture | `ProjectionTexture` | aucune | Texture sur laquelle la vidéo est dessinée. Affichez-la à l’aide de n’importe quel matériau. |
+| Play On Awake | `autoplay` | `false` | Lance la vidéo désignée par Play On Awake Object au démarrage du lecteur ou, à défaut, la première vidéo de la première liste de lecture. |
+| Playback Speed | `localPlaybackSpeed` | `1` | Vitesse de lecture pour tous les joueurs. À `0.5`, une seconde de lecture correspond à une demi-seconde de vidéo. |
+| Playback Volume | `playbackVolume` | `1` | Volume initial, de 0 à 1. |
+| (sans libellé) | `subtitleTextComponents` | vide | Champ du CCK pour les libellés de sous-titres. La version actuelle du jeu l’ignore et affiche les sous-titres dans sa propre interface. |
 
-`localPlaybackSpeed` fonctionne avec les deux décodeurs. Le jeu conserve la vitesse actuelle si la vitesse demandée en diffère d’au plus 0,005. Avec VLC, les sauts dans la vidéo se font en mode précis, qui remplace le mode rapide. Avant la version 2026.4.0, VLC ignorait le réglage et lisait les vidéos à vitesse normale.
+En l’absence de Projection Texture, l’Inspector avertit qu’aucune vidéo ne sera affichée. Le bouton Auto Create Render Texture permet alors de créer une texture de 1920 × 1080. Le lecteur conserve les proportions de la vidéo en ajoutant des bandes si nécessaire pour l’adapter à la texture.
 
-Si l’option Network Sync est activée, le lecteur d’un joueur qui commence à regarder une vidéo attend la réponse du serveur de jeu à sa demande de synchronisation avant de démarrer la lecture. Si le serveur rejette la demande, le lecteur utilise localement l’URL dont il disposait déjà. Pour une vidéo qui n’est pas diffusée en direct, le lecteur envoie immédiatement la position de lecture à l’instance lorsqu’il se met en pause ou applique un saut synchronisé pendant la pause. Après un saut qui corrige un décalage de lecture, il attend cinq secondes avant d’effectuer une autre correction de ce type.
+Le jeu applique la valeur enregistrée de Playback Speed avec les deux décodeurs. Le curseur de l’Inspector va seulement de 0 à 1 et permet donc uniquement de ralentir la vidéo. Avant la version 2026.4.0, le décodeur VLC ignorait la vitesse.
+
+Dans un monde, chaque lecteur vidéo doit avoir un Network ID distinct. Lorsqu’un lecteur est dupliqué, les deux exemplaires conservent le même identifiant. Les vérifications du CCK avant la compilation affichent alors « Some networked components have conflicting Network IDs. » et Auto Fix attribue de nouveaux identifiants aux doublons. Un identifiant de plus de 256 octets ne peut pas être synchronisé et le jeu inscrit `This video player's id is over the 256 byte limit so it cannot be synced.` dans le journal. Sur un prop, le jeu remplace l’identifiant par celui de l’instance du prop, ce qui évite d’avoir à le gérer.
+
+## Fonctionnement de la synchronisation [#how-sync-behaves]
+
+Lorsque Network Sync est activé, les commandes Play et Pause, les changements de position de lecture et les nouvelles URL transitent par le serveur de jeu. Elles s’appliquent à tous les joueurs, y compris celui qui a effectué l’action, lorsque le serveur les renvoie. En l’absence de connexion à l’instance ou si Network Sync est désactivé, elles s’appliquent uniquement en local. Si le serveur refuse de synchroniser un lecteur, le jeu inscrit `The game server refused to sync video player <id>, it will stay local` dans le journal et lit localement l’URL dont le lecteur disposait déjà.
+
+Lorsque la position de lecture d’un joueur s’écarte de plus de cinq secondes de celle de l’instance, son lecteur se recale sur cette dernière. Après un démarrage, un saut dans la vidéo ou une telle correction, il attend cinq secondes avant de corriger à nouveau le décalage. Le jeu ne recale jamais les diffusions en direct en fonction du temps. La mise en pause d’une vidéo qui n’est pas diffusée en direct transmet immédiatement sa position de lecture à l’instance.
+
+Lorsque Network Sync est activé, Play On Awake attend 10 secondes après le démarrage du lecteur, puis 5 secondes supplémentaires si d’autres joueurs sont présents dans l’instance. La lecture ne démarre que si personne n’a défini d’URL entre-temps. Un nouvel arrivant retrouve ainsi la vidéo que les autres regardent sans la relancer depuis le début. Lorsque Network Sync est désactivé, Play On Awake lance immédiatement la lecture.
 
 ## Audio [#audio]
 
-| Nom | Type | Valeur par défaut | Description |
-| --- | --- | --- | --- |
-| `playbackVolume` | `float` | `1` | Volume initial, de 0 à 1. |
-| `audioPlaybackMode` | `AudioMode` | `Direct` | Consultez le tableau suivant. Vous pouvez changer de mode en jeu avec `SetAudioMode`. |
-| `customAudioSource` | `AudioSource` | aucune | Modèle pour le mode `AudioSource`. |
-| `roomScaleAudioSources` | `List<VideoPlayerAudioSource>` | vide | Enceintes du mode `RoomScale`. Chaque entrée contient un `type` (canal) et une `audioSource`. |
+| Libellé dans l’Inspector | Champ | Valeur par défaut | Description |
+|---|---|---|---|
+| Audio Playback Mode | `audioPlaybackMode` | `Direct` | Consultez le tableau suivant. Les UnityEvents peuvent changer le mode avec `SetAudioMode`. |
+| Custom Audio Source | `customAudioSource` | aucune | Modèle pour le mode `AudioSource`. |
+| Room Scale Audio Sources | `roomScaleAudioSources` | vide | Enceintes du mode `RoomScale`. Chaque entrée contient un `type` de canal et une `audioSource`. |
 
-| `AudioMode` | Comportement |
-| --- | --- |
-| `Direct` (2) | Son 2D sans configuration. La valeur 1 correspondait à l’ancien mode Direct2D. |
-| `AudioSource` (3) | En jeu, le lecteur crée une source audio enfant et y copie les réglages de `customAudioSource` (atténuation, portée, etc.). Vous pouvez laisser la source modèle désactivée. |
-| `RoomScale` (4) | Mode expérimental. Il utilise une enceinte par canal pour le son 5.1 ou 7.1. Le rendu stéréo est moins bon dans ce mode. Partez de l’exemple `VideoPlayerRoomScaleAudioPrefab` dans `Assets/CVR.CCK/Samples/VideoPlayer/`. |
+| Mode | Valeur | Comportement |
+|---|---|---|
+| `Direct` | `2` | Son 2D sans configuration particulière. La valeur `1` correspondait à l’ancien mode Direct2D. |
+| `AudioSource` | `3` | En jeu, le lecteur crée une source audio et y copie les réglages de Custom Audio Source (atténuation, portée, etc.). La source qui sert de modèle peut donc rester désactivée. |
+| `RoomScale` | `4` | Mode expérimental. Une enceinte par canal pour le son 5.1 ou 7.1. Le rendu stéréo est moins bon dans ce mode. Partez de l’exemple `VideoPlayerRoomScaleAudioPrefab` fourni avec le CCK. |
 
-Le mode Room Scale associe les enceintes aux canaux définis par `AudioChannelMaskFlags`, à savoir `FrontLeft`, `FrontRight`, `FrontCenter`, `LowFrequency`, `BackLeft`, `BackRight`, `SideLeft` et `SideRight`.
+Les enceintes du mode Room Scale utilisent les types de canaux `FrontLeft`, `FrontRight`, `FrontCenter`, `LowFrequency`, `BackLeft`, `BackRight`, `SideLeft` et `SideRight`.
+
+Avec le décodeur VLC, le jeu conserve la disposition des canaux du média, jusqu’à huit canaux. Dans les modes `Direct` et `AudioSource`, le son multicanal est ramené en stéréo ou en mono selon la sortie audio du joueur. En mode `RoomScale`, chaque enceinte diffuse uniquement son propre canal et reste silencieuse si le média ne comporte pas ce canal. Une vidéo stéréo est ainsi diffusée uniquement par les enceintes `FrontLeft` et `FrontRight`, et une vidéo mono uniquement par `FrontCenter`. Le jeu spatialise entièrement le son de chaque enceinte du mode Room Scale (`spatialBlend` à 1).
+
+En mode `AudioSource` avec VLC, la source créée devient un enfant de Custom Audio Source, à la même position et avec la même rotation. Elle suit donc la source modèle lorsque celle-ci se déplace. Pendant la lecture avec VLC, le jeu actualise à chaque image le volume, la coupure du son et la hauteur du son de ces sources et des enceintes du mode Room Scale à partir du volume et de la vitesse du lecteur. Animer leur propriété `AudioSource.volume` reste donc sans effet pendant la lecture. Le volume provient de Playback Volume et du curseur de volume dans l’interface du lecteur.
+
+Les joueurs peuvent réduire le volume de tous les lecteurs vidéo avec le curseur Video Players de la page Audio du menu rapide. Lorsque Duck Content For Voices est activé sur cette même page (option désactivée par défaut), le volume des lecteurs vidéo, comme celui des avatars, des props et du monde, baisse d’environ 6 dB lorsqu’un joueur parle à proximité (voir [CVR World](cvr-world#voice-reverb-and-occlusion)).
 
 ## Listes de lecture [#playlists]
 
-Le champ `entities`, de type `List<CVRVideoPlayerPlaylist>`, regroupe les listes de lecture. Chacune comporte un titre (`playlistTitle`), une URL de miniature (`playlistThumbnailUrl`) et une liste de vidéos (`playlistVideos`). Les champs ci-dessous décrivent chaque vidéo de type `CVRVideoPlayerPlaylistEntity`.
+Les listes de lecture regroupent les vidéos proposées dans la vidéothèque. Chacune comporte un titre, une URL de miniature et ses vidéos. Chaque vidéo dispose des champs suivants.
 
 | Nom | Type | Description |
-| --- | --- | --- |
+|---|---|---|
 | `videoTitle` | `string` | Titre affiché dans l’interface. |
 | `videoUrl` | `string` | URL de la vidéo. |
 | `thumbnailUrl` | `string` | URL de la miniature. |
-| `introEndInSeconds` | `int` | Position de fin de l’introduction. |
-| `creditsStartInSeconds` | `int` | Position de début du générique. |
+| `introEndInSeconds` | `int` | Position de fin de l’introduction. La version actuelle du jeu enregistre cette valeur sans l’utiliser. |
+| `creditsStartInSeconds` | `int` | Position de début du générique. Si la valeur est différente de `0`, la vidéo est considérée comme terminée dès que la lecture atteint cette position. |
 
-Pour choisir la vidéo à lire au démarrage, sélectionnez Set as Play On Awake Object sur la vidéo voulue. La sélection est enregistrée dans `playOnAwakeObject` et peut être effacée avec Remove Play On Awake Object.
+Pour choisir la vidéo à lire au démarrage, utilisez Set as Play On Awake Object sur la vidéo souhaitée. Remove Play on Awake Object efface la sélection.
+
+À la fin d’une vidéo de la liste de lecture, le lecteur passe à la suivante dans la même liste. Après la dernière vidéo, il revient à la première. La liste tourne ainsi en boucle. Seul le décodeur AVPro signale toutefois la fin de la vidéo. Avec VLC, une vidéo est considérée comme terminée uniquement lorsque la lecture atteint `creditsStartInSeconds` (ce qui fonctionne avec les deux décodeurs). Sans cette valeur, le lecteur ne passe pas automatiquement à la vidéo suivante. Si le lecteur est synchronisé, le joueur utilisant VLC reçoit la vidéo suivante uniquement lorsque le client d’un joueur utilisant AVPro la lance.
+
+Les commandes `Next` et `Previous` fonctionnent aussi en boucle. `Next` sur la dernière vidéo ramène à la première, et `Previous` sur la première ramène à la dernière. Une URL qui ne provient pas d’une liste de lecture n’a pas de vidéo suivante. Dans ce cas, `Next` et `Previous` restent sans effet. Sélectionner la vidéo déjà en cours de lecture l’arrête et la recharge. Seule une URL encore en cours de chargement est ignorée si elle est définie une deuxième fois.
+
+Les URL des listes de lecture sont soumises aux mêmes vérifications de confiance que les autres URL (voir [URL de confiance et Auto Play](#trusted-urls-and-auto-play)). Pour que les vidéos se lancent sans confirmation avec le réglage par défaut, utilisez les hôtes de la liste intégrée.
 
 ## Événements [#events]
 
 | Nom | Déclenchement |
-| --- | --- |
-| `startedPlayback` | La lecture démarre. |
-| `finishedPlayback` | Une vidéo se termine. |
+|---|---|
+| `startedPlayback` | La lecture démarre ou reprend. Avec AVPro, un saut dans la vidéo déclenche aussi l’événement, sauf si la position obtenue se trouve à moins de 3 secondes de la fin. |
+| `finishedPlayback` | Une vidéo se termine (AVPro uniquement) ou atteint `creditsStartInSeconds` (les deux décodeurs), ou une vidéo en cours de lecture s’arrête parce qu’une nouvelle URL la remplace, que l’URL est effacée, que le joueur cesse de regarder ou que le composant est désactivé. Avec AVPro, un saut à moins de 3 secondes de la fin déclenche aussi l’événement. |
 | `pausedPlayback` | La lecture se met en pause. |
-| `setUrl` | Le lecteur reçoit une nouvelle URL. |
+| `setUrl` | Une URL commence à se charger sur le lecteur du joueur après vérification de la confiance accordée à son hôte. |
 
-Si le lecteur est en pause à la fin du chargement d’une vidéo, il conserve cet état et déclenche `pausedPlayback` à la place de `startedPlayback`. Avec le décodeur VLC, le son reste coupé jusqu’au démarrage de la lecture.
+Les événements s’exécutent sur le lecteur de chaque joueur. Ils se déclenchent donc uniquement chez les joueurs qui regardent. Les trois événements de lecture ne se déclenchent jamais deux fois de suite à l’identique. Un second `startedPlayback` sans pause ni fin de lecture entre les deux est ignoré. Si une vidéo finit de se charger alors que le lecteur est en pause, elle reste en pause et déclenche `pausedPlayback` à la place de `startedPlayback`. Avec le décodeur VLC, le son reste également coupé jusqu’au démarrage de la lecture.
 
-Le jeu déclenche aussi l’événement `subtitleChange` à chaque changement de ligne de sous-titres, bien que le composant du CCK ne l’expose pas encore. Le filtre de contenu applique à tous les événements les contrôles prévus pour les UnityEvents.
+Chaque cible d’événement passe par les vérifications des UnityEvents du jeu. Seuls les appels recensés sur la page [Composants autorisés](/cck/allowed-components) sont conservés. La version actuelle du jeu dispose aussi d’un événement de changement de sous-titres, que le CCK n’expose pas.
 
 ## Méthodes [#methods]
 
-Les UnityEvents peuvent appeler les méthodes `Play()`, `Pause()`, `Previous()`, `Next()`, `SetUrl(string)`, `SetNetworkSync(bool)` et `SetAudioMode(int)` du composant du CCK. Le jeu fournit d’autres membres, dont ceux du tableau ci-dessous.
+Les UnityEvents permettent d’appeler `Play()`, `Pause()`, `Previous()`, `Next()`, `SetUrl(string)`, `SetNetworkSync(bool)` et `SetAudioMode(int)`. L’appel de `SetNetworkSync(true)` recharge également l’URL actuelle de l’instance.
 
-| Membre | Description |
-| --- | --- |
-| `SetVolume(float)` | Change le volume. |
-| `SetTime(double)` | Change la position de lecture. |
-| `SetVideo(playlist, video)` | Sélectionne une entrée de la liste de lecture. |
-| `SetMaxResolution(int)` | Limite la résolution du flux. Les valeurs proposées vont de 144 à 1440 et au-delà. La valeur par défaut est 720p. |
-| `SetYTAudioOnly(bool)` | Active ou désactive le mode audio seul pour les flux. |
-| `SetBuiltinWhitelistUrl(string)` | Définit une URL si elle figure dans la liste d’autorisation intégrée. Sinon, l’appel échoue. |
-| `SetControlPermission(permission)` | Change les personnes autorisées à contrôler le lecteur. Voir [Autorisation de contrôle](#control-permission). Cette méthode est inaccessible depuis le CCK et Lua. |
-| `IsPlaying`, `PlayerState`, `Time`, `CurrentVideoUrl`, `CurrentPlaylist`, `CurrentPlaylistVideo` | Accesseurs de l’état du lecteur. La plupart renvoient `null` tant que le lecteur n’est pas initialisé. |
+Dans la version avec scripts, les scripts Lua d’un monde peuvent appeler `Play`, `Pause`, `Next`, `Previous`, `SetTime(double)`, `SetVideo(playlist, video)` et `SetBuiltinWhitelistUrl(string)` sur un lecteur vidéo de ce même monde. Ils peuvent lire `IsPlaying`, `PlayerState`, `Time`, `CurrentVideoUrl`, `CurrentPlaylist`, `CurrentPlaylistVideo` et `entities`, qui contient les listes de lecture configurées dans l’Inspector (voir [Liaisons CCK et RCC](/lua/api/bindings-cck)). La méthode `SetBuiltinWhitelistUrl` accepte uniquement une URL issue de la liste intégrée ci-dessous. Dans les autres cas, elle lève l’erreur Lua `Attempted to Set a Whitelisted video URL via Scripting that's either invalid or not present on the built-in whitelist.`. La plupart des accesseurs d’état renvoient `nil` tant que le lecteur n’est pas initialisé.
 
-Le jeu limite à 10 appels par période de 20 secondes la définition locale d’une URL et refuse toute URL de plus de 2000 caractères. Le lancement immédiat de la lecture dépend du [réglage Auto Play](#trusted-urls-and-auto-play) du joueur.
+Les scripts WASM ne disposent d’aucune API pour le lecteur vidéo. Un script ne peut pas référencer le type du composant et ne peut donc pas directement lancer, mettre en pause, changer la position de lecture ou définir une URL. Pour exécuter du code lors d’un changement de lecture, reliez `startedPlayback`, `pausedPlayback`, `finishedPlayback` ou `setUrl` à une méthode `[ExternallyVisible]` du script (voir [Appel de scripts depuis les UnityEvents](/wasm/unity-events-rewiring)). Pour commander le lecteur, reliez les boutons de l’interface directement à ses méthodes.
+
+La définition d’une URL est limitée à 10 appels par période de 20 secondes sur chaque client, tous lecteurs confondus. Toute URL de plus de 2000 caractères est refusée. Le lancement immédiat de la lecture dépend du [réglage Auto Play](#trusted-urls-and-auto-play) du joueur.
 
 ## Activation de la lecture [#watching]
 
-Chaque joueur choisit séparément quels lecteurs vidéo il souhaite regarder. Tant que le joueur n’a pas activé un lecteur, celui-ci ne charge et ne lit aucun média, mais mémorise l’URL et l’état de lecture de l’instance. Les commandes Play et Pause modifient alors uniquement l’état mémorisé.
+Chaque joueur choisit individuellement les lecteurs vidéo qu’il souhaite regarder. Tant qu’un joueur n’a pas activé un lecteur, celui-ci ne charge et ne lit rien, mais continue de mémoriser l’URL et l’état de lecture de l’instance. Les commandes Play et Pause mettent alors uniquement à jour cet état.
 
-Au démarrage, le lecteur active la lecture si le réglage général du joueur l’autorise pour ce type de contenu. Ce réglage est activé par défaut pour les lecteurs de monde et désactivé pour ceux des props. Le lecteur d’un prop reste donc silencieux jusqu’à ce que le joueur sélectionne Watch dans son interface. La saisie d’une URL active également la lecture. Le composant du jeu possède un champ `watchByDefault`, dont la valeur par défaut est `true`, qui permettrait de désactiver ce démarrage automatique. Comme le CCK ne le sérialise pas, les lecteurs publiés suivent toujours le réglage du joueur.
+Au démarrage, le lecteur active automatiquement la lecture si le réglage général du joueur l’autorise pour ce type de contenu. Ce réglage est activé par défaut pour les lecteurs des mondes et désactivé pour ceux des props. Le lecteur d’un prop reste donc silencieux jusqu’à ce que le joueur sélectionne Watch dans son interface. Définir soi-même une URL active également la lecture. Le CCK ne permet pas de désactiver ce démarrage automatique. Les lecteurs suivent toujours le réglage du joueur.
+
+Lorsqu’un joueur cesse de regarder un lecteur (y compris lorsqu’il choisit Deny dans la demande de confirmation), lorsque l’URL est effacée ou que le composant ou son GameObject est désactivé, le jeu remplit Projection Texture de noir pour éviter que l’écran continue d’afficher la dernière image. Si le téléchargement d’une miniature se termine ensuite, celle-ci ne recouvre pas le noir. La mise en pause et la fin d’une vidéo laissent la dernière image affichée. Avant le build 27800784 (2026-12-31), la texture conservait la dernière image dans tous les cas.
 
 ## URL de confiance et Auto Play [#trusted-urls-and-auto-play]
 
-La lecture d’une URL sans confirmation dépend de la confiance accordée à son hôte et du réglage Auto Play dans General.
+Une URL est lue sans confirmation uniquement lorsque le joueur fait confiance à son hôte, selon les règles du réglage Auto Play dans General.
 
 | Auto Play | Valeur | Comportement |
 |---|---|---|
-| Only Trusted URLs | `0` (par défaut) | Les URL dont l’hôte figure dans la liste personnelle du joueur ou dans la liste intégrée sont lues immédiatement. Les autres nécessitent une confirmation. |
-| Always Ask | `1` | Une confirmation est demandée pour chaque URL. |
-| Always Allow | `2` | Toutes les URL sont lues sans confirmation. Le HUD affiche l’hôte si celui-ci n’est pas de confiance. |
+| Only Trusted URLs | `0` (par défaut) | Les URL dont l’hôte figure dans la liste des hôtes de confiance du joueur ou dans la liste intégrée sont lues immédiatement. Les autres nécessitent une confirmation. |
+| Always Ask | `1` | Chaque URL nécessite une confirmation. |
+| Always Allow | `2` | Toutes les URL sont lues sans confirmation et l’affichage tête haute indique l’hôte des URL qui ne sont pas de confiance dans le message `VideoPlayer Untrusted URL Loaded`. |
 
-La demande de confirmation indique qui a chargé l’URL et affiche celle-ci en entier. Les options Watch et Deny figurent dans l’interface du lecteur et dans une notification du menu qui reste visible pendant 60 secondes. Deny désactive la lecture pour ce lecteur. Une URL saisie directement par le joueur ne demande jamais de confirmation, contrairement à une URL de liste de lecture soumise aux règles ci-dessus. Les URL doivent utiliser `http`, `https`, `rtsp`, `rtspt` ou `rtmp`.
+La demande de confirmation indique qui a chargé l’URL et affiche celle-ci en entier, dans l’interface du lecteur et sous forme de notification intitulée « Untrusted Video Requested » dans le menu. La notification reste affichée 60 secondes et propose Watch et Deny. Deny désactive la lecture pour ce lecteur. Lorsque le joueur accorde sa confiance à un hôte depuis l’interface du lecteur, de manière permanente ou pour la session, la décision porte sur l’hôte de l’URL affichée dans la demande, même si une URL plus récente a été reçue sur le réseau entre-temps. Une URL saisie directement par le joueur, hors des listes de lecture, ne demande jamais de confirmation. Une URL définie avec `SetUrl` depuis un UnityEvent n’est pas considérée comme une URL saisie directement. Lorsqu’elle est traitée localement (Network Sync désactivé ou absence de connexion à l’instance), la demande de confirmation indique `UNITY_EVENT_CALL` comme demandeur et le réglage Auto Play du joueur s’applique. Chaque URL doit utiliser `http`, `https`, `rtsp`, `rtspt` ou `rtmp`.
 
-La liste intégrée autorise `*.youtube.com`, `*.youtu.be`, `*.vivo.sx`, `*.twitch.tv`, `*.soundcloud.com`, `*.chilloutvr.net`, `*.streamable.com`, `*.vimeo.com`, `*.dailymotion.com`, `*.google.com`, `*.googlevideo.com`, `*.vrcdn.live`, `*.vrcdn.video`, `kick.com` et `mixcloud.com`. `SetBuiltinWhitelistUrl` consulte uniquement cette liste.
+La liste intégrée accorde sa confiance à `*.youtube.com`, `*.youtu.be`, `*.vivo.sx`, `*.twitch.tv`, `*.soundcloud.com`, `*.chilloutvr.net`, `*.streamable.com`, `*.vimeo.com`, `*.dailymotion.com`, `*.google.com`, `*.googlevideo.com`, `*.vrcdn.live`, `*.vrcdn.video`, `*.potato.moe`, `kick.com` et `mixcloud.com`. La méthode `SetBuiltinWhitelistUrl` vérifie uniquement cette liste.
 
 ### Syntaxe des hôtes de confiance [#trusted-host-syntax]
 
-La liste personnelle des hôtes de confiance est un réglage du jeu. Les hôtes approuvés depuis la demande de confirmation d’un lecteur y sont ajoutés. Le jeu convertit d’abord l’URL en minuscules, puis compare chaque entrée uniquement à son hôte, sans tenir compte du chemin.
+Les hôtes de confiance du joueur figurent dans un réglage du jeu, auquel s’ajoutent les hôtes approuvés depuis une demande de confirmation du lecteur vidéo. Le jeu convertit d’abord l’URL en minuscules, puis compare chaque entrée uniquement à l’hôte de l’URL, sans tenir compte du chemin.
 
 | Entrée | Correspondance |
 |---|---|
-| `example.com` | Cet hôte exact. Saisissez-le en minuscules. |
-| `*.example.com` | `example.com` et tous ses sous-domaines. Placé ailleurs, un `*` correspond à toute suite de caractères. |
+| `example.com` | Cet hôte précis. Saisissez-le en minuscules. |
+| `*.example.com` | `example.com` et tous ses sous-domaines. Placé ailleurs, un `*` correspond à une suite quelconque de caractères. |
 | `^media[0-9]+\.example\.com$` | Expression régulière insensible à la casse, utilisée lorsque l’entrée commence par `^` et se termine par `$`. |
 
-Le réglage est enregistré sous forme de liste JSON de chaînes. Si vous modifiez cette liste à la main, doublez les barres obliques inverses des expressions régulières. Les hôtes autorisés pour la session uniquement sont oubliés lors du changement d’instance. La version actuelle du jeu ne comporte aucune liste de blocage. Tous les hôtes qui ne sont pas de confiance suivent les règles d’Auto Play.
+Le réglage est enregistré sous forme de liste JSON de chaînes. En cas de modification manuelle de cette liste, doublez les barres obliques inverses des expressions régulières. Les hôtes autorisés uniquement pour la session sont oubliés lors du changement d’instance. La version actuelle du jeu ne comporte aucune liste de blocage. Les hôtes qui ne sont pas de confiance sont tous soumis aux règles d’Auto Play.
 
 ## Autorisation de contrôle [#control-permission]
 
-L’autorisation de contrôle d’un lecteur synchronisé est une valeur `VideoPlayerLockOption`. Les joueurs la sélectionnent dans l’interface du lecteur, et le serveur de jeu détermine quels niveaux sont proposés et quel niveau possède chaque joueur. Un joueur peut sélectionner un niveau inférieur ou égal au sien uniquement si son propre niveau atteint au moins celui actuellement réglé.
+Un lecteur synchronisé possède une autorisation de contrôle qui définit quels joueurs peuvent le commander. Les joueurs sélectionnent cette autorisation dans l’interface du lecteur. Le serveur de jeu détermine les niveaux proposés et le niveau de chaque joueur. Un joueur peut uniquement sélectionner un niveau inférieur ou égal au sien, à condition que son propre niveau soit au moins égal au niveau actuel du lecteur.
 
 | Valeur | Libellé |
 |---|---|
@@ -136,28 +155,39 @@ L’autorisation de contrôle d’un lecteur synchronisé est une valeur `VideoP
 | `32` | Instance Moderators |
 | `64` | CVR Staff |
 
-Le composant du jeu conserve `ControlPermission` et `SetControlPermission`. Le CCK 4.0.2 a cependant retiré l’énumération `ControlPermission` du CCK, et Lua a perdu l’accès aux deux membres (voir le [journal des modifications Lua du CCK 4.0.2](/lua/changelog/cck-4-0-2)). Le contenu ne peut donc pas définir cette autorisation.
+Le contenu ne peut pas définir cette autorisation. Le champ correspondant est absent depuis le CCK 4.0.2 et Lua n’y a plus accès (voir le [journal des modifications Lua du CCK 4.0.2](/lua/changelog/cck-4-0-2)).
+
+## Informations affichées aux joueurs [#what-viewers-see]
+
+Outre la vidéothèque, l’interface du lecteur comporte un journal qui indique qui a lancé ou mis en pause la lecture, changé la position de lecture, défini ou effacé l’URL. Le lecteur vidéo peut également présenter les messages suivants dans l’affichage tête haute.
+
+| Titre dans l’affichage tête haute | Cause |
+|---|---|
+| `VideoPlayer URL Too Long` | Le joueur a tenté de définir une URL de plus de 2000 caractères. |
+| `VideoPlayer Rate Limit` | Le joueur a défini plus de 10 URL en 20 secondes. Le texte indique le délai à respecter. |
+| `VideoPlayer URL Invalid` | Le joueur a tenté de définir une URL synchronisée qui n’est pas une adresse absolue valide. |
+| `VideoPlayer Untrusted URL Loaded` | Auto Play est réglé sur Always Allow et le chargement d’une URL provenant d’un hôte qui n’est pas de confiance a commencé. |
 
 ## Décodeurs [#decoders]
 
-Chaque joueur sélectionne son décodeur dans Video Decoder. Les valeurs sont AVPro (`0`, par défaut), VLC (`1`) et Disabled (`2`). Disabled supprime tous les lecteurs vidéo lors de leur chargement. Chaque lecteur lit ce réglage à son démarrage, de sorte qu’une modification s’applique uniquement aux lecteurs chargés ensuite. Les deux options de lancement qui imposent un décodeur remplacent ce réglage sur la machine, sauf lorsque Disabled est sélectionné.
+Chaque joueur choisit son décodeur dans Video Decoder : AVPro (`0`, par défaut), VLC (`1`) ou Disabled (`2`). Disabled retire chaque lecteur vidéo au chargement. Un lecteur vidéo lit le réglage au démarrage, de sorte qu’une modification ne concerne que les lecteurs chargés ensuite. Deux options de lancement remplacent le réglage pour tous les utilisateurs de la machine, sauf si Disabled est sélectionné.
 
 | Option de lancement | Effet |
 |---|---|
 | `--force-avpro` | Utilise toujours AVPro. |
 | `--force-libvlc` | Utilise toujours VLC. |
-| `--disable-videoplayers` | Supprime tous les lecteurs vidéo, comme Disabled. |
+| `--disable-videoplayers` | Retire tous les lecteurs vidéo, comme Disabled. |
 
-La page [Linux](/linux) indique dans quels cas VLC est préférable. Les joueurs choisissant leur décodeur, testez le lecteur avec les deux.
+La page [Linux](/linux) explique dans quels cas VLC est préférable.
 
 ## Médias pris en charge [#supported-media]
 
-Pour AVPro, consultez les formats et codecs dans la [liste des médias pris en charge par AVPro](https://www.renderheads.com/content/docs/AVProVideo/articles/supportedmedia.html). Avec VLC, les formats pris en charge sont ceux de libVLC.
+Pour AVPro, la [liste des médias pris en charge par AVPro](https://www.renderheads.com/content/docs/AVProVideo/articles/supportedmedia.html) sert de référence pour les formats et les codecs. Avec VLC, les formats pris en charge sont ceux de libVLC.
+
+## Tests [#testing]
+
+Testez un lecteur synchronisé avec deux clients dans la même instance. Lancez la lecture, mettez-la en pause et changez sa position sur un client, puis vérifiez que l’autre suit en quelques secondes. Essayez chaque décodeur, puisque les joueurs peuvent choisir le leur, et examinez un lecteur de prop depuis un client avec les paramètres par défaut. Il doit attendre que quelqu’un sélectionne Watch. Pour revoir la demande de confirmation après avoir accordé une confiance permanente à un hôte, retirez-le de la liste des hôtes de confiance dans les paramètres. Un hôte autorisé pour la session est oublié lors du changement d’instance.
 
 ## Composants associés [#related]
 
 Consultez également les pages [CVR World](cvr-world), [CVR Audio Material Parser](cvr-audio-material-parser), [CVR Audio Driver](cvr-audio-driver) et [CVR LTCGI Adapter](cvr-ltcgi-adapter).
-
-## Source [#source]
-
-L’implémentation repose sur les types `ABI.CCK.Components.CVRVideoPlayer`, `ABI_RC.VideoPlayer.Scripts.VideoPlayerUtils`, `ABI_RC.VideoPlayer.Scripts.UrlPolicyManager`, `ABI_RC.VideoPlayer.Scripts.UrlPolicyEntry` et `ABI_RC.Core.Util.ContentFiltering.ContentPermissions` de l’assembly `Assembly-CSharp.dll`.

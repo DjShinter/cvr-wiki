@@ -1,97 +1,97 @@
 ---
 title: "Game Instance Controller"
-description: "準備タイマーやラウンドの進行、終了条件、チームごとのイベントを備えたチーム制ゲームを作れます。"
+description: "準備タイマー、ラウンド、終了条件、チームごとのイベントを備えたチーム制ゲームを作成できます。"
 tags: [cck, components, gameplay, world]
 source: "ABI.CCK.Components.GameInstanceController (Assembly-CSharp.dll)"
-sourceHash: "c4ed0b6b4a65"
+sourceHash: "66dcb36e0025"
 ---
 
-Game Instance Controller は、サーバーが進行状況を管理するチーム制ゲームに使います。ワールド内のオブジェクトにこのコンポーネントを 1 つ追加してチームを設定すると、準備フェーズからラウンドの進行、終了条件の判定までを処理し、ゲームやラウンドの開始時と終了時に UnityEvent を発火させます。進行状況をプレイヤーに表示する場合は [Score Board Controller](score-board-controller) を組み合わせ、勝ち残り形式の場合は [Combat System](combat-system) と連携できます。
+Game Instance Controller は、サーバーで進行状況を管理するチーム制ゲームに使います。ワールド内のオブジェクトに追加してチームを定義すると、準備完了の確認からラウンドの進行、終了条件の判定までを処理し、ゲームやラウンドの開始時と終了時に UnityEvent が発火します。プレイヤーに進行状況を表示するには [Score Board Controller](score-board-controller) を組み合わせます。勝ち残り形式のゲームでは [Combat System](combat-system) と連携できます。
 
 <Badge text="許可対象：ワールド" variant="success" />
 
-ワールドに置けるコントローラーは最大 5 つです。ゲームは起動時と、インスタンスに接続するたびに各コントローラーをサーバーに登録します。5 つを超えるコントローラーは無視され、ログに警告が出力されます。登録済みの ID を持つ 2 つ目のコントローラーも無視されるため、コントローラーごとに別の `referenceID` を設定してください。
+1 つのワールドで使えるコントローラーは最大 5 個です。ゲームは動作開始時とインスタンスに接続するたびに各コントローラーをサーバーに登録します。6 個目以降は無視され、ログに警告が出ます。登録済みの ID と重複するコントローラーも無視されるため、それぞれ異なる `referenceID` を持たせます。
 
-## ゲーム全体のフィールド [#global-fields]
+## ゲーム全体のフィールド
 
 | 名前 | 型 | 既定値 | 説明 |
-| --- | --- | --- | --- |
-| `referenceID` | `string` | 新しい GUID | `Reset()` で生成されます。サーバーはこの ID でコントローラーを識別します。手動で変更しないでください。 |
-| `teams` | `List<Team>` | 空 | チームのリストです。詳細は後述します。上限は 16 チームで、16 を超えるコントローラーはワールドの読み込み時に削除されます。 |
-| `balanceTeamJoin` | `bool` | `false` | 新しく参加したプレイヤーを、最も人数の少ないチームに入れます。 |
-| `autoBalanceTeams` | `bool` | `false` | 新しいプレイヤーの参加に合わせて、既存のプレイヤーが別のチームに移されることがあります。 |
-| `readyPercentage` | `float` | `0.5` | 準備タイマーが始まるために必要な、準備完了のプレイヤーの割合です。 |
-| `readyTimer` | `int` | `60` | 準備完了の割合が基準に達してから、ゲームが始まるまでの秒数です。 |
-| `gameControllerType` | `GameControllerType` | `Default` | スコアで競うゲームは `Default`（0）、[Combat System](combat-system) を使うゲームは `CombatSystemController`（128）です。 |
-| `gameType` | `GameType` | `Single` | `Single`（0）は 1 ゲームにつき 1 ラウンドです。`Rounds`（1）では、いずれかのチームが `roundsToWin` ラウンドに勝つまで続けます。 |
-| `roundsToWin` | `int` | `1` | ゲームに勝つために必要なラウンド勝利数です。 |
-| `endCondition` | `EndCondition` | `Score` | ラウンドの終了条件です。詳細は後述します。 |
+|---|---|---|---|
+| `referenceID` | `string` | 新しい GUID | コンポーネントの追加時に生成されます。サーバーがこの ID でコントローラーを識別します。手動で変更してはいけません。 |
+| `teams` | `List<Team>` | 空 | チームのリストです。詳細は後述します。最大 16 チームまで設定でき、上限を超えたコントローラーはワールドの読み込み時に除去されます。 |
+| `balanceTeamJoin` | `bool` | `false` | 新たに参加したプレイヤーは、人数が最も少ないチームに入ります。 |
+| `autoBalanceTeams` | `bool` | `false` | 新たなプレイヤーの参加に伴い、既存のプレイヤーが別のチームに移ることがあります。 |
+| `readyPercentage` | `float` | `0.5` | 準備タイマーを開始するために必要な準備完了プレイヤーの割合です。 |
+| `readyTimer` | `int` | `60` | 準備完了の割合が基準に達してからゲームが始まるまでの秒数です。 |
+| `gameControllerType` | `GameControllerType` | `Default` | スコアで競うゲームは `Default`（0）、[Combat System](combat-system) を使うゲームは `CombatSystemController`（128）を指定します。 |
+| `gameType` | `GameType` | `Single` | `Single`（0）は 1 ゲームにつき 1 ラウンドです。`Rounds`（1）はいずれかのチームが `roundsToWin` ラウンドに勝つまで続きます。 |
+| `roundsToWin` | `int` | `1` | ゲームに勝利するために必要なラウンド勝利数です。 |
+| `endCondition` | `EndCondition` | `Score` | 詳細は後述します。 |
 | `endScore` | `int` | `0` | ラウンドが終了するスコアです。 |
 | `endTime` | `int` | `0` | ラウンドが終了するまでの秒数です。 |
 
-### 終了条件 [#end-conditions]
+### 終了条件
 
-| 値 | 動作 |
-| --- | --- |
-| `Score`（0） | いずれかのチームが `endScore` に達すると、ラウンドが終了します。 |
-| `Time`（1） | `endTime` 秒が経過すると、ラウンドが終了します。 |
-| `TimeOrScore`（2） | 制限時間と目標スコアのうち、先に条件を満たした方で終了します。 |
+| 値 | 意味 |
+|---|---|
+| `Score`（0） | いずれかのチームが `endScore` に達するとラウンドが終了します。 |
+| `Time`（1） | `endTime` 秒が経過するとラウンドが終了します。 |
+| `TimeOrScore`（2） | 時間とスコアのうち、先に満たした条件で終了します。 |
 | `Elimination`（3） | Combat System 専用です。残り 1 チームになると終了します。 |
-| `TimeOrElimination`（4） | Combat System 専用です。制限時間に達するか、残り 1 チームになるか、先に条件を満たした方で終了します。 |
+| `TimeOrElimination`（4） | Combat System 専用です。制限時間に達するか、残り 1 チームになるか、先に満たした条件で終了します。 |
 
-## チームのフィールド [#team-fields]
+## チームのフィールド
 
 | 名前 | 型 | 説明 |
-| --- | --- | --- |
-| `index` | `int` | サーバーに送るチーム ID です。 |
+|---|---|---|
+| `index` | `int` | チームへの参加、スコア、勝敗の管理にサーバーが使うチーム番号です。コントローラーが異なる場合も含め、ワールド内のすべてのチームに固有の番号を割り当てます。同じ番号での参加やスコアの変更は最初に登録されたチームが対象となるため、2 番目のチームには参加できません。リストにチームを追加すると Unity が直前のチームの値を番号も含めて複製するため、番号を変更します。 |
 | `name` | `string` | 表示名です。 |
-| `color` | `Color` | チームの色です。 |
-| `playerLimit` | `int` | チームに所属できるプレイヤーの上限です。 |
-| `startingScore` | `int` | チームの開始時のスコアです。 |
-| `teamJoinedEvent`、`teamLeaveEvent` | `UnityEvent` | プレイヤーがチームに参加したとき、またはチームから抜けたときに発火します。 |
-| `teamWinRoundEvent`、`teamWinGameEvent` | `UnityEvent` | ラウンドやゲームの終了時に、勝利チーム側で発火します。 |
+| `color` | `Color` | チームカラーです。 |
+| `playerLimit` | `int` | チームに所属できるプレイヤーの最大人数です。 |
+| `startingScore` | `int` | チームの開始時点のスコアです。 |
+| `teamJoinedEvent`、`teamLeaveEvent` | `UnityEvent` | ローカルプレイヤーがこのチームに参加したとき、または抜けたときに発火します。発火するのはそのプレイヤーのクライアントだけで、ほかのプレイヤーの参加や離脱では発火しません。 |
+| `teamWinRoundEvent`、`teamWinGameEvent` | `UnityEvent` | ラウンドまたはゲームに勝利したチームのイベントが、すべてのクライアントで発火します。 |
 
 :::note
-CCK の `Team` クラスは `teamMemberReadyEvent` と `teamMemberUnReadyEvent` もシリアライズしますが、ゲーム側の `Team` クラスに対応するフィールドがないため、これらのイベントは発火しません。
+CCK では各チームに `teamMemberReadyEvent` と `teamMemberUnReadyEvent` も用意されていますが、現在のゲームビルドには対応するイベントがないため発火しません。
 :::
 
-## ゲーム全体のイベント [#global-events]
+## ゲーム全体のイベント
 
 | 名前 | 発火するタイミング |
-| --- | --- |
+|---|---|
 | `gameStarted` | サーバーがゲームを開始したときです。 |
-| `roundStarted` | ラウンドが始まったときです。先に全チームのスコアがそれぞれの `startingScore` にリセットされ、必要に応じて Combat System がプレイヤーをリスポーンさせます。 |
-| `roundEnded` | ラウンドが終わったときです。その後、勝利チームの `teamWinRoundEvent` が発火します。 |
-| `gameEnded` | ゲームが終わったときです。その後、勝利チームの `teamWinGameEvent` が発火します。 |
+| `roundStarted` | ラウンドの開始時です。先に全チームのスコアをそれぞれの `startingScore` に戻し、必要に応じて Combat System がプレイヤーをリスポーンさせます。 |
+| `roundEnded` | ラウンドの終了時です。その後、勝利チームの `teamWinRoundEvent` が発火します。 |
+| `gameEnded` | ゲームの終了時です。その後、勝利チームの `teamWinGameEvent` が発火します。 |
 
-シリアライズされたこれらのイベントは、ゲーム内でほかの UnityEvent と同じコンテンツフィルターを通ります。
+ワールドの読み込み時に、各イベントに設定した呼び出しが検査され、許可されていない対象への呼び出しは無効になります（[使用可能なコンポーネント](/cck/allowed-components#unity-event-targets) を参照）。
 
-## メソッド [#methods]
+## メソッド
 
-公開メソッドなので、[CVR Interactable](cvr-interactable) のカスタムイベントや UnityEvent から呼び出せます。たとえば、チームごとに参加ボタンを設け、対応するチームに参加する処理を割り当てられます。
+[CVR Interactable](cvr-interactable) やワールド内の任意の UnityEvent から呼び出せます。たとえば、各チームに参加ボタンを用意できます。チームへの参加や離脱、準備完了状態やスコアの変更は、メソッドを実行したクライアントのプレイヤーについて処理されるため、CVR Interactable の配信方式は Local Not Networked のままにします。Global Networked ではすべてのクライアントで実行されるため、参加ボタンを押すとインスタンス内の全プレイヤーがそのチームに入り、`OwnScore` では各プレイヤーが所属するチームにそれぞれ 1 回ずつ加点されます。
 
 | メソッド | 説明 |
-| --- | --- |
-| `TryJoinTeam(int)` | リストの指定位置にチームがあれば、そのチームに参加します。 |
-| `JoinTeamAutoBalance()` | 参加するチームをサーバーに選ばせます。 |
-| `LeaveTeam()` | 所属しているチームから抜けます。 |
-| `StartGame()` | 準備完了を待たずにゲームを開始するようサーバーに要求します。 |
-| `ToggleReady()` | ローカルプレイヤーの準備完了状態を切り替えます。キーボードのショートカットはないため、プレイヤーがこのメソッドを呼び出せるボタンやインタラクタブルを用意してください。 |
-| `OwnScore(int)` | ローカルプレイヤーが所属するチームのスコアに、指定した値を加算します。 |
-| `EnemyScore(int)` | ローカルプレイヤーが所属していないすべてのチームのスコアに、指定した値を加算します。 |
+|---|---|
+| `TryJoinTeam(int)` | リストの指定位置にチームが存在すれば、そのチームに参加します。 |
+| `JoinTeamAutoBalance()` | 参加先のチームをサーバーに選ばせます。 |
+| `LeaveTeam()` | 現在のチームから抜けます。 |
+| `StartGame()` | プレイヤーの準備完了を待たずにゲームを開始するようサーバーに要求します。 |
+| `ToggleReady()` | ローカルプレイヤーの準備完了状態を切り替えます。キーボードショートカットはないため、このメソッドを呼び出すボタンや CVR Interactable を用意します。 |
+| `OwnScore(int)` | ローカルプレイヤーが所属するチームのスコアに指定の値を加えます。 |
+| `EnemyScore(int)` | ローカルプレイヤーが所属していないすべてのチームのスコアに指定の値を加えます。 |
 
-ゲームサーバーに送るのはスコアの増減分で、スコアを変更できるのはインスタンスへの接続中に限られます。得点処理をテストする際は、ゲーム内でインスタンスに接続して確認します。
+スコアの変更は増減値としてゲームサーバーに送信されます。インスタンスに接続している間だけ有効なので、得点処理のテストはゲーム内のインスタンスで行います。
 
-## Animator との連携 [#animator-integration]
+## Animator との連携
 
-同じゲームオブジェクトにコントローラーを割り当てた `Animator` が付いていると、ゲームが以下のパラメーターに値を書き込みます。これらの値を使えば、スクリプトを用意せずに、アニメーションでスコアやカウントダウンを表示できます。
+同じ GameObject にコントローラーを割り当てた `Animator` があれば、ゲームが次のパラメーターに値を書き込みます。スクリプトを使わずに、アニメーションでスコアやカウントダウンの表示を制御できます。
 
 | パラメーター | 値 |
-| --- | --- |
-| `teamScore0`、`teamScore1` など | 各チームの現在のスコアです。末尾の番号は `teams` 内の位置に対応します。Score Board Controller が接続されているかどうかに関係なく書き込まれます。 |
+|---|---|
+| `teamScore0`、`teamScore1` など | `teams` の並び順に対応する各チームの現在のスコアです。Score Board Controller の参照が設定されていなくても書き込まれます。 |
 | `status` | ゲームの現在の状態です。`0` はプレイヤー待ち、`5` は準備中、`7` はラウンド開始時、`10` はゲーム進行中です。 |
-| `timer` | ラウンドタイマーの秒数です。 |
+| `timer` | ラウンドタイマーの値（秒）です。 |
 
-## 関連ページ [#related]
+## 関連ページ
 
-このコントローラーに属する占領地点は、[Control Point](control-point) で設定します。実装に関連する型は、`Assembly-CSharp.dll` の `ABI.CCK.Components.GameInstanceController` と `ABI.CCK.Components.Team` です。
+このコントローラーに属する占領地点の設定は [Control Point](control-point) に保持します。

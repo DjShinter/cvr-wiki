@@ -1,18 +1,18 @@
 ---
 title: "Armazenamento"
-description: "A variável global Storage oferece um compartimento público em JSON e um privado criptografado para cada conteúdo, ambos no computador do jogador local. Também dá acesso de somente leitura aos compartimentos públicos de outros conteúdos."
+description: "A variável global Storage oferece um compartimento público em JSON e um privado criptografado por conteúdo no computador do jogador local, além de acesso de somente leitura aos compartimentos públicos de outros conteúdos."
 tags: [lua, api, persistence]
 source: "ABI_RC.Scripting.Persistence.PersistenceCollection (Assembly-CSharp.dll)"
-sourceHash: "563efb600b54"
+sourceHash: "3bd1ad1763e7"
 ---
 
-Um script usa `Storage` para guardar dados entre sessões. O jogo mantém dois compartimentos de pares de chave e valor, `Storage.Public` e `Storage.Private`, no computador do jogador local para o avatar, prop ou mundo do script. Só o proprietário do conteúdo pode gravar nesses compartimentos. Como o jogo salva as alterações em disco automaticamente, a API não oferece um método `Save()`.
+Com `Storage`, um script pode manter dados entre sessões, como configurações, recordes de pontuação ou o progresso em um mundo. `Storage.Public` e `Storage.Private` são compartimentos de pares de chave e valor armazenados no computador do jogador local para o avatar, prop ou mundo em questão. Somente o proprietário do conteúdo tem permissão de escrita. O jogo grava as alterações em disco automaticamente, por isso a API não oferece um método `Save()`.
 
 ## Funcionamento do armazenamento [#how-storage-works]
 
-Cada cliente mantém os próprios arquivos. Como cada compartimento está associado ao usuário local e ao ID de um recurso, cada jogador tem uma cópia dos dados. Mesmo que outra pessoa esteja usando o avatar, o script lê o arquivo que o cliente local mantém para esse avatar.
+Cada computador mantém arquivos próprios, sem compartilhamento pela rede. Como cada compartimento pertence ao usuário local e está associado a um único ID de recurso, cada jogador tem uma cópia independente dos dados. Considere essa distinção em avatares e props com a opção de execução desativada. O script de um avatar usado por outra pessoa lê o arquivo do jogador local para aquele avatar, em vez do arquivo de quem usa o avatar.
 
-Na pasta de dados persistentes do jogo, o diretório `Persistence/<your user id>/<Avatars|Props|Worlds>/<asset id>/` contém o arquivo `public.json` do compartimento público e o arquivo `private.dat` do compartimento privado.
+Os arquivos ficam na pasta de dados do jogo, `%USERPROFILE%\AppData\LocalLow\ChilloutVR\ChilloutVR\` no Windows, em `Persistence\<your user id>\<Avatars|Props|Worlds>\<asset id>\`. O compartimento público corresponde a `public.json` e o privado a `private.dat`. O script pode consultar o caminho completo por meio de `Storage.Public.Path`.
 
 | Conteúdo | Limite de tamanho por compartimento |
 | --- | --- |
@@ -20,75 +20,81 @@ Na pasta de dados persistentes do jogo, o diretório `Persistence/<your user id>
 | Prop | 100 KiB (102400 bytes) |
 | Mundo | 4 MiB (4194304 bytes) |
 
-O limite se aplica apenas aos dados gravados pelo script, sem contar os cabeçalhos nem os bytes extras da criptografia.
+O limite considera somente os dados do script. Cabeçalhos e bytes adicionais da criptografia ficam fora da contagem.
 
-### Gravação no disco [#saving]
+### Gravação em disco [#saving]
 
-As alterações permanecem na memória até o jogo gravá-las em disco. A cada 5 segundos, o jogo verifica se há gravações pendentes, mas grava cada compartimento alterado no máximo uma vez a cada 30 segundos. Também salva os dados quando o último script que usa o compartimento é descarregado e quando o jogo é encerrado.
+As alterações ficam na memória até que o jogo as grave em disco. O jogo verifica se houve alterações a cada 5 segundos e grava cada compartimento alterado no máximo uma vez a cada 30 segundos. Também grava os dados quando o último script que usa o compartimento é descarregado (quando o prop é removido, o avatar ou o mundo é descarregado) e ao encerrar o jogo. Se o jogo fechar inesperadamente, as alterações posteriores à última gravação serão perdidas.
 
 ### Permissões de acesso [#who-can-do-what]
 
-| Operação | Quando é permitida |
+| Operação | Condição de acesso |
 | --- | --- |
-| `Get*`, `HasValue`, `CurrentSize`, `IsEncrypted` | Sempre. |
-| `Set*`, `Clear()` | Quando o proprietário do conteúdo do script é local (qualquer script de mundo, seu próprio avatar ou seu próprio prop). |
-| `Storage.Private` | Vale a mesma regra da gravação. Tentar ler o compartimento privado no script do avatar ou prop de outra pessoa lança uma exceção. |
-| `HasData`, `Path`, `SizeAllowed`, `GetPublicStorage` | Quando o objeto de armazenamento pertence ao mesmo conteúdo que o script. |
+| `Get*`, `HasValue`, `HasData`, `CurrentSize`, `SizeAllowed`, `Path`, `IsEncrypted` em `Storage.Public` | Sempre permitido. |
+| `Set*` e `Clear()` em qualquer compartimento | O jogador local é proprietário do conteúdo (qualquer script de mundo, do próprio avatar ou do próprio prop). |
+| Qualquer operação em `Storage.Private`, inclusive leitura | Exclusivo do proprietário, como na regra anterior. Em avatares ou props de outros jogadores, até a leitura de `Storage.Private` gera erro. |
+| `Storage.GetPublicStorage(...)` | Sempre permitido. |
+
+Quando a opção de execução está ativada, somente o proprietário executa o script do avatar ou prop. Por isso, as restrições só passam a ter efeito prático quando a opção é desativada. Consulte [Contexto e permissões](./context-and-permissions) para entender a opção.
 
 ## Variável global Storage [#storage-global]
 
 | Membro | Descrição |
 | --- | --- |
-| `Storage.Public` | O [compartimento público](#public-bin). |
-| `Storage.Private` | O [compartimento privado](#private-bin). |
-| `Storage.GetPublicStorage(contentType, assetGuid)` | Um [compartimento público de somente leitura](#read-only-public-bin) de outro conteúdo. |
+| `Storage.Public` | [Compartimento público](#public-bin). |
+| `Storage.Private` | [Compartimento privado](#private-bin). |
+| `Storage.GetPublicStorage(contentType, assetGuid)` | [Compartimento público de somente leitura](#read-only-public-bin) de outro conteúdo. |
 
 ## Membros dos compartimentos [#bin-members]
 
-Os mesmos membros estão disponíveis nos dois compartimentos.
+Ambos os compartimentos oferecem os mesmos membros.
 
 ### Propriedades [#properties]
 
 | Nome | Tipo | Descrição |
 | --- | --- | --- |
 | `HasData` | `bool` | Indica se o jogo encontrou e carregou um arquivo. |
-| `SizeAllowed` | `int` | Limite de bytes do compartimento (veja a tabela acima). |
-| `CurrentSize` | `int` | Total de bytes em uso. |
+| `SizeAllowed` | `int` | Quantidade de bytes permitida para o compartimento (consulte a tabela anterior). |
+| `CurrentSize` | `int` | Tamanho dos dados do compartimento na última gravação feita pelo jogo. No compartimento público, o valor também é definido durante o carregamento do arquivo. No privado, o valor é `0` até a primeira gravação. As chamadas a `Set*` não alteram esse valor. |
 | `Path` | `string` | Caminho completo do arquivo. |
-| `IsEncrypted` | `bool` | `true` para o compartimento privado e `false` para o público. |
+| `IsEncrypted` | `bool` | `true` no compartimento privado e `false` no público. |
 
 ### Métodos [#methods]
 
 | Nome | Descrição |
 | --- | --- |
-| `GetBoolean(string key) : bool?` | Valor como booleano, ou `nil` se estiver ausente. |
-| `GetNumber(string key) : number?` | Valor como número, ou `nil` se estiver ausente. |
-| `GetString(string key) : string?` | Valor como string, ou `nil` se estiver ausente. |
-| `GetTable(string key) : table?` | Valor como tabela, ou `nil` se estiver ausente. |
-| `HasValue(string key) : bool` | Indica se a chave existe. |
-| `SetBoolean(string key, bool? value) : void` | Define um booleano. Passe `nil` para remover a chave. |
-| `SetNumber(string key, number? value) : void` | Define um número. Passe `nil` para remover a chave. |
-| `SetString(string key, string? value) : void` | Define uma string. Passe `nil` para remover a chave. |
-| `SetTable(string key, table? value) : void` | Define uma tabela. Passe `nil` para remover a chave. |
-| `Clear() : void` | Remove todas as chaves. |
+| `GetBoolean(string key) : bool?` | Valor booleano, ou `nil` se não existir. |
+| `GetNumber(string key) : number?` | Valor numérico, ou `nil` se não existir. |
+| `GetString(string key) : string?` | Valor como string, ou `nil` se não existir. |
+| `GetTable(string key) : table?` | Valor como tabela, ou `nil` se não existir. |
+| `HasValue(string key) : bool` | Indica se a chave está presente. |
+| `SetBoolean(string key, bool? value) : void` | Atribui um booleano ou remove a chave com `nil`. |
+| `SetNumber(string key, number? value) : void` | Atribui um número ou remove a chave com `nil`. |
+| `SetString(string key, string? value) : void` | Atribui uma string ou remove a chave com `nil`. |
+| `SetTable(string key, table? value) : void` | Armazena uma cópia da tabela ou remove a chave com `nil`. |
+| `Clear() : void` | Exclui todas as chaves. |
 
 :::caution
-Ao gravar uma tabela, `SetTable` descarta sem aviso qualquer valor que não seja `nil`, número, booleano, string ou tabela, inclusive em tabelas aninhadas. Funções, corrotinas e userdata ficam de fora da gravação.
+`SetTable` descarta sem aviso qualquer valor da tabela (ou de tabelas aninhadas) que não seja `nil`, número, booleano, string ou tabela. O método não grava funções, corrotinas nem userdata, como vetores ou GameObjects. Por isso, armazene `x`, `y` e `z` como números em vez de um `Vector3`.
+
+Se a tabela tiver um elemento no índice `1`, `SetTable` conserva apenas a parte que forma uma lista (`[1]`, `[2]` e assim por diante, até a primeira lacuna) e descarta todas as outras chaves, inclusive as nomeadas. A regra também se aplica às tabelas aninhadas. Mantenha listas e campos nomeados em tabelas distintas, por exemplo, `{ items = {1, 2, 3}, count = 3 }`.
 :::
+
+Como `SetTable` armazena uma cópia, as alterações posteriores na tabela original não afetam os dados armazenados. Chame `SetTable` novamente depois de alterar a tabela.
 
 ## Compartimento público [#public-bin]
 
-O jogo grava `Storage.Public` em JSON sem criptografia. Esse compartimento é indicado para configurações que o usuário pode querer editar manualmente e para dados que precisam ficar disponíveis para leitura por outros conteúdos.
+O jogo armazena `Storage.Public` em JSON sem criptografia. Use esse compartimento para configurações que o usuário possa querer editar manualmente e para dados que outros conteúdos precisem consultar.
 
 ## Compartimento privado [#private-bin]
 
-O jogo grava `Storage.Private` em formato binário criptografado para dificultar alterações em dados como pontuações e progresso. Como o arquivo fica no computador do usuário, ainda é possível adulterá-lo. Consulte [Segurança](../security#persistence).
+`Storage.Private` usa um formato binário criptografado, destinado a estados que o usuário não deve editar facilmente, como pontuações ou progresso. Como o arquivo permanece no computador do usuário, ainda é possível adulterá-lo (consulte [Segurança](../security#persistence)).
 
 ## Compartimento público de somente leitura [#read-only-public-bin]
 
-`Storage.GetPublicStorage(contentType, assetGuid)` abre o compartimento público de outro recurso para leitura e retorna um objeto que oferece apenas `HasData`, `HasValue` e os métodos `Get*`. Se o arquivo não existir, `HasData` retorna `false`. Já uma string de GUID inválida faz a chamada gerar um erro.
+`Storage.GetPublicStorage(contentType, assetGuid)` abre o compartimento público de outro recurso para leitura. Com isso, um prop pode, por exemplo, consultar configurações que um mundo salvou para o mesmo jogador. O compartimento retornado oferece apenas `HasData`, `HasValue` e os métodos `Get*`. Quando o arquivo não existe, `HasData` vale `false`. Uma string que não corresponda a um GUID válido gera um erro e interrompe o script. Por isso, valide a entrada do usuário antes de passá-la ao método.
 
-Como o argumento `contentType` recebe um valor de `CVR.CVRContentType`, carregue o módulo `CVR` antes da chamada.
+Como `contentType` recebe um valor de `CVR.CVRContentType`, carregue primeiro o módulo `CVR`.
 
 ```lua
 CVR = require("CVR")
@@ -99,6 +105,16 @@ if bin.HasData then
 end
 ```
 
-Os valores possíveis são `CVR.CVRContentType.Avatar`, `CVR.CVRContentType.Spawnable` e `CVR.CVRContentType.World`.
+Os valores disponíveis são `CVR.CVRContentType.Avatar`, `CVR.CVRContentType.Spawnable` e `CVR.CVRContentType.World`.
 
-O [exemplo de persistência de dados](../examples/persistence) mostra um script completo.
+## Solução de problemas de gravação [#when-saving-goes-wrong]
+
+Quando ocorre um problema de gravação, o jogo registra o erro em `Player.log` sem gerar erro no script. Se um compartimento exceder o limite de tamanho no momento da gravação, o jogo cancela a operação, mantém o conteúdo anterior do arquivo em disco e registra uma linha que começa com `Failed to save the persistence file`. Como `CurrentSize` só muda quando o jogo grava o compartimento, o valor não acompanha as alterações imediatamente e, após uma falha de gravação, continua indicando o último tamanho válido. O jogo só tenta gravar novamente depois de uma alteração no compartimento. Limite o crescimento das listas no próprio script, por exemplo, definindo uma quantidade máxima de elementos.
+
+Se o jogo não conseguir ler um arquivo ao carregar o conteúdo, inicializa o compartimento vazio, mantém o arquivo danificado no mesmo local com `.broken.load` acrescentado ao nome e registra `Failed to load the persistence file ... The file has been Reset...`. Para o script, `HasData` vale `false`, assim como na primeira execução.
+
+## Testes [#testing]
+
+Para simular novamente a primeira execução, exclua a pasta do recurso em `Persistence` enquanto o conteúdo estiver descarregado, por exemplo, com o jogo fechado. Caso contrário, o jogo voltará a gravar as alterações pendentes quando descarregar o conteúdo. A maneira mais rápida de conferir os dados salvos pelo script é abrir `public.json` em um editor de texto.
+
+Consulte o [exemplo de persistência de dados](../examples/persistence) para ver um script completo.

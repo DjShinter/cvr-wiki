@@ -1,70 +1,70 @@
 ---
 title: "CVR Advanced Avatar Settings Trigger"
-description: "حيّز تشغيل على الأفاتار المحلي يغيّر معاملات إعدادات الأفاتار المتقدّمة عند دخول مؤشّر من نوع CVR Pointer أو بقائه في الحيّز أو خروجه منه."
+description: "حيّز تشغيل على الأفاتار المحلي يغيّر معاملات إعدادات الأفاتار المتقدّمة عند دخول مؤشر CVR Pointer إليه أو بقائه فيه أو خروجه منه."
 source: "ABI.CCK.Components.CVRAdvancedAvatarSettingsTrigger (Assembly-CSharp.dll)"
-sourceHash: "989365eca0ba"
+sourceHash: "6002fd0e5afc"
 ---
 
-يُضاف المكوّن إلى الأفاتار لتغيير أحد معاملات إعداداته المتقدّمة عند ملامسة مؤشّر من نوع [CVR Pointer](cvr-pointer) لحيّز محدّد. ويمكن أن يكتفي المكوّن باستبدال قيمة المعامل في الوضع البسيط، أو ينفّذ قوائم مهام منفصلة عند دخول المؤشّر وخروجه وأثناء بقائه في الحيّز.
+يُضاف هذا المكوّن إلى الأفاتار لتغيير أحد معاملات إعداداته المتقدّمة عند ملامسة مؤشر [CVR Pointer](cvr-pointer) منطقة معيّنة. يمكنه استبدال قيمة واحدة ببساطة، أو تنفيذ قوائم مهام منفصلة عند دخول المؤشر وعند خروجه وطوال بقائه داخل المنطقة.
 
 <Badge text="مسموح به في الأفاتار المحلي" variant="success" />
 
-يظهر المكوّن في قائمة Add Component باسم «CVR Advanced Avatar Trigger»، ولا يُضاف إلى أي GameObject أكثر من مثيل واحد منه (`[DisallowMultipleComponent]`).
+يظهر المكوّن في قائمة Add Component باسم "CVR Advanced Avatar Trigger". لا يقبل GameObject أكثر من مكوّن واحد منه.
 
-## سلوك المكوّن في اللعبة [#how-the-game-runs-it]
+يعمل المشغّل على العميل المحلي فقط للأفاتار الذي يستخدمه اللاعب، ولا تتضمّنه نُسخ الأفاتار لدى اللاعبين الآخرين. يُطبّق التغيير الناتج عنه كما لو حدث من قائمة Advanced Avatar Settings، فتواكب القائمة القيمة الجديدة ويرى اللاعبون الآخرون النتيجة عبر مزامنة المعاملات المعتادة. في العناصر القابلة للاستدعاء والعوالم يُستخدم مكوّن [CVR Spawnable Trigger](cvr-spawnable-trigger) أو [CVR Interactable](cvr-interactable) بدلًا منه.
 
-يرث صنف المكوّن في اللعبة من `CVRTrigger`، ويستدعي في `Start` الدالة `TriggerToContact.Create` لتعطيل مكوّن حيّز التشغيل وإضافة `ContactReceiver` إلى GameObject نفسه. ويعمل مستقبِل التلامس محليًا فقط، وتظهر علامته المرئية باللون السماوي.
+## اكتشاف المؤشرات
 
-إذا كان على GameObject مكوّن Collider، ينسخ مستقبِل التلامس شكل أول Collider. ويحتفظ بشكل Box Collider أو Sphere Collider أو Capsule Collider كما هو، ويستخدم كبسولة تحيط بحدود أي شكل آخر. ثم تعطّل اللعبة ذلك المكوّن ما لم يظهر أن مكوّنًا آخر يستخدمه. وفي غياب Collider، يكون المستقبِل على هيئة صندوق تحدّد `areaOffset` إزاحته و`areaSize` أبعاده. وفي الحالتين يتحرّك الحيّز مع العظمة أو GameObject الذي يتبعه في التسلسل الهرمي.
+لا يعتمد المشغّل على فيزياء Unity. إذا احتوى GameObject على مكوّن Collider، اتّخذت منطقة التشغيل شكل أول مكوّن Collider فيه. تحتفظ مكوّنات Box Collider وSphere Collider وCapsule Collider بأشكالها، وتُستبدل الأنواع الأخرى بكبسولة تحيط بحدودها. بعدها تعطّل اللعبة مكوّن Collider ما لم يحتج إليه مكوّن CVR Pickup Object أو CVR Interactable أو Physics Influencer أو CVR Movement Parent على GameObject نفسه. في غياب مكوّن Collider تكون المنطقة صندوقًا تحدّده قيمتا `areaOffset` و`areaSize`. وفي الحالتين تتبع المنطقة حركة العظمة أو GameObject الذي يعلوها في التسلسل الهرمي.
 
-تنقل اللعبة قيمتَي `isLocalInteractable` و`isNetworkInteractable` إلى `allowSelf` و`allowOthers` في مستقبِل التلامس، بالترتيب. وفي الوضع المتقدّم، يستخدم المستقبِل `allowedPointer` للترشيح إذا ضمّت القائمة عناصر، وإلا استخدم `allowedTypes`. ويقتصر الترشيح على أول 16 عنصرًا، من دون تمييز بين الأحرف الكبيرة والصغيرة. وفي الوضع البسيط، يستجيب المشغّل لأي مؤشّر لغياب المرشّح، بما في ذلك المؤشّرات التي تضيفها اللعبة إلى كل أفاتار. ويشمل ذلك مؤشّرات يدَي اللاعب المحلي وأصابعه إذا كان `isLocalInteractable` مفعّلًا. توضّح صفحة [CVR Pointer](/cck/components/cvr-pointer) هذه المؤشّرات، والحدّ البالغ 256 مؤشّرًا ومشغّلًا على الأفاتار المحلي، والإعدادات التي توقّفت عن العمل عندما حلّ هذا النظام محلّ مكوّنات Collider في Unity في 2026r181.
+يسمح `isLocalInteractable` لمؤشرات الأفاتار المحلي بإطلاق المشغّل، ومنها مؤشرات اليدين والأصابع التي تضيفها اللعبة إلى كل أفاتار. ويسمح `isNetworkInteractable` بإطلاقه من مؤشرات أي مصدر آخر، مثل أفاتارات اللاعبين الآخرين والعناصر القابلة للاستدعاء والعالم.
 
-## الحقول [#fields]
+في الوضع المتقدّم يحصر Allowed Pointers التشغيل في المؤشرات المحدّدة فيه إذا تضمّن إدخالات، وإلا استخدم Allowed Types للترشيح حسب `type` للمؤشر دون تمييز حالة الأحرف. لا يُعتدّ إلا بأول 16 إدخالًا من أيٍّ من القائمتين. أما الوضع البسيط فلا يطبّق أي ترشيح، فيمكن لأي مؤشر إطلاق المشغّل، بما في ذلك المؤشرات التي تضيفها اللعبة إلى كل أفاتار. ترد في صفحة [CVR Pointer](/cck/components/cvr-pointer) تفاصيل تلك المؤشرات وحدّ 256 للمؤشرات والمشغّلات على الأفاتار، والإعدادات التي تعطّلت عندما حلّ هذا النظام محلّ مكوّنات Collider في Unity في 2026r181.
 
-| الاسم | النوع | القيمة الافتراضية | الوصف |
-|---|---|---|---|
-| `areaSize` | `Vector3` | `(0.05, 0.05, 0.05)` | أبعاد الصندوق عند غياب Collider. |
-| `areaOffset` | `Vector3` | `(0, 0, 0)` | إزاحة الصندوق بالنسبة إلى GameObject. |
-| `settingName` | `string` | | المعامل الذي يتغيّر في الوضع البسيط. |
+## الحقول
+
+| الحقل | النوع | القيمة الافتراضية | الوصف |
+|------|------|---------|-------------|
+| `areaSize` | `Vector3` | `(0.05, 0.05, 0.05)` | حجم الصندوق عند غياب مكوّن Collider. |
+| `areaOffset` | `Vector3` | `(0, 0, 0)` | إزاحة الصندوق عن GameObject. |
+| `settingName` | `string` | | المعامل الذي تتغيّر قيمته في الوضع البسيط. |
 | `settingValue` | `float` | `0` | القيمة التي تُضبط في الوضع البسيط. |
-| `useAdvancedTrigger` | `bool` | `false` | عند تعطيله، تستبدل مهمة دخول واحدة قيمة `settingName` بـ`settingValue`. وعند تفعيله، تُنفّذ قوائم المهام أدناه. |
-| `isLocalInteractable` | `bool` | `true` | يسمح لمؤشّراتك بتفعيله. |
-| `isNetworkInteractable` | `bool` | `true` | يسمح لمؤشّرات اللاعبين الآخرين بتفعيله. |
-| `allowParticleInteraction` | `bool` | `false` | يسمح لأنظمة الجسيمات التي تحمل `CVRPointer` بتفعيله. |
-| `allowedPointer` | `List<CVRPointer>` | فارغة | المؤشّرات المحدّدة التي يمكنها تفعيله. |
-| `allowedTypes` | `string[]` | فارغة | القيم النصية المسموح بها في `CVRPointer.type`. |
-| `enterTasks` / `exitTasks` | قائمة مهام | فارغة | تُنفّذ عند دخول المؤشّر أو خروجه (الوضع المتقدّم). |
-| `stayTasks` | قائمة مهام البقاء | فارغة | تُنفّذ في كل إطار ما دام المؤشّر في الداخل (الوضع المتقدّم). |
-| `sampleDirection` | `SampleDirection` | `XPositive` | اتجاه المحور الذي يقرأ `SetFromPosition` الموضع على امتداده، من بين `XPositive` و`XNegative` و`YPositive` و`YNegative` و`ZPositive` و`ZNegative`. |
+| `useAdvancedTrigger` | `bool` | `false` | عند تعطيله يضبط دخول المؤشر قيمة `settingName` على `settingValue`. وعند تفعيله تُنفّذ قوائم المهام أدناه. |
+| `isLocalInteractable` | `bool` | `true` | يسمح لمؤشرات الأفاتار المحلي بإطلاق المشغّل. |
+| `isNetworkInteractable` | `bool` | `true` | يسمح لمؤشرات الأفاتارات الأخرى والعناصر القابلة للاستدعاء والعالم بإطلاقه. |
+| `allowParticleInteraction` | `bool` | `false` | يسمح لأنظمة الجسيمات التي تحمل `CVRPointer` بإطلاق المشغّل بواسطة جسيماتها. |
+| `allowedPointer` | `List<CVRPointer>` | فارغة | المؤشرات المحدّدة المسموح لها بإطلاقه (الوضع المتقدّم). |
+| `allowedTypes` | `string[]` | فارغة | النصوص المسموح بها لقيمة `CVRPointer.type` (الوضع المتقدّم). |
+| `enterTasks` / `exitTasks` | قائمة مهام | فارغة | تُنفّذ عند دخول المؤشر أو خروجه (الوضع المتقدّم). |
+| `stayTasks` | قائمة مهام البقاء | فارغة | تُنفّذ في كل إطار ما دام المؤشر داخل المنطقة (الوضع المتقدّم). |
+| `sampleDirection` | `SampleDirection` | `XPositive` | المحور الذي تقرأ منه `SetFromPosition` الموضع، وقيمه `XPositive` و`XNegative` و`YPositive` و`YNegative` و`ZPositive` و`ZNegative`. |
 
-يضمّ `CVRTrigger` وأصناف المهام في اللعبة الحقل `settingIndex` أيضًا. وتحدّد اللعبة قيمته وقت التشغيل، في حين لا يُخضعه CCK للتسلسل.
+في الوضع البسيط لا يحدث شيء عند خروج المؤشر، فيحتفظ المعامل بقيمة `settingValue` حتى يغيّرها عامل آخر. لحصر تفعيل معامل في مدة ملامسة المنطقة، يُفعّل `useAdvancedTrigger` وتُضاف للمعامل نفسه مهمة دخول (`Override` بقيمة 1) ومهمة خروج (`Override` بقيمة 0).
 
-## مهام دخول المؤشّر وخروجه [#enter-and-exit-tasks]
-
-| الحقل | القيمة الافتراضية | الوصف |
-|---|---|---|
-| `settingName` | | المعامل المستهدف. |
-| `settingValue` | `0` | القيمة التي يستخدمها `updateMethod`. |
-| `delay` | `0` | عدد ثواني الانتظار قبل تنفيذ المهمة. |
-| `holdTime` | `0` | عدد الثواني التي يجب أن يبقى فيها المؤشّر داخل الحيّز قبل تنفيذ المهمة. |
-| `updateMethod` | `Override` | يضبط `Override` (1) القيمة. ويغيّرها `Add` (2) و`Subtract` (3) بمقدار `settingValue`. ويضبط `Toggle` (4) المعامل على `settingValue` إذا كان `0`، وعلى `0` في غير ذلك. ويستخدم `SetFromPointer` (5) قيمة المؤشّر. |
-
-## مهام بقاء المؤشّر في الحيّز [#stay-tasks]
+## مهام الدخول والخروج
 
 | الحقل | القيمة الافتراضية | الوصف |
-|---|---|---|
+|-------|---------|-------------|
 | `settingName` | | المعامل المستهدف. |
-| `minValue` / `maxValue` | `0` / `1` | نطاق القيم الناتجة من `SetFromPosition`. |
-| `updateMethod` | `SetFromPosition` | يحوّل `SetFromPosition` (1) موضع المؤشّر على امتداد `sampleDirection` إلى قيمة بين `minValue` و`maxValue`. ويغيّر `Add` (2) و`Subtract` (3) القيمة بمقدار `minValue` في الثانية. ويستخدم `SetFromDistance` (4) مدى قرب المؤشّر من المستقبِل. ويستخدم `SetFromPointer` (5) قيمة المؤشّر. |
+| `settingValue` | `0` | القيمة التي تستخدمها `updateMethod`. |
+| `delay` | `0` | مدة الانتظار بالثواني قبل تنفيذ المهمة. |
+| `holdTime` | `0` | مدة بقاء المؤشر المطلوبة داخل المنطقة بالثواني قبل تنفيذ المهمة. |
+| `updateMethod` | `Override` | يضبط `Override` (1) القيمة. ويعدّلها `Add` (2) و`Subtract` (3) بمقدار `settingValue`. ويضبط `Toggle` (4) القيمة على `settingValue` إذا كانت قيمة المعامل `0`، وإلا يضبطها على `0`. ويستخدم `SetFromPointer` (5) قيمة `value` للمؤشر. |
+
+إذا خرج المؤشر قبل انقضاء مدة البقاء المطلوبة، تُلغى مهمة الدخول. وبعد انقضاء هذه المدة تُنفّذ المهمة عقب مدة التأخير حتى لو خرج المؤشر. وإذا دخل مؤشر أثناء انتظار تنفيذ مهمة، يبدأ العدّ التنازلي للمهمة من جديد عوضًا عن إدراج تنفيذ ثانٍ في الطابور.
+
+## مهام البقاء
+
+| الحقل | القيمة الافتراضية | الوصف |
+|-------|---------|-------------|
+| `settingName` | | المعامل المستهدف. |
+| `minValue` / `maxValue` | `0` / `1` | نطاق الخرج لعملية `SetFromPosition`. |
+| `updateMethod` | `SetFromPosition` | يحوّل `SetFromPosition` (1) موضع المؤشر على امتداد `sampleDirection` من أحد طرفَي المنطقة إلى الآخر إلى قيمة في النطاق `minValue`..`maxValue`. ويعدّل `Add` (2) و`Subtract` (3) القيمة بمقدار `minValue` في الثانية. ويكتب `SetFromDistance` (4) مقدار قرب المؤشر من مركز المنطقة، من `0` عند الحافة إلى `1` عند المركز، متجاهلًا `minValue` و`maxValue`. ويستخدم `SetFromPointer` (5) قيمة `value` للمؤشر. |
 
 :::note
-في مهمّتَي البقاء `Add` و`Subtract`، تحسب اللعبة مقدار التغيّر لكل إطار بضرب `minValue` في `Time.deltaTime`، من دون استخدام `maxValue`. لذلك يُضبط معدّل التغيّر في الثانية في `minValue`.
+في مهام البقاء من نوع `Add` و`Subtract` يُؤخذ المعدّل في الثانية من `minValue`، وليس من `maxValue`.
 :::
 
-## صفحات ذات صلة [#related]
+## صفحات ذات صلة
 
-من المكوّنات ذات الصلة [CVR Pointer](cvr-pointer) و[CVR Toggle State Trigger](cvr-toggle-state-trigger) و[CVR Spawnable Trigger](cvr-spawnable-trigger).
-
-## المصدر [#source]
-
-ترد الأنواع `ABI.CCK.Components.CVRAdvancedAvatarSettingsTrigger` و`ABI.CCK.Components.CVRTrigger` و`ABI.CCK.Components.CVRTriggerTask` و`ABI.CCK.Components.CVRTriggerTaskStay` و`NAK.Contacts.TriggerToContact` جميعها في `Assembly-CSharp.dll`.
+ترد التفاصيل ذات الصلة في صفحات [CVR Pointer](cvr-pointer) و[CVR Toggle State Trigger](cvr-toggle-state-trigger) و[CVR Spawnable Trigger](cvr-spawnable-trigger).

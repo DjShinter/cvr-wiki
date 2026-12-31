@@ -1,133 +1,161 @@
 ---
-title: WASM-ajoympäristön arkkitehtuuri
-description: Wasmtime CVR:ssä, isäntäsidontojen jako maailman ja propin linkittäjiin sekä sisällön juuriobjektien omat Store-instanssit.
+title: Skriptien suoritus
+description: ChilloutVR:n WASM-skriptien suoritusympäristö, skriptien kesken jaetut tiedot, objektiviitteiden kahvat, kutsukohtainen aikabudjetti ja poikkeusten vaikutukset.
 tags: [wasm, architecture]
-source: "WasmScripting.WasmManager (Assembly-CSharp.dll)"
-sourceHash: "00438b7d8e22"
+source: "WasmScripting.WasmVM (Assembly-CSharp.dll)"
+sourceHash: "9c9543a3a044"
 ---
 
-CVR luo jokaiseen istuntoon yhden yhteisen Wasmtimen `Engine`-instanssin ja kaksi `Linker`-instanssia. Maailman moduuli instansoidaan maailman linkittäjällä. Propien ja avatarien moduulit instansoidaan propin linkittäjällä, jossa on samat tuonnit maailmoille varattuja tuonteja lukuun ottamatta. Jokaiselle sisällön juuriobjektille, jolla on käännetty moduuli, luodaan omat `Store`- ja `Instance`-instanssit. Jos kutsu ylittää millisekunteina mitattavan laskentabudjetin, Wasmtime keskeyttää sen epookkien avulla. Sivulla kuvataan, miksi sama kutsu voi käyttäytyä propissa toisin kuin maailmassa ja miten kahva edustaa isännän objektia.
+Maailman, propin tai avatarin koonnissa CCK kääntää kaikki sen skriptit yhdeksi WebAssembly-moduuliksi, jota peli suorittaa hiekkalaatikossa sisällön rinnalla. Sivulla kuvataan, mitä skriptit jakavat keskenään, mihin ne pääsevät käsiksi, miksi objektiviitteet toimivat hieman eri tavalla kuin tavallisessa Unity-koodissa, kuinka kauan yksittäinen kutsu saa kestää ja miten peli käsittelee koodin aiheuttamat poikkeukset.
 
-## Ajoympäristön kerrokset [#layers]
+## Sisältökohtainen moduuli
 
-```mermaid
-flowchart LR
-  guest["Your WASM module"] <-->|Wasmtime ABI| vm["WasmVM<br/>one per content root"]
-  world["World linker"] --> vm
-  prop["Prop linker"] --> vm
-  engine["WasmManager<br/>shared Engine"] --> world
-  engine --> prop
-```
+Jokainen ladattu kopio maailmasta, propista tai avatarista saa oman ajossa olevan kopion moduulistaan.
 
-| Kerros | Sisältö |
+| Sisältö | Ajossa olevat kopiot |
 | --- | --- |
-| WASM-moduulisi (vieras) | Tuonnit moduuleista `CVR`, `UnityEngine`, `UnityEngine.UI`, `TMPro`, `env` ja `wasi_snapshot_preview1`. Viennit `_initialize`, `scripting_initialize`, `scripting_create_instance`, `scripting_alloc`, `scripting_raise_exception` ja `scripting_call_*`-aloituspisteet. |
-| Wasmtimen ABI | Arvot `i32`, `i64`, `f32` ja `f64` sekä moduulin lineaarinen muisti. |
-| `WasmVM` (isäntä, yksi sisältöjuurta kohti) | Yhden maailman, esineen tai avatarin `Store`, `Module`, `Instance` ja `VMData`. |
-| Maailman ja esineen linkittäjät | `BindingManager.BindWorld` ja `BindingManager.BindProp` täyttävät linkittäjät. Maailmat linkitetään ensimmäisellä, esineet ja avatarit jälkimmäisellä. |
-| `WasmManager` | Yhteiset `Config` ja `Engine` kääreen `CVR.Wasmtime` kautta. |
+| Maailma | Yksi jokaisessa peliasiakkaassa niin kauan kuin maailma on ladattuna. |
+| Prop | Yksi kutakin maailmaan tuotua propia kohden jokaisessa peliasiakkaassa, joka lataa sen ja sallii sen skriptien suorituksen. Saman propin kaksi kopiota eivät jaa mitään keskenään. |
+| Avatar | Yksi kutakin avataria käyttävää pelaajaa kohden jokaisessa peliasiakkaassa, joka lataa kyseisen pelaajan avatarin ja sallii sen skriptien suorituksen. |
 
-## WasmManager ja yhteiset Wasmtime-objektit [#shared-objects-wasmmanager]
+Saman sisällön kaikki skriptit jakavat moduulinsa. Skriptit voivat säilyttää viitteitä toisiinsa kentissä, etsiä toisensa metodilla `GetComponent<T>()`, kutsua toistensa julkisia metodeja ja jakaa `static`-kenttiä. Nämä kutsut pysyvät moduulin sisällä, joten ne eivät vie enempää suoritusaikaa kuin muut C#-kutsut. Eri sisältöjen skriptit eivät näe toisiaan. Propin skripti ei voi kutsua maailmaskriptiä, ja skriptityypille tehty `GetComponent<T>()`-kutsu löytää vain oman sisällön skriptit.
 
-Koko prosessin yhteiset Wasmtime-objektit ovat `WasmManager`-luokan hallinnassa.
+Pelaajan Scripts-sisältösuodatin määrää, suoritetaanko avatarin tai propin skriptejä hänen peliasiakkaassaan. Oletuksena peliasiakas suorittaa vain pelaajan oman ja hänen ystäviensä avatarien ja propien skriptejä (katso [Skriptien suorittajat](runtime-lifecycle.md#who-runs-your-code)). Maailmaskriptit suoritetaan aina.
 
-```csharp
-public static Config Config { get; private set; }
-public static Engine Engine { get; private set; }
-public static Linker WorldLinker { get; private set; }
-public static Linker PropLinker { get; private set; }
-```
+Koska jokainen peliasiakas suorittaa omaa kopiotaan, `Start` suoritetaan kerran kussakin peliasiakkaassa, satunnaisluvut poikkeavat peliasiakkaiden välillä ja kentän arvo muuttuu vain koodin suorittaneessa peliasiakkaassa. Määritä, mikä peliasiakas vastaa toiminnasta (katso [Skriptin elinkaari](runtime-lifecycle.md#who-runs-your-code)), ja välitä tiedot muille [verkkorajapinnan](networking.md) kautta.
 
-`Awake()` luo `Config`-asetukset, joissa ovat käytössä epookkikeskeytys, viitetyypit, useat paluuarvot, muistialueoperaatiot, virheenkorjaustiedot, SIMD ja WASM-poikkeukset. WASM-säikeet ovat aina poissa käytöstä. Asetusten pohjalta metodi luo `Engine`-instanssin ja molemmat linkittäjät, minkä jälkeen se rekisteröi poikkeustaulukon (`BindingManager.Initialize`) ja kummankin linkittäjän sidonnat sekä käynnistää `WasmEpochTimer`-taustasäikeen. Windowsissa metodi säätää lisäksi järjestelmäajastimen erottelukyvyksi yhden millisekunnin, jotta laskentabudjetin ajastin mittaa ajan tarkasti.
+## Skriptin pääsy objekteihin ja rajapintoihin
 
-CVR käyttää Wasmtimen kääreenä omaa `CVR.Wasmtime`-kokoonpanoaan (`Assets/CVR.CCK.Wasm/Wasmtime/CVR.Wasmtime.dll`), jonka alustakohtaiset ajoympäristöt kohteille `win-x64` ja `android-aarch64` ovat kansiossa `Assets/CVR.CCK.Wasm/Wasmtime/runtimes/`. Vanhempien CCK-versioiden mukana toimitettiin `Wasmtime.Dotnet`-paketin versio 34.0.2.
+Kutsun toimivuuteen vaikuttaa kolme sääntöä.
 
-## Maailman ja propin linkittäjät [#two-linkers-world-and-prop]
+Sisältötyyppi määrää käytettävissä olevan rajapinnan. Maailmaskripteillä on käytössään koko rajapinta. Propin ja avatarin skripteiltä puuttuvat jäljempänä luetellut objektien luontiin, globaaleihin asetuksiin, syötteisiin ja maailman palveluihin liittyvät toiminnot. Tällainen kutsu kääntyy ja skripti latautuu myös propissa tai avatarissa, mutta kutsulla ei ole vaikutusta.
 
-Linkittäjien sidonnat rekisteröi `WasmScripting.BindingManager`, joka sisältyy myös CCK:hon.
+Omistajuussääntö määrää, mitä objekteja skripti voi muuttaa. Useimmat lukumetodit toimivat kaikilla objekteilla, joihin skripti saa viitteen, mutta kirjoitusmetodit ja muut tilaa muuttavat metodit toimivat vain oman sisällön objekteilla. Sivulla [Skriptin pääsy objekteihin](permissions.md) kuvataan sääntö ja poikkeus, jonka sen rikkominen aiheuttaa.
 
-```csharp
-public static void BindWorld(Linker linker) {
-    WasmStubs.DefineWasmStubs(linker);
-    RegisterBindings.RegisterWorld(linker);
-    BindManualShared(linker);
-    ObjectLinks.BindWorldOnly(linker);
-    GameObjectLinks.BindWorldOnly(linker);
-    GraphicsBufferLinks.Bind(linker);
-    WorldBindings.BindMethods(linker);
-    WorldSettingsBindings.BindMethods(linker);
-    WorldPermissionsBindings.BindMethods(linker);
-    FileStorageBindings.BindMethods(linker);
-}
-```
+Avatarin skriptit ovat pelin nykyisessä buildissa poikkeustapaus. Kaikki omistajuuden tarkistavat jäsenet aiheuttavat niissä poikkeuksen, mikä kattaa lähes kaikki Unityn jäsenet. Katso [Avatarin skriptit](permissions.md#avatar-scripts).
 
-`BindProp` rekisteröi samat tyngät ja kutsuu niiden lisäksi vain metodeja `RegisterBindings.RegisterProp` ja `BindManualShared`. `BindManualShared` lisää kummallekin linkittäjälle sidonnat kutsuihin `Debug.Log*`, `Object.Destroy*` ja `GameObject.GetComponent*` sekä yhteiset CVR-rajapinnat. Niihin kuuluvat Player, Avatar, AvatarPoint, LocalPlayer, LocalPlayer.CharacterController, Networking, Portal ja Prop sekä WasmUtils-apumetodit.
-
-`WasmScriptingBridge` valitsee virtuaalikoneelle linkittäjän sisältötyypin perusteella.
-
-| Sisältö | Lataava metodi | Linkittäjä |
-| --- | --- | --- |
-| Maailma | `SetupWasmInScene`, kun maailman skene on ladattu | `WasmManager.WorldLinker` |
-| Esine | `SetupWasmOnGameObject` (sisällön lataustehtävä) | `WasmManager.PropLinker` |
-| Avatar | `SetupWasmOnGameObject` (sisällön lataustehtävä) | `WasmManager.PropLinker` |
-
-Siltaluokka välittää valitun linkittäjän metodille `WasmVM.Setup`. CCK:n testitilassa linkittäjä valitaan editorissa samoin arvon `CVRAssetInfo.type` perusteella (`WasmScripting.WasmVM`).
-
-### Vain maailman linkittäjään rekisteröitävät sidonnat [#what-only-the-world-linker-has]
+### Vain maailmaskripteissä käytettävät kutsut
 
 | Ryhmä | Jäsenet |
 | --- | --- |
-| Kokonaiset sidontaluokat | `Input`, `Graphics`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `RenderParams` ja `AvatarBuilder`. Yhteensopivuustuonnit lisäävät propin linkittäjään yhden `Graphics.DrawMeshInstanced`-ylikuormituksen ja ominaisuuden `RenderParams.lightProbeProxyVolume`. |
-| Objektien luominen | `Object.Instantiate*`, `GameObject.AddComponent` sekä konstruktorit ja tehdasmetodit, kuten `new GameObject`, `new Material`, `new Mesh`, `new Texture2D` (kaikki ylikuormitukset yhtä lukuun ottamatta), `new RenderTexture`, `RenderTexture.GetTemporary`, `Sprite.Create` ja `AudioClip.Create`. |
-| Globaalin tilan kirjoitusmetodit | `RenderSettings.*`-kirjoitusmetodit, `Shader.SetGlobal*`, `Physics.gravity`, `Physics2D.gravity`, `Time.timeScale`, `QualitySettings`-varjoasetukset, `Random.InitState`, `NavMesh`-tietojen ja linkkien rekisteröinti sekä `NavMeshSurface.BuildNavMesh`. |
-| Suora renderöinti | `Camera.Render*`, kameran komentopuskurit, `ReflectionProbe.RenderProbe`, `Texture2D.ReadPixels` ja `GraphicsBuffer.SetData` / `GetData`. |
-| CVR-rajapinnat | `World`, `WorldSettings`, `WorldPermissions` ja `FileStorage`. |
+| Syötteet ja GPU-laskenta | `Input`, `Graphics` (propeissa toimii myös 12 argumentin `Graphics.DrawMeshInstanced`-ylikuormitus, jonka viimeiset argumentit ovat `Camera`, `LightProbeUsage` ja `LightProbeProxyVolume`), `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `RenderParams`, `AvatarBuilder`. |
+| Objektien luominen | `Object.Instantiate`, Unity-komponenttien `GameObject.AddComponent` sekä konstruktorit, kuten `new GameObject`, `new Material`, `new Mesh`, `new RenderTexture`, useimmat `new Texture2D`-ylikuormitukset, `RenderTexture.GetTemporary`, `Sprite.Create`, `AudioClip.Create`. |
+| Globaalit asetukset | Tyypin `RenderSettings` kirjoitusmetodit, `Shader.SetGlobal*`, `Physics.gravity`, `Physics2D.gravity`, `Time.timeScale`, tyypin `QualitySettings` varjoasetukset, `Random.InitState`, NavMesh-tiedot ja -linkit, `NavMeshSurface.BuildNavMesh`. |
+| Renderöinti pyynnöstä | `Camera.Render` ja sen muunnelmat, kameran komentopuskurit, `ReflectionProbe.RenderProbe`, `Texture2D.ReadPixels`, `GraphicsBuffer.SetData` ja `GetData`. |
+| CVR-palvelut | `World`, `WorldSettings`, `WorldPermissions`, `FileStorage`. |
 
-Sidonnat on eritelty tyypeittäin sivuilla [Rajapinnan sidonnat](api/bindings-surface.mdx) ja [UnityEngine-rajapinta](api/unity-surface.md).
+Oman skriptin lisääminen metodilla `gameObject.AddComponent<MyScript>()` aiheuttaa propin ja maailman skripteissä poikkeuksen pelin nykyisessä buildissa, ja lokissa näkyy `WasmUtils_fn_AddWasmBehaviour_1 threw NullReferenceException, dispatching to the wasm module to handle.` Lisää skripti objektiin Unityssa, tarvittaessa pois käytöstä kytkettynä, ja ota se käyttöön koodista. Tyyppikohtaiset tiedot ovat sivulla [Rajapinnan sidonnat](api/bindings-surface.mdx).
 
-Propin tai avatarin moduuli linkittyy, vaikka se toisi vain maailmoille tarkoitetun funktion, sillä `WasmVM.FillNonLinkedWithEmptyStubs` lisää jokaiselle ilman sidontaa jääneelle funktiotuonnille tuloksen nollaavan tyngän. Tyngän kutsu palauttaa arvon `0`, `false` tai `default` ilman muuta vaikutusta. Jos paluuarvon pitäisi olla objekti, moduuli saa kahvan `0` ja luo sille kääreen, sillä vain `-1` tarkoittaa null-arvoa. Kun propin skripti kutsuu vain maailmoille tarkoitettua funktiota, näin saatu objekti voi näyttää kelvolliselta, kunnes sitä yritetään käyttää.
+Vain maailmoissa käytettävä kutsu palauttaa propissa tai avatarissa oletusarvon, esimerkiksi `0`, `false`, nollavektorin tai `null`. Jos kutsu palauttaa objektin, tuloksena on objektiviite, joka ei ole `null` mutta ei viittaa käyttökelpoiseen objektiin. Ensimmäinen siihen kohdistuva kutsu epäonnistuu tai vaikuttaa väärään objektiin. Rajaa tällaiset kutsut pois propien ja avatarien buildeista määrittelyllä `#if CVR_SCRIPTING_CONTEXT_WORLD` (katso [WASM-skriptin kirjoittaminen](authoring.md#compile-defines)) paluuarvon tarkistamisen sijaan.
 
-## Generoidut ja käsin kirjoitetut sidonnat [#generated-and-hand-written-bindings]
+## Objektiviitteet kahvoina
 
-Kutakin sidottua Unity-tyyppiä varten generoidaan yksi luokka nimiavaruuteen `WasmScripting.Bindings.<Namespace>` sekä pelin että CCK:n `Assembly-CSharp.dll`-kokoonpanoon. Tällaisia luokkia ovat esimerkiksi `WasmScripting.Bindings.UnityEngine.TransformLinks`, `WasmScripting.Bindings.UnityEngine.UI.ImageLinks`, `WasmScripting.Bindings.TMPro.TMP_TextLinks` ja `WasmScripting.Bindings.Unity.AI.Navigation.NavMeshSurfaceLinks`. Jokaisessa luokassa on metodit `BindWorld` ja `BindProp`, joista `WasmScripting.Bindings.RegisterBindings` kutsuu kullekin tyypille sitä, joka vastaa linkittäjää.
+Skriptin `GameObject`, `Transform`, `Player` tai muu pelin objekti on pieni kahva, jonka perusteella peli etsii objektin jokaisella kutsulla. Tällä on kolme seurausta.
 
-Jos kutsu edellyttää erityistä tietojen muuntamista tai pääsyn rajaamista, sen sidonta on kirjoitettu käsin johonkin nimiavaruuden `WasmScripting.Bindings.Manual` luokista (`DebugLinks`, `ObjectLinks`, `GameObjectLinks`, `GraphicsBufferLinks`). Kaikki CVR-sidonnat on kirjoitettu käsin, ja CCK:ssa on vastaavat luokat, kuten `WasmScripting.PlayerBindings`, `PropBindings` ja `WorldBindings`.
+`obj == null` ja `if (obj)` tarkistavat peliltä, onko objekti edelleen olemassa. Kun objekti on tuhottu, `obj == null` on tosi ja `if (obj)` epätosi, kuten Unityssa. `obj is null`, `obj?.Member` ja `obj ?? other` tarkistavat vain C#-viitteen, joten ne eivät tunnista tuhottua objektia. Jokainen peliobjektille tehtävä `== null`-vertailu on kutsu peliin, joten vältä sen tekemistä tuhansia kertoja ruudussa.
 
-Suojaluokat tarkistavat riskialttiiden Unity-kutsujen argumentit ja rajaavat tarvittaessa niiden arvoja. Luokat `WasmEngineGuards`, `WasmGlobalStateGuards`, `WasmShaderGuards`, `WasmTextureGuards` ja `WasmInputGate` on lueteltu [Rajoitukset-sivun suojausosiossa](limits.md#guards).
+Kahden samaan objektiin osoittavan viitteen vertailu operaattorilla `==` antaa tulokseksi toden, vaikka viitteet olisivat peräisin eri kutsuista. `ReferenceEquals` ei sovellu tähän vertailuun.
 
-Pelissä on myös Unity 2022:n yhteensopivuussidontaluokka `WasmScripting.Bindings.Legacy2022.Legacy2022Links`. Sekä `RegisterWorld` että `RegisterProp` kutsuvat sidontaluokkaa viimeiseksi. Tällöin luokka voi korvata linkittäjään aiemmin rekisteröityjä sidontoja. Luokka ohjaa CCK-moduulin yhä käyttämät vanhat tuonnit (`Rigidbody_get_velocity_1`, `PhysicMaterial_*`, `Object_fn_GetInstanceID_1` ja noin 130 muuta) vastaaville Unity 6:n jäsenille samalla tavalla kummassakin linkittäjässä. Nimet on lueteltu kohdassa [Yhteensopivuustuonnit](api/unity-surface.md#compatibility-imports).
+Kahva on käyttökelpoinen vain siinä ajossa olevassa moduulissa, joka sai sen. Älä tallenna kahvaa tyypillä `FileStorage` äläkä lähetä sen arvoa verkkoviestissä, sillä toisessa peliasiakkaassa tai uudelleenlatauksen jälkeen samassa peliasiakkaassa kahvat ovat eri arvoja. Lähetä sen sijaan pysyvämpi tunniste, kuten `player.GetNetworkId()`, lapsiobjektin indeksi tai taulukkokentän alkion indeksi.
 
-Tuonnin nimi muodostuu kaavan `<Type>_<kind>_<Member>_<overload>` mukaan. Esimerkkejä ovat `Transform_get_position_1`, `Transform_set_position_1`, `Transform_fn_Find_1` ja `GameObject_ctor_2`. CVR-rajapintojen tuonnit tulevat moduulista `CVR` (esimerkiksi `Player_fn_GetUserId_1`), kun taas Unity-rajapintojen tuontimoduulit noudattavat nimiavaruuksien nimiä, kuten `UnityEngine` ja `TMPro`.
+Tämä propin tai maailman skripti säilyttää `Player`-viitteen suorituksen ajan ja lähettää vain pelaajan verkkotunnisteen.
 
-## WasmVM sisällön juuriobjektissa [#per-root-runtime-wasmvm]
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
 
-Peli lisää kunkin `WasmVMAnchor`-komponentin sisältävään juuriobjektiin yhden `WasmVM`-komponentin. Jos moduulin tavujen tiiviste täsmää, `WasmVM` lataa `Module`-instanssin levyvälimuistista. Virtuaalikoneella on oma `Store`-instanssi, joka luodaan yhteisen `Engine`-instanssin avulla, sekä `Instance`-instanssi, jonka palauttaa kutsu `linker.Instantiate(store, module)`. Virtuaalikoneen `VMData` sisältää `WasmAccessManager`-instanssin, vierasmoduulin muistin (`memory`), sen viennit `scripting_alloc` ja `scripting_raise_exception` sekä viitteen takaisin virtuaalikoneeseen.
+public partial class LastPresser : WasmBehaviour
+{
+    public GameObject marker;    // a child of this prop or world
+    private Player lastPresser;  // fine to keep while the module runs
 
-Virtuaalikone asettaa ennen jokaista vierasmoduulin kutsua säiekohtaisen staattisen kentän `VMData.Current`, jota jokainen sidonta lukee. Jos sidontaa kutsutaan muussa kuin pääsäikeessä, se aiheuttaa `InvalidOperationException`-poikkeuksen (`WasmBindingUtils.ThrowIfNotMainThread`).
+    [ExternallyVisible]
+    public void Press()
+    {
+        lastPresser = LocalPlayer.PlayerObject;
 
-## Suorituksen keskeytys [#preemption]
+        // Send a stable id, never the Player or GameObject reference itself.
+        BufferWriter writer = new BufferWriter();
+        writer.Write(lastPresser.GetNetworkId());
+        Networking.SendMessage(writer, null, SendType.Reliable);
+    }
 
-`WasmVM.StartEpochTimer` laskee kutsun budjetin millisekunteina virtuaalikoneen täydentyvästä aikavarannosta ja kutsuu `WasmManager.StartEpochTimer(store, budgetMs)`-metodia, joka asettaa Store-instanssin epookkirajaksi 1 ja herättää ajastinsäikeen. Jos laskenta-aika loppuu kesken vierasmoduulin kutsun, säie kutsuu `Engine.IncrementEpoch()`-metodia, jolloin vierasmoduulin suoritus päättyy WASM-suoritusvirheeseen. Maailmojen aikavaranto on suurempi kuin propien ja avatarien. Tarkat arvot ovat [Rajoitukset-sivun laskentabudjettia käsittelevässä osiossa](limits.md#compute-budget).
+    void Update()
+    {
+        // == null asks the game, so it is also true once the object is destroyed.
+        if (marker == null) return;
+        marker.SetActive(lastPresser != null);
+    }
+}
+```
 
-## Objektikahvat [#object-handles]
+## Yksi säie ja yksi kutsu kerrallaan
 
-ABI:n kautta isännän objekteihin viitataan 64-bittisillä kahvoilla, jotka `WasmAccessManager` luo. Kahvan 32 vähiten merkitsevää bittiä ilmaisevat paikan indeksin ja 32 eniten merkitsevää bittiä version. Arvo `-1` tarkoittaa tyhjää kahvaa. Kuhunkin paikkaan tallennetaan myös se käyttöalue (`Self`, `ExternalContent`, ...), joka objektilla oli kahvan luontihetkellä. Jos objekti on tuhottu tai korvattu, kahvan käyttö aiheuttaa `WasmInvalidHandleException`-poikkeuksen ja ilmoituksen "Handle ... is stale".
+Peli kutsuu moduulia Unityn pääsäikeestä yksi kutsu kerrallaan, eikä moduulilla ole omia säikeitä. Lukkoja ei tarvita, mutta kutsun sisällä ei myöskään voi jäädä odottamaan. `StartCoroutine`, `Invoke` ja `InvokeRepeating` puuttuvat, joten niitä käyttävä koodi ei käänny. Jos `async`-metodi joutuu odottamaan kohdassa `await`, mikään ei jatka sen suoritusta myöhemmin, sillä peli suorittaa moduulia vain lähettäessään sille tapahtumia. Jaa työ useaan ruutuun käyttämällä metodissa `Update` omia ajastimia.
 
-## Koontivaihe [#build-time-summary]
+Jokainen sidottu kutsu tarkistaa, että se suoritetaan pääsäikeessä, ja aiheuttaa muussa tapauksessa `InvalidOperationException`-poikkeuksen viestillä `<member> must be called from the main thread.` Tavallisessa tapahtumakoodissa tätä virhettä ei esiinny.
 
-CCK:n koonnissa `WasmBuildProcessor` kerää kaikki `WasmBehaviour`-komponentit sekä `CCKWasmProjectDescriptor`-komponentissa luetellut skriptit. Niiden pohjalta se luo `WasmModule.csproj`-tiedoston, ajaa komennon `dotnet publish` ja tallentaa `Assets/WasmModule.wasm`-tiedoston juuriobjektin `WasmVMAnchor`-komponenttiin. Kaikki vaiheet kuvataan sivulla [Koontiprosessi](build-pipeline.md).
+## Aikabudjetti
 
-## Lähde [#source]
+Jokaisella moduuliin kohdistuvalla kutsulla, esimerkiksi kaikkien skriptien yhteisellä `Update`-kutsulla tai yksittäisellä laukaisutapahtumalla, on aikaraja. Raja määräytyy ajan myötä täydentyvän budjetin perusteella.
 
-| Tyyppi | Vastuu |
+| | Maailma | Prop tai avatar |
+| --- | --- | --- |
+| Yksittäisen kutsun enimmäiskesto | 200 ms | 50 ms |
+| Lyhin aikaraja budjetin loputtua | 10 ms | 2 ms |
+| Budjetin täydentyminen | 200 ms sekunnissa | 50 ms sekunnissa |
+| Budjetin koko | 10 s | 0,5 s |
+
+Maailmaskripti voi siis käyttää keskimäärin 20 % todellisesta ajasta ja propin tai avatarin skripti 5 %. Ennen sisällön ensimmäisen ruudun suorittamista kutsu voi käyttää koko budjetin, joten lataukseen ja ensimmäisiin `Start`-kutsuihin on enemmän aikaa. Ajan mittaus alkaa, kun peli kutsuu moduulia, ja päättyy vasta, kun suoritus palaa pelille. Myös pelikutsuihin kuluva aika lasketaan mukaan. Tarkemmat tiedot ovat sivulla [Rajoitukset](limits.md#compute-budget).
+
+Kun kutsu ylittää aikarajan, peli keskeyttää sen heti. Keskeytyskohdan jälkeistä koodia, edes lohkoja `catch` ja `finally`, ei suoriteta, ja ne skriptit, joiden vuoro ei vielä ollut, jäävät ilman kyseistä kutsua. Peli kirjaa `TrapException`-poikkeuksen lokiin ja jatkaa tapahtumien lähettämistä, mutta kesken koodin pysäytetty moduuli ei toivu. Jokainen myöhempi kutsu samaan sisältöön epäonnistuu heti uudella `TrapException`-poikkeuksella, joten yksikään sen skripti ei enää toimi ennen sisällön uudelleenlatausta. Pidä aikarajaa ehdottomana enimmäisrajana, sillä sen ylittäminen ei ole vain yhden ruudun ohittaminen. Jos raja ylittyy, kun peli luo skriptit ja asettaa niiden Inspector-arvot, peli lopettaa myös tapahtumien lähettämisen (katso seuraava osio).
+
+## Skriptin aiheuttamat poikkeukset
+
+Sieppaamattoman poikkeuksen vaikutus riippuu siitä, missä se syntyy.
+
+| Poikkeuksen syntypaikka | Seuraus |
 | --- | --- |
-| `WasmManager` | `Config`, `Engine`, molemmat linkittäjät ja epookkiajastimen säie. |
-| `BindingManager` | `BindWorld`, `BindProp` ja `BindManualShared`. |
-| `RegisterBindings` | `BindWorld`- ja `BindProp`-sidontojen rekisteröinti kullekin tyypille. |
-| `WasmVM` | Store, moduulivälimuisti, käytettävissä oleva laskenta-aika ja puuttuvien tuontien korvaaminen tyngillä. |
-| `WasmAccessManager` | Kahvataulukko ja käyttöalueen selvittäminen. |
-| `WasmScriptingBridge` | Linkittäjän valinta sisältötyypin mukaan. |
+| Yksittäinen tapahtuma, kuten `Start`, `OnTriggerEnter` tai painikkeen kutsuma metodi | Kutsu päättyy, moduuli kirjaa poikkeuksen virheenä lokiin ja skriptin suoritus jatkuu myöhemmin. |
+| Ruutukohtainen tapahtuma, kuten `Update`, `LateUpdate`, `FixedUpdate` tai `Post`-tapahtuma, tai kaikille skripteille kerralla lähetettävä tapahtuma, kuten `OnPlayerJoined`, `OnPropSpawned` tai `OnInputReady` | Kutsu päättyy samalla kertaa kaikissa skripteissä. Skriptit, joiden vuoro ei vielä ollut, jäävät tuossa ruudussa ilman kyseistä tapahtumaa (katso [Suoritusjärjestys](events.md#execution-order)). Seuraavalla kerralla kaikki suoritetaan jälleen. |
+| Konstruktori, kentän alustus tai `OnAfterDeserialize` | Koko moduuli pysähtyy. Lokissa näkyy `WasmVM threw a trap exception:`, eikä yksikään sisällön skripti enää saa tapahtumia ennen sisällön uudelleenlatausta. |
 
-## Aiheesta lisää [#related]
+Komponentit pysyvät kaikissa tapauksissa käytössä, eikä pelaajille näytetä mitään. Ympäröi virheille altis koodi `try`- ja `catch`-lohkoilla ja pidä konstruktorit sekä kenttien alustukset yksinkertaisina. Tee varsinaiset valmistelut metodissa `Awake` tai `Start`.
 
-Moduulin vaiheet latauksesta purkamiseen on kuvattu sivulla [Ajonaikainen elinkaari](runtime-lifecycle.md). Sidontojen omistajuus- ja käyttöaluetarkistukset esitellään sivulla [Käyttöoikeudet](permissions.md), ja laskentabudjetti, suojaukset ja kiintiöt sivulla [Rajoitukset](limits.md).
+Jos kutsu peliin epäonnistuu, esimerkiksi kun skripti yrittää kirjoittaa muun kuin oman sisällön objektiin, peli kirjaa lokiin viestin `<member> threw <ExceptionType>, dispatching to the wasm module to handle.` ja välittää poikkeuksen skriptille. Pelin nykyisessä buildissa skripti saa aina `WasmScripting.WasmRemoteException`-poikkeuksen pelissä syntyneen poikkeuksen tyypistä riippumatta. Siksi `catch (WasmAccessDeniedException)` ei koskaan vastaisi poikkeuksen tyyppiä eikä edes käänny, sillä WASM-buildissa kyseinen luokka ei ole nimiavaruudessa `WasmScripting`, joten CCK:n koonti epäonnistuu virheeseen `CS0246`. `WasmRemoteException` on olemassa vain moduulissa, joten Unityn oma käännös epäonnistuu, jos se mainitaan koodissa. Sieppaa `Exception` ja lue sen viesti, joka on sama kuin pelin viesti, esimerkiksi `Transform_set_position_1 requires Self scope, the target object is ExternalContent.` Debug-buildissa jokainen `try`-lohkon sisällä syntynyt poikkeus saapuu `catch`-lohkoon toisen poikkeuksen sisällä (katso [Koontiprosessi](build-pipeline.md#debug-and-release-builds)). Hae siksi alkuperäinen poikkeus metodilla `e.GetBaseException()`, jolloin tulos on sama kummassakin buildissa.
+
+```csharp
+using System;
+using UnityEngine;
+using WasmScripting;
+
+public partial class SafeCall : WasmBehaviour
+{
+    public Transform target;
+
+    void Start()
+    {
+        try
+        {
+            target.position += Vector3.up;
+        }
+        catch (Exception e)
+        {
+            // The same exception in Debug and Release builds.
+            Exception cause = e.GetBaseException();
+            Debug.LogWarning("[SafeCall] could not move " + target.name + ": " + cause.Message);
+        }
+    }
+}
+```
+
+Jos moduuli on tarkoitus pysäyttää tahallaan, kutsu metodia `CVR.CVRUtils.CrashVM()`. Peli kirjaa lokiin viestin `Purposely crashing the WasmVM.` eikä enää lähetä tapahtumia kyseiselle sisällölle. Luokka on olemassa vain moduulissa, joten sijoita kutsu määrittelyn `#if CVR_SCRIPTING_ENVIRONMENT` sisään Unity-editoria varten.
+
+## Reflektio pois käytöstä
+
+CCK poistaa moduulin koonnissa reflektiometatiedot, jotta moduuli pysyy pienenä. Ajonaikaisesti tyyppejä tai jäseniä nimen perusteella etsivä koodi, kuten `Type.GetType`, `GetMethod` tai `Activator.CreateInstance`, ei toimi. Käytä sen sijaan `switch`-lausetta tai delegaattien taulukkoa tai ota projektikuvaajasta käyttöön Enable Reflection ja hyväksy huomattavasti suurempi moduulikoko (katso [Koontiprosessi](build-pipeline.md#project-descriptor)).
+
+## Aiheesta lisää
+
+Sivulla [Skriptin elinkaari](runtime-lifecycle.md) käsitellään skriptin eri osien suoritusajankohtia, sivulla [Skriptin pääsy objekteihin](permissions.md) omistajuussääntöä, sivulla [Tapahtumat](events.md) kaikkia vastaanotettavia tapahtumia ja sivulla [Rajoitukset](limits.md) ajan, tallennuksen ja verkkoliikenteen raja-arvoja.

@@ -1,11 +1,11 @@
 ---
 title: "CVR Portal Marker"
-description: "Määrittää pysyvän portaalin, joka avautuu maailman latautuessa GUID-tunnisteella valittuun kohdemaailmaan."
+description: "Avaa maailman latautuessa pysyvän portaalin toiseen maailmaan, joka valitaan GUID-tunnisteella."
 source: "ABI.CCK.Components.CVRPortalMarker (Assembly-CSharp.dll)"
-sourceHash: "09df69ef6297"
+sourceHash: "ce3aa9dc5081"
 ---
 
-Lisää maailmaan CVR Portal Marker -komponentti ja määritä sille toisen maailman GUID-tunniste. Kun merkin sisältävä maailma latautuu, peli avaa merkin kohdalle pysyvän portaalin valittuun kohteeseen.
+Lisää maailmaan CVR Portal Marker -komponentti ja anna sille toisen maailman GUID-tunniste. Kun pelaaja lataa maailman, merkin kohdalle ilmestyy pysyvä portaali valittuun maailmaan. Käytä komponenttia keskusmaailmoissa tai omien maailmojen yhdistämiseen.
 
 <Badge text="Sallittu maailmoissa" variant="success" />
 
@@ -13,14 +13,24 @@ Lisää maailmaan CVR Portal Marker -komponentti ja määritä sille toisen maai
 
 | Nimi | Tyyppi | Kuvaus |
 |---|---|---|
-| `worldGUID` | `string` | Kohdemaailman GUID-tunniste. Löydät sen maailman [CVR Asset Info](cvr-asset-info) -komponentista. |
+| `worldGUID` | `string` | Kohdemaailman GUID-tunniste. Tunniste löytyy maailman [CVR Asset Info](cvr-asset-info) -komponentista. |
 
-## Toiminta [#behaviour]
+Sijoittelun helpottamiseksi editori piirtää merkin tyveen magentanvärisen rautalankakuution ja metrin sen yläpuolelle rautalankapallon. Molemmat skaalautuvat Transform-komponentin mukaan. Portaali noudattaa merkin sijaintia ja kiertoa sekä liikkuu sen mukana.
 
-Peli luo portaalin `Start`-metodissa kutsumalla metodia `CVRPortalManager.CreateWorldPortal`, jolle se antaa merkin Transform-komponentin ja kentän `worldGUID` arvon. Peli käyttää portaalin oletustyyppiä ja -versiota ja antaa portaalille merkin sijainnin ja kierron.
+## Portaalin näkyvyys ja käyttö [#what-players-see]
 
-Merkin sijoittelua varten editori näyttää magentanvärisen rautalankakuution merkin tyvessä ja rautalankapallon metrin sen yläpuolella. Molempien koko määräytyy Transform-komponentin skaalan mukaan.
+Jokaisen pelaajan peliasiakas luo portaalin merkin käynnistyessä, joten portaali toimii muista instanssin pelaajista riippumatta eikä vanhene koskaan. Portaali näkyy ja toimii myös silloin, kun [CVR World](cvr-world) -komponentin `allowPortals` on poissa käytöstä, sillä tämä asetus estää vain pelaajia luomasta omia portaaleja.
+
+Portaali lataa kohdemaailman tiedot ja näyttää sen panoraamakuvan. Yli 20 metrin päässä olevia portaaleja ei näytetä, ja kerrallaan näkyvät enintään viisi lähintä portaalia, myös pelaajien luomat portaalit mukaan lukien. Jos pelaaja seisoo noin metrin säteellä merkistä portaalin ilmestyessä ensimmäistä kertaa, HUD-näytössä lukee "You are standing on an unactivated portal" ja "Walk away to make it visible". Sijoita merkki siksi riittävän kauas aloituspisteistä.
+
+| Pelaajan toiminta | Tulos |
+|---|---|
+| Lähesty portaalia ja käänny sitä kohti (noin 1,5 metrin säteellä) | HUD-näytössä lukee työpöytätilassa "Press J to enter the *world name* portal" ja VR:ssä "Press Trigger to enter ...". |
+| Paina J-näppäintä tai VR:ssä liipaisinta | Peli luo kohdemaailmaan uuden instanssin pelaajan koti-instanssille valitsemalla yksityisyysasetuksella ja alueella ja siirtää pelaajan sinne. Jokainen portaalin kautta kulkeva pelaaja saa oman uuden instanssin, joten pelaajat päätyvät eri instansseihin. Jos koti-instanssin yksityisyysasetuksena on offline-tila, mitään ei tapahdu. |
+| Napsauta portaalia valikon ollessa auki tai työpöytätilan osoittimen ollessa vapautettuna enintään 5 metrin etäisyydeltä | Maailman tietosivu avautuu. |
+
+Jos portaali ei näytä mitään, etsi pelaajan lokista riviä `[Portal] Failed to fetch portal details for <guid>`. GUID-tunniste on virheellinen tai peli ei saanut noudettua maailman tietoja.
 
 ## Aiheesta lisää [#related]
 
-Komponentin toteuttaa `ABI.CCK.Components.CVRPortalMarker` kokoonpanossa `Assembly-CSharp.dll`. Maailmoihin liittyvät myös [CVR Asset Info](cvr-asset-info) ja [CVR World](cvr-world) sekä avatarien esittelypisteille tarkoitettu vanhempi merkki [CVR Avatar Pickup Marker](cvr-avatar-pickup-marker).
+Katso myös [CVR Asset Info](cvr-asset-info), [CVR World](cvr-world) ja [CVR Avatar Pickup Marker](cvr-avatar-pickup-marker), vanhempi avatarien esittelypisteille tarkoitettu merkki.

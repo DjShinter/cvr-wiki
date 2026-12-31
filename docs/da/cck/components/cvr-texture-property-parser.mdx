@@ -1,69 +1,67 @@
 ---
 title: "CVR Texture Property Parser"
-description: "Omsætter en farvekanal fra en pixel i en rendertekstur til en værdi, som den skriver til en egenskab på en anden komponent."
+description: "Læser en farvekanal i én pixel fra en rendertekstur og skriver den omregnede værdi til en egenskab på en anden komponent."
 source: "ABI.CCK.Components.CVRTexturePropertyParser (Assembly-CSharp.dll)"
-sourceHash: "b05cec57e3b2"
+sourceHash: "a9e3ad51f979"
 ---
 
-CVR Texture Property Parser bruger en rendertekstur til at styre værdier på andre komponenter. For hver opgave på listen læser komponenten én farvekanal i én pixel og omregner værdien fra `0`-`1` til det angivne interval. Opgaven skriver resultatet til ét mål, som kan være et offentligt felt eller en offentlig egenskab på en vilkårlig komponent.
+Med CVR Texture Property Parser kan en rendertekstur styre værdier på almindelige komponenter. Den læser én farvekanal i en pixel, omregner værdien fra intervallet `0`-`1` til et angivet interval og skriver resultatet til et offentligt felt eller en offentlig egenskab på en vilkårlig komponent. Hver opgave på listen omfatter én pixel og ét mål. Brug komponenten til at overføre værdier, som en shader eller et kamera beregner, tilbage til dit indhold, f.eks. en måling af lysstyrken, der styrer intensiteten af et lys.
 
 <Badge text="Tilladt på avatarer og props samt i verdener" variant="success" />
 
-I menuen Add Component ligger komponenten under ChilloutVR/Texture Property Parser. På avatarer og props hører komponenten til kategorien `Cameras`, så indholdsfilteret hos den spiller, der ser avataren eller proppen, kan fjerne komponenten sammen med kameraerne.
+I menuen Add Component finder du komponenten under ChilloutVR/Texture Property Parser. På avatarer og props hører den til kategorien `Cameras`, så indholdsfilteret hos andre spillere, der ser avataren eller proppen, kan fjerne den sammen med kameraerne.
 
 ## Felter [#fields]
 
-| Navn | Type | Standardværdi | Beskrivelse |
+| Navn | Type | Standard | Beskrivelse |
 |---|---|---|---|
-| `textureType` | `TextureType` | `LocalTexture` | `LocalTexture` (`0`) læser fra `texture`, mens `GlobalTexture` (`1`) læser fra den globale tekstur med navnet `globalTextureName`. |
-| `texture` | `RenderTexture` | | Tekstur, som komponenten læser fra i tilstanden `LocalTexture`. |
-| `globalTextureName` | `string` | tom | Navnet skal pege på en global rendertekstur, f.eks. en tekstur angivet af [CVR Global Shader Updater](cvr-global-shader-updater). |
-| `tasks` | `List<CVRTexturePropertyParserTask>` | tom | Opgaver, der angiver, hvor komponenten skal læse og skrive hver værdi. |
+| `textureType` | `TextureType` | `LocalTexture` | `LocalTexture` (`0`) læser fra `texture`, og `GlobalTexture` (`1`) læser fra den globale tekstur med navnet `globalTextureName`. |
+| `texture` | `RenderTexture` | | Tekstur, der læses med `LocalTexture`. |
+| `globalTextureName` | `string` | tom | Navnet på en global tekstur, f.eks. en, som [CVR Global Shader Updater](cvr-global-shader-updater) har angivet. Navnet skal pege på en rendertekstur. |
+| `tasks` | `List<CVRTexturePropertyParserTask>` | tom | Opgaver, der angiver, hvilke værdier der skal læses og skrives. |
 
 ### Opgavefelter [#task-fields]
 
-| Navn | Type | Standardværdi | Beskrivelse |
+| Navn | Type | Standard | Beskrivelse |
 |---|---|---|---|
-| `x`, `y` | `int` | `0` | Pixelkoordinater med `(0, 0)` nederst til venstre. |
+| `x`, `y` | `int` | `0` | Pixelkoordinater. `(0, 0)` er den nederste venstre pixel. |
 | `channel` | `Channel` | `r` | `r`, `g`, `b` eller `a`. |
-| `minValue` | `float` | `0` | Resultat, når kanalværdien er `0`. |
-| `maxValue` | `float` | `1` | Resultat, når kanalværdien er `1`. |
-| `target` | `GameObject` | | Det GameObject, der indeholder den komponent, opgaven skriver til. |
-| `component` | `Component` | | Den komponent, opgaven skriver til. Vælg den blandt alle komponenterne på `target` i Inspector. |
-| `propertyName` | `string` | tom | Offentligt felt eller skrivbar offentlig egenskab, som modtager værdien. |
-| `typeIndex` | `int` | `0` | Egenskabens type, som spillet bestemmer ved `Start`. |
-| `targetIndex` | `int` | `0` | Den koordinat i vektoren eller den farvekanal, som opgaven skriver til. |
+| `minValue` | `float` | `0` | Værdi, der skrives, når kanalværdien er `0`. |
+| `maxValue` | `float` | `1` | Værdi, der skrives, når kanalværdien er `1`. |
+| `target` | `GameObject` | | GameObject med målkomponenten. |
+| `component` | `Component` | | Komponent, der skrives til. Inspector viser alle komponenter på `target`. |
+| `propertyName` | `string` | tom | Offentligt felt eller skrivbar offentlig egenskab, der modtager værdien. |
+| `typeIndex` | `int` | `0` | Egenskabens type, som spillet registrerer ved komponentens opstart. |
+| `targetIndex` | `int` | `0` | Den del af en vektor eller farve, som værdien skrives til. |
 
 ## Understøttede egenskabstyper [#supported-property-types]
 
-Inden komponenten skriver resultatet, begrænser den kanalværdien til intervallet fra `0` til `1` og omregner den til en værdi mellem `minValue` og `maxValue`. Omregningen accepterer begge rækkefølger af intervallets endepunkter, så du kan vende skalaen ved at sætte `minValue` højere end `maxValue`.
+Før komponenten skriver værdien, omregner den kanalværdien til intervallet mellem `minValue` og `maxValue`. Omregningen begrænser ikke resultatet til intervallet, så du kan sætte `minValue` højere end `maxValue`, hvis du vil vende skalaen om.
 
 | Type | `targetIndex` | Resultat |
 |---|---|---|
-| `float` | | Skriver den omregnede værdi. |
-| `int` | | Konverterer værdien til `int`, før den skrives. |
-| `bool` | | Skriver `true`, hvis værdien er mindst `0.5`. |
-| `Vector2` | `0` til `1` | Opdaterer X eller Y og lader den anden koordinat beholde sin værdi. |
-| `Vector3` | `0` til `2` | Opdaterer X, Y eller Z. |
-| `Vector4` | `0` til `3` | Opdaterer X, Y, Z eller W. |
-| `Color` | `0` til `3` | Opdaterer kanalen R, G, B eller A. |
+| `float` | | Skriver værdien. |
+| `int` | | Skriver værdien konverteret til `int`. |
+| `bool` | | `true`, når værdien er mindst `0.5`. |
+| `Vector2` | `0` til `1` | Skriver til X eller Y. Øvrige koordinater beholder deres værdi. |
+| `Vector3` | `0` til `2` | Skriver til X, Y eller Z. |
+| `Vector4` | `0` til `3` | Skriver til X, Y, Z eller W. |
+| `Color` | `0` til `3` | Skriver til R, G, B eller A. |
 
 :::tip[Animator-parametre]
-Lad en opgave skrive til en parameter i [CVR Animator Driver](cvr-animator-driver), hvis en rendertekstur skal styre en Animator-parameter.
+Hvis en rendertekstur skal styre Animator-parametre, så lad en opgave skrive til en parameter på [CVR Animator Driver](cvr-animator-driver).
 :::
 
-## Opslag og aflæsning [#behaviour]
+## Læsning og skrivning [#reading-and-writing]
 
-Ved `Start` slår hver opgave `propertyName` op på sin komponent ved først at søge blandt offentlige instansfelter og derefter blandt skrivbare offentlige egenskaber. Opgaven udfører intet, hvis komponenten mangler, eller hvis målet eller komponenten hører til en prefab, der endnu ikke er instansieret.
+Når komponenten starter, slår hver opgave `propertyName` op på sin målkomponent ved først at søge blandt offentlige felter og derefter blandt skrivbare offentlige egenskaber. Opgaven udfører intet, hvis den ikke finder nogen af delene. Det samme gælder, hvis målkomponenten mangler, eller hvis `target` eller `component` henviser til et prefabasset frem for et objekt i dit indhold. Målet skal være i samme avatar, prop eller verden. Ved indlæsning rydder spillet en `target`- eller `component`-reference, der peger uden for indholdet.
 
-Spillets teksturlæser henter teksturerne asynkront fra GPU'en (`AsyncGPUReadback`). Instanser af komponenten, der bruger samme tekstur, deler én aflæsning. Værdierne kommer derfor frem et eller flere billeder efter, at teksturen er ændret. Hvis systemet ikke understøtter asynkron aflæsning, kopierer teksturlæseren teksturen synkront med `ReadPixels`.
+Så længe komponenten er aktiv og slået til, skriver hver opgave til sin egenskab for hvert billede. Undgå derfor at styre samme egenskab andre steder fra. Spillet henter pixlerne asynkront fra GPU'en. Det betyder, at værdien kommer frem et eller flere billeder efter, at teksturen ændres, og komponenter, der læser samme tekstur, deler én aflæsning. Spillet læser pixlerne med 8 bit pr. kanal. Uanset teksturens format kan kanalen og dermed resultatet derfor antage én af 256 værdier mellem `0` og `1`.
 
-I tilstanden `GlobalTexture` finder teksturlæseren den globale tekstur på ny, hver gang teksturen skiftes ud. Brug `SwapTexture(RenderTexture)` til at skifte tekstur under kørsel.
+Indtil de første pixler kommer frem, og hver gang teksturen mangler, eller `x` og `y` ligger uden for teksturen, læser opgaven en uigennemsigtig sort pixel. Kanalerne `r`, `g` og `b` giver da `minValue`, og kanalen `a` giver `maxValue`.
+
+Hvis `texture` ændres til en anden rendertekstur under kørsel, læser opgaverne sort. Brug i stedet tilstanden `GlobalTexture` til at skifte tekstur. Når en anden rendertekstur angives under det globale navn, læser komponenten den nye tekstur.
 
 ## Relaterede sider [#related]
 
 Komponenten bruges typisk sammen med [CVR Global Shader Updater](cvr-global-shader-updater) eller [CVR Animator Driver](cvr-animator-driver). Se også [CVR Global Material Property Updater](cvr-global-material-property-updater).
-
-## Kilde [#source]
-
-Implementeringen ligger i `ABI.CCK.Components.CVRTexturePropertyParser`, `ABI.CCK.Components.CVRTexturePropertyParserTask` og `ABI_RC.Core.InteractionSystem.CVRTexturePropertyParserManager` i `Assembly-CSharp.dll`.

@@ -1,67 +1,63 @@
 ---
 title: "CVR Material Data Provider"
-description: "Alimente à chaque image des propriétés de matériau ou des emplacements UAV avec des matrices de transformation, des tampons de maillage, des tampons de sommets déformés ou des textures de rendu."
+description: "Transmet à chaque image des matrices de transformation, des tampons de maillage, des tampons de sommets déformés ou des textures de rendu à des propriétés de matériau ou à des emplacements UAV."
 tags: [cck, components, rendering, shaders]
 source: "ABI.CCK.Components.CVRMaterialDataProvider (Assembly-CSharp.dll)"
-sourceHash: "f052645b63ef"
+sourceHash: "7909e8ee2708"
 ---
 
-Le composant `CVRMaterialDataProvider` transmet à un shader des données auxquelles celui-ci n’a normalement pas accès, comme des matrices de transformation, des tampons bruts de sommets ou d’indices, ou une texture de rendu. Les données passent par une propriété de matériau ou par un emplacement d’écriture à accès aléatoire (UAV). Ajoutez ce composant à la liste d’un [CVR Render Controller](cvr-render-controller) pour que ce dernier l’exécute à chaque image.
+Le composant `CVRMaterialDataProvider` donne à un shader accès à des données normalement inaccessibles, comme des matrices de transformation, des tampons bruts de sommets ou d’indices, ou une texture de rendu. Il les transmet par une propriété de matériau ou un emplacement d’écriture à accès aléatoire (UAV). Pour le faire fonctionner, ajoutez-le à la liste d’un [CVR Render Controller](cvr-render-controller), qui l’exécute à chaque image.
 
 <Badge text="Autorisé pour les avatars et les props" variant="success" />
 
 ## Champs [#fields]
 
 | Nom | Type | Valeur par défaut | Description |
-|----------------------|------------------------|----------------|-----------------------------------------------------------------------------------|
-| `dataMode` | `DataMode` | `TransformWorldToLocal` | Le champ Data Source Type de l’Inspector (inspecteur) détermine les données à fournir. |
-| `dataType` | `DataType` | `ReadOnly` | Liaison au matériau en lecture seule ou liaison UAV en lecture et écriture. Dans l’Inspector, utilisez le champ Type of Access. |
-| `uavSlot` | `UAVslot` | `U2` | Registre UAV utilisé lorsque `dataType` vaut `ReadWrite`. Dans l’Inspector, utilisez le champ UAV Register. |
+| --- | --- | --- | --- |
+| `dataMode` | `DataMode` | `TransformWorldToLocal` | Données à fournir. Libellé dans l’Inspector : Data Source Type. |
+| `dataType` | `DataType` | `ReadOnly` | Liaison au matériau en lecture seule ou liaison UAV en lecture et écriture. Libellé dans l’Inspector : Type of Access. |
+| `uavSlot` | `UAVslot` | `U2` | Registre UAV utilisé lorsque `dataType` vaut `ReadWrite`. Libellé dans l’Inspector : UAV Register. |
 | `shaderPropertyName` | `string` | `_ShaderData` | Propriété de matériau qui reçoit les données. |
-| `materials` | `Material[]` | vide | Matériaux à renseigner. Les entrées nulles sont ignorées. |
-| `transforms` | `Transform[]` | vide | Transform utilisés dans les modes qui fournissent des matrices. |
+| `materials` | `Material[]` | vide | Matériaux auxquels transmettre les données. Les entrées nulles sont retirées. |
+| `transforms` | `Transform[]` | vide | Composants Transform utilisés par les modes matriciels. |
 | `Renderer` | `Renderer` | aucun | Source du maillage pour les modes à tampon de maillage (`MeshRenderer` avec un `MeshFilter`, ou `SkinnedMeshRenderer`). |
-| `smr` | `SkinnedMeshRenderer` | aucun | Source pour les modes à tampon de sommets déformés. |
+| `smr` | `SkinnedMeshRenderer` | aucun | Source des modes à tampon de sommets déformés. |
 | `rt` | `RenderTexture` | aucune | Source pour `RenderTextureData`. |
 | `BufferSize`, `StrideSize` | `int` | `0` | Informations de débogage uniquement. |
 
-Les champs `dataMode`, `dataType` et `uavSlot` sont marqués comme non animables.
+Les champs `dataMode`, `dataType` et `uavSlot` ne peuvent pas être animés.
 
 ### DataMode [#datamode]
 
 | Valeur | Entier | Données fournies |
-|-------------------------------------------|-----|-----------------------------------------------------------------------------|
-| `TransformWorldToLocal` | 0 | `worldToLocalMatrix` de chaque Transform, dans un tableau de matrices. |
-| `TransformLocalToWorld` | 1 | `localToWorldMatrix` de chaque Transform, dans un tableau de matrices. |
+| --- | --- | --- |
+| `TransformWorldToLocal` | 0 | `worldToLocalMatrix` de chaque Transform, sous forme de tableau de matrices. |
+| `TransformLocalToWorld` | 1 | `localToWorldMatrix` de chaque Transform, sous forme de tableau de matrices. |
 | `MeshVertexBuffer` | 2 | Premier tampon de sommets du maillage, sous forme de tampon brut. |
 | `MeshIndexBuffer` | 3 | Tampon d’indices du maillage, sous forme de tampon brut. |
-| `SkinnedMeshRendererVertexBuffer` | 4 | Tampon de sommets déformés de `smr`, mis à jour à chaque image. |
-| `SkinnedMeshRendererPreviousVertexBuffer` | 5 | Tampon de sommets déformés de `smr` à l’image précédente. |
-| `RenderTextureData` | 6 | `rt` comme texture (en lecture seule) ou comme cible d’écriture à accès aléatoire (en lecture et écriture). |
+| `SkinnedMeshRendererVertexBuffer` | 4 | Tampon de sommets déformés de `smr`, actualisé à chaque image. |
+| `SkinnedMeshRendererPreviousVertexBuffer` | 5 | Tampon de sommets déformés de `smr` de l’image précédente. |
+| `RenderTextureData` | 6 | `rt` sous forme de texture (lecture seule) ou de cible d’écriture à accès aléatoire (lecture et écriture). |
 | `LastFrameTransformWorldToLocal` | 7 | Comme le mode 0, avec les matrices de l’image précédente. |
 | `LastFrameTransformLocalToWorld` | 8 | Comme le mode 1, avec les matrices de l’image précédente. |
 
 ### DataType [#datatype]
 
 | Valeur | Effet |
-|-------------|---------------------------------------------------------------------------------------|
+| --- | --- |
 | `ReadOnly` | Lie le tampon ou la texture à `shaderPropertyName` sur chaque matériau. |
 | `ReadWrite` | Lie le tampon ou la texture comme cible d’écriture à accès aléatoire sur `uavSlot` (`U2` à `U7`). |
 
-Les modes matriciels et le mode `SkinnedMeshRendererPreviousVertexBuffer` écrivent toujours dans la propriété de matériau, quelle que soit la valeur de `dataType`.
+Les modes matriciels et le mode `SkinnedMeshRendererPreviousVertexBuffer` ignorent `dataType` et écrivent systématiquement dans la propriété de matériau.
 
 ## Comportement [#behaviour]
 
-En jeu, le composant n’a pas de boucle de mise à jour propre et dépend, pour son initialisation et son exécution, d’un `CVRRenderController` qui le référence dans sa liste. À l’initialisation, le composant vérifie que la source exigée par le mode sélectionné est disponible. Si le renderer ou le maillage manque, ou si le champ requis, `smr` ou `rt`, est vide, le jeu retire le composant.
+Le composant fonctionne uniquement s’il figure dans la liste d’un [CVR Render Controller](cvr-render-controller). À l’initialisation par le contrôleur, tout composant dont la source nécessaire au mode choisi est absente (renderer ou maillage manquant, `smr` ou `rt` non renseigné) est retiré. Dans les mondes, le composant est retiré au chargement. Il en va de même sur les copies d’un avatar ou d’un prop visibles par un joueur dont le filtre de contenu bloque les caméras.
 
-Les modes qui fournissent des tampons de maillage ou de sommets déformés activent l’indicateur de tampon brut sur le maillage ou le renderer concerné pour que le tampon puisse être lié. Pour éviter de modifier une ressource de maillage partagée, ajoutez le renderer à la liste `renderersToInstantiate` du contrôleur. Si l’écriture à accès aléatoire est désactivée sur la texture, le mode `RenderTextureData` l’active sur `rt`, ce qui recrée la texture.
+Les modes de tampon de maillage et de sommets déformés activent l’accès au tampon brut sur le maillage ou le renderer pour permettre sa liaison. Pour éviter de modifier un maillage partagé, ajoutez le renderer à `renderersToInstantiate` dans le contrôleur. Le mode `RenderTextureData` active l’écriture à accès aléatoire sur `rt` si elle était désactivée, ce qui recrée la texture.
 
-Lorsque le joueur local porte l’avatar, les modes qui fournissent des sommets déformés activent `updateWhenOffscreen` sur `smr` pour que le tampon reste à jour même si le maillage est hors champ. Le mode qui fournit les sommets déformés de l’image précédente copie à chaque image le tampon de sommets dans l’un de deux tampons utilisés en alternance.
+Sur l’avatar porté par le joueur local, les modes de sommets déformés activent Update When Offscreen sur `smr`, afin que le tampon continue d’être mis à jour même lorsque le maillage est hors champ. Pour les avatars et les props, chaque copie chargée dispose de ses propres instances des matériaux de la liste et de `rt`. Deux joueurs portant le même avatar ne risquent donc pas d’écraser leurs données respectives.
 
 ## Composants associés [#related]
 
-Consultez également les pages [CVR Render Controller](cvr-render-controller), [CVR Blitter](cvr-blitter) et [CVR Material Driver](cvr-material-driver).
-
-## Source [#source]
-
-Le type `ABI.CCK.Components.CVRMaterialDataProvider` se trouve dans `Assembly-CSharp.dll`. La classe `ABI.CCK.Components.CCK_CVRMaterialDataProviderEditor`, qui définit son Inspector, se trouve dans `Assembly-CSharp-Editor.dll`.
+Consultez aussi [CVR Render Controller](cvr-render-controller), [CVR Blitter](cvr-blitter) et [CVR Material Driver](cvr-material-driver).

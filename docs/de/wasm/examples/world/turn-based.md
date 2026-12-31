@@ -1,20 +1,20 @@
 ---
 title: Rundenbasiertes Spiel
-description: Tic-Tac-Toe für zwei Spieler in einer Welt, bei dem der Spieler mit der kleinsten Netzwerk-ID jeden Zug prüft und den Spielfeldzustand an alle sendet.
+description: Tic-Tac-Toe für zwei Spieler in einer Welt, bei dem der Spieler mit der kleinsten Netzwerk-ID jeden Zug prüft und das Spielfeld an alle sendet.
 tags: [wasm, examples, world, game, turn-based, networking]
 source: docs/examples/world/TurnBasedGame.cs
-sourceHash: "40b644388889"
+sourceHash: "3803cce71134"
 ---
 
-Bei diesem Tic-Tac-Toe auf einem 3 × 3-Raster übernehmen die beiden Spieler mit den kleinsten Netzwerk-IDs die Rollen X und O. Der Spieler mit der kleinsten Netzwerk-ID prüft jeden Zug. Diese Aufgabe liegt bei X, solange X in der Instanz ist. Beim Klick auf ein Feld geht `MSG_MOVE` an den zuständigen Client, der zulässige Züge ausführt und den aktualisierten Spielfeldzustand an alle sendet. Das kompakte Beispiel zeigt ein vollständiges rundenbasiertes Spiel mit einem einzigen zuständigen Spieler. Alle verwendeten API-Aufrufe sind auch für Props verfügbar, während das gemeinsam genutzte Spielfeld zur Welt gehört.
+Bei diesem Tic-Tac-Toe auf einem 3 × 3-Raster erhalten die beiden Spieler mit den niedrigsten Netzwerk-IDs die Spielzeichen X und O. Für die Prüfung aller Züge ist der Spieler mit der niedrigsten Netzwerk-ID zuständig, also X, solange dieser Spieler in der Instanz ist. Bei einem Klick auf ein Feld sendet der Client eine Nachricht `MSG_MOVE` an den zuständigen Client, der den Zug ausführt, sofern er zulässig ist, und den neuen Zustand an alle sendet. Das kompakte Beispiel bildet ein vollständiges rundenbasiertes Spiel mit einem einzigen zuständigen Spieler ab. Es ist für Welten konzipiert. Die verwendeten API-Aufrufe sind zwar auch in Props verfügbar, ein gemeinsames Spielfeld gehört jedoch in die Welt.
 
-## Szeneneinrichtung [#scene-setup]
+## Aufbau der Szene
 
-In der Welt wird ein Canvas mit einem 3 × 3-Raster aus Schaltflächen angelegt. Das Ereignis `onClick` jeder Schaltfläche ruft die Methode `OnCellClicked(int)` der Komponente `TurnBasedGame` mit einer fest eingetragenen Ganzzahl als Argument auf. Die Werte reichen von `0` für das Feld oben links bis `8` für das Feld unten rechts. Beim Build wird der Aufruf an `TriggerScriptEventInt` umgeleitet.
+In der Welt wird ein Canvas mit einem Raster aus 3 × 3 Schaltflächen angelegt. Über On Click () ruft jede Schaltfläche die Methode `OnCellClicked(int)` der Komponente `TurnBasedGame` auf. Als statisches Argument wird im jeweiligen Eintrag eine Ganzzahl von `0` für das Feld oben links bis `8` für das Feld unten rechts eingetragen.
 
-Jedes Feld erhält ein untergeordnetes GameObject mit `TextMeshProUGUI`. Die Anzeigen werden in der Reihenfolge von 0 bis 8 dem Array `cellLabels[]` zugewiesen. Die zusätzliche TMP-Anzeige `statusLabel` zeigt an, welcher Spieler am Zug ist oder gewonnen hat. Die Schaltfläche „Reset“ wird mit `OnResetClicked` verknüpft. Beide Zielmethoden sind `public` und tragen das Attribut `[ExternallyVisible]`.
+Jedes Feld erhält ein untergeordnetes GameObject mit `TextMeshProUGUI`. Die Komponente `TurnBasedGame` wird einem GameObject in der Welt zugewiesen und ihr Array `Cell Labels` in der Reihenfolge 0 bis 8 befüllt. Hinzu kommen eine TMP-Anzeige `statusLabel` für Meldungen zum aktuellen Zug und zum Gewinner sowie eine Schaltfläche Reset, die mit `OnResetClicked` verknüpft wird. Beide Zielmethoden sind `public` und mit `[ExternallyVisible]` gekennzeichnet.
 
-## Nachrichtenprotokoll [#message-protocol]
+## Nachrichtenprotokoll
 
 ```text
 MSG_MOVE  = 1   [1 byte tag][4 bytes cellIdx]
@@ -22,9 +22,9 @@ MSG_STATE = 2   [1 byte tag][9 bytes board][1 byte currentTurn][1 byte winner]
 MSG_RESET = 3   [1 byte tag]
 ```
 
-Alle Nachrichten werden mit `SendType.Reliable` übertragen. Züge und Anfragen zum Zurücksetzen von anderen Spielern gehen ausschließlich an den zuständigen Spieler (`new short[] { owner.GetNetworkId() }`, wobei `owner` aus `GetAuthority()` stammt), während der zuständige Client seine Snapshots an alle sendet (`playerIds: null`). Jede Nachricht wird mit einem `BufferWriter` erstellt und mit einem `BufferReader` eingelesen.
+Alle Nachrichten werden mit `SendType.Reliable` übertragen. Zug- und Rücksetzanfragen anderer Spieler gehen ausschließlich an den zuständigen Spieler (`new short[] { owner.GetNetworkId() }`, wobei `owner` der Rückgabewert von `GetAuthority()` ist). Der zuständige Client sendet seine Snapshots dagegen an alle (`playerIds: null`). Zum Erstellen der Nachrichten dient ein `BufferWriter`, zum Einlesen ein `BufferReader`.
 
-## Verarbeitung der Züge [#the-authority-loop]
+## Verarbeitung der Züge
 
 ```mermaid
 sequenceDiagram
@@ -37,35 +37,46 @@ sequenceDiagram
   Note over O: The authority's own click is applied directly, then MSG_STATE goes out
 ```
 
-Nur beim zuständigen Spieler ändert sich das lokale Spielfeld unmittelbar durch einen Klick. Die übrigen Clients übernehmen den neuen Zustand erst mit der eingehenden Nachricht `MSG_STATE` des zuständigen Clients. Dadurch bleibt der Spielzustand auch dann konsistent, wenn die Anzeige eines anderen Spielers noch den Stand des vorherigen Frames zeigt.
+Ein Klick verändert das lokale Spielfeld nur auf dem zuständigen Client. Bei den übrigen Clients ändert sich das Spielfeld erst durch eine eingehende Nachricht `MSG_STATE` des zuständigen Clients. So bleibt der Spielzustand konsistent, selbst wenn die Anzeige eines anderen Spielers um einen Frame zurückliegt.
 
-## Hinweise zur Umsetzung [#design-notes]
+## Hinweise zur Umsetzung
 
-Nur der zuständige Client darf den gemeinsamen Zustand ändern. Zur Ermittlung der Zuständigkeit eignet sich `Networking.GetInstanceOwner()` im aktuellen Spiel-Build nicht, da die Methode als Platzhalter keinen tatsächlichen Spieler zurückgibt. Stattdessen ruft jeder Client `GetAuthority()` auf, um aus `Player.GetAllPlayers()` den Spieler mit der kleinsten Netzwerk-ID zu bestimmen. Da der Server die IDs vergibt und sie auf allen Clients übereinstimmen, fällt die Wahl überall auf denselben Spieler. Aufrufe der Methoden, die das Spielfeld ändern (`ApplyMove`, `ResetLocal`), erfolgen ausschließlich nach erfolgreicher Prüfung durch `IsAuthority()` oder in einem Ereignishandler für eine Nachricht, die der zuständige Client empfangen hat. In `OnCellClicked` ist die direkte Änderung von `board[]` ausschließlich für Klicks des zuständigen Spielers vorgesehen.
+Schreibzugriffe auf den gemeinsam genutzten Zustand sind dem zuständigen Client vorbehalten. `Networking.GetInstanceOwner()` eignet sich nicht zur Bestimmung dieses Spielers, da die Methode im aktuellen Spiel-Build lediglich ein Platzhalter ist und keinen tatsächlichen Spieler zurückgibt. Daher ermittelt jeder Client über `GetAuthority()` den Spieler mit der niedrigsten Netzwerk-ID aus `Player.GetAllPlayers()`. Der Server vergibt die Netzwerk-IDs, die auf sämtlichen Clients übereinstimmen. Damit bestimmen alle denselben zuständigen Spieler. Die Methoden, die das Spielfeld verändern (`ApplyMove`, `ResetLocal`), werden nur nach erfolgreicher Prüfung mit `IsAuthority()` oder in einem Nachrichtenhandler des zuständigen Clients aufgerufen. `OnCellClicked` ändert `board[]` nur dann unmittelbar, wenn der zuständige Spieler geklickt hat. Dieser direkte Zugriff muss auf die eigenen Klicks des zuständigen Spielers beschränkt bleiben.
 
-Bei jeder eingehenden Nachricht wird der Absender geprüft. Damit kein anderer Client das Spielfeld mit einer gefälschten `MSG_STATE`-Nachricht überschreiben kann, wird diese Nachricht nur dann akzeptiert, wenn ihr Absender dem Ergebnis von `GetAuthority()` entspricht. Bei `MSG_MOVE` ergibt sich das Spielzeichen (X oder O) ausschließlich aus der Spieleridentität des Absenders.
+Bei jeder eingehenden Nachricht ist der Absender zu prüfen. Damit kein anderer Client durch eine gefälschte Nachricht `MSG_STATE` das Spielfeld überschreiben kann, werden solche Nachrichten verworfen, wenn der Absender nicht dem Rückgabewert von `GetAuthority()` entspricht. Bei `MSG_MOVE` wird das Spielzeichen (X oder O) aus der Spieleridentität des Absenders ermittelt und niemals aus einer Angabe des Clients übernommen.
 
-Das Skript sendet `MSG_STATE` einmal pro zulässigem Zug. Dadurch entfällt die Übertragung in jedem Frame, sodass bei zwei Spielern und üblichem Spieltempo nur wenige Nachrichten pro Minute anfallen. Der zuständige Client sendet den aktuellen Zustand auch aus `OnPlayerJoined` an alle, damit später beitretende Spieler ihn sofort erhalten. Wenn ein Spieler die Instanz verlässt, übergibt `OnPlayerLeft` ihn an `IsAuthority(player)`. Dadurch bleibt er bei der Auswahl unberücksichtigt, auch wenn er während des Ereignisses noch in der Spielerliste steht. War der ausscheidende Spieler zuständig, übernimmt der verbleibende Spieler mit der kleinsten Netzwerk-ID und sendet den Spielfeldzustand sofort erneut an alle. Züge werden mit `SendType.Reliable` übertragen. Ginge bei `SendType.Unreliable` eine Nachricht verloren, würde der Zug des betroffenen Spielers ausfallen, was zu Frust führen kann.
+`MSG_STATE` wird einmal pro zulässigem Zug statt in jedem Frame gesendet. Bei zwei Spielern und üblichem Spieltempo fallen so nur wenige Nachrichten pro Minute an. Der zuständige Client sendet den Zustand auch in `OnPlayerJoined` an alle, damit später beitretende Spieler sofort den aktuellen Stand erhalten. Verlässt ein Spieler die Instanz, übergibt `OnPlayerLeft` diesen Spieler an `IsAuthority(player)`, damit er bei der Auswahl unberücksichtigt bleibt. Während des Ereignisses kann er nämlich noch in der Spielerliste stehen. War dieser Spieler zuständig, übernimmt der verbleibende Spieler mit der niedrigsten Netzwerk-ID und sendet den Spielfeldzustand sofort erneut an alle. Züge werden mit `SendType.Reliable` statt `SendType.Unreliable` übertragen, da bei einem Nachrichtenverlust der Zug ausbleibt und dies für den Spieler frustrierend ist.
 
-Bei gleichzeitigen Zügen zählt die Reihenfolge, in der sie beim zuständigen Client eintreffen. Eine Sortierung nach Zeitstempeln ist zu vermeiden. Trifft ein Zug verspätet ein, wird er beim Empfang anhand des aktuellen Spielfeldzustands geprüft. Da `Player.GetAllPlayers()` je nach Client eine andere Reihenfolge liefern kann, eignet sich die Listenposition nicht für die Rollenvergabe. `BindPlayers()` sortiert die Spieler nach Netzwerk-ID und wird bei `OnPlayerJoined` und `OnPlayerLeft` erneut ausgeführt.
+Gleichzeitige Züge sollten nicht nach Zeitstempeln sortiert werden. Maßgeblich ist die lokale Verarbeitungsreihenfolge des zuständigen Clients. Verspätet eingehende Züge werden beim Empfang anhand des aktuellen Spielfeldzustands geprüft. Da `Player.GetAllPlayers()` die Spieler auf jedem Client in einer anderen Reihenfolge liefert, darf die Rollenvergabe nicht von der Position in der Liste abhängen. `BindPlayers()` sortiert die Spieler stattdessen nach Netzwerk-ID und wird bei `OnPlayerJoined` und `OnPlayerLeft` erneut ausgeführt.
 
-Mit dem Attribut `[WasmSerialized]` am Spielfeld-Array lässt sich der im Inspector eingetragene Testzustand zur Laufzeit übernehmen.
+Unity zeigt private Felder mit `[WasmSerialized]` nicht im Inspector an. Das Spielfeld ist daher bei jedem Laden leer. Zum Einrichten einer Testposition im Inspector lässt sich das Feld als `[SerializeField] private byte[] board = new byte[9];` deklarieren.
 
-## Validator [#validator]
+## Funktionstest
+
+Für das Spiel sind zwei Spieler erforderlich. Dazu wird die Welt hochgeladen und dieselbe Instanz mit zwei Clients betreten (durch einen weiteren Spieler oder mit einem zweiten Konto). Build & Test lädt die Welt nur auf dem eigenen Client.
+
+1. Prüfen, ob die Statusanzeige „X's turn“ zeigt. Auf Client X ein Feld anklicken und auf beiden Clients prüfen, ob dort ein X erscheint.
+2. Den nächsten Zug auf Client O ausführen. Prüfen, ob Klicks außerhalb des eigenen Zugs oder auf bereits belegte Felder wirkungslos bleiben.
+3. Eine Reihe vervollständigen, die Gewinnmeldung prüfen und anschließend Reset betätigen.
+4. Einen weiteren Client während der Partie beitreten lassen. Prüfen, ob das Spielfeld den aktuellen Zustand anzeigt, sobald dessen Kopie der Welt bereit ist.
+
+## Validator
 
 Zur Prüfung wird `TurnBasedGame.cs` in den [Validator](../../validator.mdx) eingefügt und der Kontext **World** ausgewählt. Das Skript definiert die Spielereignisse `OnPlayerJoined` und `OnPlayerLeft`.
 
-## Erweiterungen [#extending-it]
+## Erweiterungen
 
 | Erweiterung | Ansatz |
 | --- | --- |
-| Mehr als zwei Spieler | Eine Lobby-Warteschlange mit `Queue<Player>` hält fest, welche Zuschauer nachrücken, sobald die Rolle X oder O frei wird. |
-| Revanche | Nach einem Sieg erscheint eine Schaltfläche „Erneut spielen?“, die beim Betätigen `MSG_RESET` sendet. |
-| Zuschaueransicht | Zuschauer können das Spielfeld nur ansehen. Für sie liefert `MyMarker` den Wert 0, sodass ihre Klicks keine Wirkung haben. |
-| Ausscheiden während der Partie | Verlässt X die Instanz vor Ende der Partie, rückt der nächste Spieler aus der Warteschlange nach und der neue Zustand wird an alle gesendet. |
-| Zeitlimit pro Zug | Der zuständige Client begrenzt jeden Zug auf 30 Sekunden. Wer innerhalb dieser Frist keinen Zug ausführt, verliert die Partie. |
+| Mehr als zwei Spieler | Über eine Lobby-Warteschlange mit `Queue<Player>` rücken Zuschauer in die Rolle X oder O nach, sobald ein Platz frei wird. |
+| Revanche | Nach einem Sieg erscheint eine Schaltfläche „Erneut spielen?“, die `MSG_RESET` sendet. |
+| Zuschaueransicht | Spieler ohne zugewiesene Rolle können das Spielfeld nur ansehen. `MyMarker` gibt für sie 0 zurück und ihre Klicks bleiben wirkungslos. |
+| Umgang mit Verbindungsabbrüchen | Wenn X während der Partie die Instanz verlässt, rückt der nächste Spieler aus der Warteschlange nach und der Zustand wird an alle gesendet. |
+| Zeitlimit pro Zug | Der zuständige Client setzt ein Zeitlimit von 30 Sekunden pro Zug durch. Wer innerhalb dieser Frist keinen Zug ausführt, verliert die Partie. |
 
-## Vollständiger Quellcode [#full-source]
+## Vollständiger Quellcode
+
+Der Quellcode steht auch unter [/assets/examples/world/TurnBasedGame.cs](/assets/examples/world/TurnBasedGame.cs) zum Download bereit.
 
 ```csharp
 using System;
@@ -312,6 +323,6 @@ public partial class TurnBasedGame : WasmBehaviour
 }
 ```
 
-## Verwandte Themen [#related]
+## Verwandte Themen
 
-Die Seite [Netzwerk](../../networking.md) erläutert, wie sich die Zuständigkeit anhand der kleinsten Netzwerk-ID bestimmen lässt. Die Übersicht der [Netzwerkereignisse](../../events.md#networking-events) führt `OnPlayerJoined` und `OnPlayerLeft` auf. [Beispiel 06: Vernetzter Klickzähler](../06-networked-counter.md) zeigt ein einfacheres Netzwerkbeispiel mit nur einem Wert.
+Die Seite [Netzwerk](../../networking.md) erläutert das Verfahren zur Bestimmung der Zuständigkeit anhand der niedrigsten Netzwerk-ID. Der Abschnitt [Spielerereignisse](../../events.md#player-events) führt `OnPlayerJoined` und `OnPlayerLeft` auf. [Beispiel 06: Vernetzter Klickzähler](../06-networked-counter.md) zeigt ein einfacheres Netzwerkbeispiel mit einem einzigen Wert.

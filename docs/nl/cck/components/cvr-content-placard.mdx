@@ -1,64 +1,65 @@
 ---
 title: "CVR Content Placard"
-description: "Maakt in een wereld een kaart aan die op basis van een GUID een avatar, prop, wereld, groep of gebruikersprofiel toont."
+description: "Wereldcomponent die in het spel een kaart spawnt die op basis van een GUID een avatar, prop, wereld, groep of gebruikersprofiel toont."
 tags: [cck, components, world, ui]
 source: "ABI.CCK.Components.CVRContentPlacard (Assembly-CSharp.dll)"
-sourceHash: "4b273a74650d"
+sourceHash: "822b1a152ec2"
 ---
 
-De component CVR Content Placard plaatst een interactieve kaart in een wereld. Op die kaart kunnen spelers een avatar, prop, wereld, groep of gebruikersprofiel bekijken en een bijbehorende actie uitvoeren. Voeg een `CVRContentPlacard` toe, kies het contenttype en plak de GUID. Tijdens het spelen spawnt het spel de kaart als onderliggend object van dat GameObject.
+CVR Content Placard toont in een wereld een interactieve kaart voor een avatar, prop, wereld, groep of gebruikersprofiel waarop spelers een bijbehorende actie kunnen uitvoeren. Voeg een `CVRContentPlacard` toe, kies een contenttype en plak een GUID. In het spel verschijnt de kaart als onderliggend object van dat GameObject.
 
 <Badge text="Toegestaan voor werelden" variant="success" />
 
-Sinds CCK 4.0.2 vervangt deze component de verouderde [CVR Avatar Pickup Marker](cvr-avatar-pickup-marker) en [Spawnable Pickup Marker](spawnable-pickup-marker). Voor beide markers bevat de Inspector een knop voor omzetting naar CVR Content Placard. De kaart zelf is een prefab van het spel. Het GameObject bepaalt alleen waar de kaart komt en welke content die toont. De gizmo in de scène geeft aan hoeveel ruimte de kaart inneemt met een magenta kader van 1 bij 1,5 eenheid, met het draaipunt midden onderaan.
+Sinds CCK 4.0.2 vervangt deze component de inmiddels verouderde [CVR Avatar Pickup Marker](cvr-avatar-pickup-marker) en [Spawnable Pickup Marker](spawnable-pickup-marker). In de Inspector van beide markers staat een knop voor omzetting naar een CVR Content Placard. De kaart zelf is een prefab van het spel. Het GameObject bepaalt alleen de positie en de inhoud van de kaart. In de scène geeft een gizmo met een magenta kader van 1 bij 1,5 eenheid en het draaipunt midden onderaan aan hoeveel ruimte de kaart inneemt.
 
-## Velden [#fields]
+## Velden
 
-| Naam          | Type                  | Standaard | Beschrijving |
-|---------------|-----------------------|----------|----------------------------------------------------------------------|
-| `contentType` | `PlacardContentType`  | `Avatar` | Type content waarnaar `guid` verwijst. Het veld heet Content Type in de Inspector. |
-| `guid`        | `string`              | leeg     | GUID van de content op de kaart. Bij een ongeldige GUID toont de Inspector een foutmelding. |
+| Naam | Type | Standaard | Beschrijving |
+|---|---|---|---|
+| `contentType` | `PlacardContentType` | `Avatar` | Contenttype waarnaar `guid` verwijst. Het veld heet Content Type in de Inspector. |
+| `guid` | `string` | leeg | GUID van de te tonen content. Bij een ongeldige GUID toont de Inspector een foutmelding. |
 
-### PlacardContentType [#placardcontenttype]
+### PlacardContentType
 
-| Waarde    | Betekenis            |
-|-----------|----------------------|
-| `Avatar`  | Een avatar           |
-| `Prop`    | Een prop (spawnable) |
-| `World`   | Een wereld           |
-| `Group`   | Een groep            |
+| Waarde | Betekenis |
+|---|---|
+| `Avatar` | Een avatar |
+| `Prop` | Een prop (spawnable) |
+| `World` | Een wereld |
+| `Group` | Een groep |
 | `Profile` | Een gebruikersprofiel |
 
-## Openbare methoden [#public-methods]
+## Openbare methoden
 
-UnityEvents en scripts kunnen de volgende methoden aanroepen omdat ze openbaar zijn.
+Deze methoden zijn aan te roepen vanuit Unity Events, bijvoorbeeld via een UI-knop of via Method Call van een [CVR Interactable](cvr-interactable).
 
-| Methode                                               | Beschrijving |
-|-------------------------------------------------------|---------------------------------------------------------------------------|
-| `SetAvatar(string guid)`                              | Toont de opgegeven avatar op de kaart. |
-| `SetProp(string guid)`                                | Toont de opgegeven prop op de kaart. |
-| `SetWorld(string guid)`                               | Toont de opgegeven wereld op de kaart. |
-| `SetGroup(string guid)`                               | Toont de opgegeven groep op de kaart. |
-| `SetProfile(string guid)`                             | Toont het opgegeven gebruikersprofiel op de kaart. |
-| `TrySetContent(PlacardContentType type, string guid)` | Wijzigt het contenttype en de GUID in één aanroep. Als de wijziging niet kan worden toegepast, geeft de methode `false` terug. |
-| `Clear()`                                             | Wist de GUID en leegt de kaart. |
-| `PrimaryAction()`                                     | Voert dezelfde actie uit als de hoofdknop op de kaart. |
-| `OpenDetails()`                                       | Opent de detailweergave van de content op de kaart. |
+| Methode | Beschrijving |
+|---|---|
+| `SetAvatar(string guid)` | Toont een avatar. |
+| `SetProp(string guid)` | Toont een prop. |
+| `SetWorld(string guid)` | Toont een wereld. |
+| `SetGroup(string guid)` | Toont een groep. |
+| `SetProfile(string guid)` | Toont een gebruikersprofiel. |
+| `Clear()` | Wist de GUID en maakt de kaart leeg. |
+| `PrimaryAction()` | Voert de hoofdactie van de kaart voor de lokale speler uit, alsof die de hoofdknop heeft ingedrukt en de actie heeft bevestigd. |
+| `OpenDetails()` | Opent de detailpagina van de getoonde content in het menu van de lokale speler. |
 
-## Gedrag [#behaviour]
+## Weergave voor spelers
 
-In `Start` maakt het spel een instantie van de kaartprefab als onderliggend object van het GameObject en stelt de kaart vervolgens in met `contentType` en `guid`.
+De kaart laadt de content en toont de bijbehorende afbeelding en naam, met daaronder een tekstregel ("by" gevolgd door de naam van de maker, of de voornaamwoorden of rang bij een profiel). Verder toont de kaart een afgerond label met het contenttype en een tweede label: Public, Shared of Private voor avatars, props en werelden, of de toetredingsmodus (Open, Request, Invite of Locked) en het aantal leden voor een groep. In de huidige build van het spel heeft een profielkaart geen tweede label. De voornaamwoorden, of de rang als er geen voornaamwoorden zijn opgegeven, staan alleen op de regel onder de naam. Als de content niet kan worden geladen, toont de kaart "Content unavailable" en "Failed to load".
 
-Laat voldoende tijd tussen wijzigingen, want zolang de kaart de vorige content nog ophaalt, geeft `TrySetContent` `false` terug en schrijft de methode een waarschuwing naar het logbestand. Het spel zet een geldige GUID vóór het opslaan om naar de notatie met koppeltekens en kleine letters.
+Als de speler de content mag gebruiken, heeft de kaart een hoofdknop en een knop voor de details. Anders verschijnt alleen een brede knop voor de details. Een druk op een knop opent een klein bevestigingsvenster op de kaart. Dit blijft open zolang de speler het aanwijst en sluit vanzelf zodra de pointer drie seconden buiten het venster is geweest. De hoofdknop op een avatarkaart laat de speler van avatar wisselen. Op een propkaart selecteert de knop de prop, zodat de speler deze kan plaatsen. Groepskaarten en profielkaarten hebben alleen de knop voor de details. De hoofdknop van een wereldkaart heeft in de huidige build van het spel geen effect.
 
-Blijft het GameObject ongeveer 67 seconden uitgeschakeld, dan maakt het spel de kaart leeg om de gegevens vrij te geven. Zodra het GameObject weer actief wordt, vult het spel de kaart opnieuw op basis van het opgeslagen type en de GUID.
+Bij een aanroep vanuit een Unity Event slaan `PrimaryAction()` en `OpenDetails()` de bevestiging over en hebben ze pas effect zodra de kaart is geladen. Beide methoden werken elk hoogstens eenmaal per drie seconden, gerekend over alle kaarten en markers samen. De limiet voor de detailpagina geldt ook gezamenlijk voor de Display Detail Page-acties van [CVR Interactable](cvr-interactable).
 
-In de CCK zijn dit stubs voor de editor. De methoden hebben alleen in het spel effect.
+## Gedrag
 
-## Verwante onderwerpen [#related]
+Bij het laden van de wereld plaatst het spel de kaart onder het GameObject en vult deze op basis van `contentType` en `guid`. De methoden hebben geen effect in de editor. Test de kaarten daarom in het spel.
+
+Zolang de kaart de vorige content nog aan het laden is, wordt een wijziging geweigerd en verschijnt `The Content Placard is still loading the previous content.` in het logbestand. Laat daarom voldoende tijd tussen opeenvolgende wijzigingen. Het spel zet een geldige GUID vóór het opslaan om naar de notatie met koppeltekens en kleine letters.
+
+Als het GameObject ongeveer 67 seconden uitgeschakeld blijft, maakt het spel de kaart leeg om de gegevens vrij te geven. Zodra het object weer actief wordt, vult het spel de kaart opnieuw met het opgeslagen type en de GUID.
+
+## Verwante onderwerpen
 
 Zie [CVR Avatar Pickup Marker](cvr-avatar-pickup-marker), [Spawnable Pickup Marker](spawnable-pickup-marker) en [CVR Portal Marker](cvr-portal-marker).
-
-## Bron [#source]
-
-`ABI.CCK.Components.CVRContentPlacard` in `Assembly-CSharp.dll` en `ABI.CCK.Components.CCK_CVRContentPlacardEditor` in `Assembly-CSharp-Editor.dll`.

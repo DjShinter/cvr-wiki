@@ -1,47 +1,43 @@
 ---
 title: "CVR Asset Info"
-description: "CVR Asset Info liittää avatariin, maailmaan tai propiin GUID-tunnisteen, josta taustajärjestelmä tietää, minkä tietueen lähetys päivittää."
+description: "Tunnistekomponentti, joka liittää avatareihin, maailmoihin ja propeihin GUID-tunnisteen, jonka perusteella taustajärjestelmä tunnistaa lähetyksessä päivitettävän tietueen."
 source: "ABI.CCK.Components.CVRAssetInfo (Assembly-CSharp.dll)"
-sourceHash: "eca4433a7cc7"
+sourceHash: "174d9f9cb794"
 ---
 
-CVR Asset Info tallentaa avatarin, maailman tai propin lähetyksessä käytettävän GUID-tunnisteen (`objectId`) ja koonnissa käytettyjen Unityn ja CCK:n versiot. Koska CCK lisää komponentin automaattisesti, sitä tarvitsee käsitellä vain GUID-tunnisteen liittämistä, irrottamista tai kopioimista varten.
+CVR Asset Info tallentaa avatarin, maailman tai propin lähetyksessä käytettävän GUID-tunnisteen (`objectId`) sekä Unityn ja CCK:n versiot, joilla sisältö on koottu. CCK lisää komponentin automaattisesti. Komponenttia tarvitsee käsitellä vain GUID-tunnisteen liittämistä, irrottamista tai kopioimista varten.
 
 <Badge text="Sallittu avatareissa, propeissa ja maailmoissa" variant="success" /> <Badge text="Vanhentunut" variant="caution" />
 
-Vaikka CCK merkitsee luokan vanhentuneeksi attribuutilla `[CVRComponent(ComponentStatus.Deprecated)]` ja piilottaa sen Add Component -valikosta, komponentti on yhä käytössä. `CVRAvatar`, `CVRWorld` ja `CVRSpawnable` lisäävät sen omaan GameObjectiinsa ja antavat arvon `type`-kentälle. Yhdessä GameObjectissa voi olla vain yksi CVR Asset Info -komponentti (`[DisallowMultipleComponent]`). Lähdekoodi ei nimeä sille korvaajaa.
+CCK merkitsee komponentin vanhentuneeksi ja piilottaa sen Add Component -valikosta, mutta komponentti on edelleen välttämätön. CVR Avatar, CVR World ja CVR Spawnable lisäävät sen omaan GameObjectiinsa ja määrittävät sen tyypin. Samassa GameObjectissa voi olla vain yksi tällainen komponentti.
 
-## Kentät [#fields]
+## Kentät
 
 | Nimi | Tyyppi | Kuvaus |
-|------|--------|--------|
-| `type` | `AssetType` | `Avatar` (1), `World` (2) tai `Spawnable` (3). Editorissa `Reset` ja `OnValidate` päättelevät tyypin saman GameObjectin kuvauskomponentista. |
-| `objectId` | `string` | Resurssin GUID-tunniste, jonka perusteella taustajärjestelmä valitsee lähetyksessä päivitettävän tietueen. Peli säilyttää attribuutin `FormerlySerializedAs("guid")` vanhojen resurssien yhteensopivuuden vuoksi. |
-| `unityVersion` | `string` | Piilotettu kenttä, jonka arvoksi editori asettaa `Application.unityVersion`. |
-| `cckVersion` | `string` | Piilotettu kenttä, jonka arvoksi editori asettaa CCK:n resurssitietojen version. |
-| `randomNum` | `string` | Piilotettu kenttä, jota käytetään vain CCK:ssa. |
-| `localEditorIdentifier` | `string` | Vain editorissa käytettävä paikallisesti luotu tunniste, josta koontipaneeli tunnistaa sisällön skenen latauskerrasta toiseen. |
+|------|------|-------------|
+| `type` | `AssetType` | `Avatar` (1), `World` (2) tai `Spawnable` (3). CCK määrittää tyypin samassa GameObjectissa olevan CVR Avatar-, CVR World- tai CVR Spawnable -komponentin perusteella. |
+| `objectId` | `string` | Resurssin GUID-tunniste, jonka perusteella taustajärjestelmä valitsee lähetyksessä päivitettävän tietueen. Myös vanhat resurssit, joissa tunniste on tallennettu nimellä `guid`, latautuvat edelleen. |
+| `unityVersion` | `string` | Piilotettu. Unityn versio, jolla sisältö on koottu. |
+| `cckVersion` | `string` | Piilotettu. CCK:n versio, jolla sisältö on koottu. |
+| `randomNum` | `string` | Piilotettu. Vain CCK:n käytössä. |
+| `localEditorIdentifier` | `string` | Vain editorin käytössä. Paikallisesti luotu tunniste, jonka avulla koontipaneeli tunnistaa sisällön skenen latauskerrasta toiseen. |
 
-Pelissä `GetVersion()` jäsentää kentän `cckVersion` arvon `CCKVersion`-tyyppiseksi. `GetUnityVersion()` palauttaa kentän `unityVersion` arvon, mutta jos kenttä on tyhjä, palautusarvo on `2019.4` tai `2021.3`. Lua-skriptit voivat lukea kenttien `type`, `objectId`, `unityVersion` ja `cckVersion` arvot.
+Peli käyttää tallennettua CCK:n versiota vanhan sisällön yhteensopivuuden säilyttämiseen. Esimerkiksi vanhalla CCK:lla koottujen [CVR Interactable](cvr-interactable) -komponentin Teleport Player- ja Delete Game Object -toimintojen uuteen käyttötarkoitukseen otettujen kenttien arvot nollataan. Skriptausta tukevassa buildissa Lua-skriptit voivat lukea kentät `type`, `objectId`, `unityVersion` ja `cckVersion`.
 
-## Inspector [#inspector]
+## Inspector
 
-Jos komponentilla ei ole vielä tunnistetta, kirjoita tai liitä tunniste tekstikenttään ja liitä se sitten komponenttiin. Varoitus kertoo, mitä liittämisestä seuraa, ja komponentti hyväksyy vain kelvollisen GUID-tunnisteen.
+Kun komponenttiin ei ole liitetty tunnistetta, kirjoita tai liitä tunniste tekstikenttään ja suorita liittäminen. Varoitus kertoo, mitä liittäminen tekee. Tunniste hyväksytään vain, jos se voidaan tulkita GUID-tunnisteeksi.
 
-Kun komponenttiin on liitetty tunniste, Inspector näyttää nykyisen GUID-tunnisteen sekä painikkeet **Detach** ja **Copy**. **Detach** pyytää vahvistuksen ja tyhjentää sitten kentän `objectId`, mutta jättää vanhan arvon tekstikenttään muokattavaksi. **Copy** kopioi GUID-tunnisteen leikepöydälle, mikä helpottaa saman resurssin lähettämistä uudelleen toisesta projektista.
+Liittämisen jälkeen Inspector näyttää nykyisen GUID-tunnisteen sekä Detach-painikkeen (joka pyytää vahvistuksen) ja Copy-painikkeen. Irrottaminen tyhjentää kentän `objectId`, mutta jättää vanhan arvon tekstikenttään muokattavaksi. Copy kopioi GUID-tunnisteen leikepöydälle, mikä helpottaa saman resurssin lähettämistä uudelleen toisesta projektista.
 
-## Miksi koontipaneeli hylkää GUID-tunnisteen? [#when-the-build-panel-refuses-the-guid]
+## Miksi koontipaneeli hylkää GUID-tunnisteen?
 
-Jos sisältörajapinta ilmoittaa, ettei liitettyä GUID-tunnistetta voi käyttää, koontipaneeli näyttää sisältötietojen sijaan virheilmoituksen ja painikkeen, jolla tunnisteen voi irrottaa. CCK:n versiosta 4.0.3-Preview.2-WASM lähtien ilmoitus kertoo, kummasta tilanteesta on kyse. Jos tunnisteeseen liittyvä sisältö on poistettu, ilmoitus kertoo tunnisteen poistosta ja kehottaa irrottamaan sen, jotta resurssin voi lähettää uutena sisältönä. Muussa tapauksessa ilmoitus kertoo, ettei tunniste kuulu tilille, jolla on kirjauduttu sisään. Vaihda tällöin omistajan tilille tai irrota tunniste.
+Kun sisältörajapinta ilmoittaa, ettei liitettyä GUID-tunnistetta voi käyttää, koontipaneeli näyttää sisältötietojen sijaan virheilmoituksen ja tunnisteen irrottamiseen tarkoitetun painikkeen. CCK:n versiosta 4.0.3-Preview.2-WASM lähtien ilmoitus erottaa kaksi eri tapausta. Jos GUID-tunnisteeseen liittyvä sisältö on poistettu, ilmoitus kertoo tunnisteen poistamisesta ja neuvoo irrottamaan sen, jotta sisällön voi lähettää uutena. Muussa tapauksessa ilmoitus kertoo, ettei GUID-tunniste kuulu tilille, jolla CCK:hon on kirjauduttu. Vaihda omistajan tiliin tai irrota tunniste.
 
-## Resurssin GUID-tunnisteen haku [#finding-your-assets-guid]
+## Resurssin GUID-tunnisteen haku
 
-Avaa Hubissa **My Content** ja siirry hallitsemaan kyseistä resurssityyppiä, niin sivulla näkyvät kaikkien tililtä lähetettyjen kyseisen tyypin resurssien GUID-tunnisteet.
+Avaa Hubissa My Content ja siirry kyseisen resurssityypin hallintaan. Siellä näkyvät kaikkien lähetettyjen resurssien GUID-tunnisteet.
 
-## Aiheesta lisää [#related]
+## Aiheesta lisää
 
-[CVR Avatar](cvr-avatar), [CVR World](cvr-world) ja [CVR Spawnable](cvr-spawnable).
-
-## Lähdekoodi [#source]
-
-`ABI.CCK.Components.CVRAssetInfo` on kokoonpanossa `Assembly-CSharp.dll` ja `ABI.CCK.Scripts.Editor.CCK_CVRAssetInfoEditor` kokoonpanossa `Assembly-CSharp-Editor.dll`.
+Katso [CVR Avatar](cvr-avatar), [CVR World](cvr-world) ja [CVR Spawnable](cvr-spawnable).

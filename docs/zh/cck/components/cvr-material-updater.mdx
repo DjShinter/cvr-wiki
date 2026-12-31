@@ -1,36 +1,32 @@
 ---
 title: "CVR Material Updater"
-description: "将 CVR 的速度和角速度写入同一 GameObject 上 Renderer 材质的着色器属性。"
+description: "将 CVR 的速度和角速度写入同一对象上 Renderer 材质的着色器属性。"
 tags: [cck, components, rendering, materials]
 source: "ABI.CCK.Components.CVRMaterialUpdater (Assembly-CSharp.dll)"
-sourceHash: "fd5c19284b86"
+sourceHash: "ef6c4aee5d3e"
 ---
 
-要让着色器随物体运动改变效果，可使用 CVR Material Updater。它会把物体的运动数据写入同一 GameObject 上 Renderer 的材质，分别存入 `_CVR_Velocity` 和 `_CVR_Angular_Velocity` 这两个着色器向量。
+CVR Material Updater 将对象的运动数据写入同一 GameObject 上 Renderer 的两个着色器向量 `_CVR_Velocity` 和 `_CVR_Angular_Velocity`。需要让着色器随运动产生变化时，可使用此组件。
 
 <Badge text="已列入白名单（avatar、道具、世界）" variant="success" />
 
-组件在 `Start` 时查找同一 GameObject 上的 [Renderer](https://docs.unity3d.com/ScriptReference/Renderer.html)，只有找到 Renderer 才会写入属性。
+组件启动时会在同一 GameObject 上查找 [Renderer](https://docs.unity3d.com/ScriptReference/Renderer.html)，若未找到则不执行任何操作。每个客户端都根据本地的对象副本计算这些值，因此数值反映的是各玩家在自己画面中看到的对象运动。
 
 ## 字段 [#fields]
 
 | 名称 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
-| `updateType` | `UpdateType` | `Update` | 选用 `Update`（0）时，每帧计算一次，除数为 `Time.deltaTime`。选用 `FixedUpdate`（1）时，每个物理步计算一次，除数为 `Time.fixedDeltaTime`。 |
+| `updateType` | `UpdateType` | `Update` | `Update`（0）逐帧更新，除数为 `Time.deltaTime`。`FixedUpdate`（1）在每个物理步更新，除数为 `Time.fixedDeltaTime`。 |
 
 ## 着色器属性 [#shader-properties]
 
 | 属性 | 值 |
 | --- | --- |
-| `_CVR_Velocity` | `(lastPosition - position) / deltaTime`，以每秒的世界单位数表示。由于计算的是上一次位置减去当前位置，向量从当前位置指向上一次的位置。 |
-| `_CVR_Angular_Velocity` | 当前与上次更新时的 `rotation.eulerAngles` 之差，单位为度，计算时不除以时间。欧拉角从 359 度回绕到 0 度等跨周期边界的变化会使差值骤变。 |
+| `_CVR_Velocity` | `(lastPosition - position) / deltaTime`，单位为世界单位每秒。注意向量的方向，它从当前位置指向上一次的位置。 |
+| `_CVR_Angular_Velocity` | `rotation.eulerAngles` 与上次更新时的差值，单位为度，不除以时间。欧拉角回绕时（例如从 359 变为 0），差值会出现大幅跳变。 |
 
-组件用 `Renderer.material.SetVector` 写入这两个向量，因此 Renderer 会使用独立的材质实例。在着色器中将两个属性声明为 `float4`。首次更新时，组件以上一次位置为原点，因此物体刚生成时写入的值可能会很大。
+这两个向量均通过 `Renderer.material.SetVector` 写入，因此 Renderer 会获得独立的材质实例。在着色器中将这两个属性声明为 `float4`。首次更新时，上一次的位置为原点，因此对象刚生成时会出现一个较大的值。
 
 ## 相关组件 [#related]
 
 另见 [CVR Material Driver](cvr-material-driver) 和 [CVR Global Shader Updater](cvr-global-shader-updater)。
-
-## 代码出处 [#source]
-
-`ABI.CCK.Components.CVRMaterialUpdater` 定义在 `Assembly-CSharp.dll` 中。

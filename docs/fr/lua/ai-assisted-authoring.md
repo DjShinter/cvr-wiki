@@ -1,24 +1,28 @@
 ---
 title: "Écriture de scripts assistée par IA"
-description: "Une instruction système, des pages de référence et des vérifications avant publication pour limiter Claude, Gemini, ChatGPT ou un modèle local aux appels pris en charge par l’API Lua de ChilloutVR."
+description: "Une instruction système, des références à fournir au modèle et des vérifications avant publication pour que Claude, Gemini, ChatGPT ou un modèle local utilise l’API Lua réelle de ChilloutVR."
 tags: [lua, ai, workflow]
-sourceHash: "3f5853db64f6"
+sourceHash: "08177fa872e5"
 ---
 
-Les modèles de langage produisent du Lua standard par défaut. Faute de connaître l’API de ChilloutVR, ils en improvisent une et proposent des appels comme `io.open`, `socket.http` ou `os.execute`. Pour limiter ces erreurs, ajoutez le bloc de contraintes ci-dessous à l’instruction système, fournissez au modèle les pages de référence et vérifiez chaque appel dans le [catalogue des liaisons](/lua/api/bindings/) avant de publier le script.
+Les modèles de langage écrivent par défaut du Lua standard. Quand ils ne connaissent pas l’API de CVR, ils en inventent une et ont recours à des fonctions telles que `io.open`, `socket.http` ou `os.execute`. Pour limiter ces erreurs, insérez le bloc de contraintes ci-dessous dans l’instruction système, indiquez au modèle les pages de référence et vérifiez chaque appel dans le [catalogue des liaisons](/lua/api/bindings/) avant de publier le script.
 
 ## Instruction système [#system-prompt]
 
-Insérez le bloc ci-dessous dans l’instruction système de l’outil choisi, que ce soit dans un projet Claude, un Gem de Gemini, les instructions personnalisées de ChatGPT ou la ligne `SYSTEM` d’un Modelfile Ollama. Le bloc se limite au contexte nécessaire pour éviter la plupart des fonctionnalités inventées.
+Placez le bloc suivant à l’emplacement réservé à l’instruction système dans l’outil utilisé, qu’il s’agisse d’un projet Claude, d’un Gem de Gemini, des instructions personnalisées de ChatGPT ou de la ligne `SYSTEM` d’un Modelfile Ollama. Ce bloc contient le minimum de contexte nécessaire pour éviter la plupart des fonctionnalités inventées.
 
 ```text
 You are helping write a Lua script for ChilloutVR (CVR). It runs in the CVR
 client under a modified MoonSharp interpreter. Constraints you MUST respect:
 
-1. Only these standard libraries exist: basic functions (print, type, pairs,
-   tostring, select, ...), string, table, math, coroutine, bit32, metatables
-   and os time functions (os.time, os.clock, os.date). There is NO io, NO
-   os.execute, NO debug, NO load/loadstring/dofile, NO pcall/xpcall/error.
+1. The interpreter follows Lua 5.2. Only these standard libraries exist:
+   basic functions (print, type, pairs, tostring, select, error, assert,
+   ...), string, table, math, coroutine, bit32, metatables and os time
+   functions (os.time, os.clock, os.date). There is NO io, NO os.execute,
+   NO debug, NO load/loadstring/dofile and NO pcall/xpcall: errors cannot
+   be caught. An error inside an event stops the script for good, and an
+   error in top-level code skips the rest of the file. There are no // or
+   bitwise operators; use math.floor and bit32.
 2. require() only loads these modules: "System", "UnityEngine",
    "UnityEngine.AI", "UnityEngine.UI", "CVR", "CVR.CCK", "TextMeshPro", "RCC".
    Anything else returns nil.
@@ -29,12 +33,18 @@ client under a modified MoonSharp interpreter. Constraints you MUST respect:
    IsWornByMe (avatars only), IsSpawnedByMe (props only).
 4. The script is client-side. Every player runs their own copy. There is no
    Lua networking API; do not invent one.
-5. Entry points are global functions with Unity names (Start, Update,
-   FixedUpdate, LateUpdate, OnTriggerEnter, ...) and CVR events
-   (OnPlayerJoined, OnPlayerLeft, OnLocalPlayerAvatarLoaded,
-   OnRemotePlayerAvatarLoaded, OnInstanceConnected, OnSpawnableCreated, ...).
-6. Every wrapped member is gated by Environment x Object x Owner x Scope.
-   Writes usually require the target to be inside the script's own content.
+5. Entry points are global functions defined at the top level of the
+   file, with Unity names (Start, Update, FixedUpdate, LateUpdate,
+   OnTriggerEnter, ...) and CVR events (OnPlayerJoined, OnPlayerLeft,
+   OnLocalPlayerAvatarLoaded, OnRemotePlayerAvatarLoaded,
+   OnInstanceConnected, OnSpawnableCreated, ...). Each call has a 1 second
+   limit; never loop for long in one frame.
+   A script that handles events with Unity arguments (collisions,
+   triggers) must load UnityEngine = require("UnityEngine") first.
+6. A script can read almost anything but can only change objects inside
+   its own avatar, prop or world. Some calls only work for the content's
+   owner (IsWornByMe / IsSpawnedByMe) or only in worlds. A denied call
+   raises an error and stops the script, so check before calling.
 7. Persistence is Storage.Public / Storage.Private (Get*/Set*/HasValue/Clear).
    There is no Save() call; the game saves automatically.
 8. Reference documentation lives at https://cvr.wiki/lua. Read those pages
@@ -45,28 +55,28 @@ When you are unsure whether a function exists, say so instead of inventing it.
 
 ## Pages à fournir au modèle [#pages-to-give-the-model]
 
-Demandez au modèle d’ouvrir les pages suivantes ou copiez directement leur contenu dans la conversation.
+Demandez au modèle de consulter les pages suivantes ou copiez leur contenu directement dans la conversation.
 
-| Page | Ce que le modèle y trouve |
+| Page | Informations fournies au modèle |
 | --- | --- |
-| `/lua/api/bindings/` et les pages des modules accessibles depuis le catalogue | Tous les types accessibles depuis Lua, classés par module `require()`. |
-| `/lua/api/context-and-permissions/` | Les règles d’accès. Sans elles, le modèle propose des appels qui provoquent des erreurs en jeu. |
-| `/lua/api/globals/` | Les noms des variables globales disponibles. |
-| `/lua/api/events/` | Les noms et les arguments des fonctions d’événement. |
-| `/lua/api/storage/` | Les mécanismes de stockage persistant, pour éviter que le modèle n’utilise `io.open`. |
-| `/lua/security/` | Les règles de sécurité à lui rappeler s’il essaie de « chiffrer » un mot de passe codé en dur. |
-| `/lua/examples/` et `/lua/recipes/` | Des exemples de solutions éprouvées. |
+| `/lua/api/bindings/` et les pages des modules accessibles depuis le catalogue | Tous les types accessibles en Lua, classés par module `require()`, avec leurs membres courants. |
+| `/lua/api/context-and-permissions/` | Ce qu’un script peut modifier et les joueurs chez qui il s’exécute. Sans ces informations, le modèle risque d’écrire des appels qui échouent à l’exécution et arrêtent le script. |
+| `/lua/api/globals/` | Les noms exacts des variables globales. |
+| `/lua/api/events/` | Les noms et arguments des fonctions d’événement. |
+| `/lua/api/storage/` | Le stockage persistant, pour éviter que le modèle ait recours à `io.open`. |
+| `/lua/security/` | Une page utile à fournir au modèle lorsqu’il tente de « chiffrer » un mot de passe codé en dur. |
+| `/lua/examples/` et `/lua/recipes/` | Des exemples de solutions fonctionnelles. |
 
-Si l’outil peut consulter le Web, par exemple en ouvrant des pages avec Claude, en effectuant une recherche avec sources dans Gemini ou en naviguant avec ChatGPT, demandez au modèle d’ouvrir ces URL et de faire primer leur contenu sur les connaissances acquises à l’entraînement.
+Si l’outil dispose d’un accès au Web (consultation de pages dans Claude, recherche avec sources dans Gemini, navigation dans ChatGPT), demandez-lui de consulter ces URL plutôt que de s’appuyer sur ses connaissances acquises à l’entraînement.
 
 ## Consignes selon l’outil [#tool-notes]
 
 | Outil | Conseils |
 | --- | --- |
-| Claude | Ajoutez le bloc aux instructions d’un projet. Demandez-lui d’ouvrir les URL de référence avant d’écrire et de réserver les commentaires de code aux passages dont la raison d’être mérite une explication. |
-| Gemini | Placez le bloc dans un Gem. Gemini revient plus vite au Lua standard. Rappelez-lui les contraintes au cours des longues conversations. |
-| ChatGPT | Utilisez les instructions personnalisées ou un projet. Avec un modèle de raisonnement, demandez-lui d’abord de lister les liaisons qu’il compte utiliser. |
-| Modèles locaux | Dans le Modelfile, gardez un bloc court et formulez les règles en phrases simples. Les petits modèles ont tendance à inventer des API. Demandez-leur de proposer un plan, puis d’écrire le script dans un second temps. |
+| Claude | Insérez le bloc dans les instructions d’un projet. Demandez au modèle d’ouvrir les URL de référence avant de rédiger le code et de réserver les commentaires aux passages dont la raison d’être nécessite une explication. |
+| Gemini | Utilisez un Gem pour le bloc. Gemini revient plus rapidement au Lua standard. Rappelez les contraintes au cours des conversations longues. |
+| ChatGPT | Utilisez les instructions personnalisées ou un projet. Les modèles de raisonnement donnent de bons résultats lorsqu’ils commencent par répertorier les liaisons qu’ils prévoient d’utiliser. |
+| Modèles locaux | Dans le Modelfile, privilégiez un bloc court formulé en phrases déclaratives. Les petits modèles ont tendance à inventer des API. Une requête en deux temps, d’abord le plan puis la rédaction du code, permet de limiter ce problème. |
 
 ## Modèle de requête [#request-template]
 
@@ -88,35 +98,35 @@ Before writing, list the modules you will require() and the events you will
 define, and wait for me to confirm.
 ```
 
-Demandez d’abord au modèle d’indiquer les modules et les événements qu’il prévoit d’utiliser, puis d’attendre une confirmation avant d’écrire le script. Cette étape permet de repérer la plupart des éléments d’API inventés avant qu’ils se retrouvent dans le code.
+Demandez au modèle de lister ses modules et ses événements avant toute rédaction et d’attendre une confirmation. La plupart des API inventées peuvent ainsi être repérées avant leur intégration au code.
 
 ## Erreurs courantes [#common-mistakes]
 
 | Erreur | Comportement réel |
 | --- | --- |
-| `require("socket")`, `require("http")`, `require("CVR.Network")` | Aucun de ces modules ne se charge. Lua ne dispose pas d’API réseau. |
-| `io.open`, `os.execute` | Ces fonctions sont indisponibles. Utilisez `Storage` pour conserver des données, et `UnityEngine.Time` ou `os.time()` pour obtenir l’heure ou mesurer le temps. |
-| `pcall` / `error` | La bibliothèque de gestion des erreurs n’est pas chargée. Vérifiez les valeurs avant chaque appel, par exemple avec `IsValid`. |
-| `debug.*`, `load`, `loadstring` | Ces fonctions sont indisponibles. |
-| Variables globales en minuscules ou inventées (`players`, `boundObjects`, `PublicBin`) | Les noms disponibles figurent dans [Variables globales](/lua/api/globals/). |
-| Coroutines qui attendent longtemps pour gérer les délais | Le script réagit à des événements. Gérez les délais dans `Update()`. |
-| Modification des types exposés à Lua | Les objets Unity et CVR accessibles depuis Lua sont de type userdata. Un appel à `setmetatable` sur ces objets échoue. |
+| `require("socket")`, `require("http")`, `require("CVR.Network")` | Aucun de ces modules ne se charge, car Lua ne dispose pas de fonctions réseau. |
+| `io.open`, `os.execute` | Fonctions indisponibles. Utilisez `Storage` pour le stockage persistant et `UnityEngine.Time` ou `os.time()` pour la gestion du temps. |
+| `pcall` / `xpcall` | Fonctions indisponibles. `error` et `assert` existent, mais leurs erreurs ne peuvent pas être interceptées et provoquent donc l’arrêt du script. Vérifiez les valeurs avant chaque appel, par exemple avec `IsValid`. |
+| `debug.*`, `load`, `loadstring` | Fonctions indisponibles. |
+| Variables globales en minuscules ou inventées (`players`, `boundObjects`, `PublicBin`) | Les noms exacts figurent dans [Variables globales](/lua/api/globals/). |
+| Boucles longues ou coroutines pour gérer les délais | Chaque appel de fonction d’événement est limité à 1 seconde. Le script s’arrête au-delà de cette limite. Cumulez le temps écoulé dans `Update()` à l’aide de `UnityEngine.Time.deltaTime`. |
+| Modification dynamique des objets Unity ou du jeu | Ces objets sont de type userdata et `setmetatable` fonctionne uniquement sur les tables. |
 
 ## Vérifications avant publication [#checklist-before-you-ship]
 
-1. Assurez-vous que chaque appel à `require(...)` porte sur l’un des huit modules disponibles.
-2. Vérifiez que chaque méthode appelée figure dans le catalogue des liaisons. Pour repérer les appels qui n’y figurent pas, soumettez de nouveau le script au modèle avec la page du catalogue et demandez-lui de les signaler.
-3. Vérifiez que le code au niveau global se limite à des déclarations et à des définitions de fonctions d’événement.
-4. Assurez-vous qu’aucun secret ne figure en dur dans le script (voir [Sécurité](/lua/security/)).
-5. Avant tout appel réservé au propriétaire, vérifiez avec `IsWornByMe` ou `IsSpawnedByMe` que le joueur local est bien propriétaire.
-6. Vérifiez que le script écrit uniquement dans les clés de stockage prévues, puisque les données de l’espace de stockage privé persistent d’une session à l’autre.
+1. Vérifiez que chaque appel à `require(...)` concerne l’un des huit modules disponibles.
+2. Assurez-vous que tous les types utilisés par le script figurent sur les pages de référence des liaisons et testez en jeu chaque membre qui n’y figure pas. Ces pages recensent les membres courants sans être exhaustives. L’accès à un membre inexistant provoque une erreur visible dans la console Lua.
+3. Vérifiez que seules les déclarations et les fonctions d’événement figurent au niveau global du fichier et que chaque fonction d’événement y est définie en tant que fonction globale.
+4. Vérifiez l’absence de secrets codés en dur (voir [Sécurité](/lua/security/)).
+5. Protégez chaque appel réservé au propriétaire avec `IsWornByMe` ou `IsSpawnedByMe`.
+6. Assurez-vous que le script écrit uniquement dans les clés de stockage prévues, car les données de l’espace de stockage privé sont conservées d’une session à l’autre.
 
-## Que faire si le modèle ne parvient pas à produire le script ? [#when-the-model-is-stuck]
+## Que faire si le modèle reste bloqué ? [#when-the-model-is-stuck]
 
-Indiquez au modèle le nom exact de la classe d’enveloppe. Les pages de référence des liaisons répertorient des classes comme `_LUAINSTANCE_ScriptedCamera`, dont le nom constitue un repère plus précis qu’une description.
+Fournissez au modèle les noms exacts des types et des membres figurant sur les pages de référence des liaisons, par exemple `UnityEngine.Camera` avec `fieldOfView` ou `Player.TeleportPlayerTo` avec sa liste d’arguments. Les noms réels donnent au modèle un repère bien plus précis qu’une description.
 
-Avant que le modèle rédige le script, demandez-lui de proposer une façon d’en vérifier le fonctionnement en jeu. Si cette démarche ne suffit pas, essayez un autre modèle, dont les lacunes peuvent être différentes.
+Avant la rédaction du script, demandez-lui de proposer une méthode pour vérifier son fonctionnement en jeu. Si cela ne suffit toujours pas, essayez un autre modèle, car leurs lacunes diffèrent.
 
 ## Références complémentaires [#see-also]
 
-[Premiers pas avec Lua](/lua/getting-started/), [Référence de l’API](/lua/api/), [Contexte et autorisations](/lua/api/context-and-permissions/) et [Recommandations de sécurité](/lua/security/).
+[Premiers pas avec Lua](/lua/getting-started/), [Référence de l’API](/lua/api/), [Contexte et autorisations](/lua/api/context-and-permissions/) et [Conseils de sécurité](/lua/security/).

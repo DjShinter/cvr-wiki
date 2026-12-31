@@ -1,230 +1,292 @@
 ---
 title: الأحداث
-description: ما يعالجه مكوّن WasmBehaviour من أحداث Unity والفيزياء والتصيير ولعبة CVR، والأحداث التي لا تُطلَق، وترتيب التنفيذ.
+description: جميع الأحداث التي يمكن أن يتلقّاها نص WASM برمجي في ChilloutVR، وتوقيع كل حدث ووقت إطلاقه والعملاء وأنواع المحتوى التي يصل إليها، وأحداث Unity التي لا تُطلَق، وترتيب التنفيذ.
 tags: [wasm, events]
-source: "WasmScripting.Enums (Assembly-CSharp.dll)"
-sourceHash: "144d11c680da"
+source: "WasmScripting.Enums.ScriptEvent (Assembly-CSharp.dll)"
+sourceHash: "e9b3b6bbe564"
 ---
 
-يتلقّى مكوّن WasmBehaviour الحدث إذا تضمّن دالة مثيل يطابق اسمها إحدى قيم التعداد `UnityEvents` أو `GameEvents`. وتكتشف عملية البناء هذه الدوال بالاستبطان، فلا تصل إلى النص البرمجي إلا الأحداث التي عرّف لها دوال معالجة. وستة من أحداث Unity لها تنفيذ صوري ولا تُطلَق أبدًا. وتضيف لعبة CVR أحداثًا لما بعد المرحلة (`PostUpdate` و`PostLateUpdate` و`PostFixedUpdate`) تُنفَّذ بعد أن تُكمل جميع النصوص البرمجية في Unity وCVR المرحلة المقابلة.
+يتلقّى النص البرمجي الحدث إذا تضمّن دالة تطابق اسمه وتوقيعه، كما يستدعي Unity الدالة `Update` في `MonoBehaviour`. تحصر هذه الصفحة جميع الأحداث التي ترسلها اللعبة، ومتى وأين يُطلَق كل منها، وأحداث Unity التي تُصرّف لكنها لا تُنفّذ في ChilloutVR.
 
-## اكتشاف معالجات الأحداث [#how-detection-works]
+## تلقّي الأحداث في النص البرمجي
 
-عند البناء باستخدام CCK، تفحص الدالتان `WasmBuildProcessor.ScanForUnityEvents` و`ScanForGameEvents` قيم التعدادين `UnityEvents` و`GameEvents` بحثًا عن دالة تطابق كل اسم.
+يلزم تعريف دالة مثيل بالاسم والمعاملات الواردة في الجداول أدناه حرفيًا. ويمكن أن تكون `private`. أما وسمها بالكلمة `override` فيؤدّي إلى خطأ تصريف. وتُصرّف أيضًا الدالة التي تحمل الاسم الصحيح لكن تختلف أنواع معاملاتها، إلا أن استدعاءها يفشل وقت التشغيل ويظهر خطأ في السجل، لذا يلزم الالتزام بالتوقيعات حرفيًا.
+
+يمكن تعريف دوال الأحداث في صنف أساسي مشترك بين عدة نصوص برمجية. ويلزم أن تكون `protected` في هذه الحالة، لأن عملية البناء لا تستطيع استدعاء دالة `private` من الصنف الأساسي وتفشل بالخطأ `CS0122`.
+
+لا تُزامن الأحداث عبر الشبكة، بل يطلقها كل عميل لنسخته الخاصة من المحتوى. وتحدّد الجداول العملاء الذين يصل إليهم كل حدث. وما لم يُذكر خلاف ذلك، تُطلَق جميع الأحداث في نصوص العوالم والعناصر القابلة للاستدعاء والأفاتارات، مع مراعاة أن نصوص الأفاتارات لا تستطيع استدعاء معظم الواجهة البرمجية من داخلها (انظر [النصوص البرمجية في الأفاتارات](permissions.md#avatar-scripts)). وتتجاوز اللعبة الأحداث التي لا يعرّفها أي نص في المحتوى، باستثناء أنها تستدعي وحدة النصوص البرمجية لأحداث `Update` و`LateUpdate` و`FixedUpdate` وأحداث `Post` الثلاثة ما دام أي نص في المحتوى مفعّلًا، سواء عرّف أحد النصوص هذه الأحداث أم لا.
+
+## أحداث دورة الحياة
+
+| الحدث | التوقيع | وقت الإطلاق |
+| --- | --- | --- |
+| `Awake` | `void Awake()` | مرة واحدة عندما يصبح الكائن نشطًا لأول مرة. وتكون قيم لوحة Inspector قد أُسنِدت إلى جميع النصوص البرمجية في المحتوى. |
+| `OnEnable` | `void OnEnable()` | في كل مرة يُفعّل فيها المكوّن على كائن نشط. |
+| `Start` | `void Start()` | مرة واحدة قبل أول استدعاء لـ `Update` في نص برمجي مفعّل. |
+| `OnDisable` | `void OnDisable()` | في كل مرة يُعطّل فيها المكوّن أو الكائن الذي يحمله، وقبل `OnDestroy`. |
+| `OnDestroy` | `void OnDestroy()` | عند إتلاف الكائن أو إزالة المحتوى. |
+| `OnAfterDeserialize` | `void OnAfterDeserialize()` | في اللعبة، مرة واحدة عند التحميل، عقب تطبيق قيم لوحة Inspector مباشرةً وقبل `Awake`. |
+| `OnBeforeSerialize` | `void OnBeforeSerialize()` | في محرّر Unity أثناء البناء، قبل حفظ قيم لوحة Inspector مباشرةً. ولا يُطلَق في اللعبة. |
+
+توضّح صفحة [دورة حياة النص البرمجي](runtime-lifecycle.md) الترتيب الكامل وما يحدث عند إزالة المحتوى. وتضمّ صفحة [التسلسل](serialization.md#running-code-around-serialization) مثالًا لحدثَي التسلسل.
+
+## أحداث الإطارات
+
+| الحدث | التوقيع | وقت الإطلاق |
+| --- | --- | --- |
+| `Update` | `void Update()` | مرة في كل إطار. |
+| `LateUpdate` | `void LateUpdate()` | مرة في كل إطار بعد تطبيق الحركات. |
+| `FixedUpdate` | `void FixedUpdate()` | مع كل خطوة محاكاة فيزيائية، أي صفر مرة أو أكثر في الإطار الواحد. وتعتمد مدّة الخطوة على إعداد معدل الإطارات لدى اللاعب أو معدل تحديث نظّارة الواقع الافتراضي، لذا تُقرأ من `Time.fixedDeltaTime`. |
+| `PostUpdate` | `void PostUpdate()` | بعد انتهاء اللعبة وجميع النصوص البرمجية الأخرى من تنفيذ `Update`. |
+| `PostLateUpdate` | `void PostLateUpdate()` | بعد `LateUpdate`، عندما تنتهي اللعبة من تحديد وضعية كل لاعب في الإطار. وهو الموضع المناسب لقراءة المواضع النهائية للعظام ومنظور الرؤية. |
+| `PostFixedUpdate` | `void PostFixedUpdate()` | بعد كل خطوة محاكاة فيزيائية، عند اكتمال جميع استدعاءات `FixedUpdate`. |
+| `OnInputReady` | `void OnInputReady()` | مرة في كل إطار عند انتهاء اللعبة من جمع المدخلات. وهنا تُقرأ `CVRInput`، ولا تُطبّق قيم استبدال المدخلات المضبوطة في هذا الحدث إلا من نصوص العوالم (انظر [CVR Input](api/cvr-input.md)). |
+
+تصل أحداث الإطارات إلى كل نص برمجي مفعّل على كائن نشط، لدى كل عميل.
+
+## أحداث الفيزياء
+
+يرسل Unity هذه الأحداث إلى النصوص البرمجية على GameObject الذي يحمل مكوّن Collider، أو على GameObject الذي يحمل مكوّن `Rigidbody` الذي يتبعه Collider. وكما في Unity، تصل الأحداث أيضًا إلى النصوص البرمجية المعطّلة.
+
+| الحدث | التوقيع | الإطلاق في النسخة الحالية من اللعبة |
+| --- | --- | --- |
+| `OnTriggerEnter` | `void OnTriggerEnter(Collider other)` | نعم، لمكوّنات Collider التي لا تنتمي إلى لاعب أو عنصر قابل للاستدعاء. |
+| `OnTriggerStay` | `void OnTriggerStay(Collider other)` | نعم، للمكوّنات نفسها في كل خطوة محاكاة فيزيائية ما دامت داخل حيّز التشغيل. |
+| `OnTriggerExit` | `void OnTriggerExit(Collider other)` | نعم، للمكوّنات نفسها. |
+| `OnCollisionEnter` | `void OnCollisionEnter(Collision collision)` | نعم، لمكوّنات Collider التي لا تنتمي إلى لاعب أو عنصر قابل للاستدعاء. |
+| `OnCollisionStay` | `void OnCollisionStay(Collision collision)` | نعم، للمكوّنات نفسها. |
+| `OnCollisionExit` | `void OnCollisionExit(Collision collision)` | نعم، للمكوّنات نفسها. |
+| `OnTriggerEnter2D`، `OnTriggerStay2D`، `OnTriggerExit2D` | `void OnTriggerEnter2D(Collider2D other)` وبالتوقيع نفسه للأحداث الأخرى | أبدًا. |
+| `OnCollisionEnter2D`، `OnCollisionStay2D`، `OnCollisionExit2D` | `void OnCollisionEnter2D(Collision2D collision)` وبالتوقيع نفسه للأحداث الأخرى | أبدًا. |
+| `OnControllerColliderHit` | `void OnControllerColliderHit(ControllerColliderHit hit)` | أبدًا. |
+| `OnJointBreak` | `void OnJointBreak(float breakForce)` | أبدًا. |
+| `OnJointBreak2D` | `void OnJointBreak2D(Joint2D brokenJoint)` | أبدًا. |
+| `OnParticleTrigger` | `void OnParticleTrigger()` | أبدًا. |
+| `OnParticleCollision` | `void OnParticleCollision(GameObject other)` | أبدًا. |
+
+عندما يلامس مكوّن Collider تابع للاعب أو لأي كائن داخل عنصر قابل للاستدعاء مكوّن Collider في المحتوى، ترسل اللعبة [أحداث اللاعبين](#player-events) أو [أحداث العناصر القابلة للاستدعاء](#prop-events) الموضّحة أدناه، فلا يُطلَق `OnTriggerEnter` أو `OnCollisionEnter` لذلك التلامس.
+
+## أحداث التصيير
+
+| الحدث | التوقيع | الإطلاق في النسخة الحالية من اللعبة |
+| --- | --- | --- |
+| `OnBecameVisible` | `void OnBecameVisible()` | نعم، على الكائن الذي يحمل مكوّن التصيير، عندما تبدأ أي كاميرا برؤيته. |
+| `OnBecameInvisible` | `void OnBecameInvisible()` | نعم، عندما لا يعود الكائن مرئيًا لأي كاميرا. |
+| `OnWillRenderObject` | `void OnWillRenderObject()` | نعم، لكل كاميرا على وشك تصيير الكائن. |
+| `OnRenderObject` | `void OnRenderObject()` | نعم، بعد أن تصيّر كاميرا المشهد. |
+| `OnPreCull`، `OnPreRender`، `OnPostRender` | `void OnPreCull()` وبالتوقيع نفسه للأحداث الأخرى | أبدًا. |
+| `OnRenderImage` | `void OnRenderImage(RenderTexture src, RenderTexture dst)` | أبدًا. |
+
+تُنفّذ أحداث التصيير مرة لكل كاميرا، وقد يشمل الإطار الواحد التصيير بعدة كاميرات (المرايا والكاميرا المحمولة)، لذا يلزم أن تقتصر معالجتها على عمليات بسيطة جدًا.
+
+## أحداث الحركة والصوت وTransform
+
+| الحدث | التوقيع | الإطلاق في النسخة الحالية من اللعبة |
+| --- | --- | --- |
+| `OnAnimatorMove` | `void OnAnimatorMove()` | نعم، على الكائن الذي يحمل مكوّن `Animator`. وكما في Unity، يتوقّف Animator عندئذٍ عن تطبيق حركة الجذر تلقائيًا. |
+| `OnAnimatorIK` | `void OnAnimatorIK(int layerIndex)` | أبدًا. |
+| `OnAudioFilterRead` | `void OnAudioFilterRead(float[] data, int channels)` | أبدًا. |
+| `OnTransformChildrenChanged` | `void OnTransformChildrenChanged()` | أبدًا. |
+| `OnTransformParentChanged` | `void OnTransformParentChanged()` | أبدًا. |
+
+## أحداث الفأرة
+
+تُصرّف الدوال `OnMouseEnter` و`OnMouseOver` و`OnMouseExit` و`OnMouseDown` و`OnMouseUp` و`OnMouseUpAsButton` و`OnMouseDrag`، لكن أحداثها لا تُطلَق أبدًا في أي نوع من المحتوى، سواء في وضع سطح المكتب أو الواقع الافتراضي. ولمعالجة النقرات، يمكن استخدام مكوّن `Button` في الواجهة أو مكوّن CVR Interactable يستدعي إحدى دوال النص البرمجي (انظر [استدعاء النصوص البرمجية من أحداث Unity](unity-events-rewiring.md))، أو قراءة `CVRInput` وإجراء فحص الإصابة بشعاع من النص نفسه (انظر [دليل برمجة العناصر القابلة للاستدعاء](prop-scripting.md#raycasting-from-a-prop)).
+
+## أحداث اللاعبين
+
+| الحدث | التوقيع | وقت الإطلاق |
+| --- | --- | --- |
+| `OnPlayerJoined` | `void OnPlayerJoined(Player player)` | لدى كل عميل عند انضمام لاعب إلى الجلسة. ويتلقّاه نص العالم أيضًا للاعب المحلي ولكل لاعب موجود مسبقًا في الجلسة، إذ يحمّل العميل العالم قبل الاتصال بالجلسة. وأما نص العنصر القابل للاستدعاء أو الأفاتار فلا يتلقّاه إلا للاعبين المنضمّين بعد تحميل المحتوى. ويمكن الوصول إلى بقية اللاعبين باستدعاء `Player.GetAllPlayers()` في `Start` وتجاوز اللاعبين الذين سبق تسجيلهم. |
+| `OnPlayerLeft` | `void OnPlayerLeft(Player player)` | لدى كل عميل عند مغادرة لاعب، وللاعب المحلي أيضًا عندما ينقطع اتصال العميل المحلي بالجلسة. |
+| `OnPlayerRespawned` | `void OnPlayerRespawned(Player player)` | لدى كل عميل عند إعادة ظهور أي لاعب. |
+| `OnPlayerTriggerEnter` | `void OnPlayerTriggerEnter(Player player)` | عند دخول مكوّن Collider تابع للاعب إلى حيّز تشغيل على GameObject نفسه الذي يحمل النص البرمجي، لدى كل عميل يكتشف Unity فيه العبور. |
+| `OnPlayerTriggerStay` | `void OnPlayerTriggerStay(Player player)` | في كل خطوة محاكاة فيزيائية ما دام اللاعب داخل الحيّز. ويلزم أن يعرّف النص أيضًا `OnTriggerStay(Collider)` ولو كانت دالة فارغة، وإلا فلن يُطلَق هذا الحدث أبدًا. |
+| `OnPlayerTriggerExit` | `void OnPlayerTriggerExit(Player player)` | عند خروج اللاعب من حيّز التشغيل. |
+| `OnPlayerCollisionEnter` | `void OnPlayerCollisionEnter(Player player)` | عند اصطدام مكوّن Collider تابع للاعب بمكوّن Collider على GameObject الذي يحمل النص البرمجي. |
+| `OnPlayerCollisionStay` | `void OnPlayerCollisionStay(Player player)` | طوال استمرار التلامس. ويلزم أن يعرّف النص أيضًا `OnCollisionStay(Collision)`. |
+| `OnPlayerCollisionExit` | `void OnPlayerCollisionExit(Player player)` | عند انتهاء التلامس. |
+
+تصل الأحداث الثلاثة الأولى إلى كل نص برمجي مفعّل يعرّفها. أما أحداث العبور والتصادم فلا تصل إلا إلى النص البرمجي على GameObject الذي حدث التلامس معه، ولا تحدّد أيًّا من مكوّنات Collider فيه كان طرفًا في التلامس، لذا يمكن وضع كل حيّز على GameObject مستقل عند الحاجة إلى تمييزها. وقد يكون مرجع `Player` الوارد تابعًا للاعب غادر الجلسة بالفعل وقت استخدامه، لذا يلزم بدء المعالج بالشيفرة `if (player == null) return;`.
+
+## أحداث العناصر القابلة للاستدعاء
+
+| الحدث | التوقيع | وقت الإطلاق |
+| --- | --- | --- |
+| `OnPropSpawned` | `void OnPropSpawned(Prop prop)` | لدى كل عميل عند اكتمال استدعاء أي عنصر في الجلسة. |
+| `OnPropDespawned` | `void OnPropDespawned(Prop prop)` | لدى كل عميل عند إزالة أي عنصر قابل للاستدعاء. |
+| `OnPropTriggerEnter` | `void OnPropTriggerEnter(Prop prop, Collider other)` | عند دخول مكوّن Collider داخل عنصر قابل للاستدعاء إلى حيّز تشغيل على GameObject الذي يحمل النص البرمجي. ويمثّل `other` مكوّن Collider التابع للعنصر. |
+| `OnPropTriggerStay` | `void OnPropTriggerStay(Prop prop, Collider other)` | ما دام داخل الحيّز. ويلزم أن يعرّف النص أيضًا `OnTriggerStay(Collider)`. |
+| `OnPropTriggerExit` | `void OnPropTriggerExit(Prop prop, Collider other)` | عند خروجه من الحيّز. |
+| `OnPropCollisionEnter` | `void OnPropCollisionEnter(Prop prop, Collision collision)` | عند اصطدام مكوّن Collider داخل عنصر قابل للاستدعاء بمكوّن Collider على GameObject الذي يحمل النص البرمجي. |
+| `OnPropCollisionStay` | `void OnPropCollisionStay(Prop prop, Collision collision)` | طوال استمرار التلامس. ويلزم أن يعرّف النص أيضًا `OnCollisionStay(Collision)`. |
+| `OnPropCollisionExit` | `void OnPropCollisionExit(Prop prop, Collision collision)` | عند انتهاء التلامس. |
+
+فيما يلي نص برمجي لحيّز تشغيل في عالم أو عنصر قابل للاستدعاء يعالج دخول اللاعبين والعناصر القابلة للاستدعاء وسائر الكائنات.
 
 ```csharp
-foreach (UnityEvents flag in Enum.GetValues(typeof(UnityEvents))) {
-    MethodInfo method = scriptType.GetMethod(flag.ToString(),
-        BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
-    unityEvents = WasmEventUtils.SetEvent(unityEvents, flag, method != null);
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+// Put this on the GameObject that has the trigger collider.
+public partial class TriggerZone : WasmBehaviour
+{
+    void OnPlayerTriggerEnter(Player player)
+    {
+        if (player == null) return;   // the player may already be gone
+        Debug.Log("[Zone] player entered: " + player.GetNetworkId());
+    }
+
+    void OnPlayerTriggerExit(Player player)
+    {
+        if (player == null) return;
+        Debug.Log("[Zone] player left: " + player.GetNetworkId());
+    }
+
+    void OnPropTriggerEnter(Prop prop, Collider other)
+    {
+        Debug.Log("[Zone] prop " + prop.GetName() + " entered with " + other.name);
+    }
+
+    // Only colliders that belong to neither a player nor a prop arrive here.
+    void OnTriggerEnter(Collider other)
+    {
+        Debug.Log("[Zone] collider entered: " + other.name);
+    }
+
+    // Needed as well when you use OnPlayerTriggerStay or OnPropTriggerStay.
+    void OnTriggerStay(Collider other) { }
+
+    void OnPlayerTriggerStay(Player player) { }
 }
 ```
 
-يرد هذا المقتطف في `WasmBuildProcessor`، في الدالتين `ScanForUnityEvents` و`ScanForGameEvents`. وتعتمد المطابقة على الاسم وحده، وتشير الشيفرة إلى أن معالجة هذا القيد مؤجّلة. ويشمل الفحص الدوال العامة والخاصة من دون التحقّق من أنواع المعاملات، لذا قد تتلقّى دالة تحمل الاسم الصحيح وسائط من أنواع لا تطابق معاملاتها وقت التشغيل. ولهذا يلزم الالتزام بالتوقيعات الواردة أدناه حرفيًا.
+## أحداث البوابات
 
-تخزّن عملية البناء قناع بتّات الأحداث التي اكتشفتها لكل مكوّن تشغيل في `WasmBehaviourInfo.definedEvents`، وتجمع أقنعة `definedGameEvents` لجميع مكوّنات التشغيل على جذر المحتوى في `WasmVMAnchor.definedGameEvents`. وعند تهيئة الآلة الافتراضية، لا تشترك دالة `WasmVM.InitializeEvents` إلا في مفوّضات `WasmGameEvents` الواردة في القناع المجمّع، ولا يضيف `WasmRuntimeBehaviour` مكوّنات تمرير من نوع `BaseEventForwarder` (مثل `OnAnimatorIKForwarder` و`OnRenderImageForwarder`) إلا لأحداث Unity التي يعالجها مكوّن التشغيل. لذلك لا تترتّب على الأحداث غير المستخدمة أي تكلفة وقت التشغيل.
-
-## أحداث دورة الحياة في Unity [#unity-lifecycle-events]
-
-| الحدث | التوقيع | ملاحظات |
+| الحدث | التوقيع | وقت الإطلاق |
 | --- | --- | --- |
-| `Awake` | `void Awake()` | يُطلَق قبل `Start`. |
-| `Start` | `void Start()` | يُطلَق بعد استعادة الحالة المتسلسلة. |
-| `Update` | `void Update()` | يُطلَق في كل إطار. |
-| `LateUpdate` | `void LateUpdate()` | يُطلَق بعد تطبيق الحركات. |
-| `FixedUpdate` | `void FixedUpdate()` | يُطلَق مع كل خطوة في المحاكاة الفيزيائية. وتضبط لعبة CVR قيمة `Time.fixedDeltaTime` بحسب معدل تحديث الشاشة، من 30 إلى 144 هرتز، فيختلف معدل الخطوات باختلاف معدل التحديث وتظلّ مدّة الخطوة ثابتة عند المعدل نفسه. |
-| `OnEnable` | `void OnEnable()` | يُطلَق عند تفعيل مكوّن التشغيل. |
-| `OnDisable` | `void OnDisable()` | يُطلَق عند تعطيل مكوّن التشغيل. |
-| `OnDestroy` | `void OnDestroy()` | يُطلَق قبل إنهاء تشغيل المكوّن. |
-| `OnBeforeSerialize` | `void OnBeforeSerialize()` | يُطلَق قبل أخذ لقطة من الحالة. |
-| `OnAfterDeserialize` | `void OnAfterDeserialize()` | يُطلَق بعد أن تُستعاد الحالة. |
+| `OnPortalCreated` | `void OnPortalCreated(Portal portal)` | لدى كل عميل عند ظهور بوابة في الجلسة. |
+| `OnPortalDestroyed` | `void OnPortalDestroyed(Portal portal)` | لدى كل عميل عند إغلاق بوابة. |
 
-### أحداث ما بعد المرحلة [#post-phase-events]
+## مالك الجلسة ورسائل الشبكة
 
-| الحدث | التوقيع | الوصف |
+| الحدث | التوقيع | وقت الإطلاق |
 | --- | --- | --- |
-| `PostUpdate` | `void PostUpdate()` | يأتي بعد اكتمال جميع استدعاءات `Update` في Unity والمشهد. |
-| `PostLateUpdate` | `void PostLateUpdate()` | يأتي بعد اكتمال جميع استدعاءات `LateUpdate`، بما فيها تطبيق الحركيات العكسية للأفاتار المحلي والحركيات العكسية عبر الشبكة، ولذلك فهو أنسب موضع لقراءة الوضعية النهائية للاعب. |
-| `PostFixedUpdate` | `void PostFixedUpdate()` | يأتي بعد اكتمال جميع استدعاءات `FixedUpdate`. |
+| `OnInstanceOwnerChange` | `void OnInstanceOwnerChange(Player newOwner)` | لدى كل عميل عندما يُبلغ خادم اللعبة عن تغيّر مالك الجلسة. |
 
-تتيح أحداث ما بعد المرحلة التي تضيفها لعبة CVR لنص WASM البرمجي أن يعمل بعد اكتمال بقية العمليات في المرحلة نفسها، مع قيد يتعلّق بتحميل المشاهد تحميلًا إضافيًا، كما هو موضّح في [ترتيب التنفيذ](#execution-order).
+لا يصلح استخدام `OnInstanceOwnerChange` أو `Networking.GetInstanceOwner()` لاختيار عميل يتولّى سلطة التحكّم، إذ لا تُرجع `GetInstanceOwner()` لاعبًا فعليًا في النسخة الحالية من اللعبة، ولا يُبلغ الحدث إلا عن التغييرات التي يعلنها خادم اللعبة، وقد لا يعرف النص البرمجي المالك أبدًا. وتوضّح صفحة [الاتصال عبر الشبكة](networking.md#authority-patterns) الطريقة التي تعمل.
 
-## أحداث الفيزياء [#physics-events]
-
-| الحدث | التوقيع | ملاحظات |
-| --- | --- | --- |
-| `OnTriggerEnter` | `void OnTriggerEnter(Collider other)` | دخول حيّز تشغيل ثلاثي الأبعاد، ويمثّل `other` مكوّن Collider الذي دخله. |
-| `OnTriggerStay` | `void OnTriggerStay(Collider other)` | يُطلَق في كل إطار ما دام مكوّن Collider داخل حيّز التشغيل. |
-| `OnTriggerExit` | `void OnTriggerExit(Collider other)` | |
-| `OnTriggerEnter2D` | `void OnTriggerEnter2D(Collider2D other)` | نظير الحدث في الفيزياء ثنائية الأبعاد. |
-| `OnTriggerStay2D` | `void OnTriggerStay2D(Collider2D other)` | |
-| `OnTriggerExit2D` | `void OnTriggerExit2D(Collider2D other)` | |
-| `OnCollisionEnter` | `void OnCollisionEnter(Collision c)` | تلامس أجسام صلبة في الفيزياء ثلاثية الأبعاد. |
-| `OnCollisionStay` | `void OnCollisionStay(Collision c)` | |
-| `OnCollisionExit` | `void OnCollisionExit(Collision c)` | |
-| `OnCollisionEnter2D` | `void OnCollisionEnter2D(Collision2D c)` | نظير الحدث في الفيزياء ثنائية الأبعاد. |
-| `OnCollisionStay2D` | `void OnCollisionStay2D(Collision2D c)` | |
-| `OnCollisionExit2D` | `void OnCollisionExit2D(Collision2D c)` | |
-| `OnParticleTrigger` | `void OnParticleTrigger()` | |
-| `OnParticleCollision` | `void OnParticleCollision(GameObject other)` | |
-| `OnControllerColliderHit` | `void OnControllerColliderHit(ControllerColliderHit hit)` | اصطدام وحدة التحكّم في الشخصية. |
-| `OnJointBreak` | `void OnJointBreak(float breakForce)` | |
-| `OnJointBreak2D` | `void OnJointBreak2D(Joint2D brokenJoint)` | |
-
-## أحداث التصيير [#rendering-events]
-
-| الحدث | التوقيع |
-| --- | --- |
-| `OnBecameVisible` | `void OnBecameVisible()` |
-| `OnBecameInvisible` | `void OnBecameInvisible()` |
-| `OnPreCull` | `void OnPreCull()` |
-| `OnPreRender` | `void OnPreRender()` |
-| `OnPostRender` | `void OnPostRender()` |
-| `OnRenderObject` | `void OnRenderObject()` |
-| `OnWillRenderObject` | `void OnWillRenderObject()` |
-| `OnRenderImage` | `void OnRenderImage(RenderTexture src, RenderTexture dst)` |
-
-## أحداث الفأرة [#mouse-events]
-
-| الحدث | التوقيع |
-| --- | --- |
-| `OnMouseEnter` | `void OnMouseEnter()` |
-| `OnMouseOver` | `void OnMouseOver()` |
-| `OnMouseExit` | `void OnMouseExit()` |
-| `OnMouseDown` | `void OnMouseDown()` |
-| `OnMouseUp` | `void OnMouseUp()` |
-| `OnMouseUpAsButton` | `void OnMouseUpAsButton()` |
-| `OnMouseDrag` | `void OnMouseDrag()` |
-
-يتعرّف CCK على هذه الأسماء، لكن النسخة الحالية من اللعبة لا ترسل أحداثها لأي نوع من المحتوى، سواء في وضع سطح المكتب أو في الواقع الافتراضي. فمحرّك Unity لا يرسل رسائل `OnMouse*` إلا إلى مكوّن ينفّذ دوالها، ومكوّن اللعبة `WasmScripting.WasmRuntimeBehaviour` (في `Assembly-CSharp.dll`) لا ينفّذ أيًّا منها ولا يضمّ مكوّنًا لتمريرها. ويمكن معالجة النقرات بقراءة `CVRInput.InteractRight` و`CVRInput.GripRight` وفحص الإصابة بشعاع من منظور اللاعب، كما يوضّح [دليل برمجة العناصر القابلة للاستدعاء](prop-scripting.md#raycasting-from-a-prop). ومن الخيارات أيضًا استخدام `CVRInteractable` أو مكوّن `Button` في الواجهة لاستدعاء دالة تحمل السمة `[ExternallyVisible]`، وفق ما توضّحه صفحة [إعادة توصيل أحداث Unity](unity-events-rewiring.md).
-
-## أحداث الحركة والصوت وTransform [#animation-audio-and-transform-events]
-
-| الحدث | التوقيع |
-| --- | --- |
-| `OnAnimatorMove` | `void OnAnimatorMove()` |
-| `OnAnimatorIK` | `void OnAnimatorIK(int layerIndex)` |
-| `OnAudioFilterRead` | `void OnAudioFilterRead(float[] data, int channels)` |
-| `OnTransformChildrenChanged` | `void OnTransformChildrenChanged()` |
-| `OnTransformParentChanged` | `void OnTransformParentChanged()` |
-
-## أحداث اللاعبين [#player-events]
-
-تُطلَق أحداث العبور والتصادم لأيّ لاعب يعبر حيّز تشغيل أو يصطدم بكائن داخل جذر المحتوى الذي ينتمي إليه النص البرمجي. ولأن كل حدث يمرّر وسيطًا واحدًا، فلا يحدّد حيّز التشغيل أو مكوّن Collider المعني. ولتحديده، يُستخدم حدث Unity `OnTriggerEnter(Collider)` على GameObject الذي يحمل حيّز التشغيل، مع قصر المعالجة فيه على مكوّنات Collider الخاصة باللاعبين.
-
-| الحدث | التوقيع |
-| --- | --- |
-| `OnPlayerJoined` | `void OnPlayerJoined(Player player)` |
-| `OnPlayerLeft` | `void OnPlayerLeft(Player player)` |
-| `OnPlayerRespawned` | `void OnPlayerRespawned(Player player)` |
-| `OnPlayerTriggerEnter` | `void OnPlayerTriggerEnter(Player player)` |
-| `OnPlayerTriggerStay` | `void OnPlayerTriggerStay(Player player)` |
-| `OnPlayerTriggerExit` | `void OnPlayerTriggerExit(Player player)` |
-| `OnPlayerCollisionEnter` | `void OnPlayerCollisionEnter(Player player)` |
-| `OnPlayerCollisionStay` | `void OnPlayerCollisionStay(Player player)` |
-| `OnPlayerCollisionExit` | `void OnPlayerCollisionExit(Player player)` |
-
-## أحداث العناصر القابلة للاستدعاء [#prop-events]
-
-تمرّر أحداث العناصر القابلة للاستدعاء مرجع `Prop` ومعه `Collider` أو `Collision` من Unity، ما يتيح تمييز حيّز التشغيل المعني عندما يدخل العنصر أكثر من حيّز واحد ضمن المحتوى.
-
-| الحدث | التوقيع |
-| --- | --- |
-| `OnPropSpawned` | `void OnPropSpawned(Prop prop)` |
-| `OnPropDespawned` | `void OnPropDespawned(Prop prop)` |
-| `OnPropTriggerEnter` | `void OnPropTriggerEnter(Prop prop, Collider other)` |
-| `OnPropTriggerStay` | `void OnPropTriggerStay(Prop prop, Collider other)` |
-| `OnPropTriggerExit` | `void OnPropTriggerExit(Prop prop, Collider other)` |
-| `OnPropCollisionEnter` | `void OnPropCollisionEnter(Prop prop, Collision c)` |
-| `OnPropCollisionStay` | `void OnPropCollisionStay(Prop prop, Collision c)` |
-| `OnPropCollisionExit` | `void OnPropCollisionExit(Prop prop, Collision c)` |
-
-## أحداث البوابات [#portal-events]
-
-| الحدث | التوقيع |
-| --- | --- |
-| `OnPortalCreated` | `void OnPortalCreated(Portal portal)` |
-| `OnPortalDestroyed` | `void OnPortalDestroyed(Portal portal)` |
-
-## أحداث الاتصال عبر الشبكة [#networking-events]
-
-| الحدث | التوقيع | ملاحظات |
-| --- | --- | --- |
-| `OnInstanceOwnerChange` | `void OnInstanceOwnerChange(Player newOwner)` | يُطلَق عندما يبيّن تحديث معلومات خادم اللعبة أن مالك الجلسة قد تغيّر (`GSInfoHandler.OnGSInfoUpdate`)، ويُرسَل عبر `CVR_WasmBehaviour_OnInstanceOwnerChanged(behavioursPtr, count, playerHandle)`. ولا يُطلَق إلا عند حدوث تغيير، ومع أن `Networking.GetInstanceOwner()` متاحة في النسخة الحالية من اللعبة، فهي لا تُرجع لاعبًا فعليًا، فلا سبيل للنص البرمجي إلى معرفة المالك قبل أول تغيير. لذلك لا يصلح الحدث لاختيار صاحب سلطة التحكّم أو نقلها. وتشرح صفحة [الاتصال عبر الشبكة](networking.md#authority-patterns) طريقةً تعمل بالاعتماد على أدنى معرّف شبكة. |
-| `OnInputReady` | `void OnInputReady()` | يُطلَق في كل إطار إدخال، ويُرسَل عبر `CVR_WasmBehaviour_OnInputReady(behavioursPtr, count)` بعدما ينسخ المضيف البنية الحالية `CVRInputStruct` إلى ذاكرة البيئة الضيفة. ولا تقرأ اللعبة القيم التي تُضبط عبر `CVRInput.Set*` داخل الحدث إلا من الآلة الافتراضية للعالم. وترد التفاصيل في صفحة [CVRInput](api/cvr-input.md). |
-| `OnWorldPermissionsChanged` | `void OnWorldPermissionsChanged()` | يقتصر على الآلات الافتراضية للعوالم (`gameObject.scene.buildIndex == -1`)، ويُرسَل عبر `CVR_WorldPermissions_OnWorldPermissionsChanged(marshalStructPtr)` باستدعاء يتلقّى وسيطًا واحدًا، بينما تتلقّى الاستدعاءات الأخرى قائمة بمكوّنات التشغيل. ويُحيل موزّع الاستدعاءات في البيئة الضيفة الحدث على كل مكوّن تشغيل يعرّف الدالة. |
-
-يتطلّب `OnReceiveMessage` اشتراكًا صريحًا من النص البرمجي، إذ لا يُكتشف بالاسم.
+لا توجد دالة حدث لرسائل الشبكة. ويلزم الاشتراك صراحةً في `Networking.OnReceiveMessage` وإلغاء الاشتراك عند إزالة النص البرمجي.
 
 ```csharp
-void Start()
-{
-    Networking.OnReceiveMessage += HandleNetMessage;
-}
+using System;
+using CVR;
+using UnityEngine;
+using WasmScripting;
 
-void OnDestroy()
+public partial class NetListener : WasmBehaviour
 {
-    Networking.OnReceiveMessage -= HandleNetMessage;
-}
+    void Start()
+    {
+        Networking.OnReceiveMessage += HandleMessage;
+    }
 
-private void HandleNetMessage(Player sender, Span<byte> message)
-{
-    // parse and act
+    void OnDestroy()
+    {
+        Networking.OnReceiveMessage -= HandleMessage;
+    }
+
+    private void HandleMessage(Player sender, Span<byte> message)
+    {
+        BufferReader reader = new BufferReader(message);
+        reader.Read(out int value);
+        Debug.Log("[Net] " + sender.GetNetworkId() + " sent " + value);
+    }
 }
 ```
 
-يمرّر المضيف حمولة البيانات الواردة إلى دالة التصدير `CVR_Networking_OnReceiveMessage(senderHandle, msgPtr, msgLen)` في البيئة الضيفة (عبر `WasmVM.CallOnReceiveMessage`)، ويحوّل التعريف الوسيط ذلك إلى استدعاء للمفوّض أعلاه. وتفصّل صفحة [الاتصال عبر الشبكة](networking.md) بقية آلية الإرسال والاستقبال.
+يُستدعى المفوّض لكل رسالة يتلقّاها المحتوى، سواء كان النص البرمجي المشترك مفعّلًا أم لا. وتتناول صفحة [الاتصال عبر الشبكة](networking.md) الإرسال والحدود واللاعبين الذين ينضمون متأخّرين.
 
-## الأحداث المحظورة صراحةً [#explicitly-disallowed-events]
+## حدث أذونات العالم
 
-ترد الأحداث `OnServerInitialized()` و`OnConnectedToServer()` و`OnGUI()` و`OnApplicationQuit()` و`OnApplicationFocus(bool)` و`OnApplicationPause(bool)` بوصفها تعريفات صورية فارغة في `WasmScripting.WasmBehaviour` داخل `#if !CVR_SCRIPTING_ENVIRONMENT`. تُصرَّف هذه التعريفات في Unity، لكن لا أثر لها لأن اللعبة لا ترسل الأحداث وقت التشغيل. وللتعامل مع دورة الحياة، تتوفّر أحداث `OnEnable` و`OnDisable` و`OnDestroy`.
-
-## ترتيب التنفيذ [#execution-order]
-
-### `[DefaultExecutionOrder]` [#defaultexecutionorder]
-
-لا تغيّر هذه السمة ترتيب تنفيذ النصوص البرمجية بالنسبة إلى Unity أو إلى أنظمة CVR الأخرى. يرسل المضيف كل مرحلة تحديث وكل حدث من أحداث اللعبة يشمل الآلة الافتراضية بأكملها في استدعاء واحد، يحمل مراجع جميع مكوّنات التشغيل النشطة من مجموعة غير مرتّبة. لذا تحدّد بيئة التشغيل الضيفة ترتيب المكوّنات داخل الآلة الواحدة، وتنفيذ هذه البيئة غير مشمول بالمصادر المرجعية. ولضمان ترتيب عمليّتين، يمكن للمكوّن الأول استدعاء الثاني مباشرةً، لأن الاعتماد على تنفيذ أحدهما قبل الآخر لا يضمن هذا الترتيب.
-
-### أحداث ما بعد المرحلة والتحميل الإضافي للمشاهد [#post-phase-events-and-additive-scenes]
-
-يطبّق Unity ترتيب التنفيذ على كل مشهد على حدة، فإذا حُمِّلت عدّة مشاهد تحميلًا إضافيًا أكمل كلّ مشهد المرحلة بكاملها قبل أن يبدأها المشهد التالي.
-
-| الترتيب | المشهد | تسلسل الاستدعاءات |
+| الحدث | التوقيع | وقت الإطلاق |
 | --- | --- | --- |
-| 1 | مشهد العالم (النشط) | `FixedUpdate` ثم `Update` ثم `LateUpdate` |
-| 2 | مشهد نسخ أفاتارات اللاعبين الآخرين والعناصر القابلة للاستدعاء والبوابات (مشهد إضافي) | `FixedUpdate` ثم `Update` ثم `LateUpdate` |
-| 3 | الأفاتار المحلي و`CVRFrameDriver` | يُطلِق `FixedUpdate` حدث `PostFixedUpdate` للمشتركين واحدًا تلو الآخر بحسب ترتيب اشتراكهم، ثم يُطلِق `Update` حدث `PostUpdate`، ويُطلِق `LateUpdate` حدث `PostLateUpdate` |
+| `OnWorldPermissionsChanged` | `void OnWorldPermissionsChanged()` أو `void OnWorldPermissionsChanged(WorldPermissions permissions)` | في نصوص العوالم، مرة عند تحميل العالم بالخيارات التي حفظها اللاعب، ثم كلما طبّق اللاعب خيارات جديدة. وفي النسخة الحالية من اللعبة تتلقّاه أيضًا نسخة الأفاتار لدى اللاعب الذي يستخدمه، ولا تتلقّاه العناصر القابلة للاستدعاء أو نسخ الأفاتار لدى اللاعبين الآخرين (انظر [أذونات العالم](world-permissions.md#props-and-avatars)). |
 
-عند قراءة الوضعية النهائية للاعب، يكون `PostLateUpdate` الموضع الوحيد الذي يضمن أن تطبيق الحركيات العكسية للأفاتار المحلي وتطبيق الحركيات العكسية عبر الشبكة قد اكتملا معًا. وتناسب أحداث ما بعد المرحلة أيضًا تحديث حالة مشتركة سيقرأها مشهد آخر في الإطار التالي.
+يصل `OnWorldPermissionsChanged` إلى كل نص برمجي في العالم، سواء كان مفعّلًا أم لا. ولا تلتقط الوحدة الاستثناءات المطروحة في هذا الحدث، فينتهي الاستدعاء عند طرح استثناء وتظهر رسالة `TrapException` في السجل، لذا يلزم التقاط الاستثناءات داخل الحدث. وتوضّح صفحة [أذونات العالم](world-permissions.md) مطالبة الأذونات وحقولها.
 
-لا تحتاج معظم النصوص البرمجية إلى مراعاة هذا الترتيب، وعند الحاجة إليه يُستعان بصفحة [ترتيب التنفيذ في Unity](https://docs.unity3d.com/Manual/ExecutionOrder.html) إلى جانب هذا القسم.
+```csharp
+using UnityEngine;
+using WasmScripting;
 
-## ربط أحداث النص البرمجي بالواجهة عبر UnityEvent [#script-defined-events-reachable-from-unityevent-ui-bindings]
+public partial class PermissionsWatcher : WasmBehaviour
+{
+    void Start()
+    {
+        WorldPermissions.Request(new WorldPermissions { FileStorageApiAllowed = true });
+    }
 
-يمكن لأي دالة عامة في `WasmBehaviour` أن تكون هدفًا لاستدعاء دائم من نوع `UnityEvent` في Unity، كما في `Button.onClick` أو `Slider.onValueChanged`. وتعِيد عملية البناء توجيه الاستدعاء الدائم إلى `WasmRuntimeBehaviour.TriggerScriptEvent*(...)`، الذي يستدعي دالة تصدير من عائلة `scripting_call_trigger_script_event*` كما تبيّن صفحة [إعادة توصيل أحداث Unity](unity-events-rewiring.md). ويقبل هذا الربط أنواع الوسائط الواردة في الجدول.
+    // Also allowed without the parameter: void OnWorldPermissionsChanged()
+    void OnWorldPermissionsChanged(WorldPermissions permissions)
+    {
+        Debug.Log("[Perms] file storage allowed: " + permissions.FileStorageApiAllowed);
+    }
+}
+```
 
-| النوع | دالة الضبط | دالة إطلاق الحدث |
-| --- | --- | --- |
-| `UnityEngine.Object` | `set__InternalEventObjectArg` | `TriggerScriptEventObject("Method")` |
-| `int` | `set__InternalEventIntArg` | `TriggerScriptEventInt("Method")` |
-| `float` | `set__InternalEventFloatArg` | `TriggerScriptEventFloat("Method")` |
-| `string` | `set__InternalEventStringArg` | `TriggerScriptEventString("Method")` |
-| `bool` | `set__InternalEventBoolArg` | `TriggerScriptEventBool("Method")` |
+## الأحداث التي لا تُنفّذ أبدًا
 
-إذا كان الاستدعاء الدائم بلا وسيط، تعيد عملية البناء كتابته على صورة `TriggerScriptEvent("Method")`.
+الدوال `OnServerInitialized()` و`OnConnectedToServer()` و`OnGUI()` و`OnApplicationQuit()` و`OnApplicationFocus(bool)` و`OnApplicationPause(bool)` فارغة في `WasmBehaviour`، لذا لا أثر لتعريفها. أما استدعاءات المحرّر الراجعة، مثل `OnValidate` و`Reset` و`OnDrawGizmos`، فتُنفّذ على المكوّن في محرّر Unity حيث يعمل النص البرمجي كمكوّن عادي، لكنها لا تُنفّذ في اللعبة أبدًا.
 
-## المصدر [#source]
+## ترتيب التنفيذ
 
-| المصدر | المحتوى |
-| --- | --- |
-| `UnityEvents` | تعداد من نوع long يحمل السمة `[Flags]` ويخصّص 47 بتًّا، بواقع بتّ واحد لكل حدث من Unity. |
-| `GameEvents` | تعداد من نوع long يحمل السمة `[Flags]` ويخصّص 22 بتًّا، بواقع بتّ واحد لكل حدث من أحداث اللعبة. |
-| `ScriptEvent` | تعداد من نوع `int` تُمرَّر قيمه فرادى إلى `scripting_call_event` من دون استخدامها كبتّات حالة. وتمتدّ معرّفات أحداث Unity من 0 إلى 49، ومعرّفات أحداث اللعبة من 200 إلى 221. |
-| `WasmRuntimeBehaviour` | استدعاءات `MonoBehaviour` الراجعة في Unity التي تمرّر الأحداث إلى الآلة الافتراضية. |
-| `WasmVM` | `InitializeEvents` ودوال `Call*` المخصّصة لكل حدث، إلى جانب `CallGlobalOnPlayerEvent` و`CallOnReceiveMessage` و`CallOnWorldPermissionsChanged`. |
+تُصرّف السمة `[DefaultExecutionOrder]` لكنها بلا أثر في CCK الحالي، إذ تمنح عملية البناء جميع النصوص البرمجية الترتيب نفسه، فلا يمكن الاعتماد على ترتيب تنفيذ النصوص ضمن الحدث الواحد. وينطبق ذلك على أحداث الإطارات وأحداث `Post` و`OnInputReady` و`OnInstanceOwnerChange` وأحداث اللاعبين والعناصر القابلة للاستدعاء والبوابات التي تصل إلى جميع النصوص، وكذلك `Awake` و`OnEnable` و`Start` و`OnDisable` و`OnDestroy` وأحداث العبور والتصادم التي يستدعيها Unity لكل كائن على حدة. ولا يوجد أيضًا ترتيب محدّد للنصوص البرمجية بالنسبة إلى أنظمة اللعبة نفسها أو المحتوى الآخر. وعندما يلزم تنفيذ نص قبل آخر، يمكن جعل الأول يستدعي الثاني أو تنفيذ الجزء الثاني في حدث `Post` الذي يأتي بعد انتهاء جميع النصوص من المرحلة المقابلة. وفي هذا المثال المخصّص لعالم أو عنصر قابل للاستدعاء، يتولّى المدير تشغيل المكوّنات التابعة له بنفسه.
 
-تتولّى أصناف `*Forwarder` في `WasmScripting.Proxies` تمرير تسعة أحداث من Unity من جهة المحرّك (`OnAnimatorIK` و`OnAnimatorMove` و`OnAudioFilterRead` و`OnCollisionStay` و`OnParticleCollision` و`OnRenderImage` و`OnRenderObject` و`OnTriggerStay` و`OnWillRenderObject`)، ويضيف `WasmRuntimeBehaviour` مكوّنات التمرير هذه عند الحاجة.
+```csharp
+using UnityEngine;
+using WasmScripting;
 
-## مراجع ذات صلة [#related]
+// For a world or prop. The manager calls its followers itself, so they always
+// run after it, whatever order the game sends Update in.
+public partial class OrderedManager : WasmBehaviour
+{
+    public Follower[] followers;   // drag the objects with a Follower here
+    public static int Tick;
 
-توضح صفحة [دورة حياة بيئة التشغيل](runtime-lifecycle.md) أين تبحث الآلة الافتراضية عن دالة التصدير لكل حدث، وتشرح صفحة [الأذونات](permissions.md) لماذا قد يطرح استدعاء عضو مربوط من داخل أي معالج حدث استثناء `WasmAccessDeniedException`. وتتناول صفحة [إعادة توصيل أحداث Unity](unity-events-rewiring.md) ربط عناصر الواجهة بدوال النص البرمجي، فيما توضّح صفحة [الأداء](performance.md) تكلفة الاستدعاءات داخل معالجات الأحداث.
+    void Update()
+    {
+        Tick++;
+        foreach (Follower follower in followers)
+        {
+            if (follower != null) follower.Step();
+        }
+    }
+}
+```
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+// Has no Update of its own: OrderedManager calls Step once per frame.
+public partial class Follower : WasmBehaviour
+{
+    public int lastTick;
+
+    public void Step()
+    {
+        lastTick = OrderedManager.Tick;
+    }
+}
+```
+
+إذا طرح نص برمجي استثناءً في أحد الأحداث المشتركة ولم يلتقطه، فلن يصل حدث ذلك الإطار إلى النصوص التي لم يحن دورها بعد (انظر [كيفية تشغيل النصوص البرمجية](architecture.md#when-your-script-throws)).
+
+## استدعاء الدوال من أحداث Unity
+
+في العالم أو العنصر القابل للاستدعاء، يمكن لمكوّن `Button` أو `Toggle` أو `Slider` في الواجهة أو مكوّن CVR Interactable استدعاء دالة في النص البرمجي عبر إعداد الربط في لوحة Inspector. ويجب أن تكون الدالة `public` وتحمل السمة `[ExternallyVisible]`، وأن تكون بلا وسائط أو تتلقّى وسيطًا واحدًا من نوع `int` أو `float` أو `string` أو `bool` أو `UnityEngine.Object`. ولا تستطيع أحداث الحركة استدعاءها مباشرةً. وتوضّح صفحة [استدعاء النصوص البرمجية من أحداث Unity](unity-events-rewiring.md) طريقة الإعداد وما يلزم التحقّق منه عندما لا يكون للاستدعاء أثر.
+
+## مراجع ذات صلة
+
+ترتّب صفحة [دورة حياة النص البرمجي](runtime-lifecycle.md) هذه الأحداث من التحميل إلى الإزالة، وتوضّح صفحة [ما يمكن للنص البرمجي الوصول إليه](permissions.md) سبب احتمال طرح استدعاء داخل حدث استثناءً، فيما توضّح صفحة [الأداء](performance.md) كيفية الحدّ من تكلفة تنفيذ أحداث الإطارات.

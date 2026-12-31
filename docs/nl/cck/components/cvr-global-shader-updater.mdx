@@ -1,56 +1,69 @@
 ---
 title: "CVR Global Shader Updater"
-description: "Stelt globale shadereigenschappen in die elke shader in een wereld kan uitlezen, met vier vectoren en één rendertextuur."
+description: "Stelt globale shadereigenschappen in (vier vectoren en één rendertextuur) die elke shader in de wereld kan uitlezen."
 tags: [cck, components, rendering, shaders]
 source: "ABI.CCK.Components.CVRGlobalShaderUpdater (Assembly-CSharp.dll)"
-sourceHash: "47c12b68a13a"
+sourceHash: "8e4ad9621c32"
 ---
 
-De component CVR Global Shader Updater biedt vier animeerbare globale `Vector4`-waarden (`CVR_CCK_Global_1` tot en met `_4`) en kan daarnaast één rendertextuur onder een vrij te kiezen naam globaal beschikbaar maken. Elke shader kan die eigenschappen uitlezen.
+De component CVR Global Shader Updater maakt een rendertextuur onder een zelfgekozen naam globaal beschikbaar, zodat elke shader in de wereld die textuur zonder materiaalreferentie kan samplen. De component heeft ook vier animeerbare globale `Vector4`-waarden (`CVR_CCK_Global_1` tot en met `_4`), maar de huidige build van het spel schrijft die waarden nooit.
 
 <Badge text="Toegestaan voor werelden" variant="success" />
 
+Bij props en avatars verwijdert het spel de component tijdens het laden van de content.
+
 ## Velden [#fields]
 
-| Naam | Type | Standaard | Beschrijving |
-|------|------|-----------|--------------|
-| `updateValues` | `bool` | `true` | Met deze instelling aan probeert de component gewijzigde vectoren naar de globale shadereigenschappen te schrijven telkens als een animatie de component bijwerkt. De huidige build van het spel weigert die schrijfacties, zoals beschreven onder [Toegestane namen voor globale eigenschappen](#allowed-global-names). |
-| `CVR_CCK_Global_1` | `Vector4` | `(0, 0, 0, 0)` | Globale vector `CVR_CCK_Global_1`. |
-| `CVR_CCK_Global_2` | `Vector4` | `(0, 0, 0, 0)` | Globale vector `CVR_CCK_Global_2`. |
-| `CVR_CCK_Global_3` | `Vector4` | `(0, 0, 0, 0)` | Globale vector `CVR_CCK_Global_3`. |
-| `CVR_CCK_Global_4` | `Vector4` | `(0, 0, 0, 0)` | Globale vector `CVR_CCK_Global_4`. |
-| `updateTexture` | `bool` | `false` | Met deze instelling aan bindt het spel `renderTexture` elk frame als globale textuur. |
-| `renderTexture` | `RenderTexture` | geen | De rendertextuur die globaal beschikbaar komt. |
-| `propertyName` | `string` | leeg | De globale naam waaronder shaders de textuur uitlezen. Laat het veld leeg om geen textuur te binden. |
+| Naam | Label in de Inspector | Type | Standaard | Beschrijving |
+|--------------------|------------------|-----------------|----------------|-------------|
+| `updateValues` | Update Values | `bool` | `true` | Bedoeld om de vier vectoren als globale eigenschappen te schrijven wanneer een animatie ze wijzigt. Zie [Globale vectoreigenschappen](#the-vector-globals). |
+| `CVR_CCK_Global_1` | CVR_CCK_Global_1 | `Vector4` | `(0, 0, 0, 0)` | Globale vector `CVR_CCK_Global_1`. |
+| `CVR_CCK_Global_2` | CVR_CCK_Global_2 | `Vector4` | `(0, 0, 0, 0)` | Globale vector `CVR_CCK_Global_2`. |
+| `CVR_CCK_Global_3` | CVR_CCK_Global_3 | `Vector4` | `(0, 0, 0, 0)` | Globale vector `CVR_CCK_Global_3`. |
+| `CVR_CCK_Global_4` | CVR_CCK_Global_4 | `Vector4` | `(0, 0, 0, 0)` | Globale vector `CVR_CCK_Global_4`. |
+| `updateTexture` | Update Texture | `bool` | `false` | Als deze instelling aanstaat, wordt `renderTexture` elk frame als globale textuur gebonden. |
+| `renderTexture` | Render Texture | `RenderTexture` | geen | Textuur die beschikbaar wordt gemaakt. |
+| `propertyName` | Property Name | `string` | leeg | Globale textuurnaam waaronder shaders de textuur samplen. Laat het veld leeg om de textuur over te slaan. |
 
-## Gedrag [#behaviour]
+De Inspector toont de vier vectoren alleen als Update Values aanstaat en toont Render Texture en Property Name alleen als Update Texture aanstaat. Bij het bewerken van de component terwijl een schakelaar uitstaat, worden de daardoor verborgen velden gewist.
 
-Stuur de vectoren aan met een animatie of met een script dat een animatie-update activeert, omdat de component ze alleen via `OnDidApplyAnimationProperties` doorgeeft. Per vector probeert de component alleen te schrijven als de waarde afwijkt van de laatst geschreven waarde.
+## Publicatie van een rendertextuur [#publishing-a-render-texture]
 
-De manager voor textuurverwerking in het spel beheert de globale textuur. De component meldt zich bij `Start` bij die manager aan en bij verwijdering weer af. Elk frame bindt de manager `renderTexture` aan de opgegeven globale eigenschap voor elke actieve component waarvoor `updateTexture` aanstaat en een geldige naam is ingesteld. Gebruiken meerdere componenten dezelfde naam, dan krijgt de eerste elk frame voorrang. Na verwijdering van de component blijft de laatst gebonden textuur beschikbaar tot iets anders die overschrijft.
+1. Voeg de component ergens in de wereld toe en zet Update Texture aan.
+2. Wijs de rendertextuur toe (bijvoorbeeld de doeltextuur van een camera of de uitvoer van een [CVR Blitter](cvr-blitter)).
+3. Geef Property Name een naam die begint met `_CVR_CCK`, zoals `_CVR_CCK_MyTexture` (zie [Toegestane namen voor globale eigenschappen](#allowed-global-names)).
+4. Declareer in elke shader die de textuur uitleest een textuur met precies die naam buiten het blok `Properties`. Een gelijknamige eigenschap in het blok `Properties` gebruikt de waarde uit het materiaal in plaats van de globale waarde.
+
+```hlsl
+sampler2D _CVR_CCK_MyTexture;
+```
+
+Elke actieve, ingeschakelde updater met Update Texture aan en een ingevulde naam bindt elk frame zijn textuur aan die globale eigenschap. Gebruiken meerdere updaters dezelfde naam, dan heeft de updater die als eerste is gestart voorrang. Zowel Update Texture als het volledige GameObject kan via een animatie of een [CVR Interactable](cvr-interactable) worden omgeschakeld. Zolang de instelling of het object uitstaat, behoudt de globale eigenschap de laatst gebonden textuur.
+
+De component leest de naam eenmalig uit bij het starten. Een latere wijziging van `propertyName` heeft dus geen effect. Bij het verlaten van de wereld wist het spel alle globale eigenschappen die de wereld heeft ingesteld. Er gaan geen waarden mee naar de volgende wereld.
+
+## Globale vectoreigenschappen [#the-vector-globals]
+
+De vectoren zijn bedoeld voor aansturing door een animatie. Unity meldt het aan de component wanneer een animatie de velden heeft gewijzigd, waarna elke gewijzigde vector als globale eigenschap zou worden geschreven. In de huidige build van het spel wordt op alle branches elke schrijfactie geweigerd, waardoor shaders die `CVR_CCK_Global_1` tot en met `_4` uitlezen de ingestelde waarden nooit ontvangen. Elke geweigerde wijziging leidt tot de waarschuwing `[ShaderGlobals] Rejected set for '<number>'` in het logbestand, met het ID van de eigenschap als getal in plaats van de naam. Gebruik de textuur of een [CVR Global Material Property Updater](cvr-global-material-property-updater).
 
 ## Toegestane namen voor globale eigenschappen [#allowed-global-names]
 
-Het spel staat schrijfacties naar globale shadereigenschappen alleen toe als de naam vooraf is geregistreerd. Op de branch public komt elke ingevulde naam in aanmerking, zodat de globale textuur daar werkt met elke niet-lege waarde van `propertyName`. Op public-scripting en public-nightly moet de naam met een van de onderstaande voorvoegsels beginnen. Bij elke andere naam weigert het spel de schrijfactie en verschijnt de waarschuwing `[ShaderGlobals] Rejected set` in het logbestand.
+Welke textuurnamen het spel accepteert, hangt af van de branch. Op public werkt elke niet-lege naam. De branches public-scripting en public-nightly accepteren alleen namen die met een van de volgende voorvoegsels beginnen. Elke andere schrijfactie wordt geweigerd met een waarschuwing in het logbestand:
 
 ```text
 _CVR_CCK  _AudioTexture  _VideoTexture  _Udon  _IsAVProInput
 ```
 
-Geef de textuur bijvoorbeeld de naam `_CVR_CCK_MyTexture`, die op elke branch werkt.
+```text
+[ShaderGlobals] Rejected set for '<name>'. Register it via ShaderGlobals.PropertyToID with an allowed prefix first.
+```
 
-:::caution[Waarom veranderen de globale vectorwaarden niet?]
-De component vraagt de vier globale vectoren `CVR_CCK_Global_1` tot en met `_4` rechtstreeks bij Unity op zonder de namen voor de schrijfcontrole te registreren. Daardoor weigert het spel op alle huidige branches elke schrijfactie naar die vectoren, ongeacht de naam, en krijgt een shader die ze uitleest tijdens het spelen geen nieuwe waarden. De naam van de globale textuur wordt wel geregistreerd, zodat de textuur gewoon werkt.
-:::
+Gebruik bijvoorbeeld `_CVR_CCK_MyTexture`, een naam die op elke branch werkt.
 
 ## Lua [#lua]
 
-Lua-scripts krijgen via een wrapper (`ScriptedCVRGlobalShaderUpdater`) toegang tot de vectoren en velden en kunnen alleen naar hun eigen content schrijven.
+In de scriptingbuild kan een Lua-script `updateValues`, de vier vectoren, `updateTexture`, `renderTexture`, `propertyName` en `enabled` van elke CVR Global Shader Updater uitlezen. Wijzigen kan alleen bij een component binnen de eigen content. Een wijziging van `renderTexture` of `updateTexture` wordt het volgende frame overgenomen. Een wijziging van de vectoren of `propertyName` heeft om de hierboven beschreven redenen geen effect.
 
 ## Verwante onderwerpen [#related]
 
 Zie ook [CVR Global Material Property Updater](cvr-global-material-property-updater), [CVR Texture Property Parser](cvr-texture-property-parser) en [CVR Material Driver](cvr-material-driver).
-
-## Bron [#source]
-
-De klassen `ABI.CCK.Components.CVRGlobalShaderUpdater`, `ABI_RC.Core.InteractionSystem.CVRTexturePropertyParserManager` en `ABI_RC.Core.CVRShaderGlobals` staan in `Assembly-CSharp.dll`.

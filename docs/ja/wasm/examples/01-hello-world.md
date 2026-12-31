@@ -1,18 +1,22 @@
 ---
 title: "01：Hello World"
-description: "Start と OnDestroy でログを出力し、その間のフレーム数を Update で数える最小限の WASM スクリプトです。"
+description: "Start でログを出力し、Update でフレーム数を数え、OnDestroy で再びログを出力する最小限の WASM スクリプトです。"
 tags: [wasm, examples]
 source: docs/examples/01_HelloWorld.cs
-sourceHash: "09fe27c5dbea"
+sourceHash: "5f97828dfec4"
 ---
 
-WASM スクリプトを書き始める前に、このサンプルをビルドしてツールチェーンの動作を確認します。`WasmBehaviour` を継承したスクリプトで、`Debug.Log` によるログ出力、`Time.time` の読み取り、非公開の `int` フィールド 1 つのシリアライズを試せます。いずれもワールドスクリプトとプロップスクリプトの両方に許可されている処理です。
+本格的にスクリプトを書き始める前に、このサンプルをビルドして開発環境が動作することを確認します。開始時にゲームログに 1 行、以降は 60 フレームごとに 1 行、破棄時に最後の 1 行を出力します。ワールドとプロップの両方で動作します。
 
-## シーンの設定 [#scene-setup]
+## シーンの設定
 
-コンテンツのルート内にゲームオブジェクトを 1 つ作り、ルートに `CCKWasmProjectDescriptor` を追加します。`HelloWorld` スクリプトは、作成したゲームオブジェクトに追加するか、ディスクリプターの `includedScripts` に登録します。
+1. ワールドまたはプロップに空のゲームオブジェクトを作成します。プロップの場合は、`CVR Spawnable` が付いたオブジェクトの配下に配置します。
+2. 作成したオブジェクトに `HelloWorld` コンポーネントを追加します。
+3. `Log Every N Frames` は `60` のままにするか、任意の値に変更します。
 
-## コード [#code]
+## コード
+
+このスクリプトはワールドとプロップで動作します。
 
 ```csharp
 using UnityEngine;
@@ -46,26 +50,32 @@ public partial class HelloWorld : WasmBehaviour
 }
 ```
 
-サンプルのソースは `examples/01_HelloWorld.cs` にあります。
+[/assets/examples/01_HelloWorld.cs](/assets/examples/01_HelloWorld.cs) からもダウンロードできます。
 
-## ログ出力の確認 [#what-to-look-for]
+## ログ出力の確認
 
-コンテンツの読み込みが完了すると、コンソールに `HelloWorld: script started.` と表示され、以降は `logEveryNFrames` で指定したフレーム数ごとにログが出力されます。既定値の 60 なら、60 fps での出力間隔は約 1 秒です。定期出力を止めるには、値を `0` 以下に設定します。別の場所へのテレポートやワールドのアンロードなどでインスタンスが破棄されると、`HelloWorld: script stopped.` と表示されます。
+コンテンツが読み込まれると、ゲームログに `HelloWorld: script started.` が出力され、以降は `logEveryNFrames` フレームごとに 1 行ずつ出力されます。既定値の場合、60 fps なら約 1 秒に 1 回です。定期出力を止めるには、フィールドの値を `0` 以下に設定します。ワールドのアンロード時やプロップを削除したときなど、オブジェクトが破棄されると `HelloWorld: script stopped.` が出力されます。
 
-## コードの解説 [#walkthrough]
+## 動作確認
 
-`public int logEveryNFrames = 60;` は公開フィールドの宣言です。Unity の Inspector で値を編集でき、既定でシリアライズの対象になります。
+ワールドの場合は、CCK のビルダーで Build & Test を実行すると、ローカルクライアントの ChilloutVR にワールドが読み込まれます。現在のゲームビルドでは Build & Test でプロップをスポーンできません（ChilloutVR に「Loading local test prop」と表示されたまま何も現れません）。プロップで試す場合は、アップロードしてからスポーンします。[ゲームログ](/logs/) の手順に従ってログを開き、`HelloWorld` を検索します。WASM のログ行には固有のタグが付かないため、メッセージの先頭にスクリプト名を付けています。
 
-`[WasmSerialized] private int frames;` のように非公開フィールドをシリアライズするには、ここで使っている属性が必要です。ビルド時の値はモジュールに書き込まれるため、コンテンツを再読み込みすると、その値からフレームを数え直します。
+ログが出力されない場合は、ゲームのスクリプティング対応ブランチ（public-scripting または public-nightly）を使用しているか確認し、コンテンツを読み込んだ時刻付近のログに例外が出ていないか調べます。
 
-`Debug.Log` はゲーム側で手書きのバインディング（`DebugLinks`）として実装されており、CVR のゲームログに書き込みます。`Time.time` はバインド済みの読み取り専用プロパティで、シーンを読み込んでからの経過時間を秒単位で返します。
+## コードの解説
 
-## 権限モデル [#permission-model]
+`public int logEveryNFrames = 60;` は公開フィールドです。Inspector で設定した値はビルド時に保存され、その値でスクリプトが実行を開始します。
 
-`Debug.Log` にはアクセスチェックがなく、`Time.time` のアクセスチェックもオーナーや対象を問わず通過するため、`HelloWorld` はワールドとプロップの両方で動作します。アバタースクリプトの現時点での対応状況は、[アバターコンテキストのサンプル](avatar/index.md)で確認できます。
+`[WasmSerialized] private int frames;` は非公開フィールドなので、この属性によってシリアライズの対象になります。コンテンツを読み込むたびにビルド時の値から開始し、セッション間で値は保持されません。
 
-## 応用例 [#things-to-try]
+`Debug.Log` はゲームログに書き込みます。`Time.time` は Unity の `Time.time` で、ゲームの起動からの経過秒数を表します。コンテンツの読み込み時点ではゼロになりません。
 
-スクリプトの動作を確認できたら、Inspector で `logEveryNFrames` の値を変えて再ビルドし、変更が反映されることを確認します。有効化と無効化のタイミングは、`void OnEnable() => Debug.Log("Enabled");` と `void OnDisable() => Debug.Log("Disabled");` を追加するとログで確認できます。また、`logEveryNFrames` に `[NonWasmSerialized]` を付けると、Inspector で値を変えても実行時には反映されなくなります。
+## 動作するコンテンツ
 
-追加できる Unity イベントは[イベント](../events.md)に、シリアライズを制御する属性の規則は[シリアライズ](../serialization.md)にまとめています。
+ワールドとプロップでは、スクリプトを変更せずに実行できます。アバターでは `Debug.Log` は動作しますが、現在のゲームビルドでは `Time.time` で例外が発生するため、定期出力に失敗します。理由は[アバターコンテキストのサンプル](avatar/index.md)で説明しています。
+
+## 応用例
+
+Inspector で `logEveryNFrames` を変更して再ビルドし、新しい値が使われることを確認します。`void OnEnable() => Debug.Log("Enabled");` と `void OnDisable() => Debug.Log("Disabled");` を追加し、ゲームオブジェクトの有効化と無効化を切り替えると、実行のタイミングを確認できます。`logEveryNFrames` に `[NonWasmSerialized]` を付けると、Inspector の値は保存されなくなり、コードの既定値が使われます。
+
+追加できる Unity イベントは[イベント](../events.md)、属性の規則は[シリアライズ](../serialization.md)で確認できます。

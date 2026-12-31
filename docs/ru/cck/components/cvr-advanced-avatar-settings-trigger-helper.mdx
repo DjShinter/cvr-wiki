@@ -2,23 +2,19 @@
 title: "CVR Advanced Avatar Settings Trigger Helper"
 description: "Устаревший вспомогательный компонент без полей для триггеров расширенных настроек аватара, удалённый из клиента и сохранённый в CCK только для старых префабов."
 source: "ABI.CCK.Components.CVRAdvancedAvatarSettingsTriggerHelper (Assembly-CSharp.dll)"
-sourceHash: "41338fcb6424"
+sourceHash: "632067076384"
 ---
 
-Вспомогательный компонент CVR Advanced Avatar Settings Trigger Helper устарел. У него больше нет полей, а из клиента он удалён. Для настройки используйте сам компонент [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger).
+Вспомогательный компонент устарел, больше не содержит полей и удалён из клиента. Настраивайте непосредственно компонент [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger).
 
 <Badge text="Не входит в список разрешённых компонентов" variant="caution" /> <Badge text="Устарело" variant="caution" />
 
-## Статус [#status]
+## Статус
 
-В CCK класс скрыт в меню Add Component и помечен как устаревший атрибутом `[CVRComponent(ComponentStatus.Deprecated)]`. В комментарии указано, что компонент удалён из клиента, и в файлах игры класса с таким именем нет. В CCK его прежние члены (`triggers`, `onEnter`, `onExit`, `onStay`) закомментированы, поэтому у класса не осталось полей.
+CCK помечает компонент как устаревший и скрывает его в меню Add Component. Полей у него больше нет: прежние настройки `triggers`, `onEnter`, `onExit` и `onStay` удалены. Игра больше не распознаёт этот компонент, поэтому в игре он остаётся отсутствующим скриптом и ничего не делает.
 
-Удалите вспомогательный компонент из старого префаба, если он там ещё есть, и настройте сам триггер.
+Если компонент ещё есть в старом префабе, удалите его и настройте сам триггер.
 
-## См. также [#related]
+## См. также
 
-[CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger) и [CVR Pointer](cvr-pointer)
-
-## Исходный код [#source]
-
-Тип `ABI.CCK.Components.CVRAdvancedAvatarSettingsTriggerHelper` находится в `Assembly-CSharp.dll`.
+См. [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger) и [CVR Pointer](cvr-pointer).

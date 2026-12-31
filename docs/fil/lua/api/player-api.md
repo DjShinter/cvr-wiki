@@ -1,79 +1,79 @@
 ---
 title: "PlayerAPI"
-description: "Ang global na PlayerAPI at mga Player object para sa listahan ng mga manlalaro, mga value ng core parameter ng Animator, posisyon, at pagkontrol sa galaw, pag-teleport at IK ng lokal na manlalaro."
+description: "Ang global na PlayerAPI at ang Player object para sa mga listahan ng manlalaro, mga value ng core parameter ng Animator, mga posisyon, at pagkontrol sa paggalaw, pag-teleport at IK ng lokal na manlalaro."
 tags: [lua, api, player]
 source: "ABI_RC.API.Player (Assembly-CSharp.dll)"
-sourceHash: "d97cf38eb240"
+sourceHash: "f0df5179cb61"
 ---
 
-Inililista ng `PlayerAPI` ang mga manlalaro sa instance bilang mga [Player](#player) object na naglalaman ng pagkakakilanlan, mga value ng core parameter ng Animator at mga posisyon ng bawat manlalaro. Para sa lokal na manlalaro, saklaw din ng API ang paggalaw, pag-teleport, flight, pagpapalit ng avatar at mga weight ng IK. Nakadepende sa may-ari ng content at sa sariling mga setting ng manlalaro para sa paggalaw ang karamihan sa mga kontrol na ito. Nasa [Mga event ng manlalaro](./events#player-events) ang mga callback para sa pagsali at pag-alis sa instance.
+Inililista ng `PlayerAPI` ang mga manlalaro sa instance at ibinabalik sila bilang mga [Player](#player) object. Makukuha para sa bawat manlalaro ang pagkakakilanlan, mga value ng core parameter ng Animator at mga posisyon. Para sa lokal na manlalaro, mayroon ding mga kontrol sa paggalaw, pag-teleport, flight, pagpapalit ng avatar at mga weight ng IK. Ang ilan sa mga ito ay para lamang sa may-ari ng content, at nakadepende rin ang paggalaw sa sariling mga setting ng manlalaro. Sariling lokal na manlalaro lamang ang maaaring galawin ng bawat client, kaya hindi maaaring itulak ng script ang ibang manlalaro. Para sa mga callback sa pagsali at pag-alis, tingnan ang [Mga event ng manlalaro](./events#player-events).
 
 ## Mga static na function [#static-functions]
 
 | Pangalan | Paglalarawan |
 | --- | --- |
-| `FindPlayerByUsername(string username) : Player` | Manlalarong tumutugma sa ibinigay na username, o `nil` kung walang katugma. |
-| `FindPlayerByUserId(string userId) : Player` | Manlalarong tumutugma sa ibinigay na user ID, o `nil` kung walang katugma. |
-| `GetClosestPlayer(Vector3 position) : Player` | Manlalarong pinakamalapit sa `position`, lokal man o remote. |
-| `IsFriendsWith(string userId) : bool` | Kung magkaibigan ang lokal na manlalaro at ang tinukoy na user. |
+| `FindPlayerByUsername(string username) : Player` | Manlalarong may eksaktong username (case sensitive), o `nil`. |
+| `FindPlayerByUserId(string userId) : Player` | Manlalarong may ibinigay na user ID, o `nil`. |
+| `GetClosestPlayer(Vector3 position) : Player` | Manlalarong pinakamalapit sa `position`, lokal man o remote, o `nil` kung walang manlalaro sa loob ng humigit-kumulang 3 km. |
+| `IsFriendsWith(string userId) : bool` | Kung kaibigan ng lokal na manlalaro ang tinukoy na user. `true` din para sa sariling user ID ng lokal na manlalaro. |
 
 ## Mga static na property [#static-properties]
 
 | Pangalan | Paglalarawan |
 | --- | --- |
 | `LocalPlayer : Player` | Ang lokal na manlalaro. |
-| `AllPlayers : List<Player>` | Buong listahan ng mga manlalaro, kabilang ang lokal na manlalaro. |
+| `AllPlayers : List<Player>` | Lahat ng manlalaro, kabilang ang lokal na manlalaro. |
 | `RemotePlayers : List<Player>` | Lahat ng remote na manlalaro. |
-| `PlayerCount : int` | Kabuuang bilang ng mga manlalaro, kabilang ang lokal na manlalaro. |
+| `PlayerCount : int` | Bilang ng mga manlalaro, kabilang ang lokal na manlalaro. |
 
 ## Player [#player]
 
-Gumagana ang mga member sa seksiyong ito sa parehong lokal at remote na `Player`. Kung may naunang na-save na reference sa isang manlalaro, suriin muna ito gamit ang `IsValid(player)` dahil nawawalan ng bisa ang reference kapag umalis na ang manlalaro.
+Ang isang `Player` ay maaaring lokal o remote na manlalaro, at gumagana ang mga member sa seksiyong ito sa pareho. Kung may naunang na-save na reference sa manlalaro, suriin muna ito gamit ang `IsValid(player)` bago gamitin dahil nawawalan ng bisa ang reference kapag umalis na ang manlalaro.
 
 ### Mga property [#properties]
 
 | Pangalan | Paglalarawan |
 | --- | --- |
-| `IsLocal : bool` | Kung lokal ang manlalarong tinutukoy. |
-| `IsRemote : bool` | Kung remote ang manlalarong tinutukoy. |
+| `IsLocal : bool` | Kung lokal ang manlalaro. |
+| `IsRemote : bool` | Kung remote ang manlalaro. |
 | `Username : string` | Username ng manlalaro. |
-| `UserID : string` | User ID ng manlalaro. Gamitin ang ID sa pagkilala sa manlalaro sa halip na ang username. |
+| `UserID : string` | User ID ng manlalaro. Gamitin ang ID sa pagkilala sa mga manlalaro sa halip na ang username. |
 | `Avatar : Avatar` | [Avatar](./avatar-api#avatar) ng manlalaro. |
 | `Spawnables : List<Spawnable>` | Mga prop na ini-spawn ng manlalaro (tingnan ang [Spawnable](./spawnable-api#spawnable)). |
 | `Core` | Mga [core parameter](#core-parameters) ng manlalaro. |
-| `IsNameplateActive : bool` | Kung nakikita ang nameplate ng manlalaro, ayon sa setting ng nameplate para sa lokal o remote na manlalaro. |
+| `IsNameplateActive : bool` | Kung ipinapakita ang nameplate ng manlalaro (ayon sa setting ng nameplate para sa lokal o remote na manlalaro). |
 
 ### Mga core parameter [#core-parameters]
 
-Read-only ang mga value ng core parameter ng Animator ng avatar na nasa `Player.Core`. Itinatakda ng laro ang mga value na ito upang i-animate ang avatar, kaya maaaring iba ang mga ito sa direktang input ng manlalaro. Nasa [Mga Parameter ng Animator](/avatars/animator-parameters/) ang paliwanag kung paano nakukuha ang bawat value.
+Read-only ang mga value ng core parameter ng Animator ng avatar na mababasa sa `Player.Core`. Kinokontrol ng laro ang mga value na ito para i-animate ang avatar, kaya maaaring iba ang mga ito sa direktang input ng manlalaro. Ipinaliliwanag sa [Mga Parameter ng Animator](/avatars/animator-parameters/) kung paano nakukuha ang bawat value.
 
 | Pangalan | Paglalarawan |
 | --- | --- |
-| `Core.MovementX : float` | Value para sa pahalang na galaw, mula `-1.0` hanggang `1.0`. |
-| `Core.MovementY : float` | Value para sa pag-usad, mula `-1.0` hanggang `1.0`. |
-| `Core.GestureLeft : float` | Value ng galaw ng kaliwang kamay, mula `-1.0` hanggang `6.0`, kung saan `0.0` hanggang `1.0` ang analog na weight ng pagkuyom ng kamay. Tingnan ang [mga value ng galaw ng kamay](#gesture-values). |
-| `Core.GestureLeftIdx : float` | Value ng galaw ng kaliwang kamay matapos i-round sa pinakamalapit na buong numero. |
-| `Core.GestureRight : float` | Value ng galaw ng kanang kamay, na kapareho ng range para sa kaliwang kamay. |
-| `Core.GestureRightIdx : float` | Value ng galaw ng kanang kamay matapos i-round sa pinakamalapit na buong numero. |
-| `Core.Crouching : bool` | Kung naka-crouch ang manlalaro. |
-| `Core.Prone : bool` | Kung nakadapa ang manlalaro. |
-| `Core.Flying : bool` | Lumilipad ang manlalaro o gumagamit ng mga kontrol para sa zero gravity. |
-| `Core.Sitting : bool` | Kung nakaupo ang manlalaro. |
-| `Core.Swimming : bool` | Kung lumalangoy ang manlalaro. |
-| `Core.Grounded : bool` | Nakasayad sa lupa ang manlalaro. Itinuturing din itong true habang lumalangoy, nakaupo o naka-pause ang manlalaro. |
-| `Core.AFK : bool` | AFK ang manlalaro kapag inalis ang VR headset habang naka-enable ang AFK detection, o kapag ginamit ang AFK toggle. |
+| `Core.MovementX : float` | Value ng pahalang na paggalaw, mula `-1.0` hanggang `1.0`. |
+| `Core.MovementY : float` | Value ng paggalaw pasulong, mula `-1.0` hanggang `1.0`. |
+| `Core.GestureLeft : float` | Galaw ng kaliwang kamay, mula `-1.0` hanggang `6.0`. Ang `0.0` hanggang `1.0` ay ang analog na weight ng pagkuyom ng kamay. Tingnan ang [mga value ng galaw ng kamay](#gesture-values). |
+| `Core.GestureLeftIdx : float` | Value ng galaw ng kaliwang kamay na ni-round sa pinakamalapit na buong numero. |
+| `Core.GestureRight : float` | Galaw ng kanang kamay, na may kaparehong range. |
+| `Core.GestureRightIdx : float` | Value ng galaw ng kanang kamay na ni-round sa pinakamalapit na buong numero. |
+| `Core.Crouching : bool` | Naka-crouch ang manlalaro. |
+| `Core.Prone : bool` | Nakadapa ang manlalaro. |
+| `Core.Flying : bool` | Lumilipad ang manlalaro (o gumagamit ng mga kontrol para sa zero gravity). |
+| `Core.Sitting : bool` | Nakaupo ang manlalaro. |
+| `Core.Swimming : bool` | Lumalangoy ang manlalaro. |
+| `Core.Grounded : bool` | Nakasayad sa lupa ang manlalaro (true rin habang lumalangoy, nakaupo o naka-pause). |
+| `Core.AFK : bool` | AFK ang manlalaro (inalis ang VR headset habang naka-enable ang AFK detection, o ginamit ang AFK toggle). |
 | `Core.Toggle : int` | Napiling state ng toggle, mula `0` hanggang `7`. |
-| `Core.Emote : int` | Emote na ipe-play, mula `0` (walang emote) hanggang `8`. Para sa lokal na manlalaro, bumabalik ang value sa `0` sa loob ng 0.1 segundo matapos itong itakda. |
-| `Core.CancelEmote : bool` | May value na true kapag dapat nang ihinto ang emote, halimbawa habang gumagalaw ang manlalaro. |
-| `Core.VisemeIdx : int` | Index ng kasalukuyang viseme, mula `0` hanggang `14`. Nasa [mga value ng viseme](#viseme-values) ang mga katumbas ng bawat index. |
-| `Core.VisemeLoudness : float` | Lakas ng kasalukuyang viseme, mula `0.0` hanggang `1.0`. |
-| `Core.DistanceTo : float` | Distansiya mula sa manlalaro hanggang sa lokal na manlalaro, sa metro. Para sa lokal na manlalaro mismo, laging `0.0` ang value. |
+| `Core.Emote : int` | Emote na ipe-play, mula `0` (wala) hanggang `8`. Sa lokal na manlalaro, bumabalik ito sa `0` sa loob ng 0.1 segundo matapos itakda. |
+| `Core.CancelEmote : bool` | True habang dapat ihinto ang emote, halimbawa kapag gumagalaw ang manlalaro. |
+| `Core.VisemeIdx : int` | Kasalukuyang index ng viseme, mula `0` hanggang `14`. Tingnan ang [mga value ng viseme](#viseme-values). |
+| `Core.VisemeLoudness : float` | Lakas ng viseme, mula `0.0` hanggang `1.0`. |
+| `Core.DistanceTo : float` | Distansiya mula sa lokal na manlalaro, sa metro. Palaging `0.0` para sa lokal na manlalaro mismo. |
 
-Sumusunod na ang `Core.GestureLeftIdx` at `Core.GestureRightIdx` sa value ng galaw na ni-round sa pinakamalapit na buong numero kahit walang parameter na may ganoong pangalan sa controller ng avatar. Para sa remote na manlalaro, karaniwang `true` lang ang `Core.CancelEmote` habang gumagalaw ang manlalaro at may nagpe-play na emote, at `false` ito sa ibang pagkakataon. Maaari pa rin itong pansamantalang itakda ng laro sa `true` hanggang sa susunod na regular na update kapag muling ipinakita ang avatar o sa pagsisimula o pagtatapos ng animation ng pagkamatay sa combat. Bago ang 2026.4.0, nag-a-update lamang ang dalawang value na `Idx` kung naka-declare ang mga ito sa controller.
+Sumusunod ang `Core.GestureLeftIdx` at `Core.GestureRightIdx` sa ni-round na value ng galaw ng kamay kahit walang parameter na ganoon ang pangalan sa controller ng avatar. Para sa mga remote na manlalaro, karaniwang `true` lamang ang `Core.CancelEmote` kapag sabay na nagpe-play ang emote at gumagalaw ang manlalaro, at `false` sa ibang pagkakataon. Maaari pa ring itakda ito ng laro sa `true` hanggang sa susunod na regular na update kapag muling ipinakita ang avatar o sa panahon ng animation ng pagkamatay sa combat at sa mga sandaling nakapaligid dito. Bago ang 2026.4.0, nag-a-update lamang ang dalawang value na `Idx` kapag naka-declare ang mga ito sa controller.
 
 #### Mga value ng galaw ng kamay [#gesture-values]
 
-Katumbas ng mga value sa ibaba ang mga nasa enum ng CCK na `ABI.CCK.Scripts.CVRCommon.GestureIndex` sa `Assembly-CSharp.dll`.
+Katumbas ang mga ito ng mga value sa enum ng CCK na `ABI.CCK.Scripts.CVRCommon.GestureIndex` sa `Assembly-CSharp.dll`.
 
 | Value | Galaw ng kamay |
 | --- | --- |
@@ -86,7 +86,7 @@ Katumbas ng mga value sa ibaba ang mga nasa enum ng CCK na `ABI.CCK.Scripts.CVRC
 | `5` | Victory sign (peace sign) |
 | `6` | Rock and roll |
 
-Inilalarawan sa [Mga Galaw ng Kamay](/avatars/hand-gestures/) kung paano nakukuha ang mga value na ito mula sa bawat uri ng input device.
+Tinalakay sa [Mga Galaw ng Kamay](/avatars/hand-gestures/) kung paano nabubuo ang mga value na ito sa bawat input device.
 
 #### Mga value ng viseme [#viseme-values]
 
@@ -110,10 +110,12 @@ Inilalarawan sa [Mga Galaw ng Kamay](/avatars/hand-gestures/) kung paano nakukuh
 
 | Pangalan | Paglalarawan |
 |----------------------------------------|-------------------------------------------|
-| `GetViewPointPosition() : Vector3` | Posisyon ng viewpoint sa world space. |
-| `GetViewPointRotation() : Quaternion` | Rotation ng viewpoint sa world space. |
-| `GetVoicePointPosition() : Vector3` | Posisyon ng voice point sa world space. |
-| `GetVoicePointRotation() : Quaternion` | Rotation ng voice point sa world space. |
+| `GetViewPointPosition() : Vector3` | Posisyon ng viewpoint sa world. |
+| `GetViewPointRotation() : Quaternion` | Rotation ng viewpoint sa world. |
+| `GetVoicePointPosition() : Vector3` | Posisyon ng voice point sa world. |
+| `GetVoicePointRotation() : Quaternion` | Rotation ng voice point sa world. |
+
+Kapag Lookalike o fallback na pigura ang ipinapakita ng client para sa isang remote na manlalaro, viewpoint at voice point ng pamalit na iyon ang binabasa ng apat na method, kaya sumusunod ang mga ito sa ulo nito.
 
 ### Gravity [#gravity]
 
@@ -124,44 +126,42 @@ Inilalarawan sa [Mga Galaw ng Kamay](/avatars/hand-gestures/) kung paano nakukuh
 
 ### Larawan sa profile [#profile-picture]
 
-Dahil kailangan pang i-download ang larawan, walang ibinabalik na value ang `RequestProfileImage`. Tinatawag nito ang callback kapag natapos na ang request. Ipinapakita sa halimbawang [Larawan sa Profile at Larawan ng Avatar](../examples/player-profile-picture) ang buong proseso.
+Kailangan munang i-download ang larawan, kaya walang ibinabalik na value ang `RequestProfileImage`. Tinatawag nito ang callback kapag natapos na ang request. Makikita ang buong proseso sa halimbawang [Larawan sa Profile at Larawan ng Avatar](../examples/player-profile-picture).
 
 | Pangalan | Paglalarawan |
 | --- | --- |
-| `RequestProfileImage(function callback, bool castToTexture = false) : void` | Humihiling ng larawan sa profile ng manlalaro. Ipasa ang `true` bilang pangalawang argument upang `Texture` ang matanggap sa halip na `Texture2D`. Kailangan ang ganoong type para sa `Material.SetTexture`. |
-| `callback(texture, userId)` | Tumatanggap ang callback ng texture (o `nil` kung nabigo ang pag-download) at ng user ID ng manlalaro. |
+| `RequestProfileImage(function callback, bool castToTexture = false) : void` | Humihiling ng larawan sa profile ng manlalaro. Ipasa ang `true` bilang pangalawang argument para makatanggap ng `Texture` sa halip na `Texture2D` (kailangan ito para sa `Material.SetTexture`). |
+| `callback(texture, userId)` | Tinatawag kasama ang texture (o `nil` kung nabigo ang pag-download) at ang user ID ng manlalaro. |
 
 ### Nameplate [#nameplate]
 
 | Pangalan | Paglalarawan |
 | --- | --- |
-| `GetNameplatePosition() : Vector3` | Posisyon ng nameplate sa world, sa itaas ng manlalaro. |
+| `GetNameplatePosition() : Vector3` | Posisyon sa world sa itaas ng manlalaro kung saan nakalagay ang nameplate. |
 
 ## Lokal na manlalaro [#local-player]
 
-Para lamang sa lokal na manlalaro ang mga member sa ibaba. Kapag remote ang manlalaro, `nil` ang ibinabalik ng mga getter at walang epekto ang mga method.
+Para lamang sa lokal na manlalaro nagbabalik ng value ang mga member sa ibaba. Sa remote na manlalaro, `nil` ang ibinabalik ng mga getter at walang epekto ang mga method.
 
 ### Mga pahintulot sa pagtawag ng method [#who-can-call-what]
 
-Dalawa pang pagsusuri ang ginagamit bukod sa [mga tuntunin sa context](./context-and-permissions).
+May dalawa pang pagsusuri bukod sa [mga tuntunin sa context](./context-and-permissions).
 
-Maaari lamang tawagin ang mga method na nakalaan sa may-ari (`Respawn`, `SetFlight`, `SetImmobilized`, `SwitchAvatar`, `SetBodyControl*`) kung lokal ang context ng may-ari ng script. Kabilang dito ang anumang world script, ang script ng avatar na gamit ng lokal na manlalaro (`IsWornByMe`), at ang script ng prop na siya ang nag-spawn (`IsSpawnedByMe`). Maglalabas ng access error ang pagtawag mula sa ibang script.
+Gumagana lamang ang mga method na nakalaan sa may-ari (`Respawn`, `SetFlight`, `SetImmobilized`, `SwitchAvatar`, `SetBodyControl*`) kapag pag-aari ng lokal na manlalaro ang content na kinaroroonan ng script. Saklaw nito ang anumang world script, script ng avatar sa client ng gumagamit nito (`IsWornByMe`), o script ng prop sa client ng nag-spawn nito (`IsSpawnedByMe`). Sa ibang context, naglalabas ang pagtawag ng error na `Access to method Respawn denied in a OTHER owner context.` at humihinto ang script.
 
-Maaaring tawagin ng anumang script ang mga method para sa paggalaw (`SetPosition`, `SetRotation`, `SetControllerVelocity`, `AddForce`, `LaunchCharacter`, `ResetAllForces`, `PauseGroundConstraint`, `TeleportPlayerTo`), pero ilalapat lang ng laro ang mga ito kung pinapayagan ang pinagmulan ng script sa setting ng manlalaro na *move without user input*. Palaging pinapayagan ang mga world script at mga prop na ini-spawn ng world. Para sa mga script ng avatar at prop, ang setting na ito ang nasusunod. Bilang default, pinapayagan nito ang content na suot o ini-spawn ng lokal na manlalaro o ng isang kaibigan ng manlalaro.
-
-Para sa mga avatar at prop, kailangan ding payagan ng world ang flight bago gumana ang `AddForce`, `LaunchCharacter`, `ResetAllForces`, `PauseGroundConstraint` at karamihan sa mga overload ng `TeleportPlayerTo`. Kung tila walang epekto ang pagtawag sa method para sa paggalaw mula sa sariling avatar ng lokal na manlalaro, suriin muna ang dalawang setting na ito.
+Maaaring tawagin mula sa anumang script ang mga method para sa paggalaw (`SetPosition`, `SetRotation`, `SetControllerVelocity`, `AddForce`, `LaunchCharacter`, `ResetAllForces`, `PauseGroundConstraint`, `TeleportPlayerTo`), pero ilalapat lamang ng laro ang mga ito kapag pinapayagan ang pinagmulan ng script sa setting ng manlalaro na *move without user input*. Palaging pinapayagan ang mga world script at mga prop na ini-spawn ng world. Para sa mga script ng avatar at prop, nakadepende ito sa setting. Bilang default, pinapayagan ang content na suot o ini-spawn ng lokal na manlalaro o ng kaibigan nito. Bukod dito, para gumana ang `AddForce`, `LaunchCharacter`, `ResetAllForces`, `PauseGroundConstraint` at karamihan sa mga overload ng `TeleportPlayerTo` mula sa avatar o prop, kailangan ding payagan ng world ang flight. Kung tila walang epekto ang pagtawag sa method para sa paggalaw mula sa sariling avatar ng lokal na manlalaro, suriin muna ang dalawang setting na ito.
 
 ### Mga property [#properties-1]
 
 | Pangalan | Paglalarawan |
 | --- | --- |
 | `IsAuthenticated : bool` | Kung na-authenticate na ang manlalaro. |
-| `IsUsingVR : bool` | Kung gumagamit ng VR ang manlalaro. |
-| `ImmersionDepth : float` | Antas ng pagkakalubog sa tubig, mula `0` (walang bahaging nakalubog) hanggang `1` (ganap na nakalubog). |
-| `IsImmobilized : bool` | Kung hindi makagalaw ang manlalaro dahil naka-immobilize ito. |
+| `IsUsingVR : bool` | Kung nasa VR ang manlalaro. |
+| `ImmersionDepth : float` | Antas ng pagkakalubog ng manlalaro sa tubig, mula `0` (hindi nakalubog) hanggang `1` (ganap na nakalubog). |
+| `IsImmobilized : bool` | Kung naka-immobilize ang manlalaro. |
 | `IsFlying : bool` | Kung lumilipad ang manlalaro. |
-| `IsFlyingWithNoClip : bool` | Kung lumilipad ang manlalaro nang naka-enable ang no-clip. |
-| `IsFlightAllowed : bool` | Kung pinapayagan ang flight sa kasalukuyang world. |
+| `IsFlyingWithNoClip : bool` | Kung lumilipad nang naka-enable ang no-clip. |
+| `IsFlightAllowed : bool` | Kung pinapayagan ng kasalukuyang world ang flight. |
 
 ### Mga method [#methods]
 
@@ -169,7 +169,7 @@ Para sa mga avatar at prop, kailangan ding payagan ng world ang flight bago guma
 | --- | --- |
 | `GetHeadingOffset() : float` | Anggulo sa pagitan ng direksiyong itinuturing na harap ng playspace at ng kasalukuyang direksiyong kinakaharap ng manlalaro. |
 | `GetPlaySpaceScale() : float` | Ratio ng taas ng avatar sa aktuwal na taas ng manlalaro. |
-| `GetPlaySpaceOffset() : Vector3` | Lokal na offset ng posisyon ng manlalaro mula sa gitna ng playspace. |
+| `GetPlaySpaceOffset() : Vector3` | Lokal na offset mula sa gitna ng playspace hanggang sa posisyon ng manlalaro. |
 | `GetControllerVelocity() : Vector3` | Kasalukuyang velocity ng controller ng manlalaro. |
 
 ### Paggalaw [#movement]
@@ -177,30 +177,30 @@ Para sa mga avatar at prop, kailangan ding payagan ng world ang flight bago guma
 | Pangalan | Paglalarawan |
 | --- | --- |
 | `Respawn() : void` | Nire-respawn ang manlalaro. Para lamang sa may-ari. |
-| `SetFlight(bool flightEnable, bool noClipEnabled) : void` | Itinatakda kung naka-enable ang flight at no-clip. Para lamang sa may-ari. |
-| `SetImmobilized(bool isImmobilized) : void` | Hinaharang o pinapayagan ang paggalaw ng manlalaro. Para lamang sa may-ari. |
-| `AddForce(Vector3 force, ForceMode forceMode = Force) : void` | Inilalapat ang ibinigay na puwersa sa manlalaro. |
-| `LaunchCharacter(Vector3 launchVelocity, bool overrideVerticalVelocity = false, bool overrideLateralVelocity = false) : void` | Inilulunsad ang manlalaro sa itinakdang velocity. |
-| `ResetAllForces() : void` | Nire-reset ang lahat ng puwersang kumikilos sa manlalaro. |
-| `PauseGroundConstraint() : void` | Inaalis ang ground constraint sa loob ng 0.1 segundo upang makaalis sa lupa ang manlalaro. |
-| `SetControllerVelocity(Vector3 velocity) : void` | Nagtatakda ng velocity ng controller ng manlalaro. |
-| `SetPosition(Vector3 worldPosition) : void` | Direktang inililipat ang manlalaro. Walang interpolation, hindi inaakma sa lupa ang posisyon at hindi pinananatili ang velocity. Para sa higit na kontrol sa paglipat, gamitin ang [pag-teleport](#teleportation). |
+| `SetFlight(bool flightEnable, bool noClipEnabled) : void` | Ini-enable o dini-disable ang flight at no-clip. Para lamang sa may-ari. |
+| `SetImmobilized(bool isImmobilized) : void` | Pinipigilan o muling pinapayagan ang paggalaw ng manlalaro. Para lamang sa may-ari. |
+| `AddForce(Vector3 force, ForceMode forceMode = Force) : void` | Naglalapat ng puwersa sa manlalaro. |
+| `LaunchCharacter(Vector3 launchVelocity, bool overrideVerticalVelocity = false, bool overrideLateralVelocity = false) : void` | Inilulunsad ang manlalaro sa ibinigay na velocity. |
+| `ResetAllForces() : void` | Inaalis ang lahat ng puwersang kumikilos sa manlalaro. |
+| `PauseGroundConstraint() : void` | Inaalis ang ground constraint sa loob ng 0.1 segundo para makaalis sa lupa ang manlalaro. |
+| `SetControllerVelocity(Vector3 velocity) : void` | Itinatakda ang velocity ng controller ng manlalaro. |
+| `SetPosition(Vector3 worldPosition) : void` | Inililipat ang manlalaro nang walang interpolation, pag-akma ng posisyon sa lupa o pagpapanatili ng velocity. Para sa higit na kontrol, gamitin ang [pag-teleport](#teleportation). |
 | `SetRotation(Quaternion worldRotation) : void` | Binabago ang rotation ng manlalaro sa parehong paraan. |
 
 ### Pag-teleport [#teleportation]
 
 | Pangalan | Paglalarawan |
 | --- | --- |
-| `TeleportPlayerTo(Vector3 targetPos, bool interpolate, bool updateGround, bool preserveVelocity = false, Quaternion? rotationDifference = nil)` | Inililipat ang manlalaro sa target na posisyon at maaari ding ilapat ang ibinigay na diperensiya sa rotation. |
-| `TeleportPlayerTo(Vector3 targetPos, Vector3 targetEulerRot, bool interpolate, bool updateGround, bool preserveVelocity = false)` | Inililipat ang manlalaro sa target na posisyon at itinatakda ang Euler rotation. |
-| `TeleportPlayerTo(Vector3 targetPos, Quaternion targetRot, bool interpolate, bool updateGround, bool preserveVelocity = false)` | Inililipat ang manlalaro sa target na posisyon at itinatakda ang rotation. Nilalaktawan ng overload na ito ang pagsusuri kung pinapayagan ang flight sa world. |
-| `TeleportPlayerTo(Transform targetTransform, bool interpolate, bool updateGround, bool preserveVelocity = false)` | Inililipat ang manlalaro sa posisyon ng target na transform at itinatapat ang orientation dito. |
+| `TeleportPlayerTo(Vector3 targetPos, bool interpolate, bool updateGround, bool preserveVelocity = false, Quaternion? rotationDifference = nil)` | Nagte-teleport sa isang posisyon, na may opsyong maglapat ng diperensiya sa rotation. |
+| `TeleportPlayerTo(Vector3 targetPos, Vector3 targetEulerRot, bool interpolate, bool updateGround, bool preserveVelocity = false)` | Nagte-teleport sa ibinigay na posisyon at Euler rotation. |
+| `TeleportPlayerTo(Vector3 targetPos, Quaternion targetRot, bool interpolate, bool updateGround, bool preserveVelocity = false)` | Nagte-teleport sa ibinigay na posisyon at rotation. Nilalaktawan ng overload na ito ang pagsusuri kung pinapayagan ng world ang flight. |
+| `TeleportPlayerTo(Transform targetTransform, bool interpolate, bool updateGround, bool preserveVelocity = false)` | Nagte-teleport sa posisyon at orientation ng transform. |
 
 ### Pamamahala ng avatar [#avatar-management]
 
 | Pangalan | Paglalarawan |
 | --- | --- |
-| `SwitchAvatar(string avatarId) : bool` | Naglo-load ng avatar para sa lokal na manlalaro, at nagbabalik ng `false` habang may bisa ang iisang cooldown na 3 segundo para sa pagpapalit ng avatar. Para lamang sa may-ari. |
+| `SwitchAvatar(string avatarId) : bool` | Naglo-load ng avatar para sa lokal na manlalaro. Nagbabalik ng `false` habang may bisa ang iisang cooldown na 3 segundo para sa pagpapalit ng avatar. Para lamang sa may-ari. |
 
 ### Pagkontrol sa IK [#ik-control]
 
@@ -208,21 +208,21 @@ Para sa mga avatar at prop, kailangan ding payagan ng world ang flight bago guma
 
 | Pangalan | Paglalarawan |
 | --- | --- |
-| `IKLeftWristToPalmAxis : Vector3` | Lokal na axis sa bone ng kaliwang kamay na nakaturo mula sa pulsuhan patungo sa palad. |
-| `IKLeftPalmToThumbAxis : Vector3` | Lokal na axis sa bone ng kaliwang kamay na nakaturo mula sa palad patungo sa hinlalaki. |
-| `IKRightWristToPalmAxis : Vector3` | Katumbas na lokal na axis sa kanang kamay, mula sa pulsuhan patungo sa palad. |
-| `IKRightPalmToThumbAxis : Vector3` | Katumbas na lokal na axis sa kanang kamay, mula sa palad patungo sa hinlalaki. |
+| `IKLeftWristToPalmAxis : Vector3` | Lokal na axis ng bone ng kaliwang kamay na nakaturo mula sa pulsuhan patungo sa palad. |
+| `IKLeftPalmToThumbAxis : Vector3` | Lokal na axis ng bone ng kaliwang kamay na nakaturo mula sa palad patungo sa hinlalaki. |
+| `IKRightWristToPalmAxis : Vector3` | Katumbas nito para sa kanang kamay, mula sa pulsuhan patungo sa palad. |
+| `IKRightPalmToThumbAxis : Vector3` | Katumbas nito para sa kanang kamay, mula sa palad patungo sa hinlalaki. |
 
 #### Mga method [#methods-1]
 
-Mula `0.0` hanggang `1.0` ang value ng bawat weight, at tanging may-ari ang maaaring tumawag sa mga method na ito.
+Mula `0.0` hanggang `1.0` ang lahat ng weight, at para lamang sa may-ari ang lahat ng method na ito.
 
 | Pangalan | Paglalarawan |
 | --- | --- |
-| `SetBodyControlHeadWeight(float value) : void` | Itinatakda ang weight ng ulo sa body system. |
-| `SetBodyControlPelvisWeight(float value) : void` | Itinatakda ang weight ng pelvis sa body system. |
-| `SetBodyControlLeftArmWeight(float value) : void` | Itinatakda ang weight ng kaliwang braso sa body system. |
-| `SetBodyControlRightArmWeight(float value) : void` | Itinatakda ang weight ng kanang braso sa body system. |
-| `SetBodyControlLeftLegWeight(float value) : void` | Itinatakda ang weight ng kaliwang binti sa body system. |
-| `SetBodyControlRightLegWeight(float value) : void` | Itinatakda ang weight ng kanang binti sa body system. |
-| `SetBodyControlLocomotionWeight(float value) : void` | Itinatakda ang weight ng locomotion sa body system. |
+| `SetBodyControlHeadWeight(float value) : void` | Weight ng ulo sa body system. |
+| `SetBodyControlPelvisWeight(float value) : void` | Weight ng pelvis sa body system. |
+| `SetBodyControlLeftArmWeight(float value) : void` | Weight ng kaliwang braso sa body system. |
+| `SetBodyControlRightArmWeight(float value) : void` | Weight ng kanang braso sa body system. |
+| `SetBodyControlLeftLegWeight(float value) : void` | Weight ng kaliwang binti sa body system. |
+| `SetBodyControlRightLegWeight(float value) : void` | Weight ng kanang binti sa body system. |
+| `SetBodyControlLocomotionWeight(float value) : void` | Weight ng locomotion sa body system. |

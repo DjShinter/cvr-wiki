@@ -1,25 +1,25 @@
 ---
 title: Visuell roman eller storyboard
-description: En liten dialogmotor för visuella romaner i världar. Texten visas tecken för tecken, och vid varje förgrening får spelaren två svarsalternativ.
+description: En liten motor för visuella romaner i världar med förgrenad handling, där texten visas tecken för tecken och varje förgrening har två svarsalternativ.
 tags: [wasm, examples, world, game, visual-novel]
 source: docs/examples/world/VisualNovel.cs
-sourceHash: "5f00569b5a63"
+sourceHash: "31eecae3d807"
 ---
 
-Den här lilla dialogmotorn hanterar förgrenad dialog i en värld och kan användas för en visuell roman eller en storyboard. Berättelsen redigeras i Inspector som en array med strukturer av typen `DialogNode`. Varje nod anger vem som talar, vad som sägs och vilken nod som följer som standard. Den innehåller också texten för två svarsalternativ, med varsitt index till den nod där berättelsen fortsätter. Skriptet visar texten tecken för tecken. När hela texten är synlig visas en panel med två val om noden har svarsalternativ och annars en knapp för att fortsätta. Hela dialogen körs lokalt i scenen utan fillagring eller nätverkstrafik.
+Den här dialogmotorn passar för en visuell roman eller storyboard med förgrenad handling i en värld. Berättelsen består av en array med strukturer av typen `DialogNode` som redigeras i Inspector. Varje nod innehåller talare, text, nästa nod som standard och två svarsalternativ i form av strängar med varsitt målindex. Texten visas tecken för tecken innan skriptet visar en knapp för att fortsätta eller en panel med två val, beroende på om den aktuella noden har svarsalternativ. Allt sker lokalt i scenen utan lagring eller nätverkstrafik, så varje spelare läser berättelsen i egen takt. Skriptet är avsett för världar men använder inga funktioner som är begränsade till världar och fungerar därför även i en prop.
 
 ## Scenkonfiguration [#scene-setup]
 
-Följande element behövs på en Canvas i världen.
+En Canvas i världen behöver följande element.
 
 | Element | Funktion |
 | --- | --- |
-| `speakerLabel` (TMP) | Anger vem som talar. |
-| `textLabel` (TMP) | Visar repliken tecken för tecken. |
-| `continuePanel` | Panel med knappen `Advance` (`onClick` → `OnAdvanceClicked`). |
-| `choicePanel` | Panel med två knappar. Knapparna har etiketterna `choiceALabel` och `choiceBLabel` och är kopplade till `OnChoiceAClicked` respektive `OnChoiceBClicked`. |
+| `speakerLabel` (TMP) | Visar vem som talar. |
+| `textLabel` (TMP) | Visar dialogtexten successivt. |
+| `continuePanel` | En knapp med `Advance` (`onClick` → `OnAdvanceClicked`). |
+| `choicePanel` | Två knappar med etiketterna `choiceALabel`, `choiceBLabel`, kopplade till `OnChoiceAClicked` respektive `OnChoiceBClicked`. |
 
-Lägg komponenten `VisualNovel` på världens rotobjekt och ordna berättelsens noder i arrayen `nodes[]`. Ange `speaker` och `text` för varje nod. Där berättelsen fortsätter direkt till nästa nod anges den med `nextDefault`. Där den förgrenas anges svarsalternativen och deras mål med `choiceA`, `choiceAGoto`, `choiceB` och `choiceBGoto`.
+Koppla knapparna i respektive lista On Click (). Lägg sedan komponenten `VisualNovel` på ett GameObject i världen, dra in referenser till etiketterna och panelerna och lägg upp berättelsen i arrayen `Nodes`. Varje post innehåller `speaker`, `text` och antingen `nextDefault` för en linjär fortsättning eller `choiceA` / `choiceAGoto` / `choiceB` / `choiceBGoto` för en förgrening.
 
 ## Dialognodens fält [#shape]
 
@@ -37,7 +37,7 @@ public partial struct DialogNode
 }
 ```
 
-Exemplet visar vilka värden som kan anges för några dialognoder i Unitys Inspector.
+Här är några exempel på noder med värden som kan anges i Unitys Inspector.
 
 ```text
 [0] speaker: "Narrator"  text: "You stand at a crossroads."  nextDefault: 1
@@ -62,35 +62,39 @@ void Update()
 }
 ```
 
-Om den stegvisa visningen fortfarande pågår visar `OnAdvanceClicked` hela texten direkt. Om texten redan är komplett går metoden vidare till den nod som anges av `nextDefault`. `OnChoiceAClicked` och `OnChoiceBClicked` går till den nod som respektive svarsalternativ pekar på. Eftersom knapparna anropar metoderna via Unity-händelser är alla tre `public` och har attributet `[ExternallyVisible]`.
+Om texten fortfarande håller på att visas tecken för tecken visar `OnAdvanceClicked` genast hela texten. Annars går metoden vidare enligt `nextDefault`. `OnChoiceAClicked` och `OnChoiceBClicked` hoppar till respektive målindex. Alla tre metoder är `public` och har attributet `[ExternallyVisible]` eftersom knapparna anropar dem via Unity-händelser.
 
-CCK:s kodgenerator skapar serialiseringskod för `DialogNode` eftersom strukturen innehåller strängar. Strukturen deklareras därför som `partial`, så att den genererade koden kan ingå i samma typ.
+CCK genererar kod för att spara de värden som anges i Inspector för `DialogNode`. Strukturen behöver därför deklareras som `partial`, precis som själva skriptkomponenten. Utan `partial` kompileras skriptet ändå, men ingen kod genereras för att spara strukturens värden. Så snart det finns en post i `Nodes` avbryts CCK-builden med ett `InvalidCastException` när värdena från Inspector ska sparas.
 
-Exemplets källfil är `examples/world/VisualNovel.cs`.
+Skriptet finns också att ladda ner som [/assets/examples/world/VisualNovel.cs](/assets/examples/world/VisualNovel.cs).
 
 ## Råd och vanliga misstag [#tips-and-common-mistakes]
 
-All dialog bör samlas i en array av typen `DialogNode[]` i Inspector, så att skriptet varken behöver tolka dialogen vid körning eller läsa från en fil för varje nod. Om den statiska dialogen hämtades från `FileStorage` vid körning skulle det krävas behörighet från användaren och ett värdanrop per läsning.
+Samla hela dialogen i en enda `DialogNode[]` i Inspector, så behövs varken tolkning av dialogen vid körning eller filläsning för varje nod. Att läsa in dialogen från `FileStorage` vid körning skulle kräva spelarens behörighet och en filläsning per nod, trots att dialogen är en statisk resurs.
 
-Med `Time.time` som tidskälla räknar `Update` ut hur lång tid som har gått sedan den sparade starttiden `revealStartTime`. Det kräver lite beräkningstid, och tidsavvikelser under en session påverkar inte textens visningstakt. Unitys korutiner kan inte användas här eftersom `StartCoroutine` saknar en bindning. Medan texten visas stegvis allokerar `Substring` en sträng per bildruta, vilket fungerar för det här exemplet. Ytterligare strängallokeringar bör undvikas.
+Med `Time.time` som tidskälla beräknar `Update` hur länge textvisningen har pågått sedan den sparade starttiden `revealStartTime`. Beräkningen kräver få resurser och tidsavvikelser under en session spelar ingen roll för textens visningstakt. Unitys korutiner kan inte användas eftersom `StartCoroutine` inte är tillgänglig för skript. Under den successiva textvisningen allokerar `Substring` en sträng per bildruta, vilket fungerar bra, men ytterligare strängallokeringar bör undvikas.
 
-Om `currentIndex` sparas med attributet `[WasmSerialized]` kan startnoden väljas i Inspector vid testning. Innan skriptet går till en annan nod behöver det kontrollera `nextDefault`, `choiceAGoto` och `choiceBGoto` mot `nodes.Length`, eftersom ogiltiga index ignoreras utan felmeddelande.
+För att kunna välja startnod i Inspector under testning behöver `currentIndex` deklareras med `[SerializeField]`. I exemplet används `[WasmSerialized]`, som Unity inte visar, så berättelsen börjar alltid vid nod 0. Kontrollera `nextDefault`, `choiceAGoto` och `choiceBGoto` mot `nodes.Length` innan ett hopp, eftersom ogiltiga index inte leder till någon åtgärd eller något felmeddelande.
 
-Om dialogen förgrenas utifrån vem som spelar ska `Player.GetUsername()` inte användas för identifiering, eftersom användarnamn kan ändras. För spardata per användare kan skriptet använda `Player.GetUserId()`, som kräver behörigheten `AccessUserIdentity`, eller spara direkt med `FileStorage`, där lagringen redan är knuten till användaren.
+Om berättelsen förgrenas per användare ska `Player.GetUsername()` undvikas eftersom metoden inte ger en stabil identitet. För att spara framsteg per användare går det att använda `Player.GetUserId()` (kräver behörigheten `AccessUserIdentity`) eller helt enkelt `FileStorage`, där lagringen redan är knuten till användaren.
+
+## Testning [#test-it]
+
+Använd Build & Test i CCK:s byggverktyg. Den första nodens text visas tecken för tecken. Ett tryck på fortsättningsknappen visar hela texten direkt, och nästa tryck för berättelsen vidare. Vid en nod med svarsalternativ visas båda knapparna, som leder till varsin nod. Om en knapp inte har någon effekt, kontrollera att dess målindex ligger inom arrayens gränser.
 
 ## Skriptvalideraren [#validator]
 
-Klistra inxten **World** i [Skriptvalideraren](../../validator.mdx) och klistra in `VisualNovel.cs`. Eftersom hela dialogen körs lokalt definierar skriptet inga spelhändelser.
+Klistra in `VisualNovel.cs` i [Skriptvalideraren](../../validator.mdx) med kontexten **World**. Skriptet definierar inga spelhändelser eftersom dialogen är helt lokal.
 
-## Möjliga utökningar [#extending-it]
+## Utökningar [#extending-it]
 
 | Utökning | Tillvägagångssätt |
 | --- | --- |
-| Ljud per replik | Ange ett ljudklipp i ett fält av typen `AudioClip` i `DialogNode` och spela upp det i `ShowNode`. |
-| Porträtt | Lägg till ett fält av typen `Sprite` och visa det aktuella porträttet i en separat `UnityEngine.UI.Image`. |
-| Sparade framsteg | Använd samma sparmetod som i [idle-spelet](idle.md) så att den senast visade noden kan sparas mellan sessioner. |
-| Förgrening med flaggor | Lägg till `bool[] flags` i tillståndet och låt villkor avgöra vilket `goto` som används i `TakeChoice`. |
-| Formaterad text | TMP stöder taggar direkt i texten, så enskilda ord kan formateras med `<color>` och `<b>` i nodens text. |
+| Ljud per replik | Lägg till ett fält av typen `AudioClip` i `DialogNode` och spela upp klippet i `ShowNode`. |
+| Porträtt | Lägg till ett fält av typen `Sprite` och byt ut porträttet som visas i en separat `UnityEngine.UI.Image`. |
+| Sparade framsteg | Kombinera med sparmetoden i [idle-spelet](idle.md) för att komma ihåg den senast visade noden mellan sessioner. |
+| Förgrening med flaggor | Lägg till ett tillstånd i form av `bool[] flags` och villkorsstyrd `goto`-logik i `TakeChoice`. |
+| Formaterad text | TMP stöder taggar i löptexten. Lägg in `<color>` / `<b>` i nodens text för att formatera enskilda ord. |
 
 ## Fullständig källkod [#full-source]
 
@@ -211,4 +215,4 @@ public partial class VisualNovel : WasmBehaviour
 
 ## Vidare läsning [#related]
 
-[Fillagring](../../file-storage.md) beskriver hur framsteg kan sparas, och [Händelser](../../events.md) listar de händelser som kan användas i stället för korutiner.
+[Fillagring](../../file-storage.md) beskriver hur framsteg kan sparas, och [Händelser](../../events.md) listar händelserna som kan användas i stället för korutiner.

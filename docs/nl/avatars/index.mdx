@@ -1,69 +1,70 @@
 ---
 title: "Avatars"
-description: "De aansturing van de Animator van een avatar in ChilloutVR, met kernparameters, handgebaren, override-slots, gezichtstracking via OSC, parameterstreams, schrijfmogelijkheden voor avatarparameters en synchronisatie via Advanced Avatar Settings."
+description: "De aansturing van avatar-Animators in ChilloutVR, met kernparameters, handgebaren, override-slots, gezichtstracking via OSC, parameterstreams, schrijfmogelijkheden voor avatarparameters, synchronisatie via Advanced Avatar Settings, culling en Lookalikes."
 tags: [avatars, runtime, animator, overview]
-sourceHash: "5b26b7e68931"
+sourceHash: "42704e869ad0"
 ---
 
-Zodra een avatar actief is in ChilloutVR, stuurt het spel de `Animator` aan. Deze pagina's beschrijven welke parameters het spel instelt en hoe de waarden andere spelers bereiken. Ook komen de betekenis van de gebaarwaarden, de gebruikte override-slots en Animator-lagen en alle manieren om parameters te wijzigen aan bod.
+Deze pagina's behandelen wat er met een avatar gebeurt zodra die in het spel actief is. Aan bod komen welke parameters het spel op de `Animator` instelt, hoe de waarden andere spelers bereiken, wat elke gebaarwaarde betekent, welke override-slots en lagen het spel gebruikt, hoe parameters kunnen worden gewijzigd en wat andere spelers zien als ze de avatar zelf niet te zien krijgen.
 
-Veel handleidingen behandelen een kleine groep kernparameters (`MovementX`, `MovementY`, `Emote`, `Grounded`, `GestureLeft`, `GestureRight` enzovoort). Tot de volledige set behoren ook `Swimming`, `AFK`, `IsLocal`, `IsFriend`, `DistanceTo`, `VelocityX/Y/Z`, `IsAnimatorEnabled` en andere parameters die het spel aanstuurt zodra ze met de juiste naam en het juiste type zijn gedeclareerd.
+De meeste handleidingen noemen dezelfde kleine groep kernparameters (`MovementX`, `MovementY`, `Emote`, `Grounded`, `GestureLeft`, `GestureRight` enzovoort). Het spel stuurt daarnaast ook `Swimming`, `AFK`, `IsLocal`, `IsFriend`, `DistanceTo`, `VelocityX/Y/Z`, `IsAnimatorEnabled` en andere parameters aan, mits ze onder de juiste naam zijn gedeclareerd.
 
-## Naslag [#reference]
+## Naslag
 
 <CardGrid>
   <LinkCard
     title="Animator-parameters"
-    description="De 25 kernparameters, hun overdracht naar andere spelers, het voorvoegsel # voor lokale parameters en de waarden die Lua kan uitlezen."
+    description="De 25 kernparameters, hun overdracht naar andere spelers, het voorvoegsel # voor lokale parameters en het uitlezen ervan met Lua en WASM."
     href="/avatars/animator-parameters/"
   />
   <LinkCard
     title="Handgebaren"
-    description="De gebaarwaarden van -1 tot en met 6, de invoer per type controller en de koppeling met blendshapes bij geblokkeerde avatars."
+    description="Gebaarwaarden van -1 tot en met 6, de invoer per type controller en de weergave van handen bij een Lookalike."
     href="/avatars/hand-gestures/"
   />
   <LinkCard
     title="Override-slots en Animator-lagen"
-    description="Override-slots voor emotes en schakelstanden, clipoverrides voor zit- en sterfanimaties, vaste laagnamen en het uitschakelen van handlagen tijdens legacy-emotes."
+    description="Override-slots voor emotes en schakelaars, clipoverrides voor zit- en sterfanimaties, laagnamen en het uitschakelen van handlagen tijdens legacy-emotes."
     href="/avatars/override-slots-and-layers/"
   />
   <LinkCard
     title="OSC"
-    description="OSC inschakelen, poorten, startopties en OSCQuery, met alle adressen voor avatars, invoer en ChatBox waarop het spel berichten verzendt of ontvangt."
+    description="OSC inschakelen, poorten en startopties, OSCQuery en alle adressen voor avatars, invoer en ChatBox waarop het spel gegevens verzendt en ontvangt."
     href="/avatars/osc/"
   />
   <LinkCard
     title="Gezichtstracking via OSC"
-    description="Hoe floats via OSC zowel de Animator als gezichtstracking aansturen, met de parameternamen voor oogtracking en Unified Expressions."
+    description="De aansturing van zowel de Animator als gezichtstracking met OSC-floats, de namen voor oogtracking en Unified Expressions en de bytevolgorde van het gegevensblok voor het gezicht."
     href="/avatars/osc-face-tracking/"
   />
   <LinkCard
     title="Parameterstreams"
-    description="Alle gegevensbronnen die CVRParameterStreamEntry aan een Animator-parameter kan koppelen."
+    description="Alle streamtypen van Parameter Stream met hun opgeslagen nummer, de gegevens die ze uitlezen en de mogelijke bewerkingen."
     href="/avatars/parameter-streams/"
   />
   <LinkCard
     title="Schrijfmogelijkheden voor avatarparameters"
-    description="Welke mechanismen avatarparameters instellen (OSC, menu's, parameterstreams, Animator-drivers, contacten, sensoren, Lua en WASM) en welke wijzigingen worden gesynchroniseerd."
+    description="Alle mechanismen die avatarparameters instellen (menu's, profielen, OSC, triggers, parameterstreams, drivers, Lua en WASM), welke wijzigingen worden gesynchroniseerd en welke regels voor alle mechanismen gelden."
     href="/avatars/parameter-setters/"
   />
   <LinkCard
     title="Synchronisatie en opslag met AAS"
-    description="De indeling en het budget van 3200 bits voor synchronisatie, de achtervoegsels die het AAS-menu verwacht en de regels voor profielopslag."
+    description="Het synchronisatiebudget van 3200 bits, de synchronisatie-indeling, achtervoegsels in namen van AAS-menu-items en de profielregels."
     href="/avatars/aas-bookkeeping/"
   />
   <LinkCard
     title="Dynamica"
-    description="Dynamic Bones, Magica Cloth, windzones, botsingen tussen avatars en de invloed van contentfilters."
+    description="Dynamic Bones, Magica Cloth, windzones, onderlinge botsingen en de onderdelen die contentfilters verwijderen."
     href="/avatars/dynamics/"
   />
   <LinkCard
     title="Schaling en culling"
-    description="Universele avatarschaling, de voorwaarden voor culling en minder frequente updates, en de onderdelen die actief blijven op een verborgen avatar."
+    description="Universele avatarschaling, culling en weergave als Lookalike bij avatars van andere spelers, minder frequente updates en de onderdelen die actief blijven op een verborgen avatar."
     href="/avatars/scaling-and-culling/"
   />
+  <LinkCard
+    title="Lookalikes"
+    description="De vereenvoudigde kopie die andere spelers zien als een avatar verborgen is, de vervangende figuur, de status op het naamplaatje en de Lookalike-instellingen en keuzes van spelers."
+    href="/avatars/lookalikes/"
+  />
 </CardGrid>
-
-<Aside type="note" title="Bron">
-De parameternamen zijn ontleend aan `ABI_RC.Core.Util.AnimatorManager.AvatarDefinitions` in `Assembly-CSharp.dll`. Elke pagina vermeldt in het veld `source:` welke klasse uit het spel er wordt beschreven.
-</Aside>

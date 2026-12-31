@@ -1,38 +1,38 @@
 ---
 title: "CVR Nav Controller"
-description: "Guía a un NavMeshAgent de Unity hacia un destino concreto o a lo largo de una ruta de patrulla."
+description: "Dirige un NavMeshAgent de Unity hacia un destino seleccionado o a lo largo de una ruta de patrulla."
 source: "ABI.CCK.Components.CVRNavController (Assembly-CSharp.dll)"
-sourceHash: "ad071e3e4495"
+sourceHash: "0ac8ed2ea7cf"
 ---
 
-CVR Nav Controller actualiza el destino de un [NavMeshAgent](https://docs.unity3d.com/ScriptReference/AI.NavMeshAgent.html) en cada fotograma. Según la configuración, el agente se dirige al destino seleccionado o recorre en bucle una serie de puntos de patrulla.
+CVR Nav Controller asigna el destino de un [NavMeshAgent](https://docs.unity3d.com/ScriptReference/AI.NavMeshAgent.html) en cada fotograma. Permite dirigir al agente hacia un destino seleccionado o hacer que recorra una lista de puntos de patrulla en bucle.
 
 <Badge text="Permitido en props y mundos" variant="success" />
 
 ## Campos [#fields]
 
 | Campo | Tipo | Valor predeterminado | Descripción |
-|-------|------|----------------------|-------------|
-| `navMeshAgent` | `NavMeshAgent` | | Agente al que dirige el componente. El componente solo actúa si el campo tiene un agente asignado. |
-| `navTargetList` | `Transform[]` | | Lista de destinos disponibles para el agente. |
-| `navTargetIndex` | `int` | `0` | Posición que ocupa el destino actual en la lista `navTargetList`. |
-| `patrolPoints` | `Transform[]` | | Lista de puntos de patrulla en el orden en que los recorre el agente. |
-| `patrolPointIndex` | `int` | `0` | Índice del punto de patrulla actual. Se puede asignar de forma explícita y avanza automáticamente durante la patrulla. |
-| `patrolPointCheckDistance` | `float` | `0.5` | Distancia máxima al punto de patrulla, en metros, para darlo por alcanzado. |
-| `patrolEnabled` | `bool` | `false` | Activa el modo de patrulla, en el que se ignora `navTargetList`. |
+|---|---|---|---|
+| `navMeshAgent` | `NavMeshAgent` | | Agente que controla el componente. Si el campo está vacío, el componente no actúa. |
+| `navTargetList` | `Transform[]` | | Destinos a los que puede desplazarse el agente. |
+| `navTargetIndex` | `int` | `0` | Índice del destino actual en `navTargetList`. |
+| `patrolPoints` | `Transform[]` | | Puntos de control de la patrulla, en el orden del recorrido. |
+| `patrolPointIndex` | `int` | `0` | Índice del punto de patrulla actual. Avanza automáticamente durante la patrulla y también se puede asignar de forma manual. |
+| `patrolPointCheckDistance` | `float` | `0.5` | Distancia en metros a la que se considera alcanzado un punto de patrulla. |
+| `patrolEnabled` | `bool` | `false` | Activa el modo de patrulla. Mientras está activo, se ignora `navTargetList`. |
 
 ## Comportamiento [#behaviour]
 
-Con **Patrol Enabled** activo, el componente fija el destino en cada `Update` a partir de `patrolPoints[patrolPointIndex]`. Cuando su propia posición queda a una distancia de `patrolPointCheckDistance` o menos del punto, pasa al siguiente. Tras el último, el índice vuelve a `0`. El componente se coloca en el GameObject del agente porque la distancia se mide desde la transformación del propio CVR Nav Controller.
+Con Patrol Enabled activado, el componente asigna `patrolPoints[patrolPointIndex]` como destino del agente en cada fotograma. Cuando la propia transformación del CVR Nav Controller queda a una distancia de `patrolPointCheckDistance` o menos del punto, el índice avanza al siguiente y vuelve a `0` tras el último. Como la distancia se mide desde la transformación del componente, este debe colocarse en el GameObject del agente.
 
-Si el modo de patrulla está desactivado, el destino es `navTargetList[navTargetIndex]`. Como el índice no avanza solo, para cambiarlo se usa una animación, un [CVR Interactable](cvr-interactable) o un script.
+Con la patrulla desactivada, el destino es `navTargetList[navTargetIndex]`. El índice nunca avanza automáticamente. Para modificarlo se puede animar el campo (un [CVR Interactable](cvr-interactable) o un activador puede cambiar el parámetro asociado del Animator) o asignarlo desde un script de Lua en la versión con soporte para scripts. El script también puede modificar las listas y `patrolEnabled`. Los eventos de Unity solo permiten activar y desactivar el componente.
 
-Conviene que ambas listas tengan todas sus ranuras asignadas. Si el índice queda fuera de los límites de la lista o señala una entrada vacía, el componente omite la actualización del destino en ese fotograma. En modo de patrulla, además, el índice deja de avanzar.
+Si el índice actual supera el último de la lista o señala una entrada vacía, el destino no se actualiza en ese fotograma y, en modo de patrulla, el índice deja de avanzar. Un índice negativo provoca un error en cada fotograma. Ambas listas deben tener todas las ranuras asignadas y los índices deben ser iguales o superiores a `0`.
+
+CVR Nav Controller no sincroniza ningún dato en red. Cada cliente mueve su propia copia del agente sin coordinarla con las demás. Para que todos sigan la misma ruta, los cambios de índice deben llegar a todos los clientes, por ejemplo, mediante un parámetro sincronizado del Animator.
+
+El agente necesita una malla de navegación para desplazarse y solo el mundo puede proporcionarla. Los componentes NavMesh Surface, NavMesh Modifier, NavMesh Modifier Volume y NavMesh Link se eliminan de los props, y los scripts de props no pueden añadir datos de navegación. Por tanto, en un prop, CVR Nav Controller solo funciona si el mundo tiene una malla de navegación en el lugar donde se coloca el prop. En los demás casos, el agente no puede moverse.
 
 ## Componentes relacionados [#related]
 
-[CVR Movement Driver](cvr-movement-driver) y [CVR Parameter Stream](cvr-parameter-stream).
-
-## Código fuente [#source]
-
-`ABI.CCK.Components.CVRNavController` en `Assembly-CSharp.dll`.
+Véanse [CVR Movement Driver](cvr-movement-driver) y [CVR Parameter Stream](cvr-parameter-stream).

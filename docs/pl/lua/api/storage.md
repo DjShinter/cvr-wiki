@@ -1,39 +1,41 @@
 ---
 title: "Storage"
-description: "Globalny obiekt Storage udostępnia dla każdego zasobu publiczny magazyn danych w formacie JSON i zaszyfrowany magazyn prywatny. Gra przechowuje oba na komputerze lokalnego gracza, a skrypty mogą też odczytywać publiczne magazyny innych zasobów."
+description: "Globalny obiekt Storage udostępnia publiczny magazyn danych JSON i zaszyfrowany magazyn prywatny dla każdego elementu zawartości na komputerze lokalnego gracza oraz dostęp do odczytu publicznych magazynów innych elementów zawartości."
 tags: [lua, api, persistence]
 source: "ABI_RC.Scripting.Persistence.PersistenceCollection (Assembly-CSharp.dll)"
-sourceHash: "563efb600b54"
+sourceHash: "3bd1ad1763e7"
 ---
 
-`Storage` pozwala skryptowi zachować dane między sesjami. Magazyny `Storage.Public` i `Storage.Private` przechowują na komputerze lokalnego gracza wartości przypisane do kluczy dla danego avatara, propa lub świata. Dane w tych magazynach może zapisywać tylko właściciel zawartości. Gra sama zapisuje zmiany na dysku, więc API nie udostępnia metody `Save()`.
+`Storage` pozwala skryptowi zachować dane pomiędzy sesjami, np. ustawienia, najlepszy wynik lub postępy w świecie. `Storage.Public` i `Storage.Private` to magazyny klucz-wartość zapisywane na komputerze lokalnego gracza dla danego avatara, propa lub świata. Zapisywać w nich może tylko właściciel zawartości. Gra samodzielnie zapisuje zmiany na dysku, więc metoda `Save()` nie jest potrzebna i nie istnieje.
 
-## Zasady przechowywania danych [#how-storage-works]
+## Działanie magazynów danych [#how-storage-works]
 
-Każdy klient gry przechowuje własne pliki, a magazyn danych jest przypisany do lokalnego użytkownika i jednego identyfikatora zasobu. Każdy gracz ma dzięki temu osobną kopię danych danego zasobu. Jeśli skrypt działa na avatarze innego gracza, odczytuje dane tego avatara z pliku lokalnego gracza.
+Komputer każdego gracza przechowuje własne pliki, a dane nie są udostępniane w sieci. Magazyn należy do lokalnego użytkownika i jednego identyfikatora zasobu, więc każdy gracz ma własną kopię danych zawartości. Ma to znaczenie w przypadku avatarów i propów z wyłączonym przełącznikiem ograniczającym uruchamianie skryptu do właściciela. Skrypt na avatarze innego gracza odczytuje plik lokalnego gracza dla tego avatara, a nie plik gracza, który z niego korzysta.
 
-W folderze trwałych danych gry pliki trafiają pod ścieżkę `Persistence/<your user id>/<Avatars|Props|Worlds>/<asset id>/`. Gra przechowuje publiczny magazyn danych w pliku `public.json`, a prywatny w `private.dat`.
+Pliki znajdują się w katalogu danych gry, w systemie Windows jest to `%USERPROFILE%\AppData\LocalLow\ChilloutVR\ChilloutVR\`, w podkatalogu `Persistence\<your user id>\<Avatars|Props|Worlds>\<asset id>\`. Publiczny magazyn to plik `public.json`, a prywatny to `private.dat`. W skrypcie pełną ścieżkę można uzyskać przez `Storage.Public.Path`.
 
-| Zawartość | Limit miejsca na magazyn |
+| Typ zawartości | Limit miejsca na magazyn |
 | --- | --- |
 | Avatar | 100 KiB (102400 bajtów) |
 | Prop | 100 KiB (102400 bajtów) |
 | Świat | 4 MiB (4194304 bajty) |
 
-Limit obejmuje same dane, bez nagłówków i narzutu szyfrowania.
+Do limitu wliczają się wyłącznie dane skryptu. Nagłówki i narzut szyfrowania nie zajmują miejsca w ramach limitu.
 
 ### Zapis na dysku [#saving]
 
-Zmiany pozostają w pamięci do chwili zapisu na dysku. Gra co 5 sekund sprawdza, czy są zmiany do zapisania, a zmodyfikowany magazyn zapisuje najwyżej raz na 30 sekund. Zapis następuje również po zakończeniu działania ostatniego skryptu korzystającego z magazynu oraz przy zamykaniu gry.
+Zmiany pozostają w pamięci, dopóki gra nie zapisze ich na dysku. Gra sprawdza obecność zmian co 5 sekund, a zmieniony magazyn zapisuje najwyżej raz na 30 sekund. Zapis następuje również po zakończeniu działania ostatniego skryptu korzystającego z magazynu (usunięciu propa, zwolnieniu avatara lub świata z pamięci) oraz przy zamykaniu gry. W razie awarii gry zmiany od ostatniego zapisu przepadają.
 
 ### Uprawnienia dostępu [#who-can-do-what]
 
 | Operacja | Warunek dostępu |
 | --- | --- |
-| `Get*`, `HasValue`, `CurrentSize`, `IsEncrypted` | Zawsze. |
-| `Set*`, `Clear()` | Właścicielem skryptu jest lokalny gracz. Dotyczy to dowolnego skryptu świata oraz skryptów avatara lub propa należących do lokalnego gracza. |
-| `Storage.Private` | Obowiązuje warunek taki jak przy zapisie, dlatego próba odczytu prywatnego magazynu ze skryptu avatara lub propa innego gracza kończy się wyjątkiem. |
-| `HasData`, `Path`, `SizeAllowed`, `GetPublicStorage` | Magazyn danych i skrypt należą do tego samego elementu zawartości. |
+| `Get*`, `HasValue`, `HasData`, `CurrentSize`, `SizeAllowed`, `Path`, `IsEncrypted` w `Storage.Public` | Zawsze. |
+| `Set*` i `Clear()` w dowolnym z magazynów | Lokalny gracz jest właścicielem zawartości. Dotyczy to każdego skryptu świata oraz własnego avatara i propa lokalnego gracza. |
+| Każda operacja na `Storage.Private`, także odczyt | Ten sam warunek, wyłącznie dla właściciela. W avatarze lub propie innego gracza już sam odczyt `Storage.Private` powoduje błąd. |
+| `Storage.GetPublicStorage(...)` | Zawsze. |
+
+Przy włączonym przełączniku ograniczającym uruchamianie skryptów avatara lub propa do właściciela tylko on wykonuje te skrypty, więc ograniczenia mają znaczenie dopiero po wyłączeniu przełącznika. Jego działanie opisano na stronie [Kontekst i uprawnienia](./context-and-permissions).
 
 ## Globalny obiekt Storage [#storage-global]
 
@@ -41,54 +43,58 @@ Zmiany pozostają w pamięci do chwili zapisu na dysku. Gra co 5 sekund sprawdza
 | --- | --- |
 | `Storage.Public` | [Publiczny magazyn danych](#public-bin). |
 | `Storage.Private` | [Prywatny magazyn danych](#private-bin). |
-| `Storage.GetPublicStorage(contentType, assetGuid)` | [Publiczny magazyn danych innego zasobu z dostępem tylko do odczytu](#read-only-public-bin). |
+| `Storage.GetPublicStorage(contentType, assetGuid)` | [Publiczny magazyn danych tylko do odczytu](#read-only-public-bin) innego elementu zawartości. |
 
 ## Składowe magazynów [#bin-members]
 
-Oba magazyny udostępniają ten sam zestaw składowych.
+Oba magazyny mają takie same składowe.
 
 ### Właściwości [#properties]
 
 | Nazwa | Typ | Opis |
 | --- | --- | --- |
-| `HasData` | `bool` | Wskazuje, czy gra znalazła i wczytała plik. |
-| `SizeAllowed` | `int` | Limit miejsca w magazynie, wyrażony w bajtach zgodnie z tabelą powyżej. |
-| `CurrentSize` | `int` | Liczba bajtów zajętych przez dane w magazynie. |
-| `Path` | `string` | Pełna ścieżka pliku magazynu. |
-| `IsEncrypted` | `bool` | Wartość `true` oznacza magazyn prywatny, a `false` publiczny. |
+| `HasData` | `bool` | Określa, czy plik został znaleziony i wczytany. |
+| `SizeAllowed` | `int` | Limit miejsca w magazynie w bajtach (zob. tabelę powyżej). |
+| `CurrentSize` | `int` | Rozmiar danych magazynu z ostatniego zapisu gry. Dla magazynu publicznego gra ustawia tę wartość także podczas wczytywania pliku, a dla prywatnego wynosi ona `0` do pierwszego zapisu. Wywołanie `Set*` jej nie zmienia. |
+| `Path` | `string` | Pełna ścieżka pliku. |
+| `IsEncrypted` | `bool` | `true` dla magazynu prywatnego, `false` dla publicznego. |
 
 ### Metody [#methods]
 
 | Nazwa | Opis |
 | --- | --- |
-| `GetBoolean(string key) : bool?` | Zwraca wartość logiczną lub `nil`, jeśli klucz nie istnieje. |
-| `GetNumber(string key) : number?` | Zwraca liczbę lub `nil`, jeśli klucz nie istnieje. |
-| `GetString(string key) : string?` | Zwraca ciąg znaków lub `nil`, jeśli klucz nie istnieje. |
-| `GetTable(string key) : table?` | Zwraca tablicę Lua lub `nil`, jeśli klucz nie istnieje. |
-| `HasValue(string key) : bool` | Sprawdza obecność klucza w magazynie. |
-| `SetBoolean(string key, bool? value) : void` | Zapisuje wartość logiczną pod kluczem, a po przekazaniu `nil` usuwa klucz. |
-| `SetNumber(string key, number? value) : void` | Zapisuje liczbę pod kluczem, a po przekazaniu `nil` usuwa klucz. |
-| `SetString(string key, string? value) : void` | Zapisuje ciąg znaków pod kluczem, a po przekazaniu `nil` usuwa klucz. |
-| `SetTable(string key, table? value) : void` | Zapisuje tablicę Lua pod kluczem, a po przekazaniu `nil` usuwa klucz. |
-| `Clear() : void` | Usuwa wszystkie klucze z magazynu. |
+| `GetBoolean(string key) : bool?` | Wartość logiczna lub `nil`, jeśli brak wartości. |
+| `GetNumber(string key) : number?` | Liczba lub `nil`, jeśli brak wartości. |
+| `GetString(string key) : string?` | Ciąg znaków lub `nil`, jeśli brak wartości. |
+| `GetTable(string key) : table?` | Tablica lub `nil`, jeśli brak wartości. |
+| `HasValue(string key) : bool` | Sprawdza obecność klucza. |
+| `SetBoolean(string key, bool? value) : void` | Ustawia wartość logiczną lub usuwa klucz po przekazaniu `nil`. |
+| `SetNumber(string key, number? value) : void` | Ustawia liczbę lub usuwa klucz po przekazaniu `nil`. |
+| `SetString(string key, string? value) : void` | Ustawia ciąg znaków lub usuwa klucz po przekazaniu `nil`. |
+| `SetTable(string key, table? value) : void` | Zapisuje kopię tablicy lub usuwa klucz po przekazaniu `nil`. |
+| `Clear() : void` | Usuwa wszystkie klucze. |
 
 :::caution
-`SetTable` zachowuje w tablicy i w tablicach zagnieżdżonych wyłącznie `nil`, liczby, wartości logiczne, ciągi znaków i tablice. Pozostałe wartości, w tym funkcje, korutyny i dane typu userdata, pomija bez komunikatu.
+`SetTable` pomija bez komunikatu każdą wartość w tablicy (również w tablicach zagnieżdżonych) inną niż `nil`, liczba, wartość logiczna, ciąg znaków lub tablica. Funkcje, korutyny i wartości typu userdata, takie jak wektory czy obiekty GameObject, nie są zapisywane. Zapisz więc składowe `x`, `y` i `z` jako liczby zamiast obiektu `Vector3`.
+
+Jeśli tablica zawiera wpis o indeksie `1`, `SetTable` zachowuje jedynie część listową (`[1]`, `[2]` itd., aż do pierwszej luki) i odrzuca wszystkie pozostałe klucze tej tablicy, również nazwane. Ta sama zasada obowiązuje dla tablic zagnieżdżonych. Przechowuj listy i pola nazwane w osobnych tablicach, np. `{ items = {1, 2, 3}, count = 3 }`.
 :::
+
+`SetTable` zapisuje kopię tablicy, więc późniejsze zmiany w tablicy nie wpływają na zapisane dane. Po zmianie wywołaj ponownie `SetTable`.
 
 ## Publiczny magazyn danych [#public-bin]
 
-Gra zapisuje `Storage.Public` w niezaszyfrowanym pliku JSON. Ten magazyn nadaje się na ustawienia, które użytkownik może chcieć zmienić ręcznie, oraz na dane przeznaczone do odczytu przez skrypty innych elementów zawartości.
+`Storage.Public` ma postać niezaszyfrowanego pliku JSON. Nadaje się do przechowywania ustawień, które użytkownik może chcieć edytować ręcznie, oraz danych przeznaczonych do odczytu przez skrypty innych elementów zawartości.
 
 ## Prywatny magazyn danych [#private-bin]
 
-Gra zapisuje `Storage.Private` w zaszyfrowanym pliku binarnym. Magazyn jest przeznaczony na dane o stanie gry, takie jak wyniki i postępy, które użytkownikowi powinno być trudniej zmienić. Plik znajduje się jednak na komputerze użytkownika, więc szyfrowanie nie gwarantuje, że dane pozostaną nienaruszone (zob. [Bezpieczeństwo](../security#persistence)).
+`Storage.Private` ma postać zaszyfrowanego pliku binarnego. Służy do przechowywania stanu, np. wyników lub postępów, którego użytkownik nie powinien móc łatwo zmienić. Plik nadal znajduje się jednak na komputerze użytkownika, więc nie należy zakładać, że jest odporny na manipulacje (zob. [Bezpieczeństwo](../security#persistence)).
 
 ## Publiczny magazyn danych tylko do odczytu [#read-only-public-bin]
 
-`Storage.GetPublicStorage(contentType, assetGuid)` otwiera publiczny magazyn danych innego zasobu w trybie tylko do odczytu. Zwrócony obiekt udostępnia wyłącznie `HasData`, `HasValue` i metody `Get*`. Gdy plik nie istnieje, `HasData` ma wartość `false`, natomiast nieprawidłowy identyfikator GUID przekazany jako ciąg znaków powoduje błąd.
+`Storage.GetPublicStorage(contentType, assetGuid)` otwiera publiczny magazyn innego zasobu do odczytu, np. aby prop mógł odczytać ustawienia zapisane przez świat dla tego samego gracza. Zwrócony magazyn udostępnia tylko `HasData`, `HasValue` i metody `Get*`. Jeśli plik nie istnieje, `HasData` ma wartość `false`. Ciąg znaków, który nie jest prawidłowym identyfikatorem GUID, powoduje błąd i zatrzymanie skryptu, dlatego nie przekazuj bezpośrednio danych wprowadzonych przez użytkownika.
 
-Ponieważ `contentType` jest wartością typu `CVR.CVRContentType`, najpierw wczytaj moduł `CVR`.
+Ponieważ `contentType` jest wartością typu `CVR.CVRContentType`, najpierw wczytaj moduł `CVR`:
 
 ```lua
 CVR = require("CVR")
@@ -99,6 +105,16 @@ if bin.HasData then
 end
 ```
 
-Typ zawartości można wskazać jedną z wartości `CVR.CVRContentType.Avatar`, `CVR.CVRContentType.Spawnable` lub `CVR.CVRContentType.World`.
+Dostępne wartości to `CVR.CVRContentType.Avatar`, `CVR.CVRContentType.Spawnable` i `CVR.CVRContentType.World`.
 
-Kompletny skrypt znajduje się w [przykładzie trwałego zapisu lokalnego](../examples/persistence).
+## Problemy z zapisem [#when-saving-goes-wrong]
+
+W razie problemu z zapisem gra nie zgłasza błędu w skrypcie, lecz zapisuje komunikat w `Player.log`. Jeśli podczas próby zapisu rozmiar magazynu przekracza limit, gra pomija zapis, plik na dysku zachowuje poprzednią zawartość, a w logu pojawia się wpis rozpoczynający się od `Failed to save the persistence file`. Wartość `CurrentSize` zmienia się dopiero przy zapisie magazynu przez grę, więc nie odzwierciedla na bieżąco zmian. Po nieudanym zapisie zachowuje ostatni prawidłowy rozmiar, a gra nie ponawia próby, dopóki nie zmieni się magazyn. Ogranicz rozmiary rosnących list samodzielnie, np. ustalając maksymalną liczbę wpisów.
+
+Jeśli podczas wczytywania zawartości nie da się odczytać pliku, gra tworzy pusty magazyn, zachowuje obok uszkodzony plik z dopiskiem `.broken.load` w nazwie i zapisuje w logu `Failed to load the persistence file ... The file has been Reset...`. Skrypt odczytuje wówczas `HasData` jako `false`, podobnie jak przy pierwszym uruchomieniu.
+
+## Testowanie [#testing]
+
+Aby ponownie przetestować pierwsze uruchomienie, usuń katalog zasobu w `Persistence`, gdy zawartość nie jest wczytana, np. po zamknięciu gry. W przeciwnym razie przy zwalnianiu zawartości z pamięci gra zapisze z powrotem wszelkie niezapisane zmiany. Najszybszym sposobem sprawdzenia danych zapisanych przez skrypt jest otwarcie `public.json` w edytorze tekstu.
+
+Kompletny skrypt zawiera [przykład trwałego zapisu lokalnego](../examples/persistence).

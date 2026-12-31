@@ -1,48 +1,50 @@
 ---
 title: "Score Board Controller"
-description: "Wyświetla w etykietach Text interfejsu Unity wskazania liczników czasu, stan rozgrywki, wyniki drużyn i listy graczy z komponentu Game Instance Controller."
+description: "Wyświetla dane Game Instance Controller (liczniki czasu, stan rozgrywki, wyniki drużyn i listy graczy) w etykietach Text interfejsu Unity."
 tags: [cck, components, gameplay, ui, world]
 source: "ABI.CCK.Components.ScoreBoardController (Assembly-CSharp.dll)"
-sourceHash: "96ee2794f355"
+sourceHash: "15de542d659e"
 ---
 
-Komponent Score Board Controller łączy etykiety `Text` interfejsu starszego typu z komponentem [Game Instance Controller](game-instance-controller), dzięki czemu gra może w nich wyświetlać czas rundy, stan rozgrywki, wyniki drużyn i listy graczy.
+Score Board Controller wiąże etykiety `Text` interfejsu starszego typu z komponentem [Game Instance Controller](game-instance-controller). Gra automatycznie wpisuje do tych etykiet czas rundy, stan rozgrywki, wyniki drużyn oraz listy graczy.
 
 <Badge text="Dozwolone w światach" variant="success" />
+
+Komponent jest dostępny wyłącznie w światach. Gra usuwa go z propów i avatarów podczas ich wczytywania.
 
 ## Pola [#fields]
 
 | Nazwa | Typ | Opis |
-|-------|-----|------|
-| `gameInstanceController` | `GameInstanceController` | Komponent odpowiedzialny za aktualizowanie tablicy wyników. |
-| `roundTimers` | `List<Text>` | Etykiety z czasem rundy w formacie `mm:ss`. |
-| `roundStatus` | `List<Text>` | Etykiety z komunikatem o stanie rozgrywki. |
-| `teamElements` | `List<ScoreBoardDisplayElementsTeam>` | Wpisy dla poszczególnych drużyn, po jednym na drużynę i w tej samej kolejności co na liście `teams` kontrolera. |
+|---|---|---|
+| `gameInstanceController` | `GameInstanceController` | Kontroler sterujący tablicą wyników. |
+| `roundTimers` | `List<Text>` | Etykiety wyświetlające czas rundy w formacie `mm:ss`. |
+| `roundStatus` | `List<Text>` | Etykiety wyświetlające komunikat o stanie rozgrywki. |
+| `teamElements` | `List<ScoreBoardDisplayElementsTeam>` | Po jednym wpisie na drużynę, w tej samej kolejności co na liście `teams` kontrolera. |
 
-Na wpis typu `ScoreBoardDisplayElementsTeam` składają się dwa pola.
+Każdy wpis typu `ScoreBoardDisplayElementsTeam` ma poniższe pola.
 
 | Nazwa | Typ | Opis |
-|-------|-----|------|
-| `playerLists` | `List<Text>` | Skład drużyny z jedną nazwą gracza w każdym wierszu. Nazwę poprzedza `[R] `, jeśli gracz zgłosił gotowość, lub `[_] `, jeśli jeszcze tego nie zrobił. |
-| `teamScore` | `List<Text>` | Etykiety z bieżącym wynikiem drużyny. |
+|---|---|---|
+| `playerLists` | `List<Text>` | Skład drużyny, po jednej nazwie gracza na wiersz. Nazwę poprzedza `[R] `, jeśli gracz zgłosił gotowość, lub `[_] `, jeśli jeszcze tego nie zrobił. |
+| `teamScore` | `List<Text>` | Aktualny wynik drużyny. |
 
 ## Działanie [#behaviour]
 
-Tablica wyników nie aktualizuje etykiet samodzielnie. W metodzie `Start` rejestruje się na liście `ScoreBoardControllers` kontrolera, który od tej chwili aktualizuje etykiety przy każdej zmianie listy drużyn, wyników lub stanu rozgrywki.
+Tablica wyników nie ma własnej logiki. Po jej uruchomieniu Game Instance Controller aktualizuje etykiety przy każdej zmianie listy drużyn, wyników lub stanu rozgrywki. Jeden kontroler może obsługiwać kilka tablic wyników.
 
-Komunikat wyświetlany w etykietach zależy od stanu określonego w `GameInstanceController.GameStates`.
+Etykiety stanu wyświetlają komunikat odpowiadający stanowi rozgrywki w kontrolerze.
 
 | Stan | Komunikat |
-|------|-------|
+|---|---|
 | `0` | `waiting for players` |
 | `5` | `ready up` |
 | `7` | `Round starting` |
 | `10` | `game in progress` |
 
 :::note
-Pola przyjmują wyłącznie etykiety typu `UnityEngine.UI.Text` ze starszego systemu interfejsu Unity. Etykiety TextMeshPro są z nimi niezgodne.
+Pola przyjmują etykiety typu `UnityEngine.UI.Text` (tekst interfejsu starszego typu). Etykiety TextMeshPro są z nimi niezgodne i nie można ich przypisać.
 :::
 
 ## Powiązane komponenty [#related]
 
-Pozostałe elementy konfiguracji rozgrywki opisują strony [Combat System](combat-system) i [Control Point](control-point). Implementacja znajduje się w klasach `ABI.CCK.Components.ScoreBoardController`, `ABI.CCK.Components.ScoreBoardDisplayElementsTeam` i `ABI.CCK.Components.GameInstanceController` w bibliotece `Assembly-CSharp.dll`.
+Pozostałe elementy konfiguracji rozgrywki opisują strony [Combat System](combat-system) i [Control Point](control-point).

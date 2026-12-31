@@ -1,139 +1,211 @@
 ---
-title: 権限とアクセス制御
-description: CVR がリンカーをコンテンツ種別に応じて切り替え、各バインディングでオーナーコンテキストとスコープコンテキストを確認して、WASM スクリプトのアクセス範囲を制限する仕組みを説明します。
+title: スクリプトからアクセスできるもの
+description: ChilloutVR の WASM スクリプトがワールド、プロップ、アバターで読み取りや変更を行えるオブジェクト、オーナー限定の呼び出し、アクセス拒否時の例外とログ、現行のゲームビルドでのアバターの制約。
 tags: [wasm, permissions, security]
 source: "WasmScripting.WasmAccessManager (Assembly-CSharp.dll)"
-sourceHash: "12ac8b74d05c"
+sourceHash: "ec116a278d1e"
 ---
 
-WASM スクリプトがアクセスできる範囲は、リンカーとバインディングの 2 段階で決まります。まずコンテンツ種別に応じてリンカーが選ばれるため、プロップとアバターにはワールド専用の API が提供されません。次に各バインディングでは、`WasmAccessManager.CheckAccess` がスクリプトのオーナーコンテキストと対象オブジェクトのスコープを、そのバインディングにハードコードされたマスクと照合し、許可された条件を満たさなければ `WasmAccessDeniedException` をスローします。
+スクリプトは参照を取得できるものの大半を読み取れますが、変更できるのはスクリプトが属するコンテンツ内のオブジェクトだけです。また、`Prop.Destroy()` はコンテンツのオーナーのクライアントでのみ動作します。ワールド、プロップ、アバターでどのオブジェクトがスクリプトの属するコンテンツと見なされるか、呼び出しが拒否された場合の動作、アクセス規則に沿ったコードの書き方を説明します。
 
-## 第 1 段階の制限（リンカー） [#layer-1-the-linker]
+ここで扱う規則は、ファイルの保存、ユーザー ID の取得、Web リクエストをワールドに許可するためにプレイヤーに表示される[ワールド権限](world-permissions.md)とは別のものです。
 
-CCK 4.0.2 Preview.3 以降は、実行時にオブジェクトコンテキストをチェックする仕組みがなくなり、ワールドはワールド用リンカー、プロップとアバターはプロップ用リンカーでインスタンス化されます。リンカーの使い分けは[アーキテクチャ](architecture.md#two-linkers-world-and-prop)で説明しています。`Object.Instantiate`、`FileStorage.WriteFile`、`RenderSettings.fog = ...` などのワールド専用 API はプロップ用リンカーに定義されていないため、読み込み時に空のスタブでインポートが補完されます。プロップやアバターから呼び出すと、スタブは例外をスローせずに既定値を返すため、初めて呼び出したときは処理が実行されていないと気付きにくい場合があります。
+## アクセス規則の概要
 
-| コンテンツ | リンカー | ワールド専用 API を利用可能 |
-| --- | --- | --- |
-| ワールド | ワールド用リンカー | はい |
-| プロップ | プロップ用リンカー | いいえ |
-| アバター | プロップ用リンカー | いいえ |
+| | ワールドスクリプト | プロップスクリプト | アバタースクリプト（現行のゲームビルド） |
+| --- | --- | --- | --- |
+| 使用できる API | すべて | オブジェクトの作成、グローバルな設定、入力、ワールドのサービスを除く（[ワールドスクリプト専用の呼び出し](architecture.md#what-only-world-scripts-can-call)を参照） | プロップと同じ |
+| 変更できるオブジェクト | ワールドのシーン内のすべて | そのプロップ内のオブジェクト | なし |
+| 読み取れるオブジェクト | 参照できるものすべて（プレハブアセットを除く） | ワールドと同じ | アクセスチェックを行わない CVR のゲッターで取得できるもののみ |
+| `Prop.Destroy()`（唯一のオーナー限定の呼び出し） | すべてのクライアントで許可 | スポーンしたプレイヤーのクライアントのみ | 不可 |
+| `WasmUtils.GetOwnerContext()` | `Any` | スポーンしたプレイヤーでは `Self`、ほかのクライアントでは `Other` | `None` |
 
-コンパイル時にコンテンツ種別で処理を分けるには、プリプロセッサー定義 `CVR_SCRIPTING_CONTEXT_WORLD`、`CVR_SCRIPTING_CONTEXT_PROP`、`CVR_SCRIPTING_CONTEXT_AVATAR` を使います。指定方法は[WASM スクリプトの作成](authoring.md#compile-defines)で確認できます。
+## スクリプトが属するコンテンツの範囲
 
-## 第 2 段階の制限（スクリプトのコンテキスト） [#layer-2-the-script-context]
+ワールドスクリプトでは、ワールドのシーン内にあるすべてのオブジェクトが対象です。プレイヤー、アバター、プロップ、ポータル、ゲームがメニューや各種機能のために追加するオブジェクトは、ワールド内に存在していてもワールドのシーンには含まれません。そのため、ワールドスクリプトから読み取ることはできますが、変更はできません。
 
-`CVRScriptContext` は、コンテンツのルートにある `ICleanableContent` コンポーネントを基に、VM のオブジェクトコンテキストとオーナーコンテキストを判定します。
+プロップスクリプトでは、CVR Spawnable が付いたオブジェクトと、その階層下のすべてのオブジェクトが対象です。ワールド、ほかのプロップ、プレイヤー、アバターは対象外です。
 
-| ルートのコンポーネント | `ObjectContext` | `OwnerContext` |
-| --- | --- | --- |
-| `CVRWorld` | `World` | `Any` |
-| ローカルプレイヤーがスポーンした `CVRSpawnable` | `Prop` | `Self` |
-| 他のプレイヤーがスポーンした `CVRSpawnable` | `Prop` | `Other` |
-| `CVRAvatar` を含むその他すべて | `None` | `None` |
+Inspector のフィールドに割り当てたマテリアル、メッシュ、テクスチャ、オーディオクリップなどのアセットも、スクリプトが属するコンテンツに含まれます。プロジェクト内のプレハブアセットはどのコンテンツにも属さず、アクセスチェックを伴う呼び出しがすべて失敗するため、読み取りや `Instantiate` はできません。複製したいオブジェクトはシーンまたはプロップ内に配置し（非アクティブのままで構いません）、そちらを参照します。`Instantiate` で作成された複製は、元のオブジェクトと同じコンテンツに属します。
 
-各コンテキストは `CVRScriptObjectContext` などの列挙型で表します。CCK にも、`WasmScripting.CVRScriptObjectContext` をはじめとする対応する列挙型があります。
+ゲームは、スクリプトが最初にオブジェクトの参照を取得した時点で所属を判定します。その後、オブジェクトを別の親の下に移動しても判定結果は変わりません。`WasmUtils.GetScopeContext(obj)` でその結果を取得できます。スクリプトが属するコンテンツ内のオブジェクトなら `CVRScriptScopeContext.Self`、それ以外の参照可能なオブジェクトなら `ExternalContent`、プレハブアセットなら `None` が返ります。
 
-```csharp
-[Flags] public enum CVRScriptObjectContext : byte { None = 0, World = 1, Prop = 2, Any = World | Prop }
-[Flags] public enum CVRScriptOwnerContext  : byte { None = 0, Self = 1, Other = 2, Any = Self | Other }
-[Flags] public enum CVRScriptScopeContext  : byte { None = 0, Self = 1, ExternalContent = 2, GameInternal = 4,
-                                                    Any = Self | ExternalContent | GameInternal }
+## 読み取りと変更
+
+Unity オブジェクトのゲッターは、`transform.position`、`renderer.enabled`、`light.color` など、その大半がスクリプトが属するコンテンツ内のオブジェクトにも、参照可能なほかのオブジェクトにも使えます。`transform.position` の設定、`SetActive`、`Destroy`、`AudioSource.Play` など、状態を変更するセッターやメソッドはスクリプトが属するコンテンツ内のオブジェクトに限って使えます。一部のメンバーには異なる規則があり、[型リファレンス](/wasm/api/types/)の各ページで確認できます。
+
+CVR のゲッターの大半（`Player`、`Avatar`、`AvatarPoint`、`Prop`、`Portal`、`LocalPlayer.CharacterController` のゲッター）と `Networking` の呼び出しにはアクセスチェックがありません。一部の CVR の呼び出しは、対象の所属を問わず実行できます。`LocalPlayer.Respawn()`、`LocalPlayer.CharacterController` の移動メソッド、`Portal.SetPosition` と `SetRotation`、`Avatar` と `Prop` の衝突レイヤーを設定するメソッドは、ワールドスクリプトとプロップスクリプトからすべてのクライアントで使えます。プロップスクリプトは、プロップを読み込んでスクリプトの実行を許可したすべてのクライアント（既定ではスポーンしたプレイヤーとそのフレンド）で動作します。プロップで実行するクライアントを限定せずに `LocalPlayer.CharacterController.MoveTo(...)` を呼び出すと、それぞれのローカルプレイヤーが移動します。このような処理は、操作したプレイヤーだけで動くボタンの押下イベントから呼び出すか、`WasmUtils.GetOwnerContext()` で確認するなど、実際に処理すべきクライアントでのみ実行します。
+
+## 呼び出しが拒否された場合の動作
+
+拒否された呼び出しでは例外が発生します。ゲームはまず次のようなログを出力します。
+
+```text
+Transform_set_position_1 threw WasmAccessDeniedException, dispatching to the wasm module to handle.
 ```
 
-`Avatar` は `CVRScriptObjectContext` の値から削除されました。計算時間の上限は引き続きオブジェクトコンテキストに応じて決まります。具体的な上限は[制限](limits.md#compute-budget)で確認できます。
+続いてスクリプトに例外をスローします。現行のゲームビルドでは、この例外は `WasmScripting.WasmRemoteException`（`WasmAccessDeniedException` ではありません）なので、`Exception` を捕捉してメッセージを読み取ります。メッセージには呼び出し名と、どの規則によって拒否されたかが記載されます。
 
-:::caution[このビルドのアバタースクリプト]
-アバターのルートから求めたオーナーコンテキストは `None` で、`None` を許可するオーナーマスクは `Any` も含めて存在しません。そのため、ゲームの public-scripting 2026-12-08（ビルド 27217775）では、アバタースクリプトから `CheckAccess` を実行するバインディングを呼ぶと、必ず失敗します。アクセスチェックを省略するバインディングは引き続き利用でき、`Player.GetAllPlayers` や `Avatar.GetWearer` を含む大半の CVR のゲッターと、ネットワーク通信の呼び出しがこれに当たります。自動生成された Unity のバインディングでは、`Transform.position` のような単純なゲッターでも `WasmAccessDeniedException` が発生します。CCK のエディター内テストモードでは常に `Self`／`Any` が使われるので、この挙動はゲームクライアントでテストしたときに初めて確認できます。
-:::
+| メッセージ | 意味 |
+| --- | --- |
+| `Transform_set_position_1 requires Self scope, the target object is ExternalContent.` | スクリプトが属するコンテンツの外にあるオブジェクトを変更しようとしました。 |
+| `Transform_get_position_1 requires Self or ExternalContent scope, the target object is None.` | 対象がプレハブアセットで、アクセスできません。 |
+| `Prop_fn_Destroy_1 requires Self owner context, this script runs as Other.` | オーナー（この場合はプロップをスポーンしたプレイヤー）のクライアントでのみ使用できる呼び出しです。 |
+| `Transform_get_position_1 requires Any owner context, this script runs as None.` | アバタースクリプトでアクセスチェックが行われました（後述）。 |
 
-## 対象オブジェクトのスコープ [#scope-of-a-target-object]
+各メッセージの先頭にあるのは呼び出したメンバーのゲーム内での名前で、末尾の番号はオーバーロードを区別するためのものです。`Transform_set_position_1` は `transform.position` のセッター、`Transform_get_position_1` はそのゲッター、`Prop_fn_Destroy_1` は `Prop.Destroy()` を指します。
 
-ホストがオブジェクトをハンドルで扱えるようにラップするときは、`WasmAccessManager.GetWrappedObjectScope` が次の規則を上から順に調べ、最初に当てはまった規則に従ってスコープを記録します。
+例外を捕捉しない場合、そのイベントの残りの処理はスキップされ、モジュールが例外を再度エラーとしてログに出力します（[スクリプトの実行の仕組み](architecture.md#when-your-script-throws)を参照）。プレイヤーの画面には何も表示されません。
 
-1. オブジェクトがプレハブアセットの一部であれば `None` が割り当てられ、どのマスクでもアクセスは許可されません。
-2. CVR の内部オブジェクト（`ContentTools.IsInternalObject`）には `ExternalContent` が割り当てられます。
-3. プロップの VM では、オブジェクトがそのプロップのルートの子であれば `Self` が割り当てられます。
-4. ワールドの VM では、`DontDestroyOnLoad` を除き、そのワールドのシーン内にあるオブジェクトに `Self` が割り当てられます。
-5. いずれにも当てはまらないオブジェクトには、他のプレイヤーやアバター、プロップなども含め、`ExternalContent` が割り当てられます。
+プロップでの `FileStorage.WriteFile` や `RenderSettings.fog` の設定のように、そのコンテンツの種類に対応していない呼び出しでは、例外もログも発生せず、何も処理されません。戻り値がある場合は既定値が返ります。結果で判定することはできないため、呼び出し前にコンテンツの種類を確認します。
 
-ホストは、スクリプトに渡すビヘイビアーのハンドルを常に `Self` のスコープでラップします。列挙型の `GameInternal` はエラーメッセージにも現れますが、このビルドで実際にこの値を割り当てる処理はありません。
+## アバタースクリプト
 
-スクリプト内では、`WasmUtils.GetScopeContext(obj)` で対象オブジェクトのスコープを確認でき、そのスクリプトのオーナーコンテキストは `WasmUtils.GetOwnerContext()` で取得できます。
+現行のゲームビルドでは、アバタースクリプトはアバターを使用しているプレイヤーのクライアントも含め、すべてのクライアントでオーナーがいない状態で動作します。この状態ではアクセスチェックを通過できないため、チェックを伴うメンバーはすべて例外をスローします。`transform.position` や `Time.deltaTime` のようなゲッターを含め、Unity のほぼすべてのメンバーと `Player.GetUsername()` が該当します。ゲッターでは `... requires Any owner context, this script runs as None.`、アバター内のオブジェクトを変更すると `... requires Self scope, the target object is ExternalContent.` というエラーが発生します。アバター内のオブジェクトさえもスクリプトが属するコンテンツに含まれないためです。Unity エディターの CCK テストモードではこの挙動を再現できず、そこで動作したアバタースクリプトもゲーム内では失敗することがあります。
 
-## CheckAccess [#checkaccess]
+引き続き使える機能は、`Debug.Log` と同系統のメソッド、`Object.ToString` と `Object.GetHashCode`、アクセスチェックのない CVR のゲッター（`Player.GetAllPlayers`、`Player.GetNetworkId`、`Player.GetViewPoint`、`Avatar`、`AvatarPoint`、`Prop`、`Portal` のゲッター、`LocalPlayer.PlayerObject`）、`WasmUtils.GetOwnerContext()`、`Networking` の呼び出し、通常の C# の `Vector3`、`Quaternion`、`Mathf` による演算です。見た目に反映する処理やネットワークを介して共有する処理は、アバターを使用するプレイヤーがスポーンまたは取り付けるプロップに実装します（[アクセサリーの切り替え](/wasm/examples/avatar/accessory-toggle/)を参照）。
 
-アクセスチェックを実行するメソッドは `WasmScripting.WasmAccessManager` にあります。
-
-```csharp
-public void CheckAccess(CVRScriptOwnerContext ownerContextMask,
-                        CVRScriptScopeContext scopeContextMask,
-                        CVRScriptScopeContext targetScopeContext,
-                        string member = null)
-```
-
-メソッドはスコープから先にチェックし、`scopeContextMask & targetScopeContext` が 0 なら例外をスローします。スコープが許可されるとオーナーコンテキストのチェックに進み、`ownerContextMask & OwnerContext` が 0 なら、同様に例外をスローします。スコープのチェックで失敗した場合は `Transform_set_position_1 requires Self scope, the target object is ExternalContent.`、オーナーコンテキストのチェックで失敗した場合は `Prop_fn_Destroy_1 requires Self owner context, this script runs as Other.` のようなメッセージが表示されます。
-
-バインディングは `WasmBindingUtils.CheckAccess` を通じてアクセスチェックを実行します。例外が発生すると、バインディングが捕捉して `WasmBindingUtils.RaiseException` でゲストへ転送するため、スクリプトでは `try`／`catch` で処理できます。ホストも、転送した例外をすべてエラーとしてログに記録します。
-
-## バインディングごとの判定例 [#worked-examples]
-
-### Transform.position [#transformposition]
-
-`TransformLinks` では、位置を読み取るゲッターと位置を書き換えるセッターに、それぞれ異なるスコープマスクを指定しています。
+次のアバタースクリプトは、動作する呼び出しだけを使っています。
 
 ```csharp
-// Transform_get_position_1
-WasmBindingUtils.CheckAccess(current, CVRScriptOwnerContext.Any,
-    CVRScriptScopeContext.Self | CVRScriptScopeContext.ExternalContent,
-    current.AccessManager.GetScope(selfId), "Transform_get_position_1");
+using CVR;
+using UnityEngine;
+using WasmScripting;
+using Avatar = CVR.Avatar;
 
-// Transform_set_position_1
-WasmBindingUtils.CheckAccess(current, CVRScriptOwnerContext.Any,
-    CVRScriptScopeContext.Self,
-    current.AccessManager.GetScope(selfId), "Transform_set_position_1");
+// Avatar script: only CVR getters without an access check work in the current game build.
+public partial class AvatarReader : WasmBehaviour
+{
+    private int frames;
+
+    void Update()
+    {
+        if (++frames % 600 != 0) return;   // counting frames needs no game call
+
+        Avatar avatar = Avatar.GetCurrentAvatar();
+        Player wearer = avatar.GetWearer();
+        Vector3 head = wearer.GetViewPoint().GetPointPosition();
+        Debug.Log("[AvatarReader] " + avatar.GetName() + " worn by " + wearer.GetNetworkId() + ", head at " + head);
+
+        // transform.position, SetActive, Time.deltaTime and GetUsername throw here.
+    }
+}
 ```
 
-プレハブアセットを除き、ハンドルを取得できる Transform からは位置を読み取れます。位置を書き換えられるのは、スクリプトが属するコンテンツ内の Transform に限ります。
+## 実装例
 
-### Prop.Destroy [#propdestroy]
+### プロップ内のパーツの移動
 
-`PropBindings` はオーナーコンテキストに `Self` を要求し、スコープは限定していません。呼び出せるのは、ワールドスクリプト（オーナーコンテキストが `Any`）と、プロップをスポーンしたプレイヤーのクライアントで実行されるプロップスクリプトに限ります。他のクライアントでは、同じプロップのコピーから呼び出してもアクセスが拒否されます。
+プロップでは子オブジェクトを移動でき、ほかのオブジェクトも読み取れます。次のプロップスクリプトでは、書き込み前にオブジェクトがそのプロップに属するかを確認し、判定が間違っていた場合に備えて例外も捕捉します。
 
-### LocalPlayer.Respawn [#localplayerrespawn]
+```csharp
+using System;
+using UnityEngine;
+using WasmScripting;
 
-`LocalPlayerBindings` は `(Any, Any, Any)` を使ってアクセスチェックを行います。この関数はワールド用とプロップ用の両方のリンカーにあるため、ワールドスクリプトでもプロップスクリプトでもローカルプレイヤーをリスポーンさせられます。
+public partial class PropMover : WasmBehaviour
+{
+    public Transform lid;           // a child of this prop
+    public Transform somethingElse; // any object, maybe outside the prop
 
-## アクセス可否の目安 [#rules-of-thumb]
+    void Start()
+    {
+        lid.localPosition += Vector3.up * 0.1f;   // allowed: inside your own content
 
-次の表は、自動生成されるバインディングの大半に当てはまる目安です。具体的な条件はバインディングによって異なる場合があります。
+        Vector3 seen = somethingElse.position;     // reading works on any object you can reach
+        if (WasmUtils.GetScopeContext(somethingElse) != CVRScriptScopeContext.Self)
+        {
+            Debug.Log("[Mover] not ours, only reading it at " + seen);
+            return;
+        }
 
-| 呼び出しの種類 | オーナー | スコープ |
-| --- | --- | --- |
-| インスタンスのゲッター | `Any` | `Self` または `ExternalContent` |
-| インスタンスのセッターと状態を変更するメソッド | `Any` | `Self` |
-| ラップされたオブジェクトを受け取るパラメーター | `Any` | 通常は対象と同じマスクでチェックします。 |
-| 値型の静的ヘルパー（`Vector3`、`Mathf`、`Quaternion`） | チェックなし | ゲスト内で動くためチェックしません。 |
-| CVR のゲッター（`Player`、`Avatar`、`Prop`、`Portal`、`Networking`） | ほとんどがチェックなし | ほとんどがチェックなし |
-| CVR の状態を変更する関数（`Portal.SetPosition`、`Prop.SetCollisionExcludeLayers`、`LocalPlayer.CharacterController.*`） | `Any`（`Self` が必要なのは `Prop.Destroy`） | `Any` または対象のスコープ |
+        try
+        {
+            somethingElse.position = seen + Vector3.forward;
+        }
+        catch (Exception e)
+        {
+            Debug.LogWarning("[Mover] " + e.GetBaseException().Message);
+        }
+    }
+}
+```
 
-読み取りは広い範囲で許可されますが、書き込みは原則として、スクリプトが属するコンテンツ内に限ります。呼び出しが機能しないときは、例外の内容や動作から、どの制限に該当するかを次の表で確認できます。
+### オーナー限定の呼び出し
+
+唯一のオーナー限定の呼び出しは `Prop.Destroy()` です。プロップをスポーンしたプレイヤーのクライアント上のプロップスクリプト、またはワールドスクリプトのみが呼び出せます。スポーンしたプレイヤーのクライアントで実行すると、すべてのプレイヤーからプロップが消えます。ほかのクライアントで、たとえばワールドスクリプトがあるプレイヤーのボタン操作に応じて実行した場合は、そのクライアント上でのみプロップが非表示になります。ほかのクライアントで例外が発生しないよう、先にオーナーを確認します。
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class PropCleaner : WasmBehaviour
+{
+    [ExternallyVisible]
+    public void DeleteThisProp()
+    {
+        // Only the spawner's copy may delete the prop. Other clients would throw.
+        if (WasmUtils.GetOwnerContext() != CVRScriptOwnerContext.Self) return;
+
+        Prop.GetCurrentProp().Destroy();
+    }
+}
+```
+
+### ワールドでのプレイヤー情報の取得とオブジェクトの移動
+
+ワールドスクリプトはすべてのプレイヤーの情報を読み取れますが、移動できるのはワールド内のオブジェクトだけです。次の例では、最も高い位置に立っているプレイヤーを矢印で指します。
+
+```csharp
+using System.Collections.Generic;
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class PlayerTracker : WasmBehaviour
+{
+    public Transform pointer;   // an object in this world
+    private readonly List<Player> players = new List<Player>();
+
+    void Start()
+    {
+        // In a world, OnPlayerJoined also reports the players who were already in the
+        // instance when you joined, so OnPlayerJoined skips anyone already in the list.
+        players.AddRange(Player.GetAllPlayers());
+    }
+
+    void OnPlayerJoined(Player player) { if (!players.Contains(player)) players.Add(player); }
+    void OnPlayerLeft(Player player)   { players.Remove(player); }
+
+    void Update()
+    {
+        Player highest = null;
+        float best = float.MinValue;
+        foreach (Player p in players)
+        {
+            if (p == null) continue;
+            float y = p.GetViewPoint().GetPointPosition().y;   // reading another player is allowed
+            if (y > best) { best = y; highest = p; }
+        }
+
+        if (highest != null)
+            pointer.position = highest.GetViewPoint().GetPointPosition() + Vector3.up * 0.5f;   // writing your own object
+    }
+}
+```
+
+## アクセス可否の目安
 
 | 症状 | 原因と対処 |
 | --- | --- |
-| 「requires Self scope」 | 自分のコンテンツのルートの外にあるオブジェクトにアクセスしています。自分のルートの子を参照してください。 |
-| 「requires Self owner context」 | コンテンツを所有するクライアントでだけ呼び出せます。先に `WasmUtils.GetOwnerContext()` を確認してください。 |
-| 例外は出ないが、何も起こらない | プロップやアバターで、ワールド専用の関数を呼び出しています。 |
+| `requires Self scope, the target object is ExternalContent` | スクリプトが属するコンテンツの外にあるものを変更しました。ワールドまたはプロップ内の子オブジェクトを参照するか、ネットワーク通信でオーナーに処理を依頼します。 |
+| `the target object is None` | 参照先がプレハブアセットです。シーンやプロップ内のオブジェクトを参照します。 |
+| `requires Self owner context, this script runs as Other` | スポーンしたプレイヤーのクライアントでのみ使える呼び出しです。事前に `WasmUtils.GetOwnerContext()` で確認するか、スポーンしたプレイヤーにメッセージを送信します。 |
+| `this script runs as None` | アバタースクリプトでアクセスチェックが行われました。[アバタースクリプト](#avatar-scripts)に記載された呼び出しだけを使うか、処理をプロップに移します。 |
+| 例外が発生せず何も起きない | ワールド専用の機能をプロップやアバターのスクリプトで呼び出しています。`#if CVR_SCRIPTING_CONTEXT_WORLD` を使います（[WASM スクリプトの作成](authoring.md#compile-defines)を参照）。 |
+| Unity エディターでは動作するがゲーム内では動作しない | エディターのテストモードでは、すべてのスクリプトがオーナーとして完全なアクセス権限で動作します。ゲーム内でテストします。Build & Test のコンテンツはローカルクライアントにしか存在しないため、オーナー限定の処理はアップロード済みのビルドと 2 つ目のクライアントを使って確認します。 |
 
-## 実装の参照先 [#source]
+## 関連ページ
 
-| 型 | 役割 |
-| --- | --- |
-| `CVRScriptContext` | ルートのコンポーネントからオブジェクトコンテキストとオーナーコンテキストを取得します。 |
-| `WasmAccessManager` | ハンドルテーブル、`GetWrappedObjectScope`、`CheckAccess` を持ちます。 |
-| `WasmBindingUtils` | `CheckAccess` のラッパー、`RaiseException`、スコープとオーナーの名前を扱います。 |
-| `WasmAccessDeniedException` | アクセスを拒否されたときの例外型です。 |
-| `WasmScripting.CVRScriptContext` | CCK 側の実装です。エディター専用のフォールバック `Self`／`Any` を含みます。 |
-
-## 関連ページ [#related]
-
-[ワールド権限](world-permissions.md)では、ここで説明したアクセスチェックに加え、ユーザーの承認が必要な機能を扱っています。リンカーの使い分けは[アーキテクチャ](architecture.md)、関数ごとに指定されたマスクは [CVR のホスト関数](api/cvr-bindings.md)で確認できます。
+[スクリプトの実行の仕組み](architecture.md)ではコンテンツの種類とオブジェクト参照、[ワールド権限](world-permissions.md)ではプレイヤーの許可が必要な機能、[CVR API](api/cvr-bindings.md)では各 CVR の呼び出しの規則を確認できます。

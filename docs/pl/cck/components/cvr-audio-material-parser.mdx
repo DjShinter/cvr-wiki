@@ -1,44 +1,42 @@
 ---
 title: "CVR Audio Material Parser"
-description: "Przekazuje próbki sygnału wyjściowego lub widma z komponentu AudioSource do parametrów shadera, dzięki czemu obraz w świecie może reagować na dźwięk."
+description: "Kopiuje próbki widma lub sygnału wyjściowego z komponentu AudioSource do parametrów shadera, umożliwiając reakcję efektów wizualnych w świecie na dźwięk."
 source: "ABI.CCK.Components.CVRAudioMaterialParser (Assembly-CSharp.dll)"
-sourceHash: "4ac45ad5f268"
+sourceHash: "a93284959650"
 ---
 
-CVR Audio Material Parser pozwala powiązać efekty wizualne w świecie z muzyką lub dźwiękiem z odtwarzacza wideo. W każdej klatce przepisuje próbki sygnału wyjściowego lub widma z komponentu AudioSource do tablic liczb zmiennoprzecinkowych w materiale, a głośność, odległość, wysokość dźwięku, natężenie efektu Dopplera i stopień uprzestrzennienia dźwięku przekazuje jako pojedyncze wartości zmiennoprzecinkowe.
+CVR Audio Material Parser służy do tworzenia efektów wizualnych w świecie, które reagują na muzykę lub dźwięk z odtwarzacza wideo. W każdej klatce kopiuje próbki sygnału wyjściowego lub widma z komponentu AudioSource do tablic liczb zmiennoprzecinkowych w materiale. Głośność, odległość, wysokość dźwięku, natężenie efektu Dopplera i stopień uprzestrzennienia dźwięku przekazuje w postaci pojedynczych liczb zmiennoprzecinkowych.
 
 <Badge text="Dozwolone w światach" variant="success" />
 
-## Pola [#fields]
+## Pola
 
 | Nazwa | Typ | Wartość domyślna | Opis |
 |------|------|---------|-------------|
-| `useSeparateAudioSources` | `bool` | `false` | Gdy opcja jest wyłączona, odczytuje oba kanały z `sourceAudio`. Po włączeniu odczytuje kanał 0 z każdego ze źródeł `sourceAudioL` i `sourceAudioR`. |
-| `sourceAudio` | `AudioSource` | | Źródło używane, gdy `useSeparateAudioSources` jest wyłączone. |
+| `useSeparateAudioSources` | `bool` | `false` | Przy wyłączonej opcji odczytuje oba kanały z `sourceAudio`, a po jej włączeniu kanał 0 z każdego ze źródeł `sourceAudioL` i `sourceAudioR`. |
+| `sourceAudio` | `AudioSource` | | Źródło używane przy wyłączonej opcji `useSeparateAudioSources`. |
 | `sourceAudioL` / `sourceAudioR` | `AudioSource` | | Źródła lewego i prawego kanału używane po włączeniu `useSeparateAudioSources`. |
-| `audioDataType` | `AudioDataType` | `OutputData` | `OutputData` (0) używa `GetOutputData`. `SpectrumData` (1) używa `GetSpectrumData` z prostokątnym oknem FFT. |
+| `audioDataType` | `AudioDataType` | `OutputData` | `OutputData` (0) korzysta z `GetOutputData`. `SpectrumData` (1) korzysta z `GetSpectrumData` z prostokątnym oknem FFT. |
 | `processingMaterial` | `Material` | | Materiał, do którego trafiają wartości. |
 | `fragmentSize` | `int` | `1024` | Długość każdej tablicy liczb zmiennoprzecinkowych przekazywanej do shadera. |
-| `fragmentParameterNameL1`..`L4` | `string` | `_leftSamples1`..`4` | Nazwy tablic dla lewego kanału. |
-| `fragmentParameterNameR1`..`R4` | `string` | `_rightSamples1`..`4` | Nazwy tablic dla prawego kanału. |
+| `fragmentParameterNameL1`..`L4` | `string` | `_leftSamples1`..`4` | Nazwy tablic lewego kanału. |
+| `fragmentParameterNameR1`..`R4` | `string` | `_rightSamples1`..`4` | Nazwy tablic prawego kanału. |
 | `volumeParameterName` | `string` | `_volume` | Głośność źródła. |
-| `distanceParameterName` | `string` | `_distance` | Odległość od środka obrotu lokalnego gracza do źródła. |
+| `distanceParameterName` | `string` | `_distance` | Odległość od lokalnego gracza do źródła. |
 | `pitchParameterName` | `string` | `_pitch` | Wysokość dźwięku źródła. |
 | `dopplerParameterName` | `string` | `_doppler` | Natężenie efektu Dopplera źródła. |
 | `spatialParameterName` | `string` | `_spatial` | Stopień uprzestrzennienia dźwięku źródła. |
 
-W CCK nazwy parametrów lewego kanału mają domyślnie małą literę po podkreśleniu (`_leftSamples1`). Klasa w grze ma inną wartość domyślną, `_LeftSamples1`, ale gra wczytuje nazwę zapisaną przez CCK i pomija parametry, którym nie nadano nazwy.
+Nazwy domyślne zaczynają się od małej litery po podkreśleniu (`_leftSamples1`, `_rightSamples1`). Komponent pomija każdy parametr, którego pole nazwy jest puste.
 
-## Działanie [#behaviour]
+## Działanie
 
-W każdej klatce gra pobiera po 4096 próbek z każdego kanału i rozdziela je między cztery tablice, zapisując w każdej po `fragmentSize` kolejnych wartości zmiennoprzecinkowych (`L1`..`L4`, `R1`..`R4`). Łączna długość tablic, czyli `fragmentSize * 4`, nie powinna przekraczać 4096. Przy domyślnej wartości `1024` gra wykorzystuje cały bufor.
+W każdej klatce gra pobiera 4096 próbek z każdego kanału i rozdziela je na cztery tablice po `fragmentSize` kolejnych liczb zmiennoprzecinkowych (`L1`..`L4`, `R1`..`R4`). Ustaw `fragmentSize` na `1024` lub mniej. Większa wartość powoduje przekroczenie zakresu 4096 próbek podczas kopiowania. W każdej klatce gra zapisuje wyjątek w logu, a kolejne tablice, w tym cały prawy kanał, nie otrzymują danych (powyżej 4096 żadna tablica nie otrzymuje danych). Przy mniejszej wartości gra wykorzystuje tylko pierwsze `fragmentSize * 4` próbek każdego kanału.
 
-Gdy kanały korzystają z osobnych źródeł, komponent uśrednia ich wartości skalarne, a odległość mierzy do punktu położonego dokładnie między źródłami. Dopóki którekolwiek z wymaganych źródeł pozostaje nieprzypisane, komponent nie aktualizuje żadnego parametru.
+Przy osobnych źródłach parametry skalarne są średnimi wartościami z obu źródeł, a odległość jest mierzona do punktu w połowie drogi między nimi. Jeśli którekolwiek wymagane źródło pozostaje nieprzypisane, komponent nie aktualizuje żadnych wartości.
 
-## Powiązane komponenty [#related]
+Zadeklaruj każdą tablicę w shaderze jako parametr uniform o takiej długości, na przykład `float _leftSamples1[1024];` przy domyślnym rozmiarze. Klient każdego gracza oblicza wartości na podstawie własnej kopii odtwarzanego dźwięku.
 
-[CVR Audio Driver](cvr-audio-driver), [CVR Material Driver](cvr-material-driver) i [CVR Video Player](cvr-video-player)
+## Powiązane strony
 
-## Kod źródłowy [#source]
-
-`ABI.CCK.Components.CVRAudioMaterialParser` w `Assembly-CSharp.dll`.
+Zobacz [CVR Audio Driver](cvr-audio-driver), [CVR Material Driver](cvr-material-driver) i [CVR Video Player](cvr-video-player).

@@ -1,22 +1,22 @@
 ---
 title: Klickspel
-description: Ett klickspel för en spelare där antalet klick avgör när objekt i världsscenen låses upp.
+description: Ett klickspel för en spelare i en värld där objekt i scenen låses upp vid bestämda antal klick.
 tags: [wasm, examples, world, game, clicker]
 source: docs/examples/world/Clicker.cs
-sourceHash: "8af844f52b72"
+sourceHash: "ad2093759bf5"
 ---
 
-Varje tryck på knappen ökar räknaren, och varje gång den når ett inställt tröskelvärde visas motsvarande `GameObject`, till exempel en piedestal, en dekoration eller en dörr. Tillståndet är helt lokalt och synkroniseras inte över nätverket, så varje spelare har sin egen räknare.
-
-Tabellen med upplåsningsnivåer ställs in i Inspector. Spelets tillstånd ligger i fält märkta med `[WasmSerialized]`, och HUD uppdateras bara när tillståndet ändras.
+Det här är ett klickspel för en spelare i en värld. En knapp ökar en räknare, och varje gång räknaren når ett inställt tröskelvärde visas motsvarande `GameObject` (en piedestal, en dekoration eller en dörr). Hela tillståndet är lokalt utan nätverkssynkronisering, så varje spelare har sin egen räknare. Tabellen med upplåsningsnivåer ställs in i Inspector, skriptets tillstånd lagras i fält och HUD uppdateras bara när tillståndet ändras. Skriptet använder inga funktioner som bara finns i världar och kan därför även köras på en prop.
 
 ## Scenkonfiguration [#scene-setup]
 
-Skapa en Canvas i världsscenen och lägg till knapparna ”Klicka” (`onClick` → `OnClicked`) och ”Återställ” (`onClick` → `OnResetClicked`). Lägg också till två komponenter av typen `TextMeshProUGUI` med namnen `countLabel` och `hintLabel`.
+1. Skapa en Canvas i världskoordinater med två knappar, Click och Reset, och två `TextMeshProUGUI`-etiketter för räknaren och ledtråden.
+2. Lägg till komponenten `Clicker` på ett GameObject i världen och dra in etiketterna i `Count Label` respektive `Hint Label`.
+3. Koppla On Click () på knappen Click till `OnClicked` och motsvarande händelse på knappen Reset till `OnResetClicked`.
+4. Fyll i arrayen `Tiers`. Varje upplåsningsnivå har ett tröskelvärde i `Threshold`, ett GameObject i `Unlock` som ska visas och text för ledtråden i `Label`.
+5. Inaktivera upplåsningsnivåernas GameObject. Skriptet aktiverar dem när räknaren når respektive tröskelvärde.
 
-Placera komponenten `Clicker` på världens rotobjekt, koppla de två TMP-fälten och fyll i arrayen `tiers[]` i Inspector. Varje upplåsningsnivå anger vilket `GameObject` som ska aktiveras, vilket tröskelvärde som gäller och vilken etikett spelaren ska få se. Låt objekten vara inaktiva från början, så aktiverar skriptet dem när räknaren når respektive tröskelvärde.
-
-## Kodutdrag [#code]
+## Kod [#code]
 
 ```csharp
 public partial class Clicker : WasmBehaviour
@@ -48,25 +48,29 @@ public partial class Clicker : WasmBehaviour
 }
 ```
 
-Källfilen är `examples/world/Clicker.cs`.
+Skriptet kan även laddas ner som [/assets/examples/world/Clicker.cs](/assets/examples/world/Clicker.cs).
 
-Eftersom `Tier` är en struktur märkt med `[Serializable]` som innehåller ett `GameObject` och en `string`, genererar CCK serialiseringskod för den. Sådana nästlade typer behöver deklareras som `partial` för att den genererade delen ska kunna ingå i samma typ.
+`Tier` är en struktur märkt med `[Serializable]`, och CCK genererar koden som sparar strukturens värden från Inspector. Deklarera därför sådana nästlade typer som `partial`, precis som själva skriptkomponenten. Utan `partial` går skriptet fortfarande att kompilera, men ingen kod för att spara strukturen genereras. Så snart `Tiers` har en post avbryts CCK-builden med undantaget `InvalidCastException` när värdena från Inspector ska sparas.
 
 ## Tips och vanliga misstag [#tips-and-common-mistakes]
 
-När `count` är märkt med `[WasmSerialized]` följer startvärdet från Inspector med när skriptet körs. Poängen med tabellen är att objekten kan dras in direkt i Inspector, så upplåsningsnivåerna ställs in där i stället för att skapas av kod vid körning.
+`count` börjar på `0` vid varje inläsning. För att kunna välja startvärdet i Inspector ska fältet deklareras som `[SerializeField] private int count;`, eftersom Unity inte visar ett privat fält märkt med `[WasmSerialized]`. Ställ in upplåsningsnivåerna i Inspector i stället för att skapa dem genom kod vid körning. Syftet med tabellen är att objekten ska kunna dras in direkt i fälten.
 
-Det räcker att uppdatera scenen när upplåsningsnivån ändras. Att gå igenom arrayen vid varje klick kräver lite arbete i modulen, och anropen till `SetActive` görs först när `newUnlocked` skiljer sig från `unlockedIndex`. Det blir alltså ett `SetActive(...)` per nivåbyte. En `StringBuilder` behövs inte för varje klick, eftersom en stränginterpolering per händelse ryms inom budgeten även vid tusentals klick per sekund.
+Uppdatera scenen bara när upplåsningsnivån ändras. Att gå igenom arrayen vid varje klick kräver lite beräkningsarbete, och anropen till `SetActive` sker bara när `newUnlocked` skiljer sig från `unlockedIndex`. Det blir alltså ett `SetActive(...)` per nivåbyte i stället för per klick. En `StringBuilder` för varje klick behövs inte heller. En stränginterpolering per händelse fungerar bra även vid tusentals klick per sekund.
 
-Om du vill spara framsras mellan sessioner kan `count` sparas via `FileStorage` vid återställning, vid upplåsning eller efter en kort stunds inaktivitet, som i exemplet [Idle-spel](idle.md). Då slipper skriptet skriva till fil vid varje klick. Räknaren bör bara synkroniseras över nätverket i flerspelarläge, eftersom framstegen i ett klickspel vanligtvis är individuella och synkroniseringen kräver att skrivrätten hanteras.
+Om framstegen ska sparas mellan körningar bör `count` inte skrivas till `FileStorage` vid varje klick. Spara vid återställning, vid upplåsning eller efter en kort stunds inaktivitet, som i [Idle-spel](idle.md). Synkronisera bara räknaren över nätverket om spelet har ett flerspelarläge. Framstegen i klickspel är vanligtvis individuella och nätverkssynkronisering medför frågor om ägarskap.
+
+## Testning [#test-it]
+
+Använd Build & Test i CCK:s byggverktyg. Klicka tills räknaren når det första tröskelvärdet och kontrollera att objektet för den första upplåsningsnivån visas och att ledtråden går vidare till nästa nivå. Tryck på Reset för att dölja alla objekt igen. Räknaren börjar på noll vid varje inläsning eftersom inget sparas.
 
 ## Skriptvalideraren [#validator]
 
-Klistra in `Clicker.cs` i [Skriptvalideraren](../../validator.mdx) och välj **World**. Eftersom ingen av funktionerna kräver en värld kan skriptet även köras på en prop.
+Klistra in `Clicker.cs` i [valideraren](../../validator.mdx) och välj kontexten **World**. Skriptet använder inga funktioner som bara finns i världar och kan därför även köras på en prop.
 
-## Möjliga utbyggnader [#extending-it]
+## Utökningar [#extending-it]
 
-En funktion som automatiskt ökar räknaren över tid är ett steg mot ett [idle-spel](idle.md). För uppgraderingar med en kostnad dras beloppet från `count` när uppgraderingen låses upp och läggs tillbaka vid återställning. Ljudåterkoppling kan läggas till med ett barnobjekt med `AudioSource` och ett ljudklipp som spelas upp i `OnClicked` via den bundna metoden `AudioSource.Play()`.
+En automatisk klickfunktion som ökar räknaren över tid leder vidare till [Idle-spel](idle.md). För uppgraderingar som kostar något dras kostnaden från `count` när uppgraderingen låses upp och återbetalas vid återställning. För ljudåterkoppling kan ett barnobjekt med en `AudioSource` läggas till och ett ljudklipp spelas upp i `OnClicked` (metoden `AudioSource.Play()` har en bindning).
 
 ## Fullständig källkod [#full-source]
 

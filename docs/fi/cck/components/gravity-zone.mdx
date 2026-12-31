@@ -1,77 +1,85 @@
 ---
 title: "Gravity Zone"
-description: "Luo painovoima-alueen, jonka kenttä voi täydentää tai korvata muiden alueiden painovoiman, vetää vastakkaiseen suuntaan sekä kääntää alueella olevia pelaajia ja fysiikkaobjekteja."
+description: "Luo erimuotoisia painovoimakenttiä, jotka voivat yhdistyä, korvata toisensa, kääntää vetosuuntaa sekä suunnata alueen pelaajia ja fysiikkaobjekteja uudelleen."
 tags: [cck, components, physics]
 source: "ABI.CCK.Components.GravityZone (Assembly-CSharp.dll)"
-sourceHash: "40efe98ff7e9"
+sourceHash: "51975b630f4e"
 ---
 
-Gravity Zone antaa rajatulle alueelle oman painovoiman, joka vetää akselin suuntaan tai kohti alueen keskipistettä. Alueen muodoksi voi valita jonkin yhdestätoista vaihtoehdosta. Kun alueet ovat päällekkäin, niiden vaikutukset joko lasketaan yhteen tai alueet korvaavat toisensa etusijansa mukaan. Kukin alue voi vaikuttaa pelaajiin, fysiikkaobjekteihin tai molempiin ja kääntää alueella olevan pelaajan niin, että jalat osoittavat paikallisen painovoiman suuntaan.
+Gravity Zone määrittää rajatulle alueelle oman painovoiman, joka vetää akselin suuntaisesti tai kohti keskipistettä. Alueen voi muodostaa yhdestätoista eri muodosta. Päällekkäiset alueet joko korvaavat toisensa etusijansa perusteella tai niiden vaikutukset lasketaan yhteen. Alue voi vaikuttaa pelaajiin, objekteihin tai molempiin, ja alueella olevat pelaajat voidaan kääntää niin, että jalat osoittavat painovoiman uuteen suuntaan.
 
 <Badge text="Sallittu propeissa ja maailmoissa" variant="success" />
 
-Pelaajat voivat poistaa Gravity Zone -komponentit propien sisältösuodattimella.
+Komponenttia ei voi käyttää avatareissa, sillä peli poistaa sen avatarin latautuessa. Pelaajat voivat poistaa Gravity Zone -komponentit propeista sisältösuodattimellaan.
 
-Fysiikkaobjekti reagoi painovoima-alueeseen vain, jos siinä on [Physics Influencer](physics-influencer) -komponentti, jossa paikallinen painovoima on käytössä. Jos Rigidbody-objekti ei reagoi alueeseen, syynä on yleensä se, että komponentti puuttuu tai paikallinen painovoima ei ole käytössä.
+Fysiikkaobjektit reagoivat painovoima-alueisiin vain, jos niissä on [Physics Influencer](physics-influencer) -komponentti, jossa paikallinen painovoima on käytössä. Jos Rigidbody-objekti ei reagoi alueeseen, tavallisin syy on se, ettei paikallinen painovoima ole käytössä tai komponentin puuttuminen.
 
-## Alueen asetukset [#zone-configuration]
+## Alueen asetukset
 
 | Nimi | Tyyppi | Oletus | Kuvaus |
 | --- | --- | --- | --- |
-| `zoneShape` | `ZoneShape` | `Box` | Alueen muoto. Katso muodot alta. |
-| `center` | `Vector3` | nolla | Muodon siirtymä paikallisessa koordinaatistossa. Kenttä on piilossa muodolla `Custom`. |
-| `size` | `Vector3` | `(1, 1, 1)` | Laatikolle koko pituus X-, Y- ja Z-akselilla. Pallolle `x` on säde. Kapselille ja sylinterille `x` on säde ja `y` korkeus. Inspector näyttää näille muodoille kentät Radius ja Height. |
-| `gravityDirection` | `GravityDirection` | `DirectionY` | Vain laatikolle. `DirectionX` (1), `DirectionY` (2), `DirectionZ` (3) tai `TowardsCenter` (4). |
-| `customZoneShapeMesh` | `Mesh` | ei mitään | Vain muodolle `Custom`. Alueen verkko. |
+| `zoneShape` | `ZoneShape` | `Box` | Alueen muoto, katso alempaa. |
+| `center` | `Vector3` | nolla | Muodon siirtymä paikallisessa koordinaatistossa. Kenttä on piilossa, kun muoto on `Custom`. |
+| `size` | `Vector3` | `(1, 1, 1)` | Laatikon täydet mitat X-, Y- ja Z-akselilla. Pallolla `x` on säde. Kapselilla ja sylinterillä `x` on säde ja `y` korkeus. Inspector näyttää näille muodoille kentät Radius ja Height. |
+| `gravityDirection` | `GravityDirection` | `DirectionY` | Vain laatikolle. Muille muodoille Inspector asettaa arvoksi `TowardsCenter`. Vaihtoehdot ovat `DirectionX` (1), `DirectionY` (2), `DirectionZ` (3) ja `TowardsCenter` (4). |
+| `customZoneShapeMesh` | `Mesh` | ei asetettu | Vain muodolle `Custom`. Alueen mesh. |
 
-### Muodot [#shapes]
+### Muodot
 
 | `ZoneShape` | Luodut laukaisutörmäyttimet |
 | --- | --- |
 | `Box` (1) | `BoxCollider`, jonka koko on `size`. |
 | `Sphere` (2) | `SphereCollider`, jonka säde on `size.x`. |
 | `Capsule` (3) | `CapsuleCollider`, jonka säde on `size.x` ja korkeus kärjestä kärkeen `size.y`. |
-| `Cylinder` (4) | `CapsuleCollider`, jonka korkeus on `size.y + 2 * size.x`, sekä `BoxCollider`, joka leikkaa pyöristetyt päät pois. Tasopintojen väliin jää `size.y`. |
-| `HalfSphere` (5), `QuarterSphere` (6) | Pallo ja `BoxCollider`, joka jättää jäljelle vain yläpuoliskon tai ylimmän neljänneksen. |
-| `HalfCapsule` (7), `QuarterCapsule` (8) | Kapseli ja sen muotoa rajaava `BoxCollider`. |
-| `HalfCylinder` (9), `QuarterCylinder` (10) | Kapseli ja sen muotoa rajaava `BoxCollider`. |
-| `Custom` (11) | Kupera `MeshCollider`, joka luodaan verkosta `customZoneShapeMesh` ja toimii laukaisutörmäyttimenä. |
+| `Cylinder` (4) | `CapsuleCollider`, jonka korkeus on `size.y + 2 * size.x`, sekä `BoxCollider`, joka rajaa pyöristetyt päät pois. Tasopäätyjen välinen etäisyys on siis `size.y`. |
+| `HalfSphere` (5), `QuarterSphere` (6) | Pallo ja `BoxCollider`, joka rajaa alueen yläpuoliskoon tai ylimpään neljännekseen. |
+| `HalfCapsule` (7), `QuarterCapsule` (8) | Kapseli ja sitä rajaava `BoxCollider`. |
+| `HalfCylinder` (9), `QuarterCylinder` (10) | Kapseli ja sitä rajaava `BoxCollider`. |
+| `Custom` (11) | Kupera laukaisutörmäytin `MeshCollider`, joka luodaan meshistä `customZoneShapeMesh`. |
 
-Komponentti luo törmäyttimille `trigger`-nimisen lapsiobjektin tasolle 2. Objekti on alueen sisällä vain, jos se koskettaa alueen kaikkia törmäyttimiä, joten laatikon muotoinen törmäytin voi jättää muodosta jäljelle vain puolikkaan tai neljänneksen.
+Peli sijoittaa törmäyttimet luomaansa `trigger`-nimiseen lapsiobjektiin tasolle 2 (Ignore Raycast). Objekti katsotaan alueen sisällä olevaksi vain silloin, kun se koskettaa alueen kaikkia törmäyttimiä. Näin laatikkotörmäyttimet rajaavat muodoista puolikkaita ja neljänneksiä. Peli luo törmäyttimet kerran alueen käynnistyessä, joten muodon tai kenttien `center` ja `size` myöhempi muuttaminen esimerkiksi animaatiolla ei siirrä aluetta tai muuta sen kokoa.
 
-Jos `Custom`-muodolle ei ole määritetty meshiä, Inspector näyttää virheilmoituksen ”Custom Mesh cannot be null!”. Pelissä komponentti kirjaa tällöin lokiin varoituksen ja tuhoaa itsensä.
+Jos muodolle `Custom` ei ole määritetty meshiä, Inspector näyttää virheilmoituksen "Custom Mesh cannot be null!". Pelissä alue kirjoittaa lokiin ilmoituksen `The Gravity Zone <name> has the zone shape set to Custom, but hasn't provided a Mesh. It will be destroyed.` ja poistaa itsensä. Erillistä `MeshCollider`-komponenttia ei tarvita, sillä peli luo kuperan laukaisutörmäyttimen kentän `customZoneShapeMesh` perusteella luotuun `trigger`-lapsiobjektiin.
 
-## Yleiset asetukset [#general-configuration]
+### Painovoiman suunta
+
+Arvot `DirectionX`, `DirectionY` ja `DirectionZ` vetävät alueen paikallisen X-, Y- tai Z-akselin negatiiviseen suuntaan. Suuntaa veto kiertämällä aluetta. Oletuksena veto suuntautuu alueen paikallisessa koordinaatistossa alaspäin. Arvon `TowardsCenter` toiminta riippuu muodosta. Pallo vetää kohti keskipistettään, kapseli ja sylinteri kohti keskiakselinsa lähintä pistettä ja mukautettu mesh kohti alueen omaa sijaintia. Laatikko vetää johonkin paikallisista kuudesta akselisuunnasta sen mukaan, mikä niistä osoittaa pelaajasta tai objektista suorimmin kohti keskipistettä. Suuntien rajat kulkevat alueen paikallisen koordinaatiston lävistäjiä pitkin Size-arvoista riippumatta. Siksi jokainen sivu toimii lattiana vain, kun kaikki kolme Size-arvoa ovat samat. Jos laatikosta tarvitaan pitkänomainen, pidä Size samana kaikilla akseleilla ja skaalaa GameObjectia. Vedon suunta muuttuu asteittain lävistäjien lähellä. Kun laatikon suunnaksi on valittu TowardsCenter, pidä Center nollassa, sillä siirtymä voi saada vedon suuntautumaan poispäin keskipisteestä.
+
+## Yleiset asetukset
 
 | Nimi | Tyyppi | Oletus | Kuvaus |
 | --- | --- | --- | --- |
-| `gravityMix` | `GravityMix` | `Override` | `Override` (1) korvaa vähemmän tärkeät alueet. `Additive` (2) lisää vaikutuksensa niiden alueiden tulokseen, joita se ei korvaa. |
-| `priority` | `int` | `0` | Kun korvaavat alueet ovat päällekkäin, suurin arvo voittaa. Korvaava alue sivuuttaa lisäksi lisäävät alueet, joiden arvo on sama tai pienempi. |
-| `useStrictMode` | `bool` | `false` | Inspectorissa Strict Collision. Käyttää pelaajille pienempää tunnistusmuotoa. Tästä on apua ahtaissa pintojen siirtymissä, esimerkiksi lattian ja seinän välisessä neljännessylinterissä. Muulloin jätä valinta pois käytöstä. |
-| `gravityType` | `GravityType` | `Absolute` | Tilassa `Absolute` (1) `strength` on kiihtyvyys yksikössä m/s². Tilassa `Relative` (2) `strength` on maailman painovoiman kerroin. |
-| `strength` | `float` | `9.81` | Kiihtyvyys. Negatiivinen arvo kääntää suunnan. Arvo rajataan välille -10000 ja 10000. |
-| `gravityEffect` | `GravityEffect`-liput | Objects, Players | Inspectorissa Effected Objects. Vaihtoehdot ovat `Objects` (1), `Players` (2), molemmat tai ei kumpaakaan. |
-| `gravityFalloff` | `AnimationCurve` | vakio 1 | Kenttä serialisoidaan. Se on piilotettu Inspectorissa, eikä peli vielä käytä sitä. |
-| `playerGravityAlignmentMode` | `PlayerAlignmentMode` | `Auto` | Miten pelaajat käännetään painovoiman suuntaan. Katso tilat alta. |
+| `gravityMix` | `GravityMix` | `Override` | `Override` (1) korvaa alemman etusijan alueet. `Additive` (2) lisää vaikutuksensa niiden alueiden yhteisvaikutukseen, joita se ei korvaa. |
+| `priority` | `int` | `0` | Päällekkäisistä korvaavista alueista suurimman arvon alue voittaa. Korvaava alue sivuuttaa lisäksi lisäävät alueet, joiden etusija on sama tai alempi. |
+| `useStrictMode` | `bool` | `false` | Inspectorissa Strict Collision. Pelaajat tunnistetaan pienemmän muodon avulla. Tästä on hyötyä ahtaissa pintojen siirtymissä, kuten lattian ja seinän välisessä neljännessylinterissä. Jätä asetus muulloin pois käytöstä. |
+| `gravityType` | `GravityType` | `Absolute` | `Absolute` (1): `strength` on kiihtyvyys yksikössä m/s². `Relative` (2): `strength` on maailman painovoiman kerroin. |
+| `strength` | `float` | `9.81` | Kiihtyvyys. Negatiivinen arvo kääntää vetosuunnan. Arvo rajataan välille -10000 ja 10000. |
+| `gravityEffect` | `GravityEffect`-liput | Objects, Players | Inspectorissa Effected Objects. `Objects` (1), `Players` (2), molemmat tai ei kumpaakaan. |
+| `gravityFalloff` | `AnimationCurve` | vakio 1 | Kenttä serialisoidaan, mutta se on piilotettu Inspectorissa eikä peli vielä käytä sitä. |
+| `playerGravityAlignmentMode` | `PlayerAlignmentMode` | `Auto` | Pelaajien kääntyminen painovoiman suuntaan, katso alempaa. |
 | `playerGravityCustomAlignmentValue` | `float` | `0` | Vain tilassa `Custom`. Inspectorissa Rotation Speed (Degrees/Second). Arvo rajataan välille 0 ja 3600. |
 
-Tilassa `Relative` kerroin vaikuttaa maailman peruspainovoimaan eli pelaajien osalta pelaajien painovoimaan ja objektien osalta objektien painovoimaan (oletusarvo 9,81). Kerrointa ei koskaan sovelleta muiden alueiden laskemaan painovoimaan.
+Tilassa `Relative` kerroin vaikuttaa maailman peruspainovoimaan, eli pelaajien kohdalla pelaajien painovoimaan ja objektien kohdalla objektien painovoimaan (oletuksena 9,81). Kerrointa ei koskaan sovelleta muiden alueiden yhteisvaikutukseen.
 
-### Pelaajan suuntaustilat [#player-alignment-modes]
+### Pelaajan suuntaustilat
 
 | Arvo | Toiminta |
 | --- | --- |
-| `Auto` (0) | Kääntää pelaajan painovoiman voimakkuuden mukaan määräytyvällä nopeudella. Pelaajat voivat vaihtaa nopeutta omissa asetuksissaan itselleen sopivaksi. Suositeltu tila. |
-| `Disabled` (1) | Pelaajaa ei käännetä. Ohjaus toimii kuten painottomuudessa. |
-| `Instantly` (2) | Suuntaa pelaajan välittömästi painovoiman mukaan. |
-| `Custom` (3) | Kääntää pelaajaa `playerGravityCustomAlignmentValue` astetta sekunnissa. |
+| `Auto` (0) | Kääntää pelaajan painovoiman voimakkuuden mukaan määräytyvällä nopeudella ja uidessa hitaammin. VR:ssä pelaajat voivat mukavuuden vuoksi valita omista asetuksistaan muun painovoiman mukaisen kääntymistavan (välitön kääntyminen, mukautettu nopeus tai kääntyminen portaittain). Suositeltu tila. |
+| `Disabled` (1) | Ei suuntausta. Pelaajaa ei käännetä. |
+| `Instantly` (2) | Kääntää pelaajan välittömästi painovoiman suuntaan. |
+| `Custom` (3) | Kääntää pelaajaa nopeudella `playerGravityCustomAlignmentValue` astetta sekunnissa. Nopeudella `0` toiminta vastaa tilaa `Disabled`. |
 
-`Auto` on ainoa tila, jossa pelaajan oma suuntausasetus huomioidaan. Muissa tiloissa Inspector varoittaa, että pakotettu suuntaus voi aiheuttaa matkapahoinvointia.
+`Auto` on ainoa tila, joka huomioi pelaajan oman asetuksen. Inspector näyttää muissa tiloissa varoituksen, sillä pakotettu suuntaus voi aiheuttaa matkapahoinvointia. Jos alueet ovat päällekkäin, pelaajaa käännetään sen alueen suuntaustilan mukaan, jonka etusija on korkein. Samalla etusijalla korvaava alue voittaa lisäävät alueet. Saman tyyppisistä ja saman etusijan alueista voittaa se, jonka keskipiste on lähimpänä. Jos lisäävän alueen etusija on suurempi kuin yhdenkään pelaajaan vaikuttavan korvaavan alueen, sen suuntaustila jää voimaan ja sen veto lisätään korvaavan alueen vetoon.
 
-## Editorin gizmot [#editor-gizmos]
+## Alueiden käyttöönotto ja käytöstä poistaminen
 
-Avattavan Editor Gizmos -osion asetukset vaikuttavat kaikkiin alueisiin yhtä aikaa ja ovat käytössä vain editorissa. Draw Gizmos näyttää tai piilottaa gizmot, ja Gravity Visual Animation kytkee virtausanimaation päälle tai pois niin, että reunaviiva näkyy kummassakin tapauksessa. Opacity-asetus säätää gizmojen peittävyyttä nollasta yhteen.
+Muotoa lukuun ottamatta asetuksia luetaan jatkuvasti, joten kentän `strength` tai `priority` muuttaminen animaatiolla vaikuttaa heti. Alueen saa pois toiminnasta poistamalla sen komponentin tai GameObjectin käytöstä esimerkiksi animaatiolla tai Unity-tapahtumalla, joka kutsuu metodia `GameObject.SetActive`. Kaikki alueella olevat kohteet vapautuvat sen vaikutuksesta heti, ja niihin vaikuttavat jälleen muut jäljellä olevat alueet tai maailman painovoima.
 
-## Aiheesta lisää [#related]
+## Editorin gizmot
 
-Vesi ja noste määritetään [Fluid Volume](fluid-volume) -komponentilla, kun taas yksittäiseen Rigidbody-objektiin voi kohdistaa työntövoimaa [Force Applicator](force-applicator) -komponentilla. Maailman peruspainovoima määritetään [CVR World](cvr-world) -komponentissa. Luokat `ABI.CCK.Components.GravityZone` ja `ABI_RC.Systems.Gravity.GravitySystem` ovat kokoonpanossa `Assembly-CSharp.dll` ja `ABI.CCK.Components.CCK_GravityZoneEditor` kokoonpanossa `Assembly-CSharp-Editor.dll`.
+Avattava Editor Gizmos -osio sisältää vain editorissa käytettäviä, kaikkia alueita koskevia asetuksia. Draw Gizmos näyttää tai piilottaa gizmot. Gravity Visual Animation kytkee virtausanimaation päälle tai pois, mutta reunaviiva näkyy kummassakin tapauksessa. Opacity määrittää gizmojen peittävyyden välillä 0 ja 1.
+
+## Aiheesta lisää
+
+Katso veden ja nosteen osalta [Fluid Volume](fluid-volume). Yksittäiseen Rigidbody-objektiin voi kohdistaa työntövoimaa [Force Applicator](force-applicator) -komponentilla. Maailman peruspainovoima määritetään [CVR World](cvr-world) -komponentissa.

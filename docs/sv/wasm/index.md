@@ -1,112 +1,107 @@
 ---
 title: WASM-skriptning
-description: WASM-skriptning i ChilloutVR med C#-skript som körs som WebAssembly i en sandlåda med Wasmtime, samt dokumentation om skriptarbete, arkitektur, behörigheter, API:et och exempel.
+description: WASM-skriptning i ChilloutVR, möjligheter för skript i världar, props och avatarer, svar på vanliga frågor och länkar till guider, API-referens och exempel.
 tags: [wasm, scripting]
-source: "WasmScripting (Assembly-CSharp.dll)"
-sourceHash: "8b7df6cdf4ed"
+source: "WasmScripting.WasmBehaviour (Assembly-CSharp.dll)"
+sourceHash: "fbde854219f1"
 ---
 
-CVR kör C#-skript som WebAssembly-moduler i den inbyggda körmiljön Wasmtime. CCK kompilerar skripten med NativeAOT-verktygskedjan i förhandsversionen av .NET 10 och med WASI SDK 25. Klienten läser in en modul för varje rotobjekt i innehållet, alltså en per värld, prop eller avatar. Världar har tillgång till hela API:et, medan props och avatarer saknar stöd för att skapa objekt, ändra globala inställningar och använda tjänsterna för världar.
+Med WASM-skriptning går det att använda C#-skript i världar, props och avatarer. En `WasmBehaviour` skrivs ungefär som en `MonoBehaviour` i Unity. När innehållet byggs kompilerar CCK alla dess skript till en WebAssembly-modul som spelet kör i en sandlåda på varje klient som läser in innehållet.
 
-Dokumentationen i det här avsnittet gäller CCK 4.0.3-Preview.2-WASM (WASM-modul 0.0.86) och spelbuilden public-scripting från 2026-12-08 (build-ID 27217775), den stabila versionen 2026.4.0 med skriptstöd.
+Dokumentationen i detta avsnitt gäller CCK 4.0.3-Preview.2-WASM (WASM-modul 0.0.86) och spelbuilden public-scripting från 2026-12-31 (build 27800895).
 
-> WASM-innehåll går redan att köra på public-scripting, som följer den stabila utgåvan, och på public-nightly. Den version av CCK som bygger WASM-innehållet testas fortfarande i en sluten grupp. Planen är att WASM ska ersätta Lua-skriptningen i CVR, och både de tillgängliga delarna av API:et och verktygskedjan ändras fortfarande mellan CCK-utgåvorna.
+> Status: WASM-innehåll går redan att köra på grenen public-scripting, som följer den stabila utgåvan, och på public-nightly. Den version av CCK som bygger WASM-innehållet testas fortfarande i en sluten grupp. Planen är att WASM ska ersätta Lua-skriptningen i CVR, och både API:et och verktygskedjan ändras fortfarande mellan CCK-utgåvorna.
 
-## Skript för världar, props och avatarer [#world-prop-and-avatar-scripts]
+## Skript för världar, props och avatarer
 
 | | Värld | Prop | Avatar |
 | --- | --- | --- | --- |
-| Värdens länkare | Världslänkare | Proplänkare | Proplänkare |
-| Beräkningsbudget per anrop | 10 till 200 ms | 2 till 50 ms | 2 till 50 ms |
-| Anrop för att skapa objekt (`Instantiate`, `AddComponent`, `new GameObject`, `new Material`, `new Mesh`, `new RenderTexture` och de flesta överlagringar av `new Texture2D`) | Ja | Nej | Nej |
-| Globala inställningar för rendering, fysik, tid och kvalitet | Ja | Nej | Nej |
-| `Input`, beräkningsshaders, `Graphics` (utom en överlagring av `DrawMeshInstanced`) | Ja | Nej | Nej |
+| Maximal tid per enskilt anrop | 200 ms | 50 ms | 50 ms |
+| Ändring av objekt i det egna innehållet | Ja | Ja | Nej, anropen kastar undantag i den aktuella spelbuilden |
+| Läsning av andra objekt, spelare och props | Ja | Ja | Bara via CVR:s läsmetoder utan åtkomstkontroll |
+| Skapande av objekt (`Instantiate`, `new GameObject`, `new Material`, Unitys `AddComponent`) | Ja | Nej | Nej |
+| Tillägg av egna skriptklasser med `AddComponent<T>()` | Nej, anropet kastar ett undantag i den aktuella spelbuilden | Nej, anropet kastar ett undantag | Nej |
+| Globala inställningar (rendering, fysik, tid, kvalitet), `Input`, beräkningsshaders | Ja | Nej | Nej |
 | `World`, `WorldSettings`, `WorldPermissions`, `FileStorage` | Ja | Nej | Nej |
-| API:erna Player, Prop, Portal, Networking och LocalPlayer | Ja | Ja | Endast medlemmar utan åtkomstkontroll (läsmetoderna och `Networking`) |
-| Unity-medlemmar med åtkomstkontroll (nästan alla, däribland `transform.position`) | Ja | Ja, om åtkomstkontrollen tillåter anropet för det aktuella målet | Nej, anropen kastar undantag |
-| Ägarkontext | `Any` | `Self` för spelaren som spawnade propen, `Other` för övriga spelare | `None` i den här builden |
+| `Player`, `Prop`, `Portal`, `Networking`, `LocalPlayer` | Ja | Ja | Bara de flesta läsmetoderna och `Networking` |
+| `WasmUtils.GetOwnerContext()` | `Any` på varje klient | `Self` på klienten hos spelaren som spawnade propen, `Other` på övriga klienter | `None` |
 
-Ett skript för en prop eller avatar kan kompileras och läsas in även om det innehåller ett anrop som bara fungerar i världar, men anropet får ingen effekt vid körning. Avatarer omfattas av striktare regler. I den aktuella spelbuilden kastar varje anrop från ett avatarskript till en medlem med åtkomstkontroll ett undantag. Det gäller alla Unity-medlemmar utom `Debug.Log*`, `Object.ToString` och `Object.GetHashCode`. Omkring 137 medlemmar med bindningar fungerar i avatarskript, främst läsmetoder i CVR. [Arkitektur](architecture.md) och [Behörigheter](permissions.md) beskriver reglerna närmare.
+Anrop som bara fungerar i världar går att kompilera och läsa in även från en prop eller avatar, men de får ingen effekt och returnerar ett standardvärde. För avatarskript gäller striktare regler. I den aktuella spelbuilden kastar alla medlemmar med åtkomstkontroll ett undantag vid anrop från avatarskript. Det gäller nästan alla Unity-medlemmar, även `transform.position` och `Time.deltaTime`. [Skriptens körning](architecture.md) och [Skriptets åtkomst](permissions.md) beskriver reglerna.
 
-[Guide till propskript](/wasm/prop-scripting/) är en introduktion till vilka anrop props kan göra, hur skriptet siktar och gör stråltest från spelarens vy och hur klick läses av. Guiden beskriver även vilka anrop som saknar effekt utan att ge något felmeddelande.
+[Guide till propskript](/wasm/prop-scripting/) ger en introduktion till vilka anrop props kan göra, hur skript siktar och gör stråltest från spelarens vy, hur musklick läses av och vilka anrop som saknar effekt utan att ge något felmeddelande.
 
-## Förutsättningar för skriptarbete [#before-you-write-code]
+## Förutsättningar för skriptarbete
 
-Vissa Unity-medlemmar saknar bindningar. Anrop till sådana medlemmar orsakar inget byggfel, och det gör inte heller anrop till medlemmar som bara är tillgängliga i världar. Anropet loggar inget fel och returnerar `0`, `false`, en nollvektor eller ett handtag som har ett annat värde än `null` men ger fel första gången det används. Stödet för varje medlem behöver därför kontrolleras på dess sida i [Typreferensen](/wasm/api/types/) eller [Bindningsöversikten](/wasm/api/bindings-surface/) och mot dokumentationen för den aktuella innehållstypen, eftersom beteendet kan avvika från det vanliga i Unity. Tabellen tar upp det som skapare och AI-assistenter oftast missförstår.
+Alla Unity-medlemmar är inte tillgängliga, vilket ger upphov till två typer av fel. Om en medlem saknas i CCK-modulen misslyckas bygget, oftast med `CS1061`, `CS0117`, `CS0103` eller `CS0246`. En medlem som går att kompilera men inte fungerar med den aktuella innehållstypen, som ett anrop från en prop till en funktion som bara finns tillgänglig för världar, ger inget felmeddelande. Anropet returnerar `0`, `false`, en nollvektor, `null` eller en objektreferens som inte är `null` men orsakar fel första gången den används. Inget av detta loggas som ett fel. Kontrollera varje medlem på dess sida i [Typreferensen](/wasm/api/types/) eller [Bindningsöversikten](/wasm/api/bindings-surface/) innan den används. Tabellen tar upp det som skapare och AI-assistenter oftast missförstår.
 
 | Fråga | Svar i den aktuella spelbuilden |
 | --- | --- |
-| Kan ett propskript läsa av musen eller tangentbordet? | `UnityEngine.Input` är bara tillgängligt i världar. För props finns `CVR.CVRInput`, där vänster musknapp i skrivbordsläge motsvarar `InteractRight` och höger musknapp `GripRight`. Se [CVR:s insignaler](/wasm/api/cvr-input/). |
-| Utlöses `OnMouseDown` eller någon annan `OnMouse*`-händelse? | Händelserna utlöses inte för någon innehållstyp. Se [Händelser](/wasm/events/). |
-| Kan ett propskript göra stråltest? | Ja, props har bindningar för alla fysiktest i `Physics`, även överlagringarna med `Ray` och `QueryTriggerInteraction`. Endast skrivning till `Physics.gravity` kräver en värld. |
-| Varifrån kan ett propskript sikta? | Skriptet kan utgå från den skrivskyddade `Camera.main`, med `LocalPlayer.PlayerObject.GetViewPoint()` som reserv. |
-| Vilka klienter kör koden för insignaler? | Varje klient kör skriptet, så det behöver begränsa avläsningen till klienten där `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self`, vilket bara gäller spelaren som spawnade propen. |
-| Kan ett propskript skapa objekt eller lägga till komponenter? | Nej, i props går `Instantiate`, `AddComponent`, `new GameObject()`, `new Material(...)`, `new Mesh()` och texturkonstruktorerna till stubbar. Objekten och komponenterna behöver byggas in i propen så att skriptet kan aktivera och inaktivera dem vid behov. Små värdeobjekt som `new MaterialPropertyBlock()` och `new Keyframe(...)` går att skapa. Spelets kompatibilitetsimporter för Unity 2022 ger även props tillgång till `new PhysicMaterial()` och överlagringen av `new Texture2D(...)` med åtta argument. |
-| Vilka anrop är tillgängliga för avatarskript? | Bara medlemmar utan åtkomstkontroll är tillgängliga. Dit hör CVR:s läsmetoder (`Player`, `Avatar`, `AvatarPoint`, `Prop`, `Portal` och läsmetoderna i `CharacterController`), `Networking`, `WasmUtils.GetOwnerContext` och `Debug.Log*`. I den aktuella spelbuilden kastar övriga anrop, däribland `transform.position` och `SetActive`, undantaget `WasmAccessDeniedException`. Eftersom `GetOwnerContext()` ger `None` och meddelanden från skriptkopian hos spelaren som bär avataren aldrig når andra klienter behöver logik för synliga effekter eller nätverkskommunikation ligga i en prop som är fäst vid avataren. Se [Visa och dölj tillbehör](/wasm/examples/avatar/accessory-toggle/). |
-| Går det att använda `Rigidbody.velocity`? | Ja, i världar och props. Spelet registrerar kompatibilitetsimporter för Unity 2022 i båda länkarna, så namnen i CCK-modulen leder till motsvarande medlemmar i Unity 6. Med `velocity` läses och skrivs `linearVelocity`, medan `drag` och `angularDrag` motsvarar `linearDamping` respektive `angularDamping`. Samma typ av bindning finns för `Object.GetInstanceID`, `TMP_Text.enableWordWrapping`, `PhysicMaterial` och omkring 60 andra medlemmar. Vid skrivning måste målobjektet tillhöra det egna innehållet, vilket även gäller anrop till `GetInstanceID`. I avatarskript kastar anropen undantag, precis som andra anrop med åtkomstkontroll. Se [API:er som saknas](/wasm/api/not-exposed/#unity-2022-names). |
-| Kan ett skript styra komponenten CVR Wheel Hub Controller? | CCK:s fordonskomponenter saknar WASM-bindningar och går därför inte att styra direkt. Alternativen är att styra komponenternas insignaler via en Animator-komponent, läsa av farten via komponenten CVR Parameter Stream eller styra `WheelCollider` direkt. Se [CVR Wheel Hub Controller](/cck/components/cvr-wheel-hub-controller/#from-a-wasm-script). |
-| Kan ett världsskript spara filer? | Ja, med `FileStorage` när användaren har godkänt `FileStorageApiAllowed`. I den aktuella spelbuilden krävs dessutom `FileStorageReadRawFiles` för att skapa en fil, ett problem som inte märks i Unity-redigerarens testläge eftersom det kör en nyare version av lagringskoden. Se [Fillagring](/wasm/file-storage/#differences-in-the-current-game-build). |
-| Får spelare som ansluter senare nätverksmeddelanden som redan har skickats? | Nej, skriptet behöver begära det aktuella tillståndet från ägaren i `Start`. Se [Nätverk](/wasm/networking/). |
+| Kan ett propskript läsa av musen eller tangentbordet? | `UnityEngine.Input` är bara tillgängligt i världar. Använd `CVR.CVRInput`. I skrivbordsläge motsvarar vänster musknapp `InteractRight` och höger musknapp `GripRight`. Se [CVR:s insignaler](/wasm/api/cvr-input/). |
+| Utlöses `OnMouseDown` och övriga `OnMouse*`-händelser? | Nej, de utlöses inte för någon innehållstyp. Se [Händelser](/wasm/events/#mouse-events). |
+| Kan ett propskript göra stråltest? | Ja. Props har bindningar för alla fysiktest i `Physics`, även överlagringarna med `Ray` och `QueryTriggerInteraction`. Endast skrivning till `Physics.gravity` kräver en värld. |
+| Varifrån kan ett propskript sikta? | Från den skrivskyddade `Camera.main` eller, som reserv, från `LocalPlayer.PlayerObject.GetViewPoint()`. |
+| Vilka klienter kör koden för insignaler? | Varje klient som kör skriptet, vilket i en värld innebär alla klienter och för en prop de klienter vars innehållsfilter Scripts tillåter skriptet. I en prop behöver avläsningen begränsas till `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self`, vilket bara gäller spelaren som spawnade propen. I en värld ger `GetOwnerContext()` värdet `Any` på alla klienter, så låt varje klient läsa av den lokala spelarens insignaler och skicka nödvändiga data till övriga klienter. |
+| Kan ett propskript skapa objekt eller lägga till komponenter? | Unity-objekt kan inte skapas. `Instantiate`, `AddComponent` för Unity-komponenter, `new GameObject()`, `new Material(...)`, `new Mesh()` och texturkonstruktorerna får ingen effekt på props. Bygg in allt i propen och aktivera eller inaktivera objekten vid behov. Små värdeobjekt som `new MaterialPropertyBlock()` och `new Keyframe(...)` fungerar, liksom `new PhysicMaterial()` och överlagringen av `new Texture2D(...)` med åtta argument. Tillägg av en egen skriptklass med `AddComponent<T>()` kastar också ett undantag i den aktuella spelbuilden (det fungerar bara i CCK:s testläge i redigeraren). Lägg därför skriptet på objektet i Unity, inaktivera det vid behov och aktivera det med `enabled`. |
+| Vilka anrop är tillgängliga för avatarskript? | Bara medlemmar utan åtkomstkontroll, däribland CVR:s läsmetoder (`Player`, `Avatar`, `AvatarPoint`, `Prop`, `Portal` och läsmetoderna i `CharacterController`), `Networking`, `WasmUtils.GetOwnerContext` och `Debug.Log*`. Alla övriga anrop kastar undantag, inklusive `transform.position`, `SetActive`, `Time.deltaTime` och `Player.GetUsername()`. Lägg logik för synliga effekter eller nätverkskommunikation i en prop som är fäst vid avataren. Se [Avatarskript](/wasm/permissions/#avatar-scripts) och [Visa och dölj tillbehör](/wasm/examples/avatar/accessory-toggle/). |
+| Går det att fånga `WasmAccessDeniedException`? | Nej. Alla fel från spelet når skriptet som `WasmScripting.WasmRemoteException` med spelets felmeddelande. Fånga `Exception` och läs meddelandet. Se [Undantag i skriptet](/wasm/architecture/#when-your-script-throws). |
+| Bevarar `[WasmSerialized]` ett värde mellan sessioner? | Nej. Attributet överför bara värdet från redigeraren till builden. Inga ändringar som skriptet gör vid körning sparas. En värld kan spara data med `FileStorage`. Se [Serialisering](/wasm/serialization/). |
+| Fungerar `Rigidbody.velocity`? | Ja, i världar och props under namnet från Unity 2022. Använd `velocity`, `drag` och `angularDrag`. CCK-modulen saknar namnen från Unity 6, `linearVelocity`, `linearDamping` och `angularDamping`, som därför ger kompileringsfelet `CS1061`. Spelet kopplar de gamla namnen till motsvarande medlemmar i Unity 6. Samma sak gäller `Object.GetInstanceID`, `TMP_Text.enableWordWrapping`, `PhysicMaterial` och omkring 60 andra medlemmar. Liksom för alla skrivmetoder måste målobjektet tillhöra det egna innehållet vid skrivning. Se [API:er som saknas](/wasm/api/not-exposed/#unity-2022-names). |
+| Kan ett skript styra en CVR Wheel Hub Controller? | Inte direkt, eftersom CCK:s fordonskomponenter saknar WASM-bindningar. Styr komponenternas insignaler via en Animator-komponent, läs av farten via komponenten CVR Parameter Stream eller styr `WheelCollider` direkt. Se [CVR Wheel Hub Controller](/cck/components/cvr-wheel-hub-controller/#from-a-wasm-script). |
+| Kan ett propskript ändra en `AudioSource`-komponents `priority` eller `spatialize`? | Nej. Båda skrivmetoderna är bara tillgängliga i världar och får ingen effekt i props, men värdena går att läsa. `SetSpatializerFloat` saknar effekt för alla innehållstyper och returnerar `false`. Anpassa propens ljud med `spatialBlend`, `spread`, `minDistance` och `maxDistance`. Se [API:er som saknas](/wasm/api/not-exposed/#in-the-module-but-not-callable). |
+| Kan ett världsskript spara filer? | Ja, med `FileStorage` när spelaren har godkänt `FileStorageApiAllowed`. I den aktuella spelbuilden krävs dessutom `FileStorageReadRawFiles` för att skapa en fil. Problemet märks inte i redigerarens testläge, som kör en nyare version av lagringskoden. Se [Fillagring](/wasm/file-storage/#differences-in-the-current-game-build). |
+| Får spelare som ansluter senare tidigare nätverksmeddelanden? | Nej. Begär det aktuella tillståndet från klienten med skrivrätt i `Start`. Se [Nätverk](/wasm/networking/). |
 
-## Sidorna som ren text [#reading-these-pages-as-plain-text]
+## Sidorna som ren text
 
-Varje sida finns även som Markdown på den vanliga adressen med tillägget `.md`, till exempel https://cvr.wiki/wasm/events.md eller https://cvr.wiki/wasm/prop-scripting.md. En begäran till den vanliga adressen med `Accept: text/markdown` ger samma version. https://cvr.wiki/llms.txt listar alla sidor, medan https://cvr.wiki/wasm/llms-full.txt och https://cvr.wiki/wasm/api/llms-full.txt samlar hela avsnitt i varsin fil. Textversionerna kan användas när ett verktyg bara återger en sammanfattning av den visade sidan eller utelämnar kodblocken.
+Varje sida finns också som Markdown på den vanliga adressen med tillägget `.md`, till exempel https://cvr.wiki/wasm/events.md eller https://cvr.wiki/wasm/prop-scripting.md. En begäran till den vanliga adressen med `Accept: text/markdown` returnerar samma version. https://cvr.wiki/llms.txt listar alla sidor, medan https://cvr.wiki/wasm/llms-full.txt och https://cvr.wiki/wasm/api/llms-full.txt samlar hela avsnitt i varsin fil. Textversionerna är användbara när ett verktyg bara återger en sammanfattning av den visade sidan eller utelämnar kodblocken.
 
-## Avsnittets innehåll [#how-this-section-is-organized]
+## Avsnittets innehåll
 
-### Introduktion [#start-here]
+### Introduktion
 
-[Introduktion till WASM](/wasm/quickstart/) visar hur ett "Hello, world!"-skript kan köras på fem minuter. För arbete med AI-verktyg finns [AI-stöd för WASM-skript](/wasm/ai-assisted-authoring/) och [Promptbyggaren](/wasm/prompt-builder/).
+[Introduktion till WASM](/wasm/quickstart/) visar hur ett "Hello, world!"-skript kan köras på några minuter. För arbete med AI-verktyg finns [AI-stöd för WASM-skript](/wasm/ai-assisted-authoring/) och [Promptbyggaren](/wasm/prompt-builder/).
 
-### Begrepp [#concepts]
+### Begrepp
 
 | Sida | Innehåll |
 | --- | --- |
-| [API-konventioner](/wasm/api-conventions/) | API byggt kring metoder, med konventioner för namnrymder och namngivning. |
-| [Arkitektur](/wasm/architecture/) | Kopplingen till Wasmtime, världslänkaren och proplänkaren samt en Store-instans per rotobjekt. |
-| [Modulens livscykel](/wasm/runtime-lifecycle/) | Inläsning, instansiering, utskick av händelser och avveckling. |
-| [Skriptarbete i WASM](/wasm/authoring/) | Underklasser till `WasmBehaviour`, hur händelser identifieras och användning av `CCKWasmProjectDescriptor`. |
-| [Händelser](/wasm/events/) | Unity-händelser, fysikhändelser och spelhändelser. |
-| [Behörigheter](/wasm/permissions/) | Uppdelning mellan världslänkaren och proplänkaren samt kontroller av ägare och åtkomstomfång. |
-| [Världsbehörigheter](/wasm/world-permissions/) | Funktioner som kräver användarens godkännande (identitet, lagring och HTTP-domäner). |
-| [Serialisering](/wasm/serialization/) | `[WasmSerialized]`, `[NonWasmSerialized]` och standardvärden. |
+| [API-konventioner](/wasm/api-conventions/) | Get- och Set-metoder, namnrymder att importera, listor som är kopior och medlemmar som bytt namn. |
+| [Skriptens körning](/wasm/architecture/) | En modul per innehållsobjekt, objektreferenser, beräkningsbudget och undantag. |
+| [Modulens livscykel](/wasm/runtime-lifecycle/) | Inläsningsordning, bildrutehändelser, vilka klienter som kör skriptet, borttagning och ominläsning. |
+| [Skriptarbete i WASM](/wasm/authoring/) | Regler för skriptklasser, samverkan mellan skript och kompileringssymboler. |
+| [Händelser](/wasm/events/) | Alla händelser med signatur, tidpunkt och vilka klienter de utlöses på. |
+| [Skriptets åtkomst](/wasm/permissions/) | Det egna innehållet, anropet som bara ägaren kan göra, nekade anrop och begränsningar för avatarer. |
+| [Världsbehörigheter](/wasm/world-permissions/) | Behörighetsförfrågan där spelare godkänner åtkomst till användar-ID:n, fillagring och webbförfrågningar. |
+| [Serialisering](/wasm/serialization/) | Vilka värden från Inspector som överförs till skriptets fält, vilka typer som stöds och UnityEvent-fält. |
 | [Begränsningar](/wasm/limits/) | Beräkningsbudget, skyddskontroller och kvoter. |
-| [Omkoppling av Unity-händelser](/wasm/unity-events-rewiring/) | Kopplingen från `Button.onClick` till skriptet. |
+| [Skriptanrop från Unity-händelser](/wasm/unity-events-rewiring/) | Anrop till skriptmetoder från knappar, kryssrutor, reglage och CVR Interactables. |
 
-Vid problem finns [Felsökning](/wasm/troubleshooting/), [Kompileringsfel och felsökning](/wasm/errors-and-debugging/) och [Skriptvalideraren](/wasm/validator/). För skapare med erfarenhet av VRChat finns även [Motsvarigheter till UdonSharp](/wasm/udonsharp-mapping/).
+Vid problem finns [Felsökning](/wasm/troubleshooting/), [Kompileringsfel och felsökning](/wasm/errors-and-debugging/) och [Skriptvalideraren](/wasm/validator/). För skapare med erfarenhet av VRChat finns [Motsvarigheter till UdonSharp](/wasm/udonsharp-mapping/).
 
-### Byggprocess [#build]
+### Byggprocess
 
-[Byggprocessen](/wasm/build-pipeline/) beskriver hur `WasmModule.csproj` genereras, hur steget `dotnet publish` fungerar och hur verktygen installeras vid behov.
+[Byggprocessen](/wasm/build-pipeline/) beskriver vad som händer när Build & Test eller Build & Upload används, vad som installeras vid det första bygget, hur byggfel läses av och vilka inställningar som finns i projektbeskrivaren.
 
-### In- och utdata [#io]
+### In- och utdata
 
-[Nätverk](/wasm/networking/) beskriver `SendType`, paketering, budgetar och testmeddelanden, medan [Fillagring](/wasm/file-storage/) går igenom hur varje värld lagrar filer som nyckel-värdepar och vilka lagringskvoter som gäller.
+[Nätverk](/wasm/networking/) beskriver `SendType`, paketering, budgetar och testmeddelanden, medan [Fillagring](/wasm/file-storage/) går igenom världarnas separata fillagring och tillhörande lagringskvoter.
 
-### Prestanda [#performance]
+### Prestanda
 
-[Prestanda](/wasm/performance/) beskriver vad det kostar att göra värdanrop, hur värden kan cachas och arbete samlas i omgångar samt hur antalet minnesallokeringar kan minskas.
+[Prestanda](/wasm/performance/) beskriver vad det kostar att göra anrop till spelet, hur värden kan cachas, hur arbete kan samlas i omgångar och hur antalet minnesallokeringar kan minskas.
 
-### API-referens [#api-reference]
+### API-referens
 
 [API-översikten](/wasm/api/) är ingången till referensen.
 
 | Sida | Innehåll |
 | --- | --- |
-| [Bindningsöversikten](/wasm/api/bindings-surface/) | Samtliga Unity-typer med bindning, med markering för de typer som bara fungerar i världar. |
-| [CVR:s värdfunktioner](/wasm/api/cvr-bindings/) | Importmodulen `CVR` med `Player_fn_GetUserId_1` och övriga värdfunktioner. |
+| [Bindningsöversikten](/wasm/api/bindings-surface/) | Alla Unity-typer med bindning, med markering för de typer som bara fungerar i världar. |
+| [CVR-API](/wasm/api/cvr-bindings/) | Alla anrop i CVR-API:et med uppgift om innehållstyperna där de fungerar och vilka åtkomstregler som gäller. |
 | [LocalPlayer.CharacterController](/wasm/api/character-controller/) | Rörelse och fysik för den lokala spelaren. |
-| [Tillgängliga delar av UnityEngine](/wasm/api/unity-surface/) | Generering, uppdelning och skyddskontroll av Unity-bindningar. |
+| [Tillgängliga delar av UnityEngine](/wasm/api/unity-surface/) | Vilka Unity-medlemmar som har bindning och vilka som bara fungerar i världar. |
 | [API:er som saknas](/wasm/api/not-exposed/) | Funktioner som sandlådan inte erbjuder och vilka alternativ som finns. |
 
-### Exempel [#examples]
+### Exempel
 
-[Exempelöversikten](/wasm/examples/) samlar exempel för [avatarer](/wasm/examples/avatar/), [props](/wasm/examples/prop/) och [världar](/wasm/examples/world/) samt [porteringar från UdonSharp](/wasm/examples/ports/). Under [Exempel från communityn](/wasm/community-examples/) finns skript som andra skapare har skrivit.
-
-## Källor [#reference-sources]
-
-I spelets `WasmScripting` i `Assembly-CSharp.dll` finns den virtuella maskinen, bindningarna och skyddskontrollerna för värdens körmiljö. Till körmiljön hör också `ABI_RC.Systems.WasmScripting`, där kopplingen till innehållsinläsningen och sidan för behörigheter finns. De genererade Unity-bindningarna ligger under `WasmScripting.Bindings.*`.
-
-I CCK kompileras koden för Unity-redigeraren och byggprocessen till `Assembly-CSharp-Editor.dll` (`WasmBuildProcessor`, `WasmBuildUtility`, `CCKWasmProjectDescriptorEditor`). CCK:s motsvarighet till körmiljön kompileras tillsammans med attribut, uppräkningstyper, stubbar och bindningar till `Assembly-CSharp.dll`, framför allt i namnrymderna `WasmScripting`, `WasmScripting.Bindings.*`, `WasmScripting.Enums` och `CVR`.
-
-CCK levereras med Wasmtime i `Assets/CVR.CCK.Wasm/Wasmtime/`, där `CVR.Wasmtime.dll` ligger tillsammans med nativa körmiljöer för `win-x64` och `android-aarch64`.
+[Exempelöversikten](/wasm/examples/) samlar exempel per kontext för [avatarer](/wasm/examples/avatar/), [props](/wasm/examples/prop/) och [världar](/wasm/examples/world/) samt [porteringar från UdonSharp](/wasm/examples/ports/). Under [Exempel från communityn](/wasm/community-examples/) finns skript som andra skapare har skrivit.

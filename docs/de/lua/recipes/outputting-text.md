@@ -1,11 +1,13 @@
 ---
 title: "Textausgabe in der Benutzeroberfläche"
-description: "Ein Lua-Skript kann den angezeigten Text in TextMeshPro, TextMeshProUGUI und der älteren Komponente Unity UI Text setzen."
+description: "Mit Lua lässt sich der Text von TextMeshPro, TextMeshProUGUI und der älteren Komponente UI Text setzen."
 tags: [lua, recipes]
-sourceHash: "3db8c718060b"
+sourceHash: "431d6f134f50"
 ---
 
-Für die Textausgabe wird das GameObject mit der Textkomponente als `textGameObject` gebunden. Das Skript ruft die Komponente anhand ihres Typnamens `TMPro.TextMeshPro`, `TMPro.TextMeshProUGUI` oder `UnityEngine.UI.Text` ab und setzt anschließend die Eigenschaft `text`. Das Textobjekt muss zu demselben Inhalt gehören wie das Skript, da Schreibzugriffe außerhalb dieses Inhalts abgewiesen werden.
+Für die Textausgabe wird zunächst das GameObject mit der Textkomponente als `textGameObject` gebunden. Die Komponente `TMPro.TextMeshPro`, `TMPro.TextMeshProUGUI` oder `UnityEngine.UI.Text` wird anhand ihres Typnamens abgerufen und ihre Eigenschaft `text` gesetzt. Damit sich die abgerufene Komponente in Lua verwenden lässt, muss zuvor das zugehörige Modul (`TextMeshPro` oder `UnityEngine.UI`) geladen werden. Das Textobjekt muss zum eigenen Inhalt des Skripts gehören. Ein Schreibzugriff auf `text` außerhalb dieses Inhalts löst einen Zugriffsfehler aus und stoppt das Skript.
+
+Wird über die Schaltfläche C neben dem Eintrag unter Bound Objects die Textkomponente selbst anstelle ihres GameObjects gebunden, entfällt der Aufruf von `GetComponent`. In diesem Fall lässt sich `BoundObjects.textGameObject.text` direkt setzen, da das Spiel für eine gebundene Komponente das passende Modul lädt.
 
 ## TextMeshPro ohne Canvas [#textmeshpro-version-without-canvas]
 
@@ -47,6 +49,7 @@ end
 
 ```lua
 UnityEngine = require("UnityEngine")
+UI = require("UnityEngine.UI")
 
 function Start()
     -- Bind the gameObject and use GetComponent
@@ -59,3 +62,5 @@ function Start()
     textComponentFromGameObject.text = "Text (Legacy) - Success"
 end
 ```
+
+TextMeshPro-Komponenten bieten in Lua nur wenige API-Elemente (`text`, `fontSize`, `color`, `alpha`, `alignment`, `outlineColor`, `outlineWidth` und `SetText`), die in der [Bindungsübersicht](../api/bindings#textmeshpro) aufgeführt sind. Zum Testen wird der Inhalt hochgeladen und das Textobjekt im Spiel betrachtet. Dort erscheint die Zeile mit „Success“. Bleibt diese aus, lässt sich in der Lua-Konsole des Main Menu feststellen, ob die Komponente `nil` war (falscher Typname oder falsches Objekt) oder das Skript mit einem Fehler gestoppt wurde.

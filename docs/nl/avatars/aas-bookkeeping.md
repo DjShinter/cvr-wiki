@@ -1,81 +1,70 @@
 ---
 title: "Synchronisatie en opslag met AAS"
-description: "De synchronisatie van Animator-parameters via Advanced Avatar Settings, met het budget van 3200 bits, de synchronisatie-indeling, parameternamen voor het AAS-menu en opslag in profielen."
+description: "Welke Animator-parameters van avatars synchroniseren via Advanced Avatar Settings, het budget van 3200 bits, de verzendfrequentie, parameternamen voor menu-items, profielopslag en logregels bij synchronisatieproblemen."
 tags: [avatars, animator, aas, sync]
 source: "ABI_RC.Core.Util.AnimatorManager.AvatarAnimatorManager (Assembly-CSharp.dll)"
-sourceHash: "5ce2fa1c31f5"
+sourceHash: "a160c41863ae"
 ---
 
-Via Advanced Avatar Settings (AAS) ontvangen andere spelers de waarden van zelf toegevoegde Animator-parameters, mits AAS op de avatar is ingeschakeld. Voor die parameters geldt een gezamenlijk synchronisatiebudget van 3200 bits. Een gesynchroniseerde float of int kost 32 bits, terwijl een groep van maximaal acht bools samen 8 bits kost. Parameters die buiten het budget vallen, blijven lokaal. Menu-items voor kleuren en joysticks verwachten parameternamen met een achtervoegsel (`-r`/`-g`/`-b`, `-x`/`-y`/`-z`). Alleen parameters die bij een menu-item horen, worden in profielen opgeslagen.
+Via Advanced Avatar Settings (AAS) ontvangen andere spelers de waarden van zelf toegevoegde Animator-parameters. Deze parameters synchroniseren alleen als het selectievakje Advanced Settings op [CVR Avatar](/cck/components/cvr-avatar) is aangevinkt (het vakje in de kop van het uitklapbare onderdeel Advanced Settings). Ze delen een budget van 3200 bits. Elke gesynchroniseerde float of int kost 32 bits en elke groep van maximaal acht bools kost 8 bits. Parameters die niet meer in het budget passen, blijven lokaal. Voor menu-items voor kleuren en joysticks zijn parameternamen met achtervoegsels nodig (`-r`, `-g`, `-b` en `-x`, `-y`, `-z`). Alleen parameters die bij een menu-item horen, worden in profielen opgeslagen.
 
 ## Voorwaarden voor synchronisatie [#which-parameters-sync]
 
-Bij het laden van de avatar roept het spel `AvatarAnimatorManager.CreateParameterDefinition` eenmaal aan voor elke Animator-parameter. Een parameter komt alleen in de synchronisatie-indeling als Advanced Avatar Settings op de `CVRAvatar` zijn ingeschakeld (`avatarUsesAdvancedSettings`). De naam moet geldig zijn en mag niet met `#` beginnen. Verder moet de parameter binnen het budget passen. Parameters van het type `Trigger`, [kernparameters](/avatars/animator-parameters/) en parameters die door een animatiecurve worden aangestuurd, blijven buiten de indeling.
+Bij het laden van de avatar doorloopt het spel eenmaal de parameters van de bijbehorende `Animator` in de volgorde van de controller. Een parameter komt alleen in aanmerking voor synchronisatie als aan alle voorwaarden is voldaan. Het selectievakje Advanced Settings op CVR Avatar moet zijn aangevinkt, de naam mag niet met `#` beginnen, de parameter mag geen Trigger of [kernparameter](/avatars/animator-parameters/) zijn, mag niet door een animatiecurve worden aangestuurd en moet nog binnen het budget passen.
 
-Het AAS-menu speelt bij deze selectie geen rol. Elke parameter in de controller die aan de voorwaarden voldoet, telt mee, ook als die inmiddels ongebruikt is. Zonder Advanced Avatar Settings blijven alle zelf toegevoegde parameters lokaal.
+Het menu Advanced Settings heeft geen invloed op de selectie. Alle parameters van de controller die aan de voorwaarden voldoen, tellen mee. Ook parameters die niet meer worden gebruikt, nemen dus budget in beslag. Als Advanced Settings op een avatar is uitgeschakeld, synchroniseert geen enkele zelf toegevoegde parameter.
 
 ## Synchronisatiebudget [#bit-budget]
 
-`AvatarDefinitions` legt het totale budget en het verbruik per type vast.
-
-```csharp
-public const int AAS_MAX_SYNCED_BITS = 3200;
-public const int AAS_FLOAT_BIT_USAGE = 32;
-public const int AAS_INT_BIT_USAGE = 32;
-public const int AAS_BOOL_BYTE_BIT_USAGE = 8;
-```
-
 | Parametertype | Verbruik |
 | --- | --- |
-| `Float` | 32 bits |
-| `Int` | 32 bits |
-| `Bool` | 8 bits voor de eerste bool van elke groep van maximaal acht, `0` voor de volgende zeven |
-| `Trigger` | 0 bits, altijd lokaal |
+| Float | 32 bits |
+| Int | 32 bits (het volledige bereik van gehele getallen wordt gesynchroniseerd) |
+| Bool | 8 bits voor de eerste bool van elke groep van acht, `0` voor de volgende zeven |
+| Trigger | 0 (altijd lokaal) |
 
-Het spel doorloopt de parameters in de volgorde waarin ze in de controller staan. Zodra een parameter het totaal boven 3200 bits zou brengen, slaat het spel die over en blijft de parameter lokaal. Een latere parameter die minder bits kost, kan alsnog passen, bijvoorbeeld een bool die nog in een deels gevulde byte past. Houd wat ruimte over, want als het spel een parameter overslaat, verschijnt er geen waarschuwing.
+Het spel controleert de parameters een voor een in de volgorde van de controller. Als het totaal door een parameter boven 3200 bits zou uitkomen, slaat het spel die over en blijft de parameter lokaal. Een latere parameter die minder bits kost, kan nog wel passen, bijvoorbeeld een bool die in een al begonnen groep valt. Houd enige ruimte in het budget, want het spel geeft geen waarschuwing als het een parameter overslaat.
 
-## Synchronisatie-indeling [#sync-layout]
+De CCK toont het verbruik in het uitklapbare onderdeel Advanced Settings van CVR Avatar als `(current, generated) of 3200 Synced Bits used`. Het eerste getal geeft het verbruik van de huidige controller bij Animation Overrides aan. Het tweede geeft aan hoeveel bits de controller zou gebruiken die de CCK uit de menu-items genereert. De CCK telt ook parameters mee die door een animatiecurve worden aangestuurd. Het spel laat ze buiten beschouwing, waardoor het weergegeven verbruik iets hoger kan uitvallen dan in het spel.
 
-Na de initialisatie zet het spel de parameters die het gaat synchroniseren op volgorde van type, eerst de floats, dan de ints en ten slotte de bools. Het kent elke parameter een synchronisatie-index toe en bundelt de standaardwaarden in een payload. Het spel berekent ook een hash van de namen en typen, zodat ontvangende clients kunnen nagaan of ze voor dezelfde avatar dezelfde indeling hebben opgebouwd.
+## Overdracht van waarden naar andere spelers [#how-values-reach-other-players]
 
-Telkens wanneer de client van de speler die de avatar draagt een gesynchroniseerde parameter instelt, werkt die client de payload bij en markeert de bijbehorende waarde als gewijzigd. De client verzendt de volledige payload met de hash van de indeling of een delta met alleen de gewijzigde waarden en hun indexen. De ontvangende client accepteert een volledige payload alleen als de hash van de indeling en de omvang overeenkomen met die van de eigen payload. Een delta verwerkt de client per parameter. Kopieën van de avatar op andere clients sturen nooit wijzigingen terug.
+Andere spelers passen de waarden alleen toe als hun kopie van de avatar dezelfde gesynchroniseerde parameters heeft, met dezelfde namen en typen in dezelfde volgorde. Dat is het geval als alle clients dezelfde upload hebben geladen. Een afwijkende kopie, meestal doordat een client nog een oudere versie heeft, negeert de waarden, behoudt de standaardwaarden en schrijft de tweede logregel onder [Synchronisatieproblemen](#when-sync-fails).
 
-Zolang de ontvangende client op de eerste pose en instellingen van de speler wacht, houdt die client de avatar inactief en stelt hij de initialisatie uit. Een volledige payload die intussen binnenkomt, bewaart en controleert de client tijdens de initialisatie, voordat het spel meldt dat de avatar is geladen. De client past de payload alleen toe als de hash van de indeling en de omvang overeenkomen. Omdat de avatar vóór de initialisatie wordt geactiveerd, worden `Awake` en `OnEnable` op de componenten en scripts nog steeds aangeroepen voordat de waarden worden toegepast. Het spel meldt ook dat de avatar is geladen als de client de payload heeft afgewezen. Vóór 2026.4.0 activeerde de client de avatar tijdens het wachten en verborg hij die vervolgens weer.
+De client van de speler die de avatar draagt, verzendt gewijzigde gesynchroniseerde waarden ongeveer om de vier serverticks (tien keer per seconde bij de standaardfrequentie van 40 ticks per seconde, die de server kan wijzigen). Een waarde die tussen twee verzendingen verandert en vervolgens terugkeert naar de vorige waarde, bereikt andere spelers mogelijk nooit. Een client die net waarden van die speler begint te ontvangen of een update heeft gemist, ontvangt eerst alle waarden en negeert wijzigingen totdat alle waarden binnen zijn.
 
-## Parameternamen voor het AAS-menu [#aas-menu-entries-and-parameter-names]
+Als de client van een andere speler eerder klaar is met het laden van een avatar dan de client van de speler die de avatar draagt, houdt de ontvangende client zijn kopie onzichtbaar totdat de andere client klaar is of de eerste pose en waarden zijn ontvangen. Op de componenten en scripts van de avatar worden `Awake` en `OnEnable` nog steeds uitgevoerd voordat die waarden worden toegepast. Daar zijn dus eerst de standaardwaarden uit de controller beschikbaar. Vóór 2026.4.0 activeerde de ontvanger de avatar en verborg deze vervolgens weer tijdens het wachten.
 
-Tijdens de initialisatie leest het spel elke `CVRAdvancedSettingsEntry` uit en bepaalt het aan de hand van de `machineName` welke Animator-parameters het menu-item aanstuurt.
+Intussen ziet die speler de [Lookalike](/avatars/lookalikes) of de vervangende figuur, met Waiting for wearer onder het naamplaatje. Een wachtende kopie vertraagt het laden van andere avatars op die client niet meer. Als de client van de speler die de avatar draagt meldt dat het laden is mislukt, bijvoorbeeld omdat een script op de avatar niet klaar is met initialiseren of omdat lokale filters de avatar blokkeren, stoppen andere spelers met het laden van hun kopie. Ze tonen dan de vervangende figuur als rood hologram met Failed to load onder het naamplaatje. Zodra de client later meldt dat de avatar is geladen, laden de andere clients de avatar opnieuw. Tijdens het downloaden meldt de client minstens elke 20 seconden de downloadvoortgang, zolang er vooruitgang is. Een trage download komt daardoor bij andere spelers niet meer over als een mislukte download.
 
-| Type menu-item | Bijbehorende Animator-parameters |
+## Parameternamen voor het menu Advanced Settings [#advanced-settings-entries-and-parameter-names]
+
+Het spel leest elk item onder Advanced Settings uit en legt op basis van de parameternaam vast welke Animator-parameters het item aanstuurt.
+
+| Type menu-item | Animator-parameters |
 | --- | --- |
-| `MaterialColor` | `<machineName>-r`, `<machineName>-g`, `<machineName>-b` |
-| `Joystick3D`, `InputVector3` | `<machineName>-x`, `<machineName>-y`, `<machineName>-z` |
-| `Joystick2D`, `InputVector2` | `<machineName>-x`, `<machineName>-y` |
-| Overige typen (`Slider`, `Dropdown`, `Toggle`, ...) | `<machineName>` |
+| Color | `<name>-r`, `<name>-g`, `<name>-b` |
+| Joystick 3D, Input Vector 3 | `<name>-x`, `<name>-y`, `<name>-z` |
+| Joystick 2D, Input Vector 2 | `<name>-x`, `<name>-y` |
+| Alle overige typen (Toggle, Dropdown, Slider, Input Single) | `<name>` |
 
-Een kleurkiezer met de naam `HairColor` verwacht dus drie floatparameters in de controller, namelijk `HairColor-r`, `HairColor-g` en `HairColor-b`. Een parameter die alleen `HairColor` heet, ontvangt geen waarde van de kleurkiezer.
-
-Als een menu-item naar een parameter verwijst, markeert het spel die parameter als `IsAAS`. Daarmee komt de parameter in aanmerking voor opslag in een profiel.
+Een kleurkiezer met de naam `HairColor` heeft dus drie floatparameters op de controller nodig, namelijk `HairColor-r`, `HairColor-g` en `HairColor-b`. Een enkele parameter met de naam `HairColor` ontvangt geen waarde van de kleurkiezer. Een verwijzing vanuit een menu-item bepaalt of een parameter in een profiel kan worden opgeslagen.
 
 ## Profielopslag [#profiles]
 
-`GetAdditionalSettingsCurrent()` verzamelt de parameters waarvoor `CanSaveToProfile` waar is.
+Een profiel bewaart de waarde van elke parameter die bij een menu-item hoort, op het moment dat de speler het profiel opslaat. Kernparameters en parameters die door animatiecurven worden aangestuurd, worden niet opgeslagen. Een parameter die uitsluitend via triggers, drivers, streams of OSC wordt aangestuurd, synchroniseert wel als deze binnen het budget past, maar wordt nooit in een profiel opgeslagen.
 
-```csharp
-public bool CanSaveToProfile => isValid && !isCore && !IsReadOnly && IsAAS;
-```
+Bij het laden van de avatar past het spel eerst de standaardwaarden van de menu-items toe en laadt vervolgens, indien aanwezig, het profiel dat de speler het laatst voor die avatar heeft geselecteerd. Bij het laden van een profiel via het menu of de OSC-aanroep `/avatar/profile/change` stelt het spel elke opgeslagen waarde op dezelfde manier in als bij het menu. De waarden synchroniseren dus net als een menuwijziging. Alleen op de lokale avatar past het spel de standaardwaarden en profielen zo toe. Andere spelers ontvangen de waarden via synchronisatie.
 
-Het spel slaat alleen geldige parameters op die bij een AAS-menu-item horen, mits het geen kernparameters zijn en ze niet door een animatiecurve worden aangestuurd. Een parameter die uitsluitend via scripts, Animator-drivers of OSC wordt ingesteld, kan binnen het budget wel worden gesynchroniseerd, maar wordt nooit in een profiel opgeslagen.
+Het spel bewaart de profielen van elke avatar in één bestand, `<avatar id>.advavtr`, in de map `AvatarsAdvancedSettingsProfiles` binnen de gegevensmap van het spel (de map met `Player.log`, zie [Logbestanden van het spel](/logs/)). Verwijder het bestand om de standaardinstellingen van een avatar te herstellen en alle opgeslagen profielen te wissen. Een profiel onthoudt alleen de parameternamen. Na het hernoemen van een parameter stellen oude profielen die parameter niet meer in.
 
-Bij het laden van een profiel roept `ApplyAdvancedSettingsFileProfile(values)` voor elke opgeslagen waarde `SetParameter` aan en brengt het met `SendAdvancedAvatarUpdate(name, value, markChange: false)` ook het menu op de hoogte. `ApplyDefaultAASProfile()` gebruikt dezelfde route om de standaardwaarden van de avatar toe te passen. Het spel roept die methode alleen aan bij de initialisatie van de lokale avatar.
+## Synchronisatieproblemen [#when-sync-fails]
 
-## Inspectie van de synchronisatie-indeling [#inspecting-an-avatar]
+De volgende regels in het logbestand van het spel wijzen op een probleem.
 
-Voor hulpmiddelen en mods biedt `AvatarAnimatorManager` twee alleen-lezen eigenschappen.
-
-| Eigenschap | Betekenis |
+| Logregel | Betekenis |
 | --- | --- |
-| `SyncedParameterCount` | Het aantal parameters in de synchronisatie-indeling. |
-| `AasLayoutHash` | De hash van de synchronisatie-indeling, die op twee clients voor dezelfde avatar gelijk hoort te zijn. |
+| `Could not lay out the synced parameters of <avatar>, none of them will sync: <reason>` | De client van de speler die de avatar draagt, kon de synchronisatie-indeling niet opbouwen. Geen enkele zelf toegevoegde parameter van deze avatar synchroniseert. |
+| `Ignoring <player>'s avatar settings, their copy of the avatar has different parameters from ours` | De ontvangende kopie van de avatar heeft andere gesynchroniseerde parameters, meestal omdat de twee clients verschillende versies van de avatar hebben geladen. Die kopie behoudt de standaardwaarden. |
 
-Oudere builds van het spel boden tellers per type (`AASBitUsage`, `AASSyncedFloatCount` en vergelijkbare tellers) en één vlag voor wijzigingen. Die zijn inmiddels vervallen.
+Test de synchronisatie door op één client een menu-item te wijzigen en vanaf een tweede client in dezelfde instantie naar de avatar te kijken. Parameters die alleen op het eigen scherm veranderen, zijn lokaal. Controleer het voorvoegsel `#`, het parametertype, het budget en het selectievakje Advanced Settings op CVR Avatar. Gebruik voor deze test de geüploade avatar. Bij een Build & Test-avatar verschijnt de speler bij anderen als Incompatible (met de vervangende figuur) en verzendt het spel geen parameterwaarden (zie [Lokale builds testen](/cck/testing-and-performance#testing-local-builds)).

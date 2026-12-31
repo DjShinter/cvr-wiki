@@ -1,105 +1,117 @@
 ---
 title: Changelog ng WASM CCK
-description: Kasaysayan ng CVR WASM CCK mula sa unang preview para sa testing hanggang 4.0.3-Preview.2-WASM, batay sa paghahambing sa mga inilabas na package.
+description: Buong kasaysayan ng CVR WASM CCK mula sa unang test preview hanggang sa 4.0.3-Preview.2-WASM, na sinuri batay sa mga inilabas na package.
 tags: [wasm, changelog, history]
-sourceHash: "52a770a7f377"
+sourceHash: "c5dedabde4ff"
 ---
 
-Saklaw ng talang ito ang lahat ng build ng CVR WASM CCK na inilabas sa branch para sa closed testing, mula sa mga build na `Preview.N-WASM.M` at `Release-WASM.M` hanggang sa mga build na `4.0.2 Preview.N` at `4.0.3`. Pinakabago ang `4.0.3-Preview.2-WASM`. Dahil hindi na gagana sa bagong binder ng 4.0.2 Preview.3 ang content na na-build sa mga naunang bersiyon, basahin muna ang tala para sa build na iyon bago mag-upgrade.
+Nakatala rito ang bawat build ng CVR WASM CCK na inilabas sa branch para sa closed testing, mula sa mga build na `Preview.N-WASM.M` at `Release-WASM.M` hanggang sa mga build na `4.0.2 Preview.N` at `4.0.3` (pinakabago ang `4.0.3-Preview.2-WASM`). Pinalitan ang pagpapatupad ng binder sa 4.0.2 Preview.3, kaya hindi na gumagana ang mga content na na-build bago nito. Basahin ang tala para sa bersiyong iyon bago mag-upgrade.
 
-Kasama sa bawat tala ang changelog na inilathala ng mga developer at, kung mayroon, ang Steam Build ID. Inalis ang mga key ng Steam branch, habang pinanatili ang mga pangalan ng branch at ang mga Build ID. Ang mga talang may tag na **[nakumpirma]** o **[wala sa anunsiyo]** ay batay sa paghahambing ng laman ng mga package sa mga anunsiyo ng developer sa chat.
+Nasa bawat tala ang changelog na inilathala ng mga developer at ang Steam build ID kung mayroon nito. Inalis ang mga key ng Steam branch at pinanatili ang mga pangalan ng branch at mga build ID. Ang mga tala na may tag na **[nakumpirma]** o **[wala sa anunsiyo]** ay mga obserbasyon mula sa paghahambing ng laman ng mga package at ng mga anunsiyo ng developer sa chat.
 
-## Mga bersiyon [#versions]
+## Mga bersiyon
 
-| Pahina | Mga build na saklaw |
+| Pahina | Saklaw |
 | --- | --- |
-| [Mga build ng 4.0.3](./4-0-3.md) | 4.0.3-Preview.2-WASM (pinakabagong build) |
-| [Mga build ng 4.0.2](./4-0-2.md) | Mula Preview.1 hanggang Preview.3-Wasm.44 |
-| [Mga build ng 4.0.1](./4-0-1.md) | Mula Release-WASM.35 hanggang Release-WASM.38 |
-| [Mga release build ng 4.0.0](./4-0-0-release.md) | Mula Release-WASM.28 hanggang Release-WASM.34 |
-| [Mga preview build ng 4.0.0](./4-0-0-preview.md) | Mula Preview.11.WASM.1 hanggang Preview.27-WASM.27 |
+| [Mga build ng 4.0.3](./4-0-3.md) | 4.0.3-Preview.2-WASM (pinakabago) |
+| [Mga build ng 4.0.2](./4-0-2.md) | Preview.1 hanggang Preview.3-Wasm.44 |
+| [Mga build ng 4.0.1](./4-0-1.md) | Release-WASM.35 hanggang Release-WASM.38 |
+| [Mga release build ng 4.0.0](./4-0-0-release.md) | Release-WASM.28 hanggang Release-WASM.34 |
+| [Mga preview build ng 4.0.0](./4-0-0-preview.md) | Preview.11.WASM.1 hanggang Preview.27-WASM.27 |
 
-## Mga pangunahing pagbabago [#at-a-glance]
+## Pangunahing pagbabago sa bawat bersiyon
 
 | Bersiyon | Build ID | Pangunahing pagbabago |
 | --- | --- | --- |
-| Preview.11.WASM.1 | walang tala | Unang inilabas na build, na awtomatikong nagda-download ng Wasm module at sumusuporta sa pagtawag sa mga method sa WASM gamit ang `[ExternallyVisible]`. |
-| Preview.11-WASM.2 | walang tala | Mga pagwawasto sa lokal na testing at sa testing sa Play Mode, at opsyon sa menu para gumawa ng WasmBehaviour. |
-| Preview.11-WASM.3 | walang tala | Gumagana na sa magkabilang direksiyon ang mga tawag sa method sa pagitan ng Interactable at WASM. |
-| Preview.11-WASM.4 | 20022802 | Naipasok ang mga pagbabago mula sa develop at naitama ang pag-initialize ng `WasmScriptingBridge`. |
-| Preview.11-WASM.5 | 20023329 | Pagkonekta sa mga event na `OnBecameVisible/Invisible` at pagdagdag ng `GetPosition/GetRotation` sa LocalPlayer. |
-| Preview.11-WASM.6 | walang tala | Naitama ang pag-build ng world na dating sumisira sa lightmap data. Nagdagdag din ng project descriptor, na may posibleng suporta sa Linux. |
-| Preview.12-WASM.8 | walang tala | Unang pagsama ng component na `CCKWasmProjectDescriptor` at ng toggle para sa mas detalyadong output ng Wasm build. |
-| Preview.12-WASM.9 | walang tala | Muling pagbuo ng mga link ng binder. |
-| Preview.12-WASM.10 | (NAK 20249206) | Mga property na `Get/Set` sa LocalPlayer at mga pagwawasto sa source generator. |
-| Preview.12-WASM.12 | walang tala | Mga event ng portal at mga binding para sa `CustomRenderTexture`, `Texture2DArray` at `Texture3D`. Nai-initialize na ang WasmBehaviour nang walang reflection. |
-| Preview.12-WASM.13 | 20599241 | Pagwawasto sa pag-serialize ng `List<Object>` at `List<WasmBehaviour>`. |
-| Preview.12-WASM.14 | 20599241 | **Bagong sistema ng mga pahintulot.** Ipinapasa na sa VM ang mga exception ng binding at puwede nang mag-serialize ng mga struct. |
-| Preview.12-WASM.15 | walang tala | Isinasama lamang sa WASM module ang mga attribute ng editor kung nakatakda ang define na `UNITY_EDITOR_ATTRIBUTES`. |
-| Preview.13-WASM.16 | 20913710 | `WasmBehaviour` na may `Instantiate`, `AddComponent` at `GetComponent`, kasama ang CVR Input API at suporta sa paggawa ng folder sa FileStorage. |
-| Preview.13-WASM.17 | 20940079 | Mga pagwawasto sa VR input at sa paghawak ng FileStorage sa file na may nullptr. |
-| Preview.13-WASM.18 | 21097861 | Mga binding para sa `GraphicsBuffer`, `GeometryUtility` at `CVRCamera`, at mga define sa pag-script ayon sa context ng content. |
-| Preview.13-WASM.18.1 | walang tala | Paglutas sa pagsasalungatan ng mga assembly na may kinalaman sa Newtonsoft.Json. |
-| Preview.16-WASM.18.1 | walang tala | Pagwawasto sa pag-upload gamit ang mga bersiyon ng Unity 2022. |
-| Preview.16-WASM.19 | walang tala | Nadagdag ang `Unity.Mathematics` at nase-serialize na ang mga type na may higit sa isang partial na deklarasyon. Gumagana na rin ang behaviour nang walang reflection. |
-| Preview.16-WASM.20 | walang tala | Mga inheritance chain na umaabot sa WasmBehaviour at mga pagwawasto sa `Object.Instantiate` para gumana nang walang reflection. |
-| Preview.16-WASM.20.1 | walang tala | Pagwawasto sa mga event ng laro. |
-| Preview.16-WASM.20.2 | walang tala | Pagwawasto sa lahat ng event ng WasmBehaviour. |
-| Preview.16-WASM.21 | walang tala | Binago ang serialization at nagdagdag ng framework para sa testing. Nase-serialize na rin ang UnityEvent sa mga WasmBehaviour. |
-| Preview.22-WASM.22 | 22346714 | **`WorldPermissions` API.** Kailangan na ang pahintulot na User-Identity para ma-access ang Username at UserId. Binago rin ang handle manager at pinalitan ng epoch interruption ang fuel. |
-| Preview.27-WASM.23 | 22724834 | Mga API para sa pagtatakda ng mga layer na hindi kasama sa collision ng prop. |
-| Preview.27-WASM.24 | 22727107 | `WasmUtils` API para sa mga query sa context, at pag-log ng mga exception ng binding sa Unity. |
-| Preview.27-WASM.25 | 22791065 | Mga method na `IgnoreCollision`, `SetHeadHiddenCamera` at `Respawn` sa LocalPlayer, pati ang WorldSettings API. Inalis ang mga stub para sa mga pahintulot sa FileStorage na wala nang gamit. |
-| Preview.27-WASM.26 | 22792582 | Mga method na `SetPositionAndRotation` at `SignalDiscontinuity` sa LocalPlayer at mga method ng Networking para sa oras ng server. |
-| Preview.27-WASM.27 | 22810120 | **Breaking change.** Pinalitan ng mga method na `Get*()` ang mga property ng mga CVR API. Gumagana na rin ang mga binding ng `CVR.Avatar` at hindi na kailangan ang pahintulot na User-Identity para ma-access ang Username. |
-| Release-WASM.28 | walang tala | **Unang WASM CCK na may label na Release.** Binabalot ang lahat ng exception sa `ScriptException`, kasama ang source file, numero at preview ng linyang may error, at call stack sa bawat frame. Na-update ang runtime module mula 0.0.65 hanggang 0.0.66. |
-| Release-WASM.29 | walang tala | Naitama ang dating pagpalya sa paghawak ng exception sa mga project na maraming code. Na-update ang runtime module mula 0.0.66 hanggang 0.0.67. |
-| Release-WASM.30 | walang tala | Naitama ang mga math type ng Unity na dating hindi gumagana. Na-update ang runtime module mula 0.0.67 hanggang 0.0.68. |
-| Release-WASM.31 | 23402374 | **Unang pagbabago sa saklaw ng mga binding mula noong .28.** Nagkaroon ng mga binding ang `JointSpring`, `WheelCollider`, `WheelFrictionCurve`, `WheelHit` at ang attribute na `RequireComponent`. Binago ang pag-redirect ng mga event ng Unity para sa mga property ng target na Behaviour. Na-update ang runtime module mula 0.0.68 hanggang 0.0.71. |
-| Release-WASM.32 | walang tala | **Itinaas mula 4.0.0 sa 4.0.1 ang base version ng CCK.** Binago ang serializer para tama ang paghawak sa fake null ng Unity, at nilalagyan na ng wrapper na `.Value` ang mga reference. May bagong generator ng pangalan ng file para sa mga preview (`PreviewNumber`), at naitama ang label ng `CVRLineRendererHelper` sa `[AddComponentMenu]`. Na-update ang runtime module mula 0.0.71 hanggang 0.0.72. |
-| Release-WASM.33 | walang tala | **Hotfix.** Pinalitan ng serializer ang `return` ng `continue` para sa mga null na element, dahil dati ay napuputol ang listahan sa unang null at nasisira ang naka-save na data nang walang abiso. Bago iproseso ang mga target, sine-serialize na ng build processor sa isang dictionary ang bawat `WasmBehaviour` nang isang beses. Dati, inuulit ang serialization para sa bawat target. Sa editor lamang ng CCK ang pagbabago at nananatiling 0.0.72 ang runtime module. |
-| Release-WASM.34 | walang tala | Nananatili ang mga reference sa `AnimationCurve` at `Gradient` sa pag-serialize ng `WasmBehaviour`. Na-update ang runtime module mula 0.0.72 hanggang 0.0.73. |
-| Release-WASM.35 | walang tala | Lumipat sa `4.0.1` ang bersiyon sa pangalan ng file. Pinananatili ng build processor ang orihinal na component hanggang maitalaga muli ang mga reference. Naitama rin ang field index ng UnityEvent. |
-| Release-WASM.36 | walang tala | **Breaking change sa source code.** Inilipat ang mga member ng `LocalPlayer` para sa paggalaw (humigit-kumulang 140 member) sa bagong API na `LocalPlayer.CharacterController`. Bersiyong 0.0.75 ang runtime module. |
-| Release-WASM.38 | walang tala | **Breaking change sa source code.** Hinati ang `BufferReaderWriter` sa `BufferReader` at `BufferWriter`, na may bagong format ng data sa network. Naging apat na ulit ang budget sa network at nadagdag ang mga callback para sa pag-render ng camera. Inalis ang `GetComponent(string)`. Bersiyong 0.0.81 ang runtime module. |
-| 4.0.2 Preview.1 | 24425111 | CCK 4.0.2 na may `CCK_WASM_` sa pangalan ng file. Nadagdag ang mga binding para sa dropdown at input field ng TMP at sa `Selectable`, `Slider` at `Toggle` ng UGUI. Inalis ang mga lumang host function ng `LocalPlayer`, idinagdag ang `CVRContentPlacard` at hinigpitan ang mga pagsusuri sa FileStorage. |
-| 4.0.2 Preview.2 | 25082814 | Mga pagbabago sa CCK lamang. Hindi na kailangang naka-Force Text ang serialization sa pag-build ng world, at nakokopya na ang lighting data sa mga binary na scene. |
-| 4.0.2 Preview.3 | 25084587 | **Breaking change dahil sa pagpapalit ng binder.** Magkahiwalay na ang mga linker para sa world at prop. Bago na ang mga pangalan ng lahat ng host function, UTF-8 na ang mga string, may bersiyon na ang mga handle at nakabatay na sa oras ang compute budget. Nadagdag din ang mga guard at ang binding ng Wasmtime na binuo ng CVR. Kailangang i-build muli ang mga naunang na-upload na content. |
-| 4.0.2 Preview.3-Wasm.44 | 25090977 | **Breaking change para sa mga prop.** Sa world na lamang magagamit ang `GameObject.AddComponent`. Ibinalik ang `RenderParams` para sa world lamang at itinama ang `TriggerScriptEvent` na may object bilang argument. Bersiyong 0.0.86 ang runtime module. |
-| 4.0.3-Preview.2-WASM | walang tala | CCK 4.0.3, na may kaparehong mga binding. Nadagdag ang mga expression entry at validation para sa face tracking, pagsusuri sa Animator Update Mode, at mga bagong type ng Parameter Stream. Mas mahigpit na ang paghawak sa mga error sa pag-build ng WASM, at pinalitan ang pagpapatupad ng FileStorage sa kopya lamang ng CCK. Nananatiling 0.0.86 ang runtime module. |
+| Preview.11.WASM.1 | wala | Unang release. Awtomatikong dina-download ang WASM module at puwedeng tumawag ng method sa WASM gamit ang `[ExternallyVisible]`. |
+| Preview.11-WASM.2 | wala | Naayos ang lokal na testing at testing sa Play Mode. Nadagdag ang menu item para sa paggawa ng WasmBehaviour. |
+| Preview.11-WASM.3 | wala | Gumagana na ang mga tawag ng method mula sa Interactable papuntang WASM at pabalik. |
+| Preview.11-WASM.4 | 20022802 | Isinama ang mga pagbabago mula sa develop at naayos ang initialization ng `WasmScriptingBridge`. |
+| Preview.11-WASM.5 | 20023329 | Gumagana na ang mga event na `OnBecameVisible/Invisible` at nadagdag ang `GetPosition/GetRotation` sa LocalPlayer. |
+| Preview.11-WASM.6 | wala | Naayos ang pagkasira ng lightmap data kapag nagbi-build ng world. Nadagdag ang project descriptor at posibleng suporta sa Linux. |
+| Preview.12-WASM.8 | wala | Kasama na ang component na `CCKWasmProjectDescriptor`. Nadagdag ang toggle para sa detalyadong log ng WASM build. |
+| Preview.12-WASM.9 | wala | Muling binuo ang mga link ng binder. |
+| Preview.12-WASM.10 | (NAK 20249206) | Mga property na `Get/Set` ng LocalPlayer at mga pag-aayos sa source generator. |
+| Preview.12-WASM.12 | wala | Mga event ng portal at mga binding ng `CustomRenderTexture` / `Texture2DArray` / `Texture3D`. Initialization ng WasmBehaviour nang walang reflection. |
+| Preview.12-WASM.13 | 20599241 | Naayos ang serialization ng `List<Object>` at `List<WasmBehaviour>`. |
+| Preview.12-WASM.14 | 20599241 | **Nagdagdag ng sistema ng mga pahintulot.** Ipinapasa na sa VM ang mga exception mula sa mga binding. Serialization ng mga struct. |
+| Preview.12-WASM.15 | wala | Hindi isinasama ang mga attribute ng editor sa WASM module maliban kung nakatakda ang define na `UNITY_EDITOR_ATTRIBUTES`. |
+| Preview.13-WASM.16 | 20913710 | `WasmBehaviour` na may suporta sa `Instantiate`/`AddComponent`/`GetComponent`. CVR Input API. Paggawa ng folder sa FileStorage. |
+| Preview.13-WASM.17 | 20940079 | Naayos ang mga VR input at ang problema sa nullptr na file sa FileStorage. |
+| Preview.13-WASM.18 | 21097861 | Mga binding ng `GraphicsBuffer`, `GeometryUtility` at `CVRCamera`. Mga define para sa scripting ayon sa context ng content. |
+| Preview.13-WASM.18.1 | wala | Naayos ang conflict ng Newtonsoft.Json assembly. |
+| Preview.16-WASM.18.1 | wala | Naayos ang pag-upload sa mga bersiyon ng Unity 2022. |
+| Preview.16-WASM.19 | wala | Nadagdag ang `Unity.Mathematics`. Mga serializable type na may maraming partial na deklarasyon. Behaviour na hindi gumagamit ng reflection. |
+| Preview.16-WASM.20 | wala | Mga inheritance chain hanggang sa WasmBehaviour at mga pag-aayos para magamit ang `Object.Instantiate` nang walang reflection. |
+| Preview.16-WASM.20.1 | wala | Naayos ang mga event ng laro. |
+| Preview.16-WASM.20.2 | wala | Naayos ang lahat ng event ng WasmBehaviour. |
+| Preview.16-WASM.21 | wala | Binago ang serialization at nagdagdag ng test framework. Serialization ng UnityEvent sa mga WasmBehaviour. |
+| Preview.22-WASM.22 | 22346714 | **`WorldPermissions` API.** Nangangailangan na ng pahintulot sa pagkakakilanlan ng user ang Username at UserId. Binago ang pamamahala ng mga handle. Epoch na ang batayan ng paghinto ng execution mula sa dating fuel. |
+| Preview.27-WASM.23 | 22724834 | Mga API para sa pagbubukod ng mga layer sa collision ng prop. |
+| Preview.27-WASM.24 | 22727107 | `WasmUtils` API (pagsusuri ng context). Pag-log sa Unity ng mga exception mula sa mga binding. |
+| Preview.27-WASM.25 | 22791065 | `IgnoreCollision`, `SetHeadHiddenCamera` at `Respawn` sa LocalPlayer. WorldSettings API. Inalis ang mga stub ng pahintulot sa FileStorage na wala nang gamit. |
+| Preview.27-WASM.26 | 22792582 | `SetPositionAndRotation` at `SignalDiscontinuity` sa LocalPlayer. Mga method ng networking para sa oras ng server. |
+| Preview.27-WASM.27 | 22810120 | **Breaking change:** Pinalitan ng mga method na `Get*()` ang mga property ng CVR API. Gumagana na ang mga binding ng `CVR.Avatar`. Hindi na kailangan ng pahintulot sa pagkakakilanlan ng user para sa Username. |
+| Release-WASM.28 | wala | **Unang WASM CCK na may label na Release.** Lahat ng exception ay nakapaloob na sa `ScriptException`, kasama ang source file at numero ng linya, sipi ng linyang nagdulot ng error at call stack ng bawat frame. Mula 0.0.65 naging 0.0.66 ang runtime module. |
+| Release-WASM.29 | wala | Naayos ang paghawak sa mga exception sa mga project na maraming code. Mula 0.0.66 naging 0.0.67 ang runtime module. |
+| Release-WASM.30 | wala | Naayos ang mga math type ng Unity. Mula 0.0.67 naging 0.0.68 ang runtime module. |
+| Release-WASM.31 | 23402374 | **Unang pagbabago sa saklaw ng API mula .28.** Nadagdag ang mga binding ng `JointSpring`, `WheelCollider`, `WheelFrictionCurve`, `WheelHit` at ng attribute na `RequireComponent`. Binago ang pag-redirect ng mga UnityEvent para sa mga property sa target na Behaviour. Mula 0.0.68 naging 0.0.71 ang runtime module. |
+| Release-WASM.32 | wala | **Mula 4.0.0 naging 4.0.1 ang base na bersiyon ng CCK.** Binago ang serializer upang maayos ang paghawak sa fake-null ng Unity at magkaroon ng wrapper na `.Value` ang mga reference. Bagong generator ng pangalan ng preview file (`PreviewNumber`). Naayos ang label ng `CVRLineRendererHelper` sa `[AddComponentMenu]`. Mula 0.0.71 naging 0.0.72 ang runtime module. |
+| Release-WASM.33 | wala | **Hotfix.** Pinalitan ng `continue` ang `return` ng serializer kapag null ang value. Dati, napuputol ang mga list sa unang null na element, kaya nasisira ang naka-save na data nang walang abiso. Isang beses nang sine-serialize ng build processor ang bawat `WasmBehaviour` sa isang dictionary bago iproseso ang mga target. Sa CCK editor lamang ang pagbabago at nananatiling 0.0.72 ang runtime module. |
+| Release-WASM.34 | wala | Napananatili ang mga reference sa `AnimationCurve` at `Gradient` pagkatapos ng serialization ng `WasmBehaviour`. Mula 0.0.72 naging 0.0.73 ang runtime module. |
+| Release-WASM.35 | wala | `4.0.1` na ang bersiyon sa pangalan ng file. Pinapanatili ng build processor ang orihinal na component hanggang mailipat ang mga reference. Naayos ang field index ng UnityEvent. |
+| Release-WASM.36 | wala | **Breaking change sa source code:** Inilipat sa bagong API na `LocalPlayer.CharacterController` ang mga member ng `LocalPlayer` para sa paggalaw (humigit-kumulang 140 member). Bersiyong 0.0.75 ang runtime module. |
+| Release-WASM.38 | wala | **Breaking change sa source code:** Hinati ang `BufferReaderWriter` sa `BufferReader` / `BufferWriter`, na may bagong format ng data sa network. Naging apat na ulit ng dati ang network budget. Nadagdag ang mga callback para sa pag-render ng camera. Inalis ang `GetComponent(string)`. Bersiyong 0.0.81 ang runtime module. |
+| 4.0.2 Preview.1 | 24425111 | CCK 4.0.2, na may `CCK_WASM_` sa pangalan ng file. Mga binding ng dropdown at input field ng TMP at ng `Selectable`/`Slider`/`Toggle` ng UGUI. Inalis ang mga lumang host function ng `LocalPlayer`. `CVRContentPlacard`. Pinahusay ang seguridad ng FileStorage. |
+| 4.0.2 Preview.2 | 25082814 | Sa CCK lamang ang pagbabago. Hindi na kailangan ng Force Text serialization sa pag-build ng world. Puwede nang kopyahin ang lighting data sa mga binary scene. |
+| 4.0.2 Preview.3 | 25084587 | **Breaking change: bagong pagpapatupad ng binder.** Magkahiwalay na ang mga binding para sa world at prop, pinalitan ang lahat ng pangalan ng host function, at gumagamit na ng UTF-8 na mga string, mga handle na may bersiyon at compute budget na batay sa oras. Nadagdag ang mga guard at binding ng Wasmtime na binuo ng CVR. Kailangang i-build muli ang mga naunang na-upload na content. |
+| 4.0.2 Preview.3-Wasm.44 | 25090977 | **Breaking change para sa mga prop:** Sa world na lamang magagamit ang `GameObject.AddComponent`. Ibinalik ang `RenderParams` para sa world lamang. Naayos ang `TriggerScriptEvent` na may object bilang argument. Bersiyong 0.0.86 ang runtime module. |
+| 4.0.3-Preview.2-WASM | walang tala | CCK 4.0.3, na walang pagbabago sa mga binding. Nadagdag ang mga expression entry at validation para sa face tracking, pagsusuri sa Animator Update Mode at mga bagong type ng Parameter Stream. Mas mahigpit na ang paghawak sa mga error sa pag-build ng WASM at pinalitan ang pagpapatupad ng FileStorage sa kopya lamang ng CCK. Nananatiling 0.0.86 ang runtime module. |
 
-Lahat ng build na `Preview.27-WASM.2x` ay inilabas sa Steam branch na `feature_wasm`. Lumabas ang mga naunang build bago naging iisa ang branch para sa mga release na ito. Unang inalis sa `Release-WASM.28` ang prefix na `Preview.N` sa pangalan ng file (`CCK_4.0.0_Release-WASM.28.unitypackage`). Sa puntong iyon, inalis na ang label na preview kahit dinidisenyo pa ang mga API. Mula sa Release-WASM.35, `4.0.1` na ang bersiyon sa pangalan ng file. Ibinalik ang label na preview sa serye ng 4.0.2, una sa `CCK_WASM_4.0.2_Preview.N.unitypackage` at pagkatapos sa `CCK_4.0.2_Preview.3-Wasm.44.unitypackage`. Dahil walang inilathalang changelog ang mga developer mula Release-WASM.34, sa laman lamang ng mga package nagmula ang mga tala para sa mga build na iyon. Walang package na `Release-WASM.37` sa archive.
+Lahat ng build na `Preview.27-WASM.2x` ay inilabas sa Steam branch na `feature_wasm`. Nauna ang ibang mga build bago pinag-isa ang mga release sa branch na ito. Sa `Release-WASM.28` unang inalis ang prefix na `Preview.N` sa pangalan ng file (`CCK_4.0.0_Release-WASM.28.unitypackage`). Inalis ang label na preview kahit patuloy pa ang pagdidisenyo ng mga API. Mula sa Release-WASM.35, `4.0.1` na ang bersiyon sa pangalan ng file. Bumalik sa label na preview ang serye ng 4.0.2, una bilang `CCK_WASM_4.0.2_Preview.N.unitypackage` at pagkatapos bilang `CCK_4.0.2_Preview.3-Wasm.44.unitypackage`. Walang inilathalang changelog ang mga developer mula Release-WASM.34, kaya mula lamang sa laman ng mga package ang mga tala para sa mga build na iyon. Walang package na `Release-WASM.37` sa archive.
 
-## Mga build ng client na walang bagong CCK [#client-builds-without-a-cck]
+## Mga build ng client na walang bagong CCK
 
-Walang kasamang bagong CCK package ang mga anunsiyo para sa mga build na ito ng client ng `feature_wasm`. Nasa kolum na CCK ang package na itinakdang gamitin sa bawat build.
+Inanunsiyo ang mga build na ito ng client ng `feature_wasm` nang walang bagong CCK package. Nasa kolum na CCK ang package na itinakdang gamitin sa bawat build.
 
 | Petsa ng anunsiyo | Build ID | CCK | Pagbabago |
 | --- | --- | --- | --- |
-| 2025-10-08 | 20308432 | Preview.12-WASM.12 | Nilinaw ang mga log sa pag-set up ng WasmVM at sinubukan ang pag-load ng module mula sa cache sa Wine at Proton. Kapag hindi nakagawa ng instance ng isang WasmBehaviour, ang behaviour na iyon lamang ang dini-disable sa halip na ang buong VM. |
-| 2025-10-30 | 20596438 | Preview.12-WASM.13 | Nase-serialize na ang mga array, list, enum at WasmBehaviour gaya sa Unity. Kailangang ideklara na bilang `partial` ang mga WasmBehaviour at i-compile muli ang mga ito. |
-| 2025-11-11 | 20735372 | Preview.12-WASM.13 | Naitama ang maling pagsama ng `GetAllPlayers` sa lokal na manlalaro sa dulo ng listahan. |
-| 2025-11-16 | 20813500 | Preview.12-WASM.14 | Sinasala na ang mga component at UnityEvent sa tuwing tinatawag ang `Object.Instantiate`. |
-| 2025-11-16 | 20814765 | Preview.12-WASM.15 | Naitama ang matinding pagbagal sa paglalagay ng wrapper sa libo-libong component sa sistema ng script context. |
-| 2025-11-18 | 20839005 | Preview.12-WASM.15 | Sinusuri na kung nasa tamang saklaw ang bawat object na ipinapasa bilang parameter ng method. |
-| 2025-11-19 | 20862983 | Preview.12-WASM.15 | Kapag dini-destroy ang content, kasama na ang mga Unity object na ginawa sa runtime sa pamamagitan ng constructor o ng `Object.Instantiate`. Isinama rin ang `.materials` at `.mesh` sa ikalawang build noong araw na iyon. |
-| 2026-04-10 | 22729983 | Preview.27-WASM.24 | Puwede nang i-override ang pahintulot ng binding sa bawat member. Naitama ang mga binding ng `GetComponent` sa context ng may-ari na Any, at magagamit na sa saklaw na Any ang mga read-only na binding ng `Transform` at `Camera`. |
-| 2026-05-15 | 23246067 | Release-WASM.30 | Pag-sync sa pinakabagong nightly build. |
-| 2026-05-25 | 23391138 | Release-WASM.30 | Pag-sync sa pinakabagong nightly build at mas mabilis na pagtutugma ng mga object sa index ng mga ito sa VM. |
-| 2026-06-19 | 23814647 | Release-WASM.34 | Pag-sync sa pinakabagong stable build. |
-| 2026-06-30 | 23975742 | Release-WASM.34 | Pag-sync sa pinakabagong stable build. |
-| 2026-08-07 | 24597916 | 4.0.2 Preview.1 | Pag-sync sa public scripting. |
+| 2025-10-08 | 20308432 | Preview.12-WASM.12 | Mas malinaw ang mga log sa pag-set up ng WasmVM. Sinusubukan ang pag-load ng module mula sa cache sa Wine at Proton. Kapag nabigong gumawa ng instance ng WasmBehaviour, ang behaviour na iyon lamang ang dini-disable sa halip na ang buong VM. |
+| 2025-10-30 | 20596438 | Preview.12-WASM.13 | Katulad na ng sa Unity ang serialization ng mga array, list, enum at WasmBehaviour. Kailangang ideklara na bilang `partial` ang mga WasmBehaviour at i-compile muli ang mga ito. |
+| 2025-11-11 | 20735372 | Preview.12-WASM.13 | Naayos ang `GetAllPlayers`, na dating maling nagdaragdag ng lokal na manlalaro sa dulo ng listahan. |
+| 2025-11-16 | 20813500 | Preview.12-WASM.14 | Sinasala na ang mga component at UnityEvent sa bawat tawag sa `Object.Instantiate`. |
+| 2025-11-16 | 20814765 | Preview.12-WASM.15 | Naayos ang matinding pagbagal kapag nilalagyan ng wrapper ang libo-libong component sa sistema ng script context. |
+| 2025-11-18 | 20839005 | Preview.12-WASM.15 | Sinusuri na kung nasa tamang saklaw ang mga object na ipinapasa bilang parameter ng method. |
+| 2025-11-19 | 20862983 | Preview.12-WASM.15 | Kapag dini-destroy ang content, kasama na ang mga Unity object na ginawa sa runtime (gamit ang constructor o `Object.Instantiate`). Isinama rin ang `.materials` at `.mesh` sa prosesong ito sa ikalawang build noong araw na iyon. |
+| 2026-04-10 | 22729983 | Preview.27-WASM.24 | Puwede nang i-override ang pahintulot ng binding sa bawat member. Naayos ang mga binding ng `GetComponent` sa context ng may-ari na Any. Magagamit na sa saklaw na Any ang mga read-only na binding ng `Transform` at `Camera`. |
+| 2026-05-15 | 23246067 | Release-WASM.30 | Iniayon sa pinakabagong nightly build. |
+| 2026-05-25 | 23391138 | Release-WASM.30 | Iniayon sa pinakabagong nightly build at pinabilis ang pagtutugma ng mga object sa mga index ng mga ito sa VM. |
+| 2026-06-19 | 23814647 | Release-WASM.34 | Iniayon sa pinakabagong stable build. |
+| 2026-06-30 | 23975742 | Release-WASM.34 | Iniayon sa pinakabagong stable build. |
+| 2026-08-07 | 24597916 | 4.0.2 Preview.1 | Ini-sync sa public scripting. |
 | 2026-08-29 | 24982377 | 4.0.2 Preview.1 | Binuo gamit ang GS2, kaya hindi makakasama sa laro ang mga manlalarong nasa ibang branch. |
 | 2026-11-02 | 26382578 | 4.0.2 Preview.3-Wasm.44 | Muling binuo gamit ang pinakabagong mga pagbabago sa develop (GS2). Lumalabas ang splash screen ng Unity. |
-| 2026-11-24 | hindi inilathala | 4.0.2 Preview.3-Wasm.44 | Pag-sync sa `public-scripting` para sa GS2. Kailangang i-build muli ang content na na-build bago pinalitan ang binder sa 4.0.2. |
-| 2026-11-27 | hindi inilathala | 4.0.2 Preview.3-Wasm.44 | Pag-sync sa pinakabagong nightly build. May mga pansamantalang WASM binding ng Unity 2022 para sa mga API na inalis nang lumipat sa Unity 6 ang client. |
+| 2026-11-24 | hindi inilathala | 4.0.2 Preview.3-Wasm.44 | Ini-sync sa `public-scripting` para sa GS2. Kailangang i-build muli ang content na na-build bago ang pagbabago sa binder sa 4.0.2. |
+| 2026-11-27 | hindi inilathala | 4.0.2 Preview.3-Wasm.44 | Ini-sync sa pinakabagong nightly build. May mga pansamantalang WASM binding ng Unity 2022 para sa mga API na inalis nang lumipat sa Unity 6 ang client. |
 
-## Mga tala [#notes]
+## Mga build ng client sa public-scripting
 
-Sinisipi sa mga seksyong **Tala ng developer** ang mga anunsiyo sa channel ng CVR para sa closed testing, gaya ng pagkakalathala sa paglabas ng mga build. Dahil walang opisyal na changelog file ang WASM CCK mula sa mga developer, ang mga anunsiyo lamang ang tala sa pagkakasunod-sunod ng mga pagbabago.
+Inilabas ang mga build na ito ng client ng `public-scripting` nang walang bagong CCK package at walang anunsiyo mula sa mga developer, kaya ang bawat tala ay naglalarawan ng mga pagbabago sa mismong build ng laro.
 
-Tinutukoy ng mga tag na **[nakumpirma]**, **[wala sa anunsiyo]** at **[pagwawasto]** ang mga obserbasyong nagmula sa pagsusuri sa mga inilabas na build at sa kasalukuyang build ng laro. Kung magkaiba ang nakasaad sa anunsiyo at ang nasa build, ang build ang sinusunod at tinutukoy sa tala ang pagkakaiba. Sadyang inalis ang mga key ng Steam branch, habang pinanatili ang mga pangalan ng branch (`WASM`, `NAK`, `feature_wasm`) at mga Build ID.
+### 2026-12-31
 
-## Mga kaugnay na pahina [#related]
+Build 27800895, na ginagamit kasama ng CCK 4.0.3-Preview.2-WASM. Walang pagbabago sa mga binding. Inaalis na ng content filter na Scripts ang mga WASM script sa mga avatar at prop sa mga client na gumagamit ng filter na iyon. Sumusunod na rin sa Lookalike ng remote na manlalaro ang mga getter ng avatar point. Tingnan ang [Mga build ng 4.0.3](./4-0-3.md#game-build-27800895).
 
-Inilalarawan ng [Mga Convention ng API](../api-conventions.md) ang kasalukuyang anyo ng API matapos ang mga pagbabago, samantalang nasa [Arkitektura ng WASM](../architecture.md) ang paliwanag sa kasalukuyang ayos ng runtime. Sa [Validator ng Script](../validator.mdx), puwedeng suriin ang code batay sa kasalukuyang tala ng mga binding.
+### 2026-12-20
+
+Build 27542724, na ginagamit kasama ng CCK 4.0.3-Preview.2-WASM. Wala nang binding para sa `AudioSource.SetSpatializerFloat` at sa world na lamang magagamit ang mga setter na `priority` at `spatialize`. Tingnan ang [Mga build ng 4.0.3](./4-0-3.md#game-build-27542724).
+
+## Mga tala
+
+Sinisipi sa mga seksyong **Tala ng developer** ang mga anunsiyo sa channel ng CVR para sa closed testing, gaya ng pagkakalathala nang ilabas ang mga build. Walang opisyal na changelog file para sa WASM CCK mula sa mga developer, kaya ang mga anunsiyong ito lamang ang tala sa pagkakasunod-sunod ng mga pagbabago.
+
+Ang mga tag na **[nakumpirma]**, **[wala sa anunsiyo]** at **[pagwawasto]** ay tumutukoy sa mga obserbasyon mula sa pagsusuri ng mga inilabas na build at ng kasalukuyang build ng laro na wala sa mga anunsiyo ng developer. Kung may pagkakaiba sa anunsiyo at sa mismong build, ang build ang sinusunod at binabanggit sa tala ang pagkakaiba. Sadyang inalis ang mga key ng Steam branch. Pinanatili ang mga pangalan ng branch (`WASM`, `NAK`, `feature_wasm`) at mga build ID.
+
+## Mga kaugnay na pahina
+
+Inilalarawan sa [Mga Convention ng API](../api-conventions.md) ang kasalukuyang API matapos ang mga pagbabago. Nasa [Arkitektura ng WASM](../architecture.md) ang paliwanag sa kasalukuyang ayos ng runtime, at sa [Validator ng Script](../validator.mdx) puwedeng suriin ang code batay sa kasalukuyang saklaw ng API.

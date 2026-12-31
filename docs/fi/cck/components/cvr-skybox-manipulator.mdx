@@ -1,29 +1,29 @@
 ---
 title: "CVR Skybox Manipulator"
-description: "Määrittää kohdekameran skyboxille materiaalin, meshin, origon sekä paikallisen sijainnin, kierron ja skaalan."
+description: "Mukauttaa kohdekameran skyboxin materiaalin, meshin, origon sekä paikallisen sijainnin, kierron ja skaalan."
 source: "ABI.CCK.Components.CVRSkyboxManipulator (Assembly-CSharp.dll)"
-sourceHash: "2674d0865092"
+sourceHash: "ac58c4c37b57"
 ---
 
-CVR Skybox Manipulator piirtää yhden kameran skyboxin uudelleen komentopuskurilla. Skyboxille voi määrittää oman materiaalin tai meshin, parallaksin origon sekä paikallisen sijainnin, kierron ja skaalan. Käytä komponenttia, kun kameroiden kuvat renderöidään päällekkäin ja skybox on piirrettävä uudelleen tyhjentämättä syvyyspuskuria. Tulos näkyy jo editorissa, sillä komponentti toimii myös muokkaustilassa.
+CVR Skybox Manipulator piirtää yksittäisen kameran skyboxin uudelleen komentopuskurin avulla. Skyboxille voi määrittää oman materiaalin tai meshin, parallaksin origon sekä paikallisen sijainnin, kierron ja skaalan. Komponentti on hyödyllinen, kun kameroiden kuvat renderöidään päällekkäin ja skybox on piirrettävä uudelleen tyhjentämättä syvyyspuskuria. Komponentti toimii myös muokkaustilassa, joten lopputuloksen voi esikatsella editorissa.
 
 <Badge text="Sallittu avatareissa, propeissa ja maailmoissa" variant="success" />
 
 :::note
-Komponentti muuttaa skyboxin piirtoa vaikuttamatta skenen valaistukseen tai globaaliin valaistukseen. Käytä pelkkään materiaalin vaihtamiseen Unityn [Skybox](https://docs.unity3d.com/ScriptReference/Skybox.html)-komponenttia.
+Komponentti ei vaikuta skenen valaistukseen eikä globaaliin valaistukseen (GI). Käytä pelkkään skybox-materiaalin vaihtamiseen Unityn [Skybox](https://docs.unity3d.com/ScriptReference/Skybox.html)-komponenttia.
 :::
 
 ## Kentät [#fields]
 
 | Nimi | Tyyppi | Oletus | Kuvaus |
 |---|---|---|---|
-| `targetCamera` | `Camera` | Lisättäessä saman GameObjectin Camera | Kamera, jonka skyboxia muokataan. Jos haluat muokata pelaajan kameraa, aseta tähän [CVR World](cvr-world) -komponentin viitekamera. Pakollinen. Ilman kameraa komponentti poistaa itsensä käytöstä. |
+| `targetCamera` | `Camera` | Komponenttia lisättäessä saman GameObjectin kamera | Kamera, jonka skyboxia muokataan. Aseta tähän [CVR World](cvr-world) -komponentin viitekamera, kun tarkoitus on vaikuttaa pelaajan kameraan. Pakollinen kenttä. Ilman kameraa komponentti poistuu käytöstä. |
 | `useCustomSkyboxMaterial` | `bool` | `false` | Käyttää kentän `skyboxMaterial` materiaalia kameran nykyisen skybox-materiaalin sijaan. |
 | `skyboxMaterial` | `Material` | | Oma skybox-materiaali. |
-| `useCustomSkyboxMesh` | `bool` | `false` | Käyttää kentän `skyboxMesh` verkkoa sisäänrakennetun pallo- tai kuutioverkon sijaan. |
-| `skyboxMesh` | `Mesh` | | Oma skybox-verkko. |
-| `centerOnEye` | `float` | `1` | Arvolla `0` skybox keskittyy origoon ja arvolla `1` kameran silmän kohdalle. Väliarvot siirtävät keskipistettä näiden välillä. Arvo on vähintään `0` ja enintään `1`. |
-| `originTransform` | `Transform` | | Parallaksin origo. Jos kenttä on tyhjä, käytetään maailman origoa. |
+| `useCustomSkyboxMesh` | `bool` | `false` | Käyttää kentän `skyboxMesh` meshiä sisäänrakennetun pallo- tai kuutiomeshin sijaan. |
+| `skyboxMesh` | `Mesh` | | Oma skybox-mesh. |
+| `centerOnEye` | `float` | `1` | Arvolla `0` skyboxin keskipiste on origossa ja arvolla `1` kameran silmän kohdalla. Väliarvot siirtävät keskipistettä näiden välillä. Sallittu arvoalue on `0`:sta `1`:een. |
+| `originTransform` | `Transform` | | Parallaksin origo. Jos kenttää ei ole asetettu, käytetään maailman origoa. |
 | `alignToWorldSpace` | `bool` | `true` | Suuntaa skyboxin maailmakoordinaatiston mukaan kameran kierron sijaan. |
 | `localPosition` | `Vector3` | `(0, 0, 0)` | Sijainnin siirtymä suhteessa kameraan ja origoon. |
 | `localRotation` | `Vector3` | `(0, 0, 0)` | Euler-kierto suhteessa kameraan ja origoon. |
@@ -31,25 +31,27 @@ Komponentti muuttaa skyboxin piirtoa vaikuttamatta skenen valaistukseen tai glob
 
 ## Renderöintitavat [#render-modes]
 
-Piirrettävä mesh ja renderöintitapa määräytyvät kenttien arvojen mukaan.
+Kenttien arvot määräävät piirrettävän meshin ja renderöintitavan.
 
-| Tapa | Milloin | Piirtäminen |
+| Tapa | Ehto | Piirtäminen |
 |---|---|---|
-| Kuusisivuinen (oma verkko) | Oma verkko on käytössä ja siinä on täsmälleen kuusi aliverkkoa. | Kukin aliverkko `i` piirretään varjostimen renderöintivaiheella `i` materiaalin renderöintivaiheiden määrään asti. |
-| Oma verkko | Oma verkko on käytössä ja aliverkkoja on jokin muu määrä. | Ensimmäinen aliverkko piirretään ensimmäisellä renderöintivaiheella. |
-| Kuusisivuinen (kuutio) | Omaa verkkoa ei käytetä, materiaalin varjostimen nimessä on `6 Sided` tai `6Sided` ja varjostimessa on vähintään kuusi renderöintivaihetta. | Sisäänrakennettu kuutioverkko piirretään yksi renderöintivaihe tahkoa kohti. |
+| Kuusisivuinen (oma mesh) | Oma mesh on käytössä ja siinä on täsmälleen kuusi osaa. | Kukin meshin osa `i` piirretään varjostimen renderöintivaiheella `i` materiaalin renderöintivaiheiden määrään asti. |
+| Oma mesh | Oma mesh on käytössä ja siinä on jokin muu määrä osia. | Meshin ensimmäinen osa piirretään ensimmäisellä renderöintivaiheella. |
+| Kuusisivuinen (kuutio) | Omaa meshiä ei käytetä, materiaalin varjostimen nimessä on `6 Sided` tai `6Sided` ja siinä on vähintään kuusi renderöintivaihetta. | Sisäänrakennettu kuutiomesh, yksi renderöintivaihe tahkoa kohden. |
 | Pallo | Muissa tapauksissa. | Sisäänrakennettu skybox-pallo piirretään ensimmäisellä renderöintivaiheella. |
 
 ## Toiminta [#behaviour]
 
-Kun komponentti otetaan käyttöön ja `targetCamera`-kentässä on [CVR World](cvr-world) -komponentin viitekamera, peli käyttää sen tilalla pelaajan aktiivista kameraa.
+Jos `targetCamera` on [CVR World](cvr-world) -komponentin viitekamera, peli vaihtaa sen tilalle pelaajan aktiivisen kameran, kun komponentti otetaan käyttöön.
 
-Komentopuskuri piirtää skyboxin tapahtumassa `CameraEvent.BeforeForwardOpaque`. Komponentti pitää kohdekameran `clearFlags`-arvona `Nothing` niin kauan kuin se on käytössä ja palauttaa alkuperäisen arvon, kun se poistetaan käytöstä. Kun VR-renderöinti käyttää yhden vaiheen instansointia, skybox piirretään kerran kummallekin silmälle silmäkohtaisen siirtymän mukaan, joten skybox näyttää edelleen olevan äärettömän kaukana.
+Avatarissa tai propissa kenttä voi viitata vain kyseiseen avatariin tai propiin kuuluvaan kameraan. Peli säilyttää tällaisen kameran vain, jos se renderöi tekstuuriin. Siksi komponentilla ei voi tällöin muuttaa pelaajan oman kameran taivasta. Käytä komponenttia tällöin omaan kameraan, joka renderöi tekstuuriin. Jos kamera puuttuu, peli kirjoittaa lokiin ilmoituksen `CustomSkyboxController requires a target Camera to be set!` ja poistaa komponentin käytöstä.
 
-## Skripteissä käytettävät ominaisuudet [#scripting-properties]
+Skybox piirretään ennen kameran läpinäkymätöntä geometriaa. Komponentti asettaa kohdekameran `clearFlags`-arvoksi `Nothing` ollessaan käytössä ja palauttaa alkuperäisen arvon, kun komponentti poistetaan käytöstä. Kun VR-renderöinti käyttää yhden vaiheen instansointia, skybox piirretään kerran kummallekin silmälle silmäkohtaisen siirtymän mukaan, joten se näyttää edelleen olevan äärettömän kaukana.
 
-Kenttiä voi muuttaa skriptistä ominaisuuksilla `SkyboxMaterial`, `UseCustomSkyboxMaterial`, `SkyboxMesh`, `UseCustomSkyboxMesh`, `CenterOnEye` (arvo rajataan arvojen `0` ja `1` väliin), `OriginTransform`, `AlignToWorldSpace`, `LocalPosition`, `LocalRotation` ja `LocalScale`. Kun jokin näistä ominaisuuksista asetetaan, komponentti merkitsee komentopuskurin luotavaksi uudelleen. Materiaalin tai meshin asettaminen tyhjentää lisäksi vastaavan välimuistiarvon. Kutsu metodia `ForceUpdate()`, jos komentopuskuri on luotava uudelleen asetuksia muuttamatta. Metodi tyhjentää molemmat välimuistit, ja komponentti luo puskurin uudelleen seuraavalla renderöintikerralla.
+## Asetusten muuttaminen ajon aikana [#changing-it-at-runtime]
+
+Unity-tapahtumilla voi ottaa komponentin käyttöön tai poistaa sen käytöstä sekä asettaa edellä kuvattuja kenttiä vastaavat ominaisuudet `SkyboxMaterial`, `UseCustomSkyboxMaterial`, `SkyboxMesh`, `UseCustomSkyboxMesh`, `CenterOnEye` (rajataan arvojen `0` ja `1` väliin), `OriginTransform` ja `AlignToWorldSpace`. Ominaisuudet `LocalPosition`, `LocalRotation` ja `LocalScale` ovat tyyppiä `Vector3`, jota Unityn tapahtumien Inspector ei tarjoa. Skriptausversion Lua-skriptit voivat lukea kaikki kymmenen ominaisuutta ja asettaa ne skriptin oman sisällön manipulaattorissa. Muutos näkyy kameran seuraavalla renderöintikerralla. Luasta voi myös kutsua metodia `ForceUpdate()`, joka luo skyboxin uudelleen muuttamatta asetuksia.
 
 ## Aiheesta lisää [#related]
 
-Komponentin toteuttaa `ABI.CCK.Components.CVRSkyboxManipulator` kokoonpanossa `Assembly-CSharp.dll`. Kameroihin ja maailmaan liittyviä komponentteja ovat myös [CVR Mirror](cvr-mirror), [CVR Camera Helper](cvr-camera-helper) ja [CVR World](cvr-world).
+Katso myös [CVR Mirror](cvr-mirror), [CVR Camera Helper](cvr-camera-helper) ja [CVR World](cvr-world).

@@ -1,12 +1,12 @@
 ---
 title: "CVR Leg"
-description: "Patte animée de façon procédurale avec Final IK, qui place le pied par lancer de rayon, l’aligne sur le sol et peut soutenir un corps rigide associé."
+description: "Patte procédurale pilotée par Final IK, avec placement des pas par lancer de rayon, alignement sur le sol et force de soutien d’un corps rigide associé."
 tags: [cck, components, ik, locomotion]
 source: "ABI.CCK.Components.CVRLeg (Assembly-CSharp.dll)"
-sourceHash: "1f3e1aeccb43"
+sourceHash: "a15e101fa79a"
 ---
 
-Le composant CVR Leg anime de façon procédurale une patte de créature ou d’engin marcheur. Il s’appuie sur Final IK pour calculer la pose de la chaîne d’os et sur un lancer de rayon pour déterminer où poser le pied. La patte fait un pas lorsque le corps s’éloigne trop du point d’appui et peut soutenir un corps rigide à l’aide d’un composant [CVR Movement Driver](cvr-movement-driver).
+Le composant CVR Leg permet d’animer les pattes de créatures et d’engins marcheurs de façon procédurale. Il calcule la pose d’une chaîne d’os avec Final IK, détermine où poser le pied par lancer de rayon et effectue un pas lorsque le corps s’éloigne trop. Il peut aussi soutenir un corps rigide par l’intermédiaire d’un composant [CVR Movement Driver](cvr-movement-driver).
 
 <Badge text="Autorisé pour les avatars, les props et les mondes" variant="success" />
 
@@ -14,32 +14,32 @@ Le composant CVR Leg anime de façon procédurale une patte de créature ou d’
 
 | Nom | Type | Valeur par défaut | Description |
 |-------------------|-------------------|---------|-------------|
-| `Segments` | `List<Transform>` | vide | Chaîne IK, de la hanche au pied dans cet ordre. Elle est ajoutée à un solveur `CCDIK` dans `Awake`. |
-| `HasFoot` | `bool` | `false` | Traite le dernier segment comme un pied et l’aligne sur le sol après le calcul de l’IK. |
-| `FootThickness` | `float` | `0` | Décale la cible IK depuis le point d’impact vers le haut, le long de l’axe vertical local du pied. |
-| `layerMask` | `LayerMask` | aucun | Couches prises en compte par les lancers de rayon pour les pas et le soutien. Les colliders de déclenchement sont ignorés. |
-| `LinkedRigidBody` | `Rigidbody` | aucun | Corps dont la vitesse sert à placer le pied en avant. |
+| `Segments` | `List<Transform>` | vide | Chaîne de cinématique inverse (IK), de la hanche au pied dans cet ordre. Le jeu s’en sert pour créer un solveur `CCDIK` de Final IK au démarrage de la patte. |
+| `HasFoot` | `bool` | `false` | Considère le dernier segment comme le pied et l’aligne sur le sol après le calcul de l’IK. |
+| `FootThickness` | `float` | `0` | Surélève la cible IK par rapport au point d’impact, suivant l’axe vertical local du pied. |
+| `layerMask` | `LayerMask` | aucun | Calques pris en compte par les lancers de rayon qui servent à placer les pas et à soutenir le corps. Les colliders de déclenchement sont ignorés. |
+| `LinkedRigidBody` | `Rigidbody` | aucun | Corps dont la vitesse sert à anticiper les points d’appui des pas. |
 
 ## Paramètres des pas [#stepping-fields]
 
 | Nom | Type | Valeur par défaut | Description |
 |---------------------------|------------------|-----------------|-------------|
-| `LegForce` | `float` | `10000` | Force ascendante maximale appliquée au Rigidbody piloté lorsque le pied est au sol et que la patte ne fait pas de pas. |
-| `StepAreaOffset` | `Vector3` | `Vector3.down` | Décalage dans le repère local entre la racine de la patte et la position de repos du pied. Il donne aussi la direction du lancer de rayon. Sa longueur fixe la hauteur du corps au-dessus du sol. |
-| `StepAreaRadius` | `float` | `0.5` | Distance maximale entre le pied et sa position de repos avant le début d’un nouveau pas. |
-| `StepSpeed` | `float` | `5` | Progression du pas par seconde. Plus la valeur est élevée, plus le pas est rapide. |
-| `StepHeight` | `float` | `0.25` | Hauteur maximale d’un pas, en mètres. |
-| `YOffset` | `AnimationCurve` | voir ci-dessous | Courbe de la trajectoire du pas. Dans `Awake`, le composant la remplace par `(0,0) (0.5,1) (1,0)`. La courbe sérialisée est donc sans effet. |
-| `minDelay` | `float` | `0.2` | Délai minimal en secondes entre deux pas de cette patte. |
+| `LegForce` | `float` | `10000` | Force ascendante maximale exercée sur le Rigidbody piloté lorsque la patte est en appui au sol et qu’aucun pas n’est en cours. |
+| `StepAreaOffset` | `Vector3` | `Vector3.down` | Décalage local entre la racine de la patte et la position de repos du pied. Indique aussi la direction du lancer de rayon. Sa longueur détermine la hauteur du corps au-dessus du sol. |
+| `StepAreaRadius` | `float` | `0.5` | Distance maximale dont le pied peut s’écarter de sa position de repos avant d’entamer un nouveau pas. |
+| `StepSpeed` | `float` | `5` | Progression du pas par seconde. Une valeur plus élevée accélère le pas. |
+| `StepHeight` | `float` | `0.25` | Hauteur maximale du pied lors d’un pas, en mètres. |
+| `YOffset` | `AnimationCurve` | voir ci-dessous | Courbe de la trajectoire du pas. Le jeu la remplace systématiquement par `(0,0) (0.5,1) (1,0)` au démarrage de la patte, si bien que le réglage de cette courbe reste sans effet. |
+| `minDelay` | `float` | `0.2` | Délai minimal entre deux pas de cette patte, en secondes. |
 | `footRotationSpeed` | `float` | `10` | Vitesse à laquelle le pied s’oriente selon la normale au sol. |
-| `SpeedCompensationFactor` | `float` | `0.1` | Facteur appliqué à la vitesse de `LinkedRigidBody` pour placer le pas suivant. |
-| `BipedalMode` | `bool` | `false` | Lance aussi un pas dès que la distance entre le pied et le nouveau point au sol dépasse 25 % de `StepAreaRadius`, ce qui resserre la démarche d’un bipède. |
+| `SpeedCompensationFactor` | `float` | `0.1` | Facteur multiplicateur de la vitesse de `LinkedRigidBody` lors du calcul de la cible du prochain pas. |
+| `BipedalMode` | `bool` | `false` | Déclenche aussi un pas dès que le pied s’écarte du nouveau point au sol de plus de 25 % de `StepAreaRadius`, pour obtenir une démarche bipède plus resserrée. |
 
 ## Coordination des pattes [#coordination-fields]
 
 | Nom | Type | Description |
 |---------------|----------|-------------|
-| `OppositSide` | `CVRLeg` | Cette patte attend que la patte opposée ait terminé son pas avant d’en commencer un. |
+| `OppositSide` | `CVRLeg` | Empêche cette patte d’entamer un pas tant que la patte indiquée en effectue un. |
 | `NeighbourA` | `CVRLeg` | Même règle pour une patte voisine. |
 | `NeighbourB` | `CVRLeg` | Même règle pour une deuxième patte voisine. |
 
@@ -47,34 +47,28 @@ Le composant CVR Leg anime de façon procédurale une patte de créature ou d’
 
 | Nom | Type | Description |
 |------------------------|-------------|-------------|
-| `useTargetLocation` | `bool` | Désactive les pas automatiques et suit `inputTargetLocation`. |
+| `useTargetLocation` | `bool` | Désactive les pas automatiques pour suivre `inputTargetLocation`. |
 | `inputTargetLocation` | `Transform` | Cible IK lorsque `useTargetLocation` est activé, par exemple un Transform animé. |
-| `outputTargetLocation` | `Transform` | En mode automatique, le composant le déplace sur la cible IK actuelle à chaque pas de simulation physique. Vous pouvez y attacher des effets pour qu’ils suivent le pied. |
+| `outputTargetLocation` | `Transform` | En mode automatique, le jeu le place sur la cible IK actuelle à chaque pas de simulation physique. Les effets attachés à ce Transform peuvent ainsi suivre le pied. |
 
 ## Comportement [#behaviour]
 
-À chaque appel de `FixedUpdate`, le composant lance depuis la racine de la patte un rayon dont la direction résulte de la somme de `StepAreaOffset` et de la vitesse pondérée. La portée du rayon peut atteindre quatre fois la longueur du décalage. Si la distance entre la cible actuelle du pied et sa position attendue dépasse `StepAreaRadius`, la patte entame un pas vers le point d’impact, à condition qu’aucun pas ne soit déjà en cours sur cette patte ou sur une patte liée et que le délai `minDelay` se soit écoulé depuis le dernier pas.
+À chaque pas de simulation physique, le composant lance un rayon depuis la racine de la patte dans la direction obtenue en ajoutant la vitesse pondérée à `StepAreaOffset`. Sa portée peut atteindre quatre fois la longueur du décalage. Lorsque la cible actuelle du pied s’écarte de sa position prévue de plus de `StepAreaRadius`, la patte entame un pas vers le point d’impact. Pour cela, aucun pas ne doit être en cours sur cette patte ni sur une patte liée, et le délai `minDelay` doit s’être écoulé depuis le dernier pas.
 
-Pendant le pas, le composant interpole linéairement la position de la cible entre l’ancien et le nouveau point d’appui, en y ajoutant le produit de `YOffset` par `StepHeight` pour donner sa courbure à la trajectoire. Si `HasFoot` est activé, le composant oriente le pied vers une normale au sol lissée, après le calcul de la cinématique inverse.
+Pendant le pas, la position de la cible est interpolée linéairement entre l’ancien et le nouveau point d’appui, avec un décalage correspondant au produit de `YOffset` par `StepHeight` pour former l’arc de la trajectoire. Lorsque `HasFoot` est activé, le pied s’oriente selon une normale au sol lissée après le calcul de l’IK.
 
-Le composant [CVR Movement Driver](cvr-movement-driver) appelle `ApplyForce` sur chacune de ses pattes. Lorsqu’une patte a le pied au sol et qu’aucun pas n’est en cours, elle exerce sur le corps une force ascendante qui peut atteindre `LegForce`. Un régulateur PID module cette force pour que la distance au point d’impact corresponde à la longueur de `StepAreaOffset`.
+Sur un prop doté d’un composant [CVR Movement Driver](cvr-movement-driver), chacune des pattes pilotées qui est en appui au sol et dont le pas est terminé exerce une force ascendante pouvant atteindre `LegForce`. Cette force tend à maintenir le corps à une hauteur égale à la longueur de `StepAreaOffset`.
 
-Le composant [CVR Parameter Stream](cvr-parameter-stream) peut lire `LegIsOnGround` sur une patte qui se trouve plus haut dans sa branche de la hiérarchie.
+Un composant [CVR Parameter Stream](cvr-parameter-stream) peut transmettre l’état d’appui au sol d’une patte située sur le même GameObject ou sur un parent, pour permettre à un Animator de réagir aux pas. Chaque client anime sa propre copie de la patte, de sorte que les pas peuvent être légèrement décalés d’un joueur à l’autre.
 
-## Méthodes [#methods]
+## Appels depuis Unity Events [#unity-event-calls]
 
 | Membre | Description |
-|----------------------------|-------------|
-| `isStepping` | Vrai pendant un pas. |
-| `IsFootOnGround()` | Vrai une fois le pas terminé et le pied posé. |
-| `SetUseTargetLocation(bool)` | Active ou désactive `useTargetLocation`, par exemple depuis un UnityEvent. |
-| `ApplyForce(Rigidbody)` | Applique la force de soutien. Appelée par le pilote de déplacement. |
-| `UpdateIK(Vector3)` | Gère les pas. Appelée à chaque `FixedUpdate`. |
+|------------------------------|-------------|
+| `SetUseTargetLocation(bool)` | Active ou désactive `useTargetLocation`, par exemple depuis une bascule d’interface ou une action Method Call d’un composant [CVR Interactable](cvr-interactable). |
+
+Les Unity Events permettent également d’activer ou de désactiver la patte. Pour visualiser les cibles des pas pendant les tests, activez les gizmos expérimentaux dans les paramètres du jeu et cochez le type Leg.
 
 ## Composants associés [#related]
 
-Consultez également les pages [CVR Movement Driver](cvr-movement-driver), [CVR Parameter Stream](cvr-parameter-stream), [CVR IK Angle Limit](cvr-ik-angle-limit) et [CVR IK Hinge Limit](cvr-ik-hinge-limit).
-
-## Source [#source]
-
-Le type `ABI.CCK.Components.CVRLeg` se trouve dans `Assembly-CSharp.dll`.
+Consultez les pages [CVR Movement Driver](cvr-movement-driver), [CVR Parameter Stream](cvr-parameter-stream), [CVR IK Angle Limit](cvr-ik-angle-limit) et [CVR IK Hinge Limit](cvr-ik-hinge-limit).

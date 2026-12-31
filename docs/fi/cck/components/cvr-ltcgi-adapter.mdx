@@ -1,70 +1,84 @@
 ---
 title: "CVR LTCGI Adapter"
-description: "Lisää ChilloutVR-maailmaan lineaarisesti muunnettuihin kosineihin perustuvan globaalin valaistuksen (LTCGI), jota voi ohjata ajon aikana."
+description: "Lisää ChilloutVR-maailmaan lineaarisesti muunnettuihin kosineihin perustuvan globaalin valaistuksen (LTCGI) ja tarjoaa sen ajonaikaiseen ohjaukseen tarvittavat toiminnot."
 tags: [cck, components, rendering, lighting, worlds]
 source: "ABI.CCK.Components.CVRLTCGIAdapter (Assembly-CSharp.dll)"
-sourceHash: "8c671df73324"
+sourceHash: "12438cdcd79e"
 ---
 
-CVR LTCGI Adapter -sovittimella näytöt ja videosoittimet voivat valaista ChilloutVR-maailmaa [LTCGI](https://ltcgi.dev/)-aluevaloina. Kun CCK kokoaa maailman, se kopioi LTCGI Controller -ohjaimen tiedot sovittimeen, jotta peli voi luoda niiden pohjalta ajonaikaisen LTCGI-komponentin.
+Lisää maailmaan LTCGI Adapter, kun näyttöjen ja videosoittimien on tarkoitus toimia [LTCGI](https://ltcgi.dev/)-aluevaloina. Maailman koonnin yhteydessä CCK kopioi LTCGI Controller -ohjaimen tiedot sovittimeen. Kun maailma latautuu, peli muodostaa valaistuksen uudelleen tallennetuista tiedoista.
 
 <Badge text="Sallittu maailmoissa" variant="success" />
 
+Peli poistaa sovittimen propista tai avatarista sisältöä ladatessaan. Avatarien ja propien varjostimet voivat silti vastaanottaa LTCGI-valoa maailmasta, jossa valaistus on käytössä (katso [LTCGI avatareissa](#ltcgi-on-avatars)).
+
 :::caution[Yhteensopiva LTCGI-paketti]
-CCK-editori ohjaa alkuperäisestä LTCGI-paketista eriytettyyn versioon (`https://github.com/kafeijao/ltcgi/`), jota myös Inspectorin asennuspainikkeet käyttävät. Yhteensopivat julkaisut ovat [GitHubin julkaisusivulla](https://github.com/kafeijao/ltcgi/releases/latest).
+CCK-editori ohjaa alkuperäisestä LTCGI-paketista eriytettyyn versioon (`https://github.com/kafeijao/ltcgi/`). Myös Inspectorin asennuspainikkeet käyttävät sitä. Julkaisut löytyvät osoitteesta [github.com/kafeijao/ltcgi/releases/latest](https://github.com/kafeijao/ltcgi/releases/latest).
 :::
 
 ## Käyttöönotto [#setup]
 
-Inspector näyttää, mitä kussakin vaiheessa tarvitaan.
+Inspector opastaa jokaisessa vaiheessa.
 
-1. Lisää **ChilloutVR/CVR LTCGI Adapter** mihin tahansa GameObjectiin. Jos LTCGI puuttuu projektista, Inspector ilmoittaa **Missing LTCGI** -osiossa, ettei pakettia löytynyt.
-2. Asenna paketti `at.pimaker.ltcgi` napsauttamalla **Import LTCGI via UPM**, jos pakettia ei ole vielä asennettu. Jos asennus epäonnistuu esimerkiksi siksi, että Git puuttuu, napsauta **Download Unity 2021 LTCGI UnityPackage** ja tuo paketti käsin. **Open LTCGI Repo** avaa eriytetyn version lähdekoodivaraston.
-3. Kun LTCGI on asennettu, Inspector ilmoittaa, että skenestä puuttuu LTCGI Controller -ohjain.
-4. Napsauta **Create LTCGI Controller**, jolloin Inspector lisää ohjaimen prefabista `Packages/at.pimaker.ltcgi/LTCGI Controller.prefab` samaan GameObjectiin kuin sovitin.
-5. Määritä LTCGI Controller -ohjaimen asetukset tavalliseen tapaan. Aseta esimerkiksi videosoittimen tekstuuri ohjaimen syötteeksi.
+1. Lisää ChilloutVR/CVR LTCGI Adapter mihin tahansa GameObjectiin. Jos projektissa ei vielä ole LTCGI:tä, Inspector näyttää Missing LTCGI -osiossa virheilmoituksen siitä, ettei pakettia löytynyt.
+2. Asenna paketti napsauttamalla Import LTCGI via UPM (paketin nimi on `at.pimaker.ltcgi`), ellei sitä ole jo asennettu. Jos asennus epäonnistuu esimerkiksi Gitin puuttumisen takia, käytä Download Unity 2021 LTCGI UnityPackage -painiketta ja tuo paketti käsin. Open LTCGI Repo avaa eriytetyn version lähdekoodivaraston.
+3. Asennuksen jälkeen Inspector varoittaa, ettei skenessä ole LTCGI Controller -ohjainta.
+4. Lisää ohjain samaan GameObjectiin napsauttamalla Create LTCGI Controller (prefabista `Packages/at.pimaker.ltcgi/LTCGI Controller.prefab`).
+5. Määritä LTCGI Controller -ohjaimen asetukset normaaliin tapaan. Aseta esimerkiksi videosoittimen tekstuuri sen syötteeksi.
 
-Käytä skenessä vain yhtä sovitinta. Kun skeneen lisätään toinen sovitin, valintaikkunasta voi poistaa uuden sovittimen ja korostaa aiemman editorissa. Myös CCK:n koontivaihe varoittaa, jos skenessä on useita sovittimia.
+Käytä skenessä vain yhtä sovitinta. Jos skeneen lisätään toinen sovitin, valintaikkuna tarjoaa mahdollisuuden poistaa uuden ja korostaa aiemman editorissa. Myös koonnin yhteydessä tulee varoitus, jos sovittimia löytyy useita.
 
 ## Koontivaihe [#build-step]
 
-CCK:n versiosta 4.0.3-Preview.2-WASM alkaen `CVR.CCKEditor.ContentBuilder.Processors.LTCGIAdapterProcessor`-koontikäsittelijä täyttää sovittimen tiedot, kun CCK kokoaa maailman, ellei kyse ole Play Mode -testikoonnista. CCK:n versiossa 4.0.2 Preview.3-Wasm.44 sama vaihe oli jo sovittimen editorikoodissa, mutta koontiprosessi ei kutsunut sitä. Päivitä CCK ja kokoa maailma uudelleen, jos LTCGI ei käynnisty maailmassa, joka on lähetetty kyseisellä versiolla.
+Sovittimen tiedot täytetään jokaisen maailman koonnin ja lähetyksen yhteydessä Play Mode -testikoontia lukuun ottamatta. CCK:n versio 4.0.2 Preview.3-Wasm.44 ei tehnyt tätä lainkaan. Jos LTCGI ei käynnisty kyseisellä versiolla lähetetyssä maailmassa, päivitä CCK ja lähetä maailma uudelleen.
 
-Koontikäsittelijä toimii vain, kun esikääntäjän määrittely `LTCGI_INCLUDED` on asetettu ja skenessä on LTCGI Controller -ohjain. Käsittelijä päivittää LTCGI-materiaalit ja luo myös LOD-tekstuuritaulukot, jos ohjaimen `PrecomputeOnBuild`-asetus on käytössä. Ohjaimen kanssa samassa GameObjectissa on oltava `LTCGI_UdonAdapter`-komponentti. Jos se puuttuu, käsittelijä kirjaa lokiin varoituksen siitä, ettei LTCGI toimi, ja keskeyttää tämän koontivaiheen. Jos edellytykset täyttyvät, käsittelijä käyttää skenen ensimmäistä CVR LTCGI Adapter -sovitinta tai lisää sovittimen `LTCGI_UdonAdapter`-komponentin rinnalle, jos skenessä ei vielä ole sovitinta. Käsittelijä asettaa kentän `version` arvoksi `V1`, kopioi tiedot kenttään `serializedDataV1` ja tallentaa paketin version.
+Koontivaihe edellyttää, että LTCGI on asennettu (esikääntäjän määrittely `LTCGI_INCLUDED` on asetettu) ja skenessä on LTCGI Controller. CCK päivittää LTCGI-materiaalit ja luo LOD-tekstuuritaulukot, jos ohjaimen Precompute On Build on käytössä. Ohjain tarvitsee myös `LTCGI_UdonAdapter`-komponentin. Jos se puuttuu, CCK kirjaa seuraavan varoituksen lokiin ja jättää sovittimen tyhjäksi.
+
+```text
+Found a LTCGI_Controller component, but not a LTCGI_UdonAdapter. LTCGI won't work...
+```
+
+Muutoin CCK käyttää skenen ensimmäistä CVR LTCGI Adapter -sovitinta (tai lisää sen `LTCGI_UdonAdapter`-komponentin rinnalle, jos sovitinta ei vielä ole), tallentaa siihen ohjaimen tiedot ja kirjaa LTCGI-paketin version. Jos sovittimia on useita, CCK kirjaa lokiin `There are Multiple CVRLTCGIAdapter Components (2) in the scene. This can cause unintended issues.` (todellisella lukumäärällä).
 
 ## Kentät [#fields]
 
-Älä muokkaa kenttiä käsin, sillä koontivaihe täyttää ne automaattisesti.
+CCK täyttää kentät koonnin yhteydessä, joten niitä ei tarvitse muokata käsin.
 
 | Nimi | Tyyppi | Kuvaus |
-|------|--------|--------|
-| `version` | `Versions` | Tietorakenteen versio. Arvo on `Invalid` (0), kunnes koontivaihe asettaa sen arvoksi `V1` (1). |
-| `ltgciVersion` | `string` | Asennetun `at.pimaker.ltcgi`-paketin versio, joka tallennetaan koonnin yhteydessä. |
-| `serializedDataV1` | `DataV1` | Kopio LTCGI-ohjaimen ajonaikaisista syötteistä. |
+|---|---|---|
+| `version` | `Versions` | Tietorakenteen versio. Arvo on `Invalid` (0), kunnes koonti asettaa arvoksi `V1` (1). |
+| `ltgciVersion` | `string` | Asennetun `at.pimaker.ltcgi`-paketin versio koontihetkellä. |
+| `serializedDataV1` | `DataV1` | Kopio LTCGI:n pelissä tarvitsemista tiedoista. Mukana ovat mukaan valitut renderöijät valokarttoineen ja maskeineen, näytöt Transform-komponentteineen, LUT- ja LOD-tekstuurit, näyttöjen kärkipistetiedot ja sumennuksen syöte. |
 
-`DataV1` kokoaa yhteen kaikki LTCGI:n ajon aikana tarvitsemat tiedot. Valaistuksesta siihen tallennetaan LTCGI:tä varten valitut renderöijät, oletusvalokartat ja renderöijäkohtaiset valokartat ST-vektoreineen, avatarien ja renderöijien maskit sekä valokarttakerroin. Näytöistä tallennetaan niiden GameObjectit ja Transform-komponentit sekä kaikkien näyttöjen, maskattujen näyttöjen, avatareille maskattujen näyttöjen ja dynaamisten näyttöjen lukumäärät. Mukana ovat myös kaksi LUT-tekstuuria, LOD-tekstuurit ja neljä staattista LOD-tekstuuritaulukkoa, neljä näyttöjen kärkipistetaulukkoa, lisätiedot, staattiset uniform-arvot sisältävä tekstuuri sekä sumennuksen `CustomRenderTexture`-syöte.
+## Toiminta pelissä [#in-game]
 
-## Toiminta pelissä [#runtime]
+Maailman latautuessa peli alustaa LTCGI:n tallennetuista tiedoista. Jos sovitinta ei ole täytetty koonnin yhteydessä, peli poistaa sen ja kirjaa lokiin seuraavan rivin.
 
-Maailmaa ladatessaan peli tarkistaa kentän `version` arvon. Versiolla `V1` peli lisää sovittimen kanssa samaan GameObjectiin ajonaikaisen LTCGI-komponentin, jolle se antaa kenttään `serializedDataV1` tallennetut tiedot. Muilla arvoilla peli kirjaa lokiin varoituksen ja poistaa sovittimen.
+```text
+Found an invalid version of CVRLTCGIAdapter on <GameObject name>, version: Invalid. Deleting it...
+```
 
-Sovittimessa on kaksi julkista metodia, joita voi kutsua UnityEventin kautta esimerkiksi käyttöliittymäpainikkeesta tai [CVR Interactable](cvr-interactable) -komponentista. LTCGI toimii myös ilman näitä kutsuja.
+Pelin lokista selviää myös käynnistyksen tulos. Rivi `LTCGI adapter started for 3 (1 dynamic) screens ...` kertoo löydetyt näytöt ja renderöijät. Jos näyttöjä ei ole lainkaan, peli kirjaa `LTCGI Adapter: No screens found!` ja valaistus pysyy pois käytöstä. Jos dynaamisia (liikkuvia) näyttöjä tai renderöijiä ei ole, peli kirjaa `LTCGI adapter going to sleep` ja lopettaa päivitykset. Tämä on normaalia, ja staattiset näytöt valaisevat edelleen skeneä. Dynaamiset näytöt seuraavat Transform-komponenttejaan joka ruudulla.
+
+Kun maailma poistetaan muistista tai sovitin tuhotaan, peli kytkee LTCGI:n pois käytöstä ja tyhjentää sen globaalit tekstuurit.
+
+Sovittimessa on kaksi julkista metodia, joita voi kutsua Unity-tapahtumista esimerkiksi käyttöliittymäpainikkeella tai [CVR Interactable](cvr-interactable) -komponentin Method Call -toiminnolla. Molemmat ovat valinnaisia, ja LTCGI toimii ilman niitäkin.
 
 | Metodi | Kuvaus |
-|--------|--------|
-| `SetGlobalState(bool state)` | Ottaa LTCGI:n käyttöön tai poistaa sen käytöstä koko maailmassa. Parhaan suorituskyvyn saat, kun vaihdat samalla materiaaleihin, joissa LTCGI on pois käytöstä. |
-| `SetVideoTexture(Texture texture)` | Vaihtaa syötteenä käytettävän reaaliaikaisen videotekstuurin. Kutsu metodia vain lähteen vaihtuessa, sillä vaihto kuormittaa renderöintiä. |
+|---|---|
+| `SetGlobalState(bool state)` | Kytkee LTCGI:n päälle tai pois käytöstä globaalisti. Parhaan suorituskyvyn saamiseksi vaihda samalla materiaaleihin, joissa LTCGI on pois käytöstä. |
+| `SetVideoTexture(Texture texture)` | Vaihtaa reaaliaikaisen videotekstuurin syötteen. Vaihto kuormittaa renderöintiä melko paljon, joten kutsu metodia vain lähteen vaihtuessa. |
 
-Kun paketti on asennettu, sovitin välittää kummankin metodin kutsut editorissa skenen LTCGI Controller -ohjaimelle, joten metodeja voi kokeilla Play Mode -tilassa.
+Kuten muutkin Unity-tapahtumien kutsut, nämä suoritetaan vain siinä peliasiakkaassa, jossa tapahtuma laukeaa. Jos muutoksen pitää näkyä kaikille, käytä toimintoa, jonka jokainen pelaaja laukaisee, tai verkon kautta synkronoitua CVR Interactable -komponenttia. Kun LTCGI on asennettu, editori välittää molemmat metodit skenen LTCGI Controller -ohjaimelle, joten niitä voi kokeilla Play Mode -tilassa.
 
 ## LTCGI avatareissa [#ltcgi-on-avatars]
 
-LTCGI:tä tukevissa varjostimissa, kuten Poiyomissa, asetus tulee näkyviin vasta, kun projektiin asennetaan LTCGI-paketti. Lisää avatariin vaihtovalinta, jolla pelaajat voivat kytkeä LTCGI:n pois käytöstä, sillä se kuormittaa renderöintiä tuntuvasti.
+Joissakin varjostimissa, esimerkiksi Poiyomissa, on LTCGI-tuki, mutta asetus tulee näkyviin vasta LTCGI-paketin asennuksen jälkeen. Koska LTCGI kuormittaa renderöintiä tuntuvasti, lisää avatariin vaihtovalinta, jolla pelaajat voivat poistaa sen käytöstä.
 
 ## LTCGI-paketin poistaminen [#removing-the-ltcgi-package]
 
-1. Avaa **Window > Package Manager**, valitse LTCGI-paketti ja napsauta **Remove**.
-2. Avaa **Edit > Project Settings > Player**, jos paketin poistamisen jälkeen ilmenee käännösvirheitä. Etsi **Scripting Define Symbols** ja poista `LTCGI_INCLUDED`.
+1. Avaa Window > Package Manager, valitse LTCGI-paketti ja napsauta Remove.
+2. Jos poistamisen jälkeen ilmenee käännösvirheitä, avaa Edit > Project Settings > Player, etsi Scripting Define Symbols ja poista `LTCGI_INCLUDED`.
 
 ## Vianmääritys [#troubleshooting]
 
@@ -74,20 +88,16 @@ LTCGI:tä tukevissa varjostimissa, kuten Poiyomissa, asetus tulee näkyviin vast
 LTCGI_Controller.cs(151,58): error CS0117: 'SceneManager' does not contain a definition for 'loadedSceneCount'
 ```
 
-Virheilmoitus kertoo, että asennettu LTCGI-paketti ei vastaa CCK:n odottamaa versiota. Poista paketti Package Managerissa ja asenna eriytetystä versiosta yhteensopiva julkaisu.
+Asennettu LTCGI-versio ei vastaa CCK:n odottamaa versiota. Poista paketti Package Managerissa ja asenna yhteensopiva julkaisu eriytetystä versiosta.
 
 ### Miksi sovittimen käännös pysähtyy virheeseen CS0246? [#broken-or-incomplete-installation]
 
 ```text
-CVRLTCGIAdapter.cs(103,27): error CS0246: The type or namespace name 'LTCGI_UdonAdapter' could not be found
+error CS0246: The type or namespace name 'LTCGI_UdonAdapter' could not be found
 ```
 
-Virhe ilmenee, kun esikääntäjän määrittely `LTCGI_INCLUDED` on asetettu, vaikka LTCGI-paketti puuttuu. Asenna LTCGI tai poista se kokonaan edellä kuvatulla tavalla.
+Jos virhe viittaa CCK:n LTCGI-sovittimeen, esikääntäjän määrittely `LTCGI_INCLUDED` on asetettu, mutta paketti puuttuu. Asenna LTCGI tai poista se kokonaan edellä kuvatulla tavalla.
 
 ## Aiheeseen liittyvät komponentit [#related]
 
-Renderöintiin liittyvät myös [CVR Mirror](cvr-mirror), [CVR Global Shader Updater](cvr-global-shader-updater) ja [CVR Video Player](cvr-video-player).
-
-## Lähde [#source]
-
-Sovittimen luokat `ABI.CCK.Components.CVRLTCGIAdapter` ja `ABI_RC.Systems.LTCGI.CVRLTCGIAdapterRuntime` ovat kokoonpanossa `Assembly-CSharp.dll`. Nimiavaruuden `ABI.CCK.Components` editorikoodi ja koontikäsittelijä `CVR.CCKEditor.ContentBuilder.Processors.LTCGIAdapterProcessor` ovat kokoonpanossa `Assembly-CSharp-Editor.dll`.
+Katso myös [CVR Mirror](cvr-mirror), [CVR Global Shader Updater](cvr-global-shader-updater) ja [CVR Video Player](cvr-video-player).

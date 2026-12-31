@@ -1,19 +1,19 @@
 ---
 title: "Player Material Parser"
-description: "Componente obsoleto que escribía en un material las posiciones de los jugadores, ahora disponibles en arreglos globales de shader."
+description: "Componente obsoleto que escribía las posiciones de los jugadores en un material. Ahora el juego las publica en arreglos globales de shader."
 tags: [cck, components, rendering, deprecated]
 source: "ABI.CCK.Components.PlayerMaterialParser (Assembly-CSharp.dll)"
-sourceHash: "9a4d637b5d05"
+sourceHash: "58b49890cce2"
 ---
 
-El Player Material Parser es un componente obsoleto que ya no tiene efecto en el juego. Aunque la clase del CCK aún conserva el material de destino y los nombres de las propiedades, la clase `PlayerMaterialParser` del juego es una implementación vacía. Ahora los shaders reciben las posiciones de los jugadores mediante propiedades globales de shader.
+El Player Material Parser es un componente obsoleto sin efecto en el juego. Ahora todos los shaders reciben las posiciones de los jugadores mediante arreglos globales de shader, por lo que basta con leer esos arreglos para obtenerlas.
 
 <Badge text="Permitido en avatares, props y mundos" variant="success" /> <Badge text="Obsoleto" variant="caution" />
 
-## Campos (CCK) [#fields-cck]
+## Campos (CCK)
 
 | Campo | Tipo | Valor predeterminado |
-|-------|------|----------------------|
+|---|---|---|
 | `targetMaterial` | `Material` | |
 | `playerRootPositions` | `string` | `_PlayerRootPositions` |
 | `playerHipPositions` | `string` | `_PlayerHipPositions` |
@@ -24,13 +24,13 @@ El Player Material Parser es un componente obsoleto que ya no tiene efecto en el
 | `playerLeftFootPositions` | `string` | `_PlayerLeftFootPositions` |
 | `playerRightFootPositions` | `string` | `_PlayerRightFootPositions` |
 
-## Comportamiento [#behaviour]
+## Comportamiento
 
-El CCK declara obsoleta la clase con `[CVRComponent(ComponentStatus.Deprecated)]` y la oculta del menú mediante `[AddComponentMenu("/")]`. En el juego, la clase carece por completo de campos y de lógica, y solo se mantiene en la lista de componentes permitidos para que se pueda seguir cargando el contenido antiguo.
+El CCK marca el componente como obsoleto y lo oculta del menú Add Component. El juego solo lo mantiene en la lista de componentes permitidos para que se pueda seguir cargando el contenido antiguo. Nunca escribe en `targetMaterial`, independientemente de los valores asignados a los campos.
 
-## Arreglos globales de shader [#replacement]
+## Arreglos globales de shader
 
-En sustitución del componente, el juego establece arreglos globales de `Vector4` de 255 entradas cada uno, que cualquier shader puede leer.
+El juego establece en cada fotograma los siguientes arreglos globales de `Vector4` de 255 entradas, que puede leer cualquier shader de un avatar, prop o mundo. Se declaran en el shader sin añadirlos a las propiedades del material.
 
 ```hlsl
 float4 _CVR_PlayerRootPositions[255];
@@ -43,10 +43,37 @@ float4 _CVR_PlayerLeftFootPositions[255];
 float4 _CVR_PlayerRightFootPositions[255];
 ```
 
-Al adaptar un shader antiguo, hay que tener en cuenta el prefijo `_CVR_`, que no formaba parte de los nombres predeterminados de las propiedades anteriores.
+Al adaptar un shader antiguo, hay que tener en cuenta el prefijo `_CVR_`, que no aparecía en los nombres predeterminados de las propiedades anteriores.
 
-La entrada `0` corresponde al jugador local y contiene las posiciones reales de sus huesos. Las entradas de pecho, manos y pies de los jugadores remotos tienen XYZ en cero, aunque las manos conservan el valor del gesto en `w`. Si el avatar remoto está visible, la posición de la cabeza se obtiene al desplazar la posición de la raíz hacia arriba sobre su propio eje según la altura de los ojos recibida por la red. La posición de la cadera procede de la pose recibida por la red. Si el juego ha desactivado el avatar remoto, este solo conserva la entrada de la raíz y las de cabeza y cadera quedan en cero. Por lo tanto, un shader que consulte las extremidades remotas obtiene el origen. Antes de 2026.4.0, las entradas remotas se obtenían de los huesos renderizados.
+Las posiciones están en el espacio del mundo. Los componentes `w` contienen datos adicionales.
 
-## Código fuente [#source]
+| Arreglo | `w` |
+|---|---|
+| `_CVR_PlayerRootPositions` | Altura del avatar del jugador. |
+| `_CVR_PlayerLeftHandPositions`, `_CVR_PlayerRightHandPositions` | Gesto de la mano correspondiente, con el mismo valor que los parámetros `GestureLeft` y `GestureRight` del Animator (véase [Gestos de las manos](/avatars/hand-gestures)). |
+| Los demás | `0`. |
 
-Los tipos `ABI.CCK.Components.PlayerMaterialParser` y `ABI_RC.Systems.PlayerParser.BetterPlayerShaderPositionsProvider` se encuentran en `Assembly-CSharp.dll`.
+La entrada `0` siempre corresponde al jugador local. Las siguientes entradas corresponden a los demás jugadores de la instancia hasta completar la capacidad del arreglo. Las entradas posteriores al último jugador tienen todos sus valores en cero, de modo que un bucle puede detenerse en la primera entrada de raíz con todos sus valores en cero. El orden sigue la lista de jugadores del juego y cambia a medida que entran o salen jugadores, por lo que un índice no sirve para seguir a un mismo jugador a lo largo del tiempo.
+
+La entrada del jugador local usa las posiciones reales de los huesos de su avatar cuando es de tipo Humanoid. En un avatar de tipo Generic solo se rellena la posición de la raíz, aunque las entradas de las manos conservan el gesto en `w`. Los jugadores remotos no proporcionan las posiciones reales de los huesos. Sus entradas de pecho, manos y pies tienen XYZ en cero (las manos conservan el gesto en `w`). Si se muestra un avatar remoto, la posición de la cabeza se obtiene desplazando la posición de la raíz hacia arriba sobre su propio eje según la altura de los ojos recibida por la red. La posición de la cadera procede de la pose recibida por la red en lugar del hueso de la cadera renderizado. Si el juego ha desactivado un avatar remoto, este solo conserva la entrada de la raíz y las de cabeza y cadera quedan en cero, por lo que un shader que lea las posiciones de las extremidades remotas obtiene el origen. Antes de 2026.4.0, las entradas remotas procedían de los huesos renderizados.
+
+Esta función auxiliar devuelve la distancia desde un punto hasta la raíz del jugador más cercano.
+
+```hlsl
+float4 _CVR_PlayerRootPositions[255];
+
+float NearestPlayerDistance(float3 worldPos)
+{
+    float nearest = 1e6;
+    for (int i = 0; i < 255; i++)
+    {
+        float4 root = _CVR_PlayerRootPositions[i];
+        if (all(root == 0))
+            break;          // no more players
+        nearest = min(nearest, distance(worldPos, root.xyz));
+    }
+    return nearest;
+}
+```
+
+Los jugadores que ocultan los shaders personalizados de avatares o props mediante su filtro de contenido reciben un shader de sustitución, por lo que no ven los efectos creados de esta forma en esos avatares o props.

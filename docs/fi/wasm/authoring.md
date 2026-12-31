@@ -1,20 +1,16 @@
 ---
 title: WASM-skriptin kirjoittaminen
-description: "CVR:n WASM-skriptin kirjoittaminen alusta asti, C#-tiedoston luomisesta ja WasmBehaviour-aliluokasta tapahtumien kytkentään ja skriptin rekisteröintiin projektikuvaajassa."
+description: ChilloutVRin WASM-skriptin kirjoittaminen, skriptiluokkien säännöt, skriptien välinen yhteistoiminta, skriptien lisääminen ajon aikana, käännösaikaiset määrittelyt sekä C#:n ja Unityn ominaisuudet, jotka eivät ole käytettävissä.
 tags: [wasm, authoring]
 source: "WasmScripting.WasmBehaviour (Assembly-CSharp.dll)"
-sourceHash: "8276eecc362d"
+sourceHash: "1f767d644438"
 ---
 
-WASM-skripti on C#-luokka, joka perii `WasmBehaviour`-luokan. Luo skripti CCK Wasm -paketin sisältävässä Unity-projektissa valitsemalla `Assets > Create > CVR Wasm Behavior (C#)` ja lisää `CCKWasmProjectDescriptor` avatarin, propin tai maailman juuriobjektiin. Liitä sitten skripti komponentiksi johonkin lapsiobjektiin tai lisää se projektikuvaajan `includedScripts`-luetteloon. Kun metodin nimi vastaa `UnityEvents`- tai `GameEvents`-luettelotyypin arvoa, CCK tunnistaa metodin automaattisesti ja peli kutsuu sitä ajon aikana.
+WASM-skripti on C#-luokka, joka perii luokan `WasmBehaviour` ja liitetään komponentiksi maailman, propin tai avatarin objektiin. Skripti kirjoitetaan pitkälti samoin kuin Unityn `MonoBehaviour`, mutta käännös hiekkalaatikossa toimivaksi moduuliksi asettaa omat vaatimuksensa. Tällä sivulla käsitellään näitä vaatimuksia ja skriptien yhteistoimintaa.
 
-## Koontivaatimukset [#prerequisites]
+## Käyttäytymiskomponentin luominen
 
-WASM-skriptien koonti edellyttää CVR CCK:n kanssa yhteensopivaa Unity-versiota ja projektiin tuotua `CVR.CCK.Wasm`-pakettia. Ensimmäinen koonti vaatii internetyhteyden, sillä CCK lataa .NET 10:n SDK:n esiversion, WASI SDK 25:n ja CCK:n WASM-moduulin 0.0.86 paikallisten sovellustietojen alikansioon `ChilloutVR/CVRBuildTools/`. Windowsissa paikallisten sovellustietojen kansion polku on ympäristömuuttujassa `%LOCALAPPDATA%`.
-
-## Käyttäytymiskomponentin luominen [#create-a-behaviour]
-
-Valitse Unityssa Assets > Create > CVR Wasm Behavior (C#), niin editori luo C#-tiedoston seuraavan mallin pohjalta.
+Valitse Project-ikkunassa Create > CVR Wasm Behavior (C#). Unity luo tämän mallin mukaisen tiedoston `NewWasmBehavior.cs`, jossa luokan nimi vastaa tiedoston nimeä.
 
 ```csharp
 using UnityEngine;
@@ -22,135 +18,184 @@ using WasmScripting;
 
 public partial class NewWasmBehavior : WasmBehaviour
 {
-    void Start()  { }
-    void Update() { }
+    // Start is called before the first frame update
+    void Start()
+    {
+        
+    }
+
+    // Update is called once per frame
+    void Update()
+    {
+        
+    }
 }
 ```
 
-Luokan on perittävä `WasmBehaviour` joko suoraan tai toisen luokan kautta. GameObjectiin voi lisätä komponentiksi vain konkreettisen luokan instanssin, ja `WasmBuildProcessor` ohittaa projektikuvaajan luettelossa olevat abstraktit tyypit.
+Lisää skripti komponentiksi mihin tahansa sisällön objektiin ja käynnistä koonti. CCK löytää kaikki sisällön skriptikomponentit automaattisesti, myös epäaktiivisista objekteista, joten muita asetuksia ei tarvita. CCK Wasm Project Descriptor on valinnainen ja sisältää vain koontiasetuksia (katso [Koontiprosessi](build-pipeline.md#project-descriptor)).
 
-Säilytä avainsana `partial`, sillä sekä `WasmBehaviour`-aliluokan että jokaisen oman `[WasmSerialized]`-attribuutilla merkityn luokan on oltava osittainen. CCK generoi koonnissa luokan toisen osan, joka kytkee luokan serialisointiin. `WasmBehaviour`-aliluokka kääntyy myös ilman avainsanaa `partial`, joten virhe jää helposti huomaamatta, vaikka serialisointi ei toimi oikein.
+## Skriptiluokkien säännöt
 
-Tiedostokohtainen nimiavaruus ja yksi ylätason tyyppi tiedostoa kohti toimivat sellaisinaan. CCK kääntää vain keräämänsä lähdetiedostot, joten Unityn `asmdef`-kokoonpano ei siirry mukaan kokonaisuutena.
+| Sääntö | Seuraus, jos sääntö ei täyty |
+| --- | --- |
+| Peri `WasmBehaviour` suoraan tai oman kantaluokan kautta. | Luokan `MonoBehaviour` perivä luokka ei käänny moduuliin (virhe `CS7036`) eikä toimi pelissä. |
+| Määritä luokka osittaiseksi avainsanalla `partial`. | Koonti lisää luokan toisen osan ja epäonnistuu virheeseen `CS0260`. |
+| Käytä julkista parametritonta konstruktoria tai jätä konstruktori määrittämättä. | Parametrillinen konstruktori aiheuttaa virheen `CS7036` koonnin luomassa tiedostossa. Parametriton konstruktori, jonka näkyvyys on `private` tai `protected`, aiheuttaa virheen `WASM0001`. Tee alustukset metodissa `Awake` tai `Start`. |
+| Sijoita kuhunkin tiedostoon yksi skriptiluokka, jonka nimi vastaa tiedoston nimeä. | Unity edellyttää komponenttiensa nimien vastaavuutta. Ylimääräinen skriptiluokka samassa tiedostossa voi myös johtaa siihen, että peli luo väärän skriptin, sillä koonti numeroi skriptiluokat niiden nimen perusteella. |
+| Anna jokaiselle skriptiluokalle yksilöllinen nimi myös eri nimiavaruuksissa. | Koonti erottaa skriptiluokat toisistaan pelkän nimen perusteella. Kaksi samannimistä luokkaa aiheuttaa koontivirheen eri nimiavaruuksissakin. Varoitus `CS8785` kertoo, että luodun tiedoston nimen on oltava yksilöllinen. Sitä seuraa `error CS0103: The name 'WasmInitializationHelper' does not exist in the current context`. |
+| Määritä yhteisen kantaluokan tapahtumametodit näkyvyydeltään `protected`. | Kantaluokan `private`-tapahtumametodi aiheuttaa koontivirheen `CS0122`. |
+| Älä määritä julkisia kenttiä vain luettaviksi avainsanalla `readonly`. | Koonti epäonnistuu virheeseen `CS0192` (katso [Serialisointi](serialization.md#which-fields-are-included)). |
 
-## Tapahtumien kytkentä [#hook-events]
+Abstraktit kantaluokat ovat sallittuja, kunhan objekteihin liitettävät luokat ovat konkreettisia. Myös tiedostokohtainen nimiavaruus on tuettu.
 
-Anna julkiselle tai yksityiselle metodille sama nimi kuin jommankumman luettelotyypin arvolle. Koontikäsittelijä tunnistaa tapahtuman nimen perusteella, jolloin peli kutsuu metodia automaattisesti.
+## Skriptien yhteistoiminta
 
-### Yleisimmät Unity-tapahtumat [#unity-events-subset]
+Kaikki saman sisällön skriptit toimivat samassa moduulissa, joten ne toimivat keskenään kuten Unityn skriptit. Kun kentän tyyppinä on toinen skriptiluokka, kenttä näkyy Inspectorissa ja sen arvona on pelissä kyseinen skriptiobjekti. `GetComponent<T>()`, `GetComponentInChildren<T>()`, `GetComponentInParent<T>()` ja niiden useita komponentteja palauttavat versiot löytävät oman sisällön skriptit luokan perusteella. `static`-kentät ovat yhteisiä kaikille sisällön skripteille. Toisen skriptin metodin kutsu on tavallinen C#-kutsu, josta ei aiheudu lisäkustannuksia.
 
-Alla ovat tavallisimmat Unityn tapahtumametodit. Kaikki tapahtumat on lueteltu sivulla [Tapahtumat](./events.md).
-
-```csharp
-void Awake()            { }
-void Start()            { }
-void Update()           { }
-void LateUpdate()       { }
-void FixedUpdate()      { }
-void OnEnable()         { }
-void OnDisable()        { }
-void OnDestroy()        { }
-void OnTriggerEnter(Collider other) { }
-void OnCollisionEnter(Collision hit) { }
-```
-
-### Pelin tapahtumat [#game-events]
+Seuraavat kaksi skriptiä toimivat maailmoissa ja propeissa.
 
 ```csharp
-void OnPlayerJoined(Player p) { }
-void OnPlayerLeft(Player p)   { }
-void OnPropSpawned(Prop p)    { }
-void OnInstanceOwnerChange(Player newOwner) { }
-void OnWorldPermissionsChanged() { }
-```
-
-Koska `OnInstanceOwnerChange` laukeaa vain omistajan vaihtuessa eikä `Networking.GetInstanceOwner()` palauta pelin nykyisessä buildissa todellista pelaajaa, skripti ei voi selvittää kummallakaan, kuka on instanssin omistaja. Jos jaetun tilan ohjausvastuu kuuluu yhdelle pelaajalle, käytä [verkkoliikenteen ohjeessa](networking.md#authority-patterns) kuvattua mallia, jossa pelaaja valitaan pienimmän verkkotunnisteen perusteella.
-
-### Estetyt Unityn tapahtumat [#disallowed-unity-events]
-
-`WasmBehaviour` sisältää tyngät tapahtumille `OnServerInitialized`, `OnConnectedToServer`, `OnGUI`, `OnApplicationQuit`, `OnApplicationFocus(bool)` ja `OnApplicationPause(bool)`, joten peli ei kutsu näitä metodeja, vaikka ne olisi määritelty skriptissä. Tyngät sijaitsevat `#if !CVR_SCRIPTING_ENVIRONMENT` -lohkossa luokassa `WasmScripting.WasmBehaviour`.
-
-## Tilan serialisointi [#serialize-state]
-
-Julkiset kentät serialisoidaan oletusarvoisesti, ja oletusta voi muuttaa yksittäiselle kentälle `WasmScripting`-nimiavaruuden attribuuteilla.
-
-```csharp
+using UnityEngine;
 using WasmScripting;
 
-public partial class Score : WasmBehaviour
+public partial class Scoreboard : WasmBehaviour
 {
-    public int points;                 // serialized
+    public int score;
 
-    [NonWasmSerialized]
-    public float uiJiggleTimer;        // NOT serialized (transient UI state)
-
-    [WasmSerialized]
-    private int hiddenCombo;           // private, BUT serialized
-
-    [WasmSerialized]
-    private CustomBag savedBag;        // custom class must also carry [WasmSerialized]
+    public void AddPoints(int points)
+    {
+        score += points;
+        Debug.Log("[Scoreboard] score is now " + score);
+    }
 }
 ```
 
-`int`, `bool`, `string`, `float` ja muut C#:n primitiivityypit sekä `UnityEngine.Object`-viitteet, taulukot, `IList<T>` ja `IDictionary<K,V>` serialisoidaan oletusarvoisesti ilman attribuuttia (lähde `WasmScripting.allow`). Tarkemmat säännöt on koottu sivulle [Serialisointi](serialization.md).
+```csharp
+using UnityEngine;
+using WasmScripting;
 
-## Skriptin liittäminen sisältöön [#attach-to-a-content-root]
+public partial class Target : WasmBehaviour
+{
+    public Scoreboard scoreboard;   // drag the object with the Scoreboard here
+    public int points = 10;
 
-Avatarin, propin tai maailman juurena toimiva GameObject tarvitsee `CCKWasmProjectDescriptor`-komponentin. Lisää komponentti Inspector-ikkunassa valitsemalla `Add Component > ChilloutVR Editor > CCK Wasm Project Descriptor`. Alla ovat projektikuvaajan kentät, jotka määritellään luokassa `WasmScripting.CCKWasmProjectDescriptor`.
+    void Start()
+    {
+        if (scoreboard == null)
+            scoreboard = GetComponentInParent<Scoreboard>();
+    }
 
-| Kenttä | Käyttötarkoitus |
+    [ExternallyVisible]
+    public void Hit()
+    {
+        if (scoreboard != null)
+            scoreboard.AddPoints(points);
+    }
+}
+```
+
+Attribuutin `[ExternallyVisible]` ansiosta käyttöliittymän painike tai CVR Interactable voi kutsua metodia `Hit` (katso [Skriptien kutsuminen Unity-tapahtumista](unity-events-rewiring.md)). Muiden sisältöjen skriptit eivät ole käytettävissä. Prop ei esimerkiksi voi löytää eikä kutsua maailmaskriptiä. Lähetä viesti [verkkorajapinnan](networking.md) kautta, jotta se tavoittaa saman sisällön kopiot muissa peliasiakkaissa.
+
+## Skriptien lisääminen ajon aikana
+
+Kutsu `AddComponent<T>()` omalla skriptiluokalla kääntyy ja toimii editorin CCK-testitilassa, mutta nykyisessä peliversiossa se aiheuttaa poikkeuksen maailmaskripteissä ja propien skripteissä. Lisää skripti Unityssa objektiin valmiiksi ja poista komponentin valintaruudun valinta. Aseta kentät koodista ja ota komponentti käyttöön asettamalla `enabled = true`. `OnEnable` suoritetaan heti ja `Start` ennen seuraavaa `Update`-kutsua. Seuraavat kaksi skriptiä toimivat maailmoissa ja propeissa.
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SpinnerSwitch : WasmBehaviour
+{
+    public Spinner spinner;   // a Spinner in this prop or world, unticked in the inspector
+
+    [ExternallyVisible]
+    public void StartSpinning()
+    {
+        if (spinner == null) return;
+
+        spinner.degreesPerSecond = 180f;
+        spinner.enabled = true;   // OnEnable runs now, Start before its next Update
+    }
+}
+```
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class Spinner : WasmBehaviour
+{
+    public float degreesPerSecond = 45f;
+
+    void Update()
+    {
+        transform.Rotate(0f, degreesPerSecond * Time.deltaTime, 0f);
+    }
+}
+```
+
+Unity-komponentteja, kuten `Light`, voi lisätä vain maailmoissa (katso [Vain maailmaskripteille sallitut kutsut](architecture.md#what-only-world-scripts-can-call)). Avatarin skripti ei voi lisätä mitään komponentteja nykyisessä peliversiossa.
+
+## Käännösaikaiset määrittelyt
+
+Koonti määrittää tasan yhden sisältötyyppiä kuvaavan symbolin. Näin muille sisältötyypeille tarkoitettu koodi voidaan jättää käännöksen ulkopuolelle.
+
+| Määrittely | Milloin käytössä |
 | --- | --- |
-| `enableDebugging` | Käyttää `Debug`-koontiasetusta, joka on hitaampi ja sisältää virheenkorjaussymbolit. Asetusta vaihdetaan myös automaattisesti Play Mode -tilassa. |
-| `enableReflection` | Jättää asetuksen `<IlcDisableReflection>true</IlcDisableReflection>` pois generoidusta csproj-tiedostosta. Ottaa käyttöön ajonaikaisen reflektion, mikä kasvattaa `.wasm`-tiedostoa huomattavasti. |
-| `includedScripts[]` | C#-skriptit, jotka käännetään moduuliin, vaikka hierarkiassa ei olisi niitä käyttävää komponenttia. Kussakin merkinnässä on `isActive` ja `MonoScript`-viite. |
-| `projectDefines[]` | Omat esikääntäjän määrittelyt (`isActive` ja `define`). Nimet muunnetaan automaattisesti kelvollisiksi tunnisteiksi. |
-| `externalProjectPath` | Oman `.csproj`-tiedostosi polku. Jos annat polun, koontiprosessi ajaa komennon `dotnet publish` suoraan kyseiselle tiedostolle, ohittaa csproj-tiedoston generoinnin ja käyttää komennon tulosta moduulina. |
+| `CVR_SCRIPTING_CONTEXT_WORLD` | Maailman koonnissa |
+| `CVR_SCRIPTING_CONTEXT_PROP` | Propin koonnissa |
+| `CVR_SCRIPTING_CONTEXT_AVATAR` | Avatarin koonnissa |
+| `CVR_SCRIPTING_ENVIRONMENT` | Aina WASM-koonnissa, ei koskaan Unityn omassa käännöksessä |
 
-Skriptin voi sisällyttää koontiin kahdella tavalla. Lisää tavallisesti `WasmBehaviour`-aliluokka komponentiksi mihin tahansa juuren alla olevaan GameObjectiin, sillä koontikäsittelijä käy hierarkian läpi. Lisää aputyyppejä tai dynaamisesti kutsuttavia takaisinkutsuja varten sen sijaan `MonoScript`-viite `includedScripts`-luetteloon, jos skriptiä ei lisätä komponentiksi.
+Sijoita vain maailmoissa toimivat kutsut ehdon `#if CVR_SCRIPTING_CONTEXT_WORLD` sisään, sillä ne kääntyisivät propeissa ja avatareissakin, mutta niillä ei olisi vaikutusta. Käytä ehtoa `#if !CVR_SCRIPTING_ENVIRONMENT` pelkästään Unitylle tarkoitetulle koodille, kuten editorin apufunktioille ja attribuuteille, joita moduuli ei sisällä. Omat määrittelyt lisätään projektikuvaajan Project Defines -kenttään.
 
-## Käännösaikaiset määrittelyt [#compile-defines]
+Seuraava esimerkki on tarkoitettu maailmaan tai propiin. Avatarissa `lamp.enabled = true` aiheuttaa nykyisessä peliversiossa poikkeuksen (katso [Avatarin skriptit](permissions.md#avatar-scripts)).
 
-CCK lisää generoituun csproj-tiedostoon sisältötyypin mukaan tasan yhden tunnisteista `CVR_SCRIPTING_CONTEXT_AVATAR`, `CVR_SCRIPTING_CONTEXT_PROP` ja `CVR_SCRIPTING_CONTEXT_WORLD` sekä kaikki `projectDefines`-luettelon omat määrittelyt.
+```csharp
+using UnityEngine;
+using WasmScripting;
 
-Kontekstitunnisteen merkitys kasvoi versiossa CCK 4.0.2 Preview.3, josta alkaen maailmojen moduulit linkitetään maailman linkittäjällä ja propien sekä avatarien moduulit propin linkittäjällä. Propin linkittäjästä puuttuvat objektien luonnin, globaalien renderöinti- ja fysiikka-asetusten, `Input`-rajapinnan ja GPU-laskennan sidonnat sekä rajapinnat `World`, `WorldSettings`, `WorldPermissions` ja `FileStorage`. Näihin kohdistuvat kutsut kääntyvät propin ja avatarin skripteissä, mutta niillä ei ole vaikutusta ajon aikana. Rajaa siksi vain maailmoille tarkoitettu koodi ehdolla `#if CVR_SCRIPTING_CONTEXT_WORLD`. Linkittäjien ero kuvataan [käyttöoikeusohjeen linkittäjiä käsittelevässä osiossa](permissions.md#layer-1-the-linker).
+public partial class Lamp : WasmBehaviour
+{
+    public Light lamp;
 
-Skriptien ajoympäristössä on määritelty myös `CVR_SCRIPTING_ENVIRONMENT`, jota `WasmScripting.WasmBehaviour` käyttää tiedoston alussa. Tunnisteella voi erottaa Unity-editorin työkalut WASM-muotoon käännettävästä koodista. Rajaa esimerkiksi vain editorissa käytettävät tyypit ehdolla `#if !CVR_SCRIPTING_ENVIRONMENT`.
+    void Start()
+    {
+#if CVR_SCRIPTING_CONTEXT_WORLD
+        RenderSettings.fog = true;   // world only, so it is left out of prop and avatar builds
+#endif
+        lamp.enabled = true;
+    }
 
-## Skriptin metodikutsut [#invoke-and-call]
+#if !CVR_SCRIPTING_ENVIRONMENT
+    // Compiled by Unity for the inspector, never compiled into the module.
+    [ContextMenu("Find Lamp")]
+    void FindLamp()
+    {
+        lamp = GetComponentInChildren<Light>();
+    }
+#endif
+}
+```
 
-Skriptin sisällä käytetään tavallisia C#-metodikutsuja. Kun käyttäytymiskomponenttia kutsutaan Unityn `UnityEvent`-järjestelmästä, esimerkiksi tapahtumasta `Button.onClick`, koontikäsittelijä kirjoittaa pysyvät kutsut automaattisesti uudelleen niin, että ne kulkevat metodin `TriggerScriptEvent(...)` kautta. Menettely kuvataan sivulla [Unity-tapahtumien uudelleenkytkentä](unity-events-rewiring.md).
+## Ominaisuuksien rajoitukset
 
-## Nykyiset rajoitukset [#current-limitations]
-
-Kuten edellä kuvattiin, jokaisen `WasmBehaviour`-aliluokan ja jokaisen oman `[WasmSerialized]`-attribuutilla merkityn luokan on oltava `partial`, jotta serialisointigeneraattori voi tuottaa luokalle toisen osan.
-
-CCK jättää pääskenen ulkopuolisten prefabien skriptit WASM-moduulin ulkopuolelle. Lisää tarvittavat objektit pääskeneen, pidä ne poissa käytöstä, kunnes niitä tarvitaan, ja instansoi ne sieltä. Myös skenen ulkopuolisten prefabien hierarkian läpikäynti aiheuttaa käyttöoikeusvirheitä, koska prefabin sisältö saa käyttöalueen `CVRScriptScopeContext.None`, jonka kaikki käyttöoikeustarkistukset hylkäävät.
-
-Avatarien skriptit eivät läpäise peliasiakkaan nykyisessä buildissa käyttöoikeustarkistuksia. Koska avatarin juuriobjekti saa omistajakontekstin `None`, jokainen `CheckAccess`-metodia kutsuva sidonta aiheuttaa poikkeuksen avatarin skriptissä. Syy on kuvattu [Käyttöoikeudet-sivun skriptikontekstia käsittelevässä osiossa](permissions.md#layer-2-the-script-context).
-
-Koska `ScriptableObject`-kenttiä ei tueta, säilytä jaettu tieto `WasmBehaviour`-komponentin serialisoiduissa kentissä.
-
-`[DefaultExecutionOrder]` ei vaikuta siihen, milloin skriptit suoritetaan suhteessa Unityn tai CVR:n omiin järjestelmiin. Älä myöskään tukeudu saman virtuaalikoneen käyttäytymiskomponenttien keskinäiseen suoritusjärjestykseen. Jos koodi on suoritettava vasta kaiken muun jälkeen, käytä `PostUpdate`-, `PostLateUpdate`- tai `PostFixedUpdate`-tapahtumaa. Niiden ajoitus kuvataan [tapahtumien suoritusjärjestyksen ohjeessa](events.md#execution-order).
-
-Koska `Animator` ei voi animoida `WasmBehaviour`-komponentin kenttiä, muuta tilaa kutsumalla metodeja skriptistä.
-
-`StartCoroutine` ja asynkroniset toiminnot suoritetaan WASM:n ainoassa säikeessä, eivätkä ne luovuta suoritusta takaisin Unitylle odotusten välissä. Käytä säännöllisesti toistuviin tehtäviin metodia `Update` tai `FixedUpdate`.
-
-## Koontia edeltävät tarkistukset [#before-you-build]
-
-Tarkista, että juuriobjektissa on `CCKWasmProjectDescriptor` ja että jokaisella `MonoScript`-viitteellä osoitettu tyyppi perii luokan `WasmBehaviour` ja on merkitty avainsanalla `partial`. Varmista, ettei skripti käytä puuttuvia rajapintoja, kuten `Application`, `System.IO` ja `System.Net`, ja ettei propin tai avatarin skripti käytä vain maailmoille tarkoitettuja rajapintoja. Luettelo on sivulla [Puuttuvat rajapinnat](api/not-exposed.md). Tarkista myös, ettei skripti ole riippuvainen edellä kuvatuista estetyistä Unity-tapahtumista.
-
-Säilytä peliin siirrettävä tila kentissä, jotka serialisoidaan oletussääntöjen perusteella tai jotka on merkitty `[WasmSerialized]`-attribuutilla. Jokaisen ajon aikana instansoitavan GameObjectin on oltava valmiiksi pääskenessä, jossa se voi olla poissa käytöstä. Varmista myös, ettei `WasmBehaviour`-komponentissa ole `ScriptableObject`-kenttiä.
-
-## Lähde [#source]
-
-| Lähde | Sisältö |
+| Ei käytettävissä | Korvaava toimintatapa |
 | --- | --- |
-| `WasmScripting.WasmBehaviour` | WASM-skriptien perimä `MonoBehaviour`-kantaluokka. Sisältää myös tyhjät tyngät tapahtumille `OnGUI`, `OnApplicationQuit`, `OnApplicationFocus`, `OnApplicationPause`, `OnServerInitialized` ja `OnConnectedToServer`. |
-| Nimiavaruus `WasmScripting` (Assembly-CSharp.dll) | `ExternallyVisibleAttribute`, `SerializationAttributes` (`WasmSerialized`, `NonWasmSerialized`) ja `WasmRuntimeInitializeOnLoadMethod`. |
-| `WasmScripting.CCKWasmProjectDescriptor` | Projektikuvaajan kentät (`enableDebugging`, `enableReflection`, `includedScripts`, `projectDefines`, `externalProjectPath`). |
-| `Assets/CVR.CCK.Wasm/CCK/Editor/Templates/WasmBehaviorTemplate.cs.template` | Valinnan `Assets > Create > CVR Wasm Behavior (C#)` käyttämä malli. |
+| `StartCoroutine`, `Invoke`, `InvokeRepeating` | Kutsut eivät käänny. Laske kulunutta aikaa metodissa `Update`. |
+| Säikeet ja odottava `async`-koodi | Moduulissa ei ole säikeitä, eikä odottavan metodin suoritus jatku (katso [Skriptien suoritus](architecture.md#one-thread-one-call-at-a-time)). |
+| `System.IO`, `System.Net`, `UnityEngine.Application` ja muut hiekkalaatikon ulkopuoliset rajapinnat | [Rajapinnan ulkopuoliset toiminnot](api/not-exposed.md) luettelee korvaavat toiminnot, kuten maailmoissa käytettävän [tiedostotallennuksen](file-storage.md). |
+| Reflektio (`Type.GetType`, `GetMethod`, `Activator.CreateInstance`) | Käytä `switch`-lausetta tai delegaatteja tai valitse Enable Reflection (katso [Koontiprosessi](build-pipeline.md#reflection)). |
+| `OnMouseDown` ja muut hiiritapahtumat, `OnGUI` | Käytä käyttöliittymän painiketta, CVR Interactable -komponenttia tai `CVRInput`-rajapintaa (katso [Tapahtumat](events.md#mouse-events)). |
+| `Debug.DrawLine` ja `Debug.DrawRay` | Kutsut kääntyvät, mutta eivät piirrä mitään. |
+| Omien ScriptableObject-resurssien tiedot | Säilytä yhteiset tiedot skriptin kentissä. |
+| Skenen ulkopuolisten prefab-resurssien skriptit | Sijoita objekti skeneen tai propiin, tarvittaessa epäaktiivisena, ja kopioi se metodilla `Instantiate` (vain maailmoissa). |
+| Skriptin kenttien animointi `Animator`-komponentilla | Ohjaa arvoja koodista tai lue Animator-parametreja. |
 
-## Aiheesta lisää [#related]
+## Koontia edeltävät tarkistukset
 
-Kaikki tapahtumat ja niiden allekirjoitukset löytyvät sivulta [Tapahtumat](events.md). Syyt kutsun aiheuttamaan `WasmAccessDeniedException`-poikkeukseen kuvataan sivulla [Käyttöoikeudet](permissions.md). Sivulla [Koontiprosessi](build-pipeline.md) käydään läpi vaiheet, jotka CCK suorittaa, kun koonti käynnistetään sen painikkeella.
+Tarkista, että jokainen objektiin liitetty skriptiluokka perii luokan `WasmBehaviour` ja on määritetty avainsanalla `partial`, että yhteisten skriptien vain maailmoissa toimivat kutsut ovat ehdon `#if CVR_SCRIPTING_CONTEXT_WORLD` sisällä ja että jokaisella painikkeen kutsumalla metodilla on attribuutti `[ExternallyVisible]`. [Skriptien tarkistin](validator.mdx) tarkistaa, täyttääkö skripti nämä säännöt, jo ennen Unityn koontia.
+
+## Aiheesta lisää
+
+[Tapahtumat](events.md) luettelee kaikki tapahtumat allekirjoituksineen. [Serialisointi](serialization.md) kertoo, mitkä kentät siirtyvät peliin, [Skriptin käyttöoikeudet](permissions.md) kuvaa, miksi kutsu saatetaan estää, ja [Koontiprosessi](build-pipeline.md) selittää, mitä koontia käynnistettäessä tapahtuu.

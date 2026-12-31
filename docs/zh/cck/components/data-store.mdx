@@ -1,32 +1,34 @@
 ---
 title: "CVR Data Store"
-description: "在 Inspector 中配置键值数据及其类型，游戏会将数据加载到运行时字典，供代码读写。"
+description: "在 Inspector 中配置一组带名称和类型的值。当前游戏版本尚不支持通过脚本或 Unity Event 读取这些值。"
 tags: [cck, components, data, scripting]
 source: "ABI.CCK.Components.CVRDataStore (Assembly-CSharp.dll)"
-sourceHash: "7f9fe35120ff"
+sourceHash: "537e46dfaf7b"
 ---
 
-在 Inspector 中可为 `CVRDataStore` 配置一组有名称和类型的值，支持数字、字符串、向量、颜色、对象引用及这些类型的数组。游戏运行时会将列表转换为组件上的字典，以供代码读写。字典中的数据既不持久保存，也不会同步。
+`CVRDataStore` 是一个可在 Inspector 中填写的值列表，每个值均有名称和类型，支持数字、字符串、向量、颜色、对象引用，以及上述任意类型的数组。游戏会在加载内容时读取列表。这些数据不会持久保存，也不会同步，每份内容副本都以 Inspector 中设定的值作为初始值。
 
 <Badge text="已列入白名单（avatar、道具、世界）" variant="success" />
 
+## 数据读取方式 [#what-can-read-it]
+
+当前游戏版本中，内容运行时还无法通过任何方式读取或修改这些值。Unity Event 只能启用或禁用组件（`enabled`），WASM 脚本也没有此组件的绑定。在脚本版游戏中，Lua 可以获取组件，例如通过 [CVR Spawnable](cvr-spawnable) 的 `DataStore` 属性访问位于同一 GameObject 上的 CVR Data Store。如果没有数据存储组件，该属性仍会返回一个对象而非 `nil`，因此无法通过检查 `nil` 来判断组件是否存在。但 Lua 对象仅提供 `enabled`、`gameObject` 和 `GetComponent` 等标准组件成员，未开放数据存储组件的任何方法。目前可以提前填好数据，但不应制作依赖读取这些数据的功能。
+
 ## Inspector [#inspector]
 
-Inspector 会显示可调整顺序的 Data Store Items 列表，其中每个条目都包含以下字段。
+Inspector 中的 Data Store Items 是一个可调整顺序的列表，每个条目均包含以下字段。
 
 | 字段 | 说明 |
-| --- | --- |
-| `key` | 值的名称，新条目默认命名为 `NewKey`。 |
-| `type` | 值的类型，可从下表所列的类型中选择。 |
-| `isArray` | 对应 Array 开关，关闭时存储单个值，启用后存储所选类型的数组。 |
-| value | 要存储的值或数组元素。存储 Unity 对象时，可通过对象选择器选取 GameObject 或其上的任一组件。 |
-
-可编辑的列表仅存在于编辑器中。校验组件时，编辑器会将各条目打包成组件的序列化数据并写入 `serializedBytes`，对象引用则单独存入 `serializedUnityObjects`。
+|---|---|
+| `key` | 值的名称，新条目默认为 `NewKey`。若有两个条目使用同一个键，加载内容时以后面的条目为准。 |
+| `type` | 下表所列的支持类型之一。 |
+| `isArray` | 对应 Array 开关。关闭时存储单个值，开启时存储该类型的数组。 |
+| value | 要存储的值或数组元素。对于 Unity 对象，可通过对象选择器选取 GameObject 或其上的任一组件。 |
 
 ### 支持的类型 [#supported-types]
 
 | 类型 | 单个值 | 数组 |
-| --- | --- | --- |
+|---|---|---|
 | `UnityObject` | `Object` | `Object[]` |
 | `String` | `string` | `string[]` |
 | `Int` | `int` | `int[]` |
@@ -45,41 +47,6 @@ Inspector 会显示可调整顺序的 Data Store Items 列表，其中每个条�
 | `Color` | `Color` | `Color[]` |
 | `LayerMask` | `LayerMask` | `LayerMask[]` |
 
-## 运行时 API [#runtime-api]
-
-组件反序列化时，游戏会将打包的数据还原为字典，并保留各值的类型。以下公开方法可用于查询和修改字典。
-
-| 方法 | 说明 |
-| --- | --- |
-| `bool SetValue<T>(string key, T value)` | 键不存在时新增条目，已有值的类型与 `T` 完全一致时更新该值，类型不匹配则返回 `false`。 |
-| `bool SetValueForce<T>(string key, T value)` | 为指定键写入数据，类型与原值不同时一并替换原有类型。 |
-| `bool TryGetValue<T>(string key, out T value)` | 仅当键存在且类型匹配时，才读出对应的值。 |
-| `bool HasKey(string key)` | 判断指定键是否存在。 |
-| `bool HasKey<T>(string key)` | 判断指定键是否存在且对应的值是否为 `T` 类型。 |
-| `bool RemoveKey(string key)` | 删除指定键。 |
-| `void Clear()` | 删除字典中的全部键。 |
-| `string[] GetAllKeys()` | 列出字典中现有的全部键。 |
-| `Type GetValueType(string key)` | 返回指定键对应的值类型，若该键不存在，则返回 `null`。 |
-
-类型必须严格匹配，Unity 对象是例外。已存入的对象可以匹配任意 `UnityEngine.Object` 类型，因此可按所需的具体类型读出对象。
-
-```csharp
-if (store.TryGetValue("spawnHeight", out float height))
-    target.position += Vector3.up * height;
-
-store.SetValue("score", 10);      // creates an int key
-store.SetValue("score", 10f);     // false: stored type is int
-store.SetValueForce("score", 10f); // replaces it with a float
-```
-
-## 运行行为 [#behaviour]
-
-每个组件实例分别保存各自的数据，改动不会通过网络同步，并会随内容卸载而丢失。
-
-内容描述组件可直接访问同一 GameObject 上的数据存储。[CVR Avatar](cvr-avatar)、[CVR Spawnable](cvr-spawnable) 和 [CVR World](cvr-world)（`CVRAvatar`、`CVRSpawnable` 和 `CVRWorld`）均提供 `DataStore` 属性，用于返回同一 GameObject 上的 `CVRDataStore`。若该对象上没有数据存储组件，属性值为 `null`。
-
-游戏还为 `TryGetValue`、`SetValue`、`SetValueForce`、`GetValueType`、`HasKey`、`RemoveKey`、`GetAllKeys` 和 `Clear` 提供面向 Lua 的重载，可在 Lua 值与存储类型之间转换，其中数组会作为 Lua 表返回。当前游戏版本中，`CVRDataStore` 的 Lua 包装类型只公开标准组件成员，使用这些重载前应先核对 Lua 绑定。
-
 ## 相关内容 [#related]
 
-如果只需让可交互对象和参数流读写同一个浮点值，可使用 [CVR Variable Buffer](cvr-variable-buffer)。`ABI.CCK.Components.CVRDataStore` 和 `ABI_RC.Core.Base.UGCDescriptor` 定义于 `Assembly-CSharp.dll`，`CVRDataStoreEditor` 定义于 `Assembly-CSharp-Editor.dll`。
+如果只需存储一个可由可交互对象和参数流读写的浮点值，参见 [CVR Variable Buffer](cvr-variable-buffer)。

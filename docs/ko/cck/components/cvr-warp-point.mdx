@@ -1,12 +1,12 @@
 ---
 title: "CVR Warp Point"
-description: "이전 씬과의 호환을 위해 CCK에 남겨 둔 레거시 워프 지점 마커로, Add Component 메뉴에 표시되지 않으며 게임에서도 불러오지 않습니다."
+description: "이전 씬과의 호환을 위해 CCK에 남아 있는 레거시 워프 지점 마커로, Add Component 메뉴에 표시되지 않으며 게임에서도 로드하지 않습니다."
 tags: [cck, components, world, legacy]
 source: "CVRWarpPoint (Assembly-CSharp.dll)"
-sourceHash: "84cae5c57609"
+sourceHash: "70fb8500d736"
 ---
 
-CVR Warp Point는 월드에서 텔레포트할 목적지에 이름을 붙이는 데 쓰던 레거시 마커입니다. 이전 씬을 역직렬화할 수 있도록 CCK에 클래스가 남아 있지만, Add Component 메뉴에는 나타나지 않으며 게임에도 이 마커에 대응하는 런타임 클래스가 없습니다. 이전 프리팹에 이 컴포넌트가 붙어 있다면 삭제해도 됩니다.
+CVR Warp Point는 월드의 텔레포트 목적지에 이름을 붙이는 데 쓰던 레거시 마커입니다. 이전 씬을 역직렬화할 수 있도록 CCK에 클래스가 남아 있지만, Add Component 메뉴에서는 숨겨져 있으며 게임 런타임에는 해당 컴포넌트가 없습니다. 이전 프리팹에 붙어 있다면 삭제해도 됩니다.
 
 <Badge text="허용 목록에 없음" variant="caution" />
 
@@ -14,17 +14,13 @@ CVR Warp Point는 월드에서 텔레포트할 목적지에 이름을 붙이는 
 
 | 이름 | 타입 | 설명 |
 |---|---|---|
-| `warpPointName` | `string` | 화면에 표시할 워프 지점의 이름입니다. |
-| `warpPointDescription` | `string` | 워프 지점 이름 옆에 표시할 설명입니다. |
+| `warpPointName` | `string` | 워프 지점의 표시 이름입니다. |
+| `warpPointDescription` | `string` | 이름과 함께 표시되는 설명입니다. |
 
-Inspector에는 UI와 상호작용하면 이 오브젝트의 위치로 텔레포트한다는 안내가 표시됩니다. 화면 문구는 “Will teleport you to the position of this object on ui interaction.”입니다.
+Inspector 상단에 "Will teleport you to the position of this object on ui interaction."이라는 문구가 표시됩니다.
 
-## 동작 [#behaviour]
+## 지원 상태 [#status]
 
-클래스에 `[AddComponentMenu("")]`가 지정되어 있어 현재 CCK에서는 Add Component 메뉴에서 이 컴포넌트를 추가할 수 없습니다. `CVRWorld`에 남아 있는 숨겨진 `warpPoints` 배열(`CVRWarpPoint[]`)은 직렬화에만 쓰입니다.
+현재 CCK 버전에서는 메뉴로 추가할 수 없습니다. [CVR World](cvr-world)에도 이전 씬을 로드할 수 있도록 숨겨진 워프 지점 목록이 남아 있지만 사용되지는 않습니다.
 
-게임 파일에 `CVRWarpPoint`가 없고 콘텐츠 필터에도 해당 규칙이 없으므로 게임에서는 아무 효과가 없습니다. 텔레포트 목적지를 지정할 때는 [CVR World](cvr-world)의 소환 지점이나 [CVR Portal Marker](cvr-portal-marker)를 사용합니다.
-
-## 소스 [#source]
-
-컴포넌트 타입은 `Assembly-CSharp.dll`의 `CVRWarpPoint`입니다.
+현재 게임 빌드에는 해당 컴포넌트와 허용 목록 규칙이 없으므로 워프 지점은 게임에서 아무 동작도 하지 않습니다. 대신 [CVR World](cvr-world)의 소환 지점, [CVR Portal Marker](cvr-portal-marker) 또는 [CVR Interactable](cvr-interactable)의 Teleport Player 액션을 사용합니다.

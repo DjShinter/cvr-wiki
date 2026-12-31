@@ -1,39 +1,41 @@
 ---
 title: "CVR Lua Client Behaviour"
-description: "Liittää avatariin, propiin tai maailmaan peliasiakkaassa suoritettavan Lua-skriptin, joka voi käsitellä Unityn elinkaari- ja syötetapahtumia sekä CVR:n rajapinnan tapahtumia."
+description: "Liittää propiin, avatariin tai maailmaan peliasiakkaassa suoritettavan Lua-skriptin, joka vastaanottaa Unityn elinkaari- ja syötetapahtumia sekä CVR:n rajapinnan tapahtumia."
 tags: [cck, components, lua, scripting]
 source: "ABI.CCK.Components.CVRLuaClientBehaviour (Assembly-CSharp.dll)"
-sourceHash: "d3df66cb1742"
+sourceHash: "3de190148e1b"
 ---
 
-CVR Lua Client Behaviour suorittaa siihen liitetyn Lua-skriptiresurssin avatarin, propin tai maailman osana peliasiakkaassa. Kun Unityn tai ChilloutVR:n tapahtuma laukeaa, peli kutsuu sitä vastaavaa funktiota, jos skripti määrittelee sen. Tällaisia funktioita ovat esimerkiksi `Start`, `Update` ja `OnPlayerJoined`.
+CVR Lua Client Behaviour suorittaa avatarin, propin tai maailman Lua-skriptiresurssin peliasiakkaassa. Peli kutsuu niitä Unityn ja ChilloutVR:n tapahtumafunktioita, jotka skripti määrittelee, esimerkiksi `Start`, `Update` tai `OnPlayerJoined`.
 
-<Badge text="Sallittu avatareissa, propeissa ja maailmoissa" variant="success" />
+<Badge text="Sallittu avatareissa, propeissa ja maailmoissa (vain skriptausversiossa)" variant="success" />
 
-Komponentin nimi valikossa on **ChilloutVR/CVR Lua ClientBehaviour**. Komponentti perii `CVRBaseLuaBehaviour`-luokan ja toteuttaa `IStateMachineCallbackReceiver`-rajapinnan, joten peli välittää skriptille myös Animatorin tilakoneen takaisinkutsut.
+Komponentti löytyy valikosta nimellä ChilloutVR/CVR Lua ClientBehaviour. Myös Animatorin tilat voivat kutsua skriptiä [State Machine Callback Sender](/cck/state-behaviours/state-machine-callback-sender) -tilatoiminnon kautta.
+
+Lua toimii vain skriptausversiossa (public-scripting-haara). Vakaa versio ei salli komponenttia lainkaan, joten peli poistaa sen kaikista avatareista, propeista ja maailmoista latauksen yhteydessä, eivätkä skriptit käynnisty.
 
 :::note
-Tällä sivulla kuvataan komponentin kentät ja tapahtumat, joihin skripti voi reagoida. Aloita skriptien kirjoittaminen [Lua-osion](/lua) [Hello World -esimerkistä](/lua/hello-world).
+Tällä sivulla käsitellään komponentin kenttiä ja sen tukemia tapahtumafunktioita. Skriptien kirjoittamista kuvataan [Lua-osiossa](/lua), alkaen [Hello World -esimerkistä](/lua/hello-world).
 :::
 
 ## Kentät [#fields]
 
 | Nimi | Tyyppi | Oletus | Kuvaus |
-|------|--------|--------|--------|
-| `asset` | `CVRLuaScript` | ei asetettu | Suoritettava skriptiresurssi. Pakollinen. `CVRLuaScript` on ScriptableObject, joka sisältää skriptin tekstin (`m_ScriptText`) ja lähdepolun (`m_ScriptPath`). |
-| `localOnly` | `bool` | `true` | Kenttä on määritelty kantaluokassa, eikä sitä voi animoida. Avatarin skripti suoritetaan vain avataria käyttävän pelaajan peliasiakkaassa ja esineen skripti vain sen maailmaan tuoneen pelaajan peliasiakkaassa. Maailmoissa kenttä ohitetaan toistaiseksi. |
-| `boundObjects` | `BoundObject[]` | tyhjä | Kenttä on määritelty kantaluokassa. Nimi- ja objektiparit välitetään skriptille, kun se käynnistyy. |
+|---|---|---|---|
+| `asset` | `CVRLuaScript` | ei asetettu | Suoritettava skriptiresurssi (projektiin tuotu `.lua`-tiedosto). Pakollinen. |
+| `localOnly` | `bool` | `true` | Ei voi animoida. Avatareissa skripti toimii vain avataria käyttävän pelaajan peliasiakkaassa, propeissa vain propin maailmaan tuoneen pelaajan peliasiakkaassa. Maailmoissa asetus ohitetaan toistaiseksi. |
+| `boundObjects` | `BoundObject[]` | tyhjä | Nimi- ja objektiparit, jotka skripti saa käynnistyessään. |
 
 ### BoundObject [#boundobject]
 
 | Nimi | Tyyppi | Kuvaus |
-|------|--------|--------|
-| `name` | `string` | Avain, jolla skripti hakee objektin. |
+|---|---|---|
+| `name` | `string` | Avain, jolla skripti löytää objektin. |
 | `boundThing` | `UnityEngine.Object` | Mikä tahansa Unity-objekti, esimerkiksi GameObject, komponentti, Animator tai äänilähde. |
 
 ## Tuetut tapahtumafunktiot [#supported-event-functions]
 
-Skripti voi määritellä minkä tahansa taulukon Lua-funktioista. Funktioiden nimet noudattavat Unityn viestien nimiä tai vastaavat ChilloutVR:n omia tapahtumia.
+Skripti voi toteuttaa minkä tahansa seuraavista Lua-funktioista. Nimet noudattavat Unityn viestien nimiä, minkä lisäksi osa funktioista on CVR:n omia.
 
 | Ryhmä | Funktiot |
 |-------|-----------|
@@ -50,22 +52,28 @@ Skripti voi määritellä minkä tahansa taulukon Lua-funktioista. Funktioiden n
 | VR-tila | `OnPreVRModeSwitch`, `OnPostVRModeSwitch`, `OnFailedVRModeSwitch` |
 | Päivitysten jälkeiset tapahtumat | `OnPostFixedUpdate`, `OnPostUpdate`, `OnPostLateUpdate` |
 | Tilakone | `OnStateMachineEnter`, `OnStateMachineExit` |
-| Ajonaikainen gizmo | `OnDrawRuntimeGizmos`. Jos määrität funktion, komponentti liittää mukaan `RuntimeGizmo`-komponentin, joka kutsuu funktiota gizmon piirron yhteydessä metodista `LateUpdate`. |
+| Ajonaikainen gizmo | `OnDrawRuntimeGizmos`. Peli kutsuu funktiota jokaisen ruudun loppupuolella, kun pelaajalla on kokeelliset gizmot käytössä ja Lua-tyyppi valittuna, jolloin skripti voi piirtää virheenkorjauksen apukuvioita. |
 
-CVR:n rajapinnan tapahtumat ja törmäystapahtumat välittävät Unityn objektit skriptille kääreinä. Kääreiden tyyppien nimet noudattavat mallia `_LUAINSTANCE_*`, kuten `_LUAINSTANCE_ScriptedPlayer`, `_LUAINSTANCE_ScriptedCollision` ja `_LUAINSTANCE_ScriptedRenderTexture`. Lua-rajapinnan ohje kuvaa, mitä toimintoja kunkin kääreen kautta voi käyttää.
+CVR:n rajapinnan tapahtumat ja törmäystapahtumat välittävät skriptille samoja pelaaja-, törmäys- ja tekstuuriobjekteja kuin muu Lua-rajapinta, alkuperäisten Unity-tyyppien sijaan. Sivu [Tapahtumat](/lua/api/events) luettelee kunkin tapahtuman argumentit, ja [Lua-rajapinnan](/lua/api) sivuilla kuvataan objektien tarjoamat toiminnot.
 
 ## Skriptin suoritus [#execution-notes]
 
-Komponentti rekisteröi metodissa `Start` kuuntelijat vain niille tapahtumille, joiden funktion skripti määrittelee, ja poistaa kuuntelijat metodissa `OnDestroy`.
+Peli kutsuu funktiota vain, jos skripti määrittelee sen ja komponentti on yhä olemassa. Komponentin tuhoamisen jälkeen kutsuja ei enää tehdä.
 
-Yksittäisen tapahtumakutsun aikaraja on 1 000 ms, kun taas skriptin lataamiseen ja ensimmäiseen suoritukseen on varattu yhteensä 5 000 ms. Jos jompikumpi aikaraja ylittyy, peli merkitsee skriptin kaatuneeksi.
+Yksittäisen tapahtumakutsun aikaraja on 1 sekunti, ja skriptin ylimmän tason koodille on varattu 5 sekuntia. Aikarajan ylittyessä suoritus pysähtyy virheeseen `Method <name> took too long to execute.` Mikä tahansa Lua-virhe tapahtuman aikana, myös aikakatkaisu, pysäyttää skriptin kyseisellä latauskerralla. Peli kirjaa ilmoituksen `Script Runtime Exception (Deferred): ...` tunnisteella `[Lua]` alkavalle riville tiedostoon `Player.log`, poistaa komponentin käytöstä eikä kutsu sitä uudelleen ennen sisällön lataamista uudestaan. Ylimmän tason koodin virheestä peli kirjaa ilmoituksen `Script Runtime Exception: ...` tai jäsennysvirheestä `Syntax Error: ...`. Ajonaikaisen virheen jälkeen virheriviä ennen määritellyt funktiot toimivat edelleen tapahtumafunktioina. Tarkemmat tiedot ovat sivulla [Tapahtumat](/lua/api/events#when-something-goes-wrong).
 
-Unityn tapahtumafunktiot on varattu pelin kutsuttaviksi. Esimerkiksi `Update()`-funktion kutsu Lua-skriptistä aiheuttaa virheen ”Game Event function, and can't be manually called!”.
+Unityn tapahtumafunktiot on varattu pelin kutsuttaviksi. Esimerkiksi `Update()`-funktion kutsuminen Luasta aiheuttaa virheen "Game Event function, and can't be manually called!".
+
+## Skriptin suorituspaikka [#where-it-runs]
+
+| Sisältö | Missä skripti suoritetaan |
+|---|---|
+| Maailma | Instanssin jokaisen pelaajan peliasiakkaassa. Asetus `localOnly` ohitetaan, eivätkä pelaajien sisältösuodattimet estä maailman skriptejä. |
+| Avatar | Kun `localOnly` on käytössä, vain avataria käyttävän pelaajan peliasiakkaassa. Kun asetus on pois käytöstä, skripti toimii jokaisella pelaajalla, jonka peliasiakas lataa avatarin (Lookaliken tai sijaismallin näkevillä pelaajilla se ei toimi), ellei sisältösuodatin poista avatarista Scripts-luokan komponentit (avatarin pakotettu näyttäminen ohittaa suodattimen). Kopioissa, joissa skriptiä ei suoriteta, komponentti säilyy toimettomana. |
+| Prop | Kun `localOnly` on käytössä, vain propin maailmaan tuoneen pelaajan peliasiakkaassa. Muiden pelaajien kopioista komponentti poistetaan. Kun asetus on pois käytöstä, skripti toimii jokaisella pelaajalla, jonka sisältösuodatin sallii propeissa Scripts-luokan. |
+
+Jokainen peliasiakas suorittaa skriptistä oman kopionsa, joten jaa tila pelaajien kesken Lua-rajapinnan verkkotoiminnoilla.
 
 ## Aiheeseen liittyvät komponentit [#related]
 
-Sisältötyyppejä kuvaavat sivut [CVR Spawnable](cvr-spawnable), [CVR World](cvr-world) ja [CVR Avatar](cvr-avatar).
-
-## Lähde [#source]
-
-Komponentin ja skriptiresurssin luokat `ABI.CCK.Components.CVRLuaClientBehaviour`, `ABI.CCK.Components.CVRBaseLuaBehaviour` ja `ABI.CCK.Components.ScriptableObjects.CVRLuaScript` ovat kokoonpanossa `Assembly-CSharp.dll`.
+Katso myös [CVR Spawnable](cvr-spawnable), [CVR World](cvr-world) ja [CVR Avatar](cvr-avatar).

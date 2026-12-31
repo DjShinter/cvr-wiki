@@ -1,29 +1,25 @@
 ---
 title: "CVR Action"
-description: "已弃用的旧版组件，保存操作名称及目标 GameObject 列表，客户端从未实现其功能。"
+description: "已弃用的旧版组件，包含名称和目标 GameObject 列表，其功能从未在客户端实现。"
 source: "ABI.CCK.Components.CVRAction (Assembly-CSharp.dll)"
-sourceHash: "28b86a933df7"
+sourceHash: "5f6881e9c9a0"
 ---
 
-`CVRAction` 是已弃用的占位组件，只保存名称和 GameObject 列表，客户端从未实现其功能。需要让玩家触发操作时，使用 [CVR Interactable](cvr-interactable)。
+`CVRAction` 是已弃用的占位组件，用于存放名称和 GameObject 列表，在客户端中从未生效。需要让玩家触发操作时，可使用 [CVR Interactable](cvr-interactable)。
 
 <Badge text="未列入白名单" variant="caution" /> <Badge text="已弃用" variant="caution" />
 
 ## 状态 [#status]
 
-CCK 通过 `[CVRComponent(ComponentStatus.Deprecated)]` 将该类标为已弃用，并用 `[AddComponentMenu("/")]` 在 Add Component 菜单中隐藏该组件。后一个特性的注释指出，该组件从未加入客户端。游戏的内容过滤白名单也未收录它，因此它在运行时不起作用。CCK 仍保留该类，以便旧预制件能够正常反序列化。
+CCK 将此组件标记为已弃用，并在 Add Component 菜单中隐藏该组件。游戏在加载 avatar、道具和世界时会将其移除，因此该组件从未在游戏内产生效果。CCK 保留它只是为了让旧预制件在加载时不会出现脚本丢失的问题。
 
 ## 字段 [#fields]
 
 | 名称 | 类型 | 说明 |
 |-----------------|----------------|---------------------------------------------|
-| `actionName` | `string` | Meta 下的标签，可填写任意文本。 |
-| `actionObjects` | `GameObject[]` | Objects 下的操作目标列表，列出操作所针对的 GameObject。 |
+| `actionName` | `string` | 可自由填写的标签（位于 Meta 分组下）。 |
+| `actionObjects` | `GameObject[]` | 操作的目标 GameObject（位于 Objects 分组下）。 |
 
 ## 相关组件 [#related]
 
 另见 [CVR Interactable](cvr-interactable)。
-
-## 类型与程序集 [#source]
-
-`ABI.CCK.Components.CVRAction` 定义在 `Assembly-CSharp.dll`。

@@ -1,44 +1,42 @@
 ---
 title: "CVR Particle Sound"
-description: "Reproduce un clip de audio elegido al azar en la posición de cada partícula al nacer o desaparecer."
+description: "Reproduce un clip de audio al azar en la posición de una partícula cuando aparece o desaparece."
 source: "ABI.CCK.Components.CVRParticleSound (Assembly-CSharp.dll)"
-sourceHash: "9fc46557a577"
+sourceHash: "a06185afe499"
 ---
 
-CVR Particle Sound supervisa un Particle System para reproducir un [Audio Clip](https://docs.unity3d.com/ScriptReference/AudioClip.html) elegido al azar en la posición de cada partícula que nace o desaparece. Así, el sonido puede salir de las propias partículas, como las de chispas o impactos, en vez de salir del objeto que las emite.
+CVR Particle Sound supervisa un Particle System y reproduce un [Audio Clip](https://docs.unity3d.com/ScriptReference/AudioClip.html) elegido al azar en la posición de una partícula cada vez que aparece o desaparece. Resulta útil para efectos como chispas o impactos, donde el sonido debe proceder de las propias partículas en lugar del objeto que las emite.
 
 <Badge text="Permitido en avatares, props y mundos" variant="success" />
 
-El componente está marcado con la categoría `Audio`, que el filtro de contenido puede eliminar. Si un jugador tiene el filtro configurado para quitar el audio, no oirá ninguno de estos sonidos.
+En avatares y props, el componente se elimina para los jugadores que tienen Loud Audio en Hide en los ajustes del filtro de contenido, o en Friends si el contenido no pertenece a un amigo. Esos jugadores no oyen ninguno de sus sonidos (véanse las [Categorías del filtro del espectador](/cck/allowed-components#viewer-filter-categories)). Este filtro no se aplica a los mundos.
 
 ## Campos [#fields]
 
 | Campo | Tipo | Valor predeterminado | Descripción |
 |---|---|---|---|
-| `particleSystem` | `ParticleSystem` | | Sistema de partículas que se vigila. Obligatorio; sin él, el componente se elimina al cargar el contenido. |
-| `spawnSound` | `AudioClip[]` | | Clips entre los que se elige uno al azar para cada partícula nueva. Déjalo vacío si no quieres sonido al aparecer. Al menos uno de `spawnSound` y `dieSound` debe tener un clip. |
-| `spawnPlaybackVolume` | `float` | `1` | Volumen del sonido al nacer la partícula. |
-| `spawnAudioSourceReference` | `AudioSource` | | AudioSource opcional del que se toman la atenuación con la distancia, la mezcla espacial y los ajustes 3D para reproducir el sonido al nacer la partícula. |
-| `minSpawnAudioPitch` | `float` | `1` | Límite inferior del intervalo en el que se elige al azar el tono del sonido al nacer la partícula. |
-| `maxSpawnAudioPitch` | `float` | `1` | Límite superior del intervalo en el que se elige al azar el tono del sonido al nacer la partícula. |
-| `dieSound` | `AudioClip[]` | | Lista de clips de la que se elige uno al azar cuando desaparece una partícula. Si la lista está vacía, la partícula desaparece en silencio. |
-| `diePlaybackVolume` | `float` | `1` | Volumen del sonido al desaparecer la partícula. |
-| `dieAudioSourceReference` | `AudioSource` | | AudioSource opcional del que se toman los ajustes para reproducir el sonido al desaparecer la partícula. |
-| `minDieAudioPitch` | `float` | `1` | Límite inferior del intervalo en el que se elige al azar el tono del sonido al desaparecer la partícula. |
-| `maxDieAudioPitch` | `float` | `1` | Límite superior del intervalo en el que se elige al azar el tono del sonido al desaparecer la partícula. |
-
-La clase del juego también incluye el booleano `simulateSpeedOfSound`, que retrasa la reproducción en función de la distancia. Como el CCK no lo serializa, su valor se mantiene en `false` en todo el contenido que se sube.
+| `particleSystem` | `ParticleSystem` | | Sistema de partículas que se supervisa. Es obligatorio asignarlo, ya que, de lo contrario, el componente se elimina al cargar el contenido. |
+| `spawnSound` | `AudioClip[]` | | Clips de los que se elige uno al azar por cada partícula nueva. Una lista vacía desactiva los sonidos de aparición. Al menos uno de los campos `spawnSound` y `dieSound` debe contener un clip. |
+| `spawnPlaybackVolume` | `float` | `1` | Volumen de los sonidos de aparición. |
+| `spawnAudioSourceReference` | `AudioSource` | | AudioSource opcional del que se toman los ajustes (atenuación con la distancia, mezcla espacial y configuración 3D) para los sonidos de aparición. |
+| `minSpawnAudioPitch` | `float` | `1` | Límite inferior del intervalo de tonos aleatorios para los sonidos de aparición. |
+| `maxSpawnAudioPitch` | `float` | `1` | Límite superior del intervalo de tonos aleatorios para los sonidos de aparición. |
+| `dieSound` | `AudioClip[]` | | Clips de los que se elige uno al azar al desaparecer una partícula. La lista se deja vacía para desactivar los sonidos de desaparición. |
+| `diePlaybackVolume` | `float` | `1` | Volumen de los sonidos de desaparición. |
+| `dieAudioSourceReference` | `AudioSource` | | AudioSource de referencia opcional para los sonidos de desaparición. |
+| `minDieAudioPitch` | `float` | `1` | Límite inferior del intervalo de tonos aleatorios para los sonidos de desaparición. |
+| `maxDieAudioPitch` | `float` | `1` | Límite superior del intervalo de tonos aleatorios para los sonidos de desaparición. |
 
 ## Comportamiento [#behaviour]
 
-Al cargar el contenido, el filtro de contenido elimina el componente si `particleSystem` no está asignado, si `spawnSound` y `dieSound` están vacíos, o si el sistema de partículas usa el espacio de simulación `Custom` sin transform propio. El filtro también decide cómo se enruta el audio según el contenido al que pertenece el componente: los sonidos de avatares usan la categoría de avatar, los de props la de prop y los de mundos la de mundo. Esa elección fija la categoría de volumen, la prioridad y el alcance del espacializador (consulta [Filtrado de contenido](/cck/content-filtering#audio)). En avatares y props, los sonidos se marcan como de corto alcance cuando quien mira filtra el audio de largo alcance.
+Al cargar el contenido, el juego elimina el componente si `particleSystem` no está asignado, si tanto `spawnSound` como `dieSound` están vacíos o si el sistema de partículas usa el espacio de simulación `Custom` sin asignar una transformación para dicho espacio. El tipo de contenido al que pertenece el componente determina cómo se trata el sonido. Los sonidos de avatares, props y mundos se consideran audio de su respectivo tipo de contenido, lo que determina la categoría de volumen, la prioridad y el alcance del complemento de espacialización (véase [Filtrado de contenido](/cck/content-filtering#audio)). En avatares y props, los sonidos se marcan como de corto alcance para los jugadores que filtran el audio de largo alcance.
 
-Una vez por fotograma, desde el controlador de fotogramas del juego y no desde el `Update` del componente, el juego compara las partículas actuales con las del fotograma anterior por su semilla aleatoria. Una partícula nueva reproduce un sonido de aparición y una que falta un sonido de desaparición, cada uno a través del gestor de sonidos puntuales del juego con un tono aleatorio entre los valores mínimo y máximo. Si el sistema simula en espacio `Local` o `Custom`, el sonido se emparenta con ese transform y sigue a las partículas; en espacio `World` suena en una posición fija del mundo. Si el sistema de partículas se destruye más tarde, el componente se elimina a sí mismo.
+Una vez por fotograma, el juego compara las partículas con las del fotograma anterior. Cada partícula nueva reproduce un sonido de aparición y cada una que ha desaparecido reproduce un sonido de desaparición. Son sonidos puntuales cuyo tono se elige al azar entre los valores mínimo y máximo. Una partícula que aparece y desaparece entre dos fotogramas no emite ningún sonido, y mientras el componente está desactivado tampoco se reproduce nada. Si el sistema de partículas simula en el espacio `Local` o `Custom`, el sonido sigue esa transformación y se mueve con las partículas. En el espacio `World`, se reproduce en una posición fija del mundo. Si el sistema de partículas se destruye más tarde, el componente se elimina automáticamente.
 
-El gestor de sonidos puntuales limita cuántos de estos sonidos suenan a la vez (10 para avatares, 25 para props y 50 para mundos, compartidos por todo lo cargado), y un sonido por encima del límite puede descartarse. Las reglas están en [Límites de contenido](/cck/content-limits#one-shot-sounds). Al destruir el componente se detienen los sonidos que inició.
+El juego limita el número de sonidos puntuales que se pueden reproducir a la vez (10 para avatares, 25 para props y 50 para mundos, compartidos por todo el contenido cargado). Si se supera el límite, es posible que un sonido no llegue a reproducirse. Las reglas se detallan en [Límites de contenido](/cck/content-limits#one-shot-sounds). Al destruir el componente se detienen los sonidos que ha iniciado.
 
-En el modo Play se pueden previsualizar los sonidos porque el `Update` del CCK en el editor usa `AudioSource.PlayClipAtPoint`. Como el tono y los ajustes de las fuentes de referencia solo se aplican en el juego, la previsualización puede sonar algo distinta del contenido una vez subido.
+En el modo Play del editor, el CCK reproduce los clips mediante `AudioSource.PlayClipAtPoint` de Unity, lo que permite previsualizarlos. Sin embargo, el tono y las fuentes de referencia solo surten efecto en el juego, por lo que el sonido de la previsualización puede diferir del resultado del contenido subido.
 
 ## Componentes relacionados [#related]
 
-El componente corresponde a `ABI.CCK.Components.CVRParticleSound` en `Assembly-CSharp.dll`. [CVR Audio Driver](cvr-audio-driver) y [CVR Audio Material Parser](cvr-audio-material-parser) ofrecen otras formas de controlar el audio desde el contenido.
+Para otras formas de controlar el audio desde el contenido, véanse [CVR Audio Driver](cvr-audio-driver) y [CVR Audio Material Parser](cvr-audio-material-parser).

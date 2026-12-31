@@ -1,69 +1,70 @@
 ---
 title: "Avatarer"
-description: "ChilloutVR:s styrning av avatarens Animator i spelet, med kärnparametrar, handgester, platser för ersättningsklipp, ansiktsspårning via OSC, parameterströmmar, skrivning till parametrar och synkronisering via Advanced Avatar Settings."
+description: "ChilloutVR:s styrning av avatarens Animator i spelet: kärnparametrar, handgester, platser för ersättningsklipp, ansiktsspårning via OSC, parameterströmmar, skrivning till parametrar, synkronisering via Advanced Avatar Settings, synlighetsbegränsning och Lookalikes."
 tags: [avatars, runtime, animator, overview]
-sourceHash: "5b26b7e68931"
+sourceHash: "42704e869ad0"
 ---
 
-När avataren används i spelet skriver ChilloutVR värden till vissa parametrar i avatarens `Animator` och skickar värden vidare till andra spelare. Referensen täcker de parametrarna och hur de överförs, vad varje gestvärde betyder, vilka platser för ersättningsklipp och vilka lager spelet använder samt alla sätt att ändra ett parametervärde.
+Referensen beskriver vad som händer med en avatar när den används i spelet. Här behandlas vilka parametrar spelet skriver till i avatarens `Animator`, hur värdena når andra spelare, vad varje gestvärde betyder, vilka platser för ersättningsklipp och vilka lager spelet använder, alla sätt att ändra en parameter och vad andra spelare ser när avataren inte visas.
 
-De flesta guider tar upp ett fåtal kärnparametrar, som `MovementX`, `MovementY`, `Emote`, `Grounded`, `GestureLeft` och `GestureRight`. Spelet styr även `Swimming`, `AFK`, `IsLocal`, `IsFriend`, `DistanceTo`, `VelocityX/Y/Z`, `IsAnimatorEnabled` och andra kärnparametrar, förutsatt att de är deklarerade med rätt namn och typ.
+Många guider räknar upp samma fåtal kärnparametrar (`MovementX`, `MovementY`, `Emote`, `Grounded`, `GestureLeft`, `GestureRight` och så vidare), men det är bara en del av dem. Spelet styr även `Swimming`, `AFK`, `IsLocal`, `IsFriend`, `DistanceTo`, `VelocityX/Y/Z`, `IsAnimatorEnabled` och fler parametrar, förutsatt att de deklareras med rätt namn.
 
-## Referens [#reference]
+## Referens
 
 <CardGrid>
   <LinkCard
     title="Animator-parametrar"
-    description="De 25 kärnparametrarna och hur de når andra spelare, prefixet # för lokala parametrar och åtkomst från Lua."
+    description="De 25 kärnparametrarna, hur respektive värde når andra spelare, prefixet # för lokala parametrar och läsning från Lua och WASM."
     href="/avatars/animator-parameters/"
   />
   <LinkCard
     title="Handgester"
-    description="Gestvärdena från -1 till 6 för olika typer av handkontroller och motsvarande blendshapes på blockerade avatarer."
+    description="Gestvärdena från -1 till 6 för olika typer av handkontroller och hur händerna visas på en Lookalike."
     href="/avatars/hand-gestures/"
   />
   <LinkCard
     title="Animator-lager och platser för ersättningsklipp"
-    description="Namngivna platser för emotes, växlingslägen och ersatta sitt- och dödsanimationer, lagernamn och hur äldre emotes styr handlagren."
+    description="Platser för ersättningsklipp för emotes, växlingslägen, sitt- och dödsanimationer, lagernamn och hur äldre emotes begränsar handlagren."
     href="/avatars/override-slots-and-layers/"
   />
   <LinkCard
     title="OSC"
-    description="Aktivering av OSC, portar, startalternativ och OSCQuery samt alla adresser för avatarer, insignaler och ChatBox som spelet skickar till eller tar emot på."
+    description="Aktivering av OSC, portar, startalternativ, OSCQuery och alla adresser för avatarer, insignaler och ChatBox som spelet skickar till och tar emot på."
     href="/avatars/osc/"
   />
   <LinkCard
     title="Ansiktsspårning via OSC"
-    description="Flyttal från OSC till Animator och ansiktsspårningen, med parameternamn för ögon och Unified Expressions."
+    description="Hur flyttal från OSC används av Animator och ansiktsspårningen, namn för ögon och Unified Expressions samt byteordningen i datablocket för ansiktsspårning."
     href="/avatars/osc-face-tracking/"
   />
   <LinkCard
     title="Parameterströmmar"
-    description="Samtliga källor i CVRParameterStreamEntry som kan styra en Animator-parameter."
+    description="Samtliga typer av parameterströmmar med sparat nummer, vilka värden de läser och hur värdena tillämpas."
     href="/avatars/parameter-streams/"
   />
   <LinkCard
     title="Skrivning till parametrar"
-    description="Skrivning via OSC, menyer, parameterströmmar, Animator-drivare, kontakter, sensorer, Lua och WASM, med uppgift om när värdena synkroniseras."
+    description="Alla sätt att skriva till avatarparametrar (menyer, profiler, OSC, utlösare, parameterströmmar, drivare, Lua och WASM), vilka som synkroniseras och vilka regler de har gemensamt."
     href="/avatars/parameter-setters/"
   />
   <LinkCard
     title="Synkronisering och profiler i AAS"
-    description="Bitbudgeten på 3200 bitar, synklayouten, suffix för parameternamn i AAS-menyn och villkoren för att spara värden i profiler."
+    description="Synkbudgeten på 3200 bitar, synklayouten, namnsuffix i AAS-menyn och regler för profiler."
     href="/avatars/aas-bookkeeping/"
   />
   <LinkCard
     title="Dynamik"
-    description="Dynamic Bones, Magica Cloth, vindzoner, kollisioner mellan komponenter och vad innehållsfiltren tar bort."
+    description="Dynamic Bones, Magica Cloth, vindzoner, kollisioner mellan spelares innehåll och vad innehållsfiltren tar bort."
     href="/avatars/dynamics/"
   />
   <LinkCard
     title="Skalning och synlighetsbegränsning"
-    description="Universell avatarskalning, när andra spelares avatarer döljs eller uppdateras mer sällan och vad som fortsätter att köras på en dold avatar."
+    description="Universell avatarskalning, hur andra spelares avatarer döljs, visas som Lookalikes eller uppdateras mer sällan och vad som fortsätter att köras på en dold avatar."
     href="/avatars/scaling-and-culling/"
   />
+  <LinkCard
+    title="Lookalikes"
+    description="Den förenklade kopia som andra spelare ser när avataren inte visas, reservfiguren, status på namnskylten, avatarägarens Lookalike-inställningar och andra spelares val."
+    href="/avatars/lookalikes/"
+  />
 </CardGrid>
-
-<Aside type="note" title="Källa">
-Parameternamnen hämtas från `ABI_RC.Core.Util.AnimatorManager.AvatarDefinitions` i `Assembly-CSharp.dll`, och fältet `source:` på respektive sida anger vilken spelklass sidan beskriver.
-</Aside>

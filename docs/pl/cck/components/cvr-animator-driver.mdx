@@ -1,33 +1,33 @@
 ---
 title: "CVR Animator Driver"
-description: "Przekazuje animowane wartości zmiennoprzecinkowe do maksymalnie 16 parametrów, dzięki czemu główny komponent Animator może sterować jednym lub kilkoma innymi komponentami Animator."
+description: "Przepisuje wartości z animowanych slotów typu float do maksymalnie 16 parametrów, umożliwiając głównemu komponentowi Animator sterowanie innymi komponentami Animator."
 source: "ABI.CCK.Components.CVRAnimatorDriver (Assembly-CSharp.dll)"
-sourceHash: "ce556e963f80"
+sourceHash: "68a07e0871f6"
 ---
 
-Komponent CVR Animator Driver kopiuje wartości z 16 slotów typu float do parametrów innych komponentów [Animator](https://docs.unity3d.com/ScriptReference/Animator.html). Główny komponent Animator animuje wartości w slotach, a CVR Animator Driver przekazuje je do wskazanych parametrów. W ten sposób zwykle steruje się podrzędnymi komponentami Animator.
+CVR Animator Driver kopiuje wartości z 16 slotów typu float do parametrów innych komponentów [Animator](https://docs.unity3d.com/ScriptReference/Animator.html). Główny komponent Animator animuje wartości w slotach, a CVR Animator Driver przekazuje je dalej. Jest to typowy sposób sterowania podrzędnymi komponentami Animator.
 
 <Badge text="Dozwolone w avatarach, propach i światach" variant="success" />
 
-## Pola [#fields]
+W panelu Inspector każdy wpis zawiera pola Animator, Parameter (wybierany z kontrolera animacji wskazanego komponentu) i Value, czyli slot, którego wartość można animować. Lista mieści maksymalnie 16 wpisów.
+
+## Pola
 
 | Nazwa | Typ | Opis |
-|-------|-----|------|
-| `animatorParameter01` ... `animatorParameter16` | `float` | Sloty, których wartości można animować. Każdemu wpisowi na liście `animators` odpowiada jeden slot. |
-| `animators` | `List<Animator>` | Docelowy komponent Animator dla każdego slotu. W metodzie `OnValidate` CCK ogranicza listę do 16 pozycji. |
-| `animatorParameters` | `List<string>` | Nazwy parametrów przypisanych do slotów. Gra pomija slot, jeśli nazwa to `-none-` lub pole jest puste. Lista ma zawsze tyle samo pozycji co `animators`. |
-| `animatorParameterType` | `List<int>` | Typ parametru dla każdego slotu, który edytor odczytuje z docelowego kontrolera animacji. Dostępne typy to `0` Float, `1` Int (z zaokrągleniem przez `Mathf.RoundToInt`), `2` Bool (`value > 0.5`) i `3` Trigger (wyzwalany, gdy `value > 0.5`). Wartość `-1` oznacza nieprawidłowy slot. |
+|-------------------------|------------------|-------------|
+| `animatorParameter01` ... `animatorParameter16` | `float` | Animowane sloty, po jednym na wpis w `animators`. |
+| `animators` | `List<Animator>` | Docelowe komponenty Animator dla poszczególnych slotów. CCK ogranicza listę do 16 wpisów. |
+| `animatorParameters` | `List<string>` | Nazwa parametru dla każdego slotu. Wartość `-none-` lub puste pole powoduje pominięcie slotu. Lista ma zawsze tyle samo wpisów co `animators`. |
+| `animatorParameterType` | `List<int>` | Typ parametru dla danego slotu, odczytywany przez edytor z docelowego kontrolera animacji. Dostępne typy to `0` Float, `1` Int (z zaokrągleniem do najbliższej liczby całkowitej), `2` Bool (`value > 0.5`) i `3` Trigger (wyzwalany, gdy `value > 0.5`). Wartość `-1` oznacza nieprawidłowy slot. |
 
-## Działanie [#behaviour]
+## Działanie
 
-Gra sprawdza każdy slot w metodach `Update` i `OnDidApplyAnimationProperties`, lecz zapisuje wartość tylko wtedy, gdy różni się ona od ostatniej zapisanej dla tego slotu. Pomija slot, jeśli komponent Animator nie jest przypisany, jest wyłączony lub nie ma kontrolera animacji, a także wtedy, gdy nazwa parametru jest pusta albo ma wartość `-none-`.
+Komponent zapisuje wartość slotu w docelowym parametrze przy każdej zmianie tej wartości. Sprawdza ją w każdej klatce oraz bezpośrednio po zmianie wartości slotów przez animację. Początkowo traktuje każdy slot tak, jakby zapisał już wartość `0`, więc slot o niezmiennej wartości `0` niczego nie zapisuje. Slot typu Trigger wyzwala parametr przy każdej zmianie wartości na większą niż `0.5`.
 
-Jeśli docelowy komponent Animator należy do avatara lokalnego gracza, gra zapisuje wartość za pomocą `PlayerSetup.Instance.AnimatorManager.SetParameter` i obsługuje ją tak jak każdą inną wartość parametru avatara. W pozostałych komponentach Animator gra zapisuje wartość bezpośrednio, korzystając z `SetFloat`, `SetInteger`, `SetBool` lub `SetTrigger`. W tej ścieżce zapisu gra pomija parametry Float i Int sterowane przez krzywą animacji (`IsParameterControlledByCurve`).
+Komponent pomija slot, gdy brakuje przypisanego komponentu Animator, jest on wyłączony lub nie ma kontrolera animacji, a także gdy pole parametru jest puste lub ma wartość `-none-`.
 
-## Powiązane strony [#related]
+Jeśli docelowy komponent Animator należy do lokalnego avatara, gra traktuje zapis tak jak każdą inną zmianę parametru avatara. Parametry tylko do odczytu (parametry podstawowe gry opisane na stronie [Parametry komponentu Animator](/avatars/animator-parameters) oraz parametry sterowane krzywą animacji) zachowują swoje wartości, a parametry synchronizowane docierają do innych graczy (zobacz [Mechanizmy zapisu parametrów](/avatars/parameter-setters)). W każdym innym komponencie Animator, w tym na avatarach innych graczy widocznych u lokalnego gracza, gra zapisuje wartości bezpośrednio, pomijając parametry Float i Int sterowane krzywą animacji. Komponent działa u każdego klienta, który ma daną zawartość, więc kopia u każdego gracza steruje własnymi komponentami Animator.
 
-[CVR Parameter Stream](cvr-parameter-stream) i [CVR Texture Property Parser](cvr-texture-property-parser).
+## Powiązane strony
 
-## Źródło [#source]
-
-Typ `ABI.CCK.Components.CVRAnimatorDriver` w `Assembly-CSharp.dll`.
+Zobacz [CVR Parameter Stream](cvr-parameter-stream) i [CVR Texture Property Parser](cvr-texture-property-parser).

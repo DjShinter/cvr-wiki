@@ -1,141 +1,124 @@
 ---
-title: Redirection des événements Unity
-description: Redirection à la compilation des appels persistants de Unity, qui permet aux boutons, aux bascules et aux curseurs de l’interface d’appeler des méthodes sur les comportements WASM.
+title: Appels de scripts depuis les événements Unity
+description: Appel d’une méthode de script WASM dans ChilloutVR depuis un composant d’interface Button, Toggle, Slider ou un champ de saisie, un composant CVR Interactable ou un autre UnityEvent, types d’arguments acceptés et débogage des appels sans effet.
 tags: [wasm, unity-events]
-source: "WasmBuildProcessor (Assembly-CSharp-Editor.dll)"
-sourceHash: "7343b063ca07"
+source: "WasmScripting.ExternallyVisibleAttribute (Assembly-CSharp.dll)"
+sourceHash: "48e545845276"
 ---
 
-Lorsqu’un bouton est relié à un script dans la fenêtre Inspector, le `UnityEvent` de Unity, utilisé notamment pour `Button.onClick`, `Slider.onValueChanged` et les déclencheurs du CCK, enregistre le lien sous forme d’appel persistant. Les données sérialisées de l’appel désignent un `Object` précis et indiquent le nom de la méthode à appeler.
+Dans un monde ou un prop, un composant d’interface `Button`, `Toggle`, `Slider`, `Dropdown` ou un champ de saisie, un composant CVR Interactable ou tout autre composant doté d’un UnityEvent peut être relié à une méthode de script dans la fenêtre Inspector, comme avec un script Unity ordinaire. La méthode doit être `public`, porter l’attribut `[ExternallyVisible]` et ne prendre aucun argument ou un seul argument de type `int`, `float`, `string`, `bool` ou `UnityEngine.Object`. Les événements d’animation ne peuvent pas l’appeler directement (voir [Sources d’appel possibles](#where-the-call-can-come-from)).
 
-À la compilation, le CCK remplace chaque `WasmBehaviour` et réécrit tous les appels persistants qui le ciblent. Chaque appel redirigé vise alors le `WasmRuntimeBehaviour` de remplacement et passe par l’une des méthodes relais prévues pour appeler une méthode WASM par son nom.
+## Configuration [#setting-it-up]
 
-## Table de redirection [#the-rewrite-map]
-
-Les règles de redirection des appels sont définies dans `WasmBuildProcessor.RewireMap`.
-
-| Type de l’argument d’origine (`m_Mode`) | Méthode d’écriture | Méthode de déclenchement | Champ de l’argument sérialisé |
-| --- | --- | --- | --- |
-| `UnityEngine.Object` | `set__InternalEventObjectArg` | `TriggerScriptEventObject` | `m_ObjectArgument` |
-| `int` | `set__InternalEventIntArg` | `TriggerScriptEventInt` | `m_IntArgument` |
-| `float` | `set__InternalEventFloatArg` | `TriggerScriptEventFloat` | `m_FloatArgument` |
-| `string` | `set__InternalEventStringArg` | `TriggerScriptEventString` | `m_StringArgument` |
-| `bool` | `set__InternalEventBoolArg` | `TriggerScriptEventBool` | `m_BoolArgument` |
-
-Le champ `m_Mode` prend ses valeurs dans l’énumération `PersistentListenerMode` de Unity.
-
-| Valeur | Nom | Action |
-| --- | --- | --- |
-| 0 | EventDefined | Utilise le type générique de l’argument de l’événement. Le CCK utilise la paire de méthodes d’écriture et de déclenchement correspondante ou, en l’absence d’argument, `TriggerScriptEvent` en mode Void. |
-| 1 | Void | Aucun argument. Le CCK produit un seul appel à `TriggerScriptEvent("MethodName")`. |
-| 2 | Object | Le CCK utilise `set__InternalEventObjectArg` + `TriggerScriptEventObject`. |
-| 3 | Int | `set__InternalEventIntArg` + `TriggerScriptEventInt`. |
-| 4 | Float | `set__InternalEventFloatArg` + `TriggerScriptEventFloat`. |
-| 5 | String | `set__InternalEventStringArg` + `TriggerScriptEventString`. |
-| 6 | Bool | `set__InternalEventBoolArg` + `TriggerScriptEventBool`. |
-
-## Redirection en deux appels [#the-two-call-pattern]
-
-Lorsqu’un mode transmet un argument, le processeur de compilation scinde l’appel sérialisé en deux appels consécutifs.
-
-1. La méthode d’écriture `set__InternalEventXxxArg(value)` mémorise dans le comportement de remplacement l’argument saisi en dur ou fourni par l’événement.
-2. La méthode de déclenchement `TriggerScriptEventXxx("MethodName")` transmet l’appel au module invité, qui récupère l’argument mémorisé et le passe à la méthode cible.
-
-Le mode de l’appel à la méthode d’écriture dépend du type de l’argument d’origine (modes 2 à 6). L’appel à la méthode de déclenchement utilise toujours le mode `5` (String), puisque son argument sérialisé contient le nom de la méthode sous forme de chaîne.
-
-## Arguments saisis en dur ou fournis par l’événement [#hardcoded-vs-event-defined-arguments]
-
-Unity sérialise les arguments saisis en dur avec l’appel persistant, par exemple la valeur `42` saisie dans la fenêtre Inspector pour un événement qui attend un entier. Avec `isHardcoded = true`, la méthode d’écriture reçoit cette même valeur.
-
-Un argument fourni par l’événement prend sa valeur au moment de l’appel, comme lorsque `Slider.onValueChanged(float)` transmet la valeur courante du curseur. Avec `isHardcoded = false`, le CCK met à zéro le champ de l’argument de la méthode d’écriture à la compilation, puis le jeu le renseigne à l’exécution.
-
-## `m_TargetAssemblyTypeName` [#m_targetassemblytypename]
-
-Dans chaque appel redirigé, le CCK inscrit dans ce champ `"WasmScripting.WasmRuntimeBehaviour, Assembly-CSharp"`, le nom complet du type du comportement côté hôte. Unity peut ainsi résoudre la méthode par réflexion à l’exécution, même après la disparition du MonoScript d’origine.
-
-## Attribut obligatoire `[ExternallyVisible]` [#externallyvisible-is-required]
-
-L’attribut `WasmScripting.ExternallyVisibleAttribute` rend une méthode accessible depuis l’extérieur du module WASM. Depuis Preview.11-WASM, l’hôte exige `WasmScripting.ExternallyVisibleAttribute` pour tout appel de méthode par son nom via `TriggerScriptEvent(methodName)`, le seul mécanisme dont il dispose pour ce type d’appel.
-
-Toute méthode associée à un gestionnaire persistant de UnityEvent doit donc être `public` et porter l’attribut `[ExternallyVisible]`. Cette règle vaut notamment pour Button.onClick, Toggle.onValueChanged, Slider.onValueChanged, les événements d’animation et le composant CVRInteractable.
+1. Écrivez une méthode `public` sans paramètre ou avec un paramètre d’un type pris en charge, puis ajoutez-lui l’attribut `[ExternallyVisible]`.
+2. Sélectionnez le composant qui contient l’événement, par exemple le `Button`, puis cliquez sur + sous son événement (On Click).
+3. Faites glisser le GameObject qui contient le script dans le champ réservé à l’objet, puis sélectionnez le script et la méthode dans la liste des fonctions. Pour une méthode avec un paramètre, choisissez l’entrée sous Dynamic pour recevoir la valeur du composant (valeur du curseur, état de bascule, texte), ou l’entrée sous Static pour saisir une valeur fixe.
+4. Compilez. Lors de la compilation, le CCK redirige chaque appel vers le script et inscrit une ligne `[RewireUnityEvents]` par appel dans la fenêtre Console d’Unity.
 
 ```csharp
+using UnityEngine;
 using WasmScripting;
 
 public partial class Panel : WasmBehaviour
 {
-    [ExternallyVisible]
-    public void OnButtonClicked() { /* wired to Button.onClick in inspector */ }
+    [ExternallyVisible] public void OnButtonClicked()               { Debug.Log("[Panel] clicked"); }
+    [ExternallyVisible] public void OnToggled(bool on)              { Debug.Log("[Panel] toggle " + on); }
+    [ExternallyVisible] public void OnSliderChanged(float value)    { Debug.Log("[Panel] slider " + value); }
+    [ExternallyVisible] public void OnCountSet(int count)           { Debug.Log("[Panel] count " + count); }
+    [ExternallyVisible] public void OnNameEntered(string text)      { Debug.Log("[Panel] name " + text); }
+    [ExternallyVisible] public void OnObjectPicked(GameObject item) { Debug.Log("[Panel] picked " + item.name); }
 }
 ```
 
-### Méthodes qui exigent l’attribut [#what-needs-the-attribute]
+## Attribut obligatoire `[ExternallyVisible]` [#externallyvisible-is-required]
 
-L’attribut est requis même lorsqu’un gestionnaire persistant de UnityEvent ne prend aucun argument, comme dans le cas de `UnityEngine.UI.Button.onClick`. Il est également nécessaire pour toutes les méthodes que l’hôte appelle par leur nom. C’est le cas des méthodes appelées par `CVRInteractable`, des gestionnaires d’événements de `CVRPointer` sollicités via `TriggerScriptEvent` et des fonctions de rappel d’événements d’animation.
+Le jeu appelle la méthode par son nom et ne reconnaît de cette manière que les méthodes portant l’attribut `[ExternallyVisible]`. En l’absence de cet attribut, aucun avertissement ne s’affiche. La méthode apparaît dans la fenêtre Inspector, la compilation réussit et l’appel reste sans effet ni message d’erreur en jeu. L’attribut fonctionne également sur les méthodes privées, mais la liste des fonctions d’Unity ne propose que les méthodes publiques. Déclarez donc la méthode `public`.
 
-### Méthodes dispensées de l’attribut [#what-doesnt]
+Donnez un nom distinct à chaque méthode appelée de cette manière. Le module ne connaît qu’une méthode par nom, la première déclarée dans la classe. Les autres surcharges ne sont donc jamais appelées, et associer une méthode surchargée à une valeur dynamique peut faire échouer la compilation.
 
-Les méthodes du cycle de vie de Unity (`Start`, `Update`, `LateUpdate`, `FixedUpdate`, `OnEnable`, `OnDisable`, `OnDestroy` et les familles `OnTrigger*` et `OnCollision*`) se passent de cet attribut, car `WasmBuildProcessor.ScanForUnityEvents` les reconnaît d’après les noms d’une énumération. Il en va de même des événements de jeu (`OnPlayerJoined`, `OnPlayerLeft`, `OnPlayerRespawned`, `OnPropSpawned/Despawned`, `OnPlayerTriggerEnter/Stay/Exit`, `OnPlayerCollisionEnter/Stay/Exit`, `OnPropTrigger*`, `OnPropCollision*`, `OnPortalCreated/Destroyed`, `OnInstanceOwnerChange`, `OnInputReady`, `OnWorldPermissionsChanged`), que `ScanForGameEvents` repère de la même manière.
+Les méthodes que le jeu appelle automatiquement se passent de cet attribut. Cela vaut pour les événements Unity et les événements de jeu comme `Update` ou `OnPlayerJoined`, pour les méthodes abonnées à `Networking.OnReceiveMessage` et pour les appels entre scripts d’un même contenu.
 
-Le CCK détecte donc `OnInstanceOwnerChange` comme les autres événements. Dans la version actuelle du jeu, `Networking.GetInstanceOwner()` ne renvoie toutefois aucun joueur réel. Pour désigner le joueur qui fait autorité, appliquez le modèle décrit dans [Échanges réseau](networking.md#authority-patterns), sans faire intervenir le propriétaire de l’instance.
+## Types d’arguments [#argument-types]
 
-L’attribut est également superflu pour les abonnements par délégué, comme `Networking.OnReceiveMessage += HandleMessage`, puisque l’hôte utilise le pointeur du délégué sans rechercher la méthode par son nom. Quant aux appels directs entre comportements d’une même VM (`other.RunMethod()`), ils restent de simples appels C# internes au module invité.
+| Type de paramètre | Valeur statique issue de la fenêtre Inspector | Valeur dynamique fournie par l’événement |
+| --- | --- | --- |
+| Aucun | Oui | Sans objet |
+| `int` | Oui | Oui, par exemple depuis `Dropdown.onValueChanged` |
+| `float` | Oui | Oui, par exemple depuis `Slider.onValueChanged` |
+| `string` | Oui, sauf chaîne vide | Oui, sauf chaîne vide |
+| `bool` | Oui | Oui, par exemple depuis `Toggle.onValueChanged` |
+| `UnityEngine.Object` ou toute classe dérivée, comme `GameObject`, `Transform` ou `Material` | Oui, sauf None | Oui, sauf None |
+| Tout autre type, comme `Vector2` de `ScrollRect.onValueChanged` | Non proposé par Unity | Non |
 
-### Pourquoi un appel persistant reste-t-il sans effet en jeu ? [#failure-mode]
+Trois cas provoquent un échec en jeu, avec une erreur dans le journal du jeu et sans appel à la méthode. Une chaîne vide, qu’elle soit saisie comme valeur statique ou envoyée par un champ de saisie vidé, provoque une `ArgumentNullException`. Un argument objet qui vaut None provoque une `NullReferenceException`. Une valeur dynamique d’un type non pris en charge est écartée à la compilation. Le jeu tente alors d’appeler la méthode sans son argument, ce qui déclenche une `IndexOutOfRangeException` avant l’exécution de la méthode. Pour ces événements, utilisez une méthode sans paramètre et lisez directement la valeur du composant dans le script.
 
-Lorsqu’il manque l’attribut sur une méthode ciblée par un UnityEvent, ni l’éditeur ni la compilation ne signalent d’erreur. Le CCK remplace bien le gestionnaire par `TriggerScriptEvent("YourMethod")`, mais le mécanisme de transmission que sa chaîne d’outils génère dans le module invité ne comporte aucune entrée pour ce nom. L’appel reste donc sans effet et sans message d’erreur en jeu, même si le bouton paraît correctement configuré dans la fenêtre Inspector.
+En plus d’appeler les méthodes du script, un UnityEvent peut activer ou désactiver le script au moyen de sa case à cocher `enabled`. Les appels hérités qui n’ont pas de sens en jeu, `SendMessage`, `SendMessageUpwards`, `BroadcastMessage`, `CancelInvoke`, `StopCoroutine` et `StopAllCoroutines`, sont désactivés à la compilation.
 
-## Signatures prises en charge [#supported-signatures]
+## Sources d’appel possibles [#where-the-call-can-come-from]
 
-La redirection prend en charge les méthodes qui acceptent zéro ou un argument.
+| Source | Configuration de l’appel |
+| --- | --- |
+| Composants d’interface (`Button`, `Toggle`, `Slider`, `Scrollbar`, `Dropdown`, champs de saisie), dans les mondes et les props | Configurez leur événement dans la fenêtre Inspector comme indiqué plus haut. Ces composants sont inutilisables sur les avatars, car le jeu supprime tous les objets d’interface d’un avatar lors de son chargement. |
+| CVR Interactable, dans les mondes et les props | Ajoutez une action avec l’opération Method Call et associez la méthode à son événement. |
+| Événements d’animation, dans les mondes et les props | Aucun appel direct. Au chargement du contenu, le jeu supprime tous les événements d’animation dont la fonction ne figure pas dans sa courte liste de fonctions des composants CVR. Un événement d’animation qui porte le nom de la méthode du script ne lui parvient donc jamais. La seule solution passe par le déclencheur personnalisé du composant CVR Interactable. Nommez la fonction de l’événement d’animation `CustomTrigger`, placez un composant CVR Interactable sur le même GameObject que l’`Animator`, puis ajoutez-lui une action On Custom Trigger avec une opération Method Call qui appelle la méthode. |
+| Autres composants du contenu | Tout UnityEvent d’un composant que le jeu conserve pour ce type de contenu. La page [Composants autorisés](/cck/allowed-components) indique quels composants sont conservés pour chaque type de contenu et quels appels d’événements sont maintenus. |
+
+## Client qui exécute la méthode [#which-client-runs-the-method]
+
+Un UnityEvent s’exécute sur le client où il se déclenche, sans rien transmettre aux autres clients. Un clic sur un élément d’interface n’exécute la méthode que chez le joueur qui a cliqué. Pour que tous les joueurs constatent le résultat, envoyez un message réseau et traitez-le sur chaque client.
 
 ```csharp
-public partial class Panel : WasmBehaviour
+using System;
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+// A Button calls Ring() only on the client of the player who clicked it.
+// The message makes every client run the same reaction.
+public partial class ClickBroadcaster : WasmBehaviour
 {
-    public void OnButtonClicked()             { }   // Void mode
-    public void OnSliderChanged(float v)      { }   // Float mode
-    public void OnNameEntered(string name)    { }   // String mode
-    public void OnToggled(bool on)            { }   // Bool mode
-    public void OnCountSet(int n)             { }   // Int mode
-    public void OnObjectPicked(UnityEngine.Object o) { }  // Object mode
+    public AudioSource bell;
+
+    void Start()  { Networking.OnReceiveMessage += OnMessage; }
+    void OnDestroy() { Networking.OnReceiveMessage -= OnMessage; }
+
+    [ExternallyVisible]
+    public void Ring()
+    {
+        BufferWriter writer = new BufferWriter();
+        writer.Write((byte)1);
+        Networking.SendMessage(writer, null, SendType.Reliable, loopback: true);
+    }
+
+    private void OnMessage(Player sender, Span<byte> message)
+    {
+        if (message.Length > 0 && message[0] == 1)
+            bell.Play();
+    }
 }
 ```
 
-Comme les appels persistants de Unity ne peuvent pas cibler directement une méthode à plusieurs arguments, regroupez les données dans un seul argument et appelez la méthode depuis le gestionnaire qui le reçoit.
+`loopback: true` transmet également le message à la copie du script de l’expéditeur. Le joueur qui a cliqué entend donc la cloche grâce au même code que les autres. La page [Échanges réseau](networking.md) détaille les limites de taille et de fréquence des messages.
 
-## Intégration à la compilation [#integration-in-the-build-flow]
+Le sens inverse, avec un champ `UnityEvent` dans le script que le code déclenche, est décrit dans la rubrique [Champs UnityEvent](serialization.md#unityevent-fields). Les gestionnaires de ces événements ne s’exécutent jamais dans la version actuelle du CCK.
 
-La redirection des événements clôt le traitement en trois étapes de `WasmBuildProcessor.BuildScripts`.
+## Pourquoi l’appel reste-t-il sans effet ? [#when-the-call-does-nothing]
 
-1. Chaque `WasmBehaviour` cède la place à un `WasmRuntimeBehaviour`, et le processeur conserve la correspondance entre les anciens et les nouveaux identifiants d’instance.
-2. `RemapWasmBehaviourReferences(...)` fait pointer vers le comportement de remplacement toutes les références sérialisées à l’ancien comportement.
-3. `RewireUnityEvents(...)` parcourt récursivement les propriétés de chaque Component à la recherche d’entrées `SerializedProperty` de type `PersistentCall`. La méthode réécrit, selon la table de redirection, les appels qui ciblent l’un des anciens identifiants d’instance.
+Consultez la fenêtre Console d’Unity après la compilation et le journal du jeu après le clic. La compilation inscrit une ligne par appel redirigé, comme `[RewireUnityEvents] Panel.OnButtonClicked() -> TriggerScriptEvent` ou `[RewireUnityEvents] Panel.OnSliderChanged (event-defined, Float) -> setter+trigger`.
 
-## Journal de débogage [#debug-logging]
-
-Pour chaque redirection, le processeur de compilation écrit dans le journal des lignes comme celles de cet exemple.
-
-```text
-[RerouteUnityEvents] -> Step 1: Panel.set__InternalEventIntArg
-[RerouteUnityEvents] -> Step 2: Panel.TriggerScriptEventInt("OnCountSet")
-```
-
-Si un appel persistant semble avoir échappé à la redirection, recherchez les lignes qui le concernent dans la fenêtre Console de Unity après la compilation avec le CCK.
-
-## Limites de la redirection [#what-to-avoid]
-
-Les gestionnaires ajoutés à la volée avec `UnityEvent.AddListener(lambda)` existent uniquement dans l’environnement d’exécution C# et ne constituent donc pas des appels persistants. Comme les comportements WASM utilisés en jeu ne proposent aucun équivalent, configurez les appels persistants dans la fenêtre Inspector ou gérez la transmission des événements dans le module invité.
-
-La redirection exclut aussi les méthodes à plusieurs arguments appelées depuis l’interface et les arguments de type non sérialisable, comme les structures personnalisées. Elle couvre uniquement les cinq types d’arguments sérialisables par Unity qui figurent dans la table de redirection, dont `Object`.
-
-## Source [#source]
-
-| Type | Rôle |
+| Symptôme | Cause et solution |
 | --- | --- |
-| `WasmBuildProcessor` | `RewireUnityEvents`, `RecursiveRewire`, `RewireCall`, `RewireVoidTarget`, `RewireEventDefinedTarget` et le dictionnaire `RewireMap` qui associe chaque mode à sa paire de méthodes d’écriture et de déclenchement. |
-| `WasmRuntimeBehaviour` | Les méthodes d’écriture `_InternalEventXxxArg` et les méthodes relais `TriggerScriptEvent` et `TriggerScriptEvent{String,Int,Float,Bool,Object}` vers lesquelles les appels sont redirigés. |
-| `WasmScripting.ExternallyVisibleAttribute` | L’attribut recherché par le mécanisme de transmission du module invité. |
+| Aucune ligne `[RewireUnityEvents]` pour l’appel | L’événement ne cible pas un script de ce contenu, ou la cible est introuvable. Vérifiez le champ de l’objet dans l’événement. |
+| Ligne présente, aucune indication dans le journal du jeu | L’attribut `[ExternallyVisible]` manque sur la méthode ou celle-ci a été renommée après la configuration de l’appel (Unity indique alors que la cible est introuvable). Ajoutez l’attribut ou sélectionnez à nouveau la méthode. |
+| `-> no-op (disabled)` | L’événement appelle une des méthodes héritées désactivées, comme `SendMessage`. |
+| `(event-defined, fallback) -> TriggerScriptEvent` pour une méthode avec un paramètre | Le type de la valeur de l’événement n’est pas pris en charge. Une `IndexOutOfRangeException` apparaîtra dans le journal du jeu. |
+| Avertissement `Unhandled argument mode` | L’appel utilise un mode d’argument que le CCK ne redirige pas. Reconfigurez l’appel avec un type pris en charge. |
+| `ArgumentNullException` ou `NullReferenceException` dans le journal du jeu | Une chaîne vide ou un objet None a été transmis. |
+| `... threw ..., dispatching to the wasm module to handle.` | La méthode s’est exécutée, mais un appel dans son code a été refusé (voir [Accès des scripts aux objets](permissions.md)). |
+| Fonctionne chez le joueur qui a déclenché l’événement, sans effet chez les autres | Comportement normal des événements d’interface. Envoyez un message réseau comme dans l’exemple précédent. |
 
-## Voir aussi [#related]
+Ajoutez un `Debug.Log` avec un marqueur distinctif dès la première ligne de la méthode. Le journal du jeu indiquera ainsi si la méthode s’est exécutée.
 
-La page [Événements](events.md) répertorie les événements Unity et les événements de jeu que le processeur de compilation détecte indépendamment de la redirection. Les exports `scripting_call_trigger_script_event*` qui reçoivent les appels redirigés sont décrits dans [Cycle de vie à l’exécution](runtime-lifecycle.md). Les signatures de méthode recommandées pour les comportements figurent dans [Écriture d’un script WASM](authoring.md).
+## Ressources complémentaires [#related]
+
+La page [Événements](events.md) répertorie les événements que le jeu appelle par leur nom, la page [Écriture d’un script WASM](authoring.md) décrit les règles applicables aux classes de scripts et la page [Erreurs de compilation et débogage](errors-and-debugging.md) indique où trouver le journal du jeu.

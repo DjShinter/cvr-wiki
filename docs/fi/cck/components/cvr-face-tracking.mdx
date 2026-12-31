@@ -1,12 +1,12 @@
 ---
 title: "CVR Face Tracking"
-description: "Ohjaa kasvojen, silmien ja suun blendshapeja sekä paikallisia Animator-parametreja seurantalaitteen tiedoilla käyttäen vanhaa ilmejoukkoa tai Unified Expressions -ilmejoukkoa."
+description: "Ohjaa kasvojen, silmien ja suun blendshapeja sekä paikallisia Animator-parametreja kasvonseurantalaitteen tiedoilla käyttäen vanhaa ilmejoukkoa tai Unified Expressions -ilmejoukkoa."
 tags: [cck, components, avatars, face-tracking]
 source: "ABI.CCK.Components.CVRFaceTracking (Assembly-CSharp.dll)"
-sourceHash: "7b99cf219b2f"
+sourceHash: "8fc1bbcb3982"
 ---
 
-CVR Face Tracking ohjaa kasvonseurannan tiedoilla avatarin `SkinnedMeshRenderer`-komponentin blendshapeja, ja samoilla tiedoilla voi ohjata myös avatarin Animator-komponentin paikallisia liukulukuparametreja. Valitse joko vanha ilmejoukko (37 SRanipal-tyylistä ilmettä) tai Unified Expressions ja määritä kullekin ohjattavalle ilmeelle blendshape ja parametri.
+CVR Face Tracking yhdistää kasvonseurannan tiedot avatarin `SkinnedMeshRenderer`-komponentin blendshapeihin ja tarvittaessa myös avatarin Animator-komponentin paikallisiin liukulukuparametreihin. Valitse vanha ilmejoukko (37 SRanipal-tyylistä ilmettä) tai Unified Expressions ja määritä kullekin ohjattavalle ilmeelle blendshape ja parametri.
 
 <Badge text="Sallittu avatareissa, propeissa ja maailmoissa" variant="success" />
 
@@ -14,87 +14,91 @@ CVR Face Tracking ohjaa kasvonseurannan tiedoilla avatarin `SkinnedMeshRenderer`
 
 | Kenttä | Tyyppi | Oletus | Nimi Inspectorissa | Kuvaus |
 |----------------------|----------------------------------|---------|-----------------|-------------|
-| `UseFacialTracking` | `bool` | `true` | Enable Facial Tracking | Pääkytkin. Kun asetus on pois päältä, kaikki kytketyt blendshapet ja parametrit palautuvat arvoon `0`. Kenttää voi animoida. |
-| `BlendShapeStrength` | `float` | `100` | Blend Shape Weight | Kerroin, jolla seuranta-arvot kerrotaan. Inspectorin liukusäätimen arvo voi olla 50:stä 500:aan. |
-| `FaceMesh` | `SkinnedMeshRenderer` | ei asetettu | Face Mesh | Verkko, joka sisältää kasvonseurannan blendshapet. Ilman sitä komponentti ei päivitä blendshapeja eikä parametreja. |
-| `expressionsMode` | `CVRFaceTrackingExpressionsMode` | `Legacy` | Expression Mode | Käytettävä ilmejoukko. Uutta komponenttia lisättäessä arvoksi asetetaan `UnifiedExpressions`. Kenttää ei voi animoida. |
-| `PauseBuiltInBlinking` | `bool` | `true` | Pause Built-in Blinking | Näkyy vain Unified Expressions -tilassa. Keskeyttää pelin oman räpyttelyn silmänseurannan ajaksi, jolloin räpyttelyä ohjaavat silmien sulkemiseen määritetyt blendshapet. Kenttää voi animoida. |
-| `PauseBuiltInGaze` | `bool` | `true` | Pause Built-in Eye Movement | Näkyy vain Unified Expressions -tilassa. Keskeyttää pelin omat silmänliikkeet silmänseurannan ajaksi, jolloin katsesuunnalle määritetyt blendshapet liikuttavat silmiä. Poista asetus käytöstä, jos blendshapet liikuttavat vain silmäluomia. Kenttää voi animoida. |
+| `UseFacialTracking` | `bool` | `true` | Enable Facial Tracking | Pääkytkin. Kun asetus on pois käytöstä, kaikki kytketyt blendshapet ja parametrit nollataan arvoon `0`. Kenttää voi animoida. |
+| `BlendShapeStrength` | `float` | `100` | Blend Shape Weight | Seuranta-arvojen kerroin. Inspectorin liukusäätimen arvoväli on 50:stä 500:aan. |
+| `FaceMesh` | `SkinnedMeshRenderer` | ei asetettu | Face Mesh | Mesh, joka sisältää kasvonseurannan blendshapet. Ilman sitä komponentti ei ohjaa blendshapeja eikä parametreja. |
+| `expressionsMode` | `CVRFaceTrackingExpressionsMode` | `Legacy` | Expression Mode | Käytettävä ilmejoukko. Komponenttia lisättäessä arvoksi asetetaan `UnifiedExpressions`. Kenttää ei voi animoida. |
+| `PauseBuiltInBlinking` | `bool` | `true` | Pause Built-in Blinking | Näkyy vain Unified Expressions -tilassa. Keskeyttää pelin oman räpyttelyn, kun silmänseuranta on käytössä, jolloin räpyttelyä ohjaavat silmien sulkemiseen määritetyt blendshapet. Kenttää voi animoida. |
+| `PauseBuiltInGaze` | `bool` | `true` | Pause Built-in Eye Movement | Näkyy vain Unified Expressions -tilassa. Keskeyttää pelin omat silmänliikkeet silmänseurannan ollessa käytössä, jolloin katsesuunnan blendshapet liikuttavat silmiä. Poista asetus käytöstä, jos kyseiset blendshapet liikuttavat vain silmäluomia. Kenttää voi animoida. |
 | `version` | `int` | `0` | ei nimeä | `0` tarkoittaa vanhaa muotoa, jossa on vain `FaceBlendShapes`. `1` tarkoittaa merkintämuotoa. Uuden komponentin arvo on `1`. Kenttää ei voi animoida. |
-| `ExpressionEntries` | `List<CVRFaceTrackingExpressionEntry>` | tyhjä | ilmeluettelo | Ilmeet, joita komponentti ohjaa, kun `version` on `1`. Kenttää ei voi animoida. |
-| `FaceBlendShapes` | `string[]` | tyhjä | Blend Shapes (vain vanhassa muodossa) | Kunkin paikan blendshapen nimi. Legacy-tilassa on 37 paikkaa ja Unified Expressions -tilassa 88. Merkintämuodossa CCK täyttää vanhan asettelun paikat merkintöjen perusteella niitä pelin koontiversioita varten, jotka lukevat vain vanhaa muotoa. |
+| `ExpressionEntries` | `List<CVRFaceTrackingExpressionEntry>` | tyhjä | ilmeluettelo | Komponentin ohjaamat ilmeet, kun `version` on `1`. Kenttää ei voi animoida. |
+| `FaceBlendShapes` | `string[]` | tyhjä | Blend Shapes (vain vanhassa muodossa) | Blendshapen nimi kullekin paikalle. Legacy-tilassa paikkoja on 37 ja Unified Expressions -tilassa 88. Merkintämuodossa CCK täyttää kentän ilmemerkintöjen perusteella vanhan paikkajärjestyksen mukaisesti niitä pelin buildeja varten, jotka lukevat vain vanhaa muotoa. |
 
-Kukin `CVRFaceTrackingExpressionEntry`-ilmemerkintä sisältää kolme kenttää, joista yhtäkään ei voi animoida.
+Kussakin `CVRFaceTrackingExpressionEntry`-ilmemerkinnässä on kolme kenttää, joista mitään ei voi animoida.
 
 | Kenttä | Tyyppi | Kuvaus |
 |------|------|-------------|
-| `expressionID` | `int` | Ilmeen tunniste pelissä. Tunniste tulee valitun tilan luettelosta. |
-| `blendshapeName` | `string` | Kasvoverkon `FaceMesh` blendshape, jota ilme ohjaa. Jätä tyhjäksi, jos ilme ei ohjaa blendshapea. |
+| `expressionID` | `int` | Ilmeen tunniste pelissä, valitun tilan ilmeluettelosta. |
+| `blendshapeName` | `string` | Kentän `FaceMesh` blendshape, jota ilme ohjaa. Jätä tyhjäksi, jos ilme ei ohjaa blendshapea. |
 | `machineName` | `string` | Avatarin Animator-komponentin paikallinen liukulukuparametri, jota ilme ohjaa. Jätä tyhjäksi, jos ilme ei ohjaa parametria. |
 
-Kentät `PauseBuiltInBlinking` ja `PauseBuiltInGaze` määräävät, keskeyttääkö avatarin silmiä itse ohjaava Unified Expressions -komponentti pelin oman räpyttelyn ja silmänliikkeet. Keskeytyksen ehdot kuvataan kohdassa Toiminta pelissä. Ennen versiota 2026.4.0 peli ohitti molemmat kentät.
+Kentät `PauseBuiltInBlinking` ja `PauseBuiltInGaze` määräävät, keskeyttääkö silmiä itse ohjaava Unified Expressions -komponentti pelin oman räpyttelyn ja silmänliikkeet kohdassa [Pelin oma räpyttely ja silmänliikkeet](#built-in-blinking-and-eye-movement) kuvatulla tavalla. Ennen versiota 2026.4.0 peli ei huomioinut kumpaakaan kenttää.
 
 ### CVRFaceTrackingExpressionsMode [#cvrfacetrackingexpressionsmode]
 
 | Arvo | Kuvaus |
 |----------------------|-------------|
-| `Legacy` | 37 SRanipal-tyylistä ilmettä (`Jaw_Right`, `Mouth_Smile_Left`, `Tongue_Roll`, ...). Kattaa vain suun ja huulet. |
-| `UnifiedExpressions` | Unified Expressions -ilmeiden nimet. Merkintämuoto näyttää kaikki 144 ilmettä. Niistä 26 koskee silmiä ja kulmakarvoja (mukaan lukien kahdeksan `EyeLook`-suuntaa ja `EyeClosedRight` / `EyeClosedLeft`), 76 nenää, poskia, leukaa, huulia, suuta, kieltä, kurkkua ja kaulaa, ja 42 on yhdistelmäilmeitä, kuten `EyeClosed`, `BrowDown` ja `MouthSmile`. Vanhassa muodossa on 88 paikkaa. Ensimmäiset 16 ovat silmien ja kulmakarvojen blendshapeja (`EyeWideRight`, `BrowInnerUpLeft`, ...), seuraavat 72 suun, leuan, poskien, nenän ja kielen blendshapeja. |
+| `Legacy` | 37 SRanipal-tyylistä ilmettä (`Jaw_Right`, `Mouth_Smile_Left`, `Tongue_Roll`, ...). Vain suu ja huulet. |
+| `UnifiedExpressions` | Unified Expressions -ilmeiden nimet. Merkintämuodossa on lueteltu kaikki 144 ilmettä. Niistä 26 koskee silmiä ja kulmakarvoja (mukaan lukien kahdeksan `EyeLook`-suuntaa sekä `EyeClosedRight` ja `EyeClosedLeft`), 76 nenää, poskia, leukaa, huulia, suuta, kieltä, kurkkua ja kaulaa. Lisäksi on 42 yhdistelmäilmettä, kuten `EyeClosed`, `BrowDown` ja `MouthSmile`. Vanhassa muodossa on 88 paikkaa. Ensimmäiset 16 ovat silmien ja kulmakarvojen muotoja (`EyeWideRight`, `BrowInnerUpLeft`, ...), joita seuraa 72 suun, leuan, poskien, nenän ja kielen muotoa. |
 
 ## Vanha muoto ja merkintämuoto [#old-format-and-entries-format]
 
-CCK:n versiolla 4.0.2 tai vanhemmalla kootuissa komponenteissa on käytössä vanha muoto, jossa kullakin kiinteällä paikalla on oma blendshape eikä parametreja ole. CCK:n Inspector näyttää edelleen vanhat paikat ja ilmoittaa, että komponentti toimii sellaisenaan. Convert to new format -painikkeella jokaisesta täytetystä paikasta tulee ilmemerkintä, ja muunnos yhdistää paikat ilmeisiin samoin kuin peli ladatessaan vanhan muodon komponenttia. Samalla kentän `version` arvoksi tulee `1`. Palauta tarvittaessa vanha asettelu Undo-toiminnolla.
+CCK:n versiolla 4.0.2 tai sitä vanhemmalla versiolla kootut komponentit käyttävät vanhaa muotoa, jossa kullekin kiinteälle paikalle kuuluu yksi blendshape eikä parametreja ole. CCK:n Inspector näyttää edelleen nämä paikat, ilmoittaa komponentin toimivan sellaisenaan ja tarjoaa Convert to new format -painikkeen. Muunnos tekee jokaisesta täytetystä paikasta ilmemerkinnän ja yhdistää paikat ilmeisiin samalla tavalla kuin peli ladatessaan vanhan muodon komponentin. Samalla kentän `version` arvoksi asetetaan `1`. Palauta tarvittaessa vanha asettelu Undo-toiminnolla.
 
-CCK 4.0.3-Preview.2-WASM luo jokaisen uuden komponentin suoraan merkintämuotoon.
+CCK 4.0.3-Preview.2-WASM luo kaikki uudet komponentit merkintämuotoon.
 
 ## Editorin työkalut [#editor-helpers]
 
-Merkintämuodossa Inspector ryhmittelee kaikki valitun tilan ilmeet avattaviin ryhmiin ilmeen nimen ensimmäisen sanan mukaan (`Eye`, `Brow`, `Mouth`, `Tongue`, ...). `Nasal`-ilmeet kuuluvat ryhmään `Nose`, kun taas `SoftPalateClose`, `ThroatSwallow` ja kaksi `NeckFlex`-ilmettä löytyvät ryhmästä `Throat & Neck`. Unified Expressions -yhdistelmäilmeet ovat ryhmässä `Blended`. Kunkin ilmeen rivillä Blendshape-valikko näyttää kenttään `FaceMesh` liitetyn meshin blendshapet. Parameter-valikko näyttää paikalliset liukulukuparametrit (nimi alkaa merkillä `#`) CVR Avatar -komponentin `overrides`-kentän Animator-ohjaimesta. Jos valittu blendshape puuttuu meshistä tai parametri ei ole Animator-komponentin paikallinen liukulukuparametri, valikko näkyy punaisena, koska arvo ei toimi pelissä. Vie osoitin valikon päälle, jolloin syy tulee näkyviin. Hakukenttä ja Mapped only -valinta rajaavat luetteloa, ja otsikkorivillä näkyy kytkettyjen ilmeiden määrä.
+Merkintämuodossa Inspector luettelee tilan kaikki ilmeet avattavissa osioissa, jotka on nimetty ilmeen ensimmäisen sanan mukaan (`Eye`, `Brow`, `Mouth`, `Tongue`, ...). `Nasal`-ilmeet kuuluvat ryhmään `Nose`, ilmeet `SoftPalateClose` ja `ThroatSwallow` sekä `NeckFlex`-pari ryhmään `Throat & Neck` ja Unified Expressions -yhdistelmäilmeet ryhmään `Blended`. Kunkin ilmeen rivillä on Blendshape-valikko, joka sisältää kentän `FaceMesh` blendshapet, ja Parameter-valikko, joka sisältää paikalliset liukulukuparametrit (joiden nimi alkaa merkillä `#`) CVR Avatar -komponentin `overrides`-kentän ohjaimesta. Valikko muuttuu punaiseksi, jos valittu arvo ei toimi pelissä eli blendshape puuttuu meshistä tai Animator-parametri ei ole paikallinen tai sen tyyppi ei ole liukuluku. Syy näkyy, kun osoitin on valikon päällä. Hakukenttä ja Mapped only -valinta suodattavat luetteloa, ja otsikkorivillä näkyy kytkettyjen ilmeiden määrä.
 
-Auto select Blendshapes etsii kullekin ilmeelle sen nimeä vastaavan blendshapen. Vertailua varten kirjaimet muutetaan pieniksi ja nimistä poistetaan `_`, välilyönnit, `.`, `/` ja `-`, joten `Jaw_Open` ja `jawOpen` vastaavat ilmettä `JawOpen`. Täsmälleen vastaava nimi saa etusijan, mutta myös ilmeen nimeen päättyvä blendshapen nimi kelpaa. Näin myös etuliitteellinen `v2/JawOpen` voidaan valita, mutta ilmeelle `EyeWide` ei valita blendshapea `EyeWideRight`. Jos toiminto vaihtaisi jollekin ilmeelle jo määritetyn blendshapen, valintaikkunassa voi täyttää vain puuttuvat kytkennät tai korvata myös aiemmin tehdyt. Toiminto jättää parametrit aina ennalleen. Clear all poistaa kaikki ilmemerkinnät, kun poisto vahvistetaan.
+Auto select Blendshapes kytkee ilmeet niitä vastaaviin samannimisiin blendshapeihin. Vertailua varten nimet muutetaan pieniksi kirjaimiksi ja niistä poistetaan merkit `_`, välilyönnit, `.`, `/` ja `-`, joten `Jaw_Open` ja `jawOpen` vastaavat ilmettä `JawOpen`. Täsmälleen samanniminen blendshape saa etusijan sellaiseen blendshapeen nähden, jonka nimi vain päättyy ilmeen nimeen. Näin myös etuliitteellinen nimi, kuten `v2/JawOpen`, kelpaa, mutta ilmeelle `EyeWide` ei valita blendshapea `EyeWideRight`. Jos jo kytketylle ilmeelle löytyisi eri blendshape, valintaikkunassa voi valita vain puuttuvien kytkentöjen täyttämisen tai myös olemassa olevien kytkentöjen korvaamisen. Toiminto ei muuta parametreja. Clear all poistaa kaikki ilmemerkinnät vahvistuksen jälkeen.
 
-Kun Expression Mode -asetusta vaihdetaan merkintämuodossa, CCK pyytää ensin vahvistusta ja poistaa sitten kaikki ilmemerkinnät, sillä sama tunniste viittaa toisessa tilassa eri ilmeeseen. Jos ilmetunnistetta ei ole valitun tilan luettelossa, merkintä piilotetaan. Varoitus kertoo piilotettujen merkintöjen määrän ja tarjoaa Remove them -painikkeen. Peli rajaa tällaisen tunnisteen niin, että se viittaa tilan ensimmäiseen tai viimeiseen ilmeeseen.
+Kun Expression Mode -asetusta vaihdetaan merkintämuodossa, CCK pyytää vahvistusta ja poistaa kaikki ilmemerkinnät, koska sama ilmetunniste tarkoittaa toisessa tilassa eri ilmettä. Valitun tilan luettelon ulkopuolisia ilmetunnisteita käyttävät merkinnät piilotetaan. Varoitus kertoo niiden määrän ja tarjoaa Remove them -painikkeen. Peli rajaa tällaiset tunnisteet tilan ensimmäiseen tai viimeiseen ilmeeseen.
 
-Vanhassa muodossa Auto select Blendshapes valitsee kullekin paikalle meshistä ensimmäisen blendshapen, jonka nimessä esiintyy paikan nimi. Vertailussa ei huomioida kirjainkokoa, ja jos osumaa ei löydy, nimiä verrataan vielä ilman alaviivoja.
+Vanhassa muodossa Auto select Blendshapes -painike täyttää kunkin paikan meshin ensimmäisellä blendshapella, jonka nimi sisältää paikan nimen. Kirjainkokoa ei huomioida, ja jos vastaavuutta ei löydy, vertailu tehdään vielä ilman alaviivoja.
 
-Open Blendshape Generator (Experimental) -painike avaa kasvonseurannan työkaluikkunan, jossa meshin kopioon voi luoda yksinkertaisia blendshapeja seurantaa varten. Alkuperäisen meshin saa takaisin Reset to original Mesh -painikkeella. Unified Expressions -tilassa Inspectorissa on myös linkki Unified Expressions -ohjeeseen.
+Open Blendshape Generator (Experimental) avaa kasvonseurannan työkaluikkunan, jossa voi luoda yksinkertaisia seurantamuotoja meshin kopioon. Reset to original Mesh palauttaa alkuperäisen meshin. Unified Expressions -tilassa Inspectorissa on myös linkki Unified Expressions -ohjeeseen.
 
 ## Koonnin tarkistukset [#validation]
 
-Avatarin koonnin aikana CCK tarkistaa kaikki avatarin kasvonseurantakomponentit ja keskeyttää koonnin, jos se löytää virheen.
+CCK tarkistaa kaikki avatarin kasvonseurantakomponentit avatarin koonnin yhteydessä. Virheet pysäyttävät koonnin.
 
 | Ongelma | Vakavuus |
 |---------|----------|
-| Avatarin kasvonseurantakomponenteilla on eri Expression Mode -asetukset. Peli lähettää koko avatarille yhden ilmejoukon tiedot. | Virhe |
-| Komponentin Face Mesh puuttuu. | Virhe |
-| Merkintä ohjaa parametria, jonka nimi ei ala merkillä `#`. Kasvonseurantaa ei synkronoida Advanced Avatar Settings -asetusten kautta, joten sillä voi ohjata vain paikallisia parametreja. | Virhe |
+| Avatarin kasvonseurantakomponentit käyttävät eri Expression Mode -asetuksia. Peli lähettää koko avatarille yhden kasvonseurantatietojen joukon. | Virhe |
+| Komponentilta puuttuu Face Mesh. | Virhe |
+| Merkintä ohjaa parametria, jonka nimi ei ala merkillä `#`. Kasvonseurantaa ei synkronoida Advanced Avatar Settings -asetusten kautta, joten vain paikallisia parametreja voi ohjata. | Virhe |
 | Merkintä ohjaa paikallista parametria, joka puuttuu avatarin Animator-komponentista tai jonka tyyppi ei ole liukuluku. | Virhe |
-| Komponentti käyttää blendshapea, joka puuttuu sen Face Mesh -verkosta. | Virhe |
-| Avatarin Animator-komponentin animaatioleike animoi samaa blendshapea kuin kasvonseuranta. Animaatio ohittaa blendshapen kasvonseurannan, mikä voi olla tarkoituksellista. Tarkistustulos luettelee leikkeet. Avaamalla leikkeen näet sen animoimat blendshapet. | Tieto |
-| Avatarin Animator-komponentissa on synkronoituja parametreja, joiden nimi alkaa merkkijonolla `v2/` tai sisältää merkkijonon `/v2/`. VRCFaceTracking käyttää siksi tämän avatarin kanssa vanhempaa parametritilaa. Tarkistustulos luettelee kyseiset parametrit. Animaatiokäyrän ohjaamat parametrit jätetään laskuista. | Varoitus |
+| Komponentti käyttää blendshapea, jota ei löydy Face Mesh -kentän meshistä. | Virhe |
+| Avatarin Animator-komponentin animaatioleike animoi kasvonseurannan käyttämää blendshapea. Tarkistustulos luettelee leikkeet, ja kunkin leikkeen voi laajentaa näyttämään sen animoimat blendshapet. Viestin mukaan animaatio ohittaa kasvonseurannan, mutta nykyisessä buildissa kasvonseuranta saa etusijan komponentin ollessa käytössä (katso [Toiminta pelissä](#runtime-behaviour)). | Tieto |
+| Avatarin Animator-komponentissa on synkronoituja parametreja, joiden nimi alkaa merkkijonolla `v2/` tai sisältää merkkijonon `/v2/`, joten VRCFaceTracking käyttää tämän avatarin kanssa vanhempaa parametritilaa. Animaatiokäyrän ohjaamia parametreja ei lasketa mukaan. Tarkistustulos luettelee kyseiset parametrit. | Varoitus |
 
 ## Toiminta pelissä [#runtime-behaviour]
 
-Nykyinen peliversio lukee kentät `version` ja `ExpressionEntries`. Kun peli lataa vanhan muodon komponentin (`version` 0), `Awake` muuntaa kentän `FaceBlendShapes` kerran ilmemerkinnöiksi ja yhdistää samalla kummankin ilmejoukon paikkaindeksit pelin omiin ilmetunnisteisiin. Merkintämuodossa kootun komponentin peli ottaa käyttöön sellaisenaan.
+Nykyinen build käyttää kenttiä `version` ja `ExpressionEntries`. Peli muuntaa vanhan muodon komponentin (`version` 0) lataamisen yhteydessä kerran ilmemerkinnöiksi samalla tavalla kuin CCK:n Convert to new format -painike. Merkintämuodossa kootun komponentin peli käyttää sellaisenaan.
 
-Peli karsii `Start`-metodissa ylimääräiset merkinnät niin, että Legacy-tilassa merkintöjä on enintään 37 ja Unified Expressions -tilassa enintään 144. Se rajaa jokaisen `expressionID`-arvon tilan sallitulle välille ja hakee blendshapen indeksin kenttään `FaceMesh` liitetystä meshistä. Ilmemerkintä voi silti ohjata parametria, vaikka blendshapea ei löytyisi.
+Komponentin käynnistyessä peli poistaa tyhjät merkinnät sekä merkinnät, jotka ylittävät Legacy-tilan 37 tai Unified Expressions -tilan 144 ilmeen rajan. Peli rajaa kunkin `expressionID`-arvon kyseiselle välille ja etsii blendshapet kentästä `FaceMesh`. Jos merkinnän blendshapea ei löydy tai blendshapen nimeä ei ole annettu, merkintä ohjaa edelleen parametria. Sama koskee kaikkia merkintöjä, jos kentän `FaceMesh` renderöijälle ei ole määritetty meshiä. Jos komponentilta puolestaan puuttuu koko `FaceMesh`, virhettä ei aiheudu, mutta blendshapeja ja parametreja ei ohjata lainkaan.
 
-Paikallisen pelaajan suun ilmeet päivittyvät kummassakin tilassa, mutta silmien ilmeet päivittyvät vain Unified Expressions -tilassa. Peli kertoo seurannasta saadun painon arvolla `BlendShapeStrength`, joten oletusvoimakkuudella 100 paino 1 antaa blendshapelle arvon 100. Peli saa muiden pelaajien arvot verkon kautta ja käyttää niitä samalla tavalla.
+Paikallisen pelaajan avatarin suun ilmeet päivittyvät molemmissa tiloissa, mutta silmien ilmeet vain Unified Expressions -tilassa. Blendshapen arvoksi tulee seurannasta saatu paino kerrottuna arvolla `BlendShapeStrength`. Oletusvoimakkuudella 100 paino 1 antaa siis blendshapelle arvon 100. Muut pelaajat saavat ilmeet verkon kautta, ja heidän avatar-kopioissaan käytetään vastaanotettuja arvoja samalla tavalla.
 
-Aktiivinen Unified Expressions -tilassa oleva komponentti voi keskeyttää pelin oman räpyttelyn tai silmänliikkeet siksi aikaa, kun silmänseurannan tiedot ohjaavat avataria. Keskeytys edellyttää, että silmien sulkemista kuvaavalle ilmeelle (`EyeClosedRight`, `EyeClosedLeft` tai yhdistelmäilme `EyeClosed`) tai katseen suuntaa kuvaavalle ilmeelle (kahdeksan `EyeLook`-suuntaa) on määritetty blendshape kentän `FaceMesh` meshistä tai kelvollinen parametri. Silmien sulkemista kuvaava ilme keskeyttää räpyttelyn ja katseen suuntaa kuvaava ilme silmänliikkeet. Keskeytys toimii sekä paikallisesti että avatarin muille pelaajille näkyvissä kopioissa. Aseta `PauseBuiltInBlinking` tai `PauseBuiltInGaze` arvoon `false`, jos vastaavan pelin oman toiminnon on jäätävä käyttöön. Vanhan muodon 88 paikkaa muuntuvat ilmetunnisteiksi, joihin ei kuulu kummankaan ryhmän ilmeitä, joten keskeytys koskee vain merkintämuotoista komponenttia, jossa jokin niistä on kytketty.
+Kasvonseurannan arvot asetetaan joka ruudulla avatarien Animator-komponenttien päivityksen jälkeen. Käytössä oleva komponentti kirjoittaa kytkettyjen blendshapejen arvot joka ruudulla. Arvo on `0`, kun seurantatietoja ei ole saatavilla tai `UseFacialTracking` on pois käytöstä. Samaa blendshapea animoivalla animaatioleikkeellä ei siis ole näkyvää vaikutusta, kun komponentti on käytössä. Jos blendshapen on palattava animaation ohjaukseen, poista koko komponentti käytöstä (esimerkiksi samalla animaatiolla). Pelkkä kentän `UseFacialTracking` poistaminen käytöstä ei riitä. Ennen buildia 27541677 (20.12.2026) kasvonseuranta päivittyi ennen Animator-komponentteja, joten animoidut blendshapet saivat etusijan.
 
-Komponentti pyytää keskeytystä itse jokaisella ruudulla, jolla se käyttää silmänseurannan tietoja. Paikallisesti komponentti tekee pyynnön, kun se päivittää silmien ilmeitä ja silmänseurannan tietoja on saatavilla. Avatarin kopioissa pyyntö tehdään niin kauan kuin pelaajan viimeisimmän liikepaketin mukaan kasvonseurantatietoja on saatavilla. Silmien ohjain nollaa pyynnön oman päivityksensä jälkeen, joten keskeytys päättyy ensimmäisellä ruudulla, jolla yksikään komponentti ei pyydä sitä. Näin käy esimerkiksi, kun komponentti tai kasvonseuranta poistetaan käytöstä, paikallisia silmänseurannan tietoja ei enää ole saatavilla tai toisen pelaajan liikepaketit ilmoittavat, ettei kasvonseurantatietoja ole. Avatarin kopio käyttää viimeksi ilmoitettua tilaa, kunnes seuraava paketti saapuu.
+### Pelin oma räpyttely ja silmänliikkeet [#built-in-blinking-and-eye-movement]
 
-Peli tarkistaa avatarin kaikkien aktiivisten kasvonseurantakomponenttien silmien ja suun päivitykset päättäessään, lähetetäänkö kasvonseurantatietoja. Jos ensimmäinen komponentti on Legacy-tilassa ja jokin myöhempi komponentti Unified Expressions -tilassa, myös tämän myöhemmän komponentin silmien päivitykset riittävät käynnistämään lähetyksen. Ensimmäinen komponentti määrää, lähetetäänkö vanhan ilmejoukon vai Unified Expressions -ilmejoukon tiedot.
+Aktiivinen Unified Expressions -komponentti keskeyttää pelin oman räpyttelyn tai silmänliikkeet, kun silmänseurannan tiedot ohjaavat avataria, jos sen ilmemerkinnöissä on kytketty silmien sulkemista kuvaava ilme (`EyeClosedRight`, `EyeClosedLeft` tai yhdistelmäilme `EyeClosed`) tai katsesuuntaa kuvaava ilme (kahdeksan `EyeLook`-suuntaa) kentän `FaceMesh` blendshapeen tai kelvolliseen parametriin. Keskeytys koskee sekä paikallista peliasiakasta että muiden pelaajien avatar-kopioita. Aseta `PauseBuiltInBlinking` tai `PauseBuiltInGaze` arvoon `false`, jos vastaavan pelin oman toiminnon on jäätävä käyttöön. Vanhan muodon 88 paikkaa muuntuvat ilmetunnisteiksi, jotka eivät sisällä kummankaan ryhmän ilmeitä. Vanhan muodon komponentti ei siis koskaan keskeytä näitä toimintoja, mutta merkintämuodon komponentti voi keskeyttää ne, jos vastaava ilme on kytketty.
 
-Jos ilmemerkinnässä nimetty parametri on olemassa avatarin Animator-komponentissa eikä sitä synkronoida, peli kertoo seurannasta saadun painon ensin arvolla `BlendShapeStrength` ja sitten arvolla `0.01` ennen tuloksen kirjoittamista parametriin. Oletusvoimakkuudella parametrin arvoksi tulee seurannasta saatu paino, joka vaihtelee nollasta yhteen. Kun voimakkuutta nostetaan, parametrin arvo kasvaa samassa suhteessa kuin blendshapen arvo ja voi ylittää yhden. Kun komponentti tai `UseFacialTracking` kytketään pois käytöstä, peli palauttaa kytketyt blendshapet ja parametrit arvoon `0`.
+Keskeytys kestää vain niin kauan kuin komponentti todella välittää silmänseurannan tietoja. Se päättyy seuraavalla ruudulla, kun komponentti tai kasvonseuranta poistetaan käytöstä tai silmänseurannan tietojen saanti lakkaa. Muiden pelaajien näytöillä tila määräytyy paikallisen pelaajan liikepäivityksissä ilmoitettujen kasvonseurantatietojen perusteella, joten avatarin kopio säilyttää viimeksi ilmoitetun tilan seuraavan päivityksen saapumiseen asti.
 
-Yksittäisten ilmeiden merkitykset kuvataan [VIVE Eye and Facial Tracking SDK:n ohjeessa](https://developer.vive.com/resources/vive-sense/sdk/vive-eye-and-facial-tracking-sdk/) ja Unified Expressions -viiteohjeessa.
+### Tietojen lähetys ja parametrit [#sending-and-parameters]
+
+Käytä avatarin kaikissa kasvonseurantakomponenteissa samaa Expression Mode -asetusta. Peli lähettää koko avatarille yhden kasvonseurantatietojen joukon, ja ensimmäisen komponentin tila määrää käytettävän ilmejoukon. CCK:n koonnin tarkistukset ilmoittavat eri tilojen käytöstä virheen.
+
+Jos ilmemerkinnässä nimetty parametri löytyy avatarin Animator-komponentista eikä sitä synkronoida, peli kirjoittaa parametriin myös seurannasta saadun painon kerrottuna arvoilla `BlendShapeStrength` ja `0.01`. Oletusvoimakkuudella parametrin arvoksi tulee seurannasta saatu paino sellaisenaan (0:sta 1:een), kun taas suuremmalla voimakkuudella arvo ylittää yhden samassa suhteessa kuin blendshapen arvo kasvaa. Kun komponentti tai `UseFacialTracking` poistetaan käytöstä, kytketyt blendshapet ja parametrit nollataan arvoon `0`.
+
+Testaa toimintaa käyttämällä avataria kasvonseurantalaitteen ollessa käytössä (tai OSC-kasvonseurannalla, katso [OSC-kasvonseuranta](/avatars/osc-face-tracking/)). Katso peiliin ja pyydä toista pelaajaa varmistamaan, että ilmeet näkyvät myös hänelle.
+
+Ilmeiden merkitykset on kuvattu [VIVE Eye and Facial Tracking SDK:n ohjeessa](https://developer.vive.com/resources/vive-sense/sdk/vive-eye-and-facial-tracking-sdk/) ja Unified Expressions -viiteohjeessa.
 
 ## Aiheesta lisää [#related]
 
 [CVR Avatar](cvr-avatar), [CVR Parameter Stream](cvr-parameter-stream) ja [OSC-kasvonseuranta](/avatars/osc-face-tracking/).
-
-## Lähdekoodi [#source]
-
-Luokat `ABI.CCK.Components.CVRFaceTracking` ja `ABI.CCK.Components.CVRFaceTrackingExpressions` ovat tiedostossa `Assembly-CSharp.dll`. Inspectorin toteutus `ABI.CCK.Components.CCK_CVRFaceTrackingEditor` ja koonnin tarkistusvaihe `CVR.CCKEditor.Validations.Steps.FaceTrackingStep` löytyvät tiedostosta `Assembly-CSharp-Editor.dll`.

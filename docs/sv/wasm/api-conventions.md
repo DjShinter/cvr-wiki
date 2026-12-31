@@ -1,122 +1,100 @@
 ---
 title: API-konventioner
-description: Varför CVR:s API använder Get- och Set-metoder, hur egenskaper fungerar i Unity-bindningarna och vilka delar av WASM-API:t som har flyttats.
+description: Hur WASM-API:t i ChilloutVR är utformat, Get- och Set-metoder på CVR-typer, egenskaper på Unity-typer, namnrymder som behöver importeras, listor som returneras som kopior och vilka delar av API:t som har flyttats.
 tags: [wasm, api, conventions]
-sourceHash: "eef1bdecd454"
+sourceHash: "2fd8e211de19"
 ---
 
-I CVR:s API:er visar de uttryckliga `Get*()`- och `Set*()`-metoderna att varje anrop medför en kostnad för att överföra data mellan värden och WASM-modulen, medan egenskaper i UnityEngine och andra bibliotek läses och skrivs som vanligt. WASM-API:t ändras fortfarande under den slutna testningen, och ibland bryter ändringarna kompatibiliteten. Här framgår bland annat vilka egenskaper som har ersatts av metoder.
+CVR-typerna i WASM-API:t använder `Get`- och `Set`-metoder, medan Unity-typerna behåller sina vanliga Unity-egenskaper. Här beskrivs dessa konventioner, vilka namnrymder som behöver importeras, några beteenden som skiljer sig från vanlig Unity-kod och vilka namn som har ändrats i de senaste CCK-utgåvorna. API:t förändras fortfarande under den slutna testningen, så den här sidan kan hjälpa när ett anrop som tidigare gick att kompilera plötsligt ger kompileringsfel.
 
-## Skript-API:t i CCK 4.0.3-Preview.2-WASM [#author-facing-surface-as-of-cck-403-preview2-wasm]
+## Metoder på CVR-typer
 
-### Metoder i CVR:s typer [#methods-not-properties-on-cvr-types]
-
-CVR:s API använder metoder för anrop som returnerar ett omslag för ett värdobjekt eller går över den virtuella maskinens gräns.
+Nästan alla medlemmar på CVR-typerna (`Player`, `Avatar`, `Prop`, `AvatarPoint`, `LocalPlayer` och övriga) som returnerar data från spelet är metoder. Därmed syns det i koden att varje anrop begär ett svar från spelet. Läs värdet en gång per bildruta och spara det i en lokal variabel i stället för att göra samma läsanrop i en loop.
 
 ```csharp
-// Player
-string   userId    = player.GetUserId();
-string   name      = player.GetUsername();
-short    netId     = player.GetNetworkId();
-GameObject rootGO  = player.GetGameObject();
-AvatarPoint view   = player.GetViewPoint();
-AvatarPoint voice  = player.GetVoicePoint();
-Avatar   avatar    = player.GetWornAvatar();
-Prop[]   spawned   = player.GetSpawnedProps();
+using CVR;
+using UnityEngine;
+using WasmScripting;
+using Avatar = CVR.Avatar;   // UnityEngine also has an Avatar type
 
-// Avatar
-Player   wearer    = avatar.GetWearer();
-string   aName     = avatar.GetName();
-string   aId       = avatar.GetContentId();
-GameObject aRoot   = avatar.GetRootObject();
-Transform  aT      = avatar.GetRootTransform();
-avatar.SetCollisionExcludeLayers(someLayerMask);
-LayerMask exclude  = avatar.GetCollisionExcludeLayers();
-avatar.ResetCollisionExcludeLayers();
+public partial class ApiShapes : WasmBehaviour
+{
+    void Start()
+    {
+        Player player = LocalPlayer.PlayerObject;
+        string name    = player.GetUsername();
+        short netId    = player.GetNetworkId();
+        AvatarPoint view = player.GetViewPoint();
+        Avatar avatar  = player.GetWornAvatar();
+        Prop[] props   = player.GetSpawnedProps();
 
-// Prop
-Player   spawner   = prop.GetSpawner();
-string   pName     = prop.GetName();
-string   pId       = prop.GetContentId();
-GameObject pRoot   = prop.GetRootObject();
-Transform  pT      = prop.GetRootTransform();
-prop.Destroy();
+        Player wearer  = avatar.GetWearer();
+        string avatarId = avatar.GetContentId();
+        Transform root = avatar.GetRootTransform();
 
-// World
-World world = World.GetCurrentWorld();
-string wName = world.Name;          // one of the few remaining property accessors
-string wId   = world.ContentId;
+        foreach (Prop prop in props)
+        {
+            Player spawner = prop.GetSpawner();
+            Debug.Log("[Api] " + prop.GetName() + " by " + spawner.GetNetworkId());
+        }
+
+        Debug.Log("[Api] " + name + " " + netId + " " + avatarId + " " + root.position + " " + view.GetPointPosition() + " " + wearer.GetNetworkId());
+    }
+
+    void OnPortalCreated(Portal created)
+    {
+        Player spawner = created.Spawner;         // still a property
+        Vector3 where  = created.GetPosition();   // a method
+        bool anchored  = created.IsAnchored();
+        Debug.Log("[Api] portal by " + spawner.GetNetworkId() + " at " + where + " anchored " + anchored);
+    }
+}
 ```
 
-Eftersom varje anrop överför data mellan värden och WASM-modulen gör metodsyntaxen kostnaden synlig där en enkel egenskapsläsning lätt hade dolt den. Det minskar risken för att till exempel läsa `player.Username` i en tät loop utan att det märks i koden att varje läsning kräver ett anrop till värden och ett svar tillbaka.
+Exemplet fungerar i världs- och propskript. I ett avatarskript kastar `GetUsername()` och `root.position` undantag (se [Avatarskript](permissions.md#avatar-scripts)).
 
-### Kvarvarande äldre egenskaper [#legacy-properties-that-remain]
+Några egenskaper finns kvar. `LocalPlayer.PlayerObject` och `Networking.Ping` är egenskaper som hämtar ett svar från spelet vid varje läsning. `Portal` har fortfarande `Spawner`, `RootObject` och `RootTransform` som egenskaper vid sidan av metoderna `GetPosition()`, `GetRotation()`, `SetPosition()`, `SetRotation()` och `IsAnchored()`. `World` har metoden `World.GetCurrentWorld()` och egenskaperna `Name` och `ContentId`, men i den aktuella spelbuilden misslyckas alla tre i världsskript. Spelet kastar `NotImplementedException`, som når skriptet som ett `WasmRemoteException` med meddelandet `The method or operation is not implemented.`
 
-Övergången till metoder omfattar ännu inte alla CVR-typer, så `CVR.Portal` tillhandahåller fortfarande några egenskaper.
+## Egenskaper på Unity-typer
 
-```csharp
-Player   pSpawner = portal.Spawner;       // still a property
-GameObject pRoot  = portal.RootObject;    // still a property
-Transform  pT     = portal.RootTransform; // still a property
-Vector3  pos      = portal.GetPosition(); // method
-portal.SetPosition(newPos);               // method
-bool     anchored = portal.IsAnchored();  // method
-```
+Unity-typer med bindningar behåller sina egenskaper och metoder, exempelvis `transform.position`, `rigidbody.mass`, `light.color` och `text.text` på en `TextMeshProUGUI`-komponent. Varje åtkomst innebär fortfarande ett anrop till spelet, och skrivmetoder fungerar bara på objekt som tillhör skriptets eget innehåll (se [Skriptets åtkomst](permissions.md#reading-and-changing)). Alla Unity-medlemmar har inte bindningar. Kontrollera [Typreferensen](/wasm/api/types/) innan en medlem används.
 
-Även i `CVR.World` är `Name` och `ContentId` fortfarande egenskaper, men de kan ersättas av `Get*()`-metoder i en kommande förhandsversion. På grenen public-scripting kastar alla tre värdfunktionerna för `World` undantaget `NotImplementedException` i spelbuilden från 2026-12-08 (build-ID 27217775).
+Värdetyper som `Vector3`, `Quaternion`, `Color`, `Matrix4x4` och `Mathf` hanteras helt inom modulen, så beräkningar med dem kräver inga anrop till spelet.
 
-### Oförändrad egenskapsåtkomst i UnityEngine och TMPro [#unityengine--tmpro-unchanged]
+## Import av namnrymder
 
-Bindningarna behåller de egenskaper som används i vanlig Unity-kod.
+Inled varje skript med både `using CVR;` och `using WasmScripting;` och ange API-typerna utan namnrymdsprefix. Vissa typer finns i en annan namnrymd i Unity-redigeraren än i modulen, till exempel `Networking` och `SendType`. Ett fullständigt kvalificerat namn som fungerar på det ena stället kan därför ge kompileringsfel på det andra.
 
-```csharp
-transform.position        // property
-transform.localPosition   // property
-rigidbody.mass            // property
-display.text              // property on TextMeshProUGUI
-```
-
-När åtkomsten till en Unity-egenskap beror på objektets åtkomstomfång gör bindningsklassen en kontroll vid skrivning. Vanligtvis krävs då `CVRScriptScopeContext.Self`. Villkoren beskrivs i [tumreglerna i Behörigheter](permissions.md#rules-of-thumb).
-
-## Statiska typer i `WasmScripting` [#static-types-in-wasmscripting]
-
-Stödfunktionerna finns i statiska klasser i namnrymden `WasmScripting`. CCK tillhandahåller dem som stubbar som kompileras in i `Assembly-CSharp.dll`.
-
-| Typ | Medlemmar |
+| Typ | Användning |
 | --- | --- |
-| `WasmScripting.Networking` | `SendMessage(Span<byte>, short[], SendType, bool)`, `SendMessage(BufferWriter, ...)`, `WillMessageBeDropped(int)`, `NetworkCloggedPercentage()`, `GetInstanceOwner()` (platshållare som i den aktuella spelbuilden inte returnerar någon faktisk spelare, se [Nätverk](networking.md#authority-patterns)), egenskapen `Ping`, `GetServerStartTime()`, `GetServerUptime()` och delegaten `OnReceiveMessage`. |
-| `WasmScripting.FileStorage` | `ReadFile`, `WriteFile`, `DeleteFile`, `RenameFile`, `FileExists`, `GetFiles`, `GetFileSize`, `GetTotalSize`, `GetTotalCapacity`. Eftersom hjälpmetoderna `CanUseFileStorage` och `RequestUseFileStorage` saknas måste skriptet anropa `WorldPermissions.Request` direkt. |
-| `WasmScripting.WorldPermissions` | `Request(WorldPermissions)` och den statiska egenskapen `CurrentPermissions`. |
-| `WasmScripting.WasmUtils` | `GetObjectContext()` (WASM-modulen tar fram svaret utan någon värdimport), `GetScopeContext(UnityEngine.Object)` och `GetOwnerContext()` (båda anropar värden). |
-| `WasmScripting.BufferWriter`, `WasmScripting.BufferReader` | Packar data i binärt format för nätverksmeddelanden. Formatet beskrivs i [BufferReader och BufferWriter](api/buffer-reader-writer.md). |
+| `Networking` | `SendMessage(BufferWriter writer, short[] playerIds = null, SendType sendType = SendType.Unreliable, bool loopback = false)` och motsvarande med `Span<byte>`, `WillMessageBeDropped(int)`, `NetworkCloggedPercentage()`, `Ping`, `GetServerStartTime()`, `GetServerUptime()`, `GetInstanceOwner()` och delegaten `OnReceiveMessage`. I den aktuella spelbuilden returnerar `GetServerStartTime()` värdet 0, så `GetServerUptime()` ger bara aktuell Unix-tid i millisekunder, och `GetInstanceOwner()` returnerar ingen faktisk spelare. Se [Nätverk](networking.md). |
+| `BufferWriter`, `BufferReader` | Packning och uppackning av nätverksmeddelanden. Se [BufferReader och BufferWriter](api/buffer-reader-writer.md). |
+| `FileStorage` | `ReadFile`, `WriteFile`, `DeleteFile`, `RenameFile`, `FileExists`, `GetFiles`, `GetFileSize`, `GetTotalSize`, `GetTotalCapacity`. Bara i världsskript efter att spelaren har gett sitt tillstånd. Se [Fillagring](file-storage.md). |
+| `WorldPermissions` | `Request(WorldPermissions)` och `CurrentPermissions`. Bara i världsskript. Se [Världsbehörigheter](world-permissions.md). |
+| `WorldSettings` | `SetPropVisibility(bool)`, `SetPlayerVisibility(bool)`. Bara i världsskript. |
+| `WasmUtils` | `GetOwnerContext()`, `GetScopeContext(UnityEngine.Object)` och `GetObjectContext()`, som returnerar den innehållstyp som skriptet byggdes för utan att anropa spelet. |
+| `LocalPlayer` | `PlayerObject`, `GetPlaySpaceScale()`, `GetPlaySpaceOffset()`, `SetHeadHiddenCamera(Camera, bool)`, `Respawn()`. |
+| `LocalPlayer.CharacterController` | Den lokala spelarens rörelse, gravitation, hopp, teleportering och hastighet. Se [LocalPlayer.CharacterController](api/character-controller.md). |
+| `CVRInput` | Den lokala spelarens insignaler och åsidosättning av insignaler i världar. Se [CVR:s insignaler](api/cvr-input.md). |
 
-I namnrymden `CVR` finns följande statiska typer.
+`Avatar` finns både som `CVR.Avatar` och som `UnityEngine.Avatar`. Om båda namnrymderna har importerats ger ett ensamt `Avatar` kompileringsfel (`CS0104`). Lägg till `using Avatar = CVR.Avatar;` som i exemplet ovan.
 
-| Typ | Medlemmar |
-| --- | --- |
-| `CVR.LocalPlayer` | `PlayerObject`, `GetPlaySpaceScale()`, `GetPlaySpaceOffset()`, `SetHeadHiddenCamera(Camera, bool)`, `Respawn()`. |
-| `CVR.LocalPlayer.CharacterController` | Hanterar den lokala spelarens rörelse, gravitation, hopp, teleportering och hastighet. Hit har rörelseanrop som `TeleportTo`, `SetPosition` och `SetVelocity` flyttats. De beskrivs i [LocalPlayer.CharacterController](api/character-controller.md). |
-| `CVR.WorldSettings` | `SetPropVisibility(bool)` och `SetPlayerVisibility(bool)`, som bara är tillgängliga för världsskript. |
-| `CVR.CVRInput` | Läsning och åsidosättning av insignalernas värden. Anropen beskrivs i [CVRInput](api/cvr-input.md). |
+## Kopior av listor och arrayer
 
-## Kopior av listor och arrayer [#lists-and-arrays-are-copies]
+När en medlem med bindning returnerar en lista eller array, som `Dropdown.options`, `Mesh.vertices` eller `Renderer.materials`, får skriptet en ny kopia varje gång. Ändringar i kopian, som `dropdown.options.Add(...)` eller `mesh.vertices[0] = ...`, får ingen effekt i spelet. Läs in värdet i en variabel, ändra det och tilldela värdet på nytt (`renderer.materials = mats;`) eller använd typens egen metod för ändringen (`dropdown.AddOptions(...)`, `mesh.SetVertices(...)`). Objekten i listan fungerar däremot annorlunda. Ett element som `Dropdown.OptionData` är en referens till det faktiska objektet, så direkta ändringar av det fungerar.
 
-När ett skript hämtar en lista eller array via en bunden egenskap eller metod, exempelvis `Dropdown.options`, `Mesh.vertices` eller `Renderer.materials`, får det en ny kopia varje gång. Ändringar i kopian (`dropdown.options.Add(...)`, `mesh.vertices[0] = ...`) får därför ingen effekt i spelet, vilket är lätt att förbise i kod som ser ut som vanlig Unity-kod. För att ändringen ska slå igenom behöver skriptet läsa in värdet i en variabel, ändra det och tilldela det till egenskapen igen (`renderer.materials = mats;`) eller använda en av typens egna metoder (`dropdown.AddOptions(...)`, `mesh.SetVertices(...)`). Objekten i listan nås däremot fortfarande via handtag till de faktiska objekten, så en `Dropdown.OptionData` kan ändras direkt.
+## Anrop utan effekt efter kompilering
 
-## Borttagna och flyttade API-medlemmar [#known-removed-surface]
+`Debug.DrawLine` och `Debug.DrawRay` går att kompilera men ritar ingenting. Anrop som bara fungerar i världar går att kompilera i prop- och avatarskript men returnerar standardvärden där (se [Skriptens körning](architecture.md#what-only-world-scripts-can-call)). Vissa medlemmar deklareras i CCK:s WASM-modul utan att spelet tillhandahåller bindningar för dem, exempelvis alla medlemmar i `CVR.CVRClone`. [API:er som saknas](api/not-exposed.md) listar dem.
 
-Sedan `BufferReaderWriter` togs bort används `BufferWriter` för att skriva och `BufferReader` för att läsa. Rörelseanropen `LocalPlayer.SetPosition`, `SetVelocity`, `SetRotation` och andra liknande anrop finns numera i `LocalPlayer.CharacterController`.
+## Flyttade och ändrade namn
 
-Användarnamnet kan läsas utan `AccessUserIdentity`, eftersom den världsbehörigheten bara krävs för `GetUserId()`.
+`BufferReaderWriter` har tagits bort. I stället används `BufferWriter` för skrivning och `BufferReader` för läsning. `LocalPlayer.SetPosition`, `SetVelocity`, `SetRotation` och övriga rörelseanrop har flyttats till `LocalPlayer.CharacterController`. Spelardata som tidigare lästes via egenskaper, exempelvis `player.Username`, läses nu via metoder som `player.GetUsername()`.
 
-## Felsökning av flyttade API-medlemmar [#how-to-tell-if-a-surface-has-moved]
+Användarnamnet kan läsas utan behörighet. Bara `GetUserId()` kräver världsbehörigheten `AccessUserIdentity` och returnerar ett ID med enbart nollor om behörigheten saknas.
 
-Följande steg hjälper till att hitta ersättningen när ett anrop som tidigare gick att kompilera ger felet `error CS1061: 'Player' does not contain a definition for 'Username'`.
+Om ett anrop som tidigare gick att kompilera ger ett fel som `error CS1061: 'Player' does not contain a definition for 'Username'`, sök först efter metodformen av namnet (`GetUsername()`). Kontrollera sedan typens sida i [Typreferensen](/wasm/api/types/) eller klistra in skriptet i [Skriptvalideraren](validator.mdx), som listar de medlemmar som finns och föreslår den närmaste motsvarigheten.
 
-1. Sök efter ersättningen på den här sidan (`GetUsername()`).
-2. Läs CCK:s stubbar (`CVR.Player`, `WasmScripting.Networking` och övriga stubbklasser i `Assembly-CSharp.dll`) för att se exakt vilka medlemmar som är tillgängliga i WASM-modulen.
-3. Slå upp värdimporten i spelets CVR-bindningsklasser (`PlayerBindings`, `PropBindings`, ...) om det fortfarande är oklart vilken medlem som ska användas. Eftersom importnamnen följer WASM-modulens API motsvarar `player.GetUsername()` importnamnet `Player_fn_GetUsername_1`.
+## Vidare läsning
 
-## Vidare läsning [#related]
-
-[CVR:s värdfunktioner](api/cvr-bindings.md) listar de exakta importnamnen som WASM-modulen använder, och [Skriptarbete i WASM](authoring.md) beskriver arbetsflödet. Reglerna som kan göra att läsning av en egenskap kastar ett undantag beskrivs i [Behörigheter](permissions.md).
+[CVR-API](api/cvr-bindings.md) listar alla CVR-anrop och deras regler, [Skriptarbete i WASM](authoring.md) beskriver reglerna för skriptklasser och [Skriptets åtkomst](permissions.md) förklarar varför anrop kan kasta undantag.

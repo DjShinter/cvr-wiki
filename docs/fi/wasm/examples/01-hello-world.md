@@ -1,18 +1,22 @@
 ---
 title: "01. Hei maailma"
-description: "Pieni WASM-skripti, joka kirjaa käynnistyksen ja lopetuksen lokiin metodeissa Start ja OnDestroy ja laskee ruudut Update-metodissa."
+description: "Pieni WASM-skripti, joka kirjoittaa lokiin Start-metodissa, laskee ruudut Update-metodissa ja kirjoittaa uudelleen lokiin OnDestroy-metodissa."
 tags: [wasm, examples]
 source: docs/examples/01_HelloWorld.cs
-sourceHash: "09fe27c5dbea"
+sourceHash: "5f97828dfec4"
 ---
 
-Varmista työkaluketjun toiminta kokoamalla tämä esimerkki ennen varsinaisen skriptin kirjoittamista. Skripti perii luokan `WasmBehaviour`, kirjoittaa lokiin metodilla `Debug.Log`, lukee arvon `Time.time` ja serialisoi yhden yksityisen `int`-kentän. Kaikki nämä toiminnot ovat käytettävissä sekä maailmojen että propien skripteissä.
+Kokoa ensin tämä skripti ja varmista, että kaikki toimii ennen varsinaisen skriptin kirjoittamista. Skripti kirjoittaa pelin lokiin rivin käynnistyessään, uuden rivin 60 ruudun välein ja viimeisen rivin, kun se tuhotaan. Skripti toimii maailmoissa ja propeissa.
 
 ## Skenen valmistelu [#scene-setup]
 
-Lisää sisällön juuriobjektiin `CCKWasmProjectDescriptor`-komponentti ja juuriobjektin alle yksi GameObject. Liitä `HelloWorld`-skripti GameObjectiin tai lisää se projektikuvaajan `includedScripts`-luetteloon.
+1. Luo maailmaan tai propiin tyhjä GameObject (propissa sijoita se sen objektin alle, jossa on `CVR Spawnable`).
+2. Lisää siihen `HelloWorld`-komponentti.
+3. Jätä `Log Every N Frames` -kentän arvoksi `60` tai muuta sitä.
 
 ## Koodi [#code]
+
+Skripti toimii maailmassa tai propissa.
 
 ```csharp
 using UnityEngine;
@@ -46,26 +50,32 @@ public partial class HelloWorld : WasmBehaviour
 }
 ```
 
-Esimerkin koodi on tiedostossa `examples/01_HelloWorld.cs`.
+Lataa skripti myös tiedostona [/assets/examples/01_HelloWorld.cs](/assets/examples/01_HelloWorld.cs).
 
-## Konsolin lokimerkinnät [#what-to-look-for]
+## Lokin sisältö [#what-you-should-see]
 
-Sisällön latauduttua konsolissa näkyy ensin `HelloWorld: script started.` ja sen jälkeen lokirivi aina `logEveryNFrames`-kentän määräämin ruutuvälein. Oletusarvolla 60 rivi tulee noin kerran sekunnissa, kun ruudunpäivitysnopeus on 60 ruutua sekunnissa. Poista toistuvat merkinnät käytöstä asettamalla kentän arvoksi `0` tai sitä pienempi luku. Kun instanssi vapautetaan esimerkiksi pelaajan teleportatessa muualle tai maailman poistuessa muistista, konsoliin tulee rivi `HelloWorld: script stopped.`
+Kun sisältö latautuu, pelin lokissa näkyy `HelloWorld: script started.` ja sen jälkeen uusi rivi `logEveryNFrames`-kentän määräämin ruutuvälein, eli noin kerran sekunnissa ruudunpäivitysnopeuden ollessa 60 ruutua sekunnissa. Poista toistuva lokimerkintä käytöstä asettamalla kentän arvoksi `0` tai pienempi luku. Kun objekti tuhotaan esimerkiksi maailman poistuessa muistista tai propia poistettaessa, lokiin ilmestyy `HelloWorld: script stopped.`
+
+## Testaus [#test-it]
+
+Valitse CCK:n koontityökalussa maailman Build & Test, jolloin maailma latautuu paikalliseen ChilloutVR-peliasiakkaaseen. Pelin nykyisessä buildissa Build & Test ei tuo propeja maailmaan (ChilloutVR näyttää tekstin "Loading local test prop", mutta mitään ei ilmesty). Testaa skripti propissa lähettämällä prop ja tuomalla se maailmaan. Avaa sitten pelin loki sivun [Pelin lokit](/logs/) ohjeen mukaan ja etsi `HelloWorld`. WASM-lokiriveillä ei ole omaa tunnistetta, joten viestit alkavat skriptin nimellä.
+
+Jos lokiin ei ilmesty mitään, tarkista, että käytössä on pelin skriptaushaara (public-scripting tai public-nightly). Etsi lokista sisällön latausajankohdan läheltä poikkeuksia.
 
 ## Skriptin toiminta [#walkthrough]
 
-Määritys `public int logEveryNFrames = 60;` luo julkisen kentän, joka serialisoidaan oletuksena ja jonka arvoa voi muuttaa Unityn Inspectorissa.
+`public int logEveryNFrames = 60;` on julkinen kenttä. Inspectorissa asetettu arvo tallentuu koonnissa, ja skripti käynnistyy tällä arvolla.
 
-Määrityksessä `[WasmSerialized] private int frames;` kenttä on yksityinen, joten se serialisoidaan vain attribuutin ansiosta. Koonti tallentaa kentän arvon moduuliin, ja kun sisältö ladataan uudelleen, laskuri aloittaa tästä arvosta.
+`[WasmSerialized] private int frames;` on yksityinen kenttä, joten arvo tallentuu vain attribuutin ansiosta. Kenttä saa koontihetken arvon aina, kun sisältö latautuu. Istuntojen välillä ei säily mitään.
 
-Pelin käsin kirjoitettu `Debug.Log`-sidonta (`DebugLinks`) lisää merkinnän CVR:n lokiin. Sidottu `Time.time`-ominaisuus on vain luettavissa, ja se palauttaa skenen lataamisesta kuluneen ajan sekunteina.
+`Debug.Log` kirjoittaa pelin lokiin. `Time.time` on Unityn `Time.time`, eli pelin käynnistymisestä kulunut aika sekunteina. Sen arvo ei siis ole nolla sisällön latautuessa.
 
-## Käyttöoikeusmalli [#permission-model]
+## Käyttökohteet [#where-it-works]
 
-`Debug.Log` toimii ilman käyttöoikeustarkistusta, ja `Time.time`-ominaisuuden tarkistus hyväksyy kaikki omistajat ja kohteet. Siksi `HelloWorld` toimii sekä maailmoissa että propeissa. Avatarien skriptituen nykytilanne kuvataan sivulla [Avatarin WASM-esimerkit](avatar/index.md).
+Sama skripti toimii sellaisenaan sekä maailmoissa että propeissa. Avatarissa `Debug.Log` toimii, mutta `Time.time` aiheuttaa poikkeuksen pelin nykyisessä buildissa, joten toistuvan lokirivin kirjoitus epäonnistuu. Sivulla [Avatarin WASM-esimerkit](avatar/index.md) kerrotaan syy.
 
 ## Esimerkin muokkaaminen [#things-to-try]
 
-Kun skripti toimii, muuta `logEveryNFrames`-kentän arvoa Inspectorissa, kokoa sisältö uudelleen ja tarkista, että skripti käyttää uutta arvoa. Lisää halutessasi metodit `void OnEnable() => Debug.Log("Enabled");` ja `void OnDisable() => Debug.Log("Disabled");`, jotka kirjaavat lokiin, milloin komponentti otetaan käyttöön tai poistetaan käytöstä. Jos kenttään `logEveryNFrames` lisätään tämän jälkeen attribuutti `[NonWasmSerialized]`, Inspectorissa tehdyt muutokset eivät enää välity ajoympäristöön.
+Muuta kentän `logEveryNFrames` arvoa Inspectorissa, kokoa sisältö uudelleen ja tarkista, että uusi arvo on käytössä. Lisää `void OnEnable() => Debug.Log("Enabled");` ja `void OnDisable() => Debug.Log("Disabled");` ja ota GameObject vuorotellen käyttöön ja pois käytöstä. Seuraa metodien suoritusta lokista. Jos kenttä `logEveryNFrames` merkitään attribuutilla `[NonWasmSerialized]`, Inspectorin arvo ei enää tallennu ja skripti käyttää koodissa määritettyä oletusarvoa.
 
-Muut skriptissä käytettävissä olevat Unity-tapahtumat luetellaan sivulla [Tapahtumat](../events.md). Attribuuttien säännöt kuvataan sivulla [Serialisointi](../serialization.md).
+Muut käytettävissä olevat Unity-tapahtumat luetellaan sivulla [Tapahtumat](../events.md) ja attribuuttien säännöt sivulla [Serialisointi](../serialization.md).

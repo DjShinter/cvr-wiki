@@ -1,70 +1,92 @@
 ---
 title: Maailman asetukset
-description: "CVR.WorldSettings-rajapinnalla maailmaskripti voi piilottaa propit tai muut pelaajat paikalliselta pelaajalta."
+description: "CVR.WorldSettings-rajapinnalla maailmaskripti voi piilottaa propit tai muut pelaajat paikalliselta pelaajalta esimerkiksi esityksen ajaksi tai hiljaisessa huoneessa. Sivulla kuvataan myös, mitä pelaaja tällöin näkee."
 tags: [wasm, api, world]
 source: "CVR.WorldSettings (Assembly-CSharp.dll)"
-sourceHash: "afa8fe9db9c4"
+sourceHash: "514182765e19"
 ---
 
-`CVR.WorldSettings`-rajapinnalla maailmaskripti voi piilottaa propit tai muut pelaajat paikalliselta pelaajalta esimerkiksi skriptatun kohtauksen ajaksi. Rajapinnan kaksi toimivaa metodia, `SetPropVisibility(bool)` ja `SetPlayerVisibility(bool)`, vaikuttavat sekä siihen, mitä paikallinen pelaaja näkee, että siihen, mitä hän voi tehdä. Metodit on sidottu vain maailmaskripteille, joten propin tai avatarin skriptissä tuonnit ohjautuvat tynkiin eikä kutsuilla ole vaikutusta.
+`CVR.WorldSettings`-rajapinnalla maailmaskripti voi piilottaa propit tai muut pelaajat paikalliselta pelaajalta esimerkiksi elokuvahuoneessa, esityksen aikana tai yksin ratkaistavassa pulmatehtävässä. Molemmat kutsut vaikuttavat vain kyseisen peliasiakkaan näkymään ja toimivat vain maailmaskripteissä.
 
-## Rajapinnan määrittely [#shape]
+## Jäsenet
 
 ```csharp
 namespace CVR
 {
     public static class WorldSettings
     {
-        public static void SetPropVisibility(bool visible);
-        public static void SetPlayerVisibility(bool visible);
+        public static void SetPropVisibility(bool visibility);
+        public static void SetPlayerVisibility(bool visibility);
     }
 }
 ```
 
-Tyngässä mainitaan myös `SetPropUsability`, `SetPenVisibility` ja `SetPenUsability`, mutta ne on kommentoitu pois eikä niillä ole isäntäsidontaa, joten niitä ei voi kutsua.
+CCK:n luokkaan sisältyvät myös `SetPropUsability`, `SetPenVisibility` ja `SetPenUsability`, mutta ne on kommentoitu pois, joten ne eivät ole skriptin käytettävissä.
 
-## Isäntäsidonnat [#host-bindings]
+Propin tai avatarin skriptissä molemmat kutsut kääntyvät, mutta niillä ei ole vaikutusta. Kummallakaan asetuksella ei ole lukumetodia eikä tapahtumaa, joten pidä asetetut arvot tallessa skriptin omissa kentissä. Jos kutsulle annetaan jo voimassa oleva arvo, mitään ei tapahdu eikä viestiä näytetä.
 
-| Tuonti (moduuli `CVR`) | Omistaja | Käyttöalue | Pelin kutsu |
-| --- | --- | --- | --- |
-| `WorldSettings_fn_SetPropVisibility_1` | Any | Any | `SpawnableManager.SetSpawnableVisibility(visible)` |
-| `WorldSettings_fn_SetPlayerVisibility_1` | Any | Any | `CVRPlayerManager.Instance.SetRemotePlayerVisibility(visible)` |
+## Propien näkyvyys
 
-`BindingManager.BindWorld` rekisteröi `WorldSettingsBindings`-sidonnat vain maailmaskripteille, sillä `BindProp` ei rekisteröi niitä. Linkittäjien erot on kuvattu [rajapintaviitteessä](index.md#world-linker-versus-prop-linker).
+`SetPropVisibility(false)` vaikuttaa peliasiakkaassa neljään asiaan. Jos pelaaja on tuonut maailmaan propeja, ne poistetaan kaikilta, ja HUD-näytössä näkyvät ilmoitus "Your props were removed" ja selite "This world hides props for you". Muiden pelaajien propit kytketään pois päältä, mutta ne pysyvät ladattuina, joten ne saadaan myöhemmin heti takaisin näkyviin. Uusia propeja ei voi tuoda maailmaan, ja peli ilmoittaa syyksi "This world hides props for you". Muiden pelaajien piilotuksen aikana maailmaan tuomat propit ladataan vasta, kun propit taas näytetään.
 
-## Propien näkyvyys [#prop-visibility]
+`SetPropVisibility(true)` kytkee propit takaisin päälle ja antaa latausta odottavien propien latautua ja tulla näkyviin. Pelaajalta poistetut propit eivät palaudu, vaan ne on tuotava uudelleen maailmaan.
 
-```csharp
-WorldSettings.SetPropVisibility(false);   // hide props, block spawning
-WorldSettings.SetPropVisibility(true);    // restore
-```
+## Pelaajien näkyvyys
 
-Tyngän dokumentaation mukaan propien piilottaminen estää paikallista pelaajaa tuomasta propeja maailmaan ja piilottaa myös muiden pelaajien tuomat propit. Maailmaan jo tuodut propit pysyvät muistissa, vaikka ne poistetaan käytöstä, ja propien lataus verkosta sekä niiden instansointi keskeytyvät.
+`SetPlayerVisibility(false)` kytkee kaikki muut pelaajat pois päältä kyseisessä peliasiakkaassa, sekä avatarit että puheäänen. Myös myöhemmin liittyvät tai avataria vaihtavat pelaajat pysyvät piilossa. HUD-näytössä näkyvät ilmoitus "Player visibility changed by world!" ja selite "Other players are now hidden for you". `SetPlayerVisibility(true)` palauttaa pelaajat näkyviin ja näyttää viestin "Other players are now visible for you".
 
-Asetus on peliasiakaskohtainen, mutta maailmaskripti suoritetaan jokaisessa peliasiakkaassa. Jos skripti kutsuu metodia ilman ehtoa, asetus tulee voimaan kaikille instanssin pelaajille kunkin omalla koneella.
+Muut pelaajat voivat edelleen nähdä ja kuulla paikallisen pelaajan, koska asetus vaikuttaa vain tämän peliasiakkaaseen. Asetus ei vaikuta propeihin.
 
-## Pelaajien näkyvyys [#player-visibility]
+## Vaikutus eri pelaajiin
+
+Maailmaskripti toimii jokaisessa peliasiakkaassa, joten ilman ehtoa tehty kutsu piilottaa propit tai pelaajat kaikilta instanssin pelaajilta, kultakin omassa peliasiakkaassaan. Jos muutoksen on tarkoitus koskea yhtä pelaajaa, tee päätös kyseisen pelaajan peliasiakkaassa esimerkiksi silloin, kun paikallinen pelaaja saapuu laukaisualueelle.
+
+Tämä laukaisutörmäyttimeen liitetty maailmaskripti piilottaa muut pelaajat alueella olevalta pelaajalta ja palauttaa heidät näkyviin, kun pelaaja poistuu alueelta.
 
 ```csharp
-WorldSettings.SetPlayerVisibility(false); // hide remote players and their voice
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class QuietZone : WasmBehaviour
+{
+    bool hidden;
+
+    void OnPlayerTriggerEnter(Player player)
+    {
+        if (player != LocalPlayer.PlayerObject || hidden) return;
+        WorldSettings.SetPlayerVisibility(false);
+        hidden = true;
+    }
+
+    void OnPlayerTriggerExit(Player player)
+    {
+        if (player != LocalPlayer.PlayerObject || !hidden) return;
+        WorldSettings.SetPlayerVisibility(true);
+        hidden = false;
+    }
+
+    void OnDisable()
+    {
+        if (!hidden) return;
+        WorldSettings.SetPlayerVisibility(true);
+        hidden = false;
+    }
+}
 ```
 
-Tyngän dokumentaation mukaan muiden pelaajien piilottaminen estää paikallista pelaajaa näkemästä heitä ja käyttämästä puheviestintää. Muut pelaajat näkevät silti paikallisen pelaajan, ja propit sekä kynät toimivat tavalliseen tapaan.
+## Käyttö ilman skriptiä
 
-## Asetusten seuranta ja palautus [#notes]
+Maailman `CVRWorld`-komponentilla on kaksi samaan tarkoitukseen sopivaa julkista metodia, `SetPlayerPropVisibility(bool)` ja `SetPlayerRemotePlayerVisibility(bool)`. Peli hyväksyy molemmat maailman Unity-tapahtumissa, joten esimerkiksi painike tai vuorovaikutteinen objekti voi kutsua niitä ilman koodia.
 
-Pidä asetusten arvot tallessa skriptin omissa kentissä, sillä kummallakaan asetuksella ei ole lukumetodia eikä muutostapahtumaa.
+## Asetusten palautuminen
 
-Kun maailma puretaan muistista, `WorldLoader` palauttaa propit ja pelaajat näkyviin, joten asetus ei siirry seuraavaan maailmaan. Saman maailman sisällä asetus pysyy voimassa, kunnes skripti muuttaa sitä. Palauta siksi näkyvyys asettamalla arvoksi `true`, kun skriptattu kohtaus päättyy.
+Kun pelaaja poistuu maailmasta, molemmat näkyvyysasetukset palautuvat, joten ne eivät vaikuta seuraavaan maailmaan. Maailman sisällä asetetut arvot pysyvät voimassa, kunnes niitä muutetaan. Palauta näkyvyys aina, kun piilotusta edellyttänyt kohtaus päättyy, myös yllä olevan esimerkin tapaan metodissa `OnDisable`.
 
-## Lähde [#source]
+## Testaaminen
 
-| Tyyppi | Tehtävä |
-| --- | --- |
-| `CVR.WorldSettings` | C#-rajapinta ja pois kommentoidut metodit. |
-| `WasmScripting.WorldSettingsBindings` | CCK:n isäntäsidonta. |
-| `WorldSettingsBindings` | Pelin isäntäsidonta. |
+Build & Test käynnistää maailman paikallisessa testi-instanssissa, johon toinen peliasiakas ei voi liittyä. Lähetä maailma ja liity samaan instanssiin toisella peliasiakkaalla. Tarkista, että HUD-näytössä näkyy viesti kerran kutakin muutosta kohden, että toisella peliasiakkaalla maailmaan tuotu prop katoaa ja palaa näkyviin ja että toinen peliasiakas näkee ensimmäisen pelaajan silloinkin, kun ensimmäiseltä pelaajalta on piilotettu muut pelaajat. Unityn Play Mode -tilassa nämä vaikutukset eivät näy, koska propit, pelaajat ja HUD-näyttö ovat olemassa vain pelissä.
 
-## Aiheesta lisää [#related]
+## Aiheesta lisää
 
-Sidonnoista ja niiden käyttöehdoista kerrotaan lisää sivuilla [CVR:n isäntäfunktiot](cvr-bindings.md) ja [Käyttöoikeudet](../permissions.md).
+Muut ChilloutVR:n rajapinnat kuvataan sivulla [CVR-rajapinta](cvr-bindings.md#worldsettings) ja tapahtumat `OnPlayerTriggerEnter` ja `OnPlayerTriggerExit` sivulla [Tapahtumat](../events.md).

@@ -1,70 +1,70 @@
 ---
 title: "CVR Advanced Avatar Settings Trigger"
-description: "Composant qui définit un volume de déclenchement sur l’avatar local et modifie ses paramètres avancés lorsqu’un CVR Pointer y entre, y reste ou en sort."
+description: "Volume de déclenchement sur l’avatar local qui modifie les paramètres avancés de l’avatar lorsqu’un CVR Pointer y entre, y reste ou en sort."
 source: "ABI.CCK.Components.CVRAdvancedAvatarSettingsTrigger (Assembly-CSharp.dll)"
-sourceHash: "989365eca0ba"
+sourceHash: "6002fd0e5afc"
 ---
 
-Ajoutez ce déclencheur à un avatar pour que le contact d’un [CVR Pointer](cvr-pointer) avec la zone choisie modifie un paramètre de la fonction Advanced Avatar Settings. Le déclencheur peut effectuer un simple remplacement de valeur ou exécuter des listes de tâches distinctes à l’entrée du pointeur, à sa sortie et tant qu’il reste dans la zone.
+Ajoutez ce composant à un avatar pour qu’un [CVR Pointer](cvr-pointer) modifie un de ses paramètres avancés au contact d’une zone. Le déclencheur peut imposer une valeur ou exécuter des listes de tâches distinctes à l’entrée, à la sortie et tant que le pointeur reste dans la zone.
 
 <Badge text="Autorisé pour l’avatar local" variant="success" />
 
-Le composant figure sous le nom « CVR Advanced Avatar Trigger » dans le menu Add Component, et l’attribut `[DisallowMultipleComponent]` limite son ajout à une instance par GameObject.
+Le composant figure sous le nom « CVR Advanced Avatar Trigger » dans le menu Add Component. Il ne peut y en avoir qu’un par GameObject.
 
-## Fonctionnement en jeu [#how-the-game-runs-it]
+Le déclencheur fonctionne uniquement sur le client local, pour l’avatar que porte le joueur. Il est absent des copies de cet avatar chez les autres joueurs. Il modifie les paramètres comme le ferait le menu Advanced Avatar Settings : le menu répercute la modification et les autres joueurs en voient le résultat grâce à la synchronisation habituelle des paramètres. Pour les props et les mondes, utilisez le composant [CVR Spawnable Trigger](cvr-spawnable-trigger) ou [CVR Interactable](cvr-interactable).
 
-Dans le jeu, la classe hérite de `CVRTrigger`. Dans `Start`, elle appelle `TriggerToContact.Create`, qui désactive le déclencheur et ajoute au même GameObject un `ContactReceiver`. Ce récepteur agit uniquement en local et possède un gizmo cyan.
+## Détection des pointeurs
 
-Si le GameObject possède un collider, le récepteur reprend la forme du premier collider. Les formes des composants Box Collider, Sphere Collider et Capsule Collider sont conservées. Pour tout autre collider, le récepteur utilise une capsule qui englobe ses limites. Ensuite, le jeu désactive ce collider, sauf si un autre composant semble s’en servir. En l’absence de collider, le récepteur prend la forme d’une boîte définie par `areaOffset` et `areaSize`. Quelle que soit sa forme, la zone suit les mouvements de l’os ou du GameObject auquel elle est rattachée.
+Le déclencheur n’utilise pas le système physique de Unity. Si le GameObject contient un collider, la zone de déclenchement reprend la forme du premier collider : les composants Box Collider, Sphere Collider et Capsule Collider conservent leur forme, tandis que les autres sont remplacés par une capsule qui englobe leurs limites. Le jeu désactive ensuite ce collider, sauf si un composant CVR Pickup Object, CVR Interactable, Physics Influencer ou CVR Movement Parent du même GameObject en a besoin. Sans collider, la zone est une boîte définie par `areaOffset` et `areaSize`. Dans les deux cas, elle suit les mouvements de l’os ou du GameObject auquel elle est rattachée.
 
-Les valeurs de `isLocalInteractable` et `isNetworkInteractable` alimentent respectivement `allowSelf` et `allowOthers` sur le récepteur. En mode avancé, le récepteur utilise `allowedPointer` comme filtre si cette liste contient des entrées, et `allowedTypes` dans le cas contraire. La comparaison porte sur les 16 premières entrées et ignore la casse. En mode simple, il n’y a aucun filtre. Tous les pointeurs activent donc le déclencheur, y compris ceux que le jeu ajoute à chaque avatar et, si `isLocalInteractable` est activé, ceux des mains et des doigts de l’avatar local. La page [CVR Pointer](/cck/components/cvr-pointer) décrit ces pointeurs, la limite de 256 pointeurs et déclencheurs sur l’avatar local et les configurations qui ont cessé de fonctionner lorsque ce système a remplacé les colliders de Unity en 2026r181.
+`isLocalInteractable` permet aux pointeurs de l’avatar local d’activer le déclencheur, y compris ceux des mains et des doigts que le jeu ajoute à chaque avatar. `isNetworkInteractable` autorise les pointeurs des autres avatars, des props et du monde.
 
-## Champs [#fields]
+En mode avancé, la liste Allowed Pointers filtre les pointeurs individuellement si elle contient des entrées. Sinon, le filtre Allowed Types utilise le `type` du pointeur, sans distinction de casse. Seules les 16 premières entrées de chaque liste sont prises en compte. Le mode simple ne filtre aucun pointeur : même ceux que le jeu ajoute à chaque avatar peuvent activer le déclencheur. La page [CVR Pointer](/cck/components/cvr-pointer) décrit ces pointeurs, la limite de 256 pointeurs et déclencheurs sur un avatar ainsi que les configurations devenues incompatibles lorsque ce système a remplacé les colliders Unity dans la version 2026r181.
+
+## Champs
 
 | Nom | Type | Valeur par défaut | Description |
 |------|------|---------|-------------|
-| `areaSize` | `Vector3` | `(0.05, 0.05, 0.05)` | Dimensions de la boîte utilisée en l’absence de Collider. |
+| `areaSize` | `Vector3` | `(0.05, 0.05, 0.05)` | Dimensions de la boîte en l’absence de collider. |
 | `areaOffset` | `Vector3` | `(0, 0, 0)` | Décalage de la boîte par rapport au GameObject. |
-| `settingName` | `string` | | Paramètre modifié en mode simple. |
+| `settingName` | `string` | | Paramètre à modifier en mode simple. |
 | `settingValue` | `float` | `0` | Valeur appliquée en mode simple. |
-| `useAdvancedTrigger` | `bool` | `false` | Si l’option est désactivée, une seule tâche à l’entrée remplace la valeur de `settingName` par `settingValue`. Si elle est activée, le déclencheur exécute les listes de tâches ci-dessous. |
-| `isLocalInteractable` | `bool` | `true` | Vos propres pointeurs peuvent activer le déclencheur. |
-| `isNetworkInteractable` | `bool` | `true` | Les pointeurs des autres joueurs peuvent activer le déclencheur. |
-| `allowParticleInteraction` | `bool` | `false` | Les systèmes de particules dotés d’un `CVRPointer` peuvent activer le déclencheur. |
-| `allowedPointer` | `List<CVRPointer>` | vide | Pointeurs précis qui peuvent activer le déclencheur. |
-| `allowedTypes` | `string[]` | vide | Chaînes `CVRPointer.type` autorisées. |
-| `enterTasks` / `exitTasks` | liste de tâches | vide | Tâches exécutées quand un pointeur entre ou sort (mode avancé). |
-| `stayTasks` | liste de tâches de présence | vide | Tâches exécutées à chaque image tant qu’un pointeur reste à l’intérieur (mode avancé). |
-| `sampleDirection` | `SampleDirection` | `XPositive` | Direction mesurée par `SetFromPosition` parmi `XPositive`, `XNegative`, `YPositive`, `YNegative`, `ZPositive` et `ZNegative`. |
+| `useAdvancedTrigger` | `bool` | `false` | Désactivé : l’entrée d’un pointeur fixe `settingName` à `settingValue`. Activé : exécute les listes de tâches ci-dessous. |
+| `isLocalInteractable` | `bool` | `true` | Autorise les pointeurs de l’avatar local. |
+| `isNetworkInteractable` | `bool` | `true` | Autorise les pointeurs des autres avatars, des props et du monde. |
+| `allowParticleInteraction` | `bool` | `false` | Les systèmes de particules dotés d’un `CVRPointer` peuvent activer le déclencheur avec leurs particules. |
+| `allowedPointer` | `List<CVRPointer>` | vide | Pointeurs autorisés individuellement (mode avancé). |
+| `allowedTypes` | `string[]` | vide | Chaînes `CVRPointer.type` autorisées (mode avancé). |
+| `enterTasks` / `exitTasks` | liste de tâches | vide | Tâches exécutées à l’entrée ou à la sortie d’un pointeur (mode avancé). |
+| `stayTasks` | liste de tâches de présence | vide | Tâches exécutées à chaque image tant qu’un pointeur occupe la zone (mode avancé). |
+| `sampleDirection` | `SampleDirection` | `XPositive` | Axe de mesure de `SetFromPosition` : `XPositive`, `XNegative`, `YPositive`, `YNegative`, `ZPositive`, `ZNegative`. |
 
-Côté jeu, `CVRTrigger` et les classes de tâches possèdent aussi un champ `settingIndex`, dont le jeu détermine la valeur à l’exécution et que le CCK ne sérialise pas.
+En mode simple, la sortie du pointeur n’a aucun effet. Le paramètre conserve donc `settingValue` jusqu’à ce qu’un autre mécanisme le modifie. Pour activer un paramètre uniquement pendant le contact, activez `useAdvancedTrigger` et ajoutez une tâche d’entrée (`Override`, valeur 1) et une tâche de sortie (`Override`, valeur 0) pour le même paramètre.
 
-## Tâches d’entrée et de sortie [#enter-and-exit-tasks]
+## Tâches d’entrée et de sortie
 
 | Champ | Valeur par défaut | Description |
 |-------|---------|-------------|
 | `settingName` | | Paramètre cible. |
 | `settingValue` | `0` | Valeur utilisée par `updateMethod`. |
 | `delay` | `0` | Délai en secondes avant l’exécution de la tâche. |
-| `holdTime` | `0` | Nombre de secondes pendant lesquelles le pointeur doit rester à l’intérieur avant l’exécution de la tâche. |
-| `updateMethod` | `Override` | `Override` (1) fixe la valeur. `Add` (2) et `Subtract` (3) ajoutent ou soustraient `settingValue`. `Toggle` (4) applique `settingValue` si le paramètre vaut `0` et le ramène à `0` sinon. `SetFromPointer` (5) utilise la valeur du pointeur. |
+| `holdTime` | `0` | Durée en secondes pendant laquelle le pointeur doit rester dans la zone avant l’exécution de la tâche. |
+| `updateMethod` | `Override` | `Override` (1) impose la valeur. `Add` (2) et `Subtract` (3) ajoutent ou soustraient `settingValue`. `Toggle` (4) applique `settingValue` si le paramètre vaut `0` et le ramène à `0` sinon. `SetFromPointer` (5) utilise le champ `value` du pointeur. |
 
-## Tâches de présence [#stay-tasks]
+Si le pointeur sort avant la fin de la durée de maintien, la tâche d’entrée est annulée. Une fois cette durée écoulée, la tâche s’exécute après son délai, même si le pointeur est sorti. Si un pointeur entre alors qu’une tâche est encore en attente, son compte à rebours repart de zéro sans qu’une deuxième exécution soit mise en attente.
+
+## Tâches de présence
 
 | Champ | Valeur par défaut | Description |
 |-------|---------|-------------|
 | `settingName` | | Paramètre cible. |
 | `minValue` / `maxValue` | `0` / `1` | Plage de sortie de `SetFromPosition`. |
-| `updateMethod` | `SetFromPosition` | `SetFromPosition` (1) convertit la position du pointeur le long de `sampleDirection` en une valeur comprise dans l’intervalle `minValue`..`maxValue`. `Add` (2) et `Subtract` (3) ajoutent ou soustraient `minValue` par seconde. `SetFromDistance` (4) utilise la proximité du pointeur avec le récepteur. `SetFromPointer` (5) utilise la valeur du pointeur. |
+| `updateMethod` | `SetFromPosition` | `SetFromPosition` (1) convertit la position du pointeur le long de `sampleDirection`, d’un bord à l’autre de la zone, en une valeur comprise entre `minValue` et `maxValue`. `Add` (2) et `Subtract` (3) ajoutent ou soustraient `minValue` par seconde. `SetFromDistance` (4) indique la proximité du pointeur avec le centre de la zone, de `0` au bord à `1` au centre, sans tenir compte de `minValue` ni de `maxValue`. `SetFromPointer` (5) utilise le champ `value` du pointeur. |
 
 :::note
-Pour les tâches de présence `Add` et `Subtract`, le jeu multiplie `minValue` par `Time.deltaTime` sans utiliser `maxValue`. Renseignez donc la variation par seconde dans `minValue`.
+Pour les tâches de présence `Add` et `Subtract`, le rythme de variation par seconde dépend de `minValue` et non de `maxValue`.
 :::
 
-## Composants associés [#related]
+## Composants associés
 
-Consultez la documentation des composants [CVR Pointer](cvr-pointer), [CVR Toggle State Trigger](cvr-toggle-state-trigger) et [CVR Spawnable Trigger](cvr-spawnable-trigger).
-
-## Source [#source]
-
-Les types `ABI.CCK.Components.CVRAdvancedAvatarSettingsTrigger`, `ABI.CCK.Components.CVRTrigger`, `ABI.CCK.Components.CVRTriggerTask`, `ABI.CCK.Components.CVRTriggerTaskStay` et `NAK.Contacts.TriggerToContact` sont définis dans `Assembly-CSharp.dll`.
+Voir [CVR Pointer](cvr-pointer), [CVR Toggle State Trigger](cvr-toggle-state-trigger) et [CVR Spawnable Trigger](cvr-spawnable-trigger).

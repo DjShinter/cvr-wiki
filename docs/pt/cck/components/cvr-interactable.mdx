@@ -1,111 +1,142 @@
 ---
 title: "CVR Interactable"
-description: "Gatilhos e ações em props e mundos para detectar quando o jogador aponta para um objeto ou o pega e para reagir a colisões, entradas, temporizadores, cron, ponteiros da interface, máquinas de estados, APF e buffers de variáveis."
+description: "Componente de uso geral com gatilhos e ações para pegar objetos, detectar colisões, apontar para objetos e reagir a entradas, temporizadores, cron, ponteiros da interface, máquinas de estados, APF e buffers de variáveis."
 tags: [cck, components, interaction, worlds, props]
 source: "ABI.CCK.Components.CVRInteractable (Assembly-CSharp.dll)"
-sourceHash: "f4bdbdd93eed"
+sourceHash: "87c0088ff16f"
 ---
 
-O CVR Interactable permite criar interações em props e mundos sem escrever scripts. Cada gatilho tem uma ou mais ações, que o componente executa quando ocorre o evento correspondente. O gatilho pode disparar, por exemplo, se o jogador clicar ou pegar um objeto, se houver uma colisão ou uma entrada, se um temporizador chegar ao fim ou se uma variável mudar. Entre outras possibilidades, as ações podem ativar ou desativar objetos, definir parâmetros do Animator, teleportar o jogador ou fazê-lo se sentar, chamar métodos e alterar buffers de variáveis.
+O CVR Interactable permite criar interações em props e mundos sem escrever scripts. O componente reúne uma lista de gatilhos, cada um com uma ou mais ações. Quando um gatilho dispara (por clique, ao pegar um objeto, por colisão, ao término de um temporizador, por uma entrada, por mudança de uma variável, entre outros eventos), o componente executa as ações correspondentes. É possível ativar ou desativar objetos, definir parâmetros do Animator, teleportar o jogador ou fazê-lo se sentar, chamar métodos, alterar buffers de variáveis e muito mais.
 
 <Badge text="Permitido em props e mundos" variant="success" />
 
-Como o CVR Interactable implementa `IStateMachineCallbackReceiver`, um estado do Animator pode acioná-lo por meio de um comportamento `StateMachineCallbackSender`.
+Os estados do Animator também podem acionar o componente por meio do comportamento de estado [State Machine Callback Sender](/cck/state-behaviours/state-machine-callback-sender).
+
+Enquanto o componente ou o GameObject ao qual ele pertence estiver desativado, os eventos do próprio componente (cliques, colisões, temporizadores, entradas, chamadas a `CustomTrigger` e outros) deixam de disparar gatilhos, com exceção de On Disable. A desativação cancela todos os atrasos e temporizadores pendentes. Os gatilhos On APF e os gatilhos em rede disparados por outro jogador ainda executam suas ações no componente desativado, desde que ele tenha estado habilitado e ativo pelo menos uma vez desde o carregamento do conteúdo. Somente a destruição do componente impede essas execuções.
 
 ## Campos do componente [#top-level-fields]
 
 | Nome | Tipo | Descrição |
 |------|------|-----------|
-| `tooltip` | `string` | Texto que aparece enquanto o jogador aponta para o objeto interativo. |
-| `version` | `int` | Versão dos dados. Um componente novo usa `LATEST_VERSION` (`1`). |
-| `actions` | `List<CVRInteractableAction>` | Lista em que cada entrada reúne um gatilho e as operações que ele aciona. |
-| `onEnterSeat` | `UnityEvent` | Evento disparado quando uma ação **Sit At Position** faz o jogador se sentar. |
-| `onExitSeat` | `UnityEvent` | Evento disparado quando o jogador sai do assento. |
+| `tooltip` | `string` | Aparece como Tooltip no Inspector. Na build atual, o jogo não exibe esse texto em lugar algum. |
+| `version` | `int` | Versão dos dados. O CCK define o valor como `1` nos componentes novos. Consulte [Atualização de versão](#version-upgrade). |
+| `actions` | `List<CVRInteractableAction>` | Lista de gatilhos. Cada entrada reúne um gatilho e suas operações (ações). |
+| `onEnterSeat` | `UnityEvent` | Executado no cliente do jogador quando ele se senta por meio da ação Sit At Position. |
+| `onExitSeat` | `UnityEvent` | Executado no cliente do jogador quando ele sai desse assento. |
 
 ### Atualização de versão [#version-upgrade]
 
-Ao carregar um CVR Interactable na versão `0`, o jogo atualiza o componente se ele estiver em um elemento da interface, ou seja, se houver um `RectTransform` e nenhum `Collider`. Nessa atualização, On Unity UI Pointer Down/Up substitui On Interact Down/Up, e On Unity UI Pointer Enter/Exit substitui On Pointer Enter/Exit. Nesses casos, o Inspector exibe um aviso de interface legada com o botão **Auto Fix**.
+Ao carregar um CVR Interactable na versão `0`, o jogo atualiza o componente se ele estiver em um elemento da interface (com um `RectTransform` e sem `Collider`). On Interact Down/Up passa a ser On Unity UI Pointer Down/Up, e On Pointer Enter/Exit passa a ser On Unity UI Pointer Enter/Exit. Nesses casos, o Inspector exibe um aviso sobre a interface legada com o botão Auto Fix, que faz as mesmas substituições no editor e define a versão como `1`.
+
+A conexão entre os eventos de ponteiro do elemento de interface e o objeto interativo só ocorre na atualização durante o carregamento. Na build atual do jogo, um CVR Interactable na versão `1` (todo componente novo ou aquele em que se aplicou Auto Fix) não recebe eventos de ponteiro da interface do Unity, por isso os gatilhos On Unity UI Pointer nunca disparam. Para botões, chame `CustomTrigger` no evento On Click do `Button`.
 
 ## Métodos [#methods]
 
+É possível chamar estes métodos por meio de Unity Events (consulte [Componentes permitidos](/cck/allowed-components)).
+
 | Método | Descrição |
 |--------|-----------|
-| `CustomTrigger()` | Dispara cada gatilho **On Custom Trigger** da lista. |
-| `CustomTriggerAtIndex(int)` | Dispara o gatilho na posição indicada pelo índice em `actions`. |
-| `CancelAllDelays()` / `CancelDelayAtIndex(int)` | Cancela execuções pendentes que aguardam o fim do atraso configurado. |
-| `AnimEventCustomTrigger(AnimationEvent)` | Recebe o evento de animação e encaminha a chamada a `CustomTrigger`. |
+| `CustomTrigger()` | Dispara todas as entradas On Custom Trigger. |
+| `CustomTriggerAtIndex(int)` | Dispara a entrada pelo índice em `actions`, se for do tipo On Custom Trigger. |
+| `CancelAllDelays()` / `CancelDelayAtIndex(int)` | Cancela execuções pendentes que aguardam o fim do atraso. |
 
-Em tempo de execução, é possível consultar `IsLookedAt`, `IsHeld`, `IsAttached` e `IsSitting`. Basta que o objeto tenha um gatilho On Interact Down/Up ou On Input Down/Up para que o jogo o trate como interativo e exiba a indicação de interação.
+Um evento de animação com o nome de função `CustomTrigger` também dispara as entradas On Custom Trigger se estiver em um clipe reproduzido por um Animator no mesmo GameObject.
+
+Quando algum dos gatilhos é On Interact Down/Up ou On Input Down/Up, o jogo destaca o objeto quando o jogador aponta para ele dentro do alcance e permite usar o botão de interação. O ponteiro procura o CVR Interactable no collider atingido, por isso coloque o collider no mesmo GameObject que o componente. O alcance do ponteiro é de 100 metros.
 
 ## Configurações dos gatilhos [#trigger-settings]
 
-As configurações abaixo se aplicam a todos os gatilhos, exceto os de APF, que usam o campo Key.
+As configurações abaixo se aplicam a todos os gatilhos, exceto os de APF, que usam Key e não têm atraso nem tipo de propagação. A ação Update APF envia a chave e o valor pelo servidor de jogo da instância. Quando a mensagem chega aos clientes para os quais o servidor a encaminhou, os gatilhos On APF correspondentes executam suas ações. Enquanto o jogo estiver desconectado de uma instância, nada é enviado. Por isso, os gatilhos de APF nunca disparam em um mundo de teste local aberto com Build & Test, e cada ação Update APF abre o menu principal com o alerta No Connection. O jogo também deixa de enviar chaves com mais de 256 bytes ou strings com mais de 1024 bytes e registra um aviso no log.
 
 | Configuração | Campo | Descrição |
 |--------------|-------|-----------|
-| Trigger Type | `actionType` | Seleciona o evento que dispara o gatilho. O valor padrão é **On Interact Down**. |
-| Broadcast Type | `execType` | Define como a execução se propaga pela rede, recurso disponível apenas em mundos. O valor padrão é **Local Not Networked**. |
-| Network ID | `guid` | Identifica o gatilho na rede e só aparece quando o tipo de propagação envolve a rede. |
-| Delay (Seconds) | `delay` | Tempo que o componente aguarda antes de executar as operações. |
+| Trigger Type | `actionType` | Evento que dispara o gatilho. O padrão é On Interact Down. |
+| Broadcast Type | `execType` | Define como a execução se propaga pela rede (apenas em mundos). O padrão é Local Not Networked. |
+| Network ID | `guid` | Aparece nos tipos de propagação pela rede e identifica o gatilho na rede. |
+| Delay (Seconds) | `delay` | Tempo de espera antes da execução das operações. |
+
+Um gatilho novo em rede começa com Network ID vazio. Pressione Create ao lado do campo para gerar um ID. Cada gatilho em rede precisa ter um ID próprio, pois os jogos dos outros jogadores o localizam por esse identificador. Quando dois gatilhos compartilham um ID ou ambos estão sem ID, os jogos dos outros jogadores executam o primeiro gatilho com esse ID que foi inicializado em cada cliente, que pode ser diferente daquele que disparou. Duplicar um GameObject ou colocar o mesmo prefab duas vezes na cena copia os IDs. As verificações de build do CCK emitem os avisos `Some networked components are missing Network IDs.` ou `Some networked components have conflicting Network IDs.`. Use a correção automática do aviso para atribuir novos IDs.
+
+Se um gatilho disparar novamente durante a contagem do atraso, o componente descarta a execução pendente e reinicia a contagem. Mantenha o atraso em `0` nos gatilhos On Disable, pois a própria desativação cancela a execução de On Disable com atraso.
 
 ### Tipos de propagação [#broadcast-types]
 
 | Tipo | Valor | Comportamento |
 |------|-------|---------------|
-| `LocalNotNetworked` | 1 | As operações são executadas apenas para quem disparou o gatilho. |
-| `GlobalNetworked` | 2 | As operações são executadas para todos na instância. |
-| `GlobalInstanceOwnerOnly` | 3 | Assim como em Global Networked, a execução vale para todos, mas o disparo fica restrito ao proprietário da instância. |
-| `GlobalNetworkedAllInstanceModerators` | 6 | Assim como em Global Networked, a execução vale para todos, mas o disparo fica restrito aos moderadores da instância. |
-| `GlobalNetworkedBuffered` | 4 | Tipo `GlobalNetworked` com buffer. |
-| `GlobalInstanceOwnerOnlyBuffered` | 5 | Tipo `GlobalInstanceOwnerOnly` com buffer. |
-| `GlobalNetworkedAllInstanceModeratorsBuffered` | 7 | Tipo com buffer em que o disparo fica restrito aos moderadores. |
+| `LocalNotNetworked` | 1 | Executa apenas para quem disparou o gatilho. |
+| `GlobalNetworked` | 2 | Executa para todos na instância. |
+| `GlobalInstanceOwnerOnly` | 3 | Funciona como Global Networked, mas apenas o proprietário da instância pode disparar o gatilho. |
+| `GlobalNetworkedAllInstanceModerators` | 6 | Funciona como Global Networked, mas apenas os moderadores da instância podem disparar o gatilho. |
+| `GlobalNetworkedBuffered` | 4 | Variante de `GlobalNetworked` com buffer. |
+| `GlobalInstanceOwnerOnlyBuffered` | 5 | Variante de `GlobalInstanceOwnerOnly` com buffer. |
+| `GlobalNetworkedAllInstanceModeratorsBuffered` | 7 | Variante com buffer do tipo restrito aos moderadores. |
 
-Nos tipos com buffer, o servidor mantém a contagem de execuções para que elas também sejam sincronizadas com quem entra depois.
+Um gatilho em rede executa as ações no cliente que o disparou (após o atraso) e as envia aos demais clientes, que as executam ao receber a mensagem. As alternâncias, os valores aleatórios e a ação Variable Buffer Arithmetic enviam os resultados, de modo que todos os jogadores obtêm o mesmo estado e o mesmo número aleatório que o jogador que disparou o gatilho.
 
-Nos tipos que restringem o disparo ao proprietário, o jogo usa o proprietário da instância que o servidor acompanha. Na build atual do jogo, `Networking.GetInstanceOwner()` não retorna um jogador real, por isso scripts WASM não conseguem identificar esse proprietário. Se um script associado ao objeto interativo precisar estabelecer a própria autoridade, use o padrão do menor ID de rede descrito em [Rede](/wasm/networking#authority-patterns).
+Nos tipos com buffer, as ações são executadas novamente para quem entra depois. Nessa execução, apenas as ações que deixam um estado persistente são executadas outra vez. As ações pontuais (Teleport Player, Teleport Object, Sit At Position, Set Animator Trigger, Set Spawnable Sync Value, Play Audio, Stop Audio, Update APF Trigger e as páginas de detalhes) são ignoradas. Se todas as ações de um gatilho com buffer forem pontuais, ele é enviado como um gatilho sem buffer, portanto quem entra depois não o recebe.
+
+Nos tipos que restringem o disparo ao proprietário da instância, vale o proprietário que o servidor de jogo acompanha. Na build atual do jogo, os scripts WASM não conseguem consultar esse proprietário, pois `Networking.GetInstanceOwner()` retorna um objeto que não corresponde a um jogador real. Se um script associado ao objeto interativo precisar estabelecer a própria autoridade, use o padrão do menor ID de rede descrito em [Rede](/wasm/networking#authority-patterns).
 
 ## Gatilhos [#triggers]
 
 | Gatilho | Condição de disparo | Configurações adicionais |
-|---------|----------------|--------------------------|
-| On Interact Down / Up | Enquanto aponta para o objeto, o jogador pressiona ou solta o botão de interação. | Distance |
-| On Hover Enter / Exit | Um jogador passa a apontar para o objeto ou deixa de fazê-lo. O nome anterior era On Gaze Enter / Exit. | Distance |
-| On Pickup Grab / Drop | Um jogador pega ou solta o objeto interativo. | |
-| On Pickup Use Down / Up | Enquanto segura o objeto, o jogador pressiona ou solta o botão de uso. | |
-| On Trigger Enter / Exit | Um collider configurado como gatilho entra na área deste collider ou sai dela. | Layer Mask |
-| On Collider Enter / Exit | Um collider sem a opção de gatilho entra na área deste collider ou sai dela. | Layer Mask |
-| On Player Trigger Enter / Exit | Um jogador cruza o limite deste collider configurado como gatilho, ao entrar ou sair. | Local Player, Remote Player (selecione pelo menos um) |
-| On Player Collider Enter / Exit | Um jogador entra em contato com este collider ou deixa de tocá-lo. | Local Player, Remote Player |
+|---------|---------------------|-------------------------|
+| On Interact Down / Up | Um jogador aponta para o objeto e pressiona ou solta o botão de interação. Up também dispara quando o ponteiro sai do objeto com o botão ainda pressionado. | Distance |
+| On Hover Enter / Exit | Um jogador começa ou deixa de apontar para o objeto. Antes chamados On Gaze Enter / Exit. | Distance (sem efeito nesses gatilhos) |
+| On Pickup Grab / Drop | Um jogador pega ou solta o objeto interativo, que precisa permitir esse tipo de interação. | |
+| On Pickup Use Down / Up | O jogador pressiona ou solta o botão de uso enquanto segura o objeto. | |
+| On Trigger Enter / Exit | Um collider configurado como gatilho entra ou sai da área deste collider. | Layer Mask |
+| On Collider Enter / Exit | Um collider sem a opção de gatilho entra ou sai da área deste collider. | Layer Mask |
+| On Player Trigger Enter / Exit | Um jogador entra ou sai deste collider configurado como gatilho. | Local Player, Remote Player (pelo menos um) |
+| On Player Collider Enter / Exit | Um jogador começa ou deixa de tocar neste collider. | Local Player, Remote Player |
 | On Enable / On Disable | O GameObject é ativado ou desativado. | |
-| On Timer | O tempo definido no temporizador se esgota. | Invoke Rate (Seconds), Timer Mode (Single, Repeat, Deactivate Self) |
-| On Particle Hit | Uma partícula atinge este collider. Para detectar o impacto, ative a colisão no sistema de partículas e selecione World. | Specific Particle Systems (em branco, aceita qualquer sistema de partículas) |
+| On Timer | O temporizador chega ao fim. | Invoke Rate (Seconds), Timer Mode (Single, Repeat, Deactivate Self) |
+| On Particle Hit | Uma partícula colide com este collider. O sistema de partículas precisa ter a colisão ativada, configurada como World, com Send Collision Messages ativo. | Specific Particle Systems (em branco, aceita qualquer sistema) |
 | On Variable Buffer Update | O valor de um [CVR Variable Buffer](cvr-variable-buffer) muda. | Value (o buffer) |
-| On Variable Buffer Comparison | O valor de um buffer muda e satisfaz a condição de comparação. | Type, Value 1, Comparator, Value 2 |
-| On Cron | O horário corresponde à expressão cron. Consulte a [sintaxe do cron](https://en.wikipedia.org/wiki/Cron). | Cron Expression |
-| On Pointer Enter / Exit | Um collider com um [CVR Pointer](cvr-pointer) entra no collider deste gatilho ou sai dele. Consulte [Gatilhos de ponteiro](#pointer-triggers). | Allowed Pointers, Allowed Types |
-| On World Trigger | O Inspector avisa que esse gatilho ainda não foi implementado. | Trigger Index |
-| On Custom Trigger | Um UnityEvent, um evento de animação ou um script chama `CustomTrigger`. | |
-| On Input Down / Up | Uma tecla configurada é pressionada ou solta, ou uma entrada configurada é acionada ou liberada. | Interaction Filter, Interaction Input, Interaction Input Modifier |
-| On APF Trigger / Bool / Int / Float / String Change | Uma ação **Update APF** em outro ponto envia a chave correspondente. | Key |
-| On Became Visible / Invisible | O Renderer deste GameObject passa a ser visível para alguma câmera ou deixa de ser visível para todas. O gatilho depende da presença desse componente. | |
-| On State Machine Enter / Exit | Um `StateMachineCallbackSender` em um estado do Animator acima deste objeto na hierarquia sinaliza a entrada ou a saída desse estado. | State Tag (em branco, aceita qualquer estado) |
-| On Unity UI Pointer Down / Up / Enter / Exit | O sistema de interface do Unity recebe um evento de ponteiro nesse elemento. | |
+| On Variable Buffer Comparison | Um buffer muda e a condição de comparação é verdadeira. | Type, Value 1, Comparator, Value 2 |
+| On Cron | O horário atual em UTC corresponde à programação. Consulte [Temporizadores e cron](#timers-and-cron). | Cron Expression |
+| On Pointer Enter / Exit | Um collider com um [CVR Pointer](cvr-pointer) entra ou sai deste collider configurado como gatilho. Consulte [Gatilhos de ponteiro](#pointer-triggers). | Allowed Pointers, Allowed Types |
+| On World Trigger | Ainda não implementado, conforme o aviso no Inspector. | Trigger Index |
+| On Custom Trigger | Uma chamada a `CustomTrigger` (Unity Event, evento de animação, Lua). | |
+| On Input Down / Up | Uma tecla ou entrada configurada é acionada ou liberada. | Interaction Filter, Interaction Input, Interaction Input Modifier |
+| On APF Trigger / Bool / Int / Float / String Change | Uma ação Update APF em outro ponto envia a mesma chave. | Key |
+| On Became Visible / Invisible | O Renderer neste GameObject passa a ser visível para alguma câmera ou deixa de ser visível para todas. Requer um Renderer. | |
+| On State Machine Enter / Exit | Um State Machine Callback Sender em um estado do Animator sinaliza a entrada ou saída do estado. O Receiver Path leva do GameObject do Animator até este GameObject. | State Tag (em branco, aceita qualquer estado) |
+| On Unity UI Pointer Down / Up / Enter / Exit | Eventos de ponteiro da interface do Unity neste elemento. Só funciona após a atualização descrita em [Atualização de versão](#version-upgrade). | |
+
+Nos gatilhos de interação, Distance define, em metros, a distância máxima entre a mão do jogador (ou o ponto de vista, no modo desktop) e a posição do objeto interativo. Com valores abaixo de `0.01`, incluindo o padrão `0`, vale apenas o alcance do ponteiro. Enquanto uma mão mantém o botão de interação pressionado no objeto, o jogo ignora os acionamentos pela outra mão.
+
+Em um gatilho novo, Layer Mask começa com Nothing, que não corresponde a nenhuma camada. Configure a máscara antes do teste.
+
+Em cada cliente, os gatilhos de jogador consideram o próprio jogador como Local Player e todos os demais como Remote Player. Em gatilhos em rede, marque apenas Local Player. Com Remote Player marcado, cada cliente que detecta a entrada de um jogador também dispara e envia o gatilho.
+
+Antes da build 27800784 (2026-12-31), On Player Collider Exit só disparava se o mesmo objeto interativo também tivesse um gatilho On Collider Exit ou On Player Trigger Exit. Agora ele dispara de forma independente, sem precisar de um gatilho On Collider Exit vazio ao lado.
 
 ### Gatilhos de ponteiro [#pointer-triggers]
 
-On Pointer Enter e On Pointer Exit ainda dependem dos callbacks de gatilho do Unity, por isso só disparam quando o objeto do ponteiro tem um collider ativo. O sistema de [CVR Pointer](/cck/components/cvr-pointer) dispensa colliders. Os ponteiros gerados automaticamente nos avatares não têm collider e nunca disparam esses gatilhos. Nos ponteiros manuais, o jogo desativa o collider ao carregar o conteúdo, exceto quando há um CVR Pickup Object, CVR Interactable, Physics Influencer ou CVR Movement Parent no mesmo GameObject. A comparação de Allowed Types com o `type` do ponteiro distingue maiúsculas de minúsculas, ao contrário da comparação no sistema de ponteiros.
+On Pointer Enter e Exit usam os callbacks de gatilho do Unity, por isso só disparam quando o GameObject do ponteiro tem um collider habilitado e o [CVR Pointer](/cck/components/cvr-pointer) está no mesmo GameObject. O próprio sistema de CVR Pointer já dispensa colliders. Os ponteiros gerados automaticamente nos avatares não têm colliders e nunca disparam esses gatilhos. Nos ponteiros manuais, o jogo desativa o collider durante o carregamento, exceto quando um CVR Pickup Object, CVR Interactable, Physics Influencer ou CVR Movement Parent está no mesmo GameObject. A comparação de Allowed Types com o `type` do ponteiro distingue maiúsculas de minúsculas, ao contrário da comparação no sistema de ponteiros.
 
 ### Comparação de buffers de variáveis [#variable-buffer-comparison]
 
-O campo Type aceita `Buffer -> Static` quando Value 2 é um valor de ponto flutuante, ou `Buffer -> Buffer` quando Value 2 é outro buffer. As opções de Comparator são `==`, `>=`, `>`, `<`, `<=` e `!=`, e o componente avalia a comparação a cada mudança em Value 1.
+O campo Type aceita `Buffer -> Static`, em que Value 2 é um valor de ponto flutuante, ou `Buffer -> Buffer`, em que Value 2 é outro buffer. As opções de Comparator são `==`, `>=`, `>`, `<`, `<=`, `!=`.
+
+O componente verifica os dois gatilhos de buffer sempre que muda qualquer buffer de variáveis usado em algum de seus gatilhos ou ações, inclusive buffers que não estão no campo Value do gatilho em questão. Um buffer informa uma mudança no máximo uma vez a cada 0,1 segundo. Uma segunda mudança dentro desse intervalo atualiza o valor sem disparar gatilhos.
 
 ### Gatilhos de entrada [#input-triggers]
 
 | Configuração | Valores |
 |--------------|---------|
-| Interaction Filter | `Global` (sempre), `Hovering` (apenas enquanto o jogador aponta para o objeto, opção que corresponde a `Looking` na enumeração do jogo), `Attached`, `Held` e `Sitting` (enquanto o jogador estiver sentado neste objeto interativo). |
-| Interaction Input | Teclas de `A` a `Z`, de `Alpha0` a `Alpha9` (o padrão é `Alpha0`), `LeftShift`, `RightShift`, `LeftControl`, `RightControl` e `Space`, além das entradas abstratas `InputHorizontalNegative/Positive`, `InputVerticalNegative/Positive`, `InputJump`, `InputAccelerate`, `InputBrake`, `InputLeftClick` e `InputRightClick`. |
-| Interaction Input Modifier | Sinalizadores disponíveis para as teclas modificadoras `LeftCtrl`, `LeftShift`, `LeftAlt`, `RightCtrl`, `RightShift` e `RightAlt`. |
+| Interaction Filter | `Global` (sempre), `Hovering` (apenas enquanto o jogador aponta para o objeto), `Attached`, `Held`, `Sitting` (enquanto o jogador está sentado neste objeto interativo). |
+| Interaction Input | Teclas de `A` a `Z`, de `Alpha0` a `Alpha9` (o padrão é `Alpha0`), `LeftShift`, `RightShift`, `LeftControl`, `RightControl`, `Space` e as entradas abstratas `InputHorizontalNegative/Positive`, `InputVerticalNegative/Positive`, `InputJump`, `InputAccelerate`, `InputBrake`, `InputLeftClick`, `InputRightClick`. |
+| Interaction Input Modifier | Sinalizadores `LeftCtrl`, `LeftShift`, `LeftAlt`, `RightCtrl`, `RightShift`, `RightAlt`. É preciso manter pressionadas todas as teclas modificadoras marcadas. |
+
+As entradas de cada jogador disparam o gatilho no próprio cliente. O jogo lê letras, números, Shift, Control, Space, as teclas modificadoras e as duas entradas de clique diretamente do teclado e do mouse. Por isso, em VR, só funcionam as entradas de movimento, salto, aceleração e frenagem. As entradas de movimento, aceleração e frenagem contam como pressionadas quando ultrapassam 75% do intervalo de valores.
+
+### Temporizadores e cron [#timers-and-cron]
+
+A contagem de On Timer começa quando o objeto interativo é habilitado. Single executa as ações uma vez, Repeat continua a executá-las a cada intervalo de Invoke Rate segundos enquanto o componente está ativo, e Deactivate Self executa as ações uma vez e então desativa o GameObject do componente. Desabilitar o componente interrompe o temporizador, que recomeça do zero quando ele é habilitado.
+
+O jogo verifica On Cron no início de cada minuto em UTC e uma vez na inicialização do objeto interativo. A expressão precisa dos cinco campos (minuto, hora, dia do mês, mês e dia da semana, sendo `0` o domingo). Cada campo aceita `*` ou uma lista de números exatos separados por vírgulas, sem zeros à esquerda, como em `0,30 * * * *`. O jogo não reconhece intervalos, incrementos como `*/5` nem nomes, portanto esses valores nunca correspondem ao horário.
 
 ## Ações [#actions]
 
@@ -115,71 +146,86 @@ Cada gatilho executa uma lista de operações, a maioria delas sobre os GameObje
 
 | Ação | Configurações | Efeito |
 |------|---------------|--------|
-| Set Game Object Active | Set GameObject State (Enable, Disable, Toggle) | Ativa ou desativa os alvos ou inverte o estado de ativação. |
-| Set Component Active | Component Type, Set Component State | Ativa, desativa ou alterna o estado dos componentes do tipo selecionado nos alvos. |
-| Spawn Object | Objects, Target Parent Object, Auto Pickup, Auto Attach | Disponível apenas em mundos. Instancia objetos da cena ou prefabs como filhos do objeto pai indicado ou na origem da cena se o campo do pai estiver vazio. |
-| Teleport Object | Target Location | Aplica aos alvos a posição e a rotação do destino. |
-| Delete Game Object | Target, To Destroy (Target ou Children) | Destrói o objeto indicado ou os objetos filhos dele. |
+| Set Game Object Active | Set GameObject State (Enable, Disable, Toggle) | Define o estado de ativação dos alvos. |
+| Set Component Active | Component Type, Set Component State | Habilita, desabilita ou alterna o estado de um tipo de componente nos alvos. Ignora entradas vazias em Targets. |
+| Spawn Object | Objects, Target Parent Object, Auto Pickup, Auto Attach | Instancia objetos da cena ou prefabs como filhos do objeto pai (na origem da cena se o campo estiver vazio). Apenas em mundos. O jogo aplica à cópia os mesmos filtros que ao restante do mundo. Auto Pickup e Auto Attach só ocorrem para quem disparou o gatilho. |
+| Teleport Object | Target Location | Move os alvos para a posição e a rotação do destino. |
+| Delete Game Object | Target, To Destroy (Target ou Children) | Destrói o alvo ou seus objetos filhos. |
+
+Em um gatilho em rede, cada cópia criada pela ação Spawn Object recebe os mesmos IDs de rede em todos os clientes, mantendo vinculados entre jogadores os componentes [CVR Object Sync](cvr-object-sync), [CVR Spawnable](cvr-spawnable) e os gatilhos em rede dos CVR Interactable contidos no objeto. Cada gatilho pode enviar cerca de 128 desses IDs. Acima desse limite, o jogo registra `An interactable action's synced object list is over the 4736 byte limit and won't be sent` e não envia o gatilho. Os resultados das ações de alternância e de valores aleatórios têm um limite semelhante, de 128 valores por gatilho. Acima dele, o jogo registra `An interactable action carries <n> replay values, over the 128 limit, and won't be sent` e não envia o gatilho.
 
 ### Jogador [#player]
 
 | Ação | Configurações | Efeito |
 |------|---------------|--------|
-| Teleport Player | Player Up Alignment (World Up, Target Up, Gravity, None), Target Location, Relative Teleport, Preserve Velocity | Teleporta o jogador para o destino, com a posição e a rotação desse local. |
-| Sit At Position | Sitting Location, Exit Location, Overwrite Sit Animation, Lock Controls, On Enter Seat, On Exit Seat | Faz o jogador se sentar. Sitting Location define a origem da animação, e Exit Location define para onde o jogador vai ao sair do assento. A opção Lock Controls encaminha os comandos de direção do jogador a um [CVR Movement Driver](cvr-movement-driver) ou a um CVR Wheel Hub Controller situado acima do assento na hierarquia. |
+| Teleport Player | Player Up Alignment (World Up, Target Up, Gravity, None), Target Location, Relative Teleport, Preserve Velocity | Teleporta o jogador para a posição e a rotação do destino. Relative Teleport preserva o deslocamento do jogador em relação ao objeto interativo e o aplica em torno do destino. |
+| Sit At Position | Sitting Location, Exit Location, Overwrite Sit Animation, Lock Controls, On Enter Seat, On Exit Seat | Faz o jogador se sentar. O local do assento define a origem da animação. O local de saída indica para onde o jogador vai ao sair do assento (o próprio local do assento se o campo estiver vazio). Lock Controls encaminha os comandos de direção do jogador a um [CVR Movement Driver](cvr-movement-driver) ou controlador de cubo de roda acima do assento na hierarquia. |
 
-Cada ação Sit At Position usa o assento que criou. Assim, mesmo quando várias ações compartilham um Sitting Location, cada uma mantém seu Exit Location, sua animação de assento e seus eventos. Antes da versão 2026.4.0, todas faziam o jogador se sentar no primeiro assento do objeto.
+Teleport Player move o jogador local em cada cliente que executa a ação, portanto um gatilho em rede teleporta todos na instância. Sit At Position só faz sentar quem disparou o gatilho. Sem Lock Controls, basta o jogador sentado se mover para levantar. Com essa opção ativa, ele sai do assento pelo botão de menu, e os menus se fecham quando o jogador se senta ou se levanta. Desativar ou destruir o local do assento também faz o jogador sair. No modo drone da câmera, o jogador não consegue se sentar e vê a mensagem `Unable to enter seat while in DroneMode`.
 
-Os outros jogadores também veem a animação definida em Overwrite Sit Animation. Cada cliente remoto aplica o clipe do assento ao slot `LocSitting` do avatar sentado e volta a aplicá-lo se o avatar for carregado ou trocado enquanto o jogador estiver no assento. Consulte [Slots de substituição e camadas](/avatars/override-slots-and-layers/).
+Cada ação Sit At Position usa o assento que criou para si. Assim, várias ações que compartilham o mesmo Sitting Location mantêm, cada uma, seu Exit Location, sua animação de assento e seus eventos de assento. Antes da versão 2026.4.0, todas colocavam o jogador no primeiro assento daquele objeto.
+
+Os outros jogadores também veem a animação definida em Overwrite Sit Animation. Cada cliente remoto reproduz o clipe do assento no slot `LocSitting` do avatar do jogador sentado e repete a operação se o avatar for carregado ou trocado enquanto o jogador estiver no assento (consulte [Slots de substituição e camadas](/avatars/override-slots-and-layers/)).
 
 ### Animator [#animator]
 
-As ações do Animator atuam sobre o primeiro Animator de cada alvo e usam o parâmetro indicado em Parameter Name.
+Todas as ações do Animator usam o primeiro Animator de cada alvo e o parâmetro indicado em Parameter Name. A maioria ignora um Animator desabilitado ou sem controlador.
 
 | Ação | Configurações | Efeito |
 |------|---------------|--------|
-| Set Animator Float / Bool / Int Value | Value | Atribui o valor ao parâmetro. |
+| Set Animator Float / Bool / Int Value | Value | Define o valor do parâmetro. |
 | Set Animator Trigger | | Aciona um parâmetro do tipo Trigger. Para desativá-lo, use Set Animator Bool Value. |
-| Toggle Animator Bool Value | | Troca o valor do parâmetro de verdadeiro para falso ou de falso para verdadeiro. |
-| Set Animator Float / Int Random | Min Value, Max Value | Atribui um valor aleatório dentro do intervalo configurado. |
-| Set Animator Bool Random | True Chance (0,0 a 1,0) | Sorteia o valor verdadeiro ou falso para o parâmetro. |
-| Set Animator Float / Int By Var | Variable Buffer Value | Atribui ao parâmetro o valor do buffer de variáveis. |
-| Set Animator Bool / Int / Float By APF | | Atribui ao parâmetro o valor de APF que disparou o gatilho. |
+| Toggle Animator Bool Value | | Inverte um valor booleano. |
+| Set Animator Float / Int Random | Min Value, Max Value | Sorteia um valor dentro do intervalo. |
+| Set Animator Bool Random | True Chance (0,0 a 1,0) | Sorteia um valor booleano. |
+| Set Animator Float / Int By Var | Variable Buffer Value | Float copia o valor de um buffer de variáveis. Int não tem efeito na build atual do jogo. |
+| Set Animator Bool / Int / Float By APF | | Define o parâmetro com o valor de APF que disparou o gatilho. |
+
+Set Animator Float, Bool e Int Value, as ações Float e Int Random, Set Animator Float By Var e Set Animator Int e Float By APF deixam o parâmetro intacto enquanto uma curva de animação do controlador determina seu valor. Set Animator Bool Value passou a fazer isso na build 27541677 (2026-12-20). Toggle Animator Bool Value, Set Animator Bool Random, Set Animator Bool By APF e Set Animator Trigger não fazem essa verificação.
 
 ### Variáveis, APF e propriedades [#variables-apf-and-properties]
 
 | Ação | Configurações | Efeito |
 |------|---------------|--------|
-| Variable Buffer Arithmetic | Type (Buffer -> Static, Buffer -> Buffer, Buffer -> Random), Value 1, Operator, Value 2 ou Min/Max, Result | Calcula `Value 1 op Value 2` e grava o resultado no buffer selecionado em Result. Os operadores disponíveis são `+`, `-`, `*`, `÷`, `mod`, `pow` e `log`. |
-| Set Variable Buffer By APF | Variable Buffer | Grava em um buffer o valor recebido por APF. |
-| Update APF Trigger | Key | Dispara cada On APF Trigger que escuta a chave especificada. |
-| Update APF Bool / Int / Float | Key, Set via (Static ou Variable Buffer), Value | Envia o valor aos gatilhos On APF ... Change correspondentes. |
-| Update APF String | Key, Set via (Static ou Property), Value ou Target + Component + Property | Envia uma string fixa ou lê a string de uma propriedade do componente e a envia. |
-| Set Property By APF | Target, Component, Property | Atribui o valor recebido por APF à propriedade de um componente. |
-| Set Property By Value | Variable Buffer, Target, Component, Property | Atribui o valor do buffer a uma propriedade pública ou a um campo público de um componente. A lista omite os campos ocultos para essa ação, como os campos animáveis do [CVR Global Material Property Updater](cvr-global-material-property-updater). |
-| Set Spawnable Sync Value | Parameter, Value, Update Method (Override, Add, Subtract, Toggle) | Altera um valor sincronizado no [CVR Spawnable](cvr-spawnable) que contém este objeto na hierarquia. |
+| Variable Buffer Arithmetic | Type (Buffer -> Static, Buffer -> Buffer, Buffer -> Random), Value 1, Operator, Value 2 ou Min/Max, Result | Calcula `Value 1 op Value 2` e grava o resultado no buffer indicado em Result. Operadores disponíveis: `+`, `-`, `*`, `÷`, `mod`, `pow`, `log`. |
+| Set Variable Buffer By APF | Variable Buffer | Armazena em um buffer o valor recebido por APF. |
+| Update APF Trigger | Key | Dispara todos os gatilhos On APF Trigger que escutam a chave. |
+| Update APF Bool / Int / Float | Key, Set via (Static ou Variable Buffer), Value | Envia um valor aos gatilhos On APF ... Change correspondentes. Quando usa um buffer, Bool envia verdadeiro se o valor do buffer for `0.5` ou maior. |
+| Update APF String | Key, Set via (Static ou Property), Value ou Target + Component + Property | Envia uma string fixa ou lida de uma propriedade do componente. |
+| Set Property By APF | Target, Component, Property | Grava o valor recebido por APF em uma propriedade do componente. |
+| Set Property By Value | Variable Buffer, Target, Component, Property | Grava o valor do buffer em uma propriedade ou campo público de um componente. Os campos marcados como ocultos para essa ação (como os campos animáveis do [CVR Global Material Property Updater](cvr-global-material-property-updater)) não aparecem na lista. |
+| Set Spawnable Sync Value | Parameter, Value, Update Method (Override, Add, Subtract, Toggle) | Altera um valor sincronizado no [CVR Spawnable](cvr-spawnable) acima na hierarquia, que precisa ter Use Additional Values ativo. |
+
+Na build atual do jogo, algumas ações falham com uma `NullReferenceException` no log quando um gatilho On APF as executa, e as ações seguintes desse gatilho também deixam de ser executadas. Isso ocorre com Toggle em Set Game Object Active e Set Component Active, Toggle Animator Bool Value, as três ações Random, Variable Buffer Arithmetic e Set Spawnable Sync Value. Spawn Object pode falhar da mesma forma quando o objeto instanciado contém um CVR Object Sync, CVR Interactable ou CVR Spawnable. Um objeto sem nenhum desses componentes é instanciado normalmente. Em gatilhos APF, use as ações By APF e as operações simples Enable, Disable e Set.
 
 ### Áudio, chamadas e páginas [#audio-calls-and-pages]
 
 | Ação | Configurações | Efeito |
 |------|---------------|--------|
-| Play Audio / Stop Audio | Audio Source | Inicia ou interrompe a reprodução na fonte de áudio. |
-| Method Call | Custom Event | Invoca um UnityEvent. O filtro só permite chamadas a alvos que constam na lista de permissões do evento e estão fora de prefabs. |
-| Lua Function Call | Lua Behaviour, Global Function Name | Executa uma função global do script associado a um [CVR Lua Client Behaviour](cvr-lua-client-behaviour). |
-| Display World / Avatar / Spawnable / Group Detail Page | ID | Abre a página de detalhes correspondente ao ID. Essas ações compartilham um intervalo global de 3 segundos entre acionamentos. |
+| Play Audio / Stop Audio | Audio Source | Inicia ou interrompe a reprodução na fonte de áudio. Sem um clipe, nada acontece. |
+| Method Call | Custom Event | Invoca um UnityEvent. As chamadas passam por um filtro, que impede a execução em alvos fora da lista de permissões de eventos ou dentro de prefabs. |
+| Lua Function Call | Lua Behaviour, Global Function Name | Chama uma função global em um script associado a um [CVR Lua Client Behaviour](cvr-lua-client-behaviour). |
+| Display World / Avatar / Spawnable / Group Detail Page | ID | Abre a página de detalhes do ID apenas para quem disparou o gatilho. Essas ações compartilham um intervalo global de 3 segundos entre acionamentos. |
 
-O jogo ainda contém a operação Display Instance Detail Page, embora ela tenha saído do CCK.
+O jogo ainda contém a operação Display Instance Detail Page, que deixou de estar disponível no CCK.
 
 ## Disponibilidade em props e mundos [#props-versus-worlds]
 
-O CCK indica se cada gatilho ou ação é permitido em mundos, em props ou em ambos, e o Inspector sinaliza as escolhas incompatíveis. O jogo também filtra os gatilhos e as ações ao carregar um prop.
+O CCK indica se cada gatilho e ação é permitido em mundos, em props ou em ambos, e o Inspector sinaliza as escolhas incompatíveis. O jogo também aplica um filtro ao carregar um prop.
 
-Em props, o jogo só mantém On Interact Down/Up, On Pickup Grab/Drop, On Pickup Use Down/Up, On Custom Trigger, On Input Down/Up, os cinco gatilhos de APF e On State Machine Enter/Exit. Os demais saem da lista, inclusive os de colisão, temporizador, detecção de quando o jogador aponta para o objeto, ponteiros e eventos de ponteiro da interface do Unity. O jogo também força o tipo de propagação de todos os gatilhos para Local Not Networked e remove as ações Spawn Object.
+Em props, o jogo mantém apenas os gatilhos On Interact Down/Up, On Pickup Grab/Drop, On Pickup Use Down/Up, On Custom Trigger, On Input Down/Up, os cinco gatilhos de APF e On State Machine Enter/Exit. Os demais são removidos, inclusive os de colisão, temporizador, detecção de quando o jogador aponta para o objeto, ponteiros e eventos de ponteiro da interface do Unity (que o Inspector oferece em props). Além disso, o jogo força o tipo de propagação de todos os gatilhos para Local Not Networked e remove as ações Spawn Object.
+
+Em um prop, Teleport Player e Sit At Position sempre são executados quando o gatilho vem de uma entrada do próprio jogador (On Interact, On Pickup Grab, Drop ou Use, ou On Input) ou de um gatilho On APF. Quando partem de On Custom Trigger ou dos gatilhos On State Machine, essas ações seguem as configurações do jogador para movimentação sem entrada, que por padrão só a permitem em props do próprio jogador e de amigos. Os mundos não têm essa restrição.
+
+## Exemplo de um botão de mundo visível para todos [#example-a-world-button-everyone-sees]
+
+1. Adicione um collider e um CVR Interactable ao GameObject do botão. O collider precisa estar no mesmo GameObject.
+2. No primeiro gatilho, mantenha Trigger Type como On Interact Down, defina Broadcast Type como Global Networked Buffered para que quem entra depois receba o estado atual e pressione Create ao lado de Network ID.
+3. Adicione uma operação Set Game Object Active, coloque o objeto cujo estado será alternado em Targets e selecione Toggle.
+4. Use Build & Test para verificar se o clique funciona no cliente local. Um mundo de teste local fica offline. Para testar a comunicação pela rede, envie o mundo e entre na mesma instância com dois clientes (a [opção de inicialização](/cck/testing-and-performance#launch-options-for-testing) `--profile=<name>` mantém uma segunda conta conectada). Clique em um cliente e observe o outro. Depois, saia e entre novamente com um dos clientes para verificar se quem entra depois vê o mesmo estado.
+
+Em um prop, todos os gatilhos executam como Local Not Networked, portanto essa configuração só altera o que vê o jogador que clicou. Nesse caso, use Set Spawnable Sync Value sobre um valor sincronizado do [CVR Spawnable](cvr-spawnable) que controla um parâmetro do Animator e alterne o objeto por meio desse Animator.
 
 ## Tópicos relacionados [#related]
 
 Consulte as páginas de [CVR Pointer](cvr-pointer), [CVR Variable Buffer](cvr-variable-buffer), [CVR Spawnable Trigger](cvr-spawnable-trigger) e [CVR Pickup Object](cvr-pickup-object).
-
-## Código-fonte [#source]
-
-Os tipos `ABI.CCK.Components.CVRInteractable`, `ABI.CCK.Components.CVRInteractableAction`, `ABI.CCK.Components.CVRInteractableActionOperation` e `ABI_RC.Core.Util.ContentFiltering.ComponentHandlers` estão em `Assembly-CSharp.dll`. O editor `ABI.CCK.Components.CCK_CVRInteractableEditor` está em `Assembly-CSharp-Editor.dll`.

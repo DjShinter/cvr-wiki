@@ -1,22 +1,20 @@
 ---
 title: Rollespill over nettverk
-description: Et rollespill for flere spillere i samme verden, der spilleren med lavest nettverks-ID styrer gruppen. Medlemmene får XP, går opp i nivå og ser hverandres figurverdier i et synkronisert øyeblikksbilde.
+description: Et rollespill for flere spillere i samme verden der spilleren med lavest nettverks-ID styrer gruppen. Medlemmene får XP, går opp i nivå og ser hverandres figurverdier gjennom et synkronisert øyeblikksbilde.
 tags: [wasm, examples, world, game, rpg, networking]
 source: docs/examples/world/NetworkedRpg.cs
-sourceHash: "6dbf374bdd64"
+sourceHash: "597ec4b47e64"
 ---
 
-I denne flerspillerversjonen av [Rollespill](rpg.md) kan opptil 64 spillere danne én gruppe i en verden. Spilleren med styringsrett har den gjeldende gruppetilstanden (`List<PartyMember>`) og behandler alle handlinger. Når de andre spillerne sender forespørsler i form av `MSG_ATTACK`, `MSG_REST` eller `MSG_JOIN_REQUEST`, kontrollerer spilleren med styringsrett forespørslene, utfører handlingene og sender et fullstendig øyeblikksbilde til alle. Hver klient bruker `Player.GetAllPlayers()` til å finne spilleren med lavest nettverks-ID, som får styringsretten.
+I flerspillerversjonen av [Rollespill](rpg.md) kan opptil 64 spillere danne en felles gruppe i en verden. Én spiller har styringsrett, holder på gruppens gjeldende tilstand (`List<PartyMember>`) og behandler alle handlinger. De andre spillerne sender forespørsler med `MSG_ATTACK`, `MSG_REST` eller `MSG_JOIN_REQUEST`. Spilleren med styringsrett validerer og utfører handlingene og sender et fullstendig øyeblikksbilde til alle. Hver klient finner selv spilleren med lavest nettverks-ID via `Player.GetAllPlayers()` og gir vedkommende styringsrett. Tilstanden finnes bare i minnet og varer så lenge en spiller med det siste øyeblikksbildet er i instansen. Når alle har forlatt instansen, går den tapt. Bruk varig lagring med `FileStorage` hvis tilstanden skal bevares lenger. Skriptet bruker `LocalPlayer.PlayerObject`, `Player.GetAllPlayers()` og `Networking` og er skrevet for bruk i verdener.
 
-Gruppetilstanden ligger bare i minnet, så den varer så lenge minst én spiller med det siste øyeblikksbildet er i instansen. Når alle har forlatt instansen, er tilstanden borte. Bruk `FileStorage` hvis du vil bevare tilstanden lenger. Skriptet bruker `LocalPlayer.PlayerObject`, `Player.GetAllPlayers()` og `Networking`.
+## Sceneoppsett
 
-## Sceneoppsett [#scene-setup]
+Legg til to TMP-tekstfelt, `partyLabel` for figurverdiene til alle medlemmene og `statusLabel` for tilbakemelding på handlinger. Legg også til to knapper, Attack og Rest, og koble dem til metodene med attributtet `[ExternallyVisible]`, henholdsvis `OnAttackClicked` og `OnRestClicked`. Legg en `NetworkedRpg`-komponent på et GameObject i verdenen, og dra inn begge tekstfeltene.
 
-Legg til to TMP-tekstfelt. Bruk `partyLabel` til figurverdiene for alle medlemmene og `statusLabel` til tilbakemeldinger på handlingene. Legg til knappene Attack og Rest og koble dem til de to metodene merket med `[ExternallyVisible]`, henholdsvis `OnAttackClicked` og `OnRestClicked`. Legg til en `NetworkedRpg`-komponent på verdenens rotobjekt.
+## Modell for styringsrett
 
-## Valg av spiller med styringsrett [#authority-model]
-
-`Networking.GetInstanceOwner()` ville vært det naturlige valget for å finne spilleren som skal ha styringsrett. I gjeldende spillbuild er metoden en plassholder som ikke returnerer en faktisk spiller, så en sammenligning som `GetInstanceOwner() == LocalPlayer.PlayerObject` blir aldri sann på noen klient. Skriptet velger derfor spilleren selv ved å la `GetAuthority()` gå gjennom `Player.GetAllPlayers()` og returnere spilleren med lavest nettverks-ID. Alle klientene får de samme nettverks-ID-ene fra serveren og kommer dermed fram til samme spiller. Rekkefølgen i `GetAllPlayers()` varierer mellom klientene og kan ikke brukes til å velge spilleren.
+Det naturlige valget for å finne spilleren som skal ha styringsrett, ville vært `Networking.GetInstanceOwner()`. I gjeldende spillbuild er metoden en plassholder som ikke gir noen faktisk spiller, så en sjekk som `GetInstanceOwner() == LocalPlayer.PlayerObject` blir aldri sann på noen klient. Skriptet velger derfor spilleren selv. `GetAuthority()` returnerer spilleren med lavest nettverks-ID fra `Player.GetAllPlayers()`. Serveren tildeler nettverks-ID-ene, og alle klientene ser de samme ID-ene og velger dermed samme spiller. Rekkefølgen i `GetAllPlayers()` varierer mellom klientene og kan ikke brukes til dette.
 
 ```mermaid
 sequenceDiagram
@@ -30,14 +28,14 @@ sequenceDiagram
   Note over E: Check sender == GetAuthority(),<br/>replace party[] with the payload, refresh the UI
 ```
 
-## Meldingsprotokoll [#message-protocol]
+## Meldingsprotokoll
 
 | Meldingskode | Navn | Fra → til | Meldingsinnhold |
 | --- | --- | --- | --- |
-| 1 | `MSG_JOIN_REQUEST` | vilkårlig spiller → spilleren med styringsrett | Tomt |
-| 2 | `MSG_STATE` | spilleren med styringsrett → alle | Antall medlemmer som `int`, deretter 18 byte per medlem |
-| 3 | `MSG_ATTACK` | vilkårlig spiller → spilleren med styringsrett | Tomt |
-| 4 | `MSG_REST` | vilkårlig spiller → spilleren med styringsrett | Tomt |
+| 1 | `MSG_JOIN_REQUEST` | hvilken som helst spiller → spilleren med styringsrett | (tomt) |
+| 2 | `MSG_STATE` | spilleren med styringsrett → alle | Antall gruppemedlemmer som `int` + 18 byte per medlem |
+| 3 | `MSG_ATTACK` | hvilken som helst spiller → spilleren med styringsrett | (tomt) |
+| 4 | `MSG_REST` | hvilken som helst spiller → spilleren med styringsrett | (tomt) |
 
 Dataene for hvert medlem opptar 18 byte.
 
@@ -49,38 +47,47 @@ Dataene for hvert medlem opptar 18 byte.
 [4 bytes] xp (int)
 ```
 
-For fire spillere blir øyeblikksbildet på 77 byte, fordelt på 1 byte for meldingskoden, 4 byte for antallet og 4 × 18 byte for medlemsdataene. Skriptet oppretter `BufferWriter` med nøyaktig den kapasiteten (`5 + party.Count * 18`), og bufferen kan vokse ved behov.
+Et øyeblikksbilde for fire spillere tar 77 byte, fordelt på én byte for meldingskoden, fire byte for antallet og 4 × 18 byte for medlemmene. Skriptet oppretter en `BufferWriter` med akkurat den kapasiteten (`5 + party.Count * 18`), og bufferen vokser ved behov.
 
-## Designvalg [#design-notes]
+## Designvalg
 
-Lagre gruppetilstanden i en kompakt struktur (`PartyMember`) med bare de feltene som skal synkroniseres. Hold Unity-håndtak som `Player` og `Transform` utenfor tilstanden som sendes. Send `netId`, slik at mottakeren kan slå opp spilleren lokalt med `Player.GetAllPlayers()` ved behov. Bruk `GetNetworkId()` til å identifisere en spiller innenfor én økt. På tvers av økter bruker du `GetUserId()`, som krever tillatelsen `AccessUserIdentity`. Bruk aldri `GetUsername()` til å identifisere spilleren, siden brukernavn kan endres.
+Lagre gruppens tilstand som en kompakt struktur (`PartyMember`) med bare feltene du faktisk synkroniserer. Objektreferanser som `Player` og `Transform` har bare betydning på klienten som holder dem, så utelat dem fra tilstanden som synkroniseres. Send `netId` og slå opp spilleren lokalt med `Player.GetAllPlayers()` når du trenger spilleren. Bruk `GetNetworkId()` til å identifisere en spiller innenfor en økt eller `GetUserId()` på tvers av økter (krever `AccessUserIdentity`). Unngå alltid `GetUsername()` til dette formålet fordi brukernavn kan endres.
 
-Gruppen består når styringsretten går over til en annen spiller. Når en spiller forlater instansen, sender `OnPlayerLeft` spilleren som argument til `IsAuthority(player)`. Dermed hopper sjekken over spilleren, som fortsatt kan stå i listen mens hendelsen behandles. Hvis spilleren som forlot instansen, hadde styringsrett, blir sjekken nå sann for spilleren med nest lavest nettverks-ID. På den klienten tar skriptet utgangspunkt i det sist mottatte øyeblikksbildet, legger til den lokale spilleren ved behov, fjerner medlemmet som forlot instansen og sender det oppdaterte øyeblikksbildet til alle.
+Gruppen bevares når styringsretten overføres. Når en spiller forlater instansen, kaller `OnPlayerLeft` metoden `IsAuthority(player)` med spilleren som skal utelates fra sjekken, fordi vedkommende fortsatt kan være oppført mens hendelsen behandles. Hvis spilleren som forlot instansen, hadde styringsrett, blir sjekken nå sann på klienten til spilleren med nest lavest nettverks-ID. Den klienten har allerede det siste øyeblikksbildet den mottok, så den legger til sin egen spiller hvis vedkommende mangler, fjerner medlemmet som forlot instansen, og sender tilstanden på nytt til alle. Øyeblikksbilder kan erstatte hverandre. Hvis en ny spillers `MSG_JOIN_REQUEST` krysser en `MSG_STATE` underveis, mottar spilleren to tilstander like etter hverandre, og den andre blir gjeldende.
 
-Øyeblikksbilder kan erstatte hverandre. Hvis `MSG_JOIN_REQUEST` fra en ny spiller krysser en `MSG_STATE` underveis, mottar spilleren to øyeblikksbilder like etter hverandre, og det siste blir gjeldende.
+Godta bare `MSG_STATE` fra spilleren som har styringsrett. Sjekk `sender == GetAuthority()` før du endrer noe, og kontroller tabellgrensene ved mottak. En ondsinnet avsender kan oppgi `count = 2147483647`, så begrens antallet til en rimelig verdi (her 64) før du tildeler minne.
 
-Godta bare `MSG_STATE` fra spilleren som har styringsrett. Kontroller at `sender == GetAuthority()` før du endrer tilstanden, og sjekk tabellgrensene når du leser meldingen. En ondsinnet avsender kan oppgi `count = 2147483647`, så sett en rimelig øvre grense for antallet, her 64, før du tildeler minne.
+Send tilstanden til alle bare når den faktisk endres, for eksempel når et angrep treffer, når en spiller blir med eller forlater instansen, eller når styringsretten overføres. Unngå å sende for hvert bilde. For en gruppe av denne størrelsen er et fullstendig øyeblikksbilde lite nok og enklere å håndtere enn separate endringer for hver figurverdi. Protokoller som bare sender endringer, begynner å lønne seg ved flere hundre medlemmer eller når tilstanden inneholder detaljerte posisjonsdata.
 
-Send tilstanden til alle bare når den faktisk endres, for eksempel når et angrep treffer, når en spiller blir med eller forlater instansen, eller når styringsretten går over til en annen spiller. Unngå å sende for hvert bilde. For en gruppe av denne størrelsen er et fullstendig øyeblikksbilde lite nok og enklere å håndtere enn separate endringer for hver figurverdi. Det begynner å lønne seg å sende bare endringene når gruppen har flere hundre medlemmer eller tilstanden inneholder detaljerte posisjonsdata.
+Tenk gjennom overføringen av styringsrett før du lagrer `party` med `FileStorage`. Varig lagring påvirker hvordan tilstanden må overføres når spilleren med styringsrett forlater instansen. Bruk derfor varig lagring bare hvis spilldesignet krever det, og avklar først hvordan overføringen skal fungere.
 
-Avklar hvordan tilstanden skal overføres når spilleren med styringsrett forlater instansen, før du lagrer `party` med `FileStorage`. Varig lagring gjør overføringen mer komplisert og bør bare brukes hvis spilldesignet krever det.
+## Testing
 
-## Kontroll i validatoren [#validator]
+Last opp verdenen og bli med i samme instans fra to eller flere klienter (andre spillere eller ekstra kontoer). Build & Test laster bare verdenen på din egen klient.
 
-Velg konteksten **World** i [validatoren](../../validator.mdx) og lim inn `NetworkedRpg.cs`. Skriptet definerer de to spillhendelsene `OnPlayerJoined` og `OnPlayerLeft`.
+1. Kontroller at gruppens tekstfelt på hver klient viser alle medlemmene etter nettverks-ID.
+2. Trykk på Attack på en klient som ikke har styringsrett. Spillerens XP øker på alle klientene når spilleren med styringsrett har utført handlingen.
+3. La en ny spiller bli med. Spilleren dukker opp i gruppen på nivå 1.
+4. La spilleren med styringsrett forlate instansen. Spilleren med nest lavest nettverks-ID tar over, beholder gruppen og fjerner spilleren som dro.
 
-Fordi `PartyMember` er en struktur merket med `[Serializable]` og bare har felt av primitive typer, kan `List<PartyMember>` merkes med `[WasmSerialized]`. Som for alle egendefinerte typer som kan serialiseres, gjør deklarasjonen `partial` at CCKs kildekodegenerator kan utvide strukturen.
+## Validering
 
-## Utvidelser [#extending-it]
+Lim inn `NetworkedRpg.cs` i [validatoren](../../validator.mdx) med konteksten **World**. Skriptet definerer spillhendelsene `OnPlayerJoined` og `OnPlayerLeft`.
+
+`PartyMember` er en struktur med attributtet `[Serializable]` og primitive felt, slik at `List<PartyMember>` kan merkes med `[WasmSerialized]`. Som alle egendefinerte typer som kan serialiseres, er strukturen deklarert som `partial`, slik at CCK kan generere koden som lagrer den.
+
+## Mulige utvidelser
 
 | Utvidelse | Idé |
 | --- | --- |
-| Varig lagring av gruppen | La spilleren med styringsrett skrive `party` til `FileStorage` hver gang spilleren sender tilstanden til alle, og la den neste spilleren lese tilstanden med `Load()` når styringsretten overføres. Avgjør om tilstanden skal tilhøre verdenen eller bestemte brukere. |
-| Fiendtlige NPC-er | Simuler NPC-ene på klienten til spilleren med styringsrett. Legg dem i `party` med fortegnsbiten satt i `netId`, og sørg for at ingen klienthandlinger kan ha dem som mål. |
-| Inventar og bytte | Hold gjenstandene i en egen tabell for hvert medlem, siden et tabellfelt ville gjort at `PartyMember` ikke lenger var en enkel struktur. Send bare endringen når det dukker opp bytte. |
-| Gruppechat | Bruk meldingskoden `MSG_CHAT` og skriv teksten som en streng med `BufferWriter.Write(string)`. La spilleren med styringsrett videresende meldingen til alle, slik at klienten kan filtrere bort spam. |
+| Varig lagring av gruppen på tvers av økter | Spilleren med styringsrett skriver `party` til `FileStorage` hver gang tilstanden sendes til alle. En senere spiller med styringsrett leser den med `Load()` ved overtakelse. Avgjør om tilstanden skal tilhøre verdenen eller bestemte brukere. |
+| Fiendtlige NPC-er | Simuler dem på klienten til spilleren med styringsrett. NPC-ene inngår i `party` med fortegnsbiten satt i `netId`, og ingen klienthandlinger kan ha dem som mål. |
+| Inventar og bytte | Hold gjenstandene i en egen tabell for hvert medlem (med et tabellfelt ville `PartyMember` ikke lenger vært en enkel struktur), og send bare endringen når bytte dukker opp. |
+| Gruppechat | Bruk meldingskoden `MSG_CHAT` med en streng som skrives med `BufferWriter.Write(string)`. Spilleren med styringsrett videresender meldingen til alle og kan dermed filtrere bort spam. |
 
-## Fullstendig kildekode [#full-source]
+## Fullstendig kildekode
+
+Du kan også laste ned [/assets/examples/world/NetworkedRpg.cs](/assets/examples/world/NetworkedRpg.cs).
 
 ```csharp
 using System;
@@ -341,6 +348,6 @@ public partial class NetworkedRpg : WasmBehaviour
 }
 ```
 
-## Videre lesing [#related]
+## Videre lesning
 
-[Nettverk](../../networking.md) beskriver SendType, adressering og MTU, mens oversikten over [nettverkshendelser](../../events.md#networking-events) tar for seg `OnPlayerJoined` og `OnPlayerLeft`, som skriptet bruker ved overføring av styringsretten. [Turbasert spill](turn-based.md) viser en enklere tilstandsmaskin der én spiller har styringsrett.
+[Nettverk](../../networking.md) dekker SendType, adressering og grenser for meldingsstørrelsen. Avsnittet om [spillerhendelser](../../events.md#player-events) beskriver `OnPlayerJoined` og `OnPlayerLeft`, som styrer overføringen av styringsrett. [Turbasert spill](turn-based.md) viser en enklere tilstandsmaskin der én spiller har styringsrett.

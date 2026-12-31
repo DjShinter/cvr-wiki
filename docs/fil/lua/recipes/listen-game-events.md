@@ -1,15 +1,17 @@
 ---
 title: "Pagtanggap ng mga event sa laro"
-description: "Nagtatala ang script ng mga event ng instance, manlalaro at avatar, at sinusuri kung aling kopya ng script sa avatar o prop ang dapat magtala."
+description: "Script na nagtatala ng mga event ng instance, manlalaro at avatar, na may guard para sa mga kopya sa avatar at prop."
 tags: [lua, recipes]
-sourceHash: "db39363a1477"
+sourceHash: "a15a9061795c"
 ---
 
-Upang makatanggap ng event sa laro, magdeklara ng global na function gamit ang pangalan ng event. Nagtatala ang script na ito ng mga event ng instance, manlalaro at avatar, at makikita sa [Mga Event](../api/events) ang buong listahan ng mga event.
+Upang makatanggap ng event sa laro, magdeklara ng global na function na kapangalan nito. Nagtatala ang script na ito ng mga event ng instance, manlalaro at avatar. Makikita sa [Mga Event](../api/events) ang buong listahan ng mga event.
 
-Maaaring ilagay ang script sa world, prop o avatar. Dahil tumatakbo ang mga script ng avatar at prop sa bawat client na naglo-load sa mga ito, nagsisimula ang bawat function sa kondisyong `if` upang matapos agad ang tawag kung ibang manlalaro ang gumagamit ng avatar o nag-spawn ng prop.
+Puwedeng ilagay ang script sa world, prop o avatar. Kapag naka-on ang toggle ng component para sa pagpapatakbo ng script (ang default), ang gumagamit lamang ng avatar o nag-spawn ng prop ang nagpapatakbo ng script. Gayunman, nagsisimula pa rin ang bawat function sa isang guard na `if` na maagang nagtatapos ng tawag sa client ng ibang manlalaro. Kaya tig-isang beses pa ring napi-print ang bawat event kahit i-off ang toggle at magpatakbo ng sariling kopya ang bawat client.
 
-Opsyonal ang mga comment na `--#region` at `--#endregion`, na kinikilala ng ilang code editor bilang hangganan ng mga block na maaaring itiklop at muling buksan.
+Para subukan ito, i-upload at i-load ang content, pagkatapos ay hilingin sa isang kaibigan na sumali, magpalit ng avatar at umalis, o palitan ang avatar ng lokal na manlalaro. Nagpi-print ang bawat event ng isang linya sa Lua console sa Main Menu. Nagsisimula ang script ng world bago sumali ang lokal na manlalaro sa instance, kaya nakakatanggap ito ng `OnPlayerJoined` para sa bawat manlalarong naroon na, tig-isang tawag habang lumilitaw sila pagkatapos sumali ang lokal na manlalaro, at pagkatapos ay para sa lahat ng darating pa. Ang script ng avatar o prop na nagsisimula habang may mga na-load nang manlalaro, gaya ng bagong ini-spawn na prop, ay nakakatanggap lamang ng event para sa mga manlalarong sumali matapos itong magsimula. Kaya para sa iba pang manlalaro, basahin ang `PlayerAPI.RemotePlayers` sa `Start`.
+
+Opsyonal ang mga comment na `--#region` at `--#endregion`. Kinikilala ng ilang code editor ang mga ito bilang hangganan ng mga block na maaaring itiklop at muling buksan.
 
 ```lua
 

@@ -1,38 +1,30 @@
 ---
 title: "CVR Description"
-description: "Component sa Unity Editor na nagpapakita sa Inspector ng paglalarawang may rich text, icon at opsyonal na link."
+description: "Component para sa mga tala sa editor na nagpapakita ng paglalarawang may rich text, icon at opsyonal na link sa Inspector."
 tags: [cck, components, editor]
 source: "ABI.CCK.Components.CVRDescription (Assembly-CSharp.dll)"
-sourceHash: "cdc9b67631e6"
+sourceHash: "c3c42df423c5"
 ---
 
-Sa `CVRDescription`, maaaring mag-iwan ng tala sa GameObject, bilang sariling paalala o para sa sinumang gagamit ng prefab. Sa Unity Editor lamang umiiral ang component, kaya inaalis ito sa build bago i-upload ang content.
+Ang `CVRDescription` ay tala sa GameObject na puwedeng gamiting paalala ng creator o gabay para sa sinumang gagamit ng prefab. Sa editor lamang ito umiiral at inaalis ito sa build bago i-upload ang content.
 
 <Badge text="Sa editor lamang" variant="note" />
 
-## Mga field [#fields]
+## Mga field
 
-| Field         | Uri      | Paglalarawan |
+| Field | Uri | Paglalarawan |
 |---------------|----------|-------------------------------------------------------------------------------------|
-| `description` | `string` | Teksto ng tala na ipinapakita ayon sa mga rich text tag nito. |
-| `url`         | `string` | Opsyonal na link na may label na Documentation Url sa Inspector. |
-| `type`        | `int`    | Icon sa tabi ng tala, na may mga opsyong `0` None, `1` Info, `2` Warning at `3` Error. Icon Type ang label ng field sa Inspector. |
-| `locked`      | `bool`   | Kapag `true` ang value, ang natapos na tala ang ipinapakita ng Inspector sa halip na ang mga field para sa pag-edit. |
+| `description` | `string` | Teksto ng tala. Nire-render ang mga rich text tag. |
+| `url` | `string` | Opsyonal na link. Label sa Inspector: Documentation Url. |
+| `type` | `int` | Icon sa tabi ng tala: `0` None, `1` Info, `2` Warning, `3` Error. Label sa Inspector: Icon Type. |
+| `locked` | `bool` | Kapag `true`, ang natapos na tala ang ipinapakita ng Inspector sa halip na mga field para sa pag-edit. |
 
-## Pag-edit at pag-lock ng tala [#behaviour]
+## Pag-edit at pag-lock ng tala
 
-Habang maaaring i-edit ang tala, ipinapakita ng Inspector ang text area para sa paglalarawan, ang field para sa URL, ang popup para sa icon at ang button na **Lock info**. Kapag naka-lock na ang tala, nasa help box na ang paglalarawan kasama ang napiling icon. Kung may nakatakdang `url`, lalabas din ang button na **Read more about this topic**, na nagbubukas sa link. Walang button para i-unlock ang tala, kaya lumipat sa Debug mode ng Inspector upang muling ma-edit ang `locked`.
+Habang naka-unlock ang tala, makikita sa Inspector ang text area para sa paglalarawan, field para sa URL, popup para sa icon at button na Lock info. Kapag naka-lock na ito, nasa help box ang paglalarawan kasama ang napiling icon at, kung nakatakda ang `url`, may button na Read more about this topic na nagbubukas sa link. Walang button para i-unlock ang tala, kaya kailangang lumipat sa Debug mode ng Inspector upang muling ma-edit ang `locked`.
 
-Ginagamit ng component ang marker interface na `ICCKEditorOnly` upang matukoy ng CCK na para lamang ito sa editor. Dahil dito, nilalaktawan ang component sa validation at inaalis ito sa build bago i-upload ang content, kaya hindi ito nakakarating sa laro.
+Inaalis ang component sa build bago ang upload at nilalaktawan ito sa mga pagsusuri ng build, kaya hindi ito nakakarating sa laro.
 
-## Kaugnay na pahina [#related]
+## Mga kaugnay na pahina
 
-Tingnan din ang [CCK Build Action](build-action).
-
-## Pinagmulan [#source]
-
-| Uri | Assembly |
-|------|----------|
-| `ABI.CCK.Components.CVRDescription` | `Assembly-CSharp.dll` |
-| `ABI.CCK.Scripts.Editor.CCK_CVRDescriptionEditor` | `Assembly-CSharp-Editor.dll` |
-| `ICCKEditorOnly` | `Assembly-CSharp.dll` |
+Tingnan ang [CCK Build Action](build-action).

@@ -1,32 +1,23 @@
 ---
 title: "CVR Object Library"
-description: "Устаревший компонент каталога объектов, скрытый в меню Add Component. Игра удаляет его при загрузке контента."
+description: "Устаревший компонент каталога объектов, скрытый в меню Add Component и удаляемый игрой при загрузке."
 source: "ABI.CCK.Components.CVRObjectLibrary (Assembly-CSharp.dll)"
-sourceHash: "2eb2e66d2a07"
+sourceHash: "b92f942d8f23"
 ---
 
-CVR Object Library хранит категории и записи каталога объектов. Этот устаревший компонент нельзя добавить через меню, а при загрузке контента игра его удаляет, поэтому не включайте его в новый контент.
+CVR Object Library представляет собой устаревший компонент для хранения категорий и записей каталога объектов. Добавить его через меню уже нельзя, а при загрузке контента игра его удаляет, поэтому в новом контенте компонент использовать не нужно.
 
 <Badge text="Не входит в список разрешённых компонентов" variant="caution" />
 
 ## Поля [#fields]
 
 | Поле | Тип | Описание |
-|------|-----|----------|
-| `objectCatalogCategories` | `List<CVRObjectCatalogCategory>` | Категории. У каждой есть `id` (`string`), `name` (`string`) и `image` (`Texture2D`). |
-| `objectCatalogEntries` | `List<CVRObjectCatalogEntry>` | Записи. У каждой есть `name` (`string`), `prefab` (`GameObject`), `preview` (`Texture2D`), `categoryId` (`string`) и `guid` (`string`). |
+|---|---|---|
+| `objectCatalogCategories` | `List<CVRObjectCatalogCategory>` | Категории с полями `id` (`string`), `name` (`string`) и `image` (`Texture2D`). |
+| `objectCatalogEntries` | `List<CVRObjectCatalogEntry>` | Записи с полями `name` (`string`), `prefab` (`GameObject`), `preview` (`Texture2D`), `categoryId` (`string`) и `guid` (`string`). |
 
-CCK по-прежнему позволяет редактировать оба списка в окне Inspector. Каждой новой категории присваивается идентификатор вида `b~<guid>`, а добавлять записи можно после того, как создана хотя бы одна категория.
+В окне Inspector CCK по-прежнему можно редактировать оба списка. Новым категориям присваиваются идентификаторы вида `b~<guid>`, а для добавления записей нужна хотя бы одна категория.
 
 ## Статус [#status]
 
-Класс зарегистрирован с атрибутом `[AddComponentMenu("")]`, поэтому компонент не отображается в меню Add Component. В CCK у компонента нет отметки `Deprecated`, однако в фильтре контента для него нет правила, поэтому игра удаляет компонент при загрузке контента любого типа.
-
-## Исходный код [#source]
-
-| Тип | Сборка |
-|-----|--------|
-| `ABI.CCK.Components.CVRObjectLibrary` | `Assembly-CSharp.dll` |
-| `ABI.CCK.Scripts.Editor.CCK_CVRObjectLibraryEditor` | `Assembly-CSharp-Editor.dll` |
-| `ABI.CCK.Components.CVRObjectCatalogCategory` | `Assembly-CSharp.dll` |
-| `ABI.CCK.Components.CVRObjectCatalogEntry` | `Assembly-CSharp.dll` |
+Компонент отсутствует в меню Add Component, поэтому встречается только в старых проектах. Он не входит в список разрешённых компонентов. При загрузке аватаров, предметов и миров игра удаляет его, и данные обоих списков в игру не попадают. В CCK компонент не отмечен как устаревший.

@@ -1,16 +1,16 @@
 ---
 title: UdonSharp-eksempler til CVR WASM
-description: "Seks korte eksempler fra VRChats UdonSharp-dokumentation med deres CVR WASM-versioner, fra en roterende terning til kommunikation mellem scriptkomponenter."
+description: "Seks korte UdonSharp-eksempler fra VRChats dokumentation og deres CVR WASM-versioner, fra en roterende terning til kommunikation mellem scriptkomponenter."
 tags: [wasm, ports, udonsharp, quickref]
 source: docs/examples/ports/Snippets
-sourceHash: "cc8a3dd4f421"
+sourceHash: "cafdcfa439c0"
 ---
 
-De seks korte UdonSharp-eksempler hører til dem, man typisk møder først, når man lærer at skrive scripts til verdener i VRChat. Hvert eksempel vises sammen med den tilsvarende CVR WASM-version og en kort forklaring på ændringerne.
+Her er de seks korte UdonSharp-eksempler, som man typisk møder først, når man lærer at skrive scripts til verdener i VRChat. Hvert eksempel vises sammen med sin CVR WASM-version og en kort forklaring på ændringerne.
 
-## 1. Rotation af en terning [#1-spinning-cube]
+## 1. Rotation af en terning
 
-Terningen roterer 90° pr. sekund om Y-aksen. Det er det enkleste eksempel at portere, fordi det kun kræver en anden basisklasse. Her er UdonSharp-versionen.
+Terningen roterer 90° pr. sekund om Y-aksen. Det er det enkleste eksempel at portere, fordi det kun kræver en ændring af basisklassen. Originalen i UdonSharp ser sådan ud.
 
 ```csharp
 using UnityEngine;
@@ -25,7 +25,7 @@ public class RotatingCubeBehaviour : UdonSharpBehaviour
 }
 ```
 
-I CVR WASM har koden denne form.
+CVR WASM-versionen ser sådan ud.
 
 ```csharp
 using UnityEngine;
@@ -40,13 +40,13 @@ public partial class SpinningCube : WasmBehaviour
 }
 ```
 
-Basisklassen skifter fra `UdonSharpBehaviour` til `WasmBehaviour`, og bindingskoden genererer en del af klassens definition. Derfor skal klassen erklæres som `partial`.
+`UdonSharpBehaviour` erstattes af `WasmBehaviour`, og klassen skal erklæres som `partial`, fordi CCK genererer den anden del af klassen under build.
 
-Det komplette script findes i [`examples/ports/Snippets/SpinningCube.cs`](/assets/examples/ports/Snippets/SpinningCube.cs).
+Kildekode findes i [`examples/ports/Snippets/SpinningCube.cs`](/assets/examples/ports/Snippets/SpinningCube.cs).
 
-## 2. Spillerens bevægelsesindstillinger [#2-player-settings]
+## 2. Spillerens bevægelsesindstillinger
 
-Eksemplet kan nu porteres næsten direkte. Verdensscripts i VRChat justerer spillerens bevægelse via `SetJumpImpulse`, `SetWalkSpeed`, `SetRunSpeed` og `SetGravityStrength` på `VRCPlayerApi`. I CVR ligger den lokale spillers controller på `LocalPlayer.CharacterController`, som tilbyder `SetJumpImpulse`, `SetMaxWalkSpeed` og `SetOverrideGravity`, dog uden en særskilt skrivemetode til løbehastigheden. Porteringen nulstiller også controlleren i `OnDestroy`. Kaldene i UdonSharp ser sådan ud.
+Dette eksempel kan nu porteres næsten direkte. Verdensscripts i VRChat justerer spillerens bevægelse med `SetJumpImpulse`, `SetWalkSpeed`, `SetRunSpeed` og `SetGravityStrength` på `VRCPlayerApi`. I CVR er den lokale spillers controller tilgængelig via `LocalPlayer.CharacterController`, som tilbyder `SetJumpImpulse`, `SetMaxWalkSpeed` og `SetOverrideGravity`, dog uden en særskilt skrivemetode til løbehastigheden. Porteringen nulstiller også controlleren i `OnDestroy`. Her er kaldene i UdonSharp til sammenligning.
 
 ```csharp
 playerApi.SetJumpImpulse(jumpImpulse);
@@ -63,18 +63,18 @@ void Start()
     LocalPlayer.CharacterController.SetJumpImpulse(jumpImpulse);
     LocalPlayer.CharacterController.SetMaxWalkSpeed(walkSpeed);
 
-    // alignmentMode 0 = Auto, matching the game's PlayerAlignmentMode.
+    // alignmentMode: 0 Auto, 1 Disabled, 2 Instantly, 3 Custom.
     LocalPlayer.CharacterController.SetOverrideGravity(Vector3.down * 9.81f * gravityStrength, 0, 0f);
 
     if (immobilize) LocalPlayer.CharacterController.SetImmobilized(true);
 }
 ```
 
-`SetOverrideGravity` tager en `int`, der angiver, hvordan spilleren orienteres efter tyngdekraften. Spillets `GravitySystem.PlayerAlignmentMode` har værdierne `Auto` (0), `Disabled` (1), `Instantly` (2) og `Custom` (3).
+`SetOverrideGravity` tager orienteringstilstanden som en `int`. `0` svarer til Auto, `1` til Disabled, `2` til Instantly og `3` til Custom. Det sidste argument angiver den orienteringshastighed, som Custom bruger. Disse spillerindstillinger virker i både verdensscripts og propscripts. Kald `LocalPlayer.CharacterController.Reset()`, når spilforløbet slutter, så spilleren får sin normale bevægelse tilbage.
 
-Det komplette script findes i [`examples/ports/Snippets/PlayerSettings.cs`](/assets/examples/ports/Snippets/PlayerSettings.cs).
+Kildekode findes i [`examples/ports/Snippets/PlayerSettings.cs`](/assets/examples/ports/Snippets/PlayerSettings.cs).
 
-## 3. Deaktivering ved klik [#3-interact]
+## 3. Deaktivering ved klik
 
 Et klik på et GameObject deaktiverer objektet. I UdonSharp ser koden sådan ud.
 
@@ -85,7 +85,7 @@ public override void Interact()
 }
 ```
 
-CVR WASM-versionen bruger følgende kode.
+I CVR WASM ser koden sådan ud.
 
 ```csharp
 public partial class ClickMe : WasmBehaviour
@@ -98,13 +98,13 @@ public partial class ClickMe : WasmBehaviour
 }
 ```
 
-Da CVR ikke har en `Interact()`-metode, som scriptet kan tilsidesætte, skal objektet have CCK-komponenten `CVRInteractable`. Tilføj en `OnInteractDown`-handling med en `MethodCall`-operation, og sæt operationens UnityEvent til at kalde `OnInteracted`, som skal være `public` og have attributten `[ExternallyVisible]`. Siden om [omlægning af Unity-hændelser](../../unity-events-rewiring.md) forklarer, hvordan kald til faste hændelseslyttere når frem til WASM-gæsten.
+CVR giver ikke mulighed for at tilsidesætte `Interact()`. Tilføj i stedet CCK-komponenten `CVRInteractable` til objektet med en `OnInteractDown`-handling og en `MethodCall`-operation, hvis UnityEvent kalder `OnInteracted`. Metoden skal være `public` og have attributten `[ExternallyVisible]`. Siden om [omlægning af Unity-hændelser](../../unity-events-rewiring.md) forklarer, hvordan hændelser fra Inspector når frem til dine metoder.
 
-Det komplette script findes i [`examples/ports/Snippets/ClickMe.cs`](/assets/examples/ports/Snippets/ClickMe.cs).
+Kildekode findes i [`examples/ports/Snippets/ClickMe.cs`](/assets/examples/ports/Snippets/ClickMe.cs).
 
-## 4. Teleportering af spilleren [#4-teleport-player]
+## 4. Teleportering af spilleren
 
-Når spilleren klikker, teleporterer scriptet den lokale spiller til en transform. UdonSharp-versionen ser sådan ud.
+Ved klik teleporteres den lokale spiller til en transform. I UdonSharp ser koden sådan ud.
 
 ```csharp
 public override void Interact()
@@ -117,7 +117,7 @@ public override void Interact()
 }
 ```
 
-I CVR WASM foregår teleporteringen sådan.
+I CVR WASM ser koden sådan ud.
 
 ```csharp
 [ExternallyVisible]
@@ -133,11 +133,11 @@ public void OnInteracted()
 }
 ```
 
-I porteringen bliver `Networking.LocalPlayer.TeleportTo(...)` til `LocalPlayer.CharacterController.TeleportTo(...)`. CVR tager ikke et argument for orienteringen ved spawn, men lader dig vælge, om bevægelsen skal interpoleres, om spilleren skal placeres på underlaget igen, og om den aktuelle hastighed skal bevares. Knyt kaldet til en `CVRInteractable` på samme måde som i eksemplet med deaktivering ved klik.
+`Networking.LocalPlayer.TeleportTo(...)` bliver til `LocalPlayer.CharacterController.TeleportTo(...)`. CVR har intet argument for orienteringen ved spawn. Du kan i stedet vælge, om bevægelsen skal interpoleres, om spilleren skal placeres på underlaget igen, og om den aktuelle hastighed skal bevares. Tilknyt kaldet via en `CVRInteractable` på samme måde som i eksemplet med deaktivering ved klik.
 
-Det komplette script findes i [`examples/ports/Snippets/TeleportPlayer.cs`](/assets/examples/ports/Snippets/TeleportPlayer.cs).
+Kildekode findes i [`examples/ports/Snippets/TeleportPlayer.cs`](/assets/examples/ports/Snippets/TeleportPlayer.cs).
 
-## 5. Spillerliste for instansen [#5-get-players]
+## 5. Spillerliste for instansen
 
 Scriptet viser alle spillere i instansen. I UdonSharp ser koden sådan ud.
 
@@ -150,7 +150,7 @@ foreach (VRCPlayerApi player in players) {
 }
 ```
 
-CVR WASM-versionen henter listen sådan.
+I CVR WASM ser koden sådan ud.
 
 ```csharp
 Player[] players = Player.GetAllPlayers();
@@ -163,31 +163,35 @@ for (int i = 0; i < players.Length; i++)
 }
 ```
 
-Porteringen ændrer både, hvordan scriptet henter spillerne, og hvordan det læser deres navne.
+Forskellene fremgår af tabellen.
 
 | UdonSharp | CVR WASM |
 | --- | --- |
-| Den kaldende kode allokerer et array med plads til det maksimale antal spillere. | `Player.GetAllPlayers()` returnerer et nyt `Player[]` med præcis så mange pladser, som der er spillere. |
-| Navnet læses fra egenskaben `.displayName`. | Navnet hentes med metoden `.GetUsername()`. |
-| Den kaldende kode springer selv nullreferencer over. | Arrayet har ingen tomme pladser, men en ekstra kontrol koster meget lidt. |
+| Den kaldende kode allokerer et array med plads til det maksimale antal spillere | `Player.GetAllPlayers()` returnerer et nyt `Player[]` med præcis så mange pladser, som der er spillere |
+| Egenskaben `.displayName` | Metoden `.GetUsername()` |
+| Scriptet springer selv nullreferencer over | Arrayet har ingen tomme pladser, men en ekstra kontrol koster meget lidt |
 
 Brug `Player.GetRemotePlayers()` for at hente alle spillere undtagen den lokale.
 
-Det komplette script findes i [`examples/ports/Snippets/GetPlayersExample.cs`](/assets/examples/ports/Snippets/GetPlayersExample.cs).
+Kildekode findes i [`examples/ports/Snippets/GetPlayersExample.cs`](/assets/examples/ports/Snippets/GetPlayersExample.cs).
 
-## 6. Kommunikation mellem scriptkomponenter [#6-cross-behaviour-communication]
+## 6. Kommunikation mellem scriptkomponenter
 
-Udon-eksemplet læser et felt på en anden scriptkomponent og kalder en af dens metoder. Det viser også, hvordan scriptet sender en besked til alle eller kun til ejeren. I CVR vælger scriptet selv den styrende spiller, som får den målrettede besked. De to første handlinger bruger almindelig C# i WASM, mens scriptet stadig skal sende netværksbeskederne eksplicit.
+Udon-eksemplet demonstrerer fire fremgangsmåder, nemlig læsning af et felt på en anden scriptkomponent, kald til en af dens metoder, afsendelse til alle og afsendelse til ejeren (i CVR en styrende spiller, som scriptet vælger). I WASM bruger de to første almindelig C#, mens netværksbeskeder stadig sendes eksplicit.
 
 | Udon | CVR WASM |
 | --- | --- |
-| `other.GetProgramVariable("publicBoolean")` / `.SetProgramVariable(...)` | `other.publicBoolean` (feltet er direkte tilgængeligt, fordi begge scriptkomponenter ligger i samme WASM-modul) |
+| `other.GetProgramVariable("publicBoolean")` / `.SetProgramVariable(...)` | `other.publicBoolean` (direkte feltadgang, fordi begge scriptkomponenter ligger i samme WASM-modul) |
 | `SendCustomEvent("RunMethod")` / `other.SendCustomEvent(...)` | `RunMethod()` / `other.RunMethod()` |
-| `SendCustomNetworkEvent(NetworkEventTarget.All, "X")` | `Networking.SendMessage(..., playerIds: null, SendType.Reliable, loopback: true)` med en mærkebyte |
+| `SendCustomNetworkEvent(NetworkEventTarget.All, "X")` | `Networking.SendMessage(..., playerIds: null, SendType.Reliable, loopback: true)` + en mærkebyte |
 | `SendCustomNetworkEvent(NetworkEventTarget.Owner, "X")` | `Networking.SendMessage(..., new short[] { owner.GetNetworkId() }, SendType.Reliable)` |
 
-Porteringen placerer de to scriptkomponenter, `CommsExample` og `AnotherExample`, i samme fil. De abonnerer begge på `Networking.OnReceiveMessage` og bruger mærkebyten først i beskeden til at vælge, hvilken metode der skal køre. `CommsExample.DoStuff()` sender `MSG_NETWORK_EVENT_STUFF` til alle, og ved modtagelsen ændrer `NetworkEventStuff()` feltet `other.publicBoolean`, kalder `other.RunMethod()` og sender `MSG_DO_OWNER_STUFF` til den styrende spiller. Da CVR ikke har ejere for de enkelte objekter, og `Networking.GetInstanceOwner()` ikke returnerer en egentlig spiller i det aktuelle klientbuild, vælger `GetAuthority()` spilleren med det laveste netværks-id fra `Player.GetAllPlayers()`. Det giver samme valg på alle klienter. Fremgangsmåden er beskrevet på siden om [netværk](/wasm/networking#authority-patterns).
+Porteringen placerer to scriptkomponenter (`CommsExample`, `AnotherExample`) i samme fil. Begge abonnerer på `Networking.OnReceiveMessage` og vælger metode ud fra en mærkebyte først i beskeden. `CommsExample.DoStuff()` sender `MSG_NETWORK_EVENT_STUFF` til alle, og ved modtagelsen ændrer `NetworkEventStuff()` feltet `other.publicBoolean`, kalder `other.RunMethod()` og sender `MSG_DO_OWNER_STUFF` til den styrende spiller. CVR har ingen ejere for de enkelte objekter, og `Networking.GetInstanceOwner()` returnerer ingen egentlig spiller i det aktuelle klientbuild. Derfor vælger `GetAuthority()` spilleren med det laveste netværks-id fra `Player.GetAllPlayers()`, hvilket giver samme spiller på alle klienter (se fremgangsmåden under [netværk](/wasm/networking#authority-patterns)).
 
-Porteringen kræver mere kode end Udon-versionen. Da WASM-modulet som standard kører uden refleksion, skal koden selv knytte hver mærkebyte til den rigtige metode, så modtageren kan vælge metode uden at slå navnet op. Scriptet pakker beskederne med `BufferWriter` og læser dem med `BufferReader`.
+Porteringen kræver nødvendigvis mere kode end Udon-versionen. Modulet har som standard ingen refleksion, så scriptets egen kode skal knytte en mærkebyte til en metode, som modtageren kalder uden navneopslag. Scriptet skriver beskeder med `BufferWriter` og læser dem med `BufferReader`.
 
-Det komplette script findes i [`examples/ports/Snippets/CommsExample.cs`](/assets/examples/ports/Snippets/CommsExample.cs).
+Kildekode findes i [`examples/ports/Snippets/CommsExample.cs`](/assets/examples/ports/Snippets/CommsExample.cs).
+
+## Afprøvning af eksemplerne
+
+Hvert eksempel er et verdensscript. Placér det på et GameObject i en testverden, tilknyt den nødvendige `CVR Interactable`-komponent eller de påkrævede felter, og brug Build & Test i CCK's buildpanel. Eksemplerne med den roterende terning, spillerindstillingerne, deaktivering ved klik og teleportering viser virkningen med det samme, mens spillerlisten skrives til spillets log (se [spillets log](/logs/)). Netværksdelen af kommunikationen mellem scriptkomponenter kan kun afprøves med en anden klient i samme instans, så upload verdenen til det eksempel.

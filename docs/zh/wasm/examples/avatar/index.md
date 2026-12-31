@@ -1,58 +1,60 @@
 ---
 title: avatar 上下文示例
-description: "当前游戏版本中 avatar WASM 脚本的可用功能、运行限制及相应的实现方式。"
+description: "当前游戏版本中 avatar WASM 脚本的可用功能、运行限制及替代实现方式。"
 tags: [wasm, examples, avatar]
-sourceHash: "d8da6dcc54a7"
+sourceHash: "59af78422ee4"
 ---
 
-无论是佩戴者还是观看者，客户端只要加载了 avatar，就会运行其脚本。avatar 模块与道具共用一套绑定，因此 `FileStorage`、`WorldPermissions`、`WorldSettings` 和 `World` 对 avatar 脚本来说都是空存根。当前游戏版本中，avatar 根对象还没有脚本上下文，所以凡是执行访问检查的调用都会抛出异常。编写 avatar 脚本前，先确认以下限制。
+avatar 脚本会在每个加载该 avatar 且允许其脚本运行的客户端上执行，佩戴者和观看者都可能运行脚本。默认情况下，观看者的 Scripts 内容过滤设置只允许自己或好友的 avatar 脚本运行，除非对该 avatar 设置了 Force Show（见[脚本的执行端](/wasm/runtime-lifecycle#who-runs-your-code)）。当前游戏版本中的 avatar 脚本功能十分有限，几乎所有涉及 Unity 对象的调用都会失败，即使目标是 avatar 自身的子对象。为 avatar 制作脚本功能前，先确认下节所述的限制。通常将脚本放在附着到 avatar 的道具上更为合适。
 
-## 4.0.3-Preview.2-WASM 的运行限制 [#current-state-on-403-preview2-wasm]
+## 当前 avatar 脚本可用的接口
 
-在当前游戏版本（public-scripting 2026-12-08，构建 ID 27217775，即支持脚本的 2026.4.0 稳定版）中，`CVRScriptContext` 只为道具根对象（`CVRSpawnable`）和世界根对象（`CVRWorld`）分配上下文。avatar 根对象（`CVRAvatar`）的对象上下文和所有者上下文均为 `None`。由于 `None` 连 `Any` 这样的所有者条件也无法满足，凡是执行访问检查的绑定都会抛出 `WasmAccessDeniedException`。
+在当前游戏版本（public-scripting 27800895）中，游戏认为 avatar 脚本没有所有者，将所有对象（包括 avatar 自身的子对象）都视为其他内容的对象。因此，读写 Unity 对象的调用都会抛出异常。这包括 `transform.position`、`Time.time`、`GetComponent`、`GameObject.SetActive` 及几乎所有其他 Unity 成员，也包括 `Player.GetUsername`、`Player.GetUserId`、`LocalPlayer.Respawn` 和 `LocalPlayer.CharacterController` 的写入方法等 CVR 调用。异常消息会注明成员名称和原因，例如读取时可能出现 `requires Any owner context, this script runs as None.`，写入时可能出现 `requires Self scope, the target object is ExternalContent.`，游戏日志中也会记录同样的消息。
 
-在 Unity 成员中，只有 `Debug.Log*`、`Object.ToString` 和 `Object.GetHashCode` 不受此限制，使用 `transform.position`、`Time.time` 或 `GetComponent` 都会抛出异常。执行访问检查的 CVR 调用也会抛出异常，例如 `Player.GetUsername`、`LocalPlayer.Respawn` 和 `Avatar.SetCollisionExcludeLayers`。游戏也不会将 avatar 内部的对象归入 `Self` 作用域，因此即使对 avatar 自身的子对象调用 `GameObject.SetActive`，写入仍会被拒绝。`WasmUtils.GetOwnerContext()` 固定返回 `None`，无法取得 `Self` 或 `Other`。
+以下调用仍然可用：
 
-无需访问检查的成员仍然可用，包括 `Debug.Log`、`Networking.*`、`Avatar.GetCurrentAvatar()`、`Avatar.GetWearer()`，以及 `Player`、`Avatar`、`AvatarPoint`、`Prop` 和 `Portal` 的其他读取方法。脚本也可以访问 `LocalPlayer.PlayerObject`、调用 `LocalPlayer.CharacterController` 的读取方法，并读取 `CVRInput`。由于 `Avatar.GetCurrentAvatar().GetWearer()` 和 `LocalPlayer.PlayerObject` 都无需访问检查，只要比较两者的返回值，就能判断本地玩家是否为佩戴者。
+| avatar 上可用的调用 | 说明 |
+| --- | --- |
+| `Debug.Log`、`Debug.LogWarning`、`Debug.LogError` | 写入游戏日志。 |
+| `Avatar.GetCurrentAvatar()`、`Avatar.GetWearer()` 以及 `Player`、`Avatar`、`AvatarPoint`、`Prop` 和 `Portal` 的其他读取方法 | 包括 `Player.GetAllPlayers`、`GetRemotePlayers` 和 `GetNetworkId`，但不包括 `GetUsername` 和 `GetUserId`。 |
+| `LocalPlayer.PlayerObject` 和 `LocalPlayer.CharacterController` 的读取方法 | 写入方法会抛出异常。 |
+| 读取 `CVRInput` | 始终反映当前客户端玩家的输入。 |
+| `Networking.SendMessage` 和 `Networking.OnReceiveMessage` | 可以执行，但有下文所述的限制。 |
+| `WasmUtils.GetObjectContext()` | 返回 `Avatar`，该值在 CCK 构建脚本时确定。 |
+| `WasmUtils.GetOwnerContext()` | 在各客户端上均返回 `None`，无法区分佩戴者和观看者。 |
 
-`Networking` 接口仍可调用，但佩戴者与观看者之间无法传递消息。网络 ID 取自根对象的名称，而佩戴者的玩家对象在佩戴者客户端上叫 `_PLAYERLOCAL`，在其他客户端上则以佩戴者的用户 ID 命名。因此，佩戴者客户端上的 avatar 副本与其他副本使用不同的网络 ID，双方发给彼此的消息都无法送达。网络 ID 的用途见 [网络通信](/wasm/networking/#batching-and-flushing)。
+要判断本地玩家是否为佩戴者，可比较 `Avatar.GetCurrentAvatar().GetWearer()` 与 `LocalPlayer.PlayerObject`。这两项调用均可在 avatar 上使用。
 
-[类型参考](/wasm/api/types/) 的各个页面都标明了可在 avatar 上运行的成员。实际使用 avatar 脚本前，先在当前客户端上验证。下文和示例中的 avatar 脚本设计写法，需要等 avatar 上下文接入后才能按设计运行。
+网络通信的用途也很有限。游戏无法将佩戴者客户端上的 avatar 副本与其他客户端上的副本识别为同一个对象，因此佩戴者的副本发出的消息无法送达其他副本，发往佩戴者副本的消息也无法送达。两个观看者客户端上的副本之间可以通信。副本的匹配方式见[网络通信](/wasm/networking/#batching-and-flushing)。
 
-## avatar 脚本的设计用途 [#what-avatar-scripts-are-meant-to-do]
+[类型参考](/wasm/api/types/) 的各个页面均标明了哪些成员可在 avatar 上运行。测试 avatar 脚本时，需要在游戏中实际验证，不能只依赖编辑器内的测试。
 
-以下是依赖 avatar 上下文的设计行为。在当前游戏版本中，相关层级操作会抛出异常，且 `WasmUtils.GetOwnerContext()` 在各客户端都返回 `None`。
+## avatar 脚本的设计用途
 
-按设计，avatar 脚本可读写自身层级中的 `transform`、子 `GameObject` 及其组件，还可响应 Unity 生命周期事件（`Awake`、`Start`、`Update`、`LateUpdate`、`FixedUpdate`、`OnEnable`、`OnDisable`）和自身碰撞体上的触发器事件及碰撞事件。脚本也可监听 CVR 游戏事件，例如 `OnPlayerJoined`、`OnPlayerLeft`、`OnPlayerRespawned`、`OnInstanceOwnerChange`（实例所有者变更时触发，不过当前游戏版本的 `Networking.GetInstanceOwner()` 不会返回有效玩家）和 `OnInputReady`。
+按 CCK 模块的设计说明，avatar 脚本可以区分佩戴者（`Self`）和观看者（`Other`），也可以修改自身 avatar 内的对象。当前游戏版本尚未向 avatar 脚本提供相应的上下文，因此涉及可见效果或网络同步的功能应放在道具上，avatar 脚本则仅使用上表中的调用。
 
-按设计，`WasmUtils.GetOwnerContext()` 应在佩戴者客户端上返回 `Self`，在远端观看者的客户端上返回 `Other`，以便脚本区分两者。脚本通过 `WasmScripting.Networking` 收发消息，但当前游戏版本中，佩戴者客户端上的副本无法与其他副本通信。通过 `CVR.CVRInput` 读取的始终是本地玩家的输入，而通过 `CVRInput.Set*` 写入的输入只在世界虚拟机中生效。
+## avatar 脚本的功能限制
 
-## avatar 脚本的接口与作用域限制 [#what-avatar-scripts-cannot-do]
+`FileStorage`、`WorldPermissions`、`WorldSettings` 和 `World` 仅限世界使用，在 avatar 中虽然可以编译通过，但调用不会产生效果，只返回默认值。其他玩家客户端上的 avatar 副本不会触发 `OnWorldPermissionsChanged`；在当前游戏版本中，佩戴者客户端上的副本确实能收到玩家对世界权限的选择结果，但仍无法发起任何权限请求，也不能使用 `FileStorage`（见[世界权限](/wasm/world-permissions/#props-and-avatars)）。创建对象的调用（如 `Instantiate`、`AddComponent` 和 `new GameObject()`），以及 `Graphics`、`ComputeShader` 和 `Input` 等仅限世界的 Unity 类型也有同样的表现。其余涉及 Unity 对象的调用都会抛出前文所述的异常，因此 avatar 脚本应仅使用表中列出的调用。
 
-avatar 脚本未绑定 `FileStorage`、`WorldPermissions`、`WorldSettings` 和 `World`，调用这些接口时既不会执行操作，也不会报错。`Graphics`、`GraphicsBuffer`、`ComputeBuffer`、`ComputeShader`、`RenderParams`、`AvatarBuilder` 和 `Input` 等仅限世界的 Unity 类型也无法在 avatar 脚本中使用。道具链接器虽然提供 `Graphics.DrawMeshInstanced` 的一个重载和 `RenderParams.lightProbeProxyVolume`，但两者都会执行访问检查，因此在 avatar 脚本中会抛出异常。现已可在道具脚本中使用的 Unity 2022 接口，如 `Rigidbody.velocity` 和 `PhysicMaterial`，在 avatar 脚本中也会抛出异常。
+avatar 没有可用的存储 API，因此状态只能保留到 avatar 卸载。`OnApplicationQuit`、`OnApplicationFocus`、`OnApplicationPause` 和 `OnGUI` 不会在任何脚本上触发（可监听的事件见[事件](/wasm/events/)）。
 
-avatar 根对象之外的目标通不过作用域检查，因此 avatar 脚本无法修改这些对象。脚本也收不到 `OnWorldPermissionsChanged`，因为该事件只在世界虚拟机中触发。
+## 现有条件下的实现方式
 
-## 现有条件下的实现方式 [#working-with-these-limits]
+简单的开关无需任何脚本，avatar 的 Advanced Settings 可以控制对象的显隐，游戏会向所有观看者同步状态。
 
-当前游戏版本中，avatar 脚本调用 `WasmUtils.GetOwnerContext()` 时会得到 `None`，所以 `== Self` 始终不成立。要判断本地玩家是否为佩戴者，可在 `Start` 中将 `Avatar.GetCurrentAvatar().GetWearer()` 与 `LocalPlayer.PlayerObject` 比较一次，并缓存结果。
+涉及可见效果或网络同步的功能，适合放在通过 `CVR Attachment` 佩戴到 avatar 上的道具中。所有运行该道具脚本的客户端都能对道具自身的子对象调用 `SetActive`，`WasmUtils.GetOwnerContext()` 可以识别生成者，消息也能送达该脚本的各个副本。[avatar 配饰切换](/wasm/examples/avatar/accessory-toggle/) 示例就采用了这种方式。
 
-需要控制外观或通过网络同步的功能适合放在道具上。通过 `CVR Attachment` 附着到 avatar 的道具可以对自身的子对象调用 `SetActive`，也能在客户端之间同步状态。如果只需要简单的开关，使用 avatar 的 Advanced Settings 即可，无需脚本。
+如果仍需将脚本放在 avatar 上，需要考虑到每个允许脚本运行的客户端都会执行它。凡是只应执行一次的操作，都应先按上文的方法确认本地玩家是佩戴者，并且只有佩戴者客户端才应根据 `CVRInput` 执行操作，因为它在观看者客户端上反映的是观看者本人的输入。
 
-处理外观的代码会在各客户端上运行，而只应执行一次的逻辑由佩戴者的客户端处理。因此，开销较大或负责决定同步状态的代码应先按上述方式确认本地玩家是佩戴者。输入处理也遵循这一原则：远端观看者客户端上的 `CVRInput` 反映观看者本人的输入，因此只有佩戴者客户端应处理输入。
+## 测试
 
-通过 UnityEvent 的持久化调用，将 UI 绑定到标记了 `[ExternallyVisible]` 的 `public` 方法。如果需要在 Inspector 中配置开关状态或配饰索引等数据，就在保存这些数据的私有字段上加上 `[WasmSerialized]`。
+上传 avatar（也可使用 CCK 的 Build & Test，此方式仅在本地客户端上加载 avatar），换上该 avatar，然后按[游戏日志](/logs/) 中的说明打开日志。每次调用失败都会留下一条异常记录。要检查观看者客户端的表现，需要用第二个客户端加入实例，因为脚本会在各客户端上分别运行。好友的客户端可以用来观察观看者的脚本副本，非好友的客户端则可用来检查大多数观看者的情况，在默认 Scripts 过滤设置下，它们根本没有脚本副本。
 
-## 常见错误 [#common-mistakes]
+## 本节示例
 
-通过 avatar 脚本修改世界状态会因作用域检查失败而被拒绝。即使已经取得其他内容的 Transform 引用，写入也会因同一原因失败，能否读取则取决于各绑定的作用域掩码。
+[avatar 配饰切换](/wasm/examples/avatar/accessory-toggle/) 演示了当前游戏版本中如何切换配饰：可设置无需脚本的 Advanced Settings 开关，也可在 avatar 上附着一个带脚本的道具，使允许该脚本运行的观看者看到同步的配饰状态。
 
-avatar 脚本没有可用的存储 API，因此状态只能保留到 avatar 卸载。游戏也不会向 avatar 脚本分发 `OnApplicationQuit`、`OnGUI` 或 `OnApplicationFocus`，可监听的事件见 [事件](/wasm/events/)。
+## 相关文档
 
-## 本节示例 [#included-in-this-book]
-
-[avatar 配饰切换](/wasm/examples/avatar/accessory-toggle/) 演示了当前游戏版本支持的两种方式，一种是无需脚本的 Advanced Settings 开关，另一种是附着到 avatar 的带脚本道具，可让所有观看者看到相同的配饰状态。
-
-## 相关文档 [#related]
-
-脚本的访问规则见 [权限与访问控制](/wasm/permissions/)，跨客户端收发消息的方法见 [网络通信](/wasm/networking/)，输入读写规则见 [CVR 输入](/wasm/api/cvr-input/)。
+脚本的访问规则见[权限与访问控制](/wasm/permissions/)，与其他客户端通信的方法见[网络通信](/wasm/networking/)，输入读写规则见 [CVR 输入](/wasm/api/cvr-input/)。

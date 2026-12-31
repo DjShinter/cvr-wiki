@@ -1,12 +1,12 @@
 ---
 title: "CVR Line Renderer Helper"
-description: "Actualise les sommets d’un Line Renderer à chaque appel de LateUpdate à partir des positions d’une liste de composants Transform."
+description: "Actualise à chaque image les positions des sommets d’un Line Renderer d’après une liste de Transform, après leur déplacement par les animations."
 tags: [cck, components, rendering]
 source: "ABI.CCK.Components.CVRLineRendererHelper (Assembly-CSharp.dll)"
-sourceHash: "f1c1b856c261"
+sourceHash: "38bffd67fa2f"
 ---
 
-À chaque image, le composant CVR Line Renderer Helper reporte les positions d’une liste de composants Transform sur les sommets d’un composant [Line Renderer](https://docs.unity3d.com/ScriptReference/LineRenderer.html). Il permet de tracer une ligne qui suit des os ou des objets en mouvement sans écrire de script.
+Le composant CVR Line Renderer Helper reporte à chaque image les positions d’une liste de Transform sur un composant [LineRenderer](https://docs.unity3d.com/ScriptReference/LineRenderer.html). Il permet de tracer une ligne entre des os ou des objets en mouvement sans écrire de script.
 
 <Badge text="Autorisé pour les avatars, les props et les mondes" variant="success" />
 
@@ -14,19 +14,15 @@ sourceHash: "f1c1b856c261"
 
 | Nom | Type | Description |
 |----------------|-------------------|-------------|
-| `lineRenderer` | `LineRenderer` | Ligne cible. Si le champ est vide, le composant ne fait rien. |
-| `points` | `List<Transform>` | Liste de Transform dont les positions forment les sommets de la ligne, dans l’ordre. |
+| `lineRenderer` | `LineRenderer` | Ligne cible. Si le champ reste vide, le composant n’effectue aucune mise à jour. |
+| `points` | `List<Transform>` | Transform dont les positions définissent les sommets de la ligne, dans l’ordre. |
 
 ## Comportement [#behaviour]
 
-Dans `Start`, le composant attribue à `positionCount` le nombre d’entrées de `points`. À chaque appel de `LateUpdate`, il affecte ensuite la position de chaque entrée renseignée au sommet suivant. Si la ligne est définie en repère local, le composant convertit les positions dans le repère du Line Renderer avant de les affecter.
+Au démarrage du composant, le nombre de sommets de la ligne prend la valeur du nombre d’entrées dans `points`. Ensuite, à chaque image, après les animations et le calcul de l’IK, la position de chaque entrée renseignée est affectée au sommet suivant, après conversion dans le repère local du Line Renderer si la ligne n’utilise pas le repère du monde. L’ajout d’entrées en jeu ne modifie pas le nombre de sommets.
 
-Le composant ignore les entrées vides lorsqu’il actualise les sommets, mais elles comptent dans `positionCount`, si bien que les derniers sommets gardent leur position précédente. Renseignez toutes les entrées ou supprimez celles qui sont vides.
+Les entrées vides sont ignorées mais comptent tout de même dans `positionCount`, de sorte que les derniers sommets conservent leur ancienne position. Renseignez toutes les entrées ou supprimez celles qui sont vides.
 
 ## Composants associés [#related]
 
-Consultez également la page [CVR Material Updater](cvr-material-updater).
-
-## Source [#source]
-
-Le type `ABI.CCK.Components.CVRLineRendererHelper` se trouve dans `Assembly-CSharp.dll`.
+Consultez la page [CVR Material Updater](cvr-material-updater).

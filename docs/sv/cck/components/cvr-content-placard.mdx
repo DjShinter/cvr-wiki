@@ -1,64 +1,65 @@
 ---
 title: "CVR Content Placard"
-description: "Skapar ett innehållskort i en värld för en avatar, prop, värld, grupp eller profil som anges med GUID."
+description: "Världskomponent som skapar ett innehållskort i spelet för en avatar, prop, värld, grupp eller profil som anges med GUID."
 tags: [cck, components, world, ui]
 source: "ABI.CCK.Components.CVRContentPlacard (Assembly-CSharp.dll)"
-sourceHash: "4b273a74650d"
+sourceHash: "822b1a152ec2"
 ---
 
-CVR Content Placard visar en avatar, prop, värld, grupp eller profil på ett innehållskort som spelarna kan använda i världen. Kortet konfigureras genom att placera ut en `CVRContentPlacard`, välja innehållstyp och klistra in ett GUID. Vid körning skapar spelet själva kortet som ett barnobjekt till det GameObject där komponenten sitter.
+CVR Content Placard skapar ett kort i världen som visar en avatar, prop, värld, grupp eller profil och låter spelarna använda innehållet. Kortet konfigureras genom att placera ut en `CVRContentPlacard`, välja innehållstyp och klistra in ett GUID. I spelet visas kortet som ett barnobjekt till detta GameObject.
 
 <Badge text="Tillåten i världar" variant="success" />
 
-Komponenten infördes i CCK 4.0.2 för att ersätta [CVR Avatar Pickup Marker](cvr-avatar-pickup-marker) och [Spawnable Pickup Marker](spawnable-pickup-marker), som båda är utfasade och kan konverteras med en knapp i Inspector. Själva kortet är en prefab som spelet tillhandahåller. Objektet som placeras ut bestämmer bara var kortet visas och vilket innehåll det visar. Scenens gizmo visar kortets yttermått med en magentafärgad ram på 1 × 1,5 enheter och pivotpunkten mitt på underkanten.
+Komponenten infördes i CCK 4.0.2 som ersättning för de numera utfasade komponenterna [CVR Avatar Pickup Marker](cvr-avatar-pickup-marker) och [Spawnable Pickup Marker](spawnable-pickup-marker). Båda har en knapp i Inspector för konvertering till ett innehållskort. Själva kortet är en prefab i spelet. Det utplacerade objektet bestämmer bara kortets placering och innehåll, och ett gizmo i scenen visar hur stor yta kortet upptar med en magentafärgad ram på 1 × 1,5 enheter och pivotpunkten mitt på underkanten.
 
-## Fält [#fields]
+## Fält
 
-| Namn          | Typ                   | Standardvärde | Beskrivning |
+| Namn | Typ | Standardvärde | Beskrivning |
 |---------------|-----------------------|----------|----------------------------------------------------------------------|
-| `contentType`  | `PlacardContentType`  | `Avatar` | Typen av innehåll som `guid` identifierar. I Inspector heter fältet Content Type. |
-| `guid`        | `string`              | tomt     | GUID för innehållet som ska visas. Inspector visar ett fel om värdet saknar giltigt GUID-format. |
+| `contentType` | `PlacardContentType` | `Avatar` | Typ av innehåll som `guid` identifierar. Fältet heter Content Type i Inspector. |
+| `guid` | `string` | tomt | GUID för innehållet som ska visas. Inspector visar ett fel om värdet inte är ett giltigt GUID. |
 
-### PlacardContentType [#placardcontenttype]
+### PlacardContentType
 
-| Värde     | Betydelse            |
+| Värde | Betydelse |
 |-----------|----------------------|
-| `Avatar`  | En avatar            |
-| `Prop`    | En prop              |
-| `World`   | En värld             |
-| `Group`   | En grupp             |
-| `Profile` | En användarprofil    |
+| `Avatar` | En avatar |
+| `Prop` | En prop (spawnable) |
+| `World` | En värld |
+| `Group` | En grupp |
+| `Profile` | En användarprofil |
 
-## Publika metoder [#public-methods]
+## Publika metoder
 
-Metoderna i tabellen är publika och kan därför anropas från Unity-händelser och skript.
+Metoderna kan anropas från Unity-händelser, exempelvis via en gränssnittsknapp eller en Method Call i [CVR Interactable](cvr-interactable).
 
-| Metod                                                 | Beskrivning |
+| Metod | Beskrivning |
 |-------------------------------------------------------|---------------------------------------------------------------------------|
-| `SetAvatar(string guid)`                              | Visar den angivna avataren på kortet. |
-| `SetProp(string guid)`                                | Visar den angivna propen på kortet. |
-| `SetWorld(string guid)`                               | Visar den angivna världen på kortet. |
-| `SetGroup(string guid)`                               | Visar den angivna gruppen på kortet. |
-| `SetProfile(string guid)`                             | Visar den angivna användarprofilen på kortet. |
-| `TrySetContent(PlacardContentType type, string guid)` | Ställer in innehållstyp och GUID i samma anrop och returnerar `false` om ändringen inte kan genomföras. |
-| `Clear()`                                             | Tar bort GUID-värdet och tömmer kortet. |
-| `PrimaryAction()`                                     | Utför samma åtgärd som när en spelare använder kortets huvudknapp. |
-| `OpenDetails()`                                       | Öppnar detaljvyn för innehållet på kortet. |
+| `SetAvatar(string guid)` | Visar en avatar. |
+| `SetProp(string guid)` | Visar en prop. |
+| `SetWorld(string guid)` | Visar en värld. |
+| `SetGroup(string guid)` | Visar en grupp. |
+| `SetProfile(string guid)` | Visar en användarprofil. |
+| `Clear()` | Tar bort GUID-värdet och tömmer kortet. |
+| `PrimaryAction()` | Utför kortets huvudåtgärd för den lokala spelaren, som om spelaren hade tryckt på huvudknappen och bekräftat. |
+| `OpenDetails()` | Öppnar detaljsidan för innehållet i den lokala spelarens meny. |
 
-## Beteende [#behaviour]
+## Kortets utseende och funktion i spelet
 
-I `Start` skapar spelet en instans av kortets prefab som barn till det GameObject där komponenten sitter och ställer sedan in `contentType` och `guid`.
+Kortet läser in innehållet och visar dess bild, namnet och en rad under namnet ("by" följt av skaparens namn, eller pronomen eller rang för en profil). En rundad etikett anger innehållstypen och en andra etikett visar Public, Shared eller Private för avatarer, props och världar, eller anslutningsläget (Open, Request, Invite eller Locked) och antalet medlemmar för en grupp. Profilkort saknar den andra etiketten i den aktuella spelbuilden. Pronomen, eller rangen om inga pronomen har angetts, visas bara på raden under namnet. Om innehållet inte kan läsas in visar kortet "Content unavailable" och "Failed to load".
 
-Om kortet fortfarande hämtar det föregående innehållet returnerar `TrySetContent` värdet `false` och loggar en varning. Ändringar behöver därför göras med mellanrum. Ett GUID som kan tolkas sparas i standardiserat format med bindestreck och gemener.
+När spelaren får använda innehållet har kortet en huvudknapp och en detaljknapp. Annars visas en enda bred detaljknapp. Ett knapptryck öppnar en liten bekräftelseruta på kortet. Rutan förblir öppen så länge spelaren pekar på den och stängs automatiskt när pekaren har varit utanför den i tre sekunder. Huvudknappen på ett avatarkort byter spelarens avatar till den som visas, medan knappen på ett propkort väljer propen så att spelaren kan placera ut den. Grupp- och profilkort har bara detaljknappen, och huvudknappen på världskort har ingen funktion i den aktuella spelbuilden.
 
-Om objektet är inaktivt i ungefär 67 sekunder töms kortet så att dess data kan frigöras. När objektet aktiveras igen fyller spelet i kortet utifrån den sparade innehållstypen och dess GUID.
+Anrop till `PrimaryAction()` och `OpenDetails()` från en Unity-händelse hoppar över bekräftelsen och har ingen effekt innan kortet har lästs in. Varje metod kan utföras högst en gång var tredje sekund, gemensamt för alla innehållskort och markörer. Begränsningen för detaljvyn gäller även åtgärderna Display Detail Page i [CVR Interactable](cvr-interactable).
 
-I CCK finns metoderna bara som stubbar för redigeraren, eftersom de har effekt först i spelet.
+## Beteende
 
-## Vidare läsning [#related]
+När världen läses in placerar spelet kortet under det GameObject där komponenten sitter och fyller det med innehåll utifrån `contentType` och `guid`. Metoderna har ingen effekt i redigeraren, så korten behöver testas i spelet.
+
+Om kortet fortfarande läser in föregående innehåll avvisas en ändring och `The Content Placard is still loading the previous content.` visas i loggen. Snabba ändringar behöver därför göras med mellanrum. Ett GUID som går att tolka normaliseras till formatet med bindestreck och gemener innan det lagras.
+
+Om komponentens GameObject förblir inaktivt i ungefär 67 sekunder töms kortet så att dess data kan frigöras. När objektet aktiveras igen fylls kortet på nytt utifrån den lagrade innehållstypen och dess GUID.
+
+## Vidare läsning
 
 Se även [CVR Avatar Pickup Marker](cvr-avatar-pickup-marker), [Spawnable Pickup Marker](spawnable-pickup-marker) och [CVR Portal Marker](cvr-portal-marker).
-
-## Källa [#source]
-
-`ABI.CCK.Components.CVRContentPlacard` i `Assembly-CSharp.dll` och `ABI.CCK.Components.CCK_CVRContentPlacardEditor` i `Assembly-CSharp-Editor.dll`.

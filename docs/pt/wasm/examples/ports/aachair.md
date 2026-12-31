@@ -1,37 +1,45 @@
 ---
 title: Adaptação do AAChair
-description: Adaptação para CVR WASM do AAChair, de Kamishiro (VRChat Udon), que substitui as estações por assentos do CCK e usa a altura do avatar para ajustar o assento.
+description: Adaptação do AAChair de Kamishiro (VRChat Udon) para CVR WASM. Usa assentos do CCK no lugar das estações e ajusta o assento pela altura do avatar em vez da posição dos ossos.
 tags: [wasm, ports, udonsharp]
 source: docs/examples/ports/AAChair/AutoAdjustSeat.cs
-sourceHash: "292ecea62430"
+sourceHash: "07814f6ae411"
 ---
 
-A cadeira AAChair, do VRChat, ajusta a altura do assento ao avatar com base na posição dos ossos do pé, da parte inferior da perna e da coxa. Como o CVR WASM não oferece uma API para estações nem acesso aos ossos de jogadores remotos, a adaptação usa um `CVRSeat` do CCK no lugar da estação e configura a interação por meio dos UnityEvents do componente. Para ajustar o assento, calcula um deslocamento linear a partir da altura do jogador local, obtida com `Player.GetCurrentHeight()`.
+AAChair é uma cadeira do VRChat que ajusta a altura do assento ao avatar a partir da posição dos ossos do pé, da parte inferior da perna e da coxa. Como o CVR WASM não oferece uma API para estações nem acesso aos ossos de jogadores remotos, a adaptação usa uma ação Sit At Position do CVR Interactable no lugar da estação. Os eventos do assento chamam o script, que calcula um deslocamento linear com base na altura do jogador local, obtida por `Player.GetCurrentHeight()`, em vez de calcular a posição pelos ossos.
 
-## Funcionamento do AAChair original [#what-the-original-does]
+## Funcionamento do original [#what-the-original-does]
 
-1. Quando o jogador clica na cadeira, `Interact()` chama `UseAttachedStation()`.
-2. Em `OnStationEntered`, o script assume a propriedade, envia a todos o comando para desativar o collider e ativa um parâmetro booleano do `Animator`.
-3. Enquanto o jogador permanece sentado, a cada `LateUpdate` o script calcula o menor valor de `y` entre quatro ossos da parte inferior das pernas e o menor valor de `z` entre quatro ossos dos pés. A partir desses valores, o script calcula o deslocamento do assento e ajusta o ponto de entrada da estação.
-4. Por meio de `[UdonSynced]`, os clientes remotos recebem o deslocamento e exibem o assento na mesma posição.
+1. O jogador clica na cadeira e `Interact()` aciona `UseAttachedStation()`.
+2. `OnStationEntered` assume a propriedade, envia a todos o comando "disable collider" e ativa um parâmetro booleano do `Animator`.
+3. Enquanto o jogador está sentado, a cada `LateUpdate` o script calcula o menor valor de `y` entre quatro ossos da parte inferior das pernas e de `z` entre quatro ossos dos pés, converte os valores em um deslocamento do assento e ajusta o ponto de entrada da estação.
+4. `[UdonSynced]` envia o deslocamento aos clientes remotos, para que todos vejam o assento na mesma posição.
 
 ## Estratégia de adaptação [#port-strategy]
 
 | Original | Adaptação |
 | --- | --- |
-| `VRCStation` + `UseAttachedStation()` | `CVRSeat` do CCK, com `onEnterSeat` / `onExitSeat` chamando `OnSitClicked()` / `OnStandClicked()` |
-| `GetBonePosition(HumanBodyBones.*)` | `Player.GetCurrentHeight()` (só o valor escalar) |
-| Ajuste por osso | Ajuste linear com `delta.y = (h − referenceHeight) * verticalGain` |
+| `VRCStation` + `UseAttachedStation()` | Ação Sit At Position do CVR Interactable, On Enter Seat / On Exit Seat → `OnSitClicked()` / `OnStandClicked()` |
+| `GetBonePosition(HumanBodyBones.*)` | `Player.GetCurrentHeight()` (apenas o valor escalar) |
+| Ajuste por osso | Ajuste linear: `delta.y = (h − referenceHeight) * verticalGain` |
 | `[UdonSynced]` + `RequestSerialization` | `BufferWriter` / `BufferReader` + `Networking.SendMessage(..., Reliable)` |
-| `OnPlayerJoined` para sincronizar de novo | Mesmo nome de evento em WASM (um método comum) |
+| `OnPlayerJoined` para sincronizar novamente | Mesmo nome de evento em WASM (método comum) |
 
 ## Configuração [#wiring]
 
-1. No GameObject raiz da cadeira, adicione `AutoAdjustSeat`.
-2. No mesmo GameObject, adicione um `CVRSeat` do CCK e configure os UnityEvents para que **On Enter Seat** chame `AutoAdjustSeat.OnSitClicked` e **On Exit Seat** chame `OnStandClicked`. Como o `CVRSeat` só dispara esses eventos no cliente do jogador que se senta ou se levanta, cabe a esse cliente calcular o deslocamento e enviá-lo a todos.
-3. Atribua as referências ao `Animator` e ao transform `enterPoint`, que corresponde ao GameObject filho usado como âncora do assento.
-4. Em `referenceHeight`, informe a altura considerada ideal para o avatar sentado. O valor de `verticalGain` determina quanto o assento desce para avatares mais baixos.
+1. Adicione `AutoAdjustSeat` à raiz da cadeira.
+2. Adicione um collider e um `CVR Interactable` à cadeira. Configure um gatilho On Interact Down com uma ação Sit At Position, defina Sitting Location da ação como o objeto filho `enterPoint` e vincule o evento On Enter Seat a `AutoAdjustSeat.OnSitClicked` e On Exit Seat a `OnStandClicked`. O assento acompanha Sitting Location, de modo que o jogador sentado se move junto com `enterPoint` quando o script o desloca. Os dois eventos só são executados no cliente do jogador que se senta ou se levanta. Esse cliente calcula o deslocamento e o envia a todos.
+3. Atribua o `Animator` e o transform `enterPoint` (o objeto filho definido como Sitting Location).
+4. Em `referenceHeight`, informe a altura considerada ideal para o avatar sentado. `verticalGain` controla quanto o assento desce para avatares mais baixos.
+
+## Teste [#test-it]
+
+O script da cadeira é destinado a mundos. Envie o mundo e entre nele com dois clientes, pois a posição do assento é enviada a todos.
+
+1. Sente-se na cadeira com o primeiro cliente. O assento sobe ou desce conforme a altura do avatar, e o segundo cliente vê a mesma posição.
+2. Levante-se. O assento volta à posição de repouso nos dois clientes.
+3. Faça outro cliente entrar enquanto alguém estiver sentado. Ele recebe a posição atual do assento de quem tem autoridade.
 
 ## Código-fonte [#source]
 
-O script [`examples/ports/AAChair/AutoAdjustSeat.cs`](/assets/examples/ports/AAChair/AutoAdjustSeat.cs) faz o jogador com autoridade reenviar o estado atual do assento em `OnPlayerJoined`, para que quem entra depois veja o assento na mesma posição. Como `Networking.GetInstanceOwner()` não retorna um jogador real na build atual do jogo, cada cliente determina a autoridade por conta própria. Todos escolhem o mesmo jogador, aquele com o menor ID de rede em `Player.GetAllPlayers()`.
+O script está em [`examples/ports/AAChair/AutoAdjustSeat.cs`](/assets/examples/ports/AAChair/AutoAdjustSeat.cs). Nele, quem tem autoridade reenvia o estado atual do assento a todos em `OnPlayerJoined`, de modo que quem entra depois veja a mesma posição. Como `Networking.GetInstanceOwner()` não retorna um jogador real na build atual do jogo, cada cliente escolhe por conta própria quem tem autoridade: o jogador com o menor ID de rede em `Player.GetAllPlayers()`, que é o mesmo em todos os clientes.

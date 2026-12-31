@@ -1,135 +1,124 @@
 ---
-title: إعادة توصيل أحداث Unity
-description: آلية تعديل الاستدعاءات الدائمة لأحداث Unity عند البناء باستخدام CCK، بحيث تستدعي الأزرار وخيارات التبديل والمنزلقات دوال مكوّنات تشغيل WASM.
+title: استدعاء النصوص البرمجية من أحداث Unity
+description: طريقة استدعاء دالة في نص ChilloutVR WASM من Button أو Toggle أو Slider أو حقل إدخال في واجهة المستخدم أو مكوّن CVR Interactable أو أي UnityEvent آخر، وأنواع الوسائط المدعومة وطريقة تنقيح أخطاء الاستدعاءات التي لا يحدث شيء عند تنفيذها.
 tags: [wasm, unity-events]
-source: "WasmBuildProcessor (Assembly-CSharp-Editor.dll)"
-sourceHash: "7343b063ca07"
+source: "WasmScripting.ExternallyVisibleAttribute (Assembly-CSharp.dll)"
+sourceHash: "48e545845276"
 ---
 
-عند ربط زر بنص برمجي في لوحة Inspector، يسجّل `UnityEvent` هذا الربط على هيئة استدعاء دائم، وهي الآلية التي تعتمد عليها أحداث مثل `Button.onClick` و`Slider.onValueChanged` ومشغّلات CCK. وتحدّد بيانات الاستدعاء بعد تسلسلها الكائن المستهدف من نوع `Object` واسم الدالة. ولأن CCK يستبدل كل مكوّن `WasmBehaviour` أثناء البناء، فإنه يعدّل كل استدعاء دائم يستهدفه، فيصبح مكوّن `WasmRuntimeBehaviour` البديل هو الهدف، ويجري الاستدعاء عبر إحدى دوال التمرير المحدّدة سلفًا، وهي تستدعي الدالة المقصودة داخل WASM باسمها.
+يمكن في العالم أو العنصر القابل للاستدعاء ربط حدث أحد مكوّنات واجهة المستخدم، مثل `Button` أو `Toggle` أو `Slider` أو `Dropdown` أو حقل إدخال، أو حدث في مكوّن CVR Interactable أو أي مكوّن آخر يوفّر UnityEvent، بدالة من النص البرمجي عبر لوحة Inspector بالطريقة المعتادة لنصوص Unity. ويجب أن تكون الدالة `public` وأن تحمل السمة `[ExternallyVisible]` وألّا تقبل أيّ وسيط أو أن تقبل وسيطًا واحدًا من النوع `int` أو `float` أو `string` أو `bool` أو `UnityEngine.Object`. ولا يمكن لأحداث الحركة استدعاؤها مباشرةً (راجع [مصادر الاستدعاء](#where-the-call-can-come-from)).
 
-## جدول إعادة التوصيل [#the-rewrite-map]
+## إعداد الربط
 
-يستند معالج البناء إلى `WasmBuildProcessor.RewireMap` في إعادة التوصيل وفق الجدول الآتي.
-
-| نوع الوسيط الأصلي (`m_Mode`) | دالة الضبط | دالة الإطلاق | حقل الوسيط المحفوظ بالتسلسل |
-| --- | --- | --- | --- |
-| `UnityEngine.Object` | `set__InternalEventObjectArg` | `TriggerScriptEventObject` | `m_ObjectArgument` |
-| `int` | `set__InternalEventIntArg` | `TriggerScriptEventInt` | `m_IntArgument` |
-| `float` | `set__InternalEventFloatArg` | `TriggerScriptEventFloat` | `m_FloatArgument` |
-| `string` | `set__InternalEventStringArg` | `TriggerScriptEventString` | `m_StringArgument` |
-| `bool` | `set__InternalEventBoolArg` | `TriggerScriptEventBool` | `m_BoolArgument` |
-
-يعرّف Unity قيم `m_Mode` في التعداد `PersistentListenerMode`.
-
-| القيمة | الاسم | الإجراء |
-| --- | --- | --- |
-| 0 | EventDefined | يُؤخذ نوع الوسيط من معامل النوع للحدث. يُعاد التوصيل إلى دالتَي الضبط والإطلاق المطابقتين، أو إلى `TriggerScriptEvent` إذا خلا الحدث من الوسائط. |
-| 1 | Void | لا وسيط. يُستبدل الاستدعاء باستدعاء واحد هو `TriggerScriptEvent("MethodName")`. |
-| 2 | Object | يُستبدل الاستدعاء بـ `set__InternalEventObjectArg` ثم `TriggerScriptEventObject`. |
-| 3 | Int | `set__InternalEventIntArg` ثم `TriggerScriptEventInt`. |
-| 4 | Float | `set__InternalEventFloatArg` ثم `TriggerScriptEventFloat`. |
-| 5 | String | `set__InternalEventStringArg` ثم `TriggerScriptEventString`. |
-| 6 | Bool | `set__InternalEventBoolArg` ثم `TriggerScriptEventBool`. |
-
-## تسلسل الاستدعاءين [#the-two-call-pattern]
-
-يفكّك معالج البناء الاستدعاء المسجّل في بيانات التسلسل إلى استدعاءين متتاليين كلّما تضمّن الوضع وسيطًا.
-
-1. تضع دالة الضبط `set__InternalEventXxxArg(value)` قيمة الوسيط في مكوّن التشغيل، سواء أكانت قيمة ثابتة أم قيمة يمرّرها الحدث.
-2. توجّه دالة الإطلاق `TriggerScriptEventXxx("MethodName")` الاستدعاء إلى البيئة الضيفة، فتسترجع البيئة قيمة الوسيط وتستدعي بها الدالة المقصودة.
-
-يحمل استدعاء دالة الضبط قيمة وضع من 2 إلى 6 تدلّ على نوع الوسيط الأصلي، في حين يُسجَّل استدعاء دالة الإطلاق دائمًا بالوضع `5` (String) لأن وسيطه في بيانات التسلسل هو اسم الدالة في صورة سلسلة نصية.
-
-## الوسائط الثابتة والوسائط التي يمرّرها الحدث [#hardcoded-vs-event-defined-arguments]
-
-يدخل الوسيط الثابت في بيانات تسلسل الاستدعاء الدائم، كما عند إدخال القيمة `42` في لوحة Inspector لحدث يقبل عددًا صحيحًا. وفي هذه الحالة تكون `isHardcoded = true`، فتتلقّى دالة الضبط القيمة نفسها من بيانات الاستدعاء.
-
-وقد يحدّد الحدث قيمة الوسيط عند إطلاقه وقت التشغيل، كما يمرّر `Slider.onValueChanged(float)` القيمة الحالية للمنزلق. عندئذ تكون `isHardcoded = false`، فيصفّر معالج البناء حقل وسيط دالة الضبط وتتولّى بيئة التشغيل ملأه بالقيمة.
-
-## `m_TargetAssemblyTypeName` [#m_targetassemblytypename]
-
-يضع معالج البناء في هذا الحقل، لكل استدعاء يُعاد توصيله، الاسم الكامل لنوع مكوّن التشغيل لدى المضيف متبوعًا باسم التجميعة، أي `"WasmScripting.WasmRuntimeBehaviour, Assembly-CSharp"`. وبذلك يتعرّف Unity على الدالة بالاستبطان وقت التشغيل، حتى بعد إزالة MonoScript الأصلي.
-
-## اشتراط السمة `[ExternallyVisible]` [#externallyvisible-is-required]
-
-تحدّد السمة `WasmScripting.ExternallyVisibleAttribute` الدوال التي يمكن استدعاؤها من خارج وحدة WASM. ومنذ Preview.11-WASM، يقتصر استدعاء المضيف للدوال بأسمائها على الدوال التي تحمل السمة `WasmScripting.ExternallyVisibleAttribute`، ويمرّ الاستدعاء عبر `TriggerScriptEvent(methodName)`.
-
-لذلك يجب أن تكون كل دالة مرتبطة بمستمع دائم في UnityEvent مصرّحًا بها على أنها `public` وأن تحمل السمة `[ExternallyVisible]`، سواء كان الربط عبر Button.onClick أو Toggle.onValueChanged أو Slider.onValueChanged أو أحد أحداث الحركة أو CVRInteractable، أو ما شابه ذلك.
+1. اكتب دالة `public` بلا معاملات أو بمعامل واحد من نوع مدعوم، وأضف إليها السمة `[ExternallyVisible]`.
+2. حدّد المكوّن الذي يحمل الحدث، مثل `Button`، واضغط على + أسفل الحدث (On Click).
+3. اسحب كائن GameObject الذي يحمل النص البرمجي إلى حقل الكائن، ثم اختر النص البرمجي والدالة من قائمة الدوال. إذا كانت الدالة تقبل معاملًا، فاختر المدخل تحت Dynamic لتلقّي قيمة المكوّن (قيمة المنزلق أو حالة التبديل أو النص)، أو المدخل تحت Static لإدخال قيمة ثابتة.
+4. ابنِ المحتوى. يعيد CCK توجيه كل استدعاء إلى النص البرمجي أثناء البناء، ويسجّل سطرًا يحمل `[RewireUnityEvents]` لكل استدعاء في نافذة Console في Unity.
 
 ```csharp
+using UnityEngine;
 using WasmScripting;
 
 public partial class Panel : WasmBehaviour
 {
-    [ExternallyVisible]
-    public void OnButtonClicked() { /* wired to Button.onClick in inspector */ }
+    [ExternallyVisible] public void OnButtonClicked()               { Debug.Log("[Panel] clicked"); }
+    [ExternallyVisible] public void OnToggled(bool on)              { Debug.Log("[Panel] toggle " + on); }
+    [ExternallyVisible] public void OnSliderChanged(float value)    { Debug.Log("[Panel] slider " + value); }
+    [ExternallyVisible] public void OnCountSet(int count)           { Debug.Log("[Panel] count " + count); }
+    [ExternallyVisible] public void OnNameEntered(string text)      { Debug.Log("[Panel] name " + text); }
+    [ExternallyVisible] public void OnObjectPicked(GameObject item) { Debug.Log("[Panel] picked " + item.name); }
 }
 ```
 
-### الدوال التي تحتاج إلى السمة [#what-needs-the-attribute]
+## اشتراط السمة `[ExternallyVisible]`
 
-تلزم السمة للدوال التي يشير إليها مستمع دائم في UnityEvent حتى عندما لا يمرّر المستمع أي وسيط، كما في `UnityEngine.UI.Button.onClick`. وتلزم كذلك لكل دالة يستدعيها المضيف باسمها، بما في ذلك استدعاءات `CVRInteractable` ومعالجات أحداث `CVRPointer` الموجّهة عبر `TriggerScriptEvent` والاستدعاءات الراجعة لأحداث الحركة.
+تستدعي اللعبة الدالة باسمها، ولا تتعرّف بهذه الطريقة إلا إلى الدوال التي تحمل السمة `[ExternallyVisible]`. ولا يظهر أيّ خطأ عند غيابها، إذ تعرض لوحة Inspector الدالة وينجح البناء، لكن لا يحدث شيء عند الاستدعاء في وقت التشغيل. وتعمل السمة أيضًا مع الدوال الخاصة، لكن قائمة الدوال في Unity لا تعرض إلا الدوال العامة، لذا يلزم تعريف الدالة على أنها `public`.
 
-### الدوال التي لا تحتاج إلى السمة [#what-doesnt]
+يلزم تخصيص اسم مستقل لكل دالة تُستدعى بهذه الطريقة. لا تتعرّف الوحدة إلا إلى دالة واحدة لكل اسم، وهي أول دالة معرّفة بهذا الاسم في الصنف. ونتيجة لذلك لا تُستدعى صيغ التحميل الزائد الأخرى إطلاقًا، وقد يؤدي ربط اسم له أكثر من صيغة بقيمة ديناميكية إلى فشل البناء.
 
-تعمل دوال دورة حياة Unity من دون السمة، ومنها `Start` و`Update` و`LateUpdate` و`FixedUpdate` و`OnEnable` و`OnDisable` و`OnDestroy` ومجموعتا `OnTrigger*` و`OnCollision*`، لأن `WasmBuildProcessor.ScanForUnityEvents` يكشف عنها بمطابقة أسمائها مع أسماء قيم التعداد. ويجري الكشف بالطريقة نفسها عن معالجات أحداث اللعبة `OnPlayerJoined` و`OnPlayerLeft` و`OnPlayerRespawned` و`OnPropSpawned/Despawned` و`OnPlayerTriggerEnter/Stay/Exit` و`OnPlayerCollisionEnter/Stay/Exit` و`OnPropTrigger*` و`OnPropCollision*` و`OnPortalCreated/Destroyed` و`OnInstanceOwnerChange` و`OnInputReady` و`OnWorldPermissionsChanged` عبر `ScanForGameEvents`. يُكتشف معالج `OnInstanceOwnerChange` مثل بقية المعالجات، لكن `Networking.GetInstanceOwner()` لا يعيد لاعبًا فعليًا في النسخة الحالية من اللعبة، فلا يصلح مالك الجلسة أساسًا لتحديد صاحب سلطة التحكّم. وترد الطريقة التي تعمل في صفحة [الاتصال عبر الشبكة](networking.md#authority-patterns).
+لا تحتاج الدوال التي تستدعيها اللعبة تلقائيًا إلى السمة، مثل أحداث Unity واللعبة، ومنها `Update` و`OnPlayerJoined`، وكذلك الدوال المشتركة في `Networking.OnReceiveMessage` والاستدعاءات بين النصوص البرمجية الخاصة بالمحتوى.
 
-لا يتطلّب الاشتراك عبر مفوّض هذه السمة أيضًا، كما في `Networking.OnReceiveMessage += HandleMessage`، إذ يصل المضيف إلى الدالة عبر مؤشّر المفوّض من دون البحث عن اسمها في موزّع الاستدعاءات. وكذلك الاستدعاءات المباشرة بين مكوّنات التشغيل في الآلة الافتراضية نفسها، مثل `other.RunMethod()`، فهي استدعاءات C# عادية لا تتجاوز حدود البيئة الضيفة إلى المضيف.
+## أنواع الوسائط
 
-### لماذا لا يستدعي حدث Unity الدالة عند غياب السمة؟ [#failure-mode]
+| نوع المعامل | قيمة ثابتة من لوحة Inspector | قيمة ديناميكية من الحدث |
+| --- | --- | --- |
+| بلا معامل | نعم | لا ينطبق |
+| `int` | نعم | نعم، مثل القيمة من `Dropdown.onValueChanged` |
+| `float` | نعم | نعم، مثل القيمة من `Slider.onValueChanged` |
+| `string` | نعم، باستثناء السلسلة النصية الفارغة | نعم، باستثناء السلسلة النصية الفارغة |
+| `bool` | نعم | نعم، مثل القيمة من `Toggle.onValueChanged` |
+| `UnityEngine.Object` أو أي صنف مشتقّ منه، مثل `GameObject` أو `Transform` أو `Material` | نعم، باستثناء None | نعم، باستثناء None |
+| أيّ نوع آخر، مثل `Vector2` من `ScrollRect.onValueChanged` | لا يتيحه Unity | لا |
 
-إذا غابت السمة عن دالة يستهدفها UnityEvent، فلن يظهر خطأ في المحرّر أو أثناء البناء، إذ تظلّ خطوة إعادة التوصيل تستبدل المستمع باستدعاء `TriggerScriptEvent("YourMethod")`. ومع أن الزر يبدو مرتبطًا بالدالة في لوحة Inspector، فإن موزّع الاستدعاءات الذي تولّده أدوات CCK للبيئة الضيفة لا يجد مدخلًا باسم الدالة، فيمرّ الاستدعاء وقت التشغيل من دون تنفيذ شيفرتها أو إصدار رسالة خطأ.
+هناك ثلاث حالات يفشل فيها الاستدعاء وقت التشغيل، وتسجّل اللعبة خطأً في كل منها دون استدعاء الدالة. فإذا كانت السلسلة النصية فارغة، سواء أُدخلت كقيمة ثابتة أم أرسلها حقل إدخال بعد مسح محتواه، يُطرح استثناء `ArgumentNullException`. وإذا كان وسيط الكائن بقيمة None، يُطرح استثناء `NullReferenceException`. وتُسقط القيمة الديناميكية من نوع غير مدعوم أثناء البناء، فتحاول اللعبة استدعاء الدالة دون وسيطها ويفشل الاستدعاء باستثناء `IndexOutOfRangeException` قبل بدء تنفيذ الدالة. وفي مثل هذه الأحداث، يمكن استخدام دالة بلا معامل تقرأ القيمة من المكوّن مباشرةً.
 
-## التواقيع المدعومة [#supported-signatures]
+إلى جانب استدعاء الدوال، يمكن لحدث UnityEvent تفعيل النص البرمجي وتعطيله عبر خانة الاختيار `enabled`. ويعطّل البناء استدعاءات الدوال الموروثة التي لا أثر لها داخل اللعبة، وهي `SendMessage` و`SendMessageUpwards` و`BroadcastMessage` و`CancelInvoke` و`StopCoroutine` و`StopAllCoroutines`.
 
-يمكن إعادة توصيل الاستدعاء إذا كانت الدالة المستهدفة بلا وسائط أو تقبل وسيطًا واحدًا فقط.
+## مصادر الاستدعاء
+
+| المصدر | طريقة الربط |
+| --- | --- |
+| مكوّنات واجهة المستخدم (`Button`، `Toggle`، `Slider`، `Scrollbar`، `Dropdown`، وحقول الإدخال) في العوالم والعناصر القابلة للاستدعاء | يُستخدم حدث المكوّن في لوحة Inspector بالطريقة السابقة. ولا يمكن استخدامها في الأفاتارات، إذ تحذف اللعبة كل كائنات واجهة المستخدم الموجودة على الأفاتار عند تحميله. |
+| CVR Interactable في العوالم والعناصر القابلة للاستدعاء | يُضاف إجراء بعملية Method Call وتُربط الدالة بحدثه. |
+| أحداث الحركة في العوالم والعناصر القابلة للاستدعاء | لا يمكن استدعاء الدالة مباشرةً. عند تحميل المحتوى، تزيل اللعبة كل حدث حركة لا ترد دالته في قائمتها القصيرة لدوال مكوّنات CVR، فلا يصل إلى النص البرمجي أيّ حدث حركة يسمّي دالته. والطريقة الوحيدة هي استخدام المشغّل المخصّص في CVR Interactable، وذلك بتسمية دالة حدث الحركة `CustomTrigger` وإضافة مكوّن CVR Interactable إلى كائن GameObject نفسه الذي يحمل `Animator`، ثم إعداد إجراء On Custom Trigger بعملية Method Call تستدعي الدالة. |
+| المكوّنات الأخرى في المحتوى | أيّ UnityEvent على مكوّن تحتفظ به اللعبة لنوع المحتوى المعنيّ. وتسرد صفحة [المكوّنات المسموح بها](/cck/allowed-components) المكوّنات التي تحتفظ بها اللعبة لكل نوع محتوى واستدعاءات الأحداث التي تُبقي عليها. |
+
+## العميل الذي ينفّذ الدالة
+
+يُنفّذ حدث UnityEvent لدى العميل الذي أُطلق عنده، ولا تُرسل أيّ بيانات إلى العملاء الآخرين. فعند النقر على عنصر في واجهة المستخدم، تُنفّذ الدالة لدى اللاعب الذي نقر عليه وحده. وإذا كان المطلوب أن يرى الجميع النتيجة، فيلزم إرسال رسالة عبر الشبكة والاستجابة لها لدى كل عميل:
 
 ```csharp
-public partial class Panel : WasmBehaviour
+using System;
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+// A Button calls Ring() only on the client of the player who clicked it.
+// The message makes every client run the same reaction.
+public partial class ClickBroadcaster : WasmBehaviour
 {
-    public void OnButtonClicked()             { }   // Void mode
-    public void OnSliderChanged(float v)      { }   // Float mode
-    public void OnNameEntered(string name)    { }   // String mode
-    public void OnToggled(bool on)            { }   // Bool mode
-    public void OnCountSet(int n)             { }   // Int mode
-    public void OnObjectPicked(UnityEngine.Object o) { }  // Object mode
+    public AudioSource bell;
+
+    void Start()  { Networking.OnReceiveMessage += OnMessage; }
+    void OnDestroy() { Networking.OnReceiveMessage -= OnMessage; }
+
+    [ExternallyVisible]
+    public void Ring()
+    {
+        BufferWriter writer = new BufferWriter();
+        writer.Write((byte)1);
+        Networking.SendMessage(writer, null, SendType.Reliable, loopback: true);
+    }
+
+    private void OnMessage(Player sender, Span<byte> message)
+    {
+        if (message.Length > 0 && message[0] == 1)
+            bell.Play();
+    }
 }
 ```
 
-لأن نظام الاستدعاءات الدائمة في Unity لا يدعم استهداف الدوال متعدّدة الوسائط مباشرةً، يمكن تمرير البيانات مجمّعة في وسيط واحد إلى معالج يستدعي الدالة المطلوبة.
+يؤدّي `loopback: true` إلى تسليم الرسالة إلى النسخة المحلية لدى المرسِل أيضًا، فيسمع اللاعب الذي نقر على الزر صوت الجرس عبر مسار التنفيذ نفسه. وتشرح صفحة [الاتصال عبر الشبكة](networking.md) حدود حجم الرسائل ومعدل إرسالها.
 
-## موضع إعادة التوصيل في عملية البناء [#integration-in-the-build-flow]
+وتتناول صفحة [حقول UnityEvent](serialization.md#unityevent-fields) الاتجاه المعاكس، أي تعريف حقل `UnityEvent` في النص البرمجي وإطلاق الحدث من الشيفرة. ولا يُنفّذ أيّ من مستمعيه في CCK الحالي.
 
-تأتي إعادة التوصيل في ختام الخطوات الثلاث التي ينفّذها `WasmBuildProcessor.BuildScripts`.
+## لماذا لا يحدث شيء عند الاستدعاء؟
 
-1. يستبدل معالج البناء كل مثيل من `WasmBehaviour` بمثيل من `WasmRuntimeBehaviour` ويسجّل العلاقة بين معرّفَي المثيل الأصلي والبديل.
-2. تحوّل الدالة `RemapWasmBehaviourReferences(...)` كل مرجع إلى مكوّن التشغيل الأصلي في بيانات التسلسل بحيث يشير إلى المكوّن البديل.
-3. تفحص الدالة `RewireUnityEvents(...)` خصائص كل Component، بما فيها الخصائص المتداخلة، بحثًا عن عناصر `SerializedProperty` من نوع `PersistentCall`، ثم تعيد توصيل الاستدعاءات التي تستهدف معرّفات المثيلات المستبدلة وفق قواعد الجدول السابق.
+يمكن تشخيص المشكلة بالرجوع إلى نافذة Console في Unity بعد البناء وإلى سجل اللعبة بعد النقر. تسجّل عملية البناء سطرًا لكل استدعاء أُعيد توجيهه، مثل `[RewireUnityEvents] Panel.OnButtonClicked() -> TriggerScriptEvent` أو `[RewireUnityEvents] Panel.OnSliderChanged (event-defined, Float) -> setter+trigger`.
 
-## سجل إعادة التوصيل [#debug-logging]
-
-يكتب معالج البناء في السجل رسائل من هذا القبيل لكل عملية إعادة توصيل.
-
-```text
-[RerouteUnityEvents] -> Step 1: Panel.set__InternalEventIntArg
-[RerouteUnityEvents] -> Step 2: Panel.TriggerScriptEventInt("OnCountSet")
-```
-
-عند الاشتباه في بقاء استدعاء دائم على حاله، يمكن البحث عن الأسطر الخاصّة به في نافذة Console في Unity بعد البناء باستخدام CCK.
-
-## حدود إعادة التوصيل [#what-to-avoid]
-
-تقتصر المستمعات الديناميكية المضافة عبر `UnityEvent.AddListener(lambda)` على بيئة تشغيل C#، فهي لا تُسجَّل على هيئة استدعاءات دائمة ولا ينفّذ مكوّن تشغيل WASM آلية مماثلة لها. لذلك يجري الربط إما بإعداد استدعاءات دائمة في لوحة Inspector، وإما بإرسال الأحداث من شيفرة تعمل داخل البيئة الضيفة. ويتعذّر كذلك إعادة توصيل استدعاء صادر من واجهة المستخدم إذا كانت الدالة تقبل أكثر من وسيط أو كان نوع الوسيط غير قابل للتسلسل، مثل بنية يعرّفها النص البرمجي، لأن الجدول يقتصر على الأنواع الأولية الخمسة القابلة للتسلسل في Unity، إضافةً إلى `Object`.
-
-## المصدر [#source]
-
-| النوع | الدور |
+| العارض | السبب وطريقة الإصلاح |
 | --- | --- |
-| `WasmBuildProcessor` | يضم `RewireUnityEvents` و`RecursiveRewire` و`RewireCall` و`RewireVoidTarget` و`RewireEventDefinedTarget`، وقاموس `RewireMap` الذي يربط كل وضع بدالتَي الضبط والإطلاق المطابقتين. |
-| `WasmRuntimeBehaviour` | يضم دوال الضبط `_InternalEventXxxArg` ودوال التمرير `TriggerScriptEvent` و`TriggerScriptEvent{String,Int,Float,Bool,Object}` التي تستهدفها الاستدعاءات بعد إعادة التوصيل. |
-| `WasmScripting.ExternallyVisibleAttribute` | السمة التي يبحث عنها موزّع الاستدعاءات في البيئة الضيفة. |
+| لا يوجد سطر `[RewireUnityEvents]` للاستدعاء | الحدث لا يستهدف نصًا برمجيًا ينتمي إلى هذا المحتوى، أو أن الهدف مفقود. يلزم التحقّق من حقل الكائن الخاص بالحدث. |
+| يظهر السطر، لكن لا يظهر شيء في سجل اللعبة | الدالة تفتقر إلى السمة `[ExternallyVisible]` أو تغيّر اسمها بعد إعداد الربط (عندئذ يعرض Unity الهدف على أنه مفقود). يلزم إضافة السمة أو إعادة اختيار الدالة. |
+| `-> no-op (disabled)` | يستدعي الحدث إحدى الدوال الموروثة المعطّلة، مثل `SendMessage`. |
+| `(event-defined, fallback) -> TriggerScriptEvent` لدالة تقبل معاملًا | نوع قيمة الحدث غير مدعوم. يُتوقّع ظهور استثناء `IndexOutOfRangeException` في سجل اللعبة. |
+| التحذير `Unhandled argument mode` | يستخدم الاستدعاء وضعًا للوسائط لا يعيد CCK توجيهه. يلزم إعادة الربط بنوع مدعوم. |
+| `ArgumentNullException` أو `NullReferenceException` في سجل اللعبة | مُرّرت سلسلة نصية فارغة أو كائن بقيمة None. |
+| `... threw ..., dispatching to the wasm module to handle.` | نُفّذت الدالة لكن رُفض استدعاء داخلها (راجع [نطاق وصول النص البرمجي](permissions.md)). |
+| تعمل لدى اللاعب المحلي ولا يرى الآخرون أثرها | هذا هو السلوك المتوقّع لأحداث واجهة المستخدم. يلزم إرسال رسالة عبر الشبكة كما في المثال السابق. |
 
-## صفحات ذات صلة [#related]
+يمكن إضافة `Debug.Log` مع وسم في السطر الأول من الدالة، ليبيّن سجل اللعبة ما إذا كانت الدالة قد نُفّذت أصلًا.
 
-تسرد صفحة [الأحداث](events.md) أحداث Unity واللعبة التي يكتشفها معالج البناء بآلية مستقلّة عن إعادة التوصيل، وتشرح صفحة [دورة حياة النص البرمجي](runtime-lifecycle.md) دوال التصدير `scripting_call_trigger_script_event*` التي تتلقّى الاستدعاءات بعد إعادة توصيلها. وترد التواقيع الموصى بها لدوال مكوّن التشغيل في صفحة [كتابة نص برمجي لـ WASM](authoring.md).
+## صفحات ذات صلة
+
+تسرد صفحة [الأحداث](events.md) الأحداث التي تستدعيها اللعبة بالاسم، وتشرح صفحة [كتابة النصوص البرمجية](authoring.md) قواعد أصناف النصوص البرمجية، وتبيّن صفحة [أخطاء التصريف وتنقيح الأخطاء](errors-and-debugging.md) مكان سجل اللعبة.

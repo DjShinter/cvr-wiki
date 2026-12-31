@@ -1,97 +1,97 @@
 ---
 title: "Game Instance Controller"
-description: "Permet de créer des modes de jeu en équipe avec un compte à rebours de lancement, des manches, des conditions de fin et des événements propres à chaque équipe."
+description: "Gestion des modes de jeu en équipe avec comptes à rebours de lancement, manches, conditions de fin et événements d’équipe."
 tags: [cck, components, gameplay, world]
 source: "ABI.CCK.Components.GameInstanceController (Assembly-CSharp.dll)"
-sourceHash: "c4ed0b6b4a65"
+sourceHash: "66dcb36e0025"
 ---
 
-Le composant Game Instance Controller gère une partie en équipe dont le serveur suit l’état. Ajoutez-le à un GameObject du monde, puis définissez les équipes. Il prend en charge la phase où les joueurs se déclarent prêts, le déroulement des manches et l’application de la condition de fin. Il déclenche des UnityEvents au début et à la fin de chaque manche et de la partie. Associez-lui un composant [Score Board Controller](score-board-controller) pour afficher l’état de la partie aux joueurs. Pour un mode par élimination, utilisez-le avec le composant [Combat System](combat-system).
+Le composant Game Instance Controller organise des parties en équipe suivies par le serveur. Placé sur un objet du monde où les équipes sont configurées, il gère la phase de préparation des joueurs, les manches et la condition de fin, et déclenche des UnityEvents au début et à la fin des parties et des manches. Pour afficher l’état de la partie aux joueurs, associez-le à un composant [Score Board Controller](score-board-controller). Les modes par élimination fonctionnent avec le composant [Combat System](combat-system).
 
 <Badge text="Autorisé pour les mondes" variant="success" />
 
-Un monde peut utiliser jusqu’à cinq contrôleurs. Le jeu enregistre chacun d’eux auprès du serveur au lancement, puis à chaque connexion à une instance. Il ignore tout contrôleur au-delà du cinquième et affiche un avertissement dans le journal. Donnez à chaque contrôleur son propre `referenceID`, car un second contrôleur dont l’identifiant est déjà enregistré est ignoré lui aussi.
+Le nombre de contrôleurs est limité à cinq par monde. Le jeu enregistre chaque contrôleur auprès du serveur au démarrage et à chaque connexion à une instance. Au-delà du cinquième, le jeu ignore les contrôleurs supplémentaires et inscrit un avertissement dans le journal. Attribuez un `referenceID` distinct à chaque contrôleur, car le jeu ignore également tout contrôleur dont l’identifiant est déjà enregistré.
 
-## Champs globaux [#global-fields]
+## Champs globaux
 
 | Nom | Type | Valeur par défaut | Description |
 | --- | --- | --- | --- |
-| `referenceID` | `string` | nouveau GUID | Généré dans `Reset()`. Le serveur identifie le contrôleur grâce à cet identifiant. Évitez de le modifier à la main. |
-| `teams` | `List<Team>` | vide | Liste des équipes. Voir ci-dessous. Au plus 16 équipes : un contrôleur qui en contient davantage est supprimé au chargement du monde. |
-| `balanceTeamJoin` | `bool` | `false` | Les nouveaux joueurs rejoignent l’équipe la moins nombreuse. |
-| `autoBalanceTeams` | `bool` | `false` | Les joueurs peuvent changer d’équipe pour rééquilibrer les effectifs à l’arrivée de nouveaux joueurs. |
-| `readyPercentage` | `float` | `0.5` | Proportion de joueurs qui doivent se déclarer prêts pour lancer le compte à rebours. |
-| `readyTimer` | `int` | `60` | Délai en secondes entre le moment où la proportion requise de joueurs prêts est atteinte et le début de la partie. |
-| `gameControllerType` | `GameControllerType` | `Default` | `Default` (0) pour les parties au score ou `CombatSystemController` (128) pour les parties avec [Combat System](combat-system). |
-| `gameType` | `GameType` | `Single` | Avec `Single` (0), la partie se joue en une seule manche. Avec `Rounds` (1), elle se poursuit jusqu’à ce qu’une équipe remporte `roundsToWin` manches. |
-| `roundsToWin` | `int` | `1` | Nombre de manches qu’une équipe doit remporter pour gagner la partie. |
+| `referenceID` | `string` | nouveau GUID | Généré à l’ajout du composant. Le serveur s’en sert pour identifier le contrôleur. Ne le modifiez pas manuellement. |
+| `teams` | `List<Team>` | vide | Liste des équipes, voir ci-dessous. Maximum de 16 équipes. Au-delà, le jeu retire le contrôleur au chargement du monde. |
+| `balanceTeamJoin` | `bool` | `false` | Les nouveaux joueurs rejoignent l’équipe qui compte le moins de joueurs. |
+| `autoBalanceTeams` | `bool` | `false` | Des joueurs peuvent être transférés dans une autre équipe à l’arrivée de nouveaux participants. |
+| `readyPercentage` | `float` | `0.5` | Proportion de joueurs qui doivent se déclarer prêts avant le début du compte à rebours de lancement. |
+| `readyTimer` | `int` | `60` | Délai en secondes entre le moment où la proportion requise de joueurs prêts est atteinte et le lancement de la partie. |
+| `gameControllerType` | `GameControllerType` | `Default` | `Default` (0) pour les parties au score, ou `CombatSystemController` (128) pour les parties avec [Combat System](combat-system). |
+| `gameType` | `GameType` | `Single` | `Single` (0, une manche par partie) ou `Rounds` (1, la partie continue jusqu’à ce qu’une équipe remporte `roundsToWin` manches). |
+| `roundsToWin` | `int` | `1` | Nombre de manches à remporter par une équipe pour gagner la partie. |
 | `endCondition` | `EndCondition` | `Score` | Voir ci-dessous. |
-| `endScore` | `int` | `0` | Score à atteindre pour terminer une manche. |
-| `endTime` | `int` | `0` | Durée en secondes avant la fin de la manche. |
+| `endScore` | `int` | `0` | Score qui met fin à la manche. |
+| `endTime` | `int` | `0` | Délai en secondes avant la fin de la manche. |
 
-### Conditions de fin [#end-conditions]
+### Conditions de fin
 
 | Valeur | Signification |
 | --- | --- |
-| `Score` (0) | La manche se termine lorsqu’une équipe atteint `endScore`. |
-| `Time` (1) | La manche se termine après `endTime` secondes. |
-| `TimeOrScore` (2) | La manche se termine dès que la durée est écoulée ou que le score est atteint. |
-| `Elimination` (3) | Combat System uniquement. La manche se termine lorsqu’il ne reste qu’une équipe. |
-| `TimeOrElimination` (4) | Combat System uniquement. La manche se termine dès que la durée est écoulée ou qu’il ne reste qu’une équipe. |
+| `Score` (0) | La manche prend fin dès qu’une équipe atteint `endScore`. |
+| `Time` (1) | La manche prend fin au bout de `endTime` secondes. |
+| `TimeOrScore` (2) | La première des deux conditions remplie met fin à la manche. |
+| `Elimination` (3) | Réservé au composant Combat System. La manche prend fin quand il ne reste qu’une équipe. |
+| `TimeOrElimination` (4) | Réservé au composant Combat System. La manche prend fin à l’expiration du délai ou par élimination, selon la première condition remplie. |
 
-## Champs des équipes [#team-fields]
+## Champs des équipes
 
 | Nom | Type | Description |
 | --- | --- | --- |
-| `index` | `int` | Identifiant de l’équipe envoyé au serveur. |
+| `index` | `int` | Numéro d’équipe utilisé par le serveur pour les inscriptions, les scores et les victoires. Donnez un numéro distinct à chaque équipe du monde, tous contrôleurs confondus. Les inscriptions et les scores associés à un numéro sont attribués à la première équipe enregistrée sous ce numéro. Il est donc impossible de rejoindre une seconde équipe portant le même numéro. À l’ajout d’une équipe à la liste, Unity reprend les valeurs de l’équipe précédente, dont son numéro. Pensez à le changer. |
 | `name` | `string` | Nom affiché. |
 | `color` | `Color` | Couleur de l’équipe. |
-| `playerLimit` | `int` | Nombre maximal de joueurs dans l’équipe. |
-| `startingScore` | `int` | Score de départ de l’équipe. |
-| `teamJoinedEvent`, `teamLeaveEvent` | `UnityEvent` | Un joueur rejoint ou quitte l’équipe. |
-| `teamWinRoundEvent`, `teamWinGameEvent` | `UnityEvent` | Événements déclenchés sur l’équipe gagnante à la fin d’une manche ou d’une partie. |
+| `playerLimit` | `int` | Effectif maximal de l’équipe. |
+| `startingScore` | `int` | Score initial de l’équipe. |
+| `teamJoinedEvent`, `teamLeaveEvent` | `UnityEvent` | Le joueur local rejoint ou quitte cette équipe. Ces événements se déclenchent uniquement sur le client du joueur concerné, jamais lors de l’arrivée ou du départ d’un autre joueur. |
+| `teamWinRoundEvent`, `teamWinGameEvent` | `UnityEvent` | Événements de l’équipe qui a remporté la manche ou la partie, déclenchés sur chaque client. |
 
 :::note
-La classe `Team` du CCK sérialise également `teamMemberReadyEvent` et `teamMemberUnReadyEvent`. Comme la classe `Team` du jeu ne comporte pas ces champs, les événements correspondants ne se déclenchent jamais.
+Dans le CCK, chaque équipe possède aussi les événements `teamMemberReadyEvent` et `teamMemberUnReadyEvent`. Ils ne se déclenchent jamais, car ces événements n’existent pas dans la version actuelle du jeu.
 :::
 
-## Événements globaux [#global-events]
+## Événements globaux
 
 | Nom | Moment du déclenchement |
 | --- | --- |
-| `gameStarted` | Le serveur lance la partie. |
-| `roundStarted` | Une manche commence. Le jeu remet d’abord le score de chaque équipe à son `startingScore` et Combat System fait réapparaître les joueurs si nécessaire. |
-| `roundEnded` | Une manche se termine, puis `teamWinRoundEvent` se déclenche sur l’équipe gagnante. |
-| `gameEnded` | La partie se termine, puis `teamWinGameEvent` se déclenche sur l’équipe gagnante. |
+| `gameStarted` | Lancement de la partie par le serveur. |
+| `roundStarted` | Début d’une manche. Le score de chaque équipe revient d’abord à son `startingScore` et le composant Combat System fait réapparaître les joueurs au besoin. |
+| `roundEnded` | Fin de la manche, suivie de l’événement `teamWinRoundEvent` de l’équipe gagnante. |
+| `gameEnded` | Fin de la partie, suivie de l’événement `teamWinGameEvent` de l’équipe gagnante. |
 
-Le jeu applique à ces événements sérialisés le même filtre de contenu qu’aux autres UnityEvents.
+Le jeu vérifie les appels associés à ces événements au chargement du monde et désactive ceux dont la cible est interdite (voir [Composants autorisés](/cck/allowed-components#unity-event-targets)).
 
-## Méthodes [#methods]
+## Méthodes
 
-Ces méthodes publiques peuvent être appelées depuis un événement personnalisé d’un composant [CVR Interactable](cvr-interactable) ou depuis un UnityEvent. Elles permettent, par exemple, de prévoir un bouton par équipe pour que les joueurs puissent la rejoindre.
+Ces méthodes peuvent être appelées depuis un composant [CVR Interactable](cvr-interactable) ou tout Unity Event du monde, par exemple depuis un bouton d’inscription pour chaque équipe. Les appels d’inscription, de départ, de préparation et de modification du score agissent au nom du joueur dont le client les exécute. Conservez donc le mode de diffusion Local Not Networked sur le composant interactif. En mode Global Networked, chaque client exécute l’appel. Un bouton d’inscription place alors tous les joueurs de l’instance dans la même équipe, et `OwnScore` ajoute les points une fois par joueur, au score de son équipe respective.
 
 | Méthode | Description |
 | --- | --- |
-| `TryJoinTeam(int)` | Rejoint l’équipe à la position indiquée dans la liste, si elle existe. |
-| `JoinTeamAutoBalance()` | Laisse le serveur choisir une équipe. |
+| `TryJoinTeam(int)` | Rejoint l’équipe qui occupe la position indiquée dans la liste, si elle existe. |
+| `JoinTeamAutoBalance()` | Confie le choix de l’équipe au serveur. |
 | `LeaveTeam()` | Quitte l’équipe actuelle. |
-| `StartGame()` | Demande au serveur de lancer la partie sans attendre que les joueurs soient prêts. |
-| `ToggleReady()` | Change l’état prêt ou non prêt du joueur local. Il n’existe pas de raccourci clavier pour cette méthode, prévoyez donc un bouton ou un élément interactif qui l’appelle. |
-| `OwnScore(int)` | Ajoute la valeur au score de l’équipe du joueur local. |
-| `EnemyScore(int)` | Ajoute la valeur au score de chaque équipe dont le joueur local ne fait pas partie. |
+| `StartGame()` | Demande au serveur de commencer la partie sans attendre que les joueurs se déclarent prêts. |
+| `ToggleReady()` | Bascule l’état de préparation du joueur local. Aucun raccourci clavier n’appelle cette méthode. Prévoyez un bouton ou un élément interactif pour les joueurs. |
+| `OwnScore(int)` | Ajoute la valeur indiquée au score de l’équipe du joueur local. |
+| `EnemyScore(int)` | Ajoute la valeur au score de chacune des autres équipes dont le joueur local ne fait pas partie. |
 
-Le jeu transmet au serveur les variations de score sous forme de modificateurs de score, qui ne prennent effet que si le joueur est connecté à une instance. Testez donc les changements de score dans une instance du jeu, en dehors de l’éditeur.
+Les changements de score sont transmis au serveur de jeu sous forme de modificateurs de score. Ils nécessitent une connexion à une instance. Testez donc les scores en jeu plutôt que dans l’éditeur.
 
-## Intégration à l’Animator [#animator-integration]
+## Intégration à l’Animator
 
-Si le même GameObject possède un composant `Animator` auquel un contrôleur d’animation a été assigné, le jeu y écrit les paramètres du tableau. Les animations peuvent ainsi piloter l’affichage des scores ou d’un compte à rebours sans passer par un script.
+Si un composant `Animator` doté d’un contrôleur d’animation se trouve sur le même GameObject, le jeu y renseigne les paramètres suivants. Des animations peuvent ainsi commander l’affichage des scores ou du compte à rebours sans script.
 
 | Paramètre | Valeur |
 | --- | --- |
-| `teamScore0`, `teamScore1`, ... | Score actuel de chaque équipe selon sa position dans `teams`. La valeur est écrite même si aucun Score Board Controller n’est lié. |
-| `status` | État de la partie. `0` indique l’attente des joueurs, `5` la phase où ils se déclarent prêts, `7` le début d’une manche et `10` une partie en cours. |
+| `teamScore0`, `teamScore1`, ... | Score actuel de chaque équipe d’après sa position dans `teams`. Renseigné même en l’absence de composant Score Board Controller associé. |
+| `status` | État actuel de la partie (`0` attente de joueurs, `5` phase de préparation, `7` lancement de la manche, `10` partie en cours). |
 | `timer` | Temps de la manche en secondes. |
 
-## Composants associés [#related]
+## Composants associés
 
-Le composant [Control Point](control-point) définit les paramètres d’un point de capture rattaché à ce contrôleur. Les types `ABI.CCK.Components.GameInstanceController` et `ABI.CCK.Components.Team` sont définis dans `Assembly-CSharp.dll`.
+Le composant [Control Point](control-point) contient les réglages d’un point de capture rattaché à ce contrôleur.

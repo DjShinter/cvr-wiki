@@ -1,65 +1,55 @@
 ---
 title: "StateMachineCallbackSender"
-description: "Zachowanie stanu, które przekazuje wejście i wyjście komponentu Animator do CVR Interactable lub skryptu Lua wskazanego ścieżką względną."
+description: "Zachowanie stanu przekazujące zdarzenia wejścia w stan komponentu Animator i wyjścia z niego do CVR Interactable lub skryptu Lua wskazanego ścieżką względną."
 tags: [cck, animator, state-behaviours, interactable, lua]
 source: "ABI.CCK.Components.StateMachineCallbackSender (Assembly-CSharp.dll)"
-sourceHash: "45e4d01e23eb"
+sourceHash: "2a08e3e5b993"
 ---
 
-StateMachineCallbackSender umożliwia stanowi komponentu Animator uruchomienie logiki poza nim. Przy wejściu w stan lub wyjściu z niego wywołuje `OnStateMachineEnter` lub `OnStateMachineExit` na obiekcie odbiorcy w hierarchii komponentu Animator. Użyj go do wykonania akcji interakcji lub kodu Lua w określonym momencie animacji, na przykład po otwarciu drzwi lub zakończeniu stanu odliczania.
+StateMachineCallbackSender pozwala uruchamiać logikę spoza komponentu Animator w reakcji na zmianę jego stanu. Przy wejściu w stan i wyjściu z niego powiadamia odbiorcę w hierarchii komponentu Animator. Może nim być [CVR Interactable](/cck/components/cvr-interactable) lub skrypt Lua. Użyj tego zachowania do wykonania akcji komponentu CVR Interactable lub kodu Lua w określonym momencie animacji, na przykład gdy drzwi się całkowicie otworzą lub zakończy się stan odmierzania czasu.
 
 ## Pola [#fields]
 
 | Nazwa | Typ | Wartość domyślna | Opis |
 | --- | --- | --- | --- |
-| `localOnly` | `bool` | `true` | Pomija wywołanie w zdalnych kopiach avatara i w propach przywołanych przez innych graczy. Zobacz [Zasady synchronizacji](#sync-rules). |
-| `receiverPath` | `string` | puste | Ścieżka od obiektu GameObject komponentu Animator do odbiorcy, wyszukiwana za pomocą `Transform.Find`. |
+| `localOnly` | `bool` | `true` | Pomija wywołanie w zdalnych kopiach avatarów oraz propach przywołanych przez innych graczy. Szczegóły opisuje sekcja [Zasady synchronizacji](#sync-rules). |
+| `receiverPath` | `string` | puste | Ścieżka od obiektu GameObject komponentu Animator do odbiorcy, którego gra wyszukuje za pomocą `Transform.Find`. |
 
-Obok ścieżki w panelu Inspector znajduje się pole obiektu. Przeciągnij do niego obiekt odbiorcy, aby CCK uzupełnił ścieżkę względną. Taka ścieżka działa również wtedy, gdy ten sam kontroler jest współdzielony przez różne obiekty.
+W panelu Inspector obok ścieżki znajduje się pole odwołania do obiektu. Przeciągnij do niego obiekt odbiorcy, a CCK automatycznie uzupełni ścieżkę względną. Dzięki temu ścieżka działa również wtedy, gdy z tego samego kontrolera korzystają różne obiekty.
 
 ## Odbiorcy [#receivers]
 
-Odbiorcą jest dowolny komponent implementujący interfejs `ABI.CCK.Components.IStateMachineCallbackReceiver`.
-
-```csharp
-public interface IStateMachineCallbackReceiver
-{
-    void OnStateMachineEnter(Animator animator, AnimatorStateInfo stateInfo, int layerIndex);
-    void OnStateMachineExit(Animator animator, AnimatorStateInfo stateInfo, int layerIndex);
-}
-```
-
-Interfejs implementują dwa komponenty.
+Odbiorcą musi być jeden z dwóch poniższych komponentów CCK. Gra usuwa własne komponenty typu `MonoBehaviour` podczas wczytywania zawartości, a skrypty WASM w buildzie skryptowym nie otrzymują zdarzeń maszyny stanów. Aby zareagować na stan ze skryptu świata lub propa, sprawdzaj go w `Update` za pomocą `Animator.GetCurrentAnimatorStateInfo` lub użyj zachowania [Animator Driver](/cck/state-behaviours/animator-driver) do ustawienia parametru, który skrypt odczyta za pomocą `GetBool` lub `GetFloat`.
 
 | Odbiorca | Działanie |
 | --- | --- |
-| [CVR Interactable](/cck/components/cvr-interactable) | Wykonuje akcje z wyzwalaczem On State Machine Enter lub On State Machine Exit. Pole State Tag filtruje akcje według tagu stanu. Pozostaw je puste, aby akcja reagowała na dowolny stan. |
-| [CVR Lua Client Behaviour](/cck/components/cvr-lua-client-behaviour) | Wywołuje funkcję zdarzenia `OnStateMachineEnter(animator, stateInfo, layerIndex)` lub `OnStateMachineExit(...)` w skrypcie. Szczegóły opisuje strona [Zdarzenia Lua](/lua/api/events). |
+| [CVR Interactable](/cck/components/cvr-interactable) | Wykonują się akcje z wyzwalaczem On State Machine Enter lub On State Machine Exit. Pole State Tag danej akcji pozwala filtrować stany według ich tagów. Pozostaw je puste, aby akcja reagowała na dowolny stan. |
+| [CVR Lua Client Behaviour](/cck/components/cvr-lua-client-behaviour) | Wywoływana jest funkcja obsługi zdarzenia `OnStateMachineEnter(animator, stateInfo, layerIndex)` lub `OnStateMachineExit(...)` w skrypcie. Więcej informacji zawiera strona [Zdarzenia Lua](/lua/api/events). |
 
-Nadawca używa pierwszego komponentu odbiorcy znalezionego na obiekcie docelowym.
+Nadawca korzysta z pierwszego znalezionego na obiekcie docelowym komponentu odbiorcy.
 
 ## Wejście w stan i wyjście ze stanu [#enter-and-exit]
 
-Nadawca szuka odbiorcy tylko raz, przy pierwszym wejściu w stan lub wyjściu z niego. Jeśli wtedy pod ścieżką `receiverPath` nie ma komponentu implementującego interfejs, nadawca przestaje działać dla tego komponentu Animator i nie ponawia wyszukiwania. Umieść odbiorcę pod wskazaną ścieżką przed pierwszym uruchomieniem stanu. Odbiorca może być nieaktywny. Po udanym wyszukaniu każde wejście wywołuje `OnStateMachineEnter`, a każde wyjście `OnStateMachineExit` na tym samym odbiorcy.
+Nadawca wyszukuje odbiorcę tylko raz, przy pierwszym wejściu w stan lub wyjściu z niego. Jeśli pod ścieżką `receiverPath` nie ma wówczas komponentu CVR Interactable ani CVR Lua Client Behaviour, nadawca nie przekazuje późniejszych zdarzeń z tego komponentu Animator i nie ponawia wyszukiwania. Umieść więc odbiorcę pod wskazaną ścieżką przed pierwszym uruchomieniem stanu. Odbiorca może być nieaktywny. Po znalezieniu odbiorcy wszystkie zdarzenia wejścia i wyjścia trafiają do tego samego komponentu.
 
 ## Zasady synchronizacji [#sync-rules]
 
-Nadawca przekazuje wywołania osobno u każdego klienta i sam nie przesyła ich przez sieć. O przekazaniu decydują rodzaj komponentu Animator (zobacz [Zachowania stanów](/cck/state-behaviours/)) i ustawienie Local Only.
+Nadawca przekazuje wywołania niezależnie u każdego klienta i sam nigdy niczego nie wysyła przez sieć. O tym, czy klient przekaże wywołanie, decyduje rodzaj komponentu Animator (patrz [Zachowania stanów](/cck/state-behaviours/)) oraz ustawienie Local Only.
 
 | Komponent Animator | Local Only włączone (domyślnie) | Local Only wyłączone |
 | --- | --- | --- |
-| Główny komponent lokalnego avatara | przekazuje | przekazuje |
-| Główny komponent avatara innego gracza | pomija | przekazuje |
-| Komponent propa u gracza, który go przywołał | przekazuje | przekazuje |
-| Komponent propa u pozostałych graczy | pomija | przekazuje |
-| Komponenty świata i podrzędne komponenty avatarów | przekazuje | przekazuje |
+| Główny komponent Animator lokalnego avatara | przekazuje | przekazuje |
+| Główny komponent Animator avatara innego gracza | pomija | przekazuje |
+| Komponent Animator propa u gracza, który go przywołał | przekazuje | przekazuje |
+| Komponent Animator propa u pozostałych graczy | pomija | przekazuje |
+| Komponenty Animator świata i podrzędne komponenty Animator avatarów | przekazuje | przekazuje |
 
-Jeżeli wynik ma dotrzeć do innych graczy, odbiorca musi go zsynchronizować. Akcje CVR Interactable na propach zawsze działają lokalnie. Aby wynik był widoczny dla wszystkich, ustaw synchronizowaną wartość propa. Komponenty CVR Interactable w światach mogą korzystać z sieciowych trybów wykonania opisanych na stronie CVR Interactable.
+Za przekazanie efektów innym graczom przez sieć musi odpowiadać odbiorca. Akcje komponentu CVR Interactable na propach zawsze wykonują się lokalnie, więc jeśli efekt ma dotrzeć do wszystkich graczy, prop powinien zmieniać synchronizowaną wartość. Komponenty CVR Interactable w światach mogą korzystać z sieciowych trybów wykonania wymienionych na stronie CVR Interactable.
 
 ## Avatary, propy i światy [#avatars-props-and-worlds]
 
 | Zawartość | Dostępność |
 | --- | --- |
-| Avatary | Odbiorcą może być skrypt Lua. Gra usuwa z avatarów niedozwolony komponent CVR Interactable. |
-| Propy | Działają oba typy odbiorców. Akcje CVR Interactable wykonują się lokalnie. |
-| Światy | Działają oba typy odbiorców. Local Only nie wpływa na komponenty Animator świata. |
+| Avatary | Ze skryptem Lua jako odbiorcą. Komponent CVR Interactable jest niedozwolony na avatarach i gra go usuwa. |
+| Propy | Tak, z dowolnym z obu odbiorców. Akcje komponentu CVR Interactable wykonują się lokalnie. |
+| Światy | Tak, z dowolnym z obu odbiorców. Local Only nie wpływa na komponenty Animator w świecie. |

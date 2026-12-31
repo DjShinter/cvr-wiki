@@ -1,70 +1,62 @@
 ---
 title: "CVR Wheel Controller"
-description: "Pilote un seul WheelCollider et ajuste les composants Transform du modèle de roue, de l’essieu et du point de contact à partir de son état."
+description: "Pilote un seul WheelCollider et synchronise avec lui les composants Transform du modèle de roue, de l’essieu et du point de contact."
 tags: [cck, components, vehicles, physics]
 source: "ABI.CCK.Components.CVRWheelController (Assembly-CSharp.dll)"
-sourceHash: "b8e044bab300"
+sourceHash: "8e11667a5db3"
 ---
 
-Le composant CVR Wheel Controller se place sur le même GameObject que le `WheelCollider` dont il dépend. Il transmet au collider le couple moteur, le couple de freinage et l’angle de braquage, puis ajuste le modèle de roue, l’essieu et le point de contact pour qu’ils suivent la simulation. Le composant [CVR Wheel Hub Controller](cvr-wheel-hub-controller) calcule généralement les trois valeurs de commande pour chacune des roues qu’il pilote.
+Le composant CVR Wheel Controller se place sur le même GameObject que le `WheelCollider` dont il dépend. Il transmet au collider le couple moteur, le couple de freinage et l’angle de braquage, puis ajuste le modèle de roue, l’essieu et le point de contact en fonction de la simulation. En général, un composant [CVR Wheel Hub Controller](cvr-wheel-hub-controller) fournit automatiquement les valeurs de commande de toutes les roues qu’il pilote.
 
 <Badge text="Autorisé pour les props et les mondes" variant="success" />
 
+Le jeu retire ce composant des avatars lors de leur chargement.
+
 ## Valeurs de commande [#control]
 
-Lorsqu’un composant CVR Wheel Hub Controller est associé à la roue, il gère les valeurs de commande ci-dessous.
+Si un composant CVR Wheel Hub Controller est associé à la roue, il gère les valeurs suivantes.
 
 | Nom | Type | Valeur par défaut | Description |
-| --- | --- | --- | --- |
+|---|---|---|---|
 | `motorTorque` | `float` | `0` | Valeur écrite dans `WheelCollider.motorTorque`. |
 | `brakeTorque` | `float` | `0` | Valeur écrite dans `WheelCollider.brakeTorque`. |
 | `steerAngle` | `float` | `0` | Angle en degrés, écrit dans `WheelCollider.steerAngle`. |
-| `applyMinimalHoldingTorque` | `bool` | `false` | Lorsque le couple moteur est proche de zéro, porte le couple de freinage à au moins `1` pour immobiliser la roue. |
-| `stopTorqueInMidAir` | `bool` | `false` | Dans l’aperçu du CCK, coupe le couple moteur lorsque la roue ne touche plus le sol. Ce champ n’existe pas dans la version du jeu et n’y a donc aucun effet. |
+| `applyMinimalHoldingTorque` | `bool` | `false` | Lorsque le couple moteur est presque nul, porte le couple de freinage à au moins `1` pour immobiliser la roue. |
+| `stopTorqueInMidAir` | `bool` | `false` | Coupe le couple moteur lorsque la roue ne touche pas le sol, uniquement dans l’aperçu du CCK dans l’éditeur. Ce champ est absent de la version du jeu et reste sans effet en jeu. |
 
 ## Composants Transform associés à l’affichage [#linked-display-transforms]
 
 | Nom | Type | Description |
-| --- | --- | --- |
+|---|---|---|
 | `viewModel` | `Transform` | Modèle de roue. Reprend la position et la rotation de la roue dans le repère du monde. |
 | `viewModelRotationOffset` | `Vector3` | Décalage en angles d’Euler ajouté pour corriger l’orientation du modèle. |
 | `axle` | `Transform` | Reprend uniquement la position de la roue. |
-| `contactPoint` | `Transform` | Se place au point de contact avec le sol ou à la position de la roue si elle ne touche pas le sol. |
+| `contactPoint` | `Transform` | Se place au point de contact avec le sol ou à la position de la roue lorsque celle-ci est en l’air. |
 
 ## Paramètres du contrôleur de véhicule [#settings-for-the-wheel-hub]
 
-Ces paramètres servent au contrôleur de véhicule et n’agissent pas directement sur la roue.
+Ces paramètres sont lus par le contrôleur de véhicule et n’agissent pas directement sur la roue.
 
 | Nom | Type | Valeur par défaut | Description |
-| --- | --- | --- | --- |
-| `isSteerable` | `bool` | `false` | Le contrôleur de véhicule peut braquer cette roue. |
-| `steerMultiplier` | `float` | `1` | Multiplicateur appliqué à l’angle de braquage fourni par le contrôleur. Une valeur négative fait braquer la roue dans l’autre sens, par exemple sur un essieu arrière. |
-| `isMotorized` | `bool` | `false` | Le contrôleur de véhicule transmet le couple moteur à cette roue. |
-| `isBraking` | `bool` | `false` | Le contrôleur de véhicule transmet le couple de freinage à cette roue. |
-| `isOnLeftSide` | `bool` | `false` | Indique que la roue se trouve à gauche pour la direction par ripage. |
-| `sidewaysFriction` | `float` | `1` | Rigidité du frottement latéral en conduite normale. |
-| `skidSteerSidewaysFriction` | `float` | `0.2` | Rigidité du frottement latéral en dessous du seuil de vitesse basse défini par le contrôleur pour la direction par ripage. |
-
-En jeu, le contrôleur de véhicule renseigne également la référence `managingHub`.
+|---|---|---|---|
+| `isSteerable` | `bool` | `false` | Le contrôleur peut braquer cette roue. |
+| `steerMultiplier` | `float` | `1` | Multiplicateur de la commande de direction du contrôleur. Une valeur négative inverse le sens de braquage, par exemple sur un essieu arrière. |
+| `isMotorized` | `bool` | `false` | Le contrôleur transmet le couple moteur à cette roue. |
+| `isBraking` | `bool` | `false` | Le contrôleur transmet le couple de freinage à cette roue. |
+| `isOnLeftSide` | `bool` | `false` | Identifie les roues de gauche pour la direction par ripage. |
+| `sidewaysFriction` | `float` | `1` | Raideur du frottement latéral en conduite normale. |
+| `skidSteerSidewaysFriction` | `float` | `0.2` | Raideur du frottement latéral sous le seuil de vitesse basse du contrôleur pour la direction par ripage. |
 
 ## Comportement [#behaviour]
 
-À chaque pas de simulation physique, le composant recopie les valeurs de commande dans le `WheelCollider`. La simulation du véhicule vise environ 250 sous-pas par seconde, avec un minimum de 1 et un maximum de 20 par pas selon la fréquence de simulation physique.
+À chaque pas de simulation physique, le composant écrit `motorTorque`, `brakeTorque` et `steerAngle` dans son `WheelCollider`, même en l’absence de contrôleur de véhicule. Toute autre valeur écrite directement dans ces champs du collider est donc écrasée. Le nombre de sous-pas de simulation du véhicule dépend de la fréquence de simulation physique, avec environ 250 sous-pas par seconde et une limite de 1 à 20 par pas.
 
-À chaque image, les composants Transform associés à l’affichage suivent la position et l’orientation de la roue. La mise à jour est suspendue tant que le composant Rigidbody du contrôleur de véhicule est cinématique, pour laisser l’animation du véhicule agir. Si les gizmos en jeu sont activés, le jeu dessine également la roue et indique le couple moteur, le couple de freinage, l’angle de braquage, la vitesse de rotation en tours par minute et l’état du contact au sol.
+À chaque image, les composants Transform associés à l’affichage suivent la position et la rotation de la roue, sauf lorsque le composant Rigidbody du contrôleur de véhicule est cinématique. L’animation du véhicule peut ainsi agir sans être écrasée. Lorsque les [gizmos en jeu](/cck/testing-and-performance#runtime-gizmos) sont activés, le jeu dessine aussi la roue et indique le couple moteur, le freinage, l’angle de braquage, la vitesse de rotation en tours par minute et le contact au sol, ce qui facilite le réglage du véhicule.
 
-## Méthodes et propriétés [#methods-and-properties]
+## Lecture de l’état de la roue [#reading-the-wheel]
 
-| Membre | Description |
-| --- | --- |
-| `IsGrounded()` | Renvoie `true` tant que la roue touche une surface. |
-| `GetRPM()` | Vitesse de rotation actuelle de la roue en tours par minute. |
-| `sidewaysFrictionStiffness` | Propriété qui permet de lire ou de régler la rigidité du frottement latéral du WheelCollider. |
+Le contenu ne peut pas appeler les méthodes propres au composant. Les UnityEvents peuvent uniquement l’activer ou le désactiver (`enabled`), et ni Lua ni WASM ne permettent de référencer son type. Pour connaître l’état du véhicule dans son ensemble, utilisez le type de flux WheelHubController Is Grounded dans un composant [CVR Parameter Stream](cvr-parameter-stream). Pour une roue en particulier, lisez `rpm` et `isGrounded` sur le `WheelCollider` depuis un script WASM.
 
 ## Composants associés [#related]
 
 Consultez également les pages [CVR Wheel Hub Controller](cvr-wheel-hub-controller) et [CVR Parameter Stream](cvr-parameter-stream).
-
-## Source [#source]
-
-Le type `ABI.CCK.Components.CVRWheelController` appartient à l’assembly `Assembly-CSharp.dll`.

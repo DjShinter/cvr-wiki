@@ -2,14 +2,18 @@
 title: "Componenten op typenaam"
 description: "Componenten vanuit Lua opzoeken aan de hand van de volledige typenaam, op een GameObject of op onder- en bovenliggende objecten."
 tags: [lua, recipes]
-sourceHash: "6715805c5c31"
+sourceHash: "62fca6825c37"
 ---
 
-Elke wrapper voor een GameObject of component biedt de functies `GetComponent`, `GetComponentInChildren`, `GetComponentInParent`, `GetComponents`, `GetComponentsInChildren`, `GetComponentsInParent` en `TryGetComponent`. Elke functie verwacht de volledige typenaam als tekenreeks. Het voorbeeld gebruikt al deze functies om te zoeken op het huidige GameObject en de onder- en bovenliggende objecten.
+Op elk GameObject en de meeste componenten zijn de methoden `GetComponent`, `GetComponentInChildren`, `GetComponentInParent`, `GetComponents`, `GetComponentsInChildren`, `GetComponentsInParent` en `TryGetComponent` beschikbaar. Ze verwachten allemaal de volledige typenaam als tekenreeks. Bij enkele componenttypen ontbreken deze methoden, waaronder de tekstcomponenten van TextMeshPro en interfacecomponenten zoals `Button`, `Toggle`, `Slider`, `Dropdown` en `InputField`. Koppel in dat geval het bijbehorende GameObject en voer de zoekopdrachten daarop uit. Het onderstaande script probeert alle methoden uit op het huidige GameObject en de onder- en bovenliggende objecten.
 
-Bij `GetComponentInChildren`, `GetComponentInParent`, `GetComponentsInChildren` en `GetComponentsInParent` bepaalt een optionele tweede parameter of de functie ook uitgeschakelde componenten meeneemt. Zonder die parameter laat de functie uitgeschakelde componenten buiten beschouwing.
+Bij `GetComponentInChildren`, `GetComponentInParent`, `GetComponentsInChildren` en `GetComponentsInParent` bepaalt een optioneel tweede argument of de zoekopdracht ook componenten op inactieve GameObjects oplevert. De standaardwaarde hangt af van het object waarop de methode wordt aangeroepen. Op een GameObject zoeken `GetComponentInChildren` en `GetComponentInParent` ook op inactieve objecten, tenzij `false` wordt meegegeven. Bij aanroepen op een component zoals `transform`, en bij `GetComponentsInChildren` en `GetComponentsInParent` op zowel GameObjects als componenten, worden inactieve objecten overgeslagen tenzij `true` wordt meegegeven. Geef het argument expliciet op als dit verschil van belang is.
 
-Voer zulke zoekopdrachten alleen uit als dat nodig is, omdat ze veel rekenkracht kunnen kosten. Bewaar het resultaat voor hergebruik waar dat mogelijk is.
+De typenaam is niet hoofdlettergevoelig. Komt de naam met geen enkel type overeen, dan verschijnt `Type <name> not found in game.` in het logbestand van het script en geeft de methode `nil` (of een lege array) terug. Een zoekopdracht kan ook zonder logmelding een leeg resultaat opleveren. Een type dat wel in het spel bestaat maar geen Lua-binding heeft, levert `nil` (of een lege array) op. Het [bindingsoverzicht](../api/bindings) bevat de beschikbare typen. Op een GameObject geven `GetComponent`, `GetComponentInChildren` en `GetComponentInParent` bovendien een lege referentie terug in plaats van `nil` als de component ontbreekt, waardoor de voorwaarde `if component then` toch waar is. Controleer het resultaat met `IsValid(component)`, dat in al deze gevallen `false` oplevert.
+
+Zoekopdrachten werken op elk object dat het script kan bereiken. Van componenten buiten de eigen content kan het script eigenschappen uitlezen, maar niet instellen. De meeste methoden die wijzigingen aanbrengen zijn daar ook geblokkeerd. Enkele methoden, zoals `AudioSource.Play` en `Rigidbody.AddForce`, werken er wel.
+
+Deze zoekopdrachten kunnen veel rekenkracht kosten. Voer ze daarom alleen uit wanneer dat nodig is, bijvoorbeeld in `Start`, en bewaar het resultaat voor hergebruik.
 
 ```lua
 UnityEngine = require "UnityEngine"
@@ -28,6 +32,7 @@ function Start()
 
     -- Example 2: GetComponentInChildren
     -- Attempts to retrieve the Transform component from the current GameObject or any of its children
+    -- (on a GameObject this includes inactive children, on a component such as transform it skips them)
     transformComponent = source.GetComponentInChildren("UnityEngine.Transform")
     print("component.GetComponentInChildren(\"UnityEngine.Transform\"): ", transformComponent, ", IsNull: ", transformComponent == nil)
 
@@ -38,6 +43,7 @@ function Start()
 
     -- Example 4: GetComponentInParent
     -- Attempts to retrieve the Transform component from the current GameObject or any of its parents
+    -- (on a GameObject this includes inactive parents, on a component it skips them)
     transformComponent = source.GetComponentInParent("UnityEngine.Transform")
     print("component.GetComponentInParent(\"UnityEngine.Transform\"): ", transformComponent, ", IsNull: ", transformComponent == nil)
 

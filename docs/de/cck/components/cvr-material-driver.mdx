@@ -1,12 +1,12 @@
 ---
 title: "CVR Material Driver"
-description: "Steuert über animierbare Slots die Materialeigenschaften eines oder mehrerer Renderer und unterstützt bis zu 16 Materialien pro Komponente."
+description: "Setzt Materialeigenschaften eines oder mehrerer Renderer über animierbare Slots für bis zu 16 Materialien pro Komponente."
 tags: [cck, components, rendering, materials, animation]
 source: "ABI.CCK.Components.CVRMaterialDriver (Assembly-CSharp.dll)"
-sourceHash: "ae755ef83581"
+sourceHash: "893e5caf2861"
 ---
 
-Der CVR Material Driver stellt 16 animierbare Slots mit jeweils vier Float-Werten bereit. Da sich jeder Slot an eine einzelne Eigenschaft eines Renderer-Materials binden lässt, kann eine Animation gezielt ein Material eines Meshes steuern, selbst wenn mehrere seiner Materialien denselben Shader verwenden.
+Der Material Driver bietet 16 animierbare Slots mit je vier Float-Werten. Jeder Slot lässt sich mit einer Eigenschaft eines Renderer-Materials verbinden, sodass sich per Animation gezielt ein Material eines Meshes steuern lässt, auch wenn mehrere seiner Materialien denselben Shader verwenden.
 
 <Badge text="Freigegeben für Avatare, Props und Welten" variant="success" />
 
@@ -14,42 +14,38 @@ Der CVR Material Driver stellt 16 animierbare Slots mit jeweils vier Float-Werte
 
 | Name | Typ | Beschreibung |
 |------|-----|--------------|
-| `material01X` ... `material16W` | `float` | 64 Werte für die Animation, verteilt auf die Slots `01` bis `16` mit je vier Kanälen (`X`, `Y`, `Z`, `W`). |
-| `tasks` | `List<CVRMaterialDriverTask>` | Bindungen, die im Inspector der Komponente eingerichtet werden. Der erste Eintrag liest die Werte aus Slot `01`, der zweite aus Slot `02` und so weiter. Für Einträge ab Position 17 werden keine Werte geschrieben. |
+| `material01X` ... `material16W` | `float` | 64 animierbare Slot-Werte, verteilt auf die Slots `01` bis `16` mit den Kanälen `X`, `Y`, `Z`, `W`. |
+| `tasks` | `List<CVRMaterialDriverTask>` | Bindungen, die im speziellen Inspector der Komponente eingerichtet werden. Der erste Eintrag liest Slot `01` aus, der zweite Slot `02` und so weiter. Ab dem 17. Eintrag werden keine Werte mehr geschrieben. |
 
 ### CVRMaterialDriverTask [#cvrmaterialdrivertask]
 
 | Name | Typ | Standardwert | Beschreibung |
 |------|-----|--------------|--------------|
-| `Renderer` | `Renderer` | keiner | Renderer, in dessen Material die Werte geschrieben werden. |
-| `Index` | `int` | `0` | Material-Slot des Renderers, über den das Zielmaterial ausgewählt wird. |
-| `PropertyName` | `string` | leer | Shader-Eigenschaft, die den Wert erhält. |
+| `Renderer` | `Renderer` | keiner | Ziel-Renderer. |
+| `Index` | `int` | `0` | Material-Slot am Renderer. |
+| `PropertyName` | `string` | leer | Shader-Eigenschaft, in die geschrieben wird. |
 | `PropertyType` | `Type` | `Float` | `Float` (0), `Vector4` (1) oder `Color` (2). |
-| `RendererType` | `string` | leer | Typname des Renderers, den der Inspector zwischenspeichert. Nur im CCK. |
-| `values` | `Vector4` | | Zustand des Inspectors, nur im CCK. Das Spiel verwaltet den zuletzt geschriebenen Wert separat. |
+| `RendererType` | `string` | leer | Nur im CCK. Vom Inspector zwischengespeicherter Typname des Renderers. |
+| `values` | `Vector4` | | Nur im CCK. Zustand des Inspectors. Das Spiel speichert den zuletzt geschriebenen Wert separat. |
 
 ### Eigenschaftstypen [#property-types]
 
 | Typ | Geschriebene Kanäle |
 |-----|---------------------|
-| `Float` | `SetFloat` schreibt nur Kanal X. |
-| `Vector4` | `SetVector` schreibt alle vier Kanäle. |
-| `Color` | `SetColor` schreibt alle vier Kanäle als RGBA-Wert. |
+| `Float` | Ausschließlich Kanal X über `SetFloat`. |
+| `Vector4` | Alle vier Kanäle über `SetVector`. |
+| `Color` | Alle vier Kanäle als RGBA über `SetColor`. |
 
 ## Verhalten zur Laufzeit [#behaviour]
 
-In `Start` ermittelt das Spiel für jeden Eintrag einmalig das gemeinsam genutzte Material, das am Renderer an der Position `Index` liegt. Fehlt einem Eintrag der Renderer, ersetzt das Spiel den Eintrag durch den letzten Eintrag der Liste. Dadurch kann sich die Zuordnung nachfolgender Einträge zu ihren Slots ändern. Damit die Slot-Zuordnung erhalten bleibt, muss jeder Eintrag einen Renderer haben.
+Beim Start bestimmt der Driver einmalig das Material jedes Eintrags, nämlich das gemeinsam genutzte Material des Renderers an Position `Index`. Ein Eintrag ohne Renderer wird entfernt und durch den letzten Eintrag ersetzt, wodurch diesem ein anderer Slot zugewiesen wird. Damit die vorgesehene Slot-Zuordnung erhalten bleibt, muss jedem Eintrag ein Renderer zugewiesen sein.
 
-Bei jedem `Update` erhält jeder verbleibende Eintrag die Werte des zugehörigen Slots. Das Spiel schreibt sie nur, wenn sich ein Wert geändert hat, wobei bei `Float` ausschließlich Änderungen in Kanal X zählen.
+In jedem Frame erhält jeder verbliebene Eintrag die Werte seines Slots, wobei nur bei einer Wertänderung geschrieben wird. Bei `Float` ist ausschließlich die Änderung in Kanal X maßgeblich.
 
-Das Spiel schreibt direkt in das gemeinsam genutzte Material des Renderers und vermeidet so die separate Kopie pro gesteuertem Renderer, die ein Zugriff über `Renderer.materials` anlegen würde. Dadurch wirken sich Änderungen auch auf andere Renderer desselben Inhalts aus, sofern sie dieses Material verwenden.
+Da der Driver in das gemeinsam genutzte Material des Renderers schreibt, wird keine separate Materialkopie für jeden gesteuerten Renderer angelegt. Damit wirken sich Änderungen auch auf andere Renderer desselben Inhalts aus, die das Material verwenden.
 
-Ob geladene Avatare und Props eigene Materialkopien erhalten, hängt vom jeweiligen Material und Inhalt ab. Bei der standardmäßig aktiven experimentellen Einstellung `ExperimentalContentFilterMinimalInstancing` wird ein Material nur kopiert, wenn es eine Render-Textur verwendet, wenn der Inhalt ein Lua- oder WASM-Skript enthält oder wenn der Inhaltsfilter des Betrachters seine Shader ersetzt. Alle übrigen Materialien bleiben gemeinsam genutzte Assets aus dem Bundle, die jede geladene Kopie desselben Avatars oder Props verwendet. Daher können die vom Material Driver gesetzten Werte an jeder Kopie dieses Avatars oder Props in der Instanz sichtbar werden. Vor 2026.4.0 hatte jede geladene Kopie eigene Materialien, sodass sich die Werte nur auf die vom jeweiligen Animator gesteuerte Kopie auswirkten.
+Geladene Kopien eines Avatars oder Props nutzen die meisten Materialien gemeinsam. Bei aktivierter Einstellung Minimal Instancing (Settings, Experimental, Content Filter, standardmäßig aktiviert) erhält eine Kopie nur dann ein eigenes Material, wenn dieses eine Render-Textur verwendet, der Inhalt ein Lua- oder WASM-Skript enthält oder der Inhaltsfilter des Betrachters die Shader ersetzt (siehe [Materialinstanziierung](/cck/content-filtering#material-instancing)). Alle anderen Materialien werden von sämtlichen geladenen Kopien desselben Avatars oder Props gemeinsam genutzt. Entsprechend wirken sich die vom Material Driver gesetzten Werte auf alle Kopien aus, auch wenn nur eine davon durch ihren Animator gesteuert wird. Soll jede Kopie individuell aussehen, lässt sich die Materialeigenschaft direkt am Renderer animieren, da Unity diese Änderungen pro Renderer anwendet. Vor 2026.4.0 besaß jede geladene Kopie eigene Materialien.
 
 ## Verwandte Themen [#related]
 
-[CVR Material Updater](cvr-material-updater), [CVR Global Material Property Updater](cvr-global-material-property-updater) und [CVR Global Shader Updater](cvr-global-shader-updater)
-
-## Quelle [#source]
-
-`ABI.CCK.Components.CVRMaterialDriver` und `ABI.CCK.Components.CVRMaterialDriverTask` in `Assembly-CSharp.dll`.
+Siehe [CVR Material Updater](cvr-material-updater), [CVR Global Material Property Updater](cvr-global-material-property-updater) und [CVR Global Shader Updater](cvr-global-shader-updater).

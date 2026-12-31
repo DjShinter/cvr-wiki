@@ -1,14 +1,14 @@
 ---
 title: "CCK 및 RCC 바인딩"
-description: "ChilloutVR Lua의 CVR.CCK와 RCC 모듈에서 제공하는 CCK 컴포넌트 및 Realistic Car Controller 타입 목록입니다."
+description: "ChilloutVR Lua에서 CVR.CCK와 RCC 모듈을 통해 사용할 수 있는 CCK 컴포넌트 및 Realistic Car Controller 타입입니다."
 tags: [lua, api, bindings, cck]
 source: "ABI.Scripting.CVRSTL.Common.Modules.CVR_CCKLuaModule (Assembly-CSharp.dll)"
-sourceHash: "fd579258c6b3"
+sourceHash: "8c5786ddcee1"
 ---
 
-Lua에서 CCK 컴포넌트와 차량을 다룰 때는 두 모듈을 사용합니다. `require("CVR.CCK")`로는 CCK 컴포넌트 타입 83개와 관련 열거형 및 일부 생성자를, `require("RCC")`로는 Realistic Car Controller 타입 20개를 사용할 수 있습니다. 이전 스크립트를 포팅할 때는 현재 게임 빌드에서 더 이상 접근할 수 없는 `CVRAvatarPickupMarker`, `SpawnablePickupMarker`, 동영상 플레이어의 `ControlPermission`이 있는지 확인합니다.
+Lua에서 CCK 컴포넌트와 차량에 접근할 수 있는 모듈은 두 가지입니다. `require("CVR.CCK")`는 CCK 컴포넌트 타입 83개와 관련 열거형, 일부 생성자를 제공하며 `require("RCC")`는 Realistic Car Controller 타입 20개를 제공합니다. 이전 스크립트를 포팅할 때는 현재 게임 빌드에서 `CVRAvatarPickupMarker`, `SpawnablePickupMarker`, 동영상 플레이어의 `ControlPermission`에 더 이상 접근할 수 없다는 점에 유의합니다.
 
-래퍼가 Lua에 멤버를 제공하는 방식은 [바인딩 목록](./bindings)에, 각 컴포넌트의 용도와 동작은 [CCK 컴포넌트 문서](/cck/)에 나와 있습니다.
+아래 표는 각 타입의 주요 기능을 정리한 것입니다. Lua에서 Unity와 CCK 타입이 동작하는 방식은 [바인딩 목록](./bindings)에, 각 컴포넌트의 용도는 [CCK 컴포넌트 문서](/cck/)에 나와 있습니다. 접근할 수 있는 컴포넌트는 모두 읽을 수 있습니다. 필드에 값을 설정하거나 대부분의 메서드를 호출하려면 대상 컴포넌트가 스크립트가 속한 콘텐츠 안에 있어야 합니다. 일부 메서드는 컴포넌트 소유자에 관계없이 호출할 수 있습니다. 예를 들면 `CVRSpawnable.SetValue`, `CVRPickupObject`의 대부분의 메서드(`ForcePickup`, `ForceRelease`, `ResetLocation`, `SetAutoHold`, 리스폰 설정자, `UseDown`과 `UseUp`), `CVRAttachment.DeAttach`, `Health`, `ObjectHealth`, `CombatSystem`의 피해 관련 메서드, `CVRAudioDriver.PlaySound`, `CallGlobalFunction`, `Crash`, `Destroy`(모두 `CVRLuaClientBehaviour`의 메서드)가 있습니다. 다른 콘텐츠의 스크립트에서도 프롭의 이러한 메서드를 호출할 수 있으므로 외부에서 호출해도 프롭에 문제가 생기지 않도록 제작합니다.
 
 ## `CVR.CCK` [#cvrcck]
 
@@ -16,142 +16,142 @@ Lua에서 CCK 컴포넌트와 차량을 다룰 때는 두 모듈을 사용합니
 CCK = require("CVR.CCK")
 ```
 
-모듈이 등록하는 CCK 타입 83개를 아래 표에 용도별로 정리했습니다.
+모듈에서 제공하는 CCK 타입 83개를 아래 표에 용도별로 정리했습니다. 이 중 `CVRVideoPlayer`와 관련 재생 목록, `CVRVariableBuffer`는 월드 스크립트 전용입니다.
 
 ### 아바타와 픽업 [#avatar--pickup]
 
-| 래퍼가 제공하는 타입 | 설명 |
+| 타입 | 주요 기능 |
 | --- | --- |
-| `CVRAvatar` | `voicePitch`, `voiceGain`, 비짐 설정, `CVRAvatarVisemeMode`, `CVRAvatarVoiceParent`를 제공하는 아바타 루트 컴포넌트 |
-| `CVRAvatarAdvancedTaggingEntry` | 태그 유형과 태그 마스크를 담는 아바타 고급 태그 항목 |
-| `CVRPickupObject` | `gripType`, `maximumGrabDistance`, `autoHold`, `disallowTheft`, `IsPickedUp`, `GrabbedBy`, `HeldBy`, `IsHeldByOther`, `IsGrabbedByMe`를 제공하는 픽업 컴포넌트 |
-| `CVRAttachment` | 오브젝트를 본이나 트래커에 부착하는 컴포넌트(`AttachmentType`, `BoneType`, `TrackerType`) |
-| `Pickupable`, `SnappingReference`, `CVRSnappingPoint` | 프롭 집기 및 스냅 기능 |
+| `CVRAvatar` | 아바타 루트 컴포넌트입니다. `viewPosition`, `voicePosition`, `voiceParent`, `useVisemeLipsync`, `visemeMode`, 눈 깜박임과 시선 이동 설정, `WornByMe`, `WornByFriend`, `GetViewWorldPosition`, `GetVoiceWorldPosition`을 제공합니다. |
+| `CVRAvatarAdvancedTaggingEntry` | 아바타의 개별 고급 태그 항목(태그 유형과 태그 마스크) |
+| `CVRPickupObject` | 픽업 컴포넌트입니다. `gripType`, `maximumGrabDistance`, `autoHold`, `disallowTheft`, `IsPickedUp`, `GrabbedBy`, `HeldBy`, `IsHeldByOther`, `IsGrabbedByMe`, `ControllerRay`를 제공합니다. |
+| `CVRAttachment` | 오브젝트를 본이나 트래커에 부착합니다. `attachmentType`, `boneType`, `trackerType`, `IsAttached`, `Attach`, `DeAttach`를 제공합니다. |
+| `Pickupable`, `SnappingReference`, `CVRSnappingPoint` | 프롭 집기 및 스냅 지원 |
 
 ### 고급 아바타 설정 [#advanced-avatar-settings]
 
-| 래퍼가 제공하는 타입 | 설명 |
+| 타입 | 주요 기능 |
 | --- | --- |
-| `CVRAdvancedAvatarSettingsPointer` | 고급 아바타 설정(AAS) 메뉴의 포인터 인스턴스 |
-| `CVRAdvancedAvatarSettingsTrigger` | AAS 포인터가 가리키는 트리거 영역 |
+| `CVRAdvancedAvatarSettingsPointer` | 메뉴 포인터 인스턴스 |
+| `CVRAdvancedAvatarSettingsTrigger` | AAS 트리거 영역 및 포인터 대상 |
 
 ### 프롭과 네트워크 상태 [#spawnable--networked-state]
 
-| 래퍼가 제공하는 타입 | 설명 |
+| 타입 | 주요 기능 |
 | --- | --- |
-| `CVRSpawnable` | `props`, `subSyncs`, 소환 메타데이터, `SpawnableType`, `PropPrivacy`를 제공하는 프롭의 루트 컴포넌트 |
+| `CVRSpawnable` | 프롭의 루트 컴포넌트입니다. `syncValues`, `subSyncs`, `SetValue`, `IsMine`, `SpawnedByMe`, `ownerId`, `propPrivacy`, `spawnableType`, `Delete`를 제공합니다. 소유한 프롭에 대해 소환한 플레이어의 클라이언트에서 `Delete()`를 호출하면 모든 플레이어에게서 제거되며, 다른 클라이언트에서 호출하면 해당 클라이언트에서만 숨겨집니다. `ForceUpdate`와 `SetSyncTickRate`는 이전 스크립트를 로드할 수 있도록 남아 있지만 아무 동작도 하지 않습니다. |
 | `CVRSpawnableValue` | 프롭에서 동기화하는 개별 값 |
-| `CVRSpawnableMenuValue` | 프롭의 값 하나를 메뉴에 연결합니다. `CCK.NewCVRSpawnableMenuValue()`로 생성합니다. |
-| `CVRSpawnableSubSync` | 프롭의 하위 트랜스폼을 동기화합니다. `CCK.NewCVRSpawnableSubSync()`로 생성합니다. |
+| `CVRSpawnableMenuValue` | 메뉴에 연결된 프롭 값(`CCK.NewCVRSpawnableMenuValue()`로 생성) |
+| `CVRSpawnableSubSync` | 프롭의 하위 트랜스폼 동기화(`CCK.NewCVRSpawnableSubSync()`로 생성) |
 | `CVRSpawnableTrigger` | 프롭의 트리거 영역 |
-| `CVRObjectSync`, `CVRObjectSyncTask` | 오브젝트를 네트워크에서 동기화하는 범용 컴포넌트와 그 동작을 구동하는 작업(`TaskType`) |
-| `CVRParameterStream`, `CVRParameterStreamEntry` | 네트워크 스트림으로 전달하는 파라미터(`ReferenceType`) |
-| `CVRVariableBuffer` | 스크립트 간에 공유하는 변수 버퍼 |
+| `CVRObjectSync`, `CVRObjectSyncTask` | 월드 오브젝트의 위치, 회전, 활성 상태, 들고 있는 플레이어를 인스턴스의 모든 플레이어에게 동기화합니다. [CVR Object Sync](/cck/components/cvr-object-sync)를 참조합니다. |
+| `CVRParameterStream`, `CVRParameterStreamEntry` | 시간, 입력, 추적 등 게임에서 얻은 값을 Animator 파라미터, 변수 버퍼 또는 동기화 값에 전달합니다. [CVR Parameter Stream](/cck/components/cvr-parameter-stream)을 참조합니다. |
+| `CVRVariableBuffer` | 다른 CCK 컴포넌트에서 읽고 제어할 수 있는 부동 소수점 값입니다. `value`, `defaultValue`, `SetValue`를 제공합니다. 월드 스크립트 전용입니다. |
 
 ### 드라이버 [#drivers]
 
-| 래퍼가 제공하는 타입 | 설명 |
+| 타입 | 주요 기능 |
 | --- | --- |
-| `AnimatorDriver`, `AnimatorDriverTask`, `CVRAnimatorDriver` | CCK의 데이터 소스에서 값을 받아 Animator 파라미터를 제어합니다(`AnimatorType`). |
-| `BodyControl`, `BodyControlTask` | 신체 IK의 사용 여부를 제어하는 영역(`BodyMask`) |
-| `CVRAudioDriver`, `CVRAudioMaterialParser` | 오디오 데이터를 바탕으로 머티리얼을 제어합니다(`AudioDataType`). |
-| `CVRMaterialDriver`, `CVRMaterialDriverTask`, `CVRMaterialUpdater`, `CVRGlobalMaterialPropertyUpdater`, `CVRGlobalShaderUpdater` | 머티리얼과 셰이더를 런타임에 제어하는 컴포넌트(`Type`) |
-| `CVRCustomRenderTextureUpdater` | 커스텀 렌더 텍스처를 갱신합니다. |
+| `AnimatorDriver`, `AnimatorDriverTask`, `CVRAnimatorDriver` | `AnimatorDriver`는 상태에 진입하거나 벗어날 때 Animator 파라미터를 설정하는 상태 비헤이비어이며, `CVRAnimatorDriver`는 애니메이션으로 변경된 슬롯 값을 다른 Animator의 파라미터로 복사합니다. [Animator Driver](/cck/state-behaviours/animator-driver)와 [CVR Animator Driver](/cck/components/cvr-animator-driver)를 참조합니다. |
+| `BodyControl`, `BodyControlTask` | 로컬 플레이어의 특정 신체 부위에 대한 IK를 켜거나 끄는 상태 비헤이비어입니다. [BodyControl](/cck/state-behaviours/body-control)을 참조합니다. |
+| `CVRAudioDriver`, `CVRAudioMaterialParser` | `CVRAudioDriver`는 AudioSource에서 재생할 클립을 전환하고(`PlaySound`, `PlayNext`, `PlayPrev`), `CVRAudioMaterialParser`는 오디오 데이터를 셰이더 파라미터에 복사합니다. |
+| `CVRMaterialDriver`, `CVRMaterialDriverTask`, `CVRMaterialUpdater`, `CVRGlobalMaterialPropertyUpdater`, `CVRGlobalShaderUpdater` | 애니메이션으로 변경된 슬롯 값, 오브젝트의 속도 또는 전역 값을 바탕으로 머티리얼과 셰이더 속성을 설정합니다. |
+| `CVRCustomRenderTextureUpdater` | 커스텀 렌더 텍스처(CRT)를 갱신합니다. |
 
-`CVRCustomRenderTextureUpdater` 래퍼에 갱신 간격을 초 단위로 나타내는 `updatePeriod : float` 속성이 있습니다. 값이 `0`이면 매 프레임 갱신합니다. 아바타, 프롭, 월드 스크립트에서는 컴포넌트 소유자에 관계없이 읽을 수 있지만 이벤트 스크립트에서는 읽을 수 없습니다. 값을 설정할 수 있는 대상은 스크립트가 속한 콘텐츠 안의 컴포넌트로 한정됩니다(`SELF` 범위). 컴포넌트의 동작은 [CVR Custom Render Texture Updater](/cck/components/cvr-custom-render-texture-updater) 문서에 나와 있습니다.
+`CVRCustomRenderTextureUpdater`는 갱신 간격을 초 단위로 나타내는 `updatePeriod : float` 속성을 제공합니다(`0`이면 매 프레임 갱신). 모든 스크립트에서 읽을 수 있지만 스크립트가 속한 콘텐츠 안의 컴포넌트에서만 값을 설정할 수 있습니다. [CVR Custom Render Texture Updater](/cck/components/cvr-custom-render-texture-updater)를 참조합니다.
 
 ### 상호작용 [#interaction]
 
-| 래퍼가 제공하는 타입 | 설명 |
+| 타입 | 주요 기능 |
 | --- | --- |
-| `CVRInteractable` | 해당 오브젝트를 상호작용 대상으로 지정합니다. `CustomTrigger()`는 커스텀 트리거에 연결된 액션을 실행하며, `CustomTriggerAtIndex(int)`는 인덱스로 지정한 액션 하나만 실행합니다. |
-| `CVRInteractableAction` | 상호작용에 연결할 수 있는 개별 액션(`ActionRegister`, `ExecutionType`, `InteractionFilter`, `InteractionInput`, `InteractionInputModifier`) |
-| `CVRInteractableActionData`, `CVRInteractableActionOperation` | 액션에 속한 작업의 페이로드로, 작업 타입은 `ActionType`으로 구분합니다. |
+| `CVRInteractable` | 오브젝트를 상호작용 대상으로 지정합니다. `CustomTrigger()`는 커스텀 트리거에 연결된 액션을 실행하며, `CustomTriggerAtIndex(int)`는 인덱스로 지정한 액션 하나를 실행합니다. |
+| `CVRInteractableAction` | 연결할 수 있는 개별 액션(`ActionRegister`, `ExecutionType`, `InteractionFilter`, `InteractionInput`, `InteractionInputModifier`) |
+| `CVRInteractableActionData`, `CVRInteractableActionOperation` | 액션의 작업 타입별 페이로드(`ActionType`) |
 | `CVRToggleStatePointer`, `CVRToggleStateTrigger` | 토글 상태를 제어하는 영역 |
-| `CVRAction` | 액션 표시용 마커 컴포넌트 |
+| `CVRAction` | 액션 마커 컴포넌트 |
 | `CVRPointer` | 메뉴 및 상호작용용 포인터 컴포넌트 |
-| `Interactable` | `ABI_RC.Core.InteractionSystem.Base`의 상호작용 기본 클래스 |
+| `Interactable` | `CVRInteractable`의 기본 타입이며, `CVRInteractable`에서도 다음 읽기 전용 멤버를 사용할 수 있습니다. `IsHovering`과 `IsInteracting`은 로컬 플레이어가 대상을 가리키거나 상호작용 입력을 유지하고 있는지를 나타냅니다. `HoveringController`와 `InteractingController`는 해당 동작에 사용 중인 로컬 플레이어의 [`ControllerRay`](./bindings#cvr)를 반환합니다(해당하는 대상이 없으면 빈 오브젝트가 반환되므로 먼저 `IsHovering`이나 `IsInteracting`을 확인합니다). `HoveringControllers`와 `InteractingControllers`는 그에 해당하는 모든 레이의 목록을 반환합니다. `IsInteractable`은 상호작용 버튼을 사용할 수 있는 대상인지를, `CanInteract`는 지금 상호작용할 수 있는지를, `AllowMultipleInteractions`는 여러 레이로 동시에 상호작용할 수 있는지를(`CVRInteractable`에서는 항상 불가), `IsInteractableWithinRange(position)`은 `position`이 상호작용할 수 있는 거리 안에 있는지를 나타냅니다. |
 
 ### 월드와 인스턴스 [#world--instance]
 
-| 래퍼가 제공하는 타입 | 설명 |
+| 타입 | 주요 기능 |
 | --- | --- |
-| `CVRBuilderSpawnable` | 월드에서 사용할 프롭을 등록합니다. |
+| `CVRBuilderSpawnable` | 월드에서 사용할 프롭 등록 |
 | `CVRDataStore` | 월드 데이터 저장소 컴포넌트 |
-| `CVRDistanceConstrain`, `CVRDistanceLod`, `CVRDistanceLodGroup` | 거리를 기준으로 제약과 LOD를 적용합니다. |
-| `CVRMovementParent` | 플레이어가 이동할 때 기준으로 삼는 부모 트랜스폼을 지정합니다. |
-| `CVRNavController` | AI가 내비게이션 메시를 따라 이동하도록 제어합니다. |
-| `CVRObjectCatalogCategory`, `CVRObjectCatalogEntry`, `CVRObjectLibrary` | 월드 오브젝트의 카탈로그 및 라이브러리 |
-| `CVRMirror` | 월드의 거울 컴포넌트 |
-| `CVRPortalMarker` | 포털의 도착 지점을 지정하는 마커 |
-| `CVRSkyboxManipulator` | 스카이박스의 런타임 제어 |
-| `CVRCameraHelper` | 카메라 절두체를 다루는 헬퍼 |
-| `CVRBlitter` | RenderTexture에 블릿하는 컴포넌트 |
-| `CVRSharedPhysicsController` | 공유 물리 씬 제어 |
-| `FluidVolume` | 플레이어가 수영할 수 있는 유체 영역 |
-| `GravityZone` | 지정한 영역에서 중력 재정의 |
-| `GameInstanceController` | 게임 인스턴스별 제어 |
-| `ScoreBoardController`, `ScoreBoardDisplayElementsTeam` | 점수판을 구성하는 UI |
-| `ControlPoint` | 점령 대상으로 지정하는 지점 |
+| `CVRDistanceConstrain`, `CVRDistanceLod`, `CVRDistanceLodGroup` | 거리를 기준으로 한 제약 및 LOD |
+| `CVRMovementParent` | 트랜스폼을 플레이어 이동의 부모 트랜스폼으로 지정합니다. |
+| `CVRNavController` | AI의 내비게이션 메시 이동 제어 |
+| `CVRObjectCatalogCategory`, `CVRObjectCatalogEntry`, `CVRObjectLibrary` | 월드 오브젝트 카탈로그 및 라이브러리 |
+| `CVRMirror` | 거울 컴포넌트 |
+| `CVRPortalMarker` | 포털 도착 지점 마커 |
+| `CVRSkyboxManipulator` | 런타임 스카이박스 제어 |
+| `CVRCameraHelper` | 카메라 절두체 헬퍼 |
+| `CVRBlitter` | RenderTexture 블리터 |
+| `CVRSharedPhysicsController` | 공유 물리 씬 컨트롤러 |
+| `FluidVolume` | 수영할 수 있는 영역 |
+| `GravityZone` | 영역 내 중력 재정의 |
+| `GameInstanceController` | 인스턴스별 컨트롤러 |
+| `ScoreBoardController`, `ScoreBoardDisplayElementsTeam` | 점수판 UI |
+| `ControlPoint` | 점령 목표 지점 |
 
 ### 햅틱과 얼굴 추적 [#haptics--face-tracking]
 
-| 래퍼가 제공하는 타입 | 설명 |
+| 타입 | 주요 기능 |
 | --- | --- |
 | `CVRHapticZone`, `CVRHapticAreaChest` | 햅틱 효과 영역 |
-| `CVRFaceTracking` | 얼굴 추적 파라미터에 접근하는 컴포넌트 |
-| `CVRParticleSound` | 파티클 충돌 시 소리를 재생합니다. |
+| `CVRFaceTracking` | 얼굴 추적 파라미터 접근 |
+| `CVRParticleSound` | 파티클이 충돌하면 소리를 재생합니다. |
 
-`CVRFaceTracking` 래퍼에는 컴포넌트의 일반 필드 외에 아래 멤버도 있습니다. 아바타, 프롭, 월드 스크립트에서는 소유자에 관계없이 컴포넌트의 값을 읽을 수 있지만 이벤트 스크립트에서는 읽을 수 없습니다. 두 `PauseBuiltIn` 속성 모두 스크립트가 속한 콘텐츠 안의 컴포넌트에서만 값을 설정할 수 있으며(`SELF` 범위), 정적 헬퍼는 `CCK.CVRFaceTracking`을 통해 호출합니다. 각 멤버가 제어하는 동작은 [CVR Face Tracking](/cck/components/cvr-face-tracking) 문서에 나와 있습니다.
+`CVRFaceTracking`에는 컴포넌트의 일반 필드 외에도 다음 멤버가 있습니다. 모든 스크립트에서 읽을 수 있으며 두 `PauseBuiltIn` 속성은 스크립트가 속한 콘텐츠 안의 컴포넌트에서만 설정할 수 있습니다. 제어하는 동작은 [CVR Face Tracking](/cck/components/cvr-face-tracking)에 나와 있습니다.
 
 | 멤버 | 설명 |
 | --- | --- |
-| `PauseBuiltInBlinking : bool` | 읽고 쓸 수 있는 속성으로, 컴포넌트가 눈을 감은 표정을 매핑할 때 내장 눈 깜박임을 일시 정지할 수 있는지 설정합니다. |
-| `PauseBuiltInGaze : bool` | 읽고 쓸 수 있는 속성으로, 컴포넌트가 시선 방향을 나타내는 표정을 매핑할 때 내장 시선 이동을 일시 정지할 수 있는지 설정합니다. |
-| `AnySyncExpressions(components, out eyes, out mouth) : bool` | 목록에 있는 활성 컴포넌트 중 얼굴 추적이 켜진 컴포넌트가 하나라도 마지막 로컬 갱신 때 눈이나 입 표정을 처리했다면 참을 반환하는 정적 메서드입니다. 눈 표정은 `FaceMesh`가 설정된 Unified Expressions 모드에서 눈 추적 데이터가 있을 때 처리하며, 입 표정은 두 모드 모두 입 추적 데이터가 있을 때 처리합니다. `eyes`와 `mouth`는 각각 눈과 입 표정의 처리 여부를 나타내며, 원격 복제본은 판정에 포함하지 않습니다. |
+| `PauseBuiltInBlinking : bool` | 읽고 쓸 수 있습니다. 컴포넌트가 눈을 감은 표정을 매핑할 때 내장 눈 깜박임을 일시 정지할 수 있는지를 나타냅니다. |
+| `PauseBuiltInGaze : bool` | 읽고 쓸 수 있습니다. 컴포넌트가 시선 방향을 나타내는 표정을 매핑할 때 내장 시선 이동을 일시 정지할 수 있는지를 나타냅니다. |
+| `AnySyncExpressions(components) : bool, bool, bool` | `CCK.CVRFaceTracking.AnySyncExpressions`로 접근하는 정적 메서드입니다. 얼굴 추적 컴포넌트의 C# 리스트가 필요하지만 Lua에서는 이러한 리스트를 만들 수 없습니다. `GetComponent`로 가져온 컴포넌트를 테이블에 담아 전달하면 오류가 발생합니다. 현재 게임 빌드에서는 Lua로 이 헬퍼를 사용할 수 없습니다. |
 
-2026.4.0 이전 나이틀리 빌드용 스크립트에서 `IsLocal`, `OverridesBlinking`, `OverridesGaze`, `SyncUpdatedEyeExpressions`, `SyncUpdatedMouthExpressions`, `AnyBlinkingOverride`, `AnyGazeOverride`를 사용했다면 해당 참조를 제거합니다. 이 멤버들은 정식 릴리스 전에 제거되었습니다.
+2026.4.0 이전 나이틀리 빌드용 스크립트를 작성했다면 `IsLocal`, `OverridesBlinking`, `OverridesGaze`, `SyncUpdatedEyeExpressions`, `SyncUpdatedMouthExpressions`, `AnyBlinkingOverride`, `AnyGazeOverride` 참조를 제거합니다. 이 멤버는 정식 릴리스 전에 다시 제거되었습니다.
 
 ### 전투와 피해 [#combat--damage]
 
-| 래퍼가 제공하는 타입 | 설명 |
+| 타입 | 주요 기능 |
 | --- | --- |
-| `CombatSystem` | 전투 규칙을 정의하는 컴포넌트(`RespawnBehavior`) |
-| `Damage`, `DamageHit` | 피해를 전달하는 이벤트 |
+| `CombatSystem` | 월드의 전투 규칙으로, 로컬 플레이어의 체력, 방어력, 실드 및 리스폰을 제어합니다. [Combat System](/cck/components/combat-system)을 참조합니다. |
+| `Damage`, `DamageHit` | 피해 이벤트 |
 | `Health`, `ObjectHealth` | 체력(HP) 컴포넌트 |
-| `GunController` | 총기 제어 컴포넌트 |
-| `ForceApplicator` | 오브젝트를 밀어내거나 넉백을 일으키는 힘을 가합니다. |
-| `PhysicsInfluencer` | 개별 오브젝트에 물리 효과를 줍니다. |
+| `GunController` | 총기 컨트롤러 |
+| `ForceApplicator` | 밀어내기 또는 넉백을 일으키는 힘을 가하는 컴포넌트 |
+| `PhysicsInfluencer` | 오브젝트별 물리 효과 |
 
 ### 동영상 [#video]
 
-| 래퍼가 제공하는 타입 | 설명 |
+| 타입 | 주요 기능 |
 | --- | --- |
-| `CVRVideoPlayer` | `Play`, `Pause`, `Next`, `Previous`, `SetVideo`, `SetTime`, `IsPlaying`, `CurrentPlaylist`, `CurrentPlaylistVideo`(`PlayerState`)를 제공하는 동영상 플레이어 |
-| `CVRVideoPlayerPlaylist`, `CVRVideoPlayerPlaylistEntity` | 재생 목록을 통한 동영상 재생 |
+| `CVRVideoPlayer` | 월드 스크립트 전용입니다. 동영상 플레이어로 `Play`, `Pause`, `Next`, `Previous`, `SetVideo`, `SetTime`, `IsPlaying`, `CurrentPlaylist`, `CurrentPlaylistVideo`, `PlayerState`를 제공합니다. |
+| `CVRVideoPlayerPlaylist`, `CVRVideoPlayerPlaylistEntity` | 월드 스크립트 전용입니다. 재생 목록과 개별 항목을 제공합니다. |
 
 ### 셰이더 [#shaders]
 
-| 래퍼가 제공하는 타입 | 설명 |
+| 타입 | 주요 기능 |
 | --- | --- |
-| `PlayerMaterialParser` | 셰이더 전역 값을 플레이어별로 파싱합니다. |
+| `PlayerMaterialParser` | 플레이어별 셰이더 전역 값을 파싱합니다. |
 
 ### 스크립팅 연동 [#scripting-bridge]
 
-| 래퍼가 제공하는 타입 | 설명 |
+| 타입 | 주요 기능 |
 | --- | --- |
-| `CVRBaseLuaBehaviour` | 모든 CVR [Lua 스크립트 컴포넌트](./lua-behaviour)의 기본 클래스 |
-| `CVRLuaClientBehaviour` | 프롭이나 아바타에서 클라이언트 측 Lua 스크립트를 실행하는 컴포넌트 |
-| `CVRBaseLuaBehaviour.BoundObject` | `BoundObjects`의 각 행에 해당하는 구조체로, 이름과 참조를 담습니다. |
+| `CVRBaseLuaBehaviour` | 모든 CVR Lua 스크립트 컴포넌트의 기본 클래스입니다. [Lua 스크립트 컴포넌트](./lua-behaviour)를 참조합니다. |
+| `CVRLuaClientBehaviour` | 프롭이나 아바타의 클라이언트 측 Lua 스크립트 컴포넌트 |
+| `CVRBaseLuaBehaviour.BoundObject` | Bound Objects의 개별 항목(이름과 참조) |
 | `CVRAssetInfo` | 에셋 루트에 들어 있는 `AssetType`, GUID, 업로드 정보 |
 
-### CCK 모듈 열거형(래퍼 인스턴스 불필요) [#cck-module-enums-accessed-without-a-wrapper-instance]
+### CCK 열거형 [#cck-enums]
 
-`CVR_CCKLuaModule`이 열거형을 `UserData.CreateStatic`으로 등록하므로 `CCK.PropPrivacy.Private`처럼 래퍼 인스턴스 없이 바로 접근할 수 있습니다. 모듈이 등록하는 열거형은 `ActionRegister`, `ActionType`, `AnimatorType`, `AssetType`, `AttachmentType`, `AudioDataType`, `BodyMask`, `BoneType`, `CVRAvatarVisemeMode`, `CVRAvatarVoiceParent`, `ExecutionType`, `GripType`, `InteractionFilter`, `InteractionInput`, `InteractionInputModifier`, `PlayerState`, `PropPrivacy`, `ReferenceType`, `RespawnBehavior`, `SpawnableType`, `Tags`, `TaskType`, `TrackerType`, `Type`(`CVRMaterialDriverTask.Type`)입니다.
+모듈은 CCK 열거형도 제공하므로 `CCK.PropPrivacy.owner`처럼 바로 사용할 수 있습니다(다른 값은 `CCK.PropPrivacy.everyone`입니다). 열거형은 `ActionRegister`, `ActionType`, `AnimatorType`, `AssetType`, `AttachmentType`, `AudioDataType`, `BodyMask`, `BoneType`, `CVRAvatarVisemeMode`, `CVRAvatarVoiceParent`, `ExecutionType`, `GripType`, `InteractionFilter`, `InteractionInput`, `InteractionInputModifier`, `PlayerState`, `PropPrivacy`, `ReferenceType`, `RespawnBehavior`, `SpawnableType`, `Tags`, `TaskType`, `TrackerType`, `Type`(`CVRMaterialDriverTask.Type`)입니다.
 
-### CCK 모듈 생성자 [#cck-module-constructors]
+### CCK 오브젝트 생성 [#creating-cck-objects]
 
-CCK 타입의 인스턴스는 대부분 씬에서 가져오며, 일부 타입은 아래 생성자를 호출해 Lua에서 직접 인스턴스를 만들 수 있습니다.
+대부분의 CCK 타입은 씬에서 가져오지만 일부는 Lua에서 직접 생성할 수 있습니다.
 
 ```lua
 CCK.NewCVRDistanceLodGroup()
@@ -168,16 +168,16 @@ CCK.NewCVRSpawnableValue()
 RCC = require("RCC")
 ```
 
-| 래퍼가 제공하는 타입 | 설명 |
+| 타입 | 주요 기능 |
 | --- | --- |
-| `RCC` | RCC의 주요 기능에 접근하는 진입점 |
+| `RCC` | RCC의 주요 기능에 접근하는 진입점입니다. 인스턴스 생성과 정적 멤버 사용은 월드 스크립트에서만 가능합니다. |
 | `RCC_CarControllerV3` | 가속, 제동, 조향, 기어, 오디오 설정, 바퀴 손상을 다루는 차량 컨트롤러 |
-| `RCC_CarControllerV3.ConfigureVehicleSubsteps` | 물리 서브스텝 설정을 담는 구조체 |
-| `RCC_CarControllerV3.Gear` | 각 기어의 기어비를 담는 구조체 |
-| `RCC_Camera`, `RCC_CinematicCamera` | 차량에 사용하는 카메라 리그 |
-| `RCC_Caliper`, `RCC_Exhaust`, `RCC_Light`, `RCC_Mirror` | 차량 외관을 구성하는 부품 |
-| `RCC_Core`, `RCC_Settings`, `RCC_Version`, `RCC_AssetPaths` | RCC의 전역 상태 및 설정 |
+| `RCC_CarControllerV3.ConfigureVehicleSubsteps` | 물리 서브스텝 설정 구조체 |
+| `RCC_CarControllerV3.Gear` | 각 기어의 기어비 구조체 |
+| `RCC_Camera`, `RCC_CinematicCamera` | 차량 카메라 리그 |
+| `RCC_Caliper`, `RCC_Exhaust`, `RCC_Light`, `RCC_Mirror` | 차량 외관 부품 |
+| `RCC_Core`, `RCC_Settings`, `RCC_Version`, `RCC_AssetPaths` | RCC 전역 상태 및 설정 |
 | `RCC_FuelStation`, `RCC_RepairStation`, `RCC_Teleporter`, `RCC_Waypoint`, `RCC_SceneManager` | 차량 기능을 지원하기 위해 월드에 배치하는 컴포넌트 |
-| `RCC_Inputs` | 가속, 제동, 조향, 핸드브레이크, 클러치 입력을 담는 구조체 |
+| `RCC_Inputs` | 입력 구조체(가속, 제동, 조향, 핸드브레이크, 클러치) |
 
-모듈이 제공하는 `AudioType`, `IndicatorsOn`, `WheelDamage`, `WheelType` 열거형은 모두 `RCC_CarControllerV3`의 중첩 타입입니다.
+모듈의 열거형 `AudioType`, `IndicatorsOn`, `WheelDamage`, `WheelType`은 모두 `RCC_CarControllerV3`의 중첩 타입입니다.

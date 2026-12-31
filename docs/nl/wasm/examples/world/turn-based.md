@@ -1,20 +1,20 @@
 ---
 title: Beurtspel
-description: Boter-kaas-en-eieren voor twee spelers in een wereld, waarbij de speler met het laagste netwerk-ID elke zet controleert en de bordstand met alle spelers deelt.
+description: Boter-kaas-en-eieren voor twee spelers in een wereld, waarbij de speler met het laagste netwerk-ID elke zet controleert en de bordstand naar alle spelers stuurt.
 tags: [wasm, examples, world, game, turn-based, networking]
 source: docs/examples/world/TurnBasedGame.cs
-sourceHash: "40b644388889"
+sourceHash: "3803cce71134"
 ---
 
-Dit voorbeeld implementeert boter-kaas-en-eieren op een bord van 3×3 vakjes. De twee spelers met de laagste netwerk-ID's krijgen de rollen X en O. De speler met het laagste netwerk-ID controleert elke zet, dus X zolang die in de instantie aanwezig is. Klikt een andere speler op een vakje, dan stuurt diens client een `MSG_MOVE` naar de beslissende client. Als de zet geldig is, voert die client hem uit en stuurt de nieuwe bordstand naar iedereen. Zo ontstaat een klein, volledig voorbeeld van een beurtspel waarin één speler de speltoestand bepaalt. Alle gebruikte aanroepen zijn ook beschikbaar voor props, maar het gedeelde speelbord hoort in de wereld thuis.
+Op dit bord van 3×3 vakjes voor boter-kaas-en-eieren bepalen de netwerk-ID's de spelersrollen. De twee spelers met de laagste netwerk-ID's spelen als X en O. De speler met het laagste netwerk-ID controleert elke zet, dus X zolang die in de instantie aanwezig is. Zodra een speler op een vakje klikt, stuurt de client een `MSG_MOVE` naar de beslissende client. Die voert de zet uit als deze geldig is en stuurt de nieuwe bordstand naar iedereen. Dit is een klein, volledig voorbeeld van een beurtspel waarin één speler de speltoestand bepaalt. De gebruikte aanroepen zijn ook beschikbaar voor props, maar een gedeeld speelbord hoort in de wereld thuis.
 
-## Scèneconfiguratie [#scene-setup]
+## Scèneconfiguratie
 
-Voeg aan de wereld een Canvas met een raster van 3×3 knoppen toe. Laat `onClick` op elke knop de methode `OnCellClicked(int)` van de component `TurnBasedGame` aanroepen met een vast geheel getal als argument, van `0` voor het vakje linksboven tot `8` voor het vakje rechtsonder. Het buildproces leidt die aanroep om naar `TriggerScriptEventInt`.
+Maak in de wereld een Canvas met een raster van 3×3 knoppen. Stel bij On Click () van elke knop de aanroep naar `OnCellClicked(int)` op de component `TurnBasedGame` in. Vul bij elke aanroep een vast geheel getal in als argument, van `0` voor het vakje linksboven tot `8` voor het vakje rechtsonder.
 
-Voeg aan elk vakje een onderliggend object met `TextMeshProUGUI` toe en vul de array `cellLabels[]` in van 0 tot en met 8. Voeg een `statusLabel` (TMP) toe voor meldingen over de beurt en de winnaar, en koppel een knop Reset aan `OnResetClicked`. De twee methoden die de knoppen aanroepen, zijn gedeclareerd als `public` en dragen het attribuut `[ExternallyVisible]`.
+Geef elk vakje een onderliggend object met `TextMeshProUGUI`, voeg de component `TurnBasedGame` toe aan een GameObject in de wereld en vul de array `Cell Labels` in de volgorde 0..8. Voeg een `statusLabel` (TMP) toe voor meldingen over de beurt en de winnaar. Koppel een knop Reset aan `OnResetClicked`. Beide aangeroepen methoden zijn `public` en hebben het attribuut `[ExternallyVisible]`.
 
-## Berichtprotocol [#message-protocol]
+## Berichtprotocol
 
 ```text
 MSG_MOVE  = 1   [1 byte tag][4 bytes cellIdx]
@@ -22,9 +22,9 @@ MSG_STATE = 2   [1 byte tag][9 bytes board][1 byte currentTurn][1 byte winner]
 MSG_RESET = 3   [1 byte tag]
 ```
 
-Het script gebruikt voor alle berichten `SendType.Reliable`. Andere spelers sturen hun zetten en resetverzoeken uitsluitend naar de beslissende client (`new short[] { owner.GetNetworkId() }`, waarbij `owner` het resultaat is van `GetAuthority()`), terwijl die client momentopnamen naar alle spelers stuurt (`playerIds: null`). De verzendende client bouwt elk bericht op met een `BufferWriter` en de ontvangende client leest het uit met een `BufferReader`.
+Alle berichten gebruiken `SendType.Reliable`. Andere spelers sturen zetten en resetverzoeken uitsluitend naar de beslissende client (`new short[] { owner.GetNetworkId() }`, waarbij `owner` het resultaat is van `GetAuthority()`). Die client stuurt momentopnamen naar iedereen (`playerIds: null`). Het script bouwt elk bericht op met een `BufferWriter` en leest het uit met een `BufferReader`.
 
-## Verwerking van zetten [#the-authority-loop]
+## Verwerking van zetten
 
 ```mermaid
 sequenceDiagram
@@ -37,35 +37,46 @@ sequenceDiagram
   Note over O: The authority's own click is applied directly, then MSG_STATE goes out
 ```
 
-Bij een klik van een andere speler wijzigt diens lokale bord nooit rechtstreeks. Alleen de beslissende client past de bordstand aan en de andere clients nemen die stand over zodra ze een `MSG_STATE` van die client ontvangen. Zo blijft het spel consistent, ook wanneer de weergave bij een andere speler een frame achterloopt.
+Een klik op een vakje wijzigt de lokale bordstand van een andere speler nooit rechtstreeks. De bordstand verandert uitsluitend op de beslissende client of bij ontvangst van een `MSG_STATE` van die client. Daardoor blijft het spel consistent, ook als de weergave bij een andere speler een frame achterloopt.
 
-## Ontwerpkeuzes [#design-notes]
+## Ontwerpkeuzes
 
-Alleen de beslissende client mag de gedeelde speltoestand wijzigen. De rol valt niet toe te wijzen met `Networking.GetInstanceOwner()`, omdat deze methode in de huidige build van het spel een stub is die geen echte speler teruggeeft. Daarom voert elke client `GetAuthority()` uit, dat uit de resultaten van `Player.GetAllPlayers()` de speler met het laagste netwerk-ID selecteert. Omdat de server dezelfde netwerk-ID's aan alle clients doorgeeft, kiezen ze allemaal dezelfde speler. Het script roept de methoden die het bord wijzigen (`ApplyMove`, `ResetLocal`) uitsluitend aan na een geslaagde controle met `IsAuthority()` of bij de afhandeling van een bericht dat de beslissende client heeft ontvangen. `OnCellClicked` wijzigt `board[]` alleen rechtstreeks als de speler die de speltoestand bepaalt zelf klikt. Houd die mogelijkheid voorbehouden aan die speler.
+Alleen de beslissende client mag de gedeelde toestand wijzigen. `Networking.GetInstanceOwner()` kan die rol niet toewijzen, omdat de methode in de huidige build van het spel een stub is die geen echte speler teruggeeft. Daarom voert elke client `GetAuthority()` uit, dat uit de resultaten van `Player.GetAllPlayers()` de speler met het laagste netwerk-ID selecteert. De netwerk-ID's komen van de server en zijn op alle clients gelijk, zodat elke client dezelfde speler kiest. Alle methoden die de bordstand wijzigen (`ApplyMove`, `ResetLocal`) worden uitsluitend aangeroepen in een vertakking met een geslaagde controle via `IsAuthority()` of bij de afhandeling van een bericht op de beslissende client. `OnCellClicked` wijzigt `board[]` alleen rechtstreeks als de speler die de toestand bepaalt zelf klikt. Houd die mogelijkheid voorbehouden aan deze speler.
 
-Controleer bij elk inkomend bericht wie het heeft verstuurd en weiger een `MSG_STATE` zodra de afzender niet overeenkomt met `GetAuthority()`. Zo kan een andere client de bordstand niet met een vervalst bericht overschrijven. Leid bij `MSG_MOVE` het teken (X of O) uitsluitend af uit de identiteit van de afzender in het Player-object, ongeacht welk teken die client eventueel opgeeft.
+Controleer bij elk inkomend bericht de afzender. Een andere client mag de bordstand niet met een vervalst `MSG_STATE` kunnen overschrijven. Verwerp daarom elk bericht van dit type waarvan de afzender niet overeenkomt met `GetAuthority()`. Leid bij `MSG_MOVE` het teken X of O uitsluitend af uit de identiteit van de afzender als Player, ongeacht wat de client zelf opgeeft.
 
-De beslissende client stuurt één `MSG_STATE` per geldige zet en doet dat dus niet standaard elk frame. Als twee spelers in een normaal tempo klikken, zijn dat een paar berichten per minuut. Via `OnPlayerJoined` stuurt die client de bordstand ook naar alle spelers, zodat spelers die later aansluiten de actuele stand direct ontvangen. Bij vertrek geeft `OnPlayerLeft` de vertrekkende speler mee aan `IsAuthority(player)`, zodat de controle die speler overslaat als die tijdens de afhandeling van de gebeurtenis nog in de spelerslijst staat. Vertrekt de speler die de speltoestand bepaalt, dan neemt de speler met het laagste resterende netwerk-ID het over en stuurt diens client meteen de bordstand naar iedereen. Gebruik voor zetten `SendType.Reliable`, want bij `SendType.Unreliable` kan een zet verloren gaan. Dat kost de speler een beurt en kan tot frustratie leiden.
+Per geldige zet verstuurt de beslissende client één `MSG_STATE`. Bij twee spelers die in een normaal tempo spelen, levert dat slechts een handvol berichten per minuut op in plaats van een bericht per frame. De client verstuurt de bordstand ook vanuit `OnPlayerJoined`, zodat spelers die later aansluiten meteen de actuele stand ontvangen. Bij vertrek geeft `OnPlayerLeft` de vertrekkende speler mee aan `IsAuthority(player)`, zodat die buiten beschouwing blijft (de speler kan tijdens de gebeurtenis nog in de lijst staan). Als de speler die de toestand bepaalt vertrekt, neemt de speler met het laagste resterende netwerk-ID de rol over en stuurt diens client onmiddellijk de bordstand naar iedereen. Gebruik voor zetten `SendType.Reliable` in plaats van `SendType.Unreliable`. Een verloren bericht kost de speler namelijk een beurt en leidt tot frustratie.
 
-Sorteer gelijktijdige zetten nooit op tijdstempel, want de lokale ontvangstvolgorde op de beslissende client is bepalend. Die client toetst een zet die later binnenkomt aan de bordstand op het moment van ontvangst. Omdat `Player.GetAllPlayers()` per client een andere volgorde kan opleveren, is de plaats in die lijst nooit geschikt om de rollen te verdelen. `BindPlayers()` sorteert de spelers op netwerk-ID en wordt opnieuw uitgevoerd bij `OnPlayerJoined` en `OnPlayerLeft`.
+Sorteer gelijktijdige zetten nooit op tijdstempel. De volgorde waarin de beslissende client de zetten verwerkt, is bepalend. Die client toetst een later binnengekomen zet aan de bordstand op het moment van ontvangst. `Player.GetAllPlayers()` levert op elke client een andere spelersvolgorde op. Gebruik de positie in die lijst dus nooit om rollen toe te wijzen. `BindPlayers()` sorteert op netwerk-ID en wordt opnieuw uitgevoerd bij `OnPlayerJoined` en `OnPlayerLeft`.
 
-Met het attribuut `[WasmSerialized]` op de array met de bordstand blijft een in de Inspector ingevulde teststand tijdens het uitvoeren beschikbaar.
+Unity toont privévelden met `[WasmSerialized]` niet in de Inspector, waardoor het bord bij het laden van de wereld steeds leeg is. Declareer het veld als `[SerializeField] private byte[] board = new byte[9];` om in de Inspector een teststand in te vullen.
 
-## Scriptvalidator [#validator]
+## Testprocedure
 
-Plak `TurnBasedGame.cs` voor validatie in de [scriptvalidator](../../validator.mdx) en stel de context in op **World**. In het script zijn de spelgebeurtenissen `OnPlayerJoined` en `OnPlayerLeft` gedefinieerd.
+Het spel vereist twee spelers. Upload daarom de wereld en betreed dezelfde instantie vanaf twee clients (met een andere speler of een tweede account). Build & Test laadt de wereld alleen op de eigen client.
 
-## Uitbreidingen [#extending-it]
+1. De status toont "X's turn". Klik op de client die als X speelt op een vakje. Op beide clients verschijnt een X.
+2. Speel de volgende beurt op de andere client, O. Een klik buiten de eigen beurt of op een bezet vakje heeft geen effect.
+3. Maak een rij van drie gelijke tekens om de melding over de winnaar te zien en druk vervolgens op Reset.
+4. Laat tijdens een partij een andere client aansluiten. Zodra de wereld daar geladen is, toont het bord de actuele stand.
+
+## Scriptvalidator
+
+Plak `TurnBasedGame.cs` in de [scriptvalidator](../../validator.mdx) met de context **World**. Het script definieert de spelgebeurtenissen `OnPlayerJoined` en `OnPlayerLeft`.
+
+## Uitbreidingen
 
 | Uitbreiding | Idee |
 | --- | --- |
-| Meer dan twee spelers | Houd in de lobby een wachtrij met `Queue<Player>` bij en geef de eerstvolgende toeschouwer de rol X of O zodra een plek vrijkomt. |
-| Nieuwe partij | Toon na een overwinning de knop Opnieuw spelen, waarmee de client `MSG_RESET` verstuurt. |
-| Toeschouwersweergave | Toeschouwers kunnen het bord bekijken zonder het te wijzigen, doordat `MyMarker` voor hen 0 teruggeeft en hun klikken geen effect hebben. |
-| Uitval van een speler | Laat als X tijdens de partij wegvalt de eerstvolgende speler uit de wachtrij invallen en stuur de bijgewerkte bordstand naar iedereen. |
-| Tijdslimiet per beurt | Laat de beslissende client een tijdslimiet van 30 seconden per beurt bewaken. Doet de speler die aan de beurt is niet op tijd een zet, dan verliest die de partij. |
+| Meer dan twee spelers | Houd in de lobby een wachtrij bij met `Queue<Player>` en laat toeschouwers invallen als X of O zodra er plaatsen vrijkomen. |
+| Nieuwe partij | Toon na een overwinning een knop om opnieuw te spelen waarmee de client `MSG_RESET` verstuurt. |
+| Toeschouwersweergave | Toeschouwers kunnen het bord alleen bekijken. Voor hen geeft `MyMarker` de waarde 0 terug en hebben klikken geen effect. |
+| Uitval van een speler | Laat de volgende speler uit de wachtrij invallen als X tijdens de partij vertrekt en stuur de bordstand naar iedereen. |
+| Tijdslimiet per beurt | Laat de beslissende client een tijdslimiet van 30 seconden per beurt hanteren. Wie niet op tijd een zet doet, verliest de partij. |
 
-## Volledige broncode [#full-source]
+## Volledige broncode
+
+Het bestand is ook beschikbaar als download via [/assets/examples/world/TurnBasedGame.cs](/assets/examples/world/TurnBasedGame.cs).
 
 ```csharp
 using System;
@@ -312,6 +323,6 @@ public partial class TurnBasedGame : WasmBehaviour
 }
 ```
 
-## Verwante onderwerpen [#related]
+## Verwante onderwerpen
 
-De pagina [Netwerkcommunicatie](../../networking.md) beschrijft het patroon waarbij de speler met het laagste netwerk-ID de speltoestand bepaalt. Bij de [netwerkgebeurtenissen](../../events.md#networking-events) staan `OnPlayerJoined` en `OnPlayerLeft`. [Voorbeeld 06 (Gesynchroniseerde teller)](../06-networked-counter.md) biedt een eenvoudiger netwerkvoorbeeld waarin de clients één waarde synchroniseren.
+[Netwerkcommunicatie](../../networking.md) beschrijft hoe de speler met het laagste netwerk-ID de toestand bepaalt. Bij de [spelersgebeurtenissen](../../events.md#player-events) staan `OnPlayerJoined` en `OnPlayerLeft`. [Voorbeeld 06: Gesynchroniseerde teller](../06-networked-counter.md) is een eenvoudiger voorbeeld waarin de clients één waarde synchroniseren.

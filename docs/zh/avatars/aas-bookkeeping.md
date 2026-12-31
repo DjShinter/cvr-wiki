@@ -1,81 +1,70 @@
 ---
 title: "AAS 参数同步与保存"
-description: "Advanced Avatar Settings 的 Animator 参数同步条件、3200 位同步预算和同步布局，以及 AAS 菜单的参数命名与预设保存规则。"
+description: "Advanced Avatar Settings 的 Animator 参数同步条件、3200 位预算的占用方式、发送频率、菜单参数命名规则、预设保存规则及同步失败的日志。"
 tags: [avatars, animator, aas, sync]
 source: "ABI_RC.Core.Util.AnimatorManager.AvatarAnimatorManager (Assembly-CSharp.dll)"
-sourceHash: "5ce2fa1c31f5"
+sourceHash: "a160c41863ae"
 ---
 
-在 avatar 上启用 Advanced Avatar Settings（AAS）后，游戏便可将自定义 Animator 参数同步到其他玩家的客户端。同步参数共用 3200 位预算，每个浮点或整数参数占 32 位，每组最多 8 个布尔值占 8 位，预算容纳不下的参数只在本地生效。颜色和摇杆菜单项按带后缀的名称查找参数（`-r`、`-g`、`-b` 或 `-x`、`-y`、`-z`），只有关联到菜单项的参数才有资格保存到预设。
+Advanced Avatar Settings（AAS）负责将自定义 Animator 参数同步到其他玩家的客户端。只有勾选 [CVR Avatar](/cck/components/cvr-avatar) 的 Advanced Settings 复选框（Advanced Settings 折叠栏标题处的复选框）才会同步自定义参数。这些参数共用 3200 位预算，每个同步的 Float 或 Int 参数占 32 位，每组最多 8 个 Bool 参数占 8 位，超出预算的参数只在本地生效。颜色和摇杆菜单项需要带后缀的参数名（`-r`、`-g`、`-b` 和 `-x`、`-y`、`-z`），且只有关联到菜单项的参数才会保存到预设中。
 
 ## 参数同步条件 [#which-parameters-sync]
 
-加载 avatar 时，游戏会为每个 Animator 参数调用一次 `AvatarAnimatorManager.CreateParameterDefinition`。要将参数纳入同步布局，须在 avatar 的 `CVRAvatar` 上启用 Advanced Avatar Settings（`avatarUsesAdvancedSettings`）。参数名必须有效且不能以 `#` 开头，参数不能是 `Trigger` 或[核心参数](/avatars/animator-parameters/)，也不能由动画曲线控制，剩余预算还须足以容纳该参数。
+加载 avatar 时，游戏按控制器中的顺序遍历一遍 avatar 的 `Animator` 参数。参数必须同时满足以下条件才会纳入同步范围：CVR Avatar 的 Advanced Settings 复选框已勾选，参数名不以 `#` 开头，类型不是 Trigger，既不是[核心参数](/avatars/animator-parameters/)，也不受动画曲线控制，且剩余预算足以容纳该参数。
 
-是否列在 AAS 菜单中与同步无关。只要控制器上还留有符合条件的参数，即使已不再使用，也会计入预算。如果 avatar 未启用 Advanced Avatar Settings，所有自定义参数都只在本地生效。
+参数是否出现在 Advanced Settings 菜单中与同步无关。控制器上所有符合条件的参数都会占用预算，包括已不再使用的残留参数。如果未勾选 avatar 的 Advanced Settings 复选框，所有自定义参数都不会同步。
 
 ## 位预算 [#bit-budget]
 
-同步预算上限和各类型的位数由 `AvatarDefinitions` 定义。
-
-```csharp
-public const int AAS_MAX_SYNCED_BITS = 3200;
-public const int AAS_FLOAT_BIT_USAGE = 32;
-public const int AAS_INT_BIT_USAGE = 32;
-public const int AAS_BOOL_BYTE_BIT_USAGE = 8;
-```
-
 | 参数类型 | 占用位数 |
 | --- | --- |
-| `Float` | 32 位 |
-| `Int` | 32 位 |
-| `Bool` | 每组第一个布尔值占 8 位，随后 7 个各占 `0` 位 |
-| `Trigger` | 0 位（仅在本地生效） |
+| Float | 32 位 |
+| Int | 32 位（整个整数取值范围均可同步） |
+| Bool | 每组 8 个 Bool 中的第一个占 8 位，后 7 个各占 `0` 位 |
+| Trigger | 0 位（始终只在本地生效） |
 
-游戏按参数在 Animator 控制器中的顺序逐个检查。加入某个参数会超出 3200 位时，游戏会跳过该参数，使其只在本地生效，后续占用较少的参数仍可纳入同步布局，例如能放入已分配字节的布尔值。游戏跳过参数时不会发出提示，配置时应留出余量。
+游戏按照控制器中的顺序逐一检查参数。如果加入某个参数会使总占用量超过 3200 位，游戏就会跳过该参数，使其只在本地生效，但后面占用位数较少的参数仍可能纳入同步范围，例如能放入已分配的 Bool 分组的参数。游戏跳过参数时不会发出提示，配置时应留出余量。
 
-## 同步布局 [#sync-layout]
+CCK 在 CVR Avatar 的 Advanced Settings 折叠栏中以 `(current, generated) of 3200 Synced Bits used` 显示占用量。第一个数值是当前 Animation Overrides 控制器的占用量，第二个是 CCK 根据菜单项生成的控制器将占用的位数。CCK 也会统计受动画曲线控制的参数，而游戏会排除这些参数，因此 CCK 显示的数值可能略高于游戏实际使用的位数。
 
-初始化后，游戏按浮点数、整数、布尔值的顺序排列同步参数，为每个参数分配同步索引，并将默认值打包为同步载荷。游戏还会根据参数名和类型计算布局哈希，供接收端确认两端从同一个 avatar 生成的布局是否一致。
+## 参数值的远端同步 [#how-values-reach-other-players]
 
-佩戴者的客户端每次写入同步参数时，都会更新同步载荷并标记发生变化的条目。游戏可以发送附带布局哈希的完整载荷，也可以发送仅按索引列出变更条目的增量。接收端只有在布局哈希和载荷大小均与本地一致时才接受完整载荷，收到增量时则逐条应用。远端 avatar 副本上的改动不会回传给佩戴者。
+只有其他玩家加载的 avatar 副本与佩戴者使用的 avatar 具有完全相同的同步参数，且名称、类型和排列顺序均一致，接收端才会应用收到的值。双方加载同一个上传版本时就符合这一条件。若副本不同（通常是某个客户端仍在使用旧版本），接收端会忽略收到的值、保留默认值，并记录[同步失败](#when-sync-fails)一节中的第二条日志。
 
-远端 avatar 需要等待佩戴者发来首份位姿和设置时，接收端会让 avatar 保持非活动状态，暂不初始化。等待期间收到的完整载荷会暂存至初始化阶段，在游戏发出远端 avatar 加载完成通知前检查，只有布局哈希和载荷大小均匹配时才应用。由于激活发生在初始化之前，组件和脚本的 `Awake` 与 `OnEnable` 仍会先于这些值的应用执行。即使接收端拒绝载荷，游戏也会发出加载完成通知。2026.4.0 之前，接收端会在等待期间先激活 avatar，再将其隐藏。
+佩戴者的客户端大约每四个服务器更新周期发送一次发生变化的同步参数值（默认更新频率为 40 Hz 时，每秒发送十次，服务器可调整该频率）。因此，在两次发送之间发生变化又恢复原值的参数可能不会同步到任何其他客户端。刚开始接收该玩家的数据或遗漏了一次更新的客户端，需要先收到一组完整的参数值，在此之前会忽略变更值。
 
-## AAS 菜单项与参数名 [#aas-menu-entries-and-parameter-names]
+如果其他玩家的客户端先于佩戴者的客户端完成该 avatar 的加载，接收端会继续隐藏副本，直到佩戴者的客户端完成加载，或收到佩戴者的第一份位姿及参数值。应用同步值前，avatar 上的组件和脚本仍会执行 `Awake` 和 `OnEnable`，因此此时读取到的是控制器的默认值。2026.4.0 之前，接收端会在等待期间先激活 avatar，再将其隐藏。
 
-初始化时，游戏会读取各个 `CVRAdvancedSettingsEntry`，按 `machineName` 确定并记录对应菜单项驱动的 Animator 参数名。
+等待期间，其他玩家看到的是佩戴者的 [Lookalike](/avatars/lookalikes) 或备用形象，其名牌下方显示 Waiting for wearer。等待中的副本也不会再阻碍接收端加载其他 avatar。如果佩戴者的客户端报告 avatar 加载失败（例如其中的脚本未能完成初始化，或佩戴者自己的内容过滤器屏蔽了该 avatar），其他客户端会停止加载副本，将其显示为加载失败的状态，即红色全息备用形象，名牌下方显示 Failed to load。如果佩戴者的客户端随后报告加载成功，其他客户端会重新加载该 avatar。下载 avatar 时，只要下载进度持续增加，佩戴者的客户端就会至少每 20 秒报告一次进度，因此下载较慢也不会再被其他玩家视为加载失败。
+
+## Advanced Settings 菜单项与参数名 [#advanced-settings-entries-and-parameter-names]
+
+游戏读取 Advanced Settings 中的每个菜单项，根据其参数名记录该菜单项驱动的 Animator 参数名。
 
 | 菜单项类型 | Animator 参数 |
 | --- | --- |
-| `MaterialColor` | `<machineName>-r`、`<machineName>-g`、`<machineName>-b` |
-| `Joystick3D`、`InputVector3` | `<machineName>-x`、`<machineName>-y`、`<machineName>-z` |
-| `Joystick2D`、`InputVector2` | `<machineName>-x`、`<machineName>-y` |
-| 其余类型（`Slider`、`Dropdown`、`Toggle` 等） | `<machineName>` |
+| Color | `<name>-r`、`<name>-g`、`<name>-b` |
+| Joystick 3D、Input Vector 3 | `<name>-x`、`<name>-y`、`<name>-z` |
+| Joystick 2D、Input Vector 2 | `<name>-x`、`<name>-y` |
+| 其余类型（Toggle、Dropdown、Slider、Input Single） | `<name>` |
 
-例如，名为 `HairColor` 的颜色选择器需要 Animator 控制器声明 `HairColor-r`、`HairColor-g` 和 `HairColor-b` 三个浮点参数。如果只声明 `HairColor`，颜色选择器就不会向该参数写入任何值。
-
-游戏会将菜单项引用的参数标记为 `IsAAS`，这是参数能够保存到预设的必要条件。
+例如，名为 `HairColor` 的颜色选择器需要在控制器上声明 `HairColor-r`、`HairColor-g` 和 `HairColor-b` 三个 Float 参数。如果只声明名为 `HairColor` 的参数，颜色选择器就不会向它写入任何值。只有菜单项所引用的参数才有资格保存到预设中。
 
 ## 预设 [#profiles]
 
-`GetAdditionalSettingsCurrent()` 会收集所有通过 `CanSaveToProfile` 检查的参数。
+预设会保存玩家执行保存操作时，所有关联到菜单项且不属于核心参数、不受动画曲线控制的参数的当前值。仅通过触发器、驱动器、参数流或 OSC 控制的参数，只要符合预算限制仍可同步，但永远不会保存到预设。
 
-```csharp
-public bool CanSaveToProfile => isValid && !isCore && !IsReadOnly && IsAAS;
-```
+加载 avatar 时，游戏先应用菜单项的默认值，再加载玩家上次为该 avatar 选择的预设（如果存在）。通过菜单或 OSC `/avatar/profile/change` 加载预设时，游戏使用与菜单相同的写入方式逐一应用保存的值，因此同步行为也与修改菜单项时相同。游戏只在本地玩家的 avatar 上以这种方式应用默认值和预设，其他玩家的副本通过同步接收参数值。
 
-只有关联了 AAS 菜单项的有效参数才有资格保存，核心参数和由动画曲线控制的参数除外。仅由脚本、驱动器或 OSC 控制的参数只要能纳入同步预算，仍可同步，但不会存入预设。
+每个 avatar 的预设保存在一个名为 `<avatar id>.advavtr` 的文件中，位于游戏数据目录（存放 `Player.log` 的文件夹，参见[游戏日志](/logs/)）下的 `AvatarsAdvancedSettingsProfiles` 文件夹内。删除该文件即可清除 avatar 的所有预设并恢复默认值。预设只记住参数名称，因此重命名参数后，旧预设就无法再为该参数设置值。
 
-加载预设时，`ApplyAdvancedSettingsFileProfile(values)` 会逐项调用 `SetParameter` 写入保存的值，并通过 `SendAdvancedAvatarUpdate(name, value, markChange: false)` 通知菜单。`ApplyDefaultAASProfile()` 则以同样的方式应用 avatar 的默认值，游戏只在初始化本地玩家自己的 avatar 时调用此方法。
+## 同步失败 [#when-sync-fails]
 
-## avatar 同步信息 [#inspecting-an-avatar]
+游戏日志中的下列条目表示同步出现了问题。
 
-`AvatarAnimatorManager` 提供两个只读属性，供工具或模组查询。
-
-| 属性 | 含义 |
+| 日志内容 | 含义 |
 | --- | --- |
-| `SyncedParameterCount` | 已纳入同步布局的参数数量。 |
-| `AasLayoutHash` | 布局哈希，两个客户端加载同一个 avatar 时应得到相同的值。 |
+| `Could not lay out the synced parameters of <avatar>, none of them will sync: <reason>` | 佩戴者的客户端无法建立同步布局。该 avatar 的自定义参数全都不会同步。 |
+| `Ignoring <player>'s avatar settings, their copy of the avatar has different parameters from ours` | 接收端的 avatar 副本具有不同的同步参数，通常是因为两个客户端加载了不同版本的 avatar。该副本会保留默认值。 |
 
-早期游戏版本曾公开按类型统计的计数器（如 `AASBitUsage`、`AASSyncedFloatCount`），以及单个全局变更标记，现均已移除。
+测试同步时，在一个客户端修改菜单项，并在同一个实例中的另一个客户端观察该 avatar。如果参数只在佩戴者的客户端发生变化，而另一个客户端没有变化，说明该参数只在本地生效。检查 `#` 前缀、参数类型、位预算及 CVR Avatar 上的 Advanced Settings 复选框。测试时应使用已上传的 avatar，因为使用 Build & Test avatar 时，其他玩家看到的状态是 Incompatible（显示备用形象），而且游戏不会发送任何参数值（参见[本地构建测试](/cck/testing-and-performance#testing-local-builds)）。

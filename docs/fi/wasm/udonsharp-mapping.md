@@ -1,31 +1,31 @@
 ---
-title: UdonSharpin vastineet CVR:n WASM-skriptauksessa
-description: "VRChat-skriptien sovitusopas, joka kokoaa UdonSharpin kantaluokkien, tapahtumien, verkkoliikenteen, omistajuuden ja syötteiden vastineet CVR:n WASM-skriptauksessa."
+title: UdonSharpin ja CVR WASM:n vastaavuudet
+description: "Sovitusohje VRChatin sisällöntuottajille: UdonSharpin kantaluokkien, tapahtumien, verkkoliikenteen, omistajuuden ja syötteiden vastineet CVR:n WASM-skriptauksessa."
 tags: [wasm, udonsharp, porting, mapping]
-sourceHash: "73453739e0e9"
+sourceHash: "14198d6f7af2"
 ---
 
-VRChatissa karttuneesta UdonSharp-osaamisesta on pitkälti hyötyä myös ChilloutVR:ssä. UdonSharp kääntää rajatun osan C#-kielestä VRChatin Udon-tavukoodiksi, kun taas CVR:n WASM-skriptauksessa NativeAOT kääntää laajemman osan C#-kielestä WebAssembly-koodiksi, jonka Wasmtime suorittaa. Kummassakin skripti periytyy käyttäytymiskomponentin kantaluokasta, ja käytettävissä ovat `Player`-tyyppinen rajapinta, pelaaja-, prop- ja maailmatapahtumat sekä verkkoviestit.
+Suurin osa VRChatin UdonSharpista tutuista käytännöistä soveltuu myös CVR:ään. UdonSharp kääntää rajatun C#-kielen osajoukon VRChatin Udon-tavukoodiksi. CVR:n WASM-skripteissä C# on käytettävissä lähes kokonaan, ja skriptit käännetään WebAssemblyksi. Peli suorittaa niitä hiekkalaatikossa, jossa kullekin kutsulle on aikaraja. Molemmissa skriptiluokat periytyvät käyttäytymiskomponentin kantaluokasta, ja käytössä on `Player`-tyyppinen rajapinta, pelaajiin, propeihin ja maailmoihin liittyviä tapahtumia sekä verkkoviestien välitys.
 
-Merkittävimmät erot koskevat tilan synkronointia ja kielen ominaisuuksia. Udon huolehtii kenttien synkronoinnista, kun taas WASM-skriptin on välitettävä kaikki jaettu tila verkkoviesteillä. WASM tukee geneerisiä tyyppejä ja metodeja, LINQiä, periytymistä, try/catch-poikkeuskäsittelyä ja binääriserialisointia, jotka Udonista puuttuvat. Sivun taulukot auttavat sovittamaan skriptin osa kerrallaan.
+Merkittäviä eroja on kaksi. Udon synkronoi kentät automaattisesti, kun taas WASM:ssa jaetun tilan synkronointi edellyttää erikseen lähetettäviä viestejä. WASM tukee geneerisiä tyyppejä ja metodeja, LINQiä, periytymistä, try/catch-poikkeuskäsittelyä ja binääristä serialisointia, jotka eivät ole käytettävissä Udonissa. Seuraavat vastaavuustaulukot auttavat sovittamaan skriptit osa kerrallaan.
 
-Vertailun pohjana ovat UdonSharp (https://github.com/vrchat-community/UdonSharp) sekä CVR:n osalta CCK Wasm -paketin mukana toimitettavat `CVR`- ja `WasmScripting`-tynkäluokat (`Assembly-CSharp.dll`).
+Vertailu perustuu UdonSharpiin (https://github.com/vrchat-community/UdonSharp) ja CVR:n osalta CCK:n WASM-moduulin mukana toimitettaviin `CVR`- ja `WasmScripting`-luokkiin, joita vasten skriptit käännetään.
 
-## Arkkitehtuurin yleiskuva [#high-level-architecture]
+## Arkkitehtuurin yleiskuva
 
 | | UdonSharp | CVR WASM |
 | --- | --- | --- |
-| Kantaluokka | `UdonSharpBehaviour : MonoBehaviour` | `WasmBehaviour : MonoBehaviour` (edellyttää määrettä `partial`) |
-| Ajoympäristö | Udonin oma pinopohjainen virtuaalikone | Wasmtime 34, jossa suoritus voidaan katkaista epookkikeskeytyksellä |
-| Tuetut kielen ominaisuudet | C#:n osajoukko. Geneeriset tyypit ja metodit, LINQ ja try/catch puuttuvat. Delegaatteja ei yleensä voi käyttää. | Täysi C# NativeAOT:n kautta (geneeriset tyypit ja metodit, LINQ, try/catch, asynkroninen suoritus yhdessä säikeessä) |
-| Käännöstulos | Udon-kokoonpano, joka tallennetaan `UdonSharpProgramAsset`-resurssiin (`.asset`) | `Assets/WasmModule.wasm` |
-| Skriptien määrä objektia kohti | Yksi `UdonSharpBehaviour` komponenttia kohti | Yksi virtuaalikone sisältöjuurta kohti (avatar, esine tai maailma). Useat käyttäytymiskomponentit jakavat saman virtuaalikoneen. |
-| Reflektio | Jäljitellään kääntäjän luomilla tyngillä | Oletusarvoisesti pois käytöstä (`<IlcDisableReflection>true</IlcDisableReflection>`). Voit ottaa käyttöön projektikohtaisesti. |
-| Säikeet | Yksi säie | Yksi säie (WASM-säikeet ovat pois käytöstä) |
+| Kantaluokka | `UdonSharpBehaviour : MonoBehaviour` | `WasmBehaviour : MonoBehaviour` (vaatii määreen `partial`) |
+| Ajoympäristö | Udon-virtuaalikone (omaa toteutusta, pinopohjainen) | WebAssembly hiekkalaatikossa, jossa kullekin kutsulle on aikaraja (katso [Rajoitukset](limits.md#compute-budget)) |
+| Kielen osajoukko | C#:n osajoukko, josta puuttuvat geneeriset tyypit ja metodit, suurin osa delegaattituesta, LINQ ja try/catch | Lähes koko C#, käännetään etukäteen (geneeriset tyypit ja metodit, LINQ, try/catch, asynkroninen suoritus yhdessä säikeessä) |
+| Käännöksen tulos | Udonin assembly-koodi, joka tallennetaan resurssiin `UdonSharpProgramAsset` (`.asset`) | `Assets/WasmModule.wasm` |
+| Skriptien määrä objektia kohti | Yksi `UdonSharpBehaviour` komponenttia kohti | Yksi skriptimoduuli sisältöä (maailmaa, propia tai avataria) kohti. Kaikki sisällön käyttäytymiskomponentit jakavat moduulin, aikabudjetin ja verkkokanavan. |
+| Reflektio | Emuloidaan kääntäjän luomalla apukoodilla | Oletuksena poissa käytöstä. Ota käyttöön `enableReflection` komponentissa `CCKWasmProjectDescriptor`, jolloin moduulin koko kasvaa. |
+| Säikeet | Yksi säie | Yksi säie, ei työsäikeitä |
 
-CVR:n toteutusta käsitellään tarkemmin sivuilla [Arkkitehtuuri](architecture.md), [Ajonaikainen elinkaari](runtime-lifecycle.md) ja [WASM-skriptin kirjoittaminen](authoring.md).
+CVR:n toteutusta esitellään tarkemmin sivuilla [Arkkitehtuuri](architecture.md), [Ajonaikainen elinkaari](runtime-lifecycle.md) ja [Skriptien kirjoittaminen](authoring.md).
 
-## Skriptien kantaluokat [#base-class-mapping]
+## Kantaluokkien vastaavuus
 
 ```csharp
 // UdonSharp (VRChat)
@@ -53,51 +53,51 @@ public partial class Foo : WasmBehaviour
 }
 ```
 
-Lisää `partial`-määre jokaiseen `WasmBehaviour`-aliluokkaan, sillä lähdekoodigeneraattori tuottaa samalle luokalle toisen osan, joka huolehtii serialisoinnista. Katso [WASM-skriptin kirjoittaminen](authoring.md#create-a-behaviour).
+Muista lisätä määre `partial` jokaiseen `WasmBehaviour`-aliluokkaan. CCK tuottaa luokan toisen osan, joka palauttaa Inspectorissa asetetut arvot ja välittää tapahtumakutsut (katso [Skriptien kirjoittaminen](authoring.md#create-a-behaviour)).
 
-## Käsitteiden vastineet [#concepts]
+## Käsitteet
 
 | Käsite | UdonSharp | CVR WASM |
 | --- | --- | --- |
 | Paikallinen pelaaja | `Networking.LocalPlayer` → `VRCPlayerApi` | `CVR.LocalPlayer.PlayerObject` → `CVR.Player` |
 | Muut pelaajat | `VRCPlayerApi.GetPlayers(array)` | `CVR.Player.GetAllPlayers()` / `GetRemotePlayers()` |
 | Pelaajan näyttönimi | `player.displayName` | `player.GetUsername()` |
-| Pysyvä käyttäjätunniste | `player.userId` (poistuva ominaisuus julkisessa käytössä, arvo voi vaihtua istuntojen välillä) | `player.GetUserId()` edellyttää maailman käyttöoikeutta `AccessUserIdentity` |
+| Pysyvä käyttäjätunniste | `player.userId` (vanhentunut julkisessa versiossa, ei säily samana istunnosta toiseen) | `player.GetUserId()`, edellyttää maailman käyttöoikeutta `AccessUserIdentity` |
 | Verkkotunniste | `player.playerId` (int) | `player.GetNetworkId()` (short) |
-| Maailma / skene | `VRC.SDKBase.Utilities.IsValid(...)` | Maailman skriptille skene kuuluu aina käyttöalueeseen "Self". Maailman tietojen lukumetodit löytyvät luokasta `CVR.World`. |
-| Onko omistaja? | `Networking.IsOwner(gameObject)` tai `Networking.GetOwner(gameObject) == Networking.LocalPlayer` | GameObject-kohtaista omistajuutta ei ole. Maailmassa jokainen peliasiakas valitsee ohjaavaksi pelaajaksi sen, jolla on pienin verkkotunniste (katso [Ohjausvastuun jakaminen](networking.md#authority-patterns)). `Networking.GetInstanceOwner()` ei palauta oikeaa pelaajaa nykyisessä pelin koontiversiossa. Tarkista esineessä `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self` (esineen maailmaan tuonut pelaaja). |
-| Omistajuuden siirto | `Networking.SetOwner(player, gameObject)` | Suoraa vastinetta ei ole. Kun ohjausvastuu on pienimmän verkkotunnisteen pelaajalla, vastuu siirtyy itsestään tapahtumassa `OnPlayerLeft`, kun ohjaava pelaaja poistuu. |
-| Loki | `Debug.Log(...)` | `Debug.Log(...)` (sidonta on tehty käsin luokassa `WasmScripting.Bindings.Manual.DebugLinks`) |
+| Tuhotut objektit | `VRC.SDKBase.Utilities.IsValid(...)` | `obj == null` tai `obj.IsDestroyed()`. Maailmaskripti voi muuttaa mitä tahansa oman maailmansa skenessä. |
+| Omistajuuden tarkistus | `Networking.IsOwner(gameObject)` tai `Networking.GetOwner(gameObject) == Networking.LocalPlayer` | GameObject-kohtaista omistajuutta ei ole. Maailmassa jokainen peliasiakas valitsee tilasta vastaavaksi saman pelaajan, jolla on pienin verkkotunniste (katso [Vastuunjakomallit](networking.md#authority-patterns)). `Networking.GetInstanceOwner()` ei palauta nykyisessä pelibuildissa todellista pelaajaa. Propeissa `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self` (propin maailmaan tuonut pelaaja) |
+| Omistajuuden siirto | `Networking.SetOwner(player, gameObject)` | Ei suoraa vastinetta. Kun vastuu perustuu pienimpään verkkotunnisteeseen, se siirtyy itsestään tapahtumassa `OnPlayerLeft` tilasta vastaavan pelaajan poistuessa. |
+| Loki | `Debug.Log(...)` | `Debug.Log(...)`, kirjoittaa pelin lokitiedostoon `Player.log` (katso [Käännösvirheet ja virheenkorjaus](errors-and-debugging.md#where-the-log-is)) |
 
-Pelaajarajapinta on kuvattu kokonaisuudessaan [CVR:n isäntäfunktioiden Player-osiossa](api/cvr-bindings.md#player). Omistajuutta ja käyttöalueita koskevat säännöt on koottu sivulle [Käyttöoikeudet](permissions.md).
+Pelaajarajapinta kuvataan kokonaisuudessaan [CVR-rajapinnan Player-osiossa](api/cvr-bindings.md#player). Omistajuuden ja käyttöalueen säännöt on kuvattu sivulla [Käyttöoikeudet](permissions.md).
 
-## Tapahtumametodit [#event-callbacks]
+## Tapahtumien takaisinkutsut
 
-| UdonSharpin tapahtuma | Vastine CVR WASM:ssa | Huomioita |
+| UdonSharpin tapahtuma | Vastine CVR WASM:ssa | Huomautukset |
 | --- | --- | --- |
-| `Start`, `Update`, `LateUpdate`, `FixedUpdate` | Samat nimet | WASM tarjoaa myös tapahtumat `PostUpdate`, `PostLateUpdate` ja `PostFixedUpdate`, jotka ajetaan Unityn ja CVR:n järjestelmien jälkeen (katso [Suoritusjärjestys](events.md#execution-order)). |
+| `Start`, `Update`, `LateUpdate`, `FixedUpdate` | Samat nimet | WASM:ssa on lisäksi tapahtumat `PostUpdate`, `PostLateUpdate`, `PostFixedUpdate`, jotka suoritetaan Unityn ja CVR:n järjestelmien jälkeen (katso [Suoritusjärjestys](events.md#execution-order)) |
 | `OnEnable`, `OnDisable`, `OnDestroy` | Samat nimet | |
-| `OnPlayerJoined(VRCPlayerApi)` | `OnPlayerJoined(CVR.Player)` | Parametrin tyyppi on eri. |
+| `OnPlayerJoined(VRCPlayerApi)` | `OnPlayerJoined(CVR.Player)` | Parametrin tyyppi on eri |
 | `OnPlayerLeft(VRCPlayerApi)` | `OnPlayerLeft(CVR.Player)` | |
-| `OnPlayerRespawn(VRCPlayerApi)` | `OnPlayerRespawned(CVR.Player)` | Huomaa pääte `-ed`. |
-| `OnPlayerTriggerEnter(VRCPlayerApi)` | `OnPlayerTriggerEnter(CVR.Player)` | CVR välittää vain yhden argumentin, josta ei käy ilmi, mikä laukaisin aktivoitui. Jos haluat käsitellä tapahtuman laukaisinkohtaisesti, käytä Unityn metodia `OnTriggerEnter(Collider)` (katso [Pelaajatapahtumat](events.md#player-events)). |
-| `OnTriggerEnter(Collider)` | Sama | Unityn fysiikkatapahtuma toimii samalla tavalla. |
+| `OnPlayerRespawn(VRCPlayerApi)` | `OnPlayerRespawned(CVR.Player)` | Huomaa pääte `-ed` |
+| `OnPlayerTriggerEnter(VRCPlayerApi)` | `OnPlayerTriggerEnter(CVR.Player)` | CVR:n tapahtumalla on vain yksi argumentti, joten se ei kerro, mille törmäyttimelle pelaaja saapui. Unityn `OnTriggerEnter(Collider)` ei koskaan laukea pelaajan törmäyttimistä. Sijoita kukin laukaisualue omaan GameObjectiinsa, jolla on oma skripti (katso [Pelaajatapahtumat](events.md#player-events)). |
+| `OnTriggerEnter(Collider)` | Sama | Unityn fysiikkatapahtuma toimii samalla tavalla |
 | `OnCollisionEnter(Collision)` | Sama | |
-| `OnPickup`, `OnDrop` (VRCPickup) | Ei suoraa vastinetta | CVR:ssä vuorovaikutus kytketään komponenttien `CVRPointer` / `CVRInteractable` ja pysyvien UnityEvent-kutsujen avulla. |
-| `OnPreSerialization`, `OnDeserialization` | Ei vastinetta | Udon synkronoi tilan automaattisesti. CVR:ssä lähetät ja vastaanotat viestit itse kutsulla `Networking.SendMessage` ja tapahtumalla `OnReceiveMessage`. |
-| `OnOwnershipTransferred(VRCPlayerApi)` | `OnPlayerLeft(CVR.Player)` | `OnInstanceOwnerChange(CVR.Player)` on olemassa, mutta `Networking.GetInstanceOwner()` ei palauta oikeaa pelaajaa nykyisessä pelin koontiversiossa. Anna ohjausvastuu pienimmän verkkotunnisteen pelaajalle ja siirrä vastuu tapahtumassa `OnPlayerLeft`. |
-| `OnInputJump(bool, UdonInputEventArgs)` | `CVRInput`: lue `CVRInput.GetButtonDown(CVRButton.Jump)` metodissa `Update` tai tilaa `OnInputReady`-tapahtuma. |
-| `OnAvatarEyeHeightChanged` | Ei suoraa vastinetta | Lue `LocalPlayer.PlayerObject.GetCurrentHeight()` ja vertaa arvoa itse aiempaan arvoon. |
-| `OnStationEntered(VRCPlayerApi)` | Ei suoraa vastinetta | Käytä CVR:n tuoli- ja istuinkomponentteja. Sisäänrakennettua asemarajapintaa ei ole. |
-| `VRCPlayerApi.IsUserInVR()` | Ei suoraa sidontaa. Voit käyttää `LocalPlayer.GetPlaySpaceOffset()`-kutsua suuntaa antavaan tunnistukseen, koska `PlayerSetup.GetPlayerPlaySpaceOffset` palauttaa arvon `Vector3.zero`, kun `isUsingVr == false`. Arvo on siis työpöytätilassa aina nolla, ja VR-käyttäjällä se poikkeaa nollasta, kun käyttäjä liikkuu pelialueellaan. Jos VR-käyttäjä on liikkumatta tarkalleen seuranta-alueen keskipisteessä, arvo on myös nolla. |
+| `OnPickup`, `OnDrop` (VRCPickup) | Ei suoraa vastinetta | CVR:n vuorovaikutus kytketään `CVRPointer`- ja `CVRInteractable`-komponenttien sekä pysyvien UnityEvent-kutsujen avulla |
+| `OnPreSerialization`, `OnDeserialization` | Ei vastinetta | Udon synkronoi automaattisesti. CVR käyttää erikseen lähetettäviä ja vastaanotettavia viestejä (`Networking.SendMessage` / `OnReceiveMessage`). |
+| `OnOwnershipTransferred(VRCPlayerApi)` | `OnPlayerLeft(CVR.Player)` | `OnInstanceOwnerChange(CVR.Player)` on olemassa, mutta `Networking.GetInstanceOwner()` ei palauta nykyisessä pelibuildissa todellista pelaajaa. Perusta vastuunjako pienimpään verkkotunnisteeseen ja siirrä vastuu tapahtumassa `OnPlayerLeft`. |
+| `OnInputJump(bool, UdonInputEventArgs)` | `CVRInput`: lue `CVRInput.GetButtonDown(CVRButton.Jump)` metodissa `Update` tai tilaa tapahtuma `OnInputReady` |
+| `OnAvatarEyeHeightChanged` | Ei suoraa vastinetta | Lue `LocalPlayer.PlayerObject.GetCurrentHeight()` ja laske muutos edelliseen arvoon verrattuna |
+| `OnStationEntered(VRCPlayerApi)` | Ei suoraa vastinetta | CVR:ssä käytetään tuoli- ja istuinkomponentteja, eikä siinä ole sisäänrakennettua asemarajapintaa |
+| `VRCPlayerApi.IsUserInVR()` | Ei suoraa vastinetta. Metodilla `LocalPlayer.GetPlaySpaceOffset()` voi arvioida, käyttääkö pelaaja VR-laitteita. Peli ilmoittaa työpöytätilassa aina nollasiirtymän. VR-käyttäjän siirtymä muuttuu nollasta poikkeavaksi, kun hän liikkuu pelialueellaan. Täsmälleen seuranta-alueen keskellä paikallaan seisovan VR-käyttäjän siirtymä on myös nolla. |
 
-CVR:n koko tapahtumaluettelo on sivulla [Tapahtumat](events.md).
+Koko CVR:n tapahtumaluettelo on sivulla [Tapahtumat](events.md).
 
-## Verkkoliikenne [#networking]
+## Verkkoliikenne
 
-UdonSharp ja CVR:n WASM-skriptaus eroavat eniten siinä, miten ne käsittelevät verkkoliikennettä.
+Suurimmat erot näiden kahden välillä ovat verkkoliikenteessä.
 
-### Tilan synkronointi Udonissa [#networked-state-udons-approach]
+### Jaettu tila Udonissa
 
 ```csharp
 // UdonSharp
@@ -122,12 +122,12 @@ public class Counter : UdonSharpBehaviour
 }
 ```
 
-Udon määrittää viestien tavumuodon ja serialisoinnin ajankohdan sekä välittää tilan myös myöhemmin liittyville pelaajille. CVR:ssä nämä tehtävät kuuluvat skriptille.
+Udon huolehtii tavumuodosta, serialisoinnin ajoituksesta ja myöhemmin liittyvien pelaajien synkronoinnista. CVR:ssä nämä asiat toteutetaan skriptissä.
 
-### Tilan synkronointi CVR:ssä [#networked-state-cvrs-approach]
+### Jaettu tila CVR:ssä
 
 ```csharp
-// CVR WASM — explicit messaging
+// CVR WASM: explicit messaging
 using System;
 using UnityEngine;
 using WasmScripting;
@@ -135,7 +135,7 @@ using CVR;
 
 public partial class Counter : WasmBehaviour
 {
-    [WasmSerialized] private int count;
+    private int count;
     private const byte MSG_COUNT = 1;
 
     void Start()   { Networking.OnReceiveMessage += OnNet; }
@@ -194,23 +194,23 @@ public partial class Counter : WasmBehaviour
 }
 ```
 
-Määritä viestintäprotokolla, valitse SendType-arvo ja tarkista, että viesti tulee jaetusta tilasta vastaavalta pelaajalta. CVR:n kehittäjät pitävät tätä etuna, koska kaistan käyttö on ennakoitavissa ja skripti määrää, mitä verkossa tapahtuu. Toteutus vaatii kuitenkin enemmän toistuvaa koodia. [Verkossa synkronoitavan laskurin esimerkissä](examples/06-networked-counter.md) on kokonainen toteutus, sivulla [BufferReader ja BufferWriter](api/buffer-reader-writer.md) kuvataan viestin sisällön pakkaaminen ja sivulla [Verkkoliikenne](networking.md) käsitellään budjetit ja viestien hylkäysehdot.
+Suunnittele viestintäprotokolla, valitse SendType ja tarkista, että viestin lähettäjä vastaa tilasta. CVR:n kehittäjät pitävät tätä etuna, koska kaistan käyttö on ennakoitavaa eikä taustalla siirry tietoa automaattisesti. Toteutus kuitenkin vaatii enemmän koodia. [Verkossa synkronoitavan laskurin esimerkissä](examples/06-networked-counter.md) on kokonainen toteutus, [BufferReader ja BufferWriter](api/buffer-reader-writer.md) käsittelee viestien pakkaamista ja [Verkkoliikenne](networking.md) kertoo budjetit ja viestien hylkäyssäännöt.
 
-### Omistajuusmalli [#ownership-model]
+### Omistajuusmalli
 
 | | UdonSharp | CVR WASM |
 | --- | --- | --- |
-| Omistajuuden laajuus | `GameObject`-kohtainen | Sisäänrakennettua mallia ei ole. Skriptisi valitsee yhden ohjaavan pelaajan koko instanssille. |
-| Omistajuuden ottaminen | `Networking.SetOwner(player, gameObject)` | Omistajuutta ei voi ottaa. Ohjausvastuu on sillä, jolla on pienin verkkotunniste. |
-| Omistajuudesta luopuminen | Automaattisesti yhteyden katketessa | Automaattisesti yhteyden katketessa. Vastuu siirtyy seuraavaksi pienimmän verkkotunnisteen pelaajalle tapahtumassa `OnPlayerLeft`. |
-| Tarkistus | `Networking.GetOwner(gameObject)` / `IsOwner(gameObject)` | Oma apumetodi `GetAuthority()` / `IsAuthority()`, joka käyttää metodia `Player.GetAllPlayers()`. |
-| Vastuun siirtävä tapahtuma | `OnOwnershipTransferred(VRCPlayerApi newOwner)` | `OnPlayerLeft(Player player)`. Jätä poistuva pelaaja valinnan ulkopuolelle. |
+| Omistajuuden laajuus | `GameObject`-kohtainen | Ei sisäänrakennettua omistajuutta. Skripti valitsee yhden tilasta vastaavan pelaajan koko instanssille. |
+| Omistajuuden ottaminen | `Networking.SetOwner(player, gameObject)` | Ei mahdollista. Tilasta vastaa pelaaja, jolla on pienin verkkotunniste. |
+| Omistajuudesta luopuminen | Automaattisesti yhteyden katketessa | Automaattisesti yhteyden katketessa. Seuraavaksi pienimmän verkkotunnisteen pelaaja ottaa vastuun tapahtumassa `OnPlayerLeft`. |
+| Tarkistus | `Networking.GetOwner(gameObject)` / `IsOwner(gameObject)` | Oma `GetAuthority()`- tai `IsAuthority()`-apumetodi, joka käyttää metodia `Player.GetAllPlayers()` |
+| Vastuun siirtävä tapahtuma | `OnOwnershipTransferred(VRCPlayerApi newOwner)` | `OnPlayerLeft(Player player)`, jossa poistuva pelaaja jätetään valinnan ulkopuolelle |
 
-CVR:n instanssilla on omistaja, mutta pelin nykyisessä buildissa skriptirajapinnasta ei voi selvittää, kuka se on. `Networking.GetInstanceOwner()` on paikkamerkki, joka ei palauta todellista pelaajaa, ja `OnInstanceOwnerChange` laukeaa vain, kun omistaja vaihtuu. Kumpikaan ei siis sovellu jaetusta tilasta vastaavan pelaajan valintaan. Sivulla [Verkkoliikenne](networking.md#authority-patterns) kuvataan apumetodi, joka valitsee pienimmän verkkotunnisteen pelaajan. Tunnisteet ovat samat kaikissa peliasiakkaissa, mutta `Player.GetAllPlayers()` voi palauttaa pelaajat eri järjestyksessä. Älä jaa rooleja sen perusteella, missä järjestyksessä pelaajat ovat luettelossa.
+CVR:ssä instanssilla on omistaja, mutta skriptirajapinta ei nykyisessä pelibuildissa pysty selvittämään sitä. `Networking.GetInstanceOwner()` on toistaiseksi paikkamerkki, joka ei palauta todellista pelaajaa, ja `OnInstanceOwnerChange` laukeaa vain omistajan vaihtuessa. Kumpikaan ei siten sovellu vastuunjakoon. Kohdassa [Vastuunjakomallit](networking.md#authority-patterns) kuvataan pienintä verkkotunnistetta käyttävä korvaava apumetodi. Verkkotunnisteet ovat samat kaikilla peliasiakkailla, mutta `Player.GetAllPlayers()` voi palauttaa pelaajat eri järjestyksessä. Älä siis jaa rooleja pelaajien sijainnin perusteella luettelossa.
 
-Propin skriptissä ehto `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self` täyttyy sen pelaajan peliasiakkaassa, joka toi propin maailmaan. Nykyinen peliasiakas antaa avatarin skriptille omistajakontekstin `None`. Katso [Käyttöoikeudet](permissions.md).
+Propin omistajuuden voi tarkistaa ehdolla `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self`. Ehto täyttyy propin maailmaan tuoneella pelaajalla. Avatarin skriptin omistajakontekstiksi määräytyy nykyisessä peliasiakkaassa `None` (katso [Käyttöoikeudet](permissions.md)).
 
-### Omat tapahtumat peliasiakkaiden välillä [#custom-events-across-clients]
+### Mukautetut tapahtumat peliasiakkaiden välillä
 
 ```csharp
 // UdonSharp
@@ -219,7 +219,7 @@ SendCustomNetworkEvent(NetworkEventTarget.Owner, "MyOwnerOnlyEvent");
 ```
 
 ```csharp
-// CVR WASM — wrap the event name yourself
+// CVR WASM: wrap the event name yourself
 using var w = new BufferWriter(32);
 w.Write((byte)MSG_CUSTOM_EVENT);
 w.Write("MyEvent");
@@ -228,72 +228,72 @@ Networking.SendMessage(w,
     sendType: SendType.Reliable);
 ```
 
-Jos viesti on tarkoitettu vain tilasta vastaavalle pelaajalle, hae pelaaja omalla apumetodilla `GetAuthority()` ja anna `new short[] { owner.GetNetworkId() }` parametrin `playerIds` arvoksi.
+Jos viesti on tarkoitus lähettää vain tilasta vastaavalle pelaajalle, hae pelaaja apumetodilla `GetAuthority()` ja anna `new short[] { owner.GetNetworkId() }` argumentiksi `playerIds`.
 
-## Syötteet [#input]
+## Syötteet
 
 | UdonSharp | CVR WASM |
 | --- | --- |
-| `Input.GetKey(KeyCode.Space)` (toimii U#:ssa, vaikka VRC rajoittaa käyttöä) | `CVR.CVRInput.GetButtonDown(CVRButton.Jump)` / `.WasPressedThisFrame(...)` |
-| VRC:n syötetapahtumat (`OnInputJump`, `OnInputMoveHorizontal`, ...) | Lue esimerkiksi `CVRInput.Movement`, `CVRInput.Look` ja `CVRInput.InteractRight` metodissa `Update`. |
-| Syötteen asettaminen kentän `UdonInputEventArgs.floatValue` kautta | Kirjoita metodilla `CVRInput.SetMovement(...)`. Tämä vaikuttaa vain maailman skriptistä kutsuttuna. |
+| `Input.GetKey(KeyCode.Space)` (toimii U#:ssa VRC:n rajoituksin) | `CVR.CVRInput.GetButtonDown(CVRButton.Jump)`, vertaa arvoa arvoon `WasButtonDown` painalluksen tunnistamiseksi (`WasPressedThisFrame` laukeaa nykyisessä CCK:n moduulissa myös painikkeen vapautuessa) |
+| VRC:n syötetapahtumat (`OnInputJump`, `OnInputMoveHorizontal`, ...) | Lue `CVRInput.Movement`, `CVRInput.Look`, `CVRInput.InteractRight` ja muut arvot metodissa `Update` |
+| Syötteen asettaminen kentän `UdonInputEventArgs.floatValue` kautta | Kirjoita arvo metodilla `CVRInput.SetMovement(...)`. Vaikuttaa vain maailmaskripteissä. |
 
-Sivulla [CVR:n syötteet](api/cvr-input.md) kuvataan, miten kaksoispuskuroitu muistimalli toimii ja mitkä skriptit voivat asettaa syötteitä.
+Sivulla [CVR:n syötteet](api/cvr-input.md) kerrotaan, milloin syötearvot päivittyvät ja mitkä skriptit saavat kirjoittaa niitä.
 
-## Tallennus [#storage]
-
-| | UdonSharp | CVR WASM |
-| --- | --- | --- |
-| Maailman pysyvä tallennus | Sisäänrakennettua tallennusta ei ole. Voit kiertää rajoituksen käyttämällä URL- tai VRCString-arvoja ulkoisen palvelun kautta. | `WasmScripting.FileStorage` toimii vain maailmoissa. Jokaisella maailmalla on oma tallennuskiintiö, ja tiedostot salataan levyllä. |
-| Pelaajakohtainen pysyvä tallennus | Sisäänrakennettua tallennusta ei ole. | Sama kuin edellä. Jaa tallennustiedoston tiedot pelaajittain metodin `Player.GetUserId()` palauttaman tunnisteen perusteella. |
-| Istunnonaikainen tila | `[UdonSynced]`-kentät | Attribuutti `[WasmSerialized]` yksityisille kentille ja `Networking.SendMessage` peliasiakkaiden väliseen synkronointiin. |
-
-CVR:n tiedostotallennuksen etuna on, että saman maailman tiedot voi säilyttää istuntojen välillä. Pysyvää tallennusta käsitellään sivulla [Tiedostotallennus](file-storage.md) sekä [joutopelin](examples/world/idle.md) ja [roolipelin](examples/world/rpg.md) esimerkeissä.
-
-## HTTP ja ulkoinen tiedonsiirto [#http--external-io]
+## Tallennus
 
 | | UdonSharp | CVR WASM |
 | --- | --- | --- |
-| Verkkopyynnöt | `VRCImageDownloader` / `VRCStringDownloader`. Toimintoja on rajattu, ja pyynnöt sallitaan vain tietyille verkkotunnuksille. | Tässä koontiversiossa ei ole HTTP-isäntäfunktioita. Maailman käyttöoikeudet `HttpApiAllowed` ja `HttpAllowedDomains` tallennetaan jo. Katso [Maailman käyttöoikeudet](world-permissions.md). |
-| Tekstuurien lataaminen URL-osoitteesta | `VRCImageDownloader.DownloadImage` | Ei vielä mahdollista. Sisällytä tekstuurit maailmaan. |
-| Raakavastakkeet | Ei mahdollista | Ei mahdollista |
+| Maailman pysyvä tallennus | Ei sisäänrakennettua tallennusta. URL/VRCString ja ulkoiset palvelut kiertotapana. | `WasmScripting.FileStorage`: vain maailmaskripteissä pelaajan luvalla ja pelaajan valitseman tallennuskiintiön rajoissa |
+| Pelaajakohtainen pysyvä tallennus | Ei sisäänrakennettua tallennusta | Sisältyy edellä mainittuun toteutukseen. Tiedostot sijaitsevat kunkin pelaajan omalla tietokoneella, joten tallennukset ovat aina pelaajakohtaisia. |
+| Istunnon aikainen tila | `[UdonSynced]`-kentät | Tavalliset kentät, joista kullakin peliasiakkaalla on oma kopionsa, sekä `Networking.SendMessage` niiden jakamiseen |
 
-## Kielen ominaisuudet [#language-features]
+CVR:n tiedostotallennus helpottaa huomattavasti pysyvää tallennusta yksittäisessä maailmassa. Katso [Tiedostotallennus](file-storage.md) sekä esimerkit [Joutopeli](examples/world/idle.md) ja [Roolipeli](examples/world/rpg.md).
+
+## HTTP ja ulkoinen tiedonsiirto
+
+| | UdonSharp | CVR WASM |
+| --- | --- | --- |
+| Verkkopyynnöt | `VRCImageDownloader` / `VRCStringDownloader`, rajoitettu toiminnallisuus ja rajatut verkkotunnukset | Nykyisessä pelibuildissa ei ole skripteille HTTP-rajapintaa. Maailman käyttöoikeudet `HttpApiAllowed` ja `HttpAllowedDomains` ovat olemassa, mutta ne ainoastaan tallennetaan. Katso [Maailman käyttöoikeudet](world-permissions.md). |
+| Tekstuurien lataaminen URL-osoitteesta | `VRCImageDownloader.DownloadImage` | Ei vielä mahdollista. Pakkaa tekstuurit maailman mukaan. |
+| Suorat verkkopistokkeet | Ei mahdollista | Ei mahdollista |
+
+## Kielen ominaisuudet
 
 | Ominaisuus | UdonSharp | CVR WASM |
 | --- | --- | --- |
-| Geneeriset tyypit ja metodit (`List<T>`, `Dictionary<K,V>`) | Osittainen tuki vain valmiille geneerisille tyypeille ja metodeille. | Täysi tuki NativeAOT:n kautta. |
-| LINQ | Ei tuettu | Täysi tuki |
-| `try` / `catch` / `finally` | Rajoitettu tai pois käytöstä | Täysi tuki. Poikkeukset välitetään WASM-rajapinnan yli takaisin isännälle. |
-| `async` / `await` | Ei tuettu | C# tukee ominaisuutta, mutta ajo tapahtuu yhdessä säikeessä. Jatkot suoritetaan saman kutsun aikana. |
-| Omat luokat (muut kuin käyttäytymiskomponentit) | Attribuutilla `[System.Serializable]` määrätyin ehdoin. | Lisää luokkaan attribuutti `[WasmSerialized]`. Kentät serialisoidaan tavallisten sääntöjen mukaan. |
+| Geneeriset tyypit ja metodit (`List<T>`, `Dictionary<K,V>`) | Osittain tuettu, vain valmiit tyypit ja metodit | Täysin tuettu (NativeAOT:n kautta) |
+| LINQ | Ei tuettu | Täysin tuettu |
+| `try` / `catch` / `finally` | Rajoitettu tai poissa käytöstä | Täysin tuettu. Sieppaa `Exception` ja lue `e.GetBaseException()`, koska pelin virheet ja virheenkorjausbuildit muuttavat poikkeuksen tyyppiä (katso [Skriptin poikkeukset](errors-and-debugging.md#exceptions-in-your-script)). |
+| `async` / `await` | Ei tuettu | Kääntyy, mutta kaikki suoritus tapahtuu yhdessä säikeessä, joten rinnakkaista suoritusta ei synny. |
+| Omat luokat (muut kuin käyttäytymiskomponentit) | Attribuutilla `[System.Serializable]` tiettyjen sääntöjen mukaisesti | Lisää luokkaan tai tietuerakenteeseen `[System.Serializable]` ja `partial`. Jokaisen kentän on oltava serialisoitavissa, tai koko tyyppi ohitetaan (katso [Serialisointi](serialization.md#your-own-classes-and-structs)). Myös luokan `[WasmSerialized]`-attribuutilla koonti onnistuu, mutta Unity ei silloin näytä eikä tallenna kenttää. |
 | Rajapinnat | Ei tuettu | Tuettu |
-| Periytyminen | Vain suora `UdonSharpBehaviour`-aliluokka, ei abstrakteja väliluokkia. | Vapaamuotoinen periytymisketju, jossa voi olla myös abstrakteja väliluokkia. |
-| `struct` | Osittainen tuki | Täysi tuki, myös vain luettaville tietuerakenteille ja record struct -tyypeille. |
+| Periytyminen | Vain suoraan `UdonSharpBehaviour`-luokasta (ei abstrakteja välikantaluokkia) | Vapaasti määriteltävä periytymisketju, myös abstraktit välikantaluokat |
+| `struct` | Osittain tuettu | Täysin tuettu, myös readonly- ja record-tietuerakenteet |
 | Delegaatit / `Action` / `Func` | Ei tuettu | Tuettu |
-| Unsafe-koodi ja osoittimet | Ei tuettu | WASM estää käytön, eikä raakaosoittimia ole käytettävissä. |
-| Reflektio | Jäljitelty vain metodeille `GetProgramVariable` / `SendCustomEvent`. | Oletusarvoisesti pois käytöstä (`IlcDisableReflection=true`). Voit ottaa käyttöön projektikohtaisesti. |
-| `Span<T>` / `ReadOnlySpan<T>` | Ei tuettu | Täysi tuki. Käytössä eri puolilla hiekkalaatikkoa. |
+| Unsafe / osoittimet | Ei tuettu | Sallittu. Osoittimet osoittavat skriptin omaan muistiin. |
+| Reflektio | Emuloitu vain kutsuille `GetProgramVariable` / `SendCustomEvent` | Oletuksena poissa käytöstä. Ota käyttöön `enableReflection` komponentissa `CCKWasmProjectDescriptor`. |
+| `Span<T>` / `ReadOnlySpan<T>` | Ei tuettu | Täysin tuettu. Verkkoviestit ja tiedoston sisältö saapuvat span-arvoina. |
 
-Jos UdonSharpin rajoitukset estävät tietyn ratkaisun, sen voi todennäköisesti toteuttaa WASM:ssa tavallisella C#:lla. Päinvastainen tilanne on harvinaisempi.
+Jos UdonSharpin rajoitus tulee vastaan, tavallinen C#-toteutus toimii nyrkkisääntönä todennäköisesti WASM:ssa. Päinvastainen tilanne on harvinaisempi.
 
-## Attribuutit [#attributes]
+## Attribuutit
 
 | UdonSharpin attribuutti | Vastine CVR WASM:ssa |
 | --- | --- |
-| `[UdonSynced]` / `[UdonSynced(UdonSyncMode.Linear)]` / `[UdonSynced(UdonSyncMode.Smooth)]` | Ei vastinetta. Lähetä verkkoviestit itse. |
+| `[UdonSynced]` / `[UdonSynced(UdonSyncMode.Linear)]` / `[UdonSynced(UdonSyncMode.Smooth)]` | Ei vastinetta. Toteuta synkronointi verkkoviesteillä. |
 | `[UdonBehaviourSyncMode(BehaviourSyncMode.Manual)]` | Ei sovellu |
-| `[FieldChangeCallback("PropertyName")]` | Tee vastaava toiminto itse. Kääri kenttä ominaisuuteen ja toteuta sivuvaikutukset sen kirjoitusmetodissa. |
-| `[RecursiveMethod]` | Tarpeeton, koska WASM tukee tavallista rekursiota. |
-| `[SerializeField]` | Toimii samoin kuin Unityssä. |
-| `[HideInInspector]`, `[Header]`, `[Tooltip]`, `[Range]`, `[Space]` | Tuettuja. Attribuutit poistetaan WASM-moduulista, ellet lisää projektin esikääntäjän määrittelyihin tunnistetta `UNITY_EDITOR_ATTRIBUTES`. Katso [Käytettävissä olevat attribuutit](api/available-attributes.md). |
-| `[ExternallyVisible]` | Pakollinen metodeissa, joita isäntä kutsuu nimeltä. Näitä ovat UnityEventin pysyvät kuuntelijat (Button.onClick ja vastaavat), `CVRInteractable`-kutsut ja animaatiotapahtumat. Ilman attribuuttia kutsu ei tee mitään eikä ilmoita virhettä. Elinkaaritapahtumien (`Start`, `Update`, ...) ja pelitapahtumien (`OnPlayerJoined`, `OnPlayerLeft`, ...) metodit löytyvät luettelotyypin nimien perusteella, joten ne toimivat ilman attribuuttia. Katso [Unity-tapahtumien uudelleenkytkentä](unity-events-rewiring.md#externallyvisible-is-required). |
+| `[FieldChangeCallback("PropertyName")]` | Kapseloi kenttä ominaisuudeksi, jonka kirjoitusmetodi toteuttaa tarvittavat sivuvaikutukset. |
+| `[RecursiveMethod]` | Ei tarvita, koska WASM tukee tavallista rekursiota |
+| `[SerializeField]` | Toimii samoin kuin Unityssä. Yksityinen kenttä näkyy Inspectorissa, ja sen arvo välittyy skriptiin. |
+| `[HideInInspector]`, `[Header]`, `[Tooltip]`, `[Range]`, `[Space]` | Tuettuja, mutta attribuutit poistetaan WASM-moduulista, ellei projektin esikääntäjän määrittelyihin lisätä tunnistetta `UNITY_EDITOR_ATTRIBUTES`. Katso [Käytettävissä olevat attribuutit](api/available-attributes.md). |
+| `[ExternallyVisible]` | Pakollinen metodeissa, joita peli kutsuu nimeltä, eli UnityEventin pysyvien kuuntelijoiden (Button.onClick ja vastaavat) ja `CVRInteractable`-komponentin Method Call -toimintojen kohteissa. Metodin on oltava julkinen ja otettava enintään yksi `int`-, `float`-, `string`-, `bool`- tai `Object`-tyyppinen argumentti. Ilman attribuuttia kutsu jää vaikutuksettomaksi ilman virheilmoitusta. Animaatiotapahtuma ei voi kutsua skriptiä suoraan, koska peli poistaa kaikki animaatiotapahtumat lukuun ottamatta muutamia sisäänrakennettuja tapahtumia. Anna tapahtumalle nimeksi `CustomTrigger`, lisää Animator-komponentin objektiin `CVRInteractable` ja määritä sille On Custom Trigger -toiminto, joka suorittaa Method Call -kutsun. Elinkaaritapahtumien (`Start`, `Update`, ...) ja pelitapahtumien (`OnPlayerJoined`, `OnPlayerLeft`, ...) käsittelijät löytyvät nimen perusteella, eikä attribuuttia tarvita. Katso [Skriptien kutsuminen Unity-tapahtumista](unity-events-rewiring.md#externallyvisible-is-required). |
 
-## Yleisiä sovitusmalleja [#common-porting-patterns]
+## Yleisiä sovitusmalleja
 
-### Laskurin manuaalinen synkronointi [#manual-sync-counter]
+### Manuaalisesti synkronoitava laskuri
 
-Udon
+Udon:
 
 ```csharp
 [UdonBehaviourSyncMode(BehaviourSyncMode.Manual)]
@@ -311,14 +311,20 @@ public class Counter : UdonSharpBehaviour
 }
 ```
 
-CVR (tilasta vastaa yksi pelaaja, jolla on pienin verkkotunniste)
+CVR (tilasta vastaa yksi pelaaja, jolla on pienin verkkotunniste):
 
 ```csharp
+using System;
+using CVR;
+using TMPro;
+using WasmScripting;
+
+// World script. Any player can call Bump; the authority applies it and sends the count to everyone.
 public partial class Counter : WasmBehaviour
 {
-    [WasmSerialized] private int count;
-    public TMPro.TMP_Text display;
-    private const byte MSG = 1;
+    public TMP_Text display;
+    private int count;
+    private const byte MsgCount = 1, MsgBump = 2;
 
     void Start() { Networking.OnReceiveMessage += OnNet; Refresh(); }
     void OnDestroy() { Networking.OnReceiveMessage -= OnNet; }
@@ -326,23 +332,60 @@ public partial class Counter : WasmBehaviour
     [ExternallyVisible]
     public void Bump()
     {
-        if (!IsAuthority()) return;   // lowest network id helper from the Networking page
-        count++;
-        Broadcast();
+        if (IsAuthority()) { count++; Broadcast(); return; }
+        Player authority = GetAuthority();
+        if (authority == null) return;
+        using var w = new BufferWriter(1);
+        w.Write(MsgBump);
+        Networking.SendMessage(w, new short[] { authority.GetNetworkId() }, SendType.Reliable);
+    }
+
+    // Catch newcomers up, and let the next authority resend when the current one leaves.
+    public void OnPlayerJoined(Player player) { if (IsAuthority()) Broadcast(); }
+    public void OnPlayerLeft(Player player) { if (IsAuthority(player)) Broadcast(); }
+
+    void OnNet(Player sender, Span<byte> msg)
+    {
+        var r = new BufferReader(msg);
+        if (r.Remaining < 1) return;
+        r.Read(out byte tag);
+        if (tag == MsgBump && r.Remaining == 0 && IsAuthority()) { count++; Broadcast(); }
+        else if (tag == MsgCount && r.Remaining == 4 && sender == GetAuthority()) { r.Read(out count); Refresh(); }
+    }
+
+    void Broadcast()
+    {
+        using var w = new BufferWriter(8);
+        w.Write(MsgCount);
+        w.Write(count);
+        Networking.SendMessage(w, null, SendType.Reliable);
         Refresh();
     }
 
-    void OnNet(Player sender, System.Span<byte> msg) { /* accept only from GetAuthority(), then apply */ }
-    void Broadcast() { /* pack + Networking.SendMessage */ }
-    void Refresh()   { display.text = $"{count}"; }
+    void Refresh() { if (display != null) display.text = $"{count}"; }
+
+    // The lowest network id authority, as on the Networking page.
+    static Player GetAuthority(Player ignore = null)
+    {
+        Player best = null;
+        foreach (Player p in Player.GetAllPlayers())
+            if (p != null && p != ignore && (best == null || p.GetNetworkId() < best.GetNetworkId())) best = p;
+        return best;
+    }
+
+    static bool IsAuthority(Player ignore = null)
+    {
+        Player authority = GetAuthority(ignore), me = LocalPlayer.PlayerObject;
+        return authority != null && me != null && authority == me;
+    }
 }
 ```
 
-[Verkossa synkronoitavan laskurin esimerkissä](examples/06-networked-counter.md) on vertailua varten koko CVR-toteutus.
+[Verkossa synkronoitavan laskurin esimerkki](examples/06-networked-counter.md) käy vastuunjakomallin läpi vaihe vaiheelta.
 
-### Tulostaulun pelaajaluettelo [#player-list-scoreboard]
+### Tulostaulun pelaajaluettelo
 
-Udon
+Udon:
 
 ```csharp
 VRCPlayerApi[] players = new VRCPlayerApi[80];
@@ -350,7 +393,7 @@ int n = VRCPlayerApi.GetPlayers(players).Length;
 for (int i = 0; i < n; i++) Debug.Log(players[i].displayName);
 ```
 
-CVR
+CVR:
 
 ```csharp
 Player[] players = Player.GetAllPlayers();
@@ -359,42 +402,42 @@ if (players != null)
         Debug.Log(players[i].GetUsername());
 ```
 
-`Player.GetAllPlayers()` toimii maailmoissa, propeissa ja avatareissa. Jos skripti ylläpitää pelaajaluetteloa, päivitä luettelo pelitapahtumien `OnPlayerJoined` ja `OnPlayerLeft` perusteella. Silloin skriptin ei tarvitse hakea luetteloa toistuvasti.
+`Player.GetAllPlayers()` toimii maailmoissa, propeissa ja avatareissa. Jos skripti ylläpitää pelaajaluetteloa, päivitä luettelo pelitapahtumien `OnPlayerJoined` / `OnPlayerLeft` perusteella toistuvan kyselyn sijaan.
 
-### Asemat ja istuimet [#station--chair]
+### Asemat ja istuimet
 
-Udonissa on sisäänrakennettuja asemia (`VRCStation`), joille ei ole suoraa vastinetta CVR:ssä. Käytä CVR:n omia tuoli- ja istuinkomponentteja (CCK:n `CVRSeat`) ja kytke ne Unity-tapahtumien kautta `WasmBehaviour`-komponenttiin. Istuinkomponentti hoitaa istumisen, joten WASM-skriptin tarvitsee vain kuunnella Unity-tapahtumaa.
+Udonissa on sisäänrakennettuja asemia (`VRCStation`), joille ei ole vastinetta CVR:ssä. Käytä CVR:n tuoli- ja istuinkomponentteja (CCK:n `CVRSeat`) ja kytke ne UnityEvent-tapahtumien kautta `WasmBehaviour`-komponenttiin. Istuinkomponentti hallitsee istumista, ja WASM-skripti vain kuuntelee UnityEvent-tapahtumaa.
 
-## Sovittamista vaativat ominaisuudet [#things-that-dont-port-cleanly]
+## Sovittamista vaativat ominaisuudet
 
 | Udonin ominaisuus | Tilanne CVR:ssä |
 | --- | --- |
-| Udonin synkronoinnin pehmennys | `[UdonSynced(UdonSyncMode.Linear)]` ja `Smooth` interpoloivat synkronoituja liukulukuja. Tee CVR:ssä interpolointi itse paikallisen ajan ja vastaanotetun tilan perusteella. |
-| VRChatin vuorovaikutuskerros (`OnInteract`, `OnPickup`, `OnPickupUseDown`) | CVR käyttää CCK-komponentteja `CVRPointer` / `CVRInteractable`, jotka kytketään pysyvillä UnityEvent-kutsuilla. |
+| Udonin synkronoinnin pehmennys | `[UdonSynced(UdonSyncMode.Linear)]` ja `Smooth` interpoloivat synkronoituja liukulukuja. CVR:ssä ei ole vastinetta, joten toteuta interpolointi paikallisen ajan ja vastaanotetun tilan perusteella. |
+| VRChatin vuorovaikutuskerros (`OnInteract`, `OnPickup`, `OnPickupUseDown`) | CVR käyttää CCK:n `CVRPointer`- ja `CVRInteractable`-komponentteja, jotka kytketään pysyvillä UnityEvent-kutsuilla. |
 | Asemat | CVR:ssä ei ole sisäänrakennettua vastinetta. Käytä CCK:n istuinkomponentteja. |
-| VRChatin Quest-yhteensopivuus | Sama WASM-skripti toimitetaan kaikille alustoille ilman alustakohtaisia versioita. |
-| Lataaminen URL-osoitteesta | CVR:ssä on jo HTTP:n maailman käyttöoikeusliput. HTTP-sidonta puuttuu vielä, joten pakkaa ladattava sisältö toistaiseksi maailman mukaan. |
+| VRChatin Quest-yhteensopivuus | WASM-skriptit toimitetaan samanlaisina kaikille alustoille ilman alustakohtaisia versioita. |
+| Lataaminen URL-osoitteesta | CVR:ssä on vasta HTTP:tä koskevat maailman käyttöoikeusliput. Skriptien HTTP-rajapinta puuttuu vielä. Pakkaa ladattava sisältö toistaiseksi maailman mukaan. |
 | `OnPlayerHeldItemPickupDrop` | Ei vastinetta. |
 
-## CVR:n ominaisuudet, jotka puuttuvat Udonista [#things-cvr-has-that-udon-doesnt]
+## CVR:n ominaisuudet, jotka puuttuvat Udonista
 
-| Ominaisuus | Mitä voit tehdä sillä |
+| Ominaisuus | Hyöty |
 | --- | --- |
-| `FileStorage` | Tallenna maailman tiedot pysyvästi. |
-| Laaja C#-tuki | Käytä geneerisiä tyyppejä ja metodeja, LINQiä, asynkronista suoritusta ja täyttä try/catch-poikkeuskäsittelyä. |
-| Tarkasti ajoitetut tapahtumat | `PostUpdate` / `PostLateUpdate` / `PostFixedUpdate` ajetaan kaikkien Unityn ja CVR:n järjestelmien jälkeen. |
-| `BufferWriter` / `BufferReader` | Pakkaa verkkoviestit tiiviiseen binäärimuotoon. |
-| `WorldPermissions`-rajapinta | Pyydä käyttäjän hyväksyntä tunnistetietojen käyttöön, HTTP-pyyntöihin tai tallennuskiintiöön. |
-| `CVRInput` kirjoitusoikeudella (vain maailman skripteissä) | Ohjaa paikallisen pelaajan syötteitä ohjelmallisesti. |
-| Yksi virtuaalikone sisältöjuurta kohti | Maailmassa voi olla satoja keskenään toimivia käyttäytymiskomponentteja, jotka jakavat tilan. Jokaiselle komponentille ei tarvitse luoda omaa virtuaalikonetta. |
-| Lähdekoodigeneraattoriin perustuva serialisointi | Serialisointi on kevyempää kuin Udonin reflektioon perustuva synkronointi. |
+| `FileStorage` | Maailmakohtainen pysyvä tallennus. |
+| Laaja C#-tuki | Geneeriset tyypit ja metodit, LINQ, asynkroninen suoritus ja täysi try/catch-poikkeuskäsittely. |
+| Tarkasti ajoitetut tapahtumat | `PostUpdate` / `PostLateUpdate` / `PostFixedUpdate` suoritetaan kaikkien Unityn ja CVR:n järjestelmien jälkeen. |
+| `BufferWriter` / `BufferReader` | Verkkoviestien pakkaaminen tiiviiseen binäärimuotoon. |
+| `WorldPermissions`-rajapinta | Ominaisuudet, jotka pelaaja hyväksyy maailmakohtaisesti: todelliset käyttäjätunnisteet, tiedostotallennus ja sen tallennuskiintiö. |
+| `CVRInput` kirjoitusoikeudella (vain maailmaskripteissä) | Paikallisen pelaajan syötteiden ohjelmallinen ohjaus. |
+| Yksi skriptimoduuli sisältöä kohti (komponenttikohtaisen moduulin sijaan) | Maailman käyttäytymiskomponentit jakavat tilan suoraan ilman erillistä ohjelmaa kutakin komponenttia kohti. |
+| Inspector-arvot sisällytetään koonnissa | Inspectorissa määritetyt kenttien arvot välittyvät skriptiin ilman reflektiota. |
 
-## Automaattisen sovituksen rajat [#is-a-translation-layer-feasible]
+## Automaattisen sovituksen rajat
 
-UdonSharp-koodin suora muuntaminen WASM-koodiksi ei ole käytännöllistä, koska ajoympäristöt eroavat toisistaan perustavalla tavalla. Udonin GameObject-kohtaiselle omistajuudelle ei ole suoraa vastinetta WASM:ssa. Korvaava toteutus riippuu vastuunjaosta. Tilasta voi vastata pelaaja, jolla on pienin verkkotunniste, tai pelaaja, joka toi propin maailmaan. Vastuun voi myös jakaa vertaisverkossa. Jokaisen `[UdonSynced]`-kentän kohdalla on ratkaistava, kuinka usein viesti lähetetään kaikille, lähetetäänkö vain muutokset vai koko tilannekuva ja miten myöhemmin liittyvät pelaajat otetaan huomioon. Automaattinen muunnin ei voi päätellä näitä valintoja. Koska Udon-koodi ei voi käyttää geneerisiä tyyppejä ja metodeja, LINQiä tai try/catch-poikkeuskäsittelyä, muunnos toiseen suuntaan voi rikkoa näitä ominaisuuksia käyttävän WASM-skriptin.
+Suoraan UdonSharpista WASM:ksi koodia muuntava työkalu ei ole käytännöllinen, sillä ajoympäristöt eroavat toisistaan perustavalla tavalla. Udonin GameObject-kohtaiselle omistajuudelle ei ole suoraa vastinetta WASM:ssa. Sopiva toteutus riippuu siitä, vastaako tilasta yksi pelaaja (pienin verkkotunniste), propin maailmaan tuonut pelaaja vai vertaisverkossa useampi pelaaja yhdessä. Jokainen `[UdonSynced]`-kenttä edellyttää suunnitteluvalintoja, joita muunnin ei voi päätellä. On ratkaistava, kuinka usein viestejä lähetetään kaikille, lähetetäänkö vain muutokset vai koko tilannekuva ja miten myöhemmin liittyvät pelaajat huomioidaan. Udon ei myöskään tue geneerisiä tyyppejä ja metodeja, LINQiä eikä try/catch-poikkeuskäsittelyä, joten Udon-koodi ei käytä näitä ominaisuuksia. Muunnos vastakkaiseen suuntaan voi näin rikkoa skriptin toiminnan.
 
-Sovita skriptit käsin tämän sivun ja siihen liittyvien esimerkkien avulla. [Esimerkeissä](/wasm/examples/) on Udonista tuttuja toteutuksia, kuten napsautuslaskuri, vuoropeli, verkossa synkronoitava tila ja tiedostotallennus. [Skriptien tarkistin](validator.mdx) tunnistaa tavallisimmat sovitusvirheet, kuten ominaisuusviittauksen `player.displayName`, joka on korvattava metodikutsulla `player.GetUsername()`. Tarkistin tunnistaa myös omistajuuskutsut ja tyypit, joille ei ole sidontaa.
+Sovita skriptit käsin tämän sivun ja siihen liittyvien esimerkkien avulla. [Esimerkeissä](/wasm/examples/) esitellään Udonista tuttuja toteutuksia, kuten napsautuslaskuri, vuoropeli, verkossa synkronoitava tila ja tiedostotallennus. [Skriptien tarkistin](validator.mdx) tunnistaa yleisimmät UdonSharpista sovitettaessa syntyvät virheet, kuten ominaisuuden käytön (ominaisuutta `player.displayName` käytetään metodin `player.GetUsername()` sijaan), omistajuuskutsut ja tyypit, joille ei ole sidontaa.
 
-## Aiheesta lisää [#related]
+## Aiheesta lisää
 
-Sivulla [Arkkitehtuuri](architecture.md) kuvataan WASM-ajoympäristön rakenne, ja sivulla [Käyttöoikeudet](permissions.md) käsitellään linkittäjien työnjakoa sekä omistajuus- ja käyttöaluetarkistuksia. Sivulla [Tapahtumat](events.md) on koko tapahtumaluettelo metodien allekirjoituksineen, ja sivulla [Verkkoliikenne](networking.md) kuvataan viestien lähetys ja vastaanotto. [Esimerkeissä](/wasm/examples/) on valmiita, kokeiltavia toteutuksia tavallisille pelimekaniikoille. Sivulla [Puuttuvat rajapinnat](api/not-exposed.md) luetellaan, mitä CVR:n hiekkalaatikko estää.
+Sivulla [Arkkitehtuuri](architecture.md) kuvataan WASM-ajoympäristön rakenne ja sivulla [Käyttöoikeudet](permissions.md) kerrotaan, mitä rajapinnan kutsuja ja objekteja maailmojen, propien ja avatarien skriptit voivat käyttää. Sivulla [Tapahtumat](events.md) on koko tapahtumaluettelo allekirjoituksineen, ja sivulla [Verkkoliikenne](networking.md) kuvataan viestien lähettäminen ja vastaanottaminen. [Esimerkeissä](/wasm/examples/) on valmiita, kokeiltavia toteutuksia tavallisille pelimekaniikoille, ja sivulla [Puuttuvat rajapinnat](api/not-exposed.md) luetellaan, mitä CVR:n hiekkalaatikko estää.

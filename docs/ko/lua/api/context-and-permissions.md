@@ -1,300 +1,137 @@
 ---
 title: "컨텍스트와 권한"
-description: "BaseScriptedWrapper가 속성을 읽거나 쓸 때와 메서드를 호출할 때 실행 환경, 오브젝트, 소유자, 범위의 네 가지 기준으로 접근을 검사하는 방식입니다."
+description: "ChilloutVR Lua 스크립트를 실행하는 플레이어, 아바타, 프롭, 월드에서 읽거나 변경할 수 있는 대상, 허용되지 않은 호출에서 발생하는 오류를 설명합니다."
 tags: [lua, permissions, security]
-source: "ABI.Scripting.CVRSTL.Common.BaseScriptedWrapper (Assembly-CSharp.dll)"
-sourceHash: "b6ec2b0481d4"
+source: "ABI.CCK.Components.CVRLuaClientBehaviour (Assembly-CSharp.dll)"
+sourceHash: "fbaf00101ae7"
 ---
 
-자동 생성된 Lua 래퍼의 메서드는 대상 오브젝트에 접근하기 전에 `CheckIfCanAccess{Property,Method,Constructor}`를 호출합니다. 이 검사는 네 가지 기준마다 호출에 필요한 마스크와 현재 `CVRLuaContext` 값에 비트 AND 연산을 적용합니다. 실행 환경은 VM이 클라이언트와 서버 중 어디에서 실행되는지를 나타내고, 오브젝트는 스크립트가 속한 콘텐츠 유형(아바타, 프롭, 월드)이나 이벤트 허용 목록을 가리킵니다. 소유자 기준으로는 로컬 사용자가 아바타 착용자이거나 프롭을 소환한 플레이어인지, 범위 기준으로는 대상 오브젝트가 스크립트와 같은 콘텐츠, 외부 콘텐츠, 엔진 내부 중 어디에 속하는지 확인합니다. 어느 한 기준에서라도 연산 결과가 0이면 래퍼는 `ScriptRuntimeException`을 던지면서 메시지에 해당 기준을 표시합니다. 따라서 네 가지 접근 규칙 중 어느 기준에서 호출이 거부됐는지 알 수 있습니다.
+모든 Lua 스크립트는 함께 업로드된 콘텐츠 안에서 실행됩니다. 게임은 호출할 때마다 스크립트가 속한 콘텐츠의 유형(아바타, 프롭, 월드), 로컬 플레이어의 해당 콘텐츠 소유 여부, 접근하려는 오브젝트가 스크립트와 같은 콘텐츠에 속하는지를 확인합니다. 거의 모든 대상에서 값을 읽을 수 있습니다. 변경할 수 있는 대상은 대부분 스크립트가 속한 콘텐츠로 제한되며 일부 호출에는 소유권이 필요합니다. 허용되지 않은 호출은 오류를 발생시켜 스크립트를 중단시키므로 이 페이지에서는 주로 그런 오류를 피하는 스크립트 작성 방법을 설명합니다.
 
-## 네 가지 접근 검사 기준 [#the-four-axes]
+## 스크립트를 실행하는 플레이어 [#which-players-run-your-script]
 
-네 가지 기준을 모두 `[Flags]` 열거형으로 정의하므로 한 번의 검사에서 여러 값을 허용할 수 있습니다.
+Lua에는 네트워킹 기능이 없으므로 스크립트를 실행하는 플레이어마다 각자의 컴퓨터에서 별도의 복사본을 실행합니다. 어느 플레이어가 스크립트를 실행할지는 콘텐츠 유형과 `CVR Lua ClientBehaviour` 컴포넌트의 토글 설정에 따라 결정됩니다.
 
-### VM 실행 환경 [#environment-where-is-the-vm-running]
+| 콘텐츠 | 토글 켜짐(기본값) | 토글 꺼짐 |
+| --- | --- | --- |
+| 아바타 ("Run only for Avatar's Wearer") | 착용자의 클라이언트에서만 스크립트를 실행합니다. 다른 플레이어의 클라이언트에서는 스크립트가 시작되지 않습니다. | 해당 아바타를 로드한 모든 클라이언트가 각각 스크립트를 실행합니다. `IsWornByMe`는 착용자의 클라이언트에서만 `true`입니다. |
+| 프롭 ("Run only for Prop's Spawner") | 프롭을 소환한 플레이어의 클라이언트에서만 스크립트를 실행합니다. 다른 클라이언트에서는 프롭을 로드할 때 컴포넌트를 제거합니다. | 해당 프롭을 로드한 모든 클라이언트가 각각 스크립트를 실행합니다. `IsSpawnedByMe`는 프롭을 소환한 플레이어의 클라이언트에서만 `true`입니다. |
 
-```csharp
-[Flags]
-public enum CVRLuaEnvironmentContext {
-    NONE   = 0,
-    CLIENT = 1,
-    SERVER = 2,
-    ANY    = 3,
-}
-```
+월드 스크립트에는 토글이 없으며 월드에 있는 모든 플레이어가 각각 스크립트를 실행합니다.
 
-위 열거형이 VM의 실제 실행 위치를 나타낸다면, 아래 실행 환경 플래그는 스크립트가 어느 실행 환경의 이벤트를 구독할 수 있는지 정합니다.
+아바타의 Animator로 구현할 수 없는 움직임을 각 클라이언트에서 표현하는 등 콘텐츠를 보는 모든 플레이어가 코드를 실행해야 하는 경우에만 토글을 끕니다. 아바타에서 토글을 끄면 CCK가 경고를 표시합니다.
 
-```csharp
-[Flags]
-public enum CVRLuaEnvironmentFlags {
-    NONE      = 0,
-    ON_CLIENT = 1,
-    ON_SERVER = 2,
-}
-```
+플레이어는 스크립트를 차단할 수도 있습니다. 게임 설정의 콘텐츠 필터에는 아바타와 프롭 각각에 Scripts 필터가 있으며, 기본적으로 두 필터 모두 친구가 착용하거나 소환한 콘텐츠의 스크립트만 실행하도록 설정되어 있습니다. 로컬 플레이어의 아바타와 프롭도 친구의 콘텐츠로 취급합니다. 플레이어가 개인 차단 설정(퀵 메뉴의 플레이어 목록에서 Avatar Visibility 아래의 Force Show)으로 아바타를 강제 표시하면 필터에서 차단하는 스크립트도 실행됩니다. 프롭을 강제 표시해도 이와 같은 동작은 하지 않습니다. 월드 스크립트는 이러한 필터의 영향을 받지 않습니다. 필터 설정값은 [콘텐츠 필터링](/cck/content-filtering#filter-settings)에 정리되어 있습니다.
 
-현재 게임 빌드에서는 모든 `CVRLuaContextPolicy`가 `allowOnClient: true, allowOnServer: false`로 설정되어 스크립트가 클라이언트에서만 실행됩니다. 실행 환경에 서버 값도 마련해 두었으므로 나중에 서버 전용 Lua 로직을 추가하더라도 래퍼를 다시 배포할 필요가 없습니다.
+스크립트가 차단되면 플레이어에게 아무 메시지도 표시되지 않고 스크립트가 시작되지 않습니다. 또한 Steam에서 별도로 선택해야 하는 public-scripting 및 public-nightly 브랜치에서만 스크립트가 실행됩니다. 기본 public 브랜치에서는 모든 콘텐츠에서 Lua 컴포넌트를 제거합니다. 스크립트가 실행되지 않아도 아바타나 프롭의 외관과 동작에 큰 문제가 없도록 제작합니다.
 
-### 오브젝트 컨텍스트 [#object-what-kind-of-content-hosts-the-script]
+Lua에서는 플레이어끼리 메시지를 주고받을 수 없지만 모든 플레이어에게 동일한 결과를 보여 줄 수는 있습니다. 토글을 켜 두어 소유자의 스크립트에서만 동작을 결정하고, 게임에 이미 동기화 기능이 마련된 대상을 변경합니다. 프롭에서는 루트(`CVR Spawnable`이 붙은 오브젝트)나 하위 동기화가 설정된 자식 오브젝트를 움직이면 모든 플레이어에게 움직임이 전달됩니다. `SetValue(index, value)`를 프롭의 `CVR Spawnable`에서 호출하면 동기화 값 하나가 변경되고(인덱스 `0`은 Inspector의 첫 번째 항목에 해당하며 컴포넌트를 검색하기 전에 `CVR.CCK` 모듈을 불러와야 합니다), 이 값으로 제어하는 Animator 파라미터도 모든 플레이어에게서 변경됩니다. 아바타에서는 착용자 자신의 아바타에 `SetParameter`를 호출하면 메뉴에서 값을 변경할 때와 마찬가지로 동기화되는 파라미터가 모든 플레이어에게서 변경됩니다([AvatarAPI](./avatar-api#animator-parameters)).
 
-```csharp
-[Flags]
-public enum CVRLuaObjectContext {
-    NONE             = 0,
-    AVATAR           = 1,
-    PROP             = 2,
-    WORLD            = 4,
-    EVENT_WHITELIST  = 8,
-    ALL_BUT_EVENTS   = 7,
-    ANY              = 0xF,
-}
-```
+## 오브젝트 읽기와 변경 [#reading-and-changing-objects]
 
-`LuaScriptFactory.ForLuaBehaviour`는 `CVRLuaContext`를 생성할 때 루트 콘텐츠를 확인해 오브젝트 컨텍스트를 한 번만 설정합니다.
+스크립트는 다른 플레이어의 아바타, 다른 사람이 소환한 프롭, 월드의 오브젝트, 레이캐스트 충돌 결과 등 접근 가능한 거의 모든 대상에서 값을 읽을 수 있습니다. 표 아래에 설명하는 일부 메서드를 제외하면 스크립트가 속한 콘텐츠 안의 오브젝트만 변경할 수 있습니다.
 
-| 루트 콘텐츠 | `objContext` |
+| 스크립트가 속한 콘텐츠 | 변경할 수 있는 오브젝트 |
 | --- | --- |
-| `CVRAvatar` | `AVATAR` |
-| `CVRSpawnable` | `PROP` |
-| 월드 씬 | `WORLD` |
+| 아바타 | 아바타 루트 아래의 모든 오브젝트 |
+| 프롭 | 프롭 루트(`CVR Spawnable`이 붙은 오브젝트) 아래의 모든 오브젝트 |
+| 월드 | 월드 씬의 오브젝트 |
 
-엔진은 예약된 이벤트 호출 경로로 스크립트를 호출하는 동안에만 `EVENT_WHITELIST`를 설정하며, 일반 래퍼 메서드는 이 값을 제외한 `ALL_BUT_EVENTS`를 마스크로 사용합니다.
+스크립트가 속한 콘텐츠 밖의 오브젝트는 어떤 속성에 값을 써도 오류가 발생합니다. `SetActive`, `Transform`의 메서드, `Animator`의 설정자처럼 상태를 변경하는 메서드도 대부분 오류가 발생합니다. 일부 메서드는 이 검사를 거치지 않으므로 스크립트가 접근할 수 있는 모든 오브젝트에서 동작합니다. 예를 들어 `Rigidbody.AddForce`와 그 밖의 힘을 가하는 메서드, `AudioSource.Play`와 `Stop`, `SkinnedMeshRenderer.SetBlendShapeWeight`, TextMeshPro 텍스트의 `SetText`, 모든 아바타에 대한 `SetParameter`([AvatarAPI](./avatar-api#animator-parameters)), `CVRSpawnable.SetValue`, 대부분의 `CVRPickupObject` 메서드, `CVRAttachment.DeAttach`, `CallGlobalFunction`, `Crash`, `Destroy`(다른 스크립트의 `CVR Lua ClientBehaviour`에서 호출하는 메서드)([Lua 스크립트 컴포넌트](./lua-behaviour))가 있습니다. 다른 콘텐츠의 스크립트도 제작한 오브젝트에 이러한 메서드를 호출할 수 있으므로 그때도 콘텐츠의 동작에 문제가 생기지 않도록 제작합니다. 코드에서 `UnityEngine.GameObject("name")`으로 생성한 오브젝트는 스크립트가 속한 콘텐츠와 함께 제거됩니다. 다만 콘텐츠 루트 아래가 아닌 씬 최상위에 생성되므로 아바타나 프롭 스크립트에서는 이 오브젝트도 외부 콘텐츠로 취급합니다.
 
-### 소유자 컨텍스트 [#owner-does-the-local-user-control-the-content]
+```lua
+UnityEngine = require("UnityEngine")
 
-```csharp
-[Flags]
-public enum CVRLuaOwnerContext {
-    NONE  = 0,
-    LOCAL = 1,
-    OTHER = 2,
-    ANY   = 3,
-}
+function Update()
+    local other = PlayerAPI.GetClosestPlayer(transform.position)
+    -- The closest player can be you, so skip the local player.
+    if other == nil or other.IsLocal then return end
+
+    -- Reading another player's avatar is fine.
+    local head = other.Avatar.GetBonePosition(UnityEngine.HumanBodyBones.Head)
+    if head == nil then return end
+
+    -- Changing your own objects is fine.
+    transform.LookAt(head)
+
+    -- Changing an object inside someone else's prop raises
+    -- "Access to property position (set) denied in a EXTERNAL_CONTENT scope context."
+    -- someoneElsesProp.RootTransform.position = head
+end
 ```
 
-| 콘텐츠 | 소유자 컨텍스트 값 |
+[Bound Objects](./globals#bound-objects)에도 같은 규칙이 적용됩니다. 스크립트와 다른 콘텐츠의 오브젝트를 가리키는 항목은 `nil`로 전달되며 스크립트 로그에 그 이유가 기록됩니다. 프리팹은 월드 스크립트에만 바인딩할 수 있습니다.
+
+## 소유자만 사용할 수 있는 호출 [#calls-that-need-the-owner]
+
+아바타의 소유자는 착용자이고 프롭의 소유자는 해당 프롭을 소환한 플레이어입니다. 월드 스크립트는 언제나 소유자가 실행하는 것으로 취급합니다. 실행 토글이 켜져 있으면 소유자만 스크립트를 실행하므로 토글을 끈 경우 다음 호출에 주의해야 합니다.
+
+| 호출 | 호출할 수 있는 플레이어 |
 | --- | --- |
-| 아바타 | 전역 항목 `IsWornByMe`와 같은 기준을 따르므로 로컬 플레이어가 해당 아바타를 착용했을 때만 `LOCAL`입니다. |
-| 프롭 | `IsSpawnedByMe`와 같은 기준을 따르므로 로컬 플레이어가 해당 프롭을 소환했을 때만 `LOCAL`입니다. |
-| 월드 | 월드 스크립트의 소유 여부는 로컬 플레이어만을 기준으로 판단하므로 실제로는 항상 `LOCAL`입니다. |
+| `Player.Respawn()`, `SetFlight(...)`, `SetImmobilized(...)`, `SwitchAvatar(...)` | 소유자. [PlayerAPI](./player-api#who-can-call-what) 참조. |
+| `Player.SetBodyControlHeadWeight(...)`와 그 밖의 `SetBodyControl*` 가중치 설정 메서드 | 소유자 |
+| `Storage.Private`, 두 저장소의 `Set*` 및 `Clear()` | 소유자. `Storage.Public`의 읽기는 모든 플레이어에게 허용됩니다. [저장소](./storage) 참조. |
 
-### 호출 대상의 범위 [#scope-what-object-is-the-call-touching]
+`TeleportPlayerTo`, `AddForce`, `SetPosition` 같은 이동 관련 호출에는 소유권이 필요하지 않지만 플레이어 자신의 이동 설정과 월드가 모두 허용하는 경우에만 게임에서 적용합니다. 자세한 규칙은 [호출 권한](./player-api#who-can-call-what)에 나와 있습니다.
 
-```csharp
-[Flags]
-public enum CVRLuaScopeContext {
-    NONE                  = 0,
-    SELF                  = 1,
-    EXTERNAL_CONTENT      = 2,
-    INTERNAL              = 4,
-    NOT_AVAILABLE         = 8,
-    ANY_EXCEPT_INTERNAL   = 0xB,
-    ANY                   = 0xF,
-}
-```
+## 특정 콘텐츠 유형에서만 사용할 수 있는 호출 [#calls-that-only-work-on-one-content-type]
 
-호스트가 오브젝트를 Lua에 넘길 때 래퍼의 범위가 정해지며, Lua 래퍼는 `IScriptedWrapper` 인터페이스를 구현해 `ScopeContext`에 범위를 보관합니다.
+대부분의 API는 아바타, 프롭, 월드 스크립트에서 모두 사용할 수 있습니다. 다음 항목은 특정 콘텐츠 유형에서만 사용할 수 있습니다.
 
-| 범위 | 의미 |
+| 사용 가능한 범위 | 멤버 |
 | --- | --- |
-| `SELF` | 래퍼가 감싼 `GameObject` 또는 `Component`가 스크립트의 루트 트랜스폼 아래 계층에 속하는 경우로, 가장 일반적인 범위입니다. `gameObject`와 `transform`, `BoundObjects`를 통해 접근하는 오브젝트, 래퍼가 스크립트를 대신해 생성하는 오브젝트의 범위는 모두 처음에 `SELF`입니다. |
-| `EXTERNAL_CONTENT` | 래퍼가 감싼 참조가 스크립트 루트 밖의 대상을 가리킵니다. 원격 플레이어의 `Avatar`, `SpawnableAPI.AllSpawnables`에서 찾은 다른 프롭, 월드 헬퍼 API가 반환한 외부 트랜스폼이 여기에 해당합니다. |
-| `INTERNAL` | 스크립트가 접근해서는 안 되는 엔진 내부 래퍼에만 쓰는 값입니다. |
-| `NONE` | 씬에 배치된 오브젝트 대신 프리팹 에셋에 속한 오브젝트를 참조하는 경우입니다. 프리팹은 월드 스크립트에서만 바인딩할 수 있습니다. |
-| `NOT_AVAILABLE` | `PlayerAPI`나 `InstancesAPI`처럼 별도의 범위를 둘 필요가 없는 싱글턴 API 래퍼에 지정하는 값입니다. 래퍼의 범위가 `NOT_AVAILABLE`이 지정되면 아래 코드처럼 범위 검사를 건너뜁니다. |
+| 월드 스크립트 | 메시 생성(`UnityEngine.Mesh()` 또는 `UnityEngine.NewMesh()`) 및 `Mesh`와 `MeshFilter`의 모든 멤버, `CharacterController`, `RenderSettings`, `GameObject.Instantiate`, `GameObject.CreatePrimitive`, `Physics.IgnoreLayerCollision`, `Physics.RebuildBroadphaseRegions`, `Camera.GetSkyboxMaterial`, 재생 목록을 포함한 CCK의 `CVRVideoPlayer`, `CVRVariableBuffer`, `RCC` 통합 인터페이스 |
+| 아바타 스크립트 | `AvatarAPI.CurrentAvatar`, `UnityEngine.AudioRenderer`(착용자만) |
 
-## `CheckIfCanAccess` 접근 검사 [#the-checkifcanaccess-gate]
+허용되지 않는 콘텐츠 유형에서 호출하면 `Access to property CurrentAvatar (get) denied in a PROP object context.`처럼 현재 콘텐츠 유형을 명시하는 오류가 발생합니다.
 
-자동 생성된 래퍼는 모두 기본 클래스에 정의된 헬퍼 메서드 세 개 중 하나를 호출합니다.
+## 호출이 거부됐을 때의 동작 [#when-a-call-is-denied]
 
-```csharp
-protected void CheckIfCanAccessMethod(
-    string methodName,
-    bool isStatic,
-    CVRLuaEnvironmentContext envContextMask,
-    CVRLuaObjectContext      objectContextMask,
-    CVRLuaOwnerContext       ownerContextMask,
-    CVRLuaScopeContext       scopeContextMask = CVRLuaScopeContext.ANY)
-{
-    if ((envContextMask    & Context.envContext)   == 0) throw new ScriptRuntimeException(...);
-    if ((objectContextMask & Context.objContext)   == 0) throw new ScriptRuntimeException(...);
-    if ((ownerContextMask  & Context.ownerContext) == 0) throw new ScriptRuntimeException(...);
-    if (this is IScriptedWrapper { ScopeContext: not CVRLuaScopeContext.NOT_AVAILABLE } w
-        && (scopeContextMask & w.ScopeContext) == 0)
-    {
-        throw new ScriptRuntimeException(...);
-    }
-}
-```
-
-`CheckIfCanAccessProperty`와 `CheckIfCanAccessConstructor`도 같은 방식으로 동작합니다. 다만 속성 검사에서는 `isSet` 플래그를 추가로 받아 오류 메시지에 `get`과 `set` 중 어느 조작이 거부됐는지 표시합니다.
-
-`ScopeContext`가 `NOT_AVAILABLE`이면 범위 검사를 건너뛰므로 `PlayerAPI`나 `InstancesAPI` 같은 싱글턴 API 래퍼는 범위에 관계없이 호출할 수 있습니다.
-
-## 컨텍스트와 정책 [#context--policy]
-
-`CVRLuaContext`는 각 VM의 상태를 저장합니다.
-
-```csharp
-public class CVRLuaContext {
-    public CVRBaseLuaBehaviour behaviour;
-    public CVRLuaEnvironmentContext envContext;     // CLIENT | SERVER
-    public CVRLuaObjectContext      objContext;     // AVATAR | PROP | WORLD | EVENT_WHITELIST
-    public CVRLuaOwnerContext       ownerContext;   // LOCAL | OTHER
-    public CVRLuaEnvironmentFlags   environmentFlags;
-
-    public CVRLuaContextPolicy Policy => objContext.toPolicy();
-    public bool AllowedOnServer, AllowedOnClient;
-    public bool RunningOnServer, RunningOnClient;
-    public bool RunningInAvatar, RunningInProp, RunningInWorld;
-    public bool IsWornByMe;     public string WearerUserId;
-    public bool IsSpawnedByMe;  public string SpawnerUserId;
-}
-```
-
-`Policy`는 오브젝트 컨텍스트에 따라 `CVRLuaContextPolicy.AVATAR`, `...PROP`, `...WORLD` 중 하나를 가져옵니다.
-
-```csharp
-public class CVRLuaContextPolicy {
-    public static readonly CVRLuaContextPolicy AVATAR =
-        new(allowOnClient: true, allowOnServer: false, CVRLuaEnvironmentFlags.ON_CLIENT);
-    public static readonly CVRLuaContextPolicy PROP   =
-        new(allowOnClient: true, allowOnServer: false, CVRLuaEnvironmentFlags.ON_CLIENT);
-    public static readonly CVRLuaContextPolicy WORLD  =
-        new(allowOnClient: true, allowOnServer: false, CVRLuaEnvironmentFlags.ON_CLIENT);
-
-    public readonly bool allowOnClient, allowOnServer;
-    public readonly CVRLuaEnvironmentFlags defaultEnvFlags;
-}
-```
-
-세 정책은 현재 모두 동일하게 클라이언트에서만 실행을 허용하며, 열거형 값과 정책의 대응 관계는 `CVRLuaContextTypeExtensions`에 정의되어 있습니다.
-
-```csharp
-public static CVRLuaContextPolicy toPolicy(this CVRLuaObjectContext ctxType) => ctxType switch {
-    CVRLuaObjectContext.AVATAR => CVRLuaContextPolicy.AVATAR,
-    CVRLuaObjectContext.PROP   => CVRLuaContextPolicy.PROP,
-    CVRLuaObjectContext.WORLD  => CVRLuaContextPolicy.WORLD,
-    _ => throw new ArgumentException("Invalid CVRLuaObjectContext in toPolicy()."),
-};
-```
-
-정책은 세 가지 콘텐츠 유형에만 정의되어 있어 `EVENT_WHITELIST` 컨텍스트가 들어오면 위 코드의 기본 분기에서 예외가 발생합니다.
-
-## 접근 검사 예제 [#worked-examples]
-
-다음은 게임의 `Camera` 래퍼(`_LUAINSTANCE_ScriptedCamera`)에 들어 있는 접근 검사 예제입니다.
-
-### `Camera.allowHDR` 속성 읽기 (get) [#read-a-property-cameraallowhdr-get]
-
-```csharp
-public bool allowHDR {
-    get {
-        CheckIfCanAccessProperty("allowHDR",
-            isStatic: false, isSet: false,
-            CVRLuaEnvironmentContext.ANY,
-            CVRLuaObjectContext.ALL_BUT_EVENTS,
-            CVRLuaOwnerContext.ANY);
-        return _wrapped.allowHDR;
-    }
-}
-```
-
-VM의 실행 위치나 소유자에 관계없이 모든 콘텐츠 유형에서 읽을 수 있으며, 이벤트 허용 목록 경로로 실행되는 콜백만 예외입니다. 범위의 기본값은 `ANY`이므로 씬 계층 구조에서 찾은 카메라가 외부 콘텐츠에 속해도 `allowHDR` 값을 읽을 수 있습니다.
-
-### `Camera.allowHDR` 속성 쓰기 (set) [#write-a-property-cameraallowhdr-set]
-
-```csharp
-set {
-    CheckIfCanAccessProperty("allowHDR",
-        isStatic: false, isSet: true,
-        CVRLuaEnvironmentContext.ANY,
-        CVRLuaObjectContext.ALL_BUT_EVENTS,
-        CVRLuaOwnerContext.ANY,
-        CVRLuaScopeContext.SELF);   // tightened
-    _wrapped.allowHDR = value;
-}
-```
-
-쓰기에서도 실행 환경, 오브젝트, 소유자 기준은 그대로 적용되지만 범위는 `SELF`여야 합니다. 어느 카메라에서든 HDR 플래그를 읽을 수 있는 반면, 값을 변경할 수 있는 대상은 스크립트가 속한 콘텐츠 루트 안의 카메라로 제한됩니다.
-
-읽기는 범위에 관계없이 허용하고 쓰기는 `SELF`로 제한하는 방식은 `UnityEngine` 모듈 전반에 쓰입니다.
-
-### `Camera.activeTexture`의 RenderTexture 핸들 읽기 [#read-a-rendertexture-handle-cameraactivetexture]
-
-```csharp
-public _LUAINSTANCE_ScriptedRenderTexture activeTexture {
-    get {
-        CheckIfCanAccessProperty("activeTexture",
-            isStatic: false, isSet: false,
-            CVRLuaEnvironmentContext.ANY,
-            CVRLuaObjectContext.ALL_BUT_EVENTS,
-            CVRLuaOwnerContext.ANY,
-            CVRLuaScopeContext.SELF);
-    return new _LUAINSTANCE_ScriptedRenderTexture(base.Context, _wrapped.activeTexture);
-    }
-}
-```
-
-속성을 읽을 때도 범위 검사가 필요한 경우가 있습니다. `activeTexture`를 읽으면 실제 텍스처를 가리키는 핸들이 반환되므로 래퍼가 접근 가능한 범위를 `SELF`로 제한하며, 새로 생성된 `_LUAINSTANCE_ScriptedRenderTexture`는 `Context`에서 범위를 가져옵니다.
-
-## 컨텍스트별 스크립트 접근 제한 [#how-a-script-is-narrowed-in-each-context]
-
-| 스크립트가 연결된 대상 | `objContext` | 일반적인 `ownerContext` | 참고 |
-| --- | --- | --- | --- |
-| 로컬 플레이어가 착용한 아바타 | `AVATAR` | `LOCAL` | `IsWornByMe == true`이고 `PlayerAPI.LocalPlayer`는 로컬 플레이어를 가리킵니다. 비짐과 AAS 래퍼는 쓰기 범위를 `SELF`로 제한합니다. |
-| 원격 플레이어의 아바타 | `AVATAR` | `OTHER` | `IsWornByMe == false`이므로 로컬 플레이어의 상태를 변경하는 API(`SetFlight` 등)를 호출하면 소유자 검사에 실패합니다. |
-| 로컬 플레이어가 소환한 프롭 | `PROP` | `LOCAL` | `IsSpawnedByMe == true`입니다. 해당 프롭의 트랜스폼과 머티리얼은 변경할 수 있지만(범위 `SELF`), 다른 플레이어의 프롭은 움직일 수 없습니다. |
-| 다른 플레이어가 소환한 프롭 | `PROP` | `OTHER` | 값을 읽을 수는 있지만 스크립트로 프롭의 상태를 변경하려 하면 소유자 검사에 실패합니다. |
-| 월드 루트 | `WORLD` | `LOCAL` | 로컬 플레이어 기준으로 항상 `LOCAL`이며, 다섯 가지 경우 가운데 사용할 수 있는 API가 가장 많습니다. |
-
-호스트는 VM을 생성할 때 이 값들을 모두 `CVRLuaContext`에 설정하며, VM이 실행되는 동안에는 그대로 유지합니다. 아바타를 바꾸면 VM 전체가 다시 시작됩니다.
-
-## 접근 검사 실패 시 동작 [#failure-mode]
-
-`ScriptRuntimeException`은 C# 래퍼가 던지는 일반 MoonSharp 예외로, Lua에는 런타임 오류로 전달됩니다. ChilloutVR 스크립트는 오류 처리 함수(`pcall`, `xpcall`, `error`)를 사용할 수 없어 이 예외를 잡을 수 없으므로, API를 호출하기 전에 `IsWornByMe`, `IsSpawnedByMe` 또는 `RunningIn*`로 컨텍스트를 확인합니다. 오류가 발생하면 스크립트의 호출 스택과 함께 로그에 남습니다.
-
-다음과 같이 오류 메시지에는 어느 기준에서 접근이 거부됐는지 표시됩니다.
+호출이 거부되면 Lua 오류가 발생하고 메시지에 어느 검사에서 실패했는지 표시됩니다.
 
 ```text
-Access to property allowHDR (set) denied in a AVATAR object context.
-Access to method SetPosition denied in a OTHER owner context.
-Access to property activeTexture (get) denied in a EXTERNAL_CONTENT scope context.
-Access to constructor (static) UnityEngine.Texture2D denied in a SERVER environment context.
+Access to method Respawn denied in a OTHER owner context.
+Access to property CurrentAvatar (get) denied in a WORLD object context.
+Access to property position (set) denied in a EXTERNAL_CONTENT scope context.
+Access to constructor (static) .ctor() denied in a PROP object context.
 ```
 
-래퍼가 예외를 던지기 직전에 `Debug.Log(Context)`를 호출하므로 플레이어 로그에는 컨텍스트 값 전체도 기록됩니다.
+오류가 발생하면 해당 호출이 이루어진 이벤트가 종료되고 스크립트는 완전히 중단됩니다. 게임은 `Script Runtime Exception (Deferred): ...` 뒤에 오류 메시지와 오류가 발생한 줄을 로그에 기록하고 컴포넌트를 비활성화합니다. 콘텐츠를 다시 로드할 때까지 스크립트는 중단된 상태로 유지됩니다. `pcall`과 `xpcall`을 사용할 수 없으므로 스크립트에서 오류를 처리할 수 없습니다. 따라서 호출하기 전에 조건을 확인해야 합니다. 오류가 발생하기 직전 게임은 `<CVRLuaContext`로 시작하는 줄도 로그에 남겨 스크립트가 실행된 콘텐츠 유형과 소유자 정보를 표시합니다.
 
-## 일반적인 접근 규칙 [#rules-of-thumb]
+| 오류 메시지 | 의미 | 해결 방법 |
+| --- | --- | --- |
+| `AVATAR`, `PROP` 또는 `WORLD object context` | 이 콘텐츠 유형에서는 해당 멤버를 사용할 수 없습니다. | 위 표를 확인하거나 올바른 유형의 콘텐츠로 코드를 옮깁니다. 여러 콘텐츠 유형에서 스크립트를 공유한다면 먼저 `RunningInAvatar`, `RunningInProp`, `RunningInWorld`를 확인합니다. |
+| `OTHER owner context` | 이 클라이언트의 플레이어는 착용자나 프롭을 소환한 플레이어가 아닙니다. | `IsWornByMe` 또는 `IsSpawnedByMe`가 참인 경우에만 실행을 계속하도록 하거나 실행 토글을 켜 둡니다. |
+| `EXTERNAL_CONTENT scope context` | 다른 아바타, 프롭 또는 월드에 속한 오브젝트입니다. | 값만 읽습니다. 변경할 때는 스크립트와 같은 콘텐츠 안의 오브젝트를 사용합니다. |
+| `INTERNAL scope context` | 플레이어 리그나 메뉴처럼 게임 자체에 속한 오브젝트입니다. | 오브젝트에 직접 접근하는 대신 게임 API(`PlayerAPI`, `AvatarAPI`)를 사용합니다. |
+| `NONE scope context` | 씬에 있는 오브젝트가 아닌 프리팹 에셋입니다. | Lua에서는 프리팹 에셋을 읽거나 변경할 수 없으며 모든 멤버에서 이 오류가 발생합니다. 월드 스크립트에서는 프리팹을 바인딩한 뒤 `GameObject.Instantiate`에 전달하고 생성된 복사본을 사용할 수 있습니다. |
 
-바인딩 목록의 약 95%가 아래 규칙을 따르지만, 개별 래퍼의 접근 조건은 더 엄격할 수 있습니다.
+## 공유 코드의 호출 조건 검사 [#guarding-shared-code]
 
-| 호출 유형 | 일반적인 실행 환경 × 오브젝트 × 소유자 × 범위 |
-| --- | --- |
-| Unity 값의 속성 읽기(예를 들어 `transform.position`) | `(ANY, ALL_BUT_EVENTS, ANY, ANY)`. 씬의 어느 오브젝트에서든 값을 읽을 수 있습니다. |
-| Unity 값의 속성 쓰기(예를 들어 `transform.position =`) | `(ANY, ALL_BUT_EVENTS, ANY, SELF)`. 스크립트가 속한 콘텐츠에서만 값을 바꿀 수 있습니다. |
-| 상태를 변경하는 인스턴스 메서드(`AudioSource:Play`, `Rigidbody:AddForce`) | `(ANY, ALL_BUT_EVENTS, ANY, SELF)` |
-| 정적 헬퍼(`UnityEngine.Mathf.Sin`, `UnityEngine.Physics.Raycast`) | `(ANY, ALL_BUT_EVENTS, ANY, ANY)`. 범위를 검사할 호출 대상(`this`)이 없습니다. |
-| 월드 전용 생성자(예를 들어 `UnityEngine.NewMesh()`) | `(ANY, WORLD, ANY, SELF)`. 월드 스크립트에서만 호출할 수 있습니다. |
-| 싱글턴 API(`PlayerAPI`, `InstancesAPI`, `AvatarAPI`, `SpawnableAPI`, `WorldAPI`, `DebugAPI`) | 범위가 `NOT_AVAILABLE`이므로 범위 검사 자체를 건너뛰며, 멤버 대부분은 `CLIENT`에서만 사용할 수 있습니다. |
+콘텐츠를 보는 플레이어의 클라이언트에서도 실행되거나 여러 콘텐츠 유형에서 재사용되는 스크립트는 소유자 전용 멤버나 특정 콘텐츠 유형에서만 사용할 수 있는 멤버를 호출하기 전에 조건을 확인하도록 작성합니다.
 
-WASM 샌드박스와 마찬가지로 씬은 자유롭게 조회할 수 있지만 변경은 제한됩니다. 아바타에서 월드에 레이캐스트를 하거나 원격 플레이어의 위치를 조회하고 프롭 목록을 순회할 수는 있어도, 외부 콘텐츠에 값을 쓸 수는 없습니다.
+```lua
+UnityEngine = require("UnityEngine")
+CVR = require("CVR")
 
-래퍼를 호출하다 `ScriptRuntimeException`이 발생하면 아래 표에서 오류 메시지의 검사 기준에 맞는 해결 방법을 확인합니다.
+local function IsOwner()
+    if RunningInAvatar then return IsWornByMe end
+    if RunningInProp then return IsSpawnedByMe end
+    return true -- world scripts always count as owner
+end
 
-| 오류 메시지의 검사 기준 | 의미와 해결 방법 |
-| --- | --- |
-| `environment context` | 현재 실행 환경(`CLIENT` 또는 `SERVER`)에서는 이 호출이 허용되지 않습니다. 서버 런타임이 출시될 경우에만 고려할 문제입니다. |
-| `object context` | 월드, 아바타, 프롭 중 한 유형에서만 사용할 수 있는 API이므로, 허용된 유형의 콘텐츠에 연결된 스크립트로 로직을 옮깁니다. |
-| `owner context` | 로컬 플레이어가 소유한 콘텐츠에 해당하지 않습니다. `if IsWornByMe then ...` 또는 `if IsSpawnedByMe then ...` 같은 조건을 두어 소유권을 확인한 경우에만 호출합니다. |
-| `scope context` | 호출 대상이 스크립트가 속한 콘텐츠의 루트 밖에 있습니다. `BoundObjects`, 자식 트랜스폼 또는 CCK 에디터를 통해 루트 안의 오브젝트를 참조하도록 바꾸거나 읽기 전용 API를 사용합니다. |
+function OnTriggerEnter(other)
+    if not IsOwner() then return end
+    -- Only react to the local player's own collider.
+    if other.gameObject.layer ~= CVR.CVRLayers.PlayerLocal then return end
+    PlayerAPI.LocalPlayer.Respawn()
+end
+```
 
-## 소스 [#source]
+`UnityEngine`을 불러와야 게임이 `OnTriggerEnter`에 콜라이더를 전달할 수 있습니다([이벤트](./events#how-the-game-finds-your-functions)). 레이어를 검사하면 다른 플레이어의 콜라이더나 프롭 때문에 로컬 플레이어가 리스폰하는 일을 막을 수 있습니다.
 
-게임에서는 `CVRLuaContext`, `CVRLuaContextPolicy`, `CVRLuaContextTypeExtensions`와 열거형 `CVRLuaEnvironmentContext`, `CVRLuaEnvironmentFlags`, `CVRLuaObjectContext`, `CVRLuaOwnerContext`, `CVRLuaScopeContext`가 이 접근 모델을 정의합니다. 실제 검사를 담당하는 메서드는 `BaseScriptedWrapper`의 `CheckIfCanAccessConstructor`, `CheckIfCanAccessMethod`, `CheckIfCanAccessProperty`입니다.
+이러한 검사는 각 플레이어의 컴퓨터에서 실행됩니다. 각 클라이언트에서 스크립트의 동작을 결정하는 검사이므로 인스턴스 전체에서 플레이어의 행동 권한을 제어할 수는 없습니다. 중요한 동작을 구현할 때 이 점을 어떻게 고려해야 하는지는 [보안](../security)에 나와 있습니다.
 
 ## 관련 문서 [#related]
 
-[바인딩 목록](./bindings)에는 래퍼가 제공하는 모든 타입이 모듈별로 정리되어 있으며, 스크립트 작성에 적용할 전반적인 지침은 [보안](../security)에 나와 있습니다. WASM 런타임은 같은 모델에서 실행 환경을 제외한 세 가지 기준을 사용하며, 자세한 동작은 WASM [권한](/wasm/permissions) 문서에서 확인할 수 있습니다.
+[전역 항목](./globals)에는 컨텍스트 플래그가, [이벤트](./events)에는 게임이 호출하는 함수가, [바인딩 목록](./bindings)에는 Lua에서 접근할 수 있는 타입이 정리되어 있습니다. WASM 스크립트도 비슷한 모델을 사용하며 자세한 내용은 WASM의 [권한](/wasm/permissions) 페이지에 나와 있습니다.

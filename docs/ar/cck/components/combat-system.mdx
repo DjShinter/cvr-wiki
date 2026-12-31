@@ -1,101 +1,99 @@
 ---
 title: "Combat System"
-description: "مكوّن للعوالم يوفّر للاعب المحلي نقاط صحة ودرعًا وحاجزًا واقيًا في أوضاع PvP وPvE، ويتولّى التجديد وإعادة الظهور وعرض أرقام الضرر وإطلاق أحداث القتال."
+description: "مكوّن للعوالم يمنح اللاعب المحلي نقاط صحة ودرعًا وحاجزًا واقيًا في أوضاع PvP وPvE، ويدير التجديد وإعادة الظهور وأرقام الضرر وأحداث القتال."
 source: "ABI.CCK.Components.CombatSystem (Assembly-CSharp.dll)"
-sourceHash: "272184f40bf7"
+sourceHash: "f82971669e8f"
 ---
 
-يكفي مكوّن Combat System واحد في العالم لمنح اللاعبين نقاط صحة ودرعًا وحاجزًا واقيًا. ويتولّى المكوّن تجديد هذه القيم وإعادة ظهور اللاعبين وعرض أرقام الضرر وإطلاق أحداث القتال، ويعمل إلى جانب [Damage](damage) و[Game Instance Controller](game-instance-controller).
+يُضاف مكوّن Combat System واحد إلى العالم لمنح اللاعبين نقاط صحة ودرعًا وحاجزًا واقيًا. يتولّى المكوّن التجديد وإعادة الظهور وعرض أرقام الضرر وإطلاق أحداث القتال، ويعمل مع [Damage](damage) و[Game Instance Controller](game-instance-controller).
 
 <Badge text="مسموح به في العوالم" variant="success" />
 
 ## الصحة والدرع والحاجز الواقي [#health-armor-and-shield]
 
-يرث `CombatSystem` جميع الحقول في الجدول من `Health` (`ABI.CCK.Scripts.Health` في `Assembly-CSharp.dll`)، وهو الصنف الأساسي نفسه الذي يستخدمه [Object Health](object-health).
+يتضمّن مكوّن [Object Health](object-health) الحقول نفسها وتعمل فيه بالطريقة ذاتها.
 
 | الحقل | القيمة الافتراضية | الوصف |
 |---|---|---|
-| `referenceID` | GUID عند استدعاء `Reset()` | معرّف للقراءة فقط، فاتركه كما هو. تستبدله اللعبة بمعرّف اللاعب المحلي وقت التشغيل. |
-| `healthBaseAmount` / `healthMaxAmount` | `100` / `100` | نقاط الصحة في بداية المباراة أو الجولة، والحد الأقصى لها. |
-| `healthRegenerationDelay` / `Rate` / `Cap` | `0` | مهلة بدء التجديد بالثواني، ونقاط الصحة المستعادة في الثانية، والقيمة التي يتوقّف عندها التجديد. |
-| `armorBaseAmount` / `armorMaxAmount` | `0` | قيمة الدرع في البداية والحد الأقصى لها. |
-| `armorRegenerationDelay` / `Rate` / `Cap` | `0` | مهلة التجديد ومعدّله وسقفه للدرع، على غرار الصحة. |
-| `shieldBaseAmount` / `shieldMaxAmount` | `0` | قيمة الحاجز الواقي في البداية والحد الأقصى لها. |
-| `shieldRegenerationDelay` / `Rate` / `Cap` | `0` | مهلة التجديد ومعدّله وسقفه للحاجز الواقي، على غرار الصحة. |
+| `referenceID` | GUID جديد عند إضافة المكوّن | معرّف للقراءة فقط، يُترك دون تعديل. تستبدله اللعبة بمعرّف اللاعب المحلي. |
+| `healthBaseAmount` / `healthMaxAmount` | `100` / `100` | نقاط الصحة عند بدء المباراة أو الجولة، والحد الأقصى لها. |
+| `healthRegenerationDelay` / `Rate` / `Cap` | `0` | مهلة بدء التجديد بالثواني، ومقدار الصحة المستعادة في الثانية، والقيمة التي يتوقّف عندها التجديد. |
+| `armorBaseAmount` / `armorMaxAmount` | `0` | القيمة الابتدائية للدرع وحدّها الأقصى. |
+| `armorRegenerationDelay` / `Rate` / `Cap` | `0` | إعدادات التجديد نفسها المطبّقة على الصحة، ولكن للدرع. |
+| `shieldBaseAmount` / `shieldMaxAmount` | `0` | القيمة الابتدائية للحاجز الواقي وحدّها الأقصى. |
+| `shieldRegenerationDelay` / `Rate` / `Cap` | `0` | إعدادات التجديد نفسها المطبّقة على الصحة، ولكن للحاجز الواقي. |
 
-يبدأ التجديد بعد مرور `delay` ثانية على آخر ضرر تلقّاه اللاعب، ولا يجري إلا ما دام اللاعب خارج حالة السقوط ومعدّل التجديد غير صفري.
+يبدأ التجديد بعد مرور `Delay` ثانية على آخر ضرر، ويزيد القيمة بمقدار `Rate` في الثانية حتى تبلغ `Cap`. يستمر ما دامت القيمة أقل من `Cap` واللاعب ليس ساقطًا في القتال. القيمة الافتراضية لكل حقل `Cap` هي `0`، لذا يلزم ضبطه (على الحد الأقصى عادةً) حتى يحدث التجديد.
 
 ## أرقام الضرر [#damage-numbers]
 
-تندرج هذه الحقول تحت عنوان `UI`، الذي أُضيف إلى `Health` في CCK 4.0.2.
+تظهر هذه الحقول تحت عنوان UI في لوحة Inspector منذ CCK 4.0.2.
 
 | الحقل | النوع | القيمة الافتراضية | الوصف |
 |---|---|---|---|
-| `enableDamageNumbers` | `bool` | `false` | يعرض رقمًا عائمًا عند موضع الإصابة كلما وقع ضرر. |
-| `customDamageNumbers` | `bool` | `false` | ينشئ نظام جسيمات مستقلًا لأرقام الضرر لهذا المكوّن، لتتمكّن من تخصيص صورة الأرقام وألوانها. |
-| `damageNumberSheet` | `Texture2D` | لا شيء | صورة الأرقام التي تُمرّر إلى مادة الجسيمات باسم `_DamageNumberSheet`. تجد صورًا جاهزة في `Assets/CVR.CCK/Assets/Textures/` (`numbers.png` و`numbers_alternative.png`). |
-| `damageColor` | `Color` | أحمر | يُمرّر باسم `_DamageColor`. |
-| `healingColor` | `Color` | أخضر | يُمرّر باسم `_HealingColor`. |
+| `enableDamageNumbers` | `bool` | `false` | يعرض رقمًا عائمًا عند كل ضرر أو شفاء. عند الإصابة بواسطة [Gun Controller](gun-controller) أو [CVR Damage Raycaster](cvr-damage-raycaster) أو تصادم جسيم، يظهر الرقم عند نقطة الإصابة. وفي الضرر الناتج عن التلامس مع حيّز تشغيل أو الضرر المتواصل أو أي ضرر آخر بلا نقطة إصابة، يظهر الرقم عند موضع Combat System نفسه في العالم. |
+| `customDamageNumbers` | `bool` | `false` | ينشئ نظام جسيمات منفصلًا لأرقام الضرر لهذا المكوّن بحيث يستخدم صورة أرقام وألوانًا خاصة به. |
+| `damageNumberSheet` | `Texture2D` | لا شيء | صورة تضمّ الأرقام التي يستمدّ منها المكوّن شكل العدد. يأتي CCK بصورتين كمثال، `numbers.png` و`numbers_alternative.png`. |
+| `damageColor` | `Color` | أحمر | لون أرقام الضرر. |
+| `healingColor` | `Color` | أخضر | لون أرقام الشفاء. |
 
-لا تُستخدَم صورة الأرقام ولا لونا الضرر والشفاء إلا عند تفعيل `customDamageNumbers`.
+لا تُستخدم صورة الأرقام ولا اللونان إلا عند تفعيل `customDamageNumbers`.
 
 ## الإعدادات العامة وإعادة الظهور [#general-and-respawn]
 
 | الحقل | النوع | القيمة الافتراضية | الوصف |
 |---|---|---|---|
-| `friendlyFire` | `bool` | `false` | يتيح للاعبين إلحاق الضرر بزملائهم في الفريق. |
-| `respawnBehavior` | `RespawnBehavior` | `RespawnOnWorld` | يحدّد ما يحدث بعد سقوط اللاعب. راجع الجدول أدناه. |
+| `friendlyFire` | `bool` | `false` | يسمح بإلحاق الضرر بزملاء الفريق. يعتبر المكوّن جميع اللاعبين الذين لم ينضمّوا إلى فريق في [Game Instance Controller](game-instance-controller) فريقًا واحدًا. لذا، عند تعطيل الخيار، لا يكون للضرر الذي يتسبّب فيه لاعب آخر (بإطلاق النار عبر Gun Controller أو بإمساك [CVR Pickup Object](cvr-pickup-object)) أي أثر خارج مباريات الفرق. ويسري دائمًا الضرر الذي لا يصدر عن لاعب، مثل مخاطر العالم. يُفعّل الخيار في مباريات PvP الفردية دون فرق. |
+| `respawnBehavior` | `RespawnBehavior` | `RespawnOnWorld` | يحدّد ما يحدث بعد سقوط اللاعب في القتال، كما يبيّن الجدول التالي. |
 | `respawnPoint` | `Transform` | لا شيء | الوجهة التي يستخدمها `RespawnOnPoint`. |
-| `respawnTime` | `float` | `10` | عدد الثواني بين سقوط اللاعب وإعادة ظهوره. تعطّل القيمة السالبة إعادة الظهور التلقائية. |
+| `respawnTime` | `float` | `10` | عدد الثواني التي يقضيها اللاعب بعد سقوطه قبل أن يظهر من جديد. تعطّل القيمة السالبة إعادة الظهور التلقائية. |
 
-يحدّد `RespawnBehavior` ما يحدث بعد السقوط في القتال بإحدى القيم الأربع الآتية.
+يتضمّن `RespawnBehavior` أربع قيم.
 
 | القيمة | السلوك |
 |---|---|
-| `RespawnOnWorld` (0) | يعيد إظهار اللاعب عند نقطة الظهور في [CVR World](cvr-world). |
+| `RespawnOnWorld` (0) | يعيد إظهار اللاعب عند نقطة ظهور [CVR World](cvr-world). |
 | `RespawnOnPoint` (1) | ينقل اللاعب فورًا إلى `respawnPoint`. |
-| `RespawnInPlace` (2) | ينعش اللاعب في المكان الذي سقط فيه. |
-| `None` (3) | يعطّل إعادة الظهور التلقائية. استدعِ `RespawnIfNecessary()` بنفسك. |
+| `RespawnInPlace` (2) | ينعش اللاعب في مكان سقوطه. |
+| `None` (3) | لا يحدث ظهور تلقائي. يبقى اللاعب ساقطًا حتى تبدأ جولة في [Game Instance Controller](game-instance-controller)، أو يستدعي نص Lua الدالة `RespawnIfNecessary()` في نسخة النصوص البرمجية. |
 
-عندما يسقط اللاعب في القتال، يُفلت كل ما يمسك به، ولا يستعيد القدرة على الحركة أو استخدام الكائنات التفاعلية حتى يظهر من جديد.
+يُفلت اللاعب الساقط في القتال كل ما يمسك به، ولا يمكنه الحركة أو استخدام الكائنات التفاعلية حتى يظهر من جديد. يرى اللاعبون الآخرون أفاتاره يؤدّي حركة الموت الخاصة باللعبة طوال مدة انتظار إعادة الظهور. عند بدء جولة من Game Instance Controller، يظهر جميع اللاعبين الساقطين من جديد.
 
 ## الأحداث [#events]
 
-| الحدث | متى يقع |
+| الحدث | وقت إطلاقه |
 |---|---|
-| `playerDownEvent` | تبلغ نقاط صحة اللاعب المحلي 0. |
-| `playerHitEvent` | يتلقّى اللاعب المحلي إصابة من مكوّن [Damage](damage). |
+| `playerDownEvent` | تبلغ صحة اللاعب المحلي 0. |
+| `playerHitEvent` | يتعرّض اللاعب المحلي لضرر أو شفاء. يُطلق مرة واحدة للإصابة الواحدة، وفي كل إطار أثناء الضرر المتواصل أو ضرر التلامس، وكذلك عند شفاء اللاعب بقيمة ضرر سالبة. لا يُطلق عند منع الضرر بسبب Friendly Fire أو عند تلقّي الضرر أثناء السقوط في القتال. |
 | `playerRespawnEvent` | يظهر اللاعب من جديد بعد سقوطه. |
-| `playerRevitalizeEvent` | يستعيد اللاعب نقاط صحة بوسيلة غير التجديد. |
-| `playerDownedEvent` (PVP) | يخفض لاعب بعيد نقاط صحة اللاعب المحلي إلى 0. |
-| `downedAnotherPlayerEvent` (PVP) | يخفض اللاعب المحلي نقاط صحة لاعب بعيد إلى 0. |
-| `playerGotHitEvent` (PVP) | يتلقّى اللاعب المحلي إصابة من مكوّن Damage لدى لاعب بعيد. |
-| `hitAnotherPlayerEvent` (PVP) | يصيب اللاعب المحلي لاعبًا بعيدًا بمكوّن Damage. |
+| `playerRevitalizeEvent` | لا يُطلق مطلقًا في نسخة اللعبة الحالية. |
+| `playerDownedEvent` (PVP) | يبلّغ الخادم عن سقوط اللاعب المحلي في القتال. |
+| `downedAnotherPlayerEvent` (PVP) | يبلّغ الخادم عن إسقاط اللاعب المحلي لاعبًا آخر. |
+| `playerGotHitEvent` (PVP) | يبلّغ الخادم عن إصابة اللاعب المحلي. |
+| `hitAnotherPlayerEvent` (PVP) | يبلّغ الخادم عن إصابة اللاعب المحلي لاعبًا آخر. |
 
-يضمّ الصنف الأساسي أيضًا الحدث `damageReceivedEvent`. ورغم أن لوحة Inspector لا تعرضه، فإنه يمرّ مع سائر هذه الأحداث عبر مرشّح الأحداث في اللعبة عند تحميل العالم، شأنه شأن أي حدث UnityEvent يخضع للتسلسل.
+لا يُطلق `playerDownedEvent` و`playerGotHitEvent` إلا إذا كان اللاعب المحلي هو من سقط أو أُصيب، سواء تسبّب لاعب آخر في ذلك أم لا. ولا يُطلق `downedAnotherPlayerEvent` و`hitAnotherPlayerEvent` إلا عندما يحدّد الخادم اللاعب المحلي بوصفه المهاجم.
+
+كل هذه الأحداث من نوع Unity Events وتعمل على عميل اللاعب المحلي. وعند تحميل العالم، لا تبقى مفعّلة إلا الاستدعاءات التي تسمح بها اللعبة (انظر [المكوّنات المسموح بها](/cck/allowed-components)).
 
 ## المتغيّرات العمومية للمظلّلات [#shader-globals]
 
-تحدّث اللعبة قيم المتغيّرات الآتية في كل إطار.
+تعرض اللعبة أرقام الضرر فقط، لذا يلزم إنشاء واجهة لعرض صحة اللاعب ودرعه وحاجزه الواقي. في العوالم، يمكن قراءة المتغيّرات العمومية أدناه في مظلّل شاشة عرض HUD أو مظلّل شاشة داخل العالم. وفي الأفاتارات، تقرأ خانة من نوع Current Health أو Current Armor أو Current Shield في [CVR Parameter Stream](cvr-parameter-stream) قيم Combat System للاعب الذي يستخدم الأفاتار، ويمكنها التحكّم في مكوّن Animator الخاص به.
 
-| المتغيّر العام | القيمة |
-|---|---|
-| `_CVRCombatSystemHealth` | `(currentHealth, healthMaxAmount, healthRegenerationDelay, Time.time - healthRegenerationTimer)` |
-| `_CVRCombatSystemArmor` | `(currentArmor, armorMaxAmount, armorRegenerationDelay, Time.time - armorRegenerationTimer)` |
-| `_CVRCombatSystemShield` | `(currentShield, shieldMaxAmount, shieldRegenerationDelay, Time.time - shieldRegenerationTimer)` |
+تضبط اللعبة هذه المتّجهات العمومية في كل إطار حسب حالة اللاعب المحلي.
+
+| المتغيّر العمومي | x | y | z | w |
+|---|---|---|---|---|
+| `_CVRCombatSystemHealth` | الصحة الحالية | `healthMaxAmount` | `healthRegenerationDelay` | الثواني منذ آخر ضرر |
+| `_CVRCombatSystemArmor` | الدرع الحالي | `armorMaxAmount` | `armorRegenerationDelay` | الثواني منذ آخر ضرر |
+| `_CVRCombatSystemShield` | الحاجز الواقي الحالي | `shieldMaxAmount` | `shieldRegenerationDelay` | الثواني منذ آخر ضرر |
+
+يبدأ التجديد عندما تبلغ قيمة w قيمة z.
 
 ## ملاحظات [#notes]
 
-لا ينشط إلا مكوّن Combat System واحد في أي وقت، إذ تضبط اللعبة الحقل `CombatSystem.Instance` على مستوى النوع في `Start`.
-
-يضمّ صنف `Health` في اللعبة حقلًا إضافيًا هو `controlMode` (`Local` أو `Server`). ولا تحدّث اللعبة قيم التجديد والضرر المتواصل إلا في وضع `Local`، فيما لا يُخضع CCK هذا الحقل للتسلسل.
-
-يمكن فرض إعادة ظهور اللاعب وهو ساقط في القتال باستدعاء الدالة العامة `RespawnIfNecessary()`.
+يكفي مكوّن Combat System واحد لكل عالم. عند وجود عدة مكوّنات، تستخدم اللعبة آخر مكوّن بدأ تشغيله فقط.
 
 ## صفحات ذات صلة [#related]
 
-تشمل مكوّنات القتال ذات الصلة [Damage](damage) و[Object Health](object-health) و[Game Instance Controller](game-instance-controller).
-
-## المصدر [#source]
-
-يرد كلا النوعين، `ABI.CCK.Components.CombatSystem` و`ABI.CCK.Scripts.Health`، في `Assembly-CSharp.dll`.
+انظر [Damage](damage) و[Object Health](object-health) و[Game Instance Controller](game-instance-controller).

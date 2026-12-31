@@ -1,23 +1,23 @@
 ---
 title: "CCK Build Action"
-description: "エディター専用のコンポーネントです。CCK のビルド時にオブジェクトの有効・無効を切り替えたり、編集・破棄・インスタンス化したりする処理を、ビルドターゲットごとに設定できます。"
+description: "CCK でコンテンツをビルドする際に、オブジェクトの切り替え、編集、破棄、インスタンス化をビルドターゲットごとに設定できるエディター専用コンポーネントです。"
 tags: [cck, components, editor, build]
 source: "CCK.CE.Runtime.BuildActions.CCKBuildAction (Assembly-CSharp.dll)"
-sourceHash: "11a950828c6d"
+sourceHash: "e597ac7c4281"
 ---
 
-同じプロジェクトから Windows 版と Android 版を異なる構成で配布する場合は、`CCKBuildAction` にシーンやプレハブへの変更を登録します。CCK はビルド時に登録した変更を順に適用し、アップロード前にコンポーネントを取り除きます。
+`CCKBuildAction` は CCK のビルド中に、シーンやプレハブに対して設定した変更を順に実行します。同じプロジェクトから Windows と Android 向けに異なる構成を配布する場合に使います。コンポーネント自体はアップロード前に除去されます。
 
 <Badge text="エディター専用" variant="note" />
 
-コンポーネントを追加するには、**Add Component > ChilloutVR Editor > CCK Build Action** を選択します。変更はすべてビルド用のコピーに加えるため、編集中のシーンは変わりません。
+Add Component > ChilloutVR Editor > CCK Build Action から追加します。すべての変更はビルド用のコピーに適用されるため、編集中のシーンはそのまま残ります。
 
 ## フィールド [#fields]
 
 | 名前 | 型 | 既定値 | 説明 |
 |----------------|------------------|---------------------|--------------------------------------------------------------|
-| `platformType` | `PlatformType` | `Windows, Android` | アクションを実行するビルドターゲットのフラグです。 |
-| `buildActions` | `BuildAction[]` | 空 | 記載順に実行するアクションです。 |
+| `platformType` | `PlatformType` | `Windows, Android` | アクションを実行するビルドターゲットを指定するフラグです。 |
+| `buildActions` | `BuildAction[]` | 空 | 実行順に並べたアクションです。 |
 
 ### PlatformType（フラグ） [#platformtype-flags]
 
@@ -28,32 +28,30 @@ sourceHash: "11a950828c6d"
 
 ## BuildAction [#buildaction]
 
-アクションごとに `actionType` と `targetObject` を指定します。そのほかのフィールドはアクションの種類に応じて使い分けるため、Inspector には選択した種類に該当するものだけが表示されます。
+各エントリーには `actionType` と `targetObject` があります。残りのフィールドは一部のアクション種別でのみ使い、Inspector には選択した種別に必要な項目だけが表示されます。
 
-| アクションの種類 | 対象 | 使用するフィールド | 動作 |
+| アクション種別 | 対象 | 使用する項目 | 効果 |
 |---------------------------------|----------------------------------|-----------------------------------------------|------------------------------------------------------------------------|
-| `SetGameObjectOrBehaviourState` | `GameObject` または `Behaviour` | `boolValue`（Enabled） | GameObject の `SetActive` を呼び出すか、Behaviour の `enabled` を設定します。 |
-| `SetPropertyValue` | 任意のオブジェクト | `propertyName` と値用のフィールド 1 つ | 書き込み可能な公開プロパティ、または公開フィールドに、名前を指定して値を設定します。 |
-| `DestroyObject` | シーン内の `GameObject` または `Component` | なし | 対象を破棄します。シーン外のアセットは指定できません。 |
-| `InstantiateObject` | プレハブの `GameObject` | なし | プレハブをインスタンス化し、生成したコピーのルートにあるビルドアクションを実行します。 |
-| `SetGameObjectLayer` | `GameObject` | `layerValue`（Layer）、`boolValue`（Include Children） | レイヤーを設定します。Include Children をオンにすると、直下の子にも同じレイヤーを設定します。 |
+| `SetGameObjectOrBehaviourState` | `GameObject` または `Behaviour` | `boolValue` (Enabled) | GameObject の `SetActive` を呼び出すか、Behaviour の `enabled` を設定します。 |
+| `SetPropertyValue` | 任意のオブジェクト | `propertyName` と値のフィールド 1 つ | 名前を指定して、書き込み可能な公開プロパティまたは公開フィールドの値を設定します。 |
+| `DestroyObject` | シーン内の `GameObject` または `Component` | なし | 対象を破棄します。シーン外のアセットは対象にできません。 |
+| `InstantiateObject` | プレハブの `GameObject` | なし | プレハブをインスタンス化し、新しいインスタンスのルートにあるビルドアクションを実行します。 |
+| `SetGameObjectLayer` | `GameObject` | `layerValue` (Layer), `boolValue` (Include Children) | レイヤーを設定します。Include Children を有効にすると、直下の子にも適用します。 |
 
-`SetPropertyValue` が値の読み取りに使うのは、`intValue`、`floatValue`、`stringValue`、`boolPropertyValue`、`vector3Value`、`colorValue` のうち、プロパティの型に合うフィールドです。どのフィールドにも該当しない型のプロパティを指定すると、その型に対応していないことが Inspector に表示されます。
+`SetPropertyValue` はプロパティの型に対応するフィールドから値を読み取ります。対象は `intValue`、`floatValue`、`stringValue`、`boolPropertyValue`、`vector3Value`、`colorValue` です。これら以外の型のプロパティには対応しておらず、Inspector にその旨が表示されます。
 
 ## 動作 [#behaviour]
 
-アバター、スポーン可能なアイテム、ワールドのビルド前処理では、CCK がコンテンツ内のすべての `CCKBuildAction` を確認し、現在のビルドターゲットが `platformType` に含まれる場合にアクションを実行します。Inspector でコンポーネントのチェックを外すと実行対象から外れ、無効な間はフィールドがグレー表示になります。
+アバター、プロップ、ワールドのビルドでは、Play Mode のテストビルドも含め、アップロード前にコンテンツ内の CCK Build Action が実行されます。現在のビルドターゲットが `platformType` に含まれる場合にのみアクションを実行します。Inspector でコンポーネントのチェックを外すと実行されず、無効にしている間はフィールドがグレーアウトします。
 
-`InstantiateObject` で生成したインスタンスからさらにプレハブを生成できますが、入れ子の深さが 10 に達するとエラーで処理が止まります。生成したインスタンスでは、ルートのアクションだけが実行されます。
+`InstantiateObject` の処理は入れ子にできますが、深さが 10 に達すると Console に `Maximum recursion depth reached in BuildAction.Execute` と表示され、停止します。実行されるのはインスタンス化したルート上のアクションだけで、子のアクションは実行されません。
 
-アクションの実行中に例外が発生すると、CCK は例外をログに記録し、そのコンポーネントの残りのアクションを中止します。
+`InstantiateObject` はコピーをコンテンツの子にせず、開いているシーンの最上位に配置します。ワールドのビルドでは、そのシーンがワールドのビルド用コピーなので、生成されたオブジェクトもアップロードされます。アバターやプロップでは生成先がコンテンツの外になるためアップロードされず、Online Publish や Local Test のビルド後も編集中のシーンに残ります。`InstantiateObject` はワールドで使用します。アバターやプロップでは、あらかじめ内部にオブジェクトを配置し、プラットフォームに応じて `SetGameObjectOrBehaviourState` や `DestroyObject` で切り替えます。
 
-このコンポーネントはエディター専用であることを示す CCK のマーカーインターフェース（`ICCKEditorOnly`）を実装しているため、CCK がアップロード前にビルドから除去します。
+アクションの実行中に例外が発生すると、Console に記録され、そのコンポーネントの残りのアクションは実行されません。アクション自身のチェックで問題を検出した場合は後続の処理に進みます。`SetGameObjectOrBehaviourState` の対象が GameObject でも Behaviour でもない場合、`DestroyObject` の対象がシーン内の GameObject でもコンポーネントでもない場合、`SetPropertyValue` の名前が公開プロパティや公開フィールドに一致しない場合は、それぞれエラーを記録して該当アクションだけを省略します。`SetGameObjectLayer` や `InstantiateObject` の対象が GameObject でない場合や、`SetPropertyValue` の対象が未設定の場合は、メッセージを出さずに省略します。
+
+コンポーネント自体はビルド時にアップロード前に除去されるため、ゲームには渡りません。
 
 ## 関連ページ [#related]
 
-関連するコンポーネントの詳細は [CVR Description](cvr-description) で確認できます。
-
-## 実装の参照先 [#source]
-
-コンポーネントは `Assembly-CSharp.dll` の `CCK.CE.Runtime.BuildActions.CCKBuildAction`、ビルド時の処理は `Assembly-CSharp-Editor.dll` の `CVR.CCKEditor.ContentBuilder.Processors.CCKBuildActionProcessor` にあります。
+[CVR Description](cvr-description) も参照してください。

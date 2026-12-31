@@ -1,93 +1,299 @@
 ---
 title: ワールド権限
-description: ユーザー ID へのアクセス、ファイルストレージの利用と容量上限、HTTP 接続先のドメインなど、CVR のワールドスクリプトからユーザーに要求できる追加の権限を解説します。
+description: 実際のユーザー ID、ファイルストレージと容量上限、プレイヤーが置いたファイルの読み取りに必要な権限の要求方法と、設定画面、スクリプトでの回答の受け取り方と処理方法を解説します。
 tags: [wasm, permissions, world]
 source: "WasmScripting.WorldPermissionsManager (Assembly-CSharp.dll)"
-sourceHash: "8ccc267f9785"
+sourceHash: "1533bfa29b42"
 ---
 
-ワールドスクリプトには、ユーザーが許可して初めて使える機能があります。スクリプトは `WorldPermissions.Request(...)` で実際のユーザー ID へのアクセス、ファイルストレージの利用と容量上限、生ファイルの読み取り、接続先となる HTTPS ドメインの一覧を要求し、ユーザーは権限設定ページでその内容を確認します。ユーザーが決めた権限設定は、ローカルのアプリケーションデータフォルダーにある `ChilloutVR/WorldData/{worldId}/WasmPermissions.json` にワールドごとに保存されます。この API が組み込まれているのはワールド用リンカーだけなので、プロップやアバターからは利用できません。
+ワールドスクリプトは、プレイヤーの実際のユーザー ID の取得、容量上限付きのファイルストレージ、プレイヤーがワールドのストレージフォルダーに置いたファイルの読み取りについて、プレイヤーに許可を求めることができます。`WorldPermissions.Request` で要求すると、プレイヤーが Quick Menu の設定ページで権限を選択し、その結果が `OnWorldPermissionsChanged` に届きます。権限を要求できるのはワールドスクリプトに限られます。プレイヤーが許可しなくてもワールドが動作するように実装します。
 
-## 権限の項目 [#the-permission-set]
+## 各権限で利用できる機能
 
-ゲスト側では、`WasmScripting.WorldPermissions` がワールド権限をまとめて扱う型です。ゲストが `WasmScripting.WorldPermissions` で指定する権限は、ホスト側では `WasmWorldPermissions` で表します。
+権限は `WasmScripting.WorldPermissions` クラスのフィールドとして定義されています。既定値は `new WorldPermissions()` で生成した直後の値です。
 
-| フィールド | ゲスト側の既定値 | 効果 |
-| --- | --- | --- |
-| `AccessUserIdentity` | `false` | この権限がなければ、`Player.GetUserId()` は `Guid.Empty` を文字列として返します。`GetUsername()` にこの制限はありません。 |
-| `FileStorageApiAllowed` | `false` | この権限がなければ、`FileStorage` の呼び出しはすべて例外をスローします。 |
-| `FileStorageReadRawFiles` | `false` | 読み取り時にストレージデータが見つからなければ、ユーザーがワールドの `LocalStorage` フォルダーに置いた通常のファイルを読み取れます。現行のゲームビルドでは、新規ファイルを作成する際にも必要です。[ファイルストレージ](file-storage.md#differences-in-the-current-game-build)を参照してください。 |
-| `FileStorageStorageLimit` | `4194304`（4 MB） | バイト単位の容量上限です。 |
-| `HttpApiAllowed` | `false` | 値は保存され、配信されます。このビルドには HTTP のホストバインディングがありません。 |
-| `HttpAllowedDomains` | なし | 各項目は `https://` で始めてください。それ以外の場合、要求時に「only https protocol is allowed in http api」という例外が発生します。 |
+| フィールド | 型 | 既定値 | 許可した場合 | 許可していない場合 |
+| --- | --- | --- | --- | --- |
+| `AccessUserIdentity` | `bool` | `false` | `Player.GetUserId()` が各プレイヤーの実際のユーザー ID を返します。 | `GetUserId()` はすべてのプレイヤーについて `00000000-0000-0000-0000-000000000000` を返します。`GetUsername()` は権限の有無にかかわらず動作します。 |
+| `FileStorageApiAllowed` | `bool` | `false` | [ファイルストレージ](file-storage.md) API を利用できます。 | `GetTotalCapacity()` を除き、すべての `FileStorage` 呼び出しで例外が発生します。メッセージは `File Storage API is currently not permitted.` で始まります。 |
+| `FileStorageReadRawFiles` | `bool` | `false` | プレイヤーがワールドのストレージフォルダーにコピーしたファイルを読み取れます。現行のゲームビルドでは、まだ存在しないファイルを `WriteFile` で作成する場合にも必要です。 | 保存されていないファイル名で読み取りや削除を行うと `ArgumentNullException` が発生します。新規ファイルへの最初の書き込みでも同様です。 |
+| `FileStorageStorageLimit` | `long` | `4194304`（4 MB） | ワールドが書き込むすべてのデータの容量上限をバイト単位で指定します。 | プレイヤーが一度も権限の要求に回答していないワールドでは、容量上限は 0 です。 |
+| `HttpApiAllowed` | `bool` | `false` | 現時点で利用できる機能はありません。現行のゲームビルドにはスクリプト用の HTTP API がないため、選択内容だけが保存されます。 | |
+| `HttpAllowedDomains` | `string[]` | `null` | 現時点で利用できる機能はありません。ドメインはプレイヤーに表示され、選択内容とともに保存されます。各項目は `https://` で始める必要があります。 | |
 
-表に示すのはゲスト側の既定値です。保存済みの設定ファイルがないワールドでは、ホストは新しい `WasmWorldPermissions` を使います。ユーザーが要求を適用するまで、フラグはすべてオフで、容量上限は 0 のままです。
+ユーザー ID の権限はワールドスクリプト以外にも適用されます。`Player.GetUserId()` の戻り値は現在のワールドに対してプレイヤーが設定した権限に従います。ワールドにユーザー ID の取得を許可すると、同じクライアント上のプロップでも実際の ID を取得できます。
 
-## 権限の要求と適用の流れ [#request-flow]
-
-1. ユーザーが作成したワールドの読み込みで `CVRGameEventSystem.World.OnWorldLoad` が発火すると、`WorldPermissionsManager` は `WasmPermissions.json` を読み込みます。ファイルがなければ空の既定設定を使います。いずれの場合も `OnPermissionsChanged` を発火させ、そのセッションですでに権限の確認ダイアログを表示したかどうかを示すフラグをリセットします。`OnWorldPermissionsChanged` を定義しているワールド VM には、この時点の権限設定が届きます。
-2. スクリプトから `WorldPermissions.Request(permissions)` を呼び出して、権限を要求します。この呼び出しは、ワールド用リンカーだけにバインドされたモジュール `CVR` のホスト関数 `WorldPermissions_fn_Request_1(structPtr)` に渡ります。ホスト関数はゲストメモリから `WorldPermissionsMarshalStruct` を読み取り、ホスト側で扱える形に変換します。
-3. `RequestNewPermissions` が権限設定ページを開くのは、セッション中にまだ権限の確認ダイアログを表示しておらず、要求された権限を `IsContentsSame` で比較した結果、現在の設定と異なる場合に限られます。このため、ワールドの読み込み 1 回につき、ユーザーに要求を提示できるのは最大 1 回です。
-4. `WasmPermissionsPage` で要求の内容を確認します。画面には各フラグを切り替えるトグル、容量上限を調整するスライダー、要求に含まれるドメインの読み取り専用テキスト、ストレージフォルダーを開くボタン、Apply ボタンが表示されます。
-5. Apply を押して権限設定を適用します。`AcceptPermissions` が設定を `WasmPermissions.json` に書き込みます。保存対象が現在読み込んでいるワールドであれば、`OnPermissionsChanged` を発火させ、`CurrentPermissions` を新しい設定に差し替えます。
-6. VM がゲスト側のエクスポート `CVR_WorldPermissions_OnWorldPermissionsChanged(structPtr)` を呼び出すと、ゲストは `OnWorldPermissionsChanged` を定義するすべてのビヘイビアーにイベントを配信します。この通知を購読するのはワールド VM に限られます。
-
-## 容量上限のスライダー [#storage-slider]
-
-`WasmPermissionsPage` のスライダーでは、容量上限を 1 KB から 16 GB（`17179869184` バイト）までの 46 段階で設定できます。
-
-## ファイルの保存先 [#files-on-disk]
-
-```text
-<LocalApplicationData>/ChilloutVR/WorldData/{worldId}/
-  WasmPermissions.json      permission decisions
-  LocalStorage/             FileStorage data (*.wasmdata) and raw user files
-```
-
-パスの `{worldId}` には、公開されたワールドの ID が入ります。保存先の構成については、[ファイルストレージ](file-storage.md)で確認できます。
-
-## アクセスチェックとの関係 [#relation-to-access-checks]
-
-ワールド権限は、[権限とアクセス制御](permissions.md)で扱うコンテンツ種別ごとのリンカーの分離と、オーナーやスコープに基づくアクセスチェックに加えて適用されます。プロップ用リンカーには `FileStorage` の関数が一つもないため、ワールド権限を使ってプロップやアバターにファイルストレージの利用を許可することはできません。
-
-## 現在の権限設定の取得 [#reading-the-current-state]
-
-ゲスト API の `WorldPermissions.CurrentPermissions` を参照すると、現在の権限設定を取得できます。通常は権限を一度だけ要求し、`OnWorldPermissionsChanged` で設定の変更に対応します。このイベントは、ワールドを読み込んだときにも一度発火するため、その時点で保存済みの設定を受け取れます。
+## 権限の要求
 
 ```csharp
+public static void Request(WorldPermissions permissions);
+public static WorldPermissions CurrentPermissions { get; }
+```
+
+ワールドに必要な権限を `WorldPermissions` に設定し、`Request` に渡します。設定しなかったフィールドには既定値が残るため、ファイルストレージを要求するだけでも容量上限 4 MB をあわせて要求することになります。
+
+```csharp
+using UnityEngine;
 using WasmScripting;
 
-public partial class SaveSystem : WasmBehaviour
+public partial class AskForIdentity : WasmBehaviour
 {
     void Start()
     {
-        WorldPermissions.Request(new WorldPermissions {
-            FileStorageApiAllowed = true,
-            FileStorageReadRawFiles = true,
-            FileStorageStorageLimit = 1024 * 1024,
-        });
+        WorldPermissions.Request(new WorldPermissions { AccessUserIdentity = true });
     }
 
     void OnWorldPermissionsChanged()
     {
-        if (WorldPermissions.CurrentPermissions.FileStorageApiAllowed) LoadGame();
+        Debug.Log("[Ask] user IDs allowed: " + WorldPermissions.CurrentPermissions.AccessUserIdentity);
     }
-
-    void LoadGame() { }
 }
 ```
 
-## 実装の参照先 [#source]
+`Request` はすぐに処理を終え、回答は戻り値で返りません。回答は後から `OnWorldPermissionsChanged` に届き、プレイヤーが確認ダイアログを無視した場合は届きません。確認ダイアログが表示されるかどうかは次の条件で決まります。
 
-| 型 | 役割 |
-|------|------|
-| `WasmWorldPermissions` | ホスト側の権限設定です。 |
-| `WorldPermissionsManager` | 設定の読み込みと保存、セッションごとに一度だけ行う権限の確認を担当します。 |
-| `WorldPermissionsBindings` | `WorldPermissions_fn_Request_1` を提供します。 |
-| `WorldPermissionsMarshalStruct` | ゲストとホストの間でやり取りする構造体です。`https://` をチェックします。 |
-| `WasmPermissionsPage` | 権限の設定画面と、スライダーで選べる値を定義します。 |
-| `WasmScripting.WorldPermissions` | ゲスト側の API です。 |
+| 条件 | スクリプトでの動作 |
+| --- | --- |
+| ワールドの読み込み 1 回につき最大 1 回表示 | 最初に確認ダイアログを開いた要求以降、同じ滞在中の `Request` は別の権限を要求しても何も起こりません。ワールドに入り直すと新たな読み込みになります。 |
+| 設定に差がなければ表示しない | 要求がプレイヤーの保存済みの設定（すべてのフラグ、容量上限、ドメイン一覧）と完全に一致する場合は何も開きません。以前より少ない権限を要求した場合も含め、差があれば確認ダイアログが開きます。 |
+| 設定はワールドごとに保存 | 回答はワールドごとに保存され、ゲームを再起動した後も訪問のたびに読み込まれます。 |
+| `Start` 以降で要求 | ゲームが読み込みごとの表示回数をリセットし、保存済みの設定を読み取るのはワールドの読み込みが完了した後です。`Awake` やワールドの読み込み中に届く `OnWorldPermissionsChanged` の中で要求すると、前のワールドですでに確認ダイアログが表示されていた場合に要求が無視されることがあります。 |
+| スライダーで選択できる容量上限を要求 | 確認画面のスライダーには決められた段階しかなく、プレイヤーの回答には要求値に最も近い段階の値が保存されます。要求した容量上限がどの段階にも一致しない場合、保存済みの設定が要求と一致せず、訪問のたびに確認ダイアログが表示されます。 |
+| ドメインは `https://` で開始 | 空の項目や別のスキームが含まれている場合、`Request` は `only https protocol is allowed in http api` というメッセージの例外をスローし、何も表示されません。まだ表示されていないため、一覧を修正して同じ滞在中に再度要求できます。 |
 
-## 関連ページ [#related]
+容量上限は 1、2、3、4、6、8、12、16、24、32、48、64、96、128、192、256、384、512、768 KB と、同じ数値の MB、さらに 1、2、3、4、6、8、12、16 GB から選択できます。1 KB は 1024 バイトです。既定値の 4 MB や `64 * 1024` も選択肢に含まれます。
 
-[権限とアクセス制御](permissions.md)では常に適用されるチェックを、[ファイルストレージ](file-storage.md)では許可を得ると利用できる API を解説しています。同じインスタンス内で[ネットワーク通信](networking.md)を行う場合、ワールド権限を要求する必要はありません。
+一部の権限だけを許可した回答もそのまま保存されるため、プレイヤーが何らかの権限をオフにすると次の訪問時には要求と一致しなくなり、訪問ごとに 1 回確認ダイアログが開きます。通常はこの動作で問題ありません。一度だけ確認したい場合は、プレイヤーがすでに回答済みなら要求を省きます。
+
+```csharp
+using WasmScripting;
+
+public partial class AskOnce : WasmBehaviour
+{
+    bool heardSavedChoices;
+
+    void OnWorldPermissionsChanged()
+    {
+        heardSavedChoices = true;
+    }
+
+    void Start()
+    {
+        // Every saved answer has a quota of at least 1 KB (the slider's lowest step).
+        // A world this player has never answered reports 0.
+        bool answeredBefore = heardSavedChoices
+            && WorldPermissions.CurrentPermissions.FileStorageStorageLimit > 0;
+        if (answeredBefore) return;
+
+        WorldPermissions.Request(new WorldPermissions
+        {
+            FileStorageApiAllowed = true,
+            FileStorageReadRawFiles = true,
+        });
+    }
+}
+```
+
+## プレイヤーに表示される画面
+
+権限を要求すると Quick Menu が開き、「World Requesting Permissions」というタイトルのダイアログに「This World is requesting certain permissions to function fully. Would you like to review and approve the requested permissions?」と表示されます。Review と Ignore の 2 つのボタンがあります。
+
+Ignore を押すとメニューが閉じます。設定は保存されず、スクリプトにも通知されないため、この滞在中は回答がなければ拒否されたものとして扱います。Review を押すと「Configure World Permissions」ページが開きます。タイトルの下にはワールド ID と、各トグルにはワールドの推奨設定があらかじめ指定されている旨の説明が表示されます。
+
+| 操作項目 | 機能 |
+| --- | --- |
+| User Identity | `AccessUserIdentity` を設定します。ツールチップにはユーザー名も対象と記載されていますが、権限が必要なのはユーザー ID の取得だけです。 |
+| File Storage | `FileStorageApiAllowed` を設定します。 |
+| Read User Files | `FileStorageReadRawFiles` を設定します。File Storage がオフの間はグレー表示になり操作できません。 |
+| Open Storage Folder | ワールドの `LocalStorage` フォルダーをエクスプローラーで開きます（Proton では Wine のファイルブラウザーで開きます）。 |
+| File Storage Limit | 容量上限を段階的に選択するスライダーです。「4 MB」などのテキストで設定値を表示します。File Storage がオフの間はグレー表示になり操作できません。 |
+| HTTPS Requests | `HttpApiAllowed` を設定します。下には要求に含まれるドメインの一覧が表示されます。 |
+| Apply | このワールドの設定を保存し、スクリプトに通知します。 |
+
+各トグルの初期状態は要求内容に従いますが、プレイヤーは Apply を押す前に自由にオンとオフを切り替えたり、スライダーで容量上限を増減したりできます。全権限が許可される場合も、一部だけが許可される場合（Read User Files なしでストレージだけを許可する場合や、要求より小さい容量上限を設定する場合）も、まったく許可されない場合もあります。スクリプトはどの回答にも対応する必要があります。
+
+## 回答を受け取るタイミング
+
+ワールド内の任意の `WasmBehaviour` に、次のいずれかの形式でイベントを定義します。
+
+```csharp
+void OnWorldPermissionsChanged();
+void OnWorldPermissionsChanged(WorldPermissions granted);
+```
+
+イベントはワールドの読み込み中に 1 回発生し、そのプレイヤーがワールドについて保存した設定が届きます（一度も回答していない場合はすべてオフで容量上限は 0 です）。確認ダイアログからでも、後でメニューからでも、プレイヤーがそのワールドの Apply を押すたびに再度発生します。イベントを定義するすべてのビヘイビアーに届き、非アクティブなオブジェクト上のものも対象です。`WorldPermissions.CurrentPermissions` はイベントの実行前に更新され、引数を受け取る形式では同じオブジェクトが渡されます。最初の呼び出しが届くまでは、`CurrentPermissions` には最初の表に示したクラスの既定値が入っています。
+
+イベント内ではすでに新しい権限が `FileStorage` に適用されているため、その場でセーブデータを読み込めます。`Player.GetUserId()` は例外です。プレイヤーが Apply を押してイベントが呼び出された場合、イベントの処理が戻るまでは `GetUserId()` が以前の設定に従って値を返します。ユーザー ID は、たとえばフラグを設定して `Update` で処理するなど、次のフレームで取得します。
+
+このイベント内で発生する例外はイベント内で捕捉します。ほかの多くのイベントではスクリプトから伝播した例外をゲームが捕捉してログに記録しますが、このイベントでは例外が発生したスクリプトで配信が中断され、まだ順番が来ていないスクリプトには届きません（`WorldPermissions.CurrentPermissions` はすでに新しい設定に更新されています）。ログには `TrapException` と表示され、スクリプトで発生した例外やそのメッセージは記録されません。スクリプトはその後も動作し、後続のイベントを受け取れます。ただしプレイヤーが Apply を押したときに発生した場合、ワールドを読み込み直すまで `Player.GetUserId()` は以前の設定に従って値を返し続けます。
+
+## 後から権限を変更または取り消す場合
+
+プレイヤーはいつでも回答を変更できます。メインメニューでワールドの詳細ページを開き、Permissions を押します。保存済みの設定が反映された同じページが開き、変更を加えると Apply が有効になります。現在滞在中のワールドであれば、スクリプトに `OnWorldPermissionsChanged` がすぐに届きます。
+
+権限を取り消した場合も同様です。File Storage をオフにした時点から、すべての `FileStorage` 呼び出しで再び例外が発生します。次の保存に失敗するのを待たず、イベント内で保存処理を停止します。
+
+## プロップとアバター
+
+API はプロップとアバターにも存在しますが、権限を利用することはできません。`Request` はコンパイルでき、確認ダイアログの表示や例外の発生もなく処理が戻ります。プロップには `OnWorldPermissionsChanged` が届かず、`CurrentPermissions` にはクラスの既定値が残ります。ほかのプレイヤーのクライアント上にあるアバターの複製でも同様です。現行のゲームビルドでは、アバターを使用しているプレイヤー自身のクライアントに限り、ワールドの `OnWorldPermissionsChanged` がアバターにも届くため、`CurrentPermissions` にワールドの設定が反映されます。ただしアバターから権限を要求したり `FileStorage` を利用したりすることはできません。複数のコンテンツ種別で共通のコードを使う場合は、権限に関する部分を `#if CVR_SCRIPTING_CONTEXT_WORLD` で囲みます。
+
+## 動作確認
+
+ゲームは回答を、ワールドのフォルダー内にある `WasmPermissions.json` に保存します。ファイルストレージで使用する `LocalStorage` フォルダーと同じ階層にあります。
+
+| システム | フォルダー |
+| --- | --- |
+| Windows | `%LOCALAPPDATA%\ChilloutVR\WorldData\<world ID>\` |
+| Linux（Proton 使用時） | ゲームがインストールされている Steam ライブラリ内の `steamapps/compatdata/661130/pfx/drive_c/users/steamuser/AppData/Local/ChilloutVR/WorldData/<world ID>/` |
+
+ワールド ID は権限設定ページのタイトルの下に表示されます。Build & Test のセッションでは公開ワールドの ID の代わりに CCK がテストビルド専用の ID を割り当てるため、設定とファイルもテストセッション専用になります。
+
+1. ワールドを Build & Test し、確認ダイアログに回答します。
+2. ワールドから退出し、`WasmPermissions.json` を削除します（セーブデータも消去する場合はワールドのフォルダーごと削除します）。その後、ワールドを読み込み直します。ファイルはワールドの読み込み時に読み取られるため、滞在中に削除しても次の読み込みまで変化はありません。
+3. 回答を変えて繰り返します。すべてオンの状態で Apply、File Storage をオンにして Read User Files をオフにした状態で Apply、すべてオフの状態で Apply、要求より小さい容量上限の設定、Ignore の各場合を確認します。
+4. 公開ワールドでは滞在中にワールドの詳細ページから回答を変更し、スクリプトが変更に対応することを確認します。
+
+ゲーム自体は確認ダイアログに関する情報をログに出力しないため、`Debug.Log("[Save] storage=" + p.FileStorageApiAllowed + " raw=" + p.FileStorageReadRawFiles + " limit=" + p.FileStorageStorageLimit)` などでイベントから受け取った内容をログに残します。ログの保存先は[コンパイルエラーとデバッグ](errors-and-debugging.md#where-the-log-is)で確認できます。
+
+## 完成例
+
+このワールドスクリプトは、前回の訪問時に設定した音楽の音量を保持します。ファイルストレージが許可されなくても動作し、次の訪問時に音量が初期値に戻る理由をプレイヤーにラベルで知らせます。ストレージが許可されていても Read User Files がオフの場合、現行のゲームビルドでは既存のセーブデータを更新できても新規作成はできないため、その旨を表示します。ストレージが許可される前にプレイヤーが設定した音量は保持され、許可が届いた時点で保存されます。容量上限が小さすぎる場合や、直前にストレージの権限が取り消された場合など、書き込みに失敗してもログに記録し、スライダーは引き続き使用できます。
+
+```csharp
+using System;
+using TMPro;
+using UnityEngine;
+using WasmScripting;
+
+// World script. Remembers the music volume between visits when the player allows
+// file storage, and keeps it for the current visit only when they don't.
+public partial class MusicVolumeSave : WasmBehaviour
+{
+    public AudioSource music;
+    public TMP_Text status;
+
+    const string FileName = "settings.bin";
+    const byte FormatVersion = 1;
+
+    float volume = 0.5f;
+    bool changedThisVisit; // the player moved the slider before storage was allowed
+    bool storage;          // FileStorage calls are allowed
+    bool canCreate;        // the save file may be created (see UsePermissions)
+    bool hasFile;          // the save file exists
+    bool loaded;
+
+    void Start()
+    {
+        ApplyVolume();
+        UsePermissions(WorldPermissions.CurrentPermissions);
+
+        WorldPermissions.Request(new WorldPermissions
+        {
+            FileStorageApiAllowed = true,
+            FileStorageReadRawFiles = true,
+            FileStorageStorageLimit = 64 * 1024, // a step on the quota slider
+        });
+    }
+
+    void OnWorldPermissionsChanged(WorldPermissions granted)
+    {
+        try
+        {
+            UsePermissions(granted);
+        }
+        catch (Exception e)
+        {
+            Debug.LogError("[MusicVolumeSave] " + e.GetBaseException().Message);
+        }
+    }
+
+    // Wired to a UI Slider's On Value Changed (dynamic float).
+    [ExternallyVisible]
+    public void SetVolume(float value)
+    {
+        volume = Mathf.Clamp01(value);
+        changedThisVisit = true;
+        ApplyVolume();
+        Save();
+    }
+
+    void UsePermissions(WorldPermissions p)
+    {
+        storage = p.FileStorageApiAllowed;
+        // In the current game build, creating a file that does not exist yet
+        // also needs FileStorageReadRawFiles. An existing file can be read and
+        // overwritten with FileStorageApiAllowed alone.
+        canCreate = storage && p.FileStorageReadRawFiles;
+
+        if (storage && !loaded)
+        {
+            loaded = true;
+            Load(apply: !changedThisVisit);
+            if (changedThisVisit) Save(); // keep what the player chose this visit
+        }
+        ShowStatus();
+    }
+
+    void Load(bool apply)
+    {
+        try
+        {
+            hasFile = FileStorage.FileExists(FileName);
+            if (!hasFile || !apply) return;
+            CVRFile file = FileStorage.ReadFile(FileName);
+            var reader = new BufferReader(file.Bytes);
+            if (reader.Remaining < 5) return;
+            reader.Read(out byte version);
+            reader.Read(out float saved);
+            if (version != FormatVersion || float.IsNaN(saved)) return;
+            volume = Mathf.Clamp01(saved);
+            ApplyVolume();
+        }
+        catch (Exception e)
+        {
+            Debug.LogWarning("[MusicVolumeSave] could not read the save: " + e.GetBaseException().Message);
+        }
+    }
+
+    void Save()
+    {
+        if (!storage || (!canCreate && !hasFile)) return;
+        try
+        {
+            using var writer = new BufferWriter(8);
+            writer.Write(FormatVersion);
+            writer.Write(volume);
+            FileStorage.WriteFile(FileName, writer.Span);
+            hasFile = true;
+        }
+        catch (Exception e)
+        {
+            // Quota reached, or storage was turned off a moment ago.
+            Debug.LogWarning("[MusicVolumeSave] could not save: " + e.GetBaseException().Message);
+        }
+        ShowStatus();
+    }
+
+    void ApplyVolume()
+    {
+        if (music != null) music.volume = volume;
+    }
+
+    void ShowStatus()
+    {
+        if (status == null) return;
+        if (!storage)
+            status.text = "Your volume is kept for this visit only. Allow File Storage in this world's permissions to keep it.";
+        else if (canCreate || hasFile)
+            status.text = "Your volume is saved for your next visit.";
+        else
+            status.text = "Saving also needs Read User Files in this game build.";
+    }
+}
+```
+
+UI の Slider の On Value Changed に `SetVolume` を設定し、Inspector で音楽の音源とテキストラベルを割り当てます。次に上記の手順で動作を確認します。どの回答でもスライダーは動作し、すべての権限を許可した場合に限り、次の訪問時に設定した音量が復元されます。
+
+## 関連ページ
+
+[ファイルストレージ](file-storage.md)では、これらの権限で利用できる API、容量上限、現行のゲームビルドでの注意点を解説しています。[スクリプトからアクセスできるもの](permissions.md)では、プレイヤーの許可にかかわらず各スクリプトに適用されるチェックを解説しています。[ネットワーク通信](networking.md)には権限の要求は必要ありません。

@@ -1,22 +1,24 @@
 ---
-title: "04: Wyścig na okrążenia"
-description: "Wyścig w świecie z licznikiem okrążeń, punktami kontrolnymi w ustalonej kolejności, najlepszym czasem okrążenia, HUD-em i możliwością ponownego startu."
+title: "04: System wyścigów z okrążeniami"
+description: "System wyścigów w świecie z ustaloną kolejnością punktów kontrolnych, licznikiem okrążeń, pomiarem najlepszego czasu okrążenia, HUD-em i możliwością ponownego startu."
 tags: [wasm, examples, world, racing]
 source: docs/examples/04_RaceController.cs
-sourceHash: "fa615f53d727"
+sourceHash: "27b7f819629b"
 ---
 
-Wyścig na okrążenia w świecie obsługują dwa rodzaje komponentów skryptu. W każdym punkcie kontrolnym komponent `Checkpoint` odbiera na obiekcie ze strefą wyzwalacza zdarzenie gry `OnPlayerTriggerEnter` i przekazuje informację o przejeździe lokalnego gracza wspólnemu komponentowi `RaceController`. Kontroler sprawdza kolejność pokonywania punktów, śledzi numer bieżącego okrążenia, zapamiętuje najlepszy czas okrążenia i aktualizuje etykiety TMP w HUD-zie.
+Ten przykład wyścigu na okrążenia w świecie składa się z dwóch współpracujących skryptów. Komponent `Checkpoint` umieszczony przy strefie wyzwalacza każdego punktu kontrolnego zgłasza przejazd lokalnego gracza, a jeden komponent `RaceController` sprawdza kolejność punktów, zlicza okrążenia, mierzy ich czas i aktualizuje HUD z etykietami TextMeshPro. Przykład pokazuje wykrywanie graczy w strefie wyzwalacza i wywoływanie metod jednego skryptu z drugiego.
 
-## Konfiguracja sceny (kontekst świata) [#scene-setup-world-context]
+## Konfiguracja sceny
 
-1. Zbuduj hierarchię toru, zaczynając od głównego obiektu GameObject `Race` z komponentem `RaceController`. Pod nim utwórz obiekty GameObject `Checkpoint_Start`, `Checkpoint_1`, `Checkpoint_2` itd., po jednym na każdy punkt kontrolny na torze. Na każdym umieść komponent `BoxCollider` (lub inny kolider o prostym kształcie) z ustawieniem `Is Trigger = true` i dopasuj jego rozmiar tak, aby gracz przejeżdżał przez strefę. Dodaj komponent `Checkpoint` i w jego polu `Race Controller` wskaż główny obiekt toru. W polu `Index` przypisz linii startu i mety wartość `0`, a kolejnym punktom wartości `1`, `2` itd., zgodnie z kolejnością przejazdu na okrążeniu.
+1. Utwórz w świecie obiekt GameObject o nazwie `Race` i dodaj do niego `RaceController`.
+2. Utwórz po jednym podrzędnym obiekcie GameObject na każdy punkt kontrolny, na przykład `Checkpoint_Start`, `Checkpoint_1`, `Checkpoint_2`. Do każdego dodaj `BoxCollider` (lub inny kolider) z zaznaczonym polem Is Trigger i dostosuj rozmiar kolidera tak, aby gracz przez niego przejeżdżał. Dodaj również komponent `Checkpoint`. Kolider i `Checkpoint` muszą znajdować się na tym samym obiekcie GameObject.
+3. W każdym komponencie `Checkpoint` przypisz do pola `Race Controller` obiekt `Race`. W polu `Index` ustaw `0` dla linii startu i mety, a następnie `1`, `2` itd. dla kolejnych punktów w kolejności przejazdu.
+4. Dodaj w pobliżu toru `Canvas` renderowany w układzie współrzędnych świata z etykietami `TextMeshProUGUI` na numer okrążenia, bieżący i najlepszy czas okrążenia oraz opcjonalny wiersz stanu. Przeciągnij etykiety do odpowiednich pól `Lap Label`, `Time Label`, `Best Label` i `Status Label` w komponencie `RaceController`.
+5. Przeciągnij komponenty punktów kontrolnych na listę `Ordered Checkpoints` w kolejności przejazdu, zaczynając od linii startu i mety. Ustaw liczbę okrążeń w polu `Total Laps` (domyślnie `3`).
 
-2. Dodaj HUD na głównym obiekcie toru albo na tablicy obok toru. Umieść tam `Canvas` renderowany w układzie współrzędnych świata i dodaj pod nim etykiety `TextMeshProUGUI` na numer okrążenia, bieżący czas i najlepszy czas okrążenia oraz opcjonalny wiersz stanu. Przypisz je odpowiednio do pól `lapLabel`, `timeLabel`, `bestLabel` i `statusLabel` w komponencie `RaceController`. Na listę `orderedCheckpoints` przeciągnij komponenty punktów kontrolnych w kolejności przejazdu, z linią startu i mety na pierwszej pozycji, a w polu `totalLaps` ustaw liczbę okrążeń (domyślnie `3`).
+## Checkpoint
 
-3. Umieść komponent `CCKWasmProjectDescriptor` na głównym obiekcie świata.
-
-## Checkpoint [#checkpoint]
+Skrypt jest przeznaczony do użycia w świecie.
 
 ```csharp
 using UnityEngine;
@@ -40,9 +42,13 @@ public partial class Checkpoint : WasmBehaviour
 }
 ```
 
-Kolidery graczy nigdy nie wywołują zdarzenia Unity `OnTriggerEnter(Collider)` w komponencie skryptu WASM. Gdy kolider z tagiem `LocalPlayer` lub `NetworkPlayer` wchodzi w strefę wyzwalacza, `WasmRuntimeBehaviour` pomija zdarzenie Unity i przekazuje do konkretnego komponentu zdarzenie gry `OnPlayerTriggerEnter(Player)` (sygnaturę podaje strona [Zdarzenia](../events.md)). Dzięki temu `this.index` wystarcza, aby przekazać do `RaceController` informację o tym, który punkt pokonał gracz, a skrypt odrzuca wszystkie przejazdy poza przejazdami lokalnego gracza.
+Kolidery graczy nigdy nie wywołują zdarzenia Unity `OnTriggerEnter(Collider)` w skrypcie WASM. Gdy gracz wchodzi do strefy wyzwalacza, gra wywołuje w skryptach danego obiektu GameObject metodę `OnPlayerTriggerEnter(Player)`, przekazując gracza, który wszedł do strefy. Gdy gracz ją opuszcza, wywołuje `OnPlayerTriggerExit` (sygnatury podano na stronie [Zdarzenia](../events.md)). Zdarzenie trafia do skryptu danego punktu kontrolnego, więc `this.index` wystarcza, aby przekazać do `RaceController` informację o tym, który punkt został pokonany. Przejazdy innych graczy również wywołują to zdarzenie, dlatego skrypt uwzględnia tylko przejazdy lokalnego gracza.
 
-## RaceController [#racecontroller]
+`raceController.ReportCheckpoint(index)` to zwykłe wywołanie w C#. Wszystkie skrypty danego świata są kompilowane do jednego modułu, mogą więc przechowywać odwołania do siebie nawzajem w polach i bezpośrednio wywoływać swoje metody.
+
+## RaceController
+
+Skrypt jest przeznaczony do użycia w świecie.
 
 ```csharp
 using UnityEngine;
@@ -211,9 +217,11 @@ public partial class RaceController : WasmBehaviour
 }
 ```
 
-Aby ograniczyć liczbę zapisów tekstu w TMP, `Update` odświeża etykietę czasu tylko wtedy, gdy zmienia się wartość wyświetlana z dokładnością do setnej sekundy.
+Oba skrypty można również pobrać z [/assets/examples/04_Checkpoint.cs](/assets/examples/04_Checkpoint.cs) i [/assets/examples/04_RaceController.cs](/assets/examples/04_RaceController.cs).
 
-## Maszyna stanów [#the-state-machine]
+Metoda `Update` odświeża etykietę czasu tylko wtedy, gdy zmienia się wartość wyświetlana z dokładnością do setnej sekundy, co ogranicza liczbę zapisów tekstu.
+
+## Maszyna stanów
 
 ```mermaid
 stateDiagram-v2
@@ -229,29 +237,33 @@ stateDiagram-v2
 | --- | --- | --- | --- |
 | Oczekiwanie na start (`raceActive` i `raceFinished` mają wartość false) | Przejazd przez punkt kontrolny 0 | Wyścig w toku | `raceActive = true`, `currentLap = 1`, `expectedIndex = 1`, `lapStartTime = now` |
 | Wyścig w toku | Przejazd przez kolejny wymagany punkt kontrolny (od 1 do N-1) | Wyścig w toku | `expectedIndex` przyjmuje numer następnego punktu |
-| Wyścig w toku | Przejazd przez punkt kontrolny 0 przy `expectedIndex` równym 0 | Ukończone okrążenie | `bestLapTime` przyjmuje nową wartość, jeśli gracz przejechał okrążenie szybciej |
-| Ukończone okrążenie | `currentLap` poniżej `totalLaps` | Wyścig w toku | `currentLap++`, `lapStartTime = now`, `expectedIndex = 1` |
-| Ukończone okrążenie | `currentLap` równe `totalLaps` | Ukończony wyścig | `raceFinished = true`, `raceActive = false` |
+| Wyścig w toku | `expectedIndex` ma wartość 0 i gracz przejeżdża przez punkt kontrolny 0 | Ukończone okrążenie | `bestLapTime` przyjmuje nową wartość, jeśli okrążenie było szybsze |
+| Ukończone okrążenie | `currentLap` jest mniejsze od `totalLaps` | Wyścig w toku | `currentLap++`, `lapStartTime = now`, `expectedIndex = 1` |
+| Ukończone okrążenie | `currentLap` jest równe `totalLaps` | Ukończony wyścig | `raceFinished = true`, `raceActive = false` |
 
-Gdy gracz przejedzie przez punkt kontrolny poza ustaloną kolejnością, skrypt pokaże komunikat (`"Missed checkpoint N -- go back!"`), ale nie rozpocznie okrążenia od nowa. Aby zaostrzyć zasady, zmień `ReportCheckpoint` tak, aby w tej sytuacji skrypt rozpoczynał okrążenie od nowa albo unieważniał jego czas.
+Gdy gracz przejedzie przez punkt kontrolny poza ustaloną kolejnością, skrypt wyświetla komunikat (`"Missed checkpoint N -- go back!"`), ale nie rozpoczyna okrążenia od nowa. Aby zaostrzyć zasady, zmień `ReportCheckpoint` tak, aby skrypt rozpoczynał okrążenie od nowa lub unieważniał jego czas.
 
-## Model uprawnień [#permission-model]
+## Pomiar wyścigu po stronie klienta
 
-Host przekazuje `OnPlayerTriggerEnter` bezpośrednio do komponentu skryptu na obiekcie ze strefą wyzwalacza i nie sprawdza przy tym dostępu. Odczyt `LocalPlayer.PlayerObject` również nie wymaga tego sprawdzenia. Zapis tekstu w TMP wymaga zakresu `Self`, więc etykieta musi należeć do tej samej zawartości co skrypt. Etykiety umieszczone w świecie spełniają ten warunek.
+Każdy klient uruchamia własną kopię obu skryptów, zgłasza tylko przejazdy lokalnego gracza i mierzy czas niezależnie. Żadne dane nie są synchronizowane. To celowe rozwiązanie, ponieważ tylko klient danego gracza wie dokładnie, kiedy gracz pokonał punkt kontrolny. Nie trzeba więc uzgadniać kolejności zdarzeń ani ustalać, który klient zarządza stanem wyścigu.
 
-## Pomiar wyścigu po stronie klienta [#why-this-is-client-local]
+Aby dodać wspólną tablicę wyników, po ostatnim okrążeniu wyślij wiadomość o ukończeniu wyścigu za pomocą `Networking.SendMessage` i `SendType.Reliable`. Zbieraj wiadomości na każdym kliencie i wyświetlaj wyniki na osobnej etykiecie. Zasady wysyłania i odbierania wiadomości opisuje strona [Komunikacja sieciowa](../networking.md), a prosty przykład przedstawia [06: Licznik sieciowy](06-networked-counter.md).
 
-Skrypt wywołuje `ReportCheckpoint` wyłącznie dla lokalnego gracza, a każdy klient mierzy czas wyścigu osobno, bez synchronizacji danych. To celowe rozwiązanie. O zaliczeniu punktu kontrolnego decyduje klient gracza, więc klienci nie muszą uzgadniać kolejności zdarzeń ani ustalać, który z nich zarządza stanem wyścigu.
+## Obsługiwane typy zawartości
 
-Aby dodać wspólną tablicę wyników, na ostatnim okrążeniu wyślij wiadomość o ukończeniu wyścigu w trybie `Reliable` za pomocą `WasmScripting.Networking.SendMessage`. Po stronie każdego klienta zbieraj te wiadomości i wyświetlaj wyniki na osobnej etykiecie. Zasady wysyłania i odbierania wiadomości opisuje strona [Komunikacja sieciowa](../networking.md).
+Wyścig jest przeznaczony do użycia w świecie. Zdarzenia wyzwalaczy działają również w propach, ale zapis do etykiet HUD-u działa tylko wtedy, gdy etykiety należą do tej samej zawartości co skrypt. Zmiany za pomocą `LocalPlayer.CharacterController`, jak w opisanym niżej pomyśle na odliczanie, dotyczą wyłącznie lokalnego gracza.
 
-## Rozszerzenia przykładu [#extending-it]
+## Testowanie
+
+Użyj funkcji Build & Test w narzędziu budowania CCK. W grze przejdź przez linię startu. Etykieta okrążenia zmieni się na `Lap 1 / 3` i rozpocznie się pomiar czasu. Pokonaj punkty kontrolne we właściwej kolejności i ponownie przekrocz linię startu, aby ukończyć okrążenie. Celowo pomiń jeden z punktów, aby sprawdzić komunikat „Missed checkpoint”. Jeśli nic nie reaguje, sprawdź, czy w każdym koliderze punktu kontrolnego zaznaczono Is Trigger i czy kolider znajduje się na tym samym obiekcie GameObject co jego `Checkpoint`. Sprawdź także, czy w logu gry wystąpiły wyjątki ([Logi gry](/logs/)).
+
+## Rozszerzenia przykładu
 
 | Rozszerzenie | Sposób realizacji |
 | --- | --- |
-| Jazda z duchem | Zapisuj w buforze cyklicznym pozycję zwróconą przez `LocalPlayer.CharacterController.GetPosition()` przy każdym wywołaniu `FixedUpdate` podczas okrążenia. Zachowaj zapis najlepszego okrążenia i przy kolejnym podejściu odtwórz przejazd za pomocą półprzezroczystego obiektu GameObject. |
-| Odliczanie do startu | Przed ustawieniem `raceActive` na true dodaj odliczanie 3, 2, 1, START, odmierzając czas na podstawie różnic wartości `Time.time`. Za pomocą `LocalPlayer.CharacterController.SetImmobilized(true)` unieruchom gracza na polu startowym do końca odliczania. |
-| Czasy sektorów | Przy każdym punkcie kontrolnym zapisz `Time.time - lapStartTime` i pokaż różnicę `+/-` względem czasu z najlepszego przejazdu w tym samym punkcie. |
-| Przycisk ponownego startu | Dodaj przycisk w interfejsie renderowanym w układzie współrzędnych świata i przypisz wywołanie `OnClick ()` do metody `RaceController.ResetRace()`. |
+| Jazda z duchem | Zapisuj w buforze cyklicznym pozycję zwróconą przez `LocalPlayer.CharacterController.GetPosition()` przy każdym wywołaniu `FixedUpdate` podczas najlepszego okrążenia. Przy kolejnym podejściu odtwórz ten przejazd za pomocą półprzezroczystego obiektu GameObject. |
+| Odliczanie do startu | Przed ustawieniem `raceActive` na true dodaj fazę odliczania 3, 2, 1, START, odmierzając czas na podstawie różnic wartości `Time.time`. Metoda `LocalPlayer.CharacterController.SetImmobilized(true)` unieruchamia gracza na polu startowym do końca odliczania. |
+| Czasy sektorów | Przy każdym punkcie kontrolnym zapisz `Time.time - lapStartTime` i pokaż różnicę `+/-` względem najlepszego przejazdu. |
+| Przycisk ponownego startu | Przycisk interfejsu w układzie współrzędnych świata, którego zdarzenie On Click () wywołuje `RaceController.ResetRace()`. |
 
-Sekcja o [powiązaniu UnityEvent z metodą skryptu](../events.md#script-defined-events-reachable-from-unityevent-ui-bindings) wyjaśnia, jak CCK przetwarza wpis `OnClick ()` przycisku ponownego startu podczas budowania.
+Wymagania dotyczące metody wywoływanej przez przycisk ponownego startu opisuje sekcja o [powiązaniu UnityEvent z metodą skryptu](../events.md#calling-your-methods-from-unity-events).

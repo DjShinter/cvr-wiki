@@ -1,22 +1,25 @@
 ---
 title: "02: Contador de cliques"
-description: Um contador de cliques no TextMeshPro que um botão da interface atualiza por meio de uma chamada persistente do Unity redirecionada a um script WASM.
+description: Um botão de interface que incrementa um contador exibido em um rótulo TextMeshPro, vinculado ao script pela lista On Click do botão.
 tags: [wasm, examples, ui]
 source: docs/examples/02_ClickCounter.cs
-sourceHash: "878594afcfe8"
+sourceHash: "c3506eb6581b"
 ---
 
-Neste exemplo, um botão da interface chama um script WASM para atualizar um contador de cliques. A chamada persistente de `UnityEngine.UI.Button.onClick` tem como alvo um método `public` com o atributo `[ExternallyVisible]` no comportamento `ClickCounter`. Durante a build, o CCK redireciona essa chamada para que o clique chegue ao módulo WASM como `TriggerScriptEvent("OnClicked")`, e a contagem aparece em um rótulo `TextMeshProUGUI`.
+Este exemplo cria um botão no espaço do mundo que conta cliques e exibe o total em um rótulo TextMeshPro. Ele demonstra como um botão de interface, ou qualquer outro UnityEvent, chama um método de um script. Selecione o método na lista On Click do botão. O método precisa ser `public` e ter o atributo `[ExternallyVisible]`. O exemplo foi escrito para mundos e também funciona em props.
 
-## Configuração da cena (contexto de mundo) [#scene-setup-world-context]
+## Configuração da cena
 
-Crie um `Canvas` no modo World Space e adicione dois filhos ao GameObject do Canvas, um com o componente `Button` do tipo `UnityEngine.UI.Button` e outro com o `TextMeshProUGUI` que exibirá a contagem. Para incluir a opção de zerar o contador, adicione um segundo `Button`.
+1. Crie um `Canvas` no mundo e configure a renderização como World Space.
+2. Adicione um `Button` (`UnityEngine.UI.Button`) e um rótulo `TextMeshProUGUI` como objetos filhos. Um segundo `Button` para zerar o contador é opcional.
+3. Crie um GameObject, adicione o componente `ClickCounter` e arraste o rótulo para o campo `Display`.
+4. Adicione uma entrada à lista On Click () do botão, arraste o GameObject com `ClickCounter` para a entrada e selecione `ClickCounter > OnClicked`. Faça o mesmo no botão para zerar o contador com `OnResetClicked`.
 
-Crie um GameObject com o componente `ClickCounter` e arraste o componente que exibe a contagem para o campo `Display`. Na lista **OnClick ()** do primeiro botão, indique o `ClickCounter` como alvo e selecione `OnClicked`. Se houver um botão para zerar a contagem, use o mesmo alvo e selecione `OnResetClicked`. Adicione um `CCKWasmProjectDescriptor` à raiz do mundo.
+O script nunca guarda uma referência ao botão. `UnityEngine.UI.Button` não está disponível para scripts, portanto não é possível adicionar listeners por código. Os vínculos são configurados no Inspector.
 
-Como os bindings do Unity não incluem `UnityEngine.UI.Button`, o script não guarda nenhuma referência ao botão. Todo o vínculo passa pelo sistema de chamadas persistentes.
+## Código
 
-## Código [#code]
+Este script funciona em mundos e props.
 
 ```csharp
 using TMPro;
@@ -68,31 +71,34 @@ public partial class ClickCounter : WasmBehaviour
 }
 ```
 
-O código está em `examples/02_ClickCounter.cs`.
+Também é possível baixar o arquivo [/assets/examples/02_ClickCounter.cs](/assets/examples/02_ClickCounter.cs).
 
-## Redirecionamento durante a build [#what-happens-at-build-time]
+## Chamada do método ao clicar
 
-Em cada `PersistentCall` de `Button.onClick` que tem um `WasmBehaviour` como alvo, o CCK atualiza `m_Target` para apontar para o `WasmRuntimeBehaviour` que substitui o comportamento no mesmo GameObject. No caso de callbacks sem retorno, como `OnClicked`, o CCK substitui o valor de `m_MethodName` por `TriggerScriptEvent` e guarda o nome original do método, `"OnClicked"`, em `m_StringArgument`.
+Durante a build, o CCK reescreve cada entrada de UnityEvent que aponta para um script WASM, de modo que o jogo possa chamar o método pelo nome. O Console do Unity exibe uma linha `[RewireUnityEvents]` para cada entrada processada. No jogo, o clique executa o método como qualquer outro evento.
 
-Em tempo de execução, o clique aciona `WasmRuntimeBehaviour.TriggerScriptEvent("OnClicked")`, que envia o nome do método à função `scripting_call_trigger_script_event` exportada pelo módulo. O código gerado para encaminhar a chamada localiza `OnClicked` nesse comportamento e executa o método. Como esse código só expõe métodos com `[ExternallyVisible]`, aplique o atributo a todo método que receber chamadas de um UnityEvent.
+Duas regras determinam se a chamada funciona. O método precisa ser `public`, senão o Unity não o exibe na lista suspensa. Também precisa ter o atributo `[ExternallyVisible]`. O CCK só permite chamar por eventos os métodos com esse atributo, e um clique vinculado a um método sem ele simplesmente não produz efeito.
 
-A página [Redirecionamento de eventos do Unity](../unity-events-rewiring.md) descreve o mecanismo completo, incluindo as duas chamadas necessárias para encaminhar um argumento tipado.
-
-## Exemplos com argumentos tipados [#typed-argument-examples]
-
-| Método | Redirecionamento |
+| Método | Configuração do vínculo |
 | --- | --- |
-| `AddAmount(int)` | Vincule o método a um argumento estático do tipo int no Inspector. O processador insere a sequência `set__InternalEventIntArg(42)` + `TriggerScriptEventInt("AddAmount")`. |
-| `SetLabel(string)` | Funciona da mesma forma, com `set__InternalEventStringArg` + `TriggerScriptEventString`. |
+| `OnClicked()`, `OnResetClicked()` | Sem argumento. Selecione o método na lista On Click (). |
+| `AddAmount(int)` | Selecione o método e digite o número na entrada (um argumento estático), por exemplo, `5`. |
+| `SetLabel(string)` | Da mesma forma, com uma string como argumento estático. |
 
-O redirecionamento de chamadas com argumentos só funciona para métodos que recebem um único argumento. A página [Eventos](../events.md#script-defined-events-reachable-from-unityevent-ui-bindings) reúne as regras.
+Um método pode não receber argumentos ou receber um único argumento do tipo `int`, `float`, `string`, `bool` ou `UnityEngine.Object`. Além de um valor estático digitado na entrada, o argumento pode vir do próprio evento, como o `float` de On Value Changed de um `Slider` ou a `string` de um campo de entrada. A página [Eventos](../events.md#calling-your-methods-from-unity-events) apresenta todas as regras.
 
-## Modelo de permissões [#permission-model]
+## Tipos de conteúdo compatíveis
 
-O Unity processa a entrada e dispara `Button.onClick`, cuja chamada persistente passa por `WasmRuntimeBehaviour` e pela função exportada pelo módulo até chegar ao método do script. A escrita em `TextMeshProUGUI.text` exige que o rótulo pertença ao mesmo conteúdo que o script (escopo `Self`), requisito atendido quando ambos estão no mesmo mundo.
+Em um mundo, o rótulo faz parte da cena do mundo, portanto o script pode alterar seu texto. Em um prop, funciona da mesma forma desde que o rótulo esteja dentro do prop. Escrever em `text` de um rótulo que pertence a outro conteúdo lança uma exceção que informa que o alvo não pertence ao mesmo conteúdo que o script. Em um avatar, a alteração do rótulo lança uma exceção na build atual do jogo ([Exemplos no contexto de avatares](avatar/index.md)).
 
-## Variações do exemplo [#things-to-try]
+O contador é individual por cliente. Cada jogador tem sua própria contagem, e os demais não veem os cliques dele. O exemplo [06: Contador em rede](06-networked-counter.md) compartilha a contagem.
 
-Para mostrar quanto tempo se passou desde o último clique, adicione um segundo `TextMeshProUGUI` e calcule a diferença entre os valores de `Time.time` em `Update`. Também é possível usar um Slider. Vincule `onValueChanged(float)` a um método `public` com `[ExternallyVisible]` e a assinatura `void SetStep(float)`, pois o CCK consegue redirecionar chamadas com um único argumento de ponto flutuante. Para manter a contagem entre sessões, combine este exemplo com [05: Bloco de notas com gravação em disco](05-file-storage-notepad.md).
+## Teste
 
-Os tipos de argumento aceitos pelos métodos do script estão em [Eventos](../events.md).
+Use Build & Test no painel de build do CCK. No jogo, clique no botão com o laser ou o mouse e observe a contagem aumentar no rótulo. Em seguida, pressione o botão para zerar o contador. Se o clique não produzir efeito, confira se a entrada On Click () ainda aponta para `ClickCounter` e se o método tem o atributo `[ExternallyVisible]`. Depois, procure uma exceção no log do jogo ([Logs do jogo](/logs/)).
+
+## Variações do exemplo
+
+Adicione um segundo `TextMeshProUGUI` que exiba o tempo desde o último clique, calculado a partir de `Time.time` em `Update`. Vincule On Value Changed (Single) de um `Slider` a um novo método `public`, com `[ExternallyVisible]`, de assinatura `void SetStep(float)` e selecione a entrada dinâmica para passar o valor do controle deslizante. Para manter a contagem entre sessões, combine este exemplo com [05: Bloco de notas com gravação em disco](05-file-storage-notepad.md).
+
+A página [Redirecionamento de eventos do Unity](../unity-events-rewiring.md) detalha a etapa de build.

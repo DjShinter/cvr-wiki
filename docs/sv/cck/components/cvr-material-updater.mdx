@@ -1,36 +1,32 @@
 ---
 title: "CVR Material Updater"
-description: "Överför objektets hastighet och vinkelhastighet till shaderegenskaper i renderarens material."
+description: "Skriver ChilloutVR:s shaderegenskaper för hastighet och vinkelhastighet till den anslutna renderarens material."
 tags: [cck, components, rendering, materials]
 source: "ABI.CCK.Components.CVRMaterialUpdater (Assembly-CSharp.dll)"
-sourceHash: "fd5c19284b86"
+sourceHash: "ef6c4aee5d3e"
 ---
 
-Med CVR Material Updater kan en shader reagera på hur ett objekt rör sig. Komponenten skriver rörelsedata till shadervektorerna `_CVR_Velocity` och `_CVR_Angular_Velocity` i materialet för renderaren på samma GameObject.
+CVR Material Updater skriver objektets rörelse till två shadervektorer, `_CVR_Velocity` och `_CVR_Angular_Velocity`, på renderaren på samma GameObject. Komponenten används när en shader behöver reagera på rörelse.
 
 <Badge text="Tillåten på avatarer och props samt i världar" variant="success" />
 
-Vid `Start` söker komponenten efter en [Renderer](https://docs.unity3d.com/ScriptReference/Renderer.html) på det egna objektet. Om ingen renderare finns uteblir uppdateringen.
+När komponenten startar letar den efter en [Renderer](https://docs.unity3d.com/ScriptReference/Renderer.html) på sitt GameObject. Om den saknas gör komponenten ingenting. Varje klient beräknar värdena utifrån sin egen kopia av objektet, så värdena följer objektets rörelse på respektive spelares skärm.
 
 ## Fält [#fields]
 
 | Namn | Typ | Standardvärde | Beskrivning |
-|---|---|---|---|
-| `updateType` | `UpdateType` | `Update` | Med `Update` (0) sker uppdateringen varje bildruta och använder `Time.deltaTime` som divisor. Med `FixedUpdate` (1) sker den vid varje fysiksteg och använder `Time.fixedDeltaTime` som divisor. |
+|------|-----|---------------|-------------|
+| `updateType` | `UpdateType` | `Update` | `Update` (0) uppdaterar varje bildruta och dividerar med `Time.deltaTime`. `FixedUpdate` (1) uppdaterar varje fysiksteg och dividerar med `Time.fixedDeltaTime`. |
 
 ## Shaderegenskaper [#shader-properties]
 
 | Egenskap | Värde |
-|---|---|
-| `_CVR_Velocity` | `(lastPosition - position) / deltaTime` i världsenheter per sekund. Subtraktionens ordning gör att vektorn pekar från den aktuella positionen mot den föregående. |
-| `_CVR_Angular_Velocity` | Skillnaden i `rotation.eulerAngles` mellan föregående och aktuellt steg, uttryckt i grader utan att divideras med tiden. När en eulervinkel slår om, exempelvis från 359 till 0 grader, gör värdet ett stort hopp. |
+|----------|-------|
+| `_CVR_Velocity` | `(lastPosition - position) / deltaTime`, i världsenheter per sekund. Observera tecknet: vektorn pekar från den aktuella positionen tillbaka mot den föregående. |
+| `_CVR_Angular_Velocity` | Skillnaden i `rotation.eulerAngles` sedan föregående uppdateringssteg, i grader utan division med tiden. När en eulervinkel passerar varvgränsen (till exempel från 359 till 0) uppstår ett stort hopp i värdet. |
 
-Komponenten använder `Renderer.material.SetVector` för båda värdena, vilket ger renderaren en egen instans av materialet. Deklarera båda värdena som `float4`-egenskaper i shadern. Den första uppdateringen utgår från origo som föregående position, så räkna med ett stort engångsvärde precis när objektet spawnar.
+Båda skrivs med `Renderer.material.SetVector`, vilket ger renderaren en egen materialinstans. Deklarera dem som egenskaper av typen `float4` i shadern. Vid första uppdateringen är den föregående positionen origo, vilket ger ett stort värde direkt när objektet spawnas.
 
 ## Vidare läsning [#related]
 
-Se även [CVR Material Driver](cvr-material-driver) och [CVR Global Shader Updater](cvr-global-shader-updater).
-
-## Källa [#source]
-
-`ABI.CCK.Components.CVRMaterialUpdater` i `Assembly-CSharp.dll`.
+Se [CVR Material Driver](cvr-material-driver) och [CVR Global Shader Updater](cvr-global-shader-updater).

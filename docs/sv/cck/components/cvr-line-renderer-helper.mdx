@@ -1,12 +1,12 @@
 ---
 title: "CVR Line Renderer Helper"
-description: "Uppdaterar linjens vertexpositioner i en Line Renderer vid varje LateUpdate utifrån en lista med transformkomponenter."
+description: "Anger vertexpositionerna i en LineRenderer från en lista med transformkomponenter i varje bildruta efter att animationerna har flyttat dem."
 tags: [cck, components, rendering]
 source: "ABI.CCK.Components.CVRLineRendererHelper (Assembly-CSharp.dll)"
-sourceHash: "f1c1b856c261"
+sourceHash: "38bffd67fa2f"
 ---
 
-Med komponenten CVR Line Renderer Helper går det att rita en linje mellan rörliga skelettben eller objekt utan skript. Varje bildruta kopierar komponenten positionerna från en lista med transformkomponenter till en [Line Renderer](https://docs.unity3d.com/ScriptReference/LineRenderer.html).
+Komponenten CVR Line Renderer Helper kopierar positionerna från en lista med transformkomponenter till en [LineRenderer](https://docs.unity3d.com/ScriptReference/LineRenderer.html) i varje bildruta. På så sätt går det att rita en linje mellan rörliga skelettben eller objekt utan skript.
 
 <Badge text="Tillåten på avatarer och props samt i världar" variant="success" />
 
@@ -14,19 +14,15 @@ Med komponenten CVR Line Renderer Helper går det att rita en linje mellan rörl
 
 | Namn | Typ | Beskrivning |
 |------|-----|-------------|
-| `lineRenderer` | `LineRenderer` | Linjen som ska uppdateras. Om fältet är tomt gör komponenten ingenting. |
-| `points` | `List<Transform>` | Transformkomponenter vars positioner anger linjens vertexar i listans ordning. |
+| `lineRenderer` | `LineRenderer` | Linjen som ska uppdateras. Om fältet är tomt händer ingenting. |
+| `points` | `List<Transform>` | Transformkomponenter som bestämmer linjens vertexar i listans ordning. |
 
 ## Uppdatering av linjen [#behaviour]
 
-Vid `Start` sätter komponenten linjens `positionCount` till antalet poster i `points`. Vid varje `LateUpdate` skriver den sedan varje ifylld posts position till nästa vertex i linjen. Om linjen använder lokala koordinater räknas positionerna först om till renderarens lokala koordinater.
+När komponenten startar sätts antalet vertexar i linjen till antalet poster i `points`. Därefter skrivs positionen för varje ifylld post till nästa vertex i varje bildruta efter animation och IK. Om linjen använder lokala koordinater omvandlas positionen först till renderarens lokala koordinater. Antalet vertexar ändras inte om fler poster läggs till under körning.
 
-Eftersom tomma poster räknas in i `positionCount` men hoppas över vid uppdateringen behåller de sista vertexarna sina tidigare positioner. Fyll i alla poster eller ta bort de tomma posterna ur listan.
+Tomma poster hoppas över men räknas ändå in i `positionCount`, vilket gör att de sista vertexarna behåller sina tidigare positioner. Fyll i alla poster eller ta bort luckorna ur listan.
 
 ## Vidare läsning [#related]
 
-[CVR Material Updater](cvr-material-updater)
-
-## Källa [#source]
-
-Typen `ABI.CCK.Components.CVRLineRendererHelper` finns i `Assembly-CSharp.dll`.
+Se [CVR Material Updater](cvr-material-updater).

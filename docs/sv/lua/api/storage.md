@@ -1,18 +1,18 @@
 ---
 title: "Storage"
-description: "Den globala variabeln Storage ger tillgång till ett offentligt lagringsutrymme i JSON-format och ett krypterat privat lagringsutrymme per resurs på den lokala spelarens dator samt läsåtkomst till andra resursers offentliga lagringsutrymmen."
+description: "Den globala variabeln Storage ger tillgång till ett offentligt JSON-lagringsutrymme och ett krypterat privat lagringsutrymme per resurs på den lokala spelarens dator samt läsåtkomst till andra resursers offentliga lagringsutrymmen."
 tags: [lua, api, persistence]
 source: "ABI_RC.Scripting.Persistence.PersistenceCollection (Assembly-CSharp.dll)"
-sourceHash: "563efb600b54"
+sourceHash: "3bd1ad1763e7"
 ---
 
-Med `Storage` kan skript spara data mellan spelsessioner. `Storage.Public` och `Storage.Private` lagrar nyckel-värdepar för den aktuella avataren, propen eller världen på den lokala spelarens dator. Bara innehållets ägare får skriva till lagringsutrymmena. Spelet skriver ändringarna till disk automatiskt, så det finns ingen metod med namnet `Save()`.
+Med `Storage` kan ett skript spara exempelvis inställningar, rekordpoäng eller framsteg i en värld mellan spelsessioner. `Storage.Public` och `Storage.Private` är lagringsutrymmen för nyckel-värdepar som sparas på den lokala spelarens dator för den aktuella avataren, propen eller världen. Bara innehållets ägare får skriva till dem. Spelet skriver automatiskt ändringar till disk, så det finns inget behov av någon metod som `Save()` och någon sådan finns heller inte.
 
-## Lokal lagring och storleksgränser [#how-storage-works]
+## Lagringens funktion [#how-storage-works]
 
-Varje klient sparar sina egna filer. Eftersom ett lagringsutrymme hör till både den lokala användaren och ett visst resurs-ID har varje spelare en egen kopia av innehållets data. När ett skript körs på en avatar som bärs av en annan spelare läser skriptet filen för avataren på den lokala spelarens dator. Spelaren som bär avataren har en separat kopia.
+Varje spelares dator har egna filer och inga data delas över nätverket. Ett lagringsutrymme hör till den lokala användaren och ett enskilt resurs-ID, så varje spelare har en egen kopia av innehållets data. Det är särskilt viktigt för avatarer och props där kryssrutan för skriptkörning bara hos ägaren är avmarkerad. Ett skript på en annan spelares avatar läser filen för avataren på den lokala spelarens dator. Spelaren som bär avataren har en egen fil.
 
-I spelets mapp för beständiga data ligger filerna under `Persistence/<your user id>/<Avatars|Props|Worlds>/<asset id>/`, med det offentliga lagringsutrymmet i `public.json` och det privata i `private.dat`.
+Filerna ligger i spelets datamapp, `%USERPROFILE%\AppData\LocalLow\ChilloutVR\ChilloutVR\` i Windows, under `Persistence\<your user id>\<Avatars|Props|Worlds>\<asset id>\`. Det offentliga lagringsutrymmet sparas i `public.json` och det privata i `private.dat`. Ett skript kan läsa den fullständiga sökvägen via `Storage.Public.Path`.
 
 | Innehåll | Storleksgräns per lagringsutrymme |
 | --- | --- |
@@ -20,20 +20,22 @@ I spelets mapp för beständiga data ligger filerna under `Persistence/<your use
 | Prop | 100 KiB (102400 byte) |
 | Värld | 4 MiB (4194304 byte) |
 
-Gränsen gäller bara skriptets data. Filhuvuden och det extra utrymme som krypteringen kräver ingår inte.
+Bara skriptets data räknas mot gränsen. Filhuvuden och extra utrymme för kryptering tillkommer.
 
-### Automatisk sparning [#saving]
+### Sparning [#saving]
 
-Ändringarna ligger kvar i minnet tills spelet skriver dem till disk. Spelet kontrollerar var femte sekund om det finns ändringar att spara och skriver varje ändrat lagringsutrymme högst en gång per 30 sekunder. Ändringarna sparas också när det sista skriptet som använder lagringsutrymmet försvinner eller när spelet avslutas.
+Ändringarna finns kvar i minnet tills spelet skriver dem till disk. Spelet letar efter ändringar var femte sekund och sparar ett ändrat lagringsutrymme högst en gång per 30 sekunder. Det sparar även när det sista skriptet som använder lagringsutrymmet försvinner (propen tas bort, avataren eller världen tas ur minnet) och när spelet avslutas. Om spelet kraschar går ändringarna sedan senaste sparningen förlorade.
 
 ### Åtkomstvillkor [#who-can-do-what]
 
 | Åtgärd | Villkor för åtkomst |
 | --- | --- |
-| `Get*`, `HasValue`, `CurrentSize`, `IsEncrypted` | Alltid tillåtet. |
-| `Set*`, `Clear()` | Skriptet har lokal ägarkontext. Det gäller alla världsskript samt skript på avatarer som den lokala spelaren bär och props som spelaren har spawnat. |
-| `Storage.Private` | Samma villkor som för skrivning. Spelet kastar därför ett undantag vid läsning från ett skript på en annan spelares avatar eller prop. |
-| `HasData`, `Path`, `SizeAllowed`, `GetPublicStorage` | Lagringsobjektet hör till samma innehåll som skriptet. |
+| `Get*`, `HasValue`, `HasData`, `CurrentSize`, `SizeAllowed`, `Path`, `IsEncrypted` på `Storage.Public` | Alltid tillåtet. |
+| `Set*` och `Clear()` på något av lagringsutrymmena | Den lokala spelaren äger innehållet. Det gäller alla världsskript, den egna avataren och egna props. |
+| Alla åtgärder på `Storage.Private`, inklusive läsning | Samma villkor, bara för ägaren. På en annan spelares avatar eller prop uppstår ett fel även vid läsning av `Storage.Private`. |
+| `Storage.GetPublicStorage(...)` | Alltid tillåtet. |
+
+När kryssrutan för skriptkörning bara hos ägaren är markerad kör endast ägaren avatar- eller propskriptet, så dessa begränsningar får praktisk betydelse först när rutan avmarkeras. Inställningen beskrivs under [Kontext och behörigheter](./context-and-permissions).
 
 ## Den globala variabeln Storage [#storage-global]
 
@@ -43,17 +45,17 @@ Gränsen gäller bara skriptets data. Filhuvuden och det extra utrymme som krypt
 | `Storage.Private` | Det [privata lagringsutrymmet](#private-bin). |
 | `Storage.GetPublicStorage(contentType, assetGuid)` | Ett [skrivskyddat offentligt lagringsutrymme](#read-only-public-bin) för annat innehåll. |
 
-## Medlemmar i lagringsutrymmena [#bin-members]
+## Lagringsutrymmenas medlemmar [#bin-members]
 
-Följande medlemmar finns i både det offentliga och det privata lagringsutrymmet.
+Båda lagringsutrymmena har samma medlemmar.
 
 ### Egenskaper [#properties]
 
 | Namn | Typ | Beskrivning |
 | --- | --- | --- |
-| `HasData` | `bool` | Om spelet hittade och läste in filen. |
-| `SizeAllowed` | `int` | Det högsta tillåtna antalet byte för lagringsutrymmet (se tabellen ovan). |
-| `CurrentSize` | `int` | Antal byte som upptas för tillfället. |
+| `HasData` | `bool` | Om en fil hittades och lästes in. |
+| `SizeAllowed` | `int` | Tillåtet antal byte för lagringsutrymmet (se tabellen ovan). |
+| `CurrentSize` | `int` | Storleken på lagringsutrymmets data när spelet senast sparade dem. För det offentliga lagringsutrymmet sätts värdet även när filen läses in. För det privata visas `0` fram till första sparningen. Värdet ändras inte vid anrop till `Set*`. |
 | `Path` | `string` | Filens fullständiga sökväg. |
 | `IsEncrypted` | `bool` | `true` för det privata lagringsutrymmet och `false` för det offentliga. |
 
@@ -61,34 +63,38 @@ Följande medlemmar finns i både det offentliga och det privata lagringsutrymme
 
 | Namn | Beskrivning |
 | --- | --- |
-| `GetBoolean(string key) : bool?` | Returnerar det booleska värdet, eller `nil` om värdet saknas. |
-| `GetNumber(string key) : number?` | Returnerar talet, eller `nil` om värdet saknas. |
-| `GetString(string key) : string?` | Returnerar strängen, eller `nil` om värdet saknas. |
-| `GetTable(string key) : table?` | Returnerar tabellen, eller `nil` om värdet saknas. |
-| `HasValue(string key) : bool` | Om den angivna nyckeln finns. |
-| `SetBoolean(string key, bool? value) : void` | Sparar ett booleskt värde. Om värdet som anges är `nil` tas nyckeln bort. |
-| `SetNumber(string key, number? value) : void` | Sparar ett tal. Om värdet som anges är `nil` tas nyckeln bort. |
-| `SetString(string key, string? value) : void` | Sparar en sträng. Om värdet som anges är `nil` tas nyckeln bort. |
-| `SetTable(string key, table? value) : void` | Sparar en tabell. Om värdet som anges är `nil` tas nyckeln bort. |
-| `Clear() : void` | Tar bort samtliga nycklar i lagringsutrymmet. |
+| `GetBoolean(string key) : bool?` | Värdet som booleskt värde, eller `nil` om det saknas. |
+| `GetNumber(string key) : number?` | Värdet som tal, eller `nil` om det saknas. |
+| `GetString(string key) : string?` | Värdet som sträng, eller `nil` om det saknas. |
+| `GetTable(string key) : table?` | Värdet som tabell, eller `nil` om det saknas. |
+| `HasValue(string key) : bool` | Om nyckeln finns. |
+| `SetBoolean(string key, bool? value) : void` | Anger ett booleskt värde eller tar bort nyckeln med `nil`. |
+| `SetNumber(string key, number? value) : void` | Anger ett tal eller tar bort nyckeln med `nil`. |
+| `SetString(string key, string? value) : void` | Anger en sträng eller tar bort nyckeln med `nil`. |
+| `SetTable(string key, table? value) : void` | Sparar en kopia av tabellen eller tar bort nyckeln med `nil`. |
+| `Clear() : void` | Tar bort samtliga nycklar. |
 
 :::caution
-`SetTable` sparar bara `nil`, tal, booleska värden, strängar och tabeller, även i nästlade tabeller. Andra värden, som funktioner, korutiner och userdata, utelämnas utan någon varning.
+`SetTable` tar utan varning bort alla värden i tabellen (även i nästlade tabeller) utom `nil`, tal, booleska värden, strängar och tabeller. Funktioner, korutiner och userdata som vektorer eller GameObject sparas inte, så lagra `x`, `y` och `z` som tal i stället för en `Vector3`.
+
+Om en tabell har en post på index `1` behåller `SetTable` bara listdelen (`[1]`, `[2]` och så vidare, fram till den första luckan) och utelämnar alla andra nycklar i tabellen, även namngivna. Samma regel gäller nästlade tabeller. Håll listor och namngivna fält i separata tabeller, exempelvis `{ items = {1, 2, 3}, count = 3 }`.
 :::
+
+`SetTable` lagrar en kopia, så senare ändringar i tabellen påverkar inte det sparade värdet. Anropa `SetTable` igen efter en ändring.
 
 ## Offentligt lagringsutrymme [#public-bin]
 
-`Storage.Public` sparas som JSON i klartext och passar därför för inställningar som användaren kan vilja ändra för hand och för data som ska kunna läsas av annat innehåll.
+`Storage.Public` sparas som JSON i klartext. Det passar för inställningar som användaren kan vilja redigera för hand och för data som ska kunna läsas av annat innehåll.
 
 ## Privat lagringsutrymme [#private-bin]
 
-`Storage.Private` sparas i krypterat binärformat och är avsett för tillstånd som ska vara svårare för användaren att ändra, till exempel poäng eller framsteg. Eftersom filen ligger på användarens dator går den fortfarande att manipulera (se [Säkerhet](../security#persistence)).
+`Storage.Private` sparas krypterat i binärformat och passar för tillstånd som användaren inte ska kunna ändra lika enkelt, till exempel poäng eller framsteg. Eftersom filen ligger på användarens dator kan den fortfarande manipuleras (se [Säkerhet](../security#persistence)).
 
 ## Skrivskyddat offentligt lagringsutrymme [#read-only-public-bin]
 
-`Storage.GetPublicStorage(contentType, assetGuid)` öppnar en annan resurs offentliga lagringsutrymme för läsning. Skriptet får då bara tillgång till `HasData`, `HasValue` och `Get*`-metoderna. Om filen saknas är `HasData` `false`, medan en ogiltig GUID-sträng ger ett fel.
+`Storage.GetPublicStorage(contentType, assetGuid)` öppnar en annan resurs offentliga lagringsutrymme för läsning, exempelvis så att en prop kan läsa inställningar som en värld har sparat för samma spelare. Det lagringsutrymme som returneras har bara `HasData`, `HasValue` och metoderna `Get*`. Om filen saknas är `HasData` `false`. En sträng som inte är ett giltigt GUID ger ett fel och avbryter skriptet, så användarinmatning måste kontrolleras innan den skickas vidare.
 
-Eftersom `contentType` är ett värde av typen `CVR.CVRContentType` måste modulen `CVR` läsas in först.
+Eftersom `contentType` är ett värde av typen `CVR.CVRContentType` behöver modulen `CVR` läsas in först.
 
 ```lua
 CVR = require("CVR")
@@ -99,6 +105,16 @@ if bin.HasData then
 end
 ```
 
-De möjliga värdena är `CVR.CVRContentType.Avatar`, `CVR.CVRContentType.Spawnable` och `CVR.CVRContentType.World`.
+Möjliga värden är `CVR.CVRContentType.Avatar`, `CVR.CVRContentType.Spawnable` och `CVR.CVRContentType.World`.
 
-[Exemplet på lokal lagring mellan körningar](../examples/persistence) innehåller ett komplett skript.
+## Fel vid sparning [#when-saving-goes-wrong]
+
+Problem med sparningen ger aldrig fel i skriptet. Spelet skriver i stället till `Player.log`. Om ett lagringsutrymme överskrider storleksgränsen när spelet försöker spara hoppas sparningen över, filen på disk behåller sitt tidigare innehåll och loggen får en rad som börjar med `Failed to save the persistence file`. Eftersom `CurrentSize` bara ändras när spelet sparar lagringsutrymmet ligger värdet efter ändringarna. Efter en misslyckad sparning behålls den senast sparade storleken, och spelet försöker inte spara igen förrän lagringsutrymmet ändras. Begränsa listornas storlek i skriptet, till exempel genom att sätta ett högsta antal poster.
+
+Om en fil inte kan läsas när innehållet läses in börjar spelet med ett tomt lagringsutrymme, behåller den skadade filen i samma mapp med tillägget `.broken.load` i filnamnet och loggar `Failed to load the persistence file ... The file has been Reset...`. Skriptet får `HasData` som `false`, precis som vid första körningen.
+
+## Testning [#testing]
+
+För att testa en första körning på nytt, ta bort resursens mapp under `Persistence` medan innehållet inte är inläst, exempelvis när spelet är stängt. Annars skriver spelet tillbaka osparade ändringar när innehållet tas ur minnet. Det snabbaste sättet att kontrollera vad skriptet har sparat är att öppna `public.json` i en textredigerare.
+
+Ett komplett skript finns i [exemplet på lokal lagring mellan körningar](../examples/persistence).

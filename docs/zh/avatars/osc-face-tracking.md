@@ -1,64 +1,43 @@
 ---
 title: "OSC 面部追踪"
-description: "OSC 参数写入 Animator 和面部追踪缓冲区的机制，以及 CVR 的 OSC 模块支持的完整 Unified Expressions 参数列表，涵盖眼部、眉部、口部、下颌和舌头。"
+description: "OSC 面部追踪如何驱动 avatar：/avatar/parameters 上的浮点值同时写入 Animator 和面部追踪模块，以及 OSC 模块识别的眼部和 Unified Expressions 参数名、v2/ 前缀、超时、OSCQuery 和面部追踪数据块的字节顺序。"
 tags: [avatars, osc, face-tracking, animator]
 source: "ABI_RC.Systems.OSC.Modules.OSCAvatarModule (Assembly-CSharp.dll)"
-sourceHash: "171e8157dead"
+sourceHash: "035d3e909d4f"
 ---
 
-发往 `/avatar/parameters/<Name>` 的每个 OSC 浮点值都会同时进入 avatar 的 Animator 参数队列和面部追踪参数队列。因此，只要当前选用的面部追踪模块是 OSC 眼部或口部追踪模块，即使 Animator 未声明本页列出的参数名，这些参数也能驱动对应的面部追踪模块。OSC 的 `int` 和 `bool` 值只会更新 Animator 参数。眼部和口部模块一旦连续 5 秒未收到可识别的参数，就会停止报告数据。
+电脑上的面部追踪软件可以通过 OSC 以两种方式驱动 avatar 的面部表情：逐个向 `/avatar/parameters/<Name>` 发送浮点值，或向 `/tracking/face/v1` 发送一个 102 字节的数据块。选用 OSC 作为面部追踪模块后，游戏可以读取任一格式的数据，并通过 avatar 上的 [CVR Face Tracking](/cck/components/cvr-face-tracking) 组件呈现表情。本页列出参数名和字节顺序，端口及其他 OSC 接口见 [OSC](/avatars/osc/)。
 
-## Animator 与面部追踪的参数队列 [#how-the-dual-write-works]
+## 启用方式
 
-`OSCAvatarModule.HandleIncoming` 解析消息地址和参数值的类型，据此将参数送入相应的队列。
+在 Settings > Implementation > Face tracking > Eye Tracking Module 和 Mouth Tracking Module 中选择 OSC。两个模块可以分别选择。OSC 本身也必须开启（见 [OSC](/avatars/osc/)）。OSC 模块只在 OSC 服务器运行期间报告数据，最后一次收到可识别的值后经过 5 秒便停止报告，直到收到新数据。Local Player Eye Tracking 和 Local Player Mouth Tracking 两种[参数流](/avatars/parameter-streams/)类型读取的也是这一状态。
 
-```csharp
-if (address.StartsWith("/avatar/parameters/"))
-{
-    string name = address.Substring("/avatar/parameters/".Length);
+## 浮点值写入 Animator 和面部追踪模块
 
-    if (arg is int   i) _avatarIntParamQueue.Enqueue(...);
-    if (arg is float f)
-    {
-        _avatarFloatParamQueue.Enqueue(...);
-        _faceTrackingParamQueue.Enqueue(new FaceTrackingParameterPayload(name, f));
-    }
-    if (arg is bool  b) _avatarBoolParamQueue.Enqueue(...);
-    // a message with no argument goes to _avatarNullParamQueue and is applied as 1.0
-}
-```
+向 `/avatar/parameters/<Name>` 发送浮点值时，如果 avatar 声明了完全同名的 Animator 参数，游戏会像处理其他 OSC 参数写入一样更新该参数。同时，正在使用的 OSC 面部追踪模块也会收到该值，并根据最后一个 `/` 之后的名称进行匹配。因此，无论 Animator 是否声明了相应名称，`/avatar/parameters/EyeLidRight` 和 `/avatar/parameters/v2/EyeLidRight` 都会驱动面部追踪中的 `EyeLidRight`。
 
-面部追踪载荷中的参数哈希仅根据路径以 `/` 分隔后的最后一段计算。
+Animator 则按完整名称匹配：`v2/EyeLidRight` 只会写入名称恰好为 `v2/EyeLidRight` 的参数。因此，带前缀的名称不会与自定义的无前缀参数冲突。整数值、布尔值以及不带参数的消息只会写入 Animator 参数，面部追踪仅接收浮点值。
 
-```csharp
-ParameterHash = Animator.StringToHash(
-    name.LastIndexOf('/') == -1 ? name : name.Substring(name.LastIndexOf('/') + 1));
-```
+## 眼部与眉部参数
 
-因此，`/avatar/parameters/EyeLidRight` 和 `/avatar/parameters/v2/EyeLidRight` 会得到相同的面部追踪参数哈希，而 avatar 的 Animator 参数队列使用完整的剩余路径（`v2/EyeLidRight`）作为参数名。带前缀的 VRC 风格名称因此会与无前缀的 Animator 参数区分开，只有 avatar 声明了 `v2/Foo` 这样包含前缀的完整参数名时才会匹配。
-
-写入 Animator 统一通过 `PlayerSetup.ChangeAnimatorParam(name, value, ParameterChangeSource.OSC)`，详见[参数写入方式](/avatars/parameter-setters/)。
-
-## 眼部与眉部参数 [#eye-and-brow-parameters]
-
-下表列出 OSC 眼部追踪模块（`ABI_RC.Systems.FaceTracking.Impl.OSCEyeTrackingModule`）识别的参数及其作用。
+OSC 眼动追踪模块识别以下参数名。
 
 | 参数 | 效果 |
 | --- | --- |
-| `EyeLeftX`、`EyeLeftY`、`EyeRightX`、`EyeRightY` | 左右眼各自的视线方向，取值为 `-1` 到 `1`。模块根据两眼的方向计算注视点，同时根据数值的正负驱动向左、向右、向上和向下看的表情。 |
-| `EyeLidRight`、`EyeLidLeft` | 用 `InverseLerp(0.75, 0, value)` 计算闭眼程度（输入为 `0` 时完全闭眼），用 `InverseLerp(0.75, 1, value)` 计算眼睛睁大的程度。 |
-| `EyeSquintRight`、`EyeSquintLeft` | 表示眯眼程度，直接写入收到的值。 |
-| `PupilDiameterRight`、`PupilDiameterLeft` | 左右眼各自的瞳孔大小。模块使用已收到的最小值和最大值确定范围，高于范围中点的值驱动瞳孔放大，低于中点的值驱动瞳孔收缩。 |
-| `BrowPinchRight`、`BrowPinchLeft` | 双眉向眉心收拢的程度。 |
-| `BrowLowererRight`、`BrowLowererLeft` | 眉毛下压的程度。 |
-| `BrowInnerUpRight`、`BrowInnerUpLeft` | 眉毛内侧上抬的程度。 |
-| `BrowOuterUpRight`、`BrowOuterUpLeft` | 眉毛外侧上抬的程度。 |
+| `EyeLeftX`、`EyeLeftY`、`EyeRightX`、`EyeRightY` | 左右眼各自的视线方向，取值为 `-1` 到 `1`。模块结合两眼方向计算注视点，同时根据数值的正负分别驱动向左、向右、向上和向下看的表情。 |
+| `EyeLidRight`、`EyeLidLeft` | `0` 表示闭眼，`0.75` 表示自然睁眼，`1` 表示睁大眼睛。闭眼时从 `0.75` 减小到 `0`，睁大时从 `0.75` 增大到 `1`。 |
+| `EyeSquintRight`、`EyeSquintLeft` | 眯眼程度，直接写入收到的值。 |
+| `PupilDiameterRight`、`PupilDiameterLeft` | 左右眼各自的瞳孔大小。模块持续记录收到的最小值和最大值。高于范围中点的值驱动瞳孔放大，低于中点的值驱动瞳孔收缩。 |
+| `BrowPinchRight`、`BrowPinchLeft` | 眉毛向眉心收拢。 |
+| `BrowLowererRight`、`BrowLowererLeft` | 眉毛下压。 |
+| `BrowInnerUpRight`、`BrowInnerUpLeft` | 眉毛内侧上抬。 |
+| `BrowOuterUpRight`、`BrowOuterUpLeft` | 眉毛外侧上抬。 |
 
-`PupilDiameterRight` 和 `PupilDiameterLeft` 取代了早期游戏版本中两眼共用的 `PupilDilation`。由于模块在运行时才根据收到的值确定范围，启动后最先收到的几个值可能映射得不均匀。
+`PupilDiameterRight` 和 `PupilDiameterLeft` 取代了早期游戏版本中两眼共用的 `PupilDilation` 参数。模块在运行中逐渐确定范围，因此刚启动时收到的数值可能映射得不均匀。
 
-## 口部、下颌和舌部参数（Unified Expressions） [#mouth-jaw-tongue-unified-expressions]
+## 口部、下颌和舌部参数（Unified Expressions）
 
-OSC 口部追踪模块（`ABI_RC.Systems.FaceTracking.Impl.OSCMouthTrackingModule`）识别下列 Unified Expressions v2 参数名，并将每个参数映射到一个口部表情。
+OSC 口部追踪模块将每个 Unified Expressions v2 参数名映射到一个口部表情，识别的名称如下。
 
 ```text
 NoseSneerRight       NoseSneerLeft
@@ -93,9 +72,9 @@ NeckFlexRight        NeckFlexLeft
 
 当前游戏版本新增了 `SoftPalateClose`、`ThroatSwallow`、`NeckFlexRight` 和 `NeckFlexLeft`。
 
-### 按正负值区分表情的口部参数 [#bipolar-mouth-parameters]
+### 有符号口部参数
 
-部分口部参数用同一个有符号浮点值驱动一对表情。模块根据数值的正负，选择要写入的 Unified Expressions 表情槽位。
+部分参数使用一个有符号浮点值，模块根据数值的正负分别驱动一对表情。
 
 | 参数 | 正值对应的表情 | 负值对应的表情 |
 |-----------|-----------------------|-----------------------|
@@ -110,18 +89,32 @@ NeckFlexRight        NeckFlexLeft
 | `TongueArchY` | 舌面上拱 | 舌面下弯 |
 | `TongueShape` | 正向舌形 | 负向舌形 |
 
-按正负值分流只发生在面部追踪模块中，写入 Animator 参数的仍是原始有符号浮点值。
+如果 avatar 声明了其中某个参数名，相应的 Animator 参数仍会收到原始有符号浮点值。只有面部追踪模块会按正负值拆分表情。
 
-## 追踪数据超时 [#timeout]
+## OSCQuery
 
-眼部和口部追踪模块都会记录最近一次收到可识别参数的时间。如果连续 5 秒未再收到这类参数，`IsDataAvailable()` 就会返回 `false`，直到收到新数据。OSC 服务器未运行时也返回 `false`。
+OSCQuery 会在 `/avatar/parameters/` 下列出 avatar 声明的全部参数。OSC 眼动追踪模块运行期间，还会列出 `v2/EyeLeftX`、`v2/EyeLeftY`、`v2/EyeRightX`、`v2/EyeRightY`、`v2/EyeLidRight` 和 `v2/EyeLidLeft`。如果 avatar 上有 CVR Face Tracking 组件，OSC 眼动追踪模块运行期间还会加入其他带 `v2/` 前缀的眼部参数名（如 `v2/EyeSquintRight`、`v2/PupilDiameterRight`），OSC 口部追踪模块运行期间则会加入所有带 `v2/` 前缀的口部参数名。如果已有自定义参数以相应名称结尾，就不会再添加该名称。这样，即使创作者没有逐一声明表情参数，支持 OSCQuery 的应用也能找到每种表情的输入通道。
 
-## OSCQuery 参数接口 [#oscquery-surface]
+OSCQuery 还列出只读布尔值 `/avatar/avatarfullfacetracking`。当 avatar 上有 CVR Face Tracking 组件，没有名称以 `v2/` 开头或包含 `/v2/` 的同步参数，且 OSC 眼动或口部追踪模块正在运行时，该值为真。发送端应用可以读取此标志（游戏每次更换 avatar 后也会发送该值），选择使用面部追踪数据块或 `/avatar/parameters/` 通道。
 
-OSC 服务器绑定后，`OSCAvatarModule.SetupOSCQuery` 会在 `/avatar/parameters/...` 下公开 avatar 的所有参数。当前使用 OSC 眼部追踪模块时，还会注册带 `v2/` 前缀的眼部参数名，例如 `v2/EyeLeftX`、`v2/EyeLidRight`、`v2/PupilDiameterRight`。口部追踪模块也按同样的规则注册参数，即使这些名称未在 avatar 的 Animator 中声明。这样，远端 OSCQuery 客户端就可以通过标准的 `/avatar/parameters/` 通道发送面部追踪数据，创作者无需逐一声明每种表情。
+## 面部追踪数据块
 
-OSCQuery 还列出两个只读项。`/avatar/name` 是当前 avatar 的名称，类型为字符串。`/avatar/avatarfullfacetracking` 为布尔值，仅当 avatar 支持面部追踪、没有名称以 `v2/` 开头或包含 `/v2/` 的同步参数，且 OSC 眼部或口部追踪模块正在运行时才为真。发送端应用可根据该标志选择发送下文所述的面部追踪数据块，或使用 `/avatar/parameters/` 通道。
+游戏还支持通过 `/tracking/face/v1` 接收一条 OSC 消息，其中唯一的参数是长度恰好为 102 字节的二进制数据块。每个 Unified Expressions 表情占 1 字节，取值 `0` 到 `255` 映射为 `0` 到 `1`。OSC 眼动追踪模块读取前 26 字节，OSC 口部追踪模块读取其余 76 字节。游戏会忽略长度不符的数据块或包含多个参数的消息，同一帧收到多个数据块时只使用最新的一个。每只眼睛的视线方向根据该眼的四种视线表情计算得出。
 
-## 面部追踪数据块 [#face-blob]
+| 字节 | 表情（按顺序） |
+|-------|------------------|
+| `0` 到 `7` | EyeLookOutRight, EyeLookInRight, EyeLookUpRight, EyeLookDownRight, EyeLookOutLeft, EyeLookInLeft, EyeLookUpLeft, EyeLookDownLeft |
+| `8` 到 `9` | EyeClosedRight, EyeClosedLeft |
+| `10` 到 `13` | EyeDilationRight, EyeDilationLeft, EyeConstrictRight, EyeConstrictLeft |
+| `14` 到 `17` | EyeSquintRight, EyeSquintLeft, EyeWideRight, EyeWideLeft |
+| `18` 到 `25` | BrowPinchRight, BrowPinchLeft, BrowLowererRight, BrowLowererLeft, BrowInnerUpRight, BrowInnerUpLeft, BrowOuterUpRight, BrowOuterUpLeft |
+| `26` 到 `35` | NasalDilationRight, NasalDilationLeft, NasalConstrictRight, NasalConstrictLeft, CheekSquintRight, CheekSquintLeft, CheekPuffRight, CheekPuffLeft, CheekSuckRight, CheekSuckLeft |
+| `36` 到 `43` | JawOpen, JawRight, JawLeft, JawForward, JawBackward, JawClench, JawMandibleRaise, MouthClosed |
+| `44` 到 `57` | LipSuckUpperRight, LipSuckUpperLeft, LipSuckLowerRight, LipSuckLowerLeft, LipSuckCornerRight, LipSuckCornerLeft, LipFunnelUpperRight, LipFunnelUpperLeft, LipFunnelLowerRight, LipFunnelLowerLeft, LipPuckerUpperRight, LipPuckerUpperLeft, LipPuckerLowerRight, LipPuckerLowerLeft |
+| `58` 到 `65` | MouthUpperUpRight, MouthUpperUpLeft, MouthUpperDeepenRight, MouthUpperDeepenLeft, NoseSneerRight, NoseSneerLeft, MouthLowerDownRight, MouthLowerDownLeft |
+| `66` 到 `85` | MouthUpperRight, MouthUpperLeft, MouthLowerRight, MouthLowerLeft, MouthCornerPullRight, MouthCornerPullLeft, MouthCornerSlantRight, MouthCornerSlantLeft, MouthFrownRight, MouthFrownLeft, MouthStretchRight, MouthStretchLeft, MouthDimpleRight, MouthDimpleLeft, MouthRaiserUpper, MouthRaiserLower, MouthPressRight, MouthPressLeft, MouthTightenerRight, MouthTightenerLeft |
+| `86` 到 `101` | TongueOut, TongueUp, TongueDown, TongueRight, TongueLeft, TongueRoll, TongueBendDown, TongueCurlUp, TongueSquish, TongueFlat, TongueTwistRight, TongueTwistLeft, SoftPalateClose, ThroatSwallow, NeckFlexRight, NeckFlexLeft |
 
-游戏也能通过 `/tracking/face/v1` 接收一条包含全部面部追踪数据的 OSC 消息。消息的唯一参数是长度恰好为 102 字节的二进制数据块，每个 Unified Expressions 表情占 1 字节，取值 0 到 255 映射为 0 到 1。OSC 眼部追踪模块读取前 26 字节，OSC 口部追踪模块读取其余 76 字节。数据块长度不符或消息包含多个参数时，游戏会忽略该消息。
+## 测试
+
+开启 Settings > Implementation > OSC > Enable Verbose Logging，在游戏日志中查找 `[Receiving] Found handler and Queued action for /tracking/face/v1` 或所发送的参数地址（见 [OSC](/avatars/osc/#testing-your-setup)）。其他玩家只有在靠近并注视佩戴者时才能看到面部表情变化，见[缩放与剔除](/avatars/scaling-and-culling/#network-ik-interest)。

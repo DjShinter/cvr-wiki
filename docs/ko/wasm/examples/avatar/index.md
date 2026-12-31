@@ -1,58 +1,60 @@
 ---
 title: 아바타 컨텍스트 예제
-description: "현재 게임 빌드에서 아바타 WASM 스크립트가 지원하는 기능과 제약, 그에 맞는 구현 방식을 설명합니다."
+description: "현재 게임 빌드에서 아바타의 WASM 스크립트로 할 수 있는 작업과 제약, 대체 구현 방식을 설명합니다."
 tags: [wasm, examples, avatar]
-sourceHash: "d8da6dcc54a7"
+sourceHash: "59af78422ee4"
 ---
 
-아바타 스크립트는 착용자의 클라이언트는 물론, 해당 아바타를 로드한 다른 모든 클라이언트에서도 실행됩니다. 아바타 모듈은 프롭과 같은 바인딩 목록을 쓰므로 `FileStorage`, `WorldPermissions`, `WorldSettings`, `World`는 아무 작업도 하지 않는 스텁으로 제공됩니다. 특히 현재 게임 빌드에서는 아바타 루트에 스크립트 컨텍스트를 전혀 할당하지 않아 접근 검사를 거치는 모든 호출에서 예외가 발생합니다. 아바타에 스크립트를 적용하기 전에 아래에서 현재 동작을 확인합니다.
+아바타 스크립트는 착용자의 클라이언트뿐 아니라 해당 아바타를 로드하고 스크립트 실행을 허용한 모든 클라이언트에서 실행됩니다. 다른 플레이어가 아바타를 강제로 표시하지 않는 한, 기본 Scripts 콘텐츠 필터는 착용자가 그 플레이어 본인이거나 친구일 때만 스크립트 실행을 허용합니다([스크립트가 실행되는 클라이언트](/wasm/runtime-lifecycle#who-runs-your-code) 참고). 현재 게임 빌드에서 아바타 스크립트로 할 수 있는 일은 매우 제한적입니다. 아바타 자신의 자식 오브젝트를 포함해 Unity 오브젝트에 접근하는 거의 모든 호출이 실패합니다. 대개 아바타에 부착한 프롭에 스크립트를 배치하는 편이 좋으므로, 아바타에 스크립트를 적용하기 전에 아래 내용을 확인합니다.
 
-## 4.0.3-Preview.2-WASM에서의 동작 [#current-state-on-403-preview2-wasm]
+## 현재 아바타에서 사용할 수 있는 기능 [#what-runs-on-an-avatar-today]
 
-현재 게임 빌드(public-scripting 2026-12-08, 빌드 27217775, 스크립팅을 지원하는 2026.4.0 정식 릴리스)에서 `CVRScriptContext`는 `CVRSpawnable` 루트(프롭)와 `CVRWorld` 루트(월드)에만 컨텍스트를 할당하므로 아바타 루트(`CVRAvatar`)의 오브젝트 컨텍스트와 소유자 컨텍스트는 모두 `None`입니다. 따라서 접근 검사를 거치는 모든 바인딩에서 `WasmAccessDeniedException`이 발생합니다. `None`은 `Any`를 포함해 어떤 소유자 조건도 충족하지 못하기 때문입니다.
+현재 게임 빌드(public-scripting 27800895)에서는 아바타 스크립트에 소유자가 없으며, 아바타 자신의 자식 오브젝트마저 다른 플레이어의 콘텐츠로 취급합니다. 따라서 Unity 오브젝트를 읽거나 변경하는 모든 호출에서 예외가 발생합니다. `transform.position`, `Time.time`, `GetComponent`, `GameObject.SetActive`를 비롯해 거의 모든 Unity 멤버가 해당하며, `Player.GetUsername`, `Player.GetUserId`, `LocalPlayer.Respawn`, `LocalPlayer.CharacterController`의 설정자 같은 CVR 호출도 마찬가지입니다. 예외 메시지에는 멤버 이름과 이유가 표시됩니다. 예를 들어 읽기 작업에서는 `requires Any owner context, this script runs as None.`, 쓰기 작업에서는 `requires Self scope, the target object is ExternalContent.`가 표시되며 게임 로그에도 같은 문구가 남습니다.
 
-Unity 멤버 중 접근 검사를 건너뛰는 것은 `Debug.Log*`, `Object.ToString`, `Object.GetHashCode`뿐입니다. `transform.position`, `Time.time`, `GetComponent` 같은 Unity 멤버뿐 아니라 `Player.GetUsername`, `LocalPlayer.Respawn`, `Avatar.SetCollisionExcludeLayers`처럼 검사를 거치는 CVR API를 호출해도 예외가 발생합니다. 아바타 내부 오브젝트를 `Self` 범위로 인식하지 않으므로 아바타의 자식 오브젝트에 `GameObject.SetActive`를 호출하는 등 쓰기 작업을 시도하면 거부되며, `WasmUtils.GetOwnerContext()`가 반환하는 값은 `None`이므로 `Self`와 `Other`를 구분할 수 없습니다.
+다음 호출은 여전히 동작합니다.
 
-접근 검사를 거치지 않는 `Debug.Log`, `Networking.*`, `Avatar.GetCurrentAvatar()`, `Avatar.GetWearer()`는 실행할 수 있으며, `Player`, `Avatar`, `AvatarPoint`, `Prop`, `Portal`의 다른 읽기 접근자도 사용할 수 있습니다. `LocalPlayer.PlayerObject`, `LocalPlayer.CharacterController`의 읽기 접근자, `CVRInput`의 입력값도 읽을 수 있습니다. `Avatar.GetCurrentAvatar().GetWearer()`와 `LocalPlayer.PlayerObject`에 모두 접근할 수 있으므로 두 값이 같은지 비교하면 착용자를 구분할 수 있습니다.
+| 아바타에서 동작하는 API | 참고 |
+| --- | --- |
+| `Debug.Log`, `Debug.LogWarning`, `Debug.LogError` | 게임 로그에 기록됩니다. |
+| `Avatar.GetCurrentAvatar()`, `Avatar.GetWearer()` 및 `Player`, `Avatar`, `AvatarPoint`, `Prop`, `Portal`의 다른 읽기 접근자 | `Player.GetAllPlayers`, `GetRemotePlayers`, `GetNetworkId`를 포함합니다. `GetUsername`과 `GetUserId`는 사용할 수 없습니다. |
+| `LocalPlayer.PlayerObject` 및 `LocalPlayer.CharacterController`의 읽기 접근자 | 설정자에서는 예외가 발생합니다. |
+| `CVRInput` 읽기 | 항상 해당 클라이언트의 플레이어 입력입니다. |
+| `Networking.SendMessage` 및 `Networking.OnReceiveMessage` | 동작하지만 아래의 주의 사항을 확인해야 합니다. |
+| `WasmUtils.GetObjectContext()` | `Avatar`를 반환합니다. CCK가 스크립트를 빌드할 때 값이 정해집니다. |
+| `WasmUtils.GetOwnerContext()` | 모든 클라이언트에서 `None`을 반환하므로 착용자와 아바타를 보는 다른 플레이어를 구분할 수 없습니다. |
 
-`Networking` 호출 자체는 실행되지만 착용자의 아바타 복사본과 다른 클라이언트의 복사본 사이에서는 메시지를 주고받을 수 없습니다. 네트워크 ID는 루트 오브젝트 이름에서 정해지는데, 착용자 쪽 플레이어 오브젝트는 `_PLAYERLOCAL`이라는 이름을 쓰고 다른 클라이언트에서는 그 오브젝트에 착용자의 사용자 ID를 쓰므로 착용자 쪽 복사본만 네트워크 ID가 다릅니다. 이 때문에 착용자가 보낸 메시지는 다른 복사본에 도달하지 않으며, 착용자 쪽 복사본으로 보낸 메시지도 도착하지 않습니다. 네트워크 ID의 용도는 [네트워킹](/wasm/networking/#batching-and-flushing)에 나와 있습니다.
+착용자를 확인하려면 `Avatar.GetCurrentAvatar().GetWearer()`와 `LocalPlayer.PlayerObject`를 비교합니다. 두 호출 모두 아바타에서 동작합니다.
 
-[타입 레퍼런스](/wasm/api/types/)의 각 페이지에는 아바타에서 사용할 수 있는 멤버가 표시되어 있습니다. 아바타 스크립트를 기능에 적용하기 전에 현재 클라이언트에서 동작을 확인합니다. 이 페이지의 나머지 내용과 예제는 아바타 컨텍스트가 연결된 이후의 동작을 전제로 합니다.
+네트워킹 기능도 제약이 큽니다. 착용자와 다른 플레이어의 클라이언트에 로드된 아바타 복사본은 서로를 같은 오브젝트로 인식하지 않습니다. 이 때문에 착용자의 복사본에서 보낸 메시지는 다른 복사본에 전달되지 않으며, 착용자의 복사본으로 보낸 메시지도 도착하지 않습니다. 아바타를 보는 두 플레이어의 클라이언트끼리는 메시지를 주고받을 수 있습니다. 복사본을 서로 대응시키는 방식은 [네트워킹](/wasm/networking/#batching-and-flushing)에서 설명합니다.
 
-## 아바타 스크립트의 기능 설계 [#what-avatar-scripts-are-meant-to-do]
+[타입 레퍼런스](/wasm/api/types/)의 각 페이지에는 아바타에서 동작하는 멤버가 표시되어 있습니다. 에디터뿐 아니라 실제 게임에서도 아바타 스크립트를 테스트합니다.
 
-다음은 설계상의 동작입니다. 현재 게임 빌드에서 아래에 나오는 계층 구조 관련 호출을 하면 예외가 발생하며, `WasmUtils.GetOwnerContext()`는 모든 클라이언트에서 `None`을 반환합니다.
+## 아바타 스크립트의 설계상 동작 [#what-avatar-scripts-are-meant-to-do]
 
-아바타 스크립트는 해당 아바타의 계층 구조 안에서 `transform`, 자식 `GameObject` 및 자식 오브젝트의 컴포넌트를 읽고 변경할 수 있습니다. Unity 생명 주기 이벤트(`Awake`, `Start`, `Update`, `LateUpdate`, `FixedUpdate`, `OnEnable`, `OnDisable`)와 아바타 콜라이더의 트리거 및 충돌 이벤트에 반응하며, `OnPlayerJoined`, `OnPlayerLeft`, `OnPlayerRespawned`, `OnInstanceOwnerChange`(인스턴스 소유자가 바뀌면 발생하지만 현재 게임 빌드에서 `Networking.GetInstanceOwner()`는 실제 플레이어를 반환하지 않습니다), `OnInputReady` 같은 CVR 게임 이벤트도 받을 수 있습니다.
-
-설계상 `WasmUtils.GetOwnerContext()`는 착용자 쪽에서 `Self`를, 아바타를 보는 다른 클라이언트에서 `Other`를 반환해 착용자를 구분합니다. `WasmScripting.Networking`으로 네트워크 메시지를 주고받지만, 현재 게임 빌드에서는 이 API로 착용자 쪽 복사본과 다른 복사본 사이에 메시지를 전달할 수 없습니다. `CVR.CVRInput`으로 읽는 값은 항상 로컬 사용자의 입력이며, `CVRInput.Set*`를 통해 쓴 값은 월드 VM에서만 반영됩니다.
+CCK 모듈의 정의에 따르면 아바타 스크립트는 착용자(`Self`)와 아바타를 보는 다른 플레이어(`Other`)를 구분하고 자신이 속한 아바타의 내부 오브젝트를 변경할 수 있습니다. 현재 게임 빌드에서는 아직 아바타 스크립트에 이 컨텍스트를 제공하지 않으므로, 다른 플레이어에게 보여 주거나 네트워크로 동기화할 기능은 프롭으로 구현하고 아바타 스크립트에서는 위 표의 호출만 사용합니다.
 
 ## 아바타 스크립트의 제약 [#what-avatar-scripts-cannot-do]
 
-`FileStorage`, `WorldPermissions`, `WorldSettings`, `World`는 아바타에 바인딩되지 않으므로 호출해도 아무 동작 없이 끝납니다. 월드 전용 Unity 타입(`Graphics`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `RenderParams`, `AvatarBuilder`, `Input`)도 아바타 스크립트에서는 사용할 수 없습니다. 프롭 링커에 있는 `Graphics.DrawMeshInstanced` 오버로드 하나와 `RenderParams.lightProbeProxyVolume`도 접근 검사를 거칩니다. 따라서 프롭에서 이제 사용할 수 있는 `Rigidbody.velocity`, `PhysicMaterial` 등의 Unity 2022 이름과 마찬가지로 아바타에서 호출하면 예외가 발생합니다.
+`FileStorage`, `WorldPermissions`, `WorldSettings`, `World`는 월드 전용입니다. 아바타에서 호출하면 컴파일은 되지만 아무 동작도 하지 않고 기본값을 반환합니다. `OnWorldPermissionsChanged`는 다른 플레이어의 클라이언트에 로드된 아바타 복사본에서 실행되지 않습니다. 현재 게임 빌드에서는 착용자의 복사본에 월드 권한 선택 결과가 전달되지만 여전히 권한을 요청하거나 `FileStorage`를 사용할 수 없습니다([월드 권한](/wasm/world-permissions/#props-and-avatars) 참고). 오브젝트 생성(`Instantiate`, `AddComponent`, `new GameObject()` 등)과 `Graphics`, `ComputeShader`, `Input` 같은 월드 전용 Unity 타입도 마찬가지입니다. 앞에서 설명했듯 그 외에 Unity 오브젝트에 접근하는 모든 호출에서는 예외가 발생하므로 표의 호출만 사용합니다.
 
-범위 검사에서 거부되므로 스크립트가 속한 아바타 루트 밖의 오브젝트는 변경할 수 없습니다. `OnWorldPermissionsChanged`는 월드 VM에서만 발생하는 이벤트이므로 아바타 스크립트에는 전달되지 않습니다.
+아바타 전용 저장소 API가 없으므로 상태는 아바타가 로드된 동안에만 유지됩니다. `OnApplicationQuit`, `OnApplicationFocus`, `OnApplicationPause`, `OnGUI`는 어떤 스크립트에서도 호출되지 않습니다(사용 가능한 이벤트는 [이벤트](/wasm/events/) 참고).
 
 ## 제약에 맞춘 구현 방식 [#working-with-these-limits]
 
-현재 게임 빌드에서 아바타 스크립트가 `WasmUtils.GetOwnerContext()`를 호출하면 `None`을 반환하므로 `== Self` 조건은 항상 거짓입니다. 착용자를 구분할 때는 `Avatar.GetCurrentAvatar().GetWearer()`와 `LocalPlayer.PlayerObject`를 `Start`에서 한 번 비교해 결과를 캐시합니다.
+표시 여부만 전환할 때는 스크립트가 필요 없습니다. 아바타의 Advanced Settings에서 오브젝트를 표시하거나 숨길 수 있고 게임이 모든 플레이어에게 상태를 동기화합니다.
 
-눈에 보이는 기능이나 네트워크로 동기화할 기능은 프롭에서 구현하는 편이 좋습니다. `CVR Attachment`로 아바타에 부착한 프롭에서는 프롭의 자식 오브젝트에 `SetActive`를 호출할 수 있고 클라이언트 간에 상태를 동기화할 수도 있습니다. 표시 여부만 바꾸는 토글은 스크립트 없이 아바타의 Advanced Settings에서 설정할 수 있습니다.
+눈에 보이거나 네트워크 동기화가 필요한 기능은 `CVR Attachment`로 아바타에 부착한 프롭에서 구현하는 편이 좋습니다. 프롭에서는 스크립트를 실행하는 모든 클라이언트가 프롭 자신의 자식 오브젝트에 `SetActive`를 사용할 수 있으며, `WasmUtils.GetOwnerContext()`로 소환한 플레이어를 구분할 수 있고 모든 스크립트 복사본에 메시지가 전달됩니다. [액세서리 토글](/wasm/examples/avatar/accessory-toggle/) 예제에서 이 방식을 사용합니다.
 
-외형을 처리하는 코드는 모든 클라이언트에서 실행되지만 한 번만 실행할 로직은 착용자 쪽에서 처리합니다. 따라서 실행 비용이 큰 코드나 상태를 결정하는 코드는 앞의 착용자 확인을 통과했을 때만 실행합니다. 다른 클라이언트의 `CVRInput`에는 아바타를 보는 사용자의 입력이 들어 있으므로 입력 처리 역시 착용자의 클라이언트에서만 실행합니다.
+아바타에 스크립트를 배치한다면 스크립트 실행을 허용한 모든 클라이언트에서 실행된다는 점에 유의합니다. 한 번만 실행해야 하는 동작은 위에서 설명한 착용자 확인을 통과한 경우에만 실행합니다. `CVRInput`도 착용자의 클라이언트에서만 처리합니다. 다른 플레이어의 클라이언트에서는 그 플레이어의 입력을 읽기 때문입니다.
 
-UI는 UnityEvent의 영구 리스너를 통해 `public`으로 선언하고 `[ExternallyVisible]`을 붙인 메서드에 연결합니다. 토글 상태나 액세서리 인덱스처럼 Inspector에서 설정하는 값을 저장할 비공개 필드에는 `[WasmSerialized]`를 붙입니다.
+## 동작 테스트 [#test-it]
 
-## 흔한 구현 실수 [#common-mistakes]
+아바타를 업로드하거나 CCK에서 Build & Test로 로드한 뒤(로컬 클라이언트에서만 로드됨) 착용하고 [게임 로그](/logs/)에 설명된 방법으로 로그를 엽니다. 실패한 호출은 모두 로그에 예외를 남깁니다. 각 클라이언트에서 스크립트를 별도로 실행하므로 다른 플레이어에게 어떻게 보이는지 확인하려면 두 번째 클라이언트로 같은 인스턴스에 들어갑니다. 친구의 클라이언트에서는 다른 플레이어가 보는 스크립트 복사본을 확인할 수 있습니다. 친구가 아닌 클라이언트에서는 기본 Scripts 필터 설정을 사용하는 대부분의 플레이어에게 어떻게 보이는지 확인할 수 있으며, 이 경우 스크립트 복사본이 아예 로드되지 않습니다.
 
-아바타 스크립트에서 월드 상태를 변경하거나 다른 콘텐츠의 트랜스폼 참조에 값을 쓰려 하면 범위 검사에서 거부됩니다. 다른 콘텐츠의 트랜스폼을 읽을 수 있는지도 바인딩별 범위 마스크에 따라 달라집니다.
+## 이 섹션의 예제 [#example-in-this-section]
 
-아바타용 저장소 API가 없으므로 스크립트 상태는 아바타가 로드되어 있는 동안에만 유지됩니다. `OnApplicationQuit`, `OnGUI`, `OnApplicationFocus`도 아바타 스크립트에 전달되지 않으며, 받을 수 있는 이벤트는 [이벤트](/wasm/events/)에 정리되어 있습니다.
-
-## 수록 예제 [#included-in-this-book]
-
-[액세서리 토글](/wasm/examples/avatar/accessory-toggle/)에서는 현재 게임 빌드에서 쓸 수 있는 두 가지 방식을 다룹니다. Advanced Settings에서는 스크립트 없이 토글을 만들 수 있으며, 스크립트를 넣은 프롭을 아바타에 부착하는 방식으로도 액세서리를 전환해 모든 클라이언트에 같은 상태를 표시할 수 있습니다.
+[액세서리 토글](/wasm/examples/avatar/accessory-toggle/)에서는 현재 게임 빌드에서 액세서리를 전환하는 방법을 설명합니다. 스크립트가 필요 없는 Advanced Settings 토글과, 아바타에 부착한 프롭의 스크립트를 실행하는 다른 플레이어에게도 같은 액세서리를 표시하는 방법을 다룹니다.
 
 ## 관련 문서 [#related]
 
-접근 모델은 [권한과 접근 제어](/wasm/permissions/)에, 다른 클라이언트에 메시지를 보내는 방법은 [네트워킹](/wasm/networking/)에, 입력을 읽고 쓰는 규칙은 [CVR 입력](/wasm/api/cvr-input/)에 나와 있습니다.
+[권한과 접근 제어](/wasm/permissions/)에서는 접근 모델을, [네트워킹](/wasm/networking/)에서는 다른 클라이언트와 통신하는 방법을, [CVR 입력](/wasm/api/cvr-input/)에서는 입력 읽기 및 쓰기 규칙을 설명합니다.

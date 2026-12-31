@@ -1,130 +1,149 @@
 ---
 title: "CVR Video Player"
-description: "Nettverkssynkronisert videospiller for verdener og propper, med spillelister, innebygd grensesnitt, lydmoduser, avspillingshendelser, valg om å se, URL-regler, dekodere og styringstillatelser."
+description: "Nettverkssynkronisert videospiller for verdener og propper, med spillelister, innebygd grensesnitt, lydmoduser, avspillingshendelser, valgfri visning, regler for klarerte URL-er, dekodere og styringstillatelser."
 tags: [cck, components, video, audio, world, props]
 source: "ABI.CCK.Components.CVRVideoPlayer (Assembly-CSharp.dll)"
-sourceHash: "22e5cf555604"
+sourceHash: "a3a570c5bf48"
 ---
 
-CVR Video Player synkroniserer videoavspillingen i verdener og på propper. Videospilleren gjengir bildet til en rendertekstur og kan vise det innebygde grensesnittet for videobiblioteket, mens lyden kan spilles av direkte, via Audio Source eller i RoomScale-modus. Den utløser UnityEvents når avspillingen starter eller settes på pause, når videoen er ferdig, og når URL-en endres.
+CVR Video Player gjengir en video eller strøm fra en URL i en RenderTexture og synkroniserer URL-en, avspillingstilstanden og avspillingsposisjonen for alle i instansen. Bruk komponenten til et kinolerret i en verden eller en TV-prop. Den kan vise det innebygde bibliotekgrensesnittet med spillelistene dine, spille av lyd på tre måter og utløse UnityEvent-hendelser når avspillingen starter, settes på pause eller avsluttes.
 
 <Badge text="Tillatt i propper og verdener" variant="success" />
 
-En prop kan ha høyst én videospiller, og spillet fjerner eventuelle ekstra videospillere ved innlasting. Spillerne kan også velge å filtrere bort videospillere med innholdsfilteret for propper.
+Spillet fjerner videospillere fra avatarer ved innlasting. En prop beholder høyst én videospiller og mister eventuelle ekstra videospillere, mens en verden kan ha så mange du trenger. Hver spiller kan også filtrere bort videospillere på propper med kategorien Video players i innholdsfilteret (se [Tillatte komponenter](/cck/allowed-components#viewer-filter-categories)).
+
+Hver kopi av en prop som settes ut, får sin egen kopi av projeksjonsteksturen. Materialene på proppen som viser teksturen, bruker denne kopien, slik at to eksemplarer av samme prop viser og synkroniserer hver sin video.
 
 ## Generelle innstillinger [#general]
 
-| Navn | Type | Standardverdi | Beskrivelse |
-| --- | --- | --- | --- |
-| `playerId` | `string` | ny GUID | Skjult ID for synkronisering av videospilleren. Videospilleren genererer den i `Reset()`. |
-| `syncEnabled` | `bool` | `true` | Feltet Network Sync i Inspector styrer om videospilleren synkroniserer URL, avspillingstilstand og avspillingsposisjon med instansen. |
-| `autoplay` | `bool` | `false` | Med Play On Awake slått på i Inspector spiller videospilleren av `playOnAwakeObject` ved oppstart hvis ingenting annet spilles av. Hvis oppstartsvideoen ikke er angitt, velger videospilleren den første videoen i den første spillelisten. |
-| `interactiveUI` | `bool` | `true` | Viser det innebygde grensesnittet for videobiblioteket hvis `videoPlayerUIPosition` er angitt. |
-| `videoPlayerUIPosition` | `Transform` | ingen | Overordnet objekt for grensesnittet, som du plasserer ved å flytte eller skalere objektet. Et tomt GameObject er nok. Unity-editoren viser plasseringen med et omriss av grensesnittet. |
-| `localPlaybackSpeed` | `float` | `1` | Avspillingshastighet fra 0,5 til 2, der `2` tilsvarer to sekunder video per sekund. |
-| `ProjectionTexture` | `RenderTexture` | ingen | Renderteksturen som mottar videobildet. Bruk knappen Create Sample Render Texture i Inspector for å opprette en. Videospilleren tilpasser bildet til teksturens sideforhold med svarte felt ved behov. |
-| `subtitleTextComponents` | `List<Text>` | tom | Tekstkomponenter for undertekster i CCK. Gjeldende spillbuild viser undertekstene i sitt eget grensesnitt og har ikke noe tilsvarende felt. |
+| Etikett i Inspector | Felt | Standardverdi | Beskrivelse |
+|---|---|---|---|
+| Network Sync | `syncEnabled` | `true` | Synkroniserer URL-en, avspillingstilstanden og avspillingsposisjonen med instansen. Når innstillingen er av, er videospilleren lokal for hver spiller. |
+| Network ID | `playerId` | ny GUID | Identifiserer videospilleren ved synkronisering. Create oppretter en ny ID. |
+| Use Interactive Library UI | `interactiveUI` | `true` | Viser det innebygde bibliotekgrensesnittet. Hvis UI Position/Parent mangler, slår spillet av funksjonen. |
+| UI Position/Parent | `videoPlayerUIPosition` | ingen | Overordnet objekt for grensesnittet. Flytt eller skaler objektet for å plassere grensesnittet. Et tomt GameObject fungerer fint. Unity-editoren tegner omrisset av grensesnittet her. |
+| Projection Texture | `ProjectionTexture` | ingen | Teksturen som videoen gjengis til. Bruk et valgfritt materiale for å vise den. |
+| Play On Awake | `autoplay` | `false` | Spiller av Play On Awake Object ved oppstart, eller den første videoen i den første spillelisten hvis du ikke har valgt en video. |
+| Playback Speed | `localPlaybackSpeed` | `1` | Avspillingshastighet for alle spillere. `0.5` spiller av et halvt sekund med video per sekund. |
+| Playback Volume | `playbackVolume` | `1` | Startvolum fra 0 til 1. |
+| (ingen etikett) | `subtitleTextComponents` | tom | CCK-felt for tekstfelt til undertekster. Gjeldende spillbuild ignorerer feltet og viser undertekster i sitt eget grensesnitt. |
 
-`localPlaybackSpeed` virker med begge dekoderne. Spillet lar hastigheten stå hvis forskjellen mellom ønsket og gjeldende hastighet er høyst 0,005. VLC-dekoderen prioriterer presisjon når den hopper til en annen avspillingsposisjon. Før 2026.4.0 ignorerte VLC hastighetsinnstillingen og fortsatte i normal hastighet.
+Hvis Projection Texture mangler, varsler Inspector om at videoen ikke blir vist. Knappen Auto Create Render Texture oppretter en tekstur på 1920 × 1080 for deg. Videospilleren tilpasser videoen til teksturens sideforhold med svarte felt ved behov.
 
-Med Network Sync på venter videospilleren på svar fra spillserveren når en spiller begynner å se. Hvis serveren avviser synkroniseringsforespørselen, spiller videospilleren av adressen den allerede hadde, lokalt. Når en video som ikke er en direktesending, settes på pause, sender videospilleren avspillingsposisjonen til instansen med en gang. Det samme skjer hvis et synkronisert hopp endrer posisjonen mens avspillingen står på pause. Etter et hopp som korrigerer et tidsavvik, venter videospilleren fem sekunder før den gjør en ny slik korrigering.
+Spillet bruker den lagrede verdien i Playback Speed med begge dekoderne, men glidebryteren i Inspector går bare fra 0 til 1. Der kan du derfor bare senke avspillingshastigheten. Før 2026.4.0 ignorerte VLC-dekoderen hastigheten.
+
+I en verden trenger hver videospiller sin egen Network ID. Når du dupliserer en videospiller, beholder begge kopiene samme ID. Byggekontrollene i CCK varsler da med «Some networked components have conflicting Network IDs.» og Auto Fix gir duplikatene nye ID-er. En ID på over 256 byte kan ikke synkroniseres, og spillet logger `This video player's id is over the 256 byte limit so it cannot be synced.` På en prop erstatter spillet ID-en med proppens egen instans-ID, så der slipper du å håndtere den selv.
+
+## Synkronisering [#how-sync-behaves]
+
+Med Network Sync på går Play, Pause, hopp i avspillingen og nye URL-er via spillserveren. Endringene trer i kraft for alle, også deg, når serveren sender dem tilbake. Uten forbindelse til instansen, eller med Network Sync av, gjelder endringene bare lokalt. Hvis serveren avviser synkroniseringen av en videospiller, logger spillet `The game server refused to sync video player <id>, it will stay local` og spiller av URL-en videospilleren allerede hadde, bare for deg.
+
+Hvis en spillers avspillingsposisjon avviker med mer enn fem sekunder fra instansens avspillingsposisjon, hopper videospilleren til sistnevnte posisjon. Etter avspillingsstart, et hopp eller en slik korrigering venter videospilleren fem sekunder før en ny korrigering. Direktesendinger korrigeres aldri etter tid. Når en video som ikke er en direktesending, settes på pause, sender videospilleren avspillingsposisjonen til instansen med en gang.
+
+Med Network Sync på venter Play On Awake i 10 sekunder etter at videospilleren starter, og i ytterligere 5 sekunder hvis det er andre spillere i instansen. Avspillingen starter bare hvis ingen har satt en URL i mellomtiden. Dermed får en spiller som kommer inn senere, se videoen de andre allerede ser på, uten å starte den på nytt. Med Network Sync av starter Play On Awake avspillingen med en gang.
 
 ## Lyd [#audio]
 
-| Navn | Type | Standardverdi | Beskrivelse |
-| --- | --- | --- | --- |
-| `playbackVolume` | `float` | `1` | Volum ved oppstart, fra 0 til 1. |
-| `audioPlaybackMode` | `AudioMode` | `Direct` | Lydmodus fra tabellen nedenfor. Bytt modus under kjøring med `SetAudioMode`. |
-| `customAudioSource` | `AudioSource` | ingen | Audio Source-komponenten som brukes som mal i modusen `AudioSource`. |
-| `roomScaleAudioSources` | `List<VideoPlayerAudioSource>` | tom | Høyttaleroppsett for `RoomScale` med `type` for kanalen og `audioSource` for lydkilden i hver oppføring. |
+| Etikett i Inspector | Felt | Standardverdi | Beskrivelse |
+|---|---|---|---|
+| Audio Playback Mode | `audioPlaybackMode` | `Direct` | Se neste tabell. UnityEvent kan endre modusen med `SetAudioMode`. |
+| Custom Audio Source | `customAudioSource` | ingen | Mal for modusen `AudioSource`. |
+| Room Scale Audio Sources | `roomScaleAudioSources` | tom | Høyttalere for `RoomScale`. Hver oppføring har en kanaltype (`type`) og en lydkilde (`audioSource`). |
 
-| `AudioMode` | Virkemåte |
-| --- | --- |
-| `Direct` (2) | Vanlig 2D-lyd som ikke krever oppsett. Den tidligere modusen Direct2D hadde verdien 1. |
-| `AudioSource` (3) | Spillet oppretter en underordnet lydkilde under kjøring og kopierer innstillingene fra `customAudioSource`, blant annet rekkevidden og hvordan lyden dempes med avstand. Derfor kan selve malen være deaktivert. |
-| `RoomScale` (4) | Eksperimentell modus som bruker én høyttaler per kanal for 5.1- eller 7.1-lyd, men gir dårligere stereolyd. Ta utgangspunkt i eksempelet `VideoPlayerRoomScaleAudioPrefab` i `Assets/CVR.CCK/Samples/VideoPlayer/`. |
+| Modus | Verdi | Virkemåte |
+|---|---|---|
+| `Direct` | `2` | Vanlig 2D-lyd som ikke krever oppsett. Verdien `1` tilhørte den tidligere modusen Direct2D. |
+| `AudioSource` | `3` | Spillet oppretter en lydkilde under kjøring og kopierer innstillingene fra Custom Audio Source (avstandsdemping, rekkevidde og så videre), slik at selve malen kan være deaktivert. |
+| `RoomScale` | `4` | Eksperimentell modus med én høyttaler per kanal for 5.1- eller 7.1-lyd. Stereolyd høres dårligere ut i denne modusen. Ta utgangspunkt i eksempelet `VideoPlayerRoomScaleAudioPrefab` som følger med CCK. |
 
-Kanaltypene for høyttalere i RoomScale er definert i `AudioChannelMaskFlags` og omfatter `FrontLeft`, `FrontRight`, `FrontCenter`, `LowFrequency`, `BackLeft`, `BackRight`, `SideLeft` og `SideRight`.
+Høyttalerne i RoomScale bruker kanaltypene `FrontLeft`, `FrontRight`, `FrontCenter`, `LowFrequency`, `BackLeft`, `BackRight`, `SideLeft` og `SideRight`.
+
+Med VLC-dekoderen beholder spillet mediets eget kanaloppsett, med opptil åtte kanaler. I modusen `Direct` og `AudioSource` mikses surroundlyden ned når spillerens lydutgang er stereo eller mono. I modusen `RoomScale` spiller hver høyttaler bare av sin egen kanal. Hvis mediet mangler en kanal, er den tilhørende høyttaleren lydløs. En stereovideo høres derfor bare fra høyttalerne `FrontLeft` og `FrontRight`, mens en monovideo bare høres fra `FrontCenter`. Spillet gir også alle RoomScale-høyttalere full 3D-lyd (`spatialBlend` 1).
+
+I modusen `AudioSource` med VLC plasserer spillet den opprettede lydkilden som et underordnet objekt av Custom Audio Source, med samme posisjon og rotasjon. Lydkilden følger dermed malen hvis du flytter den. Under avspilling med VLC setter spillet volum, lyd av/på og tonehøyde for disse lydkildene og RoomScale-høyttalerne for hvert bilde, ut fra videospillerens volum og avspillingshastighet. Animering av `AudioSource.volume` har derfor ingen virkning under avspilling. Volumet kommer fra Playback Volume og volumglidebryteren i videospillerens grensesnitt.
+
+Spillere kan dempe alle videospillere med glidebryteren Video Players på siden Audio i hurtigmenyen. Hvis en spiller slår på Duck Content For Voices på samme side (av som standard), dempes lyden fra videospillere, avatarer, propper og verdener med omtrent 6 dB mens en spiller i nærheten snakker (se [CVR World](cvr-world#voice-reverb-and-occlusion)).
 
 ## Spillelister [#playlists]
 
-`entities` er en `List<CVRVideoPlayerPlaylist>` der hver spilleliste har `playlistTitle` og `playlistThumbnailUrl`, samt videoene i `playlistVideos`. Tabellen viser feltene for hver video (`CVRVideoPlayerPlaylistEntity`).
+Spillelistene inneholder videoene som tilbys i bibliotekgrensesnittet. Hver spilleliste har en tittel, URL til et miniatyrbilde og sine egne videoer. Hver video har følgende felt.
 
 | Navn | Type | Beskrivelse |
-| --- | --- | --- |
-| `videoTitle` | `string` | Videotittelen i grensesnittet. |
+|---|---|---|
+| `videoTitle` | `string` | Tittelen som vises i grensesnittet. |
 | `videoUrl` | `string` | Videoens URL. |
 | `thumbnailUrl` | `string` | Miniatyrbildets URL. |
-| `introEndInSeconds` | `int` | Avspillingsposisjonen der introen slutter. |
-| `creditsStartInSeconds` | `int` | Avspillingsposisjonen der rulleteksten begynner. |
+| `introEndInSeconds` | `int` | Avspillingsposisjonen der introen slutter. Gjeldende spillbuild lagrer verdien, men bruker den ikke. |
+| `creditsStartInSeconds` | `int` | Avspillingsposisjonen der rulleteksten begynner. Når verdien er ulik `0`, regnes videoen som ferdig så snart avspillingen når denne posisjonen. |
 
-Når du velger Set as Play On Awake Object på en video, lagrer komponenten den i `playOnAwakeObject` for avspilling ved oppstart. Remove Play On Awake Object tømmer feltet igjen.
+Velg Set as Play On Awake Object på videoen som skal spilles av ved oppstart. Remove Play on Awake Object fjerner valget igjen.
+
+Når en video i en spilleliste er ferdig, går videospilleren videre til neste video i samme spilleliste. Etter den siste videoen begynner den på den første igjen, slik at spillelisten går i løkke. Bare AVPro-dekoderen rapporterer imidlertid at en video er slutt. Med VLC regnes videoen som ferdig først når den når `creditsStartInSeconds` (som virker med begge dekodere). Uten denne verdien går videospilleren ikke videre av seg selv. På en synkronisert videospiller får en spiller med VLC først neste video når klienten til en spiller med AVPro går videre.
+
+`Next` og `Previous` går også i løkke. `Next` på siste video går til første, og `Previous` på første går til siste. En URL som ikke kommer fra en spilleliste, har ingen neste video. Da har `Next` og `Previous` ingen virkning. Hvis du velger videoen som allerede spilles av, stopper videospilleren den og laster den inn på nytt. Bare en URL som fortsatt lastes inn, ignoreres når den settes en gang til.
+
+URL-er fra spillelister går gjennom samme kontroll av klarering som andre URL-er (se [Klarerte URL-er og Auto Play](#trusted-urls-and-auto-play)). Bruk verter på den innebygde listen for videoer som skal starte uten bekreftelse med standardinnstillingen.
 
 ## Hendelser [#events]
 
 | Navn | Når hendelsen utløses |
-| --- | --- |
-| `startedPlayback` | Ved avspillingsstart. |
-| `finishedPlayback` | Når videoen når slutten. |
-| `pausedPlayback` | Når videospilleren setter avspillingen på pause. |
-| `setUrl` | Når videospilleren får en ny URL. |
+|---|---|
+| `startedPlayback` | Avspillingen starter eller gjenopptas. Med AVPro utløser også et hopp i avspillingen hendelsen, med mindre avspillingen da er innenfor de siste 3 sekundene av videoen. |
+| `finishedPlayback` | Videoen slutter (bare AVPro) eller når `creditsStartInSeconds` (begge dekodere), eller en video som spilles av, stopper fordi en ny URL erstatter den, URL-en tømmes, spilleren avslutter visningen eller komponenten deaktiveres. Med AVPro utløser også et hopp til en posisjon innenfor de siste 3 sekundene hendelsen. |
+| `pausedPlayback` | Avspillingen settes på pause. |
+| `setUrl` | En URL begynner å lastes inn på denne spillerens videospiller etter at klareringskontrollen er bestått. |
 
-Avspillingen forblir på pause hvis videoen lastes ferdig mens videospilleren står på pause. Da utløser videospilleren `pausedPlayback` framfor `startedPlayback`. Bruker den VLC-dekoderen, er videoen også lydløs til du starter avspillingen.
+Hendelsene kjøres på hver spillers egen videospiller og utløses derfor bare for spillere som ser på. Ingen av de tre avspillingshendelsene utløses to ganger på rad. En ny `startedPlayback` uten en pause eller avslutning imellom hoppes over. Hvis videoen lastes ferdig mens videospilleren står på pause, forblir den på pause og utløser `pausedPlayback` i stedet for `startedPlayback`. Med VLC-dekoderen er den også lydløs til avspillingen starter.
 
-Spillet utløser også `subtitleChange` når undertekstlinjen endres, men CCK-komponenten gir foreløpig ikke tilgang til hendelsen. Alle hendelsene går gjennom innholdsfilterets kontroller for UnityEvents.
+Alle mål for hendelsene går gjennom spillets kontroller for UnityEvent, så bare kallene som er oppført på [Tillatte komponenter](/cck/allowed-components), beholdes. Gjeldende spillbuild har også en hendelse for endring av undertekster, men CCK gir ikke tilgang til den.
 
 ## Metoder [#methods]
 
-Du kan bruke UnityEvents til å kalle CCK-metodene `Play()`, `Pause()`, `Previous()`, `Next()`, `SetUrl(string)`, `SetNetworkSync(bool)` og `SetAudioMode(int)`. Spillbuilden har flere medlemmer, blant annet dem i tabellen nedenfor.
+Fra UnityEvent kan du kalle `Play()`, `Pause()`, `Previous()`, `Next()`, `SetUrl(string)`, `SetNetworkSync(bool)` og `SetAudioMode(int)`. `SetNetworkSync(true)` laster også inn instansens gjeldende URL på nytt.
 
-| Medlem | Beskrivelse |
-| --- | --- |
-| `SetVolume(float)` | Angir avspillingsvolumet. |
-| `SetTime(double)` | Flytter avspillingen til en annen posisjon i videoen. |
-| `SetVideo(playlist, video)` | Velger en video i en spilleliste. |
-| `SetMaxResolution(int)` | Begrenser oppløsningen på videostrømmen. Grensen kan settes fra 144 til 1440 eller høyere og er som standard 720p. |
-| `SetYTAudioOnly(bool)` | Styrer om videospilleren bare skal strømme lyden. |
-| `SetBuiltinWhitelistUrl(string)` | Angir en URL. Kallet mislykkes hvis adressen mangler på den innebygde tillatelseslisten for URL-er. |
-| `SetControlPermission(permission)` | Angir hvem som får styre videospilleren. Se [Styringstillatelse](#control-permission). CCK og Lua har ikke tilgang til metoden. |
-| `IsPlaying`, `PlayerState`, `Time`, `CurrentVideoUrl`, `CurrentPlaylist`, `CurrentPlaylistVideo` | Gir tilgang til avspillingstilstanden. De fleste returnerer `null` fram til videospilleren er initialisert. |
+I skriptbuilden kan Lua-skript i en verden kalle `Play`, `Pause`, `Next`, `Previous`, `SetTime(double)`, `SetVideo(playlist, video)` og `SetBuiltinWhitelistUrl(string)` på en videospiller i sin egen verden, og lese `IsPlaying`, `PlayerState`, `Time`, `CurrentVideoUrl`, `CurrentPlaylist`, `CurrentPlaylistVideo` og `entities`, som inneholder spillelistene satt opp i Inspector (se [CCK- og RCC-bindinger](/lua/api/bindings-cck)). `SetBuiltinWhitelistUrl` godtar bare en URL på den innebygde listen nedenfor og gir Lua-feilen `Attempted to Set a Whitelisted video URL via Scripting that's either invalid or not present on the built-in whitelist.` for alle andre URL-er. De fleste medlemmene for avlesing av tilstanden returnerer `nil` fram til videospilleren er initialisert.
 
-Videospilleren godtar høyst 10 lokale kall for å sette URL-en per 20 sekunder og avviser URL-er på over 2000 tegn. Spillerens [Auto Play-innstilling](#trusted-urls-and-auto-play) avgjør om avspillingen starter med en gang.
+WASM-skript har ikke noe API for videospilleren. Et skript kan ikke referere til komponenttypen og dermed heller ikke starte, pause eller flytte avspillingen eller sette en URL direkte. Hvis skriptkode skal kjøres når avspillingen endres, kobler du `startedPlayback`, `pausedPlayback`, `finishedPlayback` eller `setUrl` til en `[ExternallyVisible]`-metode i skriptet (se [Kall til skript fra UnityEvent](/wasm/unity-events-rewiring)). For avspillingskontroller kobler du knappene i grensesnittet direkte til videospillerens metoder.
+
+Hver klient har en grense på 10 kall for å sette URL-er per 20 sekunder, til sammen for alle videospillere. En URL på over 2000 tegn avvises. Spillerens [Auto Play-innstilling](#trusted-urls-and-auto-play) avgjør om avspillingen starter med en gang.
 
 ## Valg om å se [#watching]
 
-Du velger om du vil se video fra hver enkelt videospiller. Fram til du velger å se, laster videospilleren ikke inn eller spiller av noe, men den følger fortsatt med på URL-en og avspillingstilstanden i instansen. Play og Pause registrerer bare tilstanden på en videospiller du ikke ser på.
+Hver spiller velger visning for hver enkelt videospiller. Før du velger å se på en videospiller, laster den ikke inn eller spiller av noe, men holder fortsatt oversikt over URL-en og avspillingstilstanden i instansen. Play og Pause registrerer bare tilstanden på en videospiller du ikke ser på.
 
-Ved oppstart slår videospilleren på visning automatisk hvis spillerens generelle innstilling for innholdstypen tillater det. Innstillingen er som standard på for videospillere i verdener og av for videospillere på propper. En videospiller på en prop forblir dermed stille for spilleren til vedkommende velger Watch i grensesnittet. Visningen starter også når du selv angir en URL. Komponenten i spillet har et `watchByDefault`-felt (standard `true`) som kan slå av automatisk visning, men CCK serialiserer det ikke. Opplastede videospillere følger derfor alltid spillerens innstilling.
+Ved oppstart begynner en videospiller å vise video automatisk hvis spillerens generelle innstilling for denne innholdstypen tillater det. Innstillingen er som standard på for videospillere i verdener og av for videospillere på propper. En videospiller på en prop forblir derfor stille til spilleren klikker på Watch i grensesnittet. Visningen starter også hvis du selv setter en URL. Du kan ikke slå av den automatiske starten fra CCK. Videospillerne dine følger alltid spillerens innstilling.
+
+Når en spiller avslutter visningen fra en videospiller (Deny i forespørselen om klarering teller også), når URL-en tømmes eller når komponenten eller dens GameObject deaktiveres, fyller spillet Projection Texture med svart. Dermed fortsetter skjermen ikke å vise det siste bildet. Et miniatyrbilde som lastes ned ferdig etter dette, tegnes heller ikke over den svarte flaten. Ved pause eller når videoen når slutten, blir det siste bildet stående. Før build 27800784 (2026-12-31) beholdt teksturen det siste bildet i alle tilfellene.
 
 ## Klarerte URL-er og Auto Play [#trusted-urls-and-auto-play]
 
-En URL spilles bare av uten bekreftelse når spilleren stoler på verten. Auto Play under General avgjør hvilke verter det gjelder.
+En URL spilles bare av uten bekreftelse når spilleren stoler på verten. Innstillingen Auto Play under General avgjør hva som regnes som en klarert vert.
 
 | Auto Play | Verdi | Virkemåte |
 |---|---|---|
-| Only Trusted URLs | `0` (standard) | Avspilling starter med en gang for verter på spillerens egen tillatelsesliste eller den innebygde listen. Andre verter krever bekreftelse. |
-| Always Ask | `1` | Alle URL-er krever bekreftelse. |
-| Always Allow | `2` | Alle URL-er spilles av uten bekreftelse. For adresser med en vert som ikke er klarert, viser HUD-en vertsnavnet. |
+| Only Trusted URLs | `0` (standard) | URL-er fra verter på spillerens egen tillatelsesliste eller den innebygde listen spilles av med en gang. Andre URL-er krever bekreftelse først. |
+| Always Ask | `1` | Alle URL-er krever bekreftelse først. |
+| Always Allow | `2` | Alle URL-er spilles av uten bekreftelse. For URL-er fra verter som ikke er klarert, viser HUD-en `VideoPlayer Untrusted URL Loaded` sammen med vertsnavnet. |
 
-Forespørselen viser hvem som lastet inn URL-en, og hele adressen. Den vises i videospillerens grensesnitt og som et menyvarsel som blir stående i 60 sekunder, med valgene Watch og Deny. Deny avslutter visningen fra den videospilleren. En URL du selv skriver inn, krever aldri bekreftelse. En adresse fra en spilleliste følger Auto Play-reglene. Alle URL-er må bruke `http`, `https`, `rtsp`, `rtspt` eller `rtmp`.
+Forespørselen viser hvem som lastet inn URL-en, og hele adressen, både i videospillerens grensesnitt og som et menyvarsel med tittelen «Untrusted Video Requested» som vises i 60 sekunder med valgene Watch og Deny. Deny avslutter visningen fra den aktuelle videospilleren. Når du klarerer en vert fra videospillerens grensesnitt, enten permanent eller for økten, brukes verten i URL-en som forespørselen viste, selv om en nyere URL kom over nettverket mens den var åpen. En URL du skriver inn selv uten å velge den fra en spilleliste, krever aldri bekreftelse. En URL som settes med `SetUrl` fra en UnityEvent-hendelse, regnes ikke som skrevet inn selv. Når URL-en håndteres lokalt (Network Sync av eller ingen forbindelse til instansen), viser forespørselen `UNITY_EVENT_CALL` som avsender, og spillerens Auto Play-regel gjelder. Alle URL-er må bruke `http`, `https`, `rtsp`, `rtspt` eller `rtmp`.
 
-Den innebygde listen godtar `*.youtube.com`, `*.youtu.be`, `*.vivo.sx`, `*.twitch.tv`, `*.soundcloud.com`, `*.chilloutvr.net`, `*.streamable.com`, `*.vimeo.com`, `*.dailymotion.com`, `*.google.com`, `*.googlevideo.com`, `*.vrcdn.live`, `*.vrcdn.video`, `kick.com` og `mixcloud.com`. `SetBuiltinWhitelistUrl` sjekker bare denne listen.
+Den innebygde tillatelseslisten omfatter `*.youtube.com`, `*.youtu.be`, `*.vivo.sx`, `*.twitch.tv`, `*.soundcloud.com`, `*.chilloutvr.net`, `*.streamable.com`, `*.vimeo.com`, `*.dailymotion.com`, `*.google.com`, `*.googlevideo.com`, `*.vrcdn.live`, `*.vrcdn.video`, `*.potato.moe`, `kick.com` og `mixcloud.com`. `SetBuiltinWhitelistUrl` kontrollerer bare mot denne listen.
 
 ### Syntaks for klarerte verter [#trusted-host-syntax]
 
-Listen over verter du stoler på, ligger i spillinnstillingene. Når du klarerer en vert fra forespørselen i en videospiller, legger spillet den til i listen. Spillet konverterer URL-en til små bokstaver og sammenligner hver oppføring med bare vertsdelen, uten stien.
+Listen over dine egne klarerte verter ligger i spillinnstillingene. Når du klarerer en vert fra forespørselen i en videospiller, legges den til i listen. Spillet konverterer først URL-en til små bokstaver og sammenligner hver oppføring med bare vertsdelen av URL-en, uten stien.
 
 | Oppføring | Samsvar |
 |---|---|
 | `example.com` | Nøyaktig dette vertsnavnet. Skriv det med små bokstaver. |
-| `*.example.com` | `example.com` og alle underdomener. En `*` på andre steder i oppføringen samsvarer med en vilkårlig tegnfølge. |
-| `^media[0-9]+\.example\.com$` | Regulært uttrykk som ikke skiller mellom store og små bokstaver. Spillet bruker denne tolkningen når oppføringen begynner med `^` og slutter med `$`. |
+| `*.example.com` | `example.com` og alle underdomener. En `*` andre steder samsvarer med en vilkårlig tegnfølge. |
+| `^media[0-9]+\.example\.com$` | Regulært uttrykk som ikke skiller mellom store og små bokstaver. Det brukes når oppføringen begynner med `^` og slutter med `$`. |
 
-Spillet lagrer innstillingen som en JSON-liste med strenger. Du må derfor doble omvendte skråstreker i regulære uttrykk hvis du redigerer listen for hånd. Spillet glemmer verter du bare godtar for økten, når du går inn i en annen instans. Gjeldende spillbuild har ingen blokkeringsliste. Alle verter som ikke er klarert, følger Auto Play-reglene.
+Spillet lagrer innstillingen som en JSON-liste med strenger, så en omvendt skråstrek i et regulært uttrykk må dobles hvis du redigerer listen for hånd. Spillet glemmer verter du bare har tillatt for økten, når du går inn i en annen instans. Gjeldende spillbuild har ingen blokkeringsliste. Alle verter som ikke er klarert, følger Auto Play-reglene.
 
 ## Styringstillatelse [#control-permission]
 
-Styringstillatelsen på en synkronisert videospiller er en `VideoPlayerLockOption` og avgjør hvem som kan styre den. Spillere velger tillatelsen i videospillerens grensesnitt, mens spillserveren avgjør hvilke nivåer som vises, og hvilket nivå du har. Du kan bare velge nivåer opp til ditt eget, og bare når ditt nivå er minst like høyt som det gjeldende nivået.
+En synkronisert videospiller har en styringstillatelse som avgjør hvem som kan styre den. Spillerne velger tillatelsen i videospillerens grensesnitt, mens spillserveren bestemmer hvilke nivåer som tilbys, og hvilket nivå du har. Du kan bare velge nivåer opp til ditt eget, og bare hvis ditt nivå er minst like høyt som det gjeldende nivået.
 
 | Verdi | Etikett |
 |---|---|
@@ -136,11 +155,22 @@ Styringstillatelsen på en synkronisert videospiller er en `VideoPlayerLockOptio
 | `32` | Instance Moderators |
 | `64` | CVR Staff |
 
-Spillkomponenten har fortsatt `ControlPermission` og `SetControlPermission`. CCK 4.0.2 fjernet enum-typen `ControlPermission` fra CCK, og Lua mistet tilgangen til begge medlemmene (se [Lua-endringsloggen for CCK 4.0.2](/lua/changelog/cck-4-0-2)). Du kan derfor ikke sette tillatelsen fra innholdet.
+Du kan ikke sette tillatelsen fra innholdet ditt. Feltet har manglet i CCK siden CCK 4.0.2, og Lua har ikke lenger tilgang til det (se [Lua-endringsloggen for CCK 4.0.2](/lua/changelog/cck-4-0-2)).
+
+## Visning for spillere [#what-viewers-see]
+
+I tillegg til biblioteket har videospillerens grensesnitt en logg over hvem som startet eller pauset avspillingen, hoppet til en annen avspillingsposisjon eller satte eller tømte URL-en. Videospilleren kan også vise følgende HUD-meldinger.
+
+| HUD-tittel | Årsak |
+|---|---|
+| `VideoPlayer URL Too Long` | Du prøvde å sette en URL på over 2000 tegn. |
+| `VideoPlayer Rate Limit` | Du satte mer enn 10 URL-er på 20 sekunder. Meldingen oppgir hvor lenge du må vente. |
+| `VideoPlayer URL Invalid` | Du prøvde å sette en synkronisert URL som ikke er en gyldig absolutt adresse. |
+| `VideoPlayer Untrusted URL Loaded` | Auto Play står på Always Allow, og en URL fra en vert som ikke er klarert, begynte å lastes inn. |
 
 ## Dekodere [#decoders]
 
-Hver spiller velger dekoder i Video Decoder. Valgene er AVPro (`0`, standard), VLC (`1`) eller Disabled (`2`). Disabled fjerner hver videospiller ved innlasting. Videospilleren leser innstillingen ved oppstart, så endringer gjelder bare videospillere som lastes inn etterpå. To oppstartsalternativer overstyrer dekodervalget for alle på maskinen, så lenge innstillingen ikke er Disabled.
+Hver spiller velger dekoder med innstillingen Video Decoder. Valgene er AVPro (`0`, standard), VLC (`1`) eller Disabled (`2`). Disabled fjerner alle videospillere ved innlasting. En videospiller leser innstillingen ved oppstart, så endringer gjelder bare videospillere som lastes inn etterpå. To oppstartsalternativer overstyrer innstillingen for alle på den aktuelle maskinen, så lenge innstillingen ikke er Disabled.
 
 | Oppstartsalternativ | Virkning |
 |---|---|
@@ -148,16 +178,16 @@ Hver spiller velger dekoder i Video Decoder. Valgene er AVPro (`0`, standard), V
 | `--force-libvlc` | Bruker alltid VLC. |
 | `--disable-videoplayers` | Fjerner alle videospillere, på samme måte som Disabled. |
 
-[Linux](/linux) forklarer når VLC er det beste valget. Test videospilleren med begge dekoderne, siden hver spiller velger sin egen.
+Siden [Linux](/linux) forklarer når VLC er det beste valget.
 
 ## Støttede medier [#supported-media]
 
-Med AVPro viser [AVPros liste over støttede medier](https://www.renderheads.com/content/docs/AVProVideo/articles/supportedmedia.html) hvilke formater og kodeker videospilleren støtter. Spillere som velger VLC, bruker formatstøtten i libVLC.
+Med AVPro viser [AVPros liste over støttede medier](https://www.renderheads.com/content/docs/AVProVideo/articles/supportedmedia.html) hvilke formater og kodeker som støttes. Spillere som bruker VLC, får formatstøtten fra libVLC.
+
+## Testing [#testing]
+
+Test en synkronisert videospiller med to klienter i samme instans. Start avspillingen, sett den på pause og hopp til en annen posisjon på den ene klienten, og se at den andre følger etter innen noen sekunder. Prøv hver dekoder, siden spillerne velger dekoder selv. Undersøk også en videospiller på en prop fra en klient med standardinnstillinger, der videospilleren venter på at noen klikker på Watch. Hvis du vil se forespørselen om klarering igjen etter å ha klarert en vert permanent, fjerner du verten fra listen over klarerte verter i innstillingene. Spillet glemmer en vert du bare har tillatt for økten, når du går inn i en annen instans.
 
 ## Se også [#related]
 
-Beslektede komponenter er [CVR World](cvr-world), [CVR Audio Material Parser](cvr-audio-material-parser), [CVR Audio Driver](cvr-audio-driver) og [CVR LTCGI Adapter](cvr-ltcgi-adapter).
-
-## Kilde [#source]
-
-Implementasjonen er fordelt på `ABI.CCK.Components.CVRVideoPlayer`, `ABI_RC.VideoPlayer.Scripts.VideoPlayerUtils`, `ABI_RC.VideoPlayer.Scripts.UrlPolicyManager`, `ABI_RC.VideoPlayer.Scripts.UrlPolicyEntry` og `ABI_RC.Core.Util.ContentFiltering.ContentPermissions` i `Assembly-CSharp.dll`.
+Se [CVR World](cvr-world), [CVR Audio Material Parser](cvr-audio-material-parser), [CVR Audio Driver](cvr-audio-driver) og [CVR LTCGI Adapter](cvr-ltcgi-adapter).

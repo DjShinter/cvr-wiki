@@ -1,22 +1,22 @@
 ---
 title: Rollspel för en spelare
-description: Rollspel för en spelare i en värld, med HP, XP, nivåer och guld samt stigande XP-krav och sparfiler via FileStorage.
+description: Ett rollspel för en spelare i en värld med HP, XP, nivåer och guld, stigande XP-krav och sparfiler via FileStorage.
 tags: [wasm, examples, world, game, rpg]
 source: docs/examples/world/RpgGame.cs
-sourceHash: "de9fd1ab41fd"
+sourceHash: "170fd737bfe1"
 ---
 
-Exemplet ger en enkel grund för ett rollspel med tre åtgärdsknappar (Attackera, Läk och Vila) och fyra etiketter för spelvärden (HP, Nivå, XP och Guld). Spelaren går automatiskt upp i nivå när XP når nästa tröskelvärde, och spelet sparar framstegen med `FileStorage`. Lagringen är knuten till världen, men filinnehållet finns lokalt hos varje klient, så varje spelare har en egen sparfil. Det tillstånd som skriptet redan håller reda på kan användas som grund för möten med fiender, föremålslistor och uppdrag. Skriptet körs i en värld främst för att få tillgång till `FileStorage`.
+Det här exemplet ger en enkel grund för ett rollspel med tre åtgärdsknappar (Attackera, Läk och Vila), fyra etiketter för spelvärden (HP, Nivå, XP och Guld), automatiska nivåhöjningar när XP passerar ett tröskelvärde och sparning med `FileStorage`. Lagringen är knuten till världen, men filinnehållet finns lokalt på varje klient så att alla spelare har varsin sparfil. Det befintliga speltillståndet kan byggas ut med fiendemöten, föremålslistor och uppdrag. Spelet fungerar bara i en värld eftersom det behöver `FileStorage`. I en prop har sparanropen ingen effekt.
 
-## Scenkonfiguration [#scene-setup]
+## Scenkonfiguration
 
-Skapa en Canvas i världen med fyra TMP-etiketter för spelvärdena (`hpLabel`, `levelLabel`, `xpLabel`, `goldLabel`) och en `statusLabel` som visar resultatet av spelarens åtgärder.
+Skapa en Canvas i världen med fyra TMP-etiketter (`hpLabel`, `levelLabel`, `xpLabel`, `goldLabel`) samt en `statusLabel` som visar resultatet av åtgärderna.
 
-Lägg till åtgärdsknapparna Attackera, Läk och Vila och koppla dem till `OnAttackClicked`, `OnHealClicked` respektive `OnRestClicked`. Lägg också till knappen Återställ och koppla den till `OnResetClicked`. Samtliga fyra metoder är `public` och har attributet `[ExternallyVisible]`.
+Lägg till tre spelknappar (Attackera, Läk och Vila) kopplade till `OnAttackClicked`, `OnHealClicked` respektive `OnRestClicked` samt knappen Återställ kopplad till `OnResetClicked`. Alla fyra metoder är `public` och har attributet `[ExternallyVisible]`.
 
-Lägg komponenten `RpgGame` på världens rotobjekt, koppla varje etikett till motsvarande fält och ange `saveFileName`, som har standardvärdet `rpg-save.bin`.
+Placera komponenten `RpgGame` på ett GameObject i världen, dra in samtliga etiketter och ange `Save File Name` (standardvärdet är `rpg-save.bin`).
 
-## Sparfilens format [#save-format]
+## Sparformat
 
 ```text
 [1 byte  ] SAVE_VERSION
@@ -28,9 +28,9 @@ Lägg komponenten `RpgGame` på världens rotobjekt, koppla varje etikett till m
 [4 bytes ] xpForNext
 ```
 
-Sparfilen är 25 byte stor. Skriptet skriver först data till en `BufferWriter` och skickar sedan innehållet som `w.Span` till `FileStorage.WriteFile`. Vid inläsning tolkar skriptet filens innehåll med `new BufferReader(file.Bytes)`. Därmed räcker det med ett värdanrop till `FileStorage` per sparning eller inläsning.
+Sparfilen upptar 25 byte. Uppgifterna skrivs med en `BufferWriter`, skickas som `w.Span` till `FileStorage.WriteFile` och läses tillbaka med `new BufferReader(file.Bytes)`. Det räcker alltså med ett anrop till `FileStorage` per sparning eller inläsning.
 
-## XP-krav per nivå [#level-up-curve]
+## XP-krav per nivå
 
 ```csharp
 private void AddXp(int amount)
@@ -47,34 +47,43 @@ private void AddXp(int amount)
 }
 ```
 
-Varje nivåhöjning ökar max-HP med 10, fyller på HP till det nya maxvärdet och höjer XP-kravet för nästa nivå med 50. Värdena kan anpassas efter spelet. Om en stor XP-bonus räcker för att passera flera tröskelvärden i samma anrop ser `while`-loopen till att alla nivåhöjningar genomförs.
+Varje nivåhöjning ökar max-HP med 10, fyller på HP och höjer XP-kravet för nästa nivå med 50. Anpassa värdena efter spelet. Om en stor XP-bonus passerar flera tröskelvärden i samma anrop ser `while`-loopen till att alla nivåhöjningar genomförs.
 
-## Råd och vanliga misstag [#tips-and-common-mistakes]
+## Råd och vanliga misstag
 
-I exemplet sparar skriptet vid varje knapptryckning eftersom det bara behöver skriva 25 byte per klick. I regel ska spelet bara spara när tillståndet ändras på ett sätt som har betydelse för spelet. Inga filer ska läsas eller skrivas i `Update`, eftersom en sparning per bildruta snabbt överskrider lagringskvoten utan att tillföra något. Det behövs heller ingen kvotkontroll med `FileStorage.GetTotalSize()` vid varje sparning. Om en skrivning skulle överskrida kvoten misslyckas den, och `catch` rapporterar felet.
+Här sparar skriptet vid varje knapptryckning eftersom kostnaden är mycket liten (25 byte per klick). I regel bör sparning bara ske vid betydelsefulla tillståndsändringar. Läs eller skriv aldrig filer i `Update`, eftersom sparning i varje bildruta innebär att spelet skriver till disk i varje bildruta. Det tar tid från bildrutans bearbetning och förbrukar skriptets tidsbudget. Lagringskvoten räknar bara filstorlekar, så upprepade skrivningar till samma lilla fil fyller aldrig kvoten. Undvik också att anropa `FileStorage.GetTotalSize()` vid varje sparning för att kontrollera kvoten. En skrivning som skulle överskrida kvoten misslyckas och `catch` rapporterar felet.
 
-`StorageReady()` kontrollerar både `FileStorageApiAllowed` och `FileStorageReadRawFiles`. Om någon av behörigheterna saknas skickar skriptet en begäran, eftersom båda krävs för att skapa sparfilen i den aktuella spelbuilden. Det beskrivs närmare under [Fillagring](../../file-storage.md#differences-in-the-current-game-build).
+`StorageReady()` kontrollerar både `FileStorageApiAllowed` och `FileStorageReadRawFiles`. Behörighet begärs när någon av dem saknas, eftersom båda krävs för att skapa sparfilen i den aktuella spelbuilden (se [Fillagring](../../file-storage.md#differences-in-the-current-game-build)).
 
-Om sparfilen är skadad, saknas eller har ett annat versionsnummer går spelet fortfarande att spela, men spelaren får börja om utan sina sparade framsteg.
+Börja med ett nytt tillstånd om sparfilen är skadad, saknas eller har en annan version. Spelarens framsteg går förlorade, men spelet går fortfarande att spela.
 
-Tillståndet bör lagras med primitiva typer eftersom `int` och `byte` tar liten plats när de packas med `BufferWriter`. Egna serialiserbara klasser är bara motiverade om de förenklar arbetet med spelet. Genom att lagra HP som ett heltal sparar skriptet utrymme och undviker precisionsfel som kan uppstå med `float`. När sparfilen består av en ögonblicksbild av tillståndet växer den inte obegränsat, vilket den skulle kunna göra om varje åtgärd lades till. Historiken kan i stället återskapas från händelser eller separata loggar. Serialiserare som bygger på reflektion, exempelvis `Newtonsoft.Json`, fungerar inte eftersom reflektion som standard är avstängd i modulen. Vanligtvis används `BufferWriter` och `BufferReader`.
+Lagra tillståndet med primitiva typer. `int` och `byte` tar liten plats när de packas med `BufferWriter`, så egna serialiserbara klasser behövs bara om de verkligen underlättar utvecklingen. Lagra HP som ett heltal i stället för en `float` för att undvika precisionsfel och spara utrymme. Låt sparfilen vara en ögonblicksbild av tillståndet så att den inte växer obegränsat, vilket skulle kunna ske om varje åtgärd lades till. Historiken kan hämtas från händelser eller separata loggar. Reflektionsbaserade serialiserare som `Newtonsoft.Json` är olämpliga eftersom reflektion är avstängd såvida Enable Reflection inte är markerat i en `CCK Wasm Project Descriptor`. Vanligtvis används `BufferWriter` och `BufferReader`.
 
-För slumptal används `UnityEngine.Random.Range(...)` med hela namnrymden utskriven, eftersom `using System;` också gör `System.Random` tillgänglig.
+För slumptal används `UnityEngine.Random.Range(...)` med hela namnrymden utskriven, eftersom `using System;` även gör `System.Random` tillgänglig.
 
-## Skriptvalideraren [#validator]
+## Testning
 
-Välj kontexten **World** i [Skriptvalideraren](../../validator.mdx) och klistra in `RpgGame.cs`. Med **Avatar** eller **Prop** anger valideraren att `FileStorage` och `WorldPermissions` bara fungerar i världar.
+1. Använd Build & Test i CCK:s byggverktyg och godkänn behörighetsförfrågan med File Storage och Read User Files aktiverade.
+2. Tryck på Attackera tills spelaren går upp i nivå, sedan på Läk och Vila.
+3. Anslut till världen igen. Spelarens nivå, XP och guld återställs från sparfilen.
+4. Tryck på Återställ för att börja om. Ta bort världens `WasmPermissions.json` enligt [05: Anteckningsblock med fillagring](../05-file-storage-notepad.md#where-the-note-is-saved) för att visa behörighetsförfrågan igen.
 
-## Möjliga utökningar [#extending-it]
+## Skriptvalideraren
+
+Klistra in `RpgGame.cs` i [skriptvalideraren](../../validator.mdx) med kontexten **World**. Med **Avatar** eller **Prop** markerar valideraren att `FileStorage` och `WorldPermissions` bara fungerar i världar.
+
+## Utökningar
 
 | Utökning | Tillvägagångssätt |
 | --- | --- |
-| Föremålslista | Lagra föremålen i en array, `int[] itemIds` eller `byte[] itemCounts`, och serialisera först arrayens längd och sedan innehållet som byte. |
-| Fiender | Låt modellen för draghantering i `TurnBasedGame` styra hur åtgärder behandlas, med världen som ägare och NPC-logik som styr motståndaren. |
-| Uppdrag | Lagra uppdragsflaggorna i `byte[] questFlags` och ändra de aktuella bitarna när spelaren plockar upp ett föremål eller besöker en plats. |
-| Flerspelarläge | Exemplet [Nätverkssynkroniserat rollspel](networked-rpg.md) visar hur spelet kan utökas så att flera spelare kan spela i samma värld. |
+| Föremålslista | Använd en array, `int[] itemIds` eller `byte[] itemCounts`. Serialisera längden följd av innehållet som byte. |
+| Fiender | Använd en loop för skrivrätt enligt modellen i `TurnBasedGame`, där världen är ägare och NPC-logiken styr fienden. |
+| Uppdrag | Använd en `byte[] questFlags` där vissa bitar ändras när spelaren plockar upp ett föremål eller besöker en plats. |
+| Flerspelarläge | [Nätverkssynkroniserat rollspel](networked-rpg.md) visar hur flera spelare kan spela tillsammans i samma värld. |
 
-## Fullständig källkod [#full-source]
+## Fullständig källkod
+
+Källkoden finns också att ladda ned som [/assets/examples/world/RpgGame.cs](/assets/examples/world/RpgGame.cs).
 
 ```csharp
 using System;
@@ -257,6 +266,6 @@ public partial class RpgGame : WasmBehaviour
 }
 ```
 
-## Vidare läsning [#related]
+## Vidare läsning
 
-[Fillagring](../../file-storage.md) beskriver API:t för sparfiler, och [BufferReader och BufferWriter](../../api/buffer-reader-writer.md) visar hur binärdata packas. [Idle-spelet](idle.md) använder en liknande modell för sparning och inläsning, där framstegen beräknas utifrån tid.
+[Fillagring](../../file-storage.md) beskriver API:t för sparning och [BufferReader och BufferWriter](../../api/buffer-reader-writer.md) visar hur binärdata packas. [Idle-spelet](idle.md) använder en liknande modell för sparning och inläsning som bygger på tid.

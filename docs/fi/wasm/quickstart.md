@@ -1,23 +1,21 @@
 ---
 title: Pikaopas
-description: 'Ensimmäisen CVR:n WASM-skriptin kirjoittaminen, koonti ja suoritus. Esimerkki kirjoittaa lokiin viestin "Hello, world!".'
+description: 'Ensimmäisen ChilloutVR:n WASM-skriptin kirjoittaminen, koonti ja suoritus. Skripti kirjoittaa pelin lokiin viestin "Hello, world!".'
 tags: [wasm, quickstart, tutorial]
-sourceHash: "75bf8356393a"
+sourceHash: "b4f1d141b8e6"
 ---
 
-Tässä ohjeessa luodaan ensimmäinen CVR:n WASM-skripti ja suoritetaan se pelissä. Asenna CCK Wasm -paketti, lisää sisällön juuriobjektiin `CCKWasmProjectDescriptor` ja kirjoita `WasmBehaviour`-skripti, joka tulostaa lokiin viestin ”Hello, world!”. Kokoa ja lähetä sisältö lopuksi CCK:ssa. Unity-skriptejä aiemmin kirjoittaneelta tähän kuluu alle viisi minuuttia.
+Tässä ohjeessa luodaan tyhjä `WasmBehaviour`-skripti, lisätään se maailmassa olevaan objektiin, kootaan maailma Build & Test -toiminnolla ja etsitään skriptin kirjoittama viesti pelin lokista. Unity-skriptejä aiemmin kirjoittaneelta tähän kuluu muutama minuutti työkalujen ensimmäisen latauskerran lisäksi.
 
-## Edellytykset [#what-you-need]
+## Edellytykset
 
-Projekti edellyttää CVR CCK:n kanssa yhteensopivaa Unity-versiota sekä projektiin tuotua `CVR.CCK.Wasm`-pakettia. Ensimmäinen koonti vaatii internetyhteyden, sillä koontiprosessi lataa .NET 10 SDK:n esiversion, WASI SDK 25:n ja CCK:n WASM-moduulin 0.0.86 paikallisten sovellustietojen alikansioon `ChilloutVR/CVRBuildTools/`.
+ChilloutVR:stä tarvitaan public-scripting-betahaara (myös public-nightly käy). Oletushaarassa peli poistaa WASM-skriptit kaikista ladattavista maailmoista, propeista ja avatareista, joten skriptiä ei suoriteta. Unity-projektissa on oltava ChilloutVR:n CCK ja sen WASM-skriptauspaketti. Editorin version on oltava välillä 2021.3.19f1 ja 2022.3.61f1, käyttöjärjestelmän Windows tai Linux ja kohdealustan Windows. CCK hylkää muut editoriversiot ja näyttää ilmoituksen "Unity version '...' is not supported." Lisää Linuxissa Windows Build Support sivun [Linux](/linux) ohjeiden mukaan. WASM CCK on vielä suljetussa testauksessa, ja sen rajapinta muuttuu edelleen julkaisujen välillä.
 
-## WASM-tuen saatavuus [#status]
+Ensimmäinen koonti lataa kääntäjän työkalut, joten se edellyttää internetyhteyttä ja kestää muutaman minuutin. Seuraavat koonnit valmistuvat muutamassa sekunnissa.
 
-Peli suorittaa WASM-skriptejä jo vakaata julkaisua seuraavassa public-scripting-haarassa sekä public-nightly-haarassa. Skriptien koontiin tarvittava WASM CCK on vielä suljetussa testauksessa, johon pääsee vain kutsusta. WASM-skriptauksen on määrä korvata CVR:n Lua-skriptaus pitkällä aikavälillä.
+## Vaihe 1. Skriptin luominen
 
-## Vaihe 1. Skriptin luominen [#step-1-create-the-script]
-
-Valitse Unityssa `Assets > Create > CVR Wasm Behavior (C#)` ja nimeä tiedosto `HelloWorld.cs`. Unity luo skriptin seuraavasta mallista.
+Valitse Project-ikkunassa Create > CVR Wasm Behavior (C#) ja nimeä tiedosto `HelloWorld`. Avaa tiedosto ja lisää seuraava lokiviesti metodiin `Start`.
 
 ```csharp
 using UnityEngine;
@@ -25,76 +23,51 @@ using WasmScripting;
 
 public partial class HelloWorld : WasmBehaviour
 {
-    void Start()  { }
-    void Update() { }
-}
-```
-
-WASM-skriptin kannalta mallissa on kolme olennaista kohtaa.
-
-| Kohta | Merkitys |
-| --- | --- |
-| `using WasmScripting;` | Tuo nimiavaruuden, jossa `WasmBehaviour` ja serialisointiattribuutit on määritelty. |
-| `: WasmBehaviour` | Peri WASM-skripti suoraan tästä luokasta. `MonoBehaviour` on sen välillinen kantaluokka. |
-| `partial` | Pakollinen. Serialisointikoodin generaattori tuottaa luokan toisen osan koonnin aikana. |
-
-## Vaihe 2. Lokiviestin lisääminen [#step-2-say-hello]
-
-Lisää lokiviestin kirjoittava kutsu `Start()`-metodiin.
-
-```csharp
-using UnityEngine;
-using WasmScripting;
-
-public partial class HelloWorld : WasmBehaviour
-{
+    // Start is called before the first frame update
     void Start()
     {
-        Debug.Log("Hello, world!");
+        Debug.Log("[HelloWorld] Hello, world!");
     }
 
-    void Update() { }
+    // Update is called once per frame
+    void Update()
+    {
+        
+    }
 }
 ```
 
-`Debug.Log(string)` käyttää CVR:n lokijärjestelmää, joten viesti näkyy Play Mode -tilassa Unityn Console-ikkunassa ja pelissä CVR:n lokissa.
+Mallissa on kolme olennaista kohtaa. `using WasmScripting;` tuo käyttöön tyypin `WasmBehaviour` ja attribuutit. `: WasmBehaviour` korvaa kantaluokan `MonoBehaviour`, jota skripteissä ei voi käyttää. Määre `partial` on pakollinen, koska koonnissa luodaan luokan toinen osa. Viestin alussa oleva tunniste `[HelloWorld]` helpottaa viestin löytämistä, sillä lokista ei käy ilmi, mikä skripti kirjoitti rivin.
 
-## Vaihe 3. Skriptin liittäminen GameObjectiin [#step-3-attach-to-a-gameobject]
+## Vaihe 2. Skriptin lisääminen sisältöön
 
-1. Luo skeneen kuutio valitsemalla `GameObject > 3D Object > Cube`.
-2. Valitse luotu kuutio.
-3. Napsauta Inspectorissa Add Component -painiketta, etsi `HelloWorld` ja lisää se kuutioon.
+Käytä ensimmäiseen testiin maailmaa. Pelin nykyisessä buildissa Build & Test ei tuo propeja maailmaan (ChilloutVR näyttää ilmoituksen "Loading local test prop", mutta mitään ei ilmesty), ja avatarin skripteissä lähes jokainen kutsu aiheuttaa poikkeuksen (katso [Avatarin skriptit](permissions.md#avatar-scripts)). Kun testaat propin skriptiä, lähetä prop ja tuo se maailmaan.
 
-## Vaihe 4. Projektikuvaajan lisääminen [#step-4-wire-a-content-descriptor]
+1. Valitse maailman skenestä objekti. Myös tyhjä objekti käy.
+2. Valitse Inspectorissa Add Component, etsi `HelloWorld` ja lisää se.
 
-Avatarin, propin tai maailman juurena toimiva GameObject tarvitsee `CCKWasmProjectDescriptor`-komponentin. Käytä ensimmäiseen kokeiluun propia tai maailmaa, sillä nykyisessä peliasiakkaassa avatarin skripti saa poikkeuksen jokaisesta kutsusta, joka tarkistaa käyttöoikeuden. Käytännössä tämä koskee lähes kaikkia Unity-kutsuja (katso [Käyttöoikeudet](permissions.md#layer-2-the-script-context)). Esimerkin `Debug.Log` toimii myös avatarissa, koska se ei tarkista käyttöoikeutta. Seuraava avatarissa kokeiltava kutsu kuitenkin todennäköisesti aiheuttaa poikkeuksen.
+Muita asetuksia ei tarvita. CCK löytää skriptin koonnin aikana.
 
-1. Valitse sisällön juuriobjekti.
-2. Valitse Add Component > ChilloutVR Editor > CCK Wasm Project Descriptor.
-3. Säilytä oletusasetukset, sillä koontikäsittelijä löytää `WasmBehaviour`-komponentit automaattisesti.
+## Vaihe 3. Koonti ja testaus
 
-Jos `HelloWorld`-skriptin sisältävä GameObject ei vielä ole sisällön juuriobjektin lapsiobjekti, siirrä se juuriobjektin alle.
+1. Avaa CCK:n ohjauspaneeli ja valitse maailma.
+2. Vaihda koontitilaksi Local Test ja napsauta Build & Test -painiketta.
+3. Odota ensimmäisellä koontikerralla, kun edistymispalkissa näkyvät tekstit "Installing .NET SDK", "Installing WASI SDK" ja "Installing CCK Wasm Module". Sitten alkaa käännös "Compiling Wasm", jonka jälkeen ChilloutVR käynnistyy ja lataa sisällön.
 
-## Vaihe 5. Sisällön koonti [#step-5-build]
+Jos koonti epäonnistuu, syy selviää Unityn Console-ikkunan punaisista riveistä. Niiden lukemista käsitellään sivulla [WASM-koontiprosessi](build-pipeline.md#where-build-errors-appear).
 
-Kokoa sisältö CCK:ssa tavalliseen tapaan. Valitse propin kohdalla `CVRSpawnable` ja napsauta Upload-painiketta. Käytä avatarin tai maailman kohdalla vastaavaa lähetyspainiketta. Ensimmäisellä kerralla työkalujen asennus vie muutaman minuutin, ja Unityn Console-ikkunassa näkyvät edistymispalkit `Installing .NET SDK` ja `Installing WASI SDK`. Seuraavilla kerroilla koonti hyödyntää välimuistia ja valmistuu muutamassa sekunnissa.
+## Vaihe 4. Lokiviestin tarkistaminen
 
-Koonti tallentaa moduulin tiedostoon `Assets/WasmModule.wasm` ja lisää sisällön juuriobjektiin `WasmVMAnchor`-komponentin, joka viittaa tähän tiedostoon.
-
-## Vaihe 6. Lokin tarkistaminen [#step-6-see-the-log]
-
-Liity instanssiin, jossa koottu sisältö on käytössä. CVR lataa silloin WASM-moduulin ja välittää sille `Start`-tapahtuman. Seuraavan viestin pitäisi näkyä peliasiakkaan lokissa tai Play Mode -kokeilussa Unityn Console-ikkunassa.
+Instanssiin ei tarvitse liittyä erikseen. ChilloutVR poistuu nykyisestä instanssista ja lataa maailman paikalliseen testi-instanssiin, jossa on vain paikallinen pelaaja. Latauksen aikana näkyy ilmoitus "Loading local test world". Skripti suorittaa metodin `Start` heti maailman latauduttua. Avaa pelin loki ja etsi tunniste `[HelloWorld]`.
 
 ```text
-Hello, world!
+[HelloWorld] Hello, world!
 ```
 
-## Seuraavat aiheet [#what-to-read-next]
+Windowsissa lokitiedosto on `Player.log` kansiossa `%USERPROFILE%\AppData\LocalLow\ChilloutVR\ChilloutVR\`. Protonilla tiedosto on vastaavassa kansiossa pelin Proton-ympäristössä, `steamapps/compatdata/661130/pfx/drive_c/users/steamuser/AppData/LocalLow/ChilloutVR/ChilloutVR/`. Pelissä kansion voi avata valitsemalla Settings > Support > Open Logs Folder. Peli aloittaa uuden lokin jokaisella käynnistyskerralla, joten tarkista loki ennen uudelleenkäynnistystä. Lokin lukemisesta kerrotaan tarkemmin sivulla [Kääntäjän virheet ja virheenkorjaus](errors-and-debugging.md).
 
-[WASM-skriptin kirjoittaminen](authoring.md) käsittelee koko työnkulkua, serialisointiattribuutteja ja projektikuvaajan kenttiä. [Tapahtumat](events.md) luettelee muut skriptin käsiteltävissä olevat tapahtumat, kuten `Update`, `OnPlayerJoined` ja laukaisutapahtumat. [Käyttöoikeudet](permissions.md) selittää, mistä kutsujen poikkeukset johtuvat ja miten koodi kannattaa jäsentää hiekkalaatikon rajoitusten mukaan.
+## Seuraavat aiheet
 
-[Esimerkit](/wasm/examples/) etenevät vaiheittain kokonaiseen kilpa-ajojärjestelmään. [Suorituskyky](performance.md) neuvoo, miten skripti pysyy nopeana koodin kasvaessa.
+[WASM-skriptin kirjoittaminen](authoring.md) käsittelee skriptiluokkien sääntöjä ja skriptien yhteistoimintaa. [Tapahtumat](events.md) luettelee kaikki tapahtumat, joihin skripti voi reagoida, kuten `Update`, `OnPlayerJoined` ja laukaisutapahtumat. [Skriptin käyttöoikeudet](permissions.md) selittää, miksi osa kutsuista aiheuttaa poikkeuksen. [Skriptin elinkaari](runtime-lifecycle.md) kertoo, mitä koodia suoritetaan missäkin vaiheessa ja missä peliasiakkaissa.
 
-## Vianmääritys [#if-something-went-wrong]
-
-[Vianmääritys](troubleshooting.md) käsittelee tavallisimpia aloitusongelmia. Ensimmäisen koonnin lataus voi jäädä kesken, jo tuodulta vaikuttava tyyppi voi aiheuttaa virheen `error CS0103` ja kutsu voi päättyä poikkeukseen `WasmAccessDeniedException`. Joskus skripti kääntyy, mutta ei tee mitään eikä anna virheilmoitusta.
+[Esimerkit](/wasm/examples/) etenevät tästä kokonaiseen kilpa-ajojärjestelmään. [Vianmääritys](troubleshooting.md) käsittelee tavallisimpia aloitusongelmia. Ensimmäinen koonti voi vaikuttaa pysähtyneen, jokin tyyppi voi kääntyä Unityssa mutta aiheuttaa koontivirheen, tai skripti voi kääntyä tekemättä mitään.

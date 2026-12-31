@@ -1,139 +1,211 @@
 ---
-title: Разрешения и контроль доступа
-description: Как CVR ограничивает доступ скриптов WASM через компоновщики для миров и предметов и проверку контекста владельца и области доступа в каждой привязке.
+title: Доступ скриптов к объектам
+description: Какие объекты скрипт WASM в ChilloutVR может читать и изменять в мирах, предметах и аватарах, какой вызов доступен только владельцу, какое исключение и сообщение в журнале возникают при отказе в доступе и какие ограничения действуют для аватаров в текущей сборке игры.
 tags: [wasm, permissions, security]
 source: "WasmScripting.WasmAccessManager (Assembly-CSharp.dll)"
-sourceHash: "12ac8b74d05c"
+sourceHash: "ec116a278d1e"
 ---
 
-Доступ скрипта WASM ограничен на двух уровнях. Тип контента определяет, с каким компоновщиком работает скрипт, поэтому API, предназначенные только для миров, отсутствуют у предметов и аватаров. На уровне отдельной привязки метод `WasmAccessManager.CheckAccess` проверяет, допускают ли заданные в её коде маски текущий контекст владельца скрипта и область доступа целевого объекта. При несовпадении метод выбрасывает `WasmAccessDeniedException`.
+Скрипт может читать данные большинства объектов, на которые удалось получить ссылку, но изменять можно только объекты собственного контента. Один вызов, `Prop.Destroy()`, доступен только на клиенте владельца контента. На этой странице описано, что считается собственным контентом скрипта в мире, предмете и аватаре, что происходит при отказе в доступе и как учитывать ограничения в коде.
 
-## Уровень 1. Компоновщик [#layer-1-the-linker]
+Эти правила действуют независимо от [разрешений мира](world-permissions.md), когда игрок разрешает миру пользоваться файловым хранилищем, своим идентификатором пользователя или веб-запросами.
 
-Начиная с CCK 4.0.2 Preview.3 игра не проверяет контекст объекта во время выполнения. При создании виртуальной машины игра подключает компоновщик для миров, если скрипт относится к миру, и компоновщик для предметов, если скрипт относится к предмету или аватару (см. [Архитектура](architecture.md#two-linkers-world-and-prop)). В компоновщике для предметов не определены операции, доступные только мирам, в том числе `Object.Instantiate`, `FileStorage.WriteFile` и `RenderSettings.fog = ...`. При загрузке игра подставляет на место такого импорта пустую заглушку, поэтому в предмете или аватаре вызов возвращает значение по умолчанию без исключения и может выглядеть как успешный.
+## Основные правила [#the-rules-at-a-glance]
 
-| Контент | Компоновщик | Доступ к API только для миров |
-| --- | --- | --- |
-| Мир | Для миров | Да |
-| Предмет | Для предметов | Нет |
-| Аватар | Для предметов | Нет |
+| | Скрипт мира | Скрипт предмета | Скрипт аватара (текущая сборка игры) |
+| --- | --- | --- | --- |
+| Доступный API | Весь | Без создания объектов, глобальных настроек, ввода и служб мира (см. [Вызовы, доступные только скриптам миров](architecture.md#what-only-world-scripts-can-call)) | Как у предмета |
+| Объекты, которые можно изменять | Все объекты сцены мира | Собственные объекты предмета | Ни одного |
+| Объекты, данные которых можно читать | Все доступные по ссылке, кроме ресурсов префабов | Те же | Только через методы чтения CVR без проверки доступа |
+| `Prop.Destroy()`, единственный вызов, доступный только владельцу | Разрешён на каждом клиенте | Только на клиенте игрока, разместившего предмет | Никогда |
+| `WasmUtils.GetOwnerContext()` | `Any` | `Self` у игрока, разместившего предмет, `Other` на остальных клиентах | `None` |
 
-Чтобы выбирать нужный код при компиляции, используйте символы условной компиляции `CVR_SCRIPTING_CONTEXT_WORLD`, `CVR_SCRIPTING_CONTEXT_PROP` и `CVR_SCRIPTING_CONTEXT_AVATAR` (см. [Разработка скриптов](authoring.md#compile-defines)).
+## Собственный контент скрипта [#what-counts-as-your-own-content]
 
-## Уровень 2. Контекст скрипта [#layer-2-the-script-context]
+Для скрипта мира собственным контентом считаются все объекты сцены мира. Игроки, их аватары, предметы, порталы и объекты, которые игра создаёт для своих меню и систем, не входят в сцену мира, даже находясь в нём. Поэтому скрипт мира может читать их данные, но не изменять их.
 
-Класс `CVRScriptContext` определяет контекст виртуальной машины по тому, какой компонент `ICleanableContent` установлен на корневом объекте.
+Для скрипта предмета собственный контент включает объект с компонентом CVR Spawnable и все объекты ниже него в иерархии. Мир, другие предметы, игроки и аватары находятся за его пределами.
 
-| Компонент корневого объекта | `ObjectContext` | `OwnerContext` |
-| --- | --- | --- |
-| `CVRWorld` | `World` | `Any` |
-| `CVRSpawnable`, размещённый локальным игроком | `Prop` | `Self` |
-| `CVRSpawnable`, размещённый другим игроком | `Prop` | `Other` |
-| Все остальные, включая `CVRAvatar` | `None` | `None` |
+Ресурсы, назначенные полям в Inspector, например материалы, меши, текстуры и аудиоклипы, также считаются собственными. Ресурс префаба из проекта не относится ни к чьему контенту: любой вызов с проверкой доступа завершается отказом, поэтому его нельзя прочитать или скопировать через `Instantiate`. Поместите объект, который нужно копировать, в сцену или предмет (его можно оставить неактивным) и укажите ссылку на него. Копии, созданные через `Instantiate`, принадлежат тому же контенту, что и оригинал.
 
-Эти контексты описывают `CVRScriptObjectContext` и два связанных перечисления. В CCK есть копии этих перечислений в том же пространстве имён, что и `WasmScripting.CVRScriptObjectContext`.
+Игра определяет принадлежность объекта при первом получении ссылки на него скриптом. В дальнейшем результат не меняется, даже если у объекта сменится родитель. `WasmUtils.GetScopeContext(obj)` возвращает `CVRScriptScopeContext.Self` для собственных объектов, `ExternalContent` для всех остальных доступных по ссылке и `None` для ресурсов префабов.
 
-```csharp
-[Flags] public enum CVRScriptObjectContext : byte { None = 0, World = 1, Prop = 2, Any = World | Prop }
-[Flags] public enum CVRScriptOwnerContext  : byte { None = 0, Self = 1, Other = 2, Any = Self | Other }
-[Flags] public enum CVRScriptScopeContext  : byte { None = 0, Self = 1, ExternalContent = 2, GameInternal = 4,
-                                                    Any = Self | ExternalContent | GameInternal }
+## Чтение и изменение объектов [#reading-and-changing]
+
+Большинство операций чтения свойств объектов Unity, например `transform.position`, `renderer.enabled` или `light.color`, доступны как для собственных объектов, так и для всех остальных объектов, на которые можно получить ссылку. Запись свойств и вызовы методов, изменяющих объекты, например запись `transform.position`, вызовы `SetActive`, `Destroy` или `AudioSource.Play`, доступны только для собственных объектов. У отдельных членов API другие правила, указанные на соответствующих страницах [справочника типов](/wasm/api/types/).
+
+Большинство методов чтения CVR (`Player`, `Avatar`, `AvatarPoint`, `Prop`, `Portal`, чтение свойств `LocalPlayer.CharacterController`) и вызовы `Networking` обходятся без проверки доступа. Некоторые вызовы CVR принимают любую цель независимо от её принадлежности. `LocalPlayer.Respawn()`, методы перемещения `LocalPlayer.CharacterController`, `Portal.SetPosition` и `SetRotation`, а также методы работы со слоями столкновений у `Avatar` и `Prop` доступны скриптам миров и предметов на каждом клиенте. Скрипт предмета выполняется на каждом клиенте, где загружен предмет и разрешено выполнение его скриптов (по умолчанию у игрока, разместившего предмет, и его друзей). Вызов `LocalPlayer.CharacterController.MoveTo(...)` без дополнительных проверок в предмете перемещает локального игрока на каждом таком клиенте. Выполняйте подобные вызовы только на нужном клиенте, например в обработчике нажатия кнопки, который срабатывает только у нажавшего её игрока, или после проверки `WasmUtils.GetOwnerContext()`.
+
+## Отказ в доступе [#when-a-call-is-refused]
+
+При отказе в доступе возникает исключение. Сначала игра записывает сообщение в журнал.
+
+```text
+Transform_set_position_1 threw WasmAccessDeniedException, dispatching to the wasm module to handle.
 ```
 
-Значение `Avatar` больше не входит в `CVRScriptObjectContext`, однако лимит вычислительного времени по-прежнему зависит от контекста объекта (см. [Ограничения](limits.md#compute-budget)).
+Затем исключение передаётся в скрипт. В текущей сборке игры это `WasmScripting.WasmRemoteException` (вместо `WasmAccessDeniedException`), поэтому перехватывайте `Exception` и читайте его сообщение. В нём указано имя вызова и правило, из-за которого он был отклонён.
 
-:::caution[Скрипты аватаров в текущей сборке]
-Для корневого объекта аватара игра выбирает контекст владельца `None`, а значение `None` не допускает ни одна маска владельца, включая `Any`. Поэтому в сборке 27217775 от 8 декабря 2026 года в ветке public-scripting у скриптов аватаров не работают привязки, которые вызывают `CheckAccess`. По-прежнему доступны привязки без проверки доступа, в том числе сетевые вызовы и большинство методов чтения CVR, например `Player.GetAllPlayers` и `Avatar.GetWearer`. В сгенерированных привязках Unity даже чтение обычного свойства вроде `Transform.position` приводит к исключению `WasmAccessDeniedException`. В режиме тестирования в редакторе CCK всегда действуют `Self` / `Any`, поэтому такое поведение проявляется только в игровом клиенте.
-:::
+| Сообщение | Значение |
+| --- | --- |
+| `Transform_set_position_1 requires Self scope, the target object is ExternalContent.` | Скрипт попытался изменить объект за пределами собственного контента. |
+| `Transform_get_position_1 requires Self or ExternalContent scope, the target object is None.` | Объект представляет собой ресурс префаба, доступ к которому запрещён. |
+| `Prop_fn_Destroy_1 requires Self owner context, this script runs as Other.` | Вызов доступен только на клиенте владельца, в данном случае игрока, разместившего предмет. |
+| `Transform_get_position_1 requires Any owner context, this script runs as None.` | Скрипт аватара столкнулся с проверкой доступа (см. ниже). |
 
-## Область доступа целевого объекта [#scope-of-a-target-object]
+Первое слово каждого сообщения содержит внутреннее имя вызванного члена API, а число в конце позволяет различить перегрузки. `Transform_set_position_1` соответствует записи свойства `transform.position`, `Transform_get_position_1` его чтению, а `Prop_fn_Destroy_1` вызову `Prop.Destroy()`.
 
-Когда хост оборачивает объект в дескриптор, метод `WasmAccessManager.GetWrappedObjectScope` записывает для него область доступа по первому подходящему правилу.
+Если исключение не перехвачено, оставшаяся часть обработчика события пропускается, а модуль повторно записывает исключение в журнал как ошибку (см. [Выполнение скриптов](architecture.md#when-your-script-throws)). Игроки ничего не видят.
 
-1. Если объект входит в ресурс префаба, ему назначается область `None`, которая исключает доступ к объекту.
-2. Если объект считается внутренним объектом CVR по результату `ContentTools.IsInternalObject`, ему назначается область `ExternalContent`.
-3. Если виртуальная машина относится к предмету, а объект находится в иерархии под корневым объектом этого предмета, ему назначается область `Self`.
-4. Если виртуальная машина относится к миру, а объект находится в сцене этого мира (за пределами `DontDestroyOnLoad`), ему назначается область `Self`.
-5. Остальные объекты, в том числе другие игроки, аватары и предметы, получают область `ExternalContent`.
+Если вызов недоступен для данного типа контента, например `FileStorage.WriteFile` или запись `RenderSettings.fog` в предмете, поведение другое. Исключения и сообщения в журнале нет, вызов ничего не делает, а если у него есть возвращаемое значение, оно будет значением по умолчанию. Перед такими вызовами проверяйте тип контента, поскольку проверка результата после вызова не поможет.
 
-Компоненты WASM, которые скрипт получает в виде дескрипторов, всегда имеют область `Self`. Значение `GameInternal` присутствует в перечислении и встречается в сообщениях об ошибках, хотя в этой сборке игра его нигде не назначает.
+## Скрипты аватаров [#avatar-scripts]
 
-Скрипт может узнать область доступа объекта через `WasmUtils.GetScopeContext(obj)`, а собственный контекст владельца через `WasmUtils.GetOwnerContext()`.
+В текущей сборке игры скрипт аватара выполняется вообще без владельца на всех клиентах, включая клиента игрока, использующего аватар. Ни одна проверка доступа не допускает этого контекста, поэтому все члены API с такой проверкой выбрасывают исключение. Это почти все члены API Unity, включая чтение свойств вроде `transform.position` и `Time.deltaTime`, а также `Player.GetUsername()`. При чтении возникает ошибка `... requires Any owner context, this script runs as None.`, а при изменении собственных объектов аватара возникает ошибка `... requires Self scope, the target object is ExternalContent.`, поскольку даже объекты аватара не считаются собственным контентом скрипта. В тестовом режиме CCK в редакторе это ограничение не воспроизводится, поэтому скрипт аватара может работать там и выдавать ошибки в игре.
 
-## CheckAccess [#checkaccess]
+По-прежнему работают `Debug.Log` и аналогичные методы, `Object.ToString` и `Object.GetHashCode`, методы чтения CVR без проверки доступа (`Player.GetAllPlayers`, `Player.GetNetworkId`, `Player.GetViewPoint`, методы чтения `Avatar`, `AvatarPoint`, `Prop` и `Portal`, `LocalPlayer.PlayerObject`), `WasmUtils.GetOwnerContext()`, вызовы `Networking` и обычные математические операции C# с `Vector3`, `Quaternion` и `Mathf`. Если логика должна давать видимый результат или работать с сетью, перенесите её в предмет, который игрок, использующий аватар, размещает или прикрепляет к аватару (см. [Аватар: переключение аксессуаров](/wasm/examples/avatar/accessory-toggle/)).
 
-Метод проверки доступа определён в `WasmScripting.WasmAccessManager`.
+В следующем скрипте аватара используются только рабочие вызовы.
 
 ```csharp
-public void CheckAccess(CVRScriptOwnerContext ownerContextMask,
-                        CVRScriptScopeContext scopeContextMask,
-                        CVRScriptScopeContext targetScopeContext,
-                        string member = null)
+using CVR;
+using UnityEngine;
+using WasmScripting;
+using Avatar = CVR.Avatar;
+
+// Avatar script: only CVR getters without an access check work in the current game build.
+public partial class AvatarReader : WasmBehaviour
+{
+    private int frames;
+
+    void Update()
+    {
+        if (++frames % 600 != 0) return;   // counting frames needs no game call
+
+        Avatar avatar = Avatar.GetCurrentAvatar();
+        Player wearer = avatar.GetWearer();
+        Vector3 head = wearer.GetViewPoint().GetPointPosition();
+        Debug.Log("[AvatarReader] " + avatar.GetName() + " worn by " + wearer.GetNetworkId() + ", head at " + head);
+
+        // transform.position, SetActive, Time.deltaTime and GetUsername throw here.
+    }
+}
 ```
-
-Сначала метод проверяет область доступа и выбрасывает исключение, если `scopeContextMask & targetScopeContext` даёт ноль. Если область доступа подходит, метод переходит к контексту владельца и выбрасывает исключение, когда `ownerContextMask & OwnerContext` даёт ноль. При отказе по области доступа появляется сообщение вида `Transform_set_position_1 requires Self scope, the target object is ExternalContent.` Отказ по контексту владельца сопровождается сообщением вида `Prop_fn_Destroy_1 requires Self owner context, this script runs as Other.`
-
-Привязки проверяют доступ через `WasmBindingUtils.CheckAccess`, а возникшее исключение перехватывают и передают в модуль WASM через `WasmBindingUtils.RaiseException`, чтобы его можно было обработать с помощью `try`/`catch`. Каждое переданное исключение хост также записывает в журнал как ошибку.
 
 ## Примеры [#worked-examples]
 
-### Transform.position [#transformposition]
+### Перемещение собственных частей предмета [#a-prop-moving-its-own-parts]
 
-В `TransformLinks` для чтения и записи свойства заданы разные маски области доступа.
+Скрипт предмета может перемещать его дочерние объекты и читать данные остальных. В этом примере скрипт проверяет принадлежность объекта перед записью и дополнительно перехватывает исключение на случай, если проверка дала неверный результат.
 
 ```csharp
-// Transform_get_position_1
-WasmBindingUtils.CheckAccess(current, CVRScriptOwnerContext.Any,
-    CVRScriptScopeContext.Self | CVRScriptScopeContext.ExternalContent,
-    current.AccessManager.GetScope(selfId), "Transform_get_position_1");
+using System;
+using UnityEngine;
+using WasmScripting;
 
-// Transform_set_position_1
-WasmBindingUtils.CheckAccess(current, CVRScriptOwnerContext.Any,
-    CVRScriptScopeContext.Self,
-    current.AccessManager.GetScope(selfId), "Transform_set_position_1");
+public partial class PropMover : WasmBehaviour
+{
+    public Transform lid;           // a child of this prop
+    public Transform somethingElse; // any object, maybe outside the prop
+
+    void Start()
+    {
+        lid.localPosition += Vector3.up * 0.1f;   // allowed: inside your own content
+
+        Vector3 seen = somethingElse.position;     // reading works on any object you can reach
+        if (WasmUtils.GetScopeContext(somethingElse) != CVRScriptScopeContext.Self)
+        {
+            Debug.Log("[Mover] not ours, only reading it at " + seen);
+            return;
+        }
+
+        try
+        {
+            somethingElse.position = seen + Vector3.forward;
+        }
+        catch (Exception e)
+        {
+            Debug.LogWarning("[Mover] " + e.GetBaseException().Message);
+        }
+    }
+}
 ```
 
-Скрипт может прочитать позицию любого Transform, для которого получил дескриптор, кроме Transform в ресурсах префабов. Менять позицию скрипт может только у объектов собственного контента.
+### Вызовы, доступные только владельцу [#owner-only-calls]
 
-### Prop.Destroy [#propdestroy]
+`Prop.Destroy()` является единственным вызовом, доступным только владельцу. Его может выполнить экземпляр скрипта предмета на клиенте игрока, разместившего предмет, или скрипт мира. На клиенте разместившего предмет игрока вызов удаляет предмет для всех. На любом другом клиенте, например когда скрипт мира реагирует на нажатие кнопки одним игроком, предмет скрывается только у этого игрока. Сначала проверяйте владельца, чтобы на остальных клиентах не возникло исключение.
 
-В `PropBindings` для этого вызова требуется контекст владельца `Self`, а область доступа может быть любой. Проверку проходят скрипты мира с контекстом владельца `Any` и скрипты предмета на клиенте игрока, который его разместил. Копия того же предмета на любом другом клиенте получит отказ.
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
 
-### LocalPlayer.Respawn [#localplayerrespawn]
+public partial class PropCleaner : WasmBehaviour
+{
+    [ExternallyVisible]
+    public void DeleteThisProp()
+    {
+        // Only the spawner's copy may delete the prop. Other clients would throw.
+        if (WasmUtils.GetOwnerContext() != CVRScriptOwnerContext.Self) return;
 
-В `LocalPlayerBindings` проверка использует `(Any, Any, Any)`, а сама функция есть в обоих компоновщиках, поэтому локального игрока может возродить как скрипт мира, так и скрипт предмета.
+        Prop.GetCurrentProp().Destroy();
+    }
+}
+```
 
-## Общие правила [#rules-of-thumb]
+### Чтение данных игроков и перемещение собственных объектов мира [#a-world-reading-players-and-moving-its-own-objects]
 
-В таблице приведены правила, которые действуют для большинства сгенерированных привязок. У отдельных привязок проверки могут отличаться.
+Скрипт мира может читать данные каждого игрока, но перемещать только объекты мира. В этом примере стрелка указывает на игрока, находящегося выше остальных.
 
-| Вид вызова | Владелец | Область доступа |
-| --- | --- | --- |
-| Чтение свойств экземпляра | `Any` | `Self` или `ExternalContent` |
-| Запись свойств экземпляра и методы изменения | `Any` | `Self` |
-| Параметры, принимающие объекты в виде дескрипторов | `Any` | Обычно действуют те же маски, что и для целевого объекта |
-| Статические вспомогательные методы значимых типов (`Vector3`, `Mathf`, `Quaternion`) | Без проверки | Без проверки, поскольку методы выполняются внутри модуля WASM |
-| Методы чтения CVR (`Player`, `Avatar`, `Prop`, `Portal`, `Networking`) | Обычно без проверки | Обычно без проверки |
-| Методы изменения CVR (`Portal.SetPosition`, `Prop.SetCollisionExcludeLayers`, `LocalPlayer.CharacterController.*`) | `Any`, `Self` для `Prop.Destroy` | `Any` или область доступа целевого объекта |
+```csharp
+using System.Collections.Generic;
+using CVR;
+using UnityEngine;
+using WasmScripting;
 
-Как правило, скрипту доступны для чтения и собственный, и внешний контент, но изменять он может только собственный. Если вызов не срабатывает, по симптому можно определить, на каком этапе возникло ограничение.
+public partial class PlayerTracker : WasmBehaviour
+{
+    public Transform pointer;   // an object in this world
+    private readonly List<Player> players = new List<Player>();
 
-| Признак | Причина и решение |
+    void Start()
+    {
+        // In a world, OnPlayerJoined also reports the players who were already in the
+        // instance when you joined, so OnPlayerJoined skips anyone already in the list.
+        players.AddRange(Player.GetAllPlayers());
+    }
+
+    void OnPlayerJoined(Player player) { if (!players.Contains(player)) players.Add(player); }
+    void OnPlayerLeft(Player player)   { players.Remove(player); }
+
+    void Update()
+    {
+        Player highest = null;
+        float best = float.MinValue;
+        foreach (Player p in players)
+        {
+            if (p == null) continue;
+            float y = p.GetViewPoint().GetPointPosition().y;   // reading another player is allowed
+            if (y > best) { best = y; highest = p; }
+        }
+
+        if (highest != null)
+            pointer.position = highest.GetViewPoint().GetPointPosition() + Vector3.up * 0.5f;   // writing your own object
+    }
+}
+```
+
+## Устранение неполадок [#rules-of-thumb]
+
+| Симптом | Причина и решение |
 | --- | --- |
-| "requires Self scope" | Объект находится за пределами вашего контента. Передайте дочерний объект своего корня. |
-| "requires Self owner context" | Вызов работает только на клиенте, который владеет контентом. Сначала проверьте `WasmUtils.GetOwnerContext()`. |
-| Вызов не даёт результата и не выбрасывает исключение | Функция доступна только мирам, а скрипт выполняется в предмете или аватаре. |
+| `requires Self scope, the target object is ExternalContent` | Скрипт попытался изменить объект за пределами собственного контента. Используйте ссылку на дочерний объект своего мира или предмета либо отправьте запрос владельцу по сети. |
+| `the target object is None` | Ссылка указывает на ресурс префаба. Укажите ссылку на объект в сцене или предмете. |
+| `requires Self owner context, this script runs as Other` | Вызов работает только на клиенте игрока, разместившего предмет. Сначала проверьте `WasmUtils.GetOwnerContext()` или отправьте сообщение этому игроку. |
+| `this script runs as None` | Скрипт аватара столкнулся с проверкой доступа. Используйте только вызовы, перечисленные в разделе [Скрипты аватаров](#avatar-scripts), или перенесите логику в предмет. |
+| Исключения нет, ничего не происходит | Вызов доступен только в мирах, а скрипт находится в предмете или аватаре. Используйте `#if CVR_SCRIPTING_CONTEXT_WORLD` (см. [Написание скрипта WASM](authoring.md#compile-defines)). |
+| В редакторе работает, а в игре нет | В тестовом режиме редактора каждый скрипт выполняется от имени владельца с полным доступом. Тестируйте в игре, а код, доступный только владельцу, проверяйте на загруженной сборке со вторым клиентом, поскольку контент Build & Test существует лишь на собственном клиенте. |
 
-## Исходный код [#source]
+## См. также [#related]
 
-| Тип | Назначение |
-| --- | --- |
-| `CVRScriptContext` | Определяет контекст объекта и контекст владельца по корневому компоненту. |
-| `WasmAccessManager` | Таблица дескрипторов, `GetWrappedObjectScope`, `CheckAccess`. |
-| `WasmBindingUtils` | Обёртка для `CheckAccess`, `RaiseException`, имена областей доступа и контекстов владельца. |
-| `WasmAccessDeniedException` | Тип исключения. |
-| `WasmScripting.CVRScriptContext` | Копия в CCK со значениями по умолчанию `Self` / `Any` только для редактора. |
-
-## Связанные страницы [#related]
-
-Возможности, для которых помимо этих проверок требуется согласие пользователя, описаны на странице [Разрешения мира](world-permissions.md). Различия между двумя компоновщиками рассматриваются на странице [Архитектура](architecture.md), а маски для каждой функции указаны на странице [Функции хоста CVR](api/cvr-bindings.md).
+На странице [Выполнение скриптов](architecture.md) описаны типы контента и ссылки на объекты, на странице [Разрешения мира](world-permissions.md) приведены возможности, которые разрешает игрок, а на странице [API CVR](api/cvr-bindings.md) указаны правила каждого вызова CVR.

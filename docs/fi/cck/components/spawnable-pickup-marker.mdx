@@ -1,40 +1,39 @@
 ---
 title: "Spawnable Pickup Marker"
-description: "Propin esittelypisteen vanhentunut komponentti, jonka tilalle peli luo ajon aikana samalle propille määritetyn CVR Content Placard -komponentin."
+description: "Propin esittelypisteen vanhentunut merkki, jonka tilalle peli luo ajon aikana kyseiselle propille määritetyn CVR Content Placard -komponentin."
 tags: [cck, components, world, props, deprecated]
 source: "ABI.CCK.Components.SpawnablePickupMarker (Assembly-CSharp.dll)"
-sourceHash: "e297e29c2d23"
+sourceHash: "32cf365d769f"
 ---
 
-Spawnable Pickup Marker osoittaa maailmassa paikan, jossa pelaajat voivat esikatsella propia ja tuoda sen maailmaan. CCK:n versiosta 4.0.2 alkaen sen korvaa [CVR Content Placard](cvr-content-placard). Aiemmin tehdyt maailmat toimivat edelleen, sillä peli korvaa jokaisen vanhan merkin sisältökortilla maailman latautuessa.
+Spawnable Pickup Marker merkitsee maailmaan paikan, jossa pelaajat voivat esikatsella propia ja tuoda sen maailmaan. CCK:n versiosta 4.0.2 alkaen komponentin korvaa [CVR Content Placard](cvr-content-placard). Peli muuntaa jokaisen merkin sisältökortiksi maailman latautuessa, joten aiemmin tehdyt maailmat toimivat edelleen.
 
 <Badge text="Sallittu maailmoissa" variant="success" /> <Badge text="Vanhentunut" variant="caution" />
 
-## Kentät [#fields]
+## Kentät
 
 | Kenttä | Tyyppi | Kuvaus |
-|--------|--------|--------|
-| `spawnableGuid` | `string` | Näytettävän esineen GUID-tunniste. |
+|---|---|---|
+| `spawnableGuid` | `string` | Näytettävän propin GUID-tunniste. |
 
-## Komponentin vanhentuminen [#deprecation]
+## Komponentin vanhentuminen
 
-CCK piilottaa komponentin Add Component -valikosta attribuutilla `[AddComponentMenu("/")]`, mutta jo lisätyt merkit näkyvät yhä Inspectorissa. Attribuutin yhteydessä oleva koodikommentti ”Deprecated, use CVRContentPlacard instead” kertoo, mikä komponentti korvaa merkin.
+Komponentti on piilotettu Add Component -valikosta, mutta aiemmin lisätyt merkit näkyvät edelleen Inspectorissa.
 
-Inspectorissa ilmoituksen ”This component is deprecated. Use CVRContentPlacard instead.” yhteydessä on **Convert to CVRContentPlacard** -painike. Painike lisää samalle GameObjectille `CVRContentPlacard`-komponentin tai käyttää siinä jo olevaa sisältökorttia, asettaa kentän `contentType` arvoksi `Prop`, kopioi GUID-tunnisteen ja poistaa vanhan merkin. Muunnoksen voi kumota, ja koska painike toimii myös silloin, kun valittuna on useita objekteja, kokonaisen esittelypisterivin voi muuntaa kerralla. Inspector näyttää ilmoituksen myös silloin, kun GUID-tunniste on tyhjä (”GUID is empty”) tai sen muotoa ei tunnisteta (”Invalid GUID”).
+Inspector näyttää ilmoituksen ”This component is deprecated. Use CVRContentPlacard instead.” ja Convert to CVRContentPlacard -painikkeen. Painike lisää samalle GameObjectille `CVRContentPlacard`-komponentin (tai käyttää jo olemassa olevaa komponenttia), asettaa kentän `contentType` arvoksi `Prop`, kopioi GUID-tunnisteen ja poistaa merkin. Painike toimii myös usean objektin ollessa valittuna ja muunnoksen voi kumota, joten kokonaisen esittelypisterivin voi muuntaa kerralla. Inspector ilmoittaa myös tyhjästä GUID-tunnisteesta (”GUID is empty”) tai virheellisessä muodossa olevasta GUID-tunnisteesta (”Invalid GUID”).
 
-## Ajonaikainen toiminta [#runtime-behaviour]
+## Ajonaikainen toiminta
 
-Peli lisää `Start`-metodissa samalle GameObjectille `CVRContentPlacard`-komponentin, jonka asetuksiksi tulevat `contentType = Prop` ja `guid = spawnableGuid`. Merkki ohjaa sen jälkeen kaikki julkisten metodiensa kutsut sisältökortille.
+Maailman latautuessa peli lisää merkin GameObjectille [CVR Content Placard](cvr-content-placard) -komponentin ja asettaa sen näyttämään merkin GUID-tunnistetta vastaavaa propia. Pelaajat näkevät siis sisältökortin ja käyttävät sitä. Merkin metodit, joita voi yhä kutsua Unity-tapahtumista, kohdistuvat kyseiseen sisältökorttiin:
 
-| Metodi | Kutsuu sisältökortilla |
-|--------|------------------------|
+| Metodi | Vastaava toiminto |
+|---|---|
 | `ShowSpawnableDetailsPage()` | `CVRContentPlacard.OpenDetails()` |
 | `SelectSpawnableForSpawn()` | `CVRContentPlacard.PrimaryAction()` |
-| `TrySetGuid(string)` | `CVRContentPlacard.TrySetContent(Prop, guid)`. Palauttaa arvon `false`, kun sisältökortti vielä hakee edellistä sisältöä. |
-| `SetGuid(string)` | Kutsuu metodia `TrySetGuid` ja jättää paluuarvon käyttämättä. |
+| `SetGuid(string)` | `CVRContentPlacard.SetProp(string)`. Jos sisältökortti lataa vielä edellistä sisältöä, muutosta ei hyväksytä ja lokiin ilmestyy `The Content Placard is still loading the previous content.` |
 
-Unity-editori piirtää merkin magentanvärisenä rautalankakuvana, joka näyttää esittelyjalustan ääriviivat.
+Unity-editorissa merkki näkyy magentanvärisenä rautalankakuvana, joka esittää esittelyjalustan ääriviivat.
 
-## Aiheesta lisää [#related]
+## Aiheesta lisää
 
-Avatarien vastaava komponentti [CVR Avatar Pickup Marker](cvr-avatar-pickup-marker) on vanhentunut samalla tavalla. Itse propissa käytetään [CVR Spawnable](cvr-spawnable) -komponenttia. Luokka `ABI.CCK.Components.SpawnablePickupMarker` on kokoonpanossa `Assembly-CSharp.dll` ja editoriluokka `ABI.CCK.Components.CCK_SpawnablePickupMarkerEditor` kokoonpanossa `Assembly-CSharp-Editor.dll`.
+Avatareille tarkoitettu vastaava [CVR Avatar Pickup Marker](cvr-avatar-pickup-marker) on vanhentunut samalla tavalla. Itse propissa käytetään [CVR Spawnable](cvr-spawnable) -komponenttia.

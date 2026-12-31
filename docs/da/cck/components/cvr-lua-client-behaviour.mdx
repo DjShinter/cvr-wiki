@@ -1,42 +1,44 @@
 ---
 title: "CVR Lua Client Behaviour"
-description: "Kører et Lua-script på klienten for en prop, en avatar eller en verden og formidler hændelser fra Unitys livscyklus, brugerinput og CVR API."
+description: "Tilknytter et Lua-script, der kører på klienten for en prop, en avatar eller en verden og modtager hændelser fra Unitys livscyklus, brugerinput og CVR API."
 tags: [cck, components, lua, scripting]
 source: "ABI.CCK.Components.CVRLuaClientBehaviour (Assembly-CSharp.dll)"
-sourceHash: "d3df66cb1742"
+sourceHash: "3de190148e1b"
 ---
 
-CVR Lua Client Behaviour knytter et Lua-scriptasset til en avatar, en prop eller en verden, så scriptet kan køre på klienten. Når Unity eller ChilloutVR udløser en hændelse, kalder spillet den tilsvarende funktion, hvis scriptet definerer den. Det kan f.eks. være `Start`, `Update` eller `OnPlayerJoined`.
+CVR Lua Client Behaviour kører et Lua-scriptasset på klienten for en avatar, en prop eller en verden. Spillet kalder de af Unitys og ChilloutVRs hændelsesfunktioner, som scriptet definerer, f.eks. `Start`, `Update` eller `OnPlayerJoined`.
 
-<Badge text="Tilladt på avatarer og props samt i verdener" variant="success" />
+<Badge text="Tilladt på avatarer og props samt i verdener (kun build med scriptunderstøttelse)" variant="success" />
 
-I komponentmenuen står komponenten som **ChilloutVR/CVR Lua ClientBehaviour**. Den arver fra `CVRBaseLuaBehaviour` og implementerer `IStateMachineCallbackReceiver`, så callbacks fra Animatorens tilstandsmaskine også når frem til scriptet.
+I komponentmenuen hedder komponenten ChilloutVR/CVR Lua ClientBehaviour. Tilstande i Animator kan også kalde scriptet via tilstandsadfærden [State Machine Callback Sender](/cck/state-behaviours/state-machine-callback-sender).
+
+Lua kører kun på buildet med scriptunderstøttelse (grenen public-scripting). Det stabile build tillader slet ikke komponenten, så spillet fjerner den fra alle avatarer, props og verdener, når indholdet indlæses dér. Scriptet starter derfor aldrig på det build.
 
 :::note
-Her beskrives komponentens felter og de funktioner, som et script kan definere for at reagere på hændelser. Hvis du vil skrive et Lua-script, kan du finde en introduktion i [Lua-afsnittet](/lua). Begynd med [Hello World](/lua/hello-world).
+Denne side beskriver komponentens felter og de hændelser, et script kan implementere. Hvis du vil lære at skrive Lua-scripts, så se [Lua-afsnittet](/lua), og begynd med [Hello World](/lua/hello-world).
 :::
 
 ## Felter [#fields]
 
 | Navn | Type | Standardværdi | Beskrivelse |
-| --- | --- | --- | --- |
-| `asset` | `CVRLuaScript` | ingen | Det scriptasset, som komponenten skal køre. Feltet kræver et `CVRLuaScript`, et ScriptableObject med scriptets tekst (`m_ScriptText`) og stien til kildefilen (`m_ScriptPath`). |
-| `localOnly` | `bool` | `true` | Feltet er defineret i basisklassen og kan ikke animeres. På en avatar kører scriptet kun på klienten hos den spiller, der bruger avataren, og på en prop kun på klienten hos den spiller, der spawnede proppen. Indstillingen har foreløbig ingen virkning i verdener. |
-| `boundObjects` | `BoundObject[]` | tom | Feltet er defineret i basisklassen og angiver de par af navne og objekter, som scriptet får ved start. |
+|---|---|---|---|
+| `asset` | `CVRLuaScript` | ingen | Det scriptasset, der skal køres (en `.lua`-fil importeret i projektet). Feltet er påkrævet. |
+| `localOnly` | `bool` | `true` | Kan ikke animeres. På avatarer kører scriptet kun på klienten hos den spiller, der bruger avataren, og på props kun på klienten hos den spiller, der spawnede proppen. I verdener har indstillingen foreløbig ingen virkning. |
+| `boundObjects` | `BoundObject[]` | tom | Par af navne og objekter, som scriptet modtager ved start. |
 
 ### BoundObject [#boundobject]
 
 | Navn | Type | Beskrivelse |
-| --- | --- | --- |
-| `name` | `string` | Den nøgle, scriptet slår objektet op med. |
-| `boundThing` | `UnityEngine.Object` | Et vilkårligt Unity-objekt, f.eks. et GameObject eller en komponent som Animator eller Audio Source. |
+|---|---|---|
+| `name` | `string` | Den nøgle, scriptet bruger til at slå objektet op. |
+| `boundThing` | `UnityEngine.Object` | Et vilkårligt Unity-objekt, f.eks. et GameObject, en komponent, en Animator eller en Audio Source. |
 
 ## Understøttede hændelsesfunktioner [#supported-event-functions]
 
-Et Lua-script kan definere hver af funktionerne i tabellen. Funktionsnavnene følger Unitys navne på meddelelser og omfatter desuden en række hændelser, der er specifikke for ChilloutVR.
+Scriptet kan implementere alle de Lua-funktioner nedenfor, som det har brug for. De følger Unitys navne på meddelelser og omfatter desuden funktioner, der er specifikke for CVR.
 
 | Gruppe | Funktioner |
-| --- | --- |
+|---|---|
 | Livscyklus | `Awake`, `Start`, `OnDestroy`, `Update`, `FixedUpdate`, `LateUpdate`, `OnEnable`, `OnDisable`, `OnApplicationQuit`, `OnApplicationPause`, `OnApplicationFocus` |
 | Kollision | `OnCollisionEnter`, `OnCollisionExit`, `OnCollisionStay`, `OnCollisionEnter2D`, `OnCollisionExit2D`, `OnCollisionStay2D` |
 | Trigger | `OnTriggerEnter`, `OnTriggerExit`, `OnTriggerStay`, `OnTriggerEnter2D`, `OnTriggerExit2D`, `OnTriggerStay2D` |
@@ -50,22 +52,28 @@ Et Lua-script kan definere hver af funktionerne i tabellen. Funktionsnavnene fø
 | VR-tilstand | `OnPreVRModeSwitch`, `OnPostVRModeSwitch`, `OnFailedVRModeSwitch` |
 | Hændelser efter opdateringsfaser | `OnPostFixedUpdate`, `OnPostUpdate`, `OnPostLateUpdate` |
 | Tilstandsmaskine | `OnStateMachineEnter`, `OnStateMachineExit` |
-| Gizmo under kørsel | Hvis scriptet definerer `OnDrawRuntimeGizmos`, tilføjer komponenten en `RuntimeGizmo`, der kalder funktionen fra `LateUpdate` i en kontekst, hvor funktionen kan tegne gizmoer. |
+| Gizmo under kørsel | `OnDrawRuntimeGizmos`. Spillet kalder funktionen sent i hvert billede, når spilleren har slået spillets eksperimentelle gizmoer til med Lua-typen aktiveret, så scriptet kan tegne figurer til fejlfinding. |
 
-Ved hændelser fra CVR API og ved kollisioner får scriptet data via Lua-wrappere af typen `_LUAINSTANCE_*`, f.eks. `_LUAINSTANCE_ScriptedPlayer`, `_LUAINSTANCE_ScriptedCollision` og `_LUAINSTANCE_ScriptedRenderTexture`. Dokumentationen til Lua API beskriver, hvad de enkelte wrappere giver adgang til.
+Ved hændelser fra CVR API og ved kollisioner modtager scriptet de samme spiller-, kollisions- og teksturobjekter, som resten af Lua API bruger, frem for de direkte Unity-typer. [Hændelser](/lua/api/events) angiver, hvilke argumenter hver hændelse modtager, og siderne om [Lua API](/lua/api) beskriver, hvad de enkelte objekter giver adgang til.
 
 ## Hændelseskald og tidsgrænser [#execution-notes]
 
-I `Start` registrerer spillet kun hændelseslyttere for funktioner, som scriptet definerer. Spillet fjerner lytterne igen i `OnDestroy`.
+Spillet kalder kun en funktion, hvis scriptet definerer den, og kun så længe komponenten eksisterer. Når komponenten er destrueret, kalder spillet ingen funktioner på den.
 
-Et hændelseskald må tage op til 1000 ms, mens der er 5000 ms til både at indlæse scriptet og køre det første gang. Hvis scriptet overskrider en af tidsgrænserne, registrerer spillet, at scriptet er gået ned.
+Hvert hændelseskald må vare op til 1 sekund, og scriptets kode på øverste niveau må køre i 5 sekunder. Kode, der overskrider tidsgrænsen, stopper med `Method <name> took too long to execute.` Enhver Lua-fejl i en hændelsesfunktion, herunder en overskredet tidsgrænse, stopper scriptet helt. Spillet skriver `Script Runtime Exception (Deferred): ...` på en linje, der begynder med `[Lua]` i `Player.log`, deaktiverer komponenten og kalder ingen funktioner på den, før indholdet indlæses igen. En fejl i koden på øverste niveau logges som `Script Runtime Exception: ...` eller som `Syntax Error: ...`, hvis koden ikke kan fortolkes. Efter en kørselsfejl fungerer hændelsesfunktioner, der er defineret før linjen med fejlen, stadig. Se [Hændelser](/lua/api/events#when-something-goes-wrong) for flere oplysninger.
 
-Unity-hændelsesfunktioner kan kun kaldes gennem spillets hændelsessystem. Et manuelt kald til f.eks. `Update()` fra Lua udløser fejlmeddelelsen »Game Event function, and can't be manually called!«.
+Unity-hændelsesfunktioner kan ikke kaldes manuelt. Et kald til f.eks. `Update()` fra Lua udløser fejlmeddelelsen »Game Event function, and can't be manually called!«.
+
+## Klienter, der kører scriptet [#where-it-runs]
+
+| Indhold | Hvem kører scriptet |
+|---|---|
+| Verden | Alle spillere i instansen. Spillet ser bort fra `localOnly`, og spillernes indholdsfiltre stopper ikke verdensscripts. |
+| Avatar | Med `localOnly` slået til kører scriptet kun hos spilleren, der bruger avataren. Med indstillingen slået fra kører det hos alle spillere, hvis klient indlæser avataren (undtagen spillere, der i stedet ser dens Lookalike eller reservefiguren), medmindre deres indholdsfilter fjerner Scripts fra avataren (tvinger de avataren til at blive vist, tilsidesætter det filteret). På kopier, hvor scriptet ikke kører, bliver komponenten siddende uden at gøre noget. |
+| Prop | Med `localOnly` slået til kører scriptet kun hos spilleren, der spawnede proppen. Spillet fjerner komponenten fra alle andres kopier. Med indstillingen slået fra kører scriptet hos alle spillere, hvis indholdsfilter tillader Scripts på props. |
+
+Hver klient kører sin egen kopi af scriptet, så brug netværksfunktionerne i Lua API til at dele tilstand mellem spillerne.
 
 ## Relaterede sider [#related]
 
-Se også [CVR Spawnable](cvr-spawnable), [CVR World](cvr-world) og [CVR Avatar](cvr-avatar).
-
-## Kilde [#source]
-
-Typerne `ABI.CCK.Components.CVRLuaClientBehaviour`, `ABI.CCK.Components.CVRBaseLuaBehaviour` og `ABI.CCK.Components.ScriptableObjects.CVRLuaScript` ligger i `Assembly-CSharp.dll`.
+Se [CVR Spawnable](cvr-spawnable), [CVR World](cvr-world) og [CVR Avatar](cvr-avatar).

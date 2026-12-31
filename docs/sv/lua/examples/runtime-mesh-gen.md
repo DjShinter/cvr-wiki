@@ -2,16 +2,23 @@
 title: "Meshgenerering vid körning (svajande kub)"
 description: "Ett världsskript som skapar en kubmesh från kod, tilldelar meshen till Mesh Filter och Mesh Collider och får kuben att svaja genom att flytta dess vertexar."
 tags: [lua, example]
-sourceHash: "940a81539602"
+sourceHash: "5b831cc47d10"
 ---
 
-Världsskriptet skapar en kubmesh helt från kod och tilldelar den till de bundna komponenterna `MeshFilter` och `MeshCollider`. Sedan flyttar skriptet meshens vertexar varje bildruta så att kuben svajar. Exemplet måste köras som världsskript eftersom meshkonstruktorerna bara fungerar i världskontext.
+Världsskriptet skapar en kubmesh helt från kod, tilldelar den till de bundna komponenterna `MeshFilter` och `MeshCollider` och flyttar sedan meshens vertexar varje bildruta så att kuben svajar. Exemplet visar hur ett Unity-objekt skapas från Lua och fylls med arrayer av vektorer och index.
 
-Kubens rörelse är bara till för att visa hur det fungerar. Eftersom det är resurskrävande att ändra meshar i uppdateringsloopen bör varje mesh i en färdig värld skapas en gång och sedan lämnas oförändrad.
+Skriptet måste köras i en värld. Det går bara att skapa meshar och använda `Mesh` och `MeshFilter` i världsskript. På en prop eller avatar ger den första raden som skapar meshen felet `Access to constructor (static) .ctor() denied in a PROP object context.` (eller `AVATAR`) och skriptet stannar.
 
-För att den nya kollisionsformen ska registreras behöver skriptet efter varje ändring först inaktivera Mesh Collider och sedan aktivera komponenten igen.
+Kubens rörelse är bara en demonstration. Det är resurskrävande att uppdatera en mesh i uppdateringsloopen. I en färdig värld bör meshar genereras en gång och sedan lämnas oförändrade.
 
-Bind själva komponenterna under Bound Objects, med namnet `meshFilter` för Mesh Filter och `meshCollider` för Mesh Collider. Om bindningarna ska peka på komponenternas GameObject behöver koden ändras så att den anropar `GetComponent` på objekten.
+## Konfiguration
+
+1. Skapa ett tomt GameObject i världen och lägg till komponenterna `MeshFilter`, `MeshRenderer` med valfritt material och `MeshCollider`.
+2. Lägg till en `CVR Lua ClientBehaviour` på objektet.
+3. Lägg till posterna `meshFilter` och `meshCollider` under Bound Objects. Dra in objektets GameObject och välj komponenterna Mesh Filter och Mesh Collider med knappen C, eftersom skriptet behöver referenser till själva komponenterna. Om bindningarna i stället ska peka på GameObject, ändra koden så att den anropar `GetComponent` på objekten.
+4. Skapa en CVR Lua Script-resurs med koden nedan och dra den till Script Asset.
+
+## Kod
 
 ```lua
 
@@ -188,3 +195,17 @@ function Update()
 end
 
 ```
+
+## Funktion
+
+`UnityEngine.Mesh()` skapar en tom mesh som tillhör världen och tas bort tillsammans med den. En mesh består av en lista med vertexpositioner, en lista med trianglar som hänvisar till dessa positioner via index (tre index per triangel, räknat från `0` trots att Lua-tabeller räknas från `1`) och eventuellt normaler. Varje sida får fyra egna vertexar så att normalerna kan peka rakt ut från sidan. Därför behöver kuben 24 vertexar i stället för 8.
+
+Skriptet sparar `originalVertices` och beräknar positionerna för varje bildruta utifrån dem, så att kubens rörelse aldrig förskjuts gradvis. En ny tilldelning till `mesh.vertices` uppdaterar positionerna i meshen.
+
+En Mesh Collider-komponent känner inte av ändringar i sin mesh. Skriptet inaktiverar därför komponenten och aktiverar den igen efter varje ändring för att bygga om kollisionsformen. Det är ombyggnaden som är den resurskrävande delen av loopen.
+
+Om någon av posterna under Bound Objects saknas stoppar `Script.Destroy` skriptet innan det stöter på det första `nil`-värdet och tar bort komponenten, så att skriptet inte längre visas i Lua-konsolen. Meddelandet (`No MeshCollider component found!` eller `No MeshFilter component found!`) finns som ett fel i `Player.log` efter skriptets prefix `[Lua]`.
+
+## Testning
+
+Bygg världen. Objektet visas som en kub som rör sig upp och ned i en våg över kubens bredd. Spelaren kolliderar med kubens aktuella form och Lua-konsolen i huvudmenyn visar `Cube Mesh created and Wobble initialized successfully! Vertice Count: 24`. Om skriptet inte alls visas i Lua-konsolen, leta efter något av de två meddelandena ovan i `Player.log`.

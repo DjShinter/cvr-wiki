@@ -1,53 +1,61 @@
 ---
 title: "Fluid Volume"
-description: "Wyznacza obszar cieczy o określonej gęstości i opcjonalnym nurcie, w kształcie prostopadłościanu lub kuli, w którym gracze mogą pływać, a komponent Physics Influencer uwzględnia siłę wyporu."
+description: "Wyznacza obszar cieczy o zadanej gęstości i opcjonalnym nurcie, w kształcie prostopadłościanu lub kuli, w którym gracze mogą pływać, a Physics Influencer uwzględnia siłę wyporu."
 tags: [cck, components, physics]
 source: "ABI.CCK.Components.FluidVolume (Assembly-CSharp.dll)"
-sourceHash: "72edf24a98e4"
+sourceHash: "bb6b349b042b"
 ---
 
-Komponent Fluid Volume wypełnia obszar w kształcie prostopadłościanu lub kuli wodą albo inną cieczą o zadanej gęstości. Obiekty z komponentem Rigidbody unoszą się w cieczy i płyną z nurtem, jeśli mają również komponent [Physics Influencer](physics-influencer), a gracze zaczynają pływać, gdy znajdą się w tym obszarze.
+Komponent Fluid Volume wypełnia prostopadłościan lub kulę wodą albo inną cieczą o zadanej gęstości. Obiekty z komponentem Rigidbody wyposażone w [Physics Influencer](physics-influencer) unoszą się w cieczy i płyną z nurtem, a gracze znajdujący się w tym obszarze mogą pływać.
 
 <Badge text="Dozwolone w propach i światach" variant="success" />
 
-Gracze mogą za pomocą filtra zawartości propów usuwać z nich komponent Fluid Volume.
+Gracze mogą usuwać komponenty Fluid Volume z propów za pomocą filtra zawartości.
 
 ## Pola [#fields]
 
 | Nazwa | Typ | Wartość domyślna | Opis |
 |---|---|---|---|
 | `volumeType` | `VolumeType` | `Box` | `Box` (1) lub `Sphere` (2). |
-| `extend` | `Vector2` | `(10, 10)` | Szerokość wzdłuż lokalnej osi X i długość wzdłuż lokalnej osi Z. Pole dotyczy tylko prostopadłościanu. |
+| `extend` | `Vector2` | `(10, 10)` | Tylko dla prostopadłościanu. Szerokość wzdłuż lokalnej osi X i długość wzdłuż lokalnej osi Z. |
 | `depth` | `float` | `5` | Wysokość prostopadłościanu wzdłuż lokalnej osi Y lub promień kuli. |
-| `placeFromCenter` | `bool` | `false` | Dotyczy tylko prostopadłościanu. Przy wartości `false` pozycja obiektu GameObject wyznacza położenie górnej ściany, od której ciecz sięga w dół, a przy `true` wyznacza środek prostopadłościanu. |
-| `density` | `float` | `1` | Gęstość cieczy w kg/l (dla wody `1`), mnożona przez 1000 przy obliczaniu siły wyporu. |
-| `streamType` | `StreamType` | `Directional` | W trybie `Directional` (1) nurt ma jeden kierunek w całym obszarze, a w trybie `Outwards` (2) rozchodzi się na zewnątrz od pozycji obiektu GameObject. |
-| `streamAngle` | `float` | `0` | Kąt obrotu nurtu wokół lokalnej osi Y, podany w stopniach. Pole dotyczy tylko trybu Directional, w którym `0` oznacza kierunek lokalnej osi +Z. |
-| `streamStrength` | `float` | `0` | Siła nurtu, którą gra w przypadku komponentu Physics Influencer mnoży przez objętość zanurzonej części obiektu. Ujemna wartość odwraca kierunek nurtu. |
-| `splashParticleSystem` | `ParticleSystem` | brak | System emituje pojedynczą cząstkę w pozycji obiektu, który znalazł się w obszarze cieczy, dobierając `startSize` na podstawie obwiedni tego obiektu. |
+| `placeFromCenter` | `bool` | `false` | Tylko dla prostopadłościanu. Przy `false` górna ściana znajduje się w pozycji obiektu GameObject, a ciecz sięga w dół. Przy `true` w tej pozycji znajduje się środek prostopadłościanu. |
+| `density` | `float` | `1` | Gęstość cieczy w kg/l (`1` oznacza wodę). Przy obliczaniu siły wyporu gra mnoży ją przez 1000. |
+| `streamType` | `StreamType` | `Directional` | `Directional` (1) oznacza ten sam kierunek nurtu w całym obszarze, a `Outwards` (2) nurt rozchodzący się na zewnątrz od pozycji obiektu GameObject. |
+| `streamAngle` | `float` | `0` | Tylko w trybie Directional. Kąt w stopniach wokół lokalnej osi Y, gdzie `0` oznacza lokalny kierunek +Z. |
+| `streamStrength` | `float` | `0` | Siła nurtu. W przypadku komponentów Physics Influencer gra mnoży ją przez objętość zanurzonej części obiektu. Wartości ujemne odwracają kierunek nurtu. |
+| `splashParticleSystem` | `ParticleSystem` | brak | Gdy obiekt znajdzie się w obszarze cieczy, system emituje jedną cząstkę w pozycji obiektu, ustawiając `startSize` na podstawie jego obwiedni. |
 
 ## Działanie [#behaviour]
 
-Kolider powstaje automatycznie. W metodzie `Start` komponent tworzy podrzędny obiekt GameObject o nazwie `FluidTrigger` na warstwie 4 (Water) i dodaje do niego kolider w trybie Is Trigger. Dla prostopadłościanu tworzy `BoxCollider` o wymiarach `(extend.x, depth, extend.y)` i zależnie od `placeFromCenter` umieszcza jego środek w pozycji obiektu nadrzędnego albo przesuwa go w dół o połowę głębokości. Dla kuli tworzy `SphereCollider` o promieniu `depth` i przyjmuje największą składową skali obiektu nadrzędnego jako wspólną skalę we wszystkich osiach obiektu podrzędnego, dzięki czemu zachowuje kształt kuli.
+Kolider powstaje automatycznie. Przy uruchomieniu obszaru cieczy gra tworzy podrzędny obiekt GameObject o nazwie `FluidTrigger` na warstwie 4 (Water) z koliderem w trybie Is Trigger. W przypadku prostopadłościanu tworzy `BoxCollider` o wymiarach `(extend.x, depth, extend.y)`, ze środkiem w pozycji obiektu nadrzędnego lub przesuniętym w dół o połowę głębokości, zależnie od `placeFromCenter`. W przypadku kuli tworzy `SphereCollider` o promieniu `depth` i skaluje obiekt podrzędny według największej składowej skali obiektu nadrzędnego, tak aby zachować kształt kuli.
 
-Rolę głównego wyzwalacza obszaru cieczy (`IsMainTrigger`) pełni wyłącznie wygenerowany kolider. Komponent pomija pozostałe kolidery na obiekcie GameObject, a ciecz w ogóle nie oddziałuje na obiekty, których warstwa lub kolidery ignorują kolizje z obszarem.
+Tylko wygenerowany kolider wyznacza obszar cieczy. Pozostałe kolidery na obiekcie GameObject są pomijane, a ciecz w ogóle nie oddziałuje na obiekty, których warstwa lub kolidery ignorują kolizje z tym obszarem.
 
-Metoda `IsInside(point)` sprawdza, czy punkt leży wewnątrz kształtu. Jeśli obszar jest prostopadłościanem, a opcja `placeFromCenter` jest wyłączona, do obszaru zalicza się każdy punkt poniżej górnej ściany, który mieści się w granicach wzdłuż osi X i Z, niezależnie od głębokości. Metoda `GetStreamForce(position)` zwraca dla nurtu jednokierunkowego wektor kierunku pomnożony przez `streamStrength`, a dla nurtu rozchodzącego się na zewnątrz znormalizowany wektor od pozycji obszaru do podanego punktu, pomnożony przez `streamStrength`.
+Na potrzeby obliczania siły wyporu i tłumienia głosów, przy wyłączonej opcji Place From Center gra uznaje za zanurzony każdy punkt poniżej górnej ściany prostopadłościanu i w jego granicach na osiach X i Z, niezależnie od tego, jak daleko pod nim się znajduje. Nurt jednokierunkowy popycha obiekty w kierunku określonym przez Stream Angle z siłą Stream Strength. Nurt rozchodzący się na zewnątrz odpycha obiekty od pozycji GameObject z jednakową siłą niezależnie od odległości. W buildzie skryptowym Lua pozwala sprawdzić położenie punktu przez `IsInside(point)` i odczytać siłę nurtu w danej pozycji przez `GetStreamForce(position)`.
 
-Gdy obszar cieczy zostanie wyłączony, gra uznaje, że gracz go opuścił. Aby dysza albo śruba napędowa działała wyłącznie pod wodą, ogranicz działanie komponentu [Force Applicator](force-applicator) do wnętrza obszaru wyznaczonego przez Fluid Volume.
+Wyłączenie obszaru cieczy jest traktowane jak jego opuszczenie przez gracza. Działanie komponentu [Force Applicator](force-applicator) można ograniczyć do wnętrza obszaru wyznaczonego przez Fluid Volume, aby silnik manewrowy lub śruba napędowa działały wyłącznie pod wodą.
+
+## Gracze [#players]
+
+Gracz zaczyna pływać, gdy około 80% jego wysokości znajduje się pod powierzchnią, a przestaje, gdy zanurzona jest połowa wysokości lub mniej. Gracze, którzy latają lub zajmują siedzenia, nie pływają, a jeśli mogą stanąć na dnie, po prostu chodzą. Nurt popycha wyłącznie pływających graczy. Gra oblicza średnią z nurtów obszarów cieczy, z którymi gracz ma kontakt, a ich wpływ maleje wraz ze zmniejszaniem się zanurzenia. Dlatego nurt nie przesuwa gracza brodzącego w płytkiej wodzie. Gęstość ma znaczenie tylko przy obliczaniu siły wyporu przez [Physics Influencer](physics-influencer), a gracze unoszą się tak samo w każdym obszarze Fluid Volume. Podczas pływania parametr `Swimming` avatara gracza jest włączony (zobacz [Parametry komponentu Animator](/avatars/animator-parameters)).
+
+## Głosy pod wodą [#voices-underwater]
+
+Komponenty Fluid Volume mogą również tłumić głosy, ale tylko u graczy, którzy włączyli domyślnie wyłączoną opcję Fluid Volumes Affect Voices (Settings, Audio, Experimental). Po jej włączeniu filtr dolnoprzepustowy głosu innego gracza obniża częstotliwość odcięcia do 400 Hz, gdy uszy słuchacza znajdują się pod powierzchnią lub punkt emisji głosu innego gracza znajduje się w dowolnym aktywnym i włączonym obszarze Fluid Volume. Dlatego głos osoby mówiącej pod wodą jest przytłumiony również dla słuchacza na brzegu. Częstotliwość odcięcia stopniowo zbliża się w każdej klatce do wartości docelowej. Gra uwzględnia wszystkie obszary Fluid Volume, zarówno w świecie, jak i w propach. Filtr działa wyłącznie na głosy graczy, a nie na źródła dźwięku w zawartości.
 
 ## Właściwości shadera [#shader-properties]
 
-Jeśli obiekt GameObject ma komponent Renderer, gra przekazuje mu w każdej klatce poniższe właściwości za pośrednictwem `MaterialPropertyBlock`, dzięki czemu shader wody może animować przepływ zgodnie z nurtem.
+Jeśli obiekt GameObject ma komponent Renderer, gra zapisuje w nim poniższe właściwości w każdej klatce za pomocą `MaterialPropertyBlock`, dzięki czemu shader wody może animować przepływ zgodnie z nurtem.
 
 | Właściwość | Typ | Wartość |
 |---|---|---|
-| `_StreamDirection` | `Vector` | Kierunek nurtu jednokierunkowego w układzie współrzędnych świata. |
+| `_StreamDirection` | `Vector` | Kierunek nurtu w układzie współrzędnych świata (nurt jednokierunkowy). |
 | `_StreamStrength` | `Float` | `streamStrength`. |
-| `_StreamTime` | `Float` | Suma kolejnych wartości `streamStrength * deltaTime`, używana do przesuwania tekstur. |
+| `_StreamTime` | `Float` | Sumuje kolejne wartości `streamStrength * deltaTime` na potrzeby przesuwania tekstur. |
 
-Przy rysowaniu gizma w edytorze te same wartości trafiają do współdzielonego materiału komponentu Renderer, co pozwala zobaczyć przepływ bez uruchamiania trybu Play. Gizmo przedstawia obszar cieczy jako półprzezroczysty prostopadłościan lub kulę, a gdy `streamStrength` ma wartość różną od zera, strzałka wskazuje kierunek nurtu.
+Podczas rysowania gizma w edytorze te same wartości trafiają do współdzielonego materiału komponentu Renderer, co pozwala podejrzeć przepływ bez uruchamiania trybu Play. Gizmo przedstawia obszar cieczy jako półprzezroczysty prostopadłościan lub kulę, a gdy `streamStrength` jest różne od zera, dodatkowa strzałka wskazuje kierunek nurtu.
 
 ## Powiązane komponenty [#related]
 
-Do zmiany grawitacji w obrębie obszaru służy komponent [Gravity Zone](gravity-zone). Typ `ABI.CCK.Components.FluidVolume` znajduje się w `Assembly-CSharp.dll`.
+Do zmiany grawitacji wewnątrz obszaru służy [Gravity Zone](gravity-zone).

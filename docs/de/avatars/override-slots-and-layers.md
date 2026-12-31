@@ -1,133 +1,77 @@
 ---
 title: "Override-Slots und Layer"
-description: "Namen der Override-Slots für Animationsclips (Emote1..Emote8, ToggleDefault..ToggleState7, LocSitting), Namenskonstanten für Animator-Layer und Gewichtung der Hand-Layer bei Legacy-Emotes."
+description: "Clipnamen für den Austausch von Emotes, Toggles, Sitzanimationen und der Todesanimation im Kampfsystem (Emote1 bis Emote8, ToggleDefault bis ToggleState7, LocSitting), ihre Beschriftung im Quick Menu und die vier vom Spiel verwendeten Animator-Layer."
 tags: [avatars, animator, emotes, layers]
 source: "ABI_RC.Core.Util.AnimatorManager.AvatarAnimatorManager (Assembly-CSharp.dll)"
-sourceHash: "70408c688bcd"
+sourceHash: "b9ef3ab8401c"
 ---
 
-Für Emotes, Toggles, Sitzanimationen und die Todesanimation sucht das Spiel im `AnimatorOverrideController` des Avatars nach fest benannten Override-Slots. Auch vier Animator-Layer spricht das Spiel über feste Namen an. Während eines Legacy-Emotes setzt es die Gewichtung von `LeftHand` und `RightHand` auf `0`, damit die Handanimationen die Emote-Animation nicht überlagern.
+Emotes, die acht Toggle-Zustände, Sitzanimationen und die Todesanimation im Kampfsystem funktionieren über den Austausch von Clips im Controller unter Animation Overrides der Komponente [CVR Avatar](/cck/components/cvr-avatar). Das Spiel identifiziert jeden Slot anhand eines Clipnamens im Controller, der dem Override Controller zugrunde liegt. Der Slot funktioniert daher nur, wenn dieser Basis-Controller einen Clip mit genau diesem Namen enthält. Der Standard-Controller `AvatarAnimator` des CCK enthält alle erforderlichen Clips.
 
-## Emote-Slots [#emote-slots]
+## Einrichtung des Controllers durch das Spiel
 
-| Slotname | Name des Standardclips | Verwendung |
-|-----------|-------------------|------|
-| `Emote1` | `Wave` | Standard-Emote 1 |
-| `Emote2` | `Bow` | Standard-Emote 2 |
-| `Emote3` | `Die` | Standard-Emote 3. Der Slot wird vorübergehend auch für die Todesanimation verwendet (siehe unten). |
-| `Emote4` | `Backflip` | Standard-Emote 4 |
-| `Emote5` | `Point` | Standard-Emote 5 |
-| `Emote6` | `Sad` | Standard-Emote 6 |
-| `Emote7` | `Salute` | Standard-Emote 7 |
-| `Emote8` | `Dance` | Standard-Emote 8 |
+Beim Laden des Avatars weist das Spiel dem `Animator` am Wurzelobjekt den Controller aus Animation Overrides der Komponente CVR Avatar zu. Für unbelegte Slots setzt das Spiel den eigenen gleichnamigen Clip ein, sofern ein solcher vorhanden ist. Besitzt der Avatar keinen Override Controller und ist im `Animator` ein gewöhnlicher Animator Controller hinterlegt, ersetzt das Spiel diesen durch den Standard-Controller für Avatare. Die eigenen Layer gehen dabei verloren.
 
-Die Namen aus den ersten beiden Spalten stehen in zwei Arrays. In `AvatarAnimatorManager.DefaultEmoteSlotNames` sind die Slotnamen hinterlegt, nach denen der `AnimatorOverrideController` sucht. `AvatarAnimatorManager.DefaultEmoteNames` enthält die Namen der zugehörigen Standardclips.
+Unabhängig von den gespeicherten Einstellungen setzt das Spiel auch einige Optionen des `Animator` am Wurzelobjekt:
 
-Bei der Einrichtung des Avatars liest `FindLegacyEmotesAndToggles()` die Einträge in `_originalOverrides` und trägt für jeden überschriebenen Slot den Namen des eingesetzten Clips in `_legacyOverrideEmoteNames` ein. Da das Menü diese Liste über `AvatarAnimatorManager.GetLegacyEmoteNames()` abruft, erscheint dort der Name des Clips als Name des Emotes.
+| Option | Wert |
+|--------|-------|
+| Apply Root Motion | Aus. Root Motion in Animationsclips bewegt den Spieler daher nie. |
+| Update Mode | Normal (das CCK verweigert den Build bei jedem anderen Modus) |
+| Keep Animator State On Disable | An. Zustände und Parameter bleiben beim Ausblenden des Avatars erhalten. |
+| Culling Mode | Always Animate, sowohl am lokalen Avatar als auch an den Kopien auf anderen Clients |
 
-## Toggle-Slots [#toggle-slots]
+Animationen können das Wurzelobjekt selbst (das GameObject mit CVR Avatar und dem `Animator`) weder verschieben noch drehen. Auf dem lokalen Client speichert das Spiel die lokale Position und Rotation des Wurzelobjekts vor der Auswertung des `Animator` und stellt beide unmittelbar danach wieder her. Dies gilt auch bei vom Spiel erzwungenen Aktualisierungen des `Animator`. Auf anderen Clients wird das Wurzelobjekt des Avatars in jedem Frame auf die Position und Rotation des Spielers zurückgesetzt. Ein Clip, der Position oder Rotation des Wurzelobjekts animiert, hat daher keine sichtbare Wirkung. Stattdessen lässt sich ein untergeordnetes Objekt wie das Skelett animieren. Die Skalierung des Wurzelobjekts wird nicht zurückgesetzt, sodass ältere Skalierungsanimationen weiterhin erkannt werden (siehe [Skalierung und Culling](/avatars/scaling-and-culling#legacy-scaling-animations)). Vor 2026.6.0 setzte das Spiel das Wurzelobjekt nicht zurück.
 
-| Slotname | Index in der Liste der Toggles |
-|-----------|----------------------|
-| `ToggleDefault` | `0` (Default) |
-| `ToggleState1` | `1` |
-| `ToggleState2` | `2` |
-| `ToggleState3` | `3` |
-| `ToggleState4` | `4` |
-| `ToggleState5` | `5` |
-| `ToggleState6` | `6` |
-| `ToggleState7` | `7` |
+## Emote-Slots
 
-Das Menü bezieht auch die Namen der Toggles aus den eingesetzten Clips (`AvatarAnimatorManager.GetLegacyToggleNames()`). Standardmäßig lauten die Beschriftungen `Default, State 1..State 7`. Welcher Slot aktiv ist, bestimmt der ganzzahlige Animator-Parameter `Toggle` (siehe [Animator-Parameter](/avatars/animator-parameters/)).
+| Slot | Standardclip |
+|------|--------------|
+| `Emote1` | `Wave` |
+| `Emote2` | `Bow` |
+| `Emote3` | `Die`, auch für die Todesanimation im Kampfsystem verwendet (siehe unten) |
+| `Emote4` | `Backflip` |
+| `Emote5` | `Point` |
+| `Emote6` | `Sad` |
+| `Emote7` | `Salute` |
+| `Emote8` | `Dance` |
 
-## Besondere Slots [#special-slots]
+Auf der Seite für Avatar-Aktionen im Quick Menu enthält die Kategorie Emotes acht Schaltflächen. Jede Schaltfläche zeigt den Namen des eingesetzten Clips an. Bei einem unbelegten Slot erscheint der entsprechende Standardname aus der Tabelle. Der Clipname bestimmt damit die für Spieler sichtbare Beschriftung. Entspricht der Name einem der Standardnamen, behält die Schaltfläche das Symbol dieses Emotes. Bei anderen Namen erscheint das Symbol für benutzerdefinierte Emotes. Beim Betätigen einer Schaltfläche wird der Kernparameter `Emote` für 0,1 s auf die Slotnummer gesetzt. Der Controller muss bei diesem Wert einen Übergang ausführen (siehe [Animator-Parameter](/avatars/animator-parameters/)). Bewegt sich der Spieler während eines Emotes, wird `CancelEmote` gesetzt. Der Standard-Controller beendet darüber das Emote. Im Desktop-Modus lassen sich dieselben acht Emotes über die Zifferntasten 1 bis 8 abspielen.
 
-### `LocSitting` [#locsitting]
+## Toggle-Slots
 
-Wenn ein Sitz eine eigene Sitzanimation über `overrideAnimation` vorgibt, nutzt `CVRSeat` diesen Slot. Wechselt der Sitz eines Spielers, übernimmt `PlayerBase.SetSeat` die Animation wie folgt.
+| Slot | Standardbeschriftung | Wert von `Toggle` |
+|------|---------------------|----------------|
+| `ToggleDefault` | Default | `0` |
+| `ToggleState1` | State 1 | `1` |
+| `ToggleState2` | State 2 | `2` |
+| `ToggleState3` | State 3 | `3` |
+| `ToggleState4` | State 4 | `4` |
+| `ToggleState5` | State 5 | `5` |
+| `ToggleState6` | State 6 | `6` |
+| `ToggleState7` | State 7 | `7` |
 
-```csharp
-if (overrideAnimation != null)
-    AnimatorManager.SetOverrideAnimation("LocSitting", overrideAnimation);
-else
-    AnimatorManager.RestoreOverrideAnimation("LocSitting");
-```
+Dieselbe Seite im Quick Menu enthält die Kategorie Toggles mit acht Schaltflächen. Bei Slots mit Clip-Override entspricht die Beschriftung dem eingesetzten Clipnamen, bei den übrigen dem Standardnamen. Eine Schaltfläche setzt den Kernparameter `Toggle` auf den zugehörigen Wert, der über die Bewegungsdaten an andere Spieler übertragen wird. Toggle-Zustände sind von den Advanced Avatar Settings unabhängig und beanspruchen keinen Teil ihres Synchronisierungsbudgets. Im Desktop-Modus lassen sich mit Strg und einer Zifferntaste von 1 bis 8 die Toggle-Zustände `0` bis `7` auswählen.
 
-Das geschieht auf allen Clients, sodass auch andere Spieler die Sitzanimation sehen. Empfangende Clients ermitteln den Sitz anhand des Sitz-Flags und des Bewegungsbezugsobjekts, an dem der Spieler hängt. Wird der Avatar geladen oder gewechselt, während der Spieler sitzen bleibt, setzt das Spiel den Clip erneut ein. Vor 2026.4.0 erhielt nur die lokale Kopie des Avatars die Animation des Sitzes.
+## Sitzanimationen: `LocSitting`
 
-Im Standard-Controller gibt es keinen gleichnamigen Standardclip, da der Slot ausschließlich als Ziel für ein Clip-Override dient.
+Wenn die Aktion Sit At Position eines [CVR Interactable](/cck/components/cvr-interactable) in einer Welt oder an einem Prop eine Overwrite Sit Animation vorgibt, setzt das Spiel diesen Clip in den Slot `LocSitting` des Avatars ein, solange der Spieler dort sitzt. Beim Aufstehen wird der eigene Clip für `LocSitting` wiederhergestellt. Dies geschieht bei allen Kopien des Avatars, da andere Clients den Sitz anhand des Sitzzustands und des Sitzes ermitteln, an dem der Spieler befestigt ist. Wird der Avatar geladen oder gewechselt, während der Spieler sitzen bleibt, setzt das Spiel den Clip erneut ein. Vor 2026.4.0 erhielt nur die lokale Kopie des Avatars die Sitzanimation.
 
-### `Emote3` (Todesanimation) [#emote3-death-animation]
+## Todesanimation im Kampfsystem: `Emote3`
 
-`PuppetMaster.PlayDeathAnimation(AnimationClip deathAnimation, float time)` ersetzt vorübergehend das Clip-Override für `Emote3`, spielt die Todesanimation ab und stellt anschließend das ursprüngliche Clip-Override wieder her.
+In einer Welt mit einem [Combat System](/cck/components/combat-system) sehen andere Spieler eine Todesanimation am Avatar, wenn der Spieler kampfunfähig wird. Ihre Clients setzen den spieleigenen Todesanimationsclip in den Slot `Emote3` des Avatars ein, spielen Slot 3 ab und stellen nach Ablauf der im Combat System festgelegten Respawn Time den eigenen Clip für `Emote3` wieder her. Weder die Welt noch der Avatar bestimmen diesen Clip. Die lokale Kopie des Avatars spielt ihn nicht ab. Während der Animation ignorieren die Kopien auf anderen Clients die Werte von `Grounded` und `Emote` in den Bewegungsdaten.
 
-```csharp
-PlayDeathAnimation(deathAnimation, time):
-    _deathAnimationRunning = true;
-    AnimatorManager.CancelEmote = true;
-    AnimatorManager.Grounded = true;
-    StartCoroutine(ProcessDeathAnimation(deathAnimation, time));
+## Vom Spiel verwendete Layer
 
-ProcessDeathAnimation:
-    yield return new WaitForSeconds(0.05);
-    AnimatorManager.SetOverrideAnimation("Emote3", deathAnimation);
-    yield return new WaitForSeconds(0.05);
-    AnimatorManager.Emote = 3;                  // play the slot
-    StartCoroutine(ResetDeathAnimation(time));
+| Layername | Verwendung im Spiel |
+|------------|----------------------------|
+| `Locomotion/Emotes` | Das Spiel ermittelt anhand des abgespielten Clips, ob ein Emote läuft. |
+| `LeftHand` | Die Gewichtung wird während eines Emotes auf `0` und bei dessen Ende auf `1` gesetzt. |
+| `RightHand` | Wie `LeftHand` |
+| `Toggles` | Keine besondere Funktion. Der Name ist lediglich Bestandteil des Standard-Controllers. |
 
-ResetDeathAnimation:
-    yield return new WaitForSeconds(time);
-    AnimatorManager.CancelEmote = true;
-    yield return new WaitForSeconds(0.05);
-    AnimatorManager.RestoreOverrideAnimation("Emote3");
-    _deathAnimationRunning = false;
-    yield return new WaitForSeconds(0.05);
-    AnimatorManager.CancelEmote = true;         // belt-and-braces
-```
+Ein Clip auf `Locomotion/Emotes` gilt als Emote, wenn sein Name `Emote` enthält oder einem der acht Emote-Namen entspricht. Dazu zählen die eigenen Clipnamen der Overrides und die Standardnamen (`Wave`, `Bow` und weitere) der unbelegten Slots. Solange ein solcher Clip läuft, deaktiviert das Spiel beide Hand-Layer auch bei eigenen Emotes, damit Handgesten die Emote-Animation nicht überlagern. Nach dem ersten Emote belässt das Spiel beide Hand-Layer bei einer Gewichtung von `1`, selbst wenn der Controller ursprünglich eine andere Gewichtung vorsah.
 
-Ist für `Emote3` („Die“) ein eigenes Clip-Override hinterlegt, wird es nach der Todesanimation wiederhergestellt. Den Clip für die Todesanimation liefert ausschließlich das Kampfsystem der Welt.
+Die Kopien des Avatars auf anderen Clients prüfen den Clipnamen nicht. Der lokale Client übermittelt in den Bewegungsdaten, dass ein Emote abgespielt wird. Auf den anderen Clients werden die Hand-Layer daraufhin auf dieselbe Weise umgeschaltet. Die Kopien folgen während des Emotes nicht mehr der erfassten Tracking-Pose des Spielers und spielen das Emote bis zu seinem Ende über den eigenen `Animator` ab.
 
-## Namenskonstanten für Animator-Layer [#animator-layer-name-constants]
-
-Die vier festen Namen, über die das Spiel Animator-Layer anspricht, sind in `AvatarDefinitions` deklariert.
-
-```csharp
-public const string LOCOMOTION_EMOTES_LAYER_NAME = "Locomotion/Emotes";
-public const string HAND_LEFT_LAYER_NAME         = "LeftHand";
-public const string HAND_RIGHT_LAYER_NAME        = "RightHand";
-public const string TOGGLES_LAYER_NAME           = "Toggles";
-```
-
-Die Gewichtung des Layers `Toggles` bleibt im Spiel unverändert. Die Konstante dient dem Standard-Controller für Avatare und der Arbeit mit Clip-Overrides.
-
-## Einrichtung des Controllers [#controller-setup]
-
-Beim Laden des Avatars prüft `AvatarAnimatorManager.SetupManager` den Typ des Animator Controllers. Ist ein `AnimatorOverrideController` zugewiesen, füllt das Spiel die Slots ohne Clip-Override mit seinen Standardanimationen (`CVRAnimatorManager.ReplaceDefaultAnimations`). Bei jedem anderen Typ setzt das Spiel seinen Standard-Controller für Avatare ein.
-
-## Gewichtung der Hand-Layer bei Legacy-Emotes [#legacy-emote-layer-weight-gating]
-
-Für den lokalen Avatar wird `PlayerBase.LegacyEmoteCheck()` bei jedem Late Update aufgerufen. Die Methode übergibt das Ergebnis von `AnimatorManager.IsLegacyEmotePlaying()` an `ApplyEmoteState`, das die Gewichtung der Hand-Layer anpasst.
-
-```csharp
-public void ApplyEmoteState(bool isEmotePlaying)
-{
-    if (isEmotePlaying && !IsEmotePlaying)
-    {
-        AnimatorManager.SetLayerWeight("LeftHand", 0f);
-        AnimatorManager.SetLayerWeight("RightHand", 0f);
-        IsEmotePlaying = true;
-    }
-    else if (!isEmotePlaying && IsEmotePlaying)
-    {
-        AnimatorManager.SetLayerWeight("LeftHand", 1f);
-        AnimatorManager.SetLayerWeight("RightHand", 1f);
-        IsEmotePlaying = false;
-    }
-}
-```
-
-`IsLegacyEmotePlaying()` prüft den Namen des Clips, der gerade auf dem Layer `Locomotion/Emotes` abgespielt wird. Die Methode gibt `true` zurück, wenn der Clipname `Emote` enthält oder dem Namen eines Clips in der Override-Liste entspricht. Damit werden die Hand-Layer für die Dauer jedes Emotes aus dieser Liste deaktiviert, auch bei eigenen Emotes.
-
-Die Prüfung läuft nur auf dem Client des Avatarträgers. Dieser überträgt im Bewegungspaket einen IK-Zustand, der angibt, ob gerade ein Emote läuft. Mit diesem Zustand ruft jeder empfangende Client `ApplyEmoteState` auf, sodass für seine Kopie des Avatars dieselbe Hand-Layer-Gewichtung gilt.
-
-Soll ein Clip außerhalb der Emotes auf dem Layer `Locomotion/Emotes` abgespielt werden, ohne die Gewichtung der Hand-Layer auf null zu setzen, darf sein Name weder `Emote` enthalten noch mit einem Clipnamen aus der Override-Liste übereinstimmen. Da diese Bedingung beim Umbenennen leicht verletzt wird, empfiehlt sich für solche Clips ein separater Layer.
+Damit ein Clip auf `Locomotion/Emotes` abgespielt werden kann, ohne die Hand-Layer zu deaktivieren, darf sein Name weder `Emote` enthalten noch einem Emote-Namen entsprechen. Da diese Bedingung beim Umbenennen eines Clips leicht verletzt werden kann, ist ein separater Layer für den Clip die sicherere Wahl.

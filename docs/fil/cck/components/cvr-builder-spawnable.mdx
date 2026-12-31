@@ -1,36 +1,18 @@
 ---
 title: "CVR Builder Spawnable"
-description: "Lumang spawnable para sa builder mode na kinukulayan lamang ang mga renderer nito. Hindi ito naipatupad sa client at wala ito sa allowlist."
+description: "Lumang component mula sa builder mode na hindi nailabas at hindi na inirerekomendang gamitin. Inaalis ito ng laro sa lahat ng content."
 source: "ABI.CCK.Components.CVRBuilderSpawnable (Assembly-CSharp.dll)"
-sourceHash: "fe7b888283e4"
+sourceHash: "bd9ad4016249"
 ---
 
-Hindi na inirerekomendang gamitin ang CVR Builder Spawnable, isang component mula sa builder mode na hindi kailanman nailabas. Para sa mga prop, gamitin ang [CVR Spawnable](cvr-spawnable).
+Ang CVR Builder Spawnable ay natitirang component mula sa builder mode na hindi kailanman nailabas, at hindi na ito inirerekomendang gamitin. Para sa mga prop, gamitin ang [CVR Spawnable](cvr-spawnable).
 
 <Badge text="Hindi pinapayagan" variant="caution" /> <Badge text="Hindi na inirerekomendang gamitin" variant="caution" />
 
-## Katayuan [#status]
+## Katayuan
 
-Minamarkahan ng CCK ang class bilang `[CVRComponent(ComponentStatus.Deprecated)]` at itinatago ito sa menu na Add Component, na may komentong "Not implemented". Walang sine-serialize na field ang component at sa `Reset()` lamang ito may ginagawa. Inaalis nito ang sarili kapag may `CVRSpawnable` na sa GameObject. Wala ang component sa allowlist ng content filter ng laro.
+Minamarkahan ng CCK ang component bilang deprecated at itinatago ito sa menu na Add Component dahil hindi ito naipatupad. Wala itong mga setting at kusa itong naaalis kapag idinagdag sa GameObject na mayroon nang [CVR Spawnable](cvr-spawnable). Inaalis ito ng laro sa mga avatar, prop at world kapag nag-load ang mga ito, kaya wala itong epekto sa laro.
 
-## Mga field sa laro [#game-side-fields]
+## Mga kaugnay na pahina
 
-Nakadeklara pa rin sa class ng laro ang mga field sa ibaba, ngunit hindi sine-serialize ang mga ito sa bersiyon ng CCK kaya hindi rin doon maitatakda ang mga value.
-
-| Field                  | Uri      | Default    | Paglalarawan |
-|------------------------|----------|------------|-------------|
-| `allowGenerateTrigger` | `bool`   | `true`     | Flag ng builder na hindi binabasa ng ibang bahagi ng class. |
-| `PrimaryColour`        | `string` | `#E100FF`  | Kulay sa format na HTML na isinusulat sa `_PrimaryColor` at `_Color`. |
-| `SecondaryColour`      | `string` | `#E100FF`  | Kulay sa format na HTML na isinusulat sa `_SecondaryColor` at `_EmissionColor`. |
-| `guid`                 | `string` | `""`       | ID ng asset na hindi binabasa ng ibang bahagi ng class. |
-| `instanceId`           | `string` | `""`       | ID ng instance na hindi binabasa ng ibang bahagi ng class. |
-
-Pina-parse ng `SetColours(string primary, string secondary)` ang dalawang string gamit ang `ColorUtility.TryParseHtmlString` at naglalabas ng exception kung may hindi valid sa dalawa. Kung parehong valid ang mga string, naglalapat ito ng `MaterialPropertyBlock` sa bawat renderer na child. Tinatawag ng `Start()` ang method gamit ang mga naka-save na kulay. Wala nang code para sa networking o pag-sync sa class ng laro.
-
-## Kaugnay na pahina [#related]
-
-Tingnan din ang [CVR Spawnable](cvr-spawnable).
-
-## Pinagmulan [#source]
-
-`ABI.CCK.Components.CVRBuilderSpawnable` sa `Assembly-CSharp.dll`.
+Tingnan ang [CVR Spawnable](cvr-spawnable).

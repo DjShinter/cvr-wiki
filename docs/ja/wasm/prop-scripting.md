@@ -1,50 +1,86 @@
 ---
-title: "プロップスクリプトの実装ガイド"
-description: "CVR の WASM プロップスクリプトで使える API とその制約を示し、視点に合わせた照準、クリックの検出、レイキャスト、オーナー専用の処理、状態の同期の実装例を紹介します。"
+title: "プロップのスクリプティングガイド"
+description: "CVR の WASM プロップスクリプトで使える機能と制限、プロップのオーナーとほかのクライアント上の複製の動作、スポーンしたプレイヤーが退出した場合の挙動、照準、クリック入力、レイキャスト、同期の実装方法。"
 tags: [wasm, prop, guide, physics, input, camera]
 source: "WasmScripting.BindingManager (Assembly-CSharp.dll)"
-sourceHash: "ed310eb22145"
+sourceHash: "d621a0ccf0ca"
 ---
 
-プロップスクリプトでは、プロップ用リンカーを通じて物理クエリ、`Camera.main`、`Player.GetViewPoint()`、`CVR.CVRInput`、`Networking` を使えます。入力を扱う際は、`UnityEngine.Input` で読み取ってもエラーが出ずに `0` や `false` が返り、ゲームから `OnMouse*` イベントも配信されない点に注意が必要です。狙う方向は `Camera.main` から求め、カメラが取得できなければ `GetViewPoint()` で補います。クリックは `CVRInput.InteractRight`（デスクトップではマウスの左ボタン）と `CVRInput.GripRight`（同じく右ボタン）で検出し、`WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self` を満たす場合に限って処理します。
+プロップスクリプトは、スポーンしたプレイヤーに限らず、プロップを読み込んでスクリプトの実行を許可したすべてのクライアント（既定ではスポーンしたプレイヤーとそのフレンド）で動作します。物理クエリ、`Camera.main`、プレイヤーの視点、`CVRInput`、`Networking` が使え、プロップ内のオブジェクトを変更できます。特に注意が必要なのは入力です。`UnityEngine.Input` で値を読み取ってもエラーは発生せず、`0` または `false` が返り、ゲームからスクリプトに `OnMouse*` イベントが配信されることもありません。照準には `Camera.main` を使い、取得できない場合は `GetViewPoint()` を使います。クリック入力は `CVRInput.InteractRight`（デスクトップではマウスの左ボタン）と `CVRInput.GripRight`（右ボタン）から読み取り、スポーンしたプレイヤーのクライアント上の複製でのみ処理します。
 
-このページの内容はすべて、現行のゲームビルド（public-scripting 2026-12-08、ビルド 27217775、スクリプティング対応の安定版 2026.4.0）と CCK 4.0.3-Preview.2-WASM（WASM モジュール 0.0.86）で確認済みです。アバタースクリプトも同じプロップ用リンカーを使うので、表の「ワールド専用」列はアバターにも当てはまります。一方、現行ビルドではアバタースクリプトにオーナーコンテキストが割り当てられず、アクセスチェックを伴うメンバーはすべて例外をスローするため、「プロップで使える機能」列のほとんどはアバターでは動作しません。Unity のメンバーでアクセスチェックを伴わないのは `Debug.Log*`、`Object.ToString`、`Object.GetHashCode` だけです。CVR 側でアバタースクリプトから使えるのは、アクセスチェックのない CVR のゲッターと `Networking`、`WasmUtils.GetOwnerContext` に限られます（[権限](/wasm/permissions/)のアバターのオーナーに関する注意事項を参照）。
+このページの内容はすべて、現行のゲームビルド（public-scripting 2026-12-31、ビルド 27800895）と CCK 4.0.3-Preview.2-WASM（WASM モジュール 0.0.86）で確認済みです。アバタースクリプトからもプロップと同じ機能を呼び出せますが、現行のゲームビルドではアバタースクリプトにオーナーが割り当てられないため、Unity のほぼすべての呼び出しで例外が発生します。動作するのは `Debug.Log*`、`Object.ToString`、`Object.GetHashCode` のほか、CVR のゲッター、`Networking`、`WasmUtils.GetOwnerContext` のみです（[権限](/wasm/permissions/)を参照）。
 
-## スタブの戻り値とアクセス拒否時の例外 [#what-does-nothing-means]
+## プロップのオーナー
 
-`WasmScripting.BindingManager.BindProp` がプロップ用の公開 API を登録し、モジュールの起動前に `WasmScripting.WasmVM` がプロップ用リンカーに定義のないインポートを空のスタブで補います。スタブの戻り値はゼロで初期化されるため、型に応じて `0`、`false`、ゼロベクトル、空文字列が返り、オブジェクトを返す呼び出しでは生のハンドル値 `0` が返ります。ゲストが `null` と見なすのはハンドル `-1` だけなので、スタブから受け取ったオブジェクトは `null` と判定されず、そのオブジェクトを初めて使う呼び出しでエラーになります。スタブを呼び出した時点では例外もログも出ないため、プロップからワールド専用の機能を呼ぶと、何も起きないように見えます。
+`WasmUtils.GetOwnerContext()` で、各複製がどの立場のクライアントで動作しているかを判定できます。
 
-バインド済みのメンバーの呼び出しがアクセスチェックで拒否された場合は、スクリプト内で `WasmAccessDeniedException` が発生し、ホストが `Player.log` にエラーを記録します（[コンパイルエラーとデバッグ](/wasm/errors-and-debugging/)を参照）。
+| 複製 | `GetOwnerContext()` | できること |
+| --- | --- | --- |
+| スポーンしたプレイヤーのクライアント | `CVRScriptOwnerContext.Self` | 以下で説明するすべての機能に加え、`Prop.Destroy()` などのオーナー限定の呼び出し。 |
+| ほかのすべてのクライアント | `CVRScriptOwnerContext.Other` | 各クライアント上のプロップの複製に対する読み取りと書き込みは同様に可能。オーナー限定の呼び出しでは `requires Self owner context, this script runs as Other` という例外が発生します。 |
 
-## プロップで使える API の一覧 [#capability-matrix-for-props]
+すべての複製で `Start` や `Update` などが実行され、それぞれのプロップ内のオブジェクトを移動したり、アクティブ状態を切り替えたりできます。ゲーム標準のプロップ同期や `Networking` で送信しない限り、その変更は実行したクライアントにとどまります。そのため、入力の読み取り、共有状態の変更、更新権限を持つクライアントからのメッセージ送信は、スポーンしたプレイヤーの複製でのみ行い、ほかの複製は受信した内容に従って処理します。`Prop.GetCurrentProp().GetSpawner()` はスポーンしたプレイヤーを `Player` として返すため、ほかの複製ではこの値をメッセージの送信者と比較します。
 
-表で「読み取り」と呼ぶゲッターや読み取り専用メソッドは、プレハブアセットを除くシーン内のどのオブジェクトにも使えます（スコープは `Self` または `ExternalContent`）。「書き込み」に当たるセッターや状態を変更するメソッドは、スクリプトが属するプロップ内のオブジェクトに限って使えます（スコープは `Self`）。個々のメンバーに付くバッジは、[型リファレンス](/wasm/api/types/)の各型のページで確認できます。
+オーナーは複製の読み込み時に決まり、実行中に変わることはありません。スポーンしたプレイヤーが退出した場合は、この点に注意が必要です。
 
-| 型 | プロップで使える機能 | ワールド専用（プロップではスタブ） | どこにもバインドされていない機能 |
+## スポーンしたプレイヤーが退出した場合
+
+サーバーから指示を受けると、ゲームはプレイヤーのプロップを削除します。スポーンしたプレイヤーの退出後もプロップが残っている場合、残りの複製は `Other` のまま動作を続けます。オーナーになる複製はなく、オーナーの判定を条件とした処理はすべてのクライアントで止まり、`GetSpawner()` は `null` と等しいと判定されるプレイヤーを返します。残りの複製でも、スポーンしたプレイヤーを引数とする `OnPlayerLeft` が配信されるので、このイベントでプロップの動きを止めたり、機能しなくなった操作部を非表示にしたりできます。
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class SpawnerLeft : WasmBehaviour
+{
+    Player spawner;
+
+    void Start()
+    {
+        spawner = Prop.GetCurrentProp().GetSpawner();
+    }
+
+    public void OnPlayerLeft(Player player)
+    {
+        if (spawner != null && player == spawner)
+            Debug.Log("[MyProp] the spawner left, so no copy can change this prop any more");
+    }
+}
+```
+
+## プロップで使える機能
+
+読み取りとは、ゲッターや読み取り専用のメソッドを使うことです。プレハブアセットを除き、シーン内のどのオブジェクトにも使えます。書き込みに当たるセッターや状態を変更するメソッドは、スクリプトが属するプロップ内のオブジェクトにのみ使え、それ以外のものでは例外が発生します。ワールド専用と記載された呼び出しは、プロップでもコンパイルと読み込みができますが、処理は行われません。例外もログも発生せず、`0`、`false`、空の値、または `null` ではないものの最初の使用時に失敗するオブジェクトが返ります。個々のメンバーのバッジは[型リファレンス](/wasm/api/types/)の各型のページで確認できます。
+
+| 型 | プロップで使える機能 | ワールド専用（プロップでは何も処理されない） | 利用不可 |
 | --- | --- | --- | --- |
-| `UnityEngine.Physics` | すべての物理クエリ（`Raycast`、`RaycastAll`、`RaycastNonAlloc`、`SphereCast*`、`BoxCast*`、`CapsuleCast*`、`Linecast`、`CheckSphere`、`CheckBox`、`CheckCapsule`、`OverlapSphere`、`OverlapBox`、`OverlapCapsule`、`ClosestPoint`、`ComputePenetration`、`GetIgnoreCollision`、`GetIgnoreLayerCollision`、`BakeMesh`）。`IgnoreCollision` は両方のコライダーが自分のプロップ内にある場合に使えます。`gravity` などの設定も読み取れます。 | `Physics.gravity` の設定 | `OverlapSphereNonAlloc`、`OverlapBoxNonAlloc`、`OverlapCapsuleNonAlloc`、`IgnoreLayerCollision`、`Simulate`、`SyncTransforms`（CCK モジュールに含まれていないため、使うとコンパイルに失敗します） |
-| `UnityEngine.RaycastHit` | `point`、`normal`、`distance`、`collider`、`transform`、`rigidbody`、`articulationBody`、`triangleIndex`、`barycentricCoordinate`、`textureCoord`、`textureCoord2`、`lightmapCoord`。それぞれホスト呼び出しが発生します。 | | |
-| `UnityEngine.Camera` | `Camera.main`、`Camera.current`、`Camera.allCameras`、すべてのゲッター、`ScreenPointToRay`、`ViewportPointToRay`、`WorldToScreenPoint` などの変換メソッド。セッターは自分のプロップ内のカメラにだけ使えます。 | `Render`、`RenderWithShader`、`RenderToCubemap`、`CopyFrom`、コマンドバッファー | `CVR.CVRCamera`（[CVR のカメラ](/wasm/api/cvr-camera/)を参照） |
-| `UnityEngine.Transform`、`GameObject` | シーン内の任意のオブジェクトの読み取り（`position`、`rotation`、`forward`、`parent`、`Find`、`activeSelf`、`GetComponent`）。自分のプロップ内のオブジェクトへの書き込み（`position`、`SetActive`、`SetParent`）。 | `Object.Instantiate`、`GameObject.AddComponent`、`new GameObject()` | |
-| コンストラクター | 値や補助オブジェクトの作成（`new MaterialPropertyBlock()`、`new Keyframe(...)`、`new AnimationCurve(...)`、`new Gradient()`、`new NavMeshPath()`）。ゲーム側の Unity 2022 の互換インポートにより、`new PhysicMaterial(...)` と引数が 8 個の `new Texture2D(...)` オーバーロードも使えます。 | `new Material(...)`、`new Mesh()`、それ以外のすべての `new Texture2D(...)`、`new RenderTexture(...)`、`new Texture3D(...)`、`new Cubemap(...)`、`new AnimationClip()`、`new GameObject()`。スタブに置き換えられたコンストラクターはハンドル `0` を持つオブジェクトを返します。null ではありませんが、実際のオブジェクトは参照していません。 | |
-| `UnityEngine.Rigidbody` | シーン内の任意の剛体の読み取り。`velocity`、`drag`、`angularDrag` の呼び出しは、ゲーム側で Unity 6 の `linearVelocity`、`linearDamping`、`angularDamping` にそれぞれ渡されます。書き込みと `AddForce` は、スクリプトが属するプロップ内の剛体に使えます。 | | `linearVelocity`、`linearDamping` などの Unity 6 の名前（CCK モジュールに含まれていないため、使うとコンパイルに失敗します） |
-| `UnityEngine.Animator` | シーン内の任意の Animator に対する `GetFloat`、`GetBool`、`GetInteger`。プロップ内の Animator に対する `SetFloat`、`SetBool`、`SetTrigger`。 | | |
+| `UnityEngine.Physics` | すべての物理クエリ。`Raycast`、`RaycastAll`、`RaycastNonAlloc`、`SphereCast*`、`BoxCast*`、`CapsuleCast*`、`Linecast`、`CheckSphere`、`CheckBox`、`CheckCapsule`、`OverlapSphere`、`OverlapBox`、`OverlapCapsule`、`ClosestPoint`、`ComputePenetration`、`GetIgnoreCollision`、`GetIgnoreLayerCollision`、`BakeMesh`。`IgnoreCollision` は両方のコライダーがそのプロップ内にある場合に使えます。`gravity` などの設定も読み取れます。 | `Physics.gravity` の設定 | `OverlapSphereNonAlloc`、`OverlapBoxNonAlloc`、`OverlapCapsuleNonAlloc`、`IgnoreLayerCollision`、`Simulate`、`SyncTransforms`（CCK モジュールに含まれていないためコンパイルに失敗します） |
+| `UnityEngine.RaycastHit` | `point`、`normal`、`distance`、`collider`、`transform`、`rigidbody`、`articulationBody`、`triangleIndex`、`barycentricCoordinate`、`textureCoord`、`textureCoord2`、`lightmapCoord`。それぞれゲームへの呼び出しが発生します。 | | |
+| `UnityEngine.Camera` | `Camera.main`、`Camera.current`、`Camera.allCameras`、すべてのゲッター、`ScreenPointToRay`、`ViewportPointToRay`、`WorldToScreenPoint` などの変換メソッド。セッターはそのプロップ内の Camera にのみ使えます。 | `Render`、`RenderWithShader`、`RenderToCubemap`、`CopyFrom`、コマンドバッファー | `CVR.CVRCamera`（[CVR のカメラ](/wasm/api/cvr-camera/)を参照） |
+| `UnityEngine.Transform`、`GameObject` | シーン内の任意のオブジェクトの読み取り（`position`、`rotation`、`forward`、`parent`、`Find`、`activeSelf`、`GetComponent`）。そのプロップ内のオブジェクトへの書き込み（`position`、`SetActive`、`SetParent`）。 | `Object.Instantiate`、`GameObject.AddComponent`、`new GameObject()` | |
+| コンストラクター | 値や補助オブジェクトの作成。`new MaterialPropertyBlock()`、`new Keyframe(...)`、`new AnimationCurve(...)`、`new Gradient()`、`new NavMeshPath()` に加え、`new PhysicMaterial(...)` とテクスチャのコンストラクターのうち `new Texture2D(int width, int height, TextureFormat textureFormat, int mipCount, bool linear, bool createUninitialized, bool ignoreMipmapLimit, string mipmapLimitGroupName)` が使えます（ゲームは未初期化のテクスチャを拒否するため、`false` を `createUninitialized` に渡します）。 | `new Material(...)`、`new Mesh()`、それ以外のすべての `new Texture2D(...)`、`new RenderTexture(...)`、`new Texture3D(...)`、`new Cubemap(...)`、`new AnimationClip()`、`new GameObject()`。`null` ではないオブジェクトが返りますが、実体はありません。 | |
+| `UnityEngine.Rigidbody` | シーン内の任意の Rigidbody の読み取り。`velocity`、`drag`、`angularDrag` はゲーム側で Unity 6 の `linearVelocity`、`linearDamping`、`angularDamping` にそれぞれ対応付けられます。そのプロップ内の Rigidbody への書き込みと `AddForce`。 | | `linearVelocity`、`linearDamping` などの Unity 6 の名前（CCK モジュールに含まれていないためコンパイルに失敗します） |
+| `UnityEngine.Animator` | シーン内の任意の Animator に対する `GetFloat`、`GetBool`、`GetInteger`。そのプロップ内の Animator に対する `SetFloat`、`SetBool`、`SetTrigger`。 | | |
+| `UnityEngine.AudioSource` | `Play`、`Stop`、`PlayOneShot`、`PlayClipAtPoint`、すべてのゲッター、そのプロップ内の Audio Source に対する `volume`、`pitch`、`spatialBlend`、`spread` などのセッター。 | `priority` と `spatialize` の設定。どちらも読み取りは可能です。 | `SetSpatializerFloat`（どのコンテンツでも `false` が返ります） |
 | `UnityEngine.Input` | | すべてのメンバー。`0`、`false`、空文字列のいずれかを返します。 | |
-| `CVR.CVRInput` | すべての読み取り（`InteractRight`、`GripRight`、`Movement`、`Look`、`GetButtonDown`、`WasButtonDown`）。注意事項は [CVR の入力](/wasm/api/cvr-input/)を参照してください。 | `Set*` メソッドが変更するのは自分のコピーだけです。 | |
-| `CVR.Player`、`CVR.LocalPlayer` | `LocalPlayer.PlayerObject`、`GetViewPoint`、`GetVoicePoint`、`GetNetworkId`、`GetUsername`、`GetCurrentHeight`、`GetSpawnedProps`、`LocalPlayer.Respawn`、`LocalPlayer.CharacterController` | | `SetOriginPosition` と `SetOriginRotation` はバインドされていますが、`NotImplementedException` をスローします。 |
-| `CVR.AvatarPoint` | 10 個のゲッターすべて（[CVR のホスト関数](/wasm/api/cvr-bindings/#avatarpoint)を参照） | | |
+| `CVR.CVRInput` | すべての読み取り。`InteractRight`、`GripRight`、`Movement`、`Look`、`GetButtonDown`、`WasButtonDown`。注意事項は [CVR の入力](/wasm/api/cvr-input/)を参照してください。 | `Set*` メソッドで変更されるのは実行したクライアント上の複製のみです。 | |
+| `CVR.Player`、`CVR.LocalPlayer` | `LocalPlayer.PlayerObject`、`GetViewPoint`、`GetVoicePoint`、`GetNetworkId`、`GetUsername`、`GetCurrentHeight`、`GetSpawnedProps`、`LocalPlayer.Respawn`、`LocalPlayer.CharacterController` | | `SetOriginPosition` と `SetOriginRotation` は `NotImplementedException` をスローします。 |
+| `CVR.AvatarPoint` | 10 個すべてのゲッター（[CVR API](/wasm/api/cvr-bindings/#avatarpoint)を参照） | | |
 | `CVR.Prop` | `GetCurrentProp`、`GetSpawner`、`GetRootTransform`、`SetCollisionExcludeLayers`。`Destroy` はスポーンしたプレイヤーのクライアントでのみ使えます。 | | |
-| `WasmScripting.Networking` | `SendMessage`、`OnReceiveMessage`、`WillMessageBeDropped`、`NetworkCloggedPercentage`、`Ping` | | |
-| Unity のイベント | `Start`、`Update`、`FixedUpdate`、トリガーイベント、衝突イベント、`OnInputReady`、プレイヤーとプロップのイベント | | `OnMouseDown`、`OnMouseUp`、`OnMouseEnter` などの `OnMouse*` イベントは配信されません（[イベント](/wasm/events/#mouse-events)を参照）。 |
-| `CVR.World`、`WorldSettings`、`WorldPermissions`、`FileStorage` | | すべてのメンバー | |
+| `CVR.Networking` | `SendMessage`、`OnReceiveMessage`、`WillMessageBeDropped`、`NetworkCloggedPercentage`、`Ping` | | |
+| Unity のイベント | `Start`、`Update`、`FixedUpdate`、トリガー、衝突、`OnInputReady`、プレイヤーやプロップのイベント | | `OnMouseDown`、`OnMouseUp`、`OnMouseEnter` などの `OnMouse*` イベントは配信されません（[イベント](/wasm/events/#mouse-events)を参照）。 |
+| `CVR.World`、`WorldSettings`、`WorldPermissions`、`FileStorage` | | すべてのメンバー（[ワールド権限](world-permissions.md#props-and-avatars)を参照） | |
 
-始点と方向を別々に渡す形式に加え、レイをまとめて渡す `Physics.Raycast(Ray, out RaycastHit, float, int, QueryTriggerInteraction)` オーバーロードも使えます。`Ray` と `RaycastHit` は通常の構造体で、値はリニアメモリを介してコピーされます。Unity で `QueryTriggerInteraction` を受け取るクエリはどれも WASM で同じ引数を受け取り、その値を変更せずに Unity 側へ渡します。
+レイを引数に取るオーバーロードも使えます。`Physics.Raycast(Ray, out RaycastHit, float, int, QueryTriggerInteraction)` と始点と方向を別々に渡す形式の両方があり、Unity で `QueryTriggerInteraction` を受け取るクエリは WASM でも同じ引数を受け取り、その値をそのまま渡します。
 
-## プレイヤーの視点に合わせた照準 [#aim-from-the-players-view]
+`Player.GetUserId()` の戻り値はワールドに応じて異なるため、表には含めていません。滞在中のワールドにユーザー ID へのアクセスが許可されている場合のみ実際のユーザー ID を返し、それ以外の場合はすべてゼロの ID を返します。
 
-プロップから `Camera.main` を参照すると、ローカルプレイヤーの視界を描画するゲームのメインカメラを取得できます。ゲームもデスクトップのポインターの向きを `Camera.main` で決めており（`ABI_RC.Core.InteractionSystem.ControllerRay`）、デスクトップではカメラの正面がクロスヘアを通る方向と一致します。このカメラはスクリプトが属するプロップの外にあるため、スコープは `ExternalContent` です。`transform.position` と `transform.forward` は読み取れますが、カメラに値を書き込むと例外が発生します。
+## プレイヤーの視点に合わせた照準
 
-メインカメラを取得できない場合は、`LocalPlayer.PlayerObject.GetViewPoint()` を使います。取得した Transform はアバターの視点の位置にあり、頭のボーンを親に持つため、正面の向きも頭のボーンの回転に追従します。頭のボーンの上下方向の傾きとデスクトップのカメラの傾きが完全に一致するかどうかは、アバターと IK によって変わり、確認できていません。ヒューマノイドアバターを使用していない場合は、プレイヤーのルートの 1.6 m 上が視点となり、上下には傾かず、ルートと同じ前方を向きます。クロスヘアに狙いを合わせる必要がある場合は、`Camera.main` を使います。
+プロップの `Camera.main` からは、ローカルプレイヤーの視界を描画するゲームのメインカメラを取得できます。ゲームもデスクトップでのポインターの向きをこのカメラで決めており、デスクトップではカメラの前方ベクトルがクロスヘアを通ります。カメラはそのプロップの外にあるため、`transform.position` と `transform.forward` は読み取れますが、カメラに何らかの値を設定すると例外が発生します。
+
+メインカメラを取得できない場合は、`LocalPlayer.PlayerObject.GetViewPoint()` を使います。これはアバターの視点の位置にある頭のボーン上のポイントで、前方ベクトルは頭のボーンの回転に追従します。ヒューマノイドアバターを使用していない場合は、プレイヤーのルートの 1.6 m 上が視点となり、上下に傾かずルートと同じ方向を向きます。クロスヘアに照準を合わせる必要がある場合は、`Camera.main` を使います。
 
 ```csharp
 bool GetAim(out Vector3 origin, out Vector3 forward)
@@ -70,11 +106,11 @@ bool GetAim(out Vector3 origin, out Vector3 forward)
 }
 ```
 
-## デスクトップと VR のクリック入力 [#read-clicks-on-desktop-and-in-vr]
+## デスクトップと VR のクリック入力
 
-デスクトップの既定の入力設定では、マウスの左ボタンに Interact、右ボタンに Grab が割り当てられています（`ABI_RC.Systems.InputManagement.InputModules.CVRInputModule_Mouse` が `DesktopControls` のアクションを使用）。それぞれの入力は `CVRInput.InteractRight` と `CVRInput.GripRight`、および対応する `CVRButton.InteractRight` と `CVRButton.GripRight` のビットに反映されます。VR では、右手のコントローラーのトリガーとグリップが同じフィールドに対応します。ゲームは入力フレームごとに 1 回、プロップを含むすべての VM に `CVRInput` の値を書き込みます。
+デスクトップの既定の入力設定では、マウスの左ボタンに Interact、右ボタンに Grab が割り当てられています。それぞれ `CVRInput.InteractRight` と `CVRInput.GripRight`、および `CVRButton.InteractRight` と `CVRButton.GripRight` のビットに反映されます。VR では右手のコントローラーのトリガーとグリップが同じフィールドに対応します。プロップを含むすべてのスクリプトは、入力フレームごとに 1 回、新しい `CVRInput` の値を受け取ります。
 
-ボタンを押した瞬間は、スクリプトで現在と直前のフレームの入力状態を比較して検出します。現行の CCK モジュールでは、`WasPressedThisFrame` と `WasReleasedThisFrame` がどちらも状態の変化だけで true を返し、押したときと離したときを区別できないためです（[CVR の入力](/wasm/api/cvr-input/#caveats-in-module-0086)を参照）。
+ボタンを押した瞬間は、現在のフレームと直前のフレームの入力状態を比較して検出します。現行の CCK モジュールでは `WasPressedThisFrame` と `WasReleasedThisFrame` がどちらも状態の変化だけで true を返すため、押したときと離したときを区別できません（[CVR の入力](/wasm/api/cvr-input/#caveats-in-module-0086)を参照）。
 
 ```csharp
 bool leftDown  = CVRInput.GetButtonDown(CVRButton.InteractRight);   // held now
@@ -82,13 +118,13 @@ bool leftPress = leftDown && !CVRInput.WasButtonDown(CVRButton.InteractRight);
 bool rightDown = CVRInput.GetButtonDown(CVRButton.GripRight);
 ```
 
-`CVRInput` には、メニューが開いているか、プレイヤーが文字を入力中かを示すフラグがありません。メニュー操作のクリックをプロップ側で処理しないようにするには、プロップ内の `CVRParameterStream` で Animator に `IsAnyMenuOpen`、`ChatBoxIsTyping`、`GrippedObjectRight` を書き込み、スクリプト側で `Animator.GetFloat` を使って読み取ります。同じパラメーターストリームで `TriggerRightValue` と `GripRightValue` も書き込めます。ゲームはこれらの値を、`CVRInput.InteractRight` と `CVRInput.GripRight` に使うのと同じ入力マネージャーのフィールドから読み取ります。メニューにフォーカスがある間に、ゲーム自体がこれらの入力をゼロにするかどうかは確認できていません。
+`CVRInput` には、メニューが開いているか、ユーザーが文字を入力中かを示すフラグがありません。メニュー操作のクリックを無視したい場合は、プロップ内に `CVRParameterStream` を配置して Animator に `IsAnyMenuOpen`、`ChatBoxIsTyping`、`GrippedObjectRight` を書き込み、スクリプトから `Animator.GetFloat` で読み取ります。同じパラメーターストリームで `TriggerRightValue` と `GripRightValue` も書き込めます。これらの値は `CVRInput.InteractRight` と `CVRInput.GripRight` と同じ入力に基づいています。ゲームはメニューが開いている間もこれらの入力をクリアしないため、メニューへのクリックも `CVRInput.InteractRight` に反映されます。
 
-プロップで `UnityEngine.Input.GetMouseButton` を使っても、プロップ用リンカーは `Input` のメンバーを一切バインドしないため、常に `false` が返り、入力は取得できません。
+プロップで `UnityEngine.Input.GetMouseButton` を使っても入力は取得できず、常に `false` が返ります。
 
-## プロップからのレイキャスト [#raycasting-from-a-prop]
+## プロップからのレイキャスト
 
-次のサンプルでは、ここまでの処理を組み合わせています。入力を処理するのは、プロップをスポーンしたプレイヤーのクライアントだけです。このクライアントでは視点からレイを飛ばし、ヒット先の階層をたどる前に、そのオブジェクトを読み取れるか確認します。
+次の例では、ここまでの処理を組み合わせています。スポーンしたプレイヤーのクライアント上の複製でのみ入力を処理し、視点からレイを飛ばして、階層をたどる前にヒットしたオブジェクトへのアクセス可否を確認します。
 
 ```csharp
 using CVR;
@@ -125,7 +161,7 @@ public partial class ClickPicker : WasmBehaviour
         Debug.Log("[ClickPicker] hit " + c.gameObject.name + " at " + hit.point + (mine ? " (this prop)" : ""));
     }
 
-    static bool Readable(Object o)
+    static bool Readable(UnityEngine.Object o)
     {
         if (o == null) return false;
         CVRScriptScopeContext s = WasmUtils.GetScopeContext(o);
@@ -136,38 +172,46 @@ public partial class ClickPicker : WasmBehaviour
 }
 ```
 
-スコープの確認は、読み取れないオブジェクトにレイが当たった場合に備えるためのものです。現行のゲームビルドでは、プレイヤーや `ABI_INTERNAL_OBJECT` タグ付きのゲーム内部のオブジェクトも含め、シーンに存在するオブジェクトにはすべてスコープ `ExternalContent` が割り当てられるため、Transform を読み取れます（`WasmScripting.WasmAccessManager.GetWrappedObjectScope`）。一方、スコープが `None` のハンドル（プレハブアセット）に対する読み取りはすべて拒否されます。ヒットしたコライダーがその後に破棄されると、次にそのコライダーに対して呼び出しを行った時点で `WasmInvalidHandleException` が発生しますが、`GetScopeContext` はこの場合に `None` を返します。確認にかかるコストはホスト呼び出し 1 回分で、想定外のオブジェクトに当たっても入力処理の途中で例外が発生するのを防げます。書き込みにはスコープ `Self` が必要なので、ヒット先を移動したり有効状態を切り替えたりする前に、対応するビットが立っていることを確認します。
+上の例のように、`UnityEngine.Object` は完全修飾名で記述します。CCK のビルドではすべてのスクリプトに `using System;` などの名前空間の指定が追加されるため、単に `Object` と記述すると参照が曖昧になり、ビルドが失敗します。
 
-ゲーム側のスコープの列挙型には `GameInternal`（値は 4）も定義されていますが、現行のゲームビルドでこの値を割り当てる処理はなく、CCK モジュール側の同じ列挙型にもこの名前はありません。プロップの制作者から、レイキャストで当たったプレイヤーやゲームオブジェクトの Transform にアクセスするとエラーが出たという報告があります。現行ビルドでは読み取りでこのアクセスエラーは発生しないため、エラーが出る場合は、書き込みを行っていないか、対象がすでに破棄されていないかを確認します。
+スコープの確認は例外的な状況に備えるためのものです。現行のゲームビルドでは、プレイヤーやゲーム自体のオブジェクトも含め、シーン内のすべての破棄されていないオブジェクトは `ExternalContent` と判定されるため、Transform を読み取れます。プレハブアセットは `None` と判定され、読み取りはすべて例外をスローします。ヒットしたあとに破棄されたコライダーは、`GetScopeContext` で以前のスコープを返しますが、次の呼び出しでは例外が発生します（ログには `NullReferenceException` と表示されます）。破棄されたオブジェクトに対して `o == null` は true になるため、`Readable` では最初にこの条件を確認します。確認にかかるコストは呼び出し 1 回分で、想定外のものにレイが当たったときに入力処理の途中で例外が発生するのを防げます。書き込みには `Self` が必要なので、ヒットしたオブジェクトを移動したりアクティブ状態を切り替えたりする前に、このビットを確認します。
 
-## オーナー専用の処理 [#owner-only-logic]
+プロップのクリエイターから、レイキャストで当たったプレイヤーやゲームオブジェクトの Transform にアクセスするとエラーが出るという報告があります。現行のゲームビルドでは読み取りでこのアクセスエラーは発生しないため、エラーが出る場合は書き込みを行っていないか確認します。ヒット後にオブジェクトが破棄された場合には `NullReferenceException` が発生します。
 
-プロップスクリプトは、そのプロップを読み込んだすべてのクライアントで動作します。`WasmUtils.GetOwnerContext()` が `CVRScriptOwnerContext.Self` を返すのは、プロップをスポーンしたプレイヤーのクライアントだけで、ほかのクライアントでは `Other` が返ります。入力の読み取り、プロップの移動、更新権限を持つクライアントとしてのメッセージ送信は、判定結果が `Self` の場合に限って行います。`Prop.Destroy()` も `Other` のクライアントで呼び出すと拒否されます。アクセスチェックの全体像は[権限](/wasm/permissions/)で確認できます。
+## 状態の同期と途中参加への対応
 
-## 状態の同期と途中参加への対応 [#syncing-state-and-late-joiners]
+ゲーム標準のプロップ同期はスクリプトのネットワーク通信とは独立しており、スクリプトの通信容量を消費しません。スクリプトによる移動をこの同期に任せる場合は、事前に 2 つのクライアントで確認します。プロップの位置をほかのプレイヤーにも表示する必要があれば、`Networking` で位置を送信することもできます。
 
-ゲーム標準のプロップ同期はスクリプトのネットワーク通信とは独立しており、スクリプトに割り当てられた通信容量を消費しません。スクリプトだけでプロップのルートを動かしたときに、その移動が同期されるかどうかはコード上で確認できていません。プロップをスポーンしたプレイヤーのクライアントで `CVRParameterStream` も動かしていると同期されるという報告があります。この挙動を前提に実装する場合は、あらかじめインスタンス内で確認します。
+スクリプトが決めるほかの状態（選択結果、スコア、順番など）は、`Networking.SendMessage` で送信するまでは 1 つのクライアント内にとどまります。スポーンされたプロップごとに継続送信速度 8 KB/s、バースト上限 32 KB、キューの上限 256 KB の通信上限が設定されており、メッセージはそのプロップの複製だけに届きます。過去のメッセージは再送されず、後からプロップを読み込んだクライアントには読み込み前のメッセージが届きません。後から読み込まれた複製の `Start` でスポーンしたプレイヤーに現在の状態を問い合わせ、スポーンしたプレイヤーの複製では要求を受け付けて送信者に応答します。[ネットワーク通信](networking.md#late-joiners)にはプロップの完全な実装例があり、[サイコロ](/wasm/examples/prop/dice-roller/)でも、より規模の大きなスクリプトで同じ処理を実装しています。
 
-選択結果やスコア、順番など、スクリプトが決めるほかの状態は、`Networking.SendMessage` で送るまで、そのクライアント内にとどまります。通信上限はプロップの VM ごとに設定されており、継続送信は 8 KB/s、バースト上限は 32 KB、キューの上限は 256 KB です。ホストは送信履歴を保持せず、後からプロップを読み込んだクライアントには、読み込み前に送られたメッセージが届きません。[サイコロ](/wasm/examples/prop/dice-roller/)のサンプルのように、後から読み込まれた側のスクリプトは `Start` で、プロップをスポーンしたプレイヤーのクライアントに現在の状態を問い合わせます。通信の仕様や、メッセージが通知なしで破棄される条件は、[ネットワーク通信](/wasm/networking/#props)で確認できます。
+## 呼び出してもエラーが出ず、何も起きないのはなぜですか？
 
-## 呼び出してもエラーが出ず、何も起きないのはなぜですか？ [#why-a-call-silently-does-nothing]
+考えられる原因を順に確認します。
 
-原因を絞り込むには、次の順に確認します。
-
-1. ワールド専用の機能を呼び出していないか確認します（`Input`、`Physics.gravity` のセッター、`Instantiate`、`new Material(...)`、`FileStorage`）。プロップ用リンカーでは、これらの呼び出しはスタブで補われます。
-2. 配信されないイベントを待っていないか確認します（`OnMouse*`）。
-3. セッターの対象がプロップの外にないか確認します。スクリプトが属するプロップの外に書き込むと例外が発生するため、`Player.log` でエラーを確認します。
+1. プロップでは何も処理されないワールド専用の呼び出し（`Input`、`Physics.gravity` のセッター、`AudioSource.priority` と `spatialize` のセッター、`Instantiate`、`new Material(...)`、`FileStorage`）、またはゲームで利用できない機能（`AudioSource.SetSpatializerFloat`）を使っていないか確認します。
+2. 配信されないイベント（`OnMouse*`）を待っていないか確認します。
+3. セッターの対象がプロップの外にないか確認します。この場合は例外が発生するため、`Player.log` を確認します。
 4. 通信上限に達してメッセージが破棄されていないか確認します（`Networking.WillMessageBeDropped` で送信前に確認できます）。
-5. コードが、プロップをスポーンしたプレイヤーのクライアントで動作しているか確認します。ほかのプレイヤーのクライアントでは、オーナーの判定で処理が打ち切られます。
+5. オーナーの判定で処理を打ち切る複製でコードが動作していないか、またはスポーンしたプレイヤーが退出してどの複製もオーナーでなくなっていないか確認します。
 
-ビルド時の問題については、[トラブルシューティング](/wasm/troubleshooting/)に原因と対処がまとまっています。
+ビルド時の問題は[トラブルシューティング](/wasm/troubleshooting/)を参照してください。
 
-## フレームごとの処理コスト [#cost-per-frame]
+## フレームごとの処理コスト
 
-プロップの VM には、容量 500 ms の計算時間バケットから 1 回の呼び出しにつき 2～50 ms が割り当てられ、バケットには毎秒 50 ms が補充されます（[制限](/wasm/limits/)を参照）。Unity のメンバーは、`RaycastHit` の各ゲッターも含め、使うたびにホスト呼び出しが発生します。そのため、`hit.point` は一度だけ読み取り、ローカル変数に保存して使います。`Physics.OverlapSphere`、`OverlapBox`、`OverlapCapsule` は呼び出すたびに新しい配列を割り当てます。重なり判定に NonAlloc 版はないため、毎フレームの実行が不要であれば、タイマーで間隔を空けて実行します。1 フレームで多数のヒットを取得する場合は、バインドされている `RaycastNonAlloc`、`SphereCastNonAlloc`、`BoxCastNonAlloc`、`CapsuleCastNonAlloc` を使えます。
+プロップスクリプトには、毎秒 50 ms が補充される容量 500 ms の計算時間バケットから、1 回の呼び出しにつき 2～50 ms が割り当てられます（[制限](/wasm/limits/)を参照）。Unity のメンバーは `RaycastHit` の各ゲッターも含め、使うたびにゲームへの呼び出しが発生するため、`hit.point` は一度だけ読み取り、ローカル変数に保持します。`Physics.OverlapSphere`、`OverlapBox`、`OverlapCapsule` は呼び出すたびに新しい配列を割り当てます。WASM では NonAlloc 版を使えないため、可能であれば毎フレームの実行を避け、タイマーで間隔を空けて実行します。1 フレームで多数のヒットを取得する必要がある場合は、`RaycastNonAlloc`、`SphereCastNonAlloc`、`BoxCastNonAlloc`、`CapsuleCastNonAlloc` を使えます。
 
-`Camera.main`、`LocalPlayer.PlayerObject`、視点はキャッシュして使い、1～2 秒ごとに取得し直します。プレイヤーがデスクトップと VR を切り替えた際に、メインカメラが変わることがあるためです。処理コストの全体像は[パフォーマンス](/wasm/performance/)で確認できます。
+`Camera.main`、`LocalPlayer.PlayerObject`、視点はキャッシュし、1～2 秒ごとに取得し直します。プレイヤーがデスクトップと VR を切り替えると、メインカメラが変わることがあるためです。詳細は[パフォーマンス](/wasm/performance/)で確認できます。
 
-## 関連ページ [#related]
+## プロップスクリプトのテスト
 
-[プロップコンテキストのサンプル](/wasm/examples/prop/)では、プロップで推奨される実装と避けるべき実装を具体例で確認できます。個々のメンバーを調べるときは、すべてのメンバーを検索できる[バインディング一覧](/wasm/api/bindings-surface/)を使います。コーディングアシスタントに渡すための説明は、[AI を使ったスクリプトの作成](/wasm/ai-assisted-authoring/)にあります。
+Unity エディターの CCK テストモードでは、どのスクリプトもオーナーとして実行されます。`GetOwnerContext()` が常に `Self` を返すため、ほかの複製向けのコードは一度も実行されません。その部分は、アップロード済みのプロップと、別のアカウントで同じインスタンスに参加した 2 つ目のクライアントを使ってゲーム内でテストします。別のアカウントはスポーンする側のフレンドであるか、プロップの Scripts フィルターを Show に設定する必要があります。既定のフィルターでは、フレンド以外のプレイヤーのクライアントにプロップスクリプトの複製が存在しないためです。
+
+1. 最初のクライアントでプロップをスポーンし、2 つ目のクライアントの複製がスポーンした側の状態に追従することを確認します。
+2. 2 つ目のクライアントが参加する前にプロップをスポーンし、後から読み込まれた複製が状態を要求し、取得できることを確認します。
+3. プロップがスポーンしたプレイヤーの退出を処理する場合は、2 つ目のクライアントにプロップが残っている状態で、スポーンしたプレイヤーを退出させます。
+
+`WasmUtils.GetOwnerContext()` の値を `Start` で識別用のタグとともにログに出力すると、各クライアントの `Player.log` からどの複製だったかを確認できます。
+
+## 関連ページ
+
+[プロップコンテキストのサンプル](/wasm/examples/prop/)では推奨される実装と避けるべき実装を具体例で確認できます。[バインディング一覧](/wasm/api/bindings-surface/)ではすべてのメンバーを検索でき、[ネットワーク通信](networking.md)では複製間のメッセージ送信について説明しています。コーディングアシスタントに渡すための説明は [AI を使った WASM スクリプトの作成](/wasm/ai-assisted-authoring/)にあります。

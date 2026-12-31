@@ -1,37 +1,45 @@
 ---
 title: Port ng AAChair
-description: Sa port sa CVR WASM ng AAChair ni Kamishiro (VRChat Udon), upuan ng CCK ang pumapalit sa station at taas ng avatar ang batayan sa pag-adjust ng upuan.
+description: Port sa CVR WASM ng AAChair ni Kamishiro (VRChat Udon) na gumagamit ng mga upuan ng CCK kapalit ng mga station at nag-a-adjust ayon sa taas ng avatar kapalit ng pag-angkop ayon sa mga bone.
 tags: [wasm, ports, udonsharp]
 source: docs/examples/ports/AAChair/AutoAdjustSeat.cs
-sourceHash: "292ecea62430"
+sourceHash: "07814f6ae411"
 ---
 
-Kusang inaangkop ng AAChair ang taas ng upuan sa avatar sa VRChat batay sa mga posisyon ng bone sa paa, ibabang bahagi ng binti at hita. Dahil walang station API sa CVR WASM at walang access sa mga bone ng remote na manlalaro, ginagamit ng port ang `CVRSeat` ng CCK kapalit ng station at ikinakabit ito sa script gamit ang mga UnityEvent nito. Pinalitan din ang pagkalkula batay sa mga bone ng linear na offset na nakabatay sa taas na ibinabalik ng `Player.GetCurrentHeight()` para sa lokal na manlalaro.
+Ang AAChair ay upuan sa VRChat na kusang nag-a-adjust ng taas ayon sa avatar gamit ang mga posisyon ng bone sa paa, ibabang bahagi ng binti at hita. Walang station API o access sa mga bone ng remote na manlalaro sa CVR WASM, kaya pumapalit sa station ang action na Sit At Position ng CVR Interactable, na ang mga event para sa upuan ang tumatawag sa script. Pumapalit naman sa pagkalkula batay sa mga bone ang linear na offset na nakabatay sa taas ng lokal na manlalaro mula sa `Player.GetCurrentHeight()`.
 
 ## Pag-andar ng orihinal na AAChair [#what-the-original-does]
 
 1. Kapag na-click ng manlalaro ang upuan, tini-trigger ng `Interact()` ang `UseAttachedStation()`.
-2. Kinukuha ng `OnStationEntered` ang ownership ng upuan, nagba-broadcast ng utos na i-disable ang collider at nagtatakda sa true ng isang bool sa `Animator`.
-3. Sa bawat `LateUpdate` habang nakaupo ang manlalaro, kinukuha ng script ang pinakamababang `y` sa apat na bone sa ibabang bahagi ng binti at ang pinakamababang `z` sa apat na bone ng paa. Mula sa dalawang value na ito, kinakalkula ng script ang offset ng upuan at itinatakda ang enter point ng station.
-4. Sini-sync ng `[UdonSynced]` ang offset sa mga client ng mga manlalarong nakakakita sa upuan upang pare-pareho ang makita nilang posisyon.
+2. Kinukuha ng `OnStationEntered` ang ownership, nagba-broadcast ng "disable collider" at itinatakda sa true ang isang bool sa `Animator`.
+3. Sa bawat `LateUpdate` habang nakaupo ang manlalaro, kinakalkula ang pinakamababang `y` sa apat na bone sa ibabang bahagi ng binti at ang pinakamababang `z` sa apat na bone sa paa. Ginagamit ang mga value na iyon para makuha ang offset ng posisyon ng upuan at itakda ang enter point ng station.
+4. Ipinapadala ng `[UdonSynced]` ang offset sa mga remote na manlalarong nakakakita sa upuan upang pareho ang makita nilang posisyon nito.
 
 ## Paraan ng pag-port [#port-strategy]
 
 | Orihinal | Port |
 | --- | --- |
-| `VRCStation` + `UseAttachedStation()` | CCK `CVRSeat`, `onEnterSeat` / `onExitSeat` → `OnSitClicked()` / `OnStandClicked()` |
-| `GetBonePosition(HumanBodyBones.*)` | `Player.GetCurrentHeight()` (scalar na value lang) |
-| Pag-angkop ng upuan ayon sa bawat bone | Linear na offset na `delta.y = (h − referenceHeight) * verticalGain` |
+| `VRCStation` + `UseAttachedStation()` | Action na Sit At Position ng CVR Interactable, On Enter Seat / On Exit Seat → `OnSitClicked()` / `OnStandClicked()` |
+| `GetBonePosition(HumanBodyBones.*)` | `Player.GetCurrentHeight()` (scalar na value lamang) |
+| Pag-angkop ayon sa bawat bone | Linear na offset na `delta.y = (h − referenceHeight) * verticalGain` |
 | `[UdonSynced]` + `RequestSerialization` | `BufferWriter` / `BufferReader` + `Networking.SendMessage(..., Reliable)` |
-| `OnPlayerJoined` → muling pag-sync | Kapangalan na event sa WASM (karaniwang method) |
+| `OnPlayerJoined` → muling pag-sync | Parehong pangalan ng event sa WASM (karaniwang method) |
 
 ## Pagkabit ng mga component [#wiring]
 
 1. Idagdag ang `AutoAdjustSeat` sa root ng upuan.
-2. Sa parehong GameObject, idagdag ang `CVRSeat` ng CCK, saka ikabit ang UnityEvent na **On Enter Seat** sa `AutoAdjustSeat.OnSitClicked` at ang **On Exit Seat** sa `OnStandClicked`. Sa client lang ng manlalarong umuupo o tumatayo tinatawag ng `CVRSeat` ang mga UnityEvent na ito, kaya ang client ding iyon ang nagkakalkula at nagba-broadcast ng offset.
-3. I-assign ang `Animator` at ang transform na `enterPoint`, ang child na nagsisilbing anchor ng upuan.
-4. Bilang `referenceHeight`, itakda ang taas na itinuturing na angkop para sa nakaupong avatar. Ang `verticalGain` ang nagtatakda kung gaano kalaki ang ibababa ng upuan para sa mga avatar na hindi gaanong matangkad.
+2. Magdagdag ng collider at `CVR Interactable` sa upuan. Lagyan ito ng trigger na On Interact Down na may action na Sit At Position, itakda ang Sitting Location ng action sa child na `enterPoint`, at ikonekta ang event na On Enter Seat nito sa `AutoAdjustSeat.OnSitClicked` at ang On Exit Seat sa `OnStandClicked`. Sinusundan ng upuan ang Sitting Location nito, kaya kapag ginalaw ng script ang `enterPoint`, kasabay na gagalaw ang nakaupong manlalaro. Sa client lamang ng manlalarong umuupo o tumatayo tumatakbo ang dalawang event, kaya ang client na iyon ang nagkakalkula at nagba-broadcast ng offset.
+3. I-assign ang `Animator` at ang transform na `enterPoint` (ang child na itinakda bilang Sitting Location).
+4. Itakda ang `referenceHeight` sa taas na itinuturing na angkop para sa nakaupong avatar. Kinokontrol ng `verticalGain` kung gaano kalaki ang ibababa ng upuan para sa mga avatar na hindi gaanong matangkad.
+
+## Pagsubok sa script [#test-it]
+
+Para sa world ang script ng upuan. I-upload ang world at sumali gamit ang dalawang client dahil ipinapadala sa lahat ang posisyon ng upuan.
+
+1. Umupo sa unang client. Tataas o bababa ang upuan ayon sa taas ng avatar, at makikita rin ng pangalawang client ang parehong posisyon ng upuan.
+2. Tumayo. Babalik ang upuan sa rest position nito sa parehong client.
+3. Pasalihin ang isa pang client habang may nakaupo. Matatanggap nito ang kasalukuyang posisyon ng upuan mula sa may awtoridad.
 
 ## Pinagmulan [#source]
 
-Sa script na [`examples/ports/AAChair/AutoAdjustSeat.cs`](/assets/examples/ports/AAChair/AutoAdjustSeat.cs), muling bina-broadcast ng client na may awtoridad ang kasalukuyang state ng upuan sa `OnPlayerJoined` upang pareho rin ang makita ng mga manlalarong sumali kalaunan. Dahil walang aktuwal na manlalarong ibinabalik ang `Networking.GetInstanceOwner()` sa kasalukuyang build ng laro, bawat client ang pumipili kung sino ang may awtoridad. Iisa ang napipili ng lahat ng client, ang manlalarong may pinakamababang network ID sa listahang ibinabalik ng `Player.GetAllPlayers()`.
+Ang script ay [`examples/ports/AAChair/AutoAdjustSeat.cs`](/assets/examples/ports/AAChair/AutoAdjustSeat.cs). Muling bina-broadcast dito ng may awtoridad ang kasalukuyang state ng upuan sa `OnPlayerJoined` upang pareho ang makita ng mga manlalarong sumali kalaunan. Walang aktuwal na manlalarong ibinabalik ang `Networking.GetInstanceOwner()` sa kasalukuyang build ng laro, kaya bawat client ang pumipili ng may awtoridad, ang manlalarong may pinakamababang network ID mula sa `Player.GetAllPlayers()`. Iisang manlalaro ang napipili sa lahat ng client.

@@ -1,20 +1,16 @@
 ---
-title: Создание скрипта WASM
-description: "Создание скрипта WASM для CVR с нуля, от файла C# и наследования от WasmBehaviour до подключения обработчиков событий и регистрации скрипта в дескрипторе проекта."
+title: Написание скрипта WASM
+description: Как написать скрипт WASM для ChilloutVR, какие правила действуют для классов скриптов, как скрипты находят и вызывают друг друга, как добавлять скрипты во время выполнения, какие символы условной компиляции используются и какие возможности C# и Unity недоступны.
 tags: [wasm, authoring]
 source: "WasmScripting.WasmBehaviour (Assembly-CSharp.dll)"
-sourceHash: "8276eecc362d"
+sourceHash: "1f767d644438"
 ---
 
-Скрипты WASM для CVR пишутся на C# в виде классов, производных от `WasmBehaviour`. Создайте скрипт в проекте Unity с пакетом CCK Wasm через `Assets > Create > CVR Wasm Behavior (C#)` и добавьте `CCKWasmProjectDescriptor` на корневой объект аватара, предмета или мира. Затем добавьте компонент скрипта на любой дочерний объект или внесите скрипт в список `includedScripts` дескриптора. Система автоматически распознаёт методы, названные по значениям перечислений `UnityEvents` или `GameEvents`, и вызывает их во время выполнения.
+Скрипт WASM представляет собой класс C#, который наследуется от `WasmBehaviour` и добавляется как компонент на объект внутри мира, предмета или аватара. Он пишется почти так же, как `MonoBehaviour` в Unity, с учётом нескольких правил, связанных с компиляцией в модуль, работающий в песочнице. Здесь описаны эти правила и способы взаимодействия скриптов.
 
-## Требования к проекту [#prerequisites]
+## Создание компонента WASM
 
-Импортируйте `CVR.CCK.Wasm` в проект, открытый в версии Unity, совместимой с CVR CCK. Для первой сборки понадобится подключение к интернету, поскольку CCK скачивает предварительный выпуск .NET 10 SDK, WASI SDK 25 и модуль WASM для CCK версии 0.0.86. Эти инструменты и модуль сохраняются в папке `ChilloutVR/CVRBuildTools/` в каталоге локальных данных приложений (`%LOCALAPPDATA%` в Windows).
-
-## Создание класса компонента [#create-a-behaviour]
-
-В Unity выберите Assets > Create > CVR Wasm Behavior (C#), чтобы создать файл по следующему шаблону.
+В окне Project выберите Create > CVR Wasm Behavior (C#). Unity создаст файл `NewWasmBehavior.cs` по следующему шаблону, присвоив классу имя файла:
 
 ```csharp
 using UnityEngine;
@@ -22,135 +18,184 @@ using WasmScripting;
 
 public partial class NewWasmBehavior : WasmBehaviour
 {
-    void Start()  { }
-    void Update() { }
+    // Start is called before the first frame update
+    void Start()
+    {
+        
+    }
+
+    // Update is called once per frame
+    void Update()
+    {
+        
+    }
 }
 ```
 
-Класс должен прямо или косвенно наследоваться от `WasmBehaviour`. На игровой объект можно добавить только неабстрактный класс, а при сборке `WasmBuildProcessor` пропускает абстрактные типы, даже если они есть в списке дескриптора.
+Добавьте скрипт как компонент на любой объект внутри контента и выполните сборку. CCK самостоятельно находит все компоненты скриптов в контенте, включая компоненты на неактивных объектах. Дополнительная настройка не нужна. Компонент CCK Wasm Project Descriptor необязателен и содержит только настройки сборки (см. [Сборка](build-pipeline.md#project-descriptor)).
 
-Сохраните ключевое слово `partial` в объявлении класса, унаследованного от `WasmBehaviour`, и в любом пользовательском классе с атрибутом `[WasmSerialized]`. При сборке генератор дополняет класс кодом, который подключает его к сериализатору. Класс на основе `WasmBehaviour` компилируется и без `partial`, но его состояние сериализуется некорректно, поэтому при сборке ошибку легко пропустить.
+## Правила для классов скриптов
 
-Поддерживаются и пространства имён на уровне файла, и файлы с одним типом верхнего уровня. CCK передаёт на компиляцию только файлы, которые нашёл обработчик сборки. Сборка Unity, заданная через `asmdef`, целиком в этот процесс не входит.
+| Правило | Что произойдёт при несоблюдении |
+| --- | --- |
+| Наследуйтесь от `WasmBehaviour` напрямую или через собственный базовый класс. | Класс, наследующийся от `MonoBehaviour`, не компилируется в модуль из-за ошибки `CS7036` и не запускается в игре. |
+| Объявляйте класс как `partial`. | При сборке к классу добавляется вторая часть, и возникает ошибка `CS0260`. |
+| Оставляйте публичный конструктор без параметров или вовсе не объявляйте конструктор. | Конструктор с параметрами прерывает сборку с ошибкой `CS7036` в сгенерированном файле, а конструктор без параметров с модификатором `private` или `protected` приводит к ошибке `WASM0001`. Выполняйте инициализацию в `Awake` или `Start`. |
+| Размещайте в каждом файле один класс скрипта с именем, совпадающим с именем файла. | Unity требует совпадения имён для компонентов. Дополнительный класс скрипта в файле также может привести к тому, что игра создаст экземпляр другого скрипта, поскольку при сборке классы скриптов нумеруются по имени. |
+| Присваивайте каждому классу скрипта уникальное имя, даже в разных пространствах имён. | При сборке классы скриптов различаются только по имени, поэтому два одноимённых класса скриптов приводят к сбою даже в разных пространствах имён. Сначала предупреждение `CS8785` сообщает, что имя сгенерированного файла должно быть уникальным, затем появляется `error CS0103: The name 'WasmInitializationHelper' does not exist in the current context`. |
+| Объявляйте методы обработки событий в общем базовом классе как `protected`. | Метод обработки события с модификатором `private` в базовом классе прерывает сборку с ошибкой `CS0122`. |
+| Не объявляйте публичные поля как `readonly`. | Сборка прерывается с ошибкой `CS0192` (см. [Сериализация](serialization.md#which-fields-are-included)). |
 
-## Подключение обработчиков событий [#hook-events]
+Абстрактные базовые классы допустимы, если классы, добавляемые на объекты, не являются абстрактными. Пространства имён на уровне файла также поддерживаются.
 
-Обработчик сборки находит методы по имени. Назовите публичный или закрытый метод так же, как значение в одном из двух перечислений событий, и при наступлении этого события метод будет вызван автоматически.
+## Взаимодействие скриптов
 
-### Основные события Unity [#unity-events-subset]
+Все скрипты одного элемента контента работают в одном модуле и взаимодействуют так же, как обычные скрипты Unity. Поле, типом которого служит класс скрипта, отображается в окне Inspector и в игре содержит ссылку на экземпляр другого скрипта. Методы `GetComponent<T>()`, `GetComponentInChildren<T>()`, `GetComponentInParent<T>()` и их варианты для поиска нескольких компонентов находят скрипты собственного контента по классу. Поля `static` общие для всех скриптов этого контента. Вызов метода другого скрипта представляет собой обычный вызов C# без дополнительных затрат.
 
-Ниже приведены наиболее распространённые события Unity. Остальные перечислены на странице [«События»](./events.md).
-
-```csharp
-void Awake()            { }
-void Start()            { }
-void Update()           { }
-void LateUpdate()       { }
-void FixedUpdate()      { }
-void OnEnable()         { }
-void OnDisable()        { }
-void OnDestroy()        { }
-void OnTriggerEnter(Collider other) { }
-void OnCollisionEnter(Collision hit) { }
-```
-
-### Игровые события [#game-events]
+Эти два скрипта работают в мирах и предметах:
 
 ```csharp
-void OnPlayerJoined(Player p) { }
-void OnPlayerLeft(Player p)   { }
-void OnPropSpawned(Prop p)    { }
-void OnInstanceOwnerChange(Player newOwner) { }
-void OnWorldPermissionsChanged() { }
-```
-
-`OnInstanceOwnerChange` срабатывает только при смене владельца, а `Networking.GetInstanceOwner()` в текущей сборке игры не возвращает реального игрока, поэтому ни событие, ни метод не позволяют узнать, кто сейчас владелец. Если общим состоянием должен управлять один игрок, выберите игрока с наименьшим сетевым идентификатором по схеме из раздела [об управлении общим состоянием](networking.md#authority-patterns).
-
-### Недоступные события Unity [#disallowed-unity-events]
-
-В `WasmBehaviour` предусмотрены заглушки для `OnServerInitialized`, `OnConnectedToServer`, `OnGUI`, `OnApplicationQuit`, `OnApplicationFocus(bool)` и `OnApplicationPause(bool)`. Обработчики этих событий не вызываются, даже если они определены в скрипте. Заглушки находятся в блоке `#if !CVR_SCRIPTING_ENVIRONMENT` класса `WasmScripting.WasmBehaviour`.
-
-## Сериализация состояния [#serialize-state]
-
-По умолчанию сериализуются публичные поля, а атрибуты из `WasmScripting` позволяют переопределить это правило для каждого поля отдельно.
-
-```csharp
+using UnityEngine;
 using WasmScripting;
 
-public partial class Score : WasmBehaviour
+public partial class Scoreboard : WasmBehaviour
 {
-    public int points;                 // serialized
+    public int score;
 
-    [NonWasmSerialized]
-    public float uiJiggleTimer;        // NOT serialized (transient UI state)
-
-    [WasmSerialized]
-    private int hiddenCombo;           // private, BUT serialized
-
-    [WasmSerialized]
-    private CustomBag savedBag;        // custom class must also carry [WasmSerialized]
+    public void AddPoints(int points)
+    {
+        score += points;
+        Debug.Log("[Scoreboard] score is now " + score);
+    }
 }
 ```
 
-К типам, которые сериализуются по умолчанию без атрибута, относятся примитивные типы C# (`int`, `bool`, `string`, `float` и другие), ссылки на `UnityEngine.Object`, массивы, `IList<T>` и `IDictionary<K,V>`. Этот набор определён в `WasmScripting.allow`, а полные правила приведены на странице [«Сериализация»](serialization.md).
+```csharp
+using UnityEngine;
+using WasmScripting;
 
-## Дескриптор проекта на корневом объекте [#attach-to-a-content-root]
+public partial class Target : WasmBehaviour
+{
+    public Scoreboard scoreboard;   // drag the object with the Scoreboard here
+    public int points = 10;
 
-Компонент `CCKWasmProjectDescriptor` должен находиться на корневом объекте аватара, предмета или мира. В окне Inspector выберите `Add Component > ChilloutVR Editor > CCK Wasm Project Descriptor`. Поля типа `WasmScripting.CCKWasmProjectDescriptor` приведены в таблице.
+    void Start()
+    {
+        if (scoreboard == null)
+            scoreboard = GetComponentInParent<Scoreboard>();
+    }
 
-| Поле | Назначение |
+    [ExternallyVisible]
+    public void Hit()
+    {
+        if (scoreboard != null)
+            scoreboard.AddPoints(points);
+    }
+}
+```
+
+Атрибут `[ExternallyVisible]` позволяет кнопке интерфейса или компоненту CVR Interactable вызвать `Hit` (см. [Вызов скриптов из событий Unity](unity-events-rewiring.md)). Скрипты другого контента недоступны: предмет не может найти или вызвать скрипт мира. Для связи с копиями собственного контента на других клиентах отправляйте сообщения через [сетевой обмен](networking.md).
+
+## Добавление скриптов во время выполнения
+
+Вызов `AddComponent<T>()` для собственного класса скрипта компилируется и работает в тестовом режиме CCK в редакторе, но в текущей сборке игры вызывает исключение в скриптах миров и предметов. Добавьте скрипт на объект в Unity, снимите флажок у компонента, задайте значения его полей из кода и включите его через `enabled = true`. В этот момент вызывается `OnEnable`, а `Start` вызывается перед следующим `Update`. Эти два скрипта работают в мирах и предметах:
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SpinnerSwitch : WasmBehaviour
+{
+    public Spinner spinner;   // a Spinner in this prop or world, unticked in the inspector
+
+    [ExternallyVisible]
+    public void StartSpinning()
+    {
+        if (spinner == null) return;
+
+        spinner.degreesPerSecond = 180f;
+        spinner.enabled = true;   // OnEnable runs now, Start before its next Update
+    }
+}
+```
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class Spinner : WasmBehaviour
+{
+    public float degreesPerSecond = 45f;
+
+    void Update()
+    {
+        transform.Rotate(0f, degreesPerSecond * Time.deltaTime, 0f);
+    }
+}
+```
+
+Компоненты Unity, например `Light`, можно добавлять только в мирах (см. [Вызовы, доступные только скриптам миров](architecture.md#what-only-world-scripts-can-call)). В текущей сборке игры скрипты аватаров вообще не могут добавлять компоненты.
+
+## Символы условной компиляции
+
+При сборке определяется ровно один символ типа контента. Благодаря этому можно исключить код, который неприменим к данному типу:
+
+| Символ | Когда определяется |
 | --- | --- |
-| `enableDebugging` | Включает сборку в конфигурации `Debug`. Она выполняется медленнее и включает отладочные символы. В Play Mode поле переключается автоматически. |
-| `enableReflection` | Убирает `<IlcDisableReflection>true</IlcDisableReflection>` из сгенерированного csproj. Включает рефлексию во время выполнения и заметно увеличивает размер `.wasm`. |
-| `includedScripts[]` | Скрипты C#, которые компилируются в модуль, даже если в иерархии нет использующего их компонента. Каждая запись содержит `isActive` и ссылку на `MonoScript`. |
-| `projectDefines[]` | Пользовательские символы препроцессора (`isActive` и `define`). Имена автоматически приводятся к допустимым идентификаторам. |
-| `externalProjectPath` | Путь к вашему `.csproj`. Если путь задан, процесс сборки запускает `dotnet publish` прямо для этого проекта, пропускает генерацию csproj и использует полученный результат как модуль. |
+| `CVR_SCRIPTING_CONTEXT_WORLD` | При сборке мира |
+| `CVR_SCRIPTING_CONTEXT_PROP` | При сборке предмета |
+| `CVR_SCRIPTING_CONTEXT_AVATAR` | При сборке аватара |
+| `CVR_SCRIPTING_ENVIRONMENT` | Всегда при сборке WASM, но никогда при обычной компиляции в Unity |
 
-Есть два способа включить скрипт в сборку. Обычно достаточно поместить компонент на основе `WasmBehaviour` на любой игровой объект в составе контента. Обработчик сборки найдёт компонент при обходе иерархии корневого объекта. Для вспомогательного типа или обработчика, который вызывается динамически и не добавляется как компонент, внесите ссылку `MonoScript` в список `includedScripts`.
+Помещайте вызовы, доступные только в мирах, внутри блока `#if CVR_SCRIPTING_CONTEXT_WORLD`: в предмете или аватаре они компилируются, но ничего не делают. Используйте `#if !CVR_SCRIPTING_ENVIRONMENT` для кода, который нужен только Unity, например вспомогательных средств редактора или атрибутов, отсутствующих в модуле. Собственные символы задаются в поле Project Defines дескриптора проекта.
 
-## Символы условной компиляции [#compile-defines]
+Этот пример предназначен для мира или предмета. На аватаре выражение `lamp.enabled = true` вызывает исключение в текущей сборке игры (см. [Скрипты аватаров](permissions.md#avatar-scripts)).
 
-При генерации файла csproj CCK всегда определяет ровно один из символов `CVR_SCRIPTING_CONTEXT_AVATAR`, `CVR_SCRIPTING_CONTEXT_PROP` или `CVR_SCRIPTING_CONTEXT_WORLD` в зависимости от типа собираемого контента, а затем добавляет пользовательские символы из `projectDefines`.
+```csharp
+using UnityEngine;
+using WasmScripting;
 
-Теперь символ контекста позволяет исключить при компиляции вызовы, для которых нет привязок в нужном компоновщике. Начиная с CCK 4.0.2 Preview.3 модули миров используют компоновщик для миров, а модули предметов и аватаров используют компоновщик для предметов. В нём нет привязок для создания объектов, глобальных настроек рендеринга и физики, `Input`, вычислений на GPU, `World`, `WorldSettings`, `WorldPermissions` и `FileStorage`. В скриптах предметов и аватаров вызовы этих API компилируются, но во время выполнения не дают эффекта, поэтому поместите код, предназначенный только для миров, под условие `#if CVR_SCRIPTING_CONTEXT_WORLD`. Различия описаны в разделе [о компоновщике](permissions.md#layer-1-the-linker) на странице разрешений.
+public partial class Lamp : WasmBehaviour
+{
+    public Light lamp;
 
-В среде выполнения скрипта также определён символ `CVR_SCRIPTING_ENVIRONMENT`, который `WasmScripting.WasmBehaviour` использует в начале файла. С помощью этого символа можно отделить инструменты редактора Unity от кода, компилируемого для WASM. Например, поместите типы, нужные только редактору, под условие `#if !CVR_SCRIPTING_ENVIRONMENT`.
+    void Start()
+    {
+#if CVR_SCRIPTING_CONTEXT_WORLD
+        RenderSettings.fog = true;   // world only, so it is left out of prop and avatar builds
+#endif
+        lamp.enabled = true;
+    }
 
-## Вызовы методов [#invoke-and-call]
+#if !CVR_SCRIPTING_ENVIRONMENT
+    // Compiled by Unity for the inspector, never compiled into the module.
+    [ContextMenu("Find Lamp")]
+    void FindLamp()
+    {
+        lamp = GetComponentInChildren<Light>();
+    }
+#endif
+}
+```
 
-Из скрипта методы вызываются так же, как в обычном коде C#. Если к компоненту обращается система `UnityEvent`, например через `Button.onClick`, обработчик сборки автоматически переписывает постоянные вызовы так, чтобы они проходили через `TriggerScriptEvent(...)`. Подробнее это описано на странице [«Перенастройка событий Unity»](unity-events-rewiring.md).
+## Недоступные возможности
 
-## Текущие ограничения [#current-limitations]
-
-Как указано выше, генератору сериализации требуется, чтобы каждый класс, унаследованный от `WasmBehaviour`, и каждый пользовательский класс с атрибутом `[WasmSerialized]` были объявлены с модификатором `partial`.
-
-Из-за ограничения CCK скрипты, добавленные на префабы вне основной сцены, не попадают в модуль WASM. Поместите нужные объекты в основную сцену и оставьте их неактивными до момента, когда понадобится создать их экземпляры. Обход содержимого префабов вне сцены тоже приводит к ошибкам доступа, поскольку этому содержимому назначается область доступа `CVRScriptScopeContext.None`, при которой проверка всегда завершается отказом.
-
-В текущей сборке клиент присваивает корневому объекту аватара контекст владельца `None`. Поэтому, если привязка, вызванная из скрипта аватара, выполняет `CheckAccess`, возникает исключение. Подробнее о причине см. в разделе [о контексте скрипта](permissions.md#layer-2-the-script-context) на странице разрешений.
-
-Поскольку поля типа `ScriptableObject` не поддерживаются, храните общие данные в сериализуемых полях компонента `WasmBehaviour`.
-
-Атрибут `[DefaultExecutionOrder]` не меняет порядок выполнения скриптов относительно встроенных систем Unity или CVR. На порядок выполнения компонентов WASM в одной виртуальной машине тоже нельзя полагаться. Чтобы выполнить код после всех остальных, используйте `PostUpdate`, `PostLateUpdate` или `PostFixedUpdate` (см. [порядок выполнения событий](events.md#execution-order)).
-
-Поскольку компонент `Animator` не может анимировать поля `WasmBehaviour`, меняйте это состояние вызовами методов из скрипта.
-
-Вызовы `StartCoroutine` и асинхронный код выполняются в одном потоке WASM, причём между точками ожидания управление Unity не возвращается. Для периодических задач используйте `Update` или `FixedUpdate`.
-
-## Подготовка к сборке [#before-you-build]
-
-Убедитесь, что на корневом объекте установлен `CCKWasmProjectDescriptor`, а каждый тип, на который ссылается `MonoScript`, наследуется от `WasmBehaviour` и объявлен с модификатором `partial`. Проверьте, что скрипт не использует недоступные API, например `Application`, `System.IO` и `System.Net`. Для скрипта предмета или аватара исключите также вызовы, доступные только в мирах (см. [список недоступного API](api/not-exposed.md)). Скрипт также не должен зависеть от перечисленных выше недоступных событий Unity.
-
-Чтобы состояние сохранилось к моменту запуска в игре, храните его в полях, которые сериализуются по умолчанию или помечены атрибутом `[WasmSerialized]`. Объекты, экземпляры которых скрипт создаёт во время выполнения, должны заранее находиться в основной сцене. Их можно оставить неактивными. Проверьте также, что в `WasmBehaviour` нет полей типа `ScriptableObject`.
-
-## Исходный код [#source]
-
-| Источник | Содержимое |
+| Недоступная возможность | Что использовать взамен |
 | --- | --- |
-| `WasmScripting.WasmBehaviour` | Базовый класс `MonoBehaviour` для скриптов WASM. Содержит также пустые заглушки для `OnGUI`, `OnApplicationQuit`, `OnApplicationFocus`, `OnApplicationPause`, `OnServerInitialized` и `OnConnectedToServer`. |
-| Пространство имён `WasmScripting` (Assembly-CSharp.dll) | `ExternallyVisibleAttribute`, `SerializationAttributes` (`WasmSerialized`, `NonWasmSerialized`), `WasmRuntimeInitializeOnLoadMethod`. |
-| `WasmScripting.CCKWasmProjectDescriptor` | Поля дескриптора (`enableDebugging`, `enableReflection`, `includedScripts`, `projectDefines`, `externalProjectPath`). |
-| `Assets/CVR.CCK.Wasm/CCK/Editor/Templates/WasmBehaviorTemplate.cs.template` | Шаблон для пункта меню `Assets > Create > CVR Wasm Behavior (C#)`. |
+| `StartCoroutine`, `Invoke`, `InvokeRepeating` | Не компилируются. Отсчитывайте время в `Update`. |
+| Потоки и код `async`, приостанавливающий выполнение в ожидании | В модуле нет потоков и некому возобновить выполнение ожидающего метода (см. [Выполнение скриптов](architecture.md#one-thread-one-call-at-a-time)). |
+| `System.IO`, `System.Net`, `UnityEngine.Application` и другие API за пределами песочницы | На странице [Недоступный API](api/not-exposed.md) перечислены альтернативы, например [файловое хранилище](file-storage.md) в мирах. |
+| Рефлексия (`Type.GetType`, `GetMethod`, `Activator.CreateInstance`) | Используйте `switch` или делегаты либо включите Enable Reflection (см. [Сборка](build-pipeline.md#reflection)). |
+| `OnMouseDown` и остальные события мыши, `OnGUI` | Используйте кнопку интерфейса, компонент CVR Interactable или `CVRInput` (см. [События](events.md#mouse-events)). |
+| `Debug.DrawLine` и `Debug.DrawRay` | Компилируются, но ничего не рисуют. |
+| Данные в собственных ресурсах ScriptableObject | Храните общие данные в полях скрипта. |
+| Скрипты на ресурсах префабов вне сцены | Поместите объект в сцену или предмет, при необходимости оставьте его неактивным, и копируйте через `Instantiate` (только в мирах). |
+| Анимация полей скрипта через `Animator` | Изменяйте значения из кода или считывайте параметры Animator. |
 
-## См. также [#related]
+## Проверка перед сборкой
 
-Полный каталог событий с сигнатурами приведён на странице [«События»](events.md). На странице [«Разрешения и контроль доступа»](permissions.md) разобрано, почему вызов может привести к исключению `WasmAccessDeniedException`, а на странице [«Процесс сборки»](build-pipeline.md) описаны действия CCK после нажатия кнопки сборки.
+Убедитесь, что каждый класс на объекте наследуется от `WasmBehaviour` и объявлен как `partial`, что вызовы, доступные только в мирах, в общих скриптах находятся внутри блока `#if CVR_SCRIPTING_CONTEXT_WORLD`, а каждый метод, вызываемый кнопкой, имеет атрибут `[ExternallyVisible]`. [Валидатор скриптов](validator.mdx) проверяет соответствие скрипта этим правилам до начала сборки в Unity.
+
+## Связанные страницы
+
+На странице [События](events.md) приведены все события с сигнатурами, на странице [Сериализация](serialization.md) указано, какие поля попадают в игру, на странице [Доступ скриптов к контенту](permissions.md) объясняются причины отказа в вызове, а на странице [Сборка](build-pipeline.md) описано, что происходит при запуске сборки.

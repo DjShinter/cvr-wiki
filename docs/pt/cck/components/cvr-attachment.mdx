@@ -1,63 +1,58 @@
 ---
 title: "CVR Attachment"
-description: "Encaixa um GameObject em um osso do avatar, em um rastreador ou em um ponto de encaixe dentro da distância máxima."
+description: "Encaixa um GameObject em um osso do avatar, um rastreador ou um ponto de encaixe dentro de uma distância máxima."
 source: "ABI.CCK.Components.CVRAttachment (Assembly-CSharp.dll)"
-sourceHash: "2351bf5a1b25"
+sourceHash: "4e1b5939b0d5"
 ---
 
-O CVR Attachment encaixa um GameObject em um osso de avatar, em um rastreador ou em um [CVR Snapping Point](cvr-snapping-point), desde que o alvo esteja dentro da distância máxima. Use o componente em chapéus, óculos ou outros props que precisem ficar presos a uma parte específica de um avatar ou de outro prop. Para encaixar ou soltar o objeto, chame `Attach()` e `DeAttach()` por meio de objetos interativos, eventos de animação ou scripts.
+O CVR Attachment encaixa um GameObject em um osso do avatar, um rastreador ou um [CVR Snapping Point](cvr-snapping-point) dentro da distância máxima. Use o componente em chapéus, óculos ou qualquer prop que precise ficar preso a uma parte específica de um avatar ou de outro prop. Chame `Attach()` e `DeAttach()` por meio de componentes interativos, eventos de animação ou scripts.
 
 <Badge text="Permitido em props e mundos" variant="success" />
 
-A ordem de execução do componente é alta (`DefaultExecutionOrder (16000)`), de modo que ele se atualiza depois da maior parte do processamento de cinemática inversa (IK) e de animação.
+Os ossos e rastreadores são sempre os do jogador cujo cliente executa `Attach()`. O encaixe em ossos ou rastreadores se limita ao próprio avatar ou equipamento de rastreamento do jogador local. Os outros jogadores só veem o objeto encaixado quando o CVR Attachment está na raiz do prop ou em um transform com sincronização secundária do [CVR Spawnable](cvr-spawnable) ou, em um mundo, no mesmo GameObject que um [CVR Object Sync](cvr-object-sync). Em qualquer outra posição na hierarquia, o componente move o objeto apenas na tela do jogador local.
 
-## Campos [#fields]
+Os pontos de encaixe podem estar no avatar local, em um prop ou no mundo. O jogo remove os pontos de encaixe dos avatares dos outros jogadores no cliente local, impossibilitando o encaixe nesses pontos. O objeto encaixado acompanha o alvo no fim de cada quadro, após a IK e a animação, de forma que fica alinhado à pose final.
+
+## Campos
 
 | Campo | Tipo | Descrição |
 |-------|------|-------------|
-| Attachment Type | sinalizadores de `AttachmentType` | Tipos de alvo que aceitam o encaixe. Você pode combinar qualquer um deles. Por padrão, nenhum vem selecionado. Veja abaixo. |
-| Bone Type | sinalizadores de `BoneType` | Ossos que o componente deve considerar. Você pode selecionar vários, e o componente escolhe o mais próximo. |
-| Tracker Type | sinalizadores de `TrackerType` | `MainCamera`, `RightHand`, `LeftHand`, `AdditionalTracker`. O componente escolhe o Transform compatível mais próximo. |
-| Snapping Point Types | `List<string>` | Filtra quais valores de `CVRSnappingPoint.type` este componente aceita. |
-| Max Attachment Distance | `float` | Distância máxima até um Transform candidato para que ocorra o encaixe. Com `0`, o componente ignora a distância. |
-| Normalize Bone Attachment | `bool` | Ao encaixar em um osso humanoide, usa o `BoneCalibrationData` do sistema de IK para converter os deslocamentos de posição e rotação do Inspector em coordenadas locais do osso, ajustadas à escala do espaço de jogo. Isso mantém o posicionamento consistente em avatares com proporções diferentes. |
-| Use Fixed Position Offset | `bool` | Aplica `positionOffset` diretamente. Com a opção desativada, o componente usa o deslocamento atual do objeto em relação ao ponto de encaixe. |
-| Use Fixed Rotation Offset | `bool` | Aplica a rotação do alvo do encaixe multiplicada por `Quaternion.Euler(rotationOffset)`. Com a opção desativada, o componente mantém a rotação atual do objeto. |
+| Attachment Type | sinalizadores de `AttachmentType` | Tipos de alvo em que o objeto pode se encaixar. Qualquer combinação é válida, e nenhum tipo vem selecionado por padrão. Veja abaixo. |
+| Bone Type | sinalizadores de `BoneType` | Ossos considerados na busca. É possível selecionar vários, e o componente escolhe o mais próximo. Requer um avatar humanoide. |
+| Tracker Type | sinalizadores de `TrackerType` | `MainCamera` (ponto de vista), `RightHand`, `LeftHand` (controles), `AdditionalTracker` (rastreadores adicionais). O componente escolhe o mais próximo entre os compatíveis. |
+| Snapping Point Types | `List<string>` | Filtra os valores de `CVRSnappingPoint.type` aceitos pelo componente, distinguindo maiúsculas de minúsculas. Uma lista vazia aceita qualquer ponto de encaixe. Antes da build 27541677 (2026-12-20), uma lista vazia não aceitava nenhum tipo, de modo que o objeto nunca se encaixava em um ponto de encaixe. |
+| Max Attachment Distance | `float` | Distância máxima até um transform candidato para que ocorra o encaixe. `0` ignora a distância. |
+| Normalize Bone Attachment | `bool` | Nos encaixes em ossos, interpreta os deslocamentos de posição e rotação em relação ao osso calibrado do avatar, com ajuste à escala do jogador, para manter o posicionamento consistente entre avatares de proporções diferentes. |
+| Use Fixed Position Offset | `bool` | Aplica `positionOffset` diretamente, sem usar o deslocamento atual do objeto em relação ao ponto de encaixe. |
+| Use Fixed Rotation Offset | `bool` | Gira o objeto para a rotação do alvo acrescida de `rotationOffset`, em vez de manter a rotação atual. |
 | Position Offset / Rotation Offset | `Vector3` | Deslocamentos em relação ao osso, rastreador ou ponto de encaixe. |
-| Collision With Player | `CollisionWithPlayer` | O padrão é `DisableWhileHeld`. Tem os mesmos valores de [CVR Pickup Object](cvr-pickup-object), que são `DisableWhileHeldAndColliding`, `DisableWhileHeld` e `DontDisable`. |
-| On Attach / On DeAttach | `UnityEvent` | Eventos disparados quando o objeto é encaixado ou solto. Em `Start`, `UnityEventsHelper.DisableCallsToSelf` desativa chamadas de volta ao próprio componente. |
+| Collision With Player | `CollisionWithPlayer` | O padrão é `DisableWhileHeld`. Aceita os mesmos valores de [CVR Pickup Object](cvr-pickup-object): `DisableWhileHeldAndColliding`, `DisableWhileHeld`, `DontDisable`. |
+| On Attach / On DeAttach | `UnityEvent` | Eventos acionados quando o objeto é encaixado ou solto. Ao iniciar, o componente desativa as chamadas desses eventos ao próprio CVR Attachment para impedir que um evento volte a encaixar ou soltar o objeto. |
 
-Os valores de `AttachmentType` determinam quais alvos podem receber o encaixe.
+Valores de `AttachmentType`:
 
 | Valor | Alvo correspondente |
 |-------|-----------------|
-| `Bone` | Um osso humanoide do avatar. |
-| `Tracker` | Uma câmera, um controle ou um rastreador adicional. |
+| `Bone` | Osso humanoide do avatar. |
+| `Tracker` | Câmera, controle ou rastreador adicional. |
 | `SnappingPoint` | Um `CVRSnappingPoint`. |
 
-Ao procurar um alvo para o encaixe, o componente prioriza `SnappingPoint`, seguido de `Tracker` e, por fim, de `Bone`.
+Quando vários tipos estão selecionados, um ponto de encaixe dentro do alcance tem prioridade sobre um rastreador, que por sua vez tem prioridade sobre um osso.
 
-O tipo `BoneType` admite os valores `Hips`, `Spine`, `Chest`, `UpperChest`, `Neck`, `Head`, `LeftUpperLeg`, `LeftLowerLeg`, `LeftFoot`, `RightUpperLeg`, `RightLowerLeg`, `RightFoot`, `LeftShoulder`, `LeftArm`, `LeftForearm`, `LeftHand`, `RightShoulder`, `RightArm`, `RightForearm`, `RightHand` e `Root` (o transform raiz do avatar).
+Os ossos válidos em `BoneType` são `Hips`, `Spine`, `Chest`, `UpperChest`, `Neck`, `Head`, `LeftUpperLeg`, `LeftLowerLeg`, `LeftFoot`, `RightUpperLeg`, `RightLowerLeg`, `RightFoot`, `LeftShoulder`, `LeftArm`, `LeftForearm`, `LeftHand`, `RightShoulder`, `RightArm`, `RightForearm`, `RightHand` e `Root` (o transform raiz do avatar).
 
-## API em tempo de execução [#runtime-api]
+## Encaixe e soltura
 
-| Membro | Descrição |
-|--------|-------------|
-| `Attach()` | Solicita o encaixe, que é processado na próxima atualização tardia. |
-| `Attach(InteractionContext)` | Variante usada por ações de interação. Retorna `bool`. |
-| `DeAttach()` | Solta o objeto, limpa a referência ao Transform do encaixe e dispara `onDeattach`. |
-| `IsAttached()` | Retorna verdadeiro enquanto o objeto estiver encaixado. Em encaixes do tipo `SnappingPoint`, também exige que o alvo esteja ativo e habilitado. |
-| `ShouldSync(int depth = 0)` | O `CVRSpawnable` usa esse método para decidir se este cliente tem autoridade sobre o prop que serve de suporte. Segue cadeias de `SnappingPoint` até a profundidade de 10. |
-| `AnimEventAttach(AnimationEvent)` / `AnimEventDeAttach(AnimationEvent)` | Métodos chamados por eventos de animação, com a execução condicionada a `InteractionContext.ShouldExecuteAttachment`. |
+Chame `Attach()` e `DeAttach()` por meio de um evento do Unity (uma ação Method Call do [CVR Interactable](cvr-interactable) ou um botão de interface) ou de eventos de animação com os nomes de função `Attach` e `DeAttach`, em um clipe reproduzido por um Animator no mesmo GameObject. `Attach()` procura um alvo na próxima atualização e não produz efeito se nenhum estiver dentro do alcance.
 
-A API também expõe as propriedades `AttachedTransform`, `AttachedSnappingPoint`, `AttachedBone` (`HumanBodyBones?`) e `IsOnTracker`, todas de somente leitura.
+Em um prop colocado na cena por um jogador, o evento de animação `Attach`, uma ação Method Call do CVR Interactable que chame `Attach()` ou `DeAttach()` e uma chamada a `Attach()` em Lua só são executados se a configuração do jogador local permitir encaixes sem uma ação do próprio jogador. Essa permissão vem habilitada por padrão. Quando a configuração bloqueia uma ação Method Call, nenhuma chamada dessa ação é executada. Mundos e props integrados a mundos ignoram essa configuração. As ações Spawn Object com Auto Attach também encaixam a nova cópia para o jogador que disparou o gatilho.
 
-Ao carregar o conteúdo, o jogo também aplica o filtro de eventos serializados a `onAttach` e `onDeattach`.
+O objeto se solta quando ocorre uma chamada a `DeAttach()`, quando o componente ou seu GameObject é desativado ou quando o ponto de encaixe que o sustenta é desativado. Enquanto o objeto está encaixado, os componentes CVR Interactable nele e nos GameObjects filhos contam como encaixados para o filtro de entrada Attached. Os eventos do próprio ponto de encaixe disparam quando o objeto se encaixa ou se solta dele.
 
-## Tópicos relacionados [#related]
+Na build com suporte a scripts, um script Lua pode chamar `IsAttached()` e `DeAttach()` em qualquer CVR Attachment e `Attach()` em um componente do próprio conteúdo. A chamada a `Attach()` em Lua retorna `false` quando a configuração do jogador a bloqueia.
+
+Ao carregar o conteúdo, o jogo mantém em On Attach e On DeAttach apenas as chamadas permitidas (consulte [Componentes permitidos](/cck/allowed-components)).
+
+## Tópicos relacionados
 
 Consulte [CVR Pickup Object](cvr-pickup-object), [CVR Avatar](cvr-avatar) e [CVR Snapping Point](cvr-snapping-point).
-
-## Código-fonte [#source]
-
-`ABI.CCK.Components.CVRAttachment` em `Assembly-CSharp.dll`.

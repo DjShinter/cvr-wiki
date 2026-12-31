@@ -1,32 +1,34 @@
 ---
 title: "CVR Data Store"
-description: "Inspector で設定するキーバリューストアです。実行時にはゲームが値を型情報とともに辞書へ読み込み、コードから読み書きできるようにします。"
+description: "Inspector で名前と型を指定して値を登録するリストです。現在のゲームビルドでは、スクリプトや UnityEvent から値を読み取ることはまだできません。"
 tags: [cck, components, data, scripting]
 source: "ABI.CCK.Components.CVRDataStore (Assembly-CSharp.dll)"
-sourceHash: "7f9fe35120ff"
+sourceHash: "537e46dfaf7b"
 ---
 
-`CVRDataStore` では、数値、文字列、ベクトル、色、オブジェクト参照や、それぞれの配列にキーと型を指定して、Inspector のリストに登録します。実行時にゲームがこのリストからコンポーネント内に辞書を作成すると、コードから値を読み書きできるようになります。辞書の内容は保存も同期もされません。
+`CVRDataStore` では、数値、文字列、ベクトル、色、オブジェクト参照やそれらの配列を、名前と型を指定して Inspector のリストに登録できます。コンテンツの読み込み時にゲームがリストを読み込みます。値は保存も同期もされず、コンテンツの各コピーでは Inspector で設定した値が初期値となります。
 
 <Badge text="許可対象：アバター、プロップ、ワールド" variant="success" />
 
+## 値の読み取り手段 [#what-can-read-it]
+
+現在のゲームビルドでは、コンテンツ内で実行できる機能から値を読み取ることも変更することもまだできません。UnityEvent で可能なのはコンポーネントの有効、無効（`enabled`）の切り替えだけで、WASM スクリプト用のバインディングもありません。スクリプティング対応ビルドでは、Lua からコンポーネント自体を取得できます。たとえば、[CVR Spawnable](cvr-spawnable) の `DataStore` からは、CVR Spawnable と同じ GameObject にあるストアが返ります。ストアがなくても `nil` ではなくオブジェクトが返るため、`nil` かどうか調べてもストアの有無は判定できません。ただし、Lua のオブジェクトには `enabled`、`gameObject`、`GetComponent` などの標準的なコンポーネントのメンバーしかなく、ストア固有のメソッドは利用できません。今のうちにストアに値を登録しておくことはできますが、値の読み取りを前提とする仕組みは作らないようにします。
+
 ## Inspector [#inspector]
 
-Inspector の Data Store Items は項目の順序を変更できるリストで、各項目に以下のフィールドがあります。
+Inspector には Data Store Items という、順序を変更できるリストがあります。各エントリーには次のフィールドがあります。
 
 | フィールド | 説明 |
-| --- | --- |
-| `key` | 値を識別するキーです。新しいエントリーには `NewKey` が入ります。 |
-| `type` | 下の表にある対応型から選びます。 |
+|---|---|
+| `key` | 値の名前です。新しいエントリーには初期値として `NewKey` が入ります。同じキーが複数ある場合、コンテンツの読み込み時には後にあるエントリーが優先されます。 |
+| `type` | 下の表にある対応型のいずれかです。 |
 | `isArray` | Array トグルです。オフの場合は単一の値を、オンの場合はその型の配列を保持します。 |
 | value | 値または配列の要素です。Unity オブジェクトの場合は、GameObject またはそのコンポーネントを選択できます。 |
-
-編集用のリストは Unity エディターでのみ使われ、コンポーネントの検証時に、各項目がシリアライズデータの `serializedBytes` にまとめられます。オブジェクト参照がある場合は、`serializedUnityObjects` にも格納されます。
 
 ### 対応する型 [#supported-types]
 
 | 型 | 単一の値 | 配列 |
-| --- | --- | --- |
+|---|---|---|
 | `UnityObject` | `Object` | `Object[]` |
 | `String` | `string` | `string[]` |
 | `Int` | `int` | `int[]` |
@@ -45,41 +47,6 @@ Inspector の Data Store Items は項目の順序を変更できるリストで�
 | `Color` | `Color` | `Color[]` |
 | `LayerMask` | `LayerMask` | `LayerMask[]` |
 
-## ランタイム API [#runtime-api]
-
-コンポーネントをデシリアライズすると、格納されたデータが値の型も含めて辞書に展開されます。辞書の値を扱うには、以下の公開メソッドを使います。
-
-| メソッド | 説明 |
-| --- | --- |
-| `bool SetValue<T>(string key, T value)` | キーがなければ追加し、既存の値の型が `T` と完全に一致する場合は更新します。型が一致しない場合は `false` を返します。 |
-| `bool SetValueForce<T>(string key, T value)` | キーに値を設定します。型が異なる場合は、型も置き換えます。 |
-| `bool TryGetValue<T>(string key, out T value)` | キーが存在し、型が一致する場合に値を読み取ります。 |
-| `bool HasKey(string key)` | キーが存在するかを返します。 |
-| `bool HasKey<T>(string key)` | キーが存在し、その値が `T` 型かを返します。 |
-| `bool RemoveKey(string key)` | キーを削除します。 |
-| `void Clear()` | すべてのキーを削除します。 |
-| `string[] GetAllKeys()` | 現在のキーをすべて返します。 |
-| `Type GetValueType(string key)` | キーに対応する値の型を返します。キーが存在しない場合は `null` を返します。 |
-
-Unity オブジェクトを除き、指定する型は格納されている値の型と厳密に一致する必要があります。Unity オブジェクトを格納した場合は、どの `UnityEngine.Object` 型にも一致するものとして扱われるため、用途に合わせて具体的な型を指定して取得できます。
-
-```csharp
-if (store.TryGetValue("spawnHeight", out float height))
-    target.position += Vector3.up * height;
-
-store.SetValue("score", 10);      // creates an int key
-store.SetValue("score", 10f);     // false: stored type is int
-store.SetValueForce("score", 10f); // replaces it with a float
-```
-
-## 動作 [#behaviour]
-
-値はコンポーネントのインスタンスごとに保持され、変更はネットワークで同期されません。コンテンツがアンロードされると、変更した値は失われます。
-
-コンテンツのディスクリプターからストアを直接取得するには、[CVR Avatar](cvr-avatar)、[CVR Spawnable](cvr-spawnable)、[CVR World](cvr-world)（`CVRAvatar`、`CVRSpawnable`、`CVRWorld`）の `DataStore` プロパティを使います。このプロパティは、同じゲームオブジェクトに `CVRDataStore` があればそのコンポーネントを、なければ `null` を返します。
-
-ゲームには、Lua の値をストアで扱う型に変換したり、ストアの値を Lua の値に変換したりするオーバーロードもあります。`TryGetValue`、`SetValue`、`SetValueForce`、`GetValueType`、`HasKey`、`RemoveKey`、`GetAllKeys`、`Clear` が対象で、配列を取得すると Lua のテーブルが返ります。ただし、現在のビルドでは `CVRDataStore` の Lua ラッパー型が公開しているのは標準のコンポーネントメンバーに限られるため、これらのメソッドを使う前に Lua のバインディングを確認します。
-
 ## 関連ページ [#related]
 
-CVR Interactable やパラメーターストリームから浮動小数点数を 1 つだけ読み書きする場合は、[CVR Variable Buffer](cvr-variable-buffer) を使います。関連する型は、`Assembly-CSharp.dll` の `ABI.CCK.Components.CVRDataStore` と `ABI_RC.Core.Base.UGCDescriptor`、および `Assembly-CSharp-Editor.dll` の `CVRDataStoreEditor` です。
+CVR Interactable やパラメーターストリームから浮動小数点数を 1 つ読み書きしたい場合は、[CVR Variable Buffer](cvr-variable-buffer) を参照してください。

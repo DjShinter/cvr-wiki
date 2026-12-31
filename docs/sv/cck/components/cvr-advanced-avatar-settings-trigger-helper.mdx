@@ -1,24 +1,20 @@
 ---
 title: "CVR Advanced Avatar Settings Trigger Helper"
-description: "Den utfasade hjälpkomponenten för utlösare i Advanced Avatar Settings har tagits bort ur klienten och finns kvar som en tom klass i CCK enbart för äldre prefabs."
+description: "Utfasad, tom hjälpkomponent för utlösare i Advanced Avatar Settings som har tagits bort ur klienten och finns kvar i CCK enbart för äldre prefabs."
 source: "ABI.CCK.Components.CVRAdvancedAvatarSettingsTriggerHelper (Assembly-CSharp.dll)"
-sourceHash: "41338fcb6424"
+sourceHash: "632067076384"
 ---
 
-Den utfasade hjälpkomponenten saknar eget innehåll och har tagits bort ur klienten. Inställningarna görs direkt i [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger).
+Hjälpkomponenten är utfasad, saknar innehåll och finns inte längre i klienten. Konfigurera i stället [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger) direkt.
 
 <Badge text="Inte tillåten" variant="caution" /> <Badge text="Utfasad" variant="caution" />
 
-## Status [#status]
+## Status
 
-CCK markerar klassen som utfasad med `[CVRComponent(ComponentStatus.Deprecated)]` och döljer den i menyn Add Component. En kommentar i koden anger att komponenten har tagits bort ur klienten, och det finns ingen klass med motsvarande namn i spelfilerna. I CCK saknar klassen fält eftersom de tidigare medlemmarna (`triggers`, `onEnter`, `onExit`, `onStay`) har kommenterats bort.
+CCK markerar komponenten som utfasad och döljer den i menyn Add Component. Inga fält återstår eftersom de tidigare inställningarna `triggers`, `onEnter`, `onExit` och `onStay` har tagits bort. Spelet känner inte längre igen komponenten, så i spelet blir den ett saknat skript utan funktion.
 
-Om hjälpkomponenten finns kvar på en äldre prefab behöver den tas bort och själva utlösaren konfigureras.
+Ta bort komponenten från äldre prefabs där den finns kvar och konfigurera själva utlösaren.
 
-## Vidare läsning [#related]
+## Vidare läsning
 
 Se [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger) och [CVR Pointer](cvr-pointer).
-
-## Källa [#source]
-
-Komponenten är `ABI.CCK.Components.CVRAdvancedAvatarSettingsTriggerHelper` i `Assembly-CSharp.dll`.

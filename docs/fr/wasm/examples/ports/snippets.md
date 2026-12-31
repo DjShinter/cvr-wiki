@@ -1,16 +1,16 @@
 ---
-title: Exemples UdonSharp portés vers WASM
-description: "Six exemples courts tirés de la documentation UdonSharp de VRChat, avec leurs portages vers CVR WASM, du cube en rotation à la communication entre comportements."
+title: Portage d’exemples UdonSharp
+description: "Six courts exemples UdonSharp issus de la documentation VRChat et leurs équivalents en CVR WASM, du cube en rotation à la communication entre comportements."
 tags: [wasm, ports, udonsharp, quickref]
 source: docs/examples/ports/Snippets
-sourceHash: "cc8a3dd4f421"
+sourceHash: "cafdcfa439c0"
 ---
 
-Ces six extraits UdonSharp comptent parmi les premiers exemples que rencontrent les créateurs qui apprennent à écrire des scripts pour les mondes VRChat. Chaque exemple est accompagné de son portage vers CVR WASM et d’une explication des adaptations.
+Ces six extraits UdonSharp figurent parmi les premiers exemples proposés pour apprendre à écrire des scripts de monde dans VRChat. Chacun est présenté avec son équivalent en CVR WASM et une explication des adaptations.
 
-## 1. Cube en rotation [#1-spinning-cube]
+## 1. Cube en rotation
 
-Le cube tourne autour de l’axe Y à 90°/s. C’est le plus simple des six portages, puisque seule la classe de base change. Le code UdonSharp d’origine figure ci-dessous.
+Le cube tourne autour de l’axe Y à 90°/s. C’est le portage le plus simple, puisque seule la classe de base change. Voici la version UdonSharp.
 
 ```csharp
 using UnityEngine;
@@ -25,7 +25,7 @@ public class RotatingCubeBehaviour : UdonSharpBehaviour
 }
 ```
 
-La version CVR WASM reprend la même logique.
+Et son équivalent en CVR WASM.
 
 ```csharp
 using UnityEngine;
@@ -40,13 +40,13 @@ public partial class SpinningCube : WasmBehaviour
 }
 ```
 
-La classe de base `UdonSharpBehaviour` cède la place à `WasmBehaviour`. Déclarez la classe `partial`, car le générateur de liaisons en produit l’autre partie.
+`UdonSharpBehaviour` devient `WasmBehaviour`. La classe doit être déclarée `partial`, car le CCK en génère la seconde partie lors de la compilation.
 
-Le fichier [`examples/ports/Snippets/SpinningCube.cs`](/assets/examples/ports/Snippets/SpinningCube.cs) contient le portage complet.
+Code source : [`examples/ports/Snippets/SpinningCube.cs`](/assets/examples/ports/Snippets/SpinningCube.cs).
 
-## 2. Paramètres du joueur [#2-player-settings]
+## 2. Paramètres du joueur
 
-Le portage est désormais presque direct. Dans VRChat, les scripts de monde règlent l’impulsion du saut, la vitesse de marche, la vitesse de course et la gravité à l’aide des méthodes `SetJumpImpulse`, `SetWalkSpeed`, `SetRunSpeed` et `SetGravityStrength` de `VRCPlayerApi`. CVR donne accès au contrôleur du personnage local par `LocalPlayer.CharacterController`, qui expose `SetJumpImpulse`, `SetMaxWalkSpeed` et `SetOverrideGravity`, sans méthode dédiée à la vitesse de course. Le portage réinitialise aussi le contrôleur dans `OnDestroy`. Les appels UdonSharp servent de référence.
+Cet exemple se porte désormais presque tel quel. Les scripts de monde VRChat règlent les déplacements avec `SetJumpImpulse`, `SetWalkSpeed`, `SetRunSpeed` et `SetGravityStrength` sur `VRCPlayerApi`. CVR donne accès au contrôleur du personnage local par `LocalPlayer.CharacterController`, qui propose `SetJumpImpulse`, `SetMaxWalkSpeed` et `SetOverrideGravity`, sans méthode d’écriture distincte pour la vitesse de course. Le portage réinitialise aussi le contrôleur dans `OnDestroy`. Voici les appels UdonSharp pour référence.
 
 ```csharp
 playerApi.SetJumpImpulse(jumpImpulse);
@@ -55,7 +55,7 @@ playerApi.SetRunSpeed(runSpeed);
 playerApi.SetGravityStrength(gravityStrengh);
 ```
 
-Le portage ci-dessous donne l’équivalent le plus proche en CVR WASM.
+L’équivalent le plus proche en CVR WASM est le suivant.
 
 ```csharp
 void Start()
@@ -63,20 +63,20 @@ void Start()
     LocalPlayer.CharacterController.SetJumpImpulse(jumpImpulse);
     LocalPlayer.CharacterController.SetMaxWalkSpeed(walkSpeed);
 
-    // alignmentMode 0 = Auto, matching the game's PlayerAlignmentMode.
+    // alignmentMode: 0 Auto, 1 Disabled, 2 Instantly, 3 Custom.
     LocalPlayer.CharacterController.SetOverrideGravity(Vector3.down * 9.81f * gravityStrength, 0, 0f);
 
     if (immobilize) LocalPlayer.CharacterController.SetImmobilized(true);
 }
 ```
 
-La méthode `SetOverrideGravity` reçoit le mode d’alignement sous forme d’un `int`. Dans le jeu, `GravitySystem.PlayerAlignmentMode` définit les valeurs `Auto` (0), `Disabled` (1), `Instantly` (2) et `Custom` (3).
+`SetOverrideGravity` reçoit le mode d’alignement sous forme d’un `int`. Les valeurs `0`, `1`, `2` et `3` correspondent respectivement à Auto, Disabled, Instantly et Custom. Le dernier argument définit la vitesse d’alignement utilisée en mode Custom. Ces paramètres sont accessibles aux scripts de monde et de prop. Appelez `LocalPlayer.CharacterController.Reset()` à la fin de la séquence de jeu pour rétablir les déplacements habituels du joueur.
 
-Le fichier [`examples/ports/Snippets/PlayerSettings.cs`](/assets/examples/ports/Snippets/PlayerSettings.cs) contient le portage complet.
+Code source : [`examples/ports/Snippets/PlayerSettings.cs`](/assets/examples/ports/Snippets/PlayerSettings.cs).
 
-## 3. Interaction [#3-interact]
+## 3. Interaction
 
-La version UdonSharp désactive le GameObject au clic.
+Un clic sur un GameObject le désactive. Voici le code UdonSharp.
 
 ```csharp
 public override void Interact()
@@ -85,7 +85,7 @@ public override void Interact()
 }
 ```
 
-En CVR WASM, la désactivation passe par la méthode ci-dessous.
+En CVR WASM, le code devient le suivant.
 
 ```csharp
 public partial class ClickMe : WasmBehaviour
@@ -98,13 +98,13 @@ public partial class ClickMe : WasmBehaviour
 }
 ```
 
-CVR ne fournit aucune méthode `Interact()` à redéfinir. Ajoutez à l’objet un composant `CVRInteractable` du CCK, puis configurez une action `OnInteractDown` avec une opération `MethodCall` dont le UnityEvent cible `OnInteracted`. Déclarez cette méthode `public` et ajoutez-lui l’attribut `[ExternallyVisible]`. La page [Redirection des événements Unity](../../unity-events-rewiring.md) décrit comment les appels persistants atteignent le module invité WASM.
+CVR ne propose aucune méthode `Interact()` à redéfinir. Ajoutez à l’objet un composant `CVRInteractable` du CCK avec une action `OnInteractDown` et une opération `MethodCall` dont le UnityEvent cible `OnInteracted`. Cette méthode doit être `public` et porter l’attribut `[ExternallyVisible]`. La page [Redirection des événements Unity](../../unity-events-rewiring.md) explique comment les événements configurés dans l’Inspector appellent les méthodes du script.
 
-Le fichier [`examples/ports/Snippets/ClickMe.cs`](/assets/examples/ports/Snippets/ClickMe.cs) contient le portage complet.
+Code source : [`examples/ports/Snippets/ClickMe.cs`](/assets/examples/ports/Snippets/ClickMe.cs).
 
-## 4. Téléportation du joueur [#4-teleport-player]
+## 4. Téléportation du joueur
 
-Un clic téléporte le joueur local vers le Transform cible, qui fournit la position et l’orientation d’arrivée. Le code ci-dessous montre l’appel en UdonSharp.
+Un clic téléporte le joueur local jusqu’à un Transform cible. Voici la version UdonSharp.
 
 ```csharp
 public override void Interact()
@@ -117,7 +117,7 @@ public override void Interact()
 }
 ```
 
-La version CVR WASM fait appel au contrôleur du personnage local.
+En CVR WASM, l’appel passe par le contrôleur du personnage.
 
 ```csharp
 [ExternallyVisible]
@@ -133,13 +133,13 @@ public void OnInteracted()
 }
 ```
 
-L’appel à `Networking.LocalPlayer.TeleportTo(...)` est remplacé par `LocalPlayer.CharacterController.TeleportTo(...)`, qui ne prend aucun argument définissant le mode d’orientation à l’arrivée. Les options de CVR permettent de choisir si le déplacement doit être interpolé, si le joueur doit être recalé au sol et si sa vitesse actuelle doit être conservée. Faites passer l’appel par un composant `CVRInteractable`, comme dans l’exemple d’interaction.
+`Networking.LocalPlayer.TeleportTo(...)` devient `LocalPlayer.CharacterController.TeleportTo(...)`. CVR ne prend pas d’argument pour le mode d’orientation à l’apparition. Les options permettent de choisir si le déplacement est interpolé, si le joueur est recalé au sol et si sa vitesse actuelle est conservée. Configurez l’appel avec un composant `CVRInteractable`, comme dans l’exemple d’interaction.
 
-Le fichier [`examples/ports/Snippets/TeleportPlayer.cs`](/assets/examples/ports/Snippets/TeleportPlayer.cs) contient le portage complet.
+Code source : [`examples/ports/Snippets/TeleportPlayer.cs`](/assets/examples/ports/Snippets/TeleportPlayer.cs).
 
-## 5. Liste des joueurs [#5-get-players]
+## 5. Liste des joueurs
 
-L’exemple UdonSharp dresse la liste de tous les joueurs présents dans l’instance.
+Cet exemple recense tous les joueurs de l’instance. Voici le code UdonSharp.
 
 ```csharp
 VRCPlayerApi[] players = new VRCPlayerApi[20];
@@ -150,7 +150,7 @@ foreach (VRCPlayerApi player in players) {
 }
 ```
 
-Le portage CVR WASM récupère cette liste avec l’appel ci-dessous.
+En CVR WASM, il s’écrit comme suit.
 
 ```csharp
 Player[] players = Player.GetAllPlayers();
@@ -163,31 +163,35 @@ for (int i = 0; i < players.Length; i++)
 }
 ```
 
-Les deux API diffèrent par la façon d’obtenir le tableau, de lire le nom des joueurs et de traiter les entrées vides.
+Les différences portent sur le tableau, les noms et les entrées nulles.
 
 | UdonSharp | CVR WASM |
 | --- | --- |
-| Le code appelant alloue un tableau dimensionné pour le nombre maximal de joueurs | `Player.GetAllPlayers()` renvoie un nouveau `Player[]` de la taille requise |
+| Le code appelant alloue un tableau de la taille maximale prévue | `Player.GetAllPlayers()` renvoie un nouveau tableau `Player[]` de la taille exacte |
 | Propriété `.displayName` | Méthode `.GetUsername()` |
-| Le code ignore lui-même les entrées nulles | Le tableau ne contient aucune entrée vide. Un test de nullité reste peu coûteux |
+| Le code ignore explicitement les entrées nulles | Aucune entrée vide, mais un test de nullité reste peu coûteux |
 
-Pour obtenir uniquement les autres joueurs, utilisez `Player.GetRemotePlayers()`.
+Pour obtenir uniquement les joueurs distants, utilisez `Player.GetRemotePlayers()`.
 
-Le fichier [`examples/ports/Snippets/GetPlayersExample.cs`](/assets/examples/ports/Snippets/GetPlayersExample.cs) contient le portage complet.
+Code source : [`examples/ports/Snippets/GetPlayersExample.cs`](/assets/examples/ports/Snippets/GetPlayersExample.cs).
 
-## 6. Communication entre comportements [#6-cross-behaviour-communication]
+## 6. Communication entre comportements
 
-L’exemple Udon présente quatre opérations. Il montre comment lire un champ d’un autre comportement et appeler une de ses méthodes, puis comment diffuser un événement à tous les joueurs ou cibler le propriétaire. Dans CVR, le script choisit le joueur qui fait autorité. Les deux premières opérations s’expriment directement en C#, tandis que les deux dernières nécessitent des envois explicites sur le réseau.
+L’exemple Udon illustre quatre techniques courantes. Il lit le champ d’un autre comportement, appelle une de ses méthodes, diffuse un événement à tous les joueurs et cible le propriétaire (dans CVR, un joueur désigné par le script pour faire autorité). En WASM, les deux premières opérations relèvent du C# standard. Les opérations réseau nécessitent toujours des appels explicites.
 
 | Udon | CVR WASM |
 | --- | --- |
-| `other.GetProgramVariable("publicBoolean")` / `.SetProgramVariable(...)` | `other.publicBoolean` (accès direct au champ, puisque les deux comportements se trouvent dans le même module WASM) |
+| `other.GetProgramVariable("publicBoolean")` / `.SetProgramVariable(...)` | `other.publicBoolean` (accès direct au champ, les deux comportements se trouvent dans le même module WASM) |
 | `SendCustomEvent("RunMethod")` / `other.SendCustomEvent(...)` | `RunMethod()` / `other.RunMethod()` |
-| `SendCustomNetworkEvent(NetworkEventTarget.All, "X")` | `Networking.SendMessage(..., playerIds: null, SendType.Reliable, loopback: true)` et un marqueur sur un octet |
+| `SendCustomNetworkEvent(NetworkEventTarget.All, "X")` | `Networking.SendMessage(..., playerIds: null, SendType.Reliable, loopback: true)` et un octet marqueur |
 | `SendCustomNetworkEvent(NetworkEventTarget.Owner, "X")` | `Networking.SendMessage(..., new short[] { owner.GetNetworkId() }, SendType.Reliable)` |
 
-Le portage regroupe les comportements `CommsExample` et `AnotherExample` dans un même fichier. Chacun s’abonne à `Networking.OnReceiveMessage` et lit le premier octet du message, qui sert de marqueur et détermine la méthode à appeler. Lorsque `CommsExample.DoStuff()` diffuse `MSG_NETWORK_EVENT_STUFF`, la méthode `NetworkEventStuff()` traite le message à la réception. Elle modifie `other.publicBoolean`, appelle `other.RunMethod()` et envoie `MSG_DO_OWNER_STUFF` au joueur qui fait autorité. Comme CVR ne définit pas de propriétaire pour chaque objet et que `Networking.GetInstanceOwner()` ne renvoie aucun joueur réel dans le build actuel du jeu, `GetAuthority()` choisit, parmi les joueurs renvoyés par `Player.GetAllPlayers()`, celui dont l’identifiant réseau est le plus bas. Tous les clients désignent ainsi le même joueur, selon le modèle de la page [Réseau](/wasm/networking#authority-patterns).
+Le portage réunit deux comportements (`CommsExample` et `AnotherExample`) dans un fichier. Chacun s’abonne à `Networking.OnReceiveMessage` et détermine l’action à exécuter selon le premier octet du message. `CommsExample.DoStuff()` diffuse `MSG_NETWORK_EVENT_STUFF`. À la réception, `NetworkEventStuff()` modifie `other.publicBoolean`, appelle `other.RunMethod()` et envoie `MSG_DO_OWNER_STUFF` au joueur qui fait autorité. CVR ne définit aucun propriétaire par objet, et `Networking.GetInstanceOwner()` ne renvoie aucun joueur réel dans le build actuel du jeu. `GetAuthority()` sélectionne donc parmi les joueurs renvoyés par `Player.GetAllPlayers()` celui dont l’identifiant réseau est le plus faible. Tous les clients choisissent ainsi le même joueur (voir le modèle présenté dans la page [Réseau](/wasm/networking#authority-patterns)).
 
-En l’absence de réflexion par défaut dans le module, le code de réception doit associer lui-même l’octet marqueur à la méthode à appeler. Cette correspondance explicite prend nécessairement plus de code que la recherche par nom en Udon. Les messages sont écrits avec `BufferWriter` et lus avec `BufferReader`.
+Cette adaptation demande nécessairement plus de code que la version Udon. Le module ne dispose pas de la réflexion par défaut. Il faut donc associer explicitement dans le code chaque octet marqueur à la méthode correspondante lors de la réception, à la place de la recherche par nom. Les messages sont écrits avec `BufferWriter` et lus avec `BufferReader`.
 
-Le fichier [`examples/ports/Snippets/CommsExample.cs`](/assets/examples/ports/Snippets/CommsExample.cs) contient le portage complet.
+Code source : [`examples/ports/Snippets/CommsExample.cs`](/assets/examples/ports/Snippets/CommsExample.cs).
+
+## Essai des exemples
+
+Chaque extrait est un script de monde. Placez-le sur un GameObject dans un monde de test, configurez le composant `CVR Interactable` ou les champs nécessaires, puis lancez Build & Test dans l’outil de compilation du CCK. Les exemples de rotation du cube, de paramètres du joueur, d’interaction et de téléportation produisent un effet immédiat. Celui de la liste des joueurs écrit dans le journal du jeu (voir [Journaux du jeu](/logs/)). Pour observer la partie réseau de l’exemple de communication entre comportements, envoyez le monde et rejoignez la même instance avec un second client.

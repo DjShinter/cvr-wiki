@@ -3,18 +3,20 @@ title: "Damage"
 description: "Permet à un collider ou à un système de particules d’infliger des dégâts dans Combat System, avec des multiplicateurs, une atténuation selon la distance et des dégâts sur la durée."
 tags: [cck, components, gameplay, combat]
 source: "ABI.CCK.Components.Damage (Assembly-CSharp.dll)"
-sourceHash: "635423b43261"
+sourceHash: "8d8a43084bde"
 ---
 
-Le composant `Damage` permet à un objet d’infliger des dégâts au contact. Ajoutez-le à un GameObject muni d’un collider de déclenchement, d’un système de particules avec collisions activées ou d’un composant [CVR Damage Raycaster](cvr-damage-raycaster), qui en a besoin pour fonctionner. Toute cible dotée de points de vie subit des dégâts au contact, qu’il s’agisse d’un joueur dans [Combat System](combat-system) ou d’un objet muni d’un composant [Object Health](object-health).
+Le composant `Damage` permet à un objet d’infliger des dégâts. Ajoutez-le à un collider de déclenchement, à un système de particules avec collisions ou sur le même GameObject qu’un composant [CVR Damage Raycaster](cvr-damage-raycaster), qui en a besoin. Toute cible dotée de points de vie subit des dégâts au contact, qu’il s’agisse d’un joueur pris en charge par le composant [Combat System](combat-system) ou d’un objet équipé du composant [Object Health](object-health).
 
 <Badge text="Autorisé pour les props et les mondes" variant="success" />
+
+Les avatars ne peuvent pas infliger de dégâts de cette façon. Le jeu retire ce composant des avatars au chargement.
 
 ## Champs [#fields]
 
 | Nom | Type | Valeur par défaut | Description |
-| --- | --- | --- | --- |
-| `damageType` | `DamageType` | `Stack` | Réserve touchée par les dégâts. Voir ci-dessous. |
+|---|---|---|---|
+| `damageType` | `DamageType` | `Stack` | Réserve touchée par les dégâts, voir ci-dessous. |
 | `damageAmount` | `float` | `10` | Dégâts infligés une fois au contact. Une valeur négative soigne. |
 | `damageOverTimeAmount` | `float` | `0` | Dégâts par seconde. |
 | `damageOverTimeDuration` | `float` | `0` | Durée en secondes pendant laquelle les dégâts continuent après le contact. |
@@ -23,33 +25,37 @@ Le composant `Damage` permet à un objet d’infliger des dégâts au contact. A
 | `armorMultiplier` | `float` | `1` | Multiplicateur des dégâts infligés à l’armure. |
 | `shieldMultiplier` | `float` | `1` | Multiplicateur des dégâts infligés au bouclier. |
 | `enableFalloff` | `bool` | `false` | Réduit les dégâts avec la distance. |
-| `falloffDistance` | `float` | `5` | Distance à laquelle la courbe d’atténuation atteint son extrémité. |
+| `falloffDistance` | `float` | `5` | Distance à laquelle la courbe d’atténuation atteint son extrémité. L’atténuation ne s’applique que si cette valeur dépasse `0`. |
 | `falloffCurve` | `AnimationCurve` | linéaire de 1 à 0 | Multiplicateur lu sur la courbe à la valeur `distance / falloffDistance`. |
-| `falloffEffectDamageOverTime` | `bool` | `false` | Applique aussi l’atténuation aux dégâts sur la durée. |
+| `falloffEffectDamageOverTime` | `bool` | `false` | Prévu pour appliquer l’atténuation aux dégâts sur la durée. La version actuelle du jeu ne lit pas ce champ (voir ci-dessous). |
 
 ### Types de dégâts [#damage-types]
 
 | Valeur | Effet |
-| --- | --- |
-| `Stack` (0) | Touche d’abord le bouclier, puis l’armure et enfin les points de vie. Chaque réserve a son propre multiplicateur. |
-| `Shield` (1) | Touche uniquement le bouclier. |
-| `Armor` (2) | Touche uniquement l’armure. |
-| `Health` (3) | Touche uniquement les points de vie. |
+|---|---|
+| `Stack` (0) | Touche le bouclier, puis l’armure et enfin les points de vie, chaque réserve ayant son propre multiplicateur. Une réserve dont le multiplicateur vaut `0` ne subit aucun dégât et les transmet à la suivante. |
+| `Shield` (1) | Bouclier uniquement. |
+| `Armor` (2) | Armure uniquement. |
+| `Health` (3) | Points de vie uniquement. |
 
 ## Application des dégâts [#behaviour]
 
-Le rôle de `Damage` se limite à définir les dégâts. Pour les appliquer, le composant `Health` de la cible, qu’il relève de Combat System ou d’Object Health, recherche `Damage` au moyen de `GetComponentInParent` à partir du collider ou du système de particules à l’origine du contact.
+La cible se charge d’appliquer les dégâts. Lorsque le composant [Combat System](combat-system) d’un joueur ou un composant [Object Health](object-health) entre en contact avec un collider ou reçoit l’impact d’une particule, il recherche un composant `Damage` sur l’objet qui l’a touché ou sur l’un de ses parents, puis applique les dégâts définis. Un collider dépourvu de composant `Damage` dans sa hiérarchie ascendante reste sans effet.
 
 | Événement | Effet |
-| --- | --- |
-| Entrée dans le collider de déclenchement | Inflige `damageAmount` une fois. Déclenche aussi des dégâts sur la durée pendant `damageOverTimeDuration` secondes si `damageOverTimeAmount` est différent de zéro. |
-| Présence dans le collider de déclenchement | Si `damageOverTimeContact` est activé, inflige `damageOverTimeAmount * deltaTime` à chaque image. |
-| Collision de particules | Les particules qui touchent la cible infligent des dégâts au point de collision. |
+|---|---|
+| Entrée dans le collider de déclenchement | Inflige `damageAmount` une fois et déclenche les dégâts sur la durée pendant `damageOverTimeDuration` secondes si `damageOverTimeAmount` est différent de zéro. |
+| Présence dans le collider de déclenchement | Si `damageOverTimeContact` est activé, inflige `damageOverTimeAmount` par seconde, réparti sur les images pendant la durée du contact. |
+| Collision de particules | Chaque collision signalée par le système de particules avec la cible inflige `damageAmount` au point de collision et déclenche les dégâts sur la durée (si les quantités correspondantes sont différentes de zéro). |
 
-Le calcul de l’atténuation repose sur la distance entre la source des dégâts et la cible, plafonnée à `falloffDistance`. Dans le cas de Combat System, le jeu mesure cette distance jusqu’à la position du joueur local.
+Pour que les collisions de particules infligent des dégâts sans composant [Gun Controller](gun-controller), configurez le module Collision du système de particules. Activez-le, choisissez World dans Type, cochez Send Collision Messages et incluez les calques des cibles dans Collides With, soit le calque 8 (`PlayerLocal`) pour les joueurs et celui du collider de chaque composant Object Health. Sans Send Collision Messages, les particules n’infligent aucun dégât. Un composant [CVR Damage Raycaster](cvr-damage-raycaster) n’a pas besoin de messages de collision, puisqu’il lance ses rayons contre les calques de Collides With. Laissez cette option désactivée dans ce cas, sinon une particule qui entre aussi en collision inflige ses dégâts une seconde fois. Les particules d’un prop ne touchent pas les joueurs qui masquent les systèmes de particules des props ou qui désactivent leurs collisions de particules dans le filtre de contenu (voir [Filtrage du contenu](/cck/content-filtering)).
 
-Les cibles déjà hors combat sont insensibles aux dégâts. Dans Combat System, un joueur ne peut subir de dégâts de la part de ses coéquipiers que si le tir allié est activé.
+Pour calculer l’atténuation, le jeu mesure la distance entre la source des dégâts et la cible, en la plafonnant à `falloffDistance`. Si `falloffDistance` est inférieur ou égal à `0`, les dégâts s’appliquent intégralement, sans atténuation. Si la cible est le composant Combat System, le jeu utilise la position du joueur local. L’atténuation nécessite une position d’origine. Elle s’applique donc aux collisions de particules, aux impacts d’un composant [CVR Damage Raycaster](cvr-damage-raycaster) ou d’un composant Gun Controller en mode `Raycast` (distance mesurée depuis l’arme), ainsi qu’à chaque application des dégâts sur la durée (depuis le point où le contact a commencé). L’impact ponctuel et les dégâts de contact d’un collider de déclenchement s’appliquent toujours intégralement. Lorsque `enableFalloff` est activé, les dégâts sur la durée subissent l’atténuation quelle que soit la valeur de `falloffEffectDamageOverTime`.
+
+Les dégâts sont attribués au dernier joueur ayant tiré avec le composant [Gun Controller](gun-controller) situé au-dessus du composant `Damage` dans la hiérarchie, ou au joueur qui tient l’objet muni du composant [CVR Pickup Object](cvr-pickup-object) situé au-dessus. Dans les autres cas, les dégâts ne sont attribués à aucun joueur.
+
+Une cible déjà hors combat ne subit aucun dégât. Lorsque la cible est le composant Combat System du joueur local et que son option Friendly Fire est désactivée, les dégâts infligés par un coéquipier sont ignorés. Tous les joueurs sans équipe sont considérés comme membres d’une même équipe, de sorte qu’en dehors d’une partie en équipe, les autres joueurs ne peuvent pas blesser le joueur local. Les dégâts sans origine attribuée à un joueur, par exemple ceux d’un danger du monde, s’appliquent toujours.
 
 ## Composants associés [#related]
 
-Le composant [Gun Controller](gun-controller) sert généralement à tirer des projectiles dotés du composant Damage. Les types `ABI.CCK.Components.Damage` et `ABI.CCK.Scripts.Health` sont définis dans `Assembly-CSharp.dll`.
+Le composant [Gun Controller](gun-controller) sert généralement à tirer des projectiles équipés de ce composant.

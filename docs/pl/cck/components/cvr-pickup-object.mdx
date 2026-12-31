@@ -1,15 +1,17 @@
 ---
 title: "CVR Pickup Object"
-description: "Umożliwia chwytanie obiektu GameObject oraz określa zasady przejmowania obiektu, zasięg i sposób chwytu, dopasowanie do punktu mocowania i siłę rzutu."
+description: "Pozwala graczom chwytać obiekt GameObject i określa sposób chwytu, możliwość przejęcia obiektu, zasięg chwytu, dopasowanie do punktów mocowania oraz parametry rzutu."
 source: "ABI.CCK.Components.CVRPickupObject (Assembly-CSharp.dll)"
-sourceHash: "754e36a74568"
+sourceHash: "29f297b5c1e2"
 ---
 
-Dzięki komponentowi CVR Pickup Object gracz może chwycić obiekt dłonią w VR lub kursorem w trybie desktopowym. Ustawienia komponentu określają, kto może przejąć obiekt od innego gracza, z jakiej odległości da się go chwycić, jak układa się w dłoni, do których punktów mocowania się dopasowuje, jak porusza się podczas trzymania i z jaką siłą można go rzucić.
+Dodaj CVR Pickup Object do obiektu, który gracze mają móc chwytać dłonią lub kursorem w trybie desktopowym. Pola komponentu określają zasady przejmowania obiektu od innych graczy, zasięg chwytu, ułożenie w dłoni, punkty mocowania, sposób przemieszczania podczas trzymania oraz siłę rzutu.
 
 <Badge text="Dozwolone w propach i światach" variant="success" />
 
-Chwyt jest możliwy tylko wtedy, gdy kolider i komponent znajdują się na tym samym obiekcie GameObject. W grze komponent dziedziczy po `Pickupable`, a w `Awake` dodaje kinematyczny `Rigidbody` z wyłączoną grawitacją oraz [CVR Shared Physics Controller](cvr-shared-physics-controller), jeśli któregoś z tych komponentów brakuje.
+Do chwytania obiektu potrzebny jest kolider na tym samym obiekcie GameObject. Podczas wczytywania zawartości gra dodaje kinematyczny komponent `Rigidbody` z wyłączoną grawitacją oraz [CVR Shared Physics Controller](cvr-shared-physics-controller), jeśli brakuje tych komponentów.
+
+Obiekt do chwytania nie synchronizuje się samodzielnie. W świecie dodaj [CVR Object Sync](cvr-object-sync) do tego samego obiektu GameObject, aby inni gracze widzieli ruch obiektu i to, kto go trzyma. W propie umieść komponent na obiekcie GameObject z [CVR Spawnable](cvr-spawnable) lub na jednym z obiektów podrzędnych objętych synchronizacją transformacji. W pozostałych miejscach obiekt porusza się tylko u gracza, który go trzyma. Sprawdź działanie na dwóch klientach: chwyć i rzuć obiekt na jednym, obserwując go na drugim.
 
 ## Pola [#fields]
 
@@ -19,62 +21,72 @@ W panelu Inspector pola są podzielone na grupy Rules, Grip and Snap oraz Physic
 
 | Nazwa | Typ | Wartość domyślna | Opis |
 |---|---|---|---|
-| `autoHold` | `bool` | `false` | Po zwolnieniu przycisku chwytu obiekt zostaje w dłoni, dopóki gracz nie puści go osobną akcją. |
-| `disallowTheft` | `bool` | `false` | Uniemożliwia przejęcie obiektu, który trzyma już inny gracz. |
-| `disableObjectPushPull` | `bool` | `false` | Blokuje odsuwanie i przyciąganie trzymanego obiektu. Działa wyłącznie w trybie chwytu `Free`. |
-| `maximumGrabDistance` | `float` | `5` | Maksymalna odległość chwytu w metrach, ograniczona do przedziału od `0` do `100`, przy czym `0` pozwala chwycić obiekt tylko z bliska. W trybie desktopowym gra zwiększa tę odległość o `1.5 * playSpaceScale`. |
+| `autoHold` | `bool` | `false` | Po zwolnieniu przycisku chwytu gracz nadal trzyma obiekt, dopóki nie puści go osobną akcją. |
+| `disallowTheft` | `bool` | `false` | Inni gracze nie mogą przejąć obiektu, który ktoś już trzyma. |
+| `disableObjectPushPull` | `bool` | `false` | Blokuje odsuwanie i przyciąganie trzymanego obiektu. Ma znaczenie tylko w trybie chwytu `Free`. |
+| `maximumGrabDistance` | `float` | `5` | Maksymalny zasięg chwytu w metrach, od `0` do `100`. W VR wartość `0` pozwala chwycić obiekt tylko z bliska. W trybie desktopowym gra dodaje 1,5 m przeskalowane względem wysokości punktu widoku avatara (1,5 m przy wysokości 1,6 m oraz 0,75 m przy 0,8 m). Przedmiot z ustawieniem `0` można więc chwycić w tym trybie również z niewielkiej odległości. Łączny zasięg nie przekracza `100`. |
 
 ### Grip and Snap [#grip-and-snap]
 
 | Nazwa | Typ | Wartość domyślna | Opis |
 |---|---|---|---|
-| `gripType` | `GripType` | `Free` | W trybie `Free` (`1`) obiekt zachowuje położenie względem dłoni z chwili chwytu, a gracz może go później obracać, odsuwać i przyciągać. W trybie `Origin` (`2`) obiekt ustawia się tak, by pozycja i obrót `gripOrigin` pokrywały się z pozycją i obrotem dłoni. |
-| `gripOrigin` | `Transform` | | Ułożenie dłoni. Pole jest widoczne tylko w trybie chwytu `Origin`. W trybie desktopowym gra korzysta z obiektu podrzędnego o nazwie `[Desktop]`, co pozwala ustawić dla tego trybu osobne ułożenie dłoni. |
-| `snappingReferences` | `List<SnappingReference>` | pusta lista | Punkty odniesienia, którymi trzymany obiekt może dopasować się do punktu mocowania [CVR Snapping Point](cvr-snapping-point). W każdym wpisie `referencePoint` (`Transform`) wskazuje punkt odniesienia, a `allowedType` (`string`) określa wymagany typ punktu mocowania. |
-| `ikReference` | `Transform` | | Opcjonalny cel IK określający ułożenie dłoni podczas trzymania obiektu. |
+| `gripType` | `GripType` | `Free` | `Free` (`1`): obiekt zachowuje położenie względem dłoni z chwili chwytu, a gracz może go obracać, odsuwać i przyciągać. `Origin` (`2`): obiekt dopasowuje się do dłoni tak, aby `gripOrigin` pokrywał się z jej pozycją i obrotem. |
+| `gripOrigin` | `Transform` | | Ułożenie dłoni w trybie chwytu `Origin` (pole widoczne tylko w tym trybie). W trybie desktopowym zamiast niego gra korzysta z obiektu podrzędnego o nazwie `[Desktop]`, dzięki czemu można ustawić osobne ułożenie dla tego trybu. Gra zmienia ułożenie przy przełączaniu gracza między trybem desktopowym a VR, niezależnie od trybu, w którym wczytano obiekt. |
+| `snappingReferences` | `List<SnappingReference>` | pusta lista | Punkty odniesienia na obiekcie do chwytania, którymi może on dopasować się do [CVR Snapping Point](cvr-snapping-point). Każdy wpis zawiera `referencePoint` (`Transform`) oraz `allowedType` (`string`, porównywany z typem punktu mocowania). |
+| `ikReference` | `Transform` | | Opcjonalny cel IK określający ułożenie dłoni podczas trzymania. |
 
 ### Physics [#physics]
 
 | Nazwa | Typ | Wartość domyślna | Opis |
 |---|---|---|---|
-| `moveMode` | `MoveMode` | `Rigidbody` | W trybie `Rigidbody (Physics)` komponent częściowo uwzględnia kolizje, ustawiając pod koniec `FixedUpdate` prędkość ciała niekinematycznego albo pozycję i obrót ciała kinematycznego. Tryb `Transform (Update)` zmienia transformację bezpośrednio pod koniec `Update`, z pominięciem kolizji. |
-| `collisionWithPlayer` | `CollisionWithPlayer` | `DisableWhileHeldAndColliding` | `DisableWhileHeldAndColliding` (`0`), `DisableWhileHeld` (`1`) lub `DontDisable` (`2`). Wybór trybu określa, kiedy trzymany obiekt może kolidować z graczem. |
-| `throwForceMultiplier` | `float` | `1.5` | Współczynnik, który skaluje siłę rzutu w chwili puszczenia obiektu. |
-| `throwForceMinVelocity` | `float` | `1` | Próg prędkości, od którego działa mnożnik siły rzutu. |
-| `updateWithPhysics` | `bool` | `true` | Pole zastąpione przez `moveMode`. Gra i CCK odczytują je tylko przy migracji starszych komponentów. |
-| `version` | `int` | `1` w nowych komponentach | Numer wersji danych (`LATEST_VERSION = 1`). |
+| `moveMode` | `MoveMode` | `Rigidbody` | `Rigidbody (Physics)`: w każdym kroku symulacji ustawia prędkość ciała niekinematycznego lub przemieszcza ciało kinematyczne, częściowo uwzględniając kolizje. `Transform (Update)`: zmienia transformację w każdej klatce z pominięciem kolizji. |
+| `collisionWithPlayer` | `CollisionWithPlayer` | `DisableWhileHeldAndColliding` | `DisableWhileHeldAndColliding` (`0`), `DisableWhileHeld` (`1`) lub `DontDisable` (`2`). Określa zasady kolizji trzymanego obiektu z graczem. |
+| `throwForceMultiplier` | `float` | `1.5` | Mnożnik siły rzutu w chwili puszczenia obiektu. |
+| `throwForceMinVelocity` | `float` | `1` | Minimalna prędkość, przy której stosowany jest mnożnik. |
+| `updateWithPhysics` | `bool` | `true` | Starsze pole zastąpione przez `moveMode`. Odczytywane tylko podczas migracji starszych obiektów do chwytania. |
+| `version` | `int` | `1` w nowych komponentach | Wersja danych. Obecnie obowiązuje `1`. |
 
-### Migracja starszych komponentów [#migration-of-old-pickups]
+### Migracja starszych obiektów do chwytania [#migration-of-old-pickups]
 
-Dane komponentu o wartości `version` równej `0` są aktualizowane do wersji `1` zarówno przez CCK (w `OnValidate`), jak i przez grę (w `Start`). Jeśli `updateWithPhysics` było wyłączone albo `gripType` ma wartość `Origin`, pole `moveMode` przyjmuje wartość `Transform`. Dawne ustawienie `maximumGrabDistance` równe `0`, które oznaczało nieograniczony zasięg chwytu, zmienia się przy migracji na `100`.
+Dane obiektu z `version` równym `0` aktualizuje do wersji `1` zarówno CCK podczas edycji, jak i gra podczas wczytywania. Jeśli `updateWithPhysics` było wyłączone lub `gripType` ma wartość `Origin`, pole `moveMode` przyjmuje wartość `Transform`. Wartość `maximumGrabDistance` równa `0`, która dawniej oznaczała nieograniczony zasięg, zmienia się na `100`.
 
-### Pola dostępne tylko w grze [#game-only-fields]
+### Chwytanie na odległość [#telepathic-grab]
 
-Klasa w grze ma także pole `disableTelepathicGrab`, którego CCK nie serializuje. Dlatego w przesłanej zawartości obiekt zawsze można chwycić na odległość. Dostępny w grze typ `SnappingReference` zawiera pola `target`, `distance` (domyślnie `9999`) i przechowywane w pamięci podręcznej pole `point`, których CCK także nie zapisuje.
+CCK nie ma ustawienia chwytania na odległość (przyciągania obiektu do dłoni z daleka), dlatego funkcja jest włączona we wszystkich przesłanych obiektach do chwytania. W buildzie skryptowym skrypt Lua może ją wyłączyć dla obiektu należącego do tej samej zawartości, ustawiając `disableTelepathicGrab` na `true`, i ponownie włączyć wartością `false`.
 
 ## Działanie w grze [#behaviour]
 
-Właściwość `CanPickup` zwraca prawdę, jeśli ustawienia pozwalają chwycić obiekt, obiekt jest aktywny, a komponent i kolider są włączone. Jeśli działa `disallowTheft`, dochodzi warunek, że obiektu nie może trzymać inny gracz.
+Gracz może chwycić obiekt, jeśli chwytanie jest dozwolone, obiekt jest aktywny, jego komponent i kolider są włączone, a przy włączonym `disallowTheft` nie trzyma go inny gracz.
 
-W `Start` komponent zapamiętuje bieżącą pozycję i obrót obiektu. Kiedy obiekt spadnie poniżej wysokości odradzania ustawionej dla świata, wraca do zapisanej pozycji i obrotu. Jeśli świat nie określa tej wysokości, próg wynosi `-100`.
+Podczas wczytywania gra zapamiętuje bieżącą pozycję i obrót obiektu jako pozycję i obrót odrodzenia oraz przyjmuje wysokość odradzania świata (lub `-100`) jako wysokość odradzania obiektu. Po spadnięciu poniżej tej wysokości obiekt wraca na miejsce.
 
-W widoku gizma w grze punkt chwytu oznacza ten sam kontur dłoni co w edytorze.
+Po włączeniu w ustawieniach Experimental gry gizm wyświetlanych podczas działania gry, w tym gizm obiektów do chwytania, kolidery na obiekcie GameObject są widoczne jako półprzezroczyste białe kształty. Gizmo punktu chwytu w kształcie dłoni jest widoczne tylko w edytorze Unity.
 
-## API dostępne w grze [#runtime-api]
+## Reakcje na chwyt [#reacting-to-grabs]
+
+Aby wywołać akcję, gdy gracz chwyta, puszcza lub używa przedmiotu (naciska przycisk interakcji, czyli spust w VR, podczas trzymania), dodaj [CVR Interactable](cvr-interactable) do tego samego obiektu GameObject i skonfiguruj akcję On Pickup Grab, On Pickup Drop, On Pickup Use Down lub On Pickup Use Up. Komponent zgłasza zdarzenia tylko do CVR Interactable na tym samym obiekcie GameObject, nigdy do komponentu na obiekcie nadrzędnym czy podrzędnym. Akcja Method Call może również wywołać metodę skryptu WASM (zobacz [Wywoływanie skryptów ze zdarzeń Unity](/wasm/unity-events-rewiring)).
+
+## Zdarzenia Unity i Lua [#unity-events-and-lua]
+
+Zdarzenia Unity mogą wywoływać `SetAutoHold`, `ForceRelease` i `ForcePickup` oraz ustawiać `IsPickupable` i `enabled`. Wykaz [dozwolonych komponentów](/cck/allowed-components) obejmuje również `Drop`, `ResetLocation` i `ResetFlungStatus`, ponieważ gra je akceptuje. Komponent w CCK ich jednak nie zawiera, więc nie są dostępne w panelu Inspector zdarzeń. Skrypty Lua w buildzie skryptowym mogą korzystać ze wszystkich poniższych składowych.
 
 | Składowa | Opis |
 |---|---|
-| `IsPickupable` | Właściwość umożliwia odczyt i zapis stanu. Ustawienie wartości fałszywej blokuje chwycenie obiektu, ale nie wymusza puszczenia go przez gracza, który już go trzyma. |
-| `SetAutoHold(bool)` | Zmienia ustawienie `autoHold`. |
-| `ForceRelease()` | Wymusza puszczenie obiektu, jeśli trzyma go lokalny gracz. |
+| `IsPickupable` | Z możliwością zapisu. Wartość fałszywa blokuje chwytanie obiektu (bez wymuszania puszczenia). |
+| `SetAutoHold(bool)` | Zmienia `autoHold`. |
+| `ForceRelease()` | Zwalnia obiekt, jeśli trzyma go lokalny gracz. |
 | `ForcePickup()` | Umieszcza obiekt w dłoni lokalnego gracza. |
-| `SetRespawnLocation(Vector3, Quaternion)` | Ustawia nową pozycję i obrót, do których obiekt wraca. |
-| `SetRespawnHeight(float)` | Zmienia próg wysokości, poniżej którego obiekt wraca na miejsce. |
-| `ResetLocation()` | Przywraca zapisaną pozycję i obrót oraz zwalnia obiekt, jeśli trzyma go lokalny gracz. W przypadku ciała niekinematycznego zeruje też jego prędkość. |
-| `GetTimeSinceGrabStart()` | Zwraca liczbę sekund, które upłynęły od rozpoczęcia bieżącego chwytu (`GrabStartTime`). |
-| `IsTelepathicGrabbed` | Zwraca prawdę, dopóki obiekt chwycony na odległość przemieszcza się w stronę dłoni lokalnego gracza. |
-| `Initialized` | Przyjmuje wartość prawdziwą po wykonaniu `Start`. |
+| `SetRespawnLocation(Vector3, Quaternion)` | Zmienia pozycję i obrót odrodzenia. |
+| `SetRespawnHeight(float)` | Zmienia wysokość, poniżej której obiekt wraca na miejsce. |
+| `ResetLocation()` | Przywraca pozycję i obrót odrodzenia, zwalnia obiekt, jeśli trzyma go lokalny gracz, i zeruje prędkość ciała niekinematycznego. |
+| `GetTimeSinceGrabStart()` | Liczba sekund od rozpoczęcia bieżącego chwytu (`GrabStartTime`). |
+| `IsTelepathicGrabbed` | Wartość prawdziwa podczas przyciągania obiektu do dłoni lokalnego gracza. Wyłączenie komponentu przywraca wartość fałszywą. |
+| `IsPickedUp`, `IsGrabbedByMe` | Wartość prawdziwa, gdy lokalny gracz trzyma obiekt. |
+| `IsHeldByOther` | Wartość prawdziwa, gdy inny gracz trzyma obiekt lub przyciąga go do dłoni (wymaga synchronizacji obiektu). |
+| `Initialized` | Wartość prawdziwa po zakończeniu konfiguracji obiektu wczytanego przez grę. |
+
+Lua pozwala również odczytywać wszystkie pozycje z sekcji [Pola](#fields) dowolnego obiektu do chwytania oraz zmieniać je, z wyjątkiem `maximumGrabDistance`, w obiektach należących do tej samej zawartości co skrypt. Pozostałe składowe wymienia strona [Powiązania CCK i RCC](/lua/api/bindings-cck).
 
 ## Powiązane komponenty [#related]
 
-Implementacja korzysta z typów `ABI.CCK.Components.CVRPickupObject`, `CollisionWithPlayer` i `ABI.CCK.Components.SnappingReference` z biblioteki `Assembly-CSharp.dll`. Powiązane komponenty to [CVR Interactable](cvr-interactable), [CVR Spawnable](cvr-spawnable), [CVR Snapping Point](cvr-snapping-point) i [CVR Object Sync](cvr-object-sync).
+Zobacz także [CVR Interactable](cvr-interactable), [CVR Spawnable](cvr-spawnable), [CVR Snapping Point](cvr-snapping-point) i [CVR Object Sync](cvr-object-sync).

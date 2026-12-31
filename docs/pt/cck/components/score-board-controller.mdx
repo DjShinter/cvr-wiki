@@ -1,36 +1,38 @@
 ---
 title: "Score Board Controller"
-description: "Exibe em rótulos Text da interface do Unity os temporizadores, o status, as pontuações das equipes e as listas de jogadores do Game Instance Controller."
+description: "Exibe o estado do Game Instance Controller (temporizadores, status, pontuações das equipes e listas de jogadores) em rótulos Text da interface do Unity."
 tags: [cck, components, gameplay, ui, world]
 source: "ABI.CCK.Components.ScoreBoardController (Assembly-CSharp.dll)"
-sourceHash: "96ee2794f355"
+sourceHash: "15de542d659e"
 ---
 
-O Score Board Controller associa rótulos `Text` da interface legada do Unity a um [Game Instance Controller](game-instance-controller) para que o jogo exiba nesses rótulos o tempo da rodada, o status da partida, a pontuação de cada equipe e as listas de jogadores.
+O Score Board Controller vincula rótulos `Text` da interface legada do Unity a um [Game Instance Controller](game-instance-controller). O jogo passa a preencher esses rótulos automaticamente com o tempo da rodada, o status da partida, as pontuações das equipes e as listas de jogadores.
 
 <Badge text="Permitido em mundos" variant="success" />
 
-## Campos [#fields]
+O componente não funciona em props nem em avatares, pois o jogo o remove desses conteúdos quando os carrega.
+
+## Campos
 
 | Nome | Tipo | Descrição |
 | --- | --- | --- |
-| `gameInstanceController` | `GameInstanceController` | Controlador responsável por atualizar o placar. |
+| `gameInstanceController` | `GameInstanceController` | Controlador que atualiza o placar. |
 | `roundTimers` | `List<Text>` | Rótulos que exibem o tempo da rodada no formato `mm:ss`. |
-| `roundStatus` | `List<Text>` | Rótulos que exibem a mensagem de status da partida. |
-| `teamElements` | `List<ScoreBoardDisplayElementsTeam>` | Uma entrada por equipe, na ordem em que as equipes aparecem na lista `teams` do controlador. |
+| `roundStatus` | `List<Text>` | Rótulos que exibem o texto de status da partida. |
+| `teamElements` | `List<ScoreBoardDisplayElementsTeam>` | Uma entrada para cada equipe, na mesma ordem da lista `teams` do controlador. |
 
-Cada entrada do tipo `ScoreBoardDisplayElementsTeam` reúne os campos a seguir.
+Cada entrada de `ScoreBoardDisplayElementsTeam` contém os campos abaixo.
 
 | Nome | Tipo | Descrição |
 | --- | --- | --- |
-| `playerLists` | `List<Text>` | Lista de jogadores da equipe, com um nome por linha, precedido de `[R] ` quando o jogador está pronto ou de `[_] ` quando ainda não está. |
-| `teamScore` | `List<Text>` | Rótulos que exibem a pontuação atual da equipe. |
+| `playerLists` | `List<Text>` | Lista de jogadores da equipe, com um nome por linha, precedido de `[R] ` se o jogador estiver pronto ou de `[_] ` caso contrário. |
+| `teamScore` | `List<Text>` | Pontuação atual da equipe. |
 
-## Comportamento [#behaviour]
+## Comportamento
 
-O placar não atualiza os próprios rótulos. Em `Start`, o Score Board Controller se registra na lista `ScoreBoardControllers` do controlador da partida, que passa a atualizar os rótulos sempre que houver mudança na lista de equipes, na pontuação ou no status.
+O placar não tem lógica própria. Após a inicialização, o Game Instance Controller atualiza os rótulos sempre que a lista de equipes, as pontuações ou o status mudam. Um controlador pode atualizar vários placares.
 
-A mensagem exibida depende do estado indicado em `GameInstanceController.GameStates`.
+Os rótulos de status exibem o estado da partida indicado pelo controlador:
 
 | Estado | Texto |
 | --- | --- |
@@ -40,9 +42,9 @@ A mensagem exibida depende do estado indicado em `GameInstanceController.GameSta
 | `10` | `game in progress` |
 
 :::note
-Os campos aceitam apenas rótulos do tipo `UnityEngine.UI.Text`, usado na interface legada do Unity, por isso não é possível atribuir rótulos TextMeshPro.
+Os campos exigem rótulos do tipo `UnityEngine.UI.Text` (texto da interface legada). Não é possível atribuir rótulos TextMeshPro a eles.
 :::
 
-## Tópicos relacionados [#related]
+## Tópicos relacionados
 
-Para as demais configurações da partida, consulte [Combat System](combat-system) e [Control Point](control-point). As classes `ABI.CCK.Components.ScoreBoardController`, `ABI.CCK.Components.ScoreBoardDisplayElementsTeam` e `ABI.CCK.Components.GameInstanceController` estão em `Assembly-CSharp.dll`.
+Para as demais configurações de uma partida, consulte [Combat System](combat-system) e [Control Point](control-point).

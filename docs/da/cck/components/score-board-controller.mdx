@@ -1,36 +1,38 @@
 ---
 title: "Score Board Controller"
-description: "Viser rundetid, kampstatus, holdenes point og spillerlister fra Game Instance Controller i Unitys Text-felter."
+description: "Viser tidsmålere, status, holdenes point og spillerlister fra Game Instance Controller i tekstfelter af typen Text i Unitys brugerflade."
 tags: [cck, components, gameplay, ui, world]
 source: "ABI.CCK.Components.ScoreBoardController (Assembly-CSharp.dll)"
-sourceHash: "96ee2794f355"
+sourceHash: "15de542d659e"
 ---
 
-Score Board Controller forbinder tekstfelter af den ældre type `Text` med en [Game Instance Controller](game-instance-controller), så spillet kan vise rundetiden, kampstatus, holdenes point og spillerlister i felterne.
+Score Board Controller forbinder tekstfelter af den ældre brugerfladetype `Text` med en [Game Instance Controller](game-instance-controller). Spillet skriver derefter automatisk rundetiden, kampstatus, holdenes point og spillerlister i felterne.
 
 <Badge text="Tilladt i verdener" variant="success" />
+
+Spillet fjerner komponenten fra props og avatarer ved indlæsning, så den kan ikke bruges på dem.
 
 ## Felter [#fields]
 
 | Navn | Type | Beskrivelse |
 | --- | --- | --- |
-| `gameInstanceController` | `GameInstanceController` | Den controller, som leverer pointtavlens data. |
-| `roundTimers` | `List<Text>` | Tekstfelter til visning af rundetiden som `mm:ss`. |
-| `roundStatus` | `List<Text>` | Tekstfelter til visning af kampstatus. |
-| `teamElements` | `List<ScoreBoardDisplayElementsTeam>` | Ét element for hvert hold. Rækkefølgen skal svare til controllerens liste `teams`. |
+| `gameInstanceController` | `GameInstanceController` | Controller, som styrer pointtavlen. |
+| `roundTimers` | `List<Text>` | Tekstfelter, der viser rundetiden som `mm:ss`. |
+| `roundStatus` | `List<Text>` | Tekstfelter, der viser kampens statustekst. |
+| `teamElements` | `List<ScoreBoardDisplayElementsTeam>` | Ét element pr. hold i samme rækkefølge som controllerens liste `teams`. |
 
-Felterne nedenfor findes i hvert element af typen `ScoreBoardDisplayElementsTeam`.
+Hvert element af typen `ScoreBoardDisplayElementsTeam` har følgende felter.
 
 | Navn | Type | Beskrivelse |
 | --- | --- | --- |
-| `playerLists` | `List<Text>` | Holdets spillerliste viser ét navn pr. linje med præfikset `[R] ` for spillere, der er klar, og `[_] ` for de øvrige. |
-| `teamScore` | `List<Text>` | Holdets nuværende antal point. |
+| `playerLists` | `List<Text>` | Holdets spillerliste med ét navn pr. linje og præfikset `[R] ` for spillere, der er klar, eller `[_] ` for de øvrige. |
+| `teamScore` | `List<Text>` | Holdets aktuelle antal point. |
 
 ## Opdatering af pointtavlen [#behaviour]
 
-Ved `Start` registrerer pointtavlen sig i controllerens liste `ScoreBoardControllers`. Pointtavlen har ingen egen opdateringslogik, så det er controlleren, der derefter skriver i tekstfelterne, hver gang holdlisten, pointene eller kampstatus ændrer sig.
+Pointtavlen har ingen egen logik. Når den er startet, skriver Game Instance Controller i dens tekstfelter, hver gang holdlisten, pointene eller status ændres. En controller kan styre flere pointtavler.
 
-`GameInstanceController.GameStates` bestemmer, hvilken statustekst der vises.
+Statustekstfelterne viser controllerens aktuelle kamptilstand.
 
 | Tilstand | Tekst |
 | --- | --- |
@@ -40,9 +42,9 @@ Ved `Start` registrerer pointtavlen sig i controllerens liste `ScoreBoardControl
 | `10` | `game in progress` |
 
 :::note
-Felterne kræver den ældre tekstkomponent `UnityEngine.UI.Text`, så de kan ikke bruges med TextMeshPro.
+Felterne bruger den ældre teksttype `UnityEngine.UI.Text` og kan derfor ikke tildeles tekstfelter af typen TextMeshPro.
 :::
 
 ## Relaterede sider [#related]
 
-[Combat System](combat-system) og [Control Point](control-point) dækker resten af kampopsætningen. Implementeringen ligger i `ABI.CCK.Components.ScoreBoardController`, `ABI.CCK.Components.ScoreBoardDisplayElementsTeam` og `ABI.CCK.Components.GameInstanceController` i `Assembly-CSharp.dll`.
+Se [Combat System](combat-system) og [Control Point](control-point) for resten af kampopsætningen.

@@ -1,23 +1,21 @@
 ---
 title: 快速入门
-description: '从编写到运行，完成第一个 CVR WASM 脚本，并在日志中查看「Hello, world!」。'
+description: '编写、构建并运行第一个 ChilloutVR WASM 脚本，在游戏日志中输出一行 "Hello, world!"。'
 tags: [wasm, quickstart, tutorial]
-sourceHash: "75bf8356393a"
+sourceHash: "b4f1d141b8e6"
 ---
 
-本页以输出「Hello, world!」为例，介绍如何从零开始运行 CVR WASM 脚本。先安装 CCK Wasm 包并在内容根对象上添加 `CCKWasmProjectDescriptor`，再编写负责输出日志的 `WasmBehaviour`，最后构建并上传。有 Unity 脚本编写经验的创作者完成这些步骤用时不到五分钟。
+本页介绍如何从空脚本开始，在游戏日志中输出一条消息。创建 `WasmBehaviour`，将其添加到世界中的对象上，通过 Build & Test 构建，再到日志中查找消息。有 Unity 脚本编写经验的话，除了首次下载工具所需的时间，整个过程只需几分钟。
 
-## 准备工作 [#what-you-need]
+## 准备工作
 
-使用与 CVR CCK 对应的 Unity 版本，并在项目中导入 `CVR.CCK.Wasm` 包。首次构建需要联网，因为 CCK 会将 .NET 10 预览版 SDK、WASI SDK 25 和 CCK WASM 模块 0.0.86 下载到本地应用数据目录下的 `ChilloutVR/CVRBuildTools/`。
+ChilloutVR 必须使用 public-scripting 测试分支（public-nightly 也可以）。默认分支会移除所加载的所有世界、道具和 avatar 上的 WASM 脚本，因此脚本无法运行。Unity 项目中需要安装 ChilloutVR CCK 及其 WASM 脚本包，使用 Windows 或 Linux 上 2021.3.19f1 至 2022.3.61f1 版本的编辑器，并将构建目标设为 Windows。如果编辑器版本超出此范围，CCK 会拒绝构建并显示 "Unity version '...' is not supported."。在 Linux 上，按 [Linux](/linux) 页面的说明添加 Windows Build Support。WASM CCK 仍处于封闭测试阶段，不同发布版本之间的 API 也仍会发生变化。
 
-## 可用状态 [#status]
+首次构建时需要联网下载编译工具，耗时几分钟。后续构建只需几秒。
 
-WASM 脚本已可在跟随正式版的 public-scripting 分支和 public-nightly 分支上运行，但构建脚本所需的 WASM CCK 仍处于仅向受邀用户开放的封闭测试阶段。CVR 的长期计划是用这套系统取代 Lua 脚本机制。
+## 第 1 步：脚本创建
 
-## 第 1 步：脚本创建 [#step-1-create-the-script]
-
-在 Unity 中通过 `Assets > Create > CVR Wasm Behavior (C#)` 创建脚本，将文件命名为 `HelloWorld.cs`，即可得到以下模板。
+在 Project 窗口中选择 Create > CVR Wasm Behavior (C#)，将文件命名为 `HelloWorld`。打开文件，在 `Start` 中加入一行日志输出代码。
 
 ```csharp
 using UnityEngine;
@@ -25,76 +23,51 @@ using WasmScripting;
 
 public partial class HelloWorld : WasmBehaviour
 {
-    void Start()  { }
-    void Update() { }
-}
-```
-
-下表说明模板中三处声明的作用。
-
-| 声明 | 作用 |
-| --- | --- |
-| `using WasmScripting;` | 引入 `WasmBehaviour` 和序列化特性所在的命名空间。 |
-| `: WasmBehaviour` | WASM 脚本都要继承此基类，不能直接继承 `MonoBehaviour`。 |
-| `partial` | 必须保留此关键字，序列化代码生成器会在构建时补齐同一个类的另一部分定义。 |
-
-## 第 2 步：日志输出 [#step-2-say-hello]
-
-在 `Start()` 中加入日志调用，让脚本在启动时输出问候语。
-
-```csharp
-using UnityEngine;
-using WasmScripting;
-
-public partial class HelloWorld : WasmBehaviour
-{
+    // Start is called before the first frame update
     void Start()
     {
-        Debug.Log("Hello, world!");
+        Debug.Log("[HelloWorld] Hello, world!");
     }
 
-    void Update() { }
+    // Update is called once per frame
+    void Update()
+    {
+        
+    }
 }
 ```
 
-`Debug.Log(string)` 接入了 CVR 的日志系统。传入的字符串在 Play Mode 下会写入 Unity 的 Console，在游戏中则会写入 CVR 日志。
+模板中有三处关键声明。`using WasmScripting;` 引入 `WasmBehaviour` 及相关特性。`: WasmBehaviour` 取代了脚本无法使用的 `MonoBehaviour`。必须保留 `partial`，因为构建时会生成类的另一部分定义。日志不会标明每行消息是由哪个脚本输出的，因此在消息开头加上 `[HelloWorld]` 标签可以方便查找。
 
-## 第 3 步：GameObject 上的脚本组件 [#step-3-attach-to-a-gameobject]
+## 第 2 步：添加脚本组件
 
-1. 选择 `GameObject > 3D Object > Cube`，在场景中创建一个立方体作为基本几何体。
-2. 选中刚创建的立方体。
-3. 点击 Inspector 窗口中的 Add Component，搜索并添加 `HelloWorld` 组件。
+首次测试使用世界。当前游戏版本中，Build & Test 无法生成道具（ChilloutVR 显示 "Loading local test prop"，但没有道具出现），而 avatar 脚本几乎每次调用都会抛出异常（见 [avatar 脚本](permissions.md#avatar-scripts)）。如需测试道具脚本，上传道具后在游戏中生成。
 
-## 第 4 步：项目描述符配置 [#step-4-wire-a-content-descriptor]
+1. 选择世界场景中的一个对象，空对象也可以。
+2. 在 Inspector 窗口中选择 Add Component，搜索并添加 `HelloWorld`。
 
-avatar、道具或世界的内容根对象都需要挂载 `CCKWasmProjectDescriptor`。首次测试请选用道具或世界，因为在当前客户端中，avatar 脚本调用任何需要访问检查的成员都会抛出异常，而几乎所有 Unity 调用都涉及这项检查。具体规则见[权限与访问控制](permissions.md#layer-2-the-script-context)。由于 `Debug.Log` 无需访问检查，此示例也能在 avatar 上运行，但换成其他调用就很可能失败。
+无需其他配置，CCK 会在构建时找到脚本。
 
-1. 选中待构建内容的根对象。
-2. 选择 Add Component > ChilloutVR Editor > CCK Wasm Project Descriptor。
-3. 保留各项默认设置，构建处理器会自动查找 `WasmBehaviour` 组件。
+## 第 3 步：构建与测试
 
-如果挂载 `HelloWorld` 的 GameObject 还不是内容根对象的子对象，将其移到内容根对象下。
+1. 打开 CCK 控制面板，选择要测试的世界。
+2. 将构建模式切换为 Local Test，点击 Build & Test。
+3. 等待首次构建完成，进度条会显示 "Installing .NET SDK"、"Installing WASI SDK" 和 "Installing CCK Wasm Module"。随后进入 "Compiling Wasm" 阶段，ChilloutVR 将启动并加载构建的内容。
 
-## 第 5 步：内容构建 [#step-5-build]
+如果构建失败，Unity 的 Console 中会有红色日志说明原因。参见[构建流程](build-pipeline.md#where-build-errors-appear)中的日志解读说明。
 
-按 CCK 的常规流程构建内容。构建道具时，选中 `CVRSpawnable` 并点击 Upload，构建 avatar 或世界时则点击相应的上传按钮。首次构建时，Unity 的 Console 会显示 `Installing .NET SDK` 和 `Installing WASI SDK` 的安装进度条。这项一次性的准备工作需要几分钟，后续构建会复用缓存，只需几秒。
+## 第 4 步：日志确认
 
-构建会生成 `Assets/WasmModule.wasm`，并在内容根对象上添加指向该文件的 `WasmVMAnchor`。
-
-## 第 6 步：日志确认 [#step-6-see-the-log]
-
-加入包含已构建内容的实例后，CVR 会加载 WASM 模块并分发 `Start` 事件。客户端日志中应出现以下内容。在 Play Mode 下测试时，可在 Unity 的 Console 中查看同一条日志。
+无需手动加入实例。ChilloutVR 会退出当前实例，将世界加载到只有本地玩家的本地测试实例，并显示 "Loading local test world"。世界加载完成后，脚本立即运行 `Start`。打开游戏日志，搜索 `[HelloWorld]`。
 
 ```text
-Hello, world!
+[HelloWorld] Hello, world!
 ```
 
-## 后续阅读 [#what-to-read-next]
+在 Windows 上，日志文件为 `Player.log`，位于 `%USERPROFILE%\AppData\LocalLow\ChilloutVR\ChilloutVR\` 中。在 Proton 下，日志位于游戏 Proton 前缀内的对应文件夹 `steamapps/compatdata/661130/pfx/drive_c/users/steamuser/AppData/LocalLow/ChilloutVR/ChilloutVR/`。在游戏中选择 Settings > Support > Open Logs Folder 即可打开该文件夹。每次启动游戏都会生成新的日志，因此应在重启前查看。[编译错误排查与运行时调试](errors-and-debugging.md)进一步说明了如何阅读日志。
 
-[编写 WASM 脚本](authoring.md)介绍了完整的编写流程、序列化特性和项目描述符的各个字段。脚本还可响应 `Update`、`OnPlayerJoined` 和各类触发器事件，完整列表见[事件](events.md)。[权限与访问控制](permissions.md)解释了某些调用抛出异常的原因，以及在沙箱限制下组织代码的方法。
+## 后续阅读
 
-[示例](/wasm/examples/)从基础功能入手，逐步实现一套完整的竞速系统。[性能](performance.md)介绍脚本规模扩大后维持运行效率的方法。
+[编写 WASM 脚本](authoring.md)介绍脚本类的编写规则及脚本之间的协作方式。[事件](events.md)列出了脚本可响应的所有事件，如 `Update`、`OnPlayerJoined` 和触发器事件。[脚本的访问范围](permissions.md)解释某些调用抛出异常的原因。[脚本生命周期](runtime-lifecycle.md)介绍各阶段的执行时机及运行脚本的客户端。
 
-## 故障排查 [#if-something-went-wrong]
-
-[故障排查](troubleshooting.md)涵盖初次使用时的常见问题，包括首次构建时下载进度停滞、使用看似已导入的类型时出现 `error CS0103`、运行时抛出 `WasmAccessDeniedException`，以及脚本编译成功后运行时既无效果也不报错。
+[示例](/wasm/examples/)从此处的基础功能入手，逐步实现一套完整的竞速系统。[故障排查](troubleshooting.md)涵盖初次使用时的常见问题，包括首次构建时进度似乎停滞、类型在 Unity 中能编译但在构建时无法编译，以及脚本编译成功后运行时无效果。

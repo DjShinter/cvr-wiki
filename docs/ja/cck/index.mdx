@@ -1,54 +1,54 @@
 ---
 title: "Content Creation Kit"
-description: "Content Creation Kit（CCK）は、Unity でアバター、ワールド、プロップを制作し、ChilloutVR に公開するためのツールセットです。"
+description: "Content Creation Kit（CCK）は、Unity でアバター、ワールド、プロップを制作し、ChilloutVR に公開するためのツール一式です。"
 tags: [cck, overview]
-sourceHash: "901447266b5d"
+sourceHash: "10eea6b8e331"
 ---
 
-CCK は、アバターやワールド、スポーン可能なアイテム（プロップ）をビルドし、ChilloutVR にアップロードするための Unity パッケージです。このリファレンスでは、CCK 4.0.3（4.0.3-Preview.2-WASM）を扱います。
+CCK はアバター、ワールド、スポーン可能なアイテム（プロップ）をビルドして ChilloutVR にアップロードするための Unity パッケージです。このリファレンスは CCK 4.0.3（4.0.3-Preview.2-WASM）を対象としています。
 
-Unity プロジェクトから公開用のコンテンツを作るためのツール、コンポーネント、ビルドパイプラインがパッケージに含まれています。具体的には、アセット情報を設定するコンポーネントやビルドパネル、検証機能に加え、コンテンツのタグ付け機能とコンテンツブラウザーが用意されています。
+パッケージには、Unity プロジェクトから公開できるコンテンツを作るためのツール、コンポーネント、ビルドパイプラインが揃っています。アセット情報のコンポーネントやビルドパネル、検証機能、コンテンツへのタグ付け、コンテンツブラウザーなどが含まれます。
 
 ## リファレンス [#reference]
 
 <CardGrid>
   <LinkCard
     title="コンポーネントリファレンス"
-    description="全 CVR コンポーネントについて、動作、シリアライズする項目、ゲームで使用が許可されるコンテンツの種類を確認できます。"
+    description="各 CVR コンポーネントの動作、シリアライズする内容、使用が許可されるコンテンツの種類。"
     href="/cck/components/"
   />
   <LinkCard
     title="コンテンツの上限"
-    description="アバター、プロップ、ワールドにゲームが適用する上限と、超過時の処理を解説します。"
+    description="ゲームがアバター、プロップ、ワールドに適用するすべての固定上限と、超過時の動作。"
     href="/cck/content-limits/"
   />
   <LinkCard
     title="使用可能なコンポーネント"
-    description="コンテンツ種別ごとに使用できる Unity、サードパーティー、CCK のコンポーネントと、Unity Event の呼び出し先を確認できます。"
+    description="コンテンツの種類ごとに使用できる Unity、サードパーティー、CCK のコンポーネント、UnityEvent の呼び出し先、除去されたコンポーネントの確認方法。"
     href="/cck/allowed-components/"
   />
   <LinkCard
     title="コンテンツフィルタリング"
-    description="読み込み時に適用されるプレイヤーのフィルター、ブロックされたコンテンツ、シェーダーの差し替え、マテリアルの複製を解説します。"
+    description="読み込み時に適用されるプレイヤーのフィルター、ブロックされたコンテンツ、シェーダーの差し替え、マテリアルのインスタンス化。"
     href="/cck/content-filtering/"
   />
   <LinkCard
     title="レイヤー"
-    description="ゲームが予約するレイヤー、プロップで使用できるレイヤー、衝突とカメラの挙動を解説します。"
+    description="ゲームの予約済みレイヤー、プロップで使用できるレイヤー、衝突判定とカメラでの扱い。"
     href="/cck/layers/"
   />
   <LinkCard
     title="ステートビヘイビア"
-    description="CCK の Animator Driver、BodyControl、StateMachineCallbackSender を解説します。"
+    description="CCK の Animator 用ステートビヘイビア、Animator Driver、BodyControl、StateMachineCallbackSender。"
     href="/cck/state-behaviours/"
   />
   <LinkCard
     title="テストとパフォーマンス"
-    description="Shader Performance Viewer、ギズモ、MockHMD、オフラインのプロップなど、コンテンツのテストと最適化に使うゲーム内ツールを解説します。"
+    description="コンテンツのテストと最適化に使うゲーム内ツール。Shader Performance Viewer、ギズモ、詳細ログ、MockHMD、オフラインのプロップ。"
     href="/cck/testing-and-performance/"
   />
 </CardGrid>
 
 <Aside type="tip" title="スクリプトの作成">
-[WASM スクリプティング](../wasm/) では、ワールド、プロップ、アバターに組み込むスクリプトの書き方を、API リファレンス、権限モデル、サンプルプロジェクトとあわせて確認できます。
+ワールド、プロップ、アバターのスクリプトによる処理については、[WASM スクリプティング](../wasm/)のセクションで確認できます。API リファレンス、権限モデル、サンプルプロジェクトも掲載しています。
 </Aside>

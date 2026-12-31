@@ -1,101 +1,99 @@
 ---
 title: "Combat System"
-description: "Dans les mondes, ce composant gère les points de vie, l’armure et le bouclier du joueur local en JcJ comme en JcE, ainsi que la régénération, la réapparition, l’affichage des dégâts et les événements de combat."
+description: "Composant de monde qui attribue au joueur local des points de vie, une armure et un bouclier pour le JcJ et le JcE, et gère la régénération, la réapparition, l’affichage des dégâts et les événements de combat."
 source: "ABI.CCK.Components.CombatSystem (Assembly-CSharp.dll)"
-sourceHash: "272184f40bf7"
+sourceHash: "f82971669e8f"
 ---
 
-Pour doter les joueurs de points de vie, d’une armure et d’un bouclier, ajoutez un composant Combat System au monde. Il prend en charge la régénération, la réapparition, l’affichage des dégâts et les événements de combat, et fonctionne avec les composants [Damage](damage) et [Game Instance Controller](game-instance-controller).
+Ajoutez un composant Combat System au monde pour doter les joueurs de points de vie, d’une armure et d’un bouclier. Il gère la régénération, la réapparition, l’affichage des dégâts et les événements de combat, en complément des composants [Damage](damage) et [Game Instance Controller](game-instance-controller).
 
 <Badge text="Autorisé pour les mondes" variant="success" />
 
 ## Points de vie, armure et bouclier [#health-armor-and-shield]
 
-`CombatSystem` hérite de `Health` (`ABI.CCK.Scripts.Health` dans `Assembly-CSharp.dll`), la même classe de base que le composant [Object Health](object-health). Tous les champs ci-dessous proviennent de cette classe.
+Le composant [Object Health](object-health) possède les mêmes champs, avec le même fonctionnement.
 
 | Champ | Valeur par défaut | Description |
-|-------|---------|-------------|
-| `referenceID` | GUID généré dans `Reset()` | Identifiant en lecture seule. Laissez-le tel quel. En jeu, l’identifiant du joueur local le remplace. |
-| `healthBaseAmount` / `healthMaxAmount` | `100` / `100` | Nombre de points de vie au début d’une partie ou d’une manche, puis nombre maximal de points de vie. |
+|---|---|---|
+| `referenceID` | nouveau GUID à l’ajout | Identifiant en lecture seule. Ne le modifiez pas. En jeu, il est remplacé par l’identifiant du joueur local. |
+| `healthBaseAmount` / `healthMaxAmount` | `100` / `100` | Points de vie au début d’une partie ou d’une manche, et nombre maximal de points de vie. |
 | `healthRegenerationDelay` / `Rate` / `Cap` | `0` | Délai en secondes avant le début de la régénération, points de vie récupérés par seconde et seuil d’arrêt de la régénération. |
 | `armorBaseAmount` / `armorMaxAmount` | `0` | Valeurs initiale et maximale de l’armure. |
 | `armorRegenerationDelay` / `Rate` / `Cap` | `0` | Même fonctionnement que la régénération des points de vie, appliqué à l’armure. |
 | `shieldBaseAmount` / `shieldMaxAmount` | `0` | Valeurs initiale et maximale du bouclier. |
 | `shieldRegenerationDelay` / `Rate` / `Cap` | `0` | Même fonctionnement que la régénération des points de vie, appliqué au bouclier. |
 
-La régénération commence lorsque `delay` secondes se sont écoulées depuis les derniers dégâts. Elle s’applique uniquement tant que le joueur n’est pas hors combat et que le taux de régénération reste différent de zéro.
+La régénération commence `Delay` secondes après les derniers dégâts subis et ajoute `Rate` par seconde jusqu’à ce que la valeur atteigne `Cap`. Elle fonctionne uniquement tant que la valeur est inférieure à `Cap` et que le joueur n’est pas hors combat. Chaque `Cap` vaut `0` par défaut. Renseignez donc ce seuil (généralement avec la valeur maximale) pour permettre la régénération.
 
 ## Affichage des dégâts [#damage-numbers]
 
-L’en-tête `UI`, ajouté à `Health` dans le CCK 4.0.2, regroupe les champs de l’affichage des dégâts.
+Depuis le CCK 4.0.2, ces champs figurent dans la rubrique UI de l’Inspector.
 
 | Champ | Type | Valeur par défaut | Description |
-|-------|------|---------|-------------|
-| `enableDamageNumbers` | `bool` | `false` | Affiche un nombre flottant au point d’impact chaque fois que des dégâts sont infligés. |
-| `customDamageNumbers` | `bool` | `false` | Crée un système de particules propre à ce composant pour afficher les dégâts avec sa propre planche de chiffres et ses propres couleurs. |
-| `damageNumberSheet` | `Texture2D` | aucune | Planche de chiffres transmise au matériau des particules sous le nom `_DamageNumberSheet`. Vous trouverez des exemples dans `Assets/CVR.CCK/Assets/Textures/` (`numbers.png`, `numbers_alternative.png`). |
-| `damageColor` | `Color` | rouge | Transmise sous le nom `_DamageColor`. |
-| `healingColor` | `Color` | vert | Transmise sous le nom `_HealingColor`. |
+|---|---|---|---|
+| `enableDamageNumbers` | `bool` | `false` | Affiche un nombre flottant à chaque application de dégâts ou de soins. Lors d’un tir avec un [Gun Controller](gun-controller), d’un impact de [CVR Damage Raycaster](cvr-damage-raycaster) ou d’une collision de particule, le nombre apparaît au point d’impact. Pour les dégâts par contact avec un collider de déclenchement, les dégâts sur la durée et les autres dégâts sans point d’impact, le nombre apparaît à la position du composant Combat System dans le monde. |
+| `customDamageNumbers` | `bool` | `false` | Fait apparaître un système de particules distinct pour l’affichage des dégâts de ce composant, avec sa propre texture de chiffres et ses propres couleurs. |
+| `damageNumberSheet` | `Texture2D` | aucune | Texture contenant les chiffres utilisés pour afficher les nombres. Le CCK fournit deux exemples, `numbers.png` et `numbers_alternative.png`. |
+| `damageColor` | `Color` | rouge | Couleur des nombres de dégâts. |
+| `healingColor` | `Color` | vert | Couleur des nombres de soins. |
 
-Le composant utilise la planche de chiffres et les deux couleurs uniquement lorsque `customDamageNumbers` est activé.
+La texture et les deux couleurs ne sont prises en compte que si `customDamageNumbers` est activé.
 
 ## Paramètres généraux et réapparition [#general-and-respawn]
 
 | Champ | Type | Valeur par défaut | Description |
-|-------|------|---------|-------------|
-| `friendlyFire` | `bool` | `false` | Permet aux joueurs d’infliger des dégâts à leurs coéquipiers. |
-| `respawnBehavior` | `RespawnBehavior` | `RespawnOnWorld` | Comportement lorsque le joueur est mis hors combat. Voir ci-dessous. |
-| `respawnPoint` | `Transform` | aucune | Cible utilisée par `RespawnOnPoint`. |
-| `respawnTime` | `float` | `10` | Nombre de secondes entre la mise hors combat et la réapparition du joueur. Une valeur négative désactive la réapparition automatique. |
+|---|---|---|---|
+| `friendlyFire` | `bool` | `false` | Autorise les joueurs à infliger des dégâts aux membres de leur propre équipe. Les joueurs qui n’ont rejoint aucune équipe d’un [Game Instance Controller](game-instance-controller) sont tous considérés comme membres de la même équipe. Si ce réglage est désactivé, les dégâts infligés par un autre joueur (avec un Gun Controller qu’il utilise ou un [CVR Pickup Object](cvr-pickup-object) qu’il tient) restent donc sans effet en dehors d’une partie en équipe. Les dégâts qui ne proviennent d’aucun joueur, par exemple ceux d’un danger du monde, s’appliquent toujours. Activez ce réglage pour une partie de JcJ chacun pour soi, sans équipes. |
+| `respawnBehavior` | `RespawnBehavior` | `RespawnOnWorld` | Comportement après la mise hors combat du joueur, détaillé ci-dessous. |
+| `respawnPoint` | `Transform` | aucun | Cible utilisée par `RespawnOnPoint`. |
+| `respawnTime` | `float` | `10` | Délai en secondes entre la mise hors combat du joueur et sa réapparition. Une valeur négative désactive la réapparition automatique. |
 
-Les quatre valeurs de `RespawnBehavior` déterminent si le joueur réapparaît automatiquement et, le cas échéant, à quel endroit.
+`RespawnBehavior` possède quatre valeurs.
 
 | Valeur | Comportement |
-|-------|-----------|
-| `RespawnOnWorld` (0) | Fait réapparaître le joueur au point d’apparition de [CVR World](cvr-world). |
+|---|---|
+| `RespawnOnWorld` (0) | Fait réapparaître le joueur au point d’apparition du [CVR World](cvr-world). |
 | `RespawnOnPoint` (1) | Téléporte le joueur à `respawnPoint`. |
-| `RespawnInPlace` (2) | Ranime le joueur là où il a été mis hors combat. |
-| `None` (3) | Désactive la réapparition automatique. Appelez vous-même `RespawnIfNecessary()`. |
+| `RespawnInPlace` (2) | Réanime le joueur à l’endroit où il est tombé. |
+| `None` (3) | Aucune réapparition automatique. Le joueur reste hors combat jusqu’au début d’une manche du [Game Instance Controller](game-instance-controller) ou jusqu’à ce qu’un script Lua appelle `RespawnIfNecessary()` dans la version avec scripts. |
 
-Le joueur mis hors combat lâche tout ce qu’il tient et ne peut plus se déplacer ni utiliser les éléments interactifs avant de réapparaître.
+Un joueur hors combat lâche tout ce qu’il tient et ne peut plus se déplacer ni utiliser les éléments interactifs jusqu’à sa réapparition. Les autres joueurs voient son avatar jouer l’animation de mort du jeu pendant le délai de réapparition. Au début d’une manche du Game Instance Controller, tous les joueurs hors combat réapparaissent.
 
 ## Événements [#events]
 
-| Événement | Se déclenche quand |
-|-------|-----------|
-| `playerDownEvent` | Les points de vie du joueur local tombent à 0. |
-| `playerHitEvent` | Le joueur local est touché par un composant [Damage](damage). |
+| Événement | Déclenchement |
+|---|---|
+| `playerDownEvent` | Les points de vie du joueur local atteignent 0. |
+| `playerHitEvent` | Le joueur local subit des dégâts ou reçoit des soins. L’événement se déclenche une fois pour un impact isolé, mais à chaque image pendant l’application de dégâts sur la durée ou par contact. Il se déclenche aussi lorsqu’une valeur de dégâts négative soigne le joueur. Les dégâts bloqués par Friendly Fire ou reçus lorsque le joueur est hors combat ne le déclenchent pas. |
 | `playerRespawnEvent` | Le joueur réapparaît après avoir été mis hors combat. |
-| `playerRevitalizeEvent` | Le joueur récupère des points de vie autrement que par régénération. |
-| `playerDownedEvent` (JcJ) | Un joueur distant fait tomber les points de vie du joueur local à 0. |
-| `downedAnotherPlayerEvent` (JcJ) | Le joueur local fait tomber les points de vie d’un joueur distant à 0. |
-| `playerGotHitEvent` (JcJ) | Le joueur local est touché par le composant Damage d’un joueur distant. |
-| `hitAnotherPlayerEvent` (JcJ) | Le joueur local touche un joueur distant avec un composant Damage. |
+| `playerRevitalizeEvent` | Jamais dans la version actuelle du jeu. |
+| `playerDownedEvent` (PVP) | Le serveur signale la mise hors combat du joueur local. |
+| `downedAnotherPlayerEvent` (PVP) | Le serveur signale que le joueur local a mis un autre joueur hors combat. |
+| `playerGotHitEvent` (PVP) | Le serveur signale que le joueur local a été touché. |
+| `hitAnotherPlayerEvent` (PVP) | Le serveur signale que le joueur local a touché un autre joueur. |
 
-La classe de base définit également un événement `damageReceivedEvent`, que l’Inspector n’affiche pas mais que le jeu filtre tout de même. Au chargement du monde, le filtre du jeu s’applique à chacun de ces événements, comme à tout UnityEvent sérialisé.
+Les événements `playerDownedEvent` et `playerGotHitEvent` se déclenchent uniquement lorsque le joueur local est mis hors combat ou touché, qu’un autre joueur en soit responsable ou non. Les événements `downedAnotherPlayerEvent` et `hitAnotherPlayerEvent` se déclenchent uniquement lorsque le serveur désigne le joueur local comme l’attaquant.
+
+Tous ces événements sont des Unity Event. Ils s’exécutent sur le client du joueur local et seuls les appels autorisés par le jeu sont conservés au chargement du monde (voir [Composants autorisés](/cck/allowed-components)).
 
 ## Variables globales des shaders [#shader-globals]
 
-À chaque image, le jeu met à jour les variables globales suivantes.
+Hormis les nombres de dégâts, le jeu n’affiche aucune information sur les points de vie, l’armure ou le bouclier des joueurs. Créez un affichage adapté. Dans un monde, lisez les variables globales ci-dessous dans un shader d’affichage tête haute ou d’écran. Sur un avatar, une entrée de type Current Health, Current Armor ou Current Shield dans un [CVR Parameter Stream](cvr-parameter-stream) lit le Combat System du joueur qui porte l’avatar et peut piloter son Animator.
 
-| Variable globale | Valeur |
-|--------|-------|
-| `_CVRCombatSystemHealth` | `(currentHealth, healthMaxAmount, healthRegenerationDelay, Time.time - healthRegenerationTimer)` |
-| `_CVRCombatSystemArmor` | `(currentArmor, armorMaxAmount, armorRegenerationDelay, Time.time - armorRegenerationTimer)` |
-| `_CVRCombatSystemShield` | `(currentShield, shieldMaxAmount, shieldRegenerationDelay, Time.time - shieldRegenerationTimer)` |
+À chaque image, le jeu renseigne les vecteurs globaux suivants avec l’état du joueur local.
+
+| Variable globale | x | y | z | w |
+|---|---|---|---|---|
+| `_CVRCombatSystemHealth` | points de vie actuels | `healthMaxAmount` | `healthRegenerationDelay` | secondes depuis les derniers dégâts subis |
+| `_CVRCombatSystemArmor` | armure actuelle | `armorMaxAmount` | `armorRegenerationDelay` | secondes depuis les derniers dégâts subis |
+| `_CVRCombatSystemShield` | bouclier actuel | `shieldMaxAmount` | `shieldRegenerationDelay` | secondes depuis les derniers dégâts subis |
+
+La régénération commence lorsque w atteint z.
 
 ## Remarques [#notes]
 
-Un seul composant Combat System peut être actif à la fois, puisque le jeu assigne l’instance au champ statique `CombatSystem.Instance` dans `Start`.
-
-La classe `Health` du jeu dispose aussi d’un champ `controlMode` (`Local` ou `Server`), que le CCK ne sérialise pas. La régénération et les dégâts sur la durée s’appliquent uniquement en mode `Local`.
-
-La méthode publique `RespawnIfNecessary()` permet de forcer la réapparition d’un joueur tant qu’il est hors combat.
+Utilisez un seul composant Combat System par monde. S’il y en a plusieurs, le jeu utilise uniquement celui qui a démarré en dernier.
 
 ## Composants associés [#related]
 
-Consultez la documentation des composants [Damage](damage), [Object Health](object-health) et [Game Instance Controller](game-instance-controller).
-
-## Source [#source]
-
-Les types `ABI.CCK.Components.CombatSystem` et `ABI.CCK.Scripts.Health` sont définis dans `Assembly-CSharp.dll`.
+Voir [Damage](damage), [Object Health](object-health) et [Game Instance Controller](game-instance-controller).

@@ -1,23 +1,21 @@
 ---
 title: Hurtigstart med WASM
-description: 'Skriv og bygg ditt første WASM-skript for ChilloutVR, og se «Hello, world!» i loggen når skriptet kjører.'
+description: 'Skriv, bygg og kjør ditt første WASM-skript for ChilloutVR, med en «Hello, world!»-melding i spilloggen.'
 tags: [wasm, quickstart, tutorial]
-sourceHash: "75bf8356393a"
+sourceHash: "b4f1d141b8e6"
 ---
 
-Denne veiledningen tar deg fra installasjon av CCK Wasm-pakken til opplasting av innhold med et kjørbart WASM-skript. Du legger til en `CCKWasmProjectDescriptor` på innholdets rotobjekt og skriver en `WasmBehaviour` som logger «Hello, world!», før du bygger og laster opp innholdet. Har du skrevet et Unity-skript før, tar det under fem minutter.
+Denne veiledningen viser hvordan du går fra et tomt skript til en melding i spilloggen. Du oppretter en `WasmBehaviour`, legger den på et objekt i en verden, bygger med Build & Test og finner meldingen i loggen. Har du skrevet et Unity-skript før, tar det noen minutter i tillegg til engangsnedlastingen av verktøyene.
 
-## Forutsetninger [#what-you-need]
+## Forutsetninger
 
-Bruk Unity-versjonen som passer til CVR CCK, og importer `CVR.CCK.Wasm` i prosjektet. Den første builden krever også nettforbindelse, fordi byggeprosessen laster ned forhåndsversjonen av .NET 10 SDK, WASI SDK 25 og versjon 0.0.86 av CCKs WASM-modul til `ChilloutVR/CVRBuildTools/` under mappen for lokale programdata.
+Bruk betagrenen public-scripting av ChilloutVR (public-nightly fungerer også). På standardgrenen fjerner spillet WASM-skript fra alle verdener, propper og avatarer det laster inn, så skriptet kjører aldri. I Unity trenger du et prosjekt med ChilloutVR CCK og WASM-skriptpakken, med en editorversjon fra 2021.3.19f1 til 2022.3.61f1 på Windows eller Linux og Windows som byggemål. CCK avviser editorversjoner utenfor dette intervallet med «Unity version '...' is not supported.» På Linux må du legge til Windows Build Support som beskrevet på [Linux](/linux). WASM-utgaven av CCK er fortsatt under lukket testing, og API-et endres fremdeles mellom utgivelser.
 
-## Status for spill og CCK [#status]
+Den første builden laster ned kompileringsverktøyene og krever derfor en nettforbindelse og noen minutters ventetid. Senere builds tar noen sekunder.
 
-Spillet kjører allerede WASM-skript både på public-scripting, som følger den stabile utgivelsen, og på public-nightly. CCK-versjonen som trengs for å bygge skriptene, er fortsatt under lukket testing og er bare tilgjengelig på invitasjon. På sikt er planen at WASM skal erstatte Lua-skripting i CVR.
+## Trinn 1. Oppretting av skriptet
 
-## Trinn 1. Oppretting av skriptet [#step-1-create-the-script]
-
-Velg `Assets > Create > CVR Wasm Behavior (C#)` i Unity og gi filen navnet `HelloWorld.cs`. Det nye skriptet ser slik ut.
+Velg Create > CVR Wasm Behavior (C#) i Project-vinduet og gi filen navnet `HelloWorld`. Åpne filen og legg til en logglinje i `Start`.
 
 ```csharp
 using UnityEngine;
@@ -25,76 +23,51 @@ using WasmScripting;
 
 public partial class HelloWorld : WasmBehaviour
 {
-    void Start()  { }
-    void Update() { }
-}
-```
-
-Tre deler av malen er sentrale for WASM-skriptet.
-
-| Del av malen | Funksjon |
-| --- | --- |
-| `using WasmScripting;` | Importerer navnerommet med `WasmBehaviour` og serialiseringsattributtene. |
-| `: WasmBehaviour` | Alle WASM-skript arver fra denne klassen og dermed indirekte fra `MonoBehaviour`. |
-| `partial` | Påkrevd fordi kildekodegeneratoren oppretter en egen del av klassen for serialisering under bygging. |
-
-## Trinn 2. Loggmelding ved oppstart [#step-2-say-hello]
-
-Legg loggkallet i `Start()`.
-
-```csharp
-using UnityEngine;
-using WasmScripting;
-
-public partial class HelloWorld : WasmBehaviour
-{
+    // Start is called before the first frame update
     void Start()
     {
-        Debug.Log("Hello, world!");
+        Debug.Log("[HelloWorld] Hello, world!");
     }
 
-    void Update() { }
+    // Update is called once per frame
+    void Update()
+    {
+        
+    }
 }
 ```
 
-`Debug.Log(string)` er koblet til loggsystemet i CVR og skriver strengen til Console i Unity under Play Mode og til spilloggen når skriptet kjører i spillet.
+Tre deler av malen er viktige. `using WasmScripting;` importerer `WasmBehaviour` og attributtene. `: WasmBehaviour` erstatter `MonoBehaviour`, som skriptene ikke kan bruke. `partial` er påkrevd fordi byggeprosessen genererer den andre delen av klassen. Merket `[HelloWorld]` først i meldingen gjør det lett å finne den i loggen, siden loggen ikke oppgir hvilket skript som skrev linjen.
 
-## Trinn 3. Skriptkomponenten på et GameObject [#step-3-attach-to-a-gameobject]
+## Trinn 2. Skriptkomponenten i innholdet
 
-1. Legg til en av Unitys grunnformer i scenen ved å velge `GameObject > 3D Object > Cube`.
-2. Marker kuben.
-3. Klikk på Add Component i Inspector, finn `HelloWorld` i søket og legg til komponenten.
+Bruk en verden til den første testen. I gjeldende spillbuild setter Build & Test ikke ut propper (ChilloutVR viser «Loading local test prop», men ingenting dukker opp), og avatarskript kaster unntak ved nesten alle kall (se [Avatarskript](permissions.md#avatar-scripts)). Hvis du vil prøve et propskript, last opp proppen og sett den ut.
 
-## Trinn 4. Prosjektbeskrivelse på rotobjektet [#step-4-wire-a-content-descriptor]
+1. Marker et objekt i verdensscenen. Et tomt objekt holder.
+2. Velg Add Component i Inspector, søk etter `HelloWorld` og legg til komponenten.
 
-En `CCKWasmProjectDescriptor` må ligge på GameObject-et som er rotobjekt for avataren, proppen eller verdenen. Bruk en prop eller en verden til den første testen. I gjeldende klient kaster avatarskript et unntak ved alle kall som kontrollerer tilgangen, noe nesten alle Unity-kall gjør (se [Tillatelser](permissions.md#layer-2-the-script-context)). Dette eksemplet fungerer også på en avatar fordi `Debug.Log` ikke kontrollerer tilgangen, men det neste du prøver, vil sannsynligvis kaste et unntak.
+Det trengs ikke noe annet oppsett. CCK finner skriptet når du bygger.
 
-1. Marker innholdets rotobjekt.
-2. Åpne Add Component og velg ChilloutVR Editor > CCK Wasm Project Descriptor.
-3. La alle feltene stå med standardverdiene, så finner byggeprosessoren `WasmBehaviour`-komponentene automatisk.
+## Trinn 3. Bygging og testing
 
-Hvis GameObject-et med `HelloWorld` ligger et annet sted i hierarkiet, flytter du det inn under innholdets rotobjekt.
+1. Åpne kontrollpanelet i CCK og velg verdenen din.
+2. Bytt byggemodus til Local Test og trykk på Build & Test.
+3. Vent under den første builden mens fremdriftsindikatoren viser «Installing .NET SDK», «Installing WASI SDK» og «Installing CCK Wasm Module». Deretter kjører «Compiling Wasm», og ChilloutVR starter med innholdet ditt.
 
-## Trinn 5. Bygging og opplasting [#step-5-build]
+Hvis byggingen mislykkes, viser de røde linjene i Console i Unity hva som gikk galt. [Byggeprosess](build-pipeline.md#where-build-errors-appear) forklarer hvordan du leser dem.
 
-Følg den vanlige arbeidsflyten i CCK. For en prop velger du `CVRSpawnable` og klikker på Upload, mens du bruker den tilsvarende opplastingsknappen for en avatar eller en verden. Under den første builden viser Console i Unity framdriftsindikatorene `Installing .NET SDK` og `Installing WASI SDK`. Installasjonen tar noen minutter og skjer bare én gang. Deretter gjenbruker byggeprosessen filene fra mellomlageret, slik at en build tar noen sekunder.
+## Trinn 4. Kontroll av loggmeldingen
 
-CCK lagrer modulen i `Assets/WasmModule.wasm` og legger en `WasmVMAnchor` med en referanse til modulen på innholdets rotobjekt.
-
-## Trinn 6. Kontroll av loggmeldingen [#step-6-see-the-log]
-
-Når du går inn i en instans med det ferdigbygde innholdet, laster CVR inn WASM-modulen og sender hendelsen `Start`. Meldingen skal da vises i klientloggen, eller i Console i Unity hvis du tester i Play Mode.
+Du trenger ikke å bli med i en instans. ChilloutVR forlater instansen du er i og laster verdenen inn i en lokal testinstans der du er alene, med meldingen «Loading local test world». Skriptet kjører `Start` så snart verdenen er lastet inn. Åpne spilloggen og søk etter `[HelloWorld]`.
 
 ```text
-Hello, world!
+[HelloWorld] Hello, world!
 ```
 
-## Videre lesing [#what-to-read-next]
+På Windows heter loggen `Player.log` og ligger i `%USERPROFILE%\AppData\LocalLow\ChilloutVR\ChilloutVR\`. Under Proton ligger den i den tilsvarende mappen i spillets Proton-prefiks, `steamapps/compatdata/661130/pfx/drive_c/users/steamuser/AppData/LocalLow/ChilloutVR/ChilloutVR/`. I spillet åpner Settings > Support > Open Logs Folder loggmappen. Spillet oppretter en ny logg ved hver oppstart, så sjekk loggen før du starter på nytt. [Kompileringsfeil og feilsøking](errors-and-debugging.md) forklarer mer om hvordan du leser den.
 
-[WASM-skript fra bunnen av](authoring.md) beskriver hele arbeidsflyten, serialiseringsattributtene og feltene i prosjektbeskrivelsen. [Hendelser](events.md) viser hvilke andre hendelser skriptet kan håndtere, blant annet `Update`, `OnPlayerJoined` og triggerhendelser. I [Tillatelser](permissions.md) står det hvorfor noen kall kaster unntak, og hvordan du kan tilpasse koden til reglene i sandkassen.
+## Videre lesing
 
-[Eksempler](/wasm/examples/) bygger trinnvis opp et komplett system for billøp, mens [Ytelse](performance.md) viser hvordan du holder skriptet raskt etter hvert som det vokser.
+[Skriptskriving](authoring.md) beskriver reglene for skriptklasser og hvordan skript samarbeider. [Hendelser](events.md) viser alt skriptet kan reagere på, som `Update`, `OnPlayerJoined` og triggerhendelser, mens [Tilgang for skript](permissions.md) forklarer hvorfor enkelte kall kaster unntak. [Livssyklusen til skript](runtime-lifecycle.md) viser hva som kjøres når, og på hvilke klienter.
 
-## Feilsøking [#if-something-went-wrong]
-
-[Feilsøking](troubleshooting.md) dekker de vanlige problemene ved første oppsett. Nedlastingen kan stoppe opp under den første builden, og en type som ser ut til å være importert, kan gi `error CS0103`. Veiledningen tar også for seg `WasmAccessDeniedException` og skript som kompilerer uten å gi noen synlig virkning når de kjøres.
+[Eksempler](/wasm/examples/) bygger videre på dette til et komplett system for billøp, og [Feilsøking](troubleshooting.md) dekker vanlige problemer ved første oppsett, som en første build som ser ut til å ha stoppet opp, en type som kompilerer i Unity, men ikke under bygging, og et skript som kompilerer uten å gjøre noe.

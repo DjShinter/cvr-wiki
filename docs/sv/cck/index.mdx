@@ -1,54 +1,54 @@
 ---
 title: "Content Creation Kit"
-description: "Content Creation Kit (CCK) innehåller verktygen för att bygga avatarer, världar och props i Unity och publicera dem i ChilloutVR."
+description: "Content Creation Kit (CCK) är en uppsättning Unity-verktyg för att bygga och publicera avatarer, världar och props i ChilloutVR."
 tags: [cck, overview]
-sourceHash: "901447266b5d"
+sourceHash: "10eea6b8e331"
 ---
 
-Content Creation Kit (CCK) är ett Unity-paket för att bygga avatarer, världar och props och ladda upp dem till ChilloutVR. Referensen beskriver CCK 4.0.3 (4.0.3-Preview.2-WASM).
+CCK är Unity-paketet för att bygga avatarer, världar och spawnables (props) och ladda upp dem till ChilloutVR. Den här referensen gäller CCK 4.0.3 (4.0.3-Preview.2-WASM).
 
-För att göra innehållet i ett Unity-projekt klart för publicering innehåller paketet verktyg, komponenter och byggprocesser. Där ingår komponenter för resursinformation, en byggpanel, kontroller som validerar innehållet, innehållstaggar och ett verktyg för att bläddra bland innehåll.
+Paketets verktyg, komponenter och byggprocesser gör innehållet i ett Unity-projekt redo för publicering. Bland funktionerna finns komponenter för resursinformation, en byggpanel, valideringskontroller, innehållstaggning och ett verktyg för att bläddra bland innehåll.
 
 ## Referens [#reference]
 
 <CardGrid>
   <LinkCard
     title="Komponentreferens"
-    description="Vad varje CVR-komponent gör och vilka data den serialiserar, samt var spelet tillåter den."
+    description="Alla CVR-komponenter, deras funktion, vilka data de serialiserar och i vilka innehållstyper de är tillåtna."
     href="/cck/components/"
   />
   <LinkCard
     title="Innehållsgränser"
-    description="De fasta gränserna för avatarer, props och världar samt vad som händer när innehållet överskrider dem."
+    description="Samtliga fasta gränser för avatarer, props och världar samt följderna när de överskrids."
     href="/cck/content-limits/"
   />
   <LinkCard
     title="Tillåtna komponenter"
-    description="Vilka komponenter från Unity, CCK och tredjepartspaket samt vilka mål för Unity Event som får användas för varje innehållstyp."
+    description="Vilka komponenter från Unity, CCK och tredje part samt vilka mål för Unity Event som får användas per innehållstyp och hur det går att se vad som har tagits bort."
     href="/cck/allowed-components/"
   />
   <LinkCard
     title="Innehållsfiltrering"
-    description="Vad som händer när innehåll läses in, med spelarfilter, blockerat innehåll, shaderersättning och materialinstanser."
+    description="Vad som händer vid inläsning av innehåll, med spelarfilter, blockering av innehåll, shaderersättning och materialinstansiering."
     href="/cck/content-filtering/"
   />
   <LinkCard
     title="Lager"
-    description="Spelets reserverade lager, vilka lager props får använda och hur lager påverkar kollisioner och kameror."
+    description="Vilka lager spelet reserverar, vilka props får använda och hur de påverkar kollisioner och kameror."
     href="/cck/layers/"
   />
   <LinkCard
     title="Tillståndsbeteenden"
-    description="CCK:s tillståndsbeteenden för Animator, med Animator Driver, BodyControl och StateMachineCallbackSender."
+    description="Tillståndsbeteenden för Animator i CCK: Animator Driver, BodyControl och StateMachineCallbackSender."
     href="/cck/state-behaviours/"
   />
   <LinkCard
     title="Testning och prestanda"
-    description="Verktyg i spelet för att testa och optimera innehåll, med Shader Performance Viewer, gizmon, MockHMD och props i offlineläge."
+    description="Verktyg i spelet för testning och optimering av innehåll: Shader Performance Viewer, gizmos, detaljerade loggar, MockHMD och props i offlineläge."
     href="/cck/testing-and-performance/"
   />
 </CardGrid>
 
-<Aside type="tip" title="WASM-skript">
-Avsnittet [Skriptning med WASM](../wasm/) beskriver skriptlogik för världar, props och avatarer och innehåller även API-referens, en beskrivning av behörighetsmodellen och exempelprojekt.
+<Aside type="tip" title="Skriptning">
+[Skriptning med WASM](../wasm/) omfattar skriptlogik för världar, props och avatarer samt API-referens, behörighetsmodell och exempelprojekt.
 </Aside>

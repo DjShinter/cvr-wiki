@@ -1,115 +1,158 @@
 ---
 title: "Katalogo ng mga Binding"
-description: "Paggamit ng mga wrapper ng ChilloutVR para sa mga .NET type sa Lua, mga type sa _CVRSpecial, System, CVR at TextMeshPro, at mga component helper na magagamit sa iba't ibang wrapper."
+description: "Anyo ng mga type ng Unity at ChilloutVR sa Lua: mga module na nilo-load gamit ang require, mga value type, paggawa ng mga object, paghahanap ng component, at mga module na System, CVR at TextMeshPro."
 tags: [lua, api, bindings, reference]
 source: "ABI.Scripting.CVRSTL.Client.LuaScriptFactory (Assembly-CSharp.dll)"
-sourceHash: "11b2091a008b"
+sourceHash: "b3ef7d43dc7a"
 ---
 
-Magagamit lamang sa Lua ang isang .NET type kung may nabuong wrapper para rito at nakarehistro ang type sa isang module. Nakarehistro ang `_CVRSpecial` sa bawat script, samantalang nirerehistro ang `System`, `UnityEngine`, `UnityEngine.AI`, `UnityEngine.UI`, `CVR`, `CVR.CCK`, `TextMeshPro` at `RCC` kapag tinawag ang `require()` para sa mga ito. Kung walang module na naglilista sa isang type, hindi ito magagamit sa Lua.
+Magagamit lamang ng Lua script ang mga type at member na inilaan ng laro para rito. Ang mga API ng laro gaya ng `PlayerAPI` at `Storage` ay mga [global](./globals) na mayroon ang bawat script. Mula naman sa mga module na nilo-load gamit ang `require` ang mga type ng Unity, mga component ng CCK at ilang type ng laro. Kung hindi nakalista para sa Lua ang isang type o member, hindi ito magagamit ng script kahit mayroon nito sa Unity.
 
-Nahahati sa tatlong pahina ang mga listahan ng module. Saklaw ng pahinang ito ang pag-andar ng mga wrapper, ang `_CVRSpecial`, `System`, `CVR` at `TextMeshPro`, ang mga component helper, at ang inalis na module na `CVR.Network`. Nasa [Mga Binding ng UnityEngine](./bindings-unityengine) ang `UnityEngine`, `UnityEngine.AI` at `UnityEngine.UI`, samantalang nasa [Mga Binding ng CCK at RCC](./bindings-cck) ang `CVR.CCK` at `RCC`.
+Nahahati sa tatlong pahina ang mga listahan ng module. Saklaw ng pahinang ito ang paggamit ng mga type sa Lua, mga object ng API ng laro, paghahanap ng component at ang maliliit na module na `System`, `CVR` at `TextMeshPro`. Nasa [Mga binding ng UnityEngine](./bindings-unityengine) ang `UnityEngine`, `UnityEngine.AI` at `UnityEngine.UI`, at nasa [Mga binding ng CCK at RCC](./bindings-cck) ang `CVR.CCK` at `RCC`.
 
-## Pag-andar ng mga wrapper [#how-wrappers-work]
+## Mga module [#modules]
 
-Ang bawat class ng module, gaya ng `ABI.Scripting.CVRSTL.Common.Modules.UnityEngineLuaModule` sa `Assembly-CSharp.dll`, ay may set na `RegisteredTypes`. Hanggang tatlong wrapper class ang mayroon ang bawat type na nakarehistro sa set na iyon.
-
-| Wrapper | Gamit |
-| --- | --- |
-| `_LUAINSTANCE_Scripted<Name>` | Wrapper ng bawat instance, na ginagamit sa pagtawag ng method sa isang value. |
-| `_LUASTATIC_Scripted<Name>` | Wrapper para sa mga static na member, na maa-access bilang `Module.Name.StaticMember` matapos tawagin ang `require`. |
-| `_LUASTRUCT_Scripted<Name>` | Wrapper ng mga value type para sa mga Unity struct gaya ng `Vector3` o `Bounds`. Ipinapasa ang mga struct bilang value. |
-
-Sa bawat pagbasa o pagtatakda ng property at sa bawat tawag sa method sa wrapper, nauuna ang pagsusuri ng `CheckIfCanAccessProperty` o `CheckIfCanAccessMethod`. Inilalarawan sa [Context at mga Pahintulot](./context-and-permissions) kung paano nililimitahan ng mga pagsusuring ito ang access. Sa wrapper class nakabatay kung aling member ng isang type ang maaaring tawagin ng Lua. Kung wala sa wrapper ang member, hindi ito maa-access sa Lua kahit mayroon nito sa Unity.
-
-Nakalista sa mga pahinang ito ang mga member na karaniwang kailangan ng mga script. Pinaikli ang mga listahan, kaya may mga overload na hindi kasama.
-
-## `_CVRSpecial` (laging naka-load) [#_cvrspecial-always-loaded]
-
-Nirerehistro ng `LuaScriptFactory.ForLuaBehaviour` ang module sa bawat script upang magamit bilang [mga global](./globals) ang mga API object. Hindi kailangang tawagin ang `require` para sa module na ito.
-
-| Uri na may wrapper | Gamit | Pahina |
+| Module | Paraan ng pag-load | Laman |
 | --- | --- | --- |
-| `ABI_RC.API.PlayerAPI` | `LocalPlayer`, `AllPlayers`, `RemotePlayers`, `PlayerCount`, `FindPlayerByUserId`, `FindPlayerByUsername`, `GetClosestPlayer`, `IsFriendsWith`. | [PlayerAPI](./player-api) |
-| `ABI_RC.API.Player` | Kumakatawan sa isang lokal o remote na manlalaro, kasama ang pagkakakilanlan, mga core parameter, mga posisyon, paggalaw, teleport, paglipad, mga weight ng IK at larawan sa profile. | [PlayerAPI](./player-api#player) |
-| `ABI_RC.API.Player.CoreParameters` | Mga read-only na value ng mga core parameter ng Animator (`Player.Core`). | [PlayerAPI](./player-api#core-parameters) |
-| `ABI_RC.API.AvatarAPI` | `LocalAvatar`, `CurrentAvatar`. | [AvatarAPI](./avatar-api) |
-| `ABI_RC.API.Avatar` | Kumakatawan sa isang avatar, kasama ang ID, ang manlalarong gumagamit nito, ang taas, mga bone, mga parameter ng Animator at larawan. | [AvatarAPI](./avatar-api#avatar) |
-| `ABI_RC.API.InstancesAPI` | `InstanceID`, `InstanceName`, `InstancePrivacy`, `IsConnected`, `IsHomeInstance`, `Ping`. | [InstancesAPI](./instances-api) |
-| `ABI_RC.API.SpawnableAPI` | `AllSpawnables`, `MySpawnables`, `OthersSpawnables`. | [SpawnableAPI](./spawnable-api) |
-| `ABI_RC.API.Spawnable` | Kumakatawan sa isang prop, kasama ang mga ID, ang nag-spawn nito, ang root object at larawan. | [SpawnableAPI](./spawnable-api#spawnable) |
-| `ABI_RC.API.WorldAPI` | `CurrentWorld`. | [WorldAPI](./world-api) |
-| `ABI_RC.API.World` | `WorldID` at larawan. | [WorldAPI](./world-api#world) |
-| `ABI_RC.API.DebugAPI` | `RuntimeGizmos`. | [DebugAPI](./debug-api) |
-| `ABI_RC.API.RuntimeGizmosAPI` | Mga gizmo para sa mga linya, arrow, hugis, collider, mesh at teksto. | [DebugAPI](./debug-api#runtimegizmos) |
-| `ABI_RC.Scripting.Persistence.PersistenceCollection` | Ang global na `Storage`, kasama ang `Public`, `Private` at `GetPublicStorage`. | [Storage](./storage) |
-| `ABI_RC.Scripting.Persistence.BasePersistentStorage` | Iisang base class para sa mga storage bin. | [Storage](./storage#bin-members) |
-| `ABI_RC.Scripting.Persistence.PublicPersistentStorage` | Public bin na naglalaman ng JSON na hindi naka-encrypt at mababasa ng ibang content. | [Storage](./storage#public-bin) |
-| `ABI_RC.Scripting.Persistence.PrivatePersistentStorage` | Naka-encrypt na private bin para lamang sa may-ari. | [Storage](./storage#private-bin) |
-| `ABI_RC.Scripting.Persistence.PublicPersistentStorageReadonly` | Read-only na access sa public bin ng ibang asset. | [Storage](./storage#read-only-public-bin) |
+| `UnityEngine` | `UnityEngine = require("UnityEngine")` | Mga type para sa matematika, mga GameObject at component, rendering, animation, physics, audio at mga particle. [Mga binding ng UnityEngine](./bindings-unityengine). |
+| `UnityEngine.AI` | `AI = require("UnityEngine.AI")` | `NavMesh` at `NavMeshAgent`. [Mga binding ng UnityEngine](./bindings-unityengine#unityengineai). |
+| `UnityEngine.UI` | `UI = require("UnityEngine.UI")` | Mga component ng uGUI gaya ng `Button`, `Text` at `Slider`. [Mga binding ng UnityEngine](./bindings-unityengine#unityengineui). |
+| `CVR` | `CVR = require("CVR")` | Mga numero ng layer, enum para sa uri ng content at enum para sa kamay. [Nasa ibaba](#cvr). |
+| `CVR.CCK` | `CCK = require("CVR.CCK")` | Mga component ng CCK at ang mga enum ng mga ito. [Mga binding ng CCK at RCC](./bindings-cck). |
+| `TextMeshPro` | `TMP = require("TextMeshPro")` | Mga component ng TextMeshPro para sa teksto. [Nasa ibaba](#textmeshpro). |
+| `RCC` | `RCC = require("RCC")` | Realistic Car Controller. [Mga binding ng CCK at RCC](./bindings-cck#rcc-realistic-car-controller). |
+| `System` | `System = require("System")` | Walang direktang tinatawag dito. [Nasa ibaba](#system). |
 
-## `System` [#system]
+Kapag ibang pangalan ang ipinasa sa `require`, `nil` ang ibinabalik nito. Sa muling pagtawag, iisang module pa rin ang ibinabalik. Kapag may component mula sa isa sa mga module na ito sa Bound Objects, awtomatikong nilo-load ng laro ang module para magamit ang object. Kailangan pa ring tawagin ang `require` upang ma-access ang mga type, enum at constructor ng module.
 
-```lua
-System = require("System")
-```
+## Paggamit ng mga type ng Unity [#working-with-unity-types]
 
-| Uri na may wrapper | Buod |
-| --- | --- |
-| `System.ValueType` | Base class ng mga .NET value type. Nakarehistro ito upang maipasa sa Lua at maibalik mula rito ang mga Unity struct, at wala itong sariling member. |
+Pareho sa Unity ang pangalan at mga member ng mga type na may wrapper, kaya magandang sanggunian ang dokumentasyon ng Unity para sa gamit ng bawat member. Ginagamit ng Lua ang mga pangalan sa Unity 6, gaya ng `Rigidbody.linearVelocity` at `linearDamping`. Gumagana pa rin sa Rigidbody ang mga lumang pangalan na `velocity`, `drag` at `angularDrag` bilang mga alias. Bahagi lamang ng bawat type ng Unity ang magagamit. Nakalista sa mga talahanayan sa pahina ng bawat module ang mga member na kapaki-pakinabang.
 
-## `CVR` [#cvr]
+Basahin ang property gamit ang `object.property` at mag-assign ng value gamit din ang anyong iyon. Mababago lamang ang value kung nasa sariling content ng script ang object, gaya ng paliwanag sa [Context at mga Pahintulot](./context-and-permissions#reading-and-changing-objects).
+
+Mga value ang mga vector, quaternion, kulay, rect at bounds. Kopya ang nakukuha kapag binasa ang `transform.position`, kaya walang magagalaw kung babaguhin ang `.x` ng kopya. Bumuo ng bagong value at i-assign ito nang buo:
 
 ```lua
-CVR = require("CVR")
+UnityEngine = require("UnityEngine")
+
+function Start()
+    local p = transform.position
+    transform.position = UnityEngine.Vector3(p.x, p.y + 1, p.z)
+end
 ```
 
-| Uri na may wrapper | Buod |
-| --- | --- |
-| `ABI_RC.Core.InteractionSystem.ControllerRay` | Ray para sa interaksiyon sa pamamagitan ng controller o sa desktop, kasama ang transform at direksiyon ng ray, ang ray ng kabilang kamay at ang mga karaniwang member ng component. |
-| `ABI_RC.Core.CVRLayers` | Mga static na index ng mga layer na ginagamit ng CVR, gaya ng `CVR.CVRLayers.PlayerNetwork`, `PlayerLocal`, `MirrorReflection`, `UI` at `CVRContent1` hanggang `CVRContent16`. Gamitin ang `bit32.lshift` upang makabuo ng mga layer mask mula sa mga index. |
-
-May dalawa pang enum na direktang magagamit mula sa module.
-
-| Enum | Mga value |
-| --- | --- |
-| `CVR.CVRContentType` | `Avatar`, `World`, `Spawnable`. Ginagamit ng `Storage.GetPublicStorage` ang mga value na ito. |
-| `CVR.CVRHand` | Kamay na kaugnay ng interaksiyon. |
-
-## `TextMeshPro` [#textmeshpro]
+Gumagana sa mga vector at quaternion ang mga karaniwang operator. Puwedeng mag-add at mag-subtract ng mga vector, mag-multiply o mag-divide ng vector sa isang numero, mag-multiply ng dalawang quaternion, at mag-multiply ng quaternion sa vector upang iikot ang vector. Inihahambing ng `==` ang dalawang value.
 
 ```lua
-TMP = require("TextMeshPro")
+local forward = PlayerAPI.LocalPlayer.GetViewPointRotation() * UnityEngine.Vector3.forward
+local target = transform.position + forward * 2
 ```
 
-| Uri na may wrapper | Buod |
-| --- | --- |
-| `TMP_Text` | Base class para sa teksto na may mga member na `text`, `fontSize`, `fontStyle`, `color`, `alignment`, mga property para sa spacing, `richText`, `maxVisibleCharacters`, `maxVisibleWords`, `maxVisibleLines`, `pageToDisplay`, `margin`, `textInfo`, mga preferred na sukat at sukat ng na-render na teksto, `ForceMeshUpdate` at `SetText`. |
-| `TMPro.TextMeshPro` | Component para sa teksto sa world space na nagmamana ng lahat ng member sa itaas. |
-| `TextMeshProUGUI` | Component para sa teksto sa uGUI na nagmamana ng lahat ng member sa itaas. |
+Upang gumawa ng value, tawagin ang type o gamitin ang katumbas na function na `New` sa module. Pareho ang `UnityEngine.Vector3(1, 2, 3)` at `UnityEngine.NewVector3(1, 2, 3)`. Gumagana ito para sa `Vector2`, `Vector3`, `Vector4`, `Quaternion`, `Color`, `Color32`, `Rect` at mga integer vector. Nasa type ang mga static na member, gaya ng `UnityEngine.Vector3.up`, `UnityEngine.Quaternion.Euler(0, 90, 0)` at `UnityEngine.Mathf.Clamp(x, 0, 1)`.
 
-Hindi na tinatanggap ng `SetText(string)` ang flag na `syncTextInputBox`. Naglalagay ang ibang overload ng hanggang walong naka-format na numero sa teksto o tumatanggap ng `StringBuilder` o array ng mga character.
+Puwedeng gumawa ng object gamit ang `UnityEngine.GameObject("Name")` mula sa anumang script, at kasabay ng content ng script itong inaalis ng laro. Gayunman, nasa pinakataas na antas ng hierarchy ng scene ang bagong object at wala sa ilalim ng avatar o prop. Kaya para sa script ng avatar o prop, nasa labas ng sariling content ang object at hindi na ito mababago pagkatapos. Sa mga script sa world lamang maaaring gumawa ng mesh o gumamit ng `GameObject.Instantiate` at `GameObject.CreatePrimitive`. Hindi maaaring gumawa ng mga material, `Texture2D`, `Texture3D` at `RenderTexture` mula sa Lua.
+
+Nasa module ang mga enum gaya ng `UnityEngine.ForceMode.Impulse`, `UnityEngine.HumanBodyBones.Head`, `UnityEngine.QueryTriggerInteraction.Collide`, `CCK.PropPrivacy.owner`.
+
+Sa method ng Unity na may parameter na `out`, karagdagang resulta ang value na iyon at hindi ipinapasa bilang argument. Iisa lamang ang anyo ng `Physics.Raycast` na gumagamit ng pinagmulan at direksiyon. Ipasa ang lahat ng limang argument (pinagmulan, direksiyon, maximum na distansiya, layer mask at pagtukoy kung paano ituturing ang mga trigger). Ibinabalik nito kung may tinamaan ang raycast at ang `RaycastHit`:
+
+```lua
+local hit, info = UnityEngine.Physics.Raycast(origin, direction, 50, UnityEngine.Physics.AllLayers, UnityEngine.QueryTriggerInteraction.Ignore)
+if hit then
+    print(info.point.ToString())
+end
+```
+
+Ibinabalik ng `typeof(value)` ang pangalan ng type ng value na may wrapper. Ibinabalik ng `cast(value, "UnityEngine.Collider")` ang parehong object bilang ibang type, at isinasaad ng `IsValid(value)` kung umiiral pa ito. Inilalarawan ang tatlo sa [Mga Global](./globals#helper-functions).
+
+## Mga object ng API ng laro [#game-api-objects]
+
+Mula sa mga global ang mga object na ito at hindi sa `require`.
+
+| Object | Gamit | Pahina |
+| --- | --- | --- |
+| `PlayerAPI` | Mga listahan at paghahanap ng manlalaro: `LocalPlayer`, `AllPlayers`, `RemotePlayers`, `PlayerCount`, `FindPlayerByUserId`, `FindPlayerByUsername`, `GetClosestPlayer`, `IsFriendsWith`. | [PlayerAPI](./player-api) |
+| `Player` | Isang lokal o remote na manlalaro, kasama ang pagkakakilanlan, mga posisyon, paggalaw, teleport, paglipad, mga weight ng IK at larawan sa profile. | [PlayerAPI](./player-api#player) |
+| `Player.Core` | Mga read-only na value ng mga core parameter ng Animator ng manlalaro. | [PlayerAPI](./player-api#core-parameters) |
+| `AvatarAPI` | `LocalAvatar`, at `CurrentAvatar` sa mga script ng avatar. | [AvatarAPI](./avatar-api) |
+| `Avatar` | Isang avatar, kasama ang ID, gumagamit nito, taas, mga bone, mga parameter ng Animator at larawan. | [AvatarAPI](./avatar-api#avatar) |
+| `InstancesAPI` | `InstanceID`, `InstanceName`, `InstancePrivacy`, `IsConnected`, `IsHomeInstance`, `Ping`. | [InstancesAPI](./instances-api) |
+| `SpawnableAPI` | `AllSpawnables`, `MySpawnables`, `OthersSpawnables`. | [SpawnableAPI](./spawnable-api) |
+| `Spawnable` | Isang prop, kasama ang mga ID, nag-spawn nito, root object at larawan. | [SpawnableAPI](./spawnable-api#spawnable) |
+| `WorldAPI` | `CurrentWorld`. | [WorldAPI](./world-api) |
+| `World` | `WorldID`, larawan. | [WorldAPI](./world-api#world) |
+| `DebugAPI.RuntimeGizmos` | Mga linya, arrow, hugis, collider, mesh at teksto na iginuguhit bilang mga gizmo para sa pag-debug. | [DebugAPI](./debug-api#runtimegizmos) |
+| `Storage` | `Public`, `Private` at `GetPublicStorage`. | [Storage](./storage) |
+| `Storage.Public`, `Storage.Private` | Dalawang bin ng sariling content ng script, na may magkaparehong mga member. | [Storage](./storage#bin-members) |
+| `Storage.Public` | JSON na hindi naka-encrypt at mababasa ng ibang content. | [Storage](./storage#public-bin) |
+| `Storage.Private` | Naka-encrypt at para lamang sa may-ari. | [Storage](./storage#private-bin) |
+| Bin mula sa `GetPublicStorage` | Read-only na access sa public bin ng ibang asset. | [Storage](./storage#read-only-public-bin) |
 
 ## Mga component helper [#component-helpers]
 
-Ginagamit ng bawat wrapper ng `Component` o `GameObject` ang `ABI.Scripting.CVRSTL.StaticOverrides.ComponentHelpers` sa `Assembly-CSharp.dll` upang maghanap ng component ayon sa pangalan ng type. Ipasa bilang string ang buong pangalan ng type, gaya ng `"UnityEngine.Transform"` o `"TMPro.TextMeshPro"`.
+Sa bawat GameObject at karamihan sa mga component, puwedeng maghanap ng component gamit ang pangalan ng type bilang string. Ipasa ang buong pangalan ng type, gaya ng `"UnityEngine.Transform"`, `"TMPro.TextMeshPro"` o `"ABI.CCK.Components.CVRSpawnable"`. Hindi kailangang magkatugma ang malalaki at maliliit na titik sa pangalan. Ang mga component ng TextMeshPro para sa teksto, mga kontrol ng uGUI gaya ng `Button`, `Slider` at `Toggle`, at karamihan sa mga bahagi ng RCC ay walang mga method sa paghahanap ng component o `gameObject`. Kaya panatilihin ang reference sa GameObject kung saan nahanap ang mga ito.
 
 | Method | Ibinabalik |
 | --- | --- |
 | `GetComponent(typeName)` | Unang component ng type na iyon, o `nil`. |
 | `GetComponentInChildren(typeName, includeInactive)` | Unang tugma sa object o sa mga child nito. |
 | `GetComponentInParent(typeName, includeInactive)` | Unang tugma sa object o sa mga parent nito. |
-| `GetComponents(typeName)` | Array ng mga component na may wrapper. |
+| `GetComponents(typeName)` | Array ng mga component. |
 | `GetComponentsInChildren(typeName, includeInactive)` | Array ng mga tugma sa object at sa mga child nito. |
 | `GetComponentsInParent(typeName, includeInactive)` | Array ng mga tugma sa object at sa mga parent nito. |
 | `TryGetComponent(typeName)` | `true` at ang component, o `false` at `nil`. |
 
-Opsyonal ang `includeInactive`, na may default na value na `false`. Kapag walang type na tumugma sa pangalan, nagsusulat ang helper ng warning sa log ng script at ibinabalik ang `nil` o isang array na walang laman. Nasa snippet na [Paghahanap ng mga component](../recipes/getting-components) ang mga halimbawa.
+Opsyonal ang `includeInactive`. Sa component, `false` ang default na value nito. Sa GameObject, ang default para sa `GetComponentInChildren` at `GetComponentInParent` ay `true`, at `false` para sa mga method na nagbabalik ng maraming tugma. Kung walang type na tumutugma sa pangalan, isinusulat sa log ng script ang warning na `Type <name> not found in game.` at nagbabalik ng `nil` o walang lamang array. May pagbubukod para sa `GetComponentInChildren` sa GameObject. Naglalabas ito ng error nang walang isinusulat sa log, kaya suriin ang mga pangalang ipinapasa rito. Kapag walang nahanap sa GameObject, walang lamang object ang ibinabalik sa halip na `nil`. Katumbas ito ng `nil` kapag inihambing gamit ang `==` ngunit itinuturing na true sa `if`, kaya suriin ang resulta gamit ang `IsValid(...)`. Kung walang suporta sa Lua ang type ng component, `nil` ang ibinabalik. Gumagana ang paghahanap sa anumang object na maa-access ng script, ngunit kadalasan ay read-only ang mga component na nahanap sa labas ng sariling content ng script. Malaki ang gastos sa pagproseso ng mga paghahanap na ito, kaya hanapin nang isang beses ang component at itago ang reference. Makikita ang paggamit ng bawat method sa snippet na [Paghahanap ng mga component](../recipes/getting-components).
 
-## Inalis na module na `CVR.Network` [#cvrnetwork-removed]
+## `System`
 
-Kasama sa mga naunang build ng laro ang module na `CVR.Network`, na may `IncomingScriptNetworkMessage`, `OutgoingScriptNetworkMessage` at `SubscribeToScriptMessages`. Sa kasalukuyang build, wala nang nirerehistrong type ang module at ibinabalik ng `require("CVR.Network")` ang `nil`, kaya wala nang magagamit na networking API sa Lua.
+```lua
+System = require("System")
+```
+
+Nasa module ang `System.ValueType`, ang base ng mga .NET value type. Wala itong sariling member at naroon ito upang maipasa ang mga Unity struct sa pagitan ng Lua at ng laro. Hindi kailangang i-load ang module sa karamihan ng mga script.
+
+## `CVR`
+
+```lua
+CVR = require("CVR")
+```
+
+| Member | Gamit |
+| --- | --- |
+| `CVR.CVRLayers` | Mga numero ng layer na ginagamit ng ChilloutVR, gaya ng `CVRLayers.PlayerLocal`, `PlayerNetwork`, `PlayerClone`, `MirrorReflection`, `Water`, `UI`, `UIInternal`, `PassPlayer`, `BlockPlayer`, `CameraOnly` at mga layer ng content na `CVRContent1` hanggang `CVRContent16`. Gawing layer mask ang mga ito gamit ang `bit32.lshift(1, layer)` at pagsamahin ang mga mask gamit ang `bit32.bor`. |
+| `CVR.CVRContentType` | `Avatar`, `World`, `Spawnable`. Tumatanggap ang `Storage.GetPublicStorage` ng isa sa mga value na ito. |
+| `CVR.CVRHand` | `Left`, `Right`. |
+| `ControllerRay` | Ray para sa interaksiyon ng manlalaro na nakukuha mula sa mga pickup at interactable component ng CCK: `hand`, `controllerTransform`, `RayDirection`, `otherRay`, `isDesktopRay`, `isHeadRay`, `isInteractionRay`. |
+
+Bumubuo ng layer mask mula sa `CVR.CVRLayers` ang halimbawang [Raycast mula sa viewpoint](../examples/viewpoint-raycast).
+
+## `TextMeshPro`
+
+```lua
+TMP = require("TextMeshPro")
+```
+
+May wrapper ang module para sa `TMPro.TMP_Text` at ang dalawang component nito, ang `TMPro.TextMeshPro` (teksto sa world) at `TMPro.TextMeshProUGUI` (teksto sa canvas). Pare-pareho ang iilang member ng tatlo:
+
+| Member | Paglalarawan |
+| --- | --- |
+| `text : string` | Teksto. Maitatakda lamang kung nasa sariling content ng script ang object ng teksto. |
+| `fontSize : float` | Laki ng font. |
+| `color : Color` | Kulay ng teksto. |
+| `alpha : float` | Opacity ng teksto. |
+| `outlineColor : Color32` | Kulay ng outline. |
+| `outlineWidth : float` | Lapad ng outline. |
+| `alignment` | Alignment ng teksto. |
+| `SetText(text)` | Itinatakda ang teksto. Naglalagay ang ibang overload ng hanggang walong naka-format na numero sa `text`, o tumatanggap ng array ng mga character na may opsyonal na panimulang posisyon at haba. |
+
+Walang `gameObject` o `transform` sa Lua ang mga object ng TextMeshPro, kaya itago ang reference sa GameObject kung saan nahanap ang mga ito kung kailangan pa ito. Ipinapakita sa snippet na [Pagpapakita ng text sa UI](../recipes/outputting-text) kung paano hanapin at itakda ang isa sa mga ito.
+
+## `CVR.Network` (inalis na) [#cvrnetwork-removed]
+
+May module na `CVR.Network` sa mga naunang build ng laro para sa pagpapadala ng mga mensahe ng script. Sa kasalukuyang build ng laro, nagbabalik ang `require("CVR.Network")` ng `nil` at wala nang anumang API para sa networking sa Lua. Sariling kopya ng script ang pinapatakbo ng bawat manlalaro at hindi maaaring magpadala ng mensahe ang mga kopya sa isa't isa. Ipinapaliwanag sa [Mga manlalarong nagpapatakbo ng script](./context-and-permissions#which-players-run-your-script) kung paano pa rin maipapakita ang parehong resulta sa lahat ng manlalaro.
 
 ## Mga kaugnay na pahina [#related]
 
-Nakalista sa [Mga Global](./globals) ang magagamit kahit walang `require`. Inilalarawan sa [Context at mga Pahintulot](./context-and-permissions) ang pagsusuri sa bawat pag-access sa isang member, at nakalista sa [Mga Event](./events) ang mga event ng Unity at CVR na ipinapasa sa script.
+Nakalista sa [Mga Global](./globals) ang mga magagamit nang walang `require`, nasa [Context at mga Pahintulot](./context-and-permissions) ang mga patakaran sa pagbabago ng mga object, at nakalista sa [Mga Event](./events) ang mga function na tinatawag ng laro.

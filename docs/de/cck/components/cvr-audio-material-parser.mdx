@@ -1,44 +1,42 @@
 ---
 title: "CVR Audio Material Parser"
-description: "Überträgt Ausgabe- oder Spektraldaten einer Audio Source an einen Shader, damit visuelle Effekte in einer Welt auf Ton reagieren."
+description: "Überträgt Spektral- oder Ausgabedaten einer Audio Source an Shader-Parameter, damit visuelle Effekte in einer Welt auf Ton reagieren."
 source: "ABI.CCK.Components.CVRAudioMaterialParser (Assembly-CSharp.dll)"
-sourceHash: "4ac45ad5f268"
+sourceHash: "a93284959650"
 ---
 
-Mit dem CVR Audio Material Parser lassen sich visuelle Effekte einer Welt durch Musik oder den Ton eines Videoplayers steuern. Dazu schreibt die Komponente pro Frame die Ausgabe- oder Spektralwerte einer Audio Source in Float-Arrays des Materials. Lautstärke, Abstand, Tonhöhe, Stärke des Doppler-Effekts und Spatial Blend übergibt sie als einzelne Float-Werte.
+Mit dem Audio Material Parser lassen sich visuelle Effekte einer Welt durch Musik oder einen Videoplayer steuern. Die Komponente überträgt pro Frame die Ausgabe- oder Spektralwerte einer Audio Source in Float-Arrays eines Materials. Lautstärke, Abstand, Tonhöhe, Stärke des Doppler-Effekts und Spatial Blend übergibt sie als einzelne Float-Werte.
 
 <Badge text="Freigegeben für Welten" variant="success" />
 
-## Felder [#fields]
+## Felder
 
 | Name | Typ | Standardwert | Beschreibung |
 |------|------|---------|-------------|
-| `useSeparateAudioSources` | `bool` | `false` | Ist die Option ausgeschaltet, stammen beide Kanäle aus `sourceAudio`. Ist sie eingeschaltet, liest die Komponente aus `sourceAudioL` und `sourceAudioR` jeweils Kanal 0. |
-| `sourceAudio` | `AudioSource` | | Gemeinsame Audio Source für beide Kanäle bei deaktiviertem `useSeparateAudioSources`. |
-| `sourceAudioL` / `sourceAudioR` | `AudioSource` | | Je eine Audio Source für den linken und den rechten Kanal bei aktiviertem `useSeparateAudioSources`. |
-| `audioDataType` | `AudioDataType` | `OutputData` | Mit `OutputData` (0) ruft die Komponente `GetOutputData` auf, mit `SpectrumData` (1) dagegen `GetSpectrumData` mit einem rechteckigen FFT-Fenster. |
-| `processingMaterial` | `Material` | | Material, an das die Komponente die Audiodaten übergibt. |
-| `fragmentSize` | `int` | `1024` | Anzahl der Float-Werte pro Array, das der Shader erhält. |
-| `fragmentParameterNameL1`..`L4` | `string` | `_leftSamples1`..`4` | Namen der Arrays für den linken Kanal. |
-| `fragmentParameterNameR1`..`R4` | `string` | `_rightSamples1`..`4` | Namen der Arrays für den rechten Kanal. |
-| `volumeParameterName` | `string` | `_volume` | Parameter für die Lautstärke der Audio Source. |
-| `distanceParameterName` | `string` | `_distance` | Parameter für den Abstand zwischen dem Drehpunkt des lokalen Spielers und der Audio Source. |
-| `pitchParameterName` | `string` | `_pitch` | Parameter für die Tonhöhe der Audio Source. |
-| `dopplerParameterName` | `string` | `_doppler` | Parameter für die Stärke des Doppler-Effekts der Audio Source. |
-| `spatialParameterName` | `string` | `_spatial` | Parameter für die Einstellung Spatial Blend der Audio Source. |
+| `useSeparateAudioSources` | `bool` | `false` | Bei deaktivierter Option liest die Komponente beide Kanäle aus `sourceAudio`, bei aktivierter Option jeweils Kanal 0 aus `sourceAudioL` und `sourceAudioR`. |
+| `sourceAudio` | `AudioSource` | | Audio Source bei deaktiviertem `useSeparateAudioSources`. |
+| `sourceAudioL` / `sourceAudioR` | `AudioSource` | | Audioquellen für den linken und rechten Kanal bei aktiviertem `useSeparateAudioSources`. |
+| `audioDataType` | `AudioDataType` | `OutputData` | `OutputData` (0) verwendet `GetOutputData`. `SpectrumData` (1) verwendet `GetSpectrumData` mit einem rechteckigen FFT-Fenster. |
+| `processingMaterial` | `Material` | | Material, das die Werte empfängt. |
+| `fragmentSize` | `int` | `1024` | Länge jedes an den Shader übermittelten Float-Arrays. |
+| `fragmentParameterNameL1`..`L4` | `string` | `_leftSamples1`..`4` | Array-Namen für den linken Kanal. |
+| `fragmentParameterNameR1`..`R4` | `string` | `_rightSamples1`..`4` | Array-Namen für den rechten Kanal. |
+| `volumeParameterName` | `string` | `_volume` | Lautstärke der Audio Source. |
+| `distanceParameterName` | `string` | `_distance` | Abstand des lokalen Spielers zur Audio Source. |
+| `pitchParameterName` | `string` | `_pitch` | Tonhöhe der Audio Source. |
+| `dopplerParameterName` | `string` | `_doppler` | Stärke des Doppler-Effekts der Audio Source. |
+| `spatialParameterName` | `string` | `_spatial` | Einstellung Spatial Blend der Audio Source. |
 
-Im CCK beginnen die Standardnamen für den linken Kanal mit einem kleinen l (`_leftSamples1`). Die Spielklasse verwendet als Standard ein großes L (`_LeftSamples1`), beim Laden gilt jedoch der vom CCK serialisierte Wert. Parameter ohne Namen werden übersprungen.
+Die Standardnamen beginnen mit einem Kleinbuchstaben (`_leftSamples1`, `_rightSamples1`). Parameter mit leerem Namen werden übersprungen.
 
-## Verhalten [#behaviour]
+## Verhalten
 
-Pro Frame liest das Spiel 4096 Werte je Kanal und legt sie der Reihe nach in vier Arrays mit jeweils `fragmentSize` Float-Werten ab (`L1`..`L4`, `R1`..`R4`). Damit die Arrays in den Puffer passen, sollte `fragmentSize * 4` höchstens 4096 betragen. Der Standardwert `1024` schöpft den Puffer vollständig aus.
+Pro Frame erfasst das Spiel 4096 Werte je Kanal und verteilt sie der Reihe nach auf vier Arrays mit jeweils `fragmentSize` Float-Werten (`L1`..`L4`, `R1`..`R4`). Der Wert für `fragmentSize` sollte bei höchstens `1024` liegen. Bei einem größeren Wert überschreitet der Kopiervorgang die Grenzen der 4096 Abtastwerte. Dabei wird in jedem Frame eine Ausnahme protokolliert und die nachfolgenden Arrays einschließlich des gesamten rechten Kanals erhalten keine Daten (bei Werten über 4096 erhält keines der Arrays Daten). Bei einem kleineren Wert werden nur die ersten `fragmentSize * 4` Abtastwerte jedes Kanals verwendet.
 
-Bei getrennten Audio Sources mittelt das Spiel die einzelnen Float-Werte beider Quellen. Als Abstand verwendet es die Entfernung bis zum Mittelpunkt zwischen den beiden Quellen. Fehlt eine erforderliche Audio Source, bleiben alle Werte unverändert.
+Bei getrennten Quellen entsprechen die einzelnen Float-Parameter dem Mittelwert beider Quellen, während der Abstand bis zu deren Mittelpunkt gemessen wird. Solange eine erforderliche Audio Source nicht zugewiesen ist, bleiben alle Werte unverändert.
 
-## Verwandte Themen [#related]
+Im Shader wird jedes Array als Uniform mit der entsprechenden Länge deklariert, beispielsweise `float _leftSamples1[1024];` für die Standardgröße. Jeder Client berechnet die Werte aus seiner eigenen Kopie der Audiodaten.
 
-[CVR Audio Driver](cvr-audio-driver), [CVR Material Driver](cvr-material-driver) und [CVR Video Player](cvr-video-player)
+## Verwandte Themen
 
-## Quelle [#source]
-
-`ABI.CCK.Components.CVRAudioMaterialParser` in `Assembly-CSharp.dll`.
+Siehe [CVR Audio Driver](cvr-audio-driver), [CVR Material Driver](cvr-material-driver) und [CVR Video Player](cvr-video-player).

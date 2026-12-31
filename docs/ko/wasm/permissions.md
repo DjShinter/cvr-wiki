@@ -1,139 +1,211 @@
 ---
-title: 권한과 접근 제어
-description: CVR이 월드와 프롭에 각각 적용하는 링커, 소유자 및 범위 컨텍스트, 바인딩별 접근 검사로 WASM 스크립트의 접근을 제한하는 방식입니다.
+title: 스크립트의 접근 범위
+description: ChilloutVR WASM 스크립트가 월드, 프롭, 아바타에서 읽거나 변경할 수 있는 오브젝트와 소유자 전용 호출, 호출 거부 시 발생하는 예외 및 로그 줄, 현재 게임 빌드에서의 아바타 제한을 설명합니다.
 tags: [wasm, permissions, security]
 source: "WasmScripting.WasmAccessManager (Assembly-CSharp.dll)"
-sourceHash: "12ac8b74d05c"
+sourceHash: "ec116a278d1e"
 ---
 
-WASM 스크립트의 접근 범위는 두 단계로 정해집니다. 먼저 콘텐츠 유형에 따라 링커가 정해지며, 프롭과 아바타에 쓰는 링커에는 월드 전용 API가 없습니다. 이어서 각 바인딩에서 `WasmAccessManager.CheckAccess`가 스크립트의 소유자 컨텍스트와 대상 오브젝트의 범위를 바인딩 코드에 지정된 마스크와 각각 대조합니다. 둘 중 하나라도 마스크에서 허용하지 않으면 `WasmAccessDeniedException`이 발생합니다.
+스크립트는 참조를 얻을 수 있는 대부분의 오브젝트에서 값을 읽을 수 있지만, 변경은 스크립트가 속한 콘텐츠 안의 오브젝트로 제한됩니다. `Prop.Destroy()` 호출은 콘텐츠를 소유한 클라이언트에서만 동작합니다. 월드, 프롭, 아바타에서 스크립트가 속한 콘텐츠의 범위와 호출이 거부되었을 때의 동작, 접근 규칙을 지키는 코드 작성 방법을 설명합니다.
 
-## 1단계. 콘텐츠 유형별 링커 [#layer-1-the-linker]
+이 규칙은 플레이어가 월드에 파일 저장소, 사용자 ID, 웹 요청의 사용을 허용하는 [월드 권한](world-permissions.md) 요청과 별개입니다.
 
-CCK 4.0.2 Preview.3부터는 런타임에서 오브젝트 컨텍스트를 검사하지 않습니다. 인스턴스를 생성할 때 월드에는 월드 링커를, 프롭과 아바타에는 프롭 링커를 사용합니다. 두 링커가 나뉘는 방식은 [WASM 런타임 구조](architecture.md#two-linkers-world-and-prop)에 나와 있습니다. `Object.Instantiate`, `FileStorage.WriteFile`, `RenderSettings.fog = ...` 같은 월드 전용 함수는 프롭 링커에 정의되어 있지 않아 로드할 때 해당 임포트를 빈 스텁으로 채웁니다. 따라서 프롭이나 아바타에서 이런 함수를 호출하면 예외 없이 기본값만 반환되므로, 처음 접할 때는 원인을 알아차리기 어렵습니다.
+## 접근 규칙 개요
 
-| 콘텐츠 유형 | 링커 | 월드 전용 API 사용 여부 |
-| --- | --- | --- |
-| 월드 | 월드 링커 | 가능 |
-| 프롭 | 프롭 링커 | 불가 |
-| 아바타 | 프롭 링커 | 불가 |
+| | 월드 스크립트 | 프롭 스크립트 | 아바타 스크립트(현재 게임 빌드) |
+| --- | --- | --- | --- |
+| 사용 가능한 API | 전체 | 오브젝트 생성, 전역 설정, 입력, 월드 서비스 제외([월드 스크립트 전용 호출](architecture.md#what-only-world-scripts-can-call) 참조) | 프롭과 동일 |
+| 변경할 수 있는 오브젝트 | 월드 씬의 모든 오브젝트 | 해당 프롭 내부의 오브젝트 | 없음 |
+| 읽을 수 있는 오브젝트 | 프리팹 에셋을 제외한 접근 가능한 모든 오브젝트 | 월드와 동일 | 접근 검사가 없는 CVR 읽기 접근자로만 가능 |
+| 유일한 소유자 전용 호출 `Prop.Destroy()` | 모든 클라이언트에서 허용 | 소환한 플레이어의 클라이언트에서만 허용 | 불가 |
+| `WasmUtils.GetOwnerContext()` | `Any` | 소환한 플레이어는 `Self`, 다른 클라이언트는 `Other` | `None` |
 
-컴파일할 때 콘텐츠 유형에 따라 코드를 분기하려면 `CVR_SCRIPTING_CONTEXT_WORLD`, `CVR_SCRIPTING_CONTEXT_PROP`, `CVR_SCRIPTING_CONTEXT_AVATAR` 전처리기 기호를 사용합니다. 기호 사용법은 [WASM 스크립트 작성](authoring.md#compile-defines)에 나와 있습니다.
+## 스크립트가 속한 콘텐츠의 범위
 
-## 2단계. 스크립트 컨텍스트 [#layer-2-the-script-context]
+월드 스크립트가 속한 콘텐츠는 월드 씬의 모든 오브젝트입니다. 월드 안에 있더라도 플레이어와 그 아바타, 프롭, 포털, 게임에서 메뉴와 시스템을 위해 추가한 오브젝트는 월드 씬에 속하지 않으므로 월드 스크립트에서 읽을 수만 있고 변경할 수는 없습니다.
 
-`CVRScriptContext`는 콘텐츠 루트의 `ICleanableContent` 컴포넌트를 기준으로 VM의 오브젝트 컨텍스트와 소유자 컨텍스트를 정합니다.
+프롭 스크립트가 속한 콘텐츠는 CVR Spawnable이 있는 오브젝트와 그 아래의 모든 오브젝트입니다. 월드와 다른 프롭, 플레이어, 아바타는 범위 밖에 있습니다.
 
-| 루트 컴포넌트 | `ObjectContext` | `OwnerContext` |
-| --- | --- | --- |
-| `CVRWorld` | `World` | `Any` |
-| 로컬 플레이어가 소환한 `CVRSpawnable` | `Prop` | `Self` |
-| 다른 플레이어가 소환한 `CVRSpawnable` | `Prop` | `Other` |
-| `CVRAvatar` 등 그 밖의 컴포넌트 | `None` | `None` |
+Inspector의 필드에 할당한 머티리얼, 메시, 텍스처, 오디오 클립 등의 에셋도 스크립트가 속한 콘텐츠에 포함됩니다. 프로젝트의 프리팹 에셋은 어느 콘텐츠에도 속하지 않습니다. 접근 검사를 거치는 모든 호출이 실패하므로 값을 읽거나 `Instantiate`로 생성할 수 없습니다. 복제하려는 오브젝트를 씬이나 프롭 안에 배치하고(비활성 상태여도 됩니다) 그 오브젝트를 참조합니다. `Instantiate`로 만든 복사본은 원본과 같은 콘텐츠에 속합니다.
 
-아래는 `CVRScriptObjectContext`와 관련 열거형의 정의이며, CCK 쪽에도 `WasmScripting.CVRScriptObjectContext` 등의 대응 정의가 있습니다.
+게임은 스크립트가 처음 오브젝트의 참조를 얻었을 때 콘텐츠의 소속 여부를 판단하며, 나중에 오브젝트를 다른 부모 아래로 옮겨도 결과는 바뀌지 않습니다. `WasmUtils.GetScopeContext(obj)`는 스크립트가 속한 콘텐츠의 오브젝트에 대해 `CVRScriptScopeContext.Self`를, 접근 가능한 그 밖의 오브젝트에 대해 `ExternalContent`를, 프리팹 에셋에 대해 `None`을 반환합니다.
 
-```csharp
-[Flags] public enum CVRScriptObjectContext : byte { None = 0, World = 1, Prop = 2, Any = World | Prop }
-[Flags] public enum CVRScriptOwnerContext  : byte { None = 0, Self = 1, Other = 2, Any = Self | Other }
-[Flags] public enum CVRScriptScopeContext  : byte { None = 0, Self = 1, ExternalContent = 2, GameInternal = 4,
-                                                    Any = Self | ExternalContent | GameInternal }
+## 읽기와 변경
+
+`transform.position`, `renderer.enabled`, `light.color`와 같은 Unity 오브젝트의 읽기 접근자는 대부분 스크립트가 속한 콘텐츠의 오브젝트와 접근 가능한 다른 모든 오브젝트에서 동작합니다. `transform.position`의 값 설정, `SetActive`, `Destroy`, `AudioSource.Play`처럼 상태를 바꾸는 설정자와 메서드는 스크립트가 속한 콘텐츠의 오브젝트에서만 동작합니다. 일부 멤버에는 다른 규칙이 적용되며, 각 규칙은 [타입 레퍼런스](/wasm/api/types/)의 해당 페이지에 나와 있습니다.
+
+대부분의 CVR 읽기 접근자(`Player`, `Avatar`, `AvatarPoint`, `Prop`, `Portal`, `LocalPlayer.CharacterController`의 읽기 접근자)와 `Networking` 호출에는 접근 검사가 없습니다. 일부 CVR 호출은 대상이 어느 콘텐츠에 속하는지와 관계없이 동작합니다. `LocalPlayer.Respawn()`, `LocalPlayer.CharacterController`의 이동 관련 호출, `Portal.SetPosition`과 `SetRotation`, `Avatar`와 `Prop`의 충돌 레이어 관련 호출은 모든 클라이언트의 월드 및 프롭 스크립트에서 동작합니다. 프롭을 로드하고 스크립트 실행을 허용한 모든 클라이언트(기본적으로 소환한 플레이어와 그 친구들의 클라이언트)에서 프롭 스크립트가 실행된다는 점에 유의합니다. 프롭에서 별도의 조건 없이 `LocalPlayer.CharacterController.MoveTo(...)`를 호출하면 각 클라이언트의 로컬 플레이어가 이동합니다. 이런 호출은 버튼을 누른 플레이어에게만 실행되는 버튼 입력 처리를 이용하거나 `WasmUtils.GetOwnerContext()`로 검사한 뒤 동작해야 할 클라이언트에서만 실행합니다.
+
+## 호출이 거부될 때의 동작
+
+호출이 거부되면 예외가 발생합니다. 게임은 먼저 다음 로그를 기록합니다.
+
+```text
+Transform_set_position_1 threw WasmAccessDeniedException, dispatching to the wasm module to handle.
 ```
 
-`Avatar`는 이제 `CVRScriptObjectContext`에서 빠졌지만, VM에 적용할 연산 한도는 여전히 오브젝트 컨텍스트에 따라 정해집니다. 컨텍스트별 연산 한도는 [제한](limits.md#compute-budget)에 정리되어 있습니다.
+그런 다음 스크립트에 예외를 발생시킵니다. 현재 게임 빌드에서 예외의 타입은 `WasmScripting.WasmRemoteException`이며(`WasmAccessDeniedException`이 아닙니다), `Exception`으로 잡아서 메시지를 읽으면 됩니다. 메시지에는 호출 이름과 위반한 규칙이 표시됩니다.
 
-:::caution[이 빌드의 아바타 스크립트 접근 제한]
-아바타 루트의 소유자 컨텍스트는 `None`으로 정해지는데, `Any`를 비롯한 어떤 소유자 마스크도 `None`을 허용하지 않습니다. 따라서 2026-12-08자 public-scripting 게임 빌드(27217775)에서는 아바타 스크립트가 `CheckAccess`를 호출하는 바인딩을 쓰면 모두 실패합니다. `Player.GetAllPlayers`와 `Avatar.GetWearer`를 비롯한 대부분의 CVR 읽기 접근자와 네트워킹 호출은 이 검사를 건너뛰므로 계속 쓸 수 있습니다. 반면 자동 생성된 Unity 바인딩은 `Transform.position`처럼 값만 읽는 경우에도 `WasmAccessDeniedException`을 발생시킵니다. CCK 에디터 테스트 모드는 항상 `Self` / `Any`를 사용하므로, 이 동작은 게임 클라이언트에서 테스트할 때만 확인할 수 있습니다.
-:::
+| 메시지 | 의미 |
+| --- | --- |
+| `Transform_set_position_1 requires Self scope, the target object is ExternalContent.` | 스크립트가 속한 콘텐츠 밖의 오브젝트를 변경하려 했습니다. |
+| `Transform_get_position_1 requires Self or ExternalContent scope, the target object is None.` | 대상은 접근할 수 없는 프리팹 에셋입니다. |
+| `Prop_fn_Destroy_1 requires Self owner context, this script runs as Other.` | 소유자(여기서는 프롭을 소환한 플레이어)의 클라이언트에서만 동작하는 호출입니다. |
+| `Transform_get_position_1 requires Any owner context, this script runs as None.` | 아바타 스크립트가 접근 검사를 만났습니다(아래 참조). |
 
-## 대상 오브젝트의 범위 [#scope-of-a-target-object]
+메시지 첫 단어는 호출한 멤버를 게임에서 사용하는 이름으로 나타낸 것이며, 끝의 숫자는 오버로드를 구별합니다. `Transform_set_position_1`은 `transform.position`의 설정자, `Transform_get_position_1`은 해당 읽기 접근자, `Prop_fn_Destroy_1`은 `Prop.Destroy()`를 뜻합니다.
 
-호스트가 오브젝트를 핸들로 감쌀 때 `WasmAccessManager.GetWrappedObjectScope`는 다음 규칙을 순서대로 적용해 처음 일치하는 항목의 범위를 기록합니다.
+예외를 잡지 않으면 해당 이벤트의 나머지 코드가 실행되지 않고 모듈이 예외를 오류로 다시 기록합니다([WASM 스크립트 실행 방식](architecture.md#when-your-script-throws) 참조). 플레이어에게는 아무 메시지도 표시되지 않습니다.
 
-1. 프리팹 에셋에 속하면 `None`으로 기록하며, 이 값은 어떤 범위 검사도 통과하지 못합니다.
-2. CVR 내부 오브젝트(`ContentTools.IsInternalObject`)에 해당하면 `ExternalContent`로 기록합니다.
-3. 프롭 VM에서는 프롭 루트의 자식 오브젝트를 `Self`로 기록합니다.
-4. 월드 VM에서는 `DontDestroyOnLoad`가 적용되지 않고 월드 씬에 속하는 오브젝트를 `Self`로 기록합니다.
-5. 다른 플레이어, 아바타, 프롭 등 앞의 규칙에 해당하지 않는 오브젝트는 `ExternalContent`로 기록합니다.
+프롭에서 `FileStorage.WriteFile`을 호출하거나 `RenderSettings.fog` 값을 설정하는 것처럼 해당 콘텐츠 유형에서 제공하지 않는 호출은 예외를 일으키거나 로그를 남기지 않고 아무 동작도 하지 않습니다. 반환값이 있는 호출은 기본값을 반환합니다. 이런 호출은 실행 후 결과를 검사하는 대신 실행 전에 콘텐츠 유형을 확인합니다.
 
-스크립트에 넘기는 비헤이비어 핸들은 항상 `Self` 범위로 감쌉니다. 열거형에 정의된 `GameInternal`은 오류 메시지에도 나오지만, 이 빌드에는 그 값을 할당하는 코드 경로가 없습니다.
+## 아바타 스크립트
 
-스크립트에서 `WasmUtils.GetScopeContext(obj)`를 호출하면 오브젝트의 범위를 알 수 있고, `WasmUtils.GetOwnerContext()`를 호출하면 실행 중인 스크립트의 소유자 컨텍스트를 알 수 있습니다.
+현재 게임 빌드에서 아바타 스크립트는 착용자의 클라이언트를 포함한 모든 클라이언트에서 소유자 없이 실행됩니다. 이 상태는 어떤 접근 검사도 통과할 수 없으므로 접근 검사가 있는 모든 멤버에서 예외가 발생합니다. `transform.position`, `Time.deltaTime`과 같은 읽기 접근자를 비롯한 거의 모든 Unity 멤버와 `Player.GetUsername()`도 해당합니다. 읽기 접근자는 `... requires Any owner context, this script runs as None.` 오류를 일으키고, 아바타의 오브젝트도 스크립트가 속한 콘텐츠로 간주되지 않으므로 해당 오브젝트를 변경하면 `... requires Self scope, the target object is ExternalContent.` 오류가 발생합니다. 에디터의 CCK 테스트 모드에서는 이 문제가 재현되지 않기 때문에 에디터에서 동작하는 아바타 스크립트가 게임에서는 실패할 수 있습니다.
 
-## CheckAccess [#checkaccess]
+사용 가능한 기능은 `Debug.Log`와 관련 메서드, `Object.ToString`과 `Object.GetHashCode`, 접근 검사가 없는 CVR 읽기 접근자(`Player.GetAllPlayers`, `Player.GetNetworkId`, `Player.GetViewPoint`, `Avatar`, `AvatarPoint`, `Prop`, `Portal`의 읽기 접근자, `LocalPlayer.PlayerObject`), `WasmUtils.GetOwnerContext()`, `Networking` 호출, `Vector3`, `Quaternion`, `Mathf`를 사용하는 순수 C# 연산입니다. 화면에 나타나거나 네트워크를 통해 전달되는 동작은 착용자가 소환하거나 부착하는 프롭에 로직을 넣어 구현합니다([액세서리 토글](/wasm/examples/avatar/accessory-toggle/) 참조).
 
-접근 검사를 수행하는 메서드는 `WasmScripting.WasmAccessManager`에 정의되어 있습니다.
-
-```csharp
-public void CheckAccess(CVRScriptOwnerContext ownerContextMask,
-                        CVRScriptScopeContext scopeContextMask,
-                        CVRScriptScopeContext targetScopeContext,
-                        string member = null)
-```
-
-먼저 대상의 범위를 검사해 `scopeContextMask & targetScopeContext`가 0이면 예외를 발생시킵니다. 이 검사를 통과하면 소유자 컨텍스트를 검사하며, `ownerContextMask & OwnerContext`가 0일 때도 예외가 발생합니다. 범위 검사에 실패했을 때는 `Transform_set_position_1 requires Self scope, the target object is ExternalContent.`처럼 대상의 범위가, 소유자 검사에 실패했을 때는 `Prop_fn_Destroy_1 requires Self owner context, this script runs as Other.`처럼 스크립트의 소유자 컨텍스트가 메시지에 표시됩니다.
-
-바인딩은 `WasmBindingUtils.CheckAccess`를 통해 접근 검사를 호출하며, 검사에서 발생한 예외를 잡아 `WasmBindingUtils.RaiseException`으로 게스트에 전달합니다. 따라서 스크립트에서도 `try`/`catch`로 처리할 수 있으며, 호스트는 게스트에 전달한 예외를 빠짐없이 오류로 기록합니다.
-
-## 바인딩별 예제 [#worked-examples]
-
-### Transform.position [#transformposition]
-
-`TransformLinks`는 읽기 접근자와 설정자에 각각 다른 범위 마스크를 적용합니다.
+다음 아바타 스크립트는 동작하는 호출만 사용합니다.
 
 ```csharp
-// Transform_get_position_1
-WasmBindingUtils.CheckAccess(current, CVRScriptOwnerContext.Any,
-    CVRScriptScopeContext.Self | CVRScriptScopeContext.ExternalContent,
-    current.AccessManager.GetScope(selfId), "Transform_get_position_1");
+using CVR;
+using UnityEngine;
+using WasmScripting;
+using Avatar = CVR.Avatar;
 
-// Transform_set_position_1
-WasmBindingUtils.CheckAccess(current, CVRScriptOwnerContext.Any,
-    CVRScriptScopeContext.Self,
-    current.AccessManager.GetScope(selfId), "Transform_set_position_1");
+// Avatar script: only CVR getters without an access check work in the current game build.
+public partial class AvatarReader : WasmBehaviour
+{
+    private int frames;
+
+    void Update()
+    {
+        if (++frames % 600 != 0) return;   // counting frames needs no game call
+
+        Avatar avatar = Avatar.GetCurrentAvatar();
+        Player wearer = avatar.GetWearer();
+        Vector3 head = wearer.GetViewPoint().GetPointPosition();
+        Debug.Log("[AvatarReader] " + avatar.GetName() + " worn by " + wearer.GetNetworkId() + ", head at " + head);
+
+        // transform.position, SetActive, Time.deltaTime and GetUsername throw here.
+    }
+}
 ```
 
-프리팹 에셋을 제외하면 핸들을 얻을 수 있는 트랜스폼의 위치는 모두 읽을 수 있지만, 위치를 바꿀 수 있는 것은 스크립트가 속한 콘텐츠 안의 트랜스폼뿐입니다.
+## 적용 예제
 
-### Prop.Destroy [#propdestroy]
+### 프롭 내부 오브젝트 이동
 
-`PropBindings`의 소유자 마스크는 `Self`이며 대상의 범위는 모두 허용합니다. 월드 스크립트(소유자 컨텍스트 `Any`)에서도 호출할 수 있으며, 프롭 스크립트는 같은 프롭이라도 소환한 플레이어의 클라이언트에서 실행될 때만 호출할 수 있습니다.
+프롭은 자식 오브젝트를 움직이고 다른 모든 오브젝트에서 값을 읽을 수 있습니다. 다음 프롭 스크립트는 값을 쓰기 전에 대상이 해당 프롭에 속하는지 확인하고, 검사 결과가 틀렸을 경우에 대비해 예외도 잡습니다.
 
-### LocalPlayer.Respawn [#localplayerrespawn]
+```csharp
+using System;
+using UnityEngine;
+using WasmScripting;
 
-`LocalPlayerBindings`가 `(Any, Any, Any)`로 검사하고 두 링커 모두 이 함수를 제공하므로, 월드 스크립트와 프롭 스크립트 모두 로컬 플레이어를 재소환할 수 있습니다.
+public partial class PropMover : WasmBehaviour
+{
+    public Transform lid;           // a child of this prop
+    public Transform somethingElse; // any object, maybe outside the prop
 
-## 일반적인 접근 규칙 [#rules-of-thumb]
+    void Start()
+    {
+        lid.localPosition += Vector3.up * 0.1f;   // allowed: inside your own content
 
-아래 표는 자동 생성된 바인딩 대부분에 적용되는 규칙으로, 바인딩에 따라 세부 조건이 달라질 수 있습니다.
+        Vector3 seen = somethingElse.position;     // reading works on any object you can reach
+        if (WasmUtils.GetScopeContext(somethingElse) != CVRScriptScopeContext.Self)
+        {
+            Debug.Log("[Mover] not ours, only reading it at " + seen);
+            return;
+        }
 
-| 호출 유형 | 소유자 컨텍스트 | 대상 범위 |
-| --- | --- | --- |
-| 인스턴스 읽기 접근자 | `Any` | `Self` 또는 `ExternalContent` |
-| 인스턴스 설정자 및 상태 변경 메서드 | `Any` | `Self` |
-| 핸들로 감싼 오브젝트를 받는 매개변수 | `Any` | 대개 호출 대상에 적용하는 마스크와 같은 마스크로 검사 |
-| 값 타입의 정적 헬퍼(`Vector3`, `Mathf`, `Quaternion`) | 검사 없음 | 게스트 안에서 실행되므로 검사 없음 |
-| CVR 읽기 접근자(`Player`, `Avatar`, `Prop`, `Portal`, `Networking`) | 대부분 검사 없음 | 대부분 검사 없음 |
-| CVR 상태 변경 메서드(`Portal.SetPosition`, `Prop.SetCollisionExcludeLayers`, `LocalPlayer.CharacterController.*`) | `Any`이며 `Prop.Destroy`에는 `Self` 적용 | `Any` 또는 호출 대상의 범위 |
+        try
+        {
+            somethingElse.position = seen + Vector3.forward;
+        }
+        catch (Exception e)
+        {
+            Debug.LogWarning("[Mover] " + e.GetBaseException().Message);
+        }
+    }
+}
+```
 
-대체로 값을 읽는 데는 제한이 없지만, 값을 바꿀 수 있는 범위는 스크립트가 속한 콘텐츠 내부로 한정됩니다. 호출이 실패하면 아래 증상을 바탕으로 어느 단계에서 막혔는지 확인할 수 있습니다.
+### 소유자 전용 호출
+
+`Prop.Destroy()`는 유일한 소유자 전용 호출로, 프롭을 소환한 플레이어의 스크립트 복사본이나 월드 스크립트만 호출할 수 있습니다. 소환한 플레이어의 클라이언트에서 호출하면 모든 플레이어에게서 프롭이 삭제됩니다. 한 플레이어의 버튼 입력에 반응하는 월드 스크립트처럼 다른 클라이언트에서 호출하면 해당 클라이언트에서만 프롭을 숨깁니다. 다른 클라이언트에서 예외가 발생하지 않도록 먼저 소유자를 확인합니다.
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class PropCleaner : WasmBehaviour
+{
+    [ExternallyVisible]
+    public void DeleteThisProp()
+    {
+        // Only the spawner's copy may delete the prop. Other clients would throw.
+        if (WasmUtils.GetOwnerContext() != CVRScriptOwnerContext.Self) return;
+
+        Prop.GetCurrentProp().Destroy();
+    }
+}
+```
+
+### 월드에서 플레이어 정보 읽기 및 월드 오브젝트 이동
+
+월드 스크립트는 모든 플레이어의 정보를 읽을 수 있지만 움직일 수 있는 오브젝트는 월드에 속한 것으로 제한됩니다. 다음 스크립트는 가장 높은 곳에 있는 플레이어를 화살표로 가리킵니다.
+
+```csharp
+using System.Collections.Generic;
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class PlayerTracker : WasmBehaviour
+{
+    public Transform pointer;   // an object in this world
+    private readonly List<Player> players = new List<Player>();
+
+    void Start()
+    {
+        // In a world, OnPlayerJoined also reports the players who were already in the
+        // instance when you joined, so OnPlayerJoined skips anyone already in the list.
+        players.AddRange(Player.GetAllPlayers());
+    }
+
+    void OnPlayerJoined(Player player) { if (!players.Contains(player)) players.Add(player); }
+    void OnPlayerLeft(Player player)   { players.Remove(player); }
+
+    void Update()
+    {
+        Player highest = null;
+        float best = float.MinValue;
+        foreach (Player p in players)
+        {
+            if (p == null) continue;
+            float y = p.GetViewPoint().GetPointPosition().y;   // reading another player is allowed
+            if (y > best) { best = y; highest = p; }
+        }
+
+        if (highest != null)
+            pointer.position = highest.GetViewPoint().GetPointPosition() + Vector3.up * 0.5f;   // writing your own object
+    }
+}
+```
+
+## 문제 해결 요령
 
 | 증상 | 원인과 해결 방법 |
 | --- | --- |
-| "requires Self scope" | 스크립트가 속한 콘텐츠의 루트 밖에 있는 오브젝트에 접근한 경우입니다. 해당 루트의 자식 오브젝트를 참조합니다. |
-| "requires Self owner context" | 콘텐츠를 소유한 클라이언트에서만 가능한 호출입니다. 먼저 `WasmUtils.GetOwnerContext()`로 스크립트의 소유자 컨텍스트를 확인합니다. |
-| 예외도 없고 아무 동작도 하지 않음 | 프롭이나 아바타에서 월드 전용 함수를 호출한 경우입니다. |
+| `requires Self scope, the target object is ExternalContent` | 스크립트가 속한 콘텐츠 밖의 오브젝트를 변경했습니다. 해당 월드나 프롭의 자식 오브젝트를 참조하거나 네트워크를 통해 소유자에게 요청합니다. |
+| `the target object is None` | 참조가 프리팹 에셋을 가리킵니다. 씬이나 프롭 안의 오브젝트를 참조합니다. |
+| `requires Self owner context, this script runs as Other` | 프롭을 소환한 플레이어의 클라이언트에서만 동작하는 호출입니다. 먼저 `WasmUtils.GetOwnerContext()`로 확인하거나 소환한 플레이어에게 메시지를 보냅니다. |
+| `this script runs as None` | 아바타 스크립트가 접근 검사를 만났습니다. [아바타 스크립트](#avatar-scripts)에 나열된 호출만 사용하거나 로직을 프롭으로 옮깁니다. |
+| 예외도 없고 아무 동작도 하지 않음 | 월드 전용 호출을 프롭이나 아바타 스크립트에서 사용했습니다. `#if CVR_SCRIPTING_CONTEXT_WORLD`를 사용합니다([WASM 스크립트 작성](authoring.md#compile-defines) 참조). |
+| 에디터에서는 동작하지만 게임에서는 실패함 | 에디터 테스트 모드는 모든 스크립트를 모든 접근 권한을 가진 소유자로 실행합니다. 게임에서 테스트하고, Build & Test 콘텐츠는 로컬 클라이언트에만 존재하므로 소유자 전용 코드는 업로드한 빌드와 두 번째 클라이언트를 사용해 테스트합니다. |
 
-## 소스 [#source]
+## 관련 문서
 
-| 타입 | 역할 |
-| --- | --- |
-| `CVRScriptContext` | 콘텐츠 루트의 컴포넌트를 기준으로 오브젝트 컨텍스트와 소유자 컨텍스트를 정합니다. |
-| `WasmAccessManager` | 핸들 테이블을 관리하고 `GetWrappedObjectScope`와 `CheckAccess`를 구현합니다. |
-| `WasmBindingUtils` | `CheckAccess` 래퍼와 `RaiseException`을 제공하며, 범위와 소유자 컨텍스트의 이름을 다룹니다. |
-| `WasmAccessDeniedException` | 접근 검사에 실패했을 때 발생하는 예외 타입입니다. |
-| `WasmScripting.CVRScriptContext` | CCK 쪽 정의로, 에디터 전용 대체 값인 `Self` / `Any`를 포함합니다. |
-
-## 관련 문서 [#related]
-
-이러한 접근 검사에 더해 사용자 승인이 필요한 기능은 [월드 권한](world-permissions.md)에서 다룹니다. 월드 링커와 프롭 링커의 구분은 [WASM 런타임 구조](architecture.md)에서 설명하며, 함수별 마스크는 [CVR 호스트 함수](api/cvr-bindings.md)에 정리되어 있습니다.
+[WASM 스크립트 실행 방식](architecture.md)에서는 콘텐츠 유형과 오브젝트 참조를, [월드 권한](world-permissions.md)에서는 플레이어의 허가가 필요한 기능을, [CVR API](api/cvr-bindings.md)에서는 각 CVR 호출에 적용되는 규칙을 설명합니다.

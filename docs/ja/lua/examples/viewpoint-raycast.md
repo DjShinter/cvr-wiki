@@ -1,13 +1,21 @@
 ---
 title: "視点からのレイキャスト"
-description: "水とリモートプレイヤーのレイヤーを対象に、アバターを使用しているプレイヤーの視点からレイを飛ばすスクリプトです。"
+description: "水とリモートプレイヤーのレイヤーを対象に、アバターを使用しているプレイヤーの視点からレイを飛ばします。"
 tags: [lua, example]
-sourceHash: "48558526f230"
+sourceHash: "74b99f8c2404"
 ---
 
-このアバタースクリプトは、アバターを使用しているプレイヤーの視点からレイを飛ばし、何に当たったかを出力します。アバターに設定されていて、そのアバターを使用しているプレイヤーのクライアントで実行された場合にのみ動作し、条件を満たさない場合はスクリプト自体を破棄します。
+このアバタースクリプトは、アバターを使用しているプレイヤーの視線方向にレイを飛ばし、何に当たったかを出力します。`CVR.CVRLayers` からレイヤーマスクを作成する方法、`Physics.Raycast` が返すヒット情報の扱い方、スクリプトが実行されるコンテキストを確認し、適切な場所で実行されていなければ自らを破棄する方法を示します。
 
-判定対象は、リモートプレイヤーのコライダーと水のレイヤーに限られます。レイを飛ばすのはコアパラメーター `Toggle` が `1` の間だけで、この値は Big Menu で設定できます。
+レイはリモートプレイヤーと水のレイヤーにだけ当たり、コアパラメーター `Toggle` が `1` の間だけ飛ばします。この値を設定するには、Quick Menu の Emotes & Toggles を開き、Toggles の 2 番目のボタンである `State 1` を押します（アバターによって名前が変更されていることがあります。[トグルスロット](/avatars/override-slots-and-layers#toggle-slots) を参照します）。`Default` で `0` に戻せます。デスクトップモードではトグル用のキー割り当てでも設定できます。
+
+## 設定手順 [#setup]
+
+1. アバター内の任意のゲームオブジェクトに `CVR Lua ClientBehaviour` を追加し、「Run only for Avatar's Wearer」を有効にしておきます。
+2. 以下のコードで CVR Lua Script を作成し、Script Asset にドラッグ＆ドロップします。
+3. アバターをアップロードします。
+
+## コード [#code]
 
 ```lua
 
@@ -50,7 +58,7 @@ local maxDistance = 100.0
 function Update()
 
     -- Lets only fire raycasts when the Core parameter toggle is 1
-    -- You can set the toggles on the Big Menu
+    -- Set it with the Toggles buttons under Emotes & Toggles in the Quick Menu
     if PlayerAPI.LocalPlayer.Core.Toggle ~= 1 then return end
 
     -- Only raycast every 200 frames (let's not create a lot of spam)
@@ -94,6 +102,14 @@ end
 
 ```
 
+## 仕組み [#how-it-works]
+
+`Start` で `RunningInAvatar` と `IsWornByMe` を確認し、どちらかが false なら理由を引数として `Script.Destroy` を呼び出します。実行対象のトグルが有効なら、アバターを使用しているプレイヤーだけが実行します。ここで条件を確認しておくと、スクリプトがプロップにコピーされた場合やトグルが無効になった場合も安全に停止できます。`Script.Destroy` はメッセージをエラーとして `Player.log` に書き込み、スクリプトを削除します。Lua コンソールにも表示されなくなるので、停止理由は `Player.log` で確認します。
+
+レイヤーマスクは 1 レイヤーにつき 1 ビットを割り当てた数値です。`bit32.lshift(1, layer)` で 1 つのレイヤーのマスクを作成し、`bit32.bor` で 2 つを組み合わせます。`CVR.CVRLayers.PlayerNetwork` はリモートプレイヤーが属するレイヤーです。
+
+`UnityEngine.Physics.Raycast` には始点と方向に加えて、距離、レイヤーマスク、トリガーを判定対象に含めるかどうかを渡します。戻り値は 2 つあり、`true` または `false` と、`point`、`normal`、`distance` を含むヒット情報が返ります。ログが埋まらないよう、このサンプルでは 200 フレームごとに実行しています。実際のスクリプトでは判定結果が必要になるタイミングでレイキャストします。
+
 ## 実行時の出力例 [#expected-output]
 
 ```text
@@ -106,3 +122,5 @@ print: Hit point: (-1.61, 1.72, 5.73) | Hit normal: (-0.86, 0.00, -0.51) | Hit d
 print: Shooting the Raycast...
 
 ```
+
+動作確認ではアバターを装着し、Quick Menu の Emotes & Toggles ページにある Toggles の `State 1` を押して、ほかのプレイヤーや水に視線を向けます。メインメニューの Lua コンソールでは、そのスクリプトの出力として上記の行を確認できます。アバターを使用しているプレイヤーに限定して実行されるため、ほかのプレイヤーのクライアントではスクリプト自体が開始されません。

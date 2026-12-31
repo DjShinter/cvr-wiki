@@ -1,12 +1,12 @@
 ---
 title: "CVR Material Driver"
-description: "Ustawia właściwości materiałów jednego lub kilku rendererów na podstawie animowanych slotów. Jeden komponent obsługuje do szesnastu materiałów."
+description: "Zmienia właściwości materiałów jednego lub kilku rendererów na podstawie animowalnych slotów, obsługując do szesnastu materiałów na komponent."
 tags: [cck, components, rendering, materials, animation]
 source: "ABI.CCK.Components.CVRMaterialDriver (Assembly-CSharp.dll)"
-sourceHash: "ae755ef83581"
+sourceHash: "893e5caf2861"
 ---
 
-CVR Material Driver udostępnia 16 slotów, z których każdy zawiera cztery wartości zmiennoprzecinkowe do animowania. Slot wiąże się z jedną właściwością wybranego materiału renderera, dzięki czemu można animować pojedynczy materiał siatki, nawet gdy kilka jej materiałów korzysta z tego samego shadera.
+CVR Material Driver udostępnia 16 animowalnych slotów, z których każdy zawiera cztery liczby zmiennoprzecinkowe. Każdy slot wiąże się z jedną właściwością wybranego materiału renderera, dzięki czemu animacja może zmieniać pojedynczy materiał siatki, nawet gdy kilka jej materiałów korzysta z tego samego shadera.
 
 <Badge text="Dozwolone w avatarach, propach i światach" variant="success" />
 
@@ -14,42 +14,38 @@ CVR Material Driver udostępnia 16 slotów, z których każdy zawiera cztery war
 
 | Nazwa | Typ | Opis |
 |------|------|-------------|
-| `material01X` ... `material16W` | `float` | W slotach od `01` do `16` można animować łącznie 64 wartości, po cztery kanały na slot (`X`, `Y`, `Z` i `W`). |
-| `tasks` | `List<CVRMaterialDriverTask>` | Powiązania konfigurowane w panelu Inspector komponentu. Pierwsze zadanie pobiera wartości ze slotu `01`, drugie ze slotu `02` i tak dalej. Gra zapisuje wartości w materiałach tylko dla pierwszych szesnastu zadań. |
+| `material01X` ... `material16W` | `float` | 64 wartości w slotach od `01` do `16`, w kanałach `X`, `Y`, `Z`, `W`. To te pola należy animować. |
+| `tasks` | `List<CVRMaterialDriverTask>` | Powiązania konfigurowane w specjalnym panelu Inspector. Pierwsze zadanie odczytuje slot `01`, drugie slot `02` itd. Od siedemnastego zadania wartości nie są zapisywane. |
 
 ### CVRMaterialDriverTask [#cvrmaterialdrivertask]
 
 | Nazwa | Typ | Wartość domyślna | Opis |
 |----------------|------------|---------|-------------|
-| `Renderer` | `Renderer` | brak | Renderer, którego materiał ma się zmieniać. |
-| `Index` | `int` | `0` | Numer slotu materiału w rendererze. |
-| `PropertyName` | `string` | pusty ciąg znaków | Nazwa właściwości shadera, w której gra zapisuje wartość. |
+| `Renderer` | `Renderer` | brak | Docelowy renderer. |
+| `Index` | `int` | `0` | Slot materiału w rendererze. |
+| `PropertyName` | `string` | puste | Właściwość shadera, do której trafia wartość. |
 | `PropertyType` | `Type` | `Float` | `Float` (0), `Vector4` (1) lub `Color` (2). |
-| `RendererType` | `string` | pusty ciąg znaków | Pole używane tylko w CCK. Panel Inspector przechowuje w nim nazwę typu renderera. |
-| `values` | `Vector4` | | Stan panelu Inspector, używany tylko w CCK. Gra osobno przechowuje ostatnią zapisaną wartość. |
+| `RendererType` | `string` | puste | Tylko w CCK. Nazwa typu renderera przechowywana w pamięci podręcznej panelu Inspector. |
+| `values` | `Vector4` | | Tylko w CCK. Stan panelu Inspector, ponieważ gra przechowuje własną ostatnio zapisaną wartość. |
 
 ### Typy właściwości [#property-types]
 
-| Typ | Zapisywane kanały |
+| Typ | Zapis |
 |-----------|-------|
-| `Float` | Metoda `SetFloat` zapisuje tylko kanał X. |
-| `Vector4` | Metoda `SetVector` zapisuje wszystkie cztery kanały. |
-| `Color` | Metoda `SetColor` zapisuje wszystkie cztery kanały jako RGBA. |
+| `Float` | Tylko kanał X, za pomocą `SetFloat`. |
+| `Vector4` | Wszystkie cztery kanały, za pomocą `SetVector`. |
+| `Color` | Wszystkie cztery kanały w postaci RGBA, za pomocą `SetColor`. |
 
-## Przypisywanie materiałów i zapis wartości [#behaviour]
+## Działanie [#behaviour]
 
-W metodzie `Start` gra jednorazowo przypisuje do każdego zadania współdzielony materiał renderera ze slotu wskazanego przez `Index`. Gdy zadanie nie ma przypisanego renderera, gra usuwa je i przenosi na jego miejsce ostatnie zadanie, przez co zmienia się przypisanie późniejszych zadań do slotów. Aby zachować numery slotów, przypisz renderer do każdego zadania.
+Przy uruchomieniu komponent jednorazowo wybiera materiał każdego zadania, czyli współdzielony materiał renderera o indeksie `Index`. Zadanie bez renderera jest usuwane, a na jego miejsce trafia ostatnie zadanie, które w ten sposób zmienia slot. Przypisz renderer do każdego zadania, aby zachować przypisane numery slotów.
 
-Przy każdym wywołaniu `Update` pozostałe zadania otrzymują wartości ze swoich slotów. Gra zapisuje je tylko w razie zmiany, przy czym dla typu `Float` bierze pod uwagę wyłącznie kanał X.
+W każdej klatce pozostałe zadania otrzymują wartości ze swoich slotów. Zapis następuje tylko po zmianie wartości, przy czym w przypadku `Float` liczy się wyłącznie zmiana w kanale X.
 
-Gra zapisuje wartości bezpośrednio we współdzielonym materiale renderera, bez odwołania do `Renderer.materials`. Dzięki temu nie tworzy osobnych kopii materiału dla poszczególnych rendererów, więc zmiana jest widoczna także na innych rendererach w tej samej zawartości, jeśli korzystają z tego materiału.
+Komponent zapisuje wartości we współdzielonym materiale renderera, więc nie tworzy oddzielnej kopii dla każdego sterowanego renderera. Oznacza to również, że zmiana jest widoczna na innych rendererach tej samej zawartości, jeśli korzystają z tego materiału.
 
-Gra ogranicza tworzenie osobnych kopii materiałów dla każdego wczytanego avatara i propa. Przy domyślnie włączonym ustawieniu eksperymentalnym `ExperimentalContentFilterMinimalInstancing` gra kopiuje materiał tylko wtedy, gdy korzysta on z tekstury renderowania, w zawartości znajduje się skrypt Lua lub WASM albo filtr zawartości u gracza oglądającego dany avatar lub prop podmienia jego shadery. W pozostałych przypadkach wszystkie wczytane kopie tego samego avatara lub propa korzystają ze wspólnego zasobu materiału z pakietu zawartości. CVR Material Driver zapisuje wartości we współdzielonym materiale, więc zmiana wywołana przez komponent Animator jednej kopii może być widoczna na wszystkich kopiach tego avatara lub propa w instancji. Przed wersją 2026.4.0 każda wczytana kopia miała osobne materiały, więc zmiany nie przenosiły się między kopiami.
+Wczytane kopie avatara lub propa współdzielą większość materiałów. Przy włączonym ustawieniu Minimal Instancing (Settings, Experimental, Content Filter, domyślnie włączone) osobna instancja materiału powstaje tylko wtedy, gdy materiał korzysta z tekstury renderowania, zawartość ma skrypt Lua lub WASM albo filtr zawartości oglądającego gracza podmienia jej shadery (zobacz [Tworzenie kopii materiałów](/cck/content-filtering#material-instancing)). Pozostałe materiały są współdzielone przez wszystkie wczytane kopie danego avatara lub propa, więc wartości zapisywane przez CVR Material Driver są widoczne na wszystkich tych kopiach, także gdy animacja steruje tylko jedną z nich. Jeśli każda kopia ma mieć własny wygląd, animuj właściwość materiału bezpośrednio na rendererze, ponieważ Unity stosuje wtedy wartości osobno dla każdego renderera. Przed wersją 2026.4.0 każda wczytana kopia miała własne materiały.
 
 ## Powiązane komponenty [#related]
 
-Zobacz opisy komponentów [CVR Material Updater](cvr-material-updater), [CVR Global Material Property Updater](cvr-global-material-property-updater) i [CVR Global Shader Updater](cvr-global-shader-updater).
-
-## Źródło [#source]
-
-Klasy `ABI.CCK.Components.CVRMaterialDriver` i `ABI.CCK.Components.CVRMaterialDriverTask` znajdują się w `Assembly-CSharp.dll`.
+Zobacz także [CVR Material Updater](cvr-material-updater), [CVR Global Material Property Updater](cvr-global-material-property-updater) i [CVR Global Shader Updater](cvr-global-shader-updater).

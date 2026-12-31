@@ -1,19 +1,19 @@
 ---
 title: "Player Material Parser"
-description: "Verouderde component voor het doorgeven van spelersposities aan een materiaal. Die posities zijn nu beschikbaar als globale shaderarrays."
+description: "Verouderde component die spelersposities naar een materiaal schreef. Het spel stelt deze posities nu beschikbaar in globale shaderarrays."
 tags: [cck, components, rendering, deprecated]
 source: "ABI.CCK.Components.PlayerMaterialParser (Assembly-CSharp.dll)"
-sourceHash: "9a4d637b5d05"
+sourceHash: "58b49890cce2"
 ---
 
-De component Player Material Parser is verouderd en heeft in het spel geen effect meer. De CCK-klasse bevat nog een doelmateriaal en namen van materiaaleigenschappen, terwijl de spelklasse `PlayerMaterialParser` leeg is. Het spel geeft spelersposities tegenwoordig door via globale shadereigenschappen.
+Player Material Parser is verouderd en heeft geen functie meer in het spel. Tegenwoordig zijn de spelersposities via globale shaderarrays toegankelijk voor elke shader. Lees die arrays rechtstreeks uit in plaats van deze component toe te voegen.
 
 <Badge text="Toegestaan voor avatars, props en werelden" variant="success" /> <Badge text="Verouderd" variant="caution" />
 
-## Velden (CCK) [#fields-cck]
+## Velden (CCK)
 
 | Naam | Type | Standaard |
-|------|------|-----------|
+|---|---|---|
 | `targetMaterial` | `Material` | |
 | `playerRootPositions` | `string` | `_PlayerRootPositions` |
 | `playerHipPositions` | `string` | `_PlayerHipPositions` |
@@ -24,13 +24,13 @@ De component Player Material Parser is verouderd en heeft in het spel geen effec
 | `playerLeftFootPositions` | `string` | `_PlayerLeftFootPositions` |
 | `playerRightFootPositions` | `string` | `_PlayerRightFootPositions` |
 
-## Gedrag [#behaviour]
+## Gedrag
 
-De CCK markeert de klasse als verouderd met `[CVRComponent(ComponentStatus.Deprecated)]` en verbergt de component met `[AddComponentMenu("/")]` in het menu. De klasse in het spel bevat geen velden of logica. De component staat uitsluitend op de toelatingslijst om oude content te kunnen blijven laden.
+De CCK heeft de component als verouderd gemarkeerd en verborgen in het menu Add Component. De component blijft uitsluitend op de toelatingslijst staan om bestaande content te kunnen laden. Ongeacht de ingevulde veldwaarden schrijft het spel nooit naar `targetMaterial`.
 
-## Globale shaderarrays [#replacement]
+## Globale shaderarrays
 
-De component is vervangen door globale arrays die het spel zelf vult. Elke array bevat 255 elementen van het type `Vector4` en is voor elke shader toegankelijk.
+Het spel vult elk frame de onderstaande globale arrays van het type `Vector4` met elk 255 elementen. Elke shader op een avatar, prop of wereld kan deze arrays uitlezen. Declareer ze in de shader zonder ze op te nemen in de materiaaleigenschappen.
 
 ```hlsl
 float4 _CVR_PlayerRootPositions[255];
@@ -43,10 +43,37 @@ float4 _CVR_PlayerLeftFootPositions[255];
 float4 _CVR_PlayerRightFootPositions[255];
 ```
 
-Let bij het overzetten van een oude shader op het voorvoegsel `_CVR_`, dat in de oude standaardnamen van de eigenschappen ontbrak.
+Let bij het overzetten van een oude shader op het voorvoegsel `_CVR_`, dat bij de oude standaardnamen van de eigenschappen ontbrak.
 
-Positie `0` bevat de werkelijke boneposities van de lokale speler. Voor andere spelers geeft het spel geen werkelijke boneposities door. De XYZ-waarden voor borst, handen en voeten zijn nul, terwijl voor handen de gebaarwaarde in `w` behouden blijft. Voor het hoofd van een zichtbare avatar van een andere speler verschuift het spel de positie van het hoofdobject omhoog langs de eigen verticale as van dat object, over de ooghoogte die via het netwerk binnenkomt. De heuppositie komt uit de netwerkpose. Schakelt het spel de avatar uit, dan blijft alleen de positie van het hoofdobject behouden en worden ook de waarden voor hoofd en heup nul. Een shader die de posities van ledematen van andere spelers uitleest, krijgt dus de oorsprong terug. Vóór 2026.4.0 kwamen de posities van andere spelers uit de weergegeven bones.
+De posities zijn uitgedrukt in het wereldcoördinatenstelsel. De `w`-componenten bevatten aanvullende gegevens.
 
-## Bron [#source]
+| Array | `w` |
+|---|---|
+| `_CVR_PlayerRootPositions` | Hoogte van de avatar van de speler. |
+| `_CVR_PlayerLeftHandPositions`, `_CVR_PlayerRightHandPositions` | Gebaar van de betreffende hand, met dezelfde waarde als de Animator-parameters `GestureLeft` en `GestureRight` (zie [Handgebaren](/avatars/hand-gestures)). |
+| De overige arrays | `0`. |
 
-De betrokken typen zijn `ABI.CCK.Components.PlayerMaterialParser` en `ABI_RC.Systems.PlayerParser.BetterPlayerShaderPositionsProvider`, beide in `Assembly-CSharp.dll`.
+Element `0` hoort altijd bij de lokale speler. De volgende elementen vertegenwoordigen de andere spelers in de instantie, voor zover die in de arrays passen. Alle elementen na de laatste speler zijn nul, zodat een lus kan stoppen bij het eerste element waarvan alle waarden voor de positie van het hoofdobject nul zijn. De volgorde is die van de spelerslijst in het spel en verandert wanneer spelers aansluiten of vertrekken. Gebruik daarom geen vaste index om een bepaalde speler te blijven volgen.
+
+Bij een lokale Humanoid-avatar bevat het element de werkelijke boneposities. Bij een Generic-avatar wordt alleen de positie van het hoofdobject ingevuld, naast de gebaarwaarde in `w` bij de handen. Andere spelers geven geen werkelijke boneposities door. De XYZ-waarden voor hun borst, handen en voeten zijn nul (voor de handen blijft de gebaarwaarde in `w` behouden). Bij een zichtbare avatar van een andere speler ligt de hoofdpositie boven het hoofdobject, langs de eigen verticale as van dat object, op een afstand gelijk aan de via het netwerk doorgegeven ooghoogte. De heuppositie komt uit de netwerkpose in plaats van de weergegeven heupbone. Bij een avatar die het spel heeft uitgeschakeld blijft alleen het element voor het hoofdobject behouden, met nulwaarden voor hoofd en heup. Een shader die posities van ledematen van andere spelers uitleest, krijgt dus de oorsprong terug. Vóór 2026.4.0 kwamen de gegevens voor andere spelers uit de weergegeven bones.
+
+Deze hulpfunctie geeft de afstand van een punt tot het hoofdobject van de dichtstbijzijnde speler terug.
+
+```hlsl
+float4 _CVR_PlayerRootPositions[255];
+
+float NearestPlayerDistance(float3 worldPos)
+{
+    float nearest = 1e6;
+    for (int i = 0; i < 255; i++)
+    {
+        float4 root = _CVR_PlayerRootPositions[i];
+        if (all(root == 0))
+            break;          // no more players
+        nearest = min(nearest, distance(worldPos, root.xyz));
+    }
+    return nearest;
+}
+```
+
+Spelers die met hun contentfilter aangepaste shaders op avatars of props verbergen, krijgen een vervangende shader. Een op deze manier gemaakt effect is voor hen dus niet zichtbaar op de avatar of prop.

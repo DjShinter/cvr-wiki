@@ -1,11 +1,11 @@
 ---
 title: "CVR Portal Marker"
-description: "Au chargement du monde, ouvre un portail permanent vers le monde de destination désigné par son GUID."
+description: "Place un portail permanent vers un autre monde désigné par son GUID, au chargement du monde."
 source: "ABI.CCK.Components.CVRPortalMarker (Assembly-CSharp.dll)"
-sourceHash: "09df69ef6297"
+sourceHash: "ce3aa9dc5081"
 ---
 
-Placez un composant CVR Portal Marker dans le monde et indiquez le GUID du monde de destination pour qu’à chaque chargement, le jeu ouvre un portail permanent à l’emplacement du marqueur.
+Placez un composant CVR Portal Marker dans un monde et renseignez le GUID d’un autre monde. Chaque joueur qui charge le monde voit alors apparaître un portail permanent vers cette destination à l’emplacement du marqueur. Ce composant permet de créer des mondes servant de carrefour ou de relier plusieurs mondes d’un même créateur.
 
 <Badge text="Autorisé pour les mondes" variant="success" />
 
@@ -13,14 +13,24 @@ Placez un composant CVR Portal Marker dans le monde et indiquez le GUID du monde
 
 | Nom | Type | Description |
 | --- | --- | --- |
-| `worldGUID` | `string` | GUID du monde de destination. Vous le trouverez dans le [CVR Asset Info](cvr-asset-info) de ce monde. |
+| `worldGUID` | `string` | GUID du monde de destination. Il figure dans le composant [CVR Asset Info](cvr-asset-info) de ce monde. |
 
-## Fonctionnement [#behaviour]
+Pour faciliter le placement du marqueur, l’éditeur dessine un cube filaire magenta à sa base et une sphère filaire un mètre plus haut. Les deux formes suivent l’échelle du Transform. Le portail prend la position et l’orientation du marqueur et suit ses déplacements.
 
-Dans `Start`, le jeu transmet à `CVRPortalManager.CreateWorldPortal` le Transform du marqueur et `worldGUID`, de sorte que le portail s’ouvre à la position et dans l’orientation du marqueur, avec le type et la version par défaut.
+## Affichage pour les joueurs [#what-players-see]
 
-Pour faciliter le placement du marqueur, l’éditeur affiche un cube filaire magenta à sa base et une sphère filaire un mètre plus haut. Les deux formes suivent l’échelle du Transform.
+Le client de chaque joueur crée lui-même le portail au démarrage du marqueur, indépendamment des autres joueurs de l’instance. Le portail n’expire jamais. Il ne compte pas non plus comme un portail déposé par un joueur. Il apparaît et fonctionne même si `allowPortals` est désactivé sur le composant [CVR World](cvr-world), puisque ce réglage empêche uniquement les joueurs de déposer leurs propres portails.
+
+Le portail charge les informations du monde de destination et affiche son panorama. Les portails situés à plus de 20 m ne sont pas visibles. Au maximum, les cinq portails les plus proches sont affichés simultanément, y compris ceux déposés par les joueurs. Si un joueur se trouve à moins d’environ un mètre du marqueur au moment où le portail devrait apparaître pour la première fois, il voit les messages « You are standing on an unactivated portal » et « Walk away to make it visible » dans l’affichage tête haute. Placez donc le marqueur à l’écart des points d’apparition.
+
+| Action du joueur | Résultat |
+| --- | --- |
+| S’approcher du portail et se placer face à lui (à environ 1,5 m ou moins) | L’affichage tête haute indique « Press J to enter the *world name* portal » en mode bureau ou « Press Trigger to enter ... » en VR. |
+| Appuyer sur J, ou sur la gâchette en VR | Le jeu crée une nouvelle instance du monde de destination avec les réglages de confidentialité et de région choisis par le joueur pour son instance d’accueil, puis l’y emmène. Chaque joueur qui entre obtient sa propre instance, de sorte que les joueurs n’arrivent pas ensemble. Si la confidentialité de l’instance d’accueil du joueur est réglée sur le mode hors ligne, rien ne se passe. |
+| Cliquer sur le portail avec un menu ouvert ou avec le curseur déverrouillé en mode bureau, à une distance maximale de 5 m | La page d’informations du monde s’ouvre. |
+
+Si le portail n’affiche jamais rien, recherchez `[Portal] Failed to fetch portal details for <guid>` dans le journal du joueur. Le GUID est incorrect ou le jeu n’a pas pu obtenir les informations du monde.
 
 ## Composants associés [#related]
 
-Le type du composant est `ABI.CCK.Components.CVRPortalMarker` dans `Assembly-CSharp.dll`. Consultez également les pages [CVR Asset Info](cvr-asset-info) et [CVR World](cvr-world), ainsi que la page [CVR Avatar Pickup Marker](cvr-avatar-pickup-marker), consacrée à l’ancien marqueur des présentoirs d’avatars.
+Consultez également les pages [CVR Asset Info](cvr-asset-info), [CVR World](cvr-world) et [CVR Avatar Pickup Marker](cvr-avatar-pickup-marker), l’ancien marqueur pour les présentoirs d’avatars.

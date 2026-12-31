@@ -1,41 +1,39 @@
 ---
 title: "Beschikbare bindings"
-description: "Overzicht van alle typen en API-elementen van Unity, TMPro en CVR waarvoor de huidige build een binding heeft, met beschikbaarheid in werelden, props en avatars, toegangscontroles en toelatingslijsten voor componenten."
+description: "Alle Unity-, TMPro- en ChilloutVR-typen en API-elementen die WASM-scripts in de huidige spelbuild kunnen aanroepen, met beschikbaarheid voor werelden, props en avatars, de toegestane objecten per API-element en de toelatingslijst voor componenten."
 tags: [wasm, bindings, reference, explorer]
-sourceHash: "3b7260d6ff56"
+sourceHash: "2a3aee7e5422"
 ---
 
-De huidige build van het spel bevat WASM-bindings voor 333 typen en 4.276 API-elementen. Doorzoek het volledige overzicht of plak een script om te zien welke bindings het gebruikt. Het overzicht geeft per type en API-element aan of het werkt in werelden, props en avatars, welke toegangscontrole van toepassing is en of het spel de component in geladen content behoudt. Een script kan alleen typen en API-elementen uit dit overzicht aanroepen.
+In de huidige spelbuild kunnen WASM-scripts 333 typen met 4.270 API-elementen gebruiken. Zoek hier naar een API-element of plak een script om te zien welke elementen het gebruikt. Per API-element staat aangegeven of het werkt in wereldscripts, propscripts en avatarscripts, welke objecten het accepteert en of het spel de component op geladen content behoudt. Typen en API-elementen die ontbreken in het overzicht, kunnen scripts niet aanroepen.
 
-Het overzicht is gebaseerd op de huidige build van het spel, die op Unity 6000.3.26f1 draait, en op CCK 4.0.3-Preview.2-WASM (WASM-module 0.0.86). De gegevens zijn gecontroleerd aan de hand van public-scripting van 2026-12-08 (build 27217775), de stabiele uitgave van 2026.4.0 met scripting. Gebruik voor het bouwen van content een Unity-versie die de CCK ondersteunt, van 2021.3.19f1 tot en met 2022.3.61f1. De links leiden naar de API-naslag van Unity 6000.3 en de pakketdocumentatie van uGUI, TextMeshPro en AI Navigation. De links bij CVR-typen leiden naar [CVR-hostfuncties](cvr-bindings.md).
+De gegevens komen uit de huidige spelbuild, die Unity 6000.3.26f1 gebruikt, en uit CCK 4.0.3-Preview.2-WASM (CCK WASM-module 0.0.86). Ze zijn gecontroleerd aan de hand van de spelbuild public-scripting van 2026-12-31 (build 27800895). Voor het bouwen van content geldt nog steeds Unity 2021.3.19f1 tot en met 2022.3.61f1, het versiebereik dat de CCK ondersteunt. De documentatielinks verwijzen naar de scriptingreferentie van Unity 6000.3 en de pakketdocumentatie van uGUI, TextMeshPro en AI Navigation. Bij ChilloutVR-typen verwijzen ze naar de [CVR-API](cvr-bindings.md).
 
-Het interactieve overzicht werkt met JavaScript. Gebruik zonder JavaScript het [typenoverzicht](/wasm/api/types/), dat voor elk type een eigen pagina heeft. Zo bevat [Physics](/wasm/api/types/unityengine/physics/) alle overloads van `Raycast`, `SphereCast` en `OverlapSphere`. De gegevens zijn ook beschikbaar als JSON op `/assets/wasm-api.json`. De [Handleiding voor propscripts](../prop-scripting.md) biedt een beknopt overzicht voor props.
+Voor de interactieve verkenner is JavaScript nodig. Zonder JavaScript zijn de afzonderlijke pagina's van het [typenoverzicht](/wasm/api/types/) beschikbaar, één per type (bijvoorbeeld [Physics](/wasm/api/types/unityengine/physics/), met alle overloads van `Raycast`, `SphereCast` en `OverlapSphere`), of de JSON-gegevens op `/assets/wasm-api.json`. De [handleiding voor propscripts](../prop-scripting.md) biedt een korter overzicht voor props.
 
-## Betekenis van de beschikbaarheidslabels [#how-to-read-the-badges]
-
-Wereldscripts gebruiken de wereldlinker, terwijl prop- en avatarscripts dezelfde proplinker gebruiken. Een binding die de proplinker niet aanbiedt, is daardoor alleen in werelden beschikbaar. Omdat avatarscripts in de huidige build bovendien geen eigenaarscontext krijgen, leidt in een avatarscript elke aanroep met een toegangscontrole tot een uitzondering.
+## Betekenis van de labels
 
 | Label | Betekenis |
 | --- | --- |
-| Works | De binding geldt voor dit contenttype en werkt als het doelobject voldoet aan de aangegeven toegangscontrole. |
-| Limited | Slechts gedeeltelijk beschikbaar voor dit contenttype. Zo kunnen bepaalde overloads uitsluitend in werelden werken (zoals `new Texture2D(...)` bij gebruik in een prop), kan een eigenschap alleen leesbaar of alleen schrijfbaar zijn, of kan het spel de component alleen op de eigen avatar van de speler behouden. |
-| Does nothing | Alleen beschikbaar in werelden. Een prop- of avatarscript met deze aanroep compileert en laadt wel, maar het spel handelt de aanroep af via een stub die zonder foutmelding nul, false, een lege waarde of een object met handle `0` teruggeeft. Zo’n object is niet null, maar verwijst ook niet naar een werkelijk object. |
-| Throws | De aanroep leidt tot een uitzondering. Bij avatars geldt dit voor elk API-element dat een toegangscontrole uitvoert. Enkele API-elementen geven een uitzondering in elk contenttype waarvoor een binding bestaat (`World.Name`, `Player.SetOriginPosition`). Dit label staat ook bij `UnityEngine.PhysicsMaterial`, omdat de klasse in de CCK-module ontbreekt en code die het type noemt daardoor niet compileert. Gebruik `UnityEngine.PhysicMaterial`, waarvoor wel een werkende binding bestaat. |
-| Stripped | Voor dit contenttype staat de component buiten de toelatingslijst, zodat het spel die uit de geladen content verwijdert en `GetComponent` die niet kan vinden. |
-| Not whitelisted | Geen enkele regel op de toelatingslijst geldt voor dit componenttype, waardoor het spel de component uit alle contenttypen verwijdert. |
-| Base class | Abstracte basisklasse voor componenten. Met deze klasse als argument kan `GetComponent` elke toegestane subklasse vinden. |
+| Works | Het API-element werkt in dit contenttype, mits het opgegeven object is toegestaan. |
+| Limited | Het API-element werkt hier gedeeltelijk. Sommige overloads werken alleen in werelden (bijvoorbeeld `new Texture2D(...)` in een prop), alleen lezen of alleen schrijven is mogelijk, of het spel behoudt de component alleen op de lokale avatar. |
+| Does nothing | Alleen voor werelden. In een prop of avatar compileert de aanroep en verloopt die zonder fout, maar heeft die geen effect. De retourwaarde is nul, false, een lege waarde, `null` of een object dat in werkelijkheid niet bestaat. |
+| Throws | De aanroep leidt tot een uitzondering. Bij avatars geldt dit voor elk API-element met een toegangscontrole, omdat avatarscripts in de huidige spelbuild geen eigenaar krijgen. Enkele API-elementen leiden overal waar ze beschikbaar zijn tot een uitzondering (`World.Name`, `Player.SetOriginPosition`). Ook `UnityEngine.PhysicsMaterial` krijgt dit label, omdat de build die klasse niet bevat en code met die naam dus niet compileert. Gebruik `UnityEngine.PhysicMaterial`, dat wel werkt. |
+| Stripped | De component staat voor dit contenttype niet op de toelatingslijst van het spel. Het spel verwijdert de component uit geladen content, waardoor `GetComponent` die niet vindt. |
+| Not whitelisted | Een componenttype dat nergens op de toelatingslijst staat. Het spel verwijdert het uit alle contenttypen. |
+| Base class | Een abstracte basisklasse voor componenten. Met `GetComponent` op dit type zijn alle toegestane subklassen te vinden. |
 
-De aanduiding `Owner|Scope` bevat beide delen van de toegangscontrole. Het eerste deel bepaalt welke kopie van het script het API-element mag aanroepen. `Any` laat ieder wereldscript en iedere kopie van een propscript toe. Bij `Self` heeft ook ieder wereldscript toegang, maar voor een prop geldt dit alleen voor de kopie van de speler die de prop heeft gespawnd. Avatarscripts voldoen aan geen van beide voorwaarden. Het tweede deel, de scope, bepaalt welke doelobjecten het script mag gebruiken. Met `Self` zijn dat alleen objecten die bij de content van het script horen. Een ander doelobject leidt tot een uitzondering. `Self+ExternalContent` laat daarnaast andere content in de scène toe. Met `Any` is elk doelobject toegestaan, zoals doorgaans bij statische API-elementen en waardetypen. Voor avatars werken uitsluitend API-elementen zonder toegangscontrole. Omdat bij een eigenschap vaak een andere controle geldt voor lezen dan voor schrijven, toont het overzicht beide controles.
+Onder elk API-element staat in woorden vermeld welke scripts het mogen aanroepen en welke objecten het accepteert. 'World scripts and every copy of a prop script' geldt voor de meeste API-elementen. Enkele, zoals `Prop.Destroy`, zijn alleen beschikbaar voor de kopie van de prop op de client van de speler die de prop heeft gespawnd. Een API-element accepteert alleen eigen content, eigen en andere content in de scène (nooit een prefabasset), of alle objecten, zoals doorgaans bij statische API-elementen en waardetypen. In avatars werken alleen API-elementen zonder enige controle. Bij het lezen en schrijven van dezelfde eigenschap zijn vaak verschillende objecten toegestaan, dus beide staan vermeld. Het [API-naslag](index.md#your-own-content) beschrijft wat als eigen content geldt.
 
-De toelatingslijst bepaalt bij welke contenttypen (avatar, prop, wereld) het spel een component behoudt. Als dat alleen voor de eigen avatar van de speler geldt, vermeldt het label die beperking.
+De toelatingslijst voor componenten vermeldt op welke contenttypen (avatar, prop, wereld) het spel een component behoudt. Als de component alleen op de lokale avatar behouden blijft, staat dat op het label.
 
 <BindingsExplorer />
 
-## Aantallen per module [#counts-by-module]
+## Aantallen per module
 
-| Module | Typen | API-elementen | API-elementen alleen voor wereldscripts |
+| Module | Typen | API-elementen | API-elementen alleen voor werelden |
 | --- | --- | --- | --- |
-| `UnityEngine` | 220 | 2.913 | 131 |
+| `UnityEngine` | 219 | 2,906 | 130 |
 | `UnityEngine.UI` | 36 | 357 | 0 |
 | `TMPro` | 28 | 392 | 0 |
 | `UnityEngine.AI` | 14 | 142 | 9 |
@@ -44,33 +42,36 @@ De toelatingslijst bepaalt bij welke contenttypen (avatar, prop, wereld) het spe
 | `Unity.AI.Navigation` | 4 | 40 | 4 |
 | `UnityEngine.EventSystems` | 2 | 6 | 0 |
 | `UnityEngine.Playables` | 1 | 12 | 0 |
-| CVR | 12 | 222 | 14 |
+| CVR | 13 | 223 | 15 |
 
-Het overzicht laat enums buiten beschouwing, omdat de gastmodule en de host de waarden als gehele getallen uitwisselen. Elke enum die een API-element met een binding gebruikt, is daardoor bruikbaar. Ook blittable waardetypen (`Vector2`, `Vector3`, `Vector4`, `Quaternion`, `Color`, `Matrix4x4`, `Rect`, `Bounds` en vergelijkbare typen) staan er niet in, omdat het script ze rechtstreeks via het lineaire geheugen kopieert en de runtime van de gastmodule de bijbehorende berekeningen zelf uitvoert.
+Elk API-element telt eenmaal mee, ongeacht het aantal overloads. Het telt alleen als voorbehouden aan werelden als alle overloads, getters en setters uitsluitend in werelden werken. Een API-element dat gedeeltelijk aan werelden is voorbehouden, zoals `RenderSettings.fogColor` (lezen werkt in props, schrijven alleen in werelden), telt als gedeeld. Het [typenoverzicht](/wasm/api/types/) bevat nog twee pagina's, voor `CVR.CVRClone` en `UnityEngine.PhysicsMaterial`, die scripts niet kunnen gebruiken.
 
-Het overzicht noteert geneste typen met een punt, zoals in C# (`Camera.GateFitParameters`, `ParticleSystem.MainModule`). Bij elk type met een binding hoort een gegenereerde bindingklasse `WasmScripting.Bindings.<Namespace>.<Type>Links` in `Assembly-CSharp.dll`. In de naam van die klasse staat bij geneste typen een onderstrepingsteken op de plaats van de punt (`ParticleSystem_MainModule`).
+Enums staan niet in het overzicht omdat ze als gewone getallen worden doorgegeven. Elke enum die een API-element met een binding gebruikt, werkt dus. Waardetypen zoals `Vector2`, `Vector3`, `Vector4`, `Quaternion`, `Color`, `Matrix4x4`, `Rect` en `Bounds` ontbreken eveneens in het overzicht. Het script ontvangt een kopie van de waarden en voert de berekeningen zelf uit, zodat ze in elk contenttype werken.
 
-## Typen uitsluitend voor wereldscripts [#world-only-types]
+Geneste typen worden met een punt geschreven, zoals in C# (`Camera.GateFitParameters`, `ParticleSystem.MainModule`). Foutmeldingen van het spel gebruiken een underscore, bijvoorbeeld `ParticleSystem_MainModule_get_duration_1`.
 
-Alleen de wereldlinker heeft bindings voor de API-elementen van deze typen. Aanroepen vanuit een prop- of avatarscript doen daardoor niets.
+## Typen alleen voor werelden
+
+Alle API-elementen van deze typen werken uitsluitend in wereldscripts. In props en avatars hebben ze geen effect.
 
 | Type | Functie |
 | --- | --- |
-| `UnityEngine.Input` | Leest toetsenbord- en muisinvoer uit. Zolang CVR invoer blokkeert, maakt het de invoerwaarden leeg. |
+| `UnityEngine.Input` | Toetsenbord- en muisinvoer uitlezen. De huidige spelbuild onderdrukt die invoer niet wanneer de speler een menu gebruikt. |
 | `UnityEngine.ComputeBuffer` | GPU-buffers. |
-| `UnityEngine.ComputeShader` | Geeft de GPU opdrachten om berekeningen uit te voeren. |
-| `UnityEngine.GraphicsBuffer` | GPU-buffers die onder meer `SetData` en `GetData` ondersteunen. |
-| `UnityEngine.AvatarBuilder` | Biedt `BuildHumanAvatar` en `BuildGenericAvatar` om tijdens het uitvoeren `Avatar`-assets te maken. |
-| `CVR.World` | Naam en content-ID van de huidige wereld. In de huidige build van het spel leidt elke aanroep vanuit een wereldscript tot `NotImplementedException`. |
-| `CVR.WorldSettings` | Regelt de zichtbaarheid van props en spelers binnen de instantie. |
-| `CVR.FileStorage` | Biedt bestandsopslag per gebruiker in werelden. [Bestandsopslag](../file-storage.md) beschrijft de werking. |
+| `UnityEngine.ComputeShader` | Compute-shaders uitvoeren. |
+| `UnityEngine.GraphicsBuffer` | GPU-buffers, inclusief `SetData` en `GetData`. |
+| `UnityEngine.AvatarBuilder` | `BuildHumanAvatar` en `BuildGenericAvatar`, waarmee tijdens het uitvoeren `Avatar`-assets worden aangemaakt. |
+| `CVR.World` | De naam en het content-ID van de huidige wereld. Geen van de API-elementen is geïmplementeerd in de huidige spelbuild. In werelden leidt elke aanroep tot een uitzondering, waarbij het script een `WasmRemoteException` ontvangt. |
+| `CVR.WorldSettings` | Zichtbaarheid van props en spelers voor de lokale speler. |
+| `WasmScripting.WorldPermissions` | De speler om toestemming vragen voor gebruikers-ID's en bestandsopslag. |
+| `WasmScripting.FileStorage` | Bestanden voor de wereld op de computer van de speler. Zie [Bestandsopslag](../file-storage.md). |
 
-Ook `WasmScripting.WorldPermissions` is voorbehouden aan wereldscripts. Bij veel gedeelde typen geldt die beperking voor het aanmaken van objecten (`new GameObject`, `new Material`, `new Mesh`, `new RenderTexture` en alle overloads van `new Texture2D` behalve die met acht argumenten), het wijzigen van globale instellingen (via `Physics.gravity` of de setters van `RenderSettings`), rechtstreeks renderen (via `Camera.Render`, methoden voor commandobuffers en constructors van `RenderParams`) en het bakken van een NavMesh. De proplinker biedt bindings voor constructors die waarden maken, zoals `new MaterialPropertyBlock()`, `new Keyframe(...)` en `new Gradient()`, en voor `new PhysicMaterial()`. Ook `Graphics` en `RenderParams` zijn voorbehouden aan wereldscripts, behalve de overload van `Graphics.DrawMeshInstanced` met twaalf argumenten en `RenderParams.lightProbeProxyVolume`. De compatibiliteitsimports van het spel voor Unity 2022 bieden hiervoor ook bindings voor props (zie [Compatibiliteitsimports](unity-surface.md#compatibility-imports)). Selecteer het filter ‘World-only members only’ om alle API-elementen te tonen die alleen in werelden werken.
+Veel gedeelde typen bevatten ook API-elementen die uitsluitend in werelden werken. Dit geldt voor objectconstructors (`new GameObject`, `new Material`, `new Mesh`, `new RenderTexture`, alle overloads van `new Texture2D` behalve die met acht argumenten), gedeelde toestand zoals `Physics.gravity` en de setters van `RenderSettings`, de setters van `AudioSource.priority` en `spatialize`, rechtstreeks renderen (`Camera.Render`, de commandobuffermethoden, de constructors van `RenderParams`) en het bakken van een NavMesh. Constructors voor waarden zoals `new MaterialPropertyBlock()`, `new Keyframe(...)` en `new Gradient()` werken ook in props, evenals `new PhysicMaterial()`. Ook `Graphics` en `RenderParams` werken alleen in werelden, met uitzondering van de overload van `Graphics.DrawMeshInstanced` met twaalf argumenten en `RenderParams.lightProbeProxyVolume`, die ook in props werken (zie [Unity 2022-benamingen](unity-surface.md#unity-2022-names)). Selecteer het filter "World-only members only" in de verkenner om alle API-elementen te tonen die alleen in werelden werken.
 
-## CVR-typen [#cvr-types]
+## ChilloutVR-typen
 
-De vermeldingen onder CVR komen overeen met hostfuncties in de importmodule `CVR`. Scripts bereiken die functies via de CCK-stubklassen `CVR.Player`, `CVR.LocalPlayer`, `CVR.Avatar`, `CVR.Prop`, `CVR.Portal`, `CVR.World`, `CVR.WorldSettings`, `WasmScripting.Networking`, `WasmScripting.FileStorage` en de overige stubklassen in `Assembly-CSharp.dll`. Bepaalde CCK-hulpfuncties gebruiken deze aanroepen intern en staan daarom niet in het overzicht. De pagina [CVR-hostfuncties](cvr-bindings.md) behandelt de volledige CVR-API.
+De vermeldingen onder CVR vormen de ChilloutVR-API. Het gaat om `CVR.Player`, `CVR.LocalPlayer` met zijn `CharacterController`, `CVR.Avatar`, `CVR.AvatarPoint`, `CVR.Prop`, `CVR.Portal`, `CVR.World`, `CVR.WorldSettings`, en ook `FileStorage`, `WorldPermissions`, `WasmUtils` (C#-naamruimte `WasmScripting`) en `Networking` (`WasmScripting` in Unity, `CVR` in de build), die de verkenner eveneens onder CVR vermeldt. Onder `WasmUtils` staan ook `IsDestroyed`, `AddWasmBehaviour` en `CrashVM`. De functie `IsDestroyed` is beschikbaar via `obj.IsDestroyed()` en `CrashVM` via `CVR.CVRUtils.CrashVM()`. Die laatste aanroep stopt op deze client alle scripts van de betreffende wereld of van die kopie van de prop of avatar, totdat de content opnieuw wordt geladen. De functie `AddWasmBehaviour` wordt gebruikt door `GameObject.AddComponent<T>()` wanneer `T` een eigen scriptklasse is. Zelfs met het label Works leidt die aanroep in de huidige spelbuild bij elk contenttype tot een uitzondering (alleen in de testmodus van de CCK in Unity werkt die). Plaats het script in Unity op het bijbehorende object en schakel het in via `enabled`, zoals beschreven bij [Niet beschikbaar](not-exposed.md#in-the-module-but-not-callable). Hulpfuncties die het spel nooit aanroepen, zoals `CVRInput`, `BufferWriter` en `BufferReader`, staan niet in het overzicht. De [CVR-API](cvr-bindings.md) behandelt de volledige beschikbare API.
 
-## Verwante onderwerpen [#related]
+## Verwante onderwerpen
 
-[Beschikbare UnityEngine-API](unity-surface.md) beschrijft hoe de bindingklassen tot stand komen, hoe de linkers de beschikbaarheid bepalen en hoe de toegangscontroles werken. [Niet beschikbaar](not-exposed.md) geeft aan welke API’s ontbreken en welke alternatieven beschikbaar zijn. Met de [scriptvalidator](../validator.mdx) is een volledig script aan de hand van deze bindings te controleren.
+Bij [Beschikbare UnityEngine-API](unity-surface.md) staan API-elementen die alleen in werelden werken, limieten en de Unity 2022-benamingen. [Niet beschikbaar](not-exposed.md) beschrijft welke onderdelen ontbreken en welke alternatieven er zijn. Met de [scriptvalidator](../validator.mdx) is een volledig script aan de hand van deze API te controleren.

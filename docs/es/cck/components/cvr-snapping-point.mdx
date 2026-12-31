@@ -1,35 +1,43 @@
 ---
 title: "CVR Snapping Point"
-description: "Define un punto para acoplar objetos que se sostienen o que llevan un componente de acoplamiento, con eventos al ocupar y liberar el punto."
+description: "Punto de acoplamiento para objetos agarrables que se sostienen y para acoplamientos, con eventos de acoplamiento y desacoplamiento."
 source: "ABI.CCK.Components.CVRSnappingPoint (Assembly-CSharp.dll)"
-sourceHash: "2f9c4cec1284"
+sourceHash: "06f66856ec79"
 ---
 
-CVR Snapping Point define un punto al que puede acoplarse un objeto que un jugador sostiene mediante [CVR Pickup Object](cvr-pickup-object). El acoplamiento se produce cuando se acerca al punto una de las referencias de acoplamiento del objeto y los tipos coinciden. Esto permite, por ejemplo, encajar un objeto en un soporte y conectar los eventos del punto para reaccionar cuando el objeto se acopla o se desacopla.
+CVR Snapping Point define un punto al que se acopla un [CVR Pickup Object](cvr-pickup-object) mientras un jugador lo sostiene, cuando se acerca una de sus referencias de acoplamiento de tipo coincidente. Sirve para encajar un objeto en un soporte o una funda, y permite conectar eventos que reaccionan al acoplar o desacoplar el objeto.
 
 <Badge text="Permitido en el avatar local, en props y en mundos" variant="success" />
 
-## Campos [#fields]
+En los avatares, el punto solo se conserva en la copia local. Las copias remotas carecen de él, por lo que cada jugador solo puede acoplar objetos agarrables a los puntos de su propio avatar.
 
-| Campo | Tipo | Valor predeterminado | Descripción |
+## Campos
+
+| Nombre | Tipo | Valor predeterminado | Descripción |
 |---|---|---|---|
-| `type` | `string` | | Etiqueta de texto libre. Solo se tienen en cuenta las referencias de acoplamiento cuyo `allowedType` coincide con esta etiqueta. |
-| `distance` | `float` | `0.05` | Radio de acoplamiento, en metros. |
-| `onSnapped` | `UnityEvent` | | Evento que se invoca cuando un objeto agarrable o un acoplamiento pasa a ocupar este punto. |
-| `onReleased` | `UnityEvent` | | Evento que se invoca cuando el objeto se desacopla del punto. |
+| `type` | `string` | | Etiqueta con la que deben coincidir las referencias de acoplamiento. Solo se tiene en cuenta una referencia si su `allowedType` contiene exactamente el mismo texto, incluidas las mayúsculas y minúsculas. Un tipo vacío equivale a `default`, por lo que un punto y una referencia de tipo vacío coinciden. |
+| `distance` | `float` | `0.05` | Radio de acoplamiento en metros. Se mide en el espacio del mundo y no varía con la escala del GameObject. |
+| `onSnapped` | `UnityEvent` | | Se invoca al acoplar un objeto agarrable o un acoplamiento a este punto. |
+| `onReleased` | `UnityEvent` | | Se invoca cuando el objeto acoplado abandona el punto. |
 
-Al seleccionar el punto, el editor muestra el radio de acoplamiento con el contorno de una esfera blanca y unas líneas que marcan los ejes. Una segunda esfera, de color oscuro y con un radio igual a 1,25 veces el de la primera, indica el límite a partir del cual el objeto se desacopla.
+Al seleccionar el punto, el editor representa el radio con una esfera de contorno blanco y líneas que marcan los ejes. Una esfera oscura de radio 1,25 veces mayor indica el límite de desacoplamiento del objeto agarrable.
 
-## Comportamiento [#behaviour]
+## Acoplamiento de un objeto agarrable sostenido
 
-En `Start`, el punto se registra en el `CVRSnappingPointManager` del juego. El gestor actualiza su lista cuando se habilita o deshabilita el GameObject y retira el punto cuando se destruye el GameObject.
+Mientras un jugador sostiene un objeto agarrable, el juego busca el punto de acoplamiento habilitado más cercano que coincida con alguna de sus referencias de acoplamiento y tenga esa referencia dentro de su `distance`. A continuación desplaza el objeto hasta que la referencia coincide con el punto. Solo cambia la posición, ya que el objeto conserva la rotación que le da la mano. Permanece acoplado hasta que el movimiento de la mano llevaría la referencia a una distancia superior a 1,25 veces `distance`.
 
-Mientras un jugador sostiene el objeto, el punto de acoplamiento compatible más cercano que tenga una referencia dentro de su radio `distance` atrae el objeto hasta alinear el punto con esa referencia. El objeto permanece acoplado hasta que la referencia se aleja del punto más de `1.25 * distance`.
+`onSnapped` se activa cuando el objeto agarrable se acopla a un punto. `onReleased` se activa en ese punto cuando el jugador aleja el objeto hasta sacarlo del radio de desacoplamiento o cuando este se acopla a otro punto. Al soltar el objeto no se activa ninguno de los dos eventos, y el punto deja de atraerlo en cuanto nadie lo sostiene. El objeto recupera su comportamiento habitual, por lo que debe carecer de gravedad o ser cinemático si ha de permanecer en el soporte.
 
-`onSnapped` se activa al comenzar el acoplamiento a un punto nuevo, y `onReleased` se activa en el punto anterior cuando el objeto se aleja o se acopla a otro punto. Un [CVR Attachment](cvr-attachment) configurado para usar un punto de acoplamiento activa esos mismos eventos. Invoca `onSnapped` al acoplarse a un GameObject con este componente y `onReleased` al desacoplarse.
+El acoplamiento se calcula en el cliente del jugador que sostiene el objeto agarrable, y solo ese cliente invoca los eventos. Los demás jugadores ven cómo se coloca el objeto mediante su sincronización habitual, pero no reciben `onSnapped` ni `onReleased`. Los eventos sirven para producir efectos locales o iniciar acciones que se sincronizan por sí mismas.
 
-Al cargar el contenido, el juego filtra `onSnapped` y `onReleased` como los demás eventos del CCK y descarta tanto las llamadas no permitidas como las dirigidas a objetos ajenos al contenido.
+El `type` del punto se lee una sola vez al inicializarlo, por lo que los cambios posteriores no tienen efecto. El `allowedType` de una referencia se lee cada vez que se agarra el objeto, de modo que los cambios se aplican a partir del siguiente agarre. Al deshabilitar el componente o su GameObject, el punto deja de utilizarse hasta que se vuelve a habilitar.
 
-## Componentes relacionados [#related]
+## Acoplamientos
 
-Los tipos `ABI.CCK.Components.CVRSnappingPoint` y `ABI_RC.Core.InteractionSystem.BasePickupHandler` se encuentran en `Assembly-CSharp.dll`. Las referencias de acoplamiento se configuran en [CVR Pickup Object](cvr-pickup-object), y el funcionamiento de los acoplamientos se describe en [CVR Attachment](cvr-attachment).
+Un [CVR Attachment](cvr-attachment) configurado con el tipo de acoplamiento a un punto activa los mismos eventos: `onSnapped` al acoplarse a un GameObject con este componente y `onReleased` al desacoplarse. El acoplamiento elige el punto activo más cercano según su propia lista de tipos y distancia máxima de acoplamiento, sin utilizar la `distance` del punto.
+
+Como ocurre con otros eventos del CCK, al cargar el contenido el juego comprueba las llamadas de `onSnapped` y `onReleased` y deshabilita las que no están permitidas o apuntan a objetos externos al contenido (véase [Componentes permitidos](/cck/allowed-components)).
+
+## Véase también
+
+Las referencias de acoplamiento se configuran en [CVR Pickup Object](cvr-pickup-object), y los acoplamientos se describen en [CVR Attachment](cvr-attachment).

@@ -1,29 +1,25 @@
 ---
 title: "CVR GI Material Updater"
-description: "Kutsuu saman GameObjectin Renderer-komponentin UpdateGIMaterials-metodia, jotta materiaalien ajonaikaiset emissiomuutokset näkyvät reaaliaikaisessa globaalissa valaistuksessa."
+description: "Kutsuu Renderer-komponentin UpdateGIMaterials-metodia, jotta materiaalien ajonaikaiset emissiomuutokset näkyvät reaaliaikaisessa globaalissa valaistuksessa."
 tags: [cck, components, rendering, lighting]
 source: "ABI.CCK.Components.CVRGIMaterialUpdater (Assembly-CSharp.dll)"
-sourceHash: "be8137ec343f"
+sourceHash: "70a03e56f86d"
 ---
 
-CVR GI Material Updater päivittää saman GameObjectin Renderer-komponentin valaistustiedot joka ruudulla, jotta pelin aikana muuttuva emissio näkyy Enlighten GI:n laskemassa reaaliaikaisessa globaalissa valaistuksessa.
+CVR GI Material Updater päivittää saman GameObjectin Renderer-komponentin reaaliaikaisen globaalin valaistuksen joka ruudulla, jotta ajonaikaiset emissiomuutokset näkyvät Enlighten GI -valaistuksessa.
 
 <Badge text="Sallittu maailmoissa" variant="success" />
 
-CVR GI Material Updater edellyttää samassa GameObjectissa olevaa [Renderer](https://docs.unity3d.com/ScriptReference/Renderer.html)-komponenttia (`[RequireComponent(typeof(Renderer))]`). Ilman päivitystä Unityn reaaliaikainen globaali valaistus ei reagoi, jos materiaalin emissio muuttuu pelin aikana esimerkiksi animaation tai [CVR Material Driver](cvr-material-driver) -komponentin ohjaamana.
+Komponentti edellyttää samassa GameObjectissa olevaa [Renderer](https://docs.unity3d.com/ScriptReference/Renderer.html)-komponenttia. Ilman päivitystä Unityn reaaliaikainen globaali valaistus ei reagoi materiaalin ajonaikaisiin emissiomuutoksiin, joita voi aiheuttaa esimerkiksi animaatio tai [CVR Material Driver](cvr-material-driver).
 
 ## Kentät [#fields]
 
 | Kenttä | Tyyppi | Oletus | Kuvaus |
 |--------------------|--------|---------|-------------|
-| `updateEveryFrame` | `bool` | `false` | Kun asetus on päällä, [`Renderer.UpdateGIMaterials`](https://docs.unity3d.com/ScriptReference/RendererExtensions.UpdateGIMaterials.html) kutsutaan joka `Update`-kerralla. Muuten komponentti ei tee mitään. |
+| `updateEveryFrame` | `bool` | `false` | Kun asetus on käytössä, peli kutsuu metodia [`Renderer.UpdateGIMaterials`](https://docs.unity3d.com/ScriptReference/RendererExtensions.UpdateGIMaterials.html) joka ruudulla. Muuten komponentti ei tee mitään. |
 
-Aseta arvo Inspectorissa, sillä kenttä on yksityinen ja serialisoitu. Jätä asetus pois käytöstä, jos emissio ei muutu, sillä metodin kutsuminen kuluttaa hieman laskenta-aikaa joka ruudulla.
+Aseta arvo Inspectorissa. Metodin kutsuminen kuluttaa hieman laskenta-aikaa joka ruudulla, joten jätä asetus pois käytöstä, jos emissio ei muutu. Peli poistaa komponentin propista tai avatarista sisällön latautuessa.
 
 ## Aiheesta lisää [#related]
 
 [CVR Material Driver](cvr-material-driver) ja [CVR Global Shader Updater](cvr-global-shader-updater).
-
-## Lähdekoodi [#source]
-
-Luokka `ABI.CCK.Components.CVRGIMaterialUpdater` on tiedostossa `Assembly-CSharp.dll`.

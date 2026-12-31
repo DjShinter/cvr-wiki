@@ -1,71 +1,70 @@
 ---
 title: "CVR Movement Driver"
-description: "Använder CVR Legs och PID-reglering av farten för att driva en Rigidbody som en varelse med ben eller ett fordon."
+description: "Driver en Rigidbody som en varelse med ben eller ett fordon med hjälp av CVR Legs och PID-reglering av farten."
 tags: [cck, components, locomotion, physics]
 source: "ABI.CCK.Components.CVRMovementDriver (Assembly-CSharp.dll)"
-sourceHash: "b6ef8e32b8e9"
+sourceHash: "c105df08cd06"
 ---
 
-Komponenten CVR Movement Driver driver en Rigidbody utifrån insignaler för gas, sidledsrörelse och styrning. PID-regulatorer anpassar farten stegvis medan komponenterna [CVR Legs](cvr-leg) bär upp fysikkroppen. Om det finns ett säte med låsta kontroller på objektet eller under det kan spelaren i sätet styra rörelsen med sina reglage.
+CVR Movement Driver förflyttar en props Rigidbody utifrån insignaler för acceleration, rörelse i sidled och styrning, med mjuka fartändringar medan flera [CVR Legs](cvr-leg) håller kroppen uppe. Med ett säte som låser spelarens vanliga kontroller kan spelaren styra propen från sätet med sina egna kontroller, som ett gående fordon eller ett svävarfordon.
 
 <Badge text="Tillåten på props" variant="success" />
 
-En [Rigidbody](https://docs.unity3d.com/ScriptReference/Rigidbody.html) måste finnas på samma GameObject (`[RequireComponent(typeof(Rigidbody))]`). Eftersom komponenten saknar en egen post i menyn **Add Component** läggs den till genom att söka på namnet.
+Komponenten kräver en [Rigidbody](https://docs.unity3d.com/ScriptReference/Rigidbody.html) på samma GameObject. Unity lägger automatiskt till en när komponenten läggs till. Den finns inte under ChilloutVR i menyn Add Component, utan hittas genom att söka efter Movement Driver. I Inspector visas en varning om att komponenten är experimentell. På avatarer och i världar tar spelet bort komponenten när innehållet läses in.
 
 ## Fält [#fields]
 
 ### Benkonfiguration [#setup]
 
 | Namn | Typ | Standardvärde | Beskrivning |
-|---|---|---|---|
-| `Legs` | `List<CVRLeg>` | tom lista | Ben som vid varje fysiksteg applicerar sin stödkraft på fysikkroppen. |
+|------|-----|---------------|-------------|
+| `Legs` | `List<CVRLeg>` | tom | Ben som trycker fysikkroppen uppåt vid varje fysiksteg. Se [CVR Leg](cvr-leg). |
 
 ### Fart [#speed]
 
 | Namn | Typ | Standardvärde | Beskrivning |
-|---|---|---|---|
+|------|-----|---------------|-------------|
 | `MaxForwardSpeed` | `float` | `10` | Maxfart framåt i m/s. |
-| `MaxBackwardSpeed` | `float` | `10` | Maxfart vid backning i m/s. |
-| `MaxSidewaysSpeed` | `float` | `10` | Maxfart längs den lokala X-axeln i m/s. |
-| `timeToTopSpeed` | `float` | `2` | Tid i sekunder för målfarten att öka från noll till maxfart. |
-| `timeToZeroSpeed` | `float` | `1` | Antal sekunder det tar för målfarten att återgå till noll när insignalen upphör. |
-| `steerForce` | `float` | `100` | Vridmoment kring den lokala vertikalaxeln per enhet insignal för styrning. |
+| `MaxBackwardSpeed` | `float` | `10` | Maxfart bakåt i m/s. |
+| `MaxSidewaysSpeed` | `float` | `10` | Maxfart i sidled (lokal X-axel) i m/s. |
+| `timeToTopSpeed` | `float` | `2` | Antal sekunder för målfarten att öka från noll till maxfart. |
+| `timeToZeroSpeed` | `float` | `1` | Antal sekunder för målfarten att återgå till noll när insignalen upphör. |
+| `steerForce` | `float` | `100` | Vridmoment kring den lokala uppåtriktade axeln per enhet styrsignal. |
 
 ### Insignaler [#input]
 
 | Namn | Typ | Standardvärde | Beskrivning |
-|---|---|---|---|
-| `inputAccelerate` | `float` | `0` | Från `-1` till `1`, där positiva värden driver kroppen framåt och negativa driver den bakåt. |
-| `inputSteering` | `float` | `0` | Från `-1` till `1`. Insignalen används direkt för att applicera ett vridmoment. |
-| `inputStrafe` | `float` | `0` | Insignal för sidledsrörelse från `-1` till `1`. |
-| `useDefaultCarControls` | `bool` | `false` | Läser insignaler från den lokala spelaren när spelaren sitter i förarsätet (se nedan). |
+|------|-----|---------------|-------------|
+| `inputAccelerate` | `float` | `0` | `-1` till `1`. Positiva värden driver kroppen framåt, negativa bakåt. |
+| `inputSteering` | `float` | `0` | `-1` till `1`. Tillämpas direkt som vridmoment. |
+| `inputStrafe` | `float` | `0` | `-1` till `1`. Rörelse i sidled. |
+| `useDefaultCarControls` | `bool` | `false` | Hämtar insignaler från den sittande spelarens kontroller (se nedan). |
 
-En animation, en [CVR Interactable](cvr-interactable) eller ett skript kan ange insignalerna.
+Utan `useDefaultCarControls` styrs insignalerna genom att animera fälten. De går inte att nå via Unity-händelser eller skript.
 
 ## Styrning från förarsätet [#seat-control]
 
-Det första sätet med låsta kontroller på samma GameObject eller på något av dess barnobjekt registreras som förarsäte. När `useDefaultCarControls` är aktiverat läser komponenten in insignalerna varje bildruta så länge den lokala spelaren sitter där.
+Lägg till en [CVR Interactable](cvr-interactable) med åtgärden Sit At Position. Aktivera Lock Controls och ange komponentens GameObject eller ett av dess barnobjekt som Sitting Location. Sätet blir komponentens förarsäte. Om flera finns används det första. Med `useDefaultCarControls` aktiverat hämtas insignalerna varje bildruta medan spelaren sitter i sätet:
 
 | Insignal | Källa |
-|---|---|
-| `inputAccelerate` | Insignalen för gas med avdrag för broms. |
-| `inputSteering` | Insignalen för styrning. |
-| `inputStrafe` | X-axeln på spaken för blickriktning i VR, eller tangenterna `Q` (vänster) och `E` (höger) i skrivbordsläge. |
+|----------|-------|
+| `inputAccelerate` | Gas minus broms. |
+| `inputSteering` | Styrsignal. |
+| `inputStrafe` | X-axeln på spaken för blickriktning i VR, eller `Q` (vänster) och `E` (höger) i skrivbordsläge. |
 
-## Beteende [#behaviour]
+Gas, broms och styrning är samma fordonsinsignaler som [CVR Parameter Stream](cvr-parameter-stream) läser som Input Car Accelerate, Input Car Brake och Input Car Steering. I komponentens tabell Input car anges respektive tangent och knapp. Bara den sittande spelarens klient läser insignalerna. Propen styrs av den sittande spelaren och dess position når övriga spelare genom propens vanliga synkronisering.
 
-Komponenten utför följande steg vid varje `FixedUpdate`.
+Insignalerna uppdateras bara när spelaren sitter i förarsätet. När spelaren reser sig behåller insignalerna värdena från den sista bildrutan i sätet, och komponenten fortsätter tillämpa dem. Om spelaren lämnar sätet med gas, broms, styrning eller sidledsrörelse fortfarande aktiverad fortsätter kroppen alltså att röra sig eller svänga på spelarens klient. Släpp kontrollerna innan menyknappen trycks in för att resa sig.
 
-1. Omvandla Rigidbody-komponentens hastighet till lokala koordinater.
-2. Anropa `ApplyForce` på varje ben i `Legs` med fysikkroppen som argument.
-3. Justera målfarten separat i längdled och sidled mot `input * max speed` under `timeToTopSpeed` eller tillbaka mot noll under `timeToZeroSpeed` om insignalen är `0`.
-4. Beräkna en kraft utifrån skillnaden mellan målfarten och den aktuella farten med en PID-regulator. Varje axel har en regulator för acceleration och en för inbromsning. Begränsa utsignalen till `-10..10` och multiplicera den med fysikkroppens massa.
-5. Applicera kraften i världskoordinater och vridmomentet `inputSteering * steerForce` kring `transform.up`.
+## Fysikkroppens rörelse [#how-it-moves-the-body]
+
+Vid varje fysiksteg gör komponenten följande:
+
+1. Varje ben i `Legs` trycker kroppen uppåt.
+2. Målfarten framåt och i sidled ändras var för sig mot insignalen multiplicerad med respektive maxfart. Det tar `timeToTopSpeed` att öka från noll till maxfart. Om insignalen är `0` återgår målfarten till noll under `timeToZeroSpeed`.
+3. En kraft för fysikkroppen mot målfarten. Kraften skalas efter kroppens massa så att accelerationen blir högst 10 m/s² längs varje axel oavsett massa.
+4. Kroppen roteras kring sin egen uppåtriktade axel med ett vridmoment på `inputSteering` multiplicerat med `steerForce`. Vridmomentet skalas inte efter massan, så en tyngre eller större kropp svänger långsammare med samma `steerForce`.
 
 ## Vidare läsning [#related]
 
-Se även [CVR Leg](cvr-leg), [CVR Movement Parent](cvr-movement-parent), [CVR Nav Controller](cvr-nav-controller) och [CVR Wheel Hub Controller](cvr-wheel-hub-controller).
-
-## Källa [#source]
-
-`ABI.CCK.Components.CVRMovementDriver` och `ABI_RC.Core.InteractionSystem.CVRSeat` i `Assembly-CSharp.dll`.
+Se [CVR Leg](cvr-leg), [CVR Movement Parent](cvr-movement-parent), [CVR Nav Controller](cvr-nav-controller) och [CVR Wheel Hub Controller](cvr-wheel-hub-controller).

@@ -1,90 +1,85 @@
 ---
 title: "Physics Influencer"
-description: "Laat een Rigidbody reageren op Gravity Zone en Fluid Volume, met instellingen voor het massamiddelpunt, de drijfkracht, de demping en de uitlijning ten opzichte van de zwaartekracht."
+description: "Laat een Rigidbody reageren op Gravity Zones en Fluid Volumes, met instellingen voor het massamiddelpunt, drijfkracht, demping en rechtop richten."
 tags: [cck, components, physics]
 source: "ABI.CCK.Components.PhysicsInfluencer (Assembly-CSharp.dll)"
-sourceHash: "ff6ae9345260"
+sourceHash: "97df081dfb0f"
 ---
 
-Pas met een Physics Influencer reageert een Rigidbody in een wereld of prop op de zwaartekracht van een [Gravity Zone](gravity-zone) en op de drijfkracht van water in een [Fluid Volume](fluid-volume). De component kan ook het massamiddelpunt verplaatsen en het object rechtop houden, wat bijvoorbeeld bij een boot van pas komt.
+Een Rigidbody in een wereld of prop reageert pas op de zwaartekracht van een [Gravity Zone](gravity-zone) en de drijfkracht van water in een [Fluid Volume](fluid-volume) wanneer de component Physics Influencer is toegevoegd. De component kan ook het massamiddelpunt verleggen en het object rechtop houden, bijvoorbeeld bij een boot.
 
 <Badge text="Toegestaan voor props en werelden" variant="success" />
 
-De component vereist een `Rigidbody` en een `Collider` (`RequireComponent`), waardoor Unity automatisch een Rigidbody toevoegt als die ontbreekt. In de Inspector staat in de kop van elk onderdeel een selectievakje om dat onderdeel in of uit te schakelen.
+De component vereist een Rigidbody en een Collider op hetzelfde GameObject. Unity voegt bij het toevoegen van de component automatisch de Rigidbody toe. Het selectievakje in de kop van elk onderdeel in de Inspector schakelt dat onderdeel in of uit.
 
-## Verplaatsing van het massamiddelpunt [#change-center-of-mass]
-
-| Naam | Type | Beschrijving |
-|------|------|--------------|
-| `changeCenterOfMass` | `bool` | Schakelaar voor verplaatsing van het massamiddelpunt. |
-| `centerOfMass` | `Transform` | Transform van een onderliggend object. Bij `Start` verplaatst de component het massamiddelpunt van de Rigidbody naar die positie. Dat verandert de stabiliteit, het draaipunt en indirect ook het aangrijpingspunt van de drijfkracht. |
-| `updateContinuously` | `bool` | Neemt bij elke simulatiestap opnieuw de positie van de Transform over als massamiddelpunt, zodat het punt meebeweegt. |
-
-Het aangrijpingspunt van de zwaartekracht is het middelpunt van de Rigidbody, tenzij `centerOfMass` een ander punt aangeeft.
-
-## Drijfkracht [#buoyancy]
-
-| Naam | Type | Standaard | Beschrijving |
-|------|------|-----------|--------------|
-| `enableBuoyancy` | `bool` | `false` | Schakelaar voor drijfkracht. |
-| `density` | `float` | | Dichtheid van het object in kg/L (`mass / 1000 / volume`), alleen ter informatie in de Inspector. |
-| `volume` | `float` | | Volume van alle colliders samen in m³, gebruikt voor de berekening van de drijfkracht. |
-| `airDrag` | `float` | `0` | Demping van lineaire beweging buiten de vloeistof. |
-| `airAngularDrag` | `float` | `0.05` | Demping van rotatie buiten de vloeistof. |
-| `fluidDrag` | `float` | `3` | Demping van lineaire beweging bij onderdompeling. |
-| `fluidAngularDrag` | `float` | `1` | Demping van rotatie bij onderdompeling. |
-
-De knop Recalculate Density and Volume in de Inspector meet het volume door de dichtheid van de Rigidbody tijdelijk op 1 te zetten en daarna de massa te herstellen. Bij `Reset` gebeurt dit automatisch. Voer de berekening opnieuw uit na een wijziging aan de colliders of de massa. Een Fluid Volume met dichtheid `1` komt overeen met water, zodat een object met een dichtheid kleiner dan `1` erin blijft drijven.
-
-## Lokale zwaartekracht [#local-gravity]
-
-| Naam | Type | Standaard | Beschrijving |
-|------|------|-----------|--------------|
-| `enableLocalGravity` | `bool` | `false` | Schakelt lokale zwaartekracht in, zodat de zwaartekracht van een Gravity Zone en de factor `gravityFactor` worden toegepast. |
-| `gravityFactor` | `float` | `1` | Vermenigvuldigingsfactor voor de zwaartekracht die op het object werkt. |
-| `forceAlignUpright` | `bool` | `false` | Corrigeert bij elke simulatiestap de rotatie onmiddellijk, zodat het object rechtop staat ten opzichte van de zwaartekracht. |
-| `gentleAlignUpright` | `bool` | `false` | Oefent een draaimoment uit dat het object rechtop zet. |
-| `gentleAlignSpeed` | `float` | `2` | Bepaalt de sterkte van het draaimoment dat het object rechtop zet. De component gebruikt daarvoor het kwadraat van deze snelheid. |
-| `gentleAlignStability` | `float` | `0.3` | Demping die de component deelt door `gentleAlignSpeed` (minimaal 0,01) om de huidige draaiing te voorspellen en tegen te werken. |
-| `gentleAlignAxis` | `Vector3` | nulvector | Lokale as waartoe het draaimoment beperkt blijft. Bij de nulvector vervalt die beperking. |
-
-## Bewegend platform [#movement-parent]
+## Verplaatsing van het massamiddelpunt
 
 | Naam | Type | Beschrijving |
-|------|------|--------------|
-| `enableMovementParent` | `bool` | Optie om het object als oppervlak voor [CVR Movement Parent](cvr-movement-parent) te laten fungeren. |
-| `ignoreForcesWhileParented` | `bool` | Optie om de krachten van deze component buiten werking te stellen zolang het object aan een bovenliggend object gekoppeld is. |
+|---|---|---|
+| `changeCenterOfMass` | `bool` | Schakelaar voor dit onderdeel. |
+| `centerOfMass` | `Transform` | Transform van een onderliggend object. Bij de start verplaatst de component het massamiddelpunt van de Rigidbody naar deze positie. Dit verandert de stabiliteit, het draaipunt en indirect het aangrijpingspunt van de drijfkracht. |
+| `updateContinuously` | `bool` | Werkt het massamiddelpunt bij elke simulatiestap bij, zodat het de Transform volgt. |
+
+Als `centerOfMass` is ingesteld, grijpt de zwaartekracht op dat punt aan in plaats van op het middelpunt van de Rigidbody.
+
+## Drijfkracht
+
+| Naam | Type | Standaard | Beschrijving |
+|---|---|---|---|
+| `enableBuoyancy` | `bool` | `false` | Schakelaar voor dit onderdeel. |
+| `density` | `float` | | Dichtheid van het object in kg/L (`mass / 1000 / volume`), ter informatie in de Inspector. |
+| `volume` | `float` | | Gezamenlijk volume van alle colliders in m³. Dient om de drijfkracht te berekenen. |
+| `airDrag` | `float` | `0` | Lineaire demping buiten de vloeistof. |
+| `airAngularDrag` | `float` | `0.05` | Rotatiedemping buiten de vloeistof. |
+| `fluidDrag` | `float` | `3` | Lineaire demping bij onderdompeling. |
+| `fluidAngularDrag` | `float` | `1` | Rotatiedemping bij onderdompeling. |
+
+Met de knop Recalculate Density and Volume in de Inspector wordt het volume gemeten door de dichtheid van de Rigidbody tijdelijk op 1 in te stellen en vervolgens de massa te herstellen. Deze berekening vindt ook automatisch plaats bij het toevoegen van de component. Voer de berekening opnieuw uit na elke wijziging aan de colliders of de massa. Een Fluid Volume met dichtheid `1` komt overeen met water. Een object met een dichtheid kleiner dan `1` blijft daarin drijven.
+
+## Lokale zwaartekracht
+
+| Naam | Type | Standaard | Beschrijving |
+|---|---|---|---|
+| `enableLocalGravity` | `bool` | `false` | Schakelaar voor dit onderdeel. Activeert de zwaartekracht van Gravity Zone en de factor `gravityFactor`. |
+| `gravityFactor` | `float` | `1` | Vermenigvuldigingsfactor voor de zwaartekracht op het object. |
+| `forceAlignUpright` | `bool` | `false` | Zet het object bij elke simulatiestap onmiddellijk rechtop ten opzichte van de zwaartekracht. |
+| `gentleAlignUpright` | `bool` | `false` | Past een draaimoment toe om het object rechtop te zetten. |
+| `gentleAlignSpeed` | `float` | `2` | Sterkte van het draaimoment waarmee het object rechtop wordt gezet (het kwadraat van deze snelheid). |
+| `gentleAlignStability` | `float` | `0.3` | Demping. De component deelt deze waarde door `gentleAlignSpeed` (minimaal 0,01) om de huidige draaiing te voorspellen en tegen te werken. |
+| `gentleAlignAxis` | `Vector3` | nulvector | Lokale as waartoe het draaimoment beperkt blijft. Bij de nulvector geldt het voor alle assen. |
+
+## Bewegend platform
+
+| Naam | Type | Beschrijving |
+|---|---|---|
+| `enableMovementParent` | `bool` | Bedoeld om het object als oppervlak voor [CVR Movement Parent](cvr-movement-parent) te laten fungeren. |
+| `ignoreForcesWhileParented` | `bool` | Bedoeld om de krachten van deze component niet toe te passen zolang het object aan een bovenliggend object is gekoppeld. |
 
 :::note
-Beide velden worden geserialiseerd, maar hebben nog geen effect omdat de huidige build van het spel ze niet uitleest.
+Unity serialiseert beide velden, maar de huidige build van het spel leest ze nergens uit. Ze hebben dus nog geen effect.
 :::
 
-## Gedrag [#behaviour]
+## Gedrag
 
-Bij `Start` voegt Physics Influencer zo nodig een [CVR Shared Physics Controller](cvr-shared-physics-controller) toe en markeert die controller als beïnvloed door de component. Vanaf dat moment past Physics Influencer bij elke simulatiestap zelf de zwaartekracht toe. Als lokale zwaartekracht aanstaat en het object zich in een zone bevindt, gebruikt de component de zwaartekracht die de Gravity Zone berekent, vermenigvuldigd met `gravityFactor`. Buiten die situatie geldt de zwaartekracht van de wereld voor objecten. De component vermenigvuldigt die alleen met `gravityFactor` als lokale zwaartekracht ingeschakeld is.
+Physics Influencer neemt de zwaartekrachtberekening voor de Rigidbody over en voegt zo nodig een [CVR Shared Physics Controller](cvr-shared-physics-controller) toe. Als Local Gravity aanstaat, valt het object onder invloed van de zwaartekracht van de [Gravity Zone](gravity-zone) waarin het zich bevindt, vermenigvuldigd met Gravity Factor. Buiten zones geldt de Object Gravity van de wereld, eveneens vermenigvuldigd met Gravity Factor. Als Local Gravity uitstaat, geldt altijd de Object Gravity van de wereld.
 
-Voor de drijfkracht verdeelt de component referentiepunten in een raster over het gebied dat de colliders omsluit. Het raster telt vijf punten per as en is bij grote objecten iets fijner. De component zet de punten vervolgens vast op de colliders. Zolang het object een Fluid Volume raakt, verloopt de berekening bij elke simulatiestap in deze volgorde.
+In een Fluid Volume blijft een object drijven als de dichtheid kleiner is dan die van de vloeistof. Bij een grotere dichtheid zinkt het. De component bepaalt de mate van onderdompeling aan de hand van een raster van referentiepunten over de colliders (5 per as, meer bij grote objecten). De drijfkracht grijpt aan op de gemiddelde positie van de ondergedompelde punten. Zodra een deel van het object onder water komt, springt de demping naar het midden tussen de waarden voor lucht en vloeistof. Als de helft onder water staat, gelden de waarden voor de vloeistof volledig. De stroming van het volume waarmee het object het eerst in contact kwam, duwt het object steeds harder naarmate het verder onder water komt. Als de drijfkracht hoogstens 2,5% afwijkt van het gewicht van het object, past de component geen van beide krachten toe, zodat het object blijft zweven zonder op en neer te deinen. Bij het binnengaan van een volume spawnt het spel het bijbehorende spatdeeltje, afgestemd op de grootte van het object.
 
-1. Bepaal welk deel van de referentiepunten binnen een volume ligt dat het object raakt. Dat aandeel is `Depth` en de gemiddelde positie van die punten is het aangrijpingspunt van de drijfkracht.
-2. Bereken de massa van de verplaatste vloeistof als `volume * Depth * fluidDensity * 1000`. Voeg de stromingskracht van het eerste volume waarmee het object contact heeft toe, vermenigvuldigd met het ondergedompelde volume.
-3. Interpoleer met `Depth + 0.5` tussen de demping in lucht en die in vloeistof, zodat de demping vanaf halve onderdompeling gelijk is aan die in vloeistof.
-4. Vergelijk de massa van de verplaatste vloeistof met die van de Rigidbody. Bij een verschil van meer dan 2,5% grijpt de zwaartekracht aan op het massamiddelpunt en de drijfkracht op het gemiddelde punt uit stap 1. Bij een verschil van hooguit 2,5% past de component geen van beide krachten toe, zodat het object blijft zweven.
+Alleen de client die het object simuleert, past deze krachten toe. Zolang een andere speler het object vasthoudt of eigenaar is van de gesynchroniseerde positie, volgt de lokale client die positie en oefent Physics Influencer geen krachten uit. Schakel Enable Gizmos onder Runtime Gizmos op het tabblad Experimental van de spelinstellingen in om dit te bekijken (zie [Testen en prestaties](/cck/testing-and-performance#runtime-gizmos)). De gizmo toont het massamiddelpunt, de zwaartekrachtpijl met bijbehorende sterkte en, als drijfkracht aanstaat, de referentiepunten in groen onder water en rood erboven.
 
-Zodra het object een volume binnengaat, spawnt het spel het spatdeeltje van dat volume en stemt het de grootte ervan af op de begrenzing van het object. Zolang een andere eigenaar via de netwerksynchronisatie verantwoordelijk is voor de fysica (`applyForces` staat uit), past de component geen krachten toe. De runtimegizmo's tonen in het spel het massamiddelpunt, de zwaartekrachtpijl met de bijbehorende sterkte en de referentiepunten. De punten zijn groen bij onderdompeling en rood als ze buiten de vloeistof liggen.
-
-## Eigenschappen zonder schrijftoegang [#read-only-properties]
+## Eigenschappen zonder schrijftoegang
 
 | Naam | Type | Beschrijving |
-|------|------|--------------|
-| `Depth` | `float` | Deel van het object dat ondergedompeld is, uitgedrukt als waarde van 0 tot 1. |
-| `Submerged` | `bool` | Heeft de waarde `true` zolang het object contact heeft met ten minste één Fluid Volume. |
-| `AppliedGravity` | `Vector3` | Zwaartekracht die op dit moment op het object werkt. |
-| `AppliedGravityDirection` | `Vector3` | Richting van de zwaartekracht als genormaliseerde `AppliedGravity`. |
-| `TimeSinceEnter` | `float` | Verstreken tijd in seconden sinds het object de vloeistof binnenging. |
-| `TimeSinceExit` | `float` | Verstreken tijd in seconden sinds het object alle vloeistof heeft verlaten. |
+|---|---|---|
+| `Depth` | `float` | Ondergedompeld aandeel, van 0 tot 1. |
+| `Submerged` | `bool` | `true` zolang het object minstens één Fluid Volume raakt. |
+| `AppliedGravity` | `Vector3` | Zwaartekracht die momenteel wordt toegepast. |
+| `AppliedGravityDirection` | `Vector3` | Genormaliseerde `AppliedGravity`. |
+| `TimeSinceEnter` | `float` | Aantal seconden sinds het object de vloeistof binnenging. |
+| `TimeSinceExit` | `float` | Aantal seconden sinds het object alle vloeistof heeft verlaten. |
 
-Dezelfde waarden zijn op te vragen met `GetDepth()`, `GetSubmerged()`, `GetAppliedGravity()`, `GetAppliedGravityDirection()`, `GetTimeSinceEnter()` en `GetTimeSinceExit()`.
+In de scriptingbuild kunnen Lua-scripts deze eigenschappen uitlezen. De methoden `GetDepth()`, `GetSubmerged()`, `GetAppliedGravity()`, `GetAppliedGravityDirection()`, `GetTimeSinceEnter()` en `GetTimeSinceExit()` geven dezelfde waarden terug. Zonder script kan een [CVR Parameter Stream](cvr-parameter-stream) de toestand van het object doorgeven aan een Animator.
 
-## Verwante onderwerpen [#related]
+## Verwante onderwerpen
 
-Voeg voor voortstuwing met een motor of schroef een [Force Applicator](force-applicator) toe. Het type van Physics Influencer is `ABI.CCK.Components.PhysicsInfluencer` in `Assembly-CSharp.dll`.
+Voeg een [Force Applicator](force-applicator) toe voor voortstuwing van het object met een motor of schroef.

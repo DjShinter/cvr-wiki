@@ -1,15 +1,19 @@
 ---
 title: "Varig lagring"
-description: "Lagring av innstillinger og spillerens framdrift med den globale verdien Storage og versjonsnumre som identifiserer data fra eldre versjoner."
+description: "Lagre innstillinger og spillerens framdrift med den globale verdien Storage, og bruk versjonsnumre til å kjenne igjen eldre lagringsdata."
 tags: [lua, example, persistence]
-sourceHash: "7076a132992c"
+sourceHash: "d7ad74bd9d82"
 ---
 
-Eksemplet viser delen av et verdensskript som lagrer og laster inn data i et tenkt rollespill. Skriptet lagrer innstillingene i `Storage.Public` og spillerens framdrift i `Storage.Private`, med et versjonsnummer i hvert lager slik at det kan kjenne igjen data fra eldre versjoner. Selve rollespillkoden er utelatt. [API-referansen for `Storage`](../api/storage) beskriver alle medlemmene.
+Dette eksemplet viser hvordan et verdensskript i et tenkt rollespill lagrer og laster inn data. Innstillingene ligger i `Storage.Public` og spillerens framdrift i `Storage.Private`. Hvert lager har et versjonsnummer, slik at skriptet kan kjenne igjen data som ble lagret i en eldre versjon. Selve rollespillkoden er utelatt. Alle medlemmene i `Storage` er beskrevet i [API-referansen for Storage](../api/storage).
 
-Siden dataene ligger på brukerens maskin, kan brukeren slette eller endre dem.
+Dataene ligger på spillerens egen maskin, med egne lagre for hver spiller og verden. Hver spiller har dermed sine egne lagringsdata og kan slette eller redigere dem.
 
-## Lagring og innlasting [#saving-and-loading]
+## Oppsett
+
+Legg til en `CVR Lua ClientBehaviour` på et valgfritt GameObject i verdenen. Opprett et CVR Lua Script med koden nedenfor, og dra skriptet til Script Asset. Skriptet trenger ingen oppføringer i Bound Objects.
+
+## Lagring og innlasting
 
 ```lua
 -- A world script. Persistence also works on avatars and props, but only the
@@ -84,9 +88,21 @@ function Start()
 end
 ```
 
-## Lesetilgang til andre ressursers offentlige lagre [#reading-another-assets-public-bin]
+## Virkemåte
 
-Skript har også skrivebeskyttet tilgang til det offentlige lageret for annet innhold. [Skrivebeskyttet offentlig lager](../api/storage#read-only-public-bin) beskriver hvordan tilgangen fungerer.
+Det finnes ingen egen lagringsfunksjon som skriptet må kalle. `Set*` endrer lageret i minnet, og spillet skriver selv endrede lagre til disk, høyst hvert 30. sekund og når verdenen lastes ut. `SetTable` lagrer en kopi av `PLAYERS`, så kall `SaveGame()` på nytt etter at du har endret tabellen.
+
+Hvis nøkkelen `version` mangler, er det ennå ikke lagret noen data, siden et lager uten tilhørende fil er tomt. Når du endrer hva skriptet lagrer, øk `LATEST_PRIVATE_VERSION` og legg til et trinn som oppgraderer eldre lagringsdata, slik at skriptet ikke forsøker å lese dem etter den nye strukturen.
+
+`SetTable` utelater verdier det ikke kan lagre, for eksempel funksjoner og userdata. Bruk derfor bare tall, strenger, boolske verdier og tabeller i `PLAYERS`.
+
+## Testing
+
+Gå inn i verdenen og sjekk Lua-konsollen i hovedmenyen. Skriptet skriver ut stien og størrelsen til begge lagrene. Ved første besøk oppretter skriptet lagringsdataene. Forlat verdenen, slik at spillet skriver dataene til disk, og gå inn igjen. Nå finner skriptet versjonsnummeret og laster inn `PLAYERS` fra lageret. Åpne `public.json` på stien i utskriften for å se innstillingene i klartekst. Lukk deretter spillet og slett mappen for verdenen på den oppgitte stien for å teste et førstegangsbesøk på nytt.
+
+## Lesing av andre ressursers offentlige lagre
+
+Du kan også lese det offentlige lageret til annet innhold, men du har ikke skrivetilgang til det. Se [Skrivebeskyttet offentlig lager](../api/storage#read-only-public-bin) for detaljer.
 
 ```lua
 CVR = require("CVR")

@@ -3,24 +3,24 @@ title: "05: Bloc de notas con almacenamiento de archivos"
 description: Bloc de notas para mundos que guarda texto en disco mediante FileStorage, solicita permisos del mundo y recibe texto a través de eventos de la interfaz.
 tags: [wasm, examples, storage]
 source: docs/examples/05_Notepad.cs
-sourceHash: "789074d8c654"
+sourceHash: "0defd506ec88"
 ---
 
-Este bloc de notas solo funciona en mundos y conserva el texto en disco entre sesiones. Mediante la reconexión de llamadas persistentes, el componente `TMP_InputField` pasa el texto de su evento `onValueChanged(string)` al método `OnTextChanged(string)`. Los botones permiten guardar el texto en un archivo de `FileStorage`, cargarlo de nuevo en el campo de entrada o borrarlo. En la primera ejecución, el script solicita `FileStorageApiAllowed` con una cuota de 64 KB. Si el usuario deniega el permiso, el bloc sigue funcionando y muestra un mensaje de estado.
+Este bloc de notas para mundos conserva el texto en el equipo del jugador entre visitas. El jugador escribe en un `TMP_InputField` y puede usar los botones Save, Load y Clear para guardar el texto en un archivo de `FileStorage`, recuperarlo o eliminarlo. En la primera carga, el script solicita al jugador permiso para almacenar archivos con una cuota de 64 KB. Si el jugador lo deniega, el bloc sigue funcionando y muestra un mensaje de estado. El almacenamiento de archivos solo está disponible en mundos.
 
-## Configuración de la escena (contexto de mundo) [#scene-setup-world-context]
+## Configuración de la escena
 
 1. Crear un `Canvas` en el espacio del mundo.
-2. Añadir un objeto hijo con un `TMP_InputField` para introducir el texto. El campo se puede configurar para que admita varias líneas.
-3. Añadir, de forma opcional, un objeto hijo con un `TextMeshProUGUI` para mostrar una copia del texto cargado.
-4. Añadir un objeto hijo con un `TextMeshProUGUI` para mostrar los mensajes de estado.
-5. Añadir tres objetos hijos con un componente `Button` en cada uno y asignarles los nombres `SaveBtn`, `LoadBtn` y `ClearBtn`.
-6. Crear un GameObject con el script `Notepad` y asignar el componente `TMP_InputField` al campo `Input Field`, la etiqueta de TMP que muestra el texto cargado al campo opcional `Display Label` y la etiqueta de estado a `Status Label`. El valor predeterminado de `File Name` es `"notepad.txt"`.
-7. Añadir en la lista `On Value Changed (String)` de `TMP_InputField` una llamada cuyo destino sea `Notepad` y seleccionar la entrada dinámica `OnTextChanged`, de modo que el método reciba el texto actual con cada pulsación de tecla.
-8. Configurar `Button.OnClick ()` en los tres botones para que cada uno llame a su método, ya sea `OnSaveClicked`, `OnLoadClicked` o `OnClearClicked`.
-9. Añadir un componente `CCKWasmProjectDescriptor` a la raíz del mundo.
+2. Añadir un objeto hijo con un `TMP_InputField` para introducir el texto. El campo se puede configurar para admitir varias líneas.
+3. Añadir un objeto hijo con un `TextMeshProUGUI` para los mensajes de estado y, de forma opcional, otro para mostrar una copia del texto cargado.
+4. Añadir tres objetos hijos con un componente `Button` en cada uno y los nombres `SaveBtn`, `LoadBtn` y `ClearBtn`.
+5. Crear un GameObject con el componente `Notepad`. Asignar el campo de entrada a `Input Field`, la etiqueta de estado a `Status Label` y la etiqueta que muestra la copia del texto a `Display Label` (o dejar este último campo vacío). El valor predeterminado de `File Name` es `notepad.txt`.
+6. Añadir en la lista On Value Changed (String) del campo de entrada una entrada cuyo destino sea `Notepad` y seleccionar `OnTextChanged` en la sección de métodos dinámicos de la parte superior, de modo que el método reciba el texto actual con cada pulsación de tecla.
+7. Seleccionar en la lista On Click () de cada botón el método que le corresponde: `OnSaveClicked`, `OnLoadClicked` o `OnClearClicked`.
 
-## Código [#code]
+## Código
+
+Este script es para mundos.
 
 ```csharp
 using System;
@@ -168,45 +168,59 @@ public partial class Notepad : WasmBehaviour
 }
 ```
 
-El archivo de ejemplo es `examples/05_Notepad.cs`.
+El script también se puede descargar desde [/assets/examples/05_Notepad.cs](/assets/examples/05_Notepad.cs).
 
-La API de TMPro disponible para WASM expone `TMP_InputField`, incluida la propiedad `text` y el método `SetTextWithoutNotify`. Al cargar o borrar el texto, el script usa `SetTextWithoutNotify` para cambiar el contenido del campo sin que `onValueChanged` vuelva a invocar `OnTextChanged`. En ambos casos, el campo debe formar parte del mismo contenido que el script (alcance `Self`).
+Los scripts tienen acceso a `TMP_InputField`, incluida la propiedad `text` y el método `SetTextWithoutNotify`. Al cargar o borrar el texto, el script usa `SetTextWithoutNotify` para modificar el campo sin que On Value Changed vuelva a invocar `OnTextChanged`. Como cualquier escritura, solo funciona en un campo de entrada que forme parte del mundo al que pertenece el script.
 
-## Solicitud y aplicación de permisos [#permission-flow]
+## Interfaz que ve el jugador
 
-1. En la primera ejecución, `Start` llama a `WorldPermissions.Request(...)` y se abre la página de permisos, donde el usuario puede aprobar la solicitud, ajustar la cuota o denegarla. La solicitud incluye `FileStorageReadRawFiles` porque, en la versión actual del juego, el primer guardado de un archivo nuevo lanza una excepción si falta ese permiso, como se describe en [Almacenamiento de archivos](../file-storage.md#differences-in-the-current-game-build). El bloque `try`/`catch` que protege la escritura informa de ese error en la línea de estado.
-2. El anfitrión emite el evento del juego `OnWorldPermissionsChanged`, cuyo método se detecta por el nombre y, por tanto, no requiere ningún atributo. El script vuelve a leer `WorldPermissions.CurrentPermissions.FileStorageApiAllowed` y actualiza la línea de estado.
-3. En sesiones posteriores, los permisos guardados se cargan desde `WasmPermissions.json` antes de ejecutar el script, de modo que `FileStorageApiAllowed` ya vale verdadero si se concedió el permiso. La variable `permissionsRequested` solo evita que se muestre la solicitud por segunda vez en la misma sesión.
+La llamada a `WorldPermissions.Request(...)` en `Start` abre el Quick Menu con el aviso «World Requesting Permissions», que pregunta al jugador si desea revisar los permisos y ofrece los botones Review e Ignore. Review abre la página Configure World Permissions con los permisos solicitados ya seleccionados: File Storage, Read User Files y un deslizador para el límite de almacenamiento que muestra «File Storage Limit: 64 KB». El jugador puede modificar cualquiera de estos ajustes y pulsar Apply.
 
-El usuario puede cambiar los permisos en cualquier momento desde la interfaz de CVR, en cuyo caso el script vuelve a recibir `OnWorldPermissionsChanged`. En [Permisos del mundo](../world-permissions.md) se muestra lo que ve el usuario al recibir la solicitud.
+El juego muestra el aviso como máximo una vez por cada carga del mundo y solo si los permisos solicitados difieren de los que el jugador guardó anteriormente para ese mundo. Se tienen en cuenta todos los campos, incluido el límite de almacenamiento. Si el jugador ha cambiado el valor del deslizador, la siguiente solicitud al volver a entrar se considera distinta y el aviso vuelve a aparecer.
 
-## Estructura de los archivos en disco [#file-layout-on-disk]
+## Solicitud y aplicación de permisos
 
-```text
-%LOCALAPPDATA%/ChilloutVR/WorldData/{worldId}/
-├── WasmPermissions.json
-└── LocalStorage/
-    ├── index.wasmdata
-    └── {hash-of-"notepad.txt"}.wasmdata
-```
+1. Al cargar el mundo, el juego lee las opciones que el jugador guardó para ese mundo y ejecuta `OnWorldPermissionsChanged` con esos valores. El método se detecta por su nombre, por lo que no requiere ningún atributo. En la primera visita aún no hay permisos concedidos.
+2. `Start` envía la solicitud. Esta incluye `FileStorageReadRawFiles` porque, en la versión actual del juego, el primer guardado de un archivo nuevo lanza una excepción si falta ese permiso (véase [Almacenamiento de archivos](../file-storage.md#differences-in-the-current-game-build)). El bloque `try`/`catch` que protege el guardado informa de ese caso en la línea de estado.
+3. Cuando el jugador pulsa Apply, el juego guarda sus opciones y vuelve a ejecutar `OnWorldPermissionsChanged`. El script vuelve a leer `WorldPermissions.CurrentPermissions.FileStorageApiAllowed` y carga la nota.
+4. En visitas posteriores se reciben de la misma manera las opciones guardadas, por lo que la nota se carga sin que aparezca el aviso. `permissionsRequested` solo evita que el script haga dos solicitudes en una misma sesión.
 
-Cada archivo de datos comienza con la cabecera `[1 byte filename length][N bytes UTF-8 filename][128 bytes random XOR key]`, seguida del contenido cifrado con XOR. Los datos se escriben primero en un archivo `.part.wasmdata`, que sustituye al anterior al completarse la escritura. En [Almacenamiento de archivos](../file-storage.md) se documentan la API y el formato completo.
+El jugador puede volver a abrir la página de permisos del mundo desde el menú del juego. Cuando aplica un cambio, el script recibe de nuevo `OnWorldPermissionsChanged`. En [Permisos del mundo](../world-permissions.md) se describe el aviso en detalle.
 
-## Modelo de permisos [#permission-model]
+## Comportamiento sin permiso
 
-Solo el enlazador de mundos expone `FileStorage.*`, `WorldPermissions.Request` y `WorldSettings.*`. En los módulos de props y avatares, el anfitrión proporciona implementaciones vacías para esas importaciones, por lo que las llamadas no tienen efecto y devuelven los valores predeterminados. En un mundo, cada llamada a `FileStorage` comprueba además `FileStorageApiAllowed` y la cuota. Tanto el procesamiento de texto como las llamadas a `Encoding.UTF8.GetBytes` y `GetString` se ejecutan como código C# en el módulo, sin pasar por los enlaces de la API.
+Todas las llamadas a `FileStorage`, salvo `GetTotalCapacity()`, lanzan una excepción mientras File Storage esté desactivado. El mensaje es `File Storage API is currently not permitted.` seguido, en una segunda línea, de `You must request permissions from the user and the user must accept.` Por eso Save y Load comprueban primero `WorldPermissions.CurrentPermissions.FileStorageApiAllowed` y todos los manejadores protegen las llamadas de archivo mediante `try`/`catch` (Clear solo se vale del bloque de captura). Si el jugador deniega el permiso o lo desactiva más adelante, la interfaz sigue funcionando y Save, Load y Clear muestran en la línea de estado qué ha fallado.
 
-## Comportamiento sin permiso [#when-permission-is-denied]
+Otros posibles errores están relacionados con la cuota (una escritura que supere el límite lanza una excepción con el mensaje `The directory size limit was reach...`), el límite de 1000 archivos y los nombres: se eliminan los caracteres que no están permitidos en nombres de archivo, se recortan los nombres a unos 100 caracteres y se rechazan los que terminan en `.wasmdata`. En la versión actual del juego, `ReadFile` lanza una excepción si el archivo no existe, por lo que el script comprueba antes `FileExists`.
 
-Cada manejador vuelve a comprobar `WorldPermissions.CurrentPermissions.FileStorageApiAllowed` antes de acceder a la API de archivos y protege la llamada con `try`/`catch`. Si el usuario deniega el permiso o lo revoca más adelante, la interfaz sigue funcionando y las operaciones de guardado, carga y borrado indican en la línea de estado qué ha fallado.
+## Ubicación de la nota guardada
 
-## Ampliaciones del ejemplo [#extending-it]
+El juego conserva los datos de cada mundo en `%LOCALAPPDATA%\ChilloutVR\WorldData\`, dentro de una carpeta cuyo nombre es el ID del mundo. Los archivos que escribe el script se guardan cifrados en la carpeta `LocalStorage` de ese mundo y las opciones de permisos del jugador en `WasmPermissions.json`, junto a esa carpeta. El botón Open Storage Folder de la página de permisos abre la carpeta `LocalStorage`.
+
+Build & Test asigna al mundo un ID propio, distinto al del mundo subido. Por tanto, una sesión de Build & Test tiene su propia carpeta, su propia nota guardada y sus propias opciones de permisos, y en el mundo subido vuelve a aparecer el aviso. La página de permisos (accesible mediante Review en el aviso) muestra el ID del mundo debajo del título. Su botón Open Storage Folder abre la carpeta `LocalStorage` de ese mundo.
+
+Para empezar de nuevo durante las pruebas, se puede eliminar `WasmPermissions.json` para que reaparezca el aviso o eliminar toda la carpeta para borrar también la nota guardada.
+
+## Compatibilidad por tipo de contenido
+
+`FileStorage`, `WorldPermissions` y `OnWorldPermissionsChanged` están pensados para mundos. En un prop, las llamadas se compilan pero no tienen efecto: `WorldPermissions.CurrentPermissions.FileStorageApiAllowed` permanece en `false`, por lo que este script muestra indefinidamente «Waiting for storage permission...». En un avatar, incluso la escritura de la etiqueta de estado lanza una excepción en la versión actual del juego, por lo que no se muestra nada. La copia del avatar de quien lo lleva sí recibe el evento `OnWorldPermissionsChanged` del mundo, pero sus llamadas a `FileStorage` siguen sin tener efecto ([Permisos del mundo](../world-permissions.md#props-and-avatars)). El procesamiento de texto y `Encoding.UTF8` funcionan en todos los tipos de contenido.
+
+`FileStorage` es independiente para cada jugador y cada mundo. Cada jugador tiene su propio `notepad.txt` en su propio equipo y ningún otro jugador puede leerlo.
+
+## Pruebas
+
+1. Usar Build & Test en la herramienta de compilación del CCK. Al cargar el mundo aparece el aviso de permisos. Pulsar Review, comprobar que File Storage y Read User Files estén activados y pulsar Apply. La línea de estado muestra «No saved note.» (el script establece primero «Permission granted.», pero la carga lo sustituye en el mismo fotograma).
+2. Escribir algo y pulsar Save. La línea de estado indica cuántos bytes se han guardado.
+3. Volver a entrar al mundo y pulsar Load (o simplemente esperar, ya que el script carga la nota al iniciarse). El texto vuelve a aparecer.
+4. Eliminar `WasmPermissions.json` como se ha descrito antes, volver a entrar y pulsar esta vez Ignore. Save, Load y Clear indican ahora que falta el permiso, en lugar de fallar sin mostrar ningún mensaje.
+
+## Ampliaciones del ejemplo
 
 | Ampliación | Implementación |
 | --- | --- |
 | Varias notas | Se añade un método `public` marcado con `[ExternallyVisible]` y con la firma `void SetFileName(string)` para llamarlo desde un `TMP_Dropdown`. |
-| Guardado automático | En `OnTextChanged` se activa un indicador de cambios sin guardar, y `Update` guarda el texto cuando transcurre un segundo sin que el usuario escriba. |
-| Indicador de cuota | Se consultan `FileStorage.GetTotalSize()` y `FileStorage.GetTotalCapacity()` cada pocos segundos para mostrar un mensaje como `"Used: 12.3 KB of 64.0 KB"`. |
-| Formatos binarios | Los datos se preparan con `WasmScripting.BufferWriter` y se pasa `writer.Span` a `FileStorage.WriteFile`. Para recuperar los datos se usa `new BufferReader(file.Bytes)`, como en el ejemplo del [juego incremental pasivo](world/idle.md). |
+| Guardado automático | En `OnTextChanged` se activa un indicador de cambios sin guardar, y `Update` guarda el texto cuando transcurre un segundo sin que el jugador escriba. |
+| Indicador de cuota | Se consultan `FileStorage.GetTotalSize()` y `FileStorage.GetTotalCapacity()` cada pocos segundos y se muestra un mensaje como `"Used: 12.3 KB of 64.0 KB"`. |
+| Formatos binarios | Se preparan los datos con `WasmScripting.BufferWriter` y se pasa `writer.Span` a `FileStorage.WriteFile`. Para recuperarlos se usa `new BufferReader(file.Bytes)`, como en el ejemplo del [juego incremental pasivo](world/idle.md). |
 
-El recorrido de la cadena desde el campo de entrada hasta `OnTextChanged` se describe en [Reconexión de eventos de Unity](../unity-events-rewiring.md).
+En [Reconexión de eventos de Unity](../unity-events-rewiring.md) se explica cómo llega a `OnTextChanged` el texto del campo de entrada.

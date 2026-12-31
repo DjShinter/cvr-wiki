@@ -1,102 +1,104 @@
 ---
 title: "CVR Face Tracking"
-description: "Gebruikt gegevens van hardware voor gezichtstracking om blendshapes voor gezicht, ogen en mond en lokale Animator-parameters aan te sturen, met de oude expressieset of Unified Expressions."
+description: "Stuurt blendshapes voor gezicht, ogen en mond en lokale Animator-parameters aan met hardware voor gezichtstracking volgens de legacyset of Unified Expressions."
 tags: [cck, components, avatars, face-tracking]
 source: "ABI.CCK.Components.CVRFaceTracking (Assembly-CSharp.dll)"
-sourceHash: "e724bd1ed39f"
+sourceHash: "8fc1bbcb3982"
 ---
 
-De component CVR Face Tracking gebruikt gegevens van gezichtstracking om de blendshapes van een `SkinnedMeshRenderer` op een avatar aan te sturen, desgewenst samen met lokale floatparameters in de Animator van die avatar. Kies de oude set met 37 expressies in de stijl van SRanipal of kies Unified Expressions, en wijs vervolgens per gewenste expressie een blendshape en een parameter toe.
+CVR Face Tracking koppelt gegevens van gezichtstracking aan de blendshapes van een `SkinnedMeshRenderer` op de avatar, en desgewenst ook aan lokale floatparameters van de Animator van de avatar. Kies de legacyset (37 expressies volgens SRanipal) of Unified Expressions en selecteer per aan te sturen expressie een blendshape en een parameter.
 
 <Badge text="Toegestaan voor avatars, props en werelden" variant="success" />
 
 ## Velden [#fields]
 
 | Naam | Type | Standaard | Label in de Inspector | Beschrijving |
-|------|------|-----------|-----------------------|--------------|
-| `UseFacialTracking` | `bool` | `true` | Enable Facial Tracking | Animeerbare hoofdschakelaar. Staat die uit, dan zet de component alle gekoppelde blendshapes en parameters terug op `0`. |
-| `BlendShapeStrength` | `float` | `100` | Blend Shape Weight | De component vermenigvuldigt de gemeten waarden met deze factor. In de Inspector loopt de schuifregelaar van 50 tot 500. |
-| `FaceMesh` | `SkinnedMeshRenderer` | geen | Face Mesh | De mesh met de blendshapes voor gezichtstracking. Ontbreekt die mesh, dan stuurt de component geen blendshapes of parameters aan. |
-| `expressionsMode` | `CVRFaceTrackingExpressionsMode` | `Legacy` | Expression Mode | De te gebruiken expressieset. Bij het toevoegen van een component zet de CCK dit veld op `UnifiedExpressions`. Ondersteunt geen keyframes. |
-| `PauseBuiltInBlinking` | `bool` | `true` | Pause Built-in Blinking | Alleen zichtbaar in de modus Unified Expressions. Onderbreekt bij actieve oogtracking het ingebouwde knippergedrag, zodat de blendshapes voor gesloten ogen het knipperen overnemen. Kan worden geanimeerd. |
-| `PauseBuiltInGaze` | `bool` | `true` | Pause Built-in Eye Movement | Alleen zichtbaar in de modus Unified Expressions. Onderbreekt bij actieve oogtracking de ingebouwde oogbewegingen, zodat de blendshapes voor de kijkrichting de ogen bewegen. Schakel deze instelling uit als die blendshapes alleen de oogleden bewegen. Kan worden geanimeerd. |
-| `version` | `int` | `0` | geen | De waarde `0` staat voor het oude formaat, dat alleen `FaceBlendShapes` bevat, en `1` voor het formaat met expressiekoppelingen. Een nieuw toegevoegde component begint op `1`. Ondersteunt geen keyframes. |
-| `ExpressionEntries` | `List<CVRFaceTrackingExpressionEntry>` | leeg | de expressielijst | De expressies die de component aanstuurt wanneer `version` de waarde `1` heeft. Ondersteunt geen keyframes. |
-| `FaceBlendShapes` | `string[]` | leeg | Blend Shapes (alleen in het oude formaat) | De naam van de blendshape per slot. Legacy heeft 37 slots en Unified Expressions 88. In het formaat met expressiekoppelingen haalt de CCK de namen uit die koppelingen en vult daarmee de oude slotindeling in, zodat ook spelbuilds die alleen het oude formaat lezen de namen kunnen gebruiken. |
+|----------------------|----------------------------------|---------|-----------------|-------------|
+| `UseFacialTracking` | `bool` | `true` | Enable Facial Tracking | Hoofdschakelaar. Als deze uitstaat, worden alle gekoppelde blendshapes en parameters teruggezet op `0`. Animeerbaar. |
+| `BlendShapeStrength` | `float` | `100` | Blend Shape Weight | Vermenigvuldigingsfactor voor trackingwaarden. De schuifregelaar in de Inspector loopt van 50 tot 500. |
+| `FaceMesh` | `SkinnedMeshRenderer` | geen | Face Mesh | Mesh met de blendshapes voor gezichtstracking. Zonder toewijzing aan dit veld stuurt de component geen blendshapes of parameters aan. |
+| `expressionsMode` | `CVRFaceTrackingExpressionsMode` | `Legacy` | Expression Mode | Te gebruiken expressieset. Bij het toevoegen van een nieuwe component wordt het veld op `UnifiedExpressions` gezet. Ondersteunt geen keyframes. |
+| `PauseBuiltInBlinking` | `bool` | `true` | Pause Built-in Blinking | Alleen zichtbaar in de modus Unified Expressions. Pauzeert het ingebouwde knipperen zolang oogtracking aanstaat, zodat de blendshapes voor gesloten ogen het knipperen verzorgen. Animeerbaar. |
+| `PauseBuiltInGaze` | `bool` | `true` | Pause Built-in Eye Movement | Alleen zichtbaar in de modus Unified Expressions. Pauzeert de ingebouwde oogbeweging zolang oogtracking aanstaat, zodat de blendshapes voor de kijkrichting de ogen bewegen. Zet deze instelling uit als die blendshapes alleen de oogleden bewegen. Animeerbaar. |
+| `version` | `int` | `0` | geen | `0` staat voor het oude formaat, dat alleen `FaceBlendShapes` bevat. `1` staat voor het formaat met expressiekoppelingen. Bij een nieuwe component begint de waarde op `1`. Ondersteunt geen keyframes. |
+| `ExpressionEntries` | `List<CVRFaceTrackingExpressionEntry>` | leeg | de expressielijst | Expressies die deze component aanstuurt wanneer `version` gelijk is aan `1`. Ondersteunt geen keyframes. |
+| `FaceBlendShapes` | `string[]` | leeg | Blend Shapes (alleen oud formaat) | Naam van de blendshape per slot, met 37 slots in Legacy en 88 in Unified Expressions. Bij het formaat met expressiekoppelingen vult de CCK dit veld vanuit de koppelingen volgens de oude slotindeling, voor builds van het spel die alleen het oude formaat lezen. |
 
-Elke `CVRFaceTrackingExpressionEntry` bevat drie velden, waarvoor geen keyframes kunnen worden ingesteld.
+Elke `CVRFaceTrackingExpressionEntry` bevat drie velden, die geen van alle keyframes ondersteunen.
 
 | Naam | Type | Beschrijving |
-|------|------|--------------|
-| `expressionID` | `int` | Het ID waarmee het spel de expressie aanduidt in de lijst van de gekozen modus. |
-| `blendshapeName` | `string` | De blendshape op `FaceMesh` die de expressie aanstuurt. Laat dit veld leeg als geen blendshape nodig is. |
-| `machineName` | `string` | De lokale floatparameter die de expressie instelt in de Animator van de avatar. Laat dit veld leeg als geen parameter nodig is. |
+|------|------|-------------|
+| `expressionID` | `int` | ID van de expressie in het spel, afkomstig uit de lijst van de huidige modus. |
+| `blendshapeName` | `string` | Blendshape op `FaceMesh` die door de expressie wordt ingesteld. Laat het veld leeg als er geen is. |
+| `machineName` | `string` | Lokale floatparameter van de Animator van de avatar die door de expressie wordt ingesteld. Laat het veld leeg als er geen is. |
 
-`PauseBuiltInBlinking` en `PauseBuiltInGaze` bepalen of een component in de modus Unified Expressions die zelf de ogen aanstuurt, het ingebouwde knippergedrag en de oogbewegingen onderbreekt, zoals beschreven onder Gedrag tijdens het spelen. Vóór 2026.4.0 negeerde het spel beide velden.
+`PauseBuiltInBlinking` en `PauseBuiltInGaze` bepalen of een Unified Expressions-component die zelf de ogen aanstuurt het ingebouwde knipperen en de ingebouwde oogbeweging pauzeert, zoals beschreven onder [Ingebouwd knipperen en oogbeweging](#built-in-blinking-and-eye-movement). Vóór 2026.4.0 negeerde het spel beide velden.
 
 ### CVRFaceTrackingExpressionsMode [#cvrfacetrackingexpressionsmode]
 
 | Waarde | Beschrijving |
-|--------|--------------|
-| `Legacy` | 37 expressies in de stijl van SRanipal (`Jaw_Right`, `Mouth_Smile_Left`, `Tongue_Roll`, ...), uitsluitend voor mond en lippen. |
-| `UnifiedExpressions` | Gebruikt de namen van Unified Expressions. Het formaat met expressiekoppelingen bevat alle 144 expressies. Daarvan zijn er 26 voor ogen en wenkbrauwen (waaronder de acht `EyeLook`-richtingen en `EyeClosedRight` / `EyeClosedLeft`) en 76 voor neus, wangen, kaak, lippen, mond, tong, keel en nek. De overige 42 zijn gecombineerde expressies zoals `EyeClosed`, `BrowDown` en `MouthSmile`. In het oude formaat zijn de 88 slots verdeeld over 16 blendshapes voor ogen en wenkbrauwen (`EyeWideRight`, `BrowInnerUpLeft`, ...), gevolgd door 72 voor mond, kaak, wangen, neus en tong. |
+|----------------------|-------------|
+| `Legacy` | 37 expressies volgens SRanipal (`Jaw_Right`, `Mouth_Smile_Left`, `Tongue_Roll`, ...). Alleen mond en lippen. |
+| `UnifiedExpressions` | Namen uit Unified Expressions. Het formaat met expressiekoppelingen biedt alle 144 expressies: 26 voor ogen en wenkbrauwen (waaronder de acht richtingen van `EyeLook` en `EyeClosedRight` / `EyeClosedLeft`), 76 voor neus, wangen, kaak, lippen, mond, tong, keel en nek, en 42 samengestelde expressies zoals `EyeClosed`, `BrowDown` en `MouthSmile`. Het oude formaat telt 88 slots, met 16 vormen voor ogen en wenkbrauwen (`EyeWideRight`, `BrowInnerUpLeft`, ...) gevolgd door 72 vormen voor mond, kaak, wangen, neus en tong. |
 
 ## Oud formaat en formaat met expressiekoppelingen [#old-format-and-entries-format]
 
-Componenten die met CCK 4.0.2 of ouder zijn gebouwd, gebruiken het oude formaat met één blendshape per vast slot en zonder parameters. De Inspector toont die slots nog steeds, met een melding dat de component in deze vorm blijft werken en de knop Convert to new format. Bij de omzetting maakt de CCK van elk ingevuld slot een expressiekoppeling. Daarbij wijst de CCK dezelfde expressies aan de slots toe als het spel bij het laden van het oude formaat en zet `version` op `1`. Gebruik Undo om de oude indeling te herstellen.
+Componenten die met CCK 4.0.2 of eerder zijn gebouwd, gebruiken het oude formaat met één blendshape per vast slot en zonder parameters. De Inspector van de CCK toont deze slots nog steeds, met een melding dat de component in de huidige vorm blijft werken en een knop Convert to new format. Bij de conversie wordt elk ingevuld slot omgezet in een expressiekoppeling volgens dezelfde koppeling tussen slots en expressies die het spel gebruikt bij het laden van een component in het oude formaat. Ook wordt `version` op `1` gezet. Gebruik Undo om terug te keren naar de oude indeling.
 
-CCK 4.0.3-Preview.2-WASM gebruikt het formaat met expressiekoppelingen voor elke nieuw toegevoegde component.
+Elke component die met CCK 4.0.3-Preview.2-WASM wordt toegevoegd, begint in het formaat met expressiekoppelingen.
 
 ## Hulpmiddelen in de editor [#editor-helpers]
 
-In het formaat met expressiekoppelingen toont de Inspector alle expressies van de gekozen modus in uitklapbare groepen die hun naam ontlenen aan het eerste woord van de expressie (`Eye`, `Brow`, `Mouth`, `Tongue`, ...). Expressies met `Nasal` vallen onder `Nose`, terwijl `SoftPalateClose`, `ThroatSwallow` en beide expressies met `NeckFlex` onder `Throat & Neck` staan. De gecombineerde expressies van Unified Expressions staan onder `Blended`. Per rij toont de keuzelijst Blendshape de blendshapes op `FaceMesh`. De keuzelijst Parameter toont de lokale floatparameters (met namen die met `#` beginnen) uit de controller die in het veld `overrides` van CVR Avatar is ingesteld. De keuzelijst kleurt rood als de gekozen blendshape op de mesh ontbreekt of de gekozen parameter op de Animator geen lokale floatparameter is. Houd de aanwijzer boven de keuzelijst om te zien waarom de waarde in het spel niet werkt. Het zoekveld en de schakelaar Mapped only filteren de lijst. Bovenaan staat hoeveel expressies gekoppeld zijn.
+In het formaat met expressiekoppelingen toont de Inspector alle expressies van de gekozen modus in uitklapbare groepen, genoemd naar het eerste woord van de expressie (`Eye`, `Brow`, `Mouth`, `Tongue`, ...). `Nasal`-expressies staan onder `Nose`, `SoftPalateClose`, `ThroatSwallow` en het paar `NeckFlex` onder `Throat & Neck`, en de samengestelde Unified Expressions onder `Blended`. Elke rij heeft een keuzemenu Blendshape met de blendshapes op `FaceMesh` en een keuzemenu Parameter met de lokale floatparameters (namen die beginnen met `#`) van de controller in het veld `overrides` van de CVR Avatar. Een keuzemenu kleurt rood als de geselecteerde waarde niet werkt in het spel (een blendshape die niet op de mesh staat of een parameter die in de Animator niet lokaal is of geen float is). Bij het aanwijzen van het menu verschijnt de reden. Met een zoekveld en de schakelaar Mapped only is de lijst te filteren. De kop toont hoeveel expressies gekoppeld zijn.
 
-De knop Auto select Blendshapes koppelt elke expressie aan de blendshape met de overeenkomstige naam. Bij de vergelijking zet de CCK de namen om in kleine letters en laat `_`, spaties, `.`, `/` en `-` weg, zodat `Jaw_Open` en `jawOpen` beide overeenkomen met `JawOpen`. Een exact overeenkomende naam krijgt voorrang op een naam die alleen op de expressienaam eindigt. Zo komt ook een naam met een voorvoegsel, zoals `v2/JawOpen`, in aanmerking, terwijl `EyeWide` niet aan `EyeWideRight` wordt gekoppeld. Zou de CCK voor een bestaande koppeling een andere blendshape selecteren, dan verschijnt een dialoogvenster met de keuze om alleen ontbrekende blendshapes in te vullen of ook bestaande selecties te vervangen. Daarbij verandert geen enkele parameter. Met Clear all verdwijnen na bevestiging alle koppelingen.
+Auto select Blendshapes koppelt elke expressie aan de gelijknamige blendshape. Bij het vergelijken worden namen omgezet naar kleine letters en worden `_`, spaties, `.`, `/` en `-` verwijderd. Zo komen `Jaw_Open` en `jawOpen` overeen met `JawOpen`. Een exacte overeenkomst heeft voorrang op een blendshape waarvan alleen het einde van de naam overeenkomt met de expressie. Zo worden namen met een voorvoegsel, zoals `v2/JawOpen`, geaccepteerd terwijl `EyeWide` niet aan `EyeWideRight` wordt gekoppeld. Als een aantal al gekoppelde expressies hierdoor een andere blendshape zou krijgen, vraagt een dialoogvenster of alleen de ontbrekende koppelingen moeten worden ingevuld of dat bestaande koppelingen ook mogen worden vervangen. Parameters blijven altijd intact. Clear all verwijdert na bevestiging alle koppelingen.
 
-Bij een wijziging van Expression Mode vraagt de CCK in het formaat met expressiekoppelingen eerst om bevestiging. Daarna verwijdert de CCK alle koppelingen, omdat een expressie-ID in de andere modus naar een andere expressie verwijst. De lijst verbergt koppelingen met een ID buiten het bereik van de huidige modus. Een waarschuwing vermeldt hoeveel er zijn en biedt de knop Remove them. Het spel vervangt een te laag of te hoog ID door dat van respectievelijk de eerste of de laatste expressie in de modus.
+Bij een wijziging van Expression Mode in het formaat met expressiekoppelingen vraagt de CCK eerst om bevestiging en verwijdert vervolgens alle koppelingen, omdat een expressie-ID in de andere modus naar een andere expressie verwijst. Koppelingen met een ID buiten de lijst van de huidige modus worden niet in de lijst getoond. Een waarschuwing met een knop Remove them geeft aan hoeveel er zijn. Het spel begrenst zulke ID's tot de eerste of laatste expressie van de modus.
 
-In het oude formaat selecteert Auto select Blendshapes per slot de eerste blendshape op de mesh waarvan de naam de slotnaam bevat. Bij de vergelijking maakt de CCK geen onderscheid tussen hoofdletters en kleine letters. Als er geen overeenkomst is, vergelijkt de CCK de namen opnieuw en negeert daarbij ook underscores.
+In het oude formaat vult de knop Auto select Blendshapes elk slot met de eerste blendshape op de mesh waarvan de naam de slotnaam bevat. Bij het vergelijken speelt hoofdlettergebruik geen rol. Als er geen overeenkomst is, worden ook underscores genegeerd.
 
-De knop Open Blendshape Generator (Experimental) opent een venster met hulpmiddelen die eenvoudige blendshapes voor gezichtstracking kunnen genereren op een kopie van de mesh. Met Reset to original Mesh komt de oorspronkelijke mesh terug. In de modus Unified Expressions staat in de Inspector ook een link naar de documentatie van Unified Expressions.
+Open Blendshape Generator (Experimental) opent het venster met hulpmiddelen voor gezichtstracking, waarmee eenvoudige trackingvormen op een kopie van de mesh kunnen worden gegenereerd. Reset to original Mesh zet de oorspronkelijke mesh terug. In de modus Unified Expressions verwijst de Inspector ook naar de documentatie van Unified Expressions.
 
 ## Validatie [#validation]
 
-Tijdens de build van een avatar controleert de CCK alle componenten voor gezichtstracking. Fouten bij die controle blokkeren de build.
+Bij het bouwen van een avatar controleert de CCK alle componenten voor gezichtstracking op die avatar. Fouten breken de build af.
 
-| Probleem | Ernst |
-|----------|-------|
-| De componenten voor gezichtstracking op de avatar hebben verschillende waarden voor Expression Mode, terwijl het spel voor de hele avatar één set gegevens van gezichtstracking verstuurt. | Error |
-| Voor een component is geen Face Mesh ingesteld. | Error |
-| Een koppeling stuurt een parameter aan waarvan de naam niet met `#` begint. Omdat het spel gezichtstracking niet via de Advanced Avatar Settings synchroniseert, kan de component alleen lokale parameters aansturen. | Error |
-| De lokale parameter van een koppeling ontbreekt in de Animator van de avatar of is geen floatparameter. | Error |
-| Een component verwijst naar een blendshape die ontbreekt op de ingestelde Face Mesh. | Error |
-| Een animatieclip in de Animator van de avatar animeert een blendshape die ook aan gezichtstracking is gekoppeld. Het resultaat vermeldt de clips, en elke clip klapt uit naar de blendshapes die hij animeert. In de melding staat dat de animatie gezichtstracking overschrijft, maar in de huidige spelversie wint gezichtstracking zolang de component is ingeschakeld (zie Gedrag tijdens het spelen). | Info |
-| In de Animator van de avatar staan gesynchroniseerde parameters waarvan de naam met `v2/` begint of `/v2/` bevat. VRCFaceTracking gebruikt daardoor de oudere parametermodus voor deze avatar. De melding vermeldt de betrokken parameters. Parameters die een animatiecurve aanstuurt, tellen niet mee. | Warning |
+| Probleem | Ernstniveau |
+|---------|----------|
+| Componenten voor gezichtstracking op de avatar gebruiken verschillende instellingen voor Expression Mode. Het spel verstuurt één set gezichtsgegevens voor de hele avatar. | Error |
+| Een component heeft geen Face Mesh. | Error |
+| Een expressiekoppeling stuurt een parameter aan waarvan de naam niet begint met `#`. Gezichtstracking wordt niet via de Advanced Avatar Settings gesynchroniseerd, dus alleen lokale parameters kunnen worden aangestuurd. | Error |
+| Een expressiekoppeling stuurt een lokale parameter aan die ontbreekt in de Animator van de avatar of geen float is. | Error |
+| Een component gebruikt een blendshape die niet op zijn Face Mesh staat. | Error |
+| Een blendshape voor gezichtstracking wordt ook door een clip in de Animator van de avatar geanimeerd. Het resultaat toont een lijst van clips, waarbij elke clip kan worden uitgeklapt om de geanimeerde blendshapes te tonen. Volgens de melding overschrijft de animatie de gezichtstracking, maar in de huidige build van het spel heeft gezichtstracking voorrang zolang de component ingeschakeld is (zie [Gedrag tijdens het spelen](#runtime-behaviour)). | Info |
+| De Animator van de avatar bevat gesynchroniseerde parameters die beginnen met `v2/` (of `/v2/` bevatten). VRCFaceTracking gebruikt daardoor de oudere parametermodus voor deze avatar. Parameters die door een animatiecurve worden aangestuurd tellen niet mee. Het resultaat toont de betreffende parameters. | Warning |
 
 ## Gedrag tijdens het spelen [#runtime-behaviour]
 
-De huidige spelbuild leest `version` en `ExpressionEntries`. Laadt het spel een component in het oude formaat (`version` 0), dan zet `Awake` de inhoud van `FaceBlendShapes` eenmalig om in expressiekoppelingen. De slotnummers van Legacy en Unified Expressions worden daarbij vertaald naar de expressie-ID's van het spel. Componenten die al het formaat met expressiekoppelingen gebruiken, verwerkt het spel direct.
+De huidige build van het spel gebruikt `version` en `ExpressionEntries`. Bij het laden van een component in het oude formaat (`version` 0) zet het spel de slots eenmalig om in expressiekoppelingen volgens dezelfde indeling als de knop Convert to new format van de CCK. Een component die al in het formaat met expressiekoppelingen is gebouwd, wordt rechtstreeks gebruikt.
 
-Bij `Start` verwijdert het spel lege koppelingen en verwerkt het alleen de eerste 37 koppelingen in Legacy of de eerste 144 in Unified Expressions. Voor elke koppeling begrenst het spel het `expressionID` tot het geldige bereik en zoekt het op `FaceMesh` de index van de blendshape op. Koppelingen waarvan de blendshape niet wordt gevonden of die geen blendshapenaam hebben, sturen nog steeds hun parameter aan. Dat geldt ook voor alle koppelingen als `FaceMesh` geen mesh heeft. Een component zonder `FaceMesh` werkt anders: `Start` stopt voordat het iets instelt. Er komt dan geen foutmelding, maar de component stuurt noch blendshapes noch parameters aan.
+Bij het starten van de component verwijdert het spel lege koppelingen en koppelingen buiten de 37 Legacy-expressies of 144 Unified Expressions, begrenst het elke `expressionID` tot dat bereik en zoekt het elke blendshape op `FaceMesh` op. Als een blendshape niet wordt gevonden of de naam ontbreekt, stuurt de koppeling nog steeds de parameter aan. Dat geldt voor alle koppelingen als aan `FaceMesh` geen mesh is toegewezen. Ontbreekt `FaceMesh` volledig, dan geeft de component geen foutmelding maar stuurt die geen blendshapes of parameters aan.
 
-Voor de lokale speler werkt het spel mondexpressies in beide modi bij en oogexpressies alleen in de modus Unified Expressions. Het gewicht van een blendshape is het gemeten gewicht vermenigvuldigd met `BlendShapeStrength`. Bij de standaardfactor van 100 krijgt de blendshape dus de waarde 100 als het gemeten gewicht 1 is. Het spel past de waarden van andere spelers op dezelfde manier toe nadat die via het netwerk zijn binnengekomen.
+Voor de lokale avatar worden mondexpressies in beide modi bijgewerkt en oogexpressies alleen in de modus Unified Expressions. Een blendshape krijgt het getrackte gewicht vermenigvuldigd met `BlendShapeStrength`, zodat bij de standaardsterkte van 100 een gewicht van 1 de blendshape op 100 zet. Andere spelers zien de expressies via het netwerk, doordat hun kopie van de avatar de ontvangen waarden op dezelfde manier toepast.
 
-Het spel past gezichtstracking één keer per bildruta toe, nadat de animators van andere spelers en de animator en het skelet van jezelf zijn bijgewerkt. Een ingeschakelde component schrijft in elke bildruta de blendshapes die hij koppelt. Zonder trackingdata is de waarde `0`, en als `UseFacialTracking` uit staat, worden de blendshapes op `0` gezet. Daardoor heeft een animatieclip die een van die blendshapes aanstuurt geen zichtbaar effect zolang de component is ingeschakeld. Om een blendshape weer aan een animatie over te laten, schakel je de component uit, bijvoorbeeld vanuit dezelfde animatie. Alleen `UseFacialTracking` uitzetten is niet genoeg. Vóór build 27541677 (2026-12-20) liep gezichtstracking vóór de animators, zodat geanimeerde blendshapes er voorrang op kregen.
+Elk frame wordt gezichtstracking toegepast nadat de Animators van de avatars zijn uitgevoerd. Een ingeschakelde component schrijft elk frame naar de gekoppelde blendshapes, met `0` als er geen trackinggegevens beschikbaar zijn of als `UseFacialTracking` uitstaat. Een animatieclip die een van die blendshapes animeert heeft dus geen zichtbaar effect zolang de component ingeschakeld is. Schakel de component uit (bijvoorbeeld vanuit dezelfde animatie) om een blendshape weer met een animatie aan te sturen. Alleen `UseFacialTracking` uitzetten is niet voldoende. Vóór build 27541677 (2026-12-20) werd gezichtstracking vóór de Animators toegepast, waardoor geanimeerde blendshapes voorrang hadden.
 
-Een actieve component in de modus Unified Expressions waarvan de koppelingen een expressie voor gesloten ogen (`EyeClosedRight`, `EyeClosedLeft` of de gecombineerde expressie `EyeClosed`) of voor de kijkrichting (een van de acht `EyeLook`-richtingen) koppelen aan een blendshape op `FaceMesh` of aan een geldige parameter, onderbreekt het ingebouwde knippergedrag of de ingebouwde oogbewegingen zolang gegevens van oogtracking die avatar aansturen, lokaal en op kopieën bij andere spelers. Zet `PauseBuiltInBlinking` of `PauseBuiltInGaze` op `false` om het overeenkomstige ingebouwde gedrag te behouden. De 88 slots uit het oude formaat leveren bij omzetting geen expressie-ID's uit deze twee groepen op. De onderbreking geldt dus niet voor een component in het oude formaat, wel voor een component in het formaat met expressiekoppelingen die een van deze expressies koppelt.
+### Ingebouwd knipperen en oogbeweging [#built-in-blinking-and-eye-movement]
 
-De component vraagt zelf om de onderbreking in elk frame waarin oogtracking wordt toegepast. Lokaal gebeurt dat wanneer de component de ogen bijwerkt met beschikbare gegevens van oogtracking. Bij kopieën op andere clients gebeurt het zolang het laatst ontvangen bewegingspakket van de speler aangeeft dat er gegevens van gezichtstracking beschikbaar zijn. De oogcontroller wist het verzoek na elke eigen update, waardoor de onderbreking eindigt in het eerste frame waarin geen enkele component erom vraagt. Dat gebeurt bijvoorbeeld als de component of gezichtstracking wordt uitgeschakeld, de lokale gegevens van oogtracking wegvallen of de pakketten van een andere speler melden dat er geen gegevens van gezichtstracking beschikbaar zijn. Een kopie op een andere client houdt de laatst gemelde toestand aan totdat een nieuw pakket binnenkomt.
+Een actieve Unified Expressions-component die een expressie voor gesloten ogen (`EyeClosedRight`, `EyeClosedLeft` of de samengestelde `EyeClosed`) of een expressie voor kijkrichting (de acht richtingen van `EyeLook`) aan een blendshape op `FaceMesh` of een geldige parameter koppelt, pauzeert het ingebouwde knipperen respectievelijk de ingebouwde oogbeweging zolang de avatar oogtrackinggegevens ontvangt. Dat geldt zowel op de lokale client als op de kopieën bij andere spelers. Zet `PauseBuiltInBlinking` of `PauseBuiltInGaze` op `false` om het ingebouwde gedrag te behouden. De expressie-ID's die uit de 88 slots van het oude formaat voortkomen, behoren niet tot een van beide groepen. Een component in het oude formaat pauzeert dit gedrag dus nooit, terwijl een component in het formaat met expressiekoppelingen die een van deze expressies koppelt dat wel doet.
 
-Of gezichtstrackingdata überhaupt wordt verstuurd, wordt bepaald door alle actieve componenten voor gezichtstracking op de avatar samen, en daarbij tellen zowel ogen- als mondupdates mee. Op een avatar die beide modi combineert, waarbij de eerste component Legacy is, kunnen oogupdates van een latere component in de modus Unified Expressions dus ook het versturen aanzetten. De eerste component bepaalt nog steeds of de Legacy- of de Unified Expressions-gegevensset wordt verstuurd.
+De pauze duurt alleen zolang de component daadwerkelijk ooggegevens aanlevert. De pauze eindigt in het volgende frame nadat de component is uitgeschakeld, gezichtstracking is uitgezet of de ooggegevens wegvallen. Op het scherm van andere spelers hangt dit af van de gezichtstrackingstatus in de ontvangen bewegingsupdates, waardoor een kopie bij een andere speler de laatst gemelde toestand behoudt tot de volgende update binnenkomt.
 
-Verwijst een koppeling naar een bestaande, niet-gesynchroniseerde Animator-parameter van de avatar, dan schrijft het spel daar het gemeten gewicht naartoe, vermenigvuldigd met `BlendShapeStrength` en `0.01`. Bij de standaardfactor krijgt de parameter het gemeten gewicht zelf (0 tot 1). Een hogere factor schaalt de waarde in dezelfde verhouding als bij de blendshape, waardoor de parameter boven 1 kan uitkomen. Zodra de component of `UseFacialTracking` wordt uitgeschakeld, zet het spel de gekoppelde blendshapes en parameters terug op `0`.
+### Verzending en parameters [#sending-and-parameters]
 
-De [VIVE Eye and Facial Tracking SDK](https://developer.vive.com/resources/vive-sense/sdk/vive-eye-and-facial-tracking-sdk/) en de naslagdocumentatie van Unified Expressions beschrijven wat de afzonderlijke blendshapes voorstellen.
+Gebruik voor elke component voor gezichtstracking op een avatar dezelfde Expression Mode. Het spel verstuurt één set gezichtsgegevens voor de hele avatar, waarbij de modus van de eerste component bepaalt welke set wordt gebruikt. De buildcontroles van de CCK melden verschillende modi als fout.
+
+Als een expressiekoppeling een bestaande, niet-gesynchroniseerde Animator-parameter van de avatar bevat, schrijft het spel naar die parameter ook het getrackte gewicht vermenigvuldigd met `BlendShapeStrength` en `0.01`. Bij de standaardsterkte krijgt de parameter het getrackte gewicht zelf (0 tot 1). Bij een hogere sterkte neemt de waarde in dezelfde verhouding als die van de blendshape toe tot boven 1. Bij het uitschakelen van de component of het uitzetten van `UseFacialTracking` worden de gekoppelde vormen en parameters teruggezet op `0`.
+
+Draag voor een test de avatar met een actieve gezichtstracker (of OSC-gezichtstracking, zie [Gezichtstracking via OSC](/avatars/osc-face-tracking/)), kijk in een spiegel en vraag een andere speler te bevestigen dat de expressies ook daar zichtbaar zijn.
+
+Zie de [VIVE Eye and Facial Tracking SDK](https://developer.vive.com/resources/vive-sense/sdk/vive-eye-and-facial-tracking-sdk/) en de naslagdocumentatie van Unified Expressions voor de betekenis van de afzonderlijke vormen.
 
 ## Verwante onderwerpen [#related]
 
 Zie ook [CVR Avatar](cvr-avatar), [CVR Parameter Stream](cvr-parameter-stream) en [Gezichtstracking via OSC](/avatars/osc-face-tracking/).
-
-## Bron [#source]
-
-De klassen `ABI.CCK.Components.CVRFaceTracking` en `ABI.CCK.Components.CVRFaceTrackingExpressions` staan in `Assembly-CSharp.dll`. De Inspector-implementatie `ABI.CCK.Components.CCK_CVRFaceTrackingEditor` en de validatiestap `CVR.CCKEditor.Validations.Steps.FaceTrackingStep` staan in `Assembly-CSharp-Editor.dll`.

@@ -1,44 +1,42 @@
 ---
 title: "CVR Audio Material Parser"
-description: "Audio Source のスペクトルや出力波形をシェーダーに渡し、音に合わせてワールドの見た目を変えられます。"
+description: "AudioSource のスペクトルや出力データをシェーダーのパラメーターにコピーし、ワールドの視覚表現を音声に反応させます。"
 source: "ABI.CCK.Components.CVRAudioMaterialParser (Assembly-CSharp.dll)"
-sourceHash: "4ac45ad5f268"
+sourceHash: "a93284959650"
 ---
 
-音楽や動画プレイヤーの音に合わせてワールドの見た目を変えるときに、CVR Audio Material Parser を使います。Audio Source の出力波形またはスペクトルのサンプルを毎フレーム、マテリアルの浮動小数点配列にコピーし、音量、距離、ピッチ、Doppler Level、Spatial Blend も、それぞれ単一の浮動小数点値として渡します。
+音楽や動画プレイヤーの音声に反応する視覚表現をワールドで作るときに、Audio Material Parser を使います。毎フレーム AudioSource の出力サンプルまたはスペクトルサンプルをマテリアルの浮動小数点数の配列にコピーし、音量、距離、ピッチ、ドップラーレベル、空間ブレンドもそれぞれ単一の浮動小数点値として渡します。
 
 <Badge text="許可対象：ワールド" variant="success" />
 
-## フィールド [#fields]
+## フィールド
 
 | 名前 | 型 | 既定値 | 説明 |
 |------|------|---------|-------------|
-| `useSeparateAudioSources` | `bool` | `false` | オフの場合は `sourceAudio` の両チャンネルを読み取ります。オンの場合は `sourceAudioL` と `sourceAudioR` のチャンネル 0 をそれぞれ読み取ります。 |
-| `sourceAudio` | `AudioSource` | | `useSeparateAudioSources` がオフの場合に使う AudioSource です。 |
-| `sourceAudioL` / `sourceAudioR` | `AudioSource` | | `useSeparateAudioSources` がオンの場合に左右それぞれで使う AudioSource です。 |
-| `audioDataType` | `AudioDataType` | `OutputData` | `OutputData`（0）は `GetOutputData` を使います。`SpectrumData`（1）は矩形窓を指定して `GetSpectrumData` を呼び出します。 |
-| `processingMaterial` | `Material` | | 値の書き込み先となるマテリアルです。 |
-| `fragmentSize` | `int` | `1024` | シェーダーに渡す各浮動小数点配列の長さです。 |
-| `fragmentParameterNameL1`..`L4` | `string` | `_leftSamples1`..`4` | 左チャンネルの配列名です。 |
-| `fragmentParameterNameR1`..`R4` | `string` | `_rightSamples1`..`4` | 右チャンネルの配列名です。 |
-| `volumeParameterName` | `string` | `_volume` | AudioSource の音量です。 |
-| `distanceParameterName` | `string` | `_distance` | ローカルプレイヤーの回転の支点から AudioSource までの距離です。 |
-| `pitchParameterName` | `string` | `_pitch` | AudioSource のピッチです。 |
-| `dopplerParameterName` | `string` | `_doppler` | AudioSource の Doppler Level です。 |
-| `spatialParameterName` | `string` | `_spatial` | AudioSource の Spatial Blend です。 |
+| `useSeparateAudioSources` | `bool` | `false` | 無効の場合は `sourceAudio` の両チャンネルを読み取ります。有効の場合は `sourceAudioL` と `sourceAudioR` のチャンネル 0 をそれぞれ読み取ります。 |
+| `sourceAudio` | `AudioSource` | | `useSeparateAudioSources` が無効のときに使う AudioSource。 |
+| `sourceAudioL` / `sourceAudioR` | `AudioSource` | | `useSeparateAudioSources` が有効のときに使う左右の AudioSource。 |
+| `audioDataType` | `AudioDataType` | `OutputData` | `OutputData`（0）は `GetOutputData` を使います。`SpectrumData`（1）はFFT の矩形窓で `GetSpectrumData` を使います。 |
+| `processingMaterial` | `Material` | | 値を受け取るマテリアル。 |
+| `fragmentSize` | `int` | `1024` | シェーダーに渡す各浮動小数点数の配列の長さ。 |
+| `fragmentParameterNameL1`..`L4` | `string` | `_leftSamples1`..`4` | 左チャンネルの配列名。 |
+| `fragmentParameterNameR1`..`R4` | `string` | `_rightSamples1`..`4` | 右チャンネルの配列名。 |
+| `volumeParameterName` | `string` | `_volume` | AudioSource の音量。 |
+| `distanceParameterName` | `string` | `_distance` | ローカルプレイヤーから AudioSource までの距離。 |
+| `pitchParameterName` | `string` | `_pitch` | AudioSource のピッチ。 |
+| `dopplerParameterName` | `string` | `_doppler` | AudioSource のドップラーレベル。 |
+| `spatialParameterName` | `string` | `_spatial` | AudioSource の空間ブレンド。 |
 
-左チャンネルのパラメーター名は、CCK の既定値では左を表す部分が小文字で始まります（`_leftSamples1`）。ゲーム側のクラスでは `_LeftSamples1` が既定値ですが、読み込み時に使うのは CCK がシリアライズした値です。名前が空欄のパラメーターには値を書き込みません。
+既定の名前は小文字で始まります（`_leftSamples1`、`_rightSamples1`）。名前を空欄にしたパラメーターはスキップされます。
 
-## 動作 [#behaviour]
+## 動作
 
-ゲームは毎フレーム、左右の各チャンネルから 4096 個の値を取得し、先頭から `fragmentSize` 個ずつ、4 つの浮動小数点配列（`L1`..`L4`、`R1`..`R4`）に分けます。したがって、`fragmentSize * 4` が 4096 以下になるように設定します。既定値の `1024` では、バッファー全体を使います。
+ゲームは毎フレーム各チャンネルから 4096 個の値をサンプリングし、連続する `fragmentSize` 個の浮動小数点値からなる 4 つの配列（`L1`..`L4`、`R1`..`R4`）に分けます。`fragmentSize` は `1024` 以下に設定します。それより大きくすると、コピーが 4096 個のサンプルの範囲を超え、毎フレーム例外がログに記録されます。後続の配列にはデータが入らず、右チャンネル全体も更新されません（4096 を超えるとどの配列にも入りません）。値を小さくした場合は、各チャンネルの先頭から `fragmentSize * 4` 個のサンプルだけが使われます。
 
-左右に別々の Audio Source を割り当てた場合、配列以外のパラメーターには両方の値の平均を使い、距離は 2 つの Audio Source の中点までを測ります。必要な Audio Source が 1 つでも未設定なら、どの値も更新されません。
+左右に別々の AudioSource を使う場合、単一の値を持つパラメーターには両者の平均値が入り、距離は 2 つの AudioSource の中間点を基準に測ります。必要な AudioSource が未設定の間は何も更新されません。
 
-## 関連ページ [#related]
+シェーダーでは、各配列を指定した長さの uniform として宣言します。既定の長さであれば、例えば `float _leftSamples1[1024];` とします。各プレイヤーのクライアントは、ローカルで再生する音声からそれぞれ値を計算します。
 
-関連するコンポーネントとして、[CVR Audio Driver](cvr-audio-driver)、[CVR Material Driver](cvr-material-driver)、[CVR Video Player](cvr-video-player) も参照できます。
+## 関連ページ
 
-## 実装の参照先 [#source]
-
-実装は `Assembly-CSharp.dll` の `ABI.CCK.Components.CVRAudioMaterialParser` にあります。
+[CVR Audio Driver](cvr-audio-driver)、[CVR Material Driver](cvr-material-driver)、[CVR Video Player](cvr-video-player) を参照してください。

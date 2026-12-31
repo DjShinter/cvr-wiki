@@ -1,20 +1,16 @@
 ---
 title: WASM 스크립트 작성
-description: "CVR WASM 스크립트를 처음부터 작성하는 과정입니다. C# 파일을 만들어 WasmBehaviour를 상속하고, 이벤트를 연결한 뒤 스크립트를 프로젝트 디스크립터에 등록합니다."
+description: ChilloutVR WASM 스크립트 작성법과 클래스 규칙, 스크립트 간 검색 및 호출, 런타임의 스크립트 추가, 전처리기 기호, 사용할 수 없는 C# 및 Unity 기능을 설명합니다.
 tags: [wasm, authoring]
 source: "WasmScripting.WasmBehaviour (Assembly-CSharp.dll)"
-sourceHash: "8276eecc362d"
+sourceHash: "1f767d644438"
 ---
 
-WASM 스크립트는 `WasmBehaviour`를 상속하는 C# 클래스입니다. CCK Wasm 패키지가 설치된 Unity 프로젝트에서 `Assets > Create > CVR Wasm Behavior (C#)`를 선택해 스크립트를 만들고 아바타, 프롭 또는 월드의 콘텐츠 루트에 `CCKWasmProjectDescriptor`를 추가합니다. 그런 다음 자식 게임 오브젝트 중 하나에 스크립트를 컴포넌트로 추가하거나 디스크립터의 `includedScripts` 목록에 등록합니다. 메서드 이름을 `UnityEvents` 또는 `GameEvents` 열거형의 값과 같게 지정하면 런타임이 해당 메서드를 찾아 자동으로 호출합니다.
+WASM 스크립트는 `WasmBehaviour`를 상속하는 C# 클래스로, 월드, 프롭 또는 아바타 내부의 오브젝트에 컴포넌트로 추가합니다. Unity의 `MonoBehaviour`와 비슷하게 작성하지만 샌드박스에서 실행되는 모듈로 컴파일되므로 몇 가지 규칙을 따라야 합니다. 이 규칙과 여러 스크립트를 함께 사용하는 방법을 설명합니다.
 
-## 사전 준비 [#prerequisites]
+## 비헤이비어 생성
 
-CVR CCK와 호환되는 Unity 버전에서 프로젝트에 `CVR.CCK.Wasm` 패키지를 임포트합니다. 첫 빌드에서는 파이프라인이 .NET 10 프리뷰 SDK, WASI SDK 25, CCK WASM 모듈 0.0.86을 로컬 애플리케이션 데이터 폴더(Windows에서는 `%LOCALAPPDATA%`) 아래의 `ChilloutVR/CVRBuildTools/`에 다운로드하므로 인터넷에 연결해야 합니다.
-
-## 비헤이비어 생성 [#create-a-behaviour]
-
-Unity에서 Assets > Create > CVR Wasm Behavior (C#)를 선택하면 다음 템플릿으로 C# 파일이 생성됩니다.
+Project 창에서 Create > CVR Wasm Behavior (C#)를 선택합니다. Unity는 다음 템플릿으로 `NewWasmBehavior.cs`를 생성하며, 클래스 이름은 파일 이름과 같습니다.
 
 ```csharp
 using UnityEngine;
@@ -22,135 +18,184 @@ using WasmScripting;
 
 public partial class NewWasmBehavior : WasmBehaviour
 {
-    void Start()  { }
-    void Update() { }
+    // Start is called before the first frame update
+    void Start()
+    {
+        
+    }
+
+    // Update is called once per frame
+    void Update()
+    {
+        
+    }
 }
 ```
 
-스크립트 클래스는 `WasmBehaviour`를 직접 상속하거나 중간 클래스를 거쳐 상속해야 합니다. 게임 오브젝트에 인스턴스를 추가할 클래스는 구체 클래스여야 합니다. `WasmBuildProcessor`가 디스크립터 목록에서 추상 타입을 건너뛰기 때문입니다.
+콘텐츠 내부의 오브젝트에 스크립트를 컴포넌트로 추가하고 빌드합니다. CCK가 비활성 오브젝트에 있는 스크립트까지 모두 자동으로 찾으므로 별도의 설정은 필요하지 않습니다. CCK Wasm Project Descriptor는 빌드 설정만 담는 선택 사항입니다([빌드](build-pipeline.md#project-descriptor) 참조).
 
-`partial` 키워드는 그대로 둡니다. 빌드 파이프라인이 직렬화기에 연결하는 코드를 클래스의 나머지 부분으로 생성하므로 `WasmBehaviour`를 상속한 클래스와 `[WasmSerialized]`를 붙인 커스텀 클래스는 모두 부분 클래스로 선언해야 합니다. `WasmBehaviour`를 상속한 클래스에서 `partial`을 빼도 컴파일은 성공하지만 직렬화는 제대로 되지 않아 누락을 알아차리기 어렵습니다.
+## 스크립트 클래스 규칙
 
-파일 범위 네임스페이스를 써도 되고, 파일마다 최상위 타입을 하나씩 선언해도 됩니다. CCK 파이프라인은 수집한 경로에 있는 파일만 컴파일하며 Unity `asmdef`가 묶는 파일 전체를 컴파일하지는 않습니다.
+| 규칙 | 지키지 않으면 발생하는 문제 |
+| --- | --- |
+| `WasmBehaviour`를 직접 상속하거나 직접 작성한 기본 클래스를 통해 상속합니다. | `MonoBehaviour`를 상속한 클래스는 모듈로 컴파일할 때 `CS7036` 오류가 발생하며 게임에서 실행되지 않습니다. |
+| 클래스를 `partial`로 선언합니다. | 빌드 과정에서 클래스의 나머지 부분을 추가할 때 `CS0260` 오류가 발생합니다. |
+| 매개변수가 없는 공개 생성자를 두거나 생성자를 생략합니다. | 매개변수가 있는 생성자는 자동 생성된 파일에서 `CS7036` 오류를 일으키며, 매개변수가 없는 `private` 또는 `protected` 생성자는 `WASM0001` 오류를 일으킵니다. 초기화는 `Awake` 또는 `Start`에서 합니다. |
+| 파일 하나에 파일 이름과 같은 이름의 스크립트 클래스 하나를 작성합니다. | Unity는 컴포넌트의 클래스 이름과 파일 이름이 일치해야 합니다. 빌드 시 클래스 이름을 기준으로 번호를 매기므로 파일에 스크립트 클래스가 더 있으면 게임에서 잘못된 스크립트를 생성할 수도 있습니다. |
+| 네임스페이스가 달라도 각 스크립트 클래스의 이름을 고유하게 지정합니다. | 빌드 시 이름만으로 클래스를 구별하므로 네임스페이스가 달라도 이름이 같으면 빌드에 실패합니다. 생성할 파일의 이름이 고유해야 한다는 `CS8785` 경고에 이어 `error CS0103: The name 'WasmInitializationHelper' does not exist in the current context` 오류가 발생합니다. |
+| 공유 기본 클래스의 이벤트 메서드는 `protected`로 선언합니다. | 기본 클래스의 `private` 이벤트 메서드는 빌드 시 `CS0122` 오류를 일으킵니다. |
+| 공개 필드를 `readonly`로 선언하지 않습니다. | 빌드 시 `CS0192` 오류가 발생합니다([직렬화](serialization.md#which-fields-are-included) 참조). |
 
-## 이벤트 연결 [#hook-events]
+오브젝트에 추가하는 클래스가 추상 클래스가 아니라면 추상 기본 클래스를 사용해도 됩니다. 파일 범위 네임스페이스도 사용할 수 있습니다.
 
-빌드 프로세서는 메서드 이름을 기준으로 이벤트를 찾아 연결합니다. public 또는 private으로 선언한 메서드의 이름을 두 열거형 중 하나에 정의된 값과 같게 지정하면 해당 이벤트가 발생할 때 메서드가 자동으로 호출됩니다.
+## 스크립트 간 연동
 
-### 주요 Unity 이벤트 [#unity-events-subset]
+한 콘텐츠의 모든 스크립트는 같은 모듈에서 실행되므로 Unity 스크립트와 같은 방식으로 연동할 수 있습니다. 다른 스크립트의 타입으로 선언한 필드는 Inspector에 표시되며, 게임에서는 해당 스크립트 오브젝트를 참조합니다. `GetComponent<T>()`, `GetComponentInChildren<T>()`, `GetComponentInParent<T>()`와 여러 컴포넌트를 반환하는 각 메서드로 같은 콘텐츠의 스크립트를 클래스별로 찾을 수 있습니다. 콘텐츠 안의 모든 스크립트가 `static` 필드를 공유합니다. 다른 스크립트의 메서드를 호출하는 데는 일반 C# 호출 외에 추가 비용이 들지 않습니다.
 
-다음은 자주 쓰는 Unity 이벤트이며, 전체 목록은 [이벤트](./events.md)에 나와 있습니다.
-
-```csharp
-void Awake()            { }
-void Start()            { }
-void Update()           { }
-void LateUpdate()       { }
-void FixedUpdate()      { }
-void OnEnable()         { }
-void OnDisable()        { }
-void OnDestroy()        { }
-void OnTriggerEnter(Collider other) { }
-void OnCollisionEnter(Collision hit) { }
-```
-
-### 게임 이벤트 [#game-events]
+다음 두 스크립트는 월드와 프롭에서 동작합니다.
 
 ```csharp
-void OnPlayerJoined(Player p) { }
-void OnPlayerLeft(Player p)   { }
-void OnPropSpawned(Prop p)    { }
-void OnInstanceOwnerChange(Player newOwner) { }
-void OnWorldPermissionsChanged() { }
-```
-
-`OnInstanceOwnerChange`는 인스턴스 소유자가 바뀔 때만 발생하고 현재 게임 빌드의 `Networking.GetInstanceOwner()`는 실제 플레이어를 반환하지 않으므로, 두 API 중 어느 쪽으로도 스크립트에서 현재 소유자를 확인할 수 없습니다. 공유 상태를 처리할 권한을 한 플레이어에게 주려면 [네트워킹](networking.md#authority-patterns)에서 설명하는, 네트워크 ID가 가장 낮은 플레이어를 선택하는 방식을 사용합니다.
-
-### 지원되지 않는 Unity 이벤트 [#disallowed-unity-events]
-
-`WasmBehaviour`는 `OnServerInitialized`, `OnConnectedToServer`, `OnGUI`, `OnApplicationQuit`, `OnApplicationFocus(bool)`, `OnApplicationPause(bool)`를 스텁으로 처리하므로 스크립트에서 같은 이름의 메서드를 정의해도 실행되지 않습니다. 스텁은 `WasmScripting.WasmBehaviour`의 `#if !CVR_SCRIPTING_ENVIRONMENT` 블록에 있습니다.
-
-## 상태 직렬화 [#serialize-state]
-
-public 필드는 기본적으로 직렬화되며, `WasmScripting`의 특성을 붙이면 필드마다 직렬화 여부를 지정할 수 있습니다.
-
-```csharp
+using UnityEngine;
 using WasmScripting;
 
-public partial class Score : WasmBehaviour
+public partial class Scoreboard : WasmBehaviour
 {
-    public int points;                 // serialized
+    public int score;
 
-    [NonWasmSerialized]
-    public float uiJiggleTimer;        // NOT serialized (transient UI state)
-
-    [WasmSerialized]
-    private int hiddenCombo;           // private, BUT serialized
-
-    [WasmSerialized]
-    private CustomBag savedBag;        // custom class must also carry [WasmSerialized]
+    public void AddPoints(int points)
+    {
+        score += points;
+        Debug.Log("[Scoreboard] score is now " + score);
+    }
 }
 ```
 
-C# 기본 타입(`int`, `bool`, `string`, `float` 등), `UnityEngine.Object` 참조, 배열, `IList<T>`, `IDictionary<K,V>`는 별도 특성 없이도 직렬화됩니다(소스 `WasmScripting.allow`). 전체 규칙은 [직렬화](serialization.md)에 나와 있습니다.
+```csharp
+using UnityEngine;
+using WasmScripting;
 
-## 콘텐츠 루트 연결 [#attach-to-a-content-root]
+public partial class Target : WasmBehaviour
+{
+    public Scoreboard scoreboard;   // drag the object with the Scoreboard here
+    public int points = 10;
 
-아바타, 프롭, 월드의 루트 게임 오브젝트에는 `CCKWasmProjectDescriptor`가 필요합니다. Inspector에서 `Add Component > ChilloutVR Editor > CCK Wasm Project Descriptor`를 선택해 추가합니다. `WasmScripting.CCKWasmProjectDescriptor`의 필드는 다음과 같습니다.
+    void Start()
+    {
+        if (scoreboard == null)
+            scoreboard = GetComponentInParent<Scoreboard>();
+    }
 
-| 필드 | 용도 |
+    [ExternallyVisible]
+    public void Hit()
+    {
+        if (scoreboard != null)
+            scoreboard.AddPoints(points);
+    }
+}
+```
+
+`[ExternallyVisible]`을 지정하면 UI 버튼이나 CVR Interactable에서 `Hit`를 호출할 수 있습니다([Unity 이벤트에서 스크립트 호출](unity-events-rewiring.md) 참조). 다른 콘텐츠의 스크립트에는 접근할 수 없습니다. 예를 들어 프롭에서 월드 스크립트를 찾거나 호출할 수 없습니다. 다른 클라이언트에 있는 같은 콘텐츠의 복사본에 데이터를 전달하려면 [네트워킹](networking.md)으로 메시지를 보냅니다.
+
+## 런타임의 스크립트 추가
+
+직접 작성한 스크립트 클래스를 `AddComponent<T>()`로 추가하는 코드는 컴파일되며 에디터의 CCK 테스트 모드에서도 동작하지만, 현재 게임 빌드에서는 월드와 프롭 스크립트에서 예외가 발생합니다. Unity에서 오브젝트에 스크립트를 미리 추가하고 컴포넌트의 체크박스를 해제한 뒤, 코드로 필드 값을 설정하고 `enabled = true`로 활성화합니다. 이때 `OnEnable`이 실행되고 `Start`는 다음 `Update` 전에 실행됩니다. 다음 두 스크립트는 월드와 프롭에서 동작합니다.
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SpinnerSwitch : WasmBehaviour
+{
+    public Spinner spinner;   // a Spinner in this prop or world, unticked in the inspector
+
+    [ExternallyVisible]
+    public void StartSpinning()
+    {
+        if (spinner == null) return;
+
+        spinner.degreesPerSecond = 180f;
+        spinner.enabled = true;   // OnEnable runs now, Start before its next Update
+    }
+}
+```
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class Spinner : WasmBehaviour
+{
+    public float degreesPerSecond = 45f;
+
+    void Update()
+    {
+        transform.Rotate(0f, degreesPerSecond * Time.deltaTime, 0f);
+    }
+}
+```
+
+`Light`와 같은 Unity 컴포넌트는 월드에서만 추가할 수 있습니다([월드 스크립트에서만 호출할 수 있는 기능](architecture.md#what-only-world-scripts-can-call) 참조). 현재 게임 빌드에서는 아바타 스크립트로 어떤 컴포넌트도 추가할 수 없습니다.
+
+## 전처리기 기호
+
+빌드할 때 콘텐츠 유형에 해당하는 기호를 하나만 정의하므로 해당 유형에서 사용하지 않는 코드를 제외할 수 있습니다.
+
+| 기호 | 정의되는 빌드 |
 | --- | --- |
-| `enableDebugging` | `Debug` 구성으로 빌드하면 빌드가 느려지는 대신 디버그 심볼이 포함됩니다. Play Mode에서도 이 설정이 자동으로 전환됩니다. |
-| `enableReflection` | 생성하는 csproj에서 `<IlcDisableReflection>true</IlcDisableReflection>` 설정을 빼면 런타임에 리플렉션을 사용할 수 있는 대신 `.wasm` 파일이 훨씬 커집니다. |
-| `includedScripts[]` | 콘텐츠 계층에 해당 스크립트를 사용하는 컴포넌트가 없어도 모듈에 포함할 C# 스크립트 목록입니다. 각 항목은 `isActive`와 `MonoScript` 참조로 구성됩니다. |
-| `projectDefines[]` | 사용자 지정 전처리기 기호 목록입니다(`isActive`와 `define`). 기호 이름은 유효한 식별자가 되도록 자동으로 정리됩니다. |
-| `externalProjectPath` | 별도로 작성한 `.csproj`의 경로입니다. 경로를 지정하면 파이프라인이 csproj 생성을 건너뛰고 해당 프로젝트에 `dotnet publish`를 직접 실행해 결과물을 모듈로 포함합니다. |
+| `CVR_SCRIPTING_CONTEXT_WORLD` | 월드 |
+| `CVR_SCRIPTING_CONTEXT_PROP` | 프롭 |
+| `CVR_SCRIPTING_CONTEXT_AVATAR` | 아바타 |
+| `CVR_SCRIPTING_ENVIRONMENT` | 모든 WASM 빌드. Unity 자체 컴파일에서는 정의되지 않습니다. |
 
-빌드 프로세서는 콘텐츠 루트의 계층 구조를 탐색하므로, 일반적으로 루트 아래의 게임 오브젝트에 `WasmBehaviour`를 상속한 스크립트를 컴포넌트로 추가하면 빌드에 포함됩니다. 유틸리티 타입이나 컴포넌트로 추가하지 않고 동적으로 호출하는 콜백을 포함할 때는 해당 `MonoScript`를 `includedScripts`에 등록합니다.
+월드 전용 호출은 `#if CVR_SCRIPTING_CONTEXT_WORLD` 안에 작성합니다. 프롭이나 아바타 빌드에서도 컴파일되지만 아무 동작도 하지 않기 때문입니다. 에디터용 보조 코드나 모듈에 없는 특성 등 Unity에서만 컴파일할 코드에는 `#if !CVR_SCRIPTING_ENVIRONMENT`을 사용합니다. 사용자 정의 기호는 프로젝트 디스크립터의 Project Defines에서 추가합니다.
 
-## 컴파일 시 전처리기 기호 [#compile-defines]
+다음 예제는 월드 또는 프롭용입니다. 현재 게임 빌드의 아바타에서는 `lamp.enabled = true`에서 예외가 발생합니다([아바타 스크립트](permissions.md#avatar-scripts) 참조).
 
-생성되는 csproj에는 빌드 대상 콘텐츠 유형에 따라 `CVR_SCRIPTING_CONTEXT_AVATAR`, `CVR_SCRIPTING_CONTEXT_PROP`, `CVR_SCRIPTING_CONTEXT_WORLD` 가운데 하나만 정의되며, `projectDefines`에 등록한 사용자 지정 기호도 함께 정의됩니다.
+```csharp
+using UnityEngine;
+using WasmScripting;
 
-CCK 4.0.2 Preview.3부터는 월드 모듈과 프롭 및 아바타 모듈이 각각 월드 링커와 프롭 링커에 연결되므로 콘텐츠 유형을 나타내는 기호의 역할이 이전보다 중요합니다. 프롭 링커는 오브젝트 생성, 전역 렌더링 및 물리 설정, `Input`, GPU 연산, `World`, `WorldSettings`, `WorldPermissions`, `FileStorage`를 제공하지 않습니다. 프롭과 아바타에서 이 기능을 호출하는 코드도 컴파일되지만 런타임에는 아무 동작도 하지 않으므로 월드 전용 코드는 `#if CVR_SCRIPTING_CONTEXT_WORLD`로 감쌉니다. 두 링커의 차이는 [권한의 링커 항목](permissions.md#layer-1-the-linker)에 나와 있습니다.
+public partial class Lamp : WasmBehaviour
+{
+    public Light lamp;
 
-스크립트 실행 환경에서는 `CVR_SCRIPTING_ENVIRONMENT`도 정의하며, `WasmScripting.WasmBehaviour`는 파일 상단에서 이 기호를 사용합니다. 이 기호를 기준으로 Unity 에디터용 도구 코드와 WASM으로 컴파일할 코드를 구분할 수 있습니다. 예를 들어 에디터 전용 타입은 `#if !CVR_SCRIPTING_ENVIRONMENT`로 감쌉니다.
+    void Start()
+    {
+#if CVR_SCRIPTING_CONTEXT_WORLD
+        RenderSettings.fog = true;   // world only, so it is left out of prop and avatar builds
+#endif
+        lamp.enabled = true;
+    }
 
-## 스크립트와 Unity 이벤트의 메서드 호출 [#invoke-and-call]
+#if !CVR_SCRIPTING_ENVIRONMENT
+    // Compiled by Unity for the inspector, never compiled into the module.
+    [ContextMenu("Find Lamp")]
+    void FindLamp()
+    {
+        lamp = GetComponentInChildren<Light>();
+    }
+#endif
+}
+```
 
-스크립트 내부에서는 일반 C# 메서드를 호출하듯이 작성합니다. Unity의 `UnityEvent` 시스템에서 비헤이비어를 호출하는 경우(예: `Button.onClick`), 빌드 프로세서가 영구 호출을 다시 연결해 `TriggerScriptEvent(...)`를 거치도록 합니다. 변환 과정은 [Unity 이벤트 재연결](unity-events-rewiring.md)에 나와 있습니다.
+## 사용할 수 없는 기능
 
-## 현재 제한 사항 [#current-limitations]
-
-앞서 설명한 대로, 직렬화 코드를 생성하려면 `WasmBehaviour`를 상속한 클래스와 `[WasmSerialized]`를 붙인 커스텀 클래스를 모두 `partial`로 선언해야 합니다.
-
-CCK는 메인 씬 밖의 프리팹에 연결된 스크립트를 WASM 모듈에 포함하지 않으므로, 필요한 게임 오브젝트를 메인 씬에 배치하고 비활성화한 상태로 두었다가 필요할 때 그 오브젝트를 바탕으로 인스턴스를 생성합니다. 씬 밖의 프리팹 계층을 탐색할 때도 프리팹 내부 오브젝트의 범위가 `CVRScriptScopeContext.None`으로 판정되어 모든 접근 검사에서 거부되므로 권한 오류가 발생합니다.
-
-현재 클라이언트에서는 아바타 루트의 소유자 컨텍스트가 `None`으로 판정되므로 아바타 스크립트가 `CheckAccess`를 호출하는 바인딩을 사용하면 예외가 발생합니다. 이 판정이 적용되는 방식은 [권한의 스크립트 컨텍스트 항목](permissions.md#layer-2-the-script-context)에 나와 있습니다.
-
-`ScriptableObject` 필드는 지원되지 않으므로 공유 데이터는 `WasmBehaviour` 컴포넌트의 직렬화되는 필드에 저장합니다.
-
-`[DefaultExecutionOrder]`를 지정해도 Unity나 CVR의 내장 시스템에 대한 스크립트의 상대적인 실행 순서는 바뀌지 않으며, 같은 VM 안의 비헤이비어 사이에도 특정 실행 순서를 전제하지 않습니다. 다른 작업을 모두 마친 뒤 실행해야 하는 코드는 `PostUpdate`, `PostLateUpdate`, `PostFixedUpdate`에서 호출합니다. 이벤트별 순서는 [이벤트의 실행 순서](events.md#execution-order)에 나와 있습니다.
-
-`Animator`는 `WasmBehaviour`의 필드를 애니메이션할 수 없으므로, 이 상태를 바꿀 때는 스크립트에서 메서드를 호출합니다.
-
-`StartCoroutine`과 비동기 코드는 모두 단일 WASM 스레드에서 실행되며, 비동기 작업이 끝나기를 기다리는 동안에도 Unity로 제어권을 돌려주지 않습니다. 주기적으로 처리할 작업은 `Update`나 `FixedUpdate`에서 실행합니다.
-
-## 빌드 전 확인 사항 [#before-you-build]
-
-콘텐츠 루트에 `CCKWasmProjectDescriptor`가 있고, 참조하는 모든 `MonoScript` 타입이 `WasmBehaviour`를 상속하며 `partial`로 선언되어 있는지 확인합니다. `Application`, `System.IO`, `System.Net` 등 지원되지 않는 API나, 프롭과 아바타 스크립트에서 월드 전용 API를 쓰는 곳이 없는지도 확인합니다. 해당 목록은 [노출되지 않은 API](api/not-exposed.md)에 나와 있습니다. 위에서 설명한 지원되지 않는 Unity 이벤트에도 의존하지 않아야 합니다.
-
-플레이할 때도 유지해야 하는 상태는 기본 직렬화 규칙에 해당하거나 `[WasmSerialized]`를 붙인 필드에 보관합니다. 런타임에 인스턴스를 생성할 게임 오브젝트는 메인 씬에 미리 배치되어 있어야 하며, 비활성화한 상태로 두어도 됩니다. `WasmBehaviour`에 `ScriptableObject` 필드가 없는지도 확인합니다.
-
-## 소스 [#source]
-
-| 소스 | 내용 |
+| 사용할 수 없는 기능 | 대체 방법 |
 | --- | --- |
-| `WasmScripting.WasmBehaviour` | WASM 스크립트가 상속하는 `MonoBehaviour` 기반 클래스이며, `OnGUI`, `OnApplicationQuit`, `OnApplicationFocus`, `OnApplicationPause`, `OnServerInitialized`, `OnConnectedToServer`의 빈 스텁도 정의합니다. |
-| `WasmScripting` 네임스페이스(Assembly-CSharp.dll) | `ExternallyVisibleAttribute`, `SerializationAttributes`(`WasmSerialized`, `NonWasmSerialized`), `WasmRuntimeInitializeOnLoadMethod` |
-| `WasmScripting.CCKWasmProjectDescriptor` | 프로젝트 디스크립터의 필드(`enableDebugging`, `enableReflection`, `includedScripts`, `projectDefines`, `externalProjectPath`) |
-| `Assets/CVR.CCK.Wasm/CCK/Editor/Templates/WasmBehaviorTemplate.cs.template` | `Assets > Create > CVR Wasm Behavior (C#)` 메뉴로 스크립트를 만들 때 적용하는 템플릿 |
+| `StartCoroutine`, `Invoke`, `InvokeRepeating` | 컴파일되지 않습니다. `Update`에서 경과 시간을 계산합니다. |
+| 스레드 및 대기하는 `async` 코드 | 모듈에는 스레드가 없으며 대기 중인 메서드의 실행을 재개할 수단도 없습니다([WASM 스크립트 실행 방식](architecture.md#one-thread-one-call-at-a-time) 참조). |
+| `System.IO`, `System.Net`, `UnityEngine.Application` 등 샌드박스 외부의 API | [노출되지 않은 API](api/not-exposed.md)에 월드에서 사용할 수 있는 [파일 저장소](file-storage.md) 등의 대체 기능이 정리되어 있습니다. |
+| 리플렉션(`Type.GetType`, `GetMethod`, `Activator.CreateInstance`) | `switch` 또는 델리게이트를 사용하거나 Enable Reflection을 켭니다([빌드](build-pipeline.md#reflection) 참조). |
+| `OnMouseDown`을 비롯한 마우스 이벤트, `OnGUI` | UI 버튼, CVR Interactable 또는 `CVRInput`을 사용합니다([이벤트](events.md#mouse-events) 참조). |
+| `Debug.DrawLine`과 `Debug.DrawRay` | 컴파일되지만 아무것도 그리지 않습니다. |
+| 직접 만든 ScriptableObject 에셋의 데이터 | 공유 데이터를 스크립트의 필드에 저장합니다. |
+| 씬 외부의 프리팹 에셋에 있는 스크립트 | 오브젝트를 씬이나 프롭 안에 배치하고 필요하면 비활성화한 뒤 `Instantiate`로 복제합니다(월드 전용). |
+| 스크립트 필드를 애니메이션하는 `Animator` | 코드로 값을 제어하거나 Animator 파라미터를 읽습니다. |
 
-## 관련 문서 [#related]
+## 빌드 전 확인 사항
 
-전체 이벤트 목록과 시그니처는 [이벤트](events.md)에 나와 있습니다. 호출에서 `WasmAccessDeniedException`이 발생하는 이유는 [권한](permissions.md)에서, CCK 빌드 버튼을 누르면 어떤 단계가 진행되는지는 [빌드 파이프라인](build-pipeline.md)에서 설명합니다.
+오브젝트에 추가한 모든 클래스가 `WasmBehaviour`를 상속하고 `partial`로 선언되었는지, 공유 스크립트의 월드 전용 호출이 `#if CVR_SCRIPTING_CONTEXT_WORLD` 안에 있는지, 버튼에서 호출하는 모든 메서드에 `[ExternallyVisible]`이 지정되었는지 확인합니다. [스크립트 검증기](validator.mdx)에서 Unity 빌드를 시작하기 전에 스크립트가 이 규칙을 지키는지 확인할 수 있습니다.
+
+## 관련 문서
+
+[이벤트](events.md)에는 모든 이벤트와 시그니처가 정리되어 있습니다. [직렬화](serialization.md)에서는 게임에 전달되는 필드를, [스크립트의 접근 범위](permissions.md)에서는 호출이 거부될 수 있는 이유를, [빌드](build-pipeline.md)에서는 빌드 시 진행되는 과정을 설명합니다.

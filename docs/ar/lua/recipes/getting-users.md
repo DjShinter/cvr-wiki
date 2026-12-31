@@ -2,12 +2,12 @@
 title: "البحث عن اللاعبين في الجلسة"
 description: "استخدام PlayerAPI لمعرفة عدد اللاعبين والوصول إلى جميع اللاعبين أو اللاعبين البعيدين أو اللاعب المحلي أو اللاعب الأقرب."
 tags: [lua, recipes, players]
-sourceHash: "9f73bd4fd0e2"
+sourceHash: "b7816a666406"
 ---
 
-يتيح الاسم العمومي `PlayerAPI` جميع عمليات البحث عن اللاعبين، وتبيّن هذه المقتطفات كيفية استخدامه في الحالات الشائعة. أما القائمة الكاملة لأعضائه فترد في صفحة [PlayerAPI](../api/player-api).
+يتيح الاسم العمومي `PlayerAPI` جميع عمليات البحث اللازمة للوصول إلى اللاعبين. وتبيّن المقتطفات الآتية كيفية استخدامه في الحالات الشائعة، وترد القائمة الكاملة لأعضائه في صفحة [PlayerAPI](../api/player-api).
 
-## عدد اللاعبين [#player-count]
+## عدد اللاعبين
 
 ```lua
 -- Includes the local player
@@ -16,7 +16,7 @@ local count = PlayerAPI.PlayerCount
 local count2 = #PlayerAPI.AllPlayers
 ```
 
-## جميع اللاعبين [#all-players]
+## جميع اللاعبين
 
 ```lua
 -- Everyone in the instance, including you
@@ -25,22 +25,44 @@ for _, player in ipairs(PlayerAPI.AllPlayers) do
 end
 ```
 
-## اللاعبون البعيدون [#remote-players]
+## اللاعبون البعيدون
 
 ```lua
 -- Everyone except you
 local others = PlayerAPI.RemotePlayers
 ```
 
-## اللاعب المحلي [#local-player]
+## اللاعب المحلي
 
 ```lua
 local me = PlayerAPI.LocalPlayer
 ```
 
-## اللاعب الأقرب [#closest-player]
+## اللاعب الأقرب
 
 ```lua
--- Can return the local player if they are closest
+-- Can return the local player if they are closest. If nobody is within about 3 km
+-- you get an empty player rather than nil, so test it with IsValid(closest)
 local closest = PlayerAPI.GetClosestPlayer(transform.position)
 ```
+
+## الاحتفاظ بمراجع اللاعبين لاستخدامها لاحقًا
+
+تتغيّر القوائم مع انضمام اللاعبين ومغادرتهم. ولتتبّع لاعب معيّن يُحفظ معرّفه `UserID` لأن اسم المستخدم قد يتغيّر، ثم يُبحث عنه باستخدام `PlayerAPI.FindPlayerByUserId`. ومثل باقي دوال البحث، تعيد هذه الدالة مرجع لاعب فارغًا بدلًا من `nil` عند عدم العثور على لاعب مطابق. وإذا غادر لاعب سبق الاحتفاظ بمرجع إليه، فإن المرجع يساوي `nil` عند المقارنة. لذا تُستخدم `IsValid` للتحقّق من النتيجة بدلًا من `~= nil`.
+
+```lua
+-- The UserID you saved earlier, for example from player.UserID
+local targetId = "the-user-id-you-saved"
+local target = nil
+
+function Start()
+    target = PlayerAPI.FindPlayerByUserId(targetId)
+end
+
+function Update()
+    if not IsValid(target) then return end -- not found, or they left
+    -- use target here
+end
+```
+
+إذا غادر لاعب ثم عاد، فسيكون له كائن لاعب جديد، لذا يلزم البحث عنه مجددًا عند انضمامه. وتوضّح صفحة [الاستماع إلى الأحداث](./listen-game-events) أحداث الانضمام والمغادرة.

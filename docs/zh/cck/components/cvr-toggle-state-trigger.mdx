@@ -1,32 +1,28 @@
 ---
 title: "CVR Toggle State Trigger"
-description: "avatar 上的触发区域，设计用途是在 CVR Pointer 进入时激活指定的切换状态。"
+description: "设计用于在 CVR Pointer 进入时改变 avatar 切换状态的触发区域。"
 source: "ABI.CCK.Components.CVRToggleStateTrigger (Assembly-CSharp.dll)"
-sourceHash: "cbb6454bd9ca"
+sourceHash: "0f114dc3eaf8"
 ---
 
-CVR Toggle State Trigger 在 avatar 上划出一个盒形触发区域，并为其指定切换状态 ID。按 CCK 的说明，[CVR Pointer](cvr-pointer) 进入该区域时应激活对应的切换状态，但当前游戏不会在此时切换状态。
+CVR Toggle State Trigger 在 avatar 上定义一个盒形区域，并为其指定切换状态 ID。按照 CCK 的说明，[CVR Pointer](cvr-pointer) 进入区域时应设置 avatar 的切换状态，但当前游戏不会处理此触发器。
 
 <Badge text="已列入白名单（本地 avatar）" variant="success" />
 
 ## 字段 [#fields]
 
 | 名称 | 类型 | 默认值 | 说明 |
-| --- | --- | --- | --- |
-| `areaSize` | `Vector3` | `(0.05, 0.05, 0.05)` | 触发区域的三轴尺寸。 |
-| `areaOffset` | `Vector3` | `(0, 0, 0)` | 触发区域相对于所在游戏对象的位置偏移。 |
-| `toggleStateID` | `int` | `0` | 触发时要激活的切换状态。`0` 对应默认状态，`1` 对应第一个切换状态，其余编号依此类推。 |
+|---|---|---|---|
+| `areaSize` | `Vector3` | `(0.05, 0.05, 0.05)` | 盒形触发区域的尺寸。 |
+| `areaOffset` | `Vector3` | `(0, 0, 0)` | 触发区域相对于 GameObject 的偏移。 |
+| `toggleStateID` | `int` | `0` | 要激活的切换状态。`0` 对应默认状态，`1` 对应第一个切换状态，依此类推。 |
 
-编辑器以绿色实心方块标出触发区域。
+编辑器用绿色实心立方体标出触发区域。
 
 ## 当前状态 [#status]
 
-仍可通过 Add Component 菜单添加该组件。CCK 未将其标记为 `Deprecated`，游戏也会在本地 avatar 上保留它。不过，游戏端的类只保存这三个字段，除了向脚本公开 `toggleStateID` 的 Lua 绑定，游戏代码不读取这些字段。要在当前版本中实现 avatar 交互，可使用 [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger)。
+目前仍可通过 Add Component 菜单添加此组件。CCK 未将其标记为已弃用，游戏也会在玩家佩戴的本地 avatar 上保留它（其他玩家客户端上的该 avatar 副本会移除它）。不过，游戏不处理这个触发器，指针进入区域后不会发生任何变化。在脚本版游戏中，Lua 脚本可以读取这三个字段，并在本地 avatar 上修改它们，但同样没有实际效果。要实现当前游戏版本支持的 avatar 交互，可使用 [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger)。
 
 ## 相关组件 [#related]
 
-配套指针与相关触发器参见 [CVR Pointer](cvr-pointer)、[CVR Toggle State Pointer](cvr-toggle-state-pointer) 和 [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger)。
-
-## 实现 [#source]
-
-类型为 `Assembly-CSharp.dll` 中的 `ABI.CCK.Components.CVRToggleStateTrigger`。
+参见 [CVR Pointer](cvr-pointer)、[CVR Toggle State Pointer](cvr-toggle-state-pointer) 和 [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger)。

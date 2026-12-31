@@ -1,59 +1,57 @@
 ---
 title: "CVR Mirror"
-description: "Peilikomponentti, jonka asetuksilla säädetään heijastuksen tarkkuutta, heijastettavia tasoja, päivitysväliä sekä peittyvien kohteiden ja pikselivalojen karsintaa."
+description: "Peilikomponentti, jonka asetuksilla säädetään tarkkuutta, heijastettavia tasoja, ruutujen ohittamista sekä peittyvien kohteiden ja pikselivalojen karsintaa."
 tags: [cck, components, rendering, worlds]
 source: "CVRMirror (Assembly-CSharp.dll)"
-sourceHash: "0735d6245a67"
+sourceHash: "08d1f2c2a63e"
 ---
 
-CVR Mirror renderöi tasomaisen heijastuksen saman GameObjectin meshille. Ota käyttöön CCK:n peiliprefab tai käytä Inspectorin **Setup Mirror** -painiketta ja valitse sitten peilissä näkyvät tasot.
+CVR Mirror renderöi tasomaisen heijastuksen omalle meshilleen. Käytä pohjana CCK:n peiliprefabeja tai Inspectorin Setup Mirror -painiketta ja valitse peilissä näkyvät tasot.
 
 <Badge text="Sallittu maailmoissa" variant="success" />
 
 ## Käyttöönotto [#setup]
 
-Peili toimii, kun samassa GameObjectissa ovat sekä `MeshRenderer` että `MeshFilter`. Jos jompikumpi puuttuu, Inspector poistaa peilikomponentin käytöstä ja näyttää alla olevat kaksi painiketta.
+Peili tarvitsee samaan GameObjectiin komponentit `MeshRenderer` ja `MeshFilter`. Jos ne puuttuvat, Inspector poistaa peilikomponentin käytöstä ja tarjoaa kaksi painiketta.
 
 | Painike | Tulos |
-|---------|-------|
-| **Setup Mirror** | Lisää nelikulmion ja sille `Mirror`-materiaalin. Skaalaa yksikön kokoisen objektin kokoon 3 × 2, heijastaa pelaajat ja maailman (tasomaski `3841`) ja käyttää taustana skyboxia. |
-| **Setup Cutout Mirror** | Tekee saman käyttäen `Mirror_Cutout`-materiaalia. Heijastaa vain pelaajat (`3840`) ja käyttää läpinäkyvää taustaa, jotta vain pelaajat näkyvät. |
+|---|---|
+| Setup Mirror | Lisää nelikulmion ja `Mirror`-materiaalin, skaalaa yksikön kokoisen objektin kokoon 3 × 2, heijastaa pelaajat ja maailman (tasomaski `3841`) ja käyttää taustana skyboxia. |
+| Setup Cutout Mirror | Kuten edellä, mutta materiaalina on `Mirror_Cutout`. Heijastaa vain pelaajat (`3840`) ja käyttää läpinäkyvää taustaväriä, jolloin vain pelaajat näkyvät. |
 
-Heijastus näkyy nelikulmion valkoisella puolella. Jos materiaalin varjostimena on `FX/MirrorReflection` tai `Alpha Blend Interactive/MirrorReflection`, Unity-editori vaihtaa sen sisäänrakennettuun peilivarjostimeen.
+Nelikulmion valkoinen puoli heijastaa. Editorissa materiaalien varjostimet `FX/MirrorReflection` ja `Alpha Blend Interactive/MirrorReflection` vaihdetaan sisäänrakennettuun peilivarjostimeen.
+
+Peli määrittää peilin suunnan sen meshistä ja pystyy lukemaan meshin vain, jos sen tuontiasetuksissa Read/Write on käytössä. Muulloin peli olettaa heijastavan puolen osoittavan GameObjectin paikallisen Y-akselin positiiviseen suuntaan. Setup Mirror -painikkeella lisättävä nelikulmio, jota myös CCK:n peiliprefabit käyttävät, toimii sellaisenaan. Ota omalle peilimeshille käyttöön Read/Write tai mallinna sen heijastava puoli osoittamaan paikallisesti ylöspäin. CCK:n esikatselu Unityssa lukee meshin kummassakin tapauksessa, joten peili voi näyttää editorissa oikealta mutta heijastaa pelissä väärään kulmaan.
 
 ## Kentät [#fields]
 
 | Nimi | Tyyppi | Oletus | Kuvaus |
-|------|--------|--------|--------|
+|---|---|---|---|
 | `m_DisablePixelLights` | `bool` | `true` | Poistaa reaaliaikaiset pikselikohtaiset valot käytöstä heijastuksen renderöinnin ajaksi. |
-| `m_TextureSize` | `int` | `4096` | Heijastustekstuurin enimmäiskoko. Myös katsojan näytön koko ja **max mirror resolution** -asetus rajoittavat kokoa. |
-| `m_ReflectLayers` | `LayerMask` | Everything | Heijastuskameran renderöimät tasot. **Reflect Players** valitsee tasot `PlayerLocal`, `PlayerClone`, `PlayerNetwork` ja `MirrorReflection`. **Reflect Players & World** lisää tason `Default`. |
-| `m_UseOcclusionCulling` | `bool` | `false` (CCK) | Käyttää Unityn peittyvien kohteiden karsintaa heijastuskamerassa. Vanhoissa peileissä asetus on aina pois päältä. |
+| `m_TextureSize` | `int` | `4096` | Heijastustekstuurin enimmäiskoko. Myös katsojan näytön koko ja max mirror resolution -asetus rajoittavat sitä. |
+| `m_ReflectLayers` | `LayerMask` | Everything | Heijastuskameran renderöimät tasot. Reflect Players valitsee tasot `PlayerLocal`, `PlayerClone`, `PlayerNetwork` ja `MirrorReflection`. Reflect Players & World lisää tason `Default`. |
+| `m_UseOcclusionCulling` | `bool` | `false` (CCK) | Käyttää Unityn peittyvien kohteiden karsintaa heijastuskamerassa. Vanhoissa peileissä aina pois käytöstä. |
 | `m_ClearFlags` | `MirrorClearFlags` | `Skybox` | `Skybox` (1) tai `Color` (2). |
-| `m_CustomSkybox` | `Material` | ei asetettu | Tilassa `Skybox` käytettävä skybox. Tyhjä arvo poistaa heijastuskameran oman skybox-komponentin käytöstä. |
-| `m_CustomColor` | `Color` | `(19, 30, 47)` | Taustaväri tilassa `Color`. Käytä täysin läpinäkyvää väriä peileissä, joissa haluat näyttää vain heijastetut pelaajat. |
-| `m_ClipPlaneOffset` | `float` | `0.001` | Siirtää heijastuksen leikkaustasoa irti peilin pinnasta. |
-| `m_framesNeededToUpdate` | `int` | `0` | Päivitysväli ruutuina. Arvoilla `0` ja `1` peili renderöi joka ruudulla, arvolla `2` joka toisella ruudulla ja niin edelleen. |
-| `m_ignoreLegacyBehaviour` | `bool` | `true` uusissa komponenteissa | Kun asetus on pois päältä, peli käsittelee peiliä vanhana peilinä. Uusissa peileissä asetus on päällä. |
+| `m_CustomSkybox` | `Material` | ei asetettu | Tilassa `Skybox` käytettävä skybox. Jos kenttä on tyhjä, heijastuskameran oma skybox-komponentti poistetaan käytöstä. |
+| `m_CustomColor` | `Color` | `(19, 30, 47)` | Tausta tilassa `Color`. CCK tallentaa oletusarvon kanava-arvoina `19`, `30` ja `47` Unityn asteikolla 0:sta 1:een (CCK:n `Mirror`-esimerkkiprefab käyttää samoja arvoja). Kaikki kanavat ylittävät reilusti arvon 1, joten tausta näkyy valkoisena (HDR:llä kirkkaampana), kunnes siihen valitaan oma väri. Käytä täysin läpinäkyvää väriä peileissä, joissa näkyvät vain pelaajat. |
+| `m_ClipPlaneOffset` | `float` | `0.001` | Siirtää heijastuksen leikkaustason irti pinnasta. |
+| `m_framesNeededToUpdate` | `int` | `0` | Renderöintien väli ruutuina. Arvoilla `0` ja `1` renderöidään joka ruudulla, arvolla `2` joka toisella ruudulla ja niin edelleen. |
+| `m_ignoreLegacyBehaviour` | `bool` | `true` uusissa komponenteissa | Pois käytöstä oleva asetus merkitsee peilin vanhaksi peiliksi (katso seuraava osio). Uusissa peileissä asetus on käytössä. |
 
 ## Vanhat peilit [#legacy-mirrors]
 
-Vanhasta sisällöstä peräisin olevissa peileissä asetus `m_ignoreLegacyBehaviour` on pois käytöstä. Näille peileille peli poistaa `Start`-metodissa peittyvien kohteiden karsinnan käytöstä ja palauttaa leikkaustason siirtymän arvoon `0.001`. Samalla peli poistaa tasomaskista tasot `UI` (5) ja `CVRReserved3` (15) ja varmistaa, että tasot `PlayerLocal` (8), `PlayerClone` (9) ja `PlayerNetwork` (10) ovat mukana.
+Vanhemmasta sisällöstä peräisin olevissa peileissä `m_ignoreLegacyBehaviour` on pois käytöstä. Maailman latautuessa peli käsittelee niitä eri tavalla. Se poistaa peittyvien kohteiden karsinnan käytöstä, palauttaa leikkaustason siirtymän arvoon `0.001`, poistaa maskista tasot `UI` (5) ja `CVRReserved3` (15) sekä ottaa aina mukaan tasot `PlayerLocal` (8), `PlayerClone` (9) ja `PlayerNetwork` (10).
 
-Vanhan peilin kohdalla Inspector näyttää **Legacy**-varoituksen ja **Upgrade**-painikkeen. Päivitys tekee samat tasomuutokset kertaalleen ja ottaa asetuksen `m_ignoreLegacyBehaviour` käyttöön, minkä jälkeen peilin tasoja voi muokata vapaasti.
+Inspector näyttää näissä peileissä Legacy-varoituksen ja Upgrade-painikkeen. Päivitys tekee samat tasomuutokset kerran ja ottaa asetuksen `m_ignoreLegacyBehaviour` käyttöön, minkä jälkeen tasoja voi muokata vapaasti.
 
 ## Toiminta pelissä [#runtime-behaviour]
 
-Jotta maailman peilit eivät näkyisi toistensa heijastuksissa, peli siirtää ne tasolle `14` (`CVRReserved2`) ja jättää kyseisen tason pois niiden heijastuksen tasomaskista. Koko kehon seurannan kalibroinnin aikana näkyvä peili on puolestaan tasolla `15`. Peili renderöi heijastuksen vain kameroille, joille peilin taso näkyy, ja vain, jos peilin Renderer-komponentti ja materiaali ovat käytössä.
+Maailman peilit siirretään tasolle `14` (`CVRReserved2`), joka poistetaan niiden heijastusmaskista, jotta peilit eivät heijasta toisiaan. Koko kehon seurannan kalibroinnissa näkyvä peili käyttää sen sijaan tasoa `15`. Peili renderöi heijastuksen vain kameroille, joille sen taso näkyy, ja vain silloin, kun peilin renderöijä ja materiaali ovat käytössä.
 
-Peli renderöi kummankin silmän heijastuksen omaan väliaikaiseen `ARGBHalf`-tekstuuriinsa ja sitoo tekstuurit nimiin `_ReflectionTexLeft` ja `_ReflectionTexRight`. Oikean silmän heijastus jää pois, jos stereokuva ei ole käytössä. Katsojan **mirror MSAA** -asetus määrää heijastuksen MSAA-tason, mutta arvolla `0` taso määräytyy kameran kohdetekstuurin tai projektin laatuasetusten mukaan. Jos peilin enimmäistarkkuus tai MSAA-asetus muuttuu, peli varaa tekstuurit uudelleen.
+Peli renderöi heijastuksen kummallekin silmälle omaan puolitarkkuuden (`ARGBHalf`) tekstuuriin. Peilin materiaali saa ne ominaisuuksina `_ReflectionTexLeft` ja `_ReflectionTexRight`, joten omaa peilivarjostinta käytettäessä luetaan nämä kaksi ominaisuutta. Ilman stereorenderöintiä piirretään vain vasemman silmän tekstuuri. MSAA määräytyy katsojan mirror MSAA -asetuksen mukaan, mutta arvolla `0` se seuraa kameran kohdetekstuuria tai projektin laatuasetuksia. Asetuksen tai peilin enimmäistarkkuuden muutokset tulevat voimaan heti.
 
-Peili rekisteröityy myös silmien liikettä ohjaavaan järjestelmään, jotta avatarit voivat suunnata katseensa pelaajiin, jotka näkyvät peilissä. CCK:n Inspector näyttää varoituksen, jos uuden toimintatavan mukaisen peilin heijastukseen kuuluu taso `Camera Only` (12).
+Avatarien silmien liikkeet huomioivat peilin, joten avatarit voivat katsoa peilissä näkyviä pelaajia. CCK:n Inspector varoittaa, jos uuden toimintatavan mukainen peili heijastaa tasoa `Camera Only` (12).
 
-## Aiheesta lisää [#related]
+## Aiheeseen liittyvät komponentit [#related]
 
-Katso myös sivut [CVR Camera Helper](cvr-camera-helper) ja [CVR Skybox Manipulator](cvr-skybox-manipulator).
-
-## Lähde [#source]
-
-Pelin tyyppi `CVRMirror` on määritelty kirjastossa `Assembly-CSharp.dll` ja editorin tyyppi `ABI.CCK.Components.CCK_CVRMirrorEditor` kirjastossa `Assembly-CSharp-Editor.dll`.
+Katso myös [CVR Camera Helper](cvr-camera-helper) ja [CVR Skybox Manipulator](cvr-skybox-manipulator).

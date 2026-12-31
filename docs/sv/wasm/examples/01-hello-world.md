@@ -1,18 +1,22 @@
 ---
 title: "01: Hej världen"
-description: "Ett minimalt WASM-skript som loggar vid Start och OnDestroy och räknar bildrutor i Update."
+description: "Ett minimalt WASM-skript som loggar vid Start, räknar bildrutor i Update och loggar igen vid OnDestroy."
 tags: [wasm, examples]
 source: docs/examples/01_HelloWorld.cs
-sourceHash: "09fe27c5dbea"
+sourceHash: "5f97828dfec4"
 ---
 
-Bygg det här skriptet först för att kontrollera att verktygskedjan fungerar innan arbetet med egna skript börjar. Skriptet ärver från `WasmBehaviour`, skriver till loggen med `Debug.Log`, läser `Time.time` och serialiserar ett privat fält av typen `int`. Alla fyra åtgärderna är alltid tillåtna i både världs- och propskript.
+Det här skriptet byggs först för att kontrollera att allt fungerar inför arbetet med egna skript. Det skriver en rad till spelloggen när det startar, ytterligare en rad var 60:e bildruta och en sista rad när det förstörs. Det fungerar i en värld eller prop.
 
 ## Scenkonfiguration [#scene-setup]
 
-Det behövs ett GameObject under innehållets rotobjekt och en `CCKWasmProjectDescriptor` på själva rotobjektet. Skriptet `HelloWorld` kan antingen läggas på detta GameObject eller läggas till i projektbeskrivarens fält `includedScripts`.
+1. Skapa ett tomt GameObject i världen eller propen (i en prop ska det ligga under objektet med komponenten `CVR Spawnable`).
+2. Lägg till komponenten `HelloWorld` på objektet.
+3. Låt fältet `Log Every N Frames` stå kvar på `60` eller ändra värdet.
 
 ## Kod [#code]
+
+Skriptet körs i en värld eller prop.
 
 ```csharp
 using UnityEngine;
@@ -46,26 +50,32 @@ public partial class HelloWorld : WasmBehaviour
 }
 ```
 
-Källfilen till exemplet är `examples/01_HelloWorld.cs`.
+Skriptet kan även laddas ner som [/assets/examples/01_HelloWorld.cs](/assets/examples/01_HelloWorld.cs).
 
-## Förväntad loggutskrift [#what-to-look-for]
+## Förväntad loggutskrift [#what-you-should-see]
 
-När innehållet läses in visar konsolen `HelloWorld: script started.` och skriver sedan en loggrad var `logEveryNFrames`:e bildruta. Standardvärdet 60 motsvarar ungefär en loggrad per sekund vid 60 bilder per sekund. Med värdet `0` eller lägre upphör den återkommande loggningen. När skriptinstansen avvecklas visas `HelloWorld: script stopped.`, till exempel när spelaren teleporterar bort eller världen tas ur minnet.
+När innehållet har lästs in visas `HelloWorld: script started.` i spelloggen, följt av en rad med `logEveryNFrames` bildrutors mellanrum, ungefär en gång per sekund vid 60 bilder/s. Ett fältvärde på `0` eller lägre stänger av de återkommande loggutskrifterna. När objektet förstörs, exempelvis när världen tas ur minnet eller propen tas bort, visas `HelloWorld: script stopped.` i loggen.
+
+## Testning [#test-it]
+
+Med Build & Test i CCK:s byggverktyg läses en värld in i ChilloutVR på den egna klienten. I den aktuella spelbuilden spawnar Build & Test inga props (ChilloutVR visar "Loading local test prop" utan att något objekt dyker upp). För att testa skriptet i en prop behöver propen därför laddas upp och spawnas. Öppna sedan spelloggen enligt [Spelloggar](/logs/) och sök efter `HelloWorld`. WASM-loggrader har ingen egen tagg, vilket är anledningen till att meddelandena börjar med skriptets namn.
+
+Om inga meddelanden visas, kontrollera att spelet körs på en gren med skriptstöd (public-scripting eller public-nightly) och sök i loggen efter undantag i samband med att innehållet lästes in.
 
 ## Genomgång av skriptet [#walkthrough]
 
-Eftersom `public int logEveryNFrames = 60;` är ett publikt fält serialiseras det som standard och kan redigeras i Inspector.
+`public int logEveryNFrames = 60;` är ett publikt fält. Värdet som anges i Inspector sparas vid bygget och används när skriptet startar.
 
-I deklarationen `[WasmSerialized] private int frames;` är fältet privat och serialiseras därför bara om attributet finns. Fältets värde vid bygget lagras i modulen och används som startvärde varje gång innehållet läses in på nytt.
+`[WasmSerialized] private int frames;` är ett privat fält och sparas därför enbart tack vare attributet. Fältet utgår från sitt värde vid bygget varje gång innehållet läses in. Inget sparas mellan sessioner.
 
-Anropet till `Debug.Log` skriver till CVR:s logg via en bindning som skrivits för hand i spelet (`DebugLinks`). Den skrivskyddade egenskapen `Time.time` är tillgänglig via en bindning och returnerar antalet sekunder sedan scenen lästes in.
+`Debug.Log` skriver till spelloggen. `Time.time` är Unitys `Time.time`, det vill säga antalet sekunder sedan spelet startade. Värdet är alltså inte noll när innehållet läses in.
 
-## Behörighetsmodell [#permission-model]
+## Innehållstyper [#where-it-works]
 
-Eftersom `Debug.Log` saknar åtkomstkontroll och kontrollen för `Time.time` godkänner alla ägare och mål fungerar `HelloWorld` både i världar och på props. [Avatarkontext](avatar/index.md) beskriver vilka andra villkor som gäller för avatarskript i den aktuella versionen.
+Skriptet fungerar utan ändringar i både världar och props. På en avatar fungerar `Debug.Log`, men `Time.time` kastar ett undantag i den aktuella spelbuilden, så den återkommande loggutskriften misslyckas. [WASM-exempel för avatarer](avatar/index.md) förklarar varför.
 
 ## Anpassningar av skriptet [#things-to-try]
 
-När skriptet fungerar går det att ändra `logEveryNFrames` i Inspector och bygga om innehållet för att kontrollera att det nya värdet följer med. Med `void OnEnable() => Debug.Log("Enabled");` och `void OnDisable() => Debug.Log("Disabled");` skrivs en loggrad när komponenten aktiveras respektive inaktiveras. Om `logEveryNFrames` sedan märks med `[NonWasmSerialized]` når ändringar i Inspector inte längre körmiljön.
+Ändra `logEveryNFrames` i Inspector, bygg igen och kontrollera att det nya värdet används. Lägg till `void OnEnable() => Debug.Log("Enabled");` och `void OnDisable() => Debug.Log("Disabled");` och växla objektets aktiva tillstånd för att se när metoderna körs. Om `logEveryNFrames` märks med `[NonWasmSerialized]` sparas värdet från Inspector inte längre och skriptet använder standardvärdet från koden.
 
 [Händelser](../events.md) listar övriga Unity-händelser som skriptet kan hantera, och [Serialisering](../serialization.md) beskriver reglerna för attributen.

@@ -1,43 +1,38 @@
 ---
 title: "CVR Avatar Pickup Marker"
-description: "Przestarzały znacznik avatara obsługiwany przez grę za pomocą komponentu CVR Content Placard, zalecanego w nowych światach."
+description: "Przestarzały znacznik stanowiska zmiany avatara, obsługiwany obecnie przez grę za pomocą CVR Content Placard. Do nowych światów służy CVR Content Placard."
 source: "ABI.CCK.Components.CVRAvatarPickupMarker (Assembly-CSharp.dll)"
-sourceHash: "656fefd61d14"
+sourceHash: "b09b7ff592c4"
 ---
 
-CVR Avatar Pickup Marker wyznacza w świecie miejsce, w którym gracze mogą zobaczyć podgląd avatara i zacząć go używać. Od wersji 4.0.2 CCK oznacza znacznik jako przestarzały i zaleca [CVR Content Placard](cvr-content-placard), z którego gra korzysta również przy obsłudze istniejących znaczników.
+CVR Avatar Pickup Marker wyznacza miejsce w świecie, w którym gracze mogą zobaczyć podgląd avatara i zacząć go używać. Od wersji CCK 4.0.2 komponent jest przestarzały. Zastępuje go [CVR Content Placard](cvr-content-placard), który gra wykorzystuje również do obsługi istniejących znaczników.
 
 <Badge text="Dozwolone w światach" variant="success" /> <Badge text="Przestarzały" variant="caution" />
 
-## Status [#status]
+## Stan komponentu
 
-CCK 4.0.2 ukrywa znacznik w menu Add Component z komentarzem „Deprecated, use CVRContentPlacard instead”. To samo ostrzeżenie widnieje w panelu Inspector obok przycisku **Convert to CVRContentPlacard**. Po jego naciśnięciu edytor dodaje `CVRContentPlacard` lub korzysta z już obecnego komponentu, ustawia `contentType = Avatar` i zachowuje dotychczasowy GUID, a następnie usuwa znacznik. Konwersja obsługuje cofanie zmian i edycję wielu obiektów naraz.
+Od wersji CCK 4.0.2 komponent jest ukryty w menu Add Component, a w panelu Inspector obok przycisku Convert to CVRContentPlacard pojawia się ostrzeżenie, że komponent jest przestarzały. Kliknięcie przycisku dodaje CVR Content Placard (lub wykorzystuje już obecny komponent), ustawia typ zawartości Avatar z tym samym identyfikatorem GUID, a następnie usuwa znacznik. Konwersja obsługuje cofanie zmian i edycję wielu obiektów naraz.
 
-Znaczniki umieszczone wcześniej nadal działają, ponieważ w `Start` gra dodaje `CVRContentPlacard` do tego samego obiektu GameObject, ustawia typ `PlacardContentType.Avatar` i pobiera GUID z `avatarGuid`. Od tej chwili przekazuje karcie wszystkie wywołania metod znacznika.
+Wcześniej umieszczone znaczniki nadal działają. W grze do obiektu GameObject każdego znacznika trafia CVR Content Placard wskazujący tego samego avatara. Gracze widzą kartę i korzystają z niej, a metody znacznika wykonują operacje na karcie.
 
-## Pola [#fields]
+## Pola
 
 | Nazwa | Typ | Opis |
 |--------------|----------|-------------|
-| `avatarGuid` | `string` | GUID wyświetlanego awatara. |
+| `avatarGuid` | `string` | Identyfikator GUID wyświetlanego avatara. |
 
-## Metody [#methods]
+## Metody
 
 | Nazwa | Opis |
 |------|-------------|
-| `ShowAvatarDetailsPage()` | Otwiera stronę szczegółów awatara w menu głównym (wywołuje `OpenDetails()` na karcie). |
-| `ChangeAvatar()` | Zmienia awatar lokalnego gracza na wskazany (wywołuje `PrimaryAction()` na karcie). |
-| `TrySetGuid(string)` | Ustawia na powiązanej karcie inny awatar. Zwraca wynik `TrySetContent`. Metoda istnieje tylko w klasie gry. |
-| `SetGuid(string)` | Starsza metoda, która wywołuje `TrySetGuid` i pomija jego wynik. |
+| `ShowAvatarDetailsPage()` | Otwiera stronę szczegółów avatara w menu głównym tak samo jak przycisk szczegółów na karcie. |
+| `ChangeAvatar()` | Zmienia avatar lokalnego gracza na wskazany tak samo jak główny przycisk karty. Nie wykonuje żadnej operacji, jeśli gracz nie ma prawa używać wskazanego avatara. |
+| `SetGuid(string)` | Przypisuje karcie inny avatar. |
 
-:::tip[Limit otwierania stron szczegółów]
-Karta może otworzyć stronę szczegółów najwyżej raz na trzy sekundy, przy czym limit jest wspólny dla wszystkich kart i znaczników.
+:::tip[Ograniczenie częstotliwości wywołań]
+Metody `ShowAvatarDetailsPage()` i `ChangeAvatar()` wywoływane ze zdarzeń Unity działają każda najwyżej raz na trzy sekundy. Limit jest wspólny dla wszystkich kart i znaczników w świecie.
 :::
 
-## Powiązane komponenty [#related]
+## Powiązane strony
 
-[CVR Content Placard](cvr-content-placard), [Spawnable Pickup Marker](spawnable-pickup-marker) i [CVR Portal Marker](cvr-portal-marker)
-
-## Kod źródłowy [#source]
-
-`ABI.CCK.Components.CVRAvatarPickupMarker` w `Assembly-CSharp.dll` i `ABI.CCK.Components.CCK_CVRAvatarPickupMarkerEditor` w `Assembly-CSharp-Editor.dll`.
+Zobacz [CVR Content Placard](cvr-content-placard), [Spawnable Pickup Marker](spawnable-pickup-marker) i [CVR Portal Marker](cvr-portal-marker).

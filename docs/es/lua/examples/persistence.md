@@ -1,15 +1,19 @@
 ---
 title: "Persistencia"
-description: "Guardado de los ajustes y del progreso del jugador mediante la variable global Storage, con números de versión para identificar datos de versiones anteriores."
+description: "Almacenamiento de los ajustes y el progreso del jugador mediante la variable global Storage, con números de versión para detectar partidas guardadas antiguas."
 tags: [lua, example, persistence]
-sourceHash: "7076a132992c"
+sourceHash: "d7ad74bd9d82"
 ---
 
-Este fragmento de un script de mundo muestra cómo se guardarían y cargarían los datos de un juego de rol hipotético. Los ajustes se guardan en `Storage.Public` y el progreso del jugador en `Storage.Private`, con un número de versión en cada almacén para que el script pueda reconocer los datos guardados con una versión anterior. El ejemplo se limita al código de guardado y carga, y todos los miembros de `Storage` se describen en la [referencia de la API de Storage](../api/storage).
+Este ejemplo contiene la parte dedicada al guardado y la carga de datos de un script de mundo para un juego de rol hipotético. Los ajustes se guardan en `Storage.Public` y el progreso del jugador en `Storage.Private`. Cada almacén incluye un número de versión que permite al script reconocer una partida guardada antigua. Se omite el código del propio juego de rol. Todos los miembros de `Storage` se describen en la [referencia de la API de Storage](../api/storage).
 
-Como los datos se guardan en el equipo del usuario, este puede modificarlos o borrarlos.
+Los datos se guardan en el equipo de cada jugador y se organizan por jugador y por mundo. Así, cada jugador dispone de su propia partida guardada y puede eliminarla o modificarla.
 
-## Guardado y carga [#saving-and-loading]
+## Configuración
+
+Se añade un `CVR Lua ClientBehaviour` a cualquier GameObject del mundo, se crea un CVR Lua Script con el código siguiente y se arrastra al campo Script Asset. El script no requiere ningún objeto en Bound Objects.
+
+## Guardado y carga
 
 ```lua
 -- A world script. Persistence also works on avatars and props, but only the
@@ -84,9 +88,21 @@ function Start()
 end
 ```
 
-## Lectura del almacén público de otro recurso [#reading-another-assets-public-bin]
+## Funcionamiento
 
-También se puede acceder al almacén público de otro recurso en modo de solo lectura, tal como se explica en [Almacén público de solo lectura](../api/storage#read-only-public-bin).
+No existe una función de guardado que el script deba llamar. `Set*` modifica el almacén en memoria y el juego escribe los almacenes modificados en disco automáticamente, como máximo una vez cada 30 segundos y también al descargar el mundo. `SetTable` guarda una copia de `PLAYERS`, por lo que es necesario volver a llamar a `SaveGame()` cada vez que se modifica la tabla.
+
+Si falta la clave `version`, todavía no hay datos guardados, ya que un almacén sin archivo está vacío. Cuando cambia la estructura de los datos almacenados, es necesario incrementar `LATEST_PRIVATE_VERSION` y añadir un paso que actualice las partidas antiguas al nuevo formato antes de leerlas.
+
+`SetTable` descarta los valores que no puede almacenar, como las funciones y los valores userdata, de modo que `PLAYERS` solo debe contener números, cadenas, booleanos y tablas.
+
+## Prueba
+
+Al entrar al mundo, la consola de Lua del menú principal muestra la ruta y el tamaño de ambos almacenes. La primera visita crea la partida guardada. Al salir del mundo, el juego escribe los datos en disco. Al volver a entrar, el script encuentra la versión y carga `PLAYERS` sin volver a crearlo. Se puede abrir `public.json` en la ruta indicada para consultar los ajustes en texto plano. Para repetir la prueba de la primera visita, se elimina la carpeta del mundo en esa misma ubicación con el juego cerrado.
+
+## Lectura del almacén público de otro recurso
+
+También se puede leer el almacén público de otro contenido, aunque el acceso es de solo lectura. Las condiciones se detallan en [Almacén público de solo lectura](../api/storage#read-only-public-bin).
 
 ```lua
 CVR = require("CVR")

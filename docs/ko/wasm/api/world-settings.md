@@ -1,70 +1,92 @@
 ---
 title: 월드 설정
-description: "CVR.WorldSettings로 프롭이나 원격 플레이어가 로컬 사용자에게 보이지 않도록 설정하는 방법을 설명합니다."
+description: "CVR.WorldSettings를 사용해 공연 중이나 조용한 방에서 로컬 플레이어에게 프롭이나 다른 플레이어를 숨기는 방법과 이때 플레이어에게 표시되는 내용을 설명합니다."
 tags: [wasm, api, world]
 source: "CVR.WorldSettings (Assembly-CSharp.dll)"
-sourceHash: "afa8fe9db9c4"
+sourceHash: "514182765e19"
 ---
 
-월드 연출 중에 프롭이나 다른 플레이어가 로컬 사용자에게 잠시 보이지 않게 하려면 월드 스크립트에서 `CVR.WorldSettings`를 사용합니다. 실제로 동작하는 메서드는 `SetPropVisibility(bool)`과 `SetPlayerVisibility(bool)` 두 가지로, 표시 여부를 바꾸면 로컬 사용자에게 보이는 대상과 해당 사용자가 할 수 있는 행동이 함께 달라집니다. 두 메서드는 월드 스크립트에만 바인딩되므로 프롭이나 아바타 스크립트에서 호출하면 스텁이 실행되어 아무 동작도 하지 않습니다.
+`CVR.WorldSettings`를 사용하면 영화관이나 공연 중, 혼자 풀어야 하는 퍼즐 등에서 로컬 플레이어에게 프롭이나 다른 플레이어를 숨길 수 있습니다. 두 메서드 모두 호출한 클라이언트에서 보이는 대상만 바꾸며, 월드 스크립트에서만 동작합니다.
 
-## API 선언 [#shape]
+## 멤버
 
 ```csharp
 namespace CVR
 {
     public static class WorldSettings
     {
-        public static void SetPropVisibility(bool visible);
-        public static void SetPlayerVisibility(bool visible);
+        public static void SetPropVisibility(bool visibility);
+        public static void SetPlayerVisibility(bool visibility);
     }
 }
 ```
 
-스텁에 있는 `SetPropUsability`, `SetPenVisibility`, `SetPenUsability`는 모두 주석 처리되어 있으며, 호스트 바인딩도 없어 호출할 수 없습니다.
+CCK에 있는 클래스에는 `SetPropUsability`, `SetPenVisibility`, `SetPenUsability`도 있지만 모두 주석 처리되어 있어 스크립트에서 사용할 수 없습니다.
 
-## 호스트 바인딩 [#host-bindings]
+프롭이나 아바타 스크립트에서도 두 메서드가 컴파일되지만 아무 동작도 하지 않습니다. 현재 값을 읽는 접근자나 이벤트가 없으므로 설정한 값은 스크립트의 필드에 기록해 둡니다. 이미 설정된 값으로 다시 호출하면 아무 동작도 하지 않고 메시지도 표시하지 않습니다.
 
-| 임포트 (`CVR` 모듈) | 소유자 | 범위 | 게임이 호출하는 메서드 |
-| --- | --- | --- | --- |
-| `WorldSettings_fn_SetPropVisibility_1` | Any | Any | `SpawnableManager.SetSpawnableVisibility(visible)` |
-| `WorldSettings_fn_SetPlayerVisibility_1` | Any | Any | `CVRPlayerManager.Instance.SetRemotePlayerVisibility(visible)` |
+## 프롭 표시 여부
 
-`WorldSettingsBindings`는 `BindingManager.BindWorld`에서만 등록하고 `BindProp`에서는 등록하지 않기 때문에 두 메서드는 월드 스크립트에서만 사용할 수 있습니다. 링커별 차이는 [API 레퍼런스](index.md#world-linker-versus-prop-linker)에 나와 있습니다.
+`SetPropVisibility(false)`를 호출하면 해당 클라이언트에서 네 가지가 달라집니다. 로컬 플레이어가 소환한 프롭은 모든 플레이어에게서 삭제되고, HUD에는 "Your props were removed"와 "This world hides props for you"가 표시됩니다. 다른 플레이어가 소환한 프롭은 로드된 채 비활성화되므로 나중에 다시 표시하면 즉시 나타납니다. 프롭 소환은 차단되며 게임은 "This world hides props for you"라는 이유를 표시합니다. 프롭이 숨겨진 동안 다른 플레이어가 새로 소환한 프롭은 다시 프롭을 표시할 때까지 다운로드되지 않습니다.
 
-## 프롭 표시 여부 [#prop-visibility]
+`SetPropVisibility(true)`를 호출하면 프롭이 다시 활성화되고 대기 중인 프롭이 다운로드되어 나타납니다. 삭제된 로컬 플레이어의 프롭은 직접 다시 소환해야 합니다.
 
-```csharp
-WorldSettings.SetPropVisibility(false);   // hide props, block spawning
-WorldSettings.SetPropVisibility(true);    // restore
-```
+## 플레이어 표시 여부
 
-스텁 문서에 따르면 프롭 표시를 끈 동안에는 로컬 사용자가 프롭을 소환할 수 없으며, 다른 사용자가 소환한 프롭도 보이지 않습니다. 이미 소환된 프롭은 로드된 채 비활성화되고, 프롭 다운로드와 인스턴스 생성은 일시 중지됩니다.
+`SetPlayerVisibility(false)`를 호출하면 해당 클라이언트에서 다른 모든 플레이어의 아바타와 음성이 비활성화됩니다. 이후에 들어오거나 아바타를 바꾼 플레이어도 계속 숨겨집니다. HUD에는 "Player visibility changed by world!"와 "Other players are now hidden for you"가 표시됩니다. `SetPlayerVisibility(true)`를 호출하면 다른 플레이어가 다시 보이며 "Other players are now visible for you"라는 메시지가 표시됩니다.
 
-이 설정은 호출한 클라이언트에만 적용되지만 월드 스크립트 자체는 모든 클라이언트에서 실행되므로, 조건 없이 호출하면 인스턴스에 있는 모든 사용자의 클라이언트에 각각 적용됩니다.
+설정은 해당 클라이언트에만 적용되므로 다른 플레이어는 로컬 플레이어를 계속 보고 음성도 들을 수 있습니다. 프롭은 영향을 받지 않습니다.
 
-## 플레이어 표시 여부 [#player-visibility]
+## 적용 대상
+
+월드 스크립트는 모든 클라이언트에서 실행되므로 조건 없이 호출하면 인스턴스에 있는 모든 플레이어의 컴퓨터에서 각각 프롭이나 다른 플레이어가 숨겨집니다. 특정 플레이어에게만 적용하려면 해당 플레이어의 클라이언트에서 조건을 판단합니다. 예를 들어 로컬 플레이어가 트리거에 진입했을 때 호출할 수 있습니다.
+
+다음 월드 스크립트를 트리거 콜라이더에 연결하면 구역 안에 있는 플레이어에게 다른 플레이어가 숨겨지고, 구역을 벗어나면 다시 보입니다.
 
 ```csharp
-WorldSettings.SetPlayerVisibility(false); // hide remote players and their voice
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class QuietZone : WasmBehaviour
+{
+    bool hidden;
+
+    void OnPlayerTriggerEnter(Player player)
+    {
+        if (player != LocalPlayer.PlayerObject || hidden) return;
+        WorldSettings.SetPlayerVisibility(false);
+        hidden = true;
+    }
+
+    void OnPlayerTriggerExit(Player player)
+    {
+        if (player != LocalPlayer.PlayerObject || !hidden) return;
+        WorldSettings.SetPlayerVisibility(true);
+        hidden = false;
+    }
+
+    void OnDisable()
+    {
+        if (!hidden) return;
+        WorldSettings.SetPlayerVisibility(true);
+        hidden = false;
+    }
+}
 ```
 
-스텁 문서에 따르면 플레이어 표시를 끈 동안에는 로컬 사용자에게 다른 플레이어가 보이지 않으며 음성 대화도 할 수 없습니다. 다른 플레이어에게는 로컬 사용자가 계속 보이고, 프롭과 펜은 이전과 같이 동작합니다.
+## 스크립트 없이 설정
 
-## 설정값 관리 [#notes]
+월드의 `CVRWorld` 컴포넌트에는 같은 기능을 하는 공개 메서드 `SetPlayerPropVisibility(bool)`와 `SetPlayerRemotePlayerVisibility(bool)`가 있습니다. 게임은 월드의 UnityEvents에서 두 메서드를 모두 허용하므로 버튼이나 인터랙터블에서 코드를 작성하지 않고 호출할 수 있습니다.
 
-두 설정 모두 현재 값을 읽는 접근자나 값이 바뀔 때 발생하는 이벤트를 제공하지 않으므로, 설정한 값은 스크립트의 필드에 따로 기록해 둡니다.
+## 초기화 시점
 
-월드가 언로드되면 `WorldLoader`가 두 설정을 표시 상태로 되돌리므로 다음 월드에 설정이 넘어가지 않습니다. 같은 월드에서는 값을 다시 바꿀 때까지 설정이 유지되므로 연출이 끝나는 시점에 표시 여부를 `true`로 되돌립니다.
+플레이어가 월드를 나가면 두 설정 모두 표시 상태로 돌아가므로 다음 월드에는 영향을 주지 않습니다. 같은 월드에서는 값을 바꿀 때까지 설정이 유지됩니다. 표시를 숨겨야 했던 연출이 끝나면 항상 다시 표시하도록 설정하고, 위 예제처럼 `OnDisable`에서도 복원합니다.
 
-## 소스 [#source]
+## 테스트
 
-| 타입 | 역할 |
-| --- | --- |
-| `CVR.WorldSettings` | C# API 선언과 주석 처리된 메서드 |
-| `WasmScripting.WorldSettingsBindings` | CCK 호스트 바인딩 |
-| `WorldSettingsBindings` | 게임 호스트 바인딩 |
+Build & Test로 월드를 실행하면 혼자 로컬 테스트 인스턴스에 들어가므로 두 번째 클라이언트로는 참가할 수 없습니다. 월드를 업로드한 뒤 두 번째 클라이언트에서도 같은 인스턴스에 참가합니다. 설정이 바뀔 때마다 HUD 메시지가 한 번씩 표시되는지, 두 번째 클라이언트에서 소환한 프롭이 사라졌다가 다시 나타나는지, 첫 번째 클라이언트에서 다른 플레이어를 숨겼을 때도 두 번째 클라이언트에서는 첫 번째 플레이어가 보이는지 확인합니다. 프롭, 플레이어, HUD는 게임에만 존재하므로 Unity의 Play Mode에서는 이러한 동작을 확인할 수 없습니다.
 
-## 관련 문서 [#related]
+## 관련 문서
 
-CVR 임포트 목록은 [CVR 호스트 함수](cvr-bindings.md)에, 스크립트의 접근 규칙은 [권한](../permissions.md)에 나와 있습니다.
+나머지 ChilloutVR API는 [CVR API](cvr-bindings.md#worldsettings)에, `OnPlayerTriggerEnter`와 `OnPlayerTriggerExit`는 [이벤트](../events.md)에 나와 있습니다.

@@ -1,48 +1,43 @@
 ---
 title: "CVR Camera Helper"
-description: "Change le shader de remplacement d’une caméra et permet d’enregistrer une capture d’écran par seconde au maximum."
+description: "Permet de changer le shader de remplacement d’une caméra et d’enregistrer au maximum une capture d’écran par seconde."
 source: "ABI.CCK.Components.CVRCameraHelper (Assembly-CSharp.dll)"
-sourceHash: "adae924607fc"
+sourceHash: "f364ebaf37e5"
 ---
 
-Le composant CVR Camera Helper permet d’appliquer un shader de remplacement au rendu d’une caméra et d’enregistrer dans la galerie des captures d’écran à partir de sa texture de rendu. Destiné aux caméras tenues en main, il enregistre les captures uniquement lorsque le joueur local tient l’objet saisissable parent.
+Le composant CVR Camera Helper permet à une caméra d’utiliser un shader de remplacement et d’enregistrer dans la galerie des captures d’écran issues de sa texture de rendu. Il est conçu pour les caméras portatives, car l’enregistrement fonctionne uniquement lorsque le joueur local tient l’objet saisissable parent.
 
 <Badge text="Autorisé pour les avatars, les props et les mondes" variant="success" />
 
-## Champs [#fields]
+## Champs
 
-| Nom                    | Type           | Valeur par défaut | Description |
-|------------------------|----------------|---------|-------------|
-| `cam`                  | `Camera`       |         | Caméra utilisée pour le rendu et les captures d’écran. Obligatoire. |
-| `setAsMirroringCamera` | `bool`         | `false` | Identifie la caméra comme caméra de miroir. Aucun code de la classe ne lit ce champ. |
-| `replacementShaders`   | `List<Shader>` | vide    | Shaders que vous pouvez sélectionner avec `selectedShader`. |
-| `selectedShader`       | `int`          | `-1`    | Indice dans `replacementShaders`. La valeur `-1` rétablit les shaders d’origine de la caméra. |
+| Nom | Type | Valeur par défaut | Description |
+|---|---|---|---|
+| `cam` | `Camera` | | Caméra utilisée pour le rendu et les captures d’écran. Obligatoire. |
+| `setAsMirroringCamera` | `bool` | `false` | Champ Mirroring Camera dans la fenêtre Inspector. Il est sans effet dans le build actuel du jeu. L’infobulle du CCK indique que cette fonctionnalité n’est pas encore implémentée. |
+| `replacementShaders` | `List<Shader>` | vide | Shaders disponibles à la sélection via `selectedShader`. |
+| `selectedShader` | `int` | `-1` | Indice dans `replacementShaders`. La valeur `-1` rétablit les shaders d’origine de la caméra. |
 
-## Méthodes [#methods]
+## Méthodes
 
-| Nom                                       | Description |
-|-------------------------------------------|-------------|
-| `TakeScreenshot()`                        | Enregistre `cam.targetTexture` avec `CVRPlatformGalleryHelper.TakePicture` et affiche « Taking screenshot » dans le HUD. Les scripts peuvent appeler cette méthode (`AvailableToScripting`, côté client, portée self). |
-| `AnimEventTakeScreenshot(AnimationEvent)` | Point d’entrée pour les événements d’animation. `AnimationEventsHelper.CanExecute` contrôle si l’appel est autorisé. |
+| Nom | Description |
+|---|---|
+| `TakeScreenshot()` | Enregistre le rendu de la caméra sous forme d’image, de la même manière que l’appareil photo du jeu, et affiche le message « Taking screenshot » dans l’affichage tête haute. |
 
-## Comportement [#behaviour]
+## Comportement
 
-L’appel à `TakeScreenshot()` enregistre une capture d’écran si les trois conditions suivantes sont réunies.
+La méthode `TakeScreenshot()` peut être appelée depuis un événement Unity ou depuis un événement d’animation portant le nom de fonction `TakeScreenshot`, placé sur un clip joué par un Animator du même GameObject. Dans la version avec scripts, un script Lua du même contenu peut aussi l’appeler. La capture est enregistrée si une caméra est assignée à `cam` et possède une `targetTexture`, si au moins une seconde s’est écoulée depuis la dernière capture et si le joueur local tient l’objet saisissable défini par un composant [CVR Pickup Object](cvr-pickup-object) sur ce GameObject ou l’un de ses parents. Le composant recherche cet objet saisissable une seule fois, à son démarrage.
 
-1. Une caméra est assignée à `cam` et dispose d’une `targetTexture`.
-2. Il s’est écoulé au moins une seconde depuis la dernière capture, d’après le compteur qu’`Update` incrémente et que chaque capture remet à zéro.
-3. Le joueur local tient l’objet saisissable défini par un `CVRPickupObject` présent sur ce GameObject ou sur l’un de ses parents. Le composant effectue cette recherche une seule fois, dans `Start`.
+Le composant CVR Pickup Object étant interdit sur les avatars, la capture d’écran n’y fonctionne jamais. Les shaders de remplacement y restent utilisables.
 
-À chaque appel d’`Update`, le composant applique `replacementShaders[selectedShader]` en appelant `SetReplacementShader` si l’indice est valide. Il rétablit les shaders d’origine avec `ResetReplacementShader` lorsque `selectedShader` vaut `-1`.
+À chaque image, la caméra utilise `replacementShaders[selectedShader]` comme shader de remplacement si l’indice est valide. Lorsque `selectedShader` vaut `-1`, elle utilise ses propres shaders. Animez `selectedShader` pour passer d’un rendu à un autre, par exemple pour créer un mode de vision nocturne ou thermique.
 
-Le jeu assure l’intégralité de ce traitement. Dans le CCK, la classe se limite à la déclaration des champs et à une implémentation vide de `TakeScreenshot()`.
+L’image est enregistrée au format PNG dans le dossier Pictures du joueur, sous ChilloutVR, dans un dossier correspondant à l’année et au mois, avec un nom comme `ChilloutVR-2026-12-24_18-30-00.png`. Le journal du jeu indique `Saved picture`, suivi du chemin complet. Une copie est également ajoutée aux captures Steam du joueur si ses paramètres de capture l’autorisent, ce qui est le cas par défaut.
 
-Comme pour toute caméra qui produit son rendu dans une texture, le jeu veille à ce que la caméra du composant ne reste pas désactivée lorsque son GameObject est désactivé puis réactivé. Voir [Filtrage du contenu](/cck/content-filtering#cameras-that-render-to-a-texture).
+Ce fonctionnement est réservé au jeu. Testez donc le composant en jeu. Si l’enregistrement échoue, le journal indique `Picture capture failed:`, suivi du motif de l’échec.
 
-## Composants associés [#related]
+Comme pour toute caméra dont le rendu est dirigé vers une texture, le jeu veille à ce que la caméra du composant ne reste pas désactivée après la désactivation puis la réactivation de son GameObject. Voir [Filtrage du contenu](/cck/content-filtering#cameras-that-render-to-a-texture).
+
+## Composants associés
 
 Consultez aussi [CVR Mirror](cvr-mirror), [CVR Skybox Manipulator](cvr-skybox-manipulator) et [CVR Pickup Object](cvr-pickup-object).
-
-## Source [#source]
-
-`ABI.CCK.Components.CVRCameraHelper` dans `Assembly-CSharp.dll`.

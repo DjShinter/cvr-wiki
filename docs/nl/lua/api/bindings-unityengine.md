@@ -1,14 +1,14 @@
 ---
 title: "UnityEngine-bindings"
-description: "Overzicht van de Unity-typen die in ChilloutVR via de Lua-modules UnityEngine, UnityEngine.AI en UnityEngine.UI beschikbaar zijn."
+description: "Unity-typen die in ChilloutVR voor Lua beschikbaar zijn via de modules UnityEngine, UnityEngine.AI en UnityEngine.UI."
 tags: [lua, api, bindings, unity]
 source: "ABI.Scripting.CVRSTL.Common.Modules.UnityEngineLuaModule (Assembly-CSharp.dll)"
-sourceHash: "16facd4ab164"
+sourceHash: "b7b9d572684d"
 ---
 
-Voor de meeste bewerkingen in een scène gebruikt een Lua-script deze drie modules. De aanroep `require("UnityEngine")` maakt de basistypen van Unity beschikbaar, waaronder wiskundige structs, GameObjects en typen voor rendering, animatie, fysica, audio en deeltjes. De navigatietypen zijn beschikbaar via `require("UnityEngine.AI")` en de uGUI-componenten via `require("UnityEngine.UI")`. API-elementen behouden in de wrapper hun Unity-naam en een script kan een object doorgaans alleen wijzigen als het binnen de eigen content valt.
+Voor de meeste bewerkingen in een scène gebruikt een script deze drie modules. Via `require("UnityEngine")` zijn de basistypen van Unity beschikbaar (wiskundige structs, GameObjects, rendering, animatie, fysica, audio en deeltjes). De navigatietypen zijn beschikbaar via `require("UnityEngine.AI")` en de uGUI-componenten via `require("UnityEngine.UI")`. API-elementen behouden hun Unity-naam, zodat de documentatie van Unity zelf de werking ervan beschrijft. Een script kan API-elementen van elk bereikbaar object uitlezen. Setters en de meeste methoden die iets wijzigen, werken alleen op objecten binnen de eigen content ([Context en rechten](./context-and-permissions#reading-and-changing-objects) vermeldt de uitzonderingen).
 
-Het [bindingsoverzicht](./bindings) legt uit hoe wrappers werken en [Context en rechten](./context-and-permissions) beschrijft de toegangsregels. Omdat de huidige build van het spel Unity 6 gebruikt, bevatten de wrappers nieuwere Unity-API-elementen zoals `PhysicsMaterial` (de opvolger van `PhysicMaterial`), `transformHandle`, `GetEntityId` en `Time.timeAsRational`.
+Per Unity-type is slechts een deel van de API beschikbaar. De tabellen vermelden de API-elementen die de meeste scripts nodig hebben. Niet alle overloads staan erin. Gebruik van een niet-beschikbaar API-element leidt tot een fout. Het spel draait op Unity 6, waardoor in Lua ook Unity 6-namen beschikbaar zijn zoals `Rigidbody.linearVelocity`, `linearDamping` en `angularDamping` (de oude namen `velocity`, `drag` en `angularDrag` werken nog als aliassen), plus nieuwere API-elementen zoals `GetEntityId` en `Time.timeAsRational`. Het [bindingsoverzicht](./bindings) legt uit hoe waarden, operators en constructors werken. De toegangsregels staan onder [Context en rechten](./context-and-permissions).
 
 ## `UnityEngine` [#unityengine]
 
@@ -16,142 +16,142 @@ Het [bindingsoverzicht](./bindings) legt uit hoe wrappers werken en [Context en 
 UnityEngine = require("UnityEngine")
 ```
 
-Omdat dit de grootste module is, beperken de tabelrijen zich tot een overzicht per wrapper. Waar een rij een wrapperklasse noemt, bepaalt die klasse precies welke API-elementen in deze build beschikbaar zijn.
+Dit is de grootste module. Elke tabelrij geeft daarom een overzicht van het type. Vier typen werken alleen in wereldscripts, namelijk `Mesh`, `MeshFilter`, `CharacterController` en `RenderSettings`. Elk gebruik ervan in een avatar- of propscript leidt tot een fout.
 
-### Wiskunde en meetkunde (structs) [#core-math--geometry-structs]
+### Wiskundige en geometrische basistypen (structs) [#core-math--geometry-structs]
 
-Deze typen zijn beschikbaar via `_LUASTRUCT_Scripted<Name>` en worden op waarde doorgegeven. De module kan zulke waarden aanmaken met constructors zoals `UnityEngine.NewVector3(x, y, z)` en `UnityEngine.NewQuaternion(...)`.
+Dit zijn waardetypen. Bij uitlezen krijgt het script een kopie. Maak een waarde aan door het type aan te roepen, zoals `UnityEngine.Vector3(x, y, z)`, of via de bijbehorende functie, zoals `UnityEngine.NewVector3(x, y, z)` en `UnityEngine.NewQuaternion(x, y, z, w)`.
 
-| Type met wrapper | API-elementen |
+| Type | API-elementen |
 | --- | --- |
-| `Vector2` | Coördinaten `x` en `y`, met rekenbewerkingen en functies voor het inwendig product, lineaire interpolatie en de vectorlengte. Zie `_LUASTRUCT_ScriptedVector2`. |
-| `Vector2Int` | 2D-vector met gehele coördinaten. |
-| `Vector3` | Coördinaten `x`, `y` en `z` en de volledige API voor vectorbewerkingen (`Cross`, `Dot`, `Lerp`, `Slerp`, `Project`, `Reflect`, `Distance`, `magnitude`, `normalized`). |
-| `Vector3Int` | 3D-vector met gehele coördinaten. |
-| `Vector4` | Coördinaten `x`, `y`, `z` en `w`, met functies voor lineaire interpolatie, projectie, het inwendig product en de afstand. |
-| `Quaternion` | `x`, `y`, `z` en `w`, plus `Euler`, `AngleAxis`, `LookRotation`, `Slerp`, `Inverse` en `RotateTowards`. |
-| `Matrix4x4` | Basisfuncties voor matrices van 4 bij 4. |
-| `Color` | `r`, `g`, `b` en `a`, plus `Lerp`, `HSVToRGB` en `RGBToHSV`. |
-| `Color32` | Kleur waarvan elk kanaal één byte beslaat. |
+| `Vector2` | `x`, `y`, plus rekenkundige bewerkingen, inwendig product, lineaire interpolatie en lengte. |
+| `Vector2Int` | 2D-vector met gehele getallen. |
+| `Vector3` | `x`, `y`, `z`, plus uitgebreide wiskundige bewerkingen (`Cross`, `Dot`, `Lerp`, `Slerp`, `Project`, `Reflect`, `Distance`, `magnitude`, `normalized`). |
+| `Vector3Int` | 3D-vector met gehele getallen. |
+| `Vector4` | `x`, `y`, `z`, `w`, plus lineaire interpolatie, projectie, inwendig product en afstand. |
+| `Quaternion` | `x`, `y`, `z`, `w`, `Euler`, `AngleAxis`, `LookRotation`, `Slerp`, `Inverse`, `RotateTowards`. |
+| `Matrix4x4` | Basisbewerkingen voor 4x4-matrices. |
+| `Color` | `r`, `g`, `b`, `a`, `Lerp`, `HSVToRGB`, `RGBToHSV`. |
+| `Color32` | Kleur met één byte per kanaal. |
 | `Rect` | `x`, `y`, `width`, `height`, `Contains`, `Overlaps`. |
-| `RectInt` | Rechthoek met gehele coördinaten en afmetingen. |
-| `RectOffset` | Marges aan de linker-, rechter-, boven- en onderkant. |
-| `Bounds` | Begrenzingskader met zijden evenwijdig aan de assen en de API-elementen `center`, `extents`, `size`, `Contains`, `Encapsulate`, `Expand`, `Intersects` en `SqrDistance`. |
-| `BoundsInt` | Begrenzingskader met gehele waarden en zijden evenwijdig aan de assen. |
-| `BoneWeight` | Tuple met gewichten van bones voor een skinned mesh. |
-| `BoundingSphere` | Bol beschreven door het middelpunt en de straal. |
+| `RectInt` | Rechthoek met gehele getallen. |
+| `RectOffset` | Marges links, rechts, boven en onder. |
+| `Bounds` | Begrenzingskader langs de assen met `center`, `extents`, `size`, `Contains`, `Encapsulate`, `Expand`, `Intersects`, `SqrDistance`. |
+| `BoundsInt` | Begrenzingskader langs de assen, met gehele getallen. |
+| `BoneWeight` | Tuple met skingewichten voor de bones van een skinned mesh. |
+| `BoundingSphere` | Middelpunt en straal. |
 | `RaycastHit`, `RaycastHit2D` | `point`, `normal`, `distance`, `collider`, `transform`, `rigidbody`, `textureCoord`. |
-| `ContactPoint` | Gegevens over een contactpunt bij een botsing (`point`, `normal`, `separation`, `thisCollider`, `otherCollider`). |
+| `ContactPoint` | Contactpunt bij een botsing (`point`, `normal`, `separation`, `thisCollider`, `otherCollider`). |
 | `ConstraintSource` | `sourceTransform`, `weight`. |
-| `JointDrive`, `JointLimits`, `JointMotor`, `JointSpring`, `SoftJointLimit`, `SoftJointLimitSpring` | Structs met instellingen voor gewrichten in de fysicasimulatie. |
-| `ArticulationDrive` | Instellingen voor de aandrijving in een gewrichtsketen. |
-| `SphericalHarmonicsL2` | Coëfficiënten waarmee een probe het omgevingslicht beschrijft. |
-| `WheelHit` | Gegevens van een meting van het grondcontact van een wielcollider. |
-| `LayerMask` | Hulpfuncties voor het werken met laagmaskers. |
+| `JointDrive`, `JointLimits`, `JointMotor`, `JointSpring`, `SoftJointLimit`, `SoftJointLimitSpring` | Structs met parameters voor fysicagewrichten. |
+| `ArticulationDrive` | Aandrijfparameters voor een Articulation Body. |
+| `SphericalHarmonicsL2` | Coëfficiënten voor omgevingslichtprobes. |
+| `WheelHit` | Meting van het contact tussen een Wheel Collider en de grond. |
+| `LayerMask` | Hulpfuncties voor laagmaskers. |
 
 ### Statische hulpfuncties [#static-helpers]
 
-Deze hulpfuncties zijn beschikbaar via de singleton van de module, bijvoorbeeld als `UnityEngine.Mathf.Sin(x)`.
+Deze zijn rechtstreeks beschikbaar via de module, bijvoorbeeld `UnityEngine.Mathf.Sin(x)`.
 
-| Type met wrapper | API-elementen |
+| Type | API-elementen |
 | --- | --- |
-| `Mathf` | De volledige statische API van Unity voor `Mathf`, waaronder `Sin`, `Cos`, `Lerp`, `Clamp`, `PerlinNoise` en `Approximately`. |
+| `Mathf` | Alle statische API-elementen van `Mathf` van Unity, waaronder `Sin`, `Cos`, `Lerp`, `Clamp`, `PerlinNoise`, `Approximately`, enz. |
 | `Time` | `time`, `deltaTime`, `fixedDeltaTime`, `timeScale`, `frameCount`. |
 | `Random` | `value`, `Range`, `insideUnitSphere`, `onUnitSphere`, `rotation`. |
-| `Physics` | `Raycast`, `SphereCast`, `BoxCast`, `OverlapSphere`, `CheckSphere` en `gravity`. De volledige lijst staat in `_LUAINSTANCE_ScriptedPhysics`. |
-| `Graphics` | Hulpfuncties om blits en tekenopdrachten uit te voeren. |
+| `Physics` | `Raycast`, `SphereCast`, `BoxCast`, `Linecast`, `OverlapSphere`, `CheckSphere`, `gravity`, `AllLayers`. `IgnoreLayerCollision` werkt alleen in wereldscripts. Bij een positie en richting verwacht `Raycast` de argumenten `(origin, direction, maxDistance, layerMask, queryTriggerInteraction)` en geeft twee waarden terug, een vlag die aangeeft of er een treffer is en de `RaycastHit`. |
+| `Graphics` | Hulpfuncties voor blits en tekenopdrachten. |
 | `ColorUtility` | `TryParseHtmlString`, `ToHtmlStringRGB`. |
-| `AnimatorUtility` | Optimaliseert Transforms van humanoïde avatars en kan die optimalisatie ongedaan maken. |
-| `AudioRenderer`, `AudioSettings` | Instellingen voor het afspelen van audio. |
-| `RenderSettings` | Instellingen voor de skybox, het omgevingslicht en de mist. |
-| `Compass` | Kompas voor mobiele apparaten dat ook op desktop beschikbaar is, maar daar mogelijk niets doet. |
+| `AnimatorUtility` | Optimalisatie van humanoïde Transforms toepassen of ongedaan maken. |
+| `AudioRenderer`, `AudioSettings` | Afspeelinstellingen. |
+| `RenderSettings` | Alleen in wereldscripts. `skybox`, omgevingslicht (`ambientLight`, `ambientMode` en verwante API-elementen), mist (`fog`, `fogColor`, `fogDensity` en verwante API-elementen). |
+| `Compass` | Kompas voor mobiele apparaten. De API is beschikbaar, maar heeft op desktop mogelijk geen effect. |
 
 ### GameObject-hiërarchie, componenten en Transforms [#gameobject-tree-components-transforms]
 
-| Type met wrapper | API-elementen (selectie) |
+| Type | API-elementen (overzicht) |
 | --- | --- |
-| `UnityEngine.Object` | Basisklasse van alle Unity-objecten, met `name`, `GetInstanceID`, `ToString`, `Destroy`, `DestroyImmediate` (met toegangscontrole) en ondersteuning voor vergelijkingen op gelijkheid. |
-| `GameObject` | `name`, `tag`, `layer`, `activeSelf`, `activeInHierarchy`, `transform`, `SetActive`, `AddComponent(typeName)`, `GetComponent(typeName)`, `GetComponentInChildren`, `GetComponents`, `TryGetComponent`. Voor het opzoeken van componenten gebruikt de wrapper de gedeelde [hulpfuncties voor componenten](./bindings#component-helpers). |
-| `Transform` | `position`, `localPosition`, `rotation`, `localRotation`, `eulerAngles`, `localScale`, `parent`, `forward`, `up`, `right`, `Translate`, `Rotate`, `LookAt`, `Find`, ondersteuning voor het doorlopen van onderliggende objecten, `DetachChildren`, `SetParent`, `SetSiblingIndex`, `InverseTransformPoint` en `TransformDirection`. Zie `_LUAINSTANCE_ScriptedTransform`. |
-| `RectTransform` | Aanvullende API-elementen zijn `anchoredPosition`, `sizeDelta`, `pivot`, `anchorMin`, `anchorMax`, `offsetMin`, `offsetMax`, `GetWorldCorners` en `GetLocalCorners`. Zie `_LUAINSTANCE_ScriptedRectTransform`. |
-| `Component`, `Behaviour`, `MonoBehaviour`, `ScriptableObject`, `StateMachineBehaviour`, `TrackedReference` | API van de basisklassen, met vooral `gameObject`, `transform`, `enabled` en ondersteuning voor vergelijkingen op gelijkheid. |
+| `UnityEngine.Object` | Basistype van alle Unity-objecten met `name`, `GetInstanceID`, `GetEntityId`, `ToString`, gelijkheidsvergelijking. Omdat `Destroy` ontbreekt, kunnen objecten worden verborgen met `SetActive(false)`. |
+| `GameObject` | `name`, `tag`, `layer`, `activeSelf`, `activeInHierarchy`, `transform`, `SetActive`, `GetComponent(typeName)`, `GetComponentInChildren`, `GetComponents`, `TryGetComponent`. `AddComponent` ontbreekt. Voor het opzoeken van componenten is een typenaam nodig, zie [hulpfuncties voor componenten](./bindings#component-helpers). `UnityEngine.GameObject(name)` maakt een object aan. `Instantiate` en `CreatePrimitive` werken alleen in wereldscripts. |
+| `Transform` | `position`, `localPosition`, `rotation`, `localRotation`, `eulerAngles`, `localEulerAngles`, `localScale`, `lossyScale`, `parent`, `root`, `forward`, `up`, `right`, `Translate`, `Rotate`, `LookAt`, `Find`, `childCount`, `GetChild`, `SetParent`, `IsChildOf`, `GetSiblingIndex`, `SetSiblingIndex`, `TransformPoint`, `InverseTransformPoint`, `TransformDirection`, `InverseTransformDirection`. |
+| `RectTransform` | Heeft daarnaast `anchoredPosition`, `anchoredPosition3D`, `sizeDelta`, `pivot`, `anchorMin`, `anchorMax`, `offsetMin`, `offsetMax`. |
+| `Component`, `Behaviour`, `MonoBehaviour`, `ScriptableObject`, `StateMachineBehaviour`, `TrackedReference` | API van de basisklassen, vooral `gameObject`, `transform`, `enabled` en gelijkheidsvergelijking. |
 
 ### Rendering en meshes [#rendering--mesh]
 
-| Type met wrapper | Toelichting |
+| Type | Toelichting |
 | --- | --- |
-| `Renderer`, `MeshRenderer`, `SkinnedMeshRenderer`, `BillboardRenderer`, `CanvasRenderer` | `enabled`, `material`, `sharedMaterial`, `materials`, `bounds`, `sortingLayer`, `sortingOrder`, `receiveShadows`, `shadowCastingMode`. Een script kan het materiaal vervangen door `material` in te stellen, maar alleen binnen de scope `SELF`. Zie `_LUAINSTANCE_ScriptedMeshRenderer` en `_LUAINSTANCE_ScriptedSkinnedMeshRenderer`. |
-| `Mesh` | `vertices`, `normals`, `tangents`, `uv`, `uv2` tot en met `uv8`, `colors`, `triangles`, `bounds`, `bindposes`, `boneWeights`, `blendShapeCount`, `GetBlendShapeName`, `SetVertices`, `SetTriangles`, `RecalculateNormals`, `RecalculateBounds` en `Clear`. De volledige lijst staat in `_LUAINSTANCE_ScriptedMesh`. |
-| `MeshFilter` | `mesh`, `sharedMesh`. |
-| `Material` | `color`, `mainTexture`, `mainTextureOffset`, `mainTextureScale`, `shader`, `SetColor`, `SetFloat`, `SetInt`, `SetVector`, `SetMatrix`, `SetTexture`, `GetColor`, `GetFloat`, `GetVector`, `HasProperty`, `EnableKeyword`, `DisableKeyword`. |
-| `Texture`, `Texture2D`, `Texture3D`, `RenderTexture`, `Cubemap`, `CubemapArray`, `GraphicsTexture` | Basistypen voor texturen, met eigenschappen als `width`, `height`, `format`, `filterMode` en `wrapMode`. De huidige build voegt `GraphicsTexture` (`UnityEngine.Rendering.GraphicsTexture`) toe. Bij `Texture2D` komen daar `SetPixel`, `SetPixels`, `GetPixel`, `Apply`, `EncodeToPNG`, `EncodeToJPG` en `LoadImage` bij. |
+| `Renderer`, `MeshRenderer`, `SkinnedMeshRenderer`, `BillboardRenderer`, `CanvasRenderer` | `enabled`, `material`, `sharedMaterial`, `materials`, `sharedMaterials`, `bounds`, `sortingLayerName`, `sortingLayerID`, `sortingOrder`, `receiveShadows`, `shadowCastingMode`. `SkinnedMeshRenderer` heeft daarnaast `GetBlendShapeWeight`, `SetBlendShapeWeight`, `rootBone` en `bones`. Een materiaal wijzigen kan alleen op renderers binnen de eigen content. |
+| `Mesh` | Alleen in wereldscripts. `vertices`, `normals`, `tangents`, `uv` tot en met `uv8`, `colors`, `triangles`, `bounds`, `bindposes`, `boneWeights`, `blendShapeCount`, `GetBlendShapeName`, `SetVertices`, `SetTriangles`, `RecalculateNormals`, `RecalculateBounds`, `Clear`. Maak een mesh aan met `UnityEngine.Mesh()`. Het [voorbeeld voor meshgeneratie tijdens het uitvoeren](../examples/runtime-mesh-gen) bouwt een kubus. |
+| `MeshFilter` | Alleen in wereldscripts. `mesh`. |
+| `Material` | `color`, `mainTexture`, `mainTextureOffset`, `mainTextureScale`, `shader`, `renderQueue`, `SetColor`, `SetFloat`, `SetInteger`, `SetVector`, `SetMatrix`, `SetTexture`, `GetColor`, `GetFloat`, `GetInteger`, `GetVector`, `HasProperty`, `EnableKeyword`, `DisableKeyword`. Lua kan geen materialen aanmaken. |
+| `Texture`, `Texture2D`, `Texture3D`, `RenderTexture`, `Cubemap`, `CubemapArray`, `GraphicsTexture` | `width`, `height`, `format`, `filterMode`, `wrapMode`. `Texture2D` heeft daarnaast `SetPixel`, `SetPixels`, `GetPixel`, `GetPixels`, `ReadPixels` en `Apply`. Alleen `Cubemap` en `CubemapArray` kunnen vanuit Lua worden aangemaakt. |
 | `Shader` | `Find(name)`, `isSupported`, `passCount`, `renderQueue`. |
-| `Camera` | De volledige API staat in `_LUAINSTANCE_ScriptedCamera`, met onder meer `fieldOfView`, `nearClipPlane`, `farClipPlane`, `orthographic`, `orthographicSize`, `clearFlags`, `backgroundColor`, `cullingMask`, `targetTexture`, `Render`, `ScreenPointToRay`, `WorldToScreenPoint`, `ScreenToWorldPoint`, `ViewportToWorldPoint` en tal van alleen-lezen eigenschappen van de renderpipeline. |
+| `Camera` | `fieldOfView`, `nearClipPlane`, `farClipPlane`, `orthographic`, `orthographicSize`, `clearFlags`, `backgroundColor`, `cullingMask`, `targetTexture`, `Render`, `ScreenPointToRay`, `WorldToScreenPoint`, `ScreenToWorldPoint`, `ViewportToWorldPoint` en veel alleen-lezen rendereigenschappen. `GetSkyboxMaterial` werkt alleen in wereldscripts. |
 | `Canvas` | `renderMode`, `worldCamera`, `sortingOrder`, `pixelPerfect`, `planeDistance`. |
 | `CanvasGroup` | `alpha`, `interactable`, `blocksRaycasts`. |
-| `LookAtConstraint`, `AimConstraint`, `ParentConstraint`, `PositionConstraint`, `RotationConstraint`, `ScaleConstraint` | `weight`, `constraintActive`, `AddSource`, `RemoveSource`, `SetSource`. |
+| `LookAtConstraint`, `AimConstraint`, `ParentConstraint`, `PositionConstraint`, `RotationConstraint`, `ScaleConstraint` | `weight`, `constraintActive`, `AddSource`, `RemoveSource`. |
 | `Gradient` | `colorKeys`, `alphaKeys`, `Evaluate`, `mode`. |
-| `ScriptableCullingParameters` | Struct met de parameters waarmee de renderpipeline culling uitvoert. |
+| `ScriptableCullingParameters` | Struct met parameters voor de cullingpipeline. |
 
 ### Animatie [#animation]
 
-| Type met wrapper | Toelichting |
+| Type | Toelichting |
 | --- | --- |
 | `Animator` | `runtimeAnimatorController`, `avatar`, `rootPosition`, `rootRotation`, `applyRootMotion`, `speed`, `updateMode`, `cullingMode`, `GetFloat`/`SetFloat`, `GetBool`/`SetBool`, `GetInteger`/`SetInteger`, `SetTrigger`, `ResetTrigger`, `IsInTransition`, `Play`, `CrossFade`, `GetCurrentAnimatorStateInfo`, `GetLayerWeight`, `SetLayerWeight`, `GetIKPosition`, `SetIKPosition`, `SetIKRotation`, `GetBoneTransform`. |
-| `Animation` | Animatiecomponent van het oudere animatiesysteem, met functies voor afspelen, overvloeien en de afspeelstatus (IsPlaying). |
+| `Animation` | Legacycomponent voor animatie (play, crossfade, IsPlaying). |
 | `AnimationClip` | `name`, `length`, `frameRate`, `wrapMode`, `events`. |
 | `AnimationCurve` | `keys`, `Evaluate`, `AddKey`, `MoveKey`. |
 | `AnimationEvent` | `functionName`, `time`, `floatParameter`, `intParameter`, `stringParameter`. |
-| `AnimationState` | Toestand van een animatie in het oudere animatiesysteem. |
-| `AnimatorOverrideController`, `RuntimeAnimatorController` | Animator Controller-assets. De Animator Override Controller heeft de indexer `this[clipName]`. |
+| `AnimationState` | Animatietoestand uit het legacyanimatiesysteem. |
+| `AnimatorOverrideController`, `RuntimeAnimatorController` | Assets voor Animator Controllers. De overridecontroller heeft een indexer `this[clipName]`. |
 | `AnimatorControllerParameter` | `name`, `type`, `defaultFloat`, `defaultInt`, `defaultBool`. |
-| `Avatar`, `AvatarMask` | Asset voor een humanoïde avatar en het bijbehorende masker. |
-| `Motion` | Basistype voor de bewegingen in een blend tree. |
+| `Avatar`, `AvatarMask` | Humanoid-avatarasset en bijbehorend masker. |
+| `Motion` | Basistype voor beweging in een blend tree. |
 
-De Animator geeft bij het opvragen van gegevens waarden van de typen `AnimatorClipInfo`, `AnimatorStateInfo` en `AnimatorTransitionInfo` terug. Ook deze structs hebben een wrapper.
+Ook voor de structs `AnimatorClipInfo`, `AnimatorStateInfo` en `AnimatorTransitionInfo` zijn wrappers beschikbaar. Dit zijn de waardetypen die Animator-query's teruggeven.
 
 ### Fysica [#physics]
 
-| Type met wrapper | Toelichting |
+| Type | Toelichting |
 | --- | --- |
-| `Rigidbody` | `mass`, `drag`, `angularDrag`, `useGravity`, `isKinematic`, `velocity`, `angularVelocity`, `position`, `rotation`, `AddForce`, `AddTorque`, `AddForceAtPosition`, `MovePosition`, `MoveRotation`, `Sleep`, `WakeUp`, `IsSleeping`. |
-| `ArticulationBody` | Wrapper voor een gewrichtsketen in Physics-X. Bevat instellingen voor de aandrijving en gewrichten, plus `linearVelocity` en `AddForce`. |
-| `Collider`, `BoxCollider`, `SphereCollider`, `CapsuleCollider`, `MeshCollider`, `WheelCollider`, `TerrainCollider`, `CharacterController` | `enabled`, `isTrigger`, `material`, `sharedMaterial`, `bounds` en velden die per type de afmetingen beschrijven (`size`, `radius`, `center`, `height`). |
-| `CharacterJoint`, `ConfigurableJoint`, `FixedJoint`, `HingeJoint`, `SpringJoint`, `Joint` | Standaard-API voor gewrichten in de fysicasimulatie, met `connectedBody`, `anchor`, `breakForce`, `xMotion`, `yMotion`, `zMotion` en instelbare aandrijving per as. |
-| `Collision`, `Collision2D` | Botsingsgegevens, waaronder `relativeVelocity`, `contacts`, `impulse`, `gameObject`, `transform` en `rigidbody`. |
-| `Cloth` | Component die het gedrag van doek simuleert. |
-| `ConstantForce`, `ConstantForce2D` | Componenten die een constante kracht uitoefenen. |
-| `PhysicsMaterial2D` | Materiaal voor de 2D-fysicasimulatie. |
+| `Rigidbody` | `mass`, `linearDamping`, `angularDamping`, `useGravity`, `isKinematic`, `linearVelocity`, `angularVelocity`, `position`, `rotation`, `AddForce`, `AddTorque`, `AddForceAtPosition`, `MovePosition`, `MoveRotation`, `Sleep`, `WakeUp`, `IsSleeping`. |
+| `ArticulationBody` | Articulation Body met aandrijf- en gewrichtsinstellingen, `linearVelocity`, `AddForce`. |
+| `Collider`, `BoxCollider`, `SphereCollider`, `CapsuleCollider`, `MeshCollider`, `WheelCollider`, `TerrainCollider`, `CharacterController` | `enabled`, `isTrigger`, `material`, `sharedMaterial`, `bounds`, typespecifieke velden voor afmetingen (`size`, `radius`, `center`, `height`). `CharacterController` werkt alleen in wereldscripts. |
+| `CharacterJoint`, `ConfigurableJoint`, `FixedJoint`, `HingeJoint`, `SpringJoint`, `Joint` | Standaard-API voor fysicagewrichten met `connectedBody`, `anchor`, `breakForce`, `xMotion`, `yMotion`, `zMotion`, aandrijving per as. |
+| `Collision`, `Collision2D` | Payload van een botsing met `relativeVelocity`, `contacts`, `impulse`, `gameObject`, `transform`, `rigidbody`. |
+| `Cloth` | Component voor doekfysica. |
+| `ConstantForce`, `ConstantForce2D` | Oefent een constante kracht uit. |
+| `PhysicsMaterial2D` | Materiaal voor 2D-fysica. |
 | `PhysicsUpdateBehaviour2D` | Basistype voor 2D-effectors. |
 
 ### 2D-fysica [#physics-2d]
 
-| Type met wrapper | Toelichting |
+| Type | Toelichting |
 | --- | --- |
-| `AnchoredJoint2D`, `Joint2D` | Basistypen voor gewrichten in de 2D-fysicasimulatie. |
-| `AreaEffector2D`, `BuoyancyEffector2D`, `Effector2D` | Effectors die 2D-krachtvelden aansturen. |
-| `BoxCollider2D`, `CapsuleCollider2D`, `CircleCollider2D`, `CompositeCollider2D`, `Collider2D` | 2D-colliders met `size`, `radius`, `edgeRadius`, `usedByComposite` en functies voor het opvragen van contactgegevens. |
+| `AnchoredJoint2D`, `Joint2D` | Basistypen voor gewrichten in 2D-fysica. |
+| `AreaEffector2D`, `BuoyancyEffector2D`, `Effector2D` | Effectors voor 2D-krachtvelden. |
+| `BoxCollider2D`, `CapsuleCollider2D`, `CircleCollider2D`, `CompositeCollider2D`, `Collider2D` | 2D-colliders met `size`, `radius`, `edgeRadius`, functies voor het opvragen van contactgegevens. |
 
 ### Audio [#audio]
 
-| Type met wrapper | Toelichting |
+| Type | Toelichting |
 | --- | --- |
 | `AudioSource` | `clip`, `outputAudioMixerGroup`, `volume`, `pitch`, `mute`, `loop`, `priority`, `spatialBlend`, `dopplerLevel`, `rolloffMode`, `minDistance`, `maxDistance`, `Play`, `PlayOneShot`, `Stop`, `Pause`, `UnPause`, `isPlaying`, `time`, `timeSamples`. |
-| `AudioListener` | `volume`, `pause`. |
-| `AudioClip` | `length`, `samples`, `channels`, `frequency`, `loadState`, `GetData`, `SetData`. |
+| `AudioListener` | De component zelf (`enabled`, `velocityUpdateMode`). Het globale volume van de listener is niet beschikbaar. |
+| `AudioClip` | `length`, `samples`, `channels`, `frequency`, `loadState`, `GetData`. |
 | `AudioReverbZone` | Galmvoorinstelling voor een zone. |
-| `AudioBehaviour` | Basisklasse voor audiocomponenten. |
+| `AudioBehaviour` | Basisklasse. |
 
 ### Deeltjes [#particles]
 
-In de wrapper voor `ParticleSystem` zijn de volgende structs genest: `Burst`, `ColliderData`, `CollisionModule`, `ColorBySpeedModule`, `ColorOverLifetimeModule`, `CustomDataModule`, `EmissionModule`, `EmitParams`, `ExternalForcesModule`, `ForceOverLifetimeModule`, `InheritVelocityModule`, `LifetimeByEmitterSpeedModule`, `LightsModule`, `LimitVelocityOverLifetimeModule`, `SubEmittersModule`, `MinMaxGradient`, `NoiseModule`, `Particle`, `PlaybackState`, `RotationBySpeedModule`, `RotationOverLifetimeModule`, `ShapeModule`, `SizeBySpeedModule`, `SizeOverLifetimeModule`, `TextureSheetAnimationModule`, `TrailModule`, `Trails` en `VelocityOverLifetimeModule`. Per type zijn de schakelaars en animatiecurves van de gelijknamige Unity-module beschikbaar. De volledige API staat in `_LUAINSTANCE_ScriptedParticleSystem`.
+Bij `ParticleSystem` horen de volgende moduletypen: `Burst`, `ColliderData`, `CollisionModule`, `ColorBySpeedModule`, `ColorOverLifetimeModule`, `CustomDataModule`, `EmissionModule`, `EmitParams`, `ExternalForcesModule`, `ForceOverLifetimeModule`, `InheritVelocityModule`, `LifetimeByEmitterSpeedModule`, `LightsModule`, `LimitVelocityOverLifetimeModule`, `SubEmittersModule`, `MinMaxGradient`, `NoiseModule`, `Particle`, `PlaybackState`, `RotationBySpeedModule`, `RotationOverLifetimeModule`, `ShapeModule`, `SizeBySpeedModule`, `SizeOverLifetimeModule`, `TextureSheetAnimationModule`, `TrailModule`, `Trails`, `VelocityOverLifetimeModule`. Elk type komt overeen met de gelijknamige Unity-module en geeft toegang tot de bijbehorende schakelaars en animatiecurves.
 
 ### Scènes, assets en overige typen [#misc--scene--assets]
 
-| Type met wrapper | Toelichting |
+| Type | Toelichting |
 | --- | --- |
-| `Scene` | Struct met scènegegevens, waaronder `name`, `path`, `buildIndex`, `rootCount` en `GetRootGameObjects`. |
-| `TextMesh` | 3D-tekst uit het oudere tekstsysteem, met `text`, `font`, `fontSize`, `color` en `alignment`. |
+| `Scene` | `name`, `path`, `buildIndex`, `rootCount`, `isLoaded`, `IsValid`. |
+| `TextMesh` | 3D-tekst uit het legacytekstsysteem met `text`, `font`, `fontSize`, `color`, `alignment`. |
 | `BillboardAsset` | Billboard voor een boom of imposter. |
 
 ## `UnityEngine.AI` [#unityengineai]
@@ -160,12 +160,12 @@ In de wrapper voor `ParticleSystem` zijn de volgende structs genest: `Burst`, `C
 UnityEngineAI = require("UnityEngine.AI")
 ```
 
-| Type met wrapper | Overzicht |
+| Type | Overzicht |
 | --- | --- |
-| `NavMesh` | Statische API om de globale NavMesh te raadplegen, met `SamplePosition`, `Raycast`, `CalculatePath`, `FindClosestEdge`, `allAreas` en `GetAreaNames`, plus hulpfuncties voor NavMesh-links (`IsLinkActive`, `SetLinkActive`, `IsLinkOccupied`, `IsLinkValid`, `GetLinkOwner` en `SetLinkOwner`). Deze API is beschikbaar via `UnityEngineAI.NavMesh.*`. Zie `_LUASTATIC_ScriptedNavMesh`. |
-| `NavMeshAgent` | Component voor een navigatieagent, met `destination`, `speed`, `angularSpeed`, `acceleration`, `stoppingDistance`, `SetDestination`, `ResetPath`, `Warp`, `isStopped`, `remainingDistance` en `pathStatus`. Zie `_LUAINSTANCE_ScriptedNavMeshAgent`. |
-| `NavMeshData` | Asset waarin een gebakken NavMesh is opgeslagen. |
-| `NavMeshHit` | Struct waarin `SamplePosition` of `Raycast` het resultaat teruggeeft, met `position`, `normal`, `distance`, `mask` en `hit`. |
+| `NavMesh` | NavMesh-query's met `SamplePosition`, `Raycast`, `CalculatePath`, `FindClosestEdge`, `AllAreas`, `GetAreaNames` en hulpfuncties voor NavMesh-links (`IsLinkActive`, `SetLinkActive`, `IsLinkOccupied`, `IsLinkValid`, `GetLinkOwner`, `SetLinkOwner`). Beschikbaar via `UnityEngineAI.NavMesh.*`. |
+| `NavMeshAgent` | Component voor een navigatieagent met `destination`, `speed`, `angularSpeed`, `acceleration`, `stoppingDistance`, `SetDestination`, `ResetPath`, `Warp`, `isStopped`, `remainingDistance`, `pathStatus`. |
+| `NavMeshData` | Asset met een gebakken NavMesh. |
+| `NavMeshHit` | Struct met het resultaat van `SamplePosition` of `Raycast`, met `position`, `normal`, `distance`, `mask`, `hit`. |
 
 ## `UnityEngine.UI` [#unityengineui]
 
@@ -173,29 +173,31 @@ UnityEngineAI = require("UnityEngine.AI")
 UI = require("UnityEngine.UI")
 ```
 
-| Type met wrapper | Overzicht |
+| Type | Overzicht |
 | --- | --- |
-| `UIBehaviour` | Basisklasse van uGUI, met `IsActive` en `IsDestroyed`. |
-| `AnimationTriggers` | Bundelt de triggernamen voor `Selectable` (`normalTrigger`, `highlightedTrigger`, `pressedTrigger`, `selectedTrigger`, `disabledTrigger`). |
-| `BaseMeshEffect` | Basisklasse voor UI-effecten die een mesh aanpassen. |
-| `BaseRaycaster` | Basisklasse voor UI-raycasters. |
-| `Button` | De gebeurtenis `onClick`, de instelling `interactable`, de overgang en `OnSubmit`. Zie `_LUAINSTANCE_ScriptedButton`. |
+| `UIBehaviour` | Basisklasse van uGUI met `IsActive` en `IsDestroyed`. |
+| `AnimationTriggers` | Bundel met triggernamen voor `Selectable` (`normalTrigger`, `highlightedTrigger`, `pressedTrigger`, `selectedTrigger`, `disabledTrigger`). |
+| `BaseMeshEffect` | Basistype voor UI-effecten die een mesh aanpassen. |
+| `BaseRaycaster` | Basistype voor UI-raycasters. |
+| `Button` | `interactable`, overgang, `OnSubmit`. |
 | `CanvasScaler` | `uiScaleMode`, `referenceResolution`, `screenMatchMode`, `matchWidthOrHeight`, `dynamicPixelsPerUnit`. |
-| `Dropdown` | `value`, `options`, `captionText`, `captionImage`, `itemText`, `itemImage`, `template`, `onValueChanged`. |
-| `FontData` | Struct die de tekstopmaak beschrijft via `font`, `fontSize`, `fontStyle` en `alignment`. |
-| `Graphic` | Basisklasse voor UI-elementen die Unity kan renderen, met `color`, `material`, `raycastTarget`, `canvas`, `SetVerticesDirty` en `SetLayoutDirty`. |
-| `GraphicRaycaster` | Voert raycasts uit op een Canvas, met `ignoreReversedGraphics` en `blockingObjects`. |
+| `Dropdown` | `value`, `options`, `captionText`, `captionImage`, `itemText`, `itemImage`, `template`. |
+| `FontData` | Struct voor tekstopmaak met `font`, `fontSize`, `fontStyle`, `alignment`. |
+| `Graphic` | Basistype voor renderbare UI-elementen met `color`, `raycastTarget`, `canvas`, `mainTexture`, `CrossFadeColor`, `CrossFadeAlpha`. |
+| `GraphicRaycaster` | Raycaster voor een Canvas met `ignoreReversedGraphics`, `blockingObjects`. |
 | `GridLayoutGroup` | `cellSize`, `spacing`, `startCorner`, `startAxis`, `constraint`, `constraintCount`, `childAlignment`. |
 | `HorizontalLayoutGroup`, `VerticalLayoutGroup`, `HorizontalOrVerticalLayoutGroup`, `LayoutGroup` | `spacing`, `childAlignment`, `childForceExpandWidth`/Height, `childControlWidth`/Height. |
 | `Image` | `sprite`, `color`, `type`, `fillMethod`, `fillAmount`, `preserveAspect`, `raycastTarget`. |
-| `InputField` | `text`, `placeholder`, `characterLimit`, `contentType`, `lineType`, `onValueChanged`, `onEndEdit`, `ActivateInputField`, `DeactivateInputField`, `Select`. |
+| `InputField` | `text`, `placeholder`, `characterLimit`, `contentType`, `lineType`, `ActivateInputField`, `DeactivateInputField`, `Select`. |
 | `LayoutElement` | `preferredWidth`, `preferredHeight`, `minWidth`, `minHeight`, `flexibleWidth`, `flexibleHeight`, `ignoreLayout`. |
 | `Mask` | `showMaskGraphic`, `IsRaycastLocationValid`. |
-| `MaskableGraphic` | De vlag `maskable` voor grafische elementen die onder een ander object hangen. |
+| `MaskableGraphic` | De vlag `maskable` voor onderliggende grafische elementen. |
 | `Outline`, `Shadow` | `effectColor`, `effectDistance`, `useGraphicAlpha`. |
-| `Scrollbar` | `value`, `size`, `numberOfSteps`, `direction`, `onValueChanged`. |
-| `Selectable` | Basisklasse voor UI-elementen die kunnen worden geselecteerd, met `interactable`, `targetGraphic`, `transition`, `colors`, `spriteState`, `animationTriggers`, `navigation` en `Select`. |
-| `Slider` | `minValue`, `maxValue`, `value`, `wholeNumbers`, `direction`, `onValueChanged`. |
+| `Scrollbar` | `value`, `size`, `numberOfSteps`, `direction`. |
+| `Selectable` | Basistype voor selecteerbare UI-elementen met `interactable`, `targetGraphic`, `transition`, `colors`, `spriteState`, `animationTriggers`, `navigation`, `Select`. |
+| `Slider` | `minValue`, `maxValue`, `value`, `wholeNumbers`, `direction`. |
 | `Text` | `text`, `font`, `fontSize`, `fontStyle`, `alignment`, `color`, `supportRichText`, `horizontalOverflow`, `verticalOverflow`, `resizeTextForBestFit`. |
-| `Toggle` | `isOn`, `group`, `graphic`, `onValueChanged`. |
+| `Toggle` | `isOn`, `group`, `graphic`. |
 | `ToggleGroup` | `allowSwitchOff`, `NotifyToggleOn`, `AnyTogglesOn`, `ActiveToggles`, `SetAllTogglesOff`. |
+
+De gebeurteniseigenschappen van uGUI (`onClick`, `onValueChanged`, `onEndEdit`, `onSubmit`) zijn niet bruikbaar vanuit Lua. Het spel heeft geen Lua-versie van deze gebeurtenisobjecten, waardoor uitlezen een fout oplevert en een script geen listeners kan toevoegen. Lees in plaats daarvan `value`, `isOn` of `text` uit in `Update`. Gebruik voor een object waarop de speler klikt een [CVR Interactable](/cck/components/cvr-interactable) met een Lua Function Call-actie.

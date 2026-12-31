@@ -2,12 +2,14 @@
 title: "Afhandeling van spelgebeurtenissen"
 description: "Een script dat gebeurtenissen rond instanties, spelers en avatars naar het logbestand schrijft en bij avatars en props controleert of de lokale speler de eigenaar is."
 tags: [lua, recipes]
-sourceHash: "db39363a1477"
+sourceHash: "a15a9061795c"
 ---
 
-Definieer een globale functie met dezelfde naam als de spelgebeurtenis waarop het script moet reageren. Dit voorbeeld schrijft gebeurtenissen rond instanties, spelers en avatars naar het logbestand. De volledige lijst staat op de pagina [Gebeurtenissen](../api/events).
+Definieer voor elke spelgebeurtenis waarop het script moet reageren een globale functie met de naam van die gebeurtenis. Dit voorbeeld schrijft gebeurtenissen rond instanties, spelers en avatars naar het logbestand. De pagina [Gebeurtenissen](../api/events) bevat de volledige lijst.
 
-Het script werkt op een wereld, prop of avatar. Omdat avatar- en propscripts draaien op elke client die ze laadt, begint elke afhandelingsfunctie met een `if`-controle. De functie stopt meteen als de lokale speler de gekoppelde avatar niet draagt of de gekoppelde prop niet zelf heeft gespawnd.
+Het script is bruikbaar in een wereld, op een prop of op een avatar. Zolang de uitvoeringsschakelaar van de component aanstaat (de standaardinstelling), draait een avatar- of propscript alleen voor de speler die de avatar draagt of de prop heeft gespawnd. Elke afhandelingsfunctie begint ook met een `if`-controle die de functie op andere clients direct beëindigt. Daardoor drukt het script elke gebeurtenis nog steeds één keer af wanneer de schakelaar uitstaat en elke client een eigen kopie van het script uitvoert.
+
+Upload de content om het script te testen en laad die in het spel. Laat een vriend aansluiten, van avatar wisselen en vertrekken, of wissel zelf van avatar. Elke gebeurtenis levert een regel op in de Lua-console in het hoofdmenu. Een wereldscript begint te draaien voordat de lokale speler zich bij de instantie aansluit. Het ontvangt daarom voor elke speler die al aanwezig is één aanroep van `OnPlayerJoined` zodra die na het aansluiten verschijnt, en daarna ook een aanroep voor elke speler die later aansluit. Begint een avatar- of propscript pas te draaien nadat spelers al zijn geladen, bijvoorbeeld bij het spawnen van een prop, dan ontvangt het alleen gebeurtenissen voor spelers die daarna aansluiten. Lees daarom voor de andere spelers `PlayerAPI.RemotePlayers` uit in `Start`.
 
 De commentaarregels `--#region` en `--#endregion` zijn optioneel. Sommige code-editors herkennen ze als de grenzen van een codeblok dat kan worden in- en uitgeklapt.
 

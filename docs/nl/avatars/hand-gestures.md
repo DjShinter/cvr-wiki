@@ -1,51 +1,37 @@
 ---
 title: "Handgebaren"
-description: "De gebaarwaarden van GestureLeft en GestureRight, de invoer per type VR-controller en de weergave van handgebaren bij geblokkeerde avatars."
+description: "De waarden die het spel instelt voor GestureLeft en GestureRight, de invoer per type VR-controller, de bediening in desktopmodus en met een gamepad, en de weergave van handen bij een Lookalike."
 tags: [avatars, animator, gestures, input]
 source: "ABI_RC.Systems.InputManagement.XR.CVRXRModule (Assembly-CSharp.dll)"
-sourceHash: "da6f53ec3c80"
+sourceHash: "f4b47bdb845b"
 ---
 
-Het spel legt het gebaar van de linker- en rechterhand vast in respectievelijk `GestureLeft` en `GestureRight`, als float van `-1` tot en met `6`. Een open hand heeft de waarde `-1` en de neutrale stand krijgt `0`. Van `0` tot en met `1` sluit de hand geleidelijk tot een vuist. De waarden `2` tot en met `6` staan achtereenvolgens voor duim omhoog, pistoolgebaar, wijzen, vredesteken en rockgebaar. Per type controller verschilt welke knoppen of vingerbewegingen het gebaar bepalen.
+Het spel stelt via `GestureLeft` en `GestureRight` voor elke hand een floatwaarde van `-1` tot en met `6` in. Bij `-1` is de hand open, bij `0` staat de hand neutraal en van `0` tot en met `1` sluit de hand geleidelijk tot een vuist. De waarden `2` tot en met `6` staan achtereenvolgens voor duim omhoog, pistoolgebaar, wijzen, vredesteken en rockgebaar. Welke knoppen of vingerbewegingen een waarde opleveren, verschilt per type controller.
 
-## Gebaarwaarden [#gesture-values]
+## Gebaarwaarden
 
-De CCK legt de gebaarwaarden vast in `ABI.CCK.Scripts.CVRCommon.GestureIndex`.
+De CCK gebruikt de volgende waarden en namen voor handgebaren:
 
 | Waarde | Handgebaar |
 | --- | --- |
-| `-1` | Open hand |
-| `0` | Neutrale stand |
-| `0` tot en met `1` | Analoge vuist, volledig gesloten bij `1` |
-| `2` | Duim omhoog |
-| `3` | Pistoolgebaar |
-| `4` | Wijzen met de wijsvinger |
-| `5` | Vredesteken (V-gebaar) |
-| `6` | Rockgebaar |
+| `-1` | Hand open |
+| `0` | Neutral |
+| `0` tot en met `1` | Fist, analoog (`1` staat voor een gesloten vuist) |
+| `2` | Thumbs up |
+| `3` | Hand gun |
+| `4` | Finger point |
+| `5` | Victory (vredesteken) |
+| `6` | Rock and roll |
 
-`GestureLeftIdx` en `GestureRightIdx` geven dezelfde gebaarwaarden, maar afgerond op een geheel getal (zie [Animator-parameters](/avatars/animator-parameters/)). In Lua zijn die waarden beschikbaar via `Player.Core` (zie [PlayerAPI](/lua/api/player-api#gesture-values)).
+`GestureLeftIdx` en `GestureRightIdx` bevatten dezelfde waarde, afgerond op een geheel getal (zie [Animator-parameters](/avatars/animator-parameters/)). In Lua zijn deze waarden beschikbaar via `Player.Core` (zie [PlayerAPI](/lua/api/player-api#gesture-values)).
 
-## Gebaarherkenning per type controller [#per-device-behaviour]
+## Gebaarherkenning per type controller
 
-Afhankelijk van het type controller kiest `CVRXRModule.Update_Gestures()` een van drie invoerschema's.
+In VR kiest het spel voor elke hand een van drie invoerschema's op basis van het type controller. Valve Index-controllers en XR-handtracking gebruiken de buiging van de vingers, Vive-wands en Windows Mixed Reality-controllers gebruiken het trackpad en alle overige controllers, zoals Touch-controllers, volgen het standaardschema.
 
-```csharp
-case eXRControllerType.Index:
-case eXRControllerType.XRHand:
-    Update_Gestures_Index(Type == eXRControllerType.Index);
-    break;
-case eXRControllerType.Vive:
-case eXRControllerType.MixedReality:
-    Update_Gestures_Vive();
-    break;
-default:
-    Update_Gestures_Default();
-    break;
-```
+### Standaardschema voor onder meer Touch-controllers
 
-### Standaardschema voor onder meer Touch-controllers [#default-touch-style-controllers]
-
-Index, handtracking, Vive en Mixed Reality vallen onder een ander schema. Voor de overige controllers controleert het spel of de duim een bedieningselement raakt (`Primary2DAxisTouch`, `PrimaryTouch` of `SecondaryTouch`), of de trekker actief is (`TriggerTouch` of `Trigger > 0`) en of de greepknop actief is (`GripTouch` of `Grip > 0`).
+Voor controllers die niet onder Index, handtracking, Vive of Mixed Reality vallen, geldt het standaardschema. Het spel controleert of de duim op de thumbstick of een van de twee actieknoppen rust, of de trekker wordt aangeraakt of ingedrukt en of de greepknop wordt aangeraakt of ingedrukt.
 
 | Duimcontact | Trekker | Greepknop | Handgebaar |
 | --- | --- | --- | --- |
@@ -57,11 +43,11 @@ Index, handtracking, Vive en Mixed Reality vallen onder een ander schema. Voor d
 | ja | nee | nee | `5` vredesteken |
 | ja | `> 0.5` | nee | `6` rockgebaar |
 
-Alle overige combinaties leveren `0` op. Voor een analoge vuist moeten alle drie de invoerbronnen actief zijn. Hoe ver de vuist sluit, volgt uit de as van de greepknop, ongeacht hoe ver de trekker is ingedrukt.
+Alle andere combinaties leveren `0` op. Voor een analoge vuist moeten alle drie de invoerbronnen actief zijn. De waarde volgt de as van de greepknop en is onafhankelijk van de stand van de trekker.
 
-### Vive en Windows Mixed Reality [#vive-and-windows-mixed-reality]
+### Vive en Windows Mixed Reality
 
-Het spel leest de trackpadinvoer (`Primary2DAxis`, of de emote-override zolang die wordt ingedrukt) als een hoek en kiest het gebaar bij de sector waarin de duim zich bevindt. Binnen `VrViveGestureDeadZone` volgt de analoge vuist de waarde van de trekker. Wordt de greepknop verder dan `0.5` ingedrukt zonder klik op het trackpad, dan is het resultaat `-1`.
+Het spel leest de trackpadinvoer (`Primary2DAxis`) als een hoek. De sector waarin de duim zich bevindt, bepaalt het gebaar. Binnen de dode zone in het midden van het trackpad (30% van de straal) volgt de analoge vuist de waarde van de trekker. Bij een greepknopwaarde boven `0.5` zonder klik op het trackpad is de gebaarwaarde `-1`.
 
 | Trackpadsector | Linkerhand | Rechterhand |
 | --- | --- | --- |
@@ -70,36 +56,35 @@ Het spel leest de trackpadinvoer (`Primary2DAxis`, of de emote-override zolang d
 | `(324°, 360°]` en `[0°, 36°]` | `4` | `4` |
 | `(36°, 108°]` | `5` | `2` |
 | `(108°, 180°]` | `6` | `3` |
-| binnen de dode zone, zonder trackpadklik | waarde van de trekker | waarde van de trekker |
-| greepknop `> 0.5`, zonder trackpadklik | `-1` | `-1` |
+| binnen de dode zone, zonder klik | waarde van de trekker | waarde van de trekker |
+| greepknop `> 0.5`, zonder klik | `-1` | `-1` |
 
-### Index en XR-handtracking [#index-and-xr-hand-tracking]
+### Index en XR-handtracking
 
-`Update_Gestures_Index` vergelijkt de genormaliseerde buigwaarden van de vijf vingers met twee drempels. Onder `VrIndexLowerBound` telt de waarde als laag, vanaf `VrIndexUpperBound` als hoog.
+Het spel vergelijkt de buigwaarden van alle vijf de vingers (van `0` voor gestrekt tot `1` voor volledig gebogen) met de drempels `0.5` en `0.75`.
 
-| Duim | Wijsvinger | Middelvinger | Ringvinger | Pink | Handgebaar |
-| --- | --- | --- | --- | --- | --- |
-| laag | laag | laag | laag | laag | `-1` open hand |
-| minstens één vinger hoog | | | | | waarde van de trekker (analoge vuist), tenzij een combinatie verderop in de tabel van toepassing is |
-| laag | hoog | hoog | hoog | hoog | `2` duim omhoog |
-| laag | laag | hoog | hoog | hoog | `3` pistoolgebaar |
-| hoog | laag | hoog | hoog | hoog | `4` wijzen |
-| hoog | laag | laag | hoog | hoog | `5` vredesteken |
-| hoog | hoog | laag | hoog | hoog | `6` |
-| hoog | onder de bovengrens | op of boven de ondergrens | hoog | onder de bovengrens | `6` rockgebaar |
-
-Het spel bewaart de uitkomst als `GestureRaw`. Bij Index-controllers bepaalt die waarde het gebaar zolang skelettracking aanstaat of de optie om gebaren uit vingertracking af te leiden is ingeschakeld. Bij XR-handtracking volgt het gebaar `GestureRaw` zolang skelettracking aanstaat en de hand geen knop bedient.
-
-## Geblokkeerde avatars [#blocked-avatars]
-
-Voor een geblokkeerde avatar toont `CVRBlockedAvatarController` een mesh van een hand met zeven blendshapes. De controller zet de waarden van `GestureLeft` en `GestureRight` om in de bijbehorende blendshape-indexen.
-
-| Handgebaar | Blendshape-index |
+| Buiging van de vingers | Handgebaar |
 | --- | --- |
-| `-1` open hand | `0` |
-| `4` wijzen | `1` |
-| `3` pistoolgebaar | `2` |
-| `5` vredesteken | `3` |
-| elke andere waarde behalve nul, bijvoorbeeld de analoge vuist | `4` |
-| `2` duim omhoog | `5` |
-| `6` rockgebaar | `6` |
+| Alle vijf onder `0.5` | `-1` open hand |
+| Duim onder `0.5`, overige vier op `0.75` of hoger | `2` duim omhoog |
+| Duim en wijsvinger onder `0.5`, overige drie op `0.75` of hoger | `3` pistoolgebaar |
+| Wijsvinger onder `0.5`, overige vier op `0.75` of hoger | `4` wijzen |
+| Wijs- en middelvinger onder `0.5`, duim, ringvinger en pink op `0.75` of hoger | `5` vredesteken |
+| Middelvinger onder `0.5`, overige vier op `0.75` of hoger | `6` |
+| Wijsvinger en pink onder `0.75`, middelvinger op `0.5` of hoger, duim en ringvinger op `0.75` of hoger | `6` rockgebaar |
+| Elke andere handhouding met minstens één vinger op `0.75` of hoger | waarde van de trekker (analoge vuist) |
+| Alle overige handhoudingen | de vorige waarde blijft behouden |
+
+Op Index-controllers volgt het gebaar deze tabel zolang Finger Gesture Recognition (Settings > Controls > VR Finger Tracking, standaard ingeschakeld) of skeletinvoer voor gebaren aanstaat. Die tweede functie staat bij Index-controllers aanvankelijk uit. Druk op de primaire knop van de linkercontroller (als de eenhandige modus uitstaat) of gebruik de binding `ControllerToggleGestures` in SteamVR om de functie om te schakelen. Bij het inschakelen gaat individuele vingertracking uit. De HUD toont bij elke omschakeling een melding, tenzij Skeletal Input Change onder Settings > User Interface > HUD Notifications uitstaat. Als beide functies uitstaan, behoudt het gebaar zijn laatste waarde.
+
+Bij XR-handtracking volgt het gebaar de tabel zolang zowel skeletinvoer voor gebaren als Enable Hand Gestures (Settings > Experimental > OpenXR Hand Tracking, standaard ingeschakeld) aanstaan. Skeletinvoer voor gebaren staat hier aanvankelijk aan. Raak met de rechterduim de rechterpink aan terwijl de handpalm naar de headset wijst om de functie om te schakelen. Het gebaar behoudt ook zijn laatste waarde zolang de handpalm naar de headset wijst of zolang een in die houding begonnen vingerknijpgebaar wordt aangehouden. Het spel interpreteert zulke knijpgebaren als knopinvoer.
+
+In SteamVR is ook de binding `ControllerLockGestures` beschikbaar. Die zet de gebaarwaarden van beide handen vast tot de volgende keer dat de knop wordt ingedrukt.
+
+### Desktopmodus en gamepad
+
+Houd met de standaardtoetstoewijzingen Left Shift voor de linkerhand of Right Shift voor de rechterhand ingedrukt en druk op een cijfertoets van 1 tot en met 8. De gebaarwaarde is het cijfer min twee. De toets 1 geeft een open hand (`-1`), 2 de neutrale stand (`0`), 3 een gesloten vuist (`1`), 4 duim omhoog, 5 het pistoolgebaar, 6 wijzen, 7 het vredesteken en 8 het rockgebaar. De waarde blijft behouden tot een ander gebaar wordt ingesteld. Shift en 2 zetten de betreffende hand dus terug in de neutrale stand. Houd op een gamepad de linker- of rechterschouderknop ingedrukt en kies een richting op de D-pad. De acht richtingen komen vanaf boven met de klok mee overeen met 1 tot en met 8. Dit is de snelste manier om gebaaranimaties zonder headset te testen.
+
+## Handgebaren bij verborgen avatars
+
+Als een andere speler een avatar niet ziet omdat deze geblokkeerd of gefilterd is, nog laadt of vanwege afstand verborgen is, verschijnt in plaats daarvan een [Lookalike](/avatars/lookalikes) of de vervangende figuur. Geen van beide leest `GestureLeft` of `GestureRight` uit. Ze nemen de vingerpose van de avatar over via netwerk-IK. Het resultaat van gebaaranimaties en vingertracking is dus zichtbaar zolang de client van de andere speler vingergegevens ontvangt. Daarvoor moet de speler binnen diens gezichtsveld en dichtbij genoeg zijn. Bij een avatar die vanwege afstand of rangorde verborgen is en als Lookalike wordt weergegeven, vraagt de client alleen lichaamsgegevens op, waardoor de vingers de bewegingen niet meer volgen.

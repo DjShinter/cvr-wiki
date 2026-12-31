@@ -1,24 +1,20 @@
 ---
 title: "CVR Advanced Avatar Settings Trigger Helper"
-description: "已弃用的 Advanced Avatar Settings（AAS）触发器辅助组件，客户端已移除该组件，CCK 仅为兼容旧预制件保留一个空类。"
+description: "已弃用的Advanced Avatar Settings 触发器辅助组件，已从客户端移除，仅为兼容旧预制件而保留在 CCK 中，组件内容为空。"
 source: "ABI.CCK.Components.CVRAdvancedAvatarSettingsTriggerHelper (Assembly-CSharp.dll)"
-sourceHash: "41338fcb6424"
+sourceHash: "632067076384"
 ---
 
-这个辅助组件已弃用，客户端也已将其移除，CCK 中只剩一个空类。设置触发器时，直接配置 [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger)。
+此辅助组件已弃用，内容为空，客户端中也已移除此组件。请直接配置 [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger)。
 
 <Badge text="未列入白名单" variant="caution" /> <Badge text="已弃用" variant="caution" />
 
-## 状态 [#status]
+## 状态
 
-CCK 通过 `[CVRComponent(ComponentStatus.Deprecated)]` 将该类标为已弃用，并在 Add Component 菜单中隐藏该组件。注释说明客户端已移除此组件，游戏文件中也没有同名类。CCK 中原有的成员（`triggers`、`onEnter`、`onExit`、`onStay`）均已注释掉，因此该类已无字段。
+CCK 将此组件标记为已弃用，并从 Add Component 菜单中隐藏。组件已无任何字段，原有的 `triggers`、`onEnter`、`onExit` 和 `onStay` 设置均已移除。游戏已无法识别此组件，因此进入游戏后会显示为缺失的脚本，不产生任何效果。
 
-如果旧预制件仍带有此组件，移除该组件后直接配置触发器。
+如果旧预制件上仍有此组件，删除它并直接配置触发器。
 
-## 相关组件 [#related]
+## 相关组件
 
-另见 [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger) 和 [CVR Pointer](cvr-pointer)。
-
-## 类型与程序集 [#source]
-
-`ABI.CCK.Components.CVRAdvancedAvatarSettingsTriggerHelper` 定义在 `Assembly-CSharp.dll`。
+参见 [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger) 和 [CVR Pointer](cvr-pointer)。

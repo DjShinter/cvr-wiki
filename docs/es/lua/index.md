@@ -1,32 +1,46 @@
 ---
 title: "Scripts de Lua"
-description: "ChilloutVR ejecuta scripts de Lua en avatares, props y mundos mediante una versión modificada del intérprete MoonSharp. Los scripts se añaden con el componente CVR Lua Client Behaviour."
+description: "ChilloutVR ejecuta scripts de Lua en avatares, props y mundos mediante una versión modificada del intérprete MoonSharp y el componente CVR Lua ClientBehaviour."
 tags: [lua, overview]
-sourceHash: "9eb49572f3dd"
+sourceHash: "cc44eca42811"
 ---
 
-ChilloutVR ejecuta [Lua](https://lua.org/about.html) mediante una versión modificada del intérprete [MoonSharp](https://moonsharp.org). El componente `CVRLuaClientBehaviour` permite añadir scripts a avatares, props y mundos. Cada cliente ejecuta los scripts del contenido que carga.
+ChilloutVR ejecuta scripts de [Lua](https://lua.org/about.html) mediante una versión modificada del intérprete [MoonSharp](https://moonsharp.org). Se escribe un archivo `.lua`, se añade a un avatar, prop o mundo mediante el componente `CVR Lua ClientBehaviour` y se sube el contenido con el CCK. Lua sirve para crear comportamientos sencillos que reaccionan a los jugadores y a los eventos, como una puerta que se abre para su propietario, un prop que sigue al jugador o un mundo que conserva un ajuste.
 
-Los scripts solo se ejecutan para quienes seleccionan en Steam una de las dos ramas opcionales, public-scripting (que sigue la versión estable) o public-nightly. La rama pública predeterminada funciona sin ejecutar scripts de Lua ni de WASM.
+## Ejecución de los scripts
 
-## Funciones y acceso de los scripts [#what-a-script-can-do]
+Los scripts solo se ejecutan para los jugadores que seleccionan una de las ramas opcionales de Steam, public-scripting, que sigue la versión estable, o public-nightly. La rama public predeterminada elimina los componentes de Lua de todo el contenido, por lo que conviene comprobar que el contenido sigue funcionando sin el script.
 
-Un script recibe eventos del estilo de Unity (`Start`, `Update`, colisiones y otros), además de eventos de CVR como la entrada de jugadores, la carga de avatares y los cambios en la conexión a una instancia. Dispone de API globales (`PlayerAPI`, `AvatarAPI`, `InstancesAPI`, `SpawnableAPI`, `WorldAPI`, `DebugAPI`), puede guardar datos de forma local y persistente con `Storage` y cargar con `require(...)` los tipos expuestos de Unity y del CCK. El modelo de permisos de cuatro ejes que se describe en [Contexto y permisos](/lua/api/context-and-permissions/) determina si el script puede acceder a cada miembro de esos tipos.
+Cada jugador ejecuta una copia independiente del script en su equipo. La versión actual del juego no dispone de funciones de red para Lua, así que las copias de distintos equipos no pueden comunicarse entre sí. Los jugadores que ejecutan el script dependen del tipo de contenido.
 
-La ejecución tiene lugar únicamente en el cliente, con una copia independiente del script para cada jugador. La versión actual del juego carece de un módulo de red para Lua.
+| Contenido | Quién ejecuta el script |
+| --- | --- |
+| Avatar | De forma predeterminada, solo quien lleva el avatar. Al desmarcar «Run only for Avatar's Wearer» en el componente, se ejecuta en todos los clientes que cargan el avatar. |
+| Prop | De forma predeterminada, solo quien generó el prop. Al desmarcar «Run only for Prop's Spawner», se ejecuta en todos los clientes que cargan el prop. |
+| Mundo | Todos los jugadores del mundo. |
 
-El nombre *Lua* se escribe con mayúscula inicial porque corresponde a una palabra completa en portugués, la que significa «luna».
+Los jugadores también pueden bloquear los scripts de avatares y props mediante el filtro Scripts de los ajustes del filtro de contenido. De forma predeterminada, solo permite ejecutar scripts de avatares que llevan los amigos o de props que estos generan, e incluye también el contenido propio. Este filtro no permite bloquear los scripts de mundo. La página [Contexto y permisos](/lua/api/context-and-permissions/) explica los detalles.
 
-## Primeros pasos y documentación [#start-here]
+## Funciones y acceso de los scripts
+
+Un script define funciones que el juego llama al producirse eventos de Unity, como `Start`, `Update` y las colisiones, o eventos del juego, como la entrada de un jugador, la carga de un avatar o un cambio en la conexión a la instancia. Dentro de estas funciones, el script dispone de las API globales del juego (`PlayerAPI`, `AvatarAPI`, `InstancesAPI`, `SpawnableAPI`, `WorldAPI`, `DebugAPI`), de persistencia local mediante `Storage` y de tipos de Unity y del CCK que se cargan con `require(...)`.
+
+Un script puede leer casi cualquier elemento de la escena. Solo puede modificar propiedades de objetos que pertenecen a su propio contenido, y la mayoría de los métodos que realizan cambios tienen la misma limitación. Sin embargo, algunos también funcionan en otros contenidos, como `AudioSource.Play`, `Rigidbody.AddForce`, la modificación de materiales mediante `renderer.material` y las llamadas a otros scripts. Algunas llamadas solo funcionan para el propietario del contenido o en un tipo de contenido determinado. Una llamada que no está permitida provoca un error que detiene el script. Los jugadores no reciben ningún aviso, pero el error aparece en el registro del juego o en la consola de Lua del menú principal.
+
+Los scripts no pueden capturar errores porque `pcall` y `xpcall` no están disponibles, por lo que conviene comprobar los valores (por ejemplo, con `IsValid`) antes de utilizarlos. Un script que se detiene permanece así hasta que se vuelve a cargar el contenido. El intérprete se ajusta a Lua 5.2, por lo que se usa la biblioteca `bit32` en lugar de los operadores bit a bit de Lua 5.3. La página [Variables globales](/lua/api/globals#standard-library) recoge la biblioteca estándar disponible.
+
+El nombre se escribe *Lua*, palabra portuguesa que significa «luna». No es una sigla.
+
+## Primeros pasos
 
 | Página | Contenido |
 | --- | --- |
 | [Primeros pasos con Lua](/lua/getting-started/) | Configuración de VSCode para un proyecto del CCK. |
-| [Primer script de Lua](/lua/hello-world/) | Creación y subida de un prop que escribe «Hello, world!». |
-| [Referencia de la API de Lua](/lua/api/) | Variables globales, eventos, enlaces de la API y permisos de acceso. |
+| [Primer script de Lua](/lua/hello-world/) | Creación, subida y prueba de un prop que escribe «Hello, world!». |
+| [Referencia de la API de Lua](/lua/api/) | Variables globales, eventos, API del juego, enlaces de la API y permisos. |
 | [Seguridad para creadores](/lua/security/) | Alcance y límites de la protección que ofrece un script ejecutado en el cliente. |
-| [Creación de scripts con ayuda de IA](/lua/ai-assisted-authoring/) | Uso de las API disponibles en el juego al generar scripts con modelos de lenguaje. |
+| [Creación de scripts con ayuda de IA](/lua/ai-assisted-authoring/) | Uso exclusivo de las API disponibles al generar scripts con modelos de lenguaje. |
 
-## Ejemplos y recetas [#examples-and-recipes]
+## Ejemplos y recetas
 
-La sección de [ejemplos](/lua/examples/) reúne scripts completos para tareas como lanzar rayos, guardar datos de forma persistente o generar mallas durante la ejecución. Las [recetas](/lua/recipes/) ofrecen fragmentos de código para tareas habituales, y el [historial de cambios](/lua/changelog/) recoge los cambios de la API entre versiones del juego.
+Los [ejemplos](/lua/examples/) contienen scripts completos y su configuración, desde lanzamientos de rayos y persistencia de datos hasta generación de mallas durante la ejecución. Las [recetas](/lua/recipes/) ofrecen fragmentos breves de código para tareas habituales. El [historial de cambios](/lua/changelog/) recoge los cambios de la API entre versiones del juego.

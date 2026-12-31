@@ -1,52 +1,109 @@
 ---
 title: "Bindingsoverzicht"
-description: "De Lua-wrappers van ChilloutVR voor .NET-typen, met de typen uit _CVRSpecial, System, CVR en TextMeshPro en de gedeelde hulpfuncties voor componenten."
+description: "Unity- en ChilloutVR-typen in Lua: modules laden met require, waardetypen, objecten aanmaken, componenten opzoeken en de modules System, CVR en TextMeshPro."
 tags: [lua, api, bindings, reference]
 source: "ABI.Scripting.CVRSTL.Client.LuaScriptFactory (Assembly-CSharp.dll)"
-sourceHash: "11b2091a008b"
+sourceHash: "b3ef7d43dc7a"
 ---
 
-Een .NET-type is in Lua alleen beschikbaar als ChilloutVR er een wrapper voor heeft gegenereerd en een module het type registreert. ChilloutVR registreert `_CVRSpecial` voor elk script. De modules `System`, `UnityEngine`, `UnityEngine.AI`, `UnityEngine.UI`, `CVR`, `CVR.CCK`, `TextMeshPro` en `RCC` worden geregistreerd zodra een script ze laadt met `require()`. Typen die in geen enkele module voorkomen, blijven buiten bereik van Lua.
+Een Lua-script kan alleen typen en API-elementen gebruiken die het spel beschikbaar stelt. De API's van het spel, zoals `PlayerAPI` en `Storage`, zijn [globale variabelen](./globals) die elk script tot zijn beschikking heeft. Unity-typen, CCK-componenten en enkele typen uit het spel staan in modules die het script met `require` laadt. Een type of API-element dat niet in het Lua-overzicht staat, is onbruikbaar in een script, ook al is het in Unity beschikbaar.
 
-Het moduleoverzicht beslaat drie pagina's. Deze pagina beschrijft de werking van wrappers, de modules `_CVRSpecial`, `System`, `CVR` en `TextMeshPro`, de hulpfuncties voor componenten en de verwijderde module `CVR.Network`. De modules `UnityEngine`, `UnityEngine.AI` en `UnityEngine.UI` staan bij de [UnityEngine-bindings](./bindings-unityengine) en de modules `CVR.CCK` en `RCC` bij de [CCK- en RCC-bindings](./bindings-cck).
+Het moduleoverzicht is verdeeld over drie pagina's. Deze pagina behandelt de werking van de typen in Lua, de API-objecten van het spel, het opzoeken van componenten en de kleine modules `System`, `CVR` en `TextMeshPro`. De pagina [UnityEngine-bindings](./bindings-unityengine) beschrijft `UnityEngine`, `UnityEngine.AI` en `UnityEngine.UI`. De pagina [CCK- en RCC-bindings](./bindings-cck) behandelt `CVR.CCK` en `RCC`.
 
-## Werking van wrappers [#how-wrappers-work]
+## Modules [#modules]
 
-Elke moduleklasse, zoals `ABI.Scripting.CVRSTL.Common.Modules.UnityEngineLuaModule` in `Assembly-CSharp.dll`, heeft een verzameling `RegisteredTypes`. Voor elk type in die verzameling bestaan maximaal drie wrapperklassen.
-
-| Wrapper | Functie |
-| --- | --- |
-| `_LUAINSTANCE_Scripted<Name>` | Wrapper per instantie, voor waarden waarop een script methoden aanroept. |
-| `_LUASTATIC_Scripted<Name>` | Maakt statische API-elementen zoals `Module.Name.StaticMember` beschikbaar zodra het script de module met `require` heeft geladen. |
-| `_LUASTRUCT_Scripted<Name>` | Wrapper voor waardetypen zoals de Unity-structs `Vector3` en `Bounds`, die Lua op waarde doorgeeft. |
-
-Voordat een script via een wrapper een eigenschap uitleest of instelt of een methode aanroept, voert de wrapper `CheckIfCanAccessProperty` of `CheckIfCanAccessMethod` uit. De pagina [Context en rechten](./context-and-permissions) beschrijft hoe die controles de toegang beperken. De wrapperklasse bepaalt welke API-elementen in Lua beschikbaar zijn. Als een API-element in de wrapper ontbreekt, kan Lua het ook niet gebruiken als Unity het wel aanbiedt.
-
-De tabellen op deze pagina's noemen de API-elementen die de meeste scripts nodig hebben, zonder alle overloads op te sommen.
-
-## `_CVRSpecial` (altijd geladen) [#_cvrspecial-always-loaded]
-
-`LuaScriptFactory.ForLuaBehaviour` registreert deze module voor elk script en stelt de API-objecten beschikbaar als [globale variabelen](./globals), zodat een script de module nooit met `require` hoeft te laden.
-
-| Type met wrapper | Functie | Pagina |
+| Module | Laden met | Inhoud |
 | --- | --- | --- |
-| `ABI_RC.API.PlayerAPI` | `LocalPlayer`, `AllPlayers`, `RemotePlayers`, `PlayerCount`, `FindPlayerByUserId`, `FindPlayerByUsername`, `GetClosestPlayer`, `IsFriendsWith`. | [PlayerAPI](./player-api) |
-| `ABI_RC.API.Player` | De lokale speler of een andere speler, met identiteit, kernparameters, posities, beweging, teleporteren, vliegen, IK-gewichten en een profielafbeelding. | [PlayerAPI](./player-api#player) |
-| `ABI_RC.API.Player.CoreParameters` | Alleen-lezen waarden van de kernparameters van de Animator (`Player.Core`). | [PlayerAPI](./player-api#core-parameters) |
-| `ABI_RC.API.AvatarAPI` | `LocalAvatar`, `CurrentAvatar`. | [AvatarAPI](./avatar-api) |
-| `ABI_RC.API.Avatar` | Een afzonderlijke avatar, met ID, de speler die de avatar draagt, hoogte, bones, Animator-parameters en een afbeelding. | [AvatarAPI](./avatar-api#avatar) |
-| `ABI_RC.API.InstancesAPI` | `InstanceID`, `InstanceName`, `InstancePrivacy`, `IsConnected`, `IsHomeInstance`, `Ping`. | [InstancesAPI](./instances-api) |
-| `ABI_RC.API.SpawnableAPI` | `AllSpawnables`, `MySpawnables`, `OthersSpawnables`. | [SpawnableAPI](./spawnable-api) |
-| `ABI_RC.API.Spawnable` | Een afzonderlijke prop, met ID's, de speler die de prop heeft gespawnd, het hoofdobject en een afbeelding. | [SpawnableAPI](./spawnable-api#spawnable) |
-| `ABI_RC.API.WorldAPI` | `CurrentWorld`. | [WorldAPI](./world-api) |
-| `ABI_RC.API.World` | De eigenschap `WorldID` en de wereldafbeelding. | [WorldAPI](./world-api#world) |
-| `ABI_RC.API.DebugAPI` | `RuntimeGizmos`. | [DebugAPI](./debug-api) |
-| `ABI_RC.API.RuntimeGizmosAPI` | Tekent runtimegizmo's voor lijnen, pijlen, vormen, colliders, meshes en tekst. | [DebugAPI](./debug-api#runtimegizmos) |
-| `ABI_RC.Scripting.Persistence.PersistenceCollection` | Type van de globale variabele `Storage`, met `Public`, `Private` en `GetPublicStorage`. | [Opslag](./storage) |
-| `ABI_RC.Scripting.Persistence.BasePersistentStorage` | Basisklasse die beide soorten opslag delen. | [Opslag](./storage#bin-members) |
-| `ABI_RC.Scripting.Persistence.PublicPersistentStorage` | Openbare opslag in onversleutelde JSON, ook leesbaar vanuit andere content. | [Opslag](./storage#public-bin) |
-| `ABI_RC.Scripting.Persistence.PrivatePersistentStorage` | Versleutelde privéopslag die alleen voor de eigenaar toegankelijk is. | [Opslag](./storage#private-bin) |
-| `ABI_RC.Scripting.Persistence.PublicPersistentStorageReadonly` | Biedt uitsluitend leestoegang tot de openbare opslag van een andere asset. | [Opslag](./storage#read-only-public-bin) |
+| `UnityEngine` | `UnityEngine = require("UnityEngine")` | Wiskundige typen, GameObjects en componenten, rendering, animatie, fysica, audio en deeltjes. [UnityEngine-bindings](./bindings-unityengine). |
+| `UnityEngine.AI` | `AI = require("UnityEngine.AI")` | `NavMesh` en `NavMeshAgent`. [UnityEngine-bindings](./bindings-unityengine#unityengineai). |
+| `UnityEngine.UI` | `UI = require("UnityEngine.UI")` | uGUI-componenten zoals `Button`, `Text` en `Slider`. [UnityEngine-bindings](./bindings-unityengine#unityengineui). |
+| `CVR` | `CVR = require("CVR")` | Laagnummers en de enums voor het contenttype en de hand. [Hieronder](#cvr). |
+| `CVR.CCK` | `CCK = require("CVR.CCK")` | CCK-componenten en hun enums. [CCK- en RCC-bindings](./bindings-cck). |
+| `TextMeshPro` | `TMP = require("TextMeshPro")` | Tekstcomponenten van TextMeshPro. [Hieronder](#textmeshpro). |
+| `RCC` | `RCC = require("RCC")` | Realistic Car Controller. [CCK- en RCC-bindings](./bindings-cck#rcc-realistic-car-controller). |
+| `System` | `System = require("System")` | Geen rechtstreeks aanroepbare API-elementen. [Hieronder](#system). |
+
+`require` geeft bij elke andere naam `nil` terug. Een herhaalde aanroep geeft dezelfde module terug. Als een via Bound Objects gekoppeld object een component uit een van deze modules is, laadt het spel de module automatisch zodat het object bruikbaar is. Voor de typen, enums en constructors van de module blijft `require` nodig.
+
+## Gebruik van Unity-typen [#working-with-unity-types]
+
+Typen met een wrapper behouden hun Unity-namen en API-elementen. De Unity-documentatie is daarom een goede bron voor de werking van een API-element. Lua gebruikt de namen uit Unity 6, bijvoorbeeld `Rigidbody.linearVelocity` en `linearDamping`. Bij een Rigidbody blijven de oudere namen `velocity`, `drag` en `angularDrag` bruikbaar als aliassen. Elk Unity-type is slechts gedeeltelijk beschikbaar. De tabellen op de modulepagina's vermelden de gangbare API-elementen.
+
+Lees een eigenschap uit met `object.property` en wijs op dezelfde manier een waarde toe. Schrijven mag alleen als het object binnen de eigen content van het script valt. Zie [Context en rechten](./context-and-permissions#reading-and-changing-objects).
+
+Vectoren, quaternions, kleuren, rechthoeken en begrenzingen zijn waardetypen. Het uitlezen van `transform.position` levert een kopie op. Een wijziging van `.x` op die kopie verplaatst dus niets. Stel de nieuwe waarde samen en wijs die in zijn geheel toe.
+
+```lua
+UnityEngine = require("UnityEngine")
+
+function Start()
+    local p = transform.position
+    transform.position = UnityEngine.Vector3(p.x, p.y + 1, p.z)
+end
+```
+
+De gebruikelijke operatoren werken met vectoren en quaternions. Vectoren zijn op te tellen en af te trekken, een vector is te vermenigvuldigen met of te delen door een getal en twee quaternions zijn te vermenigvuldigen. Door een quaternion met een vector te vermenigvuldigen, draait die vector. `==` vergelijkt twee waarden.
+
+```lua
+local forward = PlayerAPI.LocalPlayer.GetViewPointRotation() * UnityEngine.Vector3.forward
+local target = transform.position + forward * 2
+```
+
+Roep voor een nieuwe waarde het type aan of gebruik de bijbehorende `New`-functie van de module. `UnityEngine.Vector3(1, 2, 3)` en `UnityEngine.NewVector3(1, 2, 3)` leveren hetzelfde resultaat op. Dit werkt voor `Vector2`, `Vector3`, `Vector4`, `Quaternion`, `Color`, `Color32`, `Rect` en de vectoren met gehele getallen. Statische API-elementen staan op het type zelf, bijvoorbeeld `UnityEngine.Vector3.up`, `UnityEngine.Quaternion.Euler(0, 90, 0)` en `UnityEngine.Mathf.Clamp(x, 0, 1)`.
+
+Met `UnityEngine.GameObject("Name")` kan elk script een object aanmaken. Het spel verwijdert het object samen met de content waartoe het script behoort. Het nieuwe object staat echter bovenaan de scènehiërarchie, buiten de avatar of prop. Een avatar- of propscript mag het daarna dus niet wijzigen omdat het buiten de eigen content valt. Meshes aanmaken en de methoden `GameObject.Instantiate` en `GameObject.CreatePrimitive` werken alleen in wereldscripts. Materialen, `Texture2D`, `Texture3D` en `RenderTexture` zijn vanuit Lua helemaal niet aan te maken.
+
+Enums staan op de module, bijvoorbeeld `UnityEngine.ForceMode.Impulse`, `UnityEngine.HumanBodyBones.Head`, `UnityEngine.QueryTriggerInteraction.Collide`, `CCK.PropPrivacy.owner`.
+
+Een Unity-methode met een `out`-parameter geeft de waarde daarvan als extra resultaat terug. De aanroep krijgt die parameter niet als argument. Voor een raycast met een oorsprong en richting biedt `Physics.Raycast` slechts één aanroepvorm. Geef alle vijf de argumenten op (oorsprong, richting, maximale afstand, laagmasker en verwerking van triggers). De methode geeft terug of de straal iets heeft geraakt en levert de bijbehorende `RaycastHit`.
+
+```lua
+local hit, info = UnityEngine.Physics.Raycast(origin, direction, 50, UnityEngine.Physics.AllLayers, UnityEngine.QueryTriggerInteraction.Ignore)
+if hit then
+    print(info.point.ToString())
+end
+```
+
+`typeof(value)` geeft de typenaam van een waarde met een wrapper terug, `cast(value, "UnityEngine.Collider")` geeft hetzelfde object als een ander type terug en `IsValid(value)` controleert of het object nog bestaat. De pagina [Globale variabelen](./globals#helper-functions) beschrijft alle drie.
+
+## API-objecten van het spel [#game-api-objects]
+
+Deze objecten zijn beschikbaar via de globale variabelen, zonder `require`.
+
+| Object | Functie | Pagina |
+| --- | --- | --- |
+| `PlayerAPI` | Spelerslijsten en zoekfuncties: `LocalPlayer`, `AllPlayers`, `RemotePlayers`, `PlayerCount`, `FindPlayerByUserId`, `FindPlayerByUsername`, `GetClosestPlayer`, `IsFriendsWith`. | [PlayerAPI](./player-api) |
+| `Player` | Een afzonderlijke speler (de lokale of een andere speler), met identiteit, posities, beweging, teleportatie, vliegen, IK-gewichten en profielafbeelding. | [PlayerAPI](./player-api#player) |
+| `Player.Core` | Alleen-lezen waarden van de kernparameters van de Animator van de speler. | [PlayerAPI](./player-api#core-parameters) |
+| `AvatarAPI` | `LocalAvatar` en, in avatarscripts, `CurrentAvatar`. | [AvatarAPI](./avatar-api) |
+| `Avatar` | Een afzonderlijke avatar, met ID, de speler die de avatar draagt, hoogte, bones, Animator-parameters en een afbeelding. | [AvatarAPI](./avatar-api#avatar) |
+| `InstancesAPI` | `InstanceID`, `InstanceName`, `InstancePrivacy`, `IsConnected`, `IsHomeInstance`, `Ping`. | [InstancesAPI](./instances-api) |
+| `SpawnableAPI` | `AllSpawnables`, `MySpawnables`, `OthersSpawnables`. | [SpawnableAPI](./spawnable-api) |
+| `Spawnable` | Een afzonderlijke prop, met ID's, de speler die de prop heeft gespawnd, het hoofdobject en een afbeelding. | [SpawnableAPI](./spawnable-api#spawnable) |
+| `WorldAPI` | `CurrentWorld`. | [WorldAPI](./world-api) |
+| `World` | `WorldID` en de wereldafbeelding. | [WorldAPI](./world-api#world) |
+| `DebugAPI.RuntimeGizmos` | Lijnen, pijlen, vormen, colliders, meshes en tekst als gizmo's voor foutopsporing. | [DebugAPI](./debug-api#runtimegizmos) |
+| `Storage` | `Public`, `Private` en `GetPublicStorage`. | [Opslag](./storage) |
+| `Storage.Public`, `Storage.Private` | De twee soorten opslag van de eigen content, met dezelfde API-elementen. | [Opslag](./storage#bin-members) |
+| `Storage.Public` | Onversleutelde JSON, ook leesbaar vanuit andere content. | [Opslag](./storage#public-bin) |
+| `Storage.Private` | Versleutelde opslag, alleen toegankelijk voor de eigenaar. | [Opslag](./storage#private-bin) |
+| De opslag uit `GetPublicStorage` | Alleen-lezen toegang tot de openbare opslag van een andere asset. | [Opslag](./storage#read-only-public-bin) |
+
+## Hulpfuncties voor componenten [#component-helpers]
+
+Op elk GameObject en op de meeste componenten zijn zoekmethoden voor componenten beschikbaar die een tekenreeks als argument gebruiken. Geef de volledige typenaam op, bijvoorbeeld `"UnityEngine.Transform"`, `"TMPro.TextMeshPro"` of `"ABI.CCK.Components.CVRSpawnable"`. De naam is niet hoofdlettergevoelig. De tekstcomponenten van TextMeshPro, uGUI-besturingselementen zoals `Button`, `Slider` en `Toggle` en de meeste RCC-onderdelen hebben geen zoekmethoden en geen `gameObject`. Bewaar daarom het GameObject waarop de component is gevonden.
+
+| Methode | Retourwaarde |
+| --- | --- |
+| `GetComponent(typeName)` | De eerste component van dat type, of `nil`. |
+| `GetComponentInChildren(typeName, includeInactive)` | De eerste overeenkomst op het object of een onderliggend object. |
+| `GetComponentInParent(typeName, includeInactive)` | De eerste overeenkomst op het object of een bovenliggend object. |
+| `GetComponents(typeName)` | Een array met componenten. |
+| `GetComponentsInChildren(typeName, includeInactive)` | Een array met overeenkomsten op het object en de onderliggende objecten. |
+| `GetComponentsInParent(typeName, includeInactive)` | Een array met overeenkomsten op het object en de bovenliggende objecten. |
+| `TryGetComponent(typeName)` | `true` en de component, of `false` en `nil`. |
+
+`includeInactive` is optioneel. Op een component is de standaardwaarde `false`. Op een GameObject is de standaardwaarde voor `GetComponentInChildren` en `GetComponentInParent` gelijk aan `true` en voor de meervoudsvormen aan `false`. Als de typenaam met geen enkel type overeenkomt, verschijnt de waarschuwing `Type <name> not found in game.` in het logbestand van het script en geeft de methode `nil` of een lege array terug. `GetComponentInChildren` op een GameObject vormt de uitzondering, want die methode schrijft niets naar het logbestand en geeft een fout. Controleer daarom de opgegeven namen. Een zoekopdracht op een GameObject die niets vindt, levert een leeg object op in plaats van `nil`. Bij een vergelijking met `nil` geeft `==` aan dat de waarden gelijk zijn, maar in een `if` geldt het als waar. Controleer het resultaat dus met `IsValid(...)`. Een component waarvan het type niet beschikbaar is in Lua, komt terug als `nil`. De zoekmethoden werken op alle objecten die het script kan bereiken, maar leveren buiten de eigen content vooral alleen-lezen objecten op. Het opzoeken kost relatief veel tijd, dus zoek een component één keer op en bewaar de referentie. Het recept [Componenten op typenaam](../recipes/getting-components) laat elke methode in werking zien.
 
 ## `System` [#system]
 
@@ -54,9 +111,7 @@ De tabellen op deze pagina's noemen de API-elementen die de meeste scripts nodig
 System = require("System")
 ```
 
-| Type met wrapper | Overzicht |
-| --- | --- |
-| `System.ValueType` | Basistype van de .NET-waardetypen, zonder eigen API-elementen. De registratie maakt het mogelijk Unity-structs aan Lua door te geven en vanuit Lua terug te ontvangen. |
+Deze module bevat `System.ValueType`, het basistype van de .NET-waardetypen. Het heeft geen eigen API-elementen en maakt het mogelijk om Unity-structs uit te wisselen tussen Lua en het spel. De meeste scripts laden deze module nooit.
 
 ## `CVR` [#cvr]
 
@@ -64,17 +119,14 @@ System = require("System")
 CVR = require("CVR")
 ```
 
-| Type met wrapper | Overzicht |
+| API-element | Functie |
 | --- | --- |
-| `ABI_RC.Core.InteractionSystem.ControllerRay` | Straal voor interactie via een controller of op desktop, met de Transform, de richting, de straal van de andere hand en de gebruikelijke API-elementen van een component. |
-| `ABI_RC.Core.CVRLayers` | De statische laagindices die ChilloutVR gebruikt, waaronder `CVR.CVRLayers.PlayerNetwork`, `PlayerLocal`, `MirrorReflection`, `UI` en de lagen `CVRContent1` tot en met `CVRContent16`. Maak laagmaskers door deze indices te combineren met `bit32.lshift`. |
+| `CVR.CVRLayers` | De laagnummers van ChilloutVR, bijvoorbeeld `CVRLayers.PlayerLocal`, `PlayerNetwork`, `PlayerClone`, `MirrorReflection`, `Water`, `UI`, `UIInternal`, `PassPlayer`, `BlockPlayer`, `CameraOnly` en de contentlagen `CVRContent1` tot en met `CVRContent16`. Zet de nummers om in een laagmasker met `bit32.lshift(1, layer)` en combineer laagmaskers met `bit32.bor`. |
+| `CVR.CVRContentType` | `Avatar`, `World`, `Spawnable`. `Storage.GetPublicStorage` verwacht een van deze waarden. |
+| `CVR.CVRHand` | `Left`, `Right`. |
+| `ControllerRay` | De interactiestraal van een speler die de CCK-componenten voor pickupobjecten en interactables doorgeven, met `hand`, `controllerTransform`, `RayDirection`, `otherRay`, `isDesktopRay`, `isHeadRay`, `isInteractionRay`. |
 
-Deze module geeft ook rechtstreeks toegang tot twee enums.
-
-| Enum | Waarden |
-| --- | --- |
-| `CVR.CVRContentType` | `Avatar`, `World` en `Spawnable`. De methode `Storage.GetPublicStorage` gebruikt deze enum. |
-| `CVR.CVRHand` | Geeft aan bij welke hand een interactie hoort. |
+Het voorbeeld [Raycast vanuit het kijkpunt](../examples/viewpoint-raycast) stelt een laagmasker samen met `CVR.CVRLayers`.
 
 ## `TextMeshPro` [#textmeshpro]
 
@@ -82,34 +134,25 @@ Deze module geeft ook rechtstreeks toegang tot twee enums.
 TMP = require("TextMeshPro")
 ```
 
-| Type met wrapper | Overzicht |
+De module biedt wrappers voor `TMPro.TMP_Text` en de twee bijbehorende componenten, `TMPro.TextMeshPro` (tekst in de wereld) en `TMPro.TextMeshProUGUI` (tekst op een Canvas). Alle drie bieden dezelfde kleine verzameling API-elementen.
+
+| API-element | Beschrijving |
 | --- | --- |
-| `TMP_Text` | Basisklasse voor tekst met `text`, `fontSize`, `fontStyle`, `color`, `alignment`, instellingen voor tussenruimte, `richText`, `maxVisibleCharacters`, `maxVisibleWords`, `maxVisibleLines`, `pageToDisplay`, `margin`, `textInfo`, de voorkeursafmetingen en de afmetingen van de gerenderde tekst, `ForceMeshUpdate` en `SetText`. |
-| `TMPro.TextMeshPro` | Tekstcomponent in het wereldcoördinatenstelsel. Erft alle genoemde API-elementen van de basisklasse. |
-| `TextMeshProUGUI` | Tekstcomponent voor uGUI die alle genoemde API-elementen van de basisklasse erft. |
+| `text : string` | De tekst. Wijzigen mag alleen als het tekstobject binnen de eigen content valt. |
+| `fontSize : float` | Lettergrootte. |
+| `color : Color` | Tekstkleur. |
+| `alpha : float` | Dekking van de tekst. |
+| `outlineColor : Color32` | Kleur van de omtrek. |
+| `outlineWidth : float` | Breedte van de omtrek. |
+| `alignment` | Tekstuitlijning. |
+| `SetText(text)` | Stelt de tekst in. Andere overloads voegen maximaal acht getallen met opmaak in `text` in, of accepteren een tekenarray met een optionele beginpositie en lengte. |
 
-De methode `SetText(string)` accepteert de vlag `syncTextInputBox` niet meer. Met de andere overloads kunnen scripts maximaal acht getallen opmaken en in de tekst opnemen, of een `StringBuilder` of een tekenarray doorgeven.
-
-## Hulpfuncties voor componenten [#component-helpers]
-
-Elke wrapper voor een `Component` of `GameObject` biedt hulpfuncties om componenten op typenaam te zoeken. De functies komen uit `ABI.Scripting.CVRSTL.StaticOverrides.ComponentHelpers` in `Assembly-CSharp.dll`. Geef de volledige typenaam als tekenreeks mee, bijvoorbeeld `"UnityEngine.Transform"` of `"TMPro.TextMeshPro"`.
-
-| Methode | Retourwaarde |
-| --- | --- |
-| `GetComponent(typeName)` | De eerste component van het opgegeven type, of `nil` als er geen is. |
-| `GetComponentInChildren(typeName, includeInactive)` | De eerste component van het opgegeven type op het object zelf of een onderliggend object. |
-| `GetComponentInParent(typeName, includeInactive)` | De eerste component van het opgegeven type op het object zelf of een bovenliggend object. |
-| `GetComponents(typeName)` | Een array waarin elke gevonden component een wrapper heeft. |
-| `GetComponentsInChildren(typeName, includeInactive)` | Een array met componenten van het opgegeven type op het object zelf en zijn onderliggende objecten. |
-| `GetComponentsInParent(typeName, includeInactive)` | Een array met componenten van het opgegeven type op het object zelf en zijn bovenliggende objecten. |
-| `TryGetComponent(typeName)` | Bij succes `true` en de component, anders `false` en `nil`. |
-
-De optionele parameter `includeInactive` heeft standaard de waarde `false`. Bij een onbekende typenaam schrijft de hulpfunctie een waarschuwing in het logbestand van het script en geeft `nil` of een lege array terug. Het recept [Componenten opzoeken](../recipes/getting-components) geeft voorbeelden.
+De TextMeshPro-objecten hebben in Lua geen `gameObject` of `transform`. Bewaar zo nodig het GameObject waarop de component is gevonden. Het recept [Tekst in de interface](../recipes/outputting-text) laat zien hoe een tekstcomponent is op te zoeken en in te stellen.
 
 ## `CVR.Network` (verwijderd) [#cvrnetwork-removed]
 
-Eerdere builds van het spel bevatten de module `CVR.Network` met `IncomingScriptNetworkMessage`, `OutgoingScriptNetworkMessage` en `SubscribeToScriptMessages`. In de huidige build registreert de module geen typen en geeft `require("CVR.Network")` de waarde `nil` terug, waardoor Lua geen netwerk-API heeft.
+Eerdere builds van het spel hadden een module `CVR.Network` om scriptberichten te versturen. In de huidige build geeft `require("CVR.Network")` de waarde `nil` terug. Lua heeft geen netwerk-API meer. Elke speler voert een eigen kopie van een script uit en de kopieën kunnen niet met elkaar communiceren. De paragraaf [Uitvoering van scripts per speler](./context-and-permissions#which-players-run-your-script) legt uit hoe alle spelers toch hetzelfde resultaat kunnen zien.
 
 ## Verwante onderwerpen [#related]
 
-De pagina [Globale variabelen](./globals) vermeldt wat zonder `require` beschikbaar is. [Context en rechten](./context-and-permissions) legt uit hoe de toegang tot elk API-element wordt gecontroleerd en [Gebeurtenissen](./events) toont welke Unity- en CVR-gebeurtenissen aan het script worden doorgegeven.
+[Globale variabelen](./globals) vermeldt wat zonder `require` beschikbaar is, [Context en rechten](./context-and-permissions) beschrijft wat scripts mogen wijzigen en [Gebeurtenissen](./events) vermeldt de functies die het spel aanroept.

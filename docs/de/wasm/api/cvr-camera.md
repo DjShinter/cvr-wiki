@@ -1,18 +1,61 @@
 ---
 title: CVR-Kameras
-description: "Die CCK-Stubs CVR.CVRCamera, CVRPlayerCamera und CVRPortableCamera, die fehlenden Bindungen im aktuellen Spiel-Build und die verfügbaren Kamera-APIs."
+description: "Camera.main liefert die Sicht des Spielers, für alle übrigen Kamerafunktionen eignen sich Camera-Komponenten im eigenen Inhalt. Die CVR.CVRCamera-Typen, die das CCK in Unity anzeigt, lassen sich in diesem Build nicht verwenden."
 tags: [wasm, api, camera]
 source: "CVR.CVRCamera (Assembly-CSharp.dll)"
-sourceHash: "a49f4c9fecbd"
+sourceHash: "db0a4525473f"
 ---
 
-In Prop- und Weltskripten lässt sich die Sicht des lokalen Spielers über `UnityEngine.Camera.main` abrufen (siehe [Sicht des Spielers](#the-players-view-cameramain)). Kameras, die zum selben Inhalt wie das Skript gehören, lassen sich über den gebundenen Typ `UnityEngine.Camera` steuern.
+Die Kamerasicht und Blickrichtung des Spielers lassen sich über `UnityEngine.Camera.main` ermitteln. Für eigene Kameras, etwa für einen Überwachungsmonitor oder einen Spiegel, wird eine `Camera` im Inhalt platziert und über die verfügbaren Unity-API-Elemente gesteuert. Das CCK zeigt in Unity auch die Klasse `CVR.CVRCamera` mit `PlayerCamera` und `PortableCamera` an. Der Build eines Skripts, das diese Klasse verwendet, schlägt jedoch fehl.
 
-Das CCK liefert `CVR.CVRCamera` weiterhin mit `PlayerCamera` und `PortableCamera` aus. In CCK 4.0.3-Preview.2-WASM fehlen dafür jedoch die Hostbindungen, und auch der Spiel-Build (public-scripting vom 8. Dezember 2026, Build 27217775, stabile Version 2026.4.0 mit Skripting) registriert keine. Skripte mit diesen Typen lassen sich zwar kompilieren, doch ohne die Anbindung an die Kameras im Spiel bleiben die Aufrufe wirkungslos. Diese Typen eignen sich erst wieder für Kamerafunktionen, wenn die Hostbindungen verfügbar sind.
+## Sicht des Spielers über Camera.main
 
-## Deklarationen der CCK-Stubs [#what-the-stub-declares]
+`Camera.main` funktioniert in Welt- und Prop-Skripten und liefert die Hauptkamera des Spiels, durch die der Spieler die Welt sieht. Auch die vom Spiel verwendeten Strahlen durch die Bildschirmebene gehen von dieser Kamera aus. Da jeder Client die Kamera des lokalen Spielers erhält, folgt jede Kopie eines Props der Sicht des Spielers am jeweiligen Rechner. In Avatarskripten löst der Aufruf wie alle Aufrufe mit Zugriffsprüfung im aktuellen Spiel-Build eine Ausnahme aus.
 
-Im Namensraum `CVR` deklariert `Assembly-CSharp.dll` des CCK die Stubs `CVR.CVRCamera`, `CVR.CVRPlayerCamera` und `CVR.CVRPortableCamera` sowie das Enum `CVR.CVRCameraRenderingMode` mit den folgenden API-Elementen.
+Da die Kamera nicht zum Inhalt des Skripts gehört, lässt sie sich nur lesen. Auch aus einem Prop können `transform.position`, `transform.forward` und `fieldOfView` abgefragt sowie `ScreenPointToRay` und `ViewportPointToRay` aufgerufen werden. Jeder Setter löst eine Ausnahme mit der Meldung `... requires Self scope, the target object is ExternalContent.` aus.
+
+`Camera.main` liefert `null`, wenn keine aktivierte Kamera das Tag MainCamera trägt. Der Rückgabewert sollte daher geprüft und die Kamera alle ein bis zwei Sekunden erneut abgefragt werden, damit keine möglicherweise veraltete Referenz dauerhaft verwendet wird.
+
+Dieses Prop-Skript lässt sein Objekt zwei Meter vor dem lokalen Spieler schweben und richtet es in dessen Blickrichtung aus.
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class LookPointer : WasmBehaviour
+{
+    Camera view;
+    float refreshAt;
+
+    void Update()
+    {
+        if (view == null || Time.time > refreshAt)
+        {
+            view = Camera.main;          // the local player's view, or null
+            refreshAt = Time.time + 2f;
+        }
+        if (view == null) return;
+
+        Ray ray = view.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
+        transform.SetPositionAndRotation(ray.origin + ray.direction * 2f, Quaternion.LookRotation(ray.direction));
+    }
+}
+```
+
+Jeder Client bewegt das Prop vor den eigenen Spieler, sodass es für jeden Spieler anders erscheint. Soll das Prop für alle der Blickrichtung des Spielers folgen, der es gespawnt hat, muss dessen Kopie des Skripts das Ergebnis über das [Netzwerk](../networking.md) übertragen.
+
+Alternativ lässt sich die Blickrichtung eines Spielers über `Player.GetViewPoint()` ermitteln. Der Punkt folgt dem Kopfknochen des Avatars anstelle der Kamera und lässt sich auch für andere Spieler abfragen. Wenn die Zielrichtung mit dem Desktop-Fadenkreuz übereinstimmen muss, empfiehlt sich `Camera.main`. Für andere Spieler eignet sich die Blickposition des Avatars (siehe [AvatarPoint](cvr-bindings.md#avatarpoint) und den [Leitfaden für Prop-Skripte](../prop-scripting.md)).
+
+## Kameras in eigenen Inhalten
+
+Eine `Camera` innerhalb der Welt oder des Props gehört zum Inhalt des Skripts. Daher lassen sich ihre Clipping-Ebenen, Culling Mask, Clear Flags, Field of View und `targetTexture` per Skript einstellen. Das gilt auch für Props. Das manuelle Rendern ist Welten vorbehalten. `Camera.Render`, `RenderWithShader`, `RenderToCubemap` und die Methoden für Befehlspuffer bleiben in Props ohne Wirkung (siehe [Nur in Welten verfügbare API-Elemente](unity-surface.md#world-only-members)).
+
+Mit `LocalPlayer.SetHeadHiddenCamera(camera, true)` lässt sich der Kopf des eigenen Avatars im Bild einer solchen Kamera ausblenden (siehe [LocalPlayer](cvr-bindings.md#localplayer)). Die Kamera muss zum Inhalt des Skripts gehören und der Aufruf funktioniert in Welt- und Prop-Skripten.
+
+## CVR.CVRCamera im CCK
+
+Die Unity-Fassung der CCK-API deklariert die folgenden Typen, sodass diese in der Autovervollständigung des Editors erscheinen.
 
 ```csharp
 public abstract class CVRCamera
@@ -45,30 +88,8 @@ public sealed class CVRPortableCamera : CVRCamera { public bool IsActive(); }
 public enum CVRCameraRenderingMode { Normal, FakeMultiPass, MockHMD }
 ```
 
-Die Deklarationen stehen unter `#if !CVR_CLIENT` und werden daher nur für die Kompilierung im Editor berücksichtigt. Die Funktionen, die ein Modul tatsächlich aufruft, stammen aus dem WASM-Modul des CCK.
+Die API, gegen die das Skript beim Build erstellt wird (CCK-WASM-Modul 0.0.86), enthält keinen dieser Typen. Auch das Spiel stellt keine entsprechenden Funktionen bereit. Ein Skript, das diese Typen verwendet, lässt sich in Unity kompilieren, schlägt aber beim Build fehl. `CVRCamera.PlayerCamera` führt zu CS0103 (`The name 'CVRCamera' does not exist in the current context`), eine Variable eines dieser Typen zu CS0246 und der vollqualifizierte Name `CVR.CVRCamera` zu CS0234. Stattdessen eignen sich `Camera.main` und eigene Kameras.
 
-## Bindungen im aktuellen Spiel-Build [#status-in-this-build]
+## Verwandte Themen
 
-Die Binderklassen des CCK und des Spiels enthalten keine Funktionen für `CVRCamera`, und das Modul `CVR` stellt keine Hostfunktionen für Kameras bereit. In früheren Preview-Builds gab es manuell geschriebene Kamerabindungen für den alten Binder. Beim Umbau des Binders für Preview.3 entfielen diese Bindungen.
-
-Im Spiel sind die Wrapperklassen im Namensraum `CVR.Wrappers` weiterhin vorhanden (`CVR.Wrappers.CVRCamera`, `CVR.Wrappers.CVRPlayerCamera`, `CVR.Wrappers.CVRPortableCamera`, `CVR.Wrappers.CVRCameraRenderingMode`). Bei der Einrichtung des lokalen Spielers weist `CVRWrappersHelper` die Desktop- und VR-Kameras `CVRCamera.PlayerCamera` und die tragbare Kamera `CVRCamera.PortableCamera` zu. Die Bindungen für `LocalPlayer.CharacterController` verwenden Wrapper aus demselben Namensraum. Ein späterer Build könnte die Kameras über ihre Wrapper anbinden. Derzeit sind diese Wrapper für WASM nicht zugänglich.
-
-Importiert ein Modul eine im Spiel nicht definierte Kamerafunktion, setzt `WasmVM.FillNonLinkedWithEmptyStubs` einen Stub ein, der Nullen zurückgibt. Daher sind `PlayerCamera` und `PortableCamera` in der Praxis als `null` zu behandeln, und ihre Setter bleiben wirkungslos.
-
-## Kamera-API für eigene Inhalte [#what-to-use-instead]
-
-Eine `Camera` im selben Inhalt wie das Skript lässt sich über die gebundenen API-Elemente von `UnityEngine.Camera` steuern. Dazu zählen etwa die Einstellungen für die Clipping-Ebenen, Culling Mask und Clear Flags sowie `targetTexture`. Die Setter greifen nur bei Kameras im eigenen Geltungsbereich des Skripts. `Camera.Render`, `RenderWithShader`, die Methoden für Befehlspuffer und `RenderToCubemap` sind nur in Welten verfügbar. Weitere Details enthält die [Bindungsübersicht](bindings-surface.mdx).
-
-`LocalPlayer.SetHeadHiddenCamera(camera, true)` blendet den Kopf des lokalen Spielers für eine Kamera im eigenen Inhalt aus. Der Aufruf ist unter [CVR-Hostfunktionen](cvr-bindings.md#localplayer) beschrieben.
-
-## Sicht des Spielers über Camera.main [#the-players-view-cameramain]
-
-Da `UnityEngine.Camera.main` in beiden Linkern gebunden ist, lässt sich die Eigenschaft in Welt- und Prop-Skripten abfragen. Sie liefert die Hauptkamera des Spiels, die im Desktop-Modus und in VR der Sicht des lokalen Spielers entspricht. Von dieser Kamera geht auch der Strahl des Desktop-Pointers aus (`ABI_RC.Core.InteractionSystem.ControllerRay` in `Assembly-CSharp.dll`). Die Bindung prüft ein statisches Ziel mit der Besitzervorgabe `Any`, was in Welten und Props zulässig ist. Avatarskripte scheitern daran ebenso wie an anderen Aufrufen mit Zugriffsprüfung, da für Avatare die unter [Berechtigungen](../permissions.md) beschriebene Einschränkung für den Besitzer gilt.
-
-Da die Hauptkamera nicht zum selben Inhalt wie das Skript gehört, hat ihr Handle den Geltungsbereich `ExternalContent`. Aus einem Prop-Skript lassen sich `transform.position`, `transform.forward` und `fieldOfView` lesen sowie `ScreenPointToRay` und `ViewportPointToRay` aufrufen. Jeder Aufruf eines Setters löst eine `WasmAccessDeniedException` aus, da Setter den Geltungsbereich `Self` voraussetzen. Der Rückgabewert von `Camera.main` sollte geprüft werden, weil die Eigenschaft `null` liefert, wenn keine aktivierte Kamera das Tag MainCamera trägt. Da bislang offen ist, ob das Spiel die Hauptkamera beim Wechsel zwischen Desktop-Modus und VR austauscht, sollte eine zwischengespeicherte Referenz alle ein bis zwei Sekunden aktualisiert werden.
-
-Auch `Player.GetViewPoint()` auf `LocalPlayer.PlayerObject` liefert eine Blickposition. Sie folgt dem Kopfknochen des Avatars und kann deshalb von der Kamerasicht abweichen. Muss die Zielrichtung mit dem Desktop-Fadenkreuz übereinstimmen, ist `Camera.main` vorzuziehen. Die Blickposition dient dann als Rückfalloption. Weitere Details stehen im [Leitfaden für Prop-Skripte](../prop-scripting.md#aim-from-the-players-view) und unter [CVR-Hostfunktionen](cvr-bindings.md#avatarpoint).
-
-## Verwandte Themen [#related]
-
-Weitere Referenzen sind [CVR-Hostfunktionen](cvr-bindings.md), [Umfang der UnityEngine-API](unity-surface.md) und [Nicht verfügbare APIs](not-exposed.md).
+Siehe [CVR-API](cvr-bindings.md), [Umfang der UnityEngine-API](unity-surface.md) und [Nicht verfügbare APIs](not-exposed.md).

@@ -1,28 +1,44 @@
 ---
 title: "Zulässige Komponenten"
-description: "Zulässige Komponenten von Unity, Drittanbietern und dem CCK für Avatare, Props und Welten im aktuellen Spiel-Build sowie zulässige UnityEvent-Aufrufe und Animationsereignisse."
+description: "Zulässige Komponenten von Unity, Drittanbietern und dem CCK für Avatare, Props und Welten im aktuellen Spiel-Build, zulässige Aufrufe über Unity-Ereignisse und Animationsereignisse sowie der Umgang mit allen übrigen Komponenten und Aufrufen."
 tags: [cck, avatars, props, worlds, components, unity-events, reference]
 source: "ABI_RC.Core.Util.ContentFiltering.ContentProfiles (Assembly-CSharp.dll)"
-sourceHash: "0fd1e760b046"
+sourceHash: "d5c72fa6b23c"
 ---
 
-Das Spiel führt je Inhaltstyp eine Positivliste mit zulässigen Komponententypen. Andere Komponenten werden beim Laden zerstört. Die Liste hilft bei der Fehlersuche, wenn eine Komponente im Editor funktioniert und im Spiel fehlt, und bei der Prüfung, ob eine Komponente aus Welten auch an einem Avatar oder Prop zulässig ist.
+Das Spiel führt für jeden Inhaltstyp eine Positivliste zulässiger Komponententypen. Alle anderen Komponenten werden beim Laden des Inhalts zerstört. Die Liste hilft bei der Fehlersuche, wenn eine Komponente im Editor funktioniert, im Spiel jedoch fehlt, sowie bei der Planung von Avataren und Props mit Komponenten, die möglicherweise nur in Welten zulässig sind.
 
-Die Listen stammen aus der stabilen Version 2026.4.0 (public, Build 27217636) und dem Skripting-Build (public-scripting, Build 27217775). Die Kennzeichnungen in der [Komponentenreferenz](/cck/components/) beruhen auf derselben Liste. Feste Grenzen wie die 100 Audioquellen pro Avatar stehen unter [Inhaltsgrenzen](/cck/content-limits).
+Die Listen stammen aus dem öffentlichen Build 27800784 (31. Dezember 2026). Die für den Skripting-Build gekennzeichneten Zeilen beruhen auf dem Skripting-Build (public-scripting, Build 27800895). Die Kennzeichnungen der einzelnen Komponenten in der [Komponentenreferenz](/cck/components/) stammen aus derselben Liste. Feste Obergrenzen wie die 100 Audioquellen pro Avatar stehen unter [Inhaltsgrenzen](/cck/content-limits).
 
 ## Funktionsweise der Positivliste [#how-the-allow-list-works]
 
-`ABI_RC.Core.Util.ContentFiltering.ContentProfiles` enthält je Typ eine `ComponentRule`. Die Regel gibt an, wo der Typ zulässig ist (`AllowedIn`: `Avatars`, `LocalAvatar`, `Props`, `Worlds` und `AvatarPreview` für Avatar-Vorschauen im Menü), welche Filterkategorie ihn entfernen kann (`Removable`) und unter welche Höchstzahl er fällt (`Limited`). Daraus entstehen fünf Profile für Avatare anderer Spieler, den eigenen Avatar (Avatarregeln und `LocalAvatar`), Avatar-Vorschauen, Props und Welten.
+Für jeden vom Spiel zugelassenen Komponententyp gibt es eine Regel. Sie legt fest, in welchen Inhaltstypen die Komponente erhalten bleibt (Avatare anderer Spieler, der eigene Avatar, Props, Welten und Avatar-Vorschauen im Menü), welche Filterkategorie des Betrachters sie entfernen kann und unter welche Höchstzahl sie fällt. Typen ohne Regel werden bei jedem Laden auf jedem Client aus allen Inhaltstypen entfernt.
 
-Für die Prüfung zählt der genaue Laufzeittyp. Unterklassen eines zugelassenen Typs brauchen eine eigene Regel, weshalb die älteren Pointer-Unterklassen separat aufgeführt sind. Eigene Skripte stehen nicht auf der Liste. Jedes benutzerdefinierte `MonoBehaviour` wird entfernt. Fehlende Skripte werden übersprungen und bleiben wirkungslos.
+Das Spiel prüft den genauen Typ jeder Komponente. Auch Skripte, die von zulässigen Komponenten abgeleitet sind, benötigen eine eigene Regel. Deshalb sind die älteren Pointer-Unterklassen separat aufgeführt. Für eigene C#-Skripte gibt es keine Regel, sodass jedes benutzerdefinierte `MonoBehaviour` entfernt wird. WASM-Skripte bilden im Skripting-Build eine Ausnahme, weil der CCK-Build jedes `WasmBehaviour` in eine vom Spiel zugelassene Komponente umwandelt. Der Filter Scripts des Betrachters kann sie dennoch aus Avataren und Props entfernen (siehe [Filterkategorien des Betrachters](#viewer-filter-categories)). Fehlende Skripte (Komponenten, deren Klasse im Projekt nicht mehr existiert) werden übersprungen und haben keine Wirkung.
 
-Entfernt der Filter eine Komponente, entfernt er auch alle Komponenten am selben GameObject, die sie über `[RequireComponent]` voraussetzen. Wird ein Transform entfernt, wird das gesamte GameObject mit allen Kindern zerstört. Da `RectTransform` an Avataren unzulässig ist, werden dort alle UI-Objekte samt untergeordneten Objekten gelöscht.
+Wenn das Spiel eine Komponente entfernt, entfernt es auch alle Komponenten am selben GameObject, die sie über `[RequireComponent]` voraussetzen. Beim Entfernen eines unzulässigen Transforms wird das gesamte GameObject samt untergeordneten GameObjects gelöscht. Da `RectTransform` an Avataren unzulässig ist, werden dort alle UI-Objekte einschließlich ihrer untergeordneten Objekte gelöscht.
 
-Der Filter überspringt die Wurzelkomponente des Inhalts (das `CVRAvatar` eines Avatars oder das `CVRSpawnable` eines Props). Ein weiteres `CVRAvatar` oder `CVRSpawnable` in der untergeordneten Hierarchie wird geprüft und entfernt.
+Die Wurzelkomponente des Inhalts (das `CVRAvatar` eines Avatars oder das `CVRSpawnable` eines Props) bleibt stets erhalten. Ein zweites `CVRAvatar` oder `CVRSpawnable` weiter unten in der Hierarchie wird wie jede andere Komponente geprüft und entfernt.
+
+## Ermittlung entfernter Komponenten [#finding-out-what-was-removed]
+
+Spieler erhalten keine Meldung, wenn eine Komponente entfernt wird. Zur Diagnose lässt sich in Settings unter Experimental im Abschnitt Content Filter die Option Enable Verbose Logging aktivieren. Anschließend wird der Inhalt geladen. Bei Avataren und Welten genügt ein [lokaler Test-Build](/cck/testing-and-performance#testing-local-builds). Da Build & Test keine Props spawnt, muss ein Prop hochgeladen und im Spiel gespawnt werden. In `Player.log` (siehe [Spiellogs](/logs)) lassen sich dann die folgenden Zeilen suchen.
+
+| Logzeile | Bedeutung |
+|----------|---------------|
+| `Destroying <Type> on <GameObject>.` | Für die Komponente gibt es keine Regel für diesen Inhaltstyp, sie wurde durch einen Filter des Betrachters oder eine Höchstzahl entfernt oder sie hat eine der Regeln unter [Inhaltsgrenzen](/cck/content-limits) verletzt, etwa bei einer Kamera ohne Target Texture an einem Avatar. |
+| `UnityEvent calls without a target are not allowed.` | Ein persistenter Aufruf hat kein Zielobjekt und wurde deshalb deaktiviert. |
+| `UnityEvent calls to <Namespace.Type> are not whitelisted.` | Für den Typ des Ziels sind überhaupt keine Aufrufe zugelassen. |
+| `UnityEvent calls to <Namespace.Type>.<method> are not whitelisted.` | Der Typ ist als Ziel zulässig, die betreffende Methode oder der Setter jedoch nicht. |
+| `UnityEvent calls to <Namespace.Type>.<method> are not whitelisted for <Avatars, Props or Worlds>.` | Der Aufruf ist zulässig, jedoch nicht in diesem Inhaltstyp. |
+| `UnityEvent calls to objects outside of the content are not allowed.` | Das Ziel liegt außerhalb des Avatars, Props oder der Welt. |
+| `Error filtering component of type <Type> on GameObject <name>. This component is now being destroyed.` | Die Prüfung der Komponente ist fehlgeschlagen, weshalb das Spiel sie vorsichtshalber entfernt hat. Diese Meldung erscheint auch bei deaktivierter Einstellung. |
+
+Die Einstellung protokolliert jeden geladenen Avatar, jedes Prop und jede Welt, einschließlich der jeweiligen Prüfdauer. Nach der Fehlersuche sollte sie wieder deaktiviert werden.
 
 ## CCK-Komponenten [#cck-components]
 
-Verlinkte Namen führen zu den Komponentenseiten. In eckigen Klammern steht die [Filterkategorie des Betrachters](#viewer-filter-categories), unter der die Komponente entfernt werden kann.
+Die verlinkten Namen führen zur jeweiligen Komponentenseite. In eckigen Klammern steht die Filterkategorie des Betrachters, über die sich die Komponente entfernen lässt (siehe [Filterkategorien des Betrachters](#viewer-filter-categories)).
 
 | Zulässig in | Komponenten |
 |------------|------------|
@@ -36,77 +52,81 @@ Verlinkte Namen führen zu den Komponentenseiten. In eckigen Klammern steht die 
 | Nur Props | [CVR IK Angle Limit](/cck/components/cvr-ik-angle-limit), [CVR IK Hinge Limit](/cck/components/cvr-ik-hinge-limit), [CVR Movement Driver](/cck/components/cvr-movement-driver) |
 | Props, Welten | [CVR Attachment](/cck/components/cvr-attachment), [CVR Canvas Wrapper](/cck/components/cvr-canvas-wrapper), [CVR Damage Raycaster](/cck/components/cvr-damage-raycaster), [Damage](/cck/components/damage), [Fluid Volume](/cck/components/fluid-volume) [Flüssigkeitsbereiche], [Force Applicator](/cck/components/force-applicator), [CVR Global Material Property Updater](/cck/components/cvr-global-material-property-updater), [Gravity Zone](/cck/components/gravity-zone) [Schwerkraftzonen], [CVR Input Field Keyboard Handler](/cck/components/cvr-input-field-keyboard-handler), [CVR Interactable](/cck/components/cvr-interactable), [CVR Nav Controller](/cck/components/cvr-nav-controller), [Object Health](/cck/components/object-health), [Physics Influencer](/cck/components/physics-influencer), [CVR Pickup Object](/cck/components/cvr-pickup-object), [CVR Shared Physics Controller](/cck/components/cvr-shared-physics-controller), [CVR Spawnable Trigger](/cck/components/cvr-spawnable-trigger), [CVR Video Player](/cck/components/cvr-video-player) [Videoplayer], [CVR Wheel Controller](/cck/components/cvr-wheel-controller), [CVR Wheel Hub Controller](/cck/components/cvr-wheel-hub-controller) |
 | Nur Welten | [CVR Audio Material Parser](/cck/components/cvr-audio-material-parser), [CVR Avatar Pickup Marker](/cck/components/cvr-avatar-pickup-marker), [Combat System](/cck/components/combat-system), [CVR Content Placard](/cck/components/cvr-content-placard), [Control Point](/cck/components/control-point), [CVR Distance LOD](/cck/components/cvr-distance-lod), [Game Instance Controller](/cck/components/game-instance-controller), [CVR GI Material Updater](/cck/components/cvr-gi-material-updater), [CVR Global Shader Updater](/cck/components/cvr-global-shader-updater), [Gun Controller](/cck/components/gun-controller), [CVR Haptic Zone](/cck/components/cvr-haptic-zone), [CVR LTCGI Adapter](/cck/components/cvr-ltcgi-adapter), [CVR Mirror](/cck/components/cvr-mirror), [CVR Object Sync](/cck/components/cvr-object-sync), [CVR Portal Marker](/cck/components/cvr-portal-marker), [Score Board Controller](/cck/components/score-board-controller), [Spawnable Pickup Marker](/cck/components/spawnable-pickup-marker), [CVR Variable Buffer](/cck/components/cvr-variable-buffer), [CVR World](/cck/components/cvr-world) |
-| Avatare, Props, Welten, nur im Skripting-Build | [CVR Lua Client Behaviour](/cck/components/cvr-lua-client-behaviour) [Skripte] sowie die WASM-Laufzeittypen `WasmScripting.WasmRuntimeBehaviour` und `WasmScripting.WasmVMAnchor` |
+| Avatare, Props, Welten nur im Skripting-Build | [CVR Lua Client Behaviour](/cck/components/cvr-lua-client-behaviour) [Skripte] und WASM-Skripte (die `WasmBehaviour`-Komponenten nach dem CCK-Build) [Skripte] |
 | Nicht zulässig | [CVR Action](/cck/components/cvr-action), [CVR Advanced Avatar Settings Trigger Helper](/cck/components/cvr-advanced-avatar-settings-trigger-helper), [CVR Builder Spawnable](/cck/components/cvr-builder-spawnable), [CVR Object Library](/cck/components/cvr-object-library), [CVR Timeline Sync](/cck/components/cvr-timeline-sync), [CVR Translatable](/cck/components/cvr-translatable), [CVR Warp Point](/cck/components/cvr-warp-point), [CVR World Modifiers](/cck/components/cvr-world-modifiers) |
-| Nur Editor (beim CCK-Build entfernt) | [CCK Build Action](/cck/components/build-action), [CVR Description](/cck/components/cvr-description) |
+| Nur im Editor (beim CCK-Build entfernt) | [CCK Build Action](/cck/components/build-action), [CVR Description](/cck/components/cvr-description) |
 
-Im stabilen Build gibt es keine Regel für `CVRLuaClientBehaviour`. Lua-Skripte werden dort aus allen Avataren, Props und Welten entfernt und laufen nur im Skripting-Build.
-
-Die Liste enthält auch Regeln für Typen, die das Spiel beim Laden hinzufügt. Dazu gehören `NAK.Contacts.ContactSender`, `ContactReceiver` und `ContactAnimator`, die bei der Umsetzung von Pointern und Triggern zum Einsatz kommen, `Koneko.Sensors.Sensor` für alle Inhalte und `CVRWindZone` für Props und Welten. Diese Komponenten werden nicht manuell hinzugefügt.
+Im öffentlichen Build gibt es für Lua- und WASM-Skripte keine Regel. Sie werden daher aus allen Avataren, Props und Welten entfernt und können nur im Skripting-Build (public-scripting) ausgeführt werden.
 
 ## Unity-Komponenten [#unity-components]
 
 | Zulässig in | Komponenten |
 |------------|------------|
 | Avatare, Props, Welten | `Transform`, `Animator`, `AimConstraint`, `LookAtConstraint`, `ParentConstraint`, `PositionConstraint`, `RotationConstraint`, `ScaleConstraint`, `MeshFilter`, `MeshRenderer`, `SkinnedMeshRenderer`, `LineRenderer`, `TrailRenderer`, `LightProbeProxyVolume`, `Skybox` |
-| Avatare, Props, Welten, abhängig vom Inhaltsfilter | `Camera` und `Projector` [Kameras], `Light` [Lichter], `AudioSource` [Audio], `AudioChorusFilter`, `AudioDistortionFilter`, `AudioEchoFilter`, `AudioHighPassFilter`, `AudioLowPassFilter`, `AudioReverbFilter` [Audiofilter], `ParticleSystem`, `ParticleSystemRenderer`, `ParticleSystemForceField` [Partikel], `BoxCollider`, `CapsuleCollider`, `MeshCollider`, `SphereCollider` [Collider] |
+| Avatare, Props, Welten, mit Filter des Betrachters | `Camera` und `Projector` [Kameras], `Light` [Lichter], `AudioSource` [Audio], `AudioChorusFilter`, `AudioDistortionFilter`, `AudioEchoFilter`, `AudioHighPassFilter`, `AudioLowPassFilter`, `AudioReverbFilter` [Audiofilter], `ParticleSystem`, `ParticleSystemRenderer`, `ParticleSystemForceField` [Partikel], `BoxCollider`, `CapsuleCollider`, `MeshCollider`, `SphereCollider` [Collider] |
 | Avatare, Props, Welten (Physik) | `Rigidbody`, `WheelCollider`, `CharacterJoint`, `ConfigurableJoint`, `FixedJoint`, `HingeJoint`, `SpringJoint`, `ConstantForce` |
 | Props, Welten | `RectTransform`, `WindZone` [Windzonen], `NavMeshAgent`, `NavMeshObstacle`, `OffMeshLink` |
 | Props, Welten (UI) | `Canvas`, `CanvasGroup`, `CanvasRenderer`, `GraphicRaycaster`, `Button`, `Dropdown`, `Image`, `RawImage`, `InputField`, `Text`, `Toggle`, `Slider`, `Scrollbar`, `ScrollRect`, `Mask`, `RectMask2D`, `LayoutElement`, `HorizontalLayoutGroup`, `VerticalLayoutGroup`, `ContentSizeFitter`, `TextMeshPro`, `TextMeshProUGUI`, `TMP_Dropdown`, `TMP_InputField`, `MPImage` (Modern Procedural UI Kit) |
 | Nur Welten (Rendering) | `BillboardRenderer`, `FlareLayer`, `LensFlare`, `LightProbeGroup`, `LODGroup`, `OcclusionArea`, `OcclusionPortal`, `ReflectionProbe`, `SortingGroup`, `SpriteMask`, `SpriteRenderer`, `SpriteShapeRenderer`, `TextMesh`, `Grid`, `Tilemap`, `TilemapRenderer`, `PostProcessLayer`, `PostProcessVolume`, `VideoPlayer` |
-| Nur Welten (Audio und Physik) | `AudioReverbZone`, `ArticulationBody`, `CharacterController`, `Cloth`, `Terrain`, `TerrainCollider`, `Tree`, und alle 2D-Physiktypen: `Rigidbody2D`, `BoxCollider2D`, `CapsuleCollider2D`, `CircleCollider2D`, `CompositeCollider2D`, `CustomCollider2D`, `EdgeCollider2D`, `PolygonCollider2D`, `TilemapCollider2D`, `ConstantForce2D`, `AreaEffector2D`, `BuoyancyEffector2D`, `PlatformEffector2D`, `PointEffector2D`, `SurfaceEffector2D`, `DistanceJoint2D`, `FixedJoint2D`, `FrictionJoint2D`, `HingeJoint2D`, `RelativeJoint2D`, `SliderJoint2D`, `SpringJoint2D`, `TargetJoint2D`, `WheelJoint2D` |
+| Nur Welten (Audio und Physik) | `AudioReverbZone`, `ArticulationBody`, `CharacterController`, `Cloth`, `Terrain`, `TerrainCollider`, `Tree` sowie alle 2D-Physiktypen: `Rigidbody2D`, `BoxCollider2D`, `CapsuleCollider2D`, `CircleCollider2D`, `CompositeCollider2D`, `CustomCollider2D`, `EdgeCollider2D`, `PolygonCollider2D`, `TilemapCollider2D`, `ConstantForce2D`, `AreaEffector2D`, `BuoyancyEffector2D`, `PlatformEffector2D`, `PointEffector2D`, `SurfaceEffector2D`, `DistanceJoint2D`, `FixedJoint2D`, `FrictionJoint2D`, `HingeJoint2D`, `RelativeJoint2D`, `SliderJoint2D`, `SpringJoint2D`, `TargetJoint2D`, `WheelJoint2D` |
 | Nur Welten (Navigation) | `NavMeshLink`, `NavMeshModifier`, `NavMeshModifierVolume`, `NavMeshSurface` |
-| Nur Welten (UI) | `AspectRatioFitter`, `CanvasScaler`, `EventTrigger`, `GridLayoutGroup`, `Outline`, `Shadow`, `PositionAsUV1`, `Selectable`, `ToggleGroup`, `PhysicsRaycaster`, `Physics2DRaycaster`, `PanelEventHandler`, `PanelRaycaster`, `SVGImage`, `MPImageBasic`, `TextContainer`, `TMP_ScrollbarEventHandler`, `TMP_SelectionCaret`, `TMP_SpriteAnimator`, `TMP_SubMesh`, `TMP_SubMeshUI`, sowie der Spieltyp `ABI_RC.Core.InteractionSystem.OnPointerEventHandler` |
+| Nur Welten (UI) | `AspectRatioFitter`, `CanvasScaler`, `EventTrigger`, `GridLayoutGroup`, `Outline`, `Shadow`, `PositionAsUV1`, `Selectable`, `ToggleGroup`, `PhysicsRaycaster`, `Physics2DRaycaster`, `PanelEventHandler`, `PanelRaycaster`, `SVGImage`, `MPImageBasic`, `TextContainer`, `TMP_ScrollbarEventHandler`, `TMP_SelectionCaret`, `TMP_SpriteAnimator`, `TMP_SubMesh` und `TMP_SubMeshUI` |
 
-Ein `Canvas` an einem Prop muss World Space verwenden. Eine `Camera` an einem Avatar oder Prop benötigt eine Target Texture. Einzelheiten stehen unter [Inhaltsgrenzen](/cck/content-limits).
+Bei Props muss ein `Canvas` den Modus World Space verwenden. An Avataren und Props benötigt eine `Camera` eine Target Texture. Einzelheiten stehen unter [Inhaltsgrenzen](/cck/content-limits).
 
 ## Komponenten von Drittanbietern [#third-party-components]
 
 | Paket | Avatare, Props, Welten | Props, Welten | Nur Welten |
 |---------|------------------------|---------------|-------------|
 | Dynamic Bone | `DynamicBone` [Dynamic Bones], `DynamicBoneCollider`, `DynamicBonePlaneCollider` [Dynamik-Collider] | | |
-| Magica Cloth 1 und 2 | `MagicaCloth`, `MagicaBoneCloth`, `MagicaBoneSpring`, `MagicaMeshCloth`, `MagicaMeshSpring`, `MagicaRenderDeformer`, `MagicaVirtualDeformer` [Dynamic Bones oder Dynamic Mesh], `MagicaCapsuleCollider`, `MagicaPlaneCollider`, `MagicaSphereCollider` [Dynamik-Collider] | `MagicaWindZone` [Windzonen] | `MagicaAreaWind`, `MagicaDirectionalWind`, `MagicaAvatar`, `MagicaAvatarParts`, `MagicaPhysicsManager` |
+| Magica Cloth 1 und 2 | `MagicaCloth` [Dynamic Bones oder Dynamic Mesh, je nach Cloth-Typ], `MagicaBoneCloth`, `MagicaBoneSpring` [Dynamic Bones], `MagicaMeshCloth` [Dynamic Mesh], `MagicaMeshSpring`, `MagicaRenderDeformer`, `MagicaVirtualDeformer` [Dynamic Bones und Dynamic Mesh gemeinsam], `MagicaCapsuleCollider`, `MagicaPlaneCollider`, `MagicaSphereCollider` [Dynamik-Collider] | `MagicaWindZone` [Windzonen] | `MagicaAreaWind`, `MagicaDirectionalWind`, `MagicaAvatar`, `MagicaAvatarParts`, `MagicaPhysicsManager` |
 | Final IK | `AimIK`, `BipedIK`, `CCDIK`, `FABRIK`, `FABRIKRoot`, `FullBodyBipedIK`, `GrounderBipedIK`, `GrounderIK`, `IKExecutionOrder`, `LimbIK`, `LookAtIK`, `RotationLimitAngle`, `RotationLimitHinge`, `RotationLimitPolygonal`, `RotationLimitSpline`, `TwistRelaxer`, `VRIK` | | `AimController`, `AimIKJ`, `AimPoser`, `Amplifier`, `ArmIK`, `BodyTilt`, `CCDIKJ`, `EditorIK`, `FBBIKArmBending`, `FBBIKHeadEffector`, `FingerRig`, `GenericPoser`, `GrounderFBBIK`, `GrounderQuadruped`, `GrounderVRIK`, `HandPoser`, `HitReaction`, `HitReactionVRIK`, `IKJBoneParams`, `Inertia`, `InteractionObject`, `InteractionSystem`, `InteractionTarget`, `InteractionTrigger`, `LegIK`, `LookAtController`, `OffsetPose`, `PenetrationAvoidance`, `RagdollUtility`, `Recoil`, `ShoulderRotator`, `TrigonometricIK`, `VRIKLODController`, `VRIKRootController` |
 | Steam Audio | `SteamAudioSource` [Audiofilter] | | `SteamAudioAmbisonicSource`, `SteamAudioBakedListener`, `SteamAudioBakedSource`, `SteamAudioDynamicObject`, `SteamAudioGeometry`, `SteamAudioListener`, `SteamAudioProbeBatch`, `SteamAudioStaticMesh` |
-| Realistic Car Controller | | `RCC_CarControllerV3`, `RCC_DashboardInputs`, `RCC_DashboardObjects`, `RCC_Exhaust`, `RCC_Light`, `RCC_SuspensionArm`, `RCC_TrailerAttachPoint`, `RCC_TruckTrailer`, `RCC_UIDashboardObjects`, `RCC_WheelCollider` | Alle übrigen `RCC_`-Typen der Liste (KI, Wegpunkte, Anzeigen und Schaltflächen für das Armaturenbrett, Reifenspuren, Stationen, Teleporter und weitere) |
-| Cinemachine | | | Alle 40 `Cinemachine`-Typen der Liste sowie `GroupWeightManipulator` |
-| Gaia | | | Typen von Gaia und Procedural Worlds, darunter `GaiaGlobal`, `GaiaSceneLighting`, `GaiaSceneWater`, `GaiaUnderwaterEffects`, `PWSkyPostProcessingManager`, `Spawner`, `Stamper`, `WorldMap` und der Typ von Kronnect `VolumetricFog` |
-| Vegetation Studio Pro | | | `VegetationSystemPro`, `VegetationStudioManager`, `TerrainSystemPro`, `ColliderSystemPro`, Typen für Masken, Touch React, Mesh-Terrain und Backen sowie `MapMagicInfiniteTerrain` |
-| Umgebungspakete | | | Beautify (`Beautify`), Dynamic Fog and Mist, Volumetric Fog and Mist, Azure Sky (`Azure*`-Controller und `AzureWeatherZone`), AQUAS (alle 23 `AQUAS_`-Typen), The Vegetation Engine (`TVEManager`, `TVEElement`, `TVEPrefab` und die `TVEGlobal*`-Typen) |
+| Realistic Car Controller | | `RCC_CarControllerV3`, `RCC_DashboardInputs`, `RCC_DashboardObjects`, `RCC_Exhaust`, `RCC_Light`, `RCC_SuspensionArm`, `RCC_TrailerAttachPoint`, `RCC_TruckTrailer`, `RCC_UIDashboardObjects`, `RCC_WheelCollider` | Alle übrigen `RCC_`-Typen der Liste (KI, Wegpunkte, Anzeigen und Schaltflächen am Armaturenbrett, Reifenspuren, Stationen, Teleporter und weitere) |
+| Vegetation Studio Pro | | | `VegetationSystemPro`, `VegetationStudioManager`, `ColliderSystemPro`, `BiomeMaskArea`, `PersistentVegetationStorage`, `RuntimePrefabSpawner`, `RuntimeObjectInfo`, `VegetationItemInstanceInfo` und `UnityTerrain` |
+| Umgebungspakete | | | Azure Sky (`Azure*`-Controller und `AzureWeatherZone`), AQUAS (`AQUAS_Camera`, `AQUAS_Caustics`, `AQUAS_Container`, `AQUAS_Reflection`, `AQUAS_ReflectNot` und `AQUAS_UnderwaterParameters`), The Vegetation Engine (`TVEManager` und die acht `TVEGlobal*`-Typen) |
 
-Bei Magica Cloth 2 bestimmt der Stofftyp die Kategorie. Bone Cloth und Bone Spring zählen zu Dynamic Bones, Mesh Cloth zu Dynamic Mesh.
+Seit 2026.6.0 bleiben in Welten von Vegetation Studio Pro, AQUAS und The Vegetation Engine nur noch die in der Tabelle aufgeführten Typen erhalten. Für alle übrigen Typen von Vegetation Studio Pro gibt es keine Regel, weshalb sie beim Laden der Welt entfernt werden. Dazu gehören `TerrainSystemPro`, `QualityManager`, `WindController` sowie die Typen für Masken, Touch React, Mesh-Terrain und Backen. Ohne die übrigen AQUAS-Typen funktionieren Auftrieb, Wellen, Blasen, das projizierte Raster und die Unterwassereffekte nicht mehr. Bei The Vegetation Engine entfallen `TVEElement` und `TVEPrefab`. Die entfallenen AQUAS-Typen und `MapMagicInfiniteTerrain` sind im Spiel überhaupt nicht mehr vorhanden. In Welten, die diese Typen weiterhin verwenden, erscheinen daher an den entsprechenden Stellen fehlende Skripte, die keine Wirkung haben.
+
+Bei Magica Cloth 2 richtet sich die Kategorie nach dem Cloth-Typ. Bone Cloth und Bone Spring zählen zu Dynamic Bones, Mesh Cloth zu Dynamic Mesh.
+
+Für Cinemachine (einschließlich `GroupWeightManipulator`), Gaia und Procedural Worlds, Beautify, Dynamic Fog and Mist und Volumetric Fog and Mist gibt es im aktuellen Build keine Regeln, seit 2026.6.0 auch für die meisten Typen von Vegetation Studio Pro, AQUAS und The Vegetation Engine nicht. Ihre Komponenten werden daher wie alle anderen nicht aufgeführten Typen aus Welten entfernt. Die Spielerkamera übernimmt außerdem keine Beautify-Einstellungen mehr von der Referenzkamera der Welt.
 
 ## Filterkategorien des Betrachters [#viewer-filter-categories]
 
-Jeder Spieler legt getrennt für Freunde und alle anderen fest, welche Kategorien aus Avataren und Props entfernt werden. Diese Filter gelten nicht für Welten. Wird ein Avatar ausdrücklich eingeblendet, greifen bei ihm die Filter für Kameras, Lichter, Dynamic Bones, Dynamic Mesh, Dynamik-Collider und Skripte nicht.
+Jeder Spieler legt getrennt für Freunde und alle anderen fest, welche dieser Kategorien aus Avataren und Props entfernt werden. Die Einstellungen befinden sich in Settings auf der Registerkarte Content Filters, mit jeweils einer Liste für Avatare und Props. Welten werden auf diese Weise nie gefiltert. Wenn ein Spieler einen Avatar ausdrücklich einblendet (Force Show unter Avatar Visibility in der Spielerliste des Quick Menu), greifen bei diesem Avatar die Filter für Kameras, Lichter, Dynamic Bones, Dynamic Mesh, Dynamik-Collider und Skripte nicht. Das ausdrückliche Einblenden eines Props hebt keinen dieser Filter auf.
 
-| Kategorie | Entfernte Komponenten und Funktionen |
-|----------|-----------------|
-| Audio | `AudioSource` und [CVR Particle Sound](/cck/components/cvr-particle-sound). Bei aktiver Filterung dieser Kategorie entfallen auch die Audiofilter. |
-| Audiofilter | Die sechs Unity-Audiofilter und `SteamAudioSource`. |
-| Weitreichendes Audio | Jede `AudioSource` mit Spatial Blend unter 1. |
-| Partikel | Partikelsysteme, ihre Renderer und Kraftfelder. |
-| Kameras | `Camera`, `Projector` und die oben als Kameras gekennzeichneten Render-Textur-Komponenten. |
-| Lichter | `Light` und das Lights-Modul von Partikelsystemen. |
-| Collider | Box Collider, Capsule Collider, Mesh Collider und Sphere Collider, an Avataren auch Wheel Collider. |
-| Dynamic Bones, Dynamic Mesh, Dynamik-Collider | Die oben gekennzeichneten Komponenten von Dynamic Bone und Magica Cloth. |
-| Movement Parent | [CVR Movement Parent](/cck/components/cvr-movement-parent). |
-| Videoplayer, Windzonen, Flüssigkeitsbereiche, Schwerkraftzonen | Die entsprechenden Prop-Komponenten. Diese Kategorien gelten nur für Props. |
-| Skripte | Lua-Skripte bleiben erhalten, werden aber nicht gestartet. |
-| Benutzerdefinierte Shader | Die Shader der Materialien werden ersetzt. Komponenten bleiben erhalten. |
+| Kategorie | Menüeinstellung | Entfernte Komponenten und Funktionen |
+|----------|--------------|-----------------|
+| Audio | Loud Audio | Jede `AudioSource` und jeder [CVR Particle Sound](/cck/components/cvr-particle-sound), unabhängig von ihrer Lautstärke. Bei aktiver Filterung dieser Kategorie werden auch Audiofilter entfernt. |
+| Audiofilter | Audio Filters | Die sechs Unity-Audiofilter und `SteamAudioSource`. |
+| Weitreichendes Audio | Long Range Audio | Es wird nichts entfernt. Stattdessen werden Audioquellen und Partikelsounds an Avataren und Props für die räumliche Audiowiedergabe des Spiels als Audioquellen mit kurzer Reichweite markiert (siehe [Inhaltsfilter](/cck/content-filtering#audio)). |
+| Partikel | Particle Systems | Partikelsysteme, ihre Renderer und Kraftfelder. |
+| Kameras | Cameras | `Camera`, `Projector` und die oben als Kameras gekennzeichneten Render-Textur-Komponenten. |
+| Lichter | Lights | `Light` und das Lights-Modul von Partikelsystemen. |
+| Collider | Collider/Trigger (bei Props unter Prop Animator Triggers Interaction) | Box Collider, Capsule Collider, Mesh Collider und Sphere Collider, an Avataren auch Wheel Collider. |
+| Dynamic Bones | Bone Dynamics | Dynamic Bone sowie Bone Cloth und Bone Spring von Magica Cloth. |
+| Dynamic Mesh | Cloth Dynamics | Mesh Cloth von Magica Cloth. Bei Magica Cloth 1 werden Mesh Spring, Render Deformer und Virtual Deformer nur entfernt, wenn sowohl diese Kategorie als auch Dynamic Bones gefiltert werden. |
+| Dynamik-Collider | Dynamics Colliders | Die Collider von Dynamic Bone und Magica Cloth. |
+| Movement Parent | Enable Movement Parent auf der Registerkarte Interactions | [CVR Movement Parent](/cck/components/cvr-movement-parent). |
+| Videoplayer, Windzonen, Flüssigkeitsbereiche, Schwerkraftzonen | Video Players, Wind Zones, Fluid Volumes, Gravity Zones | Die entsprechenden Prop-Komponenten. Diese Kategorien gibt es nur für Props. |
+| Skripte | Scripts | Lua-Skripte bleiben erhalten, werden aber nicht gestartet. Im Skripting-Build werden WASM-Skripte entfernt, sodass sie in der Kopie dieses Spielers überhaupt nicht vorhanden sind. |
+| Benutzerdefinierte Shader | Custom Shaders | Die Shader der Materialien werden ersetzt. Dabei werden keine Komponenten entfernt. |
 
-## Ziele für Unity Events [#unity-event-targets]
+Unter [Inhaltsfilter](/cck/content-filtering#filter-settings) stehen die Standardwerte und die Kollisionseinstellungen auf der Registerkarte Interactions.
 
-Beim Laden werden persistente UnityEvent-Aufrufe folgender Komponenten geprüft. Dazu gehören [CVR Attachment](/cck/components/cvr-attachment), [CVR Interactable](/cck/components/cvr-interactable) mit Method Call und den Sitzereignissen, [CVR Snapping Point](/cck/components/cvr-snapping-point), [CVR Video Player](/cck/components/cvr-video-player), [Combat System](/cck/components/combat-system), [Game Instance Controller](/cck/components/game-instance-controller), [Object Health](/cck/components/object-health), die Steuerelemente von uGUI und TextMeshPro, `MPImage`, `SVGImage`, `EventTrigger`, `MagicaAvatar`, `MagicaPhysicsManager`, `RCC_UIDashboardObjects`, `InteractionObject` und die Schrittereignisse von `VRIK` aus Final IK, die Kameraereignisse von Cinemachine und `AzureTimeController`.
+## Ziele für Unity-Ereignisse [#unity-event-targets]
 
-Ein Aufruf bleibt aktiv, wenn er ein Ziel hat, der genaue Zieltyp und die Methode für diesen Inhaltstyp in `ABI_RC.Core.Util.UnityEventsHelper.AllowedEventFunctions` stehen und das Zielobjekt im selben Avatar, Prop oder derselben Welt liegt. Andere Aufrufe bleiben erhalten, werden aber auf Off gesetzt. Die aufgeführten Eigenschaften bezeichnen die Setter, wie sie in der Auswahlliste für Unity Events erscheinen. Ältere Namen für Rigidbody werden beim Laden aktualisiert. Aus `drag` wird `linearDamping`, aus `angularDrag` wird `angularDamping`, und der GameObject-Setter `active` wird zu `SetActive`.
+Beim Laden des Inhalts werden die persistenten Aufrufe in den UnityEvents der folgenden Komponenten geprüft: [CVR Attachment](/cck/components/cvr-attachment), [CVR Interactable](/cck/components/cvr-interactable) (Method Call und Sitzereignisse), [CVR Snapping Point](/cck/components/cvr-snapping-point), [CVR Video Player](/cck/components/cvr-video-player), [Combat System](/cck/components/combat-system), [Game Instance Controller](/cck/components/game-instance-controller), [Object Health](/cck/components/object-health), Steuerelemente von uGUI und TextMeshPro, `MPImage`, `SVGImage`, `EventTrigger`, `MagicaAvatar`, `MagicaPhysicsManager`, `RCC_UIDashboardObjects`, `InteractionObject` und die Schrittereignisse von `VRIK` aus Final IK sowie `AzureTimeController`.
+
+Ein Aufruf bleibt nur aktiv, wenn er ein Ziel hat, der genaue Typ des Ziels und die Methode in der folgenden Tabelle für den betreffenden Inhaltstyp aufgeführt sind und das Zielobjekt innerhalb desselben Avatars, Props oder derselben Welt liegt. Alle anderen Aufrufe bleiben erhalten, werden jedoch auf Off gesetzt. Das ausführliche Log nennt den Grund (siehe [Ermittlung entfernter Komponenten](#finding-out-what-was-removed)). Die folgenden Eigenschaften bezeichnen die Setter, wie sie in der Auswahlliste für Unity-Ereignisse erscheinen. Ältere Rigidbody-Namen werden beim Laden aktualisiert. Aus `drag` wird `linearDamping`, aus `angularDrag` wird `angularDamping` und aus dem GameObject-Setter `active` wird `SetActive`.
 
 | Ziel | Zulässige Aufrufe |
 |--------|---------------|
-| `GameObject` | `SetActive`, `active`; `name` nur in Welten |
-| `Transform`, `RectTransform` | `LookAt`, `SetAsFirstSibling`, `SetAsLastSibling`, `SetSiblingIndex`; `SetParent` nur in Welten |
+| `GameObject` | `SetActive`, `active`, `name` nur in Welten |
+| `Transform`, `RectTransform` | `LookAt`, `SetAsFirstSibling`, `SetAsLastSibling`, `SetSiblingIndex`, `SetParent` nur in Welten |
 | `Animator` | `applyRootMotion`, `enabled`, `feetPivotActive`, `playbackTime`, `speed`, `stabilizeFeet`, `Play`, `PlayInFixedTime`, `ResetTrigger`, `SetTrigger`, `StartPlayback`, `StopPlayback`, `Update`, `WriteDefaultValues` |
-| `AudioSource` | `bypassEffects`, `bypassListenerEffects`, `bypassReverbZones`, `clip`, `dopplerLevel`, `enabled`, `ignoreListenerPause`, `ignoreListenerVolume`, `loop`, `maxDistance`, `minDistance`, `mute`, `panStereo`, `pitch`, `playOnAwake`, `priority`, `reverbZoneMix`, `spatialBlend`, `spatialize`, `spatializePostEffects`, `spread`, `time`, `timeSamples`, `volume`, `Pause`, `Play`, `PlayDelayed`, `PlayOneShot`, `Stop`, `UnPause` |
+| `AudioSource` | `bypassEffects`, `bypassListenerEffects`, `bypassReverbZones`, `clip`, `dopplerLevel`, `enabled`, `ignoreListenerPause`, `ignoreListenerVolume`, `loop`, `maxDistance`, `minDistance`, `mute`, `panStereo`, `pitch`, `playOnAwake`, `reverbZoneMix`, `spatialBlend`, `spatializePostEffects`, `spread`, `time`, `timeSamples`, `volume`, `Pause`, `Play`, `PlayDelayed`, `PlayOneShot`, `Stop`, `UnPause`, `spatialize` nur in Welten. `priority` lässt sich aus keinem Inhaltstyp setzen |
 | `ParticleSystem` | `time`, `useAutoRandomSeed`, `Clear`, `Emit`, `Pause`, `Play`, `Simulate`, `Stop`, `TriggerSubEmitter` |
 | `ParticleSystemRenderer` | `allowOcclusionWhenDynamic`, `allowRoll`, `cameraVelocityScale`, `enabled`, `lengthScale`, `material`, `maxParticleSize`, `mesh`, `minParticleSize`, `normalDirection`, `probeAnchor`, `receiveShadows`, `rendererPriority`, `shadowBias`, `sharedMaterial`, `velocityScale` |
 | `ParticleSystemForceField` | `endRange`, `gravityFocus`, `length`, `multiplyDragByParticleSize`, `multiplyDragByParticleVelocity`, `startRange`, `vectorField` |
@@ -136,13 +156,13 @@ Ein Aufruf bleibt aktiv, wenn er ein Ziel hat, der genaue Zieltyp und die Method
 | Pickup Marker und Content Placard | Avatar Pickup Marker: `ShowAvatarDetailsPage`, `ChangeAvatar`, `SetGuid`. Spawnable Pickup Marker: `ShowSpawnableDetailsPage`, `SelectSpawnableForSpawn`, `SetGuid`. Content Placard: `SetAvatar`, `SetProp`, `SetWorld`, `SetGroup`, `SetProfile`, `Clear`, sowie `PrimaryAction` und `OpenDetails` nur in Welten. Bei allen ist `enabled` zulässig |
 | Nur Welten | [CVR World](/cck/components/cvr-world): `ApplyMovementSettings`, `SetBaseMovementSpeed`, `SetSprintMultiplier`, `SetStrafeMultiplier`, `SetCrouchMultiplier`, `SetProneMultiplier`, `SetFlyMultiplier`, `SetInAirMovementMultiplier`, `SetJumpHeight`, `SetAirFriction`, `SetGravity`, `SetObjectGravity`, `SetPlayerGravityAlignmentMode`, `SetPlayerGravityCustomAlignmentValue`, `SetPlayerRemotePlayerVisibility`, `SetPlayerPropVisibility`. LTCGI Adapter: `SetGlobalState`, `SetVideoTexture`. `enabled` bei Audio Material Parser, Custom Render Texture Updater und Global Shader Updater |
 | Realistic Car Controller | `RCC_CarControllerV3`: `enabled`, `CheckGrounded`, `CreateWheelColliders`, `DetachTrailer`, `GearShiftDown`, `GearShiftTo`, `GearShiftUp`, `InitGears`, `KillEngine`, `KillOrStartEngine`, `PreviewSmokeParticle`, `Repair`, `SetCanControl`, `SetExternalControl`, `StartEngine`, `SetBehavior`. `RCC_WheelCollider`: `enabled`, `ApplyBrakeTorque`, `ApplyMotorTorque`, `CreateWheelColliders`, `SetBehavior`. `RCC_Light`, `RCC_Exhaust`: `enabled`, `CreateWheelColliders`, `SetBehavior`. `RCC_TruckTrailer`: `enabled`, `AttachTrailer`, `DetachTrailer`. Die Dashboard-Typen und `RCC_TrailerAttachPoint`: `enabled` |
-| WASM, nur im Skripting-Build | `WasmRuntimeBehaviour`: `enabled`, `TriggerScriptEvent`, die fünf typisierten Varianten von `TriggerScriptEvent` und die fünf Setter `_InternalEvent*Arg` (siehe [Umleitung von Unity Events](/wasm/unity-events-rewiring)) |
+| Eigene WASM-Skripte, nur im Skripting-Build | Aufrufe einer `public`-Methode des eigenen `WasmBehaviour`, die mit `[ExternallyVisible]` gekennzeichnet ist und keinen Parameter oder einen Parameter vom Typ `int`, `float`, `string`, `bool` oder `UnityEngine.Object` entgegennimmt. Der CCK-Build wandelt jeden solchen Aufruf in einen vom Spiel zugelassenen Aufruf um (siehe [Umleitung von Unity-Ereignissen](/wasm/unity-events-rewiring)), und `enabled` lässt sich weiterhin setzen |
 
-Für einige aufgeführte Typen sind keine Aufrufe zulässig. Dazu zählen die Komponenten von Dynamic Bone und Magica Cloth sowie `CanvasRenderer` und `PlayerMaterialParser`. Textkomponenten von TextMeshPro (`TextMeshPro`, `TextMeshProUGUI`) sind keine zulässigen Ziele. Der einzige auf diesem Weg setzbare Text in TextMeshPro ist `TMP_InputField.text`.
+Für einige aufgeführte Typen sind überhaupt keine Aufrufe zulässig, darunter die Komponenten von Dynamic Bone und Magica Cloth, `CanvasRenderer` und `PlayerMaterialParser`. Textkomponenten von TextMeshPro (`TextMeshPro`, `TextMeshProUGUI`) sind als Ziele unzulässig, sodass sich ihr Text nicht über ein Unity-Ereignis setzen lässt. Bei TextMeshPro lässt sich auf diesem Weg nur `TMP_InputField.text` setzen.
 
 ## Animationsereignisse [#animation-events]
 
-Animationsereignisse in den Clips der Animatoren werden ebenso gefiltert. Nur Ereignisse mit einem der folgenden Funktionsnamen bleiben erhalten. Das Spiel leitet sie an die passende Komponente auf dem GameObject des Animators weiter.
+Animationsereignisse in den Clips der Animator-Komponenten werden beim Laden des Inhalts gefiltert. Ein Ereignis bleibt nur erhalten, wenn es einen der folgenden Funktionsnamen hat, und wird dann an der passenden Komponente auf dem GameObject des Animators ausgeführt. Alle anderen Ereignisse werden aus dem Clip entfernt, sodass sich eigene Skripte nicht über Animationsereignisse aufrufen lassen. Im Skripting-Build gilt dies auch für WASM-Skripte, die sich stattdessen über Unity-Ereignisse aufrufen lassen.
 
 | Komponente | Funktionsnamen |
 |-----------|----------------|
@@ -154,4 +174,4 @@ Animationsereignisse in den Clips der Animatoren werden ebenso gefiltert. Nur Er
 
 ## Verwandte Themen [#related]
 
-Zuständig sind `ABI_RC.Core.Util.ContentFiltering.ContentProfiles`, `ComponentRule`, `AllowedIn`, `Removable`, `Limited`, `ContentPermissions` und `ContentFilter` (alle im Namespace `ABI_RC.Core.Util.ContentFiltering`) sowie `ABI_RC.Core.Util.UnityEventsHelper` und `ABI_RC.Core.Util.AnimationEventsHelper` in `Assembly-CSharp.dll`. [Inhaltsgrenzen](/cck/content-limits) nennt die Höchstzahlen, die [Komponentenreferenz](/cck/components/) beschreibt die einzelnen CCK-Komponenten.
+Unter [Inhaltsgrenzen](/cck/content-limits) stehen die Höchstzahlen, unter [Inhaltsfilter](/cck/content-filtering) die Filtereinstellungen der Spieler und die übrigen Vorgänge beim Laden. Die [Komponentenreferenz](/cck/components/) beschreibt die einzelnen CCK-Komponenten.

@@ -1,80 +1,111 @@
 ---
 title: إدخال CVR
-description: "قراءة حركة اللاعب المحلي واتجاه نظره وحالة الأزرار عبر CVR.CVRInput في أي نص برمجي، مع إمكان استبدال المدخلات في نصوص العوالم."
+description: "تتيح CVR.CVRInput قراءة حركة اللاعب المحلي واتجاه نظره وحالة أزراره في نصوص العوالم والعناصر القابلة للاستدعاء والأفاتارات، واستبدال المدخلات في نصوص العوالم."
 tags: [wasm, api, input]
 source: "CVR.CVRInput (Assembly-CSharp.dll)"
-sourceHash: "ad6a08bdee09"
+sourceHash: "88d2cd075136"
 ---
 
-تتيح واجهة `CVR.CVRInput` لنصوص العوالم والعناصر القابلة للاستدعاء والأفاتارات قراءة مدخلات اللاعب المحلي، بما فيها الحركة واتجاه النظر وقيم التفاعل والقبضة وحالة الأزرار، إلى جانب قيم إطار الإدخال السابق والفروق بين الإطارين. وتتيح دوال `Set*` لنصوص العوالم استبدال تلك المدخلات، لكن اللعبة لا تأخذ بالقيم البديلة إلا من الآلة الافتراضية للعالم، وبشرط أن يعرّف العالم `OnInputReady`.
+تتيح واجهة `CVR.CVRInput` للنص البرمجي قراءة مدخلات اللاعب الذي يستخدم هذا الحاسوب، ومنها الحركة والنظر والتفاعل والقبضة والقفز والركض، إلى جانب قيم إطار الإدخال السابق. تتاح القراءة في نصوص العوالم والعناصر القابلة للاستدعاء والأفاتارات دون كلفة إضافية، إذ تمرّر اللعبة القيم إلى النص البرمجي مرة واحدة في كل إطار إدخال. ويمكن لنص العالم استبدال المدخلات أيضًا.
 
-ينسخ المضيف بنية `CVRInputStruct` إلى ذاكرة الوحدة في كل إطار إدخال، فتُقرأ القيم مباشرةً من الذاكرة من دون استدعاء أي دالة مضيف أو تحمّل كلفة الاستدعاء.
+## اللاعب الذي تُقرأ مدخلاته
 
-## آلية العمل [#how-it-works]
+تعرض `CVRInput` دائمًا مدخلات اللاعب الذي يستخدم الحاسوب المحلي. يعمل نص العنصر القابل للاستدعاء أو الأفاتار على كل عميل حمّل العنصر أو الأفاتار ويسمح بتشغيل نصوصه البرمجية، فتقرأ كل نسخة مدخلات اللاعب المحلي لديها. لذلك يلزم تحديد النسخة التي ينبغي أن تستجيب للمدخلات قبل التعامل معها، إذ لا تُقرأ بالضرورة مدخلات اللاعب الذي استدعى العنصر أو يستخدم الأفاتار.
 
-في كل إطار، ينشئ `CVRInputModuleWasm` في اللعبة بنية `CVRInputStruct` من القيم التي يوفّرها مدير المدخلات أثناء تنفيذ `Update_Interaction`، ثم يطلق الحدث `OnInputReady`، فتتولّى كل آلة افتراضية من نوع `WasmVM` معالجته عبر `CallOnInputReady` وفق التسلسل الآتي.
-
-1. تستدعي الآلة الافتراضية عند التهيئة الدالة `CVR_Input_GetInputPointer()` التي يصدّرها الضيف، وذلك مرة واحدة لتحديد موضع حالة المدخلات في ذاكرته.
-2. في كل إطار إدخال، ما دامت الآلة الافتراضية تعمل وفيها مكوّنات تشغيل نشطة، ينقل المضيف محتويات البنية الحالية إلى الخانة التي تليها مباشرةً ليحفظها بوصفها قيم الإطار السابق، ثم يكتب البنية الجديدة في الخانة الحالية.
-3. إذا عرّفت مكوّنات التشغيل في الآلة الافتراضية الحدث `OnInputReady`، استدعى المضيف `CVR_WasmBehaviour_OnInputReady` لكل مكوّن تشغيل نشط.
-4. بعد الاستدعاء، يعيد المضيف قراءة البنية من الآلة الافتراضية للعالم وحدها (`ScriptContext.RunningInWorld`) ويسندها إلى `CVRInputModuleWasm.Instance.Input`. ثم تكتب وحدة الإدخال تلك القيم في مدير المدخلات، فتحدّد القيم البديلة حركة اللاعب وأفعاله في اللعبة.
-
-تقتصر معالجة الحدث في الآلات الافتراضية للعناصر القابلة للاستدعاء والأفاتارات على الخطوات من 1 إلى 3، ولذلك تبقى أي قيم تكتبها النصوص البرمجية في ذاكرة آلتها الافتراضية من دون أن تصل إلى اللعبة. وتظلّ قراءة المدخلات متاحة، ومنها تقرأ نصوص العناصر القابلة للاستدعاء نقرات الفأرة، إذ لا ربط لـ `UnityEngine.Input` في هذه العناصر، وتعيد استدعاءاته فيها دائمًا `0` أو `false`.
-
-## تعيينات الأزرار [#which-button-is-which]
-
-| الحقل وبتّ الزر | وضع سطح المكتب (تعيينات الأزرار الافتراضية) | الواقع الافتراضي |
+| موضع النص البرمجي | اللاعب المطلوب الاستجابة له وحده | طريقة التحقّق |
 | --- | --- | --- |
-| `InteractRight`, `CVRButton.InteractRight` | زر الفأرة الأيسر (الإجراء Interact) | زناد وحدة التحكّم اليمنى |
-| `GripRight`, `CVRButton.GripRight` | زر الفأرة الأيمن (الإجراء Grab) | زر الإمساك في وحدة التحكّم اليمنى |
-| `InteractLeft`, `GripLeft` | لا تتحكّم فيهما الفأرة | الزناد وزر الإمساك في وحدة التحكّم اليسرى |
+| عنصر قابل للاستدعاء | اللاعب الذي استدعى العنصر | `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self` |
+| أفاتار | اللاعب الذي يستخدم الأفاتار | `CVR.Avatar.GetCurrentAvatar().GetWearer() == LocalPlayer.PlayerObject` |
+| عالم | كل لاعب على عميله المحلي | لا يلزم التحقّق |
 
-في وضع سطح المكتب، يكتب `ABI_RC.Systems.InputManagement.InputModules.CVRInputModule_Mouse` في حقلي التفاعل والقبضة لدى مدير المدخلات القيم الواردة من الإجراءين `Interact` و`Grab` في `DesktopControls`، المرتبطين على الترتيب بزرّي `<Mouse>/leftButton` و`<Mouse>/rightButton`. وترد هذه التعريفات كلّها في `Assembly-CSharp.dll`. لكل حقل إحدى القيمتين `0` أو `1` في وضع سطح المكتب، أما في الواقع الافتراضي فتتدرّج القيم مع مقدار الضغط على الزر.
-
-لا يتضمّن `CVRInput` مؤشّر حالة يدلّ على فتح قائمة أو إدخال نص، ولم يتأكّد ما إذا كانت اللعبة تصفّر قيم التفاعل والقبضة حين يكون التركيز على قائمة. ويوضّح [دليل برمجة العناصر القابلة للاستدعاء](../prop-scripting.md#read-clicks-on-desktop-and-in-vr) طريقة التعامل مع الحالات التي يلزم فيها أن يتجاهل النص البرمجي النقرات الموجّهة إلى القائمة.
-
-## قراءة المدخلات [#reading]
+يعدّ النص التالي نقرات الزناد في عنصر قابل للاستدعاء لدى اللاعب الذي استدعاه وحده.
 
 ```csharp
-// Buttons
-// WasPressedThisFrame and WasReleasedThisFrame both fire on any change, see Caveats
-bool jumpPressed = CVRInput.GetButtonDown(CVRButton.Jump) && !CVRInput.WasButtonDown(CVRButton.Jump);
-bool sprinting = CVRInput.GetButtonDown(CVRButton.Sprint);     // held now
-bool wasSprinting = CVRInput.WasButtonDown(CVRButton.Sprint);  // held last frame
+using CVR;
+using UnityEngine;
+using WasmScripting;
 
-// Analog
-Vector3 move  = CVRInput.Movement;
-Vector2 look  = CVRInput.Look;
-float trigger = CVRInput.InteractRight;   // 0..1
-float grip    = CVRInput.GripLeft;        // 0..1
+public partial class ClickCounter : WasmBehaviour
+{
+    public int presses;
 
-// Previous frame and delta
-Vector3 lastMove  = CVRInput.LastMovement;
-Vector3 moveDelta = CVRInput.MovementDelta;
+    void Update()
+    {
+        // Every client runs this prop script and reads its own player's input.
+        // Count only the spawner's clicks.
+        if (WasmUtils.GetOwnerContext() != CVRScriptOwnerContext.Self) return;
+
+        bool held = CVRInput.GetButtonDown(CVRButton.InteractRight);
+        bool pressed = held && !CVRInput.WasButtonDown(CVRButton.InteractRight);
+        if (pressed) presses++;
+    }
+}
 ```
 
-| القيمة الحالية | قيمة الإطار السابق | الفرق |
+## تعيينات الأزرار
+
+| الحقل والزر | وضع سطح المكتب | الواقع الافتراضي |
 | --- | --- | --- |
-| `Movement` (`Vector3`) | `LastMovement` | `MovementDelta` |
-| `Look` (`Vector2`) | `LastLook` | `LookDelta` |
-| `InteractRight` / `InteractLeft` (`float`) | `LastInteractRight` / `LastInteractLeft` | `InteractRightDelta` / `InteractLeftDelta` |
-| `GripRight` / `GripLeft` (`float`) | `LastGripRight` / `LastGripLeft` | `GripRightDelta` / `GripLeftDelta` |
+| `InteractRight`, `CVRButton.InteractRight` | زر الفأرة الأيسر (Interact) | زناد وحدة التحكّم اليمنى |
+| `GripRight`, `CVRButton.GripRight` | زر الفأرة الأيمن (Grab) | زر القبضة في وحدة التحكّم اليمنى |
+| `InteractLeft`, `GripLeft` | لا تتحكّم فيهما الفأرة | الزناد وزر القبضة في وحدة التحكّم اليسرى |
+| `CVRButton.Jump` | مفتاح Space | الزر المعيّن للقفز في وحدة التحكّم |
+| `CVRButton.Sprint` | مفتاح Shift | الزر المعيّن للركض في وحدة التحكّم |
+| `Movement` | مفاتيح الحركة | عصا الحركة |
+| `Look` | حركة الفأرة | عصا الدوران |
 
-تُقرأ القيم من أحدث إطار إدخال، فتكون محدّثة عند تنفيذ `Update` وعند معالجة الأحداث التي تليه.
+تكون قيم التفاعل والقبضة `0` أو `1` في وضع سطح المكتب، بينما تتدرّج بين 0 و1 في الواقع الافتراضي. يبيّن عمود سطح المكتب تعيينات لوحة المفاتيح والفأرة الثابتة في اللعبة، إذ لا تتيح نسخة اللعبة الحالية تغييرها. عند ضبط خيار Keyboard Sprint Mode على Always، يظلّ إجراء Sprint مفعّلًا، ولذلك قد تشير قيمة `CVRButton.Sprint` إلى استمرار الضغط دون الضغط على Shift. ولا تتضمّن `CVRInput` حالة تدلّ على فتح قائمة أو كتابة نص. يوضّح [دليل برمجة العناصر القابلة للاستدعاء](../prop-scripting.md) كيفية منع العنصر من الاستجابة للنقرات الموجّهة إلى القوائم.
 
-## سلوك الدوال في الوحدة 0.0.86 [#caveats-in-module-0086]
+## قراءة المدخلات
 
-يختلف سلوك الدوال المساعدة في الإصدار 0.0.86 من وحدة WASM في CCK عمّا توحي به أسماؤها، وترد قيمها الفعلية في الجدول.
+تأتي القيم من أحدث إطار إدخال، فتكون محدّثة عند تنفيذ `Update` والأحداث التي تليه.
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class InputRead : WasmBehaviour
+{
+    void Update()
+    {
+        // Buttons (see the caveats below before you use the other helpers)
+        bool sprinting    = CVRInput.GetButtonDown(CVRButton.Sprint);    // held now
+        bool wasSprinting = CVRInput.WasButtonDown(CVRButton.Sprint);    // held last input frame
+        bool jumpPressed  = CVRInput.GetButtonDown(CVRButton.Jump) && !CVRInput.WasButtonDown(CVRButton.Jump);
+
+        // Analog values
+        Vector3 move  = CVRInput.Movement;
+        Vector2 look  = CVRInput.Look;
+        float trigger = CVRInput.InteractRight;   // 0..1
+        float grip    = CVRInput.GripLeft;        // 0..1
+
+        // Previous input frame
+        Vector3 lastMove = CVRInput.LastMovement;
+    }
+}
+```
+
+| القيمة الحالية | إطار الإدخال السابق | الفرق |
+| --- | --- | --- |
+| `Vector3 Movement` | `LastMovement` | `MovementDelta` |
+| `Vector2 Look` | `LastLook` | `LookDelta` |
+| `float InteractRight`, `float InteractLeft` | `LastInteractRight`, `LastInteractLeft` | `InteractRightDelta`, `InteractLeftDelta` |
+| `float GripRight`, `float GripLeft` | `LastGripRight`, `LastGripLeft` | `GripRightDelta`, `GripLeftDelta` |
+
+## ملاحظات على سلوك الوحدة 0.0.86
+
+يختلف سلوك دوال الأزرار المساعدة وخصائص الفروق في الإصدار 0.0.86 من وحدة WASM في CCK عمّا توحي به أسماؤها.
 
 | العضو | القيمة التي يعيدها فعليًا |
 | --- | --- |
-| `GetButtonDown(b)` | `true` طوال بقاء الزر مضغوطًا، بما في ذلك الإطارات التي تلي إطار الضغط الأول |
-| `WasButtonDown(b)` | `true` إذا كان الزر مضغوطًا في إطار الإدخال السابق |
-| `WasPressedThisFrame(b)` | `true` إذا تغيّرت حالة الزر في هذا الإطار، سواء ضغطته أم أفلتّه |
-| `WasReleasedThisFrame(b)` | القيمة نفسها التي تعيدها `WasPressedThisFrame(b)` |
-| `MovementDelta` و`LookDelta` و`InteractRightDelta` وبقية الفروق | قيمة الإطار السابق مطروحًا منها قيمة الإطار الحالي، فتكون الإشارة معاكسة لإشارة الفرق المعتاد |
+| `bool GetButtonDown(CVRButton button)` | `true` طوال بقاء الزر مضغوطًا، بما في ذلك الإطارات التي تلي إطار الضغط الأول |
+| `bool WasButtonDown(CVRButton button)` | `true` إذا كان الزر مضغوطًا في إطار الإدخال السابق |
+| `bool WasPressedThisFrame(CVRButton button)` | `true` عند تغيّر حالة الزر في هذا الإطار، سواء عند الضغط عليه أو إفلاته |
+| `bool WasReleasedThisFrame(CVRButton button)` | القيمة نفسها التي تعيدها `WasPressedThisFrame` |
+| `MovementDelta` و`LookDelta` و`InteractRightDelta` وبقية الفروق | القيمة السابقة مطروحًا منها القيمة الحالية، فتكون الإشارة معاكسة لإشارة الفرق المعتاد |
 
-يتبيّن الضغط على الزر أو إفلاته بمقارنة حالته في إطار الإدخال الحالي بحالته في الإطار السابق، كما في المثال التالي.
+يمكن رصد الضغط على الزر وإفلاته بمقارنة حالته الحالية بحالته السابقة.
 
 ```csharp
 bool held     = CVRInput.GetButtonDown(CVRButton.InteractRight);
@@ -82,7 +113,7 @@ bool pressed  = held && !CVRInput.WasButtonDown(CVRButton.InteractRight);
 bool released = !held && CVRInput.WasButtonDown(CVRButton.InteractRight);
 ```
 
-## الأزرار [#buttons]
+## الأزرار
 
 ```csharp
 [Flags]
@@ -97,22 +128,20 @@ public enum CVRButton : ulong
 }
 ```
 
-تطابق هذه القيم قيم تعداد `CVRButton` في اللعبة.
-
-## استبدال المدخلات (نصوص العوالم) [#overriding-world-scripts]
+## استبدال المدخلات (نصوص العوالم)
 
 ```csharp
-CVRInput.SetMovement(new Vector3(0f, 0f, 1f));
-CVRInput.SetLook(new Vector2(0.2f, 0f));
-CVRInput.SetInteractRight(1f);
-CVRInput.SetGripLeft(0f);
-CVRInput.SetButton(CVRButton.Jump, true);
-CVRInput.SetAllButtons(CVRButton.Sprint | CVRButton.Jump);
+public static void SetButton(CVRButton button, bool state);
+public static void SetAllButtons(CVRButton buttons);
+public static void SetMovement(Vector3 movement);
+public static void SetLook(Vector2 look);
+public static void SetInteractRight(float interact);
+public static void SetInteractLeft(float interact);
+public static void SetGripRight(float grip);
+public static void SetGripLeft(float grip);
 ```
 
-تعدّل دوال الضبط البنية في ذاكرة الضيف. ولا تصل القيم البديلة إلى اللعبة إلا إذا نُفّذ النص البرمجي في الآلة الافتراضية للعالم وعرّف مكوّن تشغيل واحد على الأقل `OnInputReady`، لأن المضيف لا يعيد قراءة البنية إلا بعد إرسال هذا الحدث.
-
-يجب أيضًا ضبط القيم داخل `OnInputReady`، إذ يستبدل المضيف محتويات البنية بالمدخلات الجديدة قبل كل إرسال للحدث، فتضيع عند إطار الإدخال التالي أي قيمة ضُبطت في `Update`.
+تحلّ القيم المضبوطة محلّ مدخلات اللاعب الفعلية في إطار الإدخال المعني، وتشمل الحركة والنظر والقفز والركض وقيم التفاعل والقبضة. ويخضع الاستبدال لثلاثة شروط. يجب أن يكون النص البرمجي تابعًا لعالم، وأن يعرّف مكوّن تشغيل واحد على الأقل من مكوّنات العالم الحدث `OnInputReady`، وأن تُضبط القيم داخل `OnInputReady` نفسه، لأن اللعبة تكتب المدخلات الجديدة قبل كل استدعاء للحدث ولا تأخذ بالقيم البديلة إلا بعده مباشرةً. تُصرّف دوال الضبط في العناصر القابلة للاستدعاء والأفاتارات، لكنها لا تغيّر إلا نسخة القيم الخاصة بالنص البرمجي دون أن تصل إلى اللعبة.
 
 ```csharp
 using CVR;
@@ -132,13 +161,13 @@ public partial class AutoWalk : WasmBehaviour
 }
 ```
 
-تستدلّ وحدة الإدخال على الضغط أو الإفلات من تغيّر حالة زرّ التفاعل أو القبضة. فإذا جعل النص البرمجي الزر في حالة الضغط لإطار واحد ثم ألغى هذه الحالة في الإطار التالي، سجّلت الوحدة ضغطةً ثم إفلاتًا.
+تحوّل اللعبة تغيّرات حالة زرّي التفاعل والقبضة إلى عمليات ضغط وإفلات. لذا يؤدّي فرض حالة الضغط في إطار ثم إلغاؤها في الإطار التالي إلى نقرة.
 
-## OnInputReady [#oninputready]
+## OnInputReady
 
-على الرغم من اسمها، تُستدعى `void OnInputReady()` في كل إطار إدخال، مرة واحدة لكل مكوّن تشغيل يعرّفها في أي آلة افتراضية، ولا تقتصر على التهيئة. ويُفضّل أن يكون تنفيذها قصيرًا، إذ يجري أثناء تحديث المدخلات ويخضع لميزانية الحوسبة نفسها المخصّصة لكل استدعاء من استدعاءات الأحداث الأخرى، كما توضّح صفحة [الحدود](../limits.md).
+يُنفّذ `void OnInputReady()` مرة واحدة في كل إطار إدخال لكل مكوّن تشغيل مفعّل يعرّفه، في جميع نصوص العوالم والعناصر القابلة للاستدعاء والأفاتارات العاملة لدى العميل. ولذلك فهو حدث متكرّر رغم ما قد يوحي به اسمه من أنه مخصّص للتهيئة. يُنفّذ أثناء تحديث اللعبة للمدخلات ويخضع للميزانية الزمنية نفسها التي تخضع لها الأحداث الأخرى (راجع [الحدود](../limits.md))، لذا يُفضّل أن يكون تنفيذه قصيرًا.
 
-## CVRInputStruct [#cvrinputstruct]
+## CVRInputStruct
 
 ```csharp
 public struct CVRInputStruct
@@ -153,8 +182,8 @@ public struct CVRInputStruct
 }
 ```
 
-تبيّن البنية ترتيب الحقول التي ينسخها المضيف إلى ذاكرة الضيف، حيث تأتي نسخة إطار الإدخال السابق بعد النسخة الحالية مباشرةً. وتُقرأ المدخلات عادةً من خصائص `CVRInput` من دون الرجوع إلى البنية نفسها.
+تصف هذه البنية شكل بيانات إطار إدخال واحد. وتكفي عادةً قراءة خصائص `CVRInput` مباشرةً.
 
-## صفحات ذات صلة [#related]
+## صفحات ذات صلة
 
-تشرح صفحة [الأحداث](../events.md) متى يُرسَل `OnInputReady` وكيف، وتوضّح صفحة [LocalPlayer.CharacterController](character-controller.md) طريقة تغيير فيزياء الحركة نفسها. وتبيّن صفحة [الأنواع والأعضاء المربوطة](bindings-surface.mdx) أن ربط `UnityEngine.Input` يقتصر على نصوص العوالم.
+تتناول صفحة [الأحداث](../events.md) الحدث `OnInputReady` مع بقية الأحداث. لتغيير فيزياء الحركة بدلًا من المدخلات، تتاح واجهة [LocalPlayer.CharacterController](character-controller.md). يعمل `UnityEngine.Input` في نصوص العوالم فقط، وترد التفاصيل في صفحة [الواجهات المربوطة من UnityEngine](unity-surface.md#input).

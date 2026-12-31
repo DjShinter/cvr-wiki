@@ -1,48 +1,50 @@
 ---
 title: "Score Board Controller"
-description: "Табло на базе компонентов Unity UI Text, которое показывает таймеры, состояние игры, счёт команд и списки игроков из Game Instance Controller."
+description: "Выводит состояние Game Instance Controller (таймеры, состояние игры, счёт команд и списки игроков) на текстовые надписи Unity UI Text."
 tags: [cck, components, gameplay, ui, world]
 source: "ABI.CCK.Components.ScoreBoardController (Assembly-CSharp.dll)"
-sourceHash: "96ee2794f355"
+sourceHash: "15de542d659e"
 ---
 
-Score Board Controller связывает надписи, созданные с помощью устаревшего компонента Unity UI `Text`, с [Game Instance Controller](game-instance-controller). Игра автоматически выводит на табло показания таймера раунда, текущее состояние игры, счёт команд и списки игроков.
+Score Board Controller связывает надписи на основе устаревшего компонента UI `Text` с [Game Instance Controller](game-instance-controller). Игра автоматически выводит в этих надписях таймер раунда, состояние игры, счёт команд и списки игроков.
 
 <Badge text="Разрешено только для миров" variant="success" />
 
-## Поля [#fields]
+В предметах и аватарах этот компонент недоступен, поскольку игра удаляет его при их загрузке.
+
+## Поля
 
 | Поле | Тип | Описание |
-|------|-----|----------|
-| `gameInstanceController` | `GameInstanceController` | Контроллер, который обновляет это табло. |
+|---|---|---|
+| `gameInstanceController` | `GameInstanceController` | Контроллер, управляющий табло. |
 | `roundTimers` | `List<Text>` | Надписи с таймером раунда в формате `mm:ss`. |
-| `roundStatus` | `List<Text>` | Надписи с текущим состоянием игры. |
+| `roundStatus` | `List<Text>` | Надписи с текстом текущего состояния игры. |
 | `teamElements` | `List<ScoreBoardDisplayElementsTeam>` | По одной записи на команду в том же порядке, что и в списке `teams` контроллера. |
 
-В каждой записи `ScoreBoardDisplayElementsTeam` хранятся ссылки на надписи со счётом и составом команды.
+Каждая запись `ScoreBoardDisplayElementsTeam` имеет следующие поля.
 
 | Поле | Тип | Описание |
-|------|-----|----------|
-| `playerLists` | `List<Text>` | Состав команды, по одному имени на строку. Перед именем готового игрока стоит `[R] `, перед остальными именами стоит `[_] `. |
+|---|---|---|
+| `playerLists` | `List<Text>` | Состав команды, по одному имени на строку, с префиксом `[R] ` у готовых игроков и `[_] ` у остальных. |
 | `teamScore` | `List<Text>` | Текущий счёт команды. |
 
-## Работа компонента [#behaviour]
+## Работа компонента
 
-При вызове `Start` табло регистрируется в списке `ScoreBoardControllers` контроллера игры. С этого момента надписи обновляет сам контроллер при каждом изменении списка команд, счёта или состояния игры.
+У табло нет собственной логики. После запуска табло Game Instance Controller обновляет надписи при каждом изменении списка команд, счёта или состояния игры. Один контроллер может управлять несколькими табло.
 
-Текст о состоянии игры на табло зависит от значения `GameInstanceController.GameStates`.
+Надписи о состоянии игры показывают следующие значения в зависимости от состояния контроллера.
 
 | Состояние | Текст |
-|-----------|-------|
+|---|---|
 | `0` | `waiting for players` |
 | `5` | `ready up` |
 | `7` | `Round starting` |
 | `10` | `game in progress` |
 
 :::note
-Поля рассчитаны на компоненты `UnityEngine.UI.Text`, поэтому назначить им надписи TextMeshPro нельзя.
+Поля рассчитаны на устаревший компонент UI `UnityEngine.UI.Text`, поэтому назначить им надписи TextMeshPro нельзя.
 :::
 
-## Связанные компоненты [#related]
+## Связанные компоненты
 
-Настройка боевой системы и точек захвата описана на страницах [Combat System](combat-system) и [Control Point](control-point). Классы `ABI.CCK.Components.ScoreBoardController`, `ABI.CCK.Components.ScoreBoardDisplayElementsTeam` и `ABI.CCK.Components.GameInstanceController` определены в `Assembly-CSharp.dll`.
+Остальные настройки игры описаны на страницах [Combat System](combat-system) и [Control Point](control-point).

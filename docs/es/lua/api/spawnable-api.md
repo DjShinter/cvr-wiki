@@ -1,43 +1,45 @@
 ---
 title: "SpawnableAPI"
-description: "Listas de props, identificadores, jugadores que los generaron e imágenes de los props mediante la variable global SpawnableAPI y los objetos Spawnable."
+description: "La variable global SpawnableAPI y el objeto Spawnable permiten consultar listas de props, identificadores, quién los generó e imágenes de los props."
 tags: [lua, api, props]
 source: "ABI_RC.API.Spawnable (Assembly-CSharp.dll)"
-sourceHash: "6c7e2df573be"
+sourceHash: "a4798356247b"
 ---
 
-`SpawnableAPI` enumera los props de la instancia. El objeto [Spawnable](#spawnable) de cada prop permite consultar sus identificadores, el jugador que lo generó y su objeto raíz, además de solicitar su imagen. Lua no ofrece funciones para generar ni eliminar props, pero ambos cambios se pueden detectar mediante los [eventos de props](./events#spawnable-events).
+`SpawnableAPI` enumera los props de la instancia. Cada objeto [Spawnable](#spawnable) permite consultar los identificadores del prop, quién lo generó y su objeto raíz, además de solicitar su imagen. La API no permite generar props, pero los [eventos de props](./events#spawnable-events) permiten reaccionar cuando se generan o se eliminan.
+
+Un script de prop puede eliminar el propio prop. Para ello, se carga el módulo del CCK con `require("CVR.CCK")`, se busca el componente `CVRSpawnable` del prop con `gameObject.GetComponentInParent("ABI.CCK.Components.CVRSpawnable")` y se llama a su método `Delete()`. En el cliente de quien generó el prop, esta llamada lo elimina para todos los jugadores. En cualquier otro cliente, solo lo oculta para ese jugador.
 
 ## Propiedades estáticas [#static-properties]
 
 | Nombre | Descripción |
 | --- | --- |
-| `AllSpawnables : List<Spawnable>` | Lista de todos los props de la instancia. |
-| `MySpawnables : List<Spawnable>` | Props generados por el jugador local. |
-| `OthersSpawnables : List<Spawnable>` | Props generados por los jugadores remotos. |
+| `AllSpawnables : List<Spawnable>` | Todos los props de la instancia. |
+| `MySpawnables : List<Spawnable>` | Props que ha generado el jugador local. |
+| `OthersSpawnables : List<Spawnable>` | Props que han generado los jugadores remotos. |
 
 ## Spawnable [#spawnable]
 
-Se puede obtener un objeto `Spawnable` a través de `SpawnableAPI` o de la propiedad `Player.Spawnables` de un objeto [Player](./player-api#player).
+Los objetos `Spawnable` se obtienen de `SpawnableAPI` o de la propiedad `Player.Spawnables` de un objeto [Player](./player-api#player).
 
 ### Propiedades [#properties]
 
 | Propiedad | Descripción |
 | --- | --- |
-| `SpawnableID : string` | ID del recurso del que procede el prop. |
-| `SpawnableInstanceID : string` | ID de la instancia generada, que permite distinguir entre copias del mismo prop. |
-| `IsSpawnedByMe : bool` | Indica si el prop lo generó el jugador local. |
-| `Spawner : Player` | Objeto [Player](./player-api#player) correspondiente al jugador que generó el prop. |
-| `RootGameObject : GameObject` | El GameObject raíz del prop. |
-| `RootTransform : Transform` | El Transform raíz del prop. |
+| `SpawnableID : string` | ID del recurso del prop. |
+| `SpawnableInstanceID : string` | ID de la instancia generada, que distingue varias copias de un mismo prop. |
+| `IsSpawnedByMe : bool` | Indica si el jugador local ha generado el prop. |
+| `Spawner : Player` | Objeto [Player](./player-api#player) de quien generó el prop. |
+| `RootGameObject : GameObject` | GameObject raíz del prop. |
+| `RootTransform : Transform` | Transform raíz del prop. |
 
-Los objetos raíz de los props de otros jugadores se consideran contenido externo y solo admiten acceso de lectura, tal como se explica en [Contexto y permisos](./context-and-permissions).
+Los objetos raíz de los props de otros jugadores se consideran contenido externo, por lo que se pueden consultar pero no modificar. En [Contexto y permisos](./context-and-permissions) se explica esta restricción.
 
 ### Imagen del prop [#spawnable-picture]
 
 | Método | Descripción |
 | --- | --- |
-| `RequestImage(function callback, bool castToTexture = false) : void` | Solicita la imagen del prop. Si el segundo argumento es `true`, el callback recibe una `Texture` en vez de una `Texture2D`. |
-| `callback(texture, spawnableId)` | Recibe la textura (o `nil` si falla la descarga) y el ID del prop. |
+| `RequestImage(function callback, bool castToTexture = false) : void` | Solicita la imagen del prop. Con `true` como segundo argumento se recibe una `Texture` en lugar de una `Texture2D`. |
+| `callback(texture, spawnableId)` | Se llama con la textura (o `nil` si falla la descarga) y el ID del prop. |
 
-La imagen se solicita del mismo modo que en el [ejemplo de perfil de jugador e imagen de avatar](../examples/player-profile-picture).
+La solicitud funciona igual que en el [ejemplo de perfil de jugador e imagen de avatar](../examples/player-profile-picture).

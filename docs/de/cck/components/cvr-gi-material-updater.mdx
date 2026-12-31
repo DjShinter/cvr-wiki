@@ -1,29 +1,25 @@
 ---
 title: "CVR GI Material Updater"
-description: "Ruft UpdateGIMaterials am Renderer auf, damit Änderungen der Materialemission zur Laufzeit in die globale Echtzeitbeleuchtung einfließen."
+description: "Ruft UpdateGIMaterials am zugehörigen Renderer auf, damit die globale Echtzeitbeleuchtung Änderungen emissiver Materialien zur Laufzeit berücksichtigt."
 tags: [cck, components, rendering, lighting]
 source: "ABI.CCK.Components.CVRGIMaterialUpdater (Assembly-CSharp.dll)"
-sourceHash: "be8137ec343f"
+sourceHash: "70a03e56f86d"
 ---
 
-Der CVR GI Material Updater aktualisiert die globale Echtzeitbeleuchtung für den Renderer am selben GameObject in jedem Frame, damit Enlighten GI auch Änderungen der Emission zur Laufzeit berücksichtigt.
+CVR GI Material Updater aktualisiert in jedem Frame die globale Echtzeitbeleuchtung für den Renderer am selben GameObject, sodass Änderungen der Emission zur Laufzeit in Enlighten GI sichtbar werden.
 
 <Badge text="Freigegeben für Welten" variant="success" />
 
-Voraussetzung ist ein [Renderer](https://docs.unity3d.com/ScriptReference/Renderer.html) am selben GameObject (`[RequireComponent(typeof(Renderer))]`). Fehlt der Updater, bleiben Änderungen der Materialemission zur Laufzeit in Unitys globaler Echtzeitbeleuchtung unberücksichtigt, etwa wenn eine Animation oder ein [CVR Material Driver](cvr-material-driver) die Emission ändert.
+Voraussetzung ist ein [Renderer](https://docs.unity3d.com/ScriptReference/Renderer.html) am selben GameObject. Ohne den Updater berücksichtigt Unitys globale Echtzeitbeleuchtung keine Änderungen der Materialemission zur Laufzeit, etwa durch eine Animation oder einen [CVR Material Driver](cvr-material-driver).
 
 ## Felder [#fields]
 
-| Name               | Typ    | Standardwert | Beschreibung |
-|--------------------|--------|--------------|--------------|
-| `updateEveryFrame` | `bool` | `false`      | Bei aktivierter Option ruft die Komponente [`Renderer.UpdateGIMaterials`](https://docs.unity3d.com/ScriptReference/RendererExtensions.UpdateGIMaterials.html) in jedem `Update` auf. Bei deaktivierter Option bleibt die Komponente ohne Wirkung. |
+| Name | Typ | Standardwert | Beschreibung |
+|---|---|---|---|
+| `updateEveryFrame` | `bool` | `false` | Bei aktivierter Option wird [`Renderer.UpdateGIMaterials`](https://docs.unity3d.com/ScriptReference/RendererExtensions.UpdateGIMaterials.html) in jedem Frame aufgerufen. Bei deaktivierter Option bleibt die Komponente ohne Wirkung. |
 
-Das private, serialisierte Feld wird im Inspector eingestellt. Da der Aufruf in jedem Frame Rechenzeit beansprucht, sollte die Option bei unveränderlicher Emission deaktiviert bleiben.
+Die Option wird im Inspector eingestellt. Da der Aufruf in jedem Frame Rechenzeit beansprucht, sollte sie bei unveränderlicher Emission deaktiviert bleiben. Bei Props und Avataren entfernt das Spiel die Komponente beim Laden des Inhalts.
 
 ## Verwandte Themen [#related]
 
-[CVR Material Driver](cvr-material-driver) und [CVR Global Shader Updater](cvr-global-shader-updater)
-
-## Quelle [#source]
-
-Der Typ `ABI.CCK.Components.CVRGIMaterialUpdater` ist in `Assembly-CSharp.dll` definiert.
+Siehe [CVR Material Driver](cvr-material-driver) und [CVR Global Shader Updater](cvr-global-shader-updater).

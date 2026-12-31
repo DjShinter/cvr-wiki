@@ -1,35 +1,35 @@
 ---
 title: "Content Creation Kit"
-description: "Content Creation Kit (CCK) on Unityn työkalupaketti avatarien, maailmojen ja propien luomiseen ja julkaisemiseen ChilloutVR:ssä."
+description: "Content Creation Kit (CCK) on Unityn työkalupaketti avatarien, maailmojen ja propien kokoamiseen ja julkaisemiseen ChilloutVR:ssä."
 tags: [cck, overview]
-sourceHash: "901447266b5d"
+sourceHash: "10eea6b8e331"
 ---
 
-CCK on Unity-paketti, jolla voi rakentaa avatareja, maailmoja ja propeja sekä lähettää ne ChilloutVR:ään. Ohje kuvaa CCK:n versiota 4.0.3 (4.0.3-Preview.2-WASM).
+CCK on Unity-paketti, jolla kootaan avatareja, maailmoja ja propeja (spawnables) ja lähetetään ne ChilloutVR:ään. Tämä hakemisto perustuu CCK:n versioon 4.0.3 (4.0.3-Preview.2-WASM).
 
-Paketin työkaluilla, komponenteilla ja koontiprosesseilla Unity-projektista voi valmistella julkaisukelpoista sisältöä. Pakettiin kuuluvat resurssitietoja käsittelevät komponentit, koontipaneeli, tarkistukset, sisältötunnisteet ja sisältöselain.
+Paketti sisältää Unity-projektin julkaisukelpoiseksi sisällöksi muuntavat työkalut, komponentit ja koontiprosessit. Näitä ovat resurssitietojen komponentit, koontipaneeli, validointitarkistukset, sisältötunnisteiden määritys ja sisältöselain.
 
 ## Hakemisto [#reference]
 
 <CardGrid>
   <LinkCard
     title="Komponenttihakemisto"
-    description="Kaikkien CVR-komponenttien tehtävät, niiden serialisoimat tiedot ja sisältötyypit, joissa peli sallii ne."
+    description="Kaikkien CVR-komponenttien toiminta, niiden serialisoimat tiedot ja sallitut käyttökohteet pelissä."
     href="/cck/components/"
   />
   <LinkCard
     title="Sisällön rajat"
-    description="Pelin ehdottomat rajat avatareille, propeille ja maailmoille sekä rajojen ylittämisen seuraukset."
+    description="Pelin ehdottomat rajat avatareille, propeille ja maailmoille sekä niiden ylittämisen seuraukset."
     href="/cck/content-limits/"
   />
   <LinkCard
     title="Sallitut komponentit"
-    description="Kullekin sisältötyypille sallitut Unityn, kolmansien osapuolten ja CCK:n komponentit sekä Unity Event -kohteet."
+    description="Kullekin sisältötyypille sallitut Unityn, kolmansien osapuolten ja CCK:n komponentit sekä Unity Event -kohteet ja poistettujen komponenttien selvittäminen."
     href="/cck/allowed-components/"
   />
   <LinkCard
     title="Sisällön suodatus"
-    description="Latauksen aikaiset sisältösuodattimet, estetyn sisällön käsittely, varjostimien korvaaminen ja materiaalien kopiointi."
+    description="Sisällön käsittely latauksessa: pelaajien sisältösuodattimet, estetty sisältö, varjostimien korvaaminen ja materiaali-instanssien luominen."
     href="/cck/content-filtering/"
   />
   <LinkCard
@@ -44,11 +44,11 @@ Paketin työkaluilla, komponenteilla ja koontiprosesseilla Unity-projektista voi
   />
   <LinkCard
     title="Testaus ja suorituskyky"
-    description="Pelin työkalut sisällön testaamiseen ja optimointiin, kuten Shader Performance Viewer, gizmot, MockHMD ja offline-propit."
+    description="Sisällön testaamiseen ja optimointiin tarkoitetut pelin työkalut: Shader Performance Viewer, gizmot, yksityiskohtaiset lokit, MockHMD ja offline-propit."
     href="/cck/testing-and-performance/"
   />
 </CardGrid>
 
 <Aside type="tip" title="Skriptaus CCK-sisällössä">
-Osiossa [WASM-skriptaus](../wasm/) kerrotaan, miten maailmojen, propien ja avatarien toimintaa määritetään skripteillä. Sieltä löytyvät myös rajapintaviite, käyttöoikeusmallin kuvaus ja esimerkkiprojektit.
+Osio [WASM-skriptaus](../wasm/) käsittelee maailmojen, propien ja avatarien toimintalogiikkaa skripteillä. Osio sisältää myös rajapintaviitteen, käyttöoikeusmallin ja esimerkkiprojektit.
 </Aside>

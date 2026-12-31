@@ -1,39 +1,35 @@
 ---
 title: "CVR World Modifiers"
-description: "مكوّن سابق لتعديل إعدادات العالم يحتفظ به CCK لدعم المشاهد القديمة، وهو مخفي من قائمة Add Component ولا تحمّله اللعبة."
+description: "مكوّن قديم لتعديل إعدادات العالم يحتفظ به CCK لتوافق المشاهد القديمة، وهو مخفي من قائمة Add Component ولا تحمّله اللعبة."
 tags: [cck, components, world, legacy]
 source: "ABI.CCK.Components.CVRWorldModifiers (Assembly-CSharp.dll)"
-sourceHash: "9e7b6331c854"
+sourceHash: "12a9978743de"
 ---
 
-كان مكوّن CVR World Modifiers يخزّن إعدادات خاصة بالعالم تحلّ محلّ الإعدادات الافتراضية لمدى سماع المحادثة الصوتية وللحركة وللأذونات. وما زال CCK يضمّ صنفه ليستعيد البيانات المتسلسلة للمشاهد القديمة، مع أن المكوّن مخفي من قائمة Add Component ولا مقابل له في اللعبة وقت التشغيل. وتتوفّر الخيارات المكافئة في مكوّن [CVR World](cvr-world).
+كان مكوّن CVR World Modifiers يتيح استبدال إعدادات مدى المحادثة الصوتية والحركة والأذونات في العالم. لا يزال الصنف موجودًا في CCK حتى تُستعاد بيانات المشاهد القديمة عند تحميلها، لكن المكوّن مخفي من قائمة Add Component ولا مقابل له في اللعبة وقت التشغيل. وتُضبط الخيارات المكافئة حاليًا في مكوّن [CVR World](cvr-world).
 
 <Badge text="غير مسموح به" variant="caution" />
 
 ## الحقول [#fields]
 
 | الاسم | النوع | القيمة الافتراضية | الوصف |
-| --- | --- | --- | --- |
-| `voiceCommsMinDistance` | `float` | `1.5` | المسافة التي يبدأ عندها خفوت الصوت. النطاق من 1 إلى 5. |
-| `voiceCommsMaxDistance` | `float` | `10` | المسافة التي ينتهي عندها خفوت الصوت. النطاق من 3 إلى 50. |
+|---|---|---|---|
+| `voiceCommsMinDistance` | `float` | `1.5` | مسافة بدء خفوت الصوت. النطاق من 1 إلى 5. |
+| `voiceCommsMaxDistance` | `float` | `10` | مسافة انتهاء خفوت الصوت. النطاق من 3 إلى 50. |
 | `baseMovementSpeed` | `float` | `2` | سرعة المشي الأساسية. |
-| `jumpHeight` | `float` | `1` | ارتفاع القفزة. |
-| `disableJumping` | `bool` | `false` | يعطّل القفز. |
-| `disableFlight` | `bool` | `false` | يعطّل الطيران. |
-| `disableTeleportRequests` | `bool` | `false` | يعطّل طلبات الانتقال الآني. |
-| `disableProps` | `bool` | `false` | يعطّل العناصر القابلة للاستدعاء. |
-| `newtonEnabled` | `bool` | `false` | يظهر تحت عنوان Newton Runtime. |
-| `autoRegisterFlavors` | `bool` | `false` | يظهر تحت عنوان Newton Runtime. |
-| `useGameObjectRegistry` | `bool` | `false` | يظهر تحت عنوان Newton Runtime. |
+| `jumpHeight` | `float` | `1` | ارتفاع القفز. |
+| `disableJumping` | `bool` | `false` | يمنع القفز. |
+| `disableFlight` | `bool` | `false` | يمنع الطيران. |
+| `disableTeleportRequests` | `bool` | `false` | يمنع طلبات النقل الآني. |
+| `disableProps` | `bool` | `false` | يمنع استخدام العناصر القابلة للاستدعاء. |
+| `newtonEnabled` | `bool` | `false` | ضمن قسم "Newton Runtime". |
+| `autoRegisterFlavors` | `bool` | `false` | ضمن قسم "Newton Runtime". |
+| `useGameObjectRegistry` | `bool` | `false` | ضمن قسم "Newton Runtime". |
 
 ## السلوك [#behaviour]
 
-لا يمكن إضافة المكوّن من القائمة في إصدارات CCK الحالية، إذ يحمل صنفه السمة `[AddComponentMenu("")]`. ولا تُطبّق اللعبة أيًا من هذه القيم، فملفاتها تخلو من `CVRWorldModifiers` ولا توجد له قاعدة في مرشّح المحتوى.
+لا تتيح إصدارات CCK الحالية إضافة المكوّن من القائمة. ولا يوجد هذا المكوّن في النسخة الحالية من اللعبة ولا ترد له قاعدة في قائمة السماح، لذا لا تُطبّق أي من قيمه داخل اللعبة. توجد خيارات الحركة والطيران والعناصر القابلة للاستدعاء حاليًا ضمن الإعدادات المتقدّمة لمكوّن [CVR World](cvr-world).
 
 ## صفحات ذات صلة [#related]
 
-تشمل المكوّنات ذات الصلة [CVR World](cvr-world) و[Gravity Zone](gravity-zone) و[Fluid Volume](fluid-volume).
-
-## المصدر [#source]
-
-صنف المكوّن هو `ABI.CCK.Components.CVRWorldModifiers` في `Assembly-CSharp.dll`.
+تتوفّر تفاصيل المكوّنات ذات الصلة في صفحات [CVR World](cvr-world) و[Gravity Zone](gravity-zone) و[Fluid Volume](fluid-volume).

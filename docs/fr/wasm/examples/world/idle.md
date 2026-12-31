@@ -1,20 +1,20 @@
 ---
 title: Jeu à progression passive
-description: Dans ce jeu à progression passive pour les mondes, les ressources s’accumulent même en l’absence du joueur et la progression est sauvegardée avec FileStorage.
+description: Un jeu à progression passive pour les mondes, dans lequel les ressources s’accumulent en l’absence du joueur et l’état est sauvegardé avec FileStorage.
 tags: [wasm, examples, world, game, idle]
 source: docs/examples/world/Idle.cs
-sourceHash: "7da250cdb21e"
+sourceHash: "0eeb88ef122b"
 ---
 
-Les ressources s’accumulent au rythme de `perSecond` unités par seconde, même lorsque le joueur a quitté le monde. À son retour, le script calcule la progression hors ligne à partir de l’horodatage Unix sauvegardé en millisecondes. Il encode et décode l’état avec `BufferWriter` et `BufferReader` dans un format binaire compact. Le stockage de la sauvegarde avec `FileStorage` exige l’autorisation de monde `FileStorageApiAllowed` et, dans la version actuelle du jeu, `FileStorageReadRawFiles`. Comme les liaisons de `FileStorage` et de `WorldPermissions` sont réservées aux mondes, le script s’exécute uniquement dans ce contexte.
+Dans ce jeu à progression passive, le joueur gagne `perSecond` unités de ressources par seconde, même lorsqu’il a quitté le monde. À son retour, le script calcule la progression hors ligne à partir d’un horodatage Unix en millisecondes enregistré dans la sauvegarde. Les données sont encodées dans un format binaire compact avec `BufferWriter` et `BufferReader`, puis stockées avec `FileStorage`. Le script nécessite donc l’autorisation de monde `FileStorageApiAllowed` ainsi que `FileStorageReadRawFiles` dans la version actuelle du jeu. Il fonctionne uniquement dans un monde, car `FileStorage` et `WorldPermissions` sont réservés aux mondes. Dans un prop, les appels restent sans effet.
 
-## Configuration de la scène [#scene-setup]
+## Configuration de la scène
 
-Sur un Canvas dans le monde, créez les deux textes TMP `resourceLabel` et `statusLabel`, puis ajoutez trois boutons, « Enregistrer », « Charger » et « Réinitialiser ». Reliez-les respectivement aux méthodes qui portent l’attribut `[ExternallyVisible]`, à savoir `OnSaveClicked`, `OnLoadClicked` et `OnResetClicked`.
+1. Créez un Canvas dans le repère du monde avec deux libellés `TextMeshProUGUI`, l’un pour les ressources et l’autre pour les messages d’état.
+2. Ajoutez trois boutons, Save, Load et Reset, puis associez leur événement On Click () respectivement à `OnSaveClicked`, `OnLoadClicked` et `OnResetClicked`.
+3. Ajoutez un composant `Idle` à un GameObject du monde, glissez les libellés dans les champs `Resource Label` et `Status Label`, puis réglez `Per Second` sur le rythme de production souhaité. Conservez la même valeur dans `Save File Name` (`idle-save.bin` par défaut), car toute modification entraîne la création d’une nouvelle sauvegarde.
 
-Placez un composant `Idle` à la racine du monde et renseignez les champs TMP. Réglez `perSecond` sur le nombre de ressources à produire par seconde, puis choisissez pour `saveFileName` un chemin qui reste le même d’une session à l’autre (`idle-save.bin` par défaut).
-
-## Format de sauvegarde [#save-format]
+## Format de sauvegarde
 
 ```text
 [1 byte  ] SAVE_VERSION
@@ -22,43 +22,51 @@ Placez un composant `Idle` à la racine du monde et renseignez les champs TMP. R
 [8 bytes ] lastTickUnixMs (long)
 ```
 
-Chaque sauvegarde tient sur 17 octets. Comme le module invité se charge de l’encodage, il suffit d’un appel à l’hôte pour l’enregistrement, `FileStorage.WriteFile(saveFileName, w.Span)`, et d’un autre pour le chargement, `FileStorage.ReadFile`.
+Chaque sauvegarde occupe 17 octets. L’encodage se fait dans le script, de sorte que l’enregistrement nécessite seulement un appel à `FileStorage.WriteFile(saveFileName, w.Span)` et le chargement un appel à `FileStorage.ReadFile`.
 
-## Progression hors ligne [#offline-progress]
+## Progression hors ligne
 
-Enregistrez la paire `(resources, lastTickUnixMs)` pour associer la quantité de ressources à la date de la dernière mise à jour. Le calcul de la progression au chargement suit quatre étapes.
+Le principe consiste à sauvegarder ensemble `(resources, lastTickUnixMs)` pour conserver à la fois la quantité de ressources et la date à laquelle elle a été calculée. Au chargement, le script suit ces étapes.
 
-1. Récupérez la paire `(resources, lastTickUnixMs)` dans la sauvegarde.
-2. Calculez la durée de l’absence en secondes avec `offlineSeconds = (now - lastTickUnixMs) / 1000`.
-3. Ajoutez les ressources produites pendant cette absence avec `resources += offlineSeconds * perSecond`.
-4. Fixez l’horodatage à l’instant présent avec `lastTickUnixMs = now`.
+1. Lisez la paire `(resources, lastTickUnixMs)` enregistrée.
+2. Calculez la durée de l’absence avec `offlineSeconds = (now - lastTickUnixMs) / 1000`.
+3. Ajoutez les ressources produites avec `resources += offlineSeconds * perSecond`.
+4. Actualisez l’horodatage avec `lastTickUnixMs = now`.
 
-La boucle `Update` prend ensuite le relais pendant que le joueur est en ligne et ajoute les ressources en temps réel selon la durée écoulée depuis la dernière mise à jour.
+La boucle `Update` gère ensuite uniquement la progression pendant la présence du joueur, en accumulant les ressources en temps réel depuis la dernière mise à jour.
 
-## Conseils et erreurs courantes [#tips-and-common-mistakes]
+## Conseils et erreurs courantes
 
-Pour mesurer le temps écoulé, utilisez `DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()`. Le module accède à l’horloge via WASI et obtient ainsi l’heure UTC correcte dans le bac à sable. `Time.time` ne convient pas à ce calcul, car cette valeur repart de zéro au chargement d’une scène et reste figée en l’absence du joueur.
+Pour mesurer le temps écoulé, utilisez `DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()`, qui fournit l’heure UTC réelle dans les scripts. `Time.time` ne convient pas ici, car cette valeur mesure le temps depuis le lancement du jeu et ne tient pas compte de l’absence du joueur.
 
-Réservez les sauvegardes aux événements ponctuels, par exemple lorsque le joueur appuie sur un bouton, obtient une amélioration ou quitte le jeu. Évitez toute écriture à chaque image, puisque l’appel à l’hôte `FileStorage.WriteFile` réécrit le fichier entier et qu’il est soumis à un quota.
+Réservez les sauvegardes aux événements ponctuels, comme un clic sur un bouton ou l’achat d’une amélioration. Évitez toute écriture à chaque image. `FileStorage.WriteFile` réécrit le fichier entier et sa taille entre dans le calcul du quota. Les scripts ne reçoivent jamais `OnApplicationQuit`. Un bouton de sauvegarde ou un enregistrement toutes les quelques minutes constitue donc une solution fiable.
 
-Placez un octet de version en tête de chaque sauvegarde. En cas de changement de format, cet octet permet de convertir les sauvegardes existantes sans intervention du joueur ni perte de progression. Évitez JSON. Par défaut, le module désactive la réflexion dont dépendent certains sérialiseurs JSON. De plus, la lecture d’un bloc binaire de 17 octets coûte bien moins cher que l’analyse de texte. Stockez la quantité de ressources dans un `double` ou un type entier, car un `float` perd en précision au-delà d’environ 16 millions.
+Placez un octet de version au début de la sauvegarde. Il permet de convertir les anciennes sauvegardes sans intervention du joueur lorsque le format évolue, et ainsi de préserver sa progression. Évitez JSON, car les sérialiseurs qui utilisent la réflexion nécessitent de cocher Enable Reflection sur un composant `CCK Wasm Project Descriptor`, et le traitement d’un bloc binaire de 17 octets coûte bien moins cher que l’analyse de texte. Stockez les ressources dans un `double` ou un type entier, car un `float` perd en précision au-delà d’environ 16 millions.
 
-Avant tout accès à un fichier, vérifiez le résultat de `StorageReady()`, qui contrôle `FileStorageApiAllowed` et `FileStorageReadRawFiles`. Le jeu reste ainsi utilisable dans un monde qui vient d’être créé ou lorsque l’utilisateur refuse l’accès. Vérifiez la présence d’une sauvegarde avec `FileExists` et initialisez l’état du joueur si le fichier est absent, comme au premier lancement. Dans la version actuelle du jeu, un appel à `ReadFile` sur un fichier absent lève une exception au lieu de renvoyer un `CVRFile` vide. Comme la création du fichier de sauvegarde exige les deux autorisations dans cette version, le script envoie la demande dès que l’un des deux indicateurs manque. Ce comportement est détaillé dans la page [Stockage de fichiers](../../file-storage.md#differences-in-the-current-game-build).
+Avant tout accès à un fichier, vérifiez le résultat de `StorageReady()`, qui contrôle les autorisations `FileStorageApiAllowed` et `FileStorageReadRawFiles`. Le jeu reste ainsi utilisable dans un monde qui vient d’être créé ou lorsque le joueur refuse l’accès. Gérez aussi l’absence de fichier. Au premier lancement, le joueur n’a pas encore de sauvegarde. Vérifiez donc son existence avec `FileExists` et initialisez l’état si nécessaire, car dans la version actuelle du jeu, `ReadFile` lève une exception si le fichier est absent au lieu de renvoyer un `CVRFile` vide. Le script envoie la demande dès que l’une des deux autorisations manque, puisque cette version du jeu nécessite les deux pour créer le fichier de sauvegarde (voir [Stockage de fichiers](../../file-storage.md#differences-in-the-current-game-build)).
 
-## Validateur [#validator]
+## Test du jeu
 
-Dans le [validateur](../../validator.mdx), sélectionnez le contexte **World** et collez le contenu de `Idle.cs`. Dans les contextes **Avatar** et **Prop**, le validateur signale que les liaisons de `FileStorage` et de `WorldPermissions` sont réservées aux mondes.
+1. Utilisez Build & Test dans l’outil de compilation du CCK. Acceptez la demande d’autorisation en activant File Storage et Read User Files, puis observez l’accumulation des ressources.
+2. Appuyez sur Save, quittez le monde, attendez une minute, puis revenez. Les ressources accumulées pendant l’absence sont prises en compte.
+3. Appuyez sur Reset pour supprimer la sauvegarde. Pour afficher de nouveau la demande d’autorisation, supprimez le fichier `WasmPermissions.json` du monde comme indiqué dans [05. Bloc-notes avec stockage de fichiers](../05-file-storage-notepad.md#where-the-note-is-saved).
 
-## Pistes d’extension [#extending-it]
+## Validateur
+
+Collez `Idle.cs` dans le [validateur](../../validator.mdx) en sélectionnant le contexte **World**. Dans les contextes **Avatar** et **Prop**, il signale que `FileStorage` et `WorldPermissions` sont réservés aux mondes.
+
+## Pistes d’extension
 
 | Extension | Mise en œuvre |
 | --- | --- |
-| Plusieurs types de ressources | Écrivez le nombre de types sur un octet, puis une paire `(tag, value)` par type. |
-| Gain de ressources au clic | Combinez cet exemple avec le [jeu de clics](clicker.md). `OnClicked` ajoute une quantité fixe, tandis que `Update` continue à générer les ressources automatiquement. |
-| Améliorations qui multiplient `perSecond` | Stockez les niveaux achetés dans un `int[]` et recalculez le rythme au chargement. |
-| Classement | Diffusez `resources` de temps à autre avec `Networking.SendMessage` et indiquez pour chaque entrée le nom fourni par `GetUsername()` sur l’expéditeur. |
+| Plusieurs types de ressources | Encodez le nombre de types sur un octet, suivi d’une paire `(tag, value)` par type. |
+| Gain de ressources au clic | Associez cet exemple au [jeu de clics](clicker.md). `OnClicked` ajoute une quantité fixe de ressources tandis que `Update` poursuit leur production passive. |
+| Améliorations qui multiplient `perSecond` | Enregistrez les niveaux achetés dans un `int[]` et recalculez le rythme de production au chargement. |
+| Classement | Diffusez `resources` de temps à autre avec `Networking.SendMessage` et indiquez pour chaque entrée le nom de l’expéditeur obtenu avec `GetUsername()`. |
 
-## Code source complet [#full-source]
+## Code source complet
+
+Le fichier est également disponible au téléchargement sous [/assets/examples/world/Idle.cs](/assets/examples/world/Idle.cs).
 
 ```csharp
 using System;
@@ -203,6 +211,6 @@ public partial class Idle : WasmBehaviour
 }
 ```
 
-## Voir aussi [#related]
+## Voir aussi
 
-L’API utilisée pour les sauvegardes est décrite dans la page [Stockage de fichiers](../../file-storage.md), tandis que le déroulement des demandes d’accès est détaillé dans la page [Autorisations des mondes](../../world-permissions.md). Les fonctions d’encodage binaire figurent dans la référence de [BufferReader et BufferWriter](../../api/buffer-reader-writer.md).
+La page [Stockage de fichiers](../../file-storage.md) décrit l’API de sauvegarde, [Autorisations des mondes](../../world-permissions.md) détaille le déroulement des demandes d’autorisation et [BufferReader et BufferWriter](../../api/buffer-reader-writer.md) présente l’encodage binaire.

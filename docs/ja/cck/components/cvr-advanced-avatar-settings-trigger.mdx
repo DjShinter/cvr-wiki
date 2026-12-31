@@ -1,70 +1,70 @@
 ---
 title: "CVR Advanced Avatar Settings Trigger"
-description: "ローカルアバターにトリガー領域を設け、CVR Pointer の進入時・滞在時・退出時に Advanced Avatar Settings のパラメーターを変更するコンポーネントです。"
+description: "CVR Pointer が進入、滞在、退出すると Advanced Avatar Settings のパラメーターを変更する、ローカルアバター用のトリガー領域です。"
 source: "ABI.CCK.Components.CVRAdvancedAvatarSettingsTrigger (Assembly-CSharp.dll)"
-sourceHash: "989365eca0ba"
+sourceHash: "6002fd0e5afc"
 ---
 
-[CVR Pointer](cvr-pointer) がトリガー領域に触れたときに Advanced Avatar Settings のパラメーターが変わるようにするには、アバターにこのコンポーネントを追加します。シンプルモードではパラメーターを 1 つ上書きし、詳細モードではポインターの進入時・退出時・滞在時にそれぞれ別のタスクリストを実行できます。
+[CVR Pointer](cvr-pointer) がアバターの特定の領域に触れたとき、Advanced Avatar Settings のパラメーターを変更するために使います。単純に値を上書きすることも、ポインターの進入時、退出時、滞在中にそれぞれ異なるタスクリストを実行することもできます。
 
 <Badge text="許可対象：ローカルアバター" variant="success" />
 
-Add Component メニューでは **CVR Advanced Avatar Trigger** を選択します。追加できるのは、ゲームオブジェクトごとに 1 つです（`[DisallowMultipleComponent]`）。
+Add Component メニューでは「CVR Advanced Avatar Trigger」という名前で表示されます。1 つの GameObject に追加できるのは 1 個までです。
 
-## ゲーム内の処理 [#how-the-game-runs-it]
+トリガーはローカルクライアントで装着中のアバターに対してのみ動作します。他のプレイヤーのクライアントにあるアバターのコピーには含まれません。トリガーによる変更は Advanced Avatar Settings メニューでの変更と同じように適用されます。メニューにも反映され、通常のパラメーター同期を通じて他のプレイヤーにも結果が見えます。プロップやワールドでは [CVR Spawnable Trigger](cvr-spawnable-trigger) または [CVR Interactable](cvr-interactable) を使います。
 
-ゲーム側のクラスは `CVRTrigger` を継承し、`Start` から `TriggerToContact.Create` を呼び出します。この処理でトリガーコンポーネントが無効になり、同じゲームオブジェクトに、シアンのギズモで示されるローカル専用の `ContactReceiver` が追加されます。
+## ポインターの検出方法
 
-ゲームオブジェクトにコライダーがある場合、コンタクト受信側は最初のコライダーの形状を引き継ぎます。Box Collider、Sphere Collider、Capsule Collider はそのままの形状を使い、それ以外はコライダーの境界を囲むカプセルに変換します。ゲームは変換後に元のコライダーを無効にしますが、ほかのコンポーネントが使用しているとみられる場合は有効なままにします。コライダーがない場合の判定領域は、`areaOffset` と `areaSize` で指定したボックスです。いずれの形状でも、判定領域は親のボーンまたはゲームオブジェクトに追従します。
+トリガーは Unity の物理演算を使いません。GameObject にコライダーがある場合、トリガー領域は最初のコライダーの形状に合わせます。Box Collider、Sphere Collider、Capsule Collider の場合はその形状を維持し、それ以外では境界を囲むカプセルになります。同じ GameObject にある CVR Pickup Object、CVR Interactable、Physics Influencer、CVR Movement Parent がそのコライダーを必要としている場合を除き、ゲームはコライダーを無効にします。コライダーがない場合は `areaOffset` と `areaSize` で定義したボックスになります。どちらの場合も、親となるボーンや GameObject の動きに領域が追従します。
 
-コンタクト受信側では、`isLocalInteractable` と `isNetworkInteractable` の値をそれぞれ `allowSelf` と `allowOthers` に設定します。詳細モードでは、`allowedPointer` に項目があればそれを、空なら `allowedTypes` をフィルターとして使います。比較対象は先頭の 16 項目までで、大文字と小文字は区別しません。シンプルモードにはフィルターがなく、ゲームが各アバターに追加するポインターを含め、どのポインターにも反応します。`isLocalInteractable` がオンなら、ローカルアバターの手や指にも反応します。自動生成されるポインター、ローカルアバター上のポインターとトリガーを合わせた 256 個の上限、および 2026r181 で Unity のコライダーからこの方式に移行した際に動作しなくなった構成については、[CVR Pointer](/cck/components/cvr-pointer) を参照してください。
+`isLocalInteractable` を有効にすると、ローカルアバターのポインターで発火できます。ゲームがすべてのアバターに追加する手や指のポインターも含まれます。`isNetworkInteractable` を有効にすると、他のプレイヤーのアバター、プロップ、ワールドのポインターで発火できます。
 
-## フィールド [#fields]
+詳細モードでは、Allowed Pointers に項目があれば指定したポインターだけを受け付けます。項目がなければ Allowed Types でポインターの `type` を大文字と小文字を区別せずに判定します。どちらのリストも最初の 16 項目までが有効です。シンプルモードではフィルターがなく、ゲームがすべてのアバターに追加するポインターを含め、どのポインターでも発火します。これらのポインターやアバター上のポインターとトリガーの 256 個の上限、2026r181 で Unity のコライダーからこの方式に切り替わった際に動作しなくなった構成については [CVR Pointer](/cck/components/cvr-pointer) を参照してください。
+
+## フィールド
 
 | 名前 | 型 | 既定値 | 説明 |
 |------|------|---------|-------------|
-| `areaSize` | `Vector3` | `(0.05, 0.05, 0.05)` | コライダーがない場合に使うボックスの大きさです。 |
-| `areaOffset` | `Vector3` | `(0, 0, 0)` | GameObject からのボックスの位置オフセットです。 |
-| `settingName` | `string` | | シンプルモードで変更するパラメーターです。 |
-| `settingValue` | `float` | `0` | シンプルモードで設定する値です。 |
-| `useAdvancedTrigger` | `bool` | `false` | オフの場合は、ポインターが範囲に入ったときに 1 つのタスクを実行し、`settingName` を `settingValue` で上書きします。オンの場合は、下記のタスクリストを実行します。 |
-| `isLocalInteractable` | `bool` | `true` | 自分のポインターでトリガーを作動させられます。 |
-| `isNetworkInteractable` | `bool` | `true` | ほかのプレイヤーのポインターでトリガーを作動させられます。 |
-| `allowParticleInteraction` | `bool` | `false` | `CVRPointer` が付いたパーティクルシステムでトリガーを作動させられます。 |
-| `allowedPointer` | `List<CVRPointer>` | 空 | トリガーを作動させられるポインターを個別に指定します。 |
-| `allowedTypes` | `string[]` | 空 | 許可する `CVRPointer.type` の文字列です。 |
-| `enterTasks` / `exitTasks` | タスクリスト | 空 | ポインターが範囲に入ったとき、または範囲から出たときに実行します（詳細モード）。 |
-| `stayTasks` | 滞在時のタスクリスト | 空 | ポインターが範囲内にいる間、毎フレーム実行します（詳細モード）。 |
-| `sampleDirection` | `SampleDirection` | `XPositive` | `SetFromPosition` が位置を読み取る軸と向きです。`XPositive`、`XNegative`、`YPositive`、`YNegative`、`ZPositive`、`ZNegative` から選びます。 |
+| `areaSize` | `Vector3` | `(0.05, 0.05, 0.05)` | コライダーがない場合のボックスのサイズ。 |
+| `areaOffset` | `Vector3` | `(0, 0, 0)` | GameObject を基準にしたボックスのオフセット。 |
+| `settingName` | `string` | | シンプルモードで変更するパラメーター。 |
+| `settingValue` | `float` | `0` | シンプルモードで設定する値。 |
+| `useAdvancedTrigger` | `bool` | `false` | 無効の場合、ポインターの進入時に `settingName` を `settingValue` に設定します。有効の場合は下記のタスクリストを実行します。 |
+| `isLocalInteractable` | `bool` | `true` | ローカルアバターのポインターで発火できます。 |
+| `isNetworkInteractable` | `bool` | `true` | 他のアバター、プロップ、ワールドのポインターで発火できます。 |
+| `allowParticleInteraction` | `bool` | `false` | `CVRPointer` が付いたパーティクルシステムのパーティクルで発火できます。 |
+| `allowedPointer` | `List<CVRPointer>` | 空 | 発火できるポインターの個別指定（詳細モード）。 |
+| `allowedTypes` | `string[]` | 空 | 許可する `CVRPointer.type` の文字列（詳細モード）。 |
+| `enterTasks` / `exitTasks` | タスクリスト | 空 | ポインターの進入時と退出時に実行します（詳細モード）。 |
+| `stayTasks` | 滞在時のタスクリスト | 空 | ポインターが領域内にいる間、毎フレーム実行します（詳細モード）。 |
+| `sampleDirection` | `SampleDirection` | `XPositive` | `SetFromPosition` が位置を取得する軸の方向。指定できる値は `XPositive`、`XNegative`、`YPositive`、`YNegative`、`ZPositive`、`ZNegative` です。 |
 
-ゲーム側の `CVRTrigger` と各タスククラスが持つ `settingIndex` は、ゲームが実行時に解決するため、CCK ではシリアライズの対象外です。
+シンプルモードではポインターが退出しても何も起こらないため、別の処理で変更されるまでパラメーターは `settingValue` のままです。領域に触れている間だけパラメーターをオンにするには、`useAdvancedTrigger` を有効にし、同じパラメーターに対して進入時のタスク（`Override`、値 1）と退出時のタスク（`Override`、値 0）を追加します。
 
-## 進入時と退出時のタスク [#enter-and-exit-tasks]
-
-| フィールド | 既定値 | 説明 |
-|-------|---------|-------------|
-| `settingName` | | 対象のパラメーターです。 |
-| `settingValue` | `0` | `updateMethod` で使う値です。 |
-| `delay` | `0` | タスクを実行するまでの待ち時間（秒）です。 |
-| `holdTime` | `0` | タスクが実行されるまでポインターが範囲内にとどまる必要がある秒数です。 |
-| `updateMethod` | `Override` | `Override`（1）は値を設定します。`Add`（2）と `Subtract`（3）は `settingValue` を加算または減算します。`Toggle`（4）で `settingValue` が設定されるのは、現在の値が `0` のときです。それ以外の場合は `0` が設定されます。`SetFromPointer`（5）はポインターの値を使います。 |
-
-## 滞在時のタスク [#stay-tasks]
+## 進入時と退出時のタスク
 
 | フィールド | 既定値 | 説明 |
 |-------|---------|-------------|
-| `settingName` | | 対象のパラメーターです。 |
-| `minValue` / `maxValue` | `0` / `1` | `SetFromPosition` の出力範囲です。 |
-| `updateMethod` | `SetFromPosition` | `SetFromPosition`（1）は、`sampleDirection` に沿ったポインターの位置を `minValue` から `maxValue` までの範囲に変換します。`Add`（2）と `Subtract`（3）は、1 秒当たり `minValue` を加算または減算します。`SetFromDistance`（4）はポインターとレシーバーの近さを使います。`SetFromPointer`（5）はポインターの値を使います。 |
+| `settingName` | | 対象のパラメーター。 |
+| `settingValue` | `0` | `updateMethod` で使う値。 |
+| `delay` | `0` | タスクを実行するまでの待機時間（秒）。 |
+| `holdTime` | `0` | タスクの実行に必要なポインターの滞在時間（秒）。 |
+| `updateMethod` | `Override` | `Override`（1）は値を設定します。`Add`（2）と `Subtract`（3）は `settingValue` を加算または減算します。`Toggle`（4）は `settingValue` をパラメーターが `0` のときに設定し、それ以外では `0` を設定します。`SetFromPointer`（5）はポインターの `value` を使います。 |
+
+必要な滞在時間が経過する前にポインターが退出すると、進入時のタスクはキャンセルされます。滞在時間を満たした後は、ポインターが退出しても待機時間の経過後にタスクが実行されます。タスクの実行待ちにポインターが進入すると、2 回目の実行が予約されることはなく、そのタスクのカウントダウンが最初から始まります。
+
+## 滞在時のタスク
+
+| フィールド | 既定値 | 説明 |
+|-------|---------|-------------|
+| `settingName` | | 対象のパラメーター。 |
+| `minValue` / `maxValue` | `0` / `1` | `SetFromPosition` の出力範囲。 |
+| `updateMethod` | `SetFromPosition` | `SetFromPosition`（1）は `sampleDirection` に沿ったポインターの位置を、領域の一端から反対側まで `minValue` から `maxValue` の範囲に対応させます。`Add`（2）と `Subtract`（3）は毎秒 `minValue` だけ値を加算または減算します。`SetFromDistance`（4）は領域の中心への近さを、端の `0` から中心の `1` までの値で書き込み、`minValue` と `maxValue` は使いません。`SetFromPointer`（5）はポインターの `value` を使います。 |
 
 :::note
-滞在時のタスクで `Add` または `Subtract` を選ぶと、ゲームは `minValue` に `Time.deltaTime` を掛けて、そのフレームでの変化量を求めます。この計算で `maxValue` は使われないため、1 秒当たりの変化量は `minValue` に設定します。
+滞在時のタスクの `Add` と `Subtract` では、毎秒の変化量に `minValue` を使い、`maxValue` は使いません。
 :::
 
-## 関連ページ [#related]
+## 関連ページ
 
-ポインターやほかのトリガーの詳細は [CVR Pointer](cvr-pointer)、[CVR Toggle State Trigger](cvr-toggle-state-trigger)、[CVR Spawnable Trigger](cvr-spawnable-trigger) で確認できます。
-
-## 実装の参照先 [#source]
-
-実装を構成するクラスは `ABI.CCK.Components.CVRAdvancedAvatarSettingsTrigger`、`ABI.CCK.Components.CVRTrigger`、`ABI.CCK.Components.CVRTriggerTask`、`ABI.CCK.Components.CVRTriggerTaskStay`、`NAK.Contacts.TriggerToContact` です。すべて `Assembly-CSharp.dll` に収録されています。
+[CVR Pointer](cvr-pointer)、[CVR Toggle State Trigger](cvr-toggle-state-trigger)、[CVR Spawnable Trigger](cvr-spawnable-trigger) を参照してください。

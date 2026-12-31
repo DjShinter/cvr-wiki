@@ -1,11 +1,11 @@
 ---
 title: "CVR Portal Marker"
-description: "ワールドの読み込み時に、GUID で指定した別のワールドへ移動できる常設ポータルを開きます。"
+description: "ワールドの読み込み時に、GUID で指定した別のワールドへの常設ポータルを配置します。"
 source: "ABI.CCK.Components.CVRPortalMarker (Assembly-CSharp.dll)"
-sourceHash: "09df69ef6297"
+sourceHash: "ce3aa9dc5081"
 ---
 
-ワールド内に CVR Portal Marker を配置して別のワールドの GUID を指定すると、ワールドの読み込み時に、マーカーの位置に指定先への常設ポータルが開きます。
+ワールドに CVR Portal Marker を配置して別のワールドの GUID を指定すると、ワールドを読み込んだすべてのプレイヤーに、マーカーの位置から指定先へ移動できる常設ポータルが表示されます。ハブとなるワールドを作ったり、制作したワールド同士をつないだりするときに使います。
 
 <Badge text="許可対象：ワールド" variant="success" />
 
@@ -13,14 +13,24 @@ sourceHash: "09df69ef6297"
 
 | 名前 | 型 | 説明 |
 |-------------|----------|-------------|
-| `worldGUID` | `string` | 行き先のワールドの GUID です。そのワールドの [CVR Asset Info](cvr-asset-info) で確認できます。 |
+| `worldGUID` | `string` | 移動先のワールドの GUID です。そのワールドの [CVR Asset Info](cvr-asset-info) で確認できます。 |
 
-## 動作 [#behaviour]
+Unity エディターでは配置の目安として、マーカーの根元にマゼンタの立方体と、その 1 m 上に球をワイヤーフレームで表示します。どちらも Transform のスケールに連動します。ポータルはマーカーと同じ位置、向きで配置され、マーカーを動かすと追従します。
 
-ゲームは `Start` で `CVRPortalManager.CreateWorldPortal` にマーカーの Transform と `worldGUID` を渡し、既定のタイプとバージョンでポータルを作成します。ポータルの位置と向きは、マーカーの位置と向きにそろいます。
+## プレイヤーから見た動作 [#what-players-see]
 
-Unity エディターでは、マーカーの配置位置が分かるよう、根元にマゼンタの立方体、その 1 メートル上に球をワイヤーフレームで表示します。立方体と球の大きさは、どちらもマーカーの Transform のスケールに連動します。
+マーカーが動作を開始すると、各プレイヤーのクライアントがそれぞれポータルを生成します。インスタンス内のほかのプレイヤーに依存せず、有効期限もありません。プレイヤーが設置したポータルには数えられないため、[CVR World](cvr-world) の `allowPortals` が無効でも表示され、利用できます。この設定で禁止されるのはプレイヤー自身によるポータルの設置のみです。
+
+ポータルは移動先ワールドの詳細情報を読み込み、パノラマ画像を表示します。20 m より離れたポータルは表示されず、プレイヤーが設置したポータルも含め、近い順に最大 5 つまで表示されます。最初にポータルが表示される時点でマーカーから約 1 m 以内にいるプレイヤーには、HUD に「You are standing on an unactivated portal」と「Walk away to make it visible」が表示されます。そのため、マーカーはスポーン地点から離して配置します。
+
+| プレイヤーの操作 | 結果 |
+|---------------|--------|
+| ポータルから約 1.5 m 以内まで近づき、ポータルのほうを向く | デスクトップでは HUD に「Press J to enter the *world name* portal」、VR では「Press Trigger to enter ...」と表示されます。 |
+| J キーを押すか、VR でトリガーを押す | ホームインスタンス用にプレイヤーが選んだ公開範囲とリージョンで、移動先ワールドの新規インスタンスを作成して移動します。入ったプレイヤーごとに別のインスタンスが作られるため、一緒に移動することはできません。ホームインスタンスの公開範囲が offline の場合は何も起きません。 |
+| メニューを開くか、デスクトップでカーソルのロックを解除して、5 m 以内からポータルをクリックする | ワールドの詳細ページが開きます。 |
+
+ポータルに何も表示されない場合は、ゲームログに `[Portal] Failed to fetch portal details for <guid>` が出ていないか確認します。GUID が間違っているか、ゲームがワールドの詳細情報を取得できていません。
 
 ## 関連ページ [#related]
 
-実装は `Assembly-CSharp.dll` の `ABI.CCK.Components.CVRPortalMarker` にあります。関連するコンポーネントには、[CVR Asset Info](cvr-asset-info)、[CVR World](cvr-world)、アバター台座用の旧式マーカーである [CVR Avatar Pickup Marker](cvr-avatar-pickup-marker) があります。
+[CVR Asset Info](cvr-asset-info)、[CVR World](cvr-world)、アバター台座用の旧式マーカー [CVR Avatar Pickup Marker](cvr-avatar-pickup-marker) も参照できます。

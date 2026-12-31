@@ -1,18 +1,23 @@
 ---
 title: "03: Ruch oscylacyjny"
-description: Ruch oscylacyjny obiektu wzdłuż ustawionej osi z publicznymi metodami sterowania ruchem podczas gry.
+description: Ruch oscylacyjny transformacji wzdłuż konfigurowalnej osi z publicznymi metodami sterowania podczas gry.
 tags: [wasm, examples, animation]
 source: docs/examples/03_TimedAnimator.cs
-sourceHash: "3cbe304007e8"
+sourceHash: "e03f6d5cd6b1"
 ---
 
-Skrypt zmienia pozycję komponentu `Transform` zgodnie z przebiegiem sinusoidy, dzięki czemu obiekt porusza się tam i z powrotem względem położenia początkowego. Wystarcza to do prostych animacji spoczynkowych, takich jak unoszenie się obiektów do chwytania czy kołysanie platform. Amplitudę, częstotliwość i oś ruchu określają pola publiczne, a metody `Play`, `Stop`, `SetAmplitude` i `SetFrequency` dzięki atrybutowi `[ExternallyVisible]` można przypisać do przycisków interfejsu lub wyzwalaczy albo wywołać z innych skryptów. Skrypt może zmienić pozycję obiektu docelowego tylko w obrębie zawartości, do której należy (zakres `Self`).
+Skrypt przesuwa komponent `Transform` zgodnie z przebiegiem sinusoidy wokół pozycji początkowej, co wystarcza do animowania unoszących się obiektów do chwytania, kołyszących się platform i podobnych ruchów spoczynkowych. Amplitudę, częstotliwość i oś określają pola w panelu Inspector. Metody `Play`, `Stop`, `SetAmplitude` i `SetFrequency` mają atrybut `[ExternallyVisible]`, więc można je wywoływać z przycisków interfejsu, komponentu `CVR Interactable` lub innych skryptów. Skrypt działa w świecie lub propie.
 
-## Konfiguracja sceny [#scene-setup]
+## Konfiguracja sceny
 
-Umieść skrypt `TimedAnimator` na obiekcie GameObject, a komponent `CCKWasmProjectDescriptor` na głównym obiekcie zawartości. Pozostaw pole `Target` puste, aby skrypt poruszał obiektem, na którym się znajduje, albo wskaż w tym polu komponent Transform obiektu podrzędnego względem głównego obiektu zawartości.
+1. Dodaj komponent `TimedAnimator` do obiektu GameObject w świecie lub propie.
+2. Pozostaw pole `Target` puste, aby poruszać tym obiektem GameObject, lub przeciągnij do pola inny komponent Transform należący do tego samego świata lub propa.
+3. Ustaw pola `Axis`, `Amplitude` (w metrach) i `Frequency Hz`. Odznacz opcję `Auto Start`, jeśli ruch ma się rozpoczynać po naciśnięciu przycisku.
+4. Opcjonalnie przypisz metody `Play` i `Stop` do przycisków na ich listach On Click (), zgodnie z przykładem [02: Licznik kliknięć](02-click-counter.md).
 
-## Kod [#code]
+## Kod
+
+Skrypt działa w świecie lub propie.
 
 ```csharp
 using UnityEngine;
@@ -71,24 +76,24 @@ public partial class TimedAnimator : WasmBehaviour
 }
 ```
 
-Dzięki polu `cachedAxis` skrypt nie oblicza w każdej klatce pierwiastka (`sqrt`) używanego przez `axis.normalized`. Publiczne pole `axis` można zmienić w panelu Inspector, ale skrypt uwzględni nową wartość dopiero przy następnym wywołaniu `Play()`.
+Plik można również pobrać bezpośrednio z adresu [/assets/examples/03_TimedAnimator.cs](/assets/examples/03_TimedAnimator.cs).
 
-Kod źródłowy znajduje się w pliku `examples/03_TimedAnimator.cs`.
+Pole `cachedAxis` pozwala uniknąć normalizowania wektora osi w każdej klatce. Pole `axis` pozostaje publiczne, aby można było regulować oś w panelu Inspector, ale zmiana zaczyna obowiązywać dopiero przy kolejnym wywołaniu `Play()`.
 
-## Model uprawnień [#permission-model]
+## Pozycja początkowa w polu `originLocalPosition`
 
-| Wywołanie | Właściciel | Zakres |
-| --- | --- | --- |
-| `Transform.localPosition` (odczyt) | Dowolny | `Self` lub zawartość zewnętrzna |
-| `Transform.localPosition` (zapis) | Dowolny | Tylko `Self` |
-| `Time.time` | Dowolny | Dowolny |
+Bez tego pola obiekt poruszałby się wokół punktu `(0,0,0)` w lokalnym układzie współrzędnych, zamiast wokół pozycji obiektu ustawionej w edytorze. Zapis pozycji początkowej w `Start` pozwala zachować ustawienie obiektu. Atrybut `[WasmSerialized]` oznacza jedynie, że wartość pola z momentu budowania jest zapisywana. Przy każdym wczytywaniu skrypt nadal zaczyna działanie od nowa (zasady opisuje [Serializacja](../serialization.md)).
 
-`Mathf.Sin` i `Vector3.normalized` wykonują się w module WASM jako zwykły kod C#, bez wywołań hosta. Jeśli w polu `Target` znajdzie się komponent Transform spoza zawartości, do której należy skrypt (na przykład z innego propa lub z obiektu gracza), już pierwsza próba zmiany pozycji zgłosi wyjątek `WasmAccessDeniedException`. Wymóg zakresu `Self` przy zapisie wyjaśnia strona [Uprawnienia](../permissions.md).
+## Obsługiwane typy zawartości
 
-## Pozycja początkowa w polu `originLocalPosition` [#why-store-originlocalposition]
+Transformację można odczytywać na dowolnym obiekcie, ale zapis do `localPosition` działa tylko na obiektach w obrębie zawartości, do której należy skrypt. W przypadku skryptu świata są to obiekty na scenie świata, a skryptu propa obiekty w hierarchii propa. Jeśli do pola `Target` trafi komponent Transform z innej zawartości, na przykład z propa innego gracza lub avatara, już pierwsza próba zapisu zgłosi wyjątek informujący, że obiekt docelowy nie należy do zawartości skryptu. Błąd pojawi się w logu gry. Funkcja `Mathf.Sin` i obliczenia na wektorach wykonują się wewnątrz skryptu i działają we wszystkich typach zawartości, a `Time.time` działa w światach i propach. W avatarze `Time.time` i wywołania dotyczące transformacji zgłaszają wyjątki w bieżącym buildzie gry ([Przykłady w kontekście avatara](avatar/index.md)).
 
-Bez zapamiętanej pozycji początkowej obiekt oscylowałby wokół punktu `(0,0,0)` w lokalnym układzie współrzędnych. Przy pierwszym wywołaniu `Start` skrypt zapisuje więc położenie obiektu ustawione w edytorze, aby wyznaczyć środek ruchu. Atrybut `[WasmSerialized]` pozwala uwzględnić to prywatne pole w serializowanym stanie, zgodnie z zasadami opisanymi na stronie [Serializacja](../serialization.md).
+Każdy klient uruchamia własną kopię skryptu, więc ruch nie jest synchronizowany między graczami. U każdego z nich ruch rozpoczyna się z chwilą wczytania zawartości, dlatego dwaj gracze mogą widzieć obiekt w różnych fazach ruchu. W przypadku świata zwykle nie stanowi to problemu. Jeśli ma to znaczenie, steruj fazą na podstawie wspólnej wartości przesyłanej przez [komunikację sieciową](../networking.md).
 
-## Warianty przykładu [#things-to-try]
+## Testowanie
 
-Aby obiekt poruszał się po przekątnej, ustaw `axis` na `new Vector3(1f, 0f, 1f)`. Aby uzyskać obrót, zastąp zapis do `target.localPosition` instrukcją `target.localRotation = Quaternion.Euler(0f, offset * 90f, 0f)`. Dodaj atrybut `[Range(0.1f, 5f)]` do pola `frequencyHz`, aby w panelu Inspector pojawił się suwak. Atrybut działa wyłącznie w edytorze i nie wpływa na działanie skryptu w grze. Ruch podczas gry można regulować suwakiem interfejsu, do którego przypisano `SetAmplitude(float)`.
+Użyj opcji Build & Test w panelu budowania CCK i obserwuj ruch obiektu. Jeśli przyciski zostały skonfigurowane, naciśnij Stop, aby przywrócić pozycję początkową obiektu, a potem Play, aby ponownie uruchomić ruch.
+
+## Warianty przykładu
+
+Ustaw `axis` na `new Vector3(1f, 0f, 1f)`, aby uzyskać ruch po przekątnej, lub zastąp zapis do `target.localPosition` obrotem za pomocą instrukcji `target.localRotation = Quaternion.Euler(0f, offset * 90f, 0f)`. Dodanie atrybutu `[Range(0.1f, 5f)]` do pola `frequencyHz` powoduje pojawienie się suwaka w panelu Inspector (działa tylko w edytorze, podobnie jak `[Header]` i `[Tooltip]`, natomiast `[Min]` i `[TextArea]` powodują błąd budowania w bieżącym module CCK). Przypisanie metody `SetAmplitude(float)` do suwaka interfejsu pozwala regulować ruch podczas gry.

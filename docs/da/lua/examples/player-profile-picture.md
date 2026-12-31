@@ -1,20 +1,29 @@
 ---
 title: "Spillerens profilbillede og avatarbillede"
-description: "Et script, der henter den lokale spillers profilbillede og avatarbillede og viser dem på hver sin flade."
+description: "Hent den lokale spillers profilbillede og avatarbillede, og vis dem på hver sin flade."
 tags: [lua, example]
-sourceHash: "f25565d41e25"
+sourceHash: "db095fbe98f6"
 ---
 
-Scriptet anmoder om den lokale spillers profilbillede og et billede af den avatar, spilleren bruger. Når billederne er hentet, viser scriptet dem på hver sin flade i scenen.
+Scriptet anmoder om den lokale spillers profilbillede og et billede af spillerens nuværende avatar og viser dem på hver sin flade. Eksemplet viser, hvordan en anmodning håndteres, når svaret kommer senere. Scriptet angiver en funktion, som spillet kalder, når billedet er hentet.
 
-Opret en flade til hvert billede, og bind fladernes Mesh Renderer-komponenter som henholdsvis `playerMeshRenderer` og `avatarMeshRenderer` i Bound Objects. En binding til selve komponenten kendes på, at posten i Inspector viser ikonet for Mesh Renderer, mens en binding til objektet viser ikonet for GameObject. Hvis du vælger at binde objekterne, skal du kalde `GetComponent` på hvert objekt for at hente komponenten.
+Scriptet virker i en verden, på en prop eller en avatar, så længe begge flader er en del af samme indhold. Hver spiller, som kører scriptet, ser sine egne billeder. Hvis indstillingen for kun at køre scriptet hos ejeren er slået til på avataren eller proppen, kører scriptet kun på din klient, så andre spillere ser fladerne med deres oprindelige materiale.
+
+## Opsætning [#setup]
+
+1. Opret to flader i indholdet, én til profilbilledet og én til avatarbilledet. Giv dem et materiale med en shader, der har en `_MainTex`-tekstur, f.eks. Unitys Standard eller Unlit/Texture.
+2. Tilføj en `CVR Lua ClientBehaviour` til et valgfrit GameObject i samme indhold.
+3. Tilføj `playerMeshRenderer` og `avatarMeshRenderer` under Bound Objects. Træk hver flade ind, og vælg dens Mesh Renderer-komponent med knappen C, så posten henviser til komponenten (posten viser derefter ikonet for Mesh Renderer). Hvis du i stedet binder de to GameObjects, skal du kalde `GetComponent("UnityEngine.MeshRenderer")` på dem i scriptet.
+4. Opret et CVR Lua Script med koden nedenfor, og træk det ind i Script Asset.
+
+## Kode [#code]
 
 ```lua
 UnityEngine = require "UnityEngine"
 
 function Start()
 
-    -- Get the references to the mesh rendereres
+    -- The two Mesh Renderers bound in Bound Objects
     local playerMeshRenderer = BoundObjects.playerMeshRenderer
     local avatarMeshRenderer = BoundObjects.avatarMeshRenderer
 
@@ -24,16 +33,14 @@ function Start()
     -- Request the profile picture image for the player
     print("Requesting the player's profile image for player " .. player.UserID)
     player.RequestProfileImage(function(texture)
-        -- Call the GetProfileImage while wrapping the function in a local create function
-        -- so we can send some additional context (the player's reference, and the mesh renderer)
+        -- Wrap the handler so it also receives the player and the renderer
         OnPlayerProfileImage(texture, player, playerMeshRenderer)
     end, true)
 
     -- If the player has the avatar loaded, request the current avatar image for the player
     if player.Avatar.IsLoaded then
         print("Requesting the avatar's profile image for avatar " .. player.Avatar.AvatarID)
-        -- Call the GetProfileImage while wrapping the function in a local create function
-        -- so we can send some additional context (the player's avatar reference, and the mesh renderer)
+        -- Wrap the handler so it also receives the avatar and the renderer
         player.Avatar.RequestImage(function(texture)
             OnAvatarImage(texture, player.Avatar, avatarMeshRenderer)
         end, true)
@@ -47,9 +54,8 @@ function OnPlayerProfileImage(texture, player, playerMeshRenderer)
         return
     end
     -- Get the current material on the meshrenderer and set the texture
-    -- The material SetTexture requires a Texture instance, and not Texture2D
-    -- which is why we called GetProfileImage with the second arg true, so the
-    -- texture is returned as a Texture instead of Texture2D
+    -- Material.SetTexture takes a Texture, not a Texture2D, which is why the
+    -- request passed true as its second argument
     local materialInstance = playerMeshRenderer.material
     materialInstance.SetTexture("_MainTex", texture)
 end
@@ -61,10 +67,21 @@ function OnAvatarImage(texture, avatar, avatarMeshRenderer)
         return
     end
     -- Get the current material on the meshrenderer and set the texture
-    -- The material SetTexture requires a Texture instance, and not Texture2D
-    -- which is why we called GetProfileImage with the second arg true, so the
-    -- texture is returned as a Texture instead of Texture2D
+    -- Material.SetTexture takes a Texture, not a Texture2D, which is why the
+    -- request passed true as its second argument
     local materialInstance = avatarMeshRenderer.material
     materialInstance.SetTexture("_MainTex", texture)
 end
 ```
+
+## Funktion [#how-it-works]
+
+`RequestProfileImage` og `RequestImage` returnerer med det samme. Når billedet er hentet, kalder spillet den angivne funktion med teksturen som første argument eller `nil`, hvis hentningen mislykkedes. Det andet argument er brugerens id (for `RequestProfileImage`) eller avatarens id (for `RequestImage`). De anonyme funktioner i eksemplet kalder de egentlige callbackfunktioner, så de også kan videregive den relevante spiller og renderer.
+
+Det andet argument, `true`, anmoder om en `Texture` i stedet for en `Texture2D`, fordi `Material.SetTexture` forventer en `Texture`. Ved læsning af `renderer.material` får scriptet rendererens egen kopi af materialet, så ændringen af teksturen kun påvirker den pågældende flade.
+
+`player.Avatar.IsLoaded` sikrer, at scriptet først anmoder om avatarbilledet, når avataren er indlæst. Under indlæsningen er der endnu intet avatarbillede at hente.
+
+## Test [#test-it]
+
+Indlæs indholdet. Efter et øjeblik viser den første flade dit profilbillede og den anden billedet af din nuværende avatar. Lua-konsollen i hovedmenuen viser linjerne med "Requesting" og "Received". Hvis en flade forbliver tom, skal du søge i konsollen efter "it was nil", som betyder, at hentningen mislykkedes. Kontrollér også, at fladens materiale bruger `_MainTex`.

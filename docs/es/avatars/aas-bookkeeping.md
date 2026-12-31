@@ -1,81 +1,70 @@
 ---
 title: "Sincronización y perfiles de AAS"
-description: "Parámetros del Animator que se sincronizan con Advanced Avatar Settings, reparto del presupuesto de 3200 bits, nombres que usa el menú y valores que se guardan en los perfiles."
+description: "Qué parámetros del Animator de un avatar se sincronizan mediante Advanced Avatar Settings, cómo consumen el presupuesto de 3200 bits, con qué frecuencia se envían, los nombres que usa el menú, qué se guarda en los perfiles y los mensajes de error de sincronización."
 tags: [avatars, animator, aas, sync]
 source: "ABI_RC.Core.Util.AnimatorManager.AvatarAnimatorManager (Assembly-CSharp.dll)"
-sourceHash: "5ce2fa1c31f5"
+sourceHash: "a160c41863ae"
 ---
 
-La función Advanced Avatar Settings (AAS) permite sincronizar los parámetros personalizados del Animator con los demás jugadores. El avatar solo los sincroniza si tiene activada la función, con un presupuesto compartido de 3200 bits. Cada parámetro de coma flotante o entero que se sincroniza ocupa 32 bits, mientras que cada grupo de hasta ocho booleanos ocupa 8 bits. Los parámetros que no caben se quedan en el cliente local. Las entradas de color y joystick requieren nombres con sufijos específicos (`-r`/`-g`/`-b`, `-x`/`-y`/`-z`), y solo se guardan en los perfiles los parámetros vinculados a una entrada del menú.
+La función Advanced Avatar Settings (AAS) permite que los parámetros personalizados del Animator lleguen a otros jugadores. Solo se sincronizan si está marcada la casilla Advanced Settings de [CVR Avatar](/cck/components/cvr-avatar) (la que aparece en la cabecera de la sección desplegable Advanced Settings). Comparten un presupuesto de 3200 bits, del que cada valor de coma flotante o entero sincronizado ocupa 32 bits y cada grupo de hasta ocho booleanos ocupa 8 bits. Los parámetros que no caben quedan en el cliente local. Las entradas de color y joystick del menú requieren nombres de parámetros con sufijos (`-r`, `-g`, `-b` y `-x`, `-y`, `-z`), y solo se guardan en los perfiles los parámetros asociados a una entrada del menú.
 
 ## Requisitos de sincronización [#which-parameters-sync]
 
-Al cargar el avatar, el juego ejecuta `AvatarAnimatorManager.CreateParameterDefinition` una vez por cada parámetro del Animator. Solo tiene en cuenta los parámetros con un nombre válido si el `CVRAvatar` tiene activada la función Advanced Avatar Settings (`avatarUsesAdvancedSettings`). Para entrar en la distribución, el nombre del parámetro no puede empezar por `#` y el parámetro debe caber en el presupuesto. Quedan excluidos los de tipo `Trigger`, los [parámetros básicos](/avatars/animator-parameters/) y los que controla una curva de animación.
+Al cargar el avatar, el juego recorre una sola vez los parámetros de su `Animator`, en el orden del controlador. Para incluir un parámetro en la sincronización deben cumplirse todas estas condiciones: la casilla Advanced Settings de CVR Avatar está marcada, el nombre no empieza por `#`, el parámetro no es de tipo Trigger ni es uno de los [parámetros básicos](/avatars/animator-parameters/), ninguna curva de animación lo controla y todavía cabe en el presupuesto.
 
-El presupuesto incluye todos los parámetros del controlador que reúnen estos requisitos, aunque no figuren en el menú de AAS o hayan dejado de usarse. Con la función Advanced Avatar Settings desactivada, todos los parámetros personalizados se quedan en el cliente local.
+La presencia de un parámetro en el menú Advanced Settings no influye en la sincronización. Se tienen en cuenta todos los parámetros del controlador que cumplen los requisitos, incluso los que ya no se utilizan y siguen ocupando bits del presupuesto. Si la casilla Advanced Settings está desmarcada, ningún parámetro personalizado del avatar se sincroniza.
 
 ## Presupuesto de bits [#bit-budget]
 
-Los límites se definen en `AvatarDefinitions`.
-
-```csharp
-public const int AAS_MAX_SYNCED_BITS = 3200;
-public const int AAS_FLOAT_BIT_USAGE = 32;
-public const int AAS_INT_BIT_USAGE = 32;
-public const int AAS_BOOL_BYTE_BIT_USAGE = 8;
-```
-
 | Tipo de parámetro | Bits que ocupa |
 | --- | --- |
-| `Float` | 32 bits |
-| `Int` | 32 bits |
-| `Bool` | 8 bits para el primer booleano de cada grupo de ocho y `0` para los siete siguientes |
-| `Trigger` | 0 (siempre local) |
+| Float | 32 bits |
+| Int | 32 bits (se sincroniza todo el intervalo de enteros) |
+| Bool | 8 bits para el primer booleano de cada grupo de ocho y `0` para cada uno de los siete restantes |
+| Trigger | 0 (siempre local) |
 
-El juego comprueba los parámetros uno a uno en el orden del controlador. Si un parámetro hace que el total supere los 3200 bits, lo deja en el cliente local y sigue comprobando los siguientes. Todavía puede caber alguno que ocupe menos espacio, como un booleano que aproveche el espacio libre de un byte ya en uso. Conviene dejar margen, porque el juego no avisa cuando un parámetro queda fuera.
+El juego comprueba uno a uno los parámetros en el orden del controlador. Cuando uno supera el límite de 3200 bits al sumarlo al total, se omite y permanece local, pero los parámetros posteriores que ocupen menos pueden caber todavía (por ejemplo, un booleano que entre en un grupo ya iniciado). Conviene reservar algo de margen, pues el juego no avisa si omite un parámetro.
 
-## Distribución de los parámetros sincronizados [#sync-layout]
+En la sección desplegable Advanced Settings de CVR Avatar, el CCK indica el consumo como `(current, generated) of 3200 Synced Bits used`. La primera cifra corresponde al controlador Animation Overrides actual y la segunda al que generaría el CCK a partir de las entradas del menú. El CCK también cuenta los parámetros que controla una curva de animación y que el juego excluye, por lo que su cifra puede ser algo mayor que el consumo real en el juego.
 
-Una vez configurado el avatar, el juego agrupa por tipo los parámetros que se sincronizan y coloca primero los de coma flotante, después los enteros y, por último, los booleanos. A cada parámetro le asigna un índice de sincronización y reúne los valores predeterminados en un bloque de datos de sincronización. También calcula un hash a partir de los nombres y tipos para que los clientes receptores puedan comprobar que han obtenido la misma distribución a partir del mismo avatar.
+## Transmisión de los valores a otros jugadores [#how-values-reach-other-players]
 
-En el cliente de quien lleva el avatar, cada escritura en un parámetro sincronizado actualiza el bloque de datos y marca como modificada la entrada correspondiente. El cliente puede enviar el bloque completo con el hash de la distribución o una actualización parcial que solo enumera por índice las entradas modificadas. El cliente receptor solo acepta el bloque completo si coinciden el hash y el tamaño con los que calculó, y aplica las actualizaciones parciales entrada por entrada. Las copias remotas nunca envían cambios de vuelta.
+Los demás jugadores solo aplican los valores si su copia del avatar tiene los mismos parámetros sincronizados que la del jugador que lo lleva, con los mismos nombres y tipos en el mismo orden. Esto ocurre cuando todos han cargado la misma subida del avatar. Si una copia difiere, normalmente porque el cliente conserva una versión anterior, ignora los valores recibidos, mantiene los predeterminados y registra el segundo mensaje de la sección [Fallos de sincronización](#when-sync-fails).
 
-Si un avatar remoto necesita la primera pose y los ajustes de quien lo lleva, el cliente receptor lo mantiene inactivo y aplaza su configuración hasta recibirlos. Si llega un bloque de datos completo durante la espera, el cliente lo guarda y lo comprueba durante la configuración, antes del aviso de que el avatar remoto se ha cargado. Solo aplica el bloque si coinciden el hash de la distribución y el tamaño. Como el avatar se activa antes de configurarse, `Awake` y `OnEnable` se ejecutan en sus componentes y scripts antes de que se apliquen los valores. El juego envía el aviso de carga incluso si el cliente rechaza el bloque. Antes de 2026.4.0, el cliente receptor activaba el avatar y volvía a ocultarlo durante la espera.
+El cliente envía los valores sincronizados que han cambiado aproximadamente cada cuatro ciclos del servidor (diez veces por segundo a la frecuencia predeterminada de 40, que el servidor puede modificar). Por ello, un valor que cambia y vuelve a su estado anterior entre dos envíos quizá no llegue a ningún otro jugador. Un cliente que acaba de empezar a recibir los valores o que ha perdido una actualización recibe primero el conjunto completo e ignora los cambios hasta tenerlo.
 
-## Entradas del menú de AAS y nombres de parámetros [#aas-menu-entries-and-parameter-names]
+Si el cliente de otro jugador termina de cargar el avatar antes que el cliente de quien lo lleva, mantiene su copia oculta hasta que este último lo haya cargado o hasta recibir la primera pose y los primeros valores. Los componentes y scripts del avatar ejecutan `Awake` y `OnEnable` antes de que se apliquen dichos valores, por lo que en esos eventos leen los valores predeterminados del controlador. Antes de 2026.4.0, el cliente receptor activaba el avatar y después volvía a ocultarlo durante la espera.
 
-Durante la configuración, el juego lee cada `CVRAdvancedSettingsEntry` y, a partir de su `machineName`, registra los nombres de los parámetros del Animator que controla esa entrada.
+Mientras tanto, el otro jugador ve el [Lookalike](/avatars/lookalikes) o la figura de sustitución, con el mensaje Waiting for wearer debajo de la etiqueta de nombre. Una copia en espera ya no retrasa la carga de otros avatares en ese cliente. Si el cliente de quien lleva el avatar comunica un fallo de carga (por ejemplo, porque un script no termina de configurarse o porque los filtros del propio jugador lo bloquean en su cliente), los demás jugadores interrumpen la carga y muestran el avatar como fallido: la figura de sustitución en forma de holograma rojo y el texto Failed to load bajo la etiqueta de nombre. Cuando el cliente de quien lo lleva comunica más tarde que ha cargado el avatar, los demás vuelven a cargarlo. Durante la descarga, el cliente comunica el progreso al menos cada 20 segundos mientras siga avanzando, de modo que una descarga lenta ya no parece haber fallado para los demás jugadores.
+
+## Entradas de Advanced Settings y nombres de parámetros [#advanced-settings-entries-and-parameter-names]
+
+El juego lee todas las entradas de Advanced Settings y registra los nombres de los parámetros del Animator que controla cada una según el nombre de parámetro de la entrada:
 
 | Tipo de entrada | Parámetros del Animator |
 | --- | --- |
-| `MaterialColor` | `<machineName>-r`, `<machineName>-g`, `<machineName>-b` |
-| `Joystick3D`, `InputVector3` | `<machineName>-x`, `<machineName>-y`, `<machineName>-z` |
-| `Joystick2D`, `InputVector2` | `<machineName>-x`, `<machineName>-y` |
-| Resto de tipos (`Slider`, `Dropdown`, `Toggle`, ...) | `<machineName>` |
+| Color | `<name>-r`, `<name>-g`, `<name>-b` |
+| Joystick 3D, Input Vector 3 | `<name>-x`, `<name>-y`, `<name>-z` |
+| Joystick 2D, Input Vector 2 | `<name>-x`, `<name>-y` |
+| Resto de tipos (Toggle, Dropdown, Slider, Input Single) | `<name>` |
 
-Por ejemplo, para un selector de color llamado `HairColor`, el controlador debe declarar los parámetros de coma flotante `HairColor-r`, `HairColor-g` y `HairColor-b`. Un único parámetro llamado `HairColor` no recibe ningún valor del selector.
-
-Cuando una entrada del menú hace referencia a un parámetro por su nombre, el juego lo marca como `IsAAS`. Esa marca es un requisito para que el valor pueda guardarse en un perfil.
+Por tanto, un selector de color llamado `HairColor` requiere que el controlador tenga los parámetros de coma flotante `HairColor-r`, `HairColor-g` y `HairColor-b`. Un solo parámetro llamado `HairColor` no recibe ningún valor del selector. Para poder guardar un parámetro en un perfil, es necesario que una entrada del menú haga referencia a su nombre.
 
 ## Perfiles [#profiles]
 
-`GetAdditionalSettingsCurrent()` reúne los parámetros para los que `CanSaveToProfile` devuelve verdadero.
+Un perfil conserva el valor que tenga en el momento de guardarlo cada parámetro asociado a una entrada del menú, siempre que no sea básico ni esté controlado por una curva de animación. Un parámetro que solo se modifica mediante activadores, controladores de parámetros, flujos de parámetros u OSC se sincroniza si cabe en el presupuesto, pero nunca se guarda en un perfil.
 
-```csharp
-public bool CanSaveToProfile => isValid && !isCore && !IsReadOnly && IsAAS;
-```
+Al cargar el avatar, el juego aplica primero los valores predeterminados de las entradas del menú y después carga el último perfil que el jugador seleccionó para ese avatar, si existe. La carga de un perfil, desde el menú o mediante OSC `/avatar/profile/change`, escribe cada valor guardado con el mismo mecanismo de escritura del menú, por lo que se sincroniza igual que un cambio realizado desde el menú. Solo el avatar local recibe los valores predeterminados y los perfiles de esta manera. Las copias de los demás jugadores reciben los valores mediante la sincronización.
 
-En un perfil solo se guardan parámetros válidos que estén vinculados a una entrada del menú de AAS, que no sean básicos y que no estén controlados por una curva de animación. Un parámetro que solo se controla por medio de scripts, controladores de parámetros u OSC se sincroniza si cabe en el presupuesto, pero nunca se guarda en el perfil.
+El juego guarda los perfiles de cada avatar en un archivo, `<avatar id>.advavtr`, dentro de la carpeta `AvatarsAdvancedSettingsProfiles` de la carpeta de datos del juego (la que contiene `Player.log`, descrita en [Registros del juego](/logs/)). Para restablecer los valores predeterminados de un avatar y dejarlo sin perfiles guardados, basta con eliminar ese archivo. Cada perfil guarda los nombres de los parámetros, por lo que, si se cambia el nombre de un parámetro, los perfiles antiguos dejan de asignarle su valor.
 
-Al cargar un perfil, `ApplyAdvancedSettingsFileProfile(values)` llama a `SetParameter` por cada valor guardado y notifica el cambio al menú mediante `SendAdvancedAvatarUpdate(name, value, markChange: false)`. `ApplyDefaultAASProfile()` sigue el mismo procedimiento con los valores predeterminados del avatar y el juego solo lo llama al configurar el avatar local.
+## Fallos de sincronización [#when-sync-fails]
 
-## Inspección de avatares [#inspecting-an-avatar]
+Estos mensajes del registro del juego indican que se ha producido un fallo:
 
-Para el desarrollo de herramientas y mods, `AvatarAnimatorManager` expone dos propiedades de solo lectura.
-
-| Propiedad | Significado |
+| Mensaje del registro | Significado |
 | --- | --- |
-| `SyncedParameterCount` | Número de parámetros incluidos en la distribución. |
-| `AasLayoutHash` | Hash de esa distribución. Dos clientes con el mismo avatar deberían obtener el mismo hash. |
+| `Could not lay out the synced parameters of <avatar>, none of them will sync: <reason>` | El cliente de quien lleva el avatar no pudo establecer la distribución de los parámetros. No se sincroniza ningún parámetro personalizado de este avatar. |
+| `Ignoring <player>'s avatar settings, their copy of the avatar has different parameters from ours` | La copia del avatar del cliente receptor tiene un conjunto distinto de parámetros sincronizados, normalmente porque ambos clientes han cargado versiones diferentes del avatar. Esa copia conserva sus valores predeterminados. |
 
-Las versiones anteriores del juego exponían contadores por tipo (`AASBitUsage`, `AASSyncedFloatCount` y otros) y un único indicador de cambios pendientes, que ya no están disponibles.
+Para comprobar la sincronización, se cambia una entrada del menú en un cliente y se observa el avatar desde otro cliente en la misma instancia. Los parámetros que cambian en la pantalla del primer cliente pero no en el segundo son locales. Conviene comprobar el prefijo `#`, el tipo, el presupuesto y la casilla Advanced Settings de CVR Avatar. La prueba debe hacerse con el avatar subido. Cuando se lleva un avatar de Build & Test, los demás jugadores lo ven con el estado Incompatible (se muestra la figura de sustitución) y el juego no envía ninguno de los valores de sus parámetros (véase [Pruebas de builds locales](/cck/testing-and-performance#testing-local-builds)).

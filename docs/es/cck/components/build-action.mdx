@@ -1,23 +1,23 @@
 ---
 title: "CCK Build Action"
-description: "Componente del editor que activa, desactiva, modifica, destruye o instancia objetos durante la compilación del contenido, con una configuración independiente para cada plataforma de destino."
+description: "Componente exclusivo del editor que activa, desactiva, modifica, destruye o instancia objetos mientras el CCK compila el contenido, con una configuración independiente por plataforma de destino."
 tags: [cck, components, editor, build]
 source: "CCK.CE.Runtime.BuildActions.CCKBuildAction (Assembly-CSharp.dll)"
-sourceHash: "11a950828c6d"
+sourceHash: "e597ac7c4281"
 ---
 
-Al compilar el contenido, el CCK ejecuta la lista de cambios de `CCKBuildAction` sobre una escena o un prefab. Esto permite publicar configuraciones distintas para Windows y Android desde un mismo proyecto. El CCK retira el componente antes de subir el contenido.
+`CCKBuildAction` ejecuta una serie de modificaciones en la escena o el prefab durante la compilación del CCK. Permite publicar variantes para Windows y Android a partir de un mismo proyecto. El componente se elimina antes de subir el contenido.
 
 <Badge text="Solo en el editor" variant="note" />
 
-El componente se añade desde **Add Component > ChilloutVR Editor > CCK Build Action**. Como el CCK aplica todos los cambios a la copia de compilación, la escena de trabajo se conserva intacta.
+Se añade desde Add Component > ChilloutVR Editor > CCK Build Action. Los cambios se aplican a la copia que se está compilando, de modo que la escena de trabajo queda intacta.
 
 ## Campos [#fields]
 
 | Nombre | Tipo | Valor predeterminado | Descripción |
 |----------------|------------------|---------------------|--------------------------------------------------------------|
-| `platformType` | `PlatformType` | `Windows, Android` | Indicadores que seleccionan las plataformas de destino para las que se ejecutan las acciones. |
-| `buildActions` | `BuildAction[]` | vacío | Lista de acciones en orden de ejecución. |
+| `platformType` | `PlatformType` | `Windows, Android` | Indicadores de las plataformas de destino en las que se ejecutan las acciones. |
+| `buildActions` | `BuildAction[]` | vacío | Acciones que se ejecutan en el orden indicado. |
 
 ### PlatformType (indicadores) [#platformtype-flags]
 
@@ -28,32 +28,30 @@ El componente se añade desde **Add Component > ChilloutVR Editor > CCK Build Ac
 
 ## BuildAction [#buildaction]
 
-Todas las entradas tienen un `actionType` y un `targetObject`. De los campos restantes, el Inspector solo muestra los que se usan en el tipo de acción seleccionado.
+Cada entrada contiene un `actionType` y un `targetObject`. Los demás campos dependen del tipo de acción. El Inspector muestra únicamente los que corresponden al tipo seleccionado.
 
-| Tipo de acción | Destino | Campos que usa | Efecto |
+| Tipo de acción | Destino | Campos utilizados | Efecto |
 |---------------------------------|----------------------------------|-----------------------------------------------|------------------------------------------------------------------------|
-| `SetGameObjectOrBehaviourState` | `GameObject` o `Behaviour` | `boolValue` (Enabled) | Activa o desactiva un GameObject mediante `SetActive` o un Behaviour mediante `enabled`. |
-| `SetPropertyValue` | Cualquier objeto | `propertyName` y un campo de valor | Busca por nombre el campo público o la propiedad pública modificable y le asigna el valor indicado. |
-| `DestroyObject` | `GameObject` o `Component` de la escena | Ninguno | Destruye el objeto o componente de destino y rechaza los recursos ajenos a la escena. |
-| `InstantiateObject` | `GameObject` de un prefab | Ninguno | Crea una instancia del prefab y, a continuación, ejecuta las acciones de compilación de la raíz de esa instancia. |
-| `SetGameObjectLayer` | `GameObject` | `layerValue` (Layer), `boolValue` (Include Children) | Cambia la capa del objeto y, si está marcada la opción Include Children, también la de sus hijos directos. |
+| `SetGameObjectOrBehaviourState` | `GameObject` o `Behaviour` | `boolValue` (Enabled) | Invoca `SetActive` en un GameObject o asigna `enabled` en un Behaviour. |
+| `SetPropertyValue` | cualquier objeto | `propertyName` y un campo de valor | Asigna un valor a una propiedad pública modificable o a un campo público por su nombre. |
+| `DestroyObject` | `GameObject` o `Component` de la escena | ninguno | Destruye el destino. Se rechazan los recursos que no pertenecen a la escena. |
+| `InstantiateObject` | `GameObject` de un prefab | ninguno | Crea una instancia del prefab y ejecuta las acciones de compilación de la raíz de la nueva copia. |
+| `SetGameObjectLayer` | `GameObject` | `layerValue` (Layer), `boolValue` (Include Children) | Asigna la capa. Con Include Children activado, también la asigna a los hijos directos. |
 
-`SetPropertyValue` lee el campo que coincide con el tipo de la propiedad, ya sea `intValue`, `floatValue`, `stringValue`, `boolPropertyValue`, `vector3Value` o `colorValue`. El Inspector muestra un aviso si el tipo de la propiedad es incompatible.
+`SetPropertyValue` obtiene el valor del campo que corresponde al tipo de propiedad: `intValue`, `floatValue`, `stringValue`, `boolPropertyValue`, `vector3Value` o `colorValue`. Los demás tipos de propiedad son incompatibles y el Inspector lo indica.
 
 ## Comportamiento [#behaviour]
 
-Al preparar un avatar, un prop o un mundo para la compilación, el CCK recorre todos los componentes `CCKBuildAction` del contenido. En cada uno, solo ejecuta la lista de acciones si la plataforma de destino activa está incluida en `platformType`. Si el componente se desactiva en el Inspector, el CCK lo omite y sus campos quedan atenuados hasta que se vuelva a activar.
+En cada compilación de un avatar, prop o mundo, incluidas las pruebas en Play Mode, el CCK ejecuta las acciones de CCK Build Action del contenido antes de subirlo. Solo se ejecutan si la plataforma de destino activa coincide con `platformType`. Si se desmarca el componente en el Inspector, se omite y sus campos quedan atenuados mientras esté desactivado.
 
-Las acciones `InstantiateObject` se pueden anidar hasta que la cadena alcanza una profundidad de 10, momento en el que se interrumpe con un error. En cada instancia se ejecutan únicamente las acciones del objeto raíz, por lo que se omiten las de sus hijos.
+Las cadenas de `InstantiateObject` pueden anidarse, pero se interrumpen al alcanzar una profundidad de 10 y la consola muestra el mensaje `Maximum recursion depth reached in BuildAction.Execute`. Solo se ejecutan las acciones de la raíz de la instancia, sin recorrer sus hijos.
 
-Si se produce una excepción, el CCK la registra y deja sin ejecutar las acciones pendientes de ese componente.
+`InstantiateObject` coloca la copia en el nivel superior de la escena abierta, fuera de la jerarquía del contenido. Al compilar un mundo, esa escena es la copia de compilación del mundo, por lo que la instancia se sube junto con él. Al compilar un avatar o un prop, la instancia queda fuera del avatar o del prop, no se sube y permanece en la escena después de compilar con Online Publish o Local Test. `InstantiateObject` se utiliza en mundos. Para avatares y props, se mantiene el objeto dentro del contenido y se modifica según la plataforma con `SetGameObjectOrBehaviourState` o `DestroyObject`.
 
-Como el componente implementa la interfaz `ICCKEditorOnly`, que lo identifica como exclusivo del editor, el CCK lo retira de la build antes de subir el contenido.
+Si una acción lanza una excepción, se registra en la consola y se interrumpe el resto de la lista del componente. Las comprobaciones de cada acción permiten continuar: si el destino de `SetGameObjectOrBehaviourState` no es un GameObject ni un Behaviour, si el de `DestroyObject` no es un GameObject ni un componente de la escena, o si el nombre de `SetPropertyValue` no coincide con una propiedad o campo público, se registra un error y solo se omite esa acción. Si el destino de `SetGameObjectLayer` o `InstantiateObject` no es un GameObject, o si `SetPropertyValue` carece de destino, se omite la acción sin mostrar ningún mensaje.
+
+Durante la compilación se elimina el propio componente antes de subir el contenido, de modo que no llega al juego.
 
 ## Componente relacionado [#related]
 
-[CVR Description](cvr-description).
-
-## Código fuente [#source]
-
-`CCK.CE.Runtime.BuildActions.CCKBuildAction` en `Assembly-CSharp.dll` y `CVR.CCKEditor.ContentBuilder.Processors.CCKBuildActionProcessor` en `Assembly-CSharp-Editor.dll`.
+Véase [CVR Description](cvr-description).

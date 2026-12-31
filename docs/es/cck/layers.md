@@ -1,81 +1,77 @@
 ---
 title: "Capas"
-description: "Capas de Unity reservadas por ChilloutVR, capas disponibles para props, tratamiento de capas reservadas al cargar mundos, matriz de colisiones y capa exclusiva de cámara."
+description: "Capas de Unity reservadas por ChilloutVR, capas admitidas en props, tratamiento de las capas reservadas al cargar mundos, matriz de colisiones del mundo y capa exclusiva de cámara."
 tags: [cck, layers, worlds, props, avatars, physics]
 source: "ABI_RC.Core.CVRLayers (Assembly-CSharp.dll)"
-sourceHash: "f09bd8328f57"
+sourceHash: "085a62459203"
 ---
 
-ChilloutVR asigna una función fija a la mayoría de las 32 capas de Unity y reasigna los objetos que están en capas no permitidas para su tipo de contenido. Estas reglas afectan a las colisiones de los mundos, las barreras que solo detienen a los jugadores, los props que necesitan una capa específica y los objetos que solo debe ver la cámara portátil.
+ChilloutVR asigna un propósito específico a la mayoría de las 32 capas de Unity y cambia de capa los objetos cuyo tipo de contenido no admite la asignada. Esto afecta a la configuración de colisiones en los mundos, las barreras que solo detienen a los jugadores, los props que deben permanecer en una capa determinada y los objetos que solo deben verse en la cámara portátil.
 
 ## Tabla de capas [#the-layer-table]
 
-El CCK escribe los nombres de las capas en el administrador de etiquetas del proyecto. Siempre restablece los nombres de las capas 6 a 15 a los del CCK y conserva los nombres personalizados de las capas 16 a 31. Las constantes del juego en `ABI_RC.Core.CVRLayers` tienen nombres distintos para las capas 13 a 15. La tabla recoge ambas denominaciones.
+El CCK registra los nombres de las capas en el administrador de etiquetas del proyecto. Siempre restablece los nombres de las capas 6 a 15 a los del CCK, mientras que las capas 16 a 31 conservan los nombres personalizados. Los scripts obtienen los números de capa de `CVRLayers` (`CVR.CVRLayers` en Lua, `CVRLayers` en el espacio de nombres `CVR` en WASM). Los nombres que usa para las capas 13 a 15 difieren de los del CCK, por lo que se recogen las dos denominaciones.
 
-| Índice | Nombre en un proyecto del CCK | Constante del juego | Función | Permitida en props |
+| Índice | Nombre en un proyecto del CCK | Nombre de `CVRLayers` en scripts | Función | Permitida en props |
 |-------|-----------------------|---------------|----------------|---------------|
-| 0 | `Default` | `Default` | Geometría general. Aquí se reasignan los objetos que usan capas no permitidas. | Sí |
+| 0 | `Default` | `Default` | Geometría general. Los objetos de capas no permitidas pasan a esta capa. | Sí |
 | 1 | `TransparentFX` | `TransparentFX` | Capa integrada de Unity. | Sí |
-| 2 | `Ignore Raycast` | `IgnoreRaycast` | No recibe impactos de raycasts. Contiene los activadores de [Gravity Zone](/cck/components/gravity-zone). Las partículas de avatares y props nunca chocan con ella. | Sí |
+| 2 | `Ignore Raycast` | `IgnoreRaycast` | Los rayos lanzados mediante consultas de física no detectan esta capa. En ella se encuentran los activadores de [Gravity Zone](/cck/components/gravity-zone). Las partículas de avatares y props nunca colisionan con ella. | Sí |
 | 3 | (vacío) | `Layer3` | Sin uso en el juego. | No |
-| 4 | `Water` | `Water` | Contiene los activadores de [Fluid Volume](/cck/components/fluid-volume). | Sí |
-| 5 | `UI` | `UI` | Interfaz de mundos y props. La cámara portátil tiene un interruptor propio para esta capa. | Sí |
-| 6 | `PassPlayer` | `PassPlayer` | Bloquea a `Default` y permite el paso de jugadores. | Sí |
-| 7 | `BlockPlayer` | `BlockPlayer` | Bloquea a los jugadores y permite el paso de `Default`. | Sí |
+| 4 | `Water` | `Water` | Capa de los activadores de [Fluid Volume](/cck/components/fluid-volume). | Sí |
+| 5 | `UI` | `UI` | Interfaz de mundos y props. La cámara portátil permite activar o desactivar esta capa de forma independiente. | Sí |
+| 6 | `PassPlayer` | `PassPlayer` | Bloquea los objetos de `Default` y permite el paso de los jugadores. | Sí |
+| 7 | `BlockPlayer` | `BlockPlayer` | Bloquea a los jugadores y permite el paso de los objetos de `Default`. | Sí |
 | 8 | `PlayerLocal` | `PlayerLocal` | Avatar y colisiones del jugador local. | No |
 | 9 | `PlayerClone` | `PlayerClone` | Reservada por el juego. | No |
-| 10 | `PlayerNetwork` | `PlayerNetwork` | Avatares de otros jugadores. | No |
-| 11 | `MirrorReflection` | `MirrorReflection` | Parte del preajuste **Reflect Players** de los espejos. La cámara del jugador también la renderiza. | Sí |
-| 12 | `Camera Only` | `CameraOnly` | Visible en la cámara portátil y fuera de la vista directa del jugador, como se explica más adelante. | Sí |
-| 13 | `CVRReserved1` | `CVRReserved2` | Volumen de posprocesado del juego. | No |
-| 14 | `CVRReserved2` | `CVRReserved3` | Espejos del mundo, para que no se reflejen entre sí. | No |
-| 15 | `CVRReserved3` | `UIInternal` | Menús y otras interfaces internas del juego. | No |
-| De 16 a 31 | De `CVRContent1` a `CVRContent16` | De `CVRContent1` a `CVRContent16` | De uso libre en mundos, sujetas a la matriz de colisiones personalizada. | No |
+| 10 | `PlayerNetwork` | `PlayerNetwork` | Avatares de los demás jugadores. | No |
+| 11 | `MirrorReflection` | `MirrorReflection` | Forma parte del preajuste Reflect Players de los espejos. La cámara del jugador también renderiza esta capa. | Sí |
+| 12 | `Camera Only` | `CameraOnly` | Visible desde la cámara portátil y oculta a la vista directa del jugador (véase más adelante). | Sí |
+| 13 | `CVRReserved1` | `CVRReserved2` | Volumen de posprocesado del propio juego. | No |
+| 14 | `CVRReserved2` | `CVRReserved3` | Espejos del mundo, para evitar que se reflejen entre sí. | No |
+| 15 | `CVRReserved3` | `UIInternal` | Menús y demás interfaces internas del juego. | No |
+| 16 a 31 | `CVRContent1` a `CVRContent16` | `CVRContent1` a `CVRContent16` | De uso libre en mundos y sujetas a la matriz de colisiones personalizada. | No |
 
-El comportamiento de `PassPlayer` y `BlockPlayer` depende de los ajustes de física del juego. Como esos ajustes no forman parte del código, la referencia son las notas de la versión. Desde 2024r174, `PassPlayer` también colisiona con `Ignore Raycast` y los menús del juego ya no colisionan con ninguna de las dos capas, por lo que una barrera en ellas no interfiere con el menú. La cámara en tercera persona atraviesa `PassPlayer` y las capas 2, 4 y 8 a 14.
+Los ajustes de física del juego determinan directamente el comportamiento de `PassPlayer` y `BlockPlayer`, sin necesidad de un componente. La cámara en tercera persona atraviesa `PassPlayer` y las capas 2, 4 y 8 a 14.
 
 ## Avatares [#avatars]
 
-Los avatares no pueden elegir sus capas. Cuando se filtra una copia del avatar, cada GameObject pasa a `PlayerLocal` (8) si es el avatar local o a `PlayerNetwork` (10) si es remoto. El avatar sustituto que se muestra al bloquear un avatar usa las mismas capas. La vista previa del avatar en los menús se coloca en `Camera Only` (12) y la cámara de vista previa solo renderiza esa capa.
+Las capas de los avatares se asignan por completo durante el filtrado de cada copia. Todos sus GameObjects pasan a `PlayerLocal` (8) si corresponden al avatar local o a `PlayerNetwork` (10) si pertenecen a otro jugador. Un [Lookalike](/avatars/lookalikes) o la figura de sustitución que aparece en lugar del avatar usa las mismas capas: `PlayerLocal` (8) para la figura que lleva el jugador local mientras se carga su avatar o mientras previsualiza su Lookalike, y `PlayerNetwork` (10) para las de los demás jugadores. El juego coloca la vista previa del avatar en los menús en `Camera Only` (12) y la cámara de vista previa renderiza únicamente esa capa. La vista previa del Lookalike en los detalles del avatar funciona del mismo modo.
 
 ## Props [#props]
 
-Los props solo pueden usar las capas 0, 1, 2, 4, 5, 6, 7, 11 y 12 (máscara `6391` en `ABI_RC.Core.Util.ContentFiltering.ComponentHandlers`). Al filtrar el paquete de un prop, el juego mueve a `Default` todos los objetos que estén en otra capa. La comprobación se realiza una sola vez en el prefab y cubre todos los objetos que lo componen.
+Los props solo admiten las capas 0, 1, 2, 4, 5, 6, 7, 11 y 12. Al cargar un prop, todos los objetos de otras capas pasan a `Default`. Este ajuste se realiza una sola vez sobre el prop tal como se creó, por lo que las capas que un script asigne después no se vuelven a comprobar.
 
-La versión actual incluye `MirrorReflection` en la lista, aunque las notas de versiones anteriores no la mencionaban.
+La versión actual del juego incluye `MirrorReflection` en esa lista, aunque las notas de versiones anteriores la omitían.
 
 ## Mundos [#worlds]
 
-Los mundos pueden usar todas las capas salvo las cuatro que el juego considera internas: 9 (`PlayerClone`), 13, 14 y 15. `CVRLayers.IsInternalLayer` devuelve `true` para esas cuatro capas. Cuando se carga un mundo, los objetos de esas capas pasan a `Default`, tanto en la escena como en los prefabs que generará el mundo y en los prototipos de árboles del terreno. El componente de espejo coloca los espejos del mundo en la capa 14. Véase [CVR Mirror](/cck/components/cvr-mirror).
+Los mundos admiten todas las capas excepto las cuatro que el juego reserva para uso interno: 9 (`PlayerClone`), 13, 14 y 15. En los scripts, `CVRLayers.IsInternalLayer(layer)` devuelve `true` únicamente para esas capas. Al cargar un mundo, todos los objetos que las usen pasan a `Default`, tanto en la escena como en los prefabs que se generen más adelante y en los prototipos de árboles del terreno. El propio componente de espejo asigna la capa 14 a los espejos del mundo (véase [CVR Mirror](/cck/components/cvr-mirror)).
 
-Lua aplica la misma regla durante la ejecución. Asignar una capa interna a `GameObject.layer` lanza `InternalLayerUsedException`. Lua puede asignar cualquier otra capa, incluso en props y avatares, porque las comprobaciones específicas de esos contenidos solo se ejecutan al cargarlos.
+Lua aplica la misma regla durante la ejecución. Si se asigna una capa interna a `GameObject.layer`, se lanza la excepción `InternalLayerUsedException`. Desde Lua se puede asignar cualquier otra capa, incluso en props y avatares, porque las comprobaciones de esos dos tipos de contenido solo tienen lugar durante la carga. La escritura de `GameObject.layer` desde WASM carece de esa comprobación. En scripts de mundos y props se puede asignar cualquier capa a los objetos del propio contenido, por lo que conviene comprobarla con `CVRLayers.IsInternalLayer` antes de asignarla. En un script de avatar, la escritura lanza una excepción, como cualquier llamada que incluya una comprobación de acceso (véase [Permisos](/wasm/permissions#avatar-scripts)).
 
 ## Matriz de colisiones [#the-collision-matrix]
 
-El juego solo cambia las colisiones que afectan al menos a una capa de contenido (16 a 31). Las colisiones entre las capas 0 a 15 siguen siempre los ajustes de física del juego y no se pueden modificar.
+El juego solo permite modificar las colisiones en las que interviene al menos una capa de contenido (16 a 31). Las colisiones entre las capas 0 a 15 se rigen siempre por los ajustes de física del juego y son inalterables.
 
-Sin una matriz personalizada, todas las capas colisionan con las capas 16 a 31 salvo `UI` (5) y `UIInternal` (15). Si **Use Advanced Settings** y **Use Custom Collision Matrix** están activados en [CVR World](/cck/components/cvr-world), esos pares se rigen por `collisionMatrix`. El CCK toma los valores de los ajustes de física del proyecto al ejecutar Capture Collision Matrix. Antes de publicar, se configura la matriz en Project Settings de Unity y se captura con esa opción.
+Sin una matriz personalizada, todas las capas colisionan con las capas 16 a 31, salvo `UI` (5) y `UIInternal` (15). Al activar Use Advanced Settings y Use Custom Collision Matrix en [CVR World](/cck/components/cvr-world), el juego aplica `collisionMatrix` para esos pares. El CCK la rellena con los ajustes de Physics del proyecto mediante Capture Collision Matrix. Antes de subir el contenido, se configura la matriz en Project Settings de Unity y se captura.
 
 | Fila de la matriz | Efecto en el juego |
 |------------|----------------|
-| Cualquier capa con una de las capas 16 a 31 | El juego configura `Physics.IgnoreLayerCollision` según la tabla. |
-| `PlayerLocal` (8) con una de las capas 16 a 31 | También determina si el controlador del jugador local y la cámara en tercera persona colisionan con la capa de contenido. |
-| Pares entre las capas 0 a 15 | Se ignoran y se conservan los ajustes del juego. |
+| Cualquier capa con una de las capas 16 a 31 | Colisionan o no según la configuración de la tabla. |
+| `PlayerLocal` (8) con una de las capas 16 a 31 | También determina si el controlador del jugador local y la cámara en tercera persona colisionan con esa capa de contenido. |
+| Pares entre las capas 0 a 15 | Se ignoran. Se conservan los ajustes del juego. |
 
-La matriz se aplica al cargar el mundo y vuelve a los valores predeterminados al cargar un mundo sin ajustes avanzados.
+La matriz se aplica al cargar el mundo y se restablece a la predeterminada al cargar un mundo sin ajustes avanzados.
 
 ## Cámaras y capa Camera Only [#cameras-and-the-camera-only-layer]
 
-Si el mundo tiene una cámara de referencia, el juego ignora su máscara de exclusión. La cámara del jugador renderiza todas las capas salvo la 12 (`Camera Only`), la 13 y la 15. Si falta la cámara de referencia, se aplica la máscara predeterminada, que excluye esas mismas tres capas. El posprocesado de la cámara del jugador siempre incluye el volumen del juego de la capa 13 y nunca lee los volúmenes de la capa 12.
+Si el mundo dispone de una cámara de referencia, el juego ignora su máscara de descarte. La cámara del jugador renderiza todas las capas excepto la 12 (`Camera Only`), la 13 y la 15. En ausencia de una cámara de referencia, se usa la máscara predeterminada, que también excluye esas tres capas. El posprocesado de la cámara del jugador incluye siempre el volumen del juego situado en la capa 13 y nunca tiene en cuenta los volúmenes de la capa 12.
 
-La cámara portátil parte de la máscara del jugador, añade la capa 12 y retira la 15. Tiene sus propios interruptores para `UI` (5), `PlayerLocal` (8), `PlayerClone` (9) y `PlayerNetwork` (10), y lee los volúmenes de posprocesado de la capa 12. La cámara de trayectoria también añade la capa 12 y excluye las capas 5 y 15.
+La cámara portátil toma como base la máscara de la cámara del jugador, añade la capa 12 y elimina la 15. Dispone de controles independientes para activar o desactivar `UI` (5), `PlayerLocal` (8), `PlayerClone` (9) y `PlayerNetwork` (10), y tiene en cuenta los volúmenes de posprocesado de la capa 12. La cámara de trayectoria también añade la capa 12 y excluye la 5 y la 15.
 
-Por tanto, el contenido de `Camera Only` solo se ve con la cámara portátil y su modo de trayectoria. Puede incluir elementos auxiliares ocultos, fondos para fotos o un volumen de posprocesado exclusivo para capturas. Los espejos solo reflejan la capa si está en su máscara de reflexión, en cuyo caso el CCK muestra un aviso.
+Así, los elementos de `Camera Only` solo se ven en la cámara portátil y en su modo de trayectoria. Algunos usos son los elementos auxiliares ocultos, los fondos para fotografías o los volúmenes de posprocesado exclusivos para las capturas. Los espejos reflejan esta capa únicamente si su máscara de reflexión la incluye, algo que el CCK señala mediante una advertencia.
 
 ## Documentación relacionada [#related]
 
-[Filtrado de contenido](/cck/content-filtering) describe las fases de carga que mueven los objetos entre capas. [CVR Mirror](/cck/components/cvr-mirror) explica cómo se gestionan las capas en los espejos.
-
-## Código fuente [#source]
-
-`ABI_RC.Core.CVRLayers`, `ABI_RC.Core.Util.ContentFiltering.ComponentHandlers`, `ABI.CCK.Components.CVRWorld`, `ABI_RC.Core.Player.PlayerSetup` y `ABI_RC.Systems.Camera.PortableCamera` en `Assembly-CSharp.dll`.
+[Filtrado de contenido](/cck/content-filtering) describe las fases de carga que reasignan las capas de los objetos. [CVR Mirror](/cck/components/cvr-mirror) explica el tratamiento de las capas por parte de los espejos.

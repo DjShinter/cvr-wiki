@@ -1,27 +1,27 @@
 ---
 title: Visual Novel und Storyboard
-description: Kompaktes Dialogsystem für Welten, das Text Zeichen für Zeichen einblendet und an jeder Verzweigung zwei Auswahlmöglichkeiten bietet.
+description: Kleines System für verzweigte Geschichten in Welten, das den Dialogtext Zeichen für Zeichen einblendet und an Verzweigungen jeweils zwei Auswahlmöglichkeiten bietet.
 tags: [wasm, examples, world, game, visual-novel]
 source: docs/examples/world/VisualNovel.cs
-sourceHash: "5f00569b5a63"
+sourceHash: "31eecae3d807"
 ---
 
-Das Beispiel zeigt ein kompaktes System für verzweigte Dialoge, wie sie in einer Visual Novel oder einem Storyboard in einer Welt vorkommen. Die Geschichte lässt sich im Inspector als Array aus `DialogNode`-Structs bearbeiten. In jedem Dialogknoten sind die sprechende Figur, der Dialogtext und der reguläre Folgeknoten hinterlegt, ebenso die Beschriftungen für zwei Auswahlmöglichkeiten mit je einem Zielindex. Sobald der Text vollständig eingeblendet ist, richtet sich die weitere Anzeige nach den Angaben im aktuellen Knoten. Sind Auswahlmöglichkeiten definiert, erscheint ein Bereich mit beiden Optionen, andernfalls eine Schaltfläche zum Fortfahren. Der Dialog läuft vollständig lokal in der Szene, ohne Dateispeicher oder Netzwerk.
+Dieses Beispiel implementiert ein kompaktes System für verzweigte Dialoge in einer Visual Novel oder einem Storyboard in einer Welt. Die Geschichte wird im Inspector als Array von Structs des Typs `DialogNode` bearbeitet. Jeder Dialogknoten enthält eine sprechende Figur, den Dialogtext, einen regulären Folgeknoten und die Texte für zwei Auswahlmöglichkeiten mit den jeweiligen Zielindizes. Das Skript blendet zuerst den Text Zeichen für Zeichen ein. Je nachdem, ob der aktuelle Dialogknoten Auswahlmöglichkeiten definiert, erscheint anschließend entweder eine Schaltfläche zum Fortfahren oder ein Bereich mit zwei Schaltflächen zur Auswahl. Der gesamte Ablauf findet lokal in der Szene statt, ohne Datenspeicherung oder Netzwerkkommunikation, sodass jeder Spieler die Geschichte im eigenen Tempo lesen kann. Das Beispiel wurde für Welten entwickelt und läuft auch in Props, da es keine ausschließlich in Welten verfügbaren Funktionen nutzt.
 
-## Szeneneinrichtung [#scene-setup]
+## Aufbau der Szene
 
-Die folgende Tabelle zeigt, welche Elemente das Canvas für die Dialogoberfläche in der Welt enthält.
+Für die Dialogoberfläche wird in der Welt ein Canvas mit folgenden Elementen benötigt.
 
 | Element | Zweck |
 | --- | --- |
-| `speakerLabel` (TMP) | Anzeige der gerade sprechenden Figur. |
-| `textLabel` (TMP) | Anzeige des Dialogtexts, der nach und nach eingeblendet wird. |
-| `continuePanel` | Bereich mit der Schaltfläche `Advance` zum Fortfahren (`onClick` → `OnAdvanceClicked`). |
-| `choicePanel` | Bereich mit zwei Schaltflächen, deren Beschriftungen in `choiceALabel` und `choiceBLabel` stehen. Die Schaltflächen werden mit `OnChoiceAClicked` und `OnChoiceBClicked` verknüpft. |
+| `speakerLabel` (TMP) | Name der sprechenden Figur. |
+| `textLabel` (TMP) | Dialogtext, der nach und nach eingeblendet wird. |
+| `continuePanel` | Schaltfläche `Advance` zum Fortfahren (`onClick` → `OnAdvanceClicked`). |
+| `choicePanel` | Zwei Schaltflächen mit den Beschriftungen `choiceALabel` und `choiceBLabel`, die mit `OnChoiceAClicked` und `OnChoiceBClicked` verknüpft sind. |
 
-Die Komponente `VisualNovel` wird am Wurzelobjekt der Welt hinzugefügt und die Geschichte im Array `nodes[]` der Komponente hinterlegt. Jeder Eintrag enthält `speaker` und `text` sowie entweder `nextDefault` für einen linearen Verlauf oder `choiceA` / `choiceAGoto` / `choiceB` / `choiceBGoto` für eine Verzweigung.
+Die Schaltflächen werden über ihre jeweiligen Listen On Click () verknüpft. Anschließend wird die Komponente `VisualNovel` einem GameObject in der Welt hinzugefügt. Die Textanzeigen und Bereiche werden per Drag-and-drop zugewiesen, und der Dialogverlauf wird im Array `Nodes` festgelegt. Jeder Eintrag enthält `speaker` und `text` sowie entweder `nextDefault` zur linearen Fortsetzung oder `choiceA` / `choiceAGoto` / `choiceB` / `choiceBGoto` für eine Verzweigung.
 
-## Aufbau der Dialogknoten [#shape]
+## Aufbau der Dialogknoten
 
 ```csharp
 [Serializable]
@@ -37,7 +37,7 @@ public partial struct DialogNode
 }
 ```
 
-Die folgenden Dialogknoten zeigen, wie die Felder im Unity-Inspector ausgefüllt werden.
+Die folgenden Beispiele zeigen die Einträge für einige Dialogknoten im Unity-Inspector.
 
 ```text
 [0] speaker: "Narrator"  text: "You stand at a crossroads."  nextDefault: 1
@@ -48,7 +48,7 @@ Die folgenden Dialogknoten zeigen, wie die Felder im Unity-Inspector ausgefüllt
 ...
 ```
 
-## Texteinblendung und Navigation [#code-highlights]
+## Texteinblendung und Navigation
 
 ```csharp
 void Update()
@@ -62,37 +62,41 @@ void Update()
 }
 ```
 
-Während die Texteinblendung noch läuft, zeigt `OnAdvanceClicked` den vollständigen Text sofort an. Ist der Text bereits vollständig sichtbar, wechselt die Methode zum in `nextDefault` angegebenen Dialogknoten. `OnChoiceAClicked` und `OnChoiceBClicked` wechseln jeweils zum Dialogknoten mit dem zugehörigen Zielindex. Da die Schaltflächen alle drei Methoden über UnityEvents aufrufen, sind diese `public` und tragen das Attribut `[ExternallyVisible]`.
+`OnAdvanceClicked` zeigt den vollständigen Text sofort an, falls die Texteinblendung noch läuft. Andernfalls erfolgt der Wechsel zu dem in `nextDefault` angegebenen Dialogknoten. `OnChoiceAClicked` und `OnChoiceBClicked` wechseln zum jeweiligen Zielindex. Alle drei Methoden sind `public` und mit `[ExternallyVisible]` gekennzeichnet, da die Schaltflächen sie über UnityEvents aufrufen.
 
-Da `DialogNode` Zeichenketten enthält, erzeugt der Quellcodegenerator des CCK den Serialisierungscode. Der Typ muss als `partial` deklariert sein, damit der generierte Code ihn ergänzen kann.
+Das CCK erzeugt den Code zum Speichern der Inspector-Werte von `DialogNode`. Daher muss der Typ ebenso wie das Behaviour als `partial` deklariert sein. Ohne `partial` lässt sich das Skript zwar kompilieren, für das Struct wird jedoch kein Serialisierungscode erzeugt. Sobald `Nodes` einen Eintrag enthält, bricht der CCK-Build beim Speichern der Inspector-Werte mit einer `InvalidCastException` ab.
 
-Die Quelldatei liegt unter `examples/world/VisualNovel.cs`.
+Der Quellcode steht auch unter [/assets/examples/world/VisualNovel.cs](/assets/examples/world/VisualNovel.cs) zum Download bereit.
 
-## Hinweise zur Umsetzung und häufige Fehler [#tips-and-common-mistakes]
+## Hinweise und häufige Fehler
 
-Der gesamte Dialog wird als ein einziges `DialogNode[]` im Inspector hinterlegt. Dadurch entfällt zur Laufzeit sowohl das Parsen der Dialogdaten als auch das Lesen einer Datei für jeden Knoten. Würde das statische Asset zur Laufzeit aus `FileStorage` geladen, wären dafür eine Benutzerberechtigung und für jeden Lesezugriff ein Hostaufruf nötig.
+Der gesamte Dialog sollte im Inspector in einem einzigen `DialogNode[]` hinterlegt werden, sodass zur Laufzeit weder Daten geparst noch Dateien für einzelne Knoten gelesen werden müssen. Das Laden aus `FileStorage` zur Laufzeit würde für diese statischen Daten die Berechtigung des Spielers und einen Dateilesezugriff pro Dialogknoten erfordern.
 
-Für die Texteinblendung ermittelt das Skript anhand von `Time.time` in `Update` die seit dem gespeicherten Startzeitpunkt `revealStartTime` vergangene Zeit. Die Berechnung ist wenig aufwendig, und zeitliche Abweichungen im Verlauf einer Sitzung sind für das Einblendtempo unerheblich. Unity-Coroutinen lassen sich hier nicht einsetzen, weil `StartCoroutine` über die WASM-Bindungen nicht verfügbar ist. Während der Einblendung legt `Substring` pro Frame eine neue Zeichenkette an. Das ist hier vertretbar, sofern keine weiteren Zeichenketten angelegt werden.
+Für die Texteinblendung berechnet das Skript anhand von `Time.time` in `Update` die seit dem gespeicherten Startzeitpunkt `revealStartTime` verstrichene Zeit. Die Berechnung erfordert wenig Rechenaufwand, und zeitliche Abweichungen im Verlauf einer Sitzung sind für das Einblendtempo unerheblich. Unity-Coroutinen lassen sich hier nicht verwenden, da `StartCoroutine` für Skripte nicht verfügbar ist. Während der Einblendung legt `Substring` pro Frame eine neue Zeichenkette an. Das ist für diesen Zweck vertretbar, die Allokation weiterer Zeichenketten sollte jedoch vermieden werden.
 
-Wird `currentIndex` mit `[WasmSerialized]` markiert, lässt sich der Startknoten zum Testen im Inspector festlegen. Vor einem Wechsel muss geprüft werden, ob `nextDefault`, `choiceAGoto` und `choiceBGoto` innerhalb der durch `nodes.Length` bestimmten Array-Grenzen liegen. Bei einem ungültigen Index bleibt der Dialog ohne Fehlermeldung am aktuellen Knoten.
+Für die Auswahl eines Startknotens im Inspector während des Tests lässt sich `currentIndex` mit `[SerializeField]` deklarieren. Im Beispiel ist das Feld mit `[WasmSerialized]` gekennzeichnet und wird von Unity nicht angezeigt, sodass die Geschichte stets bei Knoten 0 beginnt. Vor einem Wechsel müssen `nextDefault`, `choiceAGoto` und `choiceBGoto` anhand von `nodes.Length` geprüft werden, da ungültige Indizes ohne Fehlermeldung wirkungslos bleiben.
 
-Für benutzerabhängige Verzweigungen eignet sich `Player.GetUsername()` nicht als Kennung, da sich Benutzernamen ändern können. Ein Spielstand lässt sich über `Player.GetUserId()` einem Benutzer zuordnen, wofür die Berechtigung `AccessUserIdentity` erforderlich ist. Alternativ lässt sich der Spielstand direkt in `FileStorage` ablegen, das die Daten bereits pro Benutzer speichert.
+Bei benutzerabhängigen Verzweigungen darf `Player.GetUsername()` nicht zur Identifikation verwendet werden, da sich der Benutzername ändern kann. Für einen benutzerspezifischen Spielstand eignet sich `Player.GetUserId()` (erfordert die Berechtigung `AccessUserIdentity`) oder direkt `FileStorage`, das die Daten bereits pro Benutzer speichert.
 
-## Validator [#validator]
+## Funktionstest
+
+Im CCK-Builder wird Build & Test ausgeführt. Der Text des ersten Dialogknotens erscheint Zeichen für Zeichen. Beim ersten Betätigen der Schaltfläche zum Fortfahren wird die verbleibende Texteinblendung übersprungen, beim erneuten Betätigen der nächste Dialogknoten aufgerufen. Bei einem Knoten mit Auswahlmöglichkeiten erscheinen beide Schaltflächen, die jeweils zum zugehörigen Dialogknoten führen. Bleibt ein Klick ohne Wirkung, ist zu prüfen, ob der Zielindex innerhalb der Array-Grenzen liegt.
+
+## Validator
 
 Zur Prüfung wird `VisualNovel.cs` in den [Validator](../../validator.mdx) eingefügt und der Kontext **World** ausgewählt. Da der Dialog vollständig lokal abläuft, definiert das Skript keine Spielereignisse.
 
-## Erweiterungen [#extending-it]
+## Erweiterungen
 
 | Erweiterung | Umsetzung |
 | --- | --- |
-| Audiowiedergabe pro Dialogzeile | Ein Feld vom Typ `AudioClip` in `DialogNode` legt fest, welchen Clip `ShowNode` abspielt. |
-| Porträts | Ein zusätzliches Feld vom Typ `Sprite` liefert das Bild, das in einer eigenen `UnityEngine.UI.Image`-Komponente ausgetauscht wird. |
-| Sitzungsübergreifender Dialogfortschritt | Mit dem Speicherverfahren aus dem [Idle-Spiel](idle.md) lässt sich festhalten, welcher Dialogknoten zuletzt angezeigt wurde, damit die Information auch in späteren Sitzungen erhalten bleibt. |
-| Verzweigungen anhand von Flags | Der Zustand wird in `bool[] flags` festgehalten. Anhand dieser Flags wird entschieden, ob ein Sprung mit `goto` in `TakeChoice` erfolgt. |
-| Rich Text | Da TMP Tags im Text unterstützt, lassen sich einzelne Wörter im Dialogtext mit `<color>` / `<b>` formatieren. |
+| Audiowiedergabe pro Dialogzeile | Ein Feld vom Typ `AudioClip` wird in `DialogNode` ergänzt und der Clip in `ShowNode` abgespielt. |
+| Porträts | Ein zusätzliches Feld vom Typ `Sprite` enthält das Bild, das in einer eigens dafür vorgesehenen Komponente `UnityEngine.UI.Image` ausgetauscht wird. |
+| Fortschritt speichern | Mit dem Speicherverfahren aus dem [Idle-Spiel](idle.md) lässt sich der zuletzt angezeigte Dialogknoten sitzungsübergreifend speichern. |
+| Verzweigungen anhand von Flags | Der Zustand wird um `bool[] flags` ergänzt. Die Sprunglogik mit `goto` in `TakeChoice` wird von diesen Flags abhängig gemacht. |
+| Rich Text | TMP unterstützt Tags im Text, sodass sich mit `<color>` / `<b>` einzelne Wörter im Dialogtext formatieren lassen. |
 
-## Vollständiger Quellcode [#full-source]
+## Vollständiger Quellcode
 
 ```csharp
 using System;
@@ -209,6 +213,6 @@ public partial class VisualNovel : WasmBehaviour
 }
 ```
 
-## Verwandte Themen [#related]
+## Verwandte Themen
 
-Die Seite [Dateispeicher](../../file-storage.md) beschreibt die Funktionen, mit denen sich der Dialogfortschritt speichern lässt. Die Übersicht [Ereignisse](../../events.md) führt die Ereignisse auf, die sich anstelle von Coroutinen einsetzen lassen.
+Die Seite [Dateispeicher](../../file-storage.md) hilft bei der Umsetzung der Fortschrittsspeicherung. Die Übersicht [Ereignisse](../../events.md) führt die Ereignisse auf, die sich anstelle von Coroutinen verwenden lassen.

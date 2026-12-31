@@ -1,49 +1,45 @@
 ---
 title: "CVR Blitter"
-description: "ينقل بيانات الأنسجة في كل إطار باستخدام Graphics.Blit وخامة، مع خيار لمسح الخرج أولًا ووضع للكتابة في عدة أنسجة تصيير دفعة واحدة."
+description: "ينفّذ Graphics.Blit باستخدام خامة في كل إطار، مع إمكانية مسح الخرج والكتابة في عدة أنسجة تصيير دفعة واحدة."
 source: "CVRBlitter (Assembly-CSharp.dll)"
-sourceHash: "e3191202d1f8"
+sourceHash: "04f68c70bb96"
 ---
 
-قبل أن تبدأ الكاميرا الرئيسية التصيير في كل إطار، ينقل مكوّن CVR Blitter بيانات `originTexture` مرة واحدة باستخدام الخامة `blitMaterial`. ويمكنه مسح الخرج قبل النقل أو الرسم في عدة أنسجة تصيير بتمريرة واحدة.
+ينقل مكوّن CVR Blitter بيانات `originTexture` باستخدام الخامة `blitMaterial` مرة في كل إطار، قبيل تصيير الكاميرا الرئيسية. ويمكنه مسح الخرج أولًا أو الرسم في عدة أنسجة تصيير بتمريرة واحدة.
 
 <Badge text="مسموح به في الأفاتارات والعناصر القابلة للاستدعاء والعوالم" variant="success" />
 
-بما أن `CVRBlitter` مشتقّ من `CVRRenderComponent`، يمكن تشغيله بواسطة [CVR Blitter Controller](cvr-blitter-controller) أو [CVR Render Controller](cvr-render-controller).
+يمكن لمكوّن [CVR Blitter Controller](cvr-blitter-controller) أو [CVR Render Controller](cvr-render-controller) تشغيله بترتيب ثابت مع مكوّنات CVR Blitter الأخرى. وعند تحميل أفاتار أو عنصر قابل للاستدعاء، تحصل كل نسخة منه على مثيلات خاصة بها من الخامة وأنسجة التصيير، فلا تكتب نسختان من العنصر أو لاعبان يستخدمان الأفاتار نفسه إلى النسيج ذاته.
 
 ## الحقول [#fields]
 
 | الحقل | النوع | الوصف |
 |---|---|---|
 | `originTexture` | `RenderTexture` | نسيج المصدر. حقل مطلوب. |
-| `destinationTexture` | `RenderTexture` | الخرج في وضع الهدف الواحد. |
-| `blitMaterial` | `Material` | الخامة المستخدمة في عملية النقل. حقل مطلوب. |
-| `clearEveryFrame` | `bool` | يمسح `destinationTexture` ليصبح شفّافًا قبل كل عملية نقل في وضع الهدف الواحد. |
-| `destinationTextures` | `RenderTexture[]` | مخارج وضع الأهداف المتعدّدة. تُزال الإدخالات الفارغة في `Start`. |
+| `destinationTexture` | `RenderTexture` | نسيج الخرج في وضع الهدف الواحد. |
+| `blitMaterial` | `Material` | الخامة المستخدمة في نقل البيانات. حقل مطلوب. |
+| `clearEveryFrame` | `bool` | يمسح `destinationTexture` ليصبح شفّافًا قبل كل عملية نقل (في وضع الهدف الواحد). |
+| `destinationTextures` | `RenderTexture[]` | أنسجة الخرج في وضع الأهداف المتعدّدة. تُزال الخانات الفارغة عند بدء تشغيل المكوّن. |
 | `_MultiTargetBlitMode` | `bool` | يبدّل إلى تمريرة GL متعدّدة الأهداف. |
 
 ## السلوك [#behaviour]
 
-لا تنفّذ الدالة `Execute` أيّ عملية إذا كان المكوّن معطّلًا، أو كان GameObject غير نشط، أو لم يُعيّن أحد الحقلَين `originTexture` أو `blitMaterial`.
+يتخطّى المكوّن عملية النقل عند تعطيله أو عندما يكون GameObject الذي يحمله غير نشط أو لم يُعيّن أحد الحقلين `originTexture` أو `blitMaterial`.
 
 ### وضع الهدف الواحد (الافتراضي) [#single-target-mode-default]
 
-إذا لم يُعيّن `destinationTexture`، كتب المكوّن إلى هدف التصيير الحالي باستدعاء `Graphics.Blit(originTexture, blitMaterial)`. أمّا إذا عُيّن الحقل، فينقل المكوّن بيانات `originTexture` إلى `destinationTexture` باستخدام `blitMaterial`. وإذا كان نسيج المصدر هو نسيج الوجهة نفسه، يكتب المكوّن النتيجة في نسيج مؤقّت أولًا ثم ينسخها إلى النسيج الأصلي.
+إذا لم يُعيّن `destinationTexture`، يستدعي المكوّن `Graphics.Blit(originTexture, blitMaterial)` للكتابة إلى هدف التصيير الحالي. وإلا فإنه ينقل بيانات `originTexture` إلى `destinationTexture` باستخدام `blitMaterial`. وإذا كان نسيج المصدر والوجهة هما النسيج نفسه، تُكتب النتيجة في نسيج مؤقّت ثم تُنسخ إلى النسيج الأصلي.
 
 ### وضع الأهداف المتعدّدة [#multi-target-mode]
 
-عند تفعيل `_MultiTargetBlitMode`، يربط المكوّن مخازن الألوان لجميع الأنسجة في `destinationTextures` دفعة واحدة ويأخذ مخزن العمق من `destinationTextures[0]`، ثم يرسم سطحًا رباعيّ الأضلاع يغطي الشاشة باستخدام التمريرة 0 من `blitMaterial`. وخلال تلك التمريرة وحدها، يشير `_MainTex` في الخامة إلى `originTexture` ثم يعود إلى قيمته السابقة فور انتهائها.
+يتيح تفعيل `_MultiTargetBlitMode` ملء عدة أنسجة تصيير بتمريرة واحدة. في كل إطار، ترسم اللعبة سطحًا رباعي الأضلاع يغطي الشاشة باستخدام التمريرة الأولى من `blitMaterial` في جميع الأنسجة المدرجة في `destinationTextures` دفعة واحدة، وتستخدم مخزن العمق للنسيج الأول. يلزم أن يعيد مظلّل الأجزاء لونًا لكل نسيج، فتُكتب قيمة `SV_Target0` إلى النسيج الأول، وقيمة `SV_Target1` إلى الثاني، وهكذا. تتجاهل اللعبة `clearEveryFrame` و`destinationTexture` في هذا الوضع، لكنها لا ترسم شيئًا ما لم يُعيّن `originTexture`. ويجب تعيين النسيج المطلوب قراءته إلى الخاصية `_MainTex` في الخامة يدويًا، إذ لا يُعتمد على اللعبة لتعيين `originTexture` لها.
 
 ## ترتيب التنفيذ [#execution-order]
 
-يعمل مكوّن CVR Blitter المستقل عند وقوع الحدث `Camera.onPreRender` للكاميرا `Camera.main`. وعند إدراجه في قائمة [CVR Blitter Controller](cvr-blitter-controller)، يستدعي مكوّن التحكّم `SetupBlitterForExternalControl()`، فيتوقّف CVR Blitter عن تشغيل نفسه ويتولّى مكوّن التحكّم تشغيله بحسب موضعه في القائمة.
+يعمل مكوّن CVR Blitter المستقل مرة في كل إطار، قبيل تصيير الكاميرا الرئيسية. وعند إدراجه في قائمة [CVR Blitter Controller](cvr-blitter-controller)، يتوقّف عن تشغيل نفسه ويتولّى مكوّن التحكّم تشغيله حسب ترتيبه في القائمة.
 
-إذا كان مرشّح المحتوى لدى المشاهد يحظر الكاميرات في المحتوى المعنيّ، يزيل المرشّح هذا المكوّن بموجب القاعدة `Removable.Cameras`.
+إذا حظر مرشّح المحتوى لدى أحد اللاعبين الكاميرات في الأفاتار أو العنصر القابل للاستدعاء، تزيل اللعبة هذا المكوّن لدى ذلك اللاعب.
 
 ## صفحات ذات صلة [#related]
 
-تشمل المكوّنات ذات الصلة [CVR Blitter Controller](cvr-blitter-controller) و[CVR Render Controller](cvr-render-controller) و[CVR Custom Render Texture Updater](cvr-custom-render-texture-updater) و[CVR Global Shader Updater](cvr-global-shader-updater).
-
-## المصدر [#source]
-
-تعريف النوعين `CVRBlitter` و`ABI.CCK.Components.CVRRenderComponent` في تجميعة `Assembly-CSharp.dll`.
+[CVR Blitter Controller](cvr-blitter-controller) و[CVR Render Controller](cvr-render-controller) و[CVR Custom Render Texture Updater](cvr-custom-render-texture-updater) و[CVR Global Shader Updater](cvr-global-shader-updater).

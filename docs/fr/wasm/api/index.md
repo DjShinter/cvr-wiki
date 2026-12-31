@@ -1,118 +1,172 @@
 ---
 title: Référence de l’API
-description: Les appels accessibles aux scripts WASM de CVR, les noms des imports correspondants et les liaisons disponibles selon que le script s’exécute dans un monde, un prop ou un avatar.
+description: "Les appels accessibles aux scripts WASM de ChilloutVR, la disponibilité des membres par type de contenu, les objets modifiables et les effets des appels indisponibles dans le contexte du script."
 tags: [wasm, api, reference]
-source: "WasmScripting.BindingManager (Assembly-CSharp.dll)"
-sourceHash: "6a68d70e660f"
+source: "WasmScripting.WasmAccessManager (Assembly-CSharp.dll)"
+sourceHash: "fe451dd01c74"
 ---
 
-Un script C# peut appeler des membres de types Unity et de quelques types CVR (`CVR.Player`, `CVR.Prop`, `WasmScripting.Networking`, etc.). À la compilation, chaque appel devient un import WASM, que le jeu résout avec l’éditeur de liens des mondes ou avec celui des props, également utilisé pour les avatars. L’éditeur de liens des mondes reprend toutes les liaisons de celui des props et donne aussi accès à la création d’objets, à l’état global du rendu et de la physique, au calcul sur GPU, à `Input` et aux API World, WorldSettings, WorldPermissions et FileStorage.
+En plus du C# standard, les scripts `WasmBehaviour` ont accès à trois ensembles de fonctionnalités : l’API de ChilloutVR, les fonctions utilitaires de `WasmScripting` et une grande partie de l’API Unity. Cette page présente leur contenu, explique comment lire les indications de disponibilité dans la référence des types, quels objets un script peut modifier et ce qui se passe lorsqu’un appel ne fonctionne pas dans son contexte d’exécution.
 
-Cette section décrit le CCK 4.0.3-Preview.2-WASM (module WASM 0.0.86) pour la version stable 2026.4.0 du jeu, qui prend en charge les scripts (build 27217775 du 8 décembre 2026, branche public-scripting).
+Cette section décrit le CCK 4.0.3-Preview.2-WASM (module WASM du CCK 0.0.86) et la version du jeu public-scripting du 31 décembre 2026 (build 27800895).
 
-## Pages de cette section [#pages-in-this-section]
+## API accessibles
 
-| Page | Contenu |
+| Partie | Espaces de noms | Contenu | Documentation |
+| --- | --- | --- | --- |
+| API de ChilloutVR | `CVR` | `Player`, `LocalPlayer`, `LocalPlayer.CharacterController`, `Avatar`, `AvatarPoint`, `Prop`, `Portal`, `World`, `WorldSettings`, `CVRInput`, ainsi que `Networking` et `SendType` (dans `CVR` à la compilation et dans `WasmScripting` dans Unity, importez donc les deux espaces de noms) | [API CVR](cvr-bindings.md) |
+| Fonctions utilitaires pour les scripts | `WasmScripting` | `WasmBehaviour`, `FileStorage`, `WorldPermissions`, `WasmUtils`, `BufferWriter`, `BufferReader` et les attributs de sérialisation et d’événement | [API CVR](cvr-bindings.md), [BufferReader et BufferWriter](buffer-reader-writer.md), [Attributs disponibles](available-attributes.md) |
+| API Unity | `UnityEngine`, `UnityEngine.UI`, `TMPro`, `UnityEngine.AI`, `Unity.AI.Navigation`, `UnityEngine.Animations`, `UnityEngine.Rendering`, `UnityEngine.Playables`, `UnityEngine.EventSystems` | Environ 320 types : Transform, physique, rendu, audio, animation, interfaces, texte et navigation | [API UnityEngine disponible](unity-surface.md), [Référence des types](/wasm/api/types/), [Liaisons disponibles](bindings-surface.mdx) |
+| C# standard | `System` et le reste de .NET | Calculs, chaînes, collections, LINQ et types valeur de Unity comme `Vector3`, `Quaternion` et `Color` | S’exécute directement dans le script sans solliciter le jeu, donc dans tous les types de contenu |
+
+Le reste, comme `Application`, `PlayerPrefs` ou les coroutines, est absent de l’API. La page [API non exposées](not-exposed.md) recense les absences les plus courantes et les solutions de remplacement.
+
+## Compatibilité du code entre Unity et le jeu
+
+Le script est compilé deux fois. Unity le compile avec la version de l’API fournie par le CCK, ce qui permet de le modifier et de renseigner ses champs dans l’inspecteur. Lors de la compilation du contenu, le CCK le recompile avec l’API utilisée en jeu, celle du module WASM du CCK 0.0.86. C’est cette seconde compilation qui compte, et les deux API présentent quelques différences.
+
+| Dans Unity | À la compilation du contenu | Marche à suivre |
+| --- | --- | --- |
+| Membres de Unity sans liaison, tels que `StartCoroutine`, `Invoke`, `Application`, `PlayerPrefs`, `Resources`, `[TextArea]`, `[ContextMenu]` | Absents. La compilation échoue, généralement avec CS0103, CS0117, CS0246 ou CS1061 | Écartez-les. Placez les attributs réservés à Unity dans un bloc `#if !CVR_SCRIPTING_ENVIRONMENT` |
+| `Networking` et `SendType` sont dans `WasmScripting` | Ils sont dans `CVR` | Écrivez `using CVR;` et `using WasmScripting;`, puis utilisez les noms courts |
+| `WasmAccessDeniedException` existe | Absent sous ce nom | Interceptez `Exception`, voir [Exceptions à intercepter](#errors-you-can-catch) |
+| `CVRFile.Bytes` est un `byte[]` | C’est un `Span<byte>` | Utilisez-le comme un span |
+| `CVR.CVRCamera` existe | Absent | Évitez de l’utiliser, voir [Caméras CVR](cvr-camera.md) |
+| `CVR.CVRClone`, `CVR.CVRUtils`, `CVR.WasmVM` sont absents | Ils existent | Placez le code qui les utilise dans un bloc `#if CVR_SCRIPTING_ENVIRONMENT`. Seul `CVRUtils.CrashVM()` a un effet, voir [Limites](../limits.md#what-a-call-that-runs-over-does) |
+| `CVRLayers` est dans `ABI_RC.Core` | C’est `CVR.CVRLayers` | Utilisez les numéros de calque de la page [Calques](/cck/layers#the-layer-table) |
+
+Un nom est ambigu dans les deux environnements. Avec `using CVR;` et `using UnityEngine;`, `Avatar` peut désigner `CVR.Avatar` ou `UnityEngine.Avatar`. Écrivez donc `CVR.Avatar` pour éviter l’erreur de compilation CS0104.
+
+La compilation du contenu définit également l’un des symboles `CVR_SCRIPTING_CONTEXT_WORLD`, `CVR_SCRIPTING_CONTEXT_PROP` ou `CVR_SCRIPTING_CONTEXT_AVATAR` selon le type de contenu. Un bloc `#if CVR_SCRIPTING_CONTEXT_WORLD` exclut ainsi le code réservé aux mondes d’un prop. Unity ne définit aucun de ces symboles. À l’exécution, `WasmUtils.GetObjectContext()` fournit la même information.
+
+Le symbole `CVR_SCRIPTING_ENVIRONMENT` est défini à chaque compilation du contenu et jamais dans Unity. Un bloc `#if CVR_SCRIPTING_ENVIRONMENT` masque donc à Unity les noms réservés à la compilation du contenu, tandis que `#if !CVR_SCRIPTING_ENVIRONMENT` exclut le code réservé à Unity de cette compilation (voir [Symboles de compilation](../authoring.md#compile-defines)).
+
+## Lecture d’une page de type
+
+Chaque type doté d’une liaison a sa page dans la [référence des types](/wasm/api/types/). Chaque membre comporte trois indicateurs de disponibilité, un pour les scripts de monde, un pour ceux de prop et un pour ceux d’avatar.
+
+| Indicateur | Signification |
 | --- | --- |
-| [Liaisons disponibles](bindings-surface.mdx) | Tous les types Unity qui disposent d’une liaison, classés par espace de noms, avec leur disponibilité dans les mondes et les props |
-| [Fonctions hôtes de CVR](cvr-bindings.md) | Tous les imports du module `CVR`, regroupés par API, avec leurs contrôles d’accès |
-| [LocalPlayer.CharacterController](character-controller.md) | Déplacement, gravité, saut et téléportation du joueur local |
-| [API UnityEngine disponible](unity-surface.md) | Guide pratique des types Unity que vous utiliserez dans vos scripts |
-| [API non exposées](not-exposed.md) | Ce que le bac à sable laisse de côté et les solutions de remplacement |
-| [Attributs disponibles](available-attributes.md) | Attributs pris en charge par la chaîne d’outils WASM |
-| [BufferReader et BufferWriter](buffer-reader-writer.md) | Outils de conversion en données binaires pour les messages réseau et le contenu des fichiers |
-| [Commandes de CVR](cvr-input.md) | Lire et remplacer les commandes du joueur local avec `CVR.CVRInput` |
-| [Caméras de CVR](cvr-camera.md) | Implémentations vides de `CVR.CVRCamera` et leur état dans cette version |
-| [Paramètres du monde](world-settings.md) | Régler la visibilité locale des props et des joueurs avec `CVR.WorldSettings` |
+| Works | L’appel fonctionne. La colonne Access indique les objets acceptés |
+| Limited | Seules certaines surcharges, ou seulement la lecture ou l’écriture, fonctionnent |
+| Does nothing | Le membre est réservé aux mondes. Dans un prop ou un avatar, il compile mais reste sans effet et renvoie une valeur par défaut |
+| Throws | L’appel lève une exception. Dans les avatars, cela concerne tous les membres soumis à un contrôle d’accès |
 
-## Transmission d’un appel au jeu [#how-a-call-reaches-the-game]
+| Access | Signification |
+| --- | --- |
+| none | Aucun contrôle, donc le membre fonctionne aussi dans les scripts d’avatar |
+| any target | Accepte tout objet. Ne lève jamais d’exception dans les mondes et les props, mais en lève toujours une dans les avatars |
+| own or other content | Accepte le contenu propre au script et les autres contenus de la scène. Une ressource de type prefab provoque une exception |
+| own content only | Lève une exception sauf si l’objet appartient au contenu propre au script |
+| spawner's copy only | Dans un prop, seule la copie exécutée pour le joueur qui l’a fait apparaître peut effectuer l’appel. Les scripts de monde passent toujours ce contrôle |
 
-```mermaid
-flowchart LR
-  script["Your C# call"] --> imp["WASM import"] --> host["Linker delegate<br/>and access check"] --> call["Unity or CVR"]
+Les conditions de lecture et d’écriture d’une même propriété diffèrent souvent. La lecture de `Transform.position` accepte les autres contenus, alors que l’écriture exige le contenu propre au script. La page [Liaisons disponibles](bindings-surface.mdx) permet de rechercher ces informations pour tous les membres au même endroit et indique quels types de composants le jeu conserve sur les avatars, les props et les mondes.
+
+## Contenu propre au script
+
+La plupart des appels qui portent sur un objet vérifient d’abord à quel contenu il appartient.
+
+| Script sur | Contenu propre au script |
+| --- | --- |
+| Un monde | Tous les objets de la scène propre au monde, y compris ceux que le script y crée |
+| Un prop | L’objet racine du prop et tous ses descendants |
+| Un avatar | Aucun objet utilisable dans la version actuelle du jeu, voir ci-dessous |
+
+Tout le reste relève des autres contenus : joueurs et leurs avatars, autres props, portails et objets propres au jeu. La lecture des autres contenus fonctionne généralement, mais leur modification lève une exception. Tout appel concernant une ressource de type prefab qui n’appartient à aucune scène est refusé, même en lecture. Cela vaut aussi pour `Instantiate`. Pour faire apparaître des copies dans un monde, conservez un objet modèle désactivé dans la scène et instanciez-le. Les membres statiques comme `Physics.Raycast` ou `Time.time` n’ont pas de cible et ne dépendent donc que du contexte d’exécution du script.
+
+Les scripts de prop s’exécutent sur chaque client qui a chargé le prop et dont le filtre de contenu Scripts autorise leur exécution (par défaut, les clients du joueur qui a fait apparaître le prop et de ses amis). La copie exécutée sur l’ordinateur du joueur qui a fait apparaître le prop est celle du propriétaire. Certains appels, comme `Prop.Destroy()`, lui sont réservés. `WasmUtils.GetOwnerContext()` indique le contexte de propriétaire de la copie. Les scripts de monde s’exécutent aussi sur chaque client et passent tous les contrôles de propriétaire.
+
+Les scripts d’avatar se chargent et s’exécutent, mais la version actuelle du jeu ne leur attribue aucun propriétaire. Tout appel soumis à un contrôle d’accès lève donc une exception. Cela concerne tous les membres Unity sauf `Debug.Log`, `Debug.LogWarning`, `Debug.LogError`, `Object.ToString` et `Object.GetHashCode`, ainsi que tous les appels CVR qui modifient des données. Le C# standard, la plupart des accesseurs en lecture de CVR (sauf `Player.GetUserId()` et `GetUsername()`), `Networking`, `CVRInput` et les tests `== null` fonctionnent toujours. Les pages de types indiquent la disponibilité de chaque membre.
+
+Pour vérifier les droits du script avant de modifier un objet, appelez `WasmUtils.GetScopeContext(obj)`. La méthode renvoie `Self` pour le contenu propre au script, `ExternalContent` pour les autres contenus et `None` pour une ressource de type prefab. Ce script de monde ou de prop fait tourner l’objet qui lui est affecté, à condition qu’il appartienne au même monde ou au même prop.
+
+```csharp
+using System;
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class SafeRotator : WasmBehaviour
+{
+    public Transform target;   // any object, set in the inspector
+
+    void Update()
+    {
+        if (target == null) return;   // never set, or destroyed since
+
+        // Only change objects that belong to this world or prop.
+        if (WasmUtils.GetScopeContext(target) != CVRScriptScopeContext.Self) return;
+
+        try
+        {
+            target.Rotate(0f, 45f * Time.deltaTime, 0f);
+        }
+        catch (Exception e)
+        {
+            Exception cause = e.GetBaseException();   // debug builds wrap the error, see below
+            Debug.LogWarning("SafeRotator stopped: " + cause.Message);
+            target = null;
+        }
+    }
+}
 ```
 
-À la compilation du script, les adaptateurs du module WASM du CCK convertissent chaque appel à un membre Unity ou CVR en import WASM, par exemple `UnityEngine` pour le module et `Transform_set_position_1` pour le nom de l’import. Dans le jeu, un délégué hôte de l’éditeur de liens des mondes ou des props traite l’import. Il exécute `WasmAccessManager.CheckAccess` avec le masque de propriétaire, le masque de portée et la portée de la cible, puis appelle le membre Unity ou CVR correspondant.
+Le Play Mode de Unity ne permet pas de tester ces règles. Dans l’éditeur, le CCK considère que tous les objets appartiennent au contenu propre au script et que chaque script est celui du propriétaire. Un appel qui lève une exception en jeu peut donc y fonctionner sans problème. Testez les scripts de monde en jeu avec Build & Test. Dans la version actuelle du jeu, Build & Test ne permet pas de faire apparaître un prop. Envoyez donc le prop, faites-le apparaître et vérifiez-le depuis un second client qui ne l’a pas fait apparaître. Ce client n’exécute le script du prop que si son joueur est ami avec le joueur qui l’a fait apparaître ou s’il a réglé le filtre Scripts des props sur Show.
 
-Le CCK télécharge à la compilation le module WASM qui contient les adaptateurs du module invité. Côté hôte, les liaisons sont générées par type dans des classes de la forme `WasmScripting.Bindings.<Namespace>.<Type>Links`, comme `WasmScripting.Bindings.UnityEngine.TransformLinks`, dans `Assembly-CSharp.dll`. Le CCK et le jeu en possèdent chacun une copie. Quelques liaisons Unity sont écrites à la main dans `WasmScripting.Bindings.Manual`, tandis que les API de CVR sont exposées par des classes de liaison telles que `WasmScripting.PlayerBindings`.
+## Appels indisponibles dans le contexte du script
 
-## Noms des imports [#import-naming]
+Quatre situations sont possibles. Seule la première est visible lors de la compilation du contenu.
 
-Le module WASM auquel appartient un import reprend le nom de l’espace de noms C# du type exposé. Il s’agit de `UnityEngine`, `UnityEngine.AI`, `UnityEngine.Animations`, `UnityEngine.EventSystems`, `UnityEngine.Playables`, `UnityEngine.Rendering`, `UnityEngine.UI`, `Unity.AI.Navigation`, `TMPro` ou, pour les API de CVR, `CVR`. Le nom de l’import suit la même convention dans tous ces modules.
-
-| Forme | Exemple | Signification |
+| Résultat | Conditions | Effet observable |
 | --- | --- | --- |
-| `<Type>_fn_<Method>_<n>` | `Player_fn_GetUserId_1` | Méthode. Le suffixe `<n>` numérote les surcharges. |
-| `<Type>_get_<Property>_<n>` | `World_get_Name_1` | Méthode de lecture d’une propriété |
-| `<Type>_set_<Property>_<n>` | `Transform_set_position_1` | Méthode d’écriture d’une propriété |
-| `<Type>_ctor_<n>` | `GameObject_ctor_1` | Constructeur |
+| Échec de la compilation | Le membre est absent de l’API utilisée à la compilation du contenu | Une erreur C# dans la sortie de compilation du CCK, généralement CS0103, CS0117, CS0246 ou CS1061, alors que Unity a compilé le script |
+| Appel sans effet | Un membre réservé aux mondes est appelé depuis un script de prop ou d’avatar | Aucune erreur. Les nombres valent 0, les `bool` valent false et les champs des structures sont à zéro. Les chaînes et tableaux issus de membres Unity valent `null`, tandis que les membres de CVR comme `FileStorage` renvoient des chaînes ou tableaux vides. Un appel censé renvoyer un objet renvoie `null` ou un objet différent de `null` qui ne correspond à aucun objet réel : son utilisation lève une exception `Handle resolves to ..., expected ...` ou agit sur un autre objet propre au script |
+| Exception | Échec d’un contrôle d’accès, limite atteinte ou membre non implémenté | Une exception accompagnée du message du jeu, voir ci-dessous |
+| Interruption du script | Un appel dépasse son budget de temps | Voir [Limites](../limits.md) |
 
-Pour un type imbriqué, un tiret bas sépare le nom du type englobant de celui du type imbriqué (`ParticleSystem_MainModule`). Les adaptateurs génèrent automatiquement ces noms, qui n’apparaissent que dans les journaux de compilation, les messages d’interruption WASM ou les [données de liaison](bindings-surface.mdx).
+Le code partagé susceptible de s’exécuter dans un prop doit tester `WasmUtils.GetObjectContext()` avant d’appeler un membre réservé aux mondes, car rien ne signale ensuite que l’appel est resté sans effet.
 
-## Éditeurs de liens des mondes et des props [#world-linker-versus-prop-linker]
+### Exceptions à intercepter
 
-Au démarrage, `WasmManager` crée deux objets `Linker` qui partagent le même `Engine`. Les liaisons sont enregistrées par `BindingManager.BindWorld` pour les mondes et par `BindingManager.BindProp` pour les props. Lors du chargement d’un contenu, `WasmScriptingBridge` instancie son module avec `WasmManager.WorldLinker` s’il s’agit d’un monde, ou avec `WasmManager.PropLinker` s’il s’agit d’un avatar ou d’un prop.
+Voici les messages les plus courants.
 
-| Groupe de liaisons | Scripts de monde | Scripts de prop | Scripts d’avatar |
-| --- | --- | --- | --- |
-| Liaisons Unity générées (la plupart des types) | Oui | Oui, sous réserve du contrôle d’accès | Lève une exception (voir ci-dessous) |
-| `Input`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `AvatarBuilder`, les constructeurs de `RenderParams` et tous les appels à `Graphics`, sauf la surcharge de `DrawMeshInstanced` à douze arguments | Oui | Non (implémentations vides) | Non (implémentations vides) |
-| Membres de types partagés réservés aux mondes (constructeurs d’objets, méthodes d’écriture de l’état global, rendu direct) | Oui | Non (implémentations vides) | Non (implémentations vides) |
-| `Object.Instantiate`, `GameObject.AddComponent` (liaisons écrites à la main) | Oui | Non (implémentations vides) | Non (implémentations vides) |
-| Imports de compatibilité avec Unity 2022 (`Rigidbody.velocity`, `drag`, `PhysicMaterial`, `Object.GetInstanceID` et d’autres membres, voir [Imports de compatibilité](unity-surface.md#compatibility-imports)) | Oui | Oui, sous réserve du contrôle d’accès | Lève une exception |
-| `Debug.Log`, `Debug.LogWarning`, `Debug.LogError` (liaisons écrites à la main, sans contrôle d’accès) | Oui | Oui | Oui |
-| `Object.Destroy`, `GameObject.GetComponent*` (liaisons écrites à la main) | Oui | Oui, sous réserve du contrôle d’accès | Lève une exception |
-| `CVR` (Player, Avatar, AvatarPoint, LocalPlayer, LocalPlayer.CharacterController, Networking, Portal, Prop, WasmUtils) | Oui | Oui | Oui (voir ci-dessous) |
-| `CVR` (World, WorldSettings, WorldPermissions, FileStorage) | Oui (chaque membre de `World` lève une exception `NotImplementedException`) | Non (implémentations vides) | Non (implémentations vides) |
-
-Parmi les types Unity partagés, le jeu réserve aux mondes les membres qui créent des objets ou modifient l’état global. Pour la création d’objets, c’est le cas de `new GameObject()`, `new Material()`, `new Mesh()`, `new Texture2D()` (à une surcharge près), `new RenderTexture()`, `new AnimationClip()`, `RenderTexture.GetTemporary` ou `Sprite.Create`. Parmi les autres membres réservés figurent tous les accesseurs en écriture de `RenderSettings`, ainsi que `Shader.SetGlobal*`, `Physics.gravity`, `Time.timeScale`, `Random.InitState`, les accesseurs en écriture des paramètres d’ombre de `QualitySettings`, `NavMesh.AddNavMeshData`, `NavMeshSurface.BuildNavMesh`, `Camera.Render` et les méthodes des tampons de commandes. La page [Liaisons disponibles](bindings-surface.mdx) les répertorie par type.
-
-Un module de prop ou d’avatar se charge même s’il importe une fonction réservée aux mondes, car `WasmVM.FillNonLinkedWithEmptyStubs` remplace chaque import non résolu par une implémentation vide avant l’instanciation. L’appel est alors sans effet et renvoie `0`, `false`, une structure dont les champs sont à zéro ou une chaîne vide, sans lever d’exception. Lorsque l’appel doit renvoyer un objet, le module reçoit la référence `0` et l’encapsule dans un objet non nul. Comme seule la référence `-1` représente la valeur nulle, un test de nullité ne détecte pas l’absence de l’objet demandé.
-
-Dans cette version du jeu, `CVRScriptContext` ne reconnaît comme racines que `CVRSpawnable` (Prop) et `CVRWorld` (World). Pour un avatar, le contexte d’objet et le contexte de propriétaire valent donc tous deux `None`. `CheckAccess` exige au moins un bit commun entre le masque de propriétaire et le contexte de propriétaire du script. Puisque `None` ne partage aucun bit avec ce masque, toute liaison qui effectue ce contrôle lève une exception `WasmAccessDeniedException` dans un script d’avatar, même si elle accepte n’importe quelle cible. Ce contrôle concerne toutes les méthodes de modification de CVR ainsi que tous les membres Unity à l’exception de `Debug.Log`, `Debug.LogWarning`, `Debug.LogError`, `Object.GetHashCode` et `Object.ToString`.
-
-Les membres sans contrôle d’accès restent utilisables. C’est le cas des méthodes de lecture de `Player`, `Avatar`, `AvatarPoint`, `Prop`, `Portal` et `LocalPlayer.CharacterController`, ainsi que de `Networking.SendMessage`, des autres appels de `Networking` et de `WasmUtils.GetOwnerContext`. La [référence des types](types/) indique individuellement les quelque 137 membres dont la liaison fonctionne dans un avatar. Le code qui s’exécute entièrement dans le module, comme les calculs avec `Vector3`, `Quaternion` et `Mathf`, fonctionne dans tous les contextes puisqu’il ne fait aucun appel à l’hôte.
-
-## Contrôles d’accès [#access-checks]
-
-`CheckAccess` reçoit trois arguments, à savoir le masque de propriétaire requis, le masque de portée requis et la portée de l’objet cible. Le choix de l’éditeur de liens tient déjà compte du contexte d’objet, qui n’entre donc pas dans ce contrôle.
-
-| Axe | Valeurs | Origine |
-| --- | --- | --- |
-| Propriétaire | `Self`, `Other`, `Any` | Pour un prop, `Self` sur le client du joueur qui l’a fait apparaître et `Other` sur les autres clients. Pour un monde, `Any`. Pour un avatar, `None`. |
-| Portée | `Self`, `ExternalContent`, `GameInternal`, `Any` | Déterminée pour chaque référence. `Self` dans votre propre contenu, `ExternalContent` ailleurs et `None` pour les ressources de type prefab. |
-
-Les accesseurs en lecture de Unity exigent généralement la portée `Self | ExternalContent`, et les accesseurs en écriture, la portée `Self`. Un script peut ainsi lire les données d’autres contenus et modifier uniquement celles du contenu auquel il appartient. Les membres statiques et les membres de types valeur n’ont généralement pas d’objet cible, de sorte que leur contrôle d’accès porte uniquement sur le contexte de propriétaire. Ce contrôle réussit pour tous les scripts de monde et de prop et lève une exception pour les scripts d’avatar. La référence des types signale ces membres par la mention « toute cible ». Consultez la page [Autorisations](../permissions.md) pour le détail de ces règles.
-
-## Conventions des tableaux [#reading-the-tables]
-
-| Colonne | Signification |
+| Message | Cause |
 | --- | --- |
-| Import | Nom dans le module `CVR`, sans le préfixe du module. |
-| Propriétaire / Portée | Masques transmis à `CheckAccess`. La mention `none` indique que la liaison n’appelle pas `CheckAccess`. |
+| `... requires Self scope, the target object is ExternalContent.` | Le script a modifié un objet qui n’appartient pas à son propre contenu |
+| `... requires Self or ExternalContent scope, the target object is None.` | L’objet est une ressource de type prefab |
+| `... requires Any owner context, this script runs as None.` | Un script d’avatar a appelé un membre soumis à un contrôle d’accès |
+| `... requires Self owner context, this script runs as Other.` | Une copie du prop autre que celle de son propriétaire a appelé un membre réservé au propriétaire |
+| `The method or operation is not implemented.` | Le membre existe mais reste sans effet pour le moment (`World`, `Player.SetOriginPosition`) |
+| `Texture dimensions are out of range ...`, `Physics.gravity magnitude is capped at 1000.` et autres | Une limite de sécurité, voir [Limites et règles de sécurité](unity-surface.md#limits-and-safety-rules) |
+| `File Storage API is currently not permitted. ...` | Le joueur n’a pas accordé l’autorisation de stockage de fichiers |
 
-Les signatures sont exprimées en types WASM. Le type `i32` correspond à une valeur sur 32 bits et sert notamment à représenter les pointeurs et les longueurs dans la mémoire du module invité. Le type `i64`, sur 64 bits, sert à représenter les références d’objets. Les types `f32` et `f64` représentent des nombres à virgule flottante.
+Le premier mot d’un message de contrôle d’accès indique le membre dans la notation propre au jeu, par exemple `Transform_set_position_1` pour l’accesseur en écriture de `Transform.position`.
 
-## Références et mémoire [#handles-and-memory]
+Ce que reçoit le bloc `catch` dépend du mode de compilation. Lors d’une compilation normale (Build & Test, envoi), chaque erreur signalée par le jeu prend la forme d’une `WasmScripting.WasmRemoteException` qui contient le message indiqué ci-dessus. Ce type n’existe que dans le build, si bien que Unity ne peut pas compiler un bloc `catch` qui le désigne. En mode débogage (Play Mode de Unity ou débogage activé dans le `CCKWasmProjectDescriptor`), le CCK encapsule chaque exception levée dans un bloc `try` avant qu’elle n’arrive au bloc `catch`, y compris les erreurs du code du script. `e.Message` ne contient alors pas le véritable message (l’exception d’enveloppe n’a pas de message propre et, si la réflexion est désactivée, il ressemble à `Exception_WasThrown, ...`). L’exception réelle se trouve dans `e.InnerException`. Interceptez donc `Exception` sans préciser de type plus spécifique et lisez `e.GetBaseException().Message`, comme dans l’exemple précédent. Un bloc `catch` typé, tel que `catch (IndexOutOfRangeException)`, intercepte l’exception lors d’une compilation normale, mais jamais en mode débogage.
 
-Les objets de l’hôte sont transmis au module invité sous forme de références sur 64 bits, dont les 32 bits de poids faible contiennent l’indice d’un emplacement et les 32 bits de poids fort, son numéro de version. La table de correspondance se trouve dans `WasmAccessManager`.
+Le jeu écrit également une ligne telle que `Transform_set_position_1 threw WasmAccessDeniedException, dispatching to the wasm module to handle.` et l’exception complète dans son journal, même si elle est interceptée. Une exception non interceptée est aussi consignée (depuis `OnWorldPermissionsChanged`, elle apparaît sous la forme d’une `TrapException`, voir [Autorisations de monde](../world-permissions.md#when-your-script-learns-the-answer)). Si elle survient pendant un événement transmis à tous les scripts du contenu à la fois, comme `Update`, elle interrompt aussi cet événement pour les autres scripts. Les comportements du même monde ou prop qui attendaient encore `Update` ne le reçoivent pas pendant cette image.
 
-Une référence d’objet identifie un emplacement dans la table sans pointer vers une adresse mémoire. N’effectuez aucun calcul arithmétique sur cette valeur et ne l’enregistrez pas dans un stockage persistant. Lorsqu’un emplacement est libéré, son numéro de version change, si bien que toute utilisation de l’ancienne référence lève une exception `WasmInvalidHandleException` (« Handle ... is stale »). La référence nulle est représentée par `-1`.
+### Références aux objets
 
-Pour un résultat de taille variable, comme une chaîne ou un tableau, l’hôte appelle la fonction exportée `scripting_alloc(size)` du module invité. Il écrit ensuite dans le tampon obtenu, puis renvoie le pointeur et la longueur du résultat. L’hôte lève ses exceptions dans le module invité par l’intermédiaire de `scripting_raise_exception`, ce qui permet au script de les intercepter en C# avec `try` et `catch`.
+Les objets renvoyés par l’API sont des références à des objets du jeu, conservées dans une table propre au script sur ce client. Testez-les avec `== null`, qui vérifie auprès du jeu si l’objet existe encore. Les opérateurs `is null`, `?.` et `??` examinent uniquement la variable C#. Un objet détruit est considéré comme égal à `null` et tout appel sur cet objet lève une exception.
 
-## Source [#source]
+Une référence n’a de sens que pour le script qui la détient sur ce client. Ne l’enregistrez donc jamais dans le stockage de fichiers et ne l’envoyez pas dans un message réseau. Transmettez plutôt une valeur stable, comme `Player.GetNetworkId()` ou un indice dans un tableau d’objets propres au script. Les tableaux renvoyés, par exemple par `Player.GetAllPlayers()` ou `GetComponents<T>()`, sont des copies créées au moment de l’appel. Renouvelez l’appel lorsque des données à jour sont nécessaires et conservez les résultats dans des champs pour éviter de les redemander à chaque image (voir [Performances](../performance.md)).
 
-| Type | Membres concernés |
+Tout le code du script s’exécute sur le thread principal du jeu, pendant l’événement qui l’a appelé. La réflexion est désactivée sauf si elle est activée dans le `CCKWasmProjectDescriptor`, ce qui augmente fortement la taille du module.
+
+## Documentation par opération
+
+| Opération | Page |
 | --- | --- |
-| `WasmScripting.BindingManager` | `BindWorld`, `BindProp`, `BindManualShared`. |
-| `WasmManager` | `WorldLinker`, `PropLinker`. |
-| `WasmScriptingBridge` | Choix de l’éditeur de liens selon le type de contenu. |
-| `CVRScriptContext` | Détermination des contextes de l’objet et du propriétaire. |
-| `WasmAccessManager` | Références, détermination de la portée, `CheckAccess`. |
-| `RegisterBindings` | `RegisterWorld` et `RegisterProp`. |
-| `WasmScripting.Bindings.Legacy2022.Legacy2022Links` | Imports de compatibilité avec Unity 2022, enregistrés dans les deux éditeurs de liens. |
-
-## Pages associées [#related]
-
-Consultez l’[architecture](../architecture.md) pour le fonctionnement de l’environnement d’exécution, ainsi que les pages [Autorisations](../permissions.md) et [Limites](../limits.md) pour les restrictions applicables aux scripts.
+| Trouver des joueurs, des props, des avatars et des portails | [API CVR](cvr-bindings.md) |
+| Déplacer le joueur local, modifier sa vitesse, ses sauts ou la gravité | [LocalPlayer.CharacterController](character-controller.md) |
+| Lire ou remplacer les commandes du joueur | [Commandes de CVR](cvr-input.md) |
+| Masquer des props ou d’autres joueurs | [Paramètres du monde](world-settings.md) |
+| Utiliser la caméra du joueur ou des caméras propres au contenu | [Caméras CVR](cvr-camera.md) |
+| Envoyer des données à d’autres joueurs | [Réseau](../networking.md) et [BufferReader et BufferWriter](buffer-reader-writer.md) |
+| Conserver des données entre deux visites | [Stockage de fichiers](../file-storage.md) et [Autorisations de monde](../world-permissions.md) |
+| Renseigner des champs dans l’inspecteur, appeler des méthodes depuis des boutons | [Attributs disponibles](available-attributes.md) et [Sérialisation](../serialization.md) |
+| Réagir à l’arrivée des joueurs, aux déclencheurs et aux commandes | [Événements](../events.md) |
+| Utiliser les types Unity et connaître leurs limites | [API UnityEngine disponible](unity-surface.md) |
+| Comprendre pourquoi un membre est absent | [API non exposées](not-exposed.md) |
+| Vérifier un membre précis | [Référence des types](/wasm/api/types/) ou [Liaisons disponibles](bindings-surface.mdx) |

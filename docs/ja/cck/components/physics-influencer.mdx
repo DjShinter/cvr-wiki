@@ -1,54 +1,54 @@
 ---
 title: "Physics Influencer"
-description: "Gravity Zone の重力と Fluid Volume の浮力が Rigidbody に作用するようにし、重心、浮力、抗力、直立姿勢の補正を調整できます。"
+description: "Rigidbody に Gravity Zone の重力や Fluid Volume の浮力を作用させ、重心、浮力、抗力、直立姿勢への補正を調整できるようにします。"
 tags: [cck, components, physics]
 source: "ABI.CCK.Components.PhysicsInfluencer (Assembly-CSharp.dll)"
-sourceHash: "ff6ae9345260"
+sourceHash: "97df081dfb0f"
 ---
 
-ワールドやプロップの Rigidbody に [Gravity Zone](gravity-zone) の重力や [Fluid Volume](fluid-volume) の水による浮力を作用させるには、Physics Influencer を追加する必要があります。重心の調整や直立姿勢の維持にも使えるため、ボートなどのオブジェクトに適しています。
+ワールドやプロップの Rigidbody に [Gravity Zone](gravity-zone) の重力や [Fluid Volume](fluid-volume) の水による浮力を作用させるには、Physics Influencer を追加する必要があります。重心を移動させたり、直立姿勢を維持したりすることもできるため、ボートなどに適しています。
 
 <Badge text="許可対象：プロップ、ワールド" variant="success" />
 
-`RequireComponent` 属性で `Rigidbody` と `Collider` を必須としているため、Rigidbody がなければ Unity が自動で追加します。Inspector の各セクションは、見出しにあるチェックボックスで個別に有効または無効にできます。
+同じ GameObject に Rigidbody と Collider が必要です。Rigidbody はこのコンポーネントを追加すると Unity が自動で追加します。Inspector の各セクションは、見出しにあるチェックボックスで個別にオン・オフを切り替えられます。
 
-## 重心の変更 [#change-center-of-mass]
+## 重心の変更
 
 | 名前 | 型 | 説明 |
 | --- | --- | --- |
-| `changeCenterOfMass` | `bool` | このセクションの設定を有効にします。 |
-| `centerOfMass` | `Transform` | 子の Transform を指定します。`Start` で Rigidbody の重心がその位置に移ります。安定性や回転の中心が変わり、浮力の中心にも間接的に影響します。 |
-| `updateContinuously` | `bool` | Transform の位置に追従するよう、物理ティックごとに重心を設定し直します。 |
+| `changeCenterOfMass` | `bool` | このセクションの有効・無効を切り替えます。 |
+| `centerOfMass` | `Transform` | 子の Transform を指定します。オブジェクトの起動時に Rigidbody の重心がこの位置に移ります。安定性と回転の中心が変わり、浮力の中心にも間接的に影響します。 |
+| `updateContinuously` | `bool` | Transform の位置に追従するよう、物理ステップごとに重心を設定し直します。 |
 
-`centerOfMass` を指定すると、重力の作用点が Rigidbody の中心から指定した位置に移ります。
+`centerOfMass` を設定すると、重力の作用点が Rigidbody の中心から指定した位置に移ります。
 
-## 浮力 [#buoyancy]
+## 浮力
 
 | 名前 | 型 | 既定値 | 説明 |
 | --- | --- | --- | --- |
-| `enableBuoyancy` | `bool` | `false` | このセクションの設定を有効にします。 |
-| `density` | `float` | | オブジェクトの密度（`mass / 1000 / volume`）です。Inspector に参考値として kg/L で表示されます。 |
-| `volume` | `float` | | 全コライダーの体積を m³ で表した値です。浮力の計算に使います。 |
+| `enableBuoyancy` | `bool` | `false` | このセクションの有効・無効を切り替えます。 |
+| `density` | `float` | | オブジェクトの密度です。Inspector に kg/L（`mass / 1000 / volume`）で表示される参考値です。 |
+| `volume` | `float` | | 全コライダーの体積を m³ で表した値です。浮力の計算に使われます。 |
 | `airDrag` | `float` | `0` | 流体の外での並進に対する抗力です。 |
 | `airAngularDrag` | `float` | `0.05` | 流体の外での回転に対する抗力です。 |
 | `fluidDrag` | `float` | `3` | 流体に沈んでいるときの並進に対する抗力です。 |
 | `fluidAngularDrag` | `float` | `1` | 流体に沈んでいるときの回転に対する抗力です。 |
 
-Inspector で Recalculate Density and Volume を選択すると、Rigidbody の密度を一時的に 1 にして体積を測り、測定後に質量を元に戻します。`Reset` でも同じ処理が実行されます。コライダーや質量を変更するたびに、このボタンで再計算します。Fluid Volume の密度が `1` の場合は水に相当するため、密度が `1` 未満のオブジェクトは浮きます。
+Inspector の Recalculate Density and Volume ボタンを押すと、Rigidbody の密度を 1 に設定して体積を測り、質量を元に戻します。コンポーネントを追加したときにも同じ処理が実行されます。コライダーや質量を変更するたびに、このボタンで再計算します。Fluid Volume の密度が `1` なら水に相当し、密度が `1` 未満のオブジェクトは浮きます。
 
-## ローカル重力 [#local-gravity]
+## ローカル重力
 
 | 名前 | 型 | 既定値 | 説明 |
 | --- | --- | --- | --- |
-| `enableLocalGravity` | `bool` | `false` | このセクションの設定を有効にします。Gravity Zone の重力と `gravityFactor` が適用されます。 |
-| `gravityFactor` | `float` | `1` | オブジェクトに作用する重力に掛ける倍率です。 |
-| `forceAlignUpright` | `bool` | `false` | 物理ティックごとに、オブジェクトの上方向を重力と反対の方向に即座に合わせます。 |
-| `gentleAlignUpright` | `bool` | `false` | オブジェクトが直立するようにトルクを加えます。 |
-| `gentleAlignSpeed` | `float` | `2` | 姿勢を起こすトルクの強さです。この値の二乗が使われます。 |
-| `gentleAlignStability` | `float` | `0.3` | 減衰の設定です。この値を `gentleAlignSpeed`（下限 0.01）で割り、現在の回転を予測して打ち消すのに使います。 |
-| `gentleAlignAxis` | `Vector3` | ゼロ | トルクを加えるローカル軸を指定します。ゼロにすると全軸にトルクがかかります。 |
+| `enableLocalGravity` | `bool` | `false` | このセクションの有効・無効を切り替えます。Gravity Zone の重力と `gravityFactor` が有効になります。 |
+| `gravityFactor` | `float` | `1` | オブジェクトにかかる重力の倍率です。 |
+| `forceAlignUpright` | `bool` | `false` | 物理ステップごとにオブジェクトの上方向を重力と反対の方向に即座に合わせます。 |
+| `gentleAlignUpright` | `bool` | `false` | オブジェクトを直立姿勢に戻すトルクを加えます。 |
+| `gentleAlignSpeed` | `float` | `2` | 直立姿勢に戻すトルクの強さです。この値の二乗が使われます。 |
+| `gentleAlignStability` | `float` | `0.3` | 減衰の設定です。この値を `gentleAlignSpeed`（最小 0.01）で割り、現在の回転を予測して打ち消すのに使います。 |
+| `gentleAlignAxis` | `Vector3` | ゼロ | トルクを制限するローカル軸です。ゼロの場合は全軸が対象になります。 |
 
-## 動く足場 [#movement-parent]
+## 動く足場
 
 | 名前 | 型 | 説明 |
 | --- | --- | --- |
@@ -56,35 +56,30 @@ Inspector で Recalculate Density and Volume を選択すると、Rigidbody の�
 | `ignoreForcesWhileParented` | `bool` | 親子付けされている間、このコンポーネントによる力の適用を省くための設定です。 |
 
 :::note
-両フィールドはシリアライズされますが、現在のゲームビルドでは値を参照する処理がないため、設定を変えても動作には反映されません。
+どちらのフィールドもシリアライズされますが、現在のゲームビルドでは参照されないため、まだ動作には影響しません。
 :::
 
-## 動作 [#behaviour]
+## 動作
 
-`Start` で [CVR Shared Physics Controller](cvr-shared-physics-controller) がまだなければ追加し、そのコントローラーに Physics Influencer の影響を受けることを示すフラグを設定します。以降、重力は Physics Influencer が物理ステップごとに適用します。ローカル重力が有効で、オブジェクトが Gravity Zone の範囲内にある場合は、その領域で求めた重力に `gravityFactor` を掛けます。それ以外の場合はワールドのオブジェクト用の重力を使い、ローカル重力が有効なときに限って `gravityFactor` を掛けます。
+Physics Influencer は Rigidbody への重力の適用を担当し、オブジェクトに [CVR Shared Physics Controller](cvr-shared-physics-controller) がなければ追加します。Local Gravity がオンの場合、[Gravity Zone](gravity-zone) の範囲内ではその領域の重力、範囲外ではワールドの Object Gravity が使われ、いずれも Gravity Factor を掛けた重力でオブジェクトが落下します。Local Gravity がオフの場合は、常にワールドの Object Gravity が使われます。
 
-浮力を求めるために、コライダーの境界ボックス全体から格子状に基準点を取ります。各軸に 5 点ずつ取り、大きなオブジェクトでは少し密に配置したうえで、各点をコライダー上に移します。オブジェクトが Fluid Volume に触れている間は、物理ステップごとに次の順で計算します。
+Fluid Volume 内では、流体より密度の低いオブジェクトは浮き、高いオブジェクトは沈みます。Physics Influencer はコライダー全体に格子状に配置した基準点（1 軸あたり 5 点、大きなオブジェクトではそれ以上）から水没割合を測り、水没している点の中心に浮力を作用させます。オブジェクトの一部が水に入った時点で、抗力は空気中の値と流体中の値の中間まで増加し、半分が沈むと流体中の設定値に達します。最初に触れた流体領域からは水流による力も受け、水没部分が大きいほどその力は強くなります。浮力とオブジェクトの重さとの差が 2.5% 以内に収まると、浮力も重力も加えられず、上下に揺れずにその場で浮き続けます。流体領域に入ると、オブジェクトの大きさに合わせてその領域のしぶき用パーティクルが生成されます。
 
-1. 接触している流体領域に入った基準点の割合を `Depth` とし、その基準点の位置を平均して浮力の作用点を求めます。
-2. 水没部分が押しのけた流体の質量を `volume * Depth * fluidDensity * 1000` で求めます。さらに、接触中の流体領域のうち最初の領域で流れが及ぼす力に、水没部分の体積を掛けて加えます。
-3. `Depth + 0.5` を補間係数として、抗力を空気中の値から流体中の値へ線形補間します。オブジェクトが半分沈んだ時点で、抗力は流体中の設定値に達します。
-4. 水没部分が押しのけた流体の質量と Rigidbody の質量との差が 2.5％ を超える場合は、重心に重力を加え、浮力の作用点に浮力を加えます。差が 2.5％ 以内ならどちらの力も加わらないため、オブジェクトはその位置に浮かんだままになります。
+これらの力を加えるのは、オブジェクトの物理演算を担当するクライアントだけです。別のプレイヤーがオブジェクトを持っているか、同期される位置のオーナーである間、ローカルクライアントは同期された位置に追従し、Physics Influencer は力を加えません。動作を確認するには、ゲームの設定の Experimental タブにある Runtime Gizmos で Enable Gizmos をオンにします（[テストとパフォーマンス計測ツール](/cck/testing-and-performance#runtime-gizmos) を参照）。重心、重力の向きと強さを示す矢印が描画され、浮力がオンなら基準点も表示されます。水中の点は緑、水面より上の点は赤です。
 
-オブジェクトが流体領域に入ると、その領域のしぶき用パーティクルが、オブジェクトの境界ボックスに応じた大きさで生成されます。ネットワーク同期で物理演算の担当が別のオーナーに移っている間は `applyForces` がオフになり、オブジェクトに力は加わりません。ゲーム内のギズモには、重心、重力の向きと強さを示す矢印、基準点が表示されます。基準点の色は、流体に沈んでいる点が緑、それ以外が赤です。
-
-## 読み取り専用プロパティ [#read-only-properties]
+## 読み取り専用プロパティ
 
 | 名前 | 型 | 説明 |
 | --- | --- | --- |
-| `Depth` | `float` | 流体に沈んでいる割合です。範囲は 0 から 1 です。 |
-| `Submerged` | `bool` | 1 つ以上の Fluid Volume に接触している間は `true` です。 |
-| `AppliedGravity` | `Vector3` | 現在適用されている重力です。 |
+| `Depth` | `float` | 流体に沈んでいる割合です。0 から 1 の値を取ります。 |
+| `Submerged` | `bool` | 1 つ以上の Fluid Volume に触れている間は `true` です。 |
+| `AppliedGravity` | `Vector3` | 現在作用している重力です。 |
 | `AppliedGravityDirection` | `Vector3` | `AppliedGravity` を正規化した値です。 |
 | `TimeSinceEnter` | `float` | オブジェクトが流体に入ってからの経過秒数です。 |
 | `TimeSinceExit` | `float` | オブジェクトがすべての流体領域から出てからの経過秒数です。 |
 
-各プロパティの値は、対応するメソッド `GetDepth()`、`GetSubmerged()`、`GetAppliedGravity()`、`GetAppliedGravityDirection()`、`GetTimeSinceEnter()`、`GetTimeSinceExit()` からも取得できます。
+スクリプティング対応ビルドでは Lua スクリプトからこれらのプロパティを読み取れます。各メソッド `GetDepth()`、`GetSubmerged()`、`GetAppliedGravity()`、`GetAppliedGravityDirection()`、`GetTimeSinceEnter()`、`GetTimeSinceExit()` もそれぞれ同じ値を返します。スクリプトを使わない場合は [CVR Parameter Stream](cvr-parameter-stream) でオブジェクトの状態を Animator に渡せます。
 
-## 関連ページ [#related]
+## 関連ページ
 
-エンジンやプロペラの推力でオブジェクトを動かすには、[Force Applicator](force-applicator) を追加します。Physics Influencer の実装は、`Assembly-CSharp.dll` の `ABI.CCK.Components.PhysicsInfluencer` にあります。
+エンジンやプロペラの推力でオブジェクトを動かすには、[Force Applicator](force-applicator) を追加します。

@@ -1,36 +1,38 @@
 ---
 title: "Score Board Controller"
-description: "Gibt Rundenzeit, Spielstatus, Punktestände der Teams und Spielerlisten aus dem Game Instance Controller als Text in der Unity-Benutzeroberfläche aus."
+description: "Zeigt Rundenzeit, Spielstatus, Punktestände der Teams und Spielerlisten des Game Instance Controllers in Textanzeigen der Unity-Benutzeroberfläche an."
 tags: [cck, components, gameplay, ui, world]
 source: "ABI.CCK.Components.ScoreBoardController (Assembly-CSharp.dll)"
-sourceHash: "96ee2794f355"
+sourceHash: "15de542d659e"
 ---
 
-Der Score Board Controller verbindet `Text`-Anzeigen der älteren Unity-Benutzeroberfläche mit einem [Game Instance Controller](game-instance-controller), damit das Spiel darin die Rundenzeit, den Spielstatus, die Punktestände der Teams und die Spielerlisten anzeigen kann.
+Ein Score Board Controller verbindet `Text`-Elemente der älteren Unity-Benutzeroberfläche mit einem [Game Instance Controller](game-instance-controller). Das Spiel trägt automatisch die Rundenzeit, den Spielstatus, die Punktestände der Teams und die Spielerlisten in diese Textanzeigen ein.
 
 <Badge text="Freigegeben für Welten" variant="success" />
 
-## Felder [#fields]
+Für Props und Avatare ist die Komponente nicht zulässig. Das Spiel entfernt sie beim Laden dieser Inhalte.
+
+## Felder
 
 | Name | Typ | Beschreibung |
 |------|-----|--------------|
-| `gameInstanceController` | `GameInstanceController` | Game Instance Controller, von dem die Spielstandsanzeige ihre Daten erhält. |
-| `roundTimers` | `List<Text>` | Anzeigen für die Rundenzeit im Format `mm:ss`. |
-| `roundStatus` | `List<Text>` | Anzeigen, die den Spielstatus als Text ausgeben. |
-| `teamElements` | `List<ScoreBoardDisplayElementsTeam>` | Je ein Eintrag pro Team in der Reihenfolge, die in der Liste `teams` des verbundenen Controllers vorgegeben ist. |
+| `gameInstanceController` | `GameInstanceController` | Controller, der die Spielstandsanzeige mit Daten versorgt. |
+| `roundTimers` | `List<Text>` | Textanzeigen für die Rundenzeit im Format `mm:ss`. |
+| `roundStatus` | `List<Text>` | Textanzeigen für den Spielstatus. |
+| `teamElements` | `List<ScoreBoardDisplayElementsTeam>` | Ein Eintrag pro Team in derselben Reihenfolge wie in der Liste `teams` des Controllers. |
 
-Die folgenden Felder gehören zu jedem Eintrag vom Typ `ScoreBoardDisplayElementsTeam`.
+Jeder Eintrag vom Typ `ScoreBoardDisplayElementsTeam` enthält die folgenden Felder.
 
 | Name | Typ | Beschreibung |
 |------|-----|--------------|
-| `playerLists` | `List<Text>` | Liste der Teammitglieder mit einem Namen pro Zeile. Dem Namen wird je nach Bereitschaftsstatus `[R] ` (bereit) oder `[_] ` (nicht bereit) vorangestellt. |
-| `teamScore` | `List<Text>` | Anzeigen für den aktuellen Punktestand des Teams. |
+| `playerLists` | `List<Text>` | Liste der Teammitglieder mit einem Namen pro Zeile. Je nach Bereitschaftsstatus steht vor dem Namen `[R] ` (bereit) oder `[_] ` (nicht bereit). |
+| `teamScore` | `List<Text>` | Aktueller Punktestand des Teams. |
 
-## Verhalten [#behaviour]
+## Verhalten
 
-Für die Aktualisierung ist der Game Instance Controller zuständig. Bei `Start` trägt sich die Spielstandsanzeige in dessen Liste `ScoreBoardControllers` ein, woraufhin der Controller bei jeder Änderung der Teamliste, der Punktestände oder des Spielstatus die Textanzeigen aktualisiert.
+Die Spielstandsanzeige besitzt keine eigene Spiellogik. Nach ihrem Start aktualisiert der Game Instance Controller die Textanzeigen bei jeder Änderung der Teamliste, der Punktestände oder des Status. Ein Controller kann mehrere Spielstandsanzeigen versorgen.
 
-Welcher Statustext erscheint, ergibt sich aus `GameInstanceController.GameStates`.
+Die Statusanzeigen geben den Spielzustand des Controllers wieder.
 
 | Zustand | Text |
 |---------|------|
@@ -40,9 +42,9 @@ Welcher Statustext erscheint, ergibt sich aus `GameInstanceController.GameStates
 | `10` | `game in progress` |
 
 :::note
-Die Felder sind für `UnityEngine.UI.Text` aus der älteren Unity-Benutzeroberfläche vorgesehen, sodass sich TextMeshPro-Anzeigen hier nicht zuweisen lassen.
+Die Felder sind für `UnityEngine.UI.Text` aus der älteren Unity-Benutzeroberfläche vorgesehen. TextMeshPro-Anzeigen lassen sich daher nicht zuweisen.
 :::
 
-## Verwandte Themen [#related]
+## Verwandte Themen
 
-Weitere Komponenten für die Einrichtung eines Spiels sind das [Combat System](combat-system) und der [Control Point](control-point). Die Spielstandsanzeige verwendet die Typen `ABI.CCK.Components.ScoreBoardController`, `ABI.CCK.Components.ScoreBoardDisplayElementsTeam` und `ABI.CCK.Components.GameInstanceController` in `Assembly-CSharp.dll`.
+Weitere Komponenten zur Einrichtung eines Spiels sind das [Combat System](combat-system) und der [Control Point](control-point).

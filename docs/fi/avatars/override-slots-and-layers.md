@@ -1,133 +1,77 @@
 ---
 title: "Korvauspaikat ja tasot"
-description: "Animatorin korvauspaikat (Emote1..Emote8, ToggleDefault..ToggleState7, LocSitting), pelin käyttämien tasojen nimivakiot ja vanhanmallisten eleanimaatioiden vaikutus käsitasojen painoihin."
+description: "Eleanimaatioiden, vaihtovalintojen, istumisanimaatioiden ja taistelun kuolema-animaation leikkeiden nimet (Emote1 ... Emote8, ToggleDefault ... ToggleState7, LocSitting), niiden nimeäminen Quick Menussa ja neljä pelin käyttämää Animator-tasoa."
 tags: [avatars, animator, emotes, layers]
 source: "ABI_RC.Core.Util.AnimatorManager.AvatarAnimatorManager (Assembly-CSharp.dll)"
-sourceHash: "70408c688bcd"
+sourceHash: "b9ef3ab8401c"
 ---
 
-Peli hakee eleanimaatiot, vaihtovalintojen animaatioleikkeet sekä istumis- ja kuolema-animaatiot avatarin `AnimatorOverrideController`-ohjaimesta korvauspaikkojen nimien perusteella. Peli viittaa nimellä myös neljään Animator-tasoon. Vanhanmallisen eleanimaation ajaksi se asettaa tasojen `LeftHand` ja `RightHand` painoksi `0`, jotta käsitasojen ohjaamat liikkeet eivät häiritse eleanimaatiota.
+Eleanimaatiot, kahdeksan vaihtovalinnan tilaa, istumisanimaatiot ja taistelun kuolema-animaatio toimivat vaihtamalla animaatioleikkeitä [CVR Avatar](/cck/components/cvr-avatar) -komponentin Animation Overrides -kenttään määritetyssä ohjaimessa. Peli etsii kunkin korvauspaikan leikkeen nimen perusteella siitä ohjaimesta, johon korvaava ohjain perustuu. Paikka toimii siis vain, jos pohjana olevassa ohjaimessa on täsmälleen samanniminen leike. CCK:n oletusohjaimessa `AvatarAnimator` on kaikki nämä leikkeet.
 
-## Eleanimaatioiden korvauspaikat [#emote-slots]
+## Animator-ohjaimen käyttöönotto pelissä
 
-| Paikan nimi | Oletusleikkeen nimi | Käyttö |
-|-----------|-------------------|------|
-| `Emote1` | `Wave` | Oletusanimaatio 1 |
-| `Emote2` | `Bow` | Oletusanimaatio 2 |
-| `Emote3` | `Die` | Oletusanimaatio 3, käytetään tilapäisesti myös kuolema-animaation korvauspaikkana (katso alempaa) |
-| `Emote4` | `Backflip` | Oletusanimaatio 4 |
-| `Emote5` | `Point` | Oletusanimaatio 5 |
-| `Emote6` | `Sad` | Oletusanimaatio 6 |
-| `Emote7` | `Salute` | Oletusanimaatio 7 |
-| `Emote8` | `Dance` | Oletusanimaatio 8 |
+Avatarin latautuessa peli asettaa CVR Avatar -komponentin Animation Overrides -ohjaimen avatarin juuressa sijaitsevaan `Animator`-komponenttiin. Tyhjiksi jätettyihin korvauspaikkoihin asetetaan pelin omat samannimiset leikkeet, jos sellaiset ovat olemassa. Jos avatarilla ei ole korvaavaa ohjainta ja sen `Animator`-komponentissa on tavallinen Animator Controller, peli vaihtaa tilalle avatarien oletusohjaimen, jolloin itse määritetyt tasot katoavat.
 
-Nimet ovat saatavilla kahdessa taulukossa. `AvatarAnimatorManager.DefaultEmoteSlotNames` sisältää korvauspaikkojen nimet, joiden perusteella `AnimatorOverrideController` hakee leikkeet, ja `AvatarAnimatorManager.DefaultEmoteNames` sisältää oletusleikkeiden nimet.
+Peli asettaa myös muutamia juuren `Animator`-komponentin asetuksia tallennetuista arvoista riippumatta:
 
-Kun peli alustaa avatarin, `FindLegacyEmotesAndToggles()` käy läpi taulukon `_originalOverrides` ja tallentaa kunkin korvaavan animaatioleikkeen nimen luetteloon `_legacyOverrideEmoteNames`. Valikko hakee eleanimaatioiden nimet tästä luettelosta (`AvatarAnimatorManager.GetLegacyEmoteNames()`), joten pelaajille näkyvät leikkeille annetut nimet.
+| Asetus | Arvo |
+|--------|-------|
+| Apply Root Motion | Pois käytöstä, joten animaatioleikkeiden juuriliike ei koskaan liikuta pelaajaa |
+| Update Mode | Normal (CCK ei hyväksy koontia muilla tiloilla) |
+| Keep Animator State On Disable | Käytössä, jotta tilat ja parametrit säilyvät avatarin ollessa piilotettuna |
+| Culling Mode | Always Animate sekä omassa avatarissa että muiden pelaajien kopioissa siitä |
 
-## Vaihtovalintojen korvauspaikat [#toggle-slots]
+Animaatioilla ei voi liikuttaa eikä kiertää itse juuriobjektia (GameObject, jossa ovat CVR Avatar ja `Animator`). Paikallisessa peliasiakkaassa peli tallentaa juuren paikallisen sijainnin ja kierron ennen `Animator`-komponentin päivitystä ja palauttaa ne heti sen jälkeen. Sama tehdään myös pelin itse pakottamien `Animator`-päivitysten yhteydessä. Muiden pelaajien peliasiakkaissa avatarin juuri palautetaan joka ruudussa pelaajan sijaintiin ja kiertoon. Juuren sijaintia tai kiertoa animoivalla leikkeellä ei siis ole näkyvää vaikutusta. Animoi sen sijaan lapsiobjektia, kuten luurankoa. Juuren skaalaa ei palauteta, joten vanhanmalliset skaalausanimaatiot tunnistetaan edelleen (katso [Skaalaus ja näkyvyysrajaus](/avatars/scaling-and-culling#legacy-scaling-animations)). Ennen versiota 2026.6.0 peli ei palauttanut juuren sijaintia ja kiertoa.
 
-| Paikan nimi | Indeksi vaihtovalintojen luettelossa |
-|-----------|----------------------|
-| `ToggleDefault` | `0` (Default) |
-| `ToggleState1` | `1` |
-| `ToggleState2` | `2` |
-| `ToggleState3` | `3` |
-| `ToggleState4` | `4` |
-| `ToggleState5` | `5` |
-| `ToggleState6` | `6` |
-| `ToggleState7` | `7` |
+## Eleanimaatioiden korvauspaikat
 
-Myös vaihtovalintojen nimet tulevat valikkoon korvaavista animaatioleikkeistä (`AvatarAnimatorManager.GetLegacyToggleNames()`), ja oletusnimet ovat `Default, State 1..State 7`. Käytössä olevan korvauspaikan määrää Animatorin kokonaislukuparametri `Toggle`, jota kuvataan sivulla [Animator-parametrit](/avatars/animator-parameters/).
+| Korvauspaikka | Oletusleike |
+|------|--------------|
+| `Emote1` | `Wave` |
+| `Emote2` | `Bow` |
+| `Emote3` | `Die`, paikkaa käytetään myös taistelun kuolema-animaatioon (katso jäljempänä) |
+| `Emote4` | `Backflip` |
+| `Emote5` | `Point` |
+| `Emote6` | `Sad` |
+| `Emote7` | `Salute` |
+| `Emote8` | `Dance` |
 
-## Korvauspaikat erikoistapauksissa [#special-slots]
+Quick Menun avatarin toimintosivulla on Emotes-luokka, jossa on kahdeksan painiketta. Painikkeessa näkyy kyseiseen korvauspaikkaan asetetun leikkeen nimi tai tyhjän paikan kohdalla yllä oleva oletusnimi. Pelaajat näkevät siis leikkeelle annetun nimen. Oletusniminen painike säilyttää kyseisen eleanimaation kuvakkeen, ja muilla nimillä käytetään mukautetun eleanimaation kuvaketta. Painikkeen painallus asettaa ydinparametrin `Emote` arvoksi korvauspaikan numeron 0,1 sekunniksi. Animator-ohjaimen täytyy siirtyä animaatiotilaan tämän arvon perusteella (katso [Animator-parametrit](/avatars/animator-parameters/)). Liikkuminen eleanimaation aikana asettaa parametrin `CancelEmote`, jonka perusteella oletusohjain poistuu eleanimaatiosta. Työpöytätilassa samat kahdeksan eleanimaatiota voi toistaa numeronäppäimillä 1...8.
 
-### `LocSitting` [#locsitting]
+## Vaihtovalintojen korvauspaikat
 
-`CVRSeat` käyttää tätä paikkaa, kun istuimelle on määritetty oma istumisanimaatio (`overrideAnimation`). Kun pelaajan istuin vaihtuu, `PlayerBase.SetSeat` ottaa animaation käyttöön seuraavasti.
+| Korvauspaikka | Painikkeen oletusnimi | `Toggle`-arvo |
+|------|---------------------|----------------|
+| `ToggleDefault` | Default | `0` |
+| `ToggleState1` | State 1 | `1` |
+| `ToggleState2` | State 2 | `2` |
+| `ToggleState3` | State 3 | `3` |
+| `ToggleState4` | State 4 | `4` |
+| `ToggleState5` | State 5 | `5` |
+| `ToggleState6` | State 6 | `6` |
+| `ToggleState7` | State 7 | `7` |
 
-```csharp
-if (overrideAnimation != null)
-    AnimatorManager.SetOverrideAnimation("LocSitting", overrideAnimation);
-else
-    AnimatorManager.RestoreOverrideAnimation("LocSitting");
-```
+Samalla Quick Menun sivulla on Toggles-luokka, jossa on kahdeksan painiketta. Korvattujen vaihtovalintojen painikkeissa näkyvät niihin asetettujen animaatioleikkeiden nimet ja muissa oletusnimet. Painike asettaa ydinparametrin `Toggle` arvon, joka välittyy muille pelaajille liiketietojen mukana. Vaihtovalintojen tilat toimivat erillään Advanced Avatar Settings -asetuksista eivätkä kuluta niiden synkronointibudjettia. Työpöytätilassa Ctrl ja numeronäppäin 1...8 valitsevat vaihtovalinnan tilan väliltä `0` ... `7`.
 
-Peli tekee tämän kaikissa avatarin kopioissa, joten istumisanimaatio näkyy myös muille pelaajille. Muiden pelaajien peliasiakkaat tunnistavat istuimen istumislipusta ja liike-emosta, johon istuva pelaaja on kiinnittynyt. Peli palauttaa leikkeen korvauspaikkaan myös, jos avatar latautuu tai vaihtuu pelaajan pysyessä istuimella. Ennen versiota 2026.4.0 istuimen animaatio asetettiin vain paikalliseen avatariin.
+## Istumisanimaatiot: `LocSitting`
 
-Vakio-ohjaimessa ei ole tämännimistä oletusleikettä. Paikka on varattu ainoastaan korvaavalle leikkeelle.
+Kun maailman tai propin [CVR Interactable](/cck/components/cvr-interactable) -komponentin Sit At Position -toiminnolle on määritetty Overwrite Sit Animation, peli asettaa kyseisen leikkeen avatarin korvauspaikkaan `LocSitting` istumisen ajaksi ja palauttaa avatarin oman `LocSitting`-leikkeen, kun pelaaja nousee. Peli tekee vaihdon kaikkien pelaajien kopioihin avatarista. Muiden pelaajien peliasiakkaat tunnistavat istuimen pelaajan istumistilan ja sen perusteella, mihin istuimeen pelaaja on kiinnittynyt. Leike asetetaan uudelleen paikalleen myös, jos avatar latautuu tai vaihtuu pelaajan pysyessä istuimella. Ennen versiota 2026.4.0 istuimen animaatio näkyi vain paikallisessa avatarissa.
 
-### `Emote3` (kuolema-animaatio) [#emote3-death-animation]
+## Taistelun kuolema-animaatio: `Emote3`
 
-`PuppetMaster.PlayDeathAnimation(AnimationClip deathAnimation, float time)` vaihtaa korvauspaikkaan `Emote3` tilapäisesti kuolema-animaation ja palauttaa aiemman leikkeen, kun kuolema-animaatio on toistettu.
+[Combat System](/cck/components/combat-system) -komponenttia käyttävässä maailmassa muut pelaajat näkevät avatarin kuolema-animaation, kun pelaaja kaatuu taistelussa. Heidän peliasiakkaansa asettaa pelin oman kuolema-animaatioleikkeen avatarin korvauspaikkaan `Emote3`, toistaa paikan 3 animaation ja palauttaa avatarin oman `Emote3`-leikkeen Combat System -komponentin Respawn Time -ajan kuluttua. Maailma tai avatar ei voi valita kuolema-animaation leikettä, eikä sitä toisteta paikallisessa avatarissa. Animaation aikana muiden pelaajien kopiot avatarista ohittavat liiketietojen arvot `Grounded` ja `Emote`.
 
-```csharp
-PlayDeathAnimation(deathAnimation, time):
-    _deathAnimationRunning = true;
-    AnimatorManager.CancelEmote = true;
-    AnimatorManager.Grounded = true;
-    StartCoroutine(ProcessDeathAnimation(deathAnimation, time));
+## Pelin käyttämät tasot
 
-ProcessDeathAnimation:
-    yield return new WaitForSeconds(0.05);
-    AnimatorManager.SetOverrideAnimation("Emote3", deathAnimation);
-    yield return new WaitForSeconds(0.05);
-    AnimatorManager.Emote = 3;                  // play the slot
-    StartCoroutine(ResetDeathAnimation(time));
+| Tason nimi | Pelin toiminta |
+|------------|----------------------------|
+| `Locomotion/Emotes` | Tarkistaa tasolla toistettavasta leikkeestä, onko eleanimaatio käynnissä |
+| `LeftHand` | Asettaa painoksi `0` eleanimaation ajaksi ja `1` sen päätyttyä |
+| `RightHand` | Sama kuin `LeftHand` |
+| `Toggles` | Ei tee mitään. Nimi kuuluu vain oletusohjaimeen. |
 
-ResetDeathAnimation:
-    yield return new WaitForSeconds(time);
-    AnimatorManager.CancelEmote = true;
-    yield return new WaitForSeconds(0.05);
-    AnimatorManager.RestoreOverrideAnimation("Emote3");
-    _deathAnimationRunning = false;
-    yield return new WaitForSeconds(0.05);
-    AnimatorManager.CancelEmote = true;         // belt-and-braces
-```
+Tasolla `Locomotion/Emotes` toistettava leike tulkitaan eleanimaatioksi, jos sen nimessä on merkkijono `Emote` tai nimi vastaa jotakin kahdeksasta eleanimaation nimestä. Näitä ovat korvaavien leikkeiden nimet sekä tyhjiksi jätettyjen paikkojen oletusnimet (`Wave`, `Bow` ja niin edelleen). Kaikki tällaiset leikkeet, myös itse tehdyt, kytkevät molemmat käsitasot pois käytöstä toiston ajaksi, jotta käsieleet eivät häiritse eleanimaatiota. Ensimmäisen eleanimaation jälkeen peli jättää kummankin käsitason painoksi `1`, vaikka ohjaimessa olisi alun perin ollut jokin muu paino.
 
-Jos avatarille on määritetty oma animaatioleike korvauspaikkaan `Emote3` (”Die”), peli palauttaa sen kuolema-animaation päätyttyä. Varsinaisen kuolema-animaation taistelujärjestelmä saa maailmasta, joten avatarin oma leike ei määrää sitä.
+Muiden pelaajien peliasiakkaissa olevissa avatarin kopioissa leikettä ei tarkisteta. Avatarin käyttäjän peliasiakas ilmoittaa liiketietojen mukana muille, että eleanimaatio on käynnissä. Vastaanottava peliasiakas säätää käsitasoja samalla tavalla, lakkaa seuraamasta käyttäjän liikkeenseurannasta saatua asentoa ja toistaa eleanimaatiota omalla `Animator`-komponentillaan animaation loppuun asti.
 
-## Animatorin tasojen nimivakiot [#animator-layer-name-constants]
-
-`AvatarDefinitions` määrittää neljän pelin käyttämän Animator-tason nimet.
-
-```csharp
-public const string LOCOMOTION_EMOTES_LAYER_NAME = "Locomotion/Emotes";
-public const string HAND_LEFT_LAYER_NAME         = "LeftHand";
-public const string HAND_RIGHT_LAYER_NAME        = "RightHand";
-public const string TOGGLES_LAYER_NAME           = "Toggles";
-```
-
-Peli ei koskaan muuta `Toggles`-tason painoa. Nimivakio on tarkoitettu avatarin oletusohjaimelle ja animaatioleikkeiden korvaamiseen.
-
-## Ohjaimen alustus [#controller-setup]
-
-Avatarin latautuessa `AvatarAnimatorManager.SetupManager` tarkistaa, mikä ohjain Animator-komponentilla on. Jos ohjain on `AnimatorOverrideController`, peli täyttää korvaamatta jääneet paikat omilla oletusanimaatioillaan (`CVRAnimatorManager.ReplaceDefaultAnimations`). Kaikki muuntyyppiset ohjaimet peli vaihtaa avatarien oletusohjaimeen.
-
-## Käsitasojen painot vanhanmallisen eleanimaation aikana [#legacy-emote-layer-weight-gating]
-
-Paikallisen avatarin `PlayerBase.LegacyEmoteCheck()` suoritetaan jokaisessa myöhäisessä päivitysvaiheessa, ja se välittää kutsun `AnimatorManager.IsLegacyEmotePlaying()` tuloksen metodille `ApplyEmoteState`.
-
-```csharp
-public void ApplyEmoteState(bool isEmotePlaying)
-{
-    if (isEmotePlaying && !IsEmotePlaying)
-    {
-        AnimatorManager.SetLayerWeight("LeftHand", 0f);
-        AnimatorManager.SetLayerWeight("RightHand", 0f);
-        IsEmotePlaying = true;
-    }
-    else if (!isEmotePlaying && IsEmotePlaying)
-    {
-        AnimatorManager.SetLayerWeight("LeftHand", 1f);
-        AnimatorManager.SetLayerWeight("RightHand", 1f);
-        IsEmotePlaying = false;
-    }
-}
-```
-
-`IsLegacyEmotePlaying()` tarkistaa tasolla `Locomotion/Emotes` toistettavan leikkeen nimen ja palauttaa arvon `true`, jos nimessä on merkkijono `Emote` tai nimi vastaa jonkin korvaavan eleanimaation nimeä. Jokainen korvausluettelon eleanimaatio, myös avataria varten tehty oma leike, kytkee siten käsitasot pois käytöstä toiston ajaksi.
-
-Muiden pelaajien avatareille tarkistusta ei tehdä, sillä avatarin käyttäjän peliasiakas lähettää liikepaketissa eleanimaation toistoa kuvaavan IK-tilan. Kukin vastaanottava peliasiakas antaa tilan metodille `ApplyEmoteState`, jotta käsitasot toimivat samoin kuin avatarin käyttäjän pelissä.
-
-Jos tasolla `Locomotion/Emotes` toistetaan muu leike kuin eleanimaatio ja käsitasojen painot halutaan säilyttää, leikkeen nimessä ei saa olla merkkijonoa `Emote` eikä nimi saa vastata korvaavan leikkeen nimeä. Koska leikkeen nimen muuttaminen voi helposti rikkoa ehdon, sijoita leike mieluummin omalle tasolleen.
+Jos tasolle `Locomotion/Emotes` tarvitaan leike, joka ei kytke käsitasoja pois käytöstä, anna sille nimi, joka ei sisällä merkkijonoa `Emote` eikä vastaa minkään eleanimaation nimeä. Leikkeen nimen muuttaminen voi helposti rikkoa ehdon, joten leikkeen sijoittaminen omalle tasolleen on varmempi ratkaisu.

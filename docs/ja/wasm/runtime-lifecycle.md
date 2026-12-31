@@ -1,177 +1,128 @@
 ---
-title: ランタイムのライフサイクル
-description: CVR の WASM スクリプトが WasmVMAnchor のモジュールから起動し、ホストによるイベント配信を経て終了するまでの処理を解説します。
+title: スクリプトのライフサイクル
+description: ChilloutVR の WASM スクリプトが開始するタイミング、コンストラクター、Inspector の設定値、Awake、OnEnable、Start の処理順、毎フレームの処理、実行するクライアント、コンテンツの除去やワールドの再読み込み時の動作を説明します。
 tags: [wasm, lifecycle]
-source: "WasmScripting.WasmVM (Assembly-CSharp.dll)"
-sourceHash: "a866cb8f0407"
+source: "WasmScripting.WasmRuntimeBehaviour (Assembly-CSharp.dll)"
+sourceHash: "85f7cf74fe72"
 ---
 
-WASM スクリプトの実行は、コンテンツのルートにある `WasmVMAnchor` に格納された、コンパイル済みの `WasmModuleAsset` を起点とします。コンテンツを読み込むと、CVR は `WasmVM` を追加し、モジュールを読み込むかコンパイルしたうえで、ワールド用またはプロップ用のリンカーでインスタンス化します。続いて、ビヘイビアーごとに `scripting_create_instance` と `scripting_deserialize_instance` を呼び出します。初期化が済むと、ホストは `scripting_call_*` エクスポートを介して Unity、物理、ゲームのイベントをスクリプトに配信します。
+WASM スクリプトは Unity と同じ順序（`Awake`、`OnEnable`、`Start`、その後にフレームイベント）で実行されます。その前に、Inspector の設定値を適用するための処理がいくつかあります。ワールドスクリプトはすべてのクライアントで実行されますが、アバターとプロップのスクリプトは、コンテンツフィルターの Scripts で許可されているクライアントでのみ実行されます。読み込みから除去までの流れと、その動作を確認する方法を説明します。
 
-## ビルドから終了までの流れ [#stages]
+## スクリプトの開始
 
-1. ビルド時は、[ビルドパイプライン](build-pipeline.md)が C# をコンパイルして `Assets/WasmModule.wasm` を生成し、各 `WasmBehaviour` を `WasmRuntimeBehaviour` に差し替えます。さらに、`WasmVMAnchor` の `behaviourInfos`、`moduleAsset`、`definedGameEvents`、`bindingVersion` にビルド結果を設定します。
-2. コンテンツの読み込み時は、`WasmScriptingBridge` がコンテンツの種類に応じて処理を分けます。プロップとアバターでは、コンテンツローダーのタスク（`SetupWasmOnGameObject`）が `WasmManager.PropLinker` を使って `WasmVM.Setup` を実行します。ワールドでは、シーン読み込みイベントの後に、ワールドのフィルタリング時に集めたすべての `WasmRuntimeBehaviour` を対象として、`WasmManager.WorldLinker` を使う `SetupWasmInScene` が実行されます。
-3. VM のセットアップでは、モジュールを読み込んで Store を作成し、モジュールをインスタンス化します。その後、初期化用のエクスポートを呼び出してすべてのビヘイビアーを作成し、それぞれの状態をデシリアライズします。
-4. イベントの配信では、`WasmVM` と `WasmRuntimeBehaviour` の Unity コールバックや、CVR のゲームイベントを受けて、ホストがゲストを呼び出します。
-5. VM の終了時には `WasmVM.OnDestroy` が Store と Module を破棄し、ゲームの終了時には `WasmManager.OnDestroy` がリンカーと Engine、Config を破棄します。
+| コンテンツ | モジュールが開始するタイミング |
+| --- | --- |
+| ワールド | ワールドのシーンを読み込む途中で、シーン内のどのオブジェクトでも `Awake` が実行されるより前です。 |
+| プロップ | プロップを読み込む途中で、表示される前です。 |
+| アバター | プレイヤーのアバターを読み込む途中で、表示される前です。 |
 
-ワールドの処理が遅れて `FilteredInCVRWorldAwake` が false の場合、ブリッジは「World processing was done late, WASM will not be available for this world.」とログに記録し、そのワールドのセットアップをすべて省略します。
+クライアントが初めてモジュールを読み込む際にコンパイルし、コンパイル済みのモジュールをキャッシュに保存します。同じコンテンツを次回以降に読み込む際は、より早く開始できます。
 
-## VM ごとのセットアップ [#setup-per-vm]
+モジュールが開始すると、ゲームはアクティブかどうかにかかわらず、コンテンツ内の全スクリプトを一度に作成します。その後、オブジェクトがアクティブになると Unity の通常のコールバックが続きます。
 
-次のコードは、`WasmVM` のセットアップ処理である `WasmVM.Setup` を抜粋したものです。
+1. ゲームが `new` で各スクリプトのオブジェクトを作成し、コンストラクターとフィールドの初期化子を実行します。この時点ではまだ Inspector の設定値が適用されていません。
+2. ゲームがビルド時に保存した Inspector の設定値を各スクリプトに順番に適用し、一つのスクリプトに設定値を適用し終えるたびに、そのスクリプトの `OnAfterDeserialize` を呼び出します。この時点ではほかのスクリプトに設定値が適用されていないことがあるため、`OnAfterDeserialize` ではほかのスクリプトのフィールドを読み取ってはいけません。
+3. アクティブなオブジェクトごとに `Awake` が実行され、コンポーネントが有効なら続けて `OnEnable` が実行されます。
+4. コンポーネントが有効な場合、`Start` が実行されるのは、スクリプトの初回の `Update` より前です。
+5. フレームイベントの配信が始まります。
+
+いずれかのスクリプトの `Awake` が実行される前に、全スクリプトで手順 1 と 2 が完了します。そのため、`Awake` ではほかのスクリプトへの参照を安全に使えます。参照先のフィールドにはすでに Inspector の設定値が入っています。非アクティブなオブジェクトのスクリプトも読み込み時に手順 1 と 2 を済ませますが、`Awake` はそのオブジェクトが初めてアクティブになるまで実行されません。アクティブなオブジェクトにある無効なコンポーネントでは `Awake` が実行され、`OnEnable` と `Start` はコンポーネントが有効になるまで待ちます。その後、無効化して再び有効化すると `OnDisable` と `OnEnable` が呼び出されますが、`Awake` や `Start` が再度実行されることはありません。
+
+特に注意が必要なのはコンストラクター、フィールドの初期化子、`OnAfterDeserialize` です。ここで例外が発生するとモジュール全体が停止します（[スクリプトの実行の仕組み](architecture.md#when-your-script-throws)を参照）。これらの処理は最小限にとどめ、実際の処理は `Awake` や `Start` に記述します。
+
+次のスクリプトは各段階でログを出力するため、ゲームログから実行順を確認できます。
 
 ```csharp
-LoadCachedWasmModule(assetInfo, moduleAsset, out _module);
-_store = new Store(WasmManager.Engine);
-FillNonLinkedWithEmptyStubs(linker, _store, _module);
-MTJobManager.RunOnMainThread("InitializeVM", () => {
-    _accessManager = new WasmAccessManager(rootTransform);
-    StartEpochTimer();
-    _instance = linker.Instantiate(_store, _module);
-    _data = new VMData { VM = this, AccessManager = _accessManager,
-        Memory = _instance.GetMemory("memory"),
-        GuestAlloc = _instance.GetFunction<int, int>("scripting_alloc"),
-        GuestRaiseException = _instance.GetAction<int, int, int>("scripting_raise_exception") };
-    _instance.GetAction("_initialize")?.Invoke();
-    _instance.GetAction("scripting_initialize")?.Invoke();
-    // look up scripting_create_instance / scripting_deserialize_instance
-    InitializeEvents();
-    WasmNetworkManager.RegisterVM(this);
-    // CreateInstance for every behaviour, then DeserializeInstance for every behaviour
-    StopEpochTimer();
-}, true);
-```
+using UnityEngine;
+using WasmScripting;
 
-プロップとアバターでは、コンテンツローダーのワーカータスクがモジュールの読み込みとスタブの補完を担当し、インスタンス化とゲストへの呼び出しはすべてメインスレッドで行われます。セットアップの途中で例外が発生すると、ランタイムが例外をログに記録し、VM の `IsCrashed` をセットします。
+public partial class LifecycleLogger : WasmBehaviour
+{
+    public string label = "A";
+    private int frames;
 
-### モジュールキャッシュ [#module-cache]
+    public LifecycleLogger()  { Debug.Log("[Life] constructor, label is still the default"); }
+    void OnAfterDeserialize() { Debug.Log("[Life] OnAfterDeserialize, label = " + label); }
+    void Awake()              { Debug.Log("[Life] Awake " + label); }
+    void OnEnable()           { Debug.Log("[Life] OnEnable " + label); }
+    void Start()              { Debug.Log("[Life] Start " + label); }
 
-`LoadCachedWasmModule` は、モジュールのバイト列から FNV-1a ハッシュを求め、コンテンツのキャッシュ先に対応するシリアライズ済みのモジュールがあるか調べます。キャッシュが見つかれば `Module.DeserializeFile` で読み込みますが、クライアントが Wine または Proton 上で動作している場合は、バイト配列を `Module.Deserialize` に渡して読み込みます。キャッシュがなければ `Module.FromBytes` でコンパイルして `module.Serialize()` の結果をキャッシュに保存し、読み込みに失敗した場合もコンパイルに切り替えます。
+    void Update()
+    {
+        if (frames++ < 2) Debug.Log("[Life] Update " + label);
+    }
 
-### スタブの補完 [#stub-filling]
-
-`FillNonLinkedWithEmptyStubs` はモジュールがインポートする関数を調べ、リンカーに定義が見つからない関数には、戻り値の領域をゼロで埋めるスタブを割り当てます。不足している関数がスタブで補われるため、プロップがワールド専用の関数をインポートしていてもモジュールを読み込め、新しい CCK でビルドしたモジュールも古いクライアントで動作します。
-
-## ビヘイビアーごとのインスタンス化 [#per-behaviour-instantiation]
-
-```csharp
-long handle = _data.AccessManager.FromObject(behaviour, CVRScriptScopeContext.Self, overrideScope: true);
-_createInstance(handle, behaviour.info.behaviourId);
-
-int state = behaviour.serializationData.MarshalSerializedObject(_data);
-_deserializeInstance(handle, state);
-```
-
-`behaviourId` は、ビルド内のクラス一覧でビヘイビアーのクラスを指すインデックスです。`WasmBuildProcessor` がクラス名の FNV-1a ハッシュ順にクラスを並べて 0 から ID を割り当て、ゲストがその ID に対応する派生クラスをインスタンス化します。インスタンスの作成とデシリアライズのどちらかでトラップが発生すると、ランタイムは「WasmVM threw a trap exception」とログに記録し、`IsCrashed` をセットして `WasmVM` コンポーネントを無効にします。
-
-実行時に `WasmUtils.AddWasmBehaviour` でビヘイビアーを追加した場合は、`WasmRuntimeBehaviour.LateInitialize` を通じて初期化されます。
-
-## イベントのエクスポート一覧 [#event-export-table]
-
-`WasmVM.InitializeEvents` が次のゲストエクスポートを検索するのは初期化時の一度だけで、以降の呼び出しにはキャッシュした結果を使います。
-
-### Unity のライフサイクル [#unity-lifecycle]
-
-ビヘイビアーごとの `Awake`、`Start`、`OnEnable`、`OnDisable`、`OnDestroy` や、描画、マウスなどのイベントは、共通のエクスポート `scripting_call_event(handle, scriptEventId)` で配信します。イベントの種類を示す `scriptEventId` には、`WasmScripting.Enums.ScriptEvent` の値を渡します。
-
-更新系のイベントでは、ホストがエクスポートを 1 回呼び出すと、すべてのアクティブなビヘイビアーにまとめて配信されます。
-
-| ゲストエクスポート | 呼び出し元 |
-| --- | --- |
-| `scripting_call_update(behavioursPtr, count)` | `WasmVM.Update` |
-| `scripting_call_post_update(...)` | `CVRFrameDriver.OnPostUpdate` |
-| `scripting_call_late_update(...)` | `WasmVM.LateUpdate` |
-| `scripting_call_post_late_update(...)` | `CVRFrameDriver.OnPostLateUpdate` |
-| `scripting_call_fixed_update(...)` | `WasmVM.FixedUpdate` |
-| `scripting_call_post_fixed_update(...)` | `CVRFrameDriver.OnPostFixedUpdate` |
-
-`behavioursPtr` が指すのはビヘイビアーのハンドルを並べた `long[count]` で、この配列はホストが呼び出しのたびにゲストメモリに確保します。
-
-### 物理イベント [#physics]
-
-| ゲストエクスポート | 対応するイベント |
-| --- | --- |
-| `scripting_call_on_collision_enter(handle, collisionHandle)` | `OnCollisionEnter` |
-| `scripting_call_on_collision_stay(handle, collisionHandle)` | `OnCollisionStay` |
-| `scripting_call_on_collision_exit(handle, collisionHandle)` | `OnCollisionExit` |
-| `scripting_call_on_trigger_enter(handle, colliderHandle, colliderTypeId)` | `OnTriggerEnter` |
-| `scripting_call_on_trigger_stay(handle, colliderHandle, colliderTypeId)` | `OnTriggerStay` |
-| `scripting_call_on_trigger_exit(handle, colliderHandle, colliderTypeId)` | `OnTriggerExit` |
-
-ホストが `colliderTypeId` を `TypeMap` から取得して渡すため、ゲストは個々のコライダーを実際の型に対応するラッパーで扱えます。
-
-### スクリプトイベント [#script-events]
-
-UnityEvent の参照先を付け替えた場合や `TriggerScriptEvent` を呼び出した場合は、次のエクスポートを介してイベントが配信されます。
-
-| ゲストエクスポート | 引数 |
-| --- | --- |
-| `scripting_call_trigger_script_event(handle, namePtr, nameLen)` | なし |
-| `scripting_call_trigger_script_event_string(handle, namePtr, nameLen, argPtr, argLen)` | string |
-| `scripting_call_trigger_script_event_int(handle, namePtr, nameLen, value)` | int |
-| `scripting_call_trigger_script_event_float(handle, namePtr, nameLen, value)` | float |
-| `scripting_call_trigger_script_event_bool(handle, namePtr, nameLen, value)` | bool を i32 として渡します。 |
-| `scripting_call_trigger_script_event_object(handle, namePtr, nameLen, objHandle, objTypeId)` | ラップ済みのオブジェクト |
-| `scripting_call_on_delegate_invoke(delegateId, argsPtr)` | ホスト側で購読しているイベント |
-
-### ゲームイベント [#game-events]
-
-| ゲストエクスポート | 用途 |
-| --- | --- |
-| `CVR_WasmBehaviour_OnPlayerEvent(behavioursPtr, count, playerHandle, scriptEventId)` | `OnPlayerJoined`、`OnPlayerLeft`、`OnPlayerRespawned`、プレイヤーのトリガーイベントと衝突イベント |
-| `CVR_WasmBehaviour_OnPropEvent(behavioursPtr, count, propHandle, scriptEventId)` | `OnPropSpawned`、`OnPropDespawned` |
-| `CVR_WasmBehaviour_OnPropTriggerEvent(handle, propHandle, colliderHandle, scriptEventId)` | プロップのトリガーイベント |
-| `CVR_WasmBehaviour_OnPropCollisionEvent(handle, propHandle, collisionHandle, scriptEventId)` | プロップの衝突イベント |
-| `CVR_WasmBehaviour_OnPortalEvent(behavioursPtr, count, portalHandle, scriptEventId)` | `OnPortalCreated`、`OnPortalDestroyed` |
-| `CVR_WasmBehaviour_OnInstanceOwnerChanged(behavioursPtr, count, playerHandle)` | インスタンスのオーナーが変わったときだけ `OnInstanceOwnerChange` を配信します。現行のゲームビルドでは `Networking.GetInstanceOwner()` が実際のプレイヤーを返さないため、更新権限の判定には使わないでください（[ネットワーク通信](networking.md#authority-patterns)を参照）。 |
-| `CVR_WasmBehaviour_OnInputReady(behavioursPtr, count)` | `OnInputReady` |
-| `CVR_Networking_OnReceiveMessage(senderHandle, msgPtr, msgLen)` | ネットワークメッセージの受信 |
-| `CVR_WorldPermissions_OnWorldPermissionsChanged(structPtr)` | ワールドの VM のみ |
-| `CVR_Input_GetInputPointer() -> i32` | ホストが `CVRInputStruct` を書き込む位置を、初期化時に一度だけ読み取ります。 |
-
-ホストは、モジュール内のビヘイビアーが一つでも定義しているゲームイベントだけを購読します（`WasmVMAnchor.definedGameEvents`）。スクリプトから扱えるイベントの全一覧は、[イベント](events.md)で確認できます。
-
-## 呼び出しごとの処理 [#per-call-sequence]
-
-ホストはイベントを配信するたびに、次の順序で処理します。
-
-1. `IsCrashed` がセットされていれば配信を打ち切ります。更新系イベントとゲームイベントでは、アクティブなビヘイビアーが一つもない場合もここで終了します。
-2. `StartEpochTimer()` を呼び出します。これにより `VMData.Current` が設定され、計算時間バケットが補充されて、計算時間の上限が有効になります（[制限](limits.md#compute-budget)を参照）。
-3. 引数をゲストメモリにマーシャリングしたうえで、対応するエクスポートを呼び出します。
-4. `StopEpochTimer()` を呼び出し、処理にかかった時間をバケットから差し引いて、タイマースレッドを待機状態に戻します。
-
-現行ビルドで `TrapException` を捕捉するのは、セットアップ、インスタンスの作成、デシリアライズのときに限られます。通常のイベント処理でトラップが発生しても、エラーは Unity のログに記録されるだけで、VM はクラッシュ状態になりません。
-
-## 例外の伝達 [#exception-flow]
-
-どのバインディングでも、処理本体を `try` と `catch` で囲み、捕捉した例外を `WasmBindingUtils.RaiseException` に渡します。
-
-```csharp
-catch (Exception exception) {
-    WasmBindingUtils.RaiseException(current, exception, "Transform_set_position_1");
+    void OnDisable()          { Debug.Log("[Life] OnDisable " + label); }
+    void OnDestroy()          { Debug.Log("[Life] OnDestroy " + label); }
 }
 ```
 
-`RaiseException` は例外をエラーとしてログに記録した後、例外の型を起点に、基底型をたどりながら登録済みの数値 ID を探します。次に、`scripting_alloc` で確保したゲストメモリにメッセージを UTF-8 で書き込み、`scripting_raise_exception(id, msgPtr, msgLen)` を呼び出します。現行ビルドの `BindingManager.Initialize` が例外の型として登録するのは ID 1 の `System.Exception` だけなので、スクリプトには常にホストのメッセージを含んだ汎用の例外が届きます。型は共通のため、スクリプト側で例外を捕捉して処理を分ける場合は、メッセージで判別します。
+## 毎フレームの処理
 
-## 終了処理 [#teardown]
+アクティブなオブジェクトにある有効なスクリプトには、そのスクリプトで定義したフレームイベントが配信されます。
 
-ビヘイビアーに `OnDestroy` が定義されている場合は、`WasmRuntimeBehaviour` がそのイベントをゲストに配信します。続く `WasmVM.OnDestroy` は `Disposed` をセットしてから、フレームドライバー、ゲームイベント、入力、ワールド権限の購読を解除し、ホスト側のイベントハンドラーを取り外します。その後、`VMData.Current` をクリアし、Store と Module を破棄してから `WasmNetworkManager.UnregisterVM` を呼び出します。ゲームが終了すると、`WasmManager.OnDestroy` が両方のリンカーと Engine、Config を破棄し、タイマースレッドを停止します。
-
-ワールドをアンロードする際には、ワールドスクリプトが変更したグローバル状態も `WasmGlobalStateGuards.RestoreAll()` によって復元されます（[制限](limits.md#guards)を参照）。
-
-## 実装の参照先 [#source]
-
-| 参照元 | 内容 |
+| イベント | タイミング |
 | --- | --- |
-| `WasmVM` | セットアップ、モジュールキャッシュ、イベント、計算時間バケット、終了処理 |
-| `WasmRuntimeBehaviour` | ビヘイビアーごとの Unity コールバック |
-| `VMData` | バインディングが参照する VM ごとのデータ |
-| `WasmBindingUtils` | `RaiseException` |
-| `WasmScriptingBridge` | コンテンツ読み込み時の処理とリンカーの選択 |
+| `FixedUpdate` | 物理演算のステップごとに、1 フレームにつき 0 回以上実行されます。ステップの間隔はプレイヤーのフレームレート設定やヘッドセットのリフレッシュレートによって変わるため、0.02 秒と決めつけずに `Time.fixedDeltaTime` を読み取ります。 |
+| `PostFixedUpdate` | 各物理演算ステップで、ゲームとほかのすべてのスクリプトが `FixedUpdate` を終えた後です。 |
+| `Update` | 毎フレーム 1 回です。 |
+| `PostUpdate` | ゲームとほかのすべてのスクリプトが `Update` を終えた後です。 |
+| `LateUpdate` | アニメーション処理の後に、毎フレーム 1 回です。 |
+| `PostLateUpdate` | `LateUpdate` の後、ゲームがそのフレームの全プレイヤーのポーズを確定した時点です。ボーンや視点の最終的な位置はここで読み取ります。 |
+| `OnInputReady` | ゲームがそのフレームの入力を取得した時点で、毎フレーム 1 回です。 |
 
-## 関連ページ [#related]
+`OnPlayerJoined` や `OnPropSpawned`、ネットワークメッセージの受信などのゲームイベントは、ゲームがイベントを発火させた時点で、これらのフレームイベントの合間に配信されます。フレームイベントと大半のゲームイベントは、アクティブなオブジェクトの有効なスクリプトにのみ届きます。`OnWorldPermissionsChanged` はワールド内の全スクリプトに届き、トリガーイベントと衝突イベントは Unity と同様に無効なスクリプトにも届きます。各イベントのタイミングは [イベント](events.md) で確認できます。
 
-[イベント](events.md)にはスクリプトで使えるイベントの一覧、[アーキテクチャ](architecture.md)には各要素の構成と接続関係、[権限](permissions.md)にはバインディングがスローすることのある例外がまとまっています。
+同じイベント内でのスクリプト間の実行順序は決まっていません。`[DefaultExecutionOrder]` はコンパイルできますが、現行の CCK では効果がありません（[実行順序](events.md#execution-order)を参照）。
+
+## スクリプトを実行するクライアント
+
+インスタンス内の各クライアントはワールドと、プレイヤーのフィルターでブロックされていないすべてのプロップとアバターを読み込みます。ワールドスクリプトは全クライアントで実行されます。アバターとプロップのスクリプトは、プレイヤーのコンテンツフィルターの Scripts で許可されているクライアントでのみ実行されます。各プレイヤーは Settings の Content Filters タブで、アバターとプロップを別々に設定できます。既定では、プレイヤー本人とそのフレンドのアバターやプロップでスクリプトが実行されます。そのため、アバターを使用しているプレイヤーやプロップをスポーンしたプレイヤーのフレンドでなければ、そのスクリプトの複製自体がクライアントに存在しません。個別モデレーションでアバターを強制表示すると、フィルターの設定に関係なく、そのアバターのスクリプトが実行されます。プロップを強制表示しても同じ効果はありません。ワールドはフィルターの対象外です。
+
+スクリプトが除去されてもクリエイターやプレイヤーには通知されません。そのクライアントではスクリプトなしでアバターやプロップが動作し、スクリプトによるネットワークメッセージの送受信も行われません。スクリプトがなくても見た目や機能に大きな支障がないように作ります。Experimental settings の Content Filter にある Enable Verbose Logging を有効にすると、そのプレイヤーのログに `Destroying WasmRuntimeBehaviour on <name>.` や `Destroying WasmVMAnchor on <name>.` といった行が出力されます。
+
+各クライアント上の複製で行った処理は、[ネットワーク通信](networking.md)で送信しない限りほかのクライアントには伝わりません。`WasmUtils.GetOwnerContext()` で、その複製のオーナーコンテキストを確認できます。
+
+| コンテンツ | オーナーのクライアントでの `GetOwnerContext()` | ほかのすべてのクライアント |
+| --- | --- | --- |
+| ワールド | `Any` | `Any` |
+| プロップ | スポーンしたプレイヤーのクライアントでは `Self` | `Other` |
+| アバター | 現行のゲームビルドでは `None`（アバターを使用しているプレイヤーも同様） | `None` |
+
+プロップでは、スポーンしたプレイヤーのクライアント上の複製で判断し、ほかのクライアントに伝えるようにします。ワールドでは全クライアントが同じスクリプトを実行するため、更新権限を持つプレイヤーをスクリプトで決めます。通常は、どのクライアントでも同じ判定ができる、ネットワーク ID が最も小さいプレイヤーを選びます（[更新権限の決め方](networking.md#authority-patterns)を参照）。現行のゲームビルドでは `Networking.GetInstanceOwner()` が実際のプレイヤーを返さないため、このメソッドに依存した処理は組まないようにします。
+
+途中参加したプレイヤーはコンテンツを新規に読み込みます。そのクライアントの複製は、ほかのクライアントで進行した状態ではなく、Inspector の設定値を使って上記の手順 1 から開始します。途中参加したプレイヤーが更新権限を持つプレイヤーに現在の状態を要求するようにします。ワールドでは、クライアントがインスタンスに接続する前にワールドを読み込むため、すでにインスタンスにいるプレイヤーについても `OnPlayerJoined` が発火します。プロップやアバターはそれらのプレイヤーがいる状態で読み込まれるため、そのプレイヤーについて `OnPlayerJoined` は配信されません。`Player.GetAllPlayers()` を使って `Start` で最初のプレイヤー一覧を作成します。どちらの場合も、一覧に登録済みのプレイヤーは追加しません。
+
+## 実行中のスクリプトの作成
+
+ワールドスクリプトでは `Instantiate` でオブジェクトを複製できます。複製上の各スクリプトが作成され、元のオブジェクトの現在のフィールド値ではなく、ビルド時に保存した Inspector の設定値が適用されます。その後、ほかのスクリプトと同じように `Awake`、`OnEnable`、`Start` が実行されます。複製元はスクリプトが属するコンテンツ内のオブジェクトである必要があり、プロジェクト内のプレハブアセットは使えません。
+
+独自のスクリプトクラスを指定した `gameObject.AddComponent<MyScript>()` は、現行のゲームビルドのワールドスクリプトとプロップスクリプトでは例外が発生します（Unity エディター内の CCK のテストモードでのみ動作します）。Unity であらかじめオブジェクトにスクリプトを追加し、コンポーネントを無効にしておき、必要なときに有効にします。その時点で `OnEnable` が実行され、続く `Start` は次の `Update` より前に実行されます。
+
+## スクリプトの停止
+
+オブジェクトに対して `SetActive(false)` を呼び出すか、スクリプトを `enabled = false` にすると `OnDisable` が呼び出され、再び有効になるまでそのスクリプトへのフレームイベントの配信が停止します。ワールドスクリプトやプロップスクリプトが、所属するコンテンツ内のオブジェクトに対して `Destroy` を呼び出すと、フレームの終わりにそのオブジェクトのスクリプトの `OnDisable` と `OnDestroy` が呼び出されます。
+
+次の場合はコンテンツ全体が除去されます。
+
+| コンテンツ | 除去される条件 |
+| --- | --- |
+| プロップ | スポーンしたプレイヤー、`Prop.Destroy()` を呼び出したスクリプト、またはゲームがプロップを削除したときと、インスタンスから退出したとき。 |
+| アバター | アバターを使用しているプレイヤーがアバターを切り替えたり、インスタンスから退出したりしたとき。表示する側のプレイヤーのクライアントでは、距離やそのプレイヤーのアバター表示数の上限による非表示が 60 秒間続いたとき（既定値）にも除去されます。再び表示されると手順 1 から読み込まれます。 |
+| ワールド | プレイヤーがワールドから退出したとき、別のインスタンスに参加したとき、ワールドを再読み込みしたとき。 |
+
+このとき Unity がコンテンツのオブジェクトを破棄し、同じ段階でゲームがモジュールを除去します。この時点での `OnDisable` と `OnDestroy` は、モジュール内の後片付けのために使います。モジュールの除去時に送信キューに残っているメッセージは破棄されるため、重要な内容は早めにほかのプレイヤーに伝えます。フィールドの値も `static` フィールドもモジュールとともに失われます。次回の訪問までデータを保持するには、ワールドスクリプトで [ファイルストレージ](file-storage.md) を使って保存する必要があります。
+
+ワールドをアンロードすると、ゲームはワールドスクリプトが変更した可能性のある `Time.timeScale`、重力、影の設定、グローバルなシェーダー値、NavMesh データなどのグローバル設定もリセットします（[制限](limits.md#guards)を参照）。ワールドを再び読み込むと、初回と同じように Inspector の設定値でモジュールが手順 1 から開始します。ワールド権限の確認画面でプレイヤーが選んだ内容は、次回以降の訪問でも保持されます（[ワールド権限](world-permissions.md)を参照）。
+
+## ライフサイクルの動作確認
+
+CCK のコントロールパネルの Build & Test を使うと、ワールドやアバターをビルドしてローカルクライアントの ChilloutVR に読み込み、実際のゲーム内の規則で動作を確認できます。現行のゲームビルドでは Build & Test でプロップはスポーンされないため、プロップスクリプトをテストするにはアップロードしてスポーンします。Unity エディター内の CCK のテストモードでもスクリプトを実行できます。CCK のコントロールパネルの Builder タブで、Selected Content のドロップダウンの右にある小さな矢印ボタンをクリックし、Test in PlayMode を選択します。停止するには同じメニューから Exit PlayMode を選択します。スクリプトの `Debug.Log` の出力は Unity の Console に表示されます。ただし、ここでは全スクリプトがオーナーとして完全なアクセス権限を持って実行されるため、アクセスエラーやゲーム内でアバタースクリプトから発生する例外はエディターでは確認できません。
+
+Build & Test のコンテンツはローカルクライアントにのみ存在します。テスト用ワールドでは一人だけのローカルテスト用インスタンスに入り、テスト用アバターはほかのプレイヤーに配信されません。どのクライアントがスクリプトを実行するかによって結果が変わる処理は、コンテンツをアップロードし、別アカウントやフレンドなど、別のクライアントから同じインスタンスに参加して確認します。スポーンしたプロップは、スポーンしたプレイヤーのクライアントでは `Self`、もう一方のクライアントでは `Other` を返します。途中参加したプレイヤーにどう見えるかも、別のクライアントで初めて確認できます。既定の Scripts フィルターでは、フレンドのクライアントでアバターやプロップのスクリプトが実行され、フレンド以外のクライアントでは実行されません。フレンドのクライアント（または Scripts フィルターを Show に設定したクライアント）でほかの複製の動作を試し、フレンド以外のクライアント（または Scripts フィルターを Hide に設定したクライアント）でそれ以外のプレイヤーからの見え方を確認します。
+
+ゲームは起動するたびにログを新しく作成するため、再起動前にゲームログを取得します。保存先と確認すべきログの行については [コンパイルエラーとデバッグ](errors-and-debugging.md) で説明しています。
+
+## 関連ページ
+
+[イベント](events.md)には全イベントとそのシグネチャ、[スクリプトの実行の仕組み](architecture.md)にはスクリプト間で共有するものや例外発生時の動作、[シリアライズ](serialization.md)には Inspector のどの設定値がフィールドに反映されるか、[ネットワーク通信](networking.md)にはクライアント間で状態を同期する方法がまとまっています。

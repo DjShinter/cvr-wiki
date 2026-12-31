@@ -1,45 +1,47 @@
 ---
 title: "FPR Exclusion"
-description: "Define quais cadeias de ossos ficam visíveis na visão em primeira pessoa de avatares dos tipos Humanoid e Generic."
+description: "Controla quais cadeias de ossos ficam visíveis ou ocultas na visão em primeira pessoa de avatares dos tipos Humanoid e Generic."
 tags: [cck, components, avatar]
 source: "ABI.CCK.Components.FPRExclusion (Assembly-CSharp.dll)"
-sourceHash: "503201d1023f"
+sourceHash: "da7e3e7338b6"
 ---
 
-Por padrão, o ChilloutVR oculta a cabeça do avatar na visão em primeira pessoa. O FPR Exclusion permite controlar a visibilidade de cada cadeia de ossos para, por exemplo, manter o capacete ou o cabelo visíveis ou ocultar peças adicionais.
+O ChilloutVR oculta a cabeça do avatar na visão em primeira pessoa. O FPR Exclusion permite controlar a visibilidade de qualquer cadeia de ossos para, por exemplo, manter o capacete ou o cabelo visíveis ou ocultar partes adicionais.
 
 <Badge text="Permitido no avatar local" variant="success" />
 
-O efeito se limita à visão em primeira pessoa de quem está usando o avatar. Os demais jogadores sempre veem o avatar completo.
+O efeito se limita ao avatar em uso e à visão de quem o usa. Os demais jogadores sempre veem o avatar completo, pois o jogo remove o componente da cópia do avatar que recebem, assim como de props e mundos.
 
 ## Campos [#fields]
 
 | Nome | Tipo | Padrão | Descrição |
-| --- | --- | --- | --- |
+|---|---|---|---|
 | `isShown` | `bool` | `true` | Campo animável que exibe (`true`) ou oculta (`false`) a cadeia de ossos na visão em primeira pessoa. |
-| `target` | `Transform` | nenhum | Raiz da cadeia de ossos, que abrange os descendentes até o próximo FPR Exclusion. |
-| `shrinkToZero` | `bool` | `true` | Modo de ocultação exibido no Inspector. Shrink (`true`) reduz a escala dos transforms a zero, enquanto Cut (`false`) oculta os vértices da malha. |
+| `target` | `Transform` | nenhum | Raiz da cadeia de ossos. Inclui todos os filhos até o próximo transform que seja alvo de outro FPR Exclusion. Se estiver vazio, o alvo é o GameObject do próprio componente. |
+| `shrinkToZero` | `bool` | `true` | Modo de ocultação exibido no Inspector como Shrink (`true`) ou Cut (`false`). Shrink reduz as partes das malhas deformadas pelos ossos da cadeia a um único ponto. Cut remove essas partes da visão. |
 
-Cada GameObject admite um único FPR Exclusion (`DisallowMultipleComponent`), e o Inspector lista os transforms que o componente afeta e desenha os gizmos correspondentes.
+Em ambos os modos, os renderizadores que estão na própria cadeia, como a malha de um chapéu que é filha do osso da cabeça, ficam totalmente ocultos.
+
+Cada GameObject admite um único FPR Exclusion, mas o componente não precisa estar no osso que controla. O campo `target` pode apontar para qualquer transform do avatar. Defina um alvo distinto para cada FPR Exclusion, pois quando dois componentes compartilham um alvo, apenas o primeiro na hierarquia tem efeito. O Inspector lista os transforms que a exclusão afeta, desenha os gizmos correspondentes e exibe um aviso quando o componente não está abaixo de um CVR Avatar na hierarquia.
 
 ## Ocultação automática da cabeça [#automatic-head-hiding]
 
-O jogo usa um FPR Exclusion para ocultar a cabeça por padrão. Ao carregar um avatar Humanoid válido, o jogo verifica se o osso da cabeça já tem o componente. Se não tiver, adiciona um com `target` apontando para a cabeça e `isShown = false`. Para substituir esse comportamento padrão, adicione um FPR Exclusion ao osso da cabeça.
+O jogo usa um FPR Exclusion para ocultar a cabeça por padrão. Ao carregar um avatar Humanoid válido cujo osso da cabeça não tenha uma exclusão, o jogo adiciona uma com `target` apontando para a cabeça e `isShown` desativado. Para alterar esse padrão, adicione um FPR Exclusion ao osso da cabeça e ative `isShown` para mantê-la visível.
 
-## Comportamento [#behaviour]
+## Alteração da visibilidade no jogo [#changing-visibility-in-game]
 
-Ao carregar o avatar, o jogo anexa o comportamento responsável por reduzir a escala ou ocultar os vértices. Esse comportamento só aplica o estado inicial se `isShown` for `false`, e o faz uma única vez.
-
-O Animator permite alternar a visibilidade sem código. Quando uma animação altera `isShown`, o jogo detecta a mudança por meio de `OnDidApplyAnimationProperties` e atualiza a exclusão. O método `UpdateExclusions()` volta a aplicar o estado atual.
+Ao carregar o avatar, o jogo oculta todas as cadeias com `isShown` desativado e mantém as demais visíveis. Depois disso, é possível alternar a visibilidade de uma cadeia pelo Animator sem usar código. Uma animação que altera `isShown` exibe ou oculta a cadeia assim que é aplicada. Controle a animação por meio de uma alternância nas Advanced Avatar Settings do [CVR Avatar](cvr-avatar) para disponibilizar o controle no menu.
 
 ## Tag legada `[FPR]` no nome [#legacy-fpr-name-tag]
 
-O método legado continua funcionando. Ao reunir os renderizadores da visão em primeira pessoa, o jogo ignora o Renderer de qualquer GameObject cujo nome contenha `[FPR]`. Assim, o Renderer fica fora do mecanismo de ocultação da cabeça.
+O método legado continua funcionando. O sistema de renderização em primeira pessoa ignora um Renderer em qualquer GameObject cujo nome contenha `[FPR]`, de modo que a ocultação da cabeça nunca o esconde.
+
+Avatares criados com a lista FPR antiga no [CVR Avatar](cvr-avatar) apresentam um aviso no Inspector desse componente. Migrate FPR Settings converte a lista em componentes FPR Exclusion em um novo GameObject chamado `CCK.FPRExclusions` na raiz do avatar, com um filho para cada entrada. Remove FPR Settings exclui a lista antiga. Nenhuma dessas operações pode ser desfeita, e pode ser necessário ajustar o resultado.
 
 ## Depuração no jogo [#debugging-in-game]
 
-Nas configurações da Portable Camera, a opção Display FPR Exclusions fica na seção First Person Render Debug. Para conferir como o jogo renderiza o avatar na visão em primeira pessoa, ative a opção e aponte a câmera para o avatar local.
+Nas configurações da Portable Camera, a opção Display FPR Exclusions fica na seção First Person Render Debug. Ative a opção e aponte a câmera para o avatar local para conferir como ele aparece na visão em primeira pessoa.
 
 ## Tópicos relacionados [#related]
 
-O FPR Exclusion vai nos ossos que ficam abaixo do [CVR Avatar](cvr-avatar) na hierarquia. Os tipos `ABI.CCK.Components.FPRExclusion`, `ABI.CCK.Components.IExclusionBehaviour` e `ABI_RC.Core.Player.AvatarClone` estão em `Assembly-CSharp.dll`.
+Adicione o FPR Exclusion aos ossos abaixo de um [CVR Avatar](cvr-avatar) na hierarquia.

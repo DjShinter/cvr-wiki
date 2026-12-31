@@ -1,177 +1,128 @@
 ---
 title: Cykl życia skryptu WASM
-description: Uruchamianie skryptu z modułu wskazanego przez WasmVMAnchor, przekazywanie zdarzeń przez hosta i zwalnianie zasobów.
+description: Moment uruchomienia skryptu WASM w ChilloutVR, kolejność wywoływania konstruktora, odtwarzania wartości z panelu Inspector oraz zdarzeń Awake, OnEnable i Start, operacje wykonywane w każdej klatce, klienci wykonujący kod oraz skutki usunięcia zawartości lub ponownego wczytania świata.
 tags: [wasm, lifecycle]
-source: "WasmScripting.WasmVM (Assembly-CSharp.dll)"
-sourceHash: "a866cb8f0407"
+source: "WasmScripting.WasmRuntimeBehaviour (Assembly-CSharp.dll)"
+sourceHash: "85f7cf74fe72"
 ---
 
-Cykl życia skryptu zaczyna się od komponentu `WasmVMAnchor` na obiekcie głównym zawartości. Komponent ten przechowuje skompilowany moduł jako zasób `WasmModuleAsset`. Gdy ChilloutVR wczytuje zawartość, dodaje `WasmVM`, wczytuje lub kompiluje moduł, a następnie tworzy jego instancję z użyciem linkera świata albo propa. Dla każdego komponentu skryptu gra wywołuje `scripting_create_instance` i `scripting_deserialize_instance`, po czym host przekazuje modułowi zdarzenia Unity, silnika fizyki i gry przez eksportowane funkcje `scripting_call_*`.
+Skrypt WASM zachowuje znaną z Unity kolejność zdarzeń (`Awake`, `OnEnable`, `Start`, a następnie zdarzenia klatkowe). Poprzedza je kilka etapów, podczas których gra odtwarza wartości z panelu Inspector. Skrypty świata działają na każdym kliencie, a skrypty avatarów i propów tylko na klientach, na których pozwala na to filtr zawartości Scripts. Poniżej przedstawiono cykl życia skryptu od wczytania do usunięcia oraz sposób jego testowania.
 
-## Etapy cyklu życia [#stages]
+## Uruchamianie skryptów [#when-your-scripts-start]
 
-1. W ramach [procesu budowania](build-pipeline.md) CCK kompiluje kod C# do pliku `Assets/WasmModule.wasm`, zastępuje każdy komponent `WasmBehaviour` komponentem `WasmRuntimeBehaviour` i uzupełnia pola komponentu `WasmVMAnchor` (`behaviourInfos`, `moduleAsset`, `definedGameEvents`, `bindingVersion`).
-2. Sposób wczytywania zależy od typu zawartości. W przypadku propów i avatarów `WasmScriptingBridge` korzysta z zadania wczytywania zawartości (`SetupWasmOnGameObject`), które wywołuje `WasmVM.Setup` z linkerem `WasmManager.PropLinker`. Po zdarzeniu wczytania sceny świata gra uruchamia `SetupWasmInScene` z linkerem `WasmManager.WorldLinker` dla wszystkich komponentów `WasmRuntimeBehaviour` zebranych podczas filtrowania świata.
-3. Podczas inicjalizacji maszyna wirtualna wczytuje moduł i tworzy obiekt Store, po czym tworzy instancję modułu i uruchamia eksportowane funkcje inicjalizujące. Następnie tworzy instancje poszczególnych komponentów skryptu i deserializuje ich dane.
-4. Funkcje obsługi zdarzeń Unity w komponentach `WasmVM` i `WasmRuntimeBehaviour` wywołują kod modułu WASM. Zdarzenia gry również powodują wywołania w module.
-5. Przy usuwaniu maszyny wirtualnej `WasmVM.OnDestroy` zwalnia obiekty Store i Module. Linkery oraz obiekty Engine i Config zwalnia `WasmManager.OnDestroy` przy zamykaniu gry.
+| Zawartość | Moment uruchomienia modułu |
+| --- | --- |
+| Świat | Podczas wczytywania sceny świata, zanim którykolwiek z obiektów na scenie wykona `Awake`. |
+| Prop | Podczas wczytywania propa, zanim pojawi się w grze. |
+| Avatar | Podczas wczytywania avatara gracza, zanim pojawi się w grze. |
 
-Jeśli przetwarzanie świata nastąpiło zbyt późno, co sygnalizuje wartość false w polu `FilteredInCVRWorldAwake`, mechanizm integracji WASM zapisuje w logu komunikat „World processing was done late, WASM will not be available for this world.” i pomija całą inicjalizację.
+Przy pierwszym wczytaniu modułu klient kompiluje go i zachowuje skompilowaną kopię w pamięci podręcznej. Dzięki temu kolejne wczytania tej samej zawartości przebiegają szybciej.
 
-## Inicjalizacja poszczególnych maszyn wirtualnych [#setup-per-vm]
+Po uruchomieniu modułu gra tworzy od razu wszystkie skrypty należące do zawartości, zarówno na aktywnych, jak i nieaktywnych obiektach. Następnie, w miarę aktywowania obiektów, wywołuje standardowe funkcje obsługi zdarzeń Unity.
 
-Poniższy fragment przedstawia skróconą implementację metody `WasmVM.Setup` w klasie `WasmVM`.
+1. Gra tworzy każdy obiekt skryptu za pomocą `new`, co powoduje wykonanie konstruktora i inicjalizatorów pól. Pola nie mają jeszcze wartości z panelu Inspector.
+2. Gra kolejno odtwarza w każdym skrypcie wartości z panelu Inspector zapisane podczas budowania i zaraz po odtworzeniu jego wartości wywołuje `OnAfterDeserialize` tego skryptu. Pozostałe skrypty mogą jeszcze nie mieć odtworzonych wartości, więc nie odczytuj pól innych skryptów w `OnAfterDeserialize`.
+3. Na każdym aktywnym obiekcie wykonywane jest `Awake`, a jeśli komponent jest włączony, zaraz po nim `OnEnable`.
+4. Jeśli komponent jest włączony, `Start` wykonuje się przed pierwszym wywołaniem `Update` skryptu.
+5. Rozpoczyna się obsługa zdarzeń klatkowych.
+
+Ponieważ kroki 1 i 2 kończą się dla wszystkich skryptów przed pierwszym wywołaniem `Awake`, każdy skrypt może bezpiecznie korzystać w `Awake` z odwołań do innych skryptów. Ich pola mają już wartości z panelu Inspector. W przypadku skryptu na nieaktywnym obiekcie kroki 1 i 2 odbywają się podczas wczytywania, ale `Awake` czeka do pierwszego aktywowania obiektu. Wyłączony komponent na aktywnym obiekcie otrzymuje `Awake`, a `OnEnable` i `Start` czekają na jego włączenie. Wyłączenie i ponowne włączenie powoduje wywołanie `OnDisable` i `OnEnable`. Zdarzenia `Awake` i `Start` nie występują po raz drugi.
+
+Konstruktor, inicjalizatory pól i `OnAfterDeserialize` wymagają szczególnej uwagi, ponieważ wyjątek na którymkolwiek z tych etapów zatrzymuje cały moduł (patrz [Działanie skryptów](architecture.md#when-your-script-throws)). Ogranicz kod tych etapów do najprostszych operacji, a właściwą logikę umieść w `Awake` lub `Start`.
+
+Poniższy skrypt zapisuje w logu gry komunikat na każdym etapie, dzięki czemu można sprawdzić kolejność wywołań.
 
 ```csharp
-LoadCachedWasmModule(assetInfo, moduleAsset, out _module);
-_store = new Store(WasmManager.Engine);
-FillNonLinkedWithEmptyStubs(linker, _store, _module);
-MTJobManager.RunOnMainThread("InitializeVM", () => {
-    _accessManager = new WasmAccessManager(rootTransform);
-    StartEpochTimer();
-    _instance = linker.Instantiate(_store, _module);
-    _data = new VMData { VM = this, AccessManager = _accessManager,
-        Memory = _instance.GetMemory("memory"),
-        GuestAlloc = _instance.GetFunction<int, int>("scripting_alloc"),
-        GuestRaiseException = _instance.GetAction<int, int, int>("scripting_raise_exception") };
-    _instance.GetAction("_initialize")?.Invoke();
-    _instance.GetAction("scripting_initialize")?.Invoke();
-    // look up scripting_create_instance / scripting_deserialize_instance
-    InitializeEvents();
-    WasmNetworkManager.RegisterVM(this);
-    // CreateInstance for every behaviour, then DeserializeInstance for every behaviour
-    StopEpochTimer();
-}, true);
-```
+using UnityEngine;
+using WasmScripting;
 
-W przypadku propów i avatarów zadanie wczytywania zawartości działa w wątku roboczym, w którym wczytuje moduł i podstawia puste implementacje brakujących importów. Instancja powstaje w wątku głównym, w którym odbywają się też wszystkie wywołania funkcji modułu WASM. Każdy wyjątek zgłoszony podczas inicjalizacji trafia do logu i powoduje ustawienie flagi `IsCrashed` w maszynie wirtualnej.
+public partial class LifecycleLogger : WasmBehaviour
+{
+    public string label = "A";
+    private int frames;
 
-### Pamięć podręczna modułu [#module-cache]
+    public LifecycleLogger()  { Debug.Log("[Life] constructor, label is still the default"); }
+    void OnAfterDeserialize() { Debug.Log("[Life] OnAfterDeserialize, label = " + label); }
+    void Awake()              { Debug.Log("[Life] Awake " + label); }
+    void OnEnable()           { Debug.Log("[Life] OnEnable " + label); }
+    void Start()              { Debug.Log("[Life] Start " + label); }
 
-Metoda `LoadCachedWasmModule` oblicza skrót FNV-1a na podstawie bajtów modułu i szuka jego zserializowanej postaci w katalogu pamięci podręcznej zawartości. Jeśli znajdzie zapisany moduł, wczytuje go przez `Module.DeserializeFile`, a gdy klient działa w Wine lub Protonie, odtwarza go z tablicy bajtów przez `Module.Deserialize`. Jeśli wpisu brakuje, metoda kompiluje moduł przez `Module.FromBytes` i zapisuje wynik `module.Serialize()` w pamięci podręcznej. Błąd odczytu z pamięci podręcznej również powoduje kompilację modułu.
+    void Update()
+    {
+        if (frames++ < 2) Debug.Log("[Life] Update " + label);
+    }
 
-### Uzupełnianie brakujących importów [#stub-filling]
-
-Metoda `FillNonLinkedWithEmptyStubs` sprawdza importy funkcji modułu. Jeśli linker nie definiuje importu, metoda podstawia pustą implementację, która zeruje pola przeznaczone na wynik. Dzięki temu można wczytać moduł propa importujący funkcję dostępną wyłącznie w światach albo uruchomić na starszym kliencie moduł zbudowany przy użyciu nowszego CCK.
-
-## Tworzenie instancji komponentów skryptu [#per-behaviour-instantiation]
-
-```csharp
-long handle = _data.AccessManager.FromObject(behaviour, CVRScriptScopeContext.Self, overrideScope: true);
-_createInstance(handle, behaviour.info.behaviourId);
-
-int state = behaviour.serializationData.MarshalSerializedObject(_data);
-_deserializeInstance(handle, state);
-```
-
-Pole `behaviourId` przechowuje indeks klasy komponentu w buildzie. `WasmBuildProcessor` porządkuje klasy według skrótów FNV-1a obliczonych z ich nazw i nadaje im numery od 0, aby moduł WASM mógł na tej podstawie utworzyć instancję właściwej klasy pochodnej. Jeśli któreś z tych wywołań zakończy się pułapką WASM, gra zapisuje w logu „WasmVM threw a trap exception”, ustawia flagę `IsCrashed` i wyłącza komponent `WasmVM`.
-
-Jeśli komponent skryptu powstaje już podczas działania gry, `WasmUtils.AddWasmBehaviour` korzysta z innej ścieżki inicjalizacji, która prowadzi przez `WasmRuntimeBehaviour.LateInitialize`.
-
-## Eksportowane funkcje obsługi zdarzeń [#event-export-table]
-
-Metoda `WasmVM.InitializeEvents` wyszukuje poniższe funkcje eksportowane przez moduł WASM tylko raz, a następnie przechowuje je w pamięci podręcznej.
-
-### Cykl życia w Unity [#unity-lifecycle]
-
-Host przekazuje zdarzenia adresowane do poszczególnych komponentów (`Awake`, `Start`, `OnEnable`, `OnDisable`, `OnDestroy`, zdarzenia renderowania i myszy oraz inne) za pośrednictwem jednej eksportowanej funkcji, `scripting_call_event(handle, scriptEventId)`, której argument `scriptEventId` pochodzi z typu wyliczeniowego `WasmScripting.Enums.ScriptEvent`.
-
-Zdarzenia aktualizacji host przekazuje wszystkim aktywnym komponentom w jednym wywołaniu.
-
-| Funkcja eksportowana przez moduł WASM | Miejsce wywołania |
-| --- | --- |
-| `scripting_call_update(behavioursPtr, count)` | `WasmVM.Update` |
-| `scripting_call_post_update(...)` | `CVRFrameDriver.OnPostUpdate` |
-| `scripting_call_late_update(...)` | `WasmVM.LateUpdate` |
-| `scripting_call_post_late_update(...)` | `CVRFrameDriver.OnPostLateUpdate` |
-| `scripting_call_fixed_update(...)` | `WasmVM.FixedUpdate` |
-| `scripting_call_post_fixed_update(...)` | `CVRFrameDriver.OnPostFixedUpdate` |
-
-Parametr `behavioursPtr` wskazuje tablicę `long[count]` zawierającą uchwyty komponentów skryptu. Przy każdym wywołaniu host przydziela miejsce na tę tablicę w pamięci modułu WASM.
-
-### Fizyka [#physics]
-
-| Funkcja eksportowana przez moduł WASM | Znaczenie |
-| --- | --- |
-| `scripting_call_on_collision_enter(handle, collisionHandle)` | `OnCollisionEnter` |
-| `scripting_call_on_collision_stay(handle, collisionHandle)` | `OnCollisionStay` |
-| `scripting_call_on_collision_exit(handle, collisionHandle)` | `OnCollisionExit` |
-| `scripting_call_on_trigger_enter(handle, colliderHandle, colliderTypeId)` | `OnTriggerEnter` |
-| `scripting_call_on_trigger_stay(handle, colliderHandle, colliderTypeId)` | `OnTriggerStay` |
-| `scripting_call_on_trigger_exit(handle, colliderHandle, colliderTypeId)` | `OnTriggerExit` |
-
-Identyfikator `colliderTypeId` pochodzi z mapy `TypeMap` i pozwala modułowi WASM opakować kolider zgodnie z jego konkretnym typem.
-
-### Zdarzenia skryptu [#script-events]
-
-Poniższe funkcje obsługują przepięte wywołania zdarzeń UnityEvent oraz `TriggerScriptEvent`.
-
-| Funkcja eksportowana przez moduł WASM | Argument |
-| --- | --- |
-| `scripting_call_trigger_script_event(handle, namePtr, nameLen)` | brak |
-| `scripting_call_trigger_script_event_string(handle, namePtr, nameLen, argPtr, argLen)` | ciąg znaków |
-| `scripting_call_trigger_script_event_int(handle, namePtr, nameLen, value)` | liczba całkowita |
-| `scripting_call_trigger_script_event_float(handle, namePtr, nameLen, value)` | liczba zmiennoprzecinkowa |
-| `scripting_call_trigger_script_event_bool(handle, namePtr, nameLen, value)` | wartość logiczna przekazana jako i32 |
-| `scripting_call_trigger_script_event_object(handle, namePtr, nameLen, objHandle, objTypeId)` | obiekt przekazywany w opakowaniu |
-| `scripting_call_on_delegate_invoke(delegateId, argsPtr)` | subskrypcje zdarzeń po stronie hosta |
-
-### Zdarzenia gry [#game-events]
-
-| Funkcja eksportowana przez moduł WASM | Znaczenie |
-| --- | --- |
-| `CVR_WasmBehaviour_OnPlayerEvent(behavioursPtr, count, playerHandle, scriptEventId)` | `OnPlayerJoined`, `OnPlayerLeft`, `OnPlayerRespawned` oraz zdarzenia kolizji i koliderów w trybie Is Trigger z udziałem graczy |
-| `CVR_WasmBehaviour_OnPropEvent(behavioursPtr, count, propHandle, scriptEventId)` | `OnPropSpawned`, `OnPropDespawned` |
-| `CVR_WasmBehaviour_OnPropTriggerEvent(handle, propHandle, colliderHandle, scriptEventId)` | zdarzenia koliderów w trybie Is Trigger z udziałem propów |
-| `CVR_WasmBehaviour_OnPropCollisionEvent(handle, propHandle, collisionHandle, scriptEventId)` | zdarzenia kolizji z udziałem propów |
-| `CVR_WasmBehaviour_OnPortalEvent(behavioursPtr, count, portalHandle, scriptEventId)` | `OnPortalCreated`, `OnPortalDestroyed` |
-| `CVR_WasmBehaviour_OnInstanceOwnerChanged(behavioursPtr, count, playerHandle)` | `OnInstanceOwnerChange` wyłącznie przy zmianie właściciela instancji. W obecnym buildzie gry `Networking.GetInstanceOwner()` nie zwraca rzeczywistego gracza, więc ta metoda nie nadaje się do wyznaczania klienta zarządzającego stanem. Szczegóły opisano na stronie [Komunikacja sieciowa](networking.md#authority-patterns). |
-| `CVR_WasmBehaviour_OnInputReady(behavioursPtr, count)` | `OnInputReady` |
-| `CVR_Networking_OnReceiveMessage(senderHandle, msgPtr, msgLen)` | odbiór wiadomości sieciowej |
-| `CVR_WorldPermissions_OnWorldPermissionsChanged(structPtr)` | tylko maszyny wirtualne światów |
-| `CVR_Input_GetInputPointer() -> i32` | wskaźnik odczytywany raz przy inicjalizacji, określający miejsce, w którym host zapisuje `CVRInputStruct` |
-
-Host subskrybuje tylko te zdarzenia gry, które definiuje choć jeden komponent skryptu w module (`WasmVMAnchor.definedGameEvents`). Pełny wykaz zdarzeń dostępnych dla skryptów zawiera strona [Zdarzenia](events.md).
-
-## Przebieg wywołania [#per-call-sequence]
-
-Przekazując zdarzenie, host za każdym razem wykonuje te same cztery kroki.
-
-1. Zakończ wywołanie od razu, jeśli flaga `IsCrashed` jest ustawiona. Przy zdarzeniach aktualizacji i gry zakończ je również wtedy, gdy nie ma aktywnych komponentów skryptu.
-2. Wywołaj `StartEpochTimer()`, aby ustawić `VMData.Current`, uzupełnić pulę czasu obliczeń i rozpocząć odmierzanie przydzielonego czasu. Zasady przydziału opisano na stronie [Limity](limits.md#compute-budget).
-3. Przygotuj argumenty w pamięci modułu WASM, a następnie wywołaj eksportowaną funkcję.
-4. Wywołaj `StopEpochTimer()`, aby odjąć wykorzystany czas od puli i wstrzymać wątek odmierzający czas.
-
-W tym buildzie gra przechwytuje `TrapException` tylko przy inicjalizacji, tworzeniu instancji i deserializacji. Jeśli pułapka WASM wystąpi podczas obsługi zwykłego zdarzenia, Unity zapisuje ją w logu, a gra nie ustawia flagi awarii maszyny wirtualnej.
-
-## Obsługa wyjątków [#exception-flow]
-
-Każde powiązanie wykonuje swój kod w bloku `try`/`catch`, więc przechwycony wyjątek trafia do `WasmBindingUtils.RaiseException`.
-
-```csharp
-catch (Exception exception) {
-    WasmBindingUtils.RaiseException(current, exception, "Transform_set_position_1");
+    void OnDisable()          { Debug.Log("[Life] OnDisable " + label); }
+    void OnDestroy()          { Debug.Log("[Life] OnDestroy " + label); }
 }
 ```
 
-Metoda `RaiseException` zapisuje wyjątek w logu jako błąd i szuka liczbowego identyfikatora jego typu, sprawdzając także kolejne typy bazowe. Następnie za pomocą `scripting_alloc` zapisuje komunikat w kodowaniu UTF-8 w pamięci modułu WASM i wywołuje `scripting_raise_exception(id, msgPtr, msgLen)`. W tym buildzie `BindingManager.Initialize` rejestruje wyłącznie `System.Exception` z identyfikatorem 1, dlatego skrypt zawsze otrzymuje wyjątek ogólny z komunikatem hosta. Jeśli kod przechwytuje takie wyjątki, rozpoznawaj je po treści komunikatu, ponieważ typ jest zawsze ten sam.
+## Zdarzenia klatkowe [#every-frame]
 
-## Zwalnianie zasobów [#teardown]
+Każdy włączony skrypt na aktywnym obiekcie otrzymuje zdefiniowane w nim zdarzenia klatkowe.
 
-Komponent `WasmRuntimeBehaviour` przekazuje modułowi WASM zdarzenie `OnDestroy`, jeśli komponent skryptu definiuje jego obsługę. Następnie `WasmVM.OnDestroy` ustawia flagę `Disposed`, usuwa subskrypcje zdarzeń związanych z przebiegiem klatki, grą, sterowaniem i uprawnieniami świata oraz odłącza funkcje obsługi zdarzeń hosta. Potem czyści `VMData.Current`, zwalnia obiekty Store i Module i wywołuje `WasmNetworkManager.UnregisterVM`. Przy zamykaniu gry `WasmManager.OnDestroy` zwalnia oba linkery oraz obiekty Engine i Config, po czym zatrzymuje wątek odmierzający czas.
-
-Gdy gra usuwa świat z pamięci, `WasmGlobalStateGuards.RestoreAll()` przywraca też stan globalny, który zmieniły skrypty tego świata. Mechanizm opisano na stronie [Limity](limits.md#guards).
-
-## Kod źródłowy [#source]
-
-| Typ | Odpowiedzialność |
+| Zdarzenie | Moment wywołania |
 | --- | --- |
-| `WasmVM` | Inicjalizacja, pamięć podręczna modułu, zdarzenia, pula czasu obliczeń i zwalnianie zasobów |
-| `WasmRuntimeBehaviour` | Obsługa zdarzeń Unity dla poszczególnych komponentów skryptu |
-| `VMData` | Dane odczytywane przez powiązania, odrębne dla każdej maszyny wirtualnej |
-| `WasmBindingUtils` | `RaiseException` |
-| `WasmScriptingBridge` | Uruchamianie WASM przy wczytywaniu zawartości i wybór linkera |
+| `FixedUpdate` | Przy kroku symulacji fizyki, od zera do wielu wywołań na klatkę. Długość kroku zależy od ustawienia liczby klatek na sekundę u gracza lub częstotliwości odświeżania gogli, więc odczytuj `Time.fixedDeltaTime` zamiast zakładać wartość 0,02 s. |
+| `PostFixedUpdate` | Po każdym kroku symulacji fizyki, gdy gra i wszystkie pozostałe skrypty zakończą wykonywanie `FixedUpdate`. |
+| `Update` | Raz na klatkę. |
+| `PostUpdate` | Gdy gra i wszystkie pozostałe skrypty zakończą wykonywanie `Update`. |
+| `LateUpdate` | Raz na klatkę, po animacji. |
+| `PostLateUpdate` | Po `LateUpdate`, gdy gra ustawi pozę każdego gracza w danej klatce. Tutaj odczytuj końcowe pozycje kości i punktów widoku. |
+| `OnInputReady` | Raz na klatkę, gdy gra zbierze sygnały sterowania z danej klatki. |
+
+Zdarzenia gry, takie jak `OnPlayerJoined`, `OnPropSpawned` czy odebranie wiadomości sieciowej, docierają między tymi zdarzeniami w momencie ich wyzwolenia przez grę. Zdarzenia klatkowe i większość zdarzeń gry trafiają tylko do włączonych skryptów na aktywnych obiektach. Zdarzenie `OnWorldPermissionsChanged` dociera do wszystkich skryptów w świecie, a zdarzenia kolizji i koliderów w trybie Is Trigger docierają również do wyłączonych skryptów, tak jak w Unity. Strona [Zdarzenia](events.md) wymienia wszystkie zdarzenia wraz z momentem ich wystąpienia.
+
+Kolejność wykonywania skryptów w ramach jednego zdarzenia jest nieokreślona. Atrybut `[DefaultExecutionOrder]` kompiluje się, ale w obecnym CCK nie ma żadnego wpływu na kolejność (patrz [Kolejność wykonywania](events.md#execution-order)).
+
+## Klienci wykonujący skrypty [#who-runs-your-code]
+
+Każdy klient w instancji wczytuje świat oraz wszystkie propy i avatary, których nie blokują filtry gracza. Skrypty świata działają na każdym kliencie. Skrypty avatarów i propów uruchamiają się tylko tam, gdzie zezwala na nie filtr zawartości Scripts. Każdy gracz ustawia go w Settings na karcie Content Filters, osobno dla avatarów i propów. Domyślnie filtr zezwala na uruchamianie skryptów własnego avatara i własnych propów gracza oraz avatarów i propów jego znajomych. Gracz spoza listy znajomych osoby korzystającej z avatara lub przywołującej prop nie otrzymuje więc nawet kopii skryptu. Gdy gracz wymusi wyświetlanie avatara za pomocą indywidualnych ustawień moderacji, jego skrypty działają u tego gracza niezależnie od filtra. Wymuszenie wyświetlania propa nie daje takiego efektu. Światy nigdy nie podlegają filtrowaniu.
+
+Ani twórca, ani gracz nie otrzymują informacji o usunięciu skryptu. Na danym kliencie avatar lub prop po prostu działa bez skryptu, nie odbierając ani nie wysyłając jego wiadomości sieciowych. Przygotuj zawartość tak, aby bez skryptu nadal wyglądała i działała akceptowalnie. Po włączeniu opcji Enable Verbose Logging w sekcji Content Filter (ustawienia eksperymentalne) w logu gracza pojawiają się wpisy takie jak `Destroying WasmRuntimeBehaviour on <name>.` i `Destroying WasmVMAnchor on <name>.`
+
+Zmiany w kopii zawartości na jednym kliencie nie docierają do pozostałych bez przesłania ich za pomocą [komunikacji sieciowej](networking.md). Metoda `WasmUtils.GetOwnerContext()` pozwala ustalić kontekst danej kopii.
+
+| Zawartość | `GetOwnerContext()` na kliencie właściciela | Na każdym innym kliencie |
+| --- | --- | --- |
+| Świat | `Any` | `Any` |
+| Prop | `Self` na kliencie gracza, który przywołał prop | `Other` |
+| Avatar | `None` w obecnym buildzie gry, również u gracza korzystającego z avatara | `None` |
+
+W przypadku propa decyzje powinna podejmować kopia gracza, który go przywołał, i przekazywać je pozostałym klientom. W świecie każdy klient wykonuje ten sam skrypt, więc trzeba wyznaczyć gracza zarządzającego stanem. Zwykle wybiera się gracza o najniższym identyfikatorze sieciowym, ponieważ każdy klient ustala go w ten sam sposób (patrz [Sposoby wyznaczania gracza zarządzającego stanem](networking.md#authority-patterns)). W obecnym buildzie gry `Networking.GetInstanceOwner()` nie zwraca rzeczywistego gracza, więc nie opieraj na tej metodzie swojego rozwiązania.
+
+Gracz, który dołącza później, wczytuje zawartość od początku. Jego kopia zaczyna od kroku 1 opisanego powyżej, z wartościami z panelu Inspector, bez zmian stanu dokonanych na pozostałych klientach. Niech nowi gracze pobierają aktualny stan od gracza, który nim zarządza. W świecie zdarzenie `OnPlayerJoined` występuje także dla wszystkich graczy obecnych już w instancji, ponieważ klient wczytuje świat przed połączeniem z instancją. Prop lub avatar wczytuje się, gdy ci gracze są już obecni, więc nie otrzymuje dla nich `OnPlayerJoined`. Utwórz jego początkową listę graczy na podstawie `Player.GetAllPlayers()` w `Start`. W obu przypadkach pomijaj graczy już dodanych do listy.
+
+## Skrypty tworzone podczas działania gry [#scripts-created-while-running]
+
+Skrypt świata może kopiować obiekty za pomocą `Instantiate`. Gra tworzy wszystkie skrypty na kopii i przypisuje im wartości z panelu Inspector zapisane podczas budowania. Bieżące wartości pól oryginału nie są kopiowane. Następnie skrypty wykonują `Awake`, `OnEnable` i `Start` tak jak każdy inny skrypt. Oryginał musi być obiektem należącym do zawartości. Prefab jako zasób projektu nie nadaje się do tego celu.
+
+Wywołanie `gameObject.AddComponent<MyScript>()` z własną klasą skryptu zgłasza wyjątek w skryptach światów i propów w obecnym buildzie gry (działa tylko w trybie testowym CCK w edytorze). Dodaj skrypt do obiektu w Unity, pozostaw jego komponent wyłączony i włącz go w razie potrzeby. Zostanie wtedy wykonane `OnEnable`, a następnie `Start` przed kolejnym `Update`.
+
+## Zatrzymywanie skryptów [#when-scripts-stop]
+
+Wywołanie `SetActive(false)` na obiekcie lub ustawienie `enabled = false` na skrypcie powoduje wywołanie `OnDisable`. Skrypt przestaje otrzymywać zdarzenia klatkowe do czasu ponownego włączenia. Wywołanie `Destroy` na obiekcie należącym do zawartości (w skryptach światów i propów) powoduje wywołanie `OnDisable` i `OnDestroy` jego skryptów na końcu klatki.
+
+Cała zawartość jest usuwana w następujących przypadkach.
+
+| Zawartość | Moment usunięcia |
+| --- | --- |
+| Prop | Gdy usunie go gracz, który go przywołał, skrypt wywołujący `Prop.Destroy()` lub gra, a także gdy lokalny gracz opuści instancję. |
+| Avatar | Gdy gracz zmieni avatar lub opuści instancję. Na kliencie oglądającego także wtedy, gdy avatar pozostaje ukryty ze względu na odległość lub limit wyświetlanych avatarów przez 60 sekund (domyślnie). Po ponownym wyświetleniu avatar wczytuje się od kroku 1. |
+| Świat | Gdy gracz opuści świat, dołączy do innej instancji lub ponownie wczyta świat. |
+
+Unity niszczy wtedy obiekty należące do zawartości, a gra w tym samym kroku usuwa moduł. Na tym etapie wykorzystaj `OnDisable` i `OnDestroy` do zwolnienia zasobów wewnątrz modułu. Wiadomości, które podczas usuwania modułu nadal znajdują się w kolejce wysyłania, przepadają, więc przekaż ważne informacje pozostałym graczom wcześniej. Wraz z modułem znikają wartości pól, w tym pól `static`. Aby zachować dane do następnej wizyty, skrypt świata musi zapisać je za pomocą mechanizmu [przechowywania plików](file-storage.md).
+
+Gdy świat jest zwalniany z pamięci, gra przywraca również wartości ustawień globalnych, które mogły zostać zmienione przez skrypty świata, takich jak `Time.timeScale`, grawitacja, ustawienia cieni, globalne wartości shaderów i dane NavMesh (patrz [Limity](limits.md#guards)). Po ponownym wczytaniu świata jego moduł zaczyna od kroku 1 z wartościami z panelu Inspector, tak jak za pierwszym razem. Gra pamięta między wizytami decyzje gracza podjęte w oknie uprawnień świata (patrz [Uprawnienia świata](world-permissions.md)).
+
+## Testowanie cyklu życia [#testing-the-lifecycle]
+
+Użyj Build & Test w panelu sterowania CCK, aby zbudować świat lub avatar i wczytać go do ChilloutVR na lokalnym kliencie, gdzie obowiązują rzeczywiste reguły gry. W obecnym buildzie gry Build & Test nie przywołuje propów, więc aby przetestować skrypt propa, prześlij prop i przywołaj go. Skrypty działają również w trybie testowym CCK w edytorze Unity. Na karcie Builder w panelu sterowania CCK kliknij mały przycisk ze strzałką po prawej stronie listy rozwijanej Selected Content i wybierz Test in PlayMode. Aby zakończyć test, wybierz Exit PlayMode z tego samego menu. Komunikaty `Debug.Log` skryptów pojawiają się w konsoli Unity. W edytorze każdy skrypt działa jednak w kontekście właściciela z pełnym dostępem, dlatego nie ujawnią się błędy dostępu ani wyjątki zgłaszane w grze przez skrypty avatarów.
+
+Zawartość z Build & Test istnieje tylko na lokalnym kliencie. W świecie testowym lokalny gracz znajduje się sam w lokalnej instancji testowej, a avatara testowego nigdy nie otrzymują inni gracze. Aby przetestować działanie zależne od tego, kto wykonuje kod, prześlij zawartość i dołącz do tej samej instancji z drugiego klienta, na przykład za pomocą drugiego konta lub z pomocą znajomego. Przywołany prop zwraca `Self` na kliencie gracza, który go przywołał, i `Other` na drugim kliencie. Tylko na drugim kliencie można sprawdzić, co widzi gracz, który dołącza później. Przy domyślnym filtrze Scripts klient znajomego uruchamia skrypty avatarów i propów gracza, a klient obcej osoby ich nie uruchamia. Przetestuj pozostałe kopie na kliencie znajomego (lub z filtrem Scripts ustawionym na Show) i sprawdź, co widzą inni gracze, na kliencie osoby spoza listy znajomych lub z filtrem Scripts ustawionym na Hide.
+
+Zachowaj log gry przed jej ponownym uruchomieniem, ponieważ przy każdym uruchomieniu gra zastępuje log nowym. Strona [Błędy kompilatora i debugowanie](errors-and-debugging.md) wyjaśnia, gdzie znajduje się log i jakich wpisów w nim szukać.
 
 ## Powiązana dokumentacja [#related]
 
-Wykaz zdarzeń dostępnych dla twórców zawiera strona [Zdarzenia](events.md). Stałe zależności między elementami środowiska opisuje [Architektura](architecture.md), a wyjątki zgłaszane przez powiązania omawia strona [Uprawnienia](permissions.md).
+Strona [Zdarzenia](events.md) zawiera wszystkie zdarzenia i ich sygnatury, [Działanie skryptów](architecture.md) omawia dane współdzielone przez skrypty i zachowanie w razie wyjątków, [Serializacja](serialization.md) opisuje, które wartości z panelu Inspector trafiają do pól skryptu, a [Komunikacja sieciowa](networking.md) wyjaśnia, jak synchronizować stan klientów.

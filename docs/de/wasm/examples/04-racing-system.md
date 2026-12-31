@@ -1,22 +1,24 @@
 ---
 title: "04: Rundenrennen"
-description: "Ein Rundenrennen für Welten mit fester Reihenfolge der Kontrollpunkte, Rundenzähler, Erfassung der besten Rundenzeit, HUD und einer Funktion zum Zurücksetzen."
+description: "Ein Rundenrennen für Welten mit vorgegebener Reihenfolge der Kontrollpunkte, Rundenzähler, Erfassung der besten Rundenzeit, HUD und einer Funktion zum Zurücksetzen."
 tags: [wasm, examples, world, racing]
 source: docs/examples/04_RaceController.cs
-sourceHash: "fa615f53d727"
+sourceHash: "27b7f819629b"
 ---
 
-Für das Rundenrennen in einer Welt arbeiten zwei Behaviours zusammen. An jedem Triggerbereich wertet ein `Checkpoint` das Spielereignis `OnPlayerTriggerEnter` aus und meldet dem zentralen `RaceController`, wenn der lokale Spieler den Kontrollpunkt passiert. Der Controller prüft die Reihenfolge der Kontrollpunkte, erfasst die aktuelle Runde sowie die beste Rundenzeit und aktualisiert das HUD mit TextMeshPro.
+Das Rundenrennen für eine Welt besteht aus zwei Skripten, die zusammenarbeiten. An jedem Kontrollpunkt meldet ein `Checkpoint` im jeweiligen Triggerbereich, wenn der lokale Spieler ihn passiert. Ein zentraler `RaceController` prüft die Reihenfolge der Kontrollpunkte, zählt und misst die Runden und aktualisiert ein HUD mit TextMeshPro. Das Beispiel zeigt, wie sich Spieler in einem Trigger erkennen lassen und wie ein Skript ein anderes aufruft.
 
-## Einrichtung der Szene im Weltkontext [#scene-setup-world-context]
+## Einrichtung der Szene
 
-1. An einer beliebigen Stelle in der Welt ein GameObject namens `Race` als Wurzelobjekt der Strecke anlegen und `RaceController` hinzufügen. Darunter für jeden Kontrollpunkt der Strecke ein GameObject anlegen (`Checkpoint_Start`, `Checkpoint_1`, `Checkpoint_2`, …). An jedem dieser GameObjects einen `BoxCollider` (oder einen anderen Collider mit einfacher Form) mit `Is Trigger = true` sowie die Komponente `Checkpoint` hinzufügen. Den Collider so bemessen, dass der Spieler auf der Strecke durch den Triggerbereich fährt. Im Feld `Race Controller` das Wurzelobjekt der Strecke zuweisen. Den `Index` der Start- und Ziellinie auf `0` setzen und für die Kontrollpunkte `1`, `2`, … in der Reihenfolge vergeben, in der sie auf einer Runde passiert werden.
+1. In der Welt ein GameObject namens `Race` anlegen und `RaceController` hinzufügen.
+2. Für jeden Kontrollpunkt ein untergeordnetes GameObject anlegen, beispielsweise `Checkpoint_Start`, `Checkpoint_1`, `Checkpoint_2`. Jedem einen `BoxCollider` (oder einen anderen Collider) mit aktivierter Einstellung Is Trigger hinzufügen. Den Collider so bemessen, dass der Spieler ihn auf der Strecke passiert, und die Komponente `Checkpoint` hinzufügen. Collider und `Checkpoint` müssen sich am selben GameObject befinden.
+3. An jedem `Checkpoint` im Feld `Race Controller` das Objekt `Race` zuweisen. Für die Start- und Ziellinie `Index` auf `0` setzen, für die weiteren Kontrollpunkte entsprechend der Reihenfolge auf der Strecke `1`, `2` und so weiter vergeben.
+4. Neben der Strecke einen `Canvas` im Weltkoordinatensystem mit `TextMeshProUGUI`-Anzeigen für die Runde, die Zeit und die beste Rundenzeit sowie bei Bedarf einer Statuszeile anlegen. Die Anzeigen in die Felder `Lap Label`, `Time Label`, `Best Label` und `Status Label` am `RaceController` ziehen.
+5. Die Kontrollpunkt-Komponenten in Rennreihenfolge in `Ordered Checkpoints` ziehen und dabei mit der Start- und Ziellinie beginnen. Anschließend `Total Laps` festlegen (Standardwert `3`).
 
-2. Für das HUD einen `Canvas` im Weltkoordinatensystem am Wurzelobjekt der Strecke oder auf einer Anzeigetafel neben der Strecke platzieren. Darunter `TextMeshProUGUI`-Objekte für die aktuelle Runde, die Zeit, die beste Rundenzeit und bei Bedarf eine Statuszeile anlegen. Die Anzeigen den Feldern `lapLabel`, `timeLabel`, `bestLabel` und `statusLabel` am `RaceController` zuweisen. Die Kontrollpunkt-Komponenten in Rennreihenfolge in `orderedCheckpoints` ziehen und mit der Start- und Ziellinie beginnen. Anschließend die Rundenzahl in `totalLaps` festlegen (Standardwert `3`).
+## Checkpoint
 
-3. Einen `CCKWasmProjectDescriptor` am Wurzelobjekt der Welt hinzufügen.
-
-## Checkpoint [#checkpoint]
+Dieses Skript ist für Welten vorgesehen.
 
 ```csharp
 using UnityEngine;
@@ -40,9 +42,13 @@ public partial class Checkpoint : WasmBehaviour
 }
 ```
 
-Bei einem WASM-Behaviour lösen Spieler-Collider Unitys `OnTriggerEnter(Collider)` nicht aus. Sobald ein Collider mit dem Tag `LocalPlayer` oder `NetworkPlayer` in den Triggerbereich gelangt, überspringt `WasmRuntimeBehaviour` das Unity-Ereignis und stellt dem Behaviour am betreffenden Trigger das Spielereignis `OnPlayerTriggerEnter(Player)` zu. Die Signatur ist unter [Ereignisse](../events.md) aufgeführt. Da das Spielereignis am jeweiligen Behaviour eintrifft, genügt `this.index`, um dem `RaceController` den passierten Kontrollpunkt zu melden. Das Skript berücksichtigt dabei nur Durchfahrten des lokalen Spielers.
+Spieler-Collider lösen in WASM-Skripten Unitys `OnTriggerEnter(Collider)` grundsätzlich nicht aus. Betritt ein Spieler einen Triggerbereich, ruft das Spiel stattdessen `OnPlayerTriggerEnter(Player)` an den Skripten dieses GameObjects mit dem betreffenden Spieler auf. Beim Verlassen folgt `OnPlayerTriggerExit` (die Signaturen stehen unter [Ereignisse](../events.md)). Da das Ereignis am Skript des jeweiligen Kontrollpunkts eintrifft, genügt `this.index`, um dem `RaceController` den passierten Kontrollpunkt mitzuteilen. Auch andere Spieler lösen das Ereignis beim Passieren aus, daher berücksichtigt das Skript ausschließlich Durchfahrten des lokalen Spielers.
 
-## RaceController [#racecontroller]
+`raceController.ReportCheckpoint(index)` ist ein gewöhnlicher C#-Aufruf. Alle Skripte einer Welt werden zu einem gemeinsamen Modul kompiliert, sodass sie gegenseitige Referenzen in Feldern halten und ihre Methoden direkt aufrufen können.
+
+## RaceController
+
+Dieses Skript ist für Welten vorgesehen.
 
 ```csharp
 using UnityEngine;
@@ -211,9 +217,11 @@ public partial class RaceController : WasmBehaviour
 }
 ```
 
-Damit weniger Schreibzugriffe auf TextMeshPro anfallen, aktualisiert `Update` die Zeitanzeige nur, wenn die angezeigten Hundertstelsekunden wechseln.
+Beide Skripte stehen auch unter [/assets/examples/04_Checkpoint.cs](/assets/examples/04_Checkpoint.cs) und [/assets/examples/04_RaceController.cs](/assets/examples/04_RaceController.cs) zum Download bereit.
 
-## Zustandsautomat [#the-state-machine]
+`Update` aktualisiert die Zeitanzeige nur, wenn sich die angezeigten Hundertstelsekunden ändern. Dadurch fallen weniger Schreibzugriffe auf die Textanzeige an.
+
+## Zustandsautomat
 
 ```mermaid
 stateDiagram-v2
@@ -229,29 +237,33 @@ stateDiagram-v2
 | --- | --- | --- | --- |
 | Warten auf den Start (`raceActive` und `raceFinished` sind false) | Der Spieler passiert Kontrollpunkt 0 | Rennen läuft | `raceActive = true`, `currentLap = 1`, `expectedIndex = 1`, `lapStartTime = now` |
 | Rennen läuft | Der Spieler passiert den erwarteten Kontrollpunkt (1 bis N-1) | Rennen läuft | `expectedIndex` wechselt zum nächsten Kontrollpunkt |
-| Rennen läuft | `expectedIndex` ist 0 und der Spieler passiert Kontrollpunkt 0 | Runde abgeschlossen | War die Runde schneller als die bisherige Bestzeit, wird `bestLapTime` aktualisiert |
+| Rennen läuft | `expectedIndex` ist 0 und der Spieler passiert Kontrollpunkt 0 | Runde abgeschlossen | War diese Runde schneller, wird `bestLapTime` aktualisiert |
 | Runde abgeschlossen | `currentLap` ist kleiner als `totalLaps` | Rennen läuft | `currentLap++`, `lapStartTime = now`, `expectedIndex = 1` |
 | Runde abgeschlossen | `currentLap` entspricht `totalLaps` | Rennen beendet | `raceFinished = true`, `raceActive = false` |
 
-Passiert der Spieler einen Kontrollpunkt außerhalb der vorgegebenen Reihenfolge, erscheint die Statusmeldung `"Missed checkpoint N -- go back!"`, während die Runde weiterläuft. Für strengere Regeln lässt sich `ReportCheckpoint` so anpassen, dass die Runde in diesem Fall neu beginnt oder die Rundenzeit als ungültig gilt.
+Passiert der Spieler einen Kontrollpunkt außerhalb der vorgegebenen Reihenfolge, erscheint die Statusmeldung (`"Missed checkpoint N -- go back!"`), ohne dass die Runde zurückgesetzt wird. Für strengere Regeln lässt sich `ReportCheckpoint` so anpassen, dass die Runde zurückgesetzt oder die Rundenzeit für ungültig erklärt wird.
 
-## Berechtigungsmodell [#permission-model]
+## Lokale Rennauswertung auf dem Client
 
-Der Host stellt `OnPlayerTriggerEnter` ohne Zugriffsprüfung direkt dem Behaviour am Trigger zu. Auch bei `LocalPlayer.PlayerObject` entfällt die Prüfung. Schreibzugriffe auf eine TextMeshPro-Anzeige sind nur zulässig, wenn sie zum selben Inhalt gehört wie das Skript (Geltungsbereich `Self`). Die Anzeigen in derselben Welt erfüllen diese Bedingung.
+Jeder Client führt eine eigene Kopie beider Skripte aus, meldet nur die Durchfahrten des lokalen Spielers und misst dessen Rennzeit selbst. Es werden bewusst keine Daten synchronisiert. Nur der eigene Client kann sicher feststellen, wann der Spieler einen Kontrollpunkt passiert hat. Dadurch entfallen Probleme bei der Reihenfolge der Ereignisse und der Zuständigkeit.
 
-## Lokale Rennauswertung auf dem Client [#why-this-is-client-local]
+Für eine gemeinsame Bestenliste lässt sich bei Abschluss der letzten Runde eine Nachricht über die Zielankunft mit `Networking.SendMessage` und `SendType.Reliable` senden. Jeder Client sammelt die Nachrichten und gibt die Ergebnisse in einer weiteren Textanzeige aus. Das Senden und Empfangen von Nachrichten wird unter [Netzwerk](../networking.md) beschrieben. [06: Vernetzter Klickzähler](06-networked-counter.md) enthält ein kleines Beispiel.
 
-`ReportCheckpoint` wird ausschließlich für den lokalen Spieler aufgerufen. Jeder Client misst seine eigene Rennzeit, ohne Renndaten zu synchronisieren. Diese Aufteilung ist beabsichtigt, denn ob ein Spieler einen Kontrollpunkt passiert hat, entscheidet allein sein eigener Client. Damit erübrigt es sich, die Reihenfolge der Ereignisse zwischen Clients abzugleichen oder die Zuständigkeit zwischen ihnen auszuhandeln.
+## Unterstützte Inhaltstypen
 
-Für eine gemeinsame Bestenliste lässt sich die Zielankunft nach der letzten Runde als `Reliable`-Nachricht mit `WasmScripting.Networking.SendMessage` melden. Jeder Client sammelt die Nachrichten und gibt die Ergebnisse in einer weiteren Textanzeige aus. Das Senden und Empfangen von Nachrichten ist unter [Netzwerk](../networking.md) beschrieben.
+Das Rennen ist für Welten vorgesehen. Die Triggerereignisse funktionieren auch in Props. Schreibzugriffe auf die HUD-Anzeigen sind jedoch nur möglich, wenn diese zum eigenen Inhalt gehören. Änderungen über `LocalPlayer.CharacterController`, wie beim vorgeschlagenen Countdown weiter unten, betreffen ausschließlich den Spieler am jeweiligen Client.
 
-## Erweiterungen [#extending-it]
+## Test
+
+Für den Test die Funktion Build & Test im CCK-Builder verwenden und im Spiel die Startlinie passieren. Die Rundenanzeige wechselt zu `Lap 1 / 3` und die Zeitmessung beginnt. Die Kontrollpunkte in der vorgesehenen Reihenfolge passieren und anschließend erneut die Startlinie überqueren, um eine Runde abzuschließen. Einen Kontrollpunkt absichtlich auslassen, um die Meldung "Missed checkpoint" zu sehen. Bleibt jede Reaktion aus, lässt sich prüfen, ob an jedem Kontrollpunkt Is Trigger am Collider aktiviert ist und dieser sich am selben GameObject wie der zugehörige `Checkpoint` befindet. Aufgetretene Ausnahmen sind im Spiellog zu finden ([Spiellogs](/logs/)).
+
+## Erweiterungen
 
 | Erweiterung | Umsetzung |
 | --- | --- |
-| Geistmodus | Für die Bestzeitrunde die Position mit `LocalPlayer.CharacterController.GetPosition()` bei jedem Aufruf von `FixedUpdate` in einem Ringpuffer aufzeichnen. Beim nächsten Versuch die Aufzeichnung mit einem halbtransparenten GameObject als Geist wiedergeben. |
-| Startcountdown | Einen Countdown mit 3-2-1-GO vorsehen, bevor `raceActive` auf true gesetzt wird. Die verstrichene Zeit anhand der Differenz der mit `Time.time` ermittelten Zeitpunkte berechnen. `LocalPlayer.CharacterController.SetImmobilized(true)` hält den Spieler bis GO in der Startaufstellung. |
+| Geistmodus | Während einer Bestzeitrunde die Position über `LocalPlayer.CharacterController.GetPosition()` bei jedem `FixedUpdate` in einem Ringpuffer aufzeichnen und beim nächsten Versuch die Aufzeichnung mit einem halbtransparenten GameObject als Geist wiedergeben. |
+| Startcountdown | Vor dem Setzen von `raceActive` auf true eine Phase mit 3-2-1-GO ergänzen und die Zeit anhand der Differenz der mit `Time.time` ermittelten Zeitpunkte berechnen. `LocalPlayer.CharacterController.SetImmobilized(true)` hält den Spieler bis GO in der Startaufstellung. |
 | Sektorzeiten | An jedem Kontrollpunkt `Time.time - lapStartTime` erfassen und die Abweichung vom besten Lauf mit `+/-` anzeigen. |
-| Schaltfläche für den Neustart | Eine Schaltfläche im Weltkoordinatensystem einrichten, die über `OnClick ()` die Methode `RaceController.ResetRace()` aufruft. |
+| Schaltfläche für den Neustart | Eine Schaltfläche im Weltkoordinatensystem einrichten, deren On Click () die Methode `RaceController.ResetRace()` aufruft. |
 
-Der Abschnitt [Aufruf von Skriptmethoden über UnityEvents der Benutzeroberfläche](../events.md#script-defined-events-reachable-from-unityevent-ui-bindings) erläutert, wie der Build den Eintrag `OnClick ()` der Schaltfläche für den Neustart umleitet.
+Welche Voraussetzungen die Methode für die Neustart-Schaltfläche erfüllen muss, ist unter [Verknüpfung eines UnityEvents mit einer Skriptmethode](../events.md#calling-your-methods-from-unity-events) beschrieben.

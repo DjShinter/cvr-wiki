@@ -1,85 +1,62 @@
 ---
 title: "Parametrien asettaminen"
-description: "Avatarin Animator-parametrien ajonaikaiset kirjoitustavat (OSC, AAS-valikko, profiilit, parametrivirrat, parametriohjaimet, kontaktit, anturit, Lua ja WASM) ja niiden vaikutus synkronointiin."
+description: "Avatarin Animator-parametrien ajonaikaiset kirjoitustavat (Advanced Settings -valikko, profiilit, OSC, laukaisimet, parametrivirrat, parametriohjaimet, Lua ja WASM), niiden synkronointi muille pelaajille ja yhteiset säännöt."
 tags: [avatars, animator, runtime, scripting]
 source: "ABI_RC.Core.Player.PlayerSetup (Assembly-CSharp.dll)"
-sourceHash: "28064f39525c"
+sourceHash: "7685783d392e"
 ---
 
-Kirjoitustapa ratkaisee, synkronoituuko avatarin Animator-parametrin uusi arvo. Useimmat kirjoitukset kulkevat metodin `AvatarAnimatorManager.SetParameter` kautta. Metodi ohittaa ydinparametrit ja animaatiokäyrien ohjaamat parametrit sekä päivittää AAS-synkronointidatan avatarin käyttäjän peliasiakkaassa. Paikallisella avatarilla `PlayerSetup.ChangeAnimatorParam` kutsuu tätä metodia ja päivittää myös valikot. Kontaktit, anturit ja WASM-skriptit asettavat arvot suoraan Unityn `Animator`-komponenttiin, jolloin muutos jää paikalliseksi.
+Avatarin Animator-parametrien arvot voivat muuttua Advanced Settings -valikosta, OSC-sovelluksista, avatarin CCK-komponenteista ja skripteistä. Muutoksen näkyminen muille pelaajille riippuu kirjoitustavasta ja itse parametrista. Tältä sivulta voi selvittää, miksi arvo muuttuu vain avatarin käyttäjän näkymässä tai miksi kirjoitus ei näytä vaikuttavan lainkaan.
 
-## Kirjoitustavat [#mechanisms]
+## Kirjoitustavat
 
-| Kirjoitustapa | Pelin koodi | Miten arvo kirjoitetaan | Synkronoituuko? |
-| --- | --- | --- | --- |
-| OSC `/avatar/parameters/<name>` | `ABI_RC.Systems.OSC.Modules.OSCAvatarModule` | `ChangeAnimatorParam(..., OSC)`. Tukee kokonaislukuja, liukulukuja ja totuusarvoja. Viesti ilman argumenttia kirjoittaa arvon `1.0`. Liukuluvut menevät myös kasvonseurantaan (katso [OSC-kasvonseuranta](/avatars/osc-face-tracking/)). | kyllä |
-| AAS-valikko | `ABI_RC.Core.InteractionSystem.CVR_MenuManager` (Quick Menu), `ABI_RC.Core.InteractionSystem.ViewManager` (Main Menu) | `ChangeAnimatorParam(..., QuickMenu)` tai `ChangeAnimatorParam(..., MainMenu)`. | kyllä |
-| Profiilit | `ABI_RC.Core.Util.AnimatorManager.AvatarAnimatorManager` | `ApplyAdvancedSettingsFileProfile` kutsuu metodia `SetParameter` jokaiselle tallennetulle arvolle. | kyllä |
-| `CVRParameterStream` | `ABI.CCK.Components.CVRParameterStreamEntry` | `AvatarAnimator`-kohde kutsuu metodia `ChangeAnimatorParam` vain paikallisen pelaajan omalla avatarilla. Muilla kohteilla arvo kirjoitetaan Unityn `Animator`-komponenttiin, `CVRVariableBuffer`-puskuriin tai maailmaan tuotavan esineen arvoksi. Katso [Parametrivirrat](/avatars/parameter-streams/). | vain kohteella `AvatarAnimator` |
-| `CVRAnimatorDriver` | `ABI.CCK.Components.CVRAnimatorDriver` | Paikallisen avatarin Animatorilla kutsutaan metodia `AvatarAnimatorManager.SetParameter`. Muilla Animator-komponenteilla kutsutaan suoraan metodeja `Animator.SetFloat`/`SetInteger`/`SetBool`. | paikallisella avatarilla |
-| [Animator Driver -tilatoiminto](/cck/state-behaviours/animator-driver) | `ABI.CCK.Components.AnimatorDriver` | Paikallisen avatarin pääasiallisessa Animator-komponentissa tilaan saapumisen ja tilasta poistumisen tehtävät käyttävät samaa metodia kuin valikko, `PlayerSetup.ChangeAnimatorParam`. Muiden pelaajien avatarien kopioissa sekä propien ja maailmojen Animator-komponenteissa tehtävät kirjoittavat arvon suoraan Animatoriin. | Paikallisen avatarin pääasiallisessa Animator-komponentissa kyllä, muulloin muutos jää kullekin peliasiakkaalle paikalliseksi. |
-| Kontaktit (`ContactAnimator`) | `NAK.Contacts.ContactAnimator` | Kirjoittaa kontaktin arvon metodilla `Animator.SetFloat`, `SetInteger` tai `SetBool`. | ei |
-| Anturit (`Sensor`) | `Koneko.Sensors.Sensor` | Kirjoittaa parametrit `Distance` ja `BoxDistance`, etumerkillisen etäisyyden, kierron komponentit sekä kohdekohtaiset arvot metodilla `Animator.Set*`. | ei |
-| Lua | `ABI_RC.API.Avatar` | `Avatar.SetParameter` kutsuu paikallisella avatarilla metodia `ChangeAnimatorParam` ja muiden pelaajien avatarien kopioilla metodia `AvatarAnimatorManager.SetParameter` (muutos jää paikalliseksi). Katso [AvatarAPI](/lua/api/avatar-api#animator-parameters). | paikallisella avatarilla |
-| WASM | nimiavaruus `WasmScripting.Bindings.UnityEngine` | Skriptit kutsuvat Unityn metodeja `Animator.SetBool`/`SetFloat`/`SetInteger`/`SetTrigger` Animator-komponenteilla, joihin niillä on pääsy. | ei |
+| Kirjoitustapa | Tarvittavat asetukset | Näkyy muille pelaajille |
+| --- | --- | --- |
+| Advanced Settings -valikko Quick Menu- tai Main Menu -valikossa | Kohta [CVR Avatar](/cck/components/cvr-avatar) -komponentin Advanced Settings -luettelossa | Kyllä |
+| Profiilit ja valikon oletusarvot | Ei erillisiä asetuksia. Pelaaja tallentaa profiilit, ja oletusarvot tulevat avatarin valikkokohdista. | Kyllä |
+| OSC `/avatar/parameters/<name>` | OSC-sovellus avatarin käyttäjän tietokoneella, katso [OSC](/avatars/osc/) | Kyllä |
+| [CVR Advanced Avatar Settings Trigger](/cck/components/cvr-advanced-avatar-settings-trigger) | Avatarissa oleva laukaisualue, jolle osoittimet saapuvat | Kyllä |
+| [CVR Parameter Stream](/cck/components/cvr-parameter-stream), Output-kentän arvona Avatar Animator | Avatarissa oleva parametrivirran merkintä, katso [Parametrivirrat](/avatars/parameter-streams/) | Kyllä |
+| CVR Parameter Stream, Output-kentän arvona Sub Animator | Avatarin toiseen `Animator`-komponenttiin kohdistuva parametrivirran merkintä | Ei |
+| Avatarin omaan `Animator`-komponenttiin kohdistuva [CVR Animator Driver](/cck/components/cvr-animator-driver) | Parametriohjain, jonka paikkojen arvoja avatarin animaatiot muuttavat | Kyllä |
+| Avatarin Animator-ohjaimen [Animator Driver](/cck/state-behaviours/animator-driver) -tilatoiminto | Tilaan saapumisen ja tilasta poistumisen tehtävät | Kyllä, kun toiminto suoritetaan avatarin käyttäjän peliasiakkaassa |
+| Luan `SetParameter` | Lua-skripti, katso [AvatarAPI](/lua/api/avatar-api#animator-parameters) | Kyllä paikallisen pelaajan omalla avatarilla, ei muiden pelaajien avatareilla |
+| WASM | Ei mahdollista nykyisessä skriptausta tukevassa buildissa, katso [WASM-skriptit](#wasm-scripts) | |
 
-Taulukon vastaus ”ei” tarkoittaa, ettei arvoa viedä AAS-synkronointidataan. Kontakteille ja antureille tästä ei yleensä ole haittaa, sillä ne toimivat tavallisesti kaikilla peliasiakkailla, joista kukin laskee arvonsa itse.
+Taulukon vastaus ”kyllä” tarkoittaa, että arvo kirjoitetaan avatarin käyttäjän omassa peliasiakkaassa ja välittyy muille Advanced Avatar Settings -synkronoinnin kautta. Tämä edellyttää, että parametrille on varattu paikka synkronointidatassa. CVR Avatar -komponentin Advanced Settings -valintaruudun on oltava valittuna, parametrin nimi ei saa alkaa merkillä `#`, parametri ei saa olla laukaisin ja sen on mahduttava 3200 bitin bittibudjettiin ([AAS-synkronointi ja profiilit](/avatars/aas-bookkeeping/)). Jos parametrilla ei ole paikkaa synkronointidatassa, muutos näkyy kirjoitustavasta riippumatta vain avatarin käyttäjän näkymässä.
 
-## Parametrimuutosten välitys [#the-central-dispatcher]
+CVR Parameter Stream ja CVR Advanced Avatar Settings Trigger toimivat vain avatarin käyttäjän omassa avatarin kopiossa. Peli poistaa molemmat komponentit muiden pelaajien kopioista latauksen yhteydessä, joten Sub Animator -merkintä muuttaa kyseistä `Animator`-komponenttia vain avatarin käyttäjän näkymässä.
 
-```csharp
-public void ChangeAnimatorParam(string parameterName, float value,
-                                ParameterChangeSource source = ParameterChangeSource.Default)
-{
-    AnimatorManager.SetParameter(parameterName, value);
-    if (source != ParameterChangeSource.QuickMenu)
-        CVR_MenuManager.Instance.SendAdvancedAvatarUpdate(parameterName, value);
-    if (source != ParameterChangeSource.MainMenu)
-    {
-        ViewManager.Instance.OnAdvancedAvatarUpdate(parameterName, value);
-        AvatarSettingsPreview.Instance.OnLocalParameterChanged(parameterName, value);
-    }
-}
-```
+Animator Driver -tilatoiminto suoritetaan myös muiden pelaajien kopioissa, joissa se muuttaa vain kyseistä kopiota, ellei Local Only -valintaruutua ole valittu. Sen [Synkronointisäännöt](/cck/state-behaviours/animator-driver#sync-rules)-osiossa oleva taulukko kattaa kaikki Animator-komponenttien käyttökohteet. Avatarin omaan `Animator`-komponenttiin kohdistuva CVR Animator Driver kirjoittaa samoin kyseisen parametrin arvon kunkin katsojan kopioon aina, kun animaatio muuttaa parametriohjaimen paikan arvoa kyseisessä kopiossa.
 
-`ParameterChangeSource` voi saada arvon `Default`, `QuickMenu`, `MainMenu` tai `OSC`. Arvo määrää vain sen, mille valikoille muutoksesta ilmoitetaan, jotta valikko ei saa ilmoitusta omasta muutoksestaan. Parametrin arvon kirjoittaa aina `AvatarAnimatorManager.SetParameter`.
+## Kirjoittamisen yhteiset säännöt
 
-## Vain luettavien parametrien suojaus [#read-only-protection]
+Valikko, profiilit, OSC, laukaisin, parametrivirran Avatar Animator -lähtö, Animator Driver -tilatoiminto ja Lua käyttävät samaa pelin parametrien kirjoitustoimintoa. Myös avatarin omaan `Animator`-komponenttiin kohdistuva CVR Animator Driver käyttää sitä, mutta vain avatarin käyttäjän omassa peliasiakkaassa. Kirjoitustoimintoon sovelletaan seuraavia sääntöjä.
 
-Animator-parametreja käsittelevä `SetParameter(name, value)` kirjoittaa arvon vain olemassa olevaan, kelvolliseen ja kirjoitettavissa olevaan parametriin.
+1. Nimen on vastattava täsmälleen jotakin avatarin `Animator`-komponentin parametria, myös kirjainkoon osalta. Kirjoitus ohitetaan ilman ilmoitusta, jos Animator-ohjaimessa ei ole kyseistä parametria.
+2. Kaikki 25 [ydinparametria](/avatars/animator-parameters/), kuten `GestureLeft` ja `Grounded`, sekä animaatiokäyrien ohjaamat parametrit ovat vain luettavissa. Niihin kohdistuvat kirjoitukset ohitetaan.
+3. Arvo muunnetaan parametrille määritettyyn tyyppiin. Float säilyttää arvon sellaisenaan, Int pyöristää sen lähimpään kokonaislukuun ja Bool saa arvon `true`, kun arvo on vähintään `0.5`. Trigger asetetaan, kun arvo on vähintään `0.5`, ja nollataan tätä pienemmillä arvoilla.
+4. Jos liukuluvun, kokonaisluvun tai totuusarvon kirjoitus toistaa pelin viimeksi kirjoittaman arvon, se ohitetaan. Katso [Toistuvien arvojen ohitus](#repeated-values-are-skipped).
+5. Muutos voi välittyä muille pelaajille vain avatarin käyttäjän omasta peliasiakkaasta ja vain, jos parametrille on varattu paikka synkronointidatassa. Laukaisimet eivät koskaan synkronoidu.
 
-```csharp
-if (Parameters.TryGetValue(name, out var p) && p.isValid && !p.IsReadOnly)
-{
-    ParameterChanged = true;
-    SetParameter_Internal(p, value);
-}
-```
+Kaksi komponenttia ohittaa osan näistä säännöistä. CVR Animator Driver asettaa Bool-paikan arvoksi `true` vain, kun arvo ylittää `0.5`. Trigger-paikka puolestaan aktivoi laukaisimen suoraan `Animator`-komponentissa aina, kun sen arvo muuttuu suuremmaksi kuin `0.5`, ilman edellä mainittuja tarkistuksia. Parametrivirran Sub Animator -lähtö kirjoittaa suoraan kohteena olevaan `Animator`-komponenttiin. Int-arvoista poistetaan murto-osa pyöristämättä, Bool saa arvon `true` vähintään arvolla `0.5`, Trigger-parametreihin ei koskaan kirjoiteta ja animaatiokäyrien ohjaamat parametrit ohitetaan. Muiden pelaajien kopioissa CVR Animator Driver kirjoittaa suoraan niiden `Animator`-komponenttiin. Float- ja Int-paikat ohittavat ainoastaan animaatiokäyrien ohjaamat parametrit. Bool- ja Trigger-paikoilla ei ole tällaisia rajoituksia, joten niillä voi muuttaa myös ydinparametria, kuten `Grounded`, tai animaatiokäyrän ohjaamaa totuusarvoa.
 
-Parametri on vain luettavissa, jos sitä ohjaa animaatiokäyrä tai se on yksi 25 [ydinparametrista](/avatars/animator-parameters/). Niihin kuuluvat nykyään myös `Swimming`, `AFK` ja `IsAnimatorEnabled`, joiden arvoja pystyi aiemmissa buildeissa muuttamaan. Peli asettaa ydinparametrien arvot `AvatarAnimatorManager`-luokan tyypitettyjen ominaisuuksien kautta, esimerkiksi lauseella `MovementX = 1f`, jolloin tämä tarkistus ohitetaan.
+## Toistuvien arvojen ohitus
 
-## Kirjoituksen vaikutus synkronointiin [#sync-side-effects]
+Peli muistaa viimeksi kuhunkin parametriin kirjoittamansa liukuluvun, kokonaisluvun tai totuusarvon. Jos kirjoitettava arvo on sama, peli ohittaa kirjoituksen tarkistamatta `Animator`-komponentin nykyistä arvoa. Ohitettu kirjoitus ei välity muille pelaajille eikä siitä tule OSC-ilmoitusta. Laukaisimet ovat poikkeus, sillä ne aktivoituvat jokaisella kirjoituksella.
 
-`AvatarAnimatorManager` määrittelee uudelleen liukulukujen, kokonaislukujen ja totuusarvojen kirjoitusmetodit. Kun arvo on kirjoitettu Animatoriin, luokka laukaisee arvon tyyppiä vastaavan tapahtuman `OnParameterChangedFloat`/`Int`/`Bool`, jonka perusteella OSC lähettää arvon eteenpäin. Avatarin käyttäjän peliasiakkaassa luokka kirjoittaa arvon myös parametrille varattuun kohtaan AAS-synkronointidatassa ja merkitsee parametrin muuttuneeksi.
+Ongelma ilmenee vain, jos `Animator`-komponentin arvo muuttuu pelin kirjoitustoiminnon ohi, esimerkiksi Lua-skriptin kutsuessa suoraan Unityn `Animator`-kirjoitusmetodeja. Tämän jälkeen aiemman arvon kirjoittaminen uudelleen millä tahansa tällä sivulla kuvatulla tavalla ei vaikuta, ennen kuin kirjoitettava arvo vaihtuu. Vältä näiden kahden kirjoitustavan yhdistämistä samassa parametrissa. Peli unohtaa aiemmin kirjoitetut arvot, kun se kokoaa Animator-ohjaimen uudelleen. Näin käy, kun istuin- tai kuolemaanimaatio vaihdetaan [korvauspaikkaan](/avatars/override-slots-and-layers/), piilotettu toisen pelaajan avatar näytetään uudelleen tai katsojan peliasiakas poistaa toisen pelaajan avatarin humanoidirigin tai palauttaa sen (Dehumanize Remote Avatars). Ennen versiota 2026.4.0 jokainen kirjoitus välittyi `Animator`-komponenttiin.
 
-Synkronointidataan kirjoitetaan parametriarvo vain, jos parametrille on varattu paikka. Paikkaa ei ole paikallisilla `#`-alkuisilla parametreilla, laukaisimilla eikä bittibudjetin ylittävillä parametreilla. Laukaisimet eivät siis koskaan muuta synkronointidataa, ja jos Advanced Avatar Settings ei ole käytössä, avatarin yhdelläkään parametrilla ei ole paikkaa synkronointidatassa. Synkronointirakenne kuvataan sivulla [AAS-synkronointi ja profiilit](/avatars/aas-bookkeeping/).
+## Parametrien näkyminen valikoissa
 
-## Toistuvien arvojen ohitus [#repeated-values-are-skipped]
+Quick Menu- ja Main Menu -valikkojen Advanced Settings -säätimet päivittyvät, kun muutoksia tehdään valikkojen, OSC:n, laukaisimen, parametrivirran Avatar Animator -lähdön, Animator Driver -tilatoiminnon tai Luan kautta. CVR Animator Driver muuttaa parametria ilmoittamatta siitä valikoille, joten parametriohjaimenkin muuttaman parametrin valikkokohta voi näyttää vanhentunutta arvoa.
 
-Peli muistaa, minkä liukuluvun, kokonaisluvun tai totuusarvon se viimeksi kirjoitti kuhunkin parametriin. Peli ohittaa saman arvon toistuvat kirjoitukset tarkistamatta Animatorin nykyistä arvoa, kunnes se itse nollaa Animatorin esimerkiksi animaatioleikkeen korvaamisen jälkeen. Ohitettu kirjoitus ei laukaise muutostapahtumaa eikä muuta AAS-synkronointidataa.
+Main Menu -valikon avatarin asetussivulla on Auto Apply Changes -vaihtovalinta Apply Changes -painikkeen vieressä (asetus `AvatarSettingsAutoApply`, oletusarvoisesti käytössä). Jos valinta poistetaan käytöstä, asetussivulla tehty muutos näkyy vain sivun esikatseluavatarissa, kunnes pelaaja painaa Apply Changes -painiketta. Vasta silloin muutos välittyy varsinaiseen avatariin ja muille pelaajille.
 
-Jos kontakti, anturi tai Luan `Animator`-kirjoitusmetodi muuttaa parametrin arvoa sillä välin, aiempi arvo ei palaudu, vaikka se kirjoitettaisiin uudelleen metodilla `SetParameter` tai `ChangeAnimatorParam` tai parametriohjaimen kautta. Laukaisin aktivoituu jokaisella siihen kohdistuvalla kirjoituksella. Ennen versiota 2026.4.0 jokainen kirjoitus välittyi Animatoriin.
+## WASM-skriptit
 
-## OSC-kirjoitusten käsittely [#osc-dispatch]
+Nykyisessä skriptausta tukevassa buildissa (public-scripting, koontitunnus 27800895) WASM-skripti ei voi kirjoittaa avatarin parametreihin. Avatarin skriptissä jokainen `Animator`-kirjoitusmetodi (`SetFloat`, `SetInteger`, `SetBool`, `SetTrigger`, `ResetTrigger`) aiheuttaa poikkeuksen, koska peli ei anna avatarien skripteille omistajakontekstia eikä omaa sisältöä. Pelin lokissa virheen nimi on `WasmAccessDeniedException`, mutta skripti saa poikkeuksen `WasmScripting.WasmRemoteException`, joka sisältää pelin viestin, esimerkiksi `Animator_fn_SetFloat_1 requires Self scope, the target object is ExternalContent.`. Käsittele se siis tyyppinä `Exception` (katso [Skriptin poikkeukset](/wasm/errors-and-debugging#exceptions-in-your-script)). Maailman tai propin skripti voi kutsua näitä kirjoitusmetodeja vain oman maailmansa tai propinsa Animator-komponenteilla, joten sekään ei pääse käsiksi pelaajien avatareihin. Käytä Advanced Settings -valikkokohtaa tai Luaa, joka sekin toimii vain skriptausta tukevassa buildissa. Parametrien lukeminen onnistuu maailman ja propin skripteistä, katso [Animator-parametrit](/avatars/animator-parameters/#scripting-view).
 
-`OSCAvatarModule` rekisteröi jokaiselle arvotyypille oman jonon. Jonoa käsiteltäessä moduuli hakee parametrin nimen tiivisteen perusteella ja kutsuu metodia `ChangeAnimatorParam` niin, että muutoksen lähteenä on `ParameterChangeSource.OSC`.
+## Testaus
 
-```csharp
-_avatarFloatParamQueue = OSCJobSystem.RegisterQueue(8192, payload =>
-{
-    if (AvatarAnimatorManager.ParametersHash.TryGetValue(payload.NameHash, out var p))
-        PlayerSetup.Instance.ChangeAnimatorParam(p.name, payload.FloatValue, PlayerSetup.ParameterChangeSource.OSC);
-});
-```
-
-Totuusarvo välitetään lukuna `1` tai `0`. Modi voi seurata saapuvia OSC-kirjoituksia staattisilla takaisinkutsuilla `OnIncomingAvatarFloatOSCParameter`, `OnIncomingAvatarIntOSCParameter`, `OnIncomingAvatarBoolOSCParameter` ja `OnIncomingAvatarNullOSCParameter`.
+Ota käyttöön Settings > Implementation > OSC > Enable Verbose Logging, jotta kirjoitusten välittymistä voi seurata. Peli kirjaa silloin lokiin jokaisen OSC:n kautta lähettämänsä avatarin parametrin. Peli lähettää parametrin vain, jos kirjoitus todella muutti sitä, joten ohitetusta kirjoituksesta ei tule lokiriviä (katso [OSC](/avatars/osc/)). Tarkista muiden pelaajien näkymä liittymällä samaan instanssiin toisella peliasiakkaalla tai pyytämällä ystävää tarkistamaan avatar. Käytä palvelimelle lähetettyä avataria, sillä Build & Test -avatar ei lähetä parametriarvoja ja näkyy muille pelaajille Incompatible-tilassa. Toisen pelaajan kopiossa näkyvät täsmälleen synkronoidut arvot, ja paikalliset muutokset jäävät näkymättä.

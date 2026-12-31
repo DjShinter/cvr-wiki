@@ -1,43 +1,38 @@
 ---
 title: "CVR Avatar Pickup Marker"
-description: "Veraltete Markierung für Avatar-Podeste, die im Spiel ein CVR Content Placard nutzt. Für neue Welten ist CVR Content Placard vorgesehen."
+description: "Veraltete Markierung für Avatar-Podeste, für die das Spiel inzwischen ein CVR Content Placard verwendet. Für neue Welten ist CVR Content Placard vorgesehen."
 source: "ABI.CCK.Components.CVRAvatarPickupMarker (Assembly-CSharp.dll)"
-sourceHash: "656fefd61d14"
+sourceHash: "b09b7ff592c4"
 ---
 
-Ein CVR Avatar Pickup Marker legt fest, an welcher Stelle in einer Welt Spieler einen Avatar in der Vorschau ansehen und zu ihm wechseln können. Seit CCK 4.0.2 ist die Komponente veraltet. Als Ersatz dient das [CVR Content Placard](cvr-content-placard), das das Spiel auch für bestehende Marker verwendet.
+Ein Avatar Pickup Marker kennzeichnet eine Stelle in einer Welt, an der Spieler einen Avatar in der Vorschau betrachten und zu ihm wechseln können. Seit CCK 4.0.2 gilt die Komponente als veraltet. Als Ersatz dient [CVR Content Placard](cvr-content-placard), das das Spiel auch für bestehende Marker verwendet.
 
 <Badge text="Freigegeben für Welten" variant="success" /> <Badge text="Veraltet" variant="caution" />
 
-## Status [#status]
+## Status
 
-CCK 4.0.2 blendet die Komponente in Add Component aus und begründet das mit dem Kommentar „Deprecated, use CVRContentPlacard instead“. Im Inspector erscheint derselbe Hinweis neben **Convert to CVRContentPlacard**. Über diese Schaltfläche fügt das CCK ein `CVRContentPlacard` hinzu oder verwendet ein bereits vorhandenes. Es setzt `contentType = Avatar`, übernimmt die bisherige GUID und entfernt den Marker. Die Umwandlung lässt sich rückgängig machen und auf mehrere ausgewählte Objekte gleichzeitig anwenden.
+Seit CCK 4.0.2 ist die Komponente im Menü Add Component ausgeblendet. Der Inspector zeigt einen Hinweis auf die veraltete Komponente neben der Schaltfläche Convert to CVRContentPlacard. Über diese Schaltfläche wird ein CVR Content Placard hinzugefügt oder ein bereits vorhandenes verwendet, mit dem Inhaltstyp Avatar und derselben GUID versehen und anschließend der Marker entfernt. Die Konvertierung lässt sich rückgängig machen und auf mehrere ausgewählte Objekte gleichzeitig anwenden.
 
-Bereits platzierte Marker bleiben funktionsfähig, weil das Spiel in `Start` dem gleichen GameObject ein `CVRContentPlacard` hinzufügt. Es setzt den Inhaltstyp auf `PlacardContentType.Avatar`, übernimmt die GUID aus `avatarGuid` und leitet sämtliche Methodenaufrufe an die neue Komponente weiter.
+Bereits platzierte Marker bleiben funktionsfähig. Im Spiel erhält jeder Marker für seinen Avatar ein CVR Content Placard am selben GameObject. Die Spieler sehen und bedienen die Inhaltskarte, auf die sich dann auch die Methoden des Markers beziehen.
 
-## Felder [#fields]
+## Felder
 
 | Name         | Typ      | Beschreibung |
 |--------------|----------|-------------|
-| `avatarGuid` | `string` | GUID des Avatars für die Vorschau. |
+| `avatarGuid` | `string` | GUID des anzuzeigenden Avatars. |
 
-## Methoden [#methods]
+## Methoden
 
 | Name | Beschreibung |
 |------|-------------|
-| `ShowAvatarDetailsPage()` | Öffnet über `OpenDetails()` des CVR Content Placard die Detailseite des Avatars im Hauptmenü. |
-| `ChangeAvatar()` | Wechselt den Avatar des lokalen Spielers über `PrimaryAction()` des CVR Content Placard. |
-| `TrySetGuid(string)` | Weist dem zugehörigen CVR Content Placard einen anderen Avatar zu und gibt das Ergebnis von `TrySetContent` zurück. Die Methode ist nur in der Spielklasse verfügbar. |
-| `SetGuid(string)` | Ältere Methode, die den Aufruf an `TrySetGuid` weiterleitet, ohne dessen Rückgabewert zu übernehmen. |
+| `ShowAvatarDetailsPage()` | Öffnet wie die Detailschaltfläche der Inhaltskarte die Detailseite des Avatars im Hauptmenü. |
+| `ChangeAvatar()` | Wechselt wie die Hauptschaltfläche der Inhaltskarte den Avatar des lokalen Spielers. Darf der Spieler den betreffenden Avatar nicht verwenden, bleibt der Aufruf ohne Wirkung. |
+| `SetGuid(string)` | Weist der Inhaltskarte einen anderen Avatar zu. |
 
-:::tip[Zeitlimit für Detailseiten]
-Über eine Inhaltskarte lässt sich höchstens einmal alle drei Sekunden eine Detailseite öffnen. Das Zeitlimit gilt gemeinsam für alle Inhaltskarten und Marker.
+:::tip[Aufrufbegrenzung]
+Bei Aufrufen über Unity-Ereignisse lassen sich `ShowAvatarDetailsPage()` und `ChangeAvatar()` jeweils höchstens einmal alle drei Sekunden ausführen. Diese Begrenzung gilt gemeinsam für alle Inhaltskarten und Marker der Welt.
 :::
 
-## Verwandte Themen [#related]
+## Verwandte Themen
 
-[CVR Content Placard](cvr-content-placard), [Spawnable Pickup Marker](spawnable-pickup-marker) und [CVR Portal Marker](cvr-portal-marker)
-
-## Quelle [#source]
-
-`ABI.CCK.Components.CVRAvatarPickupMarker` in `Assembly-CSharp.dll` und `ABI.CCK.Components.CCK_CVRAvatarPickupMarkerEditor` in `Assembly-CSharp-Editor.dll`.
+Siehe [CVR Content Placard](cvr-content-placard), [Spawnable Pickup Marker](spawnable-pickup-marker) und [CVR Portal Marker](cvr-portal-marker).

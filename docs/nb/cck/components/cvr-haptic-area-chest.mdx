@@ -1,45 +1,43 @@
 ---
 title: "CVR Haptic Area Chest"
-description: "Definerer et brystområde med 40 haptiske punkter som styrer vibrasjonene i en bHaptics TactSuit X40 ved kontakt og i haptiske soner."
+description: "Definerer et haptisk brystområde med 40 punkter som styrer vibrasjonene i en bHaptics TactSuit X40 ved kontakt og i haptiske soner."
 tags: [cck, components, haptics, avatars]
 source: "ABI.CCK.Components.CVRHapticAreaChest (Assembly-CSharp.dll)"
-sourceHash: "ad129d46a8f0"
+sourceHash: "0d2e32b976da"
 ---
 
-CVR Haptic Area Chest definerer en boks ved brystet på avataren, med 20 haptiske punkter foran og 20 bak i samme mønster som motorene i en bHaptics TactSuit X40. Når en collider eller en sone med [CVR Haptic Zone](cvr-haptic-zone) berører boksen, vibrerer de tilsvarende motorene.
+CVR Haptic Area Chest er en boks ved brystet på avataren med 40 haptiske punkter, 20 foran og 20 bak, plassert etter mønsteret til en bHaptics TactSuit X40. Når collidere eller soner med [CVR Haptic Zone](cvr-haptic-zone) berører boksen, vibrerer de tilsvarende motorene.
 
 <Badge text="Tillatt på den lokale avataren og i verdener" variant="success" />
 
-Hvert av de 40 punktene styrer én av de 40 motorene i [bHaptics TactSuit X40](https://www.bhaptics.com/tactsuit/tactsuit-x40). For at vesten skal vibrere, må bHaptics være slått på i spillerens innstillinger, som har egne valg for VR og skrivebordsmodus. En intensitet på rundt 20 % i bHaptics-programvaren er et godt utgangspunkt.
+Hvert av de 40 punktene svarer til én av de 40 motorene i [bHaptics TactSuit X40](https://www.bhaptics.com/tactsuit/tactsuit-x40). Vibrasjonene fungerer bare når bHaptics er aktivert i spillerens innstillinger, der det finnes separate brytere for VR og skrivebordsmodus. Rundt 20 % intensitet i bHaptics-programvaren er et godt utgangspunkt.
 
 ## Felt [#fields]
 
 | Navn | Type | Standardverdi | Beskrivelse |
 | --- | --- | --- | --- |
-| `chestAreaSize` | `Vector3` | `(0.05, 0.05, 0.05)` | Boksens mål i lokale enheter. Komponenten gjør ingenting i spillet hvis målet langs én av aksene er `0` eller lavere. |
-| `HapticPoints40` | `Vector3[]` | fast oppsett | Skjult felt med normaliserte posisjoner for de 40 punktene. De danner et rutenett på 4 × 5 punkter på forsiden (`z = 1`) og et tilsvarende rutenett på baksiden (`z = -1`). Komponenten skalerer posisjonene med halvparten av `chestAreaSize`. |
-| `selectedPoint` | `int` | `-1` | Skjult felt som angir hvilket punkt som er valgt. Brukes bare i Unity-editoren. |
+| `chestAreaSize` | `Vector3` | `(0.05, 0.05, 0.05)` | Brystboksens størrelse i lokale enheter. Hvis målet langs en av aksene er `0` eller lavere, har komponenten ingen virkning i spillet. |
+| `HapticPoints40` | `Vector3[]` | fast oppsett | Skjult. Normaliserte posisjoner for de 40 punktene, fordelt på et rutenett på 4 × 5 på forsiden (`z = 1`) og på baksiden (`z = -1`). Skaleres med halvparten av `chestAreaSize`. |
+| `selectedPoint` | `int` | `-1` | Skjult. Valgt punkt, bare i Unity-editoren. |
 
 :::note[Plassering av komponenten]
-Legg komponenten på et eget GameObject under brystbeinet i riggen, slik at du kan flytte, rotere og skalere boksen til den passer overkroppen.
+Legg komponenten på et eget GameObject under brystbeinet. Da kan du flytte, rotere og skalere boksen slik at den passer overkroppen.
 :::
 
 ## Virkemåte [#behaviour]
 
-Hvis størrelsen er gyldig ved `Start`, legger komponenten til en `BoxCollider` som triggercollider. Målene langs de tre aksene er henholdsvis 110 %, 110 % og 120 % av `chestAreaSize`. For å kunne motta triggerhendelser legger komponenten også til en kinematisk `Rigidbody` uten tyngdekraft.
+Brystområdet fungerer bare på din egen avatar (avatarkopiene hos andre spillere mangler komponenten) og i verdener. Hvis størrelsen er gyldig ved oppstart, legger komponenten til en `BoxCollider` som triggercollider med mål på henholdsvis 110 %, 110 % og 120 % av `chestAreaSize`, og en kinematisk `Rigidbody` uten tyngdekraft, slik at den mottar triggerhendelser.
 
-Når en collider blir værende i boksen (`OnTriggerStay`), hopper komponenten over collidere på lagene `PlayerLocal` (8) og `PlayerClone` (9). Den tar bare hensyn til boks-, kule- og kapselcollidere og konvekse meshcollidere, og ser også bort fra objekter med `PuppetMaster`, [CVR Interactable](cvr-interactable) eller en [CVR Pointer](cvr-pointer) av typen `mouth`.
+Så lenge en collider oppholder seg i boksen, ser komponenten bort fra flere typer collidere. Det gjelder collidere på lagene `PlayerLocal` (8) og `PlayerClone` (9) (din egen avatar), collidere med andre former enn boks, kule, kapsel eller konveks mesh, collidere på rotobjektene til andre spillere og objekter med en [CVR Interactable](cvr-interactable) eller en [CVR Pointer](cvr-pointer) av typen `mouth`.
 
-For en vanlig collider sammenligner komponenten hvert punkt i brystområdet med det nærmeste punktet på collideren. Punktene som ligger nær kontakten, får en verdi som komponenten vekter etter avstand og ganger med den lokale intensiteten `0.2`. Hvis en [CVR Haptic Zone](cvr-haptic-zone) har en aktiv oppholdshendelse, får alle punktene innenfor sonens collider intensiteten for den hendelsen. I kontinuerlig modus skjer dette ved hvert fysikksteg, mens en trekning ved hvert steg avgjør om det skjer i tilfeldig modus.
+For en vanlig collider sammenligner komponenten det nærmeste punktet på collideren med hvert punkt i brystområdet. Kontaktpunktet avrundes til millimeter, og kontakten teller bare hvis punktet har flyttet seg siden forrige fysikksteg. Collideren må derfor bevege seg for å fortsette å øke intensiteten. Når kontakten teller, øker verdien til hvert punkt innenfor halvparten av `chestAreaSize.x` fra kontaktpunktet med `0.2` ganger en nærhetsfaktor (`1` ved kontaktpunktet og `0` ved denne avstanden), opp til maksimalt `1`. En kontakt som holder seg i ro, øker verdien én gang, og deretter avtar den som beskrevet nedenfor. Før build 27541677 (2026-12-20) ble hele den oppsamlede verdien ganget med `0.2` hver gang en kontakt telte, fremfor å legge til `0.2` ganger nærhetsfaktoren. En [CVR Haptic Zone](cvr-haptic-zone) med aktivert oppholdshendelse fungerer annerledes. Sonen setter verdien til hvert brystpunkt innenfor sin collider til intensiteten for oppholdshendelsen, enten kontinuerlig eller etter en tilfeldig trekning ved hvert steg i tilfeldig modus.
 
-Når brystområdet går inn i eller ut av sonen, får alle 40 punktene intensiteten for den aktuelle hendelsen hvis den er aktivert. Med innstillingen `once` utløses oppholdshendelsen også ved innpassering.
+Ved innpassering og utpassering setter en haptisk sone som har disse hendelsene aktivert, alle 40 punktene til intensiteten for den aktuelle hendelsen. En oppholdshendelse med tidsinnstillingen `once` utløses også ved innpassering.
 
-Ved hver `FixedUpdate` synker verdien for hvert punkt med `0.05` mot null. Med 50 millisekunders mellomrom sender en korutine de gjeldende verdiene til bHaptics SDK som to vibrasjonsmønstre, ett for forsiden av vesten og ett for baksiden.
+Ved hvert fysikksteg synker hvert punkts verdi med `0.05` mot null. Så lenge komponenten er aktivert, sender den gjeldende verdier til bHaptics med 50 ms mellomrom, med ett vibrasjonsmønster for forsiden av vesten og ett for baksiden. Hvis GameObject-et deaktiveres og aktiveres igjen (for eksempel med et vekslevalg på avataren), starter oppdateringene på nytt. Slå hele GameObject-et av og på. Hvis bare komponenten deaktiveres, fortsetter oppdateringene, og når den aktiveres igjen, starter enda et sett med oppdateringer, slik at vesten mottar hver oppdatering to ganger. Når spilleren slår av bHaptics, lukker spillet forbindelsen til bHaptics.
+
+Hvis `HapticPoints40` inneholder mer enn 40 punkter, begrenser spillet antallet til 40 ved innlasting. Test ved å ta på en vest, aktivere bHaptics i spillinnstillingene for modusen du bruker, og berøre boksen med en collider.
 
 ## Relaterte emner [#related]
 
-[CVR Haptic Zone](cvr-haptic-zone) og [CVR Avatar](cvr-avatar)
-
-## Kilde [#source]
-
-`ABI.CCK.Components.CVRHapticAreaChest` ligger i `Assembly-CSharp.dll`.
+Se [CVR Haptic Zone](cvr-haptic-zone) og [CVR Avatar](cvr-avatar).

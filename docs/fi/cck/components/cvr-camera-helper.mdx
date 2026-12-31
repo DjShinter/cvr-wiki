@@ -1,48 +1,43 @@
 ---
 title: "CVR Camera Helper"
-description: "Vaihtaa kameran käyttämää korvaavaa varjostinta ja voi tallentaa kuvakaappauksen enintään kerran sekunnissa."
+description: "Mahdollistaa kameran korvaavan varjostimen vaihtamisen ja kuvakaappausten tallentamisen enintään kerran sekunnissa."
 source: "ABI.CCK.Components.CVRCameraHelper (Assembly-CSharp.dll)"
-sourceHash: "adae924607fc"
+sourceHash: "f364ebaf37e5"
 ---
 
-CVR Camera Helper mahdollistaa renderöinnin korvaavalla varjostimella ja tallentaa kameran renderöintitekstuurista kuvakaappauksia galleriaan. Komponentti on tarkoitettu kädessä pidettäviin kameroihin, sillä tallennus toimii vain, kun paikallisella pelaajalla on kädessään tartuttava esine, jonka alla kamera on hierarkiassa.
+CVR Camera Helper mahdollistaa kameran renderöinnin korvaavalla varjostimella ja kuvakaappausten tallentamisen kameran renderöintitekstuurista galleriaan. Komponentti on tarkoitettu kädessä pidettäviin kameroihin, sillä tallennus toimii vain, kun paikallinen pelaaja pitää kädessään tartuttavaa esinettä, johon kamera kuuluu.
 
 <Badge text="Sallittu avatareissa, propeissa ja maailmoissa" variant="success" />
 
-## Kentät [#fields]
+## Kentät
 
 | Kenttä | Tyyppi | Oletus | Kuvaus |
 |------------------------|----------------|---------|-------------|
-| `cam` | `Camera` | | Pakollinen kamera, jota käytetään renderöintiin ja kuvakaappauksiin. |
-| `setAsMirroringCamera` | `bool` | `false` | Merkintä siitä, että kamera on tarkoitettu peilaukseen. Luokka ei lue kentän arvoa. |
-| `replacementShaders` | `List<Shader>` | tyhjä | Korvaavat varjostimet. Käytettävä varjostin valitaan kentän `selectedShader` arvolla. |
-| `selectedShader` | `int` | `-1` | Valitun varjostimen indeksi listassa `replacementShaders`. Arvolla `-1` kamera palaa käyttämään omia varjostimiaan. |
+| `cam` | `Camera` | | Renderöintiin ja kuvakaappauksiin käytettävä kamera. Pakollinen. |
+| `setAsMirroringCamera` | `bool` | `false` | Näkyy Inspectorissa nimellä Mirroring Camera, mutta asetuksella ei ole vaikutusta nykyisessä peliversiossa. CCK:n työkaluvihjeen mukaan toimintoa ei ole vielä toteutettu. |
+| `replacementShaders` | `List<Shader>` | tyhjä | Varjostimet, joihin voi vaihtaa kentän `selectedShader` avulla. |
+| `selectedShader` | `int` | `-1` | Indeksi listassa `replacementShaders`. Arvolla `-1` kamera palaa käyttämään omia varjostimiaan. |
 
-## Metodit [#methods]
+## Metodit
 
 | Metodi | Kuvaus |
 |-------------------------------------------|-------------|
-| `TakeScreenshot()` | Tallentaa tekstuurin `cam.targetTexture` metodilla `CVRPlatformGalleryHelper.TakePicture` ja näyttää HUD-näytössä ilmoituksen ”Taking screenshot”. Peliasiakkaassa metodia voi kutsua skriptistä omassa sisällössä (`AvailableToScripting`). |
-| `AnimEventTakeScreenshot(AnimationEvent)` | Animaatiotapahtuman kutsuma metodi, joka suoritetaan vain, jos `AnimationEventsHelper.CanExecute` sallii sen. |
+| `TakeScreenshot()` | Tallentaa kameran renderöimän näkymän kuvaksi samalla tavalla kuin pelin oma kamera ja näyttää HUD-näytössä ilmoituksen "Taking screenshot". |
 
-## Toiminta [#behaviour]
+## Toiminta
 
-`TakeScreenshot()` ottaa kuvakaappauksen vain, kun kaikki seuraavat kolme ehtoa täyttyvät.
+Metodia `TakeScreenshot()` voi kutsua Unity-tapahtumista, saman GameObjectin Animator-komponentin toistaman animaatioleikkeen tapahtumasta funktionimellä `TakeScreenshot` ja skriptausta tukevassa peliversiossa saman sisällön Lua-skriptistä. Kuva tallentuu vain, jos `cam` on asetettu ja kameralla on `targetTexture`, edellisestä kuvasta on kulunut vähintään sekunti ja paikallinen pelaaja pitää kädessään [CVR Pickup Object](cvr-pickup-object) -esinettä, jonka komponentti on samassa GameObjectissa tai sen yläobjektissa. CVR Camera Helper etsii esineen kerran käynnistyessään.
 
-1. Kenttään `cam` on asetettu kamera, jolla on `targetTexture`.
-2. Edellisestä kuvakaappauksesta on kulunut vähintään sekunti. Komponentti kasvattaa ajastimen arvoa metodissa `Update` ja nollaa sen kuvakaappausta otettaessa.
-3. Samassa GameObjectissa tai sen yläpuolella hierarkiassa on `CVRPickupObject`, ja paikallisella pelaajalla on kyseinen esine kädessään. Komponentti etsii tartuttavan esineen kerran metodissa `Start`.
+CVR Pickup Object ei ole sallittu avatareissa, joten kuvakaappausten tallennus ei toimi avatarissa. Korvaavat varjostimet toimivat silti.
 
-Komponentti tarkistaa jokaisella `Update`-kutsulla valitun indeksin. Jos indeksi on kelvollinen, komponentti ottaa käyttöön varjostimen `replacementShaders[selectedShader]` metodilla `SetReplacementShader`. Komponentti kutsuu metodia `ResetReplacementShader`, kun `selectedShader` on `-1`.
+Kamera käyttää joka ruudussa korvaavana varjostimena listan alkiota `replacementShaders[selectedShader]`, jos indeksi on kelvollinen. Kun `selectedShader` on `-1`, kamera käyttää omia varjostimiaan. Animoi kenttää `selectedShader`, kun kameran näkymää on vaihdettava esimerkiksi pimeänäkö- tai lämpökameratilaan.
 
-Kaikki edellä kuvattu toiminta on toteutettu pelissä. CCK:n versio luokasta sisältää vain kentät ja tyhjän `TakeScreenshot()`-metodin.
+Kuva tallentuu PNG-tiedostona pelaajan Kuvat-kansion ChilloutVR-alikansioon vuoden ja kuukauden mukaan. Tiedoston nimi on esimerkiksi `ChilloutVR-2026-12-24_18-30-00.png`, ja pelin lokissa näkyy `Saved picture` sekä tiedoston koko polku. Jos pelaajan kuvakaappausasetukset sallivat sen, kuten oletusarvoisesti, kuvasta tallentuu kopio myös Steamin kuvakaappauksiin.
 
-Peli estää komponentin kameraa jäämästä pois käytöstä, kun sen GameObjectin aktiivisuus muuttuu. Sama suoja koskee kaikkia tekstuuriin renderöiviä kameroita. Katso [Sisällön suodatus](/cck/content-filtering#cameras-that-render-to-a-texture).
+Toiminnot eivät ole käytettävissä editorissa, joten testaa ne pelissä. Jos tallennus epäonnistuu, pelin lokissa näkyy `Picture capture failed:` ja virheen syy.
 
-## Aiheesta lisää [#related]
+Kuten kaikkien tekstuuriin renderöivien kameroiden kohdalla, peli estää myös tämän komponentin kameraa jäämästä pois käytöstä, kun sen GameObjectin aktiivisuutta vaihdetaan. Katso [Sisällön suodatus](/cck/content-filtering#cameras-that-render-to-a-texture).
 
-[CVR Mirror](cvr-mirror), [CVR Skybox Manipulator](cvr-skybox-manipulator) ja [CVR Pickup Object](cvr-pickup-object).
+## Aiheesta lisää
 
-## Lähdekoodi [#source]
-
-Luokka `ABI.CCK.Components.CVRCameraHelper` on kokoonpanossa `Assembly-CSharp.dll`.
+Katso [CVR Mirror](cvr-mirror), [CVR Skybox Manipulator](cvr-skybox-manipulator) ja [CVR Pickup Object](cvr-pickup-object).

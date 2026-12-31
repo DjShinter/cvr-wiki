@@ -1,12 +1,12 @@
 ---
 title: "CVR Haptic Zone"
-description: "Ohjaa CVR Haptic Area Chest -komponentin haptiikkaa, kun pelaajan rintakehä saapuu laukaisualueelle, pysyy siellä tai poistuu sieltä."
+description: "Laukaisualue, jonka saapumis-, oleskelu- ja poistumistapahtumat ohjaavat CVR Haptic Area Chest -komponenttia."
 tags: [cck, components, haptics, worlds]
 source: "ABI.CCK.Components.CVRHapticZone (Assembly-CSharp.dll)"
-sourceHash: "b269a88031cb"
+sourceHash: "92f3ac5260eb"
 ---
 
-CVR Haptic Zone määrittää maailmaan laatikon tai pallon muotoisen laukaisualueen. Alue saa liivin värisemään, kun pelaajan [CVR Haptic Area Chest](cvr-haptic-area-chest) -komponentin määrittämä laatikko saapuu alueelle, pysyy siellä tai poistuu sieltä.
+CVR Haptic Zone määrittää maailmaan laatikon tai pallon muotoisen laukaisualueen. Kun pelaajan [CVR Haptic Area Chest](cvr-haptic-area-chest) saapuu alueelle, pysyy siellä tai poistuu sieltä, alue saa liivin värisemään.
 
 <Badge text="Sallittu maailmoissa" variant="success" />
 
@@ -17,42 +17,40 @@ CVR Haptic Zone määrittää maailmaan laatikon tai pallon muotoisen laukaisual
 | Kenttä | Tyyppi | Oletus | Kuvaus |
 |---------------|---------------|-------------|-------------|
 | `triggerForm` | `TriggerForm` | `Box` | `Box` (1) tai `Sphere` (2). |
-| `center` | `Vector3` | `(0, 0, 0)` | Laukaisualueen keskipiste paikallisissa koordinaateissa. |
+| `center` | `Vector3` | `(0, 0, 0)` | Laukaisualueen keskipiste paikallisessa koordinaatistossa. |
 | `bounds` | `Vector3` | `(1, 1, 1)` | Laatikon koko. Pallon säde on `bounds.x`. |
 
 ### Tapahtumat [#events]
 
 | Kenttä | Tyyppi | Oletus | Kuvaus |
 |--------------------|-----------------|--------------|-------------|
-| `enableOnEnter` | `bool` | `false` | Laukaisee tapahtuman, kun rintakehä saapuu alueelle. |
-| `onEnterIntensity` | `float` | `0.2` | Voimakkuus, joka asetetaan saavuttaessa kaikkiin 40 haptiikkapisteeseen. |
-| `enableOnStay` | `bool` | `false` | Laukaisee tapahtuman rintakehän ollessa alueella. |
-| `onStayIntensity` | `float` | `0.2` | Voimakkuus, joka asetetaan alueen sisällä oleviin haptiikkapisteisiin. |
+| `enableOnEnter` | `bool` | `false` | Tapahtuma laukeaa, kun rintakehä saapuu alueelle. |
+| `onEnterIntensity` | `float` | `0.2` | Saapumishetkellä kaikkiin 40 haptiikkapisteeseen asetettava voimakkuus. |
+| `enableOnStay` | `bool` | `false` | Tapahtuma laukeaa rintakehän pysyessä alueella. |
+| `onStayIntensity` | `float` | `0.2` | Alueen sisällä oleviin haptiikkapisteisiin asetettava voimakkuus. |
 | `onStayTiming` | `TriggerTiming` | `continuous` | `once` (1), `continuous` (2) tai `random` (3). |
-| `onStayChance` | `float` | `0.1` | Tilassa `random` todennäköisyys (0:sta 1:een), jolla oleskelutapahtuma laukeaa kullakin fysiikka-askeleella. |
-| `enableOnExit` | `bool` | `false` | Laukaisee tapahtuman, kun rintakehä poistuu alueelta. |
-| `onExitIntensity` | `float` | `0.2` | Voimakkuus, joka asetetaan poistuttaessa kaikkiin 40 haptiikkapisteeseen. |
+| `onStayChance` | `float` | `0.1` | Tilassa `random` oleskelutapahtuman todennäköisyys kullakin fysiikka-askeleella (0:sta 1:een). |
+| `enableOnExit` | `bool` | `false` | Tapahtuma laukeaa, kun rintakehä poistuu alueelta. |
+| `onExitIntensity` | `float` | `0.2` | Poistumishetkellä kaikkiin 40 haptiikkapisteeseen asetettava voimakkuus. |
 
 ### TriggerTiming [#triggertiming]
 
 | Arvo | Toiminta |
 |--------------|-----------|
-| `once` | Asettaa oleskeluvoimakkuuden kaikkiin pisteisiin kerran, kun rintakehä saapuu alueelle. |
+| `once` | Asettaa oleskeluvoimakkuuden kaikkiin pisteisiin kerran rintakehän saapuessa alueelle. |
 | `continuous` | Asettaa oleskeluvoimakkuuden joka fysiikka-askeleella rintakehän ollessa alueella. |
-| `random` | Asettaa oleskeluvoimakkuuden fysiikka-askeleella vain, jos arvottu luku on pienempi kuin `onStayChance`. |
+| `random` | Asettaa oleskeluvoimakkuuden fysiikka-askeleella vain, jos arvottu luku alittaa arvon `onStayChance`. |
 
-Oletusasetuksilla peli laskee 50 fysiikka-askelta sekunnissa, ja jokaisella askeleella rintakehän haptiikkapisteiden arvot pienenevät `0.05` verran. Jatkuva oleskelutapahtuma pitää siksi värinän tasaisena, kun taas kertaluonteisen tapahtuman värinä vaimenee vähitellen.
+Oletuksena peli laskee 50 fysiikka-askelta sekunnissa, ja jokaisella askeleella rintakehän kunkin haptiikkapisteen arvo pienenee `0.05` verran. Jatkuva oleskelutapahtuma pitää näin värinän tasaisena, kun taas kertaluonteisen tapahtuman värinä vaimenee vähitellen.
 
 ## Toiminta [#behaviour]
 
-Jos GameObjectilla ei vielä ole törmäytintä, peli luo `Start`-metodissa laukaisutörmäyttimen (`BoxCollider` tai `SphereCollider`) kenttien `center` ja `bounds` perusteella ja tallentaa sen kenttään `collider`, joka on käytössä vain pelin aikana. Jätä törmäyttimen luonti alueelle, sillä rintakehän komponentti käyttää juuri tähän kenttään tallennettua törmäytintä tarkistaessaan, mitkä pisteet ovat alueella.
+Jos GameObjectilla ei alueen käynnistyessä vielä ole törmäytintä, peli lisää `BoxCollider`- tai `SphereCollider`-laukaisutörmäyttimen kenttien `center` ja `bounds` perusteella. Jos GameObjectilla on jo törmäytin, alue käyttää sitä ja ohittaa kentät `center`, `bounds` ja `triggerForm`. Peli ei muuta törmäytintä laukaisutörmäyttimeksi, joten ota Is Trigger käyttöön, ellei alueen ole tarkoitus myös pysäyttää pelaajia ja objekteja. Käytä laatikko-, pallo- tai kapselitörmäytintä tai kuperaa mesh-törmäytintä, jotta oleskelutapahtuman pistetarkistus toimii. Ennen buildia 27541677 (20.12.2026) oleskelutapahtumat eivät toimineet itse lisätyillä törmäyttimillä.
 
-Editori näyttää alueen keltaisena rautalankalaatikkona tai -pallona.
+Alue reagoi vain [CVR Haptic Area Chest](cvr-haptic-area-chest) -komponenttiin, joka on paikallisen pelaajan avatarissa. Kukin pelaaja tuntee siis värinän vain omassa liivissään, eikä tietoja lähetetä muille pelaajille.
+
+Editori piirtää alueelle keltaisen rautalankalaatikon tai -pallon gizmona.
 
 ## Aiheesta lisää [#related]
 
 [CVR Haptic Area Chest](cvr-haptic-area-chest) ja [CVR Pointer](cvr-pointer).
-
-## Lähdekoodi [#source]
-
-Luokka `ABI.CCK.Components.CVRHapticZone` on tiedostossa `Assembly-CSharp.dll`.

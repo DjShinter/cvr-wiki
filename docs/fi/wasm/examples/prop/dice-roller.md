@@ -1,18 +1,19 @@
 ---
-title: Nopanheitin (prop)
-description: Nopanheitin on prop, jolla noppaa voi heittää vain sen maailmaan tuonut pelaaja. Kaikki instanssin pelaajat näkevät saman tuloksen.
+title: "Nopanheitin (prop)"
+description: Nopanheitin on prop, jolla noppaa heittää sen maailmaan tuonut pelaaja ja jonka tuloksen kaikki instanssin pelaajat näkevät.
 tags: [wasm, examples, prop]
 source: docs/examples/prop/DiceRoller.cs
-sourceHash: "4611e5432470"
+sourceHash: "791d921ed5c1"
 ---
 
-Nopanheittimen tahkojen määrää voi säätää. Esimerkki havainnollistaa, miten propin tila pidetään samana kaikille pelaajille. Noppaa voi heittää vain propin maailmaan tuonut pelaaja, jonka skripti lähettää tuloksen lähetystyypillä `Reliable`. Muiden pelaajien peliasiakkaat hyväksyvät tulosviestin vain tältä pelaajalta. Kun prop latautuu toiselle pelaajalle myöhemmin, tämän peliasiakas pyytää samalta pelaajalta senhetkisen silmäluvun. Skripti tarkistaa kutsulla `WasmUtils.GetOwnerContext()`, onko paikallinen pelaaja tuonut propin maailmaan.
+Tässä noppapropissa tahkojen määrä on säädettävissä. Se havainnollistaa yksinkertaisesti, miten propin tila pidetään samana kaikille. Noppaa voi heittää vain propin maailmaan tuonut pelaaja. Tulos lähetetään `Reliable`-viestinä, ja kukin skriptin kopio hyväksyy tuloksen vain propin maailmaan tuoneelta pelaajalta. Kun prop latautuu toiselle pelaajalle myöhemmin, tämän skripti pyytää samalta pelaajalta senhetkisen silmäluvun.
 
-## Propin asetukset skenessä [#scene-setup-prop-root]
+## Skenen määritys [#scene-setup]
 
-Lisää `DiceRoller`-komponentti propin juuriobjektina toimivaan GameObjectiin. Lisää lapsiobjektiin `TextMeshProUGUI` ja kytke se kenttään `faceLabel` näyttämään heitetty silmäluku. Palautetta varten kenttään `statusLabel` voi kytkeä toisen TMP-komponentin.
-
-Lisää `Button` ja kytke sen `OnClick ()` -tapahtuma kutsumaan metodia `Roll()`, tai tee sama kytkentä `CVRInteractable`-komponentin `MethodCall`-operaatiolla. Jotta UnityEvent voi kutsua metodia `Roll`, metodin on oltava `public` ja sillä on oltava attribuutti `[ExternallyVisible]`. Vaatimuksen tausta kuvataan sivulla [Unity-tapahtumien uudelleenkytkentä](../../unity-events-rewiring.md).
+1. Luo propin juuriobjekti, jossa on `CVR Spawnable` -komponentti, ja lisää siihen `DiceRoller`-komponentti.
+2. Lisää juuriobjektin alle maailmakoordinaatistossa toimiva `Canvas` ja silmäluvun näyttämiseen `TextMeshProUGUI`-komponentti. Vedä tekstikomponentti kenttään `Face Label`. Kenttään `Status Label` voi haluttaessa lisätä toisen tekstikomponentin.
+3. Määritä `Sides` (oletusarvo `6`).
+4. Lisää noppaa varten käyttöohjain, esimerkiksi Canvasiin `Button`, jonka On Click () kutsuu metodia `Roll()`, tai törmäyttimeen `CVR Interactable`, jonka toiminnon Method Call -operaatio kutsuu metodia `DiceRoller.Roll`. Metodi `Roll` on määritetty sekä `public`-määreellä että `[ExternallyVisible]`-attribuutilla. Molemmat tarvitaan kutsua varten (katso [Unity-tapahtumien uudelleenkytkentä](../../unity-events-rewiring.md)).
 
 ## Koodin keskeiset osat [#code-highlights]
 
@@ -33,47 +34,59 @@ private bool IsSpawner()
 }
 ```
 
-Esimerkissä käytetään tyypin koko nimeä `UnityEngine.Random`, sillä `using System;` tuo myös tyypin `System.Random` näkyviin.
+Tyypin `UnityEngine.Random` koko nimi tarvitaan, koska `using System;` tuo näkyviin myös tyypin `System.Random`.
 
 ## Viestiprotokolla [#message-protocol]
 
 | Viestitunniste | Nimi | Lähettäjä ja vastaanottaja | Viestin sisältö |
 | --- | --- | --- | --- |
-| 1 | `MSG_RESULT` | Esineen maailmaan tuoneelta pelaajalta kaikille tai yhdelle pyytäjälle | Silmäluku tyyppinä `int` |
-| 2 | `MSG_REQUEST` | Katsojalta esineen maailmaan tuoneelle pelaajalle | Tyhjä |
+| 1 | `MSG_RESULT` | Propin maailmaan tuoneelta pelaajalta kaikille tai yhdelle pyytäjälle | Silmäluku tyyppinä `int` |
+| 2 | `MSG_REQUEST` | Katsojalta propin maailmaan tuoneelle pelaajalle | Tyhjä |
 
-## Propin tilan ohjausvastuu [#why-spawner-authoritative]
+## Propin tilan ohjausvastuu [#why-the-spawner-decides]
 
-Prop latautuu kaikkien sitä katsovien pelaajien skeneen, mutta sen tilaa kuuluu muuttaa vain propin maailmaan tuoneen pelaajan peliasiakkaalla. Jos jokainen peliasiakas heittäisi noppaa erikseen, tulokset vaihtelisivat pelaajasta toiseen. Kaikki näkevät saman silmäluvun, kun vain propin maailmaan tuonut pelaaja heittää noppaa ja lähettää tuloksen kaikille. Vastaanottavat peliasiakkaat tarkistavat tulosviestin lähettäjän, jotta muut pelaajat eivät voi väärentää heittotulosta.
+Prop on jokaisen sitä katsovan pelaajan skenessä, mutta vain sen maailmaan tuoneen pelaajan kuuluu muuttaa propin tilaa. Jos jokainen peliasiakas heittäisi noppaa itse, kaikki näkisivät eri luvun. Kun propin maailmaan tuonut pelaaja yksin heittää noppaa ja lähettää tuloksen muille, kaikki näkevät saman silmäluvun. Lähettäjän tarkistus vastaanoton yhteydessä estää muita pelaajia väärentämästä tuloksia. Lähettäjätiedon asettaa peli viestin sisällöstä riippumatta, joten siihen voi luottaa.
 
-## Tilan synkronointi myöhemmin liittyville pelaajille [#late-viewer-re-sync]
+## Tilan synkronointi myöhemmin liittyville pelaajille [#late-viewers]
 
-Heiton jälkeen instanssiin liittyvälle pelaajalle prop latautuu vasta, kun propin maailmaan tuonut pelaaja on jo lähettänyt tulosviestin. Liittyneen pelaajan skripti pyytää siksi silmäluvun itse. Jos paikallinen pelaaja ei tuonut propia maailmaan, `Start` osoittaa `MSG_REQUEST`-viestin propin maailmaan tuoneelle pelaajalle tämän verkkotunnisteen perusteella. Tämä vastaa viestillä `MSG_RESULT` vain pyynnön lähettäjälle. Koska pyyntö lähtee liittyneen pelaajan omasta virtuaalikoneesta, vastaus voi saapua vasta, kun virtuaalikone on valmis ottamaan sen vastaan.
+Jos pelaaja liittyy instanssiin heiton jälkeen, tulosviesti on lähetetty jo ennen kuin prop on latautunut tämän peliasiakkaalle. Pelaajan skripti pyytää siksi tilaa itse heti, kun se on valmis. Metodissa `Start` muun kuin propin maailmaan tuoneen pelaajan skriptikopio lähettää viestin `MSG_REQUEST` propin maailmaan tuoneen pelaajan verkkotunnisteeseen. Tämä vastaa viestillä `MSG_RESULT` vain pyynnön lähettäjälle. Koska pyyntö lähtee katsojan omasta skriptikopiosta, se voi saapua vasta skriptin käynnistyttyä.
+
+## Käyttökohteet [#where-it-works]
+
+Skripti on tarkoitettu propiin. Koska se ei käytä vain maailmoissa toimivia rajapintoja, se myös kääntyy ja toimii maailmassa. Siellä `WasmUtils.GetOwnerContext()` kuitenkin palauttaa arvon `Any`, jolloin `IsSpawner()` palauttaa kaikilla peliasiakkailla epätoden arvon eikä kukaan voi heittää noppaa. Korvaa maailmassa propin maailmaan tuoneen pelaajan tarkistus omalla ohjaavan pelaajan valintamenettelyllä, kuten esimerkissä [06: Verkossa synkronoitu laskuri](../06-networked-counter.md). Avatarissa skripti ei toimi nykyisessä pelin buildissa (katso [Avatarien WASM-esimerkit](../avatar/index.md)). Propissa skripti toimii vain niillä katsojilla, joiden Scripts-sisältösuodatin sallii propin skriptien suorituksen. Oletusarvoisesti tämä koskee propin maailmaan tuonutta pelaajaa ja hänen ystäviään. Muut näkevät nopan ilman skriptiä, eivätkä he näe heittotuloksia.
+
+## Testaus [#test-it]
+
+Build & Test ei tuo propeja maailmaan nykyisessä pelin buildissa (ChilloutVR näyttää tekstin "Loading local test prop", mutta prop ei ilmesty), joten lähetä prop. Heiton toiminnan tarkistamiseen riittää propin tuominen maailmaan omalla peliasiakkaalla. Tarkista synkronointi liittymällä samaan instanssiin toisella peliasiakkaalla. Käytä ystävälistalla olevaa pelaajaa tai aseta toisen peliasiakkaan propien Scripts-suodattimen arvoksi Show. Muuten toisella peliasiakkaalla ei ole kopiota skriptistä.
+
+1. Tuo noppa maailmaan ensimmäisellä peliasiakkaalla ja heitä sitä. Kummallakin peliasiakkaalla näkyy sama silmäluku.
+2. Heitä noppaa toisella peliasiakkaalla. Tilatekstiksi tulee "only the spawner can roll" eikä mikään muutu.
+3. Liity toisella peliasiakkaalla instanssiin uudelleen. Sen nopassa näkyy viimeisin silmäluku heti latauksen jälkeen.
 
 ## Toteutusohjeet ja tavalliset virheet [#tips-and-common-mistakes]
 
-Tarkista kutsulla `WasmUtils.GetOwnerContext()`, onko paikallinen pelaaja tuonut propin maailmaan. Varmista jokaisesta saapuvasta `MSG_RESULT`-viestistä, että lähettäjä on kutsun `Prop.GetCurrentProp().GetSpawner()` palauttama pelaaja. Jos yksikin tilaa muuttava viesti hyväksytään tarkistamatta lähettäjää, muut pelaajat voivat muuttaa propin tilaa. Tarkista myös viestin sisältö siten, että käsittelijä hylkää alueen `1..sides` ulkopuoliset silmäluvut.
+Tarkista metodilla `WasmUtils.GetOwnerContext()`, onko paikallinen pelaaja tuonut propin maailmaan. Varmista jokaisesta saapuvasta `MSG_RESULT`-viestistä, että lähettäjä vastaa kutsun `Prop.GetCurrentProp().GetSpawner()` palauttamaa pelaajaa. Jos minkä tahansa tilaa muuttavan viestin lähettäjä jätetään tarkistamatta, muut pelaajat voivat muuttaa tilaa. Tarkista myös viestin sisältö. Käsittelijä hylkää alueen `1..sides` ulkopuoliset silmäluvut. `Reliable` sopii heittojen kaltaisten yksittäisten tapahtumien lähetystyypiksi. Pelaaja käynnistää heiton, joten lähetä tulos vain kerran heittoa kohti, ilman lähetystä jokaisessa `Update`-kutsussa. Osoita vastaus vain pyynnön lähettäjälle lausekkeella `new short[] { sender.GetNetworkId() }`.
 
-Käytä heittojen kaltaisiin yksittäisiin tapahtumiin lähetystyyppiä `Reliable`. Koska pelaaja käynnistää heiton, riittää, että tulosviesti lähetetään kerran heittoa kohti. Jätä lähetys pois joka ruudulla suoritettavasta metodista `Update`. Osoita vastaus vain pyynnön lähettäjälle lausekkeella `new short[] { sender.GetNetworkId() }`.
+`Prop.Destroy()` toimii vain propin maailmaan tuoneen pelaajan peliasiakkaalla. Katsojan peliasiakkaalla kutsu aiheuttaa poikkeuksen.
 
-Kutsu `prop.Destroy()` edellyttää omistajakontekstia `Self`, joten vain propin maailmaan tuoneen pelaajan virtuaalikone saa tehdä kutsun. Muiden pelaajien peliasiakkailla kutsu aiheuttaa poikkeuksen.
-
-Tarkista metodin `Random.Range` rajat. Kokonaisluvuilla alaraja `min` kuuluu tulosalueeseen ja yläraja `max` jää sen ulkopuolelle. Esimerkiksi `Random.Range(1, 7)` palauttaa luvun yhdestä kuuteen, joten esimerkin yläraja on `sides + 1`.
+Huomioi metodin `Random.Range` rajat. Kokonaislukuylikuormituksessa alaraja `min` sisältyy tulosalueeseen ja yläraja `max` jää sen ulkopuolelle. `Random.Range(1, 7)` palauttaa siis luvun väliltä 1 ja 6, minkä vuoksi esimerkissä käytetään ylärajaa `sides + 1`.
 
 ## Tarkistin [#validator]
 
-Liitä tiedosto `DiceRoller.cs` [tarkistimeen](../../validator.mdx) ja valitse tarkistuskontekstiksi **Prop**. Koska skripti ei käytä vain maailmoille sidottuja toimintoja, se läpäisee myös **World**-kontekstin tarkistuksen.
+Liitä skripti [tarkistimeen](../../validator.mdx) ja valitse kontekstiksi Prop. Skripti läpäisee myös World-kontekstin tarkistuksen, koska se ei käytä vain maailmoissa toimivia rajapintoja.
 
 ## Laajennusideoita [#extending-it]
 
 | Laajennus | Toteutus |
 | --- | --- |
-| Usean nopan heitto | Heitä N noppaa ja lähetä tulokset `byte[]`-taulukkona. `BufferWriter.Write(byte[])` lisää pituuden automaattisesti. |
-| Fysiikalla toimiva noppa | Korvaa painikkeen heitto fyysisellä nopalla ja lue ylöspäin osoittava tahko, kun noppa pysähtyy. |
-| Heittoanimaatio | Vaihda näytöllä näkyvää silmälukua 200 ms:n ajan ja näytä sitten tulos. |
-| Heittohistoria | Pidä 10 viimeisintä tulosta rengaspuskurissa ja näytä ne toisessa tekstikentässä. |
+| Usean nopan heitto | Heitä N noppaa ja lähetä tulokset `byte[]`-taulukkona. `BufferWriter.Write(byte[])` lisää pituustiedon automaattisesti. |
+| Fysikaalinen noppa | Korvaa napsauttamalla tehtävä heitto fyysisellä nopalla ja lue ylöspäin osoittava tahko nopan pysähdyttyä. |
+| Heittoanimaatio | Vaihtele näytöllä näkyvää silmälukua 200 ms:n ajan ennen tuloksen näyttämistä. |
+| Heittohistoria | Säilytä 10 uusinta tulosta rengaspuskurissa ja näytä ne toisessa tekstikentässä. |
 
 ## Koko lähdekoodi [#full-source]
+
+Skripti on tarkoitettu propiin. Lataa se halutessasi tiedostona [/assets/examples/prop/DiceRoller.cs](/assets/examples/prop/DiceRoller.cs).
 
 ```csharp
 using System;
@@ -190,4 +203,4 @@ public partial class DiceRoller : WasmBehaviour
 
 ## Aiheesta lisää [#related]
 
-Propin skriptien mahdollisuuksia käsitellään sivulla [Propien WASM-esimerkit](/wasm/examples/prop/), ja propien tapahtumien allekirjoitukset löytyvät sivulta [Tapahtumat](../../events.md#prop-events). Lähetystyypin `SendType` arvot ja viestien osoittaminen kuvataan sivulla [Verkkoliikenne](../../networking.md).
+Prop-skriptien mahdollisuudet kuvataan sivulla [Propien WASM-esimerkit](/wasm/examples/prop/) ja tapahtumien allekirjoitukset sivulla [Tapahtumat](../../events.md#prop-events). Sivulla [Verkkoliikenne](../../networking.md) käsitellään lähetystyyppiä `SendType` ja viestien osoittamista.

@@ -1,44 +1,42 @@
 ---
 title: "CVR Distance LOD"
-description: "Schaltet GameObjects abhängig von ihrem Abstand zum lokalen Spieler ein oder aus."
+description: "Aktiviert oder deaktiviert GameObjects abhängig vom Abstand des lokalen Spielers zum CVR Distance LOD."
 tags: [cck, components, rendering, optimization]
 source: "ABI.CCK.Components.CVRDistanceLod (Assembly-CSharp.dll)"
-sourceHash: "77cfac7be2b6"
+sourceHash: "b174ebb66bd4"
 ---
 
-Das CVR Distance LOD aktiviert ein GameObject, solange sich der lokale Spieler im zugehörigen Abstandsbereich befindet, und deaktiviert es außerhalb dieses Bereichs. Für jedes GameObject wird eine eigene Gruppe mit Mindest- und Höchstabstand eingerichtet.
+Das CVR Distance LOD schaltet GameObjects abhängig davon ein oder aus, ob sich der lokale Spieler innerhalb oder außerhalb eines Abstandsbereichs befindet. Dazu wird für jedes GameObject eine eigene Gruppe mit Mindest- und Höchstabstand eingerichtet.
 
 <Badge text="Freigegeben für Welten" variant="success" />
 
-## Felder [#fields]
+## Felder
 
-| Name         | Typ                        | Standardwert | Beschreibung |
-|--------------|-----------------------------|--------------|--------------|
-| `distance3D` | `bool`                      | `false`      | Bei aktivierter Option wird der Abstand im Raum gemessen. Ist die Option deaktiviert, werden beide Positionen auf die Ebene senkrecht zum Aufwärtsvektor des lokalen Spielers projiziert. Die Messung erfolgt dann in dieser Ebene, sodass Höhenunterschiede unberücksichtigt bleiben. |
-| `Groups`     | `List<CVRDistanceLodGroup>` | leer         | Liste der Abstandsbereiche. |
+| Name | Typ | Standardwert | Beschreibung |
+| --- | --- | --- | --- |
+| `distance3D` | `bool` | `false` | Bei aktivierter Einstellung zählt der räumliche Abstand. Bei deaktivierter Einstellung werden beide Positionen auf eine Ebene senkrecht zum Aufwärtsvektor des lokalen Spielers projiziert. Der Abstand wird zweidimensional in dieser Ebene gemessen, sodass Höhenunterschiede keine Rolle spielen. |
+| `Groups` | `List<CVRDistanceLodGroup>` | leer | Abstandsbereiche. |
 
-### CVRDistanceLodGroup [#cvrdistancelodgroup]
+### CVRDistanceLodGroup
 
-| Name          | Typ          | Beschreibung |
-|---------------|--------------|--------------|
-| `GameObject`  | `GameObject` | GameObject, das je nach Abstand aktiviert oder deaktiviert wird. Ein leerer Eintrag wird übersprungen. |
-| `MinDistance` | `float`      | Mindestabstand für diesen Bereich. |
-| `MaxDistance` | `float`      | Höchstabstand für diesen Bereich. |
+| Name | Typ | Beschreibung |
+| --- | --- | --- |
+| `GameObject` | `GameObject` | Objekt, das ein- oder ausgeschaltet wird. Leere Einträge werden übersprungen. |
+| `MinDistance` | `float` | Untergrenze des Abstandsbereichs. |
+| `MaxDistance` | `float` | Obergrenze des Abstandsbereichs. |
 
-Das GameObject einer Gruppe ist genau dann aktiv, wenn der gemessene Abstand beide Bedingungen erfüllt, also `>= MinDistance` und `<= MaxDistance` ist. Da das Spiel jede Gruppe einzeln auswertet, können sich die Bereiche überlappen oder Lücken aufweisen.
+Das GameObject einer Gruppe ist aktiv, wenn für den gemessenen Abstand sowohl `>= MinDistance` als auch `<= MaxDistance` gilt, und andernfalls inaktiv. Die Gruppen werden unabhängig voneinander ausgewertet. Ihre Abstandsbereiche können sich daher überlappen oder Lücken aufweisen.
 
-## Prüfintervall [#update-cadence]
+Als Bezugspunkt für die Abstandsmessung dient das GameObject, auf dem sich das CVR Distance LOD befindet. Alle Gruppen verwenden denselben gemessenen Abstand. Um Objekte an verschiedenen Positionen anhand ihres jeweiligen Abstands zu schalten, benötigt jedes Objekt ein eigenes CVR Distance LOD. Das GameObject des CVR Distance LOD und seine übergeordneten GameObjects dürfen in keiner Gruppe eingetragen werden. Deaktiviert der Abstandsbereich eines dieser Objekte, wird auch das CVR Distance LOD deaktiviert und stellt die Abstandsprüfung ein. Das Objekt bleibt dann inaktiv, bis es auf anderem Weg wieder aktiviert wird.
 
-Das Spiel prüft den Abstand erstmals bei `Start`. Solange die Komponente aktiviert ist, folgt über die Zeitsteuerung des Spiels eine Prüfung pro Sekunde. Bei jedem Teleport des lokalen Spielers wird der Abstand zusätzlich geprüft. Wird eine Bereichsgrenze zu Fuß überschritten, kann der Wechsel daher bis zu einer Sekunde dauern.
+## Prüfintervall
 
-## Gizmos [#gizmos]
+Der Abstand wird beim Start der Komponente geprüft, danach einmal pro Sekunde, solange sie aktiviert ist, und zusätzlich bei jedem Teleport des lokalen Spielers. Beim Überschreiten einer Bereichsgrenze zu Fuß kann es daher bis zu einer Sekunde dauern, bis die Änderung sichtbar wird. Jeder Client misst den Abstand des eigenen Spielers, sodass unterschiedliche Objekte für die einzelnen Spieler aktiv sein können.
 
-Ist das Objekt ausgewählt, zeichnet die Komponente für jede Gruppe eine Drahtgitterkugel mit dem Radius `MaxDistance`. Die ersten drei Kugeln sind in dieser Reihenfolge grün, gelb und rot, alle weiteren weiß. Bei deaktiviertem `distance3D` erscheinen die Kugeln als Kreise in einer Ebene.
+## Gizmos
 
-## Verwandte Themen [#related]
+Wenn das Objekt ausgewählt ist, zeichnet die Komponente für jede Gruppe eine Drahtgitterkugel mit dem Radius `MaxDistance`. Für die ersten drei Gruppen sind die Kugeln der Reihe nach grün, gelb und rot, ab der vierten Gruppe weiß. Bei deaktiviertem `distance3D` werden sie als flache Kreise dargestellt.
 
-[CVR Distance Constrain](cvr-distance-constrain) und [CVR Movement Parent](cvr-movement-parent)
+## Verwandte Themen
 
-## Quelle [#source]
-
-`ABI.CCK.Components.CVRDistanceLod` ist in `Assembly-CSharp.dll` definiert. Dort liegt auch der Gruppentyp `ABI.CCK.Components.CVRDistanceLodGroup`.
+Siehe [CVR Distance Constrain](cvr-distance-constrain) und [CVR Movement Parent](cvr-movement-parent).

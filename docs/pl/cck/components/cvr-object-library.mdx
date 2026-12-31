@@ -1,11 +1,11 @@
 ---
 title: "CVR Object Library"
-description: "Komponent katalogu obiektów starszego typu, niewidoczny w menu Add Component i usuwany przez grę podczas wczytywania zawartości."
+description: "Komponent katalogu obiektów starszego typu, ukryty w menu Add Component i usuwany przez grę."
 source: "ABI.CCK.Components.CVRObjectLibrary (Assembly-CSharp.dll)"
-sourceHash: "2eb2e66d2a07"
+sourceHash: "b92f942d8f23"
 ---
 
-Komponent CVR Object Library przechowuje kategorie i wpisy katalogu obiektów. Pomiń go w nowej zawartości, ponieważ jest to komponent starszego typu, którego nie można dodać z menu i który gra usuwa podczas wczytywania.
+CVR Object Library to komponent starszego typu służący do przechowywania kategorii i wpisów katalogu obiektów. Nie można dodać go z menu, a gra usuwa go podczas wczytywania zawartości, więc pomiń go w nowych projektach.
 
 <Badge text="Niedozwolone" variant="caution" />
 
@@ -13,20 +13,11 @@ Komponent CVR Object Library przechowuje kategorie i wpisy katalogu obiektów. P
 
 | Nazwa | Typ | Opis |
 |---|---|---|
-| `objectCatalogCategories` | `List<CVRObjectCatalogCategory>` | Lista kategorii, z których każda ma pola `id` (`string`), `name` (`string`) i `image` (`Texture2D`). |
-| `objectCatalogEntries` | `List<CVRObjectCatalogEntry>` | Lista wpisów, z których każdy ma pola `name` (`string`), `prefab` (`GameObject`), `preview` (`Texture2D`), `categoryId` (`string`) i `guid` (`string`). |
+| `objectCatalogCategories` | `List<CVRObjectCatalogCategory>` | Kategorie, każda z polami `id` (`string`), `name` (`string`) i `image` (`Texture2D`). |
+| `objectCatalogEntries` | `List<CVRObjectCatalogEntry>` | Wpisy, każdy z polami `name` (`string`), `prefab` (`GameObject`), `preview` (`Texture2D`), `categoryId` (`string`) i `guid` (`string`). |
 
-W panelu Inspector nadal można edytować obie listy. CCK nadaje nowym kategoriom identyfikatory w formacie `b~<guid>`, a dodawanie wpisów udostępnia dopiero po utworzeniu co najmniej jednej kategorii.
+Obie listy nadal można edytować w panelu Inspector CCK. Nowe kategorie otrzymują identyfikator w formacie `b~<guid>`. Wpisy można dodawać dopiero po utworzeniu co najmniej jednej kategorii.
 
 ## Status komponentu [#status]
 
-Atrybut `[AddComponentMenu("")]` ukrywa komponent w menu Add Component. CCK nie oznacza go jako `Deprecated`, ale w filtrze zawartości nie ma dla niego reguły, więc gra usuwa go podczas wczytywania zawartości każdego typu.
-
-## Źródło [#source]
-
-| Typ | Biblioteka |
-|---|---|
-| `ABI.CCK.Components.CVRObjectLibrary` | `Assembly-CSharp.dll` |
-| `ABI.CCK.Scripts.Editor.CCK_CVRObjectLibraryEditor` | `Assembly-CSharp-Editor.dll` |
-| `ABI.CCK.Components.CVRObjectCatalogCategory` | `Assembly-CSharp.dll` |
-| `ABI.CCK.Components.CVRObjectCatalogEntry` | `Assembly-CSharp.dll` |
+Komponent nie ma pozycji w menu Add Component, więc występuje jedynie w starszych projektach. Lista dozwolonych komponentów w grze nie zawiera dla niego reguły, dlatego gra usuwa go przy wczytywaniu avatarów, propów i światów. W rezultacie zawartość obu list nie trafia do gry. CCK nie oznacza komponentu jako przestarzałego.

@@ -1,16 +1,16 @@
 ---
 title: "Mga Galaw ng Kamay"
-description: "Mga value na isinusulat ng laro sa GestureLeft at GestureRight, ang mga input na katumbas ng bawat value ayon sa uri ng VR controller at ang paggamit ng mga value sa mga naka-block na avatar."
+description: "Mga value na isinusulat ng laro sa GestureLeft at GestureRight, ang mga kontrol sa bawat uri ng VR controller, desktop at gamepad na nagbibigay ng mga value, at ang pagpapakita ng mga kamay sa Lookalike."
 tags: [avatars, animator, gestures, input]
 source: "ABI_RC.Systems.InputManagement.XR.CVRXRModule (Assembly-CSharp.dll)"
-sourceHash: "da6f53ec3c80"
+sourceHash: "f4b47bdb845b"
 ---
 
-Isinusulat ng laro ang galaw ng kaliwa at kanang kamay sa `GestureLeft` at `GestureRight` bilang float mula `-1` hanggang `6`. Bukas ang kamay sa `-1` at neutral sa `0`, habang mula `0` hanggang `1` ang analog na kamao. Mula `2` hanggang `6` naman ang thumbs up, baril gamit ang mga daliri, pagturo, peace sign at rock and roll, ayon sa pagkakasunod-sunod. Nakadepende sa uri ng controller kung aling mga pindot o pagbaluktot ng daliri ang katumbas ng bawat value, gaya ng nakasaad sa mga seksiyon sa ibaba.
+Isinusulat ng laro ang galaw ng bawat kamay sa `GestureLeft` at `GestureRight` bilang float mula `-1` hanggang `6`. Bukas ang kamay sa `-1`, neutral sa `0`, at mula `0` hanggang `1` ang analog na kamao. Katumbas naman ng `2` hanggang `6` ang thumbs up, baril gamit ang mga daliri, pagturo, peace sign at rock and roll. Nakadepende sa uri ng controller ang mga button o pagbaluktot ng daliri na nagbibigay ng bawat value.
 
-## Mga value ng galaw [#gesture-values]
+## Mga value ng galaw
 
-Sa CCK, nakatala ang mga pangalan ng galaw sa `ABI.CCK.Scripts.CVRCommon.GestureIndex`.
+Ito ang mga value at katumbas na pangalan na ginagamit ng CCK:
 
 | Value | Galaw |
 | --- | --- |
@@ -20,32 +20,18 @@ Sa CCK, nakatala ang mga pangalan ng galaw sa `ABI.CCK.Scripts.CVRCommon.Gesture
 | `2` | Thumbs up |
 | `3` | Baril gamit ang mga daliri |
 | `4` | Pagturo |
-| `5` | Peace sign |
+| `5` | Victory (peace sign) |
 | `6` | Rock and roll |
 
-Nasa `GestureLeftIdx` at `GestureRightIdx` ang parehong mga value na ni-round sa pinakamalapit na buong numero (tingnan ang [Mga Parameter ng Animator](/avatars/animator-parameters/)), at mababasa ang mga ito sa Lua gamit ang `Player.Core` (tingnan ang [PlayerAPI](/lua/api/player-api#gesture-values)).
+Nasa `GestureLeftIdx` at `GestureRightIdx` ang parehong value na ni-round sa pinakamalapit na buong numero (tingnan ang [Mga Parameter ng Animator](/avatars/animator-parameters/)). Mababasa ang mga ito sa Lua gamit ang `Player.Core` (tingnan ang [PlayerAPI](/lua/api/player-api#gesture-values)).
 
-## Pagtukoy ng galaw ayon sa device [#per-device-behaviour]
+## Pagtukoy ng galaw ayon sa device
 
-Nakabatay sa uri ng controller kung alin sa tatlong paraan ng pagtukoy ng galaw ang gagamitin ng `CVRXRModule.Update_Gestures()`.
+Sa VR, pumipili ang laro ng isa sa tatlong paraan ayon sa uri ng controller sa bawat kamay. Nakabatay sa pagbaluktot ng daliri ang Valve Index controller at XR hand tracking, sa trackpad naman ang Vive wand at Windows Mixed Reality controller, at sa default na paraan ang lahat ng iba pang controller (gaya ng mga controller na katulad ng Touch).
 
-```csharp
-case eXRControllerType.Index:
-case eXRControllerType.XRHand:
-    Update_Gestures_Index(Type == eXRControllerType.Index);
-    break;
-case eXRControllerType.Vive:
-case eXRControllerType.MixedReality:
-    Update_Gestures_Vive();
-    break;
-default:
-    Update_Gestures_Default();
-    break;
-```
+### Default na paraan (mga controller na gaya ng Touch)
 
-### Default na paraan (mga controller na gaya ng Touch) [#default-touch-style-controllers]
-
-Para sa mga controller na hindi kabilang sa Index, hand tracking, Vive o Mixed Reality, default na paraan ang ginagamit ng laro. Sinusuri nito kung nakadikit ang hinlalaki sa controller (alinman sa `Primary2DAxisTouch`, `PrimaryTouch`, `SecondaryTouch`), kung aktibo ang trigger (`TriggerTouch` o `Trigger > 0`) at kung aktibo ang grip (`GripTouch` o `Grip > 0`).
+Default na paraan ang ginagamit para sa mga controller na hindi kabilang sa Index, hand tracking, Vive o Mixed Reality. Sinusuri kung nakadikit ang hinlalaki sa thumbstick o sa alinman sa dalawang face button, kung nahahawakan o napipisil ang trigger, at kung nahahawakan o napipisil ang grip, kahit bahagya lamang.
 
 | Pagdikit ng hinlalaki | Trigger | Grip | Galaw |
 | --- | --- | --- | --- |
@@ -57,11 +43,11 @@ Para sa mga controller na hindi kabilang sa Index, hand tracking, Vive o Mixed R
 | oo | hindi | hindi | `5` peace sign |
 | oo | `> 0.5` | hindi | `6` rock and roll |
 
-Sa anumang ibang kombinasyon, `0` ang resulta. Lalabas lamang ang analog na kamao kung aktibo ang tatlong input, at sa grip axis kinukuha ang value nito sa halip na sa trigger.
+Sa anumang ibang kombinasyon, `0` ang resulta. Kailangang aktibo ang tatlong input para sa analog na kamao, at sumusunod ito sa grip axis sa halip na sa trigger.
 
-### Vive at Windows Mixed Reality [#vive-and-windows-mixed-reality]
+### Vive at Windows Mixed Reality
 
-Binabasa ng laro bilang anggulo ang input sa trackpad (`Primary2DAxis`, o ang emote override habang nakapindot ito), kaya nakabatay ang galaw sa bahagi ng trackpad na dinidikitan ng hinlalaki. Sa loob ng `VrViveGestureDeadZone`, sumusunod sa value ng trigger ang analog na kamao. Kapag lumampas sa `0.5` ang value ng grip nang walang click sa trackpad, `-1` ang resulta.
+Binabasa bilang anggulo ang input sa trackpad (`Primary2DAxis`), kaya nakabatay ang galaw sa bahagi ng trackpad na kinaroroonan ng hinlalaki. Sa dead zone sa gitna ng trackpad (30% ng radius nito), sumusunod sa trigger ang analog na kamao. Kapag lumampas sa `0.5` ang value ng grip nang walang click sa trackpad, `-1` ang resulta.
 
 | Bahagi ng trackpad | Kaliwang kamay | Kanang kamay |
 | --- | --- | --- |
@@ -73,33 +59,32 @@ Binabasa ng laro bilang anggulo ang input sa trackpad (`Primary2DAxis`, o ang em
 | sa loob ng dead zone at walang click | value ng trigger | value ng trigger |
 | grip `> 0.5` at walang click | `-1` | `-1` |
 
-### Index at XR hand tracking [#index-and-xr-hand-tracking]
+### Index at XR hand tracking
 
-Inihahambing ng `Update_Gestures_Index` ang normalized na antas ng pagbaluktot ng bawat isa sa limang daliri sa dalawang threshold. Mababa ang turing sa value kung hindi ito umabot sa `VrIndexLowerBound`, at mataas naman kung umabot o lumampas ito sa `VrIndexUpperBound`.
+Inihahambing ng laro ang antas ng pagbaluktot ng limang daliri (`0` kapag tuwid hanggang `1` kapag ganap na nakabaluktot) sa `0.5` at `0.75`:
 
-| Hinlalaki | Hintuturo | Gitnang daliri | Palasingsingan | Kalingkingan | Galaw |
-| --- | --- | --- | --- | --- | --- |
-| mababa | mababa | mababa | mababa | mababa | `-1` bukas na kamay |
-| mataas ang value ng kahit isang daliri | | | | | value ng trigger (analog na kamao), maliban kung may tumutugmang hanay sa ibaba |
-| mababa | mataas | mataas | mataas | mataas | `2` thumbs up |
-| mababa | mababa | mataas | mataas | mataas | `3` baril gamit ang mga daliri |
-| mataas | mababa | mataas | mataas | mataas | `4` pagturo |
-| mataas | mababa | mababa | mataas | mataas | `5` peace sign |
-| mataas | mataas | mababa | mataas | mataas | `6` |
-| mataas | mas mababa sa upper bound | katumbas o lampas sa lower bound | mataas | mas mababa sa upper bound | `6` rock and roll |
-
-Iniimbak ang resulta bilang `GestureRaw`. Sa mga Index controller, nakabatay sa resultang ito ang galaw habang naka-enable ang skeletal toggle o ang pagtukoy ng galaw gamit ang finger tracking. Sa XR hand tracking, sinusunod ang `GestureRaw` habang naka-enable ang skeletal toggle at walang interaksiyon ang kamay sa anumang button.
-
-## Mga naka-block na avatar [#blocked-avatars]
-
-Kapag naka-block ang isang avatar, nagpapakita ang `CVRBlockedAvatarController` ng mesh ng kamay na may pitong blendshape. Kinokontrol nito ang mesh gamit ang `GestureLeft` at `GestureRight`, na itinutugma muna sa mga index ng blendshape bago gamitin.
-
-| Galaw | Blendshape index |
+| Pagbaluktot ng mga daliri | Galaw |
 | --- | --- |
-| `-1` bukas na kamay | `0` |
-| `4` pagturo | `1` |
-| `3` baril gamit ang mga daliri | `2` |
-| `5` peace sign | `3` |
-| iba pang value na hindi zero (halimbawa, ang analog na kamao) | `4` |
-| `2` thumbs up | `5` |
-| `6` rock and roll | `6` |
+| Lahat ng lima ay mas mababa sa `0.5` | `-1` bukas na kamay |
+| Hinlalaki na mas mababa sa `0.5`, apat na iba pa na `0.75` o higit pa | `2` thumbs up |
+| Hinlalaki at hintuturo na mas mababa sa `0.5`, tatlong iba pa na `0.75` o higit pa | `3` baril gamit ang mga daliri |
+| Hintuturo na mas mababa sa `0.5`, apat na iba pa na `0.75` o higit pa | `4` pagturo |
+| Hintuturo at gitnang daliri na mas mababa sa `0.5`, hinlalaki, palasingsingan at kalingkingan na `0.75` o higit pa | `5` peace sign |
+| Gitnang daliri na mas mababa sa `0.5`, apat na iba pa na `0.75` o higit pa | `6` |
+| Hintuturo at kalingkingan na mas mababa sa `0.75`, gitnang daliri na `0.5` o higit pa, hinlalaki at palasingsingan na `0.75` o higit pa | `6` rock and roll |
+| Anumang ibang posisyon na may kahit isang daliring nasa `0.75` o higit pa | value ng trigger (analog na kamao) |
+| Anumang iba pa | mananatili ang dating value |
+
+Sa mga Index controller, sumusunod sa talahanayan ang galaw habang naka-on ang Finger Gesture Recognition (Settings > Controls > VR Finger Tracking, naka-on bilang default) o ang skeletal gesture input. Toggle ang skeletal gesture input na naka-off sa simula para sa mga Index controller. Pindutin ang primary button ng kaliwang controller (kapag naka-off ang one handed mode) o ang binding na `ControllerToggleGestures` sa SteamVR upang ilipat ang setting. Kapag ini-on ito, nao-off din ang tracking ng bawat daliri, at nagpapakita ng abiso ang HUD sa bawat pagbabago maliban kung naka-off ang Skeletal Input Change sa Settings > User Interface > HUD Notifications. Kapag parehong naka-off, mananatili ang huling value ng galaw.
+
+Sa XR hand tracking, sumusunod sa talahanayan ang galaw habang parehong naka-on ang skeletal gesture input at Enable Hand Gestures (Settings > Experimental > OpenXR Hand Tracking, naka-on bilang default). Naka-on sa simula ang skeletal gesture input at naililipat ang setting sa pamamagitan ng pinch gamit ang kalingkingan habang nakaharap sa headset ang kanang palad. Mananatili rin ang huling value ng galaw habang nakaharap sa headset ang palad ng naturang kamay, o habang hindi pa binibitawan ang pinch na sinimulan sa posisyong iyon, dahil binabasa ng laro ang mga pinch na iyon bilang pagpindot sa button.
+
+Puwede ring i-bind ang `ControllerLockGestures` sa SteamVR upang mapanatiling nakapirmi ang galaw ng dalawang kamay hanggang sa muling pagpindot.
+
+### Desktop at gamepad
+
+Sa mga default na key binding, pindutin nang matagal ang Left Shift para sa kaliwang kamay o Right Shift para sa kanan at pindutin ang number key mula 1 hanggang 8. Ang value ng galaw ay ang numero na binawasan ng dalawa. Ang 1 ay bukas na kamay (`-1`), 2 ay neutral (`0`), 3 ay ganap na nakatikom na kamao (`1`), 4 ay thumbs up, 5 ay baril gamit ang mga daliri, 6 ay pagturo, 7 ay peace sign at 8 ay rock and roll. Mananatili ito hanggang sa magtakda ng ibang galaw, kaya ibinabalik ng Shift at 2 sa neutral ang kamay. Sa gamepad, pindutin nang matagal ang kaliwa o kanang shoulder button at pindutin ang isang direksiyon sa D-pad. Katumbas ng 1 hanggang 8 ang walong direksiyon, paikot pakanan mula sa itaas. Ito ang pinakamabilis na paraan upang subukan ang mga animation ng galaw ng kamay nang walang headset.
+
+## Galaw ng kamay kapag hindi ipinapakita ang avatar
+
+Kapag hindi nakikita ng ibang manlalaro ang avatar (naka-block, sinala ng filter, naglo-load pa o nakatago dahil sa distansiya), ang [Lookalike](/avatars/lookalikes) o ang fallback na pigura ang ipinapakita bilang kapalit. Walang nagbabasa ng `GestureLeft` o `GestureRight` sa dalawa. Parehong kinokopya ng mga ito ang pose ng mga daliri ng avatar mula sa network IK. Kaya nakikita sa mga ito ang anumang epekto ng mga animation ng galaw o finger tracking sa mga daliri ng avatar, ngunit habang natatanggap lamang ng client ng tumitinging manlalaro ang data ng mga daliri. Kailangang nasa view at sapat na malapit ang gumagamit ng avatar. Kapag Lookalike ang ipinapakita para sa isang manlalarong nakatago dahil sa distansiya o rank, data ng katawan lamang ang hinihingi ng client ng tumitinging manlalaro, kaya hindi na sumusunod ang mga daliri.

@@ -1,177 +1,128 @@
 ---
-title: 运行时生命周期
-description: CVR WASM 脚本的运行时流程，从 WasmVMAnchor 上的模块加载，到宿主分发事件和虚拟机销毁。
+title: 脚本生命周期
+description: ChilloutVR WASM 脚本的启动时机，构造函数、Inspector 设置值、Awake、OnEnable 和 Start 的执行顺序，每帧执行的事件、脚本运行在哪些客户端上，以及内容移除或世界重新加载时的行为。
 tags: [wasm, lifecycle]
-source: "WasmScripting.WasmVM (Assembly-CSharp.dll)"
-sourceHash: "a866cb8f0407"
+source: "WasmScripting.WasmRuntimeBehaviour (Assembly-CSharp.dll)"
+sourceHash: "85f7cf74fe72"
 ---
 
-内容根对象上的 `WasmVMAnchor` 保存了编译好的 `WasmModuleAsset`，是脚本运行时的入口。加载内容时，CVR 会添加 `WasmVM`，加载或编译模块，再用世界链接器或道具链接器实例化模块，并为每个脚本行为调用 `scripting_create_instance` 和 `scripting_deserialize_instance`。初始化完成后，宿主调用 `scripting_call_*` 导出项，将 Unity、物理和游戏事件分发给脚本。
+WASM 脚本遵循 Unity 常见的执行顺序（`Awake`、`OnEnable`、`Start`，随后是帧事件），并在此之前通过几个步骤应用 Inspector 中的设置值。世界脚本在所有客户端上运行，avatar 和道具脚本则仅在 Scripts 内容过滤设置允许的客户端上运行。本页介绍脚本从加载到移除的整个生命周期，最后说明测试方法。
 
-## 生命周期阶段 [#stages]
+## 脚本启动时机
 
-1. 在[构建流程](build-pipeline.md)中，CCK 将 C# 代码编译为 `Assets/WasmModule.wasm`，用 `WasmRuntimeBehaviour` 替换每个 `WasmBehaviour`，并填充 `WasmVMAnchor` 的 `behaviourInfos`、`moduleAsset`、`definedGameEvents` 和 `bindingVersion` 字段。
-2. 加载内容时，`WasmScriptingBridge` 按内容类型接入两条路径。道具和 avatar 由内容加载任务 `SetupWasmOnGameObject` 使用 `WasmManager.PropLinker` 执行 `WasmVM.Setup`。世界则在场景加载事件之后执行 `SetupWasmInScene`，通过 `WasmManager.WorldLinker` 为过滤世界时收集的所有 `WasmRuntimeBehaviour` 执行初始化。
-3. 初始化虚拟机时，依次加载模块、创建 Store、实例化模块并调用初始化导出项，随后创建各个脚本行为并反序列化其状态。
-4. 分发事件时，宿主通过 `WasmVM` 和 `WasmRuntimeBehaviour` 上的 Unity 回调以及 CVR 游戏事件调用模块内的函数。
-5. 销毁虚拟机时，由 `WasmVM.OnDestroy` 释放 Store 和 Module。退出游戏时，则由 `WasmManager.OnDestroy` 释放链接器、Engine 和 Config。
+| 内容 | 模块启动时机 |
+| --- | --- |
+| 世界 | 加载世界场景期间，在场景中任何对象执行 `Awake` 之前。 |
+| 道具 | 加载道具期间，在道具出现之前。 |
+| avatar | 为玩家加载 avatar 期间，在 avatar 出现之前。 |
 
-如果世界的处理时机过晚（`FilteredInCVRWorldAwake` 为 false），桥接代码会写入日志「World processing was done late, WASM will not be available for this world.」，并跳过该世界的整个 WASM 初始化流程。
+客户端首次加载模块时会进行编译，并将编译结果存入缓存，因此再次加载同一内容时启动速度更快。
 
-## 单个虚拟机的初始化 [#setup-per-vm]
+模块启动时，游戏会一次性创建该内容中的所有脚本，包括处于活动状态和非活动状态的对象上的脚本。随后，对象进入活动状态时会执行常规的 Unity 回调。
 
-以下是 `WasmVM` 的初始化代码，节选自 `WasmVM.Setup`。
+1. 游戏用 `new` 创建各个脚本对象，执行构造函数和字段初始化器。此时还未应用 Inspector 中的设置值。
+2. 游戏依次将构建时保存的 Inspector 设置值应用到各个脚本上，每个脚本的值应用完毕后立即调用其 `OnAfterDeserialize`。此时其他脚本可能还未应用设置值，因此不要在 `OnAfterDeserialize` 中读取其他脚本的字段。
+3. 对每个处于活动状态的对象执行 `Awake`，如果组件已启用，随后执行 `OnEnable`。
+4. 如果组件已启用，则 `Start` 会先于脚本的首次 `Update` 执行。
+5. 开始执行帧事件。
+
+由于所有脚本都完成第 1 和第 2 步后才会执行任何 `Awake`，因此在 `Awake` 中可以安全地使用对其他脚本的引用，此时这些脚本的字段已应用 Inspector 中的设置值。非活动对象上的脚本在加载时也会完成第 1 和第 2 步，但要等到对象首次进入活动状态时才会执行 `Awake`。活动对象上已禁用的组件会执行 `Awake`，而 `OnEnable` 和 `Start` 要等组件启用后才会执行。再次禁用和启用时会调用 `OnDisable` 和 `OnEnable`，不会再次执行 `Awake` 或 `Start`。
+
+构造函数、字段初始化器和 `OnAfterDeserialize` 中一旦出现异常，整个模块都会停止运行（见[脚本的运行方式](architecture.md#when-your-script-throws)）。这些步骤应尽量简单，具体的业务逻辑放在 `Awake` 或 `Start` 中执行。
+
+以下脚本会记录每个步骤，可在游戏日志中观察执行顺序。
 
 ```csharp
-LoadCachedWasmModule(assetInfo, moduleAsset, out _module);
-_store = new Store(WasmManager.Engine);
-FillNonLinkedWithEmptyStubs(linker, _store, _module);
-MTJobManager.RunOnMainThread("InitializeVM", () => {
-    _accessManager = new WasmAccessManager(rootTransform);
-    StartEpochTimer();
-    _instance = linker.Instantiate(_store, _module);
-    _data = new VMData { VM = this, AccessManager = _accessManager,
-        Memory = _instance.GetMemory("memory"),
-        GuestAlloc = _instance.GetFunction<int, int>("scripting_alloc"),
-        GuestRaiseException = _instance.GetAction<int, int, int>("scripting_raise_exception") };
-    _instance.GetAction("_initialize")?.Invoke();
-    _instance.GetAction("scripting_initialize")?.Invoke();
-    // look up scripting_create_instance / scripting_deserialize_instance
-    InitializeEvents();
-    WasmNetworkManager.RegisterVM(this);
-    // CreateInstance for every behaviour, then DeserializeInstance for every behaviour
-    StopEpochTimer();
-}, true);
-```
+using UnityEngine;
+using WasmScripting;
 
-对于道具和 avatar，内容加载器在后台任务中加载模块并补齐存根，而模块实例化和所有进入模块的调用都在主线程上执行。初始化期间一旦抛出异常，运行时就会将异常写入日志，并设置虚拟机的 `IsCrashed` 标记。
+public partial class LifecycleLogger : WasmBehaviour
+{
+    public string label = "A";
+    private int frames;
 
-### 模块缓存 [#module-cache]
+    public LifecycleLogger()  { Debug.Log("[Life] constructor, label is still the default"); }
+    void OnAfterDeserialize() { Debug.Log("[Life] OnAfterDeserialize, label = " + label); }
+    void Awake()              { Debug.Log("[Life] Awake " + label); }
+    void OnEnable()           { Debug.Log("[Life] OnEnable " + label); }
+    void Start()              { Debug.Log("[Life] Start " + label); }
 
-`LoadCachedWasmModule` 先用 FNV-1a 计算模块字节数据的哈希值，再到该内容的缓存路径下查找已序列化的模块。命中缓存时，通过 `Module.DeserializeFile` 加载模块，如果客户端运行在 Wine 或 Proton 下，则改用 `Module.Deserialize` 从字节数组加载。未命中缓存时，通过 `Module.FromBytes` 编译模块，并将 `module.Serialize()` 的结果写回缓存。读取缓存失败时，也会改为编译模块。
+    void Update()
+    {
+        if (frames++ < 2) Debug.Log("[Life] Update " + label);
+    }
 
-### 未绑定导入项的存根 [#stub-filling]
-
-`FillNonLinkedWithEmptyStubs` 会遍历模块的函数导入项，为链接器未定义的函数补上存根。调用这些存根时，存根会将存放返回值的槽位清零。这样，即使道具模块导入了仅限世界的函数，仍可正常加载，用较新 CCK 构建的模块也仍能在较旧的客户端上运行。
-
-## 脚本行为的实例化 [#per-behaviour-instantiation]
-
-```csharp
-long handle = _data.AccessManager.FromObject(behaviour, CVRScriptScopeContext.Self, overrideScope: true);
-_createInstance(handle, behaviour.info.behaviourId);
-
-int state = behaviour.serializationData.MarshalSerializedObject(_data);
-_deserializeInstance(handle, state);
-```
-
-`behaviourId` 表示脚本行为所属类在本次构建中的索引。`WasmBuildProcessor` 按类名的 FNV-1a 哈希值排序并从 0 开始为各类编号，模块据此创建对应的子类实例。如果实例化或反序列化调用触发 WASM 陷阱，运行时会写入日志「WasmVM threw a trap exception」，设置 `IsCrashed` 标记并禁用 `WasmVM` 组件。
-
-运行时通过 `WasmUtils.AddWasmBehaviour` 添加的脚本行为，则改由 `WasmRuntimeBehaviour.LateInitialize` 初始化。
-
-## 事件导出项 [#event-export-table]
-
-`WasmVM.InitializeEvents` 只查找一次下列模块导出项，并缓存查找结果。
-
-### Unity 生命周期 [#unity-lifecycle]
-
-针对单个脚本行为的事件（`Awake`、`Start`、`OnEnable`、`OnDisable`、`OnDestroy`、渲染和鼠标事件等）统一通过 `scripting_call_event(handle, scriptEventId)` 分发，具体事件由 `scriptEventId` 指定，其值取自 `WasmScripting.Enums.ScriptEvent`。
-
-更新类事件则只需调用一次导出项，就能分发给所有处于活动状态的脚本行为。
-
-| 模块导出项 | 调用入口 |
-| --- | --- |
-| `scripting_call_update(behavioursPtr, count)` | `WasmVM.Update` |
-| `scripting_call_post_update(...)` | `CVRFrameDriver.OnPostUpdate` |
-| `scripting_call_late_update(...)` | `WasmVM.LateUpdate` |
-| `scripting_call_post_late_update(...)` | `CVRFrameDriver.OnPostLateUpdate` |
-| `scripting_call_fixed_update(...)` | `WasmVM.FixedUpdate` |
-| `scripting_call_post_fixed_update(...)` | `CVRFrameDriver.OnPostFixedUpdate` |
-
-`behavioursPtr` 指向存放脚本行为句柄的 `long[count]` 数组，宿主每次调用时都会在模块内存中为该数组分配空间。
-
-### 物理事件 [#physics]
-
-| 模块导出项 | 物理回调 |
-| --- | --- |
-| `scripting_call_on_collision_enter(handle, collisionHandle)` | `OnCollisionEnter` |
-| `scripting_call_on_collision_stay(handle, collisionHandle)` | `OnCollisionStay` |
-| `scripting_call_on_collision_exit(handle, collisionHandle)` | `OnCollisionExit` |
-| `scripting_call_on_trigger_enter(handle, colliderHandle, colliderTypeId)` | `OnTriggerEnter` |
-| `scripting_call_on_trigger_stay(handle, colliderHandle, colliderTypeId)` | `OnTriggerStay` |
-| `scripting_call_on_trigger_exit(handle, colliderHandle, colliderTypeId)` | `OnTriggerExit` |
-
-`colliderTypeId` 取自 `TypeMap`，供模块按碰撞体的具体类型创建包装对象。
-
-### 脚本事件 [#script-events]
-
-重新绑定的 UnityEvent 与 `TriggerScriptEvent` 均通过下列导出项触发脚本事件。
-
-| 模块导出项 | 实参或用途 |
-| --- | --- |
-| `scripting_call_trigger_script_event(handle, namePtr, nameLen)` | 无事件实参 |
-| `scripting_call_trigger_script_event_string(handle, namePtr, nameLen, argPtr, argLen)` | string |
-| `scripting_call_trigger_script_event_int(handle, namePtr, nameLen, value)` | int |
-| `scripting_call_trigger_script_event_float(handle, namePtr, nameLen, value)` | float |
-| `scripting_call_trigger_script_event_bool(handle, namePtr, nameLen, value)` | bool（以 i32 传递） |
-| `scripting_call_trigger_script_event_object(handle, namePtr, nameLen, objHandle, objTypeId)` | 经包装的对象 |
-| `scripting_call_on_delegate_invoke(delegateId, argsPtr)` | 宿主端订阅的事件 |
-
-### 游戏事件 [#game-events]
-
-| 模块导出项 | 事件或用途 |
-| --- | --- |
-| `CVR_WasmBehaviour_OnPlayerEvent(behavioursPtr, count, playerHandle, scriptEventId)` | `OnPlayerJoined`、`OnPlayerLeft`、`OnPlayerRespawned`，以及与玩家有关的触发器和碰撞事件 |
-| `CVR_WasmBehaviour_OnPropEvent(behavioursPtr, count, propHandle, scriptEventId)` | `OnPropSpawned`、`OnPropDespawned` |
-| `CVR_WasmBehaviour_OnPropTriggerEvent(handle, propHandle, colliderHandle, scriptEventId)` | 道具触发器事件 |
-| `CVR_WasmBehaviour_OnPropCollisionEvent(handle, propHandle, collisionHandle, scriptEventId)` | 道具碰撞事件 |
-| `CVR_WasmBehaviour_OnPortalEvent(behavioursPtr, count, portalHandle, scriptEventId)` | `OnPortalCreated`、`OnPortalDestroyed` |
-| `CVR_WasmBehaviour_OnInstanceOwnerChanged(behavioursPtr, count, playerHandle)` | 仅当实例所有者变更时才分发 `OnInstanceOwnerChange`。当前游戏版本中的 `Networking.GetInstanceOwner()` 不会返回有效的玩家，因此不应据此选定权威端，详见[网络通信](networking.md#authority-patterns)。 |
-| `CVR_WasmBehaviour_OnInputReady(behavioursPtr, count)` | `OnInputReady` |
-| `CVR_Networking_OnReceiveMessage(senderHandle, msgPtr, msgLen)` | 接收网络消息 |
-| `CVR_WorldPermissions_OnWorldPermissionsChanged(structPtr)` | 只用于世界的虚拟机 |
-| `CVR_Input_GetInputPointer() -> i32` | 初始化时只读取一次，用来确定宿主应将 `CVRInputStruct` 写入哪个地址 |
-
-只有模块中至少有一个脚本行为定义了某个游戏事件，宿主才会订阅该事件，订阅依据是 `WasmVMAnchor.definedGameEvents`。脚本可用的完整事件列表见[事件](events.md)。
-
-## 事件分发的调用顺序 [#per-call-sequence]
-
-宿主按以下顺序分发各类事件。
-
-1. 检查虚拟机状态。如果已设置 `IsCrashed` 标记，就立即返回。分发更新事件或游戏事件时，如果没有处于活动状态的脚本行为，也会立即返回。
-2. 调用 `StartEpochTimer()`，由其设置 `VMData.Current`，补充计算时间池并开始按本次预算计时，详见[限制](limits.md#compute-budget)。
-3. 将实参封送到模块内存，再调用对应的导出项。
-4. 调用 `StopEpochTimer()`，从计算时间池扣除本次调用耗时，并使计时线程进入等待状态。
-
-当前游戏版本只在初始化、创建实例和反序列化时捕获 `TrapException`。常规事件分发期间触发的 WASM 陷阱会写入 Unity 日志，虚拟机不会被标记为已崩溃。
-
-## 异常处理流程 [#exception-flow]
-
-各绑定均通过 `try` 和 `catch` 捕获实现代码抛出的异常，再交由 `WasmBindingUtils.RaiseException` 处理。
-
-```csharp
-catch (Exception exception) {
-    WasmBindingUtils.RaiseException(current, exception, "Transform_set_position_1");
+    void OnDisable()          { Debug.Log("[Life] OnDisable " + label); }
+    void OnDestroy()          { Debug.Log("[Life] OnDestroy " + label); }
 }
 ```
 
-`RaiseException` 先将异常作为错误写入日志，再沿异常类型的继承链查找对应的数字 ID，接着用 `scripting_alloc` 在模块内存中分配空间并写入 UTF-8 消息，最后调用 `scripting_raise_exception(id, msgPtr, msgLen)`。当前游戏版本中，`BindingManager.Initialize` 只注册了 ID 为 1 的 `System.Exception`，因此脚本收到的始终是携带宿主消息的通用异常。捕获此类异常时，应根据消息内容区分具体错误。
+## 逐帧执行
 
-## 销毁与清理 [#teardown]
+活动对象上每个已启用的脚本都会收到自身定义的帧事件。
 
-如果脚本行为定义了 `OnDestroy`，`WasmRuntimeBehaviour` 会将该事件转发给模块。随后，`WasmVM.OnDestroy` 设置 `Disposed` 标记，取消对帧驱动器、游戏事件、输入和世界权限的订阅，移除宿主端的事件处理程序，再清除 `VMData.Current`、释放 Store 和 Module，最后调用 `WasmNetworkManager.UnregisterVM`。退出游戏时，`WasmManager.OnDestroy` 还会释放两个链接器以及 Engine 和 Config，并停止计时线程。
-
-世界卸载时，`WasmGlobalStateGuards.RestoreAll()` 还会恢复世界脚本修改过的全局状态，具体规则见[限制](limits.md#guards)。
-
-## 源码参考 [#source]
-
-| 源码类型 | 职责 |
+| 事件 | 执行时机 |
 | --- | --- |
-| `WasmVM` | 虚拟机初始化、模块缓存、事件分发、计算时间池及销毁与清理 |
-| `WasmRuntimeBehaviour` | 单个脚本行为的 Unity 回调 |
-| `VMData` | 绑定所读取的虚拟机数据，每个虚拟机各有一份 |
-| `WasmBindingUtils` | `RaiseException` |
-| `WasmScriptingBridge` | 接入内容加载流程，并按内容类型选择链接器 |
+| `FixedUpdate` | 每帧随物理步执行零次或多次。物理步的时长取决于玩家的帧率设置或头显刷新率，因此应读取 `Time.fixedDeltaTime`，不能假定为 0.02 秒。 |
+| `PostFixedUpdate` | 每个物理步之后，游戏和其他所有脚本均执行完 `FixedUpdate` 时。 |
+| `Update` | 每帧一次。 |
+| `PostUpdate` | 游戏和其他所有脚本均执行完 `Update` 后。 |
+| `LateUpdate` | 每帧一次，在动画更新之后。 |
+| `PostLateUpdate` | 在 `LateUpdate` 之后，游戏已更新完本帧所有玩家的姿势。此时可读取最终的骨骼和视点位置。 |
+| `OnInputReady` | 每帧一次，在游戏收集完本帧的输入时。 |
 
-## 相关页面 [#related]
+游戏触发 `OnPlayerJoined`、`OnPropSpawned` 或网络消息等游戏事件时，相应事件就会在这些帧事件之间送达。帧事件和多数游戏事件只会传给活动对象上已启用的脚本。`OnWorldPermissionsChanged` 则会传给世界中的所有脚本，触发器和碰撞事件也和 Unity 一样会传给已禁用的脚本。[事件](events.md)列出了所有事件及其执行时机。
 
-[事件](events.md)列出脚本可响应的事件，[运行时架构](architecture.md)说明各组件之间的静态连接关系，[权限与访问控制](permissions.md)则介绍绑定可能抛出的异常。
+同一个事件内，各脚本的执行顺序不固定。当前 CCK 中，`[DefaultExecutionOrder]` 可以编译，但没有效果（见[执行顺序](events.md#execution-order)）。
+
+## 脚本运行端
+
+实例中的每个客户端都会加载世界，以及各自玩家的内容过滤设置未屏蔽的所有道具和 avatar。世界脚本在每个客户端上运行。avatar 和道具脚本仅在玩家的 Scripts 内容过滤设置允许的客户端上运行。每位玩家可在 Settings 的 Content Filters 选项卡中分别为 avatar 和道具设置此选项。默认情况下，允许玩家自身及好友的 avatar 和道具上的脚本运行，因此佩戴者或生成者的非好友客户端上完全没有该脚本的副本。玩家通过个人屏蔽设置对 avatar 使用 Force Show 时，不论过滤设置如何，avatar 上的脚本都会在该玩家的客户端运行。对道具使用 Force Show 则没有这种效果。世界不受内容过滤限制。
+
+脚本被移除时，创作者和玩家都不会收到通知。相应客户端上的 avatar 或道具会直接在没有该脚本的情况下运行，既不会收到脚本的任何网络消息，也不会发送消息。因此，制作内容时应保证其在没有脚本的情况下仍有合理的外观和功能。如果在 Content Filter（Experimental 设置）下启用了 Enable Verbose Logging，该玩家的日志会显示类似 `Destroying WasmRuntimeBehaviour on <name>.` 和 `Destroying WasmVMAnchor on <name>.` 的记录。
+
+在一个客户端的副本中执行的操作只有通过[网络通信](networking.md)发送后，才能传到其他客户端。`WasmUtils.GetOwnerContext()` 可供副本判断自身的所有者上下文。
+
+| 内容 | 所有者客户端上的 `GetOwnerContext()` | 其他所有客户端 |
+| --- | --- | --- |
+| 世界 | `Any` | `Any` |
+| 道具 | 生成者的客户端上为 `Self` | `Other` |
+| avatar | 当前游戏版本中为 `None`，佩戴者客户端上也一样 | `None` |
+
+对于道具，由生成者客户端上的副本决定状态，再通知其他客户端。对于世界，每个客户端都会运行同一脚本，因此应自行选定权威端。通常选择网络 ID 最小的玩家，每个客户端都能得出相同的结果（见[权威端选取方式](networking.md#authority-patterns)）。当前游戏版本中，`Networking.GetInstanceOwner()` 不会返回有效的玩家，因此不要以此为依据。
+
+后加入的玩家会重新加载内容，其客户端副本从上述第 1 步开始，使用 Inspector 中的设置值，无法直接获得其他客户端已更新的状态，因此应让后加入的玩家向权威端请求当前状态。在世界中，`OnPlayerJoined` 也会对实例中已有的每位玩家触发，因为客户端会先加载世界，再连接到实例。道具或 avatar 加载时，这些玩家已存在，因此不会为他们收到 `OnPlayerJoined`。通过 `Player.GetAllPlayers()` 建立初始玩家列表，在 `Start` 中执行即可。无论哪种方式，都应跳过列表中已有的玩家。
+
+## 运行时创建脚本
+
+世界脚本可用 `Instantiate` 复制对象。副本上的每个脚本都会被创建，并取得构建时保存的 Inspector 设置值，原对象当前的字段值不会传给副本。随后与其他脚本一样执行 `Awake`、`OnEnable` 和 `Start`。原对象必须是内容中的对象，不能是项目中的预制件资源。
+
+当前游戏版本中，用 `gameObject.AddComponent<MyScript>()` 添加自定义脚本类的组件时，世界和道具脚本都会抛出异常（只有 CCK 在编辑器中的测试模式支持这种调用）。在 Unity 中预先将脚本添加到对象上并禁用组件，需要时再启用。启用时会执行 `OnEnable`，随后 `Start` 会先于下一次 `Update` 执行。
+
+## 脚本停止运行
+
+对对象调用 `SetActive(false)` 或将脚本设为 `enabled = false` 时，会调用 `OnDisable`，该脚本的帧事件也会停止，直到再次启用。世界和道具脚本对所在内容中的对象调用 `Destroy` 时，该对象上的脚本会在帧末执行 `OnDisable` 和 `OnDestroy`。
+
+以下情况会移除整个内容。
+
+| 内容 | 移除时机 |
+| --- | --- |
+| 道具 | 生成者删除道具、脚本调用 `Prop.Destroy()` 或游戏删除道具时，以及玩家离开实例时。 |
+| avatar | 佩戴者更换 avatar 或离开实例时。在观看者的客户端上，avatar 因距离或该玩家设置的 avatar 显示数量上限而持续隐藏 60 秒（默认值）时也会被移除，再次显示时从第 1 步开始加载。 |
+| 世界 | 玩家离开世界、加入其他实例或重新加载世界时。 |
+
+此时 Unity 会销毁内容中的对象，游戏也会同时移除模块。此阶段的 `OnDisable` 和 `OnDestroy` 应用于模块内部的清理工作。移除模块时，发送队列中尚未发出的消息会被丢弃，因此重要信息应提前通知其他玩家。字段值和 `static` 字段都会随模块一起消失。要保留数据供下次访问时使用，世界脚本必须通过[文件存储](file-storage.md)保存数据。
+
+世界卸载时，游戏也会重置世界脚本可能修改过的全局设置，例如 `Time.timeScale`、重力、阴影设置、全局着色器值和 NavMesh 数据（见[限制](limits.md#guards)）。再次加载世界时，模块会像首次加载一样，从第 1 步开始使用 Inspector 中的设置值。玩家在世界权限提示框中作出的选择会保留到下次访问（见[世界权限](world-permissions.md)）。
+
+## 生命周期测试
+
+在 CCK 控制面板中使用 Build & Test 构建世界或 avatar，并在本地客户端的 ChilloutVR 中加载，使脚本按实际游戏规则运行。当前游戏版本中 Build & Test 无法生成道具，因此需要上传道具并生成后再测试其脚本。CCK 在 Unity 编辑器中的测试模式也能运行脚本。在 CCK 控制面板的 Builder 选项卡中，点击 Selected Content 下拉菜单右侧的小箭头按钮，选择 Test in PlayMode。停止测试时，在同一菜单中选择 Exit PlayMode。脚本的 `Debug.Log` 输出会显示在 Unity 的 Console 中，但此模式下所有脚本都以所有者身份运行，拥有完整访问权限，因此游戏中的访问错误或 avatar 脚本抛出的异常在编辑器中不会出现。
+
+Build & Test 的内容仅存在于本地客户端。测试世界会将本地玩家单独置于本地测试实例，其他玩家也不会收到测试 avatar。测试任何取决于脚本运行端的功能时，应上传内容，并通过另一个客户端加入同一实例，例如使用第二个账号或请好友协助。本地玩家生成的道具在本地客户端上返回 `Self`，在另一个客户端上返回 `Other`。只有通过第二个客户端才能观察后加入的玩家所见的状态。使用默认 Scripts 过滤设置时，好友的客户端会运行本地玩家的 avatar 和道具脚本，陌生玩家的客户端则不会运行。使用好友的客户端（或 Scripts 过滤设置为 Show 的客户端）测试其他副本，再通过非好友的客户端（或将 Scripts 过滤设置为 Hide）检查其他玩家所见的效果。
+
+重启游戏前收集游戏日志，因为每次启动都会覆盖日志。[编译错误排查与运行时调试](errors-and-debugging.md)说明了日志位置及需要关注的内容。
+
+## 相关页面
+
+[事件](events.md)列出了全部事件及其签名，[脚本的运行方式](architecture.md)介绍脚本共享的内容和异常处理方式，[序列化](serialization.md)说明 Inspector 中哪些设置值会传给字段，[网络通信](networking.md)介绍如何保持各客户端的状态同步。

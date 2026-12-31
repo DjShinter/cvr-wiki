@@ -1,20 +1,21 @@
 ---
-title: "Lancer de dé avec un prop"
-description: Seul le joueur qui a fait apparaître le dé peut le lancer, et tous les joueurs de l’instance voient le même résultat.
+title: "Prop : lancer de dé"
+description: Un dé sous forme de prop que seul le joueur qui l’a fait apparaître peut lancer, avec le même résultat affiché pour tous les joueurs de l’instance.
 tags: [wasm, examples, prop]
 source: docs/examples/prop/DiceRoller.cs
-sourceHash: "4611e5432470"
+sourceHash: "791d921ed5c1"
 ---
 
-Ce dé au nombre de faces réglable illustre comment synchroniser l’état d’un prop entre tous les clients. Le joueur qui a fait apparaître le prop est le seul à pouvoir lancer le dé. Il diffuse le résultat en mode `Reliable`, et les autres clients acceptent uniquement les résultats dont il est l’expéditeur. Si un client charge sa copie du prop plus tard, il lui demande la valeur affichée sur le dé. Le script détermine si le joueur local a fait apparaître le prop à l’aide de `WasmUtils.GetOwnerContext()`.
+Ce prop représente un dé au nombre de faces réglable. Il illustre de façon concise la synchronisation de l’état d’un prop entre tous les clients. Seul le joueur qui l’a fait apparaître peut lancer le dé. Le résultat est diffusé par un message `Reliable`. Toutes les copies du prop acceptent uniquement les résultats qui proviennent de ce joueur, et un client qui charge sa copie plus tard lui demande la face actuellement affichée.
 
-## Configuration de la scène (racine du prop) [#scene-setup-prop-root]
+## Configuration de la scène
 
-Sur le GameObject racine du prop, ajoutez un composant `DiceRoller`. Placez sur un GameObject enfant un composant `TextMeshProUGUI` pour afficher le résultat du lancer et affectez-le à `faceLabel`. Pour afficher également des messages d’état, affectez un texte TMP à `statusLabel`.
+1. Créez le GameObject racine du prop avec un composant `CVR Spawnable` et ajoutez-y le composant `DiceRoller`.
+2. Ajoutez sous la racine un `Canvas` en mode World Space avec un composant `TextMeshProUGUI` pour afficher le résultat, puis faites glisser celui-ci dans le champ `Face Label`. Un second libellé pour `Status Label` est facultatif.
+3. Réglez `Sides` (valeur par défaut : `6`).
+4. Ajoutez une commande qui permet au joueur de lancer le dé. Utilisez un `Button` sur le Canvas dont l’événement On Click () appelle `Roll()`, ou un `CVR Interactable` sur un collider avec une action dont l’opération Method Call appelle `DiceRoller.Roll`. La méthode `Roll` doit être à la fois `public` et `[ExternallyVisible]` (voir [Redirection des événements Unity](../../unity-events-rewiring.md)).
 
-Pour déclencher le lancer, ajoutez un composant `Button` dont l’événement `OnClick ()` appelle `Roll()`. Le même appel peut passer par un composant `CVRInteractable` et son opération **Method Call** (`MethodCall`). Pour servir de cible à un événement Unity, `Roll` doit être `public` et porter l’attribut `[ExternallyVisible]` (voir [Redirection des événements Unity](../../unity-events-rewiring.md)).
-
-## Points clés du code [#code-highlights]
+## Points clés du code
 
 ```csharp
 [ExternallyVisible]
@@ -33,43 +34,59 @@ private bool IsSpawner()
 }
 ```
 
-Le nom qualifié `UnityEngine.Random` évite toute ambiguïté puisque `using System;` rend également `System.Random` accessible.
+Le nom complet `UnityEngine.Random` évite toute ambiguïté, puisque `using System;` rend également `System.Random` accessible.
 
-## Protocole des messages [#message-protocol]
+## Protocole des messages
 
 | Marqueur | Nom | Expéditeur et destinataires | Bloc de données |
 | --- | --- | --- | --- |
-| 1 | `MSG_RESULT` | Du joueur qui a fait apparaître le prop vers tous les joueurs ou vers le demandeur seul | Valeur de la face sous forme d’`int` |
-| 2 | `MSG_REQUEST` | Du demandeur vers le joueur qui a fait apparaître le prop | Aucun |
+| 1 | `MSG_RESULT` | Du joueur qui a fait apparaître le prop vers tous les joueurs ou vers un seul demandeur | Face sous forme d’`int` |
+| 2 | `MSG_REQUEST` | Du joueur qui voit le prop vers celui qui l’a fait apparaître | Aucun |
 
-## Pourquoi le joueur qui fait apparaître le prop fait autorop dans sa scène, dont l’état relève du joueur qui l’a fait apparaître. Si chaque client lançait le dé de son côté, les joueurs verraient des nombres différents. En réservant le lancer à ce joueur, puis en diffusant le résultat, le script affiche partout la même valeur. Le contrôle de l’expéditeur à la réception empêche les autres joueurs de falsifier un lancer. [#why-spawner-authoritative]
+## Autorité du joueur qui a fait apparaître le prop
 
-## Synchronisation des nouveaux arrivants [#late-viewer-re-sync]
+Chaque joueur dispose d’une copie du prop dans sa scène, mais seul celui qui l’a fait apparaître doit en modifier l’état. Si chaque client lançait le dé indépendamment, les nombres affichés seraient différents. En confiant le lancer à un seul joueur et en diffusant le résultat, tous les clients affichent la même valeur. Le contrôle de l’expéditeur à la réception empêche les autres joueurs de falsifier un lancer. L’identité de l’expéditeur est fournie par le jeu lui-même, indépendamment du contenu du message, ce qui la rend fiable.
 
-Lorsqu’un joueur rejoint l’instance après un lancer, sa copie du prop se charge après celle du joueur qui l’a fait apparaître, alors que le résultat a déjà été diffusé et que sa VM ne pouvait pas encore le recevoir. La synchronisation se fait donc à la demande. Dans `Start`, la VM du nouvel arrivant envoie `MSG_REQUEST` à l’identifiant réseau du joueur qui a fait apparaître le prop, qui lui répond par un `MSG_RESULT` adressé à lui seul. Puisque la demande part de la VM du nouvel arrivant, celle-ci est déjà prête à recevoir la réponse.
+## Synchronisation des nouveaux arrivants
 
-## Conseils et erreurs courantes [#tips-and-common-mistakes]
+Lorsqu’un joueur rejoint l’instance après un lancer, il charge le prop après le joueur qui l’a fait apparaître. Le résultat a donc été envoyé avant que sa copie existe. Pour éviter d’avoir à deviner à quel moment ce client est prêt, le script procède par demande. Dans `Start`, toute copie autre que celle du joueur qui a fait apparaître le prop envoie `MSG_REQUEST` à l’identifiant réseau de ce dernier. Il répond par un message `MSG_RESULT` adressé uniquement au demandeur. Puisque la demande provient de la copie du destinataire, elle ne peut être reçue qu’une fois le script de cette copie en cours d’exécution.
 
-Utilisez `WasmUtils.GetOwnerContext()` pour savoir si le joueur local a fait apparaître le prop. À chaque réception de `MSG_RESULT`, vérifiez que l’expéditeur correspond au joueur renvoyé par `Prop.GetCurrentProp().GetSpawner()`. Ce contrôle doit s’appliquer à tout message qui modifie l’état, faute de quoi un autre joueur pourrait le changer. Validez aussi le bloc de données, comme le fait le gestionnaire en écartant les valeurs hors de l’intervalle `1..sides`. Utilisez le mode `Reliable` pour les événements ponctuels tels que les lancers et envoyez un seul message par lancer déclenché par le joueur, sans en envoyer à chaque appel d’`Update`. Lors d’une synchronisation à la demande, limitez la réponse au demandeur avec `new short[] { sender.GetNetworkId() }`.
+## Contextes compatibles
 
-Comme `prop.Destroy()` exige le contexte de propriétaire `Self`, seule la VM du joueur qui a fait apparaître le prop peut effectuer l’appel. Sur le client de tout autre joueur, l’appel lève une exception.
+Le script est conçu pour un prop. Il n’utilise aucune API réservée aux mondes et peut donc aussi être compilé et exécuté dans un monde. Toutefois, dans ce contexte, `WasmUtils.GetOwnerContext()` renvoie `Any` et `IsSpawner()` est faux sur tous les clients. Pour permettre les lancers, remplacez le contrôle du joueur qui a fait apparaître le prop par un mécanisme d’autorité propre au script, comme dans [06 : Compteur synchronisé sur le réseau](../06-networked-counter.md). Sur un avatar, le script échoue dans le build actuel du jeu (voir [Exemples de scripts WASM pour les avatars](../avatar/index.md)). Dans un prop, il s’exécute uniquement chez les joueurs dont le filtre de contenu Scripts autorise les scripts du prop, par défaut le joueur qui l’a fait apparaître et ses amis. Les autres voient le dé sans son script et ne voient jamais les lancers.
 
-Vérifiez les bornes de `Random.Range`, dont la surcharge pour les entiers inclut `min` et exclut `max`. Par exemple, `Random.Range(1, 7)` renvoie une valeur de 1 à 6, d’où la borne supérieure `sides + 1` dans le script.
+## Essai en jeu
 
-## Validateur [#validator]
+Dans le build actuel du jeu, Build & Test ne fait pas apparaître les props (ChilloutVR affiche « Loading local test prop », puis rien n’apparaît). Envoyez donc le prop. Il suffit de le faire apparaître sur un client pour vérifier le fonctionnement du lancer. Pour tester la synchronisation, rejoignez la même instance avec un deuxième client dont le compte est ami avec celui du premier, ou dont le filtre Scripts des props est réglé sur Show. Sinon, le second client ne dispose pas d’une copie du script.
 
-Dans le [validateur](../../validator.mdx), sélectionnez le contexte **Prop** et collez le contenu de `DiceRoller.cs`. La validation réussit aussi dans le contexte **World**, puisque le script n’utilise aucune API réservée aux mondes.
+1. Faites apparaître le dé sur le premier client et lancez-le. Les deux clients affichent la même face.
+2. Lancez le dé depuis le second client. Le libellé d’état affiche « only the spawner can roll » et rien ne change.
+3. Faites rejoindre à nouveau l’instance au second client. Sa copie affiche la dernière face dès son chargement.
 
-## Pistes d’extension [#extending-it]
+## Conseils et erreurs courantes
+
+Identifiez le joueur qui a fait apparaître le prop avec `WasmUtils.GetOwnerContext()` et, pour chaque message `MSG_RESULT` reçu, vérifiez que l’expéditeur correspond au joueur renvoyé par `Prop.GetCurrentProp().GetSpawner()`. Omettre ce contrôle sur un message qui modifie l’état permet aux autres joueurs de le modifier. Validez aussi le contenu du message. La méthode de traitement écarte les faces hors de l’intervalle `1..sides`. Le mode `Reliable` convient aux événements ponctuels comme les lancers, qui sont déclenchés par le joueur. Envoyez un message par lancer, sans en diffuser à chaque `Update`. Pour répondre à une demande, adressez la réponse avec `new short[] { sender.GetNetworkId() }` uniquement au demandeur.
+
+`Prop.Destroy()` fonctionne uniquement sur le client du joueur qui a fait apparaître le prop. Sur celui de tout autre joueur, l’appel lève une exception.
+
+Attention aux bornes de `Random.Range`. La surcharge pour les entiers inclut `min` et exclut `max`. Ainsi, `Random.Range(1, 7)` renvoie un entier de 1 à 6, d’où l’utilisation de `sides + 1` dans cet exemple.
+
+## Validateur
+
+Collez le script dans le [validateur](../../validator.mdx) et sélectionnez le contexte Prop. Comme il n’utilise aucune API réservée aux mondes, la validation réussit également dans le contexte World.
+
+## Pistes d’extension
 
 | Extension | Mise en œuvre |
 | --- | --- |
-| Lancer de plusieurs dés | Lancez N dés et envoyez les résultats dans un `byte[]`. `BufferWriter.Write(byte[])` ajoute la longueur automatiquement. |
-| Dé simulé par la physique | Remplacez le lancer au clic par un dé physique et lisez la face du dessus quand le dé s’immobilise. |
+| Lancer de plusieurs dés | Lancez N dés et envoyez les résultats sous forme de `byte[]`. `BufferWriter.Write(byte[])` ajoute automatiquement la longueur. |
+| Dé simulé par la physique | Remplacez le lancer au clic par un dé physique et lisez la face supérieure quand il s’immobilise. |
 | Animation du lancer | Faites défiler les valeurs dans le libellé pendant 200 ms avant d’afficher le résultat. |
 | Historique des lancers | Conservez les 10 derniers résultats dans un tampon circulaire et affichez-les dans un second libellé. |
 
-## Code source complet [#full-source]
+## Code source complet
+
+Le script est prévu pour un prop. Il est également disponible en téléchargement sous le nom [/assets/examples/prop/DiceRoller.cs](/assets/examples/prop/DiceRoller.cs).
 
 ```csharp
 using System;
@@ -184,6 +201,6 @@ public partial class DiceRoller : WasmBehaviour
 }
 ```
 
-## Voir aussi [#related]
+## Voir aussi
 
-Pour connaître les possibilités offertes aux scripts de prop, consultez la page [Scripts WASM sur les props](/wasm/examples/prop/) et, pour les signatures des événements propres aux props, la page [Événements](../../events.md#prop-events). L’usage de `SendType` et le choix des destinataires sont détaillés dans la page [Réseau](../../networking.md).
+La page [Scripts WASM pour les props](/wasm/examples/prop/) présente les possibilités offertes dans ce contexte, la page [Événements](../../events.md#prop-events) détaille les signatures des événements des props et la page [Réseau](../../networking.md) explique l’utilisation de `SendType` et le choix des destinataires.

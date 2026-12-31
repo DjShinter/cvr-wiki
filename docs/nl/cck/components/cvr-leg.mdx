@@ -1,80 +1,74 @@
 ---
 title: "CVR Leg"
-description: "Stuurt een been procedureel aan met Final IK, bepaalt met raycasts waar de voet neerkomt, lijnt de voet uit op de ondergrond en ondersteunt een gekoppelde Rigidbody."
+description: "Procedurele loopbeweging met Final IK, voetplaatsing via raycasts, uitlijning op de ondergrond en steunkracht voor een gekoppelde Rigidbody."
 tags: [cck, components, ik, locomotion]
 source: "ABI.CCK.Components.CVRLeg (Assembly-CSharp.dll)"
-sourceHash: "1f3e1aeccb43"
+sourceHash: "a15e101fa79a"
 ---
 
-De component CVR Leg bepaalt met Final IK de stand van een boneketen voor het been van een wezen of loopmachine en zoekt met een raycast een plek voor de voet. Als het lichaam te ver van die plek weg beweegt, zet het been een stap. Via een [CVR Movement Driver](cvr-movement-driver) kan het ook een Rigidbody ondersteunen.
+De component CVR Leg verzorgt procedurele beenbewegingen voor wezens en loopmachines. De component berekent met Final IK de stand van een boneketen, bepaalt met een raycast de voetpositie en laat het been een stap zetten als het lichaam te ver van die positie af beweegt. Via een [CVR Movement Driver](cvr-movement-driver) kan het been ook een Rigidbody ondersteunen.
 
 <Badge text="Toegestaan voor avatars, props en werelden" variant="success" />
 
 ## Configuratievelden [#setup-fields]
 
-| Naam              | Type              | Standaard | Beschrijving |
-|-------------------|-------------------|-----------|--------------|
-| `Segments`        | `List<Transform>` | leeg      | IK-keten met de segmenten op volgorde van heup tot voet. De component voegt de keten toe aan een `CCDIK`-solver wanneer `Awake` wordt aangeroepen. |
-| `HasFoot`         | `bool`            | `false`   | Behandelt het laatste segment als voet en lijnt het na de IK-berekening uit op de ondergrond. |
-| `FootThickness`   | `float`           | `0`       | Verhoogt het IK-doel vanaf het raakpunt langs de opwaartse as van de voet. |
-| `layerMask`       | `LayerMask`       | geen      | Lagen waarin de raycasts naar een stapdoel of steunpunt zoeken. Ze negeren triggercolliders. |
-| `LinkedRigidBody` | `Rigidbody`       | geen      | Rigidbody waarvan de snelheid meeweegt bij het bepalen van de volgende voetpositie in de bewegingsrichting. |
+| Naam | Type | Standaard | Beschrijving |
+|---|---|---|---|
+| `Segments` | `List<Transform>` | leeg | IK-keten op volgorde van heup tot voet. Bij het starten van het been maakt het spel hiermee een `CCDIK`-solver van Final IK aan. |
+| `HasFoot` | `bool` | `false` | Behandelt het laatste segment als voet en lijnt het na de IK-berekening uit op de ondergrond. |
+| `FootThickness` | `float` | `0` | Verhoogt het IK-doel vanaf het raakpunt langs de opwaartse as van de voet. |
+| `layerMask` | `LayerMask` | geen | Lagen die de raycasts voor stapdoelen en steunpunten kunnen raken. Triggercolliders worden genegeerd. |
+| `LinkedRigidBody` | `Rigidbody` | geen | Lichaam waarvan de snelheid wordt gebruikt om de volgende voetpositie in de bewegingsrichting te bepalen. |
 
 ## Velden voor de stapbeweging [#stepping-fields]
 
-| Naam                      | Type             | Standaard       | Beschrijving |
-|---------------------------|------------------|-----------------|--------------|
-| `LegForce`                | `float`          | `10000`         | Maximale opwaartse kracht die het been op de aangestuurde Rigidbody uitoefent zolang de voet op de grond staat en het been geen stap zet. |
-| `StepAreaOffset`          | `Vector3`        | `Vector3.down`  | Vector van de basis van het been naar de rustpositie van de voet, uitgedrukt in het lokale coördinatenstelsel. De vector geeft ook de richting van de raycast aan en bepaalt met zijn lengte hoe hoog het lichaam boven de grond staat. |
-| `StepAreaRadius`          | `float`          | `0.5`           | Maximale afstand tussen de voet en de rustpositie voordat het been opnieuw stapt. |
-| `StepSpeed`               | `float`          | `5`             | Voortgang per seconde. Hoe hoger de waarde, hoe sneller het been de stap voltooit. |
-| `StepHeight`              | `float`          | `0.25`          | Hoogte in meters op het hoogste punt van de stap. |
-| `YOffset`                 | `AnimationCurve` | zie hieronder   | Curve voor de stapboog. Omdat de component die bij `Awake` vervangt door `(0,0) (0.5,1) (1,0)`, heeft de geserialiseerde curve geen effect. |
-| `minDelay`                | `float`          | `0.2`           | Kortste tijd tussen twee stappen van hetzelfde been, in seconden. |
-| `footRotationSpeed`       | `float`          | `10`            | Snelheid waarmee de voet naar de normaalvector van de ondergrond draait. |
-| `SpeedCompensationFactor` | `float`          | `0.1`           | Vermenigvuldigingsfactor voor de snelheid van `LinkedRigidBody` bij het bepalen van het volgende stapdoel. |
-| `BipedalMode`             | `bool`           | `false`         | Laat het been ook een stap zetten als de afstand van de voet tot het nieuwe raakpunt op de grond groter is dan 25% van `StepAreaRadius`. Dat geeft een strakker looppatroon op twee benen. |
+| Naam | Type | Standaard | Beschrijving |
+|---|---|---|---|
+| `LegForce` | `float` | `10000` | Maximale opwaartse kracht op de aangestuurde Rigidbody zolang de voet op de grond staat en het been geen stap zet. |
+| `StepAreaOffset` | `Vector3` | `Vector3.down` | Lokale verplaatsing van de basis van het been naar de rustpositie van de voet. Geeft ook de richting van de raycast aan. De lengte bepaalt de hoogte van het lichaam boven de grond. |
+| `StepAreaRadius` | `float` | `0.5` | Afstand die de voet maximaal van de rustpositie mag afwijken voordat een nieuwe stap begint. |
+| `StepSpeed` | `float` | `5` | Voortgang van de stap per seconde (een hogere waarde geeft een snellere stap). |
+| `StepHeight` | `float` | `0.25` | Hoogte van de stap op het hoogste punt, in meters. |
+| `YOffset` | `AnimationCurve` | zie hieronder | Stapboog. Bij het starten van het been vervangt het spel deze curve altijd door `(0,0) (0.5,1) (1,0)`. De ingestelde curve heeft dus geen effect. |
+| `minDelay` | `float` | `0.2` | Minimale tijd tussen twee stappen van dit been, in seconden. |
+| `footRotationSpeed` | `float` | `10` | Snelheid waarmee de voet naar de normaalvector van de ondergrond draait. |
+| `SpeedCompensationFactor` | `float` | `0.1` | Vermenigvuldigingsfactor voor de snelheid van `LinkedRigidBody` bij het bepalen van het volgende stapdoel. |
+| `BipedalMode` | `bool` | `false` | Laat het been ook een stap zetten zodra de voet meer dan 25% van `StepAreaRadius` van het nieuwe raakpunt op de grond verwijderd is, voor een strakker looppatroon op twee benen. |
 
 ## Afstemming tussen benen [#coordination-fields]
 
-| Naam          | Type     | Beschrijving |
-|---------------|----------|--------------|
-| `OppositSide` | `CVRLeg` | Been aan de andere kant. Zolang dat een stap zet, kan dit been geen nieuwe stap beginnen. |
-| `NeighbourA`  | `CVRLeg` | Naburig been waarvoor dezelfde regel geldt. |
-| `NeighbourB`  | `CVRLeg` | Tweede naburige been waarvoor dezelfde regel geldt. |
+| Naam | Type | Beschrijving |
+|---|---|---|
+| `OppositSide` | `CVRLeg` | Zolang het opgegeven been een stap zet, begint dit been geen nieuwe stap. |
+| `NeighbourA` | `CVRLeg` | Dezelfde regel voor een naburig been. |
+| `NeighbourB` | `CVRLeg` | Dezelfde regel voor een tweede naburig been. |
 
 ## Velden voor externe doelen [#external-target-fields]
 
-| Naam                   | Type        | Beschrijving |
-|------------------------|-------------|--------------|
-| `useTargetLocation`    | `bool`      | Laat het been `inputTargetLocation` volgen en schakelt de automatische stapbeweging uit. |
-| `inputTargetLocation`  | `Transform` | IK-doel dat het been volgt als `useTargetLocation` aanstaat, bijvoorbeeld een geanimeerde Transform. |
-| `outputTargetLocation` | `Transform` | Volgt bij automatisch stappen in elke simulatiestap het huidige IK-doel. Via deze Transform kunnen effecten aan de voet worden gekoppeld. |
+| Naam | Type | Beschrijving |
+|---|---|---|
+| `useTargetLocation` | `bool` | Schakelt de automatische stapbeweging uit en laat het been `inputTargetLocation` volgen. |
+| `inputTargetLocation` | `Transform` | IK-doel wanneer `useTargetLocation` aanstaat, bijvoorbeeld een geanimeerde Transform. |
+| `outputTargetLocation` | `Transform` | Wordt bij automatisch stappen in elke simulatiestap naar het huidige IK-doel verplaatst. Hiermee kunnen effecten aan de voet worden gekoppeld. |
 
 ## Gedrag [#behaviour]
 
-Bij elke `FixedUpdate` voert de component een raycast uit vanaf de basis van het been. De richting volgt uit de som van `StepAreaOffset` en de geschaalde snelheid. De straal reikt tot vier keer de lengte van die offset. Zodra het huidige voetdoel meer dan `StepAreaRadius` van de beoogde positie af ligt, zet het been een stap naar het raakpunt, tenzij het zelf al stapt, de vorige stap minder dan `minDelay` geleden was of een gekoppeld been nog met een stap bezig is.
+Bij elke simulatiestap voert het been een raycast uit vanaf de basis van het been in de richting van `StepAreaOffset` plus de geschaalde snelheid. De straal reikt tot viermaal de lengte van die offset. Zodra het huidige voetdoel meer dan `StepAreaRadius` van de beoogde positie af ligt, begint het been een stap naar het raakpunt, tenzij het al stapt, de vorige stap minder dan `minDelay` geleden was of een gekoppeld been nog met een stap bezig is.
 
-Tijdens de stap interpoleert de component het doel van de oude naar de nieuwe positie. Het product van `YOffset` en `StepHeight` geeft de verticale verplaatsing die de stapboog vormt. Staat `HasFoot` aan, dan draait de component de voet na de IK-berekening naar de afgevlakte normaalvector van de ondergrond.
+Tijdens een stap interpoleert de component het doel lineair van de oude naar de nieuwe positie en telt daar het product van `YOffset` en `StepHeight` bij op om de stapboog te vormen. Als `HasFoot` aanstaat, draait de voet daarna, na de IK-berekening, naar een afgevlakte normaalvector van de ondergrond.
 
-Een [CVR Movement Driver](cvr-movement-driver) roept voor elk gekoppeld been `ApplyForce` aan. Als de voet op de grond staat en het been geen stap zet, duwt het been het lichaam omhoog met maximaal `LegForce`. Een PID-regelaar stuurt die kracht zo aan dat de afstand tot het raakpunt overeenkomt met de lengte van `StepAreaOffset`.
+Bij een prop met een [CVR Movement Driver](cvr-movement-driver) duwt elk been dat op de grond staat en geen stap zet het lichaam omhoog met maximaal `LegForce`. De beoogde hoogte boven de grond komt overeen met de lengte van `StepAreaOffset`.
 
-Een [CVR Parameter Stream](cvr-parameter-stream) kan `LegIsOnGround` uitlezen van een been op een bovenliggend object.
+Een [CVR Parameter Stream](cvr-parameter-stream) kan doorgeven of een been op hetzelfde of een bovenliggend GameObject op de grond staat, zodat een Animator op stappen kan reageren. Elke client beweegt een eigen kopie van het been, waardoor het moment waarop een stap wordt gezet tussen spelers iets kan verschillen.
 
-## Methoden [#methods]
+## Aanroepen via Unity Events [#unity-event-calls]
 
-| API-element                | Beschrijving |
-|----------------------------|--------------|
-| `isStepping`               | Heeft de waarde waar zolang het been een stap zet. |
-| `IsFootOnGround()`         | Geeft waar terug zodra de stap is voltooid en de voet op de grond staat. |
-| `SetUseTargetLocation(bool)` | Schakelt `useTargetLocation` in of uit, bijvoorbeeld via een UnityEvent. |
-| `ApplyForce(Rigidbody)`    | Oefent de steunkracht uit wanneer de component CVR Movement Driver de methode aanroept. |
-| `UpdateIK(Vector3)`        | Berekent de stapbeweging bij elke `FixedUpdate`. |
+| API-element | Beschrijving |
+|---|---|
+| `SetUseTargetLocation(bool)` | Schakelt `useTargetLocation` in of uit, bijvoorbeeld vanuit een UI-schakelaar of via Method Call van een [CVR Interactable](cvr-interactable). |
+
+Unity Events kunnen het been ook in- en uitschakelen. Schakel tijdens het testen de experimentele gizmo's in de spelinstellingen in en selecteer het type Leg om de stapdoelen zichtbaar te maken.
 
 ## Verwante onderwerpen [#related]
 
-[CVR Movement Driver](cvr-movement-driver), [CVR Parameter Stream](cvr-parameter-stream), [CVR IK Angle Limit](cvr-ik-angle-limit) en [CVR IK Hinge Limit](cvr-ik-hinge-limit).
-
-## Bron [#source]
-
-`ABI.CCK.Components.CVRLeg` in `Assembly-CSharp.dll`.
+Zie [CVR Movement Driver](cvr-movement-driver), [CVR Parameter Stream](cvr-parameter-stream), [CVR IK Angle Limit](cvr-ik-angle-limit) en [CVR IK Hinge Limit](cvr-ik-hinge-limit).

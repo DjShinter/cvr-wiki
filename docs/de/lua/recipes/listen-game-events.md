@@ -1,15 +1,17 @@
 ---
 title: "Verarbeitung von Spielereignissen"
-description: "Ein Lua-Skript protokolliert Instanz-, Spieler- und Avatarereignisse und prüft bei Avatar- und Prop-Kopien, auf welchem Client es läuft."
+description: "Ein Skript protokolliert Instanz-, Spieler- und Avatarereignisse und beschränkt die Ausgabe bei Avatar- und Prop-Kopien auf den zuständigen Client."
 tags: [lua, recipes]
-sourceHash: "db39363a1477"
+sourceHash: "a15a9061795c"
 ---
 
-Damit ein Skript auf ein Spielereignis reagieren kann, wird eine globale Funktion mit dem Namen des Ereignisses definiert. Das Beispiel protokolliert Instanz-, Spieler- und Avatarereignisse. Die vollständige Liste ist unter [Ereignisse](../api/events) zu finden.
+Spielereignisse lassen sich verarbeiten, indem jeweils eine globale Funktion mit dem Namen des Ereignisses definiert wird. Das Beispielskript protokolliert Instanz-, Spieler- und Avatarereignisse. Eine vollständige Liste der Ereignisse findet sich unter [Ereignisse](../api/events).
 
-Das Skript lässt sich einer Welt, einem Prop oder einem Avatar hinzufügen. Weil Avatar- und Prop-Skripte auf jedem Client laufen, der sie lädt, beginnt jede Funktion mit einer `if`-Abfrage. Die Funktion endet vorzeitig, wenn der lokale Spieler den zugehörigen Avatar nicht trägt oder das zugehörige Prop nicht selbst gespawnt hat.
+Das Skript lässt sich einer Welt, einem Prop oder einem Avatar hinzufügen. Bei aktivierter Ausführungsbeschränkung der Komponente (Standardeinstellung) läuft ein Avatar- oder Prop-Skript nur beim Avatarträger beziehungsweise bei dem Spieler, der das Prop gespawnt hat. Trotzdem beginnt jede Funktion mit einer `if`-Abfrage, durch die sie auf den Clients anderer Spieler vorzeitig endet. So wird jedes Ereignis weiterhin nur einmal ausgegeben, auch wenn die Ausführungsbeschränkung deaktiviert ist und jeder Client eine eigene Kopie des Skripts ausführt.
 
-Manche Code-Editoren erkennen die optionalen Kommentare `--#region` und `--#endregion` als Markierungen für Blöcke, die sich ein- und ausklappen lassen.
+Zum Testen wird der Inhalt hochgeladen und im Spiel geladen. Anschließend kann ein Freund der Instanz beitreten, seinen Avatar wechseln und die Instanz verlassen. Auch ein eigener Avatarwechsel ist möglich. Für jedes Ereignis erscheint eine Zeile in der Lua-Konsole des Main Menu. Ein Weltskript startet vor dem Beitritt des lokalen Spielers zur Instanz. Es empfängt `OnPlayerJoined` deshalb auch für alle bereits anwesenden Spieler, jeweils einmal, sobald sie nach dem Beitritt geladen werden, und anschließend für jeden später beitretenden Spieler. Startet ein Avatar- oder Prop-Skript erst, wenn bereits Spieler geladen sind, etwa beim Spawnen eines Props, empfängt es nur Ereignisse für Spieler, die danach beitreten. Die übrigen Spieler lassen sich über `PlayerAPI.RemotePlayers` in `Start` abrufen.
+
+Die Kommentare `--#region` und `--#endregion` sind optional. Einige Code-Editoren erkennen sie als Markierungen für ein- und ausklappbare Blöcke.
 
 ```lua
 

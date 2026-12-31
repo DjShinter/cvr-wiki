@@ -1,114 +1,138 @@
 ---
 title: "CVR World"
-description: "ワールドのアップロードに必須のコンポーネントです。スポーン地点、リスポーン高度、参照カメラを指定し、必要に応じてルールや移動、重力、衝突も設定できます。"
+description: "すべてのワールドのアップロードに必要なコンポーネントです。スポーン地点、リスポーン高度、参照カメラのほか、ワールドのルールや移動、重力、衝突を設定できます。"
 tags: [cck, components, world]
 source: "ABI.CCK.Components.CVRWorld (Assembly-CSharp.dll)"
-sourceHash: "69562181b912"
+sourceHash: "25b8c98967ec"
 ---
 
-どのワールドにも、プレイヤーのスポーン先とリスポーン先、カメラ設定を指定する `CVRWorld` が 1 つだけ必要です。Use Advanced Settings をオンにすると、ワールドのルールに加え、移動や重力の設定値、レイヤー間の衝突マトリクスも変更できます。
+どのワールドにも `CVRWorld` が 1 つだけ必要です。プレイヤーのスポーン先やリスポーン先、カメラ設定を指定でき、参照カメラを使えばプレイヤーの音声も加工できます。Advanced Settings をオンにすると、ワールドのルール、移動時の各種設定値、重力、レイヤー間の衝突マトリクスも変更できます。
 
 <Badge text="許可対象：ワールド" variant="success" />
 
-このコンポーネントを編集すると、ゲーム側で必要になる World タイプの [CVR Asset Info](cvr-asset-info) が同じゲームオブジェクトに追加されます。`CVRWorld` は実行順序が `int.MinValue` のため、ほかのスクリプトに先立って初期化されます。シーンに 2 つある場合は、ゲームが余分な方を破棄します。
+コンポーネントを編集すると、ゲームが必要とする World タイプの [CVR Asset Info](cvr-asset-info) も同じ GameObject に追加されます。シーンに `CVRWorld` が 2 つ以上ある場合、ゲームは余分なものを破棄します。
 
 ## 一般設定 [#general-settings]
 
-| 名前 | 型 | 既定値（CCK） | 説明 |
-| --- | --- | --- | --- |
-| `referenceCamera` | `GameObject` | なし | 設定のコピー元となるカメラです。設定と Steam Audio のリスナーコンポーネントが、プレイヤーのカメラにコピーされます。カリングマスクはコピーされず、プレイヤーのカメラには予約済みレイヤーを除くすべてのレイヤーが表示されます（[レイヤー](/cck/layers)を参照）。未指定の場合は既定のカメラ設定が使われます。 |
-| `spawns` | `GameObject[]` | 空 | スポーン地点の位置と向きです。読み込み時に空のエントリーが除かれます。地点がない場合は `CVRWorld` の Transform が使われます。 |
-| `spawnRule` | `SpawnRule` | `Random` | `Sequential`（1）または `Random`（2）です。 |
-| `spawnRadius` | `float` | `0.5` | スポーン位置を地点の周囲でランダムにずらす範囲です。コンポーネントの追加時に `0.5` が設定され、0 未満にはできません。 |
-| `respawnHeightY` | `int` | `-25` | ワールド座標系の Y 座標がこの値を下回ったプレイヤーはリスポーンします。実際の判定については後述します。 |
-| `objectRespawnBehaviour` | `RespawnBehaviour` | `Respawn` | リスポーン高度を下回ったオブジェクトに対する設定で、`Respawn`（1）と `Destroy`（2）があります。現在のゲームビルドではこの値は読み込まれません。 |
+| Inspector の表示名 | フィールド | 型 | 既定値 | 説明 |
+|---|---|---|---|---|
+| Reference Camera | `referenceCamera` | `GameObject` | なし | プレイヤーのカメラに設定を引き継ぐためのカメラです。[参照カメラ](#reference-camera)を参照してください。 |
+| Spawns | `spawns` | `GameObject[]` | 空 | スポーン地点（位置と回転）です。空のエントリーは読み込み時に取り除かれます。地点がなければ `CVRWorld` の Transform が使われます。 |
+| Spawn Rule | `spawnRule` | `SpawnRule` | `Random` | `Sequential`（1）または `Random`（2）です。 |
+| Spawn Radius | `spawnRadius` | `float` | `0.5` | スポーン地点の周囲で位置をランダムにずらす範囲です。コンポーネントの追加時に `0.5` が設定され、0 未満にはできません。 |
+| Respawn Height Y | `respawnHeightY` | `int` | `-25` | ワールド座標の Y がこの値を下回ったプレイヤーはリスポーンします（後述）。 |
+| Object Respawn Behaviour | `objectRespawnBehaviour` | `RespawnBehaviour` | `Respawn` | リスポーン高度より下にあるオブジェクトに対する設定です。`Respawn`（1）または `Destroy`（2）から選びます。現在のゲームビルドでは参照されません。 |
 
-ポータルのプレビューには、エディター専用の `portalReferenceTransform` を指定できます。未指定の場合は最初のスポーン地点を参照し、スポーン地点もなければワールドのオブジェクトを使います。
+Portal Pano Reference（`portalReferenceTransform`）はエディター専用で、ポータルのプレビューを撮影する位置を指定します。未設定の場合は最初のスポーン地点、それもなければワールドのオブジェクトが使われます。
 
-:::note
-ゲーム側のクラスでは、該当するフィールドの初期値が `-100` と `Destroy` になっています。これらの初期値が使われるのは、対象のフィールドがシリアライズされていないコンテンツに限られ、現在の CCK でビルドした場合は表の既定値が使われます。
-:::
+実際に適用されるリスポーン高度は、Respawn Height Y と、最も低いスポーン地点（それより `y = 0` が低ければそちら）の 1 m 下を比べたときの低い方です。スポーン地点は地面より少し上に配置します。
 
-プレイヤーコントローラーがリスポーンの判定に使うのは、`respawnHeightY` と、最も低いスポーン地点の 1 メートル下を比べたときの低い方です。スポーン地点がなければ `y = 0` の 1 メートル下と比較します。スポーン地点は地面より少し上に配置します。
+## 参照カメラ [#reference-camera]
+
+ワールドの読み込み時に、ゲームは参照カメラから次の設定をプレイヤーのカメラへコピーし、その後で参照カメラを無効にします。
+
+| 設定 | プレイヤーのカメラに反映される内容 |
+|---|---|
+| Far clipping plane | 設定した値です。詳細設定で Allow Extreme Far Clip Plane をオンにしていない場合は、25000 m が上限です。 |
+| HDR | 設定した値です。 |
+| Clear flags and background | 設定した値です。 |
+| Post Process Layer | Volume のレイヤーマスクにゲーム独自の Volume 用のレイヤー 13 を加え、レイヤー 12 を除いたものです。設定元の Post Process Layer が無効でも、ポストプロセシングは常に有効です。 |
+| Flare Layer | 参照カメラに付いていれば追加されます。 |
+| Steam Audio Listener | `applyReverb`、`reverbType`、`useAllProbeBatches`、`probeBatches` のみです。残響の種類がベイク済みの場合は Steam Audio Baked Listener も引き継ぎます。 |
+
+近方クリップ平面は常に `0.01` で、深度テクスチャも常に有効です。カリングマスクはコピーされず、プレイヤーには予約済みのレイヤーを除くすべてのレイヤーが表示されます（[レイヤー](/cck/layers)を参照）。参照カメラがない場合はゲームの既定設定が適用され、遠方クリップ平面は 1000 m、HDR はオン、背景は Skybox になります。
+
+## プレイヤーの音声 [#player-voices]
+
+参照カメラと同じ GameObject に付けたコンポーネントは、ほかのプレイヤーの音声にも共通の設定として適用されます。
+
+| コンポーネント | プレイヤーの音声への効果 |
+|---|---|
+| `AudioSource` | ゲームがこのコンポーネントを無効にします。`mute` がオンの間は、すべてのプレイヤーの音声が聞こえなくなります。 |
+| `AudioLowPassFilter`、`AudioHighPassFilter`、`AudioEchoFilter`、`AudioDistortionFilter`、`AudioReverbFilter`、`AudioChorusFilter` | 各プレイヤーの音声に、有効かどうかも含めて同じ設定のフィルターが適用されます。 |
+| `SteamAudioSource` | バイノーラル処理、空気吸収、指向性、遮蔽などの設定が各プレイヤーの音声に反映され、ゲーム独自の遮蔽処理は適用されなくなります。 |
+
+ゲームは毎フレームこれらのコンポーネントを参照するため、アニメーションなどで設定を変えると、そのクライアントで聞こえるすべての音声にすぐ反映されます。たとえば、ショーの間は Audio Source の `mute` で全員をミュートしたり、ローパスフィルターを有効にして水中にいるようなこもった音にしたりできます。ワールドでは `AudioSource.mute` のセッターが許可されているため、UnityEvent からも設定できます（[許可されているコンポーネント](/cck/allowed-components)を参照）。途中参加したプレイヤーの音声にも、その時点の設定が適用されます。
 
 ## 詳細設定（ワールドのルール） [#advanced-settings-world-rules]
 
-`useAdvancedSettings` がオンのときに限り、ここで設定したルールが適用されます。オフのときはゲームの既定設定に従い、飛行、プロップのスポーン、ポータルの設置、ネームプレートの表示が許可され、ハイライト用プロファイルと衝突マトリクスにも既定の設定が使われます。
+以下の設定は Advanced Settings（`useAdvancedSettings`）がオンの場合に限り適用されます。オフの場合はゲームの既定値が使われ、飛行、プロップのスポーン、ポータルの設置、ネームプレートの表示、ズームが許可されます。ハイライト用のプロファイルと衝突マトリクスも既定のものになります。
 
-| 名前 | 型 | 既定値 | 説明 |
-| --- | --- | --- | --- |
-| `useAdvancedSettings` | `bool` | `false` | 詳細設定全体を切り替えるトグルです。 |
-| `allowSpawnables` | `bool` | `true` | プレイヤーがプロップをスポーンできます。 |
-| `allowPortals` | `bool` | `true` | プレイヤーがポータルを設置できます。 |
-| `allowFlying` | `bool` | `true` | プレイヤーが飛行できます。オフにすると飛行中のプレイヤーは地上に戻されます。 |
-| `showNamePlates` | `bool` | `true` | プレイヤーのネームプレートを表示します。 |
-| `enableZoom` | `bool` | `true` | デスクトップモードのズームです。オフにするとズーム操作はできなくなりますが、プレイヤー自身が設定したデスクトップの視野角はそのまま保たれます。 |
-| `enableDepthNormals` | `bool` | `false` | シェーダー用の深度と法線をレンダリングするための設定です。現在のゲームビルドではこの値は読み込まれません。 |
-| `allowExtremeFarClippingPlane` | `bool` | `false` | 参照カメラの遠方クリップ平面を、通常の上限を適用せずにコピーします。以前の名前は `allowCustomFarClippingPlane` でした。 |
-| `highlightProfile` | `HighlightProfile` | なし | 操作できるオブジェクトの輪郭に使用する Highlight Plus のプロファイルです。Highlight Plus のアドインがある場合にだけ表示されます。未指定の場合は既定のプロファイルが使われます。 |
+| Inspector の表示名 | フィールド | 既定値 | 説明 |
+|---|---|---|---|
+| Advanced Settings | `useAdvancedSettings` | `false` | 詳細設定全体の切り替えです。 |
+| Allow Spawning Props | `allowSpawnables` | `true` | プレイヤーがプロップをスポーンできます。 |
+| Allow Spawning Portals | `allowPortals` | `true` | プレイヤーがポータルを設置できます。 |
+| Allow Flight Mode | `allowFlying` | `true` | プレイヤーが飛行できます。オフにすると飛行中のプレイヤーは地上に戻されます。 |
+| Show Nameplates | `showNamePlates` | `true` | プレイヤーのネームプレートを表示します。 |
+| Allow Desktop Zoom | `enableZoom` | `true` | デスクトップモードのズームです。オフにするとズーム操作が無効になりますが、プレイヤーが設定したデスクトップモードの視野角は維持されます。 |
+| Enable Depth Normals | `enableDepthNormals` | `false` | シェーダー用の深度と法線をレンダリングするための設定です。現在のゲームビルドでは参照されません。 |
+| Allow Extreme Far Clip Plane | `allowExtremeFarClippingPlane` | `false` | 25000 m の上限を適用せずに、参照カメラの遠方クリップ平面をコピーします。以前のフィールド名は `allowCustomFarClippingPlane` でした。 |
+| Highlighting Profile | `highlightProfile` | なし | 操作可能なオブジェクトの輪郭に使う Highlight Plus のプロファイルです。Highlight Plus のアドインがある場合にだけ表示されます。未設定の場合は既定のプロファイルが使われます。 |
 
-プレイヤーはゲーム内メニューで、飛行やプロップのスポーン、ポータルの設置、ネームプレートの表示、ズームが無効になっているか、物理設定が変更されているかを確認できます。
+適用中のルール（飛行、プロップ、ポータル、ネームプレート、ズームの禁止や物理設定の変更）は、プレイヤーのゲームメニューに一覧表示されます。
 
-`enableBuilder` は非表示で、現在は使われていませんが、シリアライズの対象には残っています。視野角はプレイヤー側のアクセシビリティ設定になったため、従来の `fov` フィールドは廃止されました。
+Allow Spawning Props がオフのときにプロップをスポーンしようとすると、プレイヤーには「Cannot spawn prop」と「Props are not allowed in this world」が表示されます。Allow Spawning Portals がオフのときにポータルを設置しようとすると、「Cannot drop portal」と「Portals are not allowed in this world」が表示されます。
+
+視野角は現在、プレイヤー側のアクセシビリティ設定になっているため、従来の `fov` フィールドは廃止されました。古い CCK のビルダーやオブジェクトカタログ用のフィールドは、シリアライズの対象に残っていますが非表示であり、現在のゲームビルドでは参照されません。
 
 ## 詳細設定（移動と重力） [#advanced-settings-movement-and-gravity]
 
-| 名前 | 既定値 | 説明 |
-| --- | --- | --- |
-| `baseMovementSpeed` | `2` | 歩行速度です。 |
-| `sprintMultiplier` | `2` | ダッシュ速度の倍率です。 |
-| `strafeMultiplier` | `1` | 横移動速度の倍率です。 |
-| `crouchMultiplier` | `0.5` | しゃがみ移動速度の倍率です。 |
-| `proneMultiplier` | `0.3` | ほふく移動速度の倍率です。 |
-| `flyMultiplier` | `5` | 飛行速度の倍率です。 |
-| `inAirMovementMultiplier` | `1` | 空中での移動操作にかかる倍率です。 |
-| `jumpHeight` | `1` | ジャンプ時に加える力積です。 |
-| `airFriction` | `0.3` | 空中にいるとき、落下中、または無重力で浮いているときの摩擦です。 |
-| `gravity` | `18` | プレイヤーにかかる重力です。 |
-| `objectGravity` | `9.81` | 物理オブジェクトにかかる重力です。`Physics.gravity` にも設定されます。 |
-| `playerGravityAlignmentMode` | `Auto` | 重力方向にプレイヤーの向きを合わせる方法の既定値です。[Gravity Zone](gravity-zone) と同じ選択肢があります。 |
-| `playerGravityCustomAlignmentValue` | `0` | `Custom` での回転速度です。単位は度毎秒で、0 から 3600 に制限されます。 |
+| Inspector の表示名 | フィールド | 既定値 | 説明 |
+|---|---|---|---|
+| Base Movement Speed | `baseMovementSpeed` | `2` | 歩行速度です。 |
+| Sprint Multiplier | `sprintMultiplier` | `2` | ダッシュ速度の倍率です。`0.01` 未満の値は `0.01` として適用されます。 |
+| Strafe Multiplier | `strafeMultiplier` | `1` | 横移動速度の倍率です。 |
+| Crouch Multiplier | `crouchMultiplier` | `0.5` | しゃがみ移動速度の倍率です。 |
+| Prone Multiplier | `proneMultiplier` | `0.3` | ほふく移動速度の倍率です。 |
+| Fly Multiplier | `flyMultiplier` | `5` | 飛行速度の倍率です。 |
+| In-Air Movement Multiplier | `inAirMovementMultiplier` | `1` | 空中での移動操作にかかる倍率です。 |
+| Jump Height | `jumpHeight` | `1` | ジャンプ時の力積です。負の値は `0` として適用されます。 |
+| Air Friction | `airFriction` | `0.3` | 空中にいるとき、落下中、無重力で浮いているときの摩擦です。負の値は `0` として適用されます。 |
+| Player Gravity | `gravity` | `18` | プレイヤーにかかる重力です。 |
+| Object Gravity | `objectGravity` | `9.81` | 物理演算の対象となるオブジェクトにかかる重力です。Unity の `Physics.gravity` にも設定されます。 |
+| Player Gravity Alignment Mode | `playerGravityAlignmentMode` | `Auto` | 重力方向にプレイヤーの向きをそろえる方法の既定値です。[Gravity Zone](gravity-zone) と同じ選択肢があります。 |
+| Rotation Speed (Degrees/second) | `playerGravityCustomAlignmentValue` | `0` | `Custom` での回転速度（度毎秒）です。0 から 3600 の範囲に制限されます。 |
 
-NaN や無限大が 1 つでも含まれていると、ゲームはログに警告を出し、移動と重力のすべての項目に既定値を使います。値が 1 つでも既定値と異なる場合は、ゲームがそのワールドに物理設定の変更を示すフラグを立てます。
+これらの値に NaN または無限大が 1 つでも含まれる場合、ゲームはログに `Attempted to apply NaN/Infinite world movement settings values. Ignoring...` と出力し、全項目に既定値を使います。いずれかの値が既定値と異なると、物理設定が変更されたワールドとして扱われます。Sprint Multiplier、Jump Height、Air Friction の範囲制限は実行時に設定した値にも適用されます。制限されるのはプレイヤーに適用する値だけなので、フィールドには設定値が残り、物理設定の変更の判定にも使われます。
 
 ## 詳細設定（衝突マトリクス） [#advanced-settings-collision-matrix]
 
-| 名前 | 型 | 説明 |
-| --- | --- | --- |
-| `useCustomCollisionMatrix` | `bool` | 既定の設定の代わりに `collisionMatrix` を適用します。 |
-| `collisionMatrix` | `List<CVRCollisionListWrapper>` | コンテンツ用レイヤー 16 から 31 に対して、どのレイヤーが衝突するかを指定する三角形の表です。既定ではすべて `true` です。 |
+| Inspector の表示名 | フィールド | 説明 |
+|---|---|---|
+| Use Custom Collision Matrix | `useCustomCollisionMatrix` | 既定の設定に代えて、下の表を適用します。 |
+| （表） | `collisionMatrix` | コンテンツ用レイヤー 16 から 31 と衝突するレイヤーを指定する三角形の表です。既定ではすべて `true` です。 |
 
-`CaptureCollisionMatrix()` を呼び出すと、プロジェクトの現在の物理設定が表に取り込まれます。レイヤー 8（ローカルプレイヤー）との衝突設定は、プレイヤーコントローラーの衝突レイヤーにも反映されます。カスタムの衝突マトリクスを使わない場合、レイヤー 5 と 15 はいずれもレイヤー 16 から 31 と衝突しません。
+Capture Collision Matrix を使うと、プロジェクトの現在の物理設定が表に取り込まれます。レイヤー 8（ローカルプレイヤー）との衝突設定によって、プレイヤー自身のカプセルがどのレイヤーと衝突するかも決まります。カスタムの衝突マトリクスを使わない場合、レイヤー 5 と 15 はレイヤー 16 から 31 と衝突しません。カスタムの表に足りない行がある場合や行が短すぎる場合は、欠けている項目がすべて `true` として扱われ、そのレイヤーの組み合わせは衝突します。
 
-## オブジェクトカタログ [#object-catalog]
+## 音声の残響と遮蔽 [#voice-reverb-and-occlusion]
 
-ビルダーのカタログデータは `objectCatalogCategories`（`List<CVRObjectCatalogCategory>`）と `objectCatalogEntries`（`List<CVRObjectCatalogEntry>`）に格納されます。ビルダー機能は現在無効で、`enableBuilder` は使われていません。
+音声の実験的な設定には、ワールドの音響環境をプレイヤーの声に反映する機能が 2 つあります。どちらも既定ではオフなので、補助的な機能として利用し、これらに依存する仕組みは作らないようにします。
+
+Reverb Zones Affect Voices（Settings、Audio、Experimental）がオンの場合、ワールド内の `AudioReverbZone` がリモートプレイヤーの声にも残響を加えます。ゲームは毎フレーム、聞き手の位置で最も効果の強い有効なゾーンを選びます。ゾーンの `minDistance` 以内では効果が最大になり、`maxDistance` で効果がなくなるまで徐々に弱まります。選ばれたゾーンの残響設定が適用され、Room の値は効果の強さに応じて調整されます。同時に適用されるゾーンは 1 つだけで、アバターやプロップの残響ゾーンは対象外です。
+
+同じ設定画面で Occlusion をオンにするか、オンの状態でワールドを読み込むと、ゲームがワールドの遮蔽判定用のジオメトリを一度生成します。エクスポート済みのデータを持つ `SteamAudioStaticMesh` がワールドにある場合は、そのデータのみを使います。それ以外の場合は、ワールド内で有効かつアクティブなコライダーのうち、トリガー、Wheel Collider、Character Controller 以外で、Rigidbody に属さず、レイヤー 0、3、16 から 31 のいずれかにあり、つかめるオブジェクトやスポーン可能なアイテムの配下にないものが対象になります。生成時の状態が固定されるため、後から移動したり無効になったりしたコライダーも、生成時の位置で遮蔽し続けます。独自の `SteamAudioSource` が付いたワールド内の Audio Source や、参照カメラに `SteamAudioSource` がある場合のプレイヤーの音声には、この遮蔽処理は適用されません（[プレイヤーの音声](#player-voices)を参照）。
+
+もう 1 つの実験的な設定である Duck Content For Voices は、クイックメニューの Audio ページにあり、こちらも既定ではオフです。有効にすると、最大ゲインの 4 分の 1 以上で聞こえるプレイヤーが話している間は、アバター、プロップ、ワールド、動画プレイヤーの音量が約 6 dB 下がり、会話が終わると徐々に元に戻ります。
 
 ## メソッド [#methods]
 
-以下のセッターは、値を変更してから `ApplyMovementSettings()` を呼び出すため、UnityEvent、[CVR Interactable](cvr-interactable)、スクリプトから実行時に移動設定を変更できます。
+ワールド内の UnityEvent から、[CVR Interactable](cvr-interactable) の Method Call 操作も含め、以下を呼び出せます。効果があるのはイベントを実行したクライアントだけです。
 
-`SetBaseMovementSpeed`、`SetSprintMultiplier`、`SetStrafeMultiplier`、`SetCrouchMultiplier`、`SetProneMultiplier`、`SetFlyMultiplier`、`SetInAirMovementMultiplier`、`SetJumpHeight`、`SetAirFriction`、`SetGravity`、`SetObjectGravity`、`SetPlayerGravityAlignmentMode(int)`、`SetPlayerGravityCustomAlignmentValue`。
+| メソッド | 効果 |
+|---|---|
+| `SetBaseMovementSpeed(float)`、`SetSprintMultiplier(float)`、`SetStrafeMultiplier(float)`、`SetCrouchMultiplier(float)`、`SetProneMultiplier(float)`、`SetFlyMultiplier(float)`、`SetInAirMovementMultiplier(float)`、`SetJumpHeight(float)`、`SetAirFriction(float)`、`SetGravity(float)`、`SetObjectGravity(float)`、`SetPlayerGravityCustomAlignmentValue(float)` | 対応する値を変更し、すぐに適用します。 |
+| `SetPlayerGravityAlignmentMode(int)` | `0` は Auto、`1` は Disabled、`2` は Instantly、`3` は Custom です。それ以外の数値は無視されます。 |
+| `ApplyMovementSettings()` | 現在の移動と重力の設定値を再適用します。 |
+| `SetPlayerRemotePlayerVisibility(bool)` | このクライアントで、ほかのすべてのプレイヤーの表示と非表示を切り替えます。HUD に「Player visibility changed by world!」と「Other players are now hidden for you」（表示する場合は visible）が表示されます。 |
+| `SetPlayerPropVisibility(bool)` | このクライアントで、スポーン済みのすべてのプロップの表示と非表示を切り替えます。非表示にするとローカルプレイヤー自身のプロップも削除され、HUD に「Your props were removed」と「This world hides props for you」が表示されます。再び表示するまでは、同じ理由でプロップのスポーンも禁止されます。 |
 
-ゲームビルドで追加されるメソッドは以下のとおりです。
-
-| メソッド | 説明 |
-| --- | --- |
-| `ApplyMovementSettings()` | 移動と重力の設定値を再適用します。 |
-| `SetPlayerRemotePlayerVisibility(bool)` | リモートプレイヤーの表示と非表示を切り替えます。 |
-| `SetPlayerPropVisibility(bool)` | プロップの表示と非表示を切り替えます。 |
-| `GetVideoPlayer(...)`、`RegisterVideoPlayer`、`UnregisterVideoPlayer`、`ClearRegisteredVideoPlayers`、`ReannounceVideoPlayers` | [CVR Video Player](cvr-video-player) のインスタンスを管理します。 |
-| `GetRespawnHeight()`、`GetSafeRespawnHeight()` | 設定から求めたリスポーンのしきい値を返します。 |
-| `GetReferenceCamera()` | `referenceCamera` に `Camera` があれば返します（CCK）。 |
+移動と重力のセッターが効果を持つのは Advanced Settings がオンの間だけです。オフの場合は、どのような値を設定してもゲームの既定値が適用され続けます。2 つの表示設定は、プレイヤーがワールドから退出すると表示状態に戻ります。C# や Lua のスクリプトからこれらのメソッドを直接呼び出すことはできません。ワールドの C# スクリプトでプレイヤーやプロップを非表示にするには `CVR.WorldSettings.SetPlayerVisibility` と `SetPropVisibility` を使います（[ワールド設定](/wasm/api/world-settings)を参照）。ローカルプレイヤーの移動設定を変更するには `CVR.LocalPlayer.CharacterController` を使います（[Character Controller](/wasm/api/character-controller)を参照）。
 
 ## 原点からの距離 [#distance-from-the-origin]
 
-ゲームはプレイヤーがワールドの原点から 50,000 m 以内に収まるようにします。この距離を超える地点へのテレポートは拒否され、プレイヤーや座席が範囲外に出るとリスポーンします。ゲームが適用するほかの上限は、[コンテンツの上限](/cck/content-limits)で確認できます。
+ゲームはプレイヤーがワールドの原点から 50,000 m 以内にとどまるようにします。それを超える距離へのテレポートは拒否され、プレイヤーや座席がその範囲外に出るとリスポーンします。ゲームが適用するほかの制限は、[コンテンツの制限](/cck/content-limits)で確認できます。
 
 ## 関連ページ [#related]
 
-ワールドの設定に関連するコンポーネントには、[CVR Asset Info](cvr-asset-info)、[CVR Portal Marker](cvr-portal-marker)、[Gravity Zone](gravity-zone)、[CVR Warp Point](cvr-warp-point) があります。
-
-## 実装の参照先 [#source]
-
-実装は、`Assembly-CSharp.dll` の `ABI.CCK.Components.CVRWorld` にあります。
+[CVR Asset Info](cvr-asset-info)、[CVR Portal Marker](cvr-portal-marker)、[Gravity Zone](gravity-zone)、[CVR Warp Point](cvr-warp-point)も参照してください。

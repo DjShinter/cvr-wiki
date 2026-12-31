@@ -1,26 +1,26 @@
 ---
 title: "Das erste Lua-Skript"
-description: "Ein Prop gibt \"Hello, world!\" aus und dient als Beispiel für die Grundbegriffe von Lua in ChilloutVR."
+description: "Ein erstes Lua-Skript für ChilloutVR gibt von einem Prop aus \"Hello, world!\" aus. Das Beispiel erläutert den Upload, die Ausgabe im Spiel und die Grundbegriffe von Lua."
 tags: [lua, tutorial]
-sourceHash: "b842d4249a8b"
+sourceHash: "2d783b45639c"
 ---
 
-Das erste Lua-Skript gibt beim Spawnen eines Würfels „Hello, world!“ aus. Der Würfel erhält dazu ein `CVRLuaClientBehaviour` mit einem neuen CVR Lua Script, das `print("Hello, world!")` in `Start()` ausführt, und wird anschließend als Prop hochgeladen. Das Beispiel führt die dafür nötigen Lua-Grundbegriffe ein.
+Als erstes Beispiel dient ein würfelförmiges Prop, das beim Spawnen „Hello, world!“ ausgibt. Dazu erhält der Würfel ein `CVR Lua ClientBehaviour` mit einem neuen CVR Lua Script, das `print("Hello, world!")` in `Start()` aufruft. Nach dem Upload des Props lässt sich die Meldung im Spiel ablesen. Das Beispiel erläutert die dafür nötigen Lua-Grundbegriffe.
 
-## Komponente am Würfel [#the-component]
+## Einrichtung des Würfels [#set-up-the-cube]
 
-Das `CVRLuaClientBehaviour` führt das Skript aus, das der Komponente zugewiesen ist.
+1. Im Unity-Editor über *GameObject* > *3D Object* > *Cube* einen Würfel erstellen.
+2. Den Würfel auswählen und über *Add Component* die Komponente *CVR Spawnable* hinzufügen. Dadurch wird der Würfel zu einem Prop.
+3. Erneut *Add Component* auswählen, nach `Lua` suchen und *CVR Lua ClientBehaviour* (unter *ChilloutVR*) hinzufügen. Diese Komponente nimmt das Skript auf und führt es aus.
 
-1. Im Unity-Editor über *GameObject* > *3D Object* > *Cube* einen Würfel anlegen.
-2. Den Würfel auswählen.
-3. Unten im Inspector *Add Component* auswählen, nach `cvrlua` suchen und *CVR Lua Client Behaviour* hinzufügen.
+Die Komponente enthält zwei Bereiche. Lua Script umfasst die standardmäßig aktivierte Einstellung "Run only for Prop's Spawner", durch die das Skript nur beim Spieler läuft, der das Prop gespawnt hat, das Feld Script Asset sowie eine Vorschau des Skripttexts. Unter Bound Objects werden weitere Objekte eingetragen, die das Skript benötigt. Das Beispielskript benötigt keine weiteren Objekte.
 
-## Skriptdatei und Zuweisung [#the-script]
+## Erstellung des Skripts [#create-the-script]
 
-1. Optional einen eigenen Ordner für die Skripte anlegen, etwa `Lua/Hello World`. Ein separater Ordner hält das Projekt übersichtlich.
+1. Für die Skripte einen Ordner anlegen, etwa `Lua/Hello World`. Ein eigener Ordner ist optional und hält das Projekt übersichtlich.
 2. Den Ordner mit der rechten Maustaste anklicken und *Create* > *CVR Lua Script* auswählen.
-3. Die Datei `helloworld.lua` nennen und dem Skriptfeld der Komponente zuweisen.
-4. In VSCode zuerst den Projektordner öffnen, der `Assets` enthält, und anschließend `helloworld.lua` öffnen. Falls VSCode noch eingerichtet werden muss, die Schritte unter [Erste Schritte mit Lua](/lua/getting-started/) ausführen.
+3. Das Skript `helloworld.lua` nennen und in das Feld Script Asset der Komponente ziehen.
+4. In VSCode den Projektordner (eine Ebene oberhalb von `Assets`) öffnen und anschließend `helloworld.lua` öffnen. Falls VSCode noch eingerichtet werden muss, sind die Schritte unter [Erste Schritte mit Lua](/lua/getting-started/) beschrieben.
 
 ## Inhalt der Skriptvorlage [#what-the-template-contains]
 
@@ -36,36 +36,50 @@ function Update()
 end
 ```
 
-Die Vorlage enthält bereits Funktionen und Kommentare, zwei Grundelemente von Lua.
+Die Skriptvorlage enthält bereits zwei Grundelemente von Lua, Funktionen und Kommentare.
 
-Eine *Funktion* beginnt mit dem Schlüsselwort `function`, gefolgt vom Namen. Dieser darf weder Leerzeichen enthalten noch mit einer Ziffer beginnen. In den Klammern hinter dem Namen steht, welche *Argumente* die Funktion entgegennimmt. Nimmt sie keine entgegen, bleiben die Klammern leer. Auf die Klammern folgen die auszuführenden *Anweisungen* und schließlich `end`. Funktionen können Argumente unterschiedlicher Typen entgegennehmen, etwa *Zahlen*, *Zeichenketten* (Text) oder *Tabellen* (Listen oder Zuordnungen von Schlüsseln zu Werten), und einen Wert *zurückgeben*.
+Eine *Funktion* beginnt mit dem Schlüsselwort `function` und einem Namen, der keine Leerzeichen enthalten und nicht mit einer Ziffer beginnen darf. In den anschließenden Klammern stehen die *Argumente*, sofern die Funktion welche entgegennimmt. Darauf folgen die auszuführenden *Anweisungen* und abschließend `end`. Eine Funktion kann Argumente verschiedener Typen entgegennehmen, etwa *Zahlen*, *Zeichenketten* (Text) und *Tabellen* (Listen oder Zuordnungen von Schlüsseln zu Werten), sowie einen Wert *zurückgeben*.
 
-Zwei Bindestriche (`--`) leiten einen *Kommentar* ein. Da der Interpreter Kommentare ignoriert, dienen sie ausschließlich dazu, den Code beim Lesen verständlicher zu machen.
+Zwei Bindestriche (`--`) leiten einen *Kommentar* ein. Der Interpreter ignoriert Kommentare. Sie dienen ausschließlich der Verständlichkeit des Codes.
 
-Wie bei einem `MonoBehaviour` in Unity beginnt der Lebenszyklus eines Lua-Behaviours, sobald CVR den zugehörigen Avatar, das Prop oder das Objekt in der Welt instanziiert, und endet, wenn das Objekt zerstört wird. CVR ruft beim Start des Skripts einmal `Start()` auf und führt danach `Update()` in jedem Frame aus, solange die Komponente aktiv ist. Die vollständige Liste der Funktionen, die CVR aufrufen kann, steht unter [Ereignisse](/lua/api/events/).
+`Start` und `Update` sind *Ereignisse*, also Funktionen mit festgelegten Namen, die das Spiel automatisch aufruft. Wie bei einem `MonoBehaviour` in Unity beginnt der Lebenszyklus des Skripts, sobald ChilloutVR den Avatar, das Prop oder das Objekt in der Welt lädt, und endet, sobald das Objekt zerstört wird. Das Spiel ruft `Start()` einmal beim Skriptstart auf und danach `Update()` in jedem Frame, solange die Komponente aktiviert ist. Unter [Ereignisse](/lua/api/events/) sind alle Funktionen aufgeführt, die das Spiel aufrufen kann.
 
 ## Ausgabe der Meldung [#print-the-message]
 
-Der folgende `print`-Aufruf wird in `Start()` eingefügt.
+Ein Aufruf von `print` wird in `Start()` eingefügt. Die leere Funktion `Update()` kann entfallen, da sie für dieses Skript nicht erforderlich ist.
 
 ```lua
 -- Start is called before the first frame update
 function Start()
     print("Hello, world!")
 end
-
--- Update is called once per frame
-function Update()
-
-end
 ```
 
-Die eingebaute Funktion `print` schreibt die Meldung in CVR sowohl ins Spiellog als auch in die Skriptkonsole im Spiel.
+`print` ist eine eingebaute Funktion, die in ChilloutVR eine Meldung ins Skriptlog schreibt. Dieses lässt sich im Spiel einsehen.
 
-Besteht die Argumentliste aus einem einzigen Zeichenkettenliteral, können die Klammern in Lua entfallen. `print "Hello, world!"` bezeichnet daher denselben Aufruf. Solche Kurzschreibweisen heißen *Syntax Sugar*.
+Ist das einzige Argument ein Zeichenkettenliteral, dürfen die Klammern in Lua entfallen. Der Ausdruck `print "Hello, world!"` entspricht daher demselben Aufruf. Solche Kurzschreibweisen werden als *Syntax Sugar* bezeichnet.
 
-Lua ordnet Argumente den Parametern *nach ihrer Position* zu. Der erste übergebene Wert gehört zum ersten Parameter der Funktion, der zweite zum zweiten und so weiter.
+Argumente werden *nach ihrer Position* zugeordnet. Der erste übergebene Wert entspricht dem ersten Parameter der Funktion, der zweite dem zweiten Parameter und so weiter.
 
-## Upload des Props [#upload]
+Nach dem Speichern der Datei und der Rückkehr zu Unity erscheint die neue Zeile in der Skriptvorschau der Komponente. Daran lässt sich erkennen, dass Unity die Änderung übernommen hat.
 
-Für den Upload als Prop wird der Würfel um ein `CVRSpawnable` ergänzt. Sobald das hochgeladene Prop im Spiel gespawnt wird, erscheint „Hello, world!“ im Spiellog und in der Skriptkonsole.
+## Upload und Test [#upload-and-test]
+
+1. Sicherstellen, dass in Steam der Branch public-scripting oder public-nightly ausgewählt ist, da der Standardbranch keine Skripte ausführt.
+2. Den Würfel mit dem CCK als Prop hochladen.
+3. Das Prop im Spiel spawnen.
+4. Das Main Menu öffnen und die Lua-Konsole aufrufen. Dort werden laufende Skripte unter dem Namen ihres Skript-Assets aufgeführt. `helloworld` auswählen. Im Log des Skripts erscheint `print: Hello, world!`.
+
+Dieselbe Zeile erscheint in `Player.log` des Spiels nach einem Präfix `[Lua]` mit Pfad und Namen des Würfels.
+
+```text
+[Lua] /<path of the object>:Client Lua[<object name>]: print: Hello, world!
+```
+
+Der Speicherort von `Player.log` ist unter [Spiellogs](/logs/) beschrieben.
+
+Da "Run only for Prop's Spawner" aktiviert ist, führt nur der Client des Spielers, der das Prop gespawnt hat, das Skript aus. Bei einem Freund, der den Würfel sieht, läuft das Skript nicht und es erscheint keine Meldung im Log. Ist die Einstellung deaktiviert, führt jeder Spieler, dessen Inhaltsfilter Skripte auf diesem Prop zulässt, eine eigene Kopie aus und erhält die Meldung im eigenen Log. Standardmäßig betrifft das neben dem Spieler selbst nur dessen Freunde, weil der Scripts-Filter für Props Skripte auf Props von fremden Spielern blockiert.
+
+## Warum erscheint keine Ausgabe? [#if-nothing-shows-up]
+
+Zunächst prüfen, ob das Feld Script Asset der Komponente belegt ist, die Vorschau den Skriptcode anzeigt und ein Branch mit Skripting-Unterstützung ausgewählt ist. Beginnt ein Eintrag in der Lua-Konsole mit `Syntax Error:` (in `Player.log` steht derselbe Text nach dem Präfix `[Lua] ...:`), konnte das Skript nicht geparst werden und es wurde kein Code ausgeführt. Beginnt der Eintrag mit `Script Runtime Exception (Deferred):`, konnte das Skript zwar geparst werden, bei einem Ereignis wie `Start` trat aber ein Fehler auf, beispielsweise durch einen falsch geschriebenen Funktionsaufruf wie `prnt`. Die Meldung nennt den Pfad des Skripts und die betroffene Zeile. Das Skript bleibt gestoppt, bis das Prop erneut gespawnt wird. Skripte auf selbst gespawnten Props werden vom Inhaltsfilter zugelassen, sofern der Scripts-Filter für Props nicht so eingestellt ist, dass er alle Spieler blockiert.

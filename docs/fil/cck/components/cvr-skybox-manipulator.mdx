@@ -1,55 +1,57 @@
 ---
 title: "CVR Skybox Manipulator"
-description: "Nagbibigay-daan sa pagtatakda ng material, mesh, origin at lokal na transform ng skybox para sa isang target na camera."
+description: "Nagbibigay-daan sa pagbabago ng material, mesh, origin at lokal na transform ng skybox para sa target na camera."
 source: "ABI.CCK.Components.CVRSkyboxManipulator (Assembly-CSharp.dll)"
-sourceHash: "2674d0865092"
+sourceHash: "ac58c4c37b57"
 ---
 
-Gumagamit ang CVR Skybox Manipulator ng command buffer upang i-render muli ang skybox para sa isang camera. Puwedeng gumamit ng sariling material o mesh at magtakda ng origin para sa parallax, pati ng lokal na posisyon, rotation at scale. Angkop ito sa camera stacking kapag kailangang muling i-render ang skybox nang hindi binubura ang depth, at puwedeng i-preview ang resulta sa editor dahil tumatakbo ang component sa edit mode.
+Iginuguhit muli ng CVR Skybox Manipulator ang skybox para sa isang camera gamit ang command buffer. Puwedeng magtakda ng sariling material o mesh, origin para sa parallax, at lokal na posisyon, rotation at scale. Kapaki-pakinabang ito sa mga setup na gumagamit ng camera stacking kung kailangang muling i-render ang skybox nang hindi kini-clear ang depth. Puwedeng i-preview ang resulta sa editor dahil tumatakbo ang component sa edit mode.
 
 <Badge text="Pinapayagan sa mga avatar, prop at world" variant="success" />
 
 :::note
-Hindi binabago ng component ang lighting o GI ng scene. Kung pagpapalit lamang ng material ng skybox ang kailangan, gamitin ang [Skybox](https://docs.unity3d.com/ScriptReference/Skybox.html) ng Unity.
+Hindi naaapektuhan ng component ang lighting o GI ng scene. Kung simpleng pagpapalit ng material ng skybox ang kailangan, gamitin ang [Skybox](https://docs.unity3d.com/ScriptReference/Skybox.html) component ng Unity.
 :::
 
 ## Mga field [#fields]
 
 | Pangalan | Uri | Default | Paglalarawan |
 |---|---|---|---|
-| `targetCamera` | `Camera` | Camera na nasa mismong GameObject nang idagdag ang component | Camera na babaguhin ang skybox. Piliin ang reference camera ng [CVR World](cvr-world) upang mailapat ang pagbabago sa camera ng manlalaro. Kapag walang nakatalagang camera, dini-disable ng component ang sarili nito. |
-| `useCustomSkyboxMaterial` | `bool` | `false` | Pinapalitan ang kasalukuyang material ng skybox ng camera ng nakatakda sa `skyboxMaterial`. |
-| `skyboxMaterial` | `Material` | | Custom na material na ilalapat sa skybox. |
+| `targetCamera` | `Camera` | Camera sa parehong GameObject noong idinagdag ang component | Camera na babaguhin ang skybox. Itakda ito sa reference camera ng [CVR World](cvr-world) upang maapektuhan ang camera ng manlalaro. Kinakailangan ito. Kung wala nito, dini-disable ng component ang sarili. |
+| `useCustomSkyboxMaterial` | `bool` | `false` | Ginagamit ang `skyboxMaterial` kapalit ng kasalukuyang material ng skybox ng camera. |
+| `skyboxMaterial` | `Material` | | Custom na material ng skybox. |
 | `useCustomSkyboxMesh` | `bool` | `false` | Ginagamit ang `skyboxMesh` kapalit ng built-in na sphere o cube mesh. |
-| `skyboxMesh` | `Mesh` | | Custom na mesh na gagamitin sa pag-render ng skybox. |
-| `centerOnEye` | `float` | `1` | Kapag `0`, nasa origin ang sentro ng skybox. Kapag `1`, nasa mismong viewpoint ito ng camera. Inilalagay ang sentro sa pagitan ng dalawa ayon sa itinakdang value. Mula `0` hanggang `1` ang range. |
-| `originTransform` | `Transform` | | Puntong pinagbabatayan ng parallax. Origin ng world ang ginagamit kung walang nakatalagang transform. |
-| `alignToWorldSpace` | `bool` | `true` | Iniaayon ang skybox sa world space kahit umikot ang camera. |
-| `localPosition` | `Vector3` | `(0, 0, 0)` | Offset ng posisyon batay sa camera at origin. |
-| `localRotation` | `Vector3` | `(0, 0, 0)` | Rotation sa mga anggulong Euler batay sa camera at origin. |
-| `localScale` | `Vector3` | `(0.5, 0.5, 0.5)` | Scale na gagamitin sa pag-render ng skybox. |
+| `skyboxMesh` | `Mesh` | | Custom na mesh ng skybox. |
+| `centerOnEye` | `float` | `1` | Sa `0`, nakasentro ang skybox sa origin, sa `1` naman ay sa mata ng camera. Nasa pagitan ng dalawa ang sentro para sa mga value sa gitna. Range na `0` hanggang `1`. |
+| `originTransform` | `Transform` | | Origin para sa parallax effect. Origin ng world ang ginagamit kung walang nakatakda. |
+| `alignToWorldSpace` | `bool` | `true` | Iniaayon ang skybox sa world space sa halip na sa rotation ng camera. |
+| `localPosition` | `Vector3` | `(0, 0, 0)` | Offset ng posisyon kaugnay ng camera at origin. |
+| `localRotation` | `Vector3` | `(0, 0, 0)` | Euler rotation kaugnay ng camera at origin. |
+| `localScale` | `Vector3` | `(0.5, 0.5, 0.5)` | Scale ng skybox. |
 
 ## Mga mode ng pag-render [#render-modes]
 
-Sa mga field nakabatay kung aling mesh ang gagamitin at kung paano ito iguguhit.
+Sa mga field nakabatay kung aling mesh ang iguguhit at kung paano ito iguguhit.
 
 | Mode | Kundisyon | Paraan ng pag-render |
 |---|---|---|
-| Anim na face (custom na mesh) | Ginagamit ang custom na mesh na may eksaktong anim na submesh. | Iginuguhit ang bawat submesh `i` gamit ang katumbas na shader pass `i`, hanggang sa bilang ng mga pass ng material. |
-| Custom na mesh | Ginagamit ang custom na mesh at hindi anim ang bilang ng submesh nito. | Iginuguhit ang unang submesh gamit ang unang pass. |
-| Anim na face (cube) | Walang custom na mesh, may `6 Sided` o `6Sided` sa pangalan ng shader ng material, at may hindi bababa sa anim na pass ang shader. | Iginuguhit ang built-in na cube mesh gamit ang tig-iisang pass sa bawat face. |
-| Sphere | Kapag walang tumugma sa mga kundisyon sa itaas. | Iginuguhit ang built-in na sphere ng skybox gamit ang unang pass. |
+| Anim na face (custom na mesh) | Naka-enable ang custom na mesh at may eksaktong anim itong submesh. | Iginuguhit ang bawat submesh `i` gamit ang shader pass `i`, hanggang sa bilang ng mga pass ng material. |
+| Custom | Naka-enable ang custom na mesh na may iba pang bilang ng submesh. | Unang submesh gamit ang unang pass. |
+| Anim na face (cube) | Walang custom na mesh, at may `6 Sided` o `6Sided` sa pangalan ng shader ng material at hindi bababa sa anim ang pass ng shader. | Built-in na cube mesh, tig-iisang pass bawat face. |
+| Sphere | Sa ibang sitwasyon. | Built-in na sphere ng skybox gamit ang unang pass. |
 
 ## Pag-andar ng component [#behaviour]
 
-Kung nakatakda ang `targetCamera` sa reference camera ng [CVR World](cvr-world), pinapalitan ito ng laro ng aktibong camera ng manlalaro sa oras na i-enable ang component.
+Kung reference camera ng [CVR World](cvr-world) ang `targetCamera`, pinapalitan ito ng laro ng aktibong camera ng manlalaro kapag na-enable ang component.
 
-Ginagamit ang command buffer upang i-render ang skybox sa `CameraEvent.BeforeForwardOpaque`. Habang naka-enable ang component, `Nothing` ang itinatakda nitong value ng `clearFlags` sa target na camera. Ibinabalik ang dating value kapag na-disable ang component. Sa VR na gumagamit ng single-pass instanced rendering, tig-isang beses na nire-render ang skybox para sa bawat mata gamit ang offset para sa matang iyon, kaya mukha pa ring walang hanggan ang layo ng skybox.
+Sa avatar o prop, camera lamang sa loob ng avatar o prop ang maaaring tukuyin ng field. Pinapanatili lamang ng laro ang ganitong camera kung nagre-render ito sa texture, kaya hindi mababago ng component ang skybox ng mismong manlalaro. Gamitin ito para sa sariling camera sa content na nagre-render sa texture. Kung walang camera, isinusulat ng laro sa log ang `CustomSkyboxController requires a target Camera to be set!` at dini-disable ang component.
 
-## Mga property para sa pag-script [#scripting-properties]
+Iginuguhit ang skybox bago ang opaque na geometry ng camera. Habang naka-enable ang component, itinatakda nito ang `clearFlags` ng target na camera sa `Nothing` at ibinabalik ang orihinal na value kapag na-disable. Sa VR na gumagamit ng single-pass instanced rendering, tig-iisang beses na iginuguhit ang skybox para sa bawat mata gamit ang offset ng matang iyon, kaya parang walang hanggan pa rin ang layo nito.
 
-Naa-access ang mga field sa itaas sa pamamagitan ng mga property na `SkyboxMaterial`, `UseCustomSkyboxMaterial`, `SkyboxMesh`, `UseCustomSkyboxMesh`, `CenterOnEye` (na nililimitahan sa range na `0` hanggang `1`), `OriginTransform`, `AlignToWorldSpace`, `LocalPosition`, `LocalRotation` at `LocalScale`. Kapag itinakda ang alinman sa mga property na ito, minamarkahan ang command buffer upang i-build itong muli, at binubura rin ng mga setter ng material at mesh ang kani-kanilang naka-cache na value. Para i-build muli ang buffer nang walang binabago sa mga property, gamitin ang `ForceUpdate()`. Binubura nito ang dalawang cache at muling bina-build ang command buffer sa susunod na pag-render.
+## Pagbabago sa runtime [#changing-it-at-runtime]
+
+Maaaring i-on at i-off ng Unity Events ang component at itakda ang `SkyboxMaterial`, `UseCustomSkyboxMaterial`, `SkyboxMesh`, `UseCustomSkyboxMesh`, `CenterOnEye` (nililimitahan sa `0` hanggang `1`), `OriginTransform` at `AlignToWorldSpace`, mga property na katumbas ng mga field sa itaas. Ang `LocalPosition`, `LocalRotation` at `LocalScale` ay mga value na `Vector3`, na hindi iniaalok sa event inspector ng Unity. Mababasa ng mga Lua script sa scripting build ang lahat ng sampung property at maitatakda ang mga ito sa manipulator na nasa sarili nilang content. Makikita ang pagbabago sa susunod na pag-render ng camera. Maaaring tawagin din ng Lua ang `ForceUpdate()` upang muling i-build ang skybox nang walang binabago.
 
 ## Mga kaugnay na pahina [#related]
 
-Ang `ABI.CCK.Components.CVRSkyboxManipulator` ay nasa `Assembly-CSharp.dll`. Kabilang sa mga kaugnay na component ang [CVR Mirror](cvr-mirror), [CVR Camera Helper](cvr-camera-helper) at [CVR World](cvr-world).
+Tingnan din ang [CVR Mirror](cvr-mirror), [CVR Camera Helper](cvr-camera-helper) at [CVR World](cvr-world).

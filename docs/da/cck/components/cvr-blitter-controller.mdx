@@ -1,32 +1,28 @@
 ---
 title: "CVR Blitter Controller"
-description: "Afvikler en række CVR Blitter-komponenter i den rækkefølge, du angiver."
+description: "Kører flere CVR Blitter-komponenter i en fast rækkefølge, som du vælger."
 source: "ABI.CCK.Components.CVRBlitterController (Assembly-CSharp.dll)"
-sourceHash: "00862896d278"
+sourceHash: "6c403cd4f86a"
 ---
 
-Når flere [CVR Blitter](cvr-blitter)-komponenter afhænger af hinanden, kan CVR Blitter Controller overtage kørslen, så de afvikles i en fast rækkefølge, før hovedkameraet renderer. Uden controlleren kører de hver for sig.
+Når flere [CVR Blitter](cvr-blitter)-komponenter afhænger af hinanden, kan CVR Blitter Controller køre dem i en fast rækkefølge, inden hovedkameraet renderer. Ellers kører hver komponent for sig.
 
 <Badge text="Tilladt på avatarer og props samt i verdener" variant="success" />
 
 ## Felter [#fields]
 
-| Navn          | Type               | Beskrivelse |
-|---------------|--------------------|-------------|
-| `cvrBlitters` | `List<CVRBlitter>` | Controlleren kører komponenterne i listens rækkefølge og springer tomme poster over. |
+| Navn | Type | Beskrivelse |
+|---|---|---|
+| `cvrBlitters` | `List<CVRBlitter>` | De Blitter-komponenter, der skal køres, i den ønskede rækkefølge. Tomme poster springes over. |
 
-## Kørselsrækkefølge [#behaviour]
+## Kørselsforløb [#behaviour]
 
-I `Awake` kalder controlleren `SetupBlitterForExternalControl()` på hver komponent på listen, så de fjerner hver deres hændelsesmetode for `Camera.onPreRender`. Så længe controlleren er slået til, lytter den selv efter `Camera.onPreRender`. Når kameraet er `Camera.main`, kalder controlleren `Execute` på komponenterne i listens rækkefølge.
+Når controllerens GameObject bliver aktivt for første gang, holder Blitter-komponenterne på listen op med at køre selvstændigt. Derefter kører controlleren dem i listens rækkefølge én gang pr. billede, lige før hovedkameraet renderer, så længe controlleren er slået til. Slås controlleren fra, holder alle dens Blitter-komponenter pause.
 
-Hvis indholdsfilteret blokerer kameraer i det indhold, spilleren ser, fjerner spillet også komponenten (reglen `Removable.Cameras`).
+Hvis en spillers indholdsfilter blokerer kameraer på din avatar eller prop, fjerner spillet også denne komponent hos den pågældende spiller.
 
-Skal CVR Blitter køre i en bestemt rækkefølge sammen med andre renderingskomponenter som [CVR Material Data Provider](cvr-material-data-provider), kan [CVR Render Controller](cvr-render-controller) styre kørslen.
+Hvis Blitter-komponenter skal køre i en bestemt rækkefølge sammen med andre renderingskomponenter som [CVR Material Data Provider](cvr-material-data-provider), så brug [CVR Render Controller](cvr-render-controller).
 
 ## Relaterede sider [#related]
 
-Se også [CVR Blitter](cvr-blitter), [CVR Render Controller](cvr-render-controller) og [CVR Custom Render Texture Updater](cvr-custom-render-texture-updater).
-
-## Kilde [#source]
-
-`ABI.CCK.Components.CVRBlitterController` i `Assembly-CSharp.dll`.
+Se [CVR Blitter](cvr-blitter), [CVR Render Controller](cvr-render-controller) og [CVR Custom Render Texture Updater](cvr-custom-render-texture-updater).

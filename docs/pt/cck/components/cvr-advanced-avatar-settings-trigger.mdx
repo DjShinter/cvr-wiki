@@ -1,70 +1,70 @@
 ---
 title: "CVR Advanced Avatar Settings Trigger"
-description: "Volume de gatilho no avatar local que altera parâmetros das Advanced Avatar Settings na entrada, na permanência ou na saída de um CVR Pointer."
+description: "Volume de gatilho no avatar local que altera parâmetros das Advanced Avatar Settings quando um CVR Pointer entra, permanece ou sai da área."
 source: "ABI.CCK.Components.CVRAdvancedAvatarSettingsTrigger (Assembly-CSharp.dll)"
-sourceHash: "989365eca0ba"
+sourceHash: "6002fd0e5afc"
 ---
 
-Adicione o componente ao avatar para que o contato de um [CVR Pointer](cvr-pointer) com o volume altere um parâmetro das Advanced Avatar Settings. O componente pode simplesmente substituir um valor ou executar listas de tarefas distintas quando o ponteiro entra, quando sai e enquanto permanece no volume.
+Adicione o componente ao avatar para alterar um parâmetro das Advanced Avatar Settings quando um [CVR Pointer](cvr-pointer) tocar determinada área. O componente pode substituir um valor diretamente ou executar listas de tarefas distintas na entrada, na saída e durante a permanência do ponteiro na área.
 
 <Badge text="Permitido no avatar local" variant="success" />
 
-O componente aparece como "CVR Advanced Avatar Trigger" no menu Add Component, e cada GameObject só pode ter uma instância dele (`[DisallowMultipleComponent]`).
+No menu Add Component, o componente aparece com o nome "CVR Advanced Avatar Trigger". Cada GameObject admite apenas uma instância.
 
-## Comportamento no jogo [#how-the-game-runs-it]
+O gatilho só funciona no cliente local, no avatar em uso pelo jogador local. As cópias do avatar nos clientes dos outros jogadores não têm esse componente. As alterações têm o mesmo efeito de uma alteração feita no menu Advanced Avatar Settings. O menu reflete o novo valor, e os outros jogadores veem o resultado pela sincronização normal de parâmetros. Em props e mundos, use [CVR Spawnable Trigger](cvr-spawnable-trigger) ou [CVR Interactable](cvr-interactable).
 
-No jogo, a classe herda de `CVRTrigger`. Em `Start`, ela chama `TriggerToContact.Create`, que desativa o componente de gatilho e adiciona ao mesmo GameObject um `ContactReceiver` com gizmo ciano e atuação apenas local.
+## Detecção de ponteiros
 
-Se houver um collider no GameObject, o receptor usa a forma do primeiro collider. Box Collider, Sphere Collider e Capsule Collider mantêm a forma original. Qualquer outro tipo vira uma cápsula ajustada aos limites do collider. Em seguida, o jogo desativa o collider, a menos que outro componente pareça usá-lo. Na ausência de collider, o receptor usa uma caixa definida por `areaOffset` e `areaSize`. Em ambos os casos, o volume acompanha o osso ou GameObject ao qual está subordinado na hierarquia.
+O gatilho funciona independentemente da física do Unity. Se o GameObject tiver um collider, a área do gatilho copia a forma do primeiro collider. Box Collider, Sphere Collider e Capsule Collider mantêm a forma original, e qualquer outro tipo assume a forma de uma cápsula ajustada aos limites do collider. Em seguida, o jogo desativa esse collider, a menos que um CVR Pickup Object, CVR Interactable, Physics Influencer ou CVR Movement Parent no mesmo GameObject precise dele. Na ausência de collider, a área é uma caixa definida por `areaOffset` e `areaSize`. Em ambos os casos, a área acompanha o osso ou GameObject do qual é filha na hierarquia.
 
-Os valores de `isLocalInteractable` e `isNetworkInteractable` passam, respectivamente, para `allowSelf` e `allowOthers` no receptor. No modo avançado, o receptor usa `allowedPointer` como filtro se a lista tiver entradas. Caso contrário, usa `allowedTypes`. O filtro considera apenas as primeiras 16 entradas e ignora diferenças entre maiúsculas e minúsculas. No modo simples, qualquer ponteiro pode disparar o gatilho, inclusive os que o jogo adiciona aos avatares e, com `isLocalInteractable` ativado, os das mãos e dos dedos do próprio avatar. A página [CVR Pointer](/cck/components/cvr-pointer) descreve esses ponteiros, o limite de 256 ponteiros e gatilhos no avatar local e as configurações que deixaram de funcionar quando o sistema substituiu os colliders do Unity na versão 2026r181.
+`isLocalInteractable` permite que os ponteiros do próprio avatar disparem o gatilho, inclusive os ponteiros das mãos e dos dedos que o jogo adiciona a todos os avatares. `isNetworkInteractable` permite o disparo por ponteiros de outras origens, como avatares de outros jogadores, props e o mundo.
 
-## Campos [#fields]
+No modo avançado, se Allowed Pointers tiver entradas, o campo filtra os ponteiros individualmente. Caso contrário, Allowed Types filtra pelo `type` do ponteiro, sem distinguir maiúsculas de minúsculas. Apenas as primeiras 16 entradas de cada lista são consideradas. No modo simples, não há filtro, de modo que qualquer ponteiro dispara o gatilho, inclusive os que o jogo adiciona a todos os avatares. Consulte [CVR Pointer](/cck/components/cvr-pointer) para conhecer esses ponteiros, o limite de 256 ponteiros e gatilhos no avatar local e as configurações que deixaram de funcionar quando esse sistema substituiu os colliders do Unity na versão 2026r181.
+
+## Campos
 
 | Nome | Tipo | Padrão | Descrição |
 |------|------|---------|-------------|
-| `areaSize` | `Vector3` | `(0.05, 0.05, 0.05)` | Tamanho da caixa quando não há collider. |
+| `areaSize` | `Vector3` | `(0.05, 0.05, 0.05)` | Dimensões da caixa na ausência de collider. |
 | `areaOffset` | `Vector3` | `(0, 0, 0)` | Deslocamento da caixa em relação ao GameObject. |
 | `settingName` | `string` | | Parâmetro alterado no modo simples. |
 | `settingValue` | `float` | `0` | Valor aplicado no modo simples. |
-| `useAdvancedTrigger` | `bool` | `false` | Com a opção desativada, uma única tarefa de entrada define `settingName` como `settingValue`. Com a opção ativada, o componente executa as listas de tarefas abaixo. |
-| `isLocalInteractable` | `bool` | `true` | Seus próprios ponteiros podem disparar o gatilho. |
-| `isNetworkInteractable` | `bool` | `true` | Os ponteiros de outros jogadores podem disparar o gatilho. |
-| `allowParticleInteraction` | `bool` | `false` | Sistemas de partículas com um `CVRPointer` podem disparar o gatilho. |
-| `allowedPointer` | `List<CVRPointer>` | vazia | Ponteiros específicos que podem disparar o gatilho. |
-| `allowedTypes` | `string[]` | vazia | Valores de texto permitidos para `CVRPointer.type`. |
-| `enterTasks` / `exitTasks` | lista de tarefas | vazia | Executadas quando um ponteiro entra ou sai, no modo avançado. |
-| `stayTasks` | lista de tarefas de permanência | vazia | Executadas a cada quadro enquanto um ponteiro estiver na área, no modo avançado. |
-| `sampleDirection` | `SampleDirection` | `XPositive` | Direção do eixo que `SetFromPosition` usa para ler a posição, entre `XPositive`, `XNegative`, `YPositive`, `YNegative`, `ZPositive` e `ZNegative`. |
+| `useAdvancedTrigger` | `bool` | `false` | Com a opção desativada, a entrada do ponteiro define o parâmetro `settingName` com o valor `settingValue`. Com a opção ativada, o componente executa as listas de tarefas abaixo. |
+| `isLocalInteractable` | `bool` | `true` | Permite o disparo por ponteiros do próprio avatar. |
+| `isNetworkInteractable` | `bool` | `true` | Permite o disparo por ponteiros de outros avatares, props e do mundo. |
+| `allowParticleInteraction` | `bool` | `false` | Permite que sistemas de partículas com um `CVRPointer` disparem o gatilho por meio de suas partículas. |
+| `allowedPointer` | `List<CVRPointer>` | vazia | Ponteiros específicos autorizados a disparar o gatilho (modo avançado). |
+| `allowedTypes` | `string[]` | vazia | Strings permitidas em `CVRPointer.type` (modo avançado). |
+| `enterTasks` / `exitTasks` | lista de tarefas | vazia | Executadas na entrada ou na saída de um ponteiro (modo avançado). |
+| `stayTasks` | lista de tarefas de permanência | vazia | Executadas a cada quadro enquanto um ponteiro estiver na área (modo avançado). |
+| `sampleDirection` | `SampleDirection` | `XPositive` | Direção do eixo em que `SetFromPosition` lê a posição: `XPositive`, `XNegative`, `YPositive`, `YNegative`, `ZPositive`, `ZNegative`. |
 
-No jogo, `CVRTrigger` e as classes de tarefas também têm o campo `settingIndex`, cujo valor o jogo determina em tempo de execução. O CCK não serializa esse campo.
+No modo simples, a saída do ponteiro não produz efeito e o parâmetro mantém `settingValue` até que outra ação o altere. Para manter um parâmetro ativo apenas enquanto houver contato com a área, ative `useAdvancedTrigger` e adicione uma tarefa de entrada (`Override`, valor 1) e outra de saída (`Override`, valor 0) para o mesmo parâmetro.
 
-## Tarefas de entrada e saída [#enter-and-exit-tasks]
+## Tarefas de entrada e saída
 
 | Campo | Padrão | Descrição |
 |-------|---------|-------------|
 | `settingName` | | Parâmetro de destino. |
 | `settingValue` | `0` | Valor usado por `updateMethod`. |
-| `delay` | `0` | Segundos de espera antes de executar a tarefa. |
-| `holdTime` | `0` | Segundos que o ponteiro deve ficar na área antes que a tarefa seja executada. |
-| `updateMethod` | `Override` | `Override` (1) define o valor. `Add` (2) e `Subtract` (3) somam ou subtraem `settingValue`. `Toggle` (4) aplica `settingValue` ao parâmetro se ele estiver em `0`, e aplica `0` nos demais casos. `SetFromPointer` (5) usa o valor do ponteiro. |
+| `delay` | `0` | Tempo de espera em segundos antes da execução da tarefa. |
+| `holdTime` | `0` | Tempo em segundos que o ponteiro precisa permanecer na área antes da execução da tarefa. |
+| `updateMethod` | `Override` | `Override` (1) define o valor. `Add` (2) e `Subtract` (3) somam ou subtraem `settingValue`. `Toggle` (4) aplica `settingValue` se o parâmetro estiver em `0` e aplica `0` nos demais casos. `SetFromPointer` (5) usa o campo `value` do ponteiro. |
 
-## Tarefas de permanência [#stay-tasks]
+Se o ponteiro sair antes de completar o tempo de permanência exigido, a tarefa de entrada é cancelada. Depois de cumprido esse tempo, a tarefa é executada após o atraso configurado, mesmo que o ponteiro já tenha saído. Se um ponteiro entrar enquanto uma tarefa ainda aguarda a execução, a contagem regressiva dessa tarefa recomeça, sem agendar uma segunda execução.
+
+## Tarefas de permanência
 
 | Campo | Padrão | Descrição |
 |-------|---------|-------------|
 | `settingName` | | Parâmetro de destino. |
 | `minValue` / `maxValue` | `0` / `1` | Intervalo de saída de `SetFromPosition`. |
-| `updateMethod` | `SetFromPosition` | `SetFromPosition` (1) mapeia a posição do ponteiro na direção `sampleDirection` para o intervalo de `minValue`..`maxValue`. `Add` (2) e `Subtract` (3) somam ou subtraem `minValue` por segundo. `SetFromDistance` (4) usa a proximidade do ponteiro em relação ao receptor. `SetFromPointer` (5) usa o valor do ponteiro. |
+| `updateMethod` | `SetFromPosition` | `SetFromPosition` (1) mapeia a posição do ponteiro ao longo de `sampleDirection`, de um extremo da área ao outro, para o intervalo de `minValue`..`maxValue`. `Add` (2) e `Subtract` (3) somam ou subtraem `minValue` por segundo. `SetFromDistance` (4) atribui um valor conforme a proximidade do ponteiro ao centro da área, de `0` na borda a `1` no centro, ignorando `minValue` e `maxValue`. `SetFromPointer` (5) usa o campo `value` do ponteiro. |
 
 :::note
-Nas tarefas de permanência que usam `Add` e `Subtract`, apenas `minValue` é multiplicado por `Time.deltaTime`. Como `maxValue` não entra nesse cálculo, informe a taxa por segundo em `minValue`.
+Nas tarefas de permanência com `Add` e `Subtract`, o valor de `minValue` determina a taxa por segundo, independentemente de `maxValue`.
 :::
 
-## Tópicos relacionados [#related]
+## Tópicos relacionados
 
 Consulte [CVR Pointer](cvr-pointer), [CVR Toggle State Trigger](cvr-toggle-state-trigger) e [CVR Spawnable Trigger](cvr-spawnable-trigger).
-
-## Código-fonte [#source]
-
-`ABI.CCK.Components.CVRAdvancedAvatarSettingsTrigger`, `ABI.CCK.Components.CVRTrigger`, `ABI.CCK.Components.CVRTriggerTask`, `ABI.CCK.Components.CVRTriggerTaskStay` e `NAK.Contacts.TriggerToContact`, todos em `Assembly-CSharp.dll`.

@@ -1,36 +1,32 @@
 ---
 title: "CVR Material Updater"
-description: "Isinusulat sa material ng nakakabit na renderer ang mga shader property ng CVR para sa velocity at angular velocity."
+description: "Isinusulat ang mga shader property ng CVR para sa velocity at angular velocity sa material ng nakakabit na renderer."
 tags: [cck, components, rendering, materials]
 source: "ABI.CCK.Components.CVRMaterialUpdater (Assembly-CSharp.dll)"
-sourceHash: "fd5c19284b86"
+sourceHash: "ef6c4aee5d3e"
 ---
 
-Para makatugon ang shader sa galaw ng object, isinusulat ng CVR Material Updater ang galaw bilang dalawang shader vector, `_CVR_Velocity` at `_CVR_Angular_Velocity`, sa Renderer ng GameObject na kinalalagyan nito.
+Isinusulat ng Material Updater ang galaw ng object sa dalawang shader vector, ang `_CVR_Velocity` at `_CVR_Angular_Velocity`, sa Renderer ng parehong GameObject. Gamitin ito kapag kailangang tumugon ang shader sa paggalaw.
 
 <Badge text="Pinapayagan sa mga avatar, prop at world" variant="success" />
 
-Sa `Start`, walang gagawin ang component kung wala itong makitang [Renderer](https://docs.unity3d.com/ScriptReference/Renderer.html) sa GameObject na kinalalagyan nito.
+Sa pagsisimula, naghahanap ang component ng [Renderer](https://docs.unity3d.com/ScriptReference/Renderer.html) sa sarili nitong GameObject. Kung wala, wala itong ginagawa. Kinakalkula ng bawat client ang mga value mula sa sarili nitong kopya ng object, kaya sinusundan ng mga ito ang kilos ng object sa screen ng manlalarong iyon.
 
 ## Mga field [#fields]
 
 | Pangalan | Uri | Default | Paglalarawan |
 |--------------|--------------|----------|-------------|
-| `updateType` | `UpdateType` | `Update` | Sa `Update` (0), kada frame ang pagkalkula at hinahati ang diperensiya ng posisyon sa `Time.deltaTime`. Sa `FixedUpdate` (1), kada physics tick ang pagkalkula at sa `Time.fixedDeltaTime` naman hinahati ang diperensiya. |
+| `updateType` | `UpdateType` | `Update` | Tumatakbo ang `Update` (0) kada frame at hinahati ang value sa `Time.deltaTime`. Tumatakbo ang `FixedUpdate` (1) kada physics tick at hinahati ang value sa `Time.fixedDeltaTime`. |
 
 ## Mga property ng shader [#shader-properties]
 
 | Property | Value |
 |-------------------------|-------|
-| `_CVR_Velocity` | `(lastPosition - position) / deltaTime`, sa mga unit ng world kada segundo. Dahil sa pagkakasunod ng pagbabawas, nakaturo ang vector mula sa kasalukuyang posisyon pabalik sa nauna. |
-| `_CVR_Angular_Velocity` | Pagbabago sa `rotation.eulerAngles` mula sa nakaraang tick, sa digri at walang paghahati sa oras. Kapag tumawid ang Euler angle sa dulo ng range, gaya ng mula 359 patungong 0, malaki ang lalabas na pagbabago sa value. |
+| `_CVR_Velocity` | `(lastPosition - position) / deltaTime`, sa mga unit ng world kada segundo. Pansinin ang sign. Nakaturo ang vector mula sa kasalukuyang posisyon pabalik sa naunang posisyon. |
+| `_CVR_Angular_Velocity` | Diperensiya ng `rotation.eulerAngles` mula sa nakaraang tick, sa digri at hindi hinahati sa oras. Kapag tumawid ang Euler angle sa dulo ng range (halimbawa mula 359 patungong 0), malaki ang lalabas na pagbabago sa value. |
 
-Sa pagsusulat ng dalawang vector gamit ang `Renderer.material.SetVector`, nagkakaroon ng sariling instance ng material ang renderer. Ideklara ang dalawang vector bilang mga `float4` na property sa shader. Itinuturing na nasa origin ang naunang posisyon sa unang tick, kaya isang beses na makakakuha ng malaking value pagkaka-spawn ng object.
+Parehong isinusulat gamit ang `Renderer.material.SetVector`, na nagbibigay sa renderer ng sariling instance ng material. Ideklara ang mga ito bilang mga property na `float4` sa shader. Sa unang tick, ang origin ang itinuturing na naunang posisyon, kaya asahang may isang malaking value pagkatapos mismong mag-spawn ang object.
 
 ## Mga kaugnay na pahina [#related]
 
-Tingnan din ang [CVR Material Driver](cvr-material-driver) at [CVR Global Shader Updater](cvr-global-shader-updater).
-
-## Pinagmulan [#source]
-
-`ABI.CCK.Components.CVRMaterialUpdater` sa `Assembly-CSharp.dll`.
+Tingnan ang [CVR Material Driver](cvr-material-driver) at [CVR Global Shader Updater](cvr-global-shader-updater).

@@ -1,54 +1,54 @@
 ---
 title: "Content Creation Kit"
-description: "Das Content Creation Kit (CCK) enthält die Unity-Werkzeuge zum Erstellen und Veröffentlichen von Avataren, Welten und Props für ChilloutVR."
+description: "Das Content Creation Kit (CCK) umfasst die Unity-Werkzeuge zum Erstellen und Veröffentlichen von Avataren, Welten und Props für ChilloutVR."
 tags: [cck, overview]
-sourceHash: "901447266b5d"
+sourceHash: "10eea6b8e331"
 ---
 
-Mit dem Content Creation Kit lassen sich Avatare, Welten und Spawnables (Props) in Unity erstellen und zu ChilloutVR hochladen. Die Referenz dokumentiert CCK 4.0.3 (4.0.3-Preview.2-WASM).
+Das CCK ist das Unity-Paket, mit dem sich Avatare, Welten und Spawnables (Props) erstellen und zu ChilloutVR hochladen lassen. Diese Referenz bezieht sich auf CCK 4.0.3 (4.0.3-Preview.2-WASM).
 
-Das Unity-Paket enthält die Werkzeuge, Komponenten und Build-Pipelines, mit denen sich Inhalte aus einem Unity-Projekt für die Veröffentlichung vorbereiten lassen. Dazu gehören Komponenten für Asset-Informationen, ein Build-Panel, Prüfungen zur Validierung, die Vergabe von Inhalts-Tags und ein Inhaltsbrowser.
+Das Paket enthält Werkzeuge, Komponenten und Build-Pipelines für die Veröffentlichung von Inhalten aus Unity-Projekten. Dazu gehören Komponenten für Asset-Informationen, ein Build-Panel, Validierungsprüfungen, die Vergabe von Inhalts-Tags und ein Inhaltsbrowser.
 
 ## Referenz [#reference]
 
 <CardGrid>
   <LinkCard
     title="Komponentenreferenz"
-    description="Funktionen und serialisierte Daten aller CVR-Komponenten sowie die Inhaltstypen, für die sie im Spiel zugelassen sind."
+    description="Funktion und serialisierte Daten aller CVR-Komponenten sowie die jeweils im Spiel zulässigen Inhaltstypen."
     href="/cck/components/"
   />
   <LinkCard
     title="Inhaltsgrenzen"
-    description="Feste Grenzen für Avatare, Props und Welten sowie die Folgen einer Überschreitung."
+    description="Alle festen Grenzwerte, die das Spiel für Avatare, Props und Welten durchsetzt, und die Folgen einer Überschreitung."
     href="/cck/content-limits/"
   />
   <LinkCard
     title="Zulässige Komponenten"
-    description="Komponenten von Unity, Drittanbietern und dem CCK sowie Ziele für Unity Events, die je nach Inhaltstyp zugelassen sind."
+    description="Welche Komponenten von Unity, Drittanbietern und dem CCK sowie welche Ziele für Unity-Ereignisse pro Inhaltstyp zulässig sind und wie sich entfernte Komponenten ermitteln lassen."
     href="/cck/allowed-components/"
   />
   <LinkCard
     title="Inhaltsfilter"
-    description="Verarbeitung beim Laden von Inhalten, einschließlich persönlicher Filter, blockierter Inhalte, Shader-Ersatz und Materialinstanzen."
+    description="Verarbeitung beim Laden von Inhalten: persönliche Filter, blockierte Inhalte, Shader-Ersatz und Materialinstanziierung."
     href="/cck/content-filtering/"
   />
   <LinkCard
     title="Layer"
-    description="Reservierte Layer, für Props zulässige Layer und ihre Behandlung bei Kollisionen und Kameras."
+    description="Vom Spiel reservierte Layer, für Props zulässige Layer und deren Bedeutung für Kollisionen und Kameras."
     href="/cck/layers/"
   />
   <LinkCard
     title="Zustandsverhalten"
-    description="Zustandsverhalten des CCK für den Animator (Animator Driver, BodyControl und StateMachineCallbackSender)."
+    description="Zustandsverhalten des CCK für den Animator: Animator Driver, BodyControl und StateMachineCallbackSender."
     href="/cck/state-behaviours/"
   />
   <LinkCard
     title="Tests und Leistung"
-    description="Werkzeuge zum Testen und Optimieren von Inhalten im Spiel, darunter Shader Performance Viewer, Gizmos, MockHMD und Offline-Props."
+    description="Spielinterne Werkzeuge zum Testen und Optimieren von Inhalten: Shader Performance Viewer, Gizmos, ausführliche Logs, MockHMD und Offline-Props."
     href="/cck/testing-and-performance/"
   />
 </CardGrid>
 
-<Aside type="tip" title="Skripte für Welten, Props und Avatare">
-Der Abschnitt [WASM-Skripting](../wasm/) beschreibt die Skriptlogik für Welten, Props und Avatare und enthält die API-Referenz, das Berechtigungsmodell und Beispielprojekte.
+<Aside type="tip" title="Skriptlogik für Inhalte">
+Der Abschnitt [WASM-Skripting](../wasm/) behandelt die Skriptlogik für Welten, Props und Avatare und umfasst die API-Referenz, das Berechtigungsmodell und Beispielprojekte.
 </Aside>

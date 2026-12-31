@@ -1,80 +1,92 @@
 ---
 title: "CVR Pickup Object"
-description: "プレイヤーがゲームオブジェクトをつかめるようにし、手で持つ位置や取り上げの可否、つかめる距離、スナップ、投げる強さを設定します。"
+description: "ゲームオブジェクトをつかめるようにし、グリップ、取り上げの可否、つかめる距離、スナップ、投げ方を設定します。"
 source: "ABI.CCK.Components.CVRPickupObject (Assembly-CSharp.dll)"
-sourceHash: "754e36a74568"
+sourceHash: "29f297b5c1e2"
 ---
 
-ゲームオブジェクトに CVR Pickup Object を追加すると、プレイヤーが手やデスクトップのカーソルでつかめるようになります。ほかのプレイヤーが持っているものを取り上げられるかどうか、つかめる距離や手に持ったときの位置と向き、スナップ先、持っている間の動き、投げるときの強さをフィールドで設定できます。
+プレイヤーが手やデスクトップのカーソルでつかめるようにしたいオブジェクトには、CVR Pickup Object を追加します。ほかのプレイヤーから取り上げられるか、どの距離からつかめるか、手に持つときの位置や向き、スナップ先、保持中の動き、投げる強さを設定できます。
 
 <Badge text="許可対象：プロップ、ワールド" variant="success" />
 
-つかめるようにするには、CVR Pickup Object と同じゲームオブジェクトにコライダーが必要です。ゲーム側では、このコンポーネントは `Pickupable` を継承しており、`Awake` で `Rigidbody` がなければ重力を無効にしたキネマティックな状態で追加します。[CVR Shared Physics Controller](cvr-shared-physics-controller) も、未追加なら同じタイミングで追加します。
+つかめるようにするには、同じゲームオブジェクトにコライダーが必要です。コンテンツの読み込み時に `Rigidbody` がなければ、ゲームは重力を無効にしたキネマティック状態で追加します。[CVR Shared Physics Controller](cvr-shared-physics-controller) がない場合も追加します。
+
+CVR Pickup Object 単体ではネットワーク同期されません。ワールドでは、同じゲームオブジェクトに [CVR Object Sync](cvr-object-sync) を追加しないと、オブジェクトの動きも、誰が持っているかも他のプレイヤーには伝わりません。プロップでは、[CVR Spawnable](cvr-spawnable) があるゲームオブジェクトか、子の同期の対象となる Transform に追加します。それ以外の場所に追加すると、持っているプレイヤーのクライアントでしか動きません。2 つのクライアントで、片方からつかんで投げ、もう片方でその動作を確認します。
 
 ## フィールド [#fields]
 
-Inspector では、Rules、Grip and Snap、Physics の各セクションにフィールドがまとまっています。
+Inspector では Rules、Grip and Snap、Physics に分けて設定します。
 
 ### Rules [#rules]
 
 | 名前 | 型 | 既定値 | 説明 |
 |-------------------------|---------|---------|-------------|
-| `autoHold` | `bool` | `false` | つかむ入力を離しても、手放す操作をするまで持ち続けます。 |
-| `disallowTheft` | `bool` | `false` | あるプレイヤーが持っている間は、ほかのプレイヤーがつかめません。 |
-| `disableObjectPushPull` | `bool` | `false` | 持っているオブジェクトを押し引きできなくします。グリップが `Free` の場合にだけ適用されます。 |
-| `maximumGrabDistance` | `float` | `5` | つかめる最大距離をメートルで指定します。範囲は `0`～`100` です。`0` ではすぐ近くでしかつかめません。デスクトップではゲームが `1.5 * playSpaceScale` を加算します。 |
+| `autoHold` | `bool` | `false` | つかむ入力を解除しても、手放す操作をするまで保持します。 |
+| `disallowTheft` | `bool` | `false` | すでに誰かが持っている間は、ほかのプレイヤーがつかめません。 |
+| `disableObjectPushPull` | `bool` | `false` | 保持中のオブジェクトを押し引きできなくします。グリップが `Free` の場合のみ有効です。 |
+| `maximumGrabDistance` | `float` | `5` | つかめる最大距離をメートル単位で指定します。範囲は `0` から `100` です。VR では `0` にすると手のすぐ近くでしかつかめません。デスクトップではアバターの視点の高さに応じて調整した 1.5 m（視点が 1.6 m なら 1.5 m、0.8 m なら 0.75 m）が加算されるため、`0` に設定しても少し離れたところからつかめます。加算後の上限は `100` です。 |
 
 ### Grip and Snap [#grip-and-snap]
 
 | 名前 | 型 | 既定値 | 説明 |
 |----------------------|---------------------------|---------|-------------|
-| `gripType` | `GripType` | `Free` | `Free`（`1`）では、つかんだときの位置関係が保たれ、回転や押し引きができます。`Origin`（`2`）では、`gripOrigin` が手に合うようにスナップします。 |
-| `gripOrigin` | `Transform` | | `Origin` グリップでの手の位置と向きです。このグリップを選んだときだけ表示されます。デスクトップではその子にある `[Desktop]` が使われるため、デスクトップ用に別の位置と向きを設定できます。 |
-| `snappingReferences` | `List<SnappingReference>` | 空 | つかめるオブジェクト側のスナップ基準点です。[CVR Snapping Point](cvr-snapping-point) にスナップできます。各エントリーには `referencePoint`（`Transform`）と `allowedType`（`string`。スナップポイントのタイプと照合されます）が入ります。 |
-| `ikReference` | `Transform` | | 持っている間の手のポーズを決める IK ターゲットです。指定は任意です。 |
+| `gripType` | `GripType` | `Free` | `Free`（`1`）では、つかんだときの位置関係が維持され、回転や押し引きができます。`Origin`（`2`）では、`gripOrigin` が手に重なるようにオブジェクトがスナップします。 |
+| `gripOrigin` | `Transform` | | `Origin` グリップでの手の位置と向きです。このグリップを選んだときだけ表示されます。デスクトップでは配下にある `[Desktop]` という名前の子を代わりに使うため、デスクトップ用のポーズを別に用意できます。読み込み時のモードにかかわらず、ゲームはプレイヤーがデスクトップと VR を切り替えるたびに使うポーズを切り替えます。 |
+| `snappingReferences` | `List<SnappingReference>` | 空 | [CVR Snapping Point](cvr-snapping-point) にスナップできる、オブジェクト側のスナップ基準点です。各項目に `referencePoint`（`Transform`）と `allowedType`（`string`。スナップポイントのタイプと照合します）が含まれます。 |
+| `ikReference` | `Transform` | | 保持中の手のポーズを決める IK ターゲットです。指定は任意です。 |
 
 ### Physics [#physics]
 
 | 名前 | 型 | 既定値 | 説明 |
 |-------------------------|-----------------------|--------------------------------|-------------|
-| `moveMode` | `MoveMode` | `Rigidbody` | `Rigidbody (Physics)` は `FixedUpdate` の終盤で、非キネマティックなら速度を、キネマティックなら位置と回転を設定します。衝突はある程度反映されます。`Transform (Update)` は `Update` の終盤で Transform に書き込みます。衝突は無視します。 |
-| `collisionWithPlayer` | `CollisionWithPlayer` | `DisableWhileHeldAndColliding` | `DisableWhileHeldAndColliding`（`0`）、`DisableWhileHeld`（`1`）、`DontDisable`（`2`）のいずれかです。持っているオブジェクトとプレイヤーの衝突を制御します。 |
-| `throwForceMultiplier` | `float` | `1.5` | 手放して投げるときの強さにかかる倍率です。 |
+| `moveMode` | `MoveMode` | `Rigidbody` | `Rigidbody (Physics)` では、物理ステップごとに、非キネマティックの物体には速度を設定し、キネマティックの物体は移動させます。衝突はある程度反映されます。`Transform (Update)` では毎フレーム Transform を動かし、衝突は無視します。 |
+| `collisionWithPlayer` | `CollisionWithPlayer` | `DisableWhileHeldAndColliding` | `DisableWhileHeldAndColliding`（`0`）、`DisableWhileHeld`（`1`）、`DontDisable`（`2`）から選択します。保持中のオブジェクトとプレイヤーの衝突を制御します。 |
+| `throwForceMultiplier` | `float` | `1.5` | 手放すときの投げる強さにかかる倍率です。 |
 | `throwForceMinVelocity` | `float` | `1` | 倍率が適用される最低速度です。 |
-| `updateWithPhysics` | `bool` | `true` | 旧式のフィールドです。現在は `moveMode` を使います。古い設定を移行するときだけ読み取られます。 |
-| `version` | `int` | 新規コンポーネントでは `1` | データのバージョンです（`LATEST_VERSION = 1`）。 |
+| `updateWithPhysics` | `bool` | `true` | 現在は `moveMode` に置き換わっており、古い設定の移行時にだけ読み取られます。 |
+| `version` | `int` | 新規コンポーネントでは `1` | データのバージョンです。現行バージョンは `1` です。 |
 
 ### 旧バージョンの設定の移行 [#migration-of-old-pickups]
 
-`version` が `0` のオブジェクトをバージョン `1` に移行する処理は、CCK の `OnValidate` とゲームの `Start` の両方にあります。移行時に `updateWithPhysics` が無効、または `gripType` が `Origin` なら、`moveMode` を `Transform` に切り替えます。旧バージョンで距離無制限を表していた `maximumGrabDistance` の値 `0` は、`100` に置き換わります。
+`version` が `0` の場合、CCK での編集時やゲームでの読み込み時にバージョン `1` に移行します。`updateWithPhysics` が無効か、`gripType` が `Origin` なら、`moveMode` は `Transform` になります。以前は距離無制限を意味していた `maximumGrabDistance` の値 `0` は、`100` に変換されます。
 
-### ゲーム側の専用フィールド [#game-only-fields]
+### 離れた場所からの引き寄せ [#telepathic-grab]
 
-ゲーム側のクラスには `disableTelepathicGrab` がありますが、CCK がシリアライズしないため、アップロードしたオブジェクトは常に離れた場所から手元に引き寄せてつかめます。ゲーム側の `SnappingReference` にも、CCK が値を書き込まないフィールドとして `target`、`distance`（既定値は `9999`）、キャッシュ用の `point` があります。
+離れた場所からオブジェクトを手元に引き寄せてつかむ機能は CCK に設定項目がないため、アップロードしたすべてのオブジェクトで有効になります。スクリプティング対応ビルドでは、Lua スクリプトから同じコンテンツ内のオブジェクトの `disableTelepathicGrab` を `true` にすると無効になり、`false` に戻すと再び有効になります。
 
 ## 動作 [#behaviour]
 
-オブジェクトがつかめる設定になっていて、ゲームオブジェクト、コンポーネント、コライダーがいずれも有効であれば、`CanPickup` は真になります。`disallowTheft` が有効な場合は、ほかのプレイヤーがそのオブジェクトを持っていないことも条件に加わります。
+つかめる設定になっているオブジェクトは、ゲームオブジェクトがアクティブで、コンポーネントとコライダーが有効ならつかめます。`disallowTheft` が有効な場合は、ほかのプレイヤーが持っていないことも条件になります。
 
-`Start` でその時点の位置と向きをリスポーン先として記録し、ワールドのリスポーン高度（指定がなければ `-100`）を設定します。オブジェクトが設定された高度より下に落ちると、記録した位置と向きに戻ります。
+読み込み時の位置と向きがリスポーン先として保存され、ワールドのリスポーン高度（または `-100`）が適用されます。この高度より下に落ちるとオブジェクトは元の位置に戻ります。
 
-ゲーム内のギズモ表示でも、Unity エディターと同じように、グリップの基準位置に手の形をしたワイヤーフレームが表示されます。
+ゲームの Experimental 設定で実行時のギズモ表示と、つかめるオブジェクト用の表示を有効にすると、同じゲームオブジェクトにあるコライダーが半透明の白い形状で表示されます。グリップの基準位置を示す手の形のギズモは Unity エディターでのみ表示されます。
 
-## ランタイム API [#runtime-api]
+## つかむ操作への反応 [#reacting-to-grabs]
+
+プレイヤーがつかんだり、手放したり、使用したり（保持中にインタラクトボタン、VR ではトリガーを押すこと）したときに処理を実行するには、同じゲームオブジェクトに [CVR Interactable](cvr-interactable) を追加し、On Pickup Grab、On Pickup Drop、On Pickup Use Down、On Pickup Use Up のアクションを設定します。通知先は同じゲームオブジェクト上のコンポーネントに限られ、親や子には届きません。Method Call アクションから WASM スクリプトのメソッドを呼び出すこともできます（[Unity Events からのスクリプトの呼び出し](/wasm/unity-events-rewiring)を参照）。
+
+## Unity Events と Lua [#unity-events-and-lua]
+
+Unity Events からは `SetAutoHold`、`ForceRelease`、`ForcePickup` を呼び出し、`IsPickupable` と `enabled` を設定できます。[使用可能なコンポーネント](/cck/allowed-components)には、ゲーム側で受け付ける `Drop`、`ResetLocation`、`ResetFlungStatus` も掲載されていますが、CCK のコンポーネントには存在しないため、イベントの Inspector には表示されません。スクリプティング対応ビルドの Lua スクリプトでは、以下のすべてのメンバーを利用できます。
 
 | メンバー | 説明 |
 |---|---|
-| `IsPickupable` | 設定できます。偽にするとつかめなくなりますが、すでに持っている場合はそのままです。 |
+| `IsPickupable` | 設定できます。偽にするとつかめなくなりますが、すでに保持している場合は手放しません。 |
 | `SetAutoHold(bool)` | `autoHold` を変更します。 |
-| `ForceRelease()` | 自分が持っているオブジェクトを手放します。 |
-| `ForcePickup()` | オブジェクトを自分の手でつかみます。 |
+| `ForceRelease()` | ローカルプレイヤーが持っている場合は手放します。 |
+| `ForcePickup()` | オブジェクトをローカルプレイヤーの手に持たせます。 |
 | `SetRespawnLocation(Vector3, Quaternion)` | リスポーン先の位置と向きを上書きします。 |
-| `SetRespawnHeight(float)` | オブジェクトがリスポーンする高さのしきい値を上書きします。 |
-| `ResetLocation()` | リスポーン先の位置と向きに戻します。自分が持っていれば手放し、非キネマティックの物体なら速度をゼロにします。 |
-| `GetTimeSinceGrabStart()` | 今回つかみ始めた時刻（`GrabStartTime`）からの経過秒数を返します。 |
-| `IsTelepathicGrabbed` | オブジェクトが手元に向かって飛んでいる間は真になります。 |
-| `Initialized` | `Start` が実行された後は真になります。 |
+| `SetRespawnHeight(float)` | リセットされる高度のしきい値を上書きします。 |
+| `ResetLocation()` | リスポーン先の位置と向きに戻し、ローカルプレイヤーが持っていれば手放します。非キネマティックの物体なら速度をゼロにします。 |
+| `GetTimeSinceGrabStart()` | 現在の保持を開始した時刻（`GrabStartTime`）からの経過秒数です。 |
+| `IsTelepathicGrabbed` | ローカルプレイヤーの手元に向かって飛んでいる間は真になります。コンポーネントを無効にするとクリアされます。 |
+| `IsPickedUp`、`IsGrabbedByMe` | ローカルプレイヤーが持っている間は真になります。 |
+| `IsHeldByOther` | ほかのプレイヤーが持っているか、手元に引き寄せている間は真になります（ネットワーク同期が必要です）。 |
+| `Initialized` | 読み込み後の初期設定が完了すると真になります。 |
+
+Lua では、どのオブジェクトからでも [フィールド](#fields) に掲載されているすべてのフィールドを読み取れます。スクリプトと同じコンテンツ内のオブジェクトなら、`maximumGrabDistance` 以外は変更もできます。その他のメンバーは [CCK と RCC のバインディング](/lua/api/bindings-cck)で確認できます。
 
 ## 関連ページ [#related]
 
-実装は `Assembly-CSharp.dll` の `ABI.CCK.Components.CVRPickupObject`、`CollisionWithPlayer`、`ABI.CCK.Components.SnappingReference` にあります。関連するコンポーネントは、[CVR Interactable](cvr-interactable)、[CVR Spawnable](cvr-spawnable)、[CVR Snapping Point](cvr-snapping-point)、[CVR Object Sync](cvr-object-sync) です。
+[CVR Interactable](cvr-interactable)、[CVR Spawnable](cvr-spawnable)、[CVR Snapping Point](cvr-snapping-point)、[CVR Object Sync](cvr-object-sync) も参照できます。

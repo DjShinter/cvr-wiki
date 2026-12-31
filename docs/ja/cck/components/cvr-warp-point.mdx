@@ -1,30 +1,26 @@
 ---
 title: "CVR Warp Point"
-description: "古いシーンとの互換性のため CCK に残っている、テレポート先を示す旧式のマーカーで、Add Component メニューには表示されず、ゲームでも読み込まれません。"
+description: "古いシーンとの互換性のため CCK に残されている旧式のワープ地点マーカーです。Add Component メニューには表示されず、ゲームでは読み込まれません。"
 tags: [cck, components, world, legacy]
 source: "CVRWarpPoint (Assembly-CSharp.dll)"
-sourceHash: "84cae5c57609"
+sourceHash: "70fb8500d736"
 ---
 
-CVR Warp Point は、ワールド内のテレポート先に名前を付けるために使われていたマーカーです。古いシーンのデシリアライズに必要なため CCK にはクラスが残っていますが、Add Component メニューには表示されず、ゲームの実行時に対応するクラスもありません。古いプレハブに残っている場合は、削除しても問題ありません。
+CVR Warp Point は、ワールド内のテレポート先に名前を付けるために使われていた旧式のマーカーです。古いシーンをデシリアライズできるよう、CCK には今もクラスが含まれています。ただし、Add Component メニューには表示されず、ゲーム側に対応するコンポーネントもありません。古いプレハブに残っていれば削除できます。
 
 <Badge text="許可リスト未登録" variant="caution" />
 
 ## フィールド [#fields]
 
 | 名前 | 型 | 説明 |
-| --- | --- | --- |
+|---|---|---|
 | `warpPointName` | `string` | ワープ地点の表示名です。 |
-| `warpPointDescription` | `string` | 表示名と一緒に表示する説明です。 |
+| `warpPointDescription` | `string` | 名前に添えて表示する説明文です。 |
 
-Inspector の見出しには、UI を操作するとプレイヤーがこのオブジェクトの位置にテレポートするという説明「Will teleport you to the position of this object on ui interaction.」が表示されます。
+Inspector の見出しには「Will teleport you to the position of this object on ui interaction.」とあり、UI の操作でこのオブジェクトの位置へテレポートするという意味です。
 
-## 動作 [#behaviour]
+## 現在の対応状況 [#status]
 
-クラスは `[AddComponentMenu("")]` で登録されているため、現在の CCK ではメニューから追加できません。`CVRWorld` に今も残る非表示の `warpPoints` 配列（`CVRWarpPoint[]`）は、シリアライズ専用です。
+現行の CCK ではメニューから追加できません。[CVR World](cvr-world) には古いシーンを読み込むための非表示のワープ地点リストが残っていますが、現在は使われていません。
 
-ゲーム内で機能しないのは、ゲームのファイルに `CVRWarpPoint` が含まれず、コンテンツフィルターにも対応するルールがないためです。テレポート先の設定には、[CVR World](cvr-world) のスポーン地点か [CVR Portal Marker](cvr-portal-marker) を使います。
-
-## 実装の参照先 [#source]
-
-`Assembly-CSharp.dll` に `CVRWarpPoint` があります。
+現行のゲームビルドにはこのコンポーネントも対応する許可リストのルールもなく、ワープ地点はゲーム内で機能しません。代わりに [CVR World](cvr-world) のスポーン地点、[CVR Portal Marker](cvr-portal-marker)、または [CVR Interactable](cvr-interactable) の Teleport Player アクションを使います。

@@ -1,11 +1,13 @@
 ---
 title: "Tekst in de interface"
-description: "Tekst uit een Lua-script weergeven met TextMeshPro, TextMeshProUGUI of de verouderde component Text (Legacy)."
+description: "Tekst uit een Lua-script instellen op TextMeshPro, TextMeshProUGUI of de verouderde Text-component van Unity UI."
 tags: [lua, recipes]
-sourceHash: "3db8c718060b"
+sourceHash: "431d6f134f50"
 ---
 
-Koppel het GameObject voor de tekstweergave als `textGameObject`, haal de component op via de typenaam `TMPro.TextMeshPro`, `TMPro.TextMeshProUGUI` of `UnityEngine.UI.Text` en stel `text` in. Het GameObject moet binnen dezelfde content vallen als het script, omdat de runtime wijzigingen aan objecten daarbuiten weigert.
+Koppel om tekst vanuit een script weer te geven het GameObject voor de tekstweergave als `textGameObject`. Haal de component `TMPro.TextMeshPro`, `TMPro.TextMeshProUGUI` of `UnityEngine.UI.Text` op via de typenaam en stel `text` in. Laad vooraf de module waartoe de component behoort (`TextMeshPro` of `UnityEngine.UI`), zodat de opgehaalde component bruikbaar is in Lua. Het tekstobject moet binnen de eigen content van het script vallen. Het instellen van `text` op een object daarbuiten veroorzaakt een toegangsfout waardoor het script stopt.
+
+Koppel eventueel de tekstcomponent zelf in plaats van het bijbehorende GameObject (met de knop C naast de vermelding onder Bound Objects). Dan kan de aanroep van `GetComponent` achterwege blijven en kan het script rechtstreeks `BoundObjects.textGameObject.text` instellen. Het spel laadt automatisch de juiste module voor een gekoppelde component.
 
 ## TextMeshPro zonder Canvas [#textmeshpro-version-without-canvas]
 
@@ -47,6 +49,7 @@ end
 
 ```lua
 UnityEngine = require("UnityEngine")
+UI = require("UnityEngine.UI")
 
 function Start()
     -- Bind the gameObject and use GetComponent
@@ -59,3 +62,5 @@ function Start()
     textComponentFromGameObject.text = "Text (Legacy) - Success"
 end
 ```
+
+Voor TextMeshPro-componenten zijn in Lua slechts enkele API-elementen beschikbaar (`text`, `fontSize`, `color`, `alpha`, `alignment`, `outlineColor`, `outlineWidth` en `SetText`). Ze staan in het [bindingsoverzicht](../api/bindings#textmeshpro). Upload de content om het script te testen en bekijk het tekstobject. Daarop verschijnt de regel met "Success". Gebeurt dat niet, dan is in de Lua-console in het hoofdmenu te zien of de component `nil` was (verkeerde typenaam of verkeerd object) of het script door een fout is gestopt.

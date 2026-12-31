@@ -1,111 +1,145 @@
 ---
 title: Serialization
-description: "Mga field ng WasmBehaviour na nagpapanatili ng value mula sa Inspector hanggang sa runtime, at mga attribute para isama o ibukod ang mga field."
+description: Mga value sa Inspector na napupunta sa mga field ng ChilloutVR WASM script, mga suportadong type at attribute, mga reference sa object at asset, mga field ng UnityEvent, at mga hindi nase-save.
 tags: [wasm, serialization]
 source: "WasmScripting.WasmSerializedAttribute (Assembly-CSharp.dll)"
-sourceHash: "325d825ffc60"
+sourceHash: "962b1ae39cb3"
 ---
 
-Sa serialization naipapasa sa tumatakbong script ang mga value ng `WasmBehaviour` na itinakda sa Inspector ng Unity. Sine-serialize ang state sa build upang maisama ang mga panimulang value, saka ito dini-deserialize sa WASM guest kapag ginagawa ang instance ng behaviour. Kabilang na bilang default ang mga public field na may suportadong type. Para isama ang mga private field o custom na class, idagdag ang `[WasmSerialized]`, at para ibukod ang isang public field, gamitin ang `[NonWasmSerialized]`.
+Nase-save sa pag-build ang mga value ng script na itinakda sa Inspector ng Unity. Inilalagay muli ng laro ang mga value sa mga field kapag nilo-load ang content, bago ang `Awake`. Ito lamang ang ginagawa ng serialization, ang paglipat ng mga value mula sa editor papunta sa laro. Hindi nase-save ang anumang pagbabagong ginagawa ng script habang tumatakbo, at sa bawat pag-load ay nagsisimula muli sa mga value sa Inspector. Para mapanatili ang data sa pagitan ng mga pagbisita, kailangang isulat ito ng script ng world gamit ang [Storage ng file](file-storage.md).
 
-## Mga default na tuntunin sa serialization [#default-behavior]
+## Mga field na kasama sa serialization
 
-Kapag walang attribute, sine-serialize lamang ang field kung public instance field ito sa subclass ng `WasmBehaviour` (o nasa hanay ng mga class na maaari ring i-serialize) at kabilang ang type nito sa mga anyong nakalista sa ibaba. Nakasaad ang mga suportadong anyo sa doc comment ng `WasmSerializedAttribute`.
+| Field | Kasama |
+| --- | --- |
+| `public` na instance field na may suportadong type | Oo, maliban kung mayroon itong `[NonWasmSerialized]` o `[System.NonSerialized]`. |
+| `private`, `protected` o `internal` na field na may `[SerializeField]` | Oo, at ipinapakita ito ng Unity sa Inspector. |
+| `private` na field na may `[WasmSerialized]` | Oo, pero hindi ito ipinapakita o sine-save ng Unity, kaya ang value lamang ng field sa editor sa oras ng pag-build ang naipapasa. |
+| Mga `static` at `const` field | Hindi. |
+| Mga property, kabilang ang mga auto-property | Hindi. |
+| `public readonly` na field | Mabibigo ang build at lalabas ang `CS0192`. Idagdag ang `[NonWasmSerialized]` o alisin ang `readonly`. |
+
+Para sa private field na kailangang ma-edit sa Inspector, gamitin ang `[SerializeField]`, gaya sa Unity. Kapaki-pakinabang lamang ang `[WasmSerialized]` para sa value na kinukuwenta sa editor, halimbawa sa `OnBeforeSerialize`.
+
+May value pa rin sa laro ang field na hindi kasama sa serialization. Nakukuha nito ang anumang value na ibinibigay ng field initializer o constructor, dahil ginagawa ng laro ang script gamit ang `new` bago ilapat ang mga na-save na value.
+
+```csharp
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+using WasmScripting;
+
+[Serializable]
+public partial class Checkpoint
+{
+    public string name;
+    public Transform marker;
+    public float bonusSeconds;
+}
+
+public partial class FieldsDemo : WasmBehaviour
+{
+    [Header("Race")]
+    [Range(1, 10)] public int laps = 3;
+    [Tooltip("Seconds before the race starts")]
+    public float countdown = 5f;
+    public Checkpoint[] checkpoints;
+    public List<Color> teamColors;
+    public AnimationCurve speedCurve;
+
+    [SerializeField] private Transform startLine;
+    [NonWasmSerialized] public float elapsed;
+    private int currentLap = 1;
+
+    void Start()
+    {
+        Debug.Log("[Race] lap " + currentLap + ", " + checkpoints.Length + " checkpoints, start at " + startLine.position);
+    }
+}
+```
+
+## Mga suportadong type
 
 | Kategorya | Mga type |
 | --- | --- |
-| Mga primitive na type sa C# | `bool`, `byte`, `sbyte`, `short`, `ushort`, `int`, `uint`, `long`, `ulong`, `float`, `double`, `decimal`, `char`, `string` |
-| Mga object ng Unity | Mga subclass ng `UnityEngine.Object` (`GameObject`, `Component`, `ScriptableObject`, mga asset) |
-| Mga container | `T[]`, `IList<T>`, `IDictionary<K,V>` kung puwede ring i-serialize ang `T`/`K`/`V` |
+| Mga value sa C# | `bool`, `byte`, `sbyte`, `short`, `ushort`, `int`, `uint`, `long`, `ulong`, `char`, `float`, `double`, `string`, at anumang `enum` |
+| Mga value sa Unity | `Vector2`, `Vector3`, `Vector4`, `Vector2Int`, `Vector3Int`, `Quaternion`, `Color`, `Color32`, `Rect`, `RectInt`, `Bounds`, `BoundsInt`, `Matrix4x4`, `LayerMask`, `Plane`, `Ray`, `Ray2D` |
+| Mga object ng Unity | `GameObject`, anumang component kabilang ang iba pang sariling script, at mga asset gaya ng `Material`, `Mesh`, `Texture2D` o `AudioClip` |
+| Mga curve | `AnimationCurve`, `Gradient` |
+| Mga event | Nako-compile ang `UnityEvent` at nananatili sa Inspector ang mga listener nito, pero hindi kailanman tumatakbo ang mga ito sa kasalukuyang CCK (tingnan ang [Mga field ng UnityEvent](#unityevent-fields)) |
+| Mga sariling type | Mga class at struct na may `[Serializable]` at `partial` (tingnan sa ibaba) |
+| Mga collection | `T[]` at `List<T>` ng anumang type sa itaas |
 
-Sine-serialize bilang mga Unity type ang mga Unity struct (`Vector3`, `Quaternion`, `Color`, `Bounds` at iba pa) kung may binding ang type sa WASM, gaya ng mga karaniwang struct.
+Hindi suportado ang mga sumusunod, at nilalaktawan ang mga field na may ganitong mga type nang walang warning. Kabilang dito ang `decimal`, `Dictionary` at iba pang collection type, mga array o list na naglalaman ng mga array o list (`int[][]`, `List<int[]>`), mga sariling generic class, at mga field na interface ang type. Hindi talaga nako-compile ang `UnityEvent<T>`.
 
-## Mga attribute [#the-attributes]
+## Mga sariling class at struct
 
-Parehong nasa namespace na `WasmScripting` ang dalawang attribute, na may buong pangalang `WasmScripting.WasmSerializedAttribute` at `WasmScripting.NonWasmSerializedAttribute`.
+Lagyan ang class o struct ng `[System.Serializable]` at `partial`. Kailangan ng Unity ang `[Serializable]` para ipakita ang type sa Inspector, at ginagawa ng build sa kabilang `partial` na bahagi ang code na magse-save nito. Gumagana rin sa build ang `[WasmSerialized]` sa isang class, pero hindi na ipinapakita o sine-save ng Unity ang field, at hindi maaaring ilagay ang attribute na ito sa struct.
 
-```csharp
-[AttributeUsage(AttributeTargets.Field | AttributeTargets.Class)]
-public class WasmSerializedAttribute : Attribute {}   // include
+Kailangang kasama rin sa serialization ang bawat instance field ng type ayon sa mga tuntunin sa itaas. Dapat public ang field at suportado ang type nito, o mayroon itong `[SerializeField]`. Sapat na ang isang private helper field, isang field na may `[NonSerialized]` o `[NonWasmSerialized]`, o isang auto-property para hindi na masuportahan ang buong type, at lalaktawan nang walang warning ang bawat field na may ganoong type. Ilagay na lang ang helper state sa script mismo o sa pangalawang type na hindi sine-serialize. Walang problema sa mga method, `static` field at `const` field.
 
-[AttributeUsage(AttributeTargets.Field)]
-public class NonWasmSerializedAttribute : Attribute {} // exclude
-```
+## Mga reference sa object at asset
 
-### `[WasmSerialized]` sa field [#wasmserialized-on-a-field]
+Naglalaman ang reference field ng handle sa object sa laro (tingnan ang [Pagpapatakbo ng mga script](architecture.md#object-references-are-handles)). Depende sa tinutukoy ng reference kung ano ang maaaring gawin dito.
 
-Kapag may ganitong attribute ang isang field na hindi public, isinasama ang field sa serialization.
-
-```csharp
-public partial class LapState : WasmBehaviour
-{
-    [WasmSerialized] private int bestLapMs = int.MaxValue;
-}
-```
-
-### `[WasmSerialized]` sa class [#wasmserialized-on-a-class]
-
-Kailangang nasa mismong custom na class (na hindi mula sa Unity) ang attribute para ma-serialize ang mga field nito. Kung walang attribute ang class, susuriin pa rin ng serializer ang reference sa instance nito ngunit lalaktawan ang buong laman ng instance.
-
-```csharp
-[WasmSerialized]
-public class Checkpoint
-{
-    public int  index;
-    public Vector3 position;
-}
-
-public partial class Track : WasmBehaviour
-{
-    public Checkpoint[] checkpoints;  // array of a WasmSerialized class -> deep serialized
-}
-```
-
-### `[NonWasmSerialized]` sa public field [#nonwasmserialized-on-a-public-field]
-
-Ibinubukod ng attribute sa serialization ang pansamantalang state ng UI o ang state na ginagamit sa pag-debug.
-
-```csharp
-public partial class Hud : WasmBehaviour
-{
-    public int score;
-    [NonWasmSerialized] public float debugAnimatedValue;  // not baked
-}
-```
-
-## Mga yugto ng serialization [#when-serialization-happens]
-
-1. Sa build, tinatawag ng `WasmBuildProcessor.BuildScripts` ang `WasmSerializer.SerializeBehaviour(component, eventContext)` para sa bawat `WasmBehaviour` sa scene. Kinukuha ng tawag ang state sa Inspector bilang `WasmSerializedObject` (na binubuo ng `references[]` at isang blob) at iniimbak ito sa `WasmRuntimeBehaviour.serializationData` ng component na ipinalit sa behaviour.
-2. Sa pag-set up ng VM sa runtime, nagbibigay ang `AccessManager.FromObject(behaviour, CVRScriptScopeContext.Self, overrideScope: true)` ng WASM handle sa bawat behaviour. Pagkatapos, kinokopya ng `MarshalSerializedObject(vmData)` ang na-serialize na blob sa guest memory at nagbabalik ng pointer. Sa tawag na `_deserializeInstance(handle, ptr)`, binubuo muli ng guest ang state ng mga field mula sa blob na tinutukoy ng pointer.
-
-Dahil kasama rin sa blob ang `references[]` (isang array ng mga reference sa mga object ng Unity), nananatiling nakaturo sa mga object ang mga field na GameObject at Component mula sa build hanggang sa runtime.
-
-## Mga hindi naipapasa sa serialization [#what-does-not-survive-serialization]
-
-| Ano | Bakit |
+| Tinutukoy ng field | Sa laro |
 | --- | --- |
-| Mga field na wala sa listahan ang type at walang `[WasmSerialized]` | Laging null pagkatapos ng deserialization. |
-| Mga lokal na variable sa mga method | Sa runtime lang umiiral ang mga ito. |
-| Mga static field | Global na state ito ng guest at walang sariling kopya ang bawat instance. Nananatili ang mga ito sa iba't ibang behaviour pero nawawala kapag nag-restart ang VM. |
-| Mga delegate, function pointer at raw native pointer | Walang naililipat sa mga ito. |
+| Object o component sa loob ng sariling content | Reference sa aktuwal na object na maaaring basahin at baguhin. |
+| Isa pang sariling script | Ang mismong script object na iyon, kasama ang mga field at method nito. |
+| Asset gaya ng material, mesh, texture o audio clip | Reference na maaaring basahin at baguhin. |
+| Prefab asset mula sa project | Hindi magagamit. Nabibigo ang lahat ng tawag dito na may pagsusuri ng access, kabilang ang `Instantiate`. Gumamit na lang ng reference sa kopya sa scene o prop. |
+| Sariling ScriptableObject | Hindi suportado. Walang kopya ng class o data ng asset sa module, kaya ilagay na lang sa script ang data na kailangang pagsaluhan. |
 
-## UnityEvents [#unityevents]
+Dumarating ang mga field na `AnimationCurve` at `Gradient` bilang mga reference sa aktuwal na kopya sa laro, kaya tawag sa laro ang `speedCurve.Evaluate(t)`. I-cache ang mga resulta kung madalas na kinukuwenta ang mga ito.
 
-Sa build, binabago ang mga persistent call na idinagdag sa Inspector ng Unity (halimbawa, sa `Button.onClick`) upang tawagin ang `WasmRuntimeBehaviour.TriggerScriptEvent*(...)`. Target lamang ng tawag ang pinapalitan, kaya nananatili ang orihinal na na-serialize na state ng `m_Arguments`/`m_Mode`. Nasa [Pag-redirect ng mga Event ng Unity](unity-events-rewiring.md) ang mga detalye.
+## Mga field ng UnityEvent
 
-## Interface [#interface]
+Nako-compile ang field na `public UnityEvent` at ipinapakita ang karaniwang listahan ng mga event sa Inspector, pero sa kasalukuyang CCK, hindi ikinakabit ng build ang mga listener na idinagdag doon. Walang ginagawa ang pagtawag sa `Invoke()` sa field anuman ang mga listener nito, at walang ibinibigay na warning ang build o ang laro. Direktang tawagin mula sa script ang mga kailangang method, halimbawa gamit ang field na tumutukoy sa ibang script.
 
-Ginagamit ng serializer ang marker interface na `IWasmSerialized` upang matukoy kung alin ang isasama sa serialization. Kinikilala nito ang parehong `WasmScripting.IWasmSerialized` at `IWasmSerialized`, at implicit na ini-implement ng `WasmBehaviour` ang marker interface.
+Gumagana naman ang kabaligtaran, ang pagtawag ng UI button o CVR Interactable sa script, pati ang pagpasa ng mga argument. Tinatalakay ito sa [Pag-redirect ng mga UnityEvent](unity-events-rewiring.md).
 
-## Gabay sa pagpili ng mga field [#practical-guidance]
+## Pagpapatakbo ng code bago at pagkatapos ng serialization
 
-| Data | Gagawin mo |
+May dalawang event na maaaring gamitin. Tumatakbo ang `OnBeforeSerialize` sa Unity Editor habang nagbi-build, bago basahin ang mga value, kaya maaaring magkalkula ng data na maisasama sa build. Tumatakbo ang `OnAfterDeserialize` sa laro agad pagkatapos mailapat ang mga value at bago ang `Awake`. Kapag nagkaroon ng exception sa `OnAfterDeserialize`, hihinto ang buong module, kaya panatilihing simple ito.
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class BuildTimeTable : WasmBehaviour
+{
+    public float[] sineTable;
+
+    // Runs in the Unity editor when you build, before the values are saved.
+    void OnBeforeSerialize()
+    {
+        sineTable = new float[64];
+        for (int i = 0; i < sineTable.Length; i++)
+            sineTable[i] = Mathf.Sin(i / 64f * Mathf.PI * 2f);
+    }
+
+    // Runs in the game right after the saved values are applied, before Awake.
+    void OnAfterDeserialize()
+    {
+        Debug.Log("[Table] loaded " + sineTable.Length + " entries");
+    }
+}
+```
+
+## Mga attribute sa Inspector
+
+Kinikilala ng module ang mga sumusunod na attribute ng Unity, kaya maaaring gamitin ang mga ito sa mga field. Kabilang dito ang `[SerializeField]`, `[HideInInspector]`, `[Header]`, `[Space]`, `[Tooltip]`, `[Range]`, `[ColorUsage]` at, sa mga class, ang `[RequireComponent]` at `[DefaultExecutionOrder]` (na nako-compile pero walang epekto, tingnan ang [Pagkakasunod ng pagpapatakbo](events.md#execution-order)). Nako-compile sa Unity ang iba pang attribute nito gaya ng `[TextArea]`, `[Min]`, `[ContextMenu]` o `[FormerlySerializedAs]`, pero nagdudulot ang mga ito ng error na `CS0246` sa WASM build. Ilagay ang mga ito sa loob ng `#if !CVR_SCRIPTING_ENVIRONMENT` kung kailangan sa editor (tingnan ang [Paggawa ng WASM script](authoring.md#compile-defines)).
+
+## Mga hindi nase-save
+
+| Ano | Resulta |
 | --- | --- |
-| Anumang gusto mong ipakita sa Inspector | Ilagay sa public field para mapanatili ang value at madali mo itong ma-edit. |
-| Mga private helper na kailangan mong panatilihin sa pagitan ng mga session ng paglalaro | `[WasmSerialized]`. |
-| Mga cache o state ng UI na binubuo mong muli sa `Start` o `OnEnable` | Ilagay ang `[NonWasmSerialized]` kung public ang field, o panatilihin itong private nang walang `[WasmSerialized]`. |
-| Mga custom na data type | Lagyan ng `[WasmSerialized]` ang class. Sakop pa rin ang mga field ng karaniwang tuntunin para sa mga public field at attribute. |
+| Mga pagbabagong ginagawa ng script habang tumatakbo | Nawawala kapag inalis sa memory ang content. I-save ang data ng world gamit ang [Storage ng file](file-storage.md). |
+| State sa ibang client | Nagsisimula ang bawat client, kabilang ang client ng manlalarong sumali kalaunan, mula sa mga value sa Inspector. Ipadala ang state gamit ang [Networking](networking.md). |
+| Mga value ng field ng orihinal kapag kinopya ito gamit ang `Instantiate` | Natatanggap ng mga script sa kopya ang mga value sa Inspector na na-save sa build. Itakda ang mga kailangang value sa kopya pagkatapos ng `Instantiate`. |
+| Mga `static` field | Pinagsasaluhan ng lahat ng script ng iisang content at nire-reset sa bawat pag-load ng content. |
+| Mga field na hindi suportado ang type | Ang value mula sa initializer ng bawat field. |
 
-## Mga kaugnay na pahina [#related]
+## Mga kaugnay na pahina
 
-Tinatalakay sa [Pagsulat ng WASM Script](authoring.md) kung saan ginagamit ang mga attribute sa karaniwang proseso, at sinusundan sa [Lifecycle ng runtime](runtime-lifecycle.md) ang daloy ng tawag sa `_deserializeInstance`. Para baguhin ang state bago ito i-serialize o pagkatapos itong i-deserialize, tingnan ang mga hook sa [Mga Event](events.md) na `OnBeforeSerialize` / `OnAfterDeserialize`.
+Ipinapaliwanag sa [Paggawa ng WASM script](authoring.md) kung saan ginagamit ang mga attribute na ito sa pagsulat ng script, at sa [Lifecycle ng script](runtime-lifecycle.md) kung kailan inilalapat ang mga value. Nasa [Mga Event](events.md) naman ang buong listahan ng mga event.

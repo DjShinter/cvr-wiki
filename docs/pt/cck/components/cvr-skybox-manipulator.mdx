@@ -1,55 +1,57 @@
 ---
 title: "CVR Skybox Manipulator"
-description: "Personaliza o material, a malha, a origem e o transform local do skybox da câmera de destino."
+description: "Personaliza o material, a malha, a origem e o transform local do skybox de uma câmera de destino."
 source: "ABI.CCK.Components.CVRSkyboxManipulator (Assembly-CSharp.dll)"
-sourceHash: "2674d0865092"
+sourceHash: "ac58c4c37b57"
 ---
 
-O CVR Skybox Manipulator redesenha o skybox de uma câmera por meio de um buffer de comandos. O componente aceita um material ou uma malha próprios, além de ajustes para a origem da paralaxe e para a posição, a rotação e a escala locais. Use o componente em configurações com câmeras empilhadas que precisem redesenhar o skybox sem limpar o buffer de profundidade. Como ele também funciona no modo de edição, é possível conferir o resultado no editor.
+O CVR Skybox Manipulator redesenha o skybox de uma câmera por meio de um buffer de comandos. É possível atribuir ao componente um material ou uma malha próprios, uma origem para o efeito de paralaxe e uma posição, rotação e escala locais. É útil em configurações de câmeras empilhadas, nas quais o skybox precisa ser redesenhado sem limpar o buffer de profundidade. Como funciona no modo de edição, também é possível conferir o resultado no editor.
 
 <Badge text="Permitido em avatares, props e mundos" variant="success" />
 
 :::note
-O componente não altera a iluminação da cena nem a iluminação global. Se a intenção for apenas trocar o material do skybox, use o componente [Skybox](https://docs.unity3d.com/ScriptReference/Skybox.html) do Unity.
+O componente não afeta a iluminação da cena nem a iluminação global. Para apenas trocar o material do skybox, use o componente [Skybox](https://docs.unity3d.com/ScriptReference/Skybox.html) do Unity.
 :::
 
 ## Campos [#fields]
 
 | Nome | Tipo | Valor padrão | Descrição |
 |---|---|---|---|
-| `targetCamera` | `Camera` | Câmera do mesmo GameObject, atribuída ao adicionar o componente | Câmera cujo skybox será redesenhado. Para alterar o skybox da câmera do jogador, atribua a câmera de referência do [CVR World](cvr-world). O campo é obrigatório, pois o componente se desativa quando não há uma câmera definida. |
-| `useCustomSkyboxMaterial` | `bool` | `false` | Substitui o material atual do skybox da câmera por `skyboxMaterial`. |
-| `skyboxMaterial` | `Material` | | Material personalizado para o skybox. |
-| `useCustomSkyboxMesh` | `bool` | `false` | Substitui a malha padrão de esfera ou cubo por `skyboxMesh`. |
-| `skyboxMesh` | `Mesh` | | Malha personalizada para o skybox. |
-| `centerOnEye` | `float` | `1` | Com `0`, o centro do skybox fica na origem. Com `1`, coincide com o ponto de vista da câmera. O intervalo de `0` a `1` permite interpolar entre os dois pontos. |
-| `originTransform` | `Transform` | | Define a origem do efeito de paralaxe. Se o campo estiver vazio, o componente usa a origem do mundo. |
-| `alignToWorldSpace` | `bool` | `true` | Faz o skybox seguir a orientação do espaço do mundo em vez da rotação da câmera. |
-| `localPosition` | `Vector3` | `(0, 0, 0)` | Deslocamento em relação à câmera e à origem. |
-| `localRotation` | `Vector3` | `(0, 0, 0)` | Ângulos de Euler que definem a rotação em relação à câmera e à origem. |
-| `localScale` | `Vector3` | `(0.5, 0.5, 0.5)` | Fatores de escala do skybox. |
+| `targetCamera` | `Camera` | Câmera no mesmo GameObject, ao adicionar o componente | Câmera cujo skybox será manipulado. Atribua a câmera de referência do [CVR World](cvr-world) para alterar o skybox da câmera do jogador. O campo é obrigatório. Sem ele, o componente se desativa. |
+| `useCustomSkyboxMaterial` | `bool` | `false` | Usa `skyboxMaterial` no lugar do material atual do skybox da câmera. |
+| `skyboxMaterial` | `Material` | | Material personalizado do skybox. |
+| `useCustomSkyboxMesh` | `bool` | `false` | Usa `skyboxMesh` no lugar da malha integrada de esfera ou cubo. |
+| `skyboxMesh` | `Mesh` | | Malha personalizada do skybox. |
+| `centerOnEye` | `float` | `1` | Com `0`, o centro do skybox fica na origem. Com `1`, fica no ponto de vista da câmera. Os valores intermediários interpolam entre os dois pontos. O intervalo vai de `0` a `1`. |
+| `originTransform` | `Transform` | | Ponto de origem do efeito de paralaxe. Quando não definido, o componente usa a origem do mundo. |
+| `alignToWorldSpace` | `bool` | `true` | Alinha o skybox ao espaço do mundo em vez de acompanhar a rotação da câmera. |
+| `localPosition` | `Vector3` | `(0, 0, 0)` | Deslocamento da posição em relação à câmera e à origem. |
+| `localRotation` | `Vector3` | `(0, 0, 0)` | Rotação em ângulos de Euler em relação à câmera e à origem. |
+| `localScale` | `Vector3` | `(0.5, 0.5, 0.5)` | Escala do skybox. |
 
 ## Modos de renderização [#render-modes]
 
-A configuração dos campos determina qual malha o componente usa e como a renderiza.
+Os campos determinam qual malha é desenhada e como ela é renderizada.
 
 | Modo | Condição | Renderização |
 |---|---|---|
-| Seis faces (malha personalizada) | A malha personalizada está em uso e contém exatamente seis submalhas. | O componente desenha cada submalha `i` com a passagem `i` do shader, até o limite de passagens do material. |
-| Personalizado | A malha personalizada está em uso e tem outra quantidade de submalhas. | O componente usa a primeira passagem para desenhar a primeira submalha. |
-| Seis faces (cubo) | A malha personalizada está desativada, e o shader do material tem pelo menos seis passagens e inclui `6 Sided` ou `6Sided` no nome. | O componente desenha o cubo padrão com uma passagem por face. |
-| Esfera | Demais configurações. | O componente usa a primeira passagem para desenhar a esfera padrão do skybox. |
+| Seis faces (malha personalizada) | A malha personalizada está ativada e tem exatamente seis submalhas. | Cada submalha `i` é desenhada com a passagem `i` do shader, até o limite de passagens do material. |
+| Personalizado | A malha personalizada está ativada e tem outra quantidade de submalhas. | Primeira submalha com a primeira passagem. |
+| Seis faces (cubo) | Sem malha personalizada, o shader do material contém `6 Sided` ou `6Sided` no nome e tem pelo menos seis passagens. | Malha de cubo integrada, com uma passagem por face. |
+| Esfera | Demais casos. | Esfera integrada do skybox, com a primeira passagem. |
 
 ## Comportamento [#behaviour]
 
-Ao ativar o componente, o jogo verifica se `targetCamera` é a câmera de referência do [CVR World](cvr-world) e, nesse caso, usa a câmera ativa do jogador.
+Se `targetCamera` for a câmera de referência do [CVR World](cvr-world), o jogo a substitui pela câmera ativa do jogador quando o componente é habilitado.
 
-O componente desenha o skybox com um buffer de comandos em `CameraEvent.BeforeForwardOpaque`. Enquanto está habilitado, mantém o valor de `clearFlags` da câmera de destino em `Nothing` e, quando é desabilitado, restaura o valor anterior. Em VR, com renderização instanciada de passagem única, o componente desenha o skybox uma vez por olho e aplica o deslocamento de cada um para preservar a aparência de distância infinita.
+Em um avatar ou prop, o campo só pode apontar para uma câmera do próprio avatar ou prop. O jogo mantém essa câmera apenas quando ela renderiza para uma textura, portanto nesses conteúdos o componente não consegue alterar o céu que o jogador vê diretamente. Use-o em uma câmera do próprio conteúdo que renderize para uma textura. Sem uma câmera, o jogo registra a mensagem `CustomSkyboxController requires a target Camera to be set!` no log e desativa o componente.
 
-## Propriedades para scripts [#scripting-properties]
+O componente desenha o skybox antes da geometria opaca da câmera. Enquanto está habilitado, define `clearFlags` da câmera de destino como `Nothing` e restaura o valor original ao ser desabilitado. Em VR, com renderização instanciada de passagem única, o skybox é desenhado uma vez por olho com o deslocamento correspondente, preservando a aparência de distância infinita.
 
-As propriedades `SkyboxMaterial`, `UseCustomSkyboxMaterial`, `SkyboxMesh`, `UseCustomSkyboxMesh`, `CenterOnEye` (com valores limitados de `0` a `1`), `OriginTransform`, `AlignToWorldSpace`, `LocalPosition`, `LocalRotation` e `LocalScale` dão acesso aos campos correspondentes. Alterar qualquer uma delas agenda a reconstrução do buffer de comandos. Alterações no material ou na malha também limpam o respectivo valor em cache. Para agendar a reconstrução sem alterar valores, chame `ForceUpdate()`, que limpa os dois caches e reconstrói o buffer na próxima renderização.
+## Alterações em tempo de execução [#changing-it-at-runtime]
+
+Os eventos do Unity podem ativar e desativar o componente e definir `SkyboxMaterial`, `UseCustomSkyboxMaterial`, `SkyboxMesh`, `UseCustomSkyboxMesh`, `CenterOnEye` (limitado ao intervalo de `0` a `1`), `OriginTransform` e `AlignToWorldSpace`, propriedades que correspondem aos campos acima. As propriedades `LocalPosition`, `LocalRotation` e `LocalScale` são valores `Vector3`, tipo que o Inspector de eventos do Unity não oferece. Scripts Lua na build com suporte a scripts podem ler as dez propriedades e defini-las em um manipulador do próprio conteúdo. A alteração aparece na próxima renderização da câmera. Lua também pode chamar `ForceUpdate()` para reconstruir o skybox sem alterar os valores.
 
 ## Tópicos relacionados [#related]
 
-O componente corresponde ao tipo `ABI.CCK.Components.CVRSkyboxManipulator` em `Assembly-CSharp.dll`. Consulte também [CVR Mirror](cvr-mirror), [CVR Camera Helper](cvr-camera-helper) e [CVR World](cvr-world).
+Consulte também [CVR Mirror](cvr-mirror), [CVR Camera Helper](cvr-camera-helper) e [CVR World](cvr-world).

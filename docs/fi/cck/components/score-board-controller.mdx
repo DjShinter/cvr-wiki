@@ -1,48 +1,50 @@
 ---
 title: "Score Board Controller"
-description: "Näyttää Game Instance Controller -komponentin ajastimet, tilan, joukkueiden pisteet ja pelaajaluettelot Unityn Text-komponenteilla."
+description: "Näyttää Game Instance Controller -komponentin ajastimet, tilat, joukkueiden pisteet ja pelaajaluettelot Unityn käyttöliittymän Text-komponenteilla."
 tags: [cck, components, gameplay, ui, world]
 source: "ABI.CCK.Components.ScoreBoardController (Assembly-CSharp.dll)"
-sourceHash: "96ee2794f355"
+sourceHash: "15de542d659e"
 ---
 
-Score Board Controller yhdistää käyttöliittymän vanhat `Text`-komponentit [Game Instance Controller](game-instance-controller) -komponenttiin, minkä jälkeen peli päivittää tekstikenttiin kierrosajastimen lukeman, pelin tilan, joukkueiden pisteet ja pelaajaluettelot.
+Score Board Controller kytkee käyttöliittymän vanhanmalliset `Text`-komponentit [Game Instance Controller](game-instance-controller) -komponenttiin. Peli kirjoittaa sen jälkeen tekstikenttiin kierrosajastimen ajan, pelin tilan, joukkueiden pisteet ja pelaajaluettelot.
 
 <Badge text="Sallittu maailmoissa" variant="success" />
 
-## Kentät [#fields]
+Komponenttia ei voi käyttää propeissa eikä avatareissa, sillä peli poistaa sen niistä latauksen yhteydessä.
+
+## Kentät
 
 | Kenttä | Tyyppi | Kuvaus |
-|--------|--------|--------|
-| `gameInstanceController` | `GameInstanceController` | Tulostaulua ohjaava komponentti. |
-| `roundTimers` | `List<Text>` | Tekstikentät, jotka näyttävät kierrosajastimen muodossa `mm:ss`. |
-| `roundStatus` | `List<Text>` | Tekstikentät, jotka näyttävät pelin tilatekstin. |
-| `teamElements` | `List<ScoreBoardDisplayElementsTeam>` | Yksi merkintä joukkuetta kohden samassa järjestyksessä kuin ohjaimen `teams`-luettelossa. |
+|---|---|---|
+| `gameInstanceController` | `GameInstanceController` | Tulostaulusta vastaava ohjain. |
+| `roundTimers` | `List<Text>` | Tekstikentät, joissa kierrosajastimen aika näkyy muodossa `mm:ss`. |
+| `roundStatus` | `List<Text>` | Pelin tilatekstin näyttävät tekstikentät. |
+| `teamElements` | `List<ScoreBoardDisplayElementsTeam>` | Yksi alkio kutakin joukkuetta kohden, samassa järjestyksessä kuin ohjaimen `teams`-luettelossa. |
 
-Jokainen `ScoreBoardDisplayElementsTeam`-merkintä sisältää seuraavat kentät.
+Kussakin `ScoreBoardDisplayElementsTeam`-alkiossa on seuraavat kentät.
 
 | Kenttä | Tyyppi | Kuvaus |
-|--------|--------|--------|
-| `playerLists` | `List<Text>` | Joukkueen pelaajaluettelo, jossa on yksi nimi rivillä. Valmiin pelaajan nimen edessä on `[R] `, muun pelaajan edessä `[_] `. |
-| `teamScore` | `List<Text>` | Joukkueen tämänhetkiset pisteet. |
+|---|---|---|
+| `playerLists` | `List<Text>` | Joukkueen pelaajaluettelo, jossa kullakin rivillä on yksi nimi. Valmiin pelaajan nimen eteen lisätään `[R] ` ja muun pelaajan nimen eteen `[_] `. |
+| `teamScore` | `List<Text>` | Joukkueen nykyiset pisteet. |
 
-## Toiminta [#behaviour]
+## Toiminta
 
-Käynnistyessään tulostaulu lisää itsensä metodissa `Start` ohjaimen `ScoreBoardControllers`-luetteloon. Siitä lähtien ohjain huolehtii tulostaulun päivityksistä ja kirjoittaa uudet tiedot tekstikenttiin aina, kun joukkueluettelo, pisteet tai pelin tila muuttuvat.
+Tulostaulu ei itse käsittele pelin tilaa. Tulostaulun käynnistyttyä Game Instance Controller päivittää sen tekstikentät aina, kun joukkueluettelo, pisteet tai pelin tila muuttuu. Yksi ohjain voi ohjata useita tulostauluja.
 
-Näytettävä tilateksti määräytyy `GameInstanceController.GameStates`-arvon mukaan.
+Tilatekstikentissä näkyy ohjaimen pelitila:
 
 | Tila | Teksti |
-|------|--------|
+|---|---|
 | `0` | `waiting for players` |
 | `5` | `ready up` |
 | `7` | `Round starting` |
 | `10` | `game in progress` |
 
 :::note
-Tekstikenttien tyyppi on vanhan käyttöliittymän `UnityEngine.UI.Text`, joten kenttiin ei voi liittää TextMeshPro-komponentteja.
+Kenttien tyyppi on `UnityEngine.UI.Text` (vanhan käyttöliittymän teksti), joten kenttiin ei voi liittää TextMeshPro-komponentteja.
 :::
 
-## Aiheesta lisää [#related]
+## Aiheesta lisää
 
-Katso pelin muiden osien määritykset sivuilta [Combat System](combat-system) ja [Control Point](control-point). Luokat `ABI.CCK.Components.ScoreBoardController`, `ABI.CCK.Components.ScoreBoardDisplayElementsTeam` ja `ABI.CCK.Components.GameInstanceController` ovat kokoonpanossa `Assembly-CSharp.dll`.
+Pelin muiden osien määrittämisestä kerrotaan sivuilla [Combat System](combat-system) ja [Control Point](control-point).

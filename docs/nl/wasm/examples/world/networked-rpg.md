@@ -1,20 +1,20 @@
 ---
 title: RPG met netwerksynchronisatie
-description: In deze RPG voor meerdere spelers in een wereld beheert de speler met het laagste netwerk-ID de groep. Groepsleden verdienen XP, stijgen in niveau en zien elkaars statistieken doordat de clients die met een momentopname synchroniseren.
+description: Een RPG voor meerdere spelers in een wereld waarin de speler met het laagste netwerk-ID de groep beheert. Groepsleden verdienen XP, stijgen in niveau en zien elkaars statistieken via een gesynchroniseerde momentopname.
 tags: [wasm, examples, world, game, rpg, networking]
 source: docs/examples/world/NetworkedRpg.cs
-sourceHash: "6dbf374bdd64"
+sourceHash: "597ec4b47e64"
 ---
 
-In deze multiplayerversie van de [RPG](rpg.md) vormen maximaal 64 spelers samen een groep in een wereld. De client van één speler bepaalt de gedeelde speltoestand, houdt die bij in een `List<PartyMember>` en verwerkt alle acties. De andere spelers sturen verzoeken met `MSG_ATTACK`, `MSG_REST` of `MSG_JOIN_REQUEST`. De beslissende client controleert die verzoeken, voert ze uit en deelt daarna een volledige momentopname met alle spelers. Elke client gebruikt `Player.GetAllPlayers()` om zelfstandig vast te stellen wie het laagste netwerk-ID heeft en daarmee de speltoestand bepaalt. De speltoestand staat alleen in het geheugen en blijft beschikbaar zolang er een speler met de laatste momentopname in de instantie aanwezig is. Zodra de laatste speler vertrekt, gaat de speltoestand verloren. Gebruik `FileStorage` als de toestand langer bewaard moet blijven. Het script maakt gebruik van `LocalPlayer.PlayerObject`, `Player.GetAllPlayers()` en `Networking`.
+Dit is de multiplayerversie van de [RPG](rpg.md), waarin maximaal 64 spelers samen een groep vormen in een wereld. Eén speler beheert de gedeelde speltoestand (`List<PartyMember>`) en verwerkt elke actie. De overige spelers sturen verzoeken met `MSG_ATTACK`, `MSG_REST` of `MSG_JOIN_REQUEST`. De beslissende client controleert de verzoeken, voert de acties uit en verstuurt een volledige momentopname naar iedereen. De speler met het laagste netwerk-ID bepaalt de speltoestand. Elke client zoekt die speler zelf op via `Player.GetAllPlayers()`. De toestand blijft alleen in het geheugen bewaard zolang iemand met de laatste momentopname in de instantie aanwezig is. Zodra iedereen vertrekt, gaat die toestand verloren. Voeg permanente opslag via `FileStorage` toe als de speltoestand langer bewaard moet blijven. Het script gebruikt `LocalPlayer.PlayerObject`, `Player.GetAllPlayers()` en `Networking` en is bedoeld voor een wereld.
 
-## Scèneconfiguratie [#scene-setup]
+## Scèneconfiguratie
 
-Maak twee TMP-labels aan. Laat `partyLabel` de statistieken van alle groepsleden tonen en `statusLabel` het resultaat van acties. Voeg de knoppen Attack en Rest toe en koppel ze in die volgorde aan de methoden met het attribuut `[ExternallyVisible]`, `OnAttackClicked` en `OnRestClicked`. Voeg de component `NetworkedRpg` toe aan het hoofdobject van de wereld.
+Voeg twee TMP-labels toe, `partyLabel` met de statistieken van alle groepsleden en `statusLabel` voor het resultaat van acties. Voeg ook de knoppen Attack en Rest toe en koppel ze in die volgorde aan de met `[ExternallyVisible]` gemarkeerde methoden `OnAttackClicked` en `OnRestClicked`. Plaats de component `NetworkedRpg` op een GameObject in de wereld en sleep beide labels naar de component.
 
-## Toewijzing van het spelbeheer [#authority-model]
+## Toewijzing van het spelbeheer
 
-`Networking.GetInstanceOwner()` ligt voor de hand om te bepalen wie de speltoestand beheert, maar deze methode is in de huidige build van het spel een stub die geen echte speler teruggeeft. Daardoor is een vergelijking als `GetInstanceOwner() == LocalPlayer.PlayerObject` op geen enkele client waar en moet het script zelf een speler aanwijzen. Daarvoor selecteert `GetAuthority()` uit de resultaten van `Player.GetAllPlayers()` de speler met het laagste netwerk-ID. Omdat de server de netwerk-ID's toewijst en alle clients dezelfde ID's zien, komen ze allemaal bij dezelfde speler uit. Baseer de keuze nooit op de volgorde die `GetAllPlayers()` teruggeeft, want die verschilt per client.
+`Networking.GetInstanceOwner()` lijkt geschikt om te bepalen welke speler de speltoestand beheert, maar in de huidige build is deze methode een tijdelijke implementatie die geen echte speler teruggeeft. Een controle als `GetInstanceOwner() == LocalPlayer.PlayerObject` is daardoor op geen enkele client waar. Het script wijst zelf de beslissende client aan. `GetAuthority()` geeft de speler met het laagste netwerk-ID uit `Player.GetAllPlayers()` terug. Omdat de server de netwerk-ID's toewijst en alle clients dezelfde ID's zien, komen ze allemaal bij dezelfde speler uit. Gebruik hiervoor niet de volgorde van `GetAllPlayers()`, want die verschilt per client.
 
 ```mermaid
 sequenceDiagram
@@ -28,16 +28,16 @@ sequenceDiagram
   Note over E: Check sender == GetAuthority(),<br/>replace party[] with the payload, refresh the UI
 ```
 
-## Berichtprotocol [#message-protocol]
+## Berichtprotocol
 
 | Tag | Berichtnaam | Afzender → ontvanger | Payload |
 | --- | --- | --- | --- |
 | 1 | `MSG_JOIN_REQUEST` | elke client → beslissende client | (geen) |
-| 2 | `MSG_STATE` | beslissende client → alle clients | aantal groepsleden als `int`, gevolgd door 18 bytes per groepslid |
+| 2 | `MSG_STATE` | beslissende client → alle clients | aantal groepsleden als `int` + 18 bytes per groepslid |
 | 3 | `MSG_ATTACK` | elke client → beslissende client | (geen) |
 | 4 | `MSG_REST` | elke client → beslissende client | (geen) |
 
-De gegevens van een groepslid beslaan 18 bytes volgens de onderstaande indeling.
+Per groepslid zijn 18 bytes nodig.
 
 ```text
 [2 bytes] netId (short)
@@ -47,36 +47,47 @@ De gegevens van een groepslid beslaan 18 bytes volgens de onderstaande indeling.
 [4 bytes] xp (int)
 ```
 
-Een momentopname van vier spelers beslaat 77 bytes, waarvan 1 byte voor de tag, 4 bytes voor het aantal groepsleden en 4 × 18 bytes voor hun gegevens. De `BufferWriter` krijgt bij het aanmaken precies de benodigde capaciteit (`5 + party.Count * 18`) en kan zo nodig groeien.
+Een momentopname van vier spelers beslaat 77 bytes, met 1 byte voor de tag, 4 bytes voor het aantal groepsleden en 4 × 18 bytes voor hun gegevens. De `BufferWriter` krijgt bij het aanmaken precies die capaciteit (`5 + party.Count * 18`) en groeit zo nodig verder.
 
-## Ontwerpkeuzes [#design-notes]
+## Ontwerpkeuzes
 
-Gebruik voor de speltoestand van de groep een compacte struct (`PartyMember`) met alleen de velden die de clients synchroniseren. Laat Unity-referenties zoals `Player` en `Transform` weg uit de gesynchroniseerde gegevens. Verstuur `netId`, zodat clients de bijbehorende speler zo nodig lokaal kunnen opzoeken via `Player.GetAllPlayers()`. Identificeer spelers met `GetNetworkId()` binnen een sessie of met `GetUserId()` voor een blijvend ID, waarvoor het recht `AccessUserIdentity` nodig is. Gebruik daarvoor nooit `GetUsername()`, omdat gebruikersnamen kunnen veranderen.
+Bewaar de groepstoestand in een compacte struct (`PartyMember`) met alleen de velden die gesynchroniseerd worden. Laat objectreferenties zoals `Player` en `Transform` buiten de gesynchroniseerde gegevens, omdat ze alleen betekenis hebben op de client die ze bewaart. Verstuur `netId` en zoek zo nodig de bijbehorende speler lokaal op via `Player.GetAllPlayers()`. Identificeer spelers met `GetNetworkId()` (per sessie) of `GetUserId()` (blijvend, vereist `AccessUserIdentity`). Gebruik nooit `GetUsername()`, omdat gebruikersnamen kunnen veranderen.
 
-Ook als een andere speler de speltoestand gaat bepalen, blijft de groep bestaan. Bij vertrek geeft `OnPlayerLeft` de vertrekkende speler mee aan `IsAuthority(player)`, zodat de controle die speler overslaat als die tijdens de afhandeling van de gebeurtenis nog in de spelerslijst staat. Vertrekt de speler die de speltoestand bepaalt, dan slaagt de controle op de client met het laagste resterende netwerk-ID. Die client werkt verder met de laatst ontvangen momentopname, voegt de eigen speler toe als die nog ontbreekt, verwijdert het vertrekkende groepslid en stuurt de bijgewerkte momentopname naar iedereen. Een nieuw ontvangen momentopname mag de vorige overschrijven. Kruist het `MSG_JOIN_REQUEST` van een speler die later aansluit onderweg een `MSG_STATE`, dan ontvangt die speler kort na elkaar twee momentopnamen en geldt de tweede.
+De groep blijft bestaan bij overdracht van het spelbeheer. Zodra een speler vertrekt, roept `OnPlayerLeft` de methode `IsAuthority(player)` aan met de vertrekkende speler als uitzondering, omdat die tijdens de gebeurtenis nog in de lijst kan staan. Als de speler die de toestand bepaalt is vertrokken, slaagt de controle nu op de client van de speler met het laagste resterende netwerk-ID. Die client beschikt al over de laatst ontvangen momentopname, voegt de eigen speler toe als die ontbreekt, verwijdert het vertrekkende groepslid en verstuurt de bijgewerkte toestand naar iedereen. Momentopnamen mogen elkaar overschrijven. Kruist een `MSG_JOIN_REQUEST` van een speler die later aansluit onderweg een `MSG_STATE`, dan krijgt die speler twee momentopnamen kort na elkaar en geldt de tweede.
 
-Accepteer `MSG_STATE` alleen van de speler die op dat moment de speltoestand bepaalt. Verifieer de afzender met `sender == GetAuthority()` voordat de speltoestand verandert en controleer bij ontvangst of de gegevens binnen de grenzen van de array vallen. Omdat een kwaadwillende afzender `count = 2147483647` kan opgeven, moet de code het aantal vóór de geheugenallocatie begrenzen tot een redelijke waarde, in dit voorbeeld 64.
+Accepteer `MSG_STATE` alleen van de huidige beslissende client. Controleer vóór elke wijziging met `sender == GetAuthority()` of de afzender klopt en controleer bij ontvangst de arraygrenzen. Een kwaadwillende afzender kan bijvoorbeeld `count = 2147483647` opgeven. Begrens dat aantal vóór de geheugenallocatie tot een redelijke waarde (hier 64).
 
-Stuur alleen een bericht naar alle spelers wanneer de speltoestand daadwerkelijk verandert, dus nooit elk frame. Dat is bijvoorbeeld het geval bij een rake aanval, bij vertrek of aankomst van een speler of bij overdracht van het beheer. Op deze schaal is een volledige momentopname klein genoeg en eenvoudiger dan afzonderlijke wijzigingen per statistiek. Alleen wijzigingen doorgeven wordt aantrekkelijk zodra de groep honderden leden telt of het spel gedetailleerde positiegegevens bijhoudt.
+Verstuur alleen een momentopname naar iedereen bij een daadwerkelijke wijziging van de toestand (een rake aanval, een aankomende of vertrekkende speler of een overdracht van het spelbeheer). Doe dit nooit elk frame. Op deze schaal is een volledige momentopname klein genoeg en eenvoudiger dan afzonderlijke wijzigingen per statistiek. Protocollen die alleen wijzigingen versturen, worden interessant bij honderden groepsleden of bij gedetailleerde positiegegevens.
 
-Weeg af of het de moeite waard is om `party` via `FileStorage` te bewaren. Permanente opslag maakt de overdracht van de speltoestand ingewikkelder wanneer de speler vertrekt die de speltoestand bepaalt. Werk eerst uit hoe die overdracht met opslag verloopt en voeg opslag alleen toe als het spelontwerp daarom vraagt.
+Bepaal zorgvuldig of `party` via `FileStorage` bewaard moet blijven. Permanente opslag maakt de overdracht van de speltoestand bij vertrek van de beslissende speler ingewikkelder. Voeg opslag daarom alleen toe als het spelontwerp daar om vraagt en werk eerst uit hoe de overdracht zal verlopen.
 
-## Scriptvalidator [#validator]
+## Testprocedure
 
-Plak `NetworkedRpg.cs` voor validatie in de [scriptvalidator](../../validator.mdx) en stel de context in op **World**. In het script zijn de spelgebeurtenissen `OnPlayerJoined` en `OnPlayerLeft` gedefinieerd.
+Upload de wereld en betreed dezelfde instantie vanaf minstens twee clients (andere spelers of tweede accounts). Build & Test laadt de wereld alleen op de eigen client.
 
-Doordat de struct `PartyMember` het attribuut `[Serializable]` heeft en alleen primitieve waarden bevat, kan `List<PartyMember>` het attribuut `[WasmSerialized]` krijgen. Zoals bij elk zelfgedefinieerd serialiseerbaar type is de struct gedeclareerd als `partial`, zodat de brongenerator van de CCK het type kan uitbreiden.
+1. Controleer of het groepslabel op elke client alle groepsleden vermeldt op basis van hun netwerk-ID.
+2. Druk op Attack op een client die de speltoestand niet bepaalt. De XP van die speler stijgt op alle clients zodra de beslissende client de actie verwerkt.
+3. Laat een nieuwe speler aansluiten. Die verschijnt in de groep met niveau 1.
+4. Laat de speler die de toestand bepaalt vertrekken. De speler met het laagste resterende netwerk-ID neemt het beheer over, behoudt de groep en verwijdert het vertrokken groepslid.
 
-## Uitbreidingen [#extending-it]
+## Scriptvalidator
+
+Plak `NetworkedRpg.cs` in de [scriptvalidator](../../validator.mdx) met de context **World**. Het script definieert de spelgebeurtenissen `OnPlayerJoined` en `OnPlayerLeft`.
+
+`PartyMember` is een struct met het attribuut `[Serializable]` en bevat primitieve waarden, zodat `List<PartyMember>` het attribuut `[WasmSerialized]` kan krijgen. Net als elk eigen serialiseerbaar type is de struct gedeclareerd als `partial`, zodat de CCK de benodigde code voor de opslag kan genereren.
+
+## Uitbreidingen
 
 | Uitbreiding | Idee |
 | --- | --- |
-| Behoud van de groep tussen sessies | Laat de beslissende client bij elke verzending van de momentopname `party` wegschrijven naar `FileStorage` en laat de opvolgende client de groep met `Load()` laden zodra die het overneemt. Bepaal of de speltoestand bij de wereld of bij specifieke gebruikers hoort. |
-| Vijandelijke NPC's | Simuleer de NPC's op de beslissende client en neem ze op in `party`, waarbij een vlagbit `netId` negatief maakt. Zorg dat geen enkele client een actie op een van die NPC's kan richten. |
-| Inventaris en buit | Houd de voorwerpen van elk groepslid bij in een aparte array, want met een array als veld zou `PartyMember` geen eenvoudige struct meer zijn. Geef alleen de wijziging door als er buit valt. |
-| Groepschat | Voorzie het chatbericht van de tag `MSG_CHAT` en schrijf de tekenreeks met `BufferWriter.Write(string)`. Laat de beslissende client het bericht doorsturen, zodat die spam kan filteren. |
+| Behoud van de groep tussen sessies | Laat de beslissende client bij elke verzending van een momentopname `party` wegschrijven naar `FileStorage` en laat een opvolger de groep bij de overdracht laden via `Load()`. Bepaal of de toestand bij de wereld hoort of bij specifieke gebruikers. |
+| Vijandelijke NPC's | Simuleer deze op de beslissende client. Neem de NPC's op in `party` met een vlagbit dat `netId` negatief maakt. Geen enkele clientactie kan op een van deze NPC's gericht worden. |
+| Inventaris en buit | Bewaar voorwerpen in een aparte array per groepslid (een arrayveld zou betekenen dat `PartyMember` geen eenvoudige struct meer is) en verstuur de wijziging zodra er buit valt. |
+| Groepschat | Gebruik een tag `MSG_CHAT` met een tekenreeks die via `BufferWriter.Write(string)` wordt geschreven. De beslissende client stuurt het bericht door naar iedereen en kan zo spam filteren. |
 
-## Volledige broncode [#full-source]
+## Volledige broncode
+
+Het script is ook te downloaden via [/assets/examples/world/NetworkedRpg.cs](/assets/examples/world/NetworkedRpg.cs).
 
 ```csharp
 using System;
@@ -337,6 +348,6 @@ public partial class NetworkedRpg : WasmBehaviour
 }
 ```
 
-## Verwante onderwerpen [#related]
+## Verwante onderwerpen
 
-De pagina [Netwerkcommunicatie](../../networking.md) behandelt SendType, de adressering en de MTU. Bij de [netwerkgebeurtenissen](../../events.md#networking-events) staan `OnPlayerJoined` en `OnPlayerLeft`, waarop de overdracht van het beheer berust. [Beurtspel](turn-based.md) laat een eenvoudigere toestandsmachine zien waarin één speler de speltoestand bepaalt.
+[Netwerkcommunicatie](../../networking.md) behandelt SendType, adressering en limieten voor berichtgroottes. Bij de [spelergebeurtenissen](../../events.md#player-events) staan `OnPlayerJoined` en `OnPlayerLeft`, die de overdracht van het beheer aansturen. [Beurtspel](turn-based.md) toont een eenvoudigere toestandsmachine waarin één speler de toestand bepaalt.

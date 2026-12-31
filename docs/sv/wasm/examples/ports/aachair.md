@@ -1,37 +1,45 @@
 ---
 title: Portering av AAChair
-description: Kamishiros AAChair för VRChat Udon, porterad till CVR WASM med en CCK-säteskomponent som ersätter VRChat-stationen och anpassar sätet efter avatarens höjd i stället för skelettbenens positioner.
+description: Kamishiros AAChair för VRChat Udon, porterad till CVR WASM med CCK-säten och höjdanpassning efter avataren i stället för VRChat-stationer och anpassning efter skelettben.
 tags: [wasm, ports, udonsharp]
 source: docs/examples/ports/AAChair/AutoAdjustSeat.cs
-sourceHash: "292ecea62430"
+sourceHash: "07814f6ae411"
 ---
 
-AAChair är en stol för VRChat som anpassar sitthöjden efter avataren utifrån skelettbenens positioner i fot, underben och lår. Eftersom CVR WASM saknar ett API för stationer och inte ger tillgång till andra spelares skelettben ersätter porteringen VRChat-stationen med CCK-komponenten `CVRSeat`, som kopplas via sina Unity-händelser. Sätets förskjutning beräknas linjärt utifrån den lokala spelarens avatarhöjd, som hämtas med `Player.GetCurrentHeight()`.
+AAChair är en stol i VRChat som automatiskt anpassar sitthöjden efter avataren genom att läsa av skelettbenens positioner i fot, underben och lår. CVR WASM saknar ett API för stationer och åtkomst till andra spelares skelettben. I porteringen ersätts därför stationen med åtgärden Sit At Position i CVR Interactable, vars säteshändelser anropar skriptet. Förskjutningen beräknas linjärt utifrån den lokala spelarens avatarhöjd från `Player.GetCurrentHeight()`.
 
-## Originalets beteende [#what-the-original-does]
+## Originalets funktion [#what-the-original-does]
 
-1. När spelaren klickar på stolen anropar `Interact()` metoden `UseAttachedStation()`.
-2. I `OnStationEntered` tar skriptet över ägarskapet, sänder ut meddelandet ”disable collider” och sätter en boolesk parameter i `Animator` till sant.
-3. Vid varje `LateUpdate` så länge spelaren sitter beräknar skriptet det lägsta `y`-värdet för fyra skelettben i underbenen och det lägsta `z`-värdet för fyra skelettben i fötterna. Utifrån de värdena beräknar skriptet sätets förskjutning och ställer in stationens ingångspunkt.
-4. Förskjutningen synkroniseras med de andra klienterna via `[UdonSynced]` så att alla spelare ser sätet på samma plats.
+1. När spelaren klickar på stolen utlöser `Interact()` anropet `UseAttachedStation()`.
+2. Vid `OnStationEntered` tar skriptet över ägarskapet, sänder ut "disable collider" och aktiverar en boolesk parameter i `Animator`.
+3. Så länge spelaren sitter beräknar skriptet vid varje `LateUpdate` det lägsta `y`-värdet för fyra skelettben i underbenen och det lägsta `z`-värdet för fyra skelettben i fötterna. Utifrån dessa värden beräknas sätets förskjutning och stationens ingångspunkt ändras.
+4. Förskjutningen skickas via `[UdonSynced]` till andra klienter så att alla spelare ser samma sätesposition.
 
 ## Anpassningar för CVR WASM [#port-strategy]
 
 | Original | Portering |
 | --- | --- |
-| `VRCStation` och `UseAttachedStation()` | CCK-komponenten `CVRSeat` med `onEnterSeat` och `onExitSeat` kopplade till `OnSitClicked()` respektive `OnStandClicked()` |
-| `GetBonePosition(HumanBodyBones.*)` | `Player.GetCurrentHeight()`, som bara ger ett skalärt höjdvärde |
-| Anpassning efter skelettbenens positioner | Linjär förskjutning enligt `delta.y = (h − referenceHeight) * verticalGain` |
-| `[UdonSynced]` och `RequestSerialization` | Packning och läsning med `BufferWriter` och `BufferReader`, sändning med `Networking.SendMessage(..., Reliable)` |
-| Omsynkronisering vid `OnPlayerJoined` | Samma händelsenamn i WASM, där händelsen hanteras med en vanlig metod |
+| `VRCStation` + `UseAttachedStation()` | Åtgärden Sit At Position i CVR Interactable, där On Enter Seat och On Exit Seat kopplas till `OnSitClicked()` respektive `OnStandClicked()` |
+| `GetBonePosition(HumanBodyBones.*)` | `Player.GetCurrentHeight()` (endast ett skalärt värde) |
+| Anpassning till enskilda skelettben | Linjär anpassning enligt `delta.y = (h − referenceHeight) * verticalGain` |
+| `[UdonSynced]` + `RequestSerialization` | `BufferWriter` och `BufferReader` tillsammans med `Networking.SendMessage(..., Reliable)` |
+| Ny synkronisering vid `OnPlayerJoined` | Samma händelsenamn i WASM (vanlig metod) |
 
 ## Koppling mellan komponenter [#wiring]
 
-1. Lägg till komponenten `AutoAdjustSeat` på stolens rotobjekt.
-2. Lägg till CCK-komponenten `CVRSeat` på samma GameObject och koppla Unity-händelsen **On Enter Seat** till `AutoAdjustSeat.OnSitClicked` och **On Exit Seat** till `OnStandClicked`. Eftersom `CVRSeat` bara utlöser händelserna på klienten där spelaren sätter sig eller reser sig, är det den klienten som beräknar förskjutningen och sänder ut den.
-3. Tilldela `Animator` och ange barnobjektets transformkomponent i `enterPoint`, som sätet använder som ankare.
-4. Ange den idealiska avatarhöjden för sittande spelare i `referenceHeight` och ställ in `verticalGain` för att styra hur mycket sätet sänks för korta avatarer.
+1. Lägg till `AutoAdjustSeat` på stolens rotobjekt.
+2. Lägg till en collider och en `CVR Interactable` på stolen. Lägg till utlösaren On Interact Down med åtgärden Sit At Position, ange barnobjektet `enterPoint` som åtgärdens Sitting Location och koppla händelsen On Enter Seat till `AutoAdjustSeat.OnSitClicked` och On Exit Seat till `OnStandClicked`. Sätet följer sin Sitting Location, så när skriptet flyttar `enterPoint` följer den sittande spelaren med. Båda händelserna körs bara på klienten där spelaren sätter sig eller reser sig, så den klienten beräknar förskjutningen och sänder ut den.
+3. Tilldela `Animator` och transformkomponenten för `enterPoint` (barnobjektet som angavs som Sitting Location).
+4. Ange den idealiska höjden för en sittande spelares avatar i `referenceHeight`. Fältet `verticalGain` styr hur mycket sätet sänks för korta avatarer.
+
+## Testning [#test-it]
+
+Stolen använder ett världsskript. Ladda upp världen och anslut med två klienter eftersom sätets position skickas till alla spelare.
+
+1. Sätt den första klientens spelare på stolen. Sätet höjs eller sänks beroende på avatarens höjd, och samma sätesposition visas på den andra klienten.
+2. Res spelaren från stolen. Sätet återgår till sitt viloläge på båda klienterna.
+3. Anslut med ytterligare en klient medan någon sitter på stolen. Den får sätets aktuella position från spelaren med skrivrätt.
 
 ## Källkod [#source]
 
-Källkoden finns i [`examples/ports/AAChair/AutoAdjustSeat.cs`](/assets/examples/ports/AAChair/AutoAdjustSeat.cs). I `OnPlayerJoined` sänder spelaren med skrivrätt ut sätets aktuella tillstånd på nytt, så att även spelare som ansluter senare ser sätet på rätt plats. Eftersom `Networking.GetInstanceOwner()` inte returnerar någon verklig spelare i den aktuella spelbuilden väljer varje klient själv spelaren med lägst nätverks-ID från `Player.GetAllPlayers()`. Alla klienter kommer då fram till samma val.
+Skriptet finns i [`examples/ports/AAChair/AutoAdjustSeat.cs`](/assets/examples/ports/AAChair/AutoAdjustSeat.cs). I `OnPlayerJoined` sänder spelaren med skrivrätt ut sätets aktuella tillstånd på nytt, så att även spelare som ansluter senare ser samma position. `Networking.GetInstanceOwner()` returnerar ingen verklig spelare i den aktuella spelbuilden. Varje klient väljer därför själv spelaren med lägst nätverks-ID från `Player.GetAllPlayers()` som spelare med skrivrätt. Alla klienter väljer därmed samma spelare.

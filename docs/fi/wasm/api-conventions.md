@@ -1,122 +1,100 @@
 ---
-title: WASM-rajapinnan käytännöt
-description: CVR-tyyppien Get- ja Set-metodien perusteet, Unity-tyyppien ominaisuudet sekä WASM-rajapinnassa siirtyneet jäsenet.
+title: Rajapinnan käytännöt
+description: ChilloutVR:n WASM-rajapinnan rakenne, CVR-tyyppien Get- ja Set-metodit, Unity-tyyppien ominaisuudet, tuotavat nimiavaruudet, listojen kopiot sekä siirtyneet rajapinnan osat.
 tags: [wasm, api, conventions]
-sourceHash: "eef1bdecd454"
+sourceHash: "2fd8e211de19"
 ---
 
-CVR:n rajapinnoissa erilliset `Get*()`- ja `Set*()`-metodit muistuttavat siitä, että tietojen muuntamisesta aiheutuu kustannuksia jokaisella kutsulla. UnityEnginen ja kirjastojen rajapinnoissa ominaisuudet toimivat edelleen tavalliseen tapaan. WASM-rajapinta muuttuu vielä suljetun testauksen aikana, ja osa muutoksista rikkoo yhteensopivuuden aiempien versioiden kanssa. Jos aiempi ominaisuus on muuttunut metodiksi, tarkista sen nimi tältä sivulta.
+WASM-rajapinnan CVR-tyypit käyttävät `Get`- ja `Set`-metodeja, kun taas Unity-tyypeillä on Unitysta tutut ominaisuudet. Sivulla kuvataan rajapinnan rakenne, tarvittavat nimiavaruudet, tavallisesta Unity-koodista poikkeavat toimintatavat sekä viime CCK-julkaisuissa muuttuneet nimet. Rajapinta muuttuu edelleen suljetun testauksen aikana, joten tarkista tilanne tältä sivulta, jos aiemmin toiminut kutsu ei enää käänny.
 
-## Skriptien käytettävissä olevat rajapinnat versiossa CCK 4.0.3-Preview.2-WASM [#author-facing-surface-as-of-cck-403-preview2-wasm]
+## CVR-tyyppien metodit
 
-### CVR-tyyppien metodit [#methods-not-properties-on-cvr-types]
-
-CVR-tyypin jäsen on metodi aina, kun se palauttaa isännän objektin kääreenä tai kun sen käyttö vaatii kutsun virtuaalikoneen rajan yli.
+Lähes kaikki pelin tietoja palauttavat CVR-tyyppien (`Player`, `Avatar`, `Prop`, `AvatarPoint`, `LocalPlayer` ja muut) jäsenet ovat metodeja. Koodista käy siten ilmi, että jokainen kutsu pyytää tietoja peliltä. Lue arvo kerran ruudussa ja tallenna se paikalliseen muuttujaan, jotta samaa lukumetodia ei tarvitse kutsua silmukassa.
 
 ```csharp
-// Player
-string   userId    = player.GetUserId();
-string   name      = player.GetUsername();
-short    netId     = player.GetNetworkId();
-GameObject rootGO  = player.GetGameObject();
-AvatarPoint view   = player.GetViewPoint();
-AvatarPoint voice  = player.GetVoicePoint();
-Avatar   avatar    = player.GetWornAvatar();
-Prop[]   spawned   = player.GetSpawnedProps();
+using CVR;
+using UnityEngine;
+using WasmScripting;
+using Avatar = CVR.Avatar;   // UnityEngine also has an Avatar type
 
-// Avatar
-Player   wearer    = avatar.GetWearer();
-string   aName     = avatar.GetName();
-string   aId       = avatar.GetContentId();
-GameObject aRoot   = avatar.GetRootObject();
-Transform  aT      = avatar.GetRootTransform();
-avatar.SetCollisionExcludeLayers(someLayerMask);
-LayerMask exclude  = avatar.GetCollisionExcludeLayers();
-avatar.ResetCollisionExcludeLayers();
+public partial class ApiShapes : WasmBehaviour
+{
+    void Start()
+    {
+        Player player = LocalPlayer.PlayerObject;
+        string name    = player.GetUsername();
+        short netId    = player.GetNetworkId();
+        AvatarPoint view = player.GetViewPoint();
+        Avatar avatar  = player.GetWornAvatar();
+        Prop[] props   = player.GetSpawnedProps();
 
-// Prop
-Player   spawner   = prop.GetSpawner();
-string   pName     = prop.GetName();
-string   pId       = prop.GetContentId();
-GameObject pRoot   = prop.GetRootObject();
-Transform  pT      = prop.GetRootTransform();
-prop.Destroy();
+        Player wearer  = avatar.GetWearer();
+        string avatarId = avatar.GetContentId();
+        Transform root = avatar.GetRootTransform();
 
-// World
-World world = World.GetCurrentWorld();
-string wName = world.Name;          // one of the few remaining property accessors
-string wId   = world.ContentId;
+        foreach (Prop prop in props)
+        {
+            Player spawner = prop.GetSpawner();
+            Debug.Log("[Api] " + prop.GetName() + " by " + spawner.GetNetworkId());
+        }
+
+        Debug.Log("[Api] " + name + " " + netId + " " + avatarId + " " + root.position + " " + view.GetPointPosition() + " " + wearer.GetNetworkId());
+    }
+
+    void OnPortalCreated(Portal created)
+    {
+        Player spawner = created.Spawner;         // still a property
+        Vector3 where  = created.GetPosition();   // a method
+        bool anchored  = created.IsAnchored();
+        Debug.Log("[Api] portal by " + spawner.GetNetworkId() + " at " + where + " anchored " + anchored);
+    }
+}
 ```
 
-Jokaisessa kutsussa tietoja muunnetaan, kun ne siirtyvät vierasmoduulin ja isännän välillä, ja metodikutsu tekee tästä työstä näkyvämpää. Jos `player.Username` olisi ominaisuus, sen arvoa olisi helppo lukea silmukassa tiheään huomaamatta, että jokainen lukukerta edellyttää isäntäkutsua ja vastausta.
+Esimerkki toimii maailman ja propin skripteissä. Avatarin skriptissä `GetUsername()` ja `root.position` aiheuttavat poikkeuksen (katso [Avatarin skriptit](permissions.md#avatar-scripts)).
 
-### CVR-tyypeissä säilyneet ominaisuudet [#legacy-properties-that-remain]
+Muutamia ominaisuuksia on edelleen käytössä. `LocalPlayer.PlayerObject` ja `Networking.Ping` hakevat tiedon peliltä jokaisella lukukerralla. Tyypillä `Portal` on yhä ominaisuudet `Spawner`, `RootObject` ja `RootTransform` metodien `GetPosition()`, `GetRotation()`, `SetPosition()`, `SetRotation()` ja `IsAnchored()` lisäksi. Tyypillä `World` on metodi `World.GetCurrentWorld()` sekä ominaisuudet `Name` ja `ContentId`. Pelin nykyisessä buildissa kaikki kolme kuitenkin epäonnistuvat maailmaskripteissä. Peli aiheuttaa `NotImplementedException`-poikkeuksen, jonka skripti saa `WasmRemoteException`-poikkeuksena viestillä `The method or operation is not implemented.`
 
-Siirtyminen metodeihin on vielä kesken, joten esimerkiksi `CVR.Portal`-tyypillä on edelleen muutamia ominaisuuksia.
+## Unity-tyyppien ominaisuudet
 
-```csharp
-Player   pSpawner = portal.Spawner;       // still a property
-GameObject pRoot  = portal.RootObject;    // still a property
-Transform  pT     = portal.RootTransform; // still a property
-Vector3  pos      = portal.GetPosition(); // method
-portal.SetPosition(newPos);               // method
-bool     anchored = portal.IsAnchored();  // method
-```
+Sidotuilla Unity-tyypeillä on ennallaan omat ominaisuutensa ja metodinsa, kuten `transform.position`, `rigidbody.mass`, `light.color` ja `text.text` tyypillä `TextMeshProUGUI`. Jokainen käyttökerta on silti kutsu peliin, ja kirjoitusmetodit toimivat vain oman sisällön objekteilla (katso [Skriptin pääsy objekteihin](permissions.md#reading-and-changing)). Kaikilla Unityn jäsenillä ei ole sidontaa. Tarkista jäsen [tyyppiviitteestä](/wasm/api/types/) ennen sen käyttöä.
 
-Myös `CVR.World`-tyypin `Name` ja `ContentId` ovat edelleen ominaisuuksia, mutta ne voivat muuttua `Get*()`-metodeiksi jossakin tulevassa esiversiossa. Pelin public-scripting-haaran 8.12.2026 päivätyssä buildissa (koontitunnus 27217775) kaikki kolme `World`-isäntäfunktiota aiheuttavat `NotImplementedException`-poikkeuksen.
+Arvotyypit, kuten `Vector3`, `Quaternion`, `Color`, `Matrix4x4` ja `Mathf`, toimivat kokonaan moduulin sisällä, joten niillä tehtävät laskutoimitukset eivät edellytä kutsua peliin.
 
-### UnityEnginen ja TMPro:n ominaisuudet [#unityengine--tmpro-unchanged]
+## Tuotavat nimiavaruudet
 
-Sidonnat säilyttävät Unityn ominaisuudet sellaisinaan, joten niitä käytetään samaan tapaan kuin muussakin Unity-koodissa.
+Lisää jokaisen skriptin alkuun sekä `using CVR;` että `using WasmScripting;` ja käytä rajapinnan tyyppejä ilman nimiavaruuden etuliitettä. Osa tyypeistä, esimerkiksi `Networking` ja `SendType`, sijaitsee Unity-editorissa eri nimiavaruudessa kuin moduulissa. Toisessa ympäristössä toimiva täydellinen tyyppinimi ei siksi välttämättä käänny toisessa.
 
-```csharp
-transform.position        // property
-transform.localPosition   // property
-rigidbody.mass            // property
-display.text              // property on TextMeshProUGUI
-```
-
-Jos Unityn ominaisuuteen liittyy käyttöaluerajoitus, sidontaluokka tarkistaa käyttöalueen ennen kirjoittamista. Tavallisesti kirjoittaminen edellyttää käyttöaluetta `CVRScriptScopeContext.Self`. Tarkemmat ehdot on kuvattu [käyttöoikeuksien nyrkkisäännöissä](permissions.md#rules-of-thumb).
-
-## `WasmScripting`-nimiavaruuden staattiset tyypit [#static-types-in-wasmscripting]
-
-Nimiavaruuden `WasmScripting` aputoiminnot on ryhmitelty staattisiin luokkiin. CCK:ssa ne ovat tynkiä, jotka käännetään osaksi `Assembly-CSharp.dll`-kokoonpanoa.
-
-| Tyyppi | Jäsenet |
+| Tyyppi | Käyttötarkoitus |
 | --- | --- |
-| `WasmScripting.Networking` | `SendMessage(Span<byte>, short[], SendType, bool)`, `SendMessage(BufferWriter, ...)`, `WillMessageBeDropped(int)`, `NetworkCloggedPercentage()`, `GetInstanceOwner()` (paikkamerkki, joka ei palauta oikeaa pelaajaa nykyisessä pelin koontiversiossa, katso [Verkkotoiminnot](networking.md#authority-patterns)), `Ping` (ominaisuus), `GetServerStartTime()`, `GetServerUptime()` ja delegaatti `OnReceiveMessage`. |
-| `WasmScripting.FileStorage` | `ReadFile`, `WriteFile`, `DeleteFile`, `RenameFile`, `FileExists`, `GetFiles`, `GetFileSize`, `GetTotalSize` ja `GetTotalCapacity`. Apumetodit `CanUseFileStorage` ja `RequestUseFileStorage` puuttuvat, joten kutsu suoraan metodia `WorldPermissions.Request`. |
-| `WasmScripting.WorldPermissions` | `Request(WorldPermissions)` ja staattinen ominaisuus `CurrentPermissions`. |
-| `WasmScripting.WasmUtils` | `GetObjectContext()` (vierasmoduuli vastaa itse ilman isäntätuontia), `GetScopeContext(UnityEngine.Object)` ja `GetOwnerContext()` (molemmat kutsuvat isäntää). |
-| `WasmScripting.BufferWriter`, `WasmScripting.BufferReader` | Verkkoviestien pakkaaminen binäärimuotoon. Katso [BufferReader ja BufferWriter](api/buffer-reader-writer.md). |
+| `Networking` | `SendMessage(BufferWriter writer, short[] playerIds = null, SendType sendType = SendType.Unreliable, bool loopback = false)` ja vastaava `Span<byte>`-argumentin ottava metodi, `WillMessageBeDropped(int)`, `NetworkCloggedPercentage()`, `Ping`, `GetServerStartTime()`, `GetServerUptime()`, `GetInstanceOwner()` sekä delegaatti `OnReceiveMessage`. Pelin nykyisessä buildissa `GetServerStartTime()` palauttaa arvon 0, joten `GetServerUptime()` palauttaa nykyisen Unix-ajan millisekunteina, eikä `GetInstanceOwner()` palauta todellista pelaajaa. Katso [Verkkoliikenne](networking.md). |
+| `BufferWriter`, `BufferReader` | Verkkoviestien pakkaaminen ja purkaminen. Katso [BufferReader ja BufferWriter](api/buffer-reader-writer.md). |
+| `FileStorage` | `ReadFile`, `WriteFile`, `DeleteFile`, `RenameFile`, `FileExists`, `GetFiles`, `GetFileSize`, `GetTotalSize`, `GetTotalCapacity`. Vain maailmaskripteissä pelaajan myönnettyä käyttöoikeuden. Katso [Tiedostotallennus](file-storage.md). |
+| `WorldPermissions` | `Request(WorldPermissions)` ja `CurrentPermissions`. Vain maailmaskripteissä. Katso [Maailman käyttöoikeudet](world-permissions.md). |
+| `WorldSettings` | `SetPropVisibility(bool)`, `SetPlayerVisibility(bool)`. Vain maailmaskripteissä. |
+| `WasmUtils` | `GetOwnerContext()`, `GetScopeContext(UnityEngine.Object)` ja `GetObjectContext()`, joka palauttaa käännöksen kohteena olleen sisältötyypin ilman kutsua peliin. |
+| `LocalPlayer` | `PlayerObject`, `GetPlaySpaceScale()`, `GetPlaySpaceOffset()`, `SetHeadHiddenCamera(Camera, bool)`, `Respawn()`. |
+| `LocalPlayer.CharacterController` | Paikallisen pelaajan liikkuminen, painovoima, hyppääminen, teleporttaus ja nopeus. Katso [LocalPlayer.CharacterController](api/character-controller.md). |
+| `CVRInput` | Paikallisen pelaajan syötteet ja syötteiden korvaaminen maailmoissa. Katso [CVR:n syötteet](api/cvr-input.md). |
 
-Nimiavaruudessa `CVR` on omat staattiset tyyppinsä.
+`Avatar` on olemassa sekä tyyppinä `CVR.Avatar` että tyyppinä `UnityEngine.Avatar`. Kun molemmat nimiavaruudet on tuotu, pelkkä `Avatar` aiheuttaa käännösvirheen (`CS0104`). Lisää `using Avatar = CVR.Avatar;` yllä olevan esimerkin tapaan.
 
-| Tyyppi | Jäsenet |
-| --- | --- |
-| `CVR.LocalPlayer` | `PlayerObject`, `GetPlaySpaceScale()`, `GetPlaySpaceOffset()`, `SetHeadHiddenCamera(Camera, bool)` ja `Respawn()`. |
-| `CVR.LocalPlayer.CharacterController` | Paikallisen pelaajan liikkuminen, painovoima, hyppääminen, teleporttaus ja nopeus. Liikekutsut, kuten `TeleportTo`, `SetPosition` ja `SetVelocity`, ovat nyt tässä tyypissä. Katso [LocalPlayer.CharacterController](api/character-controller.md). |
-| `CVR.WorldSettings` | `SetPropVisibility(bool)` ja `SetPlayerVisibility(bool)`. Vain maailmoissa käytettävä. |
-| `CVR.CVRInput` | Syötearvot ja niiden korvaaminen. Katso [CVRInput](api/cvr-input.md). |
+## Listojen ja taulukoiden kopiot
 
-## Listojen ja taulukoiden kopiot [#lists-and-arrays-are-copies]
+Listan tai taulukon palauttava sidottu jäsen, kuten `Dropdown.options`, `Mesh.vertices` tai `Renderer.materials`, antaa skriptille joka kerta uuden kopion. Kopion muokkaus esimerkiksi kutsulla `dropdown.options.Add(...)` tai lauseella `mesh.vertices[0] = ...` ei muuta mitään pelissä. Lue arvo muuttujaan, muokkaa sitä ja aseta se takaisin (`renderer.materials = mats;`) tai käytä muutokseen tyypin omaa metodia (`dropdown.AddOptions(...)`, `mesh.SetVertices(...)`). Listan sisältämät objektit puolestaan toimivat eri tavalla. Esimerkiksi `Dropdown.OptionData`-alkio on viite alkuperäiseen objektiin, joten alkion muokkaus suoraan toimii.
 
-Kun sidottu ominaisuus tai metodi palauttaa listan tai taulukon, skripti saa joka kerta uuden kopion. Näin toimivat esimerkiksi `Dropdown.options`, `Mesh.vertices` ja `Renderer.materials`. Tavallisesta Unity-koodista poiketen kopioon tehdyt muutokset (`dropdown.options.Add(...)`, `mesh.vertices[0] = ...`) eivät näy pelissä. Lue arvo muuttujaan, muokkaa sitä ja aseta se takaisin (`renderer.materials = mats;`) tai käytä tyypin omaa metodia (`dropdown.AddOptions(...)`, `mesh.SetVertices(...)`). Listan sisältämä `Dropdown.OptionData` puolestaan on kahva alkuperäiseen objektiin, joten sitä voi muokata suoraan.
+## Vaikutuksettomat kutsut
 
-## Poistuneet ja siirtyneet rajapinnan osat [#known-removed-surface]
+`Debug.DrawLine` ja `Debug.DrawRay` kääntyvät, mutta eivät piirrä mitään. Vain maailmoissa käytettävät kutsut kääntyvät propin ja avatarin skripteissä ja palauttavat niissä oletusarvoja (katso [Skriptien suoritus](architecture.md#what-only-world-scripts-can-call)). Osa CCK:n WASM-moduulissa määritellyistä jäsenistä jää pelissä ilman sidontaa, esimerkiksi kaikki tyypin `CVR.CVRClone` jäsenet. Ne on lueteltu sivulla [Puuttuvat rajapinnat](api/not-exposed.md).
 
-`BufferReaderWriter` on poistunut rajapinnasta, joten käytä kirjoittamiseen `BufferWriter`-tyyppiä ja lukemiseen `BufferReader`-tyyppiä. `LocalPlayer.SetPosition`, `SetVelocity`, `SetRotation` ja muut vastaavat liikkumista ohjaavat metodit löytyvät nykyään `LocalPlayer.CharacterController`-tyypistä.
+## Siirtyneet rajapinnan jäsenet
 
-Maailman `AccessUserIdentity`-käyttöoikeutta tarvitaan vain `GetUserId()`-kutsuun. Käyttäjänimen voi lukea ilman tätä käyttöoikeutta.
+`BufferReaderWriter` on poistunut. Käytä kirjoittamiseen `BufferWriter`-tyyppiä ja lukemiseen `BufferReader`-tyyppiä. `LocalPlayer.SetPosition`, `SetVelocity`, `SetRotation` ja muut liikkumiseen liittyvät kutsut ovat siirtyneet tyyppiin `LocalPlayer.CharacterController`. Aiemmin ominaisuuksina saatavat pelaajatiedot, kuten `player.Username`, luetaan nykyään metodeilla, kuten `player.GetUsername()`.
 
-## Siirtyneen rajapintajäsenen tunnistaminen [#how-to-tell-if-a-surface-has-moved]
+Käyttäjänimen lukemiseen ei tarvita käyttöoikeutta. Vain `GetUserId()` edellyttää maailman käyttöoikeutta `AccessUserIdentity`, ja ilman sitä metodi palauttaa pelkistä nollista koostuvan tunnisteen.
 
-Jos kääntäjä antaa aiemmin toimineesta kutsusta virheen `error CS1061: 'Player' does not contain a definition for 'Username'`, selvitä jäsenen nykyinen nimi seuraavassa järjestyksessä.
+Jos aiemmin kääntynyt kutsu aiheuttaa esimerkiksi virheen `error CS1061: 'Player' does not contain a definition for 'Username'`, etsi ensin nimen metodimuotoa (`GetUsername()`). Tarkista sitten tyypin sivu [tyyppiviitteestä](/wasm/api/types/) tai liitä skripti [skriptien tarkistimeen](validator.mdx), joka luettelee käytettävissä olevat jäsenet ja ehdottaa lähinnä vastaavaa jäsentä.
 
-1. Etsi tältä sivulta jäsenen uusi nimi (`GetUsername()`).
-2. Tarkista jäsen CCK:n tyngistä (`CVR.Player`, `WasmScripting.Networking` ja muut `Assembly-CSharp.dll`-kokoonpanon tynkäluokat), sillä ne määrittävät vierasmoduulin käytettävissä olevan rajapinnan.
-3. Jos nimi jää vielä epäselväksi, etsi isäntätuonti pelin CVR-sidontaluokista, esimerkiksi luokista `PlayerBindings` ja `PropBindings`. Tuonnin nimi määräytyy vierasmoduulin rajapinnan mukaan, joten kutsua `player.GetUsername()` vastaa tuonti `Player_fn_GetUsername_1`.
+## Aiheesta lisää
 
-## Aiheesta lisää [#related]
-
-WASM-moduulin tuontinimet on lueteltu sivulla [CVR:n isäntäfunktiot](api/cvr-bindings.md). Sivulla [WASM-skriptin kirjoittaminen](authoring.md) käydään läpi skriptin tekemisen vaiheet, ja sivulla [Käyttöoikeudet](permissions.md) kerrotaan, miksi ominaisuuden lukeminen voi aiheuttaa poikkeuksen.
+Sivulla [CVR-rajapinta](api/cvr-bindings.md) luetellaan kaikki CVR-kutsut ja niiden säännöt, sivulla [WASM-skriptin kirjoittaminen](authoring.md) kuvataan skriptiluokkien säännöt ja sivulla [Skriptin pääsy objekteihin](permissions.md) selitetään, miksi kutsu voi aiheuttaa poikkeuksen.

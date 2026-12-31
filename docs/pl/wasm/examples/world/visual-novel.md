@@ -1,27 +1,27 @@
 ---
 title: Visual novel i storyboard
-description: Niewielki silnik visual novel do światów, w którym kwestie pojawiają się znak po znaku, a wybór jednej z dwóch opcji zmienia przebieg dialogu.
+description: Niewielki silnik visual novel z rozgałęzionym dialogiem do światów, w którym tekst pojawia się znak po znaku, a gracz wybiera jedną z dwóch opcji.
 tags: [wasm, examples, world, game, visual-novel]
 source: docs/examples/world/VisualNovel.cs
-sourceHash: "5f00569b5a63"
+sourceHash: "31eecae3d807"
 ---
 
-To prosty silnik dialogów z rozgałęzieniami, przeznaczony do tworzenia visual novel lub storyboardów w świecie. Historię konfiguruje się w panelu Inspector jako tablicę struktur `DialogNode`. Każdy węzeł określa, kto mówi, jak brzmi kwestia i dokąd domyślnie prowadzi dialog, a także przechowuje tekst dwóch opcji z indeksami docelowych węzłów. Skrypt odsłania tekst znak po znaku, a po wyświetleniu całej kwestii pokazuje przycisk przejścia dalej lub panel z dwiema opcjami, zależnie od tego, czy bieżący węzeł przewiduje wybór. Całość działa lokalnie na scenie, bez zapisu danych i komunikacji sieciowej.
+Ten niewielki silnik rozgałęzionych dialogów nadaje się do tworzenia visual novel lub storyboardów w świecie. Historię edytuje się w panelu Inspector jako tablicę struktur `DialogNode`. Każdy węzeł zawiera nazwę mówiącej postaci, tekst kwestii, domyślny następny węzeł oraz dwa ciągi znaków z treścią opcji i indeksami węzłów, do których prowadzą. Skrypt pokazuje tekst znak po znaku, a potem wyświetla przycisk przejścia dalej lub panel z dwiema opcjami, zależnie od tego, czy bieżący węzeł przewiduje wybór. Wszystko odbywa się lokalnie na scenie, bez zapisywania danych i komunikacji sieciowej, więc każdy gracz czyta historię we własnym tempie. Skrypt jest przeznaczony do świata, ale nie korzysta z funkcji dostępnych wyłącznie w światach, więc działa również w propie.
 
-## Konfiguracja sceny [#scene-setup]
+## Konfiguracja sceny
 
-Utwórz w świecie obiekt z komponentem Canvas i umieść w nim elementy wymienione w tabeli.
+Utwórz w świecie obiekt z komponentem Canvas, zawierający poniższe elementy.
 
 | Element | Zastosowanie |
 | --- | --- |
-| `speakerLabel` (TMP) | Nazwa postaci, która mówi. |
-| `textLabel` (TMP) | Tekst dialogu odsłaniany stopniowo. |
-| `continuePanel` | Przycisk `Advance` (`onClick` → `OnAdvanceClicked`). |
-| `choicePanel` | Dwa przyciski z etykietami `choiceALabel` i `choiceBLabel`, podpięte odpowiednio do `OnChoiceAClicked` i `OnChoiceBClicked`. |
+| `speakerLabel` (TMP) | Nazwa mówiącej postaci. |
+| `textLabel` (TMP) | Stopniowo wyświetlany tekst dialogu. |
+| `continuePanel` | Przycisk przejścia dalej `Advance` (`onClick` → `OnAdvanceClicked`). |
+| `choicePanel` | Dwa przyciski z etykietami `choiceALabel` i `choiceBLabel`, wywołujące odpowiednio `OnChoiceAClicked` oraz `OnChoiceBClicked`. |
 
-Dodaj komponent `VisualNovel` do obiektu głównego świata i ułóż historię w tablicy `nodes[]` tego komponentu. W każdym węźle uzupełnij `speaker` i `text`, a następnie ustaw `nextDefault`, jeśli dialog ma przebiegać liniowo, lub pola `choiceA`, `choiceAGoto`, `choiceB` i `choiceBGoto`, jeśli ma się rozgałęziać.
+Ustaw wywołania na listach On Click () przycisków, następnie dodaj komponent `VisualNovel` do obiektu GameObject w świecie, przeciągnij etykiety i panele do odpowiednich pól i ułóż historię w tablicy `Nodes`. W każdym wpisie uzupełnij `speaker` i `text` oraz `nextDefault`, jeśli dialog ma przebiegać liniowo, albo `choiceA` / `choiceAGoto` / `choiceB` / `choiceBGoto` w przypadku rozgałęzienia.
 
-## Struktura dialogu [#shape]
+## Struktura dialogu
 
 ```csharp
 [Serializable]
@@ -37,7 +37,7 @@ public partial struct DialogNode
 }
 ```
 
-Poniższe przykłady pokazują, jak wyglądają węzły po uzupełnieniu pól w panelu Inspector w Unity.
+Przykładowe węzły z wartościami, które można wpisać w panelu Inspector w edytorze Unity.
 
 ```text
 [0] speaker: "Narrator"  text: "You stand at a crossroads."  nextDefault: 1
@@ -48,7 +48,7 @@ Poniższe przykłady pokazują, jak wyglądają węzły po uzupełnieniu pól w 
 ...
 ```
 
-## Najważniejsze fragmenty kodu [#code-highlights]
+## Najważniejsze fragmenty kodu
 
 ```csharp
 void Update()
@@ -62,37 +62,41 @@ void Update()
 }
 ```
 
-Jeśli kwestia nadal się odsłania, `OnAdvanceClicked` natychmiast wyświetla cały tekst, a jeśli jest już w pełni widoczna, przechodzi do węzła wskazanego przez `nextDefault`. Metody `OnChoiceAClicked` i `OnChoiceBClicked` przechodzą do węzłów o indeksach przypisanych do odpowiednich opcji. Wszystkie trzy metody są `public` i mają atrybut `[ExternallyVisible]`, ponieważ przyciski wywołują je przez UnityEvents.
+Metoda `OnAdvanceClicked` natychmiast pokazuje całą kwestię, jeśli tekst jeszcze się odsłania, a gdy jest już w całości widoczny, przechodzi do węzła wskazanego przez `nextDefault`. Metody `OnChoiceAClicked` i `OnChoiceBClicked` przechodzą do węzła o indeksie przypisanym do wybranej opcji. Wszystkie trzy metody są `public` i mają atrybut `[ExternallyVisible]`, ponieważ przyciski wywołują je przez zdarzenia Unity.
 
-Ponieważ struktura `DialogNode` zawiera ciągi znaków, generator kodu źródłowego CCK tworzy dla niej kod serializacji. Zadeklaruj ją jako `partial`, aby można było dołączyć wygenerowaną część.
+CCK generuje kod zapisujący wartości pól struktury `DialogNode` z panelu Inspector, dlatego zadeklaruj ją jako `partial`, podobnie jak klasę samego komponentu skryptu. Bez słowa kluczowego `partial` skrypt nadal się kompiluje, ale kod zapisu dla struktury nie powstaje. Gdy w tablicy `Nodes` znajduje się choć jeden wpis, proces budowania w CCK zatrzymuje się w trakcie zapisywania wartości z panelu Inspector z wyjątkiem `InvalidCastException`.
 
-Kod źródłowy znajduje się w pliku `examples/world/VisualNovel.cs`.
+Plik można też pobrać bezpośrednio z [/assets/examples/world/VisualNovel.cs](/assets/examples/world/VisualNovel.cs).
 
-## Wskazówki i częste błędy [#tips-and-common-mistakes]
+## Wskazówki i częste błędy
 
-Przechowuj wszystkie kwestie w panelu Inspector w jednej tablicy `DialogNode[]`. Skrypt może wtedy korzystać z gotowych danych bez analizowania ich podczas działania i bez odczytu pliku przy każdym węźle. Dialog jest statycznym zasobem, a wczytywanie go przez `FileStorage` wymagałoby zgody użytkownika i wywołania hosta przy każdym odczycie.
+Przechowuj cały dialog w panelu Inspector w jednej tablicy `DialogNode[]`. Skrypt nie musi wtedy analizować danych podczas działania ani odczytywać pliku dla każdego węzła. Wczytywanie dialogu z `FileStorage` podczas działania wymagałoby zgody gracza i odczytu pliku przy każdym węźle, mimo że dialog jest zasobem statycznym.
 
-Podczas odsłaniania tekstu skrypt od wartości `Time.time` odejmuje w `Update` zapamiętany czas rozpoczęcia `revealStartTime`, aby ustalić, ile znaków ma już pokazać. To operacja o niewielkim koszcie, a odchylenia czasu w trakcie sesji są bez znaczenia dla tempa wyświetlania tekstu. Skrypt nie może tu korzystać z korutyn Unity, ponieważ API WASM nie udostępnia `StartCoroutine`. W trakcie wyświetlania kolejnych znaków `Substring` alokuje jeden ciąg znaków na klatkę. Ten koszt jest do przyjęcia, ale unikaj dodatkowych alokacji ciągów znaków.
+Przy stopniowym wyświetlaniu tekstu skrypt korzysta z różnic wartości `Time.time`, obliczanych w `Update` względem zapamiętanego czasu rozpoczęcia `revealStartTime`. Operacja jest mało kosztowna, a odchylenia czasu w trakcie sesji nie mają znaczenia dla tempa wyświetlania tekstu. Korutyny Unity nie nadają się tutaj do użycia, ponieważ skrypty nie mają dostępu do `StartCoroutine`. Podczas odsłaniania tekstu `Substring` wykonuje jedną alokację na klatkę. Jest to akceptowalne, ale unikaj dodatkowych alokacji ciągów znaków.
 
-Oznacz `currentIndex` atrybutem `[WasmSerialized]`, aby na potrzeby testów móc wybrać węzeł początkowy w panelu Inspector. Przed przejściem do innego węzła sprawdź indeksy `nextDefault`, `choiceAGoto` i `choiceBGoto` względem `nodes.Length`, bo przy nieprawidłowym indeksie skrypt pominie przejście bez komunikatu.
+Aby podczas testowania wybrać początkowy węzeł w panelu Inspector, zadeklaruj `currentIndex` z atrybutem `[SerializeField]`. W przedstawionym kodzie pole ma atrybut `[WasmSerialized]` i Unity go nie pokazuje, więc historia zawsze zaczyna się od węzła o indeksie 0. Przed przejściem do kolejnego węzła sprawdź indeksy `nextDefault`, `choiceAGoto` i `choiceBGoto` względem `nodes.Length`, ponieważ przy nieprawidłowym indeksie skrypt niczego nie zmienia ani nie wyświetla komunikatu.
 
-Jeśli ścieżka dialogu zależy od użytkownika, pomiń `Player.GetUsername()` przy ustalaniu jego tożsamości, ponieważ nazwa użytkownika może się zmienić. Do zapisu postępu poszczególnych osób użyj `Player.GetUserId()`, które wymaga uprawnienia `AccessUserIdentity`, lub skorzystaj z `FileStorage`, które przechowuje dane osobno dla każdego użytkownika.
+Jeżeli przebieg dialogu zależy od użytkownika, nie używaj `Player.GetUsername()` do ustalania jego tożsamości, ponieważ nazwa użytkownika może się zmienić. Do zapisu postępu poszczególnych użytkowników użyj `Player.GetUserId()` (wymaga uprawnienia `AccessUserIdentity`) lub po prostu `FileStorage`, które już przechowuje dane osobno dla każdego użytkownika.
 
-## Walidator [#validator]
+## Testowanie
 
-Wklej zawartość pliku `VisualNovel.cs` do [walidatora](../../validator.mdx) i wybierz kontekst **World**. Ponieważ dialog działa w całości lokalnie, skrypt nie definiuje funkcji obsługi zdarzeń gry.
+Użyj Build & Test w narzędziu budowania CCK. Tekst pierwszego węzła pojawia się znak po znaku. Naciśnij przycisk przejścia dalej raz, aby od razu wyświetlić całą kwestię, i jeszcze raz, aby przejść do następnej. W węźle z wyborem pojawiają się oba przyciski opcji i każdy prowadzi do przypisanego mu węzła. Jeśli przycisk niczego nie zmienia, sprawdź, czy jego indeks docelowy mieści się w zakresie tablicy.
 
-## Rozszerzenia [#extending-it]
+## Walidator
 
-| Rozszerzenie | Jak to zrobić |
+Wklej zawartość pliku `VisualNovel.cs` do [walidatora](../../validator.mdx) i wybierz kontekst **World**. Skrypt nie definiuje funkcji obsługi zdarzeń gry, ponieważ cały dialog przebiega lokalnie.
+
+## Rozszerzenia
+
+| Rozszerzenie | Sposób realizacji |
 | --- | --- |
-| Dźwięk dla każdej kwestii | Dodaj pole `AudioClip` do `DialogNode` i odtwarzaj klip w `ShowNode`. |
-| Portrety | Dodaj pole `Sprite` i podmieniaj grafikę w osobnym komponencie `UnityEngine.UI.Image`. |
-| Zapis postępu | Użyj sposobu zapisu z [gry typu idle](idle.md), żeby pamiętać ostatni wyświetlony węzeł między sesjami. |
-| Rozgałęzienia zależne od flag | Dodaj tablicę `bool[] flags` do stanu i uzależnij przejścia `goto` w `TakeChoice` od wartości flag. |
-| Formatowanie tekstu | TMP obsługuje znaczniki osadzone w tekście. Użyj `<color>` lub `<b>` w tekście węzła, żeby wyróżnić wybrane słowa. |
+| Dźwięk dla każdej kwestii | Dodaj pole typu `AudioClip` do `DialogNode` i odtwarzaj klip w `ShowNode`. |
+| Portrety | Dodaj pole typu `Sprite` i podmieniaj grafikę w przeznaczonym do tego komponencie `UnityEngine.UI.Image`. |
+| Zapis postępu | Zastosuj sposób zapisu z przykładu [gry typu idle](idle.md), aby zapamiętać ostatnio wyświetlony węzeł między sesjami. |
+| Rozgałęzienia zależne od flag | Dodaj do stanu tablicę `bool[] flags` i uzależnij przejścia `goto` w `TakeChoice` od wartości flag. |
+| Formatowanie tekstu | TMP obsługuje znaczniki wewnątrz tekstu, więc umieść `<color>` / `<b>` w treści węzła, aby sformatować poszczególne słowa. |
 
-## Pełny kod źródłowy [#full-source]
+## Pełny kod źródłowy
 
 ```csharp
 using System;
@@ -209,6 +213,6 @@ public partial class VisualNovel : WasmBehaviour
 }
 ```
 
-## Powiązane strony [#related]
+## Powiązane strony
 
-Strona [Przechowywanie plików](../../file-storage.md) opisuje mechanizm przydatny przy zapisywaniu postępu, a dokumentacja [zdarzeń](../../events.md) wymienia zdarzenia, które można wykorzystać w miejsce korutyn.
+Strona [Przechowywanie plików](../../file-storage.md) przyda się przy dodawaniu zapisu postępu, a strona [Zdarzenia](../../events.md) zawiera wykaz zdarzeń, z których można korzystać zamiast korutyn.

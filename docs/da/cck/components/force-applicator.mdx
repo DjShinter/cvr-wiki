@@ -1,36 +1,38 @@
 ---
 title: "Force Applicator"
-description: "Påfører en Rigidbody-komponent en konstant kraft langs en lokal vektor, eventuelt kun mens objektet med Force Applicator er nedsænket i et væskevolumen."
+description: "Påfører en Rigidbody en konstant kraft langs en lokal vektor, eventuelt kun mens Force Applicator er nedsænket i et væskevolumen."
 tags: [cck, components, physics]
 source: "ABI.CCK.Components.ForceApplicator (Assembly-CSharp.dll)"
-sourceHash: "610e3d2947d0"
+sourceHash: "37fece577ab4"
 ---
 
-Force Applicator skubber en Rigidbody-komponent i en retning angivet i lokale koordinater ved hvert fysiktrin og bruges til fremdriftsdyser, jetstråler og propeller. Hvis du markerer Only While Submerged, skubber den kun, mens det GameObject, den sidder på, befinder sig i et område afgrænset af [Fluid Volume](fluid-volume).
+Force Applicator skubber en Rigidbody-komponent i en lokalt angivet retning ved hvert fysiktrin. Komponenten bruges til fremdriftsdyser, jetstråler og propeller. Hvis du markerer Only While Submerged, skubber den kun, mens den befinder sig inde i en [Fluid Volume](fluid-volume).
 
 <Badge text="Tilladt på props og i verdener" variant="success" />
+
+Avatarer kan ikke bruge komponenten, da spillet fjerner den fra dem ved indlæsning.
 
 ## Felter [#fields]
 
 | Navn | Type | Beskrivelse |
-| --- | --- | --- |
-| `target` | `Rigidbody` | Den Rigidbody-komponent, som kraften virker på. |
-| `forceVector` | `Vector3` | Kraftens retning i de lokale koordinater for det GameObject, som komponenten sidder på. |
-| `strength` | `float` | Skalerer `forceVector` og vender kraftens retning, hvis værdien er negativ. |
-| `onlyWhenSubmerged` | `bool` | Begrænser kraften til de fysiktrin, hvor det GameObject, som Force Applicator sidder på, er inde i et væskevolumen. |
+|---|---|---|
+| `target` | `Rigidbody` | Den Rigidbody-komponent, som kraften påføres. |
+| `forceVector` | `Vector3` | Kraftens retning i dette GameObjects lokale koordinater. |
+| `strength` | `float` | Faktor, som `forceVector` ganges med. En negativ værdi vender kraftens retning. |
+| `onlyWhenSubmerged` | `bool` | Påfører kun kraft, mens dette GameObject befinder sig i en Fluid Volume. |
 
 ## Virkemåde [#behaviour]
 
-Ved hvert `FixedUpdate` kontrollerer komponenten, at `target` er angivet. Hvis `onlyWhenSubmerged` er slået til, skal det GameObject, som Force Applicator sidder på, også være i et væskevolumen. Er betingelserne opfyldt, kalder komponenten `target.AddForceAtPosition(transform.TransformDirection(forceVector) * strength, transform.position)`. Kraften påføres ved komponentens placering, så målobjektet også roterer, hvis kraften virker forskudt fra massemidtpunktet. Placér komponenten på målobjektets midterlinje, hvis kraften kun skal skubbe ligeud.
+Hvis `target` er angivet, og objektet er nedsænket (eller `onlyWhenSubmerged` er slået fra), skubber komponenten ved hvert fysiktrin `target` med `forceVector` ganget med `strength`, omregnet til verdensrummet ud fra dette GameObjects rotation. Komponenten bruger Unitys standardtilstand for kraft, så kraften måles i newton, og en Rigidbody-komponent med større masse accelererer mindre. Kraften virker ved dette GameObjects position og ikke ved målobjektets massemidtpunkt. Sidder komponenten forskudt fra midten, får den derfor også målobjektet til at rotere. Placér komponenten på midterlinjen, hvis kraften kun skal skubbe lige frem. Rotér eller animér komponentens GameObject for at styre kraftens retning. Animér `strength`, eller deaktivér komponenten for at regulere fremdriften.
 
-Force Applicator bruger triggerhændelser ved første og sidste kontakt til at registrere, hvilke væskevolumener objektet befinder sig i. Den medregner kun hvert væskevolumens primære trigger (`FluidVolume.IsMainTrigger`) og fjerner ved hvert fysiktrin de væskevolumener, der er blevet fjernet fra scenen. Er `onlyWhenSubmerged` slået til, og sidder der ingen Collider på det pågældende GameObject, tilføjer komponenten ved `Start` en `SphereCollider` med radius `0.0125` som trigger, så hændelserne kan udløses.
+Komponenten regnes som nedsænket, så længe dens GameObject befinder sig inden for hovedvolumenet i en Fluid Volume. Det kræver en collider at registrere kontakten. Hvis `onlyWhenSubmerged` er slået til, og GameObject ikke har en Collider, tilføjer spillet ved start en lille `SphereCollider` med radius `0.0125` som trigger, så kontrollen sker ved komponentens position.
 
-Force Applicator påfører kun den angivne kraft. Skal objektet også kunne flyde, giver [Physics Influencer](physics-influencer) det opdrift.
+Force Applicator påfører kun kraft og giver ingen opdrift. Brug [Physics Influencer](physics-influencer) til at give objektet opdrift.
 
 ## Gizmoer [#gizmos]
 
-I editoren viser en gul linje `forceVector` ganget med `max(strength * 0.001, 0.25)`, mens en gul gizmo i form af en pil viser kraftens retning i spillet. Pilen vender den modsatte vej, når `strength` er negativ.
+I editoren viser en gul linje `forceVector` skaleret med `max(strength * 0.001, 0.25)`. Slå Enable Gizmos til under Runtime Gizmos på fanen Experimental i spillets indstillinger for at se en gul pil i kraftens retning. Pilen vender, når `strength` er negativ. Gizmotypen Force Applicator er slået til som standard (se [Test og ydeevne](/cck/testing-and-performance#runtime-gizmos)).
 
 ## Relaterede sider [#related]
 
-[Gravity Zone](gravity-zone) kan ændre tyngdekraften for alt inden for et område. Force Applicator er implementeret i `ABI.CCK.Components.ForceApplicator` i `Assembly-CSharp.dll`.
+Se [Gravity Zone](gravity-zone) for at ændre tyngdekraften for alt i et område.

@@ -3,88 +3,83 @@ title: "Physics Influencer"
 description: "Lader en Rigidbody-komponent reagere på Gravity Zone og Fluid Volume med indstillinger for massemidtpunkt, opdrift, modstand og opretning."
 tags: [cck, components, physics]
 source: "ABI.CCK.Components.PhysicsInfluencer (Assembly-CSharp.dll)"
-sourceHash: "ff6ae9345260"
+sourceHash: "97df081dfb0f"
 ---
 
-På props og i verdener skal et objekt med en Rigidbody-komponent også have Physics Influencer, før tyngdekraften fra [Gravity Zone](gravity-zone) og opdriften fra vandet i [Fluid Volume](fluid-volume) virker på det. Komponenten kan desuden flytte objektets massemidtpunkt og holde det oprejst, f.eks. hvis det er en båd.
+Et objekt med en Rigidbody-komponent i en verden eller på en prop påvirkes først af tyngdekraften fra [Gravity Zone](gravity-zone) og opdriften fra vandet i [Fluid Volume](fluid-volume), når du tilføjer Physics Influencer. Komponenten kan også flytte objektets massemidtpunkt og holde det oprejst, f.eks. på en båd.
 
 <Badge text="Tilladt på props og i verdener" variant="success" />
 
-Physics Influencer kræver en `Rigidbody` og en `Collider` (`RequireComponent`), så Unity tilføjer en Rigidbody-komponent, hvis den mangler. Hvert afsnit i Inspector har et afkrydsningsfelt i overskriften, som slår afsnittets funktion til eller fra.
+Komponenten kræver en Rigidbody-komponent og en Collider på samme GameObject. Unity tilføjer automatisk Rigidbody, når du tilføjer Physics Influencer. Hvert afsnit i Inspector har et afkrydsningsfelt i overskriften, som slår den pågældende funktion til eller fra.
 
 ## Flytning af massemidtpunktet [#change-center-of-mass]
 
 | Navn | Type | Beskrivelse |
 | --- | --- | --- |
-| `changeCenterOfMass` | `bool` | Slår flytning af massemidtpunktet til eller fra. |
-| `centerOfMass` | `Transform` | Transform på et underobjekt. Ved `Start` flytter komponenten massemidtpunktet for objektets Rigidbody-komponent til den angivne position, så stabiliteten, rotationspunktet og indirekte også opdriftscentrum ændres. |
-| `updateContinuously` | `bool` | Flytter massemidtpunktet på ny ved hvert fysiktrin, så det følger den angivne Transform. |
+| `changeCenterOfMass` | `bool` | Slår afsnittets funktion til eller fra. |
+| `centerOfMass` | `Transform` | Transform på et underobjekt. Når objektet starter, flyttes Rigidbody-komponentens massemidtpunkt til denne position. Det ændrer stabiliteten, rotationspunktet og indirekte også opdriftscentrum. |
+| `updateContinuously` | `bool` | Opdaterer massemidtpunktet ved hvert fysiktrin, så det følger transformen. |
 
-Hvis `centerOfMass` er angivet, påfører komponenten tyngdekraften i det valgte punkt frem for i midten af objektets Rigidbody-komponent.
+Når `centerOfMass` er angivet, virker tyngdekraften i det valgte punkt frem for i midten af objektets Rigidbody-komponent.
 
 ## Opdrift [#buoyancy]
 
 | Navn | Type | Standardværdi | Beskrivelse |
 | --- | --- | --- | --- |
-| `enableBuoyancy` | `bool` | `false` | Slår opdrift til eller fra. |
-| `density` | `float` | | Objektets densitet i kg/L (`mass / 1000 / volume`), som Inspector kun viser til orientering. |
-| `volume` | `float` | | Samlet volumen af alle collidere i m³. Komponenten bruger det til at beregne opdriften. |
-| `airDrag` | `float` | `0` | Lineær modstand, når objektet er uden for væsken. |
-| `airAngularDrag` | `float` | `0.05` | Rotationsmodstand, når objektet er uden for væsken. |
+| `enableBuoyancy` | `bool` | `false` | Slår afsnittets funktion til eller fra. |
+| `density` | `float` | | Inspector viser objektets densitet i kg/L (`mass / 1000 / volume`) til orientering. |
+| `volume` | `float` | | Samlet volumen af alle collidere i m³. Bruges til at beregne opdriftskraften. |
+| `airDrag` | `float` | `0` | Lineær modstand uden for væsken. |
+| `airAngularDrag` | `float` | `0.05` | Rotationsmodstand uden for væsken. |
 | `fluidDrag` | `float` | `3` | Lineær modstand, når objektet er nedsænket. |
 | `fluidAngularDrag` | `float` | `1` | Rotationsmodstand, når objektet er nedsænket. |
 
-Når du klikker på Recalculate Density and Volume i Inspector, måler komponenten volumenet ved at sætte densiteten for objektets Rigidbody-komponent til 1 og derefter gendanne massen. Den samme beregning kører ved `Reset`, og du skal køre den igen, når du ændrer colliderne eller massen. Et væskevolumen med densiteten `1` svarer til vand, så et objekt flyder, hvis dets egen densitet er under `1`.
+Knappen Recalculate Density and Volume i Inspector beregner volumenet ved at sætte Rigidbody-komponentens densitet til 1 og derefter gendanne massen. Beregningen udføres også, når komponenten tilføjes. Klik på knappen igen, hver gang du ændrer colliderne eller massen. Et Fluid Volume med densiteten `1` svarer til vand, så objekter med en densitet under `1` flyder i det.
 
 ## Lokal tyngdekraft [#local-gravity]
 
 | Navn | Type | Standardværdi | Beskrivelse |
 | --- | --- | --- | --- |
-| `enableLocalGravity` | `bool` | `false` | Slår lokal tyngdekraft til eller fra. Når den er slået til, kan Gravity Zone påvirke objektet, og komponenten bruger `gravityFactor`. |
-| `gravityFactor` | `float` | `1` | Faktor, som komponenten ganger objektets tyngdekraft med. |
-| `forceAlignUpright` | `bool` | `false` | Retter objektet op ved hvert fysiktrin ved at sætte dets rotation direkte, så opadretningen er modsat tyngdekraften. |
+| `enableLocalGravity` | `bool` | `false` | Slår afsnittets funktion til eller fra. Aktiverer tyngdekraften fra Gravity Zone og brugen af `gravityFactor`. |
+| `gravityFactor` | `float` | `1` | Faktor, som objektets tyngdekraft ganges med. |
+| `forceAlignUpright` | `bool` | `false` | Sætter objektets rotation direkte ved hvert fysiktrin, så opadretningen er modsat tyngdekraften. |
 | `gentleAlignUpright` | `bool` | `false` | Retter objektet op ved at påføre det et drejningsmoment. |
-| `gentleAlignSpeed` | `float` | `2` | Komponenten bruger kvadratet på hastighedsværdien til at bestemme, hvor kraftigt drejningsmomentet retter objektet op. |
-| `gentleAlignStability` | `float` | `0.3` | Dæmpning. Komponenten dividerer værdien med `gentleAlignSpeed` (med 0,01 som nedre grænse for divisoren) for at forudsige og modvirke den aktuelle rotation. |
-| `gentleAlignAxis` | `Vector3` | nul | Lokal akse, som komponenten begrænser drejningsmomentet til. Med nul kan drejningsmomentet virke om alle akser. |
+| `gentleAlignSpeed` | `float` | `2` | Styrken af det oprettende drejningsmoment (beregnes som kvadratet på hastighedsværdien). |
+| `gentleAlignStability` | `float` | `0.3` | Dæmpning. Værdien divideres med `gentleAlignSpeed` (dog mindst 0,01 som divisor) for at forudsige og modvirke den aktuelle rotation. |
+| `gentleAlignAxis` | `Vector3` | nul | Lokal akse, som drejningsmomentet begrænses til. Ved nul virker drejningsmomentet om alle akser. |
 
 ## Bevægelsesplatform [#movement-parent]
 
 | Navn | Type | Beskrivelse |
 | --- | --- | --- |
 | `enableMovementParent` | `bool` | Beregnet til at lade objektet fungere som en overflade med [CVR Movement Parent](cvr-movement-parent). |
-| `ignoreForcesWhileParented` | `bool` | Beregnet til at forhindre komponenten i at påføre kræfter, mens objektet er knyttet til et overordnet objekt. |
+| `ignoreForcesWhileParented` | `bool` | Beregnet til at udelade komponentens kræfter, mens objektet er knyttet til et overordnet objekt. |
 
 :::note
-Felterne serialiseres, men de har endnu ingen virkning, fordi det nuværende klientbuild ikke læser dem.
+Begge felter serialiseres, men det nuværende klientbuild læser dem ikke, så de har endnu ingen virkning.
 :::
 
-## Tyngdekraft og opdrift under kørsel [#behaviour]
+## Adfærd [#behaviour]
 
-Ved `Start` tilføjer Physics Influencer en [CVR Shared Physics Controller](cvr-shared-physics-controller), hvis objektet mangler en, og registrerer hos controlleren, at Physics Influencer påvirker fysikken. Fra da af påfører Physics Influencer selv tyngdekraften ved hvert fysiktrin. Hvis lokal tyngdekraft er slået til, og objektet befinder sig i en zone, ganger komponenten tyngdekraften fra Gravity Zone med `gravityFactor`. Ellers bruger den verdenens tyngdekraft for objekter og ganger kun den værdi med `gravityFactor`, hvis lokal tyngdekraft er slået til.
+Physics Influencer overtager styringen af tyngdekraften for Rigidbody-komponenten og tilføjer en [CVR Shared Physics Controller](cvr-shared-physics-controller), hvis objektet mangler en. Når Local Gravity er slået til, falder objektet med tyngdekraften fra den lokale [Gravity Zone](gravity-zone) ganget med Gravity Factor. Uden for zonerne falder det med verdenens Object Gravity ganget med Gravity Factor. Når Local Gravity er slået fra, falder objektet altid med verdenens Object Gravity.
 
-Komponenten beregner opdriften ud fra et gitter af referencepunkter fordelt over collidernes afgrænsning. Den bruger fem punkter pr. akse og et lidt tættere gitter på store objekter, hvorefter den flytter punkterne hen på colliderne. Så længe objektet berører et Fluid Volume, udfører komponenten nedenstående beregninger i rækkefølge ved hvert fysiktrin.
+I et Fluid Volume flyder objekter med en lavere densitet end væskens, mens objekter med en højere densitet synker. Komponenten måler, hvor stor en del af objektet der er under vand, ved hjælp af et gitter af punkter fordelt over colliderne (5 pr. akse, flere på store objekter). Opdriften virker i midten af de nedsænkede punkter. Så snart en del af objektet er under vand, stiger modstanden til midt mellem luftens og væskens værdier. Når halvdelen af objektet er nedsænket, når modstanden væskens værdier. Det første væskevolumen, objektet berørte, skubber til det med sin strøm. Jo større en del af objektet der er under vand, desto kraftigere virker strømmen. Hvis opdriften afviger højst 2,5 % fra objektets vægt, udelader komponenten begge kræfter, så objektet svæver uden at vippe op og ned. Når et objekt bevæger sig ind i et væskevolumen, opretter spillet volumenets plaskpartikel og tilpasser den til objektets størrelse.
 
-1. Komponenten sætter `Depth` til den andel af referencepunkterne, der ligger i et væskevolumen, objektet berører, og bruger gennemsnittet af deres positioner som opdriftscentrum.
-2. Komponenten beregner den nedsænkede masse som `volume * Depth * fluidDensity * 1000`. Den lægger også en kraft til svarende til strømkraften fra det første berørte væskevolumen ganget med det nedsænkede volumen.
-3. Komponenten interpolerer lineært mellem modstanden i luft og modstanden i væsken med `Depth + 0.5` som faktor. Derfor når objektet fuld væskemodstand, når det er halvt nedsænket.
-4. Afviger den nedsænkede masse med mere end 2,5 % fra massen for objektets Rigidbody-komponent, påfører komponenten tyngdekraften i massemidtpunktet og opdriften i opdriftscentrum. Ved en forskel på højst 2,5 % udelader den begge kræfter, så objektet svæver.
-
-Når objektet kommer ind i et væskevolumen, udsender spillet volumenets plaskpartikel og tilpasser dens størrelse til objektets afgrænsning. Så længe netværkssynkroniseringen har overladt fysikken til en anden ejer (`applyForces` er slået fra), påfører komponenten ingen kræfter. Gizmoerne i spillet viser massemidtpunktet, en pil for tyngdekraftens retning og styrke samt referencepunkterne, som er grønne, når de er nedsænket, og ellers røde.
+Kun den klient, der simulerer objektet, påfører disse kræfter. Mens en anden spiller holder objektet eller ejer dets synkroniserede position, følger din klient den synkroniserede position, og Physics Influencer påfører ingen kræfter. Slå Enable Gizmos til under Runtime Gizmos på fanen Experimental i spillets indstillinger for at se, hvordan komponenten virker (se [Test og ydeevne](/cck/testing-and-performance#runtime-gizmos)). Gizmoerne viser massemidtpunktet, en pil for tyngdekraftens retning og styrke samt, når opdrift er slået til, målepunkterne med grøn farve under vand og rød farve over vand.
 
 ## Skrivebeskyttede egenskaber [#read-only-properties]
 
 | Navn | Type | Beskrivelse |
 | --- | --- | --- |
-| `Depth` | `float` | Den andel af objektet, der er nedsænket, angivet fra 0 til 1. |
-| `Submerged` | `bool` | `true`, så længe objektet har kontakt med mindst ét væskevolumen. |
-| `AppliedGravity` | `Vector3` | Den tyngdekraft, komponenten påfører objektet i øjeblikket. |
-| `AppliedGravityDirection` | `Vector3` | Tyngdekraftens retning som normaliseret `AppliedGravity`. |
-| `TimeSinceEnter` | `float` | Tid i sekunder, siden objektet kom ind i væsken. |
-| `TimeSinceExit` | `float` | Tid i sekunder, siden objektet mistede kontakten med det sidste væskevolumen. |
+| `Depth` | `float` | Nedsænket andel fra 0 til 1. |
+| `Submerged` | `bool` | `true`, så længe objektet berører mindst ét Fluid Volume. |
+| `AppliedGravity` | `Vector3` | Den tyngdekraft, der aktuelt påføres. |
+| `AppliedGravityDirection` | `Vector3` | Normaliseret `AppliedGravity`. |
+| `TimeSinceEnter` | `float` | Antal sekunder, siden objektet kom ind i væsken. |
+| `TimeSinceExit` | `float` | Antal sekunder, siden objektet mistede kontakten med al væske. |
 
-De samme værdier kan læses med `GetDepth()`, `GetSubmerged()`, `GetAppliedGravity()`, `GetAppliedGravityDirection()`, `GetTimeSinceEnter()` og `GetTimeSinceExit()`.
+I buildet med scriptunderstøttelse kan Lua-scripts læse disse egenskaber, og metoderne `GetDepth()`, `GetSubmerged()`, `GetAppliedGravity()`, `GetAppliedGravityDirection()`, `GetTimeSinceEnter()` og `GetTimeSinceExit()` returnerer de samme værdier. Uden et script kan en [CVR Parameter Stream](cvr-parameter-stream) overføre objektets tilstand til en Animator.
 
 ## Relaterede sider [#related]
 
-Hvis objektet skal have fremdrift fra en motor eller propel, kan du tilføje [Force Applicator](force-applicator). Physics Influencer er implementeret som `ABI.CCK.Components.PhysicsInfluencer` i `Assembly-CSharp.dll`.
+Tilføj en [Force Applicator](force-applicator) for at give objektet fremdrift fra en motor eller propel.

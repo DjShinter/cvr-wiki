@@ -1,36 +1,18 @@
 ---
 title: "CVR Builder Spawnable"
-description: "Componente obsoleto de un modo de construcción, cuya única función es teñir sus renderizadores. El cliente nunca lo implementó y no figura entre los componentes permitidos."
+description: "Componente obsoleto de un modo de construcción que nunca se publicó. El juego lo elimina de todo el contenido."
 source: "ABI.CCK.Components.CVRBuilderSpawnable (Assembly-CSharp.dll)"
-sourceHash: "fe7b888283e4"
+sourceHash: "bd9ad4016249"
 ---
 
-CVR Builder Spawnable es un componente obsoleto que quedó de un modo de construcción que nunca se publicó. El componente que se usa para crear props es [CVR Spawnable](cvr-spawnable).
+El CVR Builder Spawnable es un componente obsoleto que quedó de un modo de construcción que nunca llegó a publicarse. Para los props se utiliza [CVR Spawnable](cvr-spawnable).
 
 <Badge text="Fuera de la lista de componentes permitidos" variant="caution" /> <Badge text="Obsoleto" variant="caution" />
 
-## Estado [#status]
+## Estado
 
-El CCK marca la clase con `[CVRComponent(ComponentStatus.Deprecated)]` y la oculta del menú Add Component con el comentario «Not implemented». La clase carece de campos serializados y su comportamiento se limita a `Reset()`, donde el componente se elimina a sí mismo si el GameObject ya tiene un `CVRSpawnable`. El filtro de contenido del juego deja este componente fuera de su lista de componentes permitidos.
+El CCK marca el componente como obsoleto y lo oculta del menú Add Component porque no está implementado. No tiene ajustes y, si se añade a un GameObject que ya tiene un [CVR Spawnable](cvr-spawnable), se elimina a sí mismo. El juego lo elimina de los avatares, props y mundos al cargarlos, por lo que carece de efecto en el juego.
 
-## Campos en el juego [#game-side-fields]
+## Componentes relacionados
 
-Los campos siguientes siguen declarados en la clase del juego, pero quedan fuera de la configuración en el CCK porque este no los serializa.
-
-| Campo | Tipo | Valor predeterminado | Descripción |
-|------------------------|----------|------------|-------------|
-| `allowGenerateTrigger` | `bool`   | `true`     | Indicador del modo de construcción que queda sin uso en el resto de la clase. |
-| `PrimaryColour`        | `string` | `#E100FF`  | Color en formato HTML que se asigna a `_PrimaryColor` y `_Color`. |
-| `SecondaryColour`      | `string` | `#E100FF`  | Color en formato HTML que se asigna a `_SecondaryColor` y `_EmissionColor`. |
-| `guid`                 | `string` | `""`       | ID del recurso, sin uso en el resto de la clase. |
-| `instanceId`           | `string` | `""`       | ID de la instancia, sin uso en el resto de la clase. |
-
-`SetColours(string primary, string secondary)` analiza los dos valores de color con `ColorUtility.TryParseHtmlString`, lanza una excepción si alguno no es válido y aplica un `MaterialPropertyBlock` a cada renderizador de los objetos hijos. En `Start()` se llama al método con los colores guardados. La clase del juego ya no incluye código de red ni de sincronización.
-
-## Componentes relacionados [#related]
-
-[CVR Spawnable](cvr-spawnable).
-
-## Código fuente [#source]
-
-`ABI.CCK.Components.CVRBuilderSpawnable` en `Assembly-CSharp.dll`.
+Véase [CVR Spawnable](cvr-spawnable).

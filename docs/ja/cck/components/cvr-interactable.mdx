@@ -1,185 +1,231 @@
 ---
 title: "CVR Interactable"
-description: "つかむ操作や衝突、ホバー、入力のほか、タイマー、cron、UI ポインター、ステートマシン、APF、変数バッファーをきっかけにアクションを実行できる汎用コンポーネントです。"
+description: "つかむ操作、衝突、ホバー、入力、タイマー、cron、UI ポインター、ステートマシン、APF、変数バッファーに対応する汎用のトリガーとアクションのコンポーネントです。"
 tags: [cck, components, interaction, worlds, props]
 source: "ABI.CCK.Components.CVRInteractable (Assembly-CSharp.dll)"
-sourceHash: "f4bdbdd93eed"
+sourceHash: "87c0088ff16f"
 ---
 
-CVR Interactable は、スクリプトを書かずにプロップやワールドに動作を組み込める汎用コンポーネントです。クリック、オブジェクトをつかむ操作、衝突、タイマー、入力、変数の変化などをきっかけとするトリガーを一覧にまとめ、それぞれに 1 つ以上のアクションを設定します。トリガーが発火すると、対応するアクションが実行され、オブジェクトの有効と無効を切り替えたり、Animator パラメーターを設定したりできます。プレイヤーのテレポートや着席、メソッドの呼び出し、変数バッファーの変更にも使えます。
+CVR Interactable を使うと、プロップやワールドでスクリプトを書かずにさまざまな動作を実現できます。複数のトリガーを設定でき、各トリガーには 1 つ以上のアクションを登録します。クリック、つかむ操作、衝突、タイマー、入力、変数の変更などでトリガーが発火すると、登録したアクションが実行されます。オブジェクトの有効状態の切り替え、Animator パラメーターの設定、プレイヤーのテレポートや着席、メソッドの呼び出し、変数バッファーの変更などが可能です。
 
 <Badge text="許可対象：プロップ、ワールド" variant="success" />
 
-CVR Interactable は `IStateMachineCallbackReceiver` を実装しているため、Animator のステートに設定した `StateMachineCallbackSender` を介してトリガーを発火させることもできます。
+Animator のステートからも、[State Machine Callback Sender](/cck/state-behaviours/state-machine-callback-sender) ステートビヘイビアを通じてトリガーを発火させることができます。
 
-## コンポーネントのフィールド [#top-level-fields]
+コンポーネントまたはその GameObject が無効な間は、On Disable を除き、コンポーネント自身のイベント（クリック、衝突、タイマー、入力、`CustomTrigger` の呼び出しなど）ではトリガーが発火しません。また、無効にすると待機中の処理やタイマーがすべてキャンセルされます。ただし、On APF トリガーと、ほかのプレイヤーが発火させたネットワーク同期トリガーは、コンテンツの読み込み後に一度でもコンポーネントと GameObject の両方が有効になっていれば、無効な状態でもアクションを実行します。これらを停止するにはコンポーネントを破棄する必要があります。
+
+## コンポーネント全体のフィールド [#top-level-fields]
 
 | 名前 | 型 | 説明 |
 |---------------|-------------------------------|-------------|
-| `tooltip` | `string` | プレイヤーが操作対象にポインターを合わせたときに表示するテキストです。 |
-| `version` | `int` | データのバージョンです。新しいコンポーネントは `LATEST_VERSION`（`1`）になります。 |
-| `actions` | `List<CVRInteractableAction>` | トリガーの一覧です。各項目は 1 つのトリガーと、そのトリガーで実行されるアクションで構成されます。 |
-| `onEnterSeat` | `UnityEvent` | プレイヤーが **Sit At Position** アクションで着席したときに発火します。 |
-| `onExitSeat` | `UnityEvent` | プレイヤーがその座席から離れたときに発火します。 |
+| `tooltip` | `string` | Inspector では Tooltip と表示されます。現行のゲームビルドではどこにも表示されません。 |
+| `version` | `int` | データのバージョンです。新しいコンポーネントでは CCK が `1` を設定します。[バージョンの更新](#version-upgrade)を参照してください。 |
+| `actions` | `List<CVRInteractableAction>` | トリガーの一覧です。各項目に 1 つのトリガーと、その処理（アクション）を登録します。 |
+| `onEnterSeat` | `UnityEvent` | Sit At Position アクションで着席したプレイヤーのクライアントで実行されます。 |
+| `onExitSeat` | `UnityEvent` | そのプレイヤーが席を離れたときに、そのクライアントで実行されます。 |
 
-### 旧バージョンの移行 [#version-upgrade]
+### バージョンの更新 [#version-upgrade]
 
-`RectTransform` があり、`Collider` がない UI 要素にバージョン `0` の CVR Interactable が付いている場合は、読み込み時に On Interact Down/Up が On Unity UI Pointer Down/Up に、On Pointer Enter/Exit が On Unity UI Pointer Enter/Exit に置き換わります。該当するコンポーネントの Inspector には、旧形式の UI に関する警告に添えて **Auto Fix** ボタンが表示されます。
+バージョン `0` の Interactable が UI 要素（`RectTransform` があり、`Collider` がないオブジェクト）に付いている場合 は、読み込み時に更新されます。On Interact Down/Up は On Unity UI Pointer Down/Up に、On Pointer Enter/Exit は On Unity UI Pointer Enter/Exit に置き換わります。このようなコンポーネントには Inspector に旧形式の UI に関する警告と Auto Fix ボタンが表示され、ボタンを押すとエディター上で同じ置き換えを行い、バージョンを `1` に設定します。
+
+UI 要素のポインターイベントが Interactable に接続されるのは、読み込み時に更新が行われた場合に限ります。現行のゲームビルドでは、バージョン `1` の Interactable（新規作成したものや Auto Fix を実行したもの）には Unity UI のポインターイベントが届かず、On Unity UI Pointer トリガーは発火しません。ボタンの場合は、代わりに `CustomTrigger` を `Button` の On Click イベントから呼び出します。
 
 ## メソッド [#methods]
 
+以下は UnityEvent から呼び出せます（[許可されているコンポーネント](/cck/allowed-components)を参照）。
+
 | メソッド | 説明 |
 |--------|-------------|
-| `CustomTrigger()` | すべての **On Custom Trigger** 項目を発火させます。 |
-| `CustomTriggerAtIndex(int)` | `actions` 内で指定したインデックスの項目を発火させます。 |
-| `CancelAllDelays()` / `CancelDelayAtIndex(int)` | 実行待ちの遅延処理をキャンセルします。 |
-| `AnimEventCustomTrigger(AnimationEvent)` | アニメーションイベントから `CustomTrigger` を呼び出すためのメソッドです。 |
+| `CustomTrigger()` | すべての On Custom Trigger を発火させます。 |
+| `CustomTriggerAtIndex(int)` | `actions` のインデックスで指定した項目が On Custom Trigger であれば、その項目だけを発火させます。 |
+| `CancelAllDelays()` / `CancelDelayAtIndex(int)` | 遅延によって待機中の実行をキャンセルします。 |
 
-実行時の状態は `IsLookedAt`、`IsHeld`、`IsAttached`、`IsSitting` で確認できます。ゲームは、On Interact Down/Up または On Input Down/Up のトリガーが 1 つでもあるオブジェクトを操作可能と判定し、操作の案内を表示します。
+同じ GameObject の Animator が再生するクリップに、関数名が `CustomTrigger` のアニメーションイベントを設定しても、On Custom Trigger を発火させることができます。
+
+On Interact Down/Up または On Input Down/Up のトリガーが一つでもあれば、プレイヤーが範囲内からオブジェクトにポインターを合わせるとハイライトされ、インタラクトボタンで操作できます。ポインターはレイが当たったコライダーから Interactable を探すため、コライダーはコンポーネントと同じ GameObject に配置します。ポインターは 100 メートル先まで届きます。
 
 ## トリガーの設定 [#trigger-settings]
 
-トリガーには以下の項目を設定します。ただし、APF トリガーではこれらの項目に代わって Key を指定します。
+各トリガーには以下の設定があります。ただし APF トリガーでは代わりに Key を設定し、遅延や配信方式の設定はありません。Update APF アクションは、インスタンスのゲームサーバーを通じてキーと値を送信します。サーバーからメッセージを受信したクライアントで、対応する On APF トリガーが発火します。インスタンスに接続していない間は何も送信されないため、ローカルの Build & Test ワールドでは APF トリガーは発火せず、Update APF アクションを実行するたびに No Connection の警告とともにメインメニューが開きます。キーが 256 バイト、または文字列の値が 1024 バイトを超えると、そのメッセージは送信されず、ログに警告が出ます。
 
 | 設定 | フィールド | 説明 |
 |---------|-------|-------------|
-| Trigger Type | `actionType` | トリガーを発火させるイベントです。既定値は **On Interact Down** です。 |
-| Broadcast Type | `execType` | 実行をネットワーク上で共有する方法です。ワールドでのみ設定でき、既定値は **Local Not Networked** です。 |
-| Network ID | `guid` | ネットワーク経由の Broadcast Type を選ぶと表示されます。ネットワーク上でトリガーを識別するための ID です。 |
+| Trigger Type | `actionType` | どのイベントで発火するかを指定します。既定値は On Interact Down です。 |
+| Broadcast Type | `execType` | 実行時の配信方式です（ワールドのみ）。既定値は Local Not Networked です。 |
+| Network ID | `guid` | ネットワーク同期する配信方式を選択すると表示されます。ネットワーク上でトリガーを識別するための ID です。 |
 | Delay (Seconds) | `delay` | アクションを実行するまでの待ち時間です。 |
 
-### Broadcast Type の種類 [#broadcast-types]
+新しくネットワーク同期トリガーを設定すると Network ID は空欄になっています。フィールドの横にある Create を押して ID を割り当てます。ほかのプレイヤーのクライアントはこの ID でトリガーを探すため、トリガーごとに固有の ID が必要です。2 つのトリガーが同じ ID を持つ場合や、どちらも ID が未設定の場合、受信側では実際に発火したトリガーにかかわらず、そのクライアントで同じ ID を持つトリガーのうち最初に起動したものが実行されます。GameObject を複製したり同じプレハブを 2 つ配置したりすると、ID もコピーされます。CCK のビルド時のチェックで `Some networked components are missing Network IDs.` または `Some networked components have conflicting Network IDs.` と警告されたら、警告の自動修正機能で新しい ID を割り当てます。
+
+遅延による待機中に同じトリガーが再び発火すると、待機中だった実行が取り消され、待ち時間の計測が最初から始まります。On Disable トリガーの遅延は `0` のままにします。遅延を設定すると無効化そのものによって処理がキャンセルされ、実行されません。
+
+### 配信方式 [#broadcast-types]
 
 | 種類 | 値 | 動作 |
 |------|-------|-----------|
-| `LocalNotNetworked` | 1 | トリガーを発火させたプレイヤーのクライアントでのみ実行します。 |
-| `GlobalNetworked` | 2 | インスタンス内の全員のクライアントで実行します。 |
-| `GlobalInstanceOwnerOnly` | 3 | Global Networked と同様に実行します。発火させられるのはインスタンスのオーナーだけです。 |
-| `GlobalNetworkedAllInstanceModerators` | 6 | Global Networked と同様に実行します。発火させられるのはインスタンスのモデレーターだけです。 |
-| `GlobalNetworkedBuffered` | 4 | `GlobalNetworked` に実行回数の保持を加えたものです。 |
-| `GlobalInstanceOwnerOnlyBuffered` | 5 | `GlobalInstanceOwnerOnly` に実行回数の保持を加えたものです。 |
-| `GlobalNetworkedAllInstanceModeratorsBuffered` | 7 | モデレーターが発火させる種類に実行回数の保持を加えたものです。 |
+| `LocalNotNetworked` | 1 | トリガーを発火させたプレイヤーのみに適用します。 |
+| `GlobalNetworked` | 2 | インスタンス内の全員に適用します。 |
+| `GlobalInstanceOwnerOnly` | 3 | Global Networked と同様ですが、インスタンスのオーナーだけが発火させることができます。 |
+| `GlobalNetworkedAllInstanceModerators` | 6 | Global Networked と同様ですが、インスタンスのモデレーターだけが発火させることができます。 |
+| `GlobalNetworkedBuffered` | 4 | `GlobalNetworked` のバッファー付き方式です。 |
+| `GlobalInstanceOwnerOnlyBuffered` | 5 | `GlobalInstanceOwnerOnly` のバッファー付き方式です。 |
+| `GlobalNetworkedAllInstanceModeratorsBuffered` | 7 | モデレーター向け方式のバッファー付き版です。 |
 
-実行回数を保持する配信方式では、サーバーに記録した回数を途中参加したプレイヤーにも同期します。
+ネットワーク同期トリガーは、発火元のクライアントで遅延の経過後にアクションを実行し、ほかのクライアントにも送信します。受信側ではメッセージが届いた時点で実行します。切り替え、ランダム値、Variable Buffer Arithmetic は処理結果を送信するため、全員が発火元のプレイヤーと同じ状態やランダム値になります。
 
-オーナーに限定する配信方式では、ゲームサーバーが管理するインスタンスのオーナーだけがトリガーを発火させられます。現行のゲームビルドでは `Networking.GetInstanceOwner()` が実際のプレイヤーを返さず、WASM スクリプトからそのオーナーを取得できません。このコンポーネントから呼び出すスクリプトで独自に更新権限を割り当てる場合は、[ネットワーク通信](/wasm/networking#authority-patterns)で解説している、ネットワーク ID が最小のプレイヤーに権限を持たせる方式を使います。
+バッファー付き方式では、途中参加したプレイヤーに対してもアクションが再実行されます。再実行されるのは状態が残るアクションのみです。単発のアクション（Teleport Player、Teleport Object、Sit At Position、Set Animator Trigger、Set Spawnable Sync Value、Play Audio、Stop Audio、Update APF Trigger、詳細ページを開くアクション）はスキップされます。アクションがすべて単発の場合はバッファーなしのトリガーと同様に送信され、途中参加したプレイヤーには届きません。
+
+オーナー限定の方式で使われるインスタンスのオーナーは、ゲームサーバーが管理しているオーナーです。現行のゲームビルドでは、`Networking.GetInstanceOwner()` が実在するプレイヤーを表さないオブジェクトを返すため、WASM スクリプトからはこのオーナーを取得できません。Interactable と連携するスクリプトで独自に更新権限を決める必要がある場合は、[ネットワーク通信](/wasm/networking#authority-patterns)にある最小のネットワーク ID を使う方式を利用します。
 
 ## トリガー [#triggers]
 
-| トリガー | 発火条件 | 追加設定 |
+| トリガー | 発火する条件 | 追加設定 |
 |---------|------------|----------------|
-| On Interact Down / Up | プレイヤーがオブジェクトを指し、操作ボタンを押すか離したときです。 | Distance |
-| On Hover Enter / Exit | プレイヤーがオブジェクトにポインターを合わせるか、外したときです。以前の名前は On Gaze Enter / Exit です。 | Distance |
-| On Pickup Grab / Drop | 持てるオブジェクトをつかんだとき、または手放したときです。 | |
-| On Pickup Use Down / Up | オブジェクトを持った状態で使用ボタンを押すか離したときです。 | |
-| On Trigger Enter / Exit | トリガーとして設定されたコライダーが、このコライダーに入るか出たときです。 | Layer Mask |
-| On Collider Enter / Exit | トリガーに設定されていないコライダーが、このコライダーに入るか出たときです。 | Layer Mask |
-| On Player Trigger Enter / Exit | プレイヤーがこのトリガーコライダーに入るか出たときです。 | Local Player、Remote Player（少なくとも一方） |
-| On Player Collider Enter / Exit | プレイヤーがこのコライダーに触れるか、触れなくなったときです。 | Local Player、Remote Player |
-| On Enable / On Disable | GameObject が有効または無効になったときです。 | |
-| On Timer | タイマーが設定時間に達したときです。 | Invoke Rate (Seconds)、Timer Mode（Single、Repeat、Deactivate Self） |
-| On Particle Hit | パーティクルがこのコライダーに当たったときです。Particle System の Collision を有効にして World を選ぶ必要があります。 | Specific Particle Systems（空欄ならすべて対象） |
-| On Variable Buffer Update | [CVR Variable Buffer](cvr-variable-buffer) の値が変わったときです。 | Value（バッファー） |
-| On Variable Buffer Comparison | バッファーの値が変わり、比較の結果が真になったときです。 | Type、Value 1、Comparator、Value 2 |
-| On Cron | cron のスケジュールに一致したときです。[cron の構文](https://en.wikipedia.org/wiki/Cron)を参照してください。 | Cron Expression |
-| On Pointer Enter / Exit | [CVR Pointer](cvr-pointer) が付いたコライダーが、このトリガーのコライダーに入るか、そこから出るときです。[ポインタートリガー](#pointer-triggers)を参照してください。 | Allowed Pointers、Allowed Types |
+| On Interact Down / Up | プレイヤーがオブジェクトにポインターを合わせてインタラクトボタンを押す、または離したとき。ボタンを押したままポインターがオブジェクトから外れたときも Up が発火します。 | Distance |
+| On Hover Enter / Exit | プレイヤーがポインターをオブジェクトに合わせたとき、または外したとき。旧名称は On Gaze Enter / Exit です。 | Distance（ホバーでは使用されません） |
+| On Pickup Grab / Drop | つかめるオブジェクトをつかんだとき、または手放したとき。 | |
+| On Pickup Use Down / Up | オブジェクトを持った状態で Use ボタンを押す、または離したとき。 | |
+| On Trigger Enter / Exit | トリガーコライダーがこのコライダーに入ったとき、または出たとき。 | Layer Mask |
+| On Collider Enter / Exit | トリガーではないコライダーがこのコライダーに入ったとき、または出たとき。 | Layer Mask |
+| On Player Trigger Enter / Exit | プレイヤーがこのトリガーコライダーに入ったとき、または出たとき。 | Local Player、Remote Player（少なくとも一方） |
+| On Player Collider Enter / Exit | プレイヤーがこのコライダーに接触したとき、または離れたとき。 | Local Player、Remote Player |
+| On Enable / On Disable | GameObject が有効または無効になったとき。 | |
+| On Timer | タイマーの設定時間が経過したとき。 | Invoke Rate (Seconds)、Timer Mode: Single、Repeat、Deactivate Self |
+| On Particle Hit | パーティクルがこのコライダーに衝突したとき。Particle System の衝突を有効にして World に設定し、Send Collision Messages を有効にする必要があります。 | Specific Particle Systems（空欄ならすべて対象） |
+| On Variable Buffer Update | [CVR Variable Buffer](cvr-variable-buffer) の値が変わったとき。 | Value（対象のバッファー） |
+| On Variable Buffer Comparison | バッファーの値が変わり、比較条件を満たしたとき。 | Type、Value 1、Comparator、Value 2 |
+| On Cron | 現在の UTC 時刻がスケジュールに一致したとき。[タイマーと cron](#timers-and-cron)を参照してください。 | Cron Expression |
+| On Pointer Enter / Exit | [CVR Pointer](cvr-pointer) が付いたコライダーが、このトリガーコライダーに入ったとき、または出たとき。[ポインタートリガー](#pointer-triggers)を参照してください。 | Allowed Pointers、Allowed Types |
 | On World Trigger | 未実装です。Inspector に警告が表示されます。 | Trigger Index |
-| On Custom Trigger | UnityEvent、アニメーションイベント、スクリプトなどから `CustomTrigger` が呼ばれたときです。 | |
-| On Input Down / Up | 設定したキーや入力を押すか離したときです。 | Interaction Filter、Interaction Input、Interaction Input Modifier |
-| On APF Trigger / Bool / Int / Float / String Change | 別の場所にある **Update APF** アクションが同じキーを送ったときです。 | Key |
-| On Became Visible / Invisible | この GameObject の Renderer がいずれかのカメラに映るようになったとき、またはいずれのカメラにも映らなくなったときです。Renderer が必要です。 | |
-| On State Machine Enter / Exit | このオブジェクトより上の階層にある Animator ステートの `StateMachineCallbackSender` が、ステートへの進入または退出を通知したときです。 | State Tag（空欄ならすべてのステートに一致） |
-| On Unity UI Pointer Down / Up / Enter / Exit | この UI 要素で Unity UI のポインターイベントが発生したときです。 | |
+| On Custom Trigger | `CustomTrigger` が呼び出されたとき（UnityEvent、アニメーションイベント、Lua）。 | |
+| On Input Down / Up | 設定したキーや入力が押されたとき、または離されたとき。 | Interaction Filter、Interaction Input、Interaction Input Modifier |
+| On APF Trigger / Bool / Int / Float / String Change | 別の Update APF アクションが同じキーを送信したとき。 | Key |
+| On Became Visible / Invisible | この GameObject の Renderer がいずれかのカメラから見えるようになったとき、または見えなくなったとき。Renderer が必要です。 | |
+| On State Machine Enter / Exit | Animator のステートに設定した State Machine Callback Sender が進入または退出を通知したとき。Receiver Path は Animator の GameObject からこの GameObject までのパスを指定します。 | State Tag（空欄ならすべてのステートが対象） |
+| On Unity UI Pointer Down / Up / Enter / Exit | この UI 要素の Unity UI ポインターイベントが発生したとき。[バージョンの更新](#version-upgrade)で説明した更新処理の後に限り動作します。 | |
+
+インタラクトトリガーの Distance は、プレイヤーの手（デスクトップでは視点）から Interactable の位置までの許容距離をメートルで指定します。距離を `0.01` 未満（既定値の `0` を含む）に設定すると、ポインターが届く範囲であれば距離の制限はありません。片手でオブジェクトに対するインタラクトボタンを押している間は、もう一方の手からの押下は無視されます。
+
+新しいトリガーの Layer Mask は Nothing になっており、どのレイヤーにも一致しないため、テスト前に設定します。
+
+プレイヤーを対象とするトリガーは、クライアントごとに、そのクライアントのプレイヤーを Local Player、それ以外を Remote Player として扱います。ネットワーク同期トリガーでは Local Player だけを有効にします。Remote Player も有効にすると、プレイヤーの進入を検知したすべてのクライアントがトリガーを発火させて送信します。
+
+ビルド 27800784（2026-12-31）より前は、On Player Collider Exit を発火させるには同じ Interactable に On Collider Exit または On Player Trigger Exit も必要でした。現在は単独で発火するため、空の On Collider Exit を併設する必要はありません。
 
 ### ポインタートリガー [#pointer-triggers]
 
-On Pointer Enter と On Pointer Exit は引き続き Unity のトリガーコールバックを使うため、ポインターのオブジェクトに有効なコライダーがある場合に限って発火します。[CVR Pointer](/cck/components/cvr-pointer) のシステム自体はコライダーを必要としません。アバターに自動生成されるポインターにはコライダーがないため、これらのトリガーは発火しません。手動で配置したポインターのコライダーも、同じゲームオブジェクトに CVR Pickup Object、CVR Interactable、Physics Influencer、CVR Movement Parent のいずれかがない限り、読み込み時に無効になります。Allowed Types はポインターの `type` と照合され、ポインターシステムでの照合とは異なり、大文字と小文字を区別します。
+On Pointer Enter と Exit は Unity のトリガーコールバックを利用するため、ポインターの GameObject に有効なコライダーがあり、同じ GameObject に [CVR Pointer](/cck/components/cvr-pointer) が付いている場合に限り発火します。現在の CVR Pointer の仕組みそのものにはコライダーが不要です。アバター用に自動生成されるポインターにはコライダーがないため、これらのトリガーは発火しません。手動で配置したポインターも、同じ GameObject に CVR Pickup Object、CVR Interactable、Physics Influencer、CVR Movement Parent のいずれかがなければ、読み込み時にコライダーが無効になります。Allowed Types は、通常のポインターの照合とは異なり、ポインターの `type` と大文字・小文字を区別して比較します。
 
 ### 変数バッファーの比較 [#variable-buffer-comparison]
 
-Value 2 に固定の浮動小数点値を使う場合は Type を `Buffer -> Static` に、別の変数バッファーを使う場合は `Buffer -> Buffer` に設定します。Value 1 が変わるたびに、Comparator で指定した演算子（`==`、`>=`、`>`、`<`、`<=`、`!=` のいずれか）で比較します。
+Type が `Buffer -> Static` の場合、Value 2 は float 値です。`Buffer -> Buffer` の場合は別のバッファーを指定します。Comparator は `==`、`>=`、`>`、`<`、`<=`、`!=` のいずれかです。
+
+2 種類のバッファートリガーでは、自身の Value フィールドに指定されたバッファーに加え、Interactable のどのトリガーやアクションで使用されている変数バッファーが変化しても、条件を確認します。バッファーが変更を通知する頻度は 0.1 秒に 1 回までです。その間に再び変更されると、値は更新されますがトリガーは発火しません。
 
 ### 入力トリガー [#input-triggers]
 
 | 設定 | 値 |
 |---------|--------|
-| Interaction Filter | `Global`（常時）、`Hovering`（オブジェクトにポインターを合わせている間。ゲーム内の列挙型では `Looking`）、`Attached`、`Held`、`Sitting`（このコンポーネントで着席している間）です。 |
-| Interaction Input | キーは `A` から `Z`、`Alpha0` から `Alpha9`（既定値は `Alpha0`）、`LeftShift`、`RightShift`、`LeftControl`、`RightControl`、`Space` です。特定のキーに依存しない入力には `InputHorizontalNegative/Positive`、`InputVerticalNegative/Positive`、`InputJump`、`InputAccelerate`、`InputBrake`、`InputLeftClick`、`InputRightClick` があります。 |
-| Interaction Input Modifier | フラグは `LeftCtrl`、`LeftShift`、`LeftAlt`、`RightCtrl`、`RightShift`、`RightAlt` です。 |
+| Interaction Filter | `Global`（常時）、`Hovering`（オブジェクトにポインターを合わせている間のみ）、`Attached`、`Held`、`Sitting`（この Interactable に着席中）。 |
+| Interaction Input | `A` から `Z`、`Alpha0` から `Alpha9`（既定値は `Alpha0`）、`LeftShift`、`RightShift`、`LeftControl`、`RightControl`、`Space` の各キー、および抽象入力の `InputHorizontalNegative/Positive`、`InputVerticalNegative/Positive`、`InputJump`、`InputAccelerate`、`InputBrake`、`InputLeftClick`、`InputRightClick`。 |
+| Interaction Input Modifier | フラグ：`LeftCtrl`、`LeftShift`、`LeftAlt`、`RightCtrl`、`RightShift`、`RightAlt`。有効にした修飾キーをすべて押している必要があります。 |
+
+各プレイヤーの入力は、そのプレイヤーのクライアントでトリガーを発火させます。英字、数字、Shift、Control、Space、修飾キー、2 種類のクリック入力はキーボードとマウスから直接読み取るため、VR で動作するのは移動、ジャンプ、アクセル、ブレーキの入力に限ります。移動、アクセル、ブレーキは入力範囲の 75% を超えると押されたと判定されます。
+
+### タイマーと cron [#timers-and-cron]
+
+On Timer は、Interactable が有効になると時間の計測を開始します。Single は一度だけ実行し、Repeat はコンポーネントが有効な間、Invoke Rate で指定した秒数ごとに実行します。Deactivate Self は一度実行した後、Interactable の GameObject を非アクティブにします。コンポーネントを無効にするとタイマーが停止し、再び有効にするとゼロから計測を開始します。
+
+On Cron は UTC の各分の開始時と、Interactable の起動時に条件を確認します。式には分、時、日、月、曜日（`0` は日曜日）の 5 フィールドすべてが必要です。それぞれのフィールドには `*` または先頭にゼロを付けない数値をカンマで区切って指定します。例は `0,30 * * * *` です。範囲指定、`*/5` のような間隔指定、名前による指定には対応しておらず、一致することはありません。
 
 ## アクション [#actions]
 
-トリガーが発火すると、そのトリガーに設定した一連のアクションが実行されます。多くの場合、アクションの対象となるゲームオブジェクトは Targets に指定します。
+各トリガーは登録されたアクションを実行します。多くのアクションでは、対象の GameObject を Targets リストに指定します。
 
 ### オブジェクトとコンポーネント [#objects-and-components]
 
 | アクション | 設定 | 効果 |
 |--------|----------|--------|
-| Set Game Object Active | Set GameObject State（Enable、Disable、Toggle） | 対象の有効状態を設定します。 |
-| Set Component Active | Component Type、Set Component State | 対象にある指定の種類のコンポーネントを有効化、無効化、または切り替えます。 |
-| Spawn Object | Objects、Target Parent Object、Auto Pickup、Auto Attach | シーンのオブジェクトやプレハブを、指定した親の子としてインスタンス化します。親が未指定ならシーンの原点に生成します。ワールド専用です。 |
-| Teleport Object | Target Location | 対象の位置と回転を、指定先の位置と回転に合わせます。 |
-| Delete Game Object | Target、To Destroy（Target または Children） | 対象またはその子オブジェクトを破棄します。 |
+| Set Game Object Active | Set GameObject State: Enable、Disable、Toggle | 対象のアクティブ状態を設定します。 |
+| Set Component Active | Component Type、Set Component State | 対象にある指定の種類のコンポーネントを有効化、無効化、または切り替えます。Targets の空欄の項目はスキップします。 |
+| Spawn Object | Objects、Target Parent Object、Auto Pickup、Auto Attach | シーン内のオブジェクトやプレハブを、指定した親の子として生成します（空欄ならシーンの原点）。ワールド専用です。生成したコピーにもワールド全体と同じフィルターが適用されます。Auto Pickup と Auto Attach は発火元のプレイヤーにのみ適用されます。 |
+| Teleport Object | Target Location | 対象の位置と回転を指定先に合わせます。 |
+| Delete Game Object | Target、To Destroy: Target または Children | 対象またはその子を破棄します。 |
+
+ネットワーク同期トリガーの Spawn Object で生成されるコピーには、すべてのプレイヤーで同じネットワーク ID が割り当てられます。そのため、内部にある [CVR Object Sync](cvr-object-sync)、[CVR Spawnable](cvr-spawnable)、Interactable のネットワーク同期トリガーはプレイヤー間で対応付けられたままになります。1 トリガーで送信できる ID はおよそ 128 個です。上限を超えるとログに `An interactable action's synced object list is over the 4736 byte limit and won't be sent` と出て、トリガーが送信されません。切り替えやランダム値のアクションの結果にも、トリガーあたり 128 個の上限があります。超えるとログに `An interactable action carries <n> replay values, over the 128 limit, and won't be sent` と出て、送信されません。
 
 ### プレイヤー [#player]
 
 | アクション | 設定 | 効果 |
 |--------|----------|--------|
-| Teleport Player | Player Up Alignment（World Up、Target Up、Gravity、None）、Target Location、Relative Teleport、Preserve Velocity | プレイヤーを指定先の位置と回転に合わせてテレポートさせます。 |
-| Sit At Position | Sitting Location、Exit Location、Overwrite Sit Animation、Lock Controls、On Enter Seat、On Exit Seat | プレイヤーを着席させます。Sitting Location は着席アニメーションの原点、Exit Location は席を離れるときの移動先です。Lock Controls を有効にすると、運転操作の入力が座席より上の階層にある [CVR Movement Driver](cvr-movement-driver) またはホイールハブのコントローラーに渡されます。 |
+| Teleport Player | Player Up Alignment (World Up、Target Up、Gravity、None)、Target Location、Relative Teleport、Preserve Velocity | 指定先の位置と回転にプレイヤーをテレポートします。Relative Teleport は Interactable に対するプレイヤーの相対位置を、テレポート先を基準にして維持します。 |
+| Sit At Position | Sitting Location、Exit Location、Overwrite Sit Animation、Lock Controls、On Enter Seat、On Exit Seat | プレイヤーを着席させます。Sitting Location がアニメーションの原点となり、離席時には Exit Location に移動します（空欄なら Sitting Location）。Lock Controls は座席より上の階層にある [CVR Movement Driver](cvr-movement-driver) またはホイールハブコントローラーにプレイヤーの運転入力を渡します。 |
 
-各 Sit At Position アクションは自ら作成した座席を使うため、複数のアクションで同じ Sitting Location を共有していても、個別の Exit Location、着席アニメーション、座席イベントが使われます。2026.4.0 より前は、どのアクションもそのオブジェクト上の最初の座席にプレイヤーを座らせていました。
+Teleport Player は実行したクライアントごとにローカルプレイヤーを移動するため、ネットワーク同期トリガーではインスタンスの全員がテレポートします。Sit At Position で着席するのはトリガーを発火させたプレイヤーだけです。Lock Controls が無効なら移動操作で離席し、有効ならメニューボタンで離席します。Lock Controls が有効な場合、着席時と離席時にメニューが閉じます。Sitting Location が無効化または破棄された場合も離席します。カメラのドローンモード中は着席できず、`Unable to enter seat while in DroneMode` と表示されます。
 
-Overwrite Sit Animation で指定した着席アニメーションは、ほかのプレイヤーにも見えます。各クライアントは座席のクリップを着席プレイヤーのアバターの `LocSitting` スロットに適用し、着席したままアバターが読み込まれたり切り替わったりした場合も再適用します。詳しくは[オーバーライドスロットとレイヤー](/avatars/override-slots-and-layers/)を参照してください。
+各 Sit At Position アクションは、そのアクション用に作成した座席を使用します。同じ Sitting Location を複数のアクションで共有しても、それぞれ固有の Exit Location、着席アニメーション、座席イベントが適用されます。2026.4.0 より前は、どのアクションでもそのオブジェクトの最初の座席に着席していました。
+
+Overwrite Sit Animation はほかのプレイヤーにも反映されます。ほかのプレイヤーのクライアントでは、着席したプレイヤーのアバターの `LocSitting` スロットで座席のクリップが再生されます。着席中にアバターが読み込まれたり切り替わったりした場合も再生されます（[オーバーライドスロットとレイヤー](/avatars/override-slots-and-layers/)を参照）。
 
 ### Animator [#animator]
 
-どの Animator アクションも、対象ごとに最初の Animator を参照し、Parameter Name で指定したパラメーターを操作します。
+Animator 用のアクションはすべて、各対象の最初の Animator と Parameter Name を使用します。多くのアクションは無効な Animator やコントローラーのない Animator をスキップします。
 
 | アクション | 設定 | 効果 |
 |--------|----------|--------|
-| Set Animator Float / Bool / Int Value | Value | パラメーターに値を設定します。 |
-| Set Animator Trigger | | トリガーパラメーターをセットします。解除するには Set Animator Bool Value を使ってください。 |
-| Toggle Animator Bool Value | | ブール値を反転します。 |
-| Set Animator Float / Int Random | Min Value、Max Value | 指定範囲内のランダムな値を設定します。 |
-| Set Animator Bool Random | True Chance（0.0 から 1.0） | ランダムなブール値を設定します。 |
-| Set Animator Float / Int By Var | Variable Buffer Value | 変数バッファーの値をコピーします。 |
-| Set Animator Bool / Int / Float By APF | | トリガーを発火させた APF の値をパラメーターに設定します。 |
+| Set Animator Float / Bool / Int Value | Value | パラメーターを設定します。 |
+| Set Animator Trigger | | トリガーパラメーターを設定します。解除には Set Animator Bool Value を使います。 |
+| Toggle Animator Bool Value | | bool 値を反転します。 |
+| Set Animator Float / Int Random | Min Value、Max Value | 指定範囲内のランダム値を設定します。 |
+| Set Animator Bool Random | True Chance (0.0 から 1.0) | ランダムな bool 値を設定します。 |
+| Set Animator Float / Int By Var | Variable Buffer Value | Float は変数バッファーの値をコピーします。Int は現行のゲームビルドでは動作しません。 |
+| Set Animator Bool / Int / Float By APF | | トリガーを発火させた APF の値でパラメーターを設定します。 |
+
+Set Animator Float、Bool、Int Value、Float と Int の Random アクション、Set Animator Float By Var、Set Animator Int と Float By APF は、コントローラーのアニメーションカーブがパラメーターを制御している間はその値を変更しません。Set Animator Bool Value がこの動作になったのはビルド 27541677（2026-12-20）からです。Toggle Animator Bool Value、Set Animator Bool Random、Set Animator Bool By APF、Set Animator Trigger はこの確認を行いません。
 
 ### 変数、APF、プロパティ [#variables-apf-and-properties]
 
 | アクション | 設定 | 効果 |
 |--------|----------|--------|
-| Variable Buffer Arithmetic | Type（Buffer -> Static、Buffer -> Buffer、Buffer -> Random）、Value 1、Operator、Value 2 または Min/Max、Result | `Value 1 op Value 2` を計算し、Result のバッファーに格納します。演算子は `+`、`-`、`*`、`÷`、`mod`、`pow`、`log` です。 |
+| Variable Buffer Arithmetic | Type (Buffer -> Static、Buffer -> Buffer、Buffer -> Random)、Value 1、Operator、Value 2 または Min/Max、Result | `Value 1 op Value 2` を計算して Result のバッファーに格納します。演算子は `+`、`-`、`*`、`÷`、`mod`、`pow`、`log` です。 |
 | Set Variable Buffer By APF | Variable Buffer | 受信した APF の値をバッファーに格納します。 |
-| Update APF Trigger | Key | そのキーを待ち受けているすべての On APF Trigger を発火させます。 |
-| Update APF Bool / Int / Float | Key、Set via（Static または Variable Buffer）、Value | キーが一致する On APF ... Change トリガーに値を送ります。 |
-| Update APF String | Key、Set via（Static または Property）、Value または Target ＋ Component ＋ Property | 固定の文字列、またはコンポーネントのプロパティから読み取った文字列を送ります。 |
+| Update APF Trigger | Key | 指定したキーを待ち受けているすべての On APF Trigger を発火させます。 |
+| Update APF Bool / Int / Float | Key、Set via (Static または Variable Buffer)、Value | 対応する On APF ... Change トリガーに値を送信します。バッファーを使用する場合、Bool はバッファーの値が `0.5` 以上であれば true を送信します。 |
+| Update APF String | Key、Set via (Static または Property)、Value または Target + Component + Property | 固定の文字列、またはコンポーネントのプロパティから読み取った文字列を送信します。 |
 | Set Property By APF | Target、Component、Property | 受信した APF の値をコンポーネントのプロパティに書き込みます。 |
-| Set Property By Value | Variable Buffer、Target、Component、Property | バッファーの値をコンポーネントの公開プロパティまたはフィールドに書き込みます。このアクションで非表示に指定されているフィールド（[CVR Global Material Property Updater](cvr-global-material-property-updater) のアニメーション可能なフィールドなど）は候補に表示されません。 |
-| Set Spawnable Sync Value | Parameter、Value、Update Method（Override、Add、Subtract、Toggle） | 親の [CVR Spawnable](cvr-spawnable) で同期する値を変更します。 |
+| Set Property By Value | Variable Buffer、Target、Component、Property | バッファーの値をコンポーネントの公開プロパティまたはフィールドに書き込みます。このアクションで非表示に指定されたフィールド（[CVR Global Material Property Updater](cvr-global-material-property-updater) のアニメーション可能なフィールドなど）は一覧に表示されません。 |
+| Set Spawnable Sync Value | Parameter、Value、Update Method (Override、Add、Subtract、Toggle) | 親の [CVR Spawnable](cvr-spawnable) の同期対象の値を変更します。Use Additional Values を有効にする必要があります。 |
 
-### 音声、イベントと関数の呼び出し、詳細ページ [#audio-calls-and-pages]
+現行のゲームビルドでは、On APF トリガーから一部のアクションを実行すると失敗し、ログに `NullReferenceException` が出ます。そのトリガーの後続アクションも実行されません。該当するのは Set Game Object Active と Set Component Active の Toggle、Toggle Animator Bool Value、3 種類の Random アクション、Variable Buffer Arithmetic、Set Spawnable Sync Value です。Spawn Object も、生成されるオブジェクトに CVR Object Sync、CVR Interactable、CVR Spawnable のいずれかが含まれていると同様に失敗することがあります。これらを含まないオブジェクトは通常どおり生成されます。APF トリガーでは By APF の各アクションや、通常の Enable、Disable、Set のアクションを使用します。
+
+### 音声、呼び出し、詳細ページ [#audio-calls-and-pages]
 
 | アクション | 設定 | 効果 |
 |--------|----------|--------|
-| Play Audio / Stop Audio | Audio Source | Audio Source の再生を開始または停止します。 |
-| Method Call | Custom Event | UnityEvent を呼び出します。イベントの許可リストにない呼び出し先や、プレハブ内の呼び出し先は実行されません。 |
+| Play Audio / Stop Audio | Audio Source | Audio Source を再生または停止します。クリップがない場合は何も起きません。 |
+| Method Call | Custom Event | UnityEvent を呼び出します。呼び出し先にはフィルターが適用され、イベントの許可リストに含まれない対象やプレハブ内の対象は呼び出されません。 |
 | Lua Function Call | Lua Behaviour、Global Function Name | [CVR Lua Client Behaviour](cvr-lua-client-behaviour) のスクリプトにあるグローバル関数を呼び出します。 |
-| Display World / Avatar / Spawnable / Group Detail Page | ID | 指定した ID の詳細ページを開きます。各詳細ページの表示アクションで、共通の 3 秒間のクールダウンが適用されます。 |
+| Display World / Avatar / Spawnable / Group Detail Page | ID | 指定した ID の詳細ページを、トリガーを発火させたプレイヤーにのみ表示します。全体で共通の 3 秒間のクールダウンがあります。 |
 
-Display Instance Detail Page アクションはゲーム内に残っていますが、現行の CCK では選択肢に表示されません。
+ゲームには Display Instance Detail Page アクションが残っていますが、現行の CCK では選択できません。
 
 ## プロップとワールドでの利用制限 [#props-versus-worlds]
 
-CCK では、トリガーやアクションごとにワールド、プロップ、またはその両方での使用が許可されており、許可されていない組み合わせには Inspector に警告が表示されます。ゲームも、プロップを読み込む際に、使用が許可されていないトリガーやアクションを除外します。
+CCK では各トリガーとアクションについて、ワールド、プロップ、またはその両方での使用が許可されており、対象外のものを選ぶと Inspector に警告が表示されます。ゲームもプロップの読み込み時にフィルターを適用します。
 
-読み込み後のプロップに残るのは、On Interact Down/Up、On Pickup Grab/Drop、On Pickup Use Down/Up、On Custom Trigger、On Input Down/Up、5 種類の APF トリガー、On State Machine Enter/Exit に限られます。衝突、タイマー、ホバー、ポインター、Unity UI のポインターイベントを含む、それ以外のトリガーはすべて除去されます。残ったトリガーの Broadcast Type は一律に Local Not Networked に変更され、Spawn Object アクションも除去されます。
+プロップに残るトリガーは On Interact Down/Up、On Pickup Grab/Drop、On Pickup Use Down/Up、On Custom Trigger、On Input Down/Up、5 種類の APF トリガー、On State Machine Enter/Exit に限られます。その他はすべて除去され、衝突、タイマー、ホバー、ポインター、Unity UI のポインタートリガー（Inspector ではプロップでも選択可能）も除去されます。さらにすべてのトリガーの配信方式は Local Not Networked に変更され、Spawn Object アクションも除去されます。
+
+プロップでは、プレイヤー本人の入力（On Interact、On Pickup Grab、Drop、Use、On Input）や On APF トリガーから発火した Teleport Player と Sit At Position は常に実行されます。On Custom Trigger や On State Machine トリガーから実行する場合は、入力なしでの移動を許可するプレイヤー設定に従います。既定では本人とフレンドのプロップにだけ許可されます。ワールドにはこの制限はありません。
+
+## 設定例：全員に反映されるワールドのボタン [#example-a-world-button-everyone-sees]
+
+1. ボタンの GameObject にコライダーと CVR Interactable を追加します。コライダーはコンポーネントと同じ GameObject に配置する必要があります。
+2. 最初のトリガーの Trigger Type は On Interact Down のまま、Broadcast Type を Global Networked Buffered に設定して途中参加したプレイヤーにも現在の状態が届くようにし、Network ID の横の Create を押します。
+3. Set Game Object Active アクションを追加し、切り替えるオブジェクトを Targets に指定して Toggle を選択します。
+4. Build & Test でクリック操作が機能することを確認します。ローカルのテストワールドはオフラインのため、ネットワーク同期を確認するにはワールドをアップロードし、2 つのクライアントで同じインスタンスに参加します（`--profile=<name>` [起動オプション](/cck/testing-and-performance#launch-options-for-testing)を使うと別のアカウントでもログイン状態を維持できます）。一方のクライアントでクリックした結果をもう一方で確認し、その後、一方を再参加させて途中参加時にも同じ状態が表示されることを確認します。
+
+プロップではすべてのトリガーが Local Not Networked で実行されるため、この設定で表示が切り替わるのはクリックしたプレイヤーだけです。プロップの場合は、[CVR Spawnable](cvr-spawnable) の Animator パラメーターを制御する同期値に Set Spawnable Sync Value を適用し、その Animator からオブジェクトを切り替えます。
 
 ## 関連ページ [#related]
 
-関連するコンポーネントの詳細は、[CVR Pointer](cvr-pointer)、[CVR Variable Buffer](cvr-variable-buffer)、[CVR Spawnable Trigger](cvr-spawnable-trigger)、[CVR Pickup Object](cvr-pickup-object) の各ページで確認できます。
-
-## 実装の参照先 [#source]
-
-`Assembly-CSharp.dll` に `ABI.CCK.Components.CVRInteractable`、`ABI.CCK.Components.CVRInteractableAction`、`ABI.CCK.Components.CVRInteractableActionOperation`、`ABI_RC.Core.Util.ContentFiltering.ComponentHandlers` があり、Inspector の実装は `Assembly-CSharp-Editor.dll` の `ABI.CCK.Components.CCK_CVRInteractableEditor` にあります。
+[CVR Pointer](cvr-pointer)、[CVR Variable Buffer](cvr-variable-buffer)、[CVR Spawnable Trigger](cvr-spawnable-trigger)、[CVR Pickup Object](cvr-pickup-object) も参照してください。

@@ -1,33 +1,29 @@
 ---
 title: "Control Point"
-description: "Einstellungen für einen Eroberungspunkt, der Punkte an einen Game Instance Controller liefern soll. Der aktuelle Spiel-Build wertet diese Einstellungen nicht aus."
+description: "Einstellungen für einen Eroberungspunkt zur Punktevergabe über einen Game Instance Controller, die im aktuellen Spiel-Build von keiner Spiellogik ausgewertet werden."
 source: "ABI.CCK.Components.ControlPoint (Assembly-CSharp.dll)"
-sourceHash: "354892348e24"
+sourceHash: "9faa19b79fa4"
 ---
 
-Ein Control Point hält die Einstellungen für einen Eroberungspunkt fest, der zu einem [Game Instance Controller](game-instance-controller) gehört. Im aktuellen Spiel-Build dient die Komponente nur als Speicher für diese Werte, da keine Spiellogik sie für Eroberungen ausliest.
+Ein Control Point speichert die Einstellungen für einen Eroberungspunkt, der einem [Game Instance Controller](game-instance-controller) zugeordnet ist. Im aktuellen Spiel-Build werden diese Werte lediglich gespeichert, da keine Spiellogik sie für Eroberungen auswertet.
 
 <Badge text="Freigegeben für Welten" variant="success" />
 
 :::caution
-Die Klasse besteht sowohl im CCK als auch im Spiel aus Konfigurationsfeldern und der Methode `Reset()`, die `referenceID` erzeugt. In den übrigen Spieldateien ist sie nur in der Positivliste des Inhaltsfilters und in der Lua-Typliste aufgeführt. Eine Logik für Eroberungen oder die Punktevergabe enthält der aktuelle Spiel-Build daher nicht.
+Der aktuelle Spiel-Build enthält für Control Points keine Logik zur Eroberung oder Punktevergabe. Beim Laden der Welt bleibt die Komponente erhalten. Im Skripting-Build kann ein Lua-Skript ihre Felder auslesen. Der Aufenthalt im Bereich hat jedoch keine Wirkung, und kein Team erhält dadurch Punkte.
 :::
 
 ## Felder [#fields]
 
 | Name | Typ | Standardwert | Beschreibung |
-|------|-----|--------------|--------------|
-| `gameInstanceController` | `GameInstanceController` | keiner | Controller, der die Ereignisse zur Eroberung und Punktevergabe erhalten soll. |
-| `referenceID` | `string` | GUID bei `Reset()` | Kennung, anhand derer die beteiligten Clients den Eroberungspunkt zuordnen. Die Kennung darf nicht geändert werden. |
-| `captureTime` | `float` | `10` | Zeit in Sekunden, die ein einzelner Spieler zur Eroberung des Punkts im Bereich bleiben muss. |
-| `captureBonusForMultiplePeople` | `bool` | `false` | Vorgesehen, um die Eroberungszeit bei mehreren Spielern im Bereich zu verkürzen. |
-| `recaptureDelay` | `float` | `30` | Sperrzeit in Sekunden zwischen einer Eroberung und der nächsten möglichen Eroberung. |
-| `scorePerSecond` | `int` | `1` | Punkte, die das Team für jede Sekunde erhält, in der es den Punkt hält. |
+|------|------|---------|-------------|
+| `gameInstanceController` | `GameInstanceController` | keiner | Controller, der Ereignisse zur Eroberung und Punktevergabe erhalten soll. |
+| `referenceID` | `string` | neue GUID beim Hinzufügen | Kennung, die den beteiligten Spielern eine eindeutige Zuordnung des Punkts ermöglichen soll. Sie darf nicht geändert werden. |
+| `captureTime` | `float` | `10` | Zeit in Sekunden, die ein einzelner Spieler zur Eroberung im Bereich bleiben muss. |
+| `captureBonusForMultiplePeople` | `bool` | `false` | Soll die Eroberungszeit verkürzen, wenn sich mehrere Spieler im Bereich aufhalten. |
+| `recaptureDelay` | `float` | `30` | Wartezeit in Sekunden nach einer Eroberung, bevor der Punkt erneut erobert werden kann. |
+| `scorePerSecond` | `int` | `1` | Punkte pro Sekunde für das Team, das den Punkt hält. |
 
 ## Verwandte Themen [#related]
 
-[Game Instance Controller](game-instance-controller), [Combat System](combat-system) und [Score Board Controller](score-board-controller)
-
-## Quelle [#source]
-
-Die Klasse `ABI.CCK.Components.ControlPoint` liegt in `Assembly-CSharp.dll`.
+Siehe [Game Instance Controller](game-instance-controller), [Combat System](combat-system) und [Score Board Controller](score-board-controller).

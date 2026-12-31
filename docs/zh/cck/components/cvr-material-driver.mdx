@@ -1,12 +1,12 @@
 ---
 title: "CVR Material Driver"
-description: "通过可由动画控制的槽位设置一个或多个 Renderer 的材质属性，每个组件最多可驱动 16 个材质。"
+description: "通过可设置动画的槽位修改一个或多个 Renderer 上的材质属性，每个组件最多可驱动 16 个材质。"
 tags: [cck, components, rendering, materials, animation]
 source: "ABI.CCK.Components.CVRMaterialDriver (Assembly-CSharp.dll)"
-sourceHash: "ae755ef83581"
+sourceHash: "893e5caf2861"
 ---
 
-CVR Material Driver 提供 16 个可由动画控制的槽位，每个槽位包含四个浮点值。将一个槽位绑定到 Renderer 上某个材质的指定属性后，即使同一网格上的多个材质共用一个着色器，也能通过动画单独驱动所绑定的材质。
+CVR Material Driver 提供 16 个可设置动画的槽位，每个槽位有四个浮点值。将每个槽位绑定到 Renderer 上一个材质的指定属性，即使网格上的多个材质使用同一着色器，动画也能单独驱动其中一个材质。
 
 <Badge text="已列入白名单（avatar、道具、世界）" variant="success" />
 
@@ -14,42 +14,38 @@ CVR Material Driver 提供 16 个可由动画控制的槽位，每个槽位包�
 
 | 名称 | 类型 | 说明 |
 | --- | --- | --- |
-| `material01X` 至 `material16W` | `float` | 可由动画直接控制的 64 个值，分布在 `01` 至 `16` 号槽位中，每个槽位有 `X`、`Y`、`Z`、`W` 四个通道。 |
-| `tasks` | `List<CVRMaterialDriverTask>` | 在自定义 Inspector 中编辑的绑定列表。第 1 项读取槽位 `01`，第 2 项读取槽位 `02`，其余依序对应。只有前 16 项会写入材质。 |
+| `material01X` 至 `material16W` | `float` | 共 64 个槽位值，槽位编号为 `01` 至 `16`，每个槽位有 `X`、`Y`、`Z`、`W` 四个通道。对这些值设置动画。 |
+| `tasks` | `List<CVRMaterialDriverTask>` | 在自定义 Inspector 中编辑的绑定列表。第 1 项任务读取槽位 `01`，第 2 项读取槽位 `02`，依此类推。第 16 项之后的任务不会向材质写入值。 |
 
 ### CVRMaterialDriverTask [#cvrmaterialdrivertask]
 
 | 名称 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
-| `Renderer` | `Renderer` | 无 | 要驱动其材质的 Renderer。 |
-| `Index` | `int` | `0` | 目标材质在 Renderer 上的槽位索引。 |
-| `PropertyName` | `string` | 空 | 指定要写入的着色器属性名称。 |
+| `Renderer` | `Renderer` | 无 | 目标 Renderer。 |
+| `Index` | `int` | `0` | Renderer 上的材质槽位。 |
+| `PropertyName` | `string` | 空 | 要写入的着色器属性。 |
 | `PropertyType` | `Type` | `Float` | `Float`（0）、`Vector4`（1）或 `Color`（2）。 |
-| `RendererType` | `string` | 空 | Inspector 缓存的 Renderer 类型名称，仅供 CCK 使用。 |
-| `values` | `Vector4` | | 仅在 CCK 中保存 Inspector 状态，游戏会单独记录上一次写入的值。 |
+| `RendererType` | `string` | 空 | 仅供 CCK 使用。Inspector 缓存的 Renderer 类型名称。 |
+| `values` | `Vector4` | | 仅供 CCK 使用，保存 Inspector 状态。游戏会自行记录上次写入的值。 |
 
 ### 属性类型 [#property-types]
 
 | 类型 | 写入方式 |
 | --- | --- |
-| `Float` | 只取 X 通道的值，并用 `SetFloat` 写入。 |
-| `Vector4` | 用 `SetVector` 写入四个通道的值。 |
-| `Color` | 用 `SetColor` 将四个通道的值依次写入 RGBA。 |
+| `Float` | 仅通过 `SetFloat` 写入 X 通道。 |
+| `Vector4` | 通过 `SetVector` 写入全部四个通道。 |
+| `Color` | 通过 `SetColor` 将四个通道依次作为 RGBA 写入。 |
 
 ## 运行方式 [#behaviour]
 
-游戏只在 `Start` 时为各任务查找一次材质，选用 Renderer 上索引为 `Index` 的共享材质。若某项任务未指定 Renderer，游戏会将列表末项移到该任务的位置，导致后续任务对应的槽位发生变化。为每项任务指定 Renderer，即可维持原先的槽位编号。
+组件启动时会为每项任务选择一次材质，即 Renderer 上索引为 `Index` 的共享材质。若某项任务未指定 Renderer，该任务就会被移除，列表中的最后一项会移到空出的位置，因而改用另一个槽位。要保持设定的槽位编号，需为每项任务指定 Renderer。
 
-游戏在每次 `Update` 中为剩余任务读取对应槽位的值，并仅在数值变化时写入材质。若属性类型为 `Float`，只有 X 通道的变化会触发写入。
+每帧，剩余的各项任务都会接收对应槽位的值，只有值发生变化时才会写入。对于 `Float`，只有 X 通道发生变化才会触发写入。
 
-游戏直接修改 Renderer 的共享材质，省去了调用 `Renderer.materials` 为每个受驱动的 Renderer 分别创建材质副本的开销。因此，同一内容中共用该材质的其他 Renderer 也会显示这些变化。
+组件直接写入 Renderer 的共享材质，无需为每个受驱动的 Renderer 分别创建副本。因此，同一内容中使用该材质的其他 Renderer 也会显示相应的变化。
 
-游戏不会为每个已加载的 avatar 和道具副本分别复制所有材质。实验性设置 `ExperimentalContentFilterMinimalInstancing` 默认开启。开启时，只有材质使用渲染纹理、内容带有 Lua 或 WASM 脚本，或观看者的内容过滤器替换了着色器，游戏才会复制材质。其余材质直接取自资源包，由同一 avatar 或道具的所有已加载副本共用。由于 CVR Material Driver 会写入共享材质，即使只有一个副本的 Animator 驱动了该组件，写入的值也可能反映在当前实例中该 avatar 或道具的所有副本上。2026.4.0 之前，每个已加载的副本都使用独立的材质，因此不会发生这种情况。
+已加载的 avatar 或道具副本共用大部分材质。启用 Minimal Instancing 设置（位于 Settings、Experimental、Content Filter 下，默认开启）时，只有材质使用了渲染纹理、内容包含 Lua 或 WASM 脚本，或观看者的内容过滤器替换了着色器，内容副本才会获得独立材质（参见[材质实例化](/cck/content-filtering#material-instancing)）。同一 avatar 或道具的所有已加载副本共用其余材质，因此 CVR Material Driver 写入的值会反映在所有这些副本上。若需要让各副本分别显示不同的效果，可改为通过动画直接控制 Renderer 上的材质属性，Unity 会分别对各 Renderer 应用这些属性。2026.4.0 之前，每个已加载的副本都有独立的材质。
 
 ## 相关组件 [#related]
 
-相关组件包括 [CVR Material Updater](cvr-material-updater)、[CVR Global Material Property Updater](cvr-global-material-property-updater) 和 [CVR Global Shader Updater](cvr-global-shader-updater)。
-
-## 来源 [#source]
-
-`ABI.CCK.Components.CVRMaterialDriver` 和 `ABI.CCK.Components.CVRMaterialDriverTask` 均位于 `Assembly-CSharp.dll`。
+另见 [CVR Material Updater](cvr-material-updater)、[CVR Global Material Property Updater](cvr-global-material-property-updater) 和 [CVR Global Shader Updater](cvr-global-shader-updater)。

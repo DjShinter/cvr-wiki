@@ -1,47 +1,45 @@
 ---
 title: "CVR Distance Constrain"
-description: "基準となる Transform からの距離を指定範囲内に収めるよう、ゲームオブジェクトの位置を調整します。"
+description: "対象の Transform を基準に、ゲームオブジェクトの位置を最小距離と最大距離の範囲内に保ちます。"
 tags: [cck, components, constraints]
 source: "ABI.CCK.Components.CVRDistanceConstrain (Assembly-CSharp.dll)"
-sourceHash: "b3a8ada9efd8"
+sourceHash: "763380c2bfda"
 ---
 
-CVR Distance Constraint を使うと、基準となる Transform からゲームオブジェクトまでの距離を、指定した最小値と最大値の間に保てます。下限や上限を設けない場合は、対応する値を `0` に設定します。
+CVR Distance Constrain は、対象の Transform からゲームオブジェクトまでの距離が、指定した最小距離から最大距離までの範囲に収まるように位置を調整します。下限や上限を設けない場合は、それぞれの値を `0` に設定します。
 
 <Badge text="許可対象：アバター、プロップ、ワールド" variant="success" />
 
-Inspector のメニューでの表示名は **ChilloutVR/CVR Distance Constraint** ですが、クラス名には従来のつづりである `Constrain` が使われています。
+Add Component メニューの表示名は ChilloutVR/CVR Distance Constraint ですが、コンポーネント名は以前のつづりである `Constrain` のままです。
 
-## フィールド [#fields]
+## フィールド
 
-| 名前          | 型        | 既定値 | 説明 |
+| 名前 | 型 | 既定値 | 説明 |
 |---------------|-------------|---------|------------------------------------------------------------|
-| `target`      | `Transform` | なし    | 距離を測る基準となる Transform です。 |
-| `minDistance` | `float`     | `0`     | 対象に近づける最短距離です。`0` にすると下限がなくなります。 |
-| `maxDistance` | `float`     | `0`     | 対象から離れられる最長距離です。`0` にすると上限がなくなります。 |
+| `target` | `Transform` | なし | 距離計測の基準となる Transform です。 |
+| `minDistance` | `float` | `0` | 対象に近づける最短距離です。`0` にすると下限が解除されます。 |
+| `maxDistance` | `float` | `0` | 対象から離れられる最大距離です。`0` にすると上限が解除されます。 |
 
-CCK 版は、非公開フィールド `currentDistance` もシリアライズします。この値は編集モードで毎フレーム更新されるため、Inspector でその時点の距離を確認できます。ゲーム側ではこの値は使われません。
+エディターの Inspector には対象までの現在の距離が Current Distance として表示されるので、オブジェクトを動かしながら適切な値を探せます。
 
-## 動作 [#behaviour]
+## 動作
 
-ゲーム内では、`OnEnable` でこのオブジェクトがゲームの制約システムに登録され、このオブジェクトの Transform と `target` の間の距離を保つコンストレイントが有効になります。`OnDisable` で登録が解除されます。
+ゲーム内ではコンポーネントが有効な間、オブジェクトは設定した距離の範囲内に保たれます。コンポーネントを無効にすると、自由に移動できるようになります。
 
-距離の範囲はアニメーションで調整でき、`minDistance` または `maxDistance` が変わると、`OnDidApplyAnimationProperties` で新しい値がコンストレイントに反映されます。リモートプレイヤーのアバターに設定されている場合は、そのプレイヤーと一緒にコンストレイントもカリングされます。
+距離範囲はアニメーションでも変更できます。`minDistance` または `maxDistance` の値がアニメーションで変わると、制限に即座に反映されます。ほかのプレイヤーのアバターに設定されている場合は、そのプレイヤーがカリングされている間、処理が停止します（[スケーリングとカリング](/avatars/scaling-and-culling)を参照）。
 
-コンストレイントはコンポーネントが有効になった時点で作成されるため、オブジェクトがアクティブになる前に `target` を割り当てます。実行時に `target` を変更するときは、コンポーネントをいったん無効にしてから有効にするまで変更が反映されない点に注意が必要です。
+対象の参照を取得するのはコンポーネントが有効になったときなので、オブジェクトがアクティブになる前に `target` を設定します。実行時に `target` を変更しても、コンポーネントを一度無効にして再び有効にするまでは反映されない点に注意が必要です。
+
+コンポーネントが有効になった時点で `target` が空だと、距離の制限は働かず、ログにも何も出力されません。`maxDistance` が `0` より大きく `minDistance` を下回る場合、オブジェクトは対象からちょうど `minDistance` の距離に保たれます。
 
 :::caution[物理演算との併用]
-Transform を直接動かすため、Rigidbody を使うなど、物理演算で動くオブジェクトとの併用には適しません。アニメーションで動くオブジェクトや、親に追従して動くオブジェクトに使います。
+Transform を直接移動するコンポーネントなので、Rigidbody など物理演算で動くオブジェクトとの相性がよくありません。アニメーションで移動するオブジェクトや、親に追従して移動するオブジェクトに使います。
 :::
 
-## ギズモ [#gizmos]
+## ギズモ
 
-オブジェクトを選択すると、基準位置からオブジェクトに向かって、`minDistance` までは赤、そこから `maxDistance` までの許容範囲は緑の線が表示されます。上限がない場合、緑の部分は長いレイになります。`maxDistance` が 0 以外で `minDistance` を下回る場合は、線が表示されません。
+オブジェクトを選択すると、対象からオブジェクトへ向かう線が表示されます。`minDistance` までは赤、その先の `maxDistance` までの許容範囲は緑で、上限を設けていない場合は長い緑のレイになります。`maxDistance` が 0 以外で `minDistance` より小さい場合は何も描画されません。
 
-## 関連ページ [#related]
+## 関連ページ
 
-距離やオブジェクトの移動に関わるコンポーネントとして、[CVR Distance LOD](cvr-distance-lod) と [CVR Movement Parent](cvr-movement-parent) も参照できます。
-
-## 実装の参照先 [#source]
-
-実装は `Assembly-CSharp.dll` の `ABI.CCK.Components.CVRDistanceConstrain` にあります。
+[CVR Distance LOD](cvr-distance-lod) と [CVR Movement Parent](cvr-movement-parent) も参照できます。

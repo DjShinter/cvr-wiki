@@ -1,38 +1,40 @@
 ---
 title: "CVR Variable Buffer"
-description: "Tampon qui stocke un seul flottant, que les éléments interactifs, les flux de paramètres et les scripts peuvent lire, modifier et comparer."
+description: "Stocke un seul flottant que les éléments interactifs, les flux de paramètres et les scripts peuvent lire, modifier et comparer."
 source: "ABI.CCK.Components.CVRVariableBuffer (Assembly-CSharp.dll)"
-sourceHash: "e3a57097e014"
+sourceHash: "30b57b71430f"
 ---
 
-Le composant CVR Variable Buffer stocke un seul flottant sur un GameObject du monde. Cette valeur peut être lue et modifiée par les actions et opérations du composant [CVR Interactable](cvr-interactable), les entrées du composant [CVR Parameter Stream](cvr-parameter-stream) et les scripts Lua. Lorsqu’elle change, le tampon en informe les éléments interactifs qui y font référence.
+Le composant CVR Variable Buffer stocke un seul flottant sur un GameObject d’un monde. Les déclencheurs et actions du composant [CVR Interactable](cvr-interactable), les entrées du composant [CVR Parameter Stream](cvr-parameter-stream), les événements Unity et les scripts Lua peuvent lire et modifier cette valeur. Les éléments interactifs qui utilisent le tampon réagissent à ses changements. Utilisez-le comme compteur, score, numéro d’état ou valeur commune que plusieurs éléments interactifs peuvent comparer.
 
 <Badge text="Autorisé pour les mondes" variant="success" />
 
-## Champs [#fields]
+Le tampon est réservé aux mondes. Le jeu le retire des avatars et des props au chargement.
+
+## Champs
 
 | Nom | Type | Valeur par défaut | Description |
 | --- | --- | --- | --- |
-| `defaultValue` | `float` | `0` | Valeur initiale du tampon. |
+| `defaultValue` | `float` | `0` | Valeur initiale du tampon au chargement du monde. |
 
-Le CCK ne sérialise que `defaultValue`. La classe utilisée par le jeu ajoute le champ `value` pour stocker la valeur courante, qu’elle initialise à `defaultValue` lors de l’appel à `Start`.
+## Lecture et écriture
 
-## Comportement [#behaviour]
+| Origine | Accès |
+| --- | --- |
+| CVR Interactable | Déclencheurs On Variable Buffer Update et On Variable Buffer Comparison, et actions telles que Variable Buffer Arithmetic, Set Animator Float By Var et Set Property By Value (voir [CVR Interactable](cvr-interactable)). |
+| CVR Parameter Stream | Une entrée dont le type de cible est `VariableBuffer` écrit dans le tampon à chaque cycle lent du flux, environ deux fois par seconde. |
+| Événements Unity | `SetValue(float)`. |
+| Lua (version avec scripts) | Les scripts de monde peuvent lire `defaultValue` et `value` et appeler `SetValue` sur un tampon de leur propre monde. |
+| WASM | Aucun accès direct, car l’API WASM ne propose pas de classe pour ce composant. Pour réagir à une modification, configurez un déclencheur On Variable Buffer Update sur un élément interactif, avec une action Method Call qui appelle une méthode du script (voir [Appel de scripts depuis les événements Unity](/wasm/unity-events-rewiring)). Une action Set Animator Float By Var placée avant Method Call dans le même déclencheur peut copier la valeur dans un paramètre de l’Animator que le script lit avec `Animator.GetFloat`. |
 
-Chaque `CVRInteractable` s’inscrit (`AddInteracteable`) auprès de tous les tampons de variables désignés dans les emplacements prévus à cet effet dans ses actions ou opérations. Lors d’une inscription, le tampon désinscrit également les éléments interactifs qui ne lui font plus référence.
+## Réaction aux changements de valeur
 
-`SetValue(float)` enregistre la nouvelle valeur et notifie chaque élément interactif inscrit en appelant `OnVariableBufferChange()`. Une fois cette série de notifications envoyée, les appels suivants à `SetValue` enregistrent la valeur sans notification jusqu’à ce qu’une tâche planifiée réinitialise l’indicateur qui autorise les notifications. Cette réinitialisation a lieu toutes les 0,1 seconde et ne déclenche aucun envoi différé pour les écritures de l’intervalle écoulé. Pour empêcher le prochain appel à `SetValue` de déclencher une notification avant la réinitialisation, appelez `SuppressNextUpdate()`, qui suspend les envois jusqu’à cette échéance.
+Chaque écriture enregistre la nouvelle valeur et avertit les éléments interactifs qui utilisent le tampon. Leurs déclencheurs On Variable Buffer Update s’exécutent et leurs déclencheurs On Variable Buffer Comparison évaluent leur condition de comparaison. Le tampon signale au maximum une modification toutes les 0,1 seconde. Une deuxième écriture dans cet intervalle enregistre bien la valeur, mais ne déclenche aucune action et ne donne lieu à aucune notification différée. Espacez donc les écritures si chacune doit entraîner une action.
 
-Lorsqu’une entrée du composant [CVR Parameter Stream](cvr-parameter-stream) cible un tampon, elle y écrit à chaque mise à jour du cycle lent du flux, soit environ deux fois par seconde.
+## Synchronisation
 
-## Scripts [#scripting]
+Chaque client conserve sa propre valeur, initialisée à `defaultValue`, car le tampon lui-même n’est pas synchronisé. La valeur reste identique pour tous si chaque client effectue les mêmes écritures. Un déclencheur On Variable Buffer Update configuré pour fonctionner sur le réseau transmet la valeur du tampon avec le déclenchement. Les autres clients adoptent cette valeur avant d’exécuter les actions, sans déclencher à nouveau leurs propres événements. Les joueurs qui rejoignent l’instance plus tard commencent avec `defaultValue`. La page [CVR Interactable](cvr-interactable) détaille les déclencheurs réseau rejoués pour ces joueurs.
 
-Dans le contexte d’un monde, les scripts Lua côté client peuvent accéder à cette classe sous `CVR.CCK` et utiliser notamment `defaultValue`, `value` et `SetValue`.
+## Voir aussi
 
-## Composants associés [#related]
-
-Consultez également les pages [CVR Interactable](cvr-interactable), [CVR Parameter Stream](cvr-parameter-stream) et [CVR Object Sync](cvr-object-sync).
-
-## Source [#source]
-
-Le type `ABI.CCK.Components.CVRVariableBuffer` appartient à l’assembly `Assembly-CSharp.dll`.
+Consultez [CVR Interactable](cvr-interactable), [CVR Parameter Stream](cvr-parameter-stream) et [CVR Object Sync](cvr-object-sync).

@@ -1,23 +1,23 @@
 ---
 title: "CVR Distance LOD"
-description: "Ohjaa GameObjectien aktiivisuutta niiden ja paikallisen pelaajan välisen etäisyyden perusteella."
+description: "Ottaa GameObjecteja käyttöön tai poistaa niitä käytöstä paikallisen pelaajan ja Distance LOD -komponentin välisen etäisyyden perusteella."
 tags: [cck, components, rendering, optimization]
 source: "ABI.CCK.Components.CVRDistanceLod (Assembly-CSharp.dll)"
-sourceHash: "77cfac7be2b6"
+sourceHash: "b174ebb66bd4"
 ---
 
-CVR Distance LOD pitää GameObjectin aktiivisena, kun paikallisen pelaajan etäisyys siitä on määritetyllä välillä, ja poistaa objektin käytöstä välin ulkopuolella. Luo kullekin GameObjectille oma ryhmä ja määritä ryhmän vähimmäis- ja enimmäisetäisyys.
+CVR Distance LOD pitää GameObjectit aktiivisina, kun paikallinen pelaaja on määritetyllä etäisyysvälillä, ja poistaa ne käytöstä välin ulkopuolella. Luo kullekin GameObjectille oma ryhmä, jolla on oma vähimmäis- ja enimmäisetäisyytensä.
 
 <Badge text="Sallittu maailmoissa" variant="success" />
 
-## Kentät [#fields]
+## Kentät
 
 | Kenttä | Tyyppi | Oletus | Kuvaus |
 |--------------|-----------------------------|---------|-------------|
-| `distance3D` | `bool` | `false` | Kun asetus on päällä, käytetään koko kolmiulotteista etäisyyttä. Muuten molemmat sijainnit projisoidaan paikallisen pelaajan yläsuuntaa vastaan kohtisuoralle tasolle. Etäisyys mitataan tällä tasolla, joten korkeuserot eivät vaikuta siihen. |
+| `distance3D` | `bool` | `false` | Kun asetus on käytössä, etäisyys mitataan kolmiulotteisesti. Muussa tapauksessa molemmat sijainnit projisoidaan paikallisen pelaajan ylös osoittavaa vektoria vastaan kohtisuoralle tasolle. Etäisyys mitataan tasossa kaksiulotteisesti, joten korkeuserot eivät vaikuta siihen. |
 | `Groups` | `List<CVRDistanceLodGroup>` | tyhjä | Etäisyysvälit. |
 
-### CVRDistanceLodGroup [#cvrdistancelodgroup]
+### CVRDistanceLodGroup
 
 | Kenttä | Tyyppi | Kuvaus |
 |---------------|--------------|-------------|
@@ -25,20 +25,18 @@ CVR Distance LOD pitää GameObjectin aktiivisena, kun paikallisen pelaajan etä
 | `MinDistance` | `float` | Etäisyysvälin alaraja. |
 | `MaxDistance` | `float` | Etäisyysvälin yläraja. |
 
-Komponentti pitää ryhmän GameObjectin aktiivisena, jos mitattu etäisyys täyttää ehdot `>= MinDistance` ja `<= MaxDistance`, ja poistaa objektin muuten käytöstä. Ryhmät tarkistetaan toisistaan riippumatta, joten etäisyysvälit voivat limittyä tai niiden väliin voi jäädä aukkoja.
+Ryhmän GameObject on aktiivinen, kun mitattu etäisyys täyttää ehdot `>= MinDistance` ja `<= MaxDistance`, ja muulloin se on pois käytöstä. Kukin ryhmä tarkistetaan erikseen, joten etäisyysvälit voivat limittyä tai niiden väliin voi jäädä aukkoja.
 
-## Päivitysväli [#update-cadence]
+Etäisyys mitataan siitä GameObjectista, johon CVR Distance LOD on lisätty, ja samaa etäisyyttä käytetään kaikille ryhmille. Etäisyyttä ei mitata kunkin ryhmän omasta GameObjectista, joten eri paikoissa olevat objektit tarvitsevat kukin oman CVR Distance LOD -komponenttinsa, jos niiden aktiivisuutta halutaan ohjata niiden oman etäisyyden perusteella. Älä lisää ryhmään CVR Distance LOD -komponentin omaa GameObjectia tai sen yläobjektia. Jos etäisyysraja poistaa tällaisen objektin käytöstä, myös CVR Distance LOD lakkaa toimimasta eikä enää tarkista etäisyyttä. Objekti pysyy sen vuoksi pois käytöstä, kunnes jokin muu aktivoi sen uudelleen.
 
-Komponentti tarkistaa etäisyyden ensin `Start`-metodissa ja sen jälkeen pelin ajastamana sekunnin välein niin kauan kuin komponentti on käytössä. Se tarkistaa etäisyyden myös aina paikallisen pelaajan teleportatessa. Kun pelaaja ylittää etäisyysvälin rajan kävellen, objektin tilan vaihtuminen voi kestää jopa sekunnin.
+## Päivitysväli
 
-## Gizmot [#gizmos]
+Komponentti tarkistaa etäisyyden käynnistyessään, sen jälkeen kerran sekunnissa käytössä ollessaan ja lisäksi aina paikallisen pelaajan teleportatessa. Kun pelaaja ylittää etäisyysvälin rajan kävellen, objektin tilan muuttuminen voi kestää jopa sekunnin. Kunkin pelaajan peliasiakas mittaa etäisyyden itsenäisesti, joten eri pelaajilla voi olla eri objektit aktiivisina.
 
-Kun objekti on valittuna, komponentti piirtää kullekin ryhmälle rautalankapallon, jonka säde on `MaxDistance`. Kolmen ensimmäisen ryhmän pallot ovat järjestyksessä vihreä, keltainen ja punainen, ja loput ovat valkoisia. Jos `distance3D` ei ole käytössä, pallot litistyvät ympyröiksi.
+## Gizmot
 
-## Aiheesta lisää [#related]
+Kun objekti on valittuna, komponentti piirtää kullekin ryhmälle rautalankapallon, jonka säde on `MaxDistance`. Kolmen ensimmäisen ryhmän pallot ovat järjestyksessä vihreä, keltainen ja punainen. Neljännestä alkaen pallot ovat valkoisia. Kun `distance3D` on pois käytöstä, pallot litistyvät ympyröiksi.
 
-[CVR Distance Constrain](cvr-distance-constrain) ja [CVR Movement Parent](cvr-movement-parent).
+## Aiheesta lisää
 
-## Lähdekoodi [#source]
-
-Luokka `ABI.CCK.Components.CVRDistanceLod` on tiedostossa `Assembly-CSharp.dll`, samoin ryhmätyyppi `ABI.CCK.Components.CVRDistanceLodGroup`.
+Katso [CVR Distance Constrain](cvr-distance-constrain) ja [CVR Movement Parent](cvr-movement-parent).

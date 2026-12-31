@@ -1,40 +1,40 @@
 ---
 title: "Content Creation Kit"
-description: "아바타, 월드, 프롭을 빌드해 ChilloutVR에 게시할 때 쓰는 Unity 도구 모음입니다."
+description: "Content Creation Kit(CCK)는 ChilloutVR용 아바타, 월드, 프롭을 빌드하고 게시하는 데 사용하는 Unity 도구 모음입니다."
 tags: [cck, overview]
-sourceHash: "901447266b5d"
+sourceHash: "10eea6b8e331"
 ---
 
-Content Creation Kit(CCK)는 Unity에서 아바타, 월드, 프롭을 빌드해 ChilloutVR에 업로드하는 데 쓰는 패키지입니다. 이 레퍼런스는 CCK 4.0.3(4.0.3-Preview.2-WASM)을 기준으로 작성되었습니다.
+CCK는 아바타, 월드, 소환 가능 오브젝트(프롭)를 빌드해 ChilloutVR에 업로드할 때 사용하는 Unity 패키지입니다. 이 레퍼런스는 CCK 4.0.3(4.0.3-Preview.2-WASM)을 기준으로 합니다.
 
-CCK에는 Unity 프로젝트를 게시할 수 있는 콘텐츠로 만드는 도구와 컴포넌트, 빌드 파이프라인이 들어 있습니다. 에셋 정보 컴포넌트와 빌드 패널을 비롯해 유효성 검사, 콘텐츠 태그 지정, 콘텐츠 브라우저를 제공합니다.
+패키지에는 Unity 프로젝트를 게시 가능한 콘텐츠로 만드는 데 필요한 도구, 컴포넌트, 빌드 파이프라인이 포함되어 있습니다. 에셋 정보 컴포넌트, 빌드 패널, 유효성 검사 기능, 콘텐츠 태그 지정 기능, 콘텐츠 브라우저를 제공합니다.
 
 ## 레퍼런스 [#reference]
 
 <CardGrid>
   <LinkCard
     title="컴포넌트 레퍼런스"
-    description="모든 CVR 컴포넌트의 용도와 직렬화 대상, 게임에서 허용하는 콘텐츠 유형"
+    description="모든 CVR 컴포넌트의 기능, 직렬화하는 데이터, 게임에서 사용할 수 있는 콘텐츠 유형"
     href="/cck/components/"
   />
   <LinkCard
     title="콘텐츠 제한"
-    description="아바타, 프롭, 월드에 적용되는 게임의 제한과 초과 시 동작"
+    description="게임이 아바타, 프롭, 월드에 적용하는 모든 고정 한도와 초과 시 동작"
     href="/cck/content-limits/"
   />
   <LinkCard
     title="허용 컴포넌트"
-    description="콘텐츠 유형별로 사용할 수 있는 Unity, 서드파티 및 CCK 컴포넌트와 Unity Event 대상"
+    description="콘텐츠 유형별로 사용 가능한 Unity, 서드파티 및 CCK 컴포넌트와 Unity Event 대상, 제거된 항목 확인 방법"
     href="/cck/allowed-components/"
   />
   <LinkCard
     title="콘텐츠 필터링"
-    description="콘텐츠 로드 시 적용되는 플레이어 필터, 콘텐츠 차단, 셰이더 교체 및 머티리얼 인스턴스 생성"
+    description="콘텐츠 로드 시 적용되는 플레이어 필터, 콘텐츠 차단, 셰이더 교체와 머티리얼 인스턴스 생성"
     href="/cck/content-filtering/"
   />
   <LinkCard
     title="레이어"
-    description="게임의 예약 레이어와 프롭에서 사용할 수 있는 레이어, 충돌과 카메라의 레이어 처리 방식"
+    description="게임의 예약 레이어, 프롭에서 사용 가능한 레이어, 충돌 및 카메라에 적용되는 레이어 규칙"
     href="/cck/layers/"
   />
   <LinkCard
@@ -44,11 +44,11 @@ CCK에는 Unity 프로젝트를 게시할 수 있는 콘텐츠로 만드는 도�
   />
   <LinkCard
     title="테스트와 성능"
-    description="Shader Performance Viewer, 기즈모, MockHMD, 오프라인 프롭을 활용한 콘텐츠 테스트와 최적화"
+    description="Shader Performance Viewer, 기즈모, 자세한 로그, MockHMD, 오프라인 프롭 등 게임 내 콘텐츠 테스트 및 최적화 도구"
     href="/cck/testing-and-performance/"
   />
 </CardGrid>
 
 <Aside type="tip" title="콘텐츠 스크립팅">
-[WASM 스크립팅](../wasm/)에서는 월드, 프롭, 아바타의 동작을 스크립트로 구현하는 방법을 다루며, API 레퍼런스와 권한 모델, 예제 프로젝트도 제공합니다.
+월드, 프롭, 아바타의 스크립트 로직은 [WASM 스크립팅](../wasm/)에서 다룹니다. API 레퍼런스와 권한 모델, 예제 프로젝트도 함께 제공됩니다.
 </Aside>

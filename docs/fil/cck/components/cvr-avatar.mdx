@@ -1,21 +1,21 @@
 ---
 title: "CVR Avatar"
-description: "Pangunahing component sa root ng avatar kung saan itinatakda ang posisyon ng view at boses, mga viseme, pagkurap at Advanced Avatar Settings."
+description: "Pangunahing component sa root ng avatar kung saan itinatakda ang mga posisyon ng view at boses, mga viseme, pagkurap at Advanced Avatar Settings."
 source: "ABI.CCK.Components.CVRAvatar (Assembly-CSharp.dll)"
-sourceHash: "6fb9072bd0ef"
+sourceHash: "12a8fdc4abbc"
 ---
 
-Kailangan ng bawat avatar ang `CVRAvatar` bilang root descriptor, kaya ilagay ito sa root na GameObject ng avatar. Dito itinatakda ang posisyon ng view at boses, galaw ng mata, pagkurap, mga viseme, Advanced Tagging at Advanced Avatar Settings.
+Ang `CVRAvatar` ang root descriptor na kailangan ng bawat avatar. Ilagay ito sa root na GameObject ng avatar. Dito itinatakda ang mga posisyon ng view at boses, galaw ng mata, pagkurap, mga viseme, Advanced Tagging at Advanced Avatar Settings.
 
-Awtomatikong nagdaragdag ang CCK ng [CVR Asset Info](cvr-asset-info) sa parehong GameObject dahil kailangan ito ng descriptor (`[RequireComponent]`). Dahil root descriptor ang `CVRAvatar`, wala itong sariling entry sa mga patakaran ng content filter para sa bawat component.
+Kailangan nito ng [CVR Asset Info](cvr-asset-info) sa parehong GameObject, na awtomatikong idinaragdag ng CCK. Pinananatili ng laro ang `CVRAvatar` sa root kapag nilo-load ang avatar. Kung may pangalawa sa mas mababang bahagi ng hierarchy ng avatar, inaalis ito.
 
-## Mga pangkalahatang setting ng avatar [#general-avatar-settings]
+## Mga pangkalahatang setting ng avatar
 
 | Setting | Uri | Default | Paglalarawan |
 |---------|------|---------|-------------|
-| View Position | `Vector3` | `(0, 0.1, 0)` | Posisyon sa local space na pinagmumulan ng viewport sa laro. Ipinapakita ito sa Unity Editor bilang berdeng gizmo na hugis bola, at ito rin ang ginagamit ng `GetViewWorldPosition` at `GetViewRelativePosition` kapag walang rig ang manlalaro. |
-| Voice Position | `Vector3` | `(0, 0.15, 0)` | Posisyon sa local space na pinagmumulan ng boses ng gumagamit ng avatar. Ipinapakita ito sa Unity Editor bilang pulang gizmo na hugis bola. |
-| Voice Parent | enum | `Head` | Bone na sinusundan ng pinagmumulan ng boses. Nasa kasunod na talahanayan ang mga value. |
+| View Position | `Vector3` | `(0, 0.1, 0)` | Posisyon ng first-person view mula sa root ng avatar, na iginuguhit sa editor bilang berdeng gizmo na hugis bola. Ilagay ito sa pagitan ng mga mata ng avatar. Ang taas nito ang natural na taas ng mata ng avatar, na siyang batayan ng universal scaling sa bawat piniling taas. Kaya kung masyadong mataas ang View Position, magiging masyadong maliit ang avatar (tingnan ang [Pag-scale at culling](/avatars/scaling-and-culling)). |
+| Voice Position | `Vector3` | `(0, 0.15, 0)` | Posisyon sa local space na pinagmumulan ng boses ng gumagamit ng avatar, na iginuguhit sa editor bilang pulang gizmo na hugis bola. Naririnig ng ibang manlalaro ang boses hanggang sa nakapirming distansyang 15 m mula sa puntong ito. Walang setting ang manlalaro para baguhin ang distansyang iyon. |
+| Voice Parent | enum | `Head` | Bone na sinusundan ng source ng boses. Nasa ibaba ang mga value. |
 
 | Value ng Voice Parent | Int |
 |-------|-----|
@@ -24,134 +24,118 @@ Awtomatikong nagdaragdag ang CCK ng [CVR Asset Info](cvr-asset-info) sa parehong
 | `RightHand` | 3 |
 | `Hips` | 4 |
 
-## Pag-customize ng avatar [#avatar-customization]
+Humihina ang boses ng gumagamit ng avatar lampas sa 1 m at unti-unting nawawala sa pagitan ng 11.25 m at 15 m. Depende rin ito sa direksiyon. Hanggang 35 porsiyentong mas mahina at mas kulob ang tunog ng boses para sa nakikinig sa likod ng voice point.
 
-Sa Overrides (Animation Overrides), maaaring palitan nang paisa-isa ang mga default na animation gamit ang naka-serialize na `AnimatorOverrideController`. Tingnan ang [Mga override slot at layer](/avatars/override-slots-and-layers).
+## Pag-customize ng avatar
 
-## Galaw ng mata [#eye-movement]
+Ang Overrides (Animation Overrides) ay isang naka-serialize na `AnimatorOverrideController` na ginagamit para palitan nang paisa-isa ang mga default na animation. Tingnan ang [Mga override slot at layer](/avatars/override-slots-and-layers).
 
-Naka-on (`true`) bilang default ang Use Eye Movement, kaya awtomatikong tumitingin ang mga mata ng avatar sa mga manlalarong malapit dito. Nasa `Vector2` na Eye Movement Interval ang minimum at maximum na pagitan, sa segundo, bago muling ituon ang tingin. Ang default na pagitan ay `(5, 10)`, na saklaw ng mga limitasyong `EyeMovementMinIntervalLimit` (1 segundo) at `EyeMovementMaxIntervalLimit` (30 segundo).
+## Galaw ng mata
 
-Sa naka-serialize na struct na Eye Movement Info itinatakda kung paano gagalaw ang mga mata.
+Pinapatingin ng Use Eye Movement (naka-on bilang default) ang mga mata sa kalapit na mga manlalaro. Itinatakda ng Switch target interval (Seconds) ang pinakamaikli at pinakamahabang paghihintay bago pumili ng bagong target, mula 1 hanggang 30 segundo (5 hanggang 10 bilang default). Sa Eye Look Mode pinipili kung paano gagalaw ang mga mata:
 
-| Field | Paglalarawan |
-|-------|-------------|
-| `type` | Enum na `CVRAvatarEyeLookMode` na nagtatakda kung ano ang magpapagalaw sa mga mata. Ang mga value ay `Muscle` (0), `None` (1), `Transform` (2) at `Blendshape` (3). |
-| `eyes` | Array ng mga entry na `EyeMovementInfoEye`. Bawat entry ay naglalaman ng mga setting para sa isang mata, gaya ng nakatala sa ibaba. |
+| Eye Look Mode | Gamit |
+|---------------|--------------|
+| `Muscle` (default) | Iniikot ang mga humanoid eye bone sa loob ng mga limitasyon ng eye muscle sa humanoid configuration ng Unity. Kailangan ng humanoid na avatar na may mga eye bone na nakatakda sa configuration na iyon, at walang entry sa ilalim ng Eyes. Hindi gagalaw ang mga mata ng avatar na hindi humanoid. |
+| `Transform` | Iniikot ang Eye Transform ng bawat entry sa ilalim ng Eyes, sa loob ng mga limitasyon ng anggulo ng entry. Magdagdag ng isang entry para sa bawat mata. |
+| `Blendshape` | Kinokontrol ang mga blendshape na Look Up, Look Down, Look In at Look Out sa Eye Skinned Mesh Renderer ng bawat entry. Kailangan din ng bawat entry ng Eye Position Transform sa mismong mata. Umaabot sa 100 ang blendshape kapag naabot ng mata ang limitasyon ng anggulo sa direksiyong iyon. |
+| `None` | Walang galaw ng mata. |
 
-| Field ng `EyeMovementInfoEye` | Paglalarawan |
-|----------------------------|-------------|
-| `isLeft` | Tinutukoy kung para sa kaliwa o kanang mata ang entry. |
-| `eyeTransform` | Transform na iikutin kapag `Transform` ang value ng `type`. |
-| `eyeSkinnedMeshRenderer` | Mesh na gagamitin kapag `Blendshape` ang value ng `type`. |
-| `eyeAngleLimitDown` / `eyeAngleLimitUp` / `eyeAngleLimitIn` / `eyeAngleLimitOut` | Mga limitasyon sa anggulo ng tingin sa bawat axis, sa digri. Ang mga default ay `-10`, `15`, `-20` at `20`. Ang iisang default para sa lahat ng direksiyon ay `25`. |
-| `eyeBlendShapeUp` / `eyeBlendShapeDown` / `eyeBlendShapeIn` / `eyeBlendShapeOut` | Mga pangalan ng mga blendshape na gagamitin kapag `Blendshape` ang value ng `type`. |
+Lagyan ng tsek ang Is Left sa entry para sa kaliwang mata. Tinutukoy nito kung aling direksiyon ang papaloob at palabas, at binabasa ng [Mga parameter stream](cvr-parameter-stream) ang unang entry para sa kaliwa at ang una para sa kanan. Ang mga panimulang value sa bagong Transform entry ay Down -10, Up 15, In -20 at Out 20 digri, at sa bagong Blendshape entry ay -25, 25, -25 at 25.
 
-:::tip[Pag-disable sa runtime]
-Maaaring i-disable ang galaw ng mata sa runtime gamit ang animation.
+:::tip[Pag-toggle sa runtime]
+Puwedeng i-off ang galaw ng mata sa runtime gamit ang animation.
 :::
 
-## Pagkurap [#blinking]
+## Pagkurap
 
 | Setting | Uri | Default | Paglalarawan |
 |---------|------|---------|-------------|
 | Use Blink Blendshapes | `bool` | | Pinapagana ang pagkurap na kontrolado ng `blinkBlendshape`. |
-| Blink Blendshape | `string[4]` | | Mga pangalan ng mga blendshape na gagalaw sa pagkurap. |
+| Blink Blendshape | `string[4]` | | Mga pangalan ng blendshape na target para sa pagkurap. |
 | Blink Gap | `Vector2` | `(3, 8)` | Minimum at maximum na pagitan ng mga kurap, sa segundo. Ang mga limitasyon ay 0.1 hanggang 30 segundo. |
 | Blink Duration | `Vector2` | `(0.25, 0.35)` | Minimum at maximum na tagal ng pagpikit sa bawat kurap. Ang mga limitasyon ay 0.1 hanggang 3 segundo. |
-| Blink Mode | `CVRAvatarEyeBlinkMode` | `Combined` | Nagtatakda kung paano gagalaw ang apat na blendshape, ayon sa mga value sa kasunod na talahanayan. |
+| Blink Mode | `CVRAvatarEyeBlinkMode` | `Separate` kapag nagdagdag ng CVR Avatar. Sa mga avatar mula sa mga lumang CCK na hindi kailanman nagtakda nito, `Combined` | Paraan ng paggalaw ng mga blink shape. Nasa ibaba ang mga value. |
 
 | Value ng Blink Mode | Galaw |
 |-------|-----------|
-| `Combined (Legacy)` (`Combined`, default) | Gumagalaw nang sabay ang apat na blendshape sa bawat kurap. |
-| `Separate` | Magkahiwalay ang galaw ng mga blendshape para sa kaliwa at kanang mata. |
+| `Combined (Legacy)` (`Combined`) | Sabay-sabay na gumagalaw ang apat na blink shape. |
+| `Separate` | Magkahiwalay ang galaw ng mga shape ng kaliwa at kanang mata. |
+
+Sa Separate mode, nagpapakita ang Inspector ng dalawang slot, Left Blink at Right Blink, at magkahiwalay na kinokontrol ang shape ng bawat mata. Kaya kapag gumagamit ng eye tracking, puwedeng pumikit nang paisa-isa ang mga mata. Sabay pa ring pumipikit ang dalawa sa awtomatikong pagkurap. Apat na slot ang ipinapakita sa Combined (Legacy), mula Blink 1 hanggang Blink 4, at itinatakda ang lahat sa mas mataas na value ng dalawang mata. Nagpapakita ang CCK ng warning na lumang paraan ito at hindi na inirerekomendang gamitin.
 
 :::caution
-Hindi na gagana ang pagkurap kapag in-animate ang mga blendshape na nakatalaga rito, kaya gumamit ng magkahiwalay na mga blendshape para sa pagkurap at sa iba pang animation.
+Hindi na gagana ang pagkurap kapag in-animate ang mga blendshape na pinili para rito, kaya ihiwalay ang mga blendshape para sa pagkurap sa mga ginagamit ng mga animation.
 :::
 
-## Mga viseme [#visemes]
+## Mga viseme
 
 | Setting | Uri | Default | Paglalarawan |
 |---------|------|---------|-------------|
-| Body Mesh | `SkinnedMeshRenderer` | | Mesh na naglalaman ng mga blendshape para sa mga viseme at pagkurap. |
-| Use Viseme Lipsync | `bool` | | Pinapagana ang mga viseme na kontrolado ng mga blendshape habang ipinapadala ang boses ng gumagamit ng avatar. |
-| Viseme Mode | `CVRAvatarVisemeMode` | | Mode na pipiliin mula sa mga value sa kasunod na talahanayan. |
-| Viseme Smoothing | `int` | `50` | Antas ng smoothing na maaaring itakda mula `1` hanggang `100`. |
-| Viseme Blendshapes | `string[15]` | | Pangalan ng blendshape para sa bawat viseme. |
+| Body Mesh | `SkinnedMeshRenderer` | | Mesh na naglalaman ng mga blendshape para sa viseme at pagkurap. |
+| Use Viseme Lipsync | `bool` | | Pinapagana ang mga viseme na kontrolado ng blendshape habang ipinapadala ang boses ng gumagamit ng avatar. |
+| Viseme Mode | `CVRAvatarVisemeMode` | | Nasa ibaba ang mga value. |
+| Viseme Smoothing | `int` | `50` | Antas ng smoothing, mula `1` hanggang `100`. |
+| Viseme Blendshapes | `string[15]` | | Mga pangalan ng blendshape, tig-isa para sa bawat viseme. |
 
 | Value ng Viseme Mode | Galaw |
 |-------|-----------|
-| `Visemes` | 15 slot para sa mga blendshape, tig-iisa sa bawat ponema. |
-| `SingleBlendshape` | Isang blendshape na tumutugon sa lakas ng boses. |
-| `JawBone` | Bone ng panga ang ina-animate sa halip na mga blendshape. |
+| `Visemes` | 15 slot para sa blendshape, tig-isa para sa bawat ponema. |
+| `SingleBlendshape` | Isang blendshape na kontrolado ng lakas ng boses. |
+| `JawBone` | Iniikot ang humanoid jaw bone ayon sa lakas ng boses sa halip na gumamit ng mga blendshape. Kapag walang tunog, nasa posisyong katumbas ng Jaw Close muscle na `1` ng rig ang panga. Kapag nasa pinakamataas na lakas ang boses, nasa posisyong katumbas ng `0` ang panga. Kinukuwenta ng laro ang dalawang rotation na iyon nang isang beses sa bawat pag-load ng avatar at pagkatapos ay sa jaw bone lamang ito nagsusulat kada frame, kasunod ng Animator. Kaya walang epekto ang animation sa jaw bone habang tumatakbo ang lip sync. Kailangan ng humanoid rig na may naka-map na jaw bone. |
 
 :::caution
-Hindi na gagana ang mga viseme kapag in-animate ang mga blendshape na nakatalaga sa mga ito, kaya gumamit ng magkahiwalay na mga blendshape para sa mga viseme at sa iba pang animation.
+Hindi na gagana ang mga viseme kapag in-animate ang mga blendshape na pinili para sa mga ito, kaya ihiwalay ang mga blendshape para sa viseme sa mga ginagamit ng mga animation.
 :::
 
-## Advanced Tagging [#advanced-tagging]
+## Advanced Tagging
 
-Sa Advanced Tagging, maaaring lagyan ng content tag ang mga partikular na GameObject upang ma-filter ang mga ito nang hiwalay sa tag ng buong avatar. Pinapagana ng Enable Advanced Tagging ang pag-filter batay sa `advancedTaggingList`.
+Nilalagyan ng Advanced Tagging ng mga content tag ang mga partikular na GameObject upang ma-filter ang bawat isa nang hiwalay sa tag ng buong avatar. Pinapagana ng Enable Advanced Tagging ang pag-filter batay sa `advancedTaggingList`.
 
 :::caution
-Kailangan pa ring lagyan ng mga tag ang mismong avatar kahit naka-enable ang Advanced Tagging, at kailangang nasa listahang ito ang lahat ng GameObject na saklaw ng pag-filter.
+Kailangan pa ring lagyan ng tag ang mismong avatar kahit gumagamit ng Advanced Tagging. Kailangang nasa listahang ito ang bawat GameObject na saklaw ng pag-filter.
 :::
 
-Nakaayos ang Advanced Tagging List bilang `List<CVRAvatarAdvancedTaggingEntry>`. Nasa talahanayan ang mga field ng bawat entry.
+Ang Advanced Tagging List ay isang `List<CVRAvatarAdvancedTaggingEntry>`, na may mga sumusunod na field sa bawat entry:
 
 | Field | Paglalarawan |
 |-------|-------------|
-| `tags` | Flag enum na `Tags` na nagbibigay-daan sa maraming tag sa iisang entry. Sa CCK, ang mga pangalan ay `LoudAudio`, `LongRangeAudio`, `ScreenFx`, `FlashingColors` (`FlashingEffects`), `FlashingLights` (`FlashingEffects2`), `Violence`, `Gore`, `Suggestive`, `Nudity` (`Explicit`) at `Horror`. Nasa panaklong ang katumbas na pangalan sa laro kung magkaiba ang mga ito. Pareho ang mga value sa CCK at sa laro (1 hanggang 512). |
-| `gameObject` | GameObject kung saan ilalapat ang mga tag. |
-| `fallbackGameObject` | Opsyonal na object na magiging active kapag inalis ng isang patakaran sa pag-filter ang `gameObject`. |
+| `tags` | Mga flag na `Tags`. Puwedeng magkaroon ng ilang tag nang sabay-sabay ang isang entry: `LoudAudio`, `LongRangeAudio`, `ScreenFx`, `FlashingColors`, `FlashingLights`, `Violence`, `Gore`, `Suggestive`, `Nudity`, `Horror`. |
+| `gameObject` | GameObject na lalagyan ng tag. |
+| `fallbackGameObject` | Opsyonal na object na ginagawang active kapag inalis ng isang patakaran sa pag-filter ang `gameObject`. |
 
-## Advanced Avatar Settings [#advanced-avatar-settings]
+## Advanced Avatar Settings
 
-Pinapagana ng Avatar Uses Advanced Settings ang AAS para sa avatar, habang tinutukoy ng Avatar Settings kung aling asset na `CVRAdvancedAvatarSettings` ang magtatakda ng mga input.
+Pinapagana ng Avatar Uses Advanced Settings (ang Advanced Settings toggle sa Inspector) ang menu ng Advanced Avatar Settings para sa avatar. Ito rin ang switch para sa pag-sync ng parameter. Kapag naka-off ito, walang custom na parameter ng Animator na naipapasa sa ibang manlalaro. Kapag naka-on ito, pinaghahatian ng mga naka-sync na parameter ang 3200 bit (32 kada float o int, 8 kada grupo ng hanggang walong bool) at makikita sa Inspector kung ilan ang ginagamit. Nakaimbak ang mga entry ng menu sa mismong CVR Avatar, at hindi sa hiwalay na asset. Idagdag ang mga ito sa seksiyong ito, saka pindutin ang Create Controller upang makabuo ng kopya ng base controller na may mga kinakailangang layer at parameter. Tingnan ang [Pagsubaybay sa mga parameter ng AAS](/avatars/aas-bookkeeping) para sa mga parameter na nagsi-sync.
 
-### Mga uri ng input [#input-types]
+### Mga uri ng input
 
-Maaaring itakda ang `SettingsType` sa `Toggle`, `Dropdown`, `Color`, `Slider`, `Joystick2D`, `Joystick3D`, `InputSingle`, `InputVector2` o `InputVector3`. Ang katumbas na mga class ay ang mga type na `CVRAdvancesAvatarSetting*` sa `ABI.CCK.Scripts.CVRAdvancedAvatarSettings` sa `Assembly-CSharp.dll`.
+Ang mga value ng `SettingsType` ay `Toggle`, `Dropdown`, `Color`, `Slider`, `Joystick2D`, `Joystick3D`, `InputSingle`, `InputVector2` at `InputVector3`.
 
 | Input | Gamit |
 |-------|--------------|
-| Game Object Toggle | Nagdaragdag ng toggle sa window ng Advanced Avatar Settings na magagamit upang gawing active o inactive ang isa o higit pang GameObject. |
-| Game Object Dropdown | Lumilipat sa napiling GameObject sa listahan. |
-| Material Color | Tatlong slider na nagtatakda ng kulay sa pamamagitan ng Vector3 property ng material. |
-| Slider | Iisang slider na nagsusulat ng value sa parameter ng Animator, sa property ng material o sa pareho. |
-| Joystick 2D | 2D plane kung saan pumipili ng posisyon. Ang `Range Min` at `Range Max` ang nagtatakda ng scale. |
-| Joystick 3D | 2D plane na may patayong slider para makapili ng coordinate sa 3D. |
-| Input Single / Input Vector 2 / Input Vector 3 | Mga numeric na field na tumatanggap ng 1, 2 o 3 float. |
+| Game Object Toggle | Nagdaragdag ng toggle box sa window ng Advanced Avatar Settings na magagamit para i-on o i-off ang isa o higit pang GameObject. |
+| Game Object Dropdown | Dropdown para lumipat sa mga nakalistang GameObject. |
+| Material Color | Tatlong slider na kumokontrol sa Vector3 property ng material na ginagamit bilang kulay. |
+| Slider | Iisang slider na nagsusulat ng value sa parameter ng Animator, property ng material o sa pareho. |
+| Joystick 2D | 2D plane para sa pagpili ng posisyon. Itinatakda ng `Range Min` at `Range Max` ang scale. |
+| Joystick 3D | 2D plane na may patayong slider para sa 3D coordinate. |
+| Input Single / Input Vector 2 / Input Vector 3 | Mga numeric na input field para sa 1, 2 o 3 float. |
 
-Sa kasalukuyang build ng laro, maaari ring manggaling sa mga kulay ng gumagamit ng avatar ang default na kulay ng isang Material Color entry. May field na `defaultSource` ang type na `ABI.CCK.Scripts.CVRAdvancedAvatarSettingMaterialColor` sa `Assembly-CSharp.dll`. Pinananatili ng default na `Custom` ang sariling default na value ng entry, samantalang ginagamit ng `Primary`, `Secondary` at `Emission` ang kaukulang kasalukuyang kulay ng manlalaro. Wala pa ang field sa CCK 4.0.3 Preview.2, kaya sariling default na value ang ginagamit sa bawat entry na binuo gamit iyon.
+Palaging nagsisimula ang mga Material Color entry sa kani-kanilang default na value.
 
-## Mga setting ng first-person rendering (hindi na inirerekomendang gamitin) [#first-person-render-settings-deprecated]
+## Mga setting ng first-person rendering (hindi na inirerekomendang gamitin)
 
-Nasa CCK pa rin ang `enableCustomFPR` at `fprSettingsList` (`List<CVRAvatarFPREntry>`, na may `visibility` at `transform` sa bawat entry). Minamarkahan ng CCK ang mga ito bilang hindi na inirerekomendang gamitin at sa Unity Editor lamang kino-compile, kaya hindi kasama ang mga ito sa build. Gamitin ang [FPR Exclusion](fpr-exclusion) bilang kapalit.
+Nasa CCK pa rin ang `enableCustomFPR` at `fprSettingsList` (`List<CVRAvatarFPREntry>`, na may `visibility` at `transform` sa bawat entry). Sa editor lamang makikita ang mga ito at may markang hindi na inirerekomendang gamitin, kaya hindi kailanman nasasama sa build. Gamitin ang [FPR Exclusion](fpr-exclusion) bilang kapalit.
 
-## Update Mode ng Animator [#animator-update-mode]
+## Update Mode ng Animator
 
-Simula sa CCK 4.0.3-Preview.2-WASM, sinusuri sa build ang `Animator` sa root ng avatar, at tumitigil ang build na may error kapag iba sa Normal ang Update Mode. Ayon sa mensahe ng CCK, hindi suportado ang ibang mode dahil pumapalya ang ilang system ng laro kapag ginagamit ang mga ito. Kasama sa error ang autofix na nagbabalik sa mode sa Normal, at maaaring bawiin ang pag-aayos gamit ang Undo. Sa mga naunang bersiyon ng CCK, natatapos ang build ng ganitong mga avatar nang walang abiso.
+Simula sa CCK 4.0.3-Preview.2-WASM, sinusuri sa build ang `Animator` sa root ng avatar at tumitigil ang build na may error kapag iba sa Normal ang Update Mode. Ayon sa mensahe ng CCK, hindi suportado ang ibang mode at nagiging sanhi ang mga ito ng pagpalya ng ilang system ng laro. May autofix ang error na nagbabalik sa mode sa Normal (na puwedeng bawiin gamit ang Undo). Sa mga lumang CCK, natatapos ang build ng ganitong mga avatar nang walang abiso.
 
-## Data para lamang sa runtime [#runtime-only-data]
+## Lua
 
-Ang laro ang nagtatakda ng mga value na ito sa runtime, kaya hindi para sa pag-edit sa Unity Editor ang mga ito.
+Sa scripting build, puwedeng basahin ng Lua script ang `WornByMe` at `WornByFriend`, pati ang mga setting ng view, boses, galaw ng mata, pagkurap at viseme. Puwede rin nitong tawagin ang `GetViewWorldPosition()`, `GetViewRelativePosition()` at `GetVoiceWorldPosition()`. Ibinabalik ng mga method na ito ang kasalukuyang posisyon ng view at boses ng manlalarong gumagamit ng avatar, lokal man o remote. Sa avatar na walang gumagamit, ibinabalik ng mga ito ang posisyon ng root na dinagdagan ng View Position o Voice Position (View Position lamang para sa relative na posisyon).
 
-| Member | Paglalarawan |
-|--------|-------------|
-| `WornByMe` / `WornByFriend`, `PuppetMaster`, `Player` | Impormasyon kung sino ang gumagamit ng avatar. |
-| `faceTrackingComponents` | Mga [CVR Face Tracking](cvr-face-tracking) na nahanap sa avatar (`HasFaceTracking()`). |
-| `snappingPointTransforms`, `leftHandSender` / `rightHandSender` | Nakatagong data para sa hand contact at snapping. Ang `SetLeftGrabPointer(bool)` at `SetRightGrabPointer(bool)` ang nag-a-activate at nagde-deactivate sa grab tag ng mga hand sender. |
-| `boneIndex` / `boneIndexRev` | Mga lookup para sa mga bone ng katawan ng tao. |
-| `restMeasurements` | Nakatagong mga sukat sa rest pose, kabilang ang taas ng mata at boses at ang mga posisyon ng view at boses sa pose na iyon. |
+## Mga kaugnay na pahina
 
-Kinukuha ng `GetViewWorldPosition()`, `GetViewRelativePosition()` at `GetVoiceWorldPosition()` ang mga posisyon mula sa rig ng manlalarong gumagamit ng avatar, at ginagamit lamang ang `viewPosition` at `voicePosition` kapag walang rig.
-
-## Mga kaugnay na pahina [#related]
-
-Tingnan din ang [CVR Asset Info](cvr-asset-info), [CVR Parameter Stream](cvr-parameter-stream) at [CVR Face Tracking](cvr-face-tracking).
-
-## Pinagmulan [#source]
-
-`ABI.CCK.Components.CVRAvatar`, `ABI.CCK.Scripts.CVRAdvancedAvatarSettings` at `ABI.CCK.Components.CVRAvatarAdvancedTaggingEntry` sa `Assembly-CSharp.dll`.
+Tingnan ang [CVR Asset Info](cvr-asset-info), [CVR Parameter Stream](cvr-parameter-stream) at [CVR Face Tracking](cvr-face-tracking).

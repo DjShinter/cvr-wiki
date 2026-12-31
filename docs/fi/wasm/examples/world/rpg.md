@@ -1,24 +1,22 @@
 ---
 title: Yksin pelattava roolipeli
-description: Maailmassa pelattava yhden pelaajan roolipeli, jossa seurataan terveys- ja kokemuspisteitä, tasoa ja kultaa. Tasonnousuun tarvitaan yhä enemmän kokemuspisteitä, ja peli tallentaa edistymisen FileStorage-rajapinnalla.
+description: Maailmassa pelattava yhden pelaajan roolipeli, jossa on terveys- ja kokemuspisteet, tasot, kultaa, kasvava tasonnousun kokemusvaatimus ja tallennukset FileStorage-rajapinnalla.
 tags: [wasm, examples, world, game, rpg]
 source: docs/examples/world/RpgGame.cs
-sourceHash: "de9fd1ab41fd"
+sourceHash: "170fd737bfe1"
 ---
 
-Tämä pelkistetty roolipeli toimii pohjana omalle pelille. Pelaaja käyttää kolmea toimintopainiketta (Attack, Heal ja Rest), ja hahmoarvot näkyvät neljässä tekstikentässä (HP, Level, XP ja Gold). Hahmo nousee automaattisesti seuraavalle tasolle, kun kokemuspisteitä on riittävästi, ja peli tallentaa edistymisen `FileStorage`-rajapinnalla.
+Pelkistetty roolipeli toimii pohjana oman pelin toteutukselle. Pelissä on kolme toimintopainiketta (Attack, Heal, Rest) ja neljä hahmoarvojen tekstikenttää (HP, Level, XP, Gold). Taso nousee automaattisesti, kun kokemuspisteet ylittävät kynnysarvon, ja tallennukset tehdään `FileStorage`-rajapinnalla. Tallennustila on maailmakohtainen, mutta tiedostojen sisältö on paikallisen peliasiakkaan oma, joten jokaisella pelaajalla on oma tallennuksensa. Skriptin jo seuraaman tilan varaan voi rakentaa viholliskohtaamisia, esinevalikoiman ja tehtäviä. Peli toimii vain maailmassa, koska se tarvitsee `FileStorage`-rajapinnan. Propissa tallennuskutsuilla ei ole vaikutusta.
 
-Tallennustila on maailmakohtainen, mutta tiedostojen sisältö on peliasiakaskohtainen, joten kullakin pelaajalla on oma tallennuksensa. Skriptin jo seuraaman tilan varaan voi rakentaa esimerkiksi viholliskohtaamisia, esinevalikoiman ja tehtäviä. Skripti toimii maailmassa ennen kaikkea siksi, että se tarvitsee `FileStorage`-rajapinnan.
+## Skenen asetukset
 
-## Skenen asetukset [#scene-setup]
+Luo maailmaan Canvas ja lisää siihen neljä TMP-tekstikenttää (`hpLabel`, `levelLabel`, `xpLabel`, `goldLabel`) sekä `statusLabel` toimintojen palautetekstille.
 
-Luo maailmaan Canvas-objekti ja lisää siihen neljä TMP-tekstikenttää hahmoarvoille (`hpLabel`, `levelLabel`, `xpLabel`, `goldLabel`) sekä `statusLabel` toimintojen palautetekstille.
+Lisää kolme pelitoimintojen painiketta (Attack, Heal ja Rest) ja kytke ne vastaaviin metodeihin `OnAttackClicked`, `OnHealClicked` ja `OnRestClicked`. Lisää myös Reset-painike, joka kutsuu metodia `OnResetClicked`. Kaikki neljä metodia ovat `public`, ja ne on merkitty attribuutilla `[ExternallyVisible]`.
 
-Lisää Attack-, Heal- ja Rest-painikkeet ja kytke ne vastaaviin metodeihin `OnAttackClicked`, `OnHealClicked` ja `OnRestClicked`. Lisää myös Reset-painike, joka kutsuu metodia `OnResetClicked`. Kaikki neljä metodia ovat `public`, ja ne on merkitty `[ExternallyVisible]`-attribuutilla.
+Lisää `RpgGame`-komponentti maailman GameObject-objektiin, vedä kaikki tekstikentät komponentin vastaaviin kenttiin ja määritä `Save File Name` (oletusarvo `rpg-save.bin`).
 
-Liitä `RpgGame`-komponentti maailman juuriobjektiin ja kytke siihen kaikki tekstikentät. Aseta lopuksi `saveFileName`, jonka oletusarvo on `rpg-save.bin`.
-
-## Tallennusmuoto [#save-format]
+## Tallennusmuoto
 
 ```text
 [1 byte  ] SAVE_VERSION
@@ -30,9 +28,9 @@ Liitä `RpgGame`-komponentti maailman juuriobjektiin ja kytke siihen kaikki teks
 [4 bytes ] xpForNext
 ```
 
-Skripti kirjoittaa 25 tavun tallennuksen `BufferWriter`-luokalla ja välittää tavut `w.Span`-näkymänä `FileStorage.WriteFile`-metodille. Ladattaessa skripti lukee tavut lausekkeella `new BufferReader(file.Bytes)` luodulla lukijalla. Sekä tallennukseen että lataukseen riittää näin yksi `FileStorage`-isäntäkutsu.
+Tallennuksen koko on 25 tavua. Skripti kirjoittaa sen `BufferWriter`-luokalla, välittää tavut näkymänä `w.Span` metodille `FileStorage.WriteFile` ja lukee ne takaisin lausekkeella `new BufferReader(file.Bytes)`. Jokaiseen tallennukseen ja lataukseen tarvitaan siis yksi `FileStorage`-kutsu.
 
-## Tasonnousun kokemusvaatimus [#level-up-curve]
+## Tasonnousun kokemusvaatimus
 
 ```csharp
 private void AddXp(int amount)
@@ -49,34 +47,43 @@ private void AddXp(int amount)
 }
 ```
 
-Kun hahmo nousee seuraavalle tasolle, terveyspisteiden enimmäismäärä kasvaa kymmenellä ja pisteet palautuvat uuteen enimmäisarvoon. Seuraavaan tasonnousuun tarvitaan 50 kokemuspistettä enemmän. Sovita luvut kehitettävään peliin. Jos yhdellä kutsulla myönnetty suuri kokemuspistebonus riittää useaan tasonnousuun, `while`-silmukka käsittelee niistä jokaisen.
+Jokaisella tasonnousulla terveyspisteiden enimmäismäärä kasvaa kymmenellä ja pisteet palautuvat täyteen. Samalla seuraavaan tasonnousuun vaadittava kokemuspistemäärä kasvaa 50 pisteellä. Sovita luvut pelin tarpeisiin. Jos suuri kokemuspistebonus ylittää useita kynnysarvoja yhdellä kutsulla, `while`-silmukka käsittelee jokaisen tasonnousun erikseen.
 
-## Käytännön ohjeet ja tavalliset virheet [#tips-and-common-mistakes]
+## Käytännön ohjeet ja tavalliset virheet
 
-Tässä esimerkissä pelin tila tallentuu jokaisella painalluksella, sillä 25 tavun kirjoittaminen kerralla on kevyt toimenpide. Tallenna yleensä vain, kun pelin tila muuttuu olennaisesti. Älä lue tai kirjoita tiedostoja `Update`-metodissa, sillä tallentaminen joka ruudulla ylittää kiintiön nopeasti tuomatta mitään hyötyä. Älä myöskään tarkista kiintiötä `FileStorage.GetTotalSize()`-metodilla jokaisen tallennuksen yhteydessä. Kiintiön ylittävä kirjoitus epäonnistuu, jolloin `catch`-lohko ilmoittaa virheestä.
+Tässä esimerkissä jokainen painikkeen painallus käynnistää tallennuksen, sillä 25 tavun kirjoittaminen kerran painallusta kohti on kevyt toimenpide. Tallenna yleensä vain olennaisten tilamuutosten yhteydessä. Älä lue tai kirjoita tiedostoja metodissa `Update`. Jatkuva kirjoittaminen levylle joka ruudulla hidastaa ruudunpäivitystä ja kuluttaa skriptin käytettävissä olevaa suoritusaikaa. Kiintiössä huomioidaan vain tiedostojen koko, joten saman pienen tiedoston kirjoittaminen uudelleen ei täytä kiintiötä. Älä myöskään tarkista kiintiötä jokaisen tallennuksen yhteydessä kutsumalla metodia `FileStorage.GetTotalSize()`. Kiintiön ylittävä kirjoitus epäonnistuu, ja `catch`-lohko ilmoittaa siitä.
 
-`StorageReady()` tarkistaa sekä `FileStorageApiAllowed`- että `FileStorageReadRawFiles`-käyttöoikeuden. Jos jompikumpi puuttuu, skripti lähettää käyttöoikeuspyynnön, sillä pelin nykyinen build edellyttää molempia tallennustiedoston luomiseen. Lisätietoa on [tiedostotallennuksen buildikohtaisissa poikkeuksissa](../../file-storage.md#differences-in-the-current-game-build).
+`StorageReady()` tarkistaa sekä `FileStorageApiAllowed`- että `FileStorageReadRawFiles`-käyttöoikeuden. Skripti lähettää käyttöoikeuspyynnön, jos jompikumpi puuttuu, sillä pelin nykyisessä buildissa tallennustiedoston luominen edellyttää molempia (katso [Tiedostotallennus](../../file-storage.md#differences-in-the-current-game-build)).
 
-Alusta pelin tila, jos tallennus puuttuu, on vioittunut tai on eri versiota. Pelaajan edistyminen menetetään, mutta peliä voi edelleen pelata.
+Aloita alkutilasta, jos tallennus on vioittunut, puuttuu tai on eri versiota. Pelaajan edistyminen menetetään, mutta peliä voi edelleen pelata.
 
-Säilytä pelin tila perustyyppisinä arvoina. `int`- ja `byte`-arvot voi pakata tiiviisti `BufferWriter`-luokalla, joten käytä omia serialisoitavia luokkia vain, jos ne helpottavat sisällön tekemistä selvästi. Tallenna terveyspisteet kokonaislukuna, jotta `float`-arvojen tarkkuusvirheiltä vältytään ja tallennus vie vähemmän tavuja. Pidä tallennuksessa vain viimeisin tilannekuva, sillä tiedosto kasvaisi rajatta, jos siihen lisättäisiin esimerkiksi jokainen toiminto. Kokoa pelihistoria tapahtumista tai erillisistä lokeista. Moduuli poistaa reflektion oletusarvoisesti käytöstä, joten reflektioon perustuvat serialisoijat, kuten `Newtonsoft.Json`, eivät sovellu tähän. Tavallisesti kirjoittamiseen käytetään `BufferWriter`-luokkaa ja lukemiseen `BufferReader`-tyyppiä.
+Säilytä pelin tila perustyyppisinä arvoina. `int`- ja `byte`-arvot voi pakata tiiviisti `BufferWriter`-luokalla. Vältä omia serialisoitavia luokkia, elleivät ne olennaisesti helpota pelin toteutusta. Säilytä terveyspisteet kokonaislukuna `float`-arvon sijaan, jotta tarkkuusvirheiltä vältytään ja tallennus vie vähemmän tavuja. Säilytä tallennus tilannekuvana ja vältä rajatta kasvavaa tallennusmuotoa (esimerkiksi jokaisen toiminnon lisäämistä tiedoston loppuun). Kokoa pelihistoria tapahtumista tai erillisistä lokeista. Reflektioon perustuvat serialisoijat, kuten `Newtonsoft.Json`, eivät sovellu tähän, koska reflektio on pois käytöstä, ellei `CCK Wasm Project Descriptor` -komponentin Enable Reflection -valintaa ole otettu käyttöön. Tavallisesti tietojen kirjoittamiseen käytetään `BufferWriter`-luokkaa ja lukemiseen `BufferReader`-luokkaa.
 
-Arvo satunnaisluvut kutsulla `UnityEngine.Random.Range(...)` ja kirjoita nimiavaruus näkyviin, sillä `using System;` tuo näkyviin myös `System.Random`-tyypin.
+Arvo satunnaisluvut kutsulla `UnityEngine.Random.Range(...)` ja kirjoita nimiavaruus näkyviin, koska `using System;` tuo näkyviin myös tyypin `System.Random`.
 
-## Tarkistin [#validator]
+## Testaus
 
-Liitä `RpgGame.cs` [skriptien tarkistimeen](../../validator.mdx) ja valitse kontekstiksi **World**. Jos kontekstiksi on valittu **Avatar** tai **Prop**, tarkistin ilmoittaa, että `FileStorage` ja `WorldPermissions` ovat käytettävissä vain maailmoissa.
+1. Käytä CCK:n Builder-ikkunan Build & Test -toimintoa ja hyväksy käyttöoikeuspyyntö niin, että File Storage ja Read User Files ovat käytössä.
+2. Paina Attack muutaman kerran, kunnes taso nousee, ja paina sitten Heal ja Rest.
+3. Liity maailmaan uudelleen. Taso, kokemuspisteet ja kulta palautuvat tallennuksesta.
+4. Aloita alusta painamalla Reset. Jos käyttöoikeuspyyntö pitää saada uudelleen näkyviin, poista maailman `WasmPermissions.json` sivun [05: Tiedostoon tallentava muistio](../05-file-storage-notepad.md#where-the-note-is-saved) ohjeen mukaan.
 
-## Laajennusideat [#extending-it]
+## Tarkistin
+
+Liitä `RpgGame.cs` [skriptien tarkistimeen](../../validator.mdx) ja valitse kontekstiksi **World**. Konteksteissa **Avatar** ja **Prop** tarkistin ilmoittaa, että `FileStorage` ja `WorldPermissions` ovat käytettävissä vain maailmoissa.
+
+## Laajennusideoita
 
 | Laajennus | Toteutus |
 | --- | --- |
 | Esinevalikoima | Käytä taulukkoa `int[] itemIds` tai `byte[] itemCounts`. Serialisoi ensin taulukon pituus ja sitten sen sisältö tavuina. |
-| Viholliset | Käytä `TurnBasedGame`-esimerkin mukaista käsittelyä, jossa maailma kantaa ohjausvastuun ja ei-pelattavan hahmon logiikka ohjaa vihollista. |
-| Tehtävät | Käytä taulukkoa `byte[] questFlags` ja vaihda määrättyjen bittien arvoa, kun pelaaja poimii esineen tai käy tietyssä paikassa. |
-| Moninpeli | [Verkossa pelattava roolipeli](networked-rpg.md) näyttää, miten laajennat tämän usean pelaajan roolipeliksi yhteisessä maailmassa. |
+| Viholliset | Käytä `TurnBasedGame`-esimerkin mukaista silmukkaa, jossa maailma kantaa ohjausvastuun (omistaja) ja ei-pelattavan hahmon logiikka ohjaa vihollista. |
+| Tehtävät | Käytä taulukkoa `byte[] questFlags`, jossa tiettyjen bittien arvo vaihtuu, kun pelaaja poimii esineen tai käy tietyssä paikassa. |
+| Moninpeli | [Verkossa pelattava roolipeli](networked-rpg.md) näyttää, miten esimerkin voi laajentaa yhteisessä maailmassa pelattavaksi monen pelaajan roolipeliksi. |
 
-## Koko lähdekoodi [#full-source]
+## Koko lähdekoodi
+
+Lähdekoodin voi myös ladata osoitteesta [/assets/examples/world/RpgGame.cs](/assets/examples/world/RpgGame.cs).
 
 ```csharp
 using System;
@@ -259,6 +266,6 @@ public partial class RpgGame : WasmBehaviour
 }
 ```
 
-## Aiheesta lisää [#related]
+## Aiheesta lisää
 
-Tallennusrajapinta kuvataan [tiedostotallennuksen ohjeessa](../../file-storage.md), ja sivulla [BufferReader ja BufferWriter](../../api/buffer-reader-writer.md) käsitellään arvojen pakkaamista binäärimuotoon. [Joutopelin](idle.md) tallennus ja lataus toimivat samaan tapaan, mutta perustuvat ajan seurantaan.
+Tallennusrajapinta kuvataan sivulla [Tiedostotallennus](../../file-storage.md) ja tietojen pakkaaminen binäärimuotoon sivulla [BufferReader ja BufferWriter](../../api/buffer-reader-writer.md). [Joutopelissä](idle.md) tallennus ja lataus toimivat samaan tapaan, mutta perustuvat ajan seurantaan.

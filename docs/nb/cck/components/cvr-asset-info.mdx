@@ -1,47 +1,43 @@
 ---
 title: "CVR Asset Info"
-description: "CVR Asset Info knytter en GUID til en avatar, en verden eller en prop, slik at tjeneren kan finne oppføringen som skal oppdateres ved opplasting."
+description: "Identitetskomponent som knytter en GUID til avatarer, verdener og propper, slik at tjeneren vet hvilken oppføring som skal oppdateres ved opplasting."
 source: "ABI.CCK.Components.CVRAssetInfo (Assembly-CSharp.dll)"
-sourceHash: "eca4433a7cc7"
+sourceHash: "174d9f9cb794"
 ---
 
-CCK legger automatisk til CVR Asset Info på avatarer, verdener og propper. Komponenten lagrer GUID-en som brukes ved opplasting (`objectId`), sammen med versjonene av Unity og CCK som ble brukt til å bygge innholdet. Du trenger bare å bruke komponenten for å knytte til, koble fra eller kopiere en GUID.
+CVR Asset Info lagrer opplastings-GUID-en (`objectId`) til en avatar, en verden eller en prop, sammen med Unity- og CCK-versjonene som ble brukt til å bygge den. CCK legger til komponenten for deg. Du trenger bare å bruke den når du skal knytte til, koble fra eller kopiere en GUID.
 
 <Badge text="Tillatt i avatarer, propper og verdener" variant="success" /> <Badge text="Utfaset" variant="caution" />
 
-Selv om CCK merker klassen `[CVRComponent(ComponentStatus.Deprecated)]` og skjuler den fra menyen Add Component, er komponenten fortsatt i bruk. `CVRAvatar`, `CVRWorld` og `CVRSpawnable` legger den til på samme GameObject som de selv sitter på, og setter feltet `type`. Hvert GameObject kan ha høyst én slik komponent (`[DisallowMultipleComponent]`). Kildekoden oppgir ingen erstatning.
+CCK merker komponenten som utfaset og skjuler den i Add Component-menyen, men den er fortsatt påkrevd. CVR Avatar, CVR World og CVR Spawnable legger den til på sitt GameObject og angir typen. Hvert GameObject kan bare ha én slik komponent.
 
-## Felt [#fields]
+## Felt
 
 | Navn | Type | Beskrivelse |
-| --- | --- | --- |
-| `type` | `AssetType` | `Avatar` (1), `World` (2) eller `Spawnable` (3). I Unity-editoren henter `Reset` og `OnValidate` verdien fra beskrivelseskomponenten på samme GameObject. |
-| `objectId` | `string` | GUID-en som tjeneren bruker til å finne oppføringen som skal oppdateres ved opplasting. Spillet beholder `FormerlySerializedAs("guid")` av hensyn til eldre ressurser. |
-| `unityVersion` | `string` | Skjult felt som får verdien `Application.unityVersion` i Unity-editoren. |
-| `cckVersion` | `string` | Skjult felt som Unity-editoren setter til CCKs versjonsnummer for ressursinformasjon. |
-| `randomNum` | `string` | Skjult felt som bare CCK bruker. |
-| `localEditorIdentifier` | `string` | Lokalt generert ID som byggepanelet bruker til å kjenne igjen innholdet fra én sceneinnlasting til den neste. Feltet brukes bare i Unity-editoren. |
+|------|------|-------------|
+| `type` | `AssetType` | `Avatar` (1), `World` (2) eller `Spawnable` (3). CCK angir typen ut fra CVR Avatar, CVR World eller CVR Spawnable på samme GameObject. |
+| `objectId` | `string` | Ressursens GUID. Tjeneren bruker den til å avgjøre hvilken oppføring en opplasting oppdaterer. Eldre ressurser der verdien er lagret under navnet `guid`, kan fortsatt lastes inn. |
+| `unityVersion` | `string` | Skjult. Unity-versjonen som innholdet ble bygget med. |
+| `cckVersion` | `string` | Skjult. CCK-versjonen som innholdet ble bygget med. |
+| `randomNum` | `string` | Skjult. Bare i CCK. |
+| `localEditorIdentifier` | `string` | Bare i Unity-editoren. En lokalt generert ID som byggepanelet bruker til å kjenne igjen innhold på tvers av sceneinnlastinger. |
 
-I spillet tolker `GetVersion()` innholdet i `cckVersion` som en `CCKVersion`. `GetUnityVersion()` returnerer `unityVersion`, eller `2019.4` eller `2021.3` hvis feltet er tomt. Lua-skript kan lese feltene `type`, `objectId`, `unityVersion` og `cckVersion`.
+Spillet leser den lagrede CCK-versjonen for å sikre at eldre innhold fortsatt fungerer. For eksempel tilbakestilles gjenbrukte felt i handlingene Teleport Player og Delete Game Object i [CVR Interactable](cvr-interactable) når de er bygget med eldre CCK-versjoner. I skriptbuilden kan Lua-skript lese `type`, `objectId`, `unityVersion` og `cckVersion`.
 
-## Inspector [#inspector]
+## Inspector
 
-Når komponenten mangler en tilknyttet GUID, kan du skrive eller lime inn en ID i feltet og knytte den til. En advarsel forklarer hva som skjer ved tilknytning. Inspector godtar verdien bare hvis den kan tolkes som en GUID.
+Når komponenten ikke har en tilknyttet GUID, skriver eller limer du inn en ID i feltet og knytter den til. En advarsel forklarer hva tilknytningen innebærer, og CCK godtar bare ID-er med gyldig GUID-format.
 
-Når en GUID er knyttet til komponenten, viser Inspector den gjeldende verdien sammen med knappene **Detach** og **Copy**. **Detach** ber om bekreftelse og tømmer deretter `objectId`. Den gamle verdien blir stående i tekstfeltet slik at du kan redigere den. **Copy** legger GUID-en på utklippstavlen, slik at du kan bruke den hvis du vil laste opp samme ressurs på nytt fra et annet prosjekt.
+Når en GUID er knyttet til, viser Inspector den gjeldende GUID-en med knappene Detach (krever bekreftelse) og Copy. Når du kobler fra GUID-en, tømmes `objectId`, men den gamle verdien blir stående i tekstfeltet slik at du kan redigere den. Copy kopierer GUID-en til utklippstavlen, noe som er nyttig hvis du vil laste opp samme ressurs fra et annet prosjekt.
 
-## Hvorfor avviser byggepanelet GUID-en? [#when-the-build-panel-refuses-the-guid]
+## Hvorfor avviser byggepanelet GUID-en?
 
-Hvis innholds-API-et svarer at den tilknyttede GUID-en ikke kan brukes, viser byggepanelet en feilmelding og en knapp for å koble fra GUID-en der innholdsdetaljene vanligvis står. Fra og med CCK 4.0.3-Preview.2-WASM skiller feilmeldingen mellom to tilfeller. Er innholdet bak GUID-en slettet, oppgir meldingen at GUID-en er slettet, og ber deg koble den fra for å laste opp innholdet som nytt. Ellers oppgir meldingen at GUID-en tilhører en annen konto enn den du er logget inn med. Da må du bytte til kontoen som eier innholdet, eller koble fra GUID-en.
+Når innholds-API-et svarer at den tilknyttede GUID-en ikke kan brukes, viser byggepanelet en feilmelding med en knapp for å koble den fra i stedet for innholdsdetaljene. Fra CCK 4.0.3-Preview.2-WASM skiller meldingen mellom to tilfeller. Hvis innholdet som GUID-en viser til, er slettet, sier meldingen at GUID-en er slettet og at du bør koble den fra for å laste opp nytt innhold. Ellers sier meldingen at GUID-en ikke tilhører kontoen du er logget inn med, og at du må bytte til eierens konto eller koble fra GUID-en.
 
-## Ressursens GUID i Hub [#finding-your-assets-guid]
+## Ressursens GUID i Hub
 
-Åpne **My Content** i Hub og gå til administrasjonssiden for den aktuelle ressurstypen. Der finner du GUID-ene for alt du har lastet opp av denne typen.
+Åpne My Content i Hub og gå til administrasjon av den aktuelle ressurstypen for å se GUID-ene til alt du har lastet opp.
 
-## Relaterte komponenter [#related]
+## Relaterte komponenter
 
-Se også [CVR Avatar](cvr-avatar), [CVR World](cvr-world) og [CVR Spawnable](cvr-spawnable).
-
-## Kilde [#source]
-
-Komponenten `ABI.CCK.Components.CVRAssetInfo` ligger i `Assembly-CSharp.dll`, og `ABI.CCK.Scripts.Editor.CCK_CVRAssetInfoEditor` ligger i `Assembly-CSharp-Editor.dll`.
+Se [CVR Avatar](cvr-avatar), [CVR World](cvr-world) og [CVR Spawnable](cvr-spawnable).

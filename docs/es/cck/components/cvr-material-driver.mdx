@@ -1,55 +1,51 @@
 ---
 title: "CVR Material Driver"
-description: "Modifica propiedades de hasta dieciséis materiales de uno o más renderizadores a partir de ranuras animables."
+description: "Modifica propiedades de hasta dieciséis materiales de uno o más renderizadores mediante ranuras animables."
 tags: [cck, components, rendering, materials, animation]
 source: "ABI.CCK.Components.CVRMaterialDriver (Assembly-CSharp.dll)"
-sourceHash: "ae755ef83581"
+sourceHash: "893e5caf2861"
 ---
 
-CVR Material Driver dispone de 16 ranuras animables, cada una con cuatro valores de coma flotante. Como cada ranura se vincula a una propiedad de un solo material del renderizador, una animación puede cambiar ese material aunque otros materiales de la malla usen el mismo shader.
+CVR Material Driver dispone de 16 ranuras animables, cada una con cuatro valores de coma flotante. Cada ranura se puede vincular a una propiedad de un material de un Renderer, lo que permite controlar un solo material de una malla mediante una animación aunque varios de sus materiales utilicen el mismo shader.
 
 <Badge text="Permitido en avatares, props y mundos" variant="success" />
 
 ## Campos [#fields]
 
 | Campo | Tipo | Descripción |
-|-------|------|-------------|
-| `material01X` ... `material16W` | `float` | 64 valores animables, repartidos entre las ranuras `01` a `16`. Cada ranura tiene cuatro canales, `X`, `Y`, `Z` y `W`. |
-| `tasks` | `List<CVRMaterialDriverTask>` | Enlaces que se configuran en el Inspector personalizado. Cada tarea lee la ranura del mismo número, de modo que la tarea 1 lee la ranura `01`, la tarea 2 lee la `02` y así sucesivamente. A partir de la tarea 17, el componente no escribe valores. |
+|------|------|-------------|
+| `material01X` ... `material16W` | `float` | 64 valores animables repartidos en las ranuras `01` a `16`, con los canales `X`, `Y`, `Z` y `W`. |
+| `tasks` | `List<CVRMaterialDriverTask>` | Enlaces que se editan desde el Inspector personalizado. La tarea 1 lee la ranura `01`, la tarea 2 lee la ranura `02` y así sucesivamente. Las tareas posteriores a la decimosexta nunca escriben valores. |
 
 ### CVRMaterialDriverTask [#cvrmaterialdrivertask]
 
 | Campo | Tipo | Valor predeterminado | Descripción |
-|-------|------|----------------------|-------------|
-| `Renderer` | `Renderer` | ninguno | Renderizador en el que se selecciona el material de destino. |
-| `Index` | `int` | `0` | Posición del material en las ranuras del renderizador. |
-| `PropertyName` | `string` | vacío | Propiedad del shader que recibe el valor. |
+|----------------|------------|---------|-------------|
+| `Renderer` | `Renderer` | ninguno | Renderizador de destino. |
+| `Index` | `int` | `0` | Ranura del material en el renderizador. |
+| `PropertyName` | `string` | vacío | Propiedad del shader en la que se escribe. |
 | `PropertyType` | `Type` | `Float` | `Float` (0), `Vector4` (1) o `Color` (2). |
-| `RendererType` | `string` | vacío | Campo exclusivo del CCK donde el Inspector guarda en caché el nombre del tipo de renderizador. |
-| `values` | `Vector4` | | Campo exclusivo del CCK para el estado del Inspector. El juego guarda por separado el último valor escrito. |
+| `RendererType` | `string` | vacío | Solo en el CCK. Nombre del tipo de renderizador que el Inspector guarda en caché. |
+| `values` | `Vector4` | | Solo en el CCK. Estado del Inspector. El juego guarda por separado el último valor escrito. |
 
 ### Tipos de propiedad [#property-types]
 
-| Tipo | Canales y método de escritura |
-|------|-----------|
-| `Float` | Solo el canal X con `SetFloat`. |
-| `Vector4` | Los cuatro canales con `SetVector`. |
-| `Color` | Los cuatro canales como RGBA con `SetColor`. |
+| Tipo | Escritura |
+|-----------|-------|
+| `Float` | Solo el canal X, mediante `SetFloat`. |
+| `Vector4` | Los cuatro canales, mediante `SetVector`. |
+| `Color` | Los cuatro canales como RGBA, mediante `SetColor`. |
 
 ## Comportamiento [#behaviour]
 
-En `Start`, el juego determina una sola vez qué material corresponde a cada tarea a partir del material compartido que ocupa la ranura `Index` del renderizador. Si una tarea carece de renderizador, el juego la descarta y coloca la última en su lugar, por lo que algunas tareas posteriores pasan a leer otras ranuras. Para mantener la correspondencia entre tareas y ranuras, todas las tareas deben tener un renderizador asignado.
+Al iniciarse, el componente selecciona una sola vez el material de cada tarea, concretamente el material compartido que ocupa la ranura `Index` del renderizador. Si alguna tarea carece de renderizador, se elimina y la última tarea ocupa su lugar, pasando así a otra ranura. Para conservar la numeración de las ranuras asignadas, todas las tareas deben tener un renderizador.
 
-En cada `Update`, las tareas restantes reciben los valores de su ranura y solo escriben en el material si algún valor ha cambiado. Para una propiedad de tipo `Float`, solo cuentan los cambios en el canal X.
+En cada fotograma, las tareas restantes reciben los valores de sus ranuras y solo escriben si algún valor ha cambiado. Para `Float`, solo cuentan los cambios en X.
 
-Como el juego escribe en el material compartido del renderizador sin llamar a `Renderer.materials`, se evita crear una copia independiente para cada renderizador controlado. Por eso, los demás renderizadores del mismo contenido que usan ese material también reflejan el cambio.
+El componente escribe en el material compartido del renderizador, por lo que evita crear una copia independiente para cada renderizador controlado. Esto implica que los demás renderizadores del mismo contenido que utilizan ese material también muestran el cambio.
 
-El juego no crea una copia de cada material para cada avatar o prop cargado. Con el ajuste experimental `ExperimentalContentFilterMinimalInstancing` activado de forma predeterminada, solo se duplica un material si usa una textura de renderizado, si el contenido incluye un script de Lua o WASM o si el filtro de contenido del jugador sustituye sus shaders. Los demás materiales permanecen como recursos del paquete y los comparten todas las copias cargadas del mismo avatar o prop. Por ello, los valores que escribe CVR Material Driver pueden verse en todas esas copias de la instancia. Antes de 2026.4.0, los cambios quedaban en la copia cuyo Animator los controlaba, ya que cada copia cargada tenía sus propios materiales.
+Las copias cargadas de un avatar o prop comparten la mayoría de los materiales. Con Minimal Instancing activado (Settings, Experimental, Content Filter, activo de forma predeterminada), cada copia solo recibe su propio material cuando este usa una textura de renderizado, cuando el contenido contiene un script de Lua o WASM o cuando el filtro de contenido del espectador reemplaza sus shaders (véase [Instanciación de materiales](/cck/content-filtering#material-instancing)). Todos los demás materiales se comparten entre las copias cargadas del mismo avatar o prop, de modo que los valores escritos por CVR Material Driver aparecen en todas ellas, incluso en las que no están controladas por el Animator que origina el cambio. Si cada copia necesita un aspecto propio, se puede animar directamente la propiedad del material en el renderizador, ya que Unity aplica el cambio de forma individual a cada renderizador. Antes de 2026.4.0, cada copia cargada tenía sus propios materiales.
 
 ## Componentes relacionados [#related]
 
-[CVR Material Updater](cvr-material-updater), [CVR Global Material Property Updater](cvr-global-material-property-updater) y [CVR Global Shader Updater](cvr-global-shader-updater).
-
-## Código fuente [#source]
-
-Las clases `ABI.CCK.Components.CVRMaterialDriver` y `ABI.CCK.Components.CVRMaterialDriverTask` están en `Assembly-CSharp.dll`.
+Véanse [CVR Material Updater](cvr-material-updater), [CVR Global Material Property Updater](cvr-global-material-property-updater) y [CVR Global Shader Updater](cvr-global-shader-updater).

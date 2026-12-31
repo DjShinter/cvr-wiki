@@ -1,20 +1,21 @@
 ---
 title: "Prop: Terningkast"
-description: Bare spilleren som satte ut terningen, kan kaste den, og alle i instansen ser det samme resultatet.
+description: En terningprop der spilleren som satte den ut, kaster terningen, og alle i instansen ser samme resultat.
 tags: [wasm, examples, prop]
 source: docs/examples/prop/DiceRoller.cs
-sourceHash: "4611e5432470"
+sourceHash: "791d921ed5c1"
 ---
 
-Proppen er en terning med valgfritt antall sider. Eksemplet viser med lite kode hvordan alle kan se samme tilstand for en prop. Bare spilleren som satte ut terningen, kan kaste den. Skriptet sender resultatet med `Reliable`, og hver klient godtar bare meldinger fra spilleren som satte ut terningen. En klient som laster inn proppen senere, ber den spilleren om å oppgi hvilken side som vender opp. Skriptet sjekker om den lokale spilleren satte ut terningen, med `WasmUtils.GetOwnerContext()`.
+Denne proppen er en terning med valgfritt antall sider. Eksemplet viser med lite kode hvordan en prop kan ha samme tilstand for alle. Bare spilleren som satte ut terningen, kan kaste den. Skriptet sender resultatet i en `Reliable`-melding, og hver kopi godtar bare kastresultater fra spilleren som satte ut proppen. Andre klienter som laster inn terningen senere, ber denne spilleren om å oppgi hvilken side som vender opp.
 
-## Sceneoppsett på proppens rotobjekt [#scene-setup-prop-root]
+## Sceneoppsett
 
-Bruk et GameObject med en `DiceRoller`-komponent som rotobjekt for proppen. Legg til en `TextMeshProUGUI`-komponent på et underordnet objekt, og koble den til `faceLabel` for å vise kastresultatet. Legg eventuelt til et TMP-tekstfelt for tilbakemeldinger i `statusLabel`.
+1. Opprett proppens rotobjekt med en `CVR Spawnable`-komponent og legg til komponenten `DiceRoller`.
+2. Legg til en `Canvas` i verdenskoordinater under rotobjektet med en `TextMeshProUGUI` for kastresultatet, og dra den inn i `Face Label`. Et ekstra tekstfelt for `Status Label` er valgfritt.
+3. Angi `Sides` (standardverdi `6`).
+4. Gi spilleren en måte å kaste terningen på. Bruk en `Button` på Canvas med On Click () koblet til `Roll()`, eller en `CVR Interactable` på en collider med en handling der operasjonen Method Call kaller `DiceRoller.Roll`. `Roll` er `public` og merket med `[ExternallyVisible]`, som begge er påkrevd ([Omkobling av Unity-hendelser](../../unity-events-rewiring.md) forklarer hvorfor).
 
-Legg til en `Button`-komponent og koble `OnClick ()` til `Roll()`, eller bruk en `CVRInteractable`-komponent med en `MethodCall`-operasjon som gjør samme kall. Metoden `Roll` er `public` og merket med `[ExternallyVisible]`, som kreves for at UnityEvent skal kunne kalle metoden i WASM. Se [Omkobling av Unity-hendelser](../../unity-events-rewiring.md).
-
-## Sentrale deler av koden [#code-highlights]
+## Sentrale deler av koden
 
 ```csharp
 [ExternallyVisible]
@@ -35,43 +36,57 @@ private bool IsSpawner()
 
 Koden bruker det fullstendige navnet `UnityEngine.Random` fordi `using System;` også gjør `System.Random` tilgjengelig i samme virkeområde.
 
-## Meldingsprotokoll [#message-protocol]
+## Meldingsprotokoll
 
 | Meldingskode | Navn | Fra og til | Meldingsinnhold |
 | --- | --- | --- | --- |
-| 1 | `MSG_RESULT` | Fra spilleren som satte ut terningen, til alle eller bare til den som ba om resultatet | Kastresultatet som `int` |
+| 1 | `MSG_RESULT` | Fra spilleren som satte ut terningen, til alle eller til én som ba om resultatet | Kastresultatet som `int` |
 | 2 | `MSG_REQUEST` | Fra en klient som ser proppen, til spilleren som satte den ut | Uten innhold |
 
-## Styringsrett over terningen [#why-spawner-authoritative]
+## Styringsrett over terningen
 
-Selv om proppen finnes i scenen på alle klienter som ser den, skal bare spilleren som satte den ut, kunne endre tilstanden. Hvis hver klient kastet terningen for seg, ville spillerne sett forskjellige tall. Når spilleren som satte ut terningen, står for kastet og sender resultatet til alle, får alle samme resultat. Mottakerne sjekker avsenderen for å hindre at andre spillere forfalsker et kast.
+Proppen finnes i scenen på hver klient som ser den, men bare spilleren som satte den ut, skal endre tilstanden. Hvis hver klient kastet terningen på egen hånd, ville alle sett forskjellige tall. Når bare spilleren som satte ut terningen, kaster og sender resultatet, ser alle det samme. Avsenderkontroll ved mottak hindrer andre spillere i å forfalske kast. Spillet angir hvem som har sendt meldingen, uavhengig av meldingsinnholdet, så avsenderen er til å stole på.
 
-## Synkronisering ved senere innlasting [#late-viewer-re-sync]
+## Synkronisering ved senere innlasting
 
-Når en spiller kommer inn i instansen etter et kast, laster klienten inn proppen senere enn spilleren som satte den ut. Den opprinnelige meldingen er da sendt før den nye klientens virtuelle maskin er opprettet. Derfor ber den nye klienten selv om resultatet. I `Start` sender en klient som ikke satte ut terningen, `MSG_REQUEST` til nettverks-ID-en til spilleren som satte den ut. Den spillerens klient svarer med `MSG_RESULT` bare til avsenderen. Siden forespørselen kommer fra den virtuelle maskinen som skal ta imot svaret, kan den først komme frem når mottakeren er klar.
+Når en spiller blir med i instansen etter et kast, lastes proppen inn på spillerens klient etter at meldingen er sendt. Klienten ber derfor selv om resultatet når den er klar. I `Start` sender en kopi som kjører hos en annen spiller enn den som satte ut proppen, `MSG_REQUEST` til nettverks-ID-en til spilleren som satte den ut. Den spillerens klient svarer med `MSG_RESULT` adressert bare til avsenderen. Siden forespørselen kommer fra kopien som ber om resultatet, kan den først komme frem når denne kopien kjører.
 
-## Praktiske råd og vanlige feil [#tips-and-common-mistakes]
+## Tilgjengelige innholdstyper
 
-Sjekk med `WasmUtils.GetOwnerContext()` om den lokale spilleren satte ut terningen, og kontroller avsenderen av hver `MSG_RESULT` mot `Prop.GetCurrentProp().GetSpawner()`. Hvis én melding får endre tilstanden uten avsenderkontroll, kan andre spillere endre den. Kontroller også meldingsinnholdet. Hendelsesbehandleren forkaster kastresultater utenfor `1..sides`. Bruk `Reliable` for enkelthendelser som terningkast. Kastet utløses av spilleren, så send bare når et kast faktisk skjer, og send én melding per kast. Unngå å sende ved hver `Update`. Bruk `new short[] { sender.GetNetworkId() }` når du svarer på en forespørsel, slik at svaret bare går til den som spurte.
+Skriptet er skrevet for en prop. Det bruker ingen funksjoner som er forbeholdt verdener, og kan derfor også bygges og kjøres i en verden. Der returnerer imidlertid `WasmUtils.GetOwnerContext()` verdien `Any`, `IsSpawner()` er false på alle klienter, og ingen kan kaste terningen før du erstatter kontrollen av hvem som satte ut proppen, med en egen løsning for styringsrett som i [06. Nettverkssynkronisert teller](../06-networked-counter.md). På en avatar fungerer det ikke i gjeldende spillbuild ([Eksempler for avatarer](../avatar/index.md)). På en prop kjører det bare hos spillere der innholdsfilteret Scripts tillater proppens skript, som standard spilleren som satte ut proppen og vennene til denne spilleren. Alle andre ser terningen uten skriptet og får aldri se et kastresultat.
 
-Bare den virtuelle maskinen til spilleren som satte ut terningen, kan kalle `prop.Destroy()`. Kallet krever eierkonteksten `Self` og kaster derfor et unntak på klienter som bare ser proppen.
+## Testing
 
-I den overlastede varianten av `Random.Range` for heltall er `min` med i intervallet, mens `max` er den første verdien utenfor. Kallet `Random.Range(1, 7)` gir dermed tall fra 1 til 6, og derfor bruker eksemplet `sides + 1` som øvre grense.
+Build & Test setter ikke ut propper i gjeldende spillbuild (ChilloutVR viser «Loading local test prop», men ingenting dukker opp), så last opp proppen. Det holder å sette den ut på egen klient for å kontrollere at kastet fungerer. For å teste synkroniseringen må du bli med i samme instans fra en ekstra klient der spilleren er vennen din, eller der filteret Scripts for propper er satt til Show. Ellers har denne klienten ingen kopi av skriptet.
 
-## Validering [#validator]
+1. Sett ut terningen på den første klienten og kast den. Begge klientene skal vise samme resultat.
+2. Kast fra den andre klienten. Statuslinjen viser «only the spawner can roll», og ingenting endres.
+3. La den andre klienten bli med i instansen på nytt. Kopien skal vise det siste kastresultatet rett etter innlasting.
 
-Lim inn `DiceRoller.cs` i [validatoren](../../validator.mdx) og velg konteksten **Prop**. Skriptet trenger ingen bindinger som er forbeholdt verdener, så validatoren godtar det også med **World**.
+## Praktiske råd og vanlige feil
 
-## Mulige utvidelser [#extending-it]
+Sjekk hvem som satte ut proppen med `WasmUtils.GetOwnerContext()`, og kontroller avsenderen av hver innkommende `MSG_RESULT` mot `Prop.GetCurrentProp().GetSpawner()`. Hvis en melding som endrer tilstanden, slipper gjennom uten denne kontrollen, kan andre spillere endre den. Kontroller også meldingsinnholdet. Hendelsesbehandleren forkaster kastresultater utenfor `1..sides`. `Reliable` passer til enkelthendelser som terningkast. Spilleren utløser kastet, så send én melding per kast og unngå å sende ved hver `Update`. Når du svarer på en forespørsel, adresser svaret med `new short[] { sender.GetNetworkId() }` slik at det bare går til den som spurte.
+
+`Prop.Destroy()` fungerer bare på klienten til spilleren som satte ut proppen. På andre klienter som ser proppen, kaster kallet et unntak.
+
+Pass på grensene for `Random.Range`. Den overlastede varianten for heltall inkluderer `min` og ekskluderer `max`. Dermed returnerer `Random.Range(1, 7)` tall fra 1 til 6, og det er grunnen til at eksemplet bruker `sides + 1`.
+
+## Validering
+
+Lim inn skriptet i [validatoren](../../validator.mdx) og velg konteksten Prop. Skriptet bruker ingen funksjoner som er forbeholdt verdener, så det godkjennes også med World.
+
+## Mulige utvidelser
 
 | Utvidelse | Fremgangsmåte |
 | --- | --- |
-| Flere terninger | Kast N terninger og send resultatene som en tabell av typen `byte[]`. `BufferWriter.Write(byte[])` skriver også lengden. |
-| Terning med fysikk | La kastet skje med en fysisk terning, og les av siden som vender opp når terningen ligger stille. |
-| Animasjon før kastresultatet | La tekstfeltet vise tallene etter tur i 200 ms før du viser kastresultatet. |
-| Kasthistorikk | Lagre de ti siste kastresultatene i en ringbuffer og vis dem i et ekstra tekstfelt. |
+| Flere terninger | Kast N terninger og send resultatene som en `byte[]`. `BufferWriter.Write(byte[])` legger til lengden automatisk. |
+| Terning med fysikk | Bytt ut kast ved klikk med en fysisk terning og les av siden som vender opp når terningen ligger stille. |
+| Animasjon før kastresultatet | Vis tallene etter tur i tekstfeltet i 200 ms før resultatet vises. |
+| Kasthistorikk | Behold de siste ti resultatene i en ringbuffer og vis dem i et ekstra tekstfelt. |
 
-## Full kildekode [#full-source]
+## Full kildekode
+
+Skriptet er for en prop. Det kan også lastes ned som [/assets/examples/prop/DiceRoller.cs](/assets/examples/prop/DiceRoller.cs).
 
 ```csharp
 using System;
@@ -186,6 +201,6 @@ public partial class DiceRoller : WasmBehaviour
 }
 ```
 
-## Videre lesning [#related]
+## Videre lesning
 
-[Eksempler for propper](/wasm/examples/prop/) gir en oversikt over hva propskript kan gjøre. [Hendelser](../../events.md#prop-events) viser signaturene til hendelser for propper, mens [Nettverk](../../networking.md) forklarer `SendType` og hvordan meldinger adresseres.
+[Eksempler for propper](/wasm/examples/prop/) gir en oversikt over mulighetene, [Hendelser](../../events.md#prop-events) viser signaturene for prophendelser, og [Nettverk](../../networking.md) forklarer `SendType` og adressering av meldinger.

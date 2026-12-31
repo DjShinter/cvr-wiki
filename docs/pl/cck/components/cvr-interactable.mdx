@@ -1,185 +1,231 @@
 ---
 title: "CVR Interactable"
-description: "Uniwersalny komponent do tworzenia interakcji za pomocą wyzwalaczy i akcji. Obsługuje m.in. chwytanie, kolizje, wskazywanie, sterowanie, timery, harmonogramy cron, wskaźniki UI, maszyny stanów, APF i bufory zmiennych."
+description: "Uniwersalny komponent wyzwalaczy i akcji obsługujący chwytanie, kolizje, wskazywanie, sterowanie, timery, cron, wskaźniki UI, maszyny stanów, APF i bufory zmiennych."
 tags: [cck, components, interaction, worlds, props]
 source: "ABI.CCK.Components.CVRInteractable (Assembly-CSharp.dll)"
-sourceHash: "f4bdbdd93eed"
+sourceHash: "87c0088ff16f"
 ---
 
-Komponent CVR Interactable pozwala tworzyć interakcje w propach i światach bez pisania skryptu. Każdy wyzwalacz na liście ma co najmniej jedną przypisaną akcję. Komponent wykonuje te akcje po uruchomieniu wyzwalacza, na przykład wskutek kliknięcia, chwycenia obiektu, kolizji, upływu określonego czasu, odebrania sygnału sterowania lub zmiany zmiennej. W ten sposób można między innymi włączać i wyłączać obiekty, ustawiać parametry komponentu Animator, teleportować lub sadzać gracza, wywoływać metody i zmieniać zawartość buforów zmiennych.
+CVR Interactable pozwala sterować zachowaniem propów i światów bez pisania skryptów. Zawiera listę wyzwalaczy, z których każdy ma przypisaną co najmniej jedną akcję. Gdy zdarzenie uruchomi wyzwalacz (np. kliknięcie, chwyt, kolizja, upływ czasu, sygnał sterowania lub zmiana zmiennej), komponent wykonuje przypisane akcje. Mogą one między innymi przełączać stan obiektów, ustawiać parametry komponentu Animator, teleportować lub sadzać gracza, wywoływać metody i zmieniać wartości w buforach zmiennych.
 
 <Badge text="Dozwolone w propach i światach" variant="success" />
 
-Implementacja interfejsu `IStateMachineCallbackReceiver` pozwala również uruchamiać wyzwalacze ze stanów komponentu Animator za pośrednictwem `StateMachineCallbackSender`.
+Wyzwalacze można uruchamiać także ze stanów komponentu Animator za pośrednictwem zachowania stanu [State Machine Callback Sender](/cck/state-behaviours/state-machine-callback-sender).
+
+Gdy komponent jest wyłączony lub jego obiekt GameObject jest nieaktywny, jego własne zdarzenia (kliknięcia, kolizje, timery, sygnały sterowania, wywołania `CustomTrigger` itd.) nie uruchamiają wyzwalaczy, z wyjątkiem On Disable. Wyłączenie anuluje wszystkie oczekujące opóźnienia i timery. Wyzwalacze On APF oraz wyzwalacze sieciowe uruchomione przez innego gracza nadal wykonują akcje nawet na wyłączonym komponencie, o ile od wczytania zawartości komponent był przynajmniej raz włączony na aktywnym obiekcie. Dopiero zniszczenie komponentu zatrzymuje te akcje.
 
 ## Pola główne [#top-level-fields]
 
 | Nazwa | Typ | Opis |
 |---------------|-------------------------------|-------------|
-| `tooltip` | `string` | Tekst podpowiedzi wyświetlanej po wskazaniu obiektu interaktywnego. |
-| `version` | `int` | Wersja danych, w nowo dodanym komponencie ustawiona na `LATEST_VERSION` (`1`). |
-| `actions` | `List<CVRInteractableAction>` | Lista wyzwalaczy wraz z akcjami przypisanymi do każdego z nich. |
-| `onEnterSeat` | `UnityEvent` | Zdarzenie wywoływane, gdy akcja **Sit At Position** posadzi gracza. |
-| `onExitSeat` | `UnityEvent` | Zdarzenie wywoływane, gdy gracz wstaje z tego siedzenia. |
+| `tooltip` | `string` | Pole Tooltip w panelu Inspector. Obecny build gry nigdzie nie wyświetla jego treści. |
+| `version` | `int` | Wersja danych. CCK nadaje nowym komponentom wartość `1`. Szczegóły w sekcji [Aktualizacja wersji](#version-upgrade). |
+| `actions` | `List<CVRInteractableAction>` | Lista wyzwalaczy. Każdy wpis obejmuje jeden wyzwalacz i jego operacje (akcje). |
+| `onEnterSeat` | `UnityEvent` | Wywoływane na kliencie gracza, gdy siada on za pośrednictwem akcji Sit At Position. |
+| `onExitSeat` | `UnityEvent` | Wywoływane na kliencie gracza, gdy opuszcza on to siedzenie. |
 
-### Aktualizacja starszej wersji [#version-upgrade]
+### Aktualizacja wersji [#version-upgrade]
 
-Przy wczytywaniu gra aktualizuje komponenty w wersji `0` umieszczone na elementach UI (z komponentem `RectTransform` i bez `Collider`). Zastępuje wtedy On Interact Down/Up wyzwalaczami On Unity UI Pointer Down/Up, a On Pointer Enter/Exit wyzwalaczami On Unity UI Pointer Enter/Exit. W przypadku takiej konfiguracji panel Inspector wyświetla ostrzeżenie o starszej wersji obsługi UI i przycisk **Auto Fix**.
+Podczas wczytywania gra aktualizuje komponenty w wersji `0` umieszczone na elementach UI (z komponentem `RectTransform` i bez `Collider`). On Interact Down/Up zmienia się na On Unity UI Pointer Down/Up, a On Pointer Enter/Exit na On Unity UI Pointer Enter/Exit. Panel Inspector wyświetla w takim przypadku ostrzeżenie o starszym typie obsługi UI oraz przycisk Auto Fix, który wprowadza te same zmiany w edytorze i ustawia wersję na `1`.
+
+Tylko aktualizacja podczas wczytywania łączy zdarzenia wskaźnika elementu UI z komponentem CVR Interactable. W obecnym buildzie gry komponent w wersji `1` (każdy nowy komponent oraz komponent po użyciu Auto Fix) nie otrzymuje zdarzeń wskaźnika Unity UI, więc jego wyzwalacze On Unity UI Pointer nigdy się nie uruchamiają. W przypadku przycisków wywołaj zamiast tego `CustomTrigger` ze zdarzenia On Click komponentu `Button`.
 
 ## Metody [#methods]
 
+Poniższe metody można wywoływać ze zdarzeń Unity Event (patrz [Dozwolone komponenty](/cck/allowed-components)).
+
 | Metoda | Opis |
 |--------|-------------|
-| `CustomTrigger()` | Uruchamia wszystkie wyzwalacze **On Custom Trigger** z listy. |
-| `CustomTriggerAtIndex(int)` | Uruchamia wyzwalacz o wskazanym indeksie na liście `actions`. |
-| `CancelAllDelays()` / `CancelDelayAtIndex(int)` | Anulują zaplanowane akcje, które czekają jeszcze na wykonanie. |
-| `AnimEventCustomTrigger(AnimationEvent)` | Przekazuje zdarzenie animacji do metody `CustomTrigger`. |
+| `CustomTrigger()` | Uruchamia wszystkie wpisy On Custom Trigger. |
+| `CustomTriggerAtIndex(int)` | Uruchamia wpis o podanym indeksie na liście `actions`, jeśli jest to wyzwalacz On Custom Trigger. |
+| `CancelAllDelays()` / `CancelDelayAtIndex(int)` | Anulują oczekujące wykonania z opóźnieniem. |
 
-Podczas działania gry można odczytać `IsLookedAt`, `IsHeld`, `IsAttached` i `IsSitting`. Gra uznaje obiekt za interaktywny i wyświetla podpowiedź, jeśli obiekt ma choć jeden wyzwalacz typu On Interact Down/Up lub On Input Down/Up.
+Wyzwalacze On Custom Trigger uruchamia także zdarzenie animacji z nazwą funkcji `CustomTrigger` w klipie odtwarzanym przez komponent Animator na tym samym obiekcie GameObject.
+
+Jeśli obiekt ma przynajmniej jeden wyzwalacz On Interact Down/Up lub On Input Down/Up, gra podświetla go, gdy gracz wskaże go w zasięgu, i umożliwia użycie przycisku interakcji. Wskaźnik szuka komponentu CVR Interactable na trafionym koliderze, dlatego umieść kolider na tym samym obiekcie GameObject co komponent. Zasięg wskaźnika wynosi 100 metrów.
 
 ## Ustawienia wyzwalaczy [#trigger-settings]
 
-Poniższe ustawienia dotyczą wszystkich wyzwalaczy z wyjątkiem APF, dla których podaje się klucz w polu Key.
+Poniższe ustawienia dotyczą wszystkich wyzwalaczy z wyjątkiem APF, dla których podaje się Key, bez opóźnienia i trybu rozsyłania. Akcja Update APF nie uruchamia ich bezpośrednio. Przesyła klucz i wartość przez serwer gry obsługujący instancję, a odpowiadające im wyzwalacze On APF wykonują akcje na klientach, do których serwer przekaże wiadomość, w chwili jej otrzymania. Gdy gra nie jest połączona z instancją, niczego nie wysyła, więc w lokalnym świecie Build & Test wyzwalacze APF nigdy się nie uruchamiają, a każda akcja Update APF otwiera menu główne z komunikatem No Connection. Gra nie wysyła również klucza dłuższego niż 256 bajtów ani ciągu znaków dłuższego niż 1024 bajty, a w logu pojawia się ostrzeżenie.
 
 | Ustawienie | Pole | Opis |
 |---------|-------|-------------|
-| Trigger Type | `actionType` | Zdarzenie uruchamiające wyzwalacz. Domyślna wartość to **On Interact Down**. |
-| Broadcast Type | `execType` | Tryb rozsyłania określający, u których graczy mają się wykonać akcje. Ustawienie dotyczy tylko światów, a domyślny tryb to **Local Not Networked**. |
-| Network ID | `guid` | Identyfikator wyzwalacza w sieci, widoczny po wybraniu trybu sieciowego. |
-| Delay (Seconds) | `delay` | Opóźnienie między uruchomieniem wyzwalacza a wykonaniem akcji. |
+| Trigger Type | `actionType` | Zdarzenie uruchamiające wyzwalacz. Domyślnie On Interact Down. |
+| Broadcast Type | `execType` | Tryb rozsyłania wykonania akcji (tylko w światach). Domyślnie Local Not Networked. |
+| Network ID | `guid` | Widoczny dla sieciowych trybów rozsyłania. Identyfikuje wyzwalacz w sieci. |
+| Delay (Seconds) | `delay` | Czas oczekiwania na wykonanie operacji. |
+
+Nowy wyzwalacz sieciowy ma puste pole Network ID. Naciśnij Create obok pola, aby nadać mu identyfikator. Każdy wyzwalacz sieciowy musi mieć osobny identyfikator, ponieważ na jego podstawie klienci innych graczy odnajdują wyzwalacz. Gdy dwa wyzwalacze mają ten sam identyfikator lub oba go nie mają, klienci innych graczy wykonują akcje tego wyzwalacza o danym identyfikatorze, który został u nich zainicjowany jako pierwszy. Może to być inny wyzwalacz niż ten uruchomiony przez gracza. Powielenie obiektu GameObject lub dwukrotne umieszczenie prefabu kopiuje identyfikatory. Podczas kontroli buildu CCK wyświetla ostrzeżenie `Some networked components are missing Network IDs.` lub `Some networked components have conflicting Network IDs.`. Użyj automatycznej naprawy dostępnej przy ostrzeżeniu, aby nadać nowe identyfikatory.
+
+Jeśli wyzwalacz uruchomi się ponownie przed upływem opóźnienia, komponent anuluje oczekujące wykonanie i zaczyna odliczanie od nowa. W wyzwalaczach On Disable pozostaw opóźnienie równe `0`, ponieważ samo wyłączenie anuluje oczekujące wykonanie On Disable, przez co akcje nigdy się nie wykonają.
 
 ### Tryby rozsyłania [#broadcast-types]
 
 | Tryb | Wartość | Działanie |
 |------|-------|-----------|
-| `LocalNotNetworked` | 1 | Akcje wykonują się wyłącznie na kliencie gracza, który uruchomił wyzwalacz. |
+| `LocalNotNetworked` | 1 | Akcje wykonują się tylko u gracza, który uruchomił wyzwalacz. |
 | `GlobalNetworked` | 2 | Akcje wykonują się u wszystkich graczy w instancji. |
-| `GlobalInstanceOwnerOnly` | 3 | Akcje rozsyłane jak w trybie Global Networked, z prawem uruchomienia wyłącznie dla właściciela instancji. |
-| `GlobalNetworkedAllInstanceModerators` | 6 | Akcje rozsyłane jak w trybie Global Networked, z prawem uruchomienia wyłącznie dla moderatorów instancji. |
-| `GlobalNetworkedBuffered` | 4 | Tryb `GlobalNetworked` z buforowaniem. |
-| `GlobalInstanceOwnerOnlyBuffered` | 5 | Tryb `GlobalInstanceOwnerOnly` z buforowaniem. |
-| `GlobalNetworkedAllInstanceModeratorsBuffered` | 7 | Tryb dla moderatorów z buforowaniem. |
+| `GlobalInstanceOwnerOnly` | 3 | Działa jak Global Networked, ale wyzwalacz może uruchomić tylko właściciel instancji. |
+| `GlobalNetworkedAllInstanceModerators` | 6 | Działa jak Global Networked, ale wyzwalacz mogą uruchomić tylko moderatorzy instancji. |
+| `GlobalNetworkedBuffered` | 4 | Wariant `GlobalNetworked` z buforowaniem. |
+| `GlobalInstanceOwnerOnlyBuffered` | 5 | Wariant `GlobalInstanceOwnerOnly` z buforowaniem. |
+| `GlobalNetworkedAllInstanceModeratorsBuffered` | 7 | Wariant trybu dla moderatorów z buforowaniem. |
 
-W trybach z buforowaniem serwer zapamiętuje liczbę wykonań, dzięki czemu można je zsynchronizować również u graczy, którzy dołączą później.
+Wyzwalacz sieciowy wykonuje akcje na kliencie, który go uruchomił (po upływie opóźnienia), i rozsyła je do pozostałych klientów, którzy wykonują je po otrzymaniu wiadomości. Akcje przełączania stanu, losowania wartości oraz Variable Buffer Arithmetic przesyłają swoje wyniki, dzięki czemu wszyscy gracze otrzymują ten sam stan i tę samą wylosowaną liczbę co gracz, który uruchomił wyzwalacz.
 
-W trybach zastrzeżonych dla właściciela instancji o tym, kto nim jest, rozstrzygają dane serwera gry. Skrypt WASM w obecnym buildzie nie może odczytać tych danych, ponieważ `Networking.GetInstanceOwner()` nie zwraca rzeczywistego gracza. Jeśli skrypt powiązany z komponentem musi sam wyznaczyć gracza zarządzającego stanem, zastosuj wzorzec wyboru gracza o najniższym identyfikatorze sieciowym, opisany na stronie [Komunikacja sieciowa](/wasm/networking#authority-patterns).
+Gra odtwarza wykonania wyzwalaczy z buforowaniem u graczy dołączających później. Podczas odtwarzania wykonuje ponownie tylko akcje pozostawiające trwały stan, a pomija akcje jednorazowe (Teleport Player, Teleport Object, Sit At Position, Set Animator Trigger, Set Spawnable Sync Value, Play Audio, Stop Audio, Update APF Trigger i akcje otwierające strony szczegółów). Jeśli wyzwalacz z buforowaniem zawiera wyłącznie akcje jednorazowe, gra rozsyła go jak wyzwalacz bez buforowania, więc później dołączający gracze go nie otrzymują.
+
+W trybach zastrzeżonych dla właściciela instancji obowiązuje właściciel według danych serwera gry. W obecnym buildzie skrypt WASM nie może go odczytać, ponieważ `Networking.GetInstanceOwner()` zwraca obiekt, który nie reprezentuje rzeczywistego gracza. Jeśli skrypt powiązany z komponentem potrzebuje samodzielnie wyznaczyć gracza zarządzającego stanem, zastosuj wzorzec wyboru gracza o najniższym identyfikatorze sieciowym opisany na stronie [Komunikacja sieciowa](/wasm/networking#authority-patterns).
 
 ## Wyzwalacze [#triggers]
 
 | Wyzwalacz | Warunek uruchomienia | Dodatkowe ustawienia |
 |---------|------------|----------------|
-| On Interact Down / Up | Gracz naciska lub zwalnia przycisk interakcji, wskazując obiekt. | Distance |
-| On Hover Enter / Exit | Gracz zaczyna lub przestaje wskazywać obiekt. Poprzednia nazwa wyzwalacza to On Gaze Enter / Exit. | Distance |
-| On Pickup Grab / Drop | Gracz chwyta obiekt do chwytania lub go puszcza. | |
-| On Pickup Use Down / Up | Gracz trzyma obiekt do chwytania i naciska lub zwalnia przycisk użycia. | |
+| On Interact Down / Up | Gracz wskazuje obiekt i naciska lub zwalnia przycisk interakcji. Wariant Up uruchamia się także, gdy wskaźnik opuści obiekt przy wciśniętym przycisku. | Distance |
+| On Hover Enter / Exit | Gracz zaczyna lub przestaje wskazywać obiekt. Wcześniej On Gaze Enter / Exit. | Distance (nieużywane przy wskazywaniu) |
+| On Pickup Grab / Drop | Gracz chwyta lub puszcza obiekt do chwytania. | |
+| On Pickup Use Down / Up | Gracz naciska lub zwalnia przycisk użycia, trzymając obiekt do chwytania. | |
 | On Trigger Enter / Exit | Kolider w trybie Is Trigger wchodzi w obszar tego kolidera lub go opuszcza. | Layer Mask |
 | On Collider Enter / Exit | Kolider z wyłączoną opcją Is Trigger wchodzi w obszar tego kolidera lub go opuszcza. | Layer Mask |
-| On Player Trigger Enter / Exit | Gracz wchodzi w obszar kolidera w trybie Is Trigger lub go opuszcza. | Local Player, Remote Player (co najmniej jedna z tych opcji musi być włączona) |
-| On Player Collider Enter / Exit | Gracz wchodzi w kontakt z tym koliderem lub kontakt ustaje. | Local Player, Remote Player |
-| On Enable / On Disable | Obiekt GameObject staje się aktywny lub przestaje być aktywny. | |
-| On Timer | Upływa czas odliczany przez timer. | Invoke Rate (Seconds), Timer Mode (Single, Repeat, Deactivate Self) |
-| On Particle Hit | Cząstka zderza się z tym koliderem. W komponencie Particle System włącz moduł Collision i ustaw tryb World. | Specific Particle Systems (puste pole dopuszcza każdy system cząstek) |
+| On Player Trigger Enter / Exit | Gracz wchodzi w obszar tego kolidera w trybie Is Trigger lub go opuszcza. | Local Player, Remote Player (co najmniej jedna opcja) |
+| On Player Collider Enter / Exit | Gracz zaczyna lub przestaje dotykać tego kolidera. | Local Player, Remote Player |
+| On Enable / On Disable | Obiekt GameObject staje się aktywny lub nieaktywny. | |
+| On Timer | Upływa czas odmierzany przez timer. | Invoke Rate (Seconds), Timer Mode: Single, Repeat, Deactivate Self |
+| On Particle Hit | Cząstka zderza się z tym koliderem. System cząstek wymaga włączonego modułu Collision w trybie World z włączoną opcją Send Collision Messages. | Specific Particle Systems (pusta lista dopuszcza dowolny system) |
 | On Variable Buffer Update | Zmienia się wartość w komponencie [CVR Variable Buffer](cvr-variable-buffer). | Value (bufor zmiennych) |
-| On Variable Buffer Comparison | Zmienia się wartość w buforze, a warunek porównania jest spełniony. | Type, Value 1, Comparator, Value 2 |
-| On Cron | Nadchodzi termin wynikający z harmonogramu cron. Zobacz [składnię wyrażeń cron](https://en.wikipedia.org/wiki/Cron). | Cron Expression |
-| On Pointer Enter / Exit | Kolider z komponentem [CVR Pointer](cvr-pointer) wchodzi w obszar kolidera wyzwalacza lub go opuszcza. Zobacz [Wyzwalacze wskaźników](#pointer-triggers). | Allowed Pointers, Allowed Types |
-| On World Trigger | Wyzwalacz nie jest zaimplementowany, o czym informuje ostrzeżenie w panelu Inspector. | Trigger Index |
-| On Custom Trigger | Zdarzenie UnityEvent, zdarzenie animacji lub skrypt wywołuje metodę `CustomTrigger`. | |
-| On Input Down / Up | Gracz naciska lub zwalnia skonfigurowany klawisz albo element sterowania. | Interaction Filter, Interaction Input, Interaction Input Modifier |
-| On APF Trigger / Bool / Int / Float / String Change | Akcja **Update APF** skonfigurowana w innym miejscu wysyła ten sam klucz. | Key |
-| On Became Visible / Invisible | Komponent Renderer tego obiektu GameObject staje się widoczny lub przestaje być widoczny dla którejś z kamer. Wyzwalacz wymaga obecności komponentu Renderer. | |
-| On State Machine Enter / Exit | `StateMachineCallbackSender` przypisany do stanu komponentu Animator wyżej w hierarchii zgłasza wejście w ten stan lub wyjście z niego. | State Tag (puste pole dopuszcza dowolny stan) |
-| On Unity UI Pointer Down / Up / Enter / Exit | Element interfejsu otrzymuje zdarzenie wskaźnika Unity UI. | |
+| On Variable Buffer Comparison | Zmienia się wartość bufora, a warunek porównania jest spełniony. | Type, Value 1, Comparator, Value 2 |
+| On Cron | Aktualny czas UTC odpowiada harmonogramowi. Patrz [Timery i cron](#timers-and-cron). | Cron Expression |
+| On Pointer Enter / Exit | Kolider z komponentem [CVR Pointer](cvr-pointer) wchodzi w obszar tego kolidera w trybie Is Trigger lub go opuszcza. Patrz [Wyzwalacze wskaźników](#pointer-triggers). | Allowed Pointers, Allowed Types |
+| On World Trigger | Niezaimplementowany, o czym informuje ostrzeżenie w panelu Inspector. | Trigger Index |
+| On Custom Trigger | Następuje wywołanie `CustomTrigger` (zdarzenie Unity Event, zdarzenie animacji, Lua). | |
+| On Input Down / Up | Gracz naciska lub zwalnia skonfigurowany klawisz lub element sterowania. | Interaction Filter, Interaction Input, Interaction Input Modifier |
+| On APF Trigger / Bool / Int / Float / String Change | Akcja Update APF w innym miejscu wysyła ten sam klucz. | Key |
+| On Became Visible / Invisible | Komponent Renderer na tym obiekcie GameObject staje się widoczny lub przestaje być widoczny dla dowolnej kamery. Wymaga komponentu Renderer. | |
+| On State Machine Enter / Exit | Zachowanie stanu State Machine Callback Sender przypisane do stanu komponentu Animator zgłasza wejście w stan lub wyjście z niego. Receiver Path prowadzi od obiektu GameObject z komponentem Animator do tego obiektu. | State Tag (puste pole pasuje do dowolnego stanu) |
+| On Unity UI Pointer Down / Up / Enter / Exit | Zdarzenia wskaźnika Unity UI na tym elemencie UI. Działa tylko po aktualizacji opisanej w sekcji [Aktualizacja wersji](#version-upgrade). | |
+
+Distance w wyzwalaczach interakcji określa maksymalną odległość w metrach od pozycji komponentu CVR Interactable do dłoni gracza (lub punktu widoku w trybie desktopowym). Przy wartości poniżej `0.01`, w tym domyślnej `0`, jedynym ograniczeniem jest zasięg wskaźnika. Gdy jedna dłoń przytrzymuje przycisk interakcji na obiekcie, gra ignoruje naciśnięcia drugą dłonią.
+
+W nowym wyzwalaczu Layer Mask ma wartość Nothing, przy której nie pasuje żadna warstwa. Ustaw maskę przed rozpoczęciem testu.
+
+Wyzwalacze gracza na każdym kliencie osobno traktują jego gracza jako Local Player, a pozostałych jako Remote Player. W wyzwalaczu sieciowym zaznacz tylko Local Player. Przy włączonym Remote Player każdy klient, który wykryje wejście gracza, również uruchomi i roześle wyzwalacz.
+
+Przed buildem 27800784 (2026-12-31) On Player Collider Exit uruchamiał się tylko wtedy, gdy ten sam komponent CVR Interactable miał także wyzwalacz On Collider Exit lub On Player Trigger Exit. Obecnie działa samodzielnie, więc dodatkowy pusty wyzwalacz On Collider Exit nie jest już potrzebny.
 
 ### Wyzwalacze wskaźników [#pointer-triggers]
 
-On Pointer Enter i On Pointer Exit nadal korzystają ze zdarzeń wyzwalaczy Unity, więc działają tylko wtedy, gdy obiekt wskaźnika ma włączony kolider. Sam system [CVR Pointer](/cck/components/cvr-pointer) nie wymaga już koliderów. Wskaźniki generowane automatycznie dla avatarów nie mają koliderów i nigdy nie aktywują tych wyzwalaczy. Kolider wskaźnika dodanego ręcznie gra wyłącza podczas wczytywania, chyba że na tym samym obiekcie GameObject znajduje się CVR Pickup Object, CVR Interactable, Physics Influencer lub CVR Movement Parent. W odróżnieniu od systemu wskaźników Allowed Types porównuje wpisy z polem `type` wskaźnika z uwzględnieniem wielkości liter.
+On Pointer Enter i On Pointer Exit korzystają ze zdarzeń wyzwalaczy Unity, więc uruchamiają się tylko wtedy, gdy obiekt GameObject wskaźnika ma włączony kolider i komponent [CVR Pointer](/cck/components/cvr-pointer) znajduje się na tym samym obiekcie. Sam system CVR Pointer nie wymaga już koliderów. Automatycznie generowane wskaźniki avatarów nie mają koliderów i nigdy nie uruchamiają tych wyzwalaczy. Gra wyłącza kolider wskaźnika dodanego ręcznie podczas wczytywania, chyba że na tym samym obiekcie GameObject znajduje się CVR Pickup Object, CVR Interactable, Physics Influencer lub CVR Movement Parent. W przypadku Allowed Types porównanie z polem `type` wskaźnika uwzględnia wielkość liter, w przeciwieństwie do porównania w samym systemie wskaźników.
 
 ### Porównywanie wartości bufora zmiennych [#variable-buffer-comparison]
 
-W trybie `Buffer -> Static` w polu Value 2 podaje się wartość zmiennoprzecinkową, a w trybie `Buffer -> Buffer` wskazuje się w nim drugi bufor. Pole Comparator przyjmuje jeden z operatorów `==`, `>=`, `>`, `<`, `<=` i `!=`. Komponent sprawdza warunek przy każdej zmianie Value 1.
+Type przyjmuje wartość `Buffer -> Static`, gdy Value 2 jest liczbą zmiennoprzecinkową, lub `Buffer -> Buffer`, gdy Value 2 wskazuje drugi bufor. Comparator przyjmuje jeden z operatorów `==`, `>=`, `>`, `<`, `<=`, `!=`.
+
+Komponent sprawdza oba wyzwalacze bufora przy zmianie dowolnego bufora zmiennych używanego przez ten komponent CVR Interactable w wyzwalaczu lub akcji, także bufora spoza ich własnego pola Value. Bufor zgłasza zmianę najwyżej raz na 0,1 sekundy. Kolejna zmiana w tym przedziale aktualizuje wartość bez uruchamiania wyzwalaczy.
 
 ### Wyzwalacze sterowania [#input-triggers]
 
 | Ustawienie | Wartości |
 |---------|--------|
-| Interaction Filter | `Global` (bez ograniczeń), `Hovering` (tylko podczas wskazywania obiektu, w typie wyliczeniowym gry oznaczone jako `Looking`), `Attached`, `Held`, `Sitting` (gdy gracz siedzi na tym obiekcie interaktywnym). |
-| Interaction Input | Klawisze od `A` do `Z` i od `Alpha0` do `Alpha9` (domyślnie `Alpha0`), a także `LeftShift`, `RightShift`, `LeftControl`, `RightControl`, `Space` oraz sygnały sterowania niezależne od przypisania klawiszy: `InputHorizontalNegative/Positive`, `InputVerticalNegative/Positive`, `InputJump`, `InputAccelerate`, `InputBrake`, `InputLeftClick`, `InputRightClick`. |
-| Interaction Input Modifier | Flagi modyfikatorów `LeftCtrl`, `LeftShift`, `LeftAlt`, `RightCtrl`, `RightShift` i `RightAlt`. |
+| Interaction Filter | `Global` (zawsze), `Hovering` (tylko podczas wskazywania obiektu), `Attached`, `Held`, `Sitting` (gdy gracz siedzi na tym obiekcie interaktywnym). |
+| Interaction Input | Klawisze od `A` do `Z`, od `Alpha0` do `Alpha9` (domyślnie `Alpha0`), `LeftShift`, `RightShift`, `LeftControl`, `RightControl`, `Space` oraz ogólne sygnały sterowania `InputHorizontalNegative/Positive`, `InputVerticalNegative/Positive`, `InputJump`, `InputAccelerate`, `InputBrake`, `InputLeftClick`, `InputRightClick`. |
+| Interaction Input Modifier | Flagi: `LeftCtrl`, `LeftShift`, `LeftAlt`, `RightCtrl`, `RightShift`, `RightAlt`. Gracz musi przytrzymywać wszystkie zaznaczone modyfikatory. |
+
+Sygnały sterowania każdego gracza uruchamiają wyzwalacz na jego kliencie. Gra odczytuje litery, cyfry, Shift, Control, Space, modyfikatory oraz oba przyciski myszy bezpośrednio z klawiatury i myszy, dlatego w VR działają tylko sygnały ruchu, skoku, przyspieszania i hamowania. Sygnały ruchu, przyspieszania i hamowania są uznawane za naciśnięcie po przekroczeniu 75% ich zakresu.
+
+### Timery i cron [#timers-and-cron]
+
+On Timer zaczyna odliczanie po włączeniu komponentu CVR Interactable. Tryb Single uruchamia akcje raz, Repeat powtarza je co liczbę sekund określoną przez Invoke Rate, dopóki komponent jest aktywny, a Deactivate Self wykonuje akcje raz i dezaktywuje obiekt GameObject komponentu. Wyłączenie komponentu zatrzymuje timer, a jego ponowne włączenie rozpoczyna odliczanie od zera.
+
+Gra sprawdza On Cron na początku każdej minuty według UTC oraz raz przy uruchomieniu komponentu. Wyrażenie musi zawierać wszystkie pięć pól: minutę, godzinę, dzień miesiąca, miesiąc i dzień tygodnia (`0` oznacza niedzielę). Każde pole zawiera `*` albo listę konkretnych liczb bez zer wiodących, oddzielonych przecinkami, np. `0,30 * * * *`. Gra nie obsługuje przedziałów, odstępów takich jak `*/5` ani nazw, więc takie wyrażenia nigdy nie pasują.
 
 ## Akcje [#actions]
 
-Uruchomienie wyzwalacza powoduje wykonanie przypisanej mu listy akcji, z których większość działa na obiektach GameObject wskazanych na liście Targets.
+Każdy wyzwalacz wykonuje listę operacji, z których większość działa na obiektach GameObject wskazanych na liście Targets.
 
 ### Obiekty i komponenty [#objects-and-components]
 
 | Akcja | Ustawienia | Efekt |
 |--------|----------|--------|
-| Set Game Object Active | Set GameObject State (Enable, Disable, Toggle) | Zmienia stan aktywności obiektów docelowych. |
-| Set Component Active | Component Type, Set Component State | Włącza lub wyłącza komponenty wybranego typu na obiektach docelowych albo przełącza ich stan. |
-| Spawn Object | Objects, Target Parent Object, Auto Pickup, Auto Attach | Tworzy instancje obiektów sceny lub prefabów pod wskazanym obiektem nadrzędnym. Jeśli go nie wskazano, instancje pojawiają się w początku układu współrzędnych sceny. Akcja dostępna tylko w światach. |
-| Teleport Object | Target Location | Nadaje obiektom docelowym pozycję i obrót wskazanego miejsca. |
-| Delete Game Object | Target, To Destroy (Target lub Children) | Niszczy obiekt docelowy lub jego obiekty podrzędne. |
+| Set Game Object Active | Set GameObject State: Enable, Disable, Toggle | Ustawia stan aktywności obiektów docelowych. |
+| Set Component Active | Component Type, Set Component State | Włącza, wyłącza lub przełącza stan komponentów określonego typu na obiektach docelowych. Pomija puste wpisy na liście Targets. |
+| Spawn Object | Objects, Target Parent Object, Auto Pickup, Auto Attach | Tworzy instancje obiektów sceny lub prefabów jako obiekty podrzędne wskazanego obiektu nadrzędnego (w początku układu współrzędnych sceny, jeśli pole jest puste). Tylko w światach. Gra filtruje kopię tak samo jak resztę świata. Auto Pickup i Auto Attach działają tylko u gracza, który uruchomił wyzwalacz. |
+| Teleport Object | Target Location | Przenosi obiekty docelowe do wskazanej pozycji i obrotu. |
+| Delete Game Object | Target, To Destroy: Target lub Children | Niszczy obiekt docelowy lub jego obiekty podrzędne. |
+
+W wyzwalaczu sieciowym kopia utworzona przez Spawn Object u każdego gracza otrzymuje te same identyfikatory sieciowe, dzięki czemu zawarte w niej komponenty [CVR Object Sync](cvr-object-sync), [CVR Spawnable](cvr-spawnable) i wyzwalacze sieciowe CVR Interactable pozostają powiązane między klientami graczy. Jeden wyzwalacz może przesłać około 128 takich identyfikatorów. Po przekroczeniu limitu gra zapisuje w logu `An interactable action's synced object list is over the 4736 byte limit and won't be sent` i nie wysyła wyzwalacza. Wyniki akcji przełączania stanu i losowania również podlegają limitowi 128 wartości na wyzwalacz. Po jego przekroczeniu gra zapisuje w logu `An interactable action carries <n> replay values, over the 128 limit, and won't be sent` i nie wysyła wyzwalacza.
 
 ### Gracz [#player]
 
 | Akcja | Ustawienia | Efekt |
 |--------|----------|--------|
-| Teleport Player | Player Up Alignment (World Up, Target Up, Gravity, None), Target Location, Relative Teleport, Preserve Velocity | Teleportuje gracza, nadając mu pozycję i obrót wskazanego miejsca. |
-| Sit At Position | Sitting Location, Exit Location, Overwrite Sit Animation, Lock Controls, On Enter Seat, On Exit Seat | Sadza gracza. Sitting Location wyznacza punkt odniesienia animacji, a Exit Location określa, gdzie gracz znajdzie się po wstaniu. Ustawienie Lock Controls przekazuje sygnały sterowania pojazdem do komponentu [CVR Movement Driver](cvr-movement-driver) lub kontrolera pojazdu umieszczonego wyżej niż siedzenie w hierarchii. |
+| Teleport Player | Player Up Alignment (World Up, Target Up, Gravity, None), Target Location, Relative Teleport, Preserve Velocity | Teleportuje gracza do wskazanej pozycji i obrotu. Relative Teleport zachowuje przesunięcie gracza względem komponentu CVR Interactable i stosuje je względem miejsca docelowego. |
+| Sit At Position | Sitting Location, Exit Location, Overwrite Sit Animation, Lock Controls, On Enter Seat, On Exit Seat | Sadza gracza. Sitting Location wyznacza początek układu współrzędnych animacji, a Exit Location miejsce, do którego gracz trafia po wstaniu (Sitting Location, jeśli pole jest puste). Lock Controls przekazuje sygnały sterowania pojazdem do komponentu [CVR Movement Driver](cvr-movement-driver) lub kontrolera pojazdu umieszczonego wyżej niż siedzenie w hierarchii. |
 
-Każda akcja Sit At Position korzysta z siedzenia, które sama utworzyła. Dzięki temu akcje mające wspólne Sitting Location zachowują własne Exit Location, animację siedzenia i zdarzenia siedzenia. Przed wersją 2026.4.0 wszystkie sadzały gracza na pierwszym siedzeniu danego obiektu.
+Teleport Player przenosi lokalnego gracza na każdym kliencie wykonującym akcję, więc w wyzwalaczu sieciowym teleportuje wszystkich graczy w instancji. Sit At Position sadza tylko gracza, który uruchomił wyzwalacz. Przy wyłączonym Lock Controls gracz wstaje, wykonując ruch. Przy włączonym ustawieniu opuszcza siedzenie przyciskiem menu, a jego menu zamykają się podczas siadania i wstawania. Dezaktywacja lub zniszczenie obiektu wskazanego w Sitting Location również powoduje wstanie gracza. Gracz korzystający z trybu drona kamery nie może usiąść i widzi komunikat `Unable to enter seat while in DroneMode`.
 
-Animację z pola Overwrite Sit Animation widzą również inni gracze. Klient każdego z nich przypisuje klip siedzenia do slotu `LocSitting` avatara siedzącego gracza i ponawia przypisanie, jeśli w trakcie siedzenia avatar się wczyta lub zmieni. Szczegóły opisuje strona [Sloty podmiany klipów i warstwy](/avatars/override-slots-and-layers/).
+Każda akcja Sit At Position korzysta z własnego utworzonego siedzenia, dzięki czemu kilka akcji ze wspólnym Sitting Location zachowuje osobne Exit Location, animacje siedzenia i zdarzenia siedzenia. Przed wersją 2026.4.0 wszystkie sadzały gracza na pierwszym siedzeniu danego obiektu.
+
+Inni gracze widzą animację ustawioną w Overwrite Sit Animation. Ich klienci odtwarzają klip siedzenia w slocie `LocSitting` avatara siedzącego gracza i ponawiają odtwarzanie, jeśli avatar wczyta się lub zmieni podczas siedzenia (patrz [Sloty podmiany klipów i warstwy](/avatars/override-slots-and-layers/)).
 
 ### Animator [#animator]
 
-Akcje z tej grupy korzystają z pierwszego komponentu Animator na każdym obiekcie docelowym oraz z nazwy parametru wskazanej w polu Parameter Name.
+Każda akcja tej grupy korzysta z pierwszego komponentu Animator na każdym obiekcie docelowym oraz z pola Parameter Name. Większość pomija komponent Animator, jeśli jest wyłączony lub nie ma kontrolera animacji.
 
 | Akcja | Ustawienia | Efekt |
 |--------|----------|--------|
-| Set Animator Float / Bool / Int Value | Value | Nadaje parametrowi wskazaną wartość. |
-| Set Animator Trigger | | Ustawia parametr typu Trigger. Aby go zresetować, użyj akcji Set Animator Bool Value. |
+| Set Animator Float / Bool / Int Value | Value | Ustawia wartość parametru. |
+| Set Animator Trigger | | Ustawia parametr typu Trigger. Aby go wyzerować, użyj Set Animator Bool Value. |
 | Toggle Animator Bool Value | | Zmienia wartość logiczną na przeciwną. |
-| Set Animator Float / Int Random | Min Value, Max Value | Przypisuje parametrowi losową wartość z podanego zakresu. |
-| Set Animator Bool Random | True Chance (od 0.0 do 1.0) | Przypisuje parametrowi losową wartość logiczną. |
-| Set Animator Float / Int By Var | Variable Buffer Value | Przypisuje parametrowi wartość odczytaną z bufora zmiennych. |
-| Set Animator Bool / Int / Float By APF | | Przypisuje parametrowi wartość APF, która uruchomiła wyzwalacz. |
+| Set Animator Float / Int Random | Min Value, Max Value | Losuje wartość z podanego zakresu. |
+| Set Animator Bool Random | True Chance (od 0.0 do 1.0) | Losuje wartość logiczną. |
+| Set Animator Float / Int By Var | Variable Buffer Value | Wariant Float kopiuje wartość bufora zmiennych. Wariant Int w obecnym buildzie gry niczego nie zmienia. |
+| Set Animator Bool / Int / Float By APF | | Ustawia parametr na wartość APF, która uruchomiła wyzwalacz. |
+
+Akcje Set Animator Float, Bool i Int Value, warianty Float i Int Random, Set Animator Float By Var oraz Set Animator Int i Float By APF nie zmieniają parametru, którym steruje krzywa animacji w kontrolerze. Set Animator Bool Value działa w ten sposób od buildu 27541677 (2026-12-20). Toggle Animator Bool Value, Set Animator Bool Random, Set Animator Bool By APF i Set Animator Trigger nie sprawdzają tego warunku.
 
 ### Zmienne, APF i właściwości [#variables-apf-and-properties]
 
 | Akcja | Ustawienia | Efekt |
 |--------|----------|--------|
-| Variable Buffer Arithmetic | Type (Buffer -> Static, Buffer -> Buffer, Buffer -> Random), Value 1, Operator, Value 2 lub Min/Max, Result | Zapisuje wynik działania `Value 1 op Value 2` w buforze wskazanym w polu Result. Dostępne operatory to `+`, `-`, `*`, `÷`, `mod`, `pow` i `log`. |
-| Set Variable Buffer By APF | Variable Buffer | Zapisuje w buforze wartość odebraną przez APF. |
-| Update APF Trigger | Key | Uruchamia wszystkie wyzwalacze On APF Trigger przypisane do tego klucza. |
-| Update APF Bool / Int / Float | Key, Set via (Static lub Variable Buffer), Value | Przekazuje wartość wyzwalaczom On APF ... Change pasującym do klucza. |
-| Update APF String | Key, Set via (Static lub Property), Value lub Target + Component + Property | Wysyła ciąg znaków wpisany na stałe albo pobrany z właściwości komponentu. |
-| Set Property By APF | Target, Component, Property | Przypisuje właściwości komponentu wartość odebraną przez APF. |
-| Set Property By Value | Variable Buffer, Target, Component, Property | Przypisuje wartość z bufora publicznej właściwości lub publicznemu polu komponentu. Lista nie zawiera pól oznaczonych jako ukryte dla tej akcji, na przykład pól, które można animować w komponencie [CVR Global Material Property Updater](cvr-global-material-property-updater). |
-| Set Spawnable Sync Value | Parameter, Value, Update Method (Override, Add, Subtract, Toggle) | Zmienia synchronizowaną wartość w nadrzędnym komponencie [CVR Spawnable](cvr-spawnable). |
+| Variable Buffer Arithmetic | Type (Buffer -> Static, Buffer -> Buffer, Buffer -> Random), Value 1, Operator, Value 2 lub Min/Max, Result | Oblicza wynik działania `Value 1 op Value 2` i zapisuje go w buforze Result. Operatory: `+`, `-`, `*`, `÷`, `mod`, `pow`, `log`. |
+| Set Variable Buffer By APF | Variable Buffer | Zapisuje odebraną wartość APF w buforze. |
+| Update APF Trigger | Key | Uruchamia wszystkie wyzwalacze On APF Trigger nasłuchujące podanego klucza. |
+| Update APF Bool / Int / Float | Key, Set via (Static lub Variable Buffer), Value | Wysyła wartość do pasujących wyzwalaczy On APF ... Change. Przy odczycie z bufora wariant Bool wysyła wartość prawdziwą, jeśli wartość bufora wynosi co najmniej `0.5`. |
+| Update APF String | Key, Set via (Static lub Property), Value lub Target + Component + Property | Wysyła ciąg znaków ustalony z góry lub odczytany z właściwości komponentu. |
+| Set Property By APF | Target, Component, Property | Zapisuje odebraną wartość APF we właściwości komponentu. |
+| Set Property By Value | Variable Buffer, Target, Component, Property | Zapisuje wartość bufora w publicznej właściwości lub publicznym polu komponentu. Lista nie pokazuje pól oznaczonych jako ukryte dla tej akcji (np. pól, które można animować w komponencie [CVR Global Material Property Updater](cvr-global-material-property-updater)). |
+| Set Spawnable Sync Value | Parameter, Value, Update Method (Override, Add, Subtract, Toggle) | Zmienia synchronizowaną wartość w nadrzędnym komponencie [CVR Spawnable](cvr-spawnable), który wymaga włączonej opcji Use Additional Values. |
+
+W obecnym buildzie gry wykonanie niektórych akcji przez wyzwalacz On APF kończy się błędem `NullReferenceException` w logu. Kolejne akcje tego wyzwalacza również się nie wykonują. Dotyczy to opcji Toggle w Set Game Object Active i Set Component Active, akcji Toggle Animator Bool Value, trzech akcji Random, Variable Buffer Arithmetic oraz Set Spawnable Sync Value. Spawn Object może zakończyć się tak samo, gdy tworzony obiekt zawiera CVR Object Sync, CVR Interactable lub CVR Spawnable. Obiekt bez tych komponentów tworzy się prawidłowo. W wyzwalaczach APF używaj akcji By APF oraz zwykłych akcji Enable, Disable i Set.
 
 ### Dźwięk, wywołania i strony szczegółów [#audio-calls-and-pages]
 
 | Akcja | Ustawienia | Efekt |
 |--------|----------|--------|
-| Play Audio / Stop Audio | Audio Source | Rozpoczyna lub zatrzymuje odtwarzanie w źródle dźwięku. |
-| Method Call | Custom Event | Wywołuje zdarzenie UnityEvent. Gra pomija wywołania skierowane do obiektów spoza listy dozwolonych dla zdarzenia oraz do obiektów wewnątrz prefabów. |
-| Lua Function Call | Lua Behaviour, Global Function Name | Wywołuje funkcję globalną w skrypcie przypisanym do komponentu [CVR Lua Client Behaviour](cvr-lua-client-behaviour). |
-| Display World / Avatar / Spawnable / Group Detail Page | ID | Otwiera stronę szczegółów obiektu o podanym identyfikatorze. Po wywołaniu dowolnej z tych akcji następną można wykonać po trzech sekundach. |
+| Play Audio / Stop Audio | Audio Source | Uruchamia lub zatrzymuje odtwarzanie w źródle dźwięku. Gdy nie ma ono klipu, nic się nie dzieje. |
+| Method Call | Custom Event | Wywołuje zdarzenie UnityEvent. Gra filtruje wywołania, pomijając obiekty docelowe spoza listy dozwolonych dla zdarzenia lub znajdujące się wewnątrz prefabów. |
+| Lua Function Call | Lua Behaviour, Global Function Name | Wywołuje funkcję globalną w skrypcie komponentu [CVR Lua Client Behaviour](cvr-lua-client-behaviour). |
+| Display World / Avatar / Spawnable / Group Detail Page | ID | Otwiera stronę szczegółów odpowiadającą danemu identyfikatorowi wyłącznie u gracza, który uruchomił wyzwalacz. Wszystkie te akcje mają wspólny trzysekundowy czas oczekiwania między wywołaniami. |
 
-Akcja Display Instance Detail Page nadal istnieje w grze, choć zniknęła z listy akcji w CCK.
+Gra nadal zawiera operację Display Instance Detail Page, ale CCK już jej nie udostępnia.
 
 ## Dostępność w propach i światach [#props-versus-worlds]
 
-W CCK każdy wyzwalacz i każda akcja mają określony zakres dostępności: w światach, w propach lub w obu typach zawartości. Panel Inspector sygnalizuje wybór opcji niedostępnej dla danego typu, a gra dodatkowo filtruje konfigurację podczas wczytywania propa.
+CCK określa, czy poszczególne wyzwalacze i akcje są dozwolone w światach, propach czy obu typach zawartości. Panel Inspector sygnalizuje niedozwolone opcje, a gra filtruje konfigurację również podczas wczytywania propa.
 
-W propach gra zachowuje wyłącznie wyzwalacze On Interact Down/Up, On Pickup Grab/Drop, On Pickup Use Down/Up, On Custom Trigger, On Input Down/Up, pięć wyzwalaczy APF oraz On State Machine Enter/Exit. Usuwa pozostałe wyzwalacze, w tym związane z kolizjami, odliczaniem czasu, wskazywaniem, wskaźnikami i zdarzeniami wskaźnika Unity UI. Usuwa także akcje Spawn Object, a dla każdego wyzwalacza wymusza tryb Local Not Networked.
+W propie gra zachowuje wyłącznie wyzwalacze On Interact Down/Up, On Pickup Grab/Drop, On Pickup Use Down/Up, On Custom Trigger, On Input Down/Up, pięć wyzwalaczy APF oraz On State Machine Enter/Exit. Usuwa wszystkie pozostałe, w tym wyzwalacze kolizji, timerów, wskazywania, wskaźników oraz wyzwalacze wskaźnika Unity UI (które panel Inspector udostępnia dla propów). Dodatkowo wymusza tryb Local Not Networked dla każdego wyzwalacza i usuwa akcje Spawn Object.
+
+W propach akcje Teleport Player i Sit At Position wykonują się zawsze, gdy wyzwalacz uruchamia sygnał sterowania samego gracza (On Interact, On Pickup Grab, Drop lub Use, albo On Input) lub wyzwalacz On APF. W przypadku On Custom Trigger i wyzwalaczy On State Machine obowiązują ustawienia gracza dotyczące przemieszczania bez sygnału sterowania. Domyślnie zezwalają na to jedynie w przypadku propów tego gracza i jego znajomych. W światach to ograniczenie nie obowiązuje.
+
+## Przykład: przycisk w świecie z efektem widocznym dla wszystkich [#example-a-world-button-everyone-sees]
+
+1. Dodaj kolider i CVR Interactable do obiektu GameObject przycisku. Kolider musi znajdować się na tym samym obiekcie GameObject.
+2. W pierwszym wyzwalaczu pozostaw Trigger Type jako On Interact Down, ustaw Broadcast Type na Global Networked Buffered, aby gracze dołączający później otrzymali bieżący stan, i naciśnij Create obok Network ID.
+3. Dodaj operację Set Game Object Active, umieść obiekt, którego stan ma się zmieniać, na liście Targets i wybierz Toggle.
+4. Użyj Build & Test, aby sprawdzić działanie kliknięcia na lokalnym kliencie. Lokalny świat testowy działa offline, więc aby przetestować komunikację sieciową, prześlij świat i dołącz do jednej instancji za pomocą dwóch klientów (`--profile=<name>`, [opcja uruchamiania](/cck/testing-and-performance#launch-options-for-testing), pozwala zachować zalogowane drugie konto). Kliknij przycisk na jednym kliencie i obserwuj drugi, a następnie ponownie dołącz do instancji na jednym z nich, aby sprawdzić, czy gracz dołączający później widzi ten sam stan.
+
+W propie każdy wyzwalacz działa w trybie Local Not Networked, więc ta konfiguracja zmienia stan widoczny tylko dla gracza, który kliknął. W takim przypadku użyj Set Spawnable Sync Value na synchronizowanej wartości komponentu [CVR Spawnable](cvr-spawnable), która steruje parametrem komponentu Animator, i przełączaj stan obiektu za pośrednictwem tego komponentu Animator.
 
 ## Powiązane komponenty [#related]
 
-Zobacz opisy komponentów [CVR Pointer](cvr-pointer), [CVR Variable Buffer](cvr-variable-buffer), [CVR Spawnable Trigger](cvr-spawnable-trigger) i [CVR Pickup Object](cvr-pickup-object).
-
-## Źródło [#source]
-
-Typy `ABI.CCK.Components.CVRInteractable`, `ABI.CCK.Components.CVRInteractableAction`, `ABI.CCK.Components.CVRInteractableActionOperation` i `ABI_RC.Core.Util.ContentFiltering.ComponentHandlers` znajdują się w `Assembly-CSharp.dll`, a klasa edytora obsługująca panel Inspector `ABI.CCK.Components.CCK_CVRInteractableEditor` w `Assembly-CSharp-Editor.dll`.
+Patrz [CVR Pointer](cvr-pointer), [CVR Variable Buffer](cvr-variable-buffer), [CVR Spawnable Trigger](cvr-spawnable-trigger) i [CVR Pickup Object](cvr-pickup-object).

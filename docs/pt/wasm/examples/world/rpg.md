@@ -1,20 +1,20 @@
 ---
 title: RPG para um jogador
-description: RPG para um jogador em um mundo, com HP, XP, níveis e ouro, além de uma curva de progressão de nível e salvamento via FileStorage.
+description: RPG para um jogador em mundos, com HP, XP, níveis e ouro, uma curva de progressão de nível e salvamento via FileStorage.
 tags: [wasm, examples, world, game, rpg]
 source: docs/examples/world/RpgGame.cs
-sourceHash: "de9fd1ab41fd"
+sourceHash: "170fd737bfe1"
 ---
 
-Este exemplo reúne o essencial para criar um RPG, com três botões de ação (Attack, Heal e Rest), quatro rótulos de atributos (HP, Level, XP e Gold) e salvamento com `FileStorage`. O jogador sobe de nível automaticamente ao atingir o XP necessário. O armazenamento é separado por mundo, e, como o conteúdo dos arquivos fica no cliente local, cada jogador tem um arquivo de salvamento próprio. O estado que o script já acompanha serve de base para acrescentar encontros com inimigos, inventário e missões. A dependência de `FileStorage` é o principal motivo para executar o script em um mundo.
+Este exemplo oferece uma base mínima para desenvolver um RPG. Inclui três botões de ação (Attack, Heal e Rest), quatro rótulos de atributos (HP, Level, XP e Gold), progressão automática de nível quando o XP atinge o valor necessário e salvamento com `FileStorage`. O armazenamento é separado por mundo, mas o conteúdo dos arquivos pertence ao cliente local, por isso cada jogador tem um arquivo de salvamento próprio. Os dados que o script já mantém servem de base para acrescentar encontros com inimigos, inventário e missões. O exemplo só funciona em mundos, pois exige `FileStorage`. Em um prop, as chamadas de salvamento não têm efeito.
 
 ## Configuração da cena [#scene-setup]
 
-Crie um Canvas no mundo com quatro rótulos do TMP (`hpLabel`, `levelLabel`, `xpLabel`, `goldLabel`) e adicione `statusLabel` para exibir o resultado das ações.
+Crie um Canvas no mundo com quatro rótulos do TMP (`hpLabel`, `levelLabel`, `xpLabel`, `goldLabel`) e um `statusLabel` para exibir o resultado das ações.
 
-Adicione os botões Attack, Heal e Rest e associe-os, respectivamente, a `OnAttackClicked`, `OnHealClicked` e `OnRestClicked`. Configure também um botão Reset para chamar `OnResetClicked`. Os quatro métodos são `public` e têm o atributo `[ExternallyVisible]`.
+Adicione três botões de jogo (Attack, Heal e Rest) e vincule-os a `OnAttackClicked`, `OnHealClicked` e `OnRestClicked`, respectivamente, além de um botão Reset vinculado a `OnResetClicked`. Os quatro métodos são `public` e têm o atributo `[ExternallyVisible]`.
 
-Adicione o componente `RpgGame` ao GameObject raiz do mundo, associe todos os rótulos aos campos correspondentes e defina `saveFileName`, cujo valor padrão é `rpg-save.bin`.
+Adicione o componente `RpgGame` a um GameObject do mundo, arraste todos os rótulos para os campos correspondentes e defina `Save File Name` (padrão `rpg-save.bin`).
 
 ## Formato do arquivo de salvamento [#save-format]
 
@@ -28,7 +28,7 @@ Adicione o componente `RpgGame` ao GameObject raiz do mundo, associe todos os r�
 [4 bytes ] xpForNext
 ```
 
-O script monta os 25 bytes do arquivo de salvamento com um `BufferWriter` e passa `w.Span` a `FileStorage.WriteFile`. Ao carregar o arquivo, o script recupera os dados com `new BufferReader(file.Bytes)`. Cada operação exige uma única chamada ao host via `FileStorage`.
+O arquivo de salvamento ocupa 25 bytes. O script grava os dados com um `BufferWriter`, passa `w.Span` a `FileStorage.WriteFile` e lê os dados com `new BufferReader(file.Bytes)`. Assim, tanto o salvamento quanto o carregamento exigem uma única chamada a `FileStorage`.
 
 ## Curva de progressão de nível [#level-up-curve]
 
@@ -47,34 +47,43 @@ private void AddXp(int amount)
 }
 ```
 
-Quando o jogador sobe de nível, o HP máximo aumenta em 10, o HP é restaurado por completo e o custo do próximo nível aumenta em 50 XP. Ajuste esses valores conforme as regras do jogo. Se um bônus de XP for suficiente para subir vários níveis em uma única chamada, o laço `while` aplica cada avanço.
+A cada avanço de nível, o HP máximo aumenta em 10, o HP é restaurado por completo e a quantidade de XP necessária para o próximo nível aumenta em 50. Ajuste os valores de acordo com o jogo. O laço `while` é importante quando o jogador recebe um bônus de XP suficiente para subir vários níveis em uma única chamada, pois aplica todos os avanços.
 
 ## Dicas e erros comuns [#tips-and-common-mistakes]
 
-Neste exemplo, cada acionamento de um botão dispara um salvamento, pois gravar 25 bytes por clique tem custo desprezível. Em geral, salve apenas quando houver uma mudança relevante no estado e mantenha as leituras e gravações fora de `Update`, pois salvar a cada quadro esgota rapidamente a cota sem benefício. Dispense também a consulta à cota com `FileStorage.GetTotalSize()` a cada salvamento. Se uma gravação ultrapassar a cota, a operação falha e o `catch` informa o erro.
+Neste exemplo, cada acionamento de um botão dispara um salvamento, pois o custo é desprezível (25 bytes por clique). Em geral, salve apenas quando houver mudanças relevantes no estado e nunca leia nem grave em `Update`. Gravar no disco a cada quadro consome parte do tempo de processamento do quadro e o tempo disponível para o script. A cota considera apenas o tamanho dos arquivos, de modo que regravar o mesmo arquivo pequeno nunca a esgota. Também não chame `FileStorage.GetTotalSize()` a cada salvamento para verificar a cota. Uma gravação que a ultrapasse falha, e o `catch` informa o erro.
 
-`StorageReady()` verifica `FileStorageApiAllowed` e `FileStorageReadRawFiles`, e o script solicita permissão se qualquer uma delas estiver ausente. A build atual do jogo exige as duas para criar o arquivo de salvamento, conforme descrito em [Armazenamento de arquivos](../../file-storage.md#differences-in-the-current-game-build).
+`StorageReady()` verifica `FileStorageApiAllowed` e `FileStorageReadRawFiles`. O script solicita permissão se qualquer uma delas estiver ausente, pois a build atual do jogo exige as duas para criar o arquivo de salvamento (consulte [Armazenamento de arquivos](../../file-storage.md#differences-in-the-current-game-build)).
 
-Se o arquivo de salvamento estiver corrompido, ausente ou em outra versão, inicie o jogo do zero. O jogador perde o progresso salvo, mas pode continuar jogando.
+Se o arquivo de salvamento estiver corrompido, ausente ou em outra versão, inicie o jogo do zero. O jogador perde o progresso, mas ainda pode jogar.
 
-Guarde o estado em tipos primitivos, pois `int` e `byte` ocupam pouco espaço quando gravados com `BufferWriter`. Reserve classes serializáveis personalizadas para os casos em que de fato facilitam a criação de conteúdo. Use um inteiro para representar o HP, já que `float` pode causar erros de precisão e ocupar mais bytes. Grave uma cópia do estado atual, pois um formato que acrescenta cada ação ao arquivo pode crescer sem limite. Para reconstruir o histórico, use eventos ou logs separados. Como o módulo desativa a reflexão por padrão, serializadores que dependem dela, como `Newtonsoft.Json`, ficam indisponíveis. A prática usual é usar `BufferWriter` e `BufferReader`.
+Mantenha o estado em tipos primitivos. `int` e `byte` ocupam pouco espaço quando gravados com `BufferWriter`, então evite classes serializáveis personalizadas, a menos que de fato facilitem a criação de conteúdo. Armazene o HP em um inteiro em vez de um `float` para evitar erros de precisão e economizar bytes. Salve uma cópia do estado em vez de usar um formato que cresça sem limite (por exemplo, acrescentando cada ação ao arquivo), e reconstrua o histórico a partir de eventos ou logs separados. Serializadores que dependem de reflexão, como `Newtonsoft.Json`, não estão disponíveis, pois a reflexão fica desativada a menos que a opção Enable Reflection seja marcada em um `CCK Wasm Project Descriptor`. O procedimento usual é usar `BufferWriter` e `BufferReader`.
 
-Para sortear valores, escreva `UnityEngine.Random.Range(...)` com o namespace completo, pois `using System;` também coloca `System.Random` no escopo.
+Para sortear valores, use `UnityEngine.Random.Range(...)` com o namespace explícito, pois `using System;` também coloca `System.Random` no escopo.
+
+## Teste do exemplo [#test-it]
+
+1. Use Build & Test no ferramenta de build do CCK e aceite a solicitação de permissão com File Storage e Read User Files ativados.
+2. Pressione Attack algumas vezes até subir de nível, depois pressione Heal e Rest.
+3. Entre novamente no mundo. O nível, o XP e o ouro são recuperados do arquivo de salvamento.
+4. Pressione Reset para recomeçar. Para exibir de novo a solicitação de permissão, exclua o arquivo `WasmPermissions.json` do mundo conforme descrito em [05: Bloco de notas com gravação em disco](../05-file-storage-notepad.md#where-the-note-is-saved).
 
 ## Validador [#validator]
 
-Cole `RpgGame.cs` no [validador](../../validator.mdx) com o contexto **World** selecionado. Nos contextos **Avatar** e **Prop**, o validador aponta `FileStorage` e `WorldPermissions` como APIs exclusivas de mundos.
+Cole `RpgGame.cs` no [validador](../../validator.mdx) com o contexto **World** selecionado. Nos contextos **Avatar** ou **Prop**, o validador sinaliza que `FileStorage` e `WorldPermissions` são exclusivos de mundos.
 
 ## Extensões do exemplo [#extending-it]
 
 | Extensão | Como fazer |
 | --- | --- |
-| Inventário | Use um array `int[] itemIds` ou `byte[] itemCounts`. Serialize o comprimento seguido dos bytes do array. |
-| Inimigos | Use a lógica de autoridade de `TurnBasedGame` com o mundo no papel de proprietário e a lógica de um NPC no papel de inimigo. |
-| Missões | Use um array `byte[] questFlags` e altere bits específicos quando o jogador pegar um item ou visitar um local. |
-| Multijogador | [RPG em rede](networked-rpg.md) mostra como adaptar o exemplo para vários jogadores no mesmo mundo. |
+| Inventário | Um array `int[] itemIds` ou `byte[] itemCounts`. Serialize o comprimento seguido dos bytes. |
+| Inimigos | Um ciclo de processamento de ações pela autoridade, no estilo de `TurnBasedGame`, em que o mundo é o proprietário e a lógica do NPC representa o inimigo. |
+| Missões | Um array `byte[] questFlags` cujos bits específicos mudam quando o jogador pega um item ou visita um local. |
+| Multijogador | O [RPG em rede](networked-rpg.md) mostra como ampliar o exemplo para um RPG com vários jogadores no mesmo mundo. |
 
 ## Código-fonte completo [#full-source]
+
+Também é possível baixar o código em [/assets/examples/world/RpgGame.cs](/assets/examples/world/RpgGame.cs).
 
 ```csharp
 using System;
@@ -259,4 +268,4 @@ public partial class RpgGame : WasmBehaviour
 
 ## Tópicos relacionados [#related]
 
-A página [Armazenamento de arquivos](../../file-storage.md) documenta a API de salvamento, e [Leitor e gravador de buffers](../../api/buffer-reader-writer.md) explica como representar dados de forma compacta em binário. O exemplo [Jogo idle](idle.md) usa um padrão semelhante para salvar e carregar o progresso em função do tempo decorrido.
+A página [Armazenamento de arquivos](../../file-storage.md) documenta a API de salvamento, e [BufferReader e BufferWriter](../../api/buffer-reader-writer.md) explica o empacotamento de dados binários. O [Jogo idle](idle.md) usa um padrão semelhante de salvamento e carregamento baseado no tempo decorrido.

@@ -1,44 +1,50 @@
 ---
 title: "CVR Audio Driver"
-description: "Wisselt tussen audioclips op één Audio Source en kan elke nieuw gekozen clip meteen afspelen."
+description: "Laat één Audio Source tussen meerdere audioclips wisselen en kan de nieuwe clip bij elke wissel afspelen."
 source: "ABI.CCK.Components.CVRAudioDriver (Assembly-CSharp.dll)"
-sourceHash: "f4a45163300c"
+sourceHash: "bc97f6ebddbc"
 ---
 
-Met de component CVR Audio Driver speelt één [Audio Source](https://docs.unity3d.com/ScriptReference/AudioSource.html) verschillende audioclips af vanaf dezelfde plek en met dezelfde audio-instellingen. De clipkeuze volgt uit een geanimeerde index of uit een methodeaanroep vanuit een animatiegebeurtenis, een interactable of Lua.
+Met de component CVR Audio Driver kan één [Audio Source](https://docs.unity3d.com/ScriptReference/AudioSource.html) wisselen tussen clips uit een lijst. Gebruik de component om veel clips vanaf dezelfde plek met dezelfde audio-instellingen af te spelen. De clipselectie verloopt via een animeerbare index of via methodeaanroepen vanuit animatiegebeurtenissen, interactables of Lua.
 
 <Badge text="Toegestaan voor avatars, props en werelden" variant="success" />
 
-## Velden [#fields]
+## Velden
 
-| Naam | Type | Standaard | Beschrijving |
+| Naam | Type | Standaardwaarde | Beschrijving |
 |------|------|---------|-------------|
-| `audioSource` | `AudioSource` | | Audio Source waarop de clips worden afgespeeld. De component wijst de gekozen clip toe aan `audioSource.clip`. |
-| `audioClips` | `List<AudioClip>` | leeg | Lijst met clips waartussen de component kan wisselen. |
-| `selectedAudioClip` | `int` | `0` | Index van de gekozen clip. Als een animatie de index wijzigt, wisselt de component van clip bij `OnDidApplyAnimationProperties` en in de editor ook bij `OnValidate`. |
-| `playOnSwitch` | `bool` | `true` | Bepaalt of de nieuwe clip direct na het wisselen wordt afgespeeld. |
+| `audioSource` | `AudioSource` | | Audiobron die de clips afspeelt. De geselecteerde clip wordt aan `audioSource.clip` toegewezen. |
+| `audioClips` | `List<AudioClip>` | leeg | Clips waartussen de component kan wisselen. |
+| `selectedAudioClip` | `int` | `0` | Index van de geselecteerde clip. Als een animatie de index wijzigt, schakelt de component over naar die clip. In de editor gebeurt dat ook bij een wijziging in de Inspector. |
+| `playOnSwitch` | `bool` | `true` | Speelt de nieuwe clip af zodra de selectie wijzigt. |
 
-## Methoden [#methods]
+## Methoden
 
-Lua heeft via de module `CVR.CCK` toegang tot `PlaySound`, `PlayNext`, `PlayPrev` en `SelectRandomSound`.
+Deze methoden zijn aan te roepen vanuit UnityEvents, bijvoorbeeld via een UI-knop of een Method Call van een [CVR Interactable](cvr-interactable), en in de build met scriptondersteuning ook vanuit Lua.
 
 | Methode | Beschrijving |
 |--------|-------------|
-| `PlaySound(int index)` | Kiest clip `index` en speelt die af wanneer `playOnSwitch` aanstaat. |
+| `PlaySound(int index)` | Selecteert clip `index` en speelt die af als `playOnSwitch` aanstaat. |
 | `PlaySound()` | Speelt de huidige clip af als de Audio Source actief en ingeschakeld is. |
-| `PlayNext()` | Gaat naar de volgende clip (na de laatste weer naar clip `0`) en speelt die af als `playOnSwitch` aanstaat. |
-| `PlayPrev()` | Gaat naar de vorige clip (vanaf de eerste terug naar de laatste) en speelt die af als `playOnSwitch` aanstaat. |
-| `SelectRandomSound()` | Kiest een willekeurige clip en speelt die af als `playOnSwitch` aanstaat. |
-| `SetAudioClip(int index)` | Kiest een clip zonder die af te spelen. De methode geeft `false` terug als de index buiten het bereik valt of als de clip of Audio Source ontbreekt. De methode is niet beschikbaar in Lua. |
+| `PlayNext()` | Selecteert de volgende clip en gaat na de laatste terug naar `0`. Speelt de clip af als `playOnSwitch` aanstaat. |
+| `PlayPrev()` | Selecteert de vorige clip en gaat vanaf de eerste terug naar de laatste. Speelt de clip af als `playOnSwitch` aanstaat. |
+| `SelectRandomSound()` | Selecteert een willekeurige clip. Speelt de clip af als `playOnSwitch` aanstaat. |
 
-## Animatiegebeurtenissen [#animation-events]
+Er is geen aparte methode die een clip uitsluitend selecteert. Schakel daarvoor `playOnSwitch` uit in de Inspector. `PlaySound(int index)` selecteert dan alleen de clip en `PlaySound()` speelt die af.
 
-Koppel een [AnimationEvent](https://docs.unity3d.com/ScriptReference/AnimationEvent.html) aan `AnimEventPlaySound`, `AnimEventPlayNext`, `AnimEventPlayPrev` of `AnimEventSelectRandomSound`. Het spel heeft `AnimEventSetAudioClip` alleen nog voor oudere content. Deze methode is gemarkeerd als `[Obsolete]` en is niet meer beschikbaar in de CCK.
+## Animatiegebeurtenissen
 
-## Verwante onderwerpen [#related]
+Animatiegebeurtenissen op een clip die door een Animator op hetzelfde GameObject wordt afgespeeld, kunnen de volgende functienamen gebruiken. Het spel verwijdert gebeurtenissen met andere namen bij het laden van de content.
+
+| Functienaam | Werking |
+|---------------|--------|
+| `PlaySound` | Selecteert de clip waarvan de index overeenkomt met de Int-parameter van de gebeurtenis en speelt die af als `playOnSwitch` aanstaat. |
+| `PlayNext` / `PlayPrev` | Dezelfde werking als de methoden hierboven. |
+| `SelectRandomSound` | Dezelfde werking als de methode hierboven. |
+| `SetAudioClip` | Selecteert de clip met de index uit de Int-parameter van de gebeurtenis zonder die af te spelen. De CCK biedt deze functie niet meer aan, maar oudere content die er gebruik van maakt blijft werken. |
+
+De driver werkt op elke client afzonderlijk. Stuur de index daarom aan vanuit een gedeelde waarde, bijvoorbeeld een gesynchroniseerde Animator-parameter, als alle spelers dezelfde clip moeten horen. Als het contentfilter van een speler het geluid van de avatar of prop verwijdert, kan de driver voor die speler niets afspelen.
+
+## Verwante onderwerpen
 
 Zie [CVR Audio Material Parser](cvr-audio-material-parser) en [CVR Particle Sound](cvr-particle-sound).
-
-## Bron [#source]
-
-`ABI.CCK.Components.CVRAudioDriver` in `Assembly-CSharp.dll`.

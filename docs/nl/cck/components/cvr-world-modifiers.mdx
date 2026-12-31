@@ -1,39 +1,35 @@
 ---
 title: "CVR World Modifiers"
-description: "Verouderde component voor wereldinstellingen, die de CCK voor oude scènes behoudt. De component ontbreekt in het menu Add Component en wordt niet door het spel geladen."
+description: "Verouderde component voor wereldinstellingen, die de CCK voor oude scènes behoudt. De component is verborgen in Add Component en wordt niet door het spel geladen."
 tags: [cck, components, world, legacy]
 source: "ABI.CCK.Components.CVRWorldModifiers (Assembly-CSharp.dll)"
-sourceHash: "9e7b6331c854"
+sourceHash: "12a9978743de"
 ---
 
-De component CVR World Modifiers bevatte vroeger instellingen waarmee een wereld kon afwijken van de standaardwaarden voor het bereik van stemgeluid, de beweging van spelers en hun rechten. De CCK levert de klasse nog mee om oude scènes te kunnen deserialiseren, maar houdt de component verborgen in het menu Add Component. In het spel bestaat geen tegenhanger voor de component. Gebruik voor dezelfde instellingen [CVR World](cvr-world).
+De component CVR World Modifiers bevatte vroeger afwijkende instellingen voor het bereik van stemgeluid, de beweging van spelers en hun rechten in een wereld. De CCK bevat de klasse nog om oude scènes te kunnen deserialiseren, maar de component is verborgen in het menu Add Component en heeft geen tegenhanger in het spel. Stel de overeenkomstige opties in op [CVR World](cvr-world).
 
 <Badge text="Niet toegestaan" variant="caution" />
 
 ## Velden [#fields]
 
 | Naam | Type | Standaard | Beschrijving |
-|------|------|-----------|--------------|
-| `voiceCommsMinDistance` | `float` | `1.5` | Afstand vanaf waar de demping van stemgeluid toeneemt. Instelbaar van 1 tot 5. |
-| `voiceCommsMaxDistance` | `float` | `10` | Afstand waarop de demping van stemgeluid niet verder toeneemt. Instelbaar van 3 tot 50. |
-| `baseMovementSpeed` | `float` | `2` | Loopsnelheid als basiswaarde. |
-| `jumpHeight` | `float` | `1` | Hoogte van een sprong. |
-| `disableJumping` | `bool` | `false` | Voorkomt dat spelers springen. |
-| `disableFlight` | `bool` | `false` | Voorkomt dat spelers vliegen. |
+|---|---|---|---|
+| `voiceCommsMinDistance` | `float` | `1.5` | Afstand waarop de demping van stemgeluid begint. Bereik 1 tot 5. |
+| `voiceCommsMaxDistance` | `float` | `10` | Afstand waarop de demping van stemgeluid niet verder toeneemt. Bereik 3 tot 50. |
+| `baseMovementSpeed` | `float` | `2` | Basisloopsnelheid. |
+| `jumpHeight` | `float` | `1` | Spronghoogte. |
+| `disableJumping` | `bool` | `false` | Schakelt springen uit. |
+| `disableFlight` | `bool` | `false` | Schakelt vliegen uit. |
 | `disableTeleportRequests` | `bool` | `false` | Blokkeert teleportatieverzoeken. |
-| `disableProps` | `bool` | `false` | Schakelt het gebruik van props uit. |
-| `newtonEnabled` | `bool` | `false` | Veld onder "Newton Runtime". |
-| `autoRegisterFlavors` | `bool` | `false` | Veld onder "Newton Runtime". |
-| `useGameObjectRegistry` | `bool` | `false` | Veld onder "Newton Runtime". |
+| `disableProps` | `bool` | `false` | Schakelt props uit. |
+| `newtonEnabled` | `bool` | `false` | Onder de kop "Newton Runtime". |
+| `autoRegisterFlavors` | `bool` | `false` | Onder de kop "Newton Runtime". |
+| `useGameObjectRegistry` | `bool` | `false` | Onder de kop "Newton Runtime". |
 
 ## Gedrag [#behaviour]
 
-De registratie met `[AddComponentMenu("")]` verhindert dat de component in de huidige CCK-versies via het menu wordt toegevoegd. Geen van de waarden heeft effect in het spel, omdat de spelbestanden geen `CVRWorldModifiers` bevatten en het contentfilter geen regel voor de component heeft.
+In de huidige CCK-versies kan de component niet via het menu worden toegevoegd. De huidige build van het spel bevat de component niet en heeft er geen regel op de toelatingslijst voor. Geen van deze waarden heeft dus effect in het spel. De opties voor beweging, vliegen en props staan nu bij de geavanceerde instellingen van [CVR World](cvr-world).
 
 ## Verwante onderwerpen [#related]
 
-Verwante componenten zijn [CVR World](cvr-world), [Gravity Zone](gravity-zone) en [Fluid Volume](fluid-volume).
-
-## Bron [#source]
-
-De component is geïmplementeerd als `ABI.CCK.Components.CVRWorldModifiers` in `Assembly-CSharp.dll`.
+Zie [CVR World](cvr-world), [Gravity Zone](gravity-zone) en [Fluid Volume](fluid-volume).

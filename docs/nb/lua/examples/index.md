@@ -1,20 +1,22 @@
 ---
 title: "Eksempler på Lua-skript"
-description: "Komplette Lua-skript til bruk i ChilloutVR."
+description: "Komplette eksempelskript for Lua i ChilloutVR, med innholdstype, oppsett og fremgangsmåte for testing."
 tags: [lua, example]
-sourceHash: "b6f1a29fc7b7"
+sourceHash: "6b0aeca5daaf"
 ---
 
-Eksemplene inneholder komplette skript som du kan knytte til en `CVRLuaClientBehaviour`. Hvert skript er skrevet for én innholdstype (prop, avatar eller verden), så les merknadene på eksempelsiden før du bruker skriptet i en annen sammenheng.
+Hvert eksempel inneholder et komplett skript for en `CVR Lua ClientBehaviour`, med nødvendig oppsett og hva du skal se etter når du tester det. Skriptene er skrevet for bestemte innholdstyper fordi tilgangen til funksjoner avhenger av om skriptet ligger på en avatar, en prop eller en verden ([Kontekst og tillatelser](/lua/api/context-and-permissions/) forklarer hvorfor). Les derfor merknadene før du bruker et skript i en annen sammenheng.
 
-| Eksempel | Funksjon |
-|---------|--------------|
-| [Roterende kube](/lua/examples/funny-cube/) | Flytter en prop og roterer den rundt en tilfeldig akse. |
-| [Deaktivering av GameObject i hjemmeinstansen](/lua/examples/instances-disable-go-in-home/) | Deaktiverer et GameObject i spillerens hjemmeinstans. |
-| [Teleportering ut av vannet](/lua/examples/player-teleport-away-from-water/) | Teleporterer spilleren så snart hele kroppen er under vann. |
-| [Oppskyting med tommel opp](/lua/examples/player-thumbs-up-launch/) | Skyter spilleren opp i luften når begge hendene viser tommel opp. |
-| [Raycast fra synspunktet](/lua/examples/viewpoint-raycast/) | Gjør en raycast fra spillerens synspunkt. |
-| [Profil- og avatarbilder](/lua/examples/player-profile-picture/) | Viser spillerens profilbilde og avatarbilde. |
-| [Varig lagring](/lua/examples/persistence/) | Lagrer data på brukerens maskin og leser dem inn igjen. |
-| [Meshgenerering under kjøring (vinglete kube)](/lua/examples/runtime-mesh-gen/) | Bygger og animerer en mesh i en verden. |
-| [Egendefinerte hendelser til et skript](/lua/examples/sending-events-to-a-script/) | Kaller en funksjon i et annet skript. |
+| Eksempel | Innhold | Funksjon |
+|---------|---------|--------------|
+| [Roterende kube](/lua/examples/funny-cube/) | Prop | Roterer en prop rundt en tilfeldig akse og flytter den. |
+| [Deaktivering av GameObject i hjemmeinstansen](/lua/examples/instances-disable-go-in-home/) | Alle | Skjuler et objekt mens du er i hjemmeinstansen din. |
+| [Teleportering ut av vannet](/lua/examples/player-teleport-away-from-water/) | Verden | Teleporterer spilleren når hele kroppen er under vann. |
+| [Oppskyting med tommel opp](/lua/examples/player-thumbs-up-launch/) | Verden | Skyter spilleren oppover når begge hendene viser tommel opp. |
+| [Raycast fra synspunktet](/lua/examples/viewpoint-raycast/) | Avatar | Gjør en raycast fra synspunktet til spilleren som bruker avataren. |
+| [Profil- og avatarbilder](/lua/examples/player-profile-picture/) | Alle | Viser profil- og avatarbildet ditt på to plan. |
+| [Varig lagring](/lua/examples/persistence/) | Verden | Lagrer og laster inn innstillinger og framdrift på spillerens maskin. |
+| [Meshgenerering under kjøring (vinglete kube)](/lua/examples/runtime-mesh-gen/) | Verden | Bygger og animerer en mesh fra kode. |
+| [Egendefinerte hendelser til et skript](/lua/examples/sending-events-to-a-script/) | Alle | Kaller en funksjon i et annet skript. |
+
+Test eksemplene ved å laste opp innholdet med CCK og laste det inn i spillet på grenen public-scripting eller public-nightly. Utskrifter fra `print` og feil i skriptet vises i Lua-konsollen i hovedmenyen og i `Player.log`. Et skript som stopper med feil, forblir stoppet til du setter ut proppen på nytt, laster inn avataren på nytt eller går inn i verdenen igjen.

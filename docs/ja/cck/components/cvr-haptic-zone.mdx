@@ -1,12 +1,12 @@
 ---
 title: "CVR Haptic Zone"
-description: "CVR Haptic Area Chest の進入時、滞在時、退出時のイベントに応じてベストを振動させるトリガー領域です。"
+description: "進入時、滞在時、退出時のイベントを通じて CVR Haptic Area Chest の振動を制御するトリガー領域です。"
 tags: [cck, components, haptics, worlds]
 source: "ABI.CCK.Components.CVRHapticZone (Assembly-CSharp.dll)"
-sourceHash: "b269a88031cb"
+sourceHash: "92f3ac5260eb"
 ---
 
-CVR Haptic Zone は、ワールドに配置するボックス形または球形のトリガー領域です。プレイヤーの [CVR Haptic Area Chest](cvr-haptic-area-chest) がゾーンに入ったとき、中にとどまっている間、ゾーンから出たときに、ベストを振動させます。
+CVR Haptic Zone はワールドに配置するボックス形または球形のトリガーです。プレイヤーの [CVR Haptic Area Chest](cvr-haptic-area-chest) が領域に入ったとき、領域内にいる間、領域から出たときにベストを振動させます。
 
 <Badge text="許可対象：ワールド" variant="success" />
 
@@ -18,41 +18,39 @@ CVR Haptic Zone は、ワールドに配置するボックス形または球形�
 |---------------|---------------|-------------|-------------|
 | `triggerForm` | `TriggerForm` | `Box` | `Box`（1）または `Sphere`（2）です。 |
 | `center` | `Vector3` | `(0, 0, 0)` | トリガーの中心のローカル座標です。 |
-| `bounds` | `Vector3` | `(1, 1, 1)` | ボックスの大きさです。球の場合は `bounds.x` が半径になります。 |
+| `bounds` | `Vector3` | `(1, 1, 1)` | ボックスの大きさです。球の場合、`bounds.x` が半径になります。 |
 
 ### イベント [#events]
 
 | 名前 | 型 | 既定値 | 説明 |
 |--------------------|-----------------|--------------|-------------|
-| `enableOnEnter` | `bool` | `false` | 胸部がゾーンに入ったときにイベントを発生させます。 |
-| `onEnterIntensity` | `float` | `0.2` | 進入時に胸部の振動ポイント 40 点すべてに適用する値です。 |
-| `enableOnStay` | `bool` | `false` | 胸部がゾーン内にいる間、イベントを発生させます。 |
-| `onStayIntensity` | `float` | `0.2` | ゾーン内にある胸部の振動ポイントに適用する値です。 |
+| `enableOnEnter` | `bool` | `false` | 胸部がゾーンに入ったときにイベントを発火させます。 |
+| `onEnterIntensity` | `float` | `0.2` | 進入時に胸部の 40 点すべてに適用する振動の強さです。 |
+| `enableOnStay` | `bool` | `false` | 胸部がゾーン内にとどまっている間にイベントを発火させます。 |
+| `onStayIntensity` | `float` | `0.2` | 胸部の振動ポイントのうち、ゾーン内にあるものに適用する強さです。 |
 | `onStayTiming` | `TriggerTiming` | `continuous` | `once`（1）、`continuous`（2）、`random`（3）のいずれかです。 |
-| `onStayChance` | `float` | `0.1` | `random` の場合に、物理ティックごとに滞在時イベントが適用される確率です（0 から 1）。 |
-| `enableOnExit` | `bool` | `false` | 胸部がゾーンから出たときにイベントを発生させます。 |
-| `onExitIntensity` | `float` | `0.2` | 退出時に胸部の振動ポイント 40 点すべてに適用する値です。 |
+| `onStayChance` | `float` | `0.1` | `random` の場合に、物理ティックごとに滞在時イベントを適用する確率です（0 から 1）。 |
+| `enableOnExit` | `bool` | `false` | 胸部がゾーンから出たときにイベントを発火させます。 |
+| `onExitIntensity` | `float` | `0.2` | 退出時に胸部の 40 点すべてに適用する振動の強さです。 |
 
 ### TriggerTiming [#triggertiming]
 
 | 値 | 動作 |
 |--------------|-----------|
-| `once` | 胸部が入ったときに一度だけ、すべての振動ポイントに滞在時の強さを適用します。 |
+| `once` | 胸部がゾーンに入ったときに一度だけ、全振動ポイントに滞在時の強さを適用します。 |
 | `continuous` | ゾーン内にいる間、物理ティックごとに滞在時の強さを適用します。 |
-| `random` | 物理ティックごとに判定し、乱数が `onStayChance` 未満のときだけ滞在時の強さを適用します。 |
+| `random` | 物理ティックごとの乱数が `onStayChance` 未満だった場合に限り、滞在時の強さを適用します。 |
 
-既定の設定では、物理演算は毎秒 50 ティックで進み、CVR Haptic Area Chest の各振動ポイントの値は 1 ティックごとに `0.05` ずつ下がります。継続モードのゾーンでは滞在時の強さを繰り返し適用するため振動は一定に保たれ、単発のイベントでは値が下がるにつれて振動が弱まります。
+既定の設定では、物理演算は毎秒 50 ティックで進み、胸部の各振動ポイントの値は 1 ティックごとに `0.05` ずつ減衰します。このため、継続モードのゾーンでは一定の振動が続き、単発のイベントでは振動が次第に弱まります。
 
 ## 動作 [#behaviour]
 
-`Start` の時点でゲームオブジェクトにコライダーがなければ、ゲームはトリガー用の `BoxCollider` または `SphereCollider` を `center` と `bounds` に基づいて作成し、その参照を実行時専用の `collider` フィールドに保存します。CVR Haptic Area Chest は滞在時の判定にこの参照を使うため、コライダーはゾーンに作成させます。
+ゾーンの開始時にゲームオブジェクトにコライダーがなければ、ゲームはトリガー用の `BoxCollider` または `SphereCollider` を追加します。形状の設定には `center` と `bounds` が使われます。すでにコライダーがある場合は、それをそのまま使用し、`center`、`bounds`、`triggerForm` は使いません。ゲームが自動でトリガーに変更することはないため、プレイヤーやオブジェクトの通過も妨げたい場合を除いて、Is Trigger にチェックを入れます。また、滞在時の振動ポイントの判定が機能するよう、ボックス、球、カプセル、凸メッシュのいずれかのコライダーを使います。ビルド 27541677（2026-12-20）より前は、クリエイターが追加したコライダーを使うと滞在時イベントが動作しませんでした。
 
-Unity エディターでは、ボックスまたは球のギズモが黄色のワイヤーフレームで描かれます。
+ゾーンはローカルプレイヤーのアバターにある [CVR Haptic Area Chest](cvr-haptic-area-chest) にだけ反応します。各プレイヤーは自分のベストの振動だけを感じ、その情報はほかのプレイヤーには送信されません。
+
+Unity エディターでは、ゾーンの形に合わせてボックスまたは球が黄色のワイヤーフレームのギズモで表示されます。
 
 ## 関連ページ [#related]
 
-関連するコンポーネントには [CVR Haptic Area Chest](cvr-haptic-area-chest) と [CVR Pointer](cvr-pointer) があります。
-
-## 実装の参照先 [#source]
-
-対応する型は `Assembly-CSharp.dll` の `ABI.CCK.Components.CVRHapticZone` です。
+[CVR Haptic Area Chest](cvr-haptic-area-chest) と [CVR Pointer](cvr-pointer) も参照できます。

@@ -1,64 +1,65 @@
 ---
 title: "CVR Content Placard"
-description: "在世界中生成展示牌，根据 GUID 显示 avatar、道具、世界、群组或个人资料。"
+description: "在世界中生成展示牌，按 GUID 显示 avatar、道具、世界、群组或个人资料。"
 tags: [cck, components, world, ui]
 source: "ABI.CCK.Components.CVRContentPlacard (Assembly-CSharp.dll)"
-sourceHash: "4b273a74650d"
+sourceHash: "822b1a152ec2"
 ---
 
-CVR Content Placard 用于在世界中展示 avatar、道具、世界、群组或个人资料，玩家可以在展示牌上对所显示的内容执行相应操作。添加 `CVRContentPlacard`，选择内容类型并粘贴 GUID，游戏便会在运行时把展示牌生成在该游戏对象下。
+CVR Content Placard 可在世界中放置一张展示牌，显示 avatar、道具、世界、群组或个人资料，供玩家执行相应操作。放置 `CVRContentPlacard`，选择内容类型并粘贴 GUID，进入游戏后展示牌就会出现在该游戏对象下。
 
 <Badge text="已列入白名单（世界）" variant="success" />
 
-CCK 4.0.2 引入了该组件，用于取代现已弃用的 [CVR Avatar Pickup Marker](cvr-avatar-pickup-marker) 和 [Spawnable Pickup Marker](spawnable-pickup-marker)。两个旧组件的 Inspector 都提供了转换按钮。展示牌使用游戏自带的预制件，挂载组件的游戏对象只决定展示牌的位置和内容。场景中的洋红色辅助标记以 1 × 1.5 个单位的边框标出展示牌范围，轴心位于底边中央。
+CCK 4.0.2 新增了此组件，取代现已弃用的 [CVR Avatar Pickup Marker](cvr-avatar-pickup-marker) 和 [Spawnable Pickup Marker](spawnable-pickup-marker)。这两个旧组件的 Inspector 中均有转换为展示牌的按钮。展示牌本身是游戏内置的预制件，场景中的游戏对象只决定其位置和展示内容。场景辅助标记为洋红色的 1 × 1.5 单位边框，轴心位于底边中央，用来标示展示牌的占用范围。
 
 ## 字段 [#fields]
 
 | 名称 | 类型 | 默认值 | 说明 |
 |---------------|-----------------------|----------|----------------------------------------------------------------------|
-| `contentType` | `PlacardContentType`  | `Avatar` | 指定 `guid` 对应的内容类型，Inspector 中的标签为 Content Type。 |
-| `guid`        | `string`              | 空       | 待展示内容的 GUID，填入无效 GUID 时，Inspector 会显示错误。 |
+| `contentType` | `PlacardContentType` | `Avatar` | `guid` 所指的内容类型。Inspector 中的标签为 Content Type。 |
+| `guid` | `string` | 空 | 展示内容的 GUID。如果填写的值不是有效 GUID，Inspector 会显示错误。 |
 
 ### PlacardContentType [#placardcontenttype]
 
 | 值 | 含义 |
 |-----------|----------------------|
-| `Avatar`  | avatar |
-| `Prop`    | 道具（可生成道具） |
-| `World`   | 世界 |
-| `Group`   | 群组 |
+| `Avatar` | avatar |
+| `Prop` | 道具（可生成道具） |
+| `World` | 世界 |
+| `Group` | 群组 |
 | `Profile` | 个人资料 |
 
 ## 公共方法 [#public-methods]
 
-下表为组件提供的公共方法，可从 UnityEvent 或脚本调用。
+可通过 Unity 事件调用下列方法，例如 UI 按钮的事件或 [CVR Interactable](cvr-interactable) 的 Method Call。
 
 | 方法 | 说明 |
 |-------------------------------------------------------|---------------------------------------------------------------------------|
-| `SetAvatar(string guid)`                              | 在展示牌上显示指定的 avatar。 |
-| `SetProp(string guid)`                                | 在展示牌上显示指定的道具。 |
-| `SetWorld(string guid)`                               | 在展示牌上显示指定的世界。 |
-| `SetGroup(string guid)`                               | 在展示牌上显示指定的群组。 |
-| `SetProfile(string guid)`                             | 在展示牌上显示指定的个人资料。 |
-| `TrySetContent(PlacardContentType type, string guid)` | 一并设置内容类型和 GUID，无法应用更改时返回 `false`。 |
-| `Clear()`                                             | 清除 GUID，同时清空展示牌。 |
-| `PrimaryAction()`                                     | 执行展示牌的主要操作，等同于玩家点击其主按钮。 |
-| `OpenDetails()`                                       | 打开所展示内容的详情页。 |
+| `SetAvatar(string guid)` | 显示 avatar。 |
+| `SetProp(string guid)` | 显示道具。 |
+| `SetWorld(string guid)` | 显示世界。 |
+| `SetGroup(string guid)` | 显示群组。 |
+| `SetProfile(string guid)` | 显示个人资料。 |
+| `Clear()` | 清除 GUID 并清空展示牌。 |
+| `PrimaryAction()` | 为本地玩家执行展示牌的主要操作，效果等同于玩家按下主按钮并确认。 |
+| `OpenDetails()` | 在本地玩家的菜单中打开当前展示内容的详情页。 |
+
+## 玩家看到的内容 [#what-players-see]
+
+展示牌加载内容后会显示图片、名称和名称下方的一行文字（一般为「by」加创作者名称，个人资料则显示代词或等级），另有一个胶囊形的内容类型标签和第二个标签。avatar、道具和世界的第二个标签显示 Public、Shared 或 Private；群组则显示加入方式（Open、Request、Invite 或 Locked）和成员人数。当前游戏版本中的个人资料展示牌没有第二个标签，代词仅显示在名称下方，没有代词时则在该行显示等级。如果内容加载失败，展示牌会显示「Content unavailable」和「Failed to load」。
+
+玩家有权使用该内容时，展示牌上有一个主按钮和一个详情按钮，否则只有一个宽幅详情按钮。按下按钮后，展示牌上会出现一个小型确认框。只要玩家的指针仍指向确认框，它就会保持打开，指针移开三秒后会自动关闭。avatar 展示牌的主按钮会让玩家切换到对应 avatar，道具展示牌的主按钮则会选中该道具，以便玩家将其放置到场景中。群组和个人资料展示牌只有详情按钮。当前游戏版本中的世界展示牌主按钮没有效果。
+
+通过 Unity 事件调用 `PrimaryAction()` 和 `OpenDetails()` 会跳过确认步骤，但展示牌加载完成前调用不会产生效果。这两个方法各自每三秒最多生效一次，此限制由所有展示牌和 Marker 组件共同使用。打开详情页的限制还与 [CVR Interactable](cvr-interactable) 的 Display Detail Page 操作共用。
 
 ## 运行方式 [#behaviour]
 
-游戏在 `Start` 中实例化展示牌预制件，将其设为当前游戏对象的子对象，再按 `contentType` 和 `guid` 设置展示内容。
+世界加载时，游戏会在挂载组件的游戏对象下创建展示牌，并根据 `contentType` 和 `guid` 填充内容。上述方法在编辑器中没有效果，因此需要在游戏中测试展示牌。
 
-连续切换内容时应留出加载时间，因为展示牌仍在加载上一次指定的内容时，`TrySetContent` 会返回 `false` 并记录警告。成功解析的 GUID 会先统一为带连字符的小写格式，再保存。
+如果展示牌仍在加载上次指定的内容，新的更改请求会被拒绝，日志中会出现 `The Content Placard is still loading the previous content.`。因此，连续更换内容时需要留出加载时间。能够解析的 GUID 在保存前会统一转为带连字符的小写格式。
 
-游戏对象连续停用约 67 秒后，游戏会清空展示牌以释放数据。重新启用该对象时，游戏会按已保存的内容类型和 GUID 恢复显示。
-
-这些方法只在游戏中生效，CCK 提供的是编辑器占位实现。
+游戏对象持续处于停用状态约 67 秒后，展示牌会被清空以释放数据。重新激活游戏对象后，展示牌会根据保存的内容类型和 GUID 恢复显示。
 
 ## 相关组件 [#related]
 
 另见 [CVR Avatar Pickup Marker](cvr-avatar-pickup-marker)、[Spawnable Pickup Marker](spawnable-pickup-marker) 和 [CVR Portal Marker](cvr-portal-marker)。
-
-## 源码 [#source]
-
-组件由 `Assembly-CSharp.dll` 中的 `ABI.CCK.Components.CVRContentPlacard` 实现，其编辑器界面由 `Assembly-CSharp-Editor.dll` 中的 `ABI.CCK.Components.CCK_CVRContentPlacardEditor` 实现。

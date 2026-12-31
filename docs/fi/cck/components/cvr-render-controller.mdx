@@ -1,38 +1,36 @@
 ---
 title: "CVR Render Controller"
-description: "Suorittaa CVR Blitter- ja CVR Material Data Provider -komponentit määritetyssä järjestyksessä kerran ruudussa ja voi luoda renderöijille omat kopiot mesheistä."
+description: "Suorittaa CVR Blitter- ja CVR Material Data Provider -komponentit määrätyssä järjestyksessä kerran ruudussa ja voi luoda renderöijille omat mesh-kopiot."
 tags: [cck, components, rendering, shaders]
 source: "ABI.CCK.Components.CVRRenderController (Assembly-CSharp.dll)"
-sourceHash: "892853bd7e4a"
+sourceHash: "536dbf9e65e8"
 ---
 
-`CVRRenderController` suorittaa luetteloon lisätyt renderöintikomponentit (`CVRBlitter` ja `CVRMaterialDataProvider`) kerran ruudussa luettelon mukaisessa järjestyksessä. Käytä ohjainta avatarissa tai propissa, jossa tekstuurin piirto hyödyntää edellisen piirron tulosta tai jossa puskureita syötetään varjostimille. Näissä tilanteissa suoritusjärjestys vaikuttaa lopputulokseen.
+`CVRRenderController` ohjaa renderöintikomponenttien (`CVRBlitter` ja `CVRMaterialDataProvider`) suoritusta keskitetysti kerran ruudussa luettelon mukaisessa järjestyksessä. Käytä ohjainta avatarissa tai propissa, jossa tekstuureihin piirtäminen tapahtuu ketjuna tai varjostimille syötetään puskureita, sillä näissä tilanteissa suoritusjärjestys on tärkeä.
 
 <Badge text="Sallittu avatareissa ja propeissa" variant="success" />
+
+Komponenttia ei voi käyttää maailmoissa, sillä peli poistaa sen sekä kaikki [CVR Material Data Provider](cvr-material-data-provider) -komponentit maailman latautuessa. [CVR Blitter](cvr-blitter) on sallittu maailmoissa ja toimii niissä itsenäisesti ennen pääkameran renderöintiä. Avatareissa ja propeissa ohjain ja sen suorittamat Blitter- ja Material Data Provider -komponentit kuuluvat [sisältösuodattimen](/cck/content-filtering#filter-settings) Cameras-asetuksen piiriin. Jos toinen pelaaja suodattaa kyseisen avatarin tai propin kamerat, koko ketjun vaikutus jää näkemättä (Cameras-asetuksen oletus on Show).
 
 ## Kentät [#fields]
 
 | Nimi | Tyyppi | Kuvaus |
 |---|---|---|
-| `cvrRenderComponents` | `List<CVRRenderComponent>` | Renderöintikomponentit suoritusjärjestyksessä. Hyväksyy tyypit `CVRBlitter` ja `CVRMaterialDataProvider`. |
-| `renderersToInstantiate` | `List<Renderer>` | Mesh Renderer- ja Skinned Mesh Renderer -komponentit, joiden yhteinen verkko korvataan käynnistyksessä erillisellä kopiolla. |
+| `cvrRenderComponents` | `List<CVRRenderComponent>` | Suoritettavat renderöintikomponentit järjestyksessä. Hyväksyy tyypit `CVRBlitter` ja `CVRMaterialDataProvider`. |
+| `renderersToInstantiate` | `List<Renderer>` | Mesh Renderer- ja Skinned Mesh Renderer -komponentit, joiden jaettu mesh korvataan käynnistyessä erillisellä kopiolla. |
 
 ## Toiminta [#behaviour]
 
-Ohjain kopioi luettelossa `renderersToInstantiate` olevien renderöijien jaetut meshit käynnistyessään ja aina, kun se otetaan uudelleen käyttöön. Kopioinnin ansiosta puskurimuutokset eivät vaikuta muihin samaa mesh-resurssia käyttäviin objekteihin. Samaa meshiä käyttävät luetteloidut renderöijät jakavat yhden kopion, ja kopiot tuhotaan ohjaimen mukana.
+Ohjain kopioi kunkin luetteloon `renderersToInstantiate` lisätyn renderöijän jaetun meshin käynnistyessään ja aina, kun ohjain otetaan käyttöön. Näin puskurien muutokset eivät vaikuta muihin samaa mesh-resurssia käyttäviin objekteihin. Samaa meshiä käyttävät renderöijät jakavat yhden kopion, ja kopiot tuhotaan ohjaimen mukana.
 
-Alustuksen aikana ohjain ottaa hallintaansa jokaisen luetteloidun `CVRBlitter`-komponentin, minkä jälkeen komponentti suoritetaan vain ohjaimen kutsusta. Komponentin oma, kameran renderöintiä edeltävä takaisinkutsu ei enää käynnistä suoritusta. Pelissä ohjain tarkistaa samassa vaiheessa myös kaikki luetteloidut `CVRMaterialDataProvider`-komponentit ja poistaa luettelosta `cvrRenderComponents` tyhjät viitteet.
+Tämän jälkeen kukin luetteloon kuuluva `CVRBlitter` toimii vain ohjaimen käynnistämänä. Luettelon `cvrRenderComponents` tyhjät merkinnät poistetaan.
 
-Peli käy kerran ruudussa läpi kaikki aktiiviset ohjaimet. Kukin ohjain kutsuu luettelonsa komponenttien `Execute`-metodeja järjestyksessä, purkaa sen jälkeen UAV-kirjoituskohteiden sidonnat ja hävittää komponenttien vapauttamat tilapäiset grafiikkapuskurit. Suoritus pysähtyy, kun ohjain poistetaan käytöstä, ja ohjain alustetaan, kun se otetaan uudelleen käyttöön.
+Ohjain suorittaa luetteloidut komponentit järjestyksessä kerran ruudussa animaatioiden ja LateUpdate-skriptien jälkeen ennen yhdenkään kameran renderöintiä. Sen jälkeen se purkaa UAV-kirjoituskohteiden sidonnat ja vapauttaa komponenttien käytöstä poistamat tilapäiset grafiikkapuskurit. Suoritus päättyy, kun ohjain poistetaan käytöstä. Kun ohjain otetaan uudelleen käyttöön, se alustetaan uudestaan.
 
 ## UAV-rekisterien tarkistus [#uav-slot-check]
 
-Inspector tarkistaa myös, voivatko UAV-sidonnat osua päällekkäin. Inspector ilmoittaa virheestä, jos monikohdetilassa toimiva `CVRBlitter` kirjoittaa useampaan renderöintikohteeseen kuin luku- ja kirjoitustilassa toimivan `CVRMaterialDataProvider`-komponentin käyttämä pienin UAV-rekisterin indeksi sallii. Pienimmän UAV-sidonnan indeksin täytyy olla renderöintikohteiden määrää suurempi. Valitse datan tarjoavan komponentin **UAV Register** -kenttään suurempi arvo tai vähennä kohdetekstuurien määrää.
+Inspector tarkistaa myös yhden mahdollisen sidontaristiriidan. Jos monikohdetilassa toimiva `CVRBlitter` kirjoittaa useampaan renderöintikohteeseen kuin luku- ja kirjoitustilassa toimivan `CVRMaterialDataProvider`-komponentin pienin UAV-rekisterin indeksi, Inspector näyttää virheen. Pienimmän UAV-sidonnan indeksin on oltava renderöintikohteiden määrää suurempi. Valitse datan tarjoavan komponentin UAV Register -kenttään suurempi arvo tai vähennä kohdetekstuurien määrää.
 
 ## Aiheesta lisää [#related]
 
-Ohjaimen kanssa toimivat [CVR Blitter](cvr-blitter), [CVR Blitter Controller](cvr-blitter-controller) ja [CVR Material Data Provider](cvr-material-data-provider).
-
-## Lähde [#source]
-
-Ohjain ja sen renderöintikomponenttien kantaluokka ovat `ABI.CCK.Components.CVRRenderController` ja `ABI.CCK.Components.CVRRenderComponent` kokoonpanossa `Assembly-CSharp.dll`. Inspector-näkymän toteuttaa `ABI.CCK.Components.CCK_CVRRenderController` kokoonpanossa `Assembly-CSharp-Editor.dll`.
+Ohjain toimii yhdessä komponenttien [CVR Blitter](cvr-blitter), [CVR Blitter Controller](cvr-blitter-controller) ja [CVR Material Data Provider](cvr-material-data-provider) kanssa.

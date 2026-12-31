@@ -1,18 +1,20 @@
 ---
 title: "06: Gesynchroniseerde teller"
-description: De tellerstand is voor iedereen in de instantie gelijk doordat de speler met het laagste netwerk-ID Reliable-updates verstuurt die de scripts met BufferWriter en BufferReader schrijven en uitlezen.
+description: Een gedeelde teller voor iedereen in een instantie, waarbij de speler met het laagste netwerk-ID de stand bepaalt en Reliable-updates verstuurt die met BufferWriter en BufferReader worden verwerkt.
 tags: [wasm, examples, networking]
 source: docs/examples/06_NetworkedCounter.cs
-sourceHash: "b8708690e529"
+sourceHash: "c633f67e1350"
 ---
 
-Deze variant op de klikteller deelt de tellerstand met alle spelers in de instantie. Eén speler bepaalt de stand door `count` te wijzigen en de nieuwe waarde rond te sturen, waarna de overige clients de `Reliable`-updates van die speler toepassen. Het voorbeeld gebruikt `Networking.SendMessage` en `Networking.OnReceiveMessage` om berichten te versturen en te ontvangen, `BufferWriter` en `BufferReader` om de berichtgegevens te schrijven en uit te lezen, en `OnPlayerLeft` om het beheer van de teller over te dragen.
+Deze variant op de klikteller deelt de tellerstand met iedereen in de instantie. Eén speler bepaalt de stand door `count` te wijzigen en naar iedereen te versturen. Alle andere clients passen de updates van die speler toe. Het voorbeeld gebruikt `Networking.SendMessage`, `Networking.OnReceiveMessage`, `BufferWriter` en `BufferReader`, en draagt het beheer van de teller over wanneer de verantwoordelijke speler vertrekt. Het script is geschreven voor een wereld.
 
-## Scèneconfiguratie (wereldcontext) [#scene-setup-world-context]
+## Scèneconfiguratie
 
-Richt de scène in zoals in [02: Klikteller](02-click-counter.md), met een Canvas, een of twee Button-componenten en een `TextMeshProUGUI` voor de tellerweergave. Koppel de knoppen aan `OnClicked` en `OnResetClicked` en voeg de component `NetworkedCounter` toe in plaats van `ClickCounter`.
+Richt de scène in zoals in [02: Klikteller](02-click-counter.md), met een Canvas in het wereldcoördinatenstelsel, een of twee Button-componenten en een `TextMeshProUGUI` voor de tellerweergave. Voeg de component `NetworkedCounter` toe in plaats van `ClickCounter`. Sleep het label naar `Display` en koppel de knoppen aan `OnClicked` en `OnResetClicked`.
 
-## Code [#code]
+## Code
+
+Dit script is bedoeld voor een wereld. Het werkt ook in een prop.
 
 ```csharp
 using System;
@@ -121,47 +123,61 @@ public partial class NetworkedCounter : WasmBehaviour
 }
 ```
 
-De code staat in `examples/06_NetworkedCounter.cs`.
+Het script is ook te downloaden als [/assets/examples/06_NetworkedCounter.cs](/assets/examples/06_NetworkedCounter.cs).
 
-## Beheer van de teller door één speler [#the-authority-pattern]
+## Beheer van de teller door één speler
 
-Twee problemen zijn bij netwerkscripts bijzonder lastig op te lossen. Als meerdere spelers de gedeelde toestand wijzigen, kunnen updates botsen, kunnen clients verschillende waarden krijgen of kan de laatste schrijfactie een eerdere wijziging overschrijven. Daarnaast kunnen clients die de toestand niet mogen bepalen toch berichten rondsturen die de ontvangers vervolgens overnemen.
+Twee veelvoorkomende fouten in netwerkscripts zijn dat iedereen de gedeelde toestand kan wijzigen, waardoor wijzigingen botsen en de toestand per client uiteen gaat lopen, en dat clients updates accepteren van spelers die de toestand niet mogen bepalen.
 
-Het script voorkomt beide problemen door slechts één speler de tellerstand te laten wijzigen. `Networking.GetInstanceOwner()` lijkt daarvoor een voor de hand liggende keuze, maar geeft in de huidige build als placeholder geen echte speler terug, zodat een vergelijking met `LocalPlayer.PlayerObject` op geen enkele client slaagt. Elke client bepaalt daarom zelf welke speler de teller beheert. Daarvoor doorloopt `GetAuthority` de lijst uit `Player.GetAllPlayers()`, met zowel de lokale speler als alle andere spelers, en kiest de speler met het laagste netwerk-ID. Omdat de server de netwerk-ID's toewijst en die overal gelijk zijn, komen alle clients zonder netwerkbericht bij dezelfde speler uit. De lijstvolgorde kan per client verschillen, dus het script vergelijkt de ID's in plaats van de eerste speler uit de lijst te nemen.
+Het script voorkomt beide problemen door slechts één speler wijzigingen te laten aanbrengen. `Networking.GetInstanceOwner()` lijkt daarvoor een logische keuze, maar geeft in de huidige build geen echte speler terug. Een vergelijking met `LocalPlayer.PlayerObject` is daardoor op geen enkele client waar. Elke client bepaalt zelf welke speler de teller beheert. `GetAuthority` doorloopt de lijst van `Player.GetAllPlayers()` (alle andere spelers plus de lokale speler) en geeft de speler met het laagste netwerk-ID terug. De server wijst de netwerk-ID's toe en die zijn op elke client gelijk. Daardoor kiezen alle clients zonder netwerkbericht dezelfde speler. Omdat de lijstvolgorde per client verschilt, vergelijkt het script de ID's om de speler te kiezen.
 
 Op vier plaatsen in het script speelt die keuze een rol.
 
-1. `OnClicked` en `OnResetClicked` breken de afhandeling direct af als `IsAuthority()` onwaar is, zodat een klik op een andere client de tellerstand niet wijzigt.
-2. `HandleMessage` controleert binnenkomende berichten en negeert elk bericht waarvan de `sender` niet overeenkomt met `GetAuthority()`.
-3. In `OnPlayerJoined` stuurt de speler die de teller beheert de huidige stand rond, zodat ook de speler die net is aangesloten de stand ontvangt.
-4. Bij vertrek roept `OnPlayerLeft` de methode `IsAuthority(player)` aan met de vertrekkende speler als `ignore`, omdat die speler tijdens de afhandeling nog in de lijst kan staan. De client die het beheer overneemt, stuurt meteen zijn tellerstand rond, zodat alle clients weer dezelfde waarde hebben.
+1. Lokale schrijfbewerkingen worden gecontroleerd. `OnClicked` en `OnResetClicked` keren direct terug als `IsAuthority()` onwaar is, zodat een klik op een andere client niets doet.
+2. Binnenkomende berichten worden gecontroleerd. `HandleMessage` negeert elk bericht waarvan de `sender` niet overeenkomt met `GetAuthority()`. Het spel vult `sender` zelf in, zodat een client zich niet als iemand anders kan voordoen.
+3. Spelers die aansluiten ontvangen de waarde. `OnPlayerJoined` wordt op elke client uitgevoerd wanneer iemand aansluit (ook op de eigen client bij het aansluiten). De speler die de teller beheert stuurt de huidige stand rond, zodat de nieuwe speler die ontvangt.
+4. Bij overdracht wordt opnieuw gesynchroniseerd. `OnPlayerLeft` roept `IsAuthority(player)` aan met de vertrekkende speler als `ignore`, omdat die speler tijdens de gebeurtenis nog in de lijst kan staan. De client die het beheer overneemt stuurt meteen zijn tellerstand rond, zodat alle clients die waarde krijgen.
 
-## Serialisatie met BufferWriter en BufferReader [#serialization-with-bufferwriter-and-bufferreader]
+## Samenstelling van het bericht
 
-De byte-indeling van het netwerkbericht ziet er als volgt uit.
+Het bericht bestaat uit een tagbyte gevolgd door de tellerstand:
 
 ```text
 [1 byte tag][4 bytes int count]
 ```
 
-`BufferWriter` haalt de onderliggende array uit de gedeelde arraypool. De declaratie met `using var` zorgt ervoor dat de array na het versturen teruggaat naar de pool. `Networking.SendMessage(BufferWriter, ...)` verstuurt alleen de bytes die tot dan toe zijn geschreven (`writer.Span`). Aan de ontvangende kant leest `BufferReader`, een `ref struct`, rechtstreeks uit de `Span<byte>` van de host zonder de bytes te kopiëren. De specificatie van die indeling staat in [BufferReader en BufferWriter](../api/buffer-reader-writer.md).
+`BufferWriter` schrijft primitieve typen naar een bytebuffer die uit een gedeelde pool wordt geleend. De declaratie met `using var` geeft de buffer terug zodra het bericht is verstuurd. `Networking.SendMessage(BufferWriter, ...)` verstuurt alleen de bytes die tot dan toe zijn geschreven. Aan de ontvangende kant leest `BufferReader` de waarden in dezelfde volgorde terug uit de `Span<byte>` die de afhandelingsfunctie ontvangt. Bij lezen voorbij het einde treedt `IndexOutOfRangeException` op. [BufferReader en BufferWriter](../api/buffer-reader-writer.md) beschrijft de indeling.
 
-Met de tagbyte kan het protocol worden uitgebreid terwijl bestaande parsers blijven werken. Aan latere berichten kunnen tags als `MSG_RESET = 2` en `MSG_SNAPSHOT = 3` worden toegekend, want de afhandelingsfunctie negeert onbekende tags.
+Met de tagbyte kan het protocol worden uitgebreid terwijl bestaande code blijft werken. Latere berichten kunnen `MSG_RESET = 2`, `MSG_SNAPSHOT = 3` enzovoort gebruiken, omdat de afhandelingsfunctie onbekende tags negeert.
 
-## Keuze van het verzendtype [#sendtype-choice]
+## Keuze van het verzendtype
 
-Omdat elke druk op een knop een afzonderlijke gebeurtenis is, gebruikt het script `SendType.Reliable` om alle updates in de juiste volgorde bij elke client af te leveren. Gebruik voor een doorlopende gegevensstroom, zoals een positie die elk frame wordt verstuurd, `SendType.Unreliable` of `SendType.UnreliableSequenced`.
+Elke druk op een knop is een afzonderlijke gebeurtenis. Daarom gebruikt het script `SendType.Reliable` om alle updates in de juiste volgorde bij elke client af te leveren. Zonder dat argument gebruikt `SendMessage` standaard `SendType.Unreliable`. Voor doorlopende gegevensstromen, zoals een positie elk frame, is `Unreliable` of `UnreliableSequenced` geschikt.
 
-## Rechtenmodel [#permission-model]
+## Limieten
 
-`Networking.SendMessage`, `Networking.OnReceiveMessage`, `Player.GetAllPlayers`, `Player.GetNetworkId` en `LocalPlayer.PlayerObject` zijn beschikbaar via bindings voor werelden en props en voeren geen toegangscontrole uit. Voor uitgaand verkeer geldt een limiet per VM. [Netwerkcommunicatie](../networking.md) beschrijft de limieten, de verzendtypen en de manieren om ontvangers aan te wijzen.
+Alle scripts in de wereld, of in één gespawnd exemplaar van een prop, delen een budget voor uitgaand verkeer van ongeveer 8 KB per seconde met pieken tot 32 KB. Berichten groter dan 8113 bytes worden zonder foutmelding genegeerd. De afzender ontvangt het eigen bericht alleen als `loopback: true` wordt meegegeven. [Netwerkcommunicatie](../networking.md) beschrijft de limieten en de regels voor het aanwijzen van ontvangers.
 
-## Mogelijke uitbreidingen [#extending-it]
+## Ondersteunde contenttypen
 
-Bij een aparte teller per speler hoeft niemand een gedeelde stand te beheren. Gebruik een `Dictionary<short, int>` met `Player.GetNetworkId()` als sleutel en laat elke speler de eigen tellerstand rondsturen.
+Werelden en props kunnen beide `Networking` gebruiken. Bij een prop communiceert elke kopie van dezelfde gespawnde prop met de andere kopieën. In een avatar bereiken berichten van de speler die de avatar draagt in de huidige build nooit de andere spelers ([Voorbeelden voor avatars](avatar/index.md)).
 
-Wanneer een speler aansluit, stuurt het script de tellerstand naar iedereen. Voor één geheel getal kost dat weinig. Laat bij een grotere hoeveelheid gegevens de speler die de teller beheert in `OnPlayerJoined(Player player)` het bericht `MSG_COUNT` alleen versturen naar `new short[] { player.GetNetworkId() }`. Omdat de wereld bij de nieuwe speler op dat moment nog aan het laden kan zijn, is het betrouwbaarder als diens client de waarde vanuit de eigen `Start` opvraagt.
+## Testprocedure
 
-Bundel bij snel opeenvolgende klikken de updates op basis van `Time.time`, zodat er minder berichten nodig zijn. Laat voor een optimistische UI andere clients meteen op een klik reageren en een verzoek sturen naar de speler die de teller beheert, zodat die de klik kan verwerken en het resultaat kan rondsturen.
+Build & Test laadt de wereld alleen op de lokale client. Upload daarom de wereld en sluit vanuit twee clients aan bij dezelfde instantie (met een andere speler of een tweede account).
 
-In [Gebeurtenissen](../events.md) staan `OnPlayerJoined`, `OnPlayerLeft` en de delegate `Networking.OnReceiveMessage` beschreven. [Netwerkcommunicatie](../networking.md) gaat dieper in op het beheer van een gedeelde toestand door één speler.
+1. Klik op beide clients. Alleen op de client van de speler die de teller beheert verandert het getal door de klik, en beide labels tonen dezelfde waarde.
+2. Laat een derde speler aansluiten, of sluit opnieuw aan met de tweede client. Het label van de nieuwe speler toont meteen de huidige stand.
+3. Laat de speler die de teller beheert vertrekken. De overblijvende client neemt het beheer over, behoudt de stand en reageert nu op klikken.
+
+Als de labels verschillen, controleer dan op elke client het logbestand van het spel ([Logbestanden van het spel](/logs/)) op uitzonderingen in `HandleMessage`.
+
+## Mogelijke uitbreidingen
+
+Bij afzonderlijke tellers per speler hoeft geen speler een gedeelde stand te beheren. Gebruik een `Dictionary<short, int>` met `Player.GetNetworkId()` als sleutel en laat elke speler de eigen tellerstand versturen.
+
+Wanneer iemand aansluit, stuurt het script de waarde naar iedereen. Voor één geheel getal kost dat weinig. Laat bij een grotere hoeveelheid gedeelde gegevens de speler die de teller beheert `MSG_COUNT` in `OnPlayerJoined(Player player)` alleen versturen naar `new short[] { player.GetNetworkId() }`. De wereld kan op dat moment bij de nieuwe speler nog aan het laden zijn. Het is daarom betrouwbaarder als de nieuwe speler de waarde vanuit de eigen `Start` opvraagt.
+
+Beperk bij snel opeenvolgende klikken met `Time.time` hoe vaak het script een update verstuurt, zodat er minder berichten nodig zijn. Laat andere clients een verzoek met de strekking "Ik heb geklikt" sturen naar de speler die de teller beheert. Die verwerkt de klik en stuurt het resultaat rond, zodat iedereen kan klikken.
+
+[Gebeurtenissen](../events.md) beschrijft `OnPlayerJoined`, `OnPlayerLeft` en de delegate `Networking.OnReceiveMessage`. [Netwerkcommunicatie](../networking.md) gaat dieper in op het beheer van een gedeelde toestand door één speler.

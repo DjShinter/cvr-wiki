@@ -1,25 +1,27 @@
 ---
 title: "Score Board Controller"
-description: "يعرض بيانات مكوّن Game Instance Controller في عناصر Text بواجهة Unity، من المؤقّتات وحالات المباراة إلى نتائج الفرق وقوائم اللاعبين."
+description: "يعرض حالة مكوّن Game Instance Controller في عناصر Text بواجهة Unity، بما فيها المؤقّتات وحالات المباراة ونتائج الفرق وقوائم اللاعبين."
 tags: [cck, components, gameplay, ui, world]
 source: "ABI.CCK.Components.ScoreBoardController (Assembly-CSharp.dll)"
-sourceHash: "96ee2794f355"
+sourceHash: "15de542d659e"
 ---
 
-يربط مكوّن Score Board Controller عناصر النص القديمة من نوع `Text` في واجهة المستخدم بمكوّن [Game Instance Controller](game-instance-controller)، فتكتب اللعبة فيها قيمة مؤقّت الجولة وحالة المباراة ونتائج الفرق وقوائم اللاعبين.
+يربط مكوّن Score Board Controller عناصر النص من نوع `Text` في واجهة المستخدم القديمة بمكوّن [Game Instance Controller](game-instance-controller). وتكتب اللعبة تلقائيًا في هذه العناصر مؤقّت الجولة وحالة المباراة ونتائج الفرق وقوائم اللاعبين.
 
 <Badge text="مسموح به في العوالم" variant="success" />
+
+لا يمكن استخدام المكوّن في العناصر القابلة للاستدعاء أو الأفاتارات، إذ تزيله اللعبة منها عند تحميلها.
 
 ## الحقول [#fields]
 
 | الاسم | النوع | الوصف |
 |--------------------------|----------------------------------------|-----------------------------------------------------|
-| `gameInstanceController` | `GameInstanceController` | وحدة التحكّم التي تحدّث لوحة النتائج. |
-| `roundTimers` | `List<Text>` | العناصر النصية التي تعرض مؤقّت الجولة بالصيغة `mm:ss`. |
-| `roundStatus` | `List<Text>` | العناصر النصية التي تعرض حالة المباراة. |
-| `teamElements` | `List<ScoreBoardDisplayElementsTeam>` | إدخال لكل فريق، بالترتيب نفسه في قائمة `teams` لدى وحدة التحكّم. |
+| `gameInstanceController` | `GameInstanceController` | وحدة التحكّم المسؤولة عن تحديث لوحة النتائج هذه. |
+| `roundTimers` | `List<Text>` | عناصر النص التي تعرض مؤقّت الجولة بالصيغة `mm:ss`. |
+| `roundStatus` | `List<Text>` | عناصر النص التي تعرض حالة المباراة. |
+| `teamElements` | `List<ScoreBoardDisplayElementsTeam>` | عنصر لكل فريق، بالترتيب نفسه في قائمة `teams` لدى وحدة التحكّم. |
 
-تتكوّن بيانات كل فريق في `ScoreBoardDisplayElementsTeam` من الحقول التالية.
+يضمّ كل عنصر من نوع `ScoreBoardDisplayElementsTeam` الحقول التالية.
 
 | الاسم | النوع | الوصف |
 |---------------|--------------|--------------------------------------------------------------------|
@@ -28,9 +30,9 @@ sourceHash: "96ee2794f355"
 
 ## السلوك [#behaviour]
 
-تعتمد لوحة النتائج بالكامل على وحدة التحكّم في تحديث بياناتها. فعند `Start` تسجّل اللوحة نفسها في قائمة `ScoreBoardControllers` التابعة لوحدة التحكّم، ومنذ ذلك الحين تحدّث الوحدة عناصر النص كلما تغيّرت قائمة الفرق أو نتائجها أو حالة المباراة.
+لا تتولّى لوحة النتائج حساب البيانات بنفسها. فبمجرد بدء تشغيلها، يكتب مكوّن Game Instance Controller البيانات في عناصر النص كلما تغيّرت قائمة الفرق أو النتائج أو حالة المباراة. ويمكن لوحدة تحكّم واحدة تحديث عدة لوحات نتائج.
 
-تأخذ وحدة التحكّم نصّ حالة المباراة المعروض من `GameInstanceController.GameStates`.
+تعرض عناصر نص الحالة حالة المباراة في وحدة التحكّم.
 
 | الحالة | النص |
 |-------|-----------------------|
@@ -40,9 +42,9 @@ sourceHash: "96ee2794f355"
 | `10`  | `game in progress`    |
 
 :::note
-تقبل هذه الحقول عناصر من النوع القديم لنصوص واجهة المستخدم `UnityEngine.UI.Text`، لذا يتعذّر إسناد عناصر TextMeshPro إليها.
+تقبل الحقول النوع `UnityEngine.UI.Text` (النوع القديم لنصوص واجهة المستخدم)، لذا يتعذّر إسناد عناصر TextMeshPro إليها.
 :::
 
 ## صفحات ذات صلة [#related]
 
-تتناول صفحتا [Combat System](combat-system) و[Control Point](control-point) بقية إعدادات المباراة. وترد الشيفرة في الأنواع `ABI.CCK.Components.ScoreBoardController` و`ABI.CCK.Components.ScoreBoardDisplayElementsTeam` و`ABI.CCK.Components.GameInstanceController` ضمن `Assembly-CSharp.dll`.
+تتناول صفحتا [Combat System](combat-system) و[Control Point](control-point) بقية إعدادات المباراة.

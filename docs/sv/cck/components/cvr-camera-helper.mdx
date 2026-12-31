@@ -1,48 +1,43 @@
 ---
 title: "CVR Camera Helper"
-description: "Låter en kamera växla mellan ersättningsshaders och spara högst en skärmbild per sekund."
+description: "Låter en kamera byta ersättningsshader och spara högst en skärmbild per sekund."
 source: "ABI.CCK.Components.CVRCameraHelper (Assembly-CSharp.dll)"
-sourceHash: "adae924607fc"
+sourceHash: "f364ebaf37e5"
 ---
 
-CVR Camera Helper kopplas till en kamera så att den kan rendera med en ersättningsshader och spara skärmbilder från sin renderingstextur i galleriet. Komponenten är avsedd för handhållna kameror, och skärmbilder kan bara sparas medan den lokala spelaren håller i det överordnade gripbara objektet.
+CVR Camera Helper utökar en kamera så att den kan rendera med en ersättningsshader och spara skärmbilder från kamerans renderingstextur i galleriet. Funktionen är avsedd för handhållna kameror, eftersom det bara går att spara bilder medan den lokala spelaren håller i det överordnade gripbara objektet.
 
 <Badge text="Tillåten på avatarer och props samt i världar" variant="success" />
 
-## Fält [#fields]
+## Fält
 
-| Namn                   | Typ            | Standardvärde | Beskrivning |
+| Namn | Typ | Standardvärde | Beskrivning |
 |------------------------|----------------|---------|-------------|
-| `cam`                  | `Camera`       |         | Obligatorisk kamera för rendering och skärmbilder. |
-| `setAsMirroringCamera` | `bool`         | `false` | Markering för spegelkamera som klassen aldrig läser. |
-| `replacementShaders`   | `List<Shader>` | tom     | Lista över ersättningsshaders som kan väljas med `selectedShader`. |
-| `selectedShader`       | `int`          | `-1`    | Index i `replacementShaders`, där `-1` återställer kamerans ordinarie shaders. |
+| `cam` | `Camera` | | Kamera för rendering och skärmbilder. Obligatorisk. |
+| `setAsMirroringCamera` | `bool` | `false` | Visas som Mirroring Camera i Inspector, men har ingen effekt i den aktuella spelbuilden. Verktygstipset i CCK anger att funktionen ännu inte är implementerad. |
+| `replacementShaders` | `List<Shader>` | tom | Shaders som kan väljas via `selectedShader`. |
+| `selectedShader` | `int` | `-1` | Index i `replacementShaders`. Värdet `-1` återställer kamerans egna shaders. |
 
-## Metoder [#methods]
+## Metoder
 
-| Namn                                      | Beskrivning |
+| Namn | Beskrivning |
 |-------------------------------------------|-------------|
-| `TakeScreenshot()`                        | Sparar `cam.targetTexture` med `CVRPlatformGalleryHelper.TakePicture` och visar meddelandet "Taking screenshot" i HUD. Metoden kan anropas från ett skript i det egna innehållet på klienten (`AvailableToScripting`). |
-| `AnimEventTakeScreenshot(AnimationEvent)` | Metod för animationshändelser som får köras om `AnimationEventsHelper.CanExecute` tillåter det. |
+| `TakeScreenshot()` | Sparar det som kameran renderar som en bild, på samma sätt som spelets egen kamera, och visar HUD-meddelandet "Taking screenshot". |
 
-## Beteende [#behaviour]
+## Beteende
 
-`TakeScreenshot()` tar en skärmbild när alla tre villkor är uppfyllda.
+`TakeScreenshot()` kan anropas från Unity-händelser, från en animationshändelse med funktionsnamnet `TakeScreenshot` i ett klipp som spelas upp av en Animator på samma GameObject och, i builden med skriptstöd, från ett Lua-skript i samma innehåll. En bild sparas bara om `cam` är tilldelad och har en `targetTexture`, minst en sekund har gått sedan föregående bild och den lokala spelaren håller i ett gripbart objekt med komponenten [CVR Pickup Object](cvr-pickup-object) på samma GameObject eller ett föräldraobjekt. Komponenten söker efter det gripbara objektet en gång vid start.
 
-1. En kamera har tilldelats `cam` och har en `targetTexture`.
-2. Minst en sekund har gått sedan den förra skärmbilden togs. Tiden räknas upp i `Update` och nollställs varje gång en skärmbild tas.
-3. En `CVRPickupObject`-komponent finns på samma GameObject eller på ett föräldraobjekt, och den lokala spelaren håller i det gripbara objektet. Kamerahjälparen söker efter komponenten en gång i `Start`.
+CVR Pickup Object är inte tillåten på avatarer, så CVR Camera Helper kan aldrig spara skärmbilder på en avatar. Ersättningsshaders fungerar däremot även där.
 
-Vid varje `Update` väljer komponenten `replacementShaders[selectedShader]` med `SetReplacementShader` om indexet är giltigt, eller anropar `ResetReplacementShader` om `selectedShader` är `-1`.
+Varje bildruta renderar kameran med `replacementShaders[selectedShader]` som ersättningsshader om indexet är giltigt, eller med sina egna shaders om `selectedShader` är `-1`. Genom att animera `selectedShader` går det att växla utseende, exempelvis till mörkerseende eller värmekamera.
 
-Spelet sköter både shaderbyten och skärmbilder. CCK-versionen av klassen innehåller bara fälten och en tom `TakeScreenshot()`.
+Bilden sparas som PNG i spelarens mapp Bilder, under ChilloutVR i en mapp för året och månaden, med ett namn som `ChilloutVR-2026-12-24_18-30-00.png`. I spelloggen visas `Saved picture` följt av hela sökvägen. Om spelarens inställningar för bildtagning tillåter det, vilket de gör som standard, sparas även en kopia bland spelarens skärmbilder i Steam.
 
-Precis som andra kameror som renderar till en textur skyddas komponentens kamera från att förbli avstängd när dess GameObject slås av och på. Se [innehållsfiltrering](/cck/content-filtering#cameras-that-render-to-a-texture).
+Funktionerna måste testas i spelet eftersom de inte körs i redigeraren. Om det inte går att spara bilden visas `Picture capture failed:` följt av orsaken i spelloggen.
 
-## Vidare läsning [#related]
+Precis som andra kameror som renderar till en textur skyddas kameran från att förbli inaktiverad när dess GameObject slås av och på. Se [innehållsfiltrering](/cck/content-filtering#cameras-that-render-to-a-texture).
+
+## Vidare läsning
 
 Se även [CVR Mirror](cvr-mirror), [CVR Skybox Manipulator](cvr-skybox-manipulator) och [CVR Pickup Object](cvr-pickup-object).
-
-## Källa [#source]
-
-`ABI.CCK.Components.CVRCameraHelper` i `Assembly-CSharp.dll`.

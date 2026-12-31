@@ -1,43 +1,38 @@
 ---
 title: "CVR Avatar Pickup Marker"
-description: "Lumang marker para sa pedestal ng avatar na pinapatakbo na ng laro sa tulong ng CVR Content Placard, ang component na dapat gamitin sa mga bagong world."
+description: "Lumang marker para sa pedestal ng avatar na pinapatakbo na ng laro gamit ang CVR Content Placard, na siyang dapat gamitin sa mga bagong world."
 source: "ABI.CCK.Components.CVRAvatarPickupMarker (Assembly-CSharp.dll)"
-sourceHash: "656fefd61d14"
+sourceHash: "b09b7ff592c4"
 ---
 
-Minamarkahan ng CVR Avatar Pickup Marker ang puwesto sa world kung saan maaaring i-preview ng mga manlalaro ang isang avatar at lumipat dito. Simula sa CCK 4.0.2, [CVR Content Placard](cvr-content-placard) na ang inirerekomendang kapalit ng marker. Ito rin ang ginagamit ng laro para patakbuhin ang mga lumang marker.
+Minamarkahan ng CVR Avatar Pickup Marker ang isang puwesto sa world kung saan puwedeng i-preview ng mga manlalaro ang avatar at lumipat dito. Simula sa CCK 4.0.2, hindi na ito inirerekomendang gamitin, at pinalitan ito ng [CVR Content Placard](cvr-content-placard), na siya na ring ginagamit ng laro para patakbuhin ito.
 
 <Badge text="Pinapayagan sa mga world" variant="success" /> <Badge text="Hindi na inirerekomendang gamitin" variant="caution" />
 
-## Katayuan [#status]
+## Katayuan
 
-Sa CCK 4.0.2, hindi na lumalabas ang component sa menu na Add Component, at nakasaad sa komento ang "Deprecated, use CVRContentPlacard instead". Ipinapakita rin ng Inspector ang babalang ito sa tabi ng button na **Convert to CVRContentPlacard**. Kapag pinindot ang button, nagdaragdag ang CCK ng `CVRContentPlacard` o ginagamit ang mayroon na. Itinatakda ng CCK ang `contentType = Avatar` at kinokopya ang GUID ng marker bago ito alisin. Maaaring i-undo ang conversion at gamitin ito sa pag-edit ng maraming object nang sabay-sabay.
+Simula sa CCK 4.0.2, nakatago na ang component sa menu na Add Component at nagpapakita ang Inspector nito ng warning na hindi na ito inirerekomendang gamitin, katabi ng button na Convert to CVRContentPlacard. Kapag pinindot ito, nagdaragdag ng CVR Content Placard (o ginagamit ang mayroon na), itinatakda ang uri ng content nito sa Avatar gamit ang parehong GUID, at inaalis ang marker. Puwedeng i-undo ang conversion at gamitin ito sa pag-edit ng maraming object nang sabay-sabay.
 
-Gumagana pa rin ang mga marker na nailagay na. Sa `Start`, nagdaragdag ang laro ng `CVRContentPlacard` sa parehong GameObject, itinatakda ito sa `PlacardContentType.Avatar` gamit ang `avatarGuid` at doon ipinapasa ang bawat tawag sa method.
+Gumagana pa rin ang mga marker na nailagay na. Sa laro, nagkakaroon ang bawat marker ng CVR Content Placard para sa avatar nito sa parehong GameObject. Placard ang nakikita at ginagamit ng mga manlalaro, at dito kumikilos ang mga method ng marker.
 
-## Mga field [#fields]
+## Mga field
 
-| Field        | Uri      | Paglalarawan |
+| Pangalan         | Uri     | Paglalarawan |
 |--------------|----------|-------------|
-| `avatarGuid` | `string` | GUID ng avatar na ipapakita sa placard. |
+| `avatarGuid` | `string` | GUID ng avatar na ipapakita. |
 
-## Mga method [#methods]
+## Mga method
 
-| Method | Paglalarawan |
+| Pangalan | Paglalarawan |
 |------|-------------|
-| `ShowAvatarDetailsPage()` | Binubuksan ang pahina ng mga detalye ng avatar sa Main Menu (gamit ang `OpenDetails()` ng placard). |
-| `ChangeAvatar()` | Inililipat ang lokal na manlalaro sa ipinapakitang avatar (gamit ang `PrimaryAction()` ng placard). |
-| `TrySetGuid(string)` | Itinatakda kung aling avatar ang ipapakita ng placard at ibinabalik ang resulta ng `TrySetContent`. Sa class ng laro lamang ito magagamit. |
-| `SetGuid(string)` | Lumang wrapper na tumatawag sa `TrySetGuid` nang hindi ibinabalik ang resulta. |
+| `ShowAvatarDetailsPage()` | Binubuksan ang pahina ng mga detalye ng avatar sa Main Menu, gaya ng button para sa mga detalye ng placard. |
+| `ChangeAvatar()` | Inililipat ang lokal na manlalaro sa avatar, gaya ng pangunahing button ng placard. Walang ginagawa kung hindi pinapayagang gamitin ng manlalaro ang avatar na iyon. |
+| `SetGuid(string)` | Itinatakda ang placard na magpakita ng ibang avatar. |
 
-:::tip[Limitasyon sa pagbukas ng pahina ng mga detalye]
-Hanggang isang beses kada tatlong segundo maaaring magbukas ng pahina ng mga detalye. Iisa ang limitasyong ito para sa lahat ng placard at marker.
+:::tip[Limitasyon sa dalas ng paggamit]
+Kapag tinatawag mula sa mga Unity Event, gumagana ang `ShowAvatarDetailsPage()` at `ChangeAvatar()` nang hanggang isang beses bawat isa kada tatlong segundo. Pinagsasaluhan ang limitasyong ito ng lahat ng placard at marker sa world.
 :::
 
-## Mga kaugnay na pahina [#related]
+## Mga kaugnay na pahina
 
-Tingnan din ang [CVR Content Placard](cvr-content-placard), [Spawnable Pickup Marker](spawnable-pickup-marker) at [CVR Portal Marker](cvr-portal-marker).
-
-## Pinagmulan [#source]
-
-`ABI.CCK.Components.CVRAvatarPickupMarker` sa `Assembly-CSharp.dll` at `ABI.CCK.Components.CCK_CVRAvatarPickupMarkerEditor` sa `Assembly-CSharp-Editor.dll`.
+Tingnan ang [CVR Content Placard](cvr-content-placard), [Spawnable Pickup Marker](spawnable-pickup-marker) at [CVR Portal Marker](cvr-portal-marker).

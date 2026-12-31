@@ -1,79 +1,85 @@
 ---
 title: "Gun Controller"
-description: "Vereinfacht die Einrichtung von Fernkampfwaffen mit Magazin, Feuermodi, Treffererkennung per Partikel oder Raycast, Geräuschen und Animator-Parametern."
+description: "Schnelle Einrichtung von Fernkampfwaffen mit Magazinen, Feuermodi, Treffererkennung per Partikel oder Raycast, Geräuschen und Animator-Parametern."
 tags: [cck, components, gameplay, combat]
 source: "ABI.CCK.Components.GunController (Assembly-CSharp.dll)"
-sourceHash: "71c7b93e7e79"
+sourceHash: "5d2ca26d6232"
 ---
 
-Mit dem Gun Controller lässt sich ein Partikelsystem als netzwerksynchronisierte Waffe im [Combat System](combat-system) einsetzen. Der Gun Controller verwaltet die Munition im Magazin und in der Reserve, setzt den gewählten Feuermodus um und spielt beim Schießen und Nachladen die entsprechenden Geräusche ab. Für die Waffenanimationen setzt er Animator-Parameter, während die Komponente [Damage](damage) am Partikelsystem für den Schaden zuständig ist.
+Der Gun Controller macht ein Partikelsystem zu einer netzwerksynchronisierten Waffe für das [Combat System](combat-system). Die Komponente verwaltet die Munition im Magazin und die Reservemunition, steuert den gewählten Feuermodus, spielt Schuss- und Nachladegeräusche ab und setzt Animator-Parameter für die Animationen der Waffe. Für den eigentlichen Schaden ist eine Komponente vom Typ [Damage](damage) am Partikelsystem zuständig.
 
 <Badge text="Freigegeben für Welten" variant="success" />
 
-## Felder [#fields]
+Das Spiel entfernt den Gun Controller beim Laden von Props und Avataren. Für ein Waffen-Prop werden stattdessen die Komponenten [Damage](damage) und [CVR Damage Raycaster](cvr-damage-raycaster) am Partikelsystem eingerichtet.
+
+## Felder
 
 | Name | Typ | Standardwert | Beschreibung |
 |------|-----|--------------|--------------|
-| `referenceID` | `string` | neue GUID | Die in `Reset()` erzeugte GUID ordnet die über das Netzwerk gemeldeten Schüsse der Waffe zu und muss unverändert bleiben. |
-| `particleSystem` | `ParticleSystem` | keines | Partikelsystem für die Projektile, das für die Funktion der Waffe erforderlich ist. |
-| `shootSounds` | `List<AudioClip>` | leer | Pro Schuss wird einer der Audioclips zufällig ausgewählt. |
-| `reloadSounds` | `List<AudioClip>` | leer | Beim Start des Nachladens wird einer der Audioclips zufällig ausgewählt. |
-| `emptyShootSounds` | `List<AudioClip>` | leer | Bei einem Schussversuch mit leerem Magazin wird einer der Audioclips zufällig ausgewählt. |
-| `magazineSize` | `int` | `1` | Anzahl der Patronen pro Magazin. |
-| `ammoCapacity` | `int` | `10` | Kapazität der Reservemunition. |
-| `firingMode` | `FiringMode` | `HalfAuto` | Auswahl des Feuermodus, siehe Abschnitt „Feuermodi“. |
-| `firingRate` | `float` | `1` | Schuss pro Sekunde bei einem Mindestabstand von `1 / firingRate` Sekunden zwischen zwei Schüssen. |
+| `referenceID` | `string` | neue GUID | Wird beim Hinzufügen der Komponente erzeugt und dient zur Zuordnung der über das Netzwerk übertragenen Schüsse. Darf nicht geändert werden. |
+| `particleSystem` | `ParticleSystem` | keines | Partikelsystem für die Projektile. Ohne diese Zuweisung funktioniert die Waffe nicht. |
+| `shootSounds` | `List<AudioClip>` | leer | Bei jedem Schuss wird zufällig einer der Audioclips ausgewählt. |
+| `reloadSounds` | `List<AudioClip>` | leer | Zu Beginn des Nachladens wird zufällig einer der Audioclips ausgewählt. |
+| `emptyShootSounds` | `List<AudioClip>` | leer | Bei einem Schussversuch mit leerem Magazin wird zufällig einer der Audioclips ausgewählt. |
+| `magazineSize` | `int` | `1` | Patronenzahl pro Magazin. |
+| `ammoCapacity` | `int` | `10` | Reservemunition. |
+| `firingMode` | `FiringMode` | `HalfAuto` | Siehe unten. |
+| `firingRate` | `float` | `1` | Schuss pro Sekunde. Der Mindestabstand zwischen Schüssen beträgt `1 / firingRate` Sekunden. |
 | `reloadTime` | `float` | `1` | Nachladezeit in Sekunden. |
-| `hitDetection` | `HitDetection` | `Particle` | `Particle` (0) oder `Raycast` (1), siehe Abschnitt „Treffererkennung“. |
-| `hitMask` | `LayerMask` | Layer 0 und 8 | Layer, die bei der Trefferprüfung per Raycast berücksichtigt werden. |
+| `hitDetection` | `HitDetection` | `Particle` | `Particle` (0) oder `Raycast` (1), siehe unten. |
+| `hitMask` | `LayerMask` | Layer 0 und 8 | Layer, die der Raycast treffen kann. |
 
-### Feuermodi [#firing-modes]
+Jeder Gun Controller benötigt eine eigene `referenceID`. Beim Duplizieren einer Waffe in Unity oder beim erneuten Platzieren desselben Prefabs bleibt die ID erhalten. Alle anderen Clients kennen dann nur eine der Waffen und geben die Schüsse beider Waffen über diese wieder. Der Schuss erscheint zwar an der Position, an der er abgegeben wurde, aber nur der Animator und der Munitionsstand der einen Waffe reagieren. Auch die Geräusche beim Leerschuss und beim Nachladen werden an dieser Waffe abgespielt. Bei der Build-Prüfung warnt das CCK mit "Some networked components have conflicting Network IDs.". Auto Fix weist jeder Kopie eine neue ID zu.
+
+### Feuermodi
 
 | Wert | Verhalten bei `ShootDown()` |
-|------|----------------------------|
-| `Single` (0) | Gibt einen einzelnen Schuss ab, sofern die Wartezeit seit dem letzten Schuss verstrichen ist, und startet unmittelbar danach das Nachladen. |
-| `HalfAuto` (1) | Gibt einen einzelnen Schuss ab, sofern die Wartezeit seit dem letzten Schuss verstrichen ist. Für den nächsten Schuss ist ein weiterer Aufruf von `ShootDown()` erforderlich. |
+|------|-----------------------------|
+| `Single` (0) | Gibt einen Schuss ab, wenn die Wartezeit seit dem letzten Schuss verstrichen ist, und startet unmittelbar das Nachladen. |
+| `HalfAuto` (1) | Gibt einen Schuss ab, wenn die Wartezeit seit dem letzten Schuss verstrichen ist. Für den nächsten Schuss muss `ShootDown()` erneut aufgerufen werden. |
 | `FullAuto` (2) | Gibt alle `1 / firingRate` Sekunden einen Schuss ab, bis `ShootUp()` aufgerufen wird oder das Magazin leer ist. |
 
-### Treffererkennung [#hit-detection]
+### Treffererkennung
 
-Bei `Particle` aktiviert das Spiel die Kollisionsprüfung und die Kollisionsmeldungen des Partikelsystems und nimmt Layer 8 in die Kollisionslayer auf. Trifft ein Partikel einen Spieler oder ein Objekt mit der Komponente [Object Health](object-health), verursacht die Kollision Schaden.
+Bei `Particle` aktiviert das Spiel die Kollisionsprüfung des Partikelsystems, ergänzt Layer 8 in den Kollisionslayern und aktiviert die Kollisionsmeldungen. Partikel, die einen Spieler oder ein Objekt mit der Komponente [Object Health](object-health) treffen, verursachen bei der Kollision Schaden.
 
-Bei `Raycast` prüft ein vom Transform des Partikelsystems nach vorn gerichteter Strahl für jeden Schuss die in `hitMask` angegebenen Layer auf Treffer. Layer 8 wird der Layermaske immer hinzugefügt, während Trigger-Collider bei der Prüfung unberücksichtigt bleiben. Trifft der Strahl einen Spieler oder ein Objekt mit der Komponente Object Health, wird der Schaden an der Trefferposition angewendet. Das Partikelsystem erzeugt weiterhin Partikel als visuellen Effekt, wobei seine Kollisionsmeldungen deaktiviert sind.
+Bei `Raycast` wird für jeden Schuss vom Transform des Partikelsystems ein Strahl nach vorn ausgesendet, der Treffer anhand von `hitMask` prüft. Layer 8 wird der Layermaske dabei immer hinzugefügt und Trigger-Collider werden ignoriert. Trifft der Strahl einen Spieler oder ein Objekt mit Object Health, wird an der Trefferposition Schaden verursacht. Das Partikelsystem erzeugt weiterhin Partikel als visuellen Effekt, wobei die Kollisionsmeldungen deaktiviert sind.
 
-In beiden Modi übernimmt der Gun Controller die Emission, sodass Partikel nur bei einem Schuss entstehen. Die zeit- und streckenabhängigen Emissionsraten und die Partikelstöße des Partikelsystems werden dafür deaktiviert.
+In beiden Modi übernimmt der Gun Controller die Emission. Die zeit- und streckenabhängigen Emissionsraten und die Partikelstöße des Partikelsystems werden deaktiviert. Partikel entstehen dann nur bei Schüssen. Pro Schuss entspricht die Anzahl ausgesendeter Partikel dem konstanten Wert von Rate over Time am Partikelsystem, abgerundet auf eine ganze Zahl und mit mindestens einem Partikel. Für ein Projektil pro Schuss wird das Feld daher auf `1` gesetzt.
 
-## Methoden [#methods]
+## Methoden
 
-Die Methoden lassen sich aus einem [CVR Interactable](cvr-interactable), über die Eingabeereignisse eines Pickups oder über ein beliebiges UnityEvent aufrufen.
+Diese Methoden dürfen nur auf dem Client des schießenden Spielers aufgerufen werden. Üblicherweise befindet sich ein [CVR Interactable](cvr-interactable) am selben GameObject wie das [CVR Pickup Object](cvr-pickup-object) der Waffe. Der Trigger On Pickup Use Down ruft über Method Call die Methode `ShootDown()` auf, On Pickup Use Up ruft `ShootUp()` auf. Bei beiden bleibt der Broadcast-Typ auf Local Not Networked. Die Waffe meldet jeden Schuss, Leerschuss und Nachladevorgang selbstständig an die anderen Spieler. Wird der Aufruf stattdessen auf allen Clients ausgeführt (durch einen Trigger mit Global Networked oder ein Ereignis, das für alle ausgelöst wird), feuert jeder Client einen eigenen Schuss ab und sendet ihn an die anderen. Jeder Spieler sieht dann so viele Schüsse, wie Spieler in der Instanz sind, und das Magazin leert sich entsprechend schneller.
 
 | Methode | Beschreibung |
 |---------|--------------|
-| `Shoot()` | Gibt unabhängig von Feuermodus und Wartezeit sofort einen Schuss ab und verbraucht dabei Munition. |
-| `ShootDown()` | Startet beim Drücken des Triggers den Schussvorgang gemäß `firingMode`. In VR löst ein leeres Magazin dabei zusätzlich das Nachladen aus. |
-| `ShootUp()` | Beendet das Dauerfeuer beim Loslassen des Triggers. |
-| `Reload()` | Startet einen Nachladevorgang, bei dem nach `reloadTime` Sekunden bis zu `magazineSize - current` Patronen aus der Reserve ins Magazin geladen werden. Wird währenddessen ein Schuss abgegeben, bricht das Nachladen ab. |
-| `GrantMagazineAmmo(int)` | Fügt dem Magazin Patronen hinzu, wobei die Gesamtzahl auf `magazineSize` begrenzt ist. |
-| `GrantReserveAmmo(int)` | Fügt der Reserve Patronen hinzu, wobei die Gesamtzahl auf `ammoCapacity` begrenzt ist. |
+| `Shoot()` | Gibt sofort einen Schuss ab. Feuermodus und Wartezeit werden dabei ignoriert, Munition wird weiterhin verbraucht. |
+| `ShootDown()` | Der Trigger wird gedrückt. Startet den Schussvorgang gemäß `firingMode`. In VR startet bei leerem Magazin außerdem das Nachladen. |
+| `ShootUp()` | Der Trigger wird losgelassen. Beendet das Dauerfeuer. |
+| `Reload()` | Startet das Nachladen. Dabei werden bis zu `magazineSize - current` Patronen nach `reloadTime` Sekunden aus der Reserve ins Magazin geladen. Hat das Nachladen bereits begonnen, bleibt ein weiterer Aufruf wirkungslos. Ein Schuss bricht einen laufenden Nachladevorgang ab. |
+| `GrantMagazineAmmo(int)` | Fügt dem Magazin Patronen hinzu, höchstens bis zu `magazineSize`. |
+| `GrantReserveAmmo(int)` | Fügt der Reserve Patronen hinzu, höchstens bis zu `ammoCapacity`. |
 
-Bei einem Schussversuch mit leerem Magazin wird einer der dafür vorgesehenen Audioclips abgespielt und `dryFire` gesetzt, sofern gerade kein Nachladevorgang läuft. Das Spiel meldet Schüsse, Schussversuche mit leerem Magazin und Nachladevorgänge an alle Clients, damit auch andere Spieler sie sehen und hören.
+Bei einem Leerschuss ohne laufenden Nachladevorgang wird eines der Leerschussgeräusche abgespielt und `dryFire` gesetzt. Schüsse, Leerschüsse und Nachladevorgänge werden über das Netzwerk an alle Clients übertragen und sind damit für andere Spieler ebenfalls sichtbar und hörbar.
 
-## Animator-Parameter [#animator-parameters]
+Schuss-, Leerschuss- und Nachladegeräusche werden als Weltgeräusche abgespielt. Jeder Client gibt höchstens 50 einmalige Weltgeräusche gleichzeitig wieder und kann darüber hinausgehende Geräusche verwerfen (siehe [Inhaltsgrenzen](/cck/content-limits#one-shot-sounds)). Wird der Gun Controller zerstört, enden seine Geräusche und ein laufender Nachladevorgang wird abgebrochen.
 
-Ist am selben GameObject wie der Gun Controller ein `Animator` mit zugewiesenem Animator Controller vorhanden, setzt das Spiel dort die folgenden Parameter. Bei den Parameternamen ist die Groß- und Kleinschreibung maßgeblich.
+## Animator-Parameter
+
+Befindet sich auf dem GameObject des Gun Controllers ein `Animator` mit zugewiesenem Animator Controller, setzt das Spiel die folgenden Parameter. Bei den Namen ist die Groß- und Kleinschreibung zu beachten.
 
 | Parameter | Typ | Wert |
 |-----------|-----|------|
-| `clipAmmoMax` | `int` | Magazingröße, die einmal beim Start festgelegt wird. |
-| `clipAmmo` | `int` | Aktuelle Anzahl der Patronen im Magazin. |
-| `reserveAmmoMax` | `int` | Kapazität der Reservemunition, die einmal beim Start festgelegt wird. |
-| `reserveAmmo` | `int` | Aktuelle Anzahl der Patronen in der Reserve. |
-| `reloading` | `bool` | `true` für die Dauer des Nachladevorgangs. |
-| `fire` | `bool` | Bei jedem Schuss setzt das Spiel den Parameter auf `true`. |
-| `dryFire` | `bool` | Bei einem Schussversuch ohne Munition setzt das Spiel den Parameter auf `true`. |
+| `clipAmmoMax` | `int` | Magazingröße, wird einmal beim Start gesetzt. |
+| `clipAmmo` | `int` | Patronenzahl im Magazin. |
+| `reserveAmmoMax` | `int` | Kapazität der Reservemunition, wird einmal beim Start gesetzt. |
+| `reserveAmmo` | `int` | Patronenzahl in der Reserve. |
+| `reloading` | `bool` | `true` während des Nachladens. |
+| `fire` | `bool` | Wird bei jedem Schuss auf `true` gesetzt. |
+| `dryFire` | `bool` | Wird bei einem Schussversuch ohne Munition auf `true` gesetzt. |
 
-Das Spiel setzt `fire` und `dryFire` auf `true` und nimmt selbst keine Rücksetzung auf `false` vor. Daher müssen die Parameter entweder als Trigger-Parameter angelegt oder im Animator ausdrücklich zurückgesetzt werden, damit sie nach dem ersten Auslösen nicht auf `true` stehen bleiben.
+Das Spiel setzt `fire` und `dryFire` auf `true` und setzt sie nie auf `false` zurück. Die Parameter müssen daher als Trigger-Parameter angelegt oder im Animator zurückgesetzt werden, da sie sonst nach dem ersten Schuss auf `true` bleiben.
 
-## Verwandte Themen [#related]
+## Verwandte Themen
 
-Wenn ein Schadensstrahl pro Partikel ausreicht und weder Munitionsverwaltung noch Schusslogik benötigt werden, ist der [CVR Damage Raycaster](cvr-damage-raycaster) die einfachere Variante. Der Gun Controller entspricht dem Typ `ABI.CCK.Components.GunController` in `Assembly-CSharp.dll`.
+Der [CVR Damage Raycaster](cvr-damage-raycaster) eignet sich für Waffen, die lediglich einen Schadensstrahl pro Partikel benötigen und ohne Munitionsverwaltung oder Schusslogik auskommen.

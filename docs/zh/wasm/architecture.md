@@ -1,133 +1,161 @@
 ---
-title: 运行时架构
-description: CVR 如何集成 Wasmtime、将宿主绑定分别注册到世界链接器和道具链接器，并为每个内容根对象配置独立的 Store。
+title: 脚本的运行方式
+description: ChilloutVR WASM 脚本的运行环境、脚本间的共享范围、对象引用为何采用句柄、每次调用的时间预算，以及脚本抛出异常后的行为。
 tags: [wasm, architecture]
-source: "WasmScripting.WasmManager (Assembly-CSharp.dll)"
-sourceHash: "00438b7d8e22"
+source: "WasmScripting.WasmVM (Assembly-CSharp.dll)"
+sourceHash: "9c9543a3a044"
 ---
 
-每次游戏会话中，CVR 都会创建一个共享的 Wasmtime `Engine` 和两个 `Linker`，即世界链接器和道具链接器。世界模块通过世界链接器实例化，道具和 avatar 模块则使用道具链接器，后者省去了仅限世界的导入项。每个带有已编译模块的内容根对象都有独立的 `Store` 和 `Instance`，调用一旦超出以毫秒计的计算预算，Wasmtime 就会通过 epoch 机制中断执行。下文说明同一个调用为何在道具和世界中表现不同，以及句柄如何引用对象。
+构建世界、道具或 avatar 时，CCK 会将其中的所有脚本编译到同一个 WebAssembly 模块，游戏会在内容旁的沙箱中运行该模块。本页介绍脚本之间可以共享哪些数据、可以访问哪些对象、对象引用与常规 Unity 的行为有何不同、一次调用能执行多久，以及代码抛出异常时游戏如何处理。
 
-## 架构分层 [#layers]
+## 每份内容一个模块
 
-```mermaid
-flowchart LR
-  guest["Your WASM module"] <-->|Wasmtime ABI| vm["WasmVM<br/>one per content root"]
-  world["World linker"] --> vm
-  prop["Prop linker"] --> vm
-  engine["WasmManager<br/>shared Engine"] --> world
-  engine --> prop
-```
+世界、道具或 avatar 的每个已加载副本都有独立运行的模块副本。
 
-| 层 | 职责与组成 |
+| 内容 | 运行的模块副本 |
 | --- | --- |
-| WASM 模块 | 从 `CVR`、`UnityEngine`、`UnityEngine.UI`、`TMPro`、`env` 和 `wasi_snapshot_preview1` 导入，向宿主导出 `_initialize`、`scripting_initialize`、`scripting_create_instance`、`scripting_alloc`、`scripting_raise_exception` 和 `scripting_call_*` 等入口点。 |
-| Wasmtime ABI | `i32`、`i64`、`f32` 和 `f64` 类型的值，以及 WASM 模块的线性内存。 |
-| `WasmVM`（宿主侧，每个内容根对象一个） | 保存单个世界、道具或 avatar 的 `Store`、`Module`、`Instance` 和 `VMData`。 |
-| 世界链接器和道具链接器 | `BindingManager.BindWorld` 为世界注册绑定，`BindingManager.BindProp` 为道具和 avatar 注册绑定。 |
-| `WasmManager` | 管理共享的 `Config` 和 `Engine`，通过 `CVR.Wasmtime` 包装层接入 Wasmtime。 |
+| 世界 | 每个客户端各有一个，在世界加载期间持续运行。 |
+| 道具 | 每个生成的道具，在加载该道具并允许其脚本运行的每个客户端上各有一个。同一道具的两个副本之间不共享任何数据。 |
+| avatar | 每位佩戴该 avatar 的玩家，在加载其 avatar 并允许其脚本运行的每个客户端上各有一个。 |
 
-## WasmManager 管理的共享对象 [#shared-objects-wasmmanager]
+同一份内容中的所有脚本共享模块。脚本可以在字段中保存彼此的引用，通过 `GetComponent<T>()` 查找其他脚本，调用彼此的公开方法，以及共享 `static` 字段。这些调用在模块内部完成，开销与普通 C# 调用相同。不同内容中的脚本彼此不可见，例如道具无法调用世界脚本，而对脚本类型使用 `GetComponent<T>()` 也只能找到自身内容中的脚本。
 
-整个进程共用的 Wasmtime 对象均由 `WasmManager` 管理。
+玩家的 Scripts 内容过滤设置决定 avatar 或道具中的脚本是否能在该玩家的客户端上运行。默认情况下，客户端只运行玩家自己及好友的 avatar 和道具脚本（见[脚本的执行端](runtime-lifecycle.md#who-runs-your-code)）。世界脚本始终运行。
 
-```csharp
-public static Config Config { get; private set; }
-public static Engine Engine { get; private set; }
-public static Linker WorldLinker { get; private set; }
-public static Linker PropLinker { get; private set; }
-```
+每个客户端独立运行模块副本，因此 `Start` 会在每个客户端上各执行一次，不同客户端的随机数可能不同，字段的修改也只发生在执行代码的客户端上。确定由哪个客户端担任权威端（见[运行时生命周期](runtime-lifecycle.md#who-runs-your-code)），再通过[网络通信](networking.md)通知其他客户端。
 
-`Awake()` 会创建 `Config`，启用 epoch 中断、引用类型、多返回值、批量内存操作、调试信息、SIMD 和 WASM 异常，线程支持则始终关闭。随后创建 `Engine` 和两个链接器，通过 `BindingManager.Initialize` 注册异常表，为两个链接器注册绑定，再启动后台计时线程 `WasmEpochTimer`。在 Windows 上，为了让计算预算的计时更准确，还会将系统计时器的分辨率提高到 1 毫秒。
+## 脚本的访问范围
 
-CVR 通过自有程序集 `CVR.Wasmtime`（`Assets/CVR.CCK.Wasm/Wasmtime/CVR.Wasmtime.dll`）封装 Wasmtime，`win-x64` 和 `android-aarch64` 的原生运行时位于 `Assets/CVR.CCK.Wasm/Wasmtime/runtimes/`。旧版 CCK 则随附 `Wasmtime.Dotnet` 34.0.2 软件包。
+调用能否生效由三项规则决定。
 
-## 世界链接器和道具链接器 [#two-linkers-world-and-prop]
+内容类型决定可用的 API。世界脚本可以使用全部接口。道具和 avatar 脚本只提供其中一部分，缺少对象创建、全局设置、输入和世界服务相关接口，具体见下文。在道具或 avatar 中调用这些接口能够编译并加载，但无效果。
 
-两个链接器的绑定都由 `WasmScripting.BindingManager` 注册，CCK 中也包含这个类。
+所有权规则决定哪些对象可以修改。只要能取得对象引用，大多数读取方法就可以使用，但属性写入方法和其他修改方法只对脚本所在内容中的对象有效。[权限与访问控制](permissions.md)介绍了规则及违反规则时抛出的异常。
 
-```csharp
-public static void BindWorld(Linker linker) {
-    WasmStubs.DefineWasmStubs(linker);
-    RegisterBindings.RegisterWorld(linker);
-    BindManualShared(linker);
-    ObjectLinks.BindWorldOnly(linker);
-    GameObjectLinks.BindWorldOnly(linker);
-    GraphicsBufferLinks.Bind(linker);
-    WorldBindings.BindMethods(linker);
-    WorldSettingsBindings.BindMethods(linker);
-    WorldPermissionsBindings.BindMethods(linker);
-    FileStorageBindings.BindMethods(linker);
-}
-```
+当前游戏版本中的 avatar 脚本是特殊情况，凡是执行所有权检查的成员均会抛出异常，其中包括几乎所有 Unity 成员。见 [avatar 脚本](permissions.md#avatar-scripts)。
 
-`BindProp` 只添加与世界链接器相同的存根，再调用 `RegisterBindings.RegisterProp` 和 `BindManualShared`。其中，`BindManualShared` 注册两个链接器共用的 `Debug.Log*`、`Object.Destroy*`、`GameObject.GetComponent*` 和 CVR API。共用的 CVR API 包括 Player、Avatar、AvatarPoint、LocalPlayer、LocalPlayer.CharacterController、Networking、Portal、Prop 及 WasmUtils 的辅助方法。
-
-各虚拟机使用哪个链接器，由 `WasmScriptingBridge` 根据内容类型决定。
-
-| 内容 | 加载方式 | 链接器 |
-| --- | --- | --- |
-| 世界 | 场景加载后，由 `SetupWasmInScene` 加载模块 | `WasmManager.WorldLinker` |
-| 道具 | 由内容加载任务中的 `SetupWasmOnGameObject` 加载模块 | `WasmManager.PropLinker` |
-| avatar | 由内容加载任务中的 `SetupWasmOnGameObject` 加载模块 | `WasmManager.PropLinker` |
-
-桥接层将选定的链接器传给 `WasmVM.Setup`。在 CCK 的编辑器测试模式中，`CVRAssetInfo.type` 同样决定链接器的选择，相关逻辑位于 `WasmScripting.WasmVM`。
-
-### 世界链接器的专有接口 [#what-only-the-world-linker-has]
+### 仅限世界脚本调用的接口
 
 | 类别 | 成员 |
 | --- | --- |
-| 完整绑定类 | `Input`、`Graphics`、`GraphicsBuffer`、`ComputeBuffer`、`ComputeShader`、`RenderParams`、`AvatarBuilder`。兼容性导入项为道具链接器补充了 `Graphics.DrawMeshInstanced` 的一个重载和 `RenderParams.lightProbeProxyVolume`。 |
-| 对象创建 | `Object.Instantiate*`、`GameObject.AddComponent`，`new GameObject`、`new Material`、`new Mesh`、`new Texture2D`（其中一个重载除外）、`new RenderTexture` 等构造函数，以及 `RenderTexture.GetTemporary`、`Sprite.Create`、`AudioClip.Create` 等方法。 |
-| 全局状态写入 | `RenderSettings.*` 的属性写入方法、`Shader.SetGlobal*`、`Physics.gravity`、`Physics2D.gravity`、`Time.timeScale`、`QualitySettings` 的阴影设置、`Random.InitState`、`NavMesh` 数据和导航网格连接的注册，以及 `NavMeshSurface.BuildNavMesh`。 |
-| 直接渲染 | `Camera.Render*`、摄像机命令缓冲区、`ReflectionProbe.RenderProbe`、`Texture2D.ReadPixels`、`GraphicsBuffer.SetData` 和 `GetData`。 |
-| CVR API | `World`、`WorldSettings`、`WorldPermissions`、`FileStorage`。 |
+| 输入和 GPU 操作 | `Input`、`Graphics`（道具仍可使用接受 12 个参数的 `Graphics.DrawMeshInstanced` 重载，最后三个参数为 `Camera`、`LightProbeUsage` 和 `LightProbeProxyVolume`）、`GraphicsBuffer`、`ComputeBuffer`、`ComputeShader`、`RenderParams`、`AvatarBuilder`。 |
+| 对象创建 | `Object.Instantiate`、用于 Unity 组件的 `GameObject.AddComponent`，以及 `new GameObject`、`new Material`、`new Mesh`、`new RenderTexture`、大部分 `new Texture2D` 重载等构造函数、`RenderTexture.GetTemporary`、`Sprite.Create`、`AudioClip.Create`。 |
+| 全局设置 | `RenderSettings` 的写入方法、`Shader.SetGlobal*`、`Physics.gravity`、`Physics2D.gravity`、`Time.timeScale`、`QualitySettings` 的阴影设置、`Random.InitState`、导航网格数据和连接、`NavMeshSurface.BuildNavMesh`。 |
+| 按需渲染 | `Camera.Render` 及其变体、摄像机命令缓冲区、`ReflectionProbe.RenderProbe`、`Texture2D.ReadPixels`、`GraphicsBuffer.SetData` 和 `GetData`。 |
+| CVR 服务 | `World`、`WorldSettings`、`WorldPermissions`、`FileStorage`。 |
 
-各类型的接口详见[绑定列表](api/bindings-surface.mdx)和 [UnityEngine 绑定范围](api/unity-surface.md)。
+当前游戏版本中，在世界和道具脚本中使用 `gameObject.AddComponent<MyScript>()` 添加自定义脚本都会抛出异常，日志显示 `WasmUtils_fn_AddWasmBehaviour_1 threw NullReferenceException, dispatching to the wasm module to handle.` 在 Unity 中将脚本挂到对象上，必要时先禁用，再通过代码启用。各类型的具体接口见[绑定列表](api/bindings-surface.mdx)。
 
-即使道具或 avatar 模块导入了仅限世界的函数，也能完成链接，因为 `WasmVM.FillNonLinkedWithEmptyStubs` 会用空存根补齐所有未解析的函数导入项，并将返回值清零。调用这些存根无效果，只会返回 `0`、`false` 或 `default`。如果函数返回对象，模块收到的句柄为 `0`，而表示空句柄的值只有 `-1`，因此模块会将收到的句柄包装成非空对象。这样一来，道具脚本可能要等到使用返回的对象时才会报错。
+在道具或 avatar 中调用仅限世界的接口时，返回的是默认值，如 `0`、`false`、零向量或 `null`。如果接口返回对象，得到的对象引用并非 `null`，但没有指向可用的目标，第一次对它发起调用就可能失败或作用于错误的对象。使用 `#if CVR_SCRIPTING_CONTEXT_WORLD` 将这类调用排除在道具和 avatar 的构建之外（见[编写 WASM 脚本](authoring.md#compile-defines)），不要依赖返回值来判断调用是否有效。
 
-## 自动生成的绑定与手写绑定 [#generated-and-hand-written-bindings]
+## 对象引用采用句柄
 
-Unity 的自动生成绑定位于 `WasmScripting.Bindings.<Namespace>` 命名空间下，每个类型对应一个绑定类，游戏和 CCK 各自的 `Assembly-CSharp.dll` 都包含这些类，例如 `WasmScripting.Bindings.UnityEngine.TransformLinks`、`WasmScripting.Bindings.UnityEngine.UI.ImageLinks`、`WasmScripting.Bindings.TMPro.TMP_TextLinks` 和 `WasmScripting.Bindings.Unity.AI.Navigation.NavMeshSurfaceLinks`。每个绑定类都提供 `BindWorld` 和 `BindProp` 两个注册方法，`WasmScripting.Bindings.RegisterBindings` 会按类型调用其中一个。
+脚本中的 `GameObject`、`Transform`、`Player` 等游戏对象实际上是一个小型句柄，游戏会在每次调用时根据句柄查找对象。这带来三项影响。
 
-需要特殊封送逻辑或额外访问限制的调用使用 `WasmScripting.Bindings.Manual` 下的手写绑定类（`DebugLinks`、`ObjectLinks`、`GameObjectLinks`、`GraphicsBufferLinks`）。CVR API 的绑定全部手写，例如 `WasmScripting.PlayerBindings`、`PropBindings` 和 `WorldBindings`，CCK 中也有对应的绑定副本。
+`obj == null` 和 `if (obj)` 会询问游戏对象是否仍然存在，因此对象销毁后，`obj == null` 为真，`if (obj)` 为假，与 Unity 的行为相同。`obj is null`、`obj?.Member` 和 `obj ?? other` 只检查 C# 引用，无法识别已被销毁的对象。每次对游戏对象执行 `== null` 都需要调用游戏，因此不要每帧执行数千次这种检查。
 
-风险较高的 Unity 调用会先经过保护类（`WasmEngineGuards`、`WasmGlobalStateGuards`、`WasmShaderGuards`、`WasmTextureGuards`、`WasmInputGate`），由这些类验证参数并将值限制在允许范围内。限制页的[保护机制](limits.md#guards)一节列出了这些保护类。
+即使两次引用来自不同的调用，只要指向同一个对象，使用 `==` 比较的结果就是相等。`ReferenceEquals` 无法用于这种比较。
 
-游戏还提供 Unity 2022 兼容绑定类 `WasmScripting.Bindings.Legacy2022.Legacy2022Links`。`RegisterWorld` 和 `RegisterProp` 都在末尾调用该类，并允许覆盖链接器中的同名定义。CCK 模块仍使用旧的导入名称，包括 `Rigidbody_get_velocity_1`、`PhysicMaterial_*`、`Object_fn_GetInstanceID_1` 和另外约 130 个名称。该绑定类将这些调用转给对应的 Unity 6 成员，在两个链接器中的行为相同。完整列表见[兼容性导入项](api/unity-surface.md#compatibility-imports)。
+句柄只在收到它的运行中模块内有效。不要用 `FileStorage` 保存句柄，也不要在网络消息中发送其值，因为其他客户端以及同一客户端重新加载后使用的句柄都不同。应发送稳定的标识，例如 `player.GetNetworkId()`、子对象索引或数组字段中的索引。
 
-导入名称采用 `<Type>_<kind>_<Member>_<overload>` 格式，如 `Transform_get_position_1`、`Transform_set_position_1`、`Transform_fn_Find_1` 和 `GameObject_ctor_2`。CVR API 从 `CVR` 模块导入（如 `Player_fn_GetUserId_1`），Unity API 则从与各自命名空间同名的模块导入（如 `UnityEngine` 和 `TMPro`）。
+以下道具或世界脚本在运行期间保存 `Player` 引用，发送时只使用该玩家的网络 ID：
 
-## 内容根对象的运行时 WasmVM [#per-root-runtime-wasmvm]
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
 
-每个带有 `WasmVMAnchor` 的根对象都挂载一个 `WasmVM`。`WasmVM` 管理 `Module` 和 `Store`，前者在模块字节的哈希与缓存记录一致时从磁盘缓存加载，后者基于共享的 `Engine` 创建。虚拟机还保存 `Instance`（由 `linker.Instantiate(store, module)` 创建）和 `VMData`。后者记录 `WasmAccessManager`、模块的 `memory`、模块导出项 `scripting_alloc` 和 `scripting_raise_exception`，以及指回虚拟机的引用。
+public partial class LastPresser : WasmBehaviour
+{
+    public GameObject marker;    // a child of this prop or world
+    private Player lastPresser;  // fine to keep while the module runs
 
-所有绑定都会读取线程静态字段 `VMData.Current`，虚拟机在每次调用模块前都会设置该字段。在主线程之外执行绑定时会抛出 `InvalidOperationException`，检查由 `WasmBindingUtils.ThrowIfNotMainThread` 执行。
+    [ExternallyVisible]
+    public void Press()
+    {
+        lastPresser = LocalPlayer.PlayerObject;
 
-## 抢占式中断 [#preemption]
+        // Send a stable id, never the Player or GameObject reference itself.
+        BufferWriter writer = new BufferWriter();
+        writer.Write(lastPresser.GetNetworkId());
+        Networking.SendMessage(writer, null, SendType.Reliable);
+    }
 
-`WasmVM.StartEpochTimer` 从当前虚拟机的计算时间池算出本次调用还能执行多少毫秒，再调用 `WasmManager.StartEpochTimer(store, budgetMs)`，把 Store 的 epoch 截止值设为 1 并唤醒计时线程。如果预算用尽时模块仍在执行，计时线程就会调用 `Engine.IncrementEpoch()`，触发 WASM 陷阱并中断执行。世界的计算时间池比道具和 avatar 的更大，具体数值见限制页的[计算预算](limits.md#compute-budget)一节。
+    void Update()
+    {
+        // == null asks the game, so it is also true once the object is destroyed.
+        if (marker == null) return;
+        marker.SetActive(lastPresser != null);
+    }
+}
+```
 
-## 对象句柄 [#object-handles]
+## 单线程与逐次调用
 
-为在 ABI 两侧传递宿主对象，`WasmAccessManager` 会创建 64 位句柄，其中低 32 位是槽位索引，高 32 位是版本号，`-1` 表示空句柄。每个槽位还会记录对象在包装时的作用域（比如 `Self` 或 `ExternalContent`）。如果对象已销毁或被替换，再使用原句柄就会抛出 `WasmInvalidHandleException`（“Handle ... is stale”）。
+游戏在 Unity 主线程上逐次调用模块，模块自身没有线程。因此无需使用锁，但也无法在一次调用内等待。`StartCoroutine`、`Invoke` 和 `InvokeRepeating` 均不存在，无法通过编译。如果 `async` 方法在某个 `await` 处需要等待，之后也没有机制让它恢复执行，因为游戏只在发送事件时运行模块。可在 `Update` 中自设计时器，将工作分摊到多个帧中执行。
 
-## 构建阶段 [#build-time-summary]
+每次调用绑定接口时都会检查当前是否处于主线程，否则会抛出 `InvalidOperationException`，消息为 `<member> must be called from the main thread.`。正常的事件代码不会遇到这种情况。
 
-在 CCK 中执行构建时，`WasmBuildProcessor` 会收集所有 `WasmBehaviour` 和 `CCKWasmProjectDescriptor` 中列出的脚本，随后生成 `WasmModule.csproj`、运行 `dotnet publish`，并将 `Assets/WasmModule.wasm` 存到根对象的 `WasmVMAnchor` 上。各步骤的细节见[构建流程](build-pipeline.md)。
+## 时间预算
 
-## 来源 [#source]
+游戏每次调用模块都有时间限制，例如对所有脚本执行一次 `Update` 或发送一次触发器事件。时长上限由随时间补充的预算决定。
 
-| 类型 | 职责 |
+| | 世界 | 道具或 avatar |
+| --- | --- | --- |
+| 单次调用最长时间 | 200 ms | 50 ms |
+| 预算用尽时的最短时限 | 10 ms | 2 ms |
+| 预算补充速率 | 每秒 200 ms | 每秒 50 ms |
+| 预算容量 | 10 s | 0.5 s |
+
+因此，世界脚本平均可占用实际时间的 20%，道具或 avatar 脚本则可占用 5%。在内容的第一帧执行结束前，单次调用可以使用全部预算，为加载过程和首次 `Start` 调用留出更多时间。计时从游戏进入模块开始，直到模块返回为止，所以调用游戏接口所花的时间也计入预算。详情见[限制](limits.md#compute-budget)。
+
+调用超出时限时，游戏会立即中断执行。此后的任何代码均不会执行，包括 `catch` 和 `finally`，而此次调用中尚未轮到的脚本也会错过该次执行机会。游戏会记录 `TrapException` 并继续发送事件，但代码执行途中被中断的模块无法恢复。之后对该内容的每次调用都会立即失败并再次抛出 `TrapException`，因此必须重新加载内容，其中的脚本才能再次执行。应将时限视为不可逾越的上限，超时的后果远不止跳过一帧。如果游戏在创建脚本并应用 Inspector 字段值时超出时限，还会停止发送事件（见下文）。
+
+## 脚本抛出异常时的行为
+
+未被捕获的异常如何处理，取决于抛出异常的位置。
+
+| 抛出位置 | 结果 |
 | --- | --- |
-| `WasmManager` | 管理 `Config`、`Engine`、两个链接器及 epoch 计时线程。 |
-| `BindingManager` | 提供 `BindWorld`、`BindProp` 和 `BindManualShared`。 |
-| `RegisterBindings` | 为各类型调用 `BindWorld` 或 `BindProp` 注册绑定。 |
-| `WasmVM` | 管理 Store、模块缓存和计算时间池，并为未解析的导入项补齐存根。 |
-| `WasmAccessManager` | 管理句柄表并解析对象的作用域。 |
-| `WasmScriptingBridge` | 根据内容类型选用链接器。 |
+| 单个事件，如 `Start`、`OnTriggerEnter` 或按钮调用的方法 | 调用结束，模块将异常记为错误，脚本仍可继续运行。 |
+| 帧事件，如 `Update`、`LateUpdate`、`FixedUpdate` 或 `Post` 事件，或同时发给所有脚本的事件，如 `OnPlayerJoined`、`OnPropSpawned`、`OnInputReady` | 所有脚本的此次调用同时结束，尚未轮到的脚本会错过当前帧的该事件（见[执行顺序](events.md#execution-order)）。下次事件到来时，所有脚本仍会运行。 |
+| 构造函数、字段初始化器或 `OnAfterDeserialize` | 整个模块停止。日志显示 `WasmVM threw a trap exception:`，重新加载内容之前，其中的任何脚本都不会再收到事件。 |
 
-## 相关页面 [#related]
+无论哪种情况，组件均保持启用状态，玩家也不会看到任何提示。使用 `try` 和 `catch` 包裹可能出错的代码，尽量简化构造函数和字段初始化器，将初始化工作放在 `Awake` 或 `Start` 中执行。
 
-模块从加载到销毁的过程见[运行时生命周期](runtime-lifecycle.md)。各绑定如何检查所有者和作用域见[权限](permissions.md)，计算预算、保护机制和配额见[限制](limits.md)。
+调用游戏接口失败时，例如尝试写入不属于自身内容的对象，游戏会记录 `<member> threw <ExceptionType>, dispatching to the wasm module to handle.`，随后向脚本抛出异常。在当前游戏版本中，无论游戏原先抛出什么异常，脚本收到的都是 `WasmScripting.WasmRemoteException`，因此 `catch (WasmAccessDeniedException)` 永远无法匹配，甚至无法通过构建。在 WASM 构建中，该类不在 `WasmScripting` 命名空间中，因此 CCK 构建会报错 `CS0246`。`WasmRemoteException` 仅存在于模块内部，直接引用该类也会导致 Unity 自身编译失败。应捕获 `Exception` 并读取消息，消息内容与游戏抛出的异常一致，例如 `Transform_set_position_1 requires Self scope, the target object is ExternalContent.`。在 Debug 构建中，`try` 块内的每个异常都会被另一层异常包装后才传入 `catch`（见[构建流程](build-pipeline.md#debug-and-release-builds)），因此应使用 `e.GetBaseException()` 读取异常，两种构建方式得到的都是同一个异常：
+
+```csharp
+using System;
+using UnityEngine;
+using WasmScripting;
+
+public partial class SafeCall : WasmBehaviour
+{
+    public Transform target;
+
+    void Start()
+    {
+        try
+        {
+            target.position += Vector3.up;
+        }
+        catch (Exception e)
+        {
+            // The same exception in Debug and Release builds.
+            Exception cause = e.GetBaseException();
+            Debug.LogWarning("[SafeCall] could not move " + target.name + ": " + cause.Message);
+        }
+    }
+}
+```
+
+若要主动停止模块，可调用 `CVR.CVRUtils.CrashVM()`。游戏会记录 `Purposely crashing the WasmVM.`，之后不再向该内容发送事件。该类只存在于模块中，Unity 编辑器中没有这个类，因此应将调用放在 `#if CVR_SCRIPTING_ENVIRONMENT` 内。
+
+## 反射默认关闭
+
+CCK 构建模块时会移除反射元数据，以减小模块体积。在运行时按名称查找类型或成员的代码，例如 `Type.GetType`、`GetMethod` 或 `Activator.CreateInstance`，均无法使用。改用 `switch` 或委托表，也可以在项目描述符中启用 Enable Reflection，但模块体积会大幅增加（见[构建流程](build-pipeline.md#project-descriptor)）。
+
+## 相关页面
+
+[运行时生命周期](runtime-lifecycle.md)介绍脚本各部分的执行时机，[权限与访问控制](permissions.md)介绍所有权规则，[事件](events.md)列出所有可接收的事件，[限制](limits.md)列出时间、存储和网络通信方面的具体限额。

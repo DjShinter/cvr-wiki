@@ -1,15 +1,19 @@
 ---
 title: "Pysyvä tallennus"
-description: "Skripti tallentaa asetukset ja pelaajan etenemistiedot globaalin Storage-muuttujan avulla ja tunnistaa vanhat tallennukset versionumeroista."
+description: "Asetusten ja pelaajan etenemistietojen tallentaminen globaalin Storage-muuttujan avulla sekä vanhojen tallennusten tunnistaminen versionumeroista."
 tags: [lua, example, persistence]
-sourceHash: "7076a132992c"
+sourceHash: "d7ad74bd9d82"
 ---
 
-Tämä osa kuvitteellisen roolipelin maailmaskriptistä huolehtii tietojen tallennuksesta ja latauksesta. Skripti tallentaa asetukset `Storage.Public`-tallennustilaan ja pelaajan etenemistiedot `Storage.Private`-tallennustilaan. Molempiin tallennustiloihin se kirjoittaa versionumeron, josta se tunnistaa vanhan tallennuksen. Varsinainen roolipelin koodi on jätetty esimerkistä pois. Kaikki `Storage`-rajapinnan jäsenet kuvataan sivulla [Storage-rajapinta](../api/storage).
+Esimerkki on kuvitteellisen roolipelin maailmaskriptin osa, joka tallentaa ja lataa tietoja. Asetukset tallennetaan tilaan `Storage.Public` ja pelaajan etenemistiedot tilaan `Storage.Private`. Kummassakin tallennustilassa on versionumero, josta skripti tunnistaa vanhan tallennuksen. Varsinaisen roolipelin koodi on jätetty esimerkistä pois. Kaikki `Storage`-rajapinnan jäsenet kuvataan sivulla [Storage-rajapintaviite](../api/storage).
 
-Ota huomioon, että tiedot tallentuvat käyttäjän tietokoneelle, jossa käyttäjä voi poistaa tai muokata niitä.
+Tiedot tallentuvat kunkin pelaajan omalle tietokoneelle pelaaja- ja maailmakohtaisesti. Jokaisella pelaajalla on siis oma tallennuksensa, jota pelaaja voi muokata tai jonka voi poistaa.
 
-## Tallennus ja lataus [#saving-and-loading]
+## Käyttöönotto
+
+Lisää `CVR Lua ClientBehaviour` mihin tahansa maailman GameObjectiin, luo alla olevasta koodista CVR Lua Script ja vedä se Script Asset -kenttään. Skripti ei tarvitse sidontoja Bound Objects -kenttään.
+
+## Tallennus ja lataus
 
 ```lua
 -- A world script. Persistence also works on avatars and props, but only the
@@ -84,9 +88,21 @@ function Start()
 end
 ```
 
-## Toisen resurssin julkisen tallennustilan lukeminen [#reading-another-assets-public-bin]
+## Toimintaperiaate
 
-Skripti voi myös lukea muun sisällön julkista tallennustilaa, mutta siihen ei voi kirjoittaa. Tarkemmat tiedot ovat kohdassa [Vain luettavissa oleva julkinen tallennustila](../api/storage#read-only-public-bin).
+Erillistä tallennusfunktiota ei ole. `Set*` muuttaa tallennustilan sisältöä muistissa, ja peli kirjoittaa muuttuneet tallennustilat automaattisesti levylle enintään kerran 30 sekunnissa sekä maailman latauksen purkamisen yhteydessä. `SetTable` tallentaa kopion taulusta `PLAYERS`, joten kutsu funktiota `SaveGame()` uudelleen taulun muokkaamisen jälkeen.
+
+Jos avain `version` puuttuu, tallennusta ei vielä ole, sillä tallennustila on tyhjä ilman tiedostoa. Kun tallennettavien tietojen rakenne muuttuu, suurenna versionumeroa `LATEST_PRIVATE_VERSION` ja lisää vaihe vanhojen tallennusten päivittämiseen uuteen muotoon, jotta niitä ei lueta uuden rakenteen mukaisina.
+
+`SetTable` jättää pois arvot, joita se ei voi tallentaa, kuten funktiot ja userdata-arvot. Säilytä siis taulussa `PLAYERS` vain lukuja, merkkijonoja, totuusarvoja ja tauluja.
+
+## Testaus
+
+Liity maailmaan ja tarkista päävalikon Lua-konsoli, johon skripti tulostaa molempien tallennustilojen polut ja koot. Ensimmäisellä käynnillä syntyy uusi tallennus. Poistu maailmasta, jolloin peli kirjoittaa tallennuksen levylle, ja liity uudelleen. Skripti löytää versionumeron ja lataa taulun `PLAYERS` luomatta sitä uudelleen. Avaa tulostetussa polussa oleva `public.json`, niin asetukset näkyvät tavallisena tekstinä. Sulje peli ja poista kyseisestä sijainnista maailman kansio, jos haluat testata ensimmäistä käyntiä uudelleen.
+
+## Toisen resurssin julkisen tallennustilan lukeminen
+
+Skripti voi lukea myös muun sisällön julkista tallennustilaa, mutta siihen ei voi kirjoittaa. Tarkemmat tiedot ovat kohdassa [Vain luettavissa oleva julkinen tallennustila](../api/storage#read-only-public-bin).
 
 ```lua
 CVR = require("CVR")

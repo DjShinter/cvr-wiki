@@ -1,101 +1,99 @@
 ---
 title: "Combat System"
-description: "PvP や PvE のワールドで、ローカルプレイヤーの体力、アーマー、シールドを管理し、自動回復やリスポーン、ダメージ数値の表示、戦闘イベントを処理するコンポーネントです。"
+description: "PvP や PvE 用にローカルプレイヤーの体力、アーマー、シールドを管理し、自動回復、リスポーン、ダメージ数値、戦闘イベントを扱うワールド用コンポーネントです。"
 source: "ABI.CCK.Components.CombatSystem (Assembly-CSharp.dll)"
-sourceHash: "272184f40bf7"
+sourceHash: "f82971669e8f"
 ---
 
-プレイヤーの体力、アーマー、シールドを扱うワールドには、Combat System を 1 つ配置します。Combat System は [Damage](damage) や [Game Instance Controller](game-instance-controller) と連携し、自動回復、リスポーン、ダメージ数値の表示、戦闘イベントを処理します。
+プレイヤーに体力、アーマー、シールドを持たせるには、ワールドに Combat System を 1 つ配置します。[Damage](damage) や [Game Instance Controller](game-instance-controller) と連携して、自動回復、リスポーン、ダメージ数値の表示、戦闘イベントを処理します。
 
 <Badge text="許可対象：ワールド" variant="success" />
 
 ## 体力、アーマー、シールド [#health-armor-and-shield]
 
-`CombatSystem` の基底クラスは、[Object Health](object-health) と同じ `Health`（`Assembly-CSharp.dll` の `ABI.CCK.Scripts.Health`）です。以下のフィールドはすべて基底クラスから引き継ぎます。
+[Object Health](object-health) にも同じフィールドがあり、動作も共通です。
 
 | フィールド | 既定値 | 説明 |
 |-------|---------|-------------|
-| `referenceID` | `Reset()` 時に生成する GUID | 読み取り専用の識別子です。編集しないでください。実行時にはゲームがローカルプレイヤーの ID に置き換えます。 |
-| `healthBaseAmount` / `healthMaxAmount` | `100` / `100` | ゲームやラウンドの開始時の体力と、体力の最大値です。 |
-| `healthRegenerationDelay` / `Rate` / `Cap` | `0` | 自動回復が始まるまでの秒数、1 秒当たりの回復量、回復が止まる体力の値です。 |
-| `armorBaseAmount` / `armorMaxAmount` | `0` | 初期アーマー値と最大アーマー値です。 |
-| `armorRegenerationDelay` / `Rate` / `Cap` | `0` | アーマーの自動回復設定です。各値の意味は体力と同じです。 |
-| `shieldBaseAmount` / `shieldMaxAmount` | `0` | 初期シールド値と最大シールド値です。 |
-| `shieldRegenerationDelay` / `Rate` / `Cap` | `0` | シールドの自動回復設定です。各値の意味は体力と同じです。 |
+| `referenceID` | 追加時に生成される GUID | 読み取り専用の識別子です。編集しないでください。ゲーム内ではローカルプレイヤーの ID に置き換わります。 |
+| `healthBaseAmount` / `healthMaxAmount` | `100` / `100` | ゲームやラウンド開始時の体力と最大体力です。 |
+| `healthRegenerationDelay` / `Rate` / `Cap` | `0` | 自動回復の開始までの秒数、1 秒あたりの体力回復量、回復が止まる値です。 |
+| `armorBaseAmount` / `armorMaxAmount` | `0` | 初期アーマーと最大アーマーです。 |
+| `armorRegenerationDelay` / `Rate` / `Cap` | `0` | 体力と同様のアーマーの自動回復設定です。 |
+| `shieldBaseAmount` / `shieldMaxAmount` | `0` | 初期シールドと最大シールドです。 |
+| `shieldRegenerationDelay` / `Rate` / `Cap` | `0` | 体力と同様のシールドの自動回復設定です。 |
 
-自動回復は、最後にダメージを受けてから `delay` 秒後に始まり、プレイヤーがダウンしておらず、回復速度がゼロでない間に限って進みます。
+最後にダメージを受けてから `Delay` 秒が経過すると自動回復が始まり、1 秒あたり `Rate` ずつ回復し、値が `Cap` に達すると停止します。現在値が `Cap` 未満で、プレイヤーがダウンしていない場合に限り回復します。各 `Cap` の既定値は `0` なので、値を設定しないと自動回復しません。通常は最大値と同じ値に設定します。
 
 ## ダメージ数値 [#damage-numbers]
 
-CCK 4.0.2 で `Health` に追加された `UI` の見出しに、ダメージ数値の表示を設定するフィールドがまとまっています。
+CCK 4.0.2 以降、Inspector の UI 見出しの下に次のフィールドがあります。
 
 | フィールド | 型 | 既定値 | 説明 |
 |-------|------|---------|-------------|
-| `enableDamageNumbers` | `bool` | `false` | ダメージが適用されるたびに、ヒットした位置に浮かぶ数値を表示します。 |
-| `customDamageNumbers` | `bool` | `false` | このコンポーネント専用のダメージ数値用パーティクルシステムを生成し、専用の数字シートと色を使えるようにします。 |
-| `damageNumberSheet` | `Texture2D` | なし | パーティクルのマテリアルに `_DamageNumberSheet` として渡す数字シートです。サンプルは `Assets/CVR.CCK/Assets/Textures/` の `numbers.png` と `numbers_alternative.png` です。 |
-| `damageColor` | `Color` | 赤 | `_DamageColor` として渡します。 |
-| `healingColor` | `Color` | 緑 | `_HealingColor` として渡します。 |
+| `enableDamageNumbers` | `bool` | `false` | ダメージや回復が適用されるたびに、空中に浮かぶ数値を表示します。[Gun Controller](gun-controller)、[CVR Damage Raycaster](cvr-damage-raycaster)、パーティクルの衝突による攻撃では命中地点に表示します。トリガーとの接触、継続ダメージなど、命中地点がないダメージはワールド内の Combat System 自体の位置に表示します。 |
+| `customDamageNumbers` | `bool` | `false` | このコンポーネント専用のダメージ数値表示用パーティクルシステムを生成し、独自の数字画像と色を使えるようにします。 |
+| `damageNumberSheet` | `Texture2D` | なし | 数値の表示に使う数字画像です。CCK にはサンプルとして `numbers.png` と `numbers_alternative.png` が同梱されています。 |
+| `damageColor` | `Color` | 赤 | ダメージ数値の色です。 |
+| `healingColor` | `Color` | 緑 | 回復量の数値の色です。 |
 
-数字シートと 2 種類の色が表示に反映されるのは、`customDamageNumbers` をオンにした場合だけです。
+画像と 2 つの色は `customDamageNumbers` を有効にした場合にのみ使われます。
 
 ## 一般設定とリスポーン [#general-and-respawn]
 
 | フィールド | 型 | 既定値 | 説明 |
 |-------|------|---------|-------------|
-| `friendlyFire` | `bool` | `false` | 味方のプレイヤーにもダメージを与えられるようにします。 |
-| `respawnBehavior` | `RespawnBehavior` | `RespawnOnWorld` | ダウン後の動作です。選べる値は下記を参照してください。 |
-| `respawnPoint` | `Transform` | なし | `RespawnOnPoint` で移動先に使います。 |
-| `respawnTime` | `float` | `10` | ダウンしてからリスポーンするまでの秒数です。負の値を指定すると、自動リスポーンが無効になります。 |
+| `friendlyFire` | `bool` | `false` | 同じチームのプレイヤーにダメージを与えられるようにします。[Game Instance Controller](game-instance-controller) のチームに参加していないプレイヤーは全員同じチームとして扱われます。この設定が無効の場合、チーム戦以外ではほかのプレイヤーが発射した Gun Controller や、手に持っている [CVR Pickup Object](cvr-pickup-object) からのダメージは適用されません。ワールド内の危険地帯など、プレイヤーに起因しないダメージは常に適用されます。チームのない個人戦 PvP では有効にします。 |
+| `respawnBehavior` | `RespawnBehavior` | `RespawnOnWorld` | プレイヤーがダウンした後の動作です。下表を参照してください。 |
+| `respawnPoint` | `Transform` | なし | `RespawnOnPoint` が使う移動先です。 |
+| `respawnTime` | `float` | `10` | ダウンしてからリスポーンするまでの秒数です。負の値を設定すると自動リスポーンが無効になります。 |
 
-ダウン後の動作を指定する `RespawnBehavior` には、次の 4 つの値があります。
+`RespawnBehavior` には 4 つの値があります。
 
 | 値 | 動作 |
 |-------|-----------|
-| `RespawnOnWorld`（0） | [CVR World](cvr-world) のスポーン地点でリスポーンします。 |
-| `RespawnOnPoint`（1） | プレイヤーを `respawnPoint` にテレポートします。 |
-| `RespawnInPlace`（2） | プレイヤーがダウンした場所で復帰します。 |
-| `None`（3） | 自動ではリスポーンしません。`RespawnIfNecessary()` を明示的に呼び出してください。 |
+| `RespawnOnWorld` (0) | [CVR World](cvr-world) のスポーン地点でリスポーンします。 |
+| `RespawnOnPoint` (1) | プレイヤーを `respawnPoint` にテレポートします。 |
+| `RespawnInPlace` (2) | ダウンした場所で復活します。 |
+| `None` (3) | 自動リスポーンしません。[Game Instance Controller](game-instance-controller) のラウンド開始時、またはスクリプティング対応ビルドで Lua スクリプトが `RespawnIfNecessary()` を呼び出すまでダウンしたままになります。 |
 
-プレイヤーはダウンすると、手にしていたものを落とし、リスポーンするまでは移動やインタラクション可能なオブジェクトの操作ができなくなります。
+ダウンしたプレイヤーは持っているものをすべて落とし、リスポーンするまで移動やインタラクタブルの操作ができません。ほかのプレイヤーからは、リスポーンまでの間、そのアバターでゲーム既定の死亡アニメーションが再生されているように見えます。Game Instance Controller でラウンドが始まると、ダウン中の全プレイヤーがリスポーンします。
 
 ## イベント [#events]
 
-| イベント | 発火条件 |
+| イベント | 発生条件 |
 |-------|-----------|
-| `playerDownEvent` | ローカルプレイヤーの体力が 0 になったときです。 |
-| `playerHitEvent` | ローカルプレイヤーが [Damage](damage) コンポーネントによる攻撃を受けたときです。 |
-| `playerRespawnEvent` | プレイヤーがダウン後にリスポーンしたときです。 |
-| `playerRevitalizeEvent` | 自動回復以外の手段でプレイヤーの体力が回復したときです。 |
-| `playerDownedEvent`（PVP） | リモートプレイヤーがローカルプレイヤーの体力を 0 にしたときです。 |
-| `downedAnotherPlayerEvent`（PVP） | ローカルプレイヤーがリモートプレイヤーの体力を 0 にしたときです。 |
-| `playerGotHitEvent`（PVP） | ローカルプレイヤーが、リモートプレイヤーの Damage コンポーネントによる攻撃を受けたときです。 |
-| `hitAnotherPlayerEvent`（PVP） | ローカルプレイヤーが Damage コンポーネントでリモートプレイヤーに攻撃を当てたときです。 |
+| `playerDownEvent` | ローカルプレイヤーの体力が 0 に達したとき。 |
+| `playerHitEvent` | ローカルプレイヤーにダメージや回復が適用されたとき。単発の攻撃では 1 回、継続ダメージや接触ダメージの適用中は毎フレーム発生します。負のダメージ量によって回復した場合にも発生します。Friendly Fire の設定で防がれたダメージや、ダウン中に受けたダメージでは発生しません。 |
+| `playerRespawnEvent` | ダウンしたプレイヤーがリスポーンしたとき。 |
+| `playerRevitalizeEvent` | 現在のゲームビルドでは発生しません。 |
+| `playerDownedEvent` (PVP) | ローカルプレイヤーがダウンしたとサーバーから通知されたとき。 |
+| `downedAnotherPlayerEvent` (PVP) | ローカルプレイヤーがほかのプレイヤーをダウンさせたとサーバーから通知されたとき。 |
+| `playerGotHitEvent` (PVP) | ローカルプレイヤーが攻撃を受けたとサーバーから通知されたとき。 |
+| `hitAnotherPlayerEvent` (PVP) | ローカルプレイヤーがほかのプレイヤーに攻撃を当てたとサーバーから通知されたとき。 |
 
-基底クラスには、Inspector に表示されない `damageReceivedEvent` もあります。このイベントも含め、ここで挙げたイベントはすべて、ほかのシリアライズされた UnityEvent と同じように、ワールドの読み込み時にゲームのイベントフィルターを通ります。
+`playerDownedEvent` と `playerGotHitEvent` は、ほかのプレイヤーによる攻撃かどうかにかかわらず、ダウンしたり攻撃を受けたりしたのがローカルプレイヤーの場合にだけ発生します。`downedAnotherPlayerEvent` と `hitAnotherPlayerEvent` は、サーバーがローカルプレイヤーを攻撃者として通知した場合にのみ発生します。
+
+これらはすべて Unity Event で、ローカルプレイヤーのクライアントで実行されます。ワールドの読み込み時にはゲームが許可する呼び出しだけが残ります（[使用可能なコンポーネント](/cck/allowed-components)を参照）。
 
 ## シェーダーのグローバル変数 [#shader-globals]
 
-以下のシェーダーのグローバル変数は、ゲームが毎フレーム更新します。
+ゲームが体力、アーマー、シールドについて表示するのはダメージ数値だけなので、ステータス表示は独自に作成します。ワールドでは HUD や画面表示用のシェーダーで以下のグローバル変数を読み取ります。アバターでは [CVR Parameter Stream](cvr-parameter-stream) の Current Health、Current Armor、Current Shield のいずれかのエントリーで、アバターを使用しているプレイヤーの Combat System の値を読み取り、Animator を制御できます。
 
-| グローバル変数 | 値 |
-|--------|-------|
-| `_CVRCombatSystemHealth` | `(currentHealth, healthMaxAmount, healthRegenerationDelay, Time.time - healthRegenerationTimer)` |
-| `_CVRCombatSystemArmor`  | `(currentArmor, armorMaxAmount, armorRegenerationDelay, Time.time - armorRegenerationTimer)` |
-| `_CVRCombatSystemShield` | `(currentShield, shieldMaxAmount, shieldRegenerationDelay, Time.time - shieldRegenerationTimer)` |
+ゲームはローカルプレイヤーの状態を毎フレーム、次のグローバルベクトルに設定します。
 
-## 補足 [#notes]
+| グローバル変数 | x | y | z | w |
+|--------|---|---|---|---|
+| `_CVRCombatSystemHealth` | 現在の体力 | `healthMaxAmount` | `healthRegenerationDelay` | 最後のダメージからの経過秒数 |
+| `_CVRCombatSystemArmor` | 現在のアーマー | `armorMaxAmount` | `armorRegenerationDelay` | 最後のダメージからの経過秒数 |
+| `_CVRCombatSystemShield` | 現在のシールド | `shieldMaxAmount` | `shieldRegenerationDelay` | 最後のダメージからの経過秒数 |
 
-ゲームが `Start` で静的な `CombatSystem.Instance` を設定するため、同時に有効になる Combat System は 1 つに限られます。
+w が z に達すると自動回復が始まります。
 
-ゲーム側の `Health` には `controlMode` フィールド（`Local` または `Server`）があり、自動回復と継続ダメージが進むのは `Local` モードのときだけです。CCK ではこのフィールドはシリアライズの対象外です。
+## 注意事項 [#notes]
 
-ダウン中のプレイヤーを強制的にリスポーンさせるには、公開メソッドの `RespawnIfNecessary()` を呼び出します。
+Combat System は 1 ワールドにつき 1 つ使います。複数ある場合、ゲームは最後に動作を開始したものだけを使います。
 
 ## 関連ページ [#related]
 
-関連するコンポーネントの詳細は [Damage](damage)、[Object Health](object-health)、[Game Instance Controller](game-instance-controller) で確認できます。
-
-## 実装の参照先 [#source]
-
-コンポーネントの実装は `ABI.CCK.Components.CombatSystem`、基底クラスは `ABI.CCK.Scripts.Health` です。どちらも `Assembly-CSharp.dll` にあります。
+[Damage](damage)、[Object Health](object-health)、[Game Instance Controller](game-instance-controller) も参照してください。

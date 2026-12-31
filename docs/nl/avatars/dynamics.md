@@ -1,130 +1,129 @@
 ---
 title: "Dynamica met Dynamic Bones, Magica Cloth en wind"
-description: "Secundaire beweging op avatars en props, met Dynamic Bones, Magica Cloth 1 en 2, onderlinge botsingen, het CVRWindZone-windsysteem, gesynchroniseerde zwaartekracht, teleports en contentfilters."
+description: "Secundaire beweging op avatars en props in de huidige build van het spel, met Dynamic Bones, Magica Cloth 1 en 2, onderlinge botsingen, windzones, gesynchroniseerde zwaartekracht, resets bij teleports en de contentfilters die deze systemen verwijderen."
 tags: [avatars, props, dynamics, magica-cloth, dynamic-bones, wind, runtime]
 source: "ABI_RC.Core.Player.CVRDynamicsManager (Assembly-CSharp.dll)"
-sourceHash: "40a9c2c6f8bf"
+sourceHash: "f9a1d757d40c"
 ---
 
-Secundaire beweging is de vrije beweging van bijvoorbeeld haar, staarten, oren, rokken en andere stoffen. ChilloutVR ondersteunt hiervoor Dynamic Bones, Magica Cloth 1 en Magica Cloth 2 en bepaalt bij het laden van een avatar of prop hoe culling, contact met andere spelers, wind, zwaartekracht en contentfilters op deze systemen worden toegepast.
+Secundaire beweging omvat alles wat uit zichzelf zwaait, veert of wappert, zoals haar, staarten, oren, rokken en andere stoffen. ChilloutVR gebruikt daarvoor drie systemen, namelijk Dynamic Bones, Magica Cloth 1 en Magica Cloth 2. Deze pagina beschrijft wat het spel na het laden van een avatar of prop met deze systemen doet, van het overschrijven van cullinginstellingen en contact met de handen van andere spelers tot de invloed van wind, zwaartekracht en de contentfilters van de kijker.
 
 ## Ondersteunde systemen [#supported-systems]
 
-Deze drie systemen worden los van de CCK geleverd en hebben geen extra CCK-module nodig. Importeer het pakket uit de Unity Asset Store en gebruik de componenten zoals gebruikelijk. Het spel voert de geserialiseerde componenten uit met de eigen versie van elk systeem.
+Geen van de drie systemen wordt met de CCK meegeleverd. Importeer het pakket uit de Unity Asset Store in het project en gebruik de componenten zoals gebruikelijk. De CCK heeft hiervoor geen uitbreidingsmodule. Het spel heeft een eigen versie van elk systeem en voert daarmee de opgeslagen componenten uit.
 
 | Systeem | Toegestaan op | Bijzonderheden |
 |--------|------------|-------|
-| Dynamic Bones (`DynamicBone`, `DynamicBoneCollider`, `DynamicBonePlaneCollider`) | avatars, props, werelden | Het spel gebruikt een eigen implementatie op basis van jobs (`Zettai.DbJobsAvatarManager`). Componenten met meerdere roots passen hun verdelingscurven toe op elke root. |
-| Magica Cloth 2 (`MagicaCloth`, `MagicaCapsuleCollider`, `MagicaSphereCollider`, `MagicaPlaneCollider`) | avatars, props, werelden | Werkt zonder CCK-module. Mesh cloth, bone cloth en bone spring worden alle ondersteund. |
+| Dynamic Bones (`DynamicBone`, `DynamicBoneCollider`, `DynamicBonePlaneCollider`) | avatars, props, werelden | Het spel heeft een eigen implementatie, die op enkele punten afwijkt van de versie uit de Asset Store. Componenten met meerdere roots passen de verdelingscurven op elke root toe. |
+| Magica Cloth 2 (`MagicaCloth`, `MagicaCapsuleCollider`, `MagicaSphereCollider`, `MagicaPlaneCollider`) | avatars, props, werelden | Mesh cloth, bone cloth en bone spring werken alle drie. |
 | Magica Cloth 1 (`MagicaBoneCloth`, `MagicaBoneSpring`, `MagicaMeshCloth`, `MagicaMeshSpring`, `MagicaRenderDeformer`, `MagicaVirtualDeformer` en de bijbehorende colliders) | avatars, props, werelden | `MagicaAvatar`, `MagicaAvatarParts`, `MagicaPhysicsManager` en de windcomponenten van Magica Cloth 1 zijn alleen toegestaan in werelden. |
 | Unity `Cloth` | alleen werelden | Het spel verwijdert deze component van avatars en props. |
 
-Magica Cloth 2 is een apart verkrijgbaar betaald pakket. Het spel verwijst ernaar via de gebruikelijke assemblynaam `MagicaClothV2`. Importeer het pakket daarom zonder de assemblydefinitie te hernoemen. De huidige spelbuild legt niet vast welke versie van Magica Cloth 2 is meegeleverd. Raadpleeg de releaseopmerkingen voordat het pakket in een project wordt bijgewerkt.
+Magica Cloth 2 is een apart aan te schaffen betaalde asset. Het spel verwijst ernaar met de gebruikelijke assemblynaam `MagicaClothV2`. Importeer het pakket daarom in de oorspronkelijke vorm en wijzig de naam van de assemblydefinitie niet. Raadpleeg de releaseopmerkingen voor de versie van Magica Cloth 2 die met het spel wordt meegeleverd voordat het pakket in het project wordt bijgewerkt.
 
 ## Cullinginstellingen van het spel [#culling-settings-the-game-enforces]
 
-Wanneer een avatar of prop laadt, kan het spel de instellingen voor cameraculling van Magica-componenten uit de Inspector overschrijven.
+Bij het laden van een avatar of prop herschrijft het spel de instellingen voor cameraculling op Magica-componenten. De instellingen in de Inspector komen dus niet altijd overeen met wat in het spel wordt toegepast.
 
 | Component | Lokale avatar | Alle andere exemplaren (avatars van andere spelers en alle props) |
 |-----------|-----------------|---------------------------------------------------------|
-| Magica Cloth 2, mesh cloth | Cameraculling `Off` | Cameraculling `Keep` (pauzeert zolang verborgen), methode `ManualRenderer` met de eigen bronrenderers als cullingrenderers |
+| Magica Cloth 2, mesh cloth | Cameraculling `Off` | Cameraculling `Keep` (pauzeert zolang verborgen), methode `ManualRenderer`, met de bronrenderers van de cloth als cullingrenderers |
 | Magica Cloth 2, bone cloth en bone spring | Cameraculling `Off` | De ingestelde modus blijft behouden |
-| Magica Cloth 1, alle cloth | Cullingmodus wordt overschreven | Bij mesh cloth wordt de modus overschreven, bij de overige typen blijft de ingestelde modus behouden |
+| Magica Cloth 1, alle cloth-typen | Het spel overschrijft de cullingmodus | Bij mesh cloth overschrijft het spel de cullingmodus, bij de overige typen blijft de ingestelde modus behouden |
 
-Op de lokale avatar blijft de cloth-simulatie altijd draaien, ook bij wegkijken of in een spiegel. In de standaardmodus `AnimatorLinkage` volgt bone cloth van Magica Cloth 2 de `Animator` van de avatar. Bij andere spelers stelt het spel de Animator in op Cull Update Transforms. Dat correspondeert met `Reset`, waardoor bone cloth op die avatars wordt gereset zodra geen van de bijbehorende renderers zichtbaar is.
+De cloth-simulatie op de lokale avatar pauzeert nooit en loopt dus ook door bij het wegkijken of het gebruik van een spiegel. Als bone cloth van Magica Cloth 2 op de standaardmodus `AnimatorLinkage` staat, volgt de simulatie de `Animator` van de avatar. Het spel stelt de `Animator` van elke avatar in op Always Animate, ook bij kopieën van andere spelers. Magica vertaalt die instelling naar cullingmodus `Off`. Bone cloth op avatars van andere spelers blijft daardoor ook bewegen als geen enkele bijbehorende renderer zichtbaar is. Culling op basis van afstand, beeld en rang deactiveert nog steeds de hele avatar, inclusief cloth (zie [Schaling en culling](/avatars/scaling-and-culling#what-happens-when-an-avatar-is-culled)).
 
-Voor avatars schakelt het spel de teleportafhandeling van Magica zelf uit. In Magica Cloth 2 krijgt `teleportMode` de waarde none en in Magica Cloth 1 schakelt het spel `ResetAfterTeleport` uit. Het spel verzorgt de reset zelf, zoals beschreven onder [Teleports](#teleports).
+Op avatars schakelt het spel ook de eigen teleportafhandeling van Magica uit (in Magica Cloth 2 krijgt `teleportMode` de waarde none en in Magica Cloth 1 wordt `ResetAfterTeleport` uitgeschakeld), omdat het spel cloth zelf reset. Zie [Teleports](#teleports) hieronder.
 
 ## Botsingen tussen spelers [#intercollision]
 
-Met onderlinge botsingen kunnen de colliders van een speler invloed uitoefenen op Dynamic Bones en Magica Cloth 2 van een andere speler. `CVRDynamicsManager` voert dit uit volgens de instellingen van de kijker. Een avatar kan dit gedrag niet afdwingen of uitschakelen. Magica Cloth 1 doet niet mee.
+Door onderlinge botsingen kunnen de colliders van een speler tegen Dynamic Bones en Magica Cloth 2 van andere spelers duwen. Dit gedrag hangt volledig af van de instellingen van de kijker onder Settings > Interactions > Dynamic Bone Interaction. Een avatar kan het dus niet afdwingen of uitschakelen. Magica Cloth 1 doet hier niet aan mee.
 
-| Instellingssleutel | Waarden | Waarde na migratie van instellingen | Functie |
-|-------------|--------|-------------------------------------|------------------|
-| `InteractionDynamicBoneInterCollisionEnabled` | aan, uit | aan | Hoofdschakelaar. |
-| `InteractionDynamicBoneInterCollisionRelationFromMe` | `None`, `Friends`, `Everyone` | `Friends` | Van wie de dynamica op colliders van de lokale speler mag reageren. |
-| `InteractionDynamicBoneInterCollisionRelationForMe` | `None`, `Friends`, `Everyone` | `Friends` | Wiens colliders de dynamica van de lokale speler mogen raken. |
-| `InteractionDynamicBoneInterCollisionRelationGlobal` | `None`, `Friends`, `Everyone` | `None` | Botsingen tussen twee andere partijen. Bij `Friends` moeten beide bevriend zijn met de lokale speler. |
-| `InteractionDynamicBoneInterCollisionPlacement` | `Hands`, `HandAndFingers`, `Everything` | `Hands` | Welke colliders worden gedeeld, op basis van de bovenliggende Humanoid-bone. |
+| Instelling (sleutel) | Waarden | Standaard | Functie |
+|---------------|--------|---------|------------------|
+| Enable Interaction (`InteractionDynamicBoneInterCollisionEnabled`) | aan, uit | aan | Hoofdschakelaar. |
+| I can interact with (`InteractionDynamicBoneInterCollisionRelationFromMe`) | None, Friends, Everyone | Friends | Van wiens avatars of props de dynamica mag reageren op de colliders van de lokale speler. |
+| Can interact with me (`InteractionDynamicBoneInterCollisionRelationForMe`) | None, Friends, Everyone | Friends | Wiens colliders de dynamica van de lokale speler mogen raken. |
+| Global Interaction (`InteractionDynamicBoneInterCollisionRelationGlobal`) | None, Friends, Everyone | None | Botsingen tussen twee andere partijen. Bij Friends moeten beide bevriend zijn met de lokale speler. |
+| Collision Placement (`InteractionDynamicBoneInterCollisionPlacement`) | Hands, HandAndFingers, Everything | Hands | Welke colliders worden gedeeld, afhankelijk van de Humanoid-bone waaronder ze staan. |
 
-Voor de plaatsing van een collider zoekt het spel maximaal 20 niveaus omhoog naar de dichtstbijzijnde Humanoid-bone. `Hands` deelt colliders onder de linker- of rechterhandbone en `HandAndFingers` voegt de vingerbones toe. `Everything` deelt alle colliders, ook zonder bovenliggende Humanoid-bone.
+Het spel bepaalt de plaatsing van een collider door maximaal 20 niveaus omhoog te zoeken naar de dichtstbijzijnde Humanoid-bone. Hands deelt colliders onder de linker- of rechterhandbone, HandAndFingers voegt de vingerbones toe en Everything deelt alle colliders, ook die zonder bovenliggende Humanoid-bone.
 
-Het spel behandelt alleen de avatar van een speler als de eigen avatar of als die van een vriend. Voor props telt de vriendschapsstatus van de speler die de prop heeft gespawnd. Een zelf gespawnde prop valt buiten beide categorieën. Met de standaardrelatie `Friends` raken de eigen handen daardoor geen cloth op zelf gespawnde props. Daarvoor is `Everyone` nodig.
+Het spel beschouwt alleen de avatar van een speler als de eigen avatar of als die van een vriend. Bij props telt de vriendschapsstatus van de speler die de prop heeft gespawnd. Een zelf gespawnde prop telt daarbij noch als eigen content, noch als content van een vriend. Bij de standaardrelatie Friends raken de eigen handen dus geen cloth op zelf gespawnde props. Daarvoor is Everyone nodig.
 
 ### Standaardcolliders voor handen [#default-hand-colliders]
 
-Op elke handbone van een Humanoid-avatar voegt het spel een Dynamic Bone-collider en een Magica Cloth 2-capsulecollider toe als er onder die hand nog geen collider van het betreffende type staat. De lengte van de handbones bepaalt de grootte. Als er al een collider van dat type onder de hand staat, gebruikt en markeert het spel die als handcollider. Plaats eigen handcolliders om te bepalen hoe groot de handen zijn voor de dynamica van andere spelers.
+Om contact met de handen op elke avatar mogelijk te maken, voegt het spel bij elke Humanoid-avatar aan beide handbones een Dynamic Bone-collider en een capsulecollider van Magica Cloth 2 toe als er onder de betreffende hand nog geen collider van dat type aanwezig is. De grootte hangt af van de gemeten lengtes van de handbones. Als ergens onder een hand al een collider van dat type staat, gebruikt het spel die collider en markeert deze als handcollider. Door eigen handcolliders te plaatsen, is te bepalen hoe groot de handen zijn voor de dynamica van andere spelers.
 
 ### Gedeelde colliders [#which-colliders-are-shared]
 
-Bij Dynamic Bones slaat het spel een collider over als `Bound` op `Inside` staat, als het een plane collider is of als de grootte meer dan `0.5` bedraagt. De grootte is de grootste aswaarde van de wereldschaal maal de grootste waarde van straal, tweede straal en hoogte. Bij Magica Cloth 2 worden plane colliders nooit gedeeld.
+Bij Dynamic Bones deelt het spel een collider alleen als `Bound` niet op `Inside` staat, het geen plane collider is en de grootte niet boven `0.5` uitkomt. Die grootte is de grootste aswaarde van de schaal in het wereldcoördinatenstelsel, vermenigvuldigd met de grootste waarde van de straal, de tweede straal en de hoogte. Bij Magica Cloth 2 worden plane colliders nooit gedeeld.
 
-Plaats `NIC` tussen vierkante haken in de naam van het GameObject om een Dynamic Bone-collider lokaal te houden, bijvoorbeeld `HandCollider [NIC]`. Bij de start van de collider vergelijkt het spel de naam hoofdlettergevoelig met `\[.*NIC.*\]`. Bij een overeenkomst schakelt het onderlinge botsingen voor die collider uit. De collider blijft op de eigen bones werken. Voor colliders van Magica Cloth 2 bestaat geen overeenkomstige naamtag.
+Plaats `NIC` tussen vierkante haken in de naam van het GameObject om een Dynamic Bone-collider alleen op de eigen content te laten werken, bijvoorbeeld `HandCollider [NIC]`. Bij de start van de collider vergelijkt het spel de naam hoofdlettergevoelig met het patroon `\[.*NIC.*\]` en schakelt bij een overeenkomst onderlinge botsingen uit voor die collider. De collider blijft dus op de eigen bones werken, maar heeft geen invloed op die van anderen. Voor colliders van Magica Cloth 2 bestaat geen dergelijk naamlabel.
 
 ### Globale botsingen voor Magica Cloth 2 [#global-collisions-for-magica-cloth-2]
 
-Vanaf 2026.4.0 gebruikt Magica Cloth 2 voor onderlinge botsingen een gedeelde pool van colliders. Elke cloth ontvangt alleen colliders van avatars en props waarvan het referentiepunt binnen 3 m van het eigen referentiepunt ligt. Het spel ververst de pool ongeveer eenmaal per seconde. Dit voorkomt haperingen in drukke instanties met globale botsingen ingeschakeld. Voor Dynamic Bones geldt deze afstandsgrens niet.
+Sinds 2026.4.0 gebruikt Magica Cloth 2 voor onderlinge botsingen een gedeelde pool van colliders. Voorheen werd elke toegestane collider aan elke cloth toegevoegd. Elke cloth ontvangt nu alleen colliders van avatars en props waarvan het referentiepunt binnen 3 m van het eigen referentiepunt ligt. Het spel ververst de pool ongeveer eenmaal per seconde. Zo worden haperingen in drukke instanties met Global Interaction ingeschakeld voorkomen. Voor onderlinge botsingen bij Dynamic Bones geldt geen afstandslimiet.
 
 ## Wind [#wind]
 
-Alle wind in het spel loopt via `ABI.CCK.Components.CVRWindZone` in `Assembly-CSharp.dll`. Deze component ontbreekt in de CCK. Tijdens het laden van een wereld of prop plaatst het spel een `CVRWindZone` naast elke Unity-`WindZone`, Magica Cloth 2-`MagicaWindZone` en windcomponent van Magica Cloth 1. Het neemt de instellingen over en maakt de ontbrekende equivalenten op hetzelfde object aan. Eén zone stuurt zo Unity-wind (voor terreinbomen en andere onderdelen die Unity Wind Zones uitlezen), Magica Cloth 1, Magica Cloth 2 en Dynamic Bones tegelijk aan.
+Plaats één windbron in een prop of wereld, een `WindZone` van Unity of een `MagicaWindZone` van Magica Cloth 2 (de windcomponenten van Magica Cloth 1 werken alleen in werelden). Deze werkt op alle systemen tegelijk, namelijk de eigen wind van Unity (bomen op het terrein en alles wat Unity Wind Zones uitleest), Magica Cloth 1, Magica Cloth 2 en Dynamic Bones. Bij het laden van de content voegt het spel aan dat object de bijpassende windcomponenten voor de andere systemen toe, met de instellingen uit de onderstaande tabel. Eén windbron volstaat dus. Wind uit een Magica-component zorgt er ook voor dat de wind van Unity met het object meedraait.
 
-Windbronnen zijn uitsluitend toegestaan op props en in werelden. Op avatars zijn Unity Wind Zones, `MagicaWindZone` en `CVRWindZone` niet toegestaan. Een avatar kan dus geen wind voor het eigen haar opwekken. De oude windinstelling voor Dynamic Bones is verdwenen. Wind werkt altijd op Dynamic Bones. Met het contentfilter voor windzones kan de kijker windzones op props verwijderen.
+Windbronnen zijn alleen toegestaan op props en in werelden. Unity Wind Zones en `MagicaWindZone` zijn op avatars niet toegestaan, waardoor een avatar geen wind voor het eigen haar kan opwekken. De vroegere windinstelling voor Dynamic Bones is verdwenen. Wind heeft altijd invloed op Dynamic Bones. Met het contentfilter Wind Zones kan een kijker windzones op props verwijderen.
 
-| Veld van `CVRWindZone` | Standaard | Bereik | Bijzonderheden |
-|---------------------|---------|-------|-------|
-| `mode` | `GlobalDirectional` | | Zie de modi hieronder. |
-| `windMain` | `5` | `0` tot `30` | Sterkte. |
-| `windTurbulence` | `1` | `0` tot `1` | |
-| `radius` | `10` | | Bolvormige modi. |
-| `boxSize` | `(10, 10, 10)` | | Balkvormige modus. |
-| `directionAngleX`, `directionAngleY` | `0` | `-180` tot `180` | Richting voor de gerichte modi, relatief aan het object. |
-| `windPulseMagnitude` | `0.5` | `0` tot `1` | Wordt doorgegeven aan de wind van Unity. |
-| `windPulseFrequency` | `0.5` | `0` tot `10` | Wordt doorgegeven aan de wind van Unity en Magica Cloth 1. |
-| `attenuation` | vloeiend van `1` naar `0` | | Afname van het midden naar de rand van het gebied. |
-| `isAddition` | `false` | | Additieve zone, zoals hieronder beschreven. |
+| Geplaatste component | Resulterende modus | Overgenomen instellingen | Niet overgenomen |
+|-----------|---------|----------------------------|------------|
+| Unity `WindZone`, Directional | Globale gerichte wind | Main, Turbulence, Pulse Magnitude, Pulse Frequency. De windrichting is de voorwaartse richting van het object. | |
+| Unity `WindZone`, Spherical | Bolvormige radiale wind | Main, Turbulence, Pulse Magnitude, Pulse Frequency | Radius. De zone krijgt altijd een straal van `10`. Het spel stelt ook Radius op de Unity-zone zelf in op `10`. |
+| `MagicaWindZone` | Dezelfde modus: global, sphere, box of sphere radial | Main, turbulentie, richtingshoeken, demping, de additieve vlag en de straal of balkafmetingen | Pulssterkte en pulsfrequentie |
+| Gerichte wind van Magica Cloth 1 | Globale gerichte wind | Main, turbulentie, frequentie, richting | Pulssterkte |
+| Gebiedswind van Magica Cloth 1 | Balkvormige of bolvormige gerichte wind | Main, turbulentie, frequentie, richting, straal en afmetingen van het gebied | Demping |
+
+Voor waarden die het spel niet overneemt, gelden de standaardwaarden van het spel. De windsterkte is `5` (bereik van `0` tot `30`), turbulentie `1`, straal `10`, balkafmetingen `10` op elke as, richtingshoeken `0`, pulssterkte `0.5` en pulsfrequentie `0.5`. De dempingscurve loopt vloeiend van `1` in het midden naar `0` aan de rand en de zone is niet-additief. Dynamic Bones meten een bolvormige zone op basis van de straal maal de X-schaal van het object en een balkvormige zone in het lokale coördinatenstelsel van het object. Bij schaling van het object verandert dus ook de grootte van het gebied.
 
 | Modus | Unity Wind Zone | Magica Cloth 2 | Magica Cloth 1 |
 |------|-----------------|----------------|----------------|
-| `GlobalDirectional` | Directional | Global | `MagicaDirectionalWind` |
-| `SphereDirectional` | Directional | Sphere | `MagicaAreaWind` met `radius` |
-| `BoxDirectional` | Directional | Box | `MagicaAreaWind` met `boxSize` |
-| `SphereRadial` | Spherical | Sphere radial | `MagicaAreaWind` met `radius` |
-
-Bij omzetting wordt een Unity Wind Zone in de modus Directional een `GlobalDirectional` en een zone in Spherical een `SphereRadial`, met behoud van sterkte, turbulentie en beide pulswaarden. Een `MagicaWindZone` behoudt de modus, sterkte, turbulentie, richting, afnamecurve, grootte en additieve vlag. Een gerichte windcomponent in Magica Cloth 1 wordt `GlobalDirectional` en een gebiedscomponent `BoxDirectional` of `SphereDirectional`. Velden die in de bron ontbreken, behouden de standaardwaarden hierboven.
+| Globale gerichte wind | Directional | Global | Directional wind |
+| Bolvormige gerichte wind | Directional | Sphere | Area wind met de straal |
+| Balkvormige gerichte wind | Directional | Box | Area wind met de balkafmetingen |
+| Bolvormige radiale wind | Spherical | Sphere radial | Area wind met de straal |
 
 ### Combinatie van windzones voor Dynamic Bones [#how-dynamic-bones-combine-zones]
 
-Dynamic Bones combineren wind op dezelfde manier als Magica Cloth 2. Het spel meet de wind elk frame op één punt per verzameling Dynamic Bones, in het midden van de bones van de avatar of prop.
+Dynamic Bones tellen de windkrachten op dezelfde manier op als Magica Cloth 2. Het spel meet de wind elk frame op één punt per verzameling Dynamic Bones, namelijk in het midden van de bones van de betreffende avatar of prop. Dit gebeurt dus niet per afzonderlijke bone.
 
 1. Alle zones die op dat punt merkbare kracht uitoefenen, tellen mee. Een globale zone geldt als oneindig groot.
-2. Van de niet-additieve zones levert die met het kleinste volume de basiskracht. Een kleine zone met windvlagen binnen een wereldwijde bries vervangt dus die bries.
-3. Maximaal drie additieve zones voegen hun kracht toe, in de volgorde waarin ze zijn ingeschakeld. Overige additieve zones tellen niet mee.
+2. Van de niet-additieve zones levert de zone met het kleinste volume de basiskracht. Een kleine zone met windvlagen binnen een bries die door de hele wereld waait, vervangt die bries.
+3. Maximaal drie additieve zones voegen hun kracht toe, in de volgorde waarin ze zijn ingeschakeld. Eventuele volgende additieve zones worden genegeerd.
 
 ## Zwaartekracht [#gravity]
 
-Zwaartekrachtzones en gewijzigde wereldzwaartekracht beïnvloeden ook de dynamica. De lokale client neemt de toegepaste zwaartekrachtrichting op in het bewegingspakket. Andere clients passen die richting toe op Dynamic Bones, Magica Cloth 1 en Magica Cloth 2 op hun kopie van de avatar. De clients hoeven zwaartekracht dus niet afzonderlijk voor elke avatar in de instantie te bepalen en tonen het haar voor iedereen in dezelfde richting. Zie [Gravity Zone](/cck/components/gravity-zone) voor de zones zelf.
+Zwaartekrachtzones en wijzigingen in de zwaartekracht van de wereld beïnvloeden ook de dynamica. De richting wordt via het netwerk doorgegeven. De client van de speler neemt de op die speler toegepaste zwaartekracht op in de bewegingsgegevens. Elke andere client past die richting toe op Dynamic Bones, Magica Cloth 1 en Magica Cloth 2 van de eigen kopie van de avatar. Zo ziet iedereen het haar van de avatar in dezelfde richting vallen. Zie [Gravity Zone](/cck/components/gravity-zone) voor de zones zelf.
 
 ## Teleports [#teleports]
 
-Bij een teleport zonder interpolatie, bijvoorbeeld bij een respawn, verhoogt de lokale client een continuïteitsteller die meegaat in het bewegingspakket. De lokale client en alle ontvangende clients resetten dan Dynamic Bones, Magica Cloth 1 en Magica Cloth 2 op de avatar met behoud van de huidige pose. Haar en stof springen daardoor meteen naar de nieuwe positie zonder uit te rekken of te trillen. Daarom schakelt het spel Magica’s eigen teleportdetectie op avatars uit.
+Bij een teleport zonder interpolatie, bijvoorbeeld bij een respawn, resetten de lokale client en alle ontvangende clients Dynamic Bones, Magica Cloth 1 en Magica Cloth 2 op de avatar met behoud van de huidige pose. Het haar en de stof springen daardoor meteen naar de nieuwe positie zonder zich over de wereld uit te rekken of te trillen. Om die reden schakelt het spel de eigen teleportdetectie van Magica op avatars uit.
+
+## Uitschakelen van Dynamic Bones [#disabling-dynamic-bones]
+
+Als een `DynamicBone` die het spel al simuleert wordt uitgeschakeld, bijvoorbeeld door een animatie waarmee de component of het bijbehorende GameObject wordt aan- of uitgezet, herstelt het spel de lokale positie en rotatie van de bones zoals die bij de initialisatie van de component waren. De rootbone behoudt zijn positie en krijgt alleen zijn oorspronkelijke rotatie terug als die niet in meerdere onderliggende bones vertakt. Vóór build 27541677 (2026-12-20) behielden de bones hun laatste gesimuleerde pose.
 
 ## Contentfilters [#content-filters]
 
-De contentfilters van de kijker kunnen dynamica van een avatar of prop verwijderen voordat die verschijnt. De pagina [Contentfilters](/cck/content-filtering) beschrijft de filters en standaardwaarden. De onderstaande tabel toont wat elk filter uit de dynamicasystemen verwijdert.
+De contentfilters van een kijker kunnen dynamica van een avatar of prop verwijderen voordat die verschijnt. Elk item onder Removables in Settings > Content Filters kan worden ingesteld op Hide, Friends of Show. De standaardwaarden staan in [Contentfilters](/cck/content-filtering). De tabel geeft aan wat elk filter uit de dynamicasystemen verwijdert.
 
-| `Removable`-vlag | Verwijdert |
-|------------------|---------|
-| `DynamicBones` | `DynamicBone`, bone cloth en bone spring van Magica Cloth 2, en `MagicaBoneCloth` en `MagicaBoneSpring` van Magica Cloth 1 |
-| `DynamicMesh` | Mesh cloth van Magica Cloth 2 en `MagicaMeshCloth` van Magica Cloth 1 |
-| `DynamicBones` en `DynamicMesh` samen | `MagicaMeshSpring`, `MagicaRenderDeformer` en `MagicaVirtualDeformer` van Magica Cloth 1 |
-| `DynamicsColliders` | `DynamicBoneCollider`, `DynamicBonePlaneCollider` en alle colliders van Magica Cloth 1 en 2 |
-| `WindZone` | Unity-`WindZone`, `MagicaWindZone` en `CVRWindZone` op props |
+| Filter | Verwijdert |
+|--------|---------|
+| Bone Dynamics | `DynamicBone`, bone cloth en bone spring van Magica Cloth 2 en `MagicaBoneCloth` en `MagicaBoneSpring` van Magica Cloth 1 |
+| Cloth Dynamics | Mesh cloth van Magica Cloth 2, `MagicaMeshCloth` van Magica Cloth 1 |
+| Bone Dynamics en Cloth Dynamics samen | `MagicaMeshSpring`, `MagicaRenderDeformer` en `MagicaVirtualDeformer` van Magica Cloth 1 |
+| Dynamics Colliders | `DynamicBoneCollider`, `DynamicBonePlaneCollider` en alle colliders van Magica Cloth 1 en 2 |
+| Wind Zones (alleen props) | Unity `WindZone` en `MagicaWindZone`, samen met de windcomponenten die het spel daarvoor heeft toegevoegd |
 
-Vóór 2026.4.0 verwijderde het filter Dynamic Mesh alleen mesh cloth van Magica Cloth 2 als ook Dynamic Bones werd gefilterd. Elk filter verwijdert nu zelfstandig het bijbehorende cloth-type.
+Vóór 2026.4.0 verwijderde het filter Cloth Dynamics alleen mesh cloth van Magica Cloth 2 als ook Bone Dynamics werd gefilterd. Elk filter verwijdert nu zelfstandig het bijbehorende cloth-type.
 
-Zorg dat de avatar er ook zonder dynamica goed uitziet. Een rok die alleen door de cloth-simulatie zijn vorm krijgt, ziet er verkeerd uit voor kijkers die deze simulatie wegfilteren.
+Zorg dat de avatar er ook na verwijdering van de dynamica goed uitziet. Een rok die alleen als rok herkenbaar is zolang de cloth-simulatie draait, ziet er vervormd uit voor iedereen die de dynamica wegfiltert. Stel ter controle Bone Dynamics en Cloth Dynamics in op Hide en laat Filter Own Avatar ingeschakeld (deze instelling past de filters toe op de eigen avatar en staat standaard aan). Herlaad de avatar en bekijk deze in een spiegel.
 
 ## Verwante onderwerpen [#related]
 
-[Schaling en culling](/avatars/scaling-and-culling) beschrijft wat er met dynamica gebeurt bij culling van avatars van andere spelers. [CVR Avatar](/cck/components/cvr-avatar) is de hoofdcomponent van de avatar. [CVR Pointer](/cck/components/cvr-pointer) beschrijft waarom pointers niet onder Magica Cloth horen.
+[Schaling en culling](/avatars/scaling-and-culling) beschrijft wat er met dynamica gebeurt als culling avatars van andere spelers verbergt. [CVR Avatar](/cck/components/cvr-avatar) is de hoofdcomponent en [CVR Pointer](/cck/components/cvr-pointer) legt uit waarom pointers niet onder Magica Cloth horen.

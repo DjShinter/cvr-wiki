@@ -1,15 +1,17 @@
 ---
 title: "Escucha de eventos del juego"
-description: "Un script que registra eventos de instancias, jugadores y avatares y comprueba a qué cliente corresponde cada copia de avatar o prop."
+description: "Un script que registra eventos de instancias, jugadores y avatares, con una comprobación para las copias de avatares y props."
 tags: [lua, recipes]
-sourceHash: "db39363a1477"
+sourceHash: "a15a9061795c"
 ---
 
-Los eventos del juego se escuchan mediante funciones globales que llevan el mismo nombre que el evento correspondiente. El ejemplo registra los eventos de instancias, jugadores y avatares, y la página [Eventos](../api/events) recoge la lista completa.
+Para escuchar un evento del juego se define una función global con el nombre correspondiente. Este script registra los eventos de instancias, jugadores y avatares. La lista completa está en la página [Eventos](../api/events).
 
-El script se puede añadir a un mundo, un prop o un avatar. Como los scripts de avatares y props se ejecutan en todos los clientes que los cargan, cada función comienza con un `if` que la interrumpe de inmediato salvo en el cliente de quien lleva el avatar o de quien generó el prop, según el caso.
+El script se puede añadir a un mundo, un prop o un avatar. Con la casilla de ejecución del componente marcada (el valor predeterminado), un script de avatar o prop solo se ejecuta en el cliente de quien lleva el avatar o de quien generó el prop. Aun así, cada función comienza con una comprobación mediante `if` que interrumpe la ejecución de inmediato en los clientes de los demás jugadores. De este modo, el script sigue escribiendo cada evento una sola vez aunque se desmarque la casilla y cada cliente ejecute su propia copia.
 
-Los comentarios `--#region` y `--#endregion` son opcionales. Algunos editores de código los interpretan como delimitadores de un bloque que se puede plegar y desplegar.
+Para probarlo, se sube el contenido, se carga en el juego y se comprueban los eventos cuando un amigo entra, cambia de avatar y sale, o cuando el jugador local cambia de avatar. Cada evento escribe una línea en la consola de Lua del menú principal. Un script de mundo se inicia antes de que el jugador local entre en la instancia, por lo que recibe `OnPlayerJoined` una vez por cada jugador que ya se encontraba allí, a medida que aparecen tras la entrada del jugador local, y después por cada jugador que llega. Un script de avatar o prop que se inicia cuando ya hay otros jugadores cargados, por ejemplo al generar un prop, solo recibe los eventos de los jugadores que entran a partir de ese momento. Para conocer a los demás, se consulta `PlayerAPI.RemotePlayers` en `Start`.
+
+Los comentarios `--#region` y `--#endregion` son opcionales. Algunos editores de código los reconocen como delimitadores de bloques que se pueden plegar y desplegar.
 
 ```lua
 

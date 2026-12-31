@@ -1,42 +1,52 @@
 ---
 title: "Til- og fravalg af avatartilbehør"
-description: "I det nuværende klientbuild kan en Toggle i Advanced Settings styre tilbehør uden et script. En prop fastgjort til avataren kan også skifte tilbehør via et script og synkronisere valget hos alle, der ser avataren."
+description: "To måder at vise og skjule avatartilbehør på i det nuværende klientbuild: en Toggle i Advanced Settings uden script eller en prop med et script, der skifter tilbehøret og synkroniserer valget hos de spillere, der kører scriptet."
 tags: [wasm, examples, avatar]
 source: docs/examples/avatar/AccessoryToggle.cs
-sourceHash: "50a9e356ae9d"
+sourceHash: "c1fd3da0fdae"
 ---
 
-Et script på selve avataren kan ikke vise eller skjule objekter i det nuværende klientbuild, så eksemplet viser de to metoder, der virker. En Toggle under Advanced Settings på komponenten `CVR Avatar` skifter tilbehøret, og spillet synkroniserer valget, uden at der skal skrives kode. Hvis du vil styre skiftet med et script, kan du lægge tilbehøret i en prop, der fastgøres til avataren. Spilleren, der spawnede proppen, bruger sprintknappen til at gå videre til næste stykke tilbehør, hvorefter scriptet sender valget med `Reliable`. Hvis en anden spillers klient først indlæser proppen senere, beder den spilleren, der spawnede proppen, om den aktuelle tilstand.
+Eksemplet viser, hvordan du kan vise og skjule tilbehør som hatte, briller og en hale på din avatar. I det nuværende klientbuild kan et script på selve avataren ikke gøre det. Siden gennemgår derfor de to metoder, der virker: en Toggle i avatarens Advanced Settings helt uden kode og en prop, som du bærer på avataren, hvor scriptet skifter tilbehør med sprintknappen og synkroniserer valget hos de spillere, der kører scriptet.
 
-## Hvorfor kan et avatarscript ikke skifte tilbehør? [#why-the-script-is-not-on-the-avatar]
+## Begrænsninger for scripts på avataren [#why-the-script-is-not-on-the-avatar]
 
-I det nuværende klientbuild er hver af de følgende tre begrænsninger i sig selv nok til at forhindre et avatarscript i at skifte tilbehør.
+I det nuværende klientbuild er der tre begrænsninger, som hver især forhindrer et avatarscript i at skifte tilbehør.
 
-For det første får avatarens rodobjekt ingen ejerkontekst, så alle medlemmer med adgangskontrol kaster `WasmAccessDeniedException`. Det gælder også `GameObject.SetActive`, `Renderer.enabled` og `transform`, og derfor kan scriptet ikke ændre sine egne underobjekter.
+For det første fejler alle kald, der læser eller skriver til et Unity-objekt, fra et avatarscript, selv på avatarens egne underobjekter. `GameObject.SetActive`, `Renderer.enabled` og `transform` kaster alle en undtagelse med en begrundelse, f.eks. `requires Self scope, the target object is ExternalContent.` ved skrivning eller `requires Any owner context, this script runs as None.` ved læsning.
 
-For det andet returnerer `WasmUtils.GetOwnerContext()` værdien `None` på alle klienter, så metoden ikke kan skelne mellem spilleren, der bruger avataren, og de spillere, der ser den. Scriptet kan dog sammenligne `Avatar.GetCurrentAvatar().GetWearer()` med `LocalPlayer.PlayerObject`, fordi begge kald kører uden adgangskontrol.
+For det andet returnerer `WasmUtils.GetOwnerContext()` værdien `None` på alle klienter, så metoden ikke kan skelne mellem spilleren, der bruger avataren, og en anden spiller, der ser den. Det virker dog at sammenligne `Avatar.GetCurrentAvatar().GetWearer()` med `LocalPlayer.PlayerObject`.
 
-For det tredje når beskeder fra spilleren, der bruger avataren, aldrig frem til de andre kopier af den. Hver virtuel maskine får sit netværks-id fra rodobjektets navn. Avatarens rodobjekt ligger under et spillerobjekt, der på spillerens egen klient hedder `_PLAYERLOCAL`, mens det på de andre klienter er opkaldt efter spillerens bruger-id. Spillerens egen kopi får derfor et andet netværks-id end de øvrige. Grupper af beskeder fra den kopi har det lokale netværks-id, så de andre klienter enten afviser dem eller leverer dem til deres egen spillers avatarscript, hvis der findes et. De spillere, der ser avataren, kan stadig sende beskeder til hinandens kopier, fordi deres kopier har samme id.
+For det tredje når netværksbeskeder mellem spillerens egen kopi af avataren og alle andres kopier aldrig frem i nogen af retningerne. Kopier på to andre spilleres klienter kan sende beskeder til hinanden, men spilleren, der bruger avataren og skal bestemme tilbehøret, kan ikke deltage.
 
-[Eksempler til avatarer](index.md#current-state-on-402-preview3-wasm44) gennemgår alle de kald, der virker fra et avatarscript.
+[Eksempler til avatarer](index.md#what-runs-on-an-avatar-today) viser, hvilke kald et avatarscript stadig kan foretage.
 
 ## Tilbehør uden script via Advanced Settings [#without-a-script-advanced-settings-toggle]
 
-Hvis tilbehøret blot skal kunne vises og skjules, kan du bruge Advanced Settings til så mange stykker tilbehør, som du har brug for, uden at skrive kode.
+Brug denne metode, hvis du blot vil vise og skjule objekter. Den virker med et vilkårligt antal stykker tilbehør uden at kræve kode og fungerer også på spillets standardgren.
 
-Vælg avatarens rodobjekt, og åbn komponenten `CVR Avatar`. Udvid **Advanced Settings**, og tilføj en indstilling af typen **Toggle**. Giv indstillingen et navn, f.eks. `Hat`, og lad **Default Value** være slået fra, hvis hatten skal være skjult fra start. Gå til **Autogeneration Options**, og tilføj hatten til **GameObject Targets**. Gentag opsætningen for hvert stykke tilbehør, og vælg derefter **Create Controller**, så CCK opretter de tilhørende Animator-lag og Animator-parametre.
+1. Vælg avatarens rodobjekt, og åbn komponenten `CVR Avatar`.
+2. Udvid Advanced Settings, og tilføj en post. Vælg typen Toggle, giv posten et navn som `Hat`, og lad Default Value være slået fra, hvis hatten skal være skjult fra start.
+3. Tilføj hatten til GameObject Targets under Autogeneration Options.
+4. Gentag for hvert stykke tilbehør, og tryk derefter på Create Controller, så CCK opretter Animator-lagene og Animator-parametrene.
 
-I spillet vises indstillingen under avatarens Advanced Settings i Quick Menu. Spillet synkroniserer parameteren, så alle ser samme tilbehør, også spillere, der kommer ind senere. Skal kun ét stykke tilbehør kunne vises ad gangen, så vælg typen **Dropdown** med én valgmulighed for hvert stykke tilbehør.
+I spillet vises indstillingen under avatarens Advanced Settings i Quick Menu. Spillet synkroniserer parameteren, så alle ser samme tilstand, også spillere, der kommer ind senere. Hvis kun ét stykke tilbehør skal vises ad gangen, så brug i stedet en post af typen Dropdown med én valgmulighed pr. stykke tilbehør.
 
 ## Tilbehør med script på en prop [#with-a-script-a-wearable-accessory-prop]
 
-Brug et script, hvis tilbehøret f.eks. skal skifte i rækkefølge ved tryk på en knap eller styres af en timer eller andre spilleres handlinger. På klienten hos spilleren, der spawnede proppen, får den ejerkonteksten `Self`, mens den får `Other` på de andre klienter. `SetActive` virker på proppens egne underobjekter på alle klienter, og det fælles netværks-id gør, at alle kopier kan udveksle beskeder.
+Brug et script, hvis tilbehøret f.eks. skal skifte med en knap, styres af en timer eller reagere på andre spilleres handlinger. En prop understøtter alle de funktioner, der mangler på avataren. `WasmUtils.GetOwnerContext()` returnerer `Self` på klienten hos spilleren, der spawnede proppen, og `Other` på alle andre klienter. `SetActive` virker på proppens egne underobjekter på alle klienter, og hver kopi af den samme spawnede prop modtager de beskeder, som de øvrige kopier sender.
 
-### Opsætning af scenen (proppens hierarki) [#scene-setup-prop-hierarchy]
+Kun spillere, hvis indholdsfilter Scripts tillader, at proppens script kører, ser det valgte tilbehør. Med standardfilteret gælder det dig og dine venner. Alle andre har ingen kopi af scriptet og ser proppen, som du byggede den, med alt tilbehør inaktivt. Hvis spillere uden for din venneliste også skal kunne se tilbehøret, så brug indstillingen i Advanced Settings ovenfor.
 
-Opret et tomt rodobjekt med komponenten `CVR Spawnable`, og placér tilbehøret, f.eks. hatte, briller eller en hale, som underobjekter. Lad alle tilbehørsobjekter være inaktive ved upload, da scriptet aktiverer det objekt, der svarer til det aktuelle indeks. Tilføj komponenten `CVR Attachment` til rodobjektet, sæt **Attachment Type** til Bone, og vælg Head under **Bone Type** eller den knogle, tilbehøret skal sidde på. Tilføj en collider og komponenten `CVR Pickup Object`, så du kan gribe proppen og slippe den på knoglen. Sæt til sidst komponenten `AccessoryToggle` på rodobjektet, og udfyld `accessories[]`.
+### Opsætning af scenen (prop) [#scene-setup-prop]
 
-Når proppen er spawnet, så grib den, og hold den ved knoglen for at fastgøre den. Den følger derefter din avatar på alle klienter.
+1. Opret et tomt GameObject som proppens rodobjekt, og tilføj komponenten `CVR Spawnable`.
+2. Placér tilbehøret som underobjekter, og lad dem være inaktive. Scriptet aktiverer det valgte objekt.
+3. Tilføj komponenten `CVR Attachment` til rodobjektet. Sæt Attachment Type til Bone, Bone Type til Head (eller den knogle, tilbehøret skal sidde på), og angiv en lille værdi i Max Attachment Distance, så proppen kun fastgøres, når du holder den ved knoglen.
+4. Tilføj en collider og komponenten `CVR Pickup Object` til rodobjektet, så du kan gribe proppen.
+5. Tilføj en `CVR Interactable` med en handling for triggeren `OnPickupDrop`, hvor operationen Method Call kalder `CVRAttachment.Attach`, og en handling for `OnPickupGrab`, der kalder `CVRAttachment.DeAttach`. Felterne er beskrevet under [CVR Attachment](/cck/components/cvr-attachment).
+6. Tilføj komponenten `AccessoryToggle` til rodobjektet, og træk tilbehørsobjekterne ind i `Accessories`. `Active Index` angiver, hvilket tilbehør der vises ved spawn, hvor `-1` betyder, at intet vises.
+
+Når proppen er spawnet, så grib den, hold den ved hovedet, og slip den. Derefter følger den din avatar på alle klienter.
 
 ### Kodeuddrag [#code-highlights]
 
@@ -70,34 +80,47 @@ private void HandleMessage(Player sender, Span<byte> message)
 
 ### Registrering af knaptryk i scriptet [#why-the-press-is-detected-by-hand]
 
-I det nuværende CCK-modul returnerer både `WasPressedThisFrame` og `WasReleasedThisFrame` sand, uanset om knappen trykkes ned eller slippes. Et kort tryk ville derfor skifte tilbehør to gange. Scriptet gemmer i stedet knaptilstanden fra forrige billede i `_wasDown`, så det kun reagerer i det billede, hvor knappen trykkes ned. [Begrænsninger i CVR Input](/wasm/api/cvr-input/#caveats-in-module-0086) uddyber denne adfærd.
+`CVRInput.GetButtonDown` er sand, så længe knappen holdes nede, hvor Unitys `Input.GetButtonDown` kun er sand i det billede, hvor knappen trykkes ned. I det nuværende CCK-modul returnerer både `CVRInput.WasPressedThisFrame` og `WasReleasedThisFrame` sand ved enhver ændring af knaptilstanden, både når knappen trykkes ned, og når den slippes. Et kort tryk ville derfor skifte tilbehør to gange. Scriptet gemmer tilstanden fra forrige billede i `_wasDown` og reagerer kun i det billede, hvor knappen trykkes ned. Udtrykket `CVRInput.GetButtonDown(CVRButton.Sprint) && !CVRInput.WasButtonDown(CVRButton.Sprint)` gør det samme uden et felt. Se [begrænsninger i CVR Input](/wasm/api/cvr-input/#caveats-in-module-0086) for flere detaljer.
 
 ### Input fra spilleren, der spawnede proppen [#why-only-the-spawner-reads-input]
 
-I hver virtuel maskine afspejler `CVRInput` den lokale spillers input, så når en spiller, der ser avataren, trykker på sprintknappen, registreres trykket på den spillers egen klient. `Update` afslutter straks, medmindre ejerkonteksten er `Self`. Kun klienten hos spilleren, der spawnede proppen, har den ejerkontekst, så kun den spiller kan skifte tilbehøreren
+`CVRInput` afspejler altid den lokale spillers input, så et tryk på sprintknappen på en anden spillers klient kommer fra den spiller selv. `Update` afslutter straks, medmindre scriptet kører på klienten hos spilleren, der spawnede proppen. Dermed er det kun dig, der styrer tilbehøret.
+
 ### Kontrol af beskedens afsender [#why-verify-the-sender]
 
-Alle klienter kan sende `MSG_SET_INDEX`, men hver kopi af proppen accepterer kun beskeden fra den spiller, som `Prop.GetCurrentProp().GetSpawner()` returnerer. Dermed kan andre spillere ikke skifte tilbehøret.
+Alle klienter kan sende `MSG_SET_INDEX`. Hver kopi accepterer kun beskeden fra den spiller, som `Prop.GetCurrentProp().GetSpawner()` returnerer, så andre spillere ikke kan ændre dit tilbehør.
 
 ### Synkronisering ved sen indlæsning [#why-viewers-ask-for-the-state]
 
-En spiller, der kommer ind senere, går glip af den seneste opdatering, fordi klienten først indlæser proppen, efter at opdateringen er sendt. Spillerens kopi af proppen sender derfor `MSG_REQUEST` fra `Start` til spilleren, der spawnede proppen. Svaret sendes kun til den nye spiller. Når anmodningen når frem, er den nye spillers virtuelle maskine allerede klar til at modtage svaret, fordi det var den, der sendte anmodningen.
+En spiller, der kommer ind senere, indlæser proppen efter den seneste udsendelse af tilstanden og er derfor gået glip af den. Den nye spillers kopi sender selv `MSG_REQUEST` fra `Start` til spilleren, der spawnede proppen, som kun svarer den nye spiller. Fordi anmodningen kommer fra den nye spillers egen kopi, kan den først nå frem, når kopien kører og kan modtage svaret.
+
+## Afprøvning [#test-it]
+
+Build & Test spawner ikke props i det nuværende klientbuild (ChilloutVR viser "Loading local test prop", og intet dukker op), så upload proppen. Det er nok at spawne og fastgøre den på din egen klient for at kontrollere, at sprintknappen skifter tilbehør. Afprøv synkroniseringen ved at tilslutte en anden klient til samme instans (en anden spiller eller en anden konto), og spawn og fastgør proppen på den første klient. Den anden spiller skal være din ven eller have indholdsfilteret Scripts for props sat til Show, før spillerens klient kører proppens script.
+
+1. Tryk på sprintknappen på den klient, der spawnede proppen. Tilbehøret skifter på begge klienter.
+2. Tryk på sprintknappen på den anden klient. Intet ændrer sig, da kun input fra spilleren, der spawnede proppen, tæller.
+3. Lad den anden klient forlade instansen og vende tilbage. Dens kopi anmoder om det aktuelle tilbehør og viser det.
+
+Hvis der ikke sker noget, så åbn spillets log (se [Spillets log](/logs/)), og søg efter undtagelser fra scriptet.
 
 ## Anbefalinger og typiske fejl [#tips-and-common-mistakes]
 
-Læs ejerkonteksten én gang i `Start`, så scriptet kan bruge den til at afgøre, om det skal reagere på input. Send med `Reliable`, da det er let at se, når en opdatering af tilbehøret mangler, og det kun koster lidt trafik at sende den igen. Kontrollér afsenderen af hver `MSG_SET_INDEX`, og sørg for, at scriptet afgrænser indekset til det gyldige interval, før det bruger værdien. Med `[WasmSerialized]` på `activeIndex` starter scriptet med det tilbehør, der svarer til det indeks, du vælger i Inspector. Metoden `Cycle` har attributten `[ExternallyVisible]`, så komponenten `CVR Interactable` eller en knap i proppens brugerflade også kan kalde den, selv om kaldet kun har virkning hos spilleren, der spawnede proppen.
+Læs ejerkonteksten én gang i `Start`, og brug den til at afgøre, om scriptet skal reagere på input. Send med `Reliable`, da en manglende opdatering af tilbehøret er let at få øje på og kun koster lidt trafik at sende igen. Kontrollér afsenderen af hver `MSG_SET_INDEX`, og begræns indekset til det gyldige interval, før det bruges. Attributten `[WasmSerialized]` på `activeIndex` bevarer valget af starttilbehør fra Inspector i spillet. `Cycle` har attributten `[ExternallyVisible]`, så en `CVR Interactable` eller en knap i proppens brugerflade også kan kalde metoden. Kun kald fra spilleren, der spawnede proppen, har virkning.
 
-Lad scriptet blive på proppen i det nuværende klientbuild, da `SetActive` kaster en undtagelse på avatarens rodobjekt, ejerkontrollen altid fejler, og de andre klienter afviser beskeder fra spilleren, der bruger avataren. Kontrollen af adgangsområdet afviser også forsøg på at slå objekter uden for proppen til eller fra. Begræns antallet af beskeder. I eksemplet sender scriptet kun fra `Cycle` eller som svar på en anmodning, aldrig ved hvert kald til `Update`. Undgå `Debug.Log` i kode, der kører ofte, fordi hver besked til loggen kræver et værtskald.
+Flyt ikke scriptet til avatarens rodobjekt i det nuværende klientbuild. `SetActive` kaster en undtagelse, ejerkontrollen lykkes aldrig, og beskeder fra spilleren, der bruger avataren, når ikke frem til nogen. Forsøg på at slå objekter uden for proppen til eller fra fejler også, fordi et propscript kun kan ændre objekter i sin egen prop. Begræns antallet af beskeder (scriptet sender kun fra `Cycle` og som svar på en anmodning, aldrig ved hvert kald til `Update`), og undgå `Debug.Log` i kode, der kører i hvert billede.
 
 ## Validator [#validator]
 
-Indsæt scriptet i [validatoren](../../validator.mdx), og vælg **Prop**, da ingen af kaldene er forbeholdt verdener. Hvis du vælger **Avatar**, markerer validatoren, at `GameObject.SetActive` kaster en undtagelse, hvilket er grunden til, at scriptet ligger på en prop.
+Indsæt scriptet i [validatoren](../../validator.mdx), og vælg konteksten Prop. Ingen af kaldene er forbeholdt verdener. Hvis du skifter til konteksten Avatar, markerer validatoren, at `GameObject.SetActive` kaster en undtagelse. Det er netop derfor, scriptet ligger på en prop.
 
 ## Mulige udvidelser [#extending-it]
 
-Hvis du vil bruge navngivne tøjsæt, så erstat `int activeIndex` med et sætnummer, der svarer til en gruppe underobjekter. Læs `CVRInput.GripLeft` og `CVRInput.GripRight`, hvis tilbehøret skal kunne skiftes med en håndgestus, og kald `Cycle`, når scriptet registrerer den kombination, du har valgt. Hvis hvert stykke tilbehør skal have sin egen lyd, så afspil den én gang fra et underobjekt med en komponent af typen `AudioSource`, når `Apply` kører.
+Hvis du vil bruge navngivne tøjsæt, så erstat `int activeIndex` med et nummer, der henviser til en gruppe underobjekter. Skal tilbehøret kunne skiftes med en gestus, så læs `CVRInput.GripLeft` og `CVRInput.GripRight`, og kald `Cycle` ved en kombination, du vælger. Hvis hvert stykke tilbehør skal have sin egen lyd, så afspil den én gang fra et underobjekt med `AudioSource` i `Apply`.
 
 ## Komplet kildekode [#full-source]
+
+Scriptet er beregnet til en prop. Du kan også hente det som [/assets/examples/avatar/AccessoryToggle.cs](/assets/examples/avatar/AccessoryToggle.cs).
 
 ```csharp
 using System;
@@ -212,4 +235,4 @@ public partial class AccessoryToggle : WasmBehaviour
 
 ## Relaterede sider [#related]
 
-[Eksempler til avatarer](/wasm/examples/avatar/) gennemgår de kald, der virker fra avatarscripts i det nuværende klientbuild, mens [vejledningen til propscripts](/wasm/prop-scripting/) beskriver input og ejerskab for props. [Terningekasteren](/wasm/examples/prop/dice-roller/) bruger samme form for synkronisering via anmodninger. Reglerne for læsning og skrivning af input står i [CVR Input](../../api/cvr-input.md), og adgangsmodellen er beskrevet under [Tilladelser](../../permissions.md).
+[Eksempler til avatarer](/wasm/examples/avatar/) viser, hvilke kald avatarscripts kan foretage i det nuværende klientbuild, og [vejledningen til propscripts](/wasm/prop-scripting/) beskriver input og ejerskab for props. [Terningekasteren](/wasm/examples/prop/dice-roller/) bruger samme form for synkronisering via anmodninger. Reglerne for læsning og skrivning af input står under [CVR Input](../../api/cvr-input.md), og adgangsmodellen er beskrevet under [Tilladelser](../../permissions.md).

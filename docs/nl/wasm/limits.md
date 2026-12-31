@@ -1,123 +1,121 @@
 ---
 title: Limieten
-description: Limieten voor rekentijd, geheugen, bestandsopslag en netwerkverkeer van WASM-scripts in CVR, met een overzicht van begrensde Unity-aanroepen en uitgeschakelde WASM-functies.
+description: De beschikbare rekentijd, het geheugen, de bestandsopslag en de bandbreedte voor CVR WASM-scripts, de gevolgen van overschrijdingen, begrensde en geweigerde Unity-aanroepen en manieren om binnen de limieten te blijven.
 tags: [wasm, limits]
 source: "WasmScripting.WasmVM (Assembly-CSharp.dll)"
-sourceHash: "f2b068243c8b"
+sourceHash: "1eb92271faed"
 ---
 
-Voor iedere scriptaanroep bepaalt de VM op basis van de tijdreserve een rekenbudget in milliseconden. Uit een reserve van 10 s krijgt een wereld 10 tot 200 ms per aanroep, terwijl props en avatars 2 tot 50 ms per aanroep krijgen uit een reserve van 0,5 s. Zodra een aanroep het budget overschrijdt, breekt een WASM-trap de uitvoering af. Daarnaast begrenzen beveiligingsklassen Unity-aanroepen die extra risico’s met zich meebrengen, geldt voor bestandsopslag een standaardquotum van 4 MB per wereld en is het netwerkverkeer begrensd op 8 KB/s per VM.
+Voor elk script geldt een tijdsbudget per aanroep, met beveiligingscontroles op risicovolle Unity-aanroepen, een opslagquotum per wereld en een netwerkbudget per geladen exemplaar van de content. Deze pagina beschrijft de limieten, de gevolgen van overschrijdingen en manieren om binnen het budget te blijven.
 
 ## Rekenbudget [#compute-budget]
 
-Het rekenbudget is geïmplementeerd in `WasmScripting.WasmVM` (`StartEpochTimer` en `StopEpochTimer`). De tabel noemt de lokale variabelen uit de CCK-versie van die klasse.
+Elk geladen exemplaar van de content (de wereld, elke gespawnde prop en elke avatar) heeft een tijdreserve die alle scriptinstanties ervan delen. Elke scriptaanroep spreekt die reserve aan, bijvoorbeeld een `Update`, een callback van de fysicasimulatie, een spelersgebeurtenis of een ontvangen bericht. De werkelijk verstreken tijd telt vanaf het begin van de scriptaanroep tot de terugkeer uit het script, inclusief de tijd die Unity- en CVR-aanroepen in beslag nemen.
 
-Elke `WasmVM` houdt een tijdreserve bij in milliseconden. Vóór een aanroep vult de VM die reserve aan naar rato van de werkelijk verstreken tijd sinds de vorige aanroep, tot maximaal de capaciteit van de reserve. De VM neemt de beschikbare tijd als rekenbudget en past daarop het minimum en maximum per aanroep toe. Na afloop trekt de VM de werkelijk gebruikte tijd van de reserve af.
-
-| Instelling | VM voor een wereld | VM voor een prop of avatar |
+| Instelling | Wereld | Prop of avatar |
 | --- | --- | --- |
-| `maxBucketCapacity` | 10000 ms | 500 ms |
-| `bucketFillRate` | 200 ms per seconde | 50 ms per seconde |
-| `minEpochTime` (ondergrens per aanroep) | 10 ms | 2 ms |
-| `maxEpochTime` (bovengrens per aanroep) | 200 ms | 50 ms |
+| Capaciteit van de tijdreserve | 10000 ms | 500 ms |
+| Aanvulling van de tijdreserve | 200 ms per seconde | 50 ms per seconde |
+| Minimale toegestane rekentijd per aanroep | 10 ms | 2 ms |
+| Maximale toegestane rekentijd per aanroep | 200 ms | 50 ms |
 
-Een wereldscript kan zo gemiddeld 200 ms rekentijd per verstreken seconde gebruiken (20 %), tegenover 50 ms per seconde (5 %) voor een prop- of avatarscript. Als een script sneller tijd verbruikt dan de VM aanvult, loopt de reserve leeg en krijgen volgende aanroepen alleen het minimumbudget. Na het eerste frame valt het budget per aanroep altijd tussen de onder- en bovengrens, ook als de reserve leeg is.
+Vóór elke aanroep wordt de tijdreserve aangevuld naar rato van de tijd die sinds de vorige aanroep is verstreken, tot aan de maximale capaciteit. De aanroep krijgt de resterende rekentijd, met toepassing van de onder- en bovengrens per aanroep. Na afloop gaat de gebruikte tijd van de reserve af. In de praktijk beschikt een wereldscript over ongeveer 200 ms rekentijd per verstreken seconde (20 %), en een prop- of avatarscript over ongeveer 50 ms (5 %). Bij een hoger verbruik raakt de reserve uitgeput en krijgt elke volgende aanroep alleen de minimale rekentijd.
 
-Het eerste frame vormt een uitzondering. Tot de eerste afhandeling van `PostFixedUpdate` is afgerond, is de hele reserve beschikbaar en gelden de grenzen per aanroep niet. Omdat een nieuwe VM met een volle reserve begint, hebben de initialisatie (`scripting_initialize`, `scripting_create_instance`, `scripting_deserialize_instance`) en de gebeurtenissen van het eerste frame samen maximaal 10 s in een wereld of 0,5 s in een prop of avatar. Voor het budget telt alle tijd vanaf binnenkomst in de gastmodule tot het einde van de aanroep, inclusief de tijd die de aanroep in hostbindings doorbrengt.
+Voor het eerste frame geldt een uitzondering. Tot het eerste fysicaframe van de content is uitgevoerd, mag een aanroep de volledige tijdreserve gebruiken zonder bovengrens per aanroep. Voor het aanmaken van de scriptinstanties, het herstellen van hun veldwaarden en de eerste reeks gebeurtenissen is daardoor maximaal 10 s beschikbaar in een wereld of 0,5 s in een prop of avatar.
 
-De thread `WasmEpochTimer` in `WasmManager` wacht tot de tijd voor de aanroep is verstreken en roept dan `Engine.IncrementEpoch()` aan. De epochdeadline van de store bedraagt één epoch, waardoor de gastmodule bij de eerstvolgende epochcontrole stopt met een WASM-trap.
+### Gevolgen van een overschrijding [#what-a-call-that-runs-over-does]
 
-### Afhandeling van WASM-traps [#what-a-trap-does]
+Het spel breekt de aanroep onmiddellijk af en in het logbestand verschijnt een `TrapException`. De verdere gevolgen hangen af van het moment waarop dit gebeurt.
 
-De afhandeling hangt af van het moment waarop de trap optreedt. Tijdens de initialisatie (`CreateInstance` of `DeserializeInstance`) vangt de VM de `TrapException` op, schrijft die naar het logbestand en stelt `IsCrashed = true` in. Vanaf dat moment ontvangt de VM geen gebeurtenissen meer.
-
-Als de trap optreedt bij het doorgeven van gebeurtenissen (`Update`, fysicagebeurtenissen, spelgebeurtenissen en scriptgebeurtenissen), vangt `WasmVM` de uitzondering in deze build niet op. Unity schrijft de uitzondering naar het logbestand en de VM blijft gebeurtenissen ontvangen. Overschrijdt een script in elk frame zijn budget, dan treedt dus in elk frame opnieuw een WASM-trap op.
-
-Roep `WasmUtils.CrashVM()` (`WasmUtils_fn_CrashVM_1`) aan om een VM bewust te stoppen door die als gecrasht te markeren.
-
-### Variabele frequentie van FixedUpdate [#variable-fixedupdate-rate]
-
-Omdat `Time.fixedDeltaTime` in CVR de verversingsfrequentie van het scherm van de gebruiker volgt, kan de waarde per client verschillen. Lees daarom `Time.fixedDeltaTime` uit en ga niet uit van de Unity-standaardwaarde `0.02`.
-
-## Instellingen voor WASM-functies [#wasm-feature-flags]
-
-`WasmManager.Awake()` bepaalt welke WASM-functies zijn ingeschakeld.
-
-| Functie | Instelling |
+| Moment | Gevolg |
 | --- | --- |
-| Onderbreking via epochs | Ingeschakeld |
-| Referentietypen | Ingeschakeld |
-| Meerdere retourwaarden | Ingeschakeld |
-| Bulkgeheugenbewerkingen | Ingeschakeld |
-| Debuginformatie | Ingeschakeld |
-| SIMD | Ingeschakeld |
-| WASM-uitzonderingen | Ingeschakeld via `WithWasmExceptions(true)` in de configuratie van `CVR.Wasmtime` |
-| Threads | Uitgeschakeld |
+| Tijdens het aanmaken van de scriptinstanties en het herstellen van hun opgeslagen veldwaarden | In het logbestand verschijnt `WasmVM threw a trap exception:` met de oorzaak. Het spel markeert de scripts van de content als gecrasht. Geen enkele scriptinstantie in die content ontvangt nog gebeurtenissen. |
+| Tijdens een latere gebeurtenis | In het logbestand verschijnt een `TrapException`. Het spel blijft de scripts van de content aanroepen, maar een module waarvan de uitvoering midden in de code is afgebroken, herstelt zich niet. Elke volgende aanroep voor die content mislukt onmiddellijk met een nieuwe `TrapException`. De scripts werken pas weer nadat de content opnieuw is geladen. De wijzigingen van de onderbroken aanroep blijven onvoltooid. |
 
-## Geheugen [#memory]
+Bij een niet-afgevangen uitzondering in het script vangt het spel de uitzondering aan het einde van de gebeurtenis op, legt die vast in het logbestand en gaat verder (zie [Compileerfouten en foutopsporing](errors-and-debugging.md#exceptions-in-your-script)). Roep `CVRUtils.CrashVM()` uit de naamruimte `CVR` aan om alle scripts van de content bewust te stoppen. In het logbestand verschijnt `Purposely crashing the WasmVM.` en geen enkele scriptinstantie in die content ontvangt nog gebeurtenissen. `CVRUtils` bestaat uitsluitend in de WASM-build en ontbreekt in de versie van de API waartegen Unity de scripts in de CCK compileert. Plaats de aanroep daarom binnen `#if CVR_SCRIPTING_ENVIRONMENT`.
 
-CVR configureert geen geheugenlimiet of begrenzer voor de store, zodat de standaardinstellingen van Wasmtime gelden. Bij aanhoudende groei door `memory.grow` stellen alleen Wasmtime zelf en het hostproces grenzen.
+```csharp
+using CVR;
+using WasmScripting;
 
-## Beveiligingsklassen [#guards]
+public partial class CrashOnPurpose : WasmBehaviour
+{
+    [ExternallyVisible]
+    public void StopScripts()
+    {
+#if CVR_SCRIPTING_ENVIRONMENT
+        CVRUtils.CrashVM(); // exists only in the WASM build, not in the CCK copy Unity compiles
+#endif
+    }
+}
+```
 
-De gegenereerde bindings gebruiken beveiligingsklassen in de naamruimte `WasmScripting` om aanroepen van verschillende Unity-API-elementen te controleren. De CCK bevat kopieën van die klassen. Als een aanroep niet door een beveiligingscontrole komt, ontvangt het script een `InvalidOperationException` als gewone uitzondering.
+### Frequentie van de fysicasimulatie [#physics-rate]
 
-| Beveiligingsklasse | Wat de klasse afdwingt |
-| --- | --- |
-| `WasmTextureGuards` | De maximale textuurafmeting is 16384 per as, met een limiet van 1 GiB per textuur of rendertextuur. De controle weigert het aanmaken van een textuur zonder initialisatie (`createUninitialized: true`). Het spel houdt bij welke rendertexturen `RenderTexture.GetTemporary` teruggeeft en geeft ze vrij zodra het de wereld ontlaadt. |
-| `WasmShaderGuards` | `Shader.SetGlobal*` accepteert alleen de eigenschaps-ID’s die `Shader.PropertyToID` teruggeeft voor namen die beginnen met `_CCK`, `_AudioTexture` of `_Udon`. Bij het ontladen van de wereld herstelt het spel de waarden van gewijzigde globale shadereigenschappen. |
-| `WasmGlobalStateGuards` | De grootte van `Physics.gravity` en `Physics2D.gravity` bedraagt hoogstens 1000. Voor de schaduwafstand geldt een bereik van 0 tot 10000 en voor de grenzen tussen schaduwcascades een bereik van 0 tot 1. De waarden moeten eindig zijn. Het spel registreert de NavMesh-gegevens, koppelingen en agentinstellingen die scripts aanmaken. |
-| `WasmEngineGuards` | Bij `Light.cullingMask` vallen de lagen 13 tot en met 15 altijd uit het laagmasker (masker `57344`). `AudioClip.Create` vereist 1 tot 8 kanalen en een samplefrequentie van 1000 tot 192000 Hz. Het product van het aantal samples en het aantal kanalen mag hoogstens 48.000.000 zijn. `AddComponent<AudioSource>` koppelt de audiobron aan de SFX-mixergroep van de wereld. `Destroy` schrapt het object van de opruimlijst van de content. |
-| `WasmInputGate` | Functies als `Input.GetKey`, `GetAxis` en `GetMouseButton` geven hun standaardwaarden terug zolang `WasmInputGate.BlockInput` actief is. |
+`FixedUpdate` draait met een andere frequentie dan de gebruikelijke 50 simulatiestappen per seconde van Unity. Het spel stelt `Time.fixedDeltaTime` in op basis van de verversingsfrequentie van de headset in VR of de frameratelimiet in desktopmodus (144 als er geen limiet is). De frequentie ligt tussen 30 en 144 simulatiestappen per seconde en het spel verlaagt die stapsgewijs als frames langer duren. De waarde verschilt per speler en kan tijdens het spelen veranderen. Lees daarom `Time.fixedDeltaTime` uit.
 
-Wanneer een wereld wordt ontladen, roept `WorldManager` de methode `WasmGlobalStateGuards.RestoreAll()` aan. Die herstelt `Time.timeScale` naar 1 en de zwaartekracht naar `(0, -9.81, 0)`, zet de botsingsmaskers voor 2D-lagen en de schaduwinstellingen terug en verwijdert alle NavMesh-gegevens, koppelingen en agentinstellingen die het script heeft aangemaakt.
+## Threads en geheugen [#threads-and-memory]
 
-[Architectuur](architecture.md#what-only-the-world-linker-has) vermeldt welke API-elementen uitsluitend in werelden beschikbaar zijn. Dat geldt ook voor de meeste API-elementen met deze beveiligingscontroles.
+Scripts draaien op één thread. Er zijn geen workerthreads en ook code met `async` wordt op dezelfde thread voortgezet. Met `await` is dus geen parallelle uitvoering mogelijk.
+
+Het spel stelt zelf geen geheugenlimiet voor een script. Geheugen dat een script toewijst, wordt niet teruggegeven zolang de content geladen blijft, ook als de garbagecollector dat geheugen binnen het script heeft vrijgegeven. Het geheugen voor een eenmalig toegewezen grote array blijft daardoor de hele sessie in gebruik.
+
+## Beveiligingscontroles [#guards]
+
+Het spel controleert de argumenten van een aantal Unity-aanroepen die het spel of andere content kunnen schaden. Een geweigerde aanroep leidt in het script tot een uitzondering met de onderstaande melding (in het logbestand staat `InvalidOperationException`; [Uitzonderingen in scripts](errors-and-debugging.md#exceptions-in-your-script) beschrijft hoe die op te vangen zijn). Bij overschrijding van een begrensde waarde past het spel de waarde zonder foutmelding aan. De meeste van deze aanroepen zijn alleen beschikbaar in wereldscripts.
+
+| Aanroepen | Limiet | Melding bij weigering |
+| --- | --- | --- |
+| Texturen en rendertexturen aanmaken | Maximaal 16384 pixels per zijde en 1 GiB per textuur | `Texture dimensions are out of range: ...`, `Texture size is too large to be constructed at runtime: ...` of `RenderTexture size is too large: ...` |
+| Texturen aanmaken met `createUninitialized: true` | Geweigerd | `Uninitialized texture creation is not allowed (uninitialized GPU memory may hold stale data).` |
+| `Shader.SetGlobal*` | Alleen ID's die `Shader.PropertyToID` heeft teruggegeven voor een naam die begint met `_CCK`, `_AudioTexture` of `_Udon` | `Global shader properties must use an id returned by Shader.PropertyToID for a name starting with _CCK/_AudioTexture/_Udon.` |
+| `Physics.gravity` of `Physics2D.gravity` instellen | Eindige vector met een lengte van maximaal 1000 | `Physics.gravity magnitude is capped at 1000.` (of `Physics2D`) |
+| `QualitySettings.shadowDistance`, `shadowCascade2Split`, `shadowCascade4Split`, NavMesh-gebiedskosten en `NavMesh.avoidancePredictionTime` | De waarden moeten eindig zijn. Het spel begrenst de schaduwafstand op 0 tot 10000, de cascadegrenzen op 0 tot 1 en de voorspellingstijd op 0 tot 60 | `<setting> must be a finite number.` |
+| `Physics2D.SetLayerCollisionMask`, `NavMesh.SetAreaCost` | Laag- of gebiedsindex van 0 tot 31 | `Layer index must be 0..31.` of `Area index must be 0..31.` |
+| `NavMesh.RemoveSettings` | Alleen agentinstellingen die de scripts van de betreffende wereld hebben aangemaakt | `Only agent settings created by this world's scripts can be removed.` |
+| `Light.cullingMask` | Lagen 13 tot en met 15 worden altijd uit het masker verwijderd | Geen, het spel past de waarde aan |
+| `AudioClip.Create` | 1 tot 8 kanalen, 1000 tot 192000 Hz, minstens één sample en maximaal 48.000.000 voor het aantal samples vermenigvuldigd met het aantal kanalen | `AudioClip.Create: invalid length/channels/frequency.` of `AudioClip.Create: clip is too large to be created at runtime.` |
+
+Audio Sources die een script met `AddComponent` toevoegt, worden naar de mixer voor geluidseffecten van de wereld geleid. `AudioSource.PlayClipAtPoint` telt in een wereldscript als wereldgeluid en in andere scripts als propgeluid.
+
+Bij het ontladen van een wereld maakt het spel de globale wijzigingen van wereldscripts ongedaan. `Time.timeScale` gaat terug naar 1 en de zwaartekracht naar `(0, -9.81, 0)`. Het spel herstelt de standaardwaarden van de botsingsmaskers voor 2D-lagen en de schaduwinstellingen, zet de door scripts ingestelde globale shadereigenschappen terug, geeft vastgehouden tijdelijke rendertexturen vrij en verwijdert de aangemaakte NavMesh-gegevens, links en agentinstellingen.
 
 ## Bestandsopslag [#file-storage]
 
-De tabel geeft de limieten voor bestandsopslag. De pagina [Bestandsopslag](file-storage.md) beschrijft de volledige API.
+De volledige API staat op de pagina [Bestandsopslag](file-storage.md).
 
 | Limiet | Waarde |
 | --- | --- |
-| Standaardquotum | `4194304` bytes (4 MB) per wereld (`WorldPermissions.FileStorageStorageLimit`), aanpasbaar door de gebruiker op de pagina met wereldrechten. |
-| Toegangsrecht | Voor de API, die alleen in de wereldlinker beschikbaar is, geldt het wereldrecht `FileStorageApiAllowed`. Om bestanden aan te maken is in de huidige build ook `FileStorageReadRawFiles` vereist. |
-| Lengte van bestandsnamen en aantal bestanden | `MaxFileNameCharacterLimit` begrenst bestandsnamen op 100 tekens en `MaxFileLimit` het aantal bestanden op 1000 (`FileStorageManager`). Het spel verwijdert tekens uit `Path.GetInvalidFileNameChars()` voordat het de lengte controleert. |
+| Quotum | De keuze van de speler op de pagina met rechten: 4 MB als de speler de standaardwaarde uit het verzoek heeft geaccepteerd, en 0 als er nooit een antwoord is gegeven. Per opgeslagen bestand tellen de gegevens, 129 bytes extra en de bestandsnaam mee. Bij overschrijding leidt een schrijfbewerking tot een uitzondering en wordt niets geschreven. |
+| Bestanden | 1000 per wereld, inclusief het indexbestand van het spel zelf. |
+| Bestandsnamen | Maximaal 100 ASCII-tekens, zonder tekens die Windows in bestandsnamen verbiedt. |
+| Beschikbaarheid | Alleen wereldscripts nadat de speler File Storage heeft toegestaan. Voor het aanmaken van bestanden is in de huidige build ook Read User Files nodig. |
 
 ## Netwerkcommunicatie [#networking]
 
-`WasmNetworkManager` definieert de onderstaande constanten. [Netwerkcommunicatie](networking.md) beschrijft hoe ze het gedrag van de wachtrij en het bundelen van berichten bepalen.
+[Netwerkcommunicatie](networking.md) beschrijft hoe deze limieten het gedrag van de wachtrij en het bundelen van berichten bepalen. Elk geladen exemplaar van de content heeft een eigen budget.
 
-| Constante | Waarde | Betekenis |
+| Limiet | Waarde | Gevolg van overschrijding |
 | --- | --- | --- |
-| `MaxBytesPerSecond` | 8192 | De verzendsnelheid die een VM langdurig kan aanhouden. De teller voor verzonden bytes daalt met dit aantal bytes per seconde. |
-| `MaxBytesSendSpike` | 32768 | Het spel houdt een bundel tegen zolang verzending de teller boven deze grens zou brengen. |
-| `MaxBytesQueued` | 262144 | Het spel verwerpt berichten die de wachtrij van de VM boven deze grens zouden brengen. |
-| `MaxBatchBytes` | 8128 | De maximale omvang van een bundel. Omdat een bericht samen met 15 bytes aan headers in één bundel moet passen, verwerpt het spel payloads van meer dan 8113 bytes. |
+| Berichtgrootte | 8113 bytes aan payload | Het spel verwerpt het bericht bij de aanroep van `SendMessage` zonder foutmelding |
+| Doorlopende verzendsnelheid | 8 KB per seconde | Berichten blijven in de wachtrij staan |
+| Burstbudget | 32 KB | Berichten wachten tot het budget weer is aangevuld |
+| Wachtrij | 256 KB | Het spel verwerpt nieuwe berichten zonder foutmelding |
 
 ## Opstartkosten [#startup-cost]
 
-Bij de eerste build op een computer downloadt de CCK de .NET SDK, de WASI SDK en de WASM-module van de CCK naar de map met CVR-buildtools, waar ze voor volgende builds beschikbaar blijven. De client compileert de module bij het eerste laden en bewaart een geserialiseerde kopie in de cache. Daarna gaat het laden veel sneller doordat de client die kopie deserialiseert.
+Bij de eerste CCK-build op een computer downloadt de CCK de .NET SDK, de WASI SDK en de CCK WASM-module naar de map met CVR-buildtools. Volgende builds gebruiken die bestanden opnieuw. Het spel werkt op dezelfde manier. Bij het eerste laden van de content compileert het spel de module en bewaart het resultaat in de cache. Volgende keren gaat het laden veel sneller doordat het spel de cache gebruikt.
 
-## Valkuilen bij scriptontwikkeling [#things-to-avoid]
+## Werken binnen de limieten [#staying-inside-the-limits]
 
-| Te vermijden handeling | Gevolg of alternatief |
+| Te vermijden | Gevolg en alternatief |
 | --- | --- |
-| Lange lussen bij de afhandeling van één gebeurtenis | Na het eerste frame geldt voor props en avatars een harde bovengrens van 50 ms per aanroep. Bij een lege tijdreserve is slechts 2 ms beschikbaar. |
-| In elk frame geheugen toewijzen voor grote arrays | Als het gastgeheugen hierdoor groeit, is die groei blijvend. |
-| Veel hostaanroepen per scriptinstantie in elk frame | Bij iedere aanroep gaat de uitvoering over van de gastmodule naar de host. Bewaar waarden in een cache en bundel het werk. |
-| Alle spelers in elk frame opvragen | Houd met `OnPlayerJoined` en `OnPlayerLeft` een eigen spelerslijst bij. |
-
-## Bron [#source]
-
-| Type | Rol |
-| --- | --- |
-| `WasmVM` | Beheer van de tijdreserve en afhandeling van WASM-traps. |
-| `WasmManager` | Instellingen voor WASM-functies en de timerthread die het budget bewaakt. |
-| `WasmTextureGuards`, `WasmScripting.WasmShaderGuards`, `WasmScripting.WasmGlobalStateGuards`, `WasmScripting.WasmEngineGuards`, `WasmScripting.WasmInputGate` | Beveiligingsklassen. |
-| `WasmNetworkManager` | Constanten voor netwerkcommunicatie. |
-| `FileStorageManager` | Beperkt het aantal bestanden en de lengte van bestandsnamen. |
+| Lange lussen binnen één gebeurtenis | Bij props en avatars is 50 ms de absolute bovengrens per aanroep. Bij een lege tijdreserve is slechts 2 ms beschikbaar. Verdeel het werk over meerdere frames. |
+| In elk frame geheugen toewijzen voor grote arrays | Het geheugengebruik groeit en het geheugen wordt niet teruggegeven. Wijs het geheugen één keer toe en hergebruik het. |
+| Veel Unity- of CVR-aanroepen per frame per scriptinstantie | Elke aanroep kost tijd door de overgang naar het spel. Bewaar waarden in een cache en bundel het werk (zie [Prestaties](performance.md)). |
+| Alle spelers in elk frame opvragen | Houd een eigen spelerslijst bij met `OnPlayerJoined` en `OnPlayerLeft`. |
+| In elk frame de toestand versturen | Verstuur de toestand zodra die verandert en houd frequente berichten klein. |
 
 ## Verwante onderwerpen [#related]
 
-[Architectuur](architecture.md) plaatst de timer en de linkers in de runtime. [Levenscyclus tijdens het uitvoeren](runtime-lifecycle.md) geeft aan welke aanroepen de tijdreserve aanspreken. [Prestaties](performance.md) beschrijft hoe scripts binnen het rekenbudget kunnen blijven.
+[Prestaties](performance.md) beschrijft hoe scripts binnen het rekenbudget blijven. [Levenscyclus tijdens het uitvoeren](runtime-lifecycle.md) geeft aan welke aanroepen dit budget aanspreken en [Compileerfouten en foutopsporing](errors-and-debugging.md) toont de logregels die bij overschrijding van de limieten verschijnen.

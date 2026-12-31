@@ -1,70 +1,62 @@
 ---
 title: "CVR Wheel Controller"
-description: "驱动单个 WheelCollider，并同步车轮模型、车轴和接触点的变换。"
+description: "驱动单个 WheelCollider，并同步车轮模型、车轴及接触点的变换。"
 tags: [cck, components, vehicles, physics]
 source: "ABI.CCK.Components.CVRWheelController (Assembly-CSharp.dll)"
-sourceHash: "b8e044bab300"
+sourceHash: "8e11667a5db3"
 ---
 
-CVR Wheel Controller 控制单个车轮，须与所需的 `WheelCollider` 位于同一游戏对象上。组件将驱动扭矩、制动扭矩和转向角传给碰撞体，再根据车轮的位姿更新车轮模型、车轴和接触点。通常由 [CVR Wheel Hub Controller](cvr-wheel-hub-controller) 为它管理的各个车轮统一设置这些控制值。
+CVR Wheel Controller 需要与 `WheelCollider` 一同放置在同一游戏对象上。它将驱动扭矩、制动扭矩和转向角传给碰撞体，再根据车轮的位姿更新可见车轮模型、车轴及接触点。通常无需手动设置驱动参数，由 [CVR Wheel Hub Controller](cvr-wheel-hub-controller) 为其管理的所有车轮统一设置即可。
 
 <Badge text="已列入白名单（道具、世界）" variant="success" />
 
+avatar 无法使用该组件，游戏会在加载 avatar 时将其移除。
+
 ## 车轮控制 [#control]
 
-如有 CVR Wheel Hub Controller 管理该车轮，则由它设置下列控制值。
+指定 CVR Wheel Hub Controller 后，由它管理以下数值。
 
 | 名称 | 类型 | 默认值 | 说明 |
-| --- | --- | --- | --- |
-| `motorTorque` | `float` | `0` | 驱动扭矩，传给 `WheelCollider.motorTorque`。 |
-| `brakeTorque` | `float` | `0` | 制动扭矩，传给 `WheelCollider.brakeTorque`。 |
-| `steerAngle` | `float` | `0` | 转向角，以度为单位，传给 `WheelCollider.steerAngle`。 |
-| `applyMinimalHoldingTorque` | `bool` | `false` | 驱动扭矩接近零时，将制动扭矩提高到 `1` 或以上，使车轮保持静止。 |
-| `stopTorqueInMidAir` | `bool` | `false` | 仅在 CCK 编辑器预览中使用，车轮离地时停止施加驱动扭矩。游戏版本没有对应字段，因此此设置在游戏中不生效。 |
+|---|---|---|---|
+| `motorTorque` | `float` | `0` | 写入 `WheelCollider.motorTorque`。 |
+| `brakeTorque` | `float` | `0` | 写入 `WheelCollider.brakeTorque`。 |
+| `steerAngle` | `float` | `0` | 单位为度，写入 `WheelCollider.steerAngle`。 |
+| `applyMinimalHoldingTorque` | `bool` | `false` | 驱动扭矩接近零时，将制动扭矩提高至至少 `1`，使车轮保持静止。 |
+| `stopTorqueInMidAir` | `bool` | `false` | 仅用于 CCK 编辑器预览，车轮离地时不施加驱动扭矩。游戏版本没有对应字段，因此在游戏中无效果。 |
 
 ## 随车轮更新的变换 [#linked-display-transforms]
 
 | 名称 | 类型 | 说明 |
-| --- | --- | --- |
-| `viewModel` | `Transform` | 车轮模型，采用车轮在世界空间中的位置和旋转。 |
-| `viewModelRotationOffset` | `Vector3` | 用于校正模型朝向的欧拉角偏移，叠加在车轮的旋转上。 |
-| `axle` | `Transform` | 车轴，仅同步车轮位置。 |
-| `contactPoint` | `Transform` | 车轮接地时取地面接触点的位置，离地时取车轮的位置。 |
+|---|---|---|
+| `viewModel` | `Transform` | 可见的车轮模型，采用车轮在世界空间中的位置和旋转。 |
+| `viewModelRotationOffset` | `Vector3` | 叠加在旋转上的欧拉角偏移，用于校正模型朝向。 |
+| `axle` | `Transform` | 仅采用车轮的位置。 |
+| `contactPoint` | `Transform` | 放置在地面接触点上，车轮离地时则位于车轮的位置。 |
 
 ## CVR Wheel Hub Controller 使用的设置 [#settings-for-the-wheel-hub]
 
-以下设置供 CVR Wheel Hub Controller 读取，单独设置这些字段不会改变车轮的行为。
+以下参数由 CVR Wheel Hub Controller 读取，单独设置它们不会改变车轮的行为。
 
 | 名称 | 类型 | 默认值 | 说明 |
-| --- | --- | --- | --- |
-| `isSteerable` | `bool` | `false` | 允许 CVR Wheel Hub Controller 控制该车轮的转向角。 |
-| `steerMultiplier` | `float` | `1` | 对 CVR Wheel Hub Controller 给出的转向角应用的倍率。负值使车轮朝相反方向偏转，可用于后轴等位置。 |
-| `isMotorized` | `bool` | `false` | 由 CVR Wheel Hub Controller 向该车轮传递驱动扭矩。 |
-| `isBraking` | `bool` | `false` | 由 CVR Wheel Hub Controller 向该车轮传递制动扭矩。 |
-| `isOnLeftSide` | `bool` | `false` | 差速转向时，将该车轮归为左侧车轮。 |
-| `sidewaysFriction` | `float` | `1` | 常规行驶时采用的侧向摩擦刚度。 |
-| `skidSteerSidewaysFriction` | `float` | `0.2` | 车速低于 CVR Wheel Hub Controller 的差速转向低速阈值时采用的侧向摩擦刚度。 |
-
-运行时，CVR Wheel Hub Controller 会填写游戏端保存的 `managingHub` 引用，指向负责该车轮的控制器。
+|---|---|---|---|
+| `isSteerable` | `bool` | `false` | 允许 CVR Wheel Hub Controller 控制该车轮转向。 |
+| `steerMultiplier` | `float` | `1` | 应用于 CVR Wheel Hub Controller 所给转向角的倍率。负值使车轮向相反方向偏转，例如用于后轴转向。 |
+| `isMotorized` | `bool` | `false` | CVR Wheel Hub Controller 向该车轮传递驱动扭矩。 |
+| `isBraking` | `bool` | `false` | CVR Wheel Hub Controller 向该车轮传递制动扭矩。 |
+| `isOnLeftSide` | `bool` | `false` | 差速转向时将车轮归入左侧。 |
+| `sidewaysFriction` | `float` | `1` | 常规行驶时的侧向摩擦刚度。 |
+| `skidSteerSidewaysFriction` | `float` | `0.2` | 车速低于 CVR Wheel Hub Controller 的差速转向低速阈值时的侧向摩擦刚度。 |
 
 ## 运行机制 [#behaviour]
 
-游戏在每个物理步将控制值写入 `WheelCollider`，并随物理更新频率调整车辆的物理子步数，使其约为每秒 250 个子步，每个物理步最少 1 个、最多 20 个子步。
+即使没有 CVR Wheel Hub Controller 管理车轮，车轮控制器也会在每个物理步将 `motorTorque`、`brakeTorque` 和 `steerAngle` 写入自身的 `WheelCollider`，因此其他方式直接设置的碰撞体数值会被覆盖。车辆的物理子步数随物理更新频率调整，约为每秒 250 个子步，每个物理步最少 1 个、最多 20 个子步。
 
-显示用的变换每帧都跟随车轮的位姿更新。如果负责管理车轮的 CVR Wheel Hub Controller 所用的 Rigidbody 处于运动学模式，游戏会跳过更新，以免覆盖车辆动画。启用运行时辅助标记后，游戏还会绘制车轮，并标明驱动扭矩、制动扭矩、转向角、转速和接地状态。
+显示用的变换每帧都会跟随车轮的位姿更新，但负责管理车轮的 CVR Wheel Hub Controller 的 Rigidbody 处于运动学模式时除外，以免覆盖车辆动画。启用[运行时辅助标记](/cck/testing-and-performance#runtime-gizmos)后，游戏还会绘制车轮，并标出驱动扭矩、制动扭矩、转向角、转速及接地状态，便于调校车辆。
 
-## 方法和属性 [#methods-and-properties]
+## 读取车轮状态 [#reading-the-wheel]
 
-| 成员 | 说明 |
-| --- | --- |
-| `IsGrounded()` | 车轮与表面接触期间返回 `true`。 |
-| `GetRPM()` | 返回车轮当前的转速，单位为转/分钟。 |
-| `sidewaysFrictionStiffness` | 读取或设置 WheelCollider 的侧向摩擦刚度。 |
+内容无法调用车轮控制器自身的方法。Unity 事件只能启用或禁用该组件（`enabled`），Lua 和 WASM 脚本均无法引用其类型。要获取整辆车的接地状态，可在 [CVR Parameter Stream](cvr-parameter-stream) 中使用 WheelHubController Is Grounded 流类型，也可在 WASM 脚本中从 `WheelCollider` 读取 `rpm` 和 `isGrounded` 来获取单个车轮的状态。
 
 ## 相关组件 [#related]
 
 另可参阅 [CVR Wheel Hub Controller](cvr-wheel-hub-controller) 和 [CVR Parameter Stream](cvr-parameter-stream)。
-
-## 实现 [#source]
-
-类型为 `Assembly-CSharp.dll` 中的 `ABI.CCK.Components.CVRWheelController`。

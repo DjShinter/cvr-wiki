@@ -1,12 +1,12 @@
 ---
 title: "CVR Leg"
-description: "Perna procedural que usa Final IK para posicionar os passos com raycasts, alinhar o pé ao chão e sustentar um Rigidbody vinculado."
+description: "Perna procedural que usa Final IK para dar passos com raycasts, alinhar o pé ao chão e aplicar força de sustentação a um Rigidbody vinculado."
 tags: [cck, components, ik, locomotion]
 source: "ABI.CCK.Components.CVRLeg (Assembly-CSharp.dll)"
-sourceHash: "1f3e1aeccb43"
+sourceHash: "a15e101fa79a"
 ---
 
-O CVR Leg simula uma perna de forma procedural em criaturas e outros modelos que caminham. O componente calcula a pose da cadeia de ossos com o Final IK e lança um raio para localizar o ponto de apoio do pé, que a perna reposiciona com um passo quando o corpo se afasta demais. Por meio de um [CVR Movement Driver](cvr-movement-driver), a perna também pode sustentar um Rigidbody.
+O CVR Leg é uma perna procedural para criaturas e veículos que caminham. O componente calcula a pose de uma cadeia de ossos com o Final IK, localiza o ponto de apoio do pé com um raycast, dá um passo quando o corpo se afasta demais e pode sustentar um Rigidbody por meio de um [CVR Movement Driver](cvr-movement-driver).
 
 <Badge text="Permitido em avatares, props e mundos" variant="success" />
 
@@ -14,67 +14,61 @@ O CVR Leg simula uma perna de forma procedural em criaturas e outros modelos que
 
 | Nome | Tipo | Padrão | Descrição |
 |------|------|--------|-----------|
-| `Segments` | `List<Transform>` | vazio | Cadeia de IK em ordem do quadril ao pé. O componente adiciona a cadeia a um solucionador `CCDIK` em `Awake`. |
+| `Segments` | `List<Transform>` | vazio | Cadeia de IK em ordem do quadril ao pé. O jogo cria um solucionador `CCDIK` do Final IK a partir dessa cadeia na inicialização da perna. |
 | `HasFoot` | `bool` | `false` | Trata o último segmento como pé e o alinha ao chão depois do cálculo da IK. |
 | `FootThickness` | `float` | `0` | Eleva o alvo da IK a partir do ponto atingido pelo raio, ao longo do eixo vertical local do pé. |
-| `layerMask` | `LayerMask` | nenhuma | Camadas consideradas nos raycasts de passo e de sustentação, que ignoram colliders configurados como gatilho. |
-| `LinkedRigidBody` | `Rigidbody` | nenhum | Corpo cuja velocidade serve para projetar o ponto de apoio do próximo passo à frente. |
+| `layerMask` | `LayerMask` | nenhuma | Camadas atingidas pelos raycasts de passo e de sustentação. Os raycasts ignoram colliders configurados como gatilho. |
+| `LinkedRigidBody` | `Rigidbody` | nenhum | Corpo cuja velocidade serve para projetar os pontos de apoio dos passos à frente. |
 
 ## Campos de controle dos passos [#stepping-fields]
 
 | Nome | Tipo | Padrão | Descrição |
 |------|------|--------|-----------|
-| `LegForce` | `float` | `10000` | Força máxima que a perna aplica para cima no Rigidbody, enquanto está apoiada no chão entre um passo e outro. |
-| `StepAreaOffset` | `Vector3` | `Vector3.down` | Deslocamento local entre a raiz da perna e o ponto de repouso do pé. O vetor indica a direção do raio e o comprimento determina a altura do corpo em relação ao chão. |
-| `StepAreaRadius` | `float` | `0.5` | Distância máxima entre o pé e o ponto de repouso antes que a perna inicie outro passo. |
-| `StepSpeed` | `float` | `5` | Quanto o passo progride por segundo. Valores maiores aceleram o passo. |
-| `StepHeight` | `float` | `0.25` | Altura, em metros, no ponto mais alto do passo. |
-| `YOffset` | `AnimationCurve` | veja a descrição | Curva que define o arco do passo. Em `Awake`, o componente a substitui por `(0,0) (0.5,1) (1,0)`, de modo que a curva serializada fica sem efeito. |
-| `minDelay` | `float` | `0.2` | Tempo mínimo, em segundos, entre passos da mesma perna. |
+| `LegForce` | `float` | `10000` | Força máxima aplicada para cima ao Rigidbody movido pelo sistema, enquanto a perna está apoiada no chão entre passos. |
+| `StepAreaOffset` | `Vector3` | `Vector3.down` | Deslocamento local da raiz da perna até o ponto de repouso do pé. Também indica a direção do raycast, e seu comprimento determina a altura do corpo em relação ao chão. |
+| `StepAreaRadius` | `float` | `0.5` | Distância que o pé pode se afastar do ponto de repouso antes de iniciar um novo passo. |
+| `StepSpeed` | `float` | `5` | Progressão do passo por segundo (quanto maior o valor, mais rápido o passo). |
+| `StepHeight` | `float` | `0.25` | Altura máxima do passo em metros. |
+| `YOffset` | `AnimationCurve` | veja a descrição | Arco do passo. Na inicialização da perna, o jogo sempre substitui a curva por `(0,0) (0.5,1) (1,0)`, de modo que a curva configurada não tem efeito. |
+| `minDelay` | `float` | `0.2` | Intervalo mínimo em segundos entre dois passos desta perna. |
 | `footRotationSpeed` | `float` | `10` | Velocidade com que o pé gira em direção à normal do chão. |
-| `SpeedCompensationFactor` | `float` | `0.1` | Fator que multiplica a velocidade de `LinkedRigidBody` no cálculo do próximo ponto de apoio. |
-| `BipedalMode` | `bool` | `false` | A perna também dá um passo quando a distância entre o pé e o novo ponto no chão ultrapassa 25% de `StepAreaRadius`, o que deixa a passada bípede mais curta. |
+| `SpeedCompensationFactor` | `float` | `0.1` | Fator que multiplica a velocidade de `LinkedRigidBody` ao calcular o destino do próximo passo. |
+| `BipedalMode` | `bool` | `false` | A perna também dá um passo quando o pé fica a mais de 25% de `StepAreaRadius` do novo ponto no chão, para uma passada bípede mais curta. |
 
 ## Campos de coordenação entre pernas [#coordination-fields]
 
 | Nome | Tipo | Descrição |
 |------|------|-----------|
-| `OppositSide` | `CVRLeg` | Perna do lado oposto. Enquanto ela estiver dando um passo, esta perna espera para iniciar o próximo. |
-| `NeighbourA` | `CVRLeg` | Perna vizinha que também impede o início de um passo enquanto está dando o próprio passo. |
-| `NeighbourB` | `CVRLeg` | Segunda perna vizinha, à qual se aplica a mesma regra. |
+| `OppositSide` | `CVRLeg` | Enquanto a perna indicada estiver dando um passo, esta perna não inicia outro. |
+| `NeighbourA` | `CVRLeg` | Mesma regra, aplicada a uma perna vizinha. |
+| `NeighbourB` | `CVRLeg` | Mesma regra, aplicada a uma segunda perna vizinha. |
 
 ## Campos do alvo externo [#external-target-fields]
 
 | Nome | Tipo | Descrição |
 |------|------|-----------|
-| `useTargetLocation` | `bool` | Faz o pé seguir `inputTargetLocation` em lugar de dar passos automáticos. |
-| `inputTargetLocation` | `Transform` | Alvo da IK com `useTargetLocation` ativo, como um transform animado. |
+| `useTargetLocation` | `bool` | Desativa os passos automáticos e faz a perna seguir `inputTargetLocation`. |
+| `inputTargetLocation` | `Transform` | Alvo da IK enquanto `useTargetLocation` estiver ativo, por exemplo, um transform animado. |
 | `outputTargetLocation` | `Transform` | No modo automático, o componente move esse transform para o alvo atual da IK a cada passo da física, o que permite vincular efeitos ao pé. |
 
 ## Comportamento [#behaviour]
 
-A cada `FixedUpdate`, a perna soma a velocidade ponderada pelo fator de compensação a `StepAreaOffset` para obter a direção do raio, que parte da raiz e alcança até quatro vezes o comprimento desse deslocamento. Se o alvo atual do pé estiver a mais de `StepAreaRadius` do ponto de apoio esperado, a perna inicia um passo em direção ao ponto atingido pelo raio. O próximo passo fica bloqueado enquanto houver um passo em andamento nessa perna ou em outra vinculada, ou enquanto o intervalo de `minDelay` desde o último passo ainda não tiver decorrido.
+A cada passo da física, a perna lança um raio a partir da raiz na direção de `StepAreaOffset` somado à velocidade multiplicada pelo fator de compensação. O raio alcança até quatro vezes o comprimento do deslocamento. Quando o alvo atual do pé está a mais de `StepAreaRadius` do ponto de apoio esperado, a perna inicia um passo em direção ao ponto atingido. O passo fica bloqueado se a própria perna já estiver dando um passo, se tiverem decorrido menos de `minDelay` segundos desde o último passo ou se uma perna vinculada estiver no meio de um passo.
 
-Durante o passo, o componente interpola o alvo linearmente entre o ponto anterior e o novo, somando a altura do arco calculada com `YOffset` vezes `StepHeight`. Se `HasFoot` estiver ativo, o componente resolve a IK e depois gira o pé em direção à normal suavizada do chão.
+Durante o passo, o componente interpola linearmente o alvo do ponto anterior até o novo, somando a altura do arco calculada com `YOffset` vezes `StepHeight`. Com `HasFoot` ativo, após o cálculo da IK, o pé gira em direção à normal suavizada do chão.
 
-O [CVR Movement Driver](cvr-movement-driver) chama `ApplyForce` em cada perna. Quando a perna está apoiada entre passos, ela empurra o corpo para cima com uma força de até `LegForce`, ajustada por um controlador PID que tenta manter a distância até o ponto atingido pelo raio igual ao comprimento de `StepAreaOffset`.
+Em um prop com um [CVR Movement Driver](cvr-movement-driver), cada perna do controlador que está apoiada no chão entre passos empurra o corpo para cima com uma força de até `LegForce`, buscando manter a altura do corpo em relação ao chão igual ao comprimento de `StepAreaOffset`.
 
-Um [CVR Parameter Stream](cvr-parameter-stream) pode ler `LegIsOnGround` de uma perna em um dos GameObjects acima dele na hierarquia.
+Um [CVR Parameter Stream](cvr-parameter-stream) pode transmitir se uma perna no mesmo GameObject ou em um GameObject pai está apoiada no chão, para que um Animator reaja aos passos. Cada cliente movimenta a própria cópia da perna, por isso o momento dos passos pode variar um pouco entre jogadores.
 
-## Métodos [#methods]
+## Chamadas por Unity Event [#unity-event-calls]
 
 | Membro | Descrição |
 |--------|-----------|
-| `isStepping` | Verdadeiro enquanto a perna está dando um passo. |
-| `IsFootOnGround()` | Retorna verdadeiro assim que o passo termina e o pé se apoia no chão. |
-| `SetUseTargetLocation(bool)` | Altera o estado de `useTargetLocation`, por exemplo, em uma chamada feita por um UnityEvent. |
-| `ApplyForce(Rigidbody)` | O CVR Movement Driver chama este método para aplicar a força de sustentação. |
-| `UpdateIK(Vector3)` | Processa os passos a cada `FixedUpdate`. |
+| `SetUseTargetLocation(bool)` | Alterna o estado de `useTargetLocation`, por exemplo, a partir de um controle Toggle da interface ou da ação Method Call de um [CVR Interactable](cvr-interactable). |
+
+Unity Events também podem habilitar e desabilitar a perna. Para visualizar os alvos dos passos durante os testes, ative os gizmos experimentais nas configurações do jogo e habilite o tipo Leg.
 
 ## Tópicos relacionados [#related]
 
 Consulte as páginas de [CVR Movement Driver](cvr-movement-driver), [CVR Parameter Stream](cvr-parameter-stream), [CVR IK Angle Limit](cvr-ik-angle-limit) e [CVR IK Hinge Limit](cvr-ik-hinge-limit).
-
-## Código-fonte [#source]
-
-O tipo `ABI.CCK.Components.CVRLeg` está em `Assembly-CSharp.dll`.

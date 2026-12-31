@@ -1,45 +1,43 @@
 ---
 title: "CVR Haptic Area Chest"
-description: "Répartit 40 points haptiques sur le torse pour que les contacts et les zones haptiques déclenchent les vibrations du gilet bHaptics TactSuit X40."
+description: "Définit une zone haptique de 40 points sur le torse pour piloter un gilet bHaptics TactSuit X40 à partir des contacts et des zones haptiques."
 tags: [cck, components, haptics, avatars]
 source: "ABI.CCK.Components.CVRHapticAreaChest (Assembly-CSharp.dll)"
-sourceHash: "ad129d46a8f0"
+sourceHash: "0d2e32b976da"
 ---
 
-Le composant CVR Haptic Area Chest délimite sur le torse de l’avatar une boîte qui contient 40 points haptiques, dont 20 à l’avant et 20 à l’arrière, selon la disposition des moteurs du gilet bHaptics TactSuit X40. Lorsque la boîte touche un collider ou le volume d’un composant [CVR Haptic Zone](cvr-haptic-zone), les moteurs qui correspondent aux points sollicités se mettent à vibrer.
+Le composant CVR Haptic Area Chest définit une boîte sur le torse de l’avatar, avec 40 points haptiques, dont 20 à l’avant et 20 à l’arrière, répartis selon la disposition du bHaptics TactSuit X40. Lorsque des colliders ou des composants [CVR Haptic Zone](cvr-haptic-zone) touchent la boîte, les moteurs correspondants vibrent.
 
 <Badge text="Autorisé pour l’avatar local et les mondes" variant="success" />
 
-Chacun des 40 points commande l’un des 40 moteurs du [bHaptics TactSuit X40](https://www.bhaptics.com/tactsuit/tactsuit-x40). Le gilet vibre uniquement si bHaptics est activé dans les paramètres du joueur, qui disposent d’une option pour la VR et d’une autre pour le mode bureau. Pour les premiers essais, réglez l’intensité à environ 20 % dans le logiciel bHaptics.
+Chacun des 40 points correspond à l’un des 40 moteurs du [bHaptics TactSuit X40](https://www.bhaptics.com/tactsuit/tactsuit-x40). Le retour haptique fonctionne uniquement si bHaptics est activé dans les paramètres du joueur, avec des options distinctes pour la VR et le mode bureau. Pour commencer, réglez l’intensité à environ 20 % dans le logiciel bHaptics.
 
 ## Champs [#fields]
 
 | Nom | Type | Valeur par défaut | Description |
 | --- | --- | --- | --- |
-| `chestAreaSize` | `Vector3` | `(0.05, 0.05, 0.05)` | Dimensions de la boîte du torse, en unités locales. Si l’une des dimensions vaut `0` ou moins, le composant ne fait rien en jeu. |
-| `HapticPoints40` | `Vector3[]` | disposition fixe | Champ masqué. Les 40 points sont disposés en deux grilles de 4 par 5, sur la face avant (`z = 1`) et sur la face arrière (`z = -1`). Les positions sont normalisées, puis multipliées par la moitié de `chestAreaSize`. |
-| `selectedPoint` | `int` | `-1` | Champ masqué. Indique le point sélectionné dans l’éditeur uniquement. |
+| `chestAreaSize` | `Vector3` | `(0.05, 0.05, 0.05)` | Dimensions de la boîte du torse en unités locales. Si une dimension est inférieure ou égale à `0`, le composant reste sans effet en jeu. |
+| `HapticPoints40` | `Vector3[]` | Disposition fixe | Masqué. Positions normalisées des 40 points, répartis en une grille de 4 sur 5 sur la face avant (`z = 1`) et la face arrière (`z = -1`). Elles sont multipliées par la moitié de `chestAreaSize`. |
+| `selectedPoint` | `int` | `-1` | Masqué. État de sélection réservé à l’éditeur. |
 
 :::note[Emplacement du composant]
-Placez le composant sur un GameObject dédié, sous l’os du torse, afin de pouvoir déplacer, orienter et redimensionner la boîte pour l’adapter au torse.
+Placez le composant sur un GameObject dédié, enfant de l’os du torse. Déplacez, faites pivoter et redimensionnez ainsi la boîte pour l’adapter au torse.
 :::
 
 ## Comportement en jeu [#behaviour]
 
-Si les dimensions sont valides, le composant ajoute dans `Start` un `BoxCollider` de déclenchement dont les dimensions représentent respectivement 110 %, 110 % et 120 % de celles de `chestAreaSize`, ainsi qu’un `Rigidbody` cinématique sans gravité pour recevoir les événements de déclenchement.
+Le composant fonctionne uniquement sur l’avatar local (les copies distantes de l’avatar en sont dépourvues) et dans les mondes. Au démarrage, si les dimensions sont valides, il ajoute un `BoxCollider` de déclenchement dont les dimensions représentent respectivement 110 %, 110 % et 120 % de celles de `chestAreaSize`, ainsi qu’un `Rigidbody` cinématique sans gravité pour recevoir les événements de déclenchement.
 
-Lorsque des colliders restent dans la boîte (`OnTriggerStay`), le composant prend en compte uniquement les colliders de type boîte, sphère, capsule ou maillage convexe. Il ignore ceux des calques `PlayerLocal` (8) et `PlayerClone` (9), ainsi que les objets dotés d’un `PuppetMaster`, d’un composant [CVR Interactable](cvr-interactable) ou d’un composant [CVR Pointer](cvr-pointer) de type `mouth`.
+Tant qu’un collider reste dans la boîte, plusieurs types de colliders sont ignorés. Il s’agit des colliders des calques `PlayerLocal` (8) et `PlayerClone` (9) de l’avatar local, des colliders autres que ceux de type boîte, sphère, capsule ou maillage convexe, des colliders racine des autres joueurs et des objets équipés d’un composant [CVR Interactable](cvr-interactable) ou d’un composant [CVR Pointer](cvr-pointer) de type `mouth`.
 
-Pour un collider ordinaire, le composant compare chaque point haptique au point le plus proche sur le collider. Il attribue aux points proches du contact une valeur pondérée par la distance, puis la multiplie par l’intensité locale de `0.2`. Si l’événement de présence d’un composant [CVR Haptic Zone](cvr-haptic-zone) est activé, son intensité s’applique à tous les points situés dans le collider de la zone, soit en continu, soit selon le résultat d’un tirage à chaque pas de simulation physique en mode aléatoire.
+Pour un collider ordinaire, le point le plus proche sur sa surface est comparé à chacun des points du torse. La position du point de contact est arrondie au millimètre. Le contact est pris en compte uniquement si cette position a changé depuis le pas de simulation physique précédent, ce qui oblige le collider à bouger pour continuer à augmenter l’intensité. Lorsqu’un contact est pris en compte, chacun des points situés à moins de la moitié de `chestAreaSize.x` du contact gagne `0.2` fois un coefficient de proximité (`1` au contact, `0` à cette distance), dans la limite de `1`. Un contact immobile augmente l’intensité une seule fois, puis celle-ci diminue comme décrit ci-dessous. Avant le build 27541677 (2026-12-20), la valeur cumulée entière était multipliée par `0.2` à chaque contact pris en compte, au lieu de lui ajouter `0.2` fois le coefficient de proximité. Un composant [CVR Haptic Zone](cvr-haptic-zone) dont l’événement de présence est activé fonctionne différemment. Chaque point du torse situé dans le collider de la zone reçoit l’intensité de présence de la zone, en continu ou selon un tirage aléatoire à chaque pas de simulation physique.
 
-Quand le torse entre dans une zone haptique ou en sort, les 40 points reçoivent l’intensité de l’événement correspondant si celui-ci est activé. En mode `once`, l’événement de présence se déclenche lui aussi à l’entrée.
+À l’entrée ou à la sortie d’une zone haptique, si l’événement correspondant est activé, les 40 points reçoivent l’intensité d’entrée ou de sortie de la zone. Un événement de présence en mode `once` se déclenche également à l’entrée.
 
-Chaque appel à `FixedUpdate` réduit la valeur des points de `0.05` jusqu’à zéro. Une coroutine transmet les valeurs en cours au SDK bHaptics toutes les 50 ms, sous forme de deux motifs de vibration correspondant à l’avant et à l’arrière du gilet.
+À chaque pas de simulation physique, la valeur de chaque point diminue de `0.05` jusqu’à zéro. Tant que le composant est activé, il envoie les valeurs actuelles à bHaptics toutes les 50 ms, sous la forme d’un motif pour l’avant du gilet et d’un autre pour l’arrière. Désactiver puis réactiver le GameObject (par exemple avec une bascule de l’avatar) relance les mises à jour. Agissez sur le GameObject lui-même. La désactivation du seul composant n’interrompt pas les mises à jour et sa réactivation lance une deuxième série de mises à jour. Le gilet reçoit alors chaque mise à jour deux fois. Lorsque le joueur désactive bHaptics, le jeu ferme sa connexion à bHaptics.
+
+Si `HapticPoints40` contient plus de 40 points, le jeu le limite à 40 au chargement. Pour tester le composant, portez un gilet, activez bHaptics dans les paramètres du jeu pour le mode utilisé et touchez la boîte avec un collider.
 
 ## Pages associées [#related]
 
 Consultez les fiches des composants [CVR Haptic Zone](cvr-haptic-zone) et [CVR Avatar](cvr-avatar).
-
-## Source [#source]
-
-Le type `ABI.CCK.Components.CVRHapticAreaChest` est défini dans `Assembly-CSharp.dll`.

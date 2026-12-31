@@ -1,38 +1,30 @@
 ---
 title: "CVR Description"
-description: "Inspector にリッチテキストの説明とアイコンを表示し、必要に応じてリンクを添えられるエディター専用コンポーネントです。"
+description: "リッチテキストの説明とアイコン、必要に応じてリンクを Inspector に表示するエディター専用のメモ用コンポーネントです。"
 tags: [cck, components, editor]
 source: "ABI.CCK.Components.CVRDescription (Assembly-CSharp.dll)"
-sourceHash: "cdc9b67631e6"
+sourceHash: "c3c42df423c5"
 ---
 
-`CVRDescription` を使うと、作業用の覚え書きやプレハブの利用者への案内を、ゲームオブジェクトにメモとして残せます。メモはエディター専用で、アップロードするデータからはビルド時に取り除かれます。
+`CVRDescription` は、作業中の備忘録やプレハブを使う人への案内をゲームオブジェクトに残すためのコンポーネントです。エディター内でのみ使用でき、アップロード用のデータからはビルド時に除かれます。
 
 <Badge text="エディター専用" variant="note" />
 
-## フィールド [#fields]
+## フィールド
 
-| 名前          | 型     | 説明 |
+| 名前 | 型 | 説明 |
 |---------------|----------|-------------------------------------------------------------------------------------|
-| `description` | `string` | メモの本文です。リッチテキストのタグが表示に反映されます。 |
-| `url`         | `string` | 任意のリンクです。Inspector では Documentation Url と表示されます。 |
-| `type`        | `int`    | メモの横に表示するアイコンです。`0` は None、`1` は Info、`2` は Warning、`3` は Error です。Inspector では Icon Type と表示されます。 |
-| `locked`      | `bool`   | `true` の場合、Inspector は編集欄の代わりに完成したメモを表示します。 |
+| `description` | `string` | メモの本文です。リッチテキストタグによる装飾が反映されます。 |
+| `url` | `string` | 必要に応じて設定するリンクです。Inspector の表示名は Documentation Url です。 |
+| `type` | `int` | メモの横に表示するアイコンです。`0` は None、`1` は Info、`2` は Warning、`3` は Error です。Inspector の表示名は Icon Type です。 |
+| `locked` | `bool` | `true` にすると、Inspector には編集欄の代わりにメモの完成形が表示されます。 |
 
-## 動作 [#behaviour]
+## 動作
 
-ロック前の Inspector には、本文の入力欄、Documentation Url、アイコンの選択メニュー、**Lock info** ボタンが表示されます。ロックすると、入力した本文が選択したアイコンとともにヘルプボックスに表示され、`url` が設定されている場合は、リンク先を開く **Read more about this topic** ボタンが付きます。ロック解除用のボタンはないため、再度 `locked` を編集するには、Inspector を Debug モードに切り替えます。
+ロックしていない間は、Inspector に説明の入力欄、URL の入力欄、アイコンの選択メニュー、Lock info ボタンが表示されます。ロックすると、選んだアイコンと本文がヘルプボックスに表示されます。`url` を設定してある場合は、リンク先を開く Read more about this topic ボタンも表示されます。ロックを解除するボタンはないため、再度 `locked` を編集するには Inspector を Debug モードに切り替える必要があります。
 
-CCK のエディター専用マーカーインターフェース（`ICCKEditorOnly`）を実装しているため、このコンポーネントは検証の対象外となり、アップロード前のビルドで除去されます。ゲームに渡るデータには含まれません。
+このコンポーネントはビルドの検証対象から外れており、アップロード前のビルドで除去されるため、ゲーム内には持ち込まれません。
 
-## 関連ページ [#related]
+## 関連ページ
 
-CCK のビルドに関わる機能として、[CCK Build Action](build-action) も参照できます。
-
-## 実装の参照先 [#source]
-
-| 型 | アセンブリ |
-|------|----------|
-| `ABI.CCK.Components.CVRDescription` | `Assembly-CSharp.dll` |
-| `ABI.CCK.Scripts.Editor.CCK_CVRDescriptionEditor` | `Assembly-CSharp-Editor.dll` |
-| `ICCKEditorOnly` | `Assembly-CSharp.dll` |
+[CCK Build Action](build-action) も参照できます。

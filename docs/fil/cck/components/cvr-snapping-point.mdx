@@ -1,35 +1,43 @@
 ---
 title: "CVR Snapping Point"
-description: "Nagtatakda ng puntong pinagkakabitan ng mga hawak na pickup at attachment, na may mga event sa pag-snap at pagkalas."
+description: "Punto kung saan nag-snap ang hawak na pickup at mga attachment, na may mga event sa pag-snap at pagkalas."
 source: "ABI.CCK.Components.CVRSnappingPoint (Assembly-CSharp.dll)"
-sourceHash: "2f9c4cec1284"
+sourceHash: "06f66856ec79"
 ---
 
-Nag-snap ang hawak na [CVR Pickup Object](cvr-pickup-object) sa isang CVR Snapping Point kapag lumapit dito ang isa sa mga snapping reference ng pickup na may katugmang type. Gamitin ang snapping point, halimbawa, para mailagay ang isang item sa holder nito, at i-set up ang mga event upang may mangyari kapag nag-snap ang item sa puwesto o hinila ito palayo.
+Ang CVR Snapping Point ang puwestong pinupuntahan ng hawak na [CVR Pickup Object](cvr-pickup-object) kapag lumapit dito ang isa sa mga snapping reference nito na may katugmang type. Gamitin ito para mailagay ang item sa holder o holster, at ikonekta ang mga event para may mangyari kapag nag-snap sa puwesto ang isang object o hinila ito palayo.
 
 <Badge text="Pinapayagan sa lokal na avatar, pati sa mga prop at world" variant="success" />
 
-## Mga field [#fields]
+Sa avatar, pinananatili ang punto sa kopya lamang ng gumagamit mismo ng avatar. Wala ito sa mga kopya ng avatar sa ibang client, kaya ang gumagamit lamang ng avatar ang makapag-snap ng pickup sa sariling mga snapping point.
+
+## Mga field
 
 | Pangalan | Uri | Default | Paglalarawan |
 |---|---|---|---|
-| `type` | `string` | | Malayang mapipiling tag. Tanging mga snapping reference na may katugmang `allowedType` ang isinasaalang-alang. |
-| `distance` | `float` | `0.05` | Radius ng pag-snap, na sinusukat sa metro. |
-| `onSnapped` | `UnityEvent` | | Event na tinatawag sa pag-snap ng pickup o attachment sa puntong ito. |
-| `onReleased` | `UnityEvent` | | Event na tinatawag kapag humiwalay sa punto ang naka-snap na object. |
+| `type` | `string` | | Tag na dapat tugma sa mga snapping reference. Tinatanggap lamang ang reference kung eksaktong pareho ang teksto ng `allowedType` nito, kasama ang malaki at maliit na titik. Itinuturing na `default` ang type na walang laman, kaya magkatugma ang punto at reference na parehong walang laman ang type. |
+| `distance` | `float` | `0.05` | Radius ng pag-snap sa metro. Sinusukat ito sa world space at hindi nagbabago ayon sa scale ng GameObject. |
+| `onSnapped` | `UnityEvent` | | Tinatawag kapag nag-snap ang pickup o attachment sa puntong ito. |
+| `onReleased` | `UnityEvent` | | Tinatawag kapag kumalas sa punto ang naka-snap na object. |
 
-Kapag napili ang snapping point, ipinapakita ng editor ang radius bilang puting wireframe na sphere na may mga linya para sa mga axis. Ipinapakita naman ng madilim na sphere kung saan kakalas ang pickup, at ang radius nito ay 1.25 beses ng radius ng puting sphere.
+Kapag napili ang punto, iginuguhit ng editor ang radius bilang puting wireframe na sphere na may mga linya ng axis. May madilim ding sphere na 1.25 beses ang radius nito upang ipakita kung saan kumakalas ang pickup.
 
-## Pag-andar ng component [#behaviour]
+## Pag-snap ng hawak na pickup
 
-Sa `Start`, nagpaparehistro ang snapping point sa `CVRSnappingPointManager` ng laro. Ina-update ng manager ang listahan nito tuwing ine-enable o dini-disable ang GameObject, at inaalis nito sa listahan ang snapping point kapag sinira ang GameObject.
+Habang hawak ng manlalaro ang pickup, hinahanap ng laro ang pinakamalapit na naka-enable na snapping point na tugma sa isa sa mga snapping reference ng pickup at nasa loob ng `distance` nito ang reference. Inililipat ang pickup upang tumapat ang reference point sa snapping point. Posisyon lamang ang nagbabago at nananatili ang rotation na galing sa kamay ng manlalaro. Mananatiling naka-snap ang pickup hanggang sa ilayo ng kamay ang reference nang higit sa 1.25 beses ng `distance`.
 
-Habang hawak ng manlalaro ang pickup, hinihila ito ng pinakamalapit sa mga katugmang snapping point na may snapping reference ng pickup sa loob ng saklaw na `distance`. Pumapantay ang reference point sa snapping point at mananatiling naka-snap ang pickup hanggang lumayo ang reference nang higit sa `1.25 * distance`.
+Tina-trigger ang `onSnapped` kapag nag-snap ang pickup sa isang punto. Tina-trigger ang `onReleased` sa puntong iyon kapag hinila ng may hawak ang pickup palabas ng saklaw o nag-snap ito sa ibang punto. Walang tina-trigger sa dalawang event kapag binitiwan ang pickup. Kapag wala nang may hawak dito, humihinto rin ang paghila ng punto at bumabalik sa normal na pag-andar ang pickup. Kung dapat manatili ito sa slot, huwag itong lagyan ng gravity o gawin itong kinematic.
 
-Tinatawag ang `onSnapped` kapag nagsisimula ang pag-snap sa bagong punto, at ang `onReleased` sa dating punto kapag lumayo ang pickup o nag-snap sa ibang puwesto. Pareho ring event ang tina-trigger ng [CVR Attachment](cvr-attachment) kung snapping point ang uri ng attachment nito. Tinatawag ang `onSnapped` kapag kumabit ang attachment sa GameObject na may ganitong component at ang `onReleased` kapag kumalas ang attachment.
+Sa client ng manlalarong may hawak ng pickup tinutukoy ang pag-snap, at iyon lamang ang tumatawag sa mga event. Nakikita ng ibang manlalaro ang paglipat ng pickup sa puwesto sa pamamagitan ng normal na pag-sync nito, pero hindi nila natatanggap ang `onSnapped` o `onReleased`. Gamitin ang mga event para sa mga lokal na effect o upang simulan ang isang bagay na kusang nagsi-sync.
 
-Gaya ng iba pang event ng CCK, sinasala ng laro ang `onSnapped` at `onReleased` habang nilo-load ang content. Hindi nito isinasama ang mga call na hindi pinapayagan o nakatuon sa mga object sa labas ng content.
+Isang beses lamang binabasa ang `type` ng punto sa pagsisimula nito, kaya walang epekto ang mga pagbabago rito pagkatapos. Binabasa naman ang `allowedType` ng snapping reference sa bawat paghawak sa pickup, kaya magkakabisa ang pagbabago sa susunod na paghawak. Kapag na-disable ang component o ang GameObject nito, hindi magagamit ang punto hanggang sa ma-enable ulit.
 
-## Mga kaugnay na pahina [#related]
+## Mga attachment
 
-Ang `ABI.CCK.Components.CVRSnappingPoint` at `ABI_RC.Core.InteractionSystem.BasePickupHandler` ay nasa `Assembly-CSharp.dll`. Sa [CVR Pickup Object](cvr-pickup-object) itinatakda ang mga snapping reference, at nasa [CVR Attachment](cvr-attachment) ang paliwanag tungkol sa mga attachment.
+Parehong mga event ang tina-trigger ng [CVR Attachment](cvr-attachment) na nakatakda sa snapping point na uri ng attachment. Tina-trigger ang `onSnapped` kapag kumabit ito sa GameObject na may ganitong component, at ang `onReleased` kapag kumalas. Pinipili ng attachment ang pinakamalapit na aktibong snapping point batay sa sarili nitong listahan ng mga type at maximum na distansiya ng pagkabit, sa halip na sa `distance` ng puntong ito.
+
+Gaya ng ibang CCK event, sinusuri ng laro ang mga call sa `onSnapped` at `onReleased` kapag nag-load ang content at dini-disable ang mga hindi pinapayagan o nakatuon sa mga object sa labas ng content (tingnan ang [Mga pinapayagang component](/cck/allowed-components)).
+
+## Mga kaugnay na pahina
+
+Sa [CVR Pickup Object](cvr-pickup-object) mismo itinatakda ang mga snapping reference, at nasa [CVR Attachment](cvr-attachment) ang paliwanag tungkol sa mga attachment.

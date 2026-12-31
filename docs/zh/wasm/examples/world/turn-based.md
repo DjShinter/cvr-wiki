@@ -1,18 +1,18 @@
 ---
 title: 回合制游戏
-description: 适用于世界的双人井字棋示例，由网络 ID 最小的玩家担任权威端，校验每次落子并广播棋盘状态。
+description: 适用于世界的双人井字棋游戏，由网络 ID 最小的玩家担任权威端，校验每次落子并广播棋盘状态。
 tags: [wasm, examples, world, game, turn-based, networking]
 source: docs/examples/world/TurnBasedGame.cs
-sourceHash: "40b644388889"
+sourceHash: "3803cce71134"
 ---
 
-在这个 3×3 的井字棋示例中，按网络 ID 从小到大选出两名玩家，分别执 X 和 O。每次落子都由同一个权威端校验，即网络 ID 最小的玩家。因此，只要执 X 的玩家仍在实例中，就由该玩家担任权威端。玩家点击棋格时，客户端向权威端发送 `MSG_MOVE`，由权威端在确认落子合法后更新棋盘，并向所有玩家广播新状态。这个简短的示例完整展示了由单一权威端处理的回合制玩法。脚本调用的接口也对道具开放，但供多人共用的棋盘适合放在世界中。
+这个示例使用一张 3×3 的井字棋棋盘，按网络 ID 选出两名对弈玩家，ID 最小的执 X，第二小的执 O。所有落子都由网络 ID 最小的玩家担任权威端并进行校验，也就是说，只要执 X 的玩家还在实例中，就由该玩家负责校验。客户端在玩家点击棋格时向权威端发送 `MSG_MOVE`，权威端确认落子合法后更新棋盘，并向所有玩家广播新状态。这是一个由单一权威端控制的完整小型回合制游戏示例。脚本面向世界编写，所调用的接口也适用于道具，不过共享棋盘应放在世界中。
 
 ## 场景设置 [#scene-setup]
 
-创建一个世界空间的 Canvas，在其中将按钮排成 3×3 网格。将每个按钮的 `onClick` 设为调用 `OnCellClicked(int)`，目标为 `TurnBasedGame` 组件，并为调用指定固定的 int 实参，从左上角的 `0` 依次编号至右下角的 `8`。构建时，CCK 会将这些调用重新绑定到 `TriggerScriptEventInt`。
+创建世界中的 Canvas，将按钮排成 3×3 网格。在每个按钮的 On Click () 中配置对 `OnCellClicked(int)` 的调用，目标为 `TurnBasedGame` 组件，并在对应条目中填写静态 int 实参，从左上角棋格的 `0` 到右下角的 `8`。
 
-在每个棋格下添加带 `TextMeshProUGUI` 的子对象，再按 0 至 8 的顺序将这些文本组件填入 `cellLabels[]` 数组。添加 `statusLabel`（TMP）以显示当前回合及获胜信息，并将「重置」按钮绑定到 `OnResetClicked`。两个回调方法均声明为 `public`，并带有 `[ExternallyVisible]` 特性。
+为每个棋格添加一个带有 `TextMeshProUGUI` 的子对象，在世界中的 GameObject 上添加 `TurnBasedGame` 组件，并按 0 到 8 的顺序填写其 `Cell Labels` 数组。添加 `statusLabel`（TMP）以显示当前轮到哪方落子及获胜信息，再添加一个 Reset 按钮并绑定到 `OnResetClicked`。两个目标方法均为 `public`，且带有 `[ExternallyVisible]` 特性。
 
 ## 消息协议 [#message-protocol]
 
@@ -22,7 +22,7 @@ MSG_STATE = 2   [1 byte tag][9 bytes board][1 byte currentTurn][1 byte winner]
 MSG_RESET = 3   [1 byte tag]
 ```
 
-所有消息均采用 `SendType.Reliable`。其他玩家的落子和重置请求只发给权威端（`new short[] { owner.GetNetworkId() }`，其中 `owner` 为 `GetAuthority()` 的返回值），权威端发出的状态快照则广播给所有玩家（`playerIds: null`）。消息统一通过 `BufferWriter` 打包，由接收端用 `BufferReader` 读取。
+所有消息均采用 `SendType.Reliable`。其他玩家的落子和重置请求只发往权威端（`new short[] { owner.GetNetworkId() }`，其中 `owner` 是 `GetAuthority()` 的返回值），权威端的状态快照则发给所有玩家（`playerIds: null`）。每条消息都通过 `BufferWriter` 构造，再由 `BufferReader` 读取。
 
 ## 权威端处理流程 [#the-authority-loop]
 
@@ -37,35 +37,46 @@ sequenceDiagram
   Note over O: The authority's own click is applied directly, then MSG_STATE goes out
 ```
 
-点击棋格本身不会改写本地棋盘，只有权威端能修改棋盘，其他客户端收到权威端发来的 `MSG_STATE` 后才会更新本地棋盘。这样，即使某个客户端的棋盘显示晚了一帧，各端仍能保持对局状态一致。
+玩家点击棋格时不会自行写入本地棋盘。只有权威端或权威端发来的 `MSG_STATE` 消息才能改变棋盘状态。因此，即使其他玩家看到的画面落后了一帧，各端的对局状态仍能保持一致。
 
 ## 设计说明 [#design-notes]
 
-共享状态仅由权威端写入。当前游戏版本中的 `Networking.GetInstanceOwner()` 只是占位实现，无法返回实际的玩家，因此各客户端都通过 `GetAuthority()` 从 `Player.GetAllPlayers()` 返回的玩家中选出网络 ID 最小的一位。网络 ID 由服务器分配，在各客户端上均相同，因而各端都会选出同一名玩家。修改棋盘的入口（`ApplyMove` 和 `ResetLocal`）只允许从 `IsAuthority()` 条件成立的分支调用，或在权威端处理收到的消息时调用。`OnCellClicked` 只有在权威端玩家点击棋格时才会直接写入 `board[]`，因此这条路径应继续仅供权威端处理自己的点击。
+只有权威端可以写入共享状态。当前游戏版本中的 `Networking.GetInstanceOwner()` 仍是占位实现，无法返回实际的玩家，因而各客户端都调用 `GetAuthority()`，从 `Player.GetAllPlayers()` 返回的玩家中选取网络 ID 最小的一位。网络 ID 由服务器分配，在每个客户端上都相同，所以各端选出的权威端是同一名玩家。所有修改棋盘的操作（`ApplyMove`、`ResetLocal`）仅从 `IsAuthority()` 条件分支或权威端收到的消息处理方法中调用。只有权威端玩家点击棋格时，`OnCellClicked` 才会直接修改 `board[]`。这条路径专供权威端处理自身的点击，不应向其他玩家开放。
 
-逐条核对收到的消息的发送者。为防止其他客户端伪造 `MSG_STATE` 并改写棋盘，只接受 `GetAuthority()` 所选玩家发出的此类消息。处理 `MSG_MOVE` 时，以发送者的 Player 身份为准，忽略客户端自行声明执 X 或 O 的信息。
+每次收到消息时都要核对发送者。为防止其他客户端伪造 `MSG_STATE` 并改写棋盘，只接受 `GetAuthority()` 返回的玩家所发出的消息。处理 `MSG_MOVE` 时，根据发送者的 Player 身份确定落子的符号（X 或 O），切勿采用客户端自行声明的符号。
 
-每次合法落子后只发送一条 `MSG_STATE`，无需逐帧发送。两名玩家按通常的节奏落子时，每分钟只会产生几条消息。权威端还会在 `OnPlayerJoined` 中广播棋盘，使后加入的玩家立即获得当前状态。有人离开时，由于该玩家在事件执行期间可能仍在列表中，`OnPlayerLeft` 会将该玩家传给 `IsAuthority(player)`，以便选取权威端时将其排除。如果离开的是权威端，网络 ID 次小的玩家会立即接管并重新广播棋盘。落子消息采用 `SendType.Reliable`，因为使用 `SendType.Unreliable` 时，丢失一条消息就会让玩家错过一个回合，影响对局体验。
+每次合法落子只发送一次 `MSG_STATE`，无需逐帧发送。按两名玩家通常的落子速度，每分钟只需发送几条消息。权威端还会在 `OnPlayerJoined` 中广播状态，让后加入的玩家立即获得当前棋盘。玩家离开时可能仍列在当前玩家列表中，因此 `OnPlayerLeft` 将离开的玩家传给 `IsAuthority(player)`，选取权威端时会将其排除。如果离开的是权威端，网络 ID 次小的玩家就会接管并立即重新广播棋盘。落子消息使用 `SendType.Reliable` 而非 `SendType.Unreliable`，因为一旦消息丢失，玩家就会失去一次落子的机会，影响对局体验。
 
-落子请求同时发出时，以权威端本地的处理顺序为准，无需按时间戳排列。较晚到达的请求在收到时按棋盘当时的状态校验。由于 `Player.GetAllPlayers()` 在不同客户端上的返回顺序不一致，不要按玩家在列表中的位置决定谁执 X 或 O。`BindPlayers()` 按网络 ID 排序，并在 `OnPlayerJoined` 和 `OnPlayerLeft` 中重新运行。
+同时发出的落子请求无需按时间戳排序，以权威端本地的处理顺序为准。较晚到达的请求在收到时按当时的棋盘状态校验。`Player.GetAllPlayers()` 在各客户端返回的玩家顺序不同，切勿根据玩家在列表中的位置分配对弈身份。`BindPlayers()` 按网络 ID 排序，并在 `OnPlayerJoined` 和 `OnPlayerLeft` 中再次执行。
 
-为棋盘数组添加 `[WasmSerialized]`，即可在运行时保留 Inspector 中填写的测试状态。
+Unity 不显示带有 `[WasmSerialized]` 特性的私有字段，因此每次加载时棋盘都是空的。如需在 Inspector 中预先摆好测试棋局，将棋盘字段声明为 `[SerializeField] private byte[] board = new byte[9];`。
 
-## 脚本验证器 [#validator]
+## 测试 [#test-it]
 
-将 `TurnBasedGame.cs` 粘贴到[脚本验证器](../../validator.mdx)中，选择 **World** 上下文。脚本定义了 `OnPlayerJoined` 和 `OnPlayerLeft` 两个游戏事件。
+游戏需要两名玩家。上传世界后，从两个客户端加入同一个实例（可找另一名玩家或使用第二个账号），因为 Build & Test 只会在本地客户端加载世界。
 
-## 扩展方案 [#extending-it]
+1. 确认状态显示「X's turn」。让执 X 的玩家点击一个棋格，两个客户端的对应棋格中都会出现 X。
+2. 切换到执 O 的客户端落子。未轮到该玩家时点击棋格，或点击已有棋子的棋格，均无效果。
+3. 将三个相同符号连成一条线，确认显示获胜信息，再按下 Reset。
+4. 使用另一个客户端在对局期间加入实例。该客户端的世界加载就绪后，棋盘会立即显示当前状态。
+
+## 脚本验证 [#validator]
+
+将 `TurnBasedGame.cs` 粘贴到[验证器](../../validator.mdx)，选择 **World** 上下文。脚本定义了 `OnPlayerJoined` 和 `OnPlayerLeft` 游戏事件。
+
+## 玩法扩展 [#extending-it]
 
 | 扩展方向 | 实现思路 |
 | --- | --- |
-| 支持三人及以上 | 用 `Queue<Player>` 在大厅维护候场队列，X 或 O 出现空位时，按队列顺序让观战玩家补位。 |
+| 支持两人以上 | 用 `Queue<Player>` 在大厅维护候场队列，X 或 O 有空位时，按顺序安排观战玩家补位。 |
 | 重赛流程 | 一方获胜后显示「再来一局？」按钮，点击后发送 `MSG_RESET`。 |
-| 观战视图 | 观战玩家只能查看棋盘。此时 `MyMarker` 返回 0，点击棋格无效果。 |
-| 断线处理 | 若执 X 的玩家在对局中途离开，由队列中的下一名玩家补位，再广播棋盘状态。 |
-| 落子时限 | 由权威端执行每回合 30 秒的落子时限，当前玩家若未在时限内落子即判负。 |
+| 观战视图 | 未参与对局的玩家只能查看棋盘，此时 `MyMarker` 返回 0，点击棋格无效果。 |
+| 断线处理 | 如果执 X 的玩家在对局中途离开，由队列中的下一名玩家补位，再广播状态。 |
+| 落子计时 | 由权威端执行每回合 30 秒的时限，当前玩家未及时落子则判负。 |
 
 ## 完整源码 [#full-source]
+
+也可下载 [/assets/examples/world/TurnBasedGame.cs](/assets/examples/world/TurnBasedGame.cs)。
 
 ```csharp
 using System;
@@ -312,6 +323,6 @@ public partial class TurnBasedGame : WasmBehaviour
 }
 ```
 
-## 相关页面 [#related]
+## 相关文档 [#related]
 
-权威端的选取规则见[网络通信](../../networking.md)，[网络通信事件](../../events.md#networking-events)一节列出了 `OnPlayerJoined` 和 `OnPlayerLeft`。只同步一个数值的简化用法见[示例 06：联网计数器](../06-networked-counter.md)。
+[网络通信](../../networking.md)介绍了按最小网络 ID 选取权威端的方式，[玩家事件](../../events.md#player-events)一节列出了 `OnPlayerJoined` 和 `OnPlayerLeft`。如需只同步单个数值的简单示例，参阅[示例 06：联网计数器](../06-networked-counter.md)。

@@ -1,46 +1,50 @@
 ---
 title: Adaptação do PlayerPicker
-description: Na adaptação do PickingAvatarsUp de Reimajo (VRChat Udon) para o CVR WASM, mensagens de rede fazem com que o jogador pego acompanhe quem o pegou por meio do próprio cliente.
+description: Adaptação do PickingAvatarsUp de Reimajo (VRChat Udon) para o CVR WASM, em que o jogador segurado acompanha quem o pegou por meio de mensagens de rede, sem ser movido diretamente por esse jogador.
 tags: [wasm, ports, udonsharp]
 source: docs/examples/ports/PlayerPicker/PlayerPicker.cs
-sourceHash: "d088020e9d6e"
+sourceHash: "ab777a346efd"
 ---
 
-Para pegar outro jogador, o script original mede a distância entre a mão e os ossos do avatar do alvo e teletransporta a origem desse jogador a cada quadro. Como o CVR WASM só permite que cada cliente mova o próprio jogador local, a adaptação inverte a lógica. Quem pega o jogador envia a todos uma mensagem indicando que o alvo está sendo segurado. Ao receber a mensagem, o script no cliente do alvo move o jogador local em direção a quem o pegou. A adaptação preserva o efeito visual da interação dentro dos limites de segurança do CVR WASM.
+No script original, um jogador pode pegar outro após uma verificação da distância da mão até os ossos do avatar. A origem do jogador pego é então teletransportada a cada quadro. Como o CVR WASM só permite que cada cliente mova o próprio jogador local, a adaptação inverte esse processo. Quem pega o jogador envia a todos uma mensagem indicando que o alvo está sendo segurado. O script do alvo o move em direção a quem o pegou, no cliente do próprio alvo. Assim, a interação continua parecendo que um jogador pegou o outro e respeita os limites de segurança.
 
-## Escopo da adaptação [#what-ports-and-what-doesnt]
+## Escopo da adaptação
 
-| Recurso | Foi adaptado? |
+| Recurso | Pode ser adaptado? |
 | --- | --- |
-| Encontrar o jogador mais próximo dentro do raio | Sim, com `Player.GetRemotePlayers()` + `GetViewPoint().GetPointPosition()` |
-| Mover o jogador que foi pego | Sim, por mensagem. O alvo se move com `LocalPlayer.CharacterController.SetPosition()` |
+| Localizar o jogador mais próximo dentro do raio | Sim, com `Player.GetRemotePlayers()` + `GetViewPoint().GetPointPosition()` |
+| Mover o jogador pego | Sim, por mensagem. O alvo se move com `LocalPlayer.CharacterController.SetPosition()` |
 | Lista de permissões | Sim, com uma lista de IDs de usuário separados por vírgulas |
-| Verificar a distância da mão até os ossos | Não. A API não expõe os ossos de jogadores remotos. A adaptação usa o ponto de vista como aproximação |
-| Suporte legado a chão simulado | Não é necessário no CVR |
-| Geração excessiva de logs e eventos | Ficou de fora |
+| Verificação da distância entre a mão e os ossos | Não, os ossos de jogadores remotos não estão disponíveis. O ponto de vista serve como aproximação |
+| Suporte legado a chão simulado | Não, é desnecessário no CVR |
+| Geração excessiva de logs e eventos | Não, ficou de fora da adaptação |
 
-## Estratégia de adaptação [#port-strategy]
+## Estratégia de adaptação
 
-O script usa duas mensagens de rede, uma para iniciar o movimento e outra para encerrá-lo.
+A adaptação usa duas mensagens de rede.
 
-| Marcador | Pacote de dados | Direção | Efeito no destinatário |
+| Marcador | Dados da mensagem | Direção | Efeito no destinatário |
 | --- | --- | --- | --- |
-| `MSG_HOLD` | ID de rede do alvo | De quem pega para o alvo | O alvo define `beingHeld = true` e passa a se mover por conta própria |
-| `MSG_RELEASE` | ID de rede do alvo | De quem pega para o alvo | O alvo define `beingHeld = false` e deixa de se mover por conta própria |
+| `MSG_HOLD` | ID de rede do alvo | De quem pega para o alvo | O alvo define `beingHeld = true` e começa a se mover por conta própria |
+| `MSG_RELEASE` | ID de rede do alvo | De quem pega para o alvo | O alvo define `beingHeld = false` e para de se mover por conta própria |
 
-No cliente do alvo, `LateUpdate` move o jogador local até o transform de quem o pegou a cada quadro. Para isso, o método zera a velocidade, chama `SetPosition` e, em seguida, `SignalDiscontinuity`. Como o movimento só é aplicado no cliente do alvo, a operação dispensa autoridade entre clientes.
+No cliente do alvo, `LateUpdate` move o jogador local até a posição do objeto `PlayerPicker` a cada quadro, zerando a velocidade antes de chamar `SetPosition` e `SignalDiscontinuity`. Como só esse cliente aplica o movimento, não há autoridade de um cliente sobre o outro.
 
-## Controle do movimento pelo cliente do alvo [#why-the-inversion-matters]
+## Controle do movimento pelo cliente do alvo
 
-No original, o cliente de quem pega outro jogador também aplica o movimento. Como `LocalPlayer.CharacterController` só move o jogador local do cliente que executa a chamada no CVR, aplique a mesma inversão a qualquer mecânica em que um jogador mova outro. A página [Rede](../../networking.md) detalha o modelo de troca de mensagens.
+O original move o jogador segurado a partir do cliente de quem o pegou. No CVR, porém, `LocalPlayer.CharacterController` só move o jogador do cliente que executa a chamada. A mesma inversão é necessária em qualquer mecânica em que um jogador mova outro. A página [Rede](../../networking.md) explica em detalhes o modelo de troca de mensagens.
 
-## Configuração dos componentes [#wiring]
+## Configuração dos componentes
 
-1. Adicione `PlayerPicker` a um volume de gatilho para pegar jogadores ou à raiz de um prop que o jogador segura na mão.
-2. Vincule as ações de um botão do CCK ou do volume de gatilho a `OnGrabClicked()` e `OnReleaseClicked()`.
-3. Como o script de mundo é executado em todos os clientes, a cópia de `PlayerPicker` no cliente do alvo já recebe a mensagem e move o jogador local, sem configuração adicional.
-4. Deixe `whitelist` vazio para que qualquer jogador possa pegar outros jogadores ou informe os IDs de usuário autorizados, separados por vírgulas. A verificação da lista de permissões chama `GetUserId()`, que retorna um GUID zerado enquanto a permissão de mundo `AccessUserIdentity` não for concedida. Solicite a permissão uma vez na inicialização (consulte [Permissões de mundo](../../world-permissions.md)) ou deixe a lista vazia.
+1. Adicione `PlayerPicker` a um objeto do mundo que o jogador possa carregar, como um `CVR Pickup Object` com um `CVR Object Sync`. O jogador segurado é movido até a posição desse objeto no próprio cliente a cada quadro. Por isso, o objeto precisa se mover em todos os clientes, o que o Object Sync garante enquanto alguém o segura.
+2. Adicione um `CVR Interactable` ao mesmo objeto (ou use um `Button` da interface) e configure a operação Method Call de uma ação para chamar `PlayerPicker.OnGrabClicked` e a de outra para chamar `OnReleaseClicked`, por exemplo, nos gatilhos On Pickup Use Down e On Pickup Use Up. Mantenha Broadcast Type em Local Not Networked para que só o cliente de quem pega execute as ações.
+3. Não é necessária nenhuma configuração adicional para o destinatário. O script de mundo é executado em todos os clientes, de modo que a cópia de `PlayerPicker` do alvo recebe a mensagem e move o jogador local.
+4. Deixe `whitelist` vazio para permitir que qualquer jogador use a interação ou preencha o campo com IDs de usuário separados por vírgulas. A verificação da lista de permissões chama `GetUserId()`, que retorna um GUID zerado enquanto o usuário não conceder a permissão de mundo `AccessUserIdentity`. Solicite essa permissão uma vez na inicialização (consulte [Permissões de mundo](../../world-permissions.md)) ou deixe a lista vazia.
 
-## Código-fonte [#source]
+## Teste
 
-O arquivo [`examples/ports/PlayerPicker/PlayerPicker.cs`](/assets/examples/ports/PlayerPicker/PlayerPicker.cs) contém o script completo.
+O PlayerPicker é um script de mundo e precisa de dois jogadores. Envie o mundo e entre na mesma instância com dois clientes. Segure o objeto `PlayerPicker` a uma distância da cabeça do outro jogador que esteja dentro do valor de `Grab Radius` (1 m por padrão) e pressione o botão para pegá-lo. A distância é medida a partir do objeto. No outro cliente, o jogador é movido até o objeto a cada quadro, acompanhando-o enquanto ele é carregado. Acione o botão para soltá-lo e o movimento cessa. Caso `whitelist` esteja preenchido, confirme que um jogador fora da lista não consegue pegar ninguém.
+
+## Código-fonte
+
+O script completo está em [`examples/ports/PlayerPicker/PlayerPicker.cs`](/assets/examples/ports/PlayerPicker/PlayerPicker.cs).

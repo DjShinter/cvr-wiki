@@ -1,48 +1,52 @@
 ---
 title: "CVR Spawnable"
-description: "Główny komponent propa, który określa wysokość przywołania, dostęp do interakcji oraz synchronizowane wartości i transformacje obiektów podrzędnych."
+description: "Główny komponent propa, który określa wysokość przywołania oraz synchronizowane wartości i transformacje obiektów podrzędnych."
 source: "ABI.CCK.Components.CVRSpawnable (Assembly-CSharp.dll)"
-sourceHash: "60014696e11b"
+sourceHash: "0a185a0473ba"
 ---
 
-CVR Spawnable znajduje się na obiekcie głównym każdego propa, gdzie określa wysokość przywołania i to, kto może wchodzić z nim w interakcję. Przechowuje też wartości zmiennoprzecinkowe oraz transformacje obiektów podrzędnych, które gra synchronizuje przez sieć.
+Każdy prop ma komponent CVR Spawnable na obiekcie głównym. Określa on wysokość przywołania propa i zawiera wartości zmiennoprzecinkowe oraz transformacje obiektów podrzędnych synchronizowane przez sieć.
 
 <Badge text="Dozwolone w światach" variant="success" />
 
-Oznaczenie dotyczy dodatkowych komponentów `CVRSpawnable`, ponieważ na obiekcie głównym propa komponent definiuje zawartość i gra zawsze go zachowuje. Dodatkowe komponenty przechodzą przez filtr zawartości tylko w światach, gdzie służą jako propy osadzone w świecie. W każdym innym przypadku filtr je usuwa. Przy dodawaniu komponentu CCK uzupełnia też brakujący [CVR Asset Info](cvr-asset-info) typu `Spawnable`.
+Oznaczenie powyżej może wydawać się nietypowe w przypadku komponentu propa. Na obiekcie głównym propa komponent opisuje zawartość i gra zawsze go zachowuje. Lista dozwolonych dotyczy tylko dodatkowych komponentów `CVRSpawnable`, które są dozwolone w światach (propy osadzone w świecie) i usuwane z pozostałych rodzajów zawartości. Przy dodawaniu komponentu CCK dodaje także [CVR Asset Info](cvr-asset-info) typu `Spawnable`, jeśli go brakuje.
 
-## Pola [#fields]
-
-| Nazwa | Typ | Wartość domyślna | Opis |
-|---|---|---|---|
-| `spawnHeight` | `float` | `0` | Wysokość nad podłożem, na której gra umieszcza przywołanego propa. Po zaznaczeniu propa gizmo pokazuje linię biegnącą w dół do okręgu na podłożu. |
-| `useAdditionalValues` | `bool` | `false` | Udostępnia w panelu Inspector sekcję synchronizowanych wartości i transformacji obiektów podrzędnych. |
-| `syncValues` | `List<CVRSpawnableValue>` | pusta lista | Wartości zmiennoprzecinkowe synchronizowane w sposób opisany poniżej. |
-| `propPrivacy` | `PropPrivacy` | `everyone` | Dostęp dla wszystkich (`everyone`, `1`) lub tylko dla właściciela (`owner`, `2`). |
-| `subSyncs` | `List<CVRSpawnableSubSync>` | pusta lista | Transformacje obiektów podrzędnych, których pozycję i obrót synchronizuje gra. |
-| `spawnableType` | `SpawnableType` | `StandaloneSpawnable` | Ukryte pole typu propa. Wartość `StandaloneSpawnable` (`0`) oznacza samodzielnego propa, a `WorldSpawnable` (`1`) propa osadzonego w świecie. |
-| `preGeneratedInstanceId` | `string` | pusty ciąg | Ukryte pole zawierające stały identyfikator instancji propa osadzonego w świecie. |
-
-## Limit synchronizacji [#sync-budget]
-
-W panelu Inspector w CCK łączny limit odpowiada 40 synchronizowanym wartościom (`CVRCommon.SPAWNABLE_BIT_LIMIT`). Każda synchronizowana wartość zajmuje jedną jednostkę limitu, a każda synchronizowana oś transformacji obiektu podrzędnego zajmuje `precision / 4` jednostki, czyli 1 przy `Full`, 0,5 przy `Half` i 0,25 przy `Quarter`. CCK zaokrągla sumę dla osi w górę i ukrywa przyciski dodawania, gdy łączny wynik przekroczy 39. Obniżenie precyzji synchronizacji transformacji pozwala więc uwzględnić więcej osi w tym samym limicie.
-
-W grze listy synchronizowanych wartości oraz transformacji obiektów podrzędnych mogą zawierać po najwyżej 160 wpisów. Gdy któraś lista przekroczy limit, gra odrzuca wszystkie jej wpisy. Nie synchronizuje też transformacji z nieprawidłowym ustawieniem precyzji.
-
-## Synchronizowane wartości [#sync-values]
-
-Lista `syncValues` składa się z wpisów typu `CVRSpawnableValue`.
+## Pola
 
 | Nazwa | Typ | Wartość domyślna | Opis |
 |---|---|---|---|
-| `name` | `string` | | Etykieta, po której [CVR Parameter Stream](cvr-parameter-stream) i inne komponenty mogą znaleźć wartość. |
-| `startValue` | `float` | `0` | Początkowa wartość nadawana przy przywołaniu propa. |
-| `updatedBy` | `UpdatedBy` | `None` | Opcjonalne źródło, z którego gra automatycznie aktualizuje wartość. Dostępne źródła opisano poniżej. |
-| `updateMethod` | `UpdateMethod` | `Override` | Operacja wykonywana przy zastosowaniu wartości ze źródła. Dostępne operacje to `Override` (`1`), `AddToDefault` (`2`), `AddToCurrent` (`3`), `SubtractFromDefault` (`4`), `SubtractFromCurrent` (`5`), `MultiplyWithDefault` (`6`) i `DefaultDividedByCurrent` (`7`). |
-| `animator` | `Animator` | | Komponent Animator, w którym gra zapisuje wartość. |
-| `animatorParameterName` | `string` | | Nazwa parametru, w którym gra zapisuje wartość. Jeśli pole jest puste lub zawiera `-none-`, zapis jest wyłączony. W `Start` gra rozpoznaje typ parametru (Float, Int, Bool lub Trigger). |
+| `spawnHeight` | `float` | `0` | Wysokość nad podłożem, na której umieszczany jest prop. Po zaznaczeniu propa gizmo pokazuje linię prowadzącą w dół do okręgu na podłożu. |
+| `useAdditionalValues` | `bool` | `false` | Włącza w panelu Inspector sekcję synchronizowanych wartości i transformacji obiektów podrzędnych. |
+| `syncValues` | `List<CVRSpawnableValue>` | pusta | Synchronizowane wartości zmiennoprzecinkowe, opisane poniżej. |
+| `propPrivacy` | `PropPrivacy` | `everyone` | `everyone` (`1`) lub `owner` (`2`). Panel Inspector nie pokazuje tego pola, a obecny build gry go nie uwzględnia. |
+| `subSyncs` | `List<CVRSpawnableSubSync>` | pusta | Transformacje obiektów podrzędnych, których pozycja i obrót są synchronizowane. |
+| `spawnableType` | `SpawnableType` | `StandaloneSpawnable` | Pole ukryte. `StandaloneSpawnable` (`0`) lub `WorldSpawnable` (`1`) dla propa osadzonego w świecie. |
+| `preGeneratedInstanceId` | `string` | pusty | Pole ukryte. Stały identyfikator instancji używany przez propy osadzone w świecie. |
 
-Do wyboru w polu `updatedBy` są poniższe źródła.
+## Budżet synchronizacji
+
+Panel Inspector w CCK pozwala skonfigurować łącznie 40 synchronizowanych wartości. Synchronizowana wartość zajmuje jedną jednostkę budżetu, a każda synchronizowana oś transformacji obiektu podrzędnego zajmuje `precision / 4`, czyli 1 dla `Full`, 0,5 dla `Half` i 0,25 dla `Quarter`. Łączny koszt synchronizacji transformacji obiektów podrzędnych zaokrągla się w górę, a przyciski dodawania znikają, gdy suma przekroczy 39. Zmniejszenie precyzji synchronizacji transformacji pozwala więc zmieścić więcej osi w tym samym budżecie.
+
+Gra stosuje ten sam limit w bajtach: 160 bajtów na propa. Synchronizowana wartość zajmuje 4 bajty, a każda synchronizowana oś transformacji obiektu podrzędnego zajmuje 4, 2 lub 1 bajt odpowiednio dla `Full`, `Half` lub `Quarter`. Gra najpierw zlicza synchronizowane wartości, potem transformacje obiektów podrzędnych, w kolejności na listach. Gra pomija pierwszy wpis, który nie mieści się w budżecie, oraz wszystkie kolejne wpisy. W logu gracza pojawia się wtedy wpis `<prop name> is over the sync limit, only the first <n> of its <total> sync values will sync` lub analogiczny wpis dla transformacji obiektów podrzędnych.
+
+Jeśli lista ma więcej niż 160 wpisów, podczas wczytywania propa gra odrzuca ją w całości, łącznie z wpisami mieszczącymi się w limicie. W logu pojawia się wpis `A spawnable carries <n> sync values, more than the 160 that can sync. All of them were dropped` (lub jego odpowiednik dla transformacji obiektów podrzędnych). Gra nie synchronizuje transformacji o nieprawidłowej precyzji i podaje tę precyzję w logu.
+
+## Synchronizowane wartości
+
+Każdy wpis na liście `syncValues` ma typ `CVRSpawnableValue`:
+
+| Nazwa | Typ | Wartość domyślna | Opis |
+|---|---|---|---|
+| `name` | `string` | | Etykieta. Komponent [CVR Parameter Stream](cvr-parameter-stream) i inne komponenty używają jej również do wyszukania wartości. |
+| `startValue` | `float` | `0` | Wartość w chwili przywołania. |
+| `updatedBy` | `UpdatedBy` | `None` | Opcjonalne źródło automatycznej aktualizacji, opisane poniżej. |
+| `updateMethod` | `UpdateMethod` | `Override` | Sposób zastosowania wartości ze źródła: `Override` (`1`), `AddToDefault` (`2`), `AddToCurrent` (`3`), `SubtractFromDefault` (`4`), `SubtractFromCurrent` (`5`), `MultiplyWithDefault` (`6`), `DefaultDividedByCurrent` (`7`). |
+| `animator` | `Animator` | | Komponent Animator, do którego trafia wartość. |
+| `animatorParameterName` | `string` | | Parametr do zapisu. Pusta nazwa lub `-none-` wyłącza zapis. Gra sprawdza typ parametru przy uruchomieniu propa. |
+
+Przy każdym ustawieniu wartości parametr typu Float otrzymuje ją bezpośrednio, parametr Int otrzymuje wartość po konwersji na liczbę całkowitą, a parametr Bool przyjmuje `true` od wartości `0.5` wzwyż. Parametr Trigger jest ustawiany, gdy wartość wynosi co najmniej `0.5`. Gra pomija zapis, gdy komponent Animator jest wyłączony, nie ma kontrolera animacji lub parametrem steruje krzywa animacji.
+
+Pole `updatedBy` może wskazywać jedno z poniższych źródeł.
 
 | Grupa | Dostępne źródła |
 |---|---|
@@ -52,42 +56,51 @@ Do wyboru w polu `updatedBy` są poniższe źródła.
 | Sygnały sterowania gracza, który przywołał propa | `SpawnerLeftGrip` (16), `SpawnerRightGrip` (17), `SpawnerLeftTrigger` (18), `SpawnerRightTrigger` (19) |
 | Sygnały sterowania gracza trzymającego propa | `OwnerLeftGrip` (20), `OwnerRightGrip` (21), `OwnerLeftTrigger` (22), `OwnerRightTrigger` (23), `OwnerCurrentGrip` (24), `OwnerCurrentTrigger` (25), `OwnerOppositeGrip` (26), `OwnerOppositeTrigger` (27) |
 
-Źródła czasu oraz źródła `Spawner*` są obliczane wyłącznie przez klienta gracza, który przywołał propa. Źródła `Owner*` wymagają komponentu [CVR Pickup Object](cvr-pickup-object) na obiekcie głównym propa, a lokalny klient oblicza je, dopóki propa nie trzyma inny gracz. Gdy lokalny gracz puszcza propa, wartości `OwnerCurrentGrip` korzystające z metody `Override` wracają do `0`.
+Źródła czasu i źródła `Spawner*` są obliczane wyłącznie przez klienta gracza, który przywołał propa. Źródła `Owner*` wymagają komponentu [CVR Pickup Object](cvr-pickup-object) na obiekcie głównym propa, a lokalny klient oblicza je, dopóki żaden inny gracz go nie trzyma. Gdy lokalny gracz puszcza propa, wartości `OwnerCurrentGrip` korzystające z `Override` wracają do `0`.
 
-## Synchronizacja transformacji obiektów podrzędnych [#sub-syncs]
+Synchronizowana wartość zmienia się u klienta, u którego nastąpiła zmiana (przez wyzwalacz, CVR Interactable, strumień parametrów, jedno z powyższych źródeł lub skrypt Lua). Synchronizacja propa przekazuje następnie nową wartość pozostałym graczom. Gdy klient innego gracza zmienia tę samą wartość, lokalny klient pomija własne automatyczne zmiany (z wyzwalaczy, strumieni parametrów, powyższych źródeł, Lua oraz akcji CVR Interactable niewynikających z lokalnego sterowania) i przyjmuje wartość otrzymaną od niego.
 
-Lista `subSyncs` składa się z wpisów typu `CVRSpawnableSubSync`.
+## Synchronizacja transformacji obiektów podrzędnych
+
+Każdy wpis na liście `subSyncs` ma typ `CVRSpawnableSubSync`:
 
 | Nazwa | Typ | Wartość domyślna | Opis |
 |---|---|---|---|
-| `transform` | `Transform` | | Transformacja obiektu podrzędnego, którą synchronizuje gra. |
-| `syncedValues` | `SyncFlags` | wszystkie sześć osi | Do wyboru synchronizowanych osi służą flagi `TransformX` (2), `TransformY` (4), `TransformZ` (8), `RotationX` (16), `RotationY` (32) i `RotationZ` (64). |
-| `precision` | `SyncPrecision` | `Full` | Każdą oś można synchronizować z precyzją `Quarter` (1 bajt), `Half` (2 bajty) lub `Full` (4 bajty). |
-| `syncBoundary` | `float` | `0.5` | Przy precyzji `Half` lub `Quarter` każda współrzędna pozycji lokalnej mieści się od ujemnej do dodatniej wartości tego pola. |
+| `transform` | `Transform` | | Transformacja obiektu podrzędnego do synchronizacji. |
+| `syncedValues` | `SyncFlags` | wszystkie sześć osi | Flagi: `TransformX` (2), `TransformY` (4), `TransformZ` (8), `RotationX` (16), `RotationY` (32), `RotationZ` (64). |
+| `precision` | `SyncPrecision` | `Full` | `Quarter` (1 bajt), `Half` (2 bajty) lub `Full` (4 bajty) na oś. |
+| `syncBoundary` | `float` | `0.5` | Dla `Half` i `Quarter` każda składowa lokalnej pozycji mieści się w zakresie od ujemnej do dodatniej wartości tego pola. |
 
-Po zaznaczeniu propa gizmo pokazuje zakres synchronizacji każdej transformacji o zmniejszonej precyzji jako sześcian wokół jej obiektu nadrzędnego. Sześcian jest niebieski, dopóki pozycja obiektu podrzędnego mieści się w jego granicach. Po ich przekroczeniu zmienia kolor na czerwony.
+Po zaznaczeniu propa gizmo pokazuje granice każdej synchronizowanej transformacji o obniżonej precyzji jako sześcian wokół obiektu nadrzędnego. Sześcian jest niebieski, gdy pozycja transformacji mieści się w jego granicach, i czerwony, gdy je przekracza.
 
-## Działanie w grze [#runtime-behaviour]
+Pozycja i obrót obiektu głównego propa są zawsze synchronizowane. Informacja o tym, kto trzyma obiekt z komponentem [CVR Pickup Object](cvr-pickup-object) lub [CVR Attachment](cvr-attachment), jest synchronizowana tylko wtedy, gdy komponent znajduje się na obiekcie głównym lub na obiekcie z synchronizowaną transformacją podrzędną.
 
-Podczas `Start` gra uzupełnia brakujący [CVR Shared Physics Controller](cvr-shared-physics-controller) i rejestruje propa. Następnie ustawia każdą synchronizowaną wartość na jej `startValue`, szuka komponentu do chwytania na obiekcie głównym oraz mocowań na obiektach podrzędnych, po czym stosuje początkowy stan sieciowy.
+## Wczytywanie propa
 
-W grze komponent udostępnia też `ownerId`, `guid`, `instanceId`, `customData`, `SpawnedByMe`, `SpawnedByFriend`, `ContentType` (zawsze `Spawnable`) oraz poniższe metody.
+Gra dodaje komponent [CVR Shared Physics Controller](cvr-shared-physics-controller), jeśli go brakuje, ustawia każdą synchronizowaną wartość na jej `startValue`, wyszukuje obiekt do chwytania na obiekcie głównym i mocowania w jego hierarchii, a następnie przejmuje stan propa istniejący już w instancji.
 
-| Metoda | Opis |
+## Usuwanie propa
+
+Zdarzenie animacji o nazwie funkcji `DestroyProp` lub `DestroyThis` w komponencie Animator na obiekcie głównym propa usuwa propa. Jeśli wywołanie nastąpi u gracza, który go przywołał, prop znika u wszystkich. U każdego innego klienta zostaje tylko lokalnie ukryty. Propów osadzonych w świecie nie można usunąć w ten sposób.
+
+## Pisanie skryptów
+
+Skrypty Lua w buildzie skryptowym mogą korzystać z następujących składowych.
+
+| Składowa | Opis |
 |---|---|
-| `SetValue(int index, float value)` | Ustawia synchronizowaną wartość po stronie lokalnego klienta. |
-| `GetValue(int index)` | Zwraca bieżącą wartość, a gdy indeks jest nieprawidłowy, zwraca `0`. |
-| `UpdateValueIfNecessary(string name, float value)` | Ustawia wszystkie synchronizowane wartości, dla których `animatorParameterName` odpowiada podanej nazwie. Działa tylko u gracza, który przywołał propa. |
+| `ownerId`, `guid`, `instanceId`, `customData` | Identyfikator użytkownika, który przywołał propa, identyfikator GUID zawartości propa, identyfikator jego instancji i jego dane niestandardowe. |
+| `SpawnedByMe`, `SpawnedByFriend` | Informacja, czy propa przywołał lokalny gracz lub jego znajomy. |
+| `SetValue(int index, float value)` | Ustawia wartość, która jest następnie synchronizowana. |
+| `UpdateValueIfNecessary(string name, float value)` | Ustawia wszystkie synchronizowane wartości o pasującym `animatorParameterName`. Działa tylko u gracza, który przywołał propa. |
 | `IsMine()` | Zwraca prawdę, jeśli propa przywołał lokalny gracz. |
-| `IsSyncedByMe()` | Zwraca prawdę, jeśli lokalny gracz trzyma obiekt do chwytania należący do propa lub jeśli lokalny klient powinien synchronizować jedno z mocowań propa. |
-| `CheckTransformInSync(Transform t)` | Zwraca prawdę, jeśli `t` wskazuje jedną z synchronizowanych transformacji obiektów podrzędnych. |
-| `Delete()` | Przekazuje żądanie usunięcia propa. |
-| `AnimEventDestroyProp`, `AnimEventDestroyThis` | Zdarzenia animacji powodujące usunięcie propa. |
+| `IsSyncedByMe()` | Zwraca prawdę, jeśli lokalny gracz trzyma obiekt do chwytania propa lub klient lokalnego gracza synchronizuje jedno z jego mocowań. |
+| `Delete()` | Usuwa propa na tych samych zasadach co zdarzenia animacji. |
 
-## Powiązane komponenty [#related]
+Składowe `isPhysicsSynced` i `SyncType` istnieją wyłącznie dla zgodności ze starszymi skryptami Lua, a `ForceUpdate` i `SetSyncTickRate` nie wykonują już żadnych operacji.
 
-Z konfiguracją propa wiążą się [CVR Asset Info](cvr-asset-info), [CVR Spawnable Trigger](cvr-spawnable-trigger), [CVR Pickup Object](cvr-pickup-object) i [Spawnable Pickup Marker](spawnable-pickup-marker).
+API WASM nie udostępnia klasy dla komponentu CVR Spawnable, więc skrypt nie może bezpośrednio odczytywać ani ustawiać jego synchronizowanych wartości. Skrypt propa może odczytać synchronizowaną wartość z parametru komponentu Animator, do którego jest zapisywana, za pomocą `Animator.GetFloat` (`GetBool` lub `GetInteger` w przypadku parametrów tych typów). Wywołanie `Prop.GetCurrentProp().Destroy()` usuwa propa na tych samych zasadach co `Delete()`. W skrypcie propa może je wykonać tylko kopia u gracza, który przywołał propa. W każdej innej kopii wywołanie zgłasza wyjątek, a w logu gry pojawia się `WasmAccessDeniedException` (patrz [API CVR](/wasm/api/cvr-bindings#prop)). Do przesyłania stanu wyznaczanego przez skrypt użyj `Networking.SendMessage` (patrz [Skrypty propów](/wasm/prop-scripting#syncing-state-and-late-joiners)).
 
-## Kod źródłowy [#source]
+## Powiązane komponenty
 
-Implementacja obejmuje typy `ABI.CCK.Components.CVRSpawnable`, `ABI.CCK.Components.CVRSpawnableValue` i `ABI.CCK.Components.CVRSpawnableSubSync` z biblioteki `Assembly-CSharp.dll`. Panel Inspector obsługuje typ `ABI.CCK.Components.CCK_CVRSpawnableEditor` z biblioteki `Assembly-CSharp-Editor.dll`.
+Patrz [CVR Asset Info](cvr-asset-info), [CVR Spawnable Trigger](cvr-spawnable-trigger), [CVR Pickup Object](cvr-pickup-object) oraz [Spawnable Pickup Marker](spawnable-pickup-marker).

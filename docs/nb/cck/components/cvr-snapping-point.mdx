@@ -1,35 +1,43 @@
 ---
 title: "CVR Snapping Point"
-description: "Festepunkt for objekter som holdes av en spiller eller festes med CVR Attachment, med hendelser når objektet festes eller løsner."
+description: "Festepunkt for objekter som holdes eller festes med CVR Attachment, med hendelser når objektene festes eller løsner."
 source: "ABI.CCK.Components.CVRSnappingPoint (Assembly-CSharp.dll)"
-sourceHash: "2f9c4cec1284"
+sourceHash: "06f66856ec79"
 ---
 
-Når en spiller holder et objekt med [CVR Pickup Object](cvr-pickup-object), trekker en CVR Snapping Point-komponent objektet på plass hvis en festereferanse av riktig type kommer nær nok. Bruk punktet for eksempel til å plassere en gjenstand i en holder, og koble til hendelsene for å reagere når gjenstanden festes eller trekkes ut.
+En CVR Snapping Point-komponent trekker et objekt med [CVR Pickup Object](cvr-pickup-object) på plass mens det holdes, når en av festereferansene på objektet er av riktig type og kommer nær nok. Bruk festepunktet til å plassere en gjenstand i en holder eller et hylster, og koble til hendelsene for å reagere når gjenstanden festes eller trekkes ut.
 
 <Badge text="Tillatt i den lokale avataren, propper og verdener" variant="success" />
 
-## Felt [#fields]
+På en avatar beholder spillet festepunktet bare i den lokale kopien av avataren du bruker. Kopiene hos andre spillere mangler punktet, så bare du kan feste gjenstander til punktene på din egen avatar.
+
+## Felt
 
 | Navn | Type | Standardverdi | Beskrivelse |
 |---|---|---|---|
-| `type` | `string` | | Fritekst som identifiserer festepunkttypen. Spillet vurderer bare festereferanser der `allowedType` samsvarer med denne typen. |
-| `distance` | `float` | `0.05` | Radius i meter for når objektet trekkes på plass. |
-| `onSnapped` | `UnityEvent` | | Hendelse når et objekt med CVR Pickup Object eller CVR Attachment festes til punktet. |
-| `onReleased` | `UnityEvent` | | Hendelse når objektet løsner fra festepunktet. |
+| `type` | `string` | | Merke som festereferansene må samsvare med. En referanse teller bare når teksten i `allowedType` er identisk, også med hensyn til store og små bokstaver. En tom type regnes som `default`, slik at et tomt punkt og en tom referanse samsvarer. |
+| `distance` | `float` | `0.05` | Festeradius i meter, målt i verdenskoordinater uavhengig av skaleringen til GameObject-et. |
+| `onSnapped` | `UnityEvent` | | Kalles når et objekt som kan gripes, eller et objekt med CVR Attachment, festes til punktet. |
+| `onReleased` | `UnityEvent` | | Kalles når det festede objektet forlater punktet. |
 
-Når festepunktet er valgt, viser Unity-editoren festeradiusen som en hvit trådmodell av en kule med akselinjer. En mørk kule med 1,25 ganger så stor radius viser hvor langt ut objektets festereferanse kan bevege seg før objektet løsner.
+Når festepunktet er valgt, viser editoren radiusen som en hvit trådmodell av en kule med akselinjer. En mørk kule med 1,25 ganger så stor radius viser hvor objektet løsner.
 
-## Virkemåte [#behaviour]
+## Festing av et objekt mens det holdes
 
-I `Start` registrerer festepunktet seg hos spillets `CVRSnappingPointManager`. Systemet oppdaterer listen når GameObject-et aktiveres eller deaktiveres, og fjerner festepunktet fra listen når GameObject-et fjernes.
+Mens du holder et objekt, leter spillet etter det nærmeste aktiverte festepunktet som samsvarer med en av objektets festereferanser, og som har denne referansen innenfor sin `distance`. Spillet flytter deretter objektet slik at referansepunktet ligger på festepunktet. Bare posisjonen endres. Objektet beholder rotasjonen som hånden gir det. Det forblir festet til hånden ellers ville ha ført referansen mer enn 1,25 ganger `distance` unna punktet.
 
-Mens en spiller holder objektet, leter spillet etter festepunkter der en av objektets festereferanser er av riktig type og befinner seg innenfor punktets `distance`. Spillet velger det nærmeste av disse punktene og trekker objektet på plass slik at festereferansen rettes inn etter punktet. Objektet blir sittende til festereferansen flyttes mer enn `1.25 * distance` fra punktet.
+`onSnapped` utløses når objektet festes til et punkt. `onReleased` utløses på punktet når spilleren trekker objektet utenfor rekkevidden, eller når det festes til et annet punkt. Ingen av hendelsene utløses når spilleren slipper objektet. Festepunktet slutter da å trekke objektet på plass, og objektet oppfører seg som vanlig. Fjern tyngdekraften eller gjør objektet kinematisk hvis det skal bli sittende i holderen.
 
-Spillet utløser `onSnapped` når objektet begynner å feste seg til et nytt punkt, og `onReleased` på det forrige punktet når objektet flyttes bort eller festes et annet sted. En [CVR Attachment](cvr-attachment) som bruker festepunkt som festetype, utløser også `onSnapped` når den festes til et GameObject med denne komponenten, og `onReleased` når den løsner.
+Klienten til spilleren som holder objektet, beregner festingen, og bare denne klienten kaller hendelsene. Andre spillere ser at objektet flyttes på plass gjennom den vanlige synkroniseringen av objektet, men mottar verken `onSnapped` eller `onReleased`. Bruk hendelsene til lokale effekter eller til å starte noe som synkroniseres på egen hånd.
 
-Spillet filtrerer `onSnapped` og `onReleased` på samme måte som andre CCK-hendelser ved innlasting. Det forkaster både kall som mangler tillatelse, og kall rettet mot objekter utenfor innholdet.
+Spillet leser punktets `type` én gang ved oppstart, så senere endringer har ingen virkning. Festereferansens `allowedType` leses hver gang objektet gripes, slik at en endring trer i kraft neste gang noen griper objektet. Hvis du deaktiverer komponenten eller GameObject-et, kan punktet ikke brukes før du aktiverer det igjen.
 
-## Relaterte komponenter [#related]
+## Festing med CVR Attachment
 
-Typene `ABI.CCK.Components.CVRSnappingPoint` og `ABI_RC.Core.InteractionSystem.BasePickupHandler` ligger i `Assembly-CSharp.dll`. Du angir festereferansene i [CVR Pickup Object](cvr-pickup-object), mens siden om [CVR Attachment](cvr-attachment) beskriver oppsettet for festing.
+En [CVR Attachment](cvr-attachment) som er satt til å bruke festepunkter, utløser de samme hendelsene. `onSnapped` utløses når den festes til et GameObject med denne komponenten, og `onReleased` når den løsner. CVR Attachment velger det nærmeste aktive festepunktet ut fra sin egen typeliste og maksimale festeavstand, uavhengig av punktets `distance`.
+
+Som for andre CCK-hendelser kontrollerer spillet kallene i `onSnapped` og `onReleased` ved innlasting av innholdet. Det deaktiverer kall som ikke er tillatt eller som retter seg mot objekter utenfor innholdet ditt (se [Tillatte komponenter](/cck/allowed-components)).
+
+## Relatert
+
+Selve festereferansene angis på [CVR Pickup Object](cvr-pickup-object), og festing til andre objekter er beskrevet på siden om [CVR Attachment](cvr-attachment).

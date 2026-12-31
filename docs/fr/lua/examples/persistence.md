@@ -1,13 +1,17 @@
 ---
 title: "Stockage persistant"
-description: "Enregistrement des réglages et de la progression du joueur avec la variable globale Storage, et détection des anciennes sauvegardes à partir de leur numéro de version."
+description: "Enregistrement des paramètres et de la progression du joueur avec la variable globale Storage, avec des numéros de version pour détecter les anciennes sauvegardes."
 tags: [lua, example, persistence]
-sourceHash: "7076a132992c"
+sourceHash: "d7ad74bd9d82"
 ---
 
-Cet exemple reprend la partie d’un script de monde qui enregistre et charge les données d’un jeu de rôle fictif. Le script conserve les réglages dans `Storage.Public` et la progression du joueur dans `Storage.Private`, avec un numéro de version dans chaque espace de stockage pour repérer les anciennes sauvegardes. L’exemple se limite au stockage et laisse de côté le code du jeu de rôle. La [référence de l’API de stockage](../api/storage) décrit tous les membres de `Storage`.
+Cet exemple illustre la sauvegarde et le chargement des données d’un jeu de rôle fictif dans un script de monde. Les paramètres sont conservés dans `Storage.Public` et la progression du joueur dans `Storage.Private`. Chaque espace de stockage contient un numéro de version qui permet au script de reconnaître une ancienne sauvegarde. Le code du jeu de rôle est omis. La [référence de l’API de stockage](../api/storage) décrit tous les membres de `Storage`.
 
-Comme les données sont stockées sur l’ordinateur de l’utilisateur, celui-ci peut les supprimer ou les modifier.
+Les données sont stockées sur l’ordinateur de chaque joueur, séparément pour chaque joueur et chaque monde. Chacun dispose donc de sa propre sauvegarde et peut la supprimer ou la modifier.
+
+## Configuration [#setup]
+
+Ajoutez un composant `CVR Lua ClientBehaviour` à un GameObject quelconque du monde, créez un CVR Lua Script contenant le code ci-dessous, puis glissez-le dans le champ Script Asset. Le script n’a besoin d’aucune entrée dans Bound Objects.
 
 ## Enregistrement et chargement [#saving-and-loading]
 
@@ -84,9 +88,21 @@ function Start()
 end
 ```
 
+## Fonctionnement [#how-it-works]
+
+L’enregistrement sur disque est automatique. Les méthodes `Set*` modifient l’espace de stockage en mémoire et le jeu écrit les espaces modifiés sur le disque au plus une fois toutes les 30 secondes, ainsi qu’au déchargement du monde. Il n’existe pas de fonction de sauvegarde dédiée. Comme `SetTable` enregistre une copie de `PLAYERS`, rappelez `SaveGame()` après chaque modification de la table.
+
+L’absence de la clé `version` indique qu’il n’existe encore aucune sauvegarde, car un espace de stockage sans fichier est vide. Lorsque la structure des données change, augmentez `LATEST_PRIVATE_VERSION` et ajoutez une étape de migration pour les anciennes sauvegardes avant de les lire selon la nouvelle structure.
+
+`SetTable` écarte les valeurs qu’elle ne peut pas stocker, comme les fonctions et les userdata. Conservez donc uniquement des nombres, des chaînes de caractères, des booléens et des tables dans `PLAYERS`.
+
+## Essai en jeu [#test-it]
+
+Rejoignez le monde et ouvrez la console Lua dans le menu principal pour consulter le chemin et la taille des deux espaces de stockage. La première visite crée la sauvegarde. Quittez le monde pour que le jeu l’écrive sur disque, puis revenez. Le script retrouve le numéro de version et charge `PLAYERS` depuis la sauvegarde existante. Ouvrez `public.json` au chemin affiché pour consulter les paramètres en texte clair. Pour simuler une première visite, fermez le jeu et supprimez le dossier du monde à cet emplacement.
+
 ## Lecture de l’espace de stockage public d’une autre ressource [#reading-another-assets-public-bin]
 
-L’espace de stockage public d’un autre contenu est également accessible en lecture seule, selon les modalités décrites dans la section [Espace de stockage public en lecture seule](../api/storage#read-only-public-bin).
+L’espace de stockage public d’un autre contenu est aussi accessible en lecture seule. La section [Espace de stockage public en lecture seule](../api/storage#read-only-public-bin) détaille les conditions d’accès.
 
 ```lua
 CVR = require("CVR")

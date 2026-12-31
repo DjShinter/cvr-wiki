@@ -1,69 +1,70 @@
 ---
 title: "Mga Avatar"
-description: "Pagkontrol ng build ng ChilloutVR sa Animator ng avatar, mula sa mga core parameter at galaw ng kamay hanggang sa mga override slot, face tracking gamit ang OSC, mga parameter stream, mga setter ng parameter at pag-sync sa Advanced Avatar Settings."
+description: "Pagkontrol ng build ng ChilloutVR sa Animator ng avatar, kabilang ang mga core parameter, galaw ng kamay, override slot, face tracking gamit ang OSC, mga parameter stream, mga setter ng parameter, pag-sync ng Advanced Avatar Settings, culling at mga Lookalike."
 tags: [avatars, runtime, animator, overview]
-sourceHash: "5b26b7e68931"
+sourceHash: "42704e869ad0"
 ---
 
-Inilalarawan ng mga pahinang ito kung ano ang nangyayari sa avatar habang ginagamit ito sa laro. Nakasaad dito kung aling mga parameter ang sinusulatan ng laro sa `Animator`, kung paano natatanggap ng ibang manlalaro ang mga value at kung ano ang kahulugan ng bawat value ng galaw. Saklaw din ang mga override slot at layer na ginagamit ng laro at ang lahat ng paraan ng pagbabago ng parameter.
+Saklaw ng mga pahinang ito ang nangyayari sa avatar habang ginagamit ito sa laro. Tinatalakay kung aling mga parameter ang sinusulatan ng laro sa `Animator`, kung paano natatanggap ng ibang manlalaro ang mga value, kung ano ang kahulugan ng bawat value ng galaw, kung aling mga override slot at layer ang ginagamit ng laro, ang lahat ng paraan ng pagbabago ng parameter, at kung ano ang nakikita ng ibang manlalaro kapag hindi ipinapakita ang avatar.
 
-Pare-pareho ang iilang core parameter na nakalista sa karamihan ng mga gabay (`MovementX`, `MovementY`, `Emote`, `Grounded`, `GestureLeft`, `GestureRight` at iba pa), kaya bahagi lamang iyon ng buong set. Kinokontrol din ng laro ang `Swimming`, `AFK`, `IsLocal`, `IsFriend`, `DistanceTo`, `VelocityX/Y/Z`, `IsAnimatorEnabled` at iba pang core parameter kung naka-declare ang mga ito gamit ang tamang pangalan at type.
+Iilan lamang sa buong set ng mga core parameter ang karaniwang nakalista sa mga gabay (`MovementX`, `MovementY`, `Emote`, `Grounded`, `GestureLeft`, `GestureRight` at iba pa). Kinokontrol din ng laro ang `Swimming`, `AFK`, `IsLocal`, `IsFriend`, `DistanceTo`, `VelocityX/Y/Z`, `IsAnimatorEnabled` at iba pa, basta naka-declare ang mga ito gamit ang katumbas na pangalan.
 
-## Reperensiya [#reference]
+## Reperensiya
 
 <CardGrid>
   <LinkCard
     title="Mga Parameter ng Animator"
-    description="Ang 25 core parameter at ang paraan ng pagpasa ng bawat value sa ibang manlalaro, kasama ang prefix na # para sa mga lokal na parameter at ang mga value na mababasa sa Lua."
+    description="Ang 25 core parameter, kung paano natatanggap ng mga remote na manlalaro ang bawat isa, ang prefix na # para sa mga lokal na parameter, at ang pagbasa sa mga ito mula sa Lua at WASM."
     href="/avatars/animator-parameters/"
   />
   <LinkCard
     title="Mga Galaw ng Kamay"
-    description="Mga value ng galaw mula -1 hanggang 6, mga input na nagbibigay ng bawat value ayon sa uri ng controller at pagtutugma ng mga value sa mga naka-block na avatar."
+    description="Mga value ng galaw mula -1 hanggang 6, kung paano nakukuha ang mga ito sa bawat uri ng controller, at kung paano ipinapakita ng Lookalike ang mga kamay."
     href="/avatars/hand-gestures/"
   />
   <LinkCard
     title="Mga Override Slot at Layer"
-    description="Mga override slot ng emote at toggle, mga override para sa animation ng pag-upo at pagkamatay, mga pangalan ng layer at pagkontrol ng lumang emote sa mga layer ng kamay."
+    description="Mga override slot ng emote at toggle, mga override sa pag-upo at pagkamatay, mga pangalan ng layer at pagkontrol sa mga galaw ng kamay sa lumang emote."
     href="/avatars/override-slots-and-layers/"
   />
   <LinkCard
     title="OSC"
-    description="Pag-enable ng OSC, mga port at opsyon sa paglunsad, OSCQuery at mga address ng avatar, input at ChatBox na ginagamit ng laro sa pagpapadala at pagtanggap."
+    description="Pag-enable ng OSC, mga port at launch option, OSCQuery, at lahat ng address ng avatar, input at ChatBox na ginagamit ng laro sa pagpapadala at pagtanggap."
     href="/avatars/osc/"
   />
   <LinkCard
     title="Face tracking gamit ang OSC"
-    description="Paggamit ng mga float mula sa OSC sa Animator at sa face tracking, kasama ang mga pangalan ng parameter para sa mata at ang mga pangalan sa Unified Expressions."
+    description="Pagpasa ng mga float mula sa OSC sa Animator at face tracking, mga pangalan para sa mata at Unified Expressions, at pagkakasunod-sunod ng mga byte sa face blob."
     href="/avatars/osc-face-tracking/"
   />
   <LinkCard
     title="Mga Parameter Stream"
-    description="Lahat ng source ng data na maaaring ipasa ng CVRParameterStreamEntry sa isang parameter ng Animator."
+    description="Bawat uri ng Parameter Stream kasama ang naka-save na numero, ang binabasa nito, at mga mode ng paglalapat."
     href="/avatars/parameter-streams/"
   />
   <LinkCard
     title="Mga Setter ng Parameter"
-    description="Lahat ng paraan ng pagsulat sa mga parameter ng avatar (OSC, mga menu, stream, driver, contact, sensor, Lua at WASM), kasama ang mga paraang nagsi-sync ng value."
+    description="Lahat ng paraan ng pagsulat sa mga parameter ng avatar (mga menu, profile, OSC, trigger, stream, driver, Lua, WASM), kung alin ang nagsi-sync, at ang magkakaparehong tuntunin."
     href="/avatars/parameter-setters/"
   />
   <LinkCard
-    title="Pamamahala ng mga parameter ng AAS"
-    description="Paggamit ng 3200 bits na budget sa pag-sync, pagkakaayos ng sync layout, mga suffix sa pangalan ng mga parameter sa menu ng AAS at mga tuntunin sa pag-save sa profile."
+    title="Pagsubaybay sa mga parameter ng AAS"
+    description="Ang 3200 bits na budget sa pag-sync, sync layout, mga suffix ng pangalan sa menu ng AAS at mga tuntunin sa profile."
     href="/avatars/aas-bookkeeping/"
   />
   <LinkCard
-    title="Dynamics ng Avatar at Prop"
+    title="Dynamics: Dynamic Bones, Magica Cloth at hangin"
     description="Dynamic Bones, Magica Cloth, mga wind zone, intercollision at mga inaalis ng content filter."
     href="/avatars/dynamics/"
   />
   <LinkCard
     title="Pag-scale at Culling"
-    description="Universal scaling ng avatar, culling at paglilimita sa network data ng mga remote na avatar, at mga patuloy na tumatakbo habang naka-cull ang avatar."
+    description="Universal scaling ng avatar, culling, pagpapakita bilang Lookalike at paglilimita ng data ng mga remote na avatar, at mga patuloy na tumatakbo sa avatar na naka-cull."
     href="/avatars/scaling-and-culling/"
   />
+  <LinkCard
+    title="Mga Lookalike"
+    description="Ang magaang kopyang nakikita ng ibang manlalaro kapag hindi ipinapakita ang avatar, ang fallback na pigura, status sa nameplate, mga setting ng Lookalike at mga pagpipilian ng manlalaro."
+    href="/avatars/lookalikes/"
+  />
 </CardGrid>
-
-<Aside type="note" title="Pinagmulan">
-Mula sa `ABI_RC.Core.Util.AnimatorManager.AvatarDefinitions` sa `Assembly-CSharp.dll` ang mga pangalan ng parameter, at nakasaad sa field na `source:` ng bawat pahina kung aling class ng laro ang tinatalakay roon.
-</Aside>

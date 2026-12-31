@@ -1,12 +1,12 @@
 ---
 title: "CVR Face Tracking"
-description: "Lar data fra utstyr for ansiktssporing styre blendshapes for ansikt, øyne og munn samt lokale Animator-parametere, med det eldre uttrykkssettet eller Unified Expressions."
+description: "Styrer blendshapes for ansikt, øyne og munn og lokale Animator-parametere med data fra ansiktssporingsutstyr, ved hjelp av det eldre uttrykkssettet eller Unified Expressions."
 tags: [cck, components, avatars, face-tracking]
 source: "ABI.CCK.Components.CVRFaceTracking (Assembly-CSharp.dll)"
-sourceHash: "e724bd1ed39f"
+sourceHash: "8fc1bbcb3982"
 ---
 
-CVR Face Tracking bruker ansiktssporing til å styre blendshapes i avatarens `SkinnedMeshRenderer` og kan også oppdatere lokale flyttallsparametere i avatarens Animator. Velg det eldre settet med 37 uttrykk i SRanipal-stil eller Unified Expressions. For hvert uttrykk du vil bruke, velger du en blendshape og eventuelt en parameter.
+CVR Face Tracking kobler data fra ansiktssporing til blendshapes i en `SkinnedMeshRenderer` på avataren, og kan også styre lokale flyttallsparametere i avatarens Animator. Velg enten det eldre settet med 37 uttrykk i SRanipal-stil eller Unified Expressions, og angi en blendshape og en parameter for hvert uttrykk du vil styre.
 
 <Badge text="Tillatt i avatarer, propper og verdener" variant="success" />
 
@@ -14,89 +14,91 @@ CVR Face Tracking bruker ansiktssporing til å styre blendshapes i avatarens `Sk
 
 | Navn | Type | Standardverdi | Navn i Inspector | Beskrivelse |
 | --- | --- | --- | --- | --- |
-| `UseFacialTracking` | `bool` | `true` | Enable Facial Tracking | Hovedbryter for ansiktssporing. Når bryteren er av, setter komponenten alle tilordnede blendshapes og parametere til `0`. Feltet kan animeres. |
-| `BlendShapeStrength` | `float` | `100` | Blend Shape Weight | Faktoren komponenten ganger sporingsverdiene med. I Inspector kan du stille inn en verdi fra 50 til 500 med glidebryteren. |
-| `FaceMesh` | `SkinnedMeshRenderer` | ingen | Face Mesh | Meshen som inneholder blendshapene for ansiktssporing. Komponenten trenger denne meshen for å oppdatere både blendshapes og parametere. |
-| `expressionsMode` | `CVRFaceTrackingExpressionsMode` | `Legacy` | Expression Mode | Valg av uttrykkssett. Når komponenten legges til, får feltet verdien `UnifiedExpressions`. Feltet støtter ikke nøkkelbilder. |
-| `PauseBuiltInBlinking` | `bool` | `true` | Pause Built-in Blinking | Vises bare i Unified Expressions-modus. Mens øyesporingen er aktiv, setter feltet den innebygde blunkingen på pause, slik at blendshapene for lukkede øyne kan styre blunkingen. Feltet kan animeres. |
-| `PauseBuiltInGaze` | `bool` | `true` | Pause Built-in Eye Movement | Vises bare i Unified Expressions-modus. Mens øyesporingen er aktiv, setter feltet de innebygde øyebevegelsene på pause, slik at blendshapene for blikkretning kan bevege øynene. Slå av feltet hvis blendshapene bare beveger øyelokkene. Feltet kan animeres. |
-| `version` | `int` | `0` | ingen | Verdien `0` angir det gamle formatet, som bare har `FaceBlendShapes`, mens `1` angir oppføringsformatet. Nye komponenter får verdien `1`. Feltet støtter ikke nøkkelbilder. |
-| `ExpressionEntries` | `List<CVRFaceTrackingExpressionEntry>` | tom | uttrykkslisten | Listen over uttrykk komponenten styrer når `version` er `1`. Feltet støtter ikke nøkkelbilder. |
-| `FaceBlendShapes` | `string[]` | tom | Blend Shapes (bare gammelt format) | Navnet på én blendshape per plass. Legacy har 37 plasser, mens Unified Expressions har 88. Når komponenten bruker oppføringsformatet, overfører CCK oppføringene til de tilsvarende plassene i det gamle oppsettet, slik at også spillbuilds som bare leser det gamle formatet, kan bruke verdiene. |
+| `UseFacialTracking` | `bool` | `true` | Enable Facial Tracking | Hovedbryter. Når den er av, nullstilles alle tilordnede blendshapes og parametere til `0`. Kan animeres. |
+| `BlendShapeStrength` | `float` | `100` | Blend Shape Weight | Faktor som sporingsverdiene ganges med. Glidebryteren i Inspector går fra 50 til 500. |
+| `FaceMesh` | `SkinnedMeshRenderer` | ingen | Face Mesh | Mesh med blendshapes for ansiktssporing. Uten den styrer komponenten verken blendshapes eller parametere. |
+| `expressionsMode` | `CVRFaceTrackingExpressionsMode` | `Legacy` | Expression Mode | Valg av uttrykkssett. Når du legger til komponenten, settes feltet til `UnifiedExpressions`. Støtter ikke nøkkelbilder. |
+| `PauseBuiltInBlinking` | `bool` | `true` | Pause Built-in Blinking | Vises bare i Unified Expressions-modus. Setter innebygd blunking på pause mens øyesporing er aktiv, slik at blendshapene for lukkede øyne styrer blunkingen. Kan animeres. |
+| `PauseBuiltInGaze` | `bool` | `true` | Pause Built-in Eye Movement | Vises bare i Unified Expressions-modus. Setter innebygde øyebevegelser på pause mens øyesporing er aktiv, slik at blendshapene for blikkretning beveger øynene. Slå av feltet hvis disse bare beveger øyelokkene. Kan animeres. |
+| `version` | `int` | `0` | ingen | `0` angir det gamle formatet, som bare har `FaceBlendShapes`. `1` angir oppføringsformatet. En ny komponent starter på `1`. Støtter ikke nøkkelbilder. |
+| `ExpressionEntries` | `List<CVRFaceTrackingExpressionEntry>` | tom | uttrykkslisten | Uttrykkene komponenten styrer når `version` er `1`. Støtter ikke nøkkelbilder. |
+| `FaceBlendShapes` | `string[]` | tom | Blend Shapes (bare gammelt format) | Blendshape-navn per plass, med 37 plasser i Legacy og 88 i Unified Expressions. I oppføringsformatet fyller CCK fortsatt ut feltet fra oppføringene etter det gamle plassoppsettet, slik at spillbuilds som bare leser det gamle formatet, også kan bruke verdiene. |
 
-En `CVRFaceTrackingExpressionEntry` har tre felt, og ingen av dem støtter nøkkelbilder.
+Hver `CVRFaceTrackingExpressionEntry` har tre felt som ikke støtter nøkkelbilder.
 
 | Navn | Type | Beskrivelse |
 | --- | --- | --- |
-| `expressionID` | `int` | Uttrykkets ID i spillets liste for den valgte modusen. |
-| `blendshapeName` | `string` | Navnet på blendshapen i `FaceMesh` som oppføringen skal styre. Feltet kan stå tomt hvis oppføringen ikke skal styre noen blendshape. |
-| `machineName` | `string` | Navnet på den lokale flyttallsparameteren i avatarens Animator som oppføringen skal styre. Feltet kan stå tomt hvis oppføringen ikke skal styre noen parameter. |
+| `expressionID` | `int` | Uttrykkets ID i spillets liste for gjeldende modus. |
+| `blendshapeName` | `string` | Blendshapen på `FaceMesh` som uttrykket styrer. La feltet stå tomt hvis ingen skal styres. |
+| `machineName` | `string` | Lokal flyttallsparameter i avatarens Animator som uttrykket styrer. La feltet stå tomt hvis ingen skal styres. |
 
-`PauseBuiltInBlinking` og `PauseBuiltInGaze` avgjør om en komponent i Unified Expressions-modus som styrer øynene selv, setter den innebygde blunkingen og de innebygde øyebevegelsene på pause, slik det beskrives under Virkemåte i spillet. Før 2026.4.0 ignorerte spillet begge feltene.
+`PauseBuiltInBlinking` og `PauseBuiltInGaze` avgjør om en komponent i Unified Expressions-modus som selv styrer øynene, setter innebygd blunking og øyebevegelser på pause. Se [Innebygd blunking og øyebevegelser](#built-in-blinking-and-eye-movement). Før 2026.4.0 tok spillet ikke hensyn til disse feltene.
 
 ### CVRFaceTrackingExpressionsMode [#cvrfacetrackingexpressionsmode]
 
 | Verdi | Beskrivelse |
 | --- | --- |
-| `Legacy` | 37 uttrykk i SRanipal-stil (`Jaw_Right`, `Mouth_Smile_Left`, `Tongue_Roll`, ...), begrenset til munn og lepper. |
-| `UnifiedExpressions` | Bruker navnene fra Unified Expressions. I oppføringsformatet vises alle 144 uttrykkene, fordelt på 26 for øyne og øyenbryn (med de åtte `EyeLook`-retningene og `EyeClosedRight` / `EyeClosedLeft`), 76 for nese, kinn, kjeve, lepper, munn, tunge, svelg og hals og 42 kombinerte uttrykk som `EyeClosed`, `BrowDown` og `MouthSmile`. Av de 88 plassene i det gamle formatet gjelder de første 16 øyne og øyenbryn (`EyeWideRight`, `BrowInnerUpLeft`, ...), mens de siste 72 gjelder munn, kjeve, kinn, nese og tunge. |
+| `Legacy` | 37 uttrykk i SRanipal-stil (`Jaw_Right`, `Mouth_Smile_Left`, `Tongue_Roll`, ...). Bare munn og lepper. |
+| `UnifiedExpressions` | Navn fra Unified Expressions. Oppføringsformatet omfatter alle 144 uttrykkene: 26 for øyne og øyenbryn (blant annet åtte `EyeLook`-retninger og `EyeClosedRight` / `EyeClosedLeft`), 76 for nese, kinn, kjeve, lepper, munn, tunge, svelg og hals, og 42 kombinerte uttrykk som `EyeClosed`, `BrowDown` og `MouthSmile`. Det gamle formatet har 88 plasser, først 16 former for øyne og øyenbryn (`EyeWideRight`, `BrowInnerUpLeft`, ...) og deretter 72 for munn, kjeve, kinn, nese og tunge. |
 
 ## Gammelt format og oppføringsformat [#old-format-and-entries-format]
 
-Komponenter som er bygd med CCK 4.0.2 eller eldre, bruker det gamle formatet, der hver faste plass har rom for én blendshape og ingen parametere. Inspector viser fortsatt plassene, en melding om at komponenten virker som før, og knappen Convert to new format. Når du konverterer, gjør CCK hver utfylte plass om til en oppføring med samme uttrykk som spillet bruker ved innlasting av det gamle formatet. CCK setter samtidig `version` til `1`. Bruk Undo hvis du vil gjenopprette det gamle oppsettet.
+Komponenter bygd med CCK 4.0.2 eller eldre bruker det gamle formatet med én blendshape per fast plass og uten parametere. I Inspector viser CCK fortsatt plassene, en melding om at komponenten fungerer som før, og knappen Convert to new format. Ved konvertering blir hver utfylte plass til en oppføring for det samme uttrykket som spillet knytter til plassen ved innlasting av gammelt format. Samtidig får `version` verdien `1`. Bruk Undo for å gå tilbake til det gamle oppsettet.
 
-Nye komponenter i CCK 4.0.3-Preview.2-WASM bruker oppføringsformatet fra starten.
+Alle komponenter som legges til med CCK 4.0.3-Preview.2-WASM, starter i oppføringsformatet.
 
 ## Verktøy i Unity-editoren [#editor-helpers]
 
-I oppføringsformatet kan du folde ut grupper i Inspector for å se alle uttrykkene i den valgte modusen. Som regel får gruppen navn etter det første ordet i uttrykket (`Eye`, `Brow`, `Mouth`, `Tongue`, ...). Uttrykk som begynner med `Nasal`, er samlet under `Nose`, og `SoftPalateClose`, `ThroatSwallow` og de to `NeckFlex`-uttrykkene ligger under `Throat & Neck`. Under `Blended` finner du de kombinerte uttrykkene fra Unified Expressions. På hver rad viser rullegardinmenyen Blendshape blendshapene i `FaceMesh`, mens Parameter viser de lokale flyttallsparameterne (med navn som begynner med `#`) fra Animator-kontrolleren i feltet `overrides` på CVR Avatar. Menyen blir rød hvis blendshapen mangler på meshen, eller hvis parameteren i Animator ikke er lokal eller ikke har typen flyttall. Hold pekeren over menyen for å se hvorfor den valgte verdien ikke fungerer i spillet. Du kan filtrere listen med søkefeltet eller bryteren Mapped only, og øverst i listen ser du hvor mange uttrykk som er tilordnet.
+I oppføringsformatet viser Inspector alle uttrykkene i modusen, fordelt på grupper som kan foldes ut. Gruppenavnene følger det første ordet i uttrykksnavnet (`Eye`, `Brow`, `Mouth`, `Tongue`, ...). Uttrykk med `Nasal` ligger under `Nose`, mens `SoftPalateClose`, `ThroatSwallow` og paret med `NeckFlex` ligger under `Throat & Neck`. Kombinerte uttrykk fra Unified Expressions ligger under `Blended`. Hver rad har rullegardinmenyene Blendshape, med blendshapene på `FaceMesh`, og Parameter, med lokale flyttallsparametere (navn som starter med `#`) fra kontrolleren i feltet `overrides` på CVR Avatar. Menyen vises i rødt hvis verdien ikke vil fungere i spillet, enten fordi blendshapen mangler på meshen, eller fordi parameteren i Animator ikke er lokal eller ikke er et flyttall. Hold pekeren over menyen for å se årsaken. Søkefeltet og bryteren Mapped only filtrerer listen, og øverst vises antall tilordnede uttrykk.
 
-Auto select Blendshapes kobler hvert uttrykk til en blendshape med tilsvarende navn. Verktøyet sammenligner navnene med små bokstaver og ser bort fra `_`, mellomrom, `.`, `/` og `-`, slik at både `Jaw_Open` og `jawOpen` gir treff på `JawOpen`. Et treff på hele navnet har forrang, men et navn kan også gi treff hvis det slutter med hele uttrykksnavnet. Dermed kan verktøyet bruke `v2/JawOpen`, mens `EyeWide` ikke får treff på `EyeWideRight`. Hvis et uttrykk som allerede har en blendshape, ville fått en annen, spør verktøyet om det bare skal fylle ut tomme tilordninger eller også erstatte de eksisterende. Valget endrer aldri parameterne. Med Clear all kan du fjerne alle oppføringene etter å ha bekreftet valget.
+Auto select Blendshapes tilordner hvert uttrykk en blendshape med tilsvarende navn. Ved sammenligning gjøres navnene om til små bokstaver og `_`, mellomrom, `.`, `/` og `-` fjernes, slik at `Jaw_Open` og `jawOpen` begge samsvarer med `JawOpen`. Treff på hele navnet har forrang fremfor blendshapes der navnet bare slutter med uttrykket. Dermed godtas navn med prefiks, som `v2/JawOpen`, uten at `EyeWide` får treff på `EyeWideRight`. Hvis en eksisterende tilordning ville fått en annen blendshape, spør en dialog om bare uttrykk uten tilordning skal fylles ut eller om eksisterende tilordninger også skal erstattes. Parameterne endres aldri. Clear all fjerner alle oppføringene etter bekreftelse.
 
-Når du bytter Expression Mode i oppføringsformatet, ber CCK om bekreftelse før det fjerner alle oppføringene, fordi samme ID viser til ulike uttrykk i de to modusene. Inspector skjuler oppføringer med ID utenfor listen til den valgte modusen. En advarsel viser antallet, og med Remove them kan du fjerne dem. Spillet erstatter slike ID-er med ID-en til det første eller siste uttrykket, avhengig av hvilken ende av intervallet de ligger utenfor.
+Når du endrer Expression Mode i oppføringsformatet, ber CCK først om bekreftelse og fjerner så alle oppføringene, fordi samme uttrykks-ID viser til ulike uttrykk i de to modusene. Oppføringer med ID utenfor listen til gjeldende modus skjules, og en advarsel med knappen Remove them viser hvor mange det er. Spillet begrenser slike ID-er til det første eller siste uttrykket i modusen.
 
-I det gamle formatet velger Auto select Blendshapes den første blendshapen på meshen som har plassens navn som en del av navnet. Verktøyet skiller ikke mellom store og små bokstaver, og hvis det ikke finner et treff, prøver det igjen uten å ta hensyn til understreker.
+I gammelt format fyller knappen Auto select Blendshapes hver plass med den første blendshapen på meshen som har plassens navn som en del av navnet. Sammenligningen skiller ikke mellom store og små bokstaver. Hvis ingen passer, prøver verktøyet også uten understreker.
 
-Med Open Blendshape Generator (Experimental) åpner du verktøyvinduet for ansiktssporing, der du kan lage enkle blendshapes for sporing på en kopi av meshen. Reset to original Mesh gjenoppretter den opprinnelige meshen. I Unified Expressions-modus viser Inspector også en lenke til dokumentasjonen for uttrykkssettet.
+Open Blendshape Generator (Experimental) åpner verktøyvinduet for ansiktssporing, der du kan generere enkle blendshapes for sporing på en kopi av meshen. Reset to original Mesh henter tilbake meshen du startet med. I Unified Expressions-modus viser Inspector også en lenke til dokumentasjonen for Unified Expressions.
 
 ## Validering [#validation]
 
-Når du bygger avataren, sjekker CCK alle komponentene for ansiktssporing og stopper byggingen hvis det finner feil.
+Når du bygger en avatar, kontrollerer CCK alle komponentene for ansiktssporing på den. Feil stopper byggingen.
 
 | Problem | Alvorlighetsgrad |
 | --- | --- |
-| Komponentene for ansiktssporing har ulike verdier for Expression Mode, selv om spillet sender ett felles sett med ansiktssporingsdata for hele avataren. | Feil |
-| Feltet Face Mesh er tomt på en komponent. | Feil |
-| En oppføring styrer en parameter der navnet ikke begynner med `#`. Bare lokale parametere kan styres, siden ansiktssporing ikke synkroniseres via Advanced Avatar Settings. | Feil |
-| Den lokale parameteren en oppføring styrer, finnes ikke i avatarens Animator eller har en annen type enn flyttall. | Feil |
-| Meshen angitt i komponentens Face Mesh mangler en av blendshapene komponenten bruker. | Feil |
-| Et klipp i avatarens Animator animerer en blendshape som også brukes til ansiktssporing. CCK viser klippene i resultatet, og hvert klipp kan foldes ut for å vise hvilke blendshapes det animerer. Meldingen sier at animasjonen overstyrer ansiktssporingen, men i den nåværende spillbuilden vinner ansiktssporingen mens komponenten er aktiv (se Virkemåte i spillet). | Info |
-| Avatarens Animator har synkroniserte parametere med navn som begynner med `v2/` eller inneholder `/v2/`. Det gjør at VRCFaceTracking bruker den eldre parametermodusen for avataren. CCK ser bort fra parametere som styres av en animasjonskurve, og viser de øvrige treffene i resultatet. | Advarsel |
+| Komponentene for ansiktssporing på avataren har ulike innstillinger for Expression Mode. Spillet sender ett felles sett med ansiktsdata for hele avataren. | Feil |
+| En komponent mangler Face Mesh. | Feil |
+| En oppføring styrer en parameter med navn som ikke begynner med `#`. Ansiktssporing synkroniseres ikke via Advanced Avatar Settings, så bare lokale parametere kan styres. | Feil |
+| En oppføring styrer en lokal parameter som mangler i avatarens Animator eller ikke er et flyttall. | Feil |
+| En komponent bruker en blendshape som mangler på meshen angitt i Face Mesh. | Feil |
+| Et animasjonsklipp i avatarens Animator animerer en blendshape som også brukes til ansiktssporing. Resultatet viser klippene, og hvert klipp kan foldes ut for å vise blendshapene det animerer. Meldingen sier at animasjonen overstyrer ansiktssporingen, men i gjeldende spillbuild har ansiktssporingen forrang mens komponenten er aktivert (se [Virkemåte i spillet](#runtime-behaviour)). | Info |
+| Avatarens Animator har synkroniserte parametere som begynner med `v2/` (eller inneholder `/v2/`), slik at VRCFaceTracking bruker sin eldre parametermodus for denne avataren. Parametere som styres av en animasjonskurve, tas ikke med. Resultatet viser de aktuelle parameterne. | Advarsel |
 
 ## Virkemåte i spillet [#runtime-behaviour]
 
-Den nåværende spillbuilden leser `version` og `ExpressionEntries`. Når spillet laster inn en komponent i det gamle formatet (`version` 0), bruker det `Awake` til å konvertere `FaceBlendShapes` til oppføringer én gang. Ved konverteringen erstatter spillet plassindeksene i begge uttrykkssettene med sine egne uttrykks-ID-er. Komponenter som er bygd i oppføringsformatet, bruker spillet direkte.
+Gjeldende spillbuild bruker `version` og `ExpressionEntries`. Ved innlasting konverterer spillet en komponent i gammelt format (`version` 0) til oppføringer én gang, med samme tilordning fra plass til uttrykk som knappen Convert to new format i CCK. Komponenter bygd i oppføringsformatet brukes direkte.
 
-Ved `Start` fjerner spillet tomme oppføringer, forkaster oppføringer utover de 37 uttrykkene i Legacy eller de 144 i Unified Expressions, begrenser hver `expressionID` til intervallet for modusen og slår opp blendshapens indeks i `FaceMesh`. Oppføringer der blendshapen ikke finnes, eller som ikke har noe blendshape-navn, styrer fortsatt parameteren sin, og det samme gjelder alle oppføringer når `FaceMesh` ikke har noe mesh tilordnet. En komponent uten `FaceMesh` fungerer annerledes: `Start` stopper før den setter opp noe, så det oppstår ingen feil, men komponenten styrer verken blendshapes eller parametere.
+Ved oppstart fjerner spillet tomme oppføringer og oppføringer utover de 37 uttrykkene i Legacy eller 144 i Unified Expressions, begrenser hver `expressionID` til det aktuelle intervallet og finner hver blendshape på `FaceMesh`. Oppføringer med blendshapes som ikke finnes, eller uten angitt blendshape-navn, styrer likevel parameterne sine. Det samme gjelder alle oppføringer når det ikke er tilordnet en mesh i `FaceMesh`. Hvis selve `FaceMesh` mangler, oppstår det ingen feil, men komponenten styrer verken blendshapes eller parametere.
 
-For den lokale spilleren oppdaterer spillet munnuttrykkene i begge moduser og øyeuttrykkene bare i Unified Expressions-modus. Spillet ganger sporingsvekten med `BlendShapeStrength` for å finne blendshapens verdi. Med standardstyrken på 100 gir en sporingsvekt på 1 derfor en blendshape-verdi på 100. Spillet mottar andre spilleres verdier over nettverket og bruker dem på samme måte.
+På din egen avatar oppdateres munnuttrykk i begge moduser, mens øyeuttrykk bare oppdateres i Unified Expressions. Verdien til en blendshape er sporingsvekten ganget med `BlendShapeStrength`. Med standardstyrken på 100 gir en vekt på 1 dermed verdien 100. Andre spillere mottar uttrykkene dine over nettverket, og avatarkopien hos dem bruker de mottatte verdiene på samme måte.
 
-Spillet bruker ansiktssporing én gang per bilde, etter at animatorene for avatarene til andre spillere og din egen avatar og riggen er oppdatert. En aktiv komponent skriver de tilordnede blendshapes på hvert bilde, med `0` når det ikke finnes sporingsdata, og nullstiller dem til `0` mens `UseFacialTracking` er av. Et animasjonsklipp som animerer en av disse blendshapes, har derfor ingen synlig effekt mens komponenten er aktiv. Hvis du vil overlate en blendshape til en animasjon igjen, deaktiverer du komponenten (for eksempel fra samme animasjon) i stedet for bare å slå av `UseFacialTracking`. Før build 27541677 (2026-12-20) kjørte ansiktssporingen før animatorene, slik at animerte blendshapes vant over den.
+Spillet bruker ansiktssporingen for hvert bilde etter at avatarenes Animator-komponenter har kjørt. En aktivert komponent skriver til de tilordnede blendshapene for hvert bilde, med verdien `0` når sporingsdata mangler eller `UseFacialTracking` er av. Et animasjonsklipp som animerer en av disse blendshapene, har derfor ingen synlig effekt så lenge komponenten er aktivert. For å la en animasjon styre en blendshape igjen, deaktiver hele komponenten (for eksempel fra samme animasjon) fremfor å bare slå av `UseFacialTracking`. Før build 27541677 (2026-12-20) kjørte ansiktssporing før Animator-komponentene, slik at animerte blendshapes hadde forrang.
 
-En aktiv komponent i Unified Expressions-modus pauser den innebygde blunkingen eller de innebygde øyebevegelsene mens øyesporingen styrer avataren, både lokalt og på kopier hos andre spillere, når oppføringene knytter et uttrykk for lukkede øyne (`EyeClosedRight`, `EyeClosedLeft` eller det kombinerte `EyeClosed`) eller blikkretning (en av de åtte `EyeLook`-retningene) til en blendshape på `FaceMesh` eller til en gyldig parameter. Sett `PauseBuiltInBlinking` eller `PauseBuiltInGaze` til `false` for å beholde den innebygde oppførselen. De 88 plassene i det gamle formatet får uttrykks-ID-er som ikke tilhører noen av disse gruppene, så en komponent i det gamle formatet påvirkes ikke, men en komponent i oppføringsformatet som knytter et av disse uttrykkene, påvirkes.
+### Innebygd blunking og øyebevegelser [#built-in-blinking-and-eye-movement]
 
-Komponenten ber selv om pausen for hvert bilde der den bruker øyesporingsdata: lokalt når øyedelen kjører med øyesporingsdata tilgjengelig, og på kopier hos andre spillere så lenge den siste bevegelsespakken fra spilleren melder at ansiktssporingsdata er tilgjengelig. Øyekontrolleren fjerner forespørselen etter at den har kjørt, så pausen stopper i det første bildet der ingen komponent ber om den. Det kan for eksempel skje etter at komponenten er deaktivert, ansiktssporingen er slått av, lokale øyedata ikke lenger er tilgjengelige, eller en annen spillers pakker melder at ansiktssporingsdata mangler. En kopi hos en annen spiller beholder den sist rapporterte tilstanden til en ny pakke kommer.
+En aktiv komponent i Unified Expressions-modus setter innebygd blunking eller øyebevegelser på pause mens øyesporingsdata styrer avataren, hvis oppføringene tilordner et uttrykk for lukkede øyne (`EyeClosedRight`, `EyeClosedLeft` eller det kombinerte `EyeClosed`) eller for blikkretning (de åtte `EyeLook`-retningene) til en blendshape på `FaceMesh` eller en gyldig parameter. Dette gjelder både på din klient og på avatarkopiene hos andre spillere. Sett `PauseBuiltInBlinking` eller `PauseBuiltInGaze` til `false` for å beholde den innebygde funksjonen. De 88 plassene i det gamle formatet konverteres til uttrykks-ID-er som ikke tilhører noen av disse gruppene. Dermed setter en komponent i gammelt format aldri funksjonene på pause, mens en komponent i oppføringsformatet som tilordner et av disse uttrykkene, gjør det.
 
-Om ansiktssporingsdata sendes i det hele tatt, avgjøres av alle aktive komponenter for ansiktssporing på avataren, og både øye- og munnoppdateringer telles med. Hvis avataren blander modusene og den første komponenten bruker Legacy, utløser også øyeoppdateringer fra en senere komponent i Unified Expressions-modus at data sendes. Det er fortsatt den første komponenten som avgjør om det eldre datasettet eller datasettet for Unified Expressions sendes.
+Pausen varer bare så lenge komponenten faktisk leverer øyesporingsdata. Den opphører ved neste bilde etter at komponenten deaktiveres, ansiktssporingen slås av eller øyesporingsdata uteblir. Hos andre spillere følger tilstanden opplysningene om ansiktssporing i bevegelsesoppdateringene dine. Avatarkopien hos dem beholder derfor sist rapporterte tilstand til neste oppdatering kommer.
 
-Hvis oppføringen angir en Animator-parameter som finnes på avataren og ikke synkroniseres, ganger spillet sporingsvekten med `BlendShapeStrength` og `0.01` og skriver resultatet til parameteren. Med standardstyrken får parameteren selve sporingsvekten, fra 0 til 1. Øker du styrken, kan verdien gå over 1, med samme forholdsmessige økning som for blendshapen. Når komponenten deaktiveres eller `UseFacialTracking` slås av, setter spillet alle tilordnede blendshapes og parametere til `0`.
+### Sending og parametere [#sending-and-parameters]
 
-Betydningen av hver blendshape er beskrevet i [VIVE Eye and Facial Tracking SDK](https://developer.vive.com/resources/vive-sense/sdk/vive-eye-and-facial-tracking-sdk/) og i referansen for Unified Expressions.
+Bruk samme Expression Mode for alle ansiktssporingskomponentene på en avatar. Spillet sender ett sett med ansiktsdata for hele avataren, og modusen på den første komponenten avgjør hvilket sett det blir. CCK melder ulike moduser som en feil ved bygging.
+
+Hvis en oppføring angir en eksisterende Animator-parameter på avataren som ikke synkroniseres, skriver spillet også sporingsvekten ganget med `BlendShapeStrength` og `0.01` til parameteren. Med standardstyrken får parameteren selve sporingsvekten (0 til 1). Med høyere styrke kan parameterverdien overstige 1 i samme forhold som blendshape-verdien. Når komponenten deaktiveres eller `UseFacialTracking` slås av, nullstilles de tilordnede blendshapene og parameterne til `0`.
+
+Test ved å bruke avataren med ansiktssporingsutstyr aktivt (eller ansiktssporing via OSC, se [Ansiktssporing via OSC](/avatars/osc-face-tracking/)). Se på avataren i et speil, og be en annen spiller bekrefte at uttrykkene også vises hos dem.
+
+Se [VIVE Eye and Facial Tracking SDK](https://developer.vive.com/resources/vive-sense/sdk/vive-eye-and-facial-tracking-sdk/) og referansen for Unified Expressions for betydningen av hver blendshape.
 
 ## Relaterte emner [#related]
 
-[CVR Avatar](cvr-avatar), [CVR Parameter Stream](cvr-parameter-stream) og [ansiktssporing via OSC](/avatars/osc-face-tracking/)
-
-## Kilde [#source]
-
-`ABI.CCK.Components.CVRFaceTracking` og `ABI.CCK.Components.CVRFaceTrackingExpressions` ligger i `Assembly-CSharp.dll`. Inspector-klassen `ABI.CCK.Components.CCK_CVRFaceTrackingEditor` og valideringssteget `CVR.CCKEditor.Validations.Steps.FaceTrackingStep` ligger i `Assembly-CSharp-Editor.dll`.
+Se [CVR Avatar](cvr-avatar), [CVR Parameter Stream](cvr-parameter-stream) og [ansiktssporing via OSC](/avatars/osc-face-tracking/).

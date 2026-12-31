@@ -1,45 +1,43 @@
 ---
 title: "CVR Haptic Area Chest"
-description: "在胸部布置 40 个触觉点，使碰撞体或触觉区域接触时能驱动 bHaptics TactSuit X40。"
+description: "定义包含 40 个触觉点的胸部区域，通过碰撞接触和触觉区域驱动 bHaptics TactSuit X40。"
 tags: [cck, components, haptics, avatars]
 source: "ABI.CCK.Components.CVRHapticAreaChest (Assembly-CSharp.dll)"
-sourceHash: "ad129d46a8f0"
+sourceHash: "0d2e32b976da"
 ---
 
-CVR Haptic Area Chest 在 avatar 的胸部划出一块盒形区域，正面和背面各布置 20 个触觉点，与 bHaptics TactSuit X40 的马达布局一致。碰撞体或 [CVR Haptic Zone](cvr-haptic-zone) 接触该区域时，相应的马达便会振动。
+CVR Haptic Area Chest 在 avatar 的胸部设置一个带有 40 个触觉点的盒形区域，正面和背面各 20 个点，排列方式与 bHaptics TactSuit X40 一致。碰撞体或 [CVR Haptic Zone](cvr-haptic-zone) 接触该区域时，相应的马达就会振动。
 
 <Badge text="已列入白名单（本地 avatar、世界）" variant="success" />
 
-这些触觉点与 [bHaptics TactSuit X40](https://www.bhaptics.com/tactsuit/tactsuit-x40) 的 40 个马达一一对应。玩家须在设置中启用 bHaptics 才会收到触觉反馈，VR 模式和桌面模式各有独立的开关。初次使用时，可先在 bHaptics 软件中将强度设为 20% 左右。
+这 40 个触觉点与 [bHaptics TactSuit X40](https://www.bhaptics.com/tactsuit/tactsuit-x40) 的 40 个马达一一对应。只有玩家在设置中启用 bHaptics 才会产生触觉反馈，VR 和桌面模式分别有独立的开关。初次使用可先将 bHaptics 软件中的强度设为 20% 左右。
 
 ## 字段 [#fields]
 
 | 名称 | 类型 | 默认值 | 说明 |
-|------------------|-------------|----------------------|-------------|
-| `chestAreaSize` | `Vector3` | `(0.05, 0.05, 0.05)` | 胸部盒形区域在局部空间中的尺寸。任一轴的尺寸小于或等于 `0` 时，组件在游戏中都不会生效。 |
-| `HapticPoints40` | `Vector3[]` | 固定布局 | 隐藏字段，保存 40 个触觉点的归一化坐标。正面（`z = 1`）和背面（`z = -1`）的触觉点各排成 4 × 5 的网格。各轴坐标乘以 `chestAreaSize` 对应分量的一半，即为触觉点的实际位置。 |
-| `selectedPoint` | `int` | `-1` | 隐藏字段，只记录编辑器中的选中状态。 |
+|----|----|----|----|
+| `chestAreaSize` | `Vector3` | `(0.05, 0.05, 0.05)` | 以局部空间单位表示的胸部盒形区域尺寸。任一轴的尺寸为 `0` 或更小时，组件在游戏中均不会生效。 |
+| `HapticPoints40` | `Vector3[]` | 固定布局 | 隐藏字段。40 个触觉点的归一化位置，正面（`z = 1`）和背面（`z = -1`）各排列成 4 × 5 的网格。各轴的坐标按 `chestAreaSize` 对应分量的一半缩放。 |
+| `selectedPoint` | `int` | `-1` | 隐藏字段，仅记录编辑器中的选中状态。 |
 
 :::note[组件位置]
-将组件放在胸部骨骼下的独立游戏对象上，即可通过移动、旋转和缩放该对象，让盒形区域贴合躯干。
+将组件放在胸部骨骼下的独立游戏对象上，即可移动、旋转和缩放盒形区域，使其贴合躯干。
 :::
 
 ## 运行方式 [#behaviour]
 
-只要尺寸有效，组件就会在 `Start` 时添加一个 `BoxCollider` 作为触发器，三个轴的尺寸依次为 `chestAreaSize` 对应分量的 110%、110% 和 120%。为接收触发事件，组件还会添加一个关闭重力的运动学 `Rigidbody`。
+该组件仅在本地 avatar 和世界中生效，其他玩家客户端上的 avatar 副本不含此组件。组件启动时，只要尺寸有效，就会添加一个作为触发器的 `BoxCollider`，三个轴的尺寸分别为 `chestAreaSize` 对应分量的 110%、110% 和 120%，并添加一个禁用重力的运动学 `Rigidbody`，以接收触发事件。
 
-处理盒形区域内的碰撞体时（`OnTriggerStay`），组件会跳过 `PlayerLocal`（8）和 `PlayerClone`（9）层上的碰撞体，形状也只接受盒形、球形、胶囊形和凸网格。带有 `PuppetMaster`、[CVR Interactable](cvr-interactable) 或类型为 `mouth` 的 [CVR Pointer](cvr-pointer) 的对象同样会被跳过。
+碰撞体停留在盒形区域内时，组件会忽略以下几类碰撞体：位于 `PlayerLocal`（8）和 `PlayerClone`（9）层的碰撞体（本地 avatar）、不符合形状要求的碰撞体（仅支持盒形、球形、胶囊形和凸网格）、其他玩家的根碰撞体，以及带有 [CVR Interactable](cvr-interactable) 或类型为 `mouth` 的 [CVR Pointer](cvr-pointer) 的对象。
 
-对于普通碰撞体，组件会计算碰撞体上的最近点到各胸部触觉点的距离，为靠近接触位置的触觉点按距离计算权重，再乘以本地强度 `0.2`。如果 [CVR Haptic Zone](cvr-haptic-zone) 启用了停留事件，区域碰撞体内的各个触觉点会直接采用该区域的停留强度。持续模式下每个物理步都应用该强度，随机模式下则每步按概率决定是否应用。
+对于普通碰撞体，组件会将碰撞体上的最近点与每个胸部触觉点进行比较。最近点的位置四舍五入到毫米精度，只有相较于上一个物理步发生移动时才判定为有效接触，因此碰撞体必须持续移动才能不断增加强度。有效接触时，对于距离接触点不超过 `chestAreaSize.x` 一半的各个触觉点，强度增加量为 `0.2` 乘以接近程度（接触位置为 `1`，在上述距离处为 `0`），强度最高为 `1`。保持静止的接触只会增加一次强度，之后便按下述衰减规则逐渐减弱。在构建版本 27541677（2026-12-20）之前，每次判定为有效接触时，组件会将累计强度整体乘以 `0.2`，而不是增加 `0.2` 乘以接近程度的值。如果 [CVR Haptic Zone](cvr-haptic-zone) 启用了停留事件，则采用另一种方式，将该区域碰撞体内每个胸部触觉点的强度设为区域的停留强度。持续模式下每步都应用，随机模式下则每步按概率决定是否应用。
 
-胸部的盒形区域进入或离开触发区域时，若相应事件已启用，全部 40 个触觉点都会采用该事件的进入强度或离开强度。设为 `once` 的停留事件也会在进入时触发。
+进入或离开已启用相应事件的触觉区域时，全部 40 个触觉点都会采用该区域的进入强度或离开强度。时机设为 `once` 的停留事件也会在进入时触发。
 
-每次 `FixedUpdate` 都会将各触觉点的强度减去 `0.05`，最低降至零。协程每隔 50 毫秒向 bHaptics SDK 发送两组由当前强度组成的振动模式，分别用于背心的正面和背面。
+每个物理步中，各触觉点的强度都会向零衰减 `0.05`。组件启用期间，每隔 50 毫秒向 bHaptics 发送当前强度，背心正面和背面各使用一组振动模式。禁用再启用 GameObject（例如通过 avatar 的开关控制）会重新启动更新。应切换整个 GameObject 的状态，单独禁用组件不会停止更新，再次启用组件还会启动第二组更新，导致背心每次收到两份更新。玩家关闭 bHaptics 后，游戏会断开与 bHaptics 的连接。
+
+如果 `HapticPoints40` 包含超过 40 个触觉点，游戏会在加载时将其截减至 40 个。测试时，穿上触觉背心，在游戏设置中启用当前模式的 bHaptics，再用碰撞体接触盒形区域。
 
 ## 相关组件 [#related]
 
 另见 [CVR Haptic Zone](cvr-haptic-zone) 和 [CVR Avatar](cvr-avatar)。
-
-## 源码 [#source]
-
-组件类型 `ABI.CCK.Components.CVRHapticAreaChest` 定义在 `Assembly-CSharp.dll` 中。

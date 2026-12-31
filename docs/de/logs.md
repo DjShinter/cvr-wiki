@@ -1,53 +1,53 @@
 ---
 title: "Spiellogs"
-description: "Speicherort und Inhalt des Spiellogs von ChilloutVR, Zugriff aus dem Spiel und das Unity-Editor-Log für CCK-Builds."
+description: "Speicherort, Zugriff aus dem Spiel und Inhalt des Spiellogs von ChilloutVR sowie das Unity-Editor-Log für CCK-Builds."
 tags: [logs, troubleshooting, support]
 source: "ABI_RC.Core.InteractionSystem.ViewManager (Assembly-CSharp.dll)"
-sourceHash: "b2193578d8d3"
+sourceHash: "cd1138ff0de6"
 ---
 
-Wenn ein Avatar als blockiert angezeigt wird, eine Welt nicht lädt oder ein Skript unerwartet reagiert, lässt sich die Ursache meist im Spiellog finden. ChilloutVR schreibt sämtliche Meldungen in das Standardlog von Unity, `Player.log`, das bei der Fehlersuche in der Regel zuerst angefordert wird.
+Wenn ein Avatar als blockiert erscheint, eine Welt nicht lädt oder ein Skript unerwartetes Verhalten zeigt, findet sich die Ursache meist im Spiellog. ChilloutVR protokolliert sämtliche Meldungen im Standardlog von Unity, `Player.log`. Bei Supportanfragen wird dieses Log in der Regel zuerst benötigt.
 
 ## Speicherort des Spiellogs [#where-the-log-is]
 
-Das Spiel legt `Player.log` im Unity-Ordner für dauerhaft gespeicherte Daten ab, bei ChilloutVR also in `ChilloutVR\ChilloutVR` unter `AppData\LocalLow`.
+Das Spiel speichert `Player.log` im Unity-Verzeichnis für dauerhaft gespeicherte Daten. Bei ChilloutVR ist das der Ordner `ChilloutVR\ChilloutVR` unter `AppData\LocalLow`.
 
 | System | Ordner |
 | --- | --- |
 | Windows | `%USERPROFILE%\AppData\LocalLow\ChilloutVR\ChilloutVR\` |
-| Linux mit Proton | `steamapps/compatdata/661130/pfx/drive_c/users/steamuser/AppData/LocalLow/ChilloutVR/ChilloutVR/` relativ zum Verzeichnis der Steam-Bibliothek mit der Spielinstallation |
+| Linux mit Proton | `steamapps/compatdata/661130/pfx/drive_c/users/steamuser/AppData/LocalLow/ChilloutVR/ChilloutVR/` innerhalb der Steam-Bibliothek, in der das Spiel installiert ist |
 
-Der Pfad `%USERPROFILE%\AppData\LocalLow\ChilloutVR\ChilloutVR` lässt sich unter Windows direkt in die Adressleiste des Explorers oder in den Dialog „Ausführen“ (Win+R) einfügen.
+Unter Windows lässt sich `%USERPROFILE%\AppData\LocalLow\ChilloutVR\ChilloutVR` direkt in die Adressleiste des Explorers oder den Dialog „Ausführen“ (Win+R) einfügen.
 
-Bei jedem Spielstart legt ChilloutVR eine neue Datei `Player.log` an und benennt die bisherige in `Player-prev.log` um. Das Log sollte deshalb vor einem Neustart gesichert werden. Nach einem Neustart ist die gesuchte Sitzung noch in `Player-prev.log` enthalten, nach dem zweiten ist sie verloren.
+Bei jedem Spielstart entsteht eine neue Datei `Player.log`, während die bisherige Datei in `Player-prev.log` umbenannt wird. Das Log muss daher vor dem nächsten Spielstart gesichert werden. Nach einem Neustart steht die betreffende Sitzung noch in `Player-prev.log` zur Verfügung, nach einem zweiten Neustart geht sie verloren.
 
 ## Zugriff über das Spiel [#opening-it-from-the-game]
 
-Die Schaltfläche „Open Logs Folder“ befindet sich im Hauptmenü unter Settings > Support. Unter Windows öffnet sie den Explorer und markiert dort `Player.log`. Solange die Datei noch nicht existiert, wird nur der Ordner geöffnet. Unter Proton startet die Schaltfläche den Explorer von Wine, sodass sich der Ordner über den Pfad aus der Tabelle im Dateimanager der Desktopumgebung schneller öffnen lässt.
+Im Hauptmenü unter Settings in der Kategorie Support befindet sich die Schaltfläche „Open Logs Folder“. Unter Windows öffnet sie den Explorer und markiert direkt `Player.log`. Existiert die Datei noch nicht, wird nur der Ordner geöffnet. Unter Proton startet die Schaltfläche den Explorer von Wine, sodass der Ordner über den angegebenen Pfad im Dateimanager der Desktopumgebung schneller erreichbar ist.
 
 ## Einträge im Spiellog [#what-is-in-it]
 
-In den ersten Zeilen verzeichnet das Spiellog die Spielversion, den Steam-Branch und die Build-ID sowie die beim Start verwendeten Datenpfade. Diese Angaben sollten in einer Fehlermeldung enthalten sein, da sich das Spiel im öffentlichen Branch oft anders verhält als in Branches, die eigens ausgewählt werden, etwa public-nightly.
+Die ersten Logzeilen enthalten die Spielversion, den aktiven Steam-Branch, die Build-ID und die beim Start verwendeten Datenpfade. Diese Angaben gehören in eine Fehlermeldung, da das Verhalten im Branch public häufig von dem in optionalen Branches wie public-nightly abweicht.
 
-Die vom Spiel selbst geschriebenen Logzeilen enthalten einen Zeitstempel und den Namen der ausgebenden Methode, etwa `2026-11-28 21:44:10 (WasmScriptingBridge.Initialize:49 | Info) Scene loaded, setting up Wasm scripting for all objects.` Auf Meldungen direkt aus Unity, die keinen Zeitstempel tragen, folgen häufig einige Zeilen mit einem Stacktrace. Ausnahmen und Fehler sind der erste Anhaltspunkt bei der Fehlersuche und lassen sich über `Exception` oder `Error` schnell finden.
+Die vom Spiel selbst protokollierten Meldungen tragen einen Zeitstempel und den Namen der ausgebenden Methode, etwa `2026-11-28 21:44:10 (WasmScriptingBridge.Initialize:49 | Info) Scene loaded, setting up Wasm scripting for all objects.` Meldungen direkt aus Unity enthalten keinen Zeitstempel und werden häufig von mehreren Zeilen eines Stacktraces begleitet. Bei der Fehlersuche sind Fehler und Ausnahmen der erste Anhaltspunkt. Eine Suche nach `Exception` oder `Error` führt schnell zu den entsprechenden Einträgen.
 
-Mit den folgenden Suchbegriffen lässt sich das Log gezielt nach bestimmten Meldungen durchsuchen.
+Für die Suche nach bestimmten Vorgängen eignen sich folgende Kennungen.
 
 | Suchbegriff | Bedeutung |
 | --- | --- |
-| `[AssetFilter]` | Prüfung von Inhalten beim Laden. Die Einträge zeigen den Beginn der Filterung eines Avatars, eines Props oder einer Welt (`AF0000`), ihre Dauer (`AF0002`), Komponenten, die der Filter nicht entfernen konnte (`AF0004`), und ältere Inhalte, für die das Spiel versucht, die Shader wiederherzustellen (`AF0010`). |
-| `[Lua]` | Ausgaben und Fehler von Lua-Skripten, gefolgt vom Pfad des Objekts, an dem das Skript hängt, und vom Namen des Skripts. |
-| `threw` | Ausnahme, die eine WASM-Hostfunktion in einem Skript ausgelöst hat. Die Bedeutung solcher Meldungen ist unter [Compilerfehler und Debugging](/wasm/errors-and-debugging/) erläutert. |
+| `[AssetFilter]` | Prüfung von Inhalten beim Laden. Die Einträge erfassen den Beginn der Filterung eines Avatars, Props oder einer Welt (`AF0000`), deren Dauer (`AF0002`) sowie Komponenten, die sich nicht entfernen ließen (`AF0004`). |
+| `[Lua]` | Ausgaben und Fehler von Lua-Skripten. Darauf folgen der Pfad des Objekts, dem das Skript zugeordnet ist, und der Skriptname. |
+| `threw` | Eine WASM-Hostfunktion hat innerhalb eines Skripts eine Ausnahme ausgelöst. Die Meldungen sind unter [Compilerfehler und Debugging](/wasm/errors-and-debugging/) erläutert. |
 
-Die Ausgaben von `Debug.Log`, `Debug.LogWarning` und `Debug.LogError` in WASM-Skripten stehen in derselben Datei wie die Ausgaben von `print` in Lua-Skripten. Da WASM-Ausgaben keine eigene Kennzeichnung erhalten, empfiehlt sich am Anfang der Meldung eine gut auffindbare Kennung wie `[Door]`.
+Die Ausgaben von `Debug.Log`, `Debug.LogWarning` und `Debug.LogError` in WASM-Skripten sowie von `print` in Lua-Skripten landen alle in derselben Datei. Da WASM-Ausgaben keine eigene Kennung erhalten, empfiehlt sich ein gut auffindbarer Präfix am Anfang jeder Meldung, etwa `[Door]`.
 
 ## Weitergabe eines Logs [#sharing-a-log]
 
-Das Log enthält reinen Text und lässt sich daher in jedem Texteditor öffnen und unverändert an eine Fehlermeldung oder einen Supportbeitrag anhängen. Vor der Veröffentlichung sollte der Inhalt kurz geprüft werden, da das Log den Benutzernamen, die IDs der geladenen Welten und sonstigen Inhalte sowie Pfade zum Windows-Benutzerordner enthalten kann.
+Das Log liegt als reine Textdatei vor, lässt sich in jedem Texteditor öffnen und direkt an eine Fehlermeldung oder einen Supportbeitrag anhängen. Vor einer öffentlichen Weitergabe sollte der Inhalt geprüft werden, da die Datei den Benutzernamen, IDs geladener Welten und Inhalte sowie Pfade zum Windows-Benutzerordner enthalten kann.
 
 ## Unity-Editor-Log für CCK-Builds [#the-unity-editor-log-cck-builds]
 
-Probleme beim Erstellen eines Builds oder beim Upload mit dem CCK werden im Unity-Fenster Console gemeldet und zusätzlich im Editor-Log erfasst. In `Player.log` stehen diese Einträge nicht.
+Probleme beim Erstellen eines Builds oder beim Upload mit dem CCK werden im Fenster Console von Unity angezeigt und fehlen in `Player.log`. Unity schreibt diese Meldungen zusätzlich in das Editor-Log.
 
 | System | Editor-Log |
 | --- | --- |
@@ -55,8 +55,8 @@ Probleme beim Erstellen eines Builds oder beim Upload mit dem CCK werden im Unit
 | Linux | `~/.config/unity3d/Editor.log` |
 | macOS | `~/Library/Logs/Unity/Editor.log` |
 
-Wie beim Spiellog wird das Log der vorherigen Sitzung im selben Ordner aufbewahrt, hier unter dem Namen `Editor-prev.log`. Das Editor-Log enthält außerdem Einzelheiten zu Editor-Abstürzen, die in der Console nicht mehr angezeigt werden.
+Wie beim Spiellog bewahrt Unity das Log der vorherigen Sitzung im selben Verzeichnis auf, hier unter dem Namen `Editor-prev.log`. Das Editor-Log enthält außerdem die Details eines Editor-Absturzes, die in der Console nicht mehr angezeigt werden können.
 
 ## Verwandte Themen [#related]
 
-Lösungen für häufige Probleme mit Proton sind unter [ChilloutVR unter Linux](/linux/) beschrieben. Für Probleme mit WASM-Skripten erläutert [Compilerfehler und Debugging](/wasm/errors-and-debugging/) die Fehlersuche vom Build bis zur Ausführung im Spiel. Das Skripting mit Lua ist im [Lua-Bereich](/lua/) dokumentiert.
+Unter [ChilloutVR unter Linux](/linux/) finden sich Lösungen für häufige Proton-Probleme. Die Seite [Compilerfehler und Debugging](/wasm/errors-and-debugging/) erläutert die Fehlersuche bei WASM vom Build bis zur Ausführung im Spiel. Das Skripting mit Lua ist im [Lua-Bereich](/lua/) dokumentiert.

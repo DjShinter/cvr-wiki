@@ -1,54 +1,52 @@
 ---
 title: "CVR Global Material Property Updater"
-description: "Stelt een shadereigenschap in op een gedeelde materiaalasset, zodat alle Renderers die dat materiaal delen de nieuwe waarde gebruiken."
+description: "Stelt een shadereigenschap in op een gedeelde materiaalasset, zodat elke Renderer die het materiaal gebruikt de wijziging overneemt."
 tags: [cck, components, rendering, materials]
 source: "ABI.CCK.Components.CVRGlobalMaterialPropertyUpdater (Assembly-CSharp.dll)"
-sourceHash: "aed41ab65de7"
+sourceHash: "66256bfe29d0"
 ---
 
-De component CVR Global Material Property Updater stelt één shadereigenschap in op de gedeelde materiaalasset zelf, zodat alle Renderers die de asset gebruiken dezelfde nieuwe waarde krijgen. De component laat zich aansturen met een animatie of met de actie Set Property van een [CVR Interactable](cvr-interactable).
+Deze component stelt één shadereigenschap in op de materiaalasset zelf, in plaats van op een afzonderlijke materiaalinstantie per renderer. Daardoor geldt de nieuwe waarde voor elke Renderer die het materiaal deelt. Een animatie of een Set Property-actie van een [CVR Interactable](cvr-interactable) kan de component aansturen.
 
 <Badge text="Toegestaan voor props en werelden" variant="success" />
 
 ## Velden [#fields]
 
 | Naam | Type | Standaard | Beschrijving |
-|------|------|-----------|--------------|
-| `material` | `Material` | geen | Het te wijzigen materiaal. Als er in het spel geen materiaal is ingesteld, verwijdert de component zichzelf bij `Start`. Ondersteunt geen keyframes. |
-| `propertyName` | `string` | leeg | De naam van de shadereigenschap, bijvoorbeeld `_EmissionStrength`. Ondersteunt geen keyframes. |
-| `propertyType` | `PropertyType` | `paramFloat` | Bepaalt met welke setter de component de waarde schrijft. Ondersteunt geen keyframes. |
-| `intValueAnimatable` | `int` | | Waarde die de animatie instelt voor `paramInt`. |
-| `floatValueAnimatable` | `float` | | Waarde die de animatie instelt voor `paramFloat`. |
-| `vector4ValueAnimatable` | `Vector4` | | Waarde die de animatie instelt voor `paramVector4`. |
-| `integerValueAnimatable` | `int` | | Waarde die de animatie instelt voor `paramInteger`. |
+|-----------------|----------------|--------------|-------------|
+| `material` | `Material` | geen | Materiaal dat wordt gewijzigd. Als het veld leeg is, verwijdert de component zichzelf bij het starten. Ondersteunt geen keyframes. |
+| `propertyName` | `string` | leeg | Naam van de shadereigenschap, bijvoorbeeld `_EmissionStrength`. Ondersteunt geen keyframes. |
+| `propertyType` | `PropertyType` | `paramFloat` | Bepaalt welke setter wordt gebruikt. Ondersteunt geen keyframes. |
+| `intValueAnimatable` | `int` | | Animeerbare waarde voor `paramInt`. |
+| `floatValueAnimatable` | `float` | | Animeerbare waarde voor `paramFloat`. |
+| `vector4ValueAnimatable` | `Vector4` | | Animeerbare waarde voor `paramVector4`. |
+| `integerValueAnimatable` | `int` | | Animeerbare waarde voor `paramInteger`. |
 
-Buiten de opnamemodus voor animaties neemt `OnValidate` in de editor de huidige waarde van de materiaaleigenschap over in het bijbehorende animeerbare veld, zodat de Inspector de bestaande materiaalwaarde toont.
+In de editor vult de Inspector het bijbehorende animeerbare veld met de huidige waarde van de eigenschap in het materiaal, behalve tijdens het opnemen van een animatie. Het veld begint dus met de waarde die het materiaal al heeft.
 
-:::tip[Naam van de shadereigenschap]
-Open de broncode van de shader of selecteer de shaderasset in Unity. De meeste shaders declareren hun eigenschappen bovenaan, in het blok `Properties`.
+:::tip[Naam van de eigenschap vinden]
+Open de broncode van de shader of selecteer de shaderasset in Unity. In de meeste shaders staan de declaraties van de eigenschappen bovenaan, in het blok `Properties`.
 :::
 
 ### PropertyType [#propertytype]
 
 | Waarde | Setter | Opmerkingen |
-|--------|--------|-------------|
-| `paramInt` | `Material.SetInt` | Behouden voor oudere content. Unity behandelt shadereigenschappen van het type `Int` als floats. Gebruik voor die eigenschappen in nieuwe content daarom `paramFloat`. |
-| `paramFloat` | `Material.SetFloat` | Standaardkeuze. |
-| `paramVector4` | `Material.SetVector` | Ook geschikt voor kleurwaarden. |
-| `paramInteger` | `Material.SetInteger` | Voor eigenschappen die daadwerkelijk gehele getallen opslaan (`Integer` in de shader). |
+|----------------|------------------------|-------|
+| `paramInt` | `Material.SetInt` | Legacy. Blijft beschikbaar voor oudere content. De shadereigenschappen van het type `Int` in Unity zijn eigenlijk floats, dus nieuwere content gebruikt daarvoor `paramFloat`. |
+| `paramFloat` | `Material.SetFloat` | Standaard. |
+| `paramVector4` | `Material.SetVector` | Ook voor kleuren. |
+| `paramInteger` | `Material.SetInteger` | Eigenschappen die werkelijk gehele getallen bevatten (`Integer` in de shader). |
 
 ## Gedrag [#behaviour]
 
-Bij `Start` bepaalt de component de ID van de shadereigenschap en schrijft de huidige waarde eenmalig terug naar het materiaal. Als een animatie vervolgens de component bijwerkt (`OnDidApplyAnimationProperties`), neemt het materiaal de waarde over uit het animeerbare veld dat bij `propertyType` hoort.
+Bij het starten leest de component alleen de huidige materiaalwaarde uit. De getallen in de animeerbare velden worden nog niet toegepast, zodat het materiaal bij het laden zijn waarde behoudt. Het materiaal verandert zodra een animatie die deze component animeert of een Set Property-actie van een [CVR Interactable](cvr-interactable) voor het eerst een afwijkende waarde aanlevert. Daarna schrijft de component bij elke wijziging door een animatie het animeerbare veld dat bij `propertyType` hoort naar het materiaal.
 
-De actie Set Property van een [CVR Interactable](cvr-interactable) gebruikt de niet-geserialiseerde setters `intValue`, `floatValue`, `vector4Value` en `integerValue`. Alleen de setter die past bij het ingestelde `propertyType` heeft effect. De velden `*Animatable` zijn in die actie verborgen.
+Een Set Property-actie van een [CVR Interactable](cvr-interactable) stelt in plaats daarvan de eigenschap `intValue`, `floatValue`, `vector4Value` of `integerValue` in. Alleen de eigenschap die overeenkomt met `propertyType` heeft effect. De velden `*Animatable` zijn in die actie verborgen.
 
-De component schrijft de waarde alleen als die afwijkt van wat er het laatst is geschreven en vergelijkt floats met `Mathf.Approximately`. Omdat de wijziging alleen de asset in `material` raakt, blijft een Renderer met een eigen materiaalinstantie dezelfde waarde gebruiken. Zo'n instantie kan bijvoorbeeld ontstaan wanneer code `Renderer.material` uitleest.
+De component schrijft alleen als de waarde afwijkt van de laatst geschreven waarde (bijna gelijke floats gelden als gelijk). Elke client past de wijziging afzonderlijk toe, dus gebruik een gesynchroniseerde bron als alle spelers de wijziging moeten zien. De wijziging vindt plaats op de asset `material` zelf. Een Renderer met een eigen materiaalinstantie, bijvoorbeeld doordat iets `Renderer.material` heeft aangesproken, deelt die asset niet en verandert dus niet mee.
+
+Bij een prop krijgt elk gespawnd exemplaar tijdens het laden een eigen kopie van `material`. De renderers in dat exemplaar die het materiaal gebruiken, krijgen die kopie toegewezen. De updater werkt daardoor uitsluitend binnen het eigen exemplaar van de prop. In een wereld schrijft de component naar het materiaal zelf, zodat elke renderer in die wereld die het gebruikt mee verandert.
 
 ## Verwante onderwerpen [#related]
 
 Zie ook [CVR Global Shader Updater](cvr-global-shader-updater), [CVR Material Driver](cvr-material-driver) en [CVR Texture Property Parser](cvr-texture-property-parser).
-
-## Bron [#source]
-
-De klasse `ABI.CCK.Components.CVRGlobalMaterialPropertyUpdater` staat in `Assembly-CSharp.dll`.

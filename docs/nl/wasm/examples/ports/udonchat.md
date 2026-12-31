@@ -1,29 +1,29 @@
 ---
 title: UdonChat-port
-description: De CVR WASM-port van de chatcontroller en de afhandelingsfunctie van UdonChat gebruikt rechtstreekse methodeaanroepen en expliciete netwerkberichten ter vervanging van EventReceiver, dat gebeurtenissen op naam doorgeeft.
+description: Een port van de centrale chatcontroller en gebeurtenisafhandeling van UdonChat naar CVR WASM, met rechtstreekse methodeaanroepen en expliciete netwerkcommunicatie ter vervanging van EventReceiver, dat gebeurtenissen op naam doorgeeft.
 tags: [wasm, ports, udonsharp]
 source: docs/examples/ports/UdonChat/ChatController.cs
-sourceHash: "511b855dd8df"
+sourceHash: "55636cfb8507"
 ---
 
-De kern van UdonChat is rechtstreeks over te zetten naar CVR WASM. Het script leest een `InputField` uit, verstuurt het chatbericht naar alle spelers en toont het in het chatlog. Omdat WASM-scripts elkaars methoden rechtstreeks kunnen aanroepen, vervangt de port de UdonStringEvent-bus (`EventReceiver.SendEvent(name, payload)`) door een referentie naar het ontvangende script en een methodeaanroep. Het toetsenbord in de wereld is niet overgezet, omdat de ingebouwde tekstinvoer van CVR de 13 scripts voor het bijhouden van toetsaanslagen overbodig maakt.
+De kern van UdonChat is rechtstreeks over te zetten naar CVR WASM: een `InputField` uitlezen, een chatbericht naar iedereen versturen en het in een chatlog weergeven. WASM-scripts kunnen elkaars methoden rechtstreeks aanroepen. De port vervangt daarom de UdonStringEvent-bus uit het pakket (`EventReceiver.SendEvent(name, payload)`) door een referentie en een methodeaanroep. CVR heeft ingebouwde tekstinvoer, waardoor het toetsenbord in de wereld en de bijbehorende 13 scripts voor het registreren van toetsaanslagen overbodig zijn.
 
-## Scriptoverzicht van de port [#what-ports-and-what-doesnt]
+## Overzicht van de port
 
 | Script uit UdonChat | Status in de port |
 | --- | --- |
 | `ChatController` | Overgezet (`ChatController.cs`) |
-| `ChatEventHandler` | Overgezet (`ChatEventHandler.cs`). De controller roept de afhandelingsfunctie rechtstreeks aan, zonder gebeurtenisbus |
-| `UdonLogger` en `LoggerButtons` | Samengebracht in `UdonChatLog.cs`, dat een eenvoudigere ringbuffer gebruikt |
-| `EventEmitter` / `EventReceiver` (UdonStringEvent) | Vervangen door rechtstreekse methodeaanroepen |
-| `InWorldKeyboardManager` en 12 toetsenbordscripts | Buiten de port gelaten. Gebruik het ingebouwde toetsenbord |
-| `PlayerTracker`, `GenericButton*`, `KeyEventListener` | Buiten de port gelaten, omdat deze scripts uitsluitend de toetsenbordinterface ondersteunen |
+| `ChatEventHandler` | Overgezet (`ChatEventHandler.cs`), rechtstreeks aangeroepen zonder gebeurtenisbus |
+| `UdonLogger` + `LoggerButtons` | Overgezet als `UdonChatLog.cs`, met een eenvoudigere ringbuffer |
+| `EventEmitter` / `EventReceiver` (UdonStringEvent) | Verwijderd, rechtstreekse aanroepen vervangen de bus |
+| `InWorldKeyboardManager` + 12 toetsenbordscripts | Buiten de port gelaten, gebruik het ingebouwde toetsenbord |
+| `PlayerTracker`, `GenericButton*`, `KeyEventListener` | Buiten de port gelaten, uitsluitend bedoeld voor de toetsenbordinterface |
 
-## Opzet van de port [#port-strategy]
+## Opzet van de port
 
-### Vervanging van EventReceiver door rechtstreekse methodeaanroepen [#from-eventreceiver-string-dispatch-to-direct-calls]
+### Rechtstreekse methodeaanroepen ter vervanging van EventReceiver
 
-UdonSharp biedt geen algemene functiepointers of delegates om methoden op andere scriptinstanties aan te roepen. Daarom bepaalt UdonChat aan de hand van een naam in een tekenreeks welke aanroep het moet uitvoeren.
+UdonSharp biedt geen algemene functiepointers of delegates voor aanroepen tussen scriptinstanties. UdonChat kiest daarom de aan te roepen methode aan de hand van een naam in een tekenreeks.
 
 ```csharp
 // Udon original — broadcast
@@ -36,7 +36,7 @@ switch (e[0])
 }
 ```
 
-De WASM-versie bewaart een referentie naar het ontvangende script en roept de methode rechtstreeks aan.
+In WASM bewaart het script een referentie en roept het de methode rechtstreeks aan.
 
 ```csharp
 // WASM port — broadcast over the network + deliver to the local handler
@@ -45,22 +45,26 @@ Networking.SendMessage(writer, null, SendType.Reliable, loopback: true);
 receiver.Handle(sender.GetUsername(), text);
 ```
 
-### Netwerkcommunicatie [#networking]
+### Netwerkcommunicatie
 
-Het script stuurt het bericht expliciet naar alle spelers via `Networking.SendMessage` met `loopback: true`, zodat ook de afzender het eigen bericht ontvangt en in het chatlog kan tonen. De indeling van het bericht is `[byte tag, string text]`. Bij het schrijven van de tekst voegt `BufferWriter.Write(string)` een null-vlag en een lengteprefix toe, die `BufferReader.Read(out string)` bij het uitlezen verwerkt. Omdat de naam uit het argument `sender` van de ontvangstcallback komt en buiten de payload blijft, kan niemand een bericht onder de naam van een andere speler plaatsen. De ontvangende clients korten de tekst zo nodig in tot `maxMessageLength`.
+Het script verstuurt elk bericht expliciet naar iedereen met `Networking.SendMessage` en `loopback: true`, zodat de afzender ook het eigen bericht ontvangt en in het chatlog weergeeft. Het bericht bevat `[byte tag, string text]`. `BufferWriter.Write(string)` voegt de null-vlag en de lengteprefix toe en `BufferReader.Read(out string)` leest ze weer uit. De naam van de afzender komt uit het argument `sender` van de ontvangstcallback, buiten de payload om. Daardoor kan niemand onder de naam van een andere speler berichten plaatsen. De ontvangers korten de tekst bovendien in tot `maxMessageLength`.
 
-### Filter voor geblokkeerde woorden [#bad-word-filter]
+### Filter voor geblokkeerde woorden
 
-De port behoudt het woordfilter, dat op de client van de afzender gangbare leetspeaktekens door de bijbehorende letters vervangt (`1→i`, `3→e`, enzovoort) en de tekst omzet in kleine letters. Vóór verzending zoekt het filter met `IndexOf(..., OrdinalIgnoreCase)` naar elk geblokkeerd woord.
+De port behoudt het filter. Het vervangt gangbare leetspeaktekens door de bijbehorende letters (`1→i`, `3→e`, enzovoort), zet de tekst om in kleine letters en zoekt met `IndexOf(..., OrdinalIgnoreCase)` naar elk geblokkeerd woord. Dit gebeurt allemaal lokaal op de client van de afzender voordat het bericht wordt verstuurd.
 
-## Scèneconfiguratie [#wiring]
+## Scèneconfiguratie
 
-1. Maak een Canvas in de stand World Space met een `InputField` voor tekstinvoer, een `Text` voor het chatlog en een `Button` om het bericht te versturen.
-2. Voeg `ChatController` naast het `InputField` toe en koppel `input` aan het `InputField` en `receiver` aan de `ChatEventHandler` uit stap 4. Vul in de Inspector de array `badWords` in.
-3. Stel voor de verzendknop OnClick in op `ChatController.OnSendClicked`.
-4. Plaats `ChatEventHandler` op een GameObject dat in de hiërarchie hetzelfde bovenliggende object heeft als de controller. Wijs in het veld `logger` een `UdonChatLog` toe.
-5. Wijs bij `output` op de `UdonChatLog` de `Text` voor het chatlog toe.
+1. Maak een Canvas in World Space met een `InputField` voor tekstinvoer, een `Text` voor het chatlog en een `Button` om berichten te versturen.
+2. Voeg `ChatController` naast het `InputField` toe. Koppel `input` aan het `InputField`, `receiver` aan de `ChatEventHandler` (zie hieronder) en vul de array `badWords` in de Inspector in.
+3. Koppel OnClick van de verzendknop aan `ChatController.OnSendClicked`.
+4. Plaats `ChatEventHandler` op een GameObject met hetzelfde bovenliggende object en koppel het veld `logger` aan een `UdonChatLog`.
+5. Koppel op de `UdonChatLog` het veld `output` aan de `Text` voor het chatlog.
 
-## Broncode [#source]
+## Test
 
-De port is verdeeld over [`examples/ports/UdonChat/ChatController.cs`](/assets/examples/ports/UdonChat/ChatController.cs), [`examples/ports/UdonChat/ChatEventHandler.cs`](/assets/examples/ports/UdonChat/ChatEventHandler.cs) en [`examples/ports/UdonChat/UdonChatLog.cs`](/assets/examples/ports/UdonChat/UdonChatLog.cs).
+De chat is een wereldscript. Upload de wereld en betreed deze met twee clients. Typ op de ene client een bericht en druk op de verzendknop. Het bericht verschijnt op beide clients in het chatlog met de gebruikersnaam van de afzender. Probeer een woord uit `badWords` en controleer of het bericht de andere client niet bereikt.
+
+## Broncode
+
+De port bestaat uit [`examples/ports/UdonChat/ChatController.cs`](/assets/examples/ports/UdonChat/ChatController.cs), [`examples/ports/UdonChat/ChatEventHandler.cs`](/assets/examples/ports/UdonChat/ChatEventHandler.cs) en [`examples/ports/UdonChat/UdonChatLog.cs`](/assets/examples/ports/UdonChat/UdonChatLog.cs).

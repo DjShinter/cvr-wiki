@@ -1,117 +1,103 @@
 ---
 title: Prestanda
-description: "Snabbare WASM-skript i CVR genom färre värdanrop, cachning av hämtade värden och kod utan minnesallokeringar i varje bildruta."
+description: "Snabba WASM-skript i CVR genom kunskap om kostnaden för anrop till spelet, cachning och samlade anrop, minnesallokeringar, händelser som kostar tid varje bildruta och prestandamätning."
 tags: [wasm, performance]
-sourceHash: "bca39a300405"
+sourceHash: "2e989ce0f2f9"
 ---
 
-I ett WASM-skript för CVR går ofta mest tid åt till anrop mellan modulen och värden, eftersom bindningskoden behöver överföra data vid varje anrop till Unity eller CVR. Beräkningar i modulen (`Mathf`, `Vector3` och LINQ över modulens egna samlingar) tar betydligt mindre tid. Skriptet kan därför vinna tid på att cacha hämtade värden, använda API-anrop som hanterar flera värden när sådana finns och hålla minnesallokeringar utanför koden som körs varje bildruta.
+Vanlig C#-kod i skriptet körs snabbt. Det som tar tid är anrop från skriptet till Unity eller CVR. Därför finns tre viktiga vanor: cacha hämtade värden, använd anrop som utför flera operationer samtidigt och undvik minnesallokeringar i kod som körs varje bildruta. All körtid räknas av från beräkningsbudgeten som beskrivs i [Begränsningar](limits.md#compute-budget).
 
-## Kostnaden för värdanrop [#the-interop-cost-model]
+## Kostnaden för anrop till spelet
 
-Ett anrop från skriptet till Unity eller CVR går i regel genom följande steg.
+Skriptet körs i en egen sandlåda. Varje åtkomst till en medlem i Unity eller CVR, även läsning av en egenskap som `transform.position`, går utanför sandlådan. Argumenten kopieras ut, spelet kontrollerar att skriptet får komma åt objektet, utför Unity-anropet och kopierar tillbaka resultatet. Beräkningar med `Vector3`, `Quaternion` och `Mathf`, stränghantering, samlingar och LINQ över skriptets egna data körs helt inuti skriptet.
 
-```text
-1. Guest C# calls a method on a shimmed type (e.g. Transform.position)
-2. The shim marshals args into guest linear memory and invokes an imported host function
-3. Host delegate runs, reads args from guest memory
-4. Host calls WasmAccessManager.CheckAccess (owner and scope check)
-5. Host calls the real UnityEngine/CVR method
-6. Host writes result back into guest memory
-7. Guest reads the result
+Ett prop- eller avatarskript får som mest 50 ms per anrop och ungefär 50 ms per sekund. Ett världsskript får 200 ms per anrop och ungefär 200 ms per sekund. Ett skript som förbrukar tid snabbare tömmer sin tidspott och begränsas till 2 ms per anrop (10 ms i en värld) tills potten fylls på.
 
-   VM -> CVR Links -> Unity -> CVR Links -> VM
-```
+## Cachning av hämtade värden
 
-Hela tiden för ett anrop tur och retur räknas av från VM:ens beräkningsbudget. För props och avatarer är gränsen 50 ms per anrop och 50 ms per sekund, medan världar får upp till 200 ms per anrop och 200 ms per sekund. Om skriptet förbrukar tid snabbare än tidspotten fylls på töms potten, och därefter får skriptet bara minimitiden per anrop (2 ms eller 10 ms). Beräkningsbudgeten beskrivs närmare i [Begränsningar](limits.md#compute-budget).
+Om en egenskap hämtas från spelet varje gång värdet behövs uppstår kostnaden vid varje läsning. Spara värdet en gång i en lokal variabel och återanvänd det.
 
-## Cachning av hämtade värden [#cache-what-you-fetched]
-
-Varje läsning av en egenskap hos värden innebär ett anrop tur och retur. Genom att spara värdet i en lokal variabel kan skriptet använda det flera gånger efter en enda avläsning.
-
-### Upprepade läsningar [#bad]
+### Upprepade läsningar
 
 ```csharp
 void Update()
 {
-    // Four host calls for what is the same transform.
+    // Four calls just to find the same camera transform twice.
     target.position = Camera.current.transform.position;
     target.rotation = Camera.current.transform.rotation;
 }
 ```
 
-### Återanvändning av referensen [#good]
+### Cachade referenser
 
 ```csharp
 void Update()
 {
-    Transform cam = Camera.current.transform;        // 1 host call to resolve Camera.current
-    target.SetPositionAndRotation(cam.position, cam.rotation);  // 1 batched write (see below)
+    Transform cam = Camera.current.transform;        // 2 calls: Camera.current and its transform
+    target.SetPositionAndRotation(cam.position, cam.rotation);  // 2 reads and 1 write
 }
 ```
 
-Det lönar sig att cacha ett värde så länge skriptet kan återanvända det.
+Cacha värdena i ett så långlivat omfång som är lämpligt.
 
-| Tidpunkt | Värden att cacha |
+| Omfång | Värden att cacha |
 |-------|---------------|
-| En gång i Start | Referenser till komponenter som skriptet äger (`Rigidbody`, `Animator`, `TextMeshProUGUI`), `transform` på skriptets rotobjekt och startpositionen. |
-| En gång per händelse | Referenser som behövs tillfälligt i den aktuella händelsehanteraren, som colliderns `gameObject` eller ett handtag till en spelares avatar. |
-| Utanför Update | Sökresultat från exempelvis `GameObject.Find`, så att skriptet inte behöver upprepa sökningen varje bildruta. |
+| En gång i `Start` | Komponenter som skriptet använder (`Rigidbody`, `Animator`, `TextMeshProUGUI`), det egna objektets `transform` och värden som aldrig ändras. |
+| En gång per händelse | Det som händelsehanteraren behöver flera gånger, till exempel en colliders `gameObject` eller en spelares avatar. |
+| Aldrig varje bildruta | Sökningar med `GameObject.Find` och `GetComponent`. Gör sökningen en gång och spara resultatet. |
 
-## Samlade anrop för flera värden [#use-batched-apis]
+Cachade Unity-objekt kan förstöras under körningen. Kontrollera dem med `== null` (eller `IsDestroyed()`) före användning och uppdatera referenser som kan ändras, exempelvis `Camera.main` när spelaren växlar mellan skrivbordsläge och VR.
 
-Det går snabbare att överföra alla värden i ett anrop än att passera gränsen mellan modulen och värden en gång per värde.
+## Anrop som utför flera operationer samtidigt
 
-| Flera anrop | Samlat anrop |
+Ett anrop med alla data kostar mindre än flera separata anrop.
+
+| I stället för | Använd |
 | --- | --- |
 | `transform.position = p; transform.rotation = r;` | `transform.SetPositionAndRotation(p, r);` |
-| Upprepade anrop till `Material.SetFloat` / `SetColor` / `SetVector` | Ett `MaterialPropertyBlock` som byggs en gång och tillämpas med ett enda anrop till `Renderer.SetPropertyBlock`. |
-| Läsning eller skrivning av enskilda element i en stor array | En enda läsning eller skrivning med `ReadBlock` / `WriteBlock` och en `Span<T>`. |
-| `a.position.x`, `a.position.y`, `a.position.z` | En enda avläsning av `a.position`, med resultatet sparat i en lokal `Vector3`. |
+| `a.position.x`, `a.position.y`, `a.position.z` | Läs `a.position` en gång till en lokal `Vector3`. |
+| Ändring av `mesh.vertices[i]` i en loop (varje läsning av `mesh.vertices` kopierar hela arrayen) | Behåll en egen `Vector3[]` eller `List<Vector3>`, ändra innehållet i skriptet och skicka det en gång till `mesh.SetVertices(...)`. |
+| `renderer.material.SetFloat(...)` på många renderare (varje `.material` skapar en kopia av materialet) | Behåll ett `MaterialPropertyBlock`, ange värdena och tillämpa dem med `renderer.SetPropertyBlock(block)`. |
 
-[API-referensen](/wasm/api/) visar om det finns ett samlat anrop för de egenskaper som ska läsas eller skrivas.
+## Bearbetning i skriptet
 
-## Beräkningar i modulen [#push-computation-into-the-guest]
-
-Beräkningar, strängbearbetning, sortering, parsning och LINQ över modulens egna samlingar är exempel på ren C#-kod som körs helt i WASM-modulen, utan värdanrop och med samma prestanda som AOT-kompilerad .NET. Skriptet kan därför läsa de värden som behövs en gång, bearbeta dem i modulen och skriva tillbaka resultatet en gång.
+Beräkningar, stränghantering, sortering, parsning och LINQ över egna samlingar sker helt inuti skriptet. Läs de värden som behövs en gång, bearbeta dem och skriv tillbaka resultatet en gång.
 
 ```csharp
-// Fast: one host read, one host write per frame.
-Vector3 p = transform.localPosition;            // host read
-Vector3 p2 = new Vector3(                       // guest math, no host call
+// Fast: one read and one write per frame.
+Vector3 p = transform.localPosition;            // call into the game
+Vector3 p2 = new Vector3(                       // plain C#, no call
     p.x + Mathf.Sin(Time.time) * 0.1f,
     p.y,
     p.z);
-transform.localPosition = p2;                    // host write
+transform.localPosition = p2;                    // call into the game
 ```
 
-I följande variant gör skriptet ett separat värdanrop för varje komponent i vektorn som läses av.
+I följande variant hämtar skriptet varje delvärde separat från spelet.
 
 ```csharp
-// Slow: three host reads and three host writes via separate property accesses.
+// Slow: three reads and one write through separate property accesses.
 transform.localPosition = new Vector3(
     transform.localPosition.x + Mathf.Sin(Time.time) * 0.1f,
     transform.localPosition.y,
     transform.localPosition.z);
 ```
 
-## Minnesallokeringar per bildruta [#watch-per-frame-allocations]
+## Minnesallokeringar utanför kod som körs varje bildruta
 
-Minnesallokering sker varje gång skriptet skapar en array med `new T[]`, interpolerar en `string` eller anropar LINQ-metoden `.ToArray()`. Eftersom skräpinsamlingen körs på modulens enda tråd kan en omfattande insamling göra att anropet når epokens tidsgräns.
+Varje `new T[]`, konkatenering eller interpolering av strängar och LINQ-anrop till `.ToArray()` allokerar minne. Skräpinsamlaren körs inuti skriptet på samma enda tråd. En omfattande skräpinsamling kan göra att ett anrop överskrider tidsgränsen. Minnet som skriptet har vuxit till lämnas inte tillbaka så länge innehållet är inläst.
 
-### Minnesallokeringar att undvika i `Update` / `FixedUpdate` [#allocation-offenders-to-avoid-in-update--fixedupdate]
-
-| Kod | Kostnad |
+| Kod i `Update` eller `FixedUpdate` | Kostnad |
 |------|------|
-| `$"{a} / {b}"` | Stränginterpolering allokerar minne, så HUD-uppdateringar bör begränsas till ungefär 10 Hz (se [04: Tävlingssystem med varvräkning](examples/04-racing-system.md)). |
-| `list.ToArray()` / `list.ToList()` | Varje anrop allokerar minne. |
-| `new` med en referenstyp | Allokerar minne. Om en struktur kan användas är den att föredra eftersom den är en värdetyp. |
-| Slutningar som fångar lokala variabler (`() => localVar`) | Minne allokeras för en instans av slutningen. |
+| `$"{a} / {b}"` | Allokerar en sträng. Uppdatera text några gånger per sekund i stället för varje bildruta (se [04: Tävlingssystem med varvräkning](examples/04-racing-system.md)). |
+| `list.ToArray()`, `list.ToList()` | Allokerar en ny samling. |
+| `new` för en klass | Allokerar minne. Använd helst strukturer för kortlivade värden. |
+| Lambdauttryck som fångar lokala variabler (`() => localVar`) | Allokerar en closure varje gång. |
 
-Om skriptet behöver tillfälligt minne varje bildruta räcker det att allokera bufferten en gång och behålla den i skriptkomponenten.
+För tillfälliga data som behövs varje bildruta räcker det att allokera en buffert en gång och behålla den i skriptkomponenten. Den hör till skriptets tillstånd vid körning och behöver därför inget `[WasmSerialized]`.
 
 ```csharp
-[WasmSerialized] private readonly Vector3[] buffer = new Vector3[128];
+private readonly Vector3[] buffer = new Vector3[128];
 
 void Update()
 {
@@ -120,45 +106,49 @@ void Update()
 }
 ```
 
-## Händelsemetoder och kostnad vid körning [#dont-subscribe-what-you-dont-need]
+## Händelser som körs varje bildruta
 
-När CCK går igenom skriptets metodnamn under byggprocessen sätter det en bitflagga för varje händelsemetod det hittar, och för varje satt flagga skickar värden motsvarande händelser till VM:en. Om en skriptkomponent innehåller `OnPlayerTriggerEnter(Player)` skickar värden händelsen varje gång en spelare går in i någon av utlösarna under innehållets rotobjekt, även om komponenten inte har med utlösare att göra. Tomma eller överblivna händelsemetoder är enkla att lämna kvar, men bör tas bort eftersom utskicken tar tid vid körning.
+Så länge innehållet har minst en aktiverad skriptkomponent anropar spelet innehållet varje bildruta för `Update`, `PostUpdate`, `LateUpdate` och `PostLateUpdate` samt vid varje fysiksteg för `FixedUpdate` och `PostFixedUpdate`. Varje sådant anrop går igenom alla aktiverade skriptkomponenter i innehållet, oavsett om de definierar metoden. Kostnaden per komponent är liten men blir märkbar med hundratals komponenter. Inaktivera därför skriptkomponenter (eller deras objekt) som inte har något att göra och samla kod som körs varje bildruta i ett fåtal komponenter.
 
-## Avläsning i uppdateringsloopens faser [#sample-at-the-right-phase]
+Övriga händelser körs bara för skriptkomponenter som definierar dem. Det gäller kollisioner och utlösare (Stay-varianterna vid varje fysiksteg så länge kontakten består), `OnWillRenderObject` och `OnRenderObject` för varje kamera som renderar objektet samt spelar- och prophändelser. Även en kvarlämnad tom `OnTriggerStay` eller `OnCollisionStay` anropas vid varje fysiksteg. Ta därför bort händelsemetoder som inte används.
 
-| Fas | Användning |
+## Val av uppdateringsfas
+
+| Fas | Användningsområde |
 |-------|---------|
-| `PostLateUpdate` | Avläsning av spelarens slutliga pose efter Avatar IK och Network IK. I `Update` och `LateUpdate` är det för tidigt att läsa av den. |
-| `FixedUpdate` | Uppgifter som styrs av fysiksimuleringen. I CVR anpassas `Time.fixedDeltaTime` efter skärmens uppdateringsfrekvens (30 till 144 Hz), så skriptet kan inte utgå från 50 Hz. |
-| `Update` | Visuella uppdateringar, hantering av insignaler och reaktioner som är oberoende av fysiksimuleringen. |
+| `PostLateUpdate` | Avläsning av spelarens slutliga pose, efter avatarens IK och nätverks-IK. `Update` och `LateUpdate` ser posen innan de har körts. |
+| `FixedUpdate` | Fysikberäkningar. Fysikfrekvensen följer varje spelares uppdateringsfrekvens (30 till 144 steg per sekund), så använd `Time.fixedDeltaTime` i stället för att utgå från 50 Hz. |
+| `Update` | Grafik, insignaler och annat arbete som inte rör fysiken. |
 
-Vid 60 Hz ger 20 enkla skriptkomponenter med två värdanrop var i `Update` sammanlagt 2400 värdanrop per sekund, vilket går bra med god marginal. Med 200 skriptkomponenter som gör 20 värdanrop var i `Update` blir det däremot 240 000 anrop per sekund, och då blir prestandakostnaden mätbar.
+Som jämförelse gör 20 enkla skriptkomponenter med `Update` vid 60 Hz och två anrop till spelet vardera totalt 2 400 anrop per sekund, vilket fungerar utan problem. Tvåhundra skriptkomponenter med `Update` och 20 anrop vardera gör 240 000 anrop per sekund, vilket ger mätbar påverkan på prestandan.
 
-## Profilering [#profiling]
+## Prestandamätning
 
-Eftersom modulen ännu saknar ett eget profileringsverktyg får körtiden mätas indirekt, exempelvis genom att läsa av `Time.realtimeSinceStartup` före och efter ett kodblock. Varje avläsning kräver ett värdanrop, men den kostnaden är försumbar jämfört med den kod som mäts. Det går också att mäta tid inom ett enskilt anrop med `System.Diagnostics.Stopwatch` i modulen, eftersom den läser WASI-klockan (`clock_time_get`, som definieras i `WasmStubs`). Vid profilering bör `Debug.Log` användas sparsamt eftersom även loggning kräver ett värdanrop.
+Det finns ingen profilerare för skript, så mät med tidtagare. Att läsa `Time.realtimeSinceStartup` före och efter ett kodblock kostar ett anrop per läsning, vilket är försumbart jämfört med det som mäts. `System.Diagnostics.Stopwatch` fungerar också inuti skriptet och kräver inget anrop till Unity. Begränsa användningen av `Debug.Log` under mätningen, eftersom varje loggrad också innebär ett anrop och spelet måste skriva den till `Player.log`.
 
-## Exempel från CVR-teamet [#worked-example-official-pattern]
+Mät i spelet med Build & Test och Enable Debugging avstängt på `CCKWasmProjectDescriptor`. Både CCK:s testläge i Unity och Enable Debugging bygger alltid en Debug-modul. En Debug-modul är ooptimerad och utför extra arbete kring varje sats för att kunna rapportera fel, så den körs långsammare än den uppladdade modulen.
 
-CVR-teamet visar hur referensen kan hämtas en gång och båda värdena skrivas i ett anrop.
+## Praktiskt exempel
+
+Det här mönstret kommer från CVR-teamets egna rekommendationer.
 
 ```csharp
 private void OnWillRenderObject()
 {
-    // 1 host call to resolve once
+    // 2 calls to find the camera's transform, once
     Transform camTransform = Camera.current.transform;
 
-    // 2 host calls to read
+    // 2 calls to read
     Vector3 pos = camTransform.position;
     Quaternion rot = camTransform.rotation;
 
-    // 1 host call to write both
+    // 2 calls: this object's transform and one write for both values
     transform.SetPositionAndRotation(pos, rot);
 }
 ```
 
-Exemplet kommer ned till fyra värdanrop, jämfört med sex eller fler om referensen hämtas på nytt för varje värde och värdena skrivs var för sig. Koden blir också lättare att läsa.
+Det ger sex anrop. Den enklare varianten med `transform.position = Camera.current.transform.position;` följt av motsvarande rad för `rotation` ger tio anrop. Dessutom blir logiken lättare att läsa.
 
-## Vidare läsning [#related]
+## Vidare läsning
 
-[Begränsningar](limits.md) beskriver hur stor beräkningsbudgeten är och när den överskrids. [Modulens livscykel](runtime-lifecycle.md) visar var i livscykeln värden skickar händelser till modulen, och [Händelser](events.md) går igenom vilka händelser som utlöses efter en uppdateringsfas och i vilken ordning de körs.
+[Begränsningar](limits.md) beskriver beräkningsbudgeten och vad som händer när ett anrop överskrider den. [Modulens livscykel](runtime-lifecycle.md) visar när varje händelse körs, medan [Händelser](events.md) behandlar efterföljande uppdateringsfaser och körordning.

@@ -1,38 +1,40 @@
 ---
 title: "CVR Variable Buffer"
-description: "Lagrar ett flyttal som interaktiva objekt, parameterströmmar och skript kan läsa, ändra och jämföra."
+description: "Lagrar ett enda flyttal som interaktiva objekt, parameterströmmar och skript kan läsa, skriva och jämföra."
 source: "ABI.CCK.Components.CVRVariableBuffer (Assembly-CSharp.dll)"
-sourceHash: "e3a57097e014"
+sourceHash: "30b57b71430f"
 ---
 
-CVR Variable Buffer lagrar ett flyttal på ett GameObject i en värld. Värdet kan läsas och skrivas av åtgärder och operationer i [CVR Interactable](cvr-interactable), poster i [CVR Parameter Stream](cvr-parameter-stream) och Lua-skript. När värdet ändras aviserar variabelbufferten de interaktiva objekt som refererar till den enligt reglerna nedan.
+En variabelbuffert är ett enskilt flyttal på ett GameObject i en värld. Utlösare och åtgärder i [CVR Interactable](cvr-interactable), poster i [CVR Parameter Stream](cvr-parameter-stream), Unity-händelser och Lua-skript kan läsa och skriva värdet. Interaktiva objekt som använder bufferten reagerar när värdet ändras. Bufferten kan användas som räknare, poängvärde, ett tal som representerar ett tillstånd eller ett gemensamt värde som flera interaktiva objekt jämför.
 
 <Badge text="Tillåten i världar" variant="success" />
+
+Komponenten kan inte användas på avatarer och props eftersom spelet tar bort den när dessa läses in.
 
 ## Fält [#fields]
 
 | Namn | Typ | Standardvärde | Beskrivning |
-| --- | --- | --- | --- |
-| `defaultValue` | `float` | `0` | Värde som variabelbufferten får vid start. |
+|---|---|---|---|
+| `defaultValue` | `float` | `0` | Buffertens startvärde när världen läses in. |
 
-CCK serialiserar endast `defaultValue`, medan spelets klass också har fältet `value` för det aktuella värdet. Fältet får sitt startvärde från `defaultValue` vid `Start`.
+## Läsning och skrivning [#reading-and-writing-it]
 
-## Beteende [#behaviour]
+| Från | Tillvägagångssätt |
+|---|---|
+| CVR Interactable | Utlösarna On Variable Buffer Update och On Variable Buffer Comparison samt åtgärder som Variable Buffer Arithmetic, Set Animator Float By Var och Set Property By Value (se [CVR Interactable](cvr-interactable)). |
+| CVR Parameter Stream | En post med måltypen `VariableBuffer` skriver till bufferten vid parameterströmmens långsamma uppdatering, ungefär två gånger per sekund. |
+| Unity-händelser | `SetValue(float)`. |
+| Lua (build med skriptstöd) | Världsskript kan läsa `defaultValue` och `value` och anropa `SetValue` på en buffert i den egna världen. |
+| WASM | Direkt åtkomst saknas eftersom WASM-API:t saknar en klass för komponenten. För att reagera på en ändring kan en CVR Interactable-komponent konfigureras med utlösaren On Variable Buffer Update och åtgärden Method Call som anropar en metod i skriptet (se [Anrop till skript från Unity-händelser](/wasm/unity-events-rewiring)). En Set Animator Float By Var-åtgärd som placeras före Method Call i samma utlösare kan kopiera värdet till en Animator-parameter som skriptet läser med `Animator.GetFloat`. |
 
-Varje `CVRInteractable` registrerar sig med `AddInteracteable` hos de variabelbuffertar som anges i variabelbuffertfälten för dess åtgärder eller operationer. Vid samma tillfälle tar variabelbufferten bort registreringar för interaktiva objekt som inte längre refererar till den.
+## Ändring av värdet [#when-it-changes]
 
-`SetValue(float)` sparar det nya värdet och anropar, när aviseringar är aktiva, `OnVariableBufferChange()` på varje registrerat interaktivt objekt. Efter en sådan omgång sparar nya anrop till `SetValue` bara värdet tills ett schemalagt jobb återställer aviseringsflaggan. Återställningen sker var 0,1 sekund, och ändringar som görs medan aviseringarna är avstängda aviseras inte i efterhand. För att hoppa över aviseringen vid nästa `SetValue` före återställningen kan `SuppressNextUpdate()` anropas. Det stänger av aviseringarna fram till nästa schemalagda återställning.
+Varje skrivning lagrar det nya värdet och aviserar de interaktiva objekt som använder bufferten, så att deras On Variable Buffer Update-utlösare körs och deras On Variable Buffer Comparison-utlösare kontrollerar sina jämförelsevillkor. En buffert aviserar en ändring högst en gång var 0,1 sekund. En andra skrivning inom den tiden lagrar fortfarande värdet, men aktiverar inga utlösare och aviseras inte heller senare. Skrivningarna behöver därför göras med tillräckligt långa mellanrum om varje skrivning ska utlösa en åtgärd.
 
-En post i [CVR Parameter Stream](cvr-parameter-stream) som har en variabelbuffert som mål skriver till den vid parameterströmmens långsamma uppdateringssteg, ungefär två gånger per sekund.
+## Synkronisering [#sync]
 
-## Skriptning [#scripting]
-
-Lua-klientskript i en värld kommer åt klassen via `CVR.CCK`, där `defaultValue`, `value` och `SetValue` är tillgängliga.
+Själva bufferten synkroniseras inte. Varje klient har ett eget värde som utgår från `defaultValue`. Alla klienter har samma värde så länge de utför samma skrivningar. En nätverkssynkroniserad On Variable Buffer Update-utlösare skickar buffertens värde tillsammans med utlösaren, och de andra klienterna använder det värdet innan de kör åtgärderna, utan att aktivera sina egna utlösare igen. Spelare som ansluter senare börjar med `defaultValue`. Sidan [CVR Interactable](cvr-interactable) beskriver vilka nätverkssynkroniserade utlösare som spelas upp igen för dessa spelare.
 
 ## Vidare läsning [#related]
 
-Närliggande komponenter är [CVR Interactable](cvr-interactable), [CVR Parameter Stream](cvr-parameter-stream) och [CVR Object Sync](cvr-object-sync).
-
-## Källa [#source]
-
-Komponentens typ är `ABI.CCK.Components.CVRVariableBuffer` i `Assembly-CSharp.dll`.
+Se [CVR Interactable](cvr-interactable), [CVR Parameter Stream](cvr-parameter-stream) och [CVR Object Sync](cvr-object-sync).

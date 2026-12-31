@@ -1,139 +1,211 @@
 ---
-title: الأذونات والتحكّم في الوصول
-description: آلية التحكّم في وصول نصوص WASM في ChilloutVR، من اختيار أداة الربط بحسب نوع المحتوى إلى التحقّق من سياق المالك وسياق النطاق عند كل ربط.
+title: نطاق وصول النص البرمجي
+description: الكائنات التي يمكن لنص WASM في ChilloutVR قراءتها وتعديلها في العوالم والعناصر القابلة للاستدعاء والأفاتارات، والاستدعاء المخصّص للمالك، والاستثناء وسطر السجلّ عند رفض الاستدعاء، وحدود الأفاتارات في نسخة اللعبة الحالية.
 tags: [wasm, permissions, security]
 source: "WasmScripting.WasmAccessManager (Assembly-CSharp.dll)"
-sourceHash: "12ac8b74d05c"
+sourceHash: "ec116a278d1e"
 ---
 
-يتحدّد ما يستطيع نص WASM الوصول إليه على مستويين. ففي المستوى الأول يحدّد نوع المحتوى أداة الربط، فلا تتوفّر الواجهات المخصّصة للعوالم في العناصر القابلة للاستدعاء أو الأفاتارات. وفي المستوى الثاني، يقارن `WasmAccessManager.CheckAccess` سياق مالك النص البرمجي ونطاق الكائن المستهدف بالأقنعة المحدّدة في شيفرة كل ربط، ويطرح `WasmAccessDeniedException` إذا لم يُجِز القناع المقابل السياق أو النطاق.
+يمكن للنص البرمجي قراءة معظم الكائنات التي يستطيع الحصول على مرجع إليها، لكن التعديل يقتصر على كائنات المحتوى الخاص به. وهناك استدعاء واحد، هو `Prop.Destroy()`، لا يعمل إلا على عميل مالك المحتوى. توضّح هذه الصفحة ما يدخل ضمن المحتوى الخاص بالنص البرمجي في العوالم والعناصر القابلة للاستدعاء والأفاتارات، وما يحدث عند رفض الاستدعاء، وكيفية كتابة شيفرة تراعي هذه القواعد.
 
-## أداة الربط في المستوى الأول [#layer-1-the-linker]
+تختلف هذه القواعد عن [أذونات العالم](world-permissions.md)، وهي الطلب الذي يظهر للاعب للسماح للعالم باستخدام تخزين الملفات أو معرّف المستخدم أو طلبات الويب.
 
-منذ CCK 4.0.2 Preview.3، لم يعد النظام يتحقّق من سياق الكائن وقت التشغيل. فعند إنشاء مثيل، تُستخدم أداة ربط العوالم للعالم، وأداة ربط العناصر القابلة للاستدعاء للعنصر أو الأفاتار، كما توضّح صفحة [البنية](architecture.md#two-linkers-world-and-prop). ولا تتضمّن أداة ربط العناصر القابلة للاستدعاء تعريفات الواجهات المخصّصة للعوالم، مثل `Object.Instantiate` أو `FileStorage.WriteFile` أو `RenderSettings.fog = ...`. وعند التحميل يحلّ تنفيذ صوري فارغ محلّ الاستيراد، لذا تعيد العملية قيمة افتراضية من غير طرح استثناء إذا استُدعيت من عنصر قابل للاستدعاء أو أفاتار، وقد يصعب تبيّن السبب عند مصادفة هذا السلوك لأول مرة.
+## قواعد الوصول
 
-| المحتوى | الرابط | هل تتوفّر واجهات العوالم؟ |
-| --- | --- | --- |
-| عالم | رابط العوالم | نعم |
-| عنصر قابل للاستدعاء | رابط العناصر القابلة للاستدعاء | لا |
-| شخصية افتراضية | رابط العناصر القابلة للاستدعاء | لا |
+| | نص عالم | نص عنصر قابل للاستدعاء | نص أفاتار (نسخة اللعبة الحالية) |
+| --- | --- | --- | --- |
+| الواجهة البرمجية المتاحة | جميع الأعضاء | باستثناء إنشاء الكائنات والإعدادات العامة والمدخلات وخدمات العالم (انظر [الاستدعاءات المخصّصة للعوالم](architecture.md#what-only-world-scripts-can-call)) | مثل العنصر القابل للاستدعاء |
+| الكائنات التي يمكن تعديلها | جميع كائنات مشهد العالم | كائنات العنصر نفسه | لا شيء |
+| الكائنات التي يمكن قراءتها | كل ما يمكن الوصول إليه باستثناء أصول Prefab | القواعد نفسها | عبر دوال قراءة CVR التي لا تخضع للتحقّق من صلاحية الوصول فقط |
+| `Prop.Destroy()`، الاستدعاء الوحيد المخصّص للمالك | مسموح على جميع العملاء | على عميل اللاعب الذي استدعى العنصر فقط | غير مسموح |
+| `WasmUtils.GetOwnerContext()` | `Any` | `Self` للاعب الذي استدعى العنصر، و`Other` لدى العملاء الآخرين | `None` |
 
-يمكن اختيار مسار الشيفرة وقت التصريف بحسب نوع المحتوى باستخدام رموز المعالج المسبق `CVR_SCRIPTING_CONTEXT_WORLD` و`CVR_SCRIPTING_CONTEXT_PROP` و`CVR_SCRIPTING_CONTEXT_AVATAR`. وترد طريقة استخدامها في صفحة [كتابة النصوص البرمجية](authoring.md#compile-defines).
+## المحتوى الخاص بالنص البرمجي
 
-## سياق النص البرمجي في المستوى الثاني [#layer-2-the-script-context]
+يُعدّ كل كائن في مشهد العالم جزءًا من المحتوى الخاص بنص العالم. ولا يدخل اللاعبون وأفاتاراتهم والعناصر القابلة للاستدعاء والبوابات والكائنات التي تضيفها اللعبة لقوائمها وأنظمتها ضمن مشهد العالم، حتى عند وجودها فيه. لذا يستطيع نص العالم قراءتها دون تعديلها.
 
-يحدّد `CVRScriptContext` تصنيف الآلة الافتراضية استنادًا إلى مكوّن `ICleanableContent` على جذر المحتوى.
+أما في نص العنصر القابل للاستدعاء، فيشمل محتواه الكائن الذي يحمل مكوّن CVR Spawnable وكل ما يتفرّع منه. ويقع العالم والعناصر الأخرى واللاعبون والأفاتارات خارج هذا النطاق.
 
-| مكوّن الجذر | `ObjectContext` | `OwnerContext` |
-| --- | --- | --- |
-| `CVRWorld` | `World` | `Any` |
-| `CVRSpawnable` استدعاه اللاعب المحلي | `Prop` | `Self` |
-| `CVRSpawnable` استدعاه لاعب آخر | `Prop` | `Other` |
-| أي مكوّن آخر، بما في ذلك `CVRAvatar` | `None` | `None` |
+تدخل الأصول المسندة إلى الحقول في لوحة Inspector، مثل المواد والمجسّمات الشبكية والأنسجة والمقاطع الصوتية، ضمن المحتوى الخاص بالنص البرمجي. أما أصل من نوع Prefab في المشروع فلا ينتمي إلى أي محتوى. يفشل كل استدعاء يخضع للتحقّق من صلاحية الوصول إليه، فلا يمكن قراءته أو استنساخه باستخدام `Instantiate`. ويمكن وضع الكائن المراد نسخه في المشهد أو العنصر القابل للاستدعاء (مع إبقائه غير نشط إن لزم) والإشارة إليه. وتنتمي النسخ المنشأة باستخدام `Instantiate` إلى المحتوى نفسه الذي ينتمي إليه الأصل.
 
-تُمثَّل هذه السياقات بالتعداد `CVRScriptObjectContext` والتعدادات النظيرة له، وترد نسخة CCK من هذا التعداد باسم `WasmScripting.CVRScriptObjectContext`.
+تحدّد اللعبة ما إذا كان الكائن ينتمي إلى محتوى النص البرمجي عندما يحصل النص على مرجع إليه لأول مرة، ولا تتغيّر النتيجة لاحقًا حتى لو نُقل الكائن إلى كائن آخر يعلوه في التسلسل الهرمي. تُعيد `WasmUtils.GetScopeContext(obj)` هذه النتيجة، وهي `CVRScriptScopeContext.Self` للكائنات التابعة للمحتوى نفسه، و`ExternalContent` لسائر الكائنات التي يمكن الوصول إليها، و`None` لأصول Prefab.
 
-```csharp
-[Flags] public enum CVRScriptObjectContext : byte { None = 0, World = 1, Prop = 2, Any = World | Prop }
-[Flags] public enum CVRScriptOwnerContext  : byte { None = 0, Self = 1, Other = 2, Any = Self | Other }
-[Flags] public enum CVRScriptScopeContext  : byte { None = 0, Self = 1, ExternalContent = 2, GameInternal = 4,
-                                                    Any = Self | ExternalContent | GameInternal }
+## القراءة والتعديل
+
+تعمل معظم دوال قراءة كائنات Unity، مثل `transform.position` أو `renderer.enabled` أو `light.color`، على كائنات المحتوى نفسه وجميع الكائنات الأخرى التي يمكن الوصول إليها. وتقتصر دوال الضبط والدوال التي تُحدث تغييرًا، مثل ضبط `transform.position` و`SetActive` و`Destroy` و`AudioSource.Play`، على كائنات المحتوى نفسه. وتختلف القواعد بالنسبة إلى بعض الأعضاء، وترد قاعدة كل عضو في صفحته ضمن [مرجع الأنواع](/wasm/api/types/).
+
+لا تخضع معظم دوال قراءة CVR (`Player` و`Avatar` و`AvatarPoint` و`Prop` و`Portal` ودوال قراءة `LocalPlayer.CharacterController`) واستدعاءات `Networking` لأي تحقّق. وتقبل بعض استدعاءات CVR أي هدف بغض النظر عن مالكه، إذ تعمل `LocalPlayer.Respawn()` واستدعاءات الحركة في `LocalPlayer.CharacterController` و`Portal.SetPosition` و`SetRotation` واستدعاءات طبقات التصادم في `Avatar` و`Prop` من نصوص العوالم والعناصر القابلة للاستدعاء على كل عميل. ويعمل نص العنصر على كل عميل حمّل العنصر ويسمح بتشغيل نصوصه البرمجية (افتراضيًا عميل اللاعب الذي استدعاه وعملاء أصدقائه). لذلك فإن استدعاء `LocalPlayer.CharacterController.MoveTo(...)` في العنصر دون شرط يحرّك اللاعب المحلي لدى كل عميل من هؤلاء. ويُفترض قصر تنفيذ هذه الاستدعاءات على العميل المعني بالإجراء، مثل تنفيذها عند الضغط على زر، فالحدث يعمل فقط لدى اللاعب الذي ضغط عليه، أو بعد التحقّق من `WasmUtils.GetOwnerContext()`.
+
+## رفض الاستدعاء
+
+يؤدي رفض الاستدعاء إلى طرح استثناء. تسجّل اللعبة أولًا السطر التالي.
+
+```text
+Transform_set_position_1 threw WasmAccessDeniedException, dispatching to the wasm module to handle.
 ```
 
-لم تعد `Avatar` قيمةً ضمن التعداد `CVRScriptObjectContext`، وما زال سياق الكائن هو الذي يحدّد ميزانية الحوسبة، كما توضّح صفحة [الحدود](limits.md#compute-budget).
+ثم تطرح استثناءً داخل النص البرمجي. وفي نسخة اللعبة الحالية يكون نوع الاستثناء `WasmScripting.WasmRemoteException` (وليس `WasmAccessDeniedException`)، لذا يمكن التقاط `Exception` وقراءة رسالته. وتذكر الرسالة اسم الاستدعاء والقاعدة التي منعته.
 
-:::caution[نصوص الأفاتارات في نسخة اللعبة الحالية]
-يُسنَد إلى جذر الأفاتار سياق المالك `None`، ولا يقبل أيٌّ من أقنعة المالك القيمة `None`، حتى القناع `Any`. لذلك يفشل أي ربط يستدعي `CheckAccess` عند استخدامه في نصوص الأفاتارات على فرع public-scripting بتاريخ 2026-12-08 (النسخة 27217775). وتظلّ النصوص قادرة على استدعاء الواجهات المربوطة التي تتخطّى التحقّق، ومنها معظم دوال القراءة في CVR، مثل `Player.GetAllPlayers` و`Avatar.GetWearer`، فضلًا عن استدعاءات الاتصال عبر الشبكة. في المقابل، تطرح الواجهات التي يُنشأ ربطها مع Unity آليًا، حتى عند قراءة خاصية بسيطة مثل `Transform.position`، الاستثناء `WasmAccessDeniedException`. ولأن وضع الاختبار في محرّر CCK يستخدم دائمًا `Self` و`Any`، فلا يظهر هذا السلوك إلا عند الاختبار في عميل اللعبة.
-:::
-
-## نطاق الكائن المستهدف [#scope-of-a-target-object]
-
-عندما يغلّف المضيف كائنًا ويمنحه مرجعًا، يسجّل `WasmAccessManager.GetWrappedObjectScope` نطاق الكائن وفق أول قاعدة تنطبق عليه.
-
-1. إذا كان الكائن جزءًا من أصل من نوع Prefab، يُسجَّل نطاقه على أنه `None`، وهي قيمة لا يقبلها أي قناع.
-2. إذا صنّف `ContentTools.IsInternalObject` الكائن على أنه داخلي في CVR، يُسنَد إليه النطاق `ExternalContent`.
-3. إذا كانت الآلة الافتراضية تخصّ عنصرًا قابلًا للاستدعاء وكان الكائن من الكائنات المتفرّعة من جذر العنصر، يُسنَد إليه النطاق `Self`.
-4. إذا كانت الآلة الافتراضية تخصّ عالمًا وكان الكائن ضمن مشهد العالم (أي خارج `DontDestroyOnLoad`)، يُسنَد إليه النطاق `Self`.
-5. في سائر الحالات، يُسنَد النطاق `ExternalContent`، كما في حالة اللاعبين الآخرين والأفاتارات والعناصر القابلة للاستدعاء.
-
-يسند المضيف دائمًا النطاق `Self` إلى مراجع مكوّنات التشغيل التي يمرّرها إلى النص البرمجي. وتظهر القيمة `GameInternal` في التعداد ورسائل الخطأ، مع أن أيًّا من مسارات التنفيذ في هذه النسخة لا يسندها إلى كائن.
-
-يمكن للنص البرمجي معرفة نطاق كائن باستدعاء `WasmUtils.GetScopeContext(obj)` ومعرفة سياق مالكه هو باستدعاء `WasmUtils.GetOwnerContext()`.
-
-## CheckAccess [#checkaccess]
-
-يرد تعريف دالة التحقّق في `WasmScripting.WasmAccessManager`.
-
-```csharp
-public void CheckAccess(CVRScriptOwnerContext ownerContextMask,
-                        CVRScriptScopeContext scopeContextMask,
-                        CVRScriptScopeContext targetScopeContext,
-                        string member = null)
-```
-
-تفحص الدالة نطاق الكائن أولًا، فإذا كانت نتيجة `scopeContextMask & targetScopeContext` صفرًا طرحت استثناءً. ثم تفحص سياق المالك وتطرح استثناءً إذا كانت نتيجة `ownerContextMask & OwnerContext` صفرًا. ومن رسائل فشل التحقّق من النطاق `Transform_set_position_1 requires Self scope, the target object is ExternalContent.`، ومن رسائل فشل التحقّق من سياق المالك `Prop_fn_Destroy_1 requires Self owner context, this script runs as Other.`
-
-يستدعي الربط دالة التحقّق عبر `WasmBindingUtils.CheckAccess`، ويلتقط أي استثناء تطرحه ليمرّره إلى الوحدة الضيفة باستخدام `WasmBindingUtils.RaiseException`. وبذلك يمكن للنص البرمجي معالجته باستخدام `try` و`catch`، فيما يسجّل المضيف كل استثناء يمرّره بوصفه خطأً.
-
-## أمثلة تطبيقية [#worked-examples]
-
-### Transform.position [#transformposition]
-
-يخصّص `TransformLinks` لكلٍّ من دالتَي قراءة الموضع وضبطه قناع نطاق مختلفًا.
-
-```csharp
-// Transform_get_position_1
-WasmBindingUtils.CheckAccess(current, CVRScriptOwnerContext.Any,
-    CVRScriptScopeContext.Self | CVRScriptScopeContext.ExternalContent,
-    current.AccessManager.GetScope(selfId), "Transform_get_position_1");
-
-// Transform_set_position_1
-WasmBindingUtils.CheckAccess(current, CVRScriptOwnerContext.Any,
-    CVRScriptScopeContext.Self,
-    current.AccessManager.GetScope(selfId), "Transform_set_position_1");
-```
-
-يستطيع النص البرمجي قراءة موضع أي مكوّن Transform يتوفّر له مرجع إليه، باستثناء مكوّنات Transform التابعة لأصول Prefab. أمّا تغيير الموضع فلا يُسمح به إلا لمكوّنات Transform داخل المحتوى الذي ينتمي إليه النص.
-
-### Prop.Destroy [#propdestroy]
-
-يشترط `PropBindings` سياق المالك `Self` ويقبل أي نطاق، لذا يكون الاستدعاء متاحًا لنصوص العوالم (سياق المالك `Any`) ولنص العنصر القابل للاستدعاء عندما يعمل على عميل اللاعب الذي استدعاه. ويُرفض الاستدعاء من نسخ العنصر لدى بقية العملاء.
-
-### LocalPlayer.Respawn [#localplayerrespawn]
-
-يجري `LocalPlayerBindings` التحقّق باستخدام `(Any, Any, Any)`، ولأن الدالة متاحة في أداتَي الربط، فيمكن لنصوص العوالم والعناصر القابلة للاستدعاء إعادة إظهار اللاعب المحلي.
-
-## قواعد الوصول العامة [#rules-of-thumb]
-
-تسري القواعد الواردة في الجدول على معظم الواجهات المربوطة آليًا، وقد تختلف القاعدة في بعض عمليات الربط.
-
-| نوع الاستدعاء | المالك | النطاق |
-| --- | --- | --- |
-| دوال قراءة خصائص المثيل | `Any` | `Self` أو `ExternalContent` |
-| دوال ضبط خصائص المثيل ودوال تعديله | `Any` | `Self` |
-| المعاملات التي تستقبل كائنات مغلّفة | `Any` | تُفحص عادةً بالقناع نفسه المستخدم للكائن المستهدف |
-| الدوال المساعدة على مستوى نوع القيمة (`Vector3` و`Mathf` و`Quaternion`) | بلا تحقّق | بلا تحقّق، فالدوال تعمل داخل الضيف |
-| دوال القراءة في CVR (`Player` و`Avatar` و`Prop` و`Portal` و`Networking`) | بلا تحقّق في الغالب | بلا تحقّق في الغالب |
-| دوال التعديل في CVR (`Portal.SetPosition` و`Prop.SetCollisionExcludeLayers` و`LocalPlayer.CharacterController.*`) | `Any`، أو `Self` في حالة `Prop.Destroy` | `Any` أو نطاق الكائن المستهدف |
-
-تتاح القراءة عمومًا، ويقتصر التعديل على المحتوى الذي ينتمي إليه النص البرمجي. وعند فشل الاستدعاء، يساعد ما يظهر من أعراض في تحديد التحقّق الذي منعه.
-
-| العرض | السبب والحل |
+| الرسالة | المعنى |
 | --- | --- |
-| "requires Self scope" | حاولت الوصول إلى كائن خارج جذر محتواك. استخدم مرجعًا إلى كائن تابع لجذرك. |
-| "requires Self owner context" | الاستدعاء يعمل فقط على عميل مالك المحتوى. تحقّق أولًا باستخدام `WasmUtils.GetOwnerContext()`. |
-| لا يظهر استثناء ولا يحدث شيء | الدالة مخصّصة للعوالم، وأنت تستدعيها من عنصر قابل للاستدعاء أو شخصية افتراضية. |
+| `Transform_set_position_1 requires Self scope, the target object is ExternalContent.` | محاولة تعديل كائن خارج المحتوى الخاص بالنص البرمجي. |
+| `Transform_get_position_1 requires Self or ExternalContent scope, the target object is None.` | الكائن أصل من نوع Prefab، ولا يُسمح بالوصول إليه. |
+| `Prop_fn_Destroy_1 requires Self owner context, this script runs as Other.` | لا يعمل الاستدعاء إلا على عميل المالك، وهو هنا اللاعب الذي استدعى العنصر. |
+| `Transform_get_position_1 requires Any owner context, this script runs as None.` | خضع استدعاء من نص أفاتار للتحقّق من صلاحية الوصول (انظر أدناه). |
 
-## المصدر [#source]
+الكلمة الأولى في كل رسالة هي الاسم الذي تستخدمه اللعبة للعضو المستدعى، وينتهي برقم يميّز صيغ التحميل الزائد. يشير `Transform_set_position_1` إلى دالة ضبط `transform.position`، ويشير `Transform_get_position_1` إلى دالة قراءتها، ويشير `Prop_fn_Destroy_1` إلى `Prop.Destroy()`.
 
-| النوع | الدور |
+إذا لم يلتقط النص البرمجي الاستثناء، يُتخطّى ما تبقّى من تنفيذ الحدث، وتسجّل الوحدة الاستثناء مرة أخرى بصفته خطأً (انظر [كيفية تشغيل النصوص البرمجية](architecture.md#when-your-script-throws)). ولا يظهر شيء للاعبين.
+
+أما الاستدعاء غير المتاح لنوع المحتوى، مثل `FileStorage.WriteFile` أو ضبط `RenderSettings.fog` في عنصر قابل للاستدعاء، فلا يطرح استثناءً ولا يكتب شيئًا في السجلّ ولا يُحدث أي أثر. وإذا كان يعيد قيمة، فإنه يعيد القيمة الافتراضية. لذا يلزم التحقّق من نوع المحتوى قبل هذه الاستدعاءات، بدلًا من فحص النتيجة بعدها.
+
+## نصوص الأفاتارات
+
+في نسخة اللعبة الحالية، يعمل نص الأفاتار دون مالك على الإطلاق لدى جميع العملاء، بمن فيهم عميل اللاعب الذي يستخدم الأفاتار. ولا يقبل أي تحقّق من صلاحية الوصول هذه الحالة، لذلك يطرح كل عضو يجري هذا التحقّق استثناءً. ويشمل ذلك جميع أعضاء Unity تقريبًا، بما في ذلك دوال قراءة مثل `transform.position` و`Time.deltaTime`، وكذلك `Player.GetUsername()`. تفشل دوال القراءة برسالة `... requires Any owner context, this script runs as None.`، وتفشل تعديلات كائنات الأفاتار نفسه برسالة `... requires Self scope, the target object is ExternalContent.`، لأن كائنات الأفاتار لا تُعدّ جزءًا من المحتوى الخاص بنصه البرمجي أيضًا. ولا يحاكي وضع اختبار CCK في المحرّر هذا السلوك، لذا قد يفشل داخل اللعبة نص أفاتار يعمل في المحرّر.
+
+لا تزال تعمل `Debug.Log` والدوال المشابهة لها، و`Object.ToString` و`Object.GetHashCode` ودوال قراءة CVR التي لا تخضع للتحقّق (`Player.GetAllPlayers` و`Player.GetNetworkId` و`Player.GetViewPoint` ودوال قراءة `Avatar` و`AvatarPoint` و`Prop` و`Portal` و`LocalPlayer.PlayerObject`)، و`WasmUtils.GetOwnerContext()` واستدعاءات `Networking` والعمليات الحسابية بشيفرة C# العادية على `Vector3` و`Quaternion` و`Mathf`. ولتنفيذ أي سلوك مرئي أو عبر الشبكة، يمكن وضع شيفرته في عنصر قابل للاستدعاء يستدعيه اللاعب الذي يستخدم الأفاتار أو يثبّته عليه (انظر [تبديل الملحقات](/wasm/examples/avatar/accessory-toggle/)).
+
+يقتصر نص الأفاتار التالي على الاستدعاءات التي تعمل.
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+using Avatar = CVR.Avatar;
+
+// Avatar script: only CVR getters without an access check work in the current game build.
+public partial class AvatarReader : WasmBehaviour
+{
+    private int frames;
+
+    void Update()
+    {
+        if (++frames % 600 != 0) return;   // counting frames needs no game call
+
+        Avatar avatar = Avatar.GetCurrentAvatar();
+        Player wearer = avatar.GetWearer();
+        Vector3 head = wearer.GetViewPoint().GetPointPosition();
+        Debug.Log("[AvatarReader] " + avatar.GetName() + " worn by " + wearer.GetNetworkId() + ", head at " + head);
+
+        // transform.position, SetActive, Time.deltaTime and GetUsername throw here.
+    }
+}
+```
+
+## أمثلة تطبيقية
+
+### تحريك أجزاء العنصر القابل للاستدعاء
+
+يمكن للعنصر تحريك كائناته الفرعية وقراءة سائر الكائنات. ويتحقّق النص التالي من انتماء الكائن إلى العنصر قبل الكتابة إليه، كما يلتقط الاستثناء تحسّبًا لعدم صحة نتيجة التحقّق.
+
+```csharp
+using System;
+using UnityEngine;
+using WasmScripting;
+
+public partial class PropMover : WasmBehaviour
+{
+    public Transform lid;           // a child of this prop
+    public Transform somethingElse; // any object, maybe outside the prop
+
+    void Start()
+    {
+        lid.localPosition += Vector3.up * 0.1f;   // allowed: inside your own content
+
+        Vector3 seen = somethingElse.position;     // reading works on any object you can reach
+        if (WasmUtils.GetScopeContext(somethingElse) != CVRScriptScopeContext.Self)
+        {
+            Debug.Log("[Mover] not ours, only reading it at " + seen);
+            return;
+        }
+
+        try
+        {
+            somethingElse.position = seen + Vector3.forward;
+        }
+        catch (Exception e)
+        {
+            Debug.LogWarning("[Mover] " + e.GetBaseException().Message);
+        }
+    }
+}
+```
+
+### الاستدعاءات المخصّصة للمالك
+
+`Prop.Destroy()` هو الاستدعاء الوحيد المخصّص للمالك، ولا يمكن استدعاؤه إلا من نسخة نص العنصر لدى اللاعب الذي استدعاه أو من نص عالم. يحذف العنصر لدى الجميع عند تنفيذه على عميل اللاعب الذي استدعاه. أما على أي عميل آخر، كما في نص عالم يستجيب لضغط لاعب على زر، فلا يفعل سوى إخفاء العنصر لدى ذلك العميل. ويمنع التحقّق من المالك أولًا طرح استثناء لدى العملاء الآخرين.
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class PropCleaner : WasmBehaviour
+{
+    [ExternallyVisible]
+    public void DeleteThisProp()
+    {
+        // Only the spawner's copy may delete the prop. Other clients would throw.
+        if (WasmUtils.GetOwnerContext() != CVRScriptOwnerContext.Self) return;
+
+        Prop.GetCurrentProp().Destroy();
+    }
+}
+```
+
+### قراءة بيانات اللاعبين وتحريك كائنات العالم
+
+يمكن لنص العالم قراءة بيانات جميع اللاعبين، لكن تحريك الكائنات يقتصر على كائنات العالم. يوجّه النص التالي سهمًا نحو اللاعب الموجود على أعلى ارتفاع.
+
+```csharp
+using System.Collections.Generic;
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class PlayerTracker : WasmBehaviour
+{
+    public Transform pointer;   // an object in this world
+    private readonly List<Player> players = new List<Player>();
+
+    void Start()
+    {
+        // In a world, OnPlayerJoined also reports the players who were already in the
+        // instance when you joined, so OnPlayerJoined skips anyone already in the list.
+        players.AddRange(Player.GetAllPlayers());
+    }
+
+    void OnPlayerJoined(Player player) { if (!players.Contains(player)) players.Add(player); }
+    void OnPlayerLeft(Player player)   { players.Remove(player); }
+
+    void Update()
+    {
+        Player highest = null;
+        float best = float.MinValue;
+        foreach (Player p in players)
+        {
+            if (p == null) continue;
+            float y = p.GetViewPoint().GetPointPosition().y;   // reading another player is allowed
+            if (y > best) { best = y; highest = p; }
+        }
+
+        if (highest != null)
+            pointer.position = highest.GetViewPoint().GetPointPosition() + Vector3.up * 0.5f;   // writing your own object
+    }
+}
+```
+
+## إرشادات لمعالجة المشكلات
+
+| العارض | السبب والحل |
 | --- | --- |
-| `CVRScriptContext` | يحدّد سياقي الكائن والمالك من مكوّن الجذر. |
-| `WasmAccessManager` | جدول المراجع، و`GetWrappedObjectScope`، و`CheckAccess`. |
-| `WasmBindingUtils` | دالة تغليف `CheckAccess`، و`RaiseException`، وأسماء النطاقات وسياقات المالك. |
-| `WasmAccessDeniedException` | نوع الاستثناء. |
-| `WasmScripting.CVRScriptContext` | نسخة CCK، وفيها القيمتان البديلتان `Self` و`Any` في المحرّر فقط. |
+| `requires Self scope, the target object is ExternalContent` | محاولة تعديل شيء خارج محتوى النص البرمجي. يمكن الإشارة إلى كائن فرعي من العالم أو العنصر نفسه أو إرسال طلب إلى مالكه عبر الشبكة. |
+| `the target object is None` | يشير المرجع إلى أصل من نوع Prefab. يلزم الإشارة إلى كائن موجود في المشهد أو العنصر القابل للاستدعاء. |
+| `requires Self owner context, this script runs as Other` | لا يعمل الاستدعاء إلا على عميل اللاعب الذي استدعى العنصر. يلزم التحقّق من `WasmUtils.GetOwnerContext()` أولًا أو إرسال رسالة إلى ذلك اللاعب. |
+| `this script runs as None` | خضع استدعاء من نص أفاتار للتحقّق من صلاحية الوصول. يمكن الاقتصار على الاستدعاءات المذكورة في قسم [نصوص الأفاتارات](#avatar-scripts) أو نقل الشيفرة إلى عنصر قابل للاستدعاء. |
+| لا استثناء ولا أثر | الاستدعاء مخصّص للعوالم والنص البرمجي موجود في عنصر قابل للاستدعاء أو أفاتار. يمكن استخدام `#if CVR_SCRIPTING_CONTEXT_WORLD` (انظر [كتابة النصوص البرمجية](authoring.md#compile-defines)). |
+| تعمل الشيفرة في المحرّر وتفشل في اللعبة | يشغّل وضع اختبار المحرّر كل نص بصفة المالك مع صلاحية وصول كاملة. يلزم الاختبار في اللعبة، واختبار الشيفرة المخصّصة للمالك بنسخة مرفوعة وعميل ثانٍ، لأن محتوى Build & Test لا يوجد إلا على العميل المحلي. |
 
-## صفحات ذات صلة [#related]
+## صفحات ذات صلة
 
-تشرح صفحة [أذونات العالم](world-permissions.md) الإمكانات التي تشترط موافقة المستخدم إلى جانب عمليات التحقّق المذكورة هنا، وتوضّح صفحة [البنية](architecture.md) توزيع الواجهات بين أداتَي الربط، وتبيّن صفحة [دوال مضيف CVR](api/cvr-bindings.md) الأقنعة التي تستخدمها كل دالة.
+تشرح صفحة [كيفية تشغيل النصوص البرمجية](architecture.md) أنواع المحتوى ومراجع الكائنات، وصفحة [أذونات العالم](world-permissions.md) الإمكانات التي يوافق عليها اللاعب، وصفحة [واجهة CVR البرمجية](api/cvr-bindings.md) قواعد كل استدعاء في CVR.

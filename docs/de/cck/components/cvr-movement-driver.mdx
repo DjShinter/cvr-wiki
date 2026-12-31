@@ -1,71 +1,70 @@
 ---
 title: "CVR Movement Driver"
-description: "Steuert den Rigidbody einer Kreatur mit Beinen oder eines Fahrzeugs mit CVR Legs und PID-Geschwindigkeitsregelung."
+description: "Steuert den Rigidbody einer Kreatur mit Beinen oder eines Fahrzeugs mittels CVR Legs und PID-Geschwindigkeitsregelung."
 tags: [cck, components, locomotion, physics]
 source: "ABI.CCK.Components.CVRMovementDriver (Assembly-CSharp.dll)"
-sourceHash: "b6ef8e32b8e9"
+sourceHash: "c105df08cd06"
 ---
 
-Der CVR Movement Driver setzt Eingaben für Beschleunigung, Seitwärtsbewegung und Lenkung in die Bewegung eines Rigidbody um. PID-Regler passen die Geschwindigkeit an, während [CVR Legs](cvr-leg) den Körper abstützen. Ist ein Sitz mit aktivierter Option Lock Controls untergeordnet, kann der Spieler auf diesem Sitz den Rigidbody mit seinen Eingaben steuern.
+Der Movement Driver bewegt den Rigidbody eines Props anhand der Eingaben für Beschleunigung, Seitwärtsbewegung und Lenkung. Er erhöht und verringert die Geschwindigkeit kontinuierlich, während [CVR Legs](cvr-leg) den Körper abstützen. Mit einem Sitz mit gesperrter Bewegungssteuerung lässt sich das Prop durch die Eingaben des sitzenden Spielers steuern, beispielsweise als Lauffahrzeug oder schwebendes Fahrzeug.
 
 <Badge text="Freigegeben für Props" variant="success" />
 
-Voraussetzung ist ein [Rigidbody](https://docs.unity3d.com/ScriptReference/Rigidbody.html) am selben GameObject (`[RequireComponent(typeof(Rigidbody))]`). Da es im Menü **Add Component** keinen eigenen Eintrag gibt, lässt sich die Komponente dort über die Namenssuche hinzufügen.
+Die Komponente benötigt einen [Rigidbody](https://docs.unity3d.com/ScriptReference/Rigidbody.html) am selben GameObject, den Unity beim Hinzufügen der Komponente automatisch ergänzt. Da im Menü Add Component kein Eintrag unter ChilloutVR vorhanden ist, lässt sich die Komponente dort über die Suche nach Movement Driver hinzufügen. Im Inspector weist eine Warnung darauf hin, dass es sich um eine experimentelle Komponente handelt. In Welten und auf Avataren entfernt das Spiel sie beim Laden des Inhalts.
 
 ## Felder [#fields]
 
 ### Einrichtung [#setup]
 
 | Name | Typ | Standardwert | Beschreibung |
-|--------|----------------|---------|-------------|
-| `Legs` | `List<CVRLeg>` | leer | Beine, deren Stützkraft bei jedem Physik-Tick auf den Rigidbody wirkt. |
+|------|-----|--------------|--------------|
+| `Legs` | `List<CVRLeg>` | leer | Beine, die bei jedem Physik-Tick eine Stützkraft nach oben auf diesen Rigidbody ausüben. Siehe [CVR Leg](cvr-leg). |
 
 ### Geschwindigkeit [#speed]
 
 | Name | Typ | Standardwert | Beschreibung |
-|--------------------|---------|---------|-------------|
+|------|-----|--------------|--------------|
 | `MaxForwardSpeed` | `float` | `10` | Höchstgeschwindigkeit bei Vorwärtsfahrt in m/s. |
 | `MaxBackwardSpeed` | `float` | `10` | Höchstgeschwindigkeit bei Rückwärtsfahrt in m/s. |
-| `MaxSidewaysSpeed` | `float` | `10` | Höchstgeschwindigkeit entlang der lokalen X-Achse (seitwärts) in m/s. |
-| `timeToTopSpeed` | `float` | `2` | Dauer des Anstiegs der Sollgeschwindigkeit von null auf den Höchstwert in Sekunden. |
-| `timeToZeroSpeed` | `float` | `1` | Zeit in Sekunden, bis die Sollgeschwindigkeit nach Ende der Eingabe wieder null erreicht. |
-| `steerForce` | `float` | `100` | Drehmoment je Einheit der Lenkeingabe, bezogen auf die lokale Hochachse. |
+| `MaxSidewaysSpeed` | `float` | `10` | Höchstgeschwindigkeit bei Seitwärtsbewegung (lokale X-Achse) in m/s. |
+| `timeToTopSpeed` | `float` | `2` | Zeit in Sekunden für den Anstieg der Sollgeschwindigkeit von null auf den Höchstwert. |
+| `timeToZeroSpeed` | `float` | `1` | Zeit in Sekunden, bis die Sollgeschwindigkeit nach dem Ende der Eingabe wieder null erreicht. |
+| `steerForce` | `float` | `100` | Drehmoment um die lokale Hochachse pro Einheit der Lenkeingabe. |
 
 ### Eingaben [#input]
 
 | Name | Typ | Standardwert | Beschreibung |
-|-------------------------|---------|---------|-------------|
-| `inputAccelerate` | `float` | `0` | Wertebereich `-1` bis `1`, wobei positive Werte eine Vorwärtsbewegung und negative Werte eine Rückwärtsbewegung bewirken. |
-| `inputSteering` | `float` | `0` | Lenkeingabe von `-1` bis `1`, die unmittelbar als Drehmoment umgesetzt wird. |
-| `inputStrafe` | `float` | `0` | Eingabe für die Seitwärtsbewegung von `-1` bis `1`. |
-| `useDefaultCarControls` | `bool` | `false` | Übernimmt die Eingaben des lokalen Spielers auf dem Fahrersitz (siehe unten). |
+|------|-----|--------------|--------------|
+| `inputAccelerate` | `float` | `0` | `-1` bis `1`. Positive Werte bewirken eine Vorwärtsfahrt, negative eine Rückwärtsfahrt. |
+| `inputSteering` | `float` | `0` | `-1` bis `1`. Die Eingabe wird unmittelbar als Drehmoment umgesetzt. |
+| `inputStrafe` | `float` | `0` | `-1` bis `1`. Eingabe für die Seitwärtsbewegung. |
+| `useDefaultCarControls` | `bool` | `false` | Übernimmt die Steuereingaben des sitzenden Spielers (siehe unten). |
 
-Die Eingabewerte lassen sich per Animation, über ein [CVR Interactable](cvr-interactable) oder per Skript setzen.
+Ohne `useDefaultCarControls` werden diese Felder über eine Animation gesteuert. Ein Zugriff über Unity-Ereignisse oder Skripte ist nicht möglich.
 
 ## Steuerung über den Fahrersitz [#seat-control]
 
-Ein Sitz mit aktivierter Option Lock Controls registriert sich als Fahrersitz, wenn er sich am selben GameObject wie der CVR Movement Driver oder an einem untergeordneten GameObject befindet. Bei mehreren geeigneten Sitzen wird der erste verwendet. Ist `useDefaultCarControls` aktiviert, übernimmt die Komponente in jedem Frame die folgenden Eingaben, solange der lokale Spieler auf dem Fahrersitz sitzt.
+Für die Steuerung wird ein [CVR Interactable](cvr-interactable) mit einer Sit At Position-Aktion und aktivierter Option Lock Controls benötigt. Als Sitting Location wird dieses GameObject oder eines seiner untergeordneten GameObjects festgelegt. Der Sitz dient dann als Fahrersitz. Bei mehreren geeigneten Sitzen wird der erste verwendet. Ist `useDefaultCarControls` aktiviert, werden die Eingaben in jedem Frame übernommen, solange der Spieler auf diesem Sitz sitzt.
 
 | Eingabe | Quelle |
-|-------|----------|
-| `inputAccelerate` | Differenz aus Beschleunigungs- und Bremseingabe. |
-| `inputSteering` | Eingabe für die Lenkung. |
+|---------|--------|
+| `inputAccelerate` | Beschleunigung abzüglich Bremse. |
+| `inputSteering` | Lenkeingabe. |
 | `inputStrafe` | X-Achse des Sticks für die Blickrichtung in VR, im Desktop-Modus die Tasten `Q` (links) und `E` (rechts). |
 
-## Ablauf der Bewegungsregelung [#behaviour]
+Für Beschleunigung, Bremse und Lenkung gelten dieselben Fahreingaben, die ein [CVR Parameter Stream](cvr-parameter-stream) als Input Car Accelerate, Input Car Brake und Input Car Steering ausliest. Die zugehörigen Tasten und Schaltflächen sind dort in der Tabelle Input car aufgeführt. Nur der Client des sitzenden Spielers liest die Eingaben aus. Die Position des Props wird wie üblich mit den anderen Clients synchronisiert, während der sitzende Spieler das Prop steuert.
 
-Bei jedem `FixedUpdate` führt die Komponente die folgenden Schritte aus.
+Die Eingaben werden nur geschrieben, solange der Spieler auf dem Fahrersitz sitzt. Nach dem Aufstehen bleiben die Werte aus dem letzten Frame auf dem Sitz erhalten und werden vom Driver weiterhin angewendet. Steht der Spieler bei gedrückter Beschleunigungs-, Brems-, Lenk- oder Seitwärtssteuerung auf, bewegt oder dreht sich der Körper daher auf dessen Client weiter. Vor dem Betätigen der Menütaste zum Aufstehen sollten alle Steuereingaben losgelassen werden.
 
-1. Die Geschwindigkeit des Rigidbody in das lokale Koordinatensystem umrechnen.
-2. `ApplyForce` für jedes Bein in `Legs` mit dem Rigidbody als Argument aufrufen.
-3. Die Sollgeschwindigkeit für die Längs- und Querrichtung getrennt an `input * max speed` heranführen und dafür jeweils die Dauer `timeToTopSpeed` verwenden. Die Sollgeschwindigkeit innerhalb von `timeToZeroSpeed` auf null zurückführen, wenn die jeweilige Eingabe `0` beträgt.
-4. Die Differenz zwischen Soll- und Istgeschwindigkeit in eine Kraft umrechnen. Dazu je Achse einen PID-Regler für die Beschleunigung und einen für das Bremsen verwenden, den Reglerausgang auf `-10..10` begrenzen und mit der Masse des Rigidbody multiplizieren.
-5. Die Kraft im Weltkoordinatensystem anwenden und zusätzlich das Drehmoment `inputSteering * steerForce` um die Achse `transform.up` ausüben.
+## Ablauf der Bewegungsregelung [#how-it-moves-the-body]
+
+Bei jedem Physik-Tick führt der Driver die folgenden Schritte aus.
+
+1. Mit jedem Bein in `Legs` den Körper nach oben abstützen.
+2. Für Längs- und Seitwärtsbewegung getrennt die Sollgeschwindigkeit an das Produkt aus Eingabe und zugehöriger Höchstgeschwindigkeit heranführen. Für den Anstieg von null auf den Höchstwert gilt die Dauer `timeToTopSpeed`. Beträgt die jeweilige Eingabe `0`, die Sollgeschwindigkeit innerhalb von `timeToZeroSpeed` auf null zurückführen.
+3. Eine Kraft ausüben, die die Geschwindigkeit des Rigidbody an die Sollgeschwindigkeit heranführt. Die Kraft wird proportional zur Masse des Körpers skaliert, sodass unabhängig von der Masse eine Beschleunigung von höchstens 10 m/s² pro Achse entsteht.
+4. Mit einem Drehmoment aus dem Produkt von `inputSteering` und `steerForce` den Körper um seine eigene Hochachse drehen. Das Drehmoment ist unabhängig von der Masse, sodass sich ein schwererer oder größerer Körper bei gleichem `steerForce` langsamer dreht.
 
 ## Verwandte Themen [#related]
 
-[CVR Leg](cvr-leg), [CVR Movement Parent](cvr-movement-parent), [CVR Nav Controller](cvr-nav-controller) und [CVR Wheel Hub Controller](cvr-wheel-hub-controller).
-
-## Quelle [#source]
-
-`ABI.CCK.Components.CVRMovementDriver` und `ABI_RC.Core.InteractionSystem.CVRSeat` in `Assembly-CSharp.dll`.
+Siehe [CVR Leg](cvr-leg), [CVR Movement Parent](cvr-movement-parent), [CVR Nav Controller](cvr-nav-controller) und [CVR Wheel Hub Controller](cvr-wheel-hub-controller).

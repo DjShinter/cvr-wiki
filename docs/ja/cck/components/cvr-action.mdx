@@ -1,29 +1,25 @@
 ---
 title: "CVR Action"
-description: "アクション名と対象ゲームオブジェクトのリストを保持する旧式の非推奨コンポーネントです。クライアントには一度も実装されていません。"
+description: "名前と対象 GameObject のリストを保持する旧式の非推奨コンポーネントです。クライアントに機能が実装されたことはありません。"
 source: "ABI.CCK.Components.CVRAction (Assembly-CSharp.dll)"
-sourceHash: "28b86a933df7"
+sourceHash: "5f6881e9c9a0"
 ---
 
-`CVRAction` は、名前とゲームオブジェクトのリストだけを持つ非推奨のプレースホルダーで、クライアントでは一度も機能していません。プレイヤーの操作で処理を実行するには、[CVR Interactable](cvr-interactable) を使います。
+`CVRAction` は名前と GameObject のリストを保持するだけの非推奨のプレースホルダーです。クライアントで動作したことはありません。プレイヤーの操作で処理を実行するには [CVR Interactable](cvr-interactable) を使います。
 
 <Badge text="許可リスト未登録" variant="caution" /> <Badge text="非推奨" variant="caution" />
 
 ## 提供状況 [#status]
 
-CCK では、このクラスを `[CVRComponent(ComponentStatus.Deprecated)]` で非推奨とし、`[AddComponentMenu("/")]` で Add Component メニューに表示されないようにしています。この属性のコメントによると、クライアントに組み込まれたことはありません。ゲームのコンテンツフィルターの許可リストにも登録されていないため、実行時には機能しませんが、旧バージョンのプレハブをデシリアライズできるよう CCK には残されています。
+CCK ではこのコンポーネントを非推奨としており、Add Component メニューには表示されません。ゲームはアバター、プロップ、ワールドの読み込み時にこのコンポーネントを除去するため、ゲーム内で動作したことはありません。旧式のプレハブをスクリプトの欠落なしで読み込めるようにする目的でのみ CCK に残されています。
 
 ## フィールド [#fields]
 
 | 名前 | 型 | 説明 |
 |-----------------|----------------|---------------------------------------------|
-| `actionName` | `string` | 自由に入力できるラベルです。見出しは「Meta」です。 |
-| `actionObjects` | `GameObject[]` | アクションの対象となる GameObject です。見出しは「Objects」です。 |
+| `actionName` | `string` | 自由に入力できるラベルです（Meta の見出し内）。 |
+| `actionObjects` | `GameObject[]` | アクションの対象となる GameObject です（Objects の見出し内）。 |
 
 ## 関連ページ [#related]
 
-プレイヤーの操作に応じてアクションを実行する方法は [CVR Interactable](cvr-interactable) で確認できます。
-
-## 実装の参照先 [#source]
-
-コンポーネントの定義は `Assembly-CSharp.dll` の `ABI.CCK.Components.CVRAction` にあります。
+[CVR Interactable](cvr-interactable) を参照してください。

@@ -1,100 +1,97 @@
 ---
 title: Skriptien tarkistin
-description: Editorissa voi tarkistaa heti, noudattaako C#-kielinen WasmBehaviour-skripti CVR:n WASM-hiekkalaatikon sääntöjä ja toimiiko se maailmoissa, propeissa ja avatareissa.
+description: Reaaliaikainen editori tarkistaa C#-kielisen WasmBehaviour-skriptin CVR:n WASM-hiekkalaatikon sääntöjen mukaan ja kertoo, toimiiko se maailmoissa, propeissa ja avatareissa.
 tags: [wasm, tool, validator]
 full: true
-sourceHash: "47f9ae2d3f43"
+sourceHash: "814db6c8e7f6"
 ---
 
-Liitä tai lataa C#-skripti editoriin tarkistettavaksi ennen koontia. Tarkistin tunnistaa kaikki skriptin käyttämät sidotut rajapinnan jäsenet. Maailmoille, propeille ja avatareille näytetään omat tuloksensa, joista käy ilmi, toimiiko jäsen, jääkö sen käyttö vaikutuksettomaksi, epäonnistuuko se vai poistaako peli kyseisen komponentin. Koska tarkistin myös kääntää skriptin CCK:n omalla WASM-koontimoduulilla, se ilmoittaa samat C#-kääntäjän virheet kuin Unity. Tekoälyasiakkaille tarkistukset ovat käytettävissä sekä rajapinnan että MCP-palvelimen kautta.
+Liitä tai lataa C#-skripti tähän tarkistettavaksi ennen koontia. Tarkistin löytää kaikki skriptin käyttämät sidotut rajapinnan jäsenet ja kertoo erikseen maailmoille, propeille ja avatareille, toimiiko kukin käyttö, jääkö kutsu vaille vaikutusta, epäonnistuuko se vai poistaako peli kyseisen komponentin. Tarkistin myös kääntää skriptin CCK:n omalla WASM-koontimoduulilla, joten se näyttää samat C#-kääntäjän virheet kuin Unity. Tekoälyasiakkaat voivat tehdä samat tarkistukset rajapinnan tai MCP-palvelimen kautta.
 
-Tarkistimen rajapintatiedot kattavat pelin nykyisen buildin sidonnat (Unity 6000.3.26f1) sekä CCK:n version 4.0.3-Preview.2-WASM tyngät (WASM-moduuli 0.0.86). Tiedot on tarkistettu pelin public-scripting-haaran 8.12.2026 päivätyssä buildissa (koontitunnus 27217775, skriptausta tukeva vakaa 2026.4.0-julkaisu). CCK tukee koonnissa Unity-versioita välillä 2021.3.19f1 ja 2022.3.61f1, mutta peli käyttää versiota 6000.3.26f1. Rajapinnan saatavuus ja dokumentaatiolinkit määräytyvät pelin käyttämän version mukaan.
+Rajapintatiedot kattavat nykyisen pelibuildin (Unity 6000.3.26f1) sidotut rajapinnat ja CCK 4.0.3-Preview.2-WASM:n tyngät (WASM-moduuli 0.0.86). Tiedot on tarkistettu pelin buildista public-scripting 2026-12-31 (koontitunnus 27800895). CCK tukee koonnissa Unity-versioita 2021.3.19f1:stä 2022.3.61f1:een, mutta peli käyttää versiota 6000.3.26f1, joten rajapintojen saatavuus ja dokumentaatiolinkit määräytyvät sen mukaan.
 
 <ScriptValidator />
 
 ## Tarkistuksen tulokset [#reading-the-result]
 
-Yläreunan kolmesta kortista käy ilmi, toimiiko skripti maailmassa, propissa ja avatarissa. Kukin kortti näyttää tuloksen perusteet. Napsauta kortissa näkyvää perustelua, jolloin kohdistin siirtyy sitä vastaavalle riville. Tarkistustila ratkaisee, mitkä ongelmat ilmoitetaan virheinä. Auto näyttää kaikkien kolmen sisältötyypin tulokset ja merkitsee virheiksi vain ongelmat, jotka estävät koonnin tai latauksen. Kun skriptin sisältötyyppi on tiedossa, valitse World, Prop tai Avatar, jolloin tarkistin ilmoittaa kyseisen sisältötyypin kaikki ongelmat virheinä.
+Yläreunan kolme korttia ilmaisevat, toimiiko skripti maailmassa, propissa ja avatarissa. Kussakin kortissa näkyvät tuloksen perustelut. Napsauta perustelua, jolloin kohdistin siirtyy kyseiselle riville. Tarkistustilan valinta määrää, mitkä ongelmat ilmoitetaan virheinä. Auto näyttää kaikkien kolmen sisältötyypin tulokset ja merkitsee virheiksi ongelmat, jotka estävät skriptin koonnin tai latauksen. World, Prop ja Avatar merkitsevät virheiksi kaikki valitun sisältötyypin ongelmat. Käytä näitä tiloja, kun skriptin käyttökohde on tiedossa.
 
 | Tila | Merkitys |
 | --- | --- |
-| Toimii | Jäsenelle on sidonta tässä sisältötyypissä, ja käyttöoikeustarkistus voi mennä läpi. |
-| Ei tee mitään | Jäsen on käytettävissä vain maailmoissa. Esineessä tai avatarissa kutsun sisältävä skripti kääntyy ja latautuu, mutta peli käyttää jäsenen tynkää. Se palauttaa nollan, epätoden, tyhjän arvon tai objektin (ei null), jonka kahva on `0`. Virhettä ei synny. Tarkistin merkitsee esineissä myös konstruktorit, joita voi käyttää vain maailmoissa, kuten `new Material(...)`. |
-| Aiheuttaa poikkeuksen | Kutsu aiheuttaa poikkeuksen. Nykyisessä pelin koontiversiossa tämä koskee kaikkia avatarissa käytettyjä jäseniä, joille tehdään käyttöoikeustarkistus, koska avatarin skripteillä ei ole omistajakontekstia. Tähän kuuluvat myös jäsenet, jotka aiheuttavat aina poikkeuksen `NotImplementedException` (`World.Name`, `Player.SetOriginPosition`), ja CCK-moduulista puuttuvat tyypit. Käytä nimen `PhysicsMaterial` sijaan nimeä `PhysicMaterial`. |
-| Poistetaan | Komponentin tyyppi puuttuu tämän sisältötyypin sallittujen luettelosta, joten peli poistaa komponentin ladatusta sisällöstä eikä `GetComponent` löydä sitä. |
-| Rajoitettu | Jäsen toimii tässä vain osittain. Esineille ja avatareille on sidottu vain osa ylikuormituksista (esimerkiksi yksi `new Texture2D(...)`-ylikuormitus), tai komponentti säilyy vain omassa avatarissasi. |
+| Toimii | Jäsenelle on sidonta tässä sisältötyypissä, ja käyttöoikeustarkistus voi onnistua. |
+| Ei tee mitään | Jäsen on käytettävissä vain maailmoissa. Propissa tai avatarissa kutsun sisältävä skripti kääntyy ja latautuu, mutta kutsulla ei ole pelissä vaikutusta. Kutsu palauttaa nollan, epätoden arvon, tyhjän arvon tai objektin, joka ei ole `null` mutta ei vastaa todellista objektia. Virhettä ei synny. Tarkistin merkitsee propeissa myös vain maailmoissa käytettävät konstruktorit, kuten `new Material(...)`. |
+| Aiheuttaa poikkeuksen | Kutsu aiheuttaa poikkeuksen tai CCK:n moduulista puuttuvan tyypin vuoksi koonti epäonnistuu (tyypin `PhysicsMaterial` sijaan käytä tyyppiä `PhysicMaterial`). Nykyisessä pelibuildissa tämä koskee avatarissa kaikkia jäseniä, jotka tarkistavat, mihin skriptillä on lupa päästä käsiksi, koska peli ei anna avatarin skripteille omistajaa. Lisäksi tähän kuuluvat muutamat jäsenet, joita peli ei ole toteuttanut (`World.Name` maailmaskripteissä ja `Player.SetOriginPosition` maailmoissa ja propeissa). Loki ilmoittaa näistä poikkeuksen `NotImplementedException`, mutta skripti saa poikkeuksen, jonka viesti on `The method or operation is not implemented.`. Sieppaa siis `Exception`. |
+| Poistetaan | Komponenttityyppi puuttuu kyseisen sisältötyypin sallittujen komponenttien luettelosta. Peli poistaa sen ladatusta sisällöstä, joten `GetComponent` ei löydä yhtäkään tällaista komponenttia. |
+| Rajoitettu | Jäsen toimii tässä sisältötyypissä osittain. Propeille ja avatareille on sidottu vain osa ylikuormituksista (esimerkiksi yksi `new Texture2D(...)`-ylikuormitus), tai komponentti säilyy vain paikallisen pelaajan omassa avatarissa. |
 
-Vie osoitin editorissa rajapinnan jäsenen kohdalle, jolloin esiin tulevat jäsenen laji, kolmen sisältötyypin saatavuusmerkinnät, sanallinen kuvaus käyttöoikeustarkistuksesta, tieto siitä, missä sisältötyypeissä komponentti on sallittu, sekä linkki Unityn ohjesivulle. Avaa rajapinnan sidontoihin perustuvat täydennysehdotukset painamalla Ctrl+Space tai kirjoittamalla piste. Editorin alla oleva taulukko kokoaa kaikki skriptin käyttämät rajapinnan jäsenet samoine saatavuusmerkintöineen.
+Vie osoitin editorissa rajapinnan jäsenen kohdalle. Näkyviin tulevat jäsenen laji, kolmen sisältötyypin saatavuusmerkinnät, sanallinen kuvaus käyttöoikeustarkistuksesta, tieto komponentin sallinnasta eri sisältötyypeissä sekä linkki Unityn ohjesivulle. Avaa rajapinnan sidontoihin perustuvat täydennysehdotukset painamalla Ctrl+Space tai kirjoittamalla piste. Editorin alla olevassa taulukossa näkyvät kaikki skriptin käyttämät rajapinnan jäsenet samoine saatavuusmerkintöineen.
 
 ## Tarkistukset [#what-it-checks]
 
-Diagnostiikkailmoitusten tunnisteet ovat pysyviä ja samoja kaikissa työkaluissa, jotka tekevät nämä tarkistukset.
+Jokaisella diagnostiikkailmoituksella on pysyvä tunniste, joka on sama kaikissa nämä tarkistukset tekevissä työkaluissa.
 
 | Tunniste | Vakavuustaso | Tarkistus |
 | --- | --- | --- |
-| `CVR0001` | Virhe | Joltakin sulkeelta (`{` `(` `[`) puuttuu pari tai merkkijono, interpoloitu merkkijono, merkkiliteraali tai lohkokommentti jää päättämättä. |
+| `CVR0001` | Virhe | Sulkeelta (`{` `(` `[`) puuttuu vastinpari tai merkkijono, interpoloitu merkkijono, merkkiliteraali tai lohkokommentti jää päättämättä. |
 | `CVR0002` | Virhe | `using` viittaa nimiavaruuteen, jota hiekkalaatikossa ei ole, kuten `System.IO` tai `System.Net`. |
-| `CVR0003` | Virhe | Tyyppiä ei ole hiekkalaatikossa. Esimerkkejä ovat `UnityEngine.Application` ja `System.IO.File`. |
+| `CVR0003` | Virhe | Hiekkalaatikosta puuttuva tyyppi, kuten `UnityEngine.Application` tai `System.IO.File`. |
 | `CVR0004` | Virhe | `[DllImport]`. Moduuli ei voi ladata natiivikirjastoja. |
-| `CVR0005` | Varoitus | Reflektio (`Activator.CreateInstance`, `Type.GetType`, `GetMethod`, `Reflection.Emit`, `dynamic`). Koonti poistaa sen käytöstä oletusarvoisesti. |
+| `CVR0005` | Varoitus | Reflektio (`Activator.CreateInstance`, `Type.GetType`, `GetMethod`, `Reflection.Emit`, `dynamic`). Reflektio on oletusarvoisesti poissa käytöstä kootuissa skripteissä. |
 | `CVR0006` | Virhe | Skriptiluokka perii luokan `MonoBehaviour`, vaikka sen pitäisi periä `WasmBehaviour`. |
 | `CVR0007` | Varoitus | Yksikään luokka ei peri luokkaa `WasmBehaviour`. |
-| `CVR0008` | Varoitus | `WasmBehaviour`-luokan tai `[WasmSerialized]`-tyypin määrittelystä puuttuu `partial`. |
-| `CVR0009` | Varoitus | Unity-tapahtuma, jota WASM ei välitä (`OnGUI`, `OnApplicationQuit` ja muut). |
+| `CVR0008` | Varoitus | `WasmBehaviour`-luokalta tai `[WasmSerialized]`-tyypiltä puuttuu määre `partial`. |
+| `CVR0009` | Varoitus | Unity-tapahtuma, jota WASM ei koskaan välitä (`OnGUI`, `OnApplicationQuit` ja muut). |
 | `CVR0010`, `CVR0011` | Tieto | Skriptin toteuttamat Unity-tapahtumat ja pelitapahtumat. |
 | `CVR0012` | Virhe | CVR:n rajapinnan jäsenen kutsu, kun jäsen puuttuu CCK:n tyngistä. Ilmoitus näyttää lähimmän vastineen. |
-| `CVR0013` | Varoitus | Unity-tyypille on sidonta, mutta sen jäsenelle ei. Ilmoitus näyttää lähimmän vastineen. |
-| `CVR0014`, `CVR0015` | Varoitus | Muuttujan tai kentän tyypille ei ole sidontaa, tyyppiä ei löydy CCK:sta eikä sitä ole määritelty skriptissä. |
-| `CVR0016` | Tieto | Yksityiseltä kentältä puuttuu `[WasmSerialized]`, joten kentän arvo ei säily serialisoinnissa. |
-| `CVR0017` | Varoitus | Käyttöliittymätyyppi, jolla ei ole omaa sidontaluokkaa, kuten `UnityEngine.UI.Button`. |
-| `CVR0018`:sta `CVR0021`:een | Tieto, varoitus | `[ExternallyVisible]` saattaa olla tarpeen julkiselle tapahtumankäsittelijälle. Ilmoitus kertoo myös, jos attribuutti on metodilla, joka ei ole julkinen tai jolla on useampi kuin yksi argumentti, tai jos nimellä kutsuttavalta metodilta puuttuu attribuutti. |
-| `CVR0101` | Varoitus tai virhe | Vain maailmoissa käytettävän rajapinnan käyttö sisältötyypissä, jossa kutsu ei tee mitään. |
+| `CVR0013` | Varoitus | Sidotun Unity-tyypin jäsen, jolle ei ole sidontaa. Ilmoitus näyttää lähimmän vastineen. |
+| `CVR0014`, `CVR0015` | Varoitus | Muuttujan tai kentän tyypille ei ole sidontaa, tyyppiä ei ole CCK:ssa eikä sitä ole määritelty skriptissä. |
+| `CVR0016` | Tieto | Yksityinen kenttä, jolla ei ole attribuuttia `[SerializeField]` tai `[WasmSerialized]`. Kentän alkuarvo määräytyy pelissä sen alustimen mukaan. |
+| `CVR0017` | Varoitus | `UnityEngine.UI.Button`, jota kootut WASM-skriptit eivät tue (koonti CCK:ssa epäonnistuu virheeseen `CS0246`). |
+| `CVR0018` ... `CVR0021` | Tieto, varoitus | `[ExternallyVisible]`: julkinen tapahtumankäsittelijä, joka saattaa tarvita attribuuttia, attribuutti metodilla, joka ei ole julkinen tai ottaa useamman kuin yhden argumentin, sekä nimellä kutsuttava metodi, jolta attribuutti puuttuu. |
+| `CVR0101` | Varoitus tai virhe | Vain maailmoissa käytettävän rajapinnan käyttö sisältötyypissä, jossa kutsulla ei ole vaikutusta. |
 | `CVR0102` | Varoitus tai virhe | Komponentti, jonka peli poistaa kyseisestä sisältötyypistä. |
-| `CVR0103` | Tieto tai virhe | Rajapinta, jonka kutsu epäonnistuu kyseisessä sisältötyypissä. |
-| `CVR0104` | Varoitus | Komponentti, joka säilyy vain omassa avatarissasi. |
-| `CVR0105` | Tieto tai varoitus | Jäsen, jonka ylikuormituksista vain osalla on sidonta esineille ja avatareille. Nykyisessä pelin koontiversiossa tällaisia jäseniä ei ole. |
+| `CVR0103` | Tieto tai virhe | Rajapinta, jonka käyttö epäonnistuu kyseisessä sisältötyypissä. |
+| `CVR0104` | Tieto tai varoitus | Osittain toimiva rajapinta. Komponentti säilyy vain paikallisen pelaajan omassa avatarissa tai jäsenen ylikuormituksista vain osa toimii propeissa ja avatareissa (kuten `new Texture2D(...)`). |
 
-Sivulla [Kääntäjän virheet ja virheenkorjaus](errors-and-debugging.md) selitetään jokaisen tunnisteen merkitys ja annetaan korjausohjeet. Sivulla käsitellään myös yleisimpiä C#-kääntäjän virheitä sekä tilanteita, joissa skripti kääntyy mutta ei toimi pelissä.
+Sivulla [Kääntäjän virheet ja virheenkorjaus](errors-and-debugging.md) käsitellään jokainen tunniste korjausohjeineen, sisällöntuottajien yleisimmät C#-kääntäjän virheet sekä virheenkorjaus tilanteissa, joissa skripti kääntyy mutta ei toimi pelissä.
 
-Jotta tarkistin löytää skriptin käyttämät rajapinnan jäsenet, se päättelee muuttujien tyypit määrittelyistä, parametreista, kentistä, ominaisuuksista, `foreach`-silmukoista, rakenteista `var x = new T()` ja `GetComponent<T>()` sekä CVR:n metodien paluutyypeistä. Tarkistin pystyy seuraamaan esimerkiksi ketjua `hit.collider.attachedRigidbody`. Se etsii jäseniä myös sidotuista kantatyypeistä, joten lauseke `camera.transform` yhdistyy jäseneen `Component.transform`. Tarkistin käsittelee ominaisuuden lukemisen ja arvon asettamisen erikseen, koska niihin kohdistuu usein eri käyttöoikeustarkistukset.
+Rajapinnan jäsenten löytämiseksi tarkistin päättelee muuttujien tyypit määrittelyistä, parametreista, kentistä, ominaisuuksista, `foreach`-silmukoista, lausekkeista `var x = new T()` ja `GetComponent<T>()` sekä CVR:n metodien paluutyypeistä. Tarkistin seuraa esimerkiksi ketjua `hit.collider.attachedRigidbody` ja etsii jäseniä sidotuista kantatyypeistä, joten `camera.transform` yhdistyy jäseneen `Component.transform`. Ominaisuuden lukeminen ja kirjoittaminen tarkistetaan erikseen, koska niihin kohdistuu usein eri käyttöoikeustarkistukset.
 
 ## Rajoitukset [#limitations]
 
-C#-kääntäjän virheet (`CS`-alkuiset tunnisteet sekä CCK:n lähdekoodigeneraattorin `WASM`-tunnisteet) saadaan kääntämällä skripti CCK:n WASM-moduulia vasten, jolloin kääntäjä tarkistaa myös ylikuormitukset, argumenttien tyypit ja geneeristen tyyppien rajoitteet. ChilloutVR-tarkistukset (`CVR`-alkuiset tunnisteet) käsittelevät yhtä skriptiä kerrallaan, joten toisessa skriptissä määritelty tyyppi näkyy editorissa tuntemattomana. Rajapinta ottaa vastaan useita tiedostoja samalla pyynnöllä. Jos lausekkeen tyyppiä ei voi päätellä, tarkistin lopettaa ketjun seuraamisen siihen ilman ilmoitusta. Näin käy esimerkiksi LINQ-ketjuissa tai useimpien Unity-tyyppien metodien paluuarvojen kohdalla.
+C#-kääntäjän virheet (`CS`-alkuiset tunnisteet sekä CCK:n lähdekoodigeneraattorin `WASM`-tunnisteet) saadaan kääntämällä skripti CCK:n WASM-moduulia vasten. Samalla tarkistetaan ylikuormitukset, argumenttien tyypit ja geneeristen tyyppien rajoitteet. ChilloutVR-tarkistukset (`CVR`-alkuiset tunnisteet) käsittelevät yhtä skriptiä kerrallaan, joten toisessa skriptissä määritelty tyyppi näkyy editorissa tuntemattomana. Rajapinta ottaa vastaan useita tiedostoja kerralla. Jos tarkistin ei pysty päättelemään lausekkeen tyyppiä, esimerkiksi LINQ-ketjuissa tai useimmissa Unity-tyyppien metodien paluuarvoissa, ketjun tarkistus päättyy ilman ilmoitusta tai arvausta tyypistä.
 
-Unityn arvotyyppien, kuten `Vector3`, `Quaternion` ja `Color`, toteutus on vierasmoduulissa, ja arvot kopioidaan lineaarisen muistin kautta. Siksi tarkistin ei luettele eikä tarkista niitä. Myös luettelotyypit jäävät tarkistusten ulkopuolelle, sillä niiden arvot siirtyvät isännän ja vierasmoduulin välillä kokonaislukuina.
+Unityn arvotyypit, kuten `Vector3`, `Quaternion` ja `Color`, on toteutettu skriptin sisällä ilman kutsua peliin, joten tarkistin ei luettele eikä tarkista niitä. Myös luettelotyypit jäävät tarkistusten ulkopuolelle, koska niiden arvot välitetään peliin tavallisina lukuina.
 
-Tarkistin soveltaa konstruktoreihin samoja sääntöjä kuin muihin jäseniin, joten esimerkiksi `new Material(...)` ja `new GameObject()` näkyvät propin skriptin tuloksissa kutsuina, joilla ei ole vaikutusta. Parametriton `new`-lauseke arvotyypille kuten `Vector3` ei tee kutsua peliin, joten tarkistin ei ilmoita siitä.
+Konstruktorit tarkistetaan kuten muutkin jäsenet, joten esimerkiksi `new Material(...)` tai `new GameObject()` näkyvät propin skriptissä kutsuina, joilla ei ole vaikutusta. Parametriton `new` arvotyypille, kuten `Vector3`, ei kutsu mitään pelissä, joten tarkistin ei koskaan ilmoita siitä.
 
 ## Skriptin jakaminen [#sharing-a-script]
 
-Kun skriptiä muokataan, editori tallentaa sen sivun osoitteeseen, josta skripti avautuu juuri siinä muodossa, jossa se näkyy editorissa. Kopioi osoite leikepöydälle valitsemalla Copy link. Pakattu skripti on osoitteessa merkin `#` jälkeen.
+Kun skriptiä muokataan, editori tallentaa sen sivun osoitteeseen. Osoitteesta avautuu aina editorissa näkyvä skripti. Kopioi osoite leikepöydälle valitsemalla Copy link. Skripti on pakattu merkin `#` jälkeiseen osoitteen osaan.
 
-Avaa esimerkki suoraan lisäämällä sen avain osoitteeseen muodossa `?example=<key>`. Käytettävissä olevat avaimet ovat `hello`, `counter`, `animator`, `notepad`, `netcounter`, `clicker`, `idle`, `visual-novel`, `turn-based`, `rpg`, `networked-rpg`, `avatar-toggle`, `prop-dice` ja `bad`. Kun esimerkki on tarkoitettu avatarille tai propille, editori valitsee samalla oikean sisältötyypin. Esimerkiksi osoitteesta `/wasm/validator?example=rpg` avautuu yksinpelattavan roolipelin runko.
+Avaa esimerkki suoraan käyttämällä osoitteessa parametria `?example=<key>`. Avaimet ovat `hello`, `counter`, `animator`, `notepad`, `netcounter`, `clicker`, `idle`, `visual-novel`, `turn-based`, `rpg`, `networked-rpg`, `avatar-toggle`, `prop-dice` ja `bad`. Avatar- ja prop-esimerkit valitsevat samalla vastaavan sisältötyypin. Esimerkiksi `/wasm/validator?example=rpg` avaa yksinpelattavan roolipelin rungon.
 
 ## Skriptien käsittely palvelimella [#your-scripts-are-not-stored]
 
-Tarkistin lähettää jokaisen tarkistettavan skriptin cvr.wikin palvelimelle, joka kääntää skriptin muistissa ja hävittää sen sekä vastauksen. Palvelin ei tallenna skriptejä eikä tuloksia, eikä niistä jää lokimerkintöjä.
+Jokainen tarkistettava skripti lähetetään cvr.wikin palvelimelle käännettäväksi. Palvelin kääntää skriptin muistissa ja hävittää sen vastauksen mukana. Skriptejä tai tuloksia ei koskaan tallenneta eikä kirjata lokiin.
 
 ## Rajapinta tekoälyasiakkaille [#api-for-ai-clients]
 
-Tekoälyavustajat ja koodausagentit voivat tehdä samat tarkistukset, jos niillä on yhteys cvr.wikiin. Monet tekoälytyökalujen hiekkalaatikot sallivat kuitenkin yhteydet vain ennalta määrättyihin sivustoihin. Jos yhteyttä ei sallita, avustajan tulisi antaa skripti käyttäjälle ja pyytää liittämään se yllä olevaan tarkistimeen. Vaihtoehtoisesti salli `cvr.wiki` avustajan asetuksissa tai lisää MCP-palvelin liittimeksi.
+Tekoälyavustajat ja koodausagentit voivat tehdä samat tarkistukset, jos niillä on yhteys cvr.wikiin. Monet tekoälytyökalujen hiekkalaatikot sallivat yhteydet vain ennalta määrättyihin sivustoihin. Jos yhteyttä ei ole, avustajan tulisi antaa skripti käyttäjälle ja pyytää liittämään se yllä olevaan tarkistimeen. Vaihtoehtoisesti salli `cvr.wiki` avustajan asetuksissa tai lisää MCP-palvelin liittimeksi.
 
-Osoitteen `https://cvr.wiki/api/mcp` MCP-palvelin tarjoaa dokumentaatiotyökalujen ohella työkalun `validate_script`. Lisää palvelin asiakasohjelmaan ja valitse siirtotavaksi Streamable HTTP.
+Osoitteen `https://cvr.wiki/api/mcp` MCP-palvelin tarjoaa dokumentaatiotyökalujen lisäksi työkalun `validate_script`. Lisää se asiakasohjelmaan MCP-palvelimena, jonka siirtotapa on Streamable HTTP.
 
-Tee tarkistus lähettämällä HTTP-pyyntö `POST https://cvr.wiki/api/validate` ja anna pyynnön runko JSON-muodossa. Samaan osoitteeseen tehty `GET`-pyyntö palauttaa lyhyen käyttöohjeen.
+HTTP-rajapinnan osoite ja metodi ovat `POST https://cvr.wiki/api/validate`, ja pyynnön runko on JSON-muotoinen. Samaan osoitteeseen tehty `GET`-pyyntö palauttaa lyhyen käyttöohjeen.
 
 | Kenttä | Merkitys |
 | --- | --- |
-| `code` | Yksittäisen skriptin C#-lähdekoodi. |
-| `files` | `[{ "name": "Foo.cs", "code": "..." }]`, kun skriptit viittaavat toisiinsa. Ne käännetään samalla kertaa. |
-| `target` | `auto` (oletus), `world`, `prop` tai `avatar`. Auto ilmoittaa tulokset kaikille kolmelle sisältötyypille ja kääntää skriptin maailmaa varten. |
+| `code` | Yhden skriptin C#-lähdekoodi. |
+| `files` | `[{ "name": "Foo.cs", "code": "..." }]`, kun skriptit viittaavat toisiinsa. Skriptit käännetään yhdessä. |
+| `target` | `auto` (oletus), `world`, `prop` tai `avatar`. Auto ilmoittaa kaikkien kolmen sisältötyypin tulokset ja kääntää skriptin maailmaa varten. |
 
-Vastaus sisältää onnistumisen ilmaisevan kentän `success`, World-, Prop- ja Avatar-tulosten yhteenvedon `summary` sekä diagnostiikkailmoitukset kentässä `diagnostics`. Jokaisella ilmoituksella on tunniste `id`, lähde `source` (C#-kääntäjän ilmoituksissa `roslyn`, ChilloutVR-tarkistuksissa `cvr`), vakavuustaso `severity` ja viesti `message`. Ilmoituksen sijainnin kertovat tiedosto `file`, alkurivi `line`, alkusarake `column`, loppurivi `endLine` ja loppusarake `endColumn`.
+Vastaus sisältää kentän `success`, World-, Prop- ja Avatar-tulosten yhteenvedon `summary` sekä diagnostiikkailmoitukset kentässä `diagnostics`. Jokaisella ilmoituksella on tunniste `id`, lähde `source` (C#-kääntäjälle `roslyn`, ChilloutVR-tarkistuksille `cvr`), vakavuustaso `severity`, viesti `message`, tiedosto `file`, alkurivi `line`, alkusarake `column`, loppurivi `endLine` ja loppusarake `endColumn`.
 
-Rajapinta on tarkoitettu tekoälyasiakkaille. Lähetä pyyntö MCP-palvelimen kautta tai ilmoita suorassa HTTP-pyynnössä tekoälyasiakkaan nimi `User-Agent`-otsakkeessa. Nimi voi olla esimerkiksi Claude, ChatGPT, Gemini tai Copilot.
-
-Kutsukohtainen enimmäismäärä on 20 tiedostoa ja 200 000 merkkiä. Kukin kutsuja voi tehdä enintään 60 tarkistusta minuutissa ja 2 000 vuorokaudessa.
+Rajapinta on tarkoitettu tekoälyasiakkaille, joten lähetä pyyntö MCP-palvelimen kautta tai ilmoita suoran pyynnön `User-Agent`-otsakkeessa tekoälyasiakkaan nimi (esimerkiksi Claude, ChatGPT, Gemini tai Copilot). Kukin kutsuja voi tehdä 60 tarkistusta minuutissa ja 2 000 vuorokaudessa. Yksi pyyntö voi sisältää enintään 20 tiedostoa ja 200 000 merkkiä.
 
 ```bash title="Example request"
 curl -s https://cvr.wiki/api/validate \
@@ -105,4 +102,4 @@ curl -s https://cvr.wiki/api/validate \
 
 ## Aiheesta lisää [#related]
 
-[Rajapinnan sidontoja selaamalla](api/bindings-surface.mdx) voi tarkastella kaikkia sidottuja tyyppejä ja jäseniä samoilla saatavuusmerkinnöillä kuin tarkistimessa. Sivuilla [Kääntäjän virheet ja virheenkorjaus](errors-and-debugging.md) sekä [Vianmääritys](troubleshooting.md) käsitellään ongelmia, joiden selvittäminen jatkuu tarkistuksen jälkeen. Tarkistusten taustalla olevat säännöt kuvataan sivuilla [Puuttuvat rajapinnat](api/not-exposed.md), [Tapahtumat](events.md), [Käyttöoikeudet ja pääsynhallinta](permissions.md) ja [WASM-rajapinnan käytännöt](api-conventions.md).
+[Rajapinnan sidontojen selaimessa](api/bindings-surface.mdx) näkyvät kaikki sidotut tyypit ja jäsenet samoine saatavuusmerkintöineen. Sivut [Kääntäjän virheet ja virheenkorjaus](errors-and-debugging.md) ja [Vianmääritys](troubleshooting.md) auttavat selvittämään ongelmia tarkistuksen jälkeen. Tarkistusten perustana ovat sivut [Puuttuvat rajapinnat](api/not-exposed.md), [Tapahtumat](events.md), [Käyttöoikeudet ja pääsynhallinta](permissions.md) ja [WASM-rajapinnan käytännöt](api-conventions.md).

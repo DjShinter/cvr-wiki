@@ -1,24 +1,20 @@
 ---
 title: "CVR Advanced Avatar Settings Trigger Helper"
-description: "고급 아바타 설정(AAS) 트리거의 빈 헬퍼 컴포넌트로, 사용 비권장 상태이며 클라이언트에서 제거되어 기존 프리팹을 위해 CCK에만 남아 있습니다."
+description: "고급 아바타 설정 트리거의 사용 비권장 헬퍼로, 기능이 없으며 클라이언트에서 제거되어 기존 프리팹을 위해 CCK에만 남아 있습니다."
 source: "ABI.CCK.Components.CVRAdvancedAvatarSettingsTriggerHelper (Assembly-CSharp.dll)"
-sourceHash: "41338fcb6424"
+sourceHash: "632067076384"
 ---
 
-고급 아바타 설정(AAS) 트리거의 이 헬퍼 컴포넌트는 사용 비권장 상태로, 클래스가 비어 있고 클라이언트에서도 제거되었습니다. 트리거가 필요하면 [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger)를 직접 설정합니다.
+이 헬퍼는 사용 비권장 상태로, 기능이 없으며 클라이언트에서도 제거되었습니다. 대신 [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger)를 직접 설정합니다.
 
 <Badge text="허용 목록에 없음" variant="caution" /> <Badge text="사용 비권장" variant="caution" />
 
-## 지원 상태 [#status]
+## 지원 상태
 
-CCK는 이 클래스를 `[CVRComponent(ComponentStatus.Deprecated)]`로 표시하고 Add Component 메뉴에서 숨깁니다. 소스 주석에는 클라이언트에서 제거되었다고 명시되어 있으며, 실제 게임 파일에도 같은 이름의 클래스가 없습니다. CCK에 있던 멤버(`triggers`, `onEnter`, `onExit`, `onStay`)는 모두 주석으로 처리되어 현재 클래스에는 필드가 하나도 없습니다.
+CCK에서는 이 컴포넌트를 사용 비권장으로 표시하고 Add Component 메뉴에서 숨깁니다. 기존의 `triggers`, `onEnter`, `onExit`, `onStay` 설정이 모두 제거되어 필드가 하나도 남아 있지 않습니다. 게임에서도 이 컴포넌트를 인식하지 못하므로 스크립트가 누락된 상태로 아무 동작도 하지 않습니다.
 
-기존 프리팹에 이 컴포넌트가 남아 있다면 제거한 뒤 트리거 자체를 설정합니다.
+기존 프리팹에 이 컴포넌트가 남아 있으면 삭제하고 트리거 자체를 설정합니다.
 
-## 관련 문서 [#related]
+## 관련 문서
 
-트리거와 포인터 설정은 각각 [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger)와 [CVR Pointer](cvr-pointer)에서 다룹니다.
-
-## 소스 [#source]
-
-타입 `ABI.CCK.Components.CVRAdvancedAvatarSettingsTriggerHelper`는 `Assembly-CSharp.dll`에 정의되어 있습니다.
+[CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger)와 [CVR Pointer](cvr-pointer)를 참고합니다.

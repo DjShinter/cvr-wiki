@@ -3,51 +3,59 @@ title: "Fluid Volume"
 description: "Definiert einen quader- oder kugelförmigen Flüssigkeitsbereich mit einstellbarer Dichte und optionaler Strömung, in dem Spieler schwimmen und Rigidbodies mit einem Physics Influencer Auftrieb erhalten."
 tags: [cck, components, physics]
 source: "ABI.CCK.Components.FluidVolume (Assembly-CSharp.dll)"
-sourceHash: "72edf24a98e4"
+sourceHash: "bb6b349b042b"
 ---
 
-Ein Fluid Volume füllt einen Quader oder eine Kugel mit Wasser oder einer anderen Flüssigkeit, deren Dichte sich einstellen lässt. Rigidbodies mit einem [Physics Influencer](physics-influencer) treiben darin und werden von der Strömung mitgeführt. Spieler schwimmen, sobald sie in den Flüssigkeitsbereich eintauchen.
+Ein Fluid Volume stellt Wasser oder eine andere Flüssigkeit mit einstellbarer Dichte in Form eines Quaders oder einer Kugel dar. Rigidbodies mit einem [Physics Influencer](physics-influencer) erhalten darin Auftrieb und werden von der Strömung mitgeführt. Spieler können darin schwimmen.
 
 <Badge text="Freigegeben für Props und Welten" variant="success" />
 
-Über den Inhaltsfilter für Props können Spieler die Komponente Fluid Volume von Props entfernen lassen.
+Über den Inhaltsfilter für Props können Spieler Fluid Volumes aus Props entfernen lassen.
 
 ## Felder [#fields]
 
 | Name | Typ | Standardwert | Beschreibung |
-|------|-----|--------------|--------------|
+|---|---|---|---|
 | `volumeType` | `VolumeType` | `Box` | `Box` (1) oder `Sphere` (2). |
-| `extend` | `Vector2` | `(10, 10)` | Breite des Quaders entlang der lokalen X-Achse und Länge entlang der lokalen Z-Achse. |
-| `depth` | `float` | `5` | Höhe des Quaders entlang der lokalen Y-Achse beziehungsweise Radius der Kugel. |
-| `placeFromCenter` | `bool` | `false` | Nur beim Quader. Bei `false` liegt die Oberseite an der Position des GameObjects, sodass sich die Flüssigkeit von dort nach unten erstreckt. Bei `true` liegt der Mittelpunkt des Quaders an dieser Position. |
-| `density` | `float` | `1` | Dichte der Flüssigkeit in kg/L (`1` entspricht Wasser). Zur Berechnung des Auftriebs wird die Dichte mit 1000 multipliziert. |
-| `streamType` | `StreamType` | `Directional` | Bei `Directional` (1) ist die Strömungsrichtung im gesamten Flüssigkeitsbereich gleich. Bei `Outwards` (2) strömt die Flüssigkeit von der Position des GameObjects nach außen. |
-| `streamAngle` | `float` | `0` | Winkel um die lokale Y-Achse in Grad, nur bei Directional. `0` entspricht der lokalen Richtung +Z. |
-| `streamStrength` | `float` | `0` | Kraft der Strömung, die beim Physics Influencer mit dem eingetauchten Volumen des Körpers multipliziert wird. Negative Werte kehren die Strömungsrichtung um. |
-| `splashParticleSystem` | `ParticleSystem` | keines | Gibt beim Eintritt eines Objekts ein einzelnes Partikel an dessen Position aus. Die Komponente ermittelt `startSize` aus der Begrenzungsbox des eintretenden Objekts. |
+| `extend` | `Vector2` | `(10, 10)` | Nur beim Quader. Breite entlang der lokalen X-Achse und Länge entlang der lokalen Z-Achse. |
+| `depth` | `float` | `5` | Quader: Höhe entlang der lokalen Y-Achse. Kugel: Radius. |
+| `placeFromCenter` | `bool` | `false` | Nur beim Quader. Bei `false` liegt die Oberseite an der Position des GameObjects, sodass sich die Flüssigkeit von dort nach unten erstreckt. Bei `true` liegt der Mittelpunkt an dieser Position. |
+| `density` | `float` | `1` | Flüssigkeitsdichte in kg/L (`1` entspricht Wasser). Für die Auftriebsberechnung wird der Wert mit 1000 multipliziert. |
+| `streamType` | `StreamType` | `Directional` | `Directional` (1): einheitliche Strömungsrichtung im gesamten Flüssigkeitsbereich. `Outwards` (2): Strömung von der Position des GameObjects nach außen. |
+| `streamAngle` | `float` | `0` | Nur bei Directional. Winkel um die lokale Y-Achse in Grad, wobei `0` der lokalen Richtung +Z entspricht. |
+| `streamStrength` | `float` | `0` | Strömungskraft. Bei einem Physics Influencer wird sie mit dem eingetauchten Volumen multipliziert. Negative Werte kehren die Strömungsrichtung um. |
+| `splashParticleSystem` | `ParticleSystem` | keines | Gibt beim Eintritt eines Objekts ein Partikel an dessen Position aus, wobei `startSize` anhand seiner Begrenzungsbox gesetzt wird. |
 
 ## Verhalten [#behaviour]
 
-Das Fluid Volume erzeugt seinen Trigger-Collider in `Start` auf einem untergeordneten GameObject namens `FluidTrigger` auf Layer 4 (Water). Für einen Quader wird ein `BoxCollider` mit den Maßen `(extend.x, depth, extend.y)` angelegt, der je nach `placeFromCenter` zentriert oder um die halbe Tiefe nach unten versetzt ist. Für eine Kugel wird ein `SphereCollider` mit dem Radius `depth` angelegt. Damit die Kugel rund bleibt, wird das untergeordnete GameObject in allen Achsen anhand des größten Skalierungswerts des übergeordneten GameObjects skaliert.
+Ein eigener Collider ist nicht erforderlich. Beim Start des Flüssigkeitsbereichs erzeugt das Spiel ein untergeordnetes GameObject namens `FluidTrigger` auf Layer 4 (Water) mit einem Trigger-Collider. Bei einem Quader wird ein `BoxCollider` mit den Maßen `(extend.x, depth, extend.y)` angelegt, der je nach `placeFromCenter` zentriert oder um die halbe Tiefe nach unten versetzt ist. Bei einer Kugel wird ein `SphereCollider` mit dem Radius `depth` angelegt. Die Skalierung des untergeordneten GameObjects richtet sich in allen Achsen nach dem größten Skalierungswert des übergeordneten GameObjects, damit die Kugel rund bleibt.
 
-Die Komponente erkennt nur den automatisch erzeugten Collider als Trigger des Flüssigkeitsbereichs (`IsMainTrigger`) und ignoriert alle anderen Collider am GameObject. Der Flüssigkeitsbereich wirkt nur auf Objekte, deren Layer und Collider Kollisionen mit ihm zulassen.
+Nur der erzeugte Collider gilt als Flüssigkeitsbereich. Andere Collider am GameObject bleiben unberücksichtigt. Objekte, deren Layer oder Collider Kollisionen mit ihm ausschließen, bleiben vollständig unbeeinflusst.
 
-`IsInside(point)` prüft, ob ein Punkt innerhalb der Form liegt. Ist `placeFromCenter` bei einem Quader deaktiviert, reicht es für die Prüfung, dass der Punkt unterhalb der Oberseite und innerhalb der X- und Z-Grenzen liegt. In dieser Konfiguration gibt es für die Prüfung keine untere Grenze. Bei gerichteter Strömung liefert `GetStreamForce(position)` die Strömungsrichtung multipliziert mit `streamStrength`. Bei nach außen gerichteter Strömung multipliziert die Methode den normierten Richtungsvektor von der Position des Flüssigkeitsbereichs zum Abfragepunkt mit `streamStrength`.
+Für den Auftrieb und die Dämpfung von Stimmen gilt bei einem Quader mit deaktiviertem Place From Center jeder Punkt unterhalb der Oberseite und innerhalb der X- und Z-Grenzen als unter Wasser, unabhängig davon, wie weit er unter dem Quader liegt. Eine gerichtete Strömung wirkt in der durch Stream Angle festgelegten Richtung mit der Kraft Stream Strength. Eine nach außen gerichtete Strömung wirkt von der Position des GameObjects weg, unabhängig von der Entfernung mit derselben Kraft. Im Build mit Skripting-Unterstützung können Lua-Skripte einen Punkt mit `IsInside(point)` prüfen und die Strömungskraft an einer Position mit `GetStreamForce(position)` abfragen.
 
-Wird der Flüssigkeitsbereich deaktiviert, behandelt das Spiel dies so, als hätte der Spieler ihn verlassen. Für Schubdüsen oder Propeller, die ausschließlich unter Wasser arbeiten sollen, lässt sich die Wirkung eines [Force Applicator](force-applicator) auf das Innere eines Fluid Volume begrenzen.
+Das Deaktivieren des Flüssigkeitsbereichs gilt für das Spiel als Verlassen des Bereichs durch den Spieler. Für Schubdüsen oder Propeller, die nur unter Wasser arbeiten sollen, lässt sich die Wirkung eines [Force Applicator](force-applicator) auf das Innere eines Fluid Volume begrenzen.
+
+## Spieler [#players]
+
+Spieler beginnen zu schwimmen, sobald ungefähr 80 % ihrer Körpergröße unter der Oberfläche liegen, und hören auf, sobald es nur noch die Hälfte oder weniger ist. Fliegende und sitzende Spieler schwimmen nicht. Wo Spieler im Wasser stehen können, gehen sie zu Fuß. Die Strömung erfasst nur schwimmende Spieler. Dabei wirkt der Durchschnitt der Strömungen aller berührten Flüssigkeitsbereiche, abgeschwächt entsprechend dem Anteil des Körpers, der sich oberhalb der Wasseroberfläche befindet. Wer durch seichtes Wasser watet, wird daher nicht von der Strömung bewegt. Die Dichte bestimmt nur den Auftrieb über den [Physics Influencer](physics-influencer). Spieler schwimmen in jedem Fluid Volume auf dieselbe Weise. Solange ein Spieler schwimmt, ist der Parameter `Swimming` seines Avatars aktiv (siehe [Animator-Parameter](/avatars/animator-parameters)).
+
+## Stimmen unter Wasser [#voices-underwater]
+
+Fluid Volumes können auch Spielerstimmen dämpfen. Voraussetzung ist, dass der jeweilige Spieler Fluid Volumes Affect Voices (Settings, Audio, Experimental) aktiviert hat. Die Option ist standardmäßig deaktiviert. Bei aktiver Einstellung wird die Grenzfrequenz eines Tiefpassfilters für die Stimme eines anderen Spielers in Richtung 400 Hz abgesenkt, wenn sich die Ohren des Zuhörers unter der Oberfläche befinden oder die Sprachposition des anderen Spielers innerhalb eines beliebigen aktiven, aktivierten Fluid Volume liegt. Dadurch klingt auch vom Ufer aus die Stimme eines unter Wasser sprechenden Spielers gedämpft. Die Grenzfrequenz nähert sich in jedem Frame schrittweise dem Zielwert an. Dabei werden sämtliche Fluid Volumes aus der Welt und aus Props berücksichtigt. Der Filter betrifft ausschließlich Spielerstimmen, keine Audioquellen in den Inhalten.
 
 ## Shader-Eigenschaften [#shader-properties]
 
-Hat das GameObject einen Renderer, setzt das Spiel dort in jedem Frame die folgenden Eigenschaften über einen `MaterialPropertyBlock`, damit ein Wasser-Shader die Strömung animieren kann.
+Besitzt das GameObject einen Renderer, setzt das Spiel dort in jedem Frame die folgenden Eigenschaften über einen `MaterialPropertyBlock`, sodass ein Wasser-Shader die Strömung animieren kann.
 
 | Eigenschaft | Typ | Wert |
-|-------------|-----|------|
-| `_StreamDirection` | `Vector` | Bei gerichteter Strömung gibt dieser Vektor die Richtung im Weltkoordinatensystem an. |
+|---|---|---|
+| `_StreamDirection` | `Vector` | Strömungsrichtung im Weltkoordinatensystem (bei gerichteter Strömung). |
 | `_StreamStrength` | `Float` | `streamStrength`. |
 | `_StreamTime` | `Float` | Laufende Summe von `streamStrength * deltaTime` zum Verschieben von Texturen. |
 
-Beim Zeichnen des Gizmos im Editor werden dieselben Werte im gemeinsam genutzten Material des Renderers gesetzt, sodass sich die Strömung auch außerhalb des Play Mode ansehen lässt. Das Gizmo stellt den Flüssigkeitsbereich als halbtransparenten Quader oder als halbtransparente Kugel dar und zeigt bei `streamStrength` ungleich null mit einem Pfeil die Strömungsrichtung an.
+Beim Zeichnen der Gizmos im Editor werden dieselben Werte im gemeinsam genutzten Material des Renderers gesetzt. So lässt sich die Strömung auch außerhalb des Play Mode begutachten. Das Gizmo stellt den Flüssigkeitsbereich als halbtransparenten Quader oder als halbtransparente Kugel dar. Bei `streamStrength` ungleich null zeigt ein Pfeil zusätzlich die Strömungsrichtung an.
 
 ## Verwandte Themen [#related]
 
-Die [Gravity Zone](gravity-zone) ändert die Schwerkraft innerhalb eines Bereichs. Das Fluid Volume ist als `ABI.CCK.Components.FluidVolume` in `Assembly-CSharp.dll` implementiert.
+Mit einer [Gravity Zone](gravity-zone) lässt sich die Schwerkraft innerhalb eines Bereichs ändern.

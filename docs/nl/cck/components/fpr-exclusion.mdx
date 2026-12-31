@@ -1,45 +1,47 @@
 ---
 title: "FPR Exclusion"
-description: "Bepaalt welke boneketens van een Humanoid- of Generic-avatar zichtbaar zijn in de eigen eerstepersoonsweergave van de speler."
+description: "Bepaalt welke boneketens van Humanoid- en Generic-avatars zichtbaar of verborgen zijn in de eigen eerstepersoonsweergave."
 tags: [cck, components, avatar]
 source: "ABI.CCK.Components.FPRExclusion (Assembly-CSharp.dll)"
-sourceHash: "503201d1023f"
+sourceHash: "da7e3e7338b6"
 ---
 
-ChilloutVR verbergt in de eerstepersoonsweergave standaard het hoofd van de avatar. De component FPR Exclusion regelt de zichtbaarheid per boneketen, zodat bijvoorbeeld een helm of haar zichtbaar kan blijven of extra onderdelen verborgen kunnen worden.
+In de eerstepersoonsweergave verbergt ChilloutVR het hoofd van de eigen avatar. Met FPR Exclusion is de zichtbaarheid van iedere boneketen afzonderlijk in te stellen, bijvoorbeeld om een helm of haar zichtbaar te houden of extra onderdelen te verbergen.
 
 <Badge text="Toegestaan voor de lokale avatar" variant="success" />
 
-De instelling geldt uitsluitend voor de eigen weergave van de lokale avatar. Voor andere spelers blijft de volledige avatar altijd zichtbaar.
+De component heeft uitsluitend invloed op de eigen weergave van de avatar die de lokale speler draagt. Andere spelers zien altijd de volledige avatar. Het spel verwijdert de component op hun exemplaar van de avatar, net als op props en in werelden.
 
 ## Velden [#fields]
 
 | Naam | Type | Standaard | Beschrijving |
-|------|------|-----------|--------------|
-| `isShown` | `bool` | `true` | Animeerbare instelling die de keten in de eerstepersoonsweergave zichtbaar maakt bij `true` en verbergt bij `false`. |
-| `target` | `Transform` | geen | Begin van de boneketen, met alle onderliggende objecten tot aan de volgende component FPR Exclusion. |
-| `shrinkToZero` | `bool` | `true` | De Inspector biedt twee manieren om de keten te verbergen. Shrink (`true`) schaalt de Transforms naar nul en Cut (`false`) verbergt de hoekpunten van de mesh. |
+|---|---|---|---|
+| `isShown` | `bool` | `true` | Toont (`true`) of verbergt (`false`) de keten in de eerstepersoonsweergave. Animeerbaar. |
+| `target` | `Transform` | geen | Begin van de boneketen, met alle onderliggende objecten tot aan de volgende Transform die het doel is van een andere FPR Exclusion. Als het veld leeg is, geldt het eigen GameObject van de component als doel. |
+| `shrinkToZero` | `bool` | `true` | Verbergmodus. In de Inspector staat deze als Shrink (`true`) of Cut (`false`). Shrink trekt de delen van skinned meshes die gewichten voor de keten hebben samen tot één punt. Cut verwijdert die delen uit beeld. |
 
-Per GameObject is één FPR Exclusion toegestaan (`DisallowMultipleComponent`). De Inspector geeft aan op welke Transforms de component werkt en toont voor die Transforms gizmo's.
+Renderers op de keten zelf, zoals de mesh van een hoed die onder de bone voor het hoofd staat, worden in beide modi in hun geheel verborgen.
 
-## Automatische uitsluiting van het hoofd [#automatic-head-hiding]
+Per GameObject is één FPR Exclusion toegestaan. De component hoeft niet op de bone te staan waarvan die de zichtbaarheid regelt, want `target` kan naar elke Transform in de avatar verwijzen. Geef elke FPR Exclusion een eigen doel, omdat bij twee componenten met hetzelfde doel alleen de eerste in de hiërarchie effect heeft. De Inspector geeft aan welke Transforms onder de uitsluiting vallen, toont daarbij gizmo's en geeft een waarschuwing als de component zich niet onder een CVR Avatar bevindt.
 
-Ook voor het standaardgedrag gebruikt het spel een FPR Exclusion. Bij het laden van een geldige Humanoid-avatar waarvan de bone voor het hoofd nog geen FPR Exclusion heeft, voegt het spel die toe met `target` op het hoofd en `isShown = false`. Voeg zelf een FPR Exclusion toe aan de bone voor het hoofd om dit standaardgedrag aan te passen.
+## Automatisch verbergen van het hoofd [#automatic-head-hiding]
 
-## Gedrag [#behaviour]
+Het standaardgedrag voor het verbergen van het hoofd berust eveneens op een FPR Exclusion. Bij een geldige Humanoid-avatar zonder FPR Exclusion op de bone voor het hoofd voegt het spel bij het laden van de avatar een exemplaar toe, met `target` op het hoofd en `isShown` uit. Voeg zelf een FPR Exclusion toe aan de bone voor het hoofd om het standaardgedrag aan te passen. Zet `isShown` daarop aan om het hoofd zichtbaar te houden.
 
-Bij het laden koppelt het spel een component die de Transforms schaalt of de hoekpunten verbergt. Als `isShown` op `false` staat, past het spel de begintoestand eenmaal toe.
+## Zichtbaarheid wijzigen in het spel [#changing-visibility-in-game]
 
-De Animator kan de zichtbaarheid regelen zonder code. Als een animatie `isShown` wijzigt, verwerkt het spel die wijziging via `OnDidApplyAnimationProperties` en werkt het de zichtbaarheid bij. De methode `UpdateExclusions()` past de huidige toestand opnieuw toe.
+Bij het laden van de avatar verbergt het spel alle ketens waarvan `isShown` uitstaat. De overige blijven zichtbaar. Daarna is de zichtbaarheid van een keten zonder code vanuit de Animator te wijzigen. Zodra een animatie `isShown` wijzigt, verschijnt of verdwijnt de keten. Stuur de animatie aan vanuit een schakelaar in de Advanced Avatar Settings van de [CVR Avatar](cvr-avatar) om die ook via het menu te kunnen bedienen.
 
-## Ondersteuning voor het naamlabel `[FPR]` [#legacy-fpr-name-tag]
+## Oud naamlabel `[FPR]` [#legacy-fpr-name-tag]
 
-Het spel ondersteunt ook de oudere methode waarbij de naam van een GameObject `[FPR]` bevat. Bij het verzamelen van de Renderers voor de eerstepersoonsweergave slaat het spel de Renderer op dat object helemaal over, zodat die zichtbaar blijft wanneer het spel het hoofd verbergt.
+Ook de oudere methode werkt nog. Het systeem voor de eerstepersoonsweergave negeert een Renderer op een GameObject waarvan de naam `[FPR]` bevat, zodat die Renderer zichtbaar blijft wanneer het hoofd wordt verborgen.
+
+Avatars die met de oude FPR-lijst op [CVR Avatar](cvr-avatar) zijn gebouwd, tonen een melding in de Inspector van CVR Avatar. Migrate FPR Settings zet de lijst om in FPR Exclusion-componenten op een nieuw GameObject met de naam `CCK.FPRExclusions` bij het hoofdobject van de avatar, met één onderliggend object per vermelding. Remove FPR Settings verwijdert de oude lijst. Beide handelingen zijn onomkeerbaar en het resultaat kan nog aanpassingen vereisen.
 
 ## FPR-debugweergave in het spel [#debugging-in-game]
 
-De instellingen van Portable Camera bevatten de rubriek First Person Render Debug met de schakelaar Display FPR Exclusions. Schakel die optie in en richt de camera op de lokale avatar om te zien hoe het spel die in de eerstepersoonsweergave rendert.
+De instellingen van Portable Camera bevatten de rubriek First Person Render Debug met de schakelaar Display FPR Exclusions. Schakel die in en richt de camera op de lokale avatar om te zien hoe het spel die in de eerstepersoonsweergave rendert.
 
 ## Verwante onderwerpen [#related]
 
-Een FPR Exclusion hoort op een bone onder een [CVR Avatar](cvr-avatar). De implementatie staat in `ABI.CCK.Components.FPRExclusion`, `ABI.CCK.Components.IExclusionBehaviour` en `ABI_RC.Core.Player.AvatarClone` in `Assembly-CSharp.dll`.
+Plaats een FPR Exclusion op bones onder een [CVR Avatar](cvr-avatar).

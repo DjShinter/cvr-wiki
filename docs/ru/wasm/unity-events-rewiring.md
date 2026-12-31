@@ -1,135 +1,124 @@
 ---
-title: Перенастройка событий Unity
-description: CCK перенастраивает постоянные обработчики событий Unity при сборке проекта, чтобы кнопки, переключатели и ползунки могли вызывать методы компонентов WASM.
+title: Вызов скриптов из событий Unity
+description: Вызов методов скриптов WASM в ChilloutVR из компонентов интерфейса Button, Toggle, Slider или поля ввода, CVR Interactable и других источников UnityEvent, поддерживаемые типы аргументов и отладка несрабатывающих вызовов.
 tags: [wasm, unity-events]
-source: "WasmBuildProcessor (Assembly-CSharp-Editor.dll)"
-sourceHash: "7343b063ca07"
+source: "WasmScripting.ExternallyVisibleAttribute (Assembly-CSharp.dll)"
+sourceHash: "48e545845276"
 ---
 
-При привязке кнопки к скрипту в окне Inspector событие `UnityEvent`, на котором основаны `Button.onClick`, `Slider.onValueChanged`, триггеры CCK и другие события, сохраняет постоянный вызов. В сериализованных данных вызова хранятся ссылка на конкретный `Object` и имя метода. Поскольку при сборке CCK заменяет каждый `WasmBehaviour`, он перенастраивает и все постоянные вызовы, адресованные этому компоненту. Новой целью вызова становится `WasmRuntimeBehaviour`, а исходный метод заменяется одним из фиксированного набора методов-посредников, которые вызывают методы модуля WASM по имени.
+В мирах и предметах можно привязать событие компонента интерфейса `Button`, `Toggle`, `Slider`, `Dropdown` или поля ввода, компонента CVR Interactable или любого другого компонента с UnityEvent к методу скрипта в окне Inspector, как при работе с обычным скриптом Unity. Метод должен быть объявлен как `public`, иметь атрибут `[ExternallyVisible]` и не принимать аргументов или принимать один аргумент типа `int`, `float`, `string`, `bool` или `UnityEngine.Object`. События анимации не могут вызывать его напрямую (см. [Источники вызова](#where-the-call-can-come-from)).
 
-## Таблица перенастройки [#the-rewrite-map]
+## Настройка вызова [#setting-it-up]
 
-При перенастройке CCK выбирает методы по таблице соответствий `WasmBuildProcessor.RewireMap`.
-
-| Исходный тип аргумента (`m_Mode`) | Метод записи аргумента | Метод запуска вызова | Поле сериализованного аргумента |
-| --- | --- | --- | --- |
-| `UnityEngine.Object` | `set__InternalEventObjectArg` | `TriggerScriptEventObject` | `m_ObjectArgument` |
-| `int` | `set__InternalEventIntArg` | `TriggerScriptEventInt` | `m_IntArgument` |
-| `float` | `set__InternalEventFloatArg` | `TriggerScriptEventFloat` | `m_FloatArgument` |
-| `string` | `set__InternalEventStringArg` | `TriggerScriptEventString` | `m_StringArgument` |
-| `bool` | `set__InternalEventBoolArg` | `TriggerScriptEventBool` | `m_BoolArgument` |
-
-Режим `m_Mode` задаётся одним из значений перечисления Unity `PersistentListenerMode`.
-
-| Значение | Имя | Действие |
-| --- | --- | --- |
-| 0 | EventDefined | CCK берёт тип аргумента из параметра типа самого события и подставляет подходящую пару методов. Если аргумента нет, остаётся один вызов `TriggerScriptEvent`. |
-| 1 | Void | Аргумента нет. CCK подставляет один вызов `TriggerScriptEvent("MethodName")`. |
-| 2 | Object | CCK подставляет `set__InternalEventObjectArg` + `TriggerScriptEventObject`. |
-| 3 | Int | `set__InternalEventIntArg` + `TriggerScriptEventInt`. |
-| 4 | Float | `set__InternalEventFloatArg` + `TriggerScriptEventFloat`. |
-| 5 | String | `set__InternalEventStringArg` + `TriggerScriptEventString`. |
-| 6 | Bool | `set__InternalEventBoolArg` + `TriggerScriptEventBool`. |
-
-## Последовательность из двух вызовов [#the-two-call-pattern]
-
-Если режим предусматривает аргумент, обработчик сборки заменяет исходный сериализованный вызов двумя последовательными вызовами.
-
-1. Метод записи аргумента `set__InternalEventXxxArg(value)` сохраняет в компоненте среды выполнения значение, заданное заранее или полученное от события.
-2. Метод запуска вызова `TriggerScriptEventXxx("MethodName")` передаёт управление модулю WASM, который извлекает сохранённый аргумент и вызывает с ним нужный метод.
-
-Для вызова метода записи режим от 2 до 6 выбирается по исходному типу аргумента. Метод запуска всегда вызывается в режиме `5` (String), поскольку его сериализованный аргумент представляет собой строку с именем метода.
-
-## Заранее заданный аргумент и аргумент, переданный событием [#hardcoded-vs-event-defined-arguments]
-
-Если в окне Inspector для события с целочисленным аргументом указано, например, `42`, Unity сохраняет это значение в сериализованных данных постоянного вызова. Для заранее заданного аргумента `isHardcoded = true`, и метод записи получает сохранённое значение без изменений.
-
-Если значение задаёт само событие, аргумент поступает во время выполнения. Так, `Slider.onValueChanged(float)` передаёт текущее значение ползунка. В таком режиме `isHardcoded = false`, поэтому при сборке поле аргумента метода записи обнуляется, а при вызове его заполняет среда выполнения.
-
-## `m_TargetAssemblyTypeName` [#m_targetassemblytypename]
-
-При перенастройке каждого вызова CCK записывает в это поле `"WasmScripting.WasmRuntimeBehaviour, Assembly-CSharp"`, полное имя типа компонента среды выполнения на стороне хоста с указанием сборки. По этому имени Unity через рефлексию находит метод во время выполнения, когда исходного MonoScript уже нет.
-
-## Обязательный атрибут `[ExternallyVisible]` [#externallyvisible-is-required]
-
-Атрибут `WasmScripting.ExternallyVisibleAttribute` делает метод доступным для вызова извне модуля WASM. Хост вызывает метод с атрибутом `WasmScripting.ExternallyVisibleAttribute` через `TriggerScriptEvent(methodName)`. Начиная с Preview.11-WASM это единственный способ для хоста вызвать метод по имени.
-
-Поэтому любой метод, назначенный постоянному обработчику UnityEvent, должен быть объявлен как `public` и помечен атрибутом `[ExternallyVisible]`. Это касается Button.onClick, Toggle.onValueChanged, Slider.onValueChanged, событий анимации, CVRInteractable и других подобных источников событий.
+1. Напишите метод `public` без параметров или с одним параметром поддерживаемого типа и добавьте к нему атрибут `[ExternallyVisible]`.
+2. Выберите компонент с событием, например `Button`, и нажмите + под соответствующим событием (On Click).
+3. Перетащите игровой объект со скриптом в поле объекта, затем выберите скрипт и метод из списка функций. Если метод принимает параметр, выберите пункт в разделе Dynamic для получения значения компонента (значения ползунка, состояния переключателя, текста) или пункт в разделе Static, чтобы ввести фиксированное значение.
+4. Выполните сборку. Во время сборки CCK перенаправляет каждый вызов в скрипт и выводит по одной строке `[RewireUnityEvents]` на вызов в окне Console редактора Unity.
 
 ```csharp
+using UnityEngine;
 using WasmScripting;
 
 public partial class Panel : WasmBehaviour
 {
-    [ExternallyVisible]
-    public void OnButtonClicked() { /* wired to Button.onClick in inspector */ }
+    [ExternallyVisible] public void OnButtonClicked()               { Debug.Log("[Panel] clicked"); }
+    [ExternallyVisible] public void OnToggled(bool on)              { Debug.Log("[Panel] toggle " + on); }
+    [ExternallyVisible] public void OnSliderChanged(float value)    { Debug.Log("[Panel] slider " + value); }
+    [ExternallyVisible] public void OnCountSet(int count)           { Debug.Log("[Panel] count " + count); }
+    [ExternallyVisible] public void OnNameEntered(string text)      { Debug.Log("[Panel] name " + text); }
+    [ExternallyVisible] public void OnObjectPicked(GameObject item) { Debug.Log("[Panel] picked " + item.name); }
 }
 ```
 
-### Методы с обязательным атрибутом [#what-needs-the-attribute]
+## Обязательный атрибут `[ExternallyVisible]` [#externallyvisible-is-required]
 
-Атрибут требуется каждому методу, на который ссылается постоянный обработчик UnityEvent, даже если событие не передаёт аргументов, как `UnityEngine.UI.Button.onClick`. То же правило действует для всех методов, которые хост вызывает по имени. Среди них методы, вызываемые из `CVRInteractable`, обработчики событий `CVRPointer`, передаваемых через `TriggerScriptEvent`, и обработчики событий анимации.
+Игра вызывает метод по имени и таким способом находит только методы, помеченные `[ExternallyVisible]`. При отсутствии атрибута ошибок не возникает: метод виден в окне Inspector, сборка проходит успешно, но во время выполнения вызов ничего не делает и сообщения об ошибке нет. Атрибут работает и с закрытыми методами, однако в списке функций Unity доступны только публичные, поэтому объявите метод как `public`.
 
-### Методы и подписки без обязательного атрибута [#what-doesnt]
+Присвойте каждому методу, который вызывается таким способом, уникальное имя. Модулю известен только один метод с данным именем, первый объявленный в классе. Другие перегрузки никогда не вызываются, а привязка перегруженного метода к событию с динамическим значением может привести к ошибке сборки.
 
-Методам жизненного цикла Unity (`Start`, `Update`, `LateUpdate`, `FixedUpdate`, `OnEnable`, `OnDisable`, `OnDestroy`, семейства `OnTrigger*` / `OnCollision*`) атрибут не требуется, поскольку `WasmBuildProcessor.ScanForUnityEvents` находит их по именам из перечисления. По тому же принципу обработчики игровых событий (`OnPlayerJoined`, `OnPlayerLeft`, `OnPlayerRespawned`, `OnPropSpawned/Despawned`, `OnPlayerTriggerEnter/Stay/Exit`, `OnPlayerCollisionEnter/Stay/Exit`, `OnPropTrigger*`, `OnPropCollision*`, `OnPortalCreated/Destroyed`, `OnInstanceOwnerChange`, `OnInputReady`, `OnWorldPermissionsChanged`) обнаруживает `ScanForGameEvents`. Обработчик `OnInstanceOwnerChange` находится так же, как остальные, однако в текущей сборке игры `Networking.GetInstanceOwner()` не возвращает реального игрока. Выбор игрока, который управляет общим состоянием, не должен зависеть от владельца экземпляра. Рабочая схема приведена в разделе [Сетевой обмен](networking.md#authority-patterns).
+Методам, которые игра вызывает автоматически, атрибут не нужен. К ним относятся обработчики событий Unity и игры, такие как `Update` или `OnPlayerJoined`. Атрибут также не нужен методам, подписанным на `Networking.OnReceiveMessage`, и при вызовах между собственными скриптами.
 
-При подписке через делегат, например `Networking.OnReceiveMessage += HandleMessage`, хост вызывает обработчик по указателю делегата, поэтому поиск по имени в диспетчере и сам атрибут не требуются. Прямые вызовы между компонентами одной виртуальной машины, например `other.RunMethod()`, тоже обходятся без атрибута. Это обычные вызовы C# внутри модуля WASM, которые не обращаются к хосту.
+## Типы аргументов [#argument-types]
 
-### Почему метод, привязанный к UnityEvent, не вызывается? [#failure-mode]
+| Тип параметра | Статическое значение из окна Inspector | Динамическое значение из события |
+| --- | --- | --- |
+| Нет | Да | Неприменимо |
+| `int` | Да | Да, например из `Dropdown.onValueChanged` |
+| `float` | Да | Да, например из `Slider.onValueChanged` |
+| `string` | Да, кроме пустой строки | Да, кроме пустой строки |
+| `bool` | Да | Да, например из `Toggle.onValueChanged` |
+| `UnityEngine.Object` или любой производный класс, например `GameObject`, `Transform` или `Material` | Да, кроме None | Да, кроме None |
+| Любой другой тип, например `Vector2` из `ScrollRect.onValueChanged` | Unity не предлагает такой вариант | Нет |
 
-Отсутствие атрибута у метода, привязанного к UnityEvent, не вызывает ошибок ни в редакторе, ни при сборке. CCK по-прежнему заменяет обработчик вызовом `TriggerScriptEvent("YourMethod")`, однако в диспетчере, который инструменты сборки CCK создают для модуля WASM, нет записи с этим именем. Поэтому привязка кнопки видна в окне Inspector, однако при нажатии код не выполняется и сообщения об ошибке нет.
+В трёх случаях возникает ошибка во время выполнения, о которой сообщается в журнале игры, а метод не вызывается. Пустая строка, заданная статически или переданная из очищенного поля ввода, приводит к `ArgumentNullException`. Аргумент со ссылкой на объект со значением None приводит к `NullReferenceException`. Динамическое значение неподдерживаемого типа отбрасывается при сборке. В результате игра пытается вызвать метод без аргумента и получает `IndexOutOfRangeException` ещё до начала выполнения метода. Для таких событий используйте метод без параметров и считывайте значение непосредственно из компонента.
 
-## Поддерживаемые сигнатуры [#supported-signatures]
+Помимо вызова методов скрипта, UnityEvent позволяет включать и отключать скрипт через его флажок `enabled`. Унаследованные методы, вызовы которых не имеют смысла в игре (`SendMessage`, `SendMessageUpwards`, `BroadcastMessage`, `CancelInvoke`, `StopCoroutine` и `StopAllCoroutines`), отключаются при сборке.
 
-Перенастроить можно только вызовы методов, которые принимают не более одного аргумента.
+## Источники вызова [#where-the-call-can-come-from]
+
+| Источник | Настройка привязки |
+| --- | --- |
+| Компоненты интерфейса (`Button`, `Toggle`, `Slider`, `Scrollbar`, `Dropdown`, поля ввода) в мирах и предметах | Через соответствующее событие в окне Inspector, как описано выше. В аватарах использовать их нельзя: при загрузке аватара игра удаляет все объекты интерфейса. |
+| CVR Interactable в мирах и предметах | Добавьте действие с операцией Method Call и привяжите метод к его событию. |
+| События анимации в мирах и предметах | Прямой вызов невозможен. При загрузке контента игра удаляет все события анимации, функции которых не входят в короткий список функций компонентов CVR, поэтому событие с именем метода скрипта не поступит. Единственный способ вызова предусматривает пользовательский триггер CVR Interactable: укажите для функции события анимации имя `CustomTrigger`, добавьте CVR Interactable на тот же игровой объект, что и `Animator`, и настройте действие On Custom Trigger с операцией Method Call, вызывающей нужный метод. |
+| Другие компоненты контента | Любое событие UnityEvent компонента, который игра сохраняет для данного типа контента. В разделе [Разрешённые компоненты](/cck/allowed-components) перечислены компоненты, которые сохраняются для каждого типа контента, и вызовы событий, которые остаются доступными. |
+
+## Клиент, на котором выполняется метод [#which-client-runs-the-method]
+
+Событие UnityEvent обрабатывается на том клиенте, на котором оно срабатывает, и другим клиентам ничего не передаётся. При нажатии кнопки интерфейса метод выполняется только у нажавшего её игрока. Если результат должны увидеть все, отправьте сетевое сообщение и обработайте его на каждом клиенте:
 
 ```csharp
-public partial class Panel : WasmBehaviour
+using System;
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+// A Button calls Ring() only on the client of the player who clicked it.
+// The message makes every client run the same reaction.
+public partial class ClickBroadcaster : WasmBehaviour
 {
-    public void OnButtonClicked()             { }   // Void mode
-    public void OnSliderChanged(float v)      { }   // Float mode
-    public void OnNameEntered(string name)    { }   // String mode
-    public void OnToggled(bool on)            { }   // Bool mode
-    public void OnCountSet(int n)             { }   // Int mode
-    public void OnObjectPicked(UnityEngine.Object o) { }  // Object mode
+    public AudioSource bell;
+
+    void Start()  { Networking.OnReceiveMessage += OnMessage; }
+    void OnDestroy() { Networking.OnReceiveMessage -= OnMessage; }
+
+    [ExternallyVisible]
+    public void Ring()
+    {
+        BufferWriter writer = new BufferWriter();
+        writer.Write((byte)1);
+        Networking.SendMessage(writer, null, SendType.Reliable, loopback: true);
+    }
+
+    private void OnMessage(Player sender, Span<byte> message)
+    {
+        if (message.Length > 0 && message[0] == 1)
+            bell.Play();
+    }
 }
 ```
 
-В самой Unity постоянный вызов рассчитан максимум на один аргумент. Если методу нужны несколько аргументов, объедините данные в одном аргументе обработчика и вызовите нужный метод из этого обработчика.
+Параметр `loopback: true` обеспечивает доставку сообщения и в собственный экземпляр скрипта отправителя, поэтому нажавший кнопку игрок слышит звонок благодаря тому же обработчику. Размеры сообщений и ограничения частоты вызовов описаны на странице [Сетевой обмен](networking.md).
 
-## Перенастройка при сборке [#integration-in-the-build-flow]
+Обратное направление, при котором скрипт содержит поле `UnityEvent` и вызывает событие из кода, описано в разделе [Поля UnityEvent](serialization.md#unityevent-fields). В текущем CCK обработчики таких событий никогда не вызываются.
 
-Перенастройка событий выполняется на последнем из трёх этапов `WasmBuildProcessor.BuildScripts`.
+## Почему вызов не срабатывает? [#when-the-call-does-nothing]
 
-1. CCK заменяет `WasmBehaviour` на `WasmRuntimeBehaviour` и сохраняет соответствие между идентификаторами исходных и новых экземпляров.
-2. Метод `RemapWasmBehaviourReferences(...)` заменяет все сериализованные ссылки на прежние компоненты ссылками на новые компоненты среды выполнения.
-3. Метод `RewireUnityEvents(...)` рекурсивно ищет в каждом компоненте записи `SerializedProperty` типа `PersistentCall`. По идентификаторам экземпляров он определяет, какие вызовы были привязаны к заменённым компонентам, и перенастраивает их по таблице выше.
+Проверьте окно Console редактора Unity после сборки и журнал игры после нажатия кнопки. При сборке для каждого перенаправленного вызова выводится одна строка, например `[RewireUnityEvents] Panel.OnButtonClicked() -> TriggerScriptEvent` или `[RewireUnityEvents] Panel.OnSliderChanged (event-defined, Float) -> setter+trigger`.
 
-## Отладочные сообщения в журнале [#debug-logging]
-
-Для каждого перенастроенного вызова обработчик сборки добавляет в журнал записи такого вида.
-
-```text
-[RerouteUnityEvents] -> Step 1: Panel.set__InternalEventIntArg
-[RerouteUnityEvents] -> Step 2: Panel.TriggerScriptEventInt("OnCountSet")
-```
-
-Чтобы узнать, перенастроил ли CCK конкретный постоянный вызов, проверьте после сборки, есть ли соответствующие записи в окне Console редактора Unity.
-
-## Ограничения перенастройки [#what-to-avoid]
-
-Вызов `UnityEvent.AddListener(lambda)` добавляет динамический обработчик только на время выполнения кода C#, без постоянного вызова. У компонента среды выполнения WASM нет эквивалента такой подписки, поэтому настройте постоянные вызовы в окне Inspector или реализуйте рассылку событий в самом модуле WASM. При перенастройке вызовов из интерфейса поддерживаются методы с одним аргументом или без аргументов. Для аргумента подходят только перечисленные в таблице примитивные типы, которые Unity может сериализовать, и `Object`. Вызовы с несериализуемым аргументом, например пользовательской структурой, перенастроить нельзя.
-
-## Исходный код [#source]
-
-| Тип | Назначение |
+| Симптом | Причина и решение |
 | --- | --- |
-| `WasmBuildProcessor` | Методы `RewireUnityEvents`, `RecursiveRewire`, `RewireCall`, `RewireVoidTarget`, `RewireEventDefinedTarget` и словарь `RewireMap`, который сопоставляет каждому режиму пару методов записи и запуска вызова. |
-| `WasmRuntimeBehaviour` | Методы записи `_InternalEventXxxArg` и методы-посредники `TriggerScriptEvent` / `TriggerScriptEvent{String,Int,Float,Bool,Object}`, на которые перенаправляются вызовы. |
-| `WasmScripting.ExternallyVisibleAttribute` | Атрибут, по которому диспетчер модуля WASM находит доступные методы. |
+| Для вызова нет строки `[RewireUnityEvents]` | Событие привязано не к скрипту данного контента или не имеет цели. Проверьте поле объекта у события. |
+| Строка есть, в журнале игры нет сообщений | У метода отсутствует атрибут `[ExternallyVisible]` или метод был переименован после привязки (в таком случае Unity показывает, что цель отсутствует). Добавьте атрибут или выберите метод заново. |
+| `-> no-op (disabled)` | Событие вызывает один из отключённых унаследованных методов, например `SendMessage`. |
+| `(event-defined, fallback) -> TriggerScriptEvent` для метода с параметром | Тип значения события не поддерживается. В журнале игры появится `IndexOutOfRangeException`. |
+| Предупреждение `Unhandled argument mode` | Вызов использует режим передачи аргумента, который CCK не перенаправляет. Привяжите вызов заново с поддерживаемым типом. |
+| `ArgumentNullException` или `NullReferenceException` в журнале игры | Передана пустая строка или ссылка на объект со значением None. |
+| `... threw ..., dispatching to the wasm module to handle.` | Метод был запущен, но один из вызовов внутри него отклонён (см. [Доступ скриптов к объектам](permissions.md)). |
+| Результат виден только на локальном клиенте | Ожидаемое поведение для событий интерфейса. Отправьте сетевое сообщение, как показано выше. |
+
+В первой строке метода добавьте вызов `Debug.Log` с тегом, чтобы по журналу игры можно было определить, выполнялся ли метод вообще.
 
 ## См. также [#related]
 
-События Unity и игры, которые обработчик сборки находит с помощью отдельного механизма, перечислены на странице [События](events.md). Экспортируемые функции `scripting_call_trigger_script_event*`, принимающие перенастроенные вызовы, описаны на странице [Жизненный цикл среды выполнения](runtime-lifecycle.md), а рекомендуемые сигнатуры методов компонента приведены на странице [Создание скрипта WASM](authoring.md).
+На странице [События](events.md) перечислены события, обработчики которых игра вызывает по имени. Правила написания классов скриптов описаны на странице [Создание скрипта WASM](authoring.md), а расположение журнала игры указано в разделе [Ошибки компиляции и отладка](errors-and-debugging.md).

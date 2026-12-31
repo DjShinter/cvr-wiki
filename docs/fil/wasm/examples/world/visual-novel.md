@@ -3,25 +3,25 @@ title: Visual novel o storyboard
 description: Maliit na engine para sa mga visual novel sa world na nagpapakita ng teksto nang paisa-isang character at nagbibigay ng dalawang pagpipilian sa bawat sangay ng kuwento.
 tags: [wasm, examples, world, game, visual-novel]
 source: docs/examples/world/VisualNovel.cs
-sourceHash: "5f00569b5a63"
+sourceHash: "31eecae3d807"
 ---
 
-Gamit ang maliit na engine na ito, maaaring maglagay sa world ng visual novel o storyboard na may dialog na nagsasanga ayon sa pinipili ng manlalaro. Sa Inspector, maaaring i-edit ang kuwento na nakaayos bilang array ng mga struct na `DialogNode`. Sa bawat node, nakatala kung sino ang nagsasalita, ang teksto ng dialog, ang susunod na node bilang default, at ang dalawang string para sa mga pagpipilian kasama ang index na pupuntahan ng bawat isa. Ipinapakita ng script ang teksto nang paisa-isang character. Kapag nakalabas na ang buong teksto, ipinapakita ng script ang panel na may dalawang pagpipilian kung may nakatakdang pagpipilian sa node, o ang button para magpatuloy kung wala. Lokal sa scene ang buong proseso at hindi ito gumagamit ng storage o networking.
+Isa itong maliit na engine para sa dialog na nagsasanga, gaya ng ginagamit sa visual novel o storyboard sa isang world. Nakaayos ang kuwento bilang array ng mga struct na `DialogNode` na maaaring i-edit sa Inspector. Nakasaad sa bawat node kung sino ang nagsasalita, ang teksto, ang susunod na node bilang default, at ang dalawang string para sa mga pagpipilian kasama ang index na pupuntahan ng bawat isa. Paisa-isang character na ipinapakita ng script ang teksto, saka ito nagpapakita ng button para magpatuloy o panel na may dalawang pagpipilian, depende kung may nakatakdang pagpipilian sa kasalukuyang node. Lokal sa scene ang buong proseso at walang ginagamit na storage o networking, kaya nababasa ng bawat manlalaro ang kuwento sa sarili niyang bilis. Ginawa ang script para sa world at wala itong ginagamit na feature na para lamang sa world, kaya tumatakbo rin ito sa prop.
 
-## Pag-set up ng scene [#scene-setup]
+## Pag-set up ng scene
 
-Gumamit ng Canvas sa world na may mga sumusunod na elemento.
+Kailangan ng Canvas sa world na may mga sumusunod na elemento.
 
 | Elemento | Gamit |
 | --- | --- |
-| `speakerLabel` (TMP) | Label ng kasalukuyang nagsasalita. |
-| `textLabel` (TMP) | Label para sa tekstong unti-unting lumalabas sa dialog. |
-| `continuePanel` | Panel na may button na `Advance` (`onClick` → `OnAdvanceClicked`). |
-| `choicePanel` | Panel na may dalawang button na may mga label na `choiceALabel` at `choiceBLabel`, na nakakabit sa `OnChoiceAClicked` at `OnChoiceBClicked`, ayon sa pagkakasunod. |
+| `speakerLabel` (TMP) | Kung sino ang nagsasalita. |
+| `textLabel` (TMP) | Teksto ng dialog (unti-unting lumalabas). |
+| `continuePanel` | Button na gumagamit ng `Advance` (`onClick` → `OnAdvanceClicked`). |
+| `choicePanel` | Dalawang button na may mga label na `choiceALabel`, `choiceBLabel`, na nakakabit sa `OnChoiceAClicked` at `OnChoiceBClicked`. |
 
-Sa root ng world, idagdag ang component na `VisualNovel` at ayusin ang mga bahagi ng kuwento sa array nitong `nodes[]`. May `speaker` at `text` ang bawat entry, kasama ang `nextDefault` kung tuloy sa kasunod na node, o ang `choiceA` / `choiceAGoto` / `choiceB` / `choiceBGoto` kung may dalawang pagpipilian na tutukoy sa susunod na node.
+Ikabit ang mga button sa kani-kanilang listahan ng On Click (), saka ilagay ang component na `VisualNovel` sa isang GameObject sa world. I-drag ang mga label at panel sa mga kaukulang field at ayusin ang kuwento sa array nitong `Nodes`. May `speaker` at `text` ang bawat entry, kasama ang `nextDefault` para sa tuloy-tuloy na kuwento o ang `choiceA` / `choiceAGoto` / `choiceB` / `choiceBGoto` para sa sangay ng kuwento.
 
-## Istruktura ng mga node [#shape]
+## Istruktura ng mga node
 
 ```csharp
 [Serializable]
@@ -37,7 +37,7 @@ public partial struct DialogNode
 }
 ```
 
-Ganito inilalagay sa Inspector ng Unity ang ilang halimbawang node.
+Narito ang ilang halimbawang node na maaaring ilagay sa Inspector ng Unity.
 
 ```text
 [0] speaker: "Narrator"  text: "You stand at a crossroads."  nextDefault: 1
@@ -48,7 +48,7 @@ Ganito inilalagay sa Inspector ng Unity ang ilang halimbawang node.
 ...
 ```
 
-## Mahahalagang bahagi ng code [#code-highlights]
+## Mahahalagang bahagi ng code
 
 ```csharp
 void Update()
@@ -62,37 +62,41 @@ void Update()
 }
 ```
 
-Kung lumalabas pa ang teksto, ipinapakita agad ng `OnAdvanceClicked` ang kabuuan nito. Kung nakikita na ang buong teksto, inililipat ng method ang dialog sa `nextDefault`. Dinadala naman ng `OnChoiceAClicked` at `OnChoiceBClicked` ang dialog sa index na nakatalaga sa napiling sagot. Ang tatlong method ay `public` at may `[ExternallyVisible]` dahil tinatawag ang mga ito ng mga button sa pamamagitan ng UnityEvents.
+Agad na ipinapakita ng `OnAdvanceClicked` ang buong teksto kung lumalabas pa ito. Kung nakikita na ang buong teksto, lilipat ang method sa `nextDefault`. Lumilipat naman ang `OnChoiceAClicked` at `OnChoiceBClicked` sa nakatalagang goto index. Ang tatlo ay `public` at may `[ExternallyVisible]` dahil tinatawag sila ng mga button sa pamamagitan ng UnityEvents.
 
-Bumubuo ang CCK source generator ng code para sa serialization ng `DialogNode` dahil may mga string ito. Ideklara itong `partial` upang maidagdag ang nabuong bahagi sa struct.
+Bumubuo ang CCK ng code na nagse-save ng mga value ng `DialogNode` sa Inspector, kaya ideklara itong `partial` gaya ng behaviour mismo. Kapag walang `partial`, nagko-compile pa rin ang script pero walang nabubuong code para sa pag-save ng struct. Sa sandaling may entry ang `Nodes`, hihinto ang CCK build dahil sa `InvalidCastException` habang sine-save ang mga value mula sa Inspector.
 
-Makikita ang source code sa `examples/world/VisualNovel.cs`.
+Maaari rin itong i-download bilang [/assets/examples/world/VisualNovel.cs](/assets/examples/world/VisualNovel.cs).
 
-## Mga tip at karaniwang pagkakamali [#tips-and-common-mistakes]
+## Mga tip at karaniwang pagkakamali
 
-Ilagay sa Inspector ang buong dialog bilang iisang `DialogNode[]` upang hindi na kailangang mag-parse sa runtime o magbasa ng file sa bawat node. Kung ilo-load ang dialog mula sa `FileStorage` sa runtime, kakailanganin ang pahintulot ng user at isang tawag sa host sa bawat pagbasa ng static na asset.
+Ilagay ang buong dialog sa Inspector bilang iisang `DialogNode[]` upang hindi kailangang mag-parse sa runtime o magbasa ng file sa bawat node. Kung ilo-load ang dialog mula sa `FileStorage` sa runtime, kakailanganin ang pahintulot ng manlalaro at pagbasa ng file sa bawat node kahit static na asset lamang ito.
 
-Ibinabawas sa `Time.time` sa bawat `Update` ang nakaimbak na `revealStartTime` upang matukoy kung ilang character ang ipapakita. Magaan ang kalkulasyong ito, at hindi naaapektuhan ang bilis ng paglabas ng teksto ng unti-unting paglihis ng orasan sa loob ng session. Hindi magagamit dito ang mga coroutine ng Unity dahil hindi kasama ang `StartCoroutine` sa saklaw ng mga binding. Katanggap-tanggap na maglaan ng memory ang `Substring` nang isang beses bawat frame habang lumalabas ang teksto, pero iwasan ang dagdag na allocation para sa ibang string.
+Ginagamit sa unti-unting pagpapakita ng teksto ang diperensiya ng `Time.time` sa `Update` at ng nakaimbak na `revealStartTime`. Magaan ang kalkulasyong ito, at hindi mahalaga sa bilis ng paglabas ng teksto ang paglihis ng oras sa loob ng session. Hindi magagamit dito ang mga coroutine ng Unity dahil hindi available sa mga script ang `StartCoroutine`. Katanggap-tanggap na maglaan ng memory ang `Substring` nang isang beses bawat frame habang lumalabas ang teksto, pero iwasan ang karagdagang paglalaan ng memory para sa mga string.
 
-Maaaring gamitin ang `currentIndex` na may `[WasmSerialized]` upang itakda sa Inspector ang panimulang node habang sinusubukan ang dialog. Bago lumipat ng node, suriin kung pasok ang `nextDefault`, `choiceAGoto` at `choiceBGoto` sa saklaw ng `nodes.Length`. Kapag wala sa saklaw ang index, hindi lilipat ang script at wala itong ilalabas na mensahe.
+Upang mapili sa Inspector ang panimulang node habang sinusubukan ang dialog, ideklara ang `currentIndex` na may `[SerializeField]`. Sa kasalukuyang code, may `[WasmSerialized]` ito, na hindi ipinapakita ng Unity, kaya laging nagsisimula ang kuwento sa node 0. Suriin kung pasok ang `nextDefault`, `choiceAGoto` at `choiceBGoto` sa saklaw ng `nodes.Length` bago lumipat dahil walang nangyayari at walang abiso kapag wala sa saklaw ang index.
 
 Kung nakadepende sa user ang sangay ng kuwento, huwag gamitin ang `Player.GetUsername()` dahil maaaring magbago ang username. Para sa hiwalay na save ng bawat user, gamitin ang `Player.GetUserId()` (kailangan ang pahintulot na `AccessUserIdentity`) o ang `FileStorage`, na nakahiwalay na para sa bawat user.
 
-## Validator ng Script [#validator]
+## Pagsubok sa script
 
-I-paste ang `VisualNovel.cs` sa [Validator ng Script](../../validator.mdx) sa context na **World**. Walang idinedeklarang event sa laro ang script dahil lokal sa scene ang buong dialog.
+Gamitin ang Build & Test sa builder ng CCK. Unti-unting lalabas ang teksto ng unang node na parang tina-type. Pindutin nang isang beses ang button para magpatuloy upang agad makita ang buong teksto, at pindutin ulit ito upang lumipat sa susunod na node. Sa node na may mga pagpipilian, lalabas ang parehong button para sa mga pagpipilian, at bawat isa ay magdadala sa nakatalaga nitong node. Kung walang epekto ang isang button, suriin kung pasok sa array ang goto index nito.
 
-## Mga posibleng dagdag [#extending-it]
+## Validator ng Script
+
+I-paste ang `VisualNovel.cs` sa [Validator ng Script](../../validator.mdx) sa context na **World**. Walang idinedeklarang event sa laro ang script dahil ganap na lokal ang dialog.
+
+## Mga posibleng dagdag
 
 | Dagdag | Paraan |
 | --- | --- |
-| Audio sa bawat linya | Magdagdag ng field na `AudioClip` sa `DialogNode` at i-play ang clip sa `ShowNode`. |
-| Mga portrait | Magdagdag ng field na `Sprite` at ipakita ang sprite bilang kapalit ng kasalukuyang larawan sa nakalaang `UnityEngine.UI.Image`. |
-| Pag-save ng progreso | Gamitin ang paraan ng pag-save sa [Larong idle](idle.md) upang maibalik sa susunod na session ang huling node na nakita. |
-| Mga sangay ng kuwento batay sa mga flag | Magdagdag ng state na `bool[] flags` at ibatay sa mga flag ang mga kondisyon ng `goto` sa `TakeChoice`. |
-| Rich text | Sinusuportahan ng TMP ang mga inline tag, kaya maaaring gumamit ng `<color>` / `<b>` sa teksto ng node upang baguhin ang estilo ng mga piling salita. |
+| Audio sa bawat linya | Magdagdag ng field na `AudioClip` sa `DialogNode` at i-play ito sa `ShowNode`. |
+| Mga portrait | Magdagdag ng field na `Sprite` at ipalit ang sprite sa kasalukuyang larawan sa nakalaang `UnityEngine.UI.Image`. |
+| Pag-save ng progreso | Isama ang paraan ng pag-save sa [Larong idle](idle.md) upang matandaan ang huling node na nakita sa pagitan ng mga session. |
+| Mga sangay ng kuwento batay sa mga flag | Magdagdag ng state na `bool[] flags` at logic para sa kondisyunal na `goto` sa `TakeChoice`. |
+| Rich text | Sinusuportahan ng TMP ang mga inline tag, kaya maglagay ng `<color>` / `<b>` sa teksto ng node upang baguhin ang estilo ng mga piling salita. |
 
-## Buong source code [#full-source]
+## Buong source code
 
 ```csharp
 using System;
@@ -209,6 +213,6 @@ public partial class VisualNovel : WasmBehaviour
 }
 ```
 
-## Mga kaugnay na pahina [#related]
+## Mga kaugnay na pahina
 
-Para sa pag-save ng progreso, tingnan ang [Storage ng File](../../file-storage.md). Nasa [Mga Event](../../events.md) ang mga event na maaaring gamitin bilang kapalit ng mga coroutine.
+Makatutulong ang [Storage ng File](../../file-storage.md) kung magdaragdag ng pag-save ng progreso, at nakalista sa [Mga Event](../../events.md) ang mga event na maaaring gamitin bilang kapalit ng mga coroutine.

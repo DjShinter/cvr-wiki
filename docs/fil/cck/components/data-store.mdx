@@ -1,32 +1,34 @@
 ---
 title: "CVR Data Store"
-description: "Key-value store na pinupunan sa Inspector at nilo-load ng laro bilang dictionary ng mga value na may type, na mababasa at mababago ng code sa runtime."
+description: "Listahan ng mga value na may pangalan at type na pinupunan sa Inspector. Sa kasalukuyang build ng laro, wala pang script o Unity Event na makakabasa sa mga ito."
 tags: [cck, components, data, scripting]
 source: "ABI.CCK.Components.CVRDataStore (Assembly-CSharp.dll)"
-sourceHash: "7f9fe35120ff"
+sourceHash: "537e46dfaf7b"
 ---
 
-Sa Inspector ng `CVRDataStore` inilalagay ang mga value, na bawat isa ay may pangalan at type. Puwedeng maglagay ng numero, string, vector, kulay, reference sa object o array ng alinman sa mga ito. Sa runtime, ginagawang dictionary ng laro ang listahan at inilalagay ito sa component upang mabasa at mabago ng code ang mga value. Walang value rito na sine-save o sini-sync.
+Sa `CVRDataStore` inilalagay mula sa Inspector ang listahan ng mga value na may pangalan at type, gaya ng mga numero, string, vector, kulay, reference sa object at array ng alinman sa mga ito. Nilo-load ng laro ang listahan kasabay ng content. Walang value rito na sine-save o sini-sync at nagsisimula ang bawat kopya ng content sa mga itinakdang value.
 
 <Badge text="Pinapayagan sa mga avatar, prop at world" variant="success" />
 
+## Access sa mga value [#what-can-read-it]
+
+Sa kasalukuyang build ng laro, wala pang maaaring patakbuhin sa content upang basahin o baguhin ang mga value. Sa mga Unity Event, maaari lamang i-on at i-off ang component (`enabled`) at walang binding para rito ang mga WASM script. Sa scripting build, makukuha ng Lua ang component, halimbawa gamit ang `DataStore` sa isang [CVR Spawnable](cvr-spawnable), na nagbabalik ng store sa mismong GameObject ng CVR Spawnable. Kahit walang store, nagbabalik pa rin ito ng object sa halip na `nil`, kaya hindi matutukoy sa pagsusuri para sa `nil` kung may store. Gayunman, ang mga karaniwang member lamang ng component ang nasa Lua object, gaya ng `enabled`, `gameObject` at `GetComponent`, at wala rito ang alinman sa mga method ng store. Puwedeng punan ngayon ang store upang nakahanda na ang data, ngunit iwasang gumawa ng behaviour na umaasa sa pagbabasa nito.
+
 ## Inspector [#inspector]
 
-Sa Inspector makikita ang listahang Data Store Items. Puwedeng baguhin ang pagkakasunod-sunod ng mga entry, at bawat isa ay may mga field na nasa talahanayan.
+Sa Inspector makikita ang listahang Data Store Items, na maaaring baguhin ang pagkakasunod-sunod ng mga entry. Narito ang mga field ng bawat entry.
 
 | Field | Paglalarawan |
-| --- | --- |
-| `key` | Pangalan ng value. `NewKey` ang unang pangalan ng bawat bagong entry. |
-| `type` | Isa sa mga type na nakalista sa ibaba. |
-| `isArray` | Ang toggle na Array. Kapag naka-off ito, isang value ang iniimbak. Kapag naka-on, array ng napiling type ang iniimbak. |
-| value | Mismong value o mga elemento ng array. Para sa mga object sa Unity, may picker para pumili ng GameObject o isa sa mga component nito. |
-
-Sa editor lamang umiiral ang nae-edit na listahan. Kapag na-validate ang component, pinagsasama-sama ang mga entry sa serialized na data nito sa `serializedBytes`, kasama ang `serializedUnityObjects` para sa mga reference sa object.
+|---|---|
+| `key` | Pangalan ng value. `NewKey` ang panimulang pangalan ng mga bagong entry. Kung pareho ang key ng dalawang entry, ang nasa hulihan ang ginagamit sa pag-load ng content. |
+| `type` | Isa sa mga suportadong type sa ibaba. |
+| `isArray` | Ang toggle na Array. Kapag naka-off, isang value ang iniimbak. Kapag naka-on, array ng type na iyon ang iniimbak. |
+| value | Ang value o mga elemento ng array. Para sa mga object sa Unity, may picker para sa GameObject o isa sa mga component nito. |
 
 ### Mga suportadong type [#supported-types]
 
 | Uri | Isang value | Array |
-| --- | --- | --- |
+|---|---|---|
 | `UnityObject` | `Object` | `Object[]` |
 | `String` | `string` | `string[]` |
 | `Int` | `int` | `int[]` |
@@ -45,41 +47,6 @@ Sa editor lamang umiiral ang nae-edit na listahan. Kapag na-validate ang compone
 | `Color` | `Color` | `Color[]` |
 | `LayerMask` | `LayerMask` | `LayerMask[]` |
 
-## API sa runtime [#runtime-api]
-
-Sa pag-deserialize ng component, muling binubuo mula sa naka-pack na data ang dictionary ng mga value na may type. Naa-access ang dictionary sa pamamagitan ng mga public method na nasa talahanayan.
-
-| Method | Paglalarawan |
-| --- | --- |
-| `bool SetValue<T>(string key, T value)` | Nagdaragdag ng key kung wala pa ito. Kung mayroon na, binabago ang value kapag eksaktong `T` ang nakaimbak na type. Ibinabalik ang `false` kapag magkaiba ang mga type. |
-| `bool SetValueForce<T>(string key, T value)` | Itinatakda ang value sa key, pati ang type kung iba iyon sa nakaimbak. |
-| `bool TryGetValue<T>(string key, out T value)` | Binabasa ang value kapag umiiral ang key at tugma ang type. |
-| `bool HasKey(string key)` | Sinusuri kung umiiral ang key. |
-| `bool HasKey<T>(string key)` | Sinusuri kung umiiral ang key at `T` ang type nito. |
-| `bool RemoveKey(string key)` | Tinatanggal ang key sa dictionary. |
-| `void Clear()` | Tinatanggal ang lahat ng key sa dictionary. |
-| `string[] GetAllKeys()` | Ibinabalik ang lahat ng key na nasa dictionary. |
-| `Type GetValueType(string key)` | Ibinabalik ang type na nakaimbak para sa key, o `null` kung walang ganoong key. |
-
-Maliban sa mga object sa Unity, kailangang eksaktong magkatugma ang mga type. Tugma ang isang nakaimbak na object sa anumang type na `UnityEngine.Object`, kaya mababasa ito bilang partikular na type na kailangan ng code.
-
-```csharp
-if (store.TryGetValue("spawnHeight", out float height))
-    target.position += Vector3.up * height;
-
-store.SetValue("score", 10);      // creates an int key
-store.SetValue("score", 10f);     // false: stored type is int
-store.SetValueForce("score", 10f); // replaces it with a float
-```
-
-## Pag-andar ng component [#behaviour]
-
-Sa isang instance lamang ng component nakatalaga ang bawat value. Hindi sini-sync sa network ang mga pagbabago at nawawala ang mga ito kapag na-unload ang content.
-
-Direktang makukuha ang data store sa mismong GameObject ng content descriptor. Bawat isa sa [CVR Avatar](cvr-avatar), [CVR Spawnable](cvr-spawnable) at [CVR World](cvr-world) (`CVRAvatar`, `CVRSpawnable` at `CVRWorld`) ay may property na `DataStore`, na nagbabalik ng `CVRDataStore` sa sarili nitong GameObject o `null` kung walang ganoong component.
-
-May mga overload din ang laro para sa Lua, kabilang ang `TryGetValue`, `SetValue`, `SetValueForce`, `GetValueType`, `HasKey`, `RemoveKey`, `GetAllKeys` at `Clear`. Nagko-convert ang mga ito sa pagitan ng mga value sa Lua at ng mga nakaimbak na type, at ibinabalik sa Lua bilang mga table ang mga array. Suriin muna ang mga binding ng Lua bago umasa sa mga overload na ito, dahil sa build na ito, ang mga karaniwang member lamang ng component ang inilalantad ng Lua wrapper type para sa `CVRDataStore`.
-
 ## Mga kaugnay na pahina [#related]
 
-Para sa iisang float na maaaring basahin at sulatan ng mga interactable at parameter stream, tingnan ang [CVR Variable Buffer](cvr-variable-buffer). Ang `ABI.CCK.Components.CVRDataStore` at `ABI_RC.Core.Base.UGCDescriptor` ay nasa `Assembly-CSharp.dll`, samantalang ang `CVRDataStoreEditor` ay nasa `Assembly-CSharp-Editor.dll`.
+Para sa iisang float na maaaring basahin at baguhin ng mga interactable at parameter stream, tingnan ang [CVR Variable Buffer](cvr-variable-buffer).

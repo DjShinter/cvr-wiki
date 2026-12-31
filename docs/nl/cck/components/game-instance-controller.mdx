@@ -1,97 +1,97 @@
 ---
 title: "Game Instance Controller"
-description: "Bestuurt speltypen voor teams, met een aftelling voor de start, rondes, eindvoorwaarden en gebeurtenissen per team."
+description: "Maakt speltypen voor teams mogelijk met een aftelling voor de start, rondes, eindvoorwaarden en teamgebeurtenissen."
 tags: [cck, components, gameplay, world]
 source: "ABI.CCK.Components.GameInstanceController (Assembly-CSharp.dll)"
-sourceHash: "c4ed0b6b4a65"
+sourceHash: "66dcb36e0025"
 ---
 
-De component Game Instance Controller bestuurt een teamspel waarvan de server de voortgang bijhoudt. Plaats de component op een object in de wereld en stel de teams in. De controller regelt dan de fase waarin spelers aangeven dat ze klaar zijn, beheert de rondes en bewaakt de eindvoorwaarde. Bij het begin en einde van een ronde of spel roept de controller de bijbehorende UnityEvents aan. Gebruik een [Score Board Controller](score-board-controller) om de speltoestand aan spelers te tonen. Voor speltypen met uitschakeling werkt de controller samen met het [Combat System](combat-system).
+Met de component Game Instance Controller is een teamspel op te zetten waarvan de server de voortgang bijhoudt. Plaats de component op een object in de wereld en definieer de teams. De controller regelt de fase waarin spelers zich gereed melden, het verloop van de rondes en de eindvoorwaarde. Bij het begin en einde van een spel of ronde activeert de controller UnityEvents. Combineer de component met een [Score Board Controller](score-board-controller) om de speltoestand aan spelers te tonen. Voor speltypen met uitschakeling werkt de controller samen met het [Combat System](combat-system).
 
 <Badge text="Toegestaan voor werelden" variant="success" />
 
-Een wereld kan maximaal vijf controllers gebruiken. Het spel registreert elke controller bij de server bij de start en opnieuw wanneer je met een instantie verbindt, en negeert elke controller na de vijfde (met een waarschuwing in het logboek). Geef elke controller een eigen `referenceID`, want een tweede controller met een ID dat al is geregistreerd, wordt ook genegeerd.
+Per wereld zijn maximaal vijf controllers mogelijk. Het spel registreert elke controller bij de server tijdens de start en bij elke nieuwe verbinding met een instantie. Bij meer dan vijf controllers negeert het spel alle volgende controllers en verschijnt er een waarschuwing in het logbestand. Geef elke controller een eigen `referenceID`, omdat het spel ook een tweede controller met een al geregistreerd ID negeert.
 
-## Algemene velden [#global-fields]
+## Algemene velden
 
 | Naam | Type | Standaard | Beschrijving |
 |------|------|-----------|--------------|
-| `referenceID` | `string` | nieuwe GUID | `Reset()` genereert het ID waarmee de server de controller bijhoudt. Laat de gegenereerde waarde ongemoeid. |
-| `teams` | `List<Team>` | leeg | Lijst van teams, zie hieronder. Maximaal 16: een controller met meer teams wordt verwijderd wanneer de wereld wordt geladen. De tabel met teamvelden beschrijft de instellingen per team. |
-| `balanceTeamJoin` | `bool` | `false` | Wijst nieuwe spelers toe aan het team met de minste spelers. |
-| `autoBalanceTeams` | `bool` | `false` | Bij het aansluiten van nieuwe spelers kunnen spelers naar een ander team worden overgeplaatst. |
-| `readyPercentage` | `float` | `0.5` | Aandeel van de spelers dat klaar moet zijn voordat de aftelling voor de start begint. |
-| `readyTimer` | `int` | `60` | Duur in seconden van de aftelling die begint zodra genoeg spelers klaar zijn. |
-| `gameControllerType` | `GameControllerType` | `Default` | Gebruik `Default` (0) voor spellen met puntentelling en `CombatSystemController` (128) voor spellen met het [Combat System](combat-system). |
-| `gameType` | `GameType` | `Single` | In de stand `Single` (0) duurt een spel één ronde. In de stand `Rounds` (1) eindigt het spel zodra een team `roundsToWin` rondes heeft gewonnen. |
-| `roundsToWin` | `int` | `1` | Aantal gewonnen rondes dat een team nodig heeft voor de eindoverwinning. |
-| `endCondition` | `EndCondition` | `Score` | Voorwaarde voor het einde van een ronde. De opties staan in de volgende tabel. |
-| `endScore` | `int` | `0` | Score die het einde van de ronde bepaalt. |
-| `endTime` | `int` | `0` | Aantal seconden waarna de ronde afloopt. |
+| `referenceID` | `string` | nieuwe GUID | Wordt gegenereerd bij het toevoegen van de component. De server gebruikt dit ID om de controller te identificeren. Wijzig het ID nooit handmatig. |
+| `teams` | `List<Team>` | leeg | De teams, zie hieronder. Maximaal 16. Bij meer teams verwijdert het spel de controller wanneer de wereld wordt geladen. |
+| `balanceTeamJoin` | `bool` | `false` | Nieuwe spelers sluiten zich aan bij het team met de minste spelers. |
+| `autoBalanceTeams` | `bool` | `false` | Bij het aansluiten van nieuwe spelers kunnen spelers naar een ander team worden verplaatst. |
+| `readyPercentage` | `float` | `0.5` | Het deel van de spelers dat gereed moet zijn voordat de aftelling voor de start begint. |
+| `readyTimer` | `int` | `60` | Aantal seconden tussen het bereiken van het vereiste percentage gereedgemelde spelers en de start van het spel. |
+| `gameControllerType` | `GameControllerType` | `Default` | `Default` (0) voor spellen waarin de score centraal staat, `CombatSystemController` (128) voor spellen met het [Combat System](combat-system). |
+| `gameType` | `GameType` | `Single` | `Single` (0): één ronde per spel. `Rounds` (1): het spel duurt totdat een team `roundsToWin` rondes heeft gewonnen. |
+| `roundsToWin` | `int` | `1` | Aantal rondes dat een team moet winnen om het spel te winnen. |
+| `endCondition` | `EndCondition` | `Score` | Zie hieronder. |
+| `endScore` | `int` | `0` | Score waarbij de ronde eindigt. |
+| `endTime` | `int` | `0` | Aantal seconden waarna de ronde eindigt. |
 
-### Eindvoorwaarden [#end-conditions]
+### Eindvoorwaarden
 
 | Waarde | Betekenis |
 |--------|-----------|
-| `Score` (0) | Zodra een team `endScore` haalt, is de ronde afgelopen. |
-| `Time` (1) | Na `endTime` seconden is de ronde afgelopen. |
-| `TimeOrScore` (2) | De ronde eindigt zodra de tijd verstrijkt of een team de vereiste score haalt, afhankelijk van wat het eerst gebeurt. |
-| `Elimination` (3) | De ronde eindigt zodra er nog maar één team over is. Deze voorwaarde geldt alleen met het Combat System. |
-| `TimeOrElimination` (4) | Alleen beschikbaar met het Combat System. De ronde eindigt zodra de tijd verstrijkt of er nog maar één team over is, afhankelijk van wat het eerst gebeurt. |
+| `Score` (0) | De ronde eindigt zodra een team `endScore` bereikt. |
+| `Time` (1) | De ronde eindigt na `endTime` seconden. |
+| `TimeOrScore` (2) | De ronde eindigt zodra aan een van beide voorwaarden is voldaan. |
+| `Elimination` (3) | Alleen met Combat System. De ronde eindigt zodra er één team over is. |
+| `TimeOrElimination` (4) | Alleen met Combat System. De ronde eindigt zodra de tijd om is of alle teams op één na zijn uitgeschakeld. |
 
-## Teamvelden [#team-fields]
+## Teamvelden
 
 | Naam | Type | Beschrijving |
 |------|------|--------------|
-| `index` | `int` | ID waarmee het team aan de server wordt doorgegeven. |
-| `name` | `string` | Naam die spelers te zien krijgen. |
-| `color` | `Color` | Kleur van het team. |
-| `playerLimit` | `int` | Maximaal aantal spelers dat het team kan hebben. |
-| `startingScore` | `int` | Beginscore van het team. |
-| `teamJoinedEvent`, `teamLeaveEvent` | `UnityEvent` | Worden geactiveerd wanneer een speler zich bij het team aansluit of het team verlaat. |
-| `teamWinRoundEvent`, `teamWinGameEvent` | `UnityEvent` | Worden voor het winnende team geactiveerd bij het einde van een ronde of spel. |
+| `index` | `int` | Teamnummer dat de server gebruikt bij het toetreden tot teams en het bijhouden van scores en overwinningen. Geef elk team in de wereld een uniek nummer, ook verdeeld over meerdere controllers. Bij een dubbel nummer verwerkt de server toetredingen en scores voor het team dat het eerst met dat nummer is geregistreerd. Spelers kunnen dus niet tot het tweede team toetreden. Bij het toevoegen van een team aan de lijst kopieert Unity de waarden van het vorige team, inclusief het nummer. Wijzig daarom dat nummer. |
+| `name` | `string` | Weergavenaam. |
+| `color` | `Color` | Teamkleur. |
+| `playerLimit` | `int` | Maximaal aantal spelers in het team. |
+| `startingScore` | `int` | Score waarmee het team begint. |
+| `teamJoinedEvent`, `teamLeaveEvent` | `UnityEvent` | De lokale speler is tot dit team toegetreden of heeft het verlaten. De gebeurtenis wordt alleen op de eigen client geactiveerd, dus niet wanneer andere spelers toetreden of vertrekken. |
+| `teamWinRoundEvent`, `teamWinGameEvent` | `UnityEvent` | De gebeurtenis van het team dat de ronde of het spel heeft gewonnen, wordt op elke client geactiveerd. |
 
 :::note
-De klasse `Team` in de CCK serialiseert ook `teamMemberReadyEvent` en `teamMemberUnReadyEvent`. Die gebeurtenissen worden nooit geactiveerd, omdat de klasse `Team` in het spel deze velden niet heeft.
+In de CCK heeft elk team ook `teamMemberReadyEvent` en `teamMemberUnReadyEvent`. Die gebeurtenissen bestaan in de huidige spelbuild niet en worden dus nooit geactiveerd.
 :::
 
-## Algemene gebeurtenissen [#global-events]
+## Algemene gebeurtenissen
 
-| Naam | Wanneer |
-|------|---------|
-| `gameStarted` | Bij de start van het spel door de server. |
-| `roundStarted` | Bij het begin van een ronde, nadat de score van elk team is teruggezet naar de `startingScore` van dat team en het Combat System spelers zo nodig heeft laten respawnen. |
-| `roundEnded` | Aan het einde van een ronde, vóór `teamWinRoundEvent` van het winnende team. |
-| `gameEnded` | Aan het einde van het spel, vóór `teamWinGameEvent` van het winnende team. |
+| Naam | Moment |
+|------|--------|
+| `gameStarted` | De server start het spel. |
+| `roundStarted` | Een ronde begint. Eerst krijgt elk team zijn `startingScore` terug en laat het Combat System spelers zo nodig respawnen. |
+| `roundEnded` | Een ronde eindigt, gevolgd door de `teamWinRoundEvent` van het winnende team. |
+| `gameEnded` | Het spel eindigt, gevolgd door de `teamWinGameEvent` van het winnende team. |
 
-Het spel past op deze geserialiseerde gebeurtenissen hetzelfde contentfilter toe als op andere UnityEvents.
+Bij het laden van de wereld controleert het spel de aanroepen die aan deze gebeurtenissen zijn gekoppeld. Het schakelt aanroepen naar niet-toegestane doelobjecten uit (zie [Toegestane componenten](/cck/allowed-components#unity-event-targets)).
 
-## Methoden [#methods]
+## Methoden
 
-Deze openbare methoden zijn te koppelen aan een aangepaste gebeurtenis van een [CVR Interactable](cvr-interactable) of aan een UnityEvent, bijvoorbeeld voor een knop per team waarmee spelers zich kunnen aansluiten.
+Deze methoden zijn aan te roepen vanuit een [CVR Interactable](cvr-interactable) of een willekeurige UnityEvent in de wereld, bijvoorbeeld via een knop per team waarmee spelers kunnen toetreden. Bij toetreden, vertrek, gereedmelden en het aanpassen van de score geldt de aanroep voor de speler op wiens client die wordt uitgevoerd. Laat het uitvoertype van de interactable daarom op Local Not Networked staan. Bij Global Networked voert elke client de aanroep uit. Een knop om tot een team toe te treden plaatst dan alle spelers in de instantie in dat team, en `OwnScore` telt voor elke speler eenmaal de punten op bij de score van diens eigen team.
 
 | Methode | Beschrijving |
 |---------|--------------|
-| `TryJoinTeam(int)` | Voegt de speler toe aan het team op de opgegeven lijstpositie, als daar een team staat. |
-| `JoinTeamAutoBalance()` | Laat de teamkeuze over aan de server. |
-| `LeaveTeam()` | Haalt de speler uit het huidige team. |
-| `StartGame()` | Vraagt de server het spel te starten zonder te wachten tot genoeg spelers klaar zijn. |
-| `ToggleReady()` | Zet de status van de lokale speler op klaar als die nog niet klaar is, en omgekeerd. Er is geen sneltoets voor, dus geef spelers een knop of interactable die deze methode aanroept. |
-| `OwnScore(int)` | Telt de opgegeven waarde op bij de teamscore van de lokale speler. |
-| `EnemyScore(int)` | Telt de opgegeven waarde op bij de score van elk team waarvan de lokale speler geen deel uitmaakt. |
+| `TryJoinTeam(int)` | Treedt toe tot het team op die positie in de lijst, als dat bestaat. |
+| `JoinTeamAutoBalance()` | Laat de server een team kiezen. |
+| `LeaveTeam()` | Verlaat het huidige team. |
+| `StartGame()` | Vraagt de server het spel te starten zonder te wachten totdat spelers gereed zijn. |
+| `ToggleReady()` | Schakelt de gereedstatus van de lokale speler om. Er is geen sneltoets voor deze handeling. Zorg daarom voor een knop of interactable die deze methode aanroept. |
+| `OwnScore(int)` | Telt de waarde op bij de teamscore van de lokale speler. |
+| `EnemyScore(int)` | Telt de waarde op bij de score van elk team waarvan de lokale speler geen lid is. |
 
-De spelserver ontvangt scorewijzigingen als waarden die bij de huidige score worden opgeteld. Test de puntentelling in een instantie, want zonder verbinding met een instantie hebben scorewijzigingen geen effect, ook niet in de editor.
+Wijzigingen van de score gaan als scorecorrecties naar de spelserver. Ze werken alleen bij een actieve verbinding met een instantie. Test het bijhouden van scores daarom in een instantie en niet in de editor.
 
-## Integratie met de Animator [#animator-integration]
+## Integratie met de Animator
 
-Als op hetzelfde GameObject een `Animator` met een toegewezen Animator Controller staat, stelt het spel daarop de volgende parameters in. Daarmee kunnen animaties zonder scripts een scorebord of aftelling aansturen.
+Als hetzelfde GameObject een `Animator` met een toegewezen controller bevat, stelt het spel de volgende parameters in. Daarmee zijn scoreweergaven of een aftelling via animaties aan te sturen zonder scripts te schrijven.
 
 | Parameter | Waarde |
 |-----------|--------|
-| `teamScore0`, `teamScore1`, ... | Actuele score per team, waarbij de positie in `teams` bepaalt welke parameter bij welk team hoort. Wordt geschreven, of er nu wel of geen Score Board Controller is gekoppeld. |
-| `status` | Actuele speltoestand. Bij `0` wacht het spel op spelers, bij `5` geven spelers aan of ze klaar zijn, bij `7` gaat de ronde van start en bij `10` loopt het spel. |
-| `timer` | Stand van de rondetimer in seconden. |
+| `teamScore0`, `teamScore1`, ... | Huidige score van elk team, volgens de positie in `teams`. Het spel stelt deze parameters ook in als er geen Score Board Controller is gekoppeld. |
+| `status` | Huidige speltoestand: `0` wachten op spelers, `5` gereedmelden, `7` begin van de ronde, `10` spel bezig. |
+| `timer` | Rondetimer in seconden. |
 
-## Verwante onderwerpen [#related]
+## Verwante onderwerpen
 
-De instellingen voor een veroveringspunt dat onder deze controller valt, staan in een [Control Point](control-point). De implementatie staat in `ABI.CCK.Components.GameInstanceController` en `ABI.CCK.Components.Team` in `Assembly-CSharp.dll`.
+Een [Control Point](control-point) bevat de instellingen van een veroveringspunt dat bij deze controller hoort.

@@ -1,157 +1,157 @@
 ---
 title: "Bindinger for CCK og RCC"
-description: "Oversikt over CCK-komponentene og typene fra Realistic Car Controller som Lua kan bruke i ChilloutVR via CVR.CCK og RCC."
+description: "CCK-komponenter og typer fra Realistic Car Controller som Lua kan bruke i ChilloutVR via modulene CVR.CCK og RCC."
 tags: [lua, api, bindings, cck]
 source: "ABI.Scripting.CVRSTL.Common.Modules.CVR_CCKLuaModule (Assembly-CSharp.dll)"
-sourceHash: "fd579258c6b3"
+sourceHash: "8c5786ddcee1"
 ---
 
-Lua har tilgang til CCK-komponenter og kjøretøy gjennom to moduler. `require("CVR.CCK")` gir tilgang til 83 CCK-komponenttyper med tilhørende enum-typer og noen konstruktører, mens `require("RCC")` gir tilgang til 20 typer fra Realistic Car Controller. Skal du portere et eldre skript, må du ta høyde for at `CVRAvatarPickupMarker`, `SpawnablePickupMarker` og videospillerens `ControlPermission` ikke lenger er tilgjengelige fra Lua i gjeldende spillbuild.
+To moduler gir Lua tilgang til CCK-komponenter og kjøretøy. `require("CVR.CCK")` gir tilgang til 83 CCK-komponenttyper med tilhørende enum-typer og noen konstruktører, mens `require("RCC")` gir tilgang til 20 typer fra Realistic Car Controller. Hvis du porterer et eldre skript, må du være klar over at `CVRAvatarPickupMarker`, `SpawnablePickupMarker` og videospillerens `ControlPermission` ikke lenger er tilgjengelige i gjeldende spillbuild.
 
-[Bindingsoversikten](./bindings) beskriver hvordan innpakningene virker, mens [referansen for CCK-komponenter](/cck/) forklarer hva hver komponent gjør.
+Tabellene beskriver hver type i korte trekk. [Bindingsoversikten](./bindings) forklarer hvordan Unity- og CCK-typer fungerer i Lua, mens [sidene om CCK-komponenter](/cck/) beskriver hva hver komponent gjør. Skriptet kan lese alle komponenter det har tilgang til. For å sette et felt eller bruke de fleste metodene, må komponenten ligge i skriptets eget innhold. Enkelte metoder fungerer imidlertid på komponenter uansett eier, blant annet `CVRSpawnable.SetValue`, de fleste metodene i `CVRPickupObject` (`ForcePickup`, `ForceRelease`, `ResetLocation`, `SetAutoHold`, settermetodene for tilbakestilling, `UseDown` og `UseUp`), `CVRAttachment.DeAttach`, skademetodene i `Health`, `ObjectHealth` og `CombatSystem`, `CVRAudioDriver.PlaySound`, samt `CallGlobalFunction`, `Crash` og `Destroy` på en `CVRLuaClientBehaviour`. Skript på annet innhold kan også kalle disse metodene på dine propper. Sørg derfor for at proppen tåler slike kall utenfra.
 
-## `CVR.CCK` [#cvrcck]
+## `CVR.CCK`
 
 ```lua
 CCK = require("CVR.CCK")
 ```
 
-Tabellene viser de 83 CCK-typene modulen registrerer, ordnet etter bruksområde.
+Modulen inneholder 83 CCK-typer, ordnet etter bruksområde nedenfor. Noen fungerer bare i verdensskript, nemlig `CVRVideoPlayer` og tilhørende spillelister, samt `CVRVariableBuffer`.
 
 ### Avatarer og objekter som kan gripes [#avatar--pickup]
 
-| Innpakket type | Kort beskrivelse |
+| Type | Kort beskrivelse |
 | --- | --- |
-| `CVRAvatar` | Komponenten på avatarens rotobjekt, med `voicePitch`, `voiceGain`, viseminnstillinger, `CVRAvatarVisemeMode` og `CVRAvatarVoiceParent`. |
-| `CVRAvatarAdvancedTaggingEntry` | Merketype og merkemaske for én oppføring i avatarens avanserte merking. |
-| `CVRPickupObject` | Lar spillere gripe objektet. Medlemmer omfatter `gripType`, `maximumGrabDistance`, `autoHold`, `disallowTheft`, `IsPickedUp`, `GrabbedBy`, `HeldBy`, `IsHeldByOther` og `IsGrabbedByMe`. |
-| `CVRAttachment` | Fester objektet til et bein eller en sporingsenhet, med innstillingene `AttachmentType`, `BoneType` og `TrackerType`. |
-| `Pickupable`, `SnappingReference`, `CVRSnappingPoint` | Gjør det mulig for spillere å gripe propper og sette dem på festepunkter. |
+| `CVRAvatar` | Komponenten på avatarens rotobjekt, med `viewPosition`, `voicePosition`, `voiceParent`, `useVisemeLipsync`, `visemeMode`, innstillinger for blunking og øyebevegelser, `WornByMe`, `WornByFriend`, `GetViewWorldPosition` og `GetVoiceWorldPosition`. |
+| `CVRAvatarAdvancedTaggingEntry` | Én oppføring i avatarens avanserte merking (merketype og merkemaske). |
+| `CVRPickupObject` | Komponent for objekter som kan gripes, med `gripType`, `maximumGrabDistance`, `autoHold`, `disallowTheft`, `IsPickedUp`, `GrabbedBy`, `HeldBy`, `IsHeldByOther`, `IsGrabbedByMe` og `ControllerRay`. |
+| `CVRAttachment` | Fester et objekt til et bein eller en sporingsenhet, med `attachmentType`, `boneType`, `trackerType`, `IsAttached`, `Attach` og `DeAttach`. |
+| `Pickupable`, `SnappingReference`, `CVRSnappingPoint` | Støtte for å gripe propper og sette dem på festepunkter. |
 
 ### Advanced Avatar Settings [#advanced-avatar-settings]
 
-| Innpakket type | Kort beskrivelse |
+| Type | Kort beskrivelse |
 | --- | --- |
-| `CVRAdvancedAvatarSettingsPointer` | Instans av pekeren for AAS-menyen. |
-| `CVRAdvancedAvatarSettingsTrigger` | Utløsersone i AAS som pekeren kan rettes mot. |
+| `CVRAdvancedAvatarSettingsPointer` | Instans av menypekeren. |
+| `CVRAdvancedAvatarSettingsTrigger` | Utløsersone i AAS og mål for pekeren. |
 
 ### Propper og nettverkssynkronisert tilstand [#spawnable--networked-state]
 
-| Innpakket type | Kort beskrivelse |
+| Type | Kort beskrivelse |
 | --- | --- |
-| `CVRSpawnable` | Komponenten på proppens rotobjekt, med `props`, `subSyncs`, metadata for utsetting, `SpawnableType` og `PropPrivacy`. |
-| `CVRSpawnableValue` | Én verdi som synkroniseres for en prop. |
-| `CVRSpawnableMenuValue` | Verdi på en prop med binding til menyen. Opprettes med `CCK.NewCVRSpawnableMenuValue()`. |
-| `CVRSpawnableSubSync` | Delsynkronisering av en Transform-komponent på en prop. Opprettes med `CCK.NewCVRSpawnableSubSync()`. |
-| `CVRSpawnableTrigger` | Utløsersone for en prop. |
-| `CVRObjectSync`, `CVRObjectSyncTask` | Komponent for generell objektsynkronisering over nettverket og oppgaven som driver den (`TaskType`). |
-| `CVRParameterStream`, `CVRParameterStreamEntry` | Parametere for strømming over nettverket, med `ReferenceType`. |
-| `CVRVariableBuffer` | Felles variabelbuffer for flere skript. |
+| `CVRSpawnable` | Komponenten på proppens rotobjekt, med `syncValues`, `subSyncs`, `SetValue`, `IsMine`, `SpawnedByMe`, `ownerId`, `propPrivacy`, `spawnableType` og `Delete`. Et kall til `Delete()` på din egen prop fjerner den for alle når klienten til spilleren som satte ut proppen, utfører kallet. På andre klienter skjuler kallet bare proppen lokalt. `ForceUpdate` og `SetSyncTickRate` finnes fortsatt slik at eldre skript kan lastes inn, men har ingen virkning. |
+| `CVRSpawnableValue` | Én synkronisert verdi på en prop. |
+| `CVRSpawnableMenuValue` | Verdi på en prop knyttet til menyen (opprettes med `CCK.NewCVRSpawnableMenuValue()`). |
+| `CVRSpawnableSubSync` | Delsynkronisering av en Transform-komponent på en prop (opprettes med `CCK.NewCVRSpawnableSubSync()`). |
+| `CVRSpawnableTrigger` | Utløsersone på en prop. |
+| `CVRObjectSync`, `CVRObjectSyncTask` | Synkroniserer posisjonen, rotasjonen, aktiv tilstand og hvem som holder et objekt i verdenen, for alle i instansen. Se [CVR Object Sync](/cck/components/cvr-object-sync). |
+| `CVRParameterStream`, `CVRParameterStreamEntry` | Skriver spillverdier som tid, inndata eller sporingsdata til Animator-parametere, variabelbuffere eller synkroniserte verdier. Se [CVR Parameter Stream](/cck/components/cvr-parameter-stream). |
+| `CVRVariableBuffer` | Et flyttall som andre CCK-komponenter kan lese og styre, med `value`, `defaultValue` og `SetValue`. Bare tilgjengelig i verdensskript. |
 
 ### Drivere [#drivers]
 
-| Innpakket type | Kort beskrivelse |
+| Type | Kort beskrivelse |
 | --- | --- |
-| `AnimatorDriver`, `AnimatorDriverTask`, `CVRAnimatorDriver` | Bruker verdier fra CCK-kilder til å styre Animator-parametere (`AnimatorType`). |
-| `BodyControl`, `BodyControlTask` | Soner som aktiverer eller deaktiverer IK for kroppen (`BodyMask`). |
-| `CVRAudioDriver`, `CVRAudioMaterialParser` | Bruker lyddata til å styre materialer (`AudioDataType`). |
-| `CVRMaterialDriver`, `CVRMaterialDriverTask`, `CVRMaterialUpdater`, `CVRGlobalMaterialPropertyUpdater`, `CVRGlobalShaderUpdater` | Styring av materialer og shadere under kjøring (`Type`). |
-| `CVRCustomRenderTextureUpdater` | Oppdaterer en tekstur av typen Custom Render Texture. |
+| `AnimatorDriver`, `AnimatorDriverTask`, `CVRAnimatorDriver` | `AnimatorDriver` er tilstandsatferden som setter Animator-parametere når en tilstand nås eller forlates. `CVRAnimatorDriver` kopierer verdier fra animerte plasser til parametere i andre Animator-komponenter. Se [Animator Driver](/cck/state-behaviours/animator-driver) og [CVR Animator Driver](/cck/components/cvr-animator-driver). |
+| `BodyControl`, `BodyControlTask` | Tilstandsatferden som aktiverer eller deaktiverer IK for en kroppsdel hos den lokale spilleren. Se [BodyControl](/cck/state-behaviours/body-control). |
+| `CVRAudioDriver`, `CVRAudioMaterialParser` | `CVRAudioDriver` bytter mellom lydklipp på en Audio Source-komponent (`PlaySound`, `PlayNext`, `PlayPrev`). `CVRAudioMaterialParser` kopierer lyddata til shaderparametere. |
+| `CVRMaterialDriver`, `CVRMaterialDriverTask`, `CVRMaterialUpdater`, `CVRGlobalMaterialPropertyUpdater`, `CVRGlobalShaderUpdater` | Setter material- og shaderegenskaper ut fra animerte plasser, objektets hastighet eller globale verdier. |
+| `CVRCustomRenderTextureUpdater` | Oppdaterer en Custom Render Texture (CRT). |
 
-Innpakningen for `CVRCustomRenderTextureUpdater` har egenskapen `updatePeriod : float`, som angir hvor mange sekunder det går mellom oppdateringene (`0` gir én oppdatering per bilde). Avatar-, prop- og verdensskript kan lese verdien uansett hvem som eier komponenten, mens hendelsesskript mangler lesetilgang. Skriptet kan bare sette verdien på en komponent i sitt eget innhold (tilgangsområdet `SELF`). Se [CVR Custom Render Texture Updater](/cck/components/cvr-custom-render-texture-updater).
+`CVRCustomRenderTextureUpdater` har egenskapen `updatePeriod : float`, som angir antall sekunder mellom oppdateringer (`0` gir en oppdatering per bilde). Alle skript kan lese verdien, men den kan bare settes på en komponent i skriptets eget innhold. Se [CVR Custom Render Texture Updater](/cck/components/cvr-custom-render-texture-updater).
 
-### Interaksjon [#interaction]
+### Samhandling [#interaction]
 
-| Innpakket type | Kort beskrivelse |
+| Type | Kort beskrivelse |
 | --- | --- |
-| `CVRInteractable` | Markerer objektet som interaktivt. `CustomTrigger()` kjører handlingene som er knyttet til den egendefinerte utløseren, mens `CustomTriggerAtIndex(int)` kjører handlingen på den angitte indeksen. |
-| `CVRInteractableAction` | Én handling med støtte for binding (`ActionRegister`, `ExecutionType`, `InteractionFilter`, `InteractionInput`, `InteractionInputModifier`). |
-| `CVRInteractableActionData`, `CVRInteractableActionOperation` | Operasjonsdata for en handling der `ActionType` angir typen. |
-| `CVRToggleStatePointer`, `CVRToggleStateTrigger` | Soner som brukes til tilstandsvalg. |
+| `CVRInteractable` | Markerer et objekt som interaktivt. `CustomTrigger()` utløser handlingene tilknyttet den egendefinerte utløseren, mens `CustomTriggerAtIndex(int)` utløser én handling etter indeks. |
+| `CVRInteractableAction` | Én handling som kan bindes (`ActionRegister`, `ExecutionType`, `InteractionFilter`, `InteractionInput`, `InteractionInputModifier`). |
+| `CVRInteractableActionData`, `CVRInteractableActionOperation` | Operasjonsdata for en handling med angitt type (`ActionType`). |
+| `CVRToggleStatePointer`, `CVRToggleStateTrigger` | Soner for tilstandsvalg. |
 | `CVRAction` | Markørkomponent for handlinger. |
-| `CVRPointer` | Peker for menyer og samhandling. |
-| `Interactable` | Basistypen i `ABI_RC.Core.InteractionSystem.Base` for interaktive objekter. |
+| `CVRPointer` | Pekerkomponent for menyer og samhandling. |
+| `Interactable` | Basistypen til `CVRInteractable`. En `CVRInteractable` har derfor også disse skrivebeskyttede medlemmene. `IsHovering` og `IsInteracting` angir om den lokale spilleren peker på objektet eller holder inne samhandlingsknappen på det. `HoveringController` og `InteractingController` gir den lokale spillerens [`ControllerRay`](./bindings#cvr) som utfører handlingen (et tomt objekt hvis ingen gjør det, så sjekk `IsHovering` eller `IsInteracting` først). `HoveringControllers` og `InteractingControllers` inneholder alle slike stråler. `IsInteractable` angir om samhandlingsknappen kan brukes på objektet, `CanInteract` om objektet er tilgjengelig for bruk akkurat nå, `AllowMultipleInteractions` om flere stråler kan bruke det samtidig (aldri på en `CVRInteractable`), og `IsInteractableWithinRange(position)` om `position` er nær nok til å bruke det. |
 
 ### Verden og instans [#world--instance]
 
-| Innpakket type | Kort beskrivelse |
+| Type | Kort beskrivelse |
 | --- | --- |
-| `CVRBuilderSpawnable` | Verdenskomponent for registrering av propper. |
-| `CVRDataStore` | Lagrer data for verdenen. |
-| `CVRDistanceConstrain`, `CVRDistanceLod`, `CVRDistanceLodGroup` | Begrensninger og detaljnivåer (LOD) som avhenger av avstand. |
-| `CVRMovementParent` | Gjør en Transform-komponent til overordnet referanse for spillerens bevegelse. |
-| `CVRNavController` | Bruker NavMesh til å styre navigasjon for KI. |
-| `CVRObjectCatalogCategory`, `CVRObjectCatalogEntry`, `CVRObjectLibrary` | Kataloger og biblioteker over objekter i verdenen. |
-| `CVRMirror` | Komponent for speil. |
+| `CVRBuilderSpawnable` | Registrering av propper i verdenen. |
+| `CVRDataStore` | Komponent for verdens datalager. |
+| `CVRDistanceConstrain`, `CVRDistanceLod`, `CVRDistanceLodGroup` | Avstandsbaserte begrensninger og detaljnivåer (LOD). |
+| `CVRMovementParent` | Gjør en Transform-komponent til bevegelsesforelder for spilleren. |
+| `CVRNavController` | Styrer KI-navigasjon med NavMesh. |
+| `CVRObjectCatalogCategory`, `CVRObjectCatalogEntry`, `CVRObjectLibrary` | Objektkataloger og objektbiblioteker for verdenen. |
+| `CVRMirror` | Speilkomponent. |
 | `CVRPortalMarker` | Markør for portalens mål. |
-| `CVRSkyboxManipulator` | Endrer skyboksen under kjøring. |
+| `CVRSkyboxManipulator` | Styrer skyboksen under kjøring. |
 | `CVRCameraHelper` | Hjelpekomponent for kameraets synsvolum. |
-| `CVRBlitter` | Overfører en tekstur til en rendertekstur. |
-| `CVRSharedPhysicsController` | Styrer den delte fysikkscenen. |
+| `CVRBlitter` | Overfører teksturer til en rendertekstur. |
+| `CVRSharedPhysicsController` | Kontroller for den delte fysikkscenen. |
 | `FluidVolume` | Volum der spillere kan svømme. |
-| `GravityZone` | Bruker en egen tyngdekraft innenfor sonen. |
-| `GameInstanceController` | Styrer én spillinstans. |
+| `GravityZone` | Overstyrer tyngdekraften lokalt i en sone. |
+| `GameInstanceController` | Kontroller for den enkelte instansen. |
 | `ScoreBoardController`, `ScoreBoardDisplayElementsTeam` | Brukergrensesnitt for poengtavlen. |
 | `ControlPoint` | Kontrollpunkt som spillerne kan erobre. |
 
 ### Haptikk og ansiktssporing [#haptics--face-tracking]
 
-| Innpakket type | Kort beskrivelse |
+| Type | Kort beskrivelse |
 | --- | --- |
-| `CVRHapticZone`, `CVRHapticAreaChest` | Soner for haptikk. |
+| `CVRHapticZone`, `CVRHapticAreaChest` | Haptiske soner. |
 | `CVRFaceTracking` | Tilgang til parametere for ansiktssporing. |
 | `CVRParticleSound` | Spiller av lyd når en partikkel kolliderer. |
 
-Innpakningen for `CVRFaceTracking` har medlemmene nedenfor i tillegg til de vanlige feltene på komponenten. Avatar-, prop- og verdensskript kan lese medlemmene uavhengig av hvem som eier komponenten, mens hendelsesskript mangler lesetilgang. Skriptet kan bare skrive til de to `PauseBuiltIn`-egenskapene på en komponent i sitt eget innhold (tilgangsområdet `SELF`). Den statiske hjelpefunksjonen er tilgjengelig via `CCK.CVRFaceTracking`. [CVR Face Tracking](/cck/components/cvr-face-tracking) beskriver hva medlemmene styrer.
+`CVRFaceTracking` har medlemmene nedenfor i tillegg til komponentens vanlige felt. Alle skript kan lese dem, men de to `PauseBuiltIn`-egenskapene kan bare settes på en komponent i skriptets eget innhold. Se [CVR Face Tracking](/cck/components/cvr-face-tracking) for hva de styrer.
 
 | Medlem | Beskrivelse |
 | --- | --- |
-| `PauseBuiltInBlinking : bool` | Skriptet kan lese eller angi om komponenten får sette den innebygde blunkingen på pause når den tilordner et uttrykk som angir at øyet er lukket. |
-| `PauseBuiltInGaze : bool` | Skriptet kan lese eller angi om komponenten får sette de innebygde øyebevegelsene på pause når den tilordner et uttrykk for blikkretning. |
-| `AnySyncExpressions(components, out eyes, out mouth) : bool` | Statisk metode som returnerer sann hvis minst én aktiv komponent i listen med ansiktssporing på behandlet øye- eller munnuttrykk i sin siste lokale oppdatering. Øyeuttrykk teller når `FaceMesh` er angitt, komponenten bruker Unified Expressions, og øyesporingsdata var tilgjengelige. Munnuttrykk teller i begge moduser når munnsporingsdata var tilgjengelige. `eyes` og `mouth` angir hva komponentene behandlet. Metoden teller aldri med kopier fra andre klienter. |
+| `PauseBuiltInBlinking : bool` | Kan leses og skrives. Angir om komponenten kan sette den innebygde blunkingen på pause når den tilordner et uttrykk for et lukket øye. |
+| `PauseBuiltInGaze : bool` | Kan leses og skrives. Angir om komponenten kan sette de innebygde øyebevegelsene på pause når den tilordner et uttrykk for blikkretning. |
+| `AnySyncExpressions(components) : bool, bool, bool` | Statisk metode, tilgjengelig som `CCK.CVRFaceTracking.AnySyncExpressions`. Metoden krever en C#-liste over komponenter for ansiktssporing, og Lua kan ikke opprette en slik liste. Sender du inn en tabell med komponentene du henter med `GetComponent`, oppstår det en feil. Denne hjelpefunksjonen kan ikke brukes fra Lua i gjeldende spillbuild. |
 
-Hvis du skrev et skript for en nightly-build før 2026.4.0, fjerner du referansene til `IsLocal`, `OverridesBlinking`, `OverridesGaze`, `SyncUpdatedEyeExpressions`, `SyncUpdatedMouthExpressions`, `AnyBlinkingOverride` og `AnyGazeOverride`. Disse medlemmene forsvant før den stabile utgivelsen.
+Hvis du skrev et skript for nattlige builds før 2026.4.0, fjern `IsLocal`, `OverridesBlinking`, `OverridesGaze`, `SyncUpdatedEyeExpressions`, `SyncUpdatedMouthExpressions`, `AnyBlinkingOverride` og `AnyGazeOverride`. Disse medlemmene ble fjernet igjen før den stabile utgivelsen.
 
 ### Kamp og skade [#combat--damage]
 
-| Innpakket type | Kort beskrivelse |
+| Type | Kort beskrivelse |
 | --- | --- |
-| `CombatSystem` | Regelsett for kamp (`RespawnBehavior`). |
-| `Damage`, `DamageHit` | Hendelser som gjelder skade. |
-| `Health`, `ObjectHealth` | Komponenter som håndterer helsepoeng. |
+| `CombatSystem` | Verdens kampregler for den lokale spillerens helse, rustning, skjold og gjenoppliving. Se [Combat System](/cck/components/combat-system). |
+| `Damage`, `DamageHit` | Skadehendelser. |
+| `Health`, `ObjectHealth` | Komponenter for helsepoeng. |
 | `GunController` | Kontroller for skytevåpen. |
 | `ForceApplicator` | Kilde til skyvekraft eller tilbakeslag. |
 | `PhysicsInfluencer` | Påvirker fysikksimuleringen for enkeltobjekter. |
 
-### Video [#video]
+### Video
 
-| Innpakket type | Kort beskrivelse |
+| Type | Kort beskrivelse |
 | --- | --- |
-| `CVRVideoPlayer` | Tilgang til videospilleren via `Play`, `Pause`, `Next`, `Previous`, `SetVideo`, `SetTime`, `IsPlaying`, `CurrentPlaylist` og `CurrentPlaylistVideo` (`PlayerState`). |
-| `CVRVideoPlayerPlaylist`, `CVRVideoPlayerPlaylistEntity` | Typer for avspilling av spillelister. |
+| `CVRVideoPlayer` | Bare tilgjengelig i verdensskript. Videospiller med `Play`, `Pause`, `Next`, `Previous`, `SetVideo`, `SetTime`, `IsPlaying`, `CurrentPlaylist`, `CurrentPlaylistVideo` og `PlayerState`. |
+| `CVRVideoPlayerPlaylist`, `CVRVideoPlayerPlaylistEntity` | Bare tilgjengelig i verdensskript. Spillelister og oppføringene i dem. |
 
 ### Shadere [#shaders]
 
-| Innpakket type | Kort beskrivelse |
+| Type | Kort beskrivelse |
 | --- | --- |
 | `PlayerMaterialParser` | Tolker globale shaderverdier for hver spiller. |
 
 ### Kobling mellom Lua og CCK [#scripting-bridge]
 
-| Innpakket type | Kort beskrivelse |
+| Type | Kort beskrivelse |
 | --- | --- |
-| `CVRBaseLuaBehaviour` | Basisklassen for Lua-skriptkomponentene i ChilloutVR. Se [Lua Behaviour](./lua-behaviour). |
-| `CVRLuaClientBehaviour` | Skriptkomponent for Lua på propper og avatarer, med kjøring på klienten. |
-| `CVRBaseLuaBehaviour.BoundObject` | Struktur med navn og referanse for én rad i `BoundObjects`. |
-| `CVRAssetInfo` | Inneholder `AssetType`, GUID og opplysninger om opplastingen på ressursens rotobjekt. |
+| `CVRBaseLuaBehaviour` | Basisklassen for alle Lua-skriptkomponenter i ChilloutVR. Se [Lua Behaviour](./lua-behaviour). |
+| `CVRLuaClientBehaviour` | Lua-skriptkomponent som kjører på klienten, på propper og avatarer. |
+| `CVRBaseLuaBehaviour.BoundObject` | Én oppføring i Bound Objects (navn og referanse). |
+| `CVRAssetInfo` | `AssetType`, GUID og opplysninger om opplastingen på ressursens rotobjekt. |
 
-### Enum-typer i CCK-modulen (uten instans av innpakningen) [#cck-module-enums-accessed-without-a-wrapper-instance]
+### Enum-typer i CCK [#cck-enums]
 
-Siden `CVR_CCKLuaModule` registrerer enum-typene med `UserData.CreateStatic`, kan skriptet bruke `CCK.PropPrivacy.Private` direkte. Dette gjelder `ActionRegister`, `ActionType`, `AnimatorType`, `AssetType`, `AttachmentType`, `AudioDataType`, `BodyMask`, `BoneType`, `CVRAvatarVisemeMode`, `CVRAvatarVoiceParent`, `ExecutionType`, `GripType`, `InteractionFilter`, `InteractionInput`, `InteractionInputModifier`, `PlayerState`, `PropPrivacy`, `ReferenceType`, `RespawnBehavior`, `SpawnableType`, `Tags`, `TaskType`, `TrackerType` og `Type` (`CVRMaterialDriverTask.Type`).
+Modulen inneholder også CCKs enum-typer, slik at du kan skrive `CCK.PropPrivacy.owner` direkte (den andre verdien er `CCK.PropPrivacy.everyone`). Enum-typene er `ActionRegister`, `ActionType`, `AnimatorType`, `AssetType`, `AttachmentType`, `AudioDataType`, `BodyMask`, `BoneType`, `CVRAvatarVisemeMode`, `CVRAvatarVoiceParent`, `ExecutionType`, `GripType`, `InteractionFilter`, `InteractionInput`, `InteractionInputModifier`, `PlayerState`, `PropPrivacy`, `ReferenceType`, `RespawnBehavior`, `SpawnableType`, `Tags`, `TaskType`, `TrackerType` og `Type` (`CVRMaterialDriverTask.Type`).
 
-### Konstruktører i CCK-modulen [#cck-module-constructors]
+### Oppretting av CCK-objekter [#creating-cck-objects]
 
-Som regel henter skriptet CCK-objekter fra scenen, men disse konstruktørene lar skriptet opprette noen typer direkte fra Lua.
+Skriptet henter de fleste CCK-typene fra scenen, men noen kan opprettes fra Lua:
 
 ```lua
 CCK.NewCVRDistanceLodGroup()
@@ -162,22 +162,22 @@ CCK.NewCVRSpawnableSubSync()
 CCK.NewCVRSpawnableValue()
 ```
 
-## `RCC` (Realistic Car Controller) [#rcc-realistic-car-controller]
+## `RCC` (Realistic Car Controller)
 
 ```lua
 RCC = require("RCC")
 ```
 
-| Innpakket type | Kort beskrivelse |
+| Type | Kort beskrivelse |
 | --- | --- |
-| `RCC` | RCC-modulens hovedgrensesnitt. |
-| `RCC_CarControllerV3` | Kontroller for kjøretøyets gass, brems, styring og gir, samt lydinnstillinger og skader på hjulene. |
-| `RCC_CarControllerV3.ConfigureVehicleSubsteps` | Struktur for innstillingene som styrer delstegene i fysikksimuleringen. |
-| `RCC_CarControllerV3.Gear` | Struktur som angir utvekslingen for hvert gir. |
+| `RCC` | Hovedgrensesnittet. Oppretting av dette og bruk av de statiske medlemmene fungerer bare i verdensskript. |
+| `RCC_CarControllerV3` | Kjøretøykontroller for gass, brems, styring, gir, lydinnstillinger og skader på hjulene. |
+| `RCC_CarControllerV3.ConfigureVehicleSubsteps` | Struktur for innstillinger av delsteg i fysikksimuleringen. |
+| `RCC_CarControllerV3.Gear` | Struktur med utvekslingsforhold for hvert gir. |
 | `RCC_Camera`, `RCC_CinematicCamera` | Rigger for kjøretøykameraer. |
-| `RCC_Caliper`, `RCC_Exhaust`, `RCC_Light`, `RCC_Mirror` | Kosmetiske deler til kjøretøy. |
-| `RCC_Core`, `RCC_Settings`, `RCC_Version`, `RCC_AssetPaths` | Tilstand og innstillinger som gjelder hele RCC. |
+| `RCC_Caliper`, `RCC_Exhaust`, `RCC_Light`, `RCC_Mirror` | Kosmetiske kjøretøydeler. |
+| `RCC_Core`, `RCC_Settings`, `RCC_Version`, `RCC_AssetPaths` | Global tilstand og innstillinger for RCC. |
 | `RCC_FuelStation`, `RCC_RepairStation`, `RCC_Teleporter`, `RCC_Waypoint`, `RCC_SceneManager` | Støttekomponenter som plasseres i verdenen for bruk med kjøretøy. |
 | `RCC_Inputs` | Struktur med inndata for gass, brems, styring, håndbrems og clutch. |
 
-Modulens enum-typer `AudioType`, `IndicatorsOn`, `WheelDamage` og `WheelType` ligger alle under `RCC_CarControllerV3`.
+Modulens enum-typer er `AudioType`, `IndicatorsOn`, `WheelDamage` og `WheelType`, som alle ligger under `RCC_CarControllerV3`.

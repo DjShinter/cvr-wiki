@@ -1,16 +1,16 @@
 ---
 title: Mga port ng mga snippet ng UdonSharp
-description: "Anim na maikling halimbawa ng UdonSharp mula sa dokumentasyon ng VRChat, kasama ang mga port sa CVR WASM mula sa pag-ikot ng cube hanggang sa komunikasyon ng mga behaviour."
+description: "Anim na maikling halimbawa ng UdonSharp mula sa dokumentasyon ng VRChat at mga port nito sa CVR WASM, mula sa umiikot na cube hanggang sa komunikasyon ng mga behaviour."
 tags: [wasm, ports, udonsharp, quickref]
 source: docs/examples/ports/Snippets
-sourceHash: "cc8a3dd4f421"
+sourceHash: "cafdcfa439c0"
 ---
 
-Karaniwang unang nakikita sa pag-aaral ng pag-script para sa mga world ng VRChat ang anim na snippet na ito ng UdonSharp. Katabi ng bawat halimbawa ang port sa CVR WASM at ang paliwanag sa mga pagbabagong kailangan.
+Ito ang anim na snippet ng UdonSharp na karaniwang unang nakikita sa pag-aaral ng pag-script para sa mga world ng VRChat. May katabing port sa CVR WASM ang bawat isa, kasama ang paliwanag sa mga pagkakaiba.
 
 ## 1. Pag-ikot ng cube [#1-spinning-cube]
 
-Umiikot ang cube sa Y axis sa bilis na 90°/s. Sa anim na halimbawa, ito ang pinakamadaling i-port dahil base class lamang ang pinapalitan. Ganito ang orihinal na script sa UdonSharp.
+Umiikot ang cube sa Y axis sa bilis na 90°/s. Ito ang pinakamadaling i-port sa mga halimbawa dahil base class lamang ang nagbabago. Narito ang orihinal sa UdonSharp.
 
 ```csharp
 using UnityEngine;
@@ -25,7 +25,7 @@ public class RotatingCubeBehaviour : UdonSharpBehaviour
 }
 ```
 
-Ganito ang bersiyon sa CVR WASM.
+Narito ang bersiyon sa CVR WASM.
 
 ```csharp
 using UnityEngine;
@@ -40,13 +40,13 @@ public partial class SpinningCube : WasmBehaviour
 }
 ```
 
-Palitan ang `UdonSharpBehaviour` ng `WasmBehaviour` at ideklarang `partial` ang class para maidugtong dito ang isa pang bahagi na binubuo ng binder.
+Ang `UdonSharpBehaviour` ay nagiging `WasmBehaviour`, at kailangang `partial` ang class dahil binubuo ng CCK ang kabilang bahagi ng class sa pag-build.
 
-Makikita ang source code sa [`examples/ports/Snippets/SpinningCube.cs`](/assets/examples/ports/Snippets/SpinningCube.cs).
+Pinagmulan: [`examples/ports/Snippets/SpinningCube.cs`](/assets/examples/ports/Snippets/SpinningCube.cs).
 
 ## 2. Mga setting ng manlalaro [#2-player-settings]
 
-Kaunti na lamang ang kailangang baguhin sa pag-port ng halimbawang ito. Sa mga world script ng VRChat, ginagamit ang `SetJumpImpulse`, `SetWalkSpeed`, `SetRunSpeed` at `SetGravityStrength` sa `VRCPlayerApi` upang itakda ang galaw ng manlalaro. Sa CVR, makukuha ang character controller ng lokal na manlalaro sa `LocalPlayer.CharacterController`, na may `SetJumpImpulse`, `SetMaxWalkSpeed` at `SetOverrideGravity` pero walang hiwalay na setter para sa bilis ng pagtakbo. Nire-reset din ng port ang character controller sa `OnDestroy`. Makikita sa sumusunod na snippet ang mga tawag sa UdonSharp.
+Halos direktang maipo-port na ang halimbawang ito. Ginagamit ng mga world script ng VRChat ang `SetJumpImpulse`, `SetWalkSpeed`, `SetRunSpeed` at `SetGravityStrength` sa `VRCPlayerApi` para isaayos ang galaw ng manlalaro. Sa CVR, magagamit ang character controller ng lokal na manlalaro bilang `LocalPlayer.CharacterController`, na may `SetJumpImpulse`, `SetMaxWalkSpeed` at `SetOverrideGravity` ngunit walang hiwalay na setter para sa bilis ng pagtakbo. Nire-reset din ng port ang controller sa `OnDestroy`. Bilang reperensiya, narito ang mga tawag sa UdonSharp.
 
 ```csharp
 playerApi.SetJumpImpulse(jumpImpulse);
@@ -63,20 +63,20 @@ void Start()
     LocalPlayer.CharacterController.SetJumpImpulse(jumpImpulse);
     LocalPlayer.CharacterController.SetMaxWalkSpeed(walkSpeed);
 
-    // alignmentMode 0 = Auto, matching the game's PlayerAlignmentMode.
+    // alignmentMode: 0 Auto, 1 Disabled, 2 Instantly, 3 Custom.
     LocalPlayer.CharacterController.SetOverrideGravity(Vector3.down * 9.81f * gravityStrength, 0, 0f);
 
     if (immobilize) LocalPlayer.CharacterController.SetImmobilized(true);
 }
 ```
 
-Ipinapasa sa `SetOverrideGravity` ang mode ng pag-ayon sa gravity bilang `int`. Sa laro, maaaring itakda ang `GravitySystem.PlayerAlignmentMode` sa mga value na `Auto` (0), `Disabled` (1), `Instantly` (2) o `Custom` (3).
+Tumatanggap ang `SetOverrideGravity` ng mode ng pag-ayon sa gravity bilang `int`. Ang `0` ay Auto, ang `1` ay Disabled, ang `2` ay Instantly at ang `3` ay Custom. Ang huling argument ang bilis ng pag-ayon sa gravity na ginagamit ng Custom. Gumagana ang mga setting na ito sa mga script ng world at prop. Tawagin ang `LocalPlayer.CharacterController.Reset()` kapag tapos na ang gameplay upang maibalik ang normal na paggalaw ng manlalaro.
 
-Makikita ang source code sa [`examples/ports/Snippets/PlayerSettings.cs`](/assets/examples/ports/Snippets/PlayerSettings.cs).
+Pinagmulan: [`examples/ports/Snippets/PlayerSettings.cs`](/assets/examples/ports/Snippets/PlayerSettings.cs).
 
 ## 3. Interaksiyon sa GameObject [#3-interact]
 
-Nade-deactivate ang GameObject kapag na-click ito, gaya ng ipinapakita ng snippet na ito sa UdonSharp.
+Nade-deactivate ang GameObject kapag na-click. Ganito sa UdonSharp.
 
 ```csharp
 public override void Interact()
@@ -85,7 +85,7 @@ public override void Interact()
 }
 ```
 
-Ganito ang katumbas na script sa CVR WASM.
+Ganito sa CVR WASM.
 
 ```csharp
 public partial class ClickMe : WasmBehaviour
@@ -98,13 +98,13 @@ public partial class ClickMe : WasmBehaviour
 }
 ```
 
-Dahil walang `Interact()` override sa CVR, idagdag sa GameObject ang `CVRInteractable` mula sa CCK na may action na `OnInteractDown` at operation na `MethodCall`. Itakda ang `OnInteracted` bilang target ng UnityEvent ng operation at tiyaking `public` ito at may `[ExternallyVisible]`. Inilalarawan sa [Pag-redirect ng mga Event ng Unity](../../unity-events-rewiring.md) kung paano naipapasa ang mga persistent call sa WASM guest.
+Walang override na `Interact()` sa CVR. Idagdag sa object ang `CVRInteractable` ng CCK na may action na `OnInteractDown` at operation na `MethodCall`. Itakda ang UnityEvent ng operation sa `OnInteracted`, na kailangang `public` at may `[ExternallyVisible]`. Ipinaliliwanag sa [Pag-redirect ng mga UnityEvent](../../unity-events-rewiring.md) kung paano tinatawag ng mga event sa Inspector ang mga method.
 
-Makikita ang source code sa [`examples/ports/Snippets/ClickMe.cs`](/assets/examples/ports/Snippets/ClickMe.cs).
+Pinagmulan: [`examples/ports/Snippets/ClickMe.cs`](/assets/examples/ports/Snippets/ClickMe.cs).
 
 ## 4. Pag-teleport ng manlalaro [#4-teleport-player]
 
-Sa isang click, nate-teleport ang lokal na manlalaro sa itinakdang transform, gaya ng nasa halimbawang ito sa UdonSharp.
+Sa isang click, nate-teleport ang lokal na manlalaro sa isang transform. Ganito sa UdonSharp.
 
 ```csharp
 public override void Interact()
@@ -117,7 +117,7 @@ public override void Interact()
 }
 ```
 
-Ito naman ang katumbas na script sa CVR WASM.
+Ganito sa CVR WASM.
 
 ```csharp
 [ExternallyVisible]
@@ -133,13 +133,13 @@ public void OnInteracted()
 }
 ```
 
-Sa pag-port, palitan ang `Networking.LocalPlayer.TeleportTo(...)` ng `LocalPlayer.CharacterController.TeleportTo(...)`. Walang argument para sa orientation sa pag-spawn sa CVR. Sa halip, itakda kung mag-i-interpolate sa paglipat, muling magse-snap sa lupa at pananatilihin ang kasalukuyang velocity. Ikabit ang tawag sa `CVRInteractable` gaya ng sa halimbawa ng interaksiyon sa GameObject.
+Pinapalitan ang `Networking.LocalPlayer.TeleportTo(...)` ng `LocalPlayer.CharacterController.TeleportTo(...)`. Walang argument para sa orientation sa pag-spawn sa CVR. Sa halip, piliin kung mag-i-interpolate, muling magse-snap sa lupa at magpapanatili ng kasalukuyang velocity. Iugnay ang tawag sa `CVRInteractable` gaya ng sa halimbawa ng interaksiyon.
 
-Makikita ang source code sa [`examples/ports/Snippets/TeleportPlayer.cs`](/assets/examples/ports/Snippets/TeleportPlayer.cs).
+Pinagmulan: [`examples/ports/Snippets/TeleportPlayer.cs`](/assets/examples/ports/Snippets/TeleportPlayer.cs).
 
 ## 5. Listahan ng mga manlalaro [#5-get-players]
 
-Inililista ng snippet na ito ang lahat ng manlalaro sa instance. Ganito kinukuha ang listahan sa UdonSharp.
+Inililista nito ang lahat ng nasa instance. Ganito sa UdonSharp.
 
 ```csharp
 VRCPlayerApi[] players = new VRCPlayerApi[20];
@@ -150,7 +150,7 @@ foreach (VRCPlayerApi player in players) {
 }
 ```
 
-Ganito naman ito kinukuha sa CVR WASM.
+Ganito sa CVR WASM.
 
 ```csharp
 Player[] players = Player.GetAllPlayers();
@@ -163,31 +163,35 @@ for (int i = 0; i < players.Length; i++)
 }
 ```
 
-Inihahambing sa talahanayan ang pagkuha at pagbasa sa listahan.
+Narito ang mga pagkakaiba.
 
 | UdonSharp | CVR WASM |
 | --- | --- |
-| Nag-a-allocate ang tumatawag ng array na may puwang para sa pinakamataas na bilang ng manlalaro. | Nagbabalik ang `Player.GetAllPlayers()` ng bagong `Player[]` na kasinlaki ng aktuwal na bilang ng manlalaro. |
-| Binabasa ang property na `.displayName`. | Tinatawag ang method na `.GetUsername()`. |
-| Kailangang laktawan sa code ang mga null na entry. | Walang bakanteng slot, pero maliit lamang ang overhead ng simpleng null check. |
+| Nag-a-allocate ang tumatawag ng array na may puwang para sa maximum na bilang | Nagbabalik ang `Player.GetAllPlayers()` ng bagong `Player[]` na eksakto sa aktuwal na bilang |
+| Property na `.displayName` | Method na `.GetUsername()` |
+| Kailangang laktawan sa code ang mga null na entry | Walang bakanteng slot, ngunit maliit lang ang overhead ng simpleng pagsusuri |
 
-Gamitin ang `Player.GetRemotePlayers()` kung mga manlalaro maliban sa lokal na manlalaro ang kailangan.
+Gamitin ang `Player.GetRemotePlayers()` para makuha ang lahat maliban sa lokal na manlalaro.
 
-Makikita ang source code sa [`examples/ports/Snippets/GetPlayersExample.cs`](/assets/examples/ports/Snippets/GetPlayersExample.cs).
+Pinagmulan: [`examples/ports/Snippets/GetPlayersExample.cs`](/assets/examples/ports/Snippets/GetPlayersExample.cs).
 
 ## 6. Komunikasyon ng mga behaviour [#6-cross-behaviour-communication]
 
-Ipinapakita ng halimbawa sa Udon ang apat na paraan ng komunikasyon. Binabasa nito ang field ng ibang behaviour, tinatawag ang method nito, nagbo-broadcast sa lahat at nagpapadala sa may-ari (sa CVR, ang manlalarong pinipili ng script bilang may awtoridad). Sa WASM, sapat ang ordinaryong C# para sa unang dalawa, samantalang kailangan pa ring tahasang magpadala ng mensahe para sa huling dalawa.
+Ipinapakita ng halimbawa sa Udon ang apat na paraan ng komunikasyon. May pagbasa sa field ng ibang behaviour, pagtawag sa method nito, pag-broadcast sa lahat at pagpapadala sa may-ari (sa CVR, isang manlalarong pinipili ng script bilang may awtoridad). Sa WASM, ordinaryong C# ang ginagamit sa unang dalawa at tahasan pa ring ipinapadala ang mga mensahe sa network para sa huling dalawa.
 
 | Udon | CVR WASM |
 | --- | --- |
-| `other.GetProgramVariable("publicBoolean")` / `.SetProgramVariable(...)` | `other.publicBoolean` (direktang naa-access ang field dahil nasa iisang WASM module ang dalawang behaviour) |
+| `other.GetProgramVariable("publicBoolean")` / `.SetProgramVariable(...)` | `other.publicBoolean` (direktang access sa field dahil nasa iisang WASM module ang dalawang behaviour) |
 | `SendCustomEvent("RunMethod")` / `other.SendCustomEvent(...)` | `RunMethod()` / `other.RunMethod()` |
-| `SendCustomNetworkEvent(NetworkEventTarget.All, "X")` | `Networking.SendMessage(..., playerIds: null, SendType.Reliable, loopback: true)` na may tag na isang byte |
+| `SendCustomNetworkEvent(NetworkEventTarget.All, "X")` | `Networking.SendMessage(..., playerIds: null, SendType.Reliable, loopback: true)` + isang byte na tag |
 | `SendCustomNetworkEvent(NetworkEventTarget.Owner, "X")` | `Networking.SendMessage(..., new short[] { owner.GetNetworkId() }, SendType.Reliable)` |
 
-Magkasama sa iisang file ang dalawang behaviour ng port (`CommsExample`, `AnotherExample`). Parehong naka-subscribe ang mga ito sa `Networking.OnReceiveMessage` at ginagamit ang tag sa unang byte upang piliin ang tatawaging method. Nagbo-broadcast ang `CommsExample.DoStuff()` ng `MSG_NETWORK_EVENT_STUFF`. Kapag natanggap ang mensahe, binabago ng `NetworkEventStuff()` ang `other.publicBoolean`, tinatawag ang `other.RunMethod()` at ipinapadala ang `MSG_DO_OWNER_STUFF` sa manlalarong may awtoridad. Walang hiwalay na may-ari ang bawat object sa CVR, at walang aktuwal na manlalarong ibinabalik ang `Networking.GetInstanceOwner()` sa kasalukuyang build ng laro. Kaya pinipili ng `GetAuthority()` ang manlalarong may pinakamababang network ID sa listahang ibinabalik ng `Player.GetAllPlayers()` upang iisa ang mapili sa bawat client (inilalarawan ang paraang ito sa [Networking](/wasm/networking#authority-patterns)).
+Nasa iisang file ang dalawang behaviour ng port (`CommsExample`, `AnotherExample`). Parehong nag-subscribe ang mga ito sa `Networking.OnReceiveMessage` at nagdi-dispatch ayon sa tag na nasa unang byte. Nagbo-broadcast ang `CommsExample.DoStuff()` ng `MSG_NETWORK_EVENT_STUFF`. Kapag natanggap ito, binabago ng `NetworkEventStuff()` ang `other.publicBoolean`, tinatawag ang `other.RunMethod()` at ipinapadala ang `MSG_DO_OWNER_STUFF` sa manlalarong may awtoridad. Walang indibidwal na may-ari ang bawat object sa CVR, at walang aktuwal na manlalarong ibinabalik ang `Networking.GetInstanceOwner()` sa kasalukuyang build ng laro. Kaya pinipili ng `GetAuthority()` mula sa `Player.GetAllPlayers()` ang manlalarong may pinakamababang network ID, na pareho sa bawat client (ipinaliliwanag ang paraang ito sa [Networking](/wasm/networking#authority-patterns)).
 
-Kailangang mas mahaba ang code ng port kaysa sa bersiyon sa Udon dahil naka-disable bilang default ang reflection sa module. Sa pagtanggap ng mensahe, nasa code mismo ang pagtutugma ng tag na isang byte sa method na tatawagin, kaya walang hinahanap na method ayon sa pangalan. Buuin ang mensahe gamit ang `BufferWriter` at basahin ito gamit ang `BufferReader`.
+Kailangang mas mahaba ang code kaysa sa bersiyon sa Udon. Walang reflection ang module bilang default, kaya sa pagpapasa ng mensahe sa kaukulang method, itinutugma ng sariling code ang tag na isang byte sa method sa halip na maghanap batay sa pangalan. Binubuo ang mga mensahe gamit ang `BufferWriter` at binabasa gamit ang `BufferReader`.
 
-Makikita ang source code sa [`examples/ports/Snippets/CommsExample.cs`](/assets/examples/ports/Snippets/CommsExample.cs).
+Pinagmulan: [`examples/ports/Snippets/CommsExample.cs`](/assets/examples/ports/Snippets/CommsExample.cs).
+
+## Pagsubok sa mga snippet [#testing-the-snippets]
+
+World script ang bawat snippet. Ilagay ito sa GameObject sa isang test world, iugnay ang `CVR Interactable` o mga field na kailangan nito at gamitin ang Build & Test sa builder ng CCK. Makikita kaagad ang epekto ng mga snippet para sa pag-ikot ng cube, mga setting ng manlalaro, interaksiyon at pag-teleport, samantalang sa log ng laro nagsusulat ang snippet para sa listahan ng mga manlalaro ([Mga log ng laro](/logs/)). Makikita lamang ang bahagi ng komunikasyon ng mga behaviour na gumagamit ng networking kung may pangalawang client sa parehong instance, kaya i-upload ang world para sa halimbawang iyon.

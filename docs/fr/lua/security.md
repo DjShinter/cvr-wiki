@@ -1,57 +1,53 @@
 ---
 title: "Sécurité des scripts Lua pour les créateurs"
-description: "Principes de sécurité des scripts Lua dans ChilloutVR, avec un modèle de menace côté client, des règles de portée et des précautions pour les données sensibles."
+description: "Modèle de menace et règles de conception des scripts Lua dans ChilloutVR : ne jamais faire confiance au client, limiter la portée et exclure les secrets des scripts."
 tags: [lua, security]
-sourceHash: "597a856c13e2"
+sourceHash: "12e5c9537102"
 ---
 
-Chaque client reçoit le script en clair et l’exécute sur une machine que contrôle le joueur, si bien que le script ne peut ni garder de secret ni se fier à son propre état. Même si l’environnement d’exécution empêche les scripts de sortir du bac à sable, une erreur de conception peut exposer les données.
+Chaque client reçoit le script en clair et l’exécute sur un appareil que contrôle le joueur. Un script ne peut donc ni garder de secret ni se fier à son propre état. Le jeu empêche les scripts d’accéder aux fichiers et au réseau et bloque la plupart des modifications des contenus d’autres joueurs. Un script ne peut modifier les propriétés que des objets appartenant à son propre contenu, et la plupart des méthodes qui effectuent des modifications sont soumises à la même limite. Quelques opérations restent possibles sur les autres contenus, comme lancer la lecture d’un composant `AudioSource`, appliquer une force à un composant `Rigidbody`, modifier un matériau via `renderer.material` ou appeler ou arrêter un autre script (voir la [règle 1](#rule-1-scope)). Une erreur de conception du script peut malgré tout divulguer des données ou accorder une confiance injustifiée à une valeur.
 
 ## Modèle de menace [#threat-model]
 
-CVR exécute le code Lua côté client avec [MoonSharp](https://moonsharp.org) et régit les accès selon les quatre axes décrits dans [Contexte et autorisations](/lua/api/context-and-permissions/). Chaque client qui charge le contenu reçoit le script dans son intégralité. Comme les variables résident dans la mémoire d’une machine que le joueur contrôle, celui-ci peut les lire, les modifier, voire remplacer le script entier. Dans le build actuel du jeu, l’absence de module réseau Lua prive les scripts de tout canal de communication entre clients.
+Le script est inclus dans l’avatar, le prop ou le monde. Chaque client qui charge le contenu le reçoit donc dans son intégralité, qu’il l’exécute ou non. Toutes les variables résident dans la mémoire d’un appareil que le joueur contrôle. Celui-ci peut les lire, les modifier ou même remplacer entièrement le script. Le build actuel du jeu ne prend pas en charge les communications réseau en Lua, si bien qu’aucun canal entre clients ne permet de vérifier les données de l’un auprès d’un autre.
 
-Trois règles de conception découlent de ce modèle.
-
-1. Ne faites jamais confiance au client. Considérez comme falsifiable toute donnée qu’il fournit, qu’il s’agisse des commandes du joueur, des paramètres de l’Animator ou du contenu du stockage. La [règle 0](#rule-0-never-trust-the-client) illustre ce risque.
-2. Limitez la portée au strict nécessaire. Comme d’autres scripts peuvent lire les variables globales et appeler les fonctions globales avec `CallGlobalFunction`, utilisez `local` comme indiqué dans la [règle 1](#rule-1-scope).
-3. Adaptez la validation à l’action. Un effet purement visuel se passe de validation, tandis qu’une action qui accorde quelque chose de valeur exige une source fiable extérieure au script. Le code Lua exécuté côté client ne dispose d’aucune source de ce type.
+Trois règles découlent de ce modèle. Ne faites jamais confiance au client. Considérez toute donnée qu’il fournit (commandes du joueur, paramètres de l’Animator ou contenu du stockage) comme falsifiable, comme l’illustre la [règle 0](#rule-0-never-trust-the-client). Limitez la portée au strict nécessaire. Les autres scripts peuvent lire les variables globales et appeler les fonctions globales, d’où l’intérêt d’utiliser `local` (voir la [règle 1](#rule-1-scope)). Adaptez la validation à l’action. Un effet purement esthétique se passe de validation, mais toute action qui accorde quelque chose de valeur exige une source fiable extérieure au script, dont le code Lua côté client ne dispose pas.
 
 ## Identité du joueur et propriété du contenu [#identity-and-ownership]
 
-Pour établir une liste d’autorisation ou vérifier qu’une action est réservée au propriétaire, utilisez `Player.UserID`. Le nom d’utilisateur renvoyé par `Player.Username` peut changer et risque davantage d’être confondu avec celui d’un autre joueur.
+Pour établir une liste d’autorisation ou réserver une action au propriétaire, utilisez `Player.UserID` plutôt que `Player.Username`. Les noms d’utilisateur peuvent changer et il est plus facile de les confondre.
 
-Pour réserver l’exécution de code au propriétaire d’un avatar ou d’un prop, vérifiez les variables globales `IsWornByMe` et `IsSpawnedByMe`. Les appels réservés au propriétaire, comme `SetFlight`, `Respawn` et `SwitchAvatar`, ainsi que les écritures dans le stockage, lèvent déjà une exception si le joueur n’est pas propriétaire. Comme chaque client procède à ces vérifications localement, un client modifié peut les ignorer.
+Pour réserver l’exécution de la logique des avatars et des props au propriétaire, laissez l’option d’exécution du composant activée afin que seul le joueur qui porte l’avatar ou qui a fait apparaître le prop exécute le script. Si l’option est désactivée, vérifiez les variables globales `IsWornByMe` et `IsSpawnedByMe`. Les appels réservés au propriétaire, tels que `SetFlight`, `Respawn`, `SwitchAvatar` et les écritures dans le stockage, déclenchent déjà une erreur pour tout autre joueur (voir [Contexte et autorisations](/lua/api/context-and-permissions/)). Chaque client effectue ces vérifications localement, et un client modifié peut les contourner.
 
 ## Stockage persistant [#persistence]
 
-`Storage.Public` est un fichier JSON en clair que le joueur peut modifier. Même chiffré, `Storage.Private` reste sur sa machine. Seul le joueur local peut écrire dans ces espaces, à condition d’être propriétaire du contenu (voir [Stockage](/lua/api/storage/)). Comme le joueur peut supprimer, copier ou restaurer ses fichiers, aucun des deux espaces ne constitue une preuve fiable.
+`Storage.Public` correspond à un fichier JSON en clair que le joueur peut modifier. `Storage.Private` est chiffré, mais reste sur l’ordinateur du joueur. Les écritures ne sont autorisées que si le joueur local est propriétaire du contenu (voir [Stockage](/lua/api/storage/)). N’utilisez aucun de ces espaces de stockage comme preuve, car le joueur peut supprimer, copier ou restaurer ses propres fichiers.
 
 ## Données à exclure des scripts [#what-never-goes-in-a-script]
 
-Gardez les clés, les jetons et les mots de passe hors des scripts. Toute personne qui extrait le paquet de contenu peut lire les secrets inscrits en dur, même lorsqu’ils sont masqués comme dans l’exemple de la [règle 0](#rule-0-never-trust-the-client).
+Les secrets inscrits en dur (clés, jetons et mots de passe) n’ont pas leur place dans un script, car toute personne qui extrait le bundle du contenu peut les lire. Leur obfuscation est également inefficace, comme l’illustre la [règle 0](#rule-0-never-trust-the-client).
 
 Écartez aussi tout ce dont la divulgation serait gênante, comme les indicateurs de débogage, les modes de test cachés ou les commentaires sur d’autres personnes.
 
 ## Validation des entrées et limitation des appels [#what-does-work]
 
-Pour vérifier le code saisi par le joueur, comparez l’empreinte de cette saisie à l’empreinte enregistrée. Le script peut ainsi faire la vérification sans contenir le code lui-même.
+Pour vérifier qu’un joueur a saisi le bon code, utilisez des empreintes. Comparez l’empreinte calculée à partir de la saisie à une empreinte enregistrée. Le code lui-même ne figurera ainsi jamais dans le script.
 
-Limitez la taille des entrées et imposez-leur un format fixe, car la validation est d’autant plus simple qu’une fonction accepte peu de formats.
+Limitez la taille des entrées et imposez-leur un format fixe. Moins une fonction accepte de formes de données, plus leur validation est simple.
 
-Plafonnez la fréquence des traitements coûteux, car un autre script peut appeler n’importe quelle fonction globale.
+Limitez aussi la fréquence des appels. Toute fonction globale peut être appelée par un autre script, alors plafonnez la fréquence des traitements coûteux. Chaque appel au script est en outre limité à 1 seconde. Au-delà, le script s’arrête, de sorte qu’une fonction qui parcourt en boucle des données fournies par l’appelant peut servir à provoquer son arrêt.
 
 ## Règle 0. Client non fiable [#rule-0-never-trust-the-client]
 
 :::caution
-Un joueur suffisamment déterminé peut modifier son client. Partez toujours du principe que les joueurs peuvent lire et modifier les scripts exécutés côté client.
+Un attaquant suffisamment déterminé peut modifier son client. Partez toujours du principe que les scripts exécutés côté client peuvent être lus et modifiés.
 :::
 
-Le clavier à code qui commande l’ouverture d’une porte illustre ce problème.
+Le clavier à code qui ouvre une porte en est un exemple classique.
 
 ### Code stocké en clair [#the-wrong-way]
 
-Dans la version la plus simple, le script conserve le code dans une constante.
+La version naïve conserve le code dans une constante du script.
 
 ```lua
 KEYCODE = "1234"
@@ -60,7 +56,7 @@ function Start()
     BoundObjects.Text.text = ""
 end
 
--- Called by each key, for example through Script.CallGlobalFunction("Receive", "7")
+-- Called by each key's script, for example BoundObjects.Keypad.CallGlobalFunction("Receive", "7")
 function Receive(key)
     local t = BoundObjects.Text
     if key == "C" then
@@ -77,21 +73,21 @@ function Receive(key)
 end
 ```
 
-Il suffit d’extraire le contenu pour lire `KEYCODE`.
+Toute personne qui extrait le contenu peut lire `KEYCODE`.
 
-### Constante masquée [#slightly-less-wrong]
+### Obfuscation du code [#slightly-less-wrong]
 
-Calculer la valeur `1234` par une longue suite d’opérations arithmétiques, par exemple, donne l’illusion de protéger la constante. Il suffit pourtant à un joueur capable de modifier le script d’ajouter une ligne après l’expression qui calcule la valeur.
+L’obfuscation de la constante, par exemple en reconstruisant `1234` au moyen d’une longue suite d’opérations arithmétiques, donne une fausse impression de sécurité. Il suffit à un joueur capable de modifier le script d’ajouter une ligne après l’expression obfusquée.
 
 ```lua
 print("KEYCODE=" .. tostring(KEYCODE))
 ```
 
-Le chiffrement présente la même faiblesse, puisque le script doit aussi contenir la clé.
+Le chiffrement pose le même problème, puisque la clé doit elle aussi figurer dans le script.
 
 ### Comparaison d’empreintes [#better-compare-hashes]
 
-Conservez une empreinte cryptographique du code, puis calculez celle de la saisie avant de les comparer. Comme `require` charge uniquement les modules de CVR, copiez dans le script une bibliothèque de hachage écrite entièrement en Lua, par exemple l’un des modules de [plc](https://github.com/philanc/plc/tree/master).
+Enregistrez une empreinte cryptographique du code et calculez l’empreinte de la saisie avant de comparer les deux. Comme `require` ne charge que les modules du jeu, incorporez au script une implémentation de hachage écrite entièrement en Lua. Choisissez-en une prévue pour Lua 5.2 et qui utilise la bibliothèque `bit32`, car l’interpréteur ne prend pas en charge les opérateurs bit à bit de Lua 5.3.
 
 ```lua
 -- Blake2b, 64 bytes, hex encoded
@@ -102,11 +98,11 @@ local function checkCode(input)
 end
 ```
 
-Une personne qui lit le script ne voit ainsi que l’empreinte du code, mais un client modifié peut passer outre la vérification et ouvrir la porte localement. Évitez donc de faire dépendre quoi que ce soit de valeur d’un contrôle effectué uniquement côté client.
+Cette méthode masque le code aux personnes qui lisent le script. Un client modifié peut toutefois contourner la vérification et ouvrir la porte localement. Rien de valeur ne doit donc dépendre uniquement d’une vérification côté client.
 
-## Règle 1. Portée minimale [#rule-1-scope]
+## Règle 1. Portée [#rule-1-scope]
 
-Comme l’explique la page sur le [composant de script Lua](/lua/api/lua-behaviour/), les autres scripts peuvent appeler les fonctions globales et lire les variables globales. Déclarez avec `local` tout ce qui doit rester interne au script.
+Tout script qui obtient une référence au composant `CVR Lua ClientBehaviour` peut appeler ses fonctions globales, lire ses variables globales, récupérer sa table globale elle-même via `Globals` et arrêter définitivement son exécution avec `Crash` ou `Destroy` (voir [Composant de script Lua](/lua/api/lua-behaviour/)). Aucune de ces opérations ne vérifie le propriétaire du contenu auquel appartient le script appelant. Les scripts des avatars, des props et des mondes d’autres joueurs sont donc également concernés, puisque les méthodes de recherche de composants fonctionnent sur tous les objets accessibles au script. Déclarez avec `local` tout ce qui doit rester accessible uniquement à l’intérieur du script.
 
 ```lua
 -- Any script that has a reference to this behaviour can call this:
@@ -120,4 +116,4 @@ local function SaferIncrementMoney(amount)
 end
 ```
 
-Limitez systématiquement la portée de chaque fonction et de chaque variable à ce qu’exige son usage.
+Limitez systématiquement la portée de chaque fonction et de chaque variable au strict nécessaire, et vérifiez le type et la plage de valeurs de chaque argument reçu par une fonction globale. Comme un autre script peut arrêter celui-ci, veillez à ce qu’un arrêt laisse les objets dans un état sûr, par exemple une porte qui reste fermée.

@@ -3,37 +3,33 @@ title: "CVR World Modifiers"
 description: "Lumang component para sa mga override ng world na kasama pa sa CCK para sa mga lumang scene, nakatago sa Add Component menu at hindi nilo-load ng laro."
 tags: [cck, components, world, legacy]
 source: "ABI.CCK.Components.CVRWorldModifiers (Assembly-CSharp.dll)"
-sourceHash: "9e7b6331c854"
+sourceHash: "12a9978743de"
 ---
 
-Ginagamit noon ang CVR World Modifiers para i-override ang abot ng boses, mga setting ng paggalaw at mga pahintulot sa world. Kasama pa rin sa CCK ang class upang ma-deserialize ang mga lumang scene, bagaman nakatago na ito sa Add Component menu at wala itong katumbas sa runtime ng laro. Sa [CVR World](cvr-world) itakda ang mga katumbas na opsyon.
+Sa CVR World Modifiers dating nakalagay ang mga override ng abot ng boses, paggalaw at mga pahintulot sa isang world. Kasama pa rin sa CCK ang class para ma-deserialize ang mga lumang scene, pero nakatago na ito sa Add Component menu at walang katumbas na component sa runtime ng laro. Itakda ang mga katumbas na opsyon sa [CVR World](cvr-world).
 
 <Badge text="Hindi pinapayagan" variant="caution" />
 
 ## Mga field [#fields]
 
 | Pangalan | Uri | Default | Paglalarawan |
-| --- | --- | --- | --- |
-| `voiceCommsMinDistance` | `float` | `1.5` | Distansya kung saan nagsisimulang humina ang boses, mula 1 hanggang 5. |
-| `voiceCommsMaxDistance` | `float` | `10` | Distansya kung saan nagtatapos ang paghina ng boses, mula 3 hanggang 50. |
+|---|---|---|---|
+| `voiceCommsMinDistance` | `float` | `1.5` | Distansya kung saan nagsisimulang humina ang boses. Mula 1 hanggang 5. |
+| `voiceCommsMaxDistance` | `float` | `10` | Distansya kung saan nagtatapos ang paghina ng boses. Mula 3 hanggang 50. |
 | `baseMovementSpeed` | `float` | `2` | Batayang bilis sa paglalakad. |
-| `jumpHeight` | `float` | `1` | Taas na naaabot sa pagtalon. |
+| `jumpHeight` | `float` | `1` | Taas ng pagtalon. |
 | `disableJumping` | `bool` | `false` | Dini-disable ang pagtalon. |
 | `disableFlight` | `bool` | `false` | Dini-disable ang flight. |
 | `disableTeleportRequests` | `bool` | `false` | Dini-disable ang mga kahilingang mag-teleport. |
 | `disableProps` | `bool` | `false` | Dini-disable ang mga prop. |
-| `newtonEnabled` | `bool` | `false` | Nasa ilalim ng header na "Newton Runtime". |
-| `autoRegisterFlavors` | `bool` | `false` | Nasa ilalim ng header na "Newton Runtime". |
-| `useGameObjectRegistry` | `bool` | `false` | Nasa ilalim ng header na "Newton Runtime". |
+| `newtonEnabled` | `bool` | `false` | Header na "Newton Runtime". |
+| `autoRegisterFlavors` | `bool` | `false` | Header na "Newton Runtime". |
+| `useGameObjectRegistry` | `bool` | `false` | Header na "Newton Runtime". |
 
 ## Pag-andar ng component [#behaviour]
 
-Dahil may `[AddComponentMenu("")]` ang class, hindi na ito maidaragdag mula sa menu sa mga kasalukuyang bersiyon ng CCK. Wala sa mga file ng laro ang `CVRWorldModifiers` at walang rule para rito sa content filter, kaya walang value mula sa component na nailalapat sa laro.
+Sa kasalukuyang mga bersiyon ng CCK, hindi na maidaragdag ang component mula sa menu. Walang ganitong component o kaukulang rule sa allowlist ng kasalukuyang build ng laro, kaya walang nalalapat sa mga value na ito sa laro. Nasa advanced na mga setting na ng [CVR World](cvr-world) ang mga opsyon para sa paggalaw, flight at mga prop.
 
 ## Mga kaugnay na pahina [#related]
 
-Tingnan din ang [CVR World](cvr-world), [Gravity Zone](gravity-zone) at [Fluid Volume](fluid-volume).
-
-## Pinagmulan [#source]
-
-`ABI.CCK.Components.CVRWorldModifiers` sa `Assembly-CSharp.dll`.
+Tingnan ang [CVR World](cvr-world), [Gravity Zone](gravity-zone) at [Fluid Volume](fluid-volume).

@@ -1,92 +1,92 @@
 ---
 title: "PlayerAPI"
-description: "Spillerlister i den globale verdien PlayerAPI, kjerneparametere og posisjoner i Player-objektet og styring av bevegelse, teleportering og IK for den lokale spilleren."
+description: "Den globale verdien PlayerAPI og Player-objektet gir tilgang til spillerlister, kjerneparametere, posisjoner og styring av bevegelse, teleportering og IK for den lokale spilleren."
 tags: [lua, api, player]
 source: "ABI_RC.API.Player (Assembly-CSharp.dll)"
-sourceHash: "d97cf38eb240"
+sourceHash: "f0df5179cb61"
 ---
 
-`PlayerAPI` gir tilgang til spillerne i instansen som [Player-objekter](#player), med identitet, kjerneparametere og posisjoner for hver spiller. For den lokale spilleren kan skript også styre bevegelse, teleportering, flyging, avatarbytte og IK-vekter. Tilgangen til de fleste av disse funksjonene avhenger av skriptets eierkontekst og spillerens bevegelsesinnstillinger. Se [spillerhendelser](./events#player-events) for callbackene som kjøres når spillere blir med i eller forlater instansen.
+`PlayerAPI` gir deg en liste over spillerne i instansen som [Player-objekter](#player). For hver spiller kan du lese identitet, kjerneparametere i Animator og posisjoner. For den lokale spilleren kan du også styre bevegelse, teleportering, flyging, avatarbytte og IK-vekter. Noen av disse funksjonene er forbeholdt innholdets eier, og bevegelse avhenger i tillegg av spillerens egne innstillinger. Hver klient kan bare flytte sin egen lokale spiller, så et skript kan ikke dytte andre spillere rundt. Se [spillerhendelser](./events#player-events) for callbackene som kjøres når spillere kommer inn i eller forlater instansen.
 
 ## Statiske funksjoner [#static-functions]
 
 | Navn | Beskrivelse |
 | --- | --- |
-| `FindPlayerByUsername(string username) : Player` | Finner spilleren med det oppgitte brukernavnet eller returnerer `nil` hvis ingen spiller har det. |
-| `FindPlayerByUserId(string userId) : Player` | Finner spilleren med den oppgitte bruker-ID-en eller returnerer `nil` hvis ingen spiller har den. |
-| `GetClosestPlayer(Vector3 position) : Player` | Spilleren som er nærmest `position`, medregnet den lokale spilleren. |
-| `IsFriendsWith(string userId) : bool` | Om brukeren med den oppgitte ID-en er venn med den lokale spilleren. |
+| `FindPlayerByUsername(string username) : Player` | Spilleren med nøyaktig dette brukernavnet (skiller mellom store og små bokstaver), eller `nil`. |
+| `FindPlayerByUserId(string userId) : Player` | Spilleren med denne bruker-ID-en, eller `nil`. |
+| `GetClosestPlayer(Vector3 position) : Player` | Spilleren (lokal eller på en annen klient) som er nærmest `position`, eller `nil` hvis ingen er innenfor omtrent 3 km. |
+| `IsFriendsWith(string userId) : bool` | Om den lokale spilleren er venn med brukeren. Også `true` for den lokale spillerens egen bruker-ID. |
 
 ## Statiske egenskaper [#static-properties]
 
 | Navn | Beskrivelse |
 | --- | --- |
 | `LocalPlayer : Player` | Den lokale spilleren. |
-| `AllPlayers : List<Player>` | Alle spillere, inkludert den lokale spilleren. |
-| `RemotePlayers : List<Player>` | Alle andre spillere. |
-| `PlayerCount : int` | Antall spillere, inkludert den lokale spilleren. |
+| `AllPlayers : List<Player>` | Alle spillerne, medregnet den lokale spilleren. |
+| `RemotePlayers : List<Player>` | Alle spillerne på andre klienter. |
+| `PlayerCount : int` | Antall spillere, medregnet den lokale spilleren. |
 
 ## Player [#player]
 
-Medlemmene i denne delen virker både når et `Player`-objekt representerer den lokale spilleren, og når det representerer en annen spiller. Sjekk `IsValid(player)` før du bruker et spillerobjekt du har tatt vare på, siden objektet blir ugyldig når spilleren forlater instansen.
+Et `Player`-objekt representerer enten den lokale spilleren eller en spiller på en annen klient. Medlemmene i denne delen fungerer for begge. Hvis du tok vare på et spillerobjekt tidligere, sjekk `IsValid(player)` før du bruker det, siden objektet blir ugyldig når spilleren forlater instansen.
 
 ### Egenskaper [#properties]
 
 | Navn | Beskrivelse |
 | --- | --- |
-| `IsLocal : bool` | Om objektet representerer den lokale spilleren. |
-| `IsRemote : bool` | Om objektet representerer en spiller på en annen klient. |
+| `IsLocal : bool` | Om dette er den lokale spilleren. |
+| `IsRemote : bool` | Om dette er en spiller på en annen klient. |
 | `Username : string` | Spillerens brukernavn. |
-| `UserID : string` | Spillerens bruker-ID. Bruk denne verdien som identifikator, uavhengig av spillerens brukernavn. |
+| `UserID : string` | Spillerens bruker-ID. Identifiser spillere med denne verdien, uavhengig av brukernavnet. |
 | `Avatar : Avatar` | Spillerens [Avatar-objekt](./avatar-api#avatar). |
-| `Spawnables : List<Spawnable>` | Proppene spilleren har satt ut. Se [Spawnable](./spawnable-api#spawnable). |
+| `Spawnables : List<Spawnable>` | Propper spilleren har satt ut (se [Spawnable](./spawnable-api#spawnable)). |
 | `Core` | Spillerens [kjerneparametere](#core-parameters). |
-| `IsNameplateActive : bool` | Om spillet viser spillerens navneskilt, avhengig av innstillingen for eget eller andres navneskilt. |
+| `IsNameplateActive : bool` | Om spillet viser navneskilt for denne spilleren (innstillingen for egne eller andres navneskilt). |
 
 ### Kjerneparametere [#core-parameters]
 
-`Player.Core` gir skript skrivebeskyttet tilgang til avatarens kjerneparametere. Siden spillet setter verdiene for å animere avataren, kan de avvike fra spillerens rå inndata. [Animator-parametere](/avatars/animator-parameters/) forklarer hvordan spillet kommer frem til hver verdi.
+`Player.Core` gir skrivebeskyttet tilgang til avatarens kjerneparametere i Animator. Spillet styrer verdiene for å animere avataren, så de kan avvike fra spillerens rå inndata. [Animator-parametere](/avatars/animator-parameters/) forklarer hvordan spillet beregner hver verdi.
 
 | Navn | Beskrivelse |
 | --- | --- |
 | `Core.MovementX : float` | Verdi for bevegelse sideveis, fra `-1.0` til `1.0`. |
 | `Core.MovementY : float` | Verdi for bevegelse langs spillerens foroverakse, fra `-1.0` til `1.0`. |
-| `Core.GestureLeft : float` | Bevegelsen til venstre hånd, fra `-1.0` til `6.0`. Intervallet fra `0.0` til `1.0` angir hvor mye hånden lukkes i en analog knyttneve. Se [verdier for håndbevegelser](#gesture-values). |
-| `Core.GestureLeftIdx : float` | Verdien for venstre hånd, avrundet til nærmeste heltall. |
-| `Core.GestureRight : float` | Bevegelsen til høyre hånd, med samme verdiområde som for venstre hånd. |
-| `Core.GestureRightIdx : float` | Verdien for høyre hånd, avrundet til nærmeste heltall. |
+| `Core.GestureLeft : float` | Håndbevegelse for venstre hånd, fra `-1.0` til `6.0`. Fra `0.0` til `1.0` angis graden av lukking av hånden analogt. Se [verdier for håndbevegelser](#gesture-values). |
+| `Core.GestureLeftIdx : float` | Håndbevegelsen for venstre hånd, avrundet til nærmeste heltall. |
+| `Core.GestureRight : float` | Håndbevegelse for høyre hånd, med samme verdiområde. |
+| `Core.GestureRightIdx : float` | Håndbevegelsen for høyre hånd, avrundet til nærmeste heltall. |
 | `Core.Crouching : bool` | Spilleren sitter på huk. |
 | `Core.Prone : bool` | Spilleren ligger på magen. |
-| `Core.Flying : bool` | Spilleren flyr eller bruker styring uten tyngdekraft. |
+| `Core.Flying : bool` | Spilleren flyr (eller bruker styring uten tyngdekraft). |
 | `Core.Sitting : bool` | Spilleren sitter. |
 | `Core.Swimming : bool` | Spilleren svømmer. |
-| `Core.Grounded : bool` | Om spilleren har bakkekontakt. Verdien er også sann når spilleren svømmer, sitter eller har satt spillet på pause. |
-| `Core.AFK : bool` | Om spilleren er borte, enten fordi VR-hodesettet er tatt av mens AFK-registrering er aktiv, eller fordi spilleren har slått på AFK manuelt. |
-| `Core.Toggle : int` | Spillerens tilstandsvalg, fra `0` til `7`. |
-| `Core.Emote : int` | Emoten som skal spilles av, fra `0` (ingen) til `8`. For den lokale spilleren går verdien tilbake til `0` innen 0,1 sekunder etter at den er satt. |
-| `Core.CancelEmote : bool` | Sann så lenge en emote skal stoppes, for eksempel når spilleren beveger seg. |
-| `Core.VisemeIdx : int` | Indeksen for visemet som er i bruk, fra `0` til `14`. Se [visemverdier](#viseme-values). |
+| `Core.Grounded : bool` | Spilleren har bakkekontakt (også sann når spilleren svømmer, sitter eller har satt spillet på pause). |
+| `Core.AFK : bool` | Spilleren er borte (VR-hodesettet er tatt av mens AFK-registrering er på, eller AFK er slått på manuelt). |
+| `Core.Toggle : int` | Valgt tilstand, fra `0` til `7`. |
+| `Core.Emote : int` | Emoten som skal spilles av, fra `0` (ingen) til `8`. For den lokale spilleren går verdien tilbake til `0` innen 0,1 s etter at den er satt. |
+| `Core.CancelEmote : bool` | Sann når en emote skal avbrytes, for eksempel når spilleren beveger seg. |
+| `Core.VisemeIdx : int` | Indeksen for gjeldende visem, fra `0` til `14`. Se [visemverdier](#viseme-values). |
 | `Core.VisemeLoudness : float` | Visemets lydstyrke, fra `0.0` til `1.0`. |
-| `Core.DistanceTo : float` | Avstand til den lokale spilleren, målt i meter. For den lokale spilleren er verdien alltid `0.0`. |
+| `Core.DistanceTo : float` | Avstanden til den lokale spilleren i meter. Alltid `0.0` for den lokale spilleren. |
 
-`Core.GestureLeftIdx` og `Core.GestureRightIdx` følger de avrundede verdiene for håndbevegelsene også når avatarens Animator-kontroller mangler parametere med disse navnene. For andre spillere er `Core.CancelEmote` vanligvis `true` bare mens en emote spilles av samtidig som spilleren beveger seg, og `false` ellers. Spillet kan likevel sette verdien til `true` frem til neste ordinære oppdatering. Det kan skje når avataren vises igjen eller i forbindelse med en dødsanimasjon i kamp. Før 2026.4.0 oppdaterte spillet bare de to `Idx`-verdiene hvis kontrolleren deklarerte parameterne.
+`Core.GestureLeftIdx` og `Core.GestureRightIdx` følger den avrundede verdien for håndbevegelsene selv om avatarens Animator-kontroller mangler parametere med disse navnene. For andre spillere er `Core.CancelEmote` vanligvis `true` bare når en emote spilles av samtidig som spilleren beveger seg, og ellers `false`. Spillet kan likevel tvinge verdien til `true` frem til neste ordinære oppdatering når avataren vises igjen eller i forbindelse med en dødsanimasjon i kamp. Før 2026.4.0 ble de to `Idx`-verdiene bare oppdatert hvis kontrolleren deklarerte dem.
 
 #### Verdier for håndbevegelser [#gesture-values]
 
-Verdiene følger enumen `ABI.CCK.Scripts.CVRCommon.GestureIndex` fra CCK i `Assembly-CSharp.dll`.
+Verdiene samsvarer med enumen `ABI.CCK.Scripts.CVRCommon.GestureIndex` fra CCK i `Assembly-CSharp.dll`.
 
 | Verdi | Håndbevegelse |
 | --- | --- |
 | `-1` | Åpen hånd |
 | `0` | Nøytral |
-| `0` til `1` | Analog knyttneve (hånden er helt lukket ved `1`) |
+| `0` til `1` | Knyttneve (analog vekt, `1` er helt lukket hånd) |
 | `2` | Tommel opp |
-| `3` | Pistoltegn |
-| `4` | Peking med pekefingeren |
+| `3` | Fingerpistol |
+| `4` | Pekefinger |
 | `5` | V-tegn (fredstegn) |
 | `6` | Rock and roll |
 
-[Håndbevegelser](/avatars/hand-gestures/) beskriver hvordan ulike inndataenheter gir disse verdiene.
+[Håndbevegelser](/avatars/hand-gestures/) beskriver hvordan de ulike inndataenhetene gir disse verdiene.
 
 #### Visemverdier [#viseme-values]
 
@@ -102,7 +102,7 @@ Verdiene følger enumen `ABI.CCK.Scripts.CVRCommon.GestureIndex` fra CCK i `Asse
 
 | Navn | Beskrivelse |
 |------------------------------|------------------------------------------------|
-| `GetPosition() : Vector3` | Verdenskoordinatene til spillerens nåværende posisjon. |
+| `GetPosition() : Vector3` | Spillerens nåværende posisjon i verdenskoordinater. |
 | `GetRotation() : Quaternion` | Spillerens nåværende rotasjon i verdenskoordinater. |
 | `GetForward(): Vector3` | Retningsvektoren som peker forover fra spilleren. |
 
@@ -110,95 +110,97 @@ Verdiene følger enumen `ABI.CCK.Scripts.CVRCommon.GestureIndex` fra CCK i `Asse
 
 | Navn | Beskrivelse |
 |----------------------------------------|-------------------------------------------|
-| `GetViewPointPosition() : Vector3` | Synspunktets posisjon i verdenskoordinater. |
-| `GetViewPointRotation() : Quaternion` | Synspunktets rotasjon i verdenskoordinater. |
-| `GetVoicePointPosition() : Vector3` | Stemmepunktets posisjon i verdenskoordinater. |
-| `GetVoicePointRotation() : Quaternion` | Stemmepunktets rotasjon i verdenskoordinater. |
+| `GetViewPointPosition() : Vector3` | Synspunktets posisjon i verdenen. |
+| `GetViewPointRotation() : Quaternion` | Synspunktets rotasjon i verdenen. |
+| `GetVoicePointPosition() : Vector3` | Stemmepunktets posisjon i verdenen. |
+| `GetVoicePointRotation() : Quaternion` | Stemmepunktets rotasjon i verdenen. |
+
+Når en annen spiller vises på klienten din som en Lookalike eller en erstatningsmodell, leser disse fire metodene syns- og stemmepunktet til modellen som vises, slik at de følger hodet på den.
 
 ### Tyngdekraft [#gravity]
 
 | Navn | Beskrivelse |
 |-----------------------------------|------------------------------------------------|
-| `GetGravity() : Vector3` | Gjeldende tyngdekraft på spilleren, uttrykt som en vektor. |
-| `GetGravityDirection() : Vector3` | Retningen til tyngdekraften på spilleren. |
+| `GetGravity() : Vector3` | Vektoren for tyngdekraften som virker på spilleren nå. |
+| `GetGravityDirection() : Vector3` | Retningen på tyngdekraften som virker på spilleren. |
 
 ### Profilbilde [#profile-picture]
 
-Bildet må først lastes ned, så `RequestProfileImage` har ingen returverdi. Når forespørselen er ferdig, kaller metoden funksjonen du oppga. [Eksemplet med profil- og avatarbilder](../examples/player-profile-picture) viser hele forløpet.
+Bildet må lastes ned først. Derfor har `RequestProfileImage` ingen returverdi, men kaller funksjonen du oppgir når forespørselen er ferdig. [Eksemplet med profil- og avatarbilder](../examples/player-profile-picture) viser hele fremgangsmåten.
 
 | Navn | Beskrivelse |
 | --- | --- |
-| `RequestProfileImage(function callback, bool castToTexture = false) : void` | Ber om spillerens profilbilde. Med `true` som andre argument får callbacken en `Texture` i stedet for en `Texture2D`, slik `Material.SetTexture` krever. |
-| `callback(texture, userId)` | Mottar teksturen (eller `nil` hvis nedlastingen mislykkes) og spillerens bruker-ID. |
+| `RequestProfileImage(function callback, bool castToTexture = false) : void` | Ber om spillerens profilbilde. Angi `true` som andre argument for å få en `Texture` i stedet for en `Texture2D` (kreves av `Material.SetTexture`). |
+| `callback(texture, userId)` | Kalles med teksturen (eller `nil` hvis nedlastingen mislyktes) og spillerens bruker-ID. |
 
 ### Navneskilt [#nameplate]
 
 | Navn | Beskrivelse |
 | --- | --- |
-| `GetNameplatePosition() : Vector3` | Verdenskoordinatene til navneskiltet over spilleren. |
+| `GetNameplatePosition() : Vector3` | Posisjonen i verdenskoordinater der navneskiltet står over spilleren. |
 
 ## Lokal spiller [#local-player]
 
-Medlemmene i denne delen gir bare verdier for den lokale spilleren. For spillere på andre klienter returnerer lesemetodene `nil`, og de øvrige metodene har ingen virkning.
+Medlemmene nedenfor gir bare verdier for den lokale spilleren. For spillere på andre klienter returnerer lesemetodene `nil`, og de øvrige metodene har ingen virkning.
 
 ### Tilgang til metoder [#who-can-call-what]
 
-I tillegg til [kontekstreglene](./context-and-permissions) gjelder to tilgangskontroller.
+To kontroller kommer i tillegg til [kontekstreglene](./context-and-permissions).
 
-Metodene som er forbeholdt eieren (`Respawn`, `SetFlight`, `SetImmobilized`, `SwitchAvatar`, `SetBodyControl*`), krever lokal eierkontekst. Alle verdensskript oppfyller kravet, og det gjør også skript på avataren den lokale spilleren bruker (`IsWornByMe`) og skript på propper spilleren har satt ut (`IsSpawnedByMe`). Kall fra andre skript gir en tilgangsfeil.
+Metodene som er forbeholdt eieren (`Respawn`, `SetFlight`, `SetImmobilized`, `SwitchAvatar`, `SetBodyControl*`) virker bare når den lokale spilleren eier innholdet skriptet tilhører. Det gjelder alle verdensskript, avatarskript på klienten til spilleren som bruker avataren (`IsWornByMe`), og propskript på klienten til spilleren som satte ut proppen (`IsSpawnedByMe`). I andre sammenhenger gir kallet feilen `Access to method Respawn denied in a OTHER owner context.` og stopper skriptet.
 
-Alle skript kan kalle bevegelsesmetodene (`SetPosition`, `SetRotation`, `SetControllerVelocity`, `AddForce`, `LaunchCharacter`, `ResetAllForces`, `PauseGroundConstraint`, `TeleportPlayerTo`), men spillet lar bare kallet få virkning hvis spillerens innstilling for *bevegelse uten inndata fra spilleren* tillater at skriptet flytter spilleren. Spillet tillater alltid verdensskript og skript på propper som verdenen har satt ut. For andre propper og for avatarer avgjør innstillingen om skriptet får flytte spilleren. Standardinnstillingen tillater skript på avatarer som den lokale spilleren eller en venn bruker, og på propper de har satt ut. Fra avatarer og propper virker dessuten `AddForce`, `LaunchCharacter`, `ResetAllForces`, `PauseGroundConstraint` og de fleste overlastede variantene av `TeleportPlayerTo` bare i verdener som tillater flyging. Hvis et bevegelseskall fra avataren din ser ut til å være uten virkning, sjekk disse to innstillingene først.
+Alle skript kan kalle bevegelsesmetodene (`SetPosition`, `SetRotation`, `SetControllerVelocity`, `AddForce`, `LaunchCharacter`, `ResetAllForces`, `PauseGroundConstraint`, `TeleportPlayerTo`), men spillet lar dem bare få virkning hvis spillerens innstilling for *bevegelse uten inndata fra spilleren* tillater bevegelse fra innholdet skriptet tilhører. Verdensskript og propper verdenen har satt ut, er alltid tillatt. For avatar- og propskript avgjør innstillingen tilgangen. Som standard tillater den innhold som den lokale spilleren eller en venn bruker eller har satt ut. Dessuten virker `AddForce`, `LaunchCharacter`, `ResetAllForces`, `PauseGroundConstraint` og de fleste overlastede variantene av `TeleportPlayerTo` fra avatarer og propper bare når verdenen tillater flyging. Hvis et bevegelseskall fra avataren din ser ut til å være uten virkning, sjekk disse to innstillingene først.
 
 ### Egenskaper [#properties-1]
 
 | Navn | Beskrivelse |
 | --- | --- |
 | `IsAuthenticated : bool` | Om spilleren er autentisert. |
-| `IsUsingVR : bool` | Om spilleren bruker VR. |
+| `IsUsingVR : bool` | Om spilleren er i VR. |
 | `ImmersionDepth : float` | Hvor dypt spilleren er i vannet, fra `0` (ikke nedsenket) til `1` (helt nedsenket). |
 | `IsImmobilized : bool` | Om spillerens bevegelse er sperret. |
 | `IsFlying : bool` | Om spilleren flyr. |
 | `IsFlyingWithNoClip : bool` | Om spilleren flyr uten kollisjoner. |
-| `IsFlightAllowed : bool` | Om verdenen spilleren befinner seg i, tillater flyging. |
+| `IsFlightAllowed : bool` | Om gjeldende verden tillater flyging. |
 
 ### Metoder [#methods]
 
 | Navn | Beskrivelse |
 | --- | --- |
-| `GetHeadingOffset() : float` | Vinkelen mellom spilleområdets foroverretning og retningen spilleren vender i. |
-| `GetPlaySpaceScale() : float` | Avatarens høyde i forhold til spillerens høyde i virkeligheten. |
-| `GetPlaySpaceOffset() : Vector3` | Forskyvningen fra midten av spilleområdet til spillerens posisjon, i lokale koordinater. |
-| `GetControllerVelocity() : Vector3` | Spillerkontrollerens nåværende hastighet. |
+| `GetHeadingOffset() : float` | Vinkelen mellom spilleområdets foroverretning og spillerens nåværende foroverretning. |
+| `GetPlaySpaceScale() : float` | Forholdet mellom avatarens høyde og spillerens faktiske høyde. |
+| `GetPlaySpaceOffset() : Vector3` | Lokal forskyvning fra midten av spilleområdet til spillerens posisjon. |
+| `GetControllerVelocity() : Vector3` | Spillerkontrollerens gjeldende hastighet. |
 
 ### Bevegelse [#movement]
 
 | Navn | Beskrivelse |
 | --- | --- |
 | `Respawn() : void` | Gjenoppliver spilleren. Bare for eieren. |
-| `SetFlight(bool flightEnable, bool noClipEnabled) : void` | Styrer om spilleren kan fly, og om flygingen skjer uten kollisjoner. Bare for eieren. |
+| `SetFlight(bool flightEnable, bool noClipEnabled) : void` | Slår flyging og flyging uten kollisjoner av eller på. Bare for eieren. |
 | `SetImmobilized(bool isImmobilized) : void` | Sperrer eller frigir spillerens bevegelse. Bare for eieren. |
 | `AddForce(Vector3 force, ForceMode forceMode = Force) : void` | Påfører spilleren en kraft. |
-| `LaunchCharacter(Vector3 launchVelocity, bool overrideVerticalVelocity = false, bool overrideLateralVelocity = false) : void` | Skyter spilleren av gårde med oppgitt hastighet. |
-| `ResetAllForces() : void` | Nullstiller alle kreftene som virker på spilleren. |
-| `PauseGroundConstraint() : void` | Opphever bakkebindingen i 0,1 sekunder slik at spilleren kan forlate bakken. |
+| `LaunchCharacter(Vector3 launchVelocity, bool overrideVerticalVelocity = false, bool overrideLateralVelocity = false) : void` | Skyter spilleren av gårde med en angitt hastighet. |
+| `ResetAllForces() : void` | Fjerner alle krefter som virker på spilleren. |
+| `PauseGroundConstraint() : void` | Opphever bakkebindingen i 0,1 s slik at spilleren kan forlate bakken. |
 | `SetControllerVelocity(Vector3 velocity) : void` | Setter spillerkontrollerens hastighet. |
-| `SetPosition(Vector3 worldPosition) : void` | Flytter spilleren direkte, uten å interpolere, oppdatere bakkekontakten eller bevare hastigheten. Bruk [teleportering](#teleportation) hvis du trenger mer kontroll. |
-| `SetRotation(Quaternion worldRotation) : void` | Endrer spillerens rotasjon med de samme begrensningene. |
+| `SetPosition(Vector3 worldPosition) : void` | Flytter spilleren uten interpolering, oppdatering av bakkekontakt eller bevaring av hastighet. Bruk [teleportering](#teleportation) for mer kontroll. |
+| `SetRotation(Quaternion worldRotation) : void` | Roterer spilleren på samme måte. |
 
 ### Teleportering [#teleportation]
 
 | Navn | Beskrivelse |
 | --- | --- |
-| `TeleportPlayerTo(Vector3 targetPos, bool interpolate, bool updateGround, bool preserveVelocity = false, Quaternion? rotationDifference = nil)` | Teleporterer spilleren til en posisjon, med en forskyvning av rotasjonen hvis den er oppgitt. |
-| `TeleportPlayerTo(Vector3 targetPos, Vector3 targetEulerRot, bool interpolate, bool updateGround, bool preserveVelocity = false)` | Teleporterer spilleren til en posisjon og setter rotasjonen ut fra de angitte Euler-vinklene. |
-| `TeleportPlayerTo(Vector3 targetPos, Quaternion targetRot, bool interpolate, bool updateGround, bool preserveVelocity = false)` | Teleporterer spilleren til angitt posisjon og rotasjon. Denne varianten sjekker ikke om verdenen tillater flyging. |
-| `TeleportPlayerTo(Transform targetTransform, bool interpolate, bool updateGround, bool preserveVelocity = false)` | Teleporterer spilleren til den angitte Transform-komponentens posisjon og orientering. |
+| `TeleportPlayerTo(Vector3 targetPos, bool interpolate, bool updateGround, bool preserveVelocity = false, Quaternion? rotationDifference = nil)` | Teleporterer til en posisjon, eventuelt med en rotasjonsforskjell. |
+| `TeleportPlayerTo(Vector3 targetPos, Vector3 targetEulerRot, bool interpolate, bool updateGround, bool preserveVelocity = false)` | Teleporterer til en posisjon og rotasjon angitt med Euler-vinkler. |
+| `TeleportPlayerTo(Vector3 targetPos, Quaternion targetRot, bool interpolate, bool updateGround, bool preserveVelocity = false)` | Teleporterer til en posisjon og rotasjon. Denne overlastede varianten hopper over kontrollen av om verdenen tillater flyging. |
+| `TeleportPlayerTo(Transform targetTransform, bool interpolate, bool updateGround, bool preserveVelocity = false)` | Teleporterer til posisjonen og orienteringen til en Transform-komponent. |
 
 ### Avatarbytte [#avatar-management]
 
 | Navn | Beskrivelse |
 | --- | --- |
-| `SwitchAvatar(string avatarId) : bool` | Laster inn en avatar for den lokale spilleren, men returnerer `false` så lenge den felles ventetiden på 3 sekunder mellom avatarbytter pågår. Bare for eieren. |
+| `SwitchAvatar(string avatarId) : bool` | Laster inn en avatar for den lokale spilleren. Returnerer `false` mens den felles ventetiden på 3 sekunder mellom avatarbytter pågår. Bare for eieren. |
 
 ### IK-styring [#ik-control]
 
@@ -208,19 +210,19 @@ Alle skript kan kalle bevegelsesmetodene (`SetPosition`, `SetRotation`, `SetCont
 | --- | --- |
 | `IKLeftWristToPalmAxis : Vector3` | Lokal akse i beinet for venstre hånd, fra håndleddet mot håndflaten. |
 | `IKLeftPalmToThumbAxis : Vector3` | Lokal akse i beinet for venstre hånd, fra håndflaten mot tommelen. |
-| `IKRightWristToPalmAxis : Vector3` | Tilsvarende akse fra håndleddet mot håndflaten for høyre hånd. |
-| `IKRightPalmToThumbAxis : Vector3` | Tilsvarende akse fra håndflaten mot tommelen for høyre hånd. |
+| `IKRightWristToPalmAxis : Vector3` | Tilsvarende for høyre hånd. |
+| `IKRightPalmToThumbAxis : Vector3` | Tilsvarende for høyre hånd. |
 
 #### Metoder [#methods-1]
 
-Bare eieren kan kalle disse metodene, og alle vektene ligger i området fra `0.0` til `1.0`.
+Alle vektene ligger i området fra `0.0` til `1.0`, og metodene er forbeholdt eieren.
 
 | Navn | Beskrivelse |
 | --- | --- |
-| `SetBodyControlHeadWeight(float value) : void` | Setter kroppssystemets vekt for hodet. |
-| `SetBodyControlPelvisWeight(float value) : void` | Setter kroppssystemets vekt for bekkenet. |
-| `SetBodyControlLeftArmWeight(float value) : void` | Setter kroppssystemets vekt for venstre arm. |
-| `SetBodyControlRightArmWeight(float value) : void` | Setter kroppssystemets vekt for høyre arm. |
-| `SetBodyControlLeftLegWeight(float value) : void` | Setter kroppssystemets vekt for venstre bein. |
-| `SetBodyControlRightLegWeight(float value) : void` | Setter kroppssystemets vekt for høyre bein. |
-| `SetBodyControlLocomotionWeight(float value) : void` | Setter kroppssystemets vekt for forflytning. |
+| `SetBodyControlHeadWeight(float value) : void` | Kroppssystemets vekt for hodet. |
+| `SetBodyControlPelvisWeight(float value) : void` | Kroppssystemets vekt for bekkenet. |
+| `SetBodyControlLeftArmWeight(float value) : void` | Kroppssystemets vekt for venstre arm. |
+| `SetBodyControlRightArmWeight(float value) : void` | Kroppssystemets vekt for høyre arm. |
+| `SetBodyControlLeftLegWeight(float value) : void` | Kroppssystemets vekt for venstre bein. |
+| `SetBodyControlRightLegWeight(float value) : void` | Kroppssystemets vekt for høyre bein. |
+| `SetBodyControlLocomotionWeight(float value) : void` | Kroppssystemets vekt for forflytning. |

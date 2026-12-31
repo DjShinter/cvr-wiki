@@ -3,44 +3,44 @@ title: "Zustandsverhalten"
 description: "Die StateMachineBehaviours des CCK für Animator-Zustände (Animator Driver, BodyControl und StateMachineCallbackSender) und ihre gemeinsamen Regeln."
 tags: [cck, animator, state-behaviours]
 source: "ABI.CCK.Components.AnimatorDriver (Assembly-CSharp.dll)"
-sourceHash: "fb239cfa2177"
+sourceHash: "d201a159476d"
 ---
 
-Zustandsverhalten sind Skripte, die einem Zustand oder einem untergeordneten Zustandsautomaten im Animator Controller zugewiesen werden. Sie laufen beim Eintritt in den Zustand und beim Austritt. Dadurch lässt sich Logik einmal pro Übergang ausführen, ohne sie an ein GameObject oder an jeden Frame zu binden.
+Zustandsverhalten sind Skripte, die einem Zustand oder einem untergeordneten Zustandsautomaten im Animator Controller anstelle eines GameObjects zugewiesen werden. Da sie beim Eintritt in den jeweiligen Zustand und beim Austritt ausgeführt werden, eignen sie sich für Logik, die einmal pro Übergang statt in jedem Frame ausgeführt werden soll.
 
-Zum Hinzufügen wird der Controller im Animator-Fenster von Unity geöffnet, ein Zustand ausgewählt und im Inspector Add Behaviour gewählt. Ein Verhalten auf einem untergeordneten Zustandsautomaten gilt für alle enthaltenen Zustände.
+Zum Hinzufügen eines Zustandsverhaltens wird der Controller im Animator-Fenster von Unity geöffnet. Anschließend lässt sich ein Zustand auswählen und über Add Behaviour im Inspector das Verhalten hinzufügen. Ist es einem untergeordneten Zustandsautomaten zugewiesen, gilt es für alle darin enthaltenen Zustände.
 
 ## Zustandsverhalten im CCK [#behaviours-in-the-cck]
 
-Das CCK enthält drei Zustandsverhalten. Sie liegen im Namespace `ABI.CCK.Components` und werden in `Assembly-CSharp.dll` kompiliert.
+Das CCK umfasst drei Zustandsverhalten.
 
 | Verhalten | Funktion | Avatare | Props | Welten |
 | --- | --- | --- | --- | --- |
-| [Animator Driver](/cck/state-behaviours/animator-driver) | Setzt, kopiert oder berechnet Animator-Parameter beim Eintritt und Austritt, auch mit Zufallswerten. | ja | ja | ja |
-| [BodyControl](/cck/state-behaviours/body-control) | Schaltet die IK für Kopf, Becken, Arme, Beine und Fortbewegung beim lokalen Spieler ein oder aus. | nur beim Avatarträger | nein | nein |
-| [StateMachineCallbackSender](/cck/state-behaviours/state-machine-callback-sender) | Leitet Eintritt und Austritt an ein CVR Interactable oder ein Lua-Skript weiter. | Lua-Empfänger | ja | ja |
+| [Animator Driver](/cck/state-behaviours/animator-driver) | Setzt oder kopiert Animator-Parameter beim Eintritt und Austritt und kann ihnen dabei Zufallswerte oder berechnete Werte zuweisen. | ja | ja | ja |
+| [BodyControl](/cck/state-behaviours/body-control) | Aktiviert oder deaktiviert die IK für Kopf, Becken, Arme, Beine und Fortbewegung des lokalen Spielers. | nur beim Avatarträger | nein | nein |
+| [StateMachineCallbackSender](/cck/state-behaviours/state-machine-callback-sender) | Meldet den Eintritt und Austritt an ein CVR Interactable oder ein Lua-Skript. | Lua-Empfänger | ja | ja |
 
-Die Komponente [CVR Animator Driver](/cck/components/cvr-animator-driver) sitzt an einem GameObject und kopiert in jedem Frame 16 animierte Float-Slots in andere Animatoren. Das Zustandsverhalten Animator Driver wird einem Animator-Zustand zugewiesen und führt je eine Liste von Parameteraufgaben beim Eintritt und beim Austritt aus.
+Das Zustandsverhalten Animator Driver unterscheidet sich von der Komponente [CVR Animator Driver](/cck/components/cvr-animator-driver). Die Komponente ist einem GameObject zugeordnet und kopiert in jedem Frame die Werte von 16 animierten Float-Slots in andere Animatoren. Das Zustandsverhalten ist einem Animator-Zustand zugeordnet und führt jeweils einmal beim Eintritt und beim Austritt eine Liste von Aufgaben für Animator-Parameter aus.
 
 ## Eintritt und Austritt [#enter-and-exit]
 
-Das Spiel verwendet die regulären Unity-Callbacks `OnStateEnter` und `OnStateExit`. Unity meldet den Eintritt zu Beginn des Übergangs in den Zustand und den Austritt am Ende des Übergangs aus dem Zustand. Während eines Übergangs wurde der Eintritt in den neuen Zustand also bereits gemeldet, der Austritt aus dem alten steht aber noch aus. Diese Reihenfolge ist relevant, wenn beide Zustände denselben Parameter setzen.
+Unity führt das jeweilige Verhalten beim Eintritt in den Zustand und beim Austritt aus. Der Eintritt erfolgt zu Beginn des Übergangs in den Zustand, der Austritt am Ende des Übergangs aus dem Zustand. Während eines Übergangs wurden die Aufgaben beim Eintritt in den neuen Zustand daher bereits ausgeführt, während die Ausführung beim Austritt aus dem bisherigen Zustand noch aussteht. Diese Reihenfolge ist zu berücksichtigen, wenn zwei Zustände denselben Parameter setzen.
 
 ## Zuordnung des Animators [#which-animator-is-running]
 
-Animator Driver und StateMachineCallbackSender ermitteln bei der ersten Ausführung den Typ des Animators, auf dem sie laufen. Beide prüfen in derselben Reihenfolge.
+Animator Driver und StateMachineCallbackSender bestimmen bei der ersten Ausführung, welcher Kategorie der jeweilige Animator angehört. Die Prüfung erfolgt in dieser Reihenfolge.
 
-| Typ | Kriterium des Spiels |
+| Kategorie | Zugehörige Animatoren |
 | --- | --- |
-| Lokaler Avatar | Haupt-Animator des Avatars des lokalen Spielers. |
-| Avatar eines anderen Spielers | Haupt-Animator des Avatars eines anderen Spielers auf dem lokalen Client. |
-| Prop | Animator an beliebiger Stelle unter einem `CVRSpawnable`. |
-| Sonstige | Welt-Animatoren und untergeordnete Animatoren an beliebigen Avataren. |
+| Lokaler Avatar | Der Hauptanimator des Avatars des lokalen Spielers. |
+| Avatar eines anderen Spielers | Der Hauptanimator des Avatars eines anderen Spielers auf dem lokalen Client. |
+| Prop | Ein Animator an beliebiger Stelle unter einem `CVRSpawnable` in der Hierarchie. |
+| Sonstige | Alle übrigen Animatoren, darunter Welt-Animatoren und untergeordnete Animatoren an beliebigen Avataren. |
 
-Die Option Local Only wirkt sich nur auf die Avatare anderer Spieler und auf Props aus. Bei Avataren beschränkt sie die Ausführung auf den Client des Avatarträgers, bei Props auf den Client des Spielers, der das Prop gespawnt hat. Bei allen sonstigen Animatoren, einschließlich Welt-Animatoren und untergeordneten Animator-Komponenten an Avataren, wird Local Only ignoriert. Das Verhalten läuft dann auf jedem Client, auf dem es den Animator gibt.
+Die Option Local Only wirkt sich nur auf die Kategorien für Avatare anderer Spieler und Props aus. Bei Avataren beschränkt sie die Ausführung auf den Client des Avatarträgers, bei Props auf den Client des Spielers, der das Prop gespawnt hat. Bei allen übrigen Animatoren, einschließlich Welt-Animatoren und untergeordneten Animatoren an Avataren, bleibt Local Only ohne Wirkung. Das Verhalten wird auf jedem Client ausgeführt, auf dem der betreffende Animator vorhanden ist.
 
-BodyControl prüft lediglich, ob sein Animator unter dem lokalen Spieler liegt. Nur in diesem Fall wird es ausgeführt.
+Bei BodyControl genügt eine Prüfung, ob sich der Animator in der Hierarchie des lokalen Spielers befindet. Nur dann hat das Verhalten eine Wirkung.
 
 ## Verwandte Themen [#related]
 
-[Schreibzugriffe auf Animator-Parameter](/avatars/parameter-setters) beschreibt die weiteren Möglichkeiten, Avatar-Parameter zu setzen. Die [Animator-Parameter](/avatars/animator-parameters) führen die schreibgeschützten Kernparameter auf.
+[Schreibzugriffe auf Animator-Parameter](/avatars/parameter-setters) beschreibt alle weiteren Möglichkeiten zum Setzen von Avatar-Parametern. Die Seite [Animator-Parameter](/avatars/animator-parameters) führt die Kernparameter auf, für die das Spiel nur Lesezugriffe zulässt.

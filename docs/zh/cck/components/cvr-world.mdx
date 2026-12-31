@@ -1,114 +1,138 @@
 ---
 title: "CVR World"
-description: "上传世界所需的主组件，负责设置出生点、重生高度和参考摄像机，也可用于配置世界规则、移动参数、重力和碰撞。"
+description: "每个世界上传时都需要的主组件，用于配置出生点、重生高度、参考摄像机，以及可选的世界规则、移动参数、重力和碰撞设置。"
 tags: [cck, components, world]
 source: "ABI.CCK.Components.CVRWorld (Assembly-CSharp.dll)"
-sourceHash: "69562181b912"
+sourceHash: "25b8c98967ec"
 ---
 
-每个世界必须有且仅有一个 `CVRWorld`，由它决定玩家的出生和重生位置，以及玩家摄像机采用的设置。启用 Use Advanced Settings 后，还可在此组件中配置世界规则、移动参数、重力和层碰撞矩阵。
+每个世界必须有且仅有一个 `CVRWorld`，用于指定玩家的出生和重生位置，以及玩家摄像机采用的设置。参考摄像机还可以改变玩家语音的听感。启用 Advanced Settings 后，也能通过此组件控制世界规则、移动参数、重力和层碰撞矩阵。
 
 <Badge text="已列入白名单（世界）" variant="success" />
 
-编辑该组件时，CCK 会在同一个 GameObject 上添加游戏所需的 [CVR Asset Info](cvr-asset-info)，类型为 World。`CVRWorld` 的执行顺序设为 `int.MinValue`，因此会先于其他脚本初始化。若场景中存在多个实例，游戏只保留一个，并销毁其余实例。
+编辑组件时，CCK 会在组件所在的 GameObject 上添加游戏所需的 [CVR Asset Info](cvr-asset-info)，类型为 World。场景中如果存在第二个 `CVRWorld`，游戏会销毁多余的组件。
 
 ## 常规设置 [#general-settings]
 
-| 名称 | 类型 | 默认值（CCK） | 说明 |
-| --- | --- | --- | --- |
-| `referenceCamera` | `GameObject` | 无 | 游戏会将参考摄像机的设置和其上的 Steam Audio 监听器组件一并复制到玩家摄像机，但不会复制剔除遮罩。除保留层外，玩家始终能看到所有层，详见[层](/cck/layers)。留空时，玩家摄像机采用默认设置。 |
-| `spawns` | `GameObject[]` | 空 | 各出生点的位置和旋转。游戏加载时会移除空条目，若没有可用的出生点，则采用 `CVRWorld` 的变换。 |
-| `spawnRule` | `SpawnRule` | `Random` | 出生点的选取方式，可选 `Sequential`（1）或 `Random`（2）。 |
-| `spawnRadius` | `float` | `0.5` | 出生位置相对出生点随机偏移的半径，添加组件时设为 `0.5`，且不能小于 0。 |
-| `respawnHeightY` | `int` | `-25` | 玩家跌到此世界空间 Y 坐标以下时会重生，实际采用的阈值见下文。 |
-| `objectRespawnBehaviour` | `RespawnBehaviour` | `Respawn` | 预留用于处理跌到重生高度以下的物体，可选 `Respawn`（1）或 `Destroy`（2）。当前游戏版本尚未读取此字段。 |
+| Inspector 标签 | 字段 | 类型 | 默认值 | 说明 |
+|---|---|---|---|---|
+| Reference Camera | `referenceCamera` | `GameObject` | 无 | 用于向玩家摄像机提供设置的摄像机，详见[参考摄像机](#reference-camera)。 |
+| Spawns | `spawns` | `GameObject[]` | 空 | 出生点（位置和旋转）。游戏加载时会移除空条目，没有出生点时采用 `CVRWorld` 的变换。 |
+| Spawn Rule | `spawnRule` | `SpawnRule` | `Random` | 可选 `Sequential`（1）或 `Random`（2）。 |
+| Spawn Radius | `spawnRadius` | `float` | `0.5` | 出生位置相对出生点的随机偏移范围。添加组件时设为 `0.5`，且不能小于 0。 |
+| Respawn Height Y | `respawnHeightY` | `int` | `-25` | 玩家跌到此世界空间 Y 坐标以下时会重生（见下文）。 |
+| Object Respawn Behaviour | `objectRespawnBehaviour` | `RespawnBehaviour` | `Respawn` | 预留用于处理跌到重生高度以下的物体，可选 `Respawn`（1）或 `Destroy`（2）。当前游戏版本未读取此字段。 |
 
-`portalReferenceTransform` 仅在编辑器中用于传送门预览。留空时，预览采用第一个出生点，只有在没有出生点时才使用世界对象。
+Portal Pano Reference（`portalReferenceTransform`）仅存在于编辑器中，用来指定传送门预览图的拍摄位置。留空时，预览采用第一个出生点，没有出生点时则采用世界对象。
 
-:::note
-重生高度和物体重生行为在游戏端类中的初始值分别为 `-100` 和 `Destroy`，只有从未序列化这两个字段的内容才会采用这些初始值。使用当前 CCK 构建的内容采用上表中的值。
-:::
+玩家实际采用的重生高度取 Respawn Height Y 与最低出生点下方 1 米处的高度中的较低值（如果 `y = 0` 更低，则以该高度为基准向下 1 米）。将出生点放在略高于地面的位置。
 
-玩家控制器会比较 `respawnHeightY` 与最低出生点下方 1 米处的高度，并取较低者作为实际重生高度。若没有出生点，比较时以 `y = 0` 下方 1 米处的高度为准。将出生点放在略高于地面的位置。
+## 参考摄像机 [#reference-camera]
+
+世界加载时，游戏会将参考摄像机的以下设置复制到玩家摄像机，然后禁用参考摄像机。
+
+| 设置 | 玩家摄像机采用的设置 |
+|---|---|
+| Far clipping plane | 采用指定的值，上限为 25000 米，除非在高级设置中启用 Allow Extreme Far Clip Plane。 |
+| HDR | 采用指定的值。 |
+| Clear flags and background | 采用指定的值。 |
+| Post Process Layer | 采用其 Volume 层遮罩，加入游戏自身 Volume 使用的第 13 层，并排除第 12 层。即使参考摄像机的 Post Process Layer 已禁用，玩家摄像机也始终启用后处理。 |
+| Flare Layer | 参考摄像机上有此组件时，玩家摄像机也会添加该组件。 |
+| Steam Audio Listener | 只复制 `applyReverb`、`reverbType`、`useAllProbeBatches` 和 `probeBatches`，混响类型为烘焙混响时，还会复制其 Steam Audio Baked Listener。 |
+
+近裁剪平面始终为 `0.01`，深度纹理也始终开启。游戏不会复制剔除遮罩，玩家始终能看到除保留层以外的所有层（见[层](/cck/layers)）。没有参考摄像机时，玩家摄像机采用游戏默认设置，远裁剪平面为 1000 米，启用 HDR，并使用天空盒背景。
+
+## 玩家语音 [#player-voices]
+
+参考摄像机所在 GameObject 上的组件还可作为其他玩家语音的模板。
+
+| 组件 | 对玩家语音的影响 |
+|---|---|
+| `AudioSource` | 游戏会禁用该组件。启用其 `mute` 时，所有玩家语音都会静音。 |
+| `AudioLowPassFilter`、`AudioHighPassFilter`、`AudioEchoFilter`、`AudioDistortionFilter`、`AudioReverbFilter`、`AudioChorusFilter` | 每路语音都采用相同的滤波或音效组件及设置，包括组件是否启用。 |
+| `SteamAudioSource` | 每路语音都采用该组件的设置（双耳音效、空气吸收、指向性、遮挡等），并跳过游戏自身的语音遮挡处理。 |
+
+游戏每帧都会重新读取这些组件，因此通过动画等方式修改设置，可以在当前客户端同时改变所有玩家的语音。例如在演出期间通过音源的 `mute` 将所有玩家静音，或启用低通滤波器，模拟水下沉闷的语音效果。Unity Event 也可以设置 `AudioSource.mute`，因为世界允许调用该属性的写入方法（见[允许使用的组件](/cck/allowed-components)）。之后加入的玩家，其语音也会采用当前设置。
 
 ## 高级设置：世界规则 [#advanced-settings-world-rules]
 
-启用 `useAdvancedSettings` 后才会应用高级设置。关闭该开关时，游戏会按默认规则允许玩家飞行、生成道具和放置传送门，显示头顶名牌，并采用默认的高亮预设和碰撞矩阵。
+只有启用 Advanced Settings（`useAdvancedSettings`）时才会应用这些设置。否则，游戏默认允许飞行、生成道具、放置传送门、显示头顶名牌和缩放视野，并采用默认高亮预设和碰撞矩阵。
 
-| 名称 | 类型 | 默认值 | 说明 |
-| --- | --- | --- | --- |
-| `useAdvancedSettings` | `bool` | `false` | 控制是否应用高级设置。 |
-| `allowSpawnables` | `bool` | `true` | 玩家能否生成道具。 |
-| `allowPortals` | `bool` | `true` | 玩家能否放置传送门。 |
-| `allowFlying` | `bool` | `true` | 玩家能否飞行。关闭时，游戏会将正在飞行的玩家送回地面。 |
-| `showNamePlates` | `bool` | `true` | 是否显示玩家的头顶名牌。 |
-| `enableZoom` | `bool` | `true` | 桌面模式下的缩放。关闭后会屏蔽缩放输入，但保留玩家自己设置的桌面视野。 |
-| `enableDepthNormals` | `bool` | `false` | 预留用于为着色器渲染深度和法线，当前游戏版本尚未读取此字段。 |
-| `allowExtremeFarClippingPlane` | `bool` | `false` | 直接采用参考摄像机的远裁剪平面设置，不受常规距离上限约束。该字段原名为 `allowCustomFarClippingPlane`。 |
-| `highlightProfile` | `HighlightProfile` | 无 | 用于绘制可交互对象轮廓的 Highlight Plus 预设。安装 Highlight Plus 插件后才会显示此字段，留空时采用默认预设。 |
+| Inspector 标签 | 字段 | 默认值 | 说明 |
+|---|---|---|---|
+| Advanced Settings | `useAdvancedSettings` | `false` | 高级设置的总开关。 |
+| Allow Spawning Props | `allowSpawnables` | `true` | 允许玩家生成道具。 |
+| Allow Spawning Portals | `allowPortals` | `true` | 允许玩家放置传送门。 |
+| Allow Flight Mode | `allowFlying` | `true` | 允许玩家飞行。关闭后，正在飞行的玩家会被送回地面。 |
+| Show Nameplates | `showNamePlates` | `true` | 显示玩家的头顶名牌。 |
+| Allow Desktop Zoom | `enableZoom` | `true` | 桌面模式下的视野缩放。关闭后会屏蔽缩放输入，但保留玩家自行设置的桌面视野范围。 |
+| Enable Depth Normals | `enableDepthNormals` | `false` | 预留用于为着色器渲染深度法线。当前游戏版本未读取此字段。 |
+| Allow Extreme Far Clip Plane | `allowExtremeFarClippingPlane` | `false` | 复制参考摄像机的远裁剪平面设置，取消 25000 米的上限。字段原名为 `allowCustomFarClippingPlane`。 |
+| Highlighting Profile | `highlightProfile` | 无 | 用于绘制可交互对象轮廓的 Highlight Plus 预设。安装 Highlight Plus 插件后才会显示此字段，留空时采用默认预设。 |
 
-游戏菜单会列出当前生效的限制，包括禁止飞行、生成道具和放置传送门，以及隐藏名牌和禁用缩放。物理设置有改动时，菜单也会标明。
+玩家可以在游戏菜单中查看生效的规则，包括禁止飞行、禁止生成道具、禁止放置传送门、隐藏头顶名牌、禁用缩放和物理设置已修改。
 
-游戏已停用并隐藏 `enableBuilder`，但仍会序列化该字段。视野范围现由玩家通过辅助功能设置调整，因此旧的 `fov` 字段已经移除。
+关闭 Allow Spawning Props 后，尝试生成道具的玩家会看到提示“Cannot spawn prop”，附带说明“Props are not allowed in this world”。关闭 Allow Spawning Portals 后，尝试放置传送门会显示“Cannot drop portal”，附带说明“Portals are not allowed in this world”。
+
+视野范围现由玩家通过辅助功能设置调整，因此旧版 `fov` 字段已移除。旧版 CCK 的建造器和对象目录字段仍会被序列化，但已隐藏，当前游戏版本不会读取这些字段。
 
 ## 高级设置：移动与重力 [#advanced-settings-movement-and-gravity]
 
-| 名称 | 默认值 | 说明 |
-| --- | --- | --- |
-| `baseMovementSpeed` | `2` | 基础步行速度。 |
-| `sprintMultiplier` | `2` | 冲刺时的速度倍率。 |
-| `strafeMultiplier` | `1` | 横移时的速度倍率。 |
-| `crouchMultiplier` | `0.5` | 蹲伏时的移动速度倍率。 |
-| `proneMultiplier` | `0.3` | 趴伏时的移动速度倍率。 |
-| `flyMultiplier` | `5` | 飞行时的速度倍率。 |
-| `inAirMovementMultiplier` | `1` | 控制空中移动时使用的倍率。 |
-| `jumpHeight` | `1` | 起跳时施加的冲量。 |
-| `airFriction` | `0.3` | 玩家腾空、下落或在零重力下漂浮时受到的摩擦。 |
-| `gravity` | `18` | 作用于玩家的重力。 |
-| `objectGravity` | `9.81` | 作用于物理对象的重力，也会写入 `Physics.gravity`。 |
-| `playerGravityAlignmentMode` | `Auto` | 玩家默认采用的重力对齐模式，可选模式与 [Gravity Zone](gravity-zone) 相同。 |
-| `playerGravityCustomAlignmentValue` | `0` | `Custom` 模式下玩家每秒转过的角度，范围为 0 至 3600 度。 |
+| Inspector 标签 | 字段 | 默认值 | 说明 |
+|---|---|---|---|
+| Base Movement Speed | `baseMovementSpeed` | `2` | 步行速度。 |
+| Sprint Multiplier | `sprintMultiplier` | `2` | 冲刺速度倍率。低于 `0.01` 时按 `0.01` 生效。 |
+| Strafe Multiplier | `strafeMultiplier` | `1` | 横移速度倍率。 |
+| Crouch Multiplier | `crouchMultiplier` | `0.5` | 蹲伏移动速度倍率。 |
+| Prone Multiplier | `proneMultiplier` | `0.3` | 趴伏移动速度倍率。 |
+| Fly Multiplier | `flyMultiplier` | `5` | 飞行速度倍率。 |
+| In-Air Movement Multiplier | `inAirMovementMultiplier` | `1` | 空中移动控制倍率。 |
+| Jump Height | `jumpHeight` | `1` | 起跳冲量。负值按 `0` 生效。 |
+| Air Friction | `airFriction` | `0.3` | 腾空、下落或在零重力下漂浮时的摩擦。负值按 `0` 生效。 |
+| Player Gravity | `gravity` | `18` | 作用于玩家的重力。 |
+| Object Gravity | `objectGravity` | `9.81` | 作用于物理对象的重力，也会设置 Unity 的 `Physics.gravity`。 |
+| Player Gravity Alignment Mode | `playerGravityAlignmentMode` | `Auto` | 玩家默认采用的重力对齐模式，可选项与 [Gravity Zone](gravity-zone) 相同。 |
+| Rotation Speed (Degrees/second) | `playerGravityCustomAlignmentValue` | `0` | `Custom` 模式下每秒旋转的角度，限制在 0 至 3600 度。 |
 
-任一数值为 NaN 或无穷大时，游戏都会在日志中记录警告，并将整组参数按默认值处理。只要有一项参数不同于默认值，游戏就会将世界标记为物理设置已修改。
+如果其中任一数值为 NaN 或无穷大，游戏会写入日志 `Attempted to apply NaN/Infinite world movement settings values. Ignoring...`，并对整组参数采用默认值。只要任一参数不同于默认值，世界就会被标记为物理设置已修改。Sprint Multiplier、Jump Height 和 Air Friction 的数值限制也适用于运行时设置的值。限制只影响实际应用到玩家身上的数值，字段仍保留原先设置的值，并据此判断是否应标记世界的物理设置已修改。
 
 ## 高级设置：碰撞矩阵 [#advanced-settings-collision-matrix]
 
-| 名称 | 类型 | 说明 |
-| --- | --- | --- |
-| `useCustomCollisionMatrix` | `bool` | 启用后，以 `collisionMatrix` 替换默认矩阵。 |
-| `collisionMatrix` | `List<CVRCollisionListWrapper>` | 用三角矩阵指定哪些层可与内容层（第 16 至 31 层）发生碰撞，各项默认均为 `true`。 |
+| Inspector 标签 | 字段 | 说明 |
+|---|---|---|
+| Use Custom Collision Matrix | `useCustomCollisionMatrix` | 采用下方表格替代默认矩阵。 |
+| （表格） | `collisionMatrix` | 用三角表格指定哪些层会与第 16 至 31 层的内容层发生碰撞。默认全部为 `true`。 |
 
-`CaptureCollisionMatrix()` 根据项目当前的物理设置填充矩阵。第 8 层（本地玩家）的碰撞规则还会同步更新玩家控制器使用的碰撞层。未启用自定义矩阵时，第 5 层和第 15 层均不会与第 16 至 31 层发生碰撞。
+Capture Collision Matrix 根据项目当前的物理设置填充表格。第 8 层（本地玩家）的碰撞规则也决定玩家自身的胶囊体能与哪些层发生碰撞。未使用自定义矩阵时，第 5 层和第 15 层均不会与第 16 至 31 层发生碰撞。如果自定义表格缺少某些行，或某行的条目不足，所有缺失的条目均视为 `true`，对应的层之间会发生碰撞。
 
-## 对象目录 [#object-catalog]
+## 语音混响与遮挡 [#voice-reverb-and-occlusion]
 
-`objectCatalogCategories`（`List<CVRObjectCatalogCategory>`）和 `objectCatalogEntries`（`List<CVRObjectCatalogEntry>`）仍保存建造器的目录数据。建造器现已停用，`enableBuilder` 也已不再使用。
+玩家可通过两项实验性音频设置，在语音中听到世界的声学效果。这些设置默认关闭，适合作为额外效果，制作内容时不应依赖它们。
+
+启用 Reverb Zones Affect Voices（Settings、Audio、Experimental）后，世界中的 `AudioReverbZone` 组件也会为远端玩家的语音添加混响。游戏每帧都会选取对听者影响最大的活动混响区域。在区域的 `minDistance` 以内效果最强，到 `maxDistance` 时逐渐减弱为零。游戏采用所选区域的混响设置，并按影响程度调整房间混响级别。每次只有一个区域生效，avatar 或道具上的混响区域不参与计算。
+
+启用同一分区中的 Occlusion 后，游戏会在开启设置时，或在该设置已开启的状态下加载世界时，为世界构建一次遮挡几何体。如果世界包含已导出数据的 `SteamAudioStaticMesh` 组件，游戏只使用这些数据。否则会收集世界中符合条件的碰撞体：已启用且处于活动状态，属于第 0、3 或 16 至 31 层，且不是触发器、车轮碰撞体或角色控制器，未附属于 Rigidbody，也不在可拾取对象或可生成道具的层级下。构建结果是当时的快照，之后即使碰撞体移动或禁用，也会继续按构建时的位置产生遮挡。自带 `SteamAudioSource` 的世界音源会跳过此遮挡处理，参考摄像机有 `SteamAudioSource` 时，玩家语音也会跳过此处理（见[玩家语音](#player-voices)）。
+
+快捷菜单 Audio 页面还有第三项实验设置 Duck Content For Voices（同样默认关闭）。当有玩家正在说话，且听者接收到该玩家语音的增益达到满增益的四分之一或以上时，avatar、道具、世界和视频播放器的音量会降低约 6 dB，并在说话结束后逐渐恢复。
 
 ## 方法 [#methods]
 
-以下方法会先更新对应的参数，再调用 `ApplyMovementSettings()`。通过 UnityEvent、[CVR Interactable](cvr-interactable) 或脚本调用这些方法，即可在运行时调整移动设置。
+这些方法可通过世界中的 Unity Event 调用，包括 [CVR Interactable](cvr-interactable) 的 Method Call 操作。方法只对执行事件的客户端生效。
 
-`SetBaseMovementSpeed`、`SetSprintMultiplier`、`SetStrafeMultiplier`、`SetCrouchMultiplier`、`SetProneMultiplier`、`SetFlyMultiplier`、`SetInAirMovementMultiplier`、`SetJumpHeight`、`SetAirFriction`、`SetGravity`、`SetObjectGravity`、`SetPlayerGravityAlignmentMode(int)`、`SetPlayerGravityCustomAlignmentValue`。
+| 方法 | 效果 |
+|---|---|
+| `SetBaseMovementSpeed(float)`、`SetSprintMultiplier(float)`、`SetStrafeMultiplier(float)`、`SetCrouchMultiplier(float)`、`SetProneMultiplier(float)`、`SetFlyMultiplier(float)`、`SetInAirMovementMultiplier(float)`、`SetJumpHeight(float)`、`SetAirFriction(float)`、`SetGravity(float)`、`SetObjectGravity(float)`、`SetPlayerGravityCustomAlignmentValue(float)` | 修改对应的数值并立即生效。 |
+| `SetPlayerGravityAlignmentMode(int)` | `0` 为 Auto，`1` 为 Disabled，`2` 为 Instantly，`3` 为 Custom。其他数值会被忽略。 |
+| `ApplyMovementSettings()` | 重新应用当前的移动和重力参数。 |
+| `SetPlayerRemotePlayerVisibility(bool)` | 在当前客户端隐藏或显示所有其他玩家。HUD 显示“Player visibility changed by world!”和“Other players are now hidden for you”（恢复显示时则为 visible）。 |
+| `SetPlayerPropVisibility(bool)` | 在当前客户端隐藏或显示所有已生成的道具。隐藏时也会删除本地玩家生成的道具，并在 HUD 上显示“Your props were removed”和“This world hides props for you”。在恢复道具显示之前，玩家尝试生成道具时也会因同一原因被阻止。 |
 
-游戏端还提供以下方法。
-
-| 方法 | 说明 |
-| --- | --- |
-| `ApplyMovementSettings()` | 将移动和重力参数重新应用到游戏中。 |
-| `SetPlayerRemotePlayerVisibility(bool)` | 控制远端玩家的显示和隐藏。 |
-| `SetPlayerPropVisibility(bool)` | 控制道具的显示和隐藏。 |
-| `GetVideoPlayer(...)`、`RegisterVideoPlayer`、`UnregisterVideoPlayer`、`ClearRegisteredVideoPlayers`、`ReannounceVideoPlayers` | 查询和管理 [CVR Video Player](cvr-video-player) 实例。 |
-| `GetRespawnHeight()`、`GetSafeRespawnHeight()` | 返回计算后的重生高度阈值。 |
-| `GetReferenceCamera()` | 由 CCK 提供，返回 `referenceCamera` 上的 `Camera` 组件（如果存在）。 |
+移动和重力参数的写入方法只有在 Advanced Settings 开启时才会生效。关闭后，无论设置什么值，游戏始终采用默认值。玩家离开世界时，两种可见性设置都会恢复为显示状态。C# 和 Lua 脚本无法直接调用这些方法。世界中的 C# 脚本可通过 `CVR.WorldSettings.SetPlayerVisibility` 和 `SetPropVisibility` 隐藏玩家或道具（见[世界设置](/wasm/api/world-settings)），并通过 `CVR.LocalPlayer.CharacterController` 修改本地玩家的移动参数（见[角色控制器](/wasm/api/character-controller)）。
 
 ## 与世界原点的距离 [#distance-from-the-origin]
 
-游戏将玩家限制在距世界原点 50,000 米以内。游戏会拒绝超出该距离的传送，超出该范围的玩家或座位也会重生。其他强制限制见[内容限制](/cck/content-limits)。
+游戏将玩家限制在距世界原点 50,000 米以内。超出该距离的传送请求会被拒绝，超出该范围的玩家或座位也会重生。其他由游戏强制执行的限制见[内容限制](/cck/content-limits)。
 
 ## 相关内容 [#related]
 
 另见 [CVR Asset Info](cvr-asset-info)、[CVR Portal Marker](cvr-portal-marker)、[Gravity Zone](gravity-zone) 和 [CVR Warp Point](cvr-warp-point)。
-
-## 源代码 [#source]
-
-`ABI.CCK.Components.CVRWorld` 定义于 `Assembly-CSharp.dll`。

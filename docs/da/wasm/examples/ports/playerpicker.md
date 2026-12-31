@@ -1,46 +1,50 @@
 ---
 title: PlayerPicker til CVR WASM
-description: Reimajos PickingAvatarsUp (VRChat Udon) porteret til CVR WASM, så den spiller, der bliver holdt, selv følger den anden spiller ud fra netværksbeskeder.
+description: Reimajos PickingAvatarsUp (VRChat Udon) porteret til CVR WASM, hvor den grebne spiller følger spilleren, der holder fast, ved hjælp af netværksbeskeder frem for at blive flyttet af denne.
 tags: [wasm, ports, udonsharp]
 source: docs/examples/ports/PlayerPicker/PlayerPicker.cs
-sourceHash: "d088020e9d6e"
+sourceHash: "ab777a346efd"
 ---
 
-I originalen måler scriptet afstanden mellem hånden og den anden spillers knogler og samler spilleren op ved at teleportere spillerens koordinatudgangspunkt for hvert billede. I CVR WASM kan hver klient kun flytte sin egen lokale spiller, så porteringen lægger flytningen hos den spiller, der bliver grebet. Når en spiller griber fat i en anden, sender scriptet en besked om grebet til alle. Den grebne spillers eget script flytter derefter spilleren hen mod den, der holder fast. På den måde overholder porteringen sikkerhedsgrænsen, samtidig med at det stadig ser ud, som om den ene spiller samler den anden op.
+Originalen samler en anden spiller op ved at måle afstanden fra hånden til spillerens knogler og teleportere spillerens koordinatudgangspunkt for hvert billede. I CVR WASM kan en klient kun flytte sin egen lokale spiller, så porteringen vender mekanikken om. Når en spiller griber fat i en anden, sender scriptet en besked til alle om grebet. På den grebne spillers egen klient flytter spillerens script vedkommende hen mod den, der holder fast. Dermed overholder porteringen sikkerhedsgrænsen, samtidig med at det stadig ser ud, som om spilleren bliver samlet op.
 
-## Funktioner i porteringen [#what-ports-and-what-doesnt]
+## Funktioner i porteringen
 
-| Funktion | Status i porteringen |
+| Funktion | Porteret? |
 | --- | --- |
 | Søgning efter den nærmeste spiller inden for en radius | Ja, med `Player.GetRemotePlayers()` + `GetViewPoint().GetPointPosition()` |
-| Flytning af den spiller, der bliver samlet op | Ja, en besked får den grebne spillers klient til at flytte spilleren med `LocalPlayer.CharacterController.SetPosition()`. |
-| Tilladelsesliste | Ja, som en liste med komma mellem bruger-id'erne. |
-| Afstandsmåling fra hånden til knoglerne | Nej. Scriptet har ikke adgang til andre spilleres knogler og bruger i stedet synspunktet til at anslå afstanden. |
-| Understøttelse af det ældre kunstige underlag | Udeladt, da CVR ikke har brug for det. |
-| Omfattende logning og store mængder hændelser | Udeladt. |
+| Flytning af den grebne spiller | Ja, via en besked. Spilleren flytter sig selv med `LocalPlayer.CharacterController.SetPosition()` |
+| Tilladelsesliste | Ja, en kommasepareret liste over bruger-id'er |
+| Afstand fra hånd til knogle | Nej, andre spilleres knogler er utilgængelige. Synspunktet bruges til at anslå afstanden |
+| Understøttelse af ældre kunstigt underlag | Nej, det er unødvendigt i CVR |
+| Omfattende logning og mange hændelser | Nej, udeladt |
 
-## Netværksbeskeder i porteringen [#port-strategy]
+## Netværksbeskeder i porteringen
 
-Porteringen bruger én netværksbesked til at gribe fat og én til at give slip.
+Porteringen bruger to netværksbeskeder.
 
-| Mærke | Nyttedata | Retning | Virkning på modtagerens klient |
+| Mærke | Nyttedata | Retning | Virkning hos modtageren |
 | --- | --- | --- | --- |
-| `MSG_HOLD` | Den grebne spillers netværks-id | Fra spilleren, der griber fat, til spilleren, der bliver grebet | Scriptet sætter `beingHeld = true` og begynder at flytte den lokale spiller. |
-| `MSG_RELEASE` | Den grebne spillers netværks-id | Fra spilleren, der holder fast, til spilleren, der bliver sluppet | Scriptet sætter `beingHeld = false` og holder op med at flytte den lokale spiller. |
+| `MSG_HOLD` | Den grebne spillers netværks-id | Fra spilleren, der griber fat, til den grebne spiller | Scriptet sætter `beingHeld = true` og begynder at flytte den lokale spiller |
+| `MSG_RELEASE` | Den grebne spillers netværks-id | Fra spilleren, der holder fast, til den grebne spiller | Scriptet sætter `beingHeld = false` og stopper flytningen af den lokale spiller |
 
-På den grebne spillers klient flytter `LateUpdate` for hvert billede den lokale spiller til positionen for den anden spillers transform. Metoden nulstiller først hastigheden og kalder derefter `SetPosition` og `SignalDiscontinuity`. Hele flytningen foregår på den grebne spillers egen klient og kræver derfor ingen styring på tværs af klienter.
+På den grebne spillers klient flytter `LateUpdate` den lokale spiller til positionen for objektet `PlayerPicker` for hvert billede (først nulstilles hastigheden, derefter kaldes `SetPosition` og `SignalDiscontinuity`). Hele flytningen foregår på den klient, så der er ikke behov for styring på tværs af klienter.
 
-## Flytning på spillerens egen klient [#why-the-inversion-matters]
+## Flytning på spillerens egen klient
 
-Hvor flytningen i originalen sker fra den klient, som griber fat, kan `LocalPlayer.CharacterController` i CVR kun flytte spilleren på den klient, der foretager kaldet. Brug derfor samme fremgangsmåde, hver gang én spiller skal få en anden til at flytte sig. Siden om [netværk](../../networking.md) gennemgår beskedmodellen i detaljer.
+I originalen flytter spilleren, der holder fast, den anden spiller fra sin egen klient, men i CVR kan `LocalPlayer.CharacterController` kun flytte spilleren på den klient, der foretager kaldet. Brug samme fremgangsmåde, hver gang én spiller skal flytte en anden. Siden om [netværk](../../networking.md) gennemgår beskedmodellen i detaljer.
 
-## Tilknytning i scenen [#wiring]
+## Tilknytning i scenen
 
-1. Tilføj `PlayerPicker` til en triggerzone, der bruges til at gribe fat, eller til rodobjektet på en håndholdt prop.
-2. Knyt en CCK-knap eller en triggerzone til `OnGrabClicked()` og `OnReleaseClicked()`.
-3. Lad verdensscriptet håndtere modtagelsen. Det kører på alle klienter, så modtagerens kopi af `PlayerPicker` kan modtage beskeden og flytte den lokale spiller uden yderligere opsætning.
-4. Lad `whitelist` stå tom for at give alle adgang, eller angiv de tilladte bruger-id'er med komma imellem. Med en tilladelsesliste kalder scriptet `GetUserId()`, som kun returnerer et GUID med nuller, medmindre brugeren har givet verdenstilladelsen `AccessUserIdentity`. Bed om tilladelsen én gang ved opstart (se [verdenstilladelser](../../world-permissions.md)), eller lad listen stå tom.
+1. Tilføj `PlayerPicker` til et objekt i verdenen, som spilleren bærer, f.eks. et objekt med `CVR Pickup Object` og `CVR Object Sync`. Den grebne spiller flyttes til objektets position på sin egen klient for hvert billede, så objektet skal bevæge sig på alle klienter. Det sørger Object Sync for, mens en spiller holder objektet.
+2. Tilføj `CVR Interactable` til samme objekt (eller brug en `Button` i brugerfladen), og sæt Method Call på én handling til at kalde `PlayerPicker.OnGrabClicked` og på en anden til at kalde `OnReleaseClicked`, f.eks. på triggerne On Pickup Use Down og On Pickup Use Up. Behold Broadcast Type på Local Not Networked, så kun klienten hos spilleren, der griber fat, udfører kaldene.
+3. Modtagersiden kræver ingen yderligere opsætning. Verdensscriptet kører på alle klienter, så den grebne spillers kopi af `PlayerPicker` modtager beskeden og flytter den lokale spiller.
+4. Lad `whitelist` stå tom for at give alle adgang, eller angiv bruger-id'er med komma imellem. Med en tilladelsesliste kalder scriptet `GetUserId()`, som returnerer et GUID udelukkende med nuller, medmindre brugeren har givet verdenstilladelsen `AccessUserIdentity`. Bed derfor om tilladelsen én gang ved opstart (se [verdenstilladelser](../../world-permissions.md)), eller lad listen stå tom.
 
-## Kildekode [#source]
+## Afprøvning
+
+PlayerPicker er et verdensscript og kræver to spillere. Upload verdenen, og tilslut to klienter. Hold objektet `PlayerPicker` inden for `Grab Radius` (1 m som standard) af den anden spillers hoved, og tryk på knappen til at gribe fat. Afstanden måles fra objektet. På den anden klient flyttes spilleren til objektet for hvert billede, så spilleren følger det, mens du bærer det. Tryk på knappen til at give slip, så spilleren holder op med at følge objektet. Hvis du har udfyldt `whitelist`, skal du kontrollere, at en spiller uden for listen ikke kan samle andre op.
+
+## Kildekode
 
 Det komplette script findes i [`examples/ports/PlayerPicker/PlayerPicker.cs`](/assets/examples/ports/PlayerPicker/PlayerPicker.cs).

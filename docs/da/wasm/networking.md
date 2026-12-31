@@ -1,18 +1,16 @@
 ---
 title: Netværk
-description: Netværksbeskeder mellem kopier af et WASM-script i CVR og spillets regler for gruppering, afsendelsesgrænser og kassering.
+description: Netværksbeskeder mellem kopier af verdensscripts, propscripts og avatarscripts på forskellige spilleres klienter, modtagere, pålidelig og upålidelig levering, størrelsesgrænser, afsendelseshastighed, valg af styrende spiller, spillere, der kommer senere, og kontrol af modtagne data.
 tags: [wasm, networking]
 source: "WasmScripting.WasmNetworkManager (Assembly-CSharp.dll)"
-sourceHash: "9178d37f6309"
+sourceHash: "435f8db0950c"
 ---
 
-Et script sender beskeder til sine kopier på andre klienter med `Networking.SendMessage`. Kaldet lægger beskedens byte i kø, enten til alle andre spillere eller til de spillere, hvis netværks-id'er står på modtagerlisten. Ved hvert netværkstrin samler CVR beskederne fra hver VM's kø i netværksbeskeder til mods. En VM kan sende 8 KB/s over tid og op til 32 KB ved kortvarig spidsbelastning, mens køen kan rumme op til 256 KB. Grænsen for en enkelt besked er 8113 byte.
+Hver spiller i en instans kører sin egen kopi af dit script, og ændringer i scriptet deles ikke automatisk. `Networking.SendMessage` sender byte fra din kopi til det samme script på andre spilleres klienter, og `Networking.OnReceiveMessage` giver din kopi de data, andre sender. Du bestemmer, hvilke data der sendes, hvem der ejer de enkelte dele af tilstanden, og hvordan spillere, der kommer senere, får den aktuelle tilstand. API'et fungerer på samme måde i verdener, props og avatarer og kræver ingen tilladelse. For avatarer gælder dog en begrænsning, som beskrives under [Avatarscripts](#avatar-scripts).
 
-Begge linkere stiller API'et til rådighed, så scripts i verdener, props og avatarer kan kalde det. I det nuværende klientbuild når beskeder fra den kopi, der kører hos spilleren, som bruger avataren, dog aldrig frem til avatarens øvrige kopier (se [Samling og afsendelse af beskeder](#batching-and-flushing)).
+## API'et
 
-## Gæstens API [#guest-api]
-
-Gæstens netværkskald er samlet i `WasmScripting.Networking` (`WasmScripting.Networking`).
+I spillet er medlemmerne statiske på `CVR.Networking`, og `SendType` ligger også i navnerummet `CVR`. I den udgave af API'et fra CCK, som Unity kompilerer dine scripts mod, ligger begge i `WasmScripting`. Sæt derfor `using CVR;` og `using WasmScripting;` øverst i et script, der kommunikerer over netværket, og undlad altid at angive det fulde navnerum ved brug af typerne.
 
 ```csharp
 public delegate void OnReceiveMessageEvent(Player sender, Span<byte> message);
@@ -25,100 +23,115 @@ public static void SendMessage(Span<byte> message, short[] playerIds = null,
 
 public static bool WillMessageBeDropped(int messageSize);
 public static float NetworkCloggedPercentage();
-public static Player GetInstanceOwner();
 public static int Ping { get; }
 public static long GetServerStartTime();
 public static long GetServerUptime();
-```
+public static Player GetInstanceOwner();
 
-Nyttedata pakkes og læses normalt med [BufferWriter og BufferReader](api/buffer-reader-writer.md).
-
-## Værtsimporter [#host-imports]
-
-Alle importerne findes i modulet `CVR` og kommer fra `NetworkingBindings`, hvor de kører uden at kalde `CheckAccess`.
-
-| Import | Signatur | Bemærkninger |
-| --- | --- | --- |
-| `Networking_fn_SendMessage_1` | `(msgPtr, msgLen, idsPtr, idsLen, sendType)` | `ids` er et array med netværks-id'er af typen `short`. En længde på 0 sender beskeden til alle andre spillere |
-| `Networking_fn_WillMessageBeDropped_1` | `(size) -> i32` | Reglerne fremgår af [Størrelsesgrænser](#size-budget) |
-| `Networking_fn_NetworkCloggedPercentage_1` | `() -> f32` | `bytesSent / 32768` |
-| `Networking_fn_GetInstanceOwner_1` | `() -> i64` | Pladsholderen returnerer den rå reference `0` i dette build, så gæsten får en `Player`-wrapper, der ikke svarer til nogen spiller. Se [Modeller for styring](#authority-patterns) for en anden fremgangsmåde |
-| `Networking_get_Ping_1` | `() -> i32` | Forbindelsens ping til spilserveren, målt i ms |
-| `Networking_fn_GetServerStartTime_1` | `() -> i64` | Resultatet er 0 i dette build |
-| `Networking_fn_GetServerUptime_1` | `() -> i64` | Funktionen trækker starttidspunktet fra den aktuelle Unix-tid i ms. Da starttidspunktet er 0 i dette build, får gæsten den aktuelle Unix-tid |
-
-Flaget `loopback` håndteres udelukkende i gæstemodulet, så det når aldrig frem til værten.
-
-## Leveringsmåder [#delivery-modes]
-
-Enumtypen `SendType` angiver, hvordan en besked skal leveres.
-
-```csharp
 public enum SendType { Unreliable, UnreliableSequenced, Reliable }
 ```
 
-Værten skelner kun mellem to leveringsmåder. Den bruger pålidelig levering for `Reliable` og upålidelig levering for de to andre værdier. Brug `Reliable` til enkelthændelser som et knaptryk eller en afsluttet omgang og `Unreliable` til hyppige tilstandsopdateringer, hvor kun den nyeste værdi tæller. Hvis rækkefølgen har betydning ved upålidelig levering, skal du selv tilføje et sekvensnummer.
+| Medlem | Funktion |
+| --- | --- |
+| `SendMessage` | Lægger beskedens byte i kø til de andre kopier. Overloaden med `BufferWriter` sender det, du har skrevet indtil videre. Kaldet returnerer ingen værdi og kaster aldrig en undtagelse, fordi en besked kasseres. |
+| `OnReceiveMessage` | Kaldes én gang pr. modtaget besked med spilleren, der sendte den. |
+| `WillMessageBeDropped(size)` | `true`, hvis en besked på `size` byte er for stor eller på det aktuelle tidspunkt ville overskride køens grænse. |
+| `NetworkCloggedPercentage()` | Hvor stor en del af budgettet til kortvarig spidsbelastning der er brugt, fra 0 til 1. |
+| `Ping` | Din ping til spilserveren i millisekunder. |
+| `GetServerStartTime()` | Returnerer 0 i det nuværende klientbuild. |
+| `GetServerUptime()` | Returnerer den aktuelle Unix-tid i millisekunder fra hver spillers eget ur i det nuværende klientbuild. Tiden er altså ikke fælles for spillerne. |
+| `GetInstanceOwner()` | En pladsholder i det nuværende klientbuild, som returnerer et objekt, der ikke svarer til en rigtig spiller. Se [Modeller for styring](#authority-patterns). |
 
-## Afsendelse [#sending]
+Pak og udpak nyttedata med [BufferWriter og BufferReader](api/buffer-reader-writer.md). `BufferWriter.Position` angiver antallet af skrevne byte, mens `Length` angiver størrelsen på den bagvedliggende buffer, som normalt er større. Brug derfor `Position` til at måle beskedens størrelse.
 
-`WasmNetworkManager.SendMessage` kasserer beskeden uden at melde fejl, hvis klienten ikke kan sende på det tidspunkt (`TempNetworkManager.CanSendMessage()` returnerer falsk), hvis nyttedataene med 15 byte til beskedhoveder fylder mere end 8128 byte, eller hvis beskeden ville bringe VM'ens kø over 262144 byte. Det samme sker, hvis du angiver en modtagerliste, hvor ingen af id'erne svarer til en kendt spiller på en anden klient.
+## Afsendelse og modtagelse
 
-Klienten fjerner sit eget id fra modtagerlisten og fordeler lister med mere end 28 spillere på flere kopier af beskeden, som lægges i kø hver for sig.
-
-## Samling og afsendelse af beskeder [#batching-and-flushing]
-
-`FlushMessages` kører i fasen `Initialization` i Unitys opdateringsløkke og behandler hver VM i følgende rækkefølge.
-
-1. Sænker tælleren for sendte byte med 8192 byte pr. sekund.
-2. Venter, til der er gået `1 / MetaPort.SystemTickRate` sekunder siden sidste afsendelse.
-3. Tømmer køen helt, hvis klienten ikke kan sende.
-4. Samler beskeder, der står lige efter hinanden i køen, i en gruppe på højst 8128 byte, hvis de har samme krav til pålidelighed og samme modtagere. Gruppens hoved fylder 11 byte, og dertil kommer 4 byte pr. besked.
-5. Udskyder gruppen og afslutter netværkstrinnet, hvis gruppen ville bringe tælleren over 32768 byte.
-
-Hver gruppe beskeder indeholder VM'ens `NetworkId`, så andre klienter kun leverer gruppen til den VM, der har det samme id. Spillet beregner id'et som en hashværdi af navnet på indholdets rodobjekt i `ABI_RC.Systems.WasmScripting.WasmScriptingBridge` i `Assembly-CSharp.dll`. Da verdener og props bruger samme navn på rodobjektet på alle klienter, får deres kopier samme id.
-
-I det nuværende klientbuild kan kopier af samme avatar få forskellige id'er, fordi avatarens rodobjekt er det spillerobjekt, den ligger under. På andre klienter er objektet opkaldt efter bruger-id'et for den spiller, der bruger avataren, mens det på spillerens egen klient hedder `_PLAYERLOCAL`. Når klienten indlæser avataren, er objektets tag allerede skiftet fra `Player` til `LocalPlayer`, og koden på den lokale klient vælger derfor aldrig bruger-id'et. Spillerens egen kopi af avataren får dermed et andet id end alle de øvrige kopier. De andre klienter kasserer beskeder fra spillerens egen kopi eller leverer dem til modtagerens eget avatarscript, hvis modtageren har et. Beskeder, der er adresseret til spillerens egen kopi, kommer heller aldrig frem. Kopierne på to klienter, der begge ser avataren, har samme id og kan derfor sende til hinanden. Hvis din avatar skal udveksle beskeder over netværket, kan du lægge den del af scriptet i en prop, der er fastgjort til avataren, som i eksemplet [Skift tilbehør](/wasm/examples/avatar/accessory-toggle/).
-
-## Modtagelse [#receiving]
-
-Den modtagende klient finder VM'en ud fra `NetworkId` og slår afsenderen op som en `Player`. For hver besked kalder klienten den eksporterede gæstefunktion `CVR_Networking_OnReceiveMessage(senderHandle, msgPtr, msgLen)`, som udløser `Networking.OnReceiveMessage` i gæsten.
+Tilmeld hændelsesmetoden i `Start`, fjern tilmeldingen i `OnDestroy`, og indled hver besked med en mærkebyte, så modtageren ved, hvilke data der følger:
 
 ```csharp
-void Start()
+const byte MsgScore = 1;
+
+void Start()  { Networking.OnReceiveMessage += OnMessage; }
+void OnDestroy() { Networking.OnReceiveMessage -= OnMessage; }
+
+void SendScore(int score)
 {
-    Networking.OnReceiveMessage += (sender, message) => {
-        var reader = new BufferReader(message);
-        reader.Read(out int score);
-    };
+    using var w = new BufferWriter(8);
+    w.Write(MsgScore);
+    w.Write(score);
+    Networking.SendMessage(w, null, SendType.Reliable);
+}
+
+void OnMessage(Player sender, Span<byte> message)
+{
+    var r = new BufferReader(message);
+    if (r.Remaining < 5) return;
+    r.Read(out byte tag);
+    if (tag != MsgScore) return;
+    r.Read(out int score);
+    Debug.Log("[Score] " + sender.GetUsername() + " sent " + score);
 }
 ```
 
-Klienten ignorerer beskeder fra spillere, den endnu ikke kender.
+`OnReceiveMessage` er én kanal for hele indholdet. Alle scriptkomponenter i en verden, som er tilmeldt hændelsen, får alle de beskeder, verdenen modtager. Det er endnu en grund til at bruge en mærkebyte. En prop eller avatar har sin egen kanal, adskilt fra verdenens.
 
-## Størrelsesgrænser [#size-budget]
+Det span, der modtages som `message`, er kun gyldigt, mens hændelsesmetoden kører, fordi spillet frigiver den bagvedliggende hukommelse, når metoden returnerer. Læs de nødvendige data med det samme, eller gem en kopi med `message.ToArray()`. Hvis hændelsesmetoden kaster en undtagelse, fanger spillet den og skriver den til loggen. De øvrige hændelsesmetoder for den pågældende besked springes over. Spillet kasserer en besked fra en spiller, som klienten endnu ikke kender, før beskeden når scriptet.
 
-Konstanterne i `WasmNetworkManager` sætter grænserne for afsendelse og kø.
+## Modtagere
 
-| Konstant | Værdi | Betydning |
+En besked sendes til det samme indhold på de andre klienter i instansen. For en verden er det verdenens script, og for en prop er det kopierne af den ene spawnede prop. Hvis samme prop spawnes to gange, holdes de to instanser adskilt og modtager ikke hinandens beskeder.
+
+| `playerIds` | Modtagere |
+| --- | --- |
+| `null` eller et tomt array | Alle andre spillere i instansen, som har indholdet indlæst og kører scriptet. |
+| Netværks-id'er fra `Player.GetNetworkId()` | Kun de angivne spillere. Spillet fjerner først dit eget id og id'er for spillere, der ikke er i instansen. Hvis der ikke er nogen tilbage, kasserer det beskeden. Ved mere end 28 id'er sendes flere kopier af beskeden, og hver kopi tæller med i dit budget. |
+
+En klient, hvor indholdsfilteret Scripts har fjernet dit avatar- eller propscript, har ingen kopi at levere beskeden til og modtager derfor intet (se [Klienter, der kører din kode](runtime-lifecycle.md#who-runs-your-code)). Byg proppen eller avataren, så den stadig ser passende ud og fungerer acceptabelt uden scriptet.
+
+Din egen kopi får kun beskeden, hvis du angiver `loopback: true`. Med loopback kaldes din hændelsesmetode med det samme inde i `SendMessage` med `LocalPlayer.PlayerObject` som afsender. Det sker, selv hvis beskeden kasseres for alle andre.
+
+## Pålidelig og upålidelig levering
+
+| `SendType` | Levering i det nuværende klientbuild |
+| --- | --- |
+| `Reliable` | Spillets pålidelige levering. Brug den til hændelser og tilstand, som skal nå frem, f.eks. et knaptryk, resultatet af en runde eller tilstanden til en spiller, der kommer senere. |
+| `Unreliable` | Upålidelig levering, hvor en besked kan gå tabt. Brug den til hyppige opdateringer, hvor den næste erstatter den forrige, f.eks. en position, der sendes flere gange i sekundet. |
+| `UnreliableSequenced` | Sendes på præcis samme måde som `Unreliable`. Spillet sørger ikke for rækkefølgen. |
+
+Hvis rækkefølgen har betydning ved upålidelig levering, så medtag en tæller i hver besked, og ignorér data, der er ældre end dem, du allerede har.
+
+## Størrelsesgrænser og afsendelseshastighed
+
+Budgettet tilhører hver enkelt indlæst kopi af indholdet. Verdenen, hver spawnet prop og hver avatar har sit eget budget.
+
+| Grænse | Værdi | Konsekvens ved overskridelse |
 | --- | --- | --- |
-| `MaxBytesPerSecond` | 8192 | Antal byte pr. sekund, en VM kan sende over tid |
-| `MaxBytesSendSpike` | 32768 | Tællerens øvre grænse for sendte byte ved kortvarig spidsbelastning |
-| `MaxBytesQueued` | 262144 | Det højeste antal byte, en VM kan have i kø |
-| `MaxBatchBytes` | 8128 | Største gruppe af beskeder med plads til højst 8113 byte nyttedata i en enkelt besked |
+| Beskedstørrelse | 8113 byte nyttedata | Beskeden kasseres ved kald til `SendMessage` uden fejlmeddelelse eller loglinje. |
+| Afsendelseshastighed over tid | 8 KB pr. sekund | Beskederne venter i køen, til der igen er plads i budgettet. |
+| Kortvarig spidsbelastning | 32 KB | Samme konsekvens. Afsendelsen sættes på pause, til der igen er plads i budgettet. |
+| Kø | 256 KB | Nye beskeder kasseres ved kald til `SendMessage` uden fejlmeddelelse. |
 
-`WillMessageBeDropped(size)` returnerer sandt, hvis beskeden ville overskride køens grænse, eller hvis `size + 15 > 8128`. Funktionen ser bort fra tælleren for sendte byte, som du kan følge med `NetworkCloggedPercentage()`. Skru ned for afsendelsen, så længe værdien er høj. Der er ikke noget loft på 1, så en højere værdi er mulig.
+Beskederne i køen beholder deres rækkefølge, så en ophobning af hyppige opdateringer forsinker også en pålidelig hændelse, der ligger efter dem i køen. `WillMessageBeDropped(size)` advarer på forhånd om overskridelser i den første og sidste række af tabellen, men ikke ved kortvarig spidsbelastning. Følg i det tilfælde `NetworkCloggedPercentage()`, og spring unødvendige opdateringer over, så længe værdien er høj. Spillet tømmer også køen, når forbindelsen afbrydes, eller indholdet fjernes fra hukommelsen.
 
-Brug små beskeder med upålidelig levering til de hyppige opdateringer. Hvis en besked fylder mere end ca. 8 KB, så del den op, og mærk delene, så modtageren kan samle dem igen. Mens `NetworkCloggedPercentage()` stiger, kan du udelade de opdateringer, der ikke er nødvendige.
+Hold hyppige beskeder små, og brug upålidelig levering til dem. Send tilstanden, når den ændrer sig, frem for i hvert billede, og del alt på over ca. 8 KB op i nummererede dele, som modtageren samler igen.
 
-## Modtager-id'er [#addressing]
+## Samling og afsendelse af beskeder
 
-Modtagerne angives med de netværks-id'er af typen `short`, som `Player.GetNetworkId()` returnerer. Spillerne kan slås op med `Player.GetAllPlayers()` eller `Player.GetRemotePlayers()`. Hvis id-listen er tom eller har værdien null, sendes beskeden til alle andre spillere i instansen. Afsenderen får kun selv beskeden, hvis du angiver `loopback: true`.
+`SendMessage` lægger kun en besked i kø. Én gang pr. netværkstrin (40 gange i sekundet, medmindre instansen kører med en anden frekvens) sender spillet beskederne i køen. Beskeder, der ligger lige efter hinanden og har samme leveringsmåde og modtagere, samles i grupper på op til ca. 8 KB. Hver besked tilføjer 4 byte, og hver gruppe tilføjer 11 byte til den samlede størrelse. Disse byte tæller med i budgettet.
 
-## Modeller for styring [#authority-patterns]
+Hver gruppe beskeder adresseres til det samme indhold på de andre klienter ud fra navnet på indholdets rodobjekt. Verdener og props har samme rodobjektnavn på alle klienter, så deres kopier finder hinanden.
 
-Den enkleste model lader én spiller styre og skrive den fælles tilstand, som de andre spillere kun læser. I en verden ligger det lige for at vælge instansejeren, men i det nuværende klientbuild er `Networking.GetInstanceOwner()` en pladsholder. Værtsfunktionen i `WasmScripting.NetworkingBindings` (`Assembly-CSharp.dll`) returnerer den rå reference `0`, så gæsten får en `Player`-wrapper, der ikke svarer til nogen spiller. Sammenligningen `GetInstanceOwner() == LocalPlayer.PlayerObject` bliver derfor aldrig sand på nogen klient. Fordi `OnInstanceOwnerChange` først udløses, når ejeren skifter, kan scriptet heller ikke bruge hændelsen til at finde ejeren inden det første ejerskifte.
+### Avatarscripts
 
-Hver klient kan selv nå frem til samme styrende spiller. Da `Player.GetAllPlayers()` returnerer både den lokale spiller og de øvrige spillere, og serveren tildeler de samme netværks-id'er på tværs af klienterne, kan alle klienter vælge spilleren med det laveste netværks-id uden at udveksle en eneste besked.
+Kopier af en avatar finder ikke hinanden på denne måde i det nuværende klientbuild. En avatar ligger under spillerobjektet for den spiller, der bruger avataren. På de andre klienter er objektet opkaldt efter spillerens bruger-id, mens spillerens egen klient kalder det `_PLAYERLOCAL`. Spillerens egen kopi af avataren får derfor en anden adresse end alle de øvrige kopier. Beskeder, som spillerens egen avatar sender, når aldrig frem til de øvrige kopier, og beskeder til spillerens egen kopi kommer aldrig frem. Kopier på klienterne hos to andre spillere, der ser avataren, har samme adresse og kan sende til hinanden.
+
+Alle klienter giver deres eget spillerobjekt det samme navn, så beskederne fra spillerens egen kopi når alligevel frem et sted. På hver anden klient leveres de til avataren, som den pågældende spiller bruger, hvis den har scripts, også hvis det er en anden avatar. Et avatarscript, der er tilmeldt `OnReceiveMessage`, kan derfor modtage beskeder fra andre spilleres avatarer. Indled alle avatarbeskeder med et mærke, som kun din avatar bruger, kontrollér længden, og ignorér alt, du ikke genkender. Hvis din avatar har brug for logik med netværkssynkronisering, så læg den i en prop, som avataren spawner, som i eksemplet [Skift tilbehør](/wasm/examples/avatar/accessory-toggle/).
+
+## Modeller for styring
+
+Den enkleste måde at håndtere fælles tilstand på er at lade én styrende spiller skrive tilstanden, mens alle andre kun læser den. I en verden ville instansejeren være det oplagte valg, men `Networking.GetInstanceOwner()` returnerer et objekt, der ikke svarer til en rigtig spiller i det nuværende klientbuild. Derfor er `GetInstanceOwner() == LocalPlayer.PlayerObject` falsk på alle klienter. `OnInstanceOwnerChange` hjælper heller ikke, fordi hændelsen kun udløses ved ejerskifte, og scriptet ikke får oplyst, hvem ejeren er inden da.
+
+Hver klient kan selv vælge den samme styrende spiller. `Player.GetAllPlayers()` returnerer alle andre spillere samt den lokale spiller, og serveren tildeler netværks-id'erne, så de er ens på alle klienter. Vælg spilleren med det laveste netværks-id, så alle klienter når frem til samme resultat uden at sende en eneste besked:
 
 ```csharp
 static Player GetAuthority(Player ignore = null)
@@ -139,41 +152,244 @@ static bool IsAuthority(Player ignore = null)
     return authority != null && me != null && authority == me;
 }
 
-public void OnPlayerJoined(Player player) { if (IsAuthority()) Broadcast(); }
-public void OnPlayerLeft(Player player) { if (IsAuthority(player)) Broadcast(); }
+public void OnPlayerJoined(Player player) { if (IsAuthority()) SendState(new short[] { player.GetNetworkId() }); }
+public void OnPlayerLeft(Player player) { if (IsAuthority(player)) SendState(null); }
 ```
 
-Kontrollér `IsAuthority()` før hver lokal skrivning, og lad kun modtageren acceptere en tilstandsopdatering, når `sender == GetAuthority()`. Ved `OnPlayerJoined` sender den styrende spillers klient den aktuelle tilstand til den nye spiller. Når `OnPlayerLeft` kører, kan `GetAllPlayers()` stadig returnere den spiller, der er ved at forlade instansen, så angiv spilleren som `ignore`. Hvis den afgående spiller havde styringen, opfylder spilleren med det næstlaveste id betingelsen med det samme og sender sin klients tilstand til de andre, så alle fortsat har den samme tilstand. Da `GetAllPlayers()` returnerer spillerne i forskellig rækkefølge på hver klient, skal scriptet fastlægge roller som hold og turrækkefølge ved at sortere eller sammenligne netværks-id'er frem for at bruge spillernes placering på listen. Hele modellen er vist i [Netværkssynkroniseret tæller](examples/06-networked-counter.md), [Turbaseret spil](examples/world/turn-based.md) og [Rollespil over netværket](examples/world/networked-rpg.md).
+Kontrollér `IsAuthority()` før hver skrivning, og lad modtageren kun acceptere tilstanden, når `sender == GetAuthority()`. I `OnPlayerLeft` kan spilleren, der er ved at forlade instansen, stadig stå på spillerlisten, så angiv spilleren som `ignore`. Hvis den afgående spiller havde styringen, opfylder spilleren med det næstlaveste id straks betingelsen og sender sin aktuelle tilstand, så alle fortsat har samme tilstand. Rækkefølgen i `GetAllPlayers()` varierer mellem klienter, så tildel aldrig roller som hold eller turrækkefølge ud fra placeringen på listen. Sortér eller sammenlign i stedet efter netværks-id.
 
-I et propscript er en særskilt udvælgelse overflødig, fordi spilleren, der spawnede proppen, allerede er dens naturlige ejer. Brug `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self` til at kontrollere ejerskabet, og lad modtageren sammenligne afsenderen med `Prop.GetCurrentProp().GetSpawner()`.
+| Indhold | Valg af styrende spiller | Kontrol |
+| --- | --- | --- |
+| Verden | Spilleren med det laveste netværks-id | Hjælpefunktionerne ovenfor. |
+| Prop | Spilleren, der spawnede proppen | `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self` på klienten hos spilleren, der spawnede proppen. Ved modtagelse sammenlignes `sender` med `Prop.GetCurrentProp().GetSpawner()`. |
+| Avatar | Spilleren, der bruger avataren, dog med ovenstående begrænsning for avatarer | `WasmUtils.GetOwnerContext()` returnerer `None` for avatarer i det nuværende klientbuild. Sammenlign derfor `Avatar.GetCurrentAvatar().GetWearer()` med `LocalPlayer.PlayerObject`. |
 
-I den anden model skriver hver spiller kun sin egen tilstand. Det er en billig løsning, men fordi rækkefølgen af opdateringerne kan give problemer, skal hver opdatering have et tidsstempel eller et sekvensnummer. I den tredje model sender scriptet enkelthandlinger med pålidelig levering, hvorefter hver klient selv udfører dem.
+To andre modeller passer bedre til visse typer tilstand. Når hver spiller kun skriver sin egen post (egne point eller sit eget sæde), er der ikke brug for en styrende spiller. Hver spiller sender sin egen værdi, og modtagerne accepterer kun en post fra den spiller, den tilhører. Når spillerne sender enkelthandlinger (f.eks. »tilføj et point«), så send dem med pålidelig levering til den styrende spiller, lad denne spiller udføre dem i den rækkefølge, de modtages, og sende resultatet tilbage. Det gør eksemplet sidst på siden.
 
-Propscripts og avatarscripts kører på alle klienter, der har indlæst indholdet, uanset hvilken model du vælger. Hvis kun spilleren, der spawnede proppen, skal sende, så kontrollér `WasmUtils.GetOwnerContext()` i propscriptet. Da samme kald returnerer `None` i et avatarscript i det nuværende klientbuild, skal avatarscriptet sammenligne `Avatar.GetCurrentAvatar().GetWearer()` med `LocalPlayer.PlayerObject`.
+## Spillere, der kommer senere
 
-## Props [#props]
+Ingen tidligere beskeder sendes igen. En klient, der kommer ind i instansen, eller en kopi af en prop, der indlæses senere, får kun de beskeder, som sendes efter indlæsningen. Beskeder til indhold, klienten endnu ikke har indlæst, kasseres. Derfor skal nogen sende den aktuelle tilstand, når en ny spiller kommer til.
 
-Det nuværende klientbuild bruger samme netværkskode og konstanter i `WasmScripting.WasmNetworkManager` til VM'er i props og verdener. Da importerne kører uden adgangskontrol, kan alle kopier af proppen sende, både hos spilleren, der spawnede den, og hos dem, der ser den.
+I en verden gør den styrende spiller det i `OnPlayerJoined`, som kører på alle klienter, der allerede er i instansen, når en ny spiller kommer til, som vist i hjælpefunktionen ovenfor. På den nye spillers klient indlæses kopien af en prop ofte lidt efter, at spilleren er kommet ind, og går derfor glip af beskeden. Lad i stedet den nye kopi selv anmode om tilstanden. Send en anmodning fra `Start` til spilleren, der spawnede proppen, og lad denne spiller svare afsenderen. Eksemplet med en prop nedenfor viser det.
 
-| Emne | Adfærd i det nuværende klientbuild |
+## Kontrol af modtagne data
+
+Alle i instansen, som har indholdet indlæst, kan sende vilkårlige byte til det. Kontrollér derfor alle beskeder som input til dit script.
+
+| Kontrol | Begrundelse |
 | --- | --- |
-| Grænser | Hver VM og dermed hver indlæst propinstans kan sende 8192 byte pr. sekund over tid og 32768 byte ved kortvarig spidsbelastning, have 262144 byte i kø og sende 8113 byte pr. besked |
-| Modtagere | Kopier af samme propinstans på andre klienter. Gruppen af beskeder bærer VM'ens `NetworkId`, som er en hashværdi af navnet på indholdets rodobjekt |
-| Spillere, der kommer til senere | Værten gemmer ingen historik og gensender derfor ingen tidligere beskeder. En kopi får kun beskeder, der sendes, efter at den er indlæst, så bed spilleren, der spawnede proppen, om tilstanden i `Start` |
-| Flytning af proppen | Spillet synkroniserer selv props gennem et særskilt system, som kører uden om `WasmNetworkManager` og ikke tæller med i dette budget. Det er uvist, om systemet opfanger flytningen, hvis kun scriptet flytter rodobjektet. Indholdsskabere rapporterer, at flytningen bliver synkroniseret, når proppen også kører en `CVRParameterStream` på klienten hos spilleren, der spawnede den. Afprøv det, før du gør scriptet afhængigt af det |
-| Beskeder, der kasseres uden fejlmeddelelse | `SendMessage` returnerer uden fejl, hvis klienten ikke kan sende, beskeden fylder mere end 8113 byte, eller køen ville overstige 262144 byte. Det samme gælder, hvis listen kun indeholder afsenderens eget spiller-id eller ukendte id'er. Klienten tømmer køen, hvis forbindelsen bliver afbrudt |
+| Afsenderen | Acceptér kun fælles tilstand fra den styrende spiller eller spilleren, der spawnede proppen, og en spillers egen post fra den pågældende spiller. |
+| Længden og mærket | `BufferReader` kaster `IndexOutOfRangeException` ("Cannot read 4 byte(s) at position 1; only 0 byte(s) remain."), når en besked er kortere end forventet. Kontrollér `Remaining` før læsning, eller omslut læsekald med `try`/`catch (Exception)`. |
+| Hver enkelt værdi | Begræns tal til det interval, du bruger, og afvis indekser uden for dine arrays. Allokér ikke arrays eller strenge ud fra et antal angivet i beskeden uden at sætte en grænse. |
+| Hvad beskeden må gøre | Lad aldrig en besked give adgang til noget, som du ellers ikke ville give afsenderen adgang til. |
 
-Fordi alle kopier kan sende, skal scriptet først kontrollere `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self`, når det vil sende ejerens tilstandsopdateringer. Lad også modtageren sammenligne afsenderen med `Prop.GetCurrentProp().GetSpawner()`. Begge kontroller er vist i eksemplet [Terningekast](examples/prop/dice-roller.md).
+## Test
 
-## Kilde [#source]
+En verden, der køres med Build & Test, kører offline. Spillet afbryder din forbindelse inden indlæsningen og placerer dig i en lokal testinstans (i instansens oplysninger står der "You are currently in a local test instance."). Andre spillere kan derfor ikke komme ind, og ingen af de beskeder, du sender, forlader din klient. Test i stedet netværket i den uploadede verden.
 
-| Kilde | Indhold |
-| --- | --- |
-| `NetworkingBindings` | Værtsimporter |
-| `WasmNetworkManager` | Beskedkø, gruppering, afsendelsesgrænser og modtagelse |
-| `SendType` | Leveringsmåder |
-| `WasmScripting.Networking` | Gæstens API |
+Brug to klienter i samme instans med en anden konto på den anden klient. Skriv hver afsendelse og modtagelse til loggen sammen med afsenderens netværks-id (`sender.GetNetworkId()`). Test derefter de situationer, der kan give fejl i netværkssynkroniserede scripts. En spiller kommer til, efter at tilstanden er ændret, den styrende spiller forlader instansen, en prop er spawnet før den anden klient kom ind, og for avatarscripts, om kopien hos spilleren, der bruger avataren, overhovedet deltager i kommunikationen.
 
-## Relaterede sider [#related]
+## Eksempler
 
-[BufferWriter og BufferReader](api/buffer-reader-writer.md) gennemgår pakningen af nyttedata. [Hændelser](events.md) beskriver `OnPlayerJoined` og `OnPlayerLeft`, som bruges ved overdragelse af styringen, og [Grænser](limits.md) samler alle budgetterne.
+Dette verdensscript vedligeholder ét fælles pointtal. Alle spillere kan trykke på knappen. Den styrende spiller udfører ændringen, sender det nye pointtal til alle, giver nye spillere den aktuelle tilstand og overdrager styringen, når spilleren forlader instansen.
+
+```csharp
+using System;
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+// World script. One authority (the player with the lowest network ID) owns the score.
+// Anyone can ask it to add a point; it applies the change and sends the new score to everyone.
+public partial class SharedScore : WasmBehaviour
+{
+    const byte MsgScore = 1;      // authority -> everyone: the current score
+    const byte MsgAddPoint = 2;   // anyone -> authority: please add a point
+
+    int score;
+
+    void Start()
+    {
+        Networking.OnReceiveMessage += OnMessage;
+    }
+
+    void OnDestroy()
+    {
+        Networking.OnReceiveMessage -= OnMessage;
+    }
+
+    // Wired to a button.
+    [ExternallyVisible]
+    public void AddPoint()
+    {
+        if (IsAuthority())
+        {
+            score++;
+            SendScore(null);
+            return;
+        }
+        Player authority = GetAuthority();
+        if (authority == null) return;
+        using var w = new BufferWriter(1);
+        w.Write(MsgAddPoint);
+        Networking.SendMessage(w, new short[] { authority.GetNetworkId() }, SendType.Reliable);
+    }
+
+    // The authority catches newcomers up. In OnPlayerLeft the leaving player can
+    // still be listed, so ignore them: if they were the authority, the next one
+    // takes over and sends what it has.
+    public void OnPlayerJoined(Player player)
+    {
+        if (IsAuthority()) SendScore(new short[] { player.GetNetworkId() });
+    }
+
+    public void OnPlayerLeft(Player player)
+    {
+        if (IsAuthority(player)) SendScore(null);
+    }
+
+    void SendScore(short[] targets)
+    {
+        using var w = new BufferWriter(8);
+        w.Write(MsgScore);
+        w.Write(score);
+        Networking.SendMessage(w, targets, SendType.Reliable);
+    }
+
+    void OnMessage(Player sender, Span<byte> message)
+    {
+        if (message.Length < 1) return;
+        var r = new BufferReader(message);
+        r.Read(out byte tag);
+        switch (tag)
+        {
+            case MsgScore:
+                // Only the authority may set the score, and the message must be complete.
+                if (sender != GetAuthority() || r.Remaining != 4) return;
+                r.Read(out int value);
+                if (value >= 0) score = value;
+                break;
+            case MsgAddPoint:
+                if (!IsAuthority() || r.Remaining != 0) return;
+                score++;
+                SendScore(null);
+                break;
+        }
+    }
+
+    static Player GetAuthority(Player ignore = null)
+    {
+        Player best = null;
+        foreach (Player p in Player.GetAllPlayers())
+        {
+            if (p == null || p == ignore) continue;
+            if (best == null || p.GetNetworkId() < best.GetNetworkId()) best = p;
+        }
+        return best;
+    }
+
+    static bool IsAuthority(Player ignore = null)
+    {
+        Player authority = GetAuthority(ignore);
+        Player me = LocalPlayer.PlayerObject;
+        return authority != null && me != null && authority == me;
+    }
+}
+```
+
+Dette propscript lader spilleren, der spawnede proppen, skifte mellem underobjekter. Kun denne spillers kopi ændrer tilstanden, og en kopi, der indlæses senere, anmoder spilleren om tilstanden.
+
+```csharp
+using System;
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+// Prop script. The spawner decides which variant (a child object) is shown. A copy
+// that loads late asks the spawner, because nothing sent before it loaded is replayed.
+public partial class PropVariant : WasmBehaviour
+{
+    const byte MsgState = 1;    // spawner -> others: the variant index
+    const byte MsgRequest = 2;  // late copy -> spawner: please send the state
+
+    public GameObject[] variants; // children of this prop
+
+    int index;
+    bool isSpawner;
+
+    void Start()
+    {
+        isSpawner = WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self;
+        Networking.OnReceiveMessage += OnMessage;
+        Apply();
+        if (!isSpawner) AskSpawner();
+    }
+
+    void OnDestroy()
+    {
+        Networking.OnReceiveMessage -= OnMessage;
+    }
+
+    // Wired to a CVRInteractable on the prop. Only the spawner's click changes it.
+    [ExternallyVisible]
+    public void NextVariant()
+    {
+        if (!isSpawner || variants == null || variants.Length == 0) return;
+        index = (index + 1) % variants.Length;
+        Apply();
+        SendState(null);
+    }
+
+    void AskSpawner()
+    {
+        Player spawner = Prop.GetCurrentProp().GetSpawner();
+        if (spawner == null) return;
+        using var w = new BufferWriter(1);
+        w.Write(MsgRequest);
+        Networking.SendMessage(w, new short[] { spawner.GetNetworkId() }, SendType.Reliable);
+    }
+
+    void SendState(short[] targets)
+    {
+        using var w = new BufferWriter(8);
+        w.Write(MsgState);
+        w.Write(index);
+        Networking.SendMessage(w, targets, SendType.Reliable);
+    }
+
+    void OnMessage(Player sender, Span<byte> message)
+    {
+        if (message.Length < 1) return;
+        var r = new BufferReader(message);
+        r.Read(out byte tag);
+        if (tag == MsgRequest && isSpawner && sender != null)
+        {
+            SendState(new short[] { sender.GetNetworkId() });
+        }
+        else if (tag == MsgState && !isSpawner && r.Remaining == 4)
+        {
+            Player spawner = Prop.GetCurrentProp().GetSpawner();
+            if (spawner == null || sender != spawner) return;
+            r.Read(out int value);
+            if (variants != null && value >= 0 && value < variants.Length)
+            {
+                index = value;
+                Apply();
+            }
+        }
+    }
+
+    void Apply()
+    {
+        if (variants == null) return;
+        for (int i = 0; i < variants.Length; i++)
+            if (variants[i] != null) variants[i].SetActive(i == index);
+    }
+}
+```
+
+Eksemplerne [Netværkssynkroniseret tæller](examples/06-networked-counter.md), [Turbaseret spil](examples/world/turn-based.md), [Rollespil over netværket](examples/world/networked-rpg.md) og [Terningekast](examples/prop/dice-roller.md) bruger de samme modeller i større scripts.
+
+## Relaterede sider
+
+[BufferWriter og BufferReader](api/buffer-reader-writer.md) gennemgår pakning af data. [Hændelser](events.md) beskriver `OnPlayerJoined` og `OnPlayerLeft`, [Scriptudvikling til props](prop-scripting.md) beskriver spilleren, der spawnede proppen, og proppens øvrige kopier, og [Grænser](limits.md) samler alle budgetterne.

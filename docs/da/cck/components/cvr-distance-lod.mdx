@@ -1,44 +1,42 @@
 ---
 title: "CVR Distance LOD"
-description: "Aktiverer og deaktiverer GameObjects efter deres afstand til den lokale spiller."
+description: "Aktiverer og deaktiverer GameObjects alt efter den lokale spillers afstand til CVR Distance LOD."
 tags: [cck, components, rendering, optimization]
 source: "ABI.CCK.Components.CVRDistanceLod (Assembly-CSharp.dll)"
-sourceHash: "77cfac7be2b6"
+sourceHash: "b174ebb66bd4"
 ---
 
-CVR Distance LOD holder et GameObject aktivt, så længe afstanden til den lokale spiller ligger inden for det valgte interval, og deaktiverer det uden for intervallet. Opret en gruppe for hvert GameObject, der skal styres, og angiv gruppens mindste og største afstand.
+CVR Distance LOD aktiverer GameObjects, mens den lokale spiller befinder sig inden for et afstandsinterval, og deaktiverer dem uden for intervallet. Opret én gruppe pr. GameObject med hver sin mindste og største afstand.
 
 <Badge text="Tilladt i verdener" variant="success" />
 
 ## Felter [#fields]
 
 | Navn | Type | Standardværdi | Beskrivelse |
-|------|------|---------------|-------------|
-| `distance3D` | `bool` | `false` | Når feltet er slået til, måler komponenten afstanden i 3D. Ellers projicerer den begge positioner på et plan vinkelret på den lokale spillers opadvektor og måler afstanden i planet, så højdeforskelle ikke tæller med. |
-| `Groups` | `List<CVRDistanceLodGroup>` | tom | Grupper med hver sit afstandsinterval. |
+|---|---|---|---|
+| `distance3D` | `bool` | `false` | Når indstillingen er slået til, bruges den fulde afstand i 3D. Ellers projicerer komponenten begge positioner på et plan vinkelret på den lokale spillers opadvektor og måler afstanden i 2D i dette plan, så højdeforskelle ignoreres. |
+| `Groups` | `List<CVRDistanceLodGroup>` | tom | Afstandsintervaller. |
 
 ### CVRDistanceLodGroup [#cvrdistancelodgroup]
 
 | Navn | Type | Beskrivelse |
-|------|------|-------------|
-| `GameObject` | `GameObject` | Det GameObject, som gruppen aktiverer eller deaktiverer. Komponenten springer tomme poster over. |
-| `MinDistance` | `float` | Mindste afstand i intervallet. |
-| `MaxDistance` | `float` | Største afstand i intervallet. |
+|---|---|---|
+| `GameObject` | `GameObject` | Objektet, der skal aktiveres eller deaktiveres. Tomme poster springes over. |
+| `MinDistance` | `float` | Intervallets nedre grænse. |
+| `MaxDistance` | `float` | Intervallets øvre grænse. |
 
-Gruppens GameObject er kun aktivt, når den målte afstand er `>= MinDistance` og `<= MaxDistance`. Komponenten vurderer grupperne hver for sig, så deres intervaller kan overlappe eller have mellemrum.
+Gruppens GameObject er aktivt, når den målte afstand er `>= MinDistance` og `<= MaxDistance`, og ellers inaktivt. Komponenten vurderer hver gruppe for sig, så intervallerne kan overlappe eller have mellemrum.
+
+Komponenten måler afstanden fra det GameObject, hvor CVR Distance LOD sidder, og bruger den samme afstand for alle grupper. Afstanden måles ikke fra gruppernes egne GameObjects. Giv derfor hvert objekt på forskellige placeringer sin egen CVR Distance LOD, hvis de skal aktiveres og deaktiveres ud fra afstanden til hvert enkelt objekt. Undlad at angive CVR Distance LOD-komponentens eget GameObject eller et af dets overordnede objekter i en gruppe. Når afstandsintervallet får objektet til at blive inaktivt, bliver CVR Distance LOD også inaktiv og holder op med at måle afstanden. Objektet forbliver derfor inaktivt, indtil noget andet aktiverer det igen.
 
 ## Måleinterval [#update-cadence]
 
-Komponenten måler først afstanden i `Start` og derefter én gang i sekundet via spillets planlægger, så længe den er slået til. Den måler også, hver gang den lokale spiller teleporterer. Krydser spilleren en intervalgrænse til fods, kan der derfor gå op til et sekund, før objektet skifter tilstand.
+Komponenten måler afstanden ved start, derefter én gang i sekundet, mens den er slået til, og desuden hver gang den lokale spiller teleporterer. Når spilleren krydser en intervalgrænse til fods, kan der derfor gå op til et sekund, før ændringen bliver synlig. Hver spillers klient måler spillerens egen afstand, så forskellige spillere kan se forskellige objekter.
 
 ## Gizmoer [#gizmos]
 
-Når objektet er markeret, tegner komponenten for hver gruppe en kugle i trådmodel med `MaxDistance` som radius. Den første kugle er grøn, den anden gul og den tredje rød, mens alle efterfølgende kugler er hvide. Hvis `distance3D` er slået fra, tegner komponenten cirkler i stedet for kugler.
+Når objektet er valgt, tegner komponenten en kugle i trådmodel med radius `MaxDistance` for hver gruppe. De første tre grupper vises med henholdsvis grøn, gul og rød farve, og fra den fjerde gruppe er kuglerne hvide. Når `distance3D` er slået fra, flades kuglerne ud til cirkler.
 
 ## Relaterede sider [#related]
 
 Se [CVR Distance Constrain](cvr-distance-constrain) og [CVR Movement Parent](cvr-movement-parent).
-
-## Kilde [#source]
-
-`ABI.CCK.Components.CVRDistanceLod` findes i `Assembly-CSharp.dll`, som også indeholder gruppetypen `ABI.CCK.Components.CVRDistanceLodGroup`.

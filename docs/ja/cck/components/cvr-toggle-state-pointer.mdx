@@ -2,29 +2,21 @@
 title: "CVR Toggle State Pointer"
 description: "CVR Toggle State Trigger 用の旧式のポインターで、現在はメニューに表示されない CVR Pointer の派生クラスです。"
 source: "ABI.CCK.Components.CVRToggleStatePointer (Assembly-CSharp.dll)"
-sourceHash: "3b84291b4de9"
+sourceHash: "8a85c4aee4ef"
 ---
 
-CVR Toggle State Pointer は、[CVR Pointer](cvr-pointer) とまったく同じ動作をする旧式のポインターです。現在は Add Component メニューに表示されないため、ポインターを新たに追加する場合は CVR Pointer を使います。
+CVR Toggle State Pointer は旧式のポインターで、[CVR Pointer](cvr-pointer) と同じように動作します。現在は Add Component メニューに表示されないため、新規に設定する場合は CVR Pointer を使います。
 
 <Badge text="許可対象：アバター、プロップ、ワールド" variant="success" />
 
-## フィールド [#fields]
+## フィールド
 
-独自に定義するフィールドはなく、[CVR Pointer](cvr-pointer) から継承した `type` と `value` を使います。
+固有のフィールドはなく、[CVR Pointer](cvr-pointer) の `type` と `value` を使用します。
 
-```csharp
-public class CVRToggleStatePointer : CVRPointer
-```
+## CCK とゲームでの扱い
 
-## CCK とゲームでの扱い [#status]
+CCK の Add Component メニューには表示されませんが、既存のインスタンスは引き続き機能します。ゲームはアバター、プロップ、ワールド上のコンポーネントを保持し、CVR Pointer と同じように扱います。見た目に違いがあるのはエディターだけで、CVR Pointer の青い球に対し、このコンポーネントは小さな緑色の球で表示されます。
 
-CCK はこのコンポーネントを `[AddComponentMenu("")]` で登録しているため、メニューには表示されません。既存のインスタンスはゲームのコンテンツフィルターで引き続き許可され、実行時は `CVRPointer` から継承した処理だけで動作します。エディターでの表示だけに違いがあり、CVR Pointer は青い球、CVR Toggle State Pointer は小さな緑の球で表示されます。
+## 関連ページ
 
-## 関連ページ [#related]
-
-ポインターとトリガーの仕様は、[CVR Pointer](cvr-pointer) と [CVR Toggle State Trigger](cvr-toggle-state-trigger) で確認できます。
-
-## 実装の参照先 [#source]
-
-`Assembly-CSharp.dll` に `ABI.CCK.Components.CVRToggleStatePointer` があります。
+[CVR Pointer](cvr-pointer) と [CVR Toggle State Trigger](cvr-toggle-state-trigger) も参照できます。

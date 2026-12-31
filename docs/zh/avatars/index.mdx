@@ -1,30 +1,30 @@
 ---
 title: "avatar"
-description: "ChilloutVR 中 avatar 的 Animator 运行机制，涵盖核心参数、手势、覆盖槽位、OSC 面部追踪、参数流、参数写入方式及 Advanced Avatar Settings 同步。"
+description: "ChilloutVR 如何驱动 avatar 的 Animator，涵盖核心参数、手势、覆盖槽位、OSC 面部追踪、参数流、参数写入方式、Advanced Avatar Settings 同步、剔除和 Lookalike。"
 tags: [avatars, runtime, animator, overview]
-sourceHash: "5b26b7e68931"
+sourceHash: "42704e869ad0"
 ---
 
-avatar 在 ChilloutVR 中运行时，游戏会驱动其 `Animator`。以下页面介绍游戏写入的参数、其他玩家的客户端如何取得这些值、各手势值的含义、游戏使用的覆盖槽位和动画层，以及运行时修改参数的所有途径。
+以下页面介绍 avatar 在游戏中的运行行为，包括游戏向 `Animator` 写入哪些参数、参数值如何传到其他玩家的客户端、各手势值的含义、游戏使用的覆盖槽位和动画层、修改参数的所有途径，以及其他玩家未显示原 avatar 时看到的替代形象。
 
-多数指南只提到 `MovementX`、`MovementY`、`Emote`、`Grounded`、`GestureLeft`、`GestureRight` 等常见的核心参数。只要声明了名称和类型都匹配的参数，游戏还会驱动 `Swimming`、`AFK`、`IsLocal`、`IsFriend`、`DistanceTo`、`VelocityX/Y/Z`、`IsAnimatorEnabled` 等其他核心参数。
+多数指南只列出 `MovementX`、`MovementY`、`Emote`、`Grounded`、`GestureLeft`、`GestureRight` 等几个常见的核心参数。只要声明了名称匹配的参数，游戏还会驱动 `Swimming`、`AFK`、`IsLocal`、`IsFriend`、`DistanceTo`、`VelocityX/Y/Z`、`IsAnimatorEnabled` 等更多参数。
 
-## 参考文档 [#reference]
+## 参考文档
 
 <CardGrid>
   <LinkCard
     title="Animator 参数"
-    description="25 个核心参数在远端的取值方式、用于声明本地参数的 # 前缀，以及 Lua 读取接口。"
+    description="25 个核心参数如何传到远端玩家的客户端、用于声明本地参数的 # 前缀，以及通过 Lua 和 WASM 读取这些参数的方法。"
     href="/avatars/animator-parameters/"
   />
   <LinkCard
     title="手势"
-    description="-1 到 6 的手势值、各类手柄如何判定手势，以及被屏蔽的 avatar 如何映射这些值。"
+    description="-1 到 6 的手势值、各类手柄如何产生这些值，以及 Lookalike 如何呈现手部动作。"
     href="/avatars/hand-gestures/"
   />
   <LinkCard
     title="覆盖槽位与动画层"
-    description="表情动作与切换状态的覆盖槽位、坐姿与死亡动画的覆盖机制、动画层名称，以及旧版表情动作对手部动画层的影响。"
+    description="表情动作与切换状态的覆盖槽位、坐姿与死亡动画的覆盖、动画层名称，以及旧版表情动作对手部动画的限制。"
     href="/avatars/override-slots-and-layers/"
   />
   <LinkCard
@@ -34,36 +34,37 @@ avatar 在 ChilloutVR 中运行时，游戏会驱动其 `Animator`。以下页�
   />
   <LinkCard
     title="OSC 面部追踪"
-    description="OSC 浮点值如何同时驱动 Animator 和面部追踪，以及眼部与 Unified Expressions 的参数名。"
+    description="OSC 浮点值如何同时驱动 Animator 和面部追踪、眼部与 Unified Expressions 的参数名，以及面部数据块的字节顺序。"
     href="/avatars/osc-face-tracking/"
   />
   <LinkCard
     title="参数流"
-    description="CVRParameterStreamEntry 可用来驱动 Animator 参数的全部数据源。"
+    description="所有参数流类型及其保存时使用的编号、读取的数据和应用模式。"
     href="/avatars/parameter-streams/"
   />
   <LinkCard
     title="参数写入方式"
-    description="OSC、菜单、参数流、Animator 驱动器、接触检测、传感器、Lua 和 WASM 的参数写入路径及各自的同步范围。"
+    description="写入 avatar 参数的所有途径（菜单、预设、OSC、触发器、参数流、驱动器、Lua、WASM）、各途径的同步情况及共用规则。"
     href="/avatars/parameter-setters/"
   />
   <LinkCard
     title="AAS 参数同步与保存"
-    description="3200 位同步预算与同步布局、AAS 菜单项使用的参数名后缀，以及参数保存到预设的条件。"
+    description="3200 位同步预算、同步布局、AAS 菜单项名称后缀和预设规则。"
     href="/avatars/aas-bookkeeping/"
   />
   <LinkCard
     title="动态模拟"
-    description="Dynamic Bones、Magica Cloth、风区、跨玩家碰撞，以及内容过滤器会移除的组件。"
+    description="Dynamic Bones、Magica Cloth、风区、跨玩家碰撞，以及内容过滤器会移除的内容。"
     href="/avatars/dynamics/"
   />
   <LinkCard
     title="缩放与剔除"
-    description="通用 avatar 缩放、远端 avatar 的剔除与网络限流，以及剔除后仍会运行的功能。"
+    description="通用 avatar 缩放、远端 avatar 的剔除、Lookalike 替代显示与限流，以及剔除后仍会运行的功能。"
     href="/avatars/scaling-and-culling/"
   />
+  <LinkCard
+    title="Lookalike"
+    description="原 avatar 未显示时其他玩家看到的轻量副本、备用形象、头顶名牌状态，以及 Lookalike 和玩家端的设置。"
+    href="/avatars/lookalikes/"
+  />
 </CardGrid>
-
-<Aside type="note" title="参数定义来源">
-参数名取自 `ABI_RC.Core.Util.AnimatorManager.AvatarDefinitions`，该类位于 `Assembly-CSharp.dll` 中。各页的 `source:` 字段注明了对应的游戏类。
-</Aside>

@@ -1,15 +1,19 @@
 ---
 title: "Wyszukiwanie komponentów"
-description: "Wyszukiwanie z poziomu Lua komponentów według pełnej nazwy typu na obiekcie GameObject oraz na jego obiektach podrzędnych i nadrzędnych."
+description: "Wyszukiwanie z poziomu Lua komponentów według pełnej nazwy typu na obiekcie GameObject oraz jego obiektach podrzędnych lub nadrzędnych."
 tags: [lua, recipes]
-sourceHash: "6715805c5c31"
+sourceHash: "62fca6825c37"
 ---
 
-Każdy obiekt opakowujący komponent lub GameObject udostępnia metody `GetComponent`, `GetComponentInChildren`, `GetComponentInParent`, `GetComponents`, `GetComponentsInChildren`, `GetComponentsInParent` i `TryGetComponent`. Wszystkie przyjmują pełną nazwę typu w postaci ciągu znaków. Przykładowy skrypt pokazuje wszystkie te metody, wyszukując komponenty na bieżącym obiekcie GameObject, jego obiektach podrzędnych i obiektach nadrzędnych.
+Każdy obiekt GameObject i większość komponentów udostępniają metody `GetComponent`, `GetComponentInChildren`, `GetComponentInParent`, `GetComponents`, `GetComponentsInChildren`, `GetComponentsInParent` i `TryGetComponent`. Wszystkie przyjmują pełną nazwę typu jako ciąg znaków. Niektóre typy komponentów nie udostępniają tych metod, między innymi komponenty tekstowe TextMeshPro i elementy sterujące interfejsu, takie jak `Button`, `Toggle`, `Slider`, `Dropdown` i `InputField`. W ich przypadku powiąż obiekt GameObject, do którego należą, i wywołaj metody wyszukiwania na nim. Poniższy skrypt sprawdza każdą z metod na bieżącym obiekcie GameObject, jego obiektach podrzędnych i nadrzędnych.
 
-Metody `GetComponentInChildren`, `GetComponentInParent`, `GetComponentsInChildren` i `GetComponentsInParent` przyjmują opcjonalny drugi parametr, który określa, czy w wynikach uwzględnić wyłączone komponenty. Domyślnie metody je pomijają.
+Metody `GetComponentInChildren`, `GetComponentInParent`, `GetComponentsInChildren` i `GetComponentsInParent` przyjmują opcjonalny drugi argument określający, czy wyszukiwanie uwzględnia komponenty na nieaktywnych obiektach GameObject. Wartość domyślna zależy od obiektu, na którym wywołano metodę. Na obiekcie GameObject metody `GetComponentInChildren` i `GetComponentInParent` uwzględniają nieaktywne obiekty, chyba że przekazano `false`. Przy wywołaniu na komponencie takim jak `transform`, a także w przypadku metod `GetComponentsInChildren` i `GetComponentsInParent` na którymkolwiek z tych typów obiektów, nieaktywne obiekty są pomijane, chyba że przekazano `true`. Gdy ma to znaczenie, podaj argument jawnie.
 
-Wyszukiwanie komponentów może obciążać grę, więc wykonuj je tylko wtedy, gdy jest potrzebne, i zachowuj wynik, jeśli można go użyć ponownie.
+Wielkość liter w nazwie typu nie ma znaczenia. Jeśli nazwa nie pasuje do żadnego typu, w logu skryptu pojawia się `Type <name> not found in game.`, a metoda zwraca `nil` (lub pustą tablicę). Wyszukiwanie może również zwrócić pusty wynik bez wpisu w logu. W przypadku typu istniejącego w grze, lecz pozbawionego powiązania Lua, metoda zwraca `nil` (lub pustą tablicę). Dostępne typy wymienia [Katalog powiązań](../api/bindings). Ponadto metody `GetComponent`, `GetComponentInChildren` i `GetComponentInParent` wywołane na obiekcie GameObject zwracają pustą referencję zamiast `nil`, gdy komponent nie istnieje, więc warunek `if component then` nadal jest spełniony. Sprawdzaj wyniki za pomocą `IsValid(component)`, które we wszystkich tych przypadkach zwraca `false`.
+
+Metody wyszukiwania działają na każdym obiekcie dostępnym dla skryptu. Na komponentach w zawartości zewnętrznej można odczytywać właściwości, ale nie można ich ustawiać. Większość metod wprowadzających zmiany również jest zablokowana, choć niektóre, na przykład `AudioSource.Play` lub `Rigidbody.AddForce`, nadal działają.
+
+Wyszukiwanie może obciążać grę, więc ogranicz jego częstotliwość do niezbędnego minimum. Wykonaj je w `Start` i zachowaj wynik.
 
 ```lua
 UnityEngine = require "UnityEngine"
@@ -28,6 +32,7 @@ function Start()
 
     -- Example 2: GetComponentInChildren
     -- Attempts to retrieve the Transform component from the current GameObject or any of its children
+    -- (on a GameObject this includes inactive children, on a component such as transform it skips them)
     transformComponent = source.GetComponentInChildren("UnityEngine.Transform")
     print("component.GetComponentInChildren(\"UnityEngine.Transform\"): ", transformComponent, ", IsNull: ", transformComponent == nil)
 
@@ -38,6 +43,7 @@ function Start()
 
     -- Example 4: GetComponentInParent
     -- Attempts to retrieve the Transform component from the current GameObject or any of its parents
+    -- (on a GameObject this includes inactive parents, on a component it skips them)
     transformComponent = source.GetComponentInParent("UnityEngine.Transform")
     print("component.GetComponentInParent(\"UnityEngine.Transform\"): ", transformComponent, ", IsNull: ", transformComponent == nil)
 

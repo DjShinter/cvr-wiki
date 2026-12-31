@@ -1,85 +1,89 @@
 ---
 title: "CVR Parameter Stream"
-description: "Välittää pelin ajantasaisia arvoja Animator-parametreihin, mukautettuihin liukulukuihin tai muuttujapuskureihin. Arvoja ovat esimerkiksi aika, syötteet, silmänseurantatiedot, Rigidbody-objektin nopeus ja vahinkotiedot."
+description: "Välittää pelin tilatietoja, kuten ajan, syötteet, silmänseurantatiedot, Rigidbody-objektin nopeuden ja vahinkotiedot, Animator-parametreihin, mukautettuihin liukulukuihin tai muuttujapuskureihin."
 source: "ABI.CCK.Components.CVRParameterStream (Assembly-CSharp.dll)"
-sourceHash: "0a75220c8dbf"
+sourceHash: "c15393526362"
 ---
 
-CVR Parameter Stream tuo pelin ajantasaiset arvot sisällön käyttöön ilman skriptejä. Kukin merkintä lukee yhden arvon, kuten ajan, syötteen, silmänseurantatiedon, Rigidbody-objektin nopeuden tai terveyden, ja voi yhdistää sen vakioon. Tulos kirjoitetaan Animator-parametriin, CVR Variable Buffer -komponenttiin, paikallisen avatarin Animator-komponenttiin tai propin synkronointiarvoon.
+CVR Parameter Stream välittää pelin ajantasaisia arvoja sisältöön ilman skriptausta. Kukin merkintä lukee yhden arvon (esimerkiksi ajan, syötteen, silmänseurantatiedon, Rigidbody-objektin nopeuden tai terveyden), voi yhdistää sen vakioon ja kirjoittaa tuloksen Animator-parametriin, Variable Buffer -komponenttiin, paikallisen avatarin Animator-komponenttiin tai propin synkronointiarvoon.
 
 <Badge text="Sallittu paikallisessa avatarissa, propeissa ja maailmoissa" variant="success" />
 
-CVR Parameter Stream -komponentin paikka hierarkiassa vaikuttaa siihen, mitä arvoja se voi lukea, sillä osa virtatyypeistä hakee arvot samassa GameObjectissa tai ylempänä samassa objektihierarkiassa olevasta komponentista. Kunkin ryhmän kohdalla kerrotaan, mitä komponentteja sen virtatyypit edellyttävät.
+Parametrivirran sijoituspaikalla on merkitystä, koska jotkin virtatyypit lukevat arvoja samassa GameObjectissa tai ylempänä samassa objektihierarkiassa olevasta komponentista. Kunkin ryhmän kohdalla kerrotaan, mitä komponentteja se edellyttää.
 
 ## Kentät [#fields]
 
 | Nimi | Tyyppi | Oletus | Kuvaus |
-|------|--------|--------|--------|
-| `referenceType` | `ReferenceType` | `World` | `World`, `Avatar` tai `Spawnable`. Valitsee, mihin ympäröivään sisältöön parametrivirta kuuluu. Kenttää ei voi animoida. |
-| `entries` | `List<CVRParameterStreamEntry>` | tyhjä | Yksi sidonta lähteestä kohteeseen kutakin merkintää kohti. |
-| `onlyUpdateWhenHeld` | `bool` | `false` | Päivittää vain, kun pidät ylempänä objektihierarkiassa olevaa [CVR Pickup Object](cvr-pickup-object) -esinettä kädessäsi. |
-| `onlyUpdateWhenAttached` | `bool` | `false` | Päivittää vain, kun ylempänä objektihierarkiassa oleva [CVR Attachment](cvr-attachment) on kiinnitettynä. |
-| `onlyUpdateWhenControlled` | `bool` | `false` | Päivittää vain, kun istut alempana objektihierarkiassa olevalla istuimella. Peli etsii ensin parametrivirran ja sitten maailmaan tuotavan esineen alta `CVRSeat`-istuinta, jonka `lockControls` on päällä. |
-| `onlyUpdateWhenOwner` | `bool` | `false` | Sallii päivitykset myös silloin, kun omistat ylempänä objektihierarkiassa olevan [CVR Spawnable](cvr-spawnable) -esineen. |
+|---|---|---|---|
+| `referenceType` | `ReferenceType` | `World` | Näkyy nimellä Stream Type, jonka arvot ovat World, Avatar ja Spawnable. Inspector määrittää tyypin automaattisesti aina, kun komponentti valitaan, sen mukaan, sijaitseeko komponentti hierarkiassa CVR Avatar- tai CVR Spawnable -komponentin alla vai ei kummankaan alla. Kun parametrivirta on siirretty toiseen sisältöön, valitse komponentti kerran ennen koontia. Kenttää ei voi animoida. |
+| `entries` | `List<CVRParameterStreamEntry>` | tyhjä | Yksi lähteen ja kohteen välinen sidonta merkintää kohti. |
+| `onlyUpdateWhenHeld` | `bool` | `false` | Parametrivirta päivittyy vain, kun paikallinen pelaaja pitää kädessään ylempänä objektihierarkiassa olevaa [CVR Pickup Object](cvr-pickup-object) -esinettä. |
+| `onlyUpdateWhenAttached` | `bool` | `false` | Parametrivirta päivittyy vain, kun ylempänä objektihierarkiassa oleva [CVR Attachment](cvr-attachment) on kiinnitettynä. |
+| `onlyUpdateWhenControlled` | `bool` | `false` | Parametrivirta päivittyy vain, kun paikallinen pelaaja istuu istuimella, jossa Lock Controls on käytössä. Kyseessä on [CVR Interactable](cvr-interactable) -komponentin Sit At Position -toiminto, jonka Sitting Location sijaitsee hierarkiassa parametrivirran alla tai, jos sieltä ei löydy istuinta, propin alla. |
+| `onlyUpdateWhenOwner` | `bool` | `false` | Sallii päivitykset myös silloin, kun paikallinen pelaaja omistaa ylempänä objektihierarkiassa olevan [CVR Spawnable](cvr-spawnable) -propin. |
+
+Inspectorissa neljä `onlyUpdateWhen*`-kenttää on yhdistetty Update Mode -pudotusvalikkoon, josta voi valita useita vaihtoehtoja (Update When Held, Update When Attached, Update When Controlled, Update When Owner). Valikko näkyy vain propeissa ja maailmoissa.
 
 ### Merkinnän kentät [#entry-fields]
 
 | Nimi | Tyyppi | Oletus | Kuvaus |
-|------|--------|--------|--------|
-| `type` | `Type` | `TimeSeconds` | Luettava arvo. Katso alla olevat ryhmät. |
-| `targetType` | `TargetType` | `Animator` | `Animator` (Animator objektissa `target`), `VariableBuffer` ([CVR Variable Buffer](cvr-variable-buffer) objektissa `target`), `AvatarAnimator` (paikallisen pelaajan avatarin Animator) tai `CustomFloat` (maailmaan tuotavan esineen synkronoitava arvo nimen perusteella). |
-| `applicationType` | `ApplicationType` | `Override` | Miten arvo yhdistetään ennen kirjoittamista. Katso [Arvon käsittely](#value-application). |
-| `staticValue` | `float` | `0` | Vakioarvoa käyttävien toimintojen ja vertailujen vakio. |
-| `target` | `GameObject` | | GameObject, jossa on Animator tai CVR Variable Buffer. |
-| `parameterName` | `string` | | Animator-parametrin tai synkronoitavan arvon nimi. Isot ja pienet kirjaimet erotellaan. |
+|---|---|---|---|
+| `type` | `Type` | `TimeSeconds` | Luettava arvo (katso alla olevat ryhmät). |
+| `targetType` | `TargetType` | `Animator` | `Animator` (Animator objektissa `target`), `VariableBuffer` ([CVR Variable Buffer](cvr-variable-buffer) objektissa `target`), `AvatarAnimator` (paikallisen pelaajan avatarin Animator) tai `CustomFloat` (propin synkronointiarvo nimen perusteella). |
+| `applicationType` | `ApplicationType` | `Override` | Arvon yhdistämistapa ennen kirjoittamista (katso [Arvon käsittely](#value-application)). |
+| `staticValue` | `float` | `0` | Vakio, jota käytetään vakioarvoon perustuvissa toiminnoissa ja vertailuissa. |
+| `target` | `GameObject` | | GameObject, jossa on Animator tai Variable Buffer. |
+| `parameterName` | `string` | | Animator-parametrin tai synkronointiarvon nimi. Isot ja pienet kirjaimet erotellaan. |
 
 ## Päivitysehdot [#update-rules]
 
-Päivitysehdot koskevat vain viittaustyyppejä `Spawnable` ja `World`, ja ne tulevat käyttöön vasta, kun vähintään yksi tarttumista, kiinnitystä tai ohjausta koskeva ehto on valittu. Tällöin päivitykseen riittää, että jokin valituista ehdoista täyttyy. Jos myös `onlyUpdateWhenOwner` on valittu, omistajuus käy yhdeksi päivityksen ehdoksi, mutta pelkkä omistajuusehdon valinta ei ota päivitysehtoja käyttöön.
+Jos päivitystilaa ei ole valittu, jokainen instanssin peliasiakas suorittaa propin tai maailman parametrivirran omilla arvoillaan. Esimerkiksi propin Local Ping näyttää kullekin katsojalle oman viiveensä. Avatarissa komponentti on vain avatarin käyttäjän kopiolla (katso [Parametrivirrat](/avatars/parameter-streams/)).
 
-Peli ohittaa `CustomFloat`-merkinnät, jos yhtään päivitysehtoa ei ole valittu, jotta kaikki peliasiakkaat eivät kirjoittaisi samaa synkronointiarvoa. Peli kirjoittaa `VariableBuffer`-merkintöjen arvot vain harvemmin toistuvassa päivityksessä, noin kahdesti sekunnissa, kun taas muut kohteet päivittyvät joka ruudulla.
+Päivitysehdot koskevat vain tyyppejä `Spawnable` ja `World`, ja ne tulevat voimaan vasta, kun vähintään yksi tarttumista, kiinnitystä tai ohjausta koskeva vaihtoehto on valittu. Tällöin parametrivirta päivittyy aina, kun jokin valituista ehdoista täyttyy. Myös `onlyUpdateWhenOwner` on yksi mahdollinen päivityksen ehto, mutta sen valitseminen yksinään ei ota päivitysehtoja käyttöön.
 
-Viittaustyypillä `Avatar` parametrivirta toimii vain, jos se on hierarkiassa `CVRAvatar`-komponentin alla, ja tyypillä `Spawnable` vain, jos se on `CVRSpawnable`-komponentin alla. Peli kirjoittaa `AvatarAnimator`-kohteisiin vain paikallisen pelaajan avatarissa.
+Peli ohittaa `CustomFloat`-merkinnät, jos yhtään päivitysehtoa ei ole valittu. Näin kaikki peliasiakkaat eivät kirjoita samaa synkronointiarvoa. Peli kirjoittaa `VariableBuffer`-merkinnät vain hitaalla päivitysvälillä (noin kahdesti sekunnissa), kun taas muut kohteet päivittyvät joka ruudulla.
 
-`Animator`-kohteissa peli asettaa Float- ja Int-parametrien arvot suoraan ja käyttää Bool-parametrin arvona vertailun `value >= 0.5` tulosta. Trigger-parametrit ja animaatiokäyrän ohjaamat parametrit peli ohittaa.
+Tyypin `Avatar` parametrivirta toimii vain, jos se on hierarkiassa [CVR Avatar](cvr-avatar) -komponentin alla. Tyypillä `Spawnable` komponentin on sijaittava [CVR Spawnable](cvr-spawnable) -komponentin alla. `AvatarAnimator`-kohteisiin kirjoitetaan vain paikallisen pelaajan avatarissa. Kentässä `target` määritetyn kohteen on oltava samassa avatarissa, propissa tai maailmassa. Peli tyhjentää kentän sisältöä ladatessaan, jos kohde on sen ulkopuolella.
 
-Ohjaa samaa parametria vain yhdestä paikasta, sillä parametrivirta korvaa käsin tehdyt muutokset jokaisella päivityksellä.
+`Animator`-kohteissa peli asettaa Float- ja Int-parametrien arvot suoraan, Bool-parametrin arvoksi vertailun `value >= 0.5` tuloksen eikä kirjoita Trigger-parametreihin lainkaan. Peli ohittaa animaatiokäyrän ohjaamat parametrit. Peli selvittää kunkin Animator-kohteen parametrin tyypin kerran, kun CVR Parameter Stream käynnistyy. Jos Animator on silloin pois käytöstä, sillä ei ole ohjainta tai se ei sisällä kyseisennimistä parametria, merkintä ei koskaan kirjoita parametriin.
+
+Parametrivirran arvot korvaavat käsin tehdyt muutokset jokaisella päivityksellä. Ohjaa siis samaa parametria vain yhdestä paikasta.
 
 ## Virtatyypit [#stream-types]
 
 ### Yleiset virtatyypit [#general]
 
-Yleiset virtatyypit eivät edellytä muita komponentteja.
+Nämä virtatyypit eivät edellytä muita komponentteja.
 
 | Virtatyyppi | Parametrityyppi | Kuvaus |
 |---|---|---|
-| Time Seconds | Float | Paikallinen järjestelmäaika sekunteina keskiyöstä. Millisekunnit ovat sekunnin murto-osina. |
+| Time Seconds | Float | Paikallinen järjestelmäaika sekunteina keskiyöstä, millisekunnit sekunnin murto-osina. |
 | Time Seconds Utc | Float | UTC-aika sekunteina keskiyöstä. |
-| Device Mode | Bool | `1` VR-tilassa ja `0` työpöytätilassa. |
-| Headset On Head | Bool | Ovatko VR-lasit päässäsi. |
-| Game Focused | Bool | Onko peli-ikkuna aktiivinen. |
+| Device Mode | Bool | VR-tilassa `1`, työpöytätilassa `0`. |
+| Headset On Head | Bool | Ovatko VR-lasit pelaajan päässä. |
+| Game Focused | Bool | Onko kohdistus peli-ikkunassa. |
 | Zoom Factor | Float | Työpöytätilan zoomaussyöte (`0` ilman zoomausta, `1` suurimmalla zoomauksella). |
 | Zoom Factor Curve | Float | Työpöytätilan zoomaustaso. Nykyinen peli palauttaa saman arvon kuin Zoom Factor. |
 | Time Since Headset Removed | Float | Sekunnit siitä, kun VR-lasit otettiin pois päästä. |
-| Time Since Game Unfocused | Float | Sekunnit siitä, kun peli-ikkuna lakkasi olemasta aktiivinen. |
-| Time Since AFK | Float | Sekunnit siitä, kun siirryit AFK-tilaan. Muulloin `0`. |
-| Time Since Local Avatar Loaded | Float | Sekunnit siitä, kun avatarisi latautui valmiiksi. |
+| Time Since Game Unfocused | Float | Sekunnit siitä, kun kohdistus poistui peli-ikkunasta. |
+| Time Since AFK | Float | Sekunnit siitä, kun pelaaja siirtyi AFK-tilaan. Muulloin `0`. |
+| Time Since Local Avatar Loaded | Float | Sekunnit siitä, kun peli viimeksi asetti pelaajalle kehon. Näin tapahtuu avatarin latautuessa valmiiksi, mutta myös aina avatarin vaihdon alussa, kun peli asettaa latauksen ajaksi sijaismallin, sekä silloin, kun pelaaja esikatselee omaa Lookalikeaan ottamalla sen käyttöön. Pieni arvo ei takaa, että lähetetty avatar on valmis. |
 | Local World Download Percentage | Float | Seuraavan maailman latauksen edistyminen (välillä `0` ja `1`). |
-| Local FPS | Float | Nykyinen ruudunpäivitysnopeutesi, joka lasketaan kaavalla `1 / Time.deltaTime`. Arvo on `0` ruudulla, jonka deltaTime on nolla. |
-| Local Ping | Int | Viiveesi pelipalvelimelle. |
-| Local Player Count | Int | Pelaajamäärä nykyisessä verkossa olevassa instanssissa. |
+| Local FPS | Float | Paikallisen peliasiakkaan nykyinen ruudunpäivitysnopeus kaavalla `1 / Time.deltaTime`. Arvo on `0` ruudulla, jonka aikaero on nolla. |
+| Local Ping | Int | Paikallisen peliasiakkaan viive pelipalvelimelle. |
+| Local Player Count | Int | Nykyisen verkkoinstanssin pelaajamäärä. |
 | Local Time Since First World Join | Float | Sekunnit ensimmäisestä maailmaan liittymisestä pelin käynnistämisen jälkeen. |
 | Local Time Since World Join | Float | Sekunnit viimeisimmästä maailmaan liittymisestä. |
-| Local Player Muted | Bool | Onko mikrofonisi mykistetty. |
-| Local Player Hud Enabled | Bool | Onko HUD käytössäsi. |
-| Local Player Nameplates Enabled | Bool | Näetkö pelaajien nimikyltit. |
-| Local Player Height | Float | Pelaajasi pituus senttimetreinä. Voit asettaa sen valikossa. |
-| Local Player Left Controller Type | Int | Vasemman ohjaimen tyyppi. Katso [Ohjaintyypit](#controller-types). |
+| Local Player Muted | Bool | Onko paikallinen pelaaja mykistetty. |
+| Local Player Hud Enabled | Bool | Onko paikallisen pelaajan HUD-näyttö käytössä. |
+| Local Player Nameplates Enabled | Bool | Näkeekö paikallinen pelaaja nimikyltit. |
+| Local Player Height | Float | Player Height -asetuksen arvo metreiksi muunnettuna ja jaettuna luvulla `1.084`. Esimerkiksi asetus 175 cm antaa arvoksi noin `1.61`. CCK:n työkaluvihje mainitsee senttimetrit, mutta peli ei välitä arvoa senttimetreinä. |
+| Local Player Left Controller Type | Int | Vasemman ohjaimen tyyppi, katso [Ohjaintyypit](#controller-types). |
 | Local Player Right Controller Type | Int | Oikean ohjaimen tyyppi. |
 | Local Player Full Body Enabled | Bool | Onko koko kehon seuranta käytössä ja seurantalaitteita riittävästi. |
-| Local Player Eye Tracking | Bool | Saatko silmänseurantatietoja. |
-| Local Player Mouth Tracking | Bool | Saatko suunseurantatietoja. |
-| ChatBox Is Typing | Bool | Kirjoitatko parhaillaan ChatBoxiin. |
+| Local Player Eye Tracking | Bool | Saadaanko paikalliselta pelaajalta silmänseurantatietoja. |
+| Local Player Mouth Tracking | Bool | Saadaanko paikalliselta pelaajalta suunseurantatietoja. |
+| ChatBox Is Typing | Bool | Kirjoittaako paikallinen pelaaja parhaillaan ChatBoxiin. |
 
 #### Ohjaintyypit [#controller-types]
 
@@ -87,62 +91,62 @@ Yleiset virtatyypit eivät edellytä muita komponentteja.
 
 ### Instanssin tiedot [#instance]
 
-Parametrivirta lukee instanssin tiedot ilman muita komponentteja.
+Nämä virtatyypit eivät edellytä muita komponentteja.
 
 | Virtatyyppi | Parametrityyppi | Kuvaus |
 |---|---|---|
 | Current Instance Type | Int | `0` Public, `1` Friends of Friends, `2` Friends, `3` Group Members Only, `4` Everyone Can Invite, `5` Owner Must Invite, `6` Group Friends Of Members, `7` Group Public. |
 | Is Private Instance | Bool | Onko instanssi yksityinen. |
 | Is Public Instance | Bool | Arvon Is Private Instance vastakohta. |
-| Is Group Instance | Bool | Onko kyseessä ryhmäinstanssi. |
+| Is Group Instance | Bool | Onko instanssi ryhmäinstanssi. |
 
 ### Silmänseuranta ja huulisynkronointi [#eye-tracking-and-lip-sync]
 
-Silmänseurannan ja huulisynkronoinnin arvot ovat saatavilla ilman muita komponentteja.
+Nämä virtatyypit eivät edellytä muita komponentteja.
 
 | Virtatyyppi | Parametrityyppi | Kuvaus |
 |---|---|---|
-| Eye Movement Left X / Left Y | Float | Vasemman silmän liike välillä `-1` ja `1`. Keskikohta on `0`. |
+| Eye Movement Left X / Left Y | Float | Vasemman silmän liike välillä `-1` ja `1`, keskikohta `0`. |
 | Eye Movement Right X / Right Y | Float | Oikean silmän liike välillä `-1` ja `1`. |
-| Eye Blinking Left / Right | Float | Silmäluomen sulkeutuminen. Arvolla `0` silmä on auki ja arvolla `1` kiinni. |
-| Viseme Level | Float | Äänen voimakkuus, kun huulisynkronointi käyttää yhtä blendshapea tai leukaluuta. Muulloin nykyisen viseemin indeksi skaalattuna välille `0` ja `1` (sil `0.000`, PP `0.071`, FF `0.143`, TH `0.214`, DD `0.286`, kk `0.357`, CH `0.429`, SS `0.500`, nn `0.571`, RR `0.643`, aa `0.714`, E `0.786`, ih `0.857`, oh `0.929`, ou `1.000`). |
+| Eye Blinking Left / Right | Float | Silmän sulkeutumisaste, `0` auki ja `1` kiinni. |
+| Viseme Level | Float | Puheäänen voimakkuus, kun huulisynkronointi käyttää yhtä blendshapea tai leukaluuta. Muulloin nykyisen viseemin indeksi muunnettuna välille `0` ja `1` (sil `0.000`, PP `0.071`, FF `0.143`, TH `0.214`, DD `0.286`, kk `0.357`, CH `0.429`, SS `0.500`, nn `0.571`, RR `0.643`, aa `0.714`, E `0.786`, ih `0.857`, oh `0.929`, ou `1.000`). |
 
 ### Syötteet [#input]
 
-Parametrivirta lukee syötteet ilman muita komponentteja.
+Nämä virtatyypit eivät edellytä muita komponentteja.
 
 | Virtatyyppi | Parametrityyppi | Kuvaus |
 |---|---|---|
 | Trigger Left Value | Float | Vasemman liipaisimen arvo välillä `0` ja `1`. |
 | Trigger Right Value | Float | Oikea liipaisin, hiiren vasen painike tai peliohjaimen oikea liipaisin. |
-| Grip Left Value | Float | Vasemman tartuntapainikkeen arvo välillä `0` ja `1`. |
-| Grip Right Value | Float | Oikea tartuntapainike, hiiren oikea painike tai peliohjaimen vasen liipaisin. |
-| Gripped Object Left | Bool | Pidätkö esinettä vasemmassa kädessäsi. |
-| Gripped Object Right | Bool | Pidätkö esinettä oikeassa kädessäsi tai, työpöytätilassa, ylipäätään kädessäsi. |
+| Grip Left Value | Float | Vasemman tarttumispainikkeen arvo välillä `0` ja `1`. |
+| Grip Right Value | Float | Oikea tarttumispainike, hiiren oikea painike tai peliohjaimen vasen liipaisin. |
+| Gripped Object Left | Bool | Onko paikallisen pelaajan vasemmassa kädessä esine. |
+| Gripped Object Right | Bool | Onko paikallisen pelaajan oikeassa kädessä esine tai pitääkö pelaaja työpöytätilassa esinettä kädessään. |
 | Input Movement X / Y | Float | Liikesyöte välillä `-1` ja `1`. |
 | Input Look X / Y | Float | Katselusuunnan syöte välillä `-1` ja `1`. |
 | Input Jump | Bool | Hyppysyöte. |
-| Input Gesture Left / Right | Float | Käden ele. Arvo on sama kuin animaattorin parametreissa `GestureLeft` ja `GestureRight` (katso [Käsieleet](/avatars/hand-gestures/)). |
+| Input Gesture Left / Right | Float | Käsiele, sama arvo kuin Animator-parametreissa `GestureLeft` ja `GestureRight` (katso [Käsieleet](/avatars/hand-gestures/)). |
 
 ### Ajoneuvon syötteet [#input-car]
 
-Ajoneuvon syötteet eivät edellytä muita komponentteja, ja arvot asetetaan myös silloin, kun paikallinen pelaaja ei ole ajoneuvossa.
+Nämä virtatyypit eivät edellytä muita komponentteja, ja arvot asetetaan myös silloin, kun pelaaja ei ole ajoneuvossa.
 
 | Virtatyyppi | Parametrityyppi | Kuvaus |
 |---|---|---|
-| Input Car Steering | Float | Välillä `-1` ja `1`. VR:ssä ja peliohjaimella vasen tatti, näppäimistöllä A/D. |
-| Input Car Accelerate | Float | VR:ssä ja peliohjaimella oikea liipaisin välillä `0` ja `1`, vasen liipaisin välillä `0` ja `-1`. Näppäimistöllä W antaa arvon `1` ja S arvon `-1`. |
+| Input Car Steering | Float | Välillä `-1` ja `1`. VR:ssä vasen tatti, näppäimistöllä A/D, peliohjaimella vasen tatti. |
+| Input Car Accelerate | Float | VR:ssä ja peliohjaimella oikea liipaisin välillä `0` ja `1`, vasen liipaisin välillä `0` ja `-1`. Näppäimistöllä W antaa arvon `1`, S arvon `-1`. |
 | Input Car Brake | Float | Välillä `0` ja `1`. VR:ssä ja peliohjaimella vasen liipaisin, näppäimistöllä S. |
 | Input Car Handbrake | Float | Välillä `0` ja `1`. VR:ssä oikea tatti alas, näppäimistöllä välilyönti, peliohjaimella toimintopainikkeista alin. |
 | Input Car Boost | Float | Välillä `0` ja `1`. VR:ssä oikea tatti ylös, näppäimistöllä F, peliohjaimella toimintopainikkeista oikeanpuoleinen. |
 
 ### Avatarin ja valikoiden tiedot [#avatar-and-menu]
 
-Avatarin ja valikoiden tiedot ovat saatavilla ilman muita komponentteja.
+Nämä virtatyypit eivät edellytä muita komponentteja.
 
 | Virtatyyppi | Parametrityyppi | Kuvaus |
 |---|---|---|
-| Avatar Height | Float | Nykyisen avatarisi katselupisteen korkeus metreinä. |
+| Avatar Height | Float | Käytössä olevan avatarin katselupisteen korkeus metreinä. |
 | Avatar Upright | Float | `0`, kun avatar makaa lattialla, ja `1`, kun se on täysin pystyssä. |
 | Is Any Menu Open | Bool | Onko jokin valikko auki. |
 | Is Main Menu Open | Bool | Onko päävalikko auki. |
@@ -150,35 +154,36 @@ Avatarin ja valikoiden tiedot ovat saatavilla ilman muita komponentteja.
 
 ### Siemenluvut ja omistajuus [#seed-and-user]
 
-Nämä arvot ovat saatavilla vain avatareissa ja propeissa.
+Nämä virtatyypit toimivat vain avatareissa ja propeissa.
 
 | Virtatyyppi | Parametrityyppi | Kuvaus |
 |---|---|---|
-| Seed Owner | Int | Avatarin käyttäjän tai esineen maailmaan tuoneen pelaajan käyttäjätunnisteen CRC32-tiiviste. |
-| Seed Instance | Int | Esineen instanssitunnisteesta johdettu luku. |
-| Is Owner | Bool | `1`, jos toit esineen maailmaan tai jos avatar on omasi. |
-| Owner Primary Color R / G / B | Float | Omistajan ensisijaisen värin R-, G- tai B-kanava välillä `0` ja `1`. |
-| Owner Secondary Color R / G / B | Float | Omistajan toissijaisen värin R-, G- tai B-kanava. |
-| Owner Emission Color R / G / B | Float | Omistajan emissiovärin R-, G- tai B-kanava. Emissioväri on omistajan ensisijainen väri, jos hän on valinnut sen emissiovärikseen, muuten toissijainen väri. |
+| Seed Owner | Int | Avatarin käyttäjän tai propin maailmaan tuoneen pelaajan käyttäjätunnisteen CRC32-tiiviste. |
+| Seed Instance | Int | Propin instanssitunnisteesta johdettu luku. |
+| Is Owner | Bool | `1`, jos paikallinen pelaaja toi propin maailmaan tai kyseessä on paikallisen pelaajan oma avatar. |
+| Owner Primary Color R / G / B | Float | Omistajan ensisijaisen pelaajavärin kanava välillä `0` ja `1`. |
+| Owner Secondary Color R / G / B | Float | Omistajan toissijaisen pelaajavärin kanava. |
+| Owner Emission Color R / G / B | Float | Omistajan emissiovärin kanava. Emissioväri on omistajan ensisijainen väri, jos hän on valinnut sen emissioväriksi, muuten toissijainen väri. |
 
-Omistaja on avatarin käyttäjä tai propin maailmaan tuonut pelaaja. [Parametrivirrat](/avatars/parameter-streams/) -sivulla on luettelo kaikkien tyyppien tunnisteista.
+Omistaja on avatarin käyttäjä tai propin maailmaan tuonut pelaaja. Sivulla [Parametrivirrat](/avatars/parameter-streams/) on kaikkien tyyppien tunnisteet.
+
 
 ### Transform [#transform]
 
-Nämä arvot luetaan siitä Transform-komponentista, johon parametrivirta on asetettu.
+Parametrivirta lukee nämä arvot oman GameObjectinsa Transform-komponentista.
 
 | Virtatyyppi | Parametrityyppi | Kuvaus |
 |---|---|---|
 | Transform Global Position X / Y / Z | Float | Sijainti maailmakoordinaatistossa. |
 | Transform Global Rotation X / Y / Z | Float | Euler-kulmat maailmakoordinaatistossa välillä `0` ja `360`. |
-| Transform Local Position X / Y / Z | Float | Sijainti paikallisessa koordinaatistossa. |
+| Transform Local Position X / Y / Z | Float | Paikallinen sijainti. |
 | Transform Local Rotation X / Y / Z | Float | Paikalliset Euler-kulmat välillä `0` ja `360`. |
-| Transform Global Scale X / Y / Z | Float | Skaala maailmakoordinaatistossa (lossy). |
+| Transform Global Scale X / Y / Z | Float | Skaala maailmakoordinaatistossa (likimääräinen). |
 | Transform Local Scale X / Y / Z | Float | Paikallinen skaala. |
 
 ### Nestealue [#fluid-volume]
 
-Viittaustyypillä `Avatar` arvot kuvaavat paikallisen pelaajan tilaa. Muilla viittaustyypeillä parametrivirta lukee arvot samassa GameObjectissa tai ylempänä samassa objektihierarkiassa olevasta [Physics Influencer](physics-influencer) -komponentista.
+Tyypillä `Avatar` arvot kuvaavat paikallista pelaajaa. Muilla tyypeillä ne luetaan samassa GameObjectissa tai ylempänä objektihierarkiassa olevasta [Physics Influencer](physics-influencer) -komponentista.
 
 | Virtatyyppi | Parametrityyppi | Kuvaus |
 |---|---|---|
@@ -189,11 +194,11 @@ Viittaustyypillä `Avatar` arvot kuvaavat paikallisen pelaajan tilaa. Muilla vii
 
 ### Rigidbody [#rigidbody]
 
-Parametrivirta lukee arvot ensimmäisestä Rigidbody-komponentista, joka löytyy samasta GameObjectista tai ylempää samasta objektihierarkiasta, ja laskee kiihtyvyyden `FixedUpdate`-metodissa.
+Arvot luetaan ensimmäisestä Rigidbody-komponentista, joka löytyy samasta GameObjectista tai ylempää samasta objektihierarkiasta. Kiihtyvyys mitataan kerran fysiikka-askeleessa.
 
 | Virtatyyppi | Parametrityyppi | Kuvaus |
 |---|---|---|
-| Speed | Float | Nopeuden suuruus metreinä sekunnissa. |
+| Speed | Float | Nopeus metreinä sekunnissa. |
 | Velocity X / Y / Z | Float | Nopeus maailmakoordinaatistossa metreinä sekunnissa. |
 | Local Velocity X / Y / Z | Float | Nopeus paikallisessa koordinaatistossa metreinä sekunnissa. |
 | Acceleration | Float | Kiihtyvyyden suuruus yksikössä m/s². |
@@ -202,19 +207,19 @@ Parametrivirta lukee arvot ensimmäisestä Rigidbody-komponentista, joka löytyy
 
 ### Pyörät [#wheels]
 
-Pyörien arvot saadaan samassa GameObjectissa tai ylempänä samassa objektihierarkiassa olevasta [CVR Wheel Hub Controller](cvr-wheel-hub-controller)- tai [CVR Wheel Controller](cvr-wheel-controller) -komponentista.
+Arvot luetaan samassa GameObjectissa tai ylempänä samassa objektihierarkiassa olevasta [CVR Wheel Hub Controller](cvr-wheel-hub-controller)- tai [CVR Wheel Controller](cvr-wheel-controller) -komponentista.
 
 | Virtatyyppi | Parametrityyppi | Kuvaus |
 |---|---|---|
 | WheelHubController Current Speed | Float | Etenemisnopeus metreinä sekunnissa. Peruutettaessa arvo on negatiivinen. |
-| WheelHubController Speed Factor | Float | Välillä `0` ja `1`. Arvo `1` vastaa asetettua huippunopeutta. |
+| WheelHubController Speed Factor | Float | Välillä `0` ja `1`, jossa `1` vastaa asetettua huippunopeutta. |
 | WheelHubController Is Grounded | Bool | Vähintään yksi pyörä koskettaa maata. |
 | WheelController Is Grounded | Bool | Tämä pyörä koskettaa maata. |
-| WheelController RPM | Float | Pyörän kierrokset minuutissa. Kerro arvo luvulla `0.016667`, niin saat kierrokset sekunnissa. |
+| WheelController RPM | Float | Pyörän kierrosluku minuutissa. Kerro arvo luvulla `0.016667`, jolloin tulos on kierroksina sekunnissa. |
 
 ### Vahinkojärjestelmä [#damage-system]
 
-Vahinkojärjestelmän virtatyypit toimivat avatareissa ja propeissa. Viittaustyypillä `Avatar` parametrivirta lukee paikallisen pelaajan arvot [Combat System](combat-system) -komponentista ja tyypillä `Spawnable` samassa GameObjectissa tai ylempänä samassa objektihierarkiassa olevasta [Object Health](object-health) -komponentista. Arvot antava komponentti määrittää myös niiden enimmäisarvot.
+Nämä virtatyypit toimivat avatareissa ja propeissa. Tyypillä `Avatar` arvot kuvaavat paikallisen pelaajan [Combat System](combat-system) -järjestelmän terveyttä. Tyypillä `Spawnable` arvot tulevat samassa GameObjectissa tai ylempänä samassa objektihierarkiassa olevasta [Object Health](object-health) -komponentista. Combat System tai Object Health määrittää arvojen enimmäismäärät.
 
 | Virtatyyppi | Parametrityyppi | Kuvaus |
 |---|---|---|
@@ -224,7 +229,7 @@ Vahinkojärjestelmän virtatyypit toimivat avatareissa ja propeissa. Viittaustyy
 
 ### NavMeshAgent [#navmeshagent]
 
-Navigointiarvot saadaan samassa GameObjectissa tai ylempänä samassa objektihierarkiassa olevasta NavMeshAgent-komponentista.
+Arvot luetaan samassa GameObjectissa tai ylempänä samassa objektihierarkiassa olevasta NavMeshAgent-komponentista.
 
 | Virtatyyppi | Parametrityyppi | Kuvaus |
 |---|---|---|
@@ -234,19 +239,21 @@ Navigointiarvot saadaan samassa GameObjectissa tai ylempänä samassa objektihie
 | On OffMeshLink | Bool | Onko agentti OffMeshLink-yhteydellä. |
 | OffMeshLink Type | Int | `0` Manual, `1` DropDown, `2` JumpAcross. |
 
-### CVR Leg [#leg]
+### Jalka [#leg]
 
-Parametrivirta lukee tiedon jalan maakosketuksesta samassa GameObjectissa tai ylempänä samassa objektihierarkiassa olevasta [CVR Leg](cvr-leg) -komponentista.
+Arvo luetaan samassa GameObjectissa tai ylempänä samassa objektihierarkiassa olevasta [CVR Leg](cvr-leg) -komponentista.
 
 | Virtatyyppi | Parametrityyppi | Kuvaus |
 |---|---|---|
 | Is on ground | Bool | Koskettaako jalka maata. |
 
-Ennen versiota 2026.4.0 pelissä ei ollut käsittelyä tyypeille Local Player Eye Tracking, Local Player Mouth Tracking, Input Gesture Left ja Right, kuudelle Transform-skaalatyypille eikä yhdeksälle omistajan väritypille, joten merkintä, joka käytti jotakin niistä, välitti arvon `0`. CCK 4.0.3-Preview.2-WASM:lla tehty sisältö, joka käyttää niitä, toimii versiosta 2026.4.0 alkaen.
+### CCK 4.0.3:ssa lisätyt virtatyypit [#types-added-in-cck-403]
+
+CCK 4.0.3-Preview.2-WASM toi mukanaan tyypit Local Player Eye Tracking, Local Player Mouth Tracking, Input Gesture Left ja Right sekä kuusi Transform-skaalatyyppiä ja yhdeksän omistajan värityyppiä. Pelin versiota 2026.4.0 edeltävät buildit eivät käsitelleet näitä tyyppejä, joten niitä käyttävät merkinnät välittivät arvon `0`. Versiosta 2026.4.0 alkaen ne toimivat muiden tyyppien tavoin, joten niitä voi käyttää kyseisellä CCK:lla kootussa sisällössä.
 
 ## Arvon käsittely [#value-application]
 
-Taulukossa `value` on parametrivirran lukema arvo, `current` kohteen nykyinen arvo ja `static` merkinnän vakioarvo kentästä `staticValue`.
+Alla olevassa taulukossa `value` on parametrivirran välittämä arvo, `current` kohteen nykyinen arvo ja `static` merkinnän `staticValue`.
 
 | Käsittelytapa | Tulos |
 |---|---|
@@ -259,18 +266,12 @@ Taulukossa `value` on parametrivirran lukema arvo, `current` kohteen nykyinen ar
 | Subtract With Static | `value - static` |
 | Multiply With Current | `value * current` |
 | Multiply With Static | `value * static` |
-| Compare Less Than / Less Than Equals / Equals / More Than Equals / More Than | `1`, jos arvon `value` vertailu arvoon `static` on tosi, muuten `0`. |
+| Compare Less Than / Less Than Equals / Equals / More Than Equals / More Than | `1`, jos arvon `value` vertailu arvoon `static` toteutuu, muuten `0` |
 | Mod | `value % abs(static)` (siemenluvuille kokonaislukujen jakojäännös) |
 | Pow | `value ^ static` |
 
-Kaikki neljä Current-käsittelytapaa lukevat `current`-arvon kohteesta ennen arvon käyttämistä. Animator-kohteissa käytetään `Animator.GetFloat`-metodia nimettyyn parametriin. Avatar Animator -kohteissa luetaan paikallisen pelaajan avatarin parametri sen tyypin mukaan: float sellaisenaan, int muunnettuna liukuluvuksi ja bool arvona `1` tai `0`. Avatarissa olematon nimi antaa arvon `0`. Variable Buffer -kohteissa luetaan puskurin `value`, ja Custom Float -kohteissa luetaan synkronoitu arvo. Ennen buildia 27541677 (2026-12-20) Animator-kohteiden `current` oli aina `0`, ja Subtract With Current käytti arvoa `0` kaikissa kohdetyypeissä, joten se toimi kuten Override.
-
-Pelin toteutus tuntee lisäksi virtatyypin `DateTimeSecondsUtc`, käsittelytavat `Clamp`, `Remap` ja `ClampRemap` sekä lisäkentät `staticValue2` ja siitä eteenpäin kenttään `staticValue4` asti. CCK 4.0.3-Preview.2-WASM ei vielä serialisoi näitä tietoja eikä näytä niille asetuksia, joten ne eivät ole käytettävissä CCK:n kautta.
+Kaikki neljä Current-käsittelytapaa lukevat arvon `current` kohteesta ennen arvon käsittelyä. Animator-kohteista luetaan nimetyn parametrin arvo liukulukuna. Avatar Animator -kohteista luetaan paikallisen pelaajan avatarin parametri sen tyypin mukaan, eli liukuluku sellaisenaan, kokonaisluku liukuluvuksi muunnettuna ja totuusarvo arvona `1` tai `0`. Jos avatarissa ei ole kyseisennimistä parametria, arvoksi saadaan `0`. Variable Buffer -kohteista luetaan puskurin `value` ja Custom Float -kohteista synkronoitu arvo. Ennen buildia 27541677 (2026-12-20) Animator-kohteissa käytettiin aina lukua `0` arvona `current`, ja Subtract With Current käytti arvoa `0` kaikissa kohdetyypeissä, joten se toimi kuten Override.
 
 ## Aiheesta lisää [#related]
 
-Katso myös sivut [CVR Animator Driver](cvr-animator-driver), [CVR Variable Buffer](cvr-variable-buffer) ja [CVR Leg](cvr-leg).
-
-## Lähde [#source]
-
-Tyypit `ABI.CCK.Components.CVRParameterStream` ja `ABI.CCK.Components.CVRParameterStreamEntry` on määritelty kirjastossa `Assembly-CSharp.dll` ja editorin tyyppi `ABI.CCK.Components.CCK_CVRParameterStreamEditor` kirjastossa `Assembly-CSharp-Editor.dll`.
+Katso myös [CVR Animator Driver](cvr-animator-driver), [CVR Variable Buffer](cvr-variable-buffer) ja [CVR Leg](cvr-leg).

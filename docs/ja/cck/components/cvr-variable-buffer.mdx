@@ -1,38 +1,40 @@
 ---
 title: "CVR Variable Buffer"
-description: "浮動小数点数を 1 つ保持し、CVR Interactable、パラメーターストリーム、スクリプトからその値を読み書きしたり、比較したりできます。"
+description: "浮動小数点数を 1 つ保持し、CVR Interactable、パラメーターストリーム、スクリプトから読み書きや比較ができます。"
 source: "ABI.CCK.Components.CVRVariableBuffer (Assembly-CSharp.dll)"
-sourceHash: "e3a57097e014"
+sourceHash: "30b57b71430f"
 ---
 
-CVR Variable Buffer をワールド内のゲームオブジェクトに追加すると、浮動小数点数を 1 つ保持できます。値は [CVR Interactable](cvr-interactable) のアクションや操作、[CVR Parameter Stream](cvr-parameter-stream) のエントリー、Lua スクリプトから読み書きでき、変わるとバッファーを参照している各 CVR Interactable に通知されます。
+CVR Variable Buffer は、ワールド内の GameObject で浮動小数点数を 1 つ保持するコンポーネントです。[CVR Interactable](cvr-interactable) のトリガーやアクション、[CVR Parameter Stream](cvr-parameter-stream) のエントリー、UnityEvent、Lua スクリプトから読み書きでき、値が変わるとバッファーを参照している CVR Interactable が反応します。カウンターやスコア、状態を表す数値、複数の CVR Interactable から比較する共通の値などに使えます。
 
 <Badge text="許可対象：ワールド" variant="success" />
 
-## フィールド [#fields]
+アバターとプロップでは読み込み時にゲームが除去するため、使用できません。
+
+## フィールド
 
 | 名前 | 型 | 既定値 | 説明 |
-| --- | --- | --- | --- |
-| `defaultValue` | `float` | `0` | バッファーの初期値です。 |
+|---|---|---|---|
+| `defaultValue` | `float` | `0` | ワールドを読み込んだときのバッファーの初期値です。 |
 
-CCK でシリアライズされるのは `defaultValue` だけです。ゲーム側には現在の値を保持する `value` フィールドもあり、`Start` で `defaultValue` を代入して初期化します。
+## 読み書きの方法
 
-## 動作 [#behaviour]
+| 操作元 | 方法 |
+|---|---|
+| CVR Interactable | On Variable Buffer Update、On Variable Buffer Comparison の各トリガーや、Variable Buffer Arithmetic、Set Animator Float By Var、Set Property By Value などのアクションを使います（[CVR Interactable](cvr-interactable) を参照）。 |
+| CVR Parameter Stream | ターゲットタイプが `VariableBuffer` のエントリーで、ストリームの低頻度側の更新に合わせておよそ毎秒 2 回バッファーに書き込みます。 |
+| Unity Events | `SetValue(float)`。 |
+| Lua（スクリプティング対応ビルド） | ワールドスクリプトから、同じワールド内のバッファーの `defaultValue` と `value` を読み取り、`SetValue` を呼び出せます。 |
+| WASM | WASM API にこのコンポーネントのクラスが用意されていないため、直接アクセスできません。値の変化に応じて処理するには、CVR Interactable に On Variable Buffer Update トリガーを設定し、Method Call アクションでスクリプトのメソッドを呼び出します（[UnityEvent からのスクリプトの呼び出し](/wasm/unity-events-rewiring) を参照）。同じトリガーで Method Call より前に Set Animator Float By Var アクションを配置すると、値を Animator パラメーターにコピーし、スクリプトから `Animator.GetFloat` で読み取れます。 |
 
-各 `CVRInteractable` は、アクションや操作の変数バッファー用スロットで参照するすべてのバッファーに、自身を通知先として登録します（`AddInteracteable`）。バッファーは登録を処理する際に、そのバッファーを参照しなくなった CVR Interactable を通知先の一覧から取り除きます。
+## 値の変更時
 
-`SetValue(float)` は新しい値を保存するとともに、登録されているすべての CVR Interactable の `OnVariableBufferChange()` を呼び出します。通知の頻度を抑えるため、一度通知すると、0.1 秒ごとに動くジョブがフラグをリセットするまで、以降の `SetValue` では値だけが保存されます。その間の書き込みがリセット後に通知されることもありません。次の `SetValue` がリセット前に呼ばれても通知しないようにするには、`SuppressNextUpdate()` を呼び出します。ジョブが次にフラグをリセットするまで、通知は無効になります。
+書き込むたびに新しい値が保存され、バッファーを参照している CVR Interactable に通知されます。On Variable Buffer Update トリガーは実行され、On Variable Buffer Comparison トリガーでは比較条件が確認されます。バッファーから変更が通知される頻度は 0.1 秒につき最大 1 回です。その時間内に再度書き込むと値は保存されますが、トリガーは発火せず、後から通知されることもありません。書き込みごとに何らかの処理を実行する必要がある場合は、十分な間隔を空けます。
 
-[CVR Parameter Stream](cvr-parameter-stream) のエントリーでバッファーを書き込み先に指定すると、ストリームの低頻度側の更新に合わせて、およそ毎秒 2 回、値が書き込まれます。
+## 同期
 
-## スクリプティング [#scripting]
+バッファー自体は同期されず、各クライアントが `defaultValue` から始まる独自の値を保持します。すべてのクライアントで同じ書き込みが行われれば、全員の値は一致します。ネットワーク同期する On Variable Buffer Update トリガーは、トリガーとともにバッファーの値も送信します。受信側のクライアントはアクションを実行する前にその値を取り込みますが、受信側でトリガーが再発火することはありません。途中参加したプレイヤーの値は `defaultValue` から始まります。途中参加者にどのネットワーク同期トリガーが再実行されるかについては [CVR Interactable](cvr-interactable) で確認できます。
 
-ワールドの実行コンテキストで動作する Lua クライアントスクリプトでは、`CVR.CCK` に公開されているクラスから `defaultValue`、`value`、`SetValue` を利用できます。
+## 関連ページ
 
-## 関連ページ [#related]
-
-アクションや値の受け渡し、同期については、[CVR Interactable](cvr-interactable)、[CVR Parameter Stream](cvr-parameter-stream)、[CVR Object Sync](cvr-object-sync) を参照できます。
-
-## 実装の参照先 [#source]
-
-`Assembly-CSharp.dll` に `ABI.CCK.Components.CVRVariableBuffer` があります。
+[CVR Interactable](cvr-interactable)、[CVR Parameter Stream](cvr-parameter-stream)、[CVR Object Sync](cvr-object-sync) も参照できます。

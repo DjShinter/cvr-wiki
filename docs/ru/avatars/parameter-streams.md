@@ -1,218 +1,186 @@
 ---
 title: "Потоки параметров"
-description: "Справочник по источникам CVRParameterStreamEntry.Type, из которых CVRParameterStream в игре передаёт данные в параметр Animator, буфер переменных, пользовательское поле с плавающей точкой или параметр Animator аватара."
+description: "Все типы потоков CVR Parameter Stream с числовыми идентификаторами, которые сохраняет CCK, источниками и диапазонами значений, режимами обработки и особенностями работы на аватаре."
 tags: [avatars, animator, parameter-stream, runtime]
 source: "ABI.CCK.Components.CVRParameterStreamEntry (Assembly-CSharp.dll)"
-sourceHash: "964b4ade2b96"
+sourceHash: "b1f0f46ba12b"
 ---
 
-Данные игры, например время, состояние VR-гарнитуры, пинг, скорость или здоровье, можно передать в контент через компонент `CVRParameterStream`. Каждая запись потока считывает данные из одного источника и записывает результат в параметр Animator, в буфер `CVRVariableBuffer`, в пользовательское поле с плавающей точкой у предмета или в параметр Animator аватара. В таблицах приведены все элементы перечисления `CVRParameterStreamEntry.Type` с числовыми идентификаторами, которые сериализует Unity. Поэтому идентификаторы идут с пропусками.
+Компонент [CVR Parameter Stream](/cck/components/cvr-parameter-stream) позволяет без скриптов передавать текущие данные игры, например время, состояние микрофона, пинг или скорость объекта с Rigidbody, в параметры Animator. На этой странице перечислены все типы потоков с числовыми идентификаторами, которые сохраняет CCK, указано, откуда они берут данные и в каком диапазоне, а также описаны режимы обработки значений. Поля, условия обновления и компоненты, необходимые для каждой категории потоков, описаны на странице самого компонента.
 
-## Обработка записи потока [#how-a-stream-entry-works]
+## Потоки на аватаре
 
-Источник, режим обработки и место записи результата задаются полями записи потока.
+CVR Parameter Stream работает только на локальной копии аватара. При загрузке копий для других игроков игра удаляет этот компонент. Для аватара в окне Inspector доступны два варианта выхода:
 
-| Поле | Назначение |
-|------|------------|
-| `type` | Источник данных из таблиц ниже. |
-| `targetType` | `Animator`, `VariableBuffer`, `AvatarAnimator` или `CustomFloat`. |
-| `applicationType` | `Override`, `AddToCurrent`, `MultiplyWithStatic`, `Clamp`, `Remap`, `CompareEquals` и другие режимы. |
-| `staticValue` (и следующие поля вплоть до `staticValue4`) | Операнды для сложения, умножения, сравнения, ограничения и преобразования диапазона. |
-| `parameterName`, `target` | Куда записать результат. |
+| Выход | Куда записывается значение | Видят ли изменение другие игроки |
+| --- | --- | --- |
+| Avatar Animator | В параметр собственного `Animator` аватара через тот же механизм записи, что и в меню Advanced Settings | Да, если у параметра есть позиция в схеме синхронизации |
+| Sub Animator | Напрямую в параметр другого `Animator` внутри аватара | Нет |
 
-`CVRParameterStreamEntry.CheckUpdate(stream, slowUpdate)` выполняется при каждом обновлении Unity, а для цели `VariableBuffer` только при медленных обновлениях. Метод считывает значение источника в локальную переменную `value` (для начальных значений используется `intValue`), обрабатывает его в заданном режиме и записывает результат.
+Выход Avatar Animator подчиняется [правилам записи параметров](/avatars/parameter-setters/): основные параметры игнорируются, значение преобразуется к типу параметра и передаётся другим игрокам только при наличии позиции в схеме синхронизации ([Синхронизация и профили AAS](/avatars/aas-bookkeeping/)). Добавьте префикс `#` к имени параметра, если значение должно оставаться видимым только на локальном клиенте, например для значка отключённого микрофона, который нужен только игроку, использующему аватар.
 
-Для цели `AvatarAnimator` значение записывается, только если поток принадлежит аватару локального игрока. Запись выполняет `PlayerSetup.ChangeAnimatorParam`, поэтому основные параметры пропускаются, а значения синхронизируемых параметров получают другие игроки (см. [Запись параметров](/avatars/parameter-setters/)). При выборе `Animator` значение записывается непосредственно в компонент Unity `Animator`, а при выборе `CustomFloat` в `syncValues` предмета.
+Поскольку поток на аватаре работает только на клиенте игрока, использующего аватар, все типы потоков, считывающие данные локального игрока, получают данные именно этого игрока. На предмете или в мире поток работает на каждом клиенте со своими значениями, если это допускают условия обновления компонента. Поэтому Local Ping на предмете показывает каждому зрителю его собственный пинг.
 
-## Источники данных [#source-catalogue]
+Большинство типов обновляется каждый кадр. Записи, направленные в CVR Variable Buffer, обновляются только при медленном обновлении, примерно два раза в секунду.
 
-### Время [#time]
+## Время
 
-| ID | Источник | Описание |
-|----|----------|----------|
-| `0` | `TimeSeconds` | Секунды с начала суток по местному времени. |
-| `10` | `TimeSecondsUtc` | Секунды с начала суток по UTC. |
-| `11` | `DateTimeSecondsUtc` | Секунды с 1970-01-01 по UTC (время Unix). |
+| ID | Название в Inspector | Значение |
+|----|----------------|-------|
+| `0` | Time Seconds | Местное время в секундах с полуночи, миллисекунды в дробной части. |
+| `10` | Time Seconds Utc | То же время по UTC. |
 
-### Гарнитура, фокус окна и кратность приближения [#headset-focus-zoom]
+## Гарнитура, фокус окна и приближение
 
-| ID | Источник | Описание |
-|----|----------|----------|
-| `20` | `DeviceMode` | `1` в режиме VR, `0` в режиме рабочего стола. |
-| `30` | `HeadsetOnHead` | `1`, пока срабатывает сенсор приближения. |
-| `31` | `GameFocused` | `1`, пока окно игры в фокусе. |
-| `40` | `ZoomFactor` | Текущая кратность приближения. |
-| `50` | `ZoomFactorCurve` | Значение `ZoomFactor`, преобразованное по кривой. |
-| `130` | `TimeSinceHeadsetRemoved` | `Time.time - HeadsetLastOnHead` в секундах. |
-| `131` | `TimeSinceGameUnfocused` | `Time.time - LastFocusChangeTime` в секундах. |
-| `132` | `TimeSinceAFK` | `Time.time - TimeAFKStarted` в режиме AFK, иначе `0`. |
+| ID | Название в Inspector | Значение |
+|----|----------------|-------|
+| `20` | Device Mode | `1` в VR, `0` в режиме без VR. |
+| `30` | Headset On Head | `1`, пока сенсор приближения гарнитуры определяет, что она надета. |
+| `31` | Game Focused | `1`, пока окно игры в фокусе. |
+| `40` | Zoom Factor | Текущее приближение в режиме без VR: `0` без приближения, с плавным переходом к `0.5` при стандартном приближении. Прокрутка колёсика мыши во время приближения меняет значение в пределах от `0` до `0.9`. |
+| `50` | Zoom Factor Curve | То же значение, что и у Zoom Factor. |
+| `130` | Time Since Headset Removed | Секунды с момента снятия гарнитуры, `0`, пока она надета. |
+| `131` | Time Since Game Unfocused | Секунды с момента потери фокуса окна игры, `0`, пока окно в фокусе. |
+| `132` | Time Since AFK | Секунды с момента перехода в режим AFK, `0` вне этого режима. |
 
-### Движение глаз и виземы [#vision-eye--viseme]
+## Движение глаз и синхронизация губ
 
-| ID | Источник | Описание |
-|----|----------|----------|
-| `60` / `70` | `EyeMovementLeftX` / `EyeMovementLeftY` | `EyeAngleInOut` / `EyeAngleDownUp` для левого глаза. |
-| `80` / `90` | `EyeMovementRightX` / `EyeMovementRightY` | Те же углы для правого глаза. |
-| `100` / `110` | `EyeBlinkingLeft` / `EyeBlinkingRight` | `blinkProgressLeft` / `blinkProgressRight`. |
-| `120` | `VisemeLevel` | `LipSyncManager._visemeLoudness`. |
+| ID | Название в Inspector | Значение |
+|----|----------------|-------|
+| `60`, `70` | Eye Movement Left X, Left Y | Направление взгляда левого глаза аватара: внутрь и наружу (X), вниз и вверх (Y). Значение от `-1` до `1` относительно предельных углов поворота глаза. |
+| `80`, `90` | Eye Movement Right X, Right Y | То же для правого глаза. |
+| `100`, `110` | Eye Blinking Left, Right | Степень закрытия соответствующего глаза, от `0` до `1`. |
+| `120` | Viseme Level | Громкость сигнала синхронизации губ, совпадает со значением основного параметра `VisemeLoudness`. |
 
-### Характеристики аватара [#avatar-metrics]
+## Аватар и локальный игрок
 
-| ID | Источник | Описание |
-|----|----------|----------|
-| `400` | `AvatarHeight` | Рост аватара по результатам автоматической калибровки. |
-| `401` | `AvatarUpright` | Скалярное произведение векторов, направленных вверх относительно аватара и мира. |
-| `140` | `TimeSinceLocalAvatarLoaded` | `Time.time - timeAvatarLoaded`. |
+| ID | Название в Inspector | Значение |
+|----|----------------|-------|
+| `140` | Time Since Local Avatar Loaded | Секунды с момента последней установки тела игрока. Отсчёт начинается не только при завершении загрузки аватара, но и при появлении замещающей фигуры в начале каждой смены аватара или при использовании Lookalike для предварительного просмотра. На собственном аватаре отсчёт начинается с его загрузки, а на предмете или в мире сбрасывается уже в начале смены аватара. Поэтому малое значение ещё не говорит о готовности нового аватара. |
+| `150` | Local World Download Percentage | От `0` до `1` при скачивании мира, в который входит игрок, иначе `0`. |
+| `160` | Local FPS | Частота кадров, рассчитанная по времени последнего кадра. |
+| `170` | Local Ping | Текущий пинг до игрового сервера экземпляра мира, `0` при отсутствии подключения. |
+| `180` | Local Player Count | Число игроков в экземпляре мира, включая локального игрока. |
+| `190` | Local Time Since First World Join | Секунды с первого входа в мир за текущий сеанс игры. |
+| `200` | Local Time Since World Join | Секунды с входа в текущий мир. |
+| `210` | Local Player Muted | `1`, пока микрофон игрока отключён, а также во время подготовки или воспроизведения его сообщения с помощью синтеза речи. |
+| `220` | Local Player Hud Enabled | `1`, пока отображается HUD. |
+| `230` | Local Player Nameplates Enabled | `1`, пока отображаются таблички с именами других игроков. |
+| `240` | Local Player Height | Значение настройки Player Height в метрах, делённое на `1.084`. |
+| `250`, `251` | Local Player Left Controller Type, Right Controller Type | Числовой идентификатор типа контроллера в соответствующей руке. Список идентификаторов приведён на странице компонента. |
+| `260` | Local Player Full Body Enabled | `1`, пока активно отслеживание всего тела. |
+| `265` | Local Player Eye Tracking | `1`, пока игра получает данные отслеживания глаз игрока. |
+| `266` | Local Player Mouth Tracking | `1`, пока игра получает данные отслеживания рта игрока. |
+| `400` | Avatar Height | Высота точки обзора аватара (уровня глаз) в метрах с учётом масштаба. |
+| `401` | Avatar Upright | Отношение текущей высоты точки обзора к высоте в положении стоя, от `0` до `1`. Значение уменьшается, когда игрок приседает, ложится или наклоняется. |
 
-### Состояние локального игрока [#local-player-state]
+## Руки и ввод
 
-| ID | Источник | Описание |
-|----|----------|----------|
-| `150` | `LocalWorldDownloadPercentage` | Доля скачанных данных при загрузке мира (`0..1`). |
-| `160` | `LocalFPS` | `1f / Time.deltaTime`. |
-| `170` | `LocalPing` | `NetworkManager.GameNetworkPing`. |
-| `180` | `LocalPlayerCount` | `NetworkPlayers.Count + 1` (включая локального игрока). |
-| `190` / `200` | `LocalTimeSinceFirstWorldJoin` / `LocalTimeSinceWorldJoin` | Секунды с первого входа в мир за сеанс и с входа в текущий мир соответственно. |
-| `210` | `LocalPlayerMuted` | Состояние отключения микрофона с учётом воспроизведения синтезированной речи. |
-| `220` | `LocalPlayerHudEnabled` | Настройка `GeneralShowHud`. |
-| `230` | `LocalPlayerNameplatesEnabled` | `ShouldDisplayRemoteNameplate()`. |
-| `240` | `LocalPlayerHeight` | `playerHeight`. |
-| `250` / `251` | `LocalPlayerLeftControllerType` / `LocalPlayerRightControllerType` | Значение перечисления `eXRControllerType`. |
-| `260` | `LocalPlayerFullBodyEnabled` | `BodySystem.FullBodyActive`. |
+| ID | Название в Inspector | Значение |
+|----|----------------|-------|
+| `270`, `280` | Trigger Left Value, Trigger Right Value | Степень нажатия курка, от `0` до `1`. В режиме без VR для левой руки всегда `0`. |
+| `290`, `300` | Grip Left Value, Grip Right Value | Степень нажатия кнопки хвата, от `0` до `1`. В режиме без VR для левой руки всегда `0`. |
+| `310`, `320` | Gripped Object Left, Gripped Object Right | `1`, пока соответствующая рука держит предмет. В режиме без VR правое значение отражает состояние удержания единственного предмета, а левое остаётся равным `0`. |
+| `1000` до `1004` | Input Car Steering, Accelerate, Brake, Handbrake, Boost | Ввод для управления транспортом. |
+| `1100`, `1101` | Input Movement X, Y | Ввод для перемещения вбок (X) и вперёд (Y). |
+| `1110`, `1111` | Input Look X, Y | Исходные значения ввода для управления обзором. |
+| `1120` | Input Jump | `1`, пока нажата кнопка прыжка. |
+| `1150`, `1151` | Input Gesture Left, Right | Жест соответствующей руки, совпадает со значением `GestureLeft` и `GestureRight` (см. [Жесты рук](/avatars/hand-gestures/)). |
 
-### Курок, кнопка хвата и удерживаемый предмет [#trigger-grip-grabbed-object]
+## Transform
 
-| ID | Источник | Описание |
-|----|----------|----------|
-| `270` / `280` | `TriggerLeftValue` / `TriggerRightValue` | `interactLeftValue` / `interactRightValue` (левое значение доступно только в VR). |
-| `290` / `300` | `GripLeftValue` / `GripRightValue` | `gripLeftValue` / `gripRightValue` (левое значение доступно только в VR). |
-| `310` / `320` | `GrippedObjectLeft` / `GrippedObjectRight` | `1`, если соответствующая рука держит предмет. |
+Эти типы потоков считывают Transform игрового объекта, на котором находится CVR Parameter Stream.
 
-### Transform [#transform]
+| ID | Название в Inspector | Значение |
+|----|----------------|-------|
+| `500` до `502` | Transform Global Position X, Y, Z | Позиция в мировых координатах. |
+| `510` до `512` | Transform Global Rotation X, Y, Z | Углы Эйлера в мировых координатах, от `0` до `360`. |
+| `513` до `515` | Transform Global Scale X, Y, Z | Приблизительный масштаб в мировых координатах. |
+| `520` до `522` | Transform Local Position X, Y, Z | Позиция в локальных координатах. |
+| `530` до `532` | Transform Local Rotation X, Y, Z | Углы Эйлера в локальных координатах, от `0` до `360`. |
+| `533` до `535` | Transform Local Scale X, Y, Z | Локальный масштаб. |
 
-Положение и поворот считываются из компонента Transform игрового объекта, указанного в `target`.
+## Объёмы жидкости
 
-| ID | Источник | Описание |
-|----|----------|----------|
-| `500` / `501` / `502` | `TransformGlobalPositionX/Y/Z` | Позиция в мировых координатах. |
-| `510` / `511` / `512` | `TransformGlobalRotationX/Y/Z` | Углы Эйлера в мировых координатах. |
-| `520` / `521` / `522` | `TransformLocalPositionX/Y/Z` | Позиция в локальных координатах. |
-| `530` / `531` / `532` | `TransformLocalRotationX/Y/Z` | Углы Эйлера в локальных координатах. |
+На аватаре эти типы потоков считывают данные локального игрока, а на предмете данные из [Physics Influencer](/cck/components/physics-influencer) на игровом объекте потока или одном из его родительских объектов.
 
-### Объём жидкости [#fluid-volume]
+| ID | Название в Inspector | Значение |
+|----|----------------|-------|
+| `600` | Fluid Volume Submerged | `1`, пока игрок погружён в жидкость по плечи (для аватара) или пока предмет находится в жидкости. |
+| `601` | Fluid Volume Depth | Глубина погружения игрока или предмета в жидкость. |
+| `602` | Fluid Volume Time Since Entered | Секунды с момента входа в жидкость. |
+| `603` | Fluid Volume Time Since Exit | Секунды с момента выхода из жидкости. |
 
-Если запись ссылается на `Avatar`, данные поступают из `BetterBetterCharacterController`, а если на `Spawnable`, то из привязанного `FluidInfluencer`.
+## Экземпляр мира и меню
 
-| ID | Источник | Описание |
-|----|----------|----------|
-| `600` | `FluidVolumeSubmerged` | `1`, если аватар погружён по плечи или объект с FluidInfluencer находится в жидкости. |
-| `601` | `FluidVolumeDepth` | `GetImmersionDepth()` / `GetDepth()`. |
-| `602` | `FluidVolumeTimeSinceEntered` | Секунды с события входа в объём. |
-| `603` | `FluidVolumeTimeSinceExit` | Секунды с события выхода из объёма. |
+| ID | Название в Inspector | Значение |
+|----|----------------|-------|
+| `1400` | Current Instance Type | Режим доступа к экземпляру мира в виде числа. Список значений приведён на странице компонента. |
+| `1401` | Is Private Instance | `1` для закрытого экземпляра мира. |
+| `1402` | Is Public Instance | `1`, если экземпляр мира не закрытый. |
+| `1403` | Is Group Instance | `1` для группового экземпляра мира. |
+| `3000` | Is Any Menu Open | `1`, пока открыто любое меню игры. |
+| `3001` | Is Main Menu Open | `1`, пока открыто Main Menu. |
+| `3002` | Is Quick Menu Open | `1`, пока открыто Quick Menu. |
+| `10000` | ChatBox Is Typing | `1`, пока отображается индикатор набора текста игроком. |
 
-### Ввод [#input]
+## Физика, транспорт, боевые параметры и навигация
 
-| ID | Источник | Описание |
-|----|----------|----------|
-| `1000` / `1001` / `1002` / `1003` / `1004` | `InputCarSteering` / `Accelerate` / `Brake` / `Handbrake` / `Boost` | Ввод для управления транспортом. |
-| `1100` / `1101` | `InputMovementX` / `InputMovementY` | Исходные значения `movementVector.x` / `.z`. |
-| `1110` / `1111` | `InputLookX` / `InputLookY` | Исходное значение оси управления обзором. |
-| `1120` | `InputJump` | `1`, пока нажата кнопка прыжка. |
+Каждый из этих типов потоков считывает данные компонента на игровом объекте потока или одном из его родительских объектов. При отсутствии компонента значение остаётся равным `0`.
 
-### Экземпляр мира [#instance]
+| ID | Название в Inspector | Источник данных | Значение |
+|----|----------------|-------|-------|
+| `1600` | Rigidbody/Speed | `Rigidbody` | Скорость в метрах в секунду. |
+| `1601` до `1603` | Rigidbody/Velocity X, Y, Z | `Rigidbody` | Компоненты скорости в мировых координатах. |
+| `1604` до `1606` | Rigidbody/Local Velocity X, Y, Z | `Rigidbody` | Компоненты скорости в локальных координатах объекта с Rigidbody. |
+| `1610` | Rigidbody/Acceleration | `Rigidbody` | Величина изменения скорости за секунду. |
+| `1611` до `1613` | Rigidbody/Acceleration X, Y, Z | `Rigidbody` | Компоненты ускорения в мировых координатах. |
+| `1614` до `1616` | Rigidbody/Local Acceleration X, Y, Z | `Rigidbody` | Компоненты ускорения в локальных координатах. |
+| `1700` | WheelHubController/Current Speed | [CVR Wheel Hub Controller](/cck/components/cvr-wheel-hub-controller) | Скорость движения вперёд. |
+| `1701` | WheelHubController/Speed Factor | CVR Wheel Hub Controller | Коэффициент скорости. |
+| `1710` | WheelHubController/Is Grounded | CVR Wheel Hub Controller | `1`, пока хотя бы одно колесо касается поверхности. |
+| `1720` | WheelController/Is Grounded | [CVR Wheel Controller](/cck/components/cvr-wheel-controller) | `1`, пока это колесо касается поверхности. |
+| `1721` | WheelController/RPM | CVR Wheel Controller | Обороты этого колеса в минуту. |
+| `1800` до `1802` | Current Health, Current Armor, Current Shield | [Combat System](/cck/components/combat-system) мира для аватара, [Object Health](/cck/components/object-health) для предмета | Текущее значение. |
+| `1900` | NavMeshAgent/Speed | `NavMeshAgent` | Скорость. |
+| `1901` | NavMeshAgent/Remaining Distance | `NavMeshAgent` | Оставшееся расстояние по пути. |
+| `1902` | NavMeshAgent/Has Path | `NavMeshAgent` | `1`, пока у агента есть путь. |
+| `1903` | NavMeshAgent/On OffMeshLink | `NavMeshAgent` | `1`, пока агент находится на переходе Off Mesh Link. |
+| `1904` | NavMeshAgent/OffMeshLink Type | `NavMeshAgent` | Тип текущего перехода, пока он активен. |
+| `2000` | Leg/Is on ground | [CVR Leg](/cck/components/cvr-leg) | `1`, пока соответствующая ступня касается поверхности. |
 
-| ID | Источник | Описание |
-|----|----------|----------|
-| `1400` | `CurrentInstanceType` | Значение перечисления `InstancePrivacyType`. |
-| `1401` | `IsPrivateInstance` | `1` для закрытого экземпляра мира. |
-| `1402` | `IsPublicInstance` | `1` для любого экземпляра мира, кроме закрытого. |
-| `1403` | `IsGroupInstance` | `1` для группового экземпляра мира. |
+## Владелец, начальные значения и цвета игрока
 
-### Rigidbody [#rigidbody]
+Эти типы потоков работают на аватарах и предметах, а в мире их значения остаются равными `0`. Владельцем считается игрок, использующий аватар или разместивший предмет.
 
-Скорость и ускорение считываются из компонента Rigidbody, указанного в `stream.rigidBody`.
+| ID | Название в Inspector | Значение |
+|----|----------------|-------|
+| `90000` | Seed Owner | CRC32 идентификатора пользователя-владельца, одинаковое число на каждом клиенте. |
+| `90001` | Seed Instance | CRC32 идентификатора экземпляра предмета. Только для предметов. |
+| `90010` | Is Owner | `1` на предметах, размещённых локальным игроком, `0` на предметах других игроков. На аватаре всегда `1`, поскольку поток работает только на копии игрока, использующего аватар. |
+| `90100` до `90102` | Owner Primary Color R, G, B | Основной цвет игрока-владельца, от `0` до `1` для каждого канала. |
+| `90103` до `90105` | Owner Secondary Color R, G, B | Дополнительный цвет владельца. |
+| `90106` до `90108` | Owner Emission Color R, G, B | Цвет свечения владельца. Если для свечения выбран основной цвет, используется он, иначе дополнительный. |
 
-| ID | Источник | Описание |
-|----|----------|----------|
-| `1600` | `RigidBodySpeed` | `velocity.magnitude`. |
-| `1601` / `1602` / `1603` | `RigidBodyVelocityX/Y/Z` | Компоненты скорости в мировых координатах. |
-| `1604` / `1605` / `1606` | `RigidBodyLocalVelocityX/Y/Z` | Скорость в локальных координатах (`InverseTransformDirection`). |
-| `1610` | `RigidBodyAcceleration` | `deltaVelocity.magnitude`. |
-| `1611` / `1612` / `1613` | `RigidBodyAccelerationX/Y/Z` | Компоненты ускорения в мировых координатах. |
-| `1614` / `1615` / `1616` | `RigidBodyLocalAccelerationX/Y/Z` | Ускорение в локальных координатах. |
+CRC32 представляет собой целое число величиной до примерно 4,3 миллиарда. Число с плавающей точкой хранит целые числа без потери точности только примерно до 16,7 миллиона, а половина всех значений CRC32 вообще выходит за пределы параметра Int. Поэтому используйте начальные значения с режимом `Mod`, описанным ниже, который работает с целым числом. Seed Owner в режиме `Mod` с постоянным значением `4` даёт каждому игроку устойчивое значение от `0` до `3`. Если владельца нет в экземпляре мира, используются цвета ChilloutVR по умолчанию.
 
-### Контроллеры колёс [#wheel-controllers]
+## Режимы обработки значений
 
-| ID | Источник | Описание |
-|----|----------|----------|
-| `1700` | `WheelHubControllerForwardSpeed` | `GetForwardSpeed()`. |
-| `1701` | `WheelHubControllerSpeedFactor` | `GetSpeedFactor()`. |
-| `1710` | `WheelHubControllerGrounded` | `1`, если хотя бы одно колесо касается поверхности. |
-| `1720` | `WheelControllerGrounded` | Касается ли конкретное колесо поверхности. |
-| `1721` | `WheelControllerRPM` | Обороты конкретного колеса в минуту. |
-
-### Боевые параметры [#combat]
-
-| ID | Источник | Описание |
-|----|----------|----------|
-| `1800` | `CurrentHealth` | `CombatSystem.currentHealth` для аватара или `objectHealth.currentHealth` для размещаемого объекта. |
-| `1801` | `CurrentArmor` | Текущее значение брони аватара или размещаемого объекта. |
-| `1802` | `CurrentShield` | Текущее значение щита аватара или размещаемого объекта. |
-
-### NavMesh Agent [#navmesh-agent]
-
-| ID | Источник | Описание |
-|----|----------|----------|
-| `1900` | `NavMeshAgentSpeed` | `velocity.magnitude`. |
-| `1901` | `NavMeshAgentRemainingDistance` | `remainingDistance`. |
-| `1902` | `NavMeshAgentHasPath` | `1`, если задан путь (`hasPath`). |
-| `1903` | `NavMeshAgentOnOffMeshLink` | `1`, если агент находится на Off Mesh Link. |
-| `1904` | `NavMeshAgentOffMeshLinkType` | Тип текущего перехода, если он действителен. |
-
-### Прочие источники [#misc]
-
-| ID | Источник | Описание |
-|----|----------|----------|
-| `2000` | `LegIsOnGround` | Касается ли конкретная ступня поверхности. Проверяется через `CVRLeg.IsFootOnGround()`. |
-| `3000` | `IsAnyMenuOpen` | `ViewManager.IsAnyMenuOpen`. |
-| `3001` | `IsMainMenuOpen` | `ViewManager.IsViewShown`. |
-| `3002` | `IsQuickMenuOpen` | `CVR_MenuManager.IsViewShown`. |
-| `10000` | `ChatBoxIsTyping` | `LocalPlayerBubble.IsTypingIndicatorActive`. |
-
-### Воспроизводимые начальные значения и владелец [#stable-seeds--ownership]
-
-| ID | Источник | Описание |
-|----|----------|----------|
-| `90000` | `SeedOwner` | CRC32 идентификатора пользователя, который владеет объектом. Для удалённого аватара берётся `PlayerDescriptor.ownerId`, для локального аватара используется локальный `ownerId`, а для размещаемого объекта его `ownerId`. Результат хранится в `intValue`, чтобы режим `Mod` работал с целыми числами. |
-| `90001` | `SeedInstance` | CRC32 поля `instanceId` размещаемого объекта. Доступно только для размещаемых объектов. |
-| `90010` | `IsOwner` | `1`, если игрок, на чьём клиенте работает поток, владеет аватаром или размещаемым объектом. |
-
-### Цвета игрока-владельца [#owner-player-colors]
-
-Эти девять источников передают значения цветовых каналов владельца в диапазоне от `0` до `1`. Для аватара идентификатор владельца берётся из `PlayerDescriptor.ownerId` (при его отсутствии используется локальный `ownerId`), а для предмета из его поля `ownerId`. При ссылке на `World` значения равны `0`. Если владельца нет в экземпляре мира, используются цвета ChilloutVR по умолчанию.
-
-| ID | Источник | Описание |
-|----|--------|-------------|
-| От `90100` до `90102` | `OwnerPrimaryColorR`, `G`, `B` | Каналы основного цвета. |
-| От `90103` до `90105` | `OwnerSecondaryColorR`, `G`, `B` | Каналы дополнительного цвета. |
-| От `90106` до `90108` | `OwnerEmissionColorR`, `G`, `B` | Каналы цвета свечения. Если владелец выбрал для свечения основной цвет, используется он, в остальных случаях используется дополнительный. |
-
-## Режимы обработки значения [#application-modes]
+Каждая запись потока передаёт результат обработки полученного значения с постоянным значением (Static Value) или текущим значением цели.
 
 | ID | Режим | Результат |
-|----|-------|-----------|
-| `0` | `Override` | `output = value` |
-| `10` | `AddToCurrent` | `output = currentTargetValue + value` |
-| `21` | `AddToStatic` | `output = staticValue + value` |
-| `30` | `SubtractFromCurrent` | `output = currentTargetValue - value` |
-| `41` | `SubtractFromStatic` | `output = staticValue - value` |
-| `50` | `SubtractWithCurrent` | `output = value - currentTargetValue` |
-| `61` | `SubtractWithStatic` | `output = value - staticValue` |
-| `70` | `MultiplyWithCurrent` | `output = value * currentTargetValue` |
-| `81` | `MultiplyWithStatic` | `output = value * staticValue` |
-| `91` / `101` / `111` / `121` / `131` | `CompareLessThen` / `CompareLessThenEquals` / `CompareEquals` / `CompareMoreThenEquals` / `CompareMoreThen` | `output = (value <op> staticValue) ? 1 : 0` |
-| `141` | `Mod` | `output = value % max(abs(staticValue), 0.0001)` (для начальных значений учитывается целочисленный тип) |
-| `151` | `Pow` | `output = pow(value, staticValue)` |
-| `200` | `Clamp` | `output = clamp(value, staticValue, staticValue2)` |
-| `201` | `Remap` | `output = remap(value, 0, 1, staticValue, staticValue2)` |
-| `202` | `ClampRemap` | Сначала ограничивает значение, затем преобразует диапазон, используя все четыре операнда `staticValue*`. |
+|----|------|--------|
+| `0` | Override | `value` |
+| `10` | AddToCurrent | `current + value` |
+| `21` | AddToStatic | `static + value` |
+| `30` | SubtractFromCurrent | `current - value` |
+| `41` | SubtractFromStatic | `static - value` |
+| `50` | SubtractWithCurrent | `value - current` |
+| `61` | SubtractWithStatic | `value - static` |
+| `70` | MultiplyWithCurrent | `value * current` |
+| `81` | MultiplyWithStatic | `value * static` |
+| `91`, `101`, `111`, `121`, `131` | CompareLessThen, CompareLessThenEquals, CompareEquals, CompareMoreThenEquals, CompareMoreThen | `1`, если `value` меньше, меньше или равно, равно, больше или равно либо больше `static` соответственно, иначе `0` |
+| `141` | Mod | `value % static`, при этом берётся абсолютное значение `static`, но не меньше `0.0001`. Для Seed Owner и Seed Instance вычисляется остаток от деления целого числа на абсолютное значение `static`, округлённое вниз до целого числа, но не меньше `1`. |
+| `151` | Pow | `value` в степени `static` |
+
+CCK показывает поле Static Value только для режимов, идентификаторы которых заканчиваются на `1`. Четыре режима с `Current` при каждом обновлении считывают текущее значение цели: параметр аватара для Avatar Animator (логическое значение в виде `1` или `0`), значение с плавающей точкой указанного по имени параметра для `Animator`, значение буфера для Variable Buffer и синхронизируемое значение для Custom Float. До сборки 27541677 (2026-12-20) для целей `Animator` всегда считывалось `0`, а режим SubtractWithCurrent считывал `0` для любой цели.

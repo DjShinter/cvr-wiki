@@ -1,218 +1,186 @@
 ---
 title: "パラメーターストリーム"
-description: "CVRParameterStream が実行時に読み取れるデータソース（CVRParameterStreamEntry.Type）の一覧です。取得した値は、Animator パラメーター、変数バッファー、カスタム浮動小数点値、アバターの Animator パラメーターに書き込めます。"
+description: "CVR Parameter Stream の全データソースと CCK が保存する番号、読み取る値とその範囲、適用モード、アバターでの動作を解説します。"
 tags: [avatars, animator, parameter-stream, runtime]
 source: "ABI.CCK.Components.CVRParameterStreamEntry (Assembly-CSharp.dll)"
-sourceHash: "964b4ade2b96"
+sourceHash: "b1f0f46ba12b"
 ---
 
-コンテンツで時刻やヘッドセットの状態、Ping、速度、体力などのゲーム内データを参照するには、`CVRParameterStream` を使います。エントリーごとにデータソースを 1 つ読み取り、その結果を Animator パラメーター、`CVRVariableBuffer`、スポーン可能なアイテムのカスタム浮動小数点値、アバターの Animator パラメーターのいずれかに書き込みます。データソースの各表には `CVRParameterStreamEntry.Type` の全列挙値を掲載しています。数値 ID には Unity がシリアライズする番号をそのまま載せているため、欠番があります。
+[CVR Parameter Stream](/cck/components/cvr-parameter-stream) を使うと、時刻やマイクのミュート状態、Ping、Rigidbody の速さなど、ゲーム内で変化する値をスクリプトなしで Animator パラメーターに反映できます。このページでは全データソースについて、CCK が保存する番号、読み取る値とその範囲、適用モードを紹介します。フィールドや更新条件、各分類で必要なコンポーネントについては、コンポーネントのページで確認できます。
 
-## ストリームエントリーの処理 [#how-a-stream-entry-works]
+## アバターでの動作 [#streams-on-an-avatar]
 
-エントリーでは、次のフィールドで読み取り元や書き込み先、値の適用方法を指定します。
+アバター上の Parameter Stream は、そのアバターを使用しているプレイヤーのクライアントでのみ動作します。ゲームはほかのプレイヤーのクライアントでアバターを読み込む際に、このコンポーネントを除去します。アバターの場合、Inspector では 2 種類の出力を設定できます。
 
-| フィールド | 用途 |
-|-------|---------|
-| `type` | 読み取るデータソースです。下記の表を参照してください。 |
-| `targetType` | `Animator`、`VariableBuffer`、`AvatarAnimator`、`CustomFloat` のいずれかです。 |
-| `applicationType` | `Override`、`AddToCurrent`、`MultiplyWithStatic`、`Clamp`、`Remap`、`CompareEquals` などの適用モードです。 |
-| `staticValue`（必要に応じて `staticValue4` まで） | 加算、乗算、比較、範囲制限、範囲変換の各モードで使う値です。 |
-| `parameterName`、`target` | 書き込み先です。 |
+| Output | 書き込み先 | ほかのプレイヤーへの反映 |
+| --- | --- | --- |
+| Avatar Animator | アバター本体の `Animator` のパラメーター。Advanced Settings メニューと共通の書き込み処理を経由します。 | あり（同期スロットのあるパラメーターの場合） |
+| Sub Animator | アバター内の別の `Animator` のパラメーター。直接書き込みます。 | なし |
 
-Unity の更新ごとに `CVRParameterStreamEntry.CheckUpdate(stream, slowUpdate)` が実行されます。書き込み先が `VariableBuffer` の場合は、低頻度の更新に合わせて実行されます。このメソッドはデータソースからローカル変数 `value`（シード値の場合は `intValue`）に値を読み取り、指定された適用モードに従って処理した結果を書き込みます。
+Avatar Animator 出力には[パラメーターの書き込み規則](/avatars/parameter-setters/)が適用されます。コアパラメーターへの書き込みは無視され、値はパラメーターの型に合わせて変換されます。ほかのプレイヤーにも値が届くのは同期スロットのあるパラメーターに限られます（[AAS の同期と保存](/avatars/aas-bookkeeping/)）。本人にだけ見えるミュートアイコンなど、アバターを使用しているプレイヤーの画面だけで値を変化させる場合は、パラメーター名の先頭に `#` を付けます。
 
-書き込み先が `AvatarAnimator` の場合、ストリームがローカルプレイヤーの使用するアバターに属しているときに限って書き込みます。処理は `PlayerSetup.ChangeAnimatorParam` を経由するため、コアパラメーターへの書き込みは無視され、同期対象のパラメーターの値はほかのプレイヤーにも届きます（[パラメーターの書き込み](/avatars/parameter-setters/)を参照）。書き込み先が `Animator` なら Unity の `Animator` に直接、`CustomFloat` ならスポーン可能なアイテムの `syncValues` に値を書き込みます。
+アバターを使用しているプレイヤーのクライアントでのみストリームが動作するため、ローカルプレイヤーの情報を読み取るデータソースは、すべてそのプレイヤーの値を読み取ります。プロップやワールドの場合は、コンポーネントの更新条件によって処理が止まらない限り、各クライアントがそれぞれの値を使ってストリームを処理します。そのため、プロップで Local Ping を使うと、表示する側の各プレイヤー自身の Ping が表示されます。
 
-## データソース一覧 [#source-catalogue]
+ほとんどのデータソースは毎フレーム更新されます。CVR Variable Buffer に書き込むエントリーだけは低頻度の更新に合わせて、1 秒あたり約 2 回更新されます。
 
-### 時刻 [#time]
+## 時刻 [#time]
 
-| ID | データソース | 説明 |
-|----|--------|-------------|
-| `0` | `TimeSeconds` | ローカル時刻を、その日の 0 時からの秒数で表します。 |
-| `10` | `TimeSecondsUtc` | UTC 時刻を、その日の 0 時からの秒数で表します。 |
-| `11` | `DateTimeSecondsUtc` | 1970-01-01 からの経過秒数です（UTC、Unix 時刻と同じ形式）。 |
+| ID | Inspector の項目名 | 値 |
+|----|----------------|-------|
+| `0` | Time Seconds | ローカル時刻の午前 0 時からの経過秒数です。小数部分にはミリ秒が反映されます。 |
+| `10` | Time Seconds Utc | 上記と同じ値を UTC で取得します。 |
 
-### ヘッドセット、フォーカス、ズーム [#headset-focus-zoom]
+## ヘッドセット、フォーカス、ズーム [#headset-focus-and-zoom]
 
-| ID | データソース | 説明 |
-|----|--------|-------------|
-| `20` | `DeviceMode` | VR では `1`、デスクトップでは `0` です。 |
-| `30` | `HeadsetOnHead` | 近接センサーが反応している間は `1` です。 |
-| `31` | `GameFocused` | ゲームウィンドウにフォーカスがある間は `1` です。 |
-| `40` | `ZoomFactor` | 現在のスコープのズーム倍率です。 |
-| `50` | `ZoomFactorCurve` | `ZoomFactor` にカーブを適用した値です。 |
-| `130` | `TimeSinceHeadsetRemoved` | `Time.time - HeadsetLastOnHead` の値です（秒）。 |
-| `131` | `TimeSinceGameUnfocused` | `Time.time - LastFocusChangeTime` の値です（秒）。 |
-| `132` | `TimeSinceAFK` | AFK 中は `Time.time - TimeAFKStarted`、それ以外は `0` です。 |
+| ID | Inspector の項目名 | 値 |
+|----|----------------|-------|
+| `20` | Device Mode | VR では `1`、デスクトップでは `0` です。 |
+| `30` | Headset On Head | ヘッドセットの近接センサーが装着を検知している間は `1` です。 |
+| `31` | Game Focused | ゲームウィンドウにフォーカスがある間は `1` です。 |
+| `40` | Zoom Factor | 現在のデスクトップモードのズーム値です。ズームしていないときは `0` で、既定のズームでは徐々に `0.5` に変化します。ズーム中にスクロールすると `0` から `0.9` の範囲で調整できます。 |
+| `50` | Zoom Factor Curve | Zoom Factor と同じ値です。 |
+| `130` | Time Since Headset Removed | ヘッドセットを外してからの経過秒数です。装着中は `0` です。 |
+| `131` | Time Since Game Unfocused | ゲームウィンドウがフォーカスを失ってからの経過秒数です。フォーカスがある間は `0` です。 |
+| `132` | Time Since AFK | AFK になってからの経過秒数です。AFK 中でなければ `0` です。 |
 
-### 目とビジーム [#vision-eye--viseme]
+## 目とリップシンク [#eyes-and-lip-sync]
 
-| ID | データソース | 説明 |
-|----|--------|-------------|
-| `60` / `70` | `EyeMovementLeftX` / `EyeMovementLeftY` | 左目の `EyeAngleInOut` と `EyeAngleDownUp` です。 |
-| `80` / `90` | `EyeMovementRightX` / `EyeMovementRightY` | 左目の項目と同じく、右目の角度を返します。 |
-| `100` / `110` | `EyeBlinkingLeft` / `EyeBlinkingRight` | `blinkProgressLeft` と `blinkProgressRight` です。 |
-| `120` | `VisemeLevel` | `LipSyncManager._visemeLoudness` の値です。 |
+| ID | Inspector の項目名 | 値 |
+|----|----------------|-------|
+| `60`, `70` | Eye Movement Left X, Left Y | アバターの左目の向きを、内側と外側（X）、下と上（Y）について、目の可動角度の範囲を `-1` から `1` に正規化した値で表します。 |
+| `80`, `90` | Eye Movement Right X, Right Y | 上記と同じ値を右目について取得します。 |
+| `100`, `110` | Eye Blinking Left, Right | 左右それぞれの目の閉じ具合を `0` から `1` の値で表します。 |
+| `120` | Viseme Level | リップシンクの音量です。コアパラメーター `VisemeLoudness` と同じ値です。 |
 
-### アバターの計測値 [#avatar-metrics]
+## アバターとローカルプレイヤー [#avatar-and-local-player]
 
-| ID | データソース | 説明 |
-|----|--------|-------------|
-| `400` | `AvatarHeight` | 自動キャリブレーションで求めたアバターの身長です。 |
-| `401` | `AvatarUpright` | アバターの上方向ベクトルとワールド座標系の上方向ベクトルの内積です。 |
-| `140` | `TimeSinceLocalAvatarLoaded` | `Time.time - timeAvatarLoaded` の値です。 |
+| ID | Inspector の項目名 | 値 |
+|----|----------------|-------|
+| `140` | Time Since Local Avatar Loaded | ゲームが最後にプレイヤーの身体となるモデルを表示してからの経過秒数です。アバターの読み込み完了時だけでなく、アバターを切り替え始めた際の代替モデルや、プレビューとして装着した Lookalike でも計測を開始します。自身のアバター上ではそのアバターの読み込みが完了した時点から数えます。プロップやワールドでは切り替えを始めた時点で計測がリセットされるため、値が小さくても新しいアバターの読み込みが完了したとは限りません。 |
+| `150` | Local World Download Percentage | 参加先のワールドをダウンロードしている間は進捗を `0` から `1` の値で表し、それ以外は `0` です。 |
+| `160` | Local FPS | 直前のフレームの処理時間から求めたフレームレートです。 |
+| `170` | Local Ping | インスタンスのゲームサーバーに対する現在の Ping です。未接続時は `0` です。 |
+| `180` | Local Player Count | ローカルプレイヤーを含む、インスタンス内のプレイヤー数です。 |
+| `190` | Local Time Since First World Join | 現在のセッションで最初にワールドに参加してからの経過秒数です。 |
+| `200` | Local Time Since World Join | 現在のワールドに参加してからの経過秒数です。 |
+| `210` | Local Player Muted | マイクをミュートしている間と、テキスト読み上げでメッセージを再生する準備中または再生中は `1` です。 |
+| `220` | Local Player Hud Enabled | HUD が表示されている間は `1` です。 |
+| `230` | Local Player Nameplates Enabled | ほかのプレイヤーのネームプレートが表示されている間は `1` です。 |
+| `240` | Local Player Height | Player Height の設定値（メートル）を `1.084` で割った値です。 |
+| `250`, `251` | Local Player Left Controller Type, Right Controller Type | それぞれの手のコントローラーの種類を数値で表します。番号の一覧はコンポーネントのページにあります。 |
+| `260` | Local Player Full Body Enabled | フルボディトラッキングが有効な間は `1` です。 |
+| `265` | Local Player Eye Tracking | ゲームがローカルプレイヤーのアイトラッキングデータを取得している間は `1` です。 |
+| `266` | Local Player Mouth Tracking | ゲームがローカルプレイヤーの口のトラッキングデータを取得している間は `1` です。 |
+| `400` | Avatar Height | アバターの視点（目）の高さです。スケールを反映したメートル単位の値です。 |
+| `401` | Avatar Upright | 現在の視点の高さを直立時の高さで割った `0` から `1` の値です。しゃがんだり、うつ伏せになったり、身体を傾けたりすると小さくなります。 |
 
-### ローカルプレイヤーの状態 [#local-player-state]
+## 手と入力 [#hands-and-input]
 
-| ID | データソース | 説明 |
-|----|--------|-------------|
-| `150` | `LocalWorldDownloadPercentage` | ワールドの読み込み中に、ダウンロードの進捗を `0..1` の値で表します。 |
-| `160` | `LocalFPS` | `1f / Time.deltaTime` の値です。 |
-| `170` | `LocalPing` | `NetworkManager.GameNetworkPing` の値です。 |
-| `180` | `LocalPlayerCount` | `NetworkPlayers.Count + 1` です（自分を含みます）。 |
-| `190` / `200` | `LocalTimeSinceFirstWorldJoin` / `LocalTimeSinceWorldJoin` | セッションで最初にワールドに入ってからの秒数と、現在のワールドに入ってからの秒数です。 |
-| `210` | `LocalPlayerMuted` | マイクのミュート状態です。テキスト読み上げの再生中かどうかも考慮されます。 |
-| `220` | `LocalPlayerHudEnabled` | 設定 `GeneralShowHud` の値です。 |
-| `230` | `LocalPlayerNameplatesEnabled` | `ShouldDisplayRemoteNameplate()` の結果です。 |
-| `240` | `LocalPlayerHeight` | `playerHeight` の値です。 |
-| `250` / `251` | `LocalPlayerLeftControllerType` / `LocalPlayerRightControllerType` | `eXRControllerType` の列挙値です。 |
-| `260` | `LocalPlayerFullBodyEnabled` | `BodySystem.FullBodyActive` の値です。 |
+| ID | Inspector の項目名 | 値 |
+|----|----------------|-------|
+| `270`, `280` | Trigger Left Value, Trigger Right Value | トリガーを引いている量を `0` から `1` の値で表します。デスクトップでは左側の値は常に `0` です。 |
+| `290`, `300` | Grip Left Value, Grip Right Value | グリップを握っている量を `0` から `1` の値で表します。デスクトップでは左側の値は常に `0` です。 |
+| `310`, `320` | Gripped Object Left, Gripped Object Right | 該当する手にオブジェクトを持っている間は `1` です。デスクトップでは 1 つだけ持てるオブジェクトの有無が右側の値に反映され、左側の値は `0` のままです。 |
+| `1000` から `1004` | Input Car Steering, Accelerate, Brake, Handbrake, Boost | 乗り物の操作入力です。 |
+| `1100`, `1101` | Input Movement X, Y | 左右（X）と前後（Y）の移動入力です。 |
+| `1110`, `1111` | Input Look X, Y | 視点操作の生の入力値です。 |
+| `1120` | Input Jump | ジャンプ入力を押している間は `1` です。 |
+| `1150`, `1151` | Input Gesture Left, Right | 該当する手のジェスチャーです。`GestureLeft` と `GestureRight` と同じ値です（[ハンドジェスチャー](/avatars/hand-gestures/)を参照）。 |
 
-### トリガー、グリップ、つかんだオブジェクト [#trigger-grip-grabbed-object]
+## Transform [#transform]
 
-| ID | データソース | 説明 |
-|----|--------|-------------|
-| `270` / `280` | `TriggerLeftValue` / `TriggerRightValue` | `interactLeftValue` と `interactRightValue` です（左側の値は VR 専用です）。 |
-| `290` / `300` | `GripLeftValue` / `GripRightValue` | `gripLeftValue` と `gripRightValue` です（左側の値は VR 専用です）。 |
-| `310` / `320` | `GrippedObjectLeft` / `GrippedObjectRight` | オブジェクトをつかんでいる間は `1` です。 |
+この分類では Parameter Stream コンポーネントを追加したゲームオブジェクトの Transform を読み取ります。
 
-### Transform [#transform]
+| ID | Inspector の項目名 | 値 |
+|----|----------------|-------|
+| `500` から `502` | Transform Global Position X, Y, Z | ワールド座標での位置です。 |
+| `510` から `512` | Transform Global Rotation X, Y, Z | ワールド座標でのオイラー角です。`0` から `360` の範囲です。 |
+| `513` から `515` | Transform Global Scale X, Y, Z | ワールド座標での概算スケール（lossy scale）です。 |
+| `520` から `522` | Transform Local Position X, Y, Z | ローカル座標での位置です。 |
+| `530` から `532` | Transform Local Rotation X, Y, Z | ローカル座標でのオイラー角です。`0` から `360` の範囲です。 |
+| `533` から `535` | Transform Local Scale X, Y, Z | ローカルスケールです。 |
 
-このグループのデータソースは、`target` に設定したゲームオブジェクトの Transform から値を取得します。
+## 流体領域 [#fluid-volumes]
 
-| ID | データソース | 説明 |
-|----|--------|-------------|
-| `500` / `501` / `502` | `TransformGlobalPositionX/Y/Z` | ワールド座標での位置です。 |
-| `510` / `511` / `512` | `TransformGlobalRotationX/Y/Z` | ワールド座標でのオイラー角です。 |
-| `520` / `521` / `522` | `TransformLocalPositionX/Y/Z` | ローカル座標での位置です。 |
-| `530` / `531` / `532` | `TransformLocalRotationX/Y/Z` | ローカル座標でのオイラー角です。 |
+アバターではローカルプレイヤー自身の状態を読み取ります。プロップでは Parameter Stream のあるゲームオブジェクトまたはその親にある [Physics Influencer](/cck/components/physics-influencer) を参照します。
 
-### 流体領域 [#fluid-volume]
+| ID | Inspector の項目名 | 値 |
+|----|----------------|-------|
+| `600` | Fluid Volume Submerged | プレイヤーが肩まで流体に浸かっている間（アバター）、またはプロップが流体内にある間は `1` です。 |
+| `601` | Fluid Volume Depth | プレイヤーまたはプロップが流体に浸かっている深さです。 |
+| `602` | Fluid Volume Time Since Entered | 流体に入ってからの経過秒数です。 |
+| `603` | Fluid Volume Time Since Exit | 流体から出てからの経過秒数です。 |
 
-流体領域に関する値の読み取り元は、参照が `Avatar` なら `BetterBetterCharacterController`、`Spawnable` ならバインド先の `FluidInfluencer` です。
+## インスタンスとメニュー [#instance-and-menus]
 
-| ID | データソース | 説明 |
-|----|--------|-------------|
-| `600` | `FluidVolumeSubmerged` | アバターが肩まで浸かっている場合、または FluidInfluencer が流体内にある場合は `1` です。 |
-| `601` | `FluidVolumeDepth` | `GetImmersionDepth()` または `GetDepth()` の結果です。 |
-| `602` | `FluidVolumeTimeSinceEntered` | 流体に入ったときのイベントからの経過秒数です。 |
-| `603` | `FluidVolumeTimeSinceExit` | 流体から出たときのイベントからの経過秒数です。 |
+| ID | Inspector の項目名 | 値 |
+|----|----------------|-------|
+| `1400` | Current Instance Type | インスタンスの公開範囲の種類を数値で表します。番号の一覧はコンポーネントのページにあります。 |
+| `1401` | Is Private Instance | 非公開インスタンスでは `1` です。 |
+| `1402` | Is Public Instance | 非公開以外のインスタンスでは `1` です。 |
+| `1403` | Is Group Instance | グループインスタンスでは `1` です。 |
+| `3000` | Is Any Menu Open | ゲーム内のいずれかのメニューが開いている間は `1` です。 |
+| `3001` | Is Main Menu Open | Main Menu が開いている間は `1` です。 |
+| `3002` | Is Quick Menu Open | Quick Menu が開いている間は `1` です。 |
+| `10000` | ChatBox Is Typing | ローカルプレイヤーの入力中インジケーターが表示されている間は `1` です。 |
 
-### 入力 [#input]
+## 物理演算、乗り物、戦闘、ナビゲーション [#physics-vehicles-combat-and-navigation]
 
-| ID | データソース | 説明 |
-|----|--------|-------------|
-| `1000` / `1001` / `1002` / `1003` / `1004` | `InputCarSteering` / `Accelerate` / `Brake` / `Handbrake` / `Boost` | 乗り物の操作入力です。 |
-| `1100` / `1101` | `InputMovementX` / `InputMovementY` | `movementVector.x` と `.z` の生の値です。 |
-| `1110` / `1111` | `InputLookX` / `InputLookY` | 視点操作の軸の生の入力値です。 |
-| `1120` | `InputJump` | ジャンプ入力を押している間は `1` です。 |
+この分類では Parameter Stream のあるゲームオブジェクトまたはその親にあるコンポーネントを参照します。該当するコンポーネントがなければ `0` のままです。
 
-### インスタンス [#instance]
+| ID | Inspector の項目名 | 参照先 | 値 |
+|----|----------------|-------|-------|
+| `1600` | Rigidbody/Speed | `Rigidbody` | 速さ（メートル毎秒）。 |
+| `1601` から `1603` | Rigidbody/Velocity X, Y, Z | `Rigidbody` | ワールド座標での速度。 |
+| `1604` から `1606` | Rigidbody/Local Velocity X, Y, Z | `Rigidbody` | Rigidbody のローカル座標での速度。 |
+| `1610` | Rigidbody/Acceleration | `Rigidbody` | 1 秒あたりの速度変化の大きさ。 |
+| `1611` から `1613` | Rigidbody/Acceleration X, Y, Z | `Rigidbody` | ワールド座標での加速度。 |
+| `1614` から `1616` | Rigidbody/Local Acceleration X, Y, Z | `Rigidbody` | ローカル座標での加速度。 |
+| `1700` | WheelHubController/Current Speed | [CVR Wheel Hub Controller](/cck/components/cvr-wheel-hub-controller) | 前進速度。 |
+| `1701` | WheelHubController/Speed Factor | CVR Wheel Hub Controller | 速度係数。 |
+| `1710` | WheelHubController/Is Grounded | CVR Wheel Hub Controller | いずれかの車輪が地面に接している間は `1`。 |
+| `1720` | WheelController/Is Grounded | [CVR Wheel Controller](/cck/components/cvr-wheel-controller) | 該当する車輪が地面に接している間は `1`。 |
+| `1721` | WheelController/RPM | CVR Wheel Controller | 該当する車輪の毎分回転数。 |
+| `1800` から `1802` | Current Health, Current Armor, Current Shield | アバターではワールドの [Combat System](/cck/components/combat-system)、プロップでは [Object Health](/cck/components/object-health) | 現在の各値。 |
+| `1900` | NavMeshAgent/Speed | `NavMeshAgent` | 速さ。 |
+| `1901` | NavMeshAgent/Remaining Distance | `NavMeshAgent` | 経路上の残りの距離。 |
+| `1902` | NavMeshAgent/Has Path | `NavMeshAgent` | エージェントに経路が設定されている間は `1`。 |
+| `1903` | NavMeshAgent/On OffMeshLink | `NavMeshAgent` | Off-Mesh Link 上にいる間は `1`。 |
+| `1904` | NavMeshAgent/OffMeshLink Type | `NavMeshAgent` | 使用中のリンクがある場合は、その種類。 |
+| `2000` | Leg/Is on ground | [CVR Leg](/cck/components/cvr-leg) | 該当する足が地面に接している間は `1`。 |
 
-| ID | データソース | 説明 |
-|----|--------|-------------|
-| `1400` | `CurrentInstanceType` | `InstancePrivacyType` の列挙値です。 |
-| `1401` | `IsPrivateInstance` | 非公開インスタンスでは `1` です。 |
-| `1402` | `IsPublicInstance` | 非公開以外のインスタンスでは `1` です。 |
-| `1403` | `IsGroupInstance` | グループインスタンスでは `1` です。 |
+## オーナー、シード値、プレイヤーカラー [#owner-seeds-and-player-colours]
 
-### Rigidbody [#rigidbody]
+この分類はアバターとプロップで利用でき、ワールドでは `0` のままです。ここでいうオーナーは、アバターを使用しているプレイヤーまたはプロップをスポーンしたプレイヤーです。
 
-Rigidbody に関する値は、`stream.rigidBody` のバインド先から取得します。
+| ID | Inspector の項目名 | 値 |
+|----|----------------|-------|
+| `90000` | Seed Owner | オーナーのユーザー ID の CRC32 値です。すべてのクライアントで同じ数値になります。 |
+| `90001` | Seed Instance | プロップのインスタンス ID の CRC32 値です。プロップ専用です。 |
+| `90010` | Is Owner | ローカルプレイヤーがスポーンしたプロップでは `1`、ほかのプレイヤーのプロップでは `0` です。アバターのストリームは使用者のクライアントでのみ動作するため、常に `1` になります。 |
+| `90100` から `90102` | Owner Primary Color R, G, B | オーナーのプライマリカラーです。各チャンネルは `0` から `1` の範囲です。 |
+| `90103` から `90105` | Owner Secondary Color R, G, B | オーナーのセカンダリカラーです。 |
+| `90106` から `90108` | Owner Emission Color R, G, B | オーナーのエミッションカラーです。プライマリカラーを発光色として使う設定の場合はプライマリカラー、それ以外はセカンダリカラーです。 |
 
-| ID | データソース | 説明 |
-|----|--------|-------------|
-| `1600` | `RigidBodySpeed` | `velocity.magnitude` の値です。 |
-| `1601` / `1602` / `1603` | `RigidBodyVelocityX/Y/Z` | ワールド座標での速度の各成分です。 |
-| `1604` / `1605` / `1606` | `RigidBodyLocalVelocityX/Y/Z` | ローカル座標での速度です（`InverseTransformDirection`）。 |
-| `1610` | `RigidBodyAcceleration` | `deltaVelocity.magnitude` の値です。 |
-| `1611` / `1612` / `1613` | `RigidBodyAccelerationX/Y/Z` | ワールド座標での加速度の各成分です。 |
-| `1614` / `1615` / `1616` | `RigidBodyLocalAccelerationX/Y/Z` | ローカル座標での加速度です。 |
-
-### ホイールコントローラー [#wheel-controllers]
-
-| ID | データソース | 説明 |
-|----|--------|-------------|
-| `1700` | `WheelHubControllerForwardSpeed` | `GetForwardSpeed()` の結果です。 |
-| `1701` | `WheelHubControllerSpeedFactor` | `GetSpeedFactor()` の結果です。 |
-| `1710` | `WheelHubControllerGrounded` | いずれかの車輪が接地していれば `1` です。 |
-| `1720` | `WheelControllerGrounded` | 車輪ごとの接地状態です。 |
-| `1721` | `WheelControllerRPM` | 車輪ごとの毎分回転数です。 |
-
-### 戦闘 [#combat]
-
-| ID | データソース | 説明 |
-|----|--------|-------------|
-| `1800` | `CurrentHealth` | アバターでは `CombatSystem.currentHealth`、スポーン可能なアイテムでは `objectHealth.currentHealth` です。 |
-| `1801` | `CurrentArmor` | 体力と同じ仕組みで取得する、現在のアーマー値です。 |
-| `1802` | `CurrentShield` | 体力と同じ仕組みで取得する、現在のシールド値です。 |
-
-### NavMesh Agent [#navmesh-agent]
-
-| ID | データソース | 説明 |
-|----|--------|-------------|
-| `1900` | `NavMeshAgentSpeed` | `velocity.magnitude` の値です。 |
-| `1901` | `NavMeshAgentRemainingDistance` | `remainingDistance` の値です。 |
-| `1902` | `NavMeshAgentHasPath` | `hasPath` が真なら `1` です。 |
-| `1903` | `NavMeshAgentOnOffMeshLink` | Off-Mesh Link 上にいる場合は `1` です。 |
-| `1904` | `NavMeshAgentOffMeshLinkType` | 現在のリンクが有効であれば、その種類を返します。 |
-
-### その他 [#misc]
-
-| ID | データソース | 説明 |
-|----|--------|-------------|
-| `2000` | `LegIsOnGround` | `CVRLeg.IsFootOnGround()` で取得する、足ごとの接地状態です。 |
-| `3000` | `IsAnyMenuOpen` | `ViewManager.IsAnyMenuOpen` の値です。 |
-| `3001` | `IsMainMenuOpen` | `ViewManager.IsViewShown` の値です。 |
-| `3002` | `IsQuickMenuOpen` | `CVR_MenuManager.IsViewShown` の値です。 |
-| `10000` | `ChatBoxIsTyping` | `LocalPlayerBubble.IsTypingIndicatorActive` の値です。 |
-
-### 固定シード値とオーナーの判定 [#stable-seeds--ownership]
-
-| ID | データソース | 説明 |
-|----|--------|-------------|
-| `90000` | `SeedOwner` | オーナーのユーザー ID の CRC32 です。リモートアバターでは `PlayerDescriptor.ownerId`、ローカルアバターではローカルの `ownerId`、スポーン可能なアイテムではアイテムの `ownerId` を使います。`intValue` に格納されるため、`Mod` は整数として処理します。 |
-| `90001` | `SeedInstance` | スポーン可能なアイテムの `instanceId` の CRC32 です。この種類のアイテムだけが対象です。 |
-| `90010` | `IsOwner` | 表示しているプレイヤーがアバターやスポーン可能なアイテムのオーナーなら `1` です。 |
-
-### オーナーのプレイヤーカラー [#owner-player-colors]
-
-この 9 種類のソースは、オーナーのプレイヤーカラーの各チャンネルを `0` から `1` の値で読み取ります。オーナーは、アバターの `PlayerDescriptor.ownerId`（指定がなければローカルの `ownerId`）、またはスポーン可能なアイテムの `ownerId` で決まります。参照先が `World` の場合は常に `0` になり、オーナーがインスタンス内にいない場合は ChilloutVR の既定色を読み取ります。
-
-| ID | ソース | 説明 |
-|----|--------|-------------|
-| `90100` から `90102` | `OwnerPrimaryColorR`、`G`、`B` | プライマリカラーの各チャンネルです。 |
-| `90103` から `90105` | `OwnerSecondaryColorR`、`G`、`B` | セカンダリカラーの各チャンネルです。 |
-| `90106` から `90108` | `OwnerEmissionColorR`、`G`、`B` | エミッションカラーの各チャンネルです。オーナーがプライマリカラーを発光色として使う設定にしている場合はプライマリカラー、それ以外の場合はセカンダリカラーを読み取ります。 |
+CRC32 は最大約 43 億の整数です。Float で整数を正確に表せるのは約 1670 万までで、CRC32 の値の半分は Int パラメーターの表現範囲にも収まりません。そのため、シード値には整数のまま計算する下記の `Mod` モードを使います。Seed Owner に `Mod` を適用し、Static Value を `4` にすると、プレイヤーごとに `0` から `3` の固定値を取得できます。オーナーがインスタンス内にいない場合、ChilloutVR の既定色を読み取ります。
 
 ## 適用モード [#application-modes]
 
-| ID | モード | 処理 |
+各エントリーは読み取った値と固定値（Static Value）または書き込み先の現在値を組み合わせ、計算結果を書き込みます。
+
+| ID | モード | 結果 |
 |----|------|--------|
-| `0` | `Override` | `output = value` |
-| `10` | `AddToCurrent` | `output = currentTargetValue + value` |
-| `21` | `AddToStatic` | `output = staticValue + value` |
-| `30` | `SubtractFromCurrent` | `output = currentTargetValue - value` |
-| `41` | `SubtractFromStatic` | `output = staticValue - value` |
-| `50` | `SubtractWithCurrent` | `output = value - currentTargetValue` |
-| `61` | `SubtractWithStatic` | `output = value - staticValue` |
-| `70` | `MultiplyWithCurrent` | `output = value * currentTargetValue` |
-| `81` | `MultiplyWithStatic` | `output = value * staticValue` |
-| `91` / `101` / `111` / `121` / `131` | `CompareLessThen` / `CompareLessThenEquals` / `CompareEquals` / `CompareMoreThenEquals` / `CompareMoreThen` | `output = (value <op> staticValue) ? 1 : 0` |
-| `141` | `Mod` | `output = value % max(abs(staticValue), 0.0001)`（シード値は整数として処理します） |
-| `151` | `Pow` | `output = pow(value, staticValue)` |
-| `200` | `Clamp` | `output = clamp(value, staticValue, staticValue2)` |
-| `201` | `Remap` | `output = remap(value, 0, 1, staticValue, staticValue2)` |
-| `202` | `ClampRemap` | `staticValue*` の 4 つの値を使い、範囲を制限してから別の範囲に変換します。 |
+| `0` | Override | `value` |
+| `10` | AddToCurrent | `current + value` |
+| `21` | AddToStatic | `static + value` |
+| `30` | SubtractFromCurrent | `current - value` |
+| `41` | SubtractFromStatic | `static - value` |
+| `50` | SubtractWithCurrent | `value - current` |
+| `61` | SubtractWithStatic | `value - static` |
+| `70` | MultiplyWithCurrent | `value * current` |
+| `81` | MultiplyWithStatic | `value * static` |
+| `91`, `101`, `111`, `121`, `131` | CompareLessThen, CompareLessThenEquals, CompareEquals, CompareMoreThenEquals, CompareMoreThen | `1`（`value` が `static` より小さい、以下、等しい、以上、大きいという各条件を満たす場合）。それ以外は `0`。 |
+| `141` | Mod | `value % static`。計算には `static` の絶対値を使い、最小値を `0.0001` とします。Seed Owner と Seed Instance では、`static` の絶対値の小数部分を切り捨て、最小値を `1` とした整数で剰余を求めます。 |
+| `151` | Pow | `value` の `static` 乗。 |
+
+CCK で Static Value フィールドが表示されるのは、ID の末尾が `1` のモードだけです。4 つの `Current` モードは、更新ごとに書き込み先の現在値を読み取ります。Avatar Animator ではアバターのパラメーター（Bool は `1` または `0`）、`Animator` では指定した名前のパラメーターの Float 値、Variable Buffer ではバッファーの値、カスタム浮動小数点値では同期値を読み取ります。ビルド 27541677（2026年12月20日）より前は、`Animator` を対象とする場合は常に `0` を読み取り、SubtractWithCurrent ではすべての書き込み先で `0` を読み取っていました。

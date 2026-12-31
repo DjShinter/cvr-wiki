@@ -1,22 +1,22 @@
 ---
 title: RPG voor één speler
-description: Een RPG voor één speler in een wereld, met HP, XP, niveaus en goud. De XP-drempel loopt per niveau op en het spel bewaart de voortgang via FileStorage.
+description: Een RPG voor één speler in een wereld, met HP, XP, niveaus, goud, oplopende XP-drempels en opslag via FileStorage.
 tags: [wasm, examples, world, game, rpg]
 source: docs/examples/world/RpgGame.cs
-sourceHash: "de9fd1ab41fd"
+sourceHash: "170fd737bfe1"
 ---
 
-Dit voorbeeld vormt de basis voor een RPG met drie actieknoppen (Attack, Heal en Rest) en vier labels voor de statistieken (HP, Level, XP en Gold). Zodra de speler de XP-drempel bereikt, gaat het niveau automatisch omhoog. Het script bewaart de voortgang via `FileStorage`. De opslag is aan de wereld gekoppeld, maar elke client bewaart de inhoud van het bestand lokaal, zodat iedere speler een eigen opslagbestand heeft. Gevechten met vijanden, een inventaris en missies kunnen voortbouwen op de speltoestand die het script al bijhoudt. Het script draait in een wereld, vooral omdat het afhankelijk is van `FileStorage`.
+Dit voorbeeld biedt een eenvoudige basis voor een RPG. Het bevat drie actieknoppen (Attack, Heal, Rest), vier labels voor statistieken (HP, Level, XP, Gold), automatische niveauverhoging zodra de XP een drempel bereikt en opslag via `FileStorage`. De opslag is gekoppeld aan de wereld, maar de bestandsinhoud is lokaal per client, zodat elke speler een eigen opslagbestand heeft. Ontmoetingen met vijanden, een inventaris en missies kunnen voortbouwen op de bestaande speltoestand. Het voorbeeld werkt alleen in een wereld vanwege de afhankelijkheid van `FileStorage`. In een prop hebben de opslagaanroepen geen effect.
 
-## Scèneconfiguratie [#scene-setup]
+## Scèneconfiguratie
 
-Voeg aan de wereld een Canvas toe met vier TMP-labels voor de statistieken (`hpLabel`, `levelLabel`, `xpLabel`, `goldLabel`) en een `statusLabel` om het resultaat van acties te tonen.
+Maak een Canvas in de wereld met vier TMP-labels (`hpLabel`, `levelLabel`, `xpLabel`, `goldLabel`) en een `statusLabel` voor het resultaat van acties.
 
-Maak de actieknoppen Attack, Heal en Rest en koppel ze in die volgorde aan `OnAttackClicked`, `OnHealClicked` en `OnRestClicked`. Voeg daarnaast een knop Reset toe die `OnResetClicked` aanroept. De vier methoden zijn gedeclareerd als `public` en dragen het attribuut `[ExternallyVisible]`.
+Voeg drie actieknoppen toe (Attack, Heal en Rest) en koppel ze in die volgorde aan `OnAttackClicked`, `OnHealClicked` en `OnRestClicked`. Voeg ook een knop Reset toe die `OnResetClicked` aanroept. Alle vier de methoden zijn `public` en hebben het attribuut `[ExternallyVisible]`.
 
-Voeg de component `RpgGame` toe aan het hoofdobject van de wereld en koppel alle labels aan die component. Stel vervolgens `saveFileName` in, met `rpg-save.bin` als standaardwaarde.
+Plaats de component `RpgGame` op een GameObject in de wereld, sleep alle labels naar de component en stel `Save File Name` in (standaard `rpg-save.bin`).
 
-## Indeling van het opslagbestand [#save-format]
+## Indeling van het opslagbestand
 
 ```text
 [1 byte  ] SAVE_VERSION
@@ -28,9 +28,9 @@ Voeg de component `RpgGame` toe aan het hoofdobject van de wereld en koppel alle
 [4 bytes ] xpForNext
 ```
 
-Voor het opslagbestand van 25 bytes bouwt het script de gegevens op met een `BufferWriter` en geeft het de buffer als `w.Span` door aan `FileStorage.WriteFile`. Bij het laden leest het de bestandsinhoud uit met `new BufferReader(file.Bytes)`. Zo is voor elke opslag- of laadbewerking één hostaanroep naar `FileStorage` nodig.
+Het opslagbestand beslaat 25 bytes. Het script bouwt de binaire gegevens op met een `BufferWriter`, geeft ze als `w.Span` door aan `FileStorage.WriteFile` en leest ze terug met `new BufferReader(file.Bytes)`. Zo volstaat per opslag- of laadbewerking één aanroep naar `FileStorage`.
 
-## Oplopende XP-drempels [#level-up-curve]
+## Oplopende XP-drempels
 
 ```csharp
 private void AddXp(int amount)
@@ -47,34 +47,43 @@ private void AddXp(int amount)
 }
 ```
 
-Telkens als de speler een niveau stijgt, verhoogt het script de maximale HP met 10, vult het de HP aan tot het nieuwe maximum en verhoogt het de volgende drempel met 50 XP. Stem deze waarden af op het spel. De `while`-lus verwerkt ook alle tussenliggende niveaus wanneer één aanroep genoeg bonus-XP oplevert om meerdere drempels te passeren.
+Bij elk nieuw niveau stijgt de maximale HP met 10, wordt de HP volledig aangevuld en stijgt de XP-drempel voor het volgende niveau met 50. Pas de waarden aan het spel aan. De `while`-lus zorgt ervoor dat ook bij een grote XP-bonus die in één aanroep meerdere drempels overschrijdt, alle niveauverhogingen worden toegepast.
 
-## Tips en veelgemaakte fouten [#tips-and-common-mistakes]
+## Tips en veelgemaakte fouten
 
-Het voorbeeld slaat de voortgang na elke klik op, omdat een schrijfbewerking van 25 bytes weinig kost. Sla doorgaans alleen op bij relevante wijzigingen in de speltoestand en lees of schrijf nooit in `Update`. Opslaan bij elk frame heeft geen nut en overschrijdt al snel het opslagquotum. Roep ook `FileStorage.GetTotalSize()` niet bij elke opslagbewerking aan om het quotum te controleren. Zodra een schrijfbewerking het quotum zou overschrijden, mislukt de bewerking en meldt de `catch` de fout.
+In dit voorbeeld wordt na elke druk op een knop opgeslagen, omdat de bewerking weinig kost (25 bytes per klik). Sla in het algemeen alleen op bij relevante wijzigingen in de speltoestand en lees of schrijf nooit in `Update`. Elke schrijfbewerking naar schijf kost tijd, waardoor opslaan per frame ten koste gaat van de beschikbare frametijd en het tijdsbudget van het script. Het opslagquotum telt alleen de bestandsgroottes, dus herhaaldelijk hetzelfde kleine bestand herschrijven vult het quotum niet. Roep ook niet bij elke opslagbewerking `FileStorage.GetTotalSize()` aan om het quotum te controleren. Een schrijfbewerking die het quotum zou overschrijden mislukt en de `catch` meldt de fout.
 
-Het script controleert met `StorageReady()` de rechten `FileStorageApiAllowed` en `FileStorageReadRawFiles` en vraagt toestemming zodra een van beide ontbreekt. De huidige build van het spel vereist beide rechten om het opslagbestand te kunnen aanmaken (zie [Bestandsopslag](../../file-storage.md#differences-in-the-current-game-build)).
+`StorageReady()` controleert zowel `FileStorageApiAllowed` als `FileStorageReadRawFiles`. Zodra een van beide rechten ontbreekt, vraagt het script toestemming, omdat de huidige build beide vereist om het opslagbestand aan te maken (zie [Bestandsopslag](../../file-storage.md#differences-in-the-current-game-build)).
 
-Begin opnieuw wanneer het opslagbestand ontbreekt, beschadigd is of een ander versienummer heeft. De voortgang gaat dan verloren, maar het spel blijft speelbaar.
+Begin met de oorspronkelijke waarden als het opslagbestand beschadigd is, ontbreekt of een ander versienummer heeft. De voortgang van de speler gaat dan verloren, maar het spel blijft speelbaar.
 
-Houd de speltoestand bij met primitieve waarden. De typen `int` en `byte` laten zich met `BufferWriter` compact opslaan. Gebruik zelfgedefinieerde serialiseerbare klassen alleen als die het maken van het spel echt vereenvoudigen. Sla HP op als een geheel getal om bytes te besparen en precisiefouten door een `float` te voorkomen. Bewaar een momentopname van de voortgang en leid het spelverloop af uit gebeurtenissen of aparte logbestanden, want een opslagbestand waaraan elke actie wordt toegevoegd, blijft onbeperkt groeien. Omdat de module reflectie standaard uitschakelt, vallen serializers zoals `Newtonsoft.Json` af. De gebruikelijke aanpak is opslag met `BufferWriter` en `BufferReader`.
+Bewaar de speltoestand in primitieve typen. `int` en `byte` laten zich compact opslaan met `BufferWriter`. Gebruik daarom alleen eigen serialiseerbare klassen als die het ontwikkelen van het spel echt vereenvoudigen. Bewaar HP als geheel getal in plaats van als `float` om precisiefouten te voorkomen en bytes te besparen. Sla steeds een momentopname op en vermijd een formaat dat onbeperkt groeit (bijvoorbeeld door elke actie toe te voegen) en leid het spelverloop af uit gebeurtenissen of afzonderlijke logbestanden. Serializers die op reflectie steunen, zoals `Newtonsoft.Json`, vallen af zolang reflectie uitstaat. Die is alleen aan te zetten via Enable Reflection op een `CCK Wasm Project Descriptor`. De gebruikelijke aanpak is `BufferWriter` en `BufferReader`.
 
-Gebruik bij willekeurige worpen `UnityEngine.Random.Range(...)` met de volledige naamruimte, omdat `using System;` ook `System.Random` beschikbaar maakt.
+Gebruik voor willekeurige worpen `UnityEngine.Random.Range(...)` met de volledige naamruimte, omdat `using System;` ook `System.Random` beschikbaar maakt.
 
-## Scriptvalidator [#validator]
+## Testprocedure
 
-Valideer het script door `RpgGame.cs` in de [scriptvalidator](../../validator.mdx) te plakken en de context **World** te kiezen. Bij **Avatar** en **Prop** merkt de validator `FileStorage` en `WorldPermissions` aan als API's die alleen in werelden beschikbaar zijn.
+1. Gebruik Build & Test in de builder van de CCK en accepteer het toestemmingsverzoek met File Storage en Read User Files ingeschakeld.
+2. Druk enkele keren op Attack tot het niveau stijgt en daarna op Heal en Rest.
+3. Betreed de wereld opnieuw. Het niveau, de XP en het goud worden hersteld uit het opslagbestand.
+4. Druk op Reset om opnieuw te beginnen. Verwijder het bestand `WasmPermissions.json` van de wereld om het toestemmingsverzoek opnieuw te zien, zoals beschreven in [05: Kladblok met bestandsopslag](../05-file-storage-notepad.md#where-the-note-is-saved).
 
-## Uitbreidingen [#extending-it]
+## Scriptvalidator
+
+Plak `RpgGame.cs` in de [scriptvalidator](../../validator.mdx) en kies de context **World**. Bij **Avatar** of **Prop** merkt de validator `FileStorage` en `WorldPermissions` aan als API's die alleen in werelden beschikbaar zijn.
+
+## Uitbreidingen
 
 | Uitbreiding | Aanpak |
 | --- | --- |
-| Inventaris | Gebruik een array `int[] itemIds` of `byte[] itemCounts` en serialiseer de lengte, gevolgd door de bytes. |
-| Vijanden | Volg het patroon van `TurnBasedGame`. Laat daarbij de wereld de speltoestand bepalen en NPC-logica de vijand besturen. |
-| Missies | Houd de missievoortgang bij in een array `byte[] questFlags` en wijzig de bijbehorende bits wanneer de speler een voorwerp oppakt of een locatie bezoekt. |
-| Multiplayer | [RPG met netwerksynchronisatie](networked-rpg.md) laat zien hoe dit voorbeeld kan worden uitgebreid tot een RPG voor meerdere spelers in een gedeelde wereld. |
+| Inventaris | Gebruik een array `int[] itemIds` of `byte[] itemCounts`. Serialiseer de lengte gevolgd door de bytes. |
+| Vijanden | Gebruik een lus zoals in `TurnBasedGame`, waarin de wereld de rol van eigenaar vervult en de vijand door NPC-logica wordt bestuurd. |
+| Missies | Gebruik een array `byte[] questFlags` waarin specifieke bits omslaan zodra de speler een voorwerp oppakt of een locatie bezoekt. |
+| Multiplayer | [RPG met netwerksynchronisatie](networked-rpg.md) laat zien hoe dit voorbeeld uit te breiden is tot een RPG voor meerdere spelers in een gedeelde wereld. |
 
-## Volledige broncode [#full-source]
+## Volledige broncode
+
+Het script is ook te downloaden via [/assets/examples/world/RpgGame.cs](/assets/examples/world/RpgGame.cs).
 
 ```csharp
 using System;
@@ -257,6 +266,6 @@ public partial class RpgGame : WasmBehaviour
 }
 ```
 
-## Verwante onderwerpen [#related]
+## Verwante onderwerpen
 
-De opslag-API staat beschreven in [Bestandsopslag](../../file-storage.md). [BufferReader en BufferWriter](../../api/buffer-reader-writer.md) behandelt het compact opslaan van binaire gegevens. Het [Idle-spel](idle.md) gebruikt een vergelijkbaar patroon om op tijd gebaseerde voortgang op te slaan en te laden.
+[Bestandsopslag](../../file-storage.md) beschrijft de opslag-API en [BufferReader en BufferWriter](../../api/buffer-reader-writer.md) de binaire indeling. Het [idle-spel](idle.md) gebruikt een vergelijkbaar opslag- en laadpatroon voor voortgang op basis van tijd.

@@ -1,59 +1,57 @@
 ---
 title: "CVR Mirror"
-description: "Lustro z ustawieniami rozdzielczości odbicia, maski warstw, częstotliwości renderowania, odrzucania zasłoniętych obiektów i wyłączania oświetlenia obliczanego dla poszczególnych pikseli."
+description: "Komponent lustra z ustawieniami rozdzielczości, warstw odbicia, pomijania klatek, odrzucania zasłoniętych obiektów i wyłączania świateł obliczanych dla poszczególnych pikseli."
 tags: [cck, components, rendering, worlds]
 source: "CVRMirror (Assembly-CSharp.dll)"
-sourceHash: "0735d6245a67"
+sourceHash: "08d1f2c2a63e"
 ---
 
-CVR Mirror renderuje odbicie względem płaszczyzny lustra na siatce obiektu, na którym się znajduje. Użyj prefabu lustra z CCK lub przycisku **Setup Mirror** w panelu Inspector, a następnie wybierz warstwy widoczne w odbiciu.
+CVR Mirror renderuje odbicie względem płaszczyzny lustra na siatce obiektu, na którym się znajduje. Użyj prefabu lustra z CCK lub przycisku Setup Mirror w panelu Inspector, a następnie wybierz warstwy widoczne w odbiciu.
 
 <Badge text="Dozwolone w światach" variant="success" />
 
 ## Konfiguracja [#setup]
 
-Lustro wymaga komponentów `MeshRenderer` i `MeshFilter` na tym samym obiekcie GameObject. Jeśli któregoś brakuje, edytor wyłącza komponent lustra i udostępnia w panelu Inspector dwa przyciski.
+Lustro wymaga komponentów `MeshRenderer` i `MeshFilter` na tym samym obiekcie GameObject. Jeśli ich brakuje, panel Inspector wyłącza komponent lustra i udostępnia dwa przyciski.
 
 | Przycisk | Działanie |
-|---|---|
-| **Setup Mirror** | Dodaje czworokąt z materiałem `Mirror`, a obiekt o wymiarach jednostkowych skaluje do rozmiaru 3 na 2. W odbiciu widać graczy i świat (maska warstw `3841`), a tło wypełnia skybox. |
-| **Setup Cutout Mirror** | Konfiguruje siatkę i wymiary tak samo, ale używa materiału `Mirror_Cutout`, ustawia maskę warstw `3840` i nadaje tłu przezroczysty kolor, dzięki czemu w odbiciu widać wyłącznie graczy. |
+|-------------------------|--------|
+| Setup Mirror | Dodaje czworokąt z materiałem `Mirror`, skaluje obiekt o wymiarach jednostkowych do rozmiaru 3 na 2, odbija graczy i świat (maska warstw `3841`) oraz wypełnia tło skyboxem. |
+| Setup Cutout Mirror | Wykonuje te same czynności z materiałem `Mirror_Cutout`, odbija wyłącznie graczy (`3840`) i wypełnia tło przezroczystym kolorem, dzięki czemu w odbiciu widać tylko graczy. |
 
-Odbicie widać po białej stronie czworokąta. W edytorze CCK zastępuje shader `FX/MirrorReflection` lub `Alpha Blend Interactive/MirrorReflection` w każdym materiale, który go używa, wbudowanym shaderem lustra.
+Biała strona czworokąta jest powierzchnią odbijającą. W edytorze każdy materiał korzystający z shadera `FX/MirrorReflection` lub `Alpha Blend Interactive/MirrorReflection` przechodzi na wbudowany shader lustra.
+
+Gra określa kierunek zwrócenia lustra na podstawie jego siatki. Może ją odczytać tylko wtedy, gdy w ustawieniach importu siatki włączono Read/Write. Bez tej opcji gra przyjmuje, że powierzchnia odbijająca jest zwrócona w kierunku lokalnej osi pionowej (Y) obiektu GameObject. Czworokąt dodawany przez Setup Mirror, stosowany również w prefabach luster CCK, ma odpowiednią konfigurację. W przypadku własnej siatki lustra włącz Read/Write lub wymodeluj powierzchnię odbijającą tak, aby była zwrócona w kierunku lokalnej osi pionowej. Podgląd CCK w Unity odczytuje siatkę niezależnie od tego ustawienia, więc lustro może wyglądać poprawnie w edytorze, ale odbijać obraz pod niewłaściwym kątem w grze.
 
 ## Pola [#fields]
 
 | Nazwa | Typ | Wartość domyślna | Opis |
-|---|---|---|---|
-| `m_DisablePixelLights` | `bool` | `true` | Na czas renderowania odbicia wyłącza światła obliczane w czasie rzeczywistym dla poszczególnych pikseli. |
-| `m_TextureSize` | `int` | `4096` | Górny limit rozmiaru tekstury odbicia, dodatkowo ograniczony przez rozmiar ekranu gracza i jego ustawienie **max mirror resolution**. |
-| `m_ReflectLayers` | `LayerMask` | Everything | Maska warstw renderowanych przez kamerę odbicia. **Reflect Players** uwzględnia warstwy `PlayerLocal`, `PlayerClone`, `PlayerNetwork` i `MirrorReflection`, a **Reflect Players & World** dodaje do nich `Default`. |
-| `m_UseOcclusionCulling` | `bool` | `false` (CCK) | Włącza odrzucanie zasłoniętych obiektów przez kamerę odbicia za pomocą mechanizmu Unity. W lustrach starszego typu gra wymusza wyłączenie tej opcji. |
-| `m_ClearFlags` | `MirrorClearFlags` | `Skybox` | Tryb czyszczenia tła kamery odbicia, `Skybox` (1) lub `Color` (2). |
-| `m_CustomSkybox` | `Material` | brak | Materiał skyboxa w trybie `Skybox`. Gdy pole jest puste, kamera odbicia ma wyłączony własny komponent Skybox. |
-| `m_CustomColor` | `Color` | `(19, 30, 47)` | Kolor tła w trybie `Color`. W lustrze z wyciętym tłem ustaw kolor o pełnej przezroczystości. |
-| `m_ClipPlaneOffset` | `float` | `0.001` | Przesunięcie płaszczyzny odcinania kamery odbicia względem powierzchni lustra. |
-| `m_framesNeededToUpdate` | `int` | `0` | Odstęp między kolejnymi renderowaniami odbicia, liczony w klatkach. Przy `0` lub `1` odbicie jest renderowane w każdej klatce, przy `2` w co drugiej itd. |
-| `m_ignoreLegacyBehaviour` | `bool` | `true` w nowych komponentach | Wyłączenie opcji oznacza, że gra traktuje lustro jako komponent starszego typu (opis poniżej). W nowo dodanych lustrach opcja jest włączona. |
+|--------------------------|--------------------|-----------------|-------------|
+| `m_DisablePixelLights` | `bool` | `true` | Wyłącza na czas renderowania odbicia światła obliczane w czasie rzeczywistym dla poszczególnych pikseli. |
+| `m_TextureSize` | `int` | `4096` | Maksymalny rozmiar tekstury odbicia. Ograniczają go również rozmiar ekranu gracza i jego ustawienie max mirror resolution. |
+| `m_ReflectLayers` | `LayerMask` | Everything | Warstwy renderowane przez kamerę odbicia. Reflect Players ustawia `PlayerLocal`, `PlayerClone`, `PlayerNetwork` i `MirrorReflection`, a Reflect Players & World dodaje `Default`. |
+| `m_UseOcclusionCulling` | `bool` | `false` (CCK) | Włącza mechanizm Unity do odrzucania zasłoniętych obiektów w kamerze odbicia. Gra wymusza wyłączenie tej opcji w lustrach starszego typu. |
+| `m_ClearFlags` | `MirrorClearFlags` | `Skybox` | `Skybox` (1) lub `Color` (2). |
+| `m_CustomSkybox` | `Material` | brak | Skybox w trybie `Skybox`. Przy pustym polu kamera odbicia ma wyłączony własny komponent Skybox. |
+| `m_CustomColor` | `Color` | `(19, 30, 47)` | Tło w trybie `Color`. CCK zapisuje domyślne wartości kanałów jako `19`, `30` i `47` w zakresie kolorów Unity od 0 do 1 (przykładowy prefab `Mirror` z CCK korzysta z tych samych wartości). Wszystkie kanały znacznie przekraczają więc 1 i tło jest białe (jaśniejsze przy HDR), dopóki nie zostanie wybrany inny kolor. W przypadku luster z wyciętym tłem użyj całkowicie przezroczystego koloru. |
+| `m_ClipPlaneOffset` | `float` | `0.001` | Odsuwa płaszczyznę odcinania odbicia od powierzchni lustra. |
+| `m_framesNeededToUpdate` | `int` | `0` | Liczba klatek pomiędzy kolejnymi renderowaniami odbicia. Przy `0` lub `1` odbicie jest renderowane w każdej klatce, przy `2` w co drugiej itd. |
+| `m_ignoreLegacyBehaviour` | `bool` | `true` w nowych komponentach | Wyłączenie opcji oznacza lustro starszego typu (opis poniżej). W nowo dodanych lustrach opcja jest włączona. |
 
 ## Lustra starszego typu [#legacy-mirrors]
 
-W lustrach pochodzących ze starszej zawartości opcja `m_ignoreLegacyBehaviour` jest wyłączona. W metodzie `Start` gra wyłącza odrzucanie zasłoniętych obiektów, przywraca przesunięcie płaszczyzny odcinania do `0.001`, usuwa z maski warstwy `UI` (5) i `CVRReserved3` (15) oraz wymusza uwzględnienie warstw `PlayerLocal` (8), `PlayerClone` (9) i `PlayerNetwork` (10).
+Lustra pochodzące ze starszej zawartości mają wyłączoną opcję `m_ignoreLegacyBehaviour`. Podczas wczytywania świata gra wyłącza w nich odrzucanie zasłoniętych obiektów, przywraca przesunięcie płaszczyzny odcinania do `0.001`, usuwa z maski warstwy `UI` (5) i `CVRReserved3` (15) oraz wymusza włączenie warstw `PlayerLocal` (8), `PlayerClone` (9) i `PlayerNetwork` (10).
 
-W panelu Inspector przy takim lustrze pojawia się ostrzeżenie **Legacy** z przyciskiem **Upgrade**. Przycisk wprowadza te same zmiany w masce jednorazowo i włącza opcję `m_ignoreLegacyBehaviour`, po czym można swobodnie edytować listę warstw.
+W przypadku takich luster panel Inspector pokazuje ostrzeżenie Legacy z przyciskiem Upgrade. Aktualizacja wprowadza jednorazowo te same zmiany warstw i włącza `m_ignoreLegacyBehaviour`. Od tego momentu można swobodnie edytować warstwy.
 
 ## Działanie w grze [#runtime-behaviour]
 
-Gra przenosi lustra w świecie na warstwę `14` (`CVRReserved2`) i usuwa ją z maski warstw odbicia, żeby lustra nie odbijały się nawzajem. Lustro wyświetlane przy kalibracji śledzenia całego ciała trafia na warstwę `15`. Odbicie jest renderowane tylko dla kamer, które widzą warstwę lustra, i pod warunkiem, że zarówno renderer lustra, jak i jego materiał są włączone.
+Gra przenosi lustra świata na warstwę `14` (`CVRReserved2`) i wyklucza tę warstwę z masek odbicia, aby lustra nie odbijały się nawzajem. Lustro wyświetlane podczas kalibracji śledzenia całego ciała korzysta z warstwy `15`. Lustro renderuje odbicie tylko dla kamer widzących jego warstwę oraz tylko wtedy, gdy jego renderer i materiał są włączone.
 
-Gra renderuje odbicie do osobnych tymczasowych tekstur `ARGBHalf` dla każdego oka i przypisuje je odpowiednio do `_ReflectionTexLeft` i `_ReflectionTexRight`, przy czym bez renderowania stereoskopowego pomija prawe oko. Poziom MSAA określa ustawienie gracza **mirror MSAA**, a przy wartości `0` decydują ustawienia tekstury docelowej kamery lub ustawienia jakości projektu. Zmiana ustawienia rozdzielczości lub MSAA powoduje ponowną alokację tekstur.
+Odbicie jest renderowane do jednej tekstury o połowie precyzji (`ARGBHalf`) na każde oko. Materiał lustra otrzymuje te tekstury jako `_ReflectionTexLeft` i `_ReflectionTexRight`, więc własny shader lustra odczytuje te dwie właściwości. Bez renderowania stereoskopowego gra renderuje tylko lewą teksturę. Poziom MSAA wynika z ustawienia mirror MSAA oglądającego gracza, a przy wartości `0` zależy od tekstury docelowej kamery lub ustawień jakości projektu. Zmiany tego ustawienia lub max mirror resolution obowiązują od razu.
 
-Gra rejestruje lustro także w systemie ruchu oczu, dzięki czemu avatary mogą spoglądać na graczy widocznych w odbiciu. W panelu Inspector CCK wyświetla ostrzeżenie, gdy lustro działające w nowym trybie uwzględnia w odbiciu warstwę `Camera Only` (12).
+System ruchu oczu avatarów uwzględnia lustro, dzięki czemu avatary mogą spoglądać na graczy widocznych w odbiciu. Panel Inspector CCK ostrzega, jeśli lustro działające w nowym trybie odbija warstwę `Camera Only` (12).
 
 ## Powiązane komponenty [#related]
 
-[CVR Camera Helper](cvr-camera-helper) i [CVR Skybox Manipulator](cvr-skybox-manipulator).
-
-## Źródło [#source]
-
-Typ `CVRMirror` w bibliotece `Assembly-CSharp.dll` oraz typ `ABI.CCK.Components.CCK_CVRMirrorEditor` w bibliotece `Assembly-CSharp-Editor.dll`.
+Zobacz także [CVR Camera Helper](cvr-camera-helper) i [CVR Skybox Manipulator](cvr-skybox-manipulator).

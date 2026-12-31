@@ -1,117 +1,103 @@
 ---
 title: Suorituskyky
-description: "CVR:n WASM-skriptien suorituskyky paranee, kun isäntäkutsuja yhdistetään, haetut arvot otetaan talteen ja ruutukohtaisia muistivarauksia vältetään."
+description: "CVR:n WASM-skriptien suorituskyky: pelin rajapintakutsujen kustannus, välimuisti, kutsujen yhdistäminen, ruutukohtaisten muistivarausten välttäminen, joka ruudulla käsiteltävät tapahtumat ja suorituskyvyn mittaaminen."
 tags: [wasm, performance]
-sourceHash: "bca39a300405"
+sourceHash: "2e989ce0f2f9"
 ---
 
-CVR:n WASM-skripteissä eniten aikaa vievät yleensä vierasmoduulin ja isännän väliset kutsut, sillä sidontakerros muuntaa jokaisen Unity- tai CVR-kutsun tiedot rajapinnan yli siirrettävään muotoon. Vierasmoduulin sisäinen laskenta (`Mathf`, `Vector3` ja LINQ-kyselyt moduulin omiin kokoelmiin) on siihen verrattuna nopeaa. Ota haetut arvot talteen, käsittele useita arvoja samalla kutsulla, kun rajapinta sen sallii, ja vältä muistivarauksia jokaisella ruudulla suoritettavassa koodissa.
+Skriptin sisäinen C#-koodi toimii nopeasti. Aikaa kuluu aina, kun skripti kutsuu Unityn tai CVR:n rajapintaa. Ota siis haetut arvot talteen, käytä useita asioita kerralla hoitavia kutsuja ja vältä muistivarauksia joka ruudulla suoritettavassa koodissa. Kaikki tämä kuluttaa sivulla [Rajoitukset](limits.md#compute-budget) kuvattua aikavarantoa.
 
-## Vierasmoduulin ja isännän välisen kutsun kustannus [#the-interop-cost-model]
+## Pelin rajapintakutsun kustannus
 
-Kun skripti kutsuu Unityn tai CVR:n rajapintaa, kutsu ja sen tulos kulkevat yleensä seuraavien vaiheiden kautta.
+Skripti suoritetaan omassa hiekkalaatikossaan. Jokainen Unityn tai CVR:n jäsenen käyttö, myös ominaisuuden luku kuten `transform.position`, käy hiekkalaatikon ulkopuolella. Peli kopioi argumentit ulos, tarkistaa skriptin käyttöoikeuden kohdeobjektiin, suorittaa varsinaisen Unity-kutsun ja kopioi tuloksen takaisin. Laskenta tyypeillä `Vector3`, `Quaternion` ja `Mathf` sekä merkkijonojen, kokoelmien ja omiin tietoihin kohdistuvien LINQ-kyselyjen käsittely tapahtuu skriptin sisällä.
 
-```text
-1. Guest C# calls a method on a shimmed type (e.g. Transform.position)
-2. The shim marshals args into guest linear memory and invokes an imported host function
-3. Host delegate runs, reads args from guest memory
-4. Host calls WasmAccessManager.CheckAccess (owner and scope check)
-5. Host calls the real UnityEngine/CVR method
-6. Host writes result back into guest memory
-7. Guest reads the result
+Propin tai avatarin skripti saa enintään 50 ms kutsua kohti ja noin 50 ms sekunnissa. Maailmaskriptillä vastaavat luvut ovat 200 ms kutsua kohti ja noin 200 ms sekunnissa. Jos skripti kuluttaa aikaa tätä nopeammin, aikavaranto tyhjenee ja yhden kutsun aikarajaksi jää 2 ms (maailmassa 10 ms), kunnes varanto täydentyy.
 
-   VM -> CVR Links -> Unity -> CVR Links -> VM
-```
+## Haettujen arvojen uudelleenkäyttö
 
-Kutsuun ja tuloksen palauttamiseen kuluva aika vähennetään kokonaisuudessaan virtuaalikoneen laskentabudjetista. Propeissa ja avatareissa yksi kutsu saa kestää enintään 50 ms, ja aikavaranto täydentyy 50 ms sekunnissa. Maailmoissa vastaavat rajat ovat 200 ms kutsua kohti ja 200 ms sekunnissa. Jos skripti kuluttaa aikaa nopeammin kuin sitä kertyy, aikavaranto tyhjenee ja kutsua kohti jää käytettäväksi vain vähimmäisaika (2 ms tai 10 ms). Laskentabudjetti kuvataan tarkemmin sivulla [Rajoitukset](limits.md#compute-budget).
+Ominaisuuden toistuva lukeminen pelistä maksaa yhden rajapintakutsun joka kerta. Lue arvo kerran paikalliseen muuttujaan ja käytä sitä uudelleen.
 
-## Haettujen arvojen uudelleenkäyttö [#cache-what-you-fetched]
-
-Ominaisuuden lukeminen isännältä ylittää virtuaalikoneen rajan kahdesti, sillä sekä kutsu että tulos kulkevat rajan yli. Lue arvo kerran paikalliseen muuttujaan ja käytä samaa arvoa uudelleen.
-
-### Transform-viitteen toistuva haku [#bad]
+### Toistuvat kutsut
 
 ```csharp
 void Update()
 {
-    // Four host calls for what is the same transform.
+    // Four calls just to find the same camera transform twice.
     target.position = Camera.current.transform.position;
     target.rotation = Camera.current.transform.rotation;
 }
 ```
 
-### Sama Transform-viite ja yksi kirjoituskutsu [#good]
+### Haetun viitteen uudelleenkäyttö
 
 ```csharp
 void Update()
 {
-    Transform cam = Camera.current.transform;        // 1 host call to resolve Camera.current
-    target.SetPositionAndRotation(cam.position, cam.rotation);  // 1 batched write (see below)
+    Transform cam = Camera.current.transform;        // 2 calls: Camera.current and its transform
+    target.SetPositionAndRotation(cam.position, cam.rotation);  // 2 reads and 1 write
 }
 ```
 
-Säilytä haettu viite tai arvo niin pitkään kuin se pysyy käyttökelpoisena ja siitä on hyötyä.
+Säilytä haetut arvot niin pitkään kuin niistä on hyötyä.
 
 | Milloin | Mitä kannattaa säilyttää |
 |-------|---------------|
-| Kerran Start-metodissa | Viitteet skriptin omistamiin komponentteihin (`Rigidbody`, `Animator`, `TextMeshProUGUI`), oman juuriobjektin `transform` ja aloitussijainti. |
-| Kerran tapahtumaa kohti | Vain kyseisessä tapahtumankäsittelijässä tarvittavat viitteet, kuten törmäyttimen `gameObject` ja pelaajan avatarin kahva. |
-| Vältä hakuja Update-metodissa | Siirrä `GameObject.Find`-tyyppiset haut pois ruutukohtaisesta päivityksestä. |
+| Kerran metodissa `Start` | Skriptin käyttämät komponentit (`Rigidbody`, `Animator`, `TextMeshProUGUI`), skriptin oman objektin `transform` ja muuttumattomat arvot. |
+| Kerran tapahtumaa kohti | Tapahtumankäsittelijän toistuvasti tarvitsemat viitteet, kuten törmäyttimen `gameObject` tai pelaajan avatar. |
+| Ei joka ruudulla | Haut `GameObject.Find` ja `GetComponent`. Tee haku kerran ja säilytä tulos. |
 
-## Usean arvon käsittely yhdellä rajapintakutsulla [#use-batched-apis]
+Välimuistiin tallennettu Unity-objekti voi tuhoutua. Tarkista objekti ennen käyttöä lausekkeella `== null` (tai metodilla `IsDestroyed()`) ja päivitä muuttuvat viitteet, kuten `Camera.main`, kun pelaaja siirtyy työpöytätilasta VR:ään tai takaisin.
 
-Kun kaikki arvot välitetään yhdellä kutsulla, aikaa kuluu vähemmän, koska virtuaalikoneen rajaa ei tarvitse ylittää erikseen kutakin arvoa varten.
+## Usean arvon käsittely yhdellä rajapintakutsulla
 
-| Erilliset kutsut | Yhteinen kutsu |
+Yksi kaikki tiedot välittävä kutsu vie vähemmän aikaa kuin useat erilliset kutsut peliin.
+
+| Erilliset kutsut | Suositeltu tapa |
 | --- | --- |
 | `transform.position = p; transform.rotation = r;` | `transform.SetPositionAndRotation(p, r);` |
-| Toistuvat `Material.SetFloat`-, `SetColor`- ja `SetVector`-kutsut | Luo yksi `MaterialPropertyBlock` ja ota se käyttöön yhdellä `Renderer.SetPropertyBlock`-kutsulla. |
-| Suuren taulukon alkioiden lukeminen tai kirjoittaminen yksitellen | Yksi `ReadBlock`- tai `WriteBlock`-kutsu ja `Span<T>`-näkymä |
 | `a.position.x`, `a.position.y`, `a.position.z` | Lue `a.position` kerran paikalliseen `Vector3`-muuttujaan. |
+| Alkion `mesh.vertices[i]` muuttaminen silmukassa (jokainen `mesh.vertices`-luku kopioi koko taulukon) | Säilytä oma `Vector3[]` tai `List<Vector3>`, muuta sen sisältöä skriptissä ja välitä se kerran kutsulla `mesh.SetVertices(...)`. |
+| `renderer.material.SetFloat(...)` useille renderöijille (jokainen `.material` luo materiaalista kopion) | Säilytä `MaterialPropertyBlock`, aseta sen arvot ja ota se käyttöön kutsulla `renderer.SetPropertyBlock(block)`. |
 
-Tarkista [rajapintaviitteestä](/wasm/api/), voiko useita arvoja käsitellä yhdellä kutsulla, ennen kuin käytät yksittäisiä ominaisuuksia.
+## Laskenta skriptin sisällä
 
-## Laskenta vierasmoduulissa [#push-computation-into-the-guest]
-
-Pelkkä C#-koodi toimii kokonaan WASM-moduulissa ilman isäntäkutsuja ja yhtä nopeasti kuin AOT-käännetty .NET-koodi. Tämä koskee esimerkiksi laskentaa, merkkijonojen käsittelyä, lajittelua ja jäsentämistä sekä vierasmoduulin omiin kokoelmiin kohdistuvia LINQ-kyselyjä. Lue tarvittavat arvot kerran, käsittele ne vierasmoduulissa ja kirjoita tulos kerralla takaisin isännälle.
+Matemaattinen laskenta, merkkijonojen käsittely, lajittelu, jäsentäminen ja omiin kokoelmiin kohdistuvat LINQ-kyselyt tapahtuvat skriptin sisällä. Lue tarvittavat arvot kerran, käsittele ne ja kirjoita tulos takaisin yhdellä kutsulla.
 
 ```csharp
-// Fast: one host read, one host write per frame.
-Vector3 p = transform.localPosition;            // host read
-Vector3 p2 = new Vector3(                       // guest math, no host call
+// Fast: one read and one write per frame.
+Vector3 p = transform.localPosition;            // call into the game
+Vector3 p2 = new Vector3(                       // plain C#, no call
     p.x + Mathf.Sin(Time.time) * 0.1f,
     p.y,
     p.z);
-transform.localPosition = p2;                    // host write
+transform.localPosition = p2;                    // call into the game
 ```
 
-Vertaa tätä seuraavaan versioon, jossa kukin vektorin komponentti haetaan erillisellä isäntäkutsulla.
+Seuraava versio puolestaan hakee pelistä jokaisen vektorin komponentin erikseen.
 
 ```csharp
-// Slow: three host reads and three host writes via separate property accesses.
+// Slow: three reads and one write through separate property accesses.
 transform.localPosition = new Vector3(
     transform.localPosition.x + Mathf.Sin(Time.time) * 0.1f,
     transform.localPosition.y,
     transform.localPosition.z);
 ```
 
-## Ruutukohtaiset muistivaraukset [#watch-per-frame-allocations]
+## Ruutukohtaisten muistivarausten välttäminen
 
-Taulukon luonti lausekkeella `new T[]`, `string`-merkkijonon interpolointi ja LINQ-kutsu `.ToArray()` varaavat kukin muistia. Koska roskienkeruu toimii vierasmoduulin ainoassa säikeessä, pitkä keruukierros voi viedä kutsun määräaikaan asti ja aiheuttaa epookkikeskeytyksen.
+Jokainen `new T[]`, merkkijonojen yhdistäminen tai interpolointi ja LINQ-kutsu `.ToArray()` varaa muistia. Roskienkeruu tapahtuu skriptissä samalla ainoalla säikeellä. Pitkään kestävä roskienkeruu voi saada kutsun ylittämään aikarajansa. Skriptille varattua lisämuistia ei vapauteta sisällön ollessa ladattuna.
 
-### Vältettävät muistivaraukset metodeissa `Update` ja `FixedUpdate` [#allocation-offenders-to-avoid-in-update--fixedupdate]
-
-| Koodi | Kustannus |
+| Koodi metodissa `Update` tai `FixedUpdate` | Kustannus |
 |------|------|
-| `$"{a} / {b}"` | Merkkijonon interpolointi varaa muistia. Rajoita HUD-näytön päivitystaajuus noin 10 hertsiin. Katso [04: Kierroskilpailu](examples/04-racing-system.md). |
-| `list.ToArray()` / `list.ToList()` | Varaa muistia. |
-| Viitetyypin `new` | Varaa muistia. Suosi arvotyyppisiä tietuerakenteita. |
-| Paikallisia muuttujia kaappaava sulkeuma (`() => localVar`) | Varaa muistia sulkeumainstanssille. |
+| `$"{a} / {b}"` | Varaa muistia merkkijonolle. Päivitä tekstiä muutaman kerran sekunnissa joka ruudun sijaan (katso [04: Kierroskilpailu](examples/04-racing-system.md)). |
+| `list.ToArray()`, `list.ToList()` | Varaa muistia uudelle kokoelmalle. |
+| Luokan ilmentymän luominen avainsanalla `new` | Varaa muistia. Suosi tietuerakenteita lyhytikäisille arvoille. |
+| Paikallisia muuttujia sieppaavat lambda-lausekkeet (`() => localVar`) | Varaavat joka kerta muistia sulkeumalle. |
 
-Jos jokaisella ruudulla tarvitaan tilapäistä työmuistia, varaa sille puskuri kerran ja säilytä puskuri käyttäytymiskomponentissa.
+Varaa joka ruudulla tarvittava tilapäinen puskuri kerran ja säilytä se käyttäytymiskomponentin kentässä. Kyse on ajonaikaisesta tilasta, joten attribuuttia `[WasmSerialized]` ei tarvita.
 
 ```csharp
-[WasmSerialized] private readonly Vector3[] buffer = new Vector3[128];
+private readonly Vector3[] buffer = new Vector3[128];
 
 void Update()
 {
@@ -120,45 +106,49 @@ void Update()
 }
 ```
 
-## Tapahtumatilausten kustannus [#dont-subscribe-what-you-dont-need]
+## Joka ruudulla käsiteltävät tapahtumat
 
-Koontivaiheen tarkistin asettaa bittilipun kullekin löytämälleen tapahtumametodin nimelle, ja isäntä välittää virtuaalikoneelle kaikki tapahtumat, joiden lippu on asetettu. Jos käyttäytymiskomponentti määrittelee metodin `OnPlayerTriggerEnter(Player)`, isäntä välittää tapahtuman aina, kun kuka tahansa pelaaja saapuu mille tahansa sisällön juuriobjektin alla olevalle laukaisualueelle, vaikka komponentti ei käyttäisi laukaisimia lainkaan. Poista tyhjät ja tarpeettomiksi jääneet tapahtumametodit, sillä pelkkä tapahtuman välittäminenkin vie suoritusaikaa.
+Kun sisällössä on vähintään yksi käytössä oleva käyttäytymiskomponentti, peli kutsuu sen skriptiä joka ruudulla tapahtumille `Update`, `PostUpdate`, `LateUpdate` ja `PostLateUpdate` sekä joka fysiikka-askeleella tapahtumille `FixedUpdate` ja `PostFixedUpdate`. Jokainen kutsu käy läpi kaikki sisällön käytössä olevat käyttäytymiskomponentit riippumatta siitä, onko niissä määritelty kyseistä metodia. Yhden käyttäytymiskomponentin käsittely vie vain vähän aikaa, mutta satojen käsittely jo näkyy. Poista siis tarpeettomat käyttäytymiskomponentit (tai niiden objektit) käytöstä ja keskitä ruutukohtainen koodi muutamaan käyttäytymiskomponenttiin.
 
-## Päivitysvaiheen valinta [#sample-at-the-right-phase]
+Muut tapahtumat välitetään vain käyttäytymiskomponenteille, joissa kyseinen metodi on määritelty. Näihin kuuluvat törmäys- ja laukaisutapahtumat (Stay-muodot joka fysiikka-askeleella kosketuksen jatkuessa), `OnWillRenderObject` ja `OnRenderObject` jokaista objektin renderöivää kameraa kohti sekä pelaaja- ja propitapahtumat. Tyhjäksikin jäänyttä metodia `OnTriggerStay` tai `OnCollisionStay` kutsutaan joka fysiikka-askeleella, joten poista tarpeettomat tapahtumametodit.
 
-| Vaihe | Käyttö |
+## Päivitysvaiheen valinta
+
+| Vaihe | Käyttötarkoitus |
 |-------|---------|
-| `PostLateUpdate` | Pelaajan lopullisen asennon lukeminen Avatar IK:n ja Network IK:n jälkeen. `Update` ja `LateUpdate` ovat tähän liian aikaisia. |
-| `FixedUpdate` | Fysiikkaan sidottu työ. CVR:ssä `Time.fixedDeltaTime` seuraa näytön virkistystaajuutta (30 Hz:stä 144 Hz:iin), joten älä oleta taajuudeksi 50 Hz. |
-| `Update` | Ulkoasun päivitys, syötteiden käsittely ja reagointi muutoksiin, jotka eivät riipu fysiikasta. |
+| `PostLateUpdate` | Pelaajan lopullisen asennon lukeminen avatarin IK:n ja verkko-IK:n jälkeen. `Update` ja `LateUpdate` lukevat asennon ennen niitä. |
+| `FixedUpdate` | Fysiikan käsittely. Fysiikan päivitystaajuus seuraa kunkin pelaajan virkistystaajuutta (30:stä 144:ään askelta sekunnissa). Käytä `Time.fixedDeltaTime`-arvoa kiinteän 50 Hz:n oletuksen sijaan. |
+| `Update` | Visuaaliset päivitykset, syöte ja muut fysiikasta riippumattomat toiminnot. |
 
-Kun 20 yksinkertaista käyttäytymiskomponenttia tekee kukin kaksi isäntäkutsua `Update`-vaiheessa 60 hertsin taajuudella, kutsuja kertyy sekunnissa 2 400. Tämä määrä ei vielä kuormita järjestelmää merkittävästi. Jos samalla taajuudella toimii 200 komponenttia, joista kukin tekee 20 isäntäkutsua `Update`-vaiheessa, kutsuja kertyy sekunnissa 240 000, mikä näkyy jo mittauksissa.
+Mittakaavasta kertoo se, että 20 yksinkertaista `Update`-käyttäytymiskomponenttia tekee kahdella pelikutsulla 60 Hz:n taajuudella 2 400 kutsua sekunnissa, mikä sujuu hyvin. Kaksisataa `Update`-käyttäytymiskomponenttia, joista jokainen tekee 20 kutsua, tuottaa jo 240 000 kutsua sekunnissa, ja sen vaikutuksen pystyy mittaamaan.
 
-## Profilointi [#profiling]
+## Mittaaminen
 
-Vierasmoduulille ei vielä ole omaa profilointityökalua, joten suoritusaika mitataan kellon avulla. Lue `Time.realtimeSinceStartup` mitattavan koodilohkon alussa ja lopussa. Kumpikin lukukerta edellyttää yhtä isäntäkutsua, jonka osuus mitattavasta ajasta on käytännössä mitätön. Vierasmoduulissa yksittäisen kutsun sisäiseen ajanottoon sopii myös `System.Diagnostics.Stopwatch`, koska se lukee WASI-kelloa funktiolla `clock_time_get`, joka on määritetty luokassa `WasmStubs`. Käytä profiloinnin aikana `Debug.Log`-kutsuja säästeliäästi, sillä myös lokiin kirjoittaminen edellyttää isäntäkutsua.
+Skripteille ei ole profilointityökalua, joten mittaa aikaa ajastimella. Arvon `Time.realtimeSinceStartup` lukeminen koodilohkon alussa ja lopussa maksaa yhden kutsun lukukertaa kohti, mikä on mitätön kustannus mitattavaan työhön nähden. Myös `System.Diagnostics.Stopwatch` toimii skriptin sisällä ilman Unity-kutsua. Käytä mittauksen aikana säästeliäästi metodia `Debug.Log`, sillä jokainen lokirivi aiheuttaa kutsun ja pelin on kirjoitettava se tiedostoon `Player.log`.
 
-## CVR-tiimin esimerkki [#worked-example-official-pattern]
+Mittaa pelissä Build & Test -toiminnolla niin, että komponentin `CCKWasmProjectDescriptor` Enable Debugging -asetus on pois käytöstä. CCK:n testitila Unityssa kokoaa aina Debug-moduulin, samoin Enable Debugging -asetus. Debug-moduulia ei optimoida, ja se kerää jokaisen lauseen yhteydessä lisätietoja virheraportteihin, joten se toimii hitaammin kuin julkaistavaksi lähetettävä moduuli.
 
-CVR-tiimin omissa ohjeissa kamerasta luetut sijainti ja kierto asetetaan kohteelle seuraavasti.
+## Käytännön esimerkki
+
+Seuraava toteutus perustuu CVR-tiimin omaan ohjeistukseen.
 
 ```csharp
 private void OnWillRenderObject()
 {
-    // 1 host call to resolve once
+    // 2 calls to find the camera's transform, once
     Transform camTransform = Camera.current.transform;
 
-    // 2 host calls to read
+    // 2 calls to read
     Vector3 pos = camTransform.position;
     Quaternion rot = camTransform.rotation;
 
-    // 1 host call to write both
+    // 2 calls: this object's transform and one write for both values
     transform.SetPositionAndRotation(pos, rot);
 }
 ```
 
-Kun kameran Transform-viite haetaan kerran ja sijainti ja kierto asetetaan yhdessä, isäntäkutsuja kertyy neljä. Erikseen tehtävistä hauista ja kirjoituksista kertyisi vähintään kuusi kutsua, ja koodi olisi vaikeampi lukea.
+Tähän tarvitaan kuusi kutsua. Suoraviivainen versio, jossa on ensin `transform.position = Camera.current.transform.position;` ja sitten vastaava rivi ominaisuudelle `rotation`, tekee kymmenen kutsua. Toimintaa on myös helpompi lukea.
 
-## Aiheeseen liittyvät sivut [#related]
+## Aiheesta lisää
 
-Laskentabudjetti ja sen ylittämiseen johtavat tilanteet kuvataan sivulla [Rajoitukset](limits.md). Tapahtumien välitysvaiheet käydään läpi sivulla [Ajonaikainen elinkaari](runtime-lifecycle.md), ja jälkivaiheen tapahtumat ja suoritusjärjestys esitellään sivulla [Tapahtumat](events.md).
+[Rajoitukset](limits.md) kuvaa laskentabudjetin ja aikarajan ylityksen seuraukset, [Ajonaikainen elinkaari](runtime-lifecycle.md) kertoo kunkin tapahtuman ajankohdan ja [Tapahtumat](events.md) käsittelee päivitysvaiheiden jälkeisiä tapahtumia ja suoritusjärjestystä.

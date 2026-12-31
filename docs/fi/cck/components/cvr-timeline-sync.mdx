@@ -1,20 +1,16 @@
 ---
 title: "CVR Timeline Sync"
-description: "Vanha, tyhjä aikajanan synkronointikomponentti, jonka CCK piilottaa valikosta ja jonka peli poistaa ladatusta sisällöstä."
+description: "Vanha tyhjä aikajanan synkronointikomponentti, jonka CCK piilottaa ja jonka peli poistaa ladatusta sisällöstä."
 source: "ABI.CCK.Components.CVRTimelineSync (Assembly-CSharp.dll)"
-sourceHash: "30a79c9e44f9"
+sourceHash: "4ee1aa785c67"
 ---
 
-CCK säilyttää toiminnattoman CVR Timeline Sync -komponentin, jotta vanhat skenet latautuvat edelleen. Peli poistaa komponentin sisällöstä latauksen yhteydessä.
+CVR Timeline Sync on vanha, toiminnaton komponentti, jonka CCK säilyttää, jotta vanhat skenet latautuvat edelleen. Peli poistaa komponentin ladatusta sisällöstä.
 
 <Badge text="Ei sallittu" variant="caution" />
 
-## Tila [#status]
+## Tila
 
-CCK:n luokassa ei ole kenttiä, ja attribuutin `[AddComponentMenu("")]` vuoksi komponentti ei näy Add Component -valikossa, vaikka luokkaa ei ole merkitty tunnisteella `Deprecated`. Pelin puolella luokka sisältää vain tyhjän `Start`-metodin. Koska sisältösuodattimessa ei ole komponentille sääntöä, peli poistaa sen latauksen aikana.
+CCK:n luokassa ei ole kenttiä, ja komponentti on piilotettu Add Component -valikosta, vaikka sitä ei ole merkitty vanhentuneeksi. Pelin sallittujen komponenttien luettelossa ei ole sille sääntöä, joten peli poistaa sen avatareista, propeista ja maailmoista niiden latautuessa. Komponentin asetukset eivät välity peliin.
 
 Synkronoi tila [CVR Object Sync](cvr-object-sync) -komponentilla tai skriptillä.
-
-## Lähde [#source]
-
-Komponentin luokka on `ABI.CCK.Components.CVRTimelineSync` kokoonpanossa `Assembly-CSharp.dll`.

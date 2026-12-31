@@ -1,26 +1,36 @@
 ---
 title: "CVR Portal Marker"
-description: "Opent bij het laden van een wereld een permanent portaal naar de wereld met de opgegeven GUID."
+description: "Plaatst bij het laden van een wereld een permanent portaal naar een andere wereld met de opgegeven GUID."
 source: "ABI.CCK.Components.CVRPortalMarker (Assembly-CSharp.dll)"
-sourceHash: "09df69ef6297"
+sourceHash: "ce3aa9dc5081"
 ---
 
-Plaats in de wereld een CVR Portal Marker en vul de GUID van de bestemmingswereld in. Bij het laden van de wereld opent het spel op de gemarkeerde plek een permanent portaal naar die bestemming.
+Plaats een CVR Portal Marker in een wereld en vul de GUID van een andere wereld in. Elke speler die de wereld laadt, krijgt op de gemarkeerde plek een permanent portaal naar die bestemming. Dat is bijvoorbeeld handig in een centrale wereld met portalen naar andere werelden of om verschillende eigen werelden met elkaar te verbinden.
 
 <Badge text="Toegestaan voor werelden" variant="success" />
 
 ## Velden [#fields]
 
-| Naam        | Type     | Beschrijving |
-|-------------|----------|-------------|
-| `worldGUID` | `string` | GUID van de bestemmingswereld, te vinden in de [CVR Asset Info](cvr-asset-info) van die wereld. |
+| Naam | Type | Beschrijving |
+|---|---|---|
+| `worldGUID` | `string` | GUID van de bestemmingswereld. Die staat in de [CVR Asset Info](cvr-asset-info) van die wereld. |
 
-## Gedrag [#behaviour]
+Als hulpmiddel bij het plaatsen tekent de editor een magenta kubus in draadmodel aan de voet van de markering en een bol in draadmodel één meter daarboven. Beide schalen mee met de Transform. Het portaal neemt de positie en rotatie van de markering over en beweegt mee.
 
-Tijdens `Start` maakt het spel het portaal aan via `CVRPortalManager.CreateWorldPortal`, met de Transform van de markering en de ingevulde `worldGUID`. Het portaal krijgt het standaardtype en de standaardversie en neemt de positie en rotatie van de markering over.
+## Weergave en bediening voor spelers [#what-players-see]
 
-De editor helpt bij het plaatsen met een magenta kubus in draadmodel aan de voet van de markering en een bol in draadmodel één meter daarboven. Beide vormen schalen mee met de Transform.
+De client van elke speler maakt het portaal zelf aan zodra de markering wordt geactiveerd. Het portaal is daardoor onafhankelijk van andere spelers in de instantie en blijft onbeperkt bestaan. Ook als `allowPortals` in de [CVR World](cvr-world) uitstaat, is het portaal zichtbaar en bruikbaar. Die instelling voorkomt alleen dat spelers zelf portalen plaatsen.
+
+Het portaal laadt de gegevens van de bestemmingswereld en toont het panorama daarvan. Portalen op meer dan 20 m afstand zijn onzichtbaar. Er zijn maximaal vijf portalen tegelijk zichtbaar, namelijk de dichtstbijzijnde, inclusief de door spelers geplaatste portalen. Als een speler binnen ongeveer één meter van de markering staat wanneer het portaal voor het eerst zou verschijnen, toont de HUD de meldingen "You are standing on an unactivated portal" en "Walk away to make it visible". Plaats de markering daarom op voldoende afstand van spawnpunten.
+
+| Handeling van de speler | Resultaat |
+|---|---|
+| Naar het portaal toe lopen en het aankijken (binnen ongeveer 1,5 m) | De HUD toont "Press J to enter the *world name* portal" in desktopmodus of "Press Trigger to enter ..." in VR. |
+| Op J drukken of in VR de trekker indrukken | Het spel maakt een nieuwe instantie van de bestemmingswereld aan met de privacyinstelling en regio die de speler voor de thuisinstantie heeft gekozen, en brengt de speler daarheen. Elke speler die het portaal binnengaat, krijgt een eigen nieuwe instantie. Spelers komen dus niet samen aan. Als de privacyinstelling van de thuisinstantie op offline staat, gebeurt er niets. |
+| Op het portaal klikken met een geopend menu of een ontgrendelde desktopcursor, vanaf maximaal 5 m afstand | De pagina met wereldgegevens gaat open. |
+
+Als het portaal geen informatie toont, zoek dan in het logbestand van het spel naar `[Portal] Failed to fetch portal details for <guid>`. De GUID klopt niet of het spel kon de gegevens van die wereld niet ophalen.
 
 ## Verwante onderwerpen [#related]
 
-`ABI.CCK.Components.CVRPortalMarker` staat in `Assembly-CSharp.dll`. Zie ook [CVR Asset Info](cvr-asset-info), [CVR World](cvr-world) en [CVR Avatar Pickup Marker](cvr-avatar-pickup-marker), de oudere markering voor avatarsokkels.
+Zie ook [CVR Asset Info](cvr-asset-info), [CVR World](cvr-world) en [CVR Avatar Pickup Marker](cvr-avatar-pickup-marker), de oudere markering voor avatarsokkels.

@@ -1,45 +1,45 @@
 ---
 title: "Animator Driver (tillståndsbeteende)"
-description: "Tillståndsbeteende som anger, kopierar, slumpar eller beräknar Animator-parametrar vid inträde i eller utträde ur ett Animator-tillstånd."
+description: "Tillståndsbeteende som anger, kopierar, slumpar fram eller beräknar Animator-parametrar när ett tillstånd nås eller lämnas."
 tags: [cck, animator, state-behaviours, parameters]
 source: "ABI.CCK.Components.AnimatorDriver (Assembly-CSharp.dll)"
-sourceHash: "3bb7542b04a7"
+sourceHash: "14a0dc2a71a2"
 ---
 
-Tillståndsbeteendet Animator Driver kör en lista med parameteruppgifter vid inträde i ett Animator-tillstånd och en annan vid utträde. Varje uppgift skriver en parameter utifrån en konstant, en annan parameter, ett slumptal eller en enkel beräkning. Det passar exempelvis för räknare, slumpade tomgångsanimationer och menylogik som ska köras en gång per tillståndsbyte.
+Tillståndsbeteendet Animator Driver har två listor med parameteruppgifter. Den ena körs när Animator går in i ett tillstånd och den andra när tillståndet lämnas. Varje uppgift skriver ett parametervärde från en konstant, en annan parameter, ett slumptal eller en enkel beräkning. Det lämpar sig för räknare, slumpmässiga tomgångsanimationer, menylogik och andra åtgärder som ska ske en gång per tillståndsbyte.
 
-Tillståndsbeteendet hör till ett Animator-tillstånd. Komponenten [CVR Animator Driver](/cck/components/cvr-animator-driver) sitter på ett GameObject och kopierar animerade flyttalsvärden till andra Animator-komponenter varje bildruta.
+Tillståndsbeteendet läggs till på ett Animator-tillstånd. Den separata komponenten [CVR Animator Driver](/cck/components/cvr-animator-driver) sitter på ett GameObject och kopierar i varje bildruta animerade flyttalsvärden till andra Animator-komponenter.
 
 ## Fält [#fields]
 
 | Namn | Typ | Standardvärde | Beskrivning |
 | --- | --- | --- | --- |
-| `EnterTasks` | `List<AnimatorDriverTask>` | tom | Uppgifter som körs i listordning i `OnStateEnter`. Visas som On Enter Tasks. |
-| `ExitTasks` | `List<AnimatorDriverTask>` | tom | Uppgifter som körs i listordning i `OnStateExit`. Visas som On Exit Tasks. |
-| `localOnly` | `bool` | `false` | Hoppar över uppgifterna på andra spelares avatarkopior och på props som någon annan har spawnat. Se [synkroniseringsregler](#sync-rules). |
+| `EnterTasks` | `List<AnimatorDriverTask>` | tom | Uppgifterna körs i listans ordning när tillståndet nås. Visas som On Enter Tasks. |
+| `ExitTasks` | `List<AnimatorDriverTask>` | tom | Uppgifterna körs i listans ordning när tillståndet lämnas. Visas som On Exit Tasks. |
+| `localOnly` | `bool` | `false` | Uppgifterna hoppas över på andra klienters kopior av en avatar och på props som en annan spelare har spawnat. Se [synkroniseringsregler](#sync-rules). |
 
-Inspector visar varje uppgift som en formel, exempelvis `Counter = Counter + 1`. Menyalternativen kan flytta en enskild uppgift eller alla uppgifter mellan listorna för inträde och utträde. Beteendet kan inte redigeras i uppspelningsläget.
+I Inspector visas varje uppgift som en formel, exempelvis `Counter = Counter + 1`. Det finns menyalternativ för att flytta en uppgift eller alla uppgifter mellan inträdes- och utträdeslistorna. Tillståndsbeteendet går inte att redigera i Play Mode.
 
 ## Uppgiftsfält [#task-fields]
 
-Varje post är en `ABI.CCK.Components.AnimatorDriverTask`.
+Varje post i de båda listorna har följande fält.
 
 | Namn | Typ | Standardvärde | Beskrivning |
 | --- | --- | --- | --- |
-| `targetType` | `ParameterType` | `None` | Typen för parametern som skrivs. Möjliga värden är `None`, `Float`, `Int`, `Bool` och `Trigger`. Redigeraren hämtar typen från kontrollern när parametern väljs. |
-| `targetName` | `string` | tom | Namnet på parametern som skrivs. |
+| `targetType` | `ParameterType` | `None` | Typen på parametern som ska skrivas: `None`, `Float`, `Int`, `Bool` eller `Trigger`. När parametern väljs hämtar redigeraren typen från kontrollern. |
+| `targetName` | `string` | tom | Namn på parametern som ska skrivas. |
 | `op` | `Operator` | `Set` | Operation enligt tabellen nedan. |
-| `aType`, `bType`, `cType` | `SourceType` | `Static` | Källa för respektive operand. Möjliga värden är `Static`, `Parameter` och `Random`. |
-| `aValue`, `bValue`, `cValue` | `float` | `0` | Konstant för `Static` eller minimivärde för `Random`. |
-| `aMax`, `bMax`, `cMax` | `float` | `1` | Maximivärde för `Random`. |
-| `aParamType`, `bParamType`, `cParamType` | `ParameterType` | `None` | Källparameterns typ för `Parameter`. |
-| `aName`, `bName`, `cName` | `string` | tom | Källparameterns namn för `Parameter`. |
+| `aType`, `bType`, `cType` | `SourceType` | `Static` | Källa för respektive operand: `Static`, `Parameter` eller `Random`. |
+| `aValue`, `bValue`, `cValue` | `float` | `0` | Konstanten för `Static` eller det lägsta värdet för `Random`. |
+| `aMax`, `bMax`, `cMax` | `float` | `1` | Det högsta värdet för `Random`. |
+| `aParamType`, `bParamType`, `cParamType` | `ParameterType` | `None` | Typ på källparametern för `Parameter`. |
+| `aName`, `bName`, `cName` | `string` | tom | Namn på källparametern för `Parameter`. |
 
-En operand av typen `Random` beräknas med `Random.Range(min, max)` över flyttal. En operand av typen `Parameter` läser Bool som `1` eller `0`, Int med `GetInteger` och Float med `GetFloat`. Källor av typen Trigger eller `None` ger `0`.
+En `Random`-operand är ett flyttal som slumpas fram med `Random.Range(min, max)`. En `Parameter`-operand läser Bool som `1` eller `0`, Int med `GetInteger` och Float med `GetFloat`. Källor av typen Trigger eller `None` ger `0`.
 
 ## Operatorer [#operators]
 
-Operand A läses alltid. B läses för alla operatorer utom `Set`, `IPart` och `FPart`, medan C bara läses för `Conditional`. Resultatet är ett flyttal fram till skrivningen.
+Operand A läses alltid. B läses för alla operatorer utom `Set`, `IPart` och `FPart`, och C läses bara för `Conditional`. Alla resultat behandlas som flyttal fram till skrivningen.
 
 | Operator | Resultat |
 | --- | --- |
@@ -48,48 +48,48 @@ Operand A läses alltid. B läses för alla operatorer utom `Set`, `IPart` och `
 | `Modulo` | A % B (rest vid flyttalsdivision i C#, med samma tecken som A) |
 | `Power` | A upphöjt till B |
 | `Log` | Logaritmen av A med basen B |
-| `Equal`, `NotEqual` | `1` eller `0`, efter jämförelse med `Mathf.Approximately` |
+| `Equal`, `NotEqual` | `1` eller `0` efter jämförelse med `Mathf.Approximately` |
 | `LessThan`, `LessEqual`, `MoreThan`, `MoreEqual` | `1` eller `0` |
-| `IPart` | A avrundat nedåt till närmaste heltal |
-| `FPart` | A minus A avrundat nedåt till närmaste heltal |
+| `IPart` | A avrundat nedåt till heltal |
+| `FPart` | A minus värdet av A avrundat nedåt |
 | `LogicalAnd`, `LogicalOr` | `1` eller `0`, där värden från `0.5` räknas som sanna |
 | `BitwiseAnd`, `BitwiseOr`, `BitwiseXor` | A och B trunkeras till `int` och kombineras sedan |
-| `LeftShift`, `RightShift` | A trunkeras till `int` och skiftas B steg |
-| `RotateLeft`, `RotateRight` | A trunkeras till `int` och roteras med B modulo 32 steg |
+| `LeftShift`, `RightShift` | A trunkeras till `int` och bitskiftas B steg |
+| `RotateLeft`, `RotateRight` | A trunkeras till `int` och bitroteras B modulo 32 steg |
 | `Conditional` | B om A är minst `0.5`, annars C |
 
-I spelbuilden stavas två av operatorerna `LessThen` och `MoreThen`. Operatorerna lagras som tal, så stavningen påverkar inte kontrollern.
+I spelbuilden heter två av operatorerna `LessThen` och `MoreThen`. Eftersom operatorerna lagras som tal påverkar stavningen inte kontrollern.
 
-Vid skrivning blir ett Bool-mål sant från `0.5`, medan ett Int-mål avrundas med `Mathf.RoundToInt`. Ett Trigger-mål utlöses från `0.5`. Lägre värden utlöser det inte.
+När resultatet skrivs blir en Bool-parameter sann vid `0.5` eller högre. En Int-parameter avrundas till närmaste heltal (värden precis mitt emellan, exempelvis `2.5`, avrundas till det jämna heltalet). En Trigger-parameter utlöses om resultatet är minst `0.5`. Lägre värden har ingen effekt på Animator-komponenter i props och världar eller på avatarers underordnade Animator-komponenter. I avatarens huvudkomponent Animator (på den egna avataren eller på den lokala kopian av någon annans) återställs däremot utlösarparametern. Det nollställer en utlösare som har aktiverats men ännu inte använts av en övergång.
 
 ## Inträde och utträde [#enter-and-exit]
 
-Alla inträdesuppgifter körs i ordning när tillståndet nås. Inga fler uppgifter körs förrän tillståndet lämnas, då utträdesuppgifterna körs i ordning. Parametrar läses när respektive uppgift körs, så en senare uppgift i listan kan läsa vad en tidigare uppgift skrev om skrivningen gick direkt till Animator. I Unitys uppspelningsläge skriver CCK direkt till Animator utan synkroniseringsregler.
+Vid inträde i tillståndet körs först alla inträdesuppgifter i ordning. Därefter sker ingenting förrän tillståndet lämnas och alla utträdesuppgifter körs i ordning. Parametrarna läses när respektive uppgift körs. En senare uppgift i samma lista kan därför läsa ett värde som en tidigare uppgift har skrivit, förutsatt att värdet skrevs direkt till Animator. När CCK körs i Unitys Play Mode sker skrivningen direkt till Animator utan några synkroniseringsregler.
 
 ## Synkroniseringsregler [#sync-rules]
 
-Första gången beteendet körs avgör det vilken sorts Animator-komponent det finns på. Det avgör om uppgifterna körs och hur resultatet skrivs. Se [tillståndsbeteenden](/cck/state-behaviours/).
+Första gången beteendet aktiveras identifieras vilken typ av Animator-komponent det sitter på (se [tillståndsbeteenden](/cck/state-behaviours/)). Typen avgör både om uppgifterna körs och hur resultatet skrivs.
 
-| Animator | Körs när | Skrivmetod |
+| Animator | Villkor för körning | Skrivning |
 | --- | --- | --- |
-| Huvudkomponenten Animator på den egna avataren | Alltid | `PlayerSetup.ChangeAnimatorParam`, samma väg som menyn använder. Synkroniserade parametrar skickas till andra spelare som vanligt och skrivskyddade parametrar ignoreras. |
-| Huvudkomponenten Animator på en annan spelares avatar | Bara när Local Only är av | Avatarkopians Animator-hanterare. Skrivningen gäller bara på den lokala klienten. |
-| Animator på en prop, hos spelaren som spawnade den | Alltid | Om ett synkvärde i [CVR Spawnable](/cck/components/cvr-spawnable) använder samma parameternamn skrivs värdet dit och synkroniseras till övriga spelare. Annars skrivs värdet direkt till Animator. |
-| Animator på en prop, hos övriga spelare | Bara när Local Only är av | Direkt till Animator. Skrivningen gäller bara på den klienten. |
+| Den egna avatarens huvudkomponent Animator | Alltid | På samma sätt som menyn Advanced Settings skriver värdet. Synkroniserade parametrar skickas till övriga spelare som vanligt och skrivskyddade parametrar ignoreras (se [skrivning till parametrar](/avatars/parameter-setters)). |
+| En annan spelares huvudkomponent Animator på avataren | Endast med Local Only av | Bara den lokala kopian av spelarens avatar påverkas. Skrivningen stannar på den egna klienten. |
+| Animator på en prop, på klienten som spawnade den | Alltid | Om ett synkvärde i [CVR Spawnable](/cck/components/cvr-spawnable) använder det aktuella parameternamnet anges och synkroniseras synkvärdet till övriga spelare. Annars skrivs värdet direkt till Animator. |
+| Animator på en prop, på övriga klienter | Endast med Local Only av | Direkt till Animator. Skrivningen stannar på respektive klient. |
 | Animator i världar och underordnade Animator-komponenter på avatarer | Alltid, Local Only ignoreras | Direkt till Animator på varje klient. |
 
-Local Only bör vara på när beteendet skriver en synkroniserad parameter. Då räknar ägarens klient ut värdet en gång och övriga klienter tar emot det via synkroniseringen, så att skrivningar från andra klienter inte konkurrerar. Alternativet kan vara av när varje klient ska räkna ut sitt eget värde, exempelvis för en lokal parameter med `#` på en avatar. Slumpoperander beräknas separat på varje klient som kör uppgiften. Ett slumpvärde blir därför lika för alla bara när ägarens klient skriver det till en synkroniserad parameter.
+Aktivera Local Only när beteendet skriver en synkroniserad parameter. Ägaren beräknar då värdet en gång och alla andra tar emot det via synkronisering, så att klienternas skrivningar inte konkurrerar. Låt alternativet vara av om varje klient ska beräkna värdet själv, exempelvis för en lokal parameter med `#` på en avatar. Slumpvärden tas fram separat på varje klient som kör uppgiften. Samma slumpvärde kan därför bara visas hos alla spelare om ägaren skriver det till en synkroniserad parameter.
 
-Underordnade Animator-komponenter på avatarer räknas till kategorin Övriga. Ett tillståndsbeteende på en sådan komponent körs på varje klient oavsett Local Only och använder aldrig avatarens parametersynkronisering.
+Underordnade Animator-komponenter på avatarer räknas som övriga Animator-komponenter. Ett beteende på en sådan komponent körs på varje klient oavsett Local Only och använder aldrig avatarens parametersynkronisering.
 
 ## Avatarer, props och världar [#avatars-props-and-worlds]
 
-| Innehåll | Stöd |
+| Innehåll | Kommentar |
 | --- | --- |
-| Avatarer | Fungerar på huvudkomponenten Animator med full synkronisering för bäraren. Se [skrivning till parametrar](/avatars/parameter-setters) för hur skrivningen når andra spelare. |
-| Props | Spelaren som spawnade propen styr synkvärdena via parameternamnen. Övriga spelare kör beteendet bara med Local Only av, och deras skrivningar stannar på respektive klient. |
-| Världar | Körs på varje klient. Eftersom beteendet inte synkroniserar något på egen hand bör det använda värden som redan är lika på alla klienter. |
+| Avatarer | Fungerar på huvudkomponenten Animator med full synkronisering för den som bär avataren. Se [skrivning till parametrar](/avatars/parameter-setters) för hur skrivningen når övriga spelare. |
+| Props | Spelaren som spawnade propen styr synkvärden via parameternamn. Övriga spelare kör bara beteendet om Local Only är av och deras skrivningar stannar på den egna klienten. |
+| Världar | Körs på varje klient. Eftersom beteendet självt inte synkroniserar något bör det styras av värden som redan är lika på alla klienter. |
 
 ## Vidare läsning [#related]
 
-Samma typ går att nå från Lua. Se [CCK-bindningar](/lua/api/bindings-cck).
+Samma typ är tillgänglig från Lua, se [CCK-bindningar](/lua/api/bindings-cck).

@@ -1,11 +1,13 @@
 ---
 title: "Visning af tekst i brugerfladen"
-description: "Ændring af tekst fra Lua i TextMeshPro, TextMeshProUGUI eller den ældre Unity UI Text-komponent."
+description: "Angiv tekst fra Lua i komponenterne TextMeshPro, TextMeshProUGUI eller den ældre UI Text."
 tags: [lua, recipes]
-sourceHash: "3db8c718060b"
+sourceHash: "431d6f134f50"
 ---
 
-Bind det GameObject, som tekstkomponenten sidder på, som `textGameObject` for at vise tekst fra scriptet. Slå komponenten op ud fra dens typenavn, `TMPro.TextMeshPro`, `TMPro.TextMeshProUGUI` eller `UnityEngine.UI.Text`, og angiv derefter den tekst, der skal vises, i egenskaben `text`. Tekstobjektet skal være en del af dit eget indhold, da spillet afviser skrivning til objekter uden for det.
+For at vise tekst fra et script skal du binde det GameObject, der indeholder tekstkomponenten, som `textGameObject`, slå komponenten `TMPro.TextMeshPro`, `TMPro.TextMeshProUGUI` eller `UnityEngine.UI.Text` op via typenavnet og angive værdien af `text`. Indlæs først det modul, som komponenten hører til (`TextMeshPro` eller `UnityEngine.UI`), så den returnerede komponent kan bruges i Lua. Tekstobjektet skal være en del af dit eget indhold. Hvis scriptet skriver til `text` på et andet objekt, udløser spillet en adgangsfejl og stopper scriptet.
+
+Hvis du binder selve tekstkomponenten i stedet for dens GameObject (med knappen C ud for posten under Bound Objects), kan du springe `GetComponent` over og skrive direkte til `BoundObjects.textGameObject.text`. Spillet indlæser det relevante modul for en bundet komponent.
 
 ## TextMeshPro uden Canvas [#textmeshpro-version-without-canvas]
 
@@ -47,6 +49,7 @@ end
 
 ```lua
 UnityEngine = require("UnityEngine")
+UI = require("UnityEngine.UI")
 
 function Start()
     -- Bind the gameObject and use GetComponent
@@ -59,3 +62,5 @@ function Start()
     textComponentFromGameObject.text = "Text (Legacy) - Success"
 end
 ```
+
+TextMeshPro-komponenter har kun få medlemmer i Lua (`text`, `fontSize`, `color`, `alpha`, `alignment`, `outlineColor`, `outlineWidth` og `SetText`), som står i [bindingskataloget](../api/bindings#textmeshpro). Upload indholdet, og se på tekstobjektet for at afprøve scriptet. Objektet viser linjen med "Success". Hvis den ikke vises, kan du se i Lua-konsollen i hovedmenuen, om komponenten var `nil` (forkert typenavn eller objekt), eller om scriptet stoppede med en fejl.

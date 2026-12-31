@@ -1,62 +1,62 @@
 ---
 title: "Logbestanden van het spel"
-description: "De locatie en inhoud van het logbestand van ChilloutVR, toegang vanuit het spel en het logbestand van de Unity-editor voor builds met de CCK."
+description: "De locatie en inhoud van het logbestand van ChilloutVR, toegang vanuit het spel en het logbestand van de Unity-editor voor CCK-builds."
 tags: [logs, troubleshooting, support]
 source: "ABI_RC.Core.InteractionSystem.ViewManager (Assembly-CSharp.dll)"
-sourceHash: "b2193578d8d3"
+sourceHash: "cd1138ff0de6"
 ---
 
-Bij problemen in het spel geeft het logbestand meestal uitsluitsel, bijvoorbeeld wanneer een avatar als geblokkeerd wordt weergegeven, een wereld niet laadt of een script anders werkt dan verwacht. ChilloutVR schrijft alle logmeldingen naar `Player.log`, het standaardlogbestand van Unity voor het spel. Wie helpt bij het oplossen van een probleem, vraagt daarom als eerste om dat bestand.
+Als een avatar als geblokkeerd verschijnt, een wereld niet laadt of een script anders werkt dan verwacht, staat de verklaring meestal in het logbestand van het spel. ChilloutVR schrijft alle meldingen naar het standaardlogbestand van Unity voor het spel, `Player.log`. Bij een hulpvraag is dat doorgaans het eerste bestand waar om wordt gevraagd.
 
 ## Locatie van het logbestand [#where-the-log-is]
 
-Het spel bewaart `Player.log` in de map die Unity gebruikt voor permanente gegevens. Voor ChilloutVR is dat `ChilloutVR\ChilloutVR` onder `AppData\LocalLow`.
+Het spel schrijft `Player.log` naar de map voor permanente gegevens van Unity. Voor ChilloutVR is dat de map `ChilloutVR\ChilloutVR` onder `AppData\LocalLow`.
 
 | Systeem | Map |
 | --- | --- |
 | Windows | `%USERPROFILE%\AppData\LocalLow\ChilloutVR\ChilloutVR\` |
-| Linux met Proton | `steamapps/compatdata/661130/pfx/drive_c/users/steamuser/AppData/LocalLow/ChilloutVR/ChilloutVR/` in de Steam-bibliotheek waar het spel is geïnstalleerd |
+| Linux met Proton | `steamapps/compatdata/661130/pfx/drive_c/users/steamuser/AppData/LocalLow/ChilloutVR/ChilloutVR/` in de Steam-bibliotheek waarin het spel is geïnstalleerd |
 
-Plak op Windows `%USERPROFILE%\AppData\LocalLow\ChilloutVR\ChilloutVR` rechtstreeks in de adresbalk van Verkenner of in het venster Uitvoeren (Win+R).
+Plak op Windows `%USERPROFILE%\AppData\LocalLow\ChilloutVR\ChilloutVR` direct in de adresbalk van Verkenner of in het venster Uitvoeren (Win+R).
 
-Elke keer dat het spel start, maakt het een nieuw `Player.log` aan en krijgt het vorige logbestand de naam `Player-prev.log`. Bewaar het logbestand voordat het spel opnieuw wordt gestart. Na één herstart staat de gezochte sessie nog in `Player-prev.log`. Bij een tweede herstart gaat die verloren.
+Bij elke start maakt het spel een nieuw `Player.log` aan en hernoemt het het vorige bestand naar `Player-prev.log`. Bewaar het logbestand voordat het spel opnieuw wordt gestart. Na één herstart is de betreffende sessie nog terug te vinden in `Player-prev.log`. Na een tweede herstart is die sessie verloren.
 
 ## Toegang vanuit het spel [#opening-it-from-the-game]
 
-Open het hoofdmenu, ga naar Settings, selecteer de categorie Support en kies Open Logs Folder. Op Windows opent Verkenner de map, met `Player.log` alvast geselecteerd als het bestand bestaat. Onder Proton start de knop de Verkenner van Wine, waardoor het sneller is om de map uit de tabel rechtstreeks in de bestandsbeheerder van het systeem te openen.
+Open het hoofdmenu, ga naar Settings, selecteer de categorie Support en druk op "Open Logs Folder". Op Windows opent Verkenner met `Player.log` al geselecteerd, of alleen de map als het bestand nog niet bestaat. Onder Proton start deze knop de eigen Verkenner van Wine. Het is dan sneller om de map uit de bovenstaande tabel rechtstreeks in de bestandsbeheerder te openen.
 
 ## Inhoud van het logbestand [#what-is-in-it]
 
-De eerste regels vermelden de spelversie, de actieve Steam-branch, het build-ID en de paden naar de gegevensmappen die het spel bij de start gebruikt. Voeg die gegevens toe aan een probleemmelding, omdat het gedrag op de openbare branch vaak verschilt van dat op branches die afzonderlijk moeten worden ingeschakeld, zoals public-nightly.
+De eerste regels vermelden de versie van het spel, de actieve Steam-branch, het build-ID en de gegevenspaden die bij het opstarten in gebruik zijn. Neem die gegevens op in een probleemmelding, want het gedrag op de openbare branch verschilt vaak van dat op branches die afzonderlijk moeten worden ingeschakeld, zoals public-nightly.
 
-Het spel zet bij eigen logregels een tijdstempel en de naam van de methode die de regel schreef, zoals in `2026-11-28 21:44:10 (WasmScriptingBridge.Initialize:49 | Info) Scene loaded, setting up Wasm scripting for all objects.` Regels die rechtstreeks van Unity komen, hebben geen tijdstempel en worden vaak gevolgd door enkele regels van een stacktrace. Zoek eerst op `Exception` of `Error` om snel bij de fouten en uitzonderingen uit te komen.
+Logregels van het spel zelf bevatten een tijdstempel en de naam van de methode die de melding schreef, zoals `2026-11-28 21:44:10 (WasmScriptingBridge.Initialize:49 | Info) Scene loaded, setting up Wasm scripting for all objects.` Meldingen die rechtstreeks uit Unity komen, hebben geen tijdstempel en worden vaak gevolgd door enkele regels van een stacktrace. Begin bij fouten en uitzonderingen door in het bestand te zoeken op `Exception` of `Error`.
 
-Aan een aantal voorvoegsels zijn specifieke meldingen te herkennen.
+Enkele voorvoegsels komen van pas bij gericht zoeken.
 
 | Zoekterm | Betekenis |
 | --- | --- |
-| `[AssetFilter]` | Meldingen van het filter dat content tijdens het laden controleert. Ze geven aan wanneer het filteren van een avatar, prop of wereld begint (`AF0000`), hoelang het heeft geduurd (`AF0002`), welke componenten het filter niet kon verwijderen (`AF0004`) en wanneer het spel shaders van oudere content zo goed mogelijk probeert te herstellen (`AF0010`). |
-| `[Lua]` | Uitvoer en foutmeldingen van Lua-scripts. Na de melding volgen het pad naar het object waaraan het script is gekoppeld en de naam van het script. |
-| `threw` | Een aanroep van een WASM-hostfunctie heeft in een script tot een uitzondering geleid. De uitleg bij deze logregels staat in [Compileerfouten en foutopsporing](/wasm/errors-and-debugging/). |
+| `[AssetFilter]` | Controle van content tijdens het laden, met het begin van het filteren van een avatar, prop of wereld (`AF0000`), de verstreken tijd (`AF0002`) en componenten die het filter niet kon verwijderen (`AF0004`). |
+| `[Lua]` | Uitvoer en fouten van Lua-scripts, gevolgd door het pad naar het object waarop het script staat en de scriptnaam. |
+| `threw` | Een WASM-hostfunctie heeft binnen een script tot een uitzondering geleid. Zie [Compileerfouten en foutopsporing](/wasm/errors-and-debugging/) voor uitleg over deze meldingen. |
 
-De uitvoer van `Debug.Log`, `Debug.LogWarning` en `Debug.LogError` in WASM-scripts komt in hetzelfde logbestand terecht als de uitvoer van `print` in Lua-scripts. Begin WASM-meldingen met een herkenbaar voorvoegsel zoals `[Door]`, zodat ze ook zonder automatisch label snel terug te vinden zijn.
+De uitvoer van `Debug.Log`, `Debug.LogWarning` en `Debug.LogError` uit WASM-scripts en van `print` uit Lua-scripts komt in hetzelfde bestand terecht. WASM-meldingen hebben geen eigen label. Begin ze daarom met een herkenbare zoekterm, bijvoorbeeld `[Door]`.
 
-## Het logbestand als bijlage [#sharing-a-log]
+## Het logbestand delen [#sharing-a-log]
 
-Het logbestand bestaat uit platte tekst en kan daardoor in elke teksteditor worden geopend of rechtstreeks als bijlage bij een bugmelding of hulpvraag worden gevoegd. Controleer de inhoud voordat het bestand openbaar wordt gedeeld, want het kan de gebruikersnaam, de ID’s van geladen werelden en andere content en paden naar de Windows-gebruikersmap bevatten.
+Het logbestand bestaat uit platte tekst. Het kan in elke teksteditor worden geopend en rechtstreeks als bijlage bij een bugmelding of hulpvraag worden gevoegd. Controleer het bestand voordat het openbaar wordt gedeeld. Het kan de gebruikersnaam, de ID's van geladen werelden en andere content en paden naar de Windows-gebruikersmap bevatten.
 
 ## Logbestand van de Unity-editor voor CCK-builds [#the-unity-editor-log-cck-builds]
 
-Problemen tijdens het bouwen of uploaden met de CCK ontbreken in `Player.log`. Unity toont ze in de Console en schrijft ze ook naar het logbestand van de Unity-editor.
+Problemen tijdens het bouwen of uploaden met de CCK komen niet in `Player.log` terecht. Ze verschijnen in de Unity Console en Unity schrijft ze ook naar het logbestand van de editor.
 
-| Systeem | Pad naar het logbestand |
+| Systeem | Logbestand van de editor |
 | --- | --- |
 | Windows | `%LOCALAPPDATA%\Unity\Editor\Editor.log` |
 | Linux | `~/.config/unity3d/Editor.log` |
 | macOS | `~/Library/Logs/Unity/Editor.log` |
 
-Net als bij het logbestand van het spel bewaart Unity het logbestand van de vorige sessie in dezelfde map, hier als `Editor-prev.log`. Het logbestand van de Unity-editor bevat ook informatie over crashes van de editor die de Console niet meer kan tonen.
+Net als bij het logbestand van het spel bewaart Unity de vorige sessie in dezelfde map, als `Editor-prev.log`. Het editorlogbestand bevat ook gegevens over een crash van de editor die de Console nooit heeft kunnen weergeven.
 
 ## Verwante onderwerpen [#related]
 
-[ChilloutVR op Linux](/linux/) beschrijft oplossingen voor veelvoorkomende problemen onder Proton. [Compileerfouten en foutopsporing](/wasm/errors-and-debugging/) behandelt WASM-fouten vanaf de build tot aan het uitvoeren in het spel. De rubriek [Lua-scripts](/lua/) behandelt scripting in Lua.
+Voor Linux beschrijft [ChilloutVR op Linux](/linux/) oplossingen voor gangbare problemen met Proton. Bij scriptproblemen behandelt [Compileerfouten en foutopsporing](/wasm/errors-and-debugging/) WASM-fouten vanaf de build tot in het spel. De [Lua-rubriek](/lua/) gaat over het schrijven van Lua-scripts.

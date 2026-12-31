@@ -1,32 +1,28 @@
 ---
 title: "CVR Line Renderer Helper"
-description: "在 LateUpdate 中逐帧更新 LineRenderer 的顶点位置，坐标取自指定的 Transform 列表。"
+description: "每帧在动画更新 Transform 位置后，根据指定的 Transform 列表设置 LineRenderer 的顶点位置。"
 tags: [cck, components, rendering]
 source: "ABI.CCK.Components.CVRLineRendererHelper (Assembly-CSharp.dll)"
-sourceHash: "f1c1b856c261"
+sourceHash: "38bffd67fa2f"
 ---
 
-CVR Line Renderer Helper 每帧读取一组 Transform 的位置，并据此更新 [LineRenderer](https://docs.unity3d.com/ScriptReference/LineRenderer.html) 的顶点，无需编写脚本即可在移动的骨骼或对象之间绘制连线。
+CVR Line Renderer Helper 每帧将一组 Transform 的位置复制到 [LineRenderer](https://docs.unity3d.com/ScriptReference/LineRenderer.html)。无需编写脚本，即可在移动的骨骼或对象之间绘制连线。
 
 <Badge text="已列入白名单（avatar、道具、世界）" variant="success" />
 
 ## 字段 [#fields]
 
 | 名称 | 类型 | 说明 |
-| --- | --- | --- |
-| `lineRenderer` | `LineRenderer` | 要更新的 LineRenderer，留空则不执行操作。 |
-| `points` | `List<Transform>` | 顶点的位置来源，列表顺序即顶点顺序。 |
+|---|---|---|
+| `lineRenderer` | `LineRenderer` | 目标线条，留空时无效果。 |
+| `points` | `List<Transform>` | 按连线顶点顺序排列的 Transform。 |
 
 ## 运行方式 [#behaviour]
 
-组件在 `Start` 中将 `positionCount` 初始化为 `points` 列表的长度。此后，每次 `LateUpdate` 都会依次读取非空条目，将各条目的位置写入下一个顶点。对于不使用世界空间的线条，组件会先将坐标转换到 LineRenderer 的局部空间再写入。
+辅助组件启动时，将线条的顶点数设为 `points` 列表中的条目数。之后，每帧完成动画和 IK 解算后，组件都会依次将各个非空条目的位置写入下一个顶点。如果线条不使用世界空间坐标，则先将位置转换到 LineRenderer 的局部空间再写入。在运行时增加条目不会改变顶点数。
 
-写入时会跳过空条目，但这些条目仍计入 `positionCount`，因此列表中有空位时，末尾没有更新到的顶点会保留原有位置。为每一项指定 Transform，或删去空条目，即可避免这种情况。
+空条目虽然会被跳过，但仍计入 `positionCount`，因此末尾未更新的顶点会保留原有位置。为每一项指定 Transform，或删除列表中的空条目。
 
 ## 相关组件 [#related]
 
-相关组件见 [CVR Material Updater](cvr-material-updater)。
-
-## 来源 [#source]
-
-组件类型 `ABI.CCK.Components.CVRLineRendererHelper` 位于 `Assembly-CSharp.dll`。
+参见 [CVR Material Updater](cvr-material-updater)。

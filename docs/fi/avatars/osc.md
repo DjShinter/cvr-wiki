@@ -1,50 +1,52 @@
 ---
 title: "OSC ja OSCQuery"
-description: "Kaikki nykyisen ChilloutVR-version lähettämät ja vastaanottamat OSC-osoitteet. Avatarin parametrit, avatarin ja profiilin vaihto, silmänkorkeus, ohjaussyötteet, ChatBox, kasvonseuranta, portit, käynnistysparametrit ja OSCQuery."
+description: "Kaikki nykyisessä peliversiossa ChilloutVR:n kuuntelemat ja lähettämät OSC-osoitteet, avatarin parametrit, avatarin ja profiilin vaihto, silmänkorkeus, syötteet, ChatBox ja kasvonseuranta sekä portit, käynnistysasetukset, OSCQuery, lokirivit ja pieni esimerkki."
 tags: [avatars, osc, oscquery, input, chatbox]
 source: "ABI_RC.Systems.OSC.OSCServer (Assembly-CSharp.dll)"
-sourceHash: "423a10ba56c0"
+sourceHash: "8b183c152b8c"
 ---
 
-ChilloutVR:n OSC-palvelimen kautta tietokoneen sovellukset voivat ohjata avatarin parametreja, vaihtaa avataria, liikuttaa pelaajaa ja kirjoittaa ChatBoxiin. Peli puolestaan ilmoittaa sovelluksille avatarin parametriarvot. Osoitteita tarvitaan sekä OSC-työkaluille rakennettavissa avatareissa että työkalujen toteutuksessa, esimerkiksi kasvon- ja sykkeenseurannassa, musiikin visualisoinnissa ja ohjainsovelluksissa. Kasvonseurannan parametrien nimet ja kasvonseurannan binäärilohko kuvataan sivulla [OSC-kasvonseuranta](/avatars/osc-face-tracking/).
+ChilloutVR:n pieni OSC-palvelin mahdollistaa avatarin parametrien ohjaamisen, avatarin vaihtamisen, pelaajan liikuttamisen ja ChatBoxiin kirjoittamisen tietokoneella toimivista ohjelmista. Peli puolestaan välittää ohjelmille avatarin parametrien arvot. Tietoja tarvitaan rakennettaessa avatareja OSC-työkaluille, kuten kasvonseurantaa, sykemittausta, musiikin visualisointia ja ohjaimia varten, sekä kehitettäessä näitä työkaluja. Kasvonseurannan parametrien nimet ja kasvonseurannan binäärilohko kuvataan tarkemmin sivulla [OSC-kasvonseuranta](/avatars/osc-face-tracking/).
 
-## OSC:n käyttöönotto [#turning-osc-on]
+## OSC:n käyttöönotto
 
-OSC on oletusarvoisesti käytössä asetuksella **Settings > Implementation > OSC > Enable OSC** (`ImplementationOSCServerEnabled`). Asetuksen vaihtaminen käynnistää tai pysäyttää palvelimen heti ilman pelin uudelleenkäynnistystä. Jos peli käynnistetään parametrilla `--safe-mode`, asetus poistetaan käytöstä ja muutos tallennetaan. Ota asetus silloin uudelleen käyttöön vikasietotilassa pelaamisen jälkeen.
+OSC on oletusarvoisesti käytössä kohdassa Settings > Implementation > OSC > Enable OSC (asetus `ImplementationOSCServerEnabled`). Asetuksen vaihtaminen käynnistää tai pysäyttää palvelimen välittömästi ilman pelin uudelleenkäynnistystä. Pelin käynnistäminen asetuksella `--safe-mode` poistaa OSC:n käytöstä ja tallentaa muutoksen. Ota OSC siis uudelleen käyttöön vikasietotilassa pelaamisen jälkeen. Kun näin tapahtuu, lokiin ilmestyy rivi `OSC has been disabled in the settings, this happens when starting the game in safe mode.`
 
-Samassa kohdassa on asetus **Enable Verbose Logging** (`ImplementationOSCVerboseLoggingEnabled`, oletusarvoisesti pois käytöstä). Kun asetus on käytössä, pelin loki näyttää kaikki vastaanotetut ja lähetetyt viestit, viestit, joita yksikään moduuli ei hyväksynyt, ja arvon hylkäämisen syyn. Ota asetus ensin käyttöön, jos työkalu ei näytä vaikuttavan peliin.
+Samassa osiossa on Enable Verbose Logging (`ImplementationOSCVerboseLoggingEnabled`, oletusarvoisesti pois käytöstä). Kun asetus on käytössä, pelin lokiin kirjataan kaikki vastaanotetut ja lähetetyt viestit, kaikki viestit, joita mikään palvelimen osa ei hyväksynyt, sekä arvon hylkäämisen syy. Ota tämä asetus ensimmäisenä käyttöön, jos työkalu ei näytä vaikuttavan peliin. Etsittävät lokirivit on lueteltu kohdassa [Testaus](#testing-your-setup).
 
-## Portit, palvelinnimi ja käynnistysparametrit [#ports-host-and-launch-arguments]
+## Portit, palvelinnimi ja käynnistysasetukset
 
-Peli kuuntelee UDP-liikennettä kaikissa verkkoliitännöissä ja lähettää samasta verkkopistokkeesta, joten vastaukset tulevat kuunteluportista.
+Peli kuuntelee UDP-liikennettä kaikissa verkkoliitännöissä ja lähettää viestit samasta vastakkeesta, joten vastaukset tulevat kuunteluportista.
 
-| Kohde | Oletus | Käynnistysparametri | Sallitut arvot |
+| Kohde | Oletusarvo | Käynnistysasetus | Hyväksyttävät arvot |
 | --- | --- | --- | --- |
-| Kuunteluportti (peli vastaanottaa) | `9000` | `--osc-listener-port=<port>` | `1` ... `65535` |
-| Lähetysosoite (peli lähettää) | `127.0.0.1` | `--osc-sender-ip=<ip or host>` | IP-osoite tai palvelinnimi, joka ratkaistaan kerran käynnistyksessä. Ensimmäinen osoite valitaan. |
+| Kuunteluportti (pelin vastaanotto) | `9000` | `--osc-listener-port=<port>` | `1` ... `65535` |
+| Lähetysosoite (pelin lähetys) | `127.0.0.1` | `--osc-sender-ip=<ip or host>` | IP-osoite tai palvelinnimi, jonka osoite selvitetään kerran käynnistyksessä (käyttöön otetaan ensimmäinen osoite) |
 | Lähetysportti | `9001` | `--osc-sender-port=<port>` | `1` ... `65535` |
-| OSCQuery-palvelun nimen etuliite | `ChilloutVR-GameClient` | `--osc-query-prefix=<name>` | Mikä tahansa epätyhjä teksti |
+| OSCQuery-palvelun nimen etuliite | `ChilloutVR-GameClient` | `--osc-query-prefix=<name>` | Mikä tahansa teksti, joka ei ole tyhjä |
 
-Virheellinen tai sallitun välin ulkopuolinen arvo kirjataan lokiin ja ohitetaan, jolloin oletusarvo jää voimaan. Jos portti 9000 on jo toisen ohjelman käytössä, palvelin ei käynnisty ja loki kehottaa valitsemaan toisen portin parametrilla `--osc-listener-port=`. Lisää käynnistysparametrit Steamissa pelin kohdassa **Properties > General > Launch Options**, esimerkiksi `--osc-listener-port=9010 --osc-sender-port=9011`.
+Virheellinen tai sallitun vaihteluvälin ulkopuolinen arvo kirjataan lokiin ja ohitetaan, jolloin oletusarvo jää voimaan. Jos portti 9000 on jo toisen ohjelman käytössä, palvelin ei käynnisty ja loki kehottaa valitsemaan toisen portin asetuksella `--osc-listener-port=`. Lisää käynnistysasetukset Steamissa pelin kohtaan Ominaisuudet > Yleiset > Käynnistysasetukset, esimerkiksi `--osc-listener-port=9010 --osc-sender-port=9011`.
 
-## OSCQuery [#oscquery]
+## OSCQuery
 
-OSC-palvelimen käynnistyessä peli käynnistää myös OSCQuery-palvelun (`ABI_RC.Systems.OSC.OSCQuery.OscQueryServer` kokoonpanossa `OSCQuery.dll`). Palvelun nimi koostuu etuliitteestä, yhdysmerkistä ja kuudesta satunnaisesta heksadesimaalimerkistä, esimerkiksi `ChilloutVR-GameClient-3FA91C`. Nimi vaihtuu palvelimen jokaisella käynnistyskerralla. `--osc-query-prefix=` korvaa vain etuliitteen, ja satunnainen loppuosa lisätään aina. Vaihda etuliitettä tarvittaessa, jos OSC-sovellus etsii tiettyä palvelunimeä eikä tunnista ChilloutVR:ää.
+Palvelimen käynnistyessä peli käynnistää myös OSCQuery-palvelun. Nimi muodostuu etuliitteestä, yhdysmerkistä ja kuudesta satunnaisesta heksadesimaalimerkistä, esimerkiksi `ChilloutVR-GameClient-3FA91C`. Nimi vaihtuu joka kerta, kun palvelin käynnistyy. `--osc-query-prefix=` korvaa vain etuliitteen, ja satunnainen loppuosa lisätään aina. Etuliitteen vaihtaminen auttaa, jos OSC-sovellus etsii tiettyä palvelun nimeä eikä tunnista ChilloutVR:ää.
 
-Peli ilmoittaa mDNS:n kautta kaksi palvelua, `_oscjson._tcp` (HTTP-palvelin) ja `_osc._udp` (OSC:n kuunteluportti). Molemmat ilmoitetaan osoitteessa `127.0.0.1`, joten palveluhaku on tarkoitettu samalla tietokoneella toimiville sovelluksille. HTTP-palvelin valitsee käynnistyksessä vapaan TCP-portin ja kirjaa sen lokiriville, joka alkaa tekstillä `Starting OSCQuery Server on`.
+Peli ilmoittaa mDNS:n kautta kaksi palvelua, `_oscjson._tcp` (HTTP-palvelin) ja `_osc._udp` (OSC:n kuunteluportti), molemmat osoitteessa `127.0.0.1`. Palvelujen haku on siis tarkoitettu samalla tietokoneella toimiville sovelluksille. HTTP-portiksi valitaan käynnistyksessä vapaa TCP-portti, joka näkyy lokissa tekstillä `Starting OSCQuery Server on` alkavalla rivillä.
 
 | HTTP-pyyntö | Palauttaa |
 | --- | --- |
 | `GET /?HOST_INFO` | `NAME`, `OSC_IP` (`127.0.0.1`), `OSC_PORT` (kuunteluportti), `OSC_TRANSPORT` (`UDP`) ja tuetut laajennukset (`ACCESS`, `RANGE`, `TYPE`, `VALUE`) |
-| `GET /` | Koko osoitepuu, myös solmut `avatar`, `input` ja `chatbox` |
-| `GET /avatar` ja mikä tahansa sen alisolmu | Pyydetty solmu, esimerkiksi `/avatar/parameters/<name>` tai `/avatar/eyeheight` |
+| `GET /` | Koko osoitepuu solmuineen `avatar`, `input` ja `chatbox` |
+| `GET /avatar` ja mikä tahansa sen alapuolinen solmu | Kyseinen solmu, esimerkiksi `/avatar/parameters/<name>` tai `/avatar/eyeheight` |
 | `GET /input` ja `/input/<name>` | Syötesolmu tai yksittäinen syöte |
 
-Jokaisella solmulla on `FULL_PATH`, `ACCESS` (`0` ei käyttöoikeutta, `1` vain luku, `2` vain kirjoitus, `3` luku ja kirjoitus), `TYPE` (`f`, `i`, `T` tai `s`), `VALUE` ja joskus `DESCRIPTION` ja `RANGE`. Avatarin solmu rakennetaan uudelleen jokaisella avatarin latauksella. `VALUE` sisältää parametrien nykyiset arvot, ja `ACCESS` on `1` parametreille, joihin peli ei salli kirjoittamista.
+Kullakin solmulla on `FULL_PATH`, `ACCESS` (`0` ei käyttöoikeutta, `1` vain luku, `2` vain kirjoitus, `3` luku ja kirjoitus), `TYPE` (`f`, `i`, `T` tai `s`), `VALUE` ja joskus `DESCRIPTION` ja `RANGE`. Avatarin solmu rakennetaan uudelleen joka kerta, kun avatar ladataan, joten `VALUE` sisältää parametrien ajantasaiset arvot ja `ACCESS` on `1` niille parametreille, joihin peli ei salli kirjoittamista. Solmun `/avatar/profile/change` kenttä `RANGE` luettelee nykyisen avatarin profiilien nimet.
 
-Peli etsii myös muita sovelluksia, jotka ilmoittavat palvelun `_oscjson._tcp`. Se lukee kunkin sovelluksen tiedot osoitteesta `?HOST_INFO` ja osoitepuun juuresta. Tämän jälkeen se lähettää jokaisen lähtevän viestin tavallisen lähetysosoitteen lisäksi sovelluksen ilmoittamaan osoitteeseen `OSC_IP` ja porttiin `OSC_PORT`. Osoitteen `/avatar` alaiset viestit lähetetään vain sovelluksille, joiden osoitepuussa on solmu `avatar`. Kun sovellus poistuu mDNS:stä, peli lopettaa lähetykset sille.
+Peli etsii myös muita sovelluksia, jotka ilmoittavat palvelun `_oscjson._tcp`. Peli lukee jokaiselta sovellukselta osoitteen `?HOST_INFO` tiedot sekä koko osoitepuun ja lähettää sen jälkeen kaikki lähtevät viestit tavallisen lähetysosoitteen lisäksi sovelluksen ilmoittamaan osoitteeseen `OSC_IP` ja porttiin `OSC_PORT`. Osoitteen `/avatar` alaiset viestit lähetetään vain sovelluksille, joiden osoitepuussa on `avatar`-solmu. Kun sovellus poistuu mDNS:stä, peli lakkaa lähettämästä sille viestejä.
 
-## Arvotyypit [#value-types]
+Palvelut, joiden nimi alkaa merkkijonolla `ChilloutVR-GameClient` (kirjainkoosta riippumatta), ohitetaan, sillä kyseessä ovat muut ChilloutVR:n peliasiakkaat, esimerkiksi samalla tietokoneella käynnissä oleva toinen peliasiakas. Peli ei lähetä niille viestejä ja kirjaa lokiin `Ignoring the service <name> because it's another ChilloutVR client`. Asetuksella `--osc-query-prefix=` eri etuliitteellä käynnistetty peliasiakas ei täytä tätä ehtoa, ja sitä käsitellään kuten muitakin sovelluksia.
+
+## Arvotyypit
 
 | OSC-tyyppi | Tunniste | Käyttö pelissä |
 | --- | --- | --- |
@@ -55,92 +57,92 @@ Peli etsii myös muita sovelluksia, jotka ilmoittavat palvelun `_oscjson._tcp`. 
 | Binäärilohko | `b` | Kasvonseurannan binäärilohko |
 | Ei argumenttia | | `/avatar/parameters/<name>` kirjoittaa ilman argumenttia arvon `1` |
 
-Peli vastaanottaa myös OSC-nippuja ja purkaa ne yksittäisiksi viesteiksi. Osoitteiden etuliitteet, kuten `/avatar/parameters/` ja `/input/`, täsmäävät kirjainkoosta riippumatta. Verkkosäie lisää viestit jonoihin, ja pääsäie käsittelee ne kerran ruudussa. Kun jono täyttyy, ylimääräiset viestit hylätään. Raja on 8 192 viestiä parametrityyppiä ja 1 024 viestiä syötetyyppiä kohden.
+Peli hyväksyy myös OSC-nippuja ja purkaa ne yksittäisiksi viesteiksi. Osoitteiden etuliitteet, kuten `/avatar/parameters/` ja `/input/`, täsmäävät kirjainkoosta riippumatta. Peli käsittelee vastaanotetut viestit kerran ruudussa, yksi viestityyppi kerrallaan. Saman tyypin viestit (esimerkiksi liukulukuparametrien kirjoitukset) käsitellään saapumisjärjestyksessä, mutta kukin tyyppi käsitellään omana eränään. Älä siis oleta, että saman ruudun aikana saapuvat kokonaisluku- ja liukulukukirjoitukset käsitellään saapumisjärjestyksessä suhteessa toisiinsa. Kun yhden ruudun aikana saapuu yli 8192 saman parametrityypin viestiä (tai 1024 saman syötetyypin viestiä), ylimääräiset viestit hylätään. Kasvonseurantaan välitetään lisäksi vain ruudun ensimmäiset 128 liukulukua.
 
-## Avatarin osoitteet [#avatar-addresses]
+## Avatarin osoitteet
 
-Näitä osoitteita käsittelee `ABI_RC.Systems.OSC.Modules.OSCAvatarModule`, ja ne vaikuttavat vain paikallisen pelaajan omaan avatariin.
+Nämä osoitteet vaikuttavat vain paikallisen pelaajan omaan avatariin.
 
-### Vastaanotettavat viestit [#received]
+### Vastaanotettavat viestit
 
 | Osoite | Argumentit | Vaikutus |
 | --- | --- | --- |
-| `/avatar/parameters/<name>` | yksi `f`, `i` tai `T`/`F`, tai ei argumenttia | Kirjoittaa parametriin `<name>`. Katso jäljempänä. |
-| `/avatar/change` | `s`, avatarin tunniste (GUID) | Vaihtaa kyseiseen avatariin. Viesti ohitetaan kolmen sekunnin ajan edellisestä OSC:n kautta tehdystä avatarin vaihdosta ja aina, jos teksti ei ole GUID. |
-| `/avatar/profile/change` | `s`, profiilin nimi | Lataa nimetyn Advanced Avatar Settings -profiilin. `default` lataa oletusarvot. Tuntematon nimi kirjataan lokiin ja ohitetaan. |
-| `/avatar/eyeheight` | `f`, metreinä | Asettaa silmänkorkeuden. Katso [Skaalaus](#scaling). |
+| `/avatar/parameters/<name>` | yksi `f`, `i` tai `T`/`F`, tai ei argumenttia | Kirjoittaa parametriin `<name>`, katso jäljempänä. |
+| `/avatar/change` | `s`, avatarin tunniste (GUID) | Vaihtaa avatarin ja kirjaa lokiin `Received OSC command to change avatar to <id>. Changing...`. Viesti ohitetaan kolmen sekunnin ajan edellisestä OSC:n kautta tehdystä avatarin vaihdosta (loki varoittaa, ettei käyttöväli ole vielä kulunut) ja myös silloin, jos teksti ei ole GUID-tunniste. |
+| `/avatar/profile/change` | `s`, profiilin nimi | Lataa nimetyn Advanced Avatar Settings -profiilin. `default` lataa oletusarvot. Tuntematon nimi ohitetaan, ja lokiin kirjataan nykyisen avatarin profiilien nimet. |
+| `/avatar/eyeheight` | `f`, metreinä | Asettaa silmänkorkeuden, katso [Skaalaus](#scaling). |
 
-### Lähetettävät viestit [#sent]
+### Lähetettävät viestit
 
 | Osoite | Tyyppi | Lähetyshetki |
 | --- | --- | --- |
-| `/avatar/parameters/<name>` | `f`, `i` tai `T`/`F` parametrin mukaan | Aina, kun parametrin arvo vaihtuu. Katso jäljempänä. |
+| `/avatar/parameters/<name>` | `f`, `i` tai `T`/`F` parametrin mukaan | Aina kun parametri saa uuden arvon, katso jäljempänä. |
 | `/avatar/change` | `s` | Kun avatarin lataus valmistuu tai aktiivinen silmän- tai suunseurantamoduuli vaihtuu. |
 | `/avatar/avatarfullfacetracking` | `T`/`F` | Heti jokaisen `/avatar/change`-viestin jälkeen. |
-| `/avatar/profile/change` | `s` | Avatarin latautuessa ja jokaisella profiilinvaihdolla. Arvo on `default`, kun profiilia ei ole käytössä. |
+| `/avatar/profile/change` | `s` | Avatarin latautuessa ja jokaisella profiilin vaihdolla. Arvo on `default`, kun profiilia ei ole käytössä. |
 | `/avatar/eyeheight` | `f` | Avatarin latautuessa ja silmänkorkeuden muuttuessa. |
-| `/avatar/eyeheightmin`, `/avatar/eyeheightmax` | `f` | Avatarin latautuessa ja maailman skaalaussääntöjen muuttuessa. |
-| `/avatar/eyeheightscalingallowed` | `T`/`F` | Samoin kuin edellä. |
+| `/avatar/eyeheightmin`, `/avatar/eyeheightmax` | `f` | Avatarin latautuessa ja maailmasta poistuttaessa. Arvot ovat aina `0.2` ja `5`, eli pelin liukusäätimen vaihteluvälin rajat, koska maailmoille ei voi määrittää omaa vaihteluväliä nykyisessä peliversiossa. |
+| `/avatar/eyeheightscalingallowed` | `T`/`F` | Kuten edellä. Nykyisessä peliversiossa aina `true`. |
 
-### Vain OSCQueryssa näkyvät tiedot [#oscquery-only]
+### Vain OSCQueryssa näkyvät tiedot
 
-`/avatar/name` on vain luettava merkkijono, joka sisältää nykyisen avatarin nimen. Peli ei lähetä sitä viestinä. Lue nimi OSCQueryn kautta, jossa se päivittyy avatarin solmun uudelleenrakennuksessa. Myös `/avatar/avatarfullfacetracking` on luettavissa OSCQuerylla.
+`/avatar/name` on vain luettavissa oleva merkkijono, joka sisältää nykyisen avatarin nimen. Peli ei koskaan lähetä sitä viestinä. Lue nimi OSCQueryn kautta, jossa se päivittyy avatarin solmun uudelleenrakennuksen yhteydessä. Myös `/avatar/avatarfullfacetracking` on luettavissa sieltä.
 
-### Parametrit [#parameters]
+### Parametrit
 
-Osoitteen `/avatar/parameters/` jälkeinen teksti on Animator-parametrin tarkka nimi kirjainkoko ja mahdolliset vinoviivat mukaan lukien. Esimerkiksi `/avatar/parameters/v2/JawOpen` kohdistuu parametriin `v2/JawOpen`. Peli hakee nimen paikallisen avatarin Animatorista. Jos sitä ei ole määritetty avatarissa, viesti hylätään virhettä kirjaamatta, vaikka yksityiskohtainen lokitus olisi käytössä. Liukuluku välitetään silti kasvonseurantamoduuleille, joten OSC-kasvonseuranta toimii myös avatareilla, joille ei ole määritetty kaikkia ilmeitä (katso [OSC-kasvonseuranta](/avatars/osc-face-tracking/)). Peli hylkää viestin, jossa on merkkijonoargumentti tai useampi kuin yksi argumentti.
+Osoitteen `/avatar/parameters/` jälkeinen teksti on Animator-parametrin täsmällinen nimi mahdollisine vinoviivoineen (osoite `/avatar/parameters/v2/JawOpen` kohdistuu parametriin `v2/JawOpen`). Myös kirjainkoon on täsmättävä. Peli etsii nimen avatarin Animatorista. Jos parametria ei ole määritetty avatarille, viesti ohitetaan ilman virheilmoitusta, vaikka yksityiskohtainen lokitus olisi käytössä. Liukuluvut välitetään silti kasvonseurantamoduuleille, minkä ansiosta OSC-kasvonseuranta toimii myös avatareissa, joille ei ole määritetty jokaista ilmettä (katso [OSC-kasvonseuranta](/avatars/osc-face-tracking/)). Peli hylkää viestin, jossa on useampi kuin yksi argumentti tai merkkijonoargumentti.
 
-Arvo muunnetaan parametrille määritettyyn tyyppiin.
+Arvo muunnetaan parametrille määritettyyn tyyppiin:
 
 | Parametrin tyyppi | OSC:n kirjoittama arvo |
 | --- | --- |
-| Liukuluku | Luku sellaisenaan. `T` on `1` ja `F` on `0`. |
-| Kokonaisluku | Luku pyöristettynä lähimpään kokonaislukuun. |
-| Totuusarvo | `true`, kun arvo on vähintään `0.5`. |
-| Laukaisin | Aktivoituu, kun arvo on vähintään `0.5`, ja nollautuu muulloin. |
+| Float | Luku sellaisenaan. `T` on `1` ja `F` on `0` |
+| Int | Luku pyöristettynä lähimpään kokonaislukuun |
+| Bool | `true`, kun arvo on vähintään `0.5` |
+| Trigger | Laukeaa, kun arvo on vähintään `0.5`, ja nollautuu muulloin |
 
-Jokainen kirjoitus kulkee metodin `PlayerSetup.ChangeAnimatorParam` kautta lähteellä `OSC`. Advanced Avatar Settings -valikko käyttää samaa metodia, joten myös valikot päivittyvät (katso [Parametrien asettaminen](/avatars/parameter-setters/)). Se, välittyykö muutos muille pelaajille, riippuu parametrista.
+OSC käyttää samaa parametrien kirjoitusmetodia kuin Advanced Avatar Settings -valikko, joten myös valikot päivittyvät (katso [Parametrien asettaminen](/avatars/parameter-setters/)). Muutoksen välittyminen muille pelaajille riippuu yksittäisestä parametrista:
 
 | Parametri | OSC-kirjoitus | Näkyy muille pelaajille |
 | --- | --- | --- |
-| Tavallinen nimi, Advanced Avatar Settings käytössä ja parametri mahtuu synkronointibudjettiin | otetaan käyttöön | kyllä |
+| Tavallinen nimi avatarilla, jolla Advanced Avatar Settings on käytössä, synkronointibudjetin rajoissa | otetaan käyttöön | kyllä |
 | Nimi alkaa merkillä `#` | otetaan käyttöön | ei, vain paikallinen |
-| Laukaisin | otetaan käyttöön | ei, laukaisimia ei synkronoida |
+| Laukaisin | otetaan käyttöön | ei, laukaisimia ei koskaan synkronoida |
 | Parametri ylittää synkronointibudjetin tai avatarin Advanced Avatar Settings ei ole käytössä | otetaan käyttöön | ei |
-| Ydinparametri (esimerkiksi `GestureLeft` tai `Grounded`) tai animaatiokäyrän ohjaama parametri | ohitetaan | |
+| Ydinparametri (esimerkiksi `GestureLeft`, `Grounded`) tai animaatiokäyrän ohjaama parametri | ohitetaan | |
 
-Taulukko perustuu sivuihin [Animator-parametrit](/avatars/animator-parameters/) ja [AAS-synkronointi ja profiilit](/avatars/aas-bookkeeping/). OSC:n kautta kirjoitettuja arvoja ei tallenneta profiiliin.
+Taulukko perustuu sivuihin [Animator-parametrit](/avatars/animator-parameters/) ja [AAS-synkronointi ja profiilit](/avatars/aas-bookkeeping/). OSC:n kautta kirjoitetut arvot eivät tallennu itsestään profiiliin. Profiiliin tallentuvat valikkokohtien arvot tallennushetkellä.
 
-Lähtevät parametriviestit perustuvat Animator-hallinnan muutostapahtumiin. Peli ilmoittaa, kun määritetyn parametrin arvo muuttuu sen kautta. Tämä koskee esimerkiksi ydinparametreja `GestureLeft` ja `MovementY`, valikkomuutoksia, parametriohjaimia, parametrivirtoja ja Lua-kirjoituksia. Peli myös kaiuttaa paikalliset OSC-kirjoitukset takaisin. Suoraan Unityn `Animator`-komponenttiin tehtyjä kirjoituksia (kontaktit, anturit ja WASM) ei ilmoiteta. Peli lähettää parametrin vain, kun sen arvo poikkeaa viimeksi lähetetystä. Muisti tyhjennetään avatarin vaihdossa, joten uuden avatarin arvot ilmoitetaan sitä mukaa kuin ne kirjoitetaan.
+Peli ilmoittaa määritetyn parametrin arvon aina, kun se todella muuttuu pelin oman kirjoitusmetodin kautta. Tähän kuuluvat ydinparametrit, kuten `GestureLeft` tai `MovementY`, valikkomuutokset, parametriohjaimet, parametrivirrat, laukaisimet, Lua sekä paikallisen pelaajan omien OSC-kirjoitusten kaiutus. Edellisen arvon toistavaa kirjoitusta ei ilmoiteta, eikä myöskään suoraan Unityn `Animator`-komponenttiin tehtyjä muutoksia. Parametrin arvo lähetetään vain, jos se eroaa viimeksi lähetetystä arvosta. Tieto edellisistä arvoista tyhjennetään avatarin vaihtuessa, joten uuden avatarin jokainen arvo ilmoitetaan uudelleen sitä mukaa kuin niitä kirjoitetaan.
 
-## Skaalaus [#scaling]
+## Skaalaus
 
-`/avatar/eyeheight` pyytää silmänkorkeutta metreinä tyypin `ABI_RC.Systems.AvatarScaling.UniversalScaling` kautta lähteellä `External`. Pyyntö ohitetaan, jos `/avatar/eyeheightscalingallowed` on epätosi (maailma on estänyt manuaalisen skaalauksen) tai luku ei ole äärellinen. Muulloin arvo rajataan maailman määrittämään vähimmäis- ja enimmäiskorkeuteen tai, jos niitä ei ole määritetty, välille `0.01` ja `10000` metriä. Tämä on pelin liukusäätimen sallimaa väliä `0.2` ja `5` metriä laajempi. `/avatar/eyeheightmin` ja `/avatar/eyeheightmax` ilmoittavat liukusäätimen rajat, kun maailma ei määritä omia rajoja.
+`/avatar/eyeheight` pyytää tiettyä silmänkorkeutta metreinä. Pyyntö ohitetaan, jos luku ei ole äärellinen. Muutoin se rajataan välille `0.01` ... `10000` metriä. Tämä vaihteluväli on laajempi kuin pelin liukusäätimessä sallittu `0.2` ... `5` metriä, jonka rajat ilmoitetaan osoitteissa `/avatar/eyeheightmin` ja `/avatar/eyeheightmax`. Maailmat eivät voi kaventaa kumpaakaan vaihteluväliä nykyisessä peliversiossa (katso [Vaihteluväli](/avatars/scaling-and-culling/#range)). Sivulla [Skaalaus ja näkyvyysrajaus](/avatars/scaling-and-culling/) kuvataan, miten avatarin skaala muodostuu silmänkorkeuden perusteella.
 
-## Kasvonseuranta [#face-tracking]
+## Kasvonseuranta
 
-`/tracking/face/v1` vastaanottaa yhden täsmälleen 102 tavun binäärilohkon, jossa kukin tavu vastaa yhtä Unified Expressions -ilmettä. Muut viestimuodot ohitetaan, ja kultakin ruudulta käytetään vain uusinta lohkoa. Silmän- ja suunseurannan OSC-moduulit lukevat lohkon. Kasvonseurannan liukulukuja voi lähettää myös osoitteen `/avatar/parameters/` kautta.
+`/tracking/face/v1` hyväksyy yhden täsmälleen 102 tavun binäärilohkon argumenttina. Yksi tavu vastaa yhtä Unified Expressions -ilmettä. Muut viestit ohitetaan, ja kussakin ruudussa käytetään vain uusinta lohkoa. Silmän- ja suunseurannan OSC-moduulit lukevat lohkon. Kasvonseurannan liukuluvut voivat saapua myös osoitteen `/avatar/parameters/` kautta.
 
-Peli lähettää osoitteeseen `/avatar/avatarfullfacetracking` arvon `true`, kun nykyisellä avatarilla on kasvonseuranta, minkään synkronoitavan parametrin nimi ei ala merkkijonolla `v2/` eikä sisällä merkkijonoa `/v2/` ja silmän- tai suunseurannan OSC-moduuli on käynnissä. Lähettävä sovellus voi valita lipun perusteella joko binäärilohkon tai yksittäiset parametrit. Ilmeiden järjestys, parametrien nimet ja OSCQueryn ylimääräiset `v2/`-merkinnät ovat sivulla [OSC-kasvonseuranta](/avatars/osc-face-tracking/).
+Peli lähettää osoitteeseen `/avatar/avatarfullfacetracking` arvon `true`, kun nykyisellä avatarilla on [CVR Face Tracking](/cck/components/cvr-face-tracking) -komponentti, minkään sen synkronoitavan parametrin nimi ei ala etuliitteellä `v2/` (eikä sisällä merkkijonoa `/v2/`) ja silmän- tai suunseurannan OSC-moduuli on käynnissä. Lähettävä sovellus voi lukea lipun ja valita sen perusteella binäärilohkon tai yksittäiset parametrit. Lohkon tavujärjestys, parametrien nimet ja OSCQueryn ylimääräiset `v2/`-merkinnät on lueteltu sivulla [OSC-kasvonseuranta](/avatars/osc-face-tracking/).
 
-## Ohjaussyötteiden osoitteet [#input-addresses]
+## Ohjaussyötteiden osoitteet
 
-`/input/<name>` välittää syötteet näppäimistön ja ohjainten rinnalla toimivalle moduulille `ABI_RC.Systems.InputManagement.InputModules.CVRInputModule_OSC`. Nimet täsmäävät kirjainkoosta riippumatta. Kukin arvo säilyy, kunnes tilalle lähetetään uusi. Painike pysyy siis painettuna, kunnes sille lähetetään `F` tai `0`.
+`/input/<name>` välittää syötteitä näppäimistön ja ohjainten rinnalla toimivaan syötelähteeseen. Nimet täsmäävät kirjainkoosta riippumatta. Kukin arvo säilyy, kunnes tilalle lähetetään uusi, joten painike pysyy painettuna, kunnes sille lähetetään `F` tai `0`.
 
-### Akselit [#axes]
+### Akselit
 
-Akseli hyväksyy liukuluvun, kokonaisluvun tai lukua vastaavan merkkijonon. Arvo rajataan välille `-1` ja `1`.
+Akseli hyväksyy liukuluvun, kokonaisluvun tai lukua vastaavan merkkijonon. Arvo rajataan välille `-1` ... `1`.
 
 | Nimi | Vaikutus |
 | --- | --- |
-| `Horizontal` | Liike vasemmalle (negatiivinen) ja oikealle (positiivinen). |
-| `Vertical` | Liike taakse (negatiivinen) ja eteen (positiivinen). Ohjaa myös kiihdytys- ja jarrutussyötteitä. |
-| `LookHorizontal` | Kääntyminen vasemmalle ja oikealle. Vain työpöytätilassa. |
-| `LookVertical` | Katsominen alas ja ylös. Vain työpöytätilassa. Skaalataan hiiren herkkyysasetuksella. |
-| `MoveHoldFB` | Vieritysarvo, jolla siirretään kädessä pidettävää objektia kauemmas tai lähemmäs. |
-| `GripLeftValue`, `GripRightValue` | Analoginen tarttumissyöte, joka rajataan edelleen välille `0` ja `1`. |
+| `Horizontal` | Liikuttaa vasemmalle (negatiivinen) tai oikealle (positiivinen). |
+| `Vertical` | Liikuttaa taaksepäin (negatiivinen) tai eteenpäin (positiivinen). Välittää syötteen myös kiihdytykseen ja jarrutukseen. |
+| `LookHorizontal` | Kääntää vasemmalle ja oikealle. Vain työpöytätilassa. |
+| `LookVertical` | Kääntää katsetta alas tai ylös. Vain työpöytätilassa. Hiiren herkkyysasetus vaikuttaa käännökseen. |
+| `MoveHoldFB` | Vieritysarvo, jolla kädessä pidettävää objektia työnnetään kauemmas tai vedetään lähemmäs. |
+| `GripLeftValue`, `GripRightValue` | Analoginen tarttumissyöte, joka rajataan lisäksi välille `0` ... `1`. |
 
-### Painikkeet [#buttons]
+### Painikkeet
 
 Painike hyväksyy arvon `T`/`F`, kokonaisluvun `0` tai `1`, liukuluvun `0` tai `1` tai merkkijonon `0`, `1`, `true` tai `false`. Muut arvot hylätään. Useimmat painikkeet vaikuttavat painallushetkellä eli tilan vaihtuessa pois päältä päälle.
 
@@ -148,46 +150,87 @@ Painike hyväksyy arvon `T`/`F`, kokonaisluvun `0` tai `1`, liukuluvun `0` tai `
 | --- | --- |
 | `MoveForward`, `MoveBackward`, `MoveLeft`, `MoveRight` | Liikuttaa painettuna. Syöte lisätään akselien arvoihin. |
 | `LookLeft`, `LookRight`, `ComfortLeft`, `ComfortRight` | Kääntää painettuna. Vain työpöytätilassa. |
-| `Jump` | Hyppää painettuna ja nousee lentotilassa. |
+| `Jump` | Hyppää painettuna. Myös nousee lentotilassa. |
 | `Run` | Juoksee painettuna. |
-| `Crouch`, `Prone` | Vaihtaa painalluksesta kyykky- tai makuuasentoa. `Crouch` laskee lentotilassa, kun painike pidetään painettuna. |
+| `Crouch`, `Prone` | Vaihtaa painalluksesta kyykky- tai makuuasentoon tai pois siitä. Painettuna `Crouch` laskeutuu myös lentotilassa. |
 | `UseLeft`, `UseRight` | Vuorovaikutus kyseisellä kädellä (liipaisin). |
 | `GrabLeft`, `GrabRight` | Tarttuu kyseisellä kädellä. `GrabLeft` toimii vain VR:ssä. |
-| `DropLeft`, `DropRight` | Pakottaa pudottamaan kädessä pidettävän objektin. Työpöytätilassa molemmat pudottavat saman objektin. |
+| `DropLeft`, `DropRight` | Pakottaa pudottamaan kädessä pidettävän tartuttavan esineen. Työpöytätilassa molemmat pudottavat saman esineen. |
 | `QuickMenuToggleLeft` | Avaa tai sulkee pikavalikon. |
 | `QuickMenuToggleRight` | Avaa tai sulkee päävalikon. |
-| `Voice` | Toimii puhepainikkeena. Sekä painallus että painettuna pysyminen välitetään, joten toiminto tukee puhetta painettuna ja mikrofonin tilan vaihtoa painalluksesta. |
-| `IndependentHeadTurn` | Kääntää päätä erikseen painettuna. Vaihda toiminnon tilaa kahdella nopealla painalluksella. |
+| `Voice` | Toimii puhepainikkeena. Sekä painallus että painettuna olemisen tila välitetään eteenpäin, joten käytettävissä ovat puhuminen painettuna ja mikrofonin tilan vaihtaminen painalluksella. |
+| `IndependentHeadTurn` | Kääntää päätä erikseen painettuna. Kaksi nopeaa painallusta vaihtaa toiminnon tilaa. |
 | `Zoom` | Zoomaa painettuna. |
-| `Reload` | Lataa valikot ja HUD:n uudelleen. |
-| `ToggleNameplates`, `ToggleHUD` | Vaihtaa nimikylttien tai HUD:n näkyvyyttä. |
-| `SwitchMode` | Peli hyväksyy syötteen, mutta nykyisessä versiossa sillä ei ole vaikutusta. |
-| `ToggleFlightMode` | Ottaa lentotilan käyttöön tai pois käytöstä. |
+| `Reload` | Lataa valikot ja HUD-näytön uudelleen. |
+| `ToggleNameplates`, `ToggleHUD` | Vaihtaa nimikylttien tai HUD-näytön näkyvyyttä. |
+| `SwitchMode` | Peli hyväksyy syötteen, mutta nykyisessä peliversiossa se ei aiheuta mitään toimintoa. |
+| `ToggleFlightMode` | Vaihtaa lentotilan päälle tai pois päältä. |
 | `Respawn` | Palauttaa aloituspisteeseen. |
-| `ToggleCamera` | Ottaa kannettavan kameran käyttöön tai pois käytöstä. |
+| `ToggleCamera` | Ottaa kannettavan kameran esiin tai piilottaa sen. |
 | `ToggleSeated` | Ottaa istuen pelaamisen käyttöön tai pois käytöstä. |
-| `PanicButton` | Piilottaa kaikkien muiden pelaajien avatarit ja poistaa kaikki propit. Niiden palauttaminen voi edellyttää liittymistä uudelleen instanssiin. |
+| `PanicButton` | Piilottaa kaikkien muiden pelaajien avatarit ja poistaa kaikki propit. Niiden palauttamiseksi voi olla tarpeen liittyä instanssiin uudelleen. |
 | `QuitGame` | Sulkee pelin. |
 
-### Arvosyötteet [#values]
+### Arvosyötteet
 
-Arvosyöte hyväksyy liukuluvun, kokonaisluvun tai lukua vastaavan merkkijonon. Uusi arvo otetaan käyttöön vain, jos se poikkeaa edellisestä lähetetystä arvosta.
+Arvosyöte hyväksyy liukuluvun, kokonaisluvun tai lukua vastaavan merkkijonon. Uusi arvo otetaan käyttöön vain, jos se eroaa edellisestä lähetetystä arvosta.
 
 | Nimi | OSCQuery-tyyppi | Vaikutus |
 | --- | --- | --- |
-| `Emote` | `i` | Toistaa numeron mukaisen eleanimaation. Alkuarvo on `-1`, joten ensimmäinen `0` lasketaan muutokseksi. |
-| `Toggle` | `i` | Asettaa vaihtotilan. |
+| `Emote` | `i` | Toistaa numeron mukaisen eleanimaation (alkuarvo on `-1`, joten myös ensimmäinen `0` lasketaan muutokseksi). |
+| `Toggle` | `i` | Asettaa vaihtovalinnan tilan. |
 | `GestureLeft`, `GestureRight` | `f` | Asettaa kyseisen käden eleen arvon sivulla [Käsieleet](/avatars/hand-gestures/) kuvatulla asteikolla. |
 
-Kaikki 44 syötenimeä näkyvät OSCQueryssa osoitteen `/input` alla solmuina, joihin voi vain kirjoittaa.
+Kaikki 44 syötteen nimeä ovat OSCQueryssa osoitteen `/input` alla solmuina, joihin voi vain kirjoittaa.
 
-## ChatBox [#chatbox]
+## ChatBox
 
-`ABI_RC.Systems.OSC.Modules.OSCChatBoxModule` käsittelee kahta osoitetta. Molemmat edellyttävät, että ChatBox ja **Settings > Audio & Comms > ChatBox > Enable OSC Msgs** (`ChatBoxOSCMessagesEnabled`, oletusarvoisesti käytössä) ovat käytössä. Jos pelaaja poistaa asetuksen käytöstä, muidenkaan OSC-viestit eivät näy, ellei pelaaja tee käyttäjäkohtaista poikkeusta.
+ChatBoxilla on kaksi osoitetta. Molemmat edellyttävät, että ChatBox ja asetus Settings > Audio & Comms > ChatBox > Enable OSC Msgs (`ChatBoxOSCMessagesEnabled`, oletusarvoisesti käytössä) ovat käytössä. Jos pelaaja poistaa asetuksen käytöstä, hän ei näe myöskään muiden pelaajien OSC-viestejä, ellei hän määritä käyttäjäkohtaista poikkeusta.
 
 | Osoite | Argumentit | Vaikutus |
 | --- | --- | --- |
-| `/chatbox/input` | `s` viesti, `T`/`F` välitön lähetys, sitten valinnaiset `T`/`F` ääni-ilmoitus (oletus pois), `T`/`F` näkyvyys ChatBox-kuplassa (oletus päällä), `T`/`F` näkyvyys historiaikkunassa (oletus pois) | Kun välitön lähetys on epätosi, peli avaa näppäimistön valmiiksi täytetyllä tekstillä. Kun se on tosi, viesti lähetetään heti. |
-| `/chatbox/typing` | `T`/`F` kirjoitustila, sitten valinnainen `T`/`F` ääni-ilmoitus (oletus pois) | Näyttää tai piilottaa pelaajan yläpuolella olevan kirjoitusilmaisimen. |
+| `/chatbox/input` | `s` viesti, `T`/`F` välitön lähetys, sitten valinnaiset `T`/`F` ääni-ilmoitus (oletuksena pois käytöstä), `T`/`F` näkyvyys ChatBox-kuplassa (oletuksena käytössä), `T`/`F` näkyvyys historiaikkunassa (oletuksena pois käytöstä) | Kun välitön lähetys on epätosi, peli avaa näyttönäppäimistön, johon teksti on täytetty valmiiksi. Kun arvo on tosi, peli lähettää viestin heti. |
+| `/chatbox/typing` | `T`/`F` kirjoitustila, sitten valinnainen `T`/`F` ääni-ilmoitus (oletuksena pois käytöstä) | Näyttää tai piilottaa pelaajan yläpuolella olevan kirjoitusilmaisimen. |
 
-Lippujen on oltava totuusarvoja. Kokonaisluvut hylätään. Näin lähetettyihin viesteihin sovelletaan tyypin `ABI_RC.Systems.ChatBox.ChatBoxNetwork` tavallisia ChatBox-rajoja, jotka ovat enintään 256 merkkiä, enintään 1 300 tavua koodattuna ja enintään neljä viestiä minkä tahansa 10 sekunnin aikana. Ylimääräiset viestit hylätään ilman ilmoitusta. Muut ohjausmerkit kuin rivinvaihdot ja sarkaimet poistetaan, ja muut pelaajat näkevät OSC-viestit sinivihreässä kuplassa.
+Lippujen on oltava varsinaisia totuusarvoja. Kokonaisluvut hylätään. Jos ChatBox-viestin argumenttien määrä tai tyyppi on väärä, lokiin kirjataan tekstillä `Attempted to send a ChatBox Msg`, `Attempted to set the ChatBox isTyping` tai `Attempted to set ChatBox typing notify value` alkava varoitus, jossa nimetään virheellinen argumentti. Varoitus kirjataan, vaikka yksityiskohtainen lokitus olisi pois käytöstä. Näin lähetettyihin viesteihin pätevät ChatBoxin tavalliset rajat: enintään 256 merkkiä, koodattuna enintään 1300 tavua (ASCII-merkistöön kuulumaton merkki vie enintään 4 tavua) ja enintään 4 viestiä minkä tahansa 10 sekunnin jakson aikana (ylimääräiset hylätään ilman ilmoitusta). Muut ohjausmerkit kuin rivinvaihdot ja sarkaimet poistetaan, ja muut pelaajat näkevät OSC-viestit sinivihreässä kuplassa.
+
+## Yksinkertainen esimerkkityökalu
+
+Tämä Python-esimerkki käyttää pakettia `python-osc`. Se asettaa avatarin liukuluku- ja totuusarvoparametrin ja lähettää ChatBox-viestin. `HairColor-r` ja `HatOn` edustavat avatarille määritettyjä parametreja.
+
+```python
+from pythonosc.udp_client import SimpleUDPClient
+
+client = SimpleUDPClient("127.0.0.1", 9000)
+client.send_message("/avatar/parameters/HairColor-r", 0.5)
+client.send_message("/avatar/parameters/HatOn", True)
+client.send_message("/chatbox/input", ["Hello from my tool", True])
+```
+
+Lue pelin ilmoittamat arvot kuuntelemalla lähetysporttia:
+
+```python
+from pythonosc.dispatcher import Dispatcher
+from pythonosc.osc_server import BlockingOSCUDPServer
+
+dispatcher = Dispatcher()
+dispatcher.map("/avatar/parameters/*", lambda address, *args: print(address, args))
+BlockingOSCUDPServer(("127.0.0.1", 9001), dispatcher).serve_forever()
+```
+
+## Testaus
+
+Avaa pelin loki (sen sijainti on kuvattu sivulla [Pelin lokit](/logs/)) ja etsi seuraavia rivejä.
+
+| Lokirivi | Merkitys |
+| --- | --- |
+| `Stating OSC Server. Listener Port: 9000, Sender IP: 127.0.0.1, Sender Port: 9001, OSCQuery Service Name: ...` (kirjoitusvirhe alkuperäisessä) | Palvelin käynnistyy näillä porteilla ja tällä palvelun nimellä. |
+| `OSC Server started successfully` | Palvelin kuuntelee liikennettä. |
+| `The port 9000 is already in use, we can't start the OSC Server Listener` | Portti on toisen ohjelman käytössä. Sulje ohjelma tai käytä asetusta `--osc-listener-port=`. |
+| `Found OSC Client for the service <name> :) HttpServer: ..., OSCServer: ...` | OSCQuery löysi sovelluksen, joka vastaanottaa nyt lähtevät viestit. |
+| `Ignoring the service <name> because it's another ChilloutVR client` | OSCQuery löysi toisen ChilloutVR-peliasiakkaan eikä lähetä sille viestejä. |
+| `[Receiving] Found handler and Queued action for <address> with the arguments: ...` | Vain yksityiskohtaisessa lokituksessa. Viesti hyväksyttiin. |
+| `[Receiving] Failed to find a valid handler for <address> ...` | Vain yksityiskohtaisessa lokituksessa. Väärä osoite, argumenttien määrä tai tyyppi. |
+| `[Sending] Sending OSC message to <address> with the arguments: ...` | Vain yksityiskohtaisessa lokituksessa. Peli ilmoitti arvon. |
+
+Jos peli hyväksyy kirjoituksen parametriin, jota avatarille ei ole määritetty, lokissa näkyy silti rivi `[Receiving] Found handler`, mutta sen jälkeen ei tapahdu mitään. Jos hyväksyttyä kirjoitusta määritettyyn parametriin ei seuraa saman parametrin `[Sending]`-rivi, parametri on vain luettavissa (ydinparametri tai animaatiokäyrän ohjaama parametri) tai sen arvo ei muuttunut. Tarkista, mitä muut pelaajat näkevät, katsomalla avataria toisesta peliasiakkaasta. Samalla tietokoneella toimiva toinen peliasiakas tarvitsee oman `--osc-listener-port=`-asetuksen, koska ensimmäinen käyttää porttia 9000. Palvelun oletusetuliitettä käytettäessä toinen peliasiakas ei vastaanota ensimmäisen OSC-viestejä OSCQueryn kautta.

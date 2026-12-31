@@ -1,20 +1,20 @@
 ---
 title: Larong turn-based
-description: Tic-tac-toe para sa dalawang manlalaro sa isang world. Ang manlalarong may pinakamababang network ID ang may awtoridad na suriin ang bawat galaw at i-broadcast ang board.
+description: Tic-tac-toe para sa dalawang manlalaro sa isang world, kung saan ang may awtoridad, ang manlalarong may pinakamababang network ID, ang sumusuri sa bawat galaw at nagbo-broadcast ng board.
 tags: [wasm, examples, world, game, turn-based, networking]
 source: docs/examples/world/TurnBasedGame.cs
-sourceHash: "40b644388889"
+sourceHash: "3803cce71134"
 ---
 
-Sa 3×3 na tic-tac-toe board na ito, ang dalawang manlalarong may pinakamababang network ID ang nagiging X at O. Si X ang may pinakamababang network ID, kaya siya ang may awtoridad na suriin ang bawat galaw habang nasa instance pa siya. Kapag may pumindot sa isang cell, nagpapadala ang client ng `MSG_MOVE` sa may awtoridad. Kung pinapayagan ng mga patakaran ang galaw, inilalapat ito ng may awtoridad at ibino-broadcast sa lahat ang bagong state. Maliit pero kumpleto ang halimbawang ito ng larong turn-based na iisa ang may awtoridad. Available din sa mga prop ang lahat ng tawag na ginagamit ng script, pero nasa world ang board na pinagsasaluhan ng mga manlalaro.
+Sa 3×3 na tic-tac-toe board na ito, batay sa network ID ang pagpili sa mga manlalaro. Ang dalawang may pinakamababang network ID ang nagiging X at O. Iisa ang may awtoridad na sumusuri sa bawat galaw, ang manlalarong may pinakamababang network ID (kaya si X ito habang nasa instance pa siya). Kapag may pumindot sa isang cell, nagpapadala ang client ng `MSG_MOVE` sa may awtoridad. Kung pinapayagan ng mga patakaran ang galaw, inilalapat ito ng may awtoridad at ibino-broadcast sa lahat ang bagong state. Isa itong maliit at kumpletong halimbawa ng larong turn-based na iisa ang may awtoridad. Para ito sa world. Magagamit din sa mga prop ang lahat ng tawag na ginagamit ng script, pero sa world nababagay ang board na pinagsasaluhan ng mga manlalaro.
 
-## Pag-set up ng scene [#scene-setup]
+## Pag-set up ng scene
 
-Gumawa ng Canvas sa world na may 3×3 na grid ng mga button. Itakda ang `onClick` ng bawat button upang tawagin ang `OnCellClicked(int)` sa component na `TurnBasedGame` gamit ang static na argument na int. Itakda ang argument mula `0` para sa cell sa kaliwang itaas hanggang `8` para sa cell sa kanang ibaba. Sa pag-build, nire-redirect ang tawag sa `TriggerScriptEventInt`.
+Gumawa ng Canvas sa world na may 3×3 na grid ng mga button. Sa On Click () ng bawat button, ipatawag ang `OnCellClicked(int)` sa component na `TurnBasedGame` gamit ang static na argument na int na direktang inilalagay sa entry, mula `0` para sa cell sa kaliwang itaas hanggang `8` para sa cell sa kanang ibaba.
 
-Lagyan ng child na `TextMeshProUGUI` ang bawat cell, saka punan ang array na `cellLabels[]` ayon sa pagkakasunod ng mga cell mula 0 hanggang 8. Magdagdag ng `statusLabel` (TMP) para ipakita kung kanino ang turn at kung sino ang nanalo. Ikabit ang button na Reset sa `OnResetClicked`. Ang dalawang method na tinatawag ng mga button ay parehong `public` at may `[ExternallyVisible]`.
+Lagyan ng child na `TextMeshProUGUI` ang bawat cell, ilagay ang component na `TurnBasedGame` sa isang GameObject sa world, at punan ang array nitong `Cell Labels` ayon sa pagkakasunod mula 0 hanggang 8. Magdagdag ng `statusLabel` (TMP) para sa mga mensahe kung kanino ang turn at kung sino ang nanalo, at ng button na Reset na nakakabit sa `OnResetClicked`. Ang parehong tinatawag na method ay `public` at may `[ExternallyVisible]`.
 
-## Protocol ng mga mensahe [#message-protocol]
+## Protocol ng mga mensahe
 
 ```text
 MSG_MOVE  = 1   [1 byte tag][4 bytes cellIdx]
@@ -24,7 +24,7 @@ MSG_RESET = 3   [1 byte tag]
 
 Gumagamit ang lahat ng mensahe ng `SendType.Reliable`. Sa may awtoridad lamang ipinapadala ang mga galaw at reset mula sa ibang manlalaro (`new short[] { owner.GetNetworkId() }`, kung saan ang `owner` ang ibinabalik ng `GetAuthority()`). Sa lahat naman ipinapadala ang mga snapshot mula sa may awtoridad (`playerIds: null`). Binubuo ang bawat mensahe gamit ang `BufferWriter` at binabasa gamit ang `BufferReader`.
 
-## Loop ng may awtoridad [#the-authority-loop]
+## Loop ng may awtoridad
 
 ```mermaid
 sequenceDiagram
@@ -37,35 +37,46 @@ sequenceDiagram
   Note over O: The authority's own click is applied directly, then MSG_STATE goes out
 ```
 
-Sa mga client na walang awtoridad, walang direktang epekto sa lokal na board ang pagpindot sa isang cell. Nagbabago lamang ang board kapag binago ito ng may awtoridad o kapag natanggap ng client ang `MSG_STATE` mula sa may awtoridad. Sa ganitong paraan, iisa ang state ng laro kahit nahuhuli nang isang frame ang board na nakikita ng ibang manlalaro.
+Hindi direktang nasusulat ng mga manlalaro sa lokal na board ang galaw kapag pumipindot sila. Nagbabago lamang ang board sa pamamagitan ng may awtoridad o kapag nakatanggap ng `MSG_STATE` mula sa may awtoridad. Sa ganitong paraan, pare-pareho ang state ng laro kahit nahuhuli nang isang frame ang board na nakikita ng ibang manlalaro.
 
-## Mga tala sa disenyo [#design-notes]
+## Mga tala sa disenyo
 
-Ang may awtoridad lamang ang maaaring sumulat sa shared na state. Hindi maaaring gamitin ang `Networking.GetInstanceOwner()` para matukoy ang may awtoridad, dahil placeholder ito sa kasalukuyang build ng laro at wala itong ibinabalik na aktuwal na manlalaro. Kaya pinapatakbo ng bawat client ang `GetAuthority()` upang piliin ang manlalarong may pinakamababang network ID sa listahan ng `Player.GetAllPlayers()`. Iisang manlalaro ang napipili ng lahat ng client dahil pareho ang mga network ID na natatanggap nila mula sa server. Tinatawag lamang ang mga method na nagbabago sa board (`ApplyMove`, `ResetLocal`) mula sa branch kung saan totoo ang `IsAuthority()` o sa handler ng mensaheng natanggap ng may awtoridad. Direktang binabago ng `OnCellClicked` ang `board[]` kapag ang may awtoridad mismo ang pumindot. Panatilihing limitado sa may awtoridad ang bahaging ito ng code.
+Ang may awtoridad lamang ang maaaring sumulat sa shared na state. Hindi maaaring gampanan ng `Networking.GetInstanceOwner()` ang papel na ito dahil placeholder ito sa kasalukuyang build ng laro at walang ibinabalik na aktuwal na manlalaro. Kaya pinapatakbo ng bawat client ang `GetAuthority()` upang piliin ang manlalarong may pinakamababang network ID mula sa `Player.GetAllPlayers()`. Mula sa server ang mga network ID at pareho ang mga ito sa bawat client, kaya iisang manlalaro ang napipili ng lahat. Tinatawag lamang ang bawat method na nagbabago sa board (`ApplyMove`, `ResetLocal`) mula sa branch kung saan totoo ang `IsAuthority()` o sa loob ng handler ng mensaheng natanggap ng may awtoridad. Direktang binabago lamang ng `OnCellClicked` ang `board[]` kapag ang may awtoridad ang pumindot. Para sa sariling pagpindot ng may awtoridad ang bahaging ito ng code, kaya huwag itong hayaang magamit ng ibang manlalaro.
 
-Suriin ang nagpadala ng bawat mensaheng natatanggap. Upang hindi mabago ng ibang client ang board gamit ang pekeng `MSG_STATE`, tanggihan ang mensahe kung ang nagpadala ay iba sa manlalarong ibinabalik ng `GetAuthority()`. Para sa `MSG_MOVE`, ibatay ang marka (X o O) sa pagkakakilanlan ng nagpadalang Player at huwag sundin ang anumang markang inaangkin ng client.
+Suriin ang nagpadala ng bawat natatanggap na mensahe. Hindi dapat makapagpadala ng pekeng `MSG_STATE` ang ibang client upang baguhin ang board, kaya tanggihan ang mensahe kung iba ang nagpadala sa ibinabalik ng `GetAuthority()`. Para sa `MSG_MOVE`, ibatay ang marka (X o O) sa pagkakakilanlan ng nagpadalang Player at huwag gamitin ang markang inaangkin ng client.
 
-Ipinapadala ang `MSG_STATE` nang isang beses lamang sa bawat pinapayagang galaw. Dahil walang broadcast sa bawat frame, ilang mensahe lamang ang naipapadala kada minuto sa karaniwang bilis ng pagpindot ng dalawang manlalaro. Nagbo-broadcast din ang may awtoridad mula sa `OnPlayerJoined` upang matanggap agad ng mga manlalarong sumali kalaunan ang kasalukuyang state. Kapag may umalis, ipinapasa ng `OnPlayerLeft` ang umalis na manlalaro sa `IsAuthority(player)` upang hindi siya maisama sa pagsusuri, dahil maaaring nasa listahan pa siya habang tumatakbo ang event. Kung ang may awtoridad ang umalis, agad pumapalit ang manlalarong may kasunod na pinakamababang network ID at muli niyang ibino-broadcast ang board. Gumagamit ng `SendType.Reliable` para sa mga galaw dahil sa `SendType.Unreliable`, maaaring mawala ang mensahe at masayang ang turn, na maaaring ikainis ng manlalaro.
+Isang beses lamang ipinapadala ang `MSG_STATE` sa bawat pinapayagang galaw, sa halip na sa bawat frame, kaya ilang mensahe lamang kada minuto ang naipapadala sa karaniwang bilis ng pagpindot ng dalawang manlalaro. Nagbo-broadcast din ang may awtoridad mula sa `OnPlayerJoined` upang matanggap agad ng mga manlalarong sumali kalaunan ang kasalukuyang state. Kapag may umalis, ipinapasa siya ng `OnPlayerLeft` sa `IsAuthority(player)` bilang manlalarong hindi dapat isama sa pagsusuri (maaari pa siyang nasa listahan habang tumatakbo ang event). Kung ang may awtoridad ang umalis, agad pumapalit ang manlalarong may kasunod na pinakamababang network ID at muling ibino-broadcast ang board. Gumagamit ng `SendType.Reliable` sa halip na `SendType.Unreliable` para sa mga galaw, dahil kapag nawala ang mensahe, masasayang ang turn at maaaring mainis ang manlalaro.
 
-Sundin ang pagkakasunod ng pagproseso ng mga galaw sa client na may awtoridad. Huwag ayusin ayon sa timestamp ang mga galaw na sabay na ipinadala. Kapag nahuli ang isang galaw, suriin ito batay sa state ng board sa oras ng pagtanggap. Nagkakaiba sa bawat client ang pagkakasunod ng mga manlalarong ibinabalik ng `Player.GetAllPlayers()`, kaya huwag ibatay sa posisyon sa listahan ang pagtatalaga ng X at O. Inaayos ng `BindPlayers()` ang listahan ayon sa network ID at tumatakbo itong muli sa `OnPlayerJoined` at `OnPlayerLeft`.
+Huwag ayusin ayon sa timestamp ang mga galaw na magkakasabay. Sundin ang lokal na pagkakasunod ng pagproseso sa client na may awtoridad at suriin ang mga galaw na nahuli batay sa kasalukuyang board sa oras ng pagtanggap. Iba-iba sa bawat client ang pagkakasunod ng mga manlalarong ibinabalik ng `Player.GetAllPlayers()`, kaya huwag gamitin ang posisyon sa listahan sa pagtatalaga ng mga papel sa laro. Inaayos ng `BindPlayers()` ang listahan ayon sa network ID at tumatakbo itong muli sa `OnPlayerJoined` at `OnPlayerLeft`.
 
-Dahil may `[WasmSerialized]` ang array ng board, magagamit sa runtime ang state na itinakda sa Inspector para sa pagsubok.
+Hindi ipinapakita ng Unity ang mga private field na may `[WasmSerialized]`, kaya laging walang laman ang board sa pagsisimula ng bawat pag-load. Upang makapagtakda ng posisyon sa board para sa pagsubok sa Inspector, ideklara ito bilang `[SerializeField] private byte[] board = new byte[9];`.
 
-## Validator ng Script [#validator]
+## Pagsubok sa script
 
-I-paste ang `TurnBasedGame.cs` sa [Validator ng Script](../../validator.mdx) sa context na **World**. Nakadeklara sa script ang mga event sa laro na `OnPlayerJoined` at `OnPlayerLeft`.
+Kailangan ng laro ng dalawang manlalaro, kaya i-upload ang world at sumali sa parehong instance mula sa dalawang client (ibang manlalaro o pangalawang account). Sa sariling client lamang nilo-load ng Build & Test ang world.
 
-## Mga posibleng dagdag [#extending-it]
+1. Ipinapakita ng status ang "X's turn". Pumindot ng cell mula sa client na X at lalabas ang X sa parehong client.
+2. Gawin ang susunod na galaw mula sa kabilang client na O. Walang epekto ang pagpindot kung hindi pa turn ng manlalaro o may marka na ang cell.
+3. Kumpletuhin ang isang linya upang makita ang mensahe kung sino ang nanalo, saka pindutin ang Reset.
+4. Pasalihin ang isa pang client habang naglalaro. Ipapakita ng board nito ang kasalukuyang state sa sandaling handa na ang kopya nito ng world.
+
+## Validator ng Script
+
+I-paste ang `TurnBasedGame.cs` sa [Validator ng Script](../../validator.mdx) sa context na **World**. Idinedeklara nito ang mga event sa laro na `OnPlayerJoined` at `OnPlayerLeft`.
+
+## Mga posibleng dagdag
 
 | Dagdag | Ideya |
 | --- | --- |
-| Higit sa dalawang manlalaro | Gumamit ng `Queue<Player>` para sa pila sa lobby upang makapalit ang mga manonood bilang X o O kapag may nabakanteng puwesto. |
-| Muling paglalaro | Kapag may nanalo, magpakita ng button na “Maglaro ulit?” na nagpapadala ng `MSG_RESET`. |
-| View para sa mga manonood | Read-only ang board para sa mga manonood. Nagbabalik ng 0 ang `MyMarker` at walang epekto ang pagpindot nila sa board. |
+| Higit sa 2 manlalaro | Pila sa lobby gamit ang `Queue<Player>` upang makapalit ang mga manonood bilang X o O kapag may nabakanteng puwesto. |
+| Muling paglalaro | Kapag may nanalo, magpakita ng button na "Maglaro ulit?" na nagpapadala ng `MSG_RESET`. |
+| View para sa mga manonood | Read-only ang board para sa mga hindi kasali sa paglalaro. Nagbabalik ng 0 ang `MyMarker` at walang epekto ang pagpindot nila. |
 | Pagpapalit kapag may nadiskonekta | Kung umalis si X habang naglalaro, ibigay ang puwesto niya sa susunod na manlalaro sa pila at i-broadcast ang board. |
-| Timer sa bawat galaw | Ipatupad sa client na may awtoridad ang limitasyong 30 segundo bawat turn. Matatalo ang manlalarong may turn kapag hindi siya nakagalaw sa takdang oras. |
+| Timer sa bawat galaw | Ipatupad sa may awtoridad ang limitasyong 30 segundo bawat turn. Matatalo ang manlalarong may turn kung hindi siya nakagalaw sa takdang oras. |
 
-## Buong source code [#full-source]
+## Buong source code
+
+Maaari rin itong i-download bilang [/assets/examples/world/TurnBasedGame.cs](/assets/examples/world/TurnBasedGame.cs).
 
 ```csharp
 using System;
@@ -312,6 +323,6 @@ public partial class TurnBasedGame : WasmBehaviour
 }
 ```
 
-## Mga kaugnay na pahina [#related]
+## Mga kaugnay na pahina
 
-Ipinaliliwanag sa [Networking](../../networking.md) ang pagtatalaga ng awtoridad batay sa pinakamababang network ID. Nakalista naman sa [Mga event sa networking](../../events.md#networking-events) ang `OnPlayerJoined` at `OnPlayerLeft`. Nasa [06: Counter na naka-sync sa network](../06-networked-counter.md) ang mas simpleng halimbawa ng networking na iisang value lamang ang sini-sync.
+Ipinaliliwanag sa [Networking](../../networking.md) ang paraan ng pagtatalaga ng awtoridad batay sa pinakamababang network ID. Nakalista naman sa seksiyon ng [mga event ng manlalaro](../../events.md#player-events) ang `OnPlayerJoined` at `OnPlayerLeft`. Para sa mas simpleng halimbawa ng networking na iisang value lamang ang sini-sync, tingnan ang [Halimbawa 06: Counter na naka-sync sa network](../06-networked-counter.md).

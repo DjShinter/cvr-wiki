@@ -3,38 +3,37 @@ title: "Spawnable Pickup Marker"
 description: "Marqueur de présentoir de prop obsolète qui crée désormais en jeu un composant CVR Content Placard configuré pour afficher le prop."
 tags: [cck, components, world, props, deprecated]
 source: "ABI.CCK.Components.SpawnablePickupMarker (Assembly-CSharp.dll)"
-sourceHash: "e297e29c2d23"
+sourceHash: "32cf365d769f"
 ---
 
-Le composant Spawnable Pickup Marker indique dans un monde l’emplacement d’un présentoir où les joueurs peuvent prévisualiser un prop et le faire apparaître. Depuis la version 4.0.2 du CCK, le composant [CVR Content Placard](cvr-content-placard) le remplace, et le jeu convertit chaque marqueur en fiche au chargement pour que les anciens mondes continuent de fonctionner.
+Le composant Spawnable Pickup Marker marque un emplacement dans un monde où les joueurs peuvent prévisualiser un prop et le faire apparaître. Depuis la version 4.0.2 du CCK, le composant [CVR Content Placard](cvr-content-placard) le remplace. Le jeu transforme chaque marqueur en fiche au chargement du monde, afin que les anciens mondes continuent de fonctionner.
 
 <Badge text="Autorisé pour les mondes" variant="success" /> <Badge text="Obsolète" variant="caution" />
 
-## Champs [#fields]
+## Champs
 
 | Nom | Type | Description |
 | --- | --- | --- |
 | `spawnableGuid` | `string` | GUID du prop à afficher. |
 
-## Obsolescence et conversion [#deprecation]
+## Obsolescence et conversion
 
-Le CCK masque le composant dans le menu Add Component au moyen de l’attribut `[AddComponentMenu("/")]`, accompagné du commentaire « Deprecated, use CVRContentPlacard instead ». Les marqueurs déjà placés restent visibles dans l’Inspector.
+Le composant est masqué dans le menu Add Component, mais les marqueurs existants restent visibles dans l’Inspector.
 
-L’Inspector affiche le message « This component is deprecated. Use CVRContentPlacard instead. » et le bouton Convert to CVRContentPlacard. Ce bouton ajoute un `CVRContentPlacard` au même GameObject ou réutilise le composant déjà présent, puis règle `contentType` sur `Prop`, copie le GUID et retire le marqueur. Le bouton accepte une sélection de plusieurs objets, ce qui permet de convertir toute une rangée de présentoirs à la fois, et la conversion peut être annulée. L’Inspector signale également les GUID vides (« GUID is empty ») ou dont le format est invalide (« Invalid GUID »).
+L’Inspector affiche le message « This component is deprecated. Use CVRContentPlacard instead. » et le bouton Convert to CVRContentPlacard. Le bouton ajoute un `CVRContentPlacard` au même GameObject (ou réutilise celui qui est déjà présent), règle `contentType` sur `Prop`, copie le GUID et retire le marqueur. Il fonctionne sur une sélection de plusieurs objets et permet d’annuler la conversion, ce qui facilite la conversion de toute une rangée de présentoirs en une seule opération. L’Inspector signale également un GUID vide (« GUID is empty ») ou dont le format est invalide (« Invalid GUID »).
 
-## Comportement en jeu [#runtime-behaviour]
+## Comportement en jeu
 
-À l’appel de `Start`, le jeu ajoute au GameObject un `CVRContentPlacard` configuré avec `contentType = Prop` et `guid = spawnableGuid`. Le marqueur relaie ensuite tous les appels à ses méthodes publiques vers cette fiche.
+Au chargement du monde, le jeu ajoute au GameObject du marqueur un composant [CVR Content Placard](cvr-content-placard) configuré pour afficher le prop désigné par le GUID du marqueur. Les joueurs voient et utilisent donc une fiche. Les méthodes du marqueur, toujours accessibles depuis les UnityEvent, agissent sur cette fiche comme suit.
 
-| Méthode | Appel transmis à |
+| Méthode | Effet équivalent |
 | --- | --- |
 | `ShowSpawnableDetailsPage()` | `CVRContentPlacard.OpenDetails()` |
 | `SelectSpawnableForSpawn()` | `CVRContentPlacard.PrimaryAction()` |
-| `TrySetGuid(string)` | `CVRContentPlacard.TrySetContent(Prop, guid)`, qui renvoie `false` tant que la fiche récupère encore le contenu précédent. |
-| `SetGuid(string)` | Appelle `TrySetGuid` et ignore le résultat. |
+| `SetGuid(string)` | `CVRContentPlacard.SetProp(string)`. Tant que la fiche charge encore le contenu précédent, le changement est refusé et le journal affiche `The Content Placard is still loading the previous content.` |
 
-Dans l’éditeur, le marqueur affiche le contour du présentoir en fil de fer magenta.
+Dans l’éditeur, le marqueur représente le contour du présentoir en fil de fer magenta.
 
-## Composants associés [#related]
+## Composants associés
 
-Le composant [CVR Avatar Pickup Marker](cvr-avatar-pickup-marker) remplit le même rôle pour les avatars et, comme le marqueur de prop, est devenu obsolète au profit du composant CVR Content Placard. Le prop lui-même est défini par un composant [CVR Spawnable](cvr-spawnable). Le type `ABI.CCK.Components.SpawnablePickupMarker` se trouve dans `Assembly-CSharp.dll` et le type `ABI.CCK.Components.CCK_SpawnablePickupMarkerEditor` dans `Assembly-CSharp-Editor.dll`.
+Le composant [CVR Avatar Pickup Marker](cvr-avatar-pickup-marker) joue le même rôle pour les avatars et a été rendu obsolète de la même manière. Le prop lui-même est défini par un composant [CVR Spawnable](cvr-spawnable).

@@ -1,30 +1,26 @@
 ---
 title: "CVR Warp Point"
-description: "علامة قديمة لوجهة النقل الآني يحتفظ بها CCK لدعم المشاهد القديمة، وهي مخفية من قائمة Add Component ولا تحمّلها اللعبة."
+description: "علامة قديمة لوجهة النقل الآني يحتفظ بها CCK لتوافق المشاهد القديمة، وهي مخفية من قائمة Add Component ولا تحمّلها اللعبة."
 tags: [cck, components, world, legacy]
 source: "CVRWarpPoint (Assembly-CSharp.dll)"
-sourceHash: "84cae5c57609"
+sourceHash: "70fb8500d736"
 ---
 
-كان مكوّن CVR Warp Point علامة تُستخدم لتسمية وجهة للنقل الآني داخل العالم. وما زال CCK يضمّ صنفه ليستعيد البيانات المتسلسلة للمشاهد القديمة، مع أن المكوّن مخفي من قائمة Add Component ولا مقابل له في اللعبة وقت التشغيل. ويمكن حذفه إذا ظلّ موجودًا في أصل قديم من نوع Prefab.
+كان مكوّن CVR Warp Point يُستخدم لتسمية وجهة للانتقال الآني داخل العالم. لا يزال الصنف موجودًا في CCK حتى تُستعاد بيانات المشاهد القديمة عند تحميلها، لكن المكوّن مخفي من قائمة Add Component ولا مقابل له في اللعبة وقت التشغيل. يمكن حذفه من أي أصل قديم من نوع Prefab.
 
 <Badge text="غير مسموح به" variant="caution" />
 
 ## الحقول [#fields]
 
 | الاسم | النوع | الوصف |
-| --- | --- | --- |
-| `warpPointName` | `string` | اسم نقطة الانتقال الذي يظهر للمستخدم. |
-| `warpPointDescription` | `string` | الوصف الذي يظهر إلى جانب الاسم. |
+|---|---|---|
+| `warpPointName` | `string` | الاسم الظاهر لنقطة الانتقال. |
+| `warpPointDescription` | `string` | الوصف المعروض بجانب الاسم. |
 
-يوضّح النص أعلى لوحة Inspector أن التفاعل مع الواجهة ينقل اللاعب آنيًا إلى موضع هذا الكائن.
+يظهر أعلى لوحة Inspector النص "Will teleport you to the position of this object on ui interaction.".
 
-## السلوك [#behaviour]
+## حالة المكوّن [#status]
 
-لا يمكن إضافة المكوّن من القائمة في إصدارات CCK الحالية، إذ يحمل صنفه السمة `[AddComponentMenu("")]`. وما زال `CVRWorld` يضمّ المصفوفة المخفية `warpPoints` (`CVRWarpPoint[]`)، لكن وجودها يقتصر على أغراض التسلسل.
+لا تتيح إصدارات CCK الحالية إضافة هذا المكوّن من القائمة. لا يزال مكوّن [CVR World](cvr-world) يحتفظ بقائمة مخفية لنقاط الانتقال حتى يمكن تحميل المشاهد القديمة، لكن القائمة لا تُستخدم لأي غرض.
 
-لا أثر للمكوّن داخل اللعبة، إذ تخلو ملفاتها من `CVRWarpPoint` ولا توجد له قاعدة في مرشّح المحتوى. ويمكن استخدام نقاط الظهور في [CVR World](cvr-world) أو مكوّن [CVR Portal Marker](cvr-portal-marker) لتحديد الوجهة.
-
-## المصدر [#source]
-
-صنف المكوّن هو `CVRWarpPoint` في `Assembly-CSharp.dll`.
+لا يوجد هذا المكوّن في النسخة الحالية من اللعبة ولا ترد له قاعدة في قائمة السماح، لذا لا تؤدّي نقطة الانتقال أي وظيفة داخل اللعبة. ويمكن استخدام نقاط ظهور مكوّن [CVR World](cvr-world) أو مكوّن [CVR Portal Marker](cvr-portal-marker) أو إجراء Teleport Player في مكوّن [CVR Interactable](cvr-interactable) عوضًا عنه.

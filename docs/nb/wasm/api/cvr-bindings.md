@@ -1,244 +1,263 @@
 ---
-title: Vertsfunksjoner i CVR
-description: "Alle importene i WASM-modulen CVR (Player, Avatar, AvatarPoint, LocalPlayer, Networking, Portal, Prop, WasmUtils, World, WorldSettings, WorldPermissions, FileStorage) med oversikt over hvilke lenkere som har bindingene, og hvilke tilgangskrav som gjelder."
+title: CVR-API
+description: ChilloutVRs skript-API etter type (Player, LocalPlayer, Avatar, AvatarPoint, Prop, Portal, Networking, WasmUtils, World, WorldSettings, WorldPermissions, FileStorage) med signaturer, resultater, hvor hvert medlem fungerer og hva det kan påvirke.
 tags: [wasm, api, cvr]
-source: "WasmScripting.PlayerBindings (Assembly-CSharp.dll)"
-sourceHash: "95a35387bbbf"
+source: "CVR.Player (Assembly-CSharp.dll)"
+sourceHash: "f9095a3cefdb"
 ---
 
-Alle funksjoner som er spesifikke for CVR, fra håndtering av spillere og propper til nettverk og fillagring, går gjennom importmodulen `CVR`. Modulen inneholder 226 håndskrevne vertsfunksjoner med navn som `Player_fn_GetUserId_1`. Bare verdensskript har bindinger for World, WorldSettings, WorldPermissions og FileStorage, mens de øvrige funksjonene har bindinger for både verdener, propper og avatarer. De fleste lesemetodene kjører uten `CheckAccess`, mens metodene som endrer tilstanden, kontrollerer både eier og tilgangsområde.
+Med typene i ChilloutVR-API-et kan skriptet finne spillere, propper, avatarer og portaler, flytte den lokale spilleren, sende nettverksmeldinger og lagre filer. For hvert medlem finner du C#-signaturen, hva det returnerer eller gjør, hvilke innholdstyper det fungerer i, og det du trenger å vite for å bruke det.
 
-Tabellene gjelder CCK 4.0.3-Preview.2-WASM (WASM-modul 0.0.86) sammen med spillbuilden public-scripting fra 2026-12-08 (build 27217775), den stabile utgaven 2026.4.0 med skriptstøtte. CCK-modulen importerer alle de 226 funksjonene under de samme navnene som i spillet. Den deklarerer i tillegg 12 `CVRClone_*`-importer som spillet mangler. Kode som bruker `CVR.CVRClone`, kan dermed kompileres, men får bare en stub uansett skripttype. Se [API-er som ikke er tilgjengelige](not-exposed.md#in-the-module-but-not-callable).
+Tabellene gjelder CCK 4.0.3-Preview.2-WASM (CCK WASM-modul 0.0.86) sammen med spillbuilden public-scripting fra 2026-12-31 (build 27800895).
 
-## Importnavn og tabellforklaring [#conventions]
+## Tabellforklaring
 
-Importene i modulen `CVR` følger navnemønstrene `<Type>_fn_<Method>_<n>` og `<Type>_get_<Property>_<n>`, som er beskrevet i [API-referansen](index.md#import-naming).
+Kolonnen Fungerer i viser hvor kallet har virkning. «alle» betyr verdensskript, propskript og avatarskript. «verden, prop» betyr at medlemmet kontrollerer tilgangen. Kallet fungerer i verdener og propper, men kaster et unntak i avatarskript fordi disse mangler en eier i den gjeldende spillbuilden og alle tilgangskontroller krever en eier (se [Eget innhold](index.md#your-own-content)). «verden» betyr bare verdensskript. I en prop eller avatar kompileres kallet fortsatt, men det har ingen virkning og returnerer en standardverdi.
 
-Kolonnen C#-API viser medlemmet du bruker i koden, slik CCK-stubbene deklarerer det i navnerommene `CVR` og `WasmScripting` i `Assembly-CSharp.dll`. Kolonnene Eier og Tilgangsområde viser maskene som funksjonen sender til `CheckAccess(owner, scope, targetScope)`. Verdien `none` står som «ingen» i tabellene og betyr at funksjonen kjører uten å kalle `CheckAccess`. Når funksjonen kontrollerer tilgangsområdet mot et håndtak den får som argument, står argumentet i cellen, for eksempel `Self (target)`.
+Et kall virker på din egen klient. Spillet sender bare endringen til andre spillere der tabellen angir det. Verdensskript kjører imidlertid på alle klienter i instansen, og propskript på alle klienter som tillater at de kjører. En kodelinje som endrer noe ved den lokale spilleren (gjenoppliving, teleportering, fart), påvirker dermed alle spillerne hvis klienter kjører den. Hvis bare én spiller skal påvirkes, må skriptet sjekke dette først, for eksempel med `player == LocalPlayer.PlayerObject` i en triggerhendelse eller `WasmUtils.GetOwnerContext()` i en prop.
 
-For hver type står det hvilke lenkere som har bindingene. «Begge lenkerne» viser til verdenslenkeren og proplenkeren, der proplenkeren dekker både propper og avatarer. «Bare verdenslenkeren» betyr at bindingene bare gjelder verdensskript. Kaller et propskript eller avatarskript en import som bare verdenslenkeren har, returnerer en stub standardverdien.
+`Player`, `Prop`, `Avatar` og de andre objektene er referanser til objekter i spillet. To referanser til samme spiller gir likhet ved sammenligning med `==`. En referanse til noe som er borte (en spiller som har forlatt instansen eller en prop som er slettet), gir likhet ved sammenligning med `null`. Feil kommer til skriptet som unntak med spillets feilmelding. Se [Kall som ikke fungerer i gjeldende kontekst](index.md#when-a-call-does-not-work-where-you-are).
 
-Alle funksjonene kaster dessuten `InvalidOperationException` ved kall utenfor hovedtråden i Unity.
+Legg inn både `using CVR;` og `using WasmScripting;` øverst i skriptene dine. `Networking` og `SendType` ligger i `WasmScripting` når Unity kompilerer skriptet, og i `CVR` når CCK bygger det. Et fullstendig kvalifisert navn gir derfor feil i én av kompileringene.
 
-I denne spillbuilden har avatarskript en egen begrensning som er beskrevet i [API-referansen](index.md#world-linker-versus-prop-linker). Eierkonteksten deres er `None`, så alle kall med eiermaske kaster `WasmAccessDeniedException` når de kommer fra et avatarskript, også med masken `Any`. For avatarskript fungerer bare radene merket `none` (ingen).
+## Player
 
-## Player [#player]
+`CVR.Player` representerer én spiller i instansen, enten deg selv eller en annen spiller.
 
-Begge lenkerne har bindinger for C#-typen `CVR.Player`.
+| Medlem | Resultat eller virkning | Fungerer i | Merknader |
+| --- | --- | --- | --- |
+| `static Player[] GetAllPlayers()` | Alle spillere i instansen | alle | Spillerne på andre klienter kommer først, den lokale spilleren sist |
+| `static Player[] GetRemotePlayers()` | Alle unntatt den lokale spilleren | alle | |
+| `string GetUserId()` | Spillerens bruker-ID | verden, prop | `00000000-0000-0000-0000-000000000000` med mindre spilleren har gitt den gjeldende verdenen tillatelsen `AccessUserIdentity`, se nedenfor |
+| `string GetUsername()` | Spillerens visningsnavn | verden, prop | Krever ingen tillatelse |
+| `short GetNetworkId()` | ID-en som brukes til å adressere nettverksmeldinger til spilleren | alle | Send denne verdien i stedet for `Player`-objektet når andre klienter skal vite hvilken spiller skriptet mener |
+| `GameObject GetGameObject()` | Spillerens rotobjekt | alle | Skrivebeskyttet fordi det ligger utenfor skriptets eget innhold |
+| `AvatarPoint GetViewPoint()` | Avatarens synspunkt | alle | Se [AvatarPoint](#avatarpoint) |
+| `AvatarPoint GetVoicePoint()` | Punktet spillerens stemme kommer fra | alle | Hodet, en hånd eller hoftene, avhengig av avatarens Voice Parent-innstilling |
+| `float GetInitialHeight()` | Avatarens øyehøyde ved opplasting, i meter | alle | 1,8 for en spiller på en annen klient når avataren ikke er lastet inn |
+| `float GetCurrentHeight()` | Gjeldende øyehøyde over spillerens føtter, i meter | alle | Endres når spilleren setter seg på huk, legger seg ned eller skalerer avataren |
+| `Vector3 GetGravity()` | Tyngdekraften som virker på spilleren | alle | Omfatter også tyngdefelt |
+| `Avatar GetWornAvatar()` | Spillerens avatar | alle | `null` så lenge spillerens avatar ikke er lastet inn på din klient. Det gjelder under nedlasting eller behandling, mens avataren venter på spilleren som bruker den, når filtre eller egenmoderering blokkerer avataren eller tvinger fram spillerens Lookalike, ved innlastingsfeil eller hvis spillet har lastet ut avataren etter at avstand eller grensen for antall viste avatarer har holdt den skjult i 60 sekunder (standardverdien). I mellomtiden vises spillerens Lookalike, reservefiguren eller, for en generisk avatar, den generiske erstatningsmodellen. For den lokale spilleren er resultatet `null` mens avataren lastes inn, etter en innlastingsfeil eller blokkering og under forhåndsvisning av egen Lookalike. Før 2026.6.0 returnerte en blokkert avatar eller en avatar med innlastingsfeil spillets reserveavatar |
+| `Prop[] GetSpawnedProps()` | Propper den lokale spilleren har satt ut | alle | Returnerer egne propper uansett hvilken spiller metoden kalles på. En oppføring er `null` mens proppen lastes inn |
+| `void SetOriginPosition(Vector3 targetPos)` | Ingenting | verden, prop | Ikke implementert i den gjeldende spillbuilden. Kallet kaster et unntak, og skriptet mottar `WasmRemoteException` med meldingen "The method or operation is not implemented." Bruk `LocalPlayer.CharacterController.SetPosition` |
+| `void SetOriginRotation(Quaternion targetRot)` | Ingenting | verden, prop | Ikke implementert i den gjeldende spillbuilden. Kallet kaster et unntak, og skriptet mottar `WasmRemoteException` med meldingen "The method or operation is not implemented." Bruk `LocalPlayer.CharacterController.SetRotation` |
 
-| Import | C#-API | Eier | Tilgangsområde | Merknader |
-| --- | --- | --- | --- | --- |
-| `Player_fn_GetAllPlayers_1` | `Player.GetAllPlayers()` | ingen | ingen | Resultatet omfatter også den lokale spilleren |
-| `Player_fn_GetRemotePlayers_1` | `Player.GetRemotePlayers()` | ingen | ingen | |
-| `Player_fn_GetUserId_1` | `GetUserId()` | Any | Any | Returnerer `Guid.Empty` med mindre verdenen har fått tillatelsen `AccessUserIdentity` |
-| `Player_fn_GetUsername_1` | `GetUsername()` | Any | Any | Uavhengig av verdenstillatelser |
-| `Player_fn_GetNetworkId_1` | `GetNetworkId()` | ingen | ingen | Nettverks-ID av typen `short` som angir mottakeren av nettverksmeldinger |
-| `Player_fn_GetGameObject_1` | `GetGameObject()` | ingen | ingen | |
-| `Player_fn_GetViewPoint_1` | `GetViewPoint()` | ingen | ingen | Returnerer et `AvatarPoint` |
-| `Player_fn_GetVoicePoint_1` | `GetVoicePoint()` | ingen | ingen | Returnerer et `AvatarPoint` |
-| `Player_fn_GetInitialHeight_1` | `GetInitialHeight()` | ingen | ingen | |
-| `Player_fn_GetCurrentHeight_1` | `GetCurrentHeight()` | ingen | ingen | |
-| `Player_fn_GetGravity_1` | `GetGravity()` | ingen | ingen | |
-| `Player_fn_SetOriginPosition_1` | `SetOriginPosition(Vector3)` | Any | Any | Kaster `NotImplementedException` |
-| `Player_fn_SetOriginRotation_1` | `SetOriginRotation(Quaternion)` | Any | Any | Kaster `NotImplementedException` |
-| `Player_fn_GetWornAvatar_1` | `GetWornAvatar()` | ingen | ingen | Returnerer en `CVR.Avatar` |
-| `Player_fn_GetSpawnedProps_1` | `GetSpawnedProps()` | ingen | ingen | Returnerer `CVR.Prop[]` |
+`GetUserId()` følger spillerens valg for verdenen spilleren befinner seg i, også i propskript. I skriptets `OnWorldPermissionsChanged` rett etter at spilleren har godtatt forespørselen, returnerer metoden fortsatt den tomme ID-en. Spillet tar først i bruk det nye valget etter at det har kalt skriptene. Les derfor ID-en senere, for eksempel i neste `Update`. Se [Verdenstillatelser](../world-permissions.md).
 
-Når du skal flytte den lokale spilleren, bruker du en metode fra [LocalPlayer.CharacterController](character-controller.md), som `TeleportTo` eller `SetPosition`, siden funksjonene med navn på formen `SetOrigin*` kaster et unntak.
+## LocalPlayer
 
-## LocalPlayer [#localplayer]
+`CVR.LocalPlayer` er en statisk klasse for spilleren på denne klienten. Bevegelse og fysikk styres gjennom `LocalPlayer.CharacterController`, som er beskrevet under [LocalPlayer.CharacterController](character-controller.md).
 
-Begge lenkerne har bindinger for C#-typen `CVR.LocalPlayer`. API-et for den lokale spillerens bevegelse og fysikk ligger i den nøstede klassen `LocalPlayer.CharacterController`, som er beskrevet på siden om [LocalPlayer.CharacterController](character-controller.md).
+| Medlem | Resultat eller virkning | Fungerer i | Merknader |
+| --- | --- | --- | --- |
+| `static Player PlayerObject { get; }` | Den lokale spilleren som et `Player`-objekt | alle | Sammenlign med `==` for å finne den lokale spilleren i hendelser og lister |
+| `static float GetPlaySpaceScale()` | Avatarens høyde delt på spillerens faktiske høyde i VR, eller på 1,6 m i skrivebordsmodus | alle | |
+| `static Vector3 GetPlaySpaceOffset()` | Hodesettets avstand fra midten av spilleområdet langs gulvet i VR | alle | `Vector3.zero` i skrivebordsmodus |
+| `static void SetHeadHiddenCamera(Camera camera, bool hideHead)` | Skjuler hodet på den lokale avataren i bildet fra `camera` | verden, prop | Kameraet må ligge i skriptets eget innhold. Send inn `false` for å vise hodet igjen |
+| `static void Respawn()` | Flytter den lokale spilleren til ett av verdenens startpunkter | verden, prop | Følger verdenens regel for valg av startpunkt og radius rundt startpunktet, får spilleren opp fra et eventuelt sete, lar åpne menyer forbli åpne og utløser `OnPlayerRespawned` |
 
-| Import | C#-API | Eier | Tilgangsområde | Merknader |
-| --- | --- | --- | --- | --- |
-| `LocalPlayer_get_PlayerObject_1` | `LocalPlayer.PlayerObject` | ingen | ingen | `Player`-håndtaket til den lokale spilleren |
-| `LocalPlayer_fn_GetPlaySpaceScale_1` | `GetPlaySpaceScale()` | ingen | ingen | |
-| `LocalPlayer_fn_GetPlaySpaceOffset_1` | `GetPlaySpaceOffset()` | ingen | ingen | |
-| `LocalPlayer_fn_SetHeadHiddenCamera_1` | `SetHeadHiddenCamera(Camera, bool)` | Any | Self (kamera) | Skjuler hodet på den lokale avataren i bildet fra det angitte kameraet. Kameraet må ligge i skriptets eget innhold |
-| `LocalPlayer_fn_Respawn_1` | `Respawn()` | Any | Any | |
+`Respawn()` og alle setterne i `CharacterController` påvirker spilleren på klienten som kjører kodelinjen. I en prop gjelder det alle spillere hvis klienter kjører propskriptet (som standard spilleren som satte ut proppen, og vedkommendes venner). En prop som kaller `LocalPlayer.Respawn()` i `Start`, gjenoppliver derfor alle disse spillerne. Eldre skript som kaller `LocalPlayer.SetPosition`, `SetVelocity`, `SetRotation`, `SetImmobilized` eller `IgnoreCollision`, må bruke variantene i `LocalPlayer.CharacterController`.
 
-Når du oppdaterer et eldre skript, må du erstatte kall som `LocalPlayer.SetPosition`, `SetVelocity`, `SetRotation`, `SetImmobilized` og `IgnoreCollision`. De gamle funksjonene er fjernet fra `LocalPlayer`, og erstatningene ligger i `LocalPlayer.CharacterController`.
+## Avatar
 
-## Avatar [#avatar]
+`CVR.Avatar` representerer en avatar som er lastet inn i instansen. Unity har også en klasse med navnet `Avatar`, så i et skript med både `using CVR;` og `using UnityEngine;` må du skrive `CVR.Avatar`. Ellers mislykkes byggingen med CS0104.
 
-Begge lenkerne har bindinger for C#-typen `CVR.Avatar`.
+| Medlem | Resultat eller virkning | Fungerer i | Merknader |
+| --- | --- | --- | --- |
+| `static Avatar[] GetAllAvatars()` | Alle innlastede avatarer, inkludert den lokale avataren | alle | |
+| `static Avatar GetCurrentAvatar()` | I et avatarskript, avataren skriptet kjører på | alle | `null` i verdensskript og propskript |
+| `Player GetWearer()` | Spilleren som bruker avataren | alle | `null` hvis ingen bruker den |
+| `string GetName()` | Avatarens publiserte navn | alle | |
+| `string GetContentId()` | Avatarens innholds-ID | alle | |
+| `GameObject GetRootObject()` | Avatarens rotobjekt | alle | Skrivebeskyttet |
+| `Transform GetRootTransform()` | Avatarens rottransform | alle | Skrivebeskyttet |
+| `void SetCollisionExcludeLayers(LayerMask layerMask)` | Får alle avatarens collidere til å ignorere de angitte lagene | verden, prop | En hvilken som helst avatar, bare på denne klienten. Erstatter hver colliders egne ekskluderte lag, også for inaktive collidere |
+| `LayerMask GetCollisionExcludeLayers()` | Lagmasken sist satt gjennom dette API-et | alle | `0` til noe setter masken. Metoden leser ikke colliderne |
+| `void ResetCollisionExcludeLayers()` | Tømmer masken for ekskluderte lag på alle avatarens collidere | verden, prop | Fjerner alle ekskluderte lag, også de avataren hadde ved opplasting |
 
-| Import | C#-API | Eier | Tilgangsområde | Merknader |
-| --- | --- | --- | --- | --- |
-| `Avatar_fn_GetAllAvatars_1` | `Avatar.GetAllAvatars()` | ingen | ingen | |
-| `Avatar_fn_GetCurrentAvatar_1` | `Avatar.GetCurrentAvatar()` | ingen | ingen | Returnerer avataren som skriptet er knyttet til, eller `null` hvis skriptet kjører utenfor en avatar |
-| `Avatar_fn_GetWearer_1` | `GetWearer()` | ingen | ingen | |
-| `Avatar_fn_GetName_1` | `GetName()` | ingen | ingen | |
-| `Avatar_fn_GetContentId_1` | `GetContentId()` | ingen | ingen | |
-| `Avatar_fn_GetRootObject_1` | `GetRootObject()` | ingen | ingen | |
-| `Avatar_fn_GetRootTransform_1` | `GetRootTransform()` | ingen | ingen | |
-| `Avatar_fn_SetCollisionExcludeLayers_1` | `SetCollisionExcludeLayers(LayerMask)` | Any | Any | Verdensskript og propskript kan sette verdien på en hvilken som helst avatar, uavhengig av tilgangsområde |
-| `Avatar_fn_GetCollisionExcludeLayers_1` | `GetCollisionExcludeLayers()` | ingen | ingen | |
-| `Avatar_fn_ResetCollisionExcludeLayers_1` | `ResetCollisionExcludeLayers()` | Any | Any | |
+## AvatarPoint
 
-## AvatarPoint [#avatarpoint]
+`CVR.AvatarPoint` representerer et sporet punkt på en spillers avatar. Hent et slikt punkt med `Player.GetViewPoint()` eller `Player.GetVoicePoint()`. Ingen av medlemmene kontrollerer tilgangen, så alle fungerer i verdensskript, propskript og avatarskript.
 
-Begge lenkerne har bindinger for C#-typen `CVR.AvatarPoint`, som `Player.GetViewPoint()` og `GetVoicePoint()` returnerer. Ingen av funksjonene nedenfor kaller `CheckAccess`.
-
-| Import | C#-API |
+| Medlem | Resultat |
 | --- | --- |
-| `AvatarPoint_fn_GetPointTransform_1` | `GetPointTransform()` |
-| `AvatarPoint_fn_GetPointPosition_1` | `GetPointPosition()` (verdenskoordinater) |
-| `AvatarPoint_fn_GetLocalPointPosition_1` | `GetLocalPointPosition()` |
-| `AvatarPoint_fn_GetRelativePointPosition_1` | `GetRelativePointPosition()` |
-| `AvatarPoint_fn_GetPointRotation_1` | `GetPointRotation()` (verdenskoordinater) |
-| `AvatarPoint_fn_GetLocalPointRotation_1` | `GetLocalPointRotation()` |
-| `AvatarPoint_fn_GetRelativePointRotation_1` | `GetRelativePointRotation()` |
-| `AvatarPoint_fn_GetPointForward_1` | `GetPointForward()` |
-| `AvatarPoint_fn_GetPointRight_1` | `GetPointRight()` |
-| `AvatarPoint_fn_GetPointUp_1` | `GetPointUp()` |
+| `Transform GetPointTransform()` | Punktets transform på avataren, eller `null` når ingen avatar er lastet inn (se nedenfor) |
+| `Vector3 GetPointPosition()` | Posisjon i verdenskoordinater |
+| `Vector3 GetLocalPointPosition()` | Posisjon i forhold til objektet punktet er festet til (hodebeinet for synspunktet, beinet valgt i Voice Parent for stemmepunktet, avatarens rotobjekt på en ikke-humanoid avatar) |
+| `Vector3 GetRelativePointPosition()` | Posisjonen i verdenskoordinater minus posisjonen til avatarens rotobjekt (spillerobjektets posisjon når ingen avatar er lastet inn), uten rotasjon av resultatet |
+| `Quaternion GetPointRotation()` | Rotasjon i verdenskoordinater |
+| `Quaternion GetLocalPointRotation()` | Rotasjon i forhold til objektet punktet er festet til |
+| `Quaternion GetRelativePointRotation()` | Rotasjon i forhold til rotasjonen til avatarens rotobjekt (spillerobjektets rotasjon når ingen avatar er lastet inn) |
+| `Vector3 GetPointForward()`, `GetPointRight()`, `GetPointUp()` | Punktets akser i verdenskoordinater |
 
-Tabellen viser signaturene fra CCK-modulen og returverdiene fra spillet.
+Når spillet laster inn en avatar, plasserer det synspunktet på hodebeinet der avatarens synsposisjon er angitt. Punktet orienteres slik at framoverretningen samsvarer med avatarens framoverretning i hvilepositur. Stemmepunktet plasseres på beinet valgt i Voice Parent, ved den angitte stemmeposisjonen. Begge punktene følger hvert sitt bein, slik at synspunktet vipper opp og ned i samme grad som hodebeinet. Synspunktet er uavhengig av kameraet. Bruk `Camera.main` når sikteretningen må samsvare med trådkorset i skrivebordsmodus (se [CVR-kameraer](cvr-camera.md#the-players-view-cameramain)).
 
-| C#-API | Returverdi | Merknader |
+På en ikke-humanoid avatar finnes det ikke noe hodebein. Spillet fester derfor begge punktene til avatarens rotobjekt ved avatarens synsposisjon og stemmeposisjon. `GetPointTransform()` returnerer fortsatt en transform, men punktet roterer bare med rotobjektet, slik at framovervektoren aldri vipper opp eller ned.
+
+Mens klienten viser en annen spiller med spillerens [Lookalike](/avatars/lookalikes) eller reservefiguren (avataren lastes inn, er skjult på grunn av avstand, er blokkert eller kunne ikke lastes inn), leser alle lesemetodene unntatt `GetPointTransform()` synspunktet eller stemmepunktet på figuren som vises. Punktet følger figurens hode, og de lokale verdiene er relative til dette hodet. `GetPointTransform()` returnerer fortsatt punktet på selve avataren, altså punktet på den skjulte avataren så lenge den er lastet inn, og `null` når ingen avatar lenger er lastet inn.
+
+Hvis avataren til en spiller synkroniseres over nettverket som en generisk avatar, ser andre spillere den generiske erstatningsmodellen i stedet for en humanoid Lookalike eller reservefigur. Hvis innlastingen av avataren mislykkes, vises likevel den røde reservefiguren. Den generiske erstatningsmodellen har verken synspunkt eller stemmepunkt. Lesemetodene bruker derfor punktet på den skjulte avataren så lenge den er lastet inn. Ellers bruker de et punkt 1,6 m over spillerobjektet med samme rotasjon som spillerobjektet. Det samme punktet 1,6 m over spillerobjektet brukes for en spiller på en annen klient som verken har en innlastet avatar, en Lookalike eller en reservefigur.
+
+På den lokale spilleren er reservefiguren som brukes under innlasting eller etter en innlastingsfeil eller blokkering, og spillerens egen Lookalike under forhåndsvisning, satt opp som en avatar. Punktene og `GetPointTransform()` følger derfor disse figurene. Punktenes transformobjekter ligger utenfor skriptets eget innhold, så skriptet kan lese dem, men kan ikke flytte dem.
+
+## Prop
+
+`CVR.Prop` representerer en prop som er satt ut i instansen.
+
+| Medlem | Resultat eller virkning | Fungerer i | Merknader |
+| --- | --- | --- | --- |
+| `static Prop[] GetAllProps()` | Alle propper i instansen | alle | En oppføring er `null` når proppen ikke har et innlastet objekt på denne klienten, for eksempel under nedlasting eller etter at spilleren har skjult den |
+| `static Prop GetCurrentProp()` | I et propskript, proppen skriptet kjører på | alle | `null` i verdensskript og avatarskript |
+| `Player GetSpawner()` | Spilleren som satte ut proppen | alle | `null` når spilleren ikke er i instansen |
+| `string GetName()` | Proppens publiserte navn | alle | |
+| `string GetContentId()` | Proppens innholds-ID | alle | |
+| `GameObject GetRootObject()` | Proppens rotobjekt | alle | Skrivebeskyttet med mindre proppen er skriptets eget innhold |
+| `Transform GetRootTransform()` | Proppens rottransform | alle | Skrivebeskyttet med mindre proppen er skriptets eget innhold |
+| `void Destroy()` | Fjerner proppen | verden, prop | I et propskript kan bare kopien på klienten til spilleren som satte ut proppen, kalle metoden. Alle andre kopier får et unntak. Se nedenfor |
+| `void SetCollisionExcludeLayers(LayerMask layerMask)` | Får alle proppens collidere til å ignorere de angitte lagene | verden, prop | En hvilken som helst prop, bare på denne klienten. Erstatter hver colliders egne ekskluderte lag |
+| `LayerMask GetCollisionExcludeLayers()` | Lagmasken sist satt gjennom dette API-et | alle | `0` til noe setter masken |
+| `void ResetCollisionExcludeLayers()` | Tømmer masken for ekskluderte lag på alle proppens collidere | verden, prop | Fjerner alle ekskluderte lag |
+
+Virkningen av `Destroy()` avhenger av hvem som satte ut proppen. Hvis den lokale spilleren satte den ut, fjernes proppen for alle. Andre propper skjules bare på denne klienten, på samme måte som når spilleren velger Hide i menyen. Metoden påvirker ikke propper som er en del av verdenen eller satt ut av spillet. Et verdensskript kjører på alle klienter, så et kall til `Destroy()` på alle klienter sletter proppen fordi klienten til spilleren som satte den ut, fjerner den for alle.
+
+Dette propskriptet fjerner sin egen prop etter ett minutt. Bare kopien på klienten til spilleren som satte ut proppen, gjør noe, fordi bare den kan kalle `Destroy()`.
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class TimedProp : WasmBehaviour
+{
+    public float lifetime = 60f;
+    float timer;
+
+    void Update()
+    {
+        // Every client runs this script. Only the spawner's copy may delete the prop.
+        if (WasmUtils.GetOwnerContext() != CVRScriptOwnerContext.Self) return;
+
+        timer += Time.deltaTime;
+        if (timer < lifetime) return;
+
+        Prop prop = Prop.GetCurrentProp();
+        if (prop != null) prop.Destroy();   // spawned by this player: removed for everyone
+        enabled = false;
+    }
+}
+```
+
+## Portal
+
+`CVR.Portal` representerer en portal i instansen. Skriptet mottar portaler i `OnPortalCreated(Portal portal)` og `OnPortalDestroyed(Portal portal)`, se [Hendelser](../events.md).
+
+| Medlem | Resultat eller virkning | Fungerer i | Merknader |
+| --- | --- | --- | --- |
+| `Player Spawner { get; }` | Spilleren som plasserte portalen | alle | `null` når portalen er borte eller spilleren ikke er i instansen |
+| `GameObject RootObject { get; }` | Portalens rotobjekt | alle | `null` når portalen er borte |
+| `Transform RootTransform { get; }` | Portalens rottransform | alle | `null` når portalen er borte |
+| `Vector3 GetPosition()` | Portalens posisjon | alle | `Vector3.zero` når portalen er borte |
+| `Quaternion GetRotation()` | Portalens rotasjon | alle | `Quaternion.identity` når portalen er borte |
+| `void SetPosition(Vector3 position)` | Flytter portalen | verden, prop | En hvilken som helst portal, bare på denne klienten. Spillet ignorerer kallet når portalen er borte |
+| `void SetRotation(Quaternion rotation)` | Roterer portalen | verden, prop | Samme vilkår som for `SetPosition` |
+| `bool IsAnchored()` | Om portalen er festet til et overordnet objekt | alle | Vanligvis bare sann for portaler som er plassert i verdenen med CCK |
+
+En `Portal` skiller seg fra de andre typene ved at referansen aldri gir likhet med `null` etter at portalen er lukket. Bruk testen `portal.RootObject == null` for å sjekke om portalen er borte.
+
+## Networking
+
+`Networking` sender byte mellom kopiene av skriptet på ulike klienter. [Nettverk](../networking.md) beskriver levering, nettverksbudsjetter og mønstre for fordeling av styringsrett.
+
+| Medlem | Resultat eller virkning | Fungerer i | Merknader |
+| --- | --- | --- | --- |
+| `static void SendMessage(Span<byte> message, short[] playerIds = null, SendType sendType = SendType.Unreliable, bool loopback = false)` | Legger en melding til samme innhold på andre klienter i kø | alle | Med `playerIds` satt til `null` eller en tom tabell går meldingen til alle andre. Hvis du oppgir en liste, hopper metoden over den lokale spillerens ID og ID-ene til spillere som ikke er i instansen. Hvis ingen gjenstår, sendes ingenting |
+| `static void SendMessage(BufferWriter writer, short[] playerIds = null, SendType sendType = SendType.Unreliable, bool loopback = false)` | Samme virkning, med `writer.Span` som meldingsinnhold | alle | Se [BufferReader og BufferWriter](buffer-reader-writer.md) |
+| `static OnReceiveMessageEvent OnReceiveMessage` | Skriptets hendelsesbehandler, `void (Player sender, Span<byte> message)` | alle | Et vanlig delegatfelt. Legg til hendelsesbehandleren med `+=`, siden `=` erstatter behandlerne andre skriptkomponenter har lagt til. Utsnittet av bufferen er bare gyldig under kallet, så kopier dataene du vil beholde |
+| `static bool WillMessageBeDropped(int messageSize)` | Om en melding av denne størrelsen ville blitt forkastet nå | alle | |
+| `static float NetworkCloggedPercentage()` | Hvor stor andel av budsjettet for sendetopper som er i bruk | alle | En andel fra 0 til 1, ikke en prosentverdi |
+| `static int Ping { get; }` | Tur-retur-tiden til spillserveren i millisekunder | alle | |
+| `static Player GetInstanceOwner()` | Ingen faktisk spiller | alle | Plassholder i denne builden. Resultatet gir aldri likhet med noen spiller. Bruk mønsteret med laveste nettverks-ID under [Nettverk](../networking.md) |
+| `static long GetServerStartTime()` | `0` | alle | Plassholder i denne builden |
+| `static long GetServerUptime()` | Gjeldende Unix-tid i millisekunder | alle | Fordi starttiden er `0` |
+
+Spillet forkaster meldinger på mer enn 8113 byte og meldinger som ville økt meldingskøen til over 262144 byte, uten å gi noen feilmelding. Det samme skjer med alt du sender mens klienten er frakoblet. `SendType` har verdiene `Unreliable`, `UnreliableSequenced` og `Reliable`. I den gjeldende spillbuilden sendes `UnreliableSequenced` på samme måte som `Unreliable`. Med `loopback: true` kjører også skriptets egen `OnReceiveMessage` med én gang, med den lokale spilleren som avsender, uten at meldingen går over nettverket.
+
+## WasmUtils
+
+`WasmScripting.WasmUtils` gir informasjon om selve skriptet og om objekter. Ingen av medlemmene kontrollerer tilgangen.
+
+| Medlem | Resultat | Merknader |
 | --- | --- | --- |
-| `Transform GetPointTransform()` | `Transform` | Avatarens referansetransform hvis den finnes, ellers `null` (se nedenfor) |
-| `Vector3 GetPointPosition()` | posisjon i verdenskoordinater | Posisjonen til referansetransformen hvis den finnes, ellers posisjonen til reservepunktet |
-| `Vector3 GetLocalPointPosition()` | posisjon i lokale koordinater | Synspunktet i forhold til hodebeinet, eller stemmepunktet i forhold til beinet valgt i Voice Parent |
-| `Vector3 GetRelativePointPosition()` | `Vector3` | Punktets posisjon med posisjonen til avatarens rotobjekt trukket fra |
-| `Quaternion GetPointRotation()` | rotasjon i verdenskoordinater | |
-| `Quaternion GetLocalPointRotation()` | rotasjon i lokale koordinater | |
-| `Quaternion GetRelativePointRotation()` | `Quaternion` | Punktets rotasjon i forhold til rotasjonen til avatarens rotobjekt |
-| `Vector3 GetPointForward()`, `GetPointRight()`, `GetPointUp()` | retninger i verdenskoordinater | Aksene til referansetransformen hvis den finnes, ellers aksene til reservepunktet |
+| `static CVRScriptObjectContext GetObjectContext()` | `World`, `Prop` eller `Avatar`, avhengig av hvilken innholdstype skriptet ble bygd for | Verdien bestemmes under bygging, så den har ingen kostnad under kjøring |
+| `static CVRScriptScopeContext GetScopeContext(UnityEngine.Object unityObject)` | `Self` for skriptets eget innhold, `ExternalContent` for alt annet og `None` for en prefab-ressurs | Sjekk verdien før du endrer et objekt du ikke opprettet. Et slettet objekt beholder sin tidligere verdi, så sjekk `== null` først |
+| `static CVRScriptOwnerContext GetOwnerContext()` | Prop: `Self` på klienten til spilleren som satte ut proppen, `Other` på alle andre klienter. Verden: `Any`. Avatar: `None` i denne builden | En verden får `Any`, selv om kommentaren i CCK sier `Self`. Bruk testen `(GetOwnerContext() & CVRScriptOwnerContext.Self) != 0` i kode som brukes i både verdener og propper |
 
-`ABI_RC.Core.Player.AvatarTracking.PlayerAvatarPoint` og `AvatarHeadPoint` i `Assembly-CSharp.dll` oppretter punktene når spillet laster inn avataren. I hierarkiet ligger referansetransformen for synspunktet rett under hodebeinet, mens den for stemmepunktet ligger rett under beinet som er valgt i avatarens Voice Parent-felt. Spillet plasserer de to referansetransformene ved hvert sitt punkt og roterer dem slik at de peker samme vei som avataren i hvilepositur. Synspunktet følger derfor både hodebeinets bevegelser og rotasjon, også når beinet vipper opp eller ned. Kameraet er uavhengig av synspunktet, så bruk `Camera.main` når sikteretningen må samsvare nøyaktig med trådkorset. Se [CVR-kameraer](cvr-camera.md#the-players-view-cameramain).
+Verdiene er `CVRScriptObjectContext.None` 0, `Avatar` 1, `Prop` 2 og `World` 4, `CVRScriptScopeContext.None` 0, `Self` 1, `ExternalContent` 2 og `Any` 3, samt `CVRScriptOwnerContext.None` 0, `Self` 1, `Other` 2 og `Any` 3.
 
-Hvis avataren ikke er humanoid eller punktet er merket som skjult, bruker alle lesemetodene et reservepunkt 1,6 m over spillerobjektet. Reservepunktet har samme rotasjon som spillerobjektet, så framovervektoren peker vannrett. Ingenting i denne spillbuilden setter flagget som skjuler punktet. Både referansetransformene og reservetransformene er spillobjekter med taggen `ABI_INTERNAL_OBJECT`. Håndtakene får tilgangsområdet `ExternalContent`, som gir lesetilgang uten rett til å flytte objektene.
+`WasmScripting.ProxyExtensions` legger til `bool IsDestroyed(this object obj)`, som returnerer sann når objektet ikke lenger finnes. Dette er samme test som `obj == null`. Det ser ut som om du kan legge til en av dine egne `WasmBehaviour`-klasser med `GameObject.AddComponent<T>()`, men kallet kaster et unntak i den gjeldende spillbuilden (se [API-er som ikke er tilgjengelige](not-exposed.md#in-the-module-but-not-callable)). `CVR.CVRUtils.CrashVM()` fungerer i spillet. Metoden stanser alle skriptene i verdenen din, eller i denne kopien av proppen eller avataren din, på denne klienten til innholdet lastes inn igjen. Metoden finnes bare i API-et som brukes under bygging, så legg kallet innenfor `#if CVR_SCRIPTING_ENVIRONMENT` for å unngå kompileringsfeil i Unity (se [Grenser](../limits.md#what-a-call-that-runs-over-does)).
 
-## Prop [#prop]
+## World
 
-Begge lenkerne har bindinger for C#-typen `CVR.Prop`, som er en innpakning rundt en `CVRSpawnable`.
+`CVR.World` er ment å beskrive den gjeldende verdenen. Alle tre medlemmene har bindinger bare for verdensskript, og ingen er implementert i den gjeldende spillbuilden. Kallet kaster et unntak, og skriptet mottar `WasmRemoteException` med meldingen "The method or operation is not implemented." En `catch (NotImplementedException)` fanger aldri opp dette unntaket. Fang opp `Exception`.
 
-| Import | C#-API | Eier | Tilgangsområde | Merknader |
-| --- | --- | --- | --- | --- |
-| `Prop_fn_GetAllProps_1` | `Prop.GetAllProps()` | ingen | ingen | |
-| `Prop_fn_GetCurrentProp_1` | `Prop.GetCurrentProp()` | ingen | ingen | Returnerer proppen som skriptet er knyttet til, eller `null` hvis skriptet kjører utenfor en prop |
-| `Prop_fn_GetSpawner_1` | `GetSpawner()` | ingen | ingen | |
-| `Prop_fn_GetName_1` | `GetName()` | ingen | ingen | |
-| `Prop_fn_GetContentId_1` | `GetContentId()` | ingen | ingen | |
-| `Prop_fn_GetRootObject_1` | `GetRootObject()` | ingen | ingen | |
-| `Prop_fn_GetRootTransform_1` | `GetRootTransform()` | ingen | ingen | |
-| `Prop_fn_Destroy_1` | `Destroy()` | Self | Any (mål) | Kaller `CVRSpawnable.Delete()` og kan brukes fra verdensskript eller fra propskript på klienten til spilleren som satte ut proppen |
-| `Prop_fn_SetCollisionExcludeLayers_1` | `SetCollisionExcludeLayers(LayerMask)` | Any | Any (mål) | |
-| `Prop_fn_GetCollisionExcludeLayers_1` | `GetCollisionExcludeLayers()` | ingen | ingen | |
-| `Prop_fn_ResetCollisionExcludeLayers_1` | `ResetCollisionExcludeLayers()` | Any | Any (mål) | |
-
-Selv med «Any (mål)» avviser tilgangskontrollen håndtak med tilgangsområdet `None`, som gjelder prefabressurser.
-
-## Portal [#portal]
-
-Begge lenkerne har bindinger for C#-typen `CVR.Portal`.
-
-| Import | C#-API | Eier | Tilgangsområde | Merknader |
-| --- | --- | --- | --- | --- |
-| `Portal_fn_GetPosition_1` | `GetPosition()` | ingen | ingen | |
-| `Portal_fn_GetRotation_1` | `GetRotation()` | ingen | ingen | |
-| `Portal_fn_SetPosition_1` | `SetPosition(Vector3)` | Any | Any (mål) | Spillet ignorerer kallet hvis portalen ikke lenger er gyldig |
-| `Portal_fn_SetRotation_1` | `SetRotation(Quaternion)` | Any | Any (mål) | |
-| `Portal_fn_IsAnchored_1` | `IsAnchored()` | ingen | ingen | |
-| `Portal_get_Spawner_1` | `Spawner` | ingen | ingen | |
-| `Portal_get_RootObject_1` | `RootObject` | ingen | ingen | |
-| `Portal_get_RootTransform_1` | `RootTransform` | ingen | ingen | |
-
-## Networking [#networking]
-
-Begge lenkerne har bindinger for C#-typen `WasmScripting.Networking`, og ingen av funksjonene kaller `CheckAccess`. Meldingsflyten og grensene for sending er beskrevet under [Nettverk](../networking.md).
-
-| Import | C#-API | Merknader |
-| --- | --- | --- |
-| `Networking_fn_SendMessage_1` | `SendMessage(Span<byte>` eller `BufferWriter, short[] playerIds = null, SendType = Unreliable, bool loopback = false)` | Verten mottar `(msgPtr, msgLen, idsPtr, idsLen, sendType)`. Hvis avsenderen skal få sin egen melding tilbake, håndterer gjesten det selv, siden verten aldri legger meldinger til den lokale klienten i kø |
-| `Networking_fn_WillMessageBeDropped_1` | `WillMessageBeDropped(int)` | Returnerer sann hvis køen ville passere 262144 byte, eller hvis meldingen alene ville overstige grensen på 8128 byte per pulje når de 15 bytene til meldingshodene regnes med |
-| `Networking_fn_NetworkCloggedPercentage_1` | `NetworkCloggedPercentage()` | Antall byte som for øyeblikket belaster budsjettet for sendetopper, delt på 32768. Resultatet avgrenses ikke |
-| `Networking_fn_GetInstanceOwner_1` | `GetInstanceOwner()` | Bare en plassholder i denne spillbuilden. Metoden returnerer det rå håndtaket `0` uten å slå opp eieren. Dermed får gjesten en `Player`-innpakning som ikke viser til noen spiller, og `GetInstanceOwner() == LocalPlayer.PlayerObject` gir alltid usann. Bruk mønsteret med laveste nettverks-ID som er beskrevet under [Nettverk](../networking.md#authority-patterns) |
-| `Networking_get_Ping_1` | `Ping` | Målt i millisekunder |
-| `Networking_fn_GetServerStartTime_1` | `GetServerStartTime()` | Gir alltid `0` i denne spillbuilden |
-| `Networking_fn_GetServerUptime_1` | `GetServerUptime()` | Gjeldende Unix-tid i millisekunder minus starttiden. Siden starttiden er null i denne spillbuilden, får du i praksis bare gjeldende Unix-tid |
-
-Meldinger kommer inn via gjesteeksporten `CVR_Networking_OnReceiveMessage`, som er tilgjengelig i skriptet som delegaten `Networking.OnReceiveMessage(Player sender, Span<byte> message)`.
-
-## WasmUtils [#wasmutils]
-
-Begge lenkerne har bindinger for C#-typen `WasmScripting.WasmUtils`. Funksjonene `WasmUtils_fn_IsDestroyed_1`, `WasmUtils_fn_AddWasmBehaviour_1` og `WasmUtils_fn_CrashVM_1` har ingen offentlige CCK-stubber i `CVR.CCK.Wasm`, og bare WASM-modulen i CCK kaller dem internt. På vertssiden ligger funksjonene fordelt mellom `WasmScripting.UtilBindings` og `WasmScripting.WasmUtilsBindings`.
-
-| Import | C#-API | Eier | Tilgangsområde | Merknader |
-| --- | --- | --- | --- | --- |
-| `WasmUtils_fn_GetScopeContext_1` | `WasmUtils.GetScopeContext(Object)` | ingen | ingen | Tilgangsområdet håndtaket har hos verten |
-| `WasmUtils_fn_GetOwnerContext_1` | `WasmUtils.GetOwnerContext()` | ingen | ingen | Eierkonteksten til den virtuelle maskinen som kjører skriptet |
-| `WasmUtils_fn_IsDestroyed_1` | kjøremiljø | ingen | ingen | Returnerer sann hvis det innpakkede objektet ikke lenger finnes. I Unity-editoren gjør `ProxyExtensions.IsDestroyed()` den samme kontrollen i C# |
-| `WasmUtils_fn_AddWasmBehaviour_1` | kjøremiljø | Any | Self (GameObject) | Legger til en `WasmRuntimeBehaviour` og sender ID-en til skriptkomponenten i kallet til `LateInitialize` |
-| `WasmUtils_fn_CrashVM_1` | kjøremiljø | ingen | ingen | Registrerer at den virtuelle maskinen har krasjet, og kaster et unntak |
-
-Gjesten håndterer `WasmUtils.GetObjectContext()` selv, så metoden trenger ingen vertsimport.
-
-## World [#world]
-
-Bare verdenslenkeren har bindinger for C#-typen `CVR.World`.
-
-| Import | C#-API | Merknader |
-| --- | --- | --- |
-| `World_fn_GetCurrentWorld_1` | `World.GetCurrentWorld()` | Kaster `NotImplementedException` i denne spillbuilden |
-| `World_get_Name_1` | `Name` | Kaster `NotImplementedException` |
-| `World_get_ContentId_1` | `ContentId` | Kaster `NotImplementedException` |
-
-## WorldSettings [#worldsettings]
-
-Bare verdenslenkeren har bindinger for C#-typen `CVR.WorldSettings`, som er beskrevet under [Verdensinnstillinger](world-settings.md).
-
-| Import | C#-API | Eier | Tilgangsområde | Kaller |
-| --- | --- | --- | --- | --- |
-| `WorldSettings_fn_SetPropVisibility_1` | `SetPropVisibility(bool)` | Any | Any | `SpawnableManager.SetSpawnableVisibility` |
-| `WorldSettings_fn_SetPlayerVisibility_1` | `SetPlayerVisibility(bool)` | Any | Any | `CVRPlayerManager.SetRemotePlayerVisibility` |
-
-## WorldPermissions [#worldpermissions]
-
-Bare verdenslenkeren har bindinger for C#-typen `WasmScripting.WorldPermissions`. Både CCK og spillet bruker `WasmScripting.WorldPermissionsBindings` som vertsbinding. Tillatelsene er beskrevet under [Verdenstillatelser](../world-permissions.md).
-
-| Import | C#-API | Eier | Tilgangsområde | Merknader |
-| --- | --- | --- | --- | --- |
-| `WorldPermissions_fn_Request_1` | `WorldPermissions.Request(WorldPermissions)` | Any | Any | Leser fra gjesteminnet hvilke tillatelser skriptet ber om, og kan åpne en dialog for å be om dem |
-
-Tillatelsene som gis, kommer tilbake via gjesteeksporten `CVR_WorldPermissions_OnWorldPermissionsChanged`. Skriptet leser dem fra `WorldPermissions.CurrentPermissions`.
-
-## FileStorage [#filestorage]
-
-Bare verdenslenkeren har bindinger for C#-typen `WasmScripting.FileStorage`. Alle funksjonene kontrollerer tilgangen med `(Any, Any)`, og deretter kaster `FileStorageManager` et unntak hvis verdenen mangler tillatelsen `FileStorageApiAllowed`. Se [Fillagring](../file-storage.md) for detaljer.
-
-| Import | C#-API |
+| Medlem | Tiltenkt returverdi |
 | --- | --- |
-| `FileStorage_fn_ReadFile_1` | `ReadFile(string)` |
-| `FileStorage_fn_ReadFile_2` | `ReadFile(string, int offset, int length)` |
-| `FileStorage_fn_WriteFile_1` | `WriteFile(string, Span<byte>)` |
-| `FileStorage_fn_WriteFile_2` | `WriteFile(string, Span<byte>, int offset)` |
-| `FileStorage_fn_DeleteFile_1` | `DeleteFile(string)` |
-| `FileStorage_fn_RenameFile_1` | `RenameFile(string, string)` |
-| `FileStorage_fn_FileExists_1` | `FileExists(string)` |
-| `FileStorage_fn_GetFiles_1` | `GetFiles()` |
-| `FileStorage_fn_GetFileSize_1` | `GetFileSize(string)` |
-| `FileStorage_fn_GetTotalSize_1` | `GetTotalSize()` |
-| `FileStorage_fn_GetTotalCapacity_1` | `GetTotalCapacity()` |
+| `static World GetCurrentWorld()` | Den gjeldende verdenen |
+| `string Name { get; }` | Verdenens navn |
+| `string ContentId { get; }` | Verdenens innholds-ID |
 
-## API-er utenfor CVR-modulen [#not-in-the-cvr-module]
+## WorldSettings
 
-Enkelte API-er for CVR ligger utenfor modulen. `CVR.CVRInput` leser en struktur som verten skriver til gjesteminnet, og trenger derfor ingen vertsfunksjoner. Du finner detaljene under [CVR-inndata](cvr-input.md). For `CVR.CVRCamera` leverer CCK stubber, men spillbuilden mangler vertsfunksjonene, som beskrevet under [CVR-kameraer](cvr-camera.md).
+`CVR.WorldSettings` skjuler propper eller andre spillere for den lokale spilleren. Begge medlemmene fungerer bare i verdensskript. I propper og avatarer har de ingen virkning. [Verdensinnstillinger](world-settings.md) beskriver hva spilleren ser.
 
-`Debug.Log*`, `Object.Destroy`, `Object.Instantiate`, `GameObject.GetComponent*` og `AddComponent` har håndskrevne bindinger i importmodulen `UnityEngine`. Koden for bindingene ligger i navnerommet `WasmScripting.Bindings.Manual` i `Assembly-CSharp.dll`. Du finner dem i [bindingsoversikten](bindings-surface.mdx).
-
-## Kilde [#source]
-
-| Kode | Rolle |
+| Medlem | Virkning |
 | --- | --- |
-| Navnerommet `WasmScripting` i `Assembly-CSharp.dll` | CCKs kopier av vertsbindingene |
-| CCK-stubbene i navnerommene `CVR` og `WasmScripting` (`Assembly-CSharp.dll`) | C#-API for kompilering av skript |
-| `PlayerBindings`, `WasmScripting.LocalPlayerBindings`, `WasmScripting.AvatarBindings`, `WasmScripting.PropBindings`, `WasmScripting.PortalBindings`, `WasmScripting.NetworkingBindings`, `WasmScripting.UtilBindings`, `WasmScripting.WasmUtilsBindings`, `WasmScripting.WorldBindings`, `WasmScripting.WorldSettingsBindings`, `WasmScripting.WorldPermissionsBindings`, `WasmScripting.FileStorageBindings` | Vertsbindingene slik de ligger i spillet |
-| `BindingManager` | Fordeler gruppene med bindinger mellom lenkerne |
-| `WasmNetworkManager` | Håndterer nettverkskøen og grensene for den |
+| `static void SetPropVisibility(bool visibility)` | `false` fjerner den lokale spillerens egne propper, skjuler alle andres og hindrer at nye propper settes ut på denne klienten |
+| `static void SetPlayerVisibility(bool visibility)` | `false` skjuler alle andre spillere på denne klienten |
 
-## Relaterte sider [#related]
+## WorldPermissions
 
-I [API-referansen](index.md) finner du en beskrivelse av hvordan lenkerne fordeler bindingene og hvordan tilgangskontrollen fungerer. Se også [LocalPlayer.CharacterController](character-controller.md) og [Tillatelser](../permissions.md).
+`WasmScripting.WorldPermissions` ber spilleren om tilgang til bruker-ID-er og fillagring. Forespørsler fungerer bare i verdensskript. [Verdenstillatelser](../world-permissions.md) viser dialogen og hvor spillet lagrer valgene.
+
+| Medlem | Type og standardverdi | Betydning |
+| --- | --- | --- |
+| `AccessUserIdentity` | `bool`, `false` | `Player.GetUserId()` returnerer faktiske bruker-ID-er |
+| `FileStorageApiAllowed` | `bool`, `false` | Kall til `FileStorage` fungerer |
+| `FileStorageReadRawFiles` | `bool`, `false` | `FileStorage` kan lese filer som spilleren har lagt i verdenens lagringsmappe. I den gjeldende spillbuilden kreves tillatelsen også for å opprette nye filer, se [FileStorage](#filestorage) |
+| `FileStorageStorageLimit` | `long`, `4194304` | Lagringskvote i byte (4 MiB) |
+| `HttpApiAllowed` | `bool`, `false` | Reservert. Den gjeldende spillbuilden har ikke noe HTTP-API |
+| `HttpAllowedDomains` | `string[]`, `null` | Reservert. Hver oppføring må begynne med `https://`, ellers kaster `Request` et unntak |
+| `static WorldPermissions CurrentPermissions { get; }` | | Tillatelsene spilleren har gitt. Verdien oppdateres før `OnWorldPermissionsChanged` kjører |
+| `static void Request(WorldPermissions permissions)` | | Viser dialogen høyst én gang per innlasting av verdenen og bare hvis forespørselen avviker fra spillerens tidligere valg |
+
+Spillerens svar kommer i `void OnWorldPermissionsChanged(WorldPermissions permissions)`, som kjører på alle skriptkomponenter i verdenen, enten de er aktivert eller ikke. Hvis du ikke trenger argumentet, fungerer også `void OnWorldPermissionsChanged()`.
+
+## FileStorage
+
+`WasmScripting.FileStorage` leser og skriver filer som tilhører denne verdenen på spillerens datamaskin. Det fungerer bare i verdensskript. Fram til spilleren har gitt tillatelse til fillagring, kaster alle kall unntatt `GetTotalCapacity()` et unntak med meldingen `File Storage API is currently not permitted.` [Fillagring](../file-storage.md) beskriver filnavn, lagringskvoter og feil.
+
+| Medlem | Resultat eller virkning |
+| --- | --- |
+| `static CVRFile ReadFile(string fileName)` | Hele filen. Kaster et unntak hvis filen ikke finnes, så sjekk `FileExists` først |
+| `static CVRFile ReadFile(string fileName, int offset, int length)` | `length` byte fra `offset`, eller en tom fil hvis intervallet går forbi slutten av filen |
+| `static void WriteFile(string fileName, Span<byte> bytes)` | Erstatter filen med `bytes` eller oppretter den (se nedenfor) |
+| `static void WriteFile(string fileName, Span<byte> bytes, int offset)` | Er ment å skrive `bytes` ved `offset` i en eksisterende fil. I den gjeldende spillbuilden overskriver `offset` 0 begynnelsen av filen og beholder resten, mens enhver `offset` over 0 legger `bytes` til etter hele filens innhold. Kaster et unntak hvis filnavnet ikke finnes ennå. Hvis du vil endre byte midt i filen, les hele filen, endre verdiene og skriv tilbake hele filen med `WriteFile(string, Span<byte>)` (se [Fillagring](../file-storage.md#differences-in-the-current-game-build)) |
+| `static void DeleteFile(string fileName)` | Sletter filen |
+| `static void RenameFile(string oldFileName, string newFileName)` | Endrer filnavnet. Har ingen virkning hvis den gamle filen mangler, og kaster et unntak hvis det nye navnet finnes |
+| `static bool FileExists(string fileName)` | Om filen finnes |
+| `static string[] GetFiles()` | Navnene på verdenens filer |
+| `static int GetFileSize(string fileName)` | Filens størrelse på disk. For filer verdenen din har skrevet, omfatter størrelsen et lite filhode og er derfor større enn selve dataene |
+| `static long GetTotalSize()` | Antall byte verdenens filer opptar på disk |
+| `static long GetTotalCapacity()` | Lagringskvoten spilleren har gitt, i byte |
+
+I den gjeldende spillbuilden finner spillet bare et navn som ennå ikke har en tilhørende fil, hvis spilleren også har gitt tillatelsen `FileStorageReadRawFiles`. Uten denne tillatelsen kaster `WriteFile` med et nytt navn, `RenameFile` med et nytt navn og `ReadFile`, `GetFileSize` eller `DeleteFile` med et filnavn som mangler, alle `ArgumentNullException`. Be derfor om `FileStorageReadRawFiles` sammen med `FileStorageApiAllowed`, og sjekk `FileExists` før du leser filen. [Fillagring](../file-storage.md) beskriver alle avvikene.
+
+`CVRFile` har `int Length` og `Bytes`. `Bytes` er en `Span<byte>` i builden og en `byte[]` i Unity, så bruk verdien som et utsnitt av bufferen (`new BufferReader(file.Bytes)`, `file.Bytes.Length`). Da kompileres koden i begge tilfeller.
+
+## CVRInput og øvrige API-er
+
+`CVR.CVRInput` leser den lokale spillerens bevegelser, blikkretning og knappetrykk og lar et verdensskript overstyre dem. Se [CVR-inndata](cvr-input.md). `CVR.CVRClone` og `CVR.CVRCamera` finnes i enkelte utgaver av API-et, men kan ikke brukes i denne builden. Se [API-er som ikke er tilgjengelige](not-exposed.md#in-the-module-but-not-callable) og [CVR-kameraer](cvr-camera.md).
+
+## Relaterte sider
+
+[API-referansen](index.md) forklarer regelen for eget innhold og hva som skjer når kall mislykkes. [Typereferansen](/wasm/api/types/) har en side per type med merker som viser hvor medlemmene er tilgjengelige. [Tillatelser](../permissions.md) beskriver tilgangskontrollene nærmere.

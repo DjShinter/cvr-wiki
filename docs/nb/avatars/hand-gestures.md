@@ -1,67 +1,53 @@
 ---
 title: "Håndbevegelser"
-description: "Verdier for håndbevegelser i GestureLeft og GestureRight, inndata fra de ulike VR-kontrollerne og bruk av verdiene på blokkerte avatarer."
+description: "Verdiene spillet skriver til GestureLeft og GestureRight, hvordan de ulike VR-kontrollerne og styring i skrivebordsmodus og med spillkontroller gir disse verdiene, og hvordan en Lookalike viser hendene dine."
 tags: [avatars, animator, gestures, input]
 source: "ABI_RC.Systems.InputManagement.XR.CVRXRModule (Assembly-CSharp.dll)"
-sourceHash: "da6f53ec3c80"
+sourceHash: "f4b47bdb845b"
 ---
 
-Spillet bruker et flyttall fra `-1` til `6` for å angi håndbevegelsen i `GestureLeft` og `GestureRight`. Verdien `-1` står for åpen hånd og `0` for nøytral hånd, mens hånden lukkes gradvis til en knyttneve fra `0` til `1`. Verdiene fra `2` til `6` står i tur og orden for tommel opp, pistoltegn, peking med pekefingeren, V-tegn og rock and roll. Typen VR-kontroller avgjør hvilke knapper eller grader av fingerbøy som gir de ulike verdiene.
+Spillet skriver håndbevegelsen for hver hånd til henholdsvis `GestureLeft` og `GestureRight` som et flyttall fra `-1` til `6`. Verdien `-1` betyr åpen hånd, `0` betyr nøytral hånd, og verdiene fra `0` til `1` angir en analog knyttneve. Fra `2` til `6` følger tommel opp, pistoltegn, peking med pekefingeren, V-tegn og rock and roll. Hvilke knapper eller grader av fingerbøy som gir de ulike verdiene, avhenger av kontrollertypen.
 
-## Verdier for håndbevegelser [#gesture-values]
+## Verdier for håndbevegelser
 
-Navnene på håndbevegelsene er definert i `ABI.CCK.Scripts.CVRCommon.GestureIndex` i CCK.
+Her er verdiene og navnene CCK bruker for dem:
 
 | Verdi | Håndbevegelse |
 | --- | --- |
 | `-1` | Åpen hånd |
 | `0` | Nøytral hånd |
-| `0` til `1` | Analog knyttneve (hånden er helt lukket ved `1`) |
+| `0` til `1` | Analog knyttneve (`1` er helt lukket hånd) |
 | `2` | Tommel opp |
 | `3` | Pistoltegn |
 | `4` | Peking med pekefingeren |
 | `5` | V-tegn (fredstegn) |
 | `6` | Rock and roll |
 
-`GestureLeftIdx` og `GestureRightIdx` inneholder håndbevegelsesverdiene avrundet til nærmeste heltall (se [Animator-parametere](/avatars/animator-parameters/)). Fra Lua kan du lese de avrundede verdiene via `Player.Core` (se [PlayerAPI](/lua/api/player-api#gesture-values)).
+`GestureLeftIdx` og `GestureRightIdx` inneholder de samme verdiene avrundet til heltall (se [Animator-parametere](/avatars/animator-parameters/)). Lua leser dem via `Player.Core` (se [PlayerAPI](/lua/api/player-api#gesture-values)).
 
-## Håndbevegelser etter kontrollertype [#per-device-behaviour]
+## Håndbevegelser etter kontrollertype
 
-`CVRXRModule.Update_Gestures()` bruker ett av tre oppsett for å tolke inndata, avhengig av typen kontroller.
+I VR velger spillet ett av tre oppsett ut fra kontrollertypen for hver hånd. Valve Index-kontrollere og XR-håndsporing bruker fingerbøy, Vive- og Windows Mixed Reality-kontrollere bruker berøringsflaten, og alle andre kontrollere (for eksempel Touch-lignende kontrollere) bruker standardoppsettet.
 
-```csharp
-case eXRControllerType.Index:
-case eXRControllerType.XRHand:
-    Update_Gestures_Index(Type == eXRControllerType.Index);
-    break;
-case eXRControllerType.Vive:
-case eXRControllerType.MixedReality:
-    Update_Gestures_Vive();
-    break;
-default:
-    Update_Gestures_Default();
-    break;
-```
+### Standardoppsett (Touch-lignende kontrollere)
 
-### Standardoppsett for blant annet Touch-kontrollere [#default-touch-style-controllers]
-
-Standardoppsettet gjelder kontrollerne som ikke faller inn under Index, håndsporing, Vive eller Mixed Reality. Spillet velger håndbevegelsen ut fra om tommelen berører en knapp eller flate (`Primary2DAxisTouch`, `PrimaryTouch`, `SecondaryTouch`), om avtrekkeren er aktiv (`TriggerTouch` eller `Trigger > 0`), og om grepet er aktivt (`GripTouch` eller `Grip > 0`).
+Standardoppsettet gjelder kontrollere utenom Index, håndsporing, Vive og Mixed Reality. Spillet registrerer om tommelen hviler på styrespaken eller en av de to knappene på oversiden, om avtrekkeren berøres eller trykkes inn, og om grepet berøres eller klemmes sammen.
 
 | Tommelkontakt | Avtrekker | Grep | Håndbevegelse |
 | --- | --- | --- | --- |
 | nei | nei | nei | `-1` åpen hånd |
-| ja | ja | ja | analog knyttneve etter verdien fra grepet |
+| ja | ja | ja | analog knyttneve, etter grepverdien |
 | nei | ja | `> 0.5` | `2` tommel opp |
 | nei | nei | `> 0.5` | `3` pistoltegn |
 | ja | nei | `> 0.5` | `4` peking med pekefingeren |
 | ja | nei | nei | `5` V-tegn |
 | ja | `> 0.5` | nei | `6` rock and roll |
 
-Spillet bruker `0` for alle andre kombinasjoner. Den analoge knyttneven krever at alle tre signalene er aktive, og det er verdien langs grepaksen som avgjør hvor mye hånden lukkes, uavhengig av verdien fra avtrekkeren.
+Alle andre kombinasjoner gir `0`. En analog knyttneve krever at alle tre inndatasignalene er aktive, og følger grepaksen fremfor avtrekkeren.
 
-### Vive og Windows Mixed Reality [#vive-and-windows-mixed-reality]
+### Vive og Windows Mixed Reality
 
-Spillet tolker inndata fra berøringsflaten som en vinkel (`Primary2DAxis`, eller emote-overstyringen så lenge den holdes inne). Sektoren tommelen ligger i, avgjør dermed hvilken håndbevegelse spillet velger. Innenfor `VrViveGestureDeadZone` angir avtrekkerverdien hvor mye hånden lukkes til en knyttneve. Hvis du klemmer grepet forbi `0.5` uten å trykke ned berøringsflaten, skriver spillet `-1`.
+Spillet leser berøringsflaten (`Primary2DAxis`) som en vinkel, slik at sektoren tommelen befinner seg i, avgjør håndbevegelsen. Innenfor dødsonen midt på berøringsflaten (30 % av radiusen) følger den analoge knyttneven verdien fra avtrekkeren. Hvis du klemmer grepet forbi `0.5` uten å trykke ned berøringsflaten, blir verdien `-1`.
 
 | Sektor på berøringsflaten | Venstre hånd | Høyre hånd |
 | --- | --- | --- |
@@ -70,37 +56,35 @@ Spillet tolker inndata fra berøringsflaten som en vinkel (`Primary2DAxis`, elle
 | `(324°, 360°]` og `[0°, 36°]` | `4` | `4` |
 | `(36°, 108°]` | `5` | `2` |
 | `(108°, 180°]` | `6` | `3` |
-| innenfor dødsonen, uten trykk på berøringsflaten | verdien fra avtrekkeren | verdien fra avtrekkeren |
-| grep `> 0.5`, uten trykk på berøringsflaten | `-1` | `-1` |
+| innenfor dødsonen, uten trykk | avtrekkerverdi | avtrekkerverdi |
+| grep `> 0.5`, uten trykk | `-1` | `-1` |
 
-### Index og XR-håndsporing [#index-and-xr-hand-tracking]
+### Index og XR-håndsporing
 
-`Update_Gestures_Index` sammenligner den normaliserte verdien for hver av de fem fingrene med to terskler for fingerbøy. Funksjonen regner verdier under `VrIndexLowerBound` som lave og verdier på eller over `VrIndexUpperBound` som høye.
+Spillet sammenligner graden av fingerbøy for hver av de fem fingrene (`0` for rett finger til `1` for helt bøyd finger) med tersklene `0.5` og `0.75`:
 
-| Tommel | Pekefinger | Langfinger | Ringfinger | Lillefinger | Håndbevegelse |
-| --- | --- | --- | --- | --- | --- |
-| lav | lav | lav | lav | lav | `-1` åpen hånd |
-| høy verdi for minst én finger | | | | | verdien fra avtrekkeren (analog knyttneve) hvis ingen av radene nedenfor passer |
-| lav | høy | høy | høy | høy | `2` tommel opp |
-| lav | lav | høy | høy | høy | `3` pistoltegn |
-| høy | lav | høy | høy | høy | `4` peking med pekefingeren |
-| høy | lav | lav | høy | høy | `5` V-tegn |
-| høy | høy | lav | høy | høy | `6` |
-| høy | under øvre terskel | på eller over nedre terskel | høy | under øvre terskel | `6` rock and roll |
-
-Spillet lagrer resultatet i `GestureRaw`. Med Index-kontrollere bruker spillet denne verdien når skjelettsporing er aktivert eller spillet er satt opp til å utlede håndbevegelser fra fingersporing. Med XR-håndsporing bruker spillet `GestureRaw` når skjelettsporing er aktivert og hånden ikke betjener en knapp.
-
-## Blokkerte avatarer [#blocked-avatars]
-
-Når en avatar er blokkert, viser `CVRBlockedAvatarController` en håndmesh med sju blendshapes. Komponenten slår opp hvilken blendshape-indeks som tilsvarer hver verdi i `GestureLeft` og `GestureRight`, og bruker indeksen til å forme hånden.
-
-| Håndbevegelse | Blendshape-indeks |
+| Fingerbøy | Håndbevegelse |
 | --- | --- |
-| `-1` åpen hånd | `0` |
-| `4` peking med pekefingeren | `1` |
-| `3` pistoltegn | `2` |
-| `5` V-tegn | `3` |
-| øvrige verdier som ikke er null, for eksempel analog knyttneve | `4` |
-| `2` tommel opp | `5` |
-| `6` rock and roll | `6` |
+| Alle fem under `0.5` | `-1` åpen hånd |
+| Tommel under `0.5`, de fire andre på `0.75` eller mer | `2` tommel opp |
+| Tommel og pekefinger under `0.5`, de tre andre på `0.75` eller mer | `3` pistoltegn |
+| Pekefinger under `0.5`, de fire andre på `0.75` eller mer | `4` peking med pekefingeren |
+| Pekefinger og langfinger under `0.5`, tommel, ringfinger og lillefinger på `0.75` eller mer | `5` V-tegn |
+| Langfinger under `0.5`, de fire andre på `0.75` eller mer | `6` |
+| Pekefinger og lillefinger under `0.75`, langfinger på `0.5` eller mer, tommel og ringfinger på `0.75` eller mer | `6` rock and roll |
+| Alle andre positurer med minst én finger på `0.75` eller mer | avtrekkerverdi (analog knyttneve) |
+| Alle andre tilfeller | forrige verdi beholdes |
 
+Med Index-kontrollere følger håndbevegelsen tabellen så lenge Finger Gesture Recognition er på (Settings > Controls > VR Finger Tracking, på som standard) eller skjelettbasert håndbevegelsesregistrering er på. Sistnevnte er en funksjon som i utgangspunktet er av med Index-kontrollere. Trykk på primærknappen på venstre kontroller (når enhåndsmodus er av), eller bruk tilordningen `ControllerToggleGestures` i SteamVR for å veksle. Når du slår på funksjonen, slår spillet samtidig av individuell fingersporing. HUD viser et varsel hver gang, med mindre du har slått av Skeletal Input Change under Settings > User Interface > HUD Notifications. Når begge funksjonene er av, beholder håndbevegelsen den siste verdien.
+
+Med XR-håndsporing følger håndbevegelsen tabellen når både skjelettbasert håndbevegelsesregistrering og Enable Hand Gestures (Settings > Experimental > OpenXR Hand Tracking, på som standard) er på. Her er skjelettbasert håndbevegelsesregistrering på i utgangspunktet. Veksle ved å føre lillefingeren mot tommelen med høyre håndflate vendt mot hodesettet. Håndbevegelsen beholder også den siste verdien mens håndflaten vender mot hodesettet, eller mens du fortsatt holder et klypegrep du startet i denne posituren, fordi spillet tolker slike klypegrep som knappetrykk.
+
+I SteamVR kan du også tilordne `ControllerLockGestures`, som låser håndbevegelsene for begge hender til du trykker på nytt.
+
+### Skrivebordsmodus og spillkontroller
+
+Med standard tasteoppsett holder du venstre Shift for venstre hånd eller høyre Shift for høyre hånd og trykker på en talltast fra 1 til 8. Verdien blir tallet på tasten minus to. 1 gir åpen hånd (`-1`), 2 nøytral hånd (`0`), 3 helt lukket knyttneve (`1`), 4 tommel opp, 5 pistoltegn, 6 peking med pekefingeren, 7 V-tegn og 8 rock and roll. Verdien beholdes til du velger en ny, så Shift og 2 setter hånden tilbake til nøytral. På en spillkontroller holder du venstre eller høyre skulderknapp inne og trykker i en retning på retningskorset. De åtte retningene, med klokken fra opp, tilsvarer 1 til 8. Dette er den raskeste måten å teste håndbevegelsesanimasjoner på uten hodesett.
+
+## Håndbevegelser når avataren er skjult for andre
+
+Når en annen spiller ikke ser avataren din (den er blokkert, filtrert, under innlasting eller skjult på grunn av avstand), ser spilleren din [Lookalike](/avatars/lookalikes) eller reservefiguren i stedet. Ingen av dem leser `GestureLeft` eller `GestureRight`. Begge kopierer i stedet avatarens fingerpositur fra nettverkssynkronisert IK, slik at resultatet av håndbevegelsesanimasjonene eller fingersporingen vises så lenge den andre spillerens klient mottar fingerdataene dine. Det krever at du er i synsfeltet og nær nok. Når en spiller er skjult på grunn av avstand eller rang og vises som en Lookalike, ber klienten som viser spilleren, bare om kroppsdata. Fingrene slutter da å følge avatarens fingerpositur.

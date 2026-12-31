@@ -1,70 +1,62 @@
 ---
 title: "CVR Wheel Controller"
-description: "Sterowanie pojedynczym komponentem Wheel Collider i synchronizacja transformacji modelu koła, osi oraz punktu styku."
+description: "Sterowanie pojedynczym komponentem WheelCollider wraz z synchronizacją transformacji modelu koła, osi i punktu styku."
 tags: [cck, components, vehicles, physics]
 source: "ABI.CCK.Components.CVRWheelController (Assembly-CSharp.dll)"
-sourceHash: "b8e044bab300"
+sourceHash: "8e11667a5db3"
 ---
 
-Dodaj CVR Wheel Controller do obiektu z wymaganym komponentem `WheelCollider`. Kontroler przekazuje koliderowi moment napędowy, moment hamujący i kąt skrętu, po czym dopasowuje transformacje modelu koła, osi i punktu styku do położenia koła. Zwykle wartości sterowania nie trzeba ustawiać ręcznie, ponieważ [CVR Wheel Hub Controller](cvr-wheel-hub-controller) wyznacza je dla każdego obsługiwanego koła.
+CVR Wheel Controller wymaga obecności komponentu `WheelCollider` na tym samym obiekcie. Przekazuje koliderowi moment napędowy, moment hamujący i kąt skrętu, a następnie odpowiednio ustawia model koła, oś i punkt styku. Zazwyczaj za wyznaczanie wartości sterowania dla każdego obsługiwanego koła odpowiada [CVR Wheel Hub Controller](cvr-wheel-hub-controller), więc nie trzeba ich podawać ręcznie.
 
 <Badge text="Dozwolone w propach i światach" variant="success" />
 
+Komponent nie działa na avatarach, ponieważ gra usuwa go przy ich wczytywaniu.
+
 ## Sterowanie [#control]
 
-Po przypisaniu komponentu CVR Wheel Hub Controller to on ustala poniższe wartości.
+Po przypisaniu komponentu Wheel Hub Controller to on zarządza poniższymi wartościami.
 
 | Nazwa | Typ | Wartość domyślna | Opis |
 |---|---|---|---|
-| `motorTorque` | `float` | `0` | Moment napędowy przekazywany do `WheelCollider.motorTorque`. |
-| `brakeTorque` | `float` | `0` | Moment hamujący przekazywany do `WheelCollider.brakeTorque`. |
-| `steerAngle` | `float` | `0` | Kąt skrętu w stopniach, przekazywany do `WheelCollider.steerAngle`. |
-| `applyMinimalHoldingTorque` | `bool` | `false` | Gdy moment napędowy jest bliski zeru, zwiększa moment hamujący do co najmniej `1`, aby koło pozostało nieruchome. |
-| `stopTorqueInMidAir` | `bool` | `false` | Zeruje moment napędowy koła, które nie dotyka podłoża. Opcja działa wyłącznie w podglądzie CCK w edytorze, ponieważ obecny build gry nie zawiera tego pola. |
+| `motorTorque` | `float` | `0` | Wartość zapisywana w `WheelCollider.motorTorque`. |
+| `brakeTorque` | `float` | `0` | Wartość zapisywana w `WheelCollider.brakeTorque`. |
+| `steerAngle` | `float` | `0` | Kąt w stopniach, zapisywany w `WheelCollider.steerAngle`. |
+| `applyMinimalHoldingTorque` | `bool` | `false` | Gdy moment napędowy jest bliski zeru, zwiększa moment hamujący do co najmniej `1`, aby unieruchomić koło. |
+| `stopTorqueInMidAir` | `bool` | `false` | Wyłącza napęd koła, które nie dotyka podłoża, wyłącznie w podglądzie CCK w edytorze. W buildzie gry brakuje tego pola, więc opcja nie ma wpływu na jazdę w grze. |
 
 ## Transformacje powiązane z kołem [#linked-display-transforms]
 
 | Nazwa | Typ | Opis |
 |---|---|---|
-| `viewModel` | `Transform` | Transformacja modelu, która przyjmuje pozycję i obrót koła w układzie współrzędnych świata. |
-| `viewModelRotationOffset` | `Vector3` | Dodatkowy obrót zadany kątami Eulera, który koryguje orientację modelu. |
-| `axle` | `Transform` | Transformacja osi, która przyjmuje tylko pozycję koła. |
-| `contactPoint` | `Transform` | Transformacja ustawiana w punkcie styku z podłożem, a gdy koło jest w powietrzu, w pozycji koła. |
+| `viewModel` | `Transform` | Model koła. Przyjmuje pozycję i obrót koła w układzie współrzędnych świata. |
+| `viewModelRotationOffset` | `Vector3` | Dodatkowe przesunięcie kątowe w postaci kątów Eulera, służące do korekty orientacji modelu. |
+| `axle` | `Transform` | Przyjmuje wyłącznie pozycję koła. |
+| `contactPoint` | `Transform` | Przyjmuje położenie punktu styku z podłożem lub pozycję samego koła, gdy znajduje się ono w powietrzu. |
 
-## Ustawienia dla CVR Wheel Hub Controller [#settings-for-the-wheel-hub]
+## Ustawienia dla kontrolera pojazdu [#settings-for-the-wheel-hub]
 
-Ustawienia w tej sekcji wpływają na koło tylko za pośrednictwem komponentu CVR Wheel Hub Controller, który je odczytuje.
+Kontroler pojazdu odczytuje te ustawienia. Same w sobie nie wpływają one na zachowanie koła.
 
 | Nazwa | Typ | Wartość domyślna | Opis |
 |---|---|---|---|
-| `isSteerable` | `bool` | `false` | Pozwala kontrolerowi pojazdu zmieniać kąt skrętu koła. |
-| `steerMultiplier` | `float` | `1` | Mnożnik kąta skrętu wyznaczonego przez kontroler pojazdu. Wartość ujemna odwraca kierunek skrętu, na przykład dla koła na tylnej osi. |
-| `isMotorized` | `bool` | `false` | Pozwala kontrolerowi pojazdu przekazywać kołu moment napędowy. |
-| `isBraking` | `bool` | `false` | Pozwala kontrolerowi pojazdu przekazywać kołu moment hamujący. |
-| `isOnLeftSide` | `bool` | `false` | Oznacza, że na potrzeby skręcania różnicowego koło należy do lewej strony pojazdu. |
-| `sidewaysFriction` | `float` | `1` | Współczynnik sztywności tarcia bocznego przy zwykłej jeździe. |
-| `skidSteerSidewaysFriction` | `float` | `0.2` | Współczynnik sztywności tarcia bocznego przy prędkości niższej od progu ustawionego w kontrolerze pojazdu dla skręcania różnicowego. |
-
-W trakcie gry komponent CVR Wheel Hub Controller uzupełnia pole `managingHub` odwołaniem do siebie.
+| `isSteerable` | `bool` | `false` | Kontroler pojazdu może skręcać tym kołem. |
+| `steerMultiplier` | `float` | `1` | Mnożnik skrętu wyznaczanego przez kontroler pojazdu. Wartości ujemne odwracają kierunek skrętu, na przykład na tylnej osi. |
+| `isMotorized` | `bool` | `false` | Kontroler pojazdu przekazuje temu kołu moment napędowy. |
+| `isBraking` | `bool` | `false` | Kontroler pojazdu przekazuje temu kołu moment hamujący. |
+| `isOnLeftSide` | `bool` | `false` | Oznaczenie lewej strony pojazdu na potrzeby skręcania różnicowego. |
+| `sidewaysFriction` | `float` | `1` | Współczynnik sztywności tarcia bocznego podczas normalnej jazdy. |
+| `skidSteerSidewaysFriction` | `float` | `0.2` | Współczynnik sztywności tarcia bocznego poniżej progu niskiej prędkości skręcania różnicowego ustawionego w kontrolerze pojazdu. |
 
 ## Działanie [#behaviour]
 
-Komponent przekazuje wartości sterowania do `WheelCollider` w każdym kroku symulacji fizyki. Gra dobiera liczbę podkroków symulacji pojazdu do częstotliwości symulacji fizyki tak, aby uzyskać około 250 podkroków na sekundę. Na jeden krok przypada od 1 do 20 podkroków.
+W każdym kroku symulacji fizyki kontroler koła zapisuje `motorTorque`, `brakeTorque` i `steerAngle` do komponentu `WheelCollider`, nawet bez kontrolera pojazdu. Nadpisuje więc wartości ustawiane bezpośrednio w koliderze przez inne mechanizmy. Liczba podkroków symulacji pojazdu zależy od częstotliwości symulacji fizyki i wynosi około 250 na sekundę, z ograniczeniem od 1 do 20 na krok.
 
-W każdej klatce komponent dopasowuje powiązane transformacje do położenia i obrotu koła, chyba że komponent Rigidbody kontrolera pojazdu jest w trybie kinematycznym. W tym trybie animacja pojazdu zachowuje kontrolę nad transformacjami. Po włączeniu wyświetlania gizm gra rysuje też koło i podaje przy nim moment napędowy, moment hamujący, kąt skrętu, obroty na minutę oraz informację o kontakcie z podłożem.
+W każdej klatce powiązane transformacje odzwierciedlają pozycję i obrót koła, chyba że komponent Rigidbody kontrolera pojazdu jest w trybie kinematycznym. Dzięki temu animacja pojazdu zachowuje kontrolę nad transformacjami. Po włączeniu [gizm wyświetlanych podczas działania gry](/cck/testing-and-performance#runtime-gizmos) gra dodatkowo rysuje koło wraz z wartościami momentu napędowego, momentu hamującego, kąta skrętu, obrotów na minutę oraz stanem kontaktu z podłożem, co ułatwia dostrajanie pojazdu.
 
-## Metody i właściwości [#methods-and-properties]
+## Odczyt stanu koła [#reading-the-wheel]
 
-| Składowa | Opis |
-|---|---|
-| `IsGrounded()` | Zwraca `true`, dopóki koło ma kontakt z podłożem. |
-| `GetRPM()` | Zwraca bieżącą prędkość obrotową koła w obrotach na minutę. |
-| `sidewaysFrictionStiffness` | Odczytuje lub ustawia współczynnik sztywności tarcia bocznego komponentu Wheel Collider. |
+Z poziomu zawartości nie można wywoływać metod kontrolera koła. Zdarzenia Unity pozwalają jedynie włączać i wyłączać komponent (`enabled`), a Lua i WASM nie udostępniają jego typu. Do odczytu stanu całego pojazdu użyj typu strumienia WheelHubController Is Grounded w komponencie [CVR Parameter Stream](cvr-parameter-stream) lub odczytaj `rpm` i `isGrounded` z komponentu `WheelCollider` w skrypcie WASM.
 
 ## Powiązane komponenty [#related]
 
-Zobacz też [CVR Wheel Hub Controller](cvr-wheel-hub-controller) i [CVR Parameter Stream](cvr-parameter-stream).
-
-## Źródło [#source]
-
-Klasa komponentu to `ABI.CCK.Components.CVRWheelController` w bibliotece `Assembly-CSharp.dll`.
+Zobacz [CVR Wheel Hub Controller](cvr-wheel-hub-controller) i [CVR Parameter Stream](cvr-parameter-stream).

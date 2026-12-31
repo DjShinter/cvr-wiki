@@ -1,117 +1,103 @@
 ---
 title: Performances
-description: "Optimisation des scripts WASM dans CVR par la réduction des appels à l’hôte, la mise en cache des valeurs lues et la maîtrise des allocations à chaque image."
+description: "Optimisation des scripts WASM de CVR : coût des appels au jeu, mise en cache et appels groupés, maîtrise des allocations et des événements exécutés à chaque image, mesure des performances."
 tags: [wasm, performance]
-sourceHash: "bca39a300405"
+sourceHash: "2e989ce0f2f9"
 ---
 
-Dans un script WASM de CVR, l’essentiel du coût vient des échanges avec l’hôte, car chaque appel à Unity ou à CVR passe par une couche de liaison qui convertit les données pour les transférer. Les opérations qui s’exécutent dans le module invité (`Mathf`, `Vector3` ou LINQ sur ses propres collections) sont bien moins coûteuses. Pour limiter le temps d’exécution, mettez en cache les valeurs lues, privilégiez les appels groupés lorsqu’ils sont disponibles et évitez les allocations dans le code exécuté à chaque image.
+Les opérations en C# standard à l’intérieur d’un script sont rapides. Chaque appel à Unity ou à CVR prend du temps. Pour réduire ce coût, mettez en cache les valeurs récupérées, privilégiez les appels qui effectuent plusieurs opérations à la fois et évitez les allocations dans le code exécuté à chaque image. Toutes ces opérations sont décomptées du budget de temps décrit dans la page [Limites](limits.md#compute-budget).
 
-## Coût des échanges avec l’hôte [#the-interop-cost-model]
+## Coût d’un appel au jeu
 
-Un appel à l’API Unity ou CVR passe généralement par les étapes ci-dessous.
+Chaque script s’exécute dans son propre bac à sable. Tout accès à un membre de Unity ou de CVR, y compris la lecture d’une propriété comme `transform.position`, entraîne une sortie du bac à sable. Les arguments sont copiés, le jeu vérifie que le script a le droit d’accéder à l’objet, exécute l’appel Unity proprement dit et renvoie une copie du résultat. Les calculs sur `Vector3`, `Quaternion` et `Mathf`, les opérations sur les chaînes et les collections ainsi que LINQ sur les données propres au script s’exécutent dans le bac à sable sans passer par le jeu.
 
-```text
-1. Guest C# calls a method on a shimmed type (e.g. Transform.position)
-2. The shim marshals args into guest linear memory and invokes an imported host function
-3. Host delegate runs, reads args from guest memory
-4. Host calls WasmAccessManager.CheckAccess (owner and scope check)
-5. Host calls the real UnityEngine/CVR method
-6. Host writes result back into guest memory
-7. Guest reads the result
+Un script de prop ou d’avatar dispose de 50 ms au maximum par appel et d’environ 50 ms par seconde. Dans un monde, ces deux valeurs passent à 200 ms. Si le script consomme son budget plus vite, sa réserve s’épuise et le temps par appel est limité à 2 ms (10 ms dans un monde) jusqu’à ce qu’elle se reconstitue.
 
-   VM -> CVR Links -> Unity -> CVR Links -> VM
-```
+## Mise en cache des valeurs récupérées
 
-Le temps consacré à chaque aller-retour est intégralement déduit du budget de calcul de la VM. Ce budget est plafonné à 50 ms par appel et à 50 ms par seconde pour les props et les avatars, et à 200 ms par appel et à 200 ms par seconde pour les mondes. Lorsqu’un script consomme ce budget plus vite que la réserve de calcul ne se reconstitue, il épuise sa réserve et doit se contenter du minimum par appel (2 ms ou 10 ms selon le type de contenu). La page [Limites](limits.md#compute-budget) précise les modalités de ce budget.
+Lire une propriété du jeu à chaque utilisation revient à payer le coût de l’appel à chaque fois. Lisez-la une seule fois dans une variable locale et réutilisez cette valeur.
 
-## Mise en cache des valeurs lues [#cache-what-you-fetched]
-
-Relire la même propriété auprès de l’hôte impose un aller-retour à chaque accès. Lisez la propriété une seule fois, stockez sa valeur dans une variable locale et réutilisez-la.
-
-### Lectures répétées [#bad]
+### À éviter
 
 ```csharp
 void Update()
 {
-    // Four host calls for what is the same transform.
+    // Four calls just to find the same camera transform twice.
     target.position = Camera.current.transform.position;
     target.rotation = Camera.current.transform.rotation;
 }
 ```
 
-### Lecture mise en cache et écriture groupée [#good]
+### À privilégier
 
 ```csharp
 void Update()
 {
-    Transform cam = Camera.current.transform;        // 1 host call to resolve Camera.current
-    target.SetPositionAndRotation(cam.position, cam.rotation);  // 1 batched write (see below)
+    Transform cam = Camera.current.transform;        // 2 calls: Camera.current and its transform
+    target.SetPositionAndRotation(cam.position, cam.rotation);  // 2 reads and 1 write
 }
 ```
 
-Choisissez la portée la plus large où la valeur mise en cache reste valide.
+Conservez les valeurs en cache aussi longtemps que leur durée de validité le permet.
 
-| Quand | Valeurs à conserver |
+| Portée | Éléments à mettre en cache |
 |-------|---------------|
-| Une fois dans Start | Les références aux composants qui appartiennent au script (`Rigidbody`, `Animator`, `TextMeshProUGUI`), le `transform` de sa propre racine et la position initiale. |
-| Une fois par événement | Les références utiles au seul traitement de cet événement (le `gameObject` du collider, la référence à l’avatar d’un joueur). |
-| Jamais dans Update | Évitez de refaire des recherches du type `GameObject.Find` à chaque image. |
+| Une fois dans `Start` | Les composants utilisés par le script (`Rigidbody`, `Animator`, `TextMeshProUGUI`), le `transform` de son propre objet et les valeurs constantes. |
+| Une fois par événement | Les données dont la méthode de traitement a besoin plusieurs fois, comme le `gameObject` d’un collider ou l’avatar d’un joueur. |
+| Jamais à chaque image | Les recherches avec `GameObject.Find` et `GetComponent`. Effectuez-les une seule fois et conservez le résultat. |
 
-## Appels groupés [#use-batched-apis]
+Les objets Unity mis en cache peuvent être détruits entre deux utilisations. Vérifiez leur validité avec `== null` (ou `IsDestroyed()`) avant de les utiliser et actualisez les références susceptibles de changer, comme `Camera.main` lorsqu’un joueur passe du mode bureau à la VR ou inversement.
 
-Transférer toutes les données en un seul appel prend moins de temps que de solliciter l’hôte pour chaque valeur.
+## Appels groupés
 
-| Appels séparés | Appel groupé |
+Un appel qui transmet toutes les données coûte moins cher que plusieurs appels distincts au jeu.
+
+| Au lieu de | Utilisez |
 | --- | --- |
 | `transform.position = p; transform.rotation = r;` | `transform.SetPositionAndRotation(p, r);` |
-| Appels répétés à `Material.SetFloat`, `SetColor` ou `SetVector` | Préparez un `MaterialPropertyBlock` et appliquez-le en une fois avec `Renderer.SetPropertyBlock`. |
-| Lectures ou écritures élément par élément sur un grand tableau | Un seul appel à `ReadBlock` ou `WriteBlock` avec un `Span<T>`. |
 | `a.position.x`, `a.position.y`, `a.position.z` | Lisez `a.position` une fois dans un `Vector3` local. |
+| Modifier `mesh.vertices[i]` dans une boucle (chaque lecture de `mesh.vertices` copie le tableau entier) | Conservez un `Vector3[]` ou une `List<Vector3>` dans le script, modifiez son contenu et transmettez-le une seule fois à `mesh.SetVertices(...)`. |
+| `renderer.material.SetFloat(...)` sur de nombreux renderers (chaque accès à `.material` crée une copie du matériau) | Conservez un `MaterialPropertyBlock`, renseignez ses valeurs et appliquez-le avec `renderer.SetPropertyBlock(block)`. |
 
-Avant de lire ou d’écrire les propriétés une à une, consultez la [référence de l’API](/wasm/api/) pour repérer un appel groupé équivalent.
+## Traitement des données dans le script
 
-## Calculs dans le module invité [#push-computation-into-the-guest]
-
-Les opérations en C# pur, qu’il s’agisse de calculs, de manipulations de chaînes, de tri, d’analyse de données ou de requêtes LINQ sur les collections du module, s’exécutent entièrement dans le module WASM à la vitesse du code .NET compilé en AOT, sans appel à l’hôte. Lisez les valeurs nécessaires une seule fois, effectuez le traitement dans le module invité, puis écrivez le résultat en une seule opération.
+Les calculs, les opérations sur les chaînes, le tri, l’analyse des données et LINQ sur les collections propres au script s’exécutent entièrement dans celui-ci. Lisez les valeurs nécessaires une seule fois, effectuez le traitement, puis écrivez le résultat en un seul appel.
 
 ```csharp
-// Fast: one host read, one host write per frame.
-Vector3 p = transform.localPosition;            // host read
-Vector3 p2 = new Vector3(                       // guest math, no host call
+// Fast: one read and one write per frame.
+Vector3 p = transform.localPosition;            // call into the game
+Vector3 p2 = new Vector3(                       // plain C#, no call
     p.x + Mathf.Sin(Time.time) * 0.1f,
     p.y,
     p.z);
-transform.localPosition = p2;                    // host write
+transform.localPosition = p2;                    // call into the game
 ```
 
-Dans la version ci-dessous, chaque composante donne lieu à un nouvel appel à l’hôte.
+La version suivante fait un appel au jeu pour chaque coordonnée.
 
 ```csharp
-// Slow: three host reads and three host writes via separate property accesses.
+// Slow: three reads and one write through separate property accesses.
 transform.localPosition = new Vector3(
     transform.localPosition.x + Mathf.Sin(Time.time) * 0.1f,
     transform.localPosition.y,
     transform.localPosition.z);
 ```
 
-## Allocations à chaque image [#watch-per-frame-allocations]
+## Allocations dans le code exécuté à chaque image
 
-Chaque utilisation de `new T[]`, chaque interpolation de `string` et chaque appel LINQ à `.ToArray()` alloue de la mémoire. Comme le ramasse-miettes s’exécute sur l’unique thread du module invité, une collecte longue peut suffire pour que l’appel atteigne la limite fixée par l’interruption par époque.
+Chaque `new T[]`, concaténation ou interpolation de chaîne et appel LINQ à `.ToArray()` alloue de la mémoire. Le ramasse-miettes s’exécute dans le script, sur le même thread unique. Un cycle de récupération de mémoire important peut faire dépasser la limite de temps d’un appel. Une fois allouée au script, la mémoire reste à sa disposition tant que le contenu est chargé.
 
-### Allocations à éviter dans `Update` et `FixedUpdate` [#allocation-offenders-to-avoid-in-update--fixedupdate]
-
-| Code | Coût |
+| Code dans `Update` ou `FixedUpdate` | Coût |
 |------|------|
-| `$"{a} / {b}"` | L’interpolation de chaînes alloue de la mémoire. Limitez les mises à jour de l’affichage tête haute à environ 10 Hz (voir [04. Course sur plusieurs tours](examples/04-racing-system.md)). |
-| `list.ToArray()` ou `list.ToList()` | Alloue de la mémoire. |
-| `new` sur un type référence | Alloue de la mémoire. Préférez les structures, qui sont des types valeur. |
-| Fermeture qui capture des variables locales (`() => localVar`) | Alloue une instance de la fermeture. |
+| `$"{a} / {b}"` | Alloue une chaîne. Actualisez le texte quelques fois par seconde (voir [04 : Système de course](examples/04-racing-system.md)). |
+| `list.ToArray()`, `list.ToList()` | Alloue une nouvelle collection. |
+| `new` sur une classe | Alloue de la mémoire. Privilégiez les structures pour les valeurs de courte durée. |
+| Lambdas qui capturent des variables locales (`() => localVar`) | Allouent une fermeture à chaque utilisation. |
 
-Pour un espace de travail temporaire utilisé à chaque image, allouez le tampon une seule fois et conservez-le dans le comportement.
+Pour les données de travail temporaires nécessaires à chaque image, allouez le tampon une seule fois et conservez-le dans le comportement. Cet état est propre à l’exécution et ne nécessite donc pas de `[WasmSerialized]`.
 
 ```csharp
-[WasmSerialized] private readonly Vector3[] buffer = new Vector3[128];
+private readonly Vector3[] buffer = new Vector3[128];
 
 void Update()
 {
@@ -120,45 +106,49 @@ void Update()
 }
 ```
 
-## Abonnements aux événements [#dont-subscribe-what-you-dont-need]
+## Événements exécutés systématiquement à chaque image
 
-À la compilation, l’analyse active un bit pour chaque nom de méthode d’événement qu’elle détecte. Lorsqu’un bit est actif, l’hôte transmet l’événement associé à la VM. Ainsi, si un comportement déclare `OnPlayerTriggerEnter(Player)` alors qu’il ne se sert pas des colliders de déclenchement, l’hôte transmet tout de même l’événement chaque fois qu’un joueur traverse l’un de ces colliders sous la racine de contenu. Une méthode laissée vide ou devenue inutile ne demande aucun travail d’écriture supplémentaire, mais sa présence suffit à entraîner des appels en jeu. Supprimez les méthodes d’événement inutilisées pour éviter ce coût.
+Tant qu’un contenu possède au moins un comportement activé, le jeu l’appelle à chaque image pour `Update`, `PostUpdate`, `LateUpdate` et `PostLateUpdate`, et à chaque pas de simulation physique pour `FixedUpdate` et `PostFixedUpdate`. Chaque appel passe par tous les comportements activés du contenu, même ceux qui ne définissent pas la méthode en question. Le coût est faible pour un comportement, mais devient significatif lorsqu’il y en a des centaines. Désactivez les comportements inutilisés (ou leurs objets) et concentrez la logique exécutée à chaque image dans quelques comportements.
 
-## Choix de la phase d’exécution [#sample-at-the-right-phase]
+Les autres événements concernent uniquement les comportements qui les définissent. Il s’agit des collisions et des déclenchements (les variantes Stay à chaque pas de simulation physique tant que le contact persiste), de `OnWillRenderObject` et `OnRenderObject` pour chaque caméra qui affiche l’objet, ainsi que des événements de joueurs et de props. Une méthode vide `OnTriggerStay` ou `OnCollisionStay` reste appelée à chaque pas de simulation physique. Supprimez donc les méthodes de traitement d’événements inutilisées.
 
-| Phase | Quand l’utiliser |
+## Choix de la phase d’exécution
+
+| Phase | Utilisation |
 |-------|---------|
-| `PostLateUpdate` | Pour relever la pose finale d’un joueur, après Avatar IK et Network IK. Évitez de le faire dans `Update` ou `LateUpdate`. |
-| `FixedUpdate` | Pour les traitements liés à la simulation physique. Dans CVR, `Time.fixedDeltaTime` varie avec la fréquence de rafraîchissement de l’écran (de 30 à 144 Hz). Évitez de supposer que la simulation tourne à 50 Hz. |
-| `Update` | Pour les mises à jour visuelles, les commandes et les réactions indépendantes de la simulation physique. |
+| `PostLateUpdate` | Lecture de la pose finale d’un joueur, après la cinématique inverse de l’avatar et l’IK réseau. `Update` et `LateUpdate` donnent la pose avant ces traitements. |
+| `FixedUpdate` | Traitement de la physique. La fréquence de simulation suit la fréquence de rafraîchissement de chaque joueur (30 à 144 pas par seconde). Utilisez donc `Time.fixedDeltaTime` au lieu de supposer une fréquence de 50 Hz. |
+| `Update` | Affichage, commandes du joueur et autres traitements indépendants de la physique. |
 
-Pour donner un ordre de grandeur, 20 comportements simples qui exécutent `Update` à 60 Hz et sollicitent chacun l’hôte deux fois par image totalisent 2 400 appels à l’hôte par seconde, un volume que le jeu absorbe sans difficulté. Avec 200 comportements et 20 appels à l’hôte par exécution de `Update`, le total atteint 240 000 appels par seconde et l’effet sur les performances devient mesurable.
+À titre indicatif, 20 comportements simples avec un `Update` à 60 Hz et deux appels au jeu chacun effectuent 2 400 appels par seconde, ce qui reste tout à fait raisonnable. Deux cents comportements avec un `Update` et 20 appels chacun atteignent 240 000 appels par seconde, avec un coût mesurable.
 
-## Mesure des performances [#profiling]
+## Mesure des performances
 
-En attendant un profileur pour le module invité, mesurez le temps d’exécution d’un bloc en lisant `Time.realtimeSinceStartup` à l’entrée et à la sortie. Chaque lecture demande un appel à l’hôte dont le coût est généralement négligeable par rapport au temps mesuré. Pour mesurer la durée à l’intérieur d’un même appel dans le module invité, `System.Diagnostics.Stopwatch` convient aussi, puisqu’il s’appuie sur l’horloge WASI (`clock_time_get`, défini dans `WasmStubs`). Pendant les mesures, limitez les appels à `Debug.Log`, car chaque écriture dans le journal sollicite également l’hôte.
+Il n’existe pas de profileur pour les scripts. Le temps d’exécution se mesure donc par chronométrage. Lire `Time.realtimeSinceStartup` au début et à la fin d’un bloc coûte un appel par lecture, un coût négligeable par rapport à celui du traitement mesuré. `System.Diagnostics.Stopwatch` fonctionne aussi dans le script sans appel à Unity. Limitez les appels à `Debug.Log` pendant la mesure, car chaque message entraîne un appel au jeu, qui doit aussi l’écrire dans `Player.log`.
 
-## Exemple de l’équipe CVR [#worked-example-official-pattern]
+Effectuez les mesures en jeu avec Build & Test et l’option Enable Debugging désactivée sur le `CCKWasmProjectDescriptor`. Le mode de test du CCK dans Unity compile toujours un module Debug, tout comme l’option Enable Debugging. Un tel module ne bénéficie pas des optimisations et effectue des opérations supplémentaires autour de chaque instruction pour produire ses rapports d’erreur. Il est donc plus lent que le module envoyé.
 
-L’exemple ci-dessous reprend la méthode que recommande l’équipe CVR.
+## Exemple pratique
+
+Cette technique est issue des recommandations de l’équipe de CVR.
 
 ```csharp
 private void OnWillRenderObject()
 {
-    // 1 host call to resolve once
+    // 2 calls to find the camera's transform, once
     Transform camTransform = Camera.current.transform;
 
-    // 2 host calls to read
+    // 2 calls to read
     Vector3 pos = camTransform.position;
     Quaternion rot = camTransform.rotation;
 
-    // 1 host call to write both
+    // 2 calls: this object's transform and one write for both values
     transform.SetPositionAndRotation(pos, rot);
 }
 ```
 
-Cette version simplifie la lecture du code et ramène le nombre d’appels à l’hôte à quatre, contre au moins six avec une écriture directe.
+Six appels suffisent ici, contre dix avec la version qui utilise `transform.position = Camera.current.transform.position;` puis la même ligne pour `rotation`. La logique est également plus lisible.
 
-## Pages connexes [#related]
+## Ressources complémentaires
 
-La page [Limites](limits.md) détaille le budget de calcul et les conditions dans lesquelles il est dépassé. Pour situer la transmission des événements au cours de l’exécution, consultez le [Cycle de vie à l’exécution](runtime-lifecycle.md). La page [Événements](events.md) précise l’ordre d’exécution et les événements de fin de phase.
+La page [Limites](limits.md) décrit le budget de calcul et les conséquences d’un dépassement. La page [Cycle de vie à l’exécution](runtime-lifecycle.md) indique quand chaque événement s’exécute et la page [Événements](events.md) présente les événements de fin de phase et leur ordre d’exécution.

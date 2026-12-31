@@ -1,12 +1,12 @@
 ---
 title: "CVR Material Driver"
-description: "Nagtatakda ng mga value ng material property sa isa o higit pang Renderer mula sa mga slot na puwedeng i-animate, hanggang 16 na material bawat component."
+description: "Itinatakda ang mga value ng material property sa isa o higit pang Renderer mula sa mga slot na puwedeng i-animate, hanggang 16 na material bawat component."
 tags: [cck, components, rendering, materials, animation]
 source: "ABI.CCK.Components.CVRMaterialDriver (Assembly-CSharp.dll)"
-sourceHash: "ae755ef83581"
+sourceHash: "893e5caf2861"
 ---
 
-May 16 na slot sa CVR Material Driver na puwedeng i-animate, at bawat slot ay may apat na float. Bina-bind ang bawat slot sa iisang property ng isang material sa Renderer, kaya maaaring kontrolin ng animation ang isang material lamang sa mesh kahit iisa ang shader na ginagamit ng ilang material nito.
+May 16 na slot na puwedeng i-animate ang Material Driver, na may tig-apat na float. I-bind ang bawat slot sa isang property ng isang material ng Renderer. Sa ganitong paraan, puwedeng kontrolin ng animation ang isang material lamang sa mesh kahit pareho ang shader ng ilan sa mga material nito.
 
 <Badge text="Pinapayagan sa mga avatar, prop at world" variant="success" />
 
@@ -14,42 +14,38 @@ May 16 na slot sa CVR Material Driver na puwedeng i-animate, at bawat slot ay ma
 
 | Pangalan | Uri | Paglalarawan |
 |------|------|-------------|
-| `material01X` ... `material16W` | `float` | 64 na value na puwedeng i-animate, mula sa mga slot na `01` hanggang `16`, na may mga channel na `X`, `Y`, `Z` at `W` bawat isa. |
-| `tasks` | `List<CVRMaterialDriverTask>` | Mga binding na maaaring baguhin sa custom na Inspector. Binabasa ng unang task ang slot na `01`, ng ikalawa ang `02`, at gayon din ang pagtutugma sa mga kasunod. Hanggang ika-16 na task lamang ang nagsusulat ng value. |
+| `material01X` ... `material16W` | `float` | 64 na value sa mga slot na `01` hanggang `16`, na may mga channel na `X`, `Y`, `Z` at `W`. Ito ang mga value na puwedeng i-animate. |
+| `tasks` | `List<CVRMaterialDriverTask>` | Mga binding na ina-edit sa custom na Inspector. Binabasa ng unang task ang slot na `01`, ng ikalawa ang `02`, at gayon din ang pagtutugma sa mga kasunod. Walang isinusulat na value para sa mga task na lampas sa ika-16. |
 
 ### CVRMaterialDriverTask [#cvrmaterialdrivertask]
 
-| Pangalan       | Uri        | Default | Paglalarawan |
+| Pangalan | Uri | Default | Paglalarawan |
 |----------------|------------|---------|-------------|
-| `Renderer`     | `Renderer` | wala    | Renderer na naglalaman ng target na material. |
-| `Index`        | `int`      | `0`     | Slot na kinalalagyan ng material sa renderer. |
-| `PropertyName` | `string`   | walang laman | Shader property na pagsusulatan ng value. |
-| `PropertyType` | `Type`     | `Float` | Uri ng property, na maaaring `Float` (0), `Vector4` (1) o `Color` (2). |
-| `RendererType` | `string`   | walang laman | Pangalan ng type ng renderer na kina-cache ng Inspector. Para lamang ito sa CCK. |
-| `values`       | `Vector4`  |         | State na ginagamit lamang sa Inspector ng CCK. Hiwalay na itinatala ng laro ang huling value na isinulat nito. |
+| `Renderer` | `Renderer` | wala | Target na renderer. |
+| `Index` | `int` | `0` | Slot ng material sa renderer. |
+| `PropertyName` | `string` | walang laman | Shader property na pagsusulatan ng value. |
+| `PropertyType` | `Type` | `Float` | `Float` (0), `Vector4` (1) o `Color` (2). |
+| `RendererType` | `string` | walang laman | Para lamang sa CCK. Pangalan ng type ng renderer na kina-cache ng Inspector. |
+| `values` | `Vector4` | | Para lamang sa CCK. State ng Inspector. Hiwalay na itinatala ng laro ang huling value na isinulat nito. |
 
 ### Mga uri ng property [#property-types]
 
-| Uri       | Isinusulat na value |
+| Uri | Isinusulat na value |
 |-----------|-------|
-| `Float`   | Value ng channel X lamang, gamit ang `SetFloat`. |
-| `Vector4` | Mga value ng apat na channel, gamit ang `SetVector`. |
-| `Color`   | Mga value ng apat na channel bilang RGBA, gamit ang `SetColor`. |
+| `Float` | Channel X lamang, gamit ang `SetFloat`. |
+| `Vector4` | Lahat ng apat na channel, gamit ang `SetVector`. |
+| `Color` | Lahat ng apat na channel bilang RGBA, gamit ang `SetColor`. |
 
 ## Pag-andar ng component [#behaviour]
 
-Sa `Start` lamang tinutukoy ng laro ang material ng bawat task, gamit ang shared na material ng renderer sa slot na `Index`. Kapag walang renderer ang isang task, inaalis ito at inililipat ang huling task sa nabakanteng puwesto, kaya nag-iiba ang mga slot ng mga kasunod na task. Mag-assign ng renderer sa bawat task upang manatili ang pagtutugma sa mga itinakdang slot.
+Sa pagsisimula ng driver, isang beses lamang nito pinipili ang material ng bawat task, ang shared na material ng renderer sa `Index`. Inaalis ang task na walang renderer at inililipat sa puwesto nito ang huling task, kaya napupunta ang huling task sa ibang slot. Tiyaking may naka-assign na renderer ang bawat task upang mapanatili ang mga itinakdang numero ng slot.
 
-Sa bawat `Update`, natatanggap ng bawat natitirang task ang mga value ng slot nito, ngunit nagsusulat lamang ito kapag may nagbagong value. Para sa `Float`, pagbabago lamang sa X ang nag-uudyok ng pagsulat.
+Kada frame, tinatanggap ng bawat natitirang task ang mga value ng slot nito. Nagsusulat lamang kapag may nagbagong value. Para sa `Float`, pagbabago lamang sa X ang binibilang.
 
-Direktang nagsusulat ang laro sa shared na material ng renderer kaya hindi nito kailangang tawagin ang `Renderer.materials` at hindi gumagawa ng hiwalay na kopya para sa bawat renderer na kinokontrol. Dahil dito, makikita rin ang pagbabago sa iba pang renderer sa parehong content na gumagamit ng material na iyon.
+Sa shared na material ng renderer nagsusulat ang driver kaya hindi ito gumagawa ng hiwalay na kopya para sa bawat renderer na kinokontrol. Nakikita rin ang pagbabago sa iba pang renderer sa parehong content na gumagamit ng material na iyon.
 
-Hindi gumagawa ang laro ng sariling kopya ng bawat material para sa bawat avatar at prop na naka-load. Naka-enable bilang default ang experimental na setting na `ExperimentalContentFilterMinimalInstancing`. Habang naka-enable ito, kinokopya lamang ang material kung gumagamit ito ng render texture, kung may Lua o WASM script ang content, o kung pinapalitan ng content filter ng manlalarong nakakakita sa avatar o prop ang mga shader ng content. Sa ibang sitwasyon, ang asset mula sa bundle ang nagsisilbing shared na material para sa lahat ng naka-load na kopya ng parehong avatar o prop. Dahil sa shared na material nagsusulat ang CVR Material Driver, maaaring lumitaw ang mga value sa lahat ng kopya ng avatar o prop na iyon sa instance, kahit sa isang kopya lamang itinakda ng Animator ang mga value. Bago ang 2026.4.0, may sariling mga material ang bawat naka-load na kopya kaya hindi lumalabas sa ibang kopya ang pagbabago.
+Karamihan sa mga material ay pinaghahatian ng mga na-load na kopya ng avatar o prop. Kapag naka-on ang setting na Minimal Instancing (Settings, Experimental, Content Filter, naka-on bilang default), nagkakaroon lamang ng sariling material ang isang kopya kapag gumagamit ng render texture ang material, may Lua o WASM script ang content, o pinapalitan ng content filter ng manlalarong nakakakita sa content ang mga shader nito (tingnan ang [Material instancing](/cck/content-filtering#material-instancing)). Pinaghahatian ng lahat ng na-load na kopya ng avatar o prop na iyon ang lahat ng iba pang material, kaya makikita sa lahat ang mga value na isinusulat ng Material Driver, hindi lamang sa kopyang may animator na kumokontrol sa mga value. Kung kailangang magkakaiba ang hitsura ng bawat kopya, i-animate ang material property sa renderer mismo, na inilalapat ng Unity sa bawat renderer nang hiwalay. Bago ang 2026.4.0, may sariling mga material ang bawat na-load na kopya.
 
 ## Mga kaugnay na pahina [#related]
 
-Tingnan din ang [CVR Material Updater](cvr-material-updater), [CVR Global Material Property Updater](cvr-global-material-property-updater) at [CVR Global Shader Updater](cvr-global-shader-updater).
-
-## Pinagmulan [#source]
-
-`ABI.CCK.Components.CVRMaterialDriver` at `ABI.CCK.Components.CVRMaterialDriverTask` sa `Assembly-CSharp.dll`.
+Tingnan ang [CVR Material Updater](cvr-material-updater), [CVR Global Material Property Updater](cvr-global-material-property-updater) at [CVR Global Shader Updater](cvr-global-shader-updater).

@@ -1,12 +1,12 @@
 ---
 title: "CVR IK Angle Limit"
-description: "Limite l’inclinaison et la torsion d’un os piloté par cinématique inverse."
+description: "Contrainte angulaire pour un os piloté par cinématique inverse, qui limite son inclinaison et sa torsion."
 tags: [cck, components, ik]
 source: "ABI.CCK.Components.CVRIKAngleLimit (Assembly-CSharp.dll)"
-sourceHash: "4e1c83a0811a"
+sourceHash: "cd3271f8d397"
 ---
 
-Le composant CVR IK Angle Limit maintient l’orientation d’un os à l’intérieur d’un cône et peut aussi limiter sa torsion autour de l’axe de ce cône. En jeu, il applique cette contrainte à l’aide d’un `RotationLimitAngle` de Final IK sur le même GameObject.
+Le composant CVR IK Angle Limit maintient la rotation d’un os dans un cône autour d’un axe et permet de limiter sa torsion. En jeu, il configure un `RotationLimitAngle` de Final IK sur le même GameObject.
 
 <Badge text="Autorisé pour les props" variant="success" />
 
@@ -20,14 +20,12 @@ Le composant CVR IK Angle Limit maintient l’orientation d’un os à l’inté
 
 ## Fonctionnement [#behaviour]
 
-Dans `Awake`, le jeu ajoute un `RotationLimitAngle` de Final IK sur le même GameObject et lui transmet les trois valeurs. Ces valeurs peuvent être animées, car le jeu les recopie à chaque `LateUpdate`.
+Au chargement du prop, le jeu ajoute un `RotationLimitAngle` de Final IK au même GameObject et lui transmet les trois valeurs. Il les recopie à chaque image, ce qui permet de les animer. Sur un avatar ou dans un monde, le composant est retiré au chargement du contenu.
 
-Lorsque l’objet est sélectionné, l’éditeur affiche l’axe et matérialise la limite d’inclinaison par un cône cyan.
+Utilisez ce composant sur les os d’un composant [CVR Leg](cvr-leg). La cinématique inverse de la jambe respecte les limites de rotation des os de ses Segments. Une limite sur une articulation comme le genou empêche donc le solveur de la plier dans le mauvais sens. La contrainte est conservée uniquement sur les props. Un composant CVR Leg sur un avatar ou dans un monde ne peut donc pas l’utiliser.
+
+Lorsque l’objet est sélectionné, l’éditeur affiche l’axe et un cône cyan représentant la limite d’inclinaison.
 
 ## Pages associées [#related]
 
 Consultez les fiches des composants [CVR IK Hinge Limit](cvr-ik-hinge-limit) et [CVR Leg](cvr-leg).
-
-## Source [#source]
-
-Le type `ABI.CCK.Components.CVRIKAngleLimit` est défini dans `Assembly-CSharp.dll`.

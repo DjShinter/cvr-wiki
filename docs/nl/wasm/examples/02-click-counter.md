@@ -1,22 +1,25 @@
 ---
 title: "02: Klikteller"
-description: Een UI-knop verhoogt de tellerstand in een TextMeshPro-label via een omgeleide opgeslagen aanroep van Unity.
+description: Een UI-knop verhoogt de tellerstand in een TextMeshPro-label en is via de lijst On Click van de knop aan het script gekoppeld.
 tags: [wasm, examples, ui]
 source: docs/examples/02_ClickCounter.cs
-sourceHash: "878594afcfe8"
+sourceHash: "c3506eb6581b"
 ---
 
-In dit voorbeeld roept een UI-knop een WASM-script aan dat de teller bijhoudt. De opgeslagen aanroep van `UnityEngine.UI.Button.onClick` verwijst naar een `public` methode met het attribuut `[ExternallyVisible]` in de scriptinstantie `ClickCounter`. De CCK leidt die aanroep tijdens de build om, zodat een klik via `TriggerScriptEvent("OnClicked")` de WASM-gastmodule bereikt. Het script toont de tellerstand in een `TextMeshProUGUI`-label.
+In dit voorbeeld telt een knop in het wereldcoördinatenstelsel het aantal klikken. Een TextMeshPro-label toont het totaal. Het voorbeeld laat zien hoe een UI-knop of een andere UnityEvent een scriptmethode aanroept. Selecteer de methode in de lijst On Click van de knop. De methode moet `public` zijn en het attribuut `[ExternallyVisible]` hebben. Het voorbeeld is bedoeld voor een wereld, maar werkt ook in een prop.
 
-## Scèneconfiguratie (wereldcontext) [#scene-setup-world-context]
+## Scèneconfiguratie
 
-Maak een `Canvas` dat in het wereldcoördinatenstelsel wordt gerenderd en voeg twee onderliggende objecten toe, een `Button` (`UnityEngine.UI.Button`) en een `TextMeshProUGUI` voor de weergave van de teller. Voeg desgewenst een tweede `Button` toe om de teller op nul te kunnen zetten.
+1. Maak in de wereld een `Canvas` aan met de rendermodus World Space.
+2. Voeg een `Button` (`UnityEngine.UI.Button`) en een `TextMeshProUGUI`-label toe als onderliggende objecten. Een tweede `Button` om de teller op nul te zetten is optioneel.
+3. Maak een GameObject aan, voeg de component `ClickCounter` toe en sleep het label naar `Display`.
+4. Voeg een item toe aan de lijst On Click () van de knop, sleep het GameObject met `ClickCounter` naar het item en selecteer `ClickCounter > OnClicked`. Doe hetzelfde voor de resetknop met `OnResetClicked`.
 
-Voeg een GameObject met de component `ClickCounter` toe en sleep het tekstlabel naar het veld `Display`. Wijs in de lijst **OnClick ()** van de knop de component `ClickCounter` als doel aan en kies `OnClicked`. Kies in de overeenkomstige lijst van de resetknop `OnResetClicked`. Voeg aan het hoofdobject van de wereld een `CCKWasmProjectDescriptor` toe.
+Het script bewaart geen referentie naar de knop. `UnityEngine.UI.Button` is niet beschikbaar voor scripts, waardoor het toevoegen van listeners via code niet mogelijk is. De koppeling wordt in de Inspector ingesteld.
 
-Omdat de beschikbare Unity-API geen binding voor `UnityEngine.UI.Button` bevat, loopt de koppeling volledig via opgeslagen aanroepen en bewaart het script zelf geen referentie naar de knop.
+## Code
 
-## Code [#code]
+Dit script werkt in een wereld of prop.
 
 ```csharp
 using TMPro;
@@ -68,31 +71,34 @@ public partial class ClickCounter : WasmBehaviour
 }
 ```
 
-Bronbestand `examples/02_ClickCounter.cs`.
+Het script is ook te downloaden als [/assets/examples/02_ClickCounter.cs](/assets/examples/02_ClickCounter.cs).
 
-## Omleiding van aanroepen tijdens de build [#what-happens-at-build-time]
+## Aanroep van de methode bij een klik
 
-Voor elke `PersistentCall` op `Button.onClick` met een `WasmBehaviour` als doel stelt de CCK `m_Target` zo in dat het naar de vervangende `WasmRuntimeBehaviour` op hetzelfde GameObject verwijst. De CCK vervangt `m_MethodName` door `TriggerScriptEvent` bij callbacks zonder retourwaarde, zoals `OnClicked`, en bewaart de oorspronkelijke methodenaam `"OnClicked"` in `m_StringArgument`.
+Tijdens de build leidt de CCK alle UnityEvent-items die naar een script verwijzen om, zodat het spel de methode bij naam kan aanroepen. Voor elk verwerkt item verschijnt in de Unity-console een regel met `[RewireUnityEvents]`. In het spel voert een klik de methode uit zoals bij elke andere gebeurtenis.
 
-Bij een klik tijdens het uitvoeren geeft `WasmRuntimeBehaviour.TriggerScriptEvent("OnClicked")` de methodenaam door aan de gastexport `scripting_call_trigger_script_event`. De gegenereerde dispatcher zoekt vervolgens in de scriptinstantie naar `OnClicked` en voert die methode uit. Voorzie elke methode die als doel van een UnityEvent dient van `[ExternallyVisible]`, omdat de dispatcher alleen methoden met dat attribuut beschikbaar stelt.
+Daarvoor gelden twee voorwaarden. De methode moet `public` zijn om in de keuzelijst van Unity te verschijnen. Ook moet de methode het attribuut `[ExternallyVisible]` hebben. De CCK maakt alleen methoden met dit attribuut beschikbaar voor gebeurtenissen. Een klik op een knop die aan een methode zonder dit attribuut is gekoppeld, heeft geen effect.
 
-[Omleiding van UnityEvent-aanroepen](../unity-events-rewiring.md) beschrijft het volledige mechanisme, waaronder de variant die voor getypeerde argumenten twee aanroepen gebruikt.
-
-## Voorbeelden met getypeerde argumenten [#typed-argument-examples]
-
-| Methode | Omleiding |
+| Methode | Koppeling |
 | --- | --- |
-| `AddAmount(int)` | Koppel de methode in de Inspector aan een vast argument van het type int, zodat de buildprocessor de aanroepen `set__InternalEventIntArg(42)` en `TriggerScriptEventInt("AddAmount")` invoegt. |
-| `SetLabel(string)` | Dezelfde werkwijze levert de aanroepen `set__InternalEventStringArg` en `TriggerScriptEventString` op. |
+| `OnClicked()`, `OnResetClicked()` | Zonder argument. Selecteer de methode in de lijst On Click (). |
+| `AddAmount(int)` | Selecteer de methode en vul een getal in bij het item (een vast argument), bijvoorbeeld `5`. |
+| `SetLabel(string)` | Dezelfde werkwijze, met een vaste tekenreeks als argument. |
 
-Bij methoden met parameters kan de CCK alleen aanroepen met één argument omleiden. De voorwaarden staan bij [Gebeurtenissen](../events.md#script-defined-events-reachable-from-unityevent-ui-bindings).
+Een methode kan geen argument of één argument van het type `int`, `float`, `string`, `bool` of `UnityEngine.Object` ontvangen. Naast een vaste waarde die in het item is ingevuld, kan het argument ook afkomstig zijn van de gebeurtenis zelf, bijvoorbeeld de `float` van On Value Changed bij een `Slider` of de `string` van een invoerveld. [Gebeurtenissen](../events.md#calling-your-methods-from-unity-events) beschrijft alle regels.
 
-## Rechtenmodel [#permission-model]
+## Beschikbaarheid
 
-Unity verwerkt de invoer via `Button.onClick`, waarna de opgeslagen aanroep via `WasmRuntimeBehaviour` en de gastexport bij de gekoppelde methode terechtkomt. Het script kan `TextMeshProUGUI.text` alleen wijzigen als het label tot dezelfde content behoort als het script (scope `Self`). Een label in dezelfde wereld voldoet aan die voorwaarde.
+In een wereld maakt het label deel uit van de wereldscène, waardoor het script de tekst mag wijzigen. Bij een prop geldt hetzelfde zolang het label zich binnen de prop bevindt. Een wijziging van `text` op een label in andere content leidt tot een uitzondering die meldt dat het doelobject niet tot de eigen content behoort. Op een avatar leidt het wijzigen van het label in de huidige build van het spel tot een uitzondering ([Voorbeelden voor avatars](avatar/index.md)).
 
-## Mogelijke varianten [#things-to-try]
+Elke client houdt een eigen teller bij. Andere spelers zien de klikken van de lokale speler niet. [06: Gesynchroniseerde teller](06-networked-counter.md) deelt de tellerstand met andere spelers.
 
-Voeg desgewenst een tweede `TextMeshProUGUI` toe om de verstreken tijd sinds de laatste klik te tonen. Bereken het verschil met de waarde van `Time.time` bij de laatste klik telkens in `Update`. Een Slider is ook geschikt, omdat de CCK een aanroep met één floatargument kan omleiden. Koppel daarvoor `onValueChanged(float)` aan een `public` methode `void SetStep(float)` met `[ExternallyVisible]`. Combineer dit voorbeeld met [05: Kladblok met bestandsopslag](05-file-storage-notepad.md) om de teller tussen sessies te bewaren.
+## Test
 
-[Gebeurtenissen](../events.md) geeft aan welke argumenttypen een scriptmethode kan ontvangen.
+Gebruik Build & Test in de CCK-builder. Klik in het spel met de laser of muis op de knop, controleer of de tellerstand in het label stijgt en druk daarna op de resetknop. Als een klik geen effect heeft, controleer dan of het item in On Click () nog naar `ClickCounter` verwijst en of de methode `[ExternallyVisible]` heeft. Zoek vervolgens in het logbestand van het spel ([Logbestanden van het spel](/logs/)) naar een uitzondering.
+
+## Mogelijke varianten
+
+Voeg een tweede `TextMeshProUGUI` toe om de verstreken tijd sinds de laatste klik te tonen. Bereken die aan de hand van `Time.time` in `Update`. Koppel On Value Changed (Single) van een `Slider` aan een nieuwe, als `public` gedeclareerde methode met het attribuut `[ExternallyVisible]` en de signatuur `void SetStep(float)`. Selecteer het dynamische item om de waarde van de schuifregelaar door te geven. Combineer dit voorbeeld met [05: Kladblok met bestandsopslag](05-file-storage-notepad.md) om de tellerstand tussen sessies te bewaren.
+
+[Omleiding van UnityEvent-aanroepen](../unity-events-rewiring.md) gaat dieper in op de verwerking tijdens de build.

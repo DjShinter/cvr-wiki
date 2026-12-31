@@ -1,101 +1,99 @@
 ---
 title: "Combat System"
-description: "Verdenskomponent som gir den lokale spilleren helse, rustning og skjold i PvP og PvE, med støtte for regenerering, gjenoppliving, skadetall og kamphendelser."
+description: "Verdenskomponent som gir den lokale spilleren helse, rustning og skjold i PvP og PvE, med regenerering, gjenoppliving, skadetall og kamphendelser."
 source: "ABI.CCK.Components.CombatSystem (Assembly-CSharp.dll)"
-sourceHash: "272184f40bf7"
+sourceHash: "f82971669e8f"
 ---
 
-Legg til én Combat System-komponent i verdenen hvis spillerne skal ha helse, rustning og skjold. Komponenten håndterer regenerering, gjenoppliving, skadetall og kamphendelser og virker sammen med [Damage](damage) og [Game Instance Controller](game-instance-controller).
+Legg til én Combat System-komponent i en verden der spillere skal ha helse, rustning og skjold. Komponenten håndterer regenerering, gjenoppliving, skadetall og kamphendelser, og fungerer sammen med [Damage](damage) og [Game Instance Controller](game-instance-controller).
 
 <Badge text="Tillatt i verdener" variant="success" />
 
 ## Helse, rustning og skjold [#health-armor-and-shield]
 
-`CombatSystem` arver alle feltene i tabellen fra `Health` (`ABI.CCK.Scripts.Health` i `Assembly-CSharp.dll`), som også er basisklassen til [Object Health](object-health).
+[Object Health](object-health) har de samme feltene med samme virkemåte.
 
 | Felt | Standardverdi | Beskrivelse |
-| --- | --- | --- |
-| `referenceID` | GUID ved `Reset()` | Skrivebeskyttet ID som du skal la stå. Under kjøring erstatter spillet den med den lokale spillerens ID. |
-| `healthBaseAmount` / `healthMaxAmount` | `100` / `100` | Helse ved kamp- eller rundestart og øvre grense for helse. |
-| `healthRegenerationDelay` / `Rate` / `Cap` | `0` | Ventetid i sekunder, helse som gjenopprettes per sekund, og verdien der regenereringen stanser. |
-| `armorBaseAmount` / `armorMaxAmount` | `0` | Rustning ved start og øvre grense for rustning. |
-| `armorRegenerationDelay` / `Rate` / `Cap` | `0` | Ventetid, hastighet og grense for regenerering av rustning, etter samme oppsett som for helse. |
-| `shieldBaseAmount` / `shieldMaxAmount` | `0` | Skjold ved start og øvre grense for skjold. |
-| `shieldRegenerationDelay` / `Rate` / `Cap` | `0` | Ventetid, hastighet og grense for regenerering av skjold, etter samme oppsett som for helse. |
+|---|---|---|
+| `referenceID` | ny GUID når komponenten legges til | Skrivebeskyttet ID. La den stå. Spillet erstatter den med ID-en til den lokale spilleren. |
+| `healthBaseAmount` / `healthMaxAmount` | `100` / `100` | Helse ved kamp- eller rundestart og maksimal helse. |
+| `healthRegenerationDelay` / `Rate` / `Cap` | `0` | Ventetid i sekunder før regenereringen starter, helse som gjenopprettes per sekund, og verdien der regenereringen stopper. |
+| `armorBaseAmount` / `armorMaxAmount` | `0` | Rustning ved start og maksimal rustning. |
+| `armorRegenerationDelay` / `Rate` / `Cap` | `0` | Samme oppsett som for regenerering av helse, men for rustning. |
+| `shieldBaseAmount` / `shieldMaxAmount` | `0` | Skjold ved start og maksimalt skjold. |
+| `shieldRegenerationDelay` / `Rate` / `Cap` | `0` | Samme oppsett som for regenerering av helse, men for skjold. |
 
-Regenereringen starter når det har gått `delay` sekunder siden spilleren sist tok skade, og pågår bare så lenge spilleren ikke er slått ut og regenereringshastigheten er ulik null.
+Regenereringen starter når det har gått `Delay` sekunder siden spilleren sist tok skade, og øker verdien med `Rate` per sekund til den når `Cap`. Regenereringen pågår bare mens verdien er under `Cap` og spilleren ikke er slått ut. Alle `Cap`-feltene har standardverdien `0`, så du må angi en verdi (vanligvis maksimalverdien) for at regenereringen skal virke.
 
 ## Skadetall [#damage-numbers]
 
-Feltene står under overskriften `UI`, som ble lagt til i `Health` i CCK 4.0.2.
+Fra CCK 4.0.2 ligger disse feltene under overskriften UI i Inspector.
 
 | Felt | Type | Standardverdi | Beskrivelse |
-| --- | --- | --- | --- |
-| `enableDamageNumbers` | `bool` | `false` | Viser et svevende tall ved treffpunktet hver gang spilleren tar skade. |
-| `customDamageNumbers` | `bool` | `false` | Gir komponenten et eget partikkelsystem for skadetall, med eget teksturark og egne farger. |
-| `damageNumberSheet` | `Texture2D` | ingen | Teksturark med sifre som partikkelmaterialet mottar som `_DamageNumberSheet`. CCK leverer eksempelark i `Assets/CVR.CCK/Assets/Textures/` (`numbers.png`, `numbers_alternative.png`). |
-| `damageColor` | `Color` | rød | Skadefargen som partikkelmaterialet mottar som `_DamageColor`. |
-| `healingColor` | `Color` | grønn | Fargen for gjenopprettet helse, som partikkelmaterialet mottar som `_HealingColor`. |
+|---|---|---|---|
+| `enableDamageNumbers` | `bool` | `false` | Viser et svevende tall hver gang spilleren tar skade eller får tilbake helse. Ved treff fra [Gun Controller](gun-controller), [CVR Damage Raycaster](cvr-damage-raycaster) eller en partikkelkollisjon vises tallet ved treffpunktet. Ved kontaktskade fra en trigger, skade over tid og annen skade uten treffpunkt vises tallet på Combat System-komponentens egen posisjon i verdenen. |
+| `customDamageNumbers` | `bool` | `false` | Oppretter et eget partikkelsystem for skadetall for komponenten, slik at den kan bruke eget teksturark og egne farger. |
+| `damageNumberSheet` | `Texture2D` | ingen | Teksturark med sifrene som tallene tegnes fra. CCK leverer to eksempelark, `numbers.png` og `numbers_alternative.png`. |
+| `damageColor` | `Color` | rød | Farge på skadetall. |
+| `healingColor` | `Color` | grønn | Farge på tall for gjenopprettet helse. |
 
-Komponenten bruker teksturarket og de to fargene bare når `customDamageNumbers` er slått på.
+Teksturarket og de to fargene brukes bare når `customDamageNumbers` er på.
 
 ## Generelle innstillinger og gjenoppliving [#general-and-respawn]
 
 | Felt | Type | Standardverdi | Beskrivelse |
-| --- | --- | --- | --- |
-| `friendlyFire` | `bool` | `false` | Gjør det mulig å påføre lagkamerater skade. |
-| `respawnBehavior` | `RespawnBehavior` | `RespawnOnWorld` | Styrer hva som skjer når spilleren blir slått ut. Virkemåten for de ulike verdiene er beskrevet nedenfor. |
-| `respawnPoint` | `Transform` | ingen | Mål for teleportering med `RespawnOnPoint`. |
-| `respawnTime` | `float` | `10` | Ventetid i sekunder fra spilleren blir slått ut til spillet gjenoppliver spilleren. En negativ verdi deaktiverer automatisk gjenoppliving. |
+|---|---|---|---|
+| `friendlyFire` | `bool` | `false` | Lar spillere påføre lagkamerater skade. Alle spillere som ikke har blitt med på et lag i [Game Instance Controller](game-instance-controller), regnes som medlemmer av samme lag. Når feltet er av, har derfor skade fra en annen spiller (via en Gun Controller spilleren avfyrer, eller en [CVR Pickup Object](cvr-pickup-object)-komponent på et objekt spilleren holder) ingen virkning utenfor lagspill. Skade som ikke kommer fra en spiller, for eksempel fra en fare i verdenen, påføres alltid. Slå på feltet for PvP der alle kjemper mot alle uten lag. |
+| `respawnBehavior` | `RespawnBehavior` | `RespawnOnWorld` | Styrer hva som skjer når spilleren blir slått ut. Se nedenfor. |
+| `respawnPoint` | `Transform` | ingen | Mål for `RespawnOnPoint`. |
+| `respawnTime` | `float` | `10` | Antall sekunder fra spilleren blir slått ut til gjenoppliving. En negativ verdi deaktiverer automatisk gjenoppliving. |
 
-`RespawnBehavior` angir én av fire virkemåter ved gjenoppliving.
+`RespawnBehavior` har fire mulige verdier.
 
 | Verdi | Virkemåte |
-| --- | --- |
-| `RespawnOnWorld` (0) | Gjenoppliver spilleren på startpunktet som er angitt i [CVR World](cvr-world). |
+|---|---|
+| `RespawnOnWorld` (0) | Gjenoppliver spilleren på startpunktet i [CVR World](cvr-world). |
 | `RespawnOnPoint` (1) | Teleporterer spilleren til `respawnPoint`. |
-| `RespawnInPlace` (2) | Gjenoppliving på stedet der spilleren ble slått ut. |
-| `None` (3) | Deaktiverer automatisk gjenoppliving. Kall `RespawnIfNecessary()` for å gjenopplive spilleren. |
+| `RespawnInPlace` (2) | Gjenoppliver spilleren der spilleren ble slått ut. |
+| `None` (3) | Ingen automatisk gjenoppliving. Spilleren forblir slått ut til en runde starter i [Game Instance Controller](game-instance-controller), eller til et Lua-skript kaller `RespawnIfNecessary()` i skriptbuilden. |
 
-En spiller som blir slått ut, slipper alt som holdes og kan først bevege seg eller bruke interaktive objekter igjen etter gjenoppliving.
+En spiller som blir slått ut, slipper alt som holdes og kan ikke bevege seg eller bruke interaktive objekter før gjenoppliving. Andre spillere ser at avataren spiller av spillets dødsanimasjon i ventetiden før gjenoppliving. Når en runde starter i Game Instance Controller, gjenopplives alle spillere som er slått ut.
 
 ## Hendelser [#events]
 
 | Hendelse | Utløses når |
-| --- | --- |
+|---|---|
 | `playerDownEvent` | Den lokale spillerens helse når 0. |
-| `playerHitEvent` | Den lokale spilleren treffes av en [Damage](damage)-komponent. |
-| `playerRespawnEvent` | Spilleren blir gjenopplivet etter å ha blitt slått ut. |
-| `playerRevitalizeEvent` | Spilleren får tilbake helse fra en annen kilde enn regenerering. |
-| `playerDownedEvent` (PVP) | En spiller på en annen klient får helsen til den lokale spilleren ned til 0. |
-| `downedAnotherPlayerEvent` (PVP) | Den lokale spilleren påfører en spiller på en annen klient nok skade til at helsen når 0. |
-| `playerGotHitEvent` (PVP) | En spiller på en annen klient treffer den lokale spilleren med en Damage-komponent. |
-| `hitAnotherPlayerEvent` (PVP) | Den lokale spilleren bruker en Damage-komponent til å treffe en spiller på en annen klient. |
+| `playerHitEvent` | Den lokale spilleren tar skade eller får tilbake helse. Hendelsen utløses én gang for et enkelt treff, men for hvert bilde mens spilleren tar skade over tid eller kontaktskade, og også når en negativ skadeverdi gjenoppretter spillerens helse. Skade som blokkeres av Friendly Fire eller påføres mens spilleren er slått ut, utløser ingen hendelse. |
+| `playerRespawnEvent` | Spilleren gjenopplives etter å ha blitt slått ut. |
+| `playerRevitalizeEvent` | Aldri i gjeldende spillbuild. |
+| `playerDownedEvent` (PVP) | Serveren melder at den lokale spilleren ble slått ut. |
+| `downedAnotherPlayerEvent` (PVP) | Serveren melder at den lokale spilleren slo ut en annen spiller. |
+| `playerGotHitEvent` (PVP) | Serveren melder at den lokale spilleren ble truffet. |
+| `hitAnotherPlayerEvent` (PVP) | Serveren melder at den lokale spilleren traff en annen spiller. |
 
-Basisklassen har også `damageReceivedEvent`, som er skjult i Inspector. Når spillet laster inn verdenen, filtrerer det alle disse hendelsene, også den skjulte, på samme måte som andre serialiserte UnityEvent-hendelser.
+`playerDownedEvent` og `playerGotHitEvent` utløses bare når det er den lokale spilleren som blir slått ut eller truffet, uavhengig av om en annen spiller forårsaket det. `downedAnotherPlayerEvent` og `hitAnotherPlayerEvent` utløses bare når serveren oppgir den lokale spilleren som angriper.
+
+Alle disse hendelsene er Unity Events. De kjøres på den lokale spillerens klient, og når verdenen lastes inn, beholdes bare kallene spillet tillater (se [Tillatte komponenter](/cck/allowed-components)).
 
 ## Globale shaderverdier [#shader-globals]
 
-For hvert bilde setter spillet følgende globale shaderverdier.
+Utover skadetall viser spillet ingen informasjon om spillernes helse, rustning eller skjold, så du må lage visningen selv. I verdener kan du lese de globale shaderverdiene nedenfor fra en shader for en HUD eller skjerm. På avatarer kan en oppføring i [CVR Parameter Stream](cvr-parameter-stream) av typen Current Health, Current Armor eller Current Shield lese verdier fra Combat System for spilleren som bruker avataren, og styre avatarens Animator.
 
-| Global shaderverdi | Innhold |
-| --- | --- |
-| `_CVRCombatSystemHealth` | `(currentHealth, healthMaxAmount, healthRegenerationDelay, Time.time - healthRegenerationTimer)` |
-| `_CVRCombatSystemArmor` | `(currentArmor, armorMaxAmount, armorRegenerationDelay, Time.time - armorRegenerationTimer)` |
-| `_CVRCombatSystemShield` | `(currentShield, shieldMaxAmount, shieldRegenerationDelay, Time.time - shieldRegenerationTimer)` |
+Spillet setter følgende globale vektorer for hvert bilde med tilstanden til den lokale spilleren.
+
+| Global shaderverdi | x | y | z | w |
+|---|---|---|---|---|
+| `_CVRCombatSystemHealth` | gjeldende helse | `healthMaxAmount` | `healthRegenerationDelay` | sekunder siden forrige skade |
+| `_CVRCombatSystemArmor` | gjeldende rustning | `armorMaxAmount` | `armorRegenerationDelay` | sekunder siden forrige skade |
+| `_CVRCombatSystemShield` | gjeldende skjold | `shieldMaxAmount` | `shieldRegenerationDelay` | sekunder siden forrige skade |
+
+Regenereringen starter når w når z.
 
 ## Merknader [#notes]
 
-Bare én Combat System-komponent er aktiv om gangen, fordi spillet setter den statiske referansen `CombatSystem.Instance` i `Start`.
-
-Spillets versjon av `Health` har også feltet `controlMode` (`Local` eller `Server`), som CCK lar stå utenfor serialiseringen. Spillet oppdaterer regenerering og skade over tid bare i modusen `Local`.
-
-Siden `RespawnIfNecessary()` er offentlig, kan du kalle metoden for å tvinge frem en gjenoppliving mens spilleren er slått ut.
+Bruk én Combat System-komponent per verden. Hvis det finnes flere, bruker spillet bare den som startet sist.
 
 ## Relaterte komponenter [#related]
 
-Se også [Damage](damage), [Object Health](object-health) og [Game Instance Controller](game-instance-controller).
-
-## Kilde [#source]
-
-Både `ABI.CCK.Components.CombatSystem` og `ABI.CCK.Scripts.Health` ligger i `Assembly-CSharp.dll`.
+Se [Damage](damage), [Object Health](object-health) og [Game Instance Controller](game-instance-controller).

@@ -1,93 +1,103 @@
 ---
 title: "CVR LTCGI Adapter"
-description: "Ger en ChilloutVR-värld global belysning med linjärt transformerade cosinusfunktioner (LTCGI) och gör det möjligt att styra belysningen vid körning."
+description: "Ger en ChilloutVR-värld global belysning med linjärt transformerade cosinusfunktioner (LTCGI) och möjliggör styrning vid körning."
 tags: [cck, components, rendering, lighting, worlds]
 source: "ABI.CCK.Components.CVRLTCGIAdapter (Assembly-CSharp.dll)"
-sourceHash: "8c671df73324"
+sourceHash: "12438cdcd79e"
 ---
 
-Med komponenten CVR LTCGI Adapter kan skärmar och videospelare i en värld fungera som ytljuskällor med [LTCGI](https://ltcgi.dev/). När världen byggs kopierar CCK data från LTCGI Controller till adaptern, så att spelet kan återskapa körmiljön för LTCGI från kopian.
+Med CVR LTCGI Adapter kan skärmar och videospelare i en värld ge ytbelysning med [LTCGI](https://ltcgi.dev/). När världen byggs kopierar CCK data från LTCGI Controller till adaptern. Spelet återskapar sedan LTCGI från kopian när världen läses in.
 
 <Badge text="Tillåten i världar" variant="success" />
 
+På props och avatarer tas adaptern bort när innehållet läses in. Shaders på avatarer och props kan ändå ta emot ljus från LTCGI i en värld som använder det (se [LTCGI på avatarer](#ltcgi-on-avatars)).
+
 :::caution[Kompatibel LTCGI-förgrening]
-Använd den kompatibla förgrening av LTCGI (`https://github.com/kafeijao/ltcgi/`) som CCK hänvisar till. Installationsknapparna i Inspector hämtar paketet från förgreningen i stället för från originalprojektet. Utgåvorna finns på [github.com/kafeijao/ltcgi/releases/latest](https://github.com/kafeijao/ltcgi/releases/latest).
+CCK-redigeraren hänvisar till en förgrening av LTCGI (`https://github.com/kafeijao/ltcgi/`) i stället för originalpaketet. Installationsknapparna i Inspector använder den förgreningen. Utgåvorna finns på [github.com/kafeijao/ltcgi/releases/latest](https://github.com/kafeijao/ltcgi/releases/latest).
 :::
 
-## Konfiguration av adaptern [#setup]
+## Konfiguration [#setup]
 
 I Inspector finns vägledning för varje steg.
 
-1. Lägg till **ChilloutVR/CVR LTCGI Adapter** på valfritt GameObject. Om projektet saknar LTCGI visas avsnittet **Missing LTCGI** i Inspector med ett felmeddelande om att paketet inte hittades.
-2. Klicka på **Import LTCGI via UPM** om paketet `at.pimaker.ltcgi` ännu inte är installerat. Om installationen misslyckas, exempelvis för att Git saknas, hämta paketet med **Download Unity 2021 LTCGI UnityPackage** och importera det manuellt. Knappen **Open LTCGI Repo** öppnar förgreningens kodförråd.
-3. Kontrollera varningen i Inspector efter installationen av LTCGI. Den upplyser om att scenen saknar en LTCGI Controller.
-4. Klicka på **Create LTCGI Controller** för att lägga till komponenten LTCGI Controller från `Packages/at.pimaker.ltcgi/LTCGI Controller.prefab` på samma GameObject.
-5. Konfigurera komponenten LTCGI Controller som vanligt, exempelvis genom att ange videospelarens textur.
+1. Lägg till ChilloutVR/CVR LTCGI Adapter på valfritt GameObject. Om LTCGI ännu inte finns i projektet visas avsnittet Missing LTCGI i Inspector med ett felmeddelande om att LTCGI inte hittades.
+2. Klicka på Import LTCGI via UPM för att installera paketet (paketnamn `at.pimaker.ltcgi`) om det inte redan är installerat. Om installationen misslyckas, exempelvis för att Git saknas, använd Download Unity 2021 LTCGI UnityPackage och importera paketet manuellt. Open LTCGI Repo öppnar förgreningens kodförråd.
+3. Kontrollera varningen som visas i Inspector när LTCGI har installerats. Den anger att scenen saknar en LTCGI Controller.
+4. Klicka på Create LTCGI Controller för att lägga till kontrollern (från `Packages/at.pimaker.ltcgi/LTCGI Controller.prefab`) på samma GameObject.
+5. Konfigurera LTCGI Controller som vanligt, exempelvis genom att ange videospelarens textur.
 
-Använd en adapter per scen. Om ytterligare en adapter läggs till erbjuder en dialogruta möjligheten att ta bort den nya och visa var den befintliga finns i Unity. Byggsteget varnar också om scenen innehåller fler än en adapter.
+Använd bara en adapter per scen. Om en andra adapter läggs till erbjuder en dialogruta att ta bort den nya och markera den befintliga i Unity. Även byggprocessen varnar om den hittar flera adaptrar.
 
 ## Byggsteg [#build-step]
 
-Från och med CCK 4.0.3-Preview.2-WASM fyller byggprocessorn `CVR.CCKEditor.ContentBuilder.Processors.LTCGIAdapterProcessor` adaptern med data varje gång världen byggs, utom vid testbuilden för Play Mode. Steget fanns redan i adapterns redigerarkod i CCK 4.0.2 Preview.3-Wasm.44 men kördes aldrig. Om LTCGI aldrig aktiveras i en värld som laddats upp med den versionen behöver CCK uppdateras och världen byggas om.
+Adaptern fylls med data vid varje världsbygge och uppladdning, utom vid testbuilden för Play Mode. I CCK 4.0.2 Preview.3-Wasm.44 gjordes detta aldrig. Om LTCGI aldrig aktiveras i en värld som laddats upp med den versionen behöver CCK uppdateras och världen laddas upp igen.
 
-Byggsteget kräver att preprocessorsymbolen `LTCGI_INCLUDED` är definierad och att scenen innehåller en LTCGI Controller. När båda villkoren är uppfyllda uppdaterar byggsteget LTCGI-materialen och bygger LOD-texturarrayerna om kontrollerns `PrecomputeOnBuild` är aktiverat. Om komponenten LTCGI Controller saknar en `LTCGI_UdonAdapter` på samma GameObject loggar byggsteget en varning om att LTCGI inte kommer att fungera och avbryts. När båda komponenterna finns på samma GameObject används den första CVR LTCGI Adapter-komponenten i scenen. Om det inte redan finns någon läggs en till på samma GameObject som `LTCGI_UdonAdapter`. Därefter sätts `version` till `V1`, data kopieras till `serializedDataV1` och paketversionen sparas.
+Byggsteget körs bara om LTCGI är installerat (preprocessorsymbolen `LTCGI_INCLUDED` är definierad) och scenen innehåller en LTCGI Controller. Då uppdateras LTCGI-materialen och LOD-texturarrayerna byggs om Precompute On Build är aktiverat på kontrollern. Kontrollern behöver sin `LTCGI_UdonAdapter`-komponent. Om den saknas loggas följande varning och adaptern lämnas tom:
+
+```text
+Found a LTCGI_Controller component, but not a LTCGI_UdonAdapter. LTCGI won't work...
+```
+
+Annars används den första CVR LTCGI Adapter-komponenten i scenen (om ingen finns läggs en till bredvid `LTCGI_UdonAdapter`). Byggsteget sparar kontrollerns data i adaptern och noterar LTCGI-paketets version. Om det finns flera adaptrar loggas `There are Multiple CVRLTCGIAdapter Components (2) in the scene. This can cause unintended issues.` (med det faktiska antalet).
 
 ## Fält [#fields]
 
-Byggsteget fyller i fälten automatiskt.
+Fälten fylls i automatiskt när världen byggs.
 
 | Namn | Typ | Beskrivning |
 |------|-----|-------------|
-| `version` | `Versions` | Version av datastrukturen. Värdet är `Invalid` (0) tills byggsteget ändrar det till `V1` (1). |
-| `ltgciVersion` | `string` | Version av det installerade paketet `at.pimaker.ltcgi`, sparad när världen byggs. |
-| `serializedDataV1` | `DataV1` | Kopia av de indata som komponenten LTCGI Controller använder vid körning. |
+| `version` | `Versions` | Datastrukturens version. `Invalid` (0) tills byggsteget anger `V1` (1). |
+| `ltgciVersion` | `string` | Versionen av det installerade paketet `at.pimaker.ltcgi`, sparad vid bygget. |
+| `serializedDataV1` | `DataV1` | Kopia av de data LTCGI behöver i spelet: renderare som valts för LTCGI med tillhörande ljuskartor och masker, skärmar med sina transformkomponenter, LUT- och LOD-texturer, skärmarnas vertexdata och indata för oskärpa. |
 
-`DataV1` samlar allt LTCGI behöver vid körning. För belysningen lagras de valda renderarna, ljuskartor för standardfallet och per renderare med tillhörande ST-vektorer, masker för avatarer och renderare samt ljuskartans multiplikator. Skärmdata omfattar skärmarnas GameObject och transformkomponenter, antal skärmar (totalt, maskerade, maskerade för avatarer och dynamiska) samt fyra arrayer med skärmarnas vertexar. Dessutom ingår de två LUT-texturerna, LOD-texturer och fyra statiska LOD-texturarrayer, extra data, texturen med statiska uniformvariabler samt den `CustomRenderTexture` som används som indata för oskärpa.
+## Beteende i spelet [#in-game]
 
-## Initiering och styrning vid körning [#runtime]
+När världen läses in konfigurerar spelet LTCGI utifrån sparade data. En adapter som aldrig fyllts i vid ett bygge tas bort med följande rad i spelloggen:
 
-När världen läses in kontrollerar spelet `version`. Om värdet är `V1` lägger spelet till en LTCGI-komponent för körning på samma GameObject och fyller den med data från `serializedDataV1`. För alla andra värden loggar spelet en varning och tar bort adaptern.
+```text
+Found an invalid version of CVRLTCGIAdapter on <GameObject name>, version: Invalid. Deleting it...
+```
 
-Två publika metoder kan anropas från Unity-händelser, exempelvis via en knapp i gränssnittet eller en [CVR Interactable](cvr-interactable)-komponent. LTCGI fungerar även utan anrop till metoderna.
+Spelloggen visar också hur initieringen gick. `LTCGI adapter started for 3 (1 dynamic) screens ...` anger vilka skärmar och renderare som hittades. Om det inte finns några skärmar loggas `LTCGI Adapter: No screens found!` och LTCGI förblir avstängt. Om det saknas dynamiska (rörliga) skärmar eller renderare loggas `LTCGI adapter going to sleep` och uppdateringarna upphör. Det är normalt eftersom statiska skärmar fortsätter att belysa scenen. Dynamiska skärmar följer sina transformkomponenter varje bildruta.
+
+När världen tas ur minnet eller adaptern förstörs stängs LTCGI av och de globala texturerna rensas.
+
+Två publika metoder kan anropas från Unity-händelser, till exempel via en knapp i gränssnittet eller åtgärden Method Call i [CVR Interactable](cvr-interactable). Båda är valfria och LTCGI fungerar även utan dem.
 
 | Metod | Beskrivning |
 |-------|-------------|
-| `SetGlobalState(bool state)` | Slår på eller av LTCGI globalt. Byt även till material där LTCGI är avstängt för bästa prestanda. |
-| `SetVideoTexture(Texture texture)` | Byter texturen som används som indata för video i realtid. Eftersom anropet är relativt resurskrävande bör det bara göras när källan ändras. |
+| `SetGlobalState(bool state)` | Aktiverar eller inaktiverar LTCGI globalt. Byt även till material med LTCGI avstängt för bästa prestanda. |
+| `SetVideoTexture(Texture texture)` | Byter videotexturen som används som indata i realtid. Anropet är relativt resurskrävande och bör bara göras när källan ändras. |
 
-När LTCGI är installerat vidarebefordrar Unity-redigeraren båda anropen till scenens LTCGI Controller, så att metoderna kan provas i Play Mode.
+Precis som andra anrop från Unity-händelser körs de bara på klienten där händelsen utlöses. Om alla ska se ändringen behöver anropen komma från en händelse som varje spelare utlöser eller från ett nätverkssynkroniserat interaktivt objekt. När LTCGI är installerat i Unity-redigeraren vidarebefordras båda anropen till scenens LTCGI Controller, vilket gör att de kan testas i Play Mode.
 
 ## LTCGI på avatarer [#ltcgi-on-avatars]
 
-Vissa shaders, däribland Poiyomi, har stöd för LTCGI men visar inställningen först när LTCGI-paketet är installerat i projektet. Eftersom LTCGI påverkar prestandan märkbart bör avataren ha en av/på-knapp så att spelaren kan stänga av funktionen.
+Vissa shaders, exempelvis Poiyomi, stöder LTCGI men visar alternativet först när LTCGI-paketet finns i projektet. Eftersom LTCGI har en märkbar prestandakostnad bör avataren ha ett reglage så att spelare kan stänga av funktionen.
 
 ## Avinstallation av LTCGI-paketet [#removing-the-ltcgi-package]
 
-1. Öppna **Window > Package Manager**, markera LTCGI-paketet och klicka på **Remove**.
-2. Öppna **Edit > Project Settings > Player** om kompileringsfel uppstår efter avinstallationen. Leta upp **Scripting Define Symbols** och ta bort `LTCGI_INCLUDED`.
+1. Öppna Window > Package Manager, markera LTCGI-paketet och klicka på Remove.
+2. Öppna Edit > Project Settings > Player om kompileringsfel uppstår efteråt. Leta upp Scripting Define Symbols och ta bort `LTCGI_INCLUDED`.
 
 ## Felsökning [#troubleshooting]
 
-### Inkompatibel LTCGI-version [#incompatible-ltcgi-package]
+### Inkompatibelt LTCGI-paket [#incompatible-ltcgi-package]
 
 ```text
 LTCGI_Controller.cs(151,58): error CS0117: 'SceneManager' does not contain a definition for 'loadedSceneCount'
 ```
 
-Felet uppstår när den installerade versionen av LTCGI inte är den som CCK förväntar sig. Ta bort paketet i Package Manager och installera den kompatibla utgåvan från förgreningen.
+Felet innebär att den installerade LTCGI-versionen är inkompatibel med CCK. Ta bort paketet i Package Manager och installera den kompatibla utgåvan från förgreningen.
 
-### Felaktig eller ofullständig LTCGI-installation [#broken-or-incomplete-installation]
+### Felaktig eller ofullständig installation [#broken-or-incomplete-installation]
 
 ```text
-CVRLTCGIAdapter.cs(103,27): error CS0246: The type or namespace name 'LTCGI_UdonAdapter' could not be found
+error CS0246: The type or namespace name 'LTCGI_UdonAdapter' could not be found
 ```
 
-Felet innebär att preprocessorsymbolen `LTCGI_INCLUDED` är definierad trots att paketet saknas. Installera LTCGI eller slutför avinstallationen enligt stegen ovan.
+Om felet gäller CCK:s LTCGI-adapter är `LTCGI_INCLUDED` definierad medan paketet saknas. Installera LTCGI eller avinstallera det helt enligt anvisningarna ovan.
 
 ## Vidare läsning [#related]
 
-[CVR Mirror](cvr-mirror), [CVR Global Shader Updater](cvr-global-shader-updater) och [CVR Video Player](cvr-video-player)
-
-## Källa [#source]
-
-Typerna `ABI.CCK.Components.CVRLTCGIAdapter` och `ABI_RC.Systems.LTCGI.CVRLTCGIAdapterRuntime` finns i `Assembly-CSharp.dll`. Redigerarkoden i namnrymden `ABI.CCK.Components` och byggprocessorn `CVR.CCKEditor.ContentBuilder.Processors.LTCGIAdapterProcessor` finns i `Assembly-CSharp-Editor.dll`.
+Se [CVR Mirror](cvr-mirror), [CVR Global Shader Updater](cvr-global-shader-updater) och [CVR Video Player](cvr-video-player).

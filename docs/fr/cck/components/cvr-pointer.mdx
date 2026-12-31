@@ -1,70 +1,78 @@
 ---
 title: "CVR Pointer"
-description: "Désigne un Transform comme pointeur pour les déclencheurs d’avatars et de props, et décrit les pointeurs ajoutés par le jeu, les collisions sans collider, leurs limites et les configurations devenues incompatibles."
+description: "Désigne un Transform comme pointeur pour les déclencheurs d’avatars et de props, et décrit les pointeurs ajoutés à chaque avatar, les collisions sans collider, leurs limites et les configurations devenues incompatibles."
 tags: [pointers, triggers, avatars, props, worlds]
 source: "ABI.CCK.Components.CVRPointer (Assembly-CSharp.dll)"
-sourceHash: "c2068a49c010"
+sourceHash: "465fe730708a"
 ---
 
-Le composant CVR Pointer fait d’un GameObject un pointeur d’interaction. Renseignez le type du pointeur sous forme de chaîne dans `type` et la valeur qu’il porte dans `value`. Les déclencheurs qui acceptent ce type réagissent à son entrée dans leur zone, à sa présence et à sa sortie. Ce système sert à créer des interactions par contact sur les avatars ou les props. Les configurations qui ont cessé de réagir après la refonte des collisions de la version 2026r181 sont également décrites ici.
+Le composant CVR Pointer fait d’un GameObject un pointeur capable d’activer des déclencheurs. Renseignez son type sous forme de chaîne dans `type` et sa valeur dans `value`. Tout déclencheur qui accepte ce type réagit à son entrée dans la zone, à sa présence et à sa sortie. Ce système sert à créer des interactions par contact sur les avatars et les props. Les configurations anciennes qui ont cessé de réagir après la refonte des collisions de la version 2026r181 sont également décrites ici.
 
 <Badge text="Autorisé pour les avatars, les props et les mondes" variant="success" />
 
-Chaque GameObject ne peut accueillir qu’un seul composant CVR Pointer (`DisallowMultipleComponent`), que l’éditeur représente par une petite sphère bleue.
+Chaque GameObject ne peut accueillir qu’un seul composant CVR Pointer (`DisallowMultipleComponent`). L’éditeur le représente par une petite sphère bleue.
 
 ## Champs [#fields]
 
 | Nom | Type | Valeur par défaut | Description |
 | --- | --- | --- | --- |
 | `type` | `string` | | Libellé utilisé par les filtres des déclencheurs. La comparaison ignore la casse, de sorte que `LeftHand`, `lefthand` et `LEFTHAND` désignent le même type. |
-| `value` | `float` | `0` | Valeur portée par le pointeur. Les tâches réglées sur `SetFromPointer` la recopient. La valeur peut être animée. Si elle change alors que le pointeur est désactivé, le jeu applique le changement lorsqu’il est réactivé. |
+| `value` | `float` | `0` | Valeur portée par le pointeur. Les tâches réglées sur `SetFromPointer` la recopient. Animez-la pour la modifier en jeu. Le jeu tient compte des modifications par animation, y compris lorsque le pointeur est désactivé, auquel cas la modification s’applique à sa réactivation. Une valeur modifiée par un autre moyen, par exemple depuis un script Lua, ne prend effet qu’à la prochaine activation du composant du pointeur. |
 
 ## Collisions entre pointeurs et déclencheurs [#how-pointers-and-triggers-collide]
 
-Depuis la version 2026r181, les pointeurs et déclencheurs n’utilisent plus les colliders ni les messages de déclenchement de Unity. Dans `Start`, le jeu convertit chaque CVR Pointer en émetteur de contact (`PointerToContact.Create`) et chaque [CVR Advanced Avatar Settings Trigger](/cck/components/cvr-advanced-avatar-settings-trigger) ou [CVR Spawnable Trigger](/cck/components/cvr-spawnable-trigger) en récepteur de contact (`TriggerToContact.Create`). Le gestionnaire `NAK.Contacts.ContactManager` teste chaque émetteur actif contre chaque récepteur actif par des calculs géométriques simples en arrière-plan.
+Depuis la version 2026r181, les pointeurs et les déclencheurs n’utilisent plus les colliders ni les messages de déclenchement de Unity. Au démarrage d’un pointeur, d’un composant [CVR Advanced Avatar Settings Trigger](/cck/components/cvr-advanced-avatar-settings-trigger) ou d’un composant [CVR Spawnable Trigger](/cck/components/cvr-spawnable-trigger), le jeu lit une seule fois sa forme et ses réglages. Il teste ensuite lui-même chaque pointeur actif contre chaque déclencheur actif à l’aide de calculs géométriques simples.
 
-Le test a lieu une fois par image rendue, après l’application des contraintes. Les résultats sont appliqués avant la mise à jour des Animator à l’image suivante. Le test ne dépend plus du pas de simulation physique, ce qui permet aux tâches de sortie de s’exécuter de manière fiable.
+Le test a lieu une fois par image rendue, après les déplacements dus aux contraintes. Les résultats sont appliqués avant la mise à jour des Animator à l’image suivante. Le test ne dépend plus du pas de simulation physique et les tâches de sortie s’exécutent désormais de manière fiable.
 
-Les couches de Unity et la matrice de collision physique n’interviennent pas. Un pointeur et un déclencheur interagissent lorsque les trois conditions suivantes sont réunies.
+Les calques de Unity et la matrice de collision physique n’interviennent pas. Un pointeur et un déclencheur interagissent lorsque les trois conditions suivantes sont réunies.
 
-1. Leurs formes se chevauchent.
-2. La règle de propriété autorise l’interaction. Le déclencheur ne reconnaît un pointeur du même avatar ou du même prop que s’il autorise les interactions avec son propre contenu. Pour un pointeur extérieur, il doit autoriser les interactions avec les autres. Les déclencheurs d’avatar utilisent `isLocalInteractable` et `isNetworkInteractable`. Les déclencheurs de prop autorisent toujours les deux.
-3. Leurs types correspondent. Un déclencheur sans filtre accepte tout pointeur. Avec un filtre, au moins une entrée doit correspondre à l’un des types du pointeur.
+| Condition | Règle |
+| --- | --- |
+| Chevauchement | Leurs formes se chevauchent. |
+| Propriété | Un pointeur du même avatar ou du même prop que le déclencheur compte uniquement si celui-ci autorise les interactions avec son propre contenu. Un pointeur extérieur compte uniquement s’il autorise les interactions avec les autres. Les déclencheurs d’avatar utilisent `isLocalInteractable` et `isNetworkInteractable`. Les déclencheurs de prop autorisent toujours les deux. |
+| Type | Un déclencheur sans filtre accepte tous les pointeurs. Avec un filtre, au moins une de ses entrées doit correspondre à l’un des types du pointeur. |
 
-Si plusieurs pointeurs chevauchent le même déclencheur, un seul pilote ses tâches d’entrée et de présence par image, de sorte que tous les clients qui constatent le même chevauchement choisissent le même pointeur. Les tâches de sortie s’exécutent pour chaque pointeur qui quitte la zone.
+Si plusieurs pointeurs chevauchent le même déclencheur, un seul pilote ses tâches d’entrée et de présence pour une image donnée. Ainsi, tous les clients qui constatent les mêmes chevauchements sélectionnent le même pointeur. Les tâches de sortie continuent de s’exécuter pour chaque pointeur qui quitte la zone.
+
+### Activation et désactivation des pointeurs et déclencheurs [#switching-pointers-and-triggers-on-and-off]
+
+Activez ou désactivez le GameObject pour activer ou désactiver un pointeur ou un déclencheur. Une fois le composant démarré, sa propre case d’activation est sans effet (le composant d’un déclencheur apparaît même désactivé en jeu). Un pointeur ou un déclencheur dont le composant est désactivé au chargement du contenu démarre à sa première activation.
+
+Comme les réglages sont lus une seule fois au démarrage, toute modification ultérieure du collider, de `areaSize`, de `areaOffset`, de `type` ou des listes de filtrage reste sans effet. En revanche, les changements de position, de rotation et d’échelle du GameObject sont pris en compte, tout comme les modifications de `value` par animation.
 
 ### Formes [#shapes]
 
-Le système de contact reconnaît les sphères, les capsules et les boîtes. Un pointeur peut uniquement prendre la forme d’une sphère ou d’une capsule. Seul le premier collider du GameObject est lu. Il détermine la forme selon le tableau suivant.
+Trois formes sont possibles, la sphère, la capsule et la boîte. Un pointeur peut uniquement prendre la forme d’une sphère ou d’une capsule. Le jeu lit seulement le premier collider du GameObject et en déduit la forme selon le tableau suivant.
 
 | Collider sur le GameObject | Forme du pointeur | Forme du déclencheur |
-|---|---|---|
+| --- | --- | --- |
 | Aucun | Point (sphère de rayon `0`) à l’origine du GameObject | Boîte définie par `areaOffset` et `areaSize` |
 | Sphere Collider | Même sphère | Même sphère |
 | Capsule Collider | Même capsule | Même capsule |
 | Box Collider | Capsule orientée selon le côté le plus long, de rayon égal à la moitié du côté le plus court | Même boîte |
 | Mesh Collider ou tout autre collider | Capsule englobant les limites du collider | Capsule englobant les limites du collider |
 
-Les formes suivent la position, la rotation et l’échelle de leur GameObject. Les sphères et les capsules utilisent la moyenne de l’échelle sur les trois axes, tandis que les boîtes utilisent l’échelle de chaque axe.
+Les formes suivent la position, la rotation et l’échelle de leur GameObject. Les sphères et les capsules utilisent la moyenne de l’échelle sur les trois axes, tandis que les boîtes utilisent l’échelle propre à chaque axe.
 
-Après lecture, le jeu désactive le collider, sauf si le même GameObject porte un [CVR Pickup Object](/cck/components/cvr-pickup-object), un [CVR Interactable](/cck/components/cvr-interactable), un [Physics Influencer](/cck/components/physics-influencer) ou un [CVR Movement Parent](/cck/components/cvr-movement-parent) qui pourrait en avoir besoin. Le jeu ne génère aucun collider Unity pour les pointeurs et les déclencheurs.
+Après lecture, le jeu désactive le collider, sauf si un composant [CVR Pickup Object](/cck/components/cvr-pickup-object), [CVR Interactable](/cck/components/cvr-interactable), [Physics Influencer](/cck/components/physics-influencer) ou [CVR Movement Parent](/cck/components/cvr-movement-parent) se trouve sur le même GameObject et peut en avoir besoin. Aucun collider Unity n’est généré pour les pointeurs ou les déclencheurs.
 
 ### Correspondance des types [#type-matching]
 
-La comparaison des types et des filtres ignore la casse. Les filtres existent uniquement en mode avancé (`useAdvancedTrigger`), le mode simple acceptant tous les pointeurs. Sur un déclencheur d’avatar, `allowedPointer` est prioritaire si la liste contient des entrées. Si elle est vide, le jeu utilise `allowedTypes`. Les déclencheurs de prop utilisent uniquement `allowedTypes`. Dans les deux listes, seules les 16 premières entrées sont prises en compte. Un pointeur dont le champ `type` est vide est accepté uniquement par les déclencheurs sans filtre ou par ceux qui désignent ce pointeur précis dans `allowedPointer`.
+La comparaison des types de pointeurs et des filtres de déclencheurs ignore la casse. Les filtres existent uniquement en mode avancé (`useAdvancedTrigger`), un déclencheur en mode simple acceptant tous les pointeurs. Sur un déclencheur d’avatar, `allowedPointer` est prioritaire si la liste contient des entrées, et `allowedTypes` est utilisé uniquement si elle est vide. Les déclencheurs de prop filtrent uniquement selon `allowedTypes`. Dans les deux cas, la liste est limitée à ses 16 premières entrées. Un pointeur dont le champ `type` est vide correspond uniquement aux déclencheurs sans filtre ou à ceux qui désignent ce pointeur précis dans `allowedPointer`.
 
 ### Pointeurs à particules [#particle-pointers]
 
-Si le GameObject porte aussi un Particle System, ses particules font office de pointeur. Pour chaque déclencheur dont `allowParticleInteraction` est activé, le jeu ajoute un collider de déclenchement masqué et l’enregistre dans le module Trigger de chaque pointeur à particules. Activez le module et réglez Enter sur Callback. Chaque fois que des particules entrent dans l’un de ces colliders, le jeu copie les deux premières dans deux pointeurs sphériques dont la taille dépend de la taille de la particule et du réglage Radius Scale du module. Ces pointeurs restent actifs pendant 10 images. Ils utilisent toujours les événements de déclenchement des particules de Unity et coûtent plus cher que les pointeurs ordinaires. Utilisez-les avec parcimonie.
+Si le GameObject porte aussi un composant Particle System, ses particules font office de pointeur. Pour chaque déclencheur dont `allowParticleInteraction` est activé, le jeu ajoute un collider de déclenchement masqué et l’enregistre dans le module Trigger de chaque pointeur à particules. Le module lui-même n’est pas activé automatiquement. Activez-le et réglez Enter sur Callback. Chaque fois que des particules entrent dans l’un de ces colliders, les deux premières sont copiées dans deux pointeurs sphériques dont les dimensions dépendent de la taille des particules et du réglage Radius Scale du module. Ces pointeurs restent actifs pendant 10 images. Ils utilisent toujours les événements de déclenchement des particules de Unity et sont plus coûteux que les pointeurs ordinaires. Utilisez-les avec parcimonie.
 
-## Pointeurs ajoutés aux avatars [#pointers-on-every-avatar]
+## Pointeurs ajoutés à chaque avatar [#pointers-on-every-avatar]
 
-Depuis la version 2026r181, le jeu ajoute des pointeurs à tous les avatars humanoïdes lors du chargement, y compris à l’avatar local. Ces objets masqués sont rattachés aux os et ne peuvent pas être modifiés. Pour qu’un déclencheur y réagisse, indiquez leurs types dans `allowedTypes`. Un même pointeur porte plusieurs types, ce qui permet de sélectionner tout un groupe (`Finger`) ou une partie précise (`LeftIndex`).
+Depuis la version 2026r181, le jeu ajoute des pointeurs à tous les avatars humanoïdes au chargement, y compris à l’avatar local. Ces objets masqués sont rattachés aux os et ne peuvent pas être modifiés. Pour qu’un déclencheur y réagisse, indiquez leurs types dans `allowedTypes`. Chaque pointeur porte plusieurs types, ce qui permet de sélectionner tout un groupe (`Finger`) ou une partie précise (`LeftIndex`).
 
 | Pointeur | Types | Forme et emplacement |
-|---|---|---|
+| --- | --- | --- |
 | Tête | `Head` | Sphère reposant sur l’os de la tête, dimensionnée selon le point le plus haut parmi les yeux, le point de vue et le point vocal |
-| Torse | `Torso` | Capsule allant de la colonne vertébrale au cou, rattachée à l’os du torse |
+| Torse | `Torso` | Capsule allant de la colonne vertébrale au cou, rattachée à l’os de la poitrine |
 | Main gauche | `Hand`, `LeftHand`, `Grab` pendant la préhension | Capsule partant du poignet et traversant la paume |
 | Main droite | `Hand`, `RightHand`, `Grab` pendant la préhension | Capsule partant du poignet et traversant la paume |
 | Pied gauche | `Foot`, `LeftFoot` | Capsule de l’os du pied jusqu’aux orteils |
@@ -79,76 +87,76 @@ Depuis la version 2026r181, le jeu ajoute des pointeurs à tous les avatars huma
 | Annulaire droit | `Finger`, `RightRing` | Capsule sur le dernier segment du doigt |
 | Auriculaire droit | `Finger`, `RightLittle` | Capsule sur le dernier segment du doigt |
 
-Les pouces ne reçoivent aucun pointeur. Le jeu ignore les parties dont les os requis sont absents. Le torse nécessite une colonne vertébrale et un cou, chaque main un pouce et au moins une base de doigt, et chaque pied un os d’orteils ou un enfant dont le nom contient `toe` ou `_end`. Les avatars Generic (non humanoïdes) ne reçoivent aucun de ces pointeurs. Leur `value` vaut `1`, de sorte qu’une tâche `SetFromPointer` qui utilise l’un d’eux écrit `1`.
+Les pouces ne reçoivent aucun pointeur. Le jeu ignore les parties dont les os requis sont absents. Le torse nécessite une colonne vertébrale et un cou, chaque main un pouce et au moins une base de doigt, et chaque pied un os d’orteils ou un enfant dont le nom contient `toe` ou `_end`. Les avatars Generic (non humanoïdes) ne reçoivent aucun de ces pointeurs. Leur `value` vaut `1`, de sorte qu’une tâche `SetFromPointer` alimentée par l’un d’eux écrit `1`.
 
-Ces pointeurs appartiennent à l’avatar qui les porte. Ils peuvent donc activer ses propres déclencheurs si `isLocalInteractable` est activé. En mode simple, ou en mode avancé avec des filtres vides, un déclencheur s’active désormais au passage d’une main, de la tête ou des doigts de ce même avatar. Renseignez `allowedTypes` pour limiter les types acceptés.
+Ces pointeurs appartiennent à l’avatar qui les porte et peuvent donc aussi toucher ses propres déclencheurs lorsque `isLocalInteractable` est activé. Un déclencheur en mode simple, ou en mode avancé avec des filtres vides, s’active désormais au passage de la main, de la tête ou des doigts du même avatar. Renseignez une liste `allowedTypes` pour limiter les types acceptés si nécessaire.
+
+Chez les autres joueurs, seul un avatar chargé porte ces pointeurs. Tant que le client local représente un autre joueur par son [Lookalike](/avatars/lookalikes) ou par la silhouette de secours (avatar encore en cours de chargement, masqué par la distance, bloqué par les filtres locaux ou dont le chargement a échoué), ce modèle de remplacement ne possède ni pointeurs, ni contacts, ni colliders. Les mains et la tête du joueur ne peuvent donc activer aucun déclencheur sur le client local avant que son véritable avatar soit affiché. Avant la version 2026.6.0, le modèle de remplacement d’un avatar bloqué en possédait. Sur le client du joueur lui-même, la silhouette de secours (pendant le chargement de son avatar, après un échec de chargement ou un blocage) et le Lookalike lors de sa prévisualisation sont configurés comme un avatar. Un modèle humanoïde reçoit donc les pointeurs générés pour les os dont il dispose.
 
 ### Pointeur de préhension [#the-grab-pointer]
 
-Le type `Grab` n’est actif sur une main que pendant la préhension. Le client local le détermine d’après la valeur du geste. La main est en préhension si `GestureLeft` ou `GestureRight` se situe entre `0.5` et `1`, ce qui correspond à un poing analogique fermé au moins à moitié (voir [Gestes des mains](/avatars/hand-gestures)). Si les mains sont pilotées par le suivi squelettique des doigts, la préhension est aussi active dès que les cinq doigts sont repliés au moins à moitié. Les autres joueurs reçoivent cet état sur le réseau et voient donc la même préhension.
+Le type `Grab` est actif pour une main uniquement tant qu’elle est considérée en préhension. Le client local le détermine à partir de la valeur du geste. La main est en préhension lorsque `GestureLeft` ou `GestureRight` est compris entre `0.5` et `1`, ce qui correspond à un poing analogique fermé au moins à moitié (voir [Gestes des mains](/avatars/hand-gestures)). Lorsque les mains sont pilotées par les données de suivi squelettique des doigts, la préhension est aussi active dès que les cinq doigts sont repliés au moins à moitié. Les autres joueurs reçoivent cet état sur le réseau et voient donc la même préhension.
 
-Avant la version 2026r181, le pointeur de préhension local suivait la commande de prise. Le pointeur de préhension de la main gauche fonctionne donc désormais aussi en mode Desktop lorsque le geste est un poing.
+Avant la version 2026r181, le pointeur de préhension local suivait la commande de prise. Le pointeur de préhension de la main gauche fonctionne donc désormais aussi en mode bureau lorsque le geste forme un poing.
 
 ## Limites [#limits]
 
-Le système de collision a une capacité fixe. Chaque pointeur et déclencheur actif compte, y compris les pointeurs générés sur les avatars.
+Le système de collision a des capacités fixes. Chaque pointeur et déclencheur actif compte, y compris les pointeurs générés sur les avatars.
 
 | Élément | Limite |
-|---|---|
+| --- | --- |
 | Avatar local | 256 pointeurs et déclencheurs actifs |
 | Avatar de chaque autre joueur | 64 pointeurs actifs |
 | Chaque prop | 64 pointeurs et déclencheurs actifs |
-| Monde | Pas de limite propre, la limite de la scène s’applique |
+| Monde | Pas de limite propre, partage la capacité de la scène |
 | Scène entière | 4096 pointeurs et déclencheurs actifs |
 | Entrées de filtre par déclencheur | 16 (`allowedTypes` ou `allowedPointer`) |
 | Pointeur à particules | Compte pour 2 pointeurs et convertit au plus 2 particules en pointeurs par événement de déclenchement |
 | Paires de pointeurs et de déclencheurs par image | 512 pour la scène entière, avec priorité aux paires déjà en contact |
 
-Les déclencheurs d’un avatar existent uniquement sur sa copie locale. Les copies des autres joueurs ne portent donc que des pointeurs. Leur limite de 64 inclut jusqu’à 15 pointeurs générés. Tenez-en compte si les pointeurs ajoutés manuellement doivent rester utilisables par les autres joueurs.
+Les déclencheurs d’un avatar existent uniquement sur sa copie locale, de sorte que les copies chez les autres joueurs portent uniquement des pointeurs. Leur limite de 64 inclut jusqu’à 15 pointeurs générés. Tenez-en compte lors de la création de pointeurs destinés aux interactions avec les autres joueurs.
 
-Lorsqu’un avatar ou un prop dépasse sa limite, le jeu retire de la simulation les plus anciens de ses pointeurs et déclencheurs actifs pour faire de la place. D’autres éléments du même contenu cessent donc de réagir sans avertissement. Lorsque la scène en contient 4096, le jeu n’en ajoute plus.
+Lorsqu’un avatar ou un prop dépasse sa limite, le jeu retire de la simulation les plus anciens de ses pointeurs et déclencheurs actifs pour faire de la place. D’autres éléments du même contenu cessent alors de réagir sans avertissement. Lorsque la scène en contient 4096, le jeu n’ajoute plus de nouveaux pointeurs ni de nouveaux déclencheurs.
 
-## Quelles configurations ont cessé de fonctionner ? [#setups-that-stopped-working]
+## Configurations devenues incompatibles [#setups-that-stopped-working]
 
-Le jeu convertit automatiquement le contenu ancien. Certaines configurations qui dépendaient du comportement des déclencheurs de Unity ont toutefois cessé de fonctionner en 2026r181.
+Le jeu convertit automatiquement les anciens contenus. Certaines configurations fonctionnaient uniquement grâce au comportement du système de déclenchement de Unity et ont cessé de fonctionner avec la version 2026r181.
 
-### Le pointeur active son propre déclencheur sur le même GameObject ? [#pointer-and-trigger-on-the-same-gameobject]
+### Pointeur et déclencheur sur le même GameObject [#pointer-and-trigger-on-the-same-gameobject]
 
-Certains avatars plaçaient un pointeur et un déclencheur sur le même GameObject et comptaient sur la couche définie à l’envoi et son changement pendant le filtrage du contenu pour empêcher leur interaction. Les couches n’interviennent plus, de sorte que le pointeur active maintenant son propre déclencheur dès que les interactions avec le même contenu sont autorisées.
+Certains avatars plaçaient un pointeur et un déclencheur sur le même GameObject et comptaient sur le calque défini à l’envoi et son changement pendant le filtrage du contenu pour empêcher leur interaction. Les calques n’interviennent plus, de sorte que le pointeur active désormais son propre déclencheur dès que les interactions avec le même contenu sont autorisées.
 
-Passez le déclencheur en mode avancé, indiquez dans `allowedTypes` uniquement les types auxquels il doit réagir et attribuez un autre type à son propre pointeur. Si un déclencheur d’avatar doit réagir uniquement aux autres joueurs, désactivez `isLocalInteractable` pour retrouver l’effet de l’ancien réglage de couche. Les déclencheurs de prop acceptent toujours les pointeurs du même prop, de sorte que seul le filtre de type permet de les exclure.
+Pour corriger cette configuration, passez le déclencheur en mode avancé et indiquez dans `allowedTypes` uniquement les types auxquels il doit réagir. Donnez au pointeur du même contenu un type différent. Si un déclencheur d’avatar doit réagir uniquement aux autres joueurs, désactivez `isLocalInteractable`, ce qui correspond à l’effet recherché avec l’ancienne manipulation des calques. Sur les props, les déclencheurs acceptent toujours les pointeurs du prop lui-même. Seul le filtre de types permet donc de les exclure.
 
-### La forme d’un collider personnalisé ou d’un Mesh Collider a changé ? [#custom-or-mesh-collider-shapes]
+### Formes de collider personnalisées ou Mesh Collider [#custom-or-mesh-collider-shapes]
 
-L’ajout d’un collider personnalisé sur un déclencheur n’était pas prévu. Avec le système de déclenchement de Unity, les Mesh Collider et les empilements de colliders semblaient fonctionner, et chacun produisait ses propres événements d’entrée et de sortie. Le jeu lit désormais uniquement le premier collider et représente les Mesh Collider par une capsule qui englobe approximativement leur volume.
+L’ajout d’un collider personnalisé sur un déclencheur n’a jamais été une fonctionnalité prévue. Avec le système de déclenchement de Unity, les Mesh Collider et les empilements de colliders semblaient fonctionner, et chaque collider de l’objet produisait ses propres événements d’entrée et de sortie. Seul le premier collider est désormais lu, et les Mesh Collider deviennent des capsules qui englobent approximativement leurs limites.
 
-Utilisez un seul Sphere Collider, Capsule Collider ou Box Collider par déclencheur, et un Sphere Collider ou un Capsule Collider par pointeur. Vous pouvez aussi retirer le collider et définir la taille du déclencheur avec `areaSize` et `areaOffset`. Pour une forme irrégulière, répartissez le volume entre plusieurs déclencheurs sur des GameObject enfants, en tenant compte des limites ci-dessus.
+Utilisez un seul Sphere Collider, Capsule Collider ou Box Collider par déclencheur (Sphere Collider ou Capsule Collider pour un pointeur), ou retirez le collider et dimensionnez le déclencheur avec `areaSize` et `areaOffset`. Pour une forme irrégulière, répartissez-la entre plusieurs déclencheurs sur des GameObject enfants en tenant compte des limites ci-dessus.
 
-### Un objet saisissable ou interactif dépendait du collider généré ? [#pickups-and-interactables-that-used-the-generated-collider]
+### Objets saisissables et interactifs qui utilisaient le collider généré [#pickups-and-interactables-that-used-the-generated-collider]
 
-Les pointeurs et les déclencheurs généraient auparavant un collider Unity dont dépendaient certains objets saisissables ou interactifs placés sur le même GameObject. Ce collider ayant disparu, les objets qui en dépendaient ne peuvent plus être saisis. Un collider ajouté pour la saisie reste activé, mais le pointeur ou le déclencheur reprend aussi sa forme, ce qui peut modifier le comportement de l’un ou de l’autre.
+Les pointeurs et les déclencheurs généraient auparavant un collider Unity, dont dépendait le fonctionnement de certains objets saisissables et interactifs placés sur le même GameObject. Ce collider ayant disparu, un objet saisissable qui en dépendait ne peut plus être saisi. Un collider ajouté pour la saisie reste activé, mais le pointeur ou le déclencheur utilise désormais lui aussi sa forme, ce qui peut modifier le comportement de l’un ou de l’autre.
 
-Ajoutez un collider dédié à l’objet saisissable ou interactif et déplacez le pointeur ou le déclencheur sur un GameObject enfant pour rendre les deux formes indépendantes.
+Ajoutez un collider dédié à l’objet saisissable ou interactif et déplacez le pointeur ou le déclencheur vers un GameObject enfant pour que les deux formes soient indépendantes.
 
 ## Utilisation des pointeurs par composant [#consumers]
 
 | Composant | Utilisation des pointeurs |
 | --- | --- |
-| [CVR Advanced Avatar Settings Trigger](/cck/components/cvr-advanced-avatar-settings-trigger) | Récepteur de contact sur l’avatar local, filtré par `allowedPointer` ou `allowedTypes`. |
-| [CVR Spawnable Trigger](/cck/components/cvr-spawnable-trigger) | Récepteur de contact sur un prop, filtré par `allowedTypes`, qui modifie des valeurs synchronisées. |
-| [CVR Interactable](/cck/components/cvr-interactable) | On Pointer Enter et On Pointer Exit utilisent toujours les événements de déclenchement de Unity. Ils détectent uniquement les pointeurs dont le GameObject conserve un collider activé (voir la section sur les formes). Les pointeurs générés sur les avatars n’ont pas de collider. La comparaison avec `allowedTypes` est exacte et tient compte de la casse. |
-| [CVR Toggle State Trigger](/cck/components/cvr-toggle-state-trigger) | La version actuelle du jeu ne traite pas ce composant. |
+| [CVR Advanced Avatar Settings Trigger](/cck/components/cvr-advanced-avatar-settings-trigger) | Déclencheur sur l’avatar local qui modifie les paramètres de son Animator. Filtre selon `allowedPointer` ou `allowedTypes`. |
+| [CVR Spawnable Trigger](/cck/components/cvr-spawnable-trigger) | Déclencheur sur un prop qui modifie ses valeurs synchronisées. Filtre selon `allowedTypes`. |
+| [CVR Interactable](/cck/components/cvr-interactable) | On Pointer Enter et Exit utilisent toujours les événements de déclenchement de Unity. Ils détectent uniquement un pointeur dont le GameObject conserve un collider activé (voir la section sur les formes). Les pointeurs générés sur les avatars n’ont pas de collider. La comparaison avec `allowedTypes` est exacte et tient compte de la casse. |
+| [CVR Toggle State Trigger](/cck/components/cvr-toggle-state-trigger) | Ce composant n’a aucun effet dans la version actuelle du jeu. |
 
 ## Essais [#testing]
 
-Dans les réglages Experimental du jeu, les gizmos d’exécution peuvent afficher les pointeurs et les déclencheurs. Lorsqu’ils sont activés, chaque pointeur et déclencheur à moins de 15 m de la caméra apparaît avec sa forme et sa liste de types, y compris les pointeurs générés sur les avatars. Cette vue permet de repérer rapidement pourquoi un déclencheur ne réagit pas.
-
-Laissez le jeu renseigner les propriétés `OwnerId` et `SourceContentType` lors du chargement du contenu.
+Les gizmos en jeu, dans les paramètres Experimental, peuvent représenter les pointeurs et les déclencheurs. Lorsqu’ils sont activés, tous les pointeurs et déclencheurs situés à moins de 15 m de la caméra apparaissent avec leur forme et leur liste de types, y compris ceux générés sur les avatars. C’est le moyen le plus rapide de déterminer pourquoi un déclencheur ne réagit pas.
 
 :::caution[MagicaCloth]
-La fenêtre Inspector du CCK affiche une erreur si un composant MagicaCloth se trouve sur le GameObject du pointeur ou sur l’un de ses parents, car cette configuration peut perturber le fonctionnement du pointeur.
+La fenêtre Inspector du CCK affiche une erreur si un composant MagicaCloth se trouve sur le GameObject du pointeur ou sur l’un de ses parents, car les pointeurs risquent alors de ne pas fonctionner comme prévu.
 :::
 
 ## Composants associés [#related]
 
-Ce fonctionnement relève de `ABI.CCK.Components.CVRPointer`, `NAK.Contacts.PointerToContact`, `NAK.Contacts.TriggerToContact`, `NAK.Contacts.ContactConversion`, `NAK.Contacts.ContactsTools` et `NAK.Contacts.ContactManager` dans `Assembly-CSharp.dll`. Voir aussi [CVR Advanced Avatar Settings Trigger](/cck/components/cvr-advanced-avatar-settings-trigger), [CVR Spawnable Trigger](/cck/components/cvr-spawnable-trigger) et [Gestes des mains](/avatars/hand-gestures).
+Les pages les plus utiles pour la suite sont [CVR Advanced Avatar Settings Trigger](/cck/components/cvr-advanced-avatar-settings-trigger), [CVR Spawnable Trigger](/cck/components/cvr-spawnable-trigger) et [Gestes des mains](/avatars/hand-gestures).

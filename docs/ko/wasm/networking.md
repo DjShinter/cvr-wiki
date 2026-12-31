@@ -1,18 +1,16 @@
 ---
 title: 네트워킹
-description: CVR WASM 스크립트에서 다른 플레이어에게 바이트 데이터를 보내는 방법과 게임이 메시지를 묶는 방식, 전송 한도와 폐기 조건을 설명합니다.
+description: 다른 플레이어의 클라이언트에서 실행 중인 월드, 프롭, 아바타 스크립트의 복사본 사이에 바이트 메시지를 보내는 방법과 수신 대상, 신뢰 전송과 비신뢰 전송, 크기와 전송 속도 제한, 처리 권한 지정, 나중에 들어온 플레이어의 상태 동기화, 수신 데이터 검사 방법을 설명합니다.
 tags: [wasm, networking]
 source: "WasmScripting.WasmNetworkManager (Assembly-CSharp.dll)"
-sourceHash: "9178d37f6309"
+sourceHash: "435f8db0950c"
 ---
 
-스크립트는 `Networking.SendMessage`로 다른 클라이언트에서 실행 중인 같은 스크립트에 메시지를 보냅니다. 다른 모든 플레이어에게 보내거나 네트워크 ID 목록으로 수신자를 지정하면 바이트 페이로드가 대기열에 들어가고, CVR은 네트워크 틱마다 각 VM에 쌓인 데이터를 모드 네트워크 메시지로 묶습니다. VM당 지속 전송 한도는 8 KB/s, 순간 전송 한도는 32 KB, 대기열 용량은 256 KB이며, 메시지 하나의 페이로드는 8113바이트 미만이어야 합니다.
+인스턴스의 각 플레이어는 스크립트의 복사본을 따로 실행하므로 스크립트에서 변경한 내용은 자동으로 공유되지 않습니다. `Networking.SendMessage`는 로컬 복사본에서 다른 플레이어의 클라이언트에 있는 같은 스크립트로 바이트를 보내고, `Networking.OnReceiveMessage`는 다른 복사본이 보낸 데이터를 로컬 복사본에 전달합니다. 어떤 데이터를 보낼지, 각 상태의 변경 권한을 누구에게 줄지, 나중에 들어온 플레이어에게 어떻게 현재 상태를 전달할지는 직접 정합니다. 월드, 프롭, 아바타에서 같은 방식으로 사용할 수 있고 별도 권한도 필요 없지만, 아바타에는 [아바타 스크립트](#avatar-scripts)에 설명된 예외 사항이 있습니다.
 
-두 링커 모두 이 API를 제공하므로 월드, 프롭, 아바타에서 호출할 수 있습니다. 다만 현재 게임 빌드에서는 아바타 착용자 쪽 스크립트가 보낸 메시지가 다른 클라이언트의 같은 아바타 스크립트에 전달되지 않습니다. 그 이유는 [메시지 묶음과 전송](#batching-and-flushing)에 나와 있습니다.
+## API
 
-## 게스트 API [#guest-api]
-
-`WasmScripting.Networking`은 게스트에서 메시지를 주고받는 API입니다. 다음은 `WasmScripting.Networking`의 공개 멤버 선언입니다.
+게임에서는 `CVR.Networking`의 정적 멤버로 제공하며 `SendType`도 `CVR` 네임스페이스에 있습니다. Unity가 스크립트를 컴파일할 때 참조하는 CCK의 API에서는 둘 다 `WasmScripting`에 속하므로 네트워킹을 사용하는 스크립트의 맨 위에 `using CVR;`와 `using WasmScripting;`를 넣고, 코드에서 멤버나 타입 이름 앞에 네임스페이스를 직접 명시하지 않습니다.
 
 ```csharp
 public delegate void OnReceiveMessageEvent(Player sender, Span<byte> message);
@@ -25,101 +23,115 @@ public static void SendMessage(Span<byte> message, short[] playerIds = null,
 
 public static bool WillMessageBeDropped(int messageSize);
 public static float NetworkCloggedPercentage();
-public static Player GetInstanceOwner();
 public static int Ping { get; }
 public static long GetServerStartTime();
 public static long GetServerUptime();
-```
+public static Player GetInstanceOwner();
 
-메시지에 담을 페이로드를 구성하고 읽을 때는 보통 [BufferWriter와 BufferReader](api/buffer-reader-writer.md)를 사용합니다.
-
-## 호스트 임포트 [#host-imports]
-
-아래 임포트는 모두 `CVR` 모듈에 속하며 `NetworkingBindings`에서 제공합니다. 이 함수들은 `CheckAccess`를 호출하지 않습니다.
-
-| 임포트 | 시그니처 | 설명 |
-| --- | --- | --- |
-| `Networking_fn_SendMessage_1` | `(msgPtr, msgLen, idsPtr, idsLen, sendType)` | `ids`는 네트워크 ID를 담은 `short` 배열이며, 배열 길이가 0이면 브로드캐스트합니다. |
-| `Networking_fn_WillMessageBeDropped_1` | `(size) -> i32` | 반환 조건은 [전송 용량 한도](#size-budget)에 나와 있습니다. |
-| `Networking_fn_NetworkCloggedPercentage_1` | `() -> f32` | `bytesSent / 32768` |
-| `Networking_fn_GetInstanceOwner_1` | `() -> i64` | 이 빌드에서는 원시 핸들 `0`을 돌려주는 자리표시자이므로, 게스트가 받는 `Player` 래퍼는 실제 플레이어를 가리키지 않습니다. 대체 방법은 [처리 권한을 정하는 방식](#authority-patterns)에 나와 있습니다. |
-| `Networking_get_Ping_1` | `() -> i32` | 게임 서버 연결에서 측정한 핑을 ms 단위로 반환합니다. |
-| `Networking_fn_GetServerStartTime_1` | `() -> i64` | 현재 빌드의 반환값은 0입니다. |
-| `Networking_fn_GetServerUptime_1` | `() -> i64` | 현재 Unix 시간(ms)에서 서버 시작 시각을 뺀 값을 반환합니다. 이 빌드에서는 시작 시각이 0이라 현재 Unix 시간이 그대로 나옵니다. |
-
-`loopback` 플래그는 게스트 모듈 내부에서 처리하며 호스트로 전달되지 않습니다.
-게스트 모듈이 `loopback` 플래그를 자체적으로 처리하므로 호스트에는 이 값이 전달되지 않습니다.
-
-## 전송 모드 [#delivery-modes]
-
-전송 모드에 사용할 수 있는 값은 `SendType` 열거형에 정의되어 있습니다.
-
-```csharp
 public enum SendType { Unreliable, UnreliableSequenced, Reliable }
 ```
 
-호스트는 신뢰 전송과 비신뢰 전송만 구분하므로 `Reliable`만 신뢰 전송으로 처리하고 나머지 두 모드에는 비신뢰 전송을 사용합니다. 랩 완주나 버튼 입력처럼 한 건씩 처리해야 하는 이벤트에는 `Reliable`을, 자주 바뀌어 최신 값만 필요한 상태에는 `Unreliable`을 사용합니다. 비신뢰 전송에서 데이터 순서가 중요하면 메시지에 시퀀스 번호를 직접 넣습니다.
+| 멤버 | 동작 |
+| --- | --- |
+| `SendMessage` | 다른 복사본에 보낼 바이트를 대기열에 넣습니다. `BufferWriter` 오버로드는 현재까지 작성한 내용을 전송합니다. 반환값이 없으며 메시지가 폐기되어도 예외가 발생하지 않습니다. |
+| `OnReceiveMessage` | 메시지를 받을 때마다 송신 플레이어와 함께 한 번 호출됩니다. |
+| `WillMessageBeDropped(size)` | 반환값이 `true`이면 `size`바이트인 메시지가 너무 크거나 지금 추가할 경우 대기열 용량을 초과한다는 뜻입니다. |
+| `NetworkCloggedPercentage()` | 순간 전송 한도를 사용한 비율로, 0에서 1 사이의 값을 반환합니다. |
+| `Ping` | 로컬 클라이언트에서 게임 서버까지의 핑(ms) |
+| `GetServerStartTime()` | 현재 게임 빌드에서는 0을 반환합니다. |
+| `GetServerUptime()` | 현재 게임 빌드에서는 각 플레이어의 로컬 시계를 기준으로 현재 Unix 시간을 밀리초 단위로 반환하므로 공통 시각으로 사용할 수 없습니다. |
+| `GetInstanceOwner()` | 현재 게임 빌드에서는 자리표시자이며 실제 플레이어를 가리키지 않는 오브젝트를 반환합니다. [처리 권한을 정하는 방식](#authority-patterns)을 참고합니다. |
 
-## 메시지 전송 [#sending]
+페이로드를 구성하고 읽을 때는 [BufferWriter와 BufferReader](api/buffer-reader-writer.md)를 사용합니다. `BufferWriter.Position`은 작성한 바이트 수이며, `Length`는 내부 버퍼의 크기로 보통 그보다 큽니다. 메시지 크기는 `Position`으로 확인합니다.
 
-`WasmNetworkManager.SendMessage`는 `TempNetworkManager.CanSendMessage()`의 반환값이 false여서 클라이언트가 당장 보낼 수 없거나, 헤더 15바이트를 포함한 메시지가 8128바이트를 넘거나, 메시지를 추가하면 VM의 전송 대기열이 262144바이트를 넘을 때 별도 알림 없이 메시지를 폐기합니다. 수신자 목록을 지정했지만 송신 클라이언트가 인식하는 원격 플레이어 ID가 하나도 없을 때도 메시지를 폐기합니다.
+## 메시지 송수신
 
-송신 클라이언트의 ID는 수신자 목록에서 제외하며, 수신자가 28명을 넘으면 목록을 나눠 같은 메시지를 여러 건으로 대기열에 넣습니다.
-
-## 메시지 묶음과 전송 [#batching-and-flushing]
-
-`FlushMessages`는 Unity 플레이어 루프의 `Initialization` 단계에서 각 VM의 전송 대기열을 다음 순서로 처리합니다.
-
-1. 전송 바이트 카운터에서 초당 8192바이트를 뺍니다.
-2. 직전 전송 처리 시점으로부터 `1 / MetaPort.SystemTickRate`초가 지날 때까지 기다립니다.
-3. 클라이언트가 메시지를 보낼 수 없는 상태면 대기열 전체를 비웁니다.
-4. 대기열에서 연달아 놓인 메시지의 신뢰 전송 여부와 수신자가 같으면 한 묶음으로 합칩니다. 이때 묶음 헤더 11바이트와 메시지당 4바이트를 포함해 8128바이트까지만 묶습니다.
-5. 묶음을 보낼 때 카운터에 합산되는 바이트 수가 32768을 넘으면 전송을 보류하고 그 틱의 처리를 끝냅니다.
-
-게임은 각 메시지 묶음에 VM의 `NetworkId`를 넣고, 다른 클라이언트에서는 같은 ID를 가진 VM에만 묶음을 전달합니다. 이 ID는 `ABI_RC.Systems.WasmScripting.WasmScriptingBridge`(`Assembly-CSharp.dll`)에서 콘텐츠 루트 오브젝트 이름을 해시해 구합니다. 월드와 프롭은 클라이언트가 달라도 루트 오브젝트 이름이 같아 각 복사본의 ID가 일치합니다.
-
-현재 게임 빌드에서 아바타의 메시지 전달이 헷갈리기 쉬운 이유는 착용자 쪽 복사본만 ID가 다르기 때문입니다. 아바타는 자신이 속한 플레이어 오브젝트를 루트로 삼는데, 다른 클라이언트에서는 루트 이름이 착용자의 사용자 ID인 반면 착용자 클라이언트에서는 `_PLAYERLOCAL`입니다. 아바타가 로드될 때는 태그도 이미 `Player`에서 `LocalPlayer`로 바뀐 상태이므로, 착용자 쪽에서는 사용자 ID를 쓰는 코드가 실행되지 않습니다. 이 때문에 착용자 쪽 ID는 나머지 복사본의 ID와 모두 다릅니다. 착용자의 아바타가 보낸 메시지는 다른 클라이언트가 폐기하거나 수신자 본인의 아바타 스크립트가 있을 때 그쪽에 전달하며, 착용자 쪽 복사본을 대상으로 보낸 메시지는 도착하지 않습니다. 반면 같은 아바타를 보는 두 플레이어의 클라이언트에서는 복사본의 ID가 같아 서로 메시지를 주고받을 수 있습니다. 아바타에 네트워킹이 필요하면 [액세서리 토글](/wasm/examples/avatar/accessory-toggle/) 예제처럼 관련 로직을 아바타에 부착한 프롭에 둡니다.
-
-## 메시지 수신 [#receiving]
-
-메시지를 받은 클라이언트에서 게임은 `NetworkId`가 일치하는 VM과 송신자에 해당하는 `Player`를 찾은 뒤, 메시지마다 게스트 익스포트 `CVR_Networking_OnReceiveMessage(senderHandle, msgPtr, msgLen)`를 한 번 호출합니다. 이 호출로 게스트의 `Networking.OnReceiveMessage` 이벤트가 발생합니다.
+`Start`에서 이벤트를 구독하고 `OnDestroy`에서 구독을 해제합니다. 수신 측에서 뒤따르는 데이터의 종류를 알아볼 수 있도록 모든 메시지의 첫 바이트에 태그를 넣습니다.
 
 ```csharp
-void Start()
+const byte MsgScore = 1;
+
+void Start()  { Networking.OnReceiveMessage += OnMessage; }
+void OnDestroy() { Networking.OnReceiveMessage -= OnMessage; }
+
+void SendScore(int score)
 {
-    Networking.OnReceiveMessage += (sender, message) => {
-        var reader = new BufferReader(message);
-        reader.Read(out int score);
-    };
+    using var w = new BufferWriter(8);
+    w.Write(MsgScore);
+    w.Write(score);
+    Networking.SendMessage(w, null, SendType.Reliable);
+}
+
+void OnMessage(Player sender, Span<byte> message)
+{
+    var r = new BufferReader(message);
+    if (r.Remaining < 5) return;
+    r.Read(out byte tag);
+    if (tag != MsgScore) return;
+    r.Read(out int score);
+    Debug.Log("[Score] " + sender.GetUsername() + " sent " + score);
 }
 ```
 
-송신자가 수신 클라이언트에 아직 알려지지 않은 플레이어라면 게임은 해당 메시지를 무시합니다.
+`OnReceiveMessage`는 콘텐츠 전체에서 공유하는 하나의 채널입니다. 월드에서 이벤트를 구독한 모든 비헤이비어는 해당 월드에 도착하는 모든 메시지를 받으므로 태그 바이트로 메시지를 구분해야 합니다. 프롭과 아바타는 월드와 별개로 각자의 채널을 사용합니다.
 
-## 전송 용량 한도 [#size-budget]
+`message` 스팬은 핸들러가 반환할 때 내부 메모리가 해제되므로 핸들러가 실행되는 동안에만 유효합니다. 필요한 데이터를 바로 읽거나 `message.ToArray()`로 복사본을 보관합니다. 핸들러에서 예외가 발생하면 게임은 예외를 잡아 로그에 남기고 해당 메시지를 받을 나머지 핸들러를 건너뜁니다. 로컬 클라이언트가 아직 인식하지 못한 플레이어의 메시지는 스크립트로 전달되기 전에 폐기됩니다.
 
-`WasmNetworkManager`는 아래 상수로 전송량과 메시지 크기를 제한합니다.
+## 메시지 수신 대상
 
-| 상수 | 값 | 의미 |
+메시지는 인스턴스에 있는 다른 클라이언트의 같은 콘텐츠로 전달됩니다. 월드라면 월드 스크립트로, 프롭이라면 해당 소환 인스턴스의 복사본으로 전달됩니다. 같은 프롭을 두 번 소환해도 각각 별개의 인스턴스이므로 서로의 메시지를 받지 않습니다.
+
+| `playerIds` | 수신 대상 |
+| --- | --- |
+| `null` 또는 빈 배열 | 인스턴스에서 콘텐츠를 로드하고 해당 스크립트를 실행 중인 다른 모든 플레이어 |
+| `Player.GetNetworkId()`로 얻은 네트워크 ID | 지정한 플레이어만 받습니다. 먼저 송신자 본인의 ID와 인스턴스에 없는 플레이어의 ID를 제외하고, 남은 ID가 없으면 메시지를 폐기합니다. ID가 28개를 넘으면 메시지를 여러 건으로 나눠 보내며 각 메시지가 전송 한도에 포함됩니다. |
+
+Scripts 콘텐츠 필터로 아바타 또는 프롭 스크립트가 제거된 클라이언트에는 메시지를 전달할 복사본이 없으므로 아무것도 수신하지 않습니다([스크립트 실행 대상](runtime-lifecycle.md#who-runs-your-code) 참고). 스크립트 없이도 프롭이나 아바타의 외형과 기능에 큰 문제가 없도록 제작합니다.
+
+`loopback: true`를 전달해야 로컬 복사본도 메시지를 받습니다. 루프백은 `SendMessage` 내부에서 `LocalPlayer.PlayerObject`를 송신자로 지정해 즉시 핸들러를 호출합니다. 다른 모든 수신자에게 보낼 메시지가 폐기되는 경우에도 루프백은 실행됩니다.
+
+## 신뢰 전송과 비신뢰 전송
+
+| `SendType` | 현재 게임 빌드의 전송 방식 |
+| --- | --- |
+| `Reliable` | 게임의 신뢰 전송 방식입니다. 버튼 입력, 라운드 결과, 새로 들어온 플레이어에게 전달할 상태처럼 반드시 도착해야 하는 이벤트나 상태에 사용합니다. |
+| `Unreliable` | 비신뢰 전송으로 메시지가 유실될 수 있습니다. 초당 여러 번 전송하는 위치 정보처럼 새 값이 이전 값을 대체하는 잦은 갱신에 사용합니다. |
+| `UnreliableSequenced` | `Unreliable`과 완전히 같은 방식으로 전송하며 게임에서 순서를 관리하지 않습니다. |
+
+비신뢰 전송에서 데이터 순서가 중요하다면 각 메시지에 카운터를 넣고, 이미 받은 값보다 오래된 메시지는 무시합니다.
+
+## 크기와 전송 속도 제한
+
+로드된 콘텐츠의 각 복사본에 전송 한도가 적용되므로 월드, 소환된 각 프롭, 각 아바타가 별도의 한도를 갖습니다.
+
+| 제한 항목 | 값 | 초과 시 동작 |
 | --- | --- | --- |
-| `MaxBytesPerSecond` | 8192 | VM 하나가 지속적으로 보낼 수 있는 초당 바이트 수 |
-| `MaxBytesSendSpike` | 32768 | 순간 전송 한도에 해당하는 전송 바이트 카운터의 상한 |
-| `MaxBytesQueued` | 262144 | VM 하나의 전송 대기열에 담을 수 있는 최대 바이트 수 |
-| `MaxBatchBytes` | 8128 | 메시지 묶음의 최대 크기이며, 단일 메시지의 페이로드는 최대 8113바이트입니다. |
+| 메시지 크기 | 페이로드 8113바이트 | `SendMessage` 호출 시 메시지가 폐기되며 오류나 로그 줄이 나타나지 않습니다. |
+| 지속 전송 속도 | 초당 8 KB | 다시 전송할 여유가 생길 때까지 메시지가 대기열에서 대기합니다. |
+| 순간 전송 한도 | 32 KB | 마찬가지로 전송 가능 용량이 보충될 때까지 전송을 멈춥니다. |
+| 대기열 용량 | 256 KB | `SendMessage` 호출 시 새 메시지가 별도 알림 없이 폐기됩니다. |
 
-`WillMessageBeDropped(size)`는 메시지를 대기열에 넣으면 용량 한도를 넘거나 `size + 15 > 8128`이면 true를 반환합니다. 이 함수는 순간 전송 한도에 쓰이는 카운터를 확인하지 않으므로, 해당 한도에 얼마나 가까운지는 `NetworkCloggedPercentage()`로 확인하고 값이 높은 동안에는 전송을 줄입니다. 이 값은 1로 제한되지 않아 1을 넘을 수 있습니다.
+대기 중인 메시지는 순서대로 전송되므로 잦은 갱신 메시지가 밀려 있으면 그 뒤에 대기열에 추가한 신뢰 전송 이벤트도 지연됩니다. `WillMessageBeDropped(size)`로 표의 첫 번째와 마지막 항목에 해당하는 제한을 미리 확인할 수 있습니다. 순간 전송 한도는 이 검사에 포함되지 않으므로 `NetworkCloggedPercentage()`로 확인하고 값이 높은 동안에는 필수적이지 않은 갱신을 건너뜁니다. 연결이 끊기거나 콘텐츠가 언로드될 때도 대기열이 비워집니다.
 
-자주 보내는 메시지는 크기를 줄여 비신뢰 전송으로 보내고, 약 8 KB를 넘는 데이터는 조각마다 식별 정보를 붙여 수신 측에서 다시 조립할 수 있게 나눕니다. `NetworkCloggedPercentage()`가 오르는 동안에는 필수 갱신만 보냅니다.
+자주 보내는 메시지는 크기를 줄여 비신뢰 전송으로 보내고, 상태는 매 프레임 보내지 않고 바뀔 때만 보냅니다. 약 8 KB를 넘는 데이터는 번호를 붙인 조각으로 나눠 수신 측에서 다시 조립합니다.
 
-## 수신자 지정 [#addressing]
+## 메시지 묶음과 전송
 
-수신자를 지정할 때는 `short` 타입의 네트워크 ID를 사용합니다. 각 플레이어의 ID는 `Player.GetNetworkId()`로 가져오며, 플레이어 목록은 `Player.GetAllPlayers()` 또는 `Player.GetRemotePlayers()`로 구합니다. ID 목록이 비어 있거나 null이면 인스턴스에 있는 다른 모든 플레이어에게 브로드캐스트하며, 송신자는 `loopback: true`를 넘긴 경우에만 자신이 보낸 메시지를 받습니다.
+`SendMessage`는 메시지를 대기열에 넣기만 합니다. 게임은 네트워크 틱마다(인스턴스에서 다른 틱 레이트를 사용하지 않는 한 초당 40회) 대기 중인 메시지를 전송합니다. 전송 방식과 수신 대상이 같은 메시지가 연달아 있으면 최대 약 8 KB의 묶음으로 합칩니다. 메시지당 4바이트, 묶음당 11바이트의 부가 데이터가 추가되며 이 용량도 전송 한도에 포함됩니다.
 
-## 처리 권한을 정하는 방식 [#authority-patterns]
+각 묶음은 콘텐츠의 루트 오브젝트 이름이 일치하는 다른 클라이언트의 콘텐츠로 전달됩니다. 월드와 프롭은 모든 클라이언트에서 루트 오브젝트 이름이 같으므로 서로의 복사본에 메시지를 전달할 수 있습니다.
 
-가장 간단한 방식은 한 플레이어에게만 공유 상태를 변경할 권한을 주고 나머지는 그 상태를 읽기만 하도록 하는 것입니다. 월드에서는 인스턴스 소유자가 이 역할에 적합하지만, 현재 게임 빌드의 `Networking.GetInstanceOwner()`는 자리표시자입니다. `WasmScripting.NetworkingBindings`의 호스트 함수(`Assembly-CSharp.dll`)가 원시 핸들 `0`을 돌려주기 때문에 게스트가 받는 `Player` 래퍼는 실제 플레이어를 가리키지 않으며, 어느 클라이언트에서도 `GetInstanceOwner() == LocalPlayer.PlayerObject`가 true가 되지 않습니다. `OnInstanceOwnerChange`도 소유자가 바뀔 때만 발생하므로 그 전에는 스크립트에서 소유자를 알아낼 수 없습니다.
+### 아바타 스크립트
 
-각 클라이언트가 같은 기준을 적용해 처리 권한을 맡을 플레이어를 직접 고를 수 있습니다. `Player.GetAllPlayers()`는 원격 플레이어와 로컬 플레이어를 모두 반환하며, 네트워크 ID는 서버가 할당하므로 모든 클라이언트에서 값이 같습니다. 네트워크 ID가 가장 작은 플레이어를 고르면 메시지를 한 건도 보내지 않고 모든 클라이언트에서 같은 결과를 얻습니다.
+현재 게임 빌드에서는 아바타의 복사본이 이 방식으로 서로를 찾지 못하는 경우가 있습니다. 아바타는 착용자의 플레이어 오브젝트 아래에 있으며, 다른 클라이언트에서는 이 오브젝트의 이름으로 착용자의 사용자 ID를 사용하지만 착용자 본인의 클라이언트에서는 `_PLAYERLOCAL`을 사용합니다. 따라서 착용자 쪽 복사본의 주소는 다른 모든 복사본의 주소와 다릅니다. 착용자의 아바타가 보내는 메시지는 다른 복사본에 도착하지 않으며, 착용자 쪽 복사본을 대상으로 보내는 메시지도 도착하지 않습니다. 같은 아바타를 보는 두 플레이어의 클라이언트에서는 복사본의 주소가 일치하므로 서로 메시지를 주고받을 수 있습니다.
+
+모든 클라이언트는 자신의 플레이어 오브젝트에 같은 이름을 붙이므로 착용자 쪽 복사본이 보낸 메시지는 다른 곳에 도착합니다. 다른 클라이언트마다 해당 플레이어가 착용한 아바타에 스크립트가 있으면 그쪽으로 전달되며, 전혀 다른 아바타를 착용한 경우에도 마찬가지입니다. 따라서 `OnReceiveMessage`를 구독하는 아바타 스크립트는 다른 사람의 아바타에서 보낸 메시지를 받을 수 있습니다. 모든 아바타 메시지의 처음에 해당 아바타에서만 사용하는 태그를 붙이고 길이를 검사한 뒤 인식할 수 없는 메시지는 무시합니다. 아바타에 네트워크를 통한 처리가 필요하면 [액세서리 토글](/wasm/examples/avatar/accessory-toggle/) 예제처럼 아바타에서 소환하는 프롭에 관련 로직을 둡니다.
+
+## 처리 권한을 정하는 방식
+
+공유 상태는 한 플레이어에게만 변경 권한을 주고 나머지는 읽기만 하도록 하면 관리하기 쉽습니다. 월드에서는 인스턴스 소유자가 적합하지만, 현재 게임 빌드에서 `Networking.GetInstanceOwner()`는 실제 플레이어를 가리키지 않는 오브젝트를 반환하므로 어느 클라이언트에서든 `GetInstanceOwner() == LocalPlayer.PlayerObject`는 false입니다. `OnInstanceOwnerChange`도 소유자가 바뀔 때만 발생하며 그 전에는 스크립트에서 소유자를 알아낼 수 없어 이 용도로 쓸 수 없습니다.
+
+각 클라이언트가 같은 기준으로 처리 권한을 맡을 플레이어를 직접 고르는 방법을 사용할 수 있습니다. `Player.GetAllPlayers()`는 원격 플레이어와 로컬 플레이어 모두를 반환하고, 네트워크 ID는 서버가 할당하므로 모든 클라이언트에서 값이 같습니다. 네트워크 ID가 가장 작은 플레이어를 고르면 메시지를 한 건도 보내지 않고 모든 클라이언트에서 같은 결과를 얻습니다.
 
 ```csharp
 static Player GetAuthority(Player ignore = null)
@@ -140,41 +152,244 @@ static bool IsAuthority(Player ignore = null)
     return authority != null && me != null && authority == me;
 }
 
-public void OnPlayerJoined(Player player) { if (IsAuthority()) Broadcast(); }
-public void OnPlayerLeft(Player player) { if (IsAuthority(player)) Broadcast(); }
+public void OnPlayerJoined(Player player) { if (IsAuthority()) SendState(new short[] { player.GetNetworkId() }); }
+public void OnPlayerLeft(Player player) { if (IsAuthority(player)) SendState(null); }
 ```
 
-로컬에서 상태를 변경할 때마다 `IsAuthority()`로 처리 권한을 확인하고, 수신 측에서는 `sender == GetAuthority()`일 때만 받은 상태를 반영합니다. `OnPlayerJoined`에서는 처리 권한을 가진 플레이어가 새로 들어온 플레이어에게 현재 상태를 보냅니다. `OnPlayerLeft`가 실행될 때는 나가는 플레이어가 아직 `GetAllPlayers()`의 반환 목록에 남아 있을 수 있으므로, 해당 플레이어를 `ignore`로 넘겨 후보에서 제외합니다. 나간 플레이어에게 처리 권한이 있었다면 ID가 그다음으로 작은 플레이어가 즉시 검사를 통과해 자신이 가진 상태를 다시 브로드캐스트하므로 모두가 같은 상태를 유지할 수 있습니다. `GetAllPlayers()`가 반환하는 순서는 클라이언트마다 다르므로 팀이나 진행 순서는 목록 내 위치로 정하지 않고 네트워크 ID를 정렬하거나 비교해 정합니다. [네트워크 카운터](examples/06-networked-counter.md), [턴제 게임](examples/world/turn-based.md), [네트워크 RPG](examples/world/networked-rpg.md) 예제에서 이 방식을 적용한 전체 코드를 볼 수 있습니다.
+상태를 변경할 때마다 `IsAuthority()`로 처리 권한을 확인하고, 수신 측에서는 `sender == GetAuthority()`일 때만 상태를 반영합니다. `OnPlayerLeft`가 실행될 때는 나가는 플레이어가 아직 목록에 남아 있을 수 있으므로 해당 플레이어를 `ignore`로 전달합니다. 나간 플레이어에게 처리 권한이 있었다면 ID가 그다음으로 작은 플레이어가 즉시 검사를 통과해 자신이 가진 상태를 전송하므로 모든 플레이어가 같은 상태를 유지할 수 있습니다. `GetAllPlayers()`의 반환 순서는 클라이언트마다 다르므로 팀 배정이나 턴 순서를 목록 내 위치로 정하지 않습니다. 네트워크 ID를 정렬하거나 비교해 정합니다.
 
-프롭에서는 소환한 플레이어가 소유자이므로 별도로 처리 권한을 맡을 플레이어를 고를 필요가 없습니다. 송신 측에서는 `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self`로 소유권을 확인하고, 수신 측에서는 송신자를 `Prop.GetCurrentProp().GetSpawner()`의 반환값과 비교합니다.
+| 콘텐츠 | 처리 권한을 맡을 플레이어 | 확인 방법 |
+| --- | --- | --- |
+| 월드 | 네트워크 ID가 가장 작은 플레이어 | 위의 헬퍼를 사용합니다. |
+| 프롭 | 소환한 플레이어 | 소환한 플레이어의 클라이언트에서 `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self`를 검사합니다. 수신할 때는 `sender`를 `Prop.GetCurrentProp().GetSpawner()`의 반환값과 비교합니다. |
+| 아바타 | 착용자(앞서 설명한 아바타의 예외 사항 참고) | 현재 게임 빌드에서 아바타의 `WasmUtils.GetOwnerContext()`는 `None`을 반환하므로 `Avatar.GetCurrentAvatar().GetWearer()`와 `LocalPlayer.PlayerObject`를 비교합니다. |
 
-두 번째 방식에서는 플레이어마다 자신의 상태만 변경합니다. 비용은 적게 들지만 갱신 순서에 따라 결과가 달라질 수 있으므로 메시지에 타임스탬프나 시퀀스 번호를 넣습니다. 세 번째 방식에서는 개별 동작을 신뢰 전송으로 보내고, 각 클라이언트가 받은 동작을 직접 적용합니다.
+상태의 성격에 따라 더 적합한 두 가지 방식도 있습니다. 플레이어마다 자신의 항목(점수, 좌석)만 변경하는 경우에는 별도로 처리 권한을 맡을 플레이어가 필요 없습니다. 각 플레이어는 자신의 값을 보내고 수신 측은 해당 항목에 속한 플레이어가 보낸 값만 반영합니다. 플레이어가 개별 동작("점수 1점 추가")을 보낼 때는 처리 권한을 가진 플레이어에게 신뢰 전송으로 보내고, 그 플레이어가 수신한 순서대로 동작을 처리해 결과를 돌려보내도록 합니다. 페이지 끝의 예제에서 이 방식을 사용합니다.
 
-어느 방식을 선택하든 프롭과 아바타의 스크립트는 해당 콘텐츠를 로드한 모든 클라이언트에서 실행됩니다. 프롭을 소환한 플레이어만 메시지를 보내야 한다면 `WasmUtils.GetOwnerContext()`의 반환값을 확인합니다. 현재 게임 빌드에서 아바타 스크립트로 이 함수를 호출하면 `None`이 반환되므로, 착용자 여부는 `Avatar.GetCurrentAvatar().GetWearer()`와 `LocalPlayer.PlayerObject`를 비교해 확인합니다.
+## 나중에 들어온 플레이어
 
-## 프롭 [#props]
+이전 메시지는 다시 전송되지 않습니다. 나중에 인스턴스에 들어온 클라이언트나 뒤늦게 로드된 프롭의 복사본은 로드 이후 전송된 메시지만 받으며, 아직 콘텐츠를 로드하지 않은 클라이언트에 해당 콘텐츠의 메시지가 도착하면 폐기됩니다. 따라서 새 플레이어가 들어올 때 누군가 현재 상태를 보내야 합니다.
 
-현재 게임 빌드에서 프롭 VM은 월드 VM과 같은 `WasmScripting.WasmNetworkManager` 코드와 상수를 사용합니다. 네트워킹 임포트에 접근 검사가 없으므로 프롭을 소환한 플레이어와 프롭을 보는 다른 플레이어의 클라이언트에서 모두 메시지를 보낼 수 있습니다.
+월드에서는 위의 헬퍼처럼 처리 권한을 가진 플레이어가 `OnPlayerJoined`에서 현재 상태를 전송합니다. 이 이벤트는 새 플레이어가 들어오면 이미 인스턴스에 있던 모든 클라이언트에서 실행됩니다. 새 플레이어의 클라이언트에서는 프롭의 복사본이 입장 직후 조금 늦게 로드되는 경우가 많아 이 시점에 보낸 메시지를 받지 못할 수 있습니다. 늦게 로드된 복사본이 `Start`에서 소환한 플레이어에게 요청을 보내고, 소환한 플레이어는 요청을 보낸 플레이어에게 응답하도록 합니다. 아래의 프롭 예제에서 이 방식을 사용합니다.
 
-| 항목 | 현재 게임 빌드에서의 동작 |
+## 수신 데이터 검사
+
+인스턴스에서 해당 콘텐츠를 로드한 플레이어는 누구나 임의의 바이트를 보낼 수 있으므로 모든 메시지를 검사해야 할 입력으로 취급합니다.
+
+| 검사 항목 | 이유 |
 | --- | --- |
-| 전송 용량 한도 | 한도는 VM별로 적용되므로 로드된 프롭 인스턴스마다 초당 8192바이트까지 지속적으로 보낼 수 있습니다. 순간 전송 한도는 32768바이트, 대기열 용량은 262144바이트, 메시지당 최대 크기는 8113바이트입니다. |
-| 수신 대상 | 메시지 묶음에는 콘텐츠 루트 이름을 해시한 VM의 `NetworkId`가 들어가며, 다른 클라이언트에서 같은 프롭 인스턴스의 복사본이 메시지를 받습니다. |
-| 나중에 들어온 플레이어 | 호스트는 메시지 기록을 보관하거나 이전 메시지를 다시 보내지 않으므로, 나중에 로드된 복사본은 로드 이후에 보낸 메시지만 받습니다. 현재 상태는 `Start`에서 프롭을 소환한 플레이어에게 요청합니다. |
-| 프롭 이동 | 게임 자체의 프롭 동기화는 별도 시스템이므로 `WasmNetworkManager`를 거치지 않으며 이 전송 한도도 적용되지 않습니다. 스크립트만으로 프롭 루트를 움직였을 때 게임이 그 움직임을 동기화하는지는 확인되지 않았습니다. 제작자들은 프롭을 소환한 플레이어의 클라이언트에서 프롭의 `CVRParameterStream`도 실행하면 동기화된다고 보고했으므로, 이 동작에 의존하기 전에 테스트합니다. |
-| 알림 없는 메시지 폐기 | 클라이언트가 전송할 수 없거나, 메시지가 8113바이트를 넘거나, 메시지를 추가하면 대기열이 262144바이트를 넘거나, 수신자 목록에 송신자 본인의 ID나 알 수 없는 ID만 있으면 `SendMessage`는 오류 없이 반환합니다. 연결이 끊기면 게임은 대기열을 비웁니다. |
+| 송신자 | 공유 상태는 처리 권한을 가진 플레이어 또는 프롭을 소환한 플레이어가 보낸 경우에만 반영합니다. 플레이어 개인의 항목은 해당 플레이어가 보낸 값만 반영합니다. |
+| 길이와 태그 | 메시지가 예상보다 짧으면 `BufferReader`에서 `IndexOutOfRangeException`("Cannot read 4 byte(s) at position 1; only 0 byte(s) remain.")이 발생합니다. 읽기 전에 `Remaining`을 확인하거나 읽기 코드를 `try`/`catch (Exception)`으로 감쌉니다. |
+| 모든 값 | 숫자는 사용할 범위 안으로 제한하고 배열의 범위를 벗어난 인덱스는 거부합니다. 메시지에 포함된 개수를 바탕으로 배열이나 문자열을 할당할 때는 상한을 둡니다. |
+| 메시지에 허용할 동작 | 송신자에게 허용하지 않을 권한이나 혜택을 메시지로 얻을 수 없도록 합니다. |
 
-프롭의 어느 복사본에서든 메시지를 보낼 수 있으므로, 처리 권한이 필요한 메시지는 `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self`일 때만 보냅니다. 수신 측에서는 송신자를 `Prop.GetCurrentProp().GetSpawner()`의 반환값과 비교합니다. [주사위 굴리기](examples/prop/dice-roller.md) 예제는 두 검사를 모두 사용합니다.
+## 테스트
 
-## 소스 [#source]
+Build & Test로 실행한 월드는 오프라인에서 동작합니다. 게임은 월드를 로드하기 전에 연결을 끊고 로컬 테스트 인스턴스로 이동시킵니다(인스턴스 상세 정보에 "You are currently in a local test instance."라고 표시됩니다). 다른 플레이어는 입장할 수 없으며 메시지를 보내도 로컬 클라이언트 밖으로 전달되지 않습니다. 네트워킹은 업로드한 월드에서 테스트합니다.
 
-| 소스 | 내용 |
-| --- | --- |
-| `NetworkingBindings` | 호스트 임포트 |
-| `WasmNetworkManager` | 전송 대기열, 메시지 묶음, 전송 용량 한도, 수신 처리 |
-| `SendType` | 전송 모드 |
-| `WasmScripting.Networking` | 게스트 API |
+두 클라이언트를 같은 인스턴스에 접속시키되 두 번째 클라이언트는 다른 계정을 사용합니다. 모든 송수신 기록에 송신자의 네트워크 ID(`sender.GetNetworkId()`)를 함께 남기고, 네트워크를 이용하는 스크립트에서 문제가 생기기 쉬운 상황을 테스트합니다. 상태가 바뀐 뒤 새 플레이어가 들어오는 경우, 처리 권한을 가진 플레이어가 나가는 경우, 두 번째 클라이언트가 들어오기 전에 프롭을 소환한 경우를 확인합니다. 아바타 스크립트에서는 착용자 쪽 복사본이 메시지 교환에 참여하는지도 확인합니다.
 
-## 관련 문서 [#related]
+## 예제
 
-[BufferWriter와 BufferReader](api/buffer-reader-writer.md)는 페이로드를 구성하는 방법을 설명합니다. 처리 권한을 인계할 때 쓰는 `OnPlayerJoined`와 `OnPlayerLeft`는 [이벤트](events.md)에 나오며, 각종 한도는 [제한](limits.md)에 모아 두었습니다.
+이 월드 스크립트는 하나의 공유 점수를 관리합니다. 모든 플레이어가 버튼을 누를 수 있으며 처리 권한을 가진 플레이어가 변경 사항을 적용해 새 점수를 모두에게 전송합니다. 새 플레이어에게는 현재 점수를 전달하고, 인스턴스를 나갈 때는 처리 권한을 인계합니다.
+
+```csharp
+using System;
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+// World script. One authority (the player with the lowest network ID) owns the score.
+// Anyone can ask it to add a point; it applies the change and sends the new score to everyone.
+public partial class SharedScore : WasmBehaviour
+{
+    const byte MsgScore = 1;      // authority -> everyone: the current score
+    const byte MsgAddPoint = 2;   // anyone -> authority: please add a point
+
+    int score;
+
+    void Start()
+    {
+        Networking.OnReceiveMessage += OnMessage;
+    }
+
+    void OnDestroy()
+    {
+        Networking.OnReceiveMessage -= OnMessage;
+    }
+
+    // Wired to a button.
+    [ExternallyVisible]
+    public void AddPoint()
+    {
+        if (IsAuthority())
+        {
+            score++;
+            SendScore(null);
+            return;
+        }
+        Player authority = GetAuthority();
+        if (authority == null) return;
+        using var w = new BufferWriter(1);
+        w.Write(MsgAddPoint);
+        Networking.SendMessage(w, new short[] { authority.GetNetworkId() }, SendType.Reliable);
+    }
+
+    // The authority catches newcomers up. In OnPlayerLeft the leaving player can
+    // still be listed, so ignore them: if they were the authority, the next one
+    // takes over and sends what it has.
+    public void OnPlayerJoined(Player player)
+    {
+        if (IsAuthority()) SendScore(new short[] { player.GetNetworkId() });
+    }
+
+    public void OnPlayerLeft(Player player)
+    {
+        if (IsAuthority(player)) SendScore(null);
+    }
+
+    void SendScore(short[] targets)
+    {
+        using var w = new BufferWriter(8);
+        w.Write(MsgScore);
+        w.Write(score);
+        Networking.SendMessage(w, targets, SendType.Reliable);
+    }
+
+    void OnMessage(Player sender, Span<byte> message)
+    {
+        if (message.Length < 1) return;
+        var r = new BufferReader(message);
+        r.Read(out byte tag);
+        switch (tag)
+        {
+            case MsgScore:
+                // Only the authority may set the score, and the message must be complete.
+                if (sender != GetAuthority() || r.Remaining != 4) return;
+                r.Read(out int value);
+                if (value >= 0) score = value;
+                break;
+            case MsgAddPoint:
+                if (!IsAuthority() || r.Remaining != 0) return;
+                score++;
+                SendScore(null);
+                break;
+        }
+    }
+
+    static Player GetAuthority(Player ignore = null)
+    {
+        Player best = null;
+        foreach (Player p in Player.GetAllPlayers())
+        {
+            if (p == null || p == ignore) continue;
+            if (best == null || p.GetNetworkId() < best.GetNetworkId()) best = p;
+        }
+        return best;
+    }
+
+    static bool IsAuthority(Player ignore = null)
+    {
+        Player authority = GetAuthority(ignore);
+        Player me = LocalPlayer.PlayerObject;
+        return authority != null && me != null && authority == me;
+    }
+}
+```
+
+이 프롭 스크립트에서는 소환한 플레이어가 표시할 자식 오브젝트를 전환할 수 있습니다. 소환한 플레이어의 복사본에서만 상태를 변경하며, 나중에 로드된 복사본은 소환한 플레이어에게 현재 상태를 요청합니다.
+
+```csharp
+using System;
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+// Prop script. The spawner decides which variant (a child object) is shown. A copy
+// that loads late asks the spawner, because nothing sent before it loaded is replayed.
+public partial class PropVariant : WasmBehaviour
+{
+    const byte MsgState = 1;    // spawner -> others: the variant index
+    const byte MsgRequest = 2;  // late copy -> spawner: please send the state
+
+    public GameObject[] variants; // children of this prop
+
+    int index;
+    bool isSpawner;
+
+    void Start()
+    {
+        isSpawner = WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self;
+        Networking.OnReceiveMessage += OnMessage;
+        Apply();
+        if (!isSpawner) AskSpawner();
+    }
+
+    void OnDestroy()
+    {
+        Networking.OnReceiveMessage -= OnMessage;
+    }
+
+    // Wired to a CVRInteractable on the prop. Only the spawner's click changes it.
+    [ExternallyVisible]
+    public void NextVariant()
+    {
+        if (!isSpawner || variants == null || variants.Length == 0) return;
+        index = (index + 1) % variants.Length;
+        Apply();
+        SendState(null);
+    }
+
+    void AskSpawner()
+    {
+        Player spawner = Prop.GetCurrentProp().GetSpawner();
+        if (spawner == null) return;
+        using var w = new BufferWriter(1);
+        w.Write(MsgRequest);
+        Networking.SendMessage(w, new short[] { spawner.GetNetworkId() }, SendType.Reliable);
+    }
+
+    void SendState(short[] targets)
+    {
+        using var w = new BufferWriter(8);
+        w.Write(MsgState);
+        w.Write(index);
+        Networking.SendMessage(w, targets, SendType.Reliable);
+    }
+
+    void OnMessage(Player sender, Span<byte> message)
+    {
+        if (message.Length < 1) return;
+        var r = new BufferReader(message);
+        r.Read(out byte tag);
+        if (tag == MsgRequest && isSpawner && sender != null)
+        {
+            SendState(new short[] { sender.GetNetworkId() });
+        }
+        else if (tag == MsgState && !isSpawner && r.Remaining == 4)
+        {
+            Player spawner = Prop.GetCurrentProp().GetSpawner();
+            if (spawner == null || sender != spawner) return;
+            r.Read(out int value);
+            if (variants != null && value >= 0 && value < variants.Length)
+            {
+                index = value;
+                Apply();
+            }
+        }
+    }
+
+    void Apply()
+    {
+        if (variants == null) return;
+        for (int i = 0; i < variants.Length; i++)
+            if (variants[i] != null) variants[i].SetActive(i == index);
+    }
+}
+```
+
+[네트워크 카운터](examples/06-networked-counter.md), [턴제 게임](examples/world/turn-based.md), [네트워크 RPG](examples/world/networked-rpg.md), [주사위 굴리기](examples/prop/dice-roller.md)에서는 같은 방식을 더 큰 스크립트에 적용합니다.
+
+## 관련 문서
+
+[BufferWriter와 BufferReader](api/buffer-reader-writer.md)에서는 페이로드를 구성하는 방법을, [이벤트](events.md)에서는 `OnPlayerJoined`와 `OnPlayerLeft`를, [프롭 스크립팅 가이드](prop-scripting.md)에서는 프롭을 소환한 플레이어와 다른 복사본을 다룹니다. 각종 한도는 [제한](limits.md)에 모아 두었습니다.

@@ -1,170 +1,131 @@
 ---
 title: UnityEngine-rajapinta
-description: Unityn ja TMPro:n sidontojen muodostus ja nimet, maailmaskripteille varatut sidonnat sekä niiden käyttöoikeustarkistukset ja suojaukset.
+description: Unity-rajapinnan toiminta ChilloutVR:n WASM-skripteissä, vain maailmaskriptien käytettävissä olevat tyypit ja jäsenet, tekstuurien, varjostimien, fysiikan ja äänen turvarajat, maailmasta poistuttaessa palautuvat asetukset sekä käytettävät Unity 2022:n nimet.
 tags: [wasm, api, unity]
-sourceHash: "5b05b72aa3d9"
+sourceHash: "11708eeb6cd0"
 ---
 
-Kun WASM-skripti käyttää Unityn tyyppiä, kutsu kulkee generoidun sidontaluokan kautta. Kullakin sidotulla tyypillä on oma `<Type>Links`-luokka, jonka metodit `BindWorld` ja `BindProp` rekisteröivät sidonnat eri linkittäjiin. Maailmaskripteillä on käytössään noin 7 100 Unity-funktiota, kun taas avatarien ja propien skripteillä niitä on noin 6 770. Ero syntyy siitä, että objektien luonti, globaalin tilan muuttaminen, GPU-laskenta ja suora renderöinti on varattu maailmaskripteille. Jokaisesta kutsusta tarkistetaan käyttöalue, ja riskialttiimmissa kutsuissa suojaluokka lisäksi rajaa arvoja tai hylkää ne.
+Skripti käyttää tavallisia Unityn rajapintoja: `UnityEngine`, `UnityEngine.UI`, `TMPro`, `UnityEngine.AI`, `Unity.AI.Navigation`, `UnityEngine.Animations`, `UnityEngine.Rendering`, `UnityEngine.Playables` ja `UnityEngine.EventSystems`. Suurin osa niistä toimii kuten Unityssa. Sivulla kuvataan eroavaisuudet, kuten skriptin oikeus muuttaa eri objekteja, vain maailmaskripteille varatut toiminnot, pelin asettamat kutsukohtaiset rajoitukset ja käytettävät vanhemman Unity-version nimet. Sivulla [Rajapinnan sidonnat](bindings-surface.mdx) luetellaan kaikki sidotut jäsenet, ja kullekin tyypille on oma sivu [tyyppiviitteessä](/wasm/api/types/).
 
-Sidontojen toiminta kuvataan tällä sivulla, ja kaikki sidotut tyypit on lueteltu sivulla [Rajapinnan sidonnat](bindings-surface.mdx).
+## Objektien lukeminen ja muuttaminen
 
-## Sidontaluokkien sijainti [#where-the-binders-live]
+Tietoa lukevat jäsenet (lukumetodit ja vain tietoa palauttavat metodit) hyväksyvät kohteekseen sekä oman sisällön että skenen muun sisällön. Tilaa muuttavat jäsenet (kirjoitusmetodit ja esimerkiksi `SetActive`, `AddForce` ja `Play`) edellyttävät omaan sisältöön kuuluvaa kohdetta. Sama tarkistus tehdään myös argumentteina annettaville objekteille, joten esimerkiksi lauseessa `renderer.sharedMaterial = material` sekä renderöijän että materiaalin on kuuluttava omaan sisältöön. Staattisilla jäsenillä, kuten `Physics.Raycast`, `Time.time` ja `Camera.main`, ei ole kohdeobjektia, joten ne toimivat kaikissa maailman ja propin skripteissä. Sivulla [Rajapintaviite](index.md#your-own-content) määritellään, mikä kuuluu omaan sisältöön.
 
-| Sijainti | Nimiavaruus (kaikki DLL:ssä `Assembly-CSharp.dll`) | Sisältö |
-| --- | --- | --- |
-| CCK ja peli | `WasmScripting.Bindings.<Namespace>` (esimerkiksi `WasmScripting.Bindings.UnityEngine.UI.ImageLinks`) | Yksi generoitu sidontaluokka tyyppiä kohti |
-| CCK ja peli | `WasmScripting.Bindings.Manual` | Käsin kirjoitetut `DebugLinks`, `ObjectLinks`, `GameObjectLinks`, `GraphicsBufferLinks` |
-| CCK ja peli | `WasmScripting` | Suojaluokat |
-| Vain pelissä | `WasmScripting.Bindings.Legacy2022.Legacy2022Links` | Unity 2022:n yhteensopivuustuonnit, jotka rekisteröidään kumpaankin linkittäjään |
+Resurssit, joihin skripti viittaa kentistään (materiaalit, meshit, tekstuurit ja äänileikkeet), lasketaan omaan sisältöön kuuluviksi. Toiselta objektilta luettu resurssi puolestaan kuuluu samaan sisältöön kuin kyseinen objekti. Esimerkiksi toisen propin renderöijältä luettu materiaali on muuta sisältöä, joten sen ominaisuuksia voi lukea, mutta niitä ei voi muuttaa eikä materiaalia voi asettaa omille renderöijille.
 
-`WasmScripting.Bindings.RegisterBindings` kutsuu kaikkia sidontaluokkia, ja sen alussa oleva merkintä kertoo, että luokka generoidaan automaattisesti. CCK:ssa on oma kopio, jotta skriptejä voi suorittaa editorin testitilassa, ja peliasiakas käyttää pelin kopiota.
+Hylätty kutsu aiheuttaa poikkeuksen, jonka viesti voi olla esimerkiksi `Transform_set_position_1 requires Self scope, the target object is ExternalContent.` Avatarin skripteissä jokainen käyttöoikeudet tarkistava jäsen aiheuttaa pelin nykyisessä buildissa poikkeuksen, myös pelkät lukukutsut. Vain `Debug.Log`, `Debug.LogWarning`, `Debug.LogError`, `Object.ToString` ja `Object.GetHashCode` toimivat.
 
-## Tuontimoduulit ja funktioiden nimet [#import-modules-and-names]
+### Säde- ja päällekkäisyystestien palauttamat objektit
 
-Kukin Unity-sidonta määritellään siinä WASM-tuontimoduulissa, joka on nimetty tyypin .NET-nimiavaruuden mukaan.
+`Physics.Raycast`, `OverlapSphere` ja muut kyselyt voivat palauttaa pelaajien, avatarien, muiden propien ja pelin omia törmäyttimiä. Tällaisen törmäyttimen ominaisuudet `transform`, `gameObject`, `parent` ja `position` ovat luettavissa riippumatta siitä, mihin sisältöön törmäytin kuuluu. Kutsu aiheuttaa poikkeuksen, jos skripti yrittää muuttaa törmäytintä sen kuuluessa muuhun sisältöön tai jos objekti on tuhottu kyselyn jälkeen. Tarkista `WasmUtils.GetScopeContext(hit.collider)` ennen muutoksia osumakohteeseen. Sivulla [Propien skriptausopas](../prop-scripting.md) on toimiva esimerkki sädetestistä.
 
-| Tuontimoduuli | Funktioita maailman linkittäjässä |
+## Vain maailmoissa käytettävät tyypit
+
+Näiden tyyppien kaikki jäsenet toimivat vain maailmaskripteissä. Propeissa ja avatareissa kutsut kääntyvät, mutta niillä ei ole vaikutusta.
+
+| Tyyppi | Toiminta |
 | --- | --- |
-| `UnityEngine` | Noin 5 200 |
-| `TMPro` | 639 |
-| `UnityEngine.UI` | 559 |
-| `UnityEngine.Rendering` | 248 |
-| `UnityEngine.AI` | 224 |
-| `UnityEngine.Animations` | 137 |
-| `Unity.AI.Navigation` | 71 |
-| `UnityEngine.Playables` | 17 |
-| `UnityEngine.EventSystems` | 6 |
+| `Input` | Näppäimistön, hiiren ja painikkeiden syötteiden lukeminen (katso [Syötteet](#input)) |
+| `ComputeBuffer`, `ComputeShader`, `GraphicsBuffer` | GPU-puskurit ja laskentatehtävien käynnistäminen, mukaan lukien `GraphicsBuffer.SetData` ja `GetData` |
+| `AvatarBuilder` | `BuildHumanAvatar` ja `BuildGenericAvatar` |
+| `Graphics` | Suora piirtäminen ja `Blit`. Yksi ylikuormitus on käytettävissä myös propeissa, 12 argumentin `DrawMeshInstanced`, jonka viimeiset argumentit ovat `Camera`, `LightProbeUsage`, `LightProbeProxyVolume`. Propissa meshin, materiaalin, ominaisuuslohkon, kameran ja valoluotaintilavuuden on kuuluttava omaan sisältöön tai oltava `null` |
+| `RenderParams` | Kaikki konstruktorit ja ominaisuudet paitsi `lightProbeProxyVolume`, joka toimii myös propeissa |
 
-Taulukon luvut kattavat pelin buildiin generoidut funktiot, mukaan lukien [yhteensopivuustuonnit](#compatibility-imports). Käsin kirjoitetut sidontaluokat tarjoavat lisäksi muutamia funktioita, kuten `Debug_fn_Log_1` ja `Object_fn_Instantiate_1`.
+## Vain maailmoissa käytettävät jäsenet
 
-Funktion nimi muodostuu kaavan `<Type>_<kind>_<Member>_<overload>` mukaan.
-
-| Laji | Esimerkki | Merkitys |
-| --- | --- | --- |
-| `get` | `Transform_get_position_1` | Ominaisuuden lukumetodi |
-| `set` | `Transform_set_position_1` | Ominaisuuden kirjoitusmetodi |
-| `fn` | `Transform_fn_Find_1`, `RenderTexture_fn_GetTemporary_3` | Metodi, jonka lopussa oleva numero erottaa ylikuormitukset toisistaan |
-| `ctor` | `GameObject_ctor_1`, `Material_ctor_2` | Konstruktori |
-
-Jos tyyppi on sisäkkäinen, tyyppiosan nimet erotetaan toisistaan alaviivalla (`ParticleSystem_MainModule_get_duration_1`). Skriptissä käytetään tavallista Unity-rajapintaa, jonka kautta CCK:n lataama vierasmoduulin ajoympäristö (moduuli 0.0.86) välittää kutsut näille funktioille.
-
-## Maailman ja propin linkittäjät [#two-linkers]
-
-`BindingManager` alustaa molemmat linkittäjät kerran kunkin istunnon aikana.
-
-```csharp
-public static void BindWorld(Linker linker) {
-    WasmStubs.DefineWasmStubs(linker);
-    RegisterBindings.RegisterWorld(linker);
-    BindManualShared(linker);
-    ObjectLinks.BindWorldOnly(linker);
-    GameObjectLinks.BindWorldOnly(linker);
-    GraphicsBufferLinks.Bind(linker);
-    // ... CVR world APIs
-}
-```
-
-`BindProp` kutsuu ainoastaan `RegisterBindings.RegisterProp`-metodia ja yhteisiä käsin kirjoitettuja sidontaluokkia. Maailman moduuli linkitetään `WasmManager.WorldLinker`-linkittäjällä, kun taas avatarien ja propien moduulit käyttävät kumpikin `WasmManager.PropLinker`-linkittäjää (`WasmScriptingBridge`). Avatareille ei ole omia sidontoja, joten avatarin skripti käyttää samoja sidontoja kuin propin skripti.
-
-Funktio voi puuttua linkittäjästä ilman latausvirhettä, sillä ennen instansointia `WasmVM` korvaa jokaisen ilman sidontaa jääneen tuonnin nollatuloksen palauttavalla tyngällä. Jos propin skripti kutsuu vain maailmoille tarkoitettua funktiota, se saa ilman poikkeusta tulokseksi `0`, `false`, nollilla täytetyn tietuerakenteen tai tyhjän merkkijonon. Jos kutsun pitäisi palauttaa objekti, moduuli saa kahvan `0` ja luo sille kääreen, sillä vain `-1` tarkoittaa null-arvoa. Kääre ei viittaa pyydettyyn objektiin. Jos samaa koodia voidaan suorittaa myös propissa, tarkista sisältötyyppi, ennen kuin käytät vain maailmoille tarkoitettua kutsua.
-
-## Vain maailmoissa käytettävät tyypit [#world-only-types]
-
-Metodi `BindProp` on tyhjä seitsemässä sidontaluokassa, jotka vastaavat tyyppejä `Input`, `Graphics`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `RenderParams` ja `AvatarBuilder`. Vain maailmaskriptit voivat käyttää myös käsin kirjoitettuja sidontoja `GraphicsBuffer.SetData` ja `GetData`. Yhteensopivuussidontaluokka rekisteröi samat funktiot kumpaankin linkittäjään ja tuo siten propien käyttöön kaksi jäsentä. Ne ovat 12 argumentin `Graphics.DrawMeshInstanced`-ylikuormitus (jonka viimeiset argumentit ovat `Camera`, `LightProbeUsage` ja `LightProbeProxyVolume`) sekä ominaisuus `RenderParams.lightProbeProxyVolume`. Kun propin skripti kutsuu tätä `DrawMeshInstanced`-ylikuormitusta, polygoniverkon, materiaalin, ominaisuuslohkon, kameran ja valoluotaintilavuuden on joko kuuluttava propin omaan sisältöön tai oltava null-arvoja. Propissa kaikki muut `Graphics`-kutsut ja kaikki `RenderParams`-konstruktorit ovat tynkiä.
-
-## Vain maailmoissa käytettävät jäsenet [#world-only-members]
-
-Yhteisissäkin sidontaluokissa on jäseniä, jotka jäävät propin linkittäjän ulkopuolelle. Ne liittyvät objektien luontiin, globaaliin tilaan tai suoraan renderöintiin.
+Seuraavat yhteisten tyyppien jäsenet toimivat vain maailmaskripteissä. Ne luovat objekteja, muuttavat koko instanssin jakamaa tilaa tai renderöivät suoraan. Propeissa ja avatareissa kutsut kääntyvät, mutta niillä ei ole vaikutusta.
 
 | Ryhmä | Jäsenet |
 | --- | --- |
-| Objektien luominen | `Object.Instantiate` (kaikki neljä ylikuormitusta) ja `GameObject.AddComponent` (käsin kirjoitettu, `BindWorldOnly`) |
-| Objektien luominen | Konstruktorit `GameObject`, `Material`, `Mesh`, `Texture2D` (kaikki ylikuormitukset paitsi `Texture2D(int, int, TextureFormat, int, bool, bool, bool, string)`), `Texture2DArray`, `Texture3D`, `Cubemap`, `CubemapArray`, `RenderTexture`, `CustomRenderTexture`, `AnimationClip`, `AnimatorOverrideController`, `AvatarMask`, `Font`, `TextAsset`, `ComputeBuffer`, `GraphicsBuffer` ja `RenderParams`. Yhteensopivuussidontaluokka lisää konstruktorin `new PhysicMaterial(...)` ja kahdeksan argumentin `Texture2D`-konstruktorin kumpaankin linkittäjään, joten ne toimivat myös propeissa. |
-| Objektien luominen | Tehdasmetodit `Sprite.Create`, `AudioClip.Create`, `RenderTexture.GetTemporary` / `ReleaseTemporary`, `Texture2D.PackTextures` ja `Collider2D.CreateMesh` |
-| Globaali tila | Kaikki `RenderSettings`-kirjoitusmetodit (sumu, ympäristövalaistus, skybox, aurinko ja heijastukset) |
-| Globaali tila | `Shader.SetGlobal*` |
-| Globaali tila | `Physics.gravity`, `Physics2D.gravity`, `Physics2D.SetLayerCollisionMask` |
-| Globaali tila | `Time.timeScale`, `Random.InitState` |
-| Globaali tila | `QualitySettings.shadowDistance`, `shadowCascade2Split`, `shadowCascade4Split` |
-| Globaali tila | `NavMesh.AddNavMeshData`, `AddLink`, `RemoveNavMeshData`, `RemoveLink`, `RemoveAllNavMeshData`, `CreateSettings`, `RemoveSettings`, `SetAreaCost`, `CalculateTriangulation`, `avoidancePredictionTime` |
-| Globaali tila | `NavMeshSurface.BuildNavMesh`, `UpdateNavMesh`, `AddData`, `RemoveData` |
-| Globaali tila | `Canvas.ForceUpdateCanvases`, `ParticleSystem.SetMaximumPreMappedBufferCounts` |
-| Suora renderöinti | `Camera.Render`, `RenderWithShader`, `RenderToCubemap`, `RenderDontRestore`, `SetTargetBuffers`, `SetupCurrent`, `CopyFrom` sekä `AddCommandBuffer`- ja `RemoveCommandBuffer`-metodien muunnelmat |
+| Objektien luominen | `Object.Instantiate` (kaikki ylikuormitukset) ja `GameObject.AddComponent` |
+| Objektien luominen | Tyyppien `GameObject`, `Material`, `Mesh`, `Texture2D` (kaikki ylikuormitukset paitsi `Texture2D(int, int, TextureFormat, int, bool, bool, bool, string)`), `Texture2DArray`, `Texture3D`, `Cubemap`, `CubemapArray`, `RenderTexture`, `CustomRenderTexture`, `AnimationClip`, `AnimatorOverrideController`, `AvatarMask`, `Font`, `TextAsset`, `ComputeBuffer`, `GraphicsBuffer`, `RenderParams` konstruktorit |
+| Objektien luominen | `Sprite.Create`, `AudioClip.Create`, `RenderTexture.GetTemporary` ja `ReleaseTemporary`, `Texture2D.PackTextures`, `Collider2D.CreateMesh` |
+| Jaettu tila | Kaikki tyypin `RenderSettings` kirjoitusmetodit (sumu, ympäristövalaistus, skybox, aurinko, heijastukset) |
+| Jaettu tila | `Shader.SetGlobal*` |
+| Jaettu tila | `Physics.gravity`, `Physics2D.gravity`, `Physics2D.SetLayerCollisionMask` |
+| Jaettu tila | `Time.timeScale`, `Random.InitState` |
+| Jaettu tila | `QualitySettings.shadowDistance`, `shadowCascade2Split`, `shadowCascade4Split` |
+| Jaettu tila | `NavMesh.AddNavMeshData`, `AddLink`, `RemoveNavMeshData`, `RemoveLink`, `RemoveAllNavMeshData`, `CreateSettings`, `RemoveSettings`, `SetAreaCost`, `CalculateTriangulation` ja ominaisuuden `avoidancePredictionTime` kirjoitusmetodi |
+| Jaettu tila | `NavMeshSurface.BuildNavMesh`, `UpdateNavMesh`, `AddData`, `RemoveData` |
+| Jaettu tila | `Canvas.ForceUpdateCanvases`, `ParticleSystem.SetMaximumPreMappedBufferCounts` |
+| Suora renderöinti | `Camera.Render`, `RenderWithShader`, `RenderToCubemap`, `RenderDontRestore`, `SetTargetBuffers`, `SetupCurrent`, `CopyFrom` sekä `AddCommandBuffer`, `AddCommandBufferAsync`, `RemoveCommandBuffer`, `RemoveCommandBuffers`, `GetCommandBuffers` |
 | Suora renderöinti | `ReflectionProbe.RenderProbe`, `BlendCubemap`, `UpdateCachedState` |
 | Suora renderöinti | `Texture2D.ReadPixels` |
+| Ääniasetukset | Ominaisuuksien `AudioSource.priority` ja `AudioSource.spatialize` kirjoitusmetodit |
 
-Näitä ominaisuuksia, kuten `RenderSettings.fogColor` ja `Time.timeScale`, voi lukea kaikkien sisältötyyppien skripteistä. Vain maailmaskriptit voivat kirjoittaa niihin.
+Propeissa näitä ominaisuuksia, esimerkiksi `RenderSettings.fogColor`, `Time.timeScale` tai `AudioSource.priority`, voi edelleen lukea. Vain kirjoittaminen on varattu maailmoille. Unity 2022:n vanhoista nimistä kaksi jäsentä toimii propeissa, vaikka niiden ryhmä on varattu maailmoille: `new PhysicMaterial(...)` ja kahdeksan argumentin `Texture2D`-konstruktori. Myös arvokonstruktorit, kuten `new MaterialPropertyBlock()`, `new Gradient()` ja `new Keyframe(...)`, toimivat propeissa.
 
-## Käyttöoikeustarkistukset [#access-checks]
+`AudioSource.SetSpatializerFloat` ei tee mitään missään sisältötyypissä ja palauttaa arvon `false` (katso [Puuttuvat rajapinnat](not-exposed.md#in-the-module-but-not-callable)).
 
-Generoitu funktio selvittää ensin, mihin sen käyttämät kahvat viittaavat, ja tarkistaa sitten käyttöoikeudet `CheckAccess`-metodilla ennen Unityn rajapinnan kutsumista.
+## Rajoitukset ja turvasäännöt
+
+Peli tarkistaa tai rajaa joidenkin kutsujen argumentteja. Sallitun alueen ulkopuolella oleva arvo joko aiheuttaa kutsussa poikkeuksen taulukossa annetulla viestillä (peli kirjaa sen lokiin `InvalidOperationException`-poikkeuksena) tai rajataan sallitulle välille ilman ilmoitusta.
+
+| Kohde | Sääntö | Rajojen ylityksen seuraus |
+| --- | --- | --- |
+| Tekstuurin koko | Leveys, korkeus ja syvyys välillä 1 ja 16 384, enintään 1 GiB tekstuuria tai renderöintitekstuuria kohden (mip-tasot mukaan luettuina) | Poikkeus `Texture dimensions are out of range: ...`, `Texture size is too large to be constructed at runtime: ...` tai renderöintitekstuurille `RenderTexture size is too large: ...` |
+| Alustamattomat tekstuurit | `createUninitialized: true` hylätään | Poikkeus `Uninitialized texture creation is not allowed ...` |
+| Varjostimien globaalit ominaisuudet | `Shader.SetGlobal*` hyväksyy vain `Shader.PropertyToID`-metodin palauttaman tunnisteen nimelle, joka alkaa merkkijonolla `_CCK`, `_AudioTexture` tai `_Udon`. Käytössä ovat vain tunnisteen ottavat ylikuormitukset | Poikkeus `Global shader properties must use an id returned by Shader.PropertyToID for a name starting with _CCK/_AudioTexture/_Udon.` |
+| Painovoima | Ominaisuuksien `Physics.gravity` ja `Physics2D.gravity` arvojen on oltava äärellisiä, ja vektorin pituus saa olla enintään 1000 | Poikkeus `Physics.gravity magnitude is capped at 1000.` tai `Physics.gravity must be a finite number.` (vastaavat viestit `Physics2D.gravity magnitude is capped at 1000.` ja `Physics2D.gravity must be a finite number.` ominaisuudelle `Physics2D.gravity`) |
+| Varjot | `QualitySettings.shadowDistance` rajataan välille 0 ja 10 000, varjokaskadien jakokohdat välille 0 ja 1 | Arvo rajataan |
+| Tasot ja alueet | Metodin `Physics2D.SetLayerCollisionMask` tasot ja metodin `NavMesh.SetAreaCost` alueet välillä 0 ja 31 | Poikkeus `Layer index must be 0..31.` tai `Area index must be 0..31.` |
+| NavMesh | `NavMesh.avoidancePredictionTime` rajataan välille 0 ja 60. `NavMesh.RemoveSettings` poistaa vain oman maailman luomia agenttiasetuksia | Arvo rajataan tai syntyy poikkeus `Only agent settings created by this world's scripts can be removed.` |
+| Valot | `Light.cullingMask` poistaa pelin varaamat tasot 13, 14 ja 15 | Kyseiset bitit nollataan |
+| Äänileikkeet | `AudioClip.Create` edellyttää 1:stä 8:aan kanavaa, näytteenottotaajuutta välillä 1 000 ja 192 000 Hz ja enintään 48 000 000 näytettä kaikkien kanavien osalta yhteensä | Poikkeus `AudioClip.Create: invalid length/channels/frequency.` tai `... clip is too large to be created at runtime.` |
+
+`AudioSource.PlayClipAtPoint` toistaa äänileikkeen täysin kolmiulotteisena maailman äänitehostelähdön kautta, ja äänenvoimakkuus rajataan välille 0 ja 1. Peli asettaa äänen prioriteetin ja tilallistuksen oman maailma- tai prop-äänensä mukaisesti sen mukaan, kumpi skriptityyppi toisti äänen. Kun maailmaskripti lisää `AudioSource`-komponentin metodilla `AddComponent`, myös sen ääni ohjataan maailman äänitehostelähtöön.
+
+Tämä maailmaskripti ohjaa varjostimen globaalia ominaisuutta, jonka mikä tahansa maailman materiaali voi lukea nimellä `_CCKPulse`.
 
 ```csharp
-WasmBindingUtils.CheckAccess(current, CVRScriptOwnerContext.Any,
-    CVRScriptScopeContext.Self, current.AccessManager.GetScope(selfId),
-    "Transform_set_position_1");
-val.position = position;
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class GlobalPulse : WasmBehaviour
+{
+    int pulseId;
+
+    void Start()
+    {
+        // Only ids from Shader.PropertyToID for names starting with _CCK, _AudioTexture or _Udon are accepted.
+        pulseId = Shader.PropertyToID("_CCKPulse");
+    }
+
+    void Update()
+    {
+        Shader.SetGlobalFloat(pulseId, Mathf.Sin(Time.time) * 0.5f + 0.5f);
+    }
+}
 ```
 
-Koska linkittäjä on jo rajannut skriptin käytettävissä olevat kutsut, tarkistus ei enää tarvitse sisältötyyppiä argumentiksi. Tarkistettavia tietoja ovat kutsussa käytettyjen kahvojen käyttöalueet ja skriptin omistajuus.
+## Maailmasta poistuttaessa palautuva tila
 
-| Tarkistettava tieto | Arvot |
-| --- | --- |
-| Jokaisen kutsussa käytetyn kahvan käyttöalue | `Self` (omassa sisällössä), `ExternalContent` (kaikki muu skenessä, myös CVR:n objektit) tai `None` (prefab-resurssit, joihin ei ole pääsyä) |
-| Ajossa olevan skriptin omistaja | Esineille `Self` tai `Other`, maailmoille `Any` |
+Kun pelaaja poistuu maailmasta, peli palauttaa jaetun tilan, jottei se siirry seuraavaan maailmaan. `Time.timeScale` palautuu arvoon 1, painovoima arvoon `(0, -9.81, 0)` sekä 3D- että 2D-fysiikassa, kaikki 2D-tasojen törmäysmaskit kattamaan kaikki tasot ja varjoetäisyys arvoon 50 neljällä varjokaskadilla ja oletusjakokohdilla. Skriptien kirjoittamat varjostimien globaalit ominaisuudet nollataan, vapauttamatta jätetyt tilapäiset renderöintitekstuurit vapautetaan ja skriptien lisäämät NavMesh-tiedot, linkit ja agenttiasetukset poistetaan. Myös paikallisen pelaajan liikkumisasetukset palautetaan (katso [LocalPlayer.CharacterController](character-controller.md)). Maailman sisällä asetukset eivät palaudu itsestään, joten palauta arvot skriptistä, kun skriptattu kohtaus on ohi.
 
-Generoitu sidontaluokka valitsee käyttöaluemaskin jäsenen lajin mukaan.
+## Syötteet
 
-| Jäsenen laji | Käyttöaluemaski | Vaikutus |
-| --- | --- | --- |
-| Lukumetodit ja muut vain tietoa lukevat metodit | `Self` tai `ExternalContent` | Voit lukea skenestä kaikkea muuta paitsi prefab-resursseja, myös pelaajia ja pelin omia objekteja. |
-| Kirjoitusmetodit ja muut tilaa muuttavat metodit | `Self` | Voit muuttaa vain oman sisältösi objekteja. Myös argumentteina annetut objektit tarkistetaan. |
-| Staattiset jäsenet | `Self` tai `Self` / `ExternalContent` | Kohteen käyttöalueeksi annetaan `Any`, joten käyttöaluetarkistus menee aina läpi ja vain omistajuustarkistus vaikuttaa. |
+`UnityEngine.Input` (`GetKey`, `GetKeyDown`, `GetAxis`, `GetButton`, `GetMouseButton`, `anyKey`, `inputString` ja muut) toimii vain maailmaskripteissä. Pelin nykyisessä buildissa mikään ei suodata näitä lukukutsuja, joten myös valikkoa käytettäessä painetut näppäimet välittyvät skriptille. Jos tällä on merkitystä, jätä näppäinpainallukset huomiotta, kun skriptin oma käyttöliittymä ei ole käytössä. `Input` ei tarjoa käyttökelpoista tietoa VR-ohjaimista eikä ole lainkaan käytettävissä propeissa tai avatareissa, joten [CVR:n syötteet](cvr-input.md) on yleensä parempi vaihtoehto.
 
-Kaikki generoidut sidontaluokat käyttävät omistajamaskia `Any`, mutta pelin tässä buildissa `CVRScriptContext` tunnistaa vain `CVRSpawnable`-propit ja `CVRWorld`-maailmat. Avatarin juuriobjektin omistajakonteksti on siksi `None`, jota edes `Any`-omistajamaski ei hyväksy. Avatarin skriptissä hylätään näin jokainen Unity-kutsu, johon sisältyy `CheckAccess`-tarkistus. Omistajuuden ehdot kuvataan sivulla [Käyttöoikeudet](../permissions.md).
+## Unity 2022:n nimet
 
-Jos tarkistus hylkää kutsun, vierasmoduulissa syntyy `WasmAccessDeniedException`-poikkeus, jonka viesti voi olla esimerkiksi `Transform_set_position_1 requires Self scope, the target object is ExternalContent.` Jos mitä tahansa sidontaa kutsutaan muussa kuin pääsäikeessä, se aiheuttaa `InvalidOperationException`-poikkeuksen.
+CCK:n WASM-moduuli on tehty Unity 2022:n pohjalta, mutta peli käyttää Unity 6:ta, jossa useita jäseniä on nimetty uudelleen. Käytä skriptissä Unity 2022:n nimiä, jotka peli ohjaa vastaaville Unity 6:n jäsenille. Ne toimivat maailmoissa ja propeissa tavallisten omaa sisältöä koskevien sääntöjen mukaan ja aiheuttavat avatareissa poikkeuksen muiden käyttöoikeudet tarkistavien jäsenten tavoin.
 
-### Säde- ja päällekkäisyystestien palauttamat objektit [#objects-returned-by-raycasts-and-overlaps]
-
-`Physics.Raycast`, `OverlapSphere` ja muut kyselyt voivat palauttaa pelaajien, avatarien, muiden propien tai pelin omia törmäyttimiä. `WasmScripting.WasmAccessManager.GetWrappedObjectScope` määrittää jokaisen skenessä olevan, tuhoamattoman objektin käyttöalueen. Käyttöalue on `Self` skriptin omalle sisällölle ja `ExternalContent` kaikelle muulle, myös tunnisteella `ABI_INTERNAL_OBJECT` merkityille objekteille. Siksi tällaisen törmäyttimen `transform`-, `gameObject`-, `parent`- tai `position`-ominaisuuden lukeminen läpäisee tarkistuksen pelin nykyisessä buildissa. Pelin luettelotyypissä on myös arvo `GameInternal`, jota peli ei anna millekään objektille.
-
-Kutsu aiheuttaa poikkeuksen, jos kahvan käyttöalue on `None` (prefab-resurssi), objekti on tuhottu kahvan saamisen jälkeen (vanhentuneesta kahvasta seuraa `WasmInvalidHandleException`) tai kutsu kohdistuu kirjoitusmetodiin, joka vaatii käyttöalueen `Self`. Tarkista käyttöalue kutsulla `WasmUtils.GetScopeContext(obj)`, ennen kuin etenet osumakohteen objektihierarkiassa. Tarkistus on kevyt tapa varautua kaikkiin kolmeen tilanteeseen. Sen käyttö kuvataan [propien skriptausoppaassa](../prop-scripting.md#raycasting-from-a-prop).
-
-## Suojaukset [#guards]
-
-Osassa sidonnoista Unity-kutsu kulkee suojaluokan kautta. Nämä luokat ovat `WasmScripting.WasmEngineGuards`, `WasmScripting.WasmGlobalStateGuards`, `WasmScripting.WasmShaderGuards`, `WasmScripting.WasmTextureGuards` ja `WasmScripting.WasmInputGate`, joista on vastaavat kopiot CCK:n omassa `WasmScripting`-nimiavaruudessa (Assembly-CSharp.dll).
-
-| Suojaluokka | Rajoitukset |
-| --- | --- |
-| `WasmTextureGuards` | Tekstuurikonstruktorit ja `RenderTexture.GetTemporary` hylkäävät tekstuurit, joiden jokin ulottuvuus ylittää 16384 tai koko ylittää 1 GiB. Alustamattoman tekstuurin luominen (`createUninitialized: true`) aiheuttaa poikkeuksen. Skriptin vapauttamatta jättämät tilapäiset tekstuurit vapautetaan, kun maailma puretaan muistista. |
-| `WasmShaderGuards` | `Shader.SetGlobal*` hyväksyy vain `Shader.PropertyToID`-metodilta saadun tunnisteen nimelle, joka alkaa merkkijonolla `_CCK`, `_AudioTexture` tai `_Udon`. Asetetut globaalit arvot nollataan, kun maailma puretaan muistista. |
-| `WasmGlobalStateGuards` | Painovoiman voimakkuuden on oltava äärellinen ja enintään 1000. Varjoetäisyys rajataan välille 0..10000 ja varjokaskadien jakokohdat välille 0..1. Taso- ja alueindeksien on oltava välillä 0..31. Skriptien lisäämät NavMesh-tiedot, linkit ja agenttiasetukset kirjataan talteen. `RemoveSettings` poistaa vain tämän maailman luomia asetuksia. |
-| `WasmEngineGuards` | Kun `Light.cullingMask` kirjoitetaan, tasot 13, 14 ja 15 poistetaan (maski `57344`). `AudioClip.Create` vaatii vähintään yhden ja enintään kahdeksan kanavaa sekä näytteenottotaajuudeksi vähintään 1 000 ja enintään 192 000 Hz. Näytteitä saa olla yhteensä enintään 48 000 000. `AudioSource.PlayClipAtPoint` ja `GameObject.AddComponent<AudioSource>` ohjaavat äänen maailman äänimikseriryhmään. `Destroy` poistaa objektin myös sisällön siivousluettelosta. |
-| `WasmInputGate` | `Input`-luku palauttaa `0`, `false` tai tyhjän merkkijonon, kun CVR estää syötteen esimerkiksi kohdistuksen ollessa valikossa. |
-
-Kun maailma puretaan muistista, `WasmGlobalStateGuards.RestoreAll` palauttaa globaalin tilan. Metodi palauttaa aikakertoimen (`Time.timeScale = 1`), painovoiman (`(0, -9.81, 0)`), kaikki 2D-tasojen törmäysmaskit, varjoetäisyyden ja varjokaskadit. Samalla se hoitaa taulukossa kuvatut varjostimiin, tekstuureihin ja NavMeshiin liittyvät toimet.
-
-## Yhteensopivuustuonnit [#compatibility-imports]
-
-CCK:n WASM-moduuli on generoitu Unity 2022:n pohjalta, mutta peli käyttää Unity 6:ta, jossa useiden jäsenten nimi tai allekirjoitus on muuttunut. Sekä `RegisterBindings.RegisterWorld` että `RegisterBindings.RegisterProp` kutsuvat viimeiseksi metodia `WasmScripting.Bindings.Legacy2022.Legacy2022Links.Register`. Rekisteröinti sallii aiempien sidontojen korvaamisen, ja kumpaankin linkittäjään lisätään samat 134 funktiota. Sidontaluokka on vain pelissä, ja sen rekisteröivät sekä public-scripting- että public-nightly-haaran buildit.
-
-Useimmat näistä funktioista vastaavat tuonteihin, joita yksikään Unity 6:n sidontaluokka ei määrittele, ja välittävät kutsun uudelleennimetylle jäsenelle.
-
-| Nimi CCK-moduulissa | Pelissä käytettävä jäsen |
+| Skriptissä käytettävä nimi | Vastaava jäsen pelissä |
 | --- | --- |
 | `Rigidbody.velocity`, `ArticulationBody.velocity`, `Rigidbody2D.velocity` | `linearVelocity` |
-| `Rigidbody.drag`, `angularDrag` (myös tyypeissä `Rigidbody2D`, `AreaEffector2D` ja `PointEffector2D`) | `linearDamping`, `angularDamping` |
-| `PhysicMaterial` (konstruktorit ja kaikki ominaisuudet) | `PhysicsMaterial` |
+| `Rigidbody.drag`, `angularDrag` ja samat jäsenet tyypeillä `Rigidbody2D`, `AreaEffector2D` ja `PointEffector2D` | `linearDamping`, `angularDamping` |
+| `PhysicMaterial`, sen konstruktorit ja kaikki ominaisuudet | `PhysicsMaterial` |
 | `Physics2D.velocityThreshold` (vain luku) | `Physics2D.bounceThreshold` |
 
-Muut funktiot kutsuvat samannimistä jäsentä. Näitä ovat `Object.GetInstanceID`, `RaycastHit.colliderInstanceID`, `ColliderHit.instanceID`, `Rigidbody.SetDensity`, `Rigidbody2D.isKinematic`, `Collider2D.usedByComposite`, `ContactFilter2D.NoFilter`, `Light.shape` ja `cookieSize`, `ParticleSystem.SetTrails`, `Sprite.GetPhysicsShapeCount` ja `GetPhysicsShapePointCount`, `Physics.BakeMesh` sekä tyyppien `Physics` ja `Physics2D` ominaisuuden `autoSyncTransforms` lukumetodit. Mukana ovat myös tyypin `Physics2D` törmäystestit `BoxCastNonAlloc`, `CapsuleCastNonAlloc`, `CircleCastNonAlloc` ja `LinecastNonAlloc`, neljä `RaycastNonAlloc`- ja kaksi `GetRayIntersectionNonAlloc`-ylikuormitusta, `OffMeshLink`, `OffMeshLinkData.offMeshLink`, `NavMeshLinkInstance.Remove`, `owner` ja `valid` sekä tyyppien `TMP_Text`, `TMP_Asset`, `TMP_FontAsset`, `TMP_SpriteAsset` ja `TMP_CharacterInfo` jäsenet. Yhteensopivuustuonteihin kuuluu lisäksi muutama ylikuormitus (`TMP_Text.SetText(string, bool)`, `TMP_Dropdown.OptionData(string, Sprite)`, kahdeksan argumentin `Texture2D`-konstruktori ja `BaseMeshEffect.ModifyMesh(Mesh)`). Metodit `TMP_TextInfo.Clear` ja `ClearLineInfo` on sidottu, mutta ne vain tarkistavat käyttöoikeuden tyhjentämättä mitään.
+Myös seuraavat jäsenet toimivat Unity 2022:n mukaisessa muodossaan: `Object.GetInstanceID`, `RaycastHit.colliderInstanceID`, `ColliderHit.instanceID`, `Rigidbody.SetDensity`, `Rigidbody2D.isKinematic`, `Collider2D.usedByComposite`, `ContactFilter2D.NoFilter`, `Light.shape` ja `cookieSize`, `ParticleSystem.SetTrails`, `Sprite.GetPhysicsShapeCount` ja `GetPhysicsShapePointCount`, `Physics.BakeMesh`, tyyppien `Physics` ja `Physics2D` ominaisuuden `autoSyncTransforms` lukumetodit, tyypin `Physics2D` törmäystestit `BoxCastNonAlloc`, `CapsuleCastNonAlloc`, `CircleCastNonAlloc`, `LinecastNonAlloc`, `RaycastNonAlloc` ja `GetRayIntersectionNonAlloc`, `OffMeshLink`, `OffMeshLinkData.offMeshLink`, `NavMeshLinkInstance.Remove`, `owner` ja `valid`, `NavMeshLink.costModifier` (skriptissä tyyppiä `int`), tyypin `GlobalKeyword` konstruktori ja jäsenet `Create`, `name` ja `ToString` sekä tyypin `CommandBuffer` avainsanametodit, jotka ottavat tämän tyypin argumenttina. Lisäksi toimivat tyyppien `TMP_Text`, `TMP_Asset`, `TMP_FontAsset`, `TMP_SpriteAsset` ja `TMP_CharacterInfo` jäsenet, kuten `TMP_Text.enableWordWrapping` ja `enableKerning`, sekä ylikuormitukset `TMP_Text.SetText(string, bool)`, `TMP_Dropdown.OptionData(string, Sprite)`, `Texture2D(int, int, TextureFormat, int, bool, bool, bool, string)` ja `BaseMeshEffect.ModifyMesh(Mesh)`.
 
-Yhdeksän funktiota korvaa generoidun sidonnan, koska moduuli kutsuu niitä eri allekirjoituksella. Näitä ovat `NavMeshLink.costModifier` (moduulissa kokonaisluku, Unity 6:ssa liukuluku), tyypin `CommandBuffer` metodien `EnableKeyword`, `DisableKeyword` ja `SetKeyword` ylikuormitukset, jotka ottavat `GlobalKeyword`-tyyppisen argumentin, sekä tyypin `GlobalKeyword` konstruktori ja jäsenet `Create`, `name` ja `ToString`. Moduulissa `GlobalKeyword` esitetään kahvana, ja yhteensopivuusversiot hyväksyvät sen kahvana.
+| Tilanne | Seuraus |
+| --- | --- |
+| Skriptissä käytetään Unity 6:n nimeä, kuten `linearVelocity`, `linearDamping`, `textWrappingMode` tai `PhysicsMaterial` | Koonti epäonnistuu, koska moduulissa ei ole kyseistä jäsentä |
+| Muulle sisällölle kutsutaan metodia `Object.GetInstanceID` tai tyypin `TMP_Asset` ominaisuuksien `hashCode`, `instanceID` ja `materialHashCode` lukumetodeja tai luetaan ominaisuutta `TMP_FontAsset.version` tai `TMP_SpriteAsset.version` | Syntyy poikkeus, sillä nämä lukukutsut edellyttävät omaa sisältöä. Vertaa objekteja operaattorilla `==` tai käytä metodia `GetHashCode()` |
+| `TMP_TextInfo.Clear` tai `ClearLineInfo` | Suoritetaan, mutta ei tyhjennä mitään |
 
-Kaikki yhteensopivuusfunktiot käyttävät omistajamaskia `Any` ja tavallisia käyttöaluemaskeja. Useimmat lukumetodit hyväksyvät kohteen käyttöalueella `Self` tai `ExternalContent`, kun taas kirjoitusmetodit ja muut tilaa muuttavat metodit vaativat käyttöalueen `Self`. Käyttöalueen `Self` vaativat myös lukukutsu `Object.GetInstanceID`, tyypin `TMP_Asset` ominaisuuksien `hashCode`, `instanceID` ja `materialHashCode` lukumetodit sekä `TMP_FontAsset.version` ja `TMP_SpriteAsset.version`. Siksi `GetInstanceID` aiheuttaa poikkeuksen, jos kutsu kohdistuu toisen pelaajan tai toisen propin objektiin. Avatarissa kaikki yhteensopivuuskutsut aiheuttavat poikkeuksen muiden käyttöoikeudet tarkistavien kutsujen tavoin.
+## Aiheesta lisää
 
-## Aiheesta lisää [#related]
-
-Kaikki sidotut tyypit ja vain maailmoille varattujen tyyppien merkinnät löytyvät sivulta [Rajapinnan sidonnat](bindings-surface.mdx). Sidontaa vaille jääneet tyypit ja jäsenet on koottu sivulle [Puuttuvat rajapinnat](not-exposed.md). Käyttöalueen ja omistajuuden säännöt kuvataan sivulla [Käyttöoikeudet](../permissions.md) ja `CVR`-tuontimoduuli sivulla [CVR:n isäntäfunktiot](cvr-bindings.md).
+Sivulla [Rajapinnan sidonnat](bindings-surface.mdx) luetellaan kaikki sidotut tyypit ja jäsenet, sivulla [Puuttuvat rajapinnat](not-exposed.md) kuvataan puuttuvat toiminnot ja sivulla [CVR-rajapinta](cvr-bindings.md) ChilloutVR:n tyypit.

@@ -1,54 +1,54 @@
 ---
 title: "Content Creation Kit"
-description: "Content Creation Kit (CCK) to zestaw narzędzi dla Unity do tworzenia i publikowania avatarów, światów i propów w ChilloutVR."
+description: "Content Creation Kit (CCK) to zestaw narzędzi dla Unity do budowania i publikowania avatarów, światów i propów w ChilloutVR."
 tags: [cck, overview]
-sourceHash: "901447266b5d"
+sourceHash: "10eea6b8e331"
 ---
 
-Content Creation Kit to pakiet dla Unity, który służy do budowania avatarów, światów i propów oraz przesyłania ich do ChilloutVR. Dokumentacja dotyczy wersji CCK 4.0.3 (4.0.3-Preview.2-WASM).
+CCK to pakiet Unity przeznaczony do budowania avatarów, światów i obiektów do przywołania (propów) oraz przesyłania ich do ChilloutVR. Dokumentacja dotyczy wersji CCK 4.0.3 (4.0.3-Preview.2-WASM).
 
-Pakiet zawiera narzędzia, komponenty i procesy budowania, które przygotowują zawartość projektu Unity do publikacji. Obejmuje komponenty z informacjami o zasobach, panel budowania, mechanizmy walidacji oraz funkcje tagowania i przeglądania zawartości.
+Pakiet udostępnia narzędzia, komponenty i procesy budowania, które pozwalają przygotować zawartość projektu Unity do publikacji. Obejmuje komponenty opisujące zasoby, panel budowania, kontrolę poprawności, tagowanie zawartości i przeglądarkę zawartości.
 
 ## Dokumentacja [#reference]
 
 <CardGrid>
   <LinkCard
     title="Katalog komponentów"
-    description="Działanie wszystkich komponentów CVR, serializowane przez nie dane i typy zawartości, w których gra je dopuszcza."
+    description="Wszystkie komponenty CVR, ich działanie, serializowane dane i rodzaje zawartości, w których gra je dopuszcza."
     href="/cck/components/"
   />
   <LinkCard
     title="Limity zawartości"
-    description="Wszystkie limity, które gra narzuca avatarom, propom i światom, oraz skutki ich przekroczenia."
+    description="Wszystkie stałe ograniczenia nakładane przez grę na avatary, propy i światy oraz skutki ich przekroczenia."
     href="/cck/content-limits/"
   />
   <LinkCard
     title="Dozwolone komponenty"
-    description="Komponenty Unity, CCK i innych dostawców oraz cele Unity Event dozwolone w poszczególnych rodzajach zawartości."
+    description="Komponenty Unity, CCK i innych dostawców oraz cele zdarzeń Unity dopuszczane w poszczególnych rodzajach zawartości i sposób ustalania, co usunięto."
     href="/cck/allowed-components/"
   />
   <LinkCard
     title="Filtrowanie zawartości"
-    description="Filtrowanie przy wczytywaniu zawartości, ustawienia gracza, blokowanie zawartości, podmiana shaderów i tworzenie kopii materiałów."
+    description="Operacje wykonywane przy wczytywaniu zawartości, w tym filtry graczy, blokowanie zawartości, zastępowanie shaderów i tworzenie kopii materiałów."
     href="/cck/content-filtering/"
   />
   <LinkCard
     title="Warstwy"
-    description="Warstwy zarezerwowane przez grę, warstwy dostępne dla propów oraz ich wpływ na kolizje i kamery."
+    description="Warstwy zarezerwowane przez grę, warstwy dostępne dla propów oraz ich znaczenie dla kolizji i renderowania przez kamery."
     href="/cck/layers/"
   />
   <LinkCard
     title="Zachowania stanów"
-    description="Zachowania stanów komponentu Animator dostępne w CCK, czyli Animator Driver, BodyControl i StateMachineCallbackSender."
+    description="Zachowania stanów komponentu Animator w CCK: Animator Driver, BodyControl i StateMachineCallbackSender."
     href="/cck/state-behaviours/"
   />
   <LinkCard
     title="Testowanie i wydajność"
-    description="Narzędzia gry do testowania i optymalizacji zawartości, w tym Shader Performance Viewer, gizma, MockHMD i propy offline."
+    description="Narzędzia do testowania i optymalizacji zawartości w grze: Shader Performance Viewer, gizma, szczegółowe logi, MockHMD i propy offline."
     href="/cck/testing-and-performance/"
   />
 </CardGrid>
 
-<Aside type="tip" title="Skrypty">
-Sekcja [Skrypty WASM](../wasm/) omawia logikę skryptów w światach, propach i avatarach oraz zawiera dokumentację API, opis modelu uprawnień i przykładowe projekty.
+<Aside type="tip" title="Pisanie skryptów">
+Sekcja [Skrypty WASM](../wasm/) poświęcona jest logice skryptów w światach, propach i avatarach. Zawiera także dokumentację API, model uprawnień i przykładowe projekty.
 </Aside>

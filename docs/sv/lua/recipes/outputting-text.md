@@ -1,11 +1,13 @@
 ---
 title: "Textvisning i gränssnittet"
-description: "Text från Lua via TextMeshPro, TextMeshProUGUI eller den äldre komponenten Text (Legacy)."
+description: "Text från Lua via TextMeshPro, TextMeshProUGUI eller den äldre komponenten Text (Legacy) i Unity UI."
 tags: [lua, recipes]
-sourceHash: "3db8c718060b"
+sourceHash: "431d6f134f50"
 ---
 
-Bind textens GameObject under namnet `textGameObject` för att kunna visa text från skriptet. Hämta sedan textkomponenten med dess fullständiga typnamn, `TMPro.TextMeshPro`, `TMPro.TextMeshProUGUI` eller `UnityEngine.UI.Text`, och sätt värdet för `text`. Textobjektet måste ingå i skriptets eget innehåll, eftersom skrivningar till objekt utanför det innehållet nekas.
+Bind textobjektets GameObject under namnet `textGameObject` för att visa text från ett skript. Hämta komponenten med typnamnet `TMPro.TextMeshPro`, `TMPro.TextMeshProUGUI` eller `UnityEngine.UI.Text` och tilldela `text` ett värde. Läs först in modulen som komponenten tillhör (`TextMeshPro` eller `UnityEngine.UI`) så att den hämtade komponenten fungerar i Lua. Textobjektet måste finnas inom skriptets eget innehåll. Skrivning till `text` på andra objekt orsakar ett åtkomstfel som stoppar skriptet.
+
+Om själva textkomponenten binds i stället för dess GameObject (med knappen C bredvid posten i Bound Objects) kan anropet till `GetComponent` utelämnas och `BoundObjects.textGameObject.text` tilldelas ett värde direkt. Spelet läser in rätt modul för en bunden komponent.
 
 ## TextMeshPro (utan Canvas) [#textmeshpro-version-without-canvas]
 
@@ -47,6 +49,7 @@ end
 
 ```lua
 UnityEngine = require("UnityEngine")
+UI = require("UnityEngine.UI")
 
 function Start()
     -- Bind the gameObject and use GetComponent
@@ -59,3 +62,5 @@ function Start()
     textComponentFromGameObject.text = "Text (Legacy) - Success"
 end
 ```
+
+TextMeshPro-komponenter i Lua har bara ett fåtal medlemmar (`text`, `fontSize`, `color`, `alpha`, `alignment`, `outlineColor`, `outlineWidth` och `SetText`), som finns i [Bindningskatalogen](../api/bindings#textmeshpro). Ladda upp innehållet för att testa och kontrollera att textobjektet visar raden med "Success". Om raden uteblir visar Lua-konsolen i huvudmenyn om komponenten var `nil` (fel typnamn eller objekt) eller om skriptet stoppades av ett fel.

@@ -1,46 +1,50 @@
 ---
 title: PlayerPicker-Portierung
-description: In der Portierung von Reimajos PickingAvatarsUp aus VRChat Udon für CVR WASM folgt der gehaltene Spieler dem greifenden Spieler, indem sein eigener Client auf Netzwerknachrichten reagiert.
+description: Portierung von Reimajos PickingAvatarsUp (VRChat Udon) für CVR WASM, bei der der gehaltene Spieler dem greifenden Spieler auf Grundlage von Netzwerknachrichten selbstständig folgt.
 tags: [wasm, ports, udonsharp]
 source: docs/examples/ports/PlayerPicker/PlayerPicker.cs
-sourceHash: "d088020e9d6e"
+sourceHash: "ab777a346efd"
 ---
 
-Um einen anderen Spieler zu greifen, prüft das Original den Abstand zwischen der Hand und den Knochen des anderen Avatars. Sobald der Spieler gegriffen wurde, teleportiert das Skript dessen Ursprung in jedem Frame. In CVR WASM darf jeder Client nur seinen lokalen Spieler bewegen. Deshalb meldet der greifende Spieler in der Portierung per Broadcast, dass er einen anderen Spieler hält. Das Skript auf dem Client des gehaltenen Spielers bewegt ihn daraufhin zum greifenden Spieler. So bleibt die Bewegung innerhalb der Zugriffsgrenzen und sieht im Spiel weiterhin wie ein Hochheben aus.
+Das Original hebt einen anderen Spieler hoch, indem es den Abstand der Hand zu dessen Knochen prüft und den Ursprung des gehaltenen Spielers in jedem Frame teleportiert. Da in CVR WASM jeder Client ausschließlich seinen eigenen lokalen Spieler bewegen darf, kehrt sich der Ablauf bei der Portierung um. Beim Greifen wird eine Nachricht übermittelt, dass der andere Spieler gehalten wird. Daraufhin bewegt dessen eigenes Skript ihn auf seinem Client zum greifenden Spieler. Die Bewegung bleibt damit innerhalb der zulässigen Zugriffsgrenzen und wirkt weiterhin wie ein Hochheben.
 
-## Umfang der Portierung [#what-ports-and-what-doesnt]
+## Umfang der Portierung
 
 | Funktion | Portierungsstatus |
 | --- | --- |
-| Suche nach dem nächstgelegenen Spieler innerhalb des Radius | Ja, mit `Player.GetRemotePlayers()` und `GetViewPoint().GetPointPosition()` |
-| Bewegung des gehaltenen Spielers | Ja, per Nachricht. Der Client des gehaltenen Spielers führt die Bewegung mit `LocalPlayer.CharacterController.SetPosition()` selbst aus. |
+| Nächstgelegenen Spieler innerhalb eines Radius ermitteln | Ja, mit `Player.GetRemotePlayers()` und `GetViewPoint().GetPointPosition()` |
+| Gehaltenen Spieler bewegen | Ja, per Nachricht. Der gehaltene Spieler bewegt sich mit `LocalPlayer.CharacterController.SetPosition()` selbst. |
 | Positivliste | Ja, als kommagetrennte Liste von Benutzer-IDs |
-| Abstandsprüfung zwischen Hand und Knochen | Nein. Da die Knochen anderer Spieler für Skripte nicht zugänglich sind, dient die Blickposition als Näherung. |
-| Ältere Logik zur Simulation von Bodenkontakt | Entfällt, da sie in CVR nicht benötigt wird. |
+| Abstand zwischen Hand und Knochen prüfen | Nein, die Knochen anderer Spieler sind nicht zugänglich. Als Näherung dient die Blickposition. |
+| Ältere Simulation von Bodenkontakt | Entfällt, da in CVR nicht erforderlich. |
 | Übermäßige Logausgaben und Ereignisauslösungen | Nicht portiert |
 
-## Umsetzung in WASM [#port-strategy]
+## Umsetzung in WASM
 
-Für das Greifen und Loslassen verwendet die Portierung je eine Netzwerknachricht.
+Die Portierung verwendet zwei Netzwerknachrichten.
 
 | Tag | Nutzdaten | Richtung | Wirkung beim Empfänger |
 | --- | --- | --- | --- |
-| `MSG_HOLD` | Netzwerk-ID des gehaltenen Spielers | Greifender Spieler → gehaltener Spieler | Der empfangende Client setzt `beingHeld = true` und übernimmt die Bewegung seines lokalen Spielers. |
-| `MSG_RELEASE` | Netzwerk-ID des gehaltenen Spielers | Greifender Spieler → gehaltener Spieler | Der empfangende Client setzt `beingHeld = false` und beendet die Bewegung seines lokalen Spielers. |
+| `MSG_HOLD` | Netzwerk-ID des Zielspielers | Greifender Spieler → Zielspieler | Der Zielspieler setzt `beingHeld = true` und beginnt, sich selbst zu bewegen. |
+| `MSG_RELEASE` | Netzwerk-ID des Zielspielers | Greifender Spieler → Zielspieler | Der Zielspieler setzt `beingHeld = false` und beendet die Bewegung. |
 
-Auf dem Client des gehaltenen Spielers führt `LateUpdate` die Bewegung in jedem Frame aus. Das Skript setzt zuerst die Geschwindigkeit auf null und bewegt den lokalen Spieler anschließend mit `SetPosition` zum Transform des greifenden Spielers. Darauf folgt der Aufruf von `SignalDiscontinuity`. Die Zuständigkeit für die Bewegung bleibt vollständig bei diesem Client.
+Auf dem Client des gehaltenen Spielers bewegt `LateUpdate` den lokalen Spieler in jedem Frame zur Position des Objekts `PlayerPicker`. Dabei wird zunächst die Geschwindigkeit auf null gesetzt, gefolgt von den Aufrufen `SetPosition` und `SignalDiscontinuity`. Die Zuständigkeit für die Bewegung liegt ausschließlich bei diesem Client.
 
-## Zuständigkeit für die Bewegung [#why-the-inversion-matters]
+## Zuständigkeit für die Bewegung
 
-Im Original geht die Bewegung vom greifenden Spieler aus. In CVR bewegt `LocalPlayer.CharacterController` jedoch ausschließlich den lokalen Spieler des Clients, der den Aufruf ausführt. Soll ein Spieler die Bewegung eines anderen veranlassen, muss dessen eigener Client sie daher nach demselben Prinzip ausführen. Das Kapitel [Netzwerk](../../networking.md) beschreibt das Nachrichtenmodell im Detail.
+Im Original geht die Bewegung des gehaltenen Spielers vom greifenden Spieler aus. In CVR bewegt `LocalPlayer.CharacterController` ausschließlich den lokalen Spieler des Clients, der den Aufruf ausführt. Bei allen Mechaniken, mit denen ein Spieler die Bewegung eines anderen veranlasst, muss daher dessen eigener Client die Bewegung übernehmen. Die Seite [Netzwerk](../../networking.md) erläutert das Nachrichtenmodell im Detail.
 
-## Einrichtung der Komponenten [#wiring]
+## Einrichtung der Komponenten
 
-1. `PlayerPicker` einem Triggerbereich zum Greifen oder dem Wurzelobjekt eines Props hinzufügen, das in der Hand gehalten wird.
-2. Eine CCK-Schaltfläche oder einen Triggerbereich mit `OnGrabClicked()` und `OnReleaseClicked()` verbinden.
-3. Auf der Empfängerseite keine weiteren Komponenten einrichten. Da das Weltskript auf jedem Client läuft, empfängt die lokale Kopie von `PlayerPicker` die Nachricht auf dem Client des gehaltenen Spielers und führt dort die Bewegung aus.
-4. `whitelist` leer lassen, wenn alle Spieler die Greiffunktion nutzen dürfen, oder eine kommagetrennte Liste von Benutzer-IDs eintragen. Die Prüfung erfolgt über `GetUserId()`. Solange der Spieler die Weltberechtigung `AccessUserIdentity` nicht erteilt hat, liefert der Aufruf eine GUID, die nur aus Nullen besteht. Die Berechtigung daher einmal beim Start anfordern (siehe [Weltberechtigungen](../../world-permissions.md)) oder die Positivliste leer lassen.
+1. `PlayerPicker` einem Weltobjekt hinzufügen, das der greifende Spieler tragen kann, etwa einem `CVR Pickup Object` mit einem `CVR Object Sync`. Da der gehaltene Spieler auf seinem eigenen Client in jedem Frame zur Position dieses Objekts bewegt wird, muss sich das Objekt auf allen Clients bewegen. Dafür sorgt der Object Sync, solange das Objekt gehalten wird.
+2. Demselben Objekt ein `CVR Interactable` hinzufügen (oder einen UI-`Button` verwenden) und bei einer Aktion unter Method Call die Methode `PlayerPicker.OnGrabClicked` zuweisen, bei einer weiteren `OnReleaseClicked`, etwa mit den Triggern On Pickup Use Down und On Pickup Use Up. Broadcast Type auf Local Not Networked belassen, damit nur der Client des greifenden Spielers die Aktionen ausführt.
+3. Auf der Empfängerseite sind keine weiteren Einstellungen erforderlich. Da das Weltskript auf jedem Client läuft, empfängt die Kopie von `PlayerPicker` auf dem Client des Zielspielers die Nachricht und bewegt dessen lokalen Spieler.
+4. `whitelist` leer lassen, um allen Spielern das Greifen zu erlauben, oder mit kommagetrennten Benutzer-IDs befüllen. Die Positivliste wird über `GetUserId()` geprüft. Solange der Spieler die Weltberechtigung `AccessUserIdentity` nicht erteilt hat, gibt der Aufruf eine GUID zurück, die nur aus Nullen besteht. Die Berechtigung daher einmal beim Start anfordern (siehe [Weltberechtigungen](../../world-permissions.md)) oder die Positivliste leer lassen.
 
-## Quellcode [#source]
+## Funktionstest
 
-Das vollständige Skript steht in der Datei [`examples/ports/PlayerPicker/PlayerPicker.cs`](/assets/examples/ports/PlayerPicker/PlayerPicker.cs).
+Da es sich um ein Weltskript für zwei Spieler handelt, muss die Welt hochgeladen und mit zwei Clients betreten werden. Zum Greifen wird das Objekt `PlayerPicker` in einem Abstand von höchstens `Grab Radius` (standardmäßig 1 m) zum Kopf des anderen Spielers gehalten und die Greiftaste betätigt. Maßgeblich ist der Abstand zum Objekt. Auf dem anderen Client wird der Spieler in jedem Frame zur Position des Objekts bewegt, sodass er ihm beim Tragen folgt. Beim Loslassen endet die Bewegung. Ist `whitelist` befüllt, muss sichergestellt sein, dass Spieler außerhalb der Positivliste niemanden greifen können.
+
+## Quellcode
+
+Das vollständige Skript steht in [`examples/ports/PlayerPicker/PlayerPicker.cs`](/assets/examples/ports/PlayerPicker/PlayerPicker.cs).

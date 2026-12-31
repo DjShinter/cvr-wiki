@@ -1,50 +1,50 @@
 ---
 title: "DebugAPI"
-description: "Den globale verdien DebugAPI gir tilgang til RuntimeGizmos, som tegner linjer, piler, former, collidere, mesher og tekst ved hendelsen OnDrawRuntimeGizmos."
+description: "Den globale verdien DebugAPI og RuntimeGizmos, som tegner linjer, piler, former, collidere, mesher og tekst ved hendelsen OnDrawRuntimeGizmos."
 tags: [lua, api, debug, gizmos]
 source: "ABI_RC.API.RuntimeGizmosAPI (Assembly-CSharp.dll)"
-sourceHash: "edc42c7f388d"
+sourceHash: "384fd560a15c"
 ---
 
-`DebugAPI.RuntimeGizmos` tegner blant annet linjer, kuler og tekst mens spillet kjører, slik at du kan se hva et skript gjør. Bruk tegnemetodene bare inne i en `OnDrawRuntimeGizmos()`-funksjon, og aktiver både eksperimentelle gizmoer og Lua-kategorien i spillinnstillingene for å se det skriptet tegner.
+`DebugAPI.RuntimeGizmos` tegner figurer som linjer, kuler og tekst mens spillet kjører. Det er nyttig under feilsøking, for eksempel for å se hvor en raycast går, hvor stort et triggervolum er eller hvilket mål skriptet valgte. Kall tegnemetodene bare inne i en `OnDrawRuntimeGizmos()`-funksjon, og aktiver eksperimentelle gizmoer i spillet for å se dem.
 
-## Tegning av gizmoer [#when-gizmos-are-drawn]
+## Vilkår for tegning av gizmoer [#when-gizmos-are-drawn]
 
-Når skriptet definerer en global `OnDrawRuntimeGizmos()`-funksjon, holder skriptkomponenten en gizmo registrert så lenge komponenten er aktivert. Spillet kaller funksjonen hver gang det tegner gizmoer, noe det bare gjør når spilleren har aktivert både eksperimentelle gizmoer og Lua-kategorien. Unngå derfor spillmekanikk som avhenger av gizmoene, siden spillere som lar innstillingene være avslått, aldri ser dem.
+Definer en global `OnDrawRuntimeGizmos()`-funksjon på øverste nivå i skriptet. Så lenge komponenten er aktivert, kaller spillet funksjonen hver gang det tegner gizmoer. Som alle andre hendelser har den en tidsgrense på 1 sekund. Spillet tegner bare gizmoer for spillere som har aktivert eksperimentelle gizmoer i innstillingene (av som standard) og beholdt Lua-kategorien aktivert (på som standard). Ingen andre spillere ser dem, så sørg for at spillmekanikken fungerer uten gizmoene.
 
-Kall til tegnemetoder utenfor `OnDrawRuntimeGizmos()` gir en feil.
+Kall til en tegnemetode andre steder, for eksempel i `Update`, utløser feilen `Invalid attempt to use RuntimeGizmos outside of the designated gizmos callback context.` og stopper skriptet.
 
-## DebugAPI [#debugapi]
+## DebugAPI
 
 | Egenskap | Beskrivelse |
 | --- | --- |
-| `RuntimeGizmos` | Objektet som tegner gizmoer. Egenskapene og metodene er beskrevet nedenfor. |
+| `RuntimeGizmos` | Objektet som tegner gizmoer, beskrevet nedenfor. |
 
-## RuntimeGizmos [#runtimegizmos]
+## RuntimeGizmos
 
 ### Egenskaper [#properties]
 
 | Navn | Beskrivelse |
 | --- | --- |
-| `Color : Color` | Fargen som brukes når tegnekallet ikke angir en farge. |
-| `Opacity : float` | Opasiteten som brukes når tegnekallet ikke angir opasitet. |
+| `Color : Color` | Standardfarge for tegnemetoder der kallet ikke angir farge. |
+| `Opacity : float` | Standardopasitet for tegnemetoder der kallet ikke angir opasitet. |
 
 ### Metoder [#methods]
 
-Hver metode har også to overlastede varianter, der de siste argumentene er henholdsvis `Color` alene og `Color` sammen med `opacity`.
+Hver metode har også to overlastede varianter, med enten `Color` eller `Color` og `opacity` som siste argumenter.
 
 | Metode | Beskrivelse |
 | --- | --- |
-| `DrawLine(Vector3 from, Vector3 to, float thickness)` | Tegner en linje. |
-| `DrawArrow(Vector3 from, Vector3 to, float thickness)` | Tegner en pil fra `from` til `to`. |
-| `DrawSphere(Vector3 position, float radius)` | Tegner en kule. |
-| `DrawCube(Vector3 position, Quaternion rotation, Vector3 size)` | Tegner en boks. |
-| `DrawCylinder(Vector3 position, Quaternion rotation, float height, float radius)` | Tegner en sylinder. |
-| `DrawCone(Vector3 position, Quaternion rotation, float height, float radius)` | Tegner en kjegle. |
-| `DrawMesh(Mesh mesh, Vector3 position, Quaternion rotation, Vector3 scale)` | Tegner en mesh. |
-| `DrawCollider(Collider collider)` | Tegner formen til én collider. |
-| `DrawColliders(Collider[] colliders)` | Tegner formene til flere collidere. |
-| `DrawText(Vector3 position, string text, float size)` | Tegner en tekstetikett. |
+| `DrawLine(Vector3 from, Vector3 to, float thickness)` | En linje. |
+| `DrawArrow(Vector3 from, Vector3 to, float thickness)` | En pil fra `from` til `to`. |
+| `DrawSphere(Vector3 position, float radius)` | En kule. |
+| `DrawCube(Vector3 position, Quaternion rotation, Vector3 size)` | En boks. |
+| `DrawCylinder(Vector3 position, Quaternion rotation, float height, float radius)` | En sylinder. |
+| `DrawCone(Vector3 position, Quaternion rotation, float height, float radius)` | En kjegle. |
+| `DrawMesh(Mesh mesh, Vector3 position, Quaternion rotation, Vector3 scale)` | En mesh. |
+| `DrawCollider(Collider collider)` | Formen til én collider. |
+| `DrawColliders(Collider[] colliders)` | Formene til flere collidere. |
+| `DrawText(Vector3 position, string text, float size)` | En tekstetikett. |
 
 ## Eksempel [#example]
 

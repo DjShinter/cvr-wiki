@@ -2,54 +2,56 @@
 title: "CVR Skybox Manipulator"
 description: "Legt Material, Mesh, Ursprung und lokalen Transform der Skybox einer bestimmten Kamera fest."
 source: "ABI.CCK.Components.CVRSkyboxManipulator (Assembly-CSharp.dll)"
-sourceHash: "2674d0865092"
+sourceHash: "ac58c4c37b57"
 ---
 
-Der CVR Skybox Manipulator zeichnet die Skybox einer einzelnen Kamera über einen Befehlspuffer neu. Für die Darstellung lassen sich ein eigenes Material oder Mesh, der Ursprung für den Parallaxeneffekt sowie lokale Position, Drehung und Skalierung festlegen. Das eignet sich für Camera Stacking, wenn die Skybox erneut gerendert werden soll, ohne den Tiefenpuffer zu leeren. Da die Komponente auch im Edit Mode läuft, ist das Ergebnis direkt im Editor sichtbar.
+Der CVR Skybox Manipulator zeichnet die Skybox einer Kamera über einen Befehlspuffer neu. Dazu lassen sich ein eigenes Material oder Mesh, ein Ursprung für den Parallaxeneffekt sowie lokale Position, Drehung und Skalierung festlegen. Das eignet sich für Camera Stacking, wenn die Skybox erneut gezeichnet werden muss, ohne den Tiefenpuffer zu leeren. Weil die Komponente auch im Edit Mode ausgeführt wird, lässt sich das Ergebnis direkt im Editor prüfen.
 
 <Badge text="Freigegeben für Avatare, Props und Welten" variant="success" />
 
 :::note
-Die Szenenbeleuchtung und die globale Beleuchtung (GI) bleiben von der Komponente unberührt. Soll lediglich das Material ausgetauscht werden, eignet sich dafür die Unity-Komponente [Skybox](https://docs.unity3d.com/ScriptReference/Skybox.html).
+Die Komponente hat keinen Einfluss auf die Szenenbeleuchtung oder die globale Beleuchtung (GI). Zum alleinigen Austausch des Skybox-Materials eignet sich die Unity-Komponente [Skybox](https://docs.unity3d.com/ScriptReference/Skybox.html).
 :::
 
 ## Felder [#fields]
 
 | Name | Typ | Standardwert | Beschreibung |
 |------|-----|--------------|--------------|
-| `targetCamera` | `Camera` | Kamera am selben GameObject beim Hinzufügen der Komponente | Kamera, deren Skybox neu gezeichnet wird. Ist die Referenzkamera von [CVR World](cvr-world) zugewiesen, gilt die Änderung für die Spielerkamera. Ohne Kamerazuweisung deaktiviert sich die Komponente. |
-| `useCustomSkyboxMaterial` | `bool` | `false` | Ersetzt das aktuelle Skybox-Material der Kamera durch `skyboxMaterial`. |
-| `skyboxMaterial` | `Material` | | Benutzerdefiniertes Material für die Skybox. |
-| `useCustomSkyboxMesh` | `bool` | `false` | Ersetzt das eingebaute Kugel- oder Würfel-Mesh durch `skyboxMesh`. |
-| `skyboxMesh` | `Mesh` | | Benutzerdefiniertes Mesh für die Skybox. |
-| `centerOnEye` | `float` | `1` | Bei `0` ist die Skybox um den Ursprung zentriert, bei `1` um die Blickposition der Kamera. Zwischenwerte verschieben die Mitte stufenlos zwischen diesen Positionen. Der Wertebereich reicht von `0` bis `1`. |
-| `originTransform` | `Transform` | | Legt den Ursprung für den Parallaxeneffekt fest. Ohne Zuweisung wird der Weltursprung verwendet. |
-| `alignToWorldSpace` | `bool` | `true` | Richtet die Skybox unabhängig von der Kameradrehung am Weltkoordinatensystem aus. |
-| `localPosition` | `Vector3` | `(0, 0, 0)` | Verschiebung der Skybox relativ zu Kamera und Ursprung. |
-| `localRotation` | `Vector3` | `(0, 0, 0)` | Eulerwinkel der Skybox relativ zu Kamera und Ursprung. |
-| `localScale` | `Vector3` | `(0.5, 0.5, 0.5)` | Skalierungsfaktor der Skybox pro Achse. |
+| `targetCamera` | `Camera` | Beim Hinzufügen der Komponente die Kamera am selben GameObject | Kamera, deren Skybox verändert wird. Mit der Referenzkamera von [CVR World](cvr-world) als Ziel wirkt sich die Änderung auf die Spielerkamera aus. Die Zuweisung ist erforderlich, andernfalls deaktiviert sich die Komponente. |
+| `useCustomSkyboxMaterial` | `bool` | `false` | Verwendet `skyboxMaterial` anstelle des aktuellen Skybox-Materials der Kamera. |
+| `skyboxMaterial` | `Material` | | Eigenes Skybox-Material. |
+| `useCustomSkyboxMesh` | `bool` | `false` | Verwendet `skyboxMesh` anstelle des integrierten Kugel- oder Würfel-Meshes. |
+| `skyboxMesh` | `Mesh` | | Eigenes Skybox-Mesh. |
+| `centerOnEye` | `float` | `1` | Bei `0` ist die Skybox um den Ursprung zentriert, bei `1` um die Blickposition der Kamera. Zwischenwerte verschieben den Mittelpunkt stufenlos zwischen beiden Positionen. Wertebereich von `0` bis `1`. |
+| `originTransform` | `Transform` | | Ursprung für den Parallaxeneffekt. Ohne Zuweisung wird der Weltursprung verwendet. |
+| `alignToWorldSpace` | `bool` | `true` | Richtet die Skybox am Weltkoordinatensystem statt an der Drehung der Kamera aus. |
+| `localPosition` | `Vector3` | `(0, 0, 0)` | Positionsversatz relativ zur Kamera und zum Ursprung. |
+| `localRotation` | `Vector3` | `(0, 0, 0)` | Drehung in Eulerwinkeln relativ zur Kamera und zum Ursprung. |
+| `localScale` | `Vector3` | `(0.5, 0.5, 0.5)` | Skalierung der Skybox. |
 
 ## Render-Modi [#render-modes]
 
-Je nach Einstellung wählt die Komponente ein anderes Mesh und ordnet ihm die Shader-Passes wie folgt zu.
+Die Einstellungen bestimmen, welches Mesh auf welche Weise gezeichnet wird.
 
 | Modus | Bedingung | Darstellung |
-|-------|-----------|-------------|
-| Sechsseitig (eigenes Mesh) | Das aktivierte eigene Mesh besteht aus genau sechs Teilmeshes. | Jedes Teilmesh `i` wird mit Shader-Pass `i` gezeichnet, sofern das Material diesen Pass enthält. |
-| Eigenes Mesh | Ein eigenes Mesh ist aktiviert und hat weniger oder mehr als sechs Teilmeshes. | Nur das erste Teilmesh wird mit dem ersten Shader-Pass gezeichnet. |
-| Sechsseitig (Würfel) | Es ist kein eigenes Mesh aktiv, und der Shader des Materials hat mindestens sechs Passes sowie `6 Sided` oder `6Sided` im Namen. | Das eingebaute Würfel-Mesh wird mit einem Shader-Pass pro Seite gezeichnet. |
-| Kugel | Keine der übrigen Bedingungen ist erfüllt. | Die eingebaute Skybox-Kugel wird mit dem ersten Shader-Pass gezeichnet. |
+|---|---|---|
+| Sechsseitig (eigenes Mesh) | Das eigene Mesh ist aktiviert und besteht aus genau sechs Teilmeshes. | Jedes Teilmesh `i` wird mit Shader-Durchlauf `i` gezeichnet, sofern das Material über diesen Durchlauf verfügt. |
+| Eigenes Mesh | Das eigene Mesh ist aktiviert und hat eine andere Anzahl an Teilmeshes. | Erstes Teilmesh mit dem ersten Durchlauf. |
+| Sechsseitig (Würfel) | Kein eigenes Mesh, der Shader des Materials enthält `6 Sided` oder `6Sided` im Namen und hat mindestens sechs Durchläufe. | Integriertes Würfel-Mesh mit einem Durchlauf pro Seite. |
+| Kugel | In allen übrigen Fällen. | Integrierte Skybox-Kugel mit dem ersten Durchlauf. |
 
 ## Verhalten [#behaviour]
 
-Ist in `targetCamera` die Referenzkamera von [CVR World](cvr-world) hinterlegt, verwendet das Spiel beim Aktivieren der Komponente die gerade aktive Spielerkamera an ihrer Stelle.
+Ist in `targetCamera` die Referenzkamera von [CVR World](cvr-world) eingetragen, ersetzt das Spiel sie beim Aktivieren der Komponente durch die aktuell aktive Spielerkamera.
 
-Die Komponente zeichnet die Skybox per Befehlspuffer zum Ereignis `CameraEvent.BeforeForwardOpaque`. Solange sie aktiv ist, stehen die `clearFlags` der Zielkamera auf `Nothing`. Beim Deaktivieren stellt die Komponente den ursprünglichen Wert wieder her. Beim Single Pass Instanced Rendering in VR zeichnet sie die Skybox für jedes Auge einmal mit dem jeweiligen Versatz, damit sie weiterhin unendlich weit entfernt erscheint.
+Bei einem Avatar oder Prop darf das Feld nur auf eine Kamera innerhalb desselben Avatars oder Props verweisen. Das Spiel behält eine solche Kamera nur bei, wenn sie in eine Textur rendert. Die Komponente kann dort folglich die Skybox der Spielerkamera nicht verändern. Sie eignet sich für eine eigene Kamera, die in eine Textur rendert. Fehlt die Kamera, schreibt das Spiel die Meldung `CustomSkyboxController requires a target Camera to be set!` ins Log und deaktiviert die Komponente.
 
-## Eigenschaften für Skripte [#scripting-properties]
+Die Skybox wird vor der undurchsichtigen Geometrie der Kamera gezeichnet. Solange die Komponente aktiv ist, setzt sie die `clearFlags` der Zielkamera auf `Nothing`. Beim Deaktivieren stellt sie den ursprünglichen Wert wieder her. Beim Single Pass Instanced Rendering in VR wird die Skybox einmal pro Auge mit dem jeweiligen Versatz gezeichnet, sodass sie weiterhin unendlich weit entfernt erscheint.
 
-Die oben beschriebenen Felder sind über die Eigenschaften `SkyboxMaterial`, `UseCustomSkyboxMaterial`, `SkyboxMesh`, `UseCustomSkyboxMesh`, `CenterOnEye` (begrenzt auf `0` bis `1`), `OriginTransform`, `AlignToWorldSpace`, `LocalPosition`, `LocalRotation` und `LocalScale` zugänglich. Wird eine dieser Eigenschaften gesetzt, merkt die Komponente vor, dass der Befehlspuffer neu aufgebaut werden muss. Die Setter für Material und Mesh verwerfen zusätzlich den jeweiligen zwischengespeicherten Wert. `ForceUpdate()` leert beide Zwischenspeicher und baut den Puffer beim nächsten Rendern auch ohne Feldänderung neu auf.
+## Änderungen zur Laufzeit [#changing-it-at-runtime]
+
+Unity-Ereignisse können die Komponente aktivieren oder deaktivieren sowie die den obigen Feldern entsprechenden Eigenschaften `SkyboxMaterial`, `UseCustomSkyboxMaterial`, `SkyboxMesh`, `UseCustomSkyboxMesh`, `CenterOnEye` (begrenzt auf `0` bis `1`), `OriginTransform` und `AlignToWorldSpace` setzen. `LocalPosition`, `LocalRotation` und `LocalScale` sind Werte vom Typ `Vector3`, den der Ereignis-Inspector von Unity nicht anbietet. Lua-Skripte können in Builds mit Skripting-Unterstützung alle zehn Eigenschaften lesen und bei einem Manipulator im eigenen Inhalt setzen. Eine Änderung wird beim nächsten Rendern der Kamera sichtbar. Lua kann zusätzlich `ForceUpdate()` aufrufen, um die Skybox auch ohne Änderungen neu aufzubauen.
 
 ## Verwandte Themen [#related]
 
-Die Komponente entspricht dem Typ `ABI.CCK.Components.CVRSkyboxManipulator` in `Assembly-CSharp.dll`. Weitere Komponenten für die Arbeit mit Kameras sind der [CVR Mirror](cvr-mirror), der [CVR Camera Helper](cvr-camera-helper) und die [CVR World](cvr-world).
+Weitere Komponenten für die Arbeit mit Kameras sind [CVR Mirror](cvr-mirror), [CVR Camera Helper](cvr-camera-helper) und [CVR World](cvr-world).

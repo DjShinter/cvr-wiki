@@ -1,114 +1,138 @@
 ---
 title: "CVR World"
-description: "Pangunahing component na kailangan sa bawat pag-upload ng world. Saklaw nito ang mga spawn point, respawn height, reference camera at mga opsyonal na setting para sa mga patakaran, paggalaw, gravity at collision."
+description: "Pangunahing component sa bawat pag-upload ng world, para sa mga spawn point, respawn height, reference camera at mga opsyonal na setting ng mga patakaran, paggalaw, gravity at collision."
 tags: [cck, components, world]
 source: "ABI.CCK.Components.CVRWorld (Assembly-CSharp.dll)"
-sourceHash: "69562181b912"
+sourceHash: "25b8c98967ec"
 ---
 
-Kailangan ng bawat world ng eksaktong isang `CVRWorld`, na tumutukoy kung saan mag-spawn at mag-respawn ang mga manlalaro at kung aling mga setting ng camera ang gagamitin. I-on ang Use Advanced Settings upang makontrol din ng component ang mga patakaran ng world, ang mga value para sa paggalaw at gravity, at ang layer collision matrix.
+Kailangan ng bawat world ng eksaktong isang `CVRWorld`. Tinutukoy nito kung saan mag-spawn at mag-respawn ang mga manlalaro at kung anong mga setting ng camera ang gagamitin nila. Sa reference camera maaari ring baguhin ang tunog ng boses ng mga manlalaro. I-on ang Advanced Settings upang makontrol din ang mga patakaran ng world, mga value para sa paggalaw, gravity at layer collision matrix.
 
 <Badge text="Pinapayagan sa mga world" variant="success" />
 
-Kapag in-edit ang component, nagdaragdag ito sa GameObject nito ng [CVR Asset Info](cvr-asset-info) na may type na World, na kailangan din ng laro. Nai-initialize ang `CVRWorld` bago ang ibang script dahil `int.MinValue` ang execution order nito. Kung may pangalawang instance sa scene, inaalis iyon ng laro.
+Kapag in-edit ang component, nagdaragdag ito ng [CVR Asset Info](cvr-asset-info) na may type na World sa sarili nitong GameObject. Kailangan din ito ng laro. Kung may pangalawang `CVRWorld` sa scene, binubura ng laro ang sobrang component.
 
 ## Mga pangkalahatang setting [#general-settings]
 
-| Pangalan | Uri | Default (CCK) | Paglalarawan |
-| --- | --- | --- | --- |
-| `referenceCamera` | `GameObject` | wala | Camera na pinagmumulan ng mga setting at mga Steam Audio listener component na kinokopya sa mga camera ng manlalaro. Hindi kinokopya ang culling mask, kaya palaging nakikita ng mga manlalaro ang lahat ng layer maliban sa mga nakalaan sa laro (tingnan ang [Mga Layer](/cck/layers)). Kapag walang nakatalagang reference camera, ginagamit ang mga default na value ng camera. |
-| `spawns` | `GameObject[]` | walang laman | Mga spawn point na nagtatakda ng posisyon at rotation. Inaalis ang mga entry na walang laman sa pag-load. Kung walang natirang spawn point, ginagamit ang transform ng `CVRWorld`. |
-| `spawnRule` | `SpawnRule` | `Random` | `Sequential` (1) o `Random` (2). |
-| `spawnRadius` | `float` | `0.5` | Random na offset mula sa spawn point. `0.5` ang paunang value kapag idinagdag ang component, at hanggang 0 lang ito maaaring ibaba. |
-| `respawnHeightY` | `int` | `-25` | Nagre-respawn ang mga manlalaro kapag nahulog sila sa ibaba ng coordinate na ito sa Y axis ng world. Tingnan ang paliwanag sa ibaba. |
-| `objectRespawnBehaviour` | `RespawnBehaviour` | `Respawn` | Nakalaan para itakda kung `Respawn` (1) o `Destroy` (2) ang mangyayari sa mga object na nasa ibaba ng respawn height. Hindi binabasa ng kasalukuyang build ng laro ang field na ito. |
+| Label sa Inspector | Field | Uri | Default | Paglalarawan |
+|---|---|---|---|---|
+| Reference Camera | `referenceCamera` | `GameObject` | wala | Camera na pagbabatayan ng mga setting ng camera ng manlalaro. Tingnan ang [Reference camera](#reference-camera). |
+| Spawns | `spawns` | `GameObject[]` | walang laman | Mga spawn point (posisyon at rotation). Inaalis ang mga entry na walang laman sa pag-load. Kung walang natira, ginagamit ang transform ng `CVRWorld`. |
+| Spawn Rule | `spawnRule` | `SpawnRule` | `Random` | `Sequential` (1) o `Random` (2). |
+| Spawn Radius | `spawnRadius` | `float` | `0.5` | Random na offset sa paligid ng spawn point. Itinatakda sa `0.5` kapag idinagdag ang component. Hindi maaaring bumaba sa 0. |
+| Respawn Height Y | `respawnHeightY` | `int` | `-25` | Nire-respawn ang mga manlalarong nahulog sa ibaba ng Y coordinate na ito ng world (tingnan sa ibaba). |
+| Object Respawn Behaviour | `objectRespawnBehaviour` | `RespawnBehaviour` | `Respawn` | Nakalaan para sa mga object na mas mababa sa respawn height: `Respawn` (1) o `Destroy` (2). Hindi binabasa ng kasalukuyang build ng laro ang field na ito. |
 
-Sa editor lamang ginagamit ang `portalReferenceTransform` para sa preview ng portal. Kung walang nakatalaga rito, sa unang spawn point ibinabatay ang preview, o sa mismong GameObject ng world kung wala ring spawn point.
+Sa editor lamang umiiral ang Portal Pano Reference (`portalReferenceTransform`), na nagtatakda ng lokasyon kung saan kukunin ang preview ng portal. Kapag walang nakatalaga rito, ginagamit ang unang spawn point, o ang GameObject ng world kung wala ring spawn point.
 
-:::note
-Iba ang mga panimulang value ng mga field na ito sa class na ginagamit ng laro (`-100` at `Destroy`). May epekto lamang ang mga iyon kung hindi kailanman na-serialize ang mga field sa content. Ang mga value sa talahanayan ang ginagamit ng content na ginawa gamit ang kasalukuyang CCK.
-:::
+Ang aktuwal na respawn height ng mga manlalaro ay ang mas mababa sa Respawn Height Y at isang metro sa ibaba ng pinakamababang spawn point (o sa ibaba ng `y = 0` kung mas mababa iyon). Ilagay ang mga spawn point nang bahagyang mas mataas sa lupa.
 
-Inihahambing ng player controller ang `respawnHeightY` sa taas na isang metro sa ibaba ng pinakamababang spawn point (o isang metro sa ibaba ng `y = 0` kung walang spawn point). Ang mas mababa sa dalawang taas ang aktuwal na respawn height. Ilagay ang mga spawn point nang bahagyang mas mataas sa lupa.
+## Reference camera [#reference-camera]
+
+Sa pag-load ng world, kinokopya ng laro ang mga sumusunod na setting mula sa reference camera papunta sa mga camera ng manlalaro at saka nito dini-disable ang reference camera.
+
+| Setting | Setting na natatanggap ng camera ng manlalaro |
+|---|---|
+| Far clipping plane | Ang itinakdang value, hanggang 25000 m lamang maliban kung naka-on ang Allow Extreme Far Clip Plane sa mga advanced na setting. |
+| HDR | Ang itinakdang value. |
+| Clear flags and background | Ang mga itinakdang value. |
+| Post Process Layer | Ang volume layer mask nito, na dinaragdagan ng layer 13 para sa sariling volume ng laro at inaalisan ng layer 12. Laging naka-on ang post processing kahit naka-disable ang layer. |
+| Flare Layer | Idinadagdag kung mayroon nito ang reference camera. |
+| Steam Audio Listener | Ang `applyReverb`, `reverbType`, `useAllProbeBatches` at `probeBatches` lamang, pati ang Steam Audio Baked Listener nito kapag baked ang uri ng reverb. |
+
+Laging `0.01` ang near clipping plane at laging naka-on ang depth texture. Hindi kinokopya ang culling mask. Palaging nakikita ng mga manlalaro ang lahat ng layer maliban sa mga nakalaan sa laro (tingnan ang [Mga Layer](/cck/layers)). Kung walang reference camera, ginagamit ang mga default ng laro, na may far plane na 1000 m, naka-on na HDR at skybox na background.
+
+## Mga boses ng manlalaro [#player-voices]
+
+Ang mga component sa GameObject ng reference camera ay nagsisilbi ring template para sa boses ng ibang manlalaro.
+
+| Component | Epekto sa mga boses ng manlalaro |
+|---|---|
+| `AudioSource` | Dini-disable ito ng laro. Habang naka-on ang `mute` nito, walang maririnig na boses ng manlalaro. |
+| `AudioLowPassFilter`, `AudioHighPassFilter`, `AudioEchoFilter`, `AudioDistortionFilter`, `AudioReverbFilter`, `AudioChorusFilter` | Parehong filter at mga setting ang inilalapat sa bawat boses, kabilang ang pagiging naka-enable o naka-disable nito. |
+| `SteamAudioSource` | Inilalapat sa bawat boses ang mga setting nito (binaural, air absorption, directivity, occlusion at iba pa), at hindi na dumaraan sa sariling occlusion ng laro ang mga boses. |
+
+Muling binabasa ng laro ang mga component na ito sa bawat frame, kaya sabay na nagbabago ang lahat ng boses sa client na iyon kapag binago ang mga setting, halimbawa gamit ang animation. Gamitin ang `mute` ng audio source upang patahimikin ang lahat habang may palabas, o i-on ang low pass filter para sa kulob na tunog sa ilalim ng tubig. Maaari ring itakda ng Unity Event ang `AudioSource.mute` dahil pinapayagan ang setter na iyon sa mga world (tingnan ang [Mga Pinapayagang Component](/cck/allowed-components)). Nalalapatan din ng kasalukuyang state ang mga boses ng mga manlalarong sumali kalaunan.
 
 ## Mga advanced na setting para sa mga patakaran ng world [#advanced-settings-world-rules]
 
-Nalalapat lamang ang mga setting na ito kapag naka-on ang `useAdvancedSettings`. Kapag naka-off ito, ginagamit ng laro ang mga default na setting na nagpapahintulot sa paglipad, mga prop, portal at nameplate, pati ang default na highlight profile at collision matrix.
+May epekto lamang ang mga setting na ito kung naka-on ang Advanced Settings (`useAdvancedSettings`). Kung naka-off, ginagamit ng laro ang mga default nito, na nagpapahintulot sa paglipad, mga prop, portal, nameplate at zoom, at gumagamit ng default na highlight profile at collision matrix.
 
-| Pangalan | Uri | Default | Paglalarawan |
-| --- | --- | --- | --- |
-| `useAdvancedSettings` | `bool` | `false` | Pangunahing toggle para sa mga advanced na setting. |
-| `allowSpawnables` | `bool` | `true` | Pinapayagang mag-spawn ng prop ang mga manlalaro. |
-| `allowPortals` | `bool` | `true` | Pinapayagang maglagay ng portal ang mga manlalaro. |
-| `allowFlying` | `bool` | `true` | Pinapayagang lumipad ang mga manlalaro. Kapag naka-off ito, ibinabalik sa lupa ang mga manlalarong lumilipad. |
-| `showNamePlates` | `bool` | `true` | Ipinapakita ang nameplate ng bawat manlalaro. |
-| `enableZoom` | `bool` | `true` | Zoom sa desktop mode. Kapag naka-off, hinaharang nito ang zoom input pero pinananatili ang sariling desktop field of view ng player. |
-| `enableDepthNormals` | `bool` | `false` | Nakalaan sa pag-render ng depth normals para sa mga shader. Hindi binabasa ng kasalukuyang build ng laro ang field na ito. |
-| `allowExtremeFarClippingPlane` | `bool` | `false` | Kinokopya ang far clip plane ng reference camera nang walang karaniwang limitasyon. Ang dating pangalan ng field ay `allowCustomFarClippingPlane`. |
-| `highlightProfile` | `HighlightProfile` | wala | Profile ng Highlight Plus para sa outline ng mga interactable. Makikita lamang ang field kung naroon ang Highlight Plus add-in. Kung walang nakatalagang profile, ginagamit ang default. |
+| Label sa Inspector | Field | Default | Paglalarawan |
+|---|---|---|---|
+| Advanced Settings | `useAdvancedSettings` | `false` | Pangunahing toggle. |
+| Allow Spawning Props | `allowSpawnables` | `true` | Maaaring mag-spawn ng prop ang mga manlalaro. |
+| Allow Spawning Portals | `allowPortals` | `true` | Maaaring maglagay ng portal ang mga manlalaro. |
+| Allow Flight Mode | `allowFlying` | `true` | Maaaring lumipad ang mga manlalaro. Kapag naka-off, ibinabalik sa lupa ang mga lumilipad na manlalaro. |
+| Show Nameplates | `showNamePlates` | `true` | Ipinapakita ang mga nameplate ng manlalaro. |
+| Allow Desktop Zoom | `enableZoom` | `true` | Zoom sa desktop mode. Kapag naka-off, hinaharang ang zoom input ngunit pinananatili ang sariling desktop field of view ng manlalaro. |
+| Enable Depth Normals | `enableDepthNormals` | `false` | Nakalaan sa pag-render ng depth normals para sa mga shader. Hindi ito binabasa ng kasalukuyang build ng laro. |
+| Allow Extreme Far Clip Plane | `allowExtremeFarClippingPlane` | `false` | Kinokopya ang far clip plane ng reference camera nang walang limitasyong 25000 m. Dating `allowCustomFarClippingPlane`. |
+| Highlighting Profile | `highlightProfile` | wala | Profile ng Highlight Plus para sa mga outline ng interactable. Makikita lamang kung naroon ang Highlight Plus add-in. Default na profile ang ginagamit kung walang nakatalaga. |
 
-Makikita ng mga manlalaro sa menu ng laro kung may pagbabawal sa paglipad, mga prop, portal, nameplate o zoom, at kung binago ang physics.
+Nakalista sa menu ng laro ang mga aktibong patakaran para sa mga manlalaro (pagbabawal sa paglipad, mga prop, portal, nameplate at zoom, at binagong physics).
 
-Sine-serialize pa rin ang `enableBuilder` kahit nakatago ito at hindi ginagamit, samantalang inalis na ang `fov` dahil nasa mga accessibility setting na ng manlalaro ang field of view.
+Kapag sinubukan ng isang manlalaro na mag-spawn ng prop habang naka-off ang Allow Spawning Props, lalabas ang alert na "Cannot spawn prop" na may mensaheng "Props are not allowed in this world". Kapag naglagay ng portal habang naka-off ang Allow Spawning Portals, lalabas ang "Cannot drop portal" na may mensaheng "Portals are not allowed in this world".
+
+Wala na ang dating field na `fov` dahil nasa mga accessibility setting na ng manlalaro ang field of view. Naka-serialize pa rin ang mga field ng builder at catalog ng mga object mula sa mga lumang bersiyon ng CCK, ngunit nakatago ang mga ito at hindi binabasa ng kasalukuyang build ng laro.
 
 ## Mga advanced na setting para sa paggalaw at gravity [#advanced-settings-movement-and-gravity]
 
-| Pangalan | Default | Paglalarawan |
-| --- | --- | --- |
-| `baseMovementSpeed` | `2` | Bilis sa paglakad. |
-| `sprintMultiplier` | `2` | Multiplier para sa bilis ng sprint. |
-| `strafeMultiplier` | `1` | Multiplier para sa paggalaw nang patagilid. |
-| `crouchMultiplier` | `0.5` | Multiplier para sa bilis habang naka-crouch. |
-| `proneMultiplier` | `0.3` | Multiplier para sa bilis habang nakadapa. |
-| `flyMultiplier` | `5` | Multiplier para sa bilis habang lumilipad. |
-| `inAirMovementMultiplier` | `1` | Multiplier para sa kontrol ng paggalaw habang nasa ere. |
-| `jumpHeight` | `1` | Impulse sa pagtalon. |
-| `airFriction` | `0.3` | Friction habang nasa ere, nahuhulog o lumulutang sa zero gravity. |
-| `gravity` | `18` | Gravity na inilalapat sa mga manlalaro. |
-| `objectGravity` | `9.81` | Gravity na inilalapat sa mga physics object. Itinatakda rin nito ang `Physics.gravity`. |
-| `playerGravityAlignmentMode` | `Auto` | Default na mode ng pag-ayon ng manlalaro sa gravity, na may parehong mga opsyon gaya ng sa [Gravity Zone](gravity-zone). |
-| `playerGravityCustomAlignmentValue` | `0` | Bilis ng pag-ikot sa digri kada segundo para sa `Custom`, na nililimitahan sa 0 hanggang 3600. |
+| Label sa Inspector | Field | Default | Paglalarawan |
+|---|---|---|---|
+| Base Movement Speed | `baseMovementSpeed` | `2` | Bilis ng paglakad. |
+| Sprint Multiplier | `sprintMultiplier` | `2` | Multiplier sa sprint. Inilalapat bilang `0.01` ang mga value na mas mababa sa `0.01`. |
+| Strafe Multiplier | `strafeMultiplier` | `1` | Multiplier sa paggalaw nang patagilid. |
+| Crouch Multiplier | `crouchMultiplier` | `0.5` | Multiplier sa bilis habang naka-crouch. |
+| Prone Multiplier | `proneMultiplier` | `0.3` | Multiplier sa bilis habang nakadapa. |
+| Fly Multiplier | `flyMultiplier` | `5` | Multiplier sa bilis ng paglipad. |
+| In-Air Movement Multiplier | `inAirMovementMultiplier` | `1` | Multiplier sa kontrol ng paggalaw habang nasa ere. |
+| Jump Height | `jumpHeight` | `1` | Impulse sa pagtalon. Inilalapat bilang `0` ang mga negatibong value. |
+| Air Friction | `airFriction` | `0.3` | Friction habang nasa ere, nahuhulog o lumulutang sa zero gravity. Inilalapat bilang `0` ang mga negatibong value. |
+| Player Gravity | `gravity` | `18` | Gravity para sa manlalaro. |
+| Object Gravity | `objectGravity` | `9.81` | Gravity para sa mga physics object. Itinatakda rin ang `Physics.gravity` ng Unity. |
+| Player Gravity Alignment Mode | `playerGravityAlignmentMode` | `Auto` | Default na pag-ayon ng manlalaro sa gravity, na may parehong mga opsyon gaya ng sa [Gravity Zone](gravity-zone). |
+| Rotation Speed (Degrees/second) | `playerGravityCustomAlignmentValue` | `0` | Bilis sa digri kada segundo para sa `Custom`. Nililimitahan sa 0 hanggang 3600. |
 
-Kung may kahit isang value na NaN o infinite, nagsusulat ang laro ng warning sa log at ginagamit ang mga default para sa lahat ng value sa talahanayan. Kapag may value na naiiba sa default nito, minamarkahan ng laro na may binagong physics ang world.
+Kung may kahit isang value na NaN o infinite, isinusulat ng laro ang `Attempted to apply NaN/Infinite world movement settings values. Ignoring...` sa log at ginagamit ang mga default para sa lahat ng value. Kapag may value na naiiba sa default nito, minamarkahan ang world bilang may binagong physics. May bisa rin ang mga limitasyon sa Sprint Multiplier, Jump Height at Air Friction kapag itinakda ang mga value sa runtime. Ang value na inilalapat sa manlalaro lamang ang nililimitahan, kaya nananatili sa mga field ang mga itinakdang value at kasama pa rin ang mga ito sa pagsusuri kung binago ang physics.
 
 ## Mga advanced na setting para sa collision matrix [#advanced-settings-collision-matrix]
 
-| Pangalan | Uri | Paglalarawan |
-| --- | --- | --- |
-| `useCustomCollisionMatrix` | `bool` | Inilalapat ang `collisionMatrix` bilang kapalit ng default na matrix. |
-| `collisionMatrix` | `List<CVRCollisionListWrapper>` | Talahanayang tatsulok na nagsasaad kung aling mga layer ang may collision sa mga content layer 16 hanggang 31. `true` ang default sa lahat ng entry. |
+| Label sa Inspector | Field | Paglalarawan |
+|---|---|---|
+| Use Custom Collision Matrix | `useCustomCollisionMatrix` | Inilalapat ang talahanayan sa ibaba bilang kapalit ng default. |
+| (talahanayan) | `collisionMatrix` | Tatsulok na talahanayan ng mga layer na may collision sa mga content layer 16 hanggang 31. Lahat ng entry ay `true` bilang default. |
 
-Pinupunan ng `CaptureCollisionMatrix()` ang talahanayan batay sa kasalukuyang mga setting ng physics sa project. Naa-update din ang mga collision layer ng player controller batay sa mga collision na itinakda para sa layer 8 (ang lokal na manlalaro). Kung walang custom na matrix, walang collision ang mga layer 5 at 15 sa mga layer 16 hanggang 31.
+Pinupunan ng Capture Collision Matrix ang talahanayan batay sa kasalukuyang mga setting ng physics ng project. Ang mga collision sa layer 8 (ang lokal na manlalaro) ang tumutukoy din sa mga layer na makakabangga sa sariling capsule ng manlalaro. Kung walang custom na matrix, walang collision ang mga layer 5 at 15 sa mga layer 16 hanggang 31. Kung may kulang na hanay sa custom na talahanayan o napakaikli ng isang hanay, itinuturing na `true` ang bawat nawawalang entry, kaya may collision ang mga pares ng layer na iyon.
 
-## Catalog ng mga object [#object-catalog]
+## Reverb at occlusion ng mga boses [#voice-reverb-and-occlusion]
 
-Nasa `objectCatalogCategories` (`List<CVRObjectCatalogCategory>`) at `objectCatalogEntries` (`List<CVRObjectCatalogEntry>`) ang data ng catalog ng builder, kahit hindi na naka-enable ang builder at hindi na ginagamit ang `enableBuilder`.
+May dalawang experimental na audio setting na nagpaparinig sa mga manlalaro ng epekto ng acoustics ng world sa mga boses. Parehong naka-off bilang default, kaya gamitin ang mga ito bilang karagdagang epekto at iwasang gumawa ng content na nakadepende sa mga ito.
+
+Kapag naka-on ang Reverb Zones Affect Voices (Settings, Audio, Experimental), nilalagyan din ng mga component na `AudioReverbZone` sa world ng reverb ang boses ng mga remote na manlalaro. Sa bawat frame, pinipili ng laro ang aktibong zone na may pinakamalakas na epekto sa nakikinig. Buo ang epekto sa loob ng `minDistance` nito at unti-unting nawawala hanggang sa `maxDistance`. Inilalapat ang mga setting ng reverb ng zone na iyon at inaangkop ang room level sa lakas ng epekto. Isang zone lamang ang may epekto sa bawat sandali at hindi kasama ang mga reverb zone sa avatar o prop.
+
+Kapag naka-on ang Occlusion (sa parehong seksiyon), isang beses na binubuo ng laro ang geometry para sa occlusion ng world, sa pag-on ng setting o sa pag-load ng world habang naka-on ito. Kung may mga component na `SteamAudioStaticMesh` sa world na may na-export na data, ang mga iyon lamang ang ginagamit. Kung wala, tinitipon nito ang mga collider ng world na naka-enable at aktibo, hindi trigger, wheel collider o character controller, hindi nakakabit sa Rigidbody, nasa layer 0, 3 o 16 hanggang 31, at wala sa ilalim ng pickup o spawnable. Nananatili ang pagkakabuo ng geometry noong sandaling iyon. Kapag gumalaw o na-disable ang collider kalaunan, itinuturing pa rin itong nasa dati nitong lokasyon. Hindi dumaraan sa occlusion na ito ang mga audio source ng world na may sariling `SteamAudioSource`, pati ang mga boses kung may `SteamAudioSource` ang reference camera (tingnan ang [Mga boses ng manlalaro](#player-voices)).
+
+Ang isa pang experimental na setting, ang Duck Content For Voices sa pahinang Audio ng Quick Menu (naka-off din bilang default), ay nagpapahina nang humigit-kumulang 6 dB sa audio ng mga avatar, prop, world at video player habang nagsasalita ang isang manlalaro na ang boses ay umaabot sa nakikinig nang hindi bababa sa isang-kapat ng buong gain. Unti-unting ibinabalik ang lakas ng audio pagkatapos.
 
 ## Mga method [#methods]
 
-Itinatakda ng bawat setter ang kaukulang value bago tawagin ang `ApplyMovementSettings()`. Dahil dito, maaaring baguhin ang paggalaw sa runtime mula sa UnityEvent, [CVR Interactable](cvr-interactable) o script.
+Maaaring tawagin ang mga method na ito mula sa mga Unity Event sa world, kabilang ang operation na Method Call ng [CVR Interactable](cvr-interactable). Sa client lamang na nagpapatakbo ng event may epekto ang mga ito.
 
-`SetBaseMovementSpeed`, `SetSprintMultiplier`, `SetStrafeMultiplier`, `SetCrouchMultiplier`, `SetProneMultiplier`, `SetFlyMultiplier`, `SetInAirMovementMultiplier`, `SetJumpHeight`, `SetAirFriction`, `SetGravity`, `SetObjectGravity`, `SetPlayerGravityAlignmentMode(int)`, `SetPlayerGravityCustomAlignmentValue`.
+| Method | Epekto |
+|---|---|
+| `SetBaseMovementSpeed(float)`, `SetSprintMultiplier(float)`, `SetStrafeMultiplier(float)`, `SetCrouchMultiplier(float)`, `SetProneMultiplier(float)`, `SetFlyMultiplier(float)`, `SetInAirMovementMultiplier(float)`, `SetJumpHeight(float)`, `SetAirFriction(float)`, `SetGravity(float)`, `SetObjectGravity(float)`, `SetPlayerGravityCustomAlignmentValue(float)` | Binabago ang kaukulang value at agad itong inilalapat. |
+| `SetPlayerGravityAlignmentMode(int)` | `0` Auto, `1` Disabled, `2` Instantly, `3` Custom. Binabalewala ang ibang numero. |
+| `ApplyMovementSettings()` | Muling inilalapat ang mga kasalukuyang value ng paggalaw at gravity. |
+| `SetPlayerRemotePlayerVisibility(bool)` | Itinatago o ipinapakita sa client na ito ang lahat ng ibang manlalaro. Lumalabas sa HUD ang "Player visibility changed by world!" at "Other players are now hidden for you" (o visible). |
+| `SetPlayerPropVisibility(bool)` | Itinatago o ipinapakita sa client na ito ang lahat ng na-spawn na prop. Kapag itinago ang mga ito, binubura rin ang sariling mga prop ng manlalaro at lumalabas sa HUD ang "Your props were removed" at "This world hides props for you". Hinaharang din ang pag-spawn sa parehong dahilan hanggang muling ipakita ang mga prop. |
 
-Kasama rin sa build ng laro ang mga method na nasa talahanayan.
-
-| Method | Paglalarawan |
-| --- | --- |
-| `ApplyMovementSettings()` | Muling inilalapat ang mga value para sa paggalaw at gravity. |
-| `SetPlayerRemotePlayerVisibility(bool)` | Ipinapakita o itinatago ang mga remote na manlalaro. |
-| `SetPlayerPropVisibility(bool)` | Ipinapakita o itinatago ang mga prop. |
-| `GetVideoPlayer(...)`, `RegisterVideoPlayer`, `UnregisterVideoPlayer`, `ClearRegisteredVideoPlayers`, `ReannounceVideoPlayers` | Pinangangasiwaan ang talaan ng mga instance ng [CVR Video Player](cvr-video-player). |
-| `GetRespawnHeight()`, `GetSafeRespawnHeight()` | Ibinabalik ang mga aktuwal na limitasyon ng taas para sa respawn. |
-| `GetReferenceCamera()` | Ibinabalik ang `Camera` na nasa `referenceCamera`, kung mayroon (CCK). |
+May epekto lamang ang mga setter para sa paggalaw at gravity habang naka-on ang Advanced Settings. Kung naka-off, patuloy na inilalapat ng laro ang mga default na value nito anuman ang itinakdang value. Bumabalik sa pagiging nakikita ang parehong setting ng visibility kapag umalis ang manlalaro sa world. Hindi direktang matatawag ng mga C# at Lua script ang mga method na ito. Sa C# script ng world, ginagamit ang `CVR.WorldSettings.SetPlayerVisibility` at `SetPropVisibility` para itago ang mga manlalaro o prop (tingnan ang [Mga Setting ng World](/wasm/api/world-settings)), at ang `CVR.LocalPlayer.CharacterController` para baguhin ang paggalaw ng lokal na manlalaro (tingnan ang [LocalPlayer.CharacterController](/wasm/api/character-controller)).
 
 ## Distansiya mula sa origin [#distance-from-the-origin]
 
-Pinananatili ng laro ang mga manlalaro sa loob ng 50,000 m mula sa origin ng world. Tinatanggihan ang teleport na lalampas sa distansiyang iyon, at nire-respawn ang manlalaro o seat na mapunta sa labas nito. Nakalista ang iba pang limitasyong ipinapatupad ng laro sa [Mga Limitasyon sa Content](/cck/content-limits).
+Pinananatili ng laro ang mga manlalaro sa loob ng 50,000 m mula sa origin ng world. Hindi pinapayagan ang teleport na lalampas sa distansiyang iyon at nire-respawn ang manlalaro o upuang napunta sa labas nito. Nakalista sa [Mga Limitasyon sa Content](/cck/content-limits) ang iba pang limitasyong ipinapatupad ng laro.
 
 ## Mga kaugnay na pahina [#related]
 
-Kaugnay na mga component ang [CVR Asset Info](cvr-asset-info), [CVR Portal Marker](cvr-portal-marker), [Gravity Zone](gravity-zone) at [CVR Warp Point](cvr-warp-point).
-
-## Pinagmulan [#source]
-
-Ang component na `ABI.CCK.Components.CVRWorld` ay nasa `Assembly-CSharp.dll`.
+Tingnan ang [CVR Asset Info](cvr-asset-info), [CVR Portal Marker](cvr-portal-marker), [Gravity Zone](gravity-zone) at [CVR Warp Point](cvr-warp-point).

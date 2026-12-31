@@ -1,130 +1,149 @@
 ---
 title: "CVR Video Player"
-description: "Video player na naka-sync sa network para sa mga world at prop, na may playlist, built-in na UI, mga mode ng audio, mga event sa playback, opsyon sa panonood, mga tuntunin para sa trusted URL, decoder at mga pahintulot sa pagkontrol."
+description: "Video player na naka-sync sa network para sa mga world at prop, na may mga playlist, built-in na UI, mga mode ng audio, mga playback event, opsyon sa panonood, mga tuntunin para sa trusted URL, mga decoder at pahintulot sa pagkontrol."
 tags: [cck, components, video, audio, world, props]
 source: "ABI.CCK.Components.CVRVideoPlayer (Assembly-CSharp.dll)"
-sourceHash: "22e5cf555604"
+sourceHash: "a3a570c5bf48"
 ---
 
-Nagsi-sync ng playback sa mga world at prop ang CVR Video Player. Nagre-render ito ng video sa isang RenderTexture at puwedeng magpakita ng built-in na UI para sa library. Puwedeng i-play ang audio sa mode na Direct, Audio Source o RoomScale, at nagti-trigger ang component ng mga UnityEvent sa pagsisimula, pagtatapos o pag-pause ng playback at sa pagbabago ng URL.
+Nagpe-play ang CVR Video Player ng video o stream mula sa URL sa isang RenderTexture at sini-sync ang URL, state ng playback at oras sa video para sa lahat ng nasa instance. Gamitin ito para sa screen ng sinehan sa world o prop na TV. Puwede nitong ipakita ang mga itinakdang playlist sa built-in na UI ng library, mag-play ng audio sa tatlong paraan at mag-trigger ng mga Unity Event kapag nagsimula, na-pause o natapos ang playback.
 
 <Badge text="Pinapayagan sa mga prop at world" variant="success" />
 
-Hanggang isang video player lamang ang pinapayagan sa bawat prop, kaya inaalis ang anumang sobra sa pag-load. Puwede ring gamitin ng bawat manlalaro ang content filter para sa mga prop upang alisin ang mga video player na nasa mga ito.
+Inaalis ng laro ang video player sa avatar kapag nilo-load ang avatar. Hanggang isang video player lamang ang pinapanatili sa bawat prop at inaalis ang mga sobra, samantalang walang limitasyon sa bilang nito sa isang world. Maaari ring alisin ng bawat manonood ang mga video player sa mga prop gamit ang kategoryang Video players sa sariling content filter (tingnan ang [Mga pinapayagang component](/cck/allowed-components#viewer-filter-categories)).
+
+May sariling kopya ng projection texture ang bawat kopya ng prop na na-spawn. Ginagamit ng mga material ng prop na nagpapakita ng texture ang kopyang iyon, kaya magkahiwalay ang ipinapakita at sini-sync na video ng dalawang kopya ng parehong prop.
 
 ## Mga pangkalahatang setting [#general]
 
-| Pangalan | Uri | Default | Paglalarawan |
-| --- | --- | --- | --- |
-| `playerId` | `string` | bagong GUID | Nakatagong ID na binubuo sa `Reset()` para matukoy ang video player sa pag-sync. |
-| `syncEnabled` | `bool` | `true` | May label na Network Sync sa Inspector. Sini-sync sa instance ang URL, state ng playback at kasalukuyang oras sa video. |
-| `autoplay` | `bool` | `false` | May label na Play On Awake sa Inspector. Kung walang ibang nagpe-play sa pagsisimula, ipe-play ang `playOnAwakeObject` o, kung walang nakatakda rito, ang unang video ng unang playlist. |
-| `interactiveUI` | `bool` | `true` | Ipinapakita ang built-in na UI ng library. Kailangan nito ang `videoPlayerUIPosition`. |
-| `videoPlayerUIPosition` | `Transform` | wala | Parent ng UI. Para ipuwesto ang UI, ilipat o i-scale ang parent. Puwedeng gumamit ng GameObject na walang laman. Sa Unity Editor, iginuguhit dito ang balangkas ng UI bilang wireframe. |
-| `localPlaybackSpeed` | `float` | `1` | Bilis ng playback na mula 0.5 hanggang 2. Sa bilis na `2`, dalawang segundo ng video ang napapanood sa bawat segundo. |
-| `ProjectionTexture` | `RenderTexture` | wala | Texture na pinagrere-renderan ng video. Gumagawa nito ang button na Create Sample Render Texture sa Inspector. Nilalagyan ng mga itim na bar ang video kung kailangan para magkasya sa aspect ratio ng texture. |
-| `subtitleTextComponents` | `List<Text>` | walang laman | Field ng CCK para sa mga label ng subtitle. Walang katumbas na field sa kasalukuyang build ng laro, na nagpapakita ng mga subtitle sa sarili nitong UI. |
+| Label sa Inspector | Field | Default | Paglalarawan |
+|---|---|---|---|
+| Network Sync | `syncEnabled` | `true` | Sini-sync sa instance ang URL, state ng playback at oras sa video. Kapag naka-off, lokal ang video player ng bawat manonood. |
+| Network ID | `playerId` | bagong GUID | Tinutukoy ang video player para sa pag-sync. Gumagawa ng bago ang Create. |
+| Use Interactive Library UI | `interactiveUI` | `true` | Ipinapakita ang built-in na UI ng library. Kailangan ang UI Position/Parent, kung wala ay idi-disable ito ng laro. |
+| UI Position/Parent | `videoPlayerUIPosition` | wala | Parent ng UI. Ilipat o i-scale ito para ipuwesto ang UI. Puwedeng gumamit ng GameObject na walang laman. Gumuguhit ang editor ng balangkas ng UI rito. |
+| Projection Texture | `ProjectionTexture` | wala | Texture na pinagrere-renderan ng video. Puwedeng ipakita ito gamit ang anumang material. |
+| Play On Awake | `autoplay` | `false` | Pine-play ang Play On Awake Object sa pagsisimula ng video player, o ang unang video ng unang playlist kung walang napili. |
+| Playback Speed | `localPlaybackSpeed` | `1` | Bilis ng playback para sa bawat manonood. Sa `0.5`, kalahating segundo ng video ang napapanood bawat segundo. |
+| Playback Volume | `playbackVolume` | `1` | Volume sa pagsisimula, mula 0 hanggang 1. |
+| (walang label) | `subtitleTextComponents` | walang laman | Field ng CCK para sa mga label ng subtitle. Binabalewala ito ng kasalukuyang build ng laro, na nagpapakita ng mga subtitle sa sariling UI. |
 
-Gumagana ang `localPlaybackSpeed` sa parehong decoder. Nilalaktawan ng laro ang pagbabago ng bilis kung hindi hihigit sa 0.005 ang diperensiya sa kasalukuyang bilis. Precise seek ang ginagamit ng VLC decoder sa halip na fast seek. Bago ang 2026.4.0, binabalewala ng VLC ang itinakdang bilis at nagpapatuloy sa normal na bilis.
+Kung walang Projection Texture, magpapakita ang Inspector ng warning na walang video na ire-render. Gumagawa ng texture na 1920 x 1080 ang button na Auto Create Render Texture. Nilalagyan ng mga itim na bar ang video para magkasya sa aspect ratio ng texture.
 
-Kapag naka-on ang Network Sync, hinihintay muna ng video player ang sagot ng server ng laro sa sync request sa pagsisimula ng panonood. Kapag tinanggihan ng server ang request, lokal nitong pine-play ang URL na hawak na nito. Kung hindi livestream ang video, ipinapadala agad sa instance ang posisyon ng playback kapag na-pause ito o kapag inilapat ang sync seek habang naka-pause. Pagkatapos lumipat ng posisyon upang itama ang paglihis sa sync, naghihintay ang video player ng limang segundo bago muling magtama.
+Inilalapat ng laro ang naka-save na Playback Speed sa parehong decoder, pero hanggang 0 hanggang 1 lamang ang range ng slider sa Inspector, kaya puwedeng pabagalin doon ang video ngunit hindi pabilisin. Bago ang 2026.4.0, binabalewala ng VLC decoder ang bilis.
+
+Sa isang world, kailangan ng bawat video player ng sariling Network ID. Kapag dinoble ang isang video player, pareho ang ID ng dalawang kopya. Magpapakita ng warning na "Some networked components have conflicting Network IDs." ang mga pagsusuri ng CCK sa build at magbibigay ang Auto Fix ng bagong ID sa mga duplicate. Hindi masi-sync ang ID na mas mahaba sa 256 byte at isinusulat ng laro sa log ang `This video player's id is over the 256 byte limit so it cannot be synced.` Sa prop, pinapalitan ng laro ang ID ng sariling instance ID ng prop, kaya hindi na kailangang pamahalaan ito roon.
+
+## Sistema ng pag-sync [#how-sync-behaves]
+
+Kapag naka-on ang Network Sync, dumadaan sa server ng laro ang Play, Pause, paglipat sa ibang punto sa video at mga bagong URL. Nalalapat ang mga ito sa lahat, pati sa manlalarong gumamit ng kontrol, kapag ipinadala muli ng server. Kung walang koneksiyon sa instance o naka-off ang Network Sync, lokal lamang ang epekto. Kapag tinanggihan ng server ang pag-sync ng video player, isinusulat ng laro sa log ang `The game server refused to sync video player <id>, it will stay local` at pine-play ang dati nitong URL para lamang sa lokal na manlalaro.
+
+Kapag higit sa limang segundo ang diperensiya ng kasalukuyang posisyon sa video ng isang manonood sa oras ng instance, lumilipat ang video sa oras ng instance. Pagkatapos mag-play, lumipat sa ibang punto sa video o gumawa ng ganoong pagwawasto, naghihintay ang video player ng limang segundo bago muling magtama. Hindi kailanman itinatama ayon sa oras ang mga livestream. Kapag na-pause ang video na hindi livestream, agad na ipinapadala sa instance ang oras nito.
+
+Kapag naka-on ang Network Sync, naghihintay ang Play On Awake ng 10 segundo mula sa pagsisimula ng video player, at karagdagang 5 segundo kung may ibang manlalaro sa instance. Nagpe-play lamang ito kung walang nagtakda ng URL habang naghihintay. Sa ganitong paraan, nakikita ng manlalarong sumali kalaunan ang video na pinapanood ng lahat nang hindi ito nagsisimulang muli. Kapag naka-off ang Network Sync, agad na nagpe-play ang Play On Awake.
 
 ## Mga setting ng audio [#audio]
 
-| Pangalan | Uri | Default | Paglalarawan |
-| --- | --- | --- | --- |
-| `playbackVolume` | `float` | `1` | Volume sa pagsisimula, mula 0 hanggang 1. |
-| `audioPlaybackMode` | `AudioMode` | `Direct` | Mode ng audio na inilalarawan sa kasunod na talahanayan. Puwedeng palitan sa runtime gamit ang `SetAudioMode`. |
-| `customAudioSource` | `AudioSource` | wala | AudioSource na magsisilbing template sa mode na `AudioSource`. |
-| `roomScaleAudioSources` | `List<VideoPlayerAudioSource>` | walang laman | Mga speaker na ginagamit sa `RoomScale`, na may `type` (channel) at `audioSource` sa bawat entry. |
+| Label sa Inspector | Field | Default | Paglalarawan |
+|---|---|---|---|
+| Audio Playback Mode | `audioPlaybackMode` | `Direct` | Tingnan ang susunod na talahanayan. Mababago ito sa mga Unity Event gamit ang `SetAudioMode`. |
+| Custom Audio Source | `customAudioSource` | wala | Template para sa mode na `AudioSource`. |
+| Room Scale Audio Sources | `roomScaleAudioSources` | walang laman | Mga speaker para sa `RoomScale`. May `type` ng channel at `audioSource` ang bawat entry. |
 
-| `AudioMode` | Pag-andar |
-| --- | --- |
-| `Direct` (2) | Simpleng 2D audio na walang kailangang i-set up. (Ang 1 ay value ng dating mode na Direct2D.) |
-| `AudioSource` (3) | Sa runtime, gumagawa ang laro ng child na audio source at kinokopya rito ang mga setting ng `customAudioSource` (falloff, range at iba pa), kaya puwedeng manatiling naka-disable ang template. |
-| `RoomScale` (4) | Eksperimental na mode na gumagamit ng tig-isang speaker sa bawat channel para sa 5.1 o 7.1 audio. Mas mababa ang kalidad ng tunog kapag stereo ang audio sa mode na ito. Gamitin bilang panimula ang sample na `VideoPlayerRoomScaleAudioPrefab` sa `Assets/CVR.CCK/Samples/VideoPlayer/`. |
+| Mode | Value | Pag-andar |
+|---|---|---|
+| `Direct` | `2` | Simpleng 2D audio na walang kailangang i-set up. Ang value na `1` ay para sa dating mode na Direct2D. |
+| `AudioSource` | `3` | Gumagawa ang laro ng audio source sa runtime at kinokopya ang mga setting ng Custom Audio Source (falloff, range at iba pa), kaya puwedeng manatiling naka-disable ang mismong template. |
+| `RoomScale` | `4` | Eksperimental. Tig-isang speaker bawat channel para sa 5.1 o 7.1 audio. Mas pangit ang tunog ng stereo sa mode na ito. Gamitin bilang panimula ang sample na `VideoPlayerRoomScaleAudioPrefab` na kasama sa CCK. |
 
-Ginagamit ng mga speaker sa room scale mode ang mga type ng channel (`AudioChannelMaskFlags`) na `FrontLeft`, `FrontRight`, `FrontCenter`, `LowFrequency`, `BackLeft`, `BackRight`, `SideLeft` at `SideRight`.
+Ginagamit ng mga room scale speaker ang mga type ng channel na `FrontLeft`, `FrontRight`, `FrontCenter`, `LowFrequency`, `BackLeft`, `BackRight`, `SideLeft` at `SideRight`.
+
+Sa VLC decoder, pinapanatili ng laro ang sariling layout ng mga channel ng media, hanggang walong channel. Sa mga mode na `Direct` at `AudioSource`, pinagsasama ang mga channel ng surround audio kapag stereo o mono ang output ng manonood. Sa mode na `RoomScale`, sariling channel lamang ang pine-play ng bawat speaker at walang tunog ang speaker kung wala sa media ang channel nito. Kaya sa mga speaker na `FrontLeft` at `FrontRight` lamang maririnig ang stereo na video at sa `FrontCenter` lamang ang mono. Ginagawa rin ng laro na ganap na 3D ang bawat room scale speaker (`spatialBlend` 1).
+
+Sa mode na `AudioSource` gamit ang VLC, inilalagay ang ginawang source bilang child ng Custom Audio Source sa posisyon at rotation nito, kaya sumusunod ito kapag inilipat ang template. Habang nagpe-play ang VLC, itinatakda ng laro sa bawat frame ang volume, mute at pitch ng mga source na ito at ng mga room scale speaker batay sa volume at bilis ng video player. Kaya walang epekto ang pag-animate ng `AudioSource.volume` ng mga ito habang nagpe-play ang video. Galing sa Playback Volume at sa slider ng volume sa UI ng video player ang volume.
+
+Puwedeng hinaan ng mga manonood ang lahat ng video player gamit ang slider na Video Players sa pahinang Audio ng Quick Menu. Kapag naka-on ang Duck Content For Voices sa parehong pahina (naka-off bilang default), humihina nang humigit-kumulang 6 dB ang audio ng video player, pati ang audio ng avatar, prop at world, habang may malapit na manlalarong nagsasalita (tingnan ang [CVR World](cvr-world#voice-reverb-and-occlusion)).
 
 ## Mga playlist [#playlists]
 
-Ang `entities` ang listahan ng mga playlist (`List<CVRVideoPlayerPlaylist>`). May `playlistTitle`, `playlistThumbnailUrl` at `playlistVideos` ang bawat playlist. Nakalista sa talahanayan ang mga field ng bawat video (`CVRVideoPlayerPlaylistEntity`).
+Nasa mga playlist ang mga video na mapagpipilian sa UI ng library. May pamagat, thumbnail URL at mga video ang bawat playlist, at may mga sumusunod na field ang bawat video.
 
 | Pangalan | Uri | Paglalarawan |
-| --- | --- | --- |
-| `videoTitle` | `string` | Pamagat ng video sa UI. |
+|---|---|---|
+| `videoTitle` | `string` | Pamagat na ipinapakita sa UI. |
 | `videoUrl` | `string` | URL ng video. |
 | `thumbnailUrl` | `string` | URL ng thumbnail. |
-| `introEndInSeconds` | `int` | Punto sa video kung saan nagtatapos ang intro. |
-| `creditsStartInSeconds` | `int` | Punto sa video kung saan nagsisimula ang credits. |
+| `introEndInSeconds` | `int` | Punto kung saan nagtatapos ang intro. Sine-save ito ng kasalukuyang build ng laro pero hindi ginagamit. |
+| `creditsStartInSeconds` | `int` | Punto kung saan nagsisimula ang credits. Kapag hindi `0` ang value, itinuturing na tapos ang video sa sandaling marating ito ng playback. |
 
-Para magtakda ng video na magpe-play sa pagsisimula, piliin ang Set as Play On Awake Object sa video upang mai-save ito sa `playOnAwakeObject`. Inaalis ng Remove Play On Awake Object ang nakatakdang video.
+Para piliin ang video na magpe-play sa pagsisimula, gamitin ang Set as Play On Awake Object sa video. Inaalis ang napili gamit ang Remove Play on Awake Object.
+
+Kapag natapos ang isang video sa playlist, nagpapatuloy ang video player sa kasunod na video sa parehong playlist. Pagkatapos ng huling video, bumabalik ito sa una, kaya paulit-ulit ang playlist. Gayunman, ang AVPro decoder lamang ang nag-uulat ng pagtatapos ng video. Sa VLC, itinuturing lamang na tapos ang video kapag umabot na ito sa `creditsStartInSeconds` nito (na gumagana sa parehong decoder). Kung walang nakatakda nito, hindi awtomatikong nagpapatuloy ang video player ng manonood, at sa naka-sync na video player, natatanggap lamang ng manonood ang susunod na video kapag nagpatuloy na ang video player sa client ng manonood na gumagamit ng AVPro.
+
+Bumabalik din sa kabilang dulo ng playlist ang `Next` at `Previous`. Mula sa huling video, pupunta sa una ang `Next`, at mula sa una, pupunta sa huli ang `Previous`. Walang kasunod na video ang URL na hindi mula sa playlist, kaya walang epekto ang `Next` at `Previous` sa ganitong kaso. Kapag pinili ang kasalukuyang nagpe-play na video, itinitigil ito at nilo-load muli. Binabalewala lamang ang muling pagtatakda ng URL kung kasalukuyan pa itong nilo-load.
+
+Dumaraan ang mga URL sa playlist sa parehong pagsusuri ng tiwala gaya ng ibang URL (tingnan ang [Mga trusted URL at Auto Play](#trusted-urls-and-auto-play)). Para sa mga video na magpe-play nang walang kumpirmasyon sa default na setting, gumamit ng mga host na nasa built-in na listahan.
 
 ## Mga event [#events]
 
 | Pangalan | Kundisyon |
-| --- | --- |
-| `startedPlayback` | Sa pagsisimula ng playback. |
-| `finishedPlayback` | Sa pagtatapos ng video. |
-| `pausedPlayback` | Kapag na-pause ang playback. |
-| `setUrl` | Kapag may itinakdang bagong URL. |
+|---|---|
+| `startedPlayback` | Nagsisimula o nagpapatuloy ang playback. Sa AVPro, nati-trigger din ito kapag lumipat sa ibang punto sa video, maliban kung nasa loob na ng 3 segundo bago matapos ang video. |
+| `finishedPlayback` | Nagtatapos ang video (AVPro lamang) o naaabot ang `creditsStartInSeconds` (parehong decoder), o natitigil ang nagpe-play na video dahil pinalitan ito ng bagong URL, inalis ang URL, huminto sa panonood ang manonood o na-disable ang component. Sa AVPro, nati-trigger din ito kapag lumipat sa puntong nasa loob ng 3 segundo bago matapos ang video. |
+| `pausedPlayback` | Napi-pause ang playback. |
+| `setUrl` | Nagsisimulang mag-load ang URL sa video player ng manonood matapos pumasa sa pagsusuri ng tiwala. |
 
-Kung matapos mag-load ang video habang naka-pause ang video player, mananatiling naka-pause ang video at `pausedPlayback` ang mati-trigger sa halip na `startedPlayback`. Kung VLC ang decoder, wala ring audio hanggang sa i-play ang video.
+Tumatakbo ang mga event sa sariling video player ng bawat manonood, kaya nati-trigger lamang ang mga ito para sa mga kasalukuyang nanonood. Hindi kailanman nati-trigger nang dalawang beses na magkasunod ang bawat isa sa tatlong playback event. Nilalaktawan ang ikalawang `startedPlayback` kung walang naganap na pause o pagtatapos sa pagitan. Kapag natapos mag-load ang video habang naka-pause ang video player, mananatili itong naka-pause at `pausedPlayback` ang mati-trigger sa halip na `startedPlayback`. Sa VLC decoder, wala rin itong tunog hanggang sa mag-play ito.
 
-Nagti-trigger din ang build ng laro ng event na `subtitleChange` kapag nagbago ang linya ng subtitle, bagaman wala pa ito sa component ng CCK. Sinusuri ng content filter ang lahat ng event ayon sa mga patakaran nito para sa UnityEvent.
+Dumaraan ang bawat target ng event sa mga pagsusuri ng laro para sa Unity Event, kaya ang mga tawag lamang na nakalista sa [Mga pinapayagang component](/cck/allowed-components) ang pinapanatili. May event din sa kasalukuyang build ng laro para sa pagbabago ng subtitle, pero hindi ito magagamit sa CCK.
 
 ## Mga method [#methods]
 
-Mula sa mga UnityEvent, puwedeng tawagin ang mga method ng CCK na `Play()`, `Pause()`, `Previous()`, `Next()`, `SetUrl(string)`, `SetNetworkSync(bool)` at `SetAudioMode(int)`. May karagdagang mga member sa build ng laro, kabilang ang mga nasa talahanayan.
+Mula sa mga Unity Event, puwedeng tawagin ang `Play()`, `Pause()`, `Previous()`, `Next()`, `SetUrl(string)`, `SetNetworkSync(bool)` at `SetAudioMode(int)`. Nilo-load din muli ng `SetNetworkSync(true)` ang kasalukuyang URL ng instance.
 
-| Member | Paglalarawan |
-| --- | --- |
-| `SetVolume(float)` | Itinatakda ang volume. |
-| `SetTime(double)` | Lumilipat sa ibang punto sa video. |
-| `SetVideo(playlist, video)` | Pumipili ng entry sa playlist. |
-| `SetMaxResolution(int)` | Nagtatakda ng limitasyon sa resolution ng stream, mula 144 hanggang 1440 at mas mataas pa. Ang default ay 720p. |
-| `SetYTAudioOnly(bool)` | Nagtatakda kung audio lamang ang i-stream. |
-| `SetBuiltinWhitelistUrl(string)` | Nagtatakda ng URL kung nasa built-in na allowlist ito. Nabibigo ang tawag kung wala roon ang URL. |
-| `SetControlPermission(permission)` | Nagtatakda kung sino ang may pahintulot na gumamit ng mga kontrol ng video player. Tingnan ang [Pahintulot sa pagkontrol](#control-permission). Hindi matatawag mula sa CCK o Lua. |
-| `IsPlaying`, `PlayerState`, `Time`, `CurrentVideoUrl`, `CurrentPlaylist`, `CurrentPlaylistVideo` | Mga getter para sa state ng video player. Karamihan ay nagbabalik ng `null` hanggang sa ma-initialize ang video player. |
+Sa scripting build, maaaring tawagin ng mga Lua script sa isang world ang `Play`, `Pause`, `Next`, `Previous`, `SetTime(double)`, `SetVideo(playlist, video)` at `SetBuiltinWhitelistUrl(string)` sa video player ng sariling world ng script. Maaari ring basahin ang `IsPlaying`, `PlayerState`, `Time`, `CurrentVideoUrl`, `CurrentPlaylist`, `CurrentPlaylistVideo` at `entities`, ang mga playlist na naka-set up sa Inspector (tingnan ang [Mga Binding ng CCK at RCC](/lua/api/bindings-cck)). URL lamang na nasa built-in na listahan sa ibaba ang tinatanggap ng `SetBuiltinWhitelistUrl`, at naglalabas ito ng Lua error na `Attempted to Set a Whitelisted video URL via Scripting that's either invalid or not present on the built-in whitelist.` para sa anumang iba pang URL. Karamihan sa mga getter ng state ay nagbabalik ng `nil` hangga't hindi pa na-initialize ang video player.
 
-Hanggang 10 tawag kada 20 segundo ang pinapayagan sa lokal na pagtatakda ng URL. Tinatanggihan ang URL na mas mahaba sa 2000 character. Ang [setting na Auto Play](#trusted-urls-and-auto-play) ng manonood ang batayan kung magpe-play agad ang URL.
+Walang API para sa video player ang mga WASM script. Hindi maaaring tukuyin ng script ang type ng component, kaya hindi nito direktang mape-play o mapi-pause ang video, maililipat ang punto sa video o maitatakda ang URL. Para magpatakbo ng code ng script kapag nagbago ang playback, ikonekta ang `startedPlayback`, `pausedPlayback`, `finishedPlayback` o `setUrl` sa isang `[ExternallyVisible]` na method ng script (tingnan ang [Pag-redirect ng mga UnityEvent](/wasm/unity-events-rewiring)). Para sa mga kontrol ng video player, direktang ikonekta ang mga button ng UI sa mga method ng video player.
+
+Hanggang 10 tawag kada 20 segundo ang pinapayagan sa pagtatakda ng URL sa bawat client, na binibilang sa lahat ng video player. Tinatanggihan ang URL na mas mahaba sa 2000 character. Ang [setting na Auto Play](#trusted-urls-and-auto-play) ng manonood ang batayan kung agad na magpe-play ang URL.
 
 ## Panonood [#watching]
 
-Hiwalay na pinipili ng bawat manlalaro kung manonood sa bawat video player. Bago magsimula ang panonood, walang nilo-load o pine-play ang video player, bagaman sinusubaybayan pa rin nito ang URL at playback state ng instance. Itinatala lamang ng Play at Pause ang state kapag hindi pa ito pinanonood.
+Hiwalay na pinipili ng bawat manlalaro kung manonood sa bawat video player. Hangga't hindi nagsisimula ang panonood sa isang video player, wala itong nilo-load o pine-play, bagaman sinusubaybayan pa rin nito ang URL at state ng playback ng instance. Itinatala lamang ng Play at Pause ang state sa video player na hindi pinanonood.
 
-Awtomatikong nagsisimula ang panonood sa pag-start ng video player kung pinapayagan ito ng pangkalahatang setting ng manonood para sa uri ng content. Bilang default, naka-on ito para sa mga video player ng world at naka-off para sa mga nasa prop, kaya walang tunog ang video player ng prop hangga't walang pumipili ng Watch sa UI nito. Nagsisimula rin ang panonood kapag ang manlalaro mismo ang nagtakda ng URL. May field na `watchByDefault` ang component sa laro (default na `true`) na maaaring pumigil sa awtomatikong pagsisimula. Hindi ito sine-serialize ng CCK, kaya palaging sinusunod ng mga na-upload na video player ang setting ng manonood.
+Sa pagsisimula ng video player, awtomatikong nagsisimula ang panonood kung pinapayagan ito ng pangkalahatang setting ng manonood para sa ganoong uri ng content. Naka-on ito bilang default para sa mga video player ng world at naka-off para sa mga nasa prop, kaya walang tunog ang video player ng prop hanggang sa piliin ang Watch sa UI nito. Nagsisimula rin ang panonood kapag ang manlalaro mismo ang nagtakda ng URL. Hindi maaaring i-off ang awtomatikong pagsisimula mula sa CCK. Laging sumusunod ang mga video player sa setting ng manonood.
+
+Kapag huminto ang manonood sa panonood sa isang video player (kabilang ang pagpili ng Deny sa prompt para sa tiwala), inalis ang URL nito, o na-disable ang component o GameObject nito, pinupuno ng laro ng itim ang Projection Texture para hindi manatiling nakikita sa screen ang huling frame. Hindi napapalitan ang itim ng thumbnail ng video na natapos ma-download pagkatapos nito. Kapag na-pause o natapos ang video, nananatili ang huling frame. Bago ang build 27800784 (2026-12-31), nananatili sa texture ang huling frame sa lahat ng kasong ito.
 
 ## Mga trusted URL at Auto Play [#trusted-urls-and-auto-play]
 
-Makakapag-play agad ang URL kapag pinagkakatiwalaan ng manonood ang host nito. Ang Auto Play sa General settings ang nagtatakda ng patakaran.
+Nagpe-play ang URL nang walang kumpirmasyon kung pinagkakatiwalaan ng manonood ang host nito. Tinutukoy ng Auto Play sa mga setting ng General ang patakarang ito.
 
 | Auto Play | Value | Pag-andar |
 |---|---|---|
-| Only Trusted URLs | `0` (default) | Agad na nagpe-play ang mga host sa trusted list ng manonood o sa built-in na listahan. Humihingi muna ng kumpirmasyon para sa iba. |
+| Only Trusted URLs | `0` (default) | Agad na nagpe-play ang mga URL ng mga host na nasa listahan ng mga trusted host ng manonood o sa built-in na listahan. Humihingi muna ng kumpirmasyon para sa iba. |
 | Always Ask | `1` | Humihingi muna ng kumpirmasyon para sa bawat URL. |
-| Always Allow | `2` | Nagpe-play ang lahat ng URL nang walang kumpirmasyon at ipinapakita sa HUD ang host kung hindi ito pinagkakatiwalaan. |
+| Always Allow | `2` | Nagpe-play ang bawat URL nang walang kumpirmasyon at ipinapakita sa HUD ang `VideoPlayer Untrusted URL Loaded` kasama ang host na hindi pinagkakatiwalaan. |
 
-Ipinapakita ng prompt kung sino ang nag-load ng URL at ang buong URL, kasama ang Watch at Deny. Lumalabas ito sa UI ng video player at bilang abiso sa menu na nananatili nang 60 segundo. Pinahihinto ng Deny ang panonood sa video player na iyon. Walang prompt para sa URL na mismong inilagay ng manonood. Nalalapat ang patakaran sa URL mula sa playlist. Dapat gumamit ang bawat URL ng `http`, `https`, `rtsp`, `rtspt` o `rtmp`.
+Ipinapakita ng prompt kung sino ang nag-load ng URL at ang buong URL, sa UI ng video player at bilang abiso sa menu na may pamagat na "Untrusted Video Requested", na nananatili nang 60 segundo at may Watch at Deny. Pinahihinto ng Deny ang panonood sa video player na iyon. Kapag pinagkatiwalaan ang host mula sa UI ng video player, nang permanente o para sa session lamang, ginagamit ang host ng URL na ipinakita ng prompt kahit may mas bagong URL na dumating mula sa network habang nakabukas ito. Hindi humihingi ng kumpirmasyon para sa URL na mismong itinype ng manonood, kumpara sa URL mula sa playlist. Hindi itinuturing na mismong itinype ang URL na itinakda gamit ang `SetUrl` mula sa Unity Event. Kapag pinroseso ito nang lokal (naka-off ang Network Sync o walang koneksiyon sa instance), `UNITY_EVENT_CALL` ang nakalagay sa prompt bilang humiling at nalalapat ang patakaran ng Auto Play ng manonood. Kailangang gumamit ang bawat URL ng `http`, `https`, `rtsp`, `rtspt` o `rtmp`.
 
-Pinagkakatiwalaan ng built-in na listahan ang `*.youtube.com`, `*.youtu.be`, `*.vivo.sx`, `*.twitch.tv`, `*.soundcloud.com`, `*.chilloutvr.net`, `*.streamable.com`, `*.vimeo.com`, `*.dailymotion.com`, `*.google.com`, `*.googlevideo.com`, `*.vrcdn.live`, `*.vrcdn.video`, `kick.com` at `mixcloud.com`. Sa listahang ito lamang nagsusuri ang `SetBuiltinWhitelistUrl`.
+Pinagkakatiwalaan sa built-in na listahan ang `*.youtube.com`, `*.youtu.be`, `*.vivo.sx`, `*.twitch.tv`, `*.soundcloud.com`, `*.chilloutvr.net`, `*.streamable.com`, `*.vimeo.com`, `*.dailymotion.com`, `*.google.com`, `*.googlevideo.com`, `*.vrcdn.live`, `*.vrcdn.video`, `*.potato.moe`, `kick.com` at `mixcloud.com`. Sa listahang ito lamang nagsusuri ang `SetBuiltinWhitelistUrl`.
 
 ### Syntax ng mga trusted host [#trusted-host-syntax]
 
-Nasa setting ng laro ang personal na listahan ng mga trusted host. Idinaragdag dito ang host na piniling pagkatiwalaan sa prompt ng video player. Ginagawang lowercase muna ang URL at sa host lamang, bukod sa path, itinutugma ang bawat entry.
+Nasa setting ng laro ang personal na listahan ng mga trusted host. Idinaragdag dito ang mga host na piniling pagkatiwalaan sa prompt ng video player. Ginagawang lowercase muna ang URL, saka itinutugma ang bawat entry sa host lamang ng URL, hindi sa path.
 
 | Entry | Katugma |
 |---|---|
-| `example.com` | Ang eksaktong host lamang. Isulat ito sa lowercase. |
-| `*.example.com` | `example.com` at alinman sa mga subdomain nito. Ang `*` sa ibang posisyon ay tumutugma sa anumang sunod-sunod na character. |
-| `^media[0-9]+\.example\.com$` | Regular expression na walang pagkakaiba ang malaki at maliit na titik, ginagamit kapag nagsisimula ang entry sa `^` at nagtatapos sa `$`. |
+| `example.com` | Ang eksaktong host na iyon. Isulat sa lowercase. |
+| `*.example.com` | `example.com` at alinmang subdomain nito. Ang `*` sa ibang posisyon ay tumutugma sa anumang sunod-sunod na character. |
+| `^media[0-9]+\.example\.com$` | Regular expression na hindi sensitibo sa laki o liit ng titik, ginagamit kapag nagsisimula ang entry sa `^` at nagtatapos sa `$`. |
 
-Naka-store ang setting bilang JSON list ng mga string, kaya kailangang doblehin ang backslash sa regular expression kapag manu-manong ine-edit ang listahan. Nawawala ang pahintulot sa mga host na pinayagan para sa kasalukuyang session lamang kapag lumipat sa ibang instance. Walang block list sa kasalukuyang build, kaya saklaw ng mga tuntunin ng Auto Play ang lahat ng host na hindi pinagkakatiwalaan.
+Naka-store ang setting bilang JSON list ng mga string, kaya kailangang doblehin ang backslash sa regular expression kapag manu-manong ine-edit ang listahan. Nalilimutan ang mga host na pinayagan para lamang sa session kapag sumali sa ibang instance. Walang block list sa kasalukuyang build, kaya saklaw ng mga patakaran ng Auto Play ang bawat host na hindi pinagkakatiwalaan.
 
 ## Pahintulot sa pagkontrol [#control-permission]
 
-Ang control permission na `VideoPlayerLockOption` ang nagtatakda kung sino ang makakagamit ng mga kontrol ng naka-sync na video player. Pinipili ito ng mga manlalaro sa UI ng video player, at ang server ng laro ang nagtatakda ng mga level na mapagpipilian at ng level ng bawat manlalaro. Maaari lamang pumili ng level na hindi mas mataas sa sariling level ng manlalaro, at kung ang level ng manlalaro ay hindi mas mababa sa kasalukuyang level ng video player.
+May pahintulot sa pagkontrol ang naka-sync na video player na nagtatakda kung sino ang puwedeng gumamit ng mga kontrol nito. Pinipili ito ng mga manlalaro sa UI ng video player, at ang server ng laro ang nagtatakda kung aling mga level ang mapagpipilian at kung ano ang level ng bawat manlalaro. Puwede lamang pumili ng level na hanggang sa sariling level ng manlalaro, at kung ang level ng manlalaro ay katumbas o mas mataas sa kasalukuyang level.
 
 | Value | Label |
 |---|---|
@@ -136,28 +155,39 @@ Ang control permission na `VideoPlayerLockOption` ang nagtatakda kung sino ang m
 | `32` | Instance Moderators |
 | `64` | CVR Staff |
 
-Nasa component ng laro pa rin ang `ControlPermission` at `SetControlPermission`. Inalis sa CCK 4.0.2 ang enum na `ControlPermission` ng CCK at nawala rin ang access ng Lua sa pareho (tingnan ang [Lua changelog ng CCK 4.0.2](/lua/changelog/cck-4-0-2)). Kaya hindi maaaring magtakda ng pahintulot mula sa content.
+Hindi maitatakda ang pahintulot mula sa content. Wala nang field para rito mula noong CCK 4.0.2, at wala na ring access dito ang Lua (tingnan ang [Lua changelog ng CCK 4.0.2](/lua/changelog/cck-4-0-2)).
+
+## Mga nakikita ng manonood [#what-viewers-see]
+
+Bukod sa library, may log sa UI ng video player kung sino ang nag-play, nag-pause, lumipat sa ibang punto sa video, nagtakda o nag-alis ng URL. Maaari ring ipakita ng video player ang mga sumusunod na mensahe sa HUD.
+
+| Pamagat sa HUD | Dahilan |
+|---|---|
+| `VideoPlayer URL Too Long` | Sinubukang magtakda ng URL na lampas sa 2000 character. |
+| `VideoPlayer Rate Limit` | Mahigit 10 URL ang itinakda sa loob ng 20 segundo. Nakasaad sa mensahe kung gaano katagal kailangang maghintay. |
+| `VideoPlayer URL Invalid` | Sinubukang magtakda ng URL para sa pag-sync na hindi valid na absolute address. |
+| `VideoPlayer Untrusted URL Loaded` | Naka-Always Allow ang Auto Play ng manonood at nagsimulang mag-load ang URL mula sa host na hindi pinagkakatiwalaan. |
 
 ## Mga decoder [#decoders]
 
-Sa setting na Video Decoder pumipili ang bawat manonood ng AVPro (`0`, ang default), VLC (`1`) o Disabled (`2`). Kapag Disabled, inaalis ang bawat video player sa pag-load nito. Binabasa ng video player ang setting sa pagsisimula, kaya sa mga susunod na maglo-load lamang nalalapat ang pagbabago. Dalawang opsyon sa paglunsad ang pumapalit sa setting para sa lahat ng gumagamit ng computer, maliban kung Disabled ang setting.
+Sa setting na Video Decoder pumipili ang bawat manonood ng AVPro (`0`, ang default), VLC (`1`) o Disabled (`2`). Inaalis ng Disabled ang bawat video player sa pag-load nito. Binabasa ng video player ang setting sa pagsisimula, kaya sa mga susunod na maglo-load lamang nalalapat ang pagbabago. Dalawang launch option ang nag-o-override sa setting para sa lahat ng gumagamit ng computer na iyon, maliban kung Disabled ang setting.
 
-| Opsyon sa paglunsad | Epekto |
+| Launch option | Epekto |
 |---|---|
 | `--force-avpro` | Palaging gamitin ang AVPro. |
 | `--force-libvlc` | Palaging gamitin ang VLC. |
 | `--disable-videoplayers` | Alisin ang bawat video player, gaya ng Disabled. |
 
-Inilalarawan sa [Linux](/linux) kung kailan mas angkop ang VLC. Subukan ang video player sa parehong decoder, dahil manonood ang pumipili kung alin ang gagamitin.
+Ipinaliliwanag sa pahinang [Linux](/linux) kung kailan mas angkop ang VLC.
 
 ## Mga sinusuportahang media [#supported-media]
 
-Para sa AVPro, ang [listahan ng mga media na sinusuportahan ng AVPro](https://www.renderheads.com/content/docs/AVProVideo/articles/supportedmedia.html) ang reperensiya sa mga format at codec. Sa VLC, ang mga format na sinusuportahan ng libVLC ang magagamit.
+Sa AVPro, ang [listahan ng mga media na sinusuportahan ng AVPro](https://www.renderheads.com/content/docs/AVProVideo/articles/supportedmedia.html) ang reperensiya para sa mga format at codec. Mga format na sinusuportahan ng mismong libVLC ang magagamit ng mga manonood na nasa VLC.
+
+## Pagsubok [#testing]
+
+Subukan ang naka-sync na video player gamit ang dalawang client sa parehong instance. Mag-play, mag-pause at lumipat sa ibang punto sa video sa isang client, at obserbahan kung sumusunod ang isa pa sa loob ng ilang segundo. Subukan ang bawat decoder dahil mga manonood ang pumipili nito. Tingnan din ang video player ng prop mula sa client na may mga default na setting, kung saan maghihintay ito hanggang sa may pumili ng Watch. Para lumabas muli ang prompt para sa tiwala matapos permanenteng pagkatiwalaan ang isang host, alisin ito sa mga trusted host sa mga setting. Nalilimutan ang host na pinayagan para sa session kapag sumali sa ibang instance.
 
 ## Mga kaugnay na pahina [#related]
 
-Tingnan din ang [CVR World](cvr-world), [CVR Audio Material Parser](cvr-audio-material-parser), [CVR Audio Driver](cvr-audio-driver) at [CVR LTCGI Adapter](cvr-ltcgi-adapter).
-
-## Pinagmulan [#source]
-
-Saklaw ng pahinang ito ang `ABI.CCK.Components.CVRVideoPlayer`, `ABI_RC.VideoPlayer.Scripts.VideoPlayerUtils`, `ABI_RC.VideoPlayer.Scripts.UrlPolicyManager`, `ABI_RC.VideoPlayer.Scripts.UrlPolicyEntry` at `ABI_RC.Core.Util.ContentFiltering.ContentPermissions` sa `Assembly-CSharp.dll`.
+Tingnan ang [CVR World](cvr-world), [CVR Audio Material Parser](cvr-audio-material-parser), [CVR Audio Driver](cvr-audio-driver) at [CVR LTCGI Adapter](cvr-ltcgi-adapter).

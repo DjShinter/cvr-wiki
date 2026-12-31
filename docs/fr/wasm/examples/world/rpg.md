@@ -1,22 +1,22 @@
 ---
 title: Jeu de rôle en solo
-description: Un jeu de rôle en solo à intégrer dans un monde, avec des points de vie, des points d’expérience, des niveaux, de l’or, une courbe de progression et des sauvegardes gérées par FileStorage.
+description: Un jeu de rôle solo pour les mondes, avec des points de vie, des XP, des niveaux, de l’or, une courbe de progression et des sauvegardes avec FileStorage.
 tags: [wasm, examples, world, game, rpg]
 source: docs/examples/world/RpgGame.cs
-sourceHash: "de9fd1ab41fd"
+sourceHash: "170fd737bfe1"
 ---
 
-Cette base de jeu de rôle réunit trois boutons d’action (Attack, Heal et Rest) et quatre libellés pour les caractéristiques (HP, Level, XP et Gold). Le joueur monte automatiquement de niveau dès que ses points d’expérience atteignent le seuil requis, et le script enregistre sa progression avec `FileStorage`. Le stockage est associé au monde, mais le contenu des fichiers est propre à chaque client local, de sorte que chaque joueur a sa propre sauvegarde. L’état que gère déjà le script peut servir de base à des rencontres avec des ennemis, à un inventaire ou à des quêtes. Le script s’exécute dans un monde avant tout parce qu’il a besoin de `FileStorage`.
+Ce jeu de rôle minimal sert de base à un projet plus complet. Il comprend trois boutons d’action (Attack, Heal, Rest), quatre libellés de caractéristiques (HP, Level, XP, Gold), une montée de niveau automatique dès que les XP dépassent un seuil et des sauvegardes gérées par `FileStorage`. Le stockage est associé au monde, mais le contenu des fichiers est propre à chaque client local. Chaque joueur dispose ainsi de sa propre sauvegarde. Le script gère déjà un état sur lequel peuvent s’appuyer des combats contre des ennemis, un inventaire et des quêtes. Il fonctionne uniquement dans un monde, car il nécessite `FileStorage`. Dans un prop, les appels de sauvegarde restent sans effet.
 
-## Configuration de la scène [#scene-setup]
+## Configuration de la scène
 
-Dans le monde, créez un Canvas comportant quatre libellés TMP (`hpLabel`, `levelLabel`, `xpLabel`, `goldLabel`) ainsi que `statusLabel`, qui affiche le résultat des actions.
+Créez un Canvas dans le monde avec quatre libellés TMP (`hpLabel`, `levelLabel`, `xpLabel`, `goldLabel`) et un libellé `statusLabel` pour afficher le résultat des actions.
 
-Ajoutez les boutons d’action Attack, Heal et Rest, puis reliez-les respectivement à `OnAttackClicked`, `OnHealClicked` et `OnRestClicked`. Prévoyez aussi un bouton Reset relié à `OnResetClicked`. Chacune de ces quatre méthodes est `public` et porte l’attribut `[ExternallyVisible]`.
+Ajoutez trois boutons d’action (Attack, Heal et Rest) associés respectivement à `OnAttackClicked`, `OnHealClicked` et `OnRestClicked`, ainsi qu’un bouton Reset associé à `OnResetClicked`. Les quatre méthodes sont `public` et portent l’attribut `[ExternallyVisible]`.
 
-Placez le composant `RpgGame` à la racine du monde, puis associez-lui tous les libellés et renseignez `saveFileName` (`rpg-save.bin` par défaut).
+Placez le composant `RpgGame` sur un GameObject du monde, glissez tous les libellés dans les champs correspondants et renseignez `Save File Name` (`rpg-save.bin` par défaut).
 
-## Format de sauvegarde [#save-format]
+## Format de sauvegarde
 
 ```text
 [1 byte  ] SAVE_VERSION
@@ -28,9 +28,9 @@ Placez le composant `RpgGame` à la racine du monde, puis associez-lui tous les 
 [4 bytes ] xpForNext
 ```
 
-Pour enregistrer la sauvegarde de 25 octets, le script l’encode avec un `BufferWriter` avant de passer `w.Span` à `FileStorage.WriteFile`. Au chargement, il lit les données avec `new BufferReader(file.Bytes)`. L’enregistrement et le chargement nécessitent donc chacun un seul appel à l’hôte via `FileStorage`.
+La sauvegarde occupe 25 octets. Le script l’encode avec un `BufferWriter`, transmet `w.Span` à `FileStorage.WriteFile` et relit les données avec `new BufferReader(file.Bytes)`. L’enregistrement et le chargement nécessitent ainsi chacun un seul appel à `FileStorage`.
 
-## Courbe de progression [#level-up-curve]
+## Courbe de progression
 
 ```csharp
 private void AddXp(int amount)
@@ -47,34 +47,43 @@ private void AddXp(int amount)
 }
 ```
 
-À chaque montée de niveau, le maximum de points de vie augmente de 10, le joueur récupère tous ses points de vie et le seuil du niveau suivant augmente de 50 XP. Ajustez ces valeurs aux besoins du jeu. Lorsqu’un gain d’XP suffit à franchir plusieurs seuils en un seul appel, la boucle `while` applique toutes les montées de niveau correspondantes.
+À chaque montée de niveau, le maximum de points de vie augmente de 10, le joueur récupère tous ses points de vie et le seuil d’XP du niveau suivant augmente de 50. Adaptez ces valeurs aux besoins du jeu. La boucle `while` est importante lorsqu’un gain conséquent d’XP permet de franchir plusieurs seuils en un seul appel, car elle applique chaque montée de niveau.
 
-## Conseils et erreurs courantes [#tips-and-common-mistakes]
+## Conseils et erreurs courantes
 
-Dans cet exemple, chaque clic déclenche une sauvegarde, car une écriture de 25 octets coûte peu. En règle générale, réservez les sauvegardes aux changements significatifs de l’état et évitez toute lecture ou écriture dans `Update`, puisqu’une sauvegarde à chaque image épuise rapidement le quota sans rien apporter au jeu. Évitez aussi d’appeler `FileStorage.GetTotalSize()` à chaque sauvegarde pour vérifier le quota. Toute écriture qui le dépasserait échoue et le bloc `catch` signale l’erreur.
+Dans cet exemple, chaque clic sur un bouton déclenche une sauvegarde, puisque le coût est négligeable (25 octets par clic). En général, réservez les sauvegardes aux changements d’état significatifs et évitez toute lecture ou écriture dans `Update`. Enregistrer à chaque image entraîne une écriture sur le disque à chaque image, ce qui augmente le temps de traitement de l’image et entame le budget de temps du script. Le quota porte uniquement sur la taille des fichiers. Réécrire constamment le même petit fichier ne suffit donc jamais à le remplir. Évitez également d’appeler `FileStorage.GetTotalSize()` à chaque sauvegarde pour vérifier le quota. Une écriture qui le dépasserait échoue et le bloc `catch` signale l’erreur.
 
-La méthode `StorageReady()` vérifie les autorisations `FileStorageApiAllowed` et `FileStorageReadRawFiles`. Si l’une d’elles manque, le script envoie la demande d’autorisation, car la version actuelle du jeu exige les deux pour créer le fichier de sauvegarde. Ce comportement est détaillé dans [Stockage de fichiers](../../file-storage.md#differences-in-the-current-game-build).
+`StorageReady()` vérifie les autorisations `FileStorageApiAllowed` et `FileStorageReadRawFiles`. La demande est envoyée dès que l’une d’elles manque, car la version actuelle du jeu exige les deux pour créer le fichier de sauvegarde (voir [Stockage de fichiers](../../file-storage.md#differences-in-the-current-game-build)).
 
-Repartez d’un état initial si la sauvegarde est corrompue, si elle manque ou si elle correspond à une autre version. Le joueur perd alors sa progression, mais le jeu reste jouable.
+Si la sauvegarde est corrompue, absente ou d’une autre version, repartez de l’état initial. Le joueur perd sa progression, mais le jeu reste jouable.
 
-Utilisez des types primitifs pour représenter l’état, puisque `BufferWriter` encode les `int` et les `byte` sous une forme compacte, et réservez les classes sérialisables personnalisées aux cas où elles facilitent réellement la création du jeu. Représentez les points de vie par un entier pour éviter les erreurs de précision d’un `float` et économiser des octets. Pour limiter la taille de la sauvegarde, enregistrez un instantané de l’état. Un format qui ajoute chaque action au fichier, par exemple, grossirait sans limite. Reconstituez l’historique à partir des événements ou de journaux séparés. Comme le module désactive la réflexion par défaut, les sérialiseurs qui en dépendent, comme `Newtonsoft.Json`, sont inutilisables. Utilisez les outils habituels, `BufferWriter` et `BufferReader`.
+Représentez l’état avec des types primitifs. `int` et `byte` sont encodés de façon compacte avec `BufferWriter`. Réservez donc les classes sérialisables personnalisées aux cas où elles facilitent réellement la création du jeu, et stockez les points de vie sous forme d’entier plutôt que de `float` pour éviter les erreurs de précision et économiser des octets. Enregistrez un instantané de l’état pour que la taille de la sauvegarde reste limitée (un format qui ajoute chaque action au fichier grossirait sans limite), puis reconstituez l’historique à partir d’événements ou de journaux séparés. Les sérialiseurs qui utilisent la réflexion, comme `Newtonsoft.Json`, nécessitent de cocher Enable Reflection sur un composant `CCK Wasm Project Descriptor`. `BufferWriter` et `BufferReader` sont les outils habituellement utilisés.
 
-Pour effectuer un tirage aléatoire, qualifiez l’appel avec son espace de noms en écrivant `UnityEngine.Random.Range(...)`, puisque `using System;` rend aussi `System.Random` accessible.
+Pour les tirages aléatoires, utilisez `UnityEngine.Random.Range(...)` en indiquant l’espace de noms complet, puisque `using System;` rend aussi `System.Random` accessible.
 
-## Validateur [#validator]
+## Test du jeu
 
-Collez `RpgGame.cs` dans le [validateur](../../validator.mdx) en sélectionnant le contexte **World**. Dans les contextes **Avatar** et **Prop**, le validateur signale que `FileStorage` et `WorldPermissions` sont réservés aux mondes.
+1. Utilisez Build & Test dans l’outil de compilation du CCK et acceptez la demande d’autorisation en activant File Storage et Read User Files.
+2. Appuyez plusieurs fois sur Attack jusqu’à monter de niveau, puis sur Heal et Rest.
+3. Rejoignez de nouveau le monde. Le niveau, les XP et l’or sont restaurés à partir de la sauvegarde.
+4. Appuyez sur Reset pour recommencer. Pour afficher de nouveau la demande d’autorisation, supprimez le fichier `WasmPermissions.json` du monde comme indiqué dans [05. Bloc-notes avec stockage de fichiers](../05-file-storage-notepad.md#where-the-note-is-saved).
 
-## Pistes d’extension [#extending-it]
+## Validateur
+
+Collez `RpgGame.cs` dans le [validateur](../../validator.mdx) avec le contexte **World**. Dans les contextes **Avatar** et **Prop**, il signale que `FileStorage` et `WorldPermissions` sont réservés aux mondes.
+
+## Pistes d’extension
 
 | Extension | Mise en œuvre |
 | --- | --- |
-| Inventaire | Utilisez un tableau `int[] itemIds` ou `byte[] itemCounts`. Sérialisez la longueur, puis les octets. |
-| Ennemis | Reprenez la boucle de gestion des actions de `TurnBasedGame`. Ici, le monde tient le rôle du propriétaire et la logique des PNJ joue le rôle de l’adversaire. |
-| Quêtes | Dans un tableau `byte[] questFlags`, changez la valeur des bits concernés quand le joueur ramasse un objet ou visite un lieu. |
+| Inventaire | Un tableau `int[] itemIds` ou `byte[] itemCounts`. Sérialisez sa longueur, puis les octets. |
+| Ennemis | Une boucle de gestion de l’autorité sur le modèle de `TurnBasedGame`, où le monde tient le rôle de « propriétaire » et la logique des PNJ celui de l’« ennemi ». |
+| Quêtes | Un tableau `byte[] questFlags` dans lequel des bits précis changent de valeur lorsqu’un joueur ramasse un objet ou visite un lieu. |
 | Multijoueur | L’exemple [Jeu de rôle en réseau](networked-rpg.md) montre comment adapter ce jeu à plusieurs joueurs dans un monde partagé. |
 
-## Code source complet [#full-source]
+## Code source complet
+
+Le fichier est également disponible au téléchargement sous [/assets/examples/world/RpgGame.cs](/assets/examples/world/RpgGame.cs).
 
 ```csharp
 using System;
@@ -257,6 +266,6 @@ public partial class RpgGame : WasmBehaviour
 }
 ```
 
-## Ressources connexes [#related]
+## Voir aussi
 
-La page [Stockage de fichiers](../../file-storage.md) décrit l’API utilisée pour les sauvegardes, tandis que [BufferReader et BufferWriter](../../api/buffer-reader-writer.md) détaille l’encodage binaire. Le [jeu à progression passive](idle.md) repose sur un mécanisme comparable d’enregistrement et de chargement, qui tient compte du temps écoulé.
+La page [Stockage de fichiers](../../file-storage.md) décrit l’API de sauvegarde et [BufferReader et BufferWriter](../../api/buffer-reader-writer.md) présente l’encodage binaire. Le [jeu à progression passive](idle.md) utilise un mécanisme similaire de sauvegarde et de chargement qui tient compte du temps écoulé.

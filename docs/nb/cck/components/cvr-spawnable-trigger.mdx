@@ -1,63 +1,76 @@
 ---
 title: "CVR Spawnable Trigger"
-description: "Utløseren for propper som tilsvarer CVR Advanced Avatar Settings Trigger og endrer synkroniserte verdier når en peker kommer inn i volumet, blir værende eller går ut."
+description: "Varianten av Advanced Avatar Trigger for propper, som endrer synkroniserte verdier når en peker kommer inn i triggervolumet, blir værende eller forlater det."
 source: "ABI.CCK.Components.CVRSpawnableTrigger (Assembly-CSharp.dll)"
-sourceHash: "fac4321fdb0c"
+sourceHash: "53ab6abc84a4"
 ---
 
-En CVR Spawnable Trigger-komponent endrer en synkronisert verdi i en [CVR Spawnable](cvr-spawnable) når en [CVR Pointer](cvr-pointer) kommer inn i triggervolumet, blir værende der eller forlater det. Hvis du har laget utløsere for avatarer, vil du kjenne igjen oppsettet fra [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger), som fungerer omtrent på samme måte.
+CVR Spawnable Trigger er et triggervolum som endrer en synkronisert verdi i en [CVR Spawnable](cvr-spawnable) når en [CVR Pointer](cvr-pointer) kommer inn i volumet, blir værende der eller forlater det. Hvis du har laget utløsere for avatarer, vil du kjenne igjen virkemåten fra [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger), som fungerer omtrent på samme måte.
 
 <Badge text="Tillatt i propper og verdener" variant="success" />
 
-Det må ligge en CVR Spawnable-komponent på samme GameObject som utløseren eller på et overordnet objekt, slik at utløseren kan finne de synkroniserte verdiene etter indeks i `syncValues`.
+Utløseren trenger en CVR Spawnable-komponent på samme GameObject eller på et overordnet objekt. Den velger synkroniserte verdier etter indeksen deres i komponentens `syncValues`-liste.
 
-## Felt [#fields]
-
-| Navn | Type | Standardverdi | Beskrivelse |
-|---|---|---|---|
-| `areaSize` | `Vector3` | `(0.05, 0.05, 0.05)` | Angir størrelsen på boksen som utløseren bruker når objektet mangler en collider. |
-| `areaOffset` | `Vector3` | `(0, 0, 0)` | Angir hvor langt boksen forskyves. |
-| `settingIndex` | `int` | `-1` | Velger hvilken synkronisert verdi utløseren setter ved innpassering i enkel modus. |
-| `settingValue` | `float` | `0` | Verdien utløseren skriver i enkel modus. |
-| `useAdvancedTrigger` | `bool` | `false` | Slår på oppgavelistene og filteret for pekertyper som er beskrevet her. |
-| `allowedTypes` | `string[]` | tom | Pekertyper som kan aktivere utløseren i avansert modus. Utløseren bruker bare de første 16 oppføringene. Med en tom liste godtar den alle pekere. |
-| `allowParticleInteraction` | `bool` | `false` | Lar partikler med en peker aktivere utløseren. |
-| `enterTasks` | `List<CVRSpawnableTriggerTask>` | tom | I avansert modus kjører utløseren disse oppgavene når en peker kommer inn i volumet. |
-| `exitTasks` | `List<CVRSpawnableTriggerTask>` | tom | I avansert modus kjører utløseren disse oppgavene når en peker forlater volumet. |
-| `stayTasks` | `List<CVRSpawnableTriggerTaskStay>` | tom | I avansert modus kjører utløseren disse oppgavene for hvert bilde mens en peker er i volumet. |
-| `sampleDirection` | `SampleDirection` | `XPositive` | Akseretning for posisjonsavlesning med `SetFromPosition` mens pekeren er i volumet. Velg mellom `XPositive`, `XNegative`, `YPositive`, `YNegative`, `ZPositive` og `ZNegative`. |
-
-### Oppgaver ved inn- og utpassering [#enter-and-exit-tasks]
+## Felt
 
 | Navn | Type | Standardverdi | Beskrivelse |
 |---|---|---|---|
-| `settingIndex` | `int` | `-1` | Velger den synkroniserte verdien oppgaven skal endre. |
-| `settingValue` | `float` | `0` | Gir oppdateringsmetoden verdien den skal bruke. |
-| `delay` | `float` | `0` | Ventetid i sekunder før utløseren kjører oppgaven. |
-| `holdTime` | `float` | `0` | Hvor mange sekunder pekeren må være i volumet før utløseren kjører oppgaven. |
-| `updateMethod` | `UpdateMethod` | `Override` | `Override` (1) setter verdien direkte, mens `Add` (2) legger til og `Subtract` (3) trekker fra `settingValue`. `Toggle` (4) bytter mellom `0` og `settingValue`, og `SetFromPointer` (5) kopierer pekerens `value`. |
+| `areaSize` | `Vector3` | `(0.05, 0.05, 0.05)` | Størrelsen på triggerboksen når objektet mangler en collider. |
+| `areaOffset` | `Vector3` | `(0, 0, 0)` | Forskyvning av triggerboksen. |
+| `settingIndex` | `int` | `-1` | Enkel modus. Synkronisert verdi som skal settes ved innpassering. |
+| `settingValue` | `float` | `0` | Enkel modus. Verdien som skal skrives. |
+| `useAdvancedTrigger` | `bool` | `false` | Aktiverer oppgavelistene og filteret for pekertyper nedenfor. |
+| `allowedTypes` | `string[]` | tom | Avansert modus. Pekertyper som aktiverer utløseren. Bare de første 16 brukes. En tom liste godtar alle pekere. |
+| `allowParticleInteraction` | `bool` | `false` | Partikler med en peker kan aktivere utløseren. |
+| `enterTasks` | `List<CVRSpawnableTriggerTask>` | tom | Avansert modus. Oppgaver som kjøres når en peker kommer inn. |
+| `exitTasks` | `List<CVRSpawnableTriggerTask>` | tom | Avansert modus. Oppgaver som kjøres når en peker går ut. |
+| `stayTasks` | `List<CVRSpawnableTriggerTaskStay>` | tom | Avansert modus. Oppgaver som kjøres for hvert bilde mens en peker er innenfor volumet. |
+| `sampleDirection` | `SampleDirection` | `XPositive` | Akse for oppholdsoppgaver med `SetFromPosition`. Valgene er `XPositive`, `XNegative`, `YPositive`, `YNegative`, `ZPositive`, `ZNegative`. |
 
-### Oppgaver ved opphold i volumet [#stay-tasks]
+### Oppgaver ved inn- og utpassering
 
 | Navn | Type | Standardverdi | Beskrivelse |
 |---|---|---|---|
-| `settingIndex` | `int` | `-1` | Velger den synkroniserte verdien oppgaven skal endre. |
-| `minValue` | `float` | `0` | Angir nedre grense for `SetFromPosition` eller hvor mye `Add` og `Subtract` endrer verdien med per sekund. |
-| `maxValue` | `float` | `1` | Angir øvre grense for `SetFromPosition`. |
-| `updateMethod` | `UpdateMethod` | `SetFromPosition` | `SetFromPosition` (1) interpolerer lineært mellom nedre og øvre grense etter hvor pekeren befinner seg langs `sampleDirection`. `Add` (2) øker og `Subtract` (3) senker verdien med `minValue` per sekund. `SetFromDistance` (4) bruker hvor nær pekeren er, mens `SetFromPointer` (5) kopierer pekerens `value`. |
+| `settingIndex` | `int` | `-1` | Synkronisert verdi som skal endres. |
+| `settingValue` | `float` | `0` | Verdi som oppdateringsmetoden bruker. |
+| `delay` | `float` | `0` | Ventetid i sekunder før oppgaven kjøres. |
+| `holdTime` | `float` | `0` | Antall sekunder pekeren må bli værende før oppgaven kjøres. |
+| `updateMethod` | `UpdateMethod` | `Override` | `Override` (1) setter verdien, `Add` (2) og `Subtract` (3) endrer den med `settingValue`, `Toggle` (4) veksler mellom `0` og `settingValue`, og `SetFromPointer` (5) kopierer pekerens `value`. |
 
-## Virkemåte [#behaviour]
+### Oppholdsoppgaver
 
-I `Start` deaktiverer spillet komponenten og oppretter en kontaktmottaker i stedet (`TriggerToContact.Create`). Hvis det sitter en collider på GameObject-et, overtar mottakeren formen, og spillet deaktiverer collideren med mindre en annen komponent kan ha bruk for den. Uten en collider bruker mottakeren boksen definert av `areaOffset` og `areaSize`. I spillet har klassen samme felt som `CVRTrigger`.
+| Navn | Type | Standardverdi | Beskrivelse |
+|---|---|---|---|
+| `settingIndex` | `int` | `-1` | Synkronisert verdi som skal endres. |
+| `minValue` | `float` | `0` | Nedre grense for `SetFromPosition`, eller endring per sekund for `Add` og `Subtract`. |
+| `maxValue` | `float` | `1` | Øvre grense for `SetFromPosition`. |
+| `updateMethod` | `UpdateMethod` | `SetFromPosition` | `SetFromPosition` (1) interpolerer lineært mellom minimum og maksimum etter pekerens posisjon langs `sampleDirection`, `Add` (2) og `Subtract` (3) endrer verdien med `minValue` per sekund, `SetFromDistance` (4) bruker hvor nær pekeren er, og `SetFromPointer` (5) kopierer pekerens `value`. |
 
-Når `useAdvancedTrigger` er slått av, reagerer utløseren bare ved innpassering. Da overskriver den den synkroniserte verdien på indeks `settingIndex` med `settingValue`. I avansert modus kjører utløseren oppgavene for innpassering, utpassering og opphold som beskrevet i tabellene ovenfor. Listen `allowedTypes` avgjør hvilke pekere som kan aktivere utløseren. Sammenligningen skiller ikke mellom store og små bokstaver.
+## Virkemåte
 
-Uten filter aktiverer alle pekere utløseren, også de spillet legger til på hver avatar. CVR Spawnable Trigger godtar alltid pekere fra proppen den tilhører. Alle aktive pekere og utløsere på proppen teller mot grensen på 64. Se [CVR Pointer](/cck/components/cvr-pointer) for de automatisk genererte avatarpekerne, grensene og oppsettene som sluttet å virke da dette systemet erstattet Unity-collidere i 2026r181.
+Spillet leser formen til utløseren én gang ved oppstart. Hvis GameObject-et har en collider, bruker utløseren formen til denne. Spillet deaktiverer da collideren med mindre en annen komponent på samme GameObject kan trenge den (se [Former](/cck/components/cvr-pointer#shapes)). Uten en collider brukes boksen definert av `areaOffset` og `areaSize`. Deretter vises selve komponenten som deaktivert i spillet. Aktiver eller deaktiver GameObject-et for å slå utløseren av og på, som beskrevet i [CVR Pointer](/cck/components/cvr-pointer#switching-pointers-and-triggers-on-and-off).
 
-Spillet endrer bare verdien når den lokale klienten trolig har styringsrett over proppen. Det gjelder når den lokale spilleren holder eller synkroniserer proppen som pekeren tilhører, når pekeren sitter på den lokale spillerens avatar, eller når en peker i verdenen treffer en prop som den lokale klienten synkroniserer. Hvis utløseren ser ut til å være uten virkning når du prøver den, kontrollerer du dette først.
+I enkel modus (med `useAdvancedTrigger` avslått) setter utløseren bare den synkroniserte verdien med indeks `settingIndex` til `settingValue` når en peker kommer inn. I avansert modus kjøres oppgavene ved innpassering, utpassering og opphold som beskrevet i tabellene ovenfor. `allowedTypes` filtrerer hvilke pekere som teller, uavhengig av store og små bokstaver.
 
-Når du velger utløseren i Unity-editoren, tegner editoren en cyanfarget boks med piler i avlesningsretningen. Har utløseren bare oppgaver av typen `SetFromDistance` for pekere som blir værende i volumet, vises en kule i stedet for boksen.
+En innpasseringsoppgave med `holdTime` avbrytes hvis pekeren forlater volumet før tiden har gått. Når oppholdstiden har gått, løper `delay` ut og oppgaven kjøres selv om pekeren har gått ut i mellomtiden. Utpasseringsoppgaver kjøres alltid når oppholdstiden og forsinkelsen har gått.
 
-## Relaterte komponenter [#related]
+Uten et filter aktiverer alle pekere utløseren, også pekerne spillet legger til på alle avatarer, og pekere på samme prop. CVR Spawnable Trigger godtar alltid pekere på samme prop. Hver aktive peker og utløser på en prop teller mot grensen på 64. På siden om [CVR Pointer](/cck/components/cvr-pointer) finner du de automatisk opprettede avatarpekerne, grensene og oppsettene som sluttet å fungere da dette systemet erstattet Unity-collidere i 2026r181.
 
-Typene `ABI.CCK.Components.CVRSpawnableTrigger`, `ABI.CCK.Components.CVRTrigger` og `NAK.Contacts.TriggerToContact` ligger i `Assembly-CSharp.dll`. Se også [CVR Spawnable](cvr-spawnable), [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger) og [CVR Pointer](cvr-pointer).
+## Klienten som endrer verdien
+
+En oppgave endrer den synkroniserte verdien på én klient, og synkroniseringen av proppen sender den nye verdien videre til alle. For å unngå at alle klientene behandler samme berøring, utfører en klient bare oppgaven når den sannsynligvis styrer proppen.
+
+| Peker på | Din klient utfører oppgaven når |
+|---|---|
+| Din egen avatar | Alltid. |
+| En annen spillers avatar | Aldri. Den andre spillerens klient utfører oppgaven. |
+| En prop | Du holder eller har på deg proppen med pekeren, eller klienten din styrer den. |
+| Verdenen | Du holder eller har på deg proppen med utløseren, eller klienten din styrer den. |
+
+Hvis en utløser ser ut til å gjøre ingenting når du tester den, sjekk denne tabellen først.
+
+Når utløseren er valgt i editoren, vises boksen i cyan, med piler for måleretningen. Hvis den bare har oppholdsoppgaver med `SetFromDistance`, vises en kule i stedet.
+
+## Relatert
+
+Se også [CVR Spawnable](cvr-spawnable), [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger) og [CVR Pointer](cvr-pointer).

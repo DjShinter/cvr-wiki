@@ -1,33 +1,33 @@
 ---
 title: "CVR Animator Driver"
-description: "CVR Animator Driver välittää animoitavien liukulukukenttien arvot enintään 16 parametriin, jotta pääasiallinen Animator-komponentti voi ohjata yhtä tai useampaa muuta Animator-komponenttia."
+description: "Kirjoittaa enintään 16 Animator-parametria animoitavista liukulukukentistä, jolloin pää-Animator voi ohjata yhtä tai useampaa muuta Animator-komponenttia."
 source: "ABI.CCK.Components.CVRAnimatorDriver (Assembly-CSharp.dll)"
-sourceHash: "ce556e963f80"
+sourceHash: "68a07e0871f6"
 ---
 
-CVR Animator Driver kopioi arvot 16 liukulukukentästä muiden [Animator-komponenttien](https://docs.unity3d.com/ScriptReference/Animator.html) parametreihin. Tämä on tavallinen tapa ohjata alisteisia Animator-komponentteja, sillä pääasiallisen Animator-komponentin tarvitsee vain animoida liukulukukenttiä.
+CVR Animator Driver kopioi 16 liukulukukentän arvot muiden [Animator-komponenttien](https://docs.unity3d.com/ScriptReference/Animator.html) parametreihin. Animoi kenttiä pää-Animatorilla, niin parametriohjain välittää arvot eteenpäin. Tämä on tavallinen tapa ohjata toissijaisia Animator-komponentteja.
 
 <Badge text="Sallittu avatareissa, propeissa ja maailmoissa" variant="success" />
 
-## Kentät [#fields]
+Inspectorissa kullekin luettelon kohdalle määritetään Animator, sen ohjaimesta valittava Parameter sekä Value, joka on animoitava kenttä. Luettelossa voi olla enintään 16 kohtaa.
+
+## Kentät
 
 | Nimi | Tyyppi | Kuvaus |
-|------|--------|--------|
-| `animatorParameter01` ... `animatorParameter16` | `float` | Yksi animoitava liukulukukenttä kutakin `animators`-luettelon kohtaa kohti. |
-| `animators` | `List<Animator>` | Kullekin liukulukukentälle osoitettu Animator-komponentti. CCK rajoittaa luettelon pituuden 16 kohtaan `OnValidate`-metodissa. |
-| `animatorParameters` | `List<string>` | Kunkin liukulukukentän kohdeparametrin nimi. Peli ohittaa kentän, jos nimeksi on asetettu `-none-` tai nimi on tyhjä. Luettelo pidetään yhtä pitkänä kuin `animators`. |
-| `animatorParameterType` | `List<int>` | Parametrityyppi kullekin liukulukukentälle. Editori lukee tyypin kohteen Animator-ohjaimesta. Tyypit ovat `0` Float, `1` Int (pyöristys metodilla `Mathf.RoundToInt`), `2` Bool (tosi, jos `value > 0.5`) ja `3` Trigger (laukeaa, jos `value > 0.5`). `-1` tarkoittaa, ettei kenttä kelpaa. |
+|-------------------------|------------------|-------------|
+| `animatorParameter01` ... `animatorParameter16` | `float` | Animoitavat kentät, yksi kutakin `animators`-luettelon kohtaa kohti. |
+| `animators` | `List<Animator>` | Kunkin kentän kohteena oleva Animator. CCK rajoittaa luettelon pituuden 16 kohtaan. |
+| `animatorParameters` | `List<string>` | Kunkin kentän kohdeparametrin nimi. Jos nimi on `-none-` tai tyhjä, kenttä ohitetaan. Luettelo pidetään yhtä pitkänä kuin `animators`. |
+| `animatorParameterType` | `List<int>` | Kunkin kentän parametrityyppi, jonka editori lukee kohteen ohjaimesta: `0` Float, `1` Int (pyöristetään lähimpään kokonaislukuun), `2` Bool (`value > 0.5`), `3` Trigger (laukeaa, kun `value > 0.5`). Arvo `-1` ilmaisee kelpaamattoman kentän. |
 
-## Toiminta [#behaviour]
+## Toiminta
 
-Peli tarkistaa kaikki liukulukukentät sekä `Update`- että `OnDidApplyAnimationProperties`-metodissa ja kirjoittaa arvon vain, jos se on muuttunut edellisestä kirjoituskerrasta. Kenttä jää väliin, jos sen Animator-komponentti puuttuu, on poissa käytöstä tai sillä ei ole Animator-ohjainta. Sama pätee, jos parametrin nimi on tyhjä tai `-none-`.
+Kentän arvo kirjoitetaan kohteeseen aina, kun arvo muuttuu. Peli tarkistaa arvon jokaisella ruudulla ja uudelleen heti, kun animaatio on muuttanut kenttiä. Aluksi toiminta vastaa tilannetta, jossa jokaisesta kentästä olisi jo kirjoitettu arvo `0`. Jos kentän arvo pysyy arvossa `0`, mitään ei kirjoiteta. Trigger-parametri laukeaa aina, kun kentän arvo muuttuu arvoksi, joka on suurempi kuin `0.5`.
 
-Kun kohteena on paikallisen pelaajan avatarin Animator-komponentti, peli välittää arvon metodilla `PlayerSetup.Instance.AnimatorManager.SetParameter` ja käsittelee sen muiden avatarparametrien tapaan. Muille Animator-komponenteille peli asettaa arvon suoraan metodilla `SetFloat`, `SetInteger`, `SetBool` tai `SetTrigger`, mutta jättää Float- ja Int-parametrit kirjoittamatta, jos animaatiokäyrä ohjaa niitä (`IsParameterControlledByCurve`).
+Kenttä ohitetaan, jos sen Animator puuttuu, on pois käytöstä tai sillä ei ole ohjainta, tai jos parametrin nimi on tyhjä tai `-none-`.
 
-## Aiheesta lisää [#related]
+Kun kohteena on paikallisen pelaajan käytössä olevan avatarin Animator, arvon muutos käsitellään muiden avatarin parametrimuutosten tavoin. Vain luettavissa olevat parametrit (sivulla [Animator-parametrit](/avatars/animator-parameters) kuvatut pelin ydinparametrit sekä animaatiokäyrien ohjaamat parametrit) säilyttävät arvonsa, ja synkronoidut parametrit välittyvät muille pelaajille (katso [Parametrien asettaminen](/avatars/parameter-setters)). Kaikissa muissa Animator-komponenteissa, myös muiden pelaajien paikallisesti näkyvissä avatareissa, arvot kirjoitetaan suoraan, mutta animaatiokäyrien ohjaamat Float- ja Int-parametrit ohitetaan. Komponentti toimii jokaisessa peliasiakkaassa, jossa sisältö on ladattu, joten kunkin pelaajan kopio ohjaa omia Animator-komponenttejaan.
 
-[CVR Parameter Stream](cvr-parameter-stream) ja [CVR Texture Property Parser](cvr-texture-property-parser).
+## Aiheesta lisää
 
-## Lähdekoodi [#source]
-
-`ABI.CCK.Components.CVRAnimatorDriver` on kokoonpanossa `Assembly-CSharp.dll`.
+Katso [CVR Parameter Stream](cvr-parameter-stream) ja [CVR Texture Property Parser](cvr-texture-property-parser).

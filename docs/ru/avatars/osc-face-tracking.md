@@ -1,64 +1,43 @@
 ---
 title: "Отслеживание мимики через OSC"
-description: "Запись параметров OSC в Animator и буфер отслеживания мимики, полный список параметров Unified Expressions для глаз, бровей, рта, челюсти и языка, которые распознают модули OSC ChilloutVR."
+description: "Передача мимики аватару через OSC: числа с плавающей точкой по адресу /avatar/parameters для Animator и отслеживания мимики, имена параметров глаз и Unified Expressions, префикс v2/, тайм-аут, OSCQuery и порядок байтов блока данных мимики."
 tags: [avatars, osc, face-tracking, animator]
 source: "ABI_RC.Systems.OSC.Modules.OSCAvatarModule (Assembly-CSharp.dll)"
-sourceHash: "171e8157dead"
+sourceHash: "035d3e909d4f"
 ---
 
-Каждое число с плавающей точкой, полученное по OSC по адресу `/avatar/parameters/<Name>`, игра помещает как в очередь параметров Animator аватара, так и в очередь параметров отслеживания мимики. Поэтому, когда для отслеживания глаз или рта активен модуль OSC, перечисленные здесь параметры управляют мимикой, даже если их нет в Animator. Значения типов `int` и `bool` меняют только параметры Animator. Каждый из модулей OSC для глаз и рта перестаёт сообщать о наличии данных, если за 5 секунд не получает ни одного распознаваемого параметра.
+Приложения для отслеживания мимики на компьютере могут управлять лицом аватара через OSC двумя способами: отправлять отдельные числа с плавающей точкой по адресу `/avatar/parameters/<Name>` или единый двоичный блок из 102 байтов по адресу `/tracking/face/v1`. Если выбран модуль отслеживания мимики OSC, игра принимает данные в обоих форматах, а компоненты [CVR Face Tracking](/cck/components/cvr-face-tracking) воспроизводят мимику на аватаре. Здесь приведены имена параметров и порядок байтов. Порты и остальные возможности протокола описаны на странице [OSC](/avatars/osc/).
 
-## Запись в две очереди [#how-the-dual-write-works]
+## Включение
 
-Метод `OSCAvatarModule.HandleIncoming` разбирает адрес сообщения и определяет тип переданного значения.
+В разделе Settings > Implementation > Face tracking > Eye Tracking Module и Mouth Tracking Module выберите OSC. Каждый модуль можно выбрать отдельно. Сам OSC тоже должен быть включён (см. [OSC](/avatars/osc/)). Модуль OSC передаёт данные, пока работает сервер OSC. Через 5 секунд после получения последнего распознанного значения передача прекращается до поступления новых данных. Типы [потоков параметров](/avatars/parameter-streams/) Local Player Eye Tracking и Local Player Mouth Tracking считывают то же состояние.
 
-```csharp
-if (address.StartsWith("/avatar/parameters/"))
-{
-    string name = address.Substring("/avatar/parameters/".Length);
+## Передача чисел с плавающей точкой в Animator и модуль отслеживания мимики
 
-    if (arg is int   i) _avatarIntParamQueue.Enqueue(...);
-    if (arg is float f)
-    {
-        _avatarFloatParamQueue.Enqueue(...);
-        _faceTrackingParamQueue.Enqueue(new FaceTrackingParameterPayload(name, f));
-    }
-    if (arg is bool  b) _avatarBoolParamQueue.Enqueue(...);
-    // a message with no argument goes to _avatarNullParamQueue and is applied as 1.0
-}
-```
+Каждое число с плавающей точкой, отправленное по адресу `/avatar/parameters/<Name>`, используется для двух задач. Если на аватаре объявлен параметр Animator с таким точным именем, игра записывает в него значение как при обычной записи через OSC. Кроме того, значение поступает в активные модули отслеживания мимики OSC, которые определяют нужный параметр по части имени после последнего символа `/`. Поэтому адреса `/avatar/parameters/EyeLidRight` и `/avatar/parameters/v2/EyeLidRight` одинаково управляют значением мимики `EyeLidRight`, даже если в Animator нет ни одного из этих параметров.
 
-Для блока данных отслеживания мимики игра вычисляет хеш по последней части пути, выделяя её по разделителю `/`.
+Для Animator учитывается полное имя: `v2/EyeLidRight` записывает значение только в параметр с точным именем `v2/EyeLidRight`. Поэтому имена с префиксом не конфликтуют с параметрами без префикса. Целые и логические значения, а также сообщения без аргументов меняют только параметры Animator. Для отслеживания мимики принимаются только числа с плавающей точкой.
 
-```csharp
-ParameterHash = Animator.StringToHash(
-    name.LastIndexOf('/') == -1 ? name : name.Substring(name.LastIndexOf('/') + 1));
-```
+## Параметры глаз и бровей
 
-Поэтому для отслеживания мимики адреса `/avatar/parameters/EyeLidRight` и `/avatar/parameters/v2/EyeLidRight` дают одинаковый хеш, а в очереди Animator именем параметра служит вся часть адреса после общего префикса (`v2/EyeLidRight`). Имя с префиксом в стиле VRC не совпадёт с именем параметра Animator без этого префикса. Чтобы запись дошла до Animator, параметр должен быть объявлен под полным именем, например `v2/Foo`.
-
-Для записи в Animator игра всегда вызывает `PlayerSetup.ChangeAnimatorParam(name, value, ParameterChangeSource.OSC)`. Порядок записи описан на странице [Запись параметров](/avatars/parameter-setters/).
-
-## Параметры глаз и бровей [#eye-and-brow-parameters]
-
-Имена, которые распознаёт модуль отслеживания глаз через OSC (`ABI_RC.Systems.FaceTracking.Impl.OSCEyeTrackingModule`), приведены в таблице.
+Модуль отслеживания глаз через OSC распознаёт следующие имена:
 
 | Параметр | Действие |
 | --- | --- |
 | `EyeLeftX`, `EyeLeftY`, `EyeRightX`, `EyeRightY` | Направление взгляда каждого глаза, от `-1` до `1`. По этим значениям вычисляется общая точка взгляда, а по знаку определяются выражения взгляда влево, вправо, вверх и вниз. |
-| `EyeLidRight`, `EyeLidLeft` | Моргание вычисляется как `InverseLerp(0.75, 0, value)` (при `0` глаз полностью закрыт), а широкое раскрытие глаза вычисляется как `InverseLerp(0.75, 1, value)`. |
+| `EyeLidRight`, `EyeLidLeft` | При `0` глаз закрыт, при `0.75` открыт в расслабленном состоянии, при `1` широко открыт. Закрытию глаза соответствует уменьшение значения от `0.75` до `0`, а раскрытию увеличение от `0.75` до `1`. |
 | `EyeSquintRight`, `EyeSquintLeft` | Прищур. Значение записывается без изменений. |
-| `PupilDiameterRight`, `PupilDiameterLeft` | Диаметр зрачка каждого глаза. Модуль запоминает наименьшее и наибольшее полученные значения. Значения выше середины диапазона расширяют зрачок, а значения ниже середины сужают его. |
+| `PupilDiameterRight`, `PupilDiameterLeft` | Размер зрачка каждого глаза. Модуль запоминает наименьшее и наибольшее полученные значения. Значения выше середины диапазона расширяют зрачок, ниже середины сужают его. |
 | `BrowPinchRight`, `BrowPinchLeft` | Сведение бровей. |
 | `BrowLowererRight`, `BrowLowererLeft` | Опускание бровей. |
 | `BrowInnerUpRight`, `BrowInnerUpLeft` | Подъём внутреннего края брови. |
 | `BrowOuterUpRight`, `BrowOuterUpLeft` | Подъём внешнего края брови. |
 
-Параметры `PupilDiameterRight` и `PupilDiameterLeft` заменили единый параметр `PupilDilation`, который использовался в прежних сборках игры. Поскольку модуль уточняет диапазон по мере поступления данных, первые значения после запуска могут давать неравномерные изменения размера зрачка.
+Параметры `PupilDiameterRight` и `PupilDiameterLeft` заменяют единый параметр `PupilDilation` из прежних сборок игры. Модуль определяет диапазон в процессе работы, поэтому первые значения после запуска могут давать неравномерные изменения размера зрачка.
 
-## Рот, челюсть и язык (Unified Expressions) [#mouth-jaw-tongue-unified-expressions]
+## Рот, челюсть и язык (Unified Expressions)
 
-В модуле отслеживания рта через OSC (`ABI_RC.Systems.FaceTracking.Impl.OSCMouthTrackingModule`) каждому имени из приведённого ниже списка Unified Expressions v2 соответствует одно выражение рта.
+В модуле отслеживания рта через OSC каждому имени Unified Expressions v2 соответствует одно выражение рта. Модуль распознаёт следующие имена:
 
 ```text
 NoseSneerRight       NoseSneerLeft
@@ -91,13 +70,13 @@ SoftPalateClose      ThroatSwallow
 NeckFlexRight        NeckFlexLeft
 ```
 
-В текущей сборке игры добавлены `SoftPalateClose`, `ThroatSwallow`, `NeckFlexRight` и `NeckFlexLeft`.
+В текущей сборке игры появились `SoftPalateClose`, `ThroatSwallow`, `NeckFlexRight` и `NeckFlexLeft`.
 
-### Параметры рта со знаком [#bipolar-mouth-parameters]
+### Параметры рта со знаком
 
-Некоторые параметры передаются одним числом с плавающей точкой. По его знаку модуль выбирает, в какой из двух слотов Unified Expressions записать значение.
+Некоторые параметры передаются одним числом с плавающей точкой. В зависимости от его знака модуль записывает значение в одно из двух выражений:
 
-| Параметр | Куда записывается положительное значение | Куда записывается отрицательное значение |
+| Параметр | Положительное значение | Отрицательное значение |
 |-----------|-----------------------|-----------------------|
 | `CheekPuffSuckRight` | Надувание правой щеки | Втягивание правой щеки |
 | `CheekPuffSuckLeft` | Надувание левой щеки | Втягивание левой щеки |
@@ -108,20 +87,34 @@ NeckFlexRight        NeckFlexLeft
 | `TongueX` | Язык вправо | Язык влево |
 | `TongueY` | Язык вверх | Язык вниз |
 | `TongueArchY` | Изгиб языка вверх | Изгиб языка вниз |
-| `TongueShape` | Положительная форма языка | Отрицательная форма языка |
+| `TongueShape` | Положительное выражение формы языка | Отрицательное выражение формы языка |
 
-В параметр Animator по-прежнему записывается исходное число с плавающей точкой вместе со знаком, поскольку распределение по слотам происходит только при обработке данных мимики.
+Если на аватаре объявлен параметр с одним из этих имён, в Animator всё равно поступает исходное число с плавающей точкой со своим знаком. Разделение происходит только при обработке данных мимики.
 
-## Тайм-аут [#timeout]
+## OSCQuery
 
-Оба модуля отсчитывают время с момента получения последнего распознанного параметра. По истечении 5 секунд `IsDataAvailable()` возвращает `false` до поступления новых данных. Этот метод также возвращает `false`, пока сервер OSC не запущен.
+OSCQuery перечисляет все объявленные на аватаре параметры в ветке `/avatar/parameters/`. Пока работает модуль отслеживания глаз через OSC, в списке также есть `v2/EyeLeftX`, `v2/EyeLeftY`, `v2/EyeRightX`, `v2/EyeRightY`, `v2/EyeLidRight` и `v2/EyeLidLeft`. Если на аватаре есть компонент CVR Face Tracking, список дополняется остальными именами параметров глаз с префиксом `v2/` (`v2/EyeSquintRight`, `v2/PupilDiameterRight` и другими) во время работы модуля отслеживания глаз через OSC и всеми именами параметров рта с префиксом `v2/` во время работы соответствующего модуля OSC. Имя не добавляется, если на него уже оканчивается имя одного из параметров аватара. Благодаря этому приложение с поддержкой OSCQuery находит канал для каждого выражения, даже если соответствующие параметры на аватаре не объявлены.
 
-## Параметры, доступные через OSCQuery [#oscquery-surface]
+OSCQuery также публикует `/avatar/avatarfullfacetracking`, логический флаг только для чтения. Он принимает истинное значение, если на аватаре есть компонент CVR Face Tracking, среди синхронизируемых параметров нет имён, начинающихся с `v2/` или содержащих `/v2/`, и работает модуль OSC для отслеживания глаз или рта. Отправляющее приложение может прочитать этот флаг (игра также отправляет его после каждой смены аватара) и выбрать между блоком данных мимики и каналом `/avatar/parameters/`.
 
-После привязки сервера OSC к адресу метод `OSCAvatarModule.SetupOSCQuery` публикует все параметры аватара по адресам вида `/avatar/parameters/...`. При активном модуле отслеживания глаз через OSC в списке появляются и имена параметров глаз с префиксом `v2/` (`v2/EyeLeftX`, `v2/EyeLidRight`, `v2/PupilDiameterRight` и другие). То же правило действует для модуля отслеживания рта. В обоих случаях имена публикуются, даже если соответствующих параметров в Animator аватара нет. Благодаря этому удалённый клиент OSCQuery может отправлять данные мимики через стандартный канал `/avatar/parameters/`, и создателю аватара не приходится объявлять параметры для каждого выражения.
+## Двоичный блок данных мимики
 
-OSCQuery также публикует имя текущего аватара по адресу `/avatar/name` в виде строки, доступной только для чтения. По адресу `/avatar/avatarfullfacetracking` доступен только для чтения логический флаг. Он принимает истинное значение, если на аватаре есть отслеживание мимики, среди синхронизируемых параметров нет имён, начинающихся с `v2/` или содержащих `/v2/`, и работает модуль OSC для отслеживания глаз или рта. По этому флагу отправляющее приложение может выбрать между двоичным блоком, описанным ниже, и каналом `/avatar/parameters/`.
+Игра также принимает данные мимики одним сообщением OSC по адресу `/tracking/face/v1` с единственным аргументом, двоичным блоком размером ровно 102 байта. Каждому выражению Unified Expressions соответствует один байт. Значение от `0` до `255` преобразуется в диапазон от `0` до `1`. Модуль отслеживания глаз через OSC читает первые 26 байтов, а модуль отслеживания рта читает остальные 76. Игра игнорирует блоки другого размера и сообщения с несколькими аргументами. Если за один кадр поступает несколько блоков, используется только последний. Направление взгляда вычисляется по четырём выражениям взгляда для каждого глаза.
 
-## Двоичный блок данных мимики [#face-blob]
+| Байты | Выражения по порядку |
+|-------|------------------|
+| `0` по `7` | EyeLookOutRight, EyeLookInRight, EyeLookUpRight, EyeLookDownRight, EyeLookOutLeft, EyeLookInLeft, EyeLookUpLeft, EyeLookDownLeft |
+| `8` по `9` | EyeClosedRight, EyeClosedLeft |
+| `10` по `13` | EyeDilationRight, EyeDilationLeft, EyeConstrictRight, EyeConstrictLeft |
+| `14` по `17` | EyeSquintRight, EyeSquintLeft, EyeWideRight, EyeWideLeft |
+| `18` по `25` | BrowPinchRight, BrowPinchLeft, BrowLowererRight, BrowLowererLeft, BrowInnerUpRight, BrowInnerUpLeft, BrowOuterUpRight, BrowOuterUpLeft |
+| `26` по `35` | NasalDilationRight, NasalDilationLeft, NasalConstrictRight, NasalConstrictLeft, CheekSquintRight, CheekSquintLeft, CheekPuffRight, CheekPuffLeft, CheekSuckRight, CheekSuckLeft |
+| `36` по `43` | JawOpen, JawRight, JawLeft, JawForward, JawBackward, JawClench, JawMandibleRaise, MouthClosed |
+| `44` по `57` | LipSuckUpperRight, LipSuckUpperLeft, LipSuckLowerRight, LipSuckLowerLeft, LipSuckCornerRight, LipSuckCornerLeft, LipFunnelUpperRight, LipFunnelUpperLeft, LipFunnelLowerRight, LipFunnelLowerLeft, LipPuckerUpperRight, LipPuckerUpperLeft, LipPuckerLowerRight, LipPuckerLowerLeft |
+| `58` по `65` | MouthUpperUpRight, MouthUpperUpLeft, MouthUpperDeepenRight, MouthUpperDeepenLeft, NoseSneerRight, NoseSneerLeft, MouthLowerDownRight, MouthLowerDownLeft |
+| `66` по `85` | MouthUpperRight, MouthUpperLeft, MouthLowerRight, MouthLowerLeft, MouthCornerPullRight, MouthCornerPullLeft, MouthCornerSlantRight, MouthCornerSlantLeft, MouthFrownRight, MouthFrownLeft, MouthStretchRight, MouthStretchLeft, MouthDimpleRight, MouthDimpleLeft, MouthRaiserUpper, MouthRaiserLower, MouthPressRight, MouthPressLeft, MouthTightenerRight, MouthTightenerLeft |
+| `86` по `101` | TongueOut, TongueUp, TongueDown, TongueRight, TongueLeft, TongueRoll, TongueBendDown, TongueCurlUp, TongueSquish, TongueFlat, TongueTwistRight, TongueTwistLeft, SoftPalateClose, ThroatSwallow, NeckFlexRight, NeckFlexLeft |
 
-Игра также принимает данные мимики в одном сообщении OSC по адресу `/tracking/face/v1`. Сообщение содержит единственный аргумент, двоичный блок размером ровно 102 байта. Каждому выражению Unified Expressions соответствует один байт, значение которого преобразуется из диапазона от 0 до 255 в диапазон от 0 до 1. Модуль OSC для отслеживания глаз читает первые 26 байт, а модуль отслеживания рта читает остальные 76. Игра игнорирует блоки другого размера и сообщения с несколькими аргументами.
+## Проверка
+
+Включите Settings > Implementation > OSC > Enable Verbose Logging и найдите в журнале игры строку `[Receiving] Found handler and Queued action for /tracking/face/v1` или адреса нужных параметров (см. [OSC](/avatars/osc/#testing-your-setup)). Другие игроки видят движения лица аватара, только пока находятся рядом и смотрят на него. Подробнее на странице [Масштабирование и отсечение](/avatars/scaling-and-culling/#network-ik-interest).

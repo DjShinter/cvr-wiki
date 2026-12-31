@@ -1,20 +1,22 @@
 ---
 title: Clicker-Spiel
-description: Ein Clicker-Spiel für Welten, in dem ein einzelner Spieler durch Klicks den Zählerstand erhöht und bei festgelegten Schwellenwerten Objekte in der Szene freischaltet.
+description: Ein Clicker-Spiel für einen einzelnen Spieler in Welten, bei dem beim Erreichen von Schwellenwerten Objekte in der Szene freigeschaltet werden.
 tags: [wasm, examples, world, game, clicker]
 source: docs/examples/world/Clicker.cs
-sourceHash: "8af844f52b72"
+sourceHash: "ad2093759bf5"
 ---
 
-Bei jedem Klick auf die Schaltfläche steigt der Zählerstand. Sobald er einen festgelegten Schwellenwert erreicht, wird das zugehörige `GameObject` sichtbar, etwa ein Podest, eine Dekoration oder eine Tür. Da der Zustand lokal bleibt und nicht über das Netzwerk synchronisiert wird, hat jeder Spieler seinen eigenen Zählerstand. Die Freischaltstufen werden im Inspector konfiguriert und der Zustand in `[WasmSerialized]`-Feldern gehalten. Das HUD wird nur bei Zustandsänderungen aktualisiert.
+Dieses Clicker-Spiel ist für einen einzelnen Spieler in einer Welt ausgelegt. Eine Schaltfläche erhöht den Zählerstand. Sobald er einen festgelegten Schwellenwert überschreitet, wird das zugehörige `GameObject` sichtbar, etwa ein Podest, eine Dekoration oder eine Tür. Der gesamte Zustand bleibt lokal und wird nicht über das Netzwerk synchronisiert, sodass jeder Spieler einen eigenen Zählerstand hat. Die Freischaltstufen werden im Inspector eingerichtet, der Skriptzustand wird in Feldern gespeichert und das HUD wird nur bei Zustandsänderungen aktualisiert. Da das Skript keine ausschließlich in Welten verfügbaren Funktionen verwendet, läuft es auch auf einem Prop.
 
-## Aufbau der Szene [#scene-setup]
+## Aufbau der Szene
 
-Für die Oberfläche wird ein Canvas in der Welt eingerichtet. Er enthält die Schaltflächen „Klicken“ (`onClick` → `OnClicked`) und „Zurücksetzen“ (`onClick` → `OnResetClicked`) sowie zwei Textanzeigen vom Typ `TextMeshProUGUI` mit den Namen `countLabel` und `hintLabel`.
+1. Ein Canvas im Weltkoordinatensystem mit den beiden Schaltflächen Click und Reset sowie zwei Textanzeigen vom Typ `TextMeshProUGUI` für den Zählerstand und den Hinweistext erstellen.
+2. Die Komponente `Clicker` einem GameObject in der Welt hinzufügen und die Textanzeigen per Drag-and-drop in `Count Label` und `Hint Label` eintragen.
+3. Unter On Click () der Schaltfläche Click die Methode `OnClicked` zuweisen und bei Reset die Methode `OnResetClicked`.
+4. Das Array `Tiers` befüllen. Jede Freischaltstufe enthält einen Schwellenwert `Threshold`, das anzuzeigende GameObject `Unlock` und ein Feld `Label` für den Hinweistext.
+5. Die GameObjects der Freischaltstufen deaktivieren. Das Skript aktiviert sie, sobald der Zählerstand die jeweiligen Schwellenwerte überschreitet.
 
-Am Wurzelobjekt der Welt wird die Komponente `Clicker` hinzugefügt. Im Inspector werden ihr die beiden TMP-Textanzeigen zugewiesen und die Freischaltstufen im Array `tiers[]` eingetragen. Jede Stufe verweist auf das `GameObject`, das die Stufe ein- oder ausschaltet, und enthält einen Schwellenwert sowie eine lesbare Bezeichnung. Die GameObjects der Freischaltstufen bleiben zunächst deaktiviert. Das Skript aktiviert sie, sobald der Zählerstand den jeweiligen Schwellenwert erreicht.
-
-## Code [#code]
+## Code
 
 ```csharp
 public partial class Clicker : WasmBehaviour
@@ -46,27 +48,31 @@ public partial class Clicker : WasmBehaviour
 }
 ```
 
-Der Auszug stammt aus `examples/world/Clicker.cs`.
+Das Skript lässt sich auch unter [/assets/examples/world/Clicker.cs](/assets/examples/world/Clicker.cs) herunterladen.
 
-`Tier` ist ein mit `[Serializable]` gekennzeichneter Struct, der ein `GameObject` und einen `string` enthält. Der Quellcodegenerator des CCK erzeugt dafür den Serialisierungscode. Solche verschachtelten Typen müssen als `partial` deklariert sein, damit der generierte Code ihre Definition ergänzen kann.
+`Tier` ist ein mit `[Serializable]` gekennzeichneter Struct. Das CCK generiert den Code zum Speichern seiner Inspector-Werte, daher müssen solche verschachtelten Typen wie das Behaviour selbst als `partial` deklariert sein. Ohne `partial` lässt sich das Skript zwar kompilieren, der Code zum Speichern des Structs wird jedoch nicht generiert. Sobald `Tiers` einen Eintrag enthält, bricht der CCK-Build beim Speichern der Inspector-Werte mit einer `InvalidCastException` ab.
 
-## Hinweise und häufige Fehler [#tips-and-common-mistakes]
+## Hinweise und häufige Fehler
 
-Das Feld `count` behält das Attribut `[WasmSerialized]`, damit der im Inspector eingestellte Startwert zur Laufzeit übernommen wird. Die Freischaltstufen werden bereits im Inspector eingerichtet. Der Vorteil der Tabelle liegt darin, dass sich die Objekte per Drag-and-drop zuweisen lassen und die Einträge nicht erst zur Laufzeit im Code erstellt werden müssen.
+`count` beginnt bei jedem Laden mit `0`. Soll der Startwert im Inspector festgelegt werden, lautet die Deklaration `[SerializeField] private int count;`, da Unity ein privates Feld mit `[WasmSerialized]` nicht anzeigt. Die Freischaltstufen werden im Inspector eingerichtet, wodurch sich die Objekte per Drag-and-drop zuweisen lassen und keine Einträge zur Laufzeit aus dem Code erzeugt werden müssen.
 
-Änderungen an der Szene sind nur bei einem Wechsel der Freischaltstufe nötig. Das Array bei jedem Klick zu durchlaufen verursacht im Gast wenig Aufwand. `SetActive` wird erst aufgerufen, wenn sich `newUnlocked` von `unlockedIndex` unterscheidet, sodass `SetActive(...)` pro Stufenwechsel einmal ausgeführt wird. Auch ein `StringBuilder` pro Klick ist überflüssig, da eine String-Interpolation pro Ereignis selbst bei Tausenden Klicks pro Sekunde ins Budget passt.
+Änderungen an der Szene sind nur beim Wechsel der Freischaltstufe erforderlich. Das Durchlaufen des Arrays pro Klick verursacht wenig Aufwand. Die Aufrufe von `SetActive` werden nur ausgeführt, wenn sich `newUnlocked` von `unlockedIndex` unterscheidet. Dadurch erfolgt ein Aufruf von `SetActive(...)` pro Stufenwechsel statt bei jedem Klick. Auch ein `StringBuilder` pro Klick ist unnötig. Eine String-Interpolation pro Ereignis bleibt selbst bei Tausenden Klicks pro Sekunde im Zeitbudget.
 
-Soll der Fortschritt dauerhaft erhalten bleiben, wird `count` in `FileStorage` nur beim Zurücksetzen, beim Freischalten oder nach einer kurzen Klickpause gespeichert. Das [Idle-Spiel](idle.md) zeigt, wie sich das umsetzen lässt. Eine Synchronisierung des Zählerstands über das Netzwerk ist nur im Mehrspielermodus sinnvoll, weil der Fortschritt in Clicker-Spielen gewöhnlich individuell ist und für einen gemeinsamen Zählerstand die Zuständigkeit geklärt werden muss.
+Soll der Fortschritt dauerhaft gespeichert werden, empfiehlt es sich, `count` nur beim Zurücksetzen, beim Freischalten oder nach einer kurzen Klickpause in `FileStorage` zu speichern, wie im [Idle-Spiel](idle.md). Eine Synchronisierung des Zählerstands über das Netzwerk ist nur bei einem Mehrspielermodus sinnvoll. In Clicker-Spielen ist der Fortschritt gewöhnlich individuell, und ein gemeinsamer Zählerstand bringt Fragen zur Zuständigkeit mit sich.
 
-## Validator [#validator]
+## Funktionstest
 
-`Clicker.cs` lässt sich im [Validator](../../validator.mdx) im Kontext **World** prüfen. Da das Skript keine Bindungen nutzt, die nur in Welten verfügbar sind, ließe es sich auch auf einem Prop ausführen.
+Im CCK-Builder Build & Test auswählen. Durch wiederholtes Klicken wird der erste Schwellenwert überschritten. Daraufhin muss das Objekt der ersten Freischaltstufe erscheinen und der Hinweistext zur nächsten Stufe wechseln. Mit Reset werden alle Objekte wieder ausgeblendet. Da keine Daten gespeichert werden, beginnt der Zähler bei jedem Laden bei null.
 
-## Erweiterungen [#extending-it]
+## Validator
 
-Ein Auto-Clicker, der den Zähler mit der Zeit erhöht, bildet den Übergang zum [Idle-Spiel](idle.md). Kostet eine Verbesserung Ressourcen, lässt sich der Betrag beim Freischalten von `count` abziehen und beim Zurücksetzen erstatten. Für akustische Rückmeldungen erhält ein untergeordnetes GameObject eine Audio Source (Typ `AudioSource`), über die das Skript in `OnClicked` einen Audioclip abspielt. Für `AudioSource.Play()` gibt es eine Bindung.
+`Clicker.cs` lässt sich im [Validator](../../validator.mdx) im Kontext **World** prüfen. Da das Skript keine ausschließlich in Welten verfügbaren Funktionen nutzt, lässt es sich auch auf einem Prop ausführen.
 
-## Vollständiger Quellcode [#full-source]
+## Erweiterungen
+
+Ein Auto-Clicker, der den Zähler mit der Zeit erhöht, führt zum [Idle-Spiel](idle.md). Sind mit einer Verbesserung Kosten verbunden, lässt sich beim Freischalten der entsprechende Betrag von `count` abziehen und beim Zurücksetzen erstatten. Für akustische Rückmeldungen wird einem untergeordneten GameObject eine `AudioSource` hinzugefügt und in `OnClicked` ein Audioclip abgespielt (`AudioSource.Play()` ist verfügbar).
+
+## Vollständiger Quellcode
 
 ```csharp
 using TMPro;

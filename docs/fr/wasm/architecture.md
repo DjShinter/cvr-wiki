@@ -1,133 +1,161 @@
 ---
-title: Architecture de l’environnement WASM
-description: Intégration de Wasmtime dans CVR, répartition des liaisons hôtes entre les éditeurs de liens des mondes et des props, et utilisation d’un Store par racine de contenu.
+title: Fonctionnement des scripts
+description: Environnement d’exécution d’un script WASM de ChilloutVR, données partagées entre scripts, fonctionnement des références aux objets, budget de temps par appel et conséquences des exceptions.
 tags: [wasm, architecture]
-source: "WasmScripting.WasmManager (Assembly-CSharp.dll)"
-sourceHash: "00438b7d8e22"
+source: "WasmScripting.WasmVM (Assembly-CSharp.dll)"
+sourceHash: "9c9543a3a044"
 ---
 
-Au début de chaque session, CVR crée un `Engine` Wasmtime commun et deux `Linker`. Les modules sont instanciés avec l’éditeur de liens des mondes ou, pour les props et les avatars, avec celui des props, qui reprend les mêmes imports à l’exception de ceux réservés aux mondes. Chaque racine de contenu qui porte un module compilé dispose de son propre `Store` et de sa propre `Instance`. Lorsqu’un appel dépasse son budget de calcul, exprimé en millisecondes, Wasmtime l’interrompt au moyen de son mécanisme d’époques. Cette architecture explique pourquoi un appel peut se comporter différemment dans un prop et dans un monde, et comment les références aux objets sont représentées.
+Lors de la compilation d’un monde, d’un prop ou d’un avatar, le CCK regroupe tous ses scripts dans un seul module WebAssembly, que le jeu exécute dans un bac à sable associé au contenu. Cette page explique ce que les scripts partagent, à quoi ils ont accès, en quoi les références aux objets diffèrent de celles d’Unity, combien de temps peut durer un appel et ce qui se passe lorsqu’un script lève une exception.
 
-## Couches de l’environnement d’exécution [#layers]
+## Un module par contenu
 
-```mermaid
-flowchart LR
-  guest["Your WASM module"] <-->|Wasmtime ABI| vm["WasmVM<br/>one per content root"]
-  world["World linker"] --> vm
-  prop["Prop linker"] --> vm
-  engine["WasmManager<br/>shared Engine"] --> world
-  engine --> prop
-```
+Chaque copie chargée d’un monde, d’un prop ou d’un avatar dispose de sa propre instance du module en cours d’exécution.
 
-| Couche | Contenu |
+| Contenu | Instances en cours d’exécution |
 | --- | --- |
-| Votre module WASM (invité) | Il importe des fonctions de `CVR`, `UnityEngine`, `UnityEngine.UI`, `TMPro`, `env` et `wasi_snapshot_preview1`. Il exporte `_initialize`, `scripting_initialize`, `scripting_create_instance`, `scripting_alloc`, `scripting_raise_exception` et les points d’entrée `scripting_call_*`. |
-| ABI de Wasmtime | Les valeurs `i32`, `i64`, `f32` et `f64`, ainsi que la mémoire linéaire du module. |
-| `WasmVM` (hôte, une par racine de contenu) | Le `Store`, le `Module`, l’`Instance` et le `VMData` d’un monde, d’un prop ou d’un avatar. |
-| Éditeurs de liens des mondes et des props | `BindingManager.BindWorld` et `BindingManager.BindProp` y enregistrent les liaisons. Les mondes utilisent le premier, les props et les avatars utilisent le second. |
-| `WasmManager` | Les objets `Config` et `Engine` partagés, accessibles via l’enveloppe `CVR.Wasmtime`. |
+| Monde | Une sur chaque client, tant que le monde reste chargé. |
+| Prop | Une pour chaque prop apparu en jeu, sur chaque client qui le charge et autorise l’exécution de ses scripts. Deux copies d’un même prop ne partagent rien. |
+| Avatar | Une par joueur qui porte l’avatar, sur chaque client qui charge l’avatar de ce joueur et autorise l’exécution de ses scripts. |
 
-## Objets partagés de WasmManager [#shared-objects-wasmmanager]
+Tous les scripts d’un même contenu partagent le même module. Ils peuvent conserver des références les uns aux autres dans des champs, se retrouver avec `GetComponent<T>()`, appeler leurs méthodes publiques respectives et partager des champs `static`. Ces appels restent dans le module et ne coûtent donc pas plus cher qu’un autre appel C#. Les scripts de contenus différents ne se voient pas entre eux. Un prop ne peut pas appeler un script de monde et `GetComponent<T>()` sur un type de script ne trouve que les scripts du même contenu.
 
-`WasmManager` gère les objets Wasmtime communs à l’ensemble du processus.
+Le filtre de contenu Scripts d’un joueur détermine si les scripts d’un avatar ou d’un prop s’exécutent sur son client. Par défaut, son client n’exécute que les scripts de son propre avatar, de ses props et de ceux de ses amis (voir [Clients qui exécutent les scripts](runtime-lifecycle.md#who-runs-your-code)). Les scripts de monde s’exécutent toujours.
 
-```csharp
-public static Config Config { get; private set; }
-public static Engine Engine { get; private set; }
-public static Linker WorldLinker { get; private set; }
-public static Linker PropLinker { get; private set; }
-```
+Puisque chaque client exécute sa propre copie, `Start` s’exécute une fois sur chaque client, les nombres aléatoires diffèrent d’un client à l’autre et toute modification d’un champ reste propre au client qui a exécuté le code. Déterminez quel client fait autorité (voir [Cycle de vie à l’exécution](runtime-lifecycle.md#who-runs-your-code)) et utilisez le [réseau](networking.md) pour informer les autres.
 
-`Awake()` construit la `Config` en activant l’interruption par époque, les types référence, les valeurs de retour multiples, les opérations de mémoire en bloc, les informations de débogage, SIMD et les exceptions WASM. La prise en charge des threads WASM reste désactivée. La méthode crée ensuite l’`Engine` et les deux éditeurs de liens, puis enregistre la table des exceptions (`BindingManager.Initialize`) et les liaisons de chaque éditeur de liens avant de démarrer le thread `WasmEpochTimer` en arrière-plan. Sous Windows, elle règle aussi la résolution du minuteur système à 1 ms pour mesurer précisément le temps écoulé.
+## Accès d’un script
 
-CVR fournit sa propre enveloppe de Wasmtime dans l’assembly `CVR.Wasmtime` (`Assets/CVR.CCK.Wasm/Wasmtime/CVR.Wasmtime.dll`). Les environnements d’exécution natifs pour `win-x64` et `android-aarch64` se trouvent sous `Assets/CVR.CCK.Wasm/Wasmtime/runtimes/`. Les anciennes versions du CCK fournissaient le package `Wasmtime.Dotnet` 34.0.2.
+Trois règles déterminent si un appel fonctionne.
 
-## Éditeurs de liens des mondes et des props [#two-linkers-world-and-prop]
+Le type de contenu détermine quelles API sont disponibles. Les scripts de monde ont accès à toutes les API. Les scripts de prop et d’avatar disposent d’un ensemble plus restreint, qui exclut la création d’objets, les paramètres globaux, les commandes et les services de monde répertoriés ci-dessous. Un appel à l’une de ces API depuis un prop ou un avatar compile et se charge, puis reste sans effet.
 
-La classe `WasmScripting.BindingManager`, également fournie avec le CCK, enregistre les liaisons dans les deux éditeurs de liens.
+La règle de propriété détermine quels objets le script peut modifier. La plupart des accesseurs en lecture fonctionnent sur tout objet dont le script peut obtenir une référence. Les accesseurs en écriture et les méthodes de modification sont limités aux objets du contenu propre au script. La page [Autorisations](permissions.md) explique cette règle et l’exception levée lorsqu’elle n’est pas respectée.
 
-```csharp
-public static void BindWorld(Linker linker) {
-    WasmStubs.DefineWasmStubs(linker);
-    RegisterBindings.RegisterWorld(linker);
-    BindManualShared(linker);
-    ObjectLinks.BindWorldOnly(linker);
-    GameObjectLinks.BindWorldOnly(linker);
-    GraphicsBufferLinks.Bind(linker);
-    WorldBindings.BindMethods(linker);
-    WorldSettingsBindings.BindMethods(linker);
-    WorldPermissionsBindings.BindMethods(linker);
-    FileStorageBindings.BindMethods(linker);
-}
-```
+Dans la version actuelle du jeu, les scripts d’avatar constituent un cas particulier. Tout membre qui effectue un contrôle de propriétaire lève une exception, ce qui concerne la quasi-totalité des membres Unity. Voir [Scripts d’avatar](permissions.md#avatar-scripts).
 
-`BindProp` se limite aux mêmes implémentations vides et aux appels à `RegisterBindings.RegisterProp` et à `BindManualShared`. Les liaisons enregistrées par `BindManualShared` couvrent `Debug.Log*`, `Object.Destroy*`, `GameObject.GetComponent*` ainsi que les API de CVR communes aux deux éditeurs de liens, à savoir Player, Avatar, AvatarPoint, LocalPlayer, LocalPlayer.CharacterController, Networking, Portal, Prop et les fonctions utilitaires de WasmUtils.
-
-`WasmScriptingBridge` détermine l’éditeur de liens à utiliser pour chaque machine virtuelle.
-
-| Contenu | Chargement | Éditeur de liens |
-| --- | --- | --- |
-| Monde | `SetupWasmInScene` après le chargement de la scène du monde | `WasmManager.WorldLinker` |
-| Prop | `SetupWasmOnGameObject` (tâche de chargement du contenu) | `WasmManager.PropLinker` |
-| Avatar | `SetupWasmOnGameObject` (tâche de chargement du contenu) | `WasmManager.PropLinker` |
-
-La passerelle transmet l’éditeur de liens choisi à `WasmVM.Setup`. En mode de test dans l’éditeur, le CCK choisit lui aussi l’éditeur de liens d’après `CVRAssetInfo.type` (`WasmScripting.WasmVM`).
-
-### Liaisons réservées aux mondes [#what-only-the-world-linker-has]
+### Appels réservés aux scripts de monde
 
 | Groupe | Membres |
 | --- | --- |
-| Classes de liaison entières | `Input`, `Graphics`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `RenderParams`, `AvatarBuilder`. Les imports de compatibilité rétablissent une surcharge de `Graphics.DrawMeshInstanced` et `RenderParams.lightProbeProxyVolume` dans l’éditeur de liens des props. |
-| Création d’objets | `Object.Instantiate*`, `GameObject.AddComponent`, ainsi que les constructeurs et méthodes de création comme `new GameObject`, `new Material`, `new Mesh`, `new Texture2D` (à une surcharge près), `new RenderTexture`, `RenderTexture.GetTemporary`, `Sprite.Create`, `AudioClip.Create`. |
-| Écriture de l’état global | Méthodes d’écriture `RenderSettings.*`, `Shader.SetGlobal*`, `Physics.gravity`, `Physics2D.gravity`, `Time.timeScale`, paramètres d’ombre de `QualitySettings`, `Random.InitState`, enregistrement des données et des liens de `NavMesh`, `NavMeshSurface.BuildNavMesh`. |
-| Rendu direct | `Camera.Render*`, tampons de commandes des caméras, `ReflectionProbe.RenderProbe`, `Texture2D.ReadPixels`, `GraphicsBuffer.SetData` / `GetData`. |
-| API de CVR | `World`, `WorldSettings`, `WorldPermissions`, `FileStorage`. |
+| Commandes et calcul sur GPU | `Input`, `Graphics` (les props conservent la surcharge de `Graphics.DrawMeshInstanced` à douze arguments, dont les trois derniers sont `Camera`, `LightProbeUsage` et `LightProbeProxyVolume`), `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `RenderParams`, `AvatarBuilder`. |
+| Création d’objets | `Object.Instantiate`, `GameObject.AddComponent` pour les composants Unity, ainsi que les constructeurs comme `new GameObject`, `new Material`, `new Mesh`, `new RenderTexture`, la plupart des surcharges de `new Texture2D`, `RenderTexture.GetTemporary`, `Sprite.Create`, `AudioClip.Create`. |
+| Paramètres globaux | Accesseurs en écriture de `RenderSettings`, `Shader.SetGlobal*`, `Physics.gravity`, `Physics2D.gravity`, `Time.timeScale`, paramètres d’ombres de `QualitySettings`, `Random.InitState`, données et liens du NavMesh, `NavMeshSurface.BuildNavMesh`. |
+| Rendu à la demande | `Camera.Render` et ses variantes, tampons de commandes des caméras, `ReflectionProbe.RenderProbe`, `Texture2D.ReadPixels`, `GraphicsBuffer.SetData` et `GetData`. |
+| Services CVR | `World`, `WorldSettings`, `WorldPermissions`, `FileStorage`. |
 
-Consultez les pages [Liaisons disponibles](api/bindings-surface.mdx) et [API UnityEngine disponible](api/unity-surface.md) pour le détail par type.
+Dans la version actuelle du jeu, l’ajout d’un script propre au contenu avec `gameObject.AddComponent<MyScript>()` lève une exception dans les scripts de monde et de prop. Le journal affiche `WasmUtils_fn_AddWasmBehaviour_1 threw NullReferenceException, dispatching to the wasm module to handle.` Placez le script sur l’objet dans Unity, désactivez-le si nécessaire, puis activez-le depuis le code. La page [Liaisons disponibles](api/bindings-surface.mdx) détaille les possibilités de chaque type.
 
-Un module de prop ou d’avatar qui importe une fonction réservée aux mondes peut tout de même être lié, car `WasmVM.FillNonLinkedWithEmptyStubs` associe chaque import de fonction non résolu à une implémentation vide qui met ses résultats à zéro. L’appel reste alors sans effet et renvoie `0`, `false` ou `default`. Lorsqu’un objet est attendu en retour, la fonction fournit la référence `0`, à partir de laquelle le module crée une enveloppe d’objet non nulle puisque seul `-1` représente la référence nulle. Dans un prop, un appel réservé aux mondes peut donc produire un objet qui ne provoquera une erreur qu’à l’usage.
+Un appel réservé aux mondes renvoie dans un prop ou un avatar une valeur par défaut comme `0`, `false`, un vecteur nul ou `null`. Si l’appel doit renvoyer un objet, il fournit une référence qui n’est pas `null` mais qui ne désigne aucun objet utile. Le premier appel sur cette référence échoue ou agit sur le mauvais objet. Excluez ces appels des compilations de props et d’avatars avec `#if CVR_SCRIPTING_CONTEXT_WORLD` (voir [Écriture d’un script WASM](authoring.md#compile-defines)) plutôt que de vérifier le résultat.
 
-## Liaisons générées et liaisons écrites à la main [#generated-and-hand-written-bindings]
+## Références aux objets
 
-Le jeu et le CCK disposent tous deux de liaisons Unity générées dans l’espace de noms `WasmScripting.Bindings.<Namespace>`, dans `Assembly-CSharp.dll`, à raison d’une classe par type. Parmi ces classes figurent `WasmScripting.Bindings.UnityEngine.TransformLinks`, `WasmScripting.Bindings.UnityEngine.UI.ImageLinks`, `WasmScripting.Bindings.TMPro.TMP_TextLinks` et `WasmScripting.Bindings.Unity.AI.Navigation.NavMeshSurfaceLinks`. Chaque classe définit les méthodes `BindWorld` et `BindProp`, dont `WasmScripting.Bindings.RegisterBindings` appelle l’une ou l’autre pour chaque type.
+Dans le script, un `GameObject`, un `Transform`, un `Player` ou tout autre objet du jeu est représenté par une référence de petite taille que le jeu utilise pour retrouver l’objet à chaque appel. Ce fonctionnement a trois conséquences.
 
-Les appels qui nécessitent une conversion particulière des données ou des restrictions d’accès spécifiques passent par des liaisons écrites à la main. Ces liaisons sont définies dans l’espace de noms `WasmScripting.Bindings.Manual` (`DebugLinks`, `ObjectLinks`, `GameObjectLinks`, `GraphicsBufferLinks`). Les liaisons de CVR sont toutes écrites à la main (`WasmScripting.PlayerBindings`, `PropBindings`, `WorldBindings` et les autres) et le CCK contient les mêmes classes.
+`obj == null` et `if (obj)` interrogent le jeu pour savoir si l’objet existe encore. Dès que l’objet est détruit, `obj == null` est vrai et `if (obj)` est faux, comme dans Unity. `obj is null`, `obj?.Member` et `obj ?? other` vérifient uniquement la référence C# et ne détectent pas la destruction de l’objet. Chaque comparaison `== null` sur un objet du jeu constitue un appel au jeu. Évitez de la répéter des milliers de fois par image.
 
-Pour les appels Unity les plus sensibles, des garde-fous (`WasmEngineGuards`, `WasmGlobalStateGuards`, `WasmShaderGuards`, `WasmTextureGuards`, `WasmInputGate`) vérifient les arguments et bornent leurs valeurs. La [section sur les garde-fous de la page Limites](limits.md#guards) recense ces classes.
+Deux références au même objet sont égales avec `==`, même si elles proviennent d’appels différents. `ReferenceEquals` ne convient pas à cette comparaison.
 
-Le jeu dispose aussi d’une classe de liaison de compatibilité avec Unity 2022, `WasmScripting.Bindings.Legacy2022.Legacy2022Links`. `RegisterWorld` et `RegisterProp` l’appellent en dernier et l’autorisent à remplacer les définitions déjà enregistrées. Dans les deux éditeurs de liens, elle associe les anciens noms d’import encore utilisés par le module du CCK (`Rigidbody_get_velocity_1`, `PhysicMaterial_*`, `Object_fn_GetInstanceID_1` et environ 130 autres) aux membres de Unity 6 correspondants. La section [Imports de compatibilité](api/unity-surface.md#compatibility-imports) en donne la liste.
+Une référence n’a de sens que dans le module en cours d’exécution qui l’a reçue. Évitez de l’enregistrer avec `FileStorage` ou d’envoyer sa valeur dans un message réseau, car un autre client, ou le même client après un rechargement, dispose de références différentes. Envoyez plutôt une valeur stable, comme `player.GetNetworkId()`, l’indice d’un enfant ou un indice dans un champ de type tableau.
 
-Le nom des imports suit le modèle `<Type>_<kind>_<Member>_<overload>`, comme dans `Transform_get_position_1`, `Transform_set_position_1`, `Transform_fn_Find_1` et `GameObject_ctor_2`. Les API de CVR passent par le module d’importation `CVR` (`Player_fn_GetUserId_1`), tandis que celles de Unity passent par un module qui porte le nom de leur espace de noms (`UnityEngine`, `TMPro`, etc.).
+Ce script de prop ou de monde conserve un `Player` pendant son exécution et envoie uniquement l’identifiant réseau du joueur.
 
-## Environnement d’exécution par racine de contenu avec WasmVM [#per-root-runtime-wasmvm]
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
 
-Chaque racine dotée d’un `WasmVMAnchor` reçoit un composant `WasmVM`. Cette instance de `WasmVM` gère un `Module`, chargé depuis le cache sur disque si l’empreinte des octets du module correspond, et un `Store` créé à partir de l’`Engine` partagé. Elle conserve aussi l’`Instance` créée par `linker.Instantiate(store, module)` et les données `VMData`, qui regroupent le `WasmAccessManager`, la mémoire `memory` du module invité, ses fonctions exportées `scripting_alloc` et `scripting_raise_exception`, ainsi qu’une référence à la machine virtuelle elle-même.
+public partial class LastPresser : WasmBehaviour
+{
+    public GameObject marker;    // a child of this prop or world
+    private Player lastPresser;  // fine to keep while the module runs
 
-La machine virtuelle renseigne `VMData.Current` avant chaque appel au module invité. Toutes les liaisons lisent cette variable statique, dont la valeur est propre à chaque thread. Une liaison appelée hors du thread principal lève une exception `InvalidOperationException` (`WasmBindingUtils.ThrowIfNotMainThread`).
+    [ExternallyVisible]
+    public void Press()
+    {
+        lastPresser = LocalPlayer.PlayerObject;
 
-## Interruption des appels par époque [#preemption]
+        // Send a stable id, never the Player or GameObject reference itself.
+        BufferWriter writer = new BufferWriter();
+        writer.Write(lastPresser.GetNetworkId());
+        Networking.SendMessage(writer, null, SendType.Reliable);
+    }
 
-`WasmVM.StartEpochTimer` calcule, en millisecondes, le budget disponible d’après la réserve de calcul de la machine virtuelle, puis appelle `WasmManager.StartEpochTimer(store, budgetMs)`, qui fixe à 1 l’échéance en époques du Store et réveille le thread du minuteur. Si le module invité est encore en cours d’exécution à l’expiration du budget, le thread appelle `Engine.IncrementEpoch()` et Wasmtime interrompt le module avec une erreur. La réserve de calcul est plus importante pour les mondes que pour les props et les avatars. Les valeurs figurent dans la [section sur le budget de calcul de la page Limites](limits.md#compute-budget).
+    void Update()
+    {
+        // == null asks the game, so it is also true once the object is destroyed.
+        if (marker == null) return;
+        marker.SetActive(lastPresser != null);
+    }
+}
+```
 
-## Références aux objets hôtes [#object-handles]
+## Un seul thread et un appel à la fois
 
-Pour franchir l’ABI, les objets hôtes sont représentés par des références sur 64 bits que construit `WasmAccessManager`. Les 32 bits de poids faible donnent l’indice d’un emplacement et les 32 bits de poids fort indiquent une version. La valeur `-1` représente la référence nulle. Chaque emplacement mémorise également la portée de l’objet (`Self`, `ExternalContent`, etc.) au moment où l’enveloppe est créée. Tout appel qui utilise la référence d’un objet détruit ou remplacé lève une exception `WasmInvalidHandleException` (« Handle ... is stale »).
+Le jeu appelle le module depuis le thread principal d’Unity, à raison d’un appel à la fois. Le module ne possède aucun thread propre. Aucun verrou n’est nécessaire, mais il est également impossible de se mettre en attente au cours d’un appel. `StartCoroutine`, `Invoke` et `InvokeRepeating` n’existent pas et ne compilent pas. Une méthode `async` qui doit attendre à un `await` ne dispose d’aucun mécanisme de reprise, car le jeu n’exécute le module que lorsqu’il lui transmet un événement. Répartissez le travail sur plusieurs images depuis `Update` à l’aide de minuteurs propres au script.
 
-## Étapes de la compilation [#build-time-summary]
+Chaque appel exposé vérifie qu’il s’exécute sur le thread principal et lève sinon une exception `InvalidOperationException` avec le message `<member> must be called from the main thread.` Ce cas ne se présente pas dans le code ordinaire de gestion des événements.
 
-Lors d’une compilation avec le CCK, `WasmBuildProcessor` rassemble tous les `WasmBehaviour` et les scripts répertoriés dans `CCKWasmProjectDescriptor`, puis génère `WasmModule.csproj`, lance `dotnet publish` et stocke `Assets/WasmModule.wasm` sur le composant `WasmVMAnchor` de la racine. Chaque étape est détaillée dans la page [Chaîne de compilation](build-pipeline.md).
+## Budget de temps
 
-## Source [#source]
+Chaque appel au module, par exemple un `Update` pour l’ensemble des scripts ou un événement de déclenchement, est limité dans le temps. Cette limite dépend d’un budget qui se reconstitue au fil du temps.
 
-| Type | Rôle |
+| | Monde | Prop ou avatar |
+| --- | --- | --- |
+| Durée maximale d’un appel | 200 ms | 50 ms |
+| Limite minimale lorsque le budget est épuisé | 10 ms | 2 ms |
+| Reconstitution du budget | 200 ms par seconde | 50 ms par seconde |
+| Taille du budget | 10 s | 0,5 s |
+
+En moyenne, un script de monde peut donc occuper 20 % du temps réel, contre 5 % pour un script de prop ou d’avatar. Jusqu’à la fin de la première image du contenu, un appel peut utiliser l’intégralité du budget, ce qui laisse davantage de temps au chargement et aux premiers appels de `Start`. Le temps est mesuré du moment où le jeu entre dans le module à celui où l’appel se termine. Le temps passé dans les appels au jeu est donc également comptabilisé. Voir la page [Limites](limits.md#compute-budget) pour le détail.
+
+Lorsqu’un appel dépasse sa limite, le jeu l’interrompt immédiatement. Rien ne s’exécute après ce point, y compris les blocs `catch` et `finally`. Les scripts qui n’ont pas encore eu leur tour pendant cet appel ne seront pas exécutés. Le jeu journalise une `TrapException` et continue de transmettre les événements, mais un module interrompu au milieu de son code ne peut plus reprendre. Chaque appel ultérieur sur ce contenu échoue aussitôt avec une nouvelle `TrapException`. Aucun de ses scripts ne s’exécute de nouveau avant le rechargement du contenu. Considérez cette limite comme un plafond strict, car le dépassement a des conséquences qui persistent au-delà de l’image courante. Si la limite est atteinte pendant que le jeu crée les scripts et applique les valeurs de l’inspecteur, le jeu cesse également de transmettre les événements (voir ci-dessous).
+
+## Exceptions dans les scripts
+
+Les conséquences d’une exception non interceptée dépendent de l’endroit où elle est levée.
+
+| Origine de l’exception | Conséquences |
 | --- | --- |
-| `WasmManager` | `Config`, `Engine`, les deux éditeurs de liens et le thread du minuteur d’époque. |
-| `BindingManager` | `BindWorld`, `BindProp`, `BindManualShared`. |
-| `RegisterBindings` | Enregistrement par type via `BindWorld` / `BindProp`. |
-| `WasmVM` | Store, cache des modules, réserve de calcul et ajout des implémentations vides. |
-| `WasmAccessManager` | Table des références et résolution de la portée. |
-| `WasmScriptingBridge` | Choix de l’éditeur de liens selon le type de contenu. |
+| Un événement individuel comme `Start`, `OnTriggerEnter` ou une méthode appelée par un bouton | L’appel se termine, le module journalise l’exception comme une erreur et le script continue de fonctionner. |
+| Un événement lié aux images comme `Update`, `LateUpdate`, `FixedUpdate` ou un événement `Post`, ou un événement transmis à tous les scripts à la fois comme `OnPlayerJoined`, `OnPropSpawned` ou `OnInputReady` | L’appel se termine pour tous les scripts à la fois. Ceux qui n’ont pas encore eu leur tour ne reçoivent pas cet événement pour cette image (voir [Ordre d’exécution](events.md#execution-order)). Tous les scripts s’exécutent de nouveau lors du prochain appel. |
+| Un constructeur, un initialiseur de champ ou `OnAfterDeserialize` | Le module entier s’arrête. Le journal affiche `WasmVM threw a trap exception:` et aucun script du contenu ne reçoit de nouvel événement avant le rechargement du contenu. |
 
-## Pages associées [#related]
+Dans tous les cas, les composants restent activés et aucun message ne s’affiche pour les joueurs. Entourez le code susceptible de lever une exception de blocs `try` et `catch` et gardez les constructeurs et les initialiseurs de champs simples. Effectuez les opérations de configuration dans `Awake` ou `Start`.
 
-La page [Cycle de vie à l’exécution](runtime-lifecycle.md) suit le module depuis son chargement jusqu’à la libération de ses ressources. La page [Autorisations](permissions.md) détaille les contrôles de propriétaire et de portée effectués dans chaque liaison, et la page [Limites](limits.md) présente les budgets de calcul, les garde-fous et les quotas.
+Lorsqu’un appel au jeu échoue, par exemple une écriture sur un objet extérieur au contenu du script, le jeu journalise `<member> threw <ExceptionType>, dispatching to the wasm module to handle.` et lève ensuite une exception dans le script. Dans la version actuelle du jeu, cette exception est toujours une `WasmScripting.WasmRemoteException`, indépendamment de l’exception levée par le jeu. Un bloc `catch (WasmAccessDeniedException)` ne pourrait donc jamais l’intercepter. Il ne compile d’ailleurs pas, car cette classe ne se trouve pas dans l’espace de noms `WasmScripting` lors de la compilation WASM, qui échoue alors avec `CS0246`. `WasmRemoteException` existe uniquement dans le module, de sorte que la compilation propre à Unity échoue si le script cite ce type. Interceptez `Exception` et lisez le message du jeu, par exemple `Transform_set_position_1 requires Self scope, the target object is ExternalContent.` Dans un build Debug, toute exception levée dans un bloc `try` parvient au bloc `catch` encapsulée dans une autre exception (voir [Chaîne de compilation](build-pipeline.md#debug-and-release-builds)). Récupérez donc `e.GetBaseException()`, qui donne la même exception dans les deux builds.
+
+```csharp
+using System;
+using UnityEngine;
+using WasmScripting;
+
+public partial class SafeCall : WasmBehaviour
+{
+    public Transform target;
+
+    void Start()
+    {
+        try
+        {
+            target.position += Vector3.up;
+        }
+        catch (Exception e)
+        {
+            // The same exception in Debug and Release builds.
+            Exception cause = e.GetBaseException();
+            Debug.LogWarning("[SafeCall] could not move " + target.name + ": " + cause.Message);
+        }
+    }
+}
+```
+
+Pour arrêter volontairement le module, appelez `CVR.CVRUtils.CrashVM()`. Le jeu journalise `Purposely crashing the WasmVM.` et ne transmet plus aucun événement à ce contenu. Cette classe existe uniquement dans le module et est absente de l’éditeur Unity. Placez donc l’appel dans un bloc `#if CVR_SCRIPTING_ENVIRONMENT`.
+
+## Réflexion désactivée
+
+Le CCK compile le module en retirant les métadonnées de réflexion pour réduire sa taille. Le code qui recherche des types ou des membres par leur nom à l’exécution, par exemple `Type.GetType`, `GetMethod` ou `Activator.CreateInstance`, ne fonctionne pas. Utilisez un `switch` ou une table de délégués, ou activez Enable Reflection dans le descripteur du projet, ce qui augmente considérablement la taille du module (voir [Chaîne de compilation](build-pipeline.md#project-descriptor)).
+
+## Pages associées
+
+La page [Cycle de vie à l’exécution](runtime-lifecycle.md) explique quand chaque partie du script s’exécute, [Autorisations](permissions.md) détaille la règle de propriété, [Événements](events.md) répertorie chaque événement disponible et [Limites](limits.md) indique les limites de temps, de stockage et de réseau.

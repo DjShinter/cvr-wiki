@@ -1,44 +1,42 @@
 ---
 title: "CVR Particle Sound"
-description: "パーティクルが生まれた場所や消えた場所で、ランダムに選んだオーディオクリップを再生します。"
+description: "パーティクルが生成または消滅した位置で、ランダムに選んだオーディオクリップを再生します。"
 source: "ABI.CCK.Components.CVRParticleSound (Assembly-CSharp.dll)"
-sourceHash: "9fc46557a577"
+sourceHash: "a06185afe499"
 ---
 
-CVR Particle Sound は、Particle System を監視し、パーティクルが生成または消滅するたびに、その位置でランダムに選んだ [オーディオクリップ](https://docs.unity3d.com/ScriptReference/AudioClip.html) を再生します。火花や衝突の演出など、放出元のオブジェクトから独立して、パーティクル一つひとつの位置で音を鳴らしたいときに使います。
+CVR Particle Sound は Particle System を監視し、パーティクルが生成または消滅するたびに、その位置でランダムに選んだ[オーディオクリップ](https://docs.unity3d.com/ScriptReference/AudioClip.html)を再生します。火花や衝突など、放出元のオブジェクトではなく個々のパーティクルから音を鳴らす演出に使います。
 
 <Badge text="許可対象：アバター、プロップ、ワールド" variant="success" />
 
-コンテンツフィルターの除去対象カテゴリでは、このコンポーネントは `Audio` に分類されるため、オーディオを除去する設定にしているプレイヤーには、再生音が一切聞こえません。
+アバターやプロップを表示する側のプレイヤーがコンテンツフィルターで Loud Audio を Hide に設定している場合や、Friends に設定していてコンテンツがフレンドのものでない場合は、コンポーネントが除去されるため再生音は一切聞こえません（[閲覧者フィルターのカテゴリ](/cck/allowed-components#viewer-filter-categories)を参照）。ワールドにはこのフィルターは適用されません。
 
 ## フィールド [#fields]
 
 | 名前 | 型 | 既定値 | 説明 |
-|------------------------------|------------------|---------|-------------|
-| `particleSystem` | `ParticleSystem` | | 監視するパーティクルシステムです。必須で、未設定の場合はコンテンツの読み込み時にコンポーネントが削除されます。 |
-| `spawnSound` | `AudioClip[]` | | 新しいパーティクルごとにランダムに選ばれるクリップです。生成時に音を鳴らさない場合は空にします。`spawnSound` と `dieSound` の少なくとも一方にクリップが必要です。 |
-| `spawnPlaybackVolume` | `float` | `1` | 生成時の音量です。 |
-| `spawnAudioSourceReference` | `AudioSource` | | 生成時の音に適用する設定を持つ AudioSource です。距離減衰、Spatial Blend、3D 設定を参照します。指定は任意です。 |
-| `minSpawnAudioPitch` | `float` | `1` | 生成時にランダムに決まるピッチの下限です。 |
-| `maxSpawnAudioPitch` | `float` | `1` | 生成時にランダムに決まるピッチの上限です。 |
-| `dieSound` | `AudioClip[]` | | パーティクルが消滅するたびに、この中からランダムにクリップを選びます。消滅時に音を鳴らさない場合は空にしてください。 |
-| `diePlaybackVolume` | `float` | `1` | 消滅時の音量です。 |
-| `dieAudioSourceReference` | `AudioSource` | | 消滅時の音に使う参照先の AudioSource です。指定は任意です。 |
-| `minDieAudioPitch` | `float` | `1` | 消滅時にランダムに決まるピッチの下限です。 |
-| `maxDieAudioPitch` | `float` | `1` | 消滅時にランダムに決まるピッチの上限です。 |
-
-ゲーム側のクラスには、距離に応じて再生を遅らせるブール型のフィールド `simulateSpeedOfSound` もありますが、CCK がシリアライズしないため、アップロードしたコンテンツでは常に `false` になります。
+|---|---|---|---|
+| `particleSystem` | `ParticleSystem` | | 監視対象の Particle System です。必須で、未設定の場合はコンテンツの読み込み時にコンポーネントが除去されます。 |
+| `spawnSound` | `AudioClip[]` | | パーティクルの生成ごとにランダムに選ぶクリップの一覧です。生成音が不要なら空にします。`spawnSound` と `dieSound` の少なくとも一方にクリップが必要です。 |
+| `spawnPlaybackVolume` | `float` | `1` | 生成音の音量です。 |
+| `spawnAudioSourceReference` | `AudioSource` | | 生成音に適用する設定（距離減衰、Spatial Blend、3D 設定）の参照元となる AudioSource です。指定は任意です。 |
+| `minSpawnAudioPitch` | `float` | `1` | 生成音のランダムなピッチの下限です。 |
+| `maxSpawnAudioPitch` | `float` | `1` | 生成音のランダムなピッチの上限です。 |
+| `dieSound` | `AudioClip[]` | | パーティクルの消滅ごとにランダムに選ぶクリップの一覧です。消滅音が不要なら空にします。 |
+| `diePlaybackVolume` | `float` | `1` | 消滅音の音量です。 |
+| `dieAudioSourceReference` | `AudioSource` | | 消滅音の設定を参照する AudioSource です。指定は任意です。 |
+| `minDieAudioPitch` | `float` | `1` | 消滅音のランダムなピッチの下限です。 |
+| `maxDieAudioPitch` | `float` | `1` | 消滅音のランダムなピッチの上限です。 |
 
 ## 動作 [#behaviour]
 
-コンテンツの読み込み時、`particleSystem` が未設定の場合、`spawnSound` と `dieSound` が両方とも空の場合、またはパーティクルシステムが独自の Transform なしで `Custom` シミュレーション空間を使う場合、コンテンツフィルターがコンポーネントを削除します。フィルターは、コンポーネントが属するコンテンツに応じて音声の振り分けも決めます。アバターの音はアバターカテゴリ、プロップの音はプロップカテゴリ、ワールドの音はワールドカテゴリを使います。この選択で音量カテゴリ、優先度、スペーシャライザーの範囲が決まります([コンテンツフィルター](/cck/content-filtering#audio)を参照)。アバターとプロップでは、見ている人が長距離オーディオをフィルターしていると、音が短距離として扱われます。
+コンテンツの読み込み時に `particleSystem` が未設定の場合、`spawnSound` と `dieSound` がどちらも空の場合、または Particle System のシミュレーション空間が `Custom` で参照する Transform が設定されていない場合は、ゲームがコンポーネントを除去します。アバター、プロップ、ワールドの音はそれぞれ対応するオーディオカテゴリとして扱われ、適用される音量カテゴリ、優先度、スペーシャライザーの範囲が決まります（[コンテンツフィルター](/cck/content-filtering#audio)を参照）。アバターやプロップでは、表示する側のプレイヤーが長距離オーディオをフィルターしていると、音は短距離として扱われます。
 
-ゲームはコンポーネントの `Update` ではなく自身のフレームドライバーから1フレームに1回、現在のパーティクルと前のフレームのパーティクルをランダムシードで比較します。新しいパーティクルは生成音を、消えたパーティクルは消滅音を、それぞれゲームのワンショット音声マネージャーを通して最小値と最大値の間のランダムなピッチで再生します。パーティクルシステムが `Local` または `Custom` 空間でシミュレーションする場合、音はその Transform の子になりパーティクルに追従します。`World` 空間ではワールド内の固定位置で再生されます。後でパーティクルシステムが破棄されると、コンポーネントは自身を削除します。
+ゲームは毎フレーム、前のフレームとパーティクルを比較します。新たに生成されたパーティクルは生成音を、消滅したパーティクルは消滅音をそれぞれワンショットで再生します。ピッチは設定した最小値と最大値の間でランダムに決まります。2 つのフレームの間に生成と消滅が完了したパーティクルは音を鳴らさず、コンポーネントが無効な間も再生は行われません。Particle System が `Local` または `Custom` 空間でシミュレーションする場合、音はその Transform に追従し、パーティクルとともに移動します。`World` 空間ではワールド座標系の固定位置で再生されます。後から Particle System が破棄されると、コンポーネントも自動的に除去されます。
 
-ワンショット音声マネージャーは、これらの音を同時に鳴らせる数を制限します(アバター10、プロップ25、ワールド50で、読み込まれているすべてで共有)。上限を超えた音は再生されないことがあります。ルールは[コンテンツの制限](/cck/content-limits#one-shot-sounds)にあります。コンポーネントを破棄すると、それが開始した音は止まります。
+ゲーム内で同時に再生できるワンショット音には上限があり、アバターは 10、プロップは 25、ワールドは 50 です。読み込まれているすべてのコンテンツで共有する上限で、超過した音は再生されないことがあります。詳細は[コンテンツの制限](/cck/content-limits#one-shot-sounds)で確認できます。コンポーネントを破棄すると、そのコンポーネントが再生していた音も止まります。
 
-Unity エディターの Play Mode では、CCK が `Update` から `AudioSource.PlayClipAtPoint` を呼び出すため、音をプレビューできます。ただし、ピッチと参照先の Audio Source の設定が反映されるのはゲーム内だけなので、アップロード後とは聞こえ方が異なります。
+Unity エディターの Play Mode では、CCK が Unity の `AudioSource.PlayClipAtPoint` を使ってクリップを再生するため、音をプレビューできます。ただし、ピッチや参照先の AudioSource の設定が反映されるのはゲーム内だけなので、アップロード後とは聞こえ方が異なります。
 
 ## 関連ページ [#related]
 
-実装は `Assembly-CSharp.dll` の `ABI.CCK.Components.CVRParticleSound` にあります。コンテンツ側で音を制御するほかの方法は、[CVR Audio Driver](cvr-audio-driver) と [CVR Audio Material Parser](cvr-audio-material-parser) で確認できます。
+コンテンツから音声を制御するほかの方法は、[CVR Audio Driver](cvr-audio-driver) と [CVR Audio Material Parser](cvr-audio-material-parser) で確認できます。

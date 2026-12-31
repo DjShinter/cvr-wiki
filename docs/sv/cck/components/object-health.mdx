@@ -1,90 +1,96 @@
 ---
 title: "Object Health"
-description: "Ger ett GameObject hälsa, rustning och sköld så att det kan ta skada från Damage-komponenter. Stöder regenerering, respawn och visning av skadesiffror."
+description: "Ger ett GameObject hälsa, rustning och sköld så att det kan ta skada från Damage-komponenter, med stöd för regenerering, respawn och skadesiffror."
 tags: [cck, components, gameplay, combat]
 source: "ABI.CCK.Components.ObjectHealth (Assembly-CSharp.dll)"
-sourceHash: "178e2a1dfd68"
+sourceHash: "cfa409de1886"
 ---
 
-Komponenten Object Health gör att vilket objekt som helst kan ta skada, till exempel en måltavla, en låda eller en förstörbar prop. Objektet kan ta skada från [Damage](damage)-komponenter och återhämta sig genom regenerering. När hälsan når noll slås objektet ut. Fältet Down Behavior avgör vad som händer därefter, till exempel om objektet förstörs, spawnar igen efter en viss tid eller spawnar igen när en runda börjar eller slutar.
+Med komponenten Object Health kan vilket objekt som helst ta skada, från måltavlor och lådor till förstörbara props. Objektet tar skada från [Damage](damage)-komponenter, kan regenerera sin hälsa och slås ut när hälsan når noll. Fältet Down Behavior avgör vad som händer därefter, exempelvis om objektet förstörs, spawnar igen efter en viss tid eller spawnar igen i samband med rundan.
 
 <Badge text="Tillåten på props och i världar" variant="success" />
 
-`ObjectHealth` ärver från basklassen `Health` (`ABI.CCK.Scripts.Health`) i CCK, samma klass som [Combat System](combat-system) använder för spelare. De fält som beskrivs nedan för hälsa, rustning, sköld, regenerering och visning av skadesiffror ärvs från `Health`.
+Object Health har samma värden för hälsa, rustning och sköld och samma fält för regenerering och gränssnitt som [Combat System](combat-system) har för spelare. Skada hanteras också på samma sätt.
 
 ## Hälsa, rustning och sköld [#health-armor-and-shield]
 
 | Namn | Standardvärde | Beskrivning |
 |------|---------------|-------------|
-| `referenceID` | Nytt GUID | Skapas i `Reset()` och ersätts när objektet läses in med det ID som spelet tilldelar instansen. |
-| `healthBaseAmount` | `100` | Hälsans grundvärde vid start och efter respawn. |
-| `healthMaxAmount` | `100` | Hälsans maxvärde. |
-| `healthRegenerationDelay` | `0` | Väntetid i sekunder från det att objektet senast tog skada tills hälsan börjar återhämta sig. |
-| `healthRegenerationRate` | `0` | Mängd hälsa som återställs per sekund. Värdet `0` stänger av regenereringen. |
-| `healthRegenerationCap` | `0` | Hälsovärde som regenereringen stannar vid. |
-| `armorBaseAmount`, `armorMaxAmount` | `0` | Grundvärde och maxvärde för rustning, enligt samma princip som för hälsa. |
-| `armorRegenerationDelay`, `armorRegenerationRate`, `armorRegenerationCap` | `0` | Väntetid, takt och gränsvärde för rustningens regenerering. |
-| `shieldBaseAmount`, `shieldMaxAmount` | `0` | Grundvärde och maxvärde för sköld, enligt samma princip som för hälsa. |
-| `shieldRegenerationDelay`, `shieldRegenerationRate`, `shieldRegenerationCap` | `0` | Väntetid, takt och gränsvärde för sköldens regenerering. |
+| `referenceID` | Nytt GUID | Skapas när komponenten läggs till. I en värld behålls värdet. För en prop tilldelar spelet varje spawnad kopia ett eget ID när den läses in. |
+| `healthBaseAmount` | `100` | Hälsa vid start och efter respawn. |
+| `healthMaxAmount` | `100` | Maximal hälsa. |
+| `healthRegenerationDelay` | `0` | Antal sekunder efter den senaste skadan innan regenereringen börjar. |
+| `healthRegenerationRate` | `0` | Hälsa som återställs per sekund. Värdet `0` stänger av regenereringen. |
+| `healthRegenerationCap` | `0` | Regenereringen stannar vid detta värde. |
+| `armorBaseAmount`, `armorMaxAmount` | `0` | Motsvarar hälsans värden, men för rustning. |
+| `armorRegenerationDelay`, `armorRegenerationRate`, `armorRegenerationCap` | `0` | Regenerering av rustning. |
+| `shieldBaseAmount`, `shieldMaxAmount` | `0` | Motsvarar hälsans värden, men för sköld. |
+| `shieldRegenerationDelay`, `shieldRegenerationRate`, `shieldRegenerationCap` | `0` | Regenerering av sköld. |
 
-Samtliga värden har typen `float`. Så länge objektet är utslaget uteblir regenereringen.
+Alla värden är av typen `float`. Regenerering sker bara medan objektet inte är utslaget.
 
 ## Skadesiffror i gränssnittet [#damage-numbers-ui]
 
-Stöd för skadesiffror infördes i CCK 4.0.2.
+Funktionen infördes i CCK 4.0.2.
 
 | Namn | Typ | Standardvärde | Beskrivning |
 |------|-----|---------------|-------------|
-| `enableDamageNumbers` | `bool` | `false` | Varje gång objektet tar skada visas en svävande siffra vid träffpunkten. |
-| `customDamageNumbers` | `bool` | `false` | Skapar ett separat partikelsystem för objektets skadesiffror, som visas med spritearket och färgerna nedan. |
-| `damageNumberSheet` | `Texture2D` | Inget | Spriteark med siffror. Exempelfilerna `numbers.png` och `numbers_alternative.png` ingår i CCK och ligger i `Assets/CVR.CCK/Assets/Textures/`. |
-| `damageColor` | `Color` | Röd | Färgen som används för skadesiffror. |
-| `healingColor` | `Color` | Grön | Färgen som används för läkning (negativ skada). |
+| `enableDamageNumbers` | `bool` | `false` | Visar en svävande siffra vid träffpunkten varje gång skada utdelas. |
+| `customDamageNumbers` | `bool` | `false` | Skapar ett partikelsystem för det enskilda objektets skadesiffror med spritearket och färgerna nedan. |
+| `damageNumberSheet` | `Texture2D` | Inget | Spriteark med siffror. Bland texturerna i CCK ingår två exempel, `numbers.png` och `numbers_alternative.png`. |
+| `damageColor` | `Color` | Röd | Färg för skada. |
+| `healingColor` | `Color` | Grön | Färg för läkning (negativ skada). |
 
 ## Beteende vid utslagning [#down-behaviour]
 
 | Namn | Typ | Standardvärde | Beskrivning |
 |------|-----|---------------|-------------|
-| `downBehavior` | `DownBehavior` | `Destroy` | Avgör vad som händer med objektet efter att hälsan har nått noll. |
-| `respawnTime` | `float` | `10` | Väntetid i sekunder före respawn i läget `RespawnAfterTime`. |
-| `respawnPoint` | `Transform` | Ingen | Positionen dit objektet flyttas när det spawnar igen. Om fältet är tomt behåller objektet sin position. |
-| `connectedGameInstance` | `GameInstanceController` | Ingen | Krävs för lägen där respawn följer rundan eller matchen. |
+| `downBehavior` | `DownBehavior` | `Destroy` | Avgör vad som händer när hälsan når noll. |
+| `respawnTime` | `float` | `10` | Antal sekunder till respawn i läget `RespawnAfterTime`. |
+| `respawnPoint` | `Transform` | Ingen | Position dit objektet flyttas vid respawn. Om fältet är tomt stannar objektet kvar. |
+| `connectedGameInstance` | `GameInstanceController` | Ingen | Krävs för alternativen som är knutna till rundan eller matchen. |
 
 | `DownBehavior` | Effekt |
 |----------------|--------|
-| `Destroy` (0) | Förstör det GameObject som komponenten sitter på när `Respawn()` körs. Metoden körs aldrig automatiskt i det här läget, så `Respawn()` behöver anropas uttryckligen, till exempel från `downEvent`. |
-| `RespawnAfterTime` (1) | Objektet spawnar igen när `respawnTime` sekunder har gått sedan det slogs ut. |
-| `RespawnOnRoundStart` (2) | Objektet spawnar igen när den anslutna komponenten Game Instance Controller startar en runda. |
-| `RespawnOnRoundEnd` (3) | Respawn sker vid rundans slut. |
-| `RespawnOnGameStart` (4) | Respawn sker vid matchstart. |
-| `RespawnOnGameEnd` (5) | Respawn sker vid matchens slut. |
-| `Manual` (6) | Objektet spawnar igen bara om `Respawn()` anropas uttryckligen. |
+| `Destroy` (0) | Förstör objektets GameObject när `Respawn()` körs. Inget automatiskt anrop görs i det här läget, så `Respawn()` måste anropas uttryckligen, till exempel från `downEvent`. |
+| `RespawnAfterTime` (1) | Objektet spawnar igen `respawnTime` sekunder efter utslagningen. |
+| `RespawnOnRoundStart` (2) | Objektet spawnar igen när den anslutna kontrollern startar en runda. |
+| `RespawnOnRoundEnd` (3) | Objektet spawnar igen när en runda tar slut. |
+| `RespawnOnGameStart` (4) | Objektet spawnar igen när en match startar. |
+| `RespawnOnGameEnd` (5) | Objektet spawnar igen när en match tar slut. |
+| `Manual` (6) | Objektet spawnar igen enbart vid anrop till `Respawn()`. |
 
 :::note
-Själva utslagningen innebär bara att objektet markeras som utslaget och att `downEvent` utlöses. Allt annat sker i `Respawn()`, som först återställer hälsa, rustning och sköld till deras grundvärden. I läget `Destroy` förstörs objektets GameObject. Vid tidsstyrd respawn eller respawn knuten till rundan eller matchen flyttas objektet till `respawnPoint`, medan `Manual` lämnar det kvar. Till sist utlöser metoden `respawnEvent`.
+Vid själva utslagningen markeras objektet bara som utslaget och `downEvent` utlöses. Resten sker i `Respawn()`, som återställer hälsa, rustning och sköld till grundvärdena. Därefter förstörs objektets GameObject i läget `Destroy`, flyttas till `respawnPoint` vid tidsstyrd respawn eller respawn knuten till rundan eller matchen, eller lämnas kvar i läget `Manual`. Till sist utlöses `respawnEvent`.
 :::
 
 ## Händelser [#events]
 
 | Namn | När |
 |------|-----|
-| `downEvent` | När hälsan når noll. |
-| `respawnEvent` | När objektet har spawnat igen. |
+| `downEvent` | Hälsan har nått noll. |
+| `respawnEvent` | Objektet har spawnat igen. |
 
-Händelsen `damageReceivedEvent` finns också i `Health`. Den är dold i Inspector och utlöses av spelet varje gång objektet tar skada med ett värde över noll. Innehållsfiltret kontrollerar alla tre enligt reglerna för Unity-händelser.
+Det finns även en händelse, `damageReceivedEvent`, som utlöses varje gång objektet träffas av skada med ett positivt värde. Den visas dock inte i Inspector. Anropen i alla tre händelser kontrolleras när innehållet läses in, precis som för alla Unity-händelser (se [Tillåtna komponenter](/cck/allowed-components#unity-event-targets)).
 
 ## Metoder [#methods]
 
 | Namn | Beskrivning |
 |------|-------------|
-| `Respawn()` | Hanterar respawn enligt beskrivningen ovan och kan anropas från komponenten [CVR Interactable](cvr-interactable) eller från en Unity-händelse. |
+| `Respawn()` | Hanterar objektets respawn enligt beskrivningen ovan. Metoden kan anropas från en [CVR Interactable](cvr-interactable)-komponent eller en Unity-händelse. |
 
-## Skada och kollisioner [#notes]
+## Hälsomätare och testning [#showing-health-and-testing]
 
-För att `Damage` ska nå objektet krävs en collider, eftersom skadan förmedlas genom kontakt med en utlösare eller vid en partikelkollision. Spelet indexerar också objektets egen `Collider` så att stråltest från komponenten [CVR Damage Raycaster](cvr-damage-raycaster) kan registrera träffar på objektet.
+På en prop kan en [CVR Parameter Stream](cvr-parameter-stream)-komponent på samma GameObject som Object Health eller på ett av dess barnobjekt föra över Current Health, Current Armor eller Current Shield till en Animator-parameter. På så sätt går det att styra en hälsomätare utan skript. I en värld, utanför en prop, har parameterströmmen ingen Object Health att läsa från. I builden med skriptstöd kan Lua-skript läsa `currentHealth`, `currentArmor`, `currentShield` och `isDown` samt anropa `Respawn()`, `Down()` och `DealDamageManually(amount)`. WASM-skript har ingen åtkomst till Object Health. Aktivera Enable Gizmos under Runtime Gizmos på fliken Experimental i spelets inställningar vid testning. Med gizmo-typen Damage Raycaster aktiverad (standardinställningen) visas en skadesiffra vid varje träff även om Enable Damage Numbers är avstängt (se [Testning och prestanda](/cck/testing-and-performance#runtime-gizmos)).
 
-Varje klient tillämpar skadan lokalt.
+## Anmärkningar [#notes]
+
+[Damage](damage) når objektet genom kontakt med en utlösare eller genom partikelkollision med objektets collider. Placera därför en collider på samma GameObject som Object Health. En [CVR Damage Raycaster](cvr-damage-raycaster) kan bara träffa objektet via den första collidern på detta GameObject. En [Gun Controller](gun-controller) i läget Raycast räknar även colliders på barnobjekt.
+
+Varje klient håller reda på objektets hälsa och beräknar skadan utifrån de träffar den själv registrerar. Hälsan synkroniseras aldrig. Skott från Gun Controller når alla spelare eftersom vapnet sänder ut dem. En träff som bara sker på en klient eller ett anrop till `Respawn()` från ett interaktivt objekt med sändningsläget Local Not Networked påverkar bara objektet för den spelaren. En spelare som ansluter senare ser objektet med starthälsan. Använd ett interaktivt objekt i världen med ett nätverkssynkroniserat sändningsläge när alla ska se en respawn.
+
+Före build 27800784 (2026-12-31) uppstod ett fel när en Object Health-komponent i en värld startade. Respawn knuten till rundor eller matcher i en Game Instance Controller kopplades aldrig in, och träffar från CVR Damage Raycaster nådde inte objektet. Object Health på props påverkades inte.
 
 ## Vidare läsning [#related]
 
-Respawn som följer rundan eller matchen kräver komponenten [Game Instance Controller](game-instance-controller). Typerna `ABI.CCK.Components.ObjectHealth` och `ABI.CCK.Scripts.Health` finns i `Assembly-CSharp.dll`.
+Alternativen för respawn knuten till rundan eller matchen kräver en [Game Instance Controller](game-instance-controller).

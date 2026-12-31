@@ -1,38 +1,30 @@
 ---
 title: "CVR Description"
-description: "Composant réservé à l’éditeur, qui affiche dans la fenêtre Inspector une description en texte enrichi, une icône et, si nécessaire, un lien."
+description: "Composant réservé à l’éditeur qui affiche une description en texte enrichi, une icône et un lien facultatif dans la fenêtre Inspector."
 tags: [cck, components, editor]
 source: "ABI.CCK.Components.CVRDescription (Assembly-CSharp.dll)"
-sourceHash: "cdc9b67631e6"
+sourceHash: "c3c42df423c5"
 ---
 
-`CVRDescription` sert à annoter un GameObject, pour garder un aide-mémoire ou transmettre des informations aux personnes qui utiliseront le prefab. La note est réservée à l’éditeur, car la compilation la retire du contenu à envoyer.
+`CVRDescription` permet d’annoter un GameObject pour conserver un aide-mémoire ou transmettre des informations aux personnes qui utiliseront le prefab. Il existe uniquement dans l’éditeur et la compilation le retire du contenu envoyé.
 
 <Badge text="Réservé à l’éditeur" variant="note" />
 
-## Champs [#fields]
+## Champs
 
-| Nom           | Type     | Description |
-|---------------|----------|-------------------------------------------------------------------------------------|
+| Nom | Type | Description |
+|---|---|---|
 | `description` | `string` | Texte de la note. Les balises de texte enrichi sont interprétées. |
-| `url`         | `string` | Lien facultatif. Ce champ s’affiche sous le nom Documentation Url dans l’inspecteur. |
-| `type`        | `int`    | Icône affichée à côté de la note (`0` None, `1` Info, `2` Warning, `3` Error). Ce champ s’affiche sous le nom Icon Type dans l’inspecteur. |
-| `locked`      | `bool`   | Quand la valeur est `true`, l’inspecteur remplace les champs de saisie par la note mise en forme. |
+| `url` | `string` | Lien facultatif. Libellé dans la fenêtre Inspector : Documentation Url. |
+| `type` | `int` | Icône affichée à côté de la note : `0` None, `1` Info, `2` Warning, `3` Error. Libellé dans la fenêtre Inspector : Icon Type. |
+| `locked` | `bool` | Lorsque la valeur est `true`, la fenêtre Inspector affiche la note mise en forme à la place des champs de saisie. |
 
-## Comportement [#behaviour]
+## Comportement
 
-Tant que la note est déverrouillée, la fenêtre Inspector affiche une zone de saisie pour la description, un champ d’URL, un menu de sélection de l’icône et le bouton **Lock info**. Après le verrouillage, la description et l’icône choisie apparaissent dans un encadré d’aide. Si `url` est renseigné, le bouton **Read more about this topic** permet d’ouvrir le lien. Comme aucun bouton ne permet de déverrouiller la note, passez la fenêtre Inspector en mode Debug pour modifier à nouveau `locked`.
+Lorsque la note est déverrouillée, la fenêtre Inspector propose une zone de saisie pour la description, le champ d’URL, un menu de sélection de l’icône et le bouton Lock info. Après le verrouillage, la description apparaît dans un encadré d’aide avec l’icône sélectionnée. Si `url` est renseigné, un bouton Read more about this topic ouvre le lien. En l’absence de bouton de déverrouillage, passez la fenêtre Inspector en mode Debug pour modifier à nouveau `locked`.
 
-Le composant implémente l’interface de marquage du CCK réservée à l’éditeur (`ICCKEditorOnly`), de sorte que la validation l’ignore et que la compilation le retire avant l’envoi. Le composant n’est donc jamais chargé en jeu.
+Les vérifications de compilation ignorent ce composant, que la compilation retire avant l’envoi. Il n’est donc jamais présent en jeu.
 
-## Composants associés [#related]
+## Composants associés
 
 Consultez aussi [CCK Build Action](build-action).
-
-## Source [#source]
-
-| Type | Assemblage |
-|------|----------|
-| `ABI.CCK.Components.CVRDescription` | `Assembly-CSharp.dll` |
-| `ABI.CCK.Scripts.Editor.CCK_CVRDescriptionEditor` | `Assembly-CSharp-Editor.dll` |
-| `ICCKEditorOnly` | `Assembly-CSharp.dll` |

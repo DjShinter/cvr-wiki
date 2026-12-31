@@ -1,130 +1,149 @@
 ---
 title: "CVR Video Player"
-description: "ワールドやプロップで再生を同期する動画プレイヤーです。プレイリスト、組み込み UI、音声モード、再生イベント、視聴の開始、信頼済み URL、デコーダー、操作権限を解説します。"
+description: "ワールドやプロップで再生を同期する動画プレイヤーです。プレイリスト、組み込み UI、音声モード、再生イベント、視聴の開始、信頼済み URL のルール、デコーダー、操作権限を解説します。"
 tags: [cck, components, video, audio, world, props]
 source: "ABI.CCK.Components.CVRVideoPlayer (Assembly-CSharp.dll)"
-sourceHash: "22e5cf555604"
+sourceHash: "a3a570c5bf48"
 ---
 
-CVR Video Player は、ワールドやプロップで動画の再生を同期するためのコンポーネントです。映像はレンダーテクスチャに出力され、必要に応じて組み込みのライブラリ UI を表示できます。音声の再生には Direct、Audio Source、Room Scale の 3 つのモードがあり、再生を開始、終了、一時停止したときや URL が変わったときには UnityEvent が発火します。
+CVR Video Player は、URL で指定した動画や配信の映像を RenderTexture に出力し、インスタンス内の全員で URL、再生状態、再生位置を同期するコンポーネントです。ワールドの映画館のスクリーンやテレビのプロップなどに利用できます。組み込みのライブラリ UI に設定したプレイリストを表示でき、3 種類の音声再生モードを備えています。再生の開始、一時停止、終了時には UnityEvent を発火できます。
 
 <Badge text="許可対象：プロップ、ワールド" variant="success" />
 
-1 つのプロップに置ける動画プレイヤーは 1 つまでです。複数置いた場合は、読み込み時に 1 つを残して除去されます。プロップを表示する側のプレイヤーも、プロップのコンテンツフィルターで動画プレイヤーを除去できます。
+アバターに動画プレイヤーを追加しても、アバターの読み込み時にゲームが除去します。プロップでは最大 1 つまで保持され、それ以外は除去されます。ワールドには必要な数だけ設置できます。プロップを表示する側のプレイヤーも、コンテンツフィルターの Video players カテゴリで動画プレイヤーを除去できます（[使用可能なコンポーネント](/cck/allowed-components#viewer-filter-categories) を参照）。
+
+プロップをスポーンするたびに映像の出力先となるテクスチャの複製が作成され、そのテクスチャを表示するプロップのマテリアルも複製を参照するように切り替わります。そのため、同じプロップを 2 つスポーンしても、それぞれ別の動画を表示、同期できます。
 
 ## 全般 [#general]
 
-| 名前 | 型 | 既定値 | 説明 |
-| --- | --- | --- | --- |
-| `playerId` | `string` | 新規 GUID | 非表示のフィールドです。`Reset()` で生成され、同期時に動画プレイヤーを識別します。 |
-| `syncEnabled` | `bool` | `true` | Inspector での表示名は Network Sync です。URL、再生状態、再生位置をインスタンス内で同期します。 |
-| `autoplay` | `bool` | `false` | Inspector での表示名は Play On Awake です。起動時に何も再生されていなければ `playOnAwakeObject` を再生します。未設定の場合は、最初のプレイリストの最初の動画を再生します。 |
-| `interactiveUI` | `bool` | `true` | 組み込みのライブラリ UI を表示します。`videoPlayerUIPosition` の指定が必要です。 |
-| `videoPlayerUIPosition` | `Transform` | なし | UI の親です。移動や拡大縮小で UI の位置と大きさを調整してください。空の GameObject で構いません。エディターではここに UI の輪郭がワイヤーフレームで表示されます。 |
-| `localPlaybackSpeed` | `float` | `1` | 再生速度です。範囲は 0.5 から 2 です。`2` では動画の 2 秒分を 1 秒で再生します。 |
-| `ProjectionTexture` | `RenderTexture` | なし | 出力先のテクスチャです。Inspector の Create Sample Render Texture ボタンで作成できます。動画の縦横比を保ち、テクスチャの縦横比に合わせて余白を入れます。 |
-| `subtitleTextComponents` | `List<Text>` | 空 | 字幕ラベルを指定する CCK のフィールドです。現在のゲームビルドには対応するフィールドがなく、字幕はゲーム側の UI に表示されます。 |
+| Inspector の表示名 | フィールド | 既定値 | 説明 |
+|---|---|---|---|
+| Network Sync | `syncEnabled` | `true` | URL、再生状態、再生位置をインスタンス内で同期します。オフの場合は各視聴者の動画プレイヤーがローカルで動作します。 |
+| Network ID | `playerId` | 新規 GUID | 同期時に動画プレイヤーを識別する ID です。Create で新しく生成できます。 |
+| Use Interactive Library UI | `interactiveUI` | `true` | 組み込みのライブラリ UI を表示します。UI Position/Parent の指定が必要で、未指定の場合はゲームがこの機能をオフにします。 |
+| UI Position/Parent | `videoPlayerUIPosition` | なし | UI の親です。移動や拡大縮小で UI を配置します。空のゲームオブジェクトでも構いません。Unity エディターではここに UI の輪郭がワイヤーフレームで表示されます。 |
+| Projection Texture | `ProjectionTexture` | なし | 映像を描画するテクスチャです。任意のマテリアルで表示できます。 |
+| Play On Awake | `autoplay` | `false` | 動画プレイヤーの起動時に Play On Awake Object を再生します。指定がなければ最初のプレイリストの最初の動画を再生します。 |
+| Playback Speed | `localPlaybackSpeed` | `1` | すべての視聴者に適用する再生速度です。`0.5` なら 1 秒間に動画の 0.5 秒分を再生します。 |
+| Playback Volume | `playbackVolume` | `1` | 初期音量です。範囲は 0 から 1 です。 |
+| （表示名なし） | `subtitleTextComponents` | 空 | 字幕ラベルを指定する CCK のフィールドです。現行のゲームビルドはこの設定を使わず、独自の UI に字幕を表示します。 |
 
-`localPlaybackSpeed` は両方のデコーダーで有効です。指定された速度と現在の速度との差が 0.005 以内なら、ゲームは速度を変更しません。VLC では速度より位置の精度を優先してシークします。2026.4.0 より前は、VLC が指定した速度を無視し、等速で再生していました。
+Projection Texture が未設定の場合、映像が描画されないという警告が Inspector に表示されます。Auto Create Render Texture ボタンを押すと、1920 × 1080 のレンダーテクスチャが作成されます。映像は元のアスペクト比を保ち、テクスチャのアスペクト比に合わせて余白を入れて表示されます。
 
-Network Sync が有効な状態で視聴を始めると、クライアントは保持している URL をすぐには再生せず、まず同期リクエストに対するゲームサーバーの応答を待ちます。サーバーがリクエストを拒否した場合は、保持していた URL をローカルで再生します。ライブ配信以外の動画を一時停止したときと、一時停止中に同期によるシークが適用されたときは、どちらも再生位置をすぐにインスタンスへ送信します。また、シークで再生位置のずれを補正すると、その後 5 秒間は次のずれ補正を行いません。
+どちらのデコーダーでもゲームは保存された Playback Speed の値を適用します。ただし、Inspector のスライダーの範囲は 0 から 1 までなので、ここで設定できるのは等速までの再生速度です。2026.4.0 より前は VLC デコーダーが再生速度の設定を無視していました。
+
+ワールド内の各動画プレイヤーには固有の Network ID が必要です。動画プレイヤーを複製すると ID も同じになるため、CCK のビルドチェックで「Some networked components have conflicting Network IDs.」という警告が出ます。Auto Fix を実行すると重複した ID が新しいものに置き換わります。256 バイトを超える ID は同期できず、ゲームは `This video player's id is over the 256 byte limit so it cannot be synced.` とログに記録します。プロップの場合はゲームがプロップ自身のインスタンス ID に置き換えるので、個別に管理する必要はありません。
+
+## 同期の動作 [#how-sync-behaves]
+
+Network Sync が有効な場合、Play、Pause、シーク、新しい URL の設定はゲームサーバーを経由し、サーバーから応答を受け取った時点で操作したプレイヤー自身を含む全員に反映されます。インスタンスに接続していない場合や Network Sync が無効な場合は、ローカルでのみ反映されます。サーバーが動画プレイヤーの同期を拒否すると、ゲームは `The game server refused to sync video player <id>, it will stay local` とログに記録し、その時点で保持していた URL をそのクライアントだけで再生します。
+
+視聴者の再生位置がインスタンスで共有している位置から 5 秒を超えてずれると、共有位置にシークします。再生、シーク、ずれの補正が行われた後は、次の補正まで 5 秒間待機します。ライブ配信では再生位置の補正は行われません。ライブ配信以外の動画を一時停止すると、その時点の再生位置がすぐにインスタンスに送信されます。
+
+Network Sync が有効な場合、Play On Awake は動画プレイヤーの起動から 10 秒間待機し、インスタンスにほかのプレイヤーがいるとさらに 5 秒間待ちます。その間に誰も URL を設定しなかった場合にだけ再生を始めます。これにより、途中参加したプレイヤーも動画を最初から再生し直さず、ほかのプレイヤーが視聴中の動画に合流できます。Network Sync が無効な場合、Play On Awake はすぐに再生を始めます。
 
 ## 音声 [#audio]
 
-| 名前 | 型 | 既定値 | 説明 |
-| --- | --- | --- | --- |
-| `playbackVolume` | `float` | `1` | 初期音量です。範囲は 0 から 1 です。 |
-| `audioPlaybackMode` | `AudioMode` | `Direct` | 各モードは次の表を参照してください。実行時に `SetAudioMode` で変更できます。 |
-| `customAudioSource` | `AudioSource` | なし | `AudioSource` モードのテンプレートです。 |
-| `roomScaleAudioSources` | `List<VideoPlayerAudioSource>` | 空 | `RoomScale` 用のスピーカーです。各エントリーに `type`（チャンネル）と `audioSource` を指定します。 |
+| Inspector の表示名 | フィールド | 既定値 | 説明 |
+|---|---|---|---|
+| Audio Playback Mode | `audioPlaybackMode` | `Direct` | 各モードは次の表を参照できます。UnityEvent から `SetAudioMode` で変更できます。 |
+| Custom Audio Source | `customAudioSource` | なし | `AudioSource` モードのテンプレートです。 |
+| Room Scale Audio Sources | `roomScaleAudioSources` | 空 | `RoomScale` 用のスピーカーです。各エントリーにチャンネルの `type` と `audioSource` を指定します。 |
 
-| `AudioMode` | 動作 |
-| --- | --- |
-| `Direct`（2） | 設定不要の 2D 音声です。値が 1 のモードは旧式の Direct2D でした。 |
-| `AudioSource`（3） | 実行時にゲームが子の AudioSource を作成し、`customAudioSource` の設定（距離減衰、音が届く範囲など）をコピーします。テンプレート自体は無効のままで構いません。 |
-| `RoomScale`（4） | 実験的なモードです。5.1 または 7.1 の音声をチャンネルごとに 1 台のスピーカーで再生します。ステレオ音声はこのモードだと聞こえ方が悪くなります。`VideoPlayerRoomScaleAudioPrefab` サンプルが `Assets/CVR.CCK/Samples/VideoPlayer/` にあるので、そこから始めてください。 |
+| モード | 値 | 動作 |
+|---|---|---|
+| `Direct` | `2` | 設定不要の通常の 2D 音声です。値が `1` のモードは旧式の Direct2D です。 |
+| `AudioSource` | `3` | 実行時にゲームが Audio Source を作成し、Custom Audio Source の設定（距離減衰、音が届く範囲など）をコピーします。テンプレート自体は無効のままで構いません。 |
+| `RoomScale` | `4` | 実験的なモードです。5.1 または 7.1 チャンネルの音声を、チャンネルごとに 1 台のスピーカーで再生します。このモードではステレオ音声の聞こえ方が悪くなります。CCK に付属の `VideoPlayerRoomScaleAudioPrefab` サンプルをもとに設定します。 |
 
-Room Scale で各スピーカーに割り当てるチャンネルは、`AudioChannelMaskFlags` の `FrontLeft`、`FrontRight`、`FrontCenter`、`LowFrequency`、`BackLeft`、`BackRight`、`SideLeft`、`SideRight` です。
+Room Scale のスピーカーに指定できるチャンネルの種類は `FrontLeft`、`FrontRight`、`FrontCenter`、`LowFrequency`、`BackLeft`、`BackRight`、`SideLeft`、`SideRight` です。
+
+VLC デコーダーでは、ゲームがメディア本来のチャンネル構成を最大 8 チャンネルまで維持します。`Direct` と `AudioSource` モードでは、視聴者の出力がステレオまたはモノラルの場合にサラウンド音声をダウンミックスします。`RoomScale` モードでは各スピーカーが担当するチャンネルだけを再生し、メディアに該当チャンネルがなければ音は出ません。そのため、ステレオ動画では `FrontLeft` と `FrontRight` のスピーカーからのみ、モノラル動画では `FrontCenter` からのみ音が出ます。ゲームは Room Scale の全スピーカーを完全な 3D 音声（`spatialBlend` 1）に設定します。
+
+VLC の `AudioSource` モードでは、生成した Audio Source を Custom Audio Source の子として同じ位置と回転に配置します。テンプレートを移動しても追従します。VLC で再生中は、これらの Audio Source と Room Scale のスピーカーについて、動画プレイヤーの音量と再生速度から音量、ミュート状態、ピッチをフレームごとに設定します。そのため、再生中に `AudioSource.volume` をアニメーションさせても効果はありません。音量は Playback Volume と動画プレイヤーの UI の音量スライダーで決まります。
+
+視聴者はクイックメニューの Audio ページにある Video Players スライダーで、すべての動画プレイヤーの音量を下げられます。同じページの Duck Content For Voices（既定ではオフ）を有効にすると、近くのプレイヤーが話している間、アバター、プロップ、ワールドの音声とともに、動画プレイヤーの音声も約 6 dB 小さくなります（[CVR World](cvr-world#voice-reverb-and-occlusion) を参照）。
 
 ## プレイリスト [#playlists]
 
-プレイリストは `entities`（`List<CVRVideoPlayerPlaylist>`）にまとめます。各プレイリストにはタイトルの `playlistTitle`、サムネイルの URL を指定する `playlistThumbnailUrl`、動画の一覧を保持する `playlistVideos` があり、一覧の各動画（`CVRVideoPlayerPlaylistEntity`）は次のフィールドで設定します。
+プレイリストにはライブラリ UI で選択できる動画を登録します。プレイリストごとにタイトル、サムネイルの URL、動画一覧を指定し、各動画を次のフィールドで設定します。
 
 | 名前 | 型 | 説明 |
-| --- | --- | --- |
+|---|---|---|
 | `videoTitle` | `string` | UI に表示するタイトルです。 |
 | `videoUrl` | `string` | 動画の URL です。 |
 | `thumbnailUrl` | `string` | サムネイルの URL です。 |
-| `introEndInSeconds` | `int` | イントロが終わる位置です。 |
-| `creditsStartInSeconds` | `int` | クレジットが始まる位置です。 |
+| `introEndInSeconds` | `int` | イントロが終わる位置です。現行のゲームビルドは値を保持しますが、動作には反映しません。 |
+| `creditsStartInSeconds` | `int` | クレジットが始まる位置です。`0` 以外の場合は、再生がこの位置に達した時点で動画が終了したものとして扱います。 |
 
-起動時に自動で再生する動画を指定するには、対象の動画で Set as Play On Awake Object を選択します。その動画が `playOnAwakeObject` に保存されます。指定を取り消すときは Remove Play On Awake Object を選択します。
+起動時に自動再生する動画は、対象の動画で Set as Play On Awake Object を選んで指定します。Remove Play on Awake Object で指定を解除できます。
+
+プレイリスト内の動画の再生を終えると、同じプレイリストの次の動画に進み、最後の動画の後は最初に戻って繰り返します。ただし、動画の終了を通知できるのは AVPro デコーダーだけです。VLC を利用する視聴者のクライアントでは、再生位置が `creditsStartInSeconds` に達したときにだけ動画が終了したものとして扱います（この設定は両方のデコーダーで有効です）。指定がなければ自動で次の動画に進まず、同期が有効な動画プレイヤーでも AVPro を利用する視聴者のクライアントが動画を切り替えたときにだけ次の動画が再生されます。
+
+`Next` と `Previous` による移動も循環します。最後の動画で `Next` を実行すると最初に戻り、最初の動画で `Previous` を実行すると最後に移動します。プレイリスト外の URL には次の動画がないため、その場合は `Next` と `Previous` は機能しません。再生中の動画をもう一度選択すると再生を止めて読み込み直します。同じ URL を再設定しても無視されるのは、まだ読み込み中の場合だけです。
+
+プレイリストの URL にも、ほかの URL と同じURL の信頼性チェックが適用されます（[信頼済み URL と Auto Play](#trusted-urls-and-auto-play) を参照）。既定の設定で確認なしに再生したい動画には、組み込みリストに含まれるホストを使います。
 
 ## イベント [#events]
 
 | 名前 | 発火するタイミング |
-| --- | --- |
-| `startedPlayback` | 再生を開始したときです。 |
-| `finishedPlayback` | 動画が終わったときです。 |
+|---|---|
+| `startedPlayback` | 再生の開始時や再開時です。AVPro では、再生位置が動画の終了まで 3 秒以内の範囲に入る場合を除き、シーク時にも発火します。 |
+| `finishedPlayback` | 動画の終了時（AVPro のみ）、または `creditsStartInSeconds` に達したとき（両デコーダー）です。新しい URL への切り替え、URL の消去、視聴の終了、コンポーネントの無効化によって再生中の動画が停止した場合にも発火します。AVPro では終了まで 3 秒以内の位置にシークしたときにも発火します。 |
 | `pausedPlayback` | 再生を一時停止したときです。 |
-| `setUrl` | 新しい URL を設定したときです。 |
+| `setUrl` | 信頼性チェックを通過した URL の読み込みを視聴者の動画プレイヤーが開始したときです。 |
 
-動画プレイヤーが一時停止中に読み込みを終えた動画は、一時停止のままです。この場合は `pausedPlayback` が発火し、`startedPlayback` は発火しません。VLC デコーダーを使用している場合は、再生を開始するまで音声も出ません。
+イベントは各視聴者のクライアント上の動画プレイヤーで実行されるので、視聴している場合にだけ発火します。3 つの再生イベントはそれぞれ同じイベントが連続して発火しないようになっています。たとえば、2 回目の `startedPlayback` は、その前に一時停止や終了を挟んでいなければ発火しません。一時停止中に動画の読み込みが完了しても一時停止のままで、`pausedPlayback` が発火し、`startedPlayback` は発火しません。VLC デコーダーでは再生を開始するまで音声も出ません。
 
-字幕の行が切り替わると、ゲームビルドでは `subtitleChange` イベントが発火します。このイベントは CCK のコンポーネントではまだ公開されていません。すべてのイベントが、コンテンツフィルターの UnityEvent チェックの対象です。
+イベントの呼び出し先はすべてゲームの UnityEvent チェックの対象となるため、[使用可能なコンポーネント](/cck/allowed-components) に掲載されている呼び出しだけが残ります。現行のゲームビルドには字幕の変更イベントもありますが、CCK では公開されていません。
 
 ## メソッド [#methods]
 
-CCK で定義されている `Play()`、`Pause()`、`Previous()`、`Next()`、`SetUrl(string)`、`SetNetworkSync(bool)`、`SetAudioMode(int)` は、UnityEvent から呼び出せます。ゲームビルドには、以下を含む追加のメンバーが用意されています。
+UnityEvent からは `Play()`、`Pause()`、`Previous()`、`Next()`、`SetUrl(string)`、`SetNetworkSync(bool)`、`SetAudioMode(int)` を呼び出せます。`SetNetworkSync(true)` を呼び出すと、インスタンスで共有されている現在の URL も読み込み直します。
 
-| メンバー | 説明 |
-| --- | --- |
-| `SetVolume(float)` | 音量を変更します。 |
-| `SetTime(double)` | 指定した再生位置にシークします。 |
-| `SetVideo(playlist, video)` | プレイリストのエントリーを選択します。 |
-| `SetMaxResolution(int)` | ストリームの最大解像度を設定します。144 から 1440 以上まで指定でき、既定値は 720p です。 |
-| `SetYTAudioOnly(bool)` | ストリームを音声のみにします。 |
-| `SetBuiltinWhitelistUrl(string)` | URL を設定します。組み込みの URL 許可リストにない場合は失敗します。 |
-| `SetControlPermission(permission)` | 動画プレイヤーを操作できる人を変更します。[操作権限](#control-permission)を参照してください。CCK や Lua からは呼び出せません。 |
-| `IsPlaying`、`PlayerState`、`Time`、`CurrentVideoUrl`、`CurrentPlaylist`、`CurrentPlaylistVideo` | 状態を取得します。ほとんどの項目は、動画プレイヤーが初期化されるまで `null` を返します。 |
+スクリプティング対応ビルドでは、ワールドの Lua スクリプトから同じワールドの動画プレイヤーに対して `Play`、`Pause`、`Next`、`Previous`、`SetTime(double)`、`SetVideo(playlist, video)`、`SetBuiltinWhitelistUrl(string)` を呼び出せます。また、`IsPlaying`、`PlayerState`、`Time`、`CurrentVideoUrl`、`CurrentPlaylist`、`CurrentPlaylistVideo`、Inspector で設定したプレイリストを保持する `entities` を読み取れます（[CCK と RCC のバインディング](/lua/api/bindings-cck) を参照）。`SetBuiltinWhitelistUrl` が受け付けるのは後述の組み込みリストに含まれる URL だけです。それ以外を指定すると Lua エラー `Attempted to Set a Whitelisted video URL via Scripting that's either invalid or not present on the built-in whitelist.` が発生します。状態を取得するプロパティの多くは動画プレイヤーの初期化まで `nil` を返します。
 
-ローカルで URL を設定できるのは 20 秒あたり 10 回までで、2,000 文字を超える URL は拒否されます。URL がすぐに再生されるかどうかは、視聴者の [Auto Play 設定](#trusted-urls-and-auto-play)で決まります。
+WASM スクリプトから利用できる動画プレイヤーの API はありません。スクリプトからコンポーネントの型を参照できないため、再生、一時停止、シーク、URL の設定を直接行うことはできません。再生状態の変化に応じてスクリプトを実行するには、`startedPlayback`、`pausedPlayback`、`finishedPlayback`、`setUrl` の各イベントをスクリプトの `[ExternallyVisible]` メソッドに接続します（[UnityEvent の参照先の付け替え](/wasm/unity-events-rewiring) を参照）。操作用の UI ボタンは動画プレイヤーのメソッドに直接接続します。
+
+URL を設定できる頻度は、クライアントごとにすべての動画プレイヤーを合わせて 20 秒間に 10 回までです。また、2000 文字を超える URL は拒否されます。URL がすぐに再生されるかどうかは、視聴者の [Auto Play 設定](#trusted-urls-and-auto-play) で決まります。
 
 ## 視聴の開始 [#watching]
 
-動画プレイヤーごとに、各プレイヤーが個別に視聴を開始します。視聴を開始するまでは、インスタンスで共有している URL と再生状態の記録だけが更新され、読み込みも再生も行われません。視聴していない動画プレイヤーで Play や Pause を選んだ場合も、状態の記録だけが更新されます。
+各プレイヤーは動画プレイヤーごとに視聴するかどうかを選べます。視聴を開始するまでは読み込みも再生も行いませんが、インスタンスで共有されている URL と再生状態は把握しています。視聴していない動画プレイヤーで Play や Pause を操作しても、状態の記録が更新されるだけです。
 
-動画プレイヤーの起動時に、視聴者の General 設定でその種類のコンテンツの自動視聴が許可されていれば、視聴が自動的に始まります。既定ではワールドの動画プレイヤーはオン、プロップはオフなので、プロップではプレイヤーが UI の Watch を選ぶまで音は出ません。プレイヤーが URL を設定した場合も視聴が始まります。ゲーム側には自動開始を無効にできる `watchByDefault` フィールド（既定値は `true`）があります。CCK はこのフィールドをシリアライズしないため、アップロードされた動画プレイヤーは常に視聴者側の設定に従います。
+動画プレイヤーの起動時に、その種類のコンテンツの自動視聴を視聴者が全般設定で許可していれば、自動で視聴を開始します。ワールドの動画プレイヤーは既定でオン、プロップではオフなので、プロップの動画プレイヤーからは UI の Watch を選択するまで音が出ません。視聴者自身が URL を設定した場合も視聴が始まります。CCK から自動開始を無効にすることはできず、動画プレイヤーは常に視聴者の設定に従います。
+
+視聴者が視聴を終了した場合（信頼の確認で Deny を選んだ場合も含みます）、URL を消去した場合、コンポーネントまたはそのゲームオブジェクトを無効にした場合は、ゲームが Projection Texture を黒で塗りつぶします。画面に最後のフレームが残ることはありません。その後に動画のサムネイルのダウンロードが完了しても、黒い画面を上書きしません。一時停止時と動画の終了時には最後のフレームが残ります。ビルド 27800784（2026-12-31）より前は、どの場合もテクスチャに最後のフレームが残っていました。
 
 ## 信頼済み URL と Auto Play [#trusted-urls-and-auto-play]
 
-確認を挟まずに URL を再生できるかどうかは、そのホストを視聴者が信頼しているかで決まります。どのホストを信頼するかは、General 設定の Auto Play に従います。
+確認なしで URL を再生するかどうかは、視聴者がホストを信頼しているかによります。General 設定の Auto Play で、その判定方法が決まります。
 
 | Auto Play | 値 | 動作 |
 |---|---|---|
-| Only Trusted URLs | `0`（既定） | 視聴者の信頼リストか組み込みリストにあるホストは即座に再生し、それ以外は事前に確認します。 |
+| Only Trusted URLs | `0`（既定） | 視聴者の信頼リストまたは組み込みリストに含まれるホストならすぐに再生します。それ以外は事前に確認します。 |
 | Always Ask | `1` | すべての URL で事前に確認します。 |
-| Always Allow | `2` | 確認せずにすべての URL を再生します。信頼されていない URL のホストは HUD に表示します。 |
+| Always Allow | `2` | すべての URL を確認なしで再生します。信頼されていない URL では HUD に `VideoPlayer Untrusted URL Loaded` とそのホストが表示されます。 |
 
-確認時は、URL を読み込んだプレイヤーと URL 全体が、Watch と Deny の選択肢とともに、動画プレイヤーの UI と 60 秒間表示されるメニュー通知に表示されます。Deny を選ぶと、その動画プレイヤーの視聴を終了します。プレイリストを経由せず、視聴者が直接入力した URL では確認を求めません。すべての URL は `http`、`https`、`rtsp`、`rtspt`、`rtmp` のいずれかを使う必要があります。
+確認時には URL を読み込んだプレイヤーと URL 全体が、動画プレイヤーの UI と「Untrusted Video Requested」というタイトルのメニュー通知に表示されます。通知は 60 秒間表示され、Watch と Deny を選べます。Deny を選択するとその動画プレイヤーの視聴を終了します。動画プレイヤーの UI からホストを継続的に、またはセッション中だけ信頼する場合、確認画面を開いている間にネットワーク経由で新しい URL が届いても、画面に表示されていた URL のホストが対象になります。プレイリストから選ぶのではなく、視聴者自身が直接入力した URL については確認を求めません。UnityEvent の `SetUrl` で設定した URL は直接入力として扱われません。ローカルで処理される場合（Network Sync が無効か、インスタンスに未接続の場合）、確認画面にはリクエスト元として `UNITY_EVENT_CALL` が表示され、視聴者の Auto Play のルールが適用されます。すべての URL は `http`、`https`、`rtsp`、`rtspt`、`rtmp` のいずれかを使う必要があります。
 
-組み込みリストでは、`*.youtube.com`、`*.youtu.be`、`*.vivo.sx`、`*.twitch.tv`、`*.soundcloud.com`、`*.chilloutvr.net`、`*.streamable.com`、`*.vimeo.com`、`*.dailymotion.com`、`*.google.com`、`*.googlevideo.com`、`*.vrcdn.live`、`*.vrcdn.video`、`kick.com`、`mixcloud.com` を信頼します。`SetBuiltinWhitelistUrl` が照合するのはこのリストだけです。
+組み込みの信頼リストには `*.youtube.com`、`*.youtu.be`、`*.vivo.sx`、`*.twitch.tv`、`*.soundcloud.com`、`*.chilloutvr.net`、`*.streamable.com`、`*.vimeo.com`、`*.dailymotion.com`、`*.google.com`、`*.googlevideo.com`、`*.vrcdn.live`、`*.vrcdn.video`、`*.potato.moe`、`kick.com`、`mixcloud.com` が含まれます。`SetBuiltinWhitelistUrl` はこのリストだけを照合対象にします。
 
 ### 信頼するホストの記法 [#trusted-host-syntax]
 
-視聴者が信頼するホストはゲームの設定に保存され、動画プレイヤーの確認画面で信頼したホストもここに追加されます。ゲームは先に URL を小文字に変換し、各項目を URL のホスト部分だけと照合します。パスは照合しません。
+視聴者が個別に信頼するホストはゲーム設定で管理します。動画プレイヤーの確認画面で信頼したホストもこの設定に追加されます。照合の際は先に URL を小文字に変換し、パスを除いたホスト部分だけをリストの各項目と照らし合わせます。
 
 | 項目 | 一致の条件 |
 |---|---|
-| `example.com` | このホストとの完全一致です。小文字で記述します。 |
-| `*.example.com` | `example.com` とそのすべてのサブドメインに一致します。それ以外の位置にある `*` は任意の文字列に一致します。 |
+| `example.com` | 指定したホストと完全に一致します。小文字で記述します。 |
+| `*.example.com` | `example.com` とそのすべてのサブドメインに一致します。他の位置にある `*` は任意の長さの文字列に一致します。 |
 | `^media[0-9]+\.example\.com$` | 大文字と小文字を区別しない正規表現です。項目が `^` で始まり `$` で終わる場合に使われます。 |
 
-設定は JSON の文字列リストとして保存されるため、リストを直接編集する場合は、正規表現のバックスラッシュを二重にします。セッション中に限って許可したホストは、別のインスタンスへ参加すると破棄されます。現行ビルドにはブロックリストがなく、信頼されていないすべてのホストに Auto Play のルールが適用されます。
+設定は JSON の文字列リストとして保存されるため、リストを直接編集する場合は正規表現のバックスラッシュを二重にする必要があります。セッション中だけ許可したホストは別のインスタンスに参加すると破棄されます。現行ビルドにはブロックリストがないため、信頼されていないホストにはすべて Auto Play のルールが適用されます。
 
 ## 操作権限 [#control-permission]
 
-同期された動画プレイヤーを操作できる範囲は、操作権限の `VideoPlayerLockOption` で決まります。プレイヤーは動画プレイヤーの UI で権限レベルを選択し、ゲームサーバーが選べるレベルと各プレイヤーが持つレベルを決定します。設定を変更できるのは、プレイヤーのレベルが現在の設定以上の場合で、選択できる上限もそのプレイヤーのレベルまでです。
+同期が有効な動画プレイヤーには、誰が操作できるかを定める操作権限があります。プレイヤーは動画プレイヤーの UI で権限レベルを選択し、選択肢として提示するレベルと各プレイヤーの持つレベルはゲームサーバーが決定します。設定を変更できるのは自身の権限レベルが現在設定されているレベル以上の場合に限られ、選択できるのも自身のレベル以下です。
 
 | 値 | ラベル |
 |---|---|
@@ -136,28 +155,39 @@ CCK で定義されている `Play()`、`Pause()`、`Previous()`、`Next()`、`S
 | `32` | Instance Moderators |
 | `64` | CVR Staff |
 
-ゲーム側のコンポーネントには引き続き `ControlPermission` と `SetControlPermission` があります。CCK 4.0.2 で CCK 側の `ControlPermission` 列挙型が削除され、Lua からも両方にアクセスできなくなったため、コンテンツから操作権限を設定することはできません。[CCK 4.0.2 の Lua 変更履歴](/lua/changelog/cck-4-0-2)を参照してください。
+コンテンツから操作権限を設定することはできません。CCK 4.0.2 以降は対応するフィールドがなく、Lua からもアクセスできなくなりました（[CCK 4.0.2 の Lua 変更履歴](/lua/changelog/cck-4-0-2) を参照）。
+
+## 視聴者に表示される情報 [#what-viewers-see]
+
+動画プレイヤーの UI にはライブラリのほか、再生、一時停止、シーク、URL の設定や消去を誰が行ったかのログも残ります。また、次の HUD メッセージが表示されることがあります。
+
+| HUD のタイトル | 原因 |
+|---|---|
+| `VideoPlayer URL Too Long` | 2000 文字を超える URL を設定しようとしました。 |
+| `VideoPlayer Rate Limit` | 20 秒間に URL を 10 回を超えて設定しました。本文に待機時間が表示されます。 |
+| `VideoPlayer URL Invalid` | 同期対象の URL に有効な絶対アドレスではない値を設定しようとしました。 |
+| `VideoPlayer Untrusted URL Loaded` | Auto Play が Always Allow に設定されていて、信頼されていないホストの URL の読み込みを開始しました。 |
 
 ## デコーダー [#decoders]
 
-各視聴者は Video Decoder 設定で AVPro（`0`、既定）、VLC（`1`）、Disabled（`2`）から選択します。Disabled を選ぶと、読み込み時にすべての動画プレイヤーが除去されます。動画プレイヤーは起動時に設定を読み取るため、変更はその後に読み込まれるプレイヤーにのみ適用されます。Disabled を選んでいない場合は、デコーダーを指定する二つの起動オプションが、そのマシン上で設定より優先されます。
+視聴者は Video Decoder 設定で AVPro（`0`、既定）、VLC（`1`）、Disabled（`2`）から選択できます。Disabled にすると、読み込み時にすべての動画プレイヤーが除去されます。動画プレイヤーは起動時にこの設定を読み取るため、変更が適用されるのはその後に読み込まれたものだけです。Disabled を選択していない場合、デコーダーを指定する 2 つの起動オプションはそのマシン上での設定よりも優先されます。
 
 | 起動オプション | 動作 |
 |---|---|
 | `--force-avpro` | 常に AVPro を使います。 |
 | `--force-libvlc` | 常に VLC を使います。 |
-| `--disable-videoplayers` | Disabled と同様に、すべての動画プレイヤーを除去します。 |
+| `--disable-videoplayers` | Disabled と同様にすべての動画プレイヤーを除去します。 |
 
-VLC が適している場合については [Linux](/linux) を参照してください。デコーダーは視聴者が選べるため、動画プレイヤーは両方でテストします。
+VLC のほうが適している条件については [Linux](/linux) のページで確認できます。
 
 ## 対応メディア [#supported-media]
 
-AVPro で使用できる形式やコーデックは、[AVPro の対応メディア一覧](https://www.renderheads.com/content/docs/AVProVideo/articles/supportedmedia.html)で確認できます。VLC を選んだ視聴者には、libVLC が対応する形式が適用されます。
+AVPro で使用できる形式やコーデックは [AVPro の対応メディア一覧](https://www.renderheads.com/content/docs/AVProVideo/articles/supportedmedia.html) で確認できます。VLC を使用する視聴者のクライアントでは、libVLC が対応する形式を再生できます。
+
+## テスト [#testing]
+
+同期が有効な動画プレイヤーは、同じインスタンスに 2 つのクライアントで参加してテストします。一方で再生、一時停止、シークを行い、もう一方で数秒以内に反映されることを確認します。デコーダーは視聴者が選ぶため、それぞれで動作を試します。プロップの動画プレイヤーについては既定の設定のクライアントから確認し、Watch を選択するまで待機することを確かめます。継続的に信頼する設定にしたホストで確認画面を再び表示するには、ゲーム設定の信頼リストから対象を削除します。セッション中だけ許可したホストは別のインスタンスに参加すると破棄されます。
 
 ## 関連ページ [#related]
 
-関連するコンポーネントには、[CVR World](cvr-world)、[CVR Audio Material Parser](cvr-audio-material-parser)、[CVR Audio Driver](cvr-audio-driver)、[CVR LTCGI Adapter](cvr-ltcgi-adapter) があります。
-
-## 実装の参照先 [#source]
-
-`Assembly-CSharp.dll` に、`ABI.CCK.Components.CVRVideoPlayer`、`ABI_RC.VideoPlayer.Scripts.VideoPlayerUtils`、`ABI_RC.VideoPlayer.Scripts.UrlPolicyManager`、`ABI_RC.VideoPlayer.Scripts.UrlPolicyEntry`、`ABI_RC.Core.Util.ContentFiltering.ContentPermissions` があります。
+関連するコンポーネントは [CVR World](cvr-world)、[CVR Audio Material Parser](cvr-audio-material-parser)、[CVR Audio Driver](cvr-audio-driver)、[CVR LTCGI Adapter](cvr-ltcgi-adapter) です。

@@ -1,79 +1,85 @@
 ---
 title: "Gun Controller"
-description: "快速配置远程武器的弹匣、射击模式、粒子或射线命中检测、音效及 Animator 参数。"
+description: "快速配置远程武器的弹匣、射击模式、粒子或射线命中检测、音效和 Animator 参数。"
 tags: [cck, components, gameplay, combat]
 source: "ABI.CCK.Components.GunController (Assembly-CSharp.dll)"
-sourceHash: "71c7b93e7e79"
+sourceHash: "5d2ca26d6232"
 ---
 
-Gun Controller 以粒子系统为基础，为 [Combat System](combat-system) 提供支持网络同步的武器。组件管理弹匣余量和备用弹药，按设定的模式射击、播放射击与换弹音效，并写入驱动枪械动画所需的 Animator 参数，实际伤害则由粒子系统上的 [Damage](damage) 组件造成。
+Gun Controller 能将粒子系统配置成可联网同步的 [Combat System](combat-system) 武器。组件会记录弹匣余量及备用弹药数量，处理射击模式，播放开火和换弹音效，还会写入 Animator 参数以驱动枪械动画。实际伤害由粒子系统上的 [Damage](damage) 组件提供。
 
 <Badge text="已列入白名单（世界）" variant="success" />
 
-## 字段 [#fields]
+游戏加载道具和 avatar 时会移除该组件，因此这两类内容无法使用 Gun Controller。制作武器道具时，可在粒子系统上添加 [Damage](damage) 和 [CVR Damage Raycaster](cvr-damage-raycaster)。
+
+## 字段
 
 | 名称 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
-| `referenceID` | `string` | 新 GUID | 由 `Reset()` 生成，供各客户端在同步射击事件时识别枪械。保留生成的值。 |
-| `particleSystem` | `ParticleSystem` | 无 | 用于发射投射物的粒子系统，Gun Controller 必须指定此项才能工作。 |
-| `shootSounds` | `List<AudioClip>` | 空 | 每次开火时从列表中随机选取一个音效播放。 |
-| `reloadSounds` | `List<AudioClip>` | 空 | 换弹开始时从列表中随机选取一个音效播放。 |
-| `emptyShootSounds` | `List<AudioClip>` | 空 | 弹匣已空时尝试开火，会从列表中随机选取一个音效播放。 |
-| `magazineSize` | `int` | `1` | 弹匣可装填的弹药数。 |
-| `ammoCapacity` | `int` | `10` | 可携带的备用弹药数。 |
-| `firingMode` | `FiringMode` | `HalfAuto` | 各模式的行为见下方「射击模式」。 |
-| `firingRate` | `float` | `1` | 每秒发射的弹药数，前后两次射击至少相隔 `1 / firingRate` 秒。 |
+| `referenceID` | `string` | 新 GUID | 添加组件时生成，用于在网络同步射击时识别枪械。不要修改。 |
+| `particleSystem` | `ParticleSystem` | 无 | 发射投射物的粒子系统。必填项，未指定时枪械无法工作。 |
+| `shootSounds` | `List<AudioClip>` | 空 | 每次开火时随机播放其中一个音效。 |
+| `reloadSounds` | `List<AudioClip>` | 空 | 开始换弹时随机播放其中一个音效。 |
+| `emptyShootSounds` | `List<AudioClip>` | 空 | 弹匣已空时尝试开火，随机播放其中一个音效。 |
+| `magazineSize` | `int` | `1` | 每个弹匣可装填的弹药数。 |
+| `ammoCapacity` | `int` | `10` | 备用弹药数。 |
+| `firingMode` | `FiringMode` | `HalfAuto` | 见下表。 |
+| `firingRate` | `float` | `1` | 每秒发射的弹药数，两次开火之间的最短间隔为 `1 / firingRate` 秒。 |
 | `reloadTime` | `float` | `1` | 换弹耗时，单位为秒。 |
-| `hitDetection` | `HitDetection` | `Particle` | 可选 `Particle`（0）或 `Raycast`（1），两者的区别见下方「命中检测」。 |
-| `hitMask` | `LayerMask` | 第 0 层和第 8 层 | 限定射线检测可命中的层。 |
+| `hitDetection` | `HitDetection` | `Particle` | `Particle`（0）或 `Raycast`（1），见下文。 |
+| `hitMask` | `LayerMask` | 第 0 层和第 8 层 | 射线检测可以命中的层。 |
 
-### 射击模式 [#firing-modes]
+每个 Gun Controller 都必须有唯一的 `referenceID`。在 Unity 中复制枪械或再次放置同一预制件时，ID 会保持相同。其他客户端此时只能识别其中一把枪，并通过这把枪表现两把枪的射击效果。虽然射击效果仍出现在实际开火的位置，但只有被识别的那把枪的 Animator 和弹药数量会变化，空仓击发和换弹音效也会在这把枪的位置播放。CCK 的构建检查会提示“Some networked components have conflicting Network IDs.”，使用 Auto Fix 可为每个副本分配新的 ID。
+
+### 射击模式
 
 | 值 | 调用 `ShootDown()` 时的行为 |
 | --- | --- |
-| `Single`（0） | 若已达到最短射击间隔，则发射一发并立即开始换弹。 |
-| `HalfAuto`（1） | 若已达到最短射击间隔，则发射一发。下一发须再次调用 `ShootDown()`。 |
-| `FullAuto`（2） | 每隔 `1 / firingRate` 秒发射一发，直至调用 `ShootUp()` 或耗尽弹匣内的弹药。 |
+| `Single`（0） | 满足射击间隔要求时发射一发，随即开始换弹。 |
+| `HalfAuto`（1） | 满足射击间隔要求时发射一发。再次调用 `ShootDown()` 才能发射下一发。 |
+| `FullAuto`（2） | 每隔 `1 / firingRate` 秒发射一发，直到调用 `ShootUp()` 或弹匣耗尽。 |
 
-### 命中检测 [#hit-detection]
+### 命中检测
 
-选择 `Particle` 后，游戏会启用粒子系统的碰撞功能和碰撞消息，并将第 8 层纳入碰撞检测范围。粒子与玩家或挂有 [Object Health](object-health) 的对象发生碰撞时便会造成伤害。
+使用 `Particle` 时，游戏启用粒子系统的碰撞功能，将第 8 层加入碰撞层，并开启碰撞消息。粒子击中玩家或带有 [Object Health](object-health) 的对象时，通过碰撞造成伤害。
 
-选择 `Raycast` 后，每次开火都沿粒子系统的 Transform 正前方发射射线，在 `hitMask` 指定的层中检测命中。层遮罩始终包含第 8 层，检测时会忽略触发器碰撞体。射线击中玩家或挂有 Object Health 的对象时，会在命中点造成伤害。粒子仍会发射，但只提供视觉效果，碰撞消息保持关闭。
+使用 `Raycast` 时，每次开火都会从粒子系统的 Transform 正前方发射一条射线，在 `hitMask` 指定的层中检测。游戏始终将第 8 层加入层遮罩，并忽略触发器碰撞体。击中玩家或带有 Object Health 的对象时，在命中位置造成伤害。粒子系统仍然发射粒子，但仅用于视觉表现，碰撞消息会关闭。
 
-两种模式都由 Gun Controller 控制粒子发射，粒子系统自身的 Rate over Time、Rate over Distance 和 Bursts 均会停用，因此只有开火时才会发射粒子。
+两种模式下，粒子发射都由 Gun Controller 接管。粒子系统自身的 Rate over Time、Rate over Distance 和 Bursts 会被关闭，只有开火时才发射粒子。每次开火的粒子数量取自粒子系统中设置的 Rate over Time 常量值，截取整数部分且至少为一个。如果需要每次只发射一枚投射物，将该值设为 `1`。
 
-## 方法 [#methods]
+## 方法
 
-这些方法可由 [CVR Interactable](cvr-interactable)、可拾取对象的输入事件或任意 UnityEvent 调用。
+下列方法仅应在开火玩家的客户端上调用。通常将 [CVR Interactable](cvr-interactable) 添加到枪械的 [CVR Pickup Object](cvr-pickup-object) 所在的 GameObject 上，设置 On Pickup Use Down 触发器，通过 Method Call 调用 `ShootDown()`，再设置 On Pickup Use Up 触发器调用 `ShootUp()`，两者的广播类型均保持为 Local Not Networked。枪械自身会将每次射击、空仓击发和换弹同步给其他玩家。如果所有客户端都执行调用（例如使用 Global Networked 触发器，或对所有玩家触发的事件），每个客户端都会开火并发送自己的射击消息。所有玩家看到的射击次数将与实例中的玩家人数相同，弹匣也会以相应的倍数更快耗尽。
 
 | 方法 | 说明 |
 | --- | --- |
-| `Shoot()` | 立即发射一发，不受射击模式和最短射击间隔限制，弹药照常消耗。 |
-| `ShootDown()` | 对应按下扳机，按 `firingMode` 指定的模式开始射击。在 VR 中，若弹匣已空，按下扳机也会启动换弹。 |
-| `ShootUp()` | 对应松开扳机，结束全自动射击。 |
-| `Reload()` | 开始换弹，最多可补充 `magazineSize - current` 发，弹药在 `reloadTime` 后从备用弹药转入弹匣。期间若成功开火，便取消本次换弹。 |
-| `GrantMagazineAmmo(int)` | 为弹匣补充弹药，补充后不超过 `magazineSize`。 |
-| `GrantReserveAmmo(int)` | 增加备用弹药，补充后不超过 `ammoCapacity`。 |
+| `Shoot()` | 立即发射一发，忽略射击模式和射击间隔。照常消耗弹药。 |
+| `ShootDown()` | 按下扳机时调用，按 `firingMode` 开始射击。在 VR 中，弹匣为空时还会开始换弹。 |
+| `ShootUp()` | 松开扳机时调用，停止全自动射击。 |
+| `Reload()` | 开始换弹，最多装填 `magazineSize - current` 发，经过 `reloadTime` 后将弹药从备用弹药转入弹匣。正在换弹时再次调用无效果。换弹期间开火会取消换弹。 |
+| `GrantMagazineAmmo(int)` | 增加弹匣中的弹药数，上限为 `magazineSize`。 |
+| `GrantReserveAmmo(int)` | 增加备用弹药数，上限为 `ammoCapacity`。 |
 
-弹匣已空且未在换弹时，尝试开火会播放一个空仓击发音效，并设置 `dryFire`。游戏会通过网络广播射击、空仓击发和换弹事件，让其他玩家也能看到相应效果并听到音效。
+弹匣为空且没有正在进行的换弹时，开火会播放一个空仓击发音效并设置 `dryFire`。开火、空仓击发和换弹都会广播，让其他玩家也能看到效果并听到声音。
 
-## Animator 参数 [#animator-parameters]
+开火、空仓击发和换弹音效均作为世界音效播放。每个客户端同时最多播放 50 个世界单次音效，超出限制的音效可能被丢弃（见[内容限制](/cck/content-limits#one-shot-sounds)）。销毁 Gun Controller 会停止其音效并取消尚未完成的换弹。
 
-Gun Controller 所在的游戏对象如果挂有配置了 Animator 控制器的 `Animator`，游戏就会向该组件写入下列参数。参数名区分大小写。
+## Animator 参数
+
+如果 Gun Controller 所在的 GameObject 上有已配置控制器的 `Animator`，游戏会向其写入下列参数。参数名称区分大小写。
 
 | 参数 | 类型 | 值 |
 | --- | --- | --- |
-| `clipAmmoMax` | `int` | 弹匣容量，仅在启动时写入一次。 |
-| `clipAmmo` | `int` | 弹匣内剩余的弹药数。 |
-| `reserveAmmoMax` | `int` | 备用弹药容量，仅在启动时写入一次。 |
-| `reserveAmmo` | `int` | 当前的备用弹药数。 |
-| `reloading` | `bool` | 正在换弹时为 `true`。 |
-| `fire` | `bool` | 每发射一发就设为 `true`。 |
-| `dryFire` | `bool` | 弹药耗尽后尝试开火时设为 `true`。 |
+| `clipAmmoMax` | `int` | 弹匣容量，仅在启动时设置一次。 |
+| `clipAmmo` | `int` | 弹匣内的弹药数量。 |
+| `reserveAmmoMax` | `int` | 备用弹药容量，仅在启动时设置一次。 |
+| `reserveAmmo` | `int` | 备用弹药数量。 |
+| `reloading` | `bool` | 换弹期间为 `true`。 |
+| `fire` | `bool` | 每次开火时设为 `true`。 |
+| `dryFire` | `bool` | 无弹药时尝试开火会设为 `true`。 |
 
-游戏会将 `fire` 和 `dryFire` 设为 `true`，但不会自动改回 `false`。将它们设为 Trigger 参数，或在 Animator 中自行重置，否则它们在首次触发后会一直保持 `true`。
+游戏会将 `fire` 和 `dryFire` 设为 `true`，但不会再设回 `false`。将两者设为 Trigger 类型的参数，或在 Animator 中自行重置，否则第一次射击后就会一直保持 `true`。
 
-## 相关内容 [#related]
+## 相关内容
 
-如果只需让每个粒子发射一条伤害射线，无须管理弹药或射击逻辑，可使用更简单的 [CVR Damage Raycaster](cvr-damage-raycaster)。Gun Controller 的对应类型 `ABI.CCK.Components.GunController` 定义在 `Assembly-CSharp.dll` 中。
+如果只需每个粒子发射一条伤害射线，无需管理弹药或射击逻辑，[CVR Damage Raycaster](cvr-damage-raycaster) 的配置更简单。

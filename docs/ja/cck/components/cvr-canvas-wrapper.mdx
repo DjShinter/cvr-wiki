@@ -1,50 +1,44 @@
 ---
 title: "CVR Canvas Wrapper"
-description: "ワールド空間の UI キャンバスで、操作が届く距離とトリガーコライダーを設定します。"
+description: "ワールド空間の UI キャンバスで操作が届く距離とトリガーコライダーを設定します。"
 source: "ABI.CCK.Components.CVRCanvasWrapper (Assembly-CSharp.dll)"
-sourceHash: "23ddb9073ac2"
+sourceHash: "6cfa3dbe1584"
 ---
 
-`Canvas` と同じゲームオブジェクトに CVR Canvas Wrapper を追加すると、プレイヤーが UI を操作できる距離を指定でき、キャンバスの大きさに合ったトリガーコライダーが付きます。コンポーネントが付いていないキャンバスには、ゲームが既定の設定で追加します。
+`Canvas` と同じゲームオブジェクトに CVR Canvas Wrapper を追加すると、プレイヤーが操作できる距離を調整でき、キャンバスに合ったサイズのトリガーコライダーが付きます。プロップやワールドの読み込み時に、このコンポーネントが付いていないキャンバスにはゲームが既定の設定で追加します。
 
 <Badge text="許可対象：プロップ、ワールド" variant="success" />
 
-## フィールド [#fields]
+## フィールド
 
-| 名前                  | 型    | 既定値 | 説明 |
+| 名前 | 型 | 既定値 | 説明 |
 |-----------------------|---------|---------|-------------|
-| `interactionDistance` | `float` | `100`   | 操作できる最大距離です。レイのヒット位置からレイの原点までの距離で判定します。CCK は値を `0` から `100` の範囲に収めます。 |
+| `interactionDistance` | `float` | `100` | 操作可能な最大距離です。プレイヤーのポインターの始点から当たった点までの距離をメートルで指定します。CCK では `0` から `100` の範囲に制限され、ポインター自体も 100 m より遠くには届きません。 |
 
-ゲーム側には `doNotTouchCollider` というフィールドもあり、値が真の場合は `Start` でコライダーを調整しません。CCK ではシリアライズされないフィールドのため、CCK からは設定できません。
+## UnityEvent からの呼び出し
 
-## プロパティとメソッド [#properties-and-methods]
+次のメソッドは UnityEvent から呼び出せます。`interactionDistance` は UnityEvent から変更できないため、Inspector で設定します。
 
-| 名前                                         | 説明 |
-|----------------------------------------------|-------------|
-| `IsCanvasEnabled`                            | キャンバスが存在し、`isActiveAndEnabled` を満たす場合に `true` になります。 |
-| `UpdateColliderForRenderMode()`              | `RenderMode.WorldSpace` の場合だけ `BoxCollider` を有効にし、サイズを `RectTransform` に合わせます。実行時に描画モードを切り替えたら呼び出してください。 |
-| `CVRCanvasWrapper.AddForLegacyCanvas(Canvas)` | 静的メソッドです。CVR Canvas Wrapper がないキャンバスにこのコンポーネントを追加し、従来方式としてマークします。この場合は `GraphicRaycaster` も追加されます。 |
+| 名前 | 説明 |
+|---------------------------------|-------------|
+| `UpdateColliderForRenderMode()` | キャンバスの描画モードが World Space の場合に限り `BoxCollider` を有効にし、サイズを `RectTransform` に合わせます。実行時に描画モードやキャンバスのサイズを変更した後に呼び出します。 |
 
-## 動作 [#behaviour]
+## 動作
 
-このコンポーネントと同じゲームオブジェクトに `Canvas` がない場合は、エラーをログに出力して、このコンポーネントを削除します。
+同じゲームオブジェクトに `Canvas` が必要です。付いていない場合は、ログに `CVRCanvasWrapper requires a Canvas component on the GameObject.` と出力され、CVR Canvas Wrapper が自動的に削除されます。
 
-`Start` では、`BoxCollider` がなければ追加します。`GraphicRaycaster` が自動で追加されるのは、ゲームが補った旧式の CVR Canvas Wrapper に限られるため、手動で設定する場合はレイキャスターも追加します。コライダーをトリガーに設定し、幅と高さを矩形の `sizeDelta` に、奥行きを `0.0125 / lossyScale.z` に合わせ、ピボットに応じて中心位置をずらします。サイズが NaN または無限大になる場合は、代わりに `0.0125` を使います。
+動作開始時に `BoxCollider` がなければ追加されます。`GraphicRaycaster` も自動的に追加されるのはゲームが CVR Canvas Wrapper を補った場合に限るため、手動で設定する場合はレイキャスターも追加します。コライダーはキャンバスの矩形と同じ大きさで奥行きが 0.0125 m のトリガーになり、中心位置はピボットに合わせて調整されます。
 
-キャンバスの `worldCamera` には、`Start` の時点でプレイヤーが使用しているカメラを設定し、デスクトップモードと VR を切り替えるたびに、切り替え先のカメラを設定し直します。
+ゲームはキャンバスの Event Camera にプレイヤーのカメラを設定し、デスクトップモードと VR を切り替えるたびに設定し直します。プロップでは、World Space 以外のキャンバスはプロップの読み込み時にゲームオブジェクトごと削除されます。アバターにはキャンバスを設定できません。
 
 :::tip[キャンバスの範囲外にある UI 要素]
-生成されるコライダーが覆うのはキャンバスの矩形内だけです。`Canvas` の幅と高さで決まる範囲から外れた操作可能な要素には、それぞれコライダーが必要です。
+生成されたコライダーが覆うのはキャンバスの矩形だけです。`Canvas` の幅と高さで決まる範囲の外にある操作可能な要素には、個別にコライダーを付ける必要があります。
 :::
 
 :::tip[キャンバス操作の無効化]
-ワールド空間のキャンバスを操作できないようにするには、CVR Canvas Wrapper を追加したうえで無効にします。
+プレイヤーがワールド空間のキャンバスを操作できないようにするには、このコンポーネントを追加して無効にし、キャンバス自体にもコライダーを付けないようにします。無効な CVR Canvas Wrapper は動作を開始しないため、コライダーが追加されずポインターがキャンバスを通過します。
 :::
 
-## 関連ページ [#related]
+## 関連ページ
 
-UI の入力や操作については、[CVR Input Field Keyboard Handler](cvr-input-field-keyboard-handler) と [CVR Interactable](cvr-interactable) も参照できます。
-
-## 実装の参照先 [#source]
-
-実装は `Assembly-CSharp.dll` の `ABI.CCK.Components.CVRCanvasWrapper` にあります。
+[CVR Input Field Keyboard Handler](cvr-input-field-keyboard-handler) と [CVR Interactable](cvr-interactable) も参照できます。

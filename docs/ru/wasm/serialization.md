@@ -1,110 +1,145 @@
 ---
 title: Сериализация
-description: "Поля WasmBehaviour, значения которых передаются из окна Inspector в скрипт, и атрибуты для управления их сериализацией."
+description: Какие значения из Inspector попадают в поля скрипта WASM в ChilloutVR, поддерживаемые типы и атрибуты, ссылки на объекты и ресурсы, поля UnityEvent и данные, которые не сохраняются.
 tags: [wasm, serialization]
 source: "WasmScripting.WasmSerializedAttribute (Assembly-CSharp.dll)"
-sourceHash: "325d825ffc60"
+sourceHash: "962b1ae39cb3"
 ---
 
-Значения полей `WasmBehaviour`, заданные в окне Inspector в Unity, передаются скрипту через сериализацию. При сборке сохраняются начальные значения, а при создании экземпляра компонента модуль WASM их восстанавливает. Публичные поля поддерживаемых типов сериализуются по умолчанию. Добавьте `[WasmSerialized]`, чтобы включить в сериализацию закрытое поле или собственный класс, либо `[NonWasmSerialized]`, чтобы исключить публичное поле.
+Значения, заданные для скрипта в окне Inspector в Unity, сохраняются при сборке. При загрузке контента игра восстанавливает их в полях скрипта до вызова `Awake`. Сериализация нужна только для передачи значений из редактора в игру. Изменения, внесённые скриптом во время выполнения, не сохраняются, и при каждой загрузке используются исходные значения из Inspector. Чтобы сохранить данные между посещениями, скрипт мира должен записать их через [Файловое хранилище](file-storage.md).
 
-## Сериализация по умолчанию [#default-behavior]
+## Сериализуемые поля
 
-Без атрибута сериализуются только публичные поля экземпляра, объявленные в классе, производном от `WasmBehaviour`, или в цепочке классов, каждый из которых допускает сериализацию. При этом тип поля должен входить в список ниже, составленный по комментарию к `WasmSerializedAttribute`.
+| Поле | Сериализуется |
+| --- | --- |
+| Поле экземпляра с модификатором `public` поддерживаемого типа | Да, если у него нет атрибута `[NonWasmSerialized]` или `[System.NonSerialized]`. |
+| Поле с модификатором `private`, `protected` или `internal` и атрибутом `[SerializeField]` | Да, и Unity показывает его в окне Inspector. |
+| Поле с модификатором `private` и атрибутом `[WasmSerialized]` | Да, но Unity не показывает и не сохраняет его, поэтому передаётся только то значение, которое поле имеет в редакторе на момент сборки. |
+| Поля с модификаторами `static` и `const` | Нет. |
+| Свойства, включая автосвойства | Нет. |
+| Поле с модификаторами `public readonly` | Сборка завершается с ошибкой `CS0192`. Добавьте `[NonWasmSerialized]` или уберите `readonly`. |
+
+Чтобы редактировать закрытое поле в окне Inspector, используйте `[SerializeField]`, как в обычных скриптах Unity. Атрибут `[WasmSerialized]` пригодится только для значений, вычисляемых в редакторе, например в `OnBeforeSerialize`.
+
+У поля, исключённого из сериализации, в игре будет значение, заданное инициализатором поля или конструктором, поскольку игра создаёт скрипт с помощью `new` до применения сохранённых значений.
+
+```csharp
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+using WasmScripting;
+
+[Serializable]
+public partial class Checkpoint
+{
+    public string name;
+    public Transform marker;
+    public float bonusSeconds;
+}
+
+public partial class FieldsDemo : WasmBehaviour
+{
+    [Header("Race")]
+    [Range(1, 10)] public int laps = 3;
+    [Tooltip("Seconds before the race starts")]
+    public float countdown = 5f;
+    public Checkpoint[] checkpoints;
+    public List<Color> teamColors;
+    public AnimationCurve speedCurve;
+
+    [SerializeField] private Transform startLine;
+    [NonWasmSerialized] public float elapsed;
+    private int currentLap = 1;
+
+    void Start()
+    {
+        Debug.Log("[Race] lap " + currentLap + ", " + checkpoints.Length + " checkpoints, start at " + startLine.position);
+    }
+}
+```
+
+## Поддерживаемые типы
 
 | Категория | Типы |
 | --- | --- |
-| Примитивные типы C# | `bool`, `byte`, `sbyte`, `short`, `ushort`, `int`, `uint`, `long`, `ulong`, `float`, `double`, `decimal`, `char`, `string` |
-| Объекты Unity | Производные типы `UnityEngine.Object` (`GameObject`, `Component`, `ScriptableObject`, ресурсы) |
-| Контейнеры | `T[]`, `IList<T>`, `IDictionary<K,V>`, если типы `T`/`K`/`V` тоже можно сериализовать |
+| Значения C# | `bool`, `byte`, `sbyte`, `short`, `ushort`, `int`, `uint`, `long`, `ulong`, `char`, `float`, `double`, `string` и любые перечисления `enum` |
+| Значения Unity | `Vector2`, `Vector3`, `Vector4`, `Vector2Int`, `Vector3Int`, `Quaternion`, `Color`, `Color32`, `Rect`, `RectInt`, `Bounds`, `BoundsInt`, `Matrix4x4`, `LayerMask`, `Plane`, `Ray`, `Ray2D` |
+| Объекты Unity | `GameObject`, любые компоненты, включая другие собственные скрипты, и ресурсы, например `Material`, `Mesh`, `Texture2D` или `AudioClip` |
+| Кривые | `AnimationCurve`, `Gradient` |
+| События | `UnityEvent` компилируется и сохраняет обработчики в окне Inspector, но в текущем CCK они никогда не вызываются (см. [Поля UnityEvent](#unityevent-fields)) |
+| Собственные типы | Классы и структуры с атрибутом `[Serializable]` и ключевым словом `partial` (см. ниже) |
+| Коллекции | `T[]` и `List<T>` любого из перечисленных выше типов |
 
-Структуры Unity (`Vector3`, `Quaternion`, `Color`, `Bounds` и другие) сериализуются по правилам для типов Unity при наличии привязок WASM. Для стандартных структур такие привязки предусмотрены.
+Следующие типы не поддерживаются, и поля этих типов пропускаются без предупреждения: `decimal`, `Dictionary` и другие типы коллекций, массивы или списки массивов или списков (`int[][]`, `List<int[]>`), собственные обобщённые классы и поля, типом которых является интерфейс. Тип `UnityEvent<T>` вообще не компилируется.
 
-## Атрибуты сериализации [#the-attributes]
+## Собственные классы и структуры
 
-В пространстве имён `WasmScripting` объявлены оба атрибута, `WasmScripting.WasmSerializedAttribute` и `WasmScripting.NonWasmSerializedAttribute`.
+Укажите для класса или структуры атрибут `[System.Serializable]` и ключевое слово `partial`. Атрибут `[Serializable]` нужен Unity для отображения типа в окне Inspector, а при сборке код его сериализации генерируется во второй части класса или структуры с ключевым словом `partial`. Атрибут `[WasmSerialized]` на классе тоже подходит для сборки, но в таком случае Unity не показывает и не сохраняет поле. На структуры этот атрибут вообще нельзя ставить.
 
-```csharp
-[AttributeUsage(AttributeTargets.Field | AttributeTargets.Class)]
-public class WasmSerializedAttribute : Attribute {}   // include
+Каждое поле экземпляра такого типа должно сериализоваться по приведённым выше правилам: быть публичным и поддерживаемого типа либо иметь атрибут `[SerializeField]`. Достаточно одного закрытого вспомогательного поля, поля с атрибутом `[NonSerialized]` или `[NonWasmSerialized]` либо автосвойства, чтобы весь тип стал неподдерживаемым. Все поля такого типа пропускаются без предупреждения. Храните вспомогательное состояние в самом скрипте или в отдельном типе, который не сериализуется. Методы и поля с модификаторами `static` и `const` допустимы.
 
-[AttributeUsage(AttributeTargets.Field)]
-public class NonWasmSerializedAttribute : Attribute {} // exclude
-```
+## Ссылки на объекты и ресурсы
 
-### Атрибут `[WasmSerialized]` для поля [#wasmserialized-on-a-field]
+Поле со ссылкой хранит дескриптор объекта в игре (см. [Работа скриптов](architecture.md#object-references-are-handles)). Возможные операции с ним зависят от того, на что указывает ссылка:
 
-Пометьте непубличное поле этим атрибутом, чтобы его значение сохранилось при сериализации.
-
-```csharp
-public partial class LapState : WasmBehaviour
-{
-    [WasmSerialized] private int bestLapMs = int.MaxValue;
-}
-```
-
-### Атрибут `[WasmSerialized]` для класса [#wasmserialized-on-a-class]
-
-Чтобы сериализатор сохранил поля собственного класса, который не относится к типам Unity, укажите атрибут на самом классе. Без атрибута сериализатор обработает ссылку на объект, а его содержимое пропустит.
-
-```csharp
-[WasmSerialized]
-public class Checkpoint
-{
-    public int  index;
-    public Vector3 position;
-}
-
-public partial class Track : WasmBehaviour
-{
-    public Checkpoint[] checkpoints;  // array of a WasmSerialized class -> deep serialized
-}
-```
-
-### Атрибут `[NonWasmSerialized]` для публичного поля [#nonwasmserialized-on-a-public-field]
-
-Чтобы исключить из сериализации временное состояние интерфейса или данные отладки, пометьте этим атрибутом соответствующее публичное поле.
-
-```csharp
-public partial class Hud : WasmBehaviour
-{
-    public int score;
-    [NonWasmSerialized] public float debugAnimatedValue;  // not baked
-}
-```
-
-## Этапы сериализации и десериализации [#when-serialization-happens]
-
-1. Во время сборки `WasmBuildProcessor.BuildScripts` вызывает `WasmSerializer.SerializeBehaviour(component, eventContext)` для каждого компонента `WasmBehaviour` в сцене. Состояние из окна Inspector сохраняется в объекте `WasmSerializedObject`, который содержит массив `references[]` и двоичный блок данных. Этот объект записывается в поле `WasmRuntimeBehaviour.serializationData` компонента, созданного взамен исходного.
-2. Во время выполнения, при инициализации виртуальной машины, `AccessManager.FromObject(behaviour, CVRScriptScopeContext.Self, overrideScope: true)` возвращает дескриптор WASM для каждого компонента. Затем `MarshalSerializedObject(vmData)` копирует сериализованный двоичный блок в память модуля WASM и возвращает указатель, по которому модуль при вызове `_deserializeInstance(handle, ptr)` восстанавливает значения полей.
- 81 Поскольку вместе с двоичным блоком передаётся массив `references[]` со ссылками на объекты Unity, ссылки в полях типов GameObject и Component остаются действительными и после сборки, и во время выполнения.
-
-## Данные, которые не сохраняются при сериализации [#what-does-not-survive-serialization]
-
-| Что | Почему |
+| На что ссылается поле | В игре |
 | --- | --- |
-| Поля неподдерживаемых типов без `[WasmSerialized]` | После десериализации всегда имеют значение null. |
-| Локальные переменные в методах | Существуют только во время выполнения. |
-| Статические поля | Хранятся в глобальном состоянии модуля WASM и относятся сразу ко всем его компонентам. При перезапуске виртуальной машины это состояние теряется. |
-| Делегаты / указатели на функции / необработанные нативные указатели | Сериализация их пропускает. |
+| Объект или компонент в собственном контенте скрипта | Действующая ссылка, через которую можно читать и изменять объект. |
+| Другой собственный скрипт | Сам объект скрипта с его полями и методами. |
+| Ресурс, например материал, меш, текстура или аудиоклип | Ссылка, через которую можно читать и изменять ресурс. |
+| Префаб из ресурсов проекта | Недоступен для использования: все вызовы с проверкой доступа завершаются ошибкой, включая `Instantiate`. Укажите ссылку на копию в сцене или предмете. |
+| Собственный ScriptableObject | Не поддерживается. В модуле нет копии класса или данных ресурса, поэтому храните общие данные в скрипте. |
 
-## События UnityEvent [#unityevents]
+Поля `AnimationCurve` и `Gradient` содержат действующие ссылки на экземпляры этих объектов в игре, поэтому `speedCurve.Evaluate(t)` вызывает метод игры. Если вычисления выполняются часто, кешируйте результаты.
 
-При сборке постоянные вызовы, настроенные в окне Inspector в Unity (например, для `Button.onClick`), перенаправляются на `WasmRuntimeBehaviour.TriggerScriptEvent*(...)`. При этом меняется только цель вызова, а исходные сериализованные значения `m_Arguments`/`m_Mode` сохраняются. Подробности приведены на странице [Перенастройка событий Unity](unity-events-rewiring.md).
+## Поля UnityEvent
 
-## Интерфейс-маркер [#interface]
+Поле `public UnityEvent` компилируется, и в окне Inspector отображается обычный список событий. Однако при сборке в текущем CCK добавленные в этом списке обработчики не подключаются. Вызов `Invoke()` для поля ничего не делает независимо от выбранных обработчиков, при этом ни при сборке, ни в игре предупреждений нет. Вызывайте нужные методы из скрипта напрямую, например через поле со ссылкой на другой скрипт.
 
-Сериализатор определяет, какие объекты обрабатывать, по интерфейсу-маркеру `IWasmSerialized`. Он распознаёт оба варианта интерфейса, `WasmScripting.IWasmSerialized` и `IWasmSerialized`. Класс `WasmBehaviour` реализует интерфейс неявно.
+В обратном направлении всё работает, в том числе с аргументами. Кнопка интерфейса или компонент CVR Interactable может вызывать скрипт, как описано на странице [Вызов скриптов из событий Unity](unity-events-rewiring.md).
 
-## Выбор атрибутов [#practical-guidance]
+## Выполнение кода при сериализации и десериализации
 
-| Данные | Что делать |
+Для выполнения дополнительного кода предусмотрены два события. Событие `OnBeforeSerialize` вызывается в редакторе Unity при сборке, непосредственно перед считыванием значений. В нём можно вычислить данные, которые попадут в сборку. Событие `OnAfterDeserialize` вызывается в игре сразу после применения значений и до `Awake`. Исключение в `OnAfterDeserialize` останавливает весь модуль, поэтому оставляйте в нём только простые операции.
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class BuildTimeTable : WasmBehaviour
+{
+    public float[] sineTable;
+
+    // Runs in the Unity editor when you build, before the values are saved.
+    void OnBeforeSerialize()
+    {
+        sineTable = new float[64];
+        for (int i = 0; i < sineTable.Length; i++)
+            sineTable[i] = Mathf.Sin(i / 64f * Mathf.PI * 2f);
+    }
+
+    // Runs in the game right after the saved values are applied, before Awake.
+    void OnAfterDeserialize()
+    {
+        Debug.Log("[Table] loaded " + sineTable.Length + " entries");
+    }
+}
+```
+
+## Атрибуты Inspector
+
+Модуль поддерживает следующие атрибуты Unity для полей: `[SerializeField]`, `[HideInInspector]`, `[Header]`, `[Space]`, `[Tooltip]`, `[Range]`, `[ColorUsage]`, а для классов доступны `[RequireComponent]` и `[DefaultExecutionOrder]` (последний компилируется, но не действует, см. [Порядок выполнения](events.md#execution-order)). Другие атрибуты Unity, например `[TextArea]`, `[Min]`, `[ContextMenu]` или `[FormerlySerializedAs]`, компилируются в Unity, но при сборке WASM возникает ошибка `CS0246`. Если они нужны в редакторе, поместите их под условие `#if !CVR_SCRIPTING_ENVIRONMENT` (см. [Создание скрипта WASM](authoring.md#compile-defines)).
+
+## Данные, которые не сохраняются
+
+| Данные | Что происходит |
 | --- | --- |
-| Значения, которые нужно показать в Inspector | Храните их в публичных полях, чтобы значения сохранялись и их было удобно менять. |
-| Закрытые вспомогательные поля, значения которых нужно сохранять между игровыми сеансами | Добавьте `[WasmSerialized]`. |
-| Кеши и состояние интерфейса, которые вы заново создаёте в `Start` или `OnEnable` | Добавьте `[NonWasmSerialized]` на публичное поле или оставьте его закрытым без `[WasmSerialized]`. |
-| Собственные типы данных | Пометьте класс атрибутом `[WasmSerialized]`. Для полей действуют обычные правила с учётом доступности поля и атрибутов. |
+| Изменения, внесённые скриптом во время выполнения | Теряются при выгрузке контента. Для сохранения данных мира используйте [Файловое хранилище](file-storage.md). |
+| Состояние на других клиентах | Каждый клиент, в том числе клиент игрока, подключившегося позже, начинает работу со значениями из Inspector. Передавайте состояние через [Сетевой обмен](networking.md). |
+| Значения полей исходного объекта при его копировании с помощью `Instantiate` | Скрипты копии получают значения из Inspector, сохранённые при сборке. Установите нужные значения в копии после `Instantiate`. |
+| Поля с модификатором `static` | Общие для всех скриптов одного контента. Сбрасываются при каждой его загрузке. |
+| Поля неподдерживаемых типов | Значения, заданные инициализаторами полей. |
 
-## См. также [#related]
+## См. также
 
-На странице [Создание скрипта WASM](authoring.md) описано, как применять эти атрибуты при работе над скриптом, а на странице [Жизненный цикл скрипта WASM](runtime-lifecycle.md) приведена последовательность вызовов, которая приводит к `_deserializeInstance`. Для изменения состояния перед сериализацией или после десериализации предусмотрены обработчики `OnBeforeSerialize` / `OnAfterDeserialize`, описанные на странице [События](events.md).
+На странице [Создание скрипта WASM](authoring.md) описано, как использовать эти атрибуты при написании скрипта, в разделе [Жизненный цикл скрипта](runtime-lifecycle.md) указано, когда применяются значения, а на странице [События](events.md) приведён полный список событий.

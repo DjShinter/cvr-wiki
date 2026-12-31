@@ -1,46 +1,46 @@
 ---
 title: "Mga State Behaviour"
-description: "Mga StateMachineBehaviour ng CCK para sa mga state ng Animator, kabilang ang Animator Driver, BodyControl at StateMachineCallbackSender, at ang mga tuntuning pareho nilang sinusunod."
+description: "Mga StateMachineBehaviour na kasama sa CCK para sa mga state ng Animator, ang Animator Driver, BodyControl at StateMachineCallbackSender, at ang mga tuntuning pare-pareho nilang sinusunod."
 tags: [cck, animator, state-behaviours]
 source: "ABI.CCK.Components.AnimatorDriver (Assembly-CSharp.dll)"
-sourceHash: "fb239cfa2177"
+sourceHash: "d201a159476d"
 ---
 
-Ang mga state behaviour ay mga script na ikinakabit sa state o sub-state machine ng Animator Controller, sa halip na sa GameObject. Tumatakbo ang mga ito sa pagpasok o paglabas ng Animator sa state, kaya angkop ang mga ito sa logic na kailangang tumakbo nang isang beses sa bawat transition.
+Ang mga state behaviour ay mga script na maaaring ikabit sa state o sub-state machine ng Animator Controller sa halip na sa GameObject. Tumatakbo ang mga ito kapag pumapasok o lumalabas ang animator sa state, kaya angkop ang mga ito sa logic na dapat tumakbo nang isang beses sa bawat transition sa halip na sa bawat frame.
 
-Buksan ang controller sa Animator window ng Unity, pumili ng state at pindutin ang Add Behaviour sa Inspector. Nalalapat ang behaviour sa sub-state machine sa lahat ng state sa loob nito.
+Para magdagdag ng behaviour, buksan ang controller sa Animator window ng Unity, piliin ang isang state at pindutin ang Add Behaviour sa Inspector. Nalalapat ang behaviour na nasa sub-state machine sa bawat state sa loob nito.
 
 ## Mga behaviour sa CCK [#behaviours-in-the-cck]
 
-May tatlong state behaviour ang CCK. Lahat ay nasa namespace na `ABI.CCK.Components` at kino-compile sa `Assembly-CSharp.dll`.
+May kasamang tatlong state behaviour ang CCK.
 
 | Behaviour | Gamit | Avatar | Prop | World |
 | --- | --- | --- | --- | --- |
-| [Animator Driver](/cck/state-behaviours/animator-driver) | Nagtatakda, kumokopya, nagra-randomize o nagkakalkula ng mga parameter ng Animator sa pagpasok at paglabas. | Oo | Oo | Oo |
-| [BodyControl](/cck/state-behaviours/body-control) | Nag-o-on o nag-o-off ng IK para sa ulo, balakang, mga braso, mga binti at locomotion ng lokal na manlalaro. | Sa gumagamit lamang | Hindi | Hindi |
-| [StateMachineCallbackSender](/cck/state-behaviours/state-machine-callback-sender) | Ipinapasa ang pagpasok at paglabas sa CVR Interactable o Lua script. | Mga Lua receiver | Oo | Oo |
+| [Animator Driver](/cck/state-behaviours/animator-driver) | Nagtatakda, kumokopya, nagra-randomize o nagkakalkula ng mga parameter ng animator sa pagpasok at paglabas sa state. | oo | oo | oo |
+| [BodyControl](/cck/state-behaviours/body-control) | Nag-o-on o nag-o-off ng IK para sa ulo, balakang, mga braso, mga binti at locomotion ng lokal na manlalaro. | para lamang sa gumagamit ng avatar | hindi | hindi |
+| [StateMachineCallbackSender](/cck/state-behaviours/state-machine-callback-sender) | Nagpapasa ng mga abiso sa pagpasok at paglabas sa CVR Interactable o Lua script. | mga Lua receiver | oo | oo |
 
-Nasa GameObject ang component na [CVR Animator Driver](/cck/components/cvr-animator-driver) at kumokopya ito ng 16 na animated float slot sa ibang Animator sa bawat frame. Nasa state ng Animator ang state behaviour na Animator Driver at minsang nagpapatakbo ng listahan ng mga task sa pagpasok at minsan sa paglabas.
+Magkaiba ang state behaviour na Animator Driver at ang component na [CVR Animator Driver](/cck/components/cvr-animator-driver). Nasa GameObject ang component at kumokopya ito ng 16 na animated float slot sa ibang animator sa bawat frame. Nasa state ng animator ang state behaviour at nagpapatakbo ito ng listahan ng mga task sa parameter nang isang beses sa pagpasok at isang beses sa paglabas.
 
 ## Pagpasok at paglabas [#enter-and-exit]
 
-Ginagamit ng laro ang karaniwang `OnStateEnter` at `OnStateExit` ng Unity. Tinatawag ang enter sa simula ng transition papasok sa state at ang exit sa pagtatapos ng transition palabas. Kaya sa gitna ng transition, tumakbo na ang enter ng bagong state habang hinihintay pa ang exit ng lumang state. Mahalaga ang pagkakasunod na ito kapag sumusulat sa parehong parameter ang dalawang state.
+Tumatakbo ang mga behaviour kapag pumapasok o lumalabas ang Unity sa state. Sa simula ng transition papasok sa state tumatakbo ang enter, at sa pagtatapos ng transition palabas tumatakbo ang exit. Kaya habang may transition, tumakbo na ang enter ng bagong state kahit hindi pa tumatakbo ang exit ng lumang state. Isaalang-alang ang pagkakasunod na ito kapag nagsusulat ng value sa parehong parameter ang dalawang state.
 
-## Mga uri ng Animator [#which-animator-is-running]
+## Mga uri ng animator [#which-animator-is-running]
 
-Sa unang pagtakbo, tinutukoy ng Animator Driver at StateMachineCallbackSender ang uri ng Animator na kinalalagyan nila. Pareho ang pagkakasunod ng mga pagsusuri.
+Sa unang pagtakbo, tinutukoy ng Animator Driver at StateMachineCallbackSender kung anong uri ng animator ang kinalalagyan nila, ayon sa pagkakasunod na ito.
 
-| Uri | Batayan ng laro |
+| Uri | Mga animator |
 | --- | --- |
-| Lokal na avatar | Pangunahing Animator ng avatar ng lokal na manlalaro. |
-| Remote na avatar | Pangunahing Animator ng avatar ng ibang manlalaro sa lokal na client. |
+| Lokal na avatar | Pangunahing animator ng avatar ng lokal na manlalaro. |
+| Remote na avatar | Pangunahing animator ng avatar ng ibang manlalaro sa lokal na client. |
 | Prop | Animator saanman sa ilalim ng `CVRSpawnable`. |
-| Iba pa | Lahat ng iba pang Animator, kabilang ang mga Animator ng world at mga sub-Animator ng anumang avatar. |
+| Iba pa | Lahat ng iba pa, kabilang ang mga animator ng world at mga sub-animator sa anumang avatar. |
 
-May epekto lamang ang Local Only sa remote na avatar at prop. Para sa avatar, sa client lamang ng gumagamit nito tumatakbo ang behaviour. Para sa prop, sa client lamang ng nag-spawn nito. Sa iba pang Animator, kabilang ang mga Animator ng world at sub-Animator ng avatar, tumatakbo ito sa bawat client na may Animator anuman ang Local Only.
+May epekto lamang ang opsyong Local Only sa mga uri na remote na avatar at prop. Para sa remote na avatar, nilalaktawan ang behaviour sa lahat maliban sa client ng gumagamit ng avatar. Para sa prop, nilalaktawan ito sa lahat maliban sa client ng manlalarong nag-spawn ng prop. Sa lahat ng iba pang animator, kabilang ang mga animator ng world at mga sub-animator sa mga avatar, binabalewala ang Local Only at tumatakbo ang behaviour sa bawat client na may animator.
 
-Sa BodyControl, tumatakbo lamang ang behaviour kung nasa ilalim ng lokal na manlalaro ang Animator.
+Mas simple ang kondisyon ng BodyControl. May epekto lamang ito kapag nasa ilalim ng lokal na manlalaro ang animator nito.
 
 ## Mga kaugnay na pahina [#related]
 
-Nasa [Mga Setter ng Parameter](/avatars/parameter-setters) ang iba pang paraan ng pagsulat sa mga parameter ng avatar. Nasa [Mga Parameter ng Animator](/avatars/animator-parameters) ang mga core parameter na pinananatiling read-only ng laro.
+Tingnan ang [Mga Setter ng Parameter](/avatars/parameter-setters) para sa lahat ng iba pang paraan ng pagsulat ng value sa mga parameter ng avatar, at ang [Mga Parameter ng Animator](/avatars/animator-parameters) para sa mga core parameter na pinananatiling read-only ng laro.

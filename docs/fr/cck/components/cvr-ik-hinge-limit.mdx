@@ -1,12 +1,12 @@
 ---
 title: "CVR IK Hinge Limit"
-description: "Limite la rotation d’un os piloté par cinématique inverse à un seul axe, comme une charnière."
+description: "Contrainte de type charnière pour un os piloté par cinématique inverse, qui limite sa rotation à un seul axe."
 tags: [cck, components, ik]
 source: "ABI.CCK.Components.CVRIKHingeLimit (Assembly-CSharp.dll)"
-sourceHash: "e23214941849"
+sourceHash: "6de8db4a0345"
 ---
 
-Le composant CVR IK Hinge Limit impose un seul axe de rotation à un os et permet aussi de fixer un angle minimal et un angle maximal. En jeu, il applique cette contrainte à l’aide d’un `RotationLimitHinge` de Final IK sur le même GameObject.
+Le composant CVR IK Hinge Limit permet à un os de tourner autour d’un seul axe, avec la possibilité de restreindre sa rotation entre un angle minimal et un angle maximal. En jeu, il configure un `RotationLimitHinge` de Final IK sur le même GameObject.
 
 <Badge text="Autorisé pour les props" variant="success" />
 
@@ -15,21 +15,19 @@ Le composant CVR IK Hinge Limit impose un seul axe de rotation à un os et perme
 | Nom | Type | Valeur par défaut | Description |
 | --- | --- | --- | --- |
 | `axis` | `Vector3` | `Vector3.forward` | Axe local de la charnière. |
-| `useLimits` | `bool` | `true` | Borne la rotation de la charnière entre `minAngle` et `maxAngle`. Si ce réglage est désactivé, la rotation est libre autour de l’axe. |
+| `useLimits` | `bool` | `true` | Borne la rotation de la charnière entre `minAngle` et `maxAngle`. Si le réglage est désactivé, la rotation est libre autour de l’axe. |
 | `minAngle` | `float` | `-45` | Borne inférieure en degrés. |
 | `maxAngle` | `float` | `45` | Borne supérieure en degrés. |
-| `displayRotation` | `float` | `0` | Fait pivoter le gizmo dans l’éditeur. Ce réglage concerne uniquement l’affichage dans le CCK. |
+| `displayRotation` | `float` | `0` | Réservé au CCK. Fait pivoter le gizmo dans l’éditeur, sans effet sur la contrainte. |
 
 ## Fonctionnement [#behaviour]
 
-Dans `Awake`, le jeu ajoute un `RotationLimitHinge` de Final IK sur le même GameObject et lui transmet les valeurs de `axis`, `useLimits`, `minAngle` et `maxAngle`. Ces valeurs peuvent être animées, car le jeu les recopie à chaque `LateUpdate`.
+Au chargement du prop, le jeu ajoute un `RotationLimitHinge` de Final IK au même GameObject et lui transmet les valeurs de `axis`, `useLimits`, `minAngle` et `maxAngle`. Il les recopie à chaque image, ce qui permet de les animer. Sur un avatar ou dans un monde, le composant est retiré au chargement du contenu.
 
-Lorsque l’objet est sélectionné, l’éditeur affiche l’axe, matérialise la plage de rotation autorisée par un secteur cyan et représente `displayRotation` par une ligne blanche.
+Utilisez ce composant sur les os d’un composant [CVR Leg](cvr-leg). La cinématique inverse de la jambe respecte les limites de rotation des os de ses Segments. Une limite sur une articulation comme le genou empêche donc le solveur de la plier dans le mauvais sens. La contrainte est conservée uniquement sur les props. Un composant CVR Leg sur un avatar ou dans un monde ne peut donc pas l’utiliser.
+
+Lorsque l’objet est sélectionné, l’éditeur affiche l’axe, un secteur cyan représentant la plage de rotation autorisée et une ligne blanche pour `displayRotation`.
 
 ## Pages associées [#related]
 
 Consultez les fiches des composants [CVR IK Angle Limit](cvr-ik-angle-limit) et [CVR Leg](cvr-leg).
-
-## Source [#source]
-
-Le type `ABI.CCK.Components.CVRIKHingeLimit` est défini dans `Assembly-CSharp.dll`.

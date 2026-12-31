@@ -1,20 +1,20 @@
 ---
 title: Jeu au tour par tour
-description: Un morpion à deux joueurs conçu pour les mondes, dans lequel le joueur dont l’identifiant réseau est le plus petit fait autorité, valide chaque coup et diffuse l’état de la grille.
+description: Un morpion à deux joueurs pour les mondes, dans lequel le joueur dont l’identifiant réseau est le plus petit fait autorité, valide chaque coup et diffuse l’état de la grille.
 tags: [wasm, examples, world, game, turn-based, networking]
 source: docs/examples/world/TurnBasedGame.cs
-sourceHash: "40b644388889"
+sourceHash: "3803cce71134"
 ---
 
-Dans ce morpion sur une grille de 3×3 cases, les rôles de X et O reviennent, dans cet ordre, aux deux joueurs dont les identifiants réseau sont les plus petits. X fait donc autorité et valide chaque coup tant qu’il reste dans l’instance. Lorsqu’un autre joueur clique sur une case, son client envoie un `MSG_MOVE` au joueur qui fait autorité. Si le coup est valide, ce dernier l’applique et diffuse le nouvel état à tous les joueurs. Ce petit exemple couvre le fonctionnement complet d’un jeu au tour par tour avec une seule autorité. Les appels utilisés par le script sont aussi disponibles pour les props, mais la grille commune a sa place dans le monde.
+Ce morpion se joue sur une grille de 3×3 cases. Les rôles de X et O sont attribués, dans cet ordre, aux deux joueurs dont les identifiants réseau sont les plus petits. La validation de chaque coup revient au joueur dont l’identifiant réseau est le plus petit, c’est-à-dire X tant qu’il reste dans l’instance. Lorsqu’un joueur clique sur une case, son client envoie un message `MSG_MOVE` au joueur qui fait autorité. Celui-ci joue le coup s’il respecte les règles et diffuse le nouvel état de la grille à tous les joueurs. Cet exemple simple couvre le fonctionnement complet d’un jeu au tour par tour avec une seule autorité. Il est conçu pour un monde. Tous les appels du script sont aussi disponibles pour les props, mais un plateau de jeu partagé a sa place dans le monde.
 
-## Configuration de la scène [#scene-setup]
+## Configuration de la scène
 
-Dans le monde, créez un Canvas comportant une grille de 3×3 boutons. Configurez l’événement `onClick` de chaque bouton pour qu’il appelle `OnCellClicked(int)` sur le composant `TurnBasedGame` avec un entier statique comme argument, de `0` pour la case supérieure gauche à `8` pour la case inférieure droite. À la compilation, le CCK redirige cet appel vers `TriggerScriptEventInt`.
+Créez un Canvas dans le monde et disposez-y neuf boutons en grille de 3×3. Dans la liste On Click () de chaque bouton, configurez un appel à `OnCellClicked(int)` sur le composant `TurnBasedGame` et saisissez un argument entier statique, de `0` pour la case en haut à gauche à `8` pour celle en bas à droite.
 
-Pour chaque case, créez un GameObject enfant doté d’un composant `TextMeshProUGUI`, puis renseignez le tableau `cellLabels[]` dans l’ordre des indices 0 à 8. Prévoyez aussi un libellé `statusLabel` (TMP) qui indique à qui est le tour et qui a gagné, ainsi qu’un bouton Reset relié à `OnResetClicked`. Chacune des deux méthodes appelées par les boutons est `public` et porte l’attribut `[ExternallyVisible]`.
+Ajoutez un enfant doté d’un composant `TextMeshProUGUI` à chaque case, placez le composant `TurnBasedGame` sur un GameObject du monde et renseignez son tableau `Cell Labels` dans l’ordre des indices 0 à 8. Ajoutez un libellé `statusLabel` (TMP) pour indiquer le tour en cours et le vainqueur, ainsi qu’un bouton Reset relié à `OnResetClicked`. Les deux méthodes appelées par les boutons sont `public` et portent l’attribut `[ExternallyVisible]`.
 
-## Protocole des messages [#message-protocol]
+## Protocole des messages
 
 ```text
 MSG_MOVE  = 1   [1 byte tag][4 bytes cellIdx]
@@ -22,9 +22,9 @@ MSG_STATE = 2   [1 byte tag][9 bytes board][1 byte currentTurn][1 byte winner]
 MSG_RESET = 3   [1 byte tag]
 ```
 
-Tous les messages sont envoyés avec `SendType.Reliable`. Les autres joueurs adressent leurs coups et leurs demandes de réinitialisation au seul joueur qui fait autorité (`new short[] { owner.GetNetworkId() }`, où `owner` est le joueur renvoyé par `GetAuthority()`), tandis que celui-ci diffuse les instantanés de l’état à tous les joueurs (`playerIds: null`). À l’envoi, le script prépare chaque message avec un `BufferWriter`, puis le lit à la réception avec un `BufferReader`.
+Tous les messages utilisent `SendType.Reliable`. Les autres joueurs envoient leurs coups et leurs demandes de réinitialisation uniquement au joueur qui fait autorité (`new short[] { owner.GetNetworkId() }`, où `owner` est le résultat de `GetAuthority()`). Ce dernier diffuse les instantanés de l’état à tous les joueurs (`playerIds: null`). Chaque message est préparé avec un `BufferWriter` et lu avec un `BufferReader`.
 
-## Traitement des coups par l’autorité [#the-authority-loop]
+## Traitement des coups par l’autorité
 
 ```mermaid
 sequenceDiagram
@@ -37,35 +37,46 @@ sequenceDiagram
   Note over O: The authority's own click is applied directly, then MSG_STATE goes out
 ```
 
-Seul le joueur qui fait autorité peut modifier sa grille locale en cliquant sur une case. Chez les autres joueurs, la grille est mise à jour à la réception d’un `MSG_STATE` envoyé par ce joueur, ce qui garantit la cohérence de la partie même si l’affichage d’un de ces clients a une image de retard.
+Les autres joueurs ne peuvent pas modifier leur grille locale en cliquant sur une case. Seul le joueur qui fait autorité peut modifier directement la grille. Chez les autres joueurs, elle change à la réception d’un `MSG_STATE` envoyé par celui-ci. La partie reste ainsi cohérente même si l’affichage d’un autre joueur a une image de retard.
 
-## Choix de conception [#design-notes]
+## Choix de conception
 
-L’état partagé ne peut être modifié que par le joueur qui fait autorité. Dans la version actuelle du jeu, `Networking.GetInstanceOwner()` est une implémentation provisoire qui ne renvoie aucun joueur réel et ne permet donc pas de désigner ce joueur. Chaque client appelle `GetAuthority()`, qui retient le plus petit identifiant réseau parmi les joueurs fournis par `Player.GetAllPlayers()`. Puisque le serveur attribue les identifiants et que tous les clients disposent des mêmes valeurs, chacun désigne le même joueur. Le script n’appelle les méthodes qui modifient la grille (`ApplyMove`, `ResetLocal`) que si `IsAuthority()` confirme que le client fait autorité, ou depuis le gestionnaire d’un message reçu par ce client. Le gestionnaire `OnCellClicked` ne modifie directement `board[]` que si le clic vient du joueur qui fait autorité. Réservez-lui cet accès direct.
+Seul le joueur qui fait autorité peut modifier l’état partagé. Dans la version actuelle du jeu, `Networking.GetInstanceOwner()` est une implémentation provisoire qui ne renvoie aucun joueur réel et ne peut donc pas servir à désigner l’autorité. Chaque client exécute `GetAuthority()`, qui sélectionne le joueur ayant le plus petit identifiant réseau parmi ceux renvoyés par `Player.GetAllPlayers()`. Les identifiants réseau sont attribués par le serveur et ont la même valeur sur tous les clients. Chaque client désigne donc le même joueur. Les méthodes qui modifient la grille (`ApplyMove`, `ResetLocal`) sont uniquement appelées dans une branche où `IsAuthority()` est vrai ou lors du traitement d’un message reçu par le joueur qui fait autorité. Dans `OnCellClicked`, le tableau `board[]` n’est modifié directement que si ce joueur est à l’origine du clic. Réservez cet accès direct à ses propres clics.
 
-Vérifiez l’identité de l’expéditeur pour chaque message entrant. Pour empêcher un autre client de falsifier un `MSG_STATE` et d’écraser l’état de la grille, rejetez tout message de ce type qui ne provient pas du joueur désigné par `GetAuthority()`. Pour un `MSG_MOVE`, déterminez le symbole (X ou O) d’après l’identité de l’expéditeur fournie par Player, sans tenir compte d’un symbole que le client pourrait déclarer.
+Vérifiez l’expéditeur de chaque message entrant. Pour empêcher un autre client de falsifier un `MSG_STATE` et d’écraser l’état de la grille, rejetez tout message de ce type dont l’expéditeur ne correspond pas à `GetAuthority()`. Pour un `MSG_MOVE`, déterminez le symbole (X ou O) d’après l’identité de l’expéditeur fournie par son objet Player, sans utiliser une valeur déclarée par son client.
 
-Le joueur qui fait autorité envoie un `MSG_STATE` à chaque coup valide plutôt qu’à chaque image, ce qui représente quelques messages par minute lorsque deux joueurs cliquent à un rythme habituel. Il diffuse aussi l’état depuis `OnPlayerJoined` pour que les nouveaux arrivants le reçoivent immédiatement. Lorsqu’un joueur quitte l’instance, `OnPlayerLeft` le passe en argument à `IsAuthority(player)` pour l’exclure de la vérification, puisqu’il peut encore figurer dans la liste pendant le traitement de l’événement. Si le joueur qui faisait autorité est parti, celui dont l’identifiant réseau est désormais le plus petit prend le relais et rediffuse aussitôt l’état de la grille. Les coups passent par `SendType.Reliable` plutôt que par `SendType.Unreliable`, car la perte d’un message prive le joueur de son tour, ce qui peut le frustrer.
+Un message `MSG_STATE` est envoyé à chaque coup valide plutôt qu’à chaque image. À un rythme de jeu habituel pour deux joueurs, cela représente quelques messages par minute. Le joueur qui fait autorité diffuse aussi l’état depuis `OnPlayerJoined` pour que les nouveaux arrivants le reçoivent immédiatement. Lorsqu’un joueur quitte l’instance, `OnPlayerLeft` le transmet à `IsAuthority(player)` pour l’exclure de la vérification, car il peut encore figurer dans la liste pendant le traitement de l’événement. Si le joueur qui faisait autorité est parti, celui dont l’identifiant réseau est désormais le plus petit prend le relais et rediffuse immédiatement la grille. Les coups sont envoyés avec `SendType.Reliable` plutôt qu’avec `SendType.Unreliable`, car un message perdu fait perdre son tour au joueur, ce qui peut être frustrant.
 
-Si plusieurs coups sont envoyés en même temps, traitez-les dans l’ordre où le client qui fait autorité les reçoit, sans utiliser leurs horodatages. Validez chaque coup arrivé en retard d’après l’état de la grille à sa réception. Comme `Player.GetAllPlayers()` renvoie les joueurs dans un ordre qui varie d’un client à l’autre, écartez leur position dans cette liste pour l’attribution des rôles. La méthode `BindPlayers()` trie les joueurs par identifiant réseau et s’exécute à nouveau lors de `OnPlayerJoined` et de `OnPlayerLeft`.
+Évitez d’ordonner les coups simultanés d’après leurs horodatages. L’ordre local du joueur qui fait autorité prévaut. Les coups qui arrivent en retard sont validés d’après l’état de la grille au moment de leur réception. Comme `Player.GetAllPlayers()` renvoie les joueurs dans un ordre différent sur chaque client, n’utilisez jamais leur position dans cette liste pour attribuer les rôles. La méthode `BindPlayers()` les trie par identifiant réseau et s’exécute à nouveau lors de `OnPlayerJoined` et de `OnPlayerLeft`.
 
-Grâce à l’attribut `[WasmSerialized]` du tableau qui contient la grille, le script retrouve en jeu l’état de test renseigné dans la fenêtre Inspector.
+Unity n’affiche pas les champs privés marqués `[WasmSerialized]`. La grille est donc vide à chaque chargement. Pour définir une position de test dans la fenêtre Inspector, déclarez le tableau sous la forme `[SerializeField] private byte[] board = new byte[9];`.
 
-## Validateur [#validator]
+## Tests en jeu
 
-Collez `TurnBasedGame.cs` dans le [validateur](../../validator.mdx) en sélectionnant le contexte **World**. Ce script définit deux événements de jeu, `OnPlayerJoined` et `OnPlayerLeft`.
+La partie nécessite deux joueurs. Envoyez le monde et rejoignez la même instance depuis deux clients (avec un autre joueur ou un second compte). Build & Test ne charge le monde que sur le client local.
 
-## Pistes d’extension [#extending-it]
+1. Vérifiez que le libellé d’état affiche « X's turn ». Cliquez sur une case depuis le client qui joue X et vérifiez qu’un X apparaît sur les deux clients.
+2. Jouez le tour suivant depuis l’autre client, qui joue O. Un clic hors tour ou sur une case occupée reste sans effet.
+3. Complétez un alignement pour afficher le message de victoire, puis appuyez sur Reset.
+4. Faites rejoindre l’instance à un autre client en cours de partie. Sa grille affiche l’état actuel dès que sa copie du monde est prête.
+
+## Validateur
+
+Collez `TurnBasedGame.cs` dans le [validateur](../../validator.mdx) en sélectionnant le contexte **World**. Le script définit les événements de jeu `OnPlayerJoined` et `OnPlayerLeft`.
+
+## Pistes d’extension
 
 | Extension | Idée |
 | --- | --- |
-| Plus de deux joueurs | Utilisez une file d’attente `Queue<Player>` pour faire passer les spectateurs au rôle de X ou O quand une place se libère. |
+| Plus de deux joueurs | Une file d’attente `Queue<Player>` dans le salon permet aux spectateurs de prendre le rôle de X ou O à mesure que des places se libèrent. |
 | Revanche | Après une victoire, affichez un bouton « Rejouer ? » qui envoie `MSG_RESET`. |
-| Vue spectateur | Les spectateurs voient la grille en lecture seule. `MyMarker` renvoie 0 et leurs clics restent sans effet. |
-| Gestion des déconnexions | Si X quitte l’instance en cours de partie, faites jouer la prochaine personne dans la file d’attente et diffusez le nouvel état. |
-| Temps de jeu limité par tour | Le joueur qui fait autorité impose une limite de 30 secondes par tour. Le joueur dont c’est le tour perd par forfait s’il ne joue pas dans le temps imparti. |
+| Vue spectateur | Les personnes qui ne participent pas voient la grille en lecture seule. `MyMarker` renvoie 0 et leurs clics restent sans effet. |
+| Gestion des déconnexions | Si X quitte l’instance en cours de partie, attribuez son rôle au joueur suivant dans la file d’attente et diffusez le nouvel état. |
+| Temps limité par tour | Le joueur qui fait autorité impose une limite de 30 secondes par tour. Le joueur dont c’est le tour perd par forfait s’il ne joue pas dans le délai imparti. |
 
-## Code source complet [#full-source]
+## Code source complet
+
+Le script est aussi disponible en téléchargement à l’adresse [/assets/examples/world/TurnBasedGame.cs](/assets/examples/world/TurnBasedGame.cs).
 
 ```csharp
 using System;
@@ -312,6 +323,6 @@ public partial class TurnBasedGame : WasmBehaviour
 }
 ```
 
-## Ressources connexes [#related]
+## Ressources connexes
 
-La page [Réseau](../../networking.md) décrit comment confier l’autorité au joueur dont l’identifiant réseau est le plus petit, tandis que la section [Événements réseau](../../events.md#networking-events) répertorie `OnPlayerJoined` et `OnPlayerLeft`. Pour un exemple de synchronisation plus simple, limité à une seule valeur, consultez le [compteur synchronisé sur le réseau (exemple 06)](../06-networked-counter.md).
+La page [Réseau](../../networking.md) décrit comment confier l’autorité au joueur dont l’identifiant réseau est le plus petit. La section [Événements des joueurs](../../events.md#player-events) répertorie `OnPlayerJoined` et `OnPlayerLeft`. Pour un exemple de synchronisation plus simple, limité à une seule valeur, consultez le [compteur synchronisé sur le réseau (exemple 06)](../06-networked-counter.md).

@@ -1,122 +1,100 @@
 ---
 title: Convenções da API
-description: Motivos para o uso de métodos Get e Set nos tipos do CVR e de propriedades nos tipos do Unity, além das mudanças na API WASM.
+description: Organização da API WASM do ChilloutVR, métodos Get e Set nos tipos do CVR, propriedades nos tipos do Unity, namespaces a importar, cópias de listas e mudanças nos membros da API.
 tags: [wasm, api, conventions]
-sourceHash: "eef1bdecd454"
+sourceHash: "2fd8e211de19"
 ---
 
-As APIs do CVR usam métodos explícitos `Get*()` e `Set*()` para sinalizar o custo de cada chamada, que precisa converter dados entre o host e o módulo. Já as APIs do UnityEngine e das bibliotecas continuam a usar propriedades como de costume. Durante os testes fechados, a API disponível ainda muda e algumas alterações quebram a compatibilidade. Consulte esta página se um membro antes disponível como propriedade passar a ser um método.
+Os tipos do CVR na API WASM usam métodos `Get` e `Set`, enquanto os tipos do Unity mantêm as propriedades da API original. Esta página explica essas convenções, os namespaces a importar, alguns comportamentos que podem surpreender quem costuma programar no Unity e os nomes que mudaram nas versões recentes do CCK. A API ainda passa por alterações durante os testes fechados, então consulte esta página quando uma chamada que compilava deixar de compilar.
 
-## API disponível para criadores no CCK 4.0.3-Preview.2-WASM [#author-facing-surface-as-of-cck-403-preview2-wasm]
+## Métodos nos tipos do CVR
 
-### Métodos de acesso nos tipos do CVR [#methods-not-properties-on-cvr-types]
-
-Nos tipos do CVR, toda operação que atravessa o limite da máquina virtual ou retorna um objeto encapsulado do host é exposta como método.
+Nos tipos do CVR (`Player`, `Avatar`, `Prop`, `AvatarPoint`, `LocalPlayer` e os demais), quase todo acesso a dados do jogo é feito por método. Assim, fica explícito no código que cada chamada consulta o jogo. Leia o valor uma vez por quadro e armazene-o em uma variável local para evitar chamar o mesmo método de consulta repetidamente em um laço.
 
 ```csharp
-// Player
-string   userId    = player.GetUserId();
-string   name      = player.GetUsername();
-short    netId     = player.GetNetworkId();
-GameObject rootGO  = player.GetGameObject();
-AvatarPoint view   = player.GetViewPoint();
-AvatarPoint voice  = player.GetVoicePoint();
-Avatar   avatar    = player.GetWornAvatar();
-Prop[]   spawned   = player.GetSpawnedProps();
+using CVR;
+using UnityEngine;
+using WasmScripting;
+using Avatar = CVR.Avatar;   // UnityEngine also has an Avatar type
 
-// Avatar
-Player   wearer    = avatar.GetWearer();
-string   aName     = avatar.GetName();
-string   aId       = avatar.GetContentId();
-GameObject aRoot   = avatar.GetRootObject();
-Transform  aT      = avatar.GetRootTransform();
-avatar.SetCollisionExcludeLayers(someLayerMask);
-LayerMask exclude  = avatar.GetCollisionExcludeLayers();
-avatar.ResetCollisionExcludeLayers();
+public partial class ApiShapes : WasmBehaviour
+{
+    void Start()
+    {
+        Player player = LocalPlayer.PlayerObject;
+        string name    = player.GetUsername();
+        short netId    = player.GetNetworkId();
+        AvatarPoint view = player.GetViewPoint();
+        Avatar avatar  = player.GetWornAvatar();
+        Prop[] props   = player.GetSpawnedProps();
 
-// Prop
-Player   spawner   = prop.GetSpawner();
-string   pName     = prop.GetName();
-string   pId       = prop.GetContentId();
-GameObject pRoot   = prop.GetRootObject();
-Transform  pT      = prop.GetRootTransform();
-prop.Destroy();
+        Player wearer  = avatar.GetWearer();
+        string avatarId = avatar.GetContentId();
+        Transform root = avatar.GetRootTransform();
 
-// World
-World world = World.GetCurrentWorld();
-string wName = world.Name;          // one of the few remaining property accessors
-string wId   = world.ContentId;
+        foreach (Prop prop in props)
+        {
+            Player spawner = prop.GetSpawner();
+            Debug.Log("[Api] " + prop.GetName() + " by " + spawner.GetNetworkId());
+        }
+
+        Debug.Log("[Api] " + name + " " + netId + " " + avatarId + " " + root.position + " " + view.GetPointPosition() + " " + wearer.GetNetworkId());
+    }
+
+    void OnPortalCreated(Portal created)
+    {
+        Player spawner = created.Spawner;         // still a property
+        Vector3 where  = created.GetPosition();   // a method
+        bool anchored  = created.IsAnchored();
+        Debug.Log("[Api] portal by " + spawner.GetNetworkId() + " at " + where + " anchored " + anchored);
+    }
+}
 ```
 
-Cada chamada exige a conversão de dados entre o host e o módulo. A sintaxe de método torna esse custo mais visível que a sintaxe de acesso a propriedades. Isso ajuda a evitar, por exemplo, leituras repetidas de `player.Username` em um loop intensivo sem levar em conta que cada leitura exige uma ida e volta ao host.
+O exemplo funciona em scripts de mundo e prop. Em um script de avatar, `GetUsername()` e `root.position` lançam exceções (veja [Scripts de avatar](permissions.md#avatar-scripts)).
 
-### Propriedades legadas [#legacy-properties-that-remain]
+Algumas propriedades ainda existem. As propriedades `LocalPlayer.PlayerObject` e `Networking.Ping` consultam o jogo a cada leitura. `Portal` ainda tem as propriedades `Spawner`, `RootObject` e `RootTransform`, além dos métodos `GetPosition()`, `GetRotation()`, `SetPosition()`, `SetRotation()` e `IsAnchored()`. O tipo `World` tem o método `World.GetCurrentWorld()` e as propriedades `Name` e `ContentId`, mas na build atual do jogo os três falham em scripts de mundo. O jogo lança `NotImplementedException`, que chega ao script como `WasmRemoteException` com a mensagem `The method or operation is not implemented.`
 
-Como a migração dos tipos do CVR ainda está em andamento, `CVR.Portal` continua a expor algumas propriedades.
+## Propriedades nos tipos do Unity
 
-```csharp
-Player   pSpawner = portal.Spawner;       // still a property
-GameObject pRoot  = portal.RootObject;    // still a property
-Transform  pT     = portal.RootTransform; // still a property
-Vector3  pos      = portal.GetPosition(); // method
-portal.SetPosition(newPos);               // method
-bool     anchored = portal.IsAnchored();  // method
-```
+Os tipos do Unity com binding mantêm as propriedades e os métodos, como `transform.position`, `rigidbody.mass`, `light.color` e `text.text` em um `TextMeshProUGUI`. Cada acesso ainda corresponde a uma chamada ao jogo, e os métodos de escrita só funcionam em objetos do mesmo conteúdo que o script (veja [Permissões](permissions.md#reading-and-changing)). Nem todos os membros do Unity têm binding. Consulte a [Referência de tipos](/wasm/api/types/) antes de usar um membro.
 
-Entre as propriedades que `CVR.World` ainda expõe estão `Name` e `ContentId`, que podem se tornar métodos `Get*()` em uma futura versão de prévia. Na build public-scripting do jogo de 2026-12-08 (build 27217775), porém, as três funções do host de `World` lançam `NotImplementedException`.
+Tipos por valor como `Vector3`, `Quaternion`, `Color`, `Matrix4x4` e `Mathf` funcionam inteiramente dentro do módulo, de modo que os cálculos com esses tipos não exigem chamadas ao jogo.
 
-### Propriedades do UnityEngine e do TMPro [#unityengine--tmpro-unchanged]
+## Namespaces a importar
 
-Os bindings preservam o acesso por propriedades usado no código do Unity.
+Inicie cada script com `using CVR;` e `using WasmScripting;` e use os tipos da API sem o prefixo do namespace. Alguns tipos, como `Networking` e `SendType`, estão em namespaces diferentes no editor do Unity e no módulo. Por isso, um nome totalmente qualificado que funciona em um deles não compila no outro.
 
-```csharp
-transform.position        // property
-transform.localPosition   // property
-rigidbody.mass            // property
-display.text              // property on TextMeshProUGUI
-```
-
-A classe que registra os bindings restringe a escrita em propriedades do Unity sujeitas a verificações de escopo. Na maioria dos casos, a operação exige `CVRScriptScopeContext.Self`. Os detalhes estão nas [orientações sobre permissões](permissions.md#rules-of-thumb).
-
-## Tipos estáticos em `WasmScripting` [#static-types-in-wasmscripting]
-
-O CCK fornece os subsistemas auxiliares como classes estáticas com implementações vazias no namespace `WasmScripting` e as compila em `Assembly-CSharp.dll`.
-
-| Tipo | Membros |
+| Tipo | Finalidade |
 | --- | --- |
-| `WasmScripting.Networking` | `SendMessage(Span<byte>, short[], SendType, bool)`, `SendMessage(BufferWriter, ...)`, `WillMessageBeDropped(int)`, `NetworkCloggedPercentage()`, `GetInstanceOwner()` (implementação provisória que não retorna um jogador real na build atual do jogo, veja [Rede](networking.md#authority-patterns)), propriedade `Ping`, `GetServerStartTime()`, `GetServerUptime()` e o delegate `OnReceiveMessage`. |
-| `WasmScripting.FileStorage` | `ReadFile`, `WriteFile`, `DeleteFile`, `RenameFile`, `FileExists`, `GetFiles`, `GetFileSize`, `GetTotalSize`, `GetTotalCapacity`. Os métodos auxiliares `CanUseFileStorage` e `RequestUseFileStorage` não existem. Chame `WorldPermissions.Request` diretamente. |
-| `WasmScripting.WorldPermissions` | `Request(WorldPermissions)` e a propriedade estática `CurrentPermissions`. |
-| `WasmScripting.WasmUtils` | `GetObjectContext()` (o próprio módulo responde, sem importação do host), `GetScopeContext(UnityEngine.Object)` e `GetOwnerContext()` (ambos fazem chamadas ao host). |
-| `WasmScripting.BufferWriter`, `WasmScripting.BufferReader` | Empacotamento binário para mensagens de rede. Veja [BufferReader e BufferWriter](api/buffer-reader-writer.md). |
+| `Networking` | `SendMessage(BufferWriter writer, short[] playerIds = null, SendType sendType = SendType.Unreliable, bool loopback = false)` e a mesma assinatura com um `Span<byte>`, `WillMessageBeDropped(int)`, `NetworkCloggedPercentage()`, `Ping`, `GetServerStartTime()`, `GetServerUptime()`, `GetInstanceOwner()` e o delegate `OnReceiveMessage`. Na build atual do jogo, `GetServerStartTime()` retorna 0, então `GetServerUptime()` retorna simplesmente o tempo Unix atual em milissegundos, e `GetInstanceOwner()` não retorna nenhum jogador real. Veja [Rede](networking.md). |
+| `BufferWriter`, `BufferReader` | Empacotamento e desempacotamento de mensagens de rede. Veja [BufferReader e BufferWriter](api/buffer-reader-writer.md). |
+| `FileStorage` | `ReadFile`, `WriteFile`, `DeleteFile`, `RenameFile`, `FileExists`, `GetFiles`, `GetFileSize`, `GetTotalSize`, `GetTotalCapacity`. Exclusivo de scripts de mundo, mediante autorização do jogador. Veja [Armazenamento de arquivos](file-storage.md). |
+| `WorldPermissions` | `Request(WorldPermissions)` e `CurrentPermissions`. Exclusivo de scripts de mundo. Veja [Permissões de mundo](world-permissions.md). |
+| `WorldSettings` | `SetPropVisibility(bool)`, `SetPlayerVisibility(bool)`. Exclusivo de scripts de mundo. |
+| `WasmUtils` | `GetOwnerContext()`, `GetScopeContext(UnityEngine.Object)` e `GetObjectContext()`, que retorna o tipo de conteúdo para o qual o módulo foi compilado, sem consultar o jogo. |
+| `LocalPlayer` | `PlayerObject`, `GetPlaySpaceScale()`, `GetPlaySpaceOffset()`, `SetHeadHiddenCamera(Camera, bool)`, `Respawn()`. |
+| `LocalPlayer.CharacterController` | Movimento, gravidade, salto, teletransporte e velocidade do jogador local. Veja [LocalPlayer.CharacterController](api/character-controller.md). |
+| `CVRInput` | Entrada do jogador local e substituição dos valores de entrada em mundos. Veja [CVR Input](api/cvr-input.md). |
 
-Há também tipos estáticos no namespace `CVR`.
+`Avatar` existe tanto como `CVR.Avatar` quanto como `UnityEngine.Avatar`. Quando os dois namespaces são importados, o nome `Avatar` sem prefixo não compila (`CS0104`). Adicione `using Avatar = CVR.Avatar;`, como no exemplo acima.
 
-| Tipo | Membros |
-| --- | --- |
-| `CVR.LocalPlayer` | `PlayerObject`, `GetPlaySpaceScale()`, `GetPlaySpaceOffset()`, `SetHeadHiddenCamera(Camera, bool)`, `Respawn()`. |
-| `CVR.LocalPlayer.CharacterController` | Movimento, gravidade, salto, teletransporte e velocidade do jogador local. Chamadas de movimento como `TeleportTo`, `SetPosition` e `SetVelocity` agora ficam aqui. Veja [LocalPlayer.CharacterController](api/character-controller.md). |
-| `CVR.WorldSettings` | `SetPropVisibility(bool)`, `SetPlayerVisibility(bool)`. Exclusivo de mundos. |
-| `CVR.CVRInput` | Valores de entrada e suas substituições. Veja [CVRInput](api/cvr-input.md). |
+## Cópias de listas e arrays
 
-## Cópias de listas e arrays [#lists-and-arrays-are-copies]
+Um membro com binding que retorna uma lista ou um array, como `Dropdown.options`, `Mesh.vertices` ou `Renderer.materials`, entrega ao script uma nova cópia a cada chamada. Alterar essa cópia, como em `dropdown.options.Add(...)` ou `mesh.vertices[0] = ...`, não altera nada no jogo. Leia o valor em uma variável, modifique-o e atribua-o novamente à propriedade (`renderer.materials = mats;`) ou use o método do próprio tipo para fazer a alteração (`dropdown.AddOptions(...)`, `mesh.SetVertices(...)`). Os objetos dentro da lista funcionam de outra forma. Um elemento como `Dropdown.OptionData` contém uma referência ao objeto original, então é possível alterá-lo diretamente.
 
-Sempre que uma propriedade ou um método com binding retorna uma lista ou um array, como em `Dropdown.options`, `Mesh.vertices` ou `Renderer.materials`, o script recebe uma nova cópia. Alterar a cópia (`dropdown.options.Add(...)`, `mesh.vertices[0] = ...`) não tem efeito no jogo, uma diferença que costuma surpreender quem está habituado ao código do Unity. Guarde o valor em uma variável, altere a cópia e atribua o resultado de volta à propriedade (`renderer.materials = mats;`). Outra opção é fazer a alteração pelo método do próprio tipo (`dropdown.AddOptions(...)`, `mesh.SetVertices(...)`). A cópia da lista ainda pode conter referências aos objetos originais. Um item `Dropdown.OptionData`, por exemplo, é representado por um identificador interno que aponta para o objeto original, por isso é possível editá-lo diretamente.
+## Chamadas que compilam sem efeito
 
-## APIs removidas ou movidas [#known-removed-surface]
+`Debug.DrawLine` e `Debug.DrawRay` compilam, mas não desenham nada. As chamadas exclusivas de mundos compilam em scripts de prop e avatar, nos quais retornam valores padrão (veja [Execução de scripts](architecture.md#what-only-world-scripts-can-call)). Alguns membros estão declarados no módulo WASM do CCK, mas não têm binding no jogo, como todos os membros de `CVR.CVRClone`. A página [APIs não expostas](api/not-exposed.md) lista esses casos.
 
-Após a remoção de `BufferReaderWriter`, use `BufferWriter` para escrever e `BufferReader` para ler. Os métodos `LocalPlayer.SetPosition`, `SetVelocity`, `SetRotation` e outras chamadas de movimento passaram para `LocalPlayer.CharacterController`.
+## Mudanças de nomes na API
 
-A leitura do nome de usuário dispensa `AccessUserIdentity`, permissão do mundo exigida apenas por `GetUserId()`.
+`BufferReaderWriter` foi removido. Use `BufferWriter` para escrever e `BufferReader` para ler. `LocalPlayer.SetPosition`, `SetVelocity`, `SetRotation` e as demais chamadas de movimento foram transferidas para `LocalPlayer.CharacterController`. Dados de jogador que antes eram propriedades, como `player.Username`, agora são acessados por métodos como `player.GetUsername()`.
 
-## Identificação de mudanças na API [#how-to-tell-if-a-surface-has-moved]
+O nome de usuário não requer permissão. Apenas `GetUserId()` depende da permissão de mundo `AccessUserIdentity` e, sem ela, retorna um ID zerado.
 
-Se uma chamada que compilava começar a gerar a mensagem `error CS1061: 'Player' does not contain a definition for 'Username'`, siga os passos na ordem indicada.
+Quando uma chamada que compilava falhar com um erro como `error CS1061: 'Player' does not contain a definition for 'Username'`, procure primeiro o método correspondente ao nome (`GetUsername()`). Depois, consulte a página do tipo na [Referência de tipos](/wasm/api/types/) ou cole o script no [Validador de scripts](validator.mdx), que lista os membros existentes e sugere o mais próximo.
 
-1. Procure nesta página o nome adotado após a migração (`GetUsername()`).
-2. Consulte as implementações vazias do CCK (`CVR.Player`, `WasmScripting.Networking` e as demais classes com implementações vazias em `Assembly-CSharp.dll`), pois elas definem a API disponível para o módulo.
-3. Se a dúvida persistir, localize a importação do host nas classes que registram bindings do CVR no jogo (`PlayerBindings`, `PropBindings`, ...). A nomenclatura das importações segue a API do módulo, de modo que `player.GetUsername()` corresponde a `Player_fn_GetUsername_1`.
+## Tópicos relacionados
 
-## Tópicos relacionados [#related]
-
-Os nomes usados nas importações do módulo WASM estão em [Funções do host do CVR](api/cvr-bindings.md). O fluxo geral de trabalho está em [Criação de um script WASM](authoring.md), e os motivos pelos quais a leitura de uma propriedade pode lançar uma exceção estão em [Permissões](permissions.md).
+A [API do CVR](api/cvr-bindings.md) lista todas as chamadas do CVR e suas regras. [Criação de um script WASM](authoring.md) explica as regras para classes de scripts, e [Permissões](permissions.md) descreve por que uma chamada pode lançar uma exceção.

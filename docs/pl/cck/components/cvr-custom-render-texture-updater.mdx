@@ -2,32 +2,28 @@
 title: "CVR Custom Render Texture Updater"
 description: "Wywołuje metodę Update() przypisanej tekstury CustomRenderTexture co klatkę lub w określonych odstępach."
 source: "ABI.CCK.Components.CVRCustomRenderTextureUpdater (Assembly-CSharp.dll)"
-sourceHash: "8d06f3dcb578"
+sourceHash: "7716fd763266"
 ---
 
-Komponent wywołuje metodę [`Update()`](https://docs.unity3d.com/ScriptReference/CustomRenderTexture.Update.html) przypisanego zasobu [Custom Render Texture](https://docs.unity3d.com/Manual/class-CustomRenderTexture.html) domyślnie w każdej klatce albo najwyżej raz na `updatePeriod` sekund.
+Komponent wywołuje metodę [`Update()`](https://docs.unity3d.com/ScriptReference/CustomRenderTexture.Update.html) przypisanego zasobu [Custom Render Texture](https://docs.unity3d.com/Manual/class-CustomRenderTexture.html) domyślnie co klatkę lub najwyżej raz na `updatePeriod` sekund.
 
 <Badge text="Dozwolone w avatarach, propach i światach" variant="success" />
 
-## Pola [#fields]
+## Pola
 
 | Nazwa | Typ | Opis |
 |-----------------------|-----------------------|-------------|
 | `customRenderTexture` | `CustomRenderTexture` | Tekstura do aktualizacji. Gra pomija aktualizację, gdy pole jest puste. |
-| `updatePeriod` | `float` | Odstęp między aktualizacjami w sekundach, domyślnie `0`. Przy wartości `0` lub mniejszej tekstura aktualizuje się w każdej klatce. |
+| `updatePeriod` | `float` | Odstęp między aktualizacjami w sekundach, domyślnie `0`. Przy wartości `0` lub mniejszej tekstura aktualizuje się co klatkę. |
 
-Przy dodatniej wartości `updatePeriod` komponent aktualizuje teksturę najwyżej raz na podany okres, mierzony według czasu gry (`Time.time`). Gra obsługuje to pole od wersji 2026.4.0, ale komponent w CCK 4.0.3 preview 2 jeszcze go nie serializuje, więc w zawartości utworzonej w tej wersji CCK pole ma początkowo wartość `0`. Skrypty Lua, z wyjątkiem skryptów zdarzeń, mogą odczytywać `updatePeriod` w dowolnym komponencie CVR Custom Render Texture Updater, a ustawiać to pole w komponentach należących do własnej zawartości.
+Przy dodatniej wartości `updatePeriod` komponent aktualizuje teksturę najwyżej raz w podanym okresie, mierzonym według czasu gry (`Time.time`). Gra obsługuje to pole od wersji 2026.4.0, ale w komponencie w CCK 4.0.3 preview 2 jeszcze go nie ma, więc w zawartości zbudowanej w tej wersji CCK pole ma początkowo wartość `0`. W buildzie skryptowym skrypty Lua mogą odczytywać `updatePeriod` w dowolnym komponencie CVR Custom Render Texture Updater i ustawiać je w komponentach należących do własnej zawartości.
 
-Jeśli ustawienia filtra zawartości gracza blokują kamery w oglądanej zawartości, gra usuwa z niej także ten komponent (reguła `Removable.Cameras`).
+Jeśli filtr zawartości innego gracza blokuje kamery w oglądanym avatarze lub propie, gra usuwa u tego gracza również ten komponent.
 
-## Kopie tekstur renderowania [#copied-render-textures]
+## Kopie tekstur renderowania
 
-Gdy podczas wczytywania avatara lub propa gra tworzy dla niego osobną kopię zasobu Custom Render Texture, kopiuje także materiały służące do aktualizacji i inicjalizacji tekstury, o ile odwołują się do tekstury renderowania. Kopie materiałów wskazują wtedy na kopie tekstur danej zawartości zamiast na współdzielone oryginały. Jeśli zasób tekstury ma tryb Realtime, gra przełącza kopię na OnDemand i aktualizuje ją z poziomu obiektu głównego zawartości w odstępach określonych przez `updatePeriod` tekstury, więc aktualizacje ustają, gdy obiekt jest nieaktywny. Późniejsza zmiana `updateMode` lub `updatePeriod` kopii ze skryptu nie zatrzymuje aktualizacji ani nie zmienia odstępów między nimi.
+Przy wczytywaniu avatara lub propa każda jego kopia otrzymuje własną kopię zasobu Custom Render Texture, więc dwaj gracze korzystający z tego samego avatara nie współdzielą jednej tekstury. Jeśli materiały do aktualizacji i inicjalizacji tekstury odwołują się do tekstury renderowania, gra również je kopiuje. Kopie materiałów wskazują wtedy tekstury renderowania danej kopii zawartości zamiast współdzielonych oryginałów. Gra przełącza teksturę ustawioną w trybie Realtime na OnDemand i aktualizuje ją w odstępach określonych w polu Update Period samej tekstury, dopóki obiekt główny avatara lub propa jest aktywny. Gdy staje się nieaktywny, aktualizacje ustają. Późniejsza zmiana `updateMode` lub `updatePeriod` tej kopii ze skryptu nie zatrzymuje aktualizacji ani nie zmienia odstępów między nimi.
 
-## Powiązane komponenty [#related]
+## Powiązane komponenty
 
-[CVR Blitter](cvr-blitter) i [CVR Global Shader Updater](cvr-global-shader-updater)
-
-## Kod źródłowy [#source]
-
-`ABI.CCK.Components.CVRCustomRenderTextureUpdater` w `Assembly-CSharp.dll`.
+Zobacz [CVR Blitter](cvr-blitter) i [CVR Global Shader Updater](cvr-global-shader-updater).

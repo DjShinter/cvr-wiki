@@ -1,36 +1,32 @@
 ---
 title: "CVR Material Updater"
-description: "Przekazuje prędkość liniową i kątową CVR do shadera przez materiał renderera na tym samym obiekcie."
+description: "Zapisuje właściwości shadera CVR opisujące prędkość liniową i kątową w materiale renderera na tym samym obiekcie."
 tags: [cck, components, rendering, materials]
 source: "ABI.CCK.Components.CVRMaterialUpdater (Assembly-CSharp.dll)"
-sourceHash: "fd5c19284b86"
+sourceHash: "ef6c4aee5d3e"
 ---
 
-CVR Material Updater pozwala shaderowi reagować na ruch obiektu. W materiale renderera na tym samym obiekcie GameObject zapisuje dwa wektory opisujące ruch, `_CVR_Velocity` i `_CVR_Angular_Velocity`.
+CVR Material Updater zapisuje dane o ruchu obiektu w dwóch wektorach shadera, `_CVR_Velocity` i `_CVR_Angular_Velocity`, w rendererze na tym samym obiekcie GameObject. Komponent przydaje się, gdy shader ma reagować na ruch.
 
 <Badge text="Dozwolone w avatarach, propach i światach" variant="success" />
 
-W metodzie `Start` CVR Material Updater szuka komponentu [Renderer](https://docs.unity3d.com/ScriptReference/Renderer.html) na tym samym obiekcie GameObject. Bez renderera nie wykonuje żadnych operacji.
+Przy uruchomieniu komponent szuka komponentu [Renderer](https://docs.unity3d.com/ScriptReference/Renderer.html) na tym samym obiekcie GameObject. Jeśli go nie ma, niczego nie wykonuje. Każdy klient oblicza wartości na podstawie własnej kopii obiektu, więc odpowiadają one ruchowi widocznemu na ekranie danego gracza.
 
 ## Pola [#fields]
 
 | Nazwa | Typ | Wartość domyślna | Opis |
-|---|---|---|---|
-| `updateType` | `UpdateType` | `Update` | W trybie `Update` (0) komponent przelicza ruch co klatkę, dzieląc zmianę pozycji przez `Time.deltaTime`. W trybie `FixedUpdate` (1) robi to w każdym kroku fizyki, a dzielnikiem jest `Time.fixedDeltaTime`. |
+|--------------|--------------|----------|-------------|
+| `updateType` | `UpdateType` | `Update` | Tryb `Update` (0) działa w każdej klatce i dzieli wartości przez `Time.deltaTime`. Tryb `FixedUpdate` (1) działa w każdym kroku fizyki i dzieli przez `Time.fixedDeltaTime`. |
 
 ## Właściwości shadera [#shader-properties]
 
 | Właściwość | Wartość |
-|---|---|
-| `_CVR_Velocity` | `(lastPosition - position) / deltaTime`, w jednostkach świata na sekundę. Taka kolejność odejmowania daje wektor skierowany od bieżącej pozycji do poprzedniej. |
-| `_CVR_Angular_Velocity` | Zmiana `rotation.eulerAngles` od poprzedniego kroku, wyrażona w stopniach. Komponent zapisuje różnicę kątów bez dzielenia przez czas. Przejście przez granicę zakresu, na przykład z 359 do 0 stopni, daje duży skok wartości. |
+|-------------------------|-------|
+| `_CVR_Velocity` | `(lastPosition - position) / deltaTime`, w jednostkach świata na sekundę. Ze względu na znak różnicy wektor jest skierowany od aktualnej pozycji do poprzedniej. |
+| `_CVR_Angular_Velocity` | Różnica wartości `rotation.eulerAngles` względem poprzedniego kroku, wyrażona w stopniach, bez dzielenia przez czas. Przejście przez granicę zakresu kątów Eulera (na przykład z 359 do 0) powoduje duży skok wartości. |
 
-Komponent zapisuje oba wektory za pomocą `Renderer.material.SetVector`, dzięki czemu renderer otrzymuje własną instancję materiału. Zadeklaruj oba wektory w shaderze jako właściwości typu `float4`. W pierwszym kroku komponent przyjmuje początek układu współrzędnych za poprzednią pozycję, dlatego tuż po pojawieniu się obiektu może zapisać pojedynczą dużą wartość.
+Komponent zapisuje oba wektory za pomocą `Renderer.material.SetVector`, co zapewnia rendererowi własną instancję materiału. Zadeklaruj je w shaderze jako właściwości typu `float4`. W pierwszym kroku poprzednią pozycją jest początek układu współrzędnych, więc tuż po pojawieniu się obiektu może wystąpić jedna duża wartość.
 
 ## Powiązane komponenty [#related]
 
-[CVR Material Driver](cvr-material-driver) i [CVR Global Shader Updater](cvr-global-shader-updater).
-
-## Źródło [#source]
-
-Typ `ABI.CCK.Components.CVRMaterialUpdater` w bibliotece `Assembly-CSharp.dll`.
+Zobacz także [CVR Material Driver](cvr-material-driver) i [CVR Global Shader Updater](cvr-global-shader-updater).

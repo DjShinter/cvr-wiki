@@ -1,11 +1,11 @@
 ---
 title: "CVR Canvas Wrapper"
-description: "为世界空间的 Canvas 设置交互距离和触发器碰撞体。"
+description: "为世界空间 UI 的 Canvas 设置交互距离和触发器碰撞体。"
 source: "ABI.CCK.Components.CVRCanvasWrapper (Assembly-CSharp.dll)"
-sourceHash: "23ddb9073ac2"
+sourceHash: "6cfa3dbe1584"
 ---
 
-将 CVR Canvas Wrapper 添加到 `Canvas` 所在的游戏对象上，可设置玩家与 UI 交互的最大距离，并生成与 Canvas 尺寸匹配的触发器碰撞体。如果 Canvas 上没有此组件，游戏会按默认设置自动添加。
+在 `Canvas` 所在的游戏对象上添加 CVR Canvas Wrapper，可限制玩家与其交互的距离，并生成大小与 Canvas 匹配的触发器碰撞体。加载道具或世界时，游戏会为所有尚无此组件的 Canvas 自动添加采用默认设置的组件。
 
 <Badge text="已列入白名单（道具、世界）" variant="success" />
 
@@ -13,38 +13,32 @@ sourceHash: "23ddb9073ac2"
 
 | 名称 | 类型 | 默认值 | 说明 |
 |-----------------------|---------|---------|-------------|
-| `interactionDistance` | `float` | `100`   | 允许交互的最大距离，以命中点到射线起点的距离为准。CCK 会将该值限制在 `0` 至 `100`。 |
+| `interactionDistance` | `float` | `100` | 最大交互距离，单位为米，从玩家指针的起点量到命中点。CCK 将此值限制在 `0` 到 `100` 之间，指针本身的最远距离也只有 100 米。 |
 
-游戏中的类另有 `doNotTouchCollider` 字段，启用后组件在 `Start` 中会保留碰撞体原有设置。由于 CCK 不会序列化该字段，因此无法通过 CCK 设置。
+## Unity 事件调用 [#unity-event-calls]
 
-## 属性和方法 [#properties-and-methods]
+Unity 事件可以调用下列方法，但无法修改 `interactionDistance`，因此需要在 Inspector 中设置此字段。
 
 | 名称 | 说明 |
-|----------------------------------------------|-------------|
-| `IsCanvasEnabled`                            | Canvas 存在且其 `isActiveAndEnabled` 成立时，值为 `true`。 |
-| `UpdateColliderForRenderMode()`              | 仅在 `RenderMode.WorldSpace` 模式下启用 `BoxCollider`，并按 `RectTransform` 调整碰撞体尺寸。运行时切换渲染模式后，调用此方法。 |
-| `CVRCanvasWrapper.AddForLegacyCanvas(Canvas)` | 静态方法。为缺少 CVR Canvas Wrapper 的 Canvas 补上该组件，并将其标记为旧版，以便一并添加 `GraphicRaycaster`。 |
+|---------------------------------|-------------|
+| `UpdateColliderForRenderMode()` | 仅当 Canvas 处于 World Space 模式时才启用 `BoxCollider`，并按 `RectTransform` 调整其尺寸。在运行时切换渲染模式或调整 Canvas 尺寸后调用此方法。 |
 
 ## 运行方式 [#behaviour]
 
-组件会在同一个游戏对象上查找 `Canvas`，找不到时会记录错误并销毁自身。
+同一游戏对象上必须有 `Canvas` 组件，否则组件会记录日志 `CVRCanvasWrapper requires a Canvas component on the GameObject.` 并移除自身。
 
-如果游戏对象上没有 `BoxCollider`，组件会在 `Start` 中补上。只有自动添加并标记为旧版的 CVR Canvas Wrapper 才会一并添加 `GraphicRaycaster`，手动配置时须自行添加。组件将碰撞体设为触发器，宽高取矩形的 `sizeDelta`，深度取 `0.0125 / lossyScale.z`，中心则按轴心位置偏移。尺寸算得 NaN 或无穷大时，改用 `0.0125`。
+组件启动时，如果没有 `BoxCollider`，会自动添加一个。只有由游戏自动添加的 CVR Canvas Wrapper 才会同时添加 `GraphicRaycaster`，因此手动添加 CVR Canvas Wrapper 时也需要自行添加射线检测组件。碰撞体会被设为触发器，宽高与 Canvas 的矩形区域相同，深度为 0.0125 米，中心位置根据轴心确定。
 
-组件会在 `Start` 时将 Canvas 的 `worldCamera` 设为玩家当前使用的摄像机，之后每次在桌面模式与 VR 模式之间切换时，都会重新设置。
+游戏将 Canvas 的 Event Camera 设为玩家的摄像机，此后每次玩家在桌面模式和 VR 模式之间切换时都会重新设置。道具加载时，处于非 World Space 模式的 Canvas 会连同所在游戏对象一起被删除。avatar 则完全不允许使用 Canvas。
 
 :::tip[超出 Canvas 范围的 UI 元素]
-生成的碰撞体只覆盖 Canvas 的矩形区域，因此超出 `Canvas` 宽高范围的可交互元素需要单独配置碰撞体。
+生成的碰撞体仅覆盖 Canvas 的矩形区域，因此位于 `Canvas` 宽高范围之外的可交互元素需要单独配置碰撞体。
 :::
 
-:::tip[交互禁用]
-要禁止玩家与世界空间的 Canvas 交互，添加 CVR Canvas Wrapper 后将其禁用即可。
+:::tip[禁用交互]
+要阻止玩家与世界空间的 Canvas 交互，添加此组件后将其禁用，同时确保 Canvas 本身没有碰撞体。禁用的组件不会启动，因此不会添加碰撞体，指针会直接穿过 Canvas。
 :::
 
 ## 相关组件 [#related]
 
 另见 [CVR Input Field Keyboard Handler](cvr-input-field-keyboard-handler) 和 [CVR Interactable](cvr-interactable)。
-
-## 源码 [#source]
-
-组件对应 `Assembly-CSharp.dll` 中的 `ABI.CCK.Components.CVRCanvasWrapper` 类型。

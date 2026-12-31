@@ -1,111 +1,145 @@
 ---
 title: Serialização
-description: "Campos de WasmBehaviour que levam ao script os valores configurados no Inspector e atributos para incluir ou excluir campos da serialização."
+description: Quais valores do Inspector chegam aos campos de um script WASM do ChilloutVR, os tipos e atributos compatíveis, as referências a objetos e assets, os campos UnityEvent e os dados que não são salvos.
 tags: [wasm, serialization]
 source: "WasmScripting.WasmSerializedAttribute (Assembly-CSharp.dll)"
-sourceHash: "325d825ffc60"
+sourceHash: "962b1ae39cb3"
 ---
 
-A serialização permite que os valores configurados no Inspector do Unity cheguem ao script. Durante a build, o estado do `WasmBehaviour` é serializado com esses valores iniciais, que o módulo WASM recupera quando o comportamento é instanciado. A serialização inclui por padrão os campos públicos de tipos compatíveis. Use `[WasmSerialized]` para incluir campos privados ou classes personalizadas e `[NonWasmSerialized]` para excluir um campo público.
+Os valores configurados em um script no Inspector do Unity são salvos durante a build, e o jogo os restaura nos campos quando o conteúdo carrega, antes de `Awake`. A serialização serve exclusivamente para levar os valores do editor ao jogo. Nenhuma alteração feita pelo script em tempo de execução é salva, e cada carregamento parte novamente dos valores do Inspector. Para conservar dados entre visitas, um script de mundo precisa gravá-los com o [armazenamento de arquivos](file-storage.md).
 
-## Comportamento padrão [#default-behavior]
+## Campos incluídos
 
-Sem atributos, o serializador só inclui campos de instância públicos de tipos compatíveis. O campo também precisa pertencer a uma subclasse de `WasmBehaviour` ou a uma cadeia de classes que possam ser serializadas. A tabela reúne os tipos descritos no comentário de documentação de `WasmSerializedAttribute`.
+| Campo | Incluído |
+| --- | --- |
+| Campo de instância `public` de um tipo compatível | Sim, exceto se tiver `[NonWasmSerialized]` ou `[System.NonSerialized]`. |
+| Campo `private`, `protected` ou `internal` com `[SerializeField]` | Sim, e o Unity o exibe no Inspector. |
+| Campo `private` com `[WasmSerialized]` | Sim, mas o Unity não o exibe nem o salva. A serialização leva apenas o valor que o campo tem no editor no momento da build. |
+| Campos `static` e `const` | Não. |
+| Propriedades, inclusive propriedades automáticas | Não. |
+| Campo `public readonly` | A build falha com `CS0192`. Adicione `[NonWasmSerialized]` ou remova `readonly`. |
+
+Para editar um campo privado no Inspector, use `[SerializeField]`, exatamente como no Unity. O atributo `[WasmSerialized]` só é útil para um valor calculado no editor, por exemplo, em `OnBeforeSerialize`.
+
+Um campo excluído da serialização não fica vazio no jogo. Ele contém o valor atribuído pelo inicializador de campo ou pelo construtor, pois o jogo cria o script com `new` antes de aplicar os valores salvos.
+
+```csharp
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+using WasmScripting;
+
+[Serializable]
+public partial class Checkpoint
+{
+    public string name;
+    public Transform marker;
+    public float bonusSeconds;
+}
+
+public partial class FieldsDemo : WasmBehaviour
+{
+    [Header("Race")]
+    [Range(1, 10)] public int laps = 3;
+    [Tooltip("Seconds before the race starts")]
+    public float countdown = 5f;
+    public Checkpoint[] checkpoints;
+    public List<Color> teamColors;
+    public AnimationCurve speedCurve;
+
+    [SerializeField] private Transform startLine;
+    [NonWasmSerialized] public float elapsed;
+    private int currentLap = 1;
+
+    void Start()
+    {
+        Debug.Log("[Race] lap " + currentLap + ", " + checkpoints.Length + " checkpoints, start at " + startLine.position);
+    }
+}
+```
+
+## Tipos compatíveis
 
 | Categoria | Tipos |
 | --- | --- |
-| Tipos primitivos do C# | `bool`, `byte`, `sbyte`, `short`, `ushort`, `int`, `uint`, `long`, `ulong`, `float`, `double`, `decimal`, `char`, `string` |
-| Objetos do Unity | Subclasses de `UnityEngine.Object` (`GameObject`, `Component`, `ScriptableObject` e assets) |
-| Coleções | `T[]`, `IList<T>` e `IDictionary<K,V>`, desde que `T`, `K` e `V` também possam ser serializados |
+| Valores do C# | `bool`, `byte`, `sbyte`, `short`, `ushort`, `int`, `uint`, `long`, `ulong`, `char`, `float`, `double`, `string` e qualquer `enum` |
+| Valores do Unity | `Vector2`, `Vector3`, `Vector4`, `Vector2Int`, `Vector3Int`, `Quaternion`, `Color`, `Color32`, `Rect`, `RectInt`, `Bounds`, `BoundsInt`, `Matrix4x4`, `LayerMask`, `Plane`, `Ray`, `Ray2D` |
+| Objetos do Unity | `GameObject`, qualquer componente, inclusive os outros scripts do próprio conteúdo, e assets como `Material`, `Mesh`, `Texture2D` ou `AudioClip` |
+| Curvas | `AnimationCurve`, `Gradient` |
+| Eventos | `UnityEvent` compila e mantém os listeners no Inspector, mas eles nunca são executados no CCK atual (consulte [Campos UnityEvent](#unityevent-fields)) |
+| Tipos personalizados | Classes e estruturas marcadas com `[Serializable]` e `partial` (consulte a seção a seguir) |
+| Coleções | `T[]` e `List<T>` de qualquer tipo acima |
 
-O serializador aplica às estruturas do Unity (`Vector3`, `Quaternion`, `Color`, `Bounds`, entre outras) o mesmo tratamento que dá aos demais tipos do Unity, desde que o tipo tenha um binding no WASM, como é o caso das estruturas padrão.
+Os seguintes tipos não são compatíveis, e os campos desses tipos são ignorados sem aviso: `decimal`, `Dictionary` e os demais tipos de coleção, arrays ou listas de arrays ou listas (`int[][]`, `List<int[]>`), classes genéricas personalizadas e campos cujo tipo é uma interface. `UnityEvent<T>` nem chega a compilar.
 
-## Atributos [#the-attributes]
+## Classes e estruturas personalizadas
 
-No namespace `WasmScripting` ficam os atributos `WasmScripting.WasmSerializedAttribute` e `WasmScripting.NonWasmSerializedAttribute`.
+Marque a classe ou estrutura com `[System.Serializable]` e `partial`. O Unity precisa de `[Serializable]` para exibir o tipo no Inspector, e a build gera o código que o salva na outra parte da declaração `partial`. O atributo `[WasmSerialized]` em uma classe também funciona para a build, mas nesse caso o Unity não exibe nem salva o campo. Esse atributo não pode ser aplicado a uma estrutura.
 
-```csharp
-[AttributeUsage(AttributeTargets.Field | AttributeTargets.Class)]
-public class WasmSerializedAttribute : Attribute {}   // include
+Cada campo de instância do tipo precisa atender às regras de inclusão acima. Deve ser público e de um tipo compatível, ou ter `[SerializeField]`. Basta um campo auxiliar privado, um campo marcado com `[NonSerialized]` ou `[NonWasmSerialized]`, ou uma propriedade automática para que o tipo inteiro seja incompatível, e todos os campos desse tipo sejam ignorados sem aviso. Mantenha o estado auxiliar no próprio script ou em um segundo tipo que não passe pela serialização. Métodos e campos `static` e `const` são permitidos.
 
-[AttributeUsage(AttributeTargets.Field)]
-public class NonWasmSerializedAttribute : Attribute {} // exclude
-```
+## Referências a objetos e assets
 
-### `[WasmSerialized]` em um campo [#wasmserialized-on-a-field]
+Um campo de referência contém um identificador interno que aponta para o objeto no jogo (consulte [Execução de scripts](architecture.md#object-references-are-handles)). As operações disponíveis dependem do alvo da referência:
 
-O atributo permite incluir na serialização um campo de visibilidade restrita.
-
-```csharp
-public partial class LapState : WasmBehaviour
-{
-    [WasmSerialized] private int bestLapMs = int.MaxValue;
-}
-```
-
-### `[WasmSerialized]` em uma classe [#wasmserialized-on-a-class]
-
-Para serializar os campos de uma classe personalizada externa ao Unity, aplique o atributo à própria classe, pois, sem ele, o serializador visita apenas a referência ao objeto e ignora o conteúdo da instância.
-
-```csharp
-[WasmSerialized]
-public class Checkpoint
-{
-    public int  index;
-    public Vector3 position;
-}
-
-public partial class Track : WasmBehaviour
-{
-    public Checkpoint[] checkpoints;  // array of a WasmSerialized class -> deep serialized
-}
-```
-
-### `[NonWasmSerialized]` em um campo público [#nonwasmserialized-on-a-public-field]
-
-Use esse atributo para excluir da serialização o estado temporário da interface ou da depuração.
-
-```csharp
-public partial class Hud : WasmBehaviour
-{
-    public int score;
-    [NonWasmSerialized] public float debugAnimatedValue;  // not baked
-}
-```
-
-## Etapas da serialização [#when-serialization-happens]
-
-1. Durante a build, `WasmBuildProcessor.BuildScripts` chama `WasmSerializer.SerializeBehaviour(component, eventContext)` para cada `WasmBehaviour` da cena. A chamada reúne os valores configurados no Inspector em um `WasmSerializedObject` com `references[]` e um bloco de dados binários. O componente substituto armazena esse objeto em `WasmRuntimeBehaviour.serializationData`.
-2. Em tempo de execução, ao inicializar a máquina virtual, `AccessManager.FromObject(behaviour, CVRScriptScopeContext.Self, overrideScope: true)` atribui a cada comportamento um identificador interno do WASM. Em seguida, `MarshalSerializedObject(vmData)` copia o bloco de dados binários para a memória do módulo e devolve um ponteiro, usado na chamada `_deserializeInstance(handle, ptr)` para que o módulo reconstitua os valores dos campos.
-
-Como `references[]`, o array de referências a objetos do Unity, acompanha o bloco de dados binários, os campos dos tipos GameObject e Component mantêm em tempo de execução as referências registradas na build.
-
-## Dados excluídos da serialização [#what-does-not-survive-serialization]
-
-| Dados excluídos | Comportamento |
+| O campo aponta para | No jogo |
 | --- | --- |
-| Campos de tipos fora da lista de compatibilidade e sem `[WasmSerialized]` | O valor é sempre nulo após a desserialização. |
-| Variáveis locais em métodos | Existem apenas em tempo de execução. |
-| Campos estáticos | Pertencem ao estado global do módulo, compartilhado entre os comportamentos, e persistem apenas até a reinicialização da máquina virtual. |
-| Delegates, ponteiros de função e ponteiros nativos brutos | A serialização deixa de fora esses valores. |
+| Um objeto ou componente do próprio conteúdo | Uma referência ao objeto em execução, que permite leitura e alteração. |
+| Outro script do próprio conteúdo | O próprio objeto de script, com seus campos e métodos. |
+| Um asset, como material, malha, textura ou clipe de áudio | Uma referência que permite leitura e alteração. |
+| Um asset de prefab do projeto | Inutilizável, pois todas as chamadas que passam por verificação de acesso falham, inclusive `Instantiate`. Use como referência uma cópia na cena ou no prop. |
+| Um ScriptableObject personalizado | Incompatível. O módulo não contém uma cópia da classe nem dos dados do asset, portanto mantenha os dados compartilhados em um script. |
 
-## UnityEvents [#unityevents]
+Os campos `AnimationCurve` e `Gradient` chegam como referências à cópia em uso no jogo, portanto `speedCurve.Evaluate(t)` é uma chamada ao jogo. Se as avaliações forem frequentes, guarde os resultados em cache.
 
-Durante a build, as chamadas persistentes configuradas no Inspector do Unity, como as de `Button.onClick`, passam a chamar `WasmRuntimeBehaviour.TriggerScriptEvent*(...)`. A build altera somente o destino da chamada e preserva o estado original serializado em `m_Arguments` e `m_Mode`. O processo está descrito em [Redirecionamento de eventos do Unity](unity-events-rewiring.md).
+## Campos UnityEvent
 
-## Interface [#interface]
+Um campo `public UnityEvent` compila e exibe a lista habitual de eventos no Inspector, mas no CCK atual a build não conecta os listeners adicionados ali. A chamada `Invoke()` no campo não faz nada, independentemente dos listeners, e nem a build nem o jogo emitem um aviso. Chame os métodos necessários a partir do script, por exemplo, por meio de um campo que referencia o outro script.
 
-O serializador identifica os tipos que participam da serialização pela interface de marcação `IWasmSerialized`, nas formas `WasmScripting.IWasmSerialized` e `IWasmSerialized`, que a classe `WasmBehaviour` implementa implicitamente.
+O sentido inverso, em que um botão da interface ou um CVR Interactable chama o script, funciona com argumentos e está descrito em [Chamadas a scripts por eventos do Unity](unity-events-rewiring.md).
 
-## Orientações práticas [#practical-guidance]
+## Execução de código antes e depois da serialização
 
-| Dados | Configuração |
+Dois eventos permitem executar código nessas etapas. `OnBeforeSerialize` é executado no editor do Unity durante a build, logo antes da leitura dos valores, o que permite calcular dados que serão incluídos na build. `OnAfterDeserialize` é executado no jogo logo após a aplicação dos valores e antes de `Awake`. Uma exceção em `OnAfterDeserialize` interrompe o módulo inteiro, então mantenha esse código simples.
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class BuildTimeTable : WasmBehaviour
+{
+    public float[] sineTable;
+
+    // Runs in the Unity editor when you build, before the values are saved.
+    void OnBeforeSerialize()
+    {
+        sineTable = new float[64];
+        for (int i = 0; i < sineTable.Length; i++)
+            sineTable[i] = Mathf.Sin(i / 64f * Mathf.PI * 2f);
+    }
+
+    // Runs in the game right after the saved values are applied, before Awake.
+    void OnAfterDeserialize()
+    {
+        Debug.Log("[Table] loaded " + sineTable.Length + " entries");
+    }
+}
+```
+
+## Atributos do Inspector
+
+O módulo reconhece os seguintes atributos do Unity, que podem ser usados nos campos: `[SerializeField]`, `[HideInInspector]`, `[Header]`, `[Space]`, `[Tooltip]`, `[Range]`, `[ColorUsage]` e, nas classes, `[RequireComponent]` e `[DefaultExecutionOrder]` (que compila, mas não tem efeito, consulte [Ordem de execução](events.md#execution-order)). Outros atributos do Unity, como `[TextArea]`, `[Min]`, `[ContextMenu]` ou `[FormerlySerializedAs]`, compilam no Unity, mas causam falha na build WASM com `CS0246`. Se forem necessários no editor, proteja-os com `#if !CVR_SCRIPTING_ENVIRONMENT` (consulte [Criação de um script WASM](authoring.md#compile-defines)).
+
+## Dados que não são salvos
+
+| Dados | Comportamento |
 | --- | --- |
-| Valores exibidos no Inspector | Declare um campo público para preservar o valor e permitir a edição no Inspector. |
-| Campos auxiliares privados cujos valores precisam persistir entre sessões de jogo | Aplique `[WasmSerialized]` ao campo. |
-| Caches ou estado da interface recriados em `Start` ou `OnEnable` | Aplique `[NonWasmSerialized]` a um campo público ou mantenha o campo privado sem `[WasmSerialized]`. |
-| Tipos de dados personalizados | Aplique `[WasmSerialized]` à classe. A inclusão de cada campo segue as regras usuais de visibilidade e de atributos. |
+| Alterações feitas pelo script em tempo de execução | São perdidas quando o conteúdo é descarregado. Salve os dados do mundo com o [armazenamento de arquivos](file-storage.md). |
+| Estado nos outros clientes | Cada cliente, inclusive o de quem entra depois, começa com os valores do Inspector. Envie o estado pela [rede](networking.md). |
+| Valores dos campos do original ao copiá-lo com `Instantiate` | Os scripts da cópia recebem os valores do Inspector salvos durante a build. Defina os valores necessários na cópia após `Instantiate`. |
+| Campos `static` | São compartilhados por todos os scripts de um mesmo conteúdo e reinicializados a cada carregamento do conteúdo. |
+| Campos de tipos incompatíveis | Mantêm o valor do inicializador. |
 
-## Tópicos relacionados [#related]
+## Tópicos relacionados
 
-O guia de [criação de um script WASM](authoring.md) mostra em que etapa do fluxo de trabalho se usam esses atributos, e [Ciclo de vida em tempo de execução](runtime-lifecycle.md) detalha o caminho da chamada a `_deserializeInstance`. Para transformar o estado antes da serialização ou depois da desserialização, consulte os callbacks `OnBeforeSerialize` e `OnAfterDeserialize` em [Eventos](events.md).
+A página [Criação de um script WASM](authoring.md) mostra como usar esses atributos ao escrever um script, [Ciclo de vida em tempo de execução](runtime-lifecycle.md) descreve quando os valores são aplicados, e [Eventos](events.md) reúne a lista completa de eventos.

@@ -1,123 +1,121 @@
 ---
 title: 限制
-description: CVR WASM 脚本的执行时间、内存、存储和带宽限制，以及受限的 Unity 调用和未启用的 WASM 功能。
+description: CVR WASM 脚本的执行时间、内存、存储和带宽额度，超限后的表现，游戏会限制或拒绝的 Unity 调用，以及如何避免超限。
 tags: [wasm, limits]
 source: "WasmScripting.WasmVM (Assembly-CSharp.dll)"
-sourceHash: "f2b068243c8b"
+sourceHash: "1eb92271faed"
 ---
 
-每次调用脚本时，运行时都会从该虚拟机的计算时间池中分配以毫秒计的执行预算。世界脚本单次调用可从容量为 10 秒的时间池中获得 10 到 200 ms，道具和 avatar 脚本则可从容量为 0.5 秒的时间池中获得 2 到 50 ms。调用超出预算就会触发 WASM 陷阱，部分风险较高的 Unity 调用还会受到保护类限制。每个世界的默认存储配额为 4 MB，每个虚拟机的网络发送速率上限为 8 KB/s。
+所有脚本都受到几类限制，包括每次调用脚本代码的时间额度、对风险较高的 Unity 调用实施的保护机制、每个世界的存储配额，以及每份内容的网络发送预算。本页列出具体的限制值、超限后的表现及避免超限的方法。
 
 ## 计算预算 [#compute-budget]
 
-计算预算由 `WasmScripting.WasmVM` 中的 `StartEpochTimer` 和 `StopEpochTimer` 管理，下表采用 CCK 中对应类的局部变量名。
+每个已加载的内容副本（世界、每个生成的道具、每个 avatar）都有独立的时间额度，由其中的所有脚本行为共享。每次调用脚本都会消耗额度，例如 `Update`、物理回调、玩家事件和消息接收。计入预算的是从进入脚本代码到调用返回所经过的实际时间，也包括调用 Unity 和 CVR 接口的耗时。
 
-每个 `WasmVM` 都维护一个以毫秒计的计算时间池。调用开始前，虚拟机按距上次调用经过的实际时间补充时间池，最多补到容量上限，再根据池内余额分配本次调用的预算，并将预算限制在单次调用的上下限之间。调用返回后，虚拟机从时间池中扣除实际耗时。
-
-| 设置 | 世界虚拟机 | 道具或 avatar 虚拟机 |
+| 设置 | 世界 | 道具或 avatar |
 | --- | --- | --- |
-| `maxBucketCapacity` | 10000 ms | 500 ms |
-| `bucketFillRate` | 每秒 200 ms | 每秒 50 ms |
-| `minEpochTime`（单次调用的最低预算） | 10 ms | 2 ms |
-| `maxEpochTime`（单次调用的最高预算） | 200 ms | 50 ms |
+| 额度上限 | 10000 ms | 500 ms |
+| 补充速率 | 每秒 200 ms | 每秒 50 ms |
+| 单次调用的最低时间额度 | 10 ms | 2 ms |
+| 单次调用的最高时间额度 | 200 ms | 50 ms |
 
-按实际时间计算，世界脚本平均每秒可用 200 ms 的计算时间（20%），道具或 avatar 脚本则可用 50 ms（5%）。如果脚本的消耗超过补充速率，时间池就会耗尽，后续调用只能获得最低预算。首帧结束后，即使时间池已空，单次调用的预算仍会限制在设定的上下限之间。
+每次调用开始前，游戏会根据距上次调用经过的时间补充额度，最多补至上限。本次调用可在剩余额度内运行，但分配的时间不能低于最低额度，也不能超过最高额度。调用结束后，游戏扣除实际耗时。因此，按每秒实际时间计算，世界脚本约可使用 200 ms 的计算时间（20%），道具或 avatar 脚本约可使用 50 ms（5%）。消耗超过这一速率，额度就会耗尽，之后每次调用只能获得最低额度。
 
-直到首帧的 `PostFixedUpdate` 分发完毕，单次调用都可以使用时间池的全部余额，不受上述上下限约束。由于新建虚拟机的时间池起初是满的，初始化（`scripting_initialize`、`scripting_create_instance`、`scripting_deserialize_instance`）和首帧事件加起来，世界脚本最多可用 10 秒，道具或 avatar 脚本最多可用 0.5 秒。预算按进入 WASM 模块到调用返回之间经过的实际时间计算，因此执行宿主绑定的耗时也会计入。
+首帧是个例外。在该内容执行完第一个物理帧之前，单次调用可以使用全部剩余额度，无须遵守单次调用的上限。因此，创建脚本行为、恢复字段值和处理第一轮事件在世界中最多可用 10 秒，在道具或 avatar 中最多可用 0.5 秒。
 
-`WasmManager` 中的 `WasmEpochTimer` 线程会在预算用完时调用 `Engine.IncrementEpoch()`。Store 的 epoch 截止值为 1，因此模块会在下一次检查 epoch 时触发 WASM 陷阱。
+### 调用超时后的表现 [#what-a-call-that-runs-over-does]
 
-### WASM 陷阱的处理 [#what-a-trap-does]
+游戏会中断正在执行的调用，日志中会出现 `TrapException`。后续的表现取决于中断时机。
 
-处理方式取决于陷阱触发的时机。若在初始化（`CreateInstance` 或 `DeserializeInstance`）期间触发，虚拟机会捕获 `TrapException`，将异常写入日志，并设置 `IsCrashed = true`，此后便不再接收事件。
-
-如果陷阱在分发事件（`Update`、物理事件、游戏事件和脚本事件）时触发，当前游戏版本的 `WasmVM` 不会捕获相应异常。异常会写入 Unity 日志，但虚拟机仍会接收后续事件，因此脚本如果每帧都超时，就会每帧触发 WASM 陷阱。
-
-要主动停止虚拟机，可调用 `WasmUtils.CrashVM()`（`WasmUtils_fn_CrashVM_1`），将其标记为已崩溃。
-
-### FixedUpdate 频率与显示器刷新率 [#variable-fixedupdate-rate]
-
-CVR 中的 `Time.fixedDeltaTime` 取决于用户的显示器刷新率，因此各客户端的值可能不同。应从 `Time.fixedDeltaTime` 读取当前值，避免直接套用 Unity 的默认值 `0.02`。
-
-## WASM 功能开关 [#wasm-feature-flags]
-
-`WasmManager.Awake()` 负责配置下表中的功能开关。
-
-| 功能 | 状态 |
+| 时机 | 表现 |
 | --- | --- |
-| epoch 中断 | 已启用 |
-| 引用类型 | 已启用 |
-| 多值 | 已启用 |
-| 批量内存操作 | 已启用 |
-| 调试信息 | 已启用 |
-| SIMD | 已启用 |
-| WASM 异常 | 已启用（在 `CVR.Wasmtime` 配置中调用 `WithWasmExceptions(true)`） |
-| 线程 | 未启用 |
+| 创建脚本行为及恢复已保存的字段值期间 | 日志中出现 `WasmVM threw a trap exception:`，并附带具体原因。该内容的脚本会被标记为已崩溃，其中所有脚本行为都不会再收到事件。 |
+| 之后的任何事件中 | 日志中出现 `TrapException`。游戏仍会调用该内容，但在代码执行途中被中断的模块无法恢复。之后每次调用该内容都会立即失败，再次产生 `TrapException`，其中所有脚本都无法继续运行，直到重新加载该内容。中断时正在更新的数据会停留在未完成的状态。 |
 
-## 内存限制 [#memory]
+脚本代码中未处理的异常则由游戏在事件结束时捕获，记录到日志后继续运行（见[编译错误排查与运行时调试](errors-and-debugging.md#exceptions-in-your-script)）。如需主动停止该内容的脚本，可调用 `CVR` 命名空间中的 `CVRUtils.CrashVM()`。日志中会出现 `Purposely crashing the WasmVM.`，该内容中的所有脚本行为都不会再收到事件。`CVRUtils` 仅存在于 WASM 构建中，Unity 编译脚本时所用的 CCK API 副本并不包含此类型，因此需要将调用放在 `#if CVR_SCRIPTING_ENVIRONMENT` 内。
 
-游戏未配置内存上限，也未为 Store 配置资源限制器，因此采用 Wasmtime 的默认设置。如果 `memory.grow` 持续扩大内存，增长幅度仅受 Wasmtime 自身和宿主进程的限制。
+```csharp
+using CVR;
+using WasmScripting;
+
+public partial class CrashOnPurpose : WasmBehaviour
+{
+    [ExternallyVisible]
+    public void StopScripts()
+    {
+#if CVR_SCRIPTING_ENVIRONMENT
+        CVRUtils.CrashVM(); // exists only in the WASM build, not in the CCK copy Unity compiles
+#endif
+    }
+}
+```
+
+### 物理更新频率 [#physics-rate]
+
+`FixedUpdate` 并不按 Unity 通常的每秒 50 个物理步运行。在 VR 模式下，游戏根据头显刷新率设置 `Time.fixedDeltaTime`，而在桌面模式下则根据帧率上限设置（未设上限时按 144 计算）。物理更新频率为每秒 30 到 144 个物理步，帧耗时增加时会分档降低。这个频率因玩家而异，也可能在游戏运行期间变化，因此应读取 `Time.fixedDeltaTime` 来获取当前物理步长。
+
+## 线程与内存 [#threads-and-memory]
+
+脚本以单线程运行，没有工作线程。`async` 代码也会在同一线程上继续执行，因此使用 `await` 无法实现并行处理。
+
+游戏本身没有为脚本设置内存上限。只要内容仍处于加载状态，脚本分配过的内存就不会归还，即使垃圾回收器已在脚本内部释放了这部分内存。因此，即便只分配一次大数组，相应的内存也会在整个会话期间一直保留。
 
 ## 保护机制 [#guards]
 
-自动生成的绑定会将部分 Unity 成员的调用交给 `WasmScripting` 命名空间中的保护类处理，CCK 也附带了这些类。调用违反限制时，保护类会抛出 `InvalidOperationException`，脚本可以按普通异常处理。
+对于可能影响游戏或其他内容的 Unity 调用，游戏会检查其参数。调用被拒绝时，脚本会收到异常及下表中的消息（日志中的异常类型为 `InvalidOperationException`，捕获方式见[脚本中的异常](errors-and-debugging.md#exceptions-in-your-script)）。数值被限制时，游戏会直接调整数值，不会报错。这些调用大多仅供世界脚本使用。
 
-| 保护类 | 限制与处理方式 |
-| --- | --- |
-| `WasmTextureGuards` | 纹理每个轴上的尺寸上限为 16384，单张纹理或渲染纹理最多占用 1 GiB。禁止以 `createUninitialized: true` 创建未初始化的纹理。游戏会跟踪 `RenderTexture.GetTemporary` 返回的纹理，并在世界卸载时释放。 |
-| `WasmShaderGuards` | `Shader.SetGlobal*` 仅接受通过 `Shader.PropertyToID` 获取的属性 ID，对应的属性名必须以 `_CCK`、`_AudioTexture` 或 `_Udon` 开头。游戏在卸载世界时重置脚本写入过的全局属性。 |
-| `WasmGlobalStateGuards` | `Physics.gravity` 和 `Physics2D.gravity` 的向量长度最大为 1000，阴影距离限制在 0 到 10000 之间，阴影级联分割点限制在 0 到 1 之间，且这些数值均须为有限值。游戏还会跟踪脚本创建的导航网格数据、导航网格连接和导航代理设置。 |
-| `WasmEngineGuards` | `Light.cullingMask` 始终清除第 13 至 15 层对应的位（掩码为 `57344`）。`AudioClip.Create` 要求声道数在 1 到 8 之间、采样率在 1000 到 192000 Hz 之间，且采样数与声道数相乘不得超过 48,000,000。`AddComponent<AudioSource>` 将音源接入世界的 SFX 混音器组，`Destroy` 则将对象从其所属内容的清理列表中移除。 |
-| `WasmInputGate` | 启用 `WasmInputGate.BlockInput` 后，`Input.GetKey`、`GetAxis`、`GetMouseButton` 等方法都会返回默认值。 |
+| 调用 | 限制 | 拒绝调用时的消息 |
+| --- | --- | --- |
+| 创建纹理和渲染纹理 | 每边最多 16384 像素，每张纹理最多 1 GiB | `Texture dimensions are out of range: ...`、`Texture size is too large to be constructed at runtime: ...` 或 `RenderTexture size is too large: ...` |
+| 使用 `createUninitialized: true` 创建纹理 | 拒绝 | `Uninitialized texture creation is not allowed (uninitialized GPU memory may hold stale data).` |
+| `Shader.SetGlobal*` | 仅接受 `Shader.PropertyToID` 返回的 ID，名称必须以 `_CCK`、`_AudioTexture` 或 `_Udon` 开头 | `Global shader properties must use an id returned by Shader.PropertyToID for a name starting with _CCK/_AudioTexture/_Udon.` |
+| 设置 `Physics.gravity` 或 `Physics2D.gravity` | 向量长度不得超过 1000，且必须为有限值 | `Physics.gravity magnitude is capped at 1000.`（或 `Physics2D`） |
+| `QualitySettings.shadowDistance`、`shadowCascade2Split`、`shadowCascade4Split`、NavMesh 区域代价及 `NavMesh.avoidancePredictionTime` | 必须为有限值。阴影距离限制在 0 到 10000 之间，级联分割点限制在 0 到 1 之间，预测时间限制在 0 到 60 之间 | `<setting> must be a finite number.` |
+| `Physics2D.SetLayerCollisionMask`、`NavMesh.SetAreaCost` | 层或区域索引为 0 到 31 | `Layer index must be 0..31.` 或 `Area index must be 0..31.` |
+| `NavMesh.RemoveSettings` | 仅限当前世界的脚本创建的导航代理设置 | `Only agent settings created by this world's scripts can be removed.` |
+| `Light.cullingMask` | 始终从遮罩中移除第 13 到 15 层 | 无，直接调整数值 |
+| `AudioClip.Create` | 1 到 8 个声道，采样率为 1000 到 192000 Hz，至少有一个采样，采样数与声道数相乘不得超过 48,000,000 | `AudioClip.Create: invalid length/channels/frequency.` 或 `AudioClip.Create: clip is too large to be created at runtime.` |
 
-世界卸载时，`WorldManager` 会调用 `WasmGlobalStateGuards.RestoreAll()`，将 `Time.timeScale` 重置为 1、重力重置为 `(0, -9.81, 0)`，恢复 2D 层碰撞遮罩和阴影设置，并移除脚本创建的导航网格数据、导航网格连接和导航代理设置。
+脚本通过 `AddComponent` 添加的音源会接入游戏的世界音效混音器。`AudioSource.PlayClipAtPoint` 在世界脚本中算作世界音频，在其他脚本中则算作道具音频。
 
-受保护的成员大多仅限世界使用，具体范围见[运行时架构](architecture.md#what-only-the-world-linker-has)。
+世界卸载时，游戏会撤销世界脚本对全局状态的修改。`Time.timeScale` 恢复为 1，重力恢复为 `(0, -9.81, 0)`，2D 层碰撞遮罩和阴影设置恢复为默认值。脚本写入的全局着色器属性会被重置，保留的临时渲染纹理会被释放，创建的 NavMesh 数据、连接及导航代理设置也会被移除。
 
 ## 文件存储 [#file-storage]
 
-完整的 API 说明见[文件存储](file-storage.md)，各项存储限制如下表所示。
+完整 API 见[文件存储](file-storage.md)。
 
-| 限制项 | 说明 |
+| 限制项 | 值 |
 | --- | --- |
-| 默认配额 | 每个世界默认可用 `4194304` 字节（4 MB），对应 `WorldPermissions.FileStorageStorageLimit`。用户可以在世界权限页面调整配额。 |
-| 权限要求 | 这套 API 仅由世界链接器提供，调用须获得世界权限 `FileStorageApiAllowed`。当前游戏版本还要求获得 `FileStorageReadRawFiles` 才能创建文件。 |
-| 文件名长度与文件数量 | `MaxFileNameCharacterLimit` 将文件名限制为 100 个字符，`MaxFileLimit` 将文件总数限制为 1000 个（`FileStorageManager`）。检查文件名长度前，会先移除 `Path.GetInvalidFileNameChars()` 返回的字符。 |
+| 配额 | 取决于玩家在权限页面选择的值。若玩家接受请求中的默认值，则为 4 MB，若从未回应，则为 0。每个保存的文件按数据大小、129 字节的额外开销及文件名大小之和计入配额。超出配额的写入会抛出异常，且不会写入任何数据。 |
+| 文件数量 | 每个世界最多 1000 个，包括游戏自己的索引文件。 |
+| 文件名 | 最多 100 个 ASCII 字符，不得包含 Windows 文件名中禁止使用的字符。 |
+| 使用范围 | 仅限世界脚本，且玩家必须授予 File Storage 权限。当前游戏版本中，创建文件还需要 Read User Files 权限。 |
 
 ## 网络通信 [#networking]
 
-下表列出的常量由 `WasmNetworkManager` 定义。队列和批处理如何应用这些限制，见[网络通信](networking.md)。
+[网络通信](networking.md)说明了队列及批处理如何应用这些限制。每个已加载的内容副本都有独立的发送预算。
 
-| 常量 | 值 | 作用 |
+| 限制项 | 值 | 超限后的表现 |
 | --- | --- | --- |
-| `MaxBytesPerSecond` | 8192 | 每个虚拟机的持续发送速率，已发送字节计数按此速率递减。 |
-| `MaxBytesSendSpike` | 32768 | 如果发送当前批次会使已发送字节计数超出该值，就暂缓发送这一批次。 |
-| `MaxBytesQueued` | 262144 | 如果消息入队会使该虚拟机的队列超出这一大小，消息就会被丢弃。 |
-| `MaxBatchBytes` | 8128 | 单批消息的字节数上限。由于单条消息连同 15 字节的消息头必须能装入一批，载荷超过 8113 字节的消息会被丢弃。 |
+| 消息大小 | 载荷为 8113 字节 | 调用 `SendMessage` 时直接丢弃消息，不报错 |
+| 持续发送速率 | 每秒 8 KB | 消息在队列中等待 |
+| 突发发送预算 | 32 KB | 消息等待额度补充 |
+| 队列容量 | 256 KB | 丢弃新消息，不报错 |
 
 ## 首次构建与加载的开销 [#startup-cost]
 
-在一台机器上首次使用 CCK 构建时，CCK 会将 .NET SDK、WASI SDK 和 CCK WASM 模块下载到 CVR 构建工具目录，供后续构建复用。客户端首次加载时会编译模块，并将序列化后的副本写入缓存，之后直接反序列化缓存中的副本，加载速度便会快得多。
+在一台机器上首次使用 CCK 构建时，CCK 会将 .NET SDK、WASI SDK 和 CCK WASM 模块下载到 CVR 构建工具文件夹，供后续构建复用。游戏也采用类似的方式，首次加载内容时会编译模块并缓存编译结果，后续加载可以直接利用缓存，速度会快得多。
 
-## 高开销写法与替代做法 [#things-to-avoid]
+## 避免超限的方法 [#staying-inside-the-limits]
 
 | 应避免的写法 | 原因与替代做法 |
 | --- | --- |
-| 在一次事件处理中运行长时间循环 | 道具和 avatar 的单次调用最多可用 50 ms，计算时间池耗尽后，每次调用只能用 2 ms。 |
-| 每帧分配大数组 | WASM 模块的内存只会增大，不会缩小。 |
-| 同一脚本行为每帧多次调用宿主 | 每次调用都要跨越模块和宿主的边界。可缓存已读取的值，尽量批量处理。 |
-| 逐帧轮询所有玩家 | 根据 `OnPlayerJoined` 和 `OnPlayerLeft` 事件维护玩家列表。 |
-
-## 源码参考 [#source]
-
-| 类型 | 职责 |
-| --- | --- |
-| `WasmVM` | 管理计算时间池并处理 WASM 陷阱。 |
-| `WasmManager` | 配置功能开关，管理 epoch 计时线程。 |
-| `WasmTextureGuards`、`WasmScripting.WasmShaderGuards`、`WasmScripting.WasmGlobalStateGuards`、`WasmScripting.WasmEngineGuards`、`WasmScripting.WasmInputGate` | 对绑定调用实施保护。 |
-| `WasmNetworkManager` | 定义网络通信的限制常量。 |
-| `FileStorageManager` | 限制文件数量及文件名长度。 |
+| 在一次事件处理中执行长时间循环 | 道具和 avatar 的单次调用最多可运行 50 ms，额度耗尽后只有 2 ms。将任务分散到多个帧中处理。 |
+| 每帧分配大数组 | 内存占用不断增加，且不会归还。分配一次后反复使用。 |
+| 同一脚本行为每帧多次调用 Unity 或 CVR | 每次调用都要进入游戏侧执行，产生额外开销。缓存数值并批量处理任务（见[性能](performance.md)）。 |
+| 每帧轮询所有玩家 | 根据 `OnPlayerJoined` 和 `OnPlayerLeft` 事件自行维护玩家列表。 |
+| 每帧发送状态 | 仅在状态变化时发送，并尽量缩小频繁发送的消息。 |
 
 ## 相关页面 [#related]
 
-[运行时架构](architecture.md)说明计时器和链接器在运行时中的位置，[运行时生命周期](runtime-lifecycle.md)列出使用计算时间池预算的调用，[性能](performance.md)介绍如何控制开销，使脚本在预算内运行。
+[性能](performance.md)介绍如何在计算预算内运行，[运行时生命周期](runtime-lifecycle.md)列出会消耗计算预算的调用，[编译错误排查与运行时调试](errors-and-debugging.md)说明超限时产生的日志消息。

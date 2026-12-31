@@ -1,163 +1,237 @@
 ---
 title: Armazenamento de arquivos
-description: Persistência de arquivos em scripts de mundo no CVR, com o formato em disco, a cota aprovada pelo usuário e os problemas conhecidos da build atual do jogo.
+description: Como salvar dados de um mundo entre visitas, usar a API, lidar com a cota de armazenamento e seus limites, nomear arquivos, contornar particularidades da build atual do jogo e localizar os arquivos para testes.
 tags: [wasm, storage]
 source: "WasmScripting.FileStorageManager (Assembly-CSharp.dll)"
-sourceHash: "e0f2cca18d79"
+sourceHash: "7033cfb34f2f"
 ---
 
-Scripts de mundo podem salvar dados entre sessões, um recurso indisponível para props e avatares. O jogo mantém uma pasta por mundo, `ChilloutVR/WorldData/{worldId}/LocalStorage/`, dentro da pasta de dados locais do aplicativo, e mascara o conteúdo de cada arquivo com XOR usando uma chave aleatória de 128 bytes. O script acessa cada arquivo pelo nome, que o jogo converte em hash para gravá-lo no disco. Na prática, a API funciona como um armazenamento de chave e valor. A cota é definida nas permissões do mundo e tem valor padrão de 4 MB, salvo quando a solicitação pede um limite maior.
+A API `FileStorage` permite que um script de mundo salve arquivos no computador do jogador e os leia em uma visita posterior, por exemplo, para recuperar partidas salvas, configurações ou recordes. Funciona apenas em scripts de mundo, com a permissão do jogador e dentro da cota que ele escolheu. Cada jogador tem uma cópia dos arquivos no próprio computador. Como os dados não são compartilhados nem sincronizados, use [Rede](networking.md) para enviar aos demais jogadores as informações de que precisam.
 
-## Pré-requisitos [#prerequisites]
+## Requisitos de uso
 
-Como as funções de `FileStorage` só existem no linker de mundos, é preciso usar um script de mundo para gravar dados. Em props e avatares, essas chamadas têm uma implementação vazia e retornam um valor padrão.
+O script precisa ser de um mundo. Em props e avatares, as chamadas a `FileStorage` compilam mas não têm efeito: `FileExists` retorna `false`, `ReadFile` retorna um arquivo vazio, `GetFiles` retorna um array vazio, as consultas de tamanho retornam 0 e as gravações são descartadas, tudo sem lançar exceções.
 
-Enquanto o usuário não conceder a permissão de mundo `FileStorageApiAllowed`, qualquer chamada lança `WasmAccessDeniedException` com a mensagem "File Storage API is currently not permitted." (consulte [Permissões de mundo](world-permissions.md)). O volume de dados gravados precisa respeitar a cota aprovada em `FileStorageStorageLimit`.
+O jogador também precisa autorizar o armazenamento de arquivos. Até que isso aconteça, todas as chamadas, exceto `GetTotalCapacity()`, lançam uma exceção cuja mensagem começa com `File Storage API is currently not permitted.` Solicite a permissão com `WorldPermissions.Request` e comece a usar o armazenamento quando `OnWorldPermissionsChanged` indicar `FileStorageApiAllowed`. A página [Permissões de mundo](world-permissions.md) explica a solicitação, as respostas parciais e como testá-las.
 
-Na build atual do jogo, a criação de arquivos também exige `FileStorageReadRawFiles`. Sem essa permissão, a busca por um nome ainda sem arquivo retorna um resultado vazio, e a primeira chamada a `WriteFile` com esse nome lança `ArgumentNullException`. O comportamento de cada chamada está descrito em [Diferenças na build atual do jogo](#differences-in-the-current-game-build).
+Na build atual do jogo, solicite também `FileStorageReadRawFiles`. Sem essa permissão, não é possível criar um arquivo: a primeira chamada a `WriteFile` com um nome novo lança `ArgumentNullException`. Para ler e sobrescrever arquivos existentes, basta `FileStorageApiAllowed`. Consulte os detalhes em [Diferenças na build atual do jogo](#differences-in-the-current-game-build).
 
-## Solicitação de permissão [#permission-request]
+## API
 
-Na implementação que acompanha o CCK atual, `WasmScripting.FileStorage` apenas encaminha as chamadas a `FileStorageManager`. Como essa implementação não oferece as funções auxiliares `CanUseFileStorage` e `RequestUseFileStorage`, chame `WorldPermissions.Request` diretamente. Inclua na solicitação a permissão de leitura de arquivos brutos, necessária para criar arquivos na build atual do jogo.
+Todos os membros de `WasmScripting.FileStorage` são estáticos. Os nomes dos arquivos são strings e o conteúdo é uma sequência de bytes, com formato à escolha do criador do script.
 
-```csharp
-var granted = WorldPermissions.CurrentPermissions;
-if (!granted.FileStorageApiAllowed || !granted.FileStorageReadRawFiles)
-{
-    WorldPermissions.Request(new WorldPermissions
-    {
-        FileStorageApiAllowed = true,
-        FileStorageReadRawFiles = true,
-        FileStorageStorageLimit = 4_194_304,
-    });
-    return;
-}
+| Membro | Comportamento na build atual do jogo |
+| --- | --- |
+| `CVRFile ReadFile(string fileName)` | Lê o arquivo inteiro. Lança uma exceção quando não existe arquivo com o nome informado, então chame `FileExists` antes. |
+| `CVRFile ReadFile(string fileName, int offset, int length)` | Lê `length` bytes a partir de `offset`. Retorna um arquivo vazio quando o intervalo ultrapassa o fim do arquivo e também quando `length` é 0 e `offset` é maior que 0. |
+| `void WriteFile(string fileName, Span<byte> bytes)` | Substitui o conteúdo do arquivo por `bytes` ou cria o arquivo. |
+| `void WriteFile(string fileName, Span<byte> bytes, int offset)` | Destina-se a gravar a partir de um deslocamento. Com `offset` igual a 0, sobrescreve o início do arquivo e preserva o restante. Com qualquer `offset` maior que 0, acrescenta `bytes` ao fim do arquivo. Lança uma exceção quando o arquivo ainda não existe. |
+| `void DeleteFile(string fileName)` | Destina-se a apagar o arquivo. Para um arquivo salvo pelo script, a build atual do jogo lança `IOException` ("The process cannot access the file ... because it is being used by another process", pois o jogo ainda mantém o arquivo aberto após a busca pelo nome) e o arquivo permanece. Com a permissão Read User Files, apaga um arquivo que o jogador colocou na pasta. |
+| `void RenameFile(string oldFileName, string newFileName)` | Não faz nada quando o arquivo de origem não existe. Lança `IOException` com a mensagem "Target file already exists." quando o novo nome já está em uso. Para um arquivo salvo, grava uma cópia com o novo nome (o que exige Read User Files nesta build) e depois lança `IOException` ao remover o arquivo antigo, deixando os dois nomes disponíveis. |
+| `bool FileExists(string fileName)` | Retorna `false` sem lançar exceção quando não existe arquivo com o nome informado. Chame o método antes de `ReadFile`, `GetFileSize` ou `DeleteFile`. Nomes recusados pelas [regras de nomenclatura](#file-names) (terminados em `.wasmdata` ou vazios após a remoção de caracteres) ainda provocam uma exceção. |
+| `string[] GetFiles()` | Os nomes de todos os arquivos salvos e de todos os arquivos que o jogador colocou na pasta. |
+| `int GetFileSize(string fileName)` | O tamanho em disco, incluindo os dados, um cabeçalho de 129 bytes e o nome. |
+| `long GetTotalSize()` | O total de bytes que o mundo usa, calculado da mesma forma que a cota. Lança `DirectoryNotFoundException` até que outra chamada crie a pasta do mundo. Qualquer chamada a `FileExists` cria essa pasta. |
+| `long GetTotalCapacity()` | A cota em bytes. Funciona sem a permissão e retorna 0 para um mundo cuja solicitação o jogador nunca respondeu. |
 
-byte[] save = FileStorage.FileExists("save.dat")
-    ? FileStorage.ReadFile("save.dat").Bytes
-    : null; // no save yet, start from the initial state
-```
+O tipo `CVRFile` tem dois membros, `Bytes` e `int Length`. No jogo, `Bytes` é um `Span<byte>` que aponta para uma região de memória pertencente ao `CVRFile`. Essa memória é liberada quando o objeto é recolhido pelo coletor de lixo, então copie os dados com `file.Bytes.ToArray()` quando precisar mantê-los além de uma leitura imediata. A versão do CCK usada para compilar os scripts no Unity declara `Bytes` como `byte[]`. Adicione `using System.Linq;` para que a linha compile nas duas versões.
 
-Use o evento `OnWorldPermissionsChanged` para retomar a operação assim que o usuário conceder as permissões. Verifique os dois sinalizadores, pois o usuário pode permitir o armazenamento e recusar a leitura de arquivos brutos.
+Os tipos de exceção citados nesta página são os que o jogo identifica no log. O script os captura como `Exception`, e `e.GetBaseException().Message` fornece a mensagem do jogo (consulte [Erros de compilação e depuração de scripts WASM](errors-and-debugging.md#exceptions-in-your-script) para entender o motivo). Envolva o código de armazenamento em `try`/`catch`.
 
-```csharp
-void OnWorldPermissionsChanged()
-{
-    var granted = WorldPermissions.CurrentPermissions;
-    if (granted.FileStorageApiAllowed && granted.FileStorageReadRawFiles) LoadFromDisk();
-}
-```
+## Cota de armazenamento
 
-## API exposta [#api-surface]
+A cota corresponde ao valor de `FileStorageStorageLimit` que o jogador salvou para o mundo, ou seja, o valor selecionado no controle deslizante ao responder à solicitação. É de 4 MB se o jogador manteve o padrão da solicitação e de 0 se nunca respondeu. `GetTotalCapacity()` retorna a cota e `GetTotalSize()` retorna o total em uso.
 
-`FileStorageBindings` (no CCK, `WasmScripting.FileStorageBindings`) define 11 funções do host no módulo de importação `CVR`, vinculadas apenas ao linker de mundos. Cada função verifica o acesso com `(Any, Any, Any)` antes de chamar `FileStorageManager.CheckAPIAccess`.
+Cada arquivo salvo ocupa na cota o seu tamanho em disco, que corresponde aos dados mais 129 bytes e o comprimento do nome. A pasta também contém `index.wasmdata`, um arquivo no qual o jogo grava automaticamente sempre que uma chamada encontra um arquivo existente. Embora nunca seja usado para localizar os arquivos salvos pelo script, ele também ocupa espaço na cota. Arquivos que o próprio jogador colocou na pasta não entram na contagem.
 
-| API do módulo (`WasmScripting.FileStorage`) | Importação do host | Observações |
-| --- | --- | --- |
-| `CVRFile ReadFile(string name)` | `FileStorage_fn_ReadFile_1` | Lê o arquivo inteiro, e o host aloca o resultado na memória do módulo. |
-| `CVRFile ReadFile(string name, int offset, int length)` | `FileStorage_fn_ReadFile_2` | Lê um intervalo de bytes e retorna um resultado vazio se o intervalo ultrapassar o fim do arquivo. |
-| `void WriteFile(string name, Span<byte> bytes)` | `FileStorage_fn_WriteFile_1` | Substitui o arquivo e aplica a cota à gravação. |
-| `void WriteFile(string name, Span<byte> bytes, int offset)` | `FileStorage_fn_WriteFile_2` | Prevista para gravar a partir do deslocamento indicado, a chamada acrescenta os dados ao fim do arquivo na build atual do jogo (veja abaixo). |
-| `void DeleteFile(string name)` | `FileStorage_fn_DeleteFile_1` | |
-| `void RenameFile(string oldName, string newName)` | `FileStorage_fn_RenameFile_1` | Renomeia o arquivo dentro do mesmo mundo e lança `IOException` se já houver um arquivo com o nome de destino. |
-| `bool FileExists(string name)` | `FileStorage_fn_FileExists_1` | |
-| `string[] GetFiles()` | `FileStorage_fn_GetFiles_1` | Retorna os nomes de todos os arquivos. |
-| `int GetFileSize(string name)` | `FileStorage_fn_GetFileSize_1` | Na build atual do jogo, retorna o tamanho em bytes no disco com o cabeçalho incluído. |
-| `long GetTotalSize()` | `FileStorage_fn_GetTotalSize_1` | Retorna o total de bytes que o mundo ocupa no armazenamento. |
-| `long GetTotalCapacity()` | `FileStorage_fn_GetTotalCapacity_1` | Retorna a cota em vigor. |
+| Limite | Comportamento |
+| --- | --- |
+| Cota | Se uma gravação ultrapassaria a cota, a chamada lança uma exceção antes de gravar qualquer dado, preservando o arquivo antigo. A mensagem é "The directory size limit was reach. Writing of files that crosses this limit is not allowed. Delete or overwrite files to write more". Ao sobrescrever um arquivo, conta apenas a diferença de tamanho. A verificação considera os bytes a gravar, mas não o cabeçalho do novo arquivo, por isso o tamanho da pasta pode ultrapassar a cota pelo tamanho de um cabeçalho. |
+| 1.000 arquivos | Criar um arquivo quando a pasta já contém 1.000 arquivos salvos provoca a exceção "The max file limit was reached. Creating more files are not allowed. Delete other files to create more". O arquivo de índice do jogo está incluído nos 1.000. Como `DeleteFile` não consegue remover um arquivo salvo na build atual do jogo, reutilize os nomes existentes. |
+| Redução da cota | Se o jogador reduzir a cota para um valor abaixo do total em uso, os arquivos permanecem e ainda podem ser lidos, mas uma gravação só é concluída se o total resultante couber na cota. Como `DeleteFile` não consegue remover um arquivo salvo na build atual do jogo, a única forma de o script voltar a respeitar a cota é sobrescrever um arquivo com menos dados, e essa gravação precisa por si só reduzir o total ao limite permitido (ao sobrescrever, conta apenas a diferença). |
 
-O host recebe do módulo os nomes de arquivo em UTF-8 (`WasmBindingUtils.ReadString`).
+Para obter mais espaço, solicite novamente a permissão com um valor maior de `FileStorageStorageLimit` (um dos valores do controle deslizante) ou indique ao jogador a página Permissions do mundo no menu principal, onde ele mesmo pode aumentar a cota.
 
-## Estrutura no disco [#on-disk-layout]
+## Nomes de arquivos
 
-```text
-<LocalApplicationData>/ChilloutVR/WorldData/{worldId}/
-  WasmPermissions.json       permission decisions (see World Permissions)
-  LocalStorage/
-    index.wasmdata           hash to original-name map
-    {hash}.wasmdata          one committed file per entry
-```
+O script identifica cada arquivo pelo nome, que o jogo transforma em um hash usado como nome do arquivo em disco. O armazenamento reúne todos os nomes em um único nível, sem subpastas. Para agrupar arquivos, use o próprio nome, como em `slot1-progress.bin`.
 
-`FileStorageManager` usa o seguinte formato para gravar cada arquivo `.wasmdata`.
+| Regra | Efeito |
+| --- | --- |
+| Caracteres que o Windows não permite em nomes de arquivo (`\ / : * ? " < > \|` e caracteres de controle) são removidos, assim como os espaços no início e no fim | `saves/slot1.bin` e `savesslot1.bin` correspondem ao mesmo arquivo. Se o nome ficar vazio, a chamada lança `ArgumentException` com a mensagem "Given file name is not valid". |
+| Nomes terminados em `.wasmdata` são recusados | Provocam `UnauthorizedAccessException` com a mensagem "Accessing raw contents of internal files is not allowed." |
+| Use apenas ASCII | Um nome com outros caracteres é salvo, mas o jogo não consegue localizá-lo novamente na build atual: `FileExists` retorna `false`, o arquivo continua ocupando espaço na cota e `GetFiles` retorna um nome corrompido. |
+| Use nomes de até 100 caracteres | Nomes maiores são truncados em 101 caracteres. A partir do momento em que existe um arquivo com nome de 101 caracteres, `GetFiles` lança uma exceção. |
+| Os nomes diferenciam maiúsculas de minúsculas | `Save.bin` e `save.bin` são dois arquivos distintos. |
 
-```text
-[ 1 byte      ] filename length (N), limit 100 chars
-[ N bytes     ] UTF-8 filename
-[ 128 bytes   ] random XOR key (one per file)
-[ remaining   ] data XOR-masked with the 128-byte key (repeating)
-```
+## Leitura dos arquivos do jogador
 
-O jogo grava primeiro em `{hash}.part.wasmdata` e, ao concluir a operação, apaga o `{hash}.wasmdata` anterior e move o arquivo temporário para o lugar do original. Como o jogo faz a substituição mesmo quando ocorre uma exceção durante a gravação, uma falha pode deixar um arquivo truncado.
+Com `FileStorageReadRawFiles` (Read User Files na solicitação de permissão), `ReadFile` também localiza pelo nome os arquivos que o jogador copiou para a pasta `LocalStorage` do mundo e retorna o conteúdo tal como está no disco. Esses arquivos não ocupam espaço na cota. Dessa forma, um mundo pode carregar conteúdo fornecido pelo jogador, como as ROMs de um emulador. Um arquivo salvo pelo script com o mesmo nome tem prioridade sobre o arquivo do jogador.
 
-O jogo inclui `index.wasmdata` no cálculo da cota e no limite de 1000 arquivos, como qualquer outro `.wasmdata`. Na build atual, a busca no índice sempre termina sem localizar o arquivo, mesmo quando encontra um registro correspondente, e o jogo acaba percorrendo a pasta. Se encontrar o arquivo na pasta, o jogo grava outro registro de (32 + comprimento do nome) × 2 + 2 bytes no ponto em que parou de ler o índice. Em um índice pequeno, essa posição fica no fim do arquivo, de modo que o novo registro aumenta o tamanho do índice. Se o índice exceder o tamanho do buffer de leitura ou se a busca encontrar uma correspondência antes do fim do arquivo, a gravação pode sobrescrever bytes existentes. Por isso, o índice não é um mapa confiável dos arquivos, e todo o espaço que ele ocupa continua sujeito à cota.
+`GetFiles` lista os arquivos do jogador independentemente de ele ter autorizado Read User Files. A permissão é necessária apenas para a leitura. A solicitação informa ao jogador que os mundos não podem modificar esses arquivos, mas, na build atual do jogo, uma chamada a `DeleteFile` com esse nome apaga o arquivo do jogador se Read User Files estiver autorizada. Evite alterar esses arquivos. Uma chamada a `RenameFile` salva uma cópia com o novo nome, depois lança uma exceção e mantém o arquivo do jogador. Uma chamada a `WriteFile` com o mesmo nome cria um arquivo salvo que passa a ocultar o arquivo do jogador.
 
-## Nomes dos arquivos [#addressing]
+## Diferenças na build atual do jogo
 
-Passe nomes lógicos como `"player_stats.bin"` ou `"session/last-run.json"`. Como o jogo identifica cada arquivo no disco por um único hash do nome, a barra no nome não cria uma subpasta. Trate o conjunto como um espaço de nomes sem hierarquia e use os próprios nomes para indicar os agrupamentos.
-
-## Cota [#quota]
-
-A solicitação usa 4 MB por padrão (`FileStorageStorageLimit = 4194304` em `WorldPermissions` e na implementação do CCK), mas a cota do mundo permanece em zero enquanto nenhuma solicitação tiver sido aplicada. O usuário pode ajustar a cota ao receber o primeiro pedido de permissão ou mais tarde, na interface do CVR, que oferece 46 valores de 1 KB a 16 GB.
-
-Se `sum(file sizes) + bufferSize` ultrapassar `_maxSizeLimit`, `FileStorageManager.CheckCanWrite` detecta o excesso ao percorrer a pasta e lança uma exceção que impede a gravação. A tentativa de criar um novo `.wasmdata` quando já existem 1000 arquivos desse tipo também lança uma exceção (limite `MaxFileLimit = 1000`). Use `GetTotalCapacity()` para consultar a cota atual e `GetTotalSize()` para consultar o espaço ocupado, incluindo os cabeçalhos e o índice.
-
-## Arquivos brutos [#raw-files]
-
-Com o segundo sinalizador, `FileStorageReadRawFiles`, o mundo pode ler fora da cota os arquivos brutos que o usuário colocou na pasta e que o script não gravou. O recurso foi pensado para que o usuário possa colocar na pasta, de forma deliberada, pacotes grandes de conteúdo de somente leitura. As gravações continuam sujeitas à cota.
-
-Na build atual do jogo, `GetFiles` lista todos os arquivos em `LocalStorage/` que não terminam em `.wasmdata`, mesmo que o usuário não tenha concedido a permissão. A leitura pelo nome continua a exigir essa permissão. O jogo classifica esses arquivos como `IsUserFile`, sem aplicar XOR nem incluí-los na cota. Nesse caso, `DeleteFile` apaga o arquivo do usuário e `RenameFile` o move.
-
-## Diferenças na build atual do jogo [#differences-in-the-current-game-build]
-
-O `FileStorageManager` da build do jogo (public-scripting de 2026-12-08, build 27217775, versão estável 2026.4.0 com suporte a scripts) ainda é anterior ao do CCK 4.0.3-Preview.2-WASM. Como o modo de teste no editor usa a versão do CCK, um script que salva normalmente no Play Mode ainda pode falhar no jogo. Ao escrever o script, siga o comportamento descrito na coluna da build do jogo.
+O código de armazenamento do jogo na build 27800895 da branch public-scripting é mais antigo que a versão do CCK 4.0.3-Preview.2-WASM, e o modo de teste no editor do Unity usa a versão do CCK. Um script que salva arquivos normalmente no editor ainda pode falhar no jogo, então escreva o código de acordo com a coluna da build do jogo.
 
 | Chamada | Build atual do jogo | CCK 4.0.3-Preview.2-WASM no editor |
 | --- | --- | --- |
-| `WriteFile(name, bytes)` ou `RenameFile` com um nome de destino que ainda não existe | Lança `ArgumentNullException` se o usuário não tiver concedido `FileStorageReadRawFiles` | Cria o arquivo |
-| `WriteFile(name, bytes, offset)` quando o arquivo ainda não existe | Lança uma exceção independentemente da permissão de leitura de arquivos brutos (`ArgumentNullException` ou `FileNotFoundException`) | Cria o arquivo |
-| `ReadFile(name)` ou `GetFileSize(name)` quando o arquivo não existe | Lança `ArgumentNullException` se o usuário não tiver permitido a leitura de arquivos brutos ou `FileNotFoundException` se tiver | Retorna um arquivo vazio ou `0` |
-| `DeleteFile(name)` quando o arquivo não existe | Lança `ArgumentNullException` se o usuário não tiver permitido a leitura de arquivos brutos | Não faz nada |
-| `WriteFile(name, bytes, offset)` com `offset` maior que 0 | Preserva todo o conteúdo anterior e acrescenta `bytes` ao fim do arquivo, independentemente do deslocamento | Copia os primeiros `offset` bytes (com zeros se o deslocamento ultrapassar o fim do arquivo), grava `bytes` e preserva o restante do conteúdo anterior |
-| `ReadFile(name, offset, 0)` com `offset` maior que 0 | Retorna um arquivo vazio | Lê a partir de `offset` até o fim do arquivo |
-| `GetFileSize(name)` | Retorna o tamanho em disco, incluindo os 129 bytes do cabeçalho e o nome do arquivo | Retorna apenas o tamanho dos dados |
-| `GetFiles()` | Também lista todos os arquivos que não terminam em `.wasmdata`, mesmo sem permissão de leitura de arquivos brutos | Lista os arquivos do usuário apenas se houver permissão de leitura de arquivos brutos |
-| `GetTotalSize()` antes de outra chamada criar `LocalStorage/` | Lança `DirectoryNotFoundException` | Retorna `0` |
-| `DeleteFile` ou `RenameFile` aplicado a um arquivo bruto do usuário | Apaga ou move o arquivo | Lança `UnauthorizedAccessException` |
-| Valor negativo em `offset` ou `length` | O jogo não verifica o valor | Lança `ArgumentOutOfRangeException` |
-| Nomes com caracteres fora do conjunto ASCII | O jogo grava os arquivos, mas a busca não os encontra, pois compara a contagem de caracteres do cabeçalho com a contagem de bytes em UTF-8 | A gravação e a busca funcionam |
-| `index.wasmdata` | A busca pelo índice nunca localiza o arquivo. As chamadas que encontram um arquivo existente gravam no índice, que pode crescer ou ter registros sobrescritos | O CCK não usa o índice |
+| `WriteFile(name, bytes)` ou `RenameFile` com um nome de destino que ainda não existe | Lança `ArgumentNullException` sem a permissão `FileStorageReadRawFiles` | Cria o arquivo |
+| `WriteFile(name, bytes, offset)` quando o arquivo ainda não existe | Lança uma exceção com ou sem permissão de leitura de arquivos brutos (`ArgumentNullException` ou `FileNotFoundException`) | Cria o arquivo |
+| `ReadFile(name)` ou `GetFileSize(name)` quando o arquivo não existe | Lança uma exceção (`ArgumentNullException` sem permissão de leitura de arquivos brutos, `FileNotFoundException` com a permissão) | Retorna um arquivo vazio ou `0` |
+| `DeleteFile(name)` quando o arquivo não existe | Lança `ArgumentNullException` sem permissão de leitura de arquivos brutos | Não faz nada |
+| `DeleteFile` em um arquivo salvo | Lança `IOException` e o arquivo permanece | Apaga o arquivo |
+| `RenameFile` em um arquivo salvo | Grava com o novo nome, depois lança `IOException`, deixando os dois nomes disponíveis | Renomeia o arquivo |
+| `WriteFile(name, bytes, offset)` com `offset` maior que 0 | Preserva todo o conteúdo antigo e acrescenta `bytes` ao fim, qualquer que seja o deslocamento | Copia os primeiros `offset` bytes (preenchendo com zeros além do fim), grava `bytes` e preserva o restante do conteúdo antigo |
+| `ReadFile(name, offset, 0)` com `offset` maior que 0 | Retorna um arquivo vazio | Lê a partir de `offset` até o fim |
+| `GetFileSize(name)` | Tamanho em disco, incluindo o cabeçalho de 129 bytes e o nome | Apenas o comprimento dos dados |
+| `GetFiles()` | Também lista todos os arquivos que o jogador colocou na pasta, com ou sem permissão de leitura de arquivos brutos | Lista os arquivos do jogador apenas com permissão de leitura de arquivos brutos |
+| `GetTotalSize()` antes de outra chamada criar a pasta | Lança `DirectoryNotFoundException` | Retorna `0` |
+| `DeleteFile` em um arquivo do jogador | Apaga o arquivo | Lança `UnauthorizedAccessException` |
+| `RenameFile` em um arquivo do jogador | Salva uma cópia com o novo nome, depois lança `IOException`. O arquivo do jogador permanece | Lança `UnauthorizedAccessException` |
+| Valor negativo em `offset` ou `length` | O valor não é verificado | Lança `ArgumentOutOfRangeException` |
+| Nomes com caracteres fora do conjunto ASCII | São salvos, mas não são localizados novamente | Funcionam |
+| `index.wasmdata` | Nunca é usado para localizar um arquivo, mas as chamadas que encontram um arquivo existente gravam no índice, e seu tamanho entra na cota | Não é usado |
 
-Até que o jogo incorpore o código mais recente, solicite `FileStorageReadRawFiles` junto com `FileStorageApiAllowed` e use apenas caracteres ASCII nos nomes dos arquivos. Chame `FileExists` antes de `ReadFile`, `GetFileSize` ou `DeleteFile`. Basta uma chamada a `FileExists` para criar também a pasta de que `GetTotalSize` precisa. Antes de criar um arquivo, verifique os dois sinalizadores. Para alterar um trecho, regrave o arquivo inteiro com `WriteFile(name, bytes)`, sem usar deslocamento. Para acrescentar dados, crie o arquivo com `WriteFile(name, bytes)` e use `WriteFile(name, bytes, GetFileSize(name))` somente depois que ele existir. Na build do jogo, qualquer deslocamento maior que 0 faz a chamada gravar no fim do arquivo.
+Até que uma build do jogo incorpore o código mais recente, solicite `FileStorageReadRawFiles` junto com `FileStorageApiAllowed`, use nomes curtos com caracteres ASCII, chame `FileExists` antes de `ReadFile`, `GetFileSize` ou `DeleteFile` (uma única chamada a `FileExists` também cria a pasta necessária para `GetTotalSize`) e verifique os dois sinalizadores antes de criar um arquivo. Para alterar um trecho do arquivo, regrave o arquivo inteiro com `WriteFile(name, bytes)` em vez de gravar a partir de um deslocamento. Para acrescentar dados, crie o arquivo com `WriteFile(name, bytes)` e use `WriteFile(name, bytes, GetFileSize(name))` somente quando ele já existir. Isso funciona na build do jogo porque qualquer deslocamento maior que 0 acrescenta os dados ao fim.
 
-## Atomicidade [#atomicity]
+## Gravação segura
 
-Nas gravações completas, a build atual do jogo usa um arquivo temporário e apaga o arquivo antigo antes de colocar o temporário no lugar, mesmo se a gravação falhar. Se for importante preservar o arquivo de salvamento, guarde uma segunda cópia ou inclua um byte de versão nos dados. A falta de atomicidade também afeta as gravações parciais.
+Uma gravação completa usa um arquivo temporário que depois substitui o arquivo anterior. Na build atual do jogo, o arquivo antigo é apagado primeiro e a substituição ocorre mesmo quando a gravação falha antes de terminar (por exemplo, quando o disco está cheio). Assim, uma falha de gravação pode deixar um arquivo incompleto. Se a verificação da cota falhar, a chamada lança uma exceção antes de modificar qualquer arquivo. Se for importante preservar os dados salvos, mantenha duas cópias e alterne as gravações entre elas, como no exemplo abaixo, e inclua um número de versão nos dados para identificar arquivos danificados ou desatualizados.
 
-## Segurança [#security]
+O jogo mascara cada arquivo com uma chave aleatória armazenada no próprio arquivo. A solicitação de permissão informa que os dados são criptografados, mas essa técnica apenas dificulta uma leitura casual. Qualquer jogador pode ler ou editar os próprios arquivos salvos. Mantenha informações sigilosas fora do armazenamento e valide todos os valores carregados, pois o jogador pode alterá-los.
 
-O armazenamento não oferece proteção criptográfica, pois aplicar XOR com uma chave guardada em uma posição conhecida do próprio arquivo apenas ofusca os dados. Qualquer pessoa com acesso ao sistema de arquivos consegue ler o conteúdo. Use o armazenamento para salvar dados comuns de estado e mantenha credenciais, tokens e outros segredos fora dele.
+## Exemplo
 
-Os arquivos ficam na pasta `{worldId}`, de modo que cada mundo tem cota e espaço de nomes próprios.
+Este script de mundo mantém dois slots de salvamento, alterna as gravações entre eles e carrega o mais recente que contém dados válidos. Chame `Save` a partir de um botão ou de outro trecho do script após uma alteração.
 
-## Dados binários [#working-with-binary-data]
+```csharp
+using System;
+using System.Linq;
+using UnityEngine;
+using WasmScripting;
 
-Como os arquivos armazenam sequências de bytes sem tipo, o script pode usar o formato de serialização mais adequado aos dados.
+// World script. Keeps two save slots and writes them in turn, so a write that fails
+// partway can only damage the older copy. Loads the newest slot that reads back cleanly.
+public partial class TwoSlotSave : WasmBehaviour
+{
+    const uint Magic = 0x31564153; // "SAV1"
+    static readonly string[] Slots = { "save-a.bin", "save-b.bin" };
 
-| Dados | Formato |
-|------|--------|
-| Pequeno volume de dados de estado estruturados | JSON (disponível no .NET por meio de `System.Text.Json`). |
-| Dados binários de estrutura fixa | `BinaryWriter` / `BinaryReader` ou `MemoryMarshal.AsBytes`. |
-| Arrays de tipos primitivos | `MemoryMarshal.AsBytes` basta para reaproveitar os dados rapidamente. |
+    public int coins;
+    public int level = 1;
 
-## Código de referência [#source]
+    uint sequence;  // goes up by one with every save
+    bool canRead;   // FileStorageApiAllowed
+    bool canCreate; // FileStorageReadRawFiles as well, needed to create files in this game build
+    bool loaded;
 
-| Tipo | Função |
-|------|------|
-| `FileStorageManager` | Formato em disco com XOR, aplicação da cota e limites de 1000 arquivos e 100 caracteres por nome. |
-| `FileStorageBindings` | Bindings das 11 funções do host. |
-| `CVRFile` | Tipo que encapsula o valor retornado ao módulo (`byte[] Bytes`, `int Length`). |
-| `WasmScripting.FileStorage` | Adaptador que o módulo usa para acessar a API. |
+    void Start()
+    {
+        WorldPermissions.Request(new WorldPermissions
+        {
+            FileStorageApiAllowed = true,
+            FileStorageReadRawFiles = true,
+        });
+    }
 
-## Tópicos relacionados [#related]
+    void OnWorldPermissionsChanged(WorldPermissions p)
+    {
+        try
+        {
+            canRead = p.FileStorageApiAllowed;
+            canCreate = canRead && p.FileStorageReadRawFiles;
+            if (canRead && !loaded)
+            {
+                loaded = true;
+                LoadNewest();
+            }
+        }
+        catch (Exception e)
+        {
+            Debug.LogError("[Save] " + e.GetBaseException().Message);
+        }
+    }
 
-[Permissões de mundo](world-permissions.md) descreve o sinalizador de permissão e o controle deslizante que ajusta a cota, enquanto [Permissões](permissions.md) explica por que a API é exclusiva de mundos. O [exemplo de bloco de notas com armazenamento de arquivos](examples/05-file-storage-notepad.md) reúne esses recursos em um script.
+    [ExternallyVisible]
+    public void Save()
+    {
+        if (!canRead) return;
+        string slot = Slots[(int)((sequence + 1) % 2)];
+        try
+        {
+            if (!canCreate && !FileStorage.FileExists(slot)) return;
+            using var w = new BufferWriter(16);
+            w.Write(Magic);
+            w.Write(sequence + 1);
+            w.Write(coins);
+            w.Write(level);
+            FileStorage.WriteFile(slot, w.Span);
+            sequence++;
+        }
+        catch (Exception e)
+        {
+            // The quota or the file limit was reached, or storage was just turned off.
+            Debug.LogWarning("[Save] could not save " + slot + ": " + e.GetBaseException().Message);
+        }
+    }
+
+    void LoadNewest()
+    {
+        bool found = false;
+        foreach (string slot in Slots)
+        {
+            if (!TryRead(slot, out uint seq, out int savedCoins, out int savedLevel)) continue;
+            if (found && seq <= sequence) continue;
+            found = true;
+            sequence = seq;
+            coins = savedCoins;
+            level = savedLevel;
+        }
+    }
+
+    static bool TryRead(string slot, out uint seq, out int coins, out int level)
+    {
+        seq = 0;
+        coins = 0;
+        level = 1;
+        try
+        {
+            if (!FileStorage.FileExists(slot)) return false;
+            // Copy the bytes out: in the game, CVRFile.Bytes points at memory the
+            // CVRFile frees later. (System.Linq makes this line compile in Unity too.)
+            byte[] data = FileStorage.ReadFile(slot).Bytes.ToArray();
+            var r = new BufferReader(data);
+            if (r.Remaining != 16) return false;
+            r.Read(out uint magic);
+            r.Read(out seq);
+            r.Read(out coins);
+            r.Read(out level);
+            // Players can edit or damage their files, so check every value.
+            return magic == Magic && coins >= 0 && level >= 1 && level <= 100;
+        }
+        catch (Exception e)
+        {
+            Debug.LogWarning("[Save] could not read " + slot + ": " + e.GetBaseException().Message);
+            return false;
+        }
+    }
+}
+```
+
+[BufferWriter e BufferReader](api/buffer-reader-writer.md) facilitam o empacotamento dos bytes, como neste exemplo. O [exemplo de bloco de notas com armazenamento de arquivos](examples/05-file-storage-notepad.md) salva texto, e [Permissões de mundo](world-permissions.md#complete-example) apresenta um exemplo de salvamento de configurações que continua funcionando quando o jogador recusa a permissão de armazenamento.
+
+## Localização dos arquivos
+
+Cada mundo recebe uma pasta própria, com sua própria cota e seu próprio conjunto de nomes de arquivos.
+
+| Sistema | Pasta |
+| --- | --- |
+| Windows | `%LOCALAPPDATA%\ChilloutVR\WorldData\<world ID>\LocalStorage\` |
+| Linux com Proton | `steamapps/compatdata/661130/pfx/drive_c/users/steamuser/AppData/Local/ChilloutVR/WorldData/<world ID>/LocalStorage/` dentro da biblioteca do Steam onde o jogo está instalado |
+
+O botão Open Storage Folder na página de permissões do mundo abre a pasta. Os arquivos salvos recebem o nome `<hash>.wasmdata`, o que impede identificá-los pelo nome. Os arquivos que o jogador coloca na pasta mantêm o nome original. Uma sessão de Build & Test usa um ID de mundo próprio, diferente do ID do mundo publicado. Para reiniciar o armazenamento durante um teste, saia do mundo, apague a pasta `LocalStorage` e carregue o mundo novamente. Apague também o arquivo `WasmPermissions.json` que fica ao lado da pasta para que a solicitação de permissão volte a aparecer.
+
+## Tópicos relacionados
+
+[Permissões de mundo](world-permissions.md) explica como solicitar armazenamento e definir a cota, [Limites](limits.md) reúne todos os limites e [Permissões](permissions.md) explica o que um script pode acessar fora do armazenamento.

@@ -1,12 +1,12 @@
 ---
 title: "CVR Haptic Zone"
-description: "Steuert über Ereignisse beim Betreten, während des Aufenthalts und beim Verlassen eines Triggerbereichs eine CVR Haptic Area Chest an."
+description: "Triggerbereich, der über Ereignisse beim Betreten, während des Aufenthalts und beim Verlassen eine CVR Haptic Area Chest ansteuert."
 tags: [cck, components, haptics, worlds]
 source: "ABI.CCK.Components.CVRHapticZone (Assembly-CSharp.dll)"
-sourceHash: "b269a88031cb"
+sourceHash: "92f3ac5260eb"
 ---
 
-Die CVR Haptic Zone legt in einer Welt einen quader- oder kugelförmigen Triggerbereich fest. Wenn die [CVR Haptic Area Chest](cvr-haptic-area-chest) eines Spielers die Zone betritt, sich darin aufhält oder sie verlässt, lässt das jeweilige Ereignis die Weste vibrieren.
+CVR Haptic Zone definiert einen quader- oder kugelförmigen Triggerbereich in einer Welt. Betritt die [CVR Haptic Area Chest](cvr-haptic-area-chest) eines Spielers diesen Bereich, bleibt sie darin oder verlässt sie ihn, kann die Zone die Weste zum Vibrieren bringen.
 
 <Badge text="Freigegeben für Welten" variant="success" />
 
@@ -14,45 +14,43 @@ Die CVR Haptic Zone legt in einer Welt einen quader- oder kugelförmigen Trigger
 
 ### Form [#shape]
 
-| Name          | Typ           | Standardwert | Beschreibung |
-|---------------|---------------|--------------|--------------|
-| `triggerForm` | `TriggerForm` | `Box`        | `Box` (1) oder `Sphere` (2). |
-| `center`      | `Vector3`     | `(0, 0, 0)`  | Mittelpunkt des Triggerbereichs im lokalen Koordinatensystem. |
-| `bounds`      | `Vector3`     | `(1, 1, 1)`  | Abmessungen des Quaders. Bei einer Kugel bestimmt `bounds.x` den Radius. |
+| Name | Typ | Standardwert | Beschreibung |
+|---|---|---|---|
+| `triggerForm` | `TriggerForm` | `Box` | `Box` (1) oder `Sphere` (2). |
+| `center` | `Vector3` | `(0, 0, 0)` | Mittelpunkt des Triggerbereichs im lokalen Koordinatensystem. |
+| `bounds` | `Vector3` | `(1, 1, 1)` | Abmessungen des Quaders. Bei einer Kugel bezeichnet `bounds.x` den Radius. |
 
 ### Ereignisse [#events]
 
-| Name               | Typ             | Standardwert | Beschreibung |
-|--------------------|-----------------|--------------|--------------|
-| `enableOnEnter`    | `bool`          | `false`      | Aktiviert das Ereignis beim Betreten der Zone durch die CVR Haptic Area Chest. |
-| `onEnterIntensity` | `float`         | `0.2`        | Intensität, die beim Betreten für alle 40 Haptikpunkte gesetzt wird. |
-| `enableOnStay`     | `bool`          | `false`      | Aktiviert das Ereignis während des Aufenthalts der CVR Haptic Area Chest in der Zone. |
-| `onStayIntensity`  | `float`         | `0.2`        | Intensität, die während des Aufenthalts für die Haptikpunkte innerhalb der Zone gesetzt wird. |
-| `onStayTiming`     | `TriggerTiming` | `continuous` | `once` (1), `continuous` (2) oder `random` (3). |
-| `onStayChance`     | `float`         | `0.1`        | Im Modus `random` gibt der Wert von 0 bis 1 an, mit welcher Wahrscheinlichkeit das Ereignis während des Aufenthalts pro Physik-Tick ausgelöst wird. |
-| `enableOnExit`     | `bool`          | `false`      | Aktiviert das Ereignis beim Verlassen der Zone durch die CVR Haptic Area Chest. |
-| `onExitIntensity`  | `float`         | `0.2`        | Intensität, die beim Verlassen für alle 40 Haptikpunkte gesetzt wird. |
+| Name | Typ | Standardwert | Beschreibung |
+|---|---|---|---|
+| `enableOnEnter` | `bool` | `false` | Löst das Ereignis beim Betreten der Zone durch die CVR Haptic Area Chest aus. |
+| `onEnterIntensity` | `float` | `0.2` | Intensität für alle 40 Haptikpunkte beim Betreten. |
+| `enableOnStay` | `bool` | `false` | Löst das Ereignis während des Aufenthalts der CVR Haptic Area Chest in der Zone aus. |
+| `onStayIntensity` | `float` | `0.2` | Intensität für die Haptikpunkte innerhalb der Zone. |
+| `onStayTiming` | `TriggerTiming` | `continuous` | `once` (1), `continuous` (2) oder `random` (3). |
+| `onStayChance` | `float` | `0.1` | Bei `random` die Wahrscheinlichkeit pro Physik-Tick (0 bis 1), mit der das Ereignis während des Aufenthalts angewendet wird. |
+| `enableOnExit` | `bool` | `false` | Löst das Ereignis beim Verlassen der Zone durch die CVR Haptic Area Chest aus. |
+| `onExitIntensity` | `float` | `0.2` | Intensität für alle 40 Haptikpunkte beim Verlassen. |
 
 ### TriggerTiming [#triggertiming]
 
-| Wert         | Verhalten |
-|--------------|-----------|
-| `once`       | Beim Betreten der Zone wird die für den Aufenthalt eingestellte Intensität einmalig für alle Haptikpunkte gesetzt. |
-| `continuous` | Solange sich die CVR Haptic Area Chest in der Zone befindet, wird die Intensität bei jedem Physik-Tick erneut gesetzt. |
-| `random`     | Die Intensität wird bei einem Physik-Tick nur dann gesetzt, wenn eine Zufallszahl kleiner als `onStayChance` ist. |
+| Wert | Verhalten |
+|---|---|
+| `once` | Setzt die Intensität für den Aufenthalt einmalig für alle Punkte, sobald die CVR Haptic Area Chest die Zone betritt. |
+| `continuous` | Setzt die Intensität für den Aufenthalt in jedem Physik-Tick innerhalb der Zone. |
+| `random` | Setzt die Intensität in einem Tick nur dann, wenn eine Zufallszahl kleiner als `onStayChance` ist. |
 
-Die Physik läuft standardmäßig mit 50 Ticks pro Sekunde, wobei die CVR Haptic Area Chest die Intensität jedes Haptikpunkts pro Tick um `0.05` senkt. Bei fortlaufender Auslösung wird der eingestellte Wert immer wieder gesetzt, sodass die Vibration gleichmäßig bleibt, während sie nach einem einmaligen Ereignis abklingt.
+Standardmäßig läuft die Physik mit 50 Ticks pro Sekunde, wobei die CVR Haptic Area Chest die Intensität jedes Punkts pro Tick um `0.05` senkt. Bei fortlaufender Auslösung bleibt die Vibration daher gleichmäßig, während sie bei einmaligen Ereignissen abklingt.
 
 ## Verhalten [#behaviour]
 
-Hat das GameObject bei `Start` noch keinen Collider, legt das Spiel einen `BoxCollider` oder `SphereCollider` als Trigger an. Das Spiel übernimmt die Einstellungen für Mittelpunkt und Abmessungen aus `center` und `bounds` und hinterlegt den Collider im Feld `collider`, das nur zur Laufzeit verwendet wird. Da die CVR Haptic Area Chest diesen gespeicherten Collider für die Prüfung während des Aufenthalts verwendet, sollte der Collider von der Zone selbst angelegt werden.
+Hat das GameObject beim Start der Zone noch keinen Collider, erstellt das Spiel einen `BoxCollider` oder `SphereCollider` als Trigger anhand von `center` und `bounds`. Ist bereits ein Collider vorhanden, verwendet die Zone diesen und lässt `center`, `bounds` und `triggerForm` unberücksichtigt. Da das Spiel vorhandene Collider nicht automatisch als Trigger einstellt, ist Is Trigger im Inspector zu aktivieren, sofern die Zone Spieler und Objekte nicht auch blockieren soll. Damit die Prüfung der Haptikpunkte während des Aufenthalts funktioniert, ist ein Quader-, Kugel-, Kapsel- oder konvexer Mesh-Collider erforderlich. Vor Build 27541677 (2026-12-20) funktionierten Ereignisse während des Aufenthalts mit selbst hinzugefügten Collidern nicht.
 
-Im Editor markiert ein gelbes Gizmo den Triggerbereich als Drahtgitterquader oder Drahtgitterkugel.
+Die Zone reagiert ausschließlich auf eine [CVR Haptic Area Chest](cvr-haptic-area-chest) am Avatar des lokalen Spielers. Jeder Spieler spürt daher nur die eigene Weste, und es werden keine Daten an andere Spieler gesendet.
+
+Im Editor stellt ein gelbes Gizmo die Zone als Drahtgitterquader oder Drahtgitterkugel dar.
 
 ## Verwandte Themen [#related]
 
-[CVR Haptic Area Chest](cvr-haptic-area-chest) und [CVR Pointer](cvr-pointer)
-
-## Quelle [#source]
-
-Der Typ `ABI.CCK.Components.CVRHapticZone` ist in `Assembly-CSharp.dll` definiert.
+Siehe [CVR Haptic Area Chest](cvr-haptic-area-chest) und [CVR Pointer](cvr-pointer).

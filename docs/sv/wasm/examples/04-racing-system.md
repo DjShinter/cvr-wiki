@@ -1,22 +1,24 @@
 ---
 title: "04: Tävlingssystem med varvräkning"
-description: "Ett tävlingssystem för världar med kontrollpunkter som ska passeras i rätt ordning, varvräkning, bästa varvtid, HUD och omstart."
+description: "Ett tävlingssystem för världar med kontrollpunkter i bestämd ordning, varvräkning, bästa varvtid, HUD och återställning."
 tags: [wasm, examples, world, racing]
 source: docs/examples/04_RaceController.cs
-sourceHash: "fa615f53d727"
+sourceHash: "27b7f819629b"
 ---
 
-Exemplet bygger upp ett varvlopp i en värld med två samverkande skriptkomponenter. På varje kontrollpunkts utlösarvolym finns en `Checkpoint` som via spelhändelsen `OnPlayerTriggerEnter` meddelar en gemensam `RaceController` när den lokala spelaren passerar. Den senare kontrollerar ordningen, håller reda på aktuellt varv och bästa varvtid och uppdaterar en HUD med TextMeshPro.
+Exemplet visar ett varvlopp i en värld med två samverkande skript. En `Checkpoint` på varje kontrollpunkts utlösarvolym rapporterar när den lokala spelaren passerar genom den. En gemensam `RaceController` kontrollerar ordningen, räknar och tar tid på varven samt uppdaterar en HUD med TextMeshPro. Exemplet visar hur skript kan upptäcka spelare i en utlösarvolym och anropa varandra.
 
-## Scenkonfiguration (världskontext) [#scene-setup-world-context]
+## Scenkonfiguration
 
-1. Bygg upp banans hierarki genom att skapa ett GameObject med namnet `Race` som banans rotobjekt någonstans i världen och lägga till komponenten `RaceController`. Skapa sedan ett barnobjekt för varje fysisk kontrollpunkt och döp dem till `Checkpoint_Start`, `Checkpoint_1`, `Checkpoint_2` och så vidare. Lägg till en collider av typen `BoxCollider` (eller en annan enkel colliderform) på varje kontrollpunkt med `Is Trigger = true` och anpassa storleken så att spelaren passerar genom volymen. Lägg även till komponenten `Checkpoint` på varje kontrollpunkt och ange banans rotobjekt i fältet `Race Controller`. Ge start- och mållinjen värdet `0` i fältet `Index` och tilldela sedan `1`, `2` och så vidare i den ordning spelarna passerar kontrollpunkterna under ett varv.
+1. Skapa ett GameObject med namnet `Race` i världen och lägg till `RaceController`.
+2. Skapa ett GameObject som barnobjekt för varje kontrollpunkt, till exempel `Checkpoint_Start`, `Checkpoint_1`, `Checkpoint_2`. Lägg till en `BoxCollider` (eller en annan collider) på varje objekt, markera Is Trigger och anpassa storleken så att spelaren passerar genom volymen. Lägg till komponenten `Checkpoint`. Collidern och `Checkpoint` måste finnas på samma GameObject.
+3. Ange för varje `Checkpoint` fältet `Race Controller` till objektet `Race` och `Index` till `0` för start- och mållinjen, sedan `1`, `2` och så vidare i den ordning spelarna passerar kontrollpunkterna.
+4. Lägg till en `Canvas` i världskoordinater nära banan med textkomponenter av typen `TextMeshProUGUI` för varv, tid och bästa varvtid samt en valfri statusrad. Dra dem till fälten `Lap Label`, `Time Label`, `Best Label` och `Status Label` på `RaceController`.
+5. Fyll listan `Ordered Checkpoints` genom att dra dit kontrollpunkternas komponenter i tävlingsordning, med start- och mållinjen först. Ange `Total Laps` (standardvärde `3`).
 
-2. Lägg till en HUD genom att placera en `Canvas` som renderas i världskoordinater under banans rotobjekt eller på en skylt nära banan. Skapa barnobjekt med `TextMeshProUGUI` för aktuellt varv, tid och bästa varvtid, samt vid behov en statusrad. Koppla dem i samma ordning till `lapLabel`, `timeLabel`, `bestLabel` och `statusLabel` på komponenten `RaceController`. Fyll listan `orderedCheckpoints` genom att dra in kontrollpunkternas komponenter i den ordning de passeras, med start- och mållinjen först, och ställ sedan in `totalLaps` (standardvärde `3`).
+## Checkpoint
 
-3. Lägg till komponenten `CCKWasmProjectDescriptor` på världens rotobjekt.
-
-## Checkpoint [#checkpoint]
+Det här skriptet är avsett för världar.
 
 ```csharp
 using UnityEngine;
@@ -40,9 +42,13 @@ public partial class Checkpoint : WasmBehaviour
 }
 ```
 
-Unitys `OnTriggerEnter(Collider)` tar aldrig emot spelarnas colliders i en WASM-skriptkomponent. När en collider märkt med `LocalPlayer` eller `NetworkPlayer` kommer in i utlösarvolymen skickar `WasmRuntimeBehaviour` i stället spelhändelsen `OnPlayerTriggerEnter(Player)` direkt till den berörda skriptkomponenten utan att utlösa Unity-händelsen. Signaturen finns i [Händelser](../events.md). Eftersom händelsen skickas till just den komponenten räcker `this.index` för att tala om för `RaceController` vilken kontrollpunkt som passerades. Skriptet bortser från alla passager utom den lokala spelarens.
+I ett WASM-skript utlöser spelarens colliders aldrig Unity-händelsen `OnTriggerEnter(Collider)`. När en spelare går in i en utlösarvolym anropar spelet i stället `OnPlayerTriggerEnter(Player)` på skripten som finns på det aktuella objektet och skickar med spelaren som gick in. När spelaren lämnar volymen anropas `OnPlayerTriggerExit` (signaturerna finns i [Händelser](../events.md)). Eftersom kontrollpunktens eget skript tar emot händelsen räcker `this.index` för att tala om för `RaceController` vilken kontrollpunkt som passerades. Även andra spelares passager utlöser händelsen, så skriptet ignorerar alla passager utom den lokala spelarens.
 
-## RaceController [#racecontroller]
+Anropet `raceController.ReportCheckpoint(index)` är ett vanligt C#-anrop. Alla skript i en värld byggs in i samma modul, så skripten kan ha referenser till varandra i sina fält och anropa varandras metoder direkt.
+
+## RaceController
+
+Det här skriptet är avsett för världar.
 
 ```csharp
 using UnityEngine;
@@ -211,9 +217,11 @@ public partial class RaceController : WasmBehaviour
 }
 ```
 
-För att begränsa antalet skrivningar till TextMeshPro uppdaterar `Update` tidsetiketten bara när hundradelarna i den visade tiden ändras.
+Båda skripten finns även att ladda ned från [/assets/examples/04_Checkpoint.cs](/assets/examples/04_Checkpoint.cs) och [/assets/examples/04_RaceController.cs](/assets/examples/04_RaceController.cs).
 
-## Tillståndsmaskinen [#the-state-machine]
+`Update` skriver bara om tidstexten när de visade hundradelarna ändras, vilket minskar antalet skrivningar till textfältet.
+
+## Tillståndsmaskinen
 
 ```mermaid
 stateDiagram-v2
@@ -225,33 +233,37 @@ stateDiagram-v2
   LapDone --> Finished: last lap
 ```
 
-| Från | Villkor | Till | Ändring |
+| Från | Händelse | Till | Ändring |
 | --- | --- | --- | --- |
 | Vänteläge (`raceActive` och `raceFinished` är falska) | Spelaren passerar kontrollpunkt 0 | Pågående lopp | `raceActive = true`, `currentLap = 1`, `expectedIndex = 1`, `lapStartTime = now` |
-| Pågående lopp | Spelaren passerar den förväntade kontrollpunkten (1 till N-1) | Pågående lopp | `expectedIndex` ökas till nästa index |
-| Pågående lopp | `expectedIndex` är 0 och spelaren passerar kontrollpunkt 0 | Avslutat varv | `bestLapTime` uppdateras om det senaste varvet tog kortare tid |
+| Pågående lopp | Spelaren passerar nästa kontrollpunkt i ordningen (1 till N-1) | Pågående lopp | `expectedIndex` ökas |
+| Pågående lopp | `expectedIndex` är 0 och spelaren passerar kontrollpunkt 0 | Avslutat varv | `bestLapTime` uppdateras om varvet gick snabbare |
 | Avslutat varv | `currentLap` är mindre än `totalLaps` | Pågående lopp | `currentLap++`, `lapStartTime = now`, `expectedIndex = 1` |
 | Avslutat varv | `currentLap` är lika med `totalLaps` | Avslutat lopp | `raceFinished = true`, `raceActive = false` |
 
-När en kontrollpunkt passeras i fel ordning visas statusmeddelandet `"Missed checkpoint N -- go back!"`, men varvet nollställs inte. För strängare regler kan `ReportCheckpoint` ändras så att metoden nollställer varvet eller ogiltigförklarar varvtiden.
+En passage i fel ordning ger ett statusmeddelande (`"Missed checkpoint N -- go back!"`), men återställer inte varvet. För strängare regler kan `ReportCheckpoint` ändras så att varvet återställs eller varvtiden ogiltigförklaras.
 
-## Behörighetsmodell [#permission-model]
+## Lokal körning på klienten
 
-Värden skickar `OnPlayerTriggerEnter` direkt till skriptkomponenten på utlösaren utan åtkomstkontroll, och `LocalPlayer.PlayerObject` gör heller ingen sådan kontroll. För att skriva till en TextMeshPro-etikett måste den finnas i samma innehåll som skriptet (åtkomstomfång `Self`). Etiketterna i världen uppfyller det kravet.
+Varje klient kör en egen kopia av båda skripten, rapporterar bara den egna spelarens passager och håller reda på den egna tidtagningen. Ingenting synkroniseras. Det är avsiktligt, eftersom spelarens egen klient är den enda som med säkerhet vet när spelaren passerade en kontrollpunkt. Därmed uppstår inga problem med ordningsföljd eller skrivrätt.
 
-## Lokal körning på varje klient [#why-this-is-client-local]
+För en gemensam topplista kan ett meddelande om avslutat lopp skickas med `Networking.SendMessage` och `SendType.Reliable` på sista varvet. Samla in meddelandena på varje klient och visa dem i ett separat textfält. [Nätverk](../networking.md) beskriver sändning och mottagning, och [06: Nätverkssynkroniserad räknare](06-networked-counter.md) visar ett litet exempel.
 
-`ReportCheckpoint` anropas bara för den lokala spelaren, och varje klient tar tid på sitt eget lopp utan någon synkronisering. Det är avsiktligt, eftersom spelarens egen klient avgör om en kontrollpunkt har passerats. Därmed behöver klienterna varken samordna händelseordningen eller fördela skrivrätten.
+## Innehållstyper
 
-För en gemensam resultattavla skickas ett `Reliable`-meddelande med `WasmScripting.Networking.SendMessage` när spelaren går i mål på sista varvet. Varje klient samlar in meddelandena och visar resultaten i en separat etikett. Sändning och mottagning beskrivs i [Nätverk](../networking.md).
+Loppet är avsett för en värld. Händelser från utlösarvolymer fungerar även på props, men texten i HUD kan bara ändras om textkomponenterna ingår i skriptets eget innehåll. Ändringar via `LocalPlayer.CharacterController`, som nedräkningen nedan, påverkar bara den lokala spelaren.
 
-## Utökningar av tävlingssystemet [#extending-it]
+## Testning
+
+Använd Build & Test i CCK:s byggverktyg. Gå genom startlinjen i spelet. Varvtexten ändras till `Lap 1 / 3` och tidtagningen börjar. Passera kontrollpunkterna i ordning och sedan startlinjen igen för att slutföra ett varv. Hoppa avsiktligt över en kontrollpunkt för att se meddelandet "Missed checkpoint". Om inget reagerar, kontrollera att Is Trigger är markerat på varje kontrollpunkts collider och att collidern finns på samma GameObject som dess `Checkpoint`. Leta även efter undantag i spelloggen ([Spelloggar](/logs/)).
+
+## Utökningar
 
 | Utökning | Genomförande |
 | --- | --- |
-| Spökläge | Registrera positionen från `LocalPlayer.CharacterController.GetPosition()` i en ringbuffert vid varje `FixedUpdate` under ett rekordvarv och spela sedan upp rörelsen med ett halvgenomskinligt GameObject vid nästa försök. |
-| Nedräkning | Lägg in en nedräkning enligt 3-2-1-GO innan `raceActive` blir sant och beräkna den förflutna tiden med `Time.time`. Håll kvar spelaren på startplatsen med `LocalPlayer.CharacterController.SetImmobilized(true)` tills starten går. |
-| Sektortider | Registrera `Time.time - lapStartTime` vid varje kontrollpunkt och visa tidsskillnaden mot det bästa varvet med `+/-`. |
-| Omstartsknapp | Lägg till en knapp i ett gränssnitt som renderas i världskoordinater och låt knappens `OnClick ()` anropa `RaceController.ResetRace()`. |
+| Spökläge | Spara `LocalPlayer.CharacterController.GetPosition()` vid varje `FixedUpdate` i en ringbuffert under ett varv med bästa tid och spela upp rörelsen vid nästa försök med ett halvgenomskinligt GameObject som spöke. |
+| Nedräkning | Lägg in en nedräkning 3-2-1-GO innan `raceActive` blir sant, med tidsskillnader från `Time.time`. Anropet `LocalPlayer.CharacterController.SetImmobilized(true)` håller spelaren på startplatsen fram till GO. |
+| Sektortider | Registrera `Time.time - lapStartTime` vid varje kontrollpunkt och visa `+/-` i förhållande till bästa loppet. |
+| Omstartsknapp | En gränssnittsknapp i världskoordinater vars On Click () anropar `RaceController.ResetRace()`. |
 
-Avsnittet om [koppling av UnityEvent till skriptmetoder](../events.md#script-defined-events-reachable-from-unityevent-ui-bindings) beskriver hur posten i omstartsknappens `OnClick ()` bearbetas vid bygget.
+För omstartsknappen beskriver [koppling av en UnityEvent till en skriptmetod](../events.md#calling-your-methods-from-unity-events) vilka krav som ställs på metoden.

@@ -1,22 +1,24 @@
 ---
 title: "04: Sistema ng karerang may mga lap"
-description: "Sistema ng karera sa world na may takdang pagkakasunod-sunod ng mga checkpoint, bilang ng lap, tala ng pinakamabilis na lap, HUD at opsyon sa pag-reset."
+description: "Sistema ng karera sa world na may takdang pagkakasunod-sunod ng mga checkpoint, counter ng lap, tala ng pinakamabilis na lap, HUD at pag-reset."
 tags: [wasm, examples, world, racing]
 source: docs/examples/04_RaceController.cs
-sourceHash: "fa615f53d727"
+sourceHash: "27b7f819629b"
 ---
 
-Dalawang behaviour ang magkasamang nagpapatakbo sa karerang ito na may mga lap sa isang world. Nasa trigger volume ng bawat checkpoint ang isang `Checkpoint`, na gumagamit ng event sa laro na `OnPlayerTriggerEnter` para iulat sa iisang `RaceController` ang bawat pagdaan ng lokal na manlalaro. Sinusuri ng controller ang pagkakasunod-sunod ng mga dinaanang checkpoint, sinusubaybayan ang kasalukuyang lap at oras ng pinakamabilis na lap, at ina-update ang TMP HUD.
+Binubuo ng dalawang magkaugnay na script ang karerang ito sa world na may mga lap. May `Checkpoint` sa trigger volume ng bawat checkpoint na nag-uulat ng pagdaan ng lokal na manlalaro. Isang `RaceController` ang sumusuri sa pagkakasunod-sunod, nagbibilang ng mga lap, sumusukat sa tagal ng bawat lap at nag-a-update ng TextMeshPro HUD. Ipinapakita ng halimbawa ang pagtukoy sa mga manlalarong nasa trigger at ang pagtawag ng isang script sa isa pang script.
 
-## Pag-set up ng scene para sa world [#scene-setup-world-context]
+## Pag-set up ng scene
 
-1. Buuin ang hierarchy ng track. Gumawa ng root na GameObject na `Race` sa world, lagyan ito ng `RaceController` at gumawa ng mga child na GameObject na `Checkpoint_Start`, `Checkpoint_1`, `Checkpoint_2` at iba pa, tig-isa para sa bawat checkpoint sa track. Sa bawat GameObject ng checkpoint, magdagdag ng `BoxCollider` o ibang primitive na collider na may `Is Trigger = true`. Itakda ang sukat para madaanan ito ng manlalaro, saka idagdag ang component na `Checkpoint`. I-assign ang root sa `Race Controller` at itakda ang `Index` sa `0` para sa start/finish line. Gamitin ang `1`, `2` at mga kasunod na bilang ayon sa pagkakasunod-sunod ng pagdaan sa bawat lap.
+1. Gumawa ng GameObject na `Race` sa world at idagdag dito ang `RaceController`.
+2. Gumawa ng tig-isang child na GameObject para sa bawat checkpoint, halimbawa `Checkpoint_Start`, `Checkpoint_1`, `Checkpoint_2`. Sa bawat isa, magdagdag ng `BoxCollider` (o ibang collider) na naka-check ang Is Trigger. Itakda ang sukat upang madaanan ito ng manlalaro, saka idagdag ang component na `Checkpoint`. Kailangang nasa iisang GameObject ang collider at ang `Checkpoint`.
+3. Sa bawat `Checkpoint`, i-assign sa `Race Controller` ang object na `Race` at itakda ang `Index` sa `0` para sa start at finish line, pagkatapos ay `1`, `2` at iba pa ayon sa pagkakasunod-sunod ng pagdaan ng mga manlalaro.
+4. Magdagdag malapit sa track ng `Canvas` na nasa world space na may mga label na `TextMeshProUGUI` para sa lap, oras at pinakamabilis na lap, pati ng opsyonal na linya ng status. I-drag ang mga ito sa `Lap Label`, `Time Label`, `Best Label` at `Status Label` ng `RaceController`.
+5. Punan ang `Ordered Checkpoints` sa pamamagitan ng pag-drag sa mga component ng checkpoint ayon sa pagkakasunod-sunod sa karera, simula sa start at finish line, at itakda ang `Total Laps` (default na value na `3`).
 
-2. Idagdag ang HUD. Maglagay ng `Canvas` na nasa world space sa root ng track o sa billboard na malapit dito. Lagyan ito ng mga child na `TextMeshProUGUI` para sa lap, oras at pinakamabilis na lap, pati ng opsyonal na linya ng status. I-assign ang mga label sa `lapLabel`, `timeLabel`, `bestLabel` at `statusLabel` ng `RaceController`. Para punan ang `orderedCheckpoints`, i-drag ang mga component ng checkpoint ayon sa pagkakasunod-sunod sa karera, simula sa start/finish line. Itakda rin ang `totalLaps`, na may default na value na `3`.
+## Checkpoint
 
-3. Ilagay ang `CCKWasmProjectDescriptor` sa root ng world.
-
-## Checkpoint [#checkpoint]
+Para sa world ang script na ito.
 
 ```csharp
 using UnityEngine;
@@ -40,9 +42,13 @@ public partial class Checkpoint : WasmBehaviour
 }
 ```
 
-Sa isang WASM behaviour, hindi kailanman natatanggap ng `OnTriggerEnter(Collider)` ng Unity ang mga collider ng manlalaro. Kapag pumasok sa trigger ang collider na may tag na `LocalPlayer` o `NetworkPlayer`, nilalaktawan ng `WasmRuntimeBehaviour` ang event ng Unity at ipinapadala ang pagpasok bilang event sa laro na `OnPlayerTriggerEnter(Player)` sa mismong behaviour na nasa trigger. Nakalista ang signature sa [Mga Event](../events.md). Dahil sa behaviour ng checkpoint mismo dumarating ang event, sapat na ang `this.index` para matukoy ng `RaceController` kung aling checkpoint ang dinaanan. Binabalewala ng script ang pagdaan ng sinumang iba sa lokal na manlalaro.
+Sa WASM script, hindi kailanman natatanggap ng `OnTriggerEnter(Collider)` ng Unity ang mga collider ng manlalaro. Kapag pumasok ang isang manlalaro sa trigger, tinatawag ng laro ang `OnPlayerTriggerEnter(Player)` sa mga script ng GameObject na iyon at ipinapasa ang pumasok na manlalaro. Tinatawag naman ang `OnPlayerTriggerExit` sa paglabas ng manlalaro (nasa [Mga event](../events.md) ang mga signature). Dahil sa sariling script ng checkpoint natatanggap ang event, sapat na ang `this.index` para malaman ng `RaceController` kung aling checkpoint ang dinaanan. Nangyayari rin ang event kapag dumaan ang mga remote na manlalaro, kaya binabalewala ng script ang lahat ng pagdaan maliban sa lokal na manlalaro.
 
-## RaceController [#racecontroller]
+Ordinaryong tawag sa C# ang `raceController.ReportCheckpoint(index)`. Binubuo sa iisang module ang lahat ng script sa isang world, kaya puwedeng maglaman ang mga field ng reference sa ibang script at direktang tawagin ang mga method ng mga ito.
+
+## RaceController
+
+Para sa world ang script na ito.
 
 ```csharp
 using UnityEngine;
@@ -211,9 +217,11 @@ public partial class RaceController : WasmBehaviour
 }
 ```
 
-Para mabawasan ang pagsusulat sa TMP text, ina-update lamang ng `Update` ang label ng oras kapag nagbago ang ipinapakitang oras, na may dalawang decimal na puwesto para sa segundo.
+Maaari ring i-download ang dalawang script mula sa [/assets/examples/04_Checkpoint.cs](/assets/examples/04_Checkpoint.cs) at [/assets/examples/04_RaceController.cs](/assets/examples/04_RaceController.cs).
 
-## State machine [#the-state-machine]
+Isinusulat lamang muli ng `Update` ang label ng oras kapag nagbago ang ipinapakitang oras hanggang sa ikalawang decimal na puwesto, kaya nababawasan ang pagsusulat ng text.
+
+## State machine
 
 ```mermaid
 stateDiagram-v2
@@ -228,30 +236,34 @@ stateDiagram-v2
 | Pinagmulan | Trigger | Susunod na state | Pagbabago |
 | --- | --- | --- | --- |
 | Naghihintay (parehong false ang `raceActive` at `raceFinished`) | Dumaan ang manlalaro sa checkpoint 0 | Kasalukuyang karera | `raceActive = true`, `currentLap = 1`, `expectedIndex = 1`, `lapStartTime = now` |
-| Kasalukuyang karera | Dumaan ang manlalaro sa inaasahang checkpoint (1 hanggang N-1) | Kasalukuyang karera | Itinatakda ang `expectedIndex` para sa susunod na checkpoint |
-| Kasalukuyang karera | Dumaan ang manlalaro sa checkpoint 0 habang 0 ang `expectedIndex` | Tapos na ang lap | Ina-update ang `bestLapTime` kung mas mabilis ang katatapos na lap |
-| Tapos na ang lap | Mas maliit ang `currentLap` kaysa sa `totalLaps` | Kasalukuyang karera | `currentLap++`, `lapStartTime = now`, `expectedIndex = 1` |
-| Tapos na ang lap | Pareho ang value ng `currentLap` at `totalLaps` | Tapos na ang karera | `raceFinished = true`, `raceActive = false` |
+| Kasalukuyang karera | Dumaan ang manlalaro sa inaasahang checkpoint (1 hanggang N-1) | Kasalukuyang karera | Umuusad ang `expectedIndex` |
+| Kasalukuyang karera | 0 ang `expectedIndex` at dumaan ang manlalaro sa checkpoint 0 | Tapos na ang lap | Ina-update ang `bestLapTime` kung mas mabilis ang lap na ito |
+| Tapos na ang lap | Mas mababa ang `currentLap` kaysa sa `totalLaps` | Kasalukuyang karera | `currentLap++`, `lapStartTime = now`, `expectedIndex = 1` |
+| Tapos na ang lap | Katumbas ng `totalLaps` ang `currentLap` | Tapos na ang karera | `raceFinished = true`, `raceActive = false` |
 
-Kapag may checkpoint na nadaanan sa maling pagkakasunod-sunod, lalabas ang mensaheng `"Missed checkpoint N -- go back!"` sa linya ng status at magpapatuloy ang lap. Para sa mas mahigpit na tuntunin, baguhin ang `ReportCheckpoint` upang i-reset ang lap o huwag ibilang ang oras nito.
+Kapag mali ang pagkakasunod-sunod ng pagdaan, may lalabas na mensahe sa status (`"Missed checkpoint N -- go back!"`) pero hindi mare-reset ang lap. Para sa mas mahigpit na mga patakaran, baguhin ang `ReportCheckpoint` upang i-reset ang lap o ituring na hindi valid ang oras nito.
 
-## Mga pahintulot [#permission-model]
+## Dahilan ng lokal na karera sa bawat client
 
-Hindi nagsusuri ng access ang host kapag direkta nitong ipinapadala ang `OnPlayerTriggerEnter` sa behaviour na nasa trigger. Wala ring pagsusuri ng access sa `LocalPlayer.PlayerObject`. Para makapagsulat sa TMP text, kailangang nasa loob ng content ng script ang label (saklaw na `Self`). Natutugunan ito ng mga label sa world.
+Nagpapatakbo ang bawat client ng sariling kopya ng dalawang script, nag-uulat lamang ng pagdaan ng sariling manlalaro at gumagamit ng sariling timer ng karera. Sadyang walang sini-sync na data. Ang sariling client lamang ng manlalaro ang tiyak na nakakaalam kung kailan ito dumaan sa checkpoint, kaya walang kailangang lutasin na problema sa pagkakasunod-sunod o awtoridad.
 
-## Karera sa bawat client [#why-this-is-client-local]
+Para sa leaderboard na makikita ng lahat, magpadala ng mensaheng nagsasabing katatapos lang ng karera gamit ang `Networking.SendMessage` at `SendType.Reliable` sa huling lap. Tipunin ang mga mensahe sa bawat client at ipakita ang mga ito sa isa pang label. Tinatalakay sa [Networking](../networking.md) ang pagpapadala at pagtanggap ng mensahe at may maikling halimbawa sa [06: Counter na naka-sync sa network](06-networked-counter.md).
 
-Para lamang sa lokal na manlalaro tinatawag ang `ReportCheckpoint`, at may sariling timer ng karera ang bawat client. Walang data na sini-sync sa pagitan ng mga client. Sadyang sa sariling client ng manlalaro pinagpapasyahan kung nakadaan ito sa checkpoint, kaya walang kailangang ayusin sa pagkakasunod-sunod ng mga event o sa pagtukoy kung aling client ang may awtoridad.
+## Mga sinusuportahang uri ng content
 
-Para sa leaderboard ng maraming manlalaro, magpadala sa huling lap ng `Reliable` na mensaheng nagsasabing tapos na ang karera gamit ang `WasmScripting.Networking.SendMessage`. Tipunin ang mga mensahe sa bawat client at ipakita ang mga ito sa isa pang label. Inilalarawan sa [Networking](../networking.md) kung paano magpadala at tumanggap ng mga mensahe.
+Para sa world ang karerang ito. Gumagana rin ang mga trigger event sa prop, pero sa loob lamang ng sariling content puwedeng magsulat sa mga label ng HUD. Sa manlalaro lamang ng lokal na client may epekto ang mga pagbabago gamit ang `LocalPlayer.CharacterController`, gaya ng countdown na nasa ibaba.
 
-## Mga opsyon sa pagpapalawak ng halimbawa [#extending-it]
+## Pagsubok sa script
+
+Gamitin ang Build & Test sa builder ng CCK. Sa laro, dumaan sa start line. Magiging `Lap 1 / 3` ang label ng lap at magsisimula ang timer. Dumaan sa mga checkpoint sa tamang pagkakasunod-sunod at bumalik sa start line upang makumpleto ang isang lap. Sadyang laktawan ang isang checkpoint upang makita ang mensaheng "Missed checkpoint". Kung walang nangyayari, suriin kung naka-check ang Is Trigger ng collider ng bawat checkpoint at kung nasa iisang GameObject ito at ang `Checkpoint` nito. Suriin din kung may mga exception sa log ng laro ([Mga log ng laro](/logs/)).
+
+## Mga opsyon sa pagpapalawak ng halimbawa
 
 | Dagdag na feature | Paraan |
 | --- | --- |
-| Ghost mode | Habang tumatakbo ang pinakamabilis na lap, i-record sa isang ring buffer ang `LocalPlayer.CharacterController.GetPosition()` sa bawat `FixedUpdate`. Sa susunod na pagsubok, i-play ang na-record na galaw gamit ang isang bahagyang transparent na ghost GameObject. |
-| Countdown | Magdagdag ng phase na 3-2-1-GO bago maging true ang `raceActive` at gamitin ang diperensiya ng mga value ng `Time.time` para sukatin ang paglipas ng oras. Pinananatili ng `LocalPlayer.CharacterController.SetImmobilized(true)` ang manlalaro sa starting grid nang hindi makagalaw hanggang sa GO. |
+| Ghost mode | I-record ang `LocalPlayer.CharacterController.GetPosition()` sa isang ring buffer sa bawat `FixedUpdate` habang tumatakbo ang pinakamabilis na lap, at i-play ang naitalang galaw sa susunod na pagsubok gamit ang bahagyang transparent na ghost GameObject. |
+| Countdown | Magdagdag ng phase na 3-2-1-GO bago maging true ang `raceActive`, gamit ang diperensiya ng mga value ng `Time.time`. Pinananatili ng `LocalPlayer.CharacterController.SetImmobilized(true)` ang manlalaro sa starting grid hanggang sa GO. |
 | Oras sa bawat sector | Kunin ang `Time.time - lapStartTime` sa bawat checkpoint at ipakita ang `+/-` na diperensiya sa pinakamabilis na takbo. |
-| Button sa pag-restart | Maglagay ng button sa UI na nasa world space at itakda ang `OnClick ()` nito na tumawag sa `RaceController.ResetRace()`. |
+| Button sa pag-restart | Button ng UI na nasa world space na tumatawag sa `RaceController.ResetRace()` sa On Click (). |
 
-Para sa button sa pag-restart, ipinaliliwanag sa [pag-bind ng UnityEvent sa method ng script](../events.md#script-defined-events-reachable-from-unityevent-ui-bindings) kung paano pinoproseso ng build ang entry na `OnClick ()`.
+Para sa button sa pag-restart, ipinaliliwanag sa [pag-bind ng UnityEvent sa method ng script](../events.md#calling-your-methods-from-unity-events) ang mga kinakailangan ng method.

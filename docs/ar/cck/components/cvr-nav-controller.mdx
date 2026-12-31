@@ -1,38 +1,38 @@
 ---
 title: "CVR Nav Controller"
-description: "يوجّه مكوّن NavMeshAgent في Unity إلى هدف محدّد أو على مسار دورية متكرّر."
+description: "يوجّه مكوّن NavMeshAgent في Unity نحو هدف محدّد أو على طول مسار دورية."
 source: "ABI.CCK.Components.CVRNavController (Assembly-CSharp.dll)"
-sourceHash: "ad071e3e4495"
+sourceHash: "0ac8ed2ea7cf"
 ---
 
-يضبط مكوّن CVR Nav Controller وجهة مكوّن [NavMeshAgent](https://docs.unity3d.com/ScriptReference/AI.NavMeshAgent.html) في كل إطار، فيوجّهه إلى الهدف المحدّد أو يجعله يمرّ بنقاط الدورية بالترتيب ويعود إلى أوّلها بعد بلوغ آخرها.
+يعيّن مكوّن CVR Nav Controller وجهة مكوّن [NavMeshAgent](https://docs.unity3d.com/ScriptReference/AI.NavMeshAgent.html) في كل إطار. ويمكن توجيهه إلى هدف معيّن أو جعله يتنقّل بين نقاط دورية في مسار متكرّر.
 
 <Badge text="مسموح به في العناصر القابلة للاستدعاء والعوالم" variant="success" />
 
 ## الحقول [#fields]
 
 | الاسم | النوع | القيمة الافتراضية | الوصف |
-|----------------------------|----------------|---------|-------------|
-| `navMeshAgent` | `NavMeshAgent` |         | المكوّن الذي يتحكّم فيه CVR Nav Controller. لا يحدث شيء ما دام الحقل فارغًا. |
-| `navTargetList` | `Transform[]` |         | الأهداف التي يمكن للمكوّن التوجّه إليها. |
-| `navTargetIndex` | `int` | `0` | فهرس الهدف الحالي في `navTargetList`. |
-| `patrolPoints` | `Transform[]` |         | نقاط الدورية التي يمرّ بها بالترتيب. |
-| `patrolPointIndex` | `int` | `0` | فهرس نقطة الدورية الحالية. يتقدّم تلقائيًا أثناء الدورية، ويمكنك ضبطه أيضًا. |
-| `patrolPointCheckDistance` | `float` | `0.5` | المسافة بالأمتار التي تُعدّ نقطة الدورية عندها قد بُلِغت. |
-| `patrolEnabled` | `bool` | `false` | يفعّل وضع الدورية. ما دام مفعّلًا، يتجاهل المكوّن `navTargetList`. |
+|---|---|---|---|
+| `navMeshAgent` | `NavMeshAgent` | | المكوّن الخاضع للتحكّم. لا يحدث شيء ما دام الحقل غير معيّن. |
+| `navTargetList` | `Transform[]` | | الأهداف المتاحة للتنقّل نحوها. |
+| `navTargetIndex` | `int` | `0` | فهرس الهدف الحالي ضمن `navTargetList`. |
+| `patrolPoints` | `Transform[]` | | نقاط الدورية التي يمرّ بها المكوّن بالترتيب. |
+| `patrolPointIndex` | `int` | `0` | فهرس نقطة الدورية الحالية. يتقدّم تلقائيًا أثناء الدورية ويقبل الضبط أيضًا. |
+| `patrolPointCheckDistance` | `float` | `0.5` | المسافة بالأمتار التي يُعدّ المكوّن عندها قد بلغ نقطة الدورية. |
+| `patrolEnabled` | `bool` | `false` | تفعيل وضع الدورية. يتجاهل المكوّن القائمة `navTargetList` ما دام الوضع مفعّلًا. |
 
 ## السلوك [#behaviour]
 
-عند تفعيل خيار Patrol Enabled، يتّخذ المكوّن في كل استدعاء لـ `Update` النقطة `patrolPoints[patrolPointIndex]` وجهةً. وما إن تصبح المسافة بين تلك النقطة وموضع Transform الخاص بمكوّن CVR Nav Controller ضمن الحدّ `patrolPointCheckDistance` حتى يتقدّم الفهرس إلى النقطة التالية، ويعود إلى `0` بعد النقطة الأخيرة. ولأن المسافة تُقاس من موضع مكوّن CVR Nav Controller نفسه، يُضاف إلى GameObject الذي يحمل مكوّن NavMeshAgent.
+عند تفعيل Patrol Enabled يعيّن مكوّن التحكّم الوجهة إلى `patrolPoints[patrolPointIndex]` في كل إطار. وعندما تصبح المسافة بين موضع Transform الخاص بمكوّن CVR Nav Controller وتلك النقطة ضمن الحدّ `patrolPointCheckDistance`، ينتقل الفهرس إلى النقطة التالية ويعود إلى `0` بعد آخر نقطة. تُقاس المسافة من موضع مكوّن التحكّم نفسه، لذا يُضاف المكوّن إلى GameObject الذي يحمل NavMeshAgent.
 
-عند تعطيل الدورية، تكون الوجهة هي `navTargetList[navTargetIndex]`، ويُضبط هذا الفهرس من حركة أو من مكوّن [CVR Interactable](cvr-interactable) أو من نص برمجي، إذ لا يتقدّم تلقائيًا.
+عند تعطيل الدورية تصبح الوجهة `navTargetList[navTargetIndex]`. لا يتقدّم هذا الفهرس تلقائيًا. يمكن التحكّم فيه بحركة تغيّر قيمة الحقل (ويمكن لمكوّن [CVR Interactable](cvr-interactable) أو لمشغّل ضبط معامل Animator الذي يتحكّم في الحركة)، أو ضبطه من نص Lua في النسخة التي تدعم برمجة النصوص، والتي تتيح كذلك تعديل القوائم والحقل `patrolEnabled`. تقتصر أحداث Unity على تفعيل المكوّن وتعطيله.
 
-إذا خرج الفهرس الحالي عن نطاق القائمة أو أشار إلى خانة فارغة، تبقى الوجهة على حالها في ذلك الإطار ويتوقّف الفهرس أيضًا عن التقدّم في وضع الدورية. لذا يلزم أن تخلو القائمتان من الخانات الفارغة.
+إذا تجاوز الفهرس الحالي نهاية القائمة أو أشار إلى خانة فارغة، لا تتحدّث الوجهة في ذلك الإطار، ويتوقّف تقدّم الفهرس في وضع الدورية. ويتسبّب الفهرس السالب في صدور خطأ من المكوّن في كل إطار. يلزم أن تخلو القائمتان من الخانات الفارغة وألّا تقلّ قيمة أيّ من الفهرسين عن `0`.
+
+لا يزامن مكوّن CVR Nav Controller أيّ بيانات عبر الشبكة. يحرّك كل عميل نسخته من مكوّن NavMeshAgent مستقلًا عن بقية العملاء. لذا يلزم إيصال التغييرات نفسها في الفهرس إلى جميع العملاء، مثلًا عبر معامل Animator متزامن، إذا كان المطلوب أن تتّبع جميع النسخ المسار نفسه.
+
+يحتاج مكوّن NavMeshAgent إلى شبكة تنقّل NavMesh للحركة، ولا يستطيع توفيرها إلا العالم. تزيل اللعبة مكوّنات NavMesh Surface وNavMesh Modifier وNavMesh Modifier Volume وNavMesh Link من العناصر القابلة للاستدعاء، ولا يمكن لنصوصها البرمجية إضافة بيانات NavMesh. لذلك لا يعمل مكوّن CVR Nav Controller على عنصر قابل للاستدعاء إلا في عالم تتوفّر فيه شبكة NavMesh في موضع العنصر، ويتعذّر على NavMeshAgent التحرّك في أيّ موضع آخر.
 
 ## صفحات ذات صلة [#related]
 
 تشمل المكوّنات ذات الصلة [CVR Movement Driver](cvr-movement-driver) و[CVR Parameter Stream](cvr-parameter-stream).
-
-## المصدر [#source]
-
-نوع المكوّن `ABI.CCK.Components.CVRNavController` ضمن تجميعة `Assembly-CSharp.dll`.

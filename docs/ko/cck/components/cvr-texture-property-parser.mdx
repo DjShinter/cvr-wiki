@@ -1,69 +1,67 @@
 ---
 title: "CVR Texture Property Parser"
-description: "렌더 텍스처에서 픽셀 하나의 색상 채널 값을 읽어 지정한 범위로 변환하고, 다른 컴포넌트의 속성에 기록합니다."
+description: "렌더 텍스처에서 픽셀 하나의 색상 채널을 읽어 지정한 범위로 변환한 뒤 다른 컴포넌트의 속성에 기록합니다."
 source: "ABI.CCK.Components.CVRTexturePropertyParser (Assembly-CSharp.dll)"
-sourceHash: "b05cec57e3b2"
+sourceHash: "a9e3ad51f979"
 ---
 
-CVR Texture Property Parser는 렌더 텍스처의 픽셀값으로 원하는 컴포넌트의 필드나 속성을 제어합니다. 작업마다 픽셀 하나와 대상 하나를 지정하면, 해당 픽셀의 색상 채널 하나를 읽어 `0`에서 `1` 사이의 값을 지정한 최솟값과 최댓값 사이로 변환한 뒤 대상 컴포넌트의 공개 필드나 속성에 기록합니다.
+CVR Texture Property Parser는 렌더 텍스처로 일반 컴포넌트의 값을 제어하는 기능입니다. 픽셀 하나의 색상 채널 하나를 읽어 `0`에서 `1` 사이의 값을 지정한 최솟값과 최댓값 사이로 변환하고, 원하는 컴포넌트의 공개 필드나 속성에 결과를 기록합니다. 목록의 각 작업은 픽셀 하나와 대상 하나를 처리합니다. 셰이더나 카메라가 계산한 값을 콘텐츠에 다시 반영할 때 사용합니다. 예를 들어 밝기를 측정한 값으로 조명의 강도를 제어할 수 있습니다.
 
 <Badge text="아바타, 프롭, 월드에서 사용 가능" variant="success" />
 
-Add Component 메뉴의 ChilloutVR/Texture Property Parser에서 추가할 수 있습니다. 아바타와 프롭에서는 콘텐츠 필터로 제거할 수 있는 `Cameras` 범주에 속하므로, 콘텐츠를 보는 플레이어의 필터 설정에 따라 카메라와 함께 제거될 수 있습니다.
+Add Component 메뉴의 ChilloutVR/Texture Property Parser에서 추가할 수 있습니다. 아바타와 프롭에서는 제거 가능한 `Cameras` 범주에 속하므로 콘텐츠를 보는 플레이어의 필터 설정에 따라 카메라와 함께 제거될 수 있습니다.
 
 ## 필드 [#fields]
 
 | 이름 | 타입 | 기본값 | 설명 |
 |---|---|---|---|
-| `textureType` | `TextureType` | `LocalTexture` | `LocalTexture` (`0`)로 설정하면 `texture`를 읽으며, `GlobalTexture` (`1`)로 설정하면 `globalTextureName`에 지정한 이름으로 전역 텍스처를 찾아 읽습니다. |
-| `texture` | `RenderTexture` | | `LocalTexture` 모드에서 읽을 렌더 텍스처입니다. |
-| `globalTextureName` | `string` | 비어 있음 | 읽을 전역 텍스처의 이름입니다. 예를 들어 [CVR Global Shader Updater](cvr-global-shader-updater)에서 설정한 텍스처의 이름을 지정할 수 있으며, 해당 텍스처는 렌더 텍스처여야 합니다. |
-| `tasks` | `List<CVRTexturePropertyParserTask>` | 비어 있음 | 픽셀값을 읽어 대상에 기록하는 작업의 목록입니다. |
+| `textureType` | `TextureType` | `LocalTexture` | `LocalTexture` (`0`)는 `texture`를 읽고, `GlobalTexture` (`1`)는 `globalTextureName`으로 지정한 전역 텍스처를 읽습니다. |
+| `texture` | `RenderTexture` | | `LocalTexture`로 읽을 텍스처 |
+| `globalTextureName` | `string` | 비어 있음 | 전역 텍스처의 이름입니다. 예를 들어 [CVR Global Shader Updater](cvr-global-shader-updater)에서 설정한 텍스처를 지정할 수 있습니다. 해당 이름의 텍스처는 렌더 텍스처여야 합니다. |
+| `tasks` | `List<CVRTexturePropertyParserTask>` | 비어 있음 | 값을 읽고 기록할 작업 목록 |
 
 ### 작업 필드 [#task-fields]
 
 | 이름 | 타입 | 기본값 | 설명 |
 |---|---|---|---|
-| `x`, `y` | `int` | `0` | 읽을 픽셀의 좌표입니다. 원점 `(0, 0)`은 왼쪽 아래 픽셀에 해당합니다. |
-| `channel` | `Channel` | `r` | 읽을 색상 채널(`r`, `g`, `b`, `a` 중 하나)입니다. |
-| `minValue` | `float` | `0` | 채널 값이 `0`일 때 대상에 기록할 값입니다. |
-| `maxValue` | `float` | `1` | 채널 값이 `1`일 때 대상에 기록할 값입니다. |
-| `target` | `GameObject` | | 대상 컴포넌트가 붙어 있는 게임 오브젝트입니다. |
-| `component` | `Component` | | 값을 기록할 컴포넌트입니다. Inspector에서 `target`에 붙은 모든 컴포넌트 중 하나를 선택할 수 있습니다. |
-| `propertyName` | `string` | 비어 있음 | 대상 공개 필드 또는 값을 설정할 수 있는 공개 속성의 이름입니다. |
-| `typeIndex` | `int` | `0` | 대상 속성의 타입으로, 게임이 `Start`에서 확인합니다. |
-| `targetIndex` | `int` | `0` | 벡터나 색상에서 어느 성분에 값을 기록할지 지정합니다. |
+| `x`, `y` | `int` | `0` | 픽셀 좌표입니다. `(0, 0)`은 왼쪽 아래 픽셀입니다. |
+| `channel` | `Channel` | `r` | `r`, `g`, `b`, `a` 중 하나 |
+| `minValue` | `float` | `0` | 채널 값이 `0`일 때 기록할 값 |
+| `maxValue` | `float` | `1` | 채널 값이 `1`일 때 기록할 값 |
+| `target` | `GameObject` | | 대상 컴포넌트가 있는 게임 오브젝트 |
+| `component` | `Component` | | 값을 기록할 컴포넌트입니다. Inspector에는 `target`의 모든 컴포넌트가 표시됩니다. |
+| `propertyName` | `string` | 비어 있음 | 설정할 공개 필드 또는 값을 설정할 수 있는 공개 속성 |
+| `typeIndex` | `int` | `0` | 속성의 타입입니다. 파서가 시작할 때 게임이 확인합니다. |
+| `targetIndex` | `int` | `0` | 값을 기록할 벡터 또는 색상의 성분 |
 
 ## 지원 속성 타입 [#supported-property-types]
 
-채널 값을 `0`에서 `1` 사이로 제한한 뒤 `minValue`와 `maxValue` 사이의 값으로 변환해 기록합니다. 변환 결과에는 별도의 범위 제한을 적용하지 않으므로, `minValue`를 `maxValue`보다 크게 설정하면 채널 값이 커질수록 기록되는 값은 작아집니다.
+값을 기록하기 전에 채널 값을 `minValue`와 `maxValue` 사이의 범위로 변환합니다. 이 변환에는 범위 제한을 적용하지 않으므로 값을 반전시키려면 `minValue`를 `maxValue`보다 크게 설정할 수 있습니다.
 
 | 타입 | `targetIndex` | 기록 방식 |
 |---|---|---|
-| `float` | | 변환한 값을 그대로 기록합니다. |
-| `int` | | 값을 `int`로 캐스팅한 뒤 기록합니다. |
-| `bool` | | 값이 `0.5` 이상이면 `true`를 기록합니다. |
-| `Vector2` | `0`에서 `1` | X 또는 Y에 값을 기록하며, 다른 성분은 기존 값을 유지합니다. |
-| `Vector3` | `0`에서 `2` | X, Y, Z 중 지정한 성분에 값을 기록합니다. |
-| `Vector4` | `0`에서 `3` | X, Y, Z, W 중 지정한 성분에 값을 기록합니다. |
-| `Color` | `0`에서 `3` | R, G, B, A 중 지정한 성분에 값을 기록합니다. |
+| `float` | | 값을 그대로 기록합니다. |
+| `int` | | 값을 `int`로 캐스팅하여 기록합니다. |
+| `bool` | | 값이 `0.5` 이상이면 `true`입니다. |
+| `Vector2` | `0`에서 `1` | X 또는 Y에 기록하고 다른 성분은 기존 값을 유지합니다. |
+| `Vector3` | `0`에서 `2` | X, Y, Z 중 지정한 성분에 기록합니다. |
+| `Vector4` | `0`에서 `3` | X, Y, Z, W 중 지정한 성분에 기록합니다. |
+| `Color` | `0`에서 `3` | R, G, B, A 중 지정한 성분에 기록합니다. |
 
 :::tip[Animator 파라미터]
-Animator 파라미터를 제어할 때는 [CVR Animator Driver](cvr-animator-driver)의 파라미터를 작업 대상으로 지정합니다.
+Animator 파라미터를 제어하려면 [CVR Animator Driver](cvr-animator-driver)의 파라미터를 작업 대상으로 지정합니다.
 :::
 
-## 동작 [#behaviour]
+## 값 읽기 및 기록 [#reading-and-writing]
 
-`Start`에서 각 작업은 대상 컴포넌트의 공개 인스턴스 필드에서 먼저 `propertyName`과 이름이 일치하는 항목을 찾고, 없으면 값을 설정할 수 있는 공개 속성을 확인합니다. 컴포넌트가 없거나 대상 게임 오브젝트와 컴포넌트 중 하나라도 인스턴스화되지 않은 프리팹에 속하면 작업을 실행하지 않습니다.
+파서가 시작하면 각 작업은 대상 컴포넌트에서 `propertyName`과 일치하는 공개 필드를 먼저 찾고, 없으면 값을 설정할 수 있는 공개 속성을 찾습니다. 둘 다 없으면 아무 동작도 하지 않습니다. 컴포넌트가 없거나 `target`이나 `component`가 콘텐츠 내 오브젝트 대신 프리팹 에셋을 가리키는 경우에도 작업을 실행하지 않습니다. 대상은 같은 아바타, 프롭 또는 월드 안에 있어야 합니다. 콘텐츠를 불러올 때 게임은 콘텐츠 외부를 가리키는 `target` 또는 `component`를 비웁니다.
 
-게임의 텍스처 파서 관리자는 GPU에서 텍스처를 비동기로 읽어 옵니다(`AsyncGPUReadback`). 같은 텍스처를 쓰는 파서들은 한 번 읽은 결과를 공유하며, 비동기로 읽기 때문에 텍스처가 바뀌고 나서 한 프레임 이상 지나야 값이 반영됩니다. 비동기 읽기를 지원하지 않는 시스템에서는 관리자가 `ReadPixels`로 텍스처를 동기적으로 복사합니다.
+파서와 해당 게임 오브젝트가 활성 상태인 동안에는 모든 작업이 프레임마다 속성에 값을 기록하므로 같은 속성을 다른 곳에서 제어하지 않습니다. 픽셀은 GPU에서 비동기로 읽어 오기 때문에 텍스처가 바뀌고 한 프레임 이상 지나야 값이 반영되며, 같은 텍스처를 읽는 파서는 한 번 읽은 결과를 공유합니다. 픽셀은 채널당 8비트로 읽으므로 텍스처 포맷에 관계없이 채널 값은 `0`과 `1` 사이의 256단계로 구분되며, 기록되는 값도 이 단계에 따릅니다.
 
-`GlobalTexture` 모드에서는 전역 텍스처가 바뀔 때마다 관리자가 해당 텍스처를 다시 조회합니다. 실행 중에 텍스처를 교체하려면 `SwapTexture(RenderTexture)`를 호출합니다.
+첫 픽셀 데이터가 도착하기 전이나 텍스처가 없는 경우, 또는 `x`와 `y`가 텍스처 범위를 벗어나면 작업은 불투명한 검은색을 읽습니다. 이때 `r`, `g`, `b` 채널은 `minValue`를, `a` 채널은 `maxValue`를 반환합니다.
+
+파서가 실행 중일 때 `texture`가 다른 렌더 텍스처를 가리키도록 변경하면 작업이 검은색을 읽게 됩니다. 실행 중에 텍스처를 교체하려면 `GlobalTexture` 모드를 사용합니다. 같은 전역 이름에 다른 렌더 텍스처를 설정하면 파서가 새 텍스처를 읽습니다.
 
 ## 관련 문서 [#related]
 
 주로 [CVR Global Shader Updater](cvr-global-shader-updater)나 [CVR Animator Driver](cvr-animator-driver)와 함께 사용합니다. [CVR Global Material Property Updater](cvr-global-material-property-updater)도 관련 컴포넌트입니다.
-
-## 소스 [#source]
-
-관련 타입은 `Assembly-CSharp.dll`의 `ABI.CCK.Components.CVRTexturePropertyParser`, `ABI.CCK.Components.CVRTexturePropertyParserTask`, `ABI_RC.Core.InteractionSystem.CVRTexturePropertyParserManager`입니다.

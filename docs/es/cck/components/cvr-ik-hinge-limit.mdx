@@ -1,35 +1,33 @@
 ---
 title: "CVR IK Hinge Limit"
-description: "Limita a un solo eje el giro de un hueso de cinemática inversa mediante una restricción de bisagra."
+description: "Restricción de bisagra de un hueso de cinemática inversa que limita su rotación a un solo eje."
 tags: [cck, components, ik]
 source: "ABI.CCK.Components.CVRIKHingeLimit (Assembly-CSharp.dll)"
-sourceHash: "e23214941849"
+sourceHash: "6de8db4a0345"
 ---
 
-CVR IK Hinge Limit restringe el giro de un hueso a un solo eje y permite acotarlo entre un ángulo mínimo y uno máximo. En el juego, la restricción se aplica mediante un `RotationLimitHinge` de Final IK en el mismo GameObject.
+CVR IK Hinge Limit permite que un hueso gire únicamente alrededor de un eje y, de forma opcional, entre un ángulo mínimo y uno máximo. En el juego, configura un `RotationLimitHinge` de Final IK en el mismo GameObject.
 
 <Badge text="Permitido en props" variant="success" />
 
 ## Campos [#fields]
 
 | Campo | Tipo | Valor predeterminado | Descripción |
-|-------|------|----------------------|-------------|
-| `axis` | `Vector3` | `Vector3.forward` | Eje de la bisagra en el espacio local. |
-| `useLimits` | `bool` | `true` | Acota el giro de la bisagra entre `minAngle` y `maxAngle`. Con el campo desactivado, el giro sigue limitado a un solo eje, pero sin límites angulares. |
-| `minAngle` | `float` | `-45` | Ángulo mínimo de giro, en grados. |
-| `maxAngle` | `float` | `45` | Ángulo máximo de giro, en grados. |
-| `displayRotation` | `float` | `0` | Ajuste exclusivo del CCK que gira el gizmo del editor sin modificar la restricción. |
+|---|---|---|---|
+| `axis` | `Vector3` | `Vector3.forward` | Eje local de la bisagra. |
+| `useLimits` | `bool` | `true` | Acota el giro de la bisagra entre `minAngle` y `maxAngle`. Si está desactivado, solo se aplica la restricción a un único eje. |
+| `minAngle` | `float` | `-45` | Límite inferior en grados. |
+| `maxAngle` | `float` | `45` | Límite superior en grados. |
+| `displayRotation` | `float` | `0` | Exclusivo del CCK. Gira el gizmo del editor sin afectar a la restricción. |
 
 ## Comportamiento [#behaviour]
 
-En `Awake`, el juego añade un `RotationLimitHinge` de Final IK al mismo GameObject y copia en él los valores de `axis`, `useLimits`, `minAngle` y `maxAngle`. Como el juego los vuelve a copiar en cada `LateUpdate`, los cuatro se pueden animar.
+Al cargar el prop, el juego añade un `RotationLimitHinge` de Final IK al mismo GameObject y copia en él `axis`, `useLimits`, `minAngle` y `maxAngle`. La copia se repite en cada fotograma, por lo que los valores se pueden animar. En los avatares y mundos, el componente se elimina al cargar el contenido.
 
-Con el objeto seleccionado, el editor dibuja el eje y representa el intervalo de giro permitido con un sector circular cian. Una línea blanca indica `displayRotation`.
+Se puede utilizar en los huesos de un [CVR Leg](cvr-leg). La cinemática inversa de la pierna respeta los límites de rotación de los huesos de Segments, de modo que un límite en una articulación como la rodilla impide que el solucionador la doble en la dirección equivocada. El límite solo se conserva en los props, por lo que un CVR Leg de un avatar o un mundo no puede utilizarlo.
+
+Con el objeto seleccionado, el editor dibuja el eje, un sector circular cian que representa el intervalo de giro permitido y una línea blanca que indica `displayRotation`.
 
 ## Documentación relacionada [#related]
 
 [CVR IK Angle Limit](cvr-ik-angle-limit) y [CVR Leg](cvr-leg).
-
-## Código fuente [#source]
-
-`ABI.CCK.Components.CVRIKHingeLimit` se define en `Assembly-CSharp.dll`.

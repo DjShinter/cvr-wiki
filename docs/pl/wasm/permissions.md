@@ -1,139 +1,211 @@
 ---
-title: Uprawnienia i kontrola dostępu
-description: Zakres dostępu skryptów WASM w CVR, od wyboru linkera świata lub propa po sprawdzanie kontekstu właściciela i zakresu obiektu w każdym powiązaniu.
+title: Zakres dostępu skryptu
+description: Które obiekty skrypt WASM w ChilloutVR może odczytywać i zmieniać w światach, propach i avatarach, wywołanie zastrzeżone dla właściciela, wyjątek i wpis w logu przy odmowie dostępu oraz ograniczenia avatarów w obecnym buildzie gry.
 tags: [wasm, permissions, security]
 source: "WasmScripting.WasmAccessManager (Assembly-CSharp.dll)"
-sourceHash: "12ac8b74d05c"
+sourceHash: "ec116a278d1e"
 ---
 
-Dostęp skryptu WASM zależy od dwóch warstw kontroli. Typ zawartości określa linker, dlatego API dostępne tylko w światach nie wchodzi w skład zestawu powiązań dla propów i avatarów. Następnie w poszczególnych powiązaniach `WasmAccessManager.CheckAccess` sprawdza, czy kontekst właściciela skryptu i zakres obiektu docelowego odpowiadają maskom wpisanym na stałe w kodzie powiązania. Jeśli maski nie obejmują tych wartości, metoda zgłasza `WasmAccessDeniedException`.
+Skrypt może odczytywać większość obiektów, do których uzyska referencję, lecz zmieniać może tylko obiekty zawartości, do której sam należy. Jedno wywołanie, `Prop.Destroy()`, działa wyłącznie na kliencie właściciela zawartości. Zakres dostępu zależy od tego, czy skrypt działa w świecie, propie czy avatarze. Poniżej opisano reguły dostępu, skutki odmowy i sposoby pisania kodu zgodnego z tymi regułami.
 
-## Warstwa 1. Wybór linkera [#layer-1-the-linker]
+Odrębnym mechanizmem są [Uprawnienia świata](world-permissions.md), czyli zgody, których gracz udziela na przechowywanie plików, dostęp do identyfikatora użytkownika lub wysyłanie żądań internetowych.
 
-Od wersji CCK 4.0.2 Preview.3 gra nie sprawdza kontekstu obiektu w trakcie wykonywania skryptu. Przy tworzeniu instancji modułu gra korzysta z linkera świata dla światów, a dla propów i avatarów z linkera propa (zob. [Architektura](architecture.md#two-linkers-world-and-prop)). Linker propa nie definiuje funkcji dostępnych wyłącznie w światach, takich jak `Object.Instantiate`, `FileStorage.WriteFile` czy `RenderSettings.fog = ...`. Przy wczytywaniu modułu gra podstawia za taki import pustą implementację, dlatego wywołanie z propa lub avatara zwraca wartość domyślną i nie zgłasza wyjątku. Brak efektu łatwo wtedy przeoczyć.
+## Reguły dostępu w skrócie
 
-| Zawartość | Linker | Dostęp do API zastrzeżonego dla światów |
-| --- | --- | --- |
-| Świat | Linker świata | Tak |
-| Prop | Linker propa | Nie |
-| Avatar | Linker propa | Nie |
+| | Skrypt świata | Skrypt propa | Skrypt avatara (obecny build gry) |
+| --- | --- | --- | --- |
+| Dostępne API | Pełne | Bez tworzenia obiektów, ustawień globalnych, sterowania i usług świata (zob. [Wywołania dostępne tylko dla skryptów świata](architecture.md#what-only-world-scripts-can-call)) | Tak samo jak w propie |
+| Obiekty dostępne do zmiany | Wszystkie w scenie świata | Obiekty danego propa | Żadne |
+| Obiekty dostępne do odczytu | Wszystkie, do których skrypt ma dostęp, z wyjątkiem prefabów jako zasobów projektu | Tak samo | Tylko przez metody odczytu CVR bez sprawdzania dostępu |
+| `Prop.Destroy()`, jedyne wywołanie zastrzeżone dla właściciela | Dozwolone na każdym kliencie | Tylko na kliencie gracza, który przywołał propa | Nigdy |
+| `WasmUtils.GetOwnerContext()` | `Any` | `Self` na kliencie gracza, który przywołał propa, `Other` na pozostałych klientach | `None` |
 
-Użyj symboli preprocesora `CVR_SCRIPTING_CONTEXT_WORLD`, `CVR_SCRIPTING_CONTEXT_PROP` i `CVR_SCRIPTING_CONTEXT_AVATAR`, aby już na etapie kompilacji wybrać kod odpowiedni dla danego kontekstu (zob. [Pisanie skryptów](authoring.md#compile-defines)).
+## Zawartość, do której należy skrypt
 
-## Warstwa 2. Kontekst skryptu [#layer-2-the-script-context]
+W przypadku skryptu świata do jego zawartości należą wszystkie obiekty sceny świata. Gracze, ich avatary, propy, portale oraz obiekty dodawane przez grę na potrzeby menu i innych systemów nie należą do sceny świata, nawet gdy się w nim znajdują. Skrypt świata może więc je odczytywać, ale nie może ich zmieniać.
 
-`CVRScriptContext` ustala kontekst maszyny wirtualnej na podstawie komponentu `ICleanableContent` na obiekcie głównym.
+W przypadku skryptu propa do jego zawartości należy obiekt z komponentem CVR Spawnable i wszystkie obiekty podrzędne. Świat, pozostałe propy, gracze i avatary pozostają poza tym zakresem.
 
-| Komponent głównego obiektu | `ObjectContext` | `OwnerContext` |
-| --- | --- | --- |
-| `CVRWorld` | `World` | `Any` |
-| `CVRSpawnable` propa przywołanego przez lokalnego gracza | `Prop` | `Self` |
-| `CVRSpawnable` propa przywołanego przez innego gracza | `Prop` | `Other` |
-| Każdy inny komponent, w tym `CVRAvatar` | `None` | `None` |
+Zasoby przypisane do pól w panelu Inspector, takie jak materiały, siatki, tekstury i klipy dźwiękowe, należą do zawartości skryptu. Prefab jako zasób projektu nie należy do żadnej zawartości. Każde wywołanie, które sprawdza dostęp do niego, kończy się niepowodzeniem, więc nie można go odczytać ani skopiować za pomocą `Instantiate`. Umieść obiekt do skopiowania w scenie lub propie (może pozostać nieaktywny) i przypisz referencję do niego. Kopie utworzone przez `Instantiate` należą do tej samej zawartości co oryginał.
 
-Konteksty opisuje typ wyliczeniowy `CVRScriptObjectContext` i pokrewne typy. W CCK mają one swoje odpowiedniki, między innymi `WasmScripting.CVRScriptObjectContext`.
+Gra określa przynależność obiektu w chwili, gdy skrypt po raz pierwszy uzyskuje do niego referencję. Wynik pozostaje taki sam nawet po przeniesieniu obiektu pod inny obiekt nadrzędny. Metoda `WasmUtils.GetScopeContext(obj)` zwraca `CVRScriptScopeContext.Self` dla obiektów zawartości skryptu, `ExternalContent` dla pozostałych dostępnych obiektów i `None` dla prefabów jako zasobów projektu.
 
-```csharp
-[Flags] public enum CVRScriptObjectContext : byte { None = 0, World = 1, Prop = 2, Any = World | Prop }
-[Flags] public enum CVRScriptOwnerContext  : byte { None = 0, Self = 1, Other = 2, Any = Self | Other }
-[Flags] public enum CVRScriptScopeContext  : byte { None = 0, Self = 1, ExternalContent = 2, GameInternal = 4,
-                                                    Any = Self | ExternalContent | GameInternal }
+## Odczyt i zmiana obiektów
+
+Większość metod odczytu właściwości obiektów Unity, takich jak `transform.position`, `renderer.enabled` czy `light.color`, działa na obiektach zawartości skryptu oraz wszystkich innych obiektach, do których ma on dostęp. Metody zapisu właściwości i metody zmieniające stan, takie jak zapis `transform.position`, `SetActive`, `Destroy` czy `AudioSource.Play`, działają tylko na obiektach zawartości skryptu. Od tej reguły istnieje kilka wyjątków. Zasady dostępu do poszczególnych składowych podano w [Dokumentacji typów](/wasm/api/types/).
+
+Większość metod odczytu CVR (w typach `Player`, `Avatar`, `AvatarPoint`, `Prop`, `Portal` i `LocalPlayer.CharacterController`) oraz wywołania `Networking` w ogóle nie sprawdzają dostępu. Niektóre wywołania CVR przyjmują dowolny obiekt docelowy, niezależnie od jego przynależności. `LocalPlayer.Respawn()`, metody ruchu w `LocalPlayer.CharacterController`, `Portal.SetPosition` i `SetRotation` oraz metody zmiany warstw kolizji w `Avatar` i `Prop` działają w skryptach świata i propa na każdym kliencie. Skrypt propa działa na każdym kliencie, który wczytał propa i zezwala na jego skrypty (domyślnie na kliencie gracza, który przywołał propa, i klientach jego znajomych). Wywołanie `LocalPlayer.CharacterController.MoveTo(...)` bez dodatkowego warunku przesunie więc lokalnego gracza na każdym z tych klientów. Wykonuj takie wywołania wyłącznie na kliencie, którego ma dotyczyć akcja, na przykład w reakcji na naciśnięcie przycisku, które uruchamia skrypt tylko u gracza naciskającego przycisk, albo po sprawdzeniu `WasmUtils.GetOwnerContext()`.
+
+## Odmowa dostępu
+
+Odmowa wykonania wywołania powoduje wyjątek. Gra najpierw zapisuje wpis w logu.
+
+```text
+Transform_set_position_1 threw WasmAccessDeniedException, dispatching to the wasm module to handle.
 ```
 
-Wartość `Avatar` nie należy już do typu `CVRScriptObjectContext`. Kontekst obiektu nadal decyduje jednak o budżecie czasu obliczeń (zob. [Limity](limits.md#compute-budget)).
+Następnie zgłasza wyjątek w skrypcie. W obecnym buildzie gry jest to `WasmScripting.WasmRemoteException` (a nie `WasmAccessDeniedException`), więc przechwyć `Exception` i odczytaj jego komunikat. Komunikat wskazuje wywołanie i regułę, która je zablokowała.
 
-:::caution[Skrypty avatarów w tym buildzie]
-Dla obiektu głównego avatara kontekst właściciela ma wartość `None`. Żadna maska właściciela nie obejmuje `None`, nawet `Any`, więc w buildzie gry z gałęzi public-scripting z 2026-12-08 (identyfikator buildu 27217775) każde wywołanie powiązania, które korzysta z `CheckAccess`, kończy się w skrypcie avatara odmową dostępu. Nadal działają powiązania bez tej kontroli, w tym większość metod odczytu CVR, na przykład `Player.GetAllPlayers` i `Avatar.GetWearer`, oraz wywołania sieciowe. W wygenerowanych powiązaniach Unity nawet odczyt właściwości takiej jak `Transform.position` zgłasza `WasmAccessDeniedException`. Tryb testowy CCK w edytorze zawsze używa `Self` / `Any`, więc problem ujawnia się dopiero w kliencie gry.
-:::
+| Komunikat | Znaczenie |
+| --- | --- |
+| `Transform_set_position_1 requires Self scope, the target object is ExternalContent.` | Próba zmiany obiektu spoza zawartości skryptu. |
+| `Transform_get_position_1 requires Self or ExternalContent scope, the target object is None.` | Obiekt jest prefabem jako zasobem projektu, do którego nie ma dostępu żaden skrypt. |
+| `Prop_fn_Destroy_1 requires Self owner context, this script runs as Other.` | Wywołanie działa tylko na kliencie właściciela, w tym przypadku gracza, który przywołał propa. |
+| `Transform_get_position_1 requires Any owner context, this script runs as None.` | Skrypt avatara napotkał sprawdzanie dostępu (opis poniżej). |
 
-## Zakres obiektu docelowego [#scope-of-a-target-object]
+Pierwszy wyraz komunikatu to nazwa wywołanej składowej używana przez grę. Liczba na końcu rozróżnia przeciążenia. `Transform_set_position_1` oznacza metodę zapisu właściwości `transform.position`, `Transform_get_position_1` jej metodę odczytu, a `Prop_fn_Destroy_1` metodę `Prop.Destroy()`.
 
-Gdy host tworzy uchwyt do obiektu, `WasmAccessManager.GetWrappedObjectScope` zapisuje zakres zgodnie z pierwszą pasującą regułą.
+Jeśli skrypt nie przechwyci wyjątku, dalsza obsługa danego zdarzenia zostaje pominięta, a moduł ponownie zapisuje wyjątek w logu jako błąd (zob. [Działanie skryptów](architecture.md#when-your-script-throws)). Gracze nie widzą żadnego komunikatu.
 
-1. Przypisz `None`, jeśli obiekt należy do prefabu zapisanego jako zasób projektu. Tego zakresu nie dopuszcza żadna reguła dostępu.
-2. Jeśli to wewnętrzny obiekt CVR (`ContentTools.IsInternalObject`), przypisz `ExternalContent`.
-3. Jeśli maszyna wirtualna należy do propa, przypisz `Self` obiektowi podrzędnemu głównego obiektu tego propa.
-4. Jeśli maszyna wirtualna należy do świata, przypisz obiektowi ze sceny świata (poza `DontDestroyOnLoad`) zakres `Self`.
-5. Przypisz `ExternalContent` wszystkim pozostałym obiektom, w tym innym graczom, avatarom i propom.
+Inaczej działa wywołanie niedostępne dla danego typu zawartości, np. `FileStorage.WriteFile` lub zapis `RenderSettings.fog` w propie. Nie zgłasza wyjątku, nie zapisuje niczego w logu i nie wywołuje żadnego efektu. Jeśli zwraca wynik, jest to wartość domyślna. Sprawdź typ zawartości przed takim wywołaniem zamiast sprawdzać jego wynik.
 
-Gdy host przekazuje skryptowi uchwyty do komponentów skryptu, zawsze nadaje im zakres `Self`. Wartość `GameInternal` występuje w typie wyliczeniowym i w komunikatach o błędach, choć w tym buildzie gra nigdzie jej nie przypisuje.
+## Skrypty avatarów
 
-Skrypt może odczytać zakres obiektu za pomocą `WasmUtils.GetScopeContext(obj)`, a własny kontekst właściciela za pomocą `WasmUtils.GetOwnerContext()`.
+W obecnym buildzie gry skrypt avatara działa bez właściciela na każdym kliencie, w tym u gracza używającego avatara. Żadne sprawdzanie dostępu nie dopuszcza takiego kontekstu, więc każda składowa, która sprawdza dostęp, zgłasza wyjątek. Dotyczy to niemal wszystkich składowych Unity, w tym metod odczytu takich jak `transform.position` i `Time.deltaTime`, a także `Player.GetUsername()`. Metody odczytu kończą się komunikatem `... requires Any owner context, this script runs as None.`, a próby zmiany obiektów samego avatara komunikatem `... requires Self scope, the target object is ExternalContent.`, ponieważ obiekty avatara również nie należą do zawartości skryptu. Tryb testowy CCK w edytorze nie odtwarza tego zachowania, więc działający w nim skrypt avatara może w grze zgłaszać błędy.
 
-## CheckAccess [#checkaccess]
+Nadal działają `Debug.Log` i pokrewne metody, `Object.ToString` i `Object.GetHashCode`, metody odczytu CVR bez sprawdzania dostępu (`Player.GetAllPlayers`, `Player.GetNetworkId`, `Player.GetViewPoint`, metody odczytu `Avatar`, `AvatarPoint`, `Prop` i `Portal`, `LocalPlayer.PlayerObject`), `WasmUtils.GetOwnerContext()`, wywołania `Networking` oraz zwykłe obliczenia w C# na `Vector3`, `Quaternion` i `Mathf`. Logikę odpowiadającą za widoczne efekty lub komunikację sieciową umieść zamiast tego w propie przywoływanym lub mocowanym przez gracza używającego avatara (zob. [Przełącznik akcesorium](/wasm/examples/avatar/accessory-toggle/)).
 
-Za kontrolę dostępu odpowiada metoda w `WasmScripting.WasmAccessManager`.
-
-```csharp
-public void CheckAccess(CVRScriptOwnerContext ownerContextMask,
-                        CVRScriptScopeContext scopeContextMask,
-                        CVRScriptScopeContext targetScopeContext,
-                        string member = null)
-```
-
-Metoda zaczyna od sprawdzenia zakresu. Jeśli wynik operacji `scopeContextMask & targetScopeContext` wynosi zero, zgłasza wyjątek. Następnie tak samo sprawdza kontekst właściciela, zgłaszając wyjątek, jeśli `ownerContextMask & OwnerContext` daje zero. Przy niezgodnym zakresie pojawia się komunikat taki jak `Transform_set_position_1 requires Self scope, the target object is ExternalContent.`, a przy niezgodnym kontekście właściciela na przykład `Prop_fn_Destroy_1 requires Self owner context, this script runs as Other.`
-
-Powiązanie uruchamia kontrolę przez `WasmBindingUtils.CheckAccess`. Jeśli metoda zgłosi wyjątek, powiązanie przechwytuje go i przekazuje do modułu WASM za pomocą `WasmBindingUtils.RaiseException`, dzięki czemu skrypt może go obsłużyć za pomocą `try`/`catch`. Host odnotowuje każdy przekazany wyjątek w logu jako błąd.
-
-## Przykłady kontroli dostępu [#worked-examples]
-
-### Transform.position [#transformposition]
-
-W `TransformLinks` obowiązują różne maski zakresu dla metody odczytu i metody zapisu właściwości.
+Poniższy skrypt avatara wykorzystuje tylko działające wywołania.
 
 ```csharp
-// Transform_get_position_1
-WasmBindingUtils.CheckAccess(current, CVRScriptOwnerContext.Any,
-    CVRScriptScopeContext.Self | CVRScriptScopeContext.ExternalContent,
-    current.AccessManager.GetScope(selfId), "Transform_get_position_1");
+using CVR;
+using UnityEngine;
+using WasmScripting;
+using Avatar = CVR.Avatar;
 
-// Transform_set_position_1
-WasmBindingUtils.CheckAccess(current, CVRScriptOwnerContext.Any,
-    CVRScriptScopeContext.Self,
-    current.AccessManager.GetScope(selfId), "Transform_set_position_1");
+// Avatar script: only CVR getters without an access check work in the current game build.
+public partial class AvatarReader : WasmBehaviour
+{
+    private int frames;
+
+    void Update()
+    {
+        if (++frames % 600 != 0) return;   // counting frames needs no game call
+
+        Avatar avatar = Avatar.GetCurrentAvatar();
+        Player wearer = avatar.GetWearer();
+        Vector3 head = wearer.GetViewPoint().GetPointPosition();
+        Debug.Log("[AvatarReader] " + avatar.GetName() + " worn by " + wearer.GetNetworkId() + ", head at " + head);
+
+        // transform.position, SetActive, Time.deltaTime and GetUsername throw here.
+    }
+}
 ```
 
-Skrypt może więc odczytać pozycję każdej transformacji, do której ma uchwyt, z wyjątkiem transformacji należących do prefabów zapisanych jako zasoby projektu. Zmiana pozycji jest możliwa tylko w obrębie zawartości, do której należy skrypt.
+## Przykłady
 
-### Prop.Destroy [#propdestroy]
+### Przesuwanie elementów propa
 
-`PropBindings` wymaga kontekstu właściciela `Self` i dopuszcza dowolny zakres. Wywołanie jest dostępne dla skryptu świata (kontekst właściciela `Any`) oraz skryptu propa na kliencie gracza, który go przywołał, ale pozostali klienci nie mogą go wykonać ze skryptu tego samego propa.
+Skrypt propa może przesuwać jego obiekty podrzędne i odczytywać pozostałe obiekty. Poniższy skrypt przed zapisem sprawdza, czy obiekt należy do propa, a na wypadek błędnego wyniku sprawdzenia przechwytuje również wyjątek.
 
-### LocalPlayer.Respawn [#localplayerrespawn]
+```csharp
+using System;
+using UnityEngine;
+using WasmScripting;
 
-`LocalPlayerBindings` sprawdza `(Any, Any, Any)`, a ponieważ oba linkery udostępniają tę funkcję, skrypty światów i propów mogą wywołać odrodzenie lokalnego gracza.
+public partial class PropMover : WasmBehaviour
+{
+    public Transform lid;           // a child of this prop
+    public Transform somethingElse; // any object, maybe outside the prop
 
-## Typowe reguły dostępu [#rules-of-thumb]
+    void Start()
+    {
+        lid.localPosition += Vector3.up * 0.1f;   // allowed: inside your own content
 
-Reguły z tabeli obowiązują w większości wygenerowanych powiązań, choć poszczególne powiązania mogą stosować inne zasady.
+        Vector3 seen = somethingElse.position;     // reading works on any object you can reach
+        if (WasmUtils.GetScopeContext(somethingElse) != CVRScriptScopeContext.Self)
+        {
+            Debug.Log("[Mover] not ours, only reading it at " + seen);
+            return;
+        }
 
-| Rodzaj wywołania | Kontekst właściciela | Zakres |
-| --- | --- | --- |
-| Odczyt właściwości instancji | `Any` | `Self` lub `ExternalContent` |
-| Zapis właściwości instancji i metody zmieniające stan | `Any` | `Self` |
-| Parametry reprezentowane przez obiekty opakowujące | `Any` | Zazwyczaj obowiązuje ta sama maska co dla obiektu docelowego |
-| Statyczne metody pomocnicze typów wartościowych (`Vector3`, `Mathf`, `Quaternion`) | Bez sprawdzania | Bez sprawdzania, ponieważ metody działają wewnątrz modułu WASM |
-| Metody odczytu CVR (`Player`, `Avatar`, `Prop`, `Portal`, `Networking`) | Zazwyczaj bez sprawdzania | Zazwyczaj bez sprawdzania |
-| Metody CVR zmieniające stan (`Portal.SetPosition`, `Prop.SetCollisionExcludeLayers`, `LocalPlayer.CharacterController.*`) | `Any`, dla `Prop.Destroy` obowiązuje `Self` | `Any` lub zakres obiektu docelowego |
+        try
+        {
+            somethingElse.position = seen + Vector3.forward;
+        }
+        catch (Exception e)
+        {
+            Debug.LogWarning("[Mover] " + e.GetBaseException().Message);
+        }
+    }
+}
+```
 
-Z reguły skrypt może swobodnie odczytywać dane, a zapisywać je tylko w obrębie zawartości, do której należy. Objaw nieudanego wywołania pozwala ustalić, na którym etapie gra je zablokowała.
+### Wywołania zastrzeżone dla właściciela
+
+`Prop.Destroy()` to jedyne wywołanie zastrzeżone dla właściciela. Może je wykonać tylko kopia skryptu propa na kliencie gracza, który go przywołał, lub skrypt świata. Na kliencie gracza, który przywołał propa, usuwa go u wszystkich. Na dowolnym innym kliencie, na przykład w skrypcie świata reagującym na naciśnięcie przycisku przez gracza, tylko ukrywa propa na tym kliencie. Sprawdź najpierw kontekst właściciela, aby nie doszło do zgłoszenia wyjątku na pozostałych klientach.
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class PropCleaner : WasmBehaviour
+{
+    [ExternallyVisible]
+    public void DeleteThisProp()
+    {
+        // Only the spawner's copy may delete the prop. Other clients would throw.
+        if (WasmUtils.GetOwnerContext() != CVRScriptOwnerContext.Self) return;
+
+        Prop.GetCurrentProp().Destroy();
+    }
+}
+```
+
+### Odczyt danych graczy i przesuwanie obiektów świata
+
+Skrypt świata może odczytywać dane każdego gracza, lecz przesuwać wyłącznie obiekty świata. Poniższy skrypt wskazuje strzałką najwyżej stojącego gracza.
+
+```csharp
+using System.Collections.Generic;
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class PlayerTracker : WasmBehaviour
+{
+    public Transform pointer;   // an object in this world
+    private readonly List<Player> players = new List<Player>();
+
+    void Start()
+    {
+        // In a world, OnPlayerJoined also reports the players who were already in the
+        // instance when you joined, so OnPlayerJoined skips anyone already in the list.
+        players.AddRange(Player.GetAllPlayers());
+    }
+
+    void OnPlayerJoined(Player player) { if (!players.Contains(player)) players.Add(player); }
+    void OnPlayerLeft(Player player)   { players.Remove(player); }
+
+    void Update()
+    {
+        Player highest = null;
+        float best = float.MinValue;
+        foreach (Player p in players)
+        {
+            if (p == null) continue;
+            float y = p.GetViewPoint().GetPointPosition().y;   // reading another player is allowed
+            if (y > best) { best = y; highest = p; }
+        }
+
+        if (highest != null)
+            pointer.position = highest.GetViewPoint().GetPointPosition() + Vector3.up * 0.5f;   // writing your own object
+    }
+}
+```
+
+## Rozwiązywanie problemów
 
 | Objaw | Przyczyna i rozwiązanie |
 | --- | --- |
-| "requires Self scope" | Obiekt docelowy znajduje się poza hierarchią obiektu głównego zawartości, do której należy skrypt. Wskaż obiekt podrzędny tego obiektu głównego. |
-| "requires Self owner context" | Funkcja działa wyłącznie na kliencie właściciela zawartości. Najpierw sprawdź kontekst właściciela za pomocą `WasmUtils.GetOwnerContext()`. |
-| Wywołanie bez wyjątku i bez efektu | Skrypt działa w propie lub avatarze, a funkcja jest dostępna wyłącznie w światach. |
+| `requires Self scope, the target object is ExternalContent` | Próba zmiany obiektu spoza zawartości skryptu. Przypisz referencję do obiektu podrzędnego świata lub propa, do którego należy skrypt, lub wyślij polecenie do właściciela obiektu przez sieć. |
+| `the target object is None` | Referencja wskazuje na prefab jako zasób projektu. Przypisz referencję do obiektu w scenie lub propie. |
+| `requires Self owner context, this script runs as Other` | Wywołanie działa tylko na kliencie gracza, który przywołał propa. Najpierw sprawdź `WasmUtils.GetOwnerContext()` lub wyślij wiadomość do tego gracza. |
+| `this script runs as None` | Skrypt avatara napotkał sprawdzanie dostępu. Korzystaj tylko z wywołań opisanych w sekcji [Skrypty avatarów](#avatar-scripts) lub przenieś logikę do propa. |
+| Brak wyjątku i efektu | Wywołanie jest dostępne tylko w światach, a skrypt działa w propie lub avatarze. Użyj `#if CVR_SCRIPTING_CONTEXT_WORLD` (zob. [Pisanie skryptów](authoring.md#compile-defines)). |
+| Skrypt działa w edytorze, ale nie w grze | W trybie testowym edytora każdy skrypt działa jako skrypt właściciela z pełnym dostępem. Przetestuj go w grze, a kod zastrzeżony dla właściciela sprawdź z przesłanym buildem i drugim klientem, ponieważ zawartość Build & Test istnieje wyłącznie na lokalnym kliencie. |
 
-## Kod źródłowy [#source]
+## Powiązana dokumentacja
 
-| Typ | Rola |
-| --- | --- |
-| `CVRScriptContext` | Wyznacza kontekst obiektu i kontekst właściciela na podstawie komponentu na obiekcie głównym. |
-| `WasmAccessManager` | Zarządza tablicą uchwytów i udostępnia metody `GetWrappedObjectScope` oraz `CheckAccess`. |
-| `WasmBindingUtils` | Udostępnia metodę opakowującą `CheckAccess`, metodę `RaiseException` oraz nazwy zakresów i kontekstów właściciela. |
-| `WasmAccessDeniedException` | Typ wyjątku. |
-| `WasmScripting.CVRScriptContext` | Odpowiednik w CCK z wartościami zastępczymi `Self` / `Any` dostępnymi tylko w edytorze. |
-
-## Powiązane strony [#related]
-
-[Uprawnienia świata](world-permissions.md) opisują dodatkowe możliwości, na które zgodę wyraża użytkownik. [Architektura](architecture.md) omawia podział na linkery, a [Funkcje hosta CVR](api/cvr-bindings.md) podają maski dostępu poszczególnych funkcji.
+Strona [Działanie skryptów](architecture.md) omawia typy zawartości i referencje do obiektów, [Uprawnienia świata](world-permissions.md) funkcje wymagające zgody gracza, a [API CVR](api/cvr-bindings.md) reguły poszczególnych wywołań CVR.

@@ -1,62 +1,61 @@
 ---
 title: "CVR Shared Physics Controller"
-description: "Koordynuje ustawienia komponentu Rigidbody dla obiektów CCK, które gracze chwytają lub mocują, które gra synchronizuje przez sieć lub na które działają strefy fizyki."
+description: "Koordynuje stan komponentu Rigidbody obiektów CCK, które można chwytać lub mocować, które podlegają synchronizacji sieciowej lub na które działają strefy fizyki."
 source: "ABI.CCK.Components.CVRSharedPhysicsController (Assembly-CSharp.dll)"
-sourceHash: "0025472c5cf1"
+sourceHash: "8a2b9516a4bc"
 ---
 
-Chwytanie, mocowanie, synchronizacja sieciowa i działanie komponentów Physics Influencer mogą na pewien czas zmienić ustawienia grawitacji, trybu kinematycznego i kolizji z graczem w komponencie Rigidbody. CVR Shared Physics Controller przechowuje rzeczywiste ustawienia domyślne i rozstrzyga, które zmiany obowiązują, dzięki czemu mechanizmy nie nadpisują sobie nawzajem ustawień przy ich przywracaniu. Gra dodaje kontroler automatycznie, więc ręczna konfiguracja rzadko jest potrzebna.
+Mechanizmy chwytania, mocowania i synchronizacji sieciowej oraz komponenty Physics Influencer tymczasowo zmieniają ustawienia grawitacji, trybu kinematycznego i kolizji z graczem w komponencie Rigidbody, a następnie je przywracają. CVR Shared Physics Controller przechowuje rzeczywiste ustawienia domyślne, dzięki czemu te tymczasowe zmiany nie kolidują ze sobą. Gra dodaje go automatycznie, więc rzadko trzeba robić to ręcznie.
 
 <Badge text="Dozwolone w propach i światach" variant="success" />
 
 ## Pola [#fields]
 
-Komponent w CCK nie ma pól. Jest dostępny tylko po to, by można go było dodać do obiektu GameObject, maksymalnie raz na obiekt, a następnie się do niego odwołać. W panelu Inspector CCK pokazuje obsługiwane komponenty obecne na tym samym obiekcie (`CVRAttachment`, `CVRPickupObject`, `PhysicsInfluencer`, `CVRObjectSync`, `CVRSpawnable`) i wyświetla ostrzeżenie, jeśli nie znajdzie żadnego z nich.
+Komponent nie ma pól. Jest dostępny w CCK tylko po to, aby można go było dodać (raz na obiekt GameObject) i się do niego odwołać. Panel Inspector wyświetla wykryte na obiekcie GameObject obsługiwane komponenty (`CVRAttachment`, `CVRPickupObject`, `PhysicsInfluencer`, `CVRObjectSync`, `CVRSpawnable`) oraz ostrzega, jeśli nie ma żadnego z nich.
 
-:::tip[Domyślna grawitacja i tryb kinematyczny]
-Zgodnie ze wskazówką w panelu Inspector ustaw grawitację i tryb kinematyczny w kontrolerze. Po każdej tymczasowej zmianie kontroler przywraca zapamiętane wartości domyślne, więc ustawienia zmienione bezpośrednio w komponencie Rigidbody zostaną cofnięte.
+:::tip[Zmiana grawitacji i trybu kinematycznego podczas gry]
+Ustaw Use Gravity i Is Kinematic w komponencie Rigidbody w edytorze jak zwykle. Kontroler przyjmie te ustawienia jako domyślne podczas wczytywania obiektu. Aby zmienić je w grze, wywołaj na tym komponencie `SetDefaultUseGravity(bool)` lub `SetDefaultIsKinematic(bool)` ze zdarzenia Unity albo ustaw `DefaultUseGravity` i `DefaultIsKinematic` za pomocą Lua. Kontroler nie uwzględnia zmian dokonanych bezpośrednio na komponencie Rigidbody, na przykład przez animację. Mogą one zostać nadpisane przy kolejnym chwyceniu, puszczeniu, zamocowaniu lub synchronizacji obiektu albo zadziałaniu na niego komponentu wpływającego na fizykę.
 :::
 
-W typowych konfiguracjach kontroler nie wymaga ręcznego dodawania, ponieważ zarówno [CVR Pickup Object](cvr-pickup-object), jak i [CVR Object Sync](cvr-object-sync) dodają go w grze, jeśli go brakuje.
+W typowych konfiguracjach ręczne dodawanie kontrolera nie jest potrzebne. Zarówno [CVR Pickup Object](cvr-pickup-object), jak i [CVR Object Sync](cvr-object-sync) dodają go podczas działania gry, jeśli go brakuje.
 
-## Ustawienia fizyki w grze [#behaviour]
+## Działanie w grze [#behaviour]
 
-Podczas `Awake` kontroler zapisuje wartości `useGravity`, `isKinematic` i `interpolation` komponentu Rigidbody jako ustawienia domyślne, po czym rejestruje się w systemie synchronizacji obiektów. Od tej chwili po każdej zgłoszonej zmianie przelicza stan zgodnie z pierwszym wierszem tabeli, którego warunki są spełnione.
+Podczas wczytywania obiektu kontroler zapisuje wartości `useGravity`, `isKinematic` i `interpolation` komponentu Rigidbody jako ustawienia domyślne. Od tej chwili przy rozpoczęciu lub zakończeniu chwytania, mocowania, synchronizacji lub działania komponentu wpływającego na fizykę ustala stan zgodnie z pierwszym pasującym wierszem tabeli.
 
-| Stan obiektu | Grawitacja | Tryb kinematyczny | Kolizje z graczem |
+| Stan | Grawitacja | Tryb kinematyczny | Kolizje z graczem |
 |---|---|---|---|
 | Zamocowany ([CVR Attachment](cvr-attachment)) | wyłączona | włączony | wyłączone, chyba że obowiązuje tryb `DontDisable` |
-| Trzymany przez gracza | wyłączona | domyślny | wyłączone, chyba że obowiązuje tryb `DontDisable` |
-| Synchronizowany przez innego gracza, gdy ten go trzyma lub gdy po stronie lokalnej nic go nie popycha | wyłączona | włączony (bez interpolacji) | domyślne |
-| Pod wpływem grawitacji z komponentu [Physics Influencer](physics-influencer) | wyłączona | domyślny | domyślne |
-| Bez żadnego z powyższych stanów | domyślna | domyślny | domyślne |
+| Chwycony przez gracza | wyłączona | domyślny | wyłączone, chyba że obowiązuje tryb `DontDisable` |
+| Synchronizowany przez innego gracza, gdy ten go trzyma lub gdy nic po stronie lokalnej go nie popycha | wyłączona | włączony (bez interpolacji) | domyślne |
+| Pod działaniem grawitacji komponentu [Physics Influencer](physics-influencer) | wyłączona | domyślny | domyślne |
+| Żaden z powyższych | domyślna | domyślny | domyślne |
 
-Obiekty synchronizowane przez innego gracza stanowią wyjątek. Żeby zachować reakcję na lokalne kolizje, kontroler pozostawia tryb kinematyczny wyłączony, gdy obiekt jest popychany przez lokalnego gracza lub przez obiekt, którym ten gracz steruje, z marginesem 0,3 sekundy. To samo dotyczy pierwszych 0,5 sekundy po trafieniu cząstką pochodzącą od lokalnego gracza. Każde wyłączenie trybu kinematycznego zeruje prędkość liniową i kątową.
+Istnieje jeden wyjątek dla obiektów synchronizowanych przez innych graczy. Tryb kinematyczny pozostaje wyłączony podczas popychania ich przez lokalnego gracza lub przez sterowany przez niego obiekt (z marginesem 0,3 sekundy) albo po trafieniu cząstką pochodzącą od lokalnego gracza (z marginesem 0,5 sekundy). Dzięki temu obiekty nadal sprawnie reagują na lokalne kolizje. Przy każdym wyłączeniu trybu kinematycznego prędkość liniowa i kątowa zostają wyzerowane.
 
-O tym, kiedy kontroler przywraca kolizje z graczem, decyduje tryb `CollisionWithPlayer`.
+Sposób przywracania kolizji z graczem zależy od trybu `CollisionWithPlayer`.
 
-| Tryb | Przywracanie kolizji |
+| Tryb | Działanie |
 |---|---|
-| `DisableWhileHeld` | Kontroler przywraca kolizje od razu. |
-| `DontDisable` | Kolizje pozostają włączone przez cały czas. |
-| `DisableWhileHeldAndColliding` | Kontroler czeka, aż kolider przestanie przecinać się z graczem, koliderem w trybie Is Trigger lub obiektem na warstwie, która ignoruje kolizje z warstwą gracza. Jeśli po 0,5 sekundy obszary nadal na siebie nachodzą, kontroler wypycha gracza. |
+| `DisableWhileHeld` | Natychmiast przywraca kolizje. |
+| `DontDisable` | Kolizje nie zostały wyłączone. |
+| `DisableWhileHeldAndColliding` | Czeka, aż kolider przestanie nachodzić na gracza, kolider w trybie Is Trigger lub obiekt na warstwie ignorującej kolizje z warstwą gracza. Po 0,5 sekundy nakładania się obszarów wypycha gracza. |
 
-Jeśli aktywne są jednocześnie chwyt i mocowanie, kontroler stosuje tryb, który bardziej ogranicza kolizje z graczem.
+Jeśli chwytanie i mocowanie są aktywne jednocześnie, obowiązuje bardziej restrykcyjny z ich dwóch trybów kolizji.
 
-## API dostępne w grze [#runtime-api]
+## Zdarzenia Unity i Lua [#unity-events-and-lua]
+
+Zdarzenia Unity mogą wywoływać `SetDefaultUseGravity(bool)` i `SetDefaultIsKinematic(bool)`, które ustawiają poniższe wartości domyślne, oraz włączać i wyłączać komponent. `SetDefaultPlayerCollisionMode` przyjmuje typ wyliczeniowy, którego panel Inspector zdarzeń Unity nie obsługuje. Skrypty Lua w buildzie skryptowym mogą odczytywać poniższe właściwości i zapisywać te oznaczone jako dostępne do zapisu, w tym `DefaultPlayerCollisionMode`, na kontrolerze należącym do tej samej zawartości co skrypt.
 
 | Składowa | Opis |
 |---|---|
-| `CurrentUseGravity` | Rzeczywisty stan grawitacji, z uwzględnieniem sił działających za sprawą komponentu Physics Influencer. |
-| `DefaultUseGravity` | Domyślny stan grawitacji, z możliwością zapisu. Jeśli na tym samym obiekcie GameObject znajduje się komponent Physics Influencer, zapis przełącza jego `enableInfluence`. |
-| `CurrentIsKinematic` | Informacja o tym, czy tryb kinematyczny jest obecnie włączony. |
+| `CurrentUseGravity` | Rzeczywisty stan grawitacji, z uwzględnieniem własnych sił przykładanych przez komponent Physics Influencer. |
+| `DefaultUseGravity` | Domyślny stan grawitacji, z możliwością zapisu. Jeśli na tym samym obiekcie GameObject znajduje się Physics Influencer, zapis przełącza jego `enableInfluence`. |
+| `CurrentIsKinematic` | Bieżący stan trybu kinematycznego. |
 | `DefaultIsKinematic` | Domyślny stan trybu kinematycznego, z możliwością zapisu. |
-| `DefaultPlayerCollisionMode` | Domyślne ustawienie trybu `CollisionWithPlayer`, z możliwością zapisu. Początkowo gra ustawia `DisableWhileHeld`. |
+| `DefaultPlayerCollisionMode` | Domyślny tryb `CollisionWithPlayer`, z możliwością zapisu. Początkowa wartość domyślna w grze to `DisableWhileHeld`. |
 | `IsBeingPushed`, `IsPushedByPlayer`, `WasStruck` | Informacje o tym, czy obiekt został niedawno popchnięty lub uderzony po stronie lokalnego klienta. |
-| `ResetToInitialState()` | Czyści flagi mocowania, trzymania, wpływu na fizykę i synchronizacji, a następnie ponownie włącza komponent Physics Influencer i stosuje ustawienia domyślne. |
-
-Metody `SetDefaultUseGravity`, `SetDefaultIsKinematic` i `SetDefaultPlayerCollisionMode` są dostępne zarówno w pustej implementacji CCK, jak i w klasie używanej przez grę. Ponieważ gra oznacza je oraz pozostałe metody `Get*`/`Is*` atrybutem `[Obsolete("Fix When Wasm")]`, zalecane jest korzystanie z właściwości.
 
 ## Powiązane komponenty [#related]
 
-Implementacja korzysta z typów `ABI.CCK.Components.CVRSharedPhysicsController` i `ABI.CCK.Components.CollisionWithPlayer` z biblioteki `Assembly-CSharp.dll`. Z kontrolerem współpracują komponenty [CVR Object Sync](cvr-object-sync), [CVR Pickup Object](cvr-pickup-object) i [Physics Influencer](physics-influencer).
+Zobacz także [CVR Object Sync](cvr-object-sync), [CVR Pickup Object](cvr-pickup-object) i [Physics Influencer](physics-influencer).

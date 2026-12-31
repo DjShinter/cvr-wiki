@@ -1,44 +1,50 @@
 ---
 title: "CVR Audio Driver"
-description: "يتيح التبديل بين عدة مقاطع صوتية على مكوّن Audio Source واحد، مع إمكانية تشغيل المقطع الجديد فور اختياره."
+description: "يبدّل بين عدة مقاطع صوتية على مكوّن AudioSource واحد، ويمكنه تشغيل المقطع الجديد عند كل تبديل."
 source: "ABI.CCK.Components.CVRAudioDriver (Assembly-CSharp.dll)"
-sourceHash: "f4a45163300c"
+sourceHash: "bc97f6ebddbc"
 ---
 
-يُستخدم مكوّن CVR Audio Driver عندما يلزم تشغيل عدة مقاطع صوتية من الموضع نفسه وبإعدادات الصوت نفسها، إذ يتيح لمكوّن [Audio Source](https://docs.unity3d.com/ScriptReference/AudioSource.html) واحد التبديل بين مقاطع القائمة. ويمكن اختيار المقطع بتغيير قيمة الفهرس ضمن مقطع حركة، أو باستدعاء دوال المكوّن من حدث حركة أو كائن تفاعلي أو نص برمجي بلغة Lua.
+يتيح مكوّن CVR Audio Driver لمكوّن [AudioSource](https://docs.unity3d.com/ScriptReference/AudioSource.html) واحد التبديل بين قائمة مقاطع صوتية. يُستخدم لتشغيل عدة مقاطع من الموضع نفسه وبإعدادات الصوت نفسها. يُختار المقطع إما بتغيير فهرسه بالحركة أو باستدعاء دوال المكوّن من أحداث الحركة أو الكائنات التفاعلية أو Lua.
 
 <Badge text="مسموح به في الأفاتارات والعناصر القابلة للاستدعاء والعوالم" variant="success" />
 
-## الحقول [#fields]
+## الحقول
 
 | الحقل | النوع | القيمة الافتراضية | الوصف |
-|---|---|---|---|
+|------|------|---------|-------------|
 | `audioSource` | `AudioSource` | | المصدر الذي يشغّل المقاطع. يُسند المقطع المحدّد إلى `audioSource.clip`. |
-| `audioClips` | `List<AudioClip>` | فارغة | المقاطع التي يمكنك التبديل بينها. |
-| `selectedAudioClip` | `int` | `0` | فهرس المقطع المحدّد. عندما تغيّره حركة، يرصد المكوّن التغيير في `OnDidApplyAnimationProperties` (وفي `OnValidate` داخل المحرر) ويبدّل المقطع. |
+| `audioClips` | `List<AudioClip>` | فارغة | المقاطع التي يمكن التبديل بينها. |
+| `selectedAudioClip` | `int` | `0` | فهرس المقطع المحدّد. ينتقل المكوّن إلى المقطع المقابل عندما تغيّره إحدى الحركات، وكذلك عند تغييره من لوحة Inspector في المحرّر. |
 | `playOnSwitch` | `bool` | `true` | يشغّل المقطع الجديد فور تغيّر الاختيار. |
 
-## الدوال [#methods]
+## الدوال
 
-الدوال `PlaySound` و`PlayNext` و`PlayPrev` و`SelectRandomSound` متاحة للاستدعاء من Lua عبر وحدة `CVR.CCK`.
+يمكن استدعاء هذه الدوال من أحداث Unity، مثل زر في واجهة المستخدم أو إجراء Method Call في [CVR Interactable](cvr-interactable)، ومن Lua في النسخة الداعمة لبرمجة النصوص.
 
 | الدالة | الوصف |
-|---|---|
-| `PlaySound(int index)` | تحدّد المقطع عند الفهرس `index` وتشغّله إذا كان `playOnSwitch` مفعّلًا. |
+|--------|-------------|
+| `PlaySound(int index)` | تختار المقطع ذا الفهرس `index` وتشغّله إذا كان `playOnSwitch` مفعّلًا. |
 | `PlaySound()` | تشغّل المقطع الحالي إذا كان AudioSource نشطًا ومفعّلًا. |
-| `PlayNext()` | تحدّد المقطع التالي وتعود إلى الفهرس `0` بعد المقطع الأخير. تشغّله إذا كان `playOnSwitch` مفعّلًا. |
-| `PlayPrev()` | تحدّد المقطع السابق وتنتقل إلى الأخير إذا كنت عند المقطع الأول. تشغّله إذا كان `playOnSwitch` مفعّلًا. |
-| `SelectRandomSound()` | تحدّد مقطعًا عشوائيًا وتشغّله إذا كان `playOnSwitch` مفعّلًا. |
-| `SetAudioClip(int index)` | تحدّد مقطعًا من دون تشغيله. تعيد `false` إذا كان الفهرس خارج النطاق أو كان المقطع أو المصدر مفقودًا. هذه الدالة غير متاحة في Lua. |
+| `PlayNext()` | تختار المقطع التالي، وتعود إلى الفهرس `0` عند بلوغ النهاية. تشغّله إذا كان `playOnSwitch` مفعّلًا. |
+| `PlayPrev()` | تختار المقطع السابق، وتنتقل إلى الأخير عند بلوغ البداية. تشغّله إذا كان `playOnSwitch` مفعّلًا. |
+| `SelectRandomSound()` | تختار مقطعًا عشوائيًا وتشغّله إذا كان `playOnSwitch` مفعّلًا. |
 
-## أحداث الحركة [#animation-events]
+لا توجد دالة مخصّصة لاختيار مقطع دون تشغيله. لتحقيق ذلك يُعطّل `playOnSwitch` في لوحة Inspector، فتكتفي `PlaySound(int index)` باختيار المقطع، وتتولّى `PlaySound()` تشغيله.
 
-يمكن لأحداث الحركة من نوع [AnimationEvent](https://docs.unity3d.com/ScriptReference/AnimationEvent.html) استدعاء الدوال `AnimEventPlaySound` و`AnimEventPlayNext` و`AnimEventPlayPrev` و`AnimEventSelectRandomSound`. وتحتفظ اللعبة بالدالة `AnimEventSetAudioClip` لدعم المحتوى القديم فحسب، وهي تحمل السمة `[Obsolete]` ولم تعد معروضة في CCK.
+## أحداث الحركة
 
-## صفحات ذات صلة [#related]
+يمكن استخدام أسماء الدوال التالية في أحداث مقطع حركة يشغّله مكوّن Animator على GameObject نفسه. تزيل اللعبة عند تحميل المحتوى الأحداث التي تحمل أي أسماء أخرى.
 
-تشمل المكوّنات ذات الصلة [CVR Audio Material Parser](cvr-audio-material-parser) و[CVR Particle Sound](cvr-particle-sound).
+| اسم الدالة | الأثر |
+|---------------|--------|
+| `PlaySound` | تختار المقطع الذي يطابق فهرسه معامل Int للحدث وتشغّله إذا كان `playOnSwitch` مفعّلًا. |
+| `PlayNext` / `PlayPrev` | تعملان كالدالتين المذكورتين أعلاه. |
+| `SelectRandomSound` | تعمل كالدالة المذكورة أعلاه. |
+| `SetAudioClip` | تختار المقطع الذي يطابق فهرسه معامل Int للحدث دون تشغيله. لم يعد CCK يتيح هذه الدالة، لكن المحتوى القديم الذي يستخدمها لا يزال يعمل. |
 
-## المصدر [#source]
+يعمل المكوّن بصورة مستقلة لدى عميل كل لاعب، لذا يُضبط الفهرس من مصدر مشترك بين جميع اللاعبين، مثل معامل متزامن في Animator، إذا كان المطلوب أن يسمع الجميع المقطع نفسه. وإذا أزال مرشّح المحتوى لدى لاعب الصوت من الأفاتار أو العنصر القابل للاستدعاء، فلن يجد المكوّن ما يشغّله لدى ذلك اللاعب.
 
-تعريف النوع `ABI.CCK.Components.CVRAudioDriver` في تجميعة `Assembly-CSharp.dll`.
+## صفحات ذات صلة
+
+ترد التفاصيل ذات الصلة في صفحتَي [CVR Audio Material Parser](cvr-audio-material-parser) و[CVR Particle Sound](cvr-particle-sound).

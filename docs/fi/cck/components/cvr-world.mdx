@@ -1,114 +1,138 @@
 ---
 title: "CVR World"
-description: "Julkaistavan maailman pääkomponentti, joka määrittää aloituspisteet, palautuskorkeuden ja vertailukameran sekä tarvittaessa maailman säännöt ja liikkumis-, painovoima- ja törmäysasetukset."
+description: "Jokaisen julkaistavan maailman pääkomponentti, joka määrittää aloituspisteet, palautuskorkeuden ja vertailukameran sekä tarvittaessa maailman säännöt ja liikkumis-, painovoima- ja törmäysasetukset."
 tags: [cck, components, world]
 source: "ABI.CCK.Components.CVRWorld (Assembly-CSharp.dll)"
-sourceHash: "69562181b912"
+sourceHash: "25b8c98967ec"
 ---
 
-Jokaisessa maailmassa on oltava täsmälleen yksi `CVRWorld`-komponentti, joka määrää pelaajien aloitus- ja paluupaikat sekä heidän kameroidensa asetukset. Ota Use Advanced Settings -valinta käyttöön, jos komponentilla on määrä säätää myös maailman sääntöjä, liikkumista, painovoimaa ja tasojen törmäysmatriisia.
+Jokainen maailma tarvitsee täsmälleen yhden `CVRWorld`-komponentin. Se määrittää pelaajien aloitus- ja paluupaikat sekä heidän kameroidensa asetukset. Vertailukameralla voi vaikuttaa myös siihen, miltä pelaajien puhe kuulostaa. Ota Advanced Settings käyttöön, jos komponentilla on määrä määrittää myös maailman säännöt, liikkumisarvot, painovoima ja tasojen törmäysmatriisi.
 
 <Badge text="Sallittu maailmoissa" variant="success" />
 
-Kun komponenttia muokataan, se lisää GameObjectiinsa pelin vaatiman World-tyyppisen [CVR Asset Info](cvr-asset-info) -komponentin. `CVRWorld` alustuu ennen muita skriptejä, koska sen suoritusjärjestyksen arvo on `int.MinValue`. Jos skenessä on toinenkin tällainen komponentti, peli tuhoaa ylimääräisen.
+Komponenttia muokattaessa se lisää GameObjectiinsa World-tyyppisen [CVR Asset Info](cvr-asset-info) -komponentin, jonka peli myös vaatii. Jos skenessä on toinen `CVRWorld`, peli tuhoaa ylimääräisen.
 
 ## Yleiset asetukset [#general-settings]
 
-| Nimi | Tyyppi | Oletus (CCK) | Kuvaus |
-| --- | --- | --- | --- |
-| `referenceCamera` | `GameObject` | ei mitään | Kamera, jonka asetukset ja Steam Audio -kuuntelukomponentit kopioidaan pelaajien kameroihin. Kameran näkyvyysmaskia ei kopioida, joten pelaajat näkevät kaikki varaamattomat tasot (katso [Tasot](/cck/layers)). Jos kameraa ei ole määritetty, käytetään kameran oletusarvoja. |
-| `spawns` | `GameObject[]` | tyhjä | Aloituspisteiden sijainnit ja kierrot. Tyhjät merkinnät poistetaan latauksessa. Jos pisteitä ei ole, sijainti ja kierto otetaan `CVRWorld`-objektista. |
-| `spawnRule` | `SpawnRule` | `Random` | `Sequential` (1) tai `Random` (2). |
-| `spawnRadius` | `float` | `0.5` | Satunnainen siirtymä aloituspisteen ympärillä. Komponenttia lisättäessä arvoksi asetetaan `0.5`. Pienin sallittu arvo on 0. |
-| `respawnHeightY` | `int` | `-25` | Tämän Y-koordinaatin alapuolelle putoavat pelaajat palautetaan (katso alta). |
-| `objectRespawnBehaviour` | `RespawnBehaviour` | `Respawn` | Tarkoitettu palautuskorkeuden alapuolelle joutuville objekteille. Vaihtoehdot ovat `Respawn` (1) ja `Destroy` (2). Nykyinen pelin koontiversio ei lue kenttää. |
+| Inspectorin kenttä | Kenttä | Tyyppi | Oletus | Kuvaus |
+|---|---|---|---|---|
+| Reference Camera | `referenceCamera` | `GameObject` | ei mitään | Kamera, jonka asetukset siirtyvät pelaajien kameroihin. Katso [Vertailukamera](#reference-camera). |
+| Spawns | `spawns` | `GameObject[]` | tyhjä | Aloituspisteet (sijainti ja kierto). Tyhjät merkinnät poistetaan latauksessa. Jos pisteitä ei ole, käytetään `CVRWorld`-komponentin sijaintia ja kiertoa. |
+| Spawn Rule | `spawnRule` | `SpawnRule` | `Random` | `Sequential` (1) tai `Random` (2). |
+| Spawn Radius | `spawnRadius` | `float` | `0.5` | Satunnainen siirtymä aloituspisteen ympärillä. Komponentin lisäys asettaa arvoksi `0.5`. Arvo ei voi olla negatiivinen. |
+| Respawn Height Y | `respawnHeightY` | `int` | `-25` | Tämän maailman Y-koordinaatin alapuolelle putoavat pelaajat palautetaan (katso alta). |
+| Object Respawn Behaviour | `objectRespawnBehaviour` | `RespawnBehaviour` | `Respawn` | Tarkoitettu palautuskorkeuden alapuolelle joutuville objekteille: `Respawn` (1) tai `Destroy` (2). Nykyinen peliversio ei lue kenttää. |
 
-Kenttää `portalReferenceTransform` käytetään vain editorissa portaalin esikatseluun. Jos kenttä on tyhjä, esikatselu käyttää ensimmäistä aloituspistettä ja sen puuttuessa maailman objektia.
+Portal Pano Reference (`portalReferenceTransform`) on käytössä vain editorissa ja määrittää portaalin esikatselukuvan kuvauspaikan. Jos kenttä on tyhjä, esikatselu käyttää ensimmäistä aloituspistettä tai sen puuttuessa maailman objektia.
 
-:::note
-Pelin omassa luokassa kenttien alkuarvot ovat `-100` ja `Destroy`, mutta niitä käytetään vain, jos kenttiä ei ole serialisoitu sisältöön. Nykyisellä CCK:lla kootussa sisällössä käytetään taulukon arvoja.
-:::
+Pelaajien todellinen palautuskorkeus on alempi seuraavista: Respawn Height Y tai metri alimman aloituspisteen alapuolella (tai tason `y = 0` alapuolella, jos se on alempana). Sijoita aloituspisteet hieman maanpinnan yläpuolelle.
 
-Pelaajan liikeohjain vertaa kentän `respawnHeightY` arvoa korkeuteen, joka on metrin alimman aloituspisteen alapuolella, ja käyttää palautuskorkeutena näistä alempaa. Jos aloituspisteitä ei ole, vertailukohta on metrin verran tason `y = 0` alapuolella. Aseta aloituspisteet hieman maanpintaa ylemmäs.
+## Vertailukamera [#reference-camera]
+
+Maailman latautuessa peli kopioi seuraavat asetukset vertailukamerasta pelaajan kameroihin ja poistaa sitten vertailukameran käytöstä.
+
+| Asetus | Pelaajan kameran saama asetus |
+|---|---|
+| Far clipping plane | Määritetty arvo, enintään 25 000 m, ellei lisäasetusten Allow Extreme Far Clip Plane ole käytössä. |
+| HDR | Määritetty arvo. |
+| Clear flags and background | Määritetyt arvot. |
+| Post Process Layer | Komponentin tilavuuksien tasomaski, johon lisätään pelin oman tilavuuden taso 13 ja josta poistetaan taso 12. Jälkikäsittely on aina käytössä, vaikka komponentti olisi poistettu käytöstä. |
+| Flare Layer | Lisätään, jos vertailukamerassa on kyseinen komponentti. |
+| Steam Audio Listener | Vain `applyReverb`, `reverbType`, `useAllProbeBatches` ja `probeBatches` sekä Steam Audio Baked Listener, kun tilakaiku on esilaskettu. |
+
+Lähempi leikkaustaso on aina `0.01`, ja syvyystekstuuri on aina käytössä. Karsintamaskia ei kopioida. Pelaajat näkevät aina kaikki muut kuin varatut tasot (katso [Tasot](/cck/layers)). Ilman vertailukameraa peli käyttää oletusasetuksiaan: kauempi leikkaustaso on 1000 m, HDR on käytössä ja taustalla on skybox.
+
+## Pelaajien puheäänet [#player-voices]
+
+Vertailukameran GameObjectin komponentit toimivat myös muiden pelaajien puheäänten mallina.
+
+| Komponentti | Vaikutus puheääniin |
+|---|---|
+| `AudioSource` | Peli poistaa komponentin käytöstä. Kaikki puheäänet ovat mykistettyinä niin kauan kuin sen `mute` on käytössä. |
+| `AudioLowPassFilter`, `AudioHighPassFilter`, `AudioEchoFilter`, `AudioDistortionFilter`, `AudioReverbFilter`, `AudioChorusFilter` | Jokaiseen puheääneen lisätään sama suodatin samoilla asetuksilla, myös suodattimen käyttötila kopioidaan. |
+| `SteamAudioSource` | Jokainen puheääni saa komponentin asetukset (binauraalinen ääni, ilman absorptio, suuntaavuus, äänen peittyminen jne.), ja pelin oma äänen peittymisen käsittely ohitetaan. |
+
+Peli lukee nämä komponentit uudelleen joka ruudulla, joten esimerkiksi animaation tekemä muutos vaikuttaa kerralla kaikkiin kyseisen peliasiakkaan puheääniin. Mykistä esimerkiksi kaikki esityksen ajaksi äänilähteen asetuksella `mute` tai ota alipäästösuodatin käyttöön, jotta puhe kuulostaa vaimealta veden alla. Myös Unity-tapahtuma voi asettaa arvon `AudioSource.mute`, sillä kyseinen kirjoitusmetodi on sallittu maailmoissa (katso [Sallitut komponentit](/cck/allowed-components)). Myöhemmin liittyvien pelaajien puheääniin sovelletaan senhetkisiä asetuksia.
 
 ## Maailman sääntöjen lisäasetukset [#advanced-settings-world-rules]
 
-Nämä asetukset tulevat voimaan vain, kun `useAdvancedSettings` on käytössä. Muulloin peli sallii lentämisen, propien tuomisen maailmaan ja portaalien asettamisen, näyttää nimikyltit sekä käyttää oletusprofiilia korostuksiin ja oletusmatriisia törmäyksiin.
+Nämä asetukset vaikuttavat vain, kun Advanced Settings (`useAdvancedSettings`) on käytössä. Muulloin peli käyttää oletusasetuksiaan, jotka sallivat lentämisen, propit, portaalit, nimikyltit ja zoomauksen sekä käyttävät oletusprofiilia korostuksiin ja oletusmatriisia törmäyksiin.
 
-| Nimi | Tyyppi | Oletus | Kuvaus |
-| --- | --- | --- | --- |
-| `useAdvancedSettings` | `bool` | `false` | Ottaa lisäasetukset käyttöön. |
-| `allowSpawnables` | `bool` | `true` | Pelaajat voivat tuoda esineitä maailmaan. |
-| `allowPortals` | `bool` | `true` | Pelaajat voivat asettaa portaaleja. |
-| `allowFlying` | `bool` | `true` | Pelaajat voivat lentää. Kun valinta on pois käytöstä, lentävät pelaajat palautetaan maahan. |
-| `showNamePlates` | `bool` | `true` | Näyttää pelaajien nimikyltit. |
-| `enableZoom` | `bool` | `true` | Zoomaus työpöytätilassa. Kun se on pois päältä, zoomauskomento estetään, mutta pelaajan oma työpöytätilan näkökenttä säilyy. |
-| `enableDepthNormals` | `bool` | `false` | Tarkoitettu syvyysnormaalien renderöintiin varjostimia varten. Nykyinen pelin koontiversio ei lue kenttää. |
-| `allowExtremeFarClippingPlane` | `bool` | `false` | Kopioi vertailukameran kauemman leikkaustason tavallista ylärajaa soveltamatta. Kentän aiempi nimi oli `allowCustomFarClippingPlane`. |
-| `highlightProfile` | `HighlightProfile` | ei mitään | Highlight Plus -profiili, joka määrää, miten vuorovaikutteisten kohteiden ääriviivat korostetaan. Kenttä näkyy vain, jos Highlight Plus -lisäosa on asennettu. Jos profiilia ei ole asetettu, käytetään oletusprofiilia. |
+| Inspectorin kenttä | Kenttä | Oletus | Kuvaus |
+|---|---|---|---|
+| Advanced Settings | `useAdvancedSettings` | `false` | Lisäasetusten päävalinta. |
+| Allow Spawning Props | `allowSpawnables` | `true` | Pelaajat voivat tuoda propeja maailmaan. |
+| Allow Spawning Portals | `allowPortals` | `true` | Pelaajat voivat asettaa portaaleja. |
+| Allow Flight Mode | `allowFlying` | `true` | Pelaajat voivat lentää. Kun valinta poistetaan käytöstä, lentävät pelaajat palautetaan maahan. |
+| Show Nameplates | `showNamePlates` | `true` | Näyttää pelaajien nimikyltit. |
+| Allow Desktop Zoom | `enableZoom` | `true` | Zoomaus työpöytätilassa. Valinnan poistaminen käytöstä estää zoomaussyötteen, mutta pelaajan oma työpöytätilan kuvakulma säilyy. |
+| Enable Depth Normals | `enableDepthNormals` | `false` | Tarkoitettu syvyysnormaalien renderöintiin varjostimia varten. Nykyinen peliversio ei lue kenttää. |
+| Allow Extreme Far Clip Plane | `allowExtremeFarClippingPlane` | `false` | Kopioi vertailukameran kauemman leikkaustason ilman 25 000 m:n ylärajaa. Kentän aiempi nimi oli `allowCustomFarClippingPlane`. |
+| Highlighting Profile | `highlightProfile` | ei mitään | Highlight Plus -profiili vuorovaikutteisten kohteiden ääriviivojen korostukseen. Näkyy vain, jos Highlight Plus -lisäosa on käytettävissä. Profiilin puuttuessa käytetään oletusprofiilia. |
 
-Pelivalikko kertoo pelaajille, mitkä toiminnot maailmassa on estetty (lentäminen, propien tuominen, portaalien asettaminen, nimikyltit ja zoomaus) ja onko fysiikka-asetuksia muutettu.
+Voimassa olevat rajoitukset ja muutokset (ei lentämistä, propeja, portaaleja, nimikylttejä tai zoomausta, muutetut fysiikka-asetukset) näkyvät pelaajille pelivalikossa.
 
-Piilotettu `enableBuilder`-kenttä serialisoidaan yhä, vaikka sitä ei käytetä. Vanha `fov`-kenttä on poistettu, koska kuvakulmaa säädetään nykyään pelaajan esteettömyysasetuksissa.
+Jos pelaaja yrittää tuoda propin maailmaan Allow Spawning Props -valinnan ollessa pois käytöstä, peli näyttää ilmoituksen "Cannot spawn prop" ja tekstin "Props are not allowed in this world". Jos Allow Spawning Portals on pois käytöstä, portaalin asettaminen näyttää ilmoituksen "Cannot drop portal" ja tekstin "Portals are not allowed in this world".
+
+Vanha `fov`-kenttä on poistettu, koska kuvakulmaa säädetään nykyään pelaajan esteettömyysasetuksissa. CCK:n vanhempien versioiden rakennustyökalun ja objektiluettelon kentät serialisoidaan edelleen, mutta ne ovat piilossa, eikä nykyinen peliversio lue niitä.
 
 ## Liikkumisen ja painovoiman lisäasetukset [#advanced-settings-movement-and-gravity]
 
-| Nimi | Oletus | Kuvaus |
-| --- | --- | --- |
-| `baseMovementSpeed` | `2` | Kävelynopeus. |
-| `sprintMultiplier` | `2` | Juoksunopeuden kerroin. |
-| `strafeMultiplier` | `1` | Sivuttaisliikkeen nopeuskerroin. |
-| `crouchMultiplier` | `0.5` | Kyykyssä liikkumisen nopeuskerroin. |
-| `proneMultiplier` | `0.3` | Makuuasennossa liikkumisen nopeuskerroin. |
-| `flyMultiplier` | `5` | Lentonopeuden kerroin. |
-| `inAirMovementMultiplier` | `1` | Ilmassa ohjaamisen kerroin. |
-| `jumpHeight` | `1` | Hypyn impulssi. |
-| `airFriction` | `0.3` | Kitka ilmassa, pudotessa tai painottomana leijuessa. |
-| `gravity` | `18` | Pelaajiin vaikuttava painovoima. |
-| `objectGravity` | `9.81` | Fysiikkaobjekteihin vaikuttava painovoima. Asettaa myös arvon `Physics.gravity`. |
-| `playerGravityAlignmentMode` | `Auto` | Pelaajan oletussuuntaus. Vaihtoehdot ovat samat kuin [Gravity Zone](gravity-zone) -komponentissa. |
-| `playerGravityCustomAlignmentValue` | `0` | Kääntymisnopeus asteina sekunnissa tilassa `Custom`. Arvo rajataan välille 0 ja 3600. |
+| Inspectorin kenttä | Kenttä | Oletus | Kuvaus |
+|---|---|---|---|
+| Base Movement Speed | `baseMovementSpeed` | `2` | Kävelynopeus. |
+| Sprint Multiplier | `sprintMultiplier` | `2` | Juoksunopeuden kerroin. Arvoa `0.01` pienemmät arvot käsitellään arvona `0.01`. |
+| Strafe Multiplier | `strafeMultiplier` | `1` | Sivuttaisliikkeen nopeuskerroin. |
+| Crouch Multiplier | `crouchMultiplier` | `0.5` | Kyykyssä liikkumisen nopeuskerroin. |
+| Prone Multiplier | `proneMultiplier` | `0.3` | Makuuasennossa liikkumisen nopeuskerroin. |
+| Fly Multiplier | `flyMultiplier` | `5` | Lentonopeuden kerroin. |
+| In-Air Movement Multiplier | `inAirMovementMultiplier` | `1` | Ilmassa ohjaamisen kerroin. |
+| Jump Height | `jumpHeight` | `1` | Hypyn impulssi. Negatiiviset arvot käsitellään arvona `0`. |
+| Air Friction | `airFriction` | `0.3` | Kitka ilmassa, pudotessa tai painottomana leijuessa. Negatiiviset arvot käsitellään arvona `0`. |
+| Player Gravity | `gravity` | `18` | Pelaajan painovoima. |
+| Object Gravity | `objectGravity` | `9.81` | Fysiikkaobjektien painovoima. Asettaa myös Unityn arvon `Physics.gravity`. |
+| Player Gravity Alignment Mode | `playerGravityAlignmentMode` | `Auto` | Pelaajan oletussuuntaus. Vaihtoehdot ovat samat kuin [Gravity Zone](gravity-zone) -komponentissa. |
+| Rotation Speed (Degrees/second) | `playerGravityCustomAlignmentValue` | `0` | Kääntymisnopeus asteina sekunnissa tilassa `Custom`. Arvo rajataan välille 0 ja 3600. |
 
-Jos yksikin näistä arvoista on NaN tai ääretön, peli kirjaa varoituksen lokiin ja käyttää kaikissa kentissä oletusarvoja. Peli merkitsee maailman fysiikka-asetukset muutetuiksi, jos yksikin arvo poikkeaa oletuksesta.
+Jos yksikin näistä arvoista on NaN tai ääretön, peli kirjaa lokiin `Attempted to apply NaN/Infinite world movement settings values. Ignoring...` ja käyttää kaikissa oletusarvoja. Jos jokin arvo poikkeaa oletuksesta, maailman fysiikka-asetukset merkitään muutetuiksi. Sprint Multiplier-, Jump Height- ja Air Friction -kenttien raja-arvot koskevat myös ajon aikana asetettuja arvoja. Rajaus vaikuttaa vain pelaajaan sovellettaviin arvoihin. Kenttiin jäävät asetetut arvot vaikuttavat edelleen merkintään muutetuista fysiikka-asetuksista.
 
 ## Törmäysmatriisin lisäasetukset [#advanced-settings-collision-matrix]
 
-| Nimi | Tyyppi | Kuvaus |
-| --- | --- | --- |
-| `useCustomCollisionMatrix` | `bool` | Ottaa käyttöön matriisin `collisionMatrix` oletusmatriisin tilalle. |
-| `collisionMatrix` | `List<CVRCollisionListWrapper>` | Kolmiotaulukko, joka määrittää, mitkä tasot törmäävät sisältötasoihin välillä 16 ja 31. Kaikki arvot ovat oletuksena `true`. |
+| Inspectorin kenttä | Kenttä | Kuvaus |
+|---|---|---|
+| Use Custom Collision Matrix | `useCustomCollisionMatrix` | Ottaa alla olevan taulukon käyttöön oletusmatriisin tilalle. |
+| (taulukko) | `collisionMatrix` | Kolmiotaulukko, joka määrittää, mitkä tasot törmäävät sisältötasoihin 16-31. Kaikki arvot ovat oletuksena `true`. |
 
-`CaptureCollisionMatrix()` täyttää taulukon projektin voimassa olevien fysiikka-asetusten perusteella. Tason 8 (paikallinen pelaaja) törmäysasetukset määräävät myös, minkä tasojen kanssa pelaajan liikeohjain käsittelee törmäyksiä. Ellei käytössä ole mukautettua matriisia, tasot 5 ja 15 eivät törmää sisältötasoihin 16-31.
+Capture Collision Matrix täyttää taulukon projektin senhetkisillä fysiikka-asetuksilla. Tason 8 (paikallinen pelaaja) törmäysasetukset määräävät myös, mihin pelaajan oma kapseli törmää. Ilman mukautettua matriisia tasot 5 ja 15 eivät törmää tasoihin 16-31. Jos mukautetusta taulukosta puuttuu rivejä tai jokin rivi on liian lyhyt, jokainen puuttuva merkintä käsitellään arvona `true`, jolloin kyseiset tasoparit törmäävät.
 
-## Objektiluettelo [#object-catalog]
+## Puheäänen tilakaiku ja peittyminen [#voice-reverb-and-occlusion]
 
-Rakennustyökalun luettelotiedot ovat kentissä `objectCatalogCategories` (`List<CVRObjectCatalogCategory>`) ja `objectCatalogEntries` (`List<CVRObjectCatalogEntry>`), vaikka työkalu ei enää ole käytössä eikä kentällä `enableBuilder` ole vaikutusta.
+Kahden kokeellisen ääniasetuksen avulla pelaajat voivat kuulla maailman akustiikan vaikutuksen puheääniin. Molemmat ovat oletuksena pois käytöstä, joten käytä niitä lisäominaisuuksina ja vältä niistä riippuvia toimintoja.
+
+Kun Reverb Zones Affect Voices (Settings, Audio, Experimental) on käytössä, maailman `AudioReverbZone`-komponentit lisäävät tilakaikua myös muiden pelaajien puheääniin. Peli valitsee joka ruudulla aktiivisen alueen, jonka vaikutus kuuntelupaikassa on voimakkain. Vaikutus on täysi etäisyyden `minDistance` sisällä ja vaimenee olemattomiin etäisyydellä `maxDistance`. Peli käyttää valitun alueen tilakaikuasetuksia ja skaalaa huonekaiun tasoa vaikutuksen voimakkuuden mukaan. Vain yksi alue vaikuttaa kerrallaan, eikä avatarien tai propien tilakaikualueita huomioida.
+
+Kun Occlusion on käytössä (samassa asetusosiossa), peli muodostaa maailman äänen peittymistä kuvaavan geometrian kerran asetuksen käyttöönoton tai maailman latauksen yhteydessä. Jos maailmassa on `SteamAudioStaticMesh`-komponentteja, joiden tiedot on viety, peli käyttää yksinomaan niitä. Muuten peli kerää maailman käytössä ja aktiivisina olevat törmäyttimet tasoilta 0, 3 ja 16-31. Mukaan eivät kuulu laukaisutörmäyttimet, Wheel Collider- tai Character Controller -komponentit, Rigidbody-komponenttiin liitetyt törmäyttimet eivätkä tartuttavien esineiden tai propien alla olevat törmäyttimet. Geometria vastaa muodostushetken tilannetta. Myöhemmin liikkuva tai käytöstä poistuva törmäytin vaikuttaa edelleen alkuperäisellä paikallaan. Maailman oman `SteamAudioSource`-komponentin sisältävät äänilähteet ohittavat tämän peittymisen käsittelyn, samoin puheäänet, jos vertailukamerassa on `SteamAudioSource` (katso [Pelaajien puheäänet](#player-voices)).
+
+Kolmas kokeellinen asetus, Duck Content For Voices, on pikavalikon Audio-sivulla ja myös oletuksena pois käytöstä. Se vaimentaa avatarien, propien, maailman ja videosoitinten ääniä noin 6 dB, kun kuuntelijalle kantautuvan pelaajan puheäänen vahvistus on vähintään neljännes täydestä vahvistuksesta. Puheen jälkeen äänenvoimakkuus palautuu vähitellen.
 
 ## Metodit [#methods]
 
-Seuraavat metodit muuttavat kukin omaa arvoaan ja kutsuvat sen jälkeen metodia `ApplyMovementSettings()`, joten liikkumista voi säätää ajon aikana UnityEvent-tapahtumasta, [CVR Interactable](cvr-interactable) -komponentista tai skriptistä.
+Seuraavia metodeja voi kutsua maailman Unity-tapahtumista, myös [CVR Interactable](cvr-interactable) -komponentin Method Call -toiminnolla. Vaikutus koskee vain tapahtuman suorittavaa peliasiakasta.
 
-`SetBaseMovementSpeed`, `SetSprintMultiplier`, `SetStrafeMultiplier`, `SetCrouchMultiplier`, `SetProneMultiplier`, `SetFlyMultiplier`, `SetInAirMovementMultiplier`, `SetJumpHeight`, `SetAirFriction`, `SetGravity`, `SetObjectGravity`, `SetPlayerGravityAlignmentMode(int)`, `SetPlayerGravityCustomAlignmentValue`.
+| Metodi | Vaikutus |
+|---|---|
+| `SetBaseMovementSpeed(float)`, `SetSprintMultiplier(float)`, `SetStrafeMultiplier(float)`, `SetCrouchMultiplier(float)`, `SetProneMultiplier(float)`, `SetFlyMultiplier(float)`, `SetInAirMovementMultiplier(float)`, `SetJumpHeight(float)`, `SetAirFriction(float)`, `SetGravity(float)`, `SetObjectGravity(float)`, `SetPlayerGravityCustomAlignmentValue(float)` | Muuttaa kyseistä arvoa ja ottaa sen heti käyttöön. |
+| `SetPlayerGravityAlignmentMode(int)` | `0` Auto, `1` Disabled, `2` Instantly, `3` Custom. Muut luvut ohitetaan. |
+| `ApplyMovementSettings()` | Ottaa nykyiset liikkumis- ja painovoima-arvot uudelleen käyttöön. |
+| `SetPlayerRemotePlayerVisibility(bool)` | Piilottaa tai näyttää kaikki muut pelaajat tällä peliasiakkaalla. HUD-näyttöön tulee ilmoitus "Player visibility changed by world!" ja teksti "Other players are now hidden for you" tai vastaava ilmoitus näkyvyydestä. |
+| `SetPlayerPropVisibility(bool)` | Piilottaa tai näyttää kaikki maailmaan tuodut propit tällä peliasiakkaalla. Piilotus myös poistaa pelaajan omat propit, jolloin HUD-näytössä näkyvät "Your props were removed" ja "This world hides props for you". Uusien propien tuominen estetään samasta syystä, kunnes propit näytetään taas. |
 
-Pelin buildissa on lisäksi taulukossa luetellut metodit.
-
-| Metodi | Kuvaus |
-| --- | --- |
-| `ApplyMovementSettings()` | Ottaa liikkumis- ja painovoima-arvot uudelleen käyttöön. |
-| `SetPlayerRemotePlayerVisibility(bool)` | Näyttää tai piilottaa muut pelaajat. |
-| `SetPlayerPropVisibility(bool)` | Näyttää tai piilottaa esineet. |
-| `GetVideoPlayer(...)`, `RegisterVideoPlayer`, `UnregisterVideoPlayer`, `ClearRegisteredVideoPlayers`, `ReannounceVideoPlayers` | Ylläpitävät tietoa [CVR Video Player](cvr-video-player) -instansseista. |
-| `GetRespawnHeight()`, `GetSafeRespawnHeight()` | Palauttavat lasketut palautuskorkeuden rajat. |
-| `GetReferenceCamera()` | Palauttaa `Camera`-komponentin, jos sellainen on määritetty kentässä `referenceCamera` (CCK). |
+Liikkumis- ja painovoima-arvojen kirjoitusmetodeilla on vaikutusta vain, kun Advanced Settings on käytössä. Muuten peli soveltaa omia oletusarvojaan asetetuista arvoista riippumatta. Molemmat näkyvyysasetukset palautuvat näkyviksi, kun pelaaja poistuu maailmasta. C#- ja Lua-skriptit eivät voi kutsua näitä metodeja suoraan. Maailman C#-skripti piilottaa pelaajia tai propeja metodeilla `CVR.WorldSettings.SetPlayerVisibility` ja `SetPropVisibility` (katso [Maailman asetukset](/wasm/api/world-settings)) ja muuttaa paikallisen pelaajan liikkumista rajapinnalla `CVR.LocalPlayer.CharacterController` (katso [Pelaajan liikeohjain](/wasm/api/character-controller)).
 
 ## Etäisyys origosta [#distance-from-the-origin]
 
-Peli pitää pelaajat enintään 50 000 metrin päässä maailman origosta. Peli estää teleportoinnin rajan ulkopuolelle ja palauttaa aloituspisteeseen pelaajan tai istuimen, joka päätyy sitä kauemmas. Muut pelin valvomat rajat on lueteltu sivulla [Sisällön rajat](/cck/content-limits).
+Peli pitää pelaajat enintään 50 000 metrin päässä maailman origosta. Teleporttaus tätä kauemmas estetään, ja rajan ulkopuolelle päätyvä pelaaja tai istuin palautetaan. Sivulla [Sisällön rajat](/cck/content-limits) luetellaan muut pelin valvomat rajat.
 
 ## Aiheesta lisää [#related]
 
-Maailman asetuksiin liittyvät myös [CVR Asset Info](cvr-asset-info), [CVR Portal Marker](cvr-portal-marker), [Gravity Zone](gravity-zone) ja [CVR Warp Point](cvr-warp-point).
-
-## Lähde [#source]
-
-Luokka `ABI.CCK.Components.CVRWorld` on kokoonpanossa `Assembly-CSharp.dll`.
+Katso myös [CVR Asset Info](cvr-asset-info), [CVR Portal Marker](cvr-portal-marker), [Gravity Zone](gravity-zone) ja [CVR Warp Point](cvr-warp-point).

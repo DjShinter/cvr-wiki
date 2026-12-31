@@ -1,11 +1,11 @@
 ---
 title: "CVR Portal Marker"
-description: "Öffnet beim Laden der Welt ein dauerhaftes Portal zu einer per GUID festgelegten Zielwelt."
+description: "Platziert beim Laden einer Welt ein dauerhaftes Portal zu einer per GUID festgelegten Zielwelt."
 source: "ABI.CCK.Components.CVRPortalMarker (Assembly-CSharp.dll)"
-sourceHash: "09df69ef6297"
+sourceHash: "ce3aa9dc5081"
 ---
 
-Ein CVR Portal Marker legt fest, wo das Spiel beim Laden einer Welt ein dauerhaftes Portal öffnet. Die im Marker hinterlegte GUID bestimmt, in welche andere Welt das Portal führt.
+Ein CVR Portal Marker platziert beim Laden einer Welt für jeden Spieler ein dauerhaftes Portal an der festgelegten Stelle. Über die GUID einer anderen Welt wird das Ziel des Portals bestimmt. So lassen sich zentrale Ausgangswelten einrichten oder eigene Welten miteinander verbinden.
 
 <Badge text="Freigegeben für Welten" variant="success" />
 
@@ -13,14 +13,24 @@ Ein CVR Portal Marker legt fest, wo das Spiel beim Laden einer Welt ein dauerhaf
 
 | Name | Typ | Beschreibung |
 |------|-----|--------------|
-| `worldGUID` | `string` | GUID der Zielwelt, die in deren [CVR Asset Info](cvr-asset-info) hinterlegt ist. |
+| `worldGUID` | `string` | GUID der Zielwelt, zu finden in deren [CVR Asset Info](cvr-asset-info). |
 
-## Verhalten [#behaviour]
+Als Platzierungshilfe zeichnet der Editor am Fuß des Markers einen magentafarbenen Würfel und einen Meter darüber eine Kugel als Drahtgitter. Beide werden mit dem Transform skaliert. Das Portal übernimmt Position und Drehung des Markers und bewegt sich mit ihm.
 
-In `Start` erstellt das Spiel über `CVRPortalManager.CreateWorldPortal` ein Portal aus dem Transform des Markers und `worldGUID`. Das Portal übernimmt Position und Drehung des Markers und verwendet den Standardtyp und die Standardversion.
+## Darstellung und Interaktion im Spiel [#what-players-see]
 
-Als Platzierungshilfe stellt der Editor einen magentafarbenen Würfel am Fuß des Markers und eine Kugel einen Meter darüber dar. Beide erscheinen als Drahtgitter und werden mit dem Transform skaliert.
+Der Client jedes Spielers erstellt das Portal beim Start des Markers selbstständig. Das Portal benötigt daher keine weiteren Spieler in der Instanz und bleibt dauerhaft bestehen. Da es nicht als von einem Spieler platziertes Portal zählt, erscheint und funktioniert es auch bei deaktiviertem `allowPortals` in [CVR World](cvr-world). Diese Einstellung verhindert nur das Platzieren eigener Portale durch Spieler.
+
+Das Portal lädt die Angaben zur Zielwelt und zeigt ihr Panorama. Portale in mehr als 20 m Entfernung bleiben ausgeblendet. Gleichzeitig sind höchstens die fünf nächstgelegenen Portale sichtbar, einschließlich der von Spielern platzierten Portale. Steht ein Spieler beim erstmaligen Einblenden des Portals höchstens etwa einen Meter vom Marker entfernt, erscheinen im HUD die Meldungen "You are standing on an unactivated portal" und "Walk away to make it visible". Deshalb sollte der Marker entfernt von Spawnpunkten platziert werden.
+
+| Spieleraktion | Ergebnis |
+|---------------|----------|
+| An das Portal herantreten und sich ihm zuwenden (bis etwa 1,5 m Entfernung). | Das HUD zeigt im Desktop-Modus "Press J to enter the *world name* portal", in VR "Press Trigger to enter ...". |
+| J oder in VR den Trigger drücken. | Das Spiel erstellt eine neue Instanz der Zielwelt mit den Einstellungen für Privatsphäre und Region der Heimatinstanz des Spielers und bringt ihn dorthin. Für jeden Spieler, der das Portal betritt, wird eine eigene Instanz erstellt, sodass die Spieler getrennt ankommen. Ist die Privatsphäre der Heimatinstanz auf offline eingestellt, geschieht nichts. |
+| Bei geöffnetem Menü oder freigegebenem Mauszeiger im Desktop-Modus aus bis zu 5 m Entfernung auf das Portal klicken. | Die Detailseite der Welt öffnet sich. |
+
+Falls im Portal nie etwas angezeigt wird, lässt sich im Spiellog nach `[Portal] Failed to fetch portal details for <guid>` suchen. In diesem Fall ist entweder die GUID falsch oder das Spiel konnte die Angaben zur Zielwelt nicht abrufen.
 
 ## Verwandte Themen [#related]
 
-Die Komponente entspricht dem Typ `ABI.CCK.Components.CVRPortalMarker` in `Assembly-CSharp.dll`. Verwandte Komponenten sind die [CVR Asset Info](cvr-asset-info), die [CVR World](cvr-world) und der [CVR Avatar Pickup Marker](cvr-avatar-pickup-marker), der ältere Marker für Avatar-Podeste.
+Verwandte Komponenten sind [CVR Asset Info](cvr-asset-info), [CVR World](cvr-world) und [CVR Avatar Pickup Marker](cvr-avatar-pickup-marker), der ältere Marker für Avatar-Podeste.

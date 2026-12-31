@@ -1,20 +1,20 @@
 ---
 title: Sieciowe RPG
-description: W tym wieloosobowym RPG drużyną w świecie zarządza gracz o najniższym identyfikatorze sieciowym. Członkowie drużyny zdobywają XP, awansują na kolejne poziomy i widzą statystyki pozostałych dzięki synchronizacji migawek stanu.
+description: Wieloosobowe RPG w świecie, w którym drużyną zarządza gracz o najniższym identyfikatorze sieciowym, a jej członkowie zdobywają XP, awansują na kolejne poziomy i widzą wzajemnie swoje statystyki dzięki synchronizacji migawek stanu.
 tags: [wasm, examples, world, game, rpg, networking]
 source: docs/examples/world/NetworkedRpg.cs
-sourceHash: "6dbf374bdd64"
+sourceHash: "597ec4b47e64"
 ---
 
-W wieloosobowej wersji [gry RPG](rpg.md) jedna drużyna w świecie może liczyć do 64 graczy. Jeden z nich przechowuje obowiązujący stan drużyny (`List<PartyMember>`) i obsługuje wszystkie akcje. Gdy pozostali wysyłają żądania `MSG_ATTACK`, `MSG_REST` lub `MSG_JOIN_REQUEST`, gracz zarządzający stanem sprawdza je, wykonuje odpowiednią akcję i rozsyła pełną migawkę stanu. Każdy klient samodzielnie wybiera do tej roli gracza o najniższym identyfikatorze sieciowym z listy zwracanej przez `Player.GetAllPlayers()`. Stan jest przechowywany wyłącznie w pamięci, więc utrzymuje się, dopóki w instancji pozostaje ktoś z ostatnią migawką, i przepada, gdy wszyscy wyjdą. Aby zachować go na dłużej, dodaj trwały zapis przez `FileStorage`. Skrypt korzysta z `LocalPlayer.PlayerObject`, `Player.GetAllPlayers()` i `Networking`.
+W wieloosobowej wersji [RPG](rpg.md) do wspólnej drużyny w świecie może należeć maksymalnie 64 graczy. Jeden z nich zarządza drużyną, przechowuje jej obowiązujący stan (`List<PartyMember>`) i obsługuje każdą akcję. Pozostali gracze wysyłają żądania `MSG_ATTACK`, `MSG_REST` lub `MSG_JOIN_REQUEST`, a gracz zarządzający stanem weryfikuje je, wprowadza wynikające z nich zmiany i rozsyła pełną migawkę stanu. Rolę tę pełni gracz o najniższym identyfikatorze sieciowym, którego każdy klient sam wybiera na podstawie listy `Player.GetAllPlayers()`. Stan pozostaje tylko w pamięci, więc zachowuje się go, dopóki w instancji przebywa ktoś z ostatnią migawką. Przepada, gdy wszyscy opuszczą instancję. Aby zachować stan na dłużej, dodaj trwały zapis danych przez `FileStorage`. Skrypt korzysta z `LocalPlayer.PlayerObject`, `Player.GetAllPlayers()` i `Networking` i jest przeznaczony do użycia w świecie.
 
 ## Konfiguracja sceny [#scene-setup]
 
-Dodaj etykiety TMP. W `partyLabel` będą wyświetlane statystyki wszystkich członków drużyny, a w `statusLabel` komunikaty o wyniku akcji. Dodaj przyciski Attack i Rest, a następnie przypisz im metody z atrybutem `[ExternallyVisible]`, odpowiednio `OnAttackClicked` i `OnRestClicked`. Umieść komponent `NetworkedRpg` na obiekcie głównym świata.
+Dodaj dwie etykiety TMP, `partyLabel` do wyświetlania statystyk wszystkich członków drużyny i `statusLabel` do komunikatów o wyniku akcji. Dodaj również przyciski Attack i Rest oraz przypisz im odpowiednio metody z atrybutem `[ExternallyVisible]`, czyli `OnAttackClicked` i `OnRestClicked`. Umieść komponent `NetworkedRpg` na obiekcie GameObject w świecie i przeciągnij do niego obie etykiety.
 
 ## Wybór gracza zarządzającego stanem [#authority-model]
 
-Naturalnym wyborem byłby właściciel instancji, ale metoda `Networking.GetInstanceOwner()` w obecnym buildzie gry ma jedynie zastępczą implementację, która nie zwraca rzeczywistego gracza. Warunek `GetInstanceOwner() == LocalPlayer.PlayerObject` jest więc fałszywy u każdego klienta. Skrypt sam wybiera gracza zarządzającego stanem. Metoda `GetAuthority()` zwraca gracza o najniższym identyfikatorze sieciowym z listy uzyskanej przez `Player.GetAllPlayers()`. Identyfikatory nadaje serwer i wszyscy klienci otrzymują te same wartości, więc wybór wszędzie pada na tę samą osobę. Przy wyborze pomiń kolejność na liście zwracanej przez `GetAllPlayers()`, ponieważ różni się ona u poszczególnych klientów.
+Naturalnym wyborem byłby właściciel instancji, ale w obecnym buildzie gry metoda `Networking.GetInstanceOwner()` ma zastępczą implementację, która nie zwraca rzeczywistego gracza. Warunek taki jak `GetInstanceOwner() == LocalPlayer.PlayerObject` jest więc zawsze fałszywy u wszystkich klientów. Skrypt sam wyznacza gracza zarządzającego stanem. Metoda `GetAuthority()` zwraca z listy `Player.GetAllPlayers()` gracza o najniższym identyfikatorze sieciowym. Identyfikatory przydziela serwer i każdy klient widzi te same wartości, więc wszyscy klienci wybierają tę samą osobę. Przy wyborze pomiń kolejność na liście zwracanej przez `GetAllPlayers()`, ponieważ jest inna u poszczególnych klientów.
 
 ```mermaid
 sequenceDiagram
@@ -30,14 +30,14 @@ sequenceDiagram
 
 ## Protokół wiadomości [#message-protocol]
 
-| Znacznik | Nazwa | Nadawca → odbiorca | Dane |
+| Znacznik | Nazwa | Nadawca → odbiorca | Dane wiadomości |
 | --- | --- | --- | --- |
 | 1 | `MSG_JOIN_REQUEST` | dowolny gracz → gracz zarządzający stanem | (brak) |
-| 2 | `MSG_STATE` | gracz zarządzający stanem → wszyscy | liczba członków drużyny jako `int` + 18 bajtów na członka |
+| 2 | `MSG_STATE` | gracz zarządzający stanem → wszyscy | liczba członków drużyny (`int`) + 18 bajtów na członka |
 | 3 | `MSG_ATTACK` | dowolny gracz → gracz zarządzający stanem | (brak) |
 | 4 | `MSG_REST` | dowolny gracz → gracz zarządzający stanem | (brak) |
 
-Dane jednego członka drużyny zajmują 18 bajtów.
+Dane każdego członka zajmują 18 bajtów.
 
 ```text
 [2 bytes] netId (short)
@@ -47,36 +47,47 @@ Dane jednego członka drużyny zajmują 18 bajtów.
 [4 bytes] xp (int)
 ```
 
-Migawka stanu czteroosobowej drużyny zajmuje 77 bajtów. Na znacznik przypada jeden bajt, na liczbę członków cztery, a na ich dane 4 × 18. Skrypt tworzy `BufferWriter` z buforem o dokładnie takiej pojemności początkowej (`5 + party.Count * 18`), a w razie potrzeby bufor się powiększa.
+Migawka dla 4 graczy zajmuje 77 bajtów. Na znacznik przypada 1 bajt, na liczbę członków 4 bajty, a na ich dane 4 × 18 bajtów. Przy tworzeniu `BufferWriter` skrypt ustawia dokładnie taką pojemność (`5 + party.Count * 18`), która w razie potrzeby może wzrosnąć.
 
 ## Uwagi projektowe [#design-notes]
 
-Przechowuj stan drużyny w zwartej strukturze (`PartyMember`) zawierającej wyłącznie pola, które podlegają synchronizacji. Uchwyty do obiektów Unity, takich jak `Player` czy `Transform`, trzymaj poza synchronizowanym stanem. Przesyłaj `netId`, a gdy potrzebny jest obiekt gracza, odszukaj go po stronie klienta za pomocą `Player.GetAllPlayers()`. Do identyfikacji w obrębie sesji użyj `GetNetworkId()`, a do trwałej identyfikacji `GetUserId()`, które wymaga uprawnienia `AccessUserIdentity`. Metoda `GetUsername()` się do tego nie nadaje, ponieważ nazwy użytkowników mogą się zmieniać.
+Przechowuj stan drużyny w zwartej strukturze (`PartyMember`), zawierającej tylko pola podlegające synchronizacji. Pomiń w synchronizowanym stanie referencje do obiektów, takich jak `Player` czy `Transform`, ponieważ mają znaczenie jedynie na kliencie, który je przechowuje. Przesyłaj `netId`, a gdy potrzebny jest gracz, wyszukaj go lokalnie za pomocą `Player.GetAllPlayers()`. Do identyfikowania graczy używaj `GetNetworkId()` (na czas sesji) lub `GetUserId()` (trwały identyfikator, wymaga `AccessUserIdentity`). Unikaj `GetUsername()`, ponieważ nazwy graczy mogą się zmieniać.
 
-Drużyna zachowuje stan także wtedy, gdy zarządzanie nim przechodzi na innego gracza. Gdy ktoś opuszcza instancję, `OnPlayerLeft` wywołuje `IsAuthority(player)` i wskazuje gracza, którego należy pominąć przy wyborze, ponieważ podczas obsługi zdarzenia może on jeszcze figurować na liście. Jeśli odchodzi gracz zarządzający stanem, warunek spełnia gracz z najniższym identyfikatorem sieciowym spośród pozostałych. Ma już ostatnią otrzymaną migawkę, więc dopisuje się do drużyny, jeśli go w niej brakuje, usuwa z niej gracza, który wyszedł, i ponownie rozsyła stan. Migawki mogą się nadpisywać. Jeśli gracz wyśle `MSG_JOIN_REQUEST`, gdy w drodze jest już `MSG_STATE`, otrzyma w krótkim odstępie dwie migawki, z których obowiązuje druga.
+Drużyna zachowuje stan po zmianie gracza zarządzającego stanem. Gdy gracz opuszcza instancję, zdarzenie `OnPlayerLeft` wywołuje `IsAuthority(player)` z odchodzącym graczem jako osobą pomijaną, ponieważ w trakcie obsługi zdarzenia może on jeszcze znajdować się na liście. Jeśli wyszedł gracz zarządzający stanem, warunek spełni gracz o kolejnym najniższym identyfikatorze sieciowym. Ma już ostatnią odebraną migawkę, więc w razie potrzeby dodaje siebie do drużyny, usuwa odchodzącego członka i ponownie rozsyła stan. Migawki mogą się wzajemnie nadpisywać. Jeśli wysłane przez gracza, który dołączył później, żądanie `MSG_JOIN_REQUEST` minie się w drodze z wiadomością `MSG_STATE`, gracz otrzyma w krótkim odstępie dwa stany i obowiązywać będzie drugi z nich.
 
-Akceptuj `MSG_STATE` wyłącznie od gracza zarządzającego stanem. Przed zmianą stanu sprawdź warunek `sender == GetAuthority()`, a podczas odbioru danych kontroluj granice tablicy. Ponieważ złośliwy nadawca może zadeklarować `count = 2147483647`, przed alokacją ogranicz liczbę członków do rozsądnej wartości, w tym przykładzie do 64.
+Akceptuj `MSG_STATE` jedynie od aktualnego gracza zarządzającego stanem. Przed wprowadzeniem zmian sprawdź `sender == GetAuthority()`, a przy odbiorze sprawdź granice tablicy. Nadawca działający w złej wierze mógłby podać `count = 2147483647`, więc przed alokacją ogranicz tę wartość do rozsądnej liczby (w tym przykładzie 64).
 
-Rozsyłaj migawki wyłącznie po rzeczywistej zmianie stanu, na przykład po trafieniu, dołączeniu lub wyjściu gracza albo po przejęciu zarządzania stanem. Przy tej liczbie graczy pełna migawka jest wystarczająco mała, a jej obsługa prostsza od przesyłania zmian osobno dla każdej statystyki. Przesyłanie samych zmian względem poprzedniego stanu zaczyna się opłacać przy setkach członków drużyny lub przy szczegółowej synchronizacji pozycji.
+Rozsyłaj stan tylko wtedy, gdy rzeczywiście się zmienia (trafienie, dołączenie lub odejście gracza, przekazanie zarządzania stanem), pomijając rozsyłanie w każdej klatce. Jedna pełna migawka jest prostsza od osobnych zmian poszczególnych statystyk i ma wystarczająco mały rozmiar przy tej liczbie graczy. Protokoły przesyłające zmiany względem poprzedniego stanu zaczynają się opłacać przy setkach członków drużyny lub szczegółowych danych o położeniu.
 
-Przed wprowadzeniem trwałego zapisu `party` przez `FileStorage` ustal, co ma się dziać z zapisanym stanem, gdy gracz nim zarządzający opuści instancję i ktoś inny będzie musiał go przejąć. Dodaj zapis tylko wtedy, gdy wymaga go projekt gry.
+Przed wprowadzeniem trwałego zapisu `party` przez `FileStorage` rozważ sposób działania gry. Trwały zapis komplikuje przekazywanie stanu po wyjściu gracza, który nim zarządza, więc dodawaj go tylko wtedy, gdy wymagają tego założenia gry. Najpierw zaplanuj sposób przekazywania stanu.
+
+## Testowanie [#test-it]
+
+Prześlij świat i dołącz do tej samej instancji z co najmniej dwóch klientów (inni gracze lub drugie konta). Funkcja Build & Test wczytuje świat tylko na lokalnym kliencie.
+
+1. Sprawdź, czy etykieta drużyny u każdego klienta wyświetla wszystkich członków według identyfikatorów sieciowych.
+2. Naciśnij Attack na kliencie gracza, który nie zarządza stanem. Po zatwierdzeniu akcji przez gracza zarządzającego stanem XP atakującego wzrasta u wszystkich klientów.
+3. Poproś nowego gracza o dołączenie. Pojawia się w drużynie na poziomie 1.
+4. Poproś gracza zarządzającego stanem o opuszczenie instancji. Zarządzanie przejmuje gracz o kolejnym najniższym identyfikatorze sieciowym, zachowuje drużynę i usuwa gracza, który wyszedł.
 
 ## Walidator [#validator]
 
-Wklej zawartość pliku `NetworkedRpg.cs` do [walidatora](../../validator.mdx) i wybierz kontekst **World**. Skrypt definiuje funkcje obsługi zdarzeń gry `OnPlayerJoined` i `OnPlayerLeft`.
+Wklej `NetworkedRpg.cs` do [walidatora](../../validator.mdx) i wybierz kontekst **World**. Skrypt definiuje obsługę zdarzeń gry `OnPlayerJoined` i `OnPlayerLeft`.
 
-Struktura `PartyMember` zawiera wyłącznie pola typów prostych i ma atrybut `[Serializable]`, dzięki czemu można oznaczyć `List<PartyMember>` atrybutem `[WasmSerialized]`. Podobnie jak inne własne typy z obsługą serializacji, struktura ma deklarację `partial`, która pozwala generatorowi kodu źródłowego CCK ją rozszerzyć.
+`PartyMember` jest strukturą oznaczoną atrybutem `[Serializable]`, złożoną z typów prostych, dzięki czemu `List<PartyMember>` można oznaczyć atrybutem `[WasmSerialized]`. Podobnie jak każdy własny typ z obsługą serializacji, struktura jest zadeklarowana jako `partial`, aby CCK mógł wygenerować kod do jej zapisu.
 
-## Rozszerzenia [#extending-it]
+## Rozbudowa przykładu [#extending-it]
 
-| Rozszerzenie | Pomysł |
+| Rozszerzenie | Sposób realizacji |
 | --- | --- |
-| Drużyna zachowywana między sesjami | Gracz zarządzający stanem zapisuje `party` do `FileStorage` przy każdym rozesłaniu stanu. Jego następca odczytuje zapis przez `Load()`, gdy przejmuje tę rolę. Ustal, czy stan należy do świata, czy do konkretnych użytkowników. |
-| Wrodzy NPC | Symuluj ich u gracza zarządzającego stanem. Umieść NPC w `party` i oznacz ich ujemnym `netId`, traktując bit znaku jako flagę. Akcje klientów nie mogą ich wybierać jako celu. |
-| Ekwipunek i łupy | Trzymaj przedmioty w osobnej tablicy dla każdego członka drużyny, bo pole tablicowe sprawiłoby, że `PartyMember` przestałby być prostą strukturą. Gdy wypadnie łup, prześlij samą zmianę. |
-| Czat drużynowy | Dodaj znacznik `MSG_CHAT` i zapisuj tekst wiadomości przez `BufferWriter.Write(string)`. Gracz zarządzający stanem rozsyła wiadomość dalej, dzięki czemu może odfiltrować spam. |
+| Zachowanie drużyny między sesjami | Gracz zarządzający stanem zapisuje `party` do `FileStorage` przy każdym rozesłaniu migawki, a kolejny gracz w tej roli wczytuje dane za pomocą `Load()` po jej przejęciu. Ustal, czy stan należy do świata, czy do konkretnych użytkowników. |
+| Przeciwnicy NPC | Symuluj ich na kliencie zarządzającym stanem. NPC należą do `party`, a ich wartości `netId` mają ustawiony bit znaku. Żadna akcja klienta nie może być na nich skierowana. |
+| Ekwipunek i łupy | Przechowuj przedmioty w osobnej tablicy dla każdego członka (pole tablicowe sprawiłoby, że `PartyMember` przestałaby być prostą strukturą) i wysyłaj zmianę względem poprzedniego stanu po pojawieniu się łupu. |
+| Czat drużyny | Użyj znacznika `MSG_CHAT` z ciągiem znaków zapisanym przez `BufferWriter.Write(string)`. Gracz zarządzający stanem rozsyła wiadomość dalej, dzięki czemu może filtrować spam. |
 
 ## Pełny kod źródłowy [#full-source]
+
+Plik można też pobrać z [/assets/examples/world/NetworkedRpg.cs](/assets/examples/world/NetworkedRpg.cs).
 
 ```csharp
 using System;
@@ -337,6 +348,6 @@ public partial class NetworkedRpg : WasmBehaviour
 }
 ```
 
-## Powiązane strony [#related]
+## Powiązane tematy [#related]
 
-Strona [Komunikacja sieciowa](../../networking.md) omawia SendType, adresowanie i MTU, a sekcja [zdarzeń sieciowych](../../events.md#networking-events) wymienia `OnPlayerJoined` i `OnPlayerLeft`, które umożliwiają przejęcie zarządzania stanem. Prostszy przykład maszyny stanów, w której stanem zarządza jeden gracz, znajduje się w opisie [gry turowej](turn-based.md).
+Strona [Komunikacja sieciowa](../../networking.md) opisuje SendType, adresowanie i limity rozmiaru wiadomości, a sekcja [Zdarzenia graczy](../../events.md#player-events) wymienia `OnPlayerJoined` i `OnPlayerLeft`, które pozwalają przekazać zarządzanie stanem. Prostszy przykład maszyny stanów z jednym graczem zarządzającym stanem przedstawia [gra turowa](turn-based.md).

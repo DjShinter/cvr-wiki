@@ -1,40 +1,44 @@
 ---
 title: Portering av HnFClimbing
-description: HeroesNFools HnFClimbing för VRChat Udon, porterad till CVR WASM med klättring där greppet läses från CVRInput och rörelsen utgår från huvudets vypunkt.
+description: HeroesNFools HnFClimbing för VRChat Udon, porterad till CVR WASM med klättring som styrs av greppaxlarna i CVRInput och huvudets vypunkt.
 tags: [wasm, ports, udonsharp]
 source: docs/examples/ports/HnFClimbing/HnFClimbing.cs
-sourceHash: "ee74c00ee0ac"
+sourceHash: "6dd076a053da"
 ---
 
-Med HnFClimbing kan VR-spelare klättra genom att greppa en vägg. Skriptet känner av greppet på handkontrollen och förankrar spelarens rörelse vid handen som tog tag i väggen. CVR WASM ger skriptet tillgång till greppaxlarna (`CVRInput.GripLeft` och `CVRInput.GripRight`), medan händernas transformkomponenter är otillgängliga. Porteringen använder därför huvudets vypunkt (`Player.GetViewPoint()`) i handens ställe och flyttar spelaren via `LocalPlayer.CharacterController`. Möjligheten att greppa andra spelare har utelämnats eftersom den kräver åtkomst till deras skelettben.
+HnFClimbing låter VR-spelare klättra genom att ta tag i väggar. Skriptet känner av greppet på handkontrollen och förankrar spelarens rörelse vid den hand som tog tag i väggen. CVR WASM ger tillgång till greppaxlarna (`CVRInput.GripLeft`, `CVRInput.GripRight`) men inte till händernas transformkomponenter. Porteringen använder därför huvudets vypunkt (`Player.GetViewPoint()`) som ersättning för handen och flyttar spelaren via `LocalPlayer.CharacterController`. Funktionen för att ta tag i andra spelare har utelämnats eftersom den kräver åtkomst till deras skelettben.
 
 ## Stöd för originalets funktioner [#what-ports-and-what-doesnt]
 
 | Funktion | Stöd i porteringen |
 | --- | --- |
-| Detektering av grepp | Ja, via `CVRInput.GripLeft` och `GripRight` |
-| Detektering av spelare i väggens utlösarvolym | Ja, via `OnPlayerTriggerEnter` och `OnPlayerTriggerExit` |
-| Spelarens rörelse under greppet | Delvis. Rörelsen utgår från huvudets vypunkt i stället för handen, och `LocalPlayer.CharacterController.SetPosition` flyttar spelaren. |
-| Uthållighetsmätare och återhämtning | Ja, båda bygger enbart på beräkningar. |
-| HUD fäst vid handen | Delvis. Eftersom händernas transformkomponenter är otillgängliga fästs HUD:en vid huvudet. |
-| Synkronisering av spelarens skala | Delvis, eftersom CVR saknar en händelse som utlöses när avatarens skala ändras. |
-| Grepp om andra spelare utifrån skelettbenens positioner | Nej, skriptet har inte tillgång till andra spelares skelettben. |
-| Justering av hopphöjden | Kan göras med `LocalPlayer.CharacterController.SetJumpImpulse` men ingår inte i porteringen. |
+| Avläsning av grepp | Ja, via `CVRInput.GripLeft` och `GripRight` |
+| Avläsning av väggens utlösarvolym | Ja, via `OnPlayerTriggerEnter` och `OnPlayerTriggerExit` |
+| Spelarens rörelse under greppet | Delvis. Huvudets vypunkt får representera handen och spelaren flyttas med `LocalPlayer.CharacterController.SetPosition`. |
+| Uthållighetsmätare och återhämtning | Ja, bygger enbart på numeriska beräkningar. |
+| HUD fäst vid handen | Delvis. HUD:en fästs vid huvudet eftersom händernas transformkomponenter inte är tillgängliga. |
+| Synkronisering av spelarens skala | Delvis, CVR saknar en händelse för ändring av avatarens skala. |
+| Grepp om andra spelare via skelettben | Nej, åtkomst till andra spelares skelettben saknas. |
+| Justering av hopphöjd | Möjligt med `LocalPlayer.CharacterController.SetJumpImpulse`, men ingår inte i porteringen. |
 
 ## Anpassningar för CVR WASM [#port-strategy]
 
-När en spelare går in i väggens utlösarvolym körs `OnPlayerTriggerEnter(Player player)` på väggens skriptkomponent. Skriptet tar bara hänsyn till den lokala spelaren (`LocalPlayer.PlayerObject`) och sparar i `insideTrigger` om spelaren befinner sig i volymen. När `Update` körs med `insideTrigger` satt och en greppaxel över tröskelvärdet mäter skriptet förskjutningen mellan huvudets vypunkt och spelarens position från `LocalPlayer.CharacterController.GetPosition()`. Därefter flyttar det spelaren lika långt som förskjutningen har ändrats, men i motsatt riktning. Eftersom förskjutningen mäts relativt spelaren påverkas förändringen inte av den rörelse som skriptet självt orsakar.
+`OnPlayerTriggerEnter(Player player)` utlöses på väggens skriptkomponent när en spelare går in i väggens utlösarvolym. Skriptet filtrerar fram den lokala spelaren (`LocalPlayer.PlayerObject`) och håller reda på om spelaren befinner sig i volymen med `insideTrigger`. I `Update`, när `insideTrigger` är satt och en greppaxel ligger över tröskelvärdet, mäter skriptet huvudets vypunkt relativt spelarens position från `LocalPlayer.CharacterController.GetPosition()`. Spelaren flyttas sedan lika långt som den relativa förskjutningen har ändrats, fast i motsatt riktning. Genom att mäta relativt spelaren undviks att skriptets egen förflyttning påverkar differensen.
 
-Så länge spelaren håller greppet nollställer skriptet hastigheten varje bildruta för att hindra gravitationen från att dra loss spelaren, innan det anropar `LocalPlayer.CharacterController.SetPosition(..., false)` och `SignalDiscontinuity()`. Uthålligheten minskar medan spelaren håller greppet och återhämtas när greppet släpps.
+Varje bildruta som greppet hålls nollställer skriptet hastigheten så att gravitationen inte drar loss spelaren, och anropar därefter `LocalPlayer.CharacterController.SetPosition(..., false)` och `SignalDiscontinuity()`. Uthålligheten minskar under greppet och återhämtas däremellan.
 
-HUD:en (`HnFStaminaBar`) uppdaterar sin position vid huvudet varje gång `LateUpdate` körs, med `view.GetPointPosition()` + `view.GetPointRotation() * headOffset`. Originalets alternativ `renderOnLeftHand` har utelämnats eftersom HUD:en inte har tillgång till handens transformkomponent.
+HUD:en (`HnFStaminaBar`) placerar sig vid huvudet vid varje `LateUpdate` med `view.GetPointPosition()` + `view.GetPointRotation() * headOffset`. Originalets alternativ `renderOnLeftHand` har tagits bort eftersom handens transformkomponent inte finns tillgänglig.
 
 ## Koppling mellan komponenter [#wiring]
 
-1. Lägg till en collider med `IsTrigger = true` på klätterväggen och lägg till komponenten `HnFClimbing` på samma vägg.
-2. Skapa ett separat rotobjekt för HUD:en med komponenten `HnFStaminaBar`. Tilldela fälten `currentStaminaOutput` och `maxStaminaOutput` var sin `Text`-komponent som visas i världskoordinater, och tilldela `staminaGraphicAnimator` om en Animator-komponent finns. Dra sedan skriptkomponenten till `HnFClimbing.staminaBar`.
-3. Ställ in `GripThreshold`, där 0,75 är ett bra standardvärde, `MaxStamina`, som anger hur många sekunder ett grepp kan hållas, och `StaminaRecoveryRate`.
+1. Lägg till en collider med `IsTrigger = true` på väggen som ska gå att klättra på och lägg till `HnFClimbing` på samma objekt.
+2. Skapa ett separat rotobjekt för HUD:en med `HnFStaminaBar`. Tilldela `currentStaminaOutput` och `maxStaminaOutput` var sin `Text`-komponent i världskoordinater och tilldela `staminaGraphicAnimator` om en sådan komponent finns. Dra sedan HUD-komponenten till `HnFClimbing.staminaBar`.
+3. Ställ in `GripThreshold` (0,75 är ett lämpligt standardvärde), `MaxStamina` (antal sekunder som greppet kan hållas i sträck) och `StaminaRecoveryRate`.
+
+## Testning [#test-it]
+
+Klättringsskriptet är avsett för världar. Använd Build & Test i CCK:s byggverktyg och testa i VR. Gå in i väggens utlösarvolym, håll in greppet över tröskelvärdet och rör huvudet nedåt, så flyttas spelaren uppåt längs väggen. Uthållighetsmätaren töms medan greppet hålls och fylls på när det släpps. När uthålligheten tar slut faller spelaren.
 
 ## Källkod [#source]
 
-Porteringens källkod finns i [`examples/ports/HnFClimbing/HnFClimbing.cs`](/assets/examples/ports/HnFClimbing/HnFClimbing.cs) och [`examples/ports/HnFClimbing/HnFStaminaBar.cs`](/assets/examples/ports/HnFClimbing/HnFStaminaBar.cs).
+Porteringen består av [`examples/ports/HnFClimbing/HnFClimbing.cs`](/assets/examples/ports/HnFClimbing/HnFClimbing.cs) och [`examples/ports/HnFClimbing/HnFStaminaBar.cs`](/assets/examples/ports/HnFClimbing/HnFStaminaBar.cs).

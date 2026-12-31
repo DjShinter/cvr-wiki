@@ -2,12 +2,20 @@
 title: "Raycast fra spillerens synspunkt"
 description: "Et avatarskript som gjør en raycast fra synspunktet til spilleren som bruker avataren, mot lagene for vann og spillere på andre klienter."
 tags: [lua, example]
-sourceHash: "48558526f230"
+sourceHash: "74b99f8c2404"
 ---
 
-Avatarskriptet kaster en stråle fra spillerens synspunkt og skriver ut hva den treffer. Det kjører bare på en avatar som den lokale spilleren bruker. I alle andre tilfeller fjerner skriptet seg selv.
+Dette avatarskriptet kaster en stråle fra synspunktet til spilleren som bruker avataren, i blikkretningen, og skriver ut hva strålen treffer. Eksemplet viser hvordan du lager en lagmaske fra `CVR.CVRLayers`, hvordan `Physics.Raycast` returnerer treffinformasjon, og hvordan skriptet kan sjekke hvor det kjører og fjerne seg selv hvis det kjører på feil sted.
 
-Strålen kan bare treffe collidere som tilhører spillere på andre klienter, eller collidere i vannlaget. Skriptet kaster den bare når kjerneparameteren `Toggle` står på `1`, en verdi du kan angi i Big Menu.
+Strålen kan bare treffe spillere på andre klienter og vannlaget, og skriptet kaster den bare mens kjerneparameteren `Toggle` har verdien `1`. Åpne Quick Menu, gå til Emotes & Toggles og trykk på `State 1` (den andre knappen under Toggles) for å angi verdien. På avataren din kan knappen ha fått et annet navn, se [Plasser for vekslevalg](/avatars/override-slots-and-layers#toggle-slots). `Default` setter verdien tilbake til `0`, og i skrivebordsmodus kan du også endre verdien med hurtigtastene for vekslevalgene.
+
+## Oppsett
+
+1. Legg til en `CVR Lua ClientBehaviour` på et valgfritt GameObject i avataren, og la "Run only for Avatar's Wearer" være aktivert.
+2. Opprett et CVR Lua Script med koden nedenfor, og dra det til Script Asset.
+3. Last opp avataren.
+
+## Kode
 
 ```lua
 
@@ -50,7 +58,7 @@ local maxDistance = 100.0
 function Update()
 
     -- Lets only fire raycasts when the Core parameter toggle is 1
-    -- You can set the toggles on the Big Menu
+    -- Set it with the Toggles buttons under Emotes & Toggles in the Quick Menu
     if PlayerAPI.LocalPlayer.Core.Toggle ~= 1 then return end
 
     -- Only raycast every 200 frames (let's not create a lot of spam)
@@ -94,7 +102,15 @@ end
 
 ```
 
-## Forventet utskrift [#expected-output]
+## Virkemåte
+
+`Start` sjekker `RunningInAvatar` og `IsWornByMe`. Hvis en av dem er usann, kaller funksjonen `Script.Destroy` med en begrunnelse. Når innstillingen for å kjøre skriptet bare for eieren er aktivert, kjører skriptet uansett bare hos spilleren som bruker avataren. Sjekkene sikrer riktig virkemåte hvis noen kopierer skriptet til en prop eller deaktiverer innstillingen. `Script.Destroy` skriver meldingen som en feil i `Player.log` og fjerner skriptet, slik at det også forsvinner fra Lua-konsollen. Se i `Player.log` for å finne årsaken.
+
+Lagmasker er tall med én bit per lag. `bit32.lshift(1, layer)` lager masken for ett lag, og `bit32.bor` kombinerer to masker. `CVR.CVRLayers.PlayerNetwork` er laget for spillere på andre klienter.
+
+I tillegg til et startpunkt og en retning tar `UnityEngine.Physics.Raycast` imot avstanden, lagmasken og et valg om strålen skal treffe triggercollidere. Funksjonen returnerer to verdier, `true` eller `false`, og treffinformasjonen med `point`, `normal` og `distance`. Ved å utføre en raycast bare for hvert 200. bilde holder eksemplet loggen oversiktlig. I praksis ville et skript gjort en raycast når det trenger svaret.
+
+## Forventet utskrift
 
 ```text
 print: Starting the Viewpoint Raycaster example!
@@ -106,3 +122,5 @@ print: Hit point: (-1.61, 1.72, 5.73) | Hit normal: (-0.86, 0.00, -0.51) | Hit d
 print: Shooting the Raycast...
 
 ```
+
+Test ved å bruke avataren, trykke på `State 1` under Toggles på siden Emotes & Toggles i Quick Menu og se mot en annen spiller eller mot vannet. Lua-konsollen i hovedmenyen viser linjene ovenfor for skriptet ditt. På andre spilleres klienter starter skriptet aldri, siden det bare kjører for spilleren som bruker avataren.

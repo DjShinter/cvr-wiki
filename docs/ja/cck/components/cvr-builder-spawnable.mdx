@@ -1,36 +1,18 @@
 ---
 title: "CVR Builder Spawnable"
-description: "クライアントで実装されなかったビルダーモード向けの非推奨コンポーネントです。レンダラーの色変更だけが残っており、許可リストには含まれていません。"
+description: "未リリースのビルダーモードのために用意された非推奨のコンポーネントで、すべてのコンテンツからゲームによって除去されます。"
 source: "ABI.CCK.Components.CVRBuilderSpawnable (Assembly-CSharp.dll)"
-sourceHash: "fe7b888283e4"
+sourceHash: "bd9ad4016249"
 ---
 
-CVR Builder Spawnable は、未リリースのビルダーモード向けに用意された、現在は非推奨のコンポーネントです。プロップを作成する場合は、[CVR Spawnable](cvr-spawnable) を使います。
+CVR Builder Spawnable は、リリースされなかったビルダーモード用に残っている非推奨のコンポーネントです。プロップを作るには [CVR Spawnable](cvr-spawnable) を使います。
 
 <Badge text="許可リスト未登録" variant="caution" /> <Badge text="非推奨" variant="caution" />
 
-## 実装状況 [#status]
+## 実装状況
 
-CCK ではクラスに `[CVRComponent(ComponentStatus.Deprecated)]` が付き、Add Component メニューから除外する箇所には「Not implemented」とコメントが添えられています。シリアライズ対象のフィールドはなく、`Reset()` で同じゲームオブジェクトに `CVRSpawnable` がある場合に、このコンポーネントを削除する処理だけが入っています。ゲームのコンテンツフィルターの許可リストにも登録されていません。
+CCK では非推奨として扱われ、未実装のため Add Component メニューには表示されません。設定項目はなく、すでに [CVR Spawnable](cvr-spawnable) が付いているゲームオブジェクトに追加すると、自動的に削除されます。ゲームはアバター、プロップ、ワールドの読み込み時にこのコンポーネントを除去するため、ゲーム内で機能することはありません。
 
-## ゲーム側のフィールド [#game-side-fields]
+## 関連ページ
 
-ゲーム側のクラスには次のフィールドが定義されていますが、CCK 版ではシリアライズされないため、CCK から値を設定することはできません。
-
-| 名前                   | 型     | 既定値    | 説明 |
-|------------------------|----------|------------|-------------|
-| `allowGenerateTrigger` | `bool`   | `true`     | ビルダー用のフラグです。クラス内で参照される箇所はありません。 |
-| `PrimaryColour`        | `string` | `#E100FF`  | `_PrimaryColor` と `_Color` に書き込む HTML 形式の色です。 |
-| `SecondaryColour`      | `string` | `#E100FF`  | `_SecondaryColor` と `_EmissionColor` に書き込む HTML 形式の色です。 |
-| `guid`                 | `string` | `""`       | アセット ID です。クラス内で参照される箇所はありません。 |
-| `instanceId`           | `string` | `""`       | インスタンス ID です。クラス内で参照される箇所はありません。 |
-
-`SetColours(string primary, string secondary)` は `ColorUtility.TryParseHtmlString` で 2 つの文字列を色として解析します。どちらかが無効なら例外をスローし、両方が有効なら、すべての子レンダラーに `MaterialPropertyBlock` を適用します。`Start()` では保存されている色を引数に、このメソッドを呼び出します。ゲーム側のクラスには、ネットワーク通信や同期のコードは残っていません。
-
-## 関連ページ [#related]
-
-プロップの設定は [CVR Spawnable](cvr-spawnable) で確認できます。
-
-## 実装の参照先 [#source]
-
-実装は `Assembly-CSharp.dll` の `ABI.CCK.Components.CVRBuilderSpawnable` にあります。
+[CVR Spawnable](cvr-spawnable) を参照できます。

@@ -1,123 +1,121 @@
 ---
 title: 制限
-description: CVR の WASM スクリプトが使える計算時間、メモリ、ストレージ、帯域幅と、ガードで制限される Unity API の呼び出し、無効になっている WASM 機能を説明します。
+description: CVR の WASM スクリプトが使える計算時間、メモリ、ストレージ、帯域幅と、上限を超えた場合の動作、Unity API の値の制限や呼び出しの拒否、制限内に収める方法を説明します。
 tags: [wasm, limits]
 source: "WasmScripting.WasmVM (Assembly-CSharp.dll)"
-sourceHash: "f2b068243c8b"
+sourceHash: "1eb92271faed"
 ---
 
-スクリプトを呼び出すと、VM ごとの計算時間バケットからミリ秒単位で実行時間が割り当てられ、その時間を超えるとトラップが発生します。1 回あたりの割り当ては、容量 10 秒のバケットを使うワールドでは 10～200 ms、容量 0.5 秒のバケットを使うプロップとアバターでは 2～50 ms です。影響の大きい一部の Unity API の呼び出しにはガードクラスによる制限もあり、ファイルストレージの既定の容量上限はワールドあたり 4 MB、ネットワーク通信の上限は VM あたり 8 KB/s です。
+すべてのスクリプトには、呼び出しごとの計算時間の割り当て、影響の大きい Unity API に対するガード、ワールドごとのストレージ容量上限、コンテンツごとの通信上限があります。ここでは、それぞれの制限値と、上限を超えた場合の動作、制限内に収める方法を説明します。
 
-## 計算時間の上限 [#compute-budget]
+## 計算時間の上限
 
-計算時間の割り当ては `WasmScripting.WasmVM`（`StartEpochTimer`、`StopEpochTimer`）に実装されており、CCK 側の同クラスでは下の表に示す名前のローカル変数を使います。
+読み込まれたコンテンツのコピー（ワールド、スポーンされた各プロップ、各アバター）ごとに、すべてのビヘイビアーが計算時間の割り当てを共有します。`Update`、物理演算のコールバック、プレイヤーのイベント、メッセージの受信など、スクリプトの呼び出しはすべてこの割り当てを消費します。計測するのは、スクリプトのコードに入ってから戻るまでの実経過時間で、スクリプトから呼び出した Unity や CVR の処理にかかる時間も含まれます。
 
-各 `WasmVM` は計算時間バケットの残量をミリ秒単位で管理します。呼び出しの直前に、前回の呼び出しからの実経過時間に応じて、バケットの容量を上限に残量を補充します。呼び出しに割り当てる時間は補充後の残量が基準で、残量が下限より少なければ下限の時間を、上限より多ければ上限の時間を割り当てます。呼び出しから戻ると、実行にかかった時間をバケットの残量から差し引きます。
-
-| 設定 | ワールドの VM | プロップまたはアバターの VM |
+| 設定 | ワールド | プロップまたはアバター |
 | --- | --- | --- |
-| `maxBucketCapacity` | 10000 ms | 500 ms |
-| `bucketFillRate` | 毎秒 200 ms | 毎秒 50 ms |
-| `minEpochTime`（1 回あたりの下限） | 10 ms | 2 ms |
-| `maxEpochTime`（1 回あたりの上限） | 200 ms | 50 ms |
+| 計算時間の最大残量 | 10000 ms | 500 ms |
+| 補充速度 | 毎秒 200 ms | 毎秒 50 ms |
+| 1 回の呼び出しに割り当てる時間の下限 | 10 ms | 2 ms |
+| 1 回の呼び出しに割り当てる時間の上限 | 200 ms | 50 ms |
 
-この補充速度で継続して使える計算時間は、実経過時間 1 秒あたり、ワールドスクリプトで平均 200 ms（20％）、プロップやアバターのスクリプトで平均 50 ms（5％）です。補充より速いペースで計算時間を使うと、やがてバケットが空になり、以降の呼び出しには下限の時間しか割り当てられません。最初のフレームが終わると、1 回の呼び出しに割り当てられる時間は常に上限以下で、バケットが空のときも下限は確保されます。
+呼び出しの直前に、前回の呼び出しからの経過時間に応じて、上限まで計算時間の残量を補充します。呼び出しには残量に応じた時間が割り当てられますが、表に示す 1 回あたりの下限と上限の範囲に収まります。処理が終わると、使った時間が残量から差し引かれます。継続して使える計算時間は、実経過時間 1 秒あたりワールドで約 200 ms（20％）、プロップやアバターで約 50 ms（5％）です。それ以上のペースで時間を使うと残量がなくなり、以降の呼び出しには下限の時間しか割り当てられません。
 
-最初のフレームは例外で、初回の `PostFixedUpdate` の配信が完了するまでは、呼び出しごとの上下限を適用せず、バケットの残量をすべて割り当てます。新しい VM はバケットが満杯の状態から始まるため、セットアップ（`scripting_initialize`、`scripting_create_instance`、`scripting_deserialize_instance`）と最初のフレームのイベントには、ワールドで最大 10 秒、プロップやアバターで最大 0.5 秒を使えます。ゲストの処理に入ってから戻るまでの実経過時間を測るため、ホストバインディング内の処理時間も、消費した計算時間に含まれます。
+最初のフレームは例外です。コンテンツの最初の物理演算フレームが実行されるまでは、1 回あたりの上限なしに残量をすべて使えます。そのため、ビヘイビアーの作成、フィールド値の復元、最初の一連のイベントには、ワールドで最大 10 秒、プロップやアバターで最大 0.5 秒を使えます。
 
-時間制限は `WasmEpochTimer` スレッドが適用します。`WasmManager` 内で動くこのスレッドが、割り当て時間の経過を待って `Engine.IncrementEpoch()` を呼び出します。ストアの期限は 1 エポックなので、次にゲストがエポックを確認した時点でトラップが発生します。
+### 割り当て時間を超えた場合の動作
 
-### トラップ発生時の動作 [#what-a-trap-does]
+ゲームは呼び出しを途中で停止し、ログに `TrapException` が出ます。その後の動作は、どの段階で時間を超えたかによって異なります。
 
-トラップの扱いは、処理のどの段階で発生したかによって異なります。セットアップ中（`CreateInstance` または `DeserializeInstance`）であれば、VM は `TrapException` を捕捉してログに記録し、`IsCrashed = true` に設定します。クラッシュ状態になった VM には、以降のイベントが配信されません。
-
-現行のゲームビルドでは、イベント配信中（`Update`、物理イベント、ゲームイベント、スクリプトイベント）にトラップが発生しても、`WasmVM` は捕捉しません。例外は Unity のログに記録されますが、VM には引き続きイベントが配信されるため、毎フレーム割り当て時間を超えるスクリプトでは、トラップも毎フレーム発生します。
-
-VM を意図的に停止する場合は、`WasmUtils.CrashVM()`（`WasmUtils_fn_CrashVM_1`）を呼び出して、VM をクラッシュ状態にします。
-
-### クライアントごとの FixedUpdate の頻度 [#variable-fixedupdate-rate]
-
-CVR では、`Time.fixedDeltaTime` がユーザーのディスプレイのリフレッシュレートに応じて決まるため、値はクライアントごとに異なります。処理間隔が必要な場合は、Unity の既定値である `0.02` を前提にせず、`Time.fixedDeltaTime` から実際の値を読み取ります。
-
-## WASM の機能フラグ [#wasm-feature-flags]
-
-`WasmManager.Awake()` では、各 WASM 機能の有効・無効を次のように設定します。
-
-| 機能 | 設定 |
+| 発生時期 | 動作 |
 | --- | --- |
-| エポックによる中断 | 有効 |
-| 参照型 | 有効 |
-| 複数戻り値 | 有効 |
-| バルクメモリ | 有効 |
-| デバッグ情報 | 有効 |
-| SIMD | 有効 |
-| WASM の例外 | 有効（`WithWasmExceptions(true)` を `CVR.Wasmtime` の構成で指定） |
-| スレッド | 無効 |
+| ビヘイビアーの作成中、または保存されていたフィールド値の復元中 | ログに `WasmVM threw a trap exception:` と原因が表示されます。コンテンツのスクリプトはクラッシュした状態になり、そのコンテンツのすべてのビヘイビアーにイベントが届かなくなります。 |
+| それ以降のイベント中 | ログに `TrapException` が出ます。ゲームは引き続きコンテンツを呼び出しますが、コードの途中で停止したモジュールは復旧しません。そのコンテンツへの以降の呼び出しはすべて即座に別の `TrapException` で失敗し、コンテンツを読み込み直すまでスクリプトは動作しません。中断された呼び出しが更新していたものは処理途中の状態で残ります。 |
 
-## メモリ [#memory]
+スクリプト内で捕捉されなかった例外の場合は、ゲームがイベントの終了時に捕捉してログに記録し、処理を続けます（[コンパイルエラーとデバッグ](errors-and-debugging.md#exceptions-in-your-script)を参照）。コンテンツのスクリプトを意図的に停止する場合は、`CVRUtils.CrashVM()` を呼び出します。このメソッドは `CVR` 名前空間にあります。ログに `Purposely crashing the WasmVM.` と表示され、そのコンテンツのどのビヘイビアーにもイベントが届かなくなります。`CVRUtils` は WASM ビルドにのみ存在し、Unity がスクリプトのコンパイルに使う CCK 版の API には含まれません。呼び出しは `#if CVR_SCRIPTING_ENVIRONMENT` で囲みます。
 
-メモリ上限もストアのリミッターも設定していないため、Wasmtime の既定値が適用されます。`memory.grow` が繰り返されてメモリ使用量が増え続けるとき、その拡張を制限するのは Wasmtime 自体の上限とホストプロセスの制約だけです。
+```csharp
+using CVR;
+using WasmScripting;
 
-## ガード [#guards]
+public partial class CrashOnPurpose : WasmBehaviour
+{
+    [ExternallyVisible]
+    public void StopScripts()
+    {
+#if CVR_SCRIPTING_ENVIRONMENT
+        CVRUtils.CrashVM(); // exists only in the WASM build, not in the CCK copy Unity compiles
+#endif
+    }
+}
+```
 
-生成されたバインディングでは、一部の Unity メンバーの呼び出しが `WasmScripting` 名前空間のガードクラスを経由します（CCK にも同じクラスが含まれます）。ガードの制限に違反すると、スクリプトは `InvalidOperationException` を通常の例外として受け取ります。
+### 物理演算の実行頻度
 
-| ガード | 適用する制限 |
-| --- | --- |
-| `WasmTextureGuards` | テクスチャの各軸は最大 16384 で、テクスチャまたはレンダーテクスチャ 1 枚あたり最大 1 GiB です。未初期化のテクスチャの作成（`createUninitialized: true`）は拒否されます。`RenderTexture.GetTemporary` の戻り値は追跡され、ワールドのアンロード時に解放されます。 |
-| `WasmShaderGuards` | `Shader.SetGlobal*` が受け付けるのは、`Shader.PropertyToID` で取得した、名前が `_CCK`、`_AudioTexture`、`_Udon` のいずれかで始まるプロパティの ID だけです。書き込んだグローバル値はワールドのアンロード時にリセットされます。 |
-| `WasmGlobalStateGuards` | `Physics.gravity` と `Physics2D.gravity` の大きさは最大 1000 です。影の距離は 0～10000、カスケードの分割位置は 0～1 に収められます。値は有限である必要があります。スクリプトが作成した NavMesh のデータ、リンク、エージェント設定は追跡されます。 |
-| `WasmEngineGuards` | `Light.cullingMask` では、レイヤー 13～15（マスク `57344`）が常にクリアされます。`AudioClip.Create` ではチャンネル数は 1～8、サンプルレートは 1000～192000 Hz で、サンプル数とチャンネル数の積は最大 48,000,000 です。`AddComponent<AudioSource>` は出力をワールドの SFX ミキサーグループに送ります。`Destroy` はコンテンツの後片付け用リストからオブジェクトを外します。 |
-| `WasmInputGate` | `Input.GetKey`、`GetAxis`、`GetMouseButton` などは、`WasmInputGate.BlockInput` が設定されている間、既定値を返します。 |
+`FixedUpdate` は Unity の通常の頻度である毎秒 50 回では動作しません。ゲームは VR ではヘッドセットのリフレッシュレート、デスクトップではフレームレートの上限（上限がない場合は 144）に応じて、毎秒 30～144 回の範囲で `Time.fixedDeltaTime` を設定し、フレームの処理に時間がかかると段階的に頻度を下げます。頻度はプレイヤーごとに異なり、ゲームの実行中にも変わるので、固定値を前提にせず `Time.fixedDeltaTime` から読み取ります。
 
-ワールドのアンロード時に `WorldManager` が `WasmGlobalStateGuards.RestoreAll()` を呼び出し、`Time.timeScale` を 1、重力を `(0, -9.81, 0)` に戻すとともに、2D のレイヤー衝突マスクと影の設定を復元します。スクリプトが作成した NavMesh のデータ、リンク、エージェント設定も、このときに削除されます。
+## スレッドとメモリ
 
-ガードを経由するメンバーの大半はワールド専用で、対象のメンバーは[アーキテクチャ](architecture.md#what-only-the-world-linker-has)の一覧で確認できます。
+スクリプトはシングルスレッドで動作します。ワーカースレッドはなく、`async` のコードも同じスレッドで処理を続けるため、`await` を使っても並列に処理できません。
 
-## ファイルストレージ [#file-storage]
+ゲーム独自のスクリプト用メモリ上限はありません。スクリプトが確保したメモリは、ガベージコレクターがスクリプト内で解放したあとも、コンテンツが読み込まれている間はゲームに返されません。一度大きな配列を確保すると、その分のメモリをセッション中使い続けます。
 
-API 全体は[ファイルストレージ](file-storage.md)で説明しています。ここでは、適用される制限を示します。
+## ガード
+
+ゲームやほかのコンテンツに悪影響を与えかねない一部の Unity API では、ゲームが引数を検査します。呼び出しが拒否された場合は、表のメッセージを伴う例外がスクリプト内で発生します（ログ上の例外名は `InvalidOperationException` です。捕捉方法は[スクリプト内の例外](errors-and-debugging.md#exceptions-in-your-script)を参照）。値が範囲内に収められる場合は、エラーが出ずに値が変更されます。これらの呼び出しの大半はワールド専用です。
+
+| 呼び出し | 制限 | 拒否された場合のメッセージ |
+| --- | --- | --- |
+| テクスチャとレンダーテクスチャの作成 | 1 辺あたり最大 16384 ピクセル、1 枚あたり最大 1 GiB | `Texture dimensions are out of range: ...`、`Texture size is too large to be constructed at runtime: ...` または `RenderTexture size is too large: ...` |
+| `createUninitialized: true` を指定したテクスチャの作成 | 拒否 | `Uninitialized texture creation is not allowed (uninitialized GPU memory may hold stale data).` |
+| `Shader.SetGlobal*` | `Shader.PropertyToID` が `_CCK`、`_AudioTexture`、`_Udon` のいずれかで始まる名前に対して返した ID のみ | `Global shader properties must use an id returned by Shader.PropertyToID for a name starting with _CCK/_AudioTexture/_Udon.` |
+| `Physics.gravity` または `Physics2D.gravity` の設定 | 大きさは最大 1000 で、有限であること | `Physics.gravity magnitude is capped at 1000.`（または `Physics2D`） |
+| `QualitySettings.shadowDistance`、`shadowCascade2Split`、`shadowCascade4Split`、NavMesh のエリアコスト、`NavMesh.avoidancePredictionTime` | 有限の値であること。影の距離は 0～10000、分割位置は 0～1、予測時間は 0～60 の範囲に収められます。 | `<setting> must be a finite number.` |
+| `Physics2D.SetLayerCollisionMask`、`NavMesh.SetAreaCost` | レイヤーまたはエリアのインデックスは 0～31 | `Layer index must be 0..31.` または `Area index must be 0..31.` |
+| `NavMesh.RemoveSettings` | そのワールドのスクリプトが作成したエージェント設定のみ | `Only agent settings created by this world's scripts can be removed.` |
+| `Light.cullingMask` | レイヤー 13～15 は常にマスクから除外されます。 | なし（値が変更されます） |
+| `AudioClip.Create` | 1～8 チャンネル、1000～192000 Hz、1 サンプル以上、サンプル数とチャンネル数の積は最大 48,000,000 | `AudioClip.Create: invalid length/channels/frequency.` または `AudioClip.Create: clip is too large to be created at runtime.` |
+
+スクリプトが `AddComponent` で追加した Audio Source の音声はゲームのワールド効果音用ミキサーに送られます。`AudioSource.PlayClipAtPoint` の音声は、ワールドスクリプトから呼び出した場合はワールドの音声、それ以外の場合はプロップの音声として扱われます。
+
+ワールドのアンロード時に、ゲームはワールドスクリプトがグローバルに変更した設定を元に戻します。`Time.timeScale` は 1、重力は `(0, -9.81, 0)`、2D のレイヤー衝突マスクと影の設定は既定値に戻ります。スクリプトが設定したグローバルシェーダープロパティはリセットされ、保持していた一時レンダーテクスチャは解放され、作成した NavMesh のデータ、リンク、エージェント設定は削除されます。
+
+## ファイルストレージ
+
+API 全体は[ファイルストレージ](file-storage.md)で説明しています。
 
 | 制限 | 値 |
 | --- | --- |
-| 既定の容量上限 | ワールドごとに `4194304` バイト（4 MB、`WorldPermissions.FileStorageStorageLimit`）です。ユーザーはワールド権限のページで容量上限を変更できます。 |
-| 権限 | ワールド権限 `FileStorageApiAllowed` が必要です。API はワールド用リンカーにだけ存在します。現行のゲームビルドで新規作成するには `FileStorageReadRawFiles` も必要です。 |
-| ファイル名とファイル数 | `MaxFileNameCharacterLimit` は 100 文字、`MaxFileLimit` は 1000 ファイルです（`FileStorageManager`）。長さを確認する前に、`Path.GetInvalidFileNameChars()` が返す文字が除かれます。 |
+| 容量上限 | プレイヤーが権限のページで選んだ容量です。要求時の既定値を承認した場合は 4 MB、まだ回答していない場合は 0 です。保存するファイルごとに、データのサイズに 129 バイトとファイル名の分を加えて計上します。上限を超える書き込みは例外が発生し、何も書き込まれません。 |
+| ファイル数 | ワールドごとに 1000 ファイル。ゲーム自体のインデックスファイルも含みます。 |
+| ファイル名 | 最大 100 文字。ASCII 文字のみで、Windows がファイル名に許可しない文字は使えません。 |
+| 利用できる場所 | プレイヤーが File Storage を許可した場合のワールドスクリプトのみ。現在のゲームビルドでファイルを新規作成するには Read User Files も必要です。 |
 
-## ネットワーク通信 [#networking]
+## ネットワーク通信
 
-次の表は `WasmNetworkManager` が定義する定数です。キューやバッチ処理でこれらの定数をどう使うかは、[ネットワーク通信](networking.md)で説明しています。
+キューやバッチ処理でこれらの制限値がどのように使われるかは、[ネットワーク通信](networking.md)で説明しています。読み込まれたコンテンツのコピーごとに通信上限が適用されます。
 
-| 定数 | 値 | 意味 |
+| 制限 | 値 | 上限を超えた場合 |
 | --- | --- | --- |
-| `MaxBytesPerSecond` | 8192 | VM ごとに持続できる送信速度です。送信済みバイト数のカウンターは毎秒この値だけ減ります。 |
-| `MaxBytesSendSpike` | 32768 | バッチを送るとカウンターがこの値を超える間は、送信が保留されます。 |
-| `MaxBytesQueued` | 262144 | VM ごとのキューがこの値を超える場合、追加しようとしたメッセージは破棄されます。 |
-| `MaxBatchBytes` | 8128 | バッチの最大サイズです。メッセージ 1 件が 15 バイトのヘッダー込みで収まる必要があるため、ペイロードが 8113 バイトを超えると破棄されます。 |
+| メッセージのサイズ | ペイロード 8113 バイト | `SendMessage` の呼び出し時にエラーなしで破棄されます。 |
+| 継続送信速度 | 毎秒 8 KB | メッセージはキューで待機します。 |
+| バースト上限 | 32 KB | 送信可能な容量が回復するまでメッセージは待機します。 |
+| キュー | 256 KB | 新しいメッセージはエラーなしで破棄されます。 |
 
-## 初回ビルドと初回読み込みのコスト [#startup-cost]
+## 初回ビルドと初回読み込みのコスト
 
-そのマシンで初めて CCK のビルドを実行すると、CCK は .NET SDK、WASI SDK、CCK の WASM モジュールを CVR のビルドツール用フォルダーにダウンロードし、以降のビルドで再利用します。クライアントも初回の読み込み時にモジュールをコンパイルし、シリアライズしたコピーをキャッシュに保存します。次回以降はキャッシュのコピーをデシリアライズするだけで済むため、読み込みが大幅に速くなります。
+そのマシンで初めて CCK のビルドを実行すると、.NET SDK、WASI SDK、CCK の WASM モジュールが CVR のビルドツール用フォルダーにダウンロードされ、以降のビルドで再利用されます。ゲームでも同様に、コンテンツの初回読み込み時にモジュールをコンパイルして結果をキャッシュし、次回からはキャッシュを使うため大幅に速くなります。
 
-## 避けるべき処理 [#things-to-avoid]
+## 制限内に収める方法
 
 | 避ける処理 | 理由と対処法 |
 | --- | --- |
-| 1 回のイベント内で長いループを実行する | プロップとアバターでは 1 回の呼び出しが最大 50 ms に制限され、バケットが空だと 2 ms しか割り当てられません。 |
-| 毎フレーム大きな配列を確保する | ゲストメモリは拡張されると縮みません。 |
-| ビヘイビアーごとに毎フレーム多数のホスト呼び出しを行う | 呼び出しのたびにホストに処理が移ります。値をキャッシュし、処理をまとめてください。 |
-| 毎フレームすべてのプレイヤーをポーリングする | `OnPlayerJoined` と `OnPlayerLeft` から自分でプレイヤー一覧を管理してください。 |
+| 1 回のイベント内で長いループを実行する | プロップやアバターでは 1 回の呼び出しは最大 50 ms で、残量がなくなると 2 ms しか割り当てられません。処理を複数のフレームに分けます。 |
+| 毎フレーム大きな配列を確保する | メモリ使用量が増え、ゲームに返されません。一度確保した配列を再利用します。 |
+| ビヘイビアーごとに毎フレーム多数の Unity API や CVR API を呼び出す | 呼び出しのたびにゲーム側へ処理が移ります。値をキャッシュし、処理をまとめます（[パフォーマンス](performance.md)を参照）。 |
+| 毎フレームすべてのプレイヤーをポーリングする | `OnPlayerJoined` と `OnPlayerLeft` を使ってプレイヤーの一覧を管理します。 |
+| 毎フレーム状態を送信する | 状態が変化したときに送信し、頻繁に送るメッセージは小さくします。 |
 
-## 実装の参照先 [#source]
+## 関連ページ
 
-| 型 | 内容 |
-| --- | --- |
-| `WasmVM` | 計算時間バケットとトラップの処理。 |
-| `WasmManager` | 機能フラグとエポックタイマースレッド。 |
-| `WasmTextureGuards`、`WasmScripting.WasmShaderGuards`、`WasmScripting.WasmGlobalStateGuards`、`WasmScripting.WasmEngineGuards`、`WasmScripting.WasmInputGate` | ガード。 |
-| `WasmNetworkManager` | ネットワーク通信の定数。 |
-| `FileStorageManager` | ファイル数とファイル名の制限。 |
-
-## 関連ページ [#related]
-
-[アーキテクチャ](architecture.md)ではタイマーとリンカーがどこにあるかを、[ランタイムのライフサイクル](runtime-lifecycle.md)ではどの呼び出しがバケットの計算時間を使うかを確認できます。割り当て時間内に処理を収める方法は、[パフォーマンス](performance.md)で説明しています。
+[パフォーマンス](performance.md)では計算時間の上限内に処理を収める方法、[ランタイムのライフサイクル](runtime-lifecycle.md)では計算時間を消費する呼び出しの一覧、[コンパイルエラーとデバッグ](errors-and-debugging.md)では制限に達した際に出るログを確認できます。

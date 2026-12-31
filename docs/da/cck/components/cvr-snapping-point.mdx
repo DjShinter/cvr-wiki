@@ -1,35 +1,43 @@
 ---
 title: "CVR Snapping Point"
-description: "Lader gribbare objekter klikke på plads, mens en spiller holder dem, understøtter CVR Attachment og udløser hændelser ved fastgørelse og frigørelse."
+description: "Fastgørelsespunkt, som gribbare objekter og fastgørelser klikker på plads i, med hændelser ved fastgørelse og frigørelse."
 source: "ABI.CCK.Components.CVRSnappingPoint (Assembly-CSharp.dll)"
-sourceHash: "2f9c4cec1284"
+sourceHash: "06f66856ec79"
 ---
 
-CVR Snapping Point angiver, hvor et [CVR Pickup Object](cvr-pickup-object) kan klikke på plads, mens en spiller holder objektet. Fastgørelsen sker, når en af objektets fastgørelsesreferencer kommer tæt nok på punktet og har samme type. Brug f.eks. punktet til at sætte en genstand i en holder, og knyt handlinger til punktets hændelser, så de udløses, når genstanden klikker på plads eller trækkes fri.
+CVR Snapping Point angiver et punkt, hvor et [CVR Pickup Object](cvr-pickup-object), som en spiller holder, klikker på plads, når en fastgørelsesreference af samme type kommer tæt nok på. Brug f.eks. punktet til at placere en genstand i en holder eller et hylster, og knyt handlinger til hændelserne, så de udløses, når genstanden klikker på plads eller trækkes fri.
 
 <Badge text="Tilladt på den lokale avatar, på props og i verdener" variant="success" />
+
+På en avatar beholder spillet kun punktet på din egen kopi. Andre spilleres kopier af din avatar har ikke punktet, så kun du kan sætte gribbare objekter fast i punkterne på din avatar.
 
 ## Felter [#fields]
 
 | Navn | Type | Standard | Beskrivelse |
 |---|---|---|---|
-| `type` | `string` | | Frit valgt typebetegnelse. Punktet accepterer kun fastgørelsesreferencer, hvis `allowedType` svarer til betegnelsen. |
-| `distance` | `float` | `0.05` | Radius i meter, som fastgørelsen kan ske inden for. |
-| `onSnapped` | `UnityEvent` | | Udløses, når et gribart objekt eller en CVR Attachment klikker på plads ved punktet. |
-| `onReleased` | `UnityEvent` | | Udløses, når objektet frigøres fra punktet. |
+| `type` | `string` | | Typebetegnelse, som fastgørelsesreferencer skal matche. Referencens `allowedType` skal have nøjagtig samme tekst, inklusive store og små bogstaver. En tom type gælder som `default`, så et punkt og en reference med tom type matcher hinanden. |
+| `distance` | `float` | `0.05` | Fastgørelsesradius i meter. Spillet måler den i verdensrummet, uafhængigt af GameObjectets skalering. |
+| `onSnapped` | `UnityEvent` | | Udløses, når et gribart objekt eller en fastgørelse klikker på plads ved punktet. |
+| `onReleased` | `UnityEvent` | | Udløses, når det fastgjorte objekt forlader punktet. |
 
-Når punktet er valgt, viser editoren fastgørelsens radius med en hvid kugle i trådmodel og linjer langs akserne. En mørk kugle med 1,25 gange denne radius viser, hvor objektet slipper punktet.
+Når punktet er valgt, viser editoren radius med en hvid kugle i trådmodel med linjer langs akserne. En mørk kugle med 1,25 gange denne radius viser, hvor det gribbare objekt slipper punktet.
 
-## Virkemåde [#behaviour]
+## Fastgørelse af et objekt i hånden [#snapping-a-held-pickup]
 
-Ved `Start` registrerer punktet sig hos spillets `CVRSnappingPointManager`, som opdaterer sin liste, hver gang punktets GameObject slås til eller fra, og fjerner punktet fra listen, når objektet destrueres.
+Mens du holder et gribart objekt, finder spillet det nærmeste aktive fastgørelsespunkt, som matcher en af objektets fastgørelsesreferencer og har referencen inden for sin `distance`. Spillet flytter objektet, så referencepunktet falder sammen med fastgørelsespunktet. Kun positionen ændres, og objektet beholder håndens rotation. Objektet bliver siddende, indtil håndens position ville føre referencen mere end 1,25 gange `distance` væk.
 
-Mens en spiller holder et gribart objekt, vælger spillet det nærmeste fastgørelsespunkt, hvis type passer, og som har en af objektets fastgørelsesreferencer inden for sin `distance`. Punktet trækker objektet på plads, så referencepunktet flugter med det, og objektet bliver siddende, indtil referencen er mere end `1.25 * distance` væk.
+`onSnapped` udløses, når objektet klikker på plads i et punkt. Punktets `onReleased` udløses, når spilleren trækker objektet uden for rækkevidde, eller objektet klikker på plads i et andet punkt. Når spilleren slipper objektet, udløses ingen af hændelserne. Punktet holder op med at trække i objektet, når ingen holder det, og objektet opfører sig derefter som normalt. Slå derfor tyngdekraften fra for objektet, eller gør det kinematisk, hvis det skal blive siddende i holderen.
 
-`onSnapped` udløses, når objektet begynder at rette sig ind efter et nyt punkt, mens `onReleased` udløses på det forrige punkt, når objektet flyttes væk eller klikker på plads et andet sted. En [CVR Attachment](cvr-attachment) med fastgørelsestypen SnappingPoint udløser også `onSnapped` ved fastgørelse til et GameObject med CVR Snapping Point og `onReleased` ved frigørelse.
+Klienten hos spilleren, der holder objektet, beregner fastgørelsen og er den eneste klient, der udløser hændelserne. Andre spillere ser objektet flytte sig på plads via dets normale synkronisering, men de får ingen `onSnapped`- eller `onReleased`-hændelser. Brug hændelserne til lokale effekter eller til at starte noget, der selv synkroniseres.
 
-Når spillet indlæser indholdet, filtrerer det `onSnapped` og `onReleased` på samme måde som andre CCK-hændelser. Det fjerner både kald, der ikke er tilladt, og kald, der er rettet mod objekter uden for indholdet.
+Spillet læser punktets `type` én gang ved opstart, så ændringer senere har ingen virkning. Det læser derimod fastgørelsesreferencens `allowedType`, hver gang objektet gribes, så en ændring træder i kraft, næste gang en spiller griber objektet. Hvis komponenten eller dens GameObject slås fra, er punktet ude af brug, indtil det slås til igen.
+
+## Fastgørelser [#attachments]
+
+En [CVR Attachment](cvr-attachment) med typen for fastgørelsespunkter udløser de samme hændelser: `onSnapped`, når den fastgøres til et GameObject med denne komponent, og `onReleased`, når den frigøres. Fastgørelsen vælger det nærmeste aktive fastgørelsespunkt ud fra sin egen typeliste og maksimale fastgørelsesafstand, uafhængigt af punktets `distance`.
+
+Som med andre CCK-hændelser kontrollerer spillet kaldene på `onSnapped` og `onReleased`, når indholdet indlæses. Spillet slår kald fra, hvis de ikke er tilladt eller har objekter uden for dit indhold som mål (se [Tilladte komponenter](/cck/allowed-components)).
 
 ## Relaterede sider [#related]
 
-Funktionen ligger i `ABI.CCK.Components.CVRSnappingPoint` og `ABI_RC.Core.InteractionSystem.BasePickupHandler` i `Assembly-CSharp.dll`. Fastgørelsesreferencerne angives på [CVR Pickup Object](cvr-pickup-object), og fastgørelse med en anden komponent er beskrevet under [CVR Attachment](cvr-attachment).
+Selve fastgørelsesreferencerne angives på [CVR Pickup Object](cvr-pickup-object). Se [CVR Attachment](cvr-attachment) for fastgørelse med denne komponent.

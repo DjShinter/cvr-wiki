@@ -1,44 +1,50 @@
 ---
 title: "CVR Audio Driver"
-description: "Vaihtaa saman äänilähteen äänileikettä ja voi aloittaa uuden leikkeen toiston heti vaihdon jälkeen."
+description: "Vaihtaa yhden AudioSource-komponentin äänileikettä ja voi käynnistää uuden leikkeen toiston jokaisella vaihdolla."
 source: "ABI.CCK.Components.CVRAudioDriver (Assembly-CSharp.dll)"
-sourceHash: "f4a45163300c"
+sourceHash: "bc97f6ebddbc"
 ---
 
-CVR Audio Driver valitsee listalta, mitä äänileikettä [AudioSource](https://docs.unity3d.com/ScriptReference/AudioSource.html)-komponentti toistaa. Näin useita leikkeitä voi toistaa samasta paikasta ja samoilla ääniasetuksilla yhtä äänilähdettä käyttäen. Valitse leike animoimalla indeksiä tai kutsumalla komponentin metodeja animaatiotapahtumasta, vuorovaikutteisesta kohteesta tai Lua-skriptistä.
+CVR Audio Driver mahdollistaa useiden äänileikkeiden vaihtamisen yhdellä [AudioSource](https://docs.unity3d.com/ScriptReference/AudioSource.html)-komponentilla. Käytä komponenttia, kun useita leikkeitä on tarkoitus toistaa samasta paikasta samoilla ääniasetuksilla. Valitse leike animoimalla indeksiä tai kutsumalla komponentin metodeja animaatiotapahtumista, vuorovaikutuskomponenteista tai Luasta.
 
 <Badge text="Sallittu avatareissa, propeissa ja maailmoissa" variant="success" />
 
-## Kentät [#fields]
+## Kentät
 
-| Kenttä | Tyyppi | Oletus | Kuvaus |
+| Nimi | Tyyppi | Oletus | Kuvaus |
 |------|------|---------|-------------|
-| `audioSource` | `AudioSource` | | Leikkeet toistava äänilähde. Komponentti asettaa valitun leikkeen kenttään `audioSource.clip`. |
-| `audioClips` | `List<AudioClip>` | tyhjä | Lista valittavissa olevista äänileikkeistä. |
-| `selectedAudioClip` | `int` | `0` | Valitun leikkeen indeksi. Kun animaatio muuttaa indeksiä, komponentti reagoi muutokseen vaihtamalla leikkeen metodissa `OnDidApplyAnimationProperties` ja editorissa myös metodissa `OnValidate`. |
+| `audioSource` | `AudioSource` | | Leikkeet toistava äänilähde. Valittu leike asetetaan kenttään `audioSource.clip`. |
+| `audioClips` | `List<AudioClip>` | tyhjä | Valittavissa olevat äänileikkeet. |
+| `selectedAudioClip` | `int` | `0` | Valitun leikkeen indeksi. Komponentti vaihtaa leikkeen, kun animaatio muuttaa indeksiä. Editorissa leike vaihtuu myös silloin, kun indeksiä muutetaan Inspectorissa. |
 | `playOnSwitch` | `bool` | `true` | Käynnistää uuden leikkeen toiston heti valinnan vaihtuessa. |
 
-## Metodit [#methods]
+## Metodit
 
-Lua-skripti voi kutsua metodeja `PlaySound`, `PlayNext`, `PlayPrev` ja `SelectRandomSound` moduulin `CVR.CCK` kautta.
+Kutsu näitä metodeja Unityn tapahtumista, esimerkiksi käyttöliittymän painikkeesta tai [CVR Interactable](cvr-interactable) -komponentin Method Call -toiminnosta, sekä skriptausta tukevassa buildissa Luasta.
 
 | Metodi | Kuvaus |
 |--------|-------------|
 | `PlaySound(int index)` | Valitsee indeksin `index` osoittaman leikkeen ja toistaa sen, jos `playOnSwitch` on käytössä. |
-| `PlaySound()` | Toistaa valitun leikkeen, jos äänilähde on aktiivinen ja käytössä. |
-| `PlayNext()` | Valitsee seuraavan leikkeen tai viimeisen jälkeen indeksin `0` leikkeen. Jos `playOnSwitch` on käytössä, metodi myös toistaa valitun leikkeen. |
-| `PlayPrev()` | Valitsee edellisen leikkeen tai ensimmäisestä taaksepäin siirryttäessä viimeisen leikkeen. Jos `playOnSwitch` on käytössä, metodi myös toistaa valitun leikkeen. |
+| `PlaySound()` | Toistaa nykyisen leikkeen, jos AudioSource on aktiivinen ja käytössä. |
+| `PlayNext()` | Valitsee seuraavan leikkeen tai viimeisen jälkeen indeksin `0` leikkeen. Toistaa leikkeen, jos `playOnSwitch` on käytössä. |
+| `PlayPrev()` | Valitsee edellisen leikkeen tai ensimmäisen kohdalta viimeisen leikkeen. Toistaa leikkeen, jos `playOnSwitch` on käytössä. |
 | `SelectRandomSound()` | Valitsee leikkeen satunnaisesti ja toistaa sen, jos `playOnSwitch` on käytössä. |
-| `SetAudioClip(int index)` | Valitsee leikkeen käynnistämättä toistoa. Metodi palauttaa arvon `false`, jos indeksi on listan rajojen ulkopuolella tai jos leike tai äänilähde puuttuu. Metodi ei ole käytettävissä Luassa. |
 
-## Animaatiotapahtumat [#animation-events]
+Pelkästään leikkeen valintaan tarkoitettua metodia ei ole. Jos valinta ja toisto on tarpeen tehdä erikseen, poista Inspectorissa `playOnSwitch` käytöstä. Tällöin `PlaySound(int index)` vain valitsee leikkeen ja `PlaySound()` käynnistää sen toiston.
 
-Valitse [AnimationEvent](https://docs.unity3d.com/ScriptReference/AnimationEvent.html)-tapahtuman kutsuttavaksi metodiksi `AnimEventPlaySound`, `AnimEventPlayNext`, `AnimEventPlayPrev` tai `AnimEventSelectRandomSound`. Pelissä säilytetään `AnimEventSetAudioClip` vain vanhaa sisältöä varten. Metodi on merkitty attribuutilla `[Obsolete]`, eikä se ole enää käytettävissä CCK:ssa.
+## Animaatiotapahtumat
 
-## Aiheesta lisää [#related]
+Animaatiotapahtumat leikkeessä, jota samassa GameObjectissa oleva Animator toistaa, voivat käyttää näitä funktionimiä. Peli poistaa sisällön latautuessa kaikki tapahtumat, joiden nimi on jokin muu.
 
-[CVR Audio Material Parser](cvr-audio-material-parser) ja [CVR Particle Sound](cvr-particle-sound).
+| Funktion nimi | Vaikutus |
+|---------------|--------|
+| `PlaySound` | Valitsee tapahtuman Int-parametrin indeksin mukaisen leikkeen ja toistaa sen, jos `playOnSwitch` on käytössä. |
+| `PlayNext` / `PlayPrev` | Toimivat edellä kuvattujen metodien tavoin. |
+| `SelectRandomSound` | Toimii edellä kuvatun metodin tavoin. |
+| `SetAudioClip` | Valitsee tapahtuman Int-parametrin indeksin mukaisen leikkeen käynnistämättä toistoa. CCK ei enää tarjoa toimintoa, mutta sitä käyttävä vanha sisältö toimii edelleen. |
 
-## Lähdekoodi [#source]
+Komponentti toimii kunkin pelaajan peliasiakkaassa erikseen. Jos kaikkien pelaajien on tarkoitus kuulla sama leike, ohjaa indeksiä yhteisellä arvolla, esimerkiksi synkronoidulla Animator-parametrilla. Jos pelaajan sisältösuodatin poistaa avatarin tai propin äänet, komponentilla ei ole kyseiselle pelaajalle mitään toistettavaa.
 
-Luokka `ABI.CCK.Components.CVRAudioDriver` on kokoonpanossa `Assembly-CSharp.dll`.
+## Aiheesta lisää
+
+Katso [CVR Audio Material Parser](cvr-audio-material-parser) ja [CVR Particle Sound](cvr-particle-sound).

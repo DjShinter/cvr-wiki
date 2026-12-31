@@ -1,58 +1,60 @@
 ---
 title: Voorbeelden voor avatars
-description: "De mogelijkheden van WASM-scripts op avatars in de huidige build en manieren om met de beperkingen om te gaan."
+description: "Wat een WASM-script op een avatar in de huidige build van het spel wel en niet kan, en welke alternatieven er zijn."
 tags: [wasm, examples, avatar]
-sourceHash: "d8da6dcc54a7"
+sourceHash: "59af78422ee4"
 ---
 
-Een avatarscript draait op elke client die de avatar laadt, ook bij andere spelers. Omdat avatarmodules dezelfde bindings gebruiken als props, zijn `FileStorage`, `WorldPermissions`, `WorldSettings` en `World` op avatars lege stubs. In de huidige build krijgt het hoofdobject van een avatar bovendien helemaal geen scriptcontext, waardoor elke aanroep met een toegangscontrole tot een uitzondering leidt. Lees daarom het volgende gedeelte voordat er een script voor een avatar wordt gemaakt.
+Een avatarscript draait op elke client die de avatar laadt en toestaat dat de bijbehorende scripts worden uitgevoerd, ook op de clients van andere spelers. Standaard laat het contentfilter Scripts van een speler het script alleen draaien als die speler zelf of een vriend de avatar draagt, tenzij de speler de weergave van de avatar expliciet afdwingt (zie [Uitvoering van scripts per client](/wasm/runtime-lifecycle#who-runs-your-code)). In de huidige build van het spel kunnen avatarscripts maar weinig: bijna elke aanroep die een Unity-object benadert mislukt, zelfs bij onderliggende objecten van de eigen avatar. Lees de volgende sectie voordat een script voor een avatar wordt gebouwd. Een prop die aan de avatar is bevestigd, is meestal geschikter.
 
-## Stand van zaken in 4.0.3-Preview.2-WASM [#current-state-on-403-preview2-wasm]
+## Beschikbare aanroepen op avatars [#what-runs-on-an-avatar-today]
 
-In de huidige build (public-scripting, 8 december 2026, build 27217775, de stabiele release 2026.4.0 met scripting) kent `CVRScriptContext` alleen een context toe aan hoofdobjecten met `CVRSpawnable` (prop) of `CVRWorld` (wereld). Het hoofdobject van een avatar (`CVRAvatar`) krijgt voor de objectcontext en de eigenaarscontext de waarde `None`. Daardoor leidt elke aanroep via een binding die een toegangscontrole uitvoert tot een `WasmAccessDeniedException`, want `None` komt met geen enkele vereiste eigenaarscontext overeen, zelfs niet met `Any`.
+In de huidige build van het spel (public-scripting 27800895) behandelt het spel een avatarscript alsof het geen eigenaar heeft, en alle objecten, inclusief onderliggende objecten van de eigen avatar, als content van een ander. Daardoor treedt bij elke aanroep die een Unity-object uitleest of wijzigt een uitzondering op. Dat geldt voor `transform.position`, `Time.time`, `GetComponent`, `GameObject.SetActive` en bijna elk ander Unity-API-element, maar ook voor CVR-aanroepen zoals `Player.GetUsername`, `Player.GetUserId`, `LocalPlayer.Respawn` en de setters van `LocalPlayer.CharacterController`. De uitzonderingsmelding vermeldt het API-element en de reden, bijvoorbeeld `requires Any owner context, this script runs as None.` bij een leesactie of `requires Self scope, the target object is ExternalContent.` bij een schrijfactie. Dezelfde tekst verschijnt in het logbestand van het spel.
 
-Dit geldt voor alle API-elementen van Unity behalve `Debug.Log*`, `Object.ToString` en `Object.GetHashCode`. Aanroepen zoals `transform.position`, `Time.time` en `GetComponent` leiden dus tot een uitzondering, net als CVR-aanroepen met een toegangscontrole, zoals `Player.GetUsername`, `LocalPlayer.Respawn` en `Avatar.SetCollisionExcludeLayers`. Omdat objecten binnen de avatar niet als onderdeel van de scope `Self` gelden, weigert de toegangscontrole ook schrijfacties op eigen onderliggende objecten, zoals `GameObject.SetActive`. `WasmUtils.GetOwnerContext()` geeft `None` terug in plaats van `Self` of `Other`.
+De volgende aanroepen werken nog wel.
 
-Aanroepen zonder toegangscontrole blijven werken. Daaronder vallen `Debug.Log`, `Networking.*`, `Avatar.GetCurrentAvatar()` en `Avatar.GetWearer()`, evenals de overige getters van `Player`, `Avatar`, `AvatarPoint`, `Prop` en `Portal`, `LocalPlayer.PlayerObject` en de getters van `LocalPlayer.CharacterController`. Ook `CVRInput` is uit te lezen. Vergelijk `Avatar.GetCurrentAvatar().GetWearer()` met `LocalPlayer.PlayerObject` om vast te stellen of de lokale speler de avatar draagt. Geen van beide aanroepen voert een toegangscontrole uit.
+| Beschikbaar op een avatar | Toelichting |
+| --- | --- |
+| `Debug.Log`, `Debug.LogWarning`, `Debug.LogError` | Schrijven naar het logbestand van het spel. |
+| `Avatar.GetCurrentAvatar()`, `Avatar.GetWearer()` en de overige getters van `Player`, `Avatar`, `AvatarPoint`, `Prop` en `Portal` | Ook `Player.GetAllPlayers`, `GetRemotePlayers` en `GetNetworkId` werken. `GetUsername` en `GetUserId` werken niet. |
+| `LocalPlayer.PlayerObject` en de getters van `LocalPlayer.CharacterController` | Bij de setters treedt een uitzondering op. |
+| Uitlezen van `CVRInput` | Altijd de invoer van de speler op de betreffende client. |
+| `Networking.SendMessage` en `Networking.OnReceiveMessage` | Werken, met de onderstaande beperking. |
+| `WasmUtils.GetObjectContext()` | Geeft `Avatar` terug. De CCK legt de waarde vast bij het bouwen van het script. |
+| `WasmUtils.GetOwnerContext()` | Geeft op elke client `None` terug, waardoor geen onderscheid mogelijk is tussen de speler die de avatar draagt en andere spelers die deze zien. |
 
-Aanroepen naar `Networking` werken, maar bereiken niet alle kopieën van de avatar. Het netwerk-ID is afgeleid van de naam van het hoofdobject. Dat spelerobject heet op de eigen client `_PLAYERLOCAL`, terwijl het op alle overige clients is genoemd naar het gebruikers-ID van de speler die de avatar draagt. De eigen kopie krijgt daardoor een ander netwerk-ID dan de overige kopieën, waardoor berichten van die speler de overige kopieën niet bereiken en berichten aan de eigen kopie evenmin aankomen. In [Netwerkcommunicatie](/wasm/networking/#batching-and-flushing) staat hoe het spel dat netwerk-ID gebruikt.
+Vergelijk `Avatar.GetCurrentAvatar().GetWearer()` met `LocalPlayer.PlayerObject` om te bepalen wie de avatar draagt. Beide aanroepen werken op een avatar.
 
-Elke pagina in het [typenoverzicht](/wasm/api/types/) geeft aan welke API-elementen op avatars werken. Test avatarscripts op de huidige client voordat ze worden ingezet. De verdere uitleg en voorbeelden gaan uit van de beoogde werkwijze zodra avatarcontexten werken. De huidige build ondersteunt die werkwijze nog niet volledig.
+Netwerkcommunicatie is slechts beperkt bruikbaar. De kopie van de avatar bij de speler die deze draagt en de kopieën op alle andere clients worden onderling niet als hetzelfde object herkend. Berichten van de kopie bij de speler die de avatar draagt komen daarom niet bij de overige kopieën aan, en omgekeerd komen berichten aan die kopie ook niet aan. De kopieën op de clients van twee andere spelers kunnen elkaar wel bereiken. [Netwerkcommunicatie](/wasm/networking/#batching-and-flushing) legt uit hoe het spel kopieën aan elkaar koppelt.
+
+Elke pagina in het [typenoverzicht](/wasm/api/types/) vermeldt welke API-elementen op avatars werken. Test avatarscripts ook in het spel zelf, naast het testen in de editor.
 
 ## Beoogde werking van avatarscripts [#what-avatar-scripts-are-meant-to-do]
 
-Dit gedeelte beschrijft het gedrag waarvoor avatarscripts zijn ontworpen. Bij toegang tot de eigen hiërarchie treedt in de huidige build nog een uitzondering op en `WasmUtils.GetOwnerContext()` geeft op elke client `None` terug.
-
-Een avatarscript kan de eigen hiërarchie uitlezen en wijzigen, waaronder `transform` en de onderliggende objecten van het type `GameObject` met hun componenten. Het script reageert op gebeurtenissen in de Unity-levenscyclus (`Awake`, `Start`, `Update`, `LateUpdate`, `FixedUpdate`, `OnEnable`, `OnDisable`) en op trigger- en botsingsgebeurtenissen van zijn eigen colliders. Daarnaast kan het spelgebeurtenissen van CVR afhandelen, zoals `OnPlayerJoined`, `OnPlayerLeft`, `OnPlayerRespawned`, `OnInstanceOwnerChange` (bij een wisseling van instantie-eigenaar, hoewel `Networking.GetInstanceOwner()` in de huidige build geen echte speler teruggeeft) en `OnInputReady`.
-
-Met `WasmUtils.GetOwnerContext()` kan het script de speler die de avatar draagt onderscheiden van andere spelers. De aanroep hoort `Self` terug te geven op de client van de speler die de avatar draagt en `Other` op de clients van de overige spelers. Via `WasmScripting.Networking` kan het script netwerkberichten versturen en ontvangen, al komen die in de huidige build niet over tussen de eigen kopie van de avatar en de overige kopieën. Het script leest de invoer uit via `CVR.CVRInput`, dat altijd de waarden van de lokale speler levert. Schrijven via `CVRInput.Set*` heeft alleen effect in wereld-VM's.
+De CCK-module beschrijft avatarscripts die de speler die de avatar draagt (`Self`) kunnen onderscheiden van andere spelers (`Other`) en objecten binnen de eigen avatar kunnen wijzigen. In de huidige build van het spel krijgen avatarscripts die context nog niet. Gebruik daarom voor zichtbare veranderingen of netwerksynchronisatie een prop en beperk avatarscripts tot de aanroepen in de bovenstaande tabel.
 
 ## Niet-beschikbare functies [#what-avatar-scripts-cannot-do]
 
-Omdat `FileStorage`, `WorldPermissions`, `WorldSettings` en `World` voor avatars geen bindings hebben, blijven aanroepen naar die typen zonder effect of melding. Ook Unity-typen die voorbehouden zijn aan werelden (`Graphics`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `RenderParams`, `AvatarBuilder`, `Input`) zijn op avatars niet beschikbaar. De proplinker bevat wel één overload van `Graphics.DrawMeshInstanced` en `RenderParams.lightProbeProxyVolume`, maar aanroepen daarvan leiden op avatars door de toegangscontrole tot een uitzondering. Hetzelfde geldt voor de namen uit Unity 2022 die nu in props werken, zoals `Rigidbody.velocity` en `PhysicMaterial`.
+`FileStorage`, `WorldPermissions`, `WorldSettings` en `World` zijn alleen beschikbaar in werelden. Op een avatar compileert de aanroep wel, maar doet die niets en geeft die een standaardwaarde terug. `OnWorldPermissionsChanged` wordt nooit geactiveerd op de kopieën van een avatar bij andere spelers. In de huidige build van het spel ontvangt de kopie bij de speler die de avatar draagt wel de keuzes voor de wereld, maar kan die nog altijd geen rechten aanvragen of `FileStorage` gebruiken (zie [Wereldrechten](/wasm/world-permissions/#props-and-avatars)). Het aanmaken van objecten (`Instantiate`, `AddComponent`, `new GameObject()` en dergelijke) en Unity-typen die alleen in werelden beschikbaar zijn, zoals `Graphics`, `ComputeShader` en `Input`, werken op dezelfde manier. Bij alle overige aanroepen die een Unity-object benaderen treedt een uitzondering op, zoals hierboven beschreven. Beperk avatarscripts daarom tot de aanroepen in de tabel.
 
-De scopecontrole weigert wijzigingen aan objecten buiten de hiërarchie van het eigen hoofdobject. Een avatarscript ontvangt ook nooit `OnWorldPermissionsChanged`, omdat die gebeurtenis alleen in wereld-VM's optreedt.
+Er is geen API voor opslag op avatars. De toestand blijft dus alleen bewaard zolang de avatar geladen is. `OnApplicationQuit`, `OnApplicationFocus`, `OnApplicationPause` en `OnGUI` worden bij geen enkel script aangeroepen ([Gebeurtenissen](/wasm/events/) vermeldt welke gebeurtenissen wel beschikbaar zijn).
 
 ## Werkwijze binnen de beperkingen [#working-with-these-limits]
 
-In de huidige build geeft `WasmUtils.GetOwnerContext()` op een avatar `None` terug, zodat een controle op `== Self` altijd mislukt. Vergelijk in `Start` één keer de uitkomst van `Avatar.GetCurrentAvatar().GetWearer()` met `LocalPlayer.PlayerObject` om vast te stellen of de lokale speler de avatar draagt en bewaar de uitkomst van die vergelijking.
+Voor eenvoudige schakelaars is geen script nodig. Via Advanced Settings van de avatar kunnen objecten worden getoond en verborgen, en het spel synchroniseert de stand voor alle spelers die de avatar zien.
 
-Gebruik een prop voor zichtbare wijzigingen of netwerkcommunicatie. Een prop die met `CVR Attachment` aan de avatar vastzit, kan `SetActive` op zijn eigen onderliggende objecten aanroepen en wijzigingen tussen clients synchroniseren. Voor eenvoudig aan- en uitzetten volstaat Advanced Settings van de avatar, zonder script.
+Voor zichtbare veranderingen of netwerksynchronisatie is een prop die met een `CVR Attachment` aan de avatar is bevestigd geschikter. Op een prop werkt `SetActive` voor de onderliggende objecten van de prop op elke client die het script uitvoert, onderscheidt `WasmUtils.GetOwnerContext()` de speler die de prop heeft gespawnd en bereiken berichten elke kopie van het script. Het voorbeeld [Schakelaar voor accessoires](/wasm/examples/avatar/accessory-toggle/) laat precies deze aanpak zien.
 
-Cosmetische code draait op elke client, terwijl logica die maar één keer mag draaien thuishoort op de client van de speler die de avatar draagt. Gebruik de bovenstaande controle om code die veel rekenkracht vraagt of de gedeelde toestand bepaalt alleen op die client uit te voeren. Verwerk ook invoer alleen op die client, omdat `CVRInput` op elke andere client de invoer van die andere speler levert.
+Een script op de avatar draait op elke client die dit toestaat. Gebruik de bovenstaande controle van de speler die de avatar draagt voor handelingen die slechts eenmaal mogen plaatsvinden. Reageer ook alleen op `CVRInput` op de client van die speler, omdat de waarde op andere clients de invoer van de betreffende andere speler bevat.
 
-Koppel de UI via opgeslagen UnityEvent-aanroepen aan `public` methoden met `[ExternallyVisible]`. Voorzie privévelden met een in de Inspector ingestelde waarde, zoals de schakelstand of de index van een accessoire, van `[WasmSerialized]`.
+## Testen [#test-it]
 
-## Veelgemaakte fouten [#common-mistakes]
+Upload de avatar (of gebruik Build & Test in de CCK, waarmee de avatar alleen op de eigen client wordt geladen), draag de avatar en open het logbestand van het spel zoals beschreven bij [Logbestanden van het spel](/logs/). Elke mislukte aanroep levert een regel met een uitzondering op. Ga met een tweede client dezelfde instantie binnen om te zien wat andere spelers te zien krijgen. Het script draait immers afzonderlijk op elke client. Op de client van een vriend draait een eigen kopie van het script. De client van een speler buiten de vriendenlijst laat zien wat de meeste spelers krijgen, namelijk met het standaardfilter Scripts helemaal geen kopie van het script.
 
-Een avatarscript kan de toestand van de wereld niet wijzigen, omdat de scopecontroles die wijzigingen weigeren. Om dezelfde reden is een Transform in andere content ook met een referentie niet te wijzigen. Zelfs voor het uitlezen bepaalt het scopemasker van elke binding of de aanroep is toegestaan.
+## Voorbeeld in deze sectie [#example-in-this-section]
 
-Zonder opslag-API voor avatars blijft de toestand alleen bewaard zolang de avatar geladen is. Het spel geeft ook `OnApplicationQuit`, `OnGUI` en `OnApplicationFocus` niet door. In [Gebeurtenissen](/wasm/events/) staat welke gebeurtenissen een avatarscript wel kan afhandelen.
-
-## Voorbeeld voor accessoires [#included-in-this-book]
-
-[Schakelaar voor accessoires](/wasm/examples/avatar/accessory-toggle/) laat zien hoe accessoires in de huidige build aan en uit kunnen. Een Toggle in Advanced Settings werkt zonder script. Een prop die aan de avatar is bevestigd, kan met een script de gekozen stand met alle andere spelers synchroniseren.
+[Schakelaar voor accessoires](/wasm/examples/avatar/accessory-toggle/) laat zien hoe accessoires in de huidige build van het spel aan- en uitgezet kunnen worden, via een schakelaar in Advanced Settings zonder script of via een prop met een script die aan de avatar wordt bevestigd en de keuze synchroniseert voor spelers bij wie het script draait.
 
 ## Verwante onderwerpen [#related]
 
-[Rechten](/wasm/permissions/) beschrijft het toegangsmodel, [Netwerkcommunicatie](/wasm/networking/) legt uit hoe scripts andere clients bereiken en [CVR-invoer](/wasm/api/cvr-input/) behandelt de regels voor het lezen en schrijven van invoer.
+[Rechten](/wasm/permissions/) behandelt het toegangsmodel, [Netwerkcommunicatie](/wasm/networking/) beschrijft het bereiken van andere clients en [CVR-invoer](/wasm/api/cvr-input/) gaat in op de regels voor het lezen en schrijven van invoer.

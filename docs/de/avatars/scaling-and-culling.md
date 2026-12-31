@@ -1,119 +1,124 @@
 ---
 title: "Skalierung und Culling"
-description: "Universelle Avatar-Skalierung im aktuellen Spiel-Build, einschließlich Wertebereich, Anwendung, älteren Skalierungsanimationen und OSC-Adressen, sowie Culling und Netzwerkdrosselung für Avatare anderer Spieler."
+description: "Universelle Avatar-Skalierung im aktuellen Spiel-Build (Wertebereich, Anwendung der Skalierung, generische Avatare, ältere Skalierungsanimationen, Einstellungen, OSC) sowie das Ausblenden und Entladen von Avataren anderer Spieler, ihre Darstellung als Lookalikes und die Drosselung ihrer Netzwerkdaten."
 tags: [avatars, runtime, scaling, culling, network, osc]
 source: "ABI_RC.Systems.AvatarScaling.UniversalScaling (Assembly-CSharp.dll)"
-sourceHash: "fc184f350df4"
+sourceHash: "9139927e76e3"
 ---
 
-Jeder Avatar lässt sich im Spiel skalieren, auch ohne eigenes Skalierungsmenü. Bei Avataren anderer Spieler kann der empfangende Client die Darstellung aussetzen oder weniger Netzwerkdaten anfordern. Beides wirkt sich darauf aus, wie die Skalierung des Wurzelobjekts, der Animator und die Gesichtsanimation auf anderen Clients dargestellt werden.
+Jeder Avatar lässt sich im Spiel auch ohne eigenes Skalierungsmenü in der Größe verändern. Auf anderen Clients kann er je nach Bedarf ausgeblendet, durch sein Lookalike ersetzt oder mit weniger Netzwerkdaten versorgt werden. Beide Funktionen bestimmen, wie sich Änderungen an der Wurzelskalierung, am Animator und an der Gesichtsanimation eines Avatars auf anderen Clients auswirken.
 
-## Universelle Skalierung [#universal-scaling]
+## Universelle Skalierung
 
-Mit der universellen Skalierung lässt sich die Höhe jedes Avatars einstellen. Als Höhe gilt die Augenhöhe in Metern. Beim Laden nimmt das Spiel den Y-Wert der View Position von [CVR Avatar](/cck/components/cvr-avatar) als natürliche Augenhöhe des Avatars. Jede Skalierung bezieht sich auf diesen Wert. Die Logik liegt in `ABI_RC.Systems.AvatarScaling.UniversalScaling` und `ABI_RC.Core.Player.PlayerSetup` in `Assembly-CSharp.dll`.
+Mit der universellen Skalierung lässt sich die Höhe für jeden Avatar festlegen. Als Höhe gilt die Augenhöhe in Metern. Beim Laden eines hochgeladenen Avatars übernimmt das Spiel die Y-Komponente der Einstellung View Position des [CVR Avatar](/cck/components/cvr-avatar) als natürliche Augenhöhe. Sie bildet die Grundlage für jede Skalierung.
 
-### Wertebereich [#range]
+### Wertebereich
 
-Der zulässige Bereich hängt von der Quelle der Anfrage ab.
+Der zulässige Wertebereich richtet sich nach der Art des Zugriffs.
 
 | Quelle | Wertebereich | Verwendung |
 |--------|-------|---------|
-| Spieler | `0.2` m bis `5` m oder der engere Bereich einer Weltregel | Regler Avatar Scale, Skalierungsgeste, Zurücksetzen der Höhe und Copy Height auf der Spielerseite |
-| Extern | `0.01` m bis `10000` m oder der festgelegte Weltbereich | OSC `/avatar/eyeheight` und Mods |
-| Welt | `0.01` m bis `10000` m | Weltregeln |
+| Spieler | `0.2` m bis `5` m | Regler Avatar Height im Main Menu (beginnt bei `0.25` m), zugehörige Schaltfläche zum Zurücksetzen, Skalierungsgeste und Schaltfläche Copy Height auf der Spielerseite |
+| OSC | `0.01` m bis `10000` m | `/avatar/eyeheight`, siehe [OSC](/avatars/osc/) |
 
-Eine Weltregel kann die manuelle Skalierung sperren oder ihren Bereich eingrenzen. Beide Grenzen werden dabei auf `0.2` bis `5` m beschränkt. Beim Verlassen der Welt entfallen die Regeln. Hat die Welt die Höhe vorgegeben, wird die zuvor selbst gewählte Höhe wiederhergestellt. Im aktuellen Build lassen sich diese Regeln nur über Mods setzen. CCK, Lua und WASM bieten dafür keinen Zugriff. Bei gesperrter manueller Skalierung werden Anfragen von Spielern und über OSC ignoriert. Skripte können die Höhe lesen, aber nicht setzen (in Lua `Avatar` mit `GetHeight`, in WASM `GetInitialHeight` und `GetCurrentHeight`, siehe [CVR-Bindungen](/wasm/api/cvr-bindings)).
+Im aktuellen Build können Welten die Skalierung nicht einschränken. Das Spiel sieht zwar einen von der Welt festgelegten Höhenbereich und eine Einstellung zur Sperrung der manuellen Skalierung vor, die über OSC als `/avatar/eyeheightmin`, `/avatar/eyeheightmax` und `/avatar/eyeheightscalingallowed` abrufbar sind. Da sich diese Einstellungen jedoch weder über das CCK noch über Lua oder WASM setzen lassen, liefern sie stets `0.2`, `5` und `true`. Skripte können die Höhe nur auslesen, in Lua mit `Avatar` und `GetHeight`, in WASM mit `GetInitialHeight()` und `GetCurrentHeight()` an einem `CVR.Player`, beispielsweise mit `LocalPlayer.PlayerObject.GetCurrentHeight()` (siehe [CVR-Bindungen](/wasm/api/cvr-bindings)).
 
-### Anwendung der Skalierung [#how-the-scale-is-applied]
+Bei der VR-Skalierungsgeste werden beide Grip-Tasten gehalten (die Hände zu Fäusten geschlossen) und die Hände aufeinander zu oder voneinander weg bewegt. Bei deaktivierter Einstellung Invert Scale Gesture wird der Avatar größer, wenn sich die Hände einander nähern, und kleiner, wenn sie auseinanderbewegt werden. Der Tooltip im Menü beschreibt die Richtung umgekehrt. Ist Avatar Scale Gesture auf Grip + Trigger eingestellt, müssen zusätzlich beide Trigger gehalten werden. Während der Geste zeigt das Spiel die Höhe zwischen den Händen an. Beim Überschreiten der natürlichen Augenhöhe rastet die Skalierung auf dieser Höhe ein.
 
-Auf dem lokalen Client schreibt das Spiel `localScale` am Wurzelobjekt des Avatars in jedem Frame.
+### Anwendung der Skalierung
 
-```csharp
-float s = InitialScale.y * (height / initialEyeHeight);
-AvatarTransform.localScale = new Vector3(s, s, s);
-```
+Der lokale Client setzt in jedem Frame die Skalierung des Wurzelobjekts auf allen drei Achsen auf denselben Wert. Er ergibt sich aus der Y-Komponente der beim Upload verwendeten Wurzelskalierung, multipliziert mit dem Verhältnis der gewählten zur natürlichen Augenhöhe. Da nur die Y-Komponente berücksichtigt wird, wird auch eine ursprünglich ungleichmäßige Wurzelskalierung bei aktiver universeller Skalierung gleichmäßig. Nach einer Größenänderung passt das Spiel den Charakter-Collider (mindestens `0.05`), den Spielbereich, die tragbare Kamera, die Menüs und die Controller-Strahlen an.
 
-`InitialScale` ist die Skalierung des Wurzelobjekts beim Upload. Nur die Y-Komponente wird verwendet, sodass bei aktiver universeller Skalierung auch eine ursprünglich ungleichmäßige Skalierung auf allen Achsen denselben Wert erhält. Nach einer Änderung passt das Spiel den Charakter-Collider (mindestens `0.05`), den Spielbereich, die tragbare Kamera, die Menüs und die Controller-Strahlen an.
+An andere Spieler wird die Augenhöhe übertragen. Deren Clients berechnen die Skalierung ihrer Kopie des Avatars auf dieselbe Weise anhand der Augenhöhe und der Wurzelskalierung der jeweiligen Kopie. Die Spielerkapsel erhält eine Höhe von mindestens `0.5` m und einen Radius von `height / 6` (mindestens `0.05` m).
 
-Die Höhe wird als Augenhöhe in den Netzwerkdaten des Wurzelobjekts übertragen. Andere Clients skalieren ihre Kopie des Avatars nach demselben Verfahren anhand der Augenhöhe und der Wurzelskalierung ihrer Kopie. Sie passen die Spielerkapsel auf eine Höhe von mindestens `0.5` m und einen Radius von `height / 6` (mindestens `0.05` m) an. Die Skalierung auf anderen Clients wird nur auf humanoide Avatare angewendet, da sie über das Netzwerk-IK-Rig läuft.
+Dies gilt auch für generische Avatare. Die Clients anderer Spieler skalieren deren Wurzelobjekt anhand der übertragenen Augenhöhe und der Höhe der View Position des Avatars, sofern diese über null liegt. Die Übertragung der Körperhaltung per Netzwerk-IK setzt weiterhin einen humanoiden Avatar voraus. Wenn das Spiel auf dem lokalen Client keine IK für den Avatar einrichten kann (in der Praxis bei einem Avatar, dessen `Animator` kein humanoides Avatar-Asset zugewiesen ist), übermittelt der Client ihn als generischen Avatar. Andere Clients wenden dann keine Netzwerk-IK auf ihre Kopie an und zeigen anstelle eines humanoiden Lookalikes oder der Ersatzfigur das generische Ersatzmodell des Spiels an (siehe [Lookalikes](/avatars/lookalikes)).
 
-| Einstellungsschlüssel | Standardwert | Bedeutung |
-|-------------|---------|---------|
-| `AvatarHeight` | `0` (keine Höhe gespeichert) | Zuletzt gewählte Höhe in Metern. |
-| `AvatarScalingPersistHeight` | `false` | Behält die Höhe beim Avatarwechsel bei. Ist die Option aus, startet jeder Avatar mit seiner eigenen Augenhöhe. |
-| `AvatarScalingSmooth` | `false` | Geht fließend zur neuen Höhe über. |
-| `GestureAvatarScale` | `2` | VR-Skalierungsgeste (`0` deaktiviert, `1` Grip, `2` Grip und Trigger). |
-| `GestureAvatarScaleInvert` | `false` | Vertauscht die Handbewegungen zum Vergrößern und Verkleinern. |
-| `ControlScalingDetectLegacy` | `true` | Erkennt Skalierungsanimationen, siehe unten. |
+Die Spielereinstellungen befinden sich unter Settings > Interactions > Avatar Scaling.
 
-### Ältere Skalierungsanimationen [#legacy-scaling-animations]
+| Einstellung (Schlüssel) | Standardwert | Bedeutung |
+|---------------|---------|---------|
+| Detect Legacy Scaling (`ControlScalingDetectLegacy`) | an | Lässt die Skalierung durch eine eigene Animation des Avatars zu, siehe unten. |
+| Persistent Height (`AvatarScalingPersistHeight`) | aus | Behält die gewählte Höhe bei einem Avatarwechsel und einem Neustart des Spiels bei. Bei deaktivierter Einstellung startet jeder Avatar mit seiner eigenen Augenhöhe. |
+| Invert Scale Gesture (`GestureAvatarScaleInvert`) | aus | Kehrt die Bewegungsrichtung um, sodass der Avatar beim Auseinanderbewegen der Hände größer wird. |
+| Smooth Scaling (`AvatarScalingSmooth`) | aus | Sorgt für einen fließenden Übergang zur neuen Höhe. |
+| Avatar Scale Gesture (`GestureAvatarScale`) | Grip + Trigger | Disabled, Grip oder Grip + Trigger. |
 
-Ältere Avatare skalieren sich über Menüschalter oder Regler, die `localScale` am Wurzelobjekt animieren. Um Konflikte mit der universellen Skalierung zu vermeiden, überwacht das Spiel solche Änderungen. Ist die Erkennung aktiv und ändert sich die Wurzelskalierung auf einen Wert, den das Spiel nicht geschrieben hat, wechselt es in den Legacy-Modus, sofern die letzte universelle Skalierungsänderung mehr als eine Sekunde zurückliegt. Es lässt die Animation zu und passt die gespeicherte Höhe an (`initialEyeHeight * animatedScale.y / InitialScale.y`). Da diese Höhe übertragen wird, sehen andere Spieler auch die animierte Größe.
+Die zuletzt gewählte Höhe wird unter `AvatarHeight` gespeichert (`0`, wenn keine Höhe gespeichert ist).
 
-Bei der nächsten Verwendung des Reglers, der Geste oder von OSC übernimmt die universelle Skalierung wieder und überschreibt die Animation. Bei deaktivierter Erkennung behält das Spiel durchgehend die Kontrolle, sodass Animationen der Wurzelskalierung wirkungslos bleiben. In der ersten Sekunde nach dem Laden des Avatars ist die Erkennung ebenfalls gesperrt. Ein Standardzustand, der die Wurzelskalierung setzt, wird daher überschrieben.
+### Ältere Skalierungsanimationen
 
-### OSC-Adressen [#osc-endpoints]
+Ältere Avatare verwenden zur Größenänderung Menü-Toggles oder Regler, die die Wurzelskalierung animieren. Das Spiel erkennt solche Animationen, um Konflikte mit der universellen Skalierung zu vermeiden. Ist Detect Legacy Scaling aktiviert und erhält die Wurzelskalierung mehr als eine Sekunde nach der letzten Änderung durch die universelle Skalierung einen anderen als den vom Spiel gesetzten Wert, wechselt das Spiel in den Modus für ältere Skalierungsanimationen. Es überschreibt die Wurzelskalierung nicht mehr, lässt die Animation zu und passt die gespeicherte Höhe entsprechend an. Da diese Höhe an andere Spieler übertragen wird, sehen sie auch die animierte Größe.
 
-Das OSC-Avatar-Modul stellt die Skalierung bereit. Schreibgeschützte Werte erscheinen auch in OSCQuery. Weitere OSC-Funktionen sind unter [Face-Tracking per OSC](/avatars/osc-face-tracking) dokumentiert.
+Bei der nächsten Größenänderung über den Regler, die Geste oder OSC übernimmt die universelle Skalierung wieder die Kontrolle und überschreibt die Animation. Bei deaktivierter Einstellung Detect Legacy Scaling behält das Spiel durchgehend die Kontrolle, sodass Animationen der Wurzelskalierung wirkungslos bleiben. Die Erkennung ist auch während der ersten Sekunde nach dem Laden des Avatars gesperrt. Setzt ein Standardzustand die Wurzelskalierung, wird diese daher vom Spiel überschrieben.
+
+### OSC-Adressen
+
+Die Skalierung lässt sich über OSC steuern. Die schreibgeschützten Werte sind auch in OSCQuery aufgeführt. Weitere OSC-Funktionen sind unter [OSC](/avatars/osc/) dokumentiert.
 
 | Adresse | Richtung | Typ | Bedeutung |
 |---------|-----------|------|---------|
-| `/avatar/eyeheight` | Eingang und Ausgang | float | Aktuelle Augenhöhe in Metern. Ein Float setzt die Höhe als externe Anfrage. Das Spiel sendet den Wert bei jeder Höhenänderung und nach einem Avatarwechsel. |
-| `/avatar/eyeheightmin` | Ausgang | float | Niedrigste wählbare Höhe. |
-| `/avatar/eyeheightmax` | Ausgang | float | Höchste wählbare Höhe. |
-| `/avatar/eyeheightscalingallowed` | Ausgang | bool | `false`, wenn eine Weltregel die Skalierung verbietet. Schreibzugriffe auf `/avatar/eyeheight` werden dann ignoriert. |
+| `/avatar/eyeheight` | Eingang und Ausgang | float | Aktuelle Augenhöhe in Metern. Beim Empfang eines Float-Werts wird die Höhe gesetzt. Das Spiel sendet den Wert bei jeder Höhenänderung und nach einem Avatarwechsel. |
+| `/avatar/eyeheightmin` | Ausgang | float | Kleinste vom Spieler wählbare Höhe. |
+| `/avatar/eyeheightmax` | Ausgang | float | Größte vom Spieler wählbare Höhe. |
+| `/avatar/eyeheightscalingallowed` | Ausgang | bool | Gibt an, ob die manuelle Skalierung zulässig ist. Im aktuellen Build immer `true`, siehe [Wertebereich](#range). |
 
-### Einrichtung am Avatar [#what-to-do-as-a-creator]
+### Einrichtung des Avatars
 
-1. Die View Position auf [CVR Avatar](/cck/components/cvr-avatar) auf Augenhöhe setzen. Sie definiert die Ausgangshöhe für jede Skalierung. Liegt der Blickpunkt zu hoch, fällt der Avatar bei jeder gewählten Höhe zu klein aus.
-2. Größenschalter und Regler entfernen, die die Wurzelskalierung animieren. Die universelle Skalierung steht allen Spielern zur Verfügung. Bei deaktivierter Legacy-Erkennung bleibt die Animation wirkungslos.
-3. Für Größeneffekte an einzelnen Teilen des Avatars ein untergeordnetes Objekt animieren. Nur die Skalierung des Wurzelobjekts wird überschrieben.
+1. Die View Position am [CVR Avatar](/cck/components/cvr-avatar) auf Augenhöhe setzen. Sie bestimmt die Augenhöhe, auf die sich jede Skalierung bezieht. Liegt die Blickposition zu hoch, wird der Avatar bei jeder gewählten Höhe zu klein dargestellt. Dies ist auch bei generischen Avataren relevant, da andere Clients diese nur skalieren, wenn die Höhe der View Position über null liegt.
+2. Toggles und Regler zur Größenänderung entfernen, die die Wurzelskalierung animieren. Die universelle Skalierung übernimmt diese Funktion für alle Spieler. Bei deaktivierter Einstellung Detect Legacy Scaling bleibt die Animation wirkungslos.
+3. Für Größeneffekte an einzelnen Teilen des Avatars ein untergeordnetes Objekt animieren. Nur die Skalierung des Wurzelobjekts wird überschrieben. Bei Positions- und Rotationsanimationen ebenso vorgehen. Das Spiel setzt die lokale Position und Rotation des Wurzelobjekts nach der Auswertung des `Animator` zurück, sowohl auf dem lokalen Client als auch auf anderen Clients (siehe [Override-Slots und Layer](/avatars/override-slots-and-layers)). Durch Animationen lassen sich deshalb nur untergeordnete Objekte wie die Armature bewegen.
 
-## Culling für Avatare anderer Spieler [#remote-avatar-culling]
+Zum Testen lässt sich die Größe über den Regler Avatar Height ändern und im Spiegel kontrollieren. Anschließend lässt sich mit einem zweiten Client prüfen, ob andere Spieler dieselbe Größe sehen.
 
-Jeder Client entscheidet für jeden anderen Spieler, ob er dessen Avatar rendert und wie viele Netzwerkdaten er anfordert. Dafür sind `ABI_RC.Systems.NetworkIK.NetworkPlayerSystem` und dessen `CullingJob` in `Assembly-CSharp.dll` zuständig.
+## Culling für Avatare anderer Spieler
 
-### Berücksichtigte Kameras [#cameras-that-count]
+Jeder Client entscheidet für jeden anderen Spieler, ob dessen Avatar dargestellt wird und wie viele Netzwerkdaten angefordert werden.
 
-Das Spiel prüft andere Spieler anhand einer Kameraliste. Sie umfasst die eigene Sicht (den aktiven Audio Listener) und bis zu acht wichtige Kameras. Die tragbare Kamera und die Pfadkamera melden sich als wichtig an. Avatare, die sie aufnehmen, gelten deshalb auch dann als im Sichtbereich, wenn die Spielersicht in eine andere Richtung zeigt. Nur aktive und aktivierte Kameras zählen. Spiegel stehen nicht auf der Liste.
+### Berücksichtigte Kameras
 
-Ein Spieler ist im Sichtbereich, wenn sein Wurzelobjekt höchstens `3` m von einer dieser Kameras entfernt ist oder der Winkel zur Blickrichtung einer Kamera weniger als etwa 101 Grad beträgt (Skalarprodukt von mindestens `-0.2`). Der Test verwendet damit einen breiten Kegel und prüft kein Sichtfrustum. Für alle nachfolgenden Entfernungen zählt die jeweils nächste berücksichtigte Kamera.
+Das Spiel prüft jeden anderen Spieler anhand der lokalen Spielersicht und der tragbaren Kamera (einschließlich ihres Pfadmodus), sofern diese aktiviert sind. Von der tragbaren Kamera erfasste Spieler gelten daher auch dann als sichtbar, wenn der lokale Spieler in eine andere Richtung blickt. Spiegel und Kameras in Welten oder Props bleiben unberücksichtigt. Bei aktiviertem Cull Avatars by View wird ein Spieler außerhalb des Sichtbereichs (siehe unten) auch im Spiegel oder auf dem Bildschirm einer Weltkamera ausgeblendet.
 
-### Warum wird ein Avatar ausgeblendet? [#why-an-avatar-gets-culled]
+Ein Spieler liegt im Sichtbereich, wenn sein Wurzelobjekt höchstens `3` m von einer der berücksichtigten Kameras entfernt ist oder der Winkel zur Blickrichtung einer Kamera weniger als etwa 101 Grad beträgt (Skalarprodukt von mindestens `-0.2`). Die Prüfung erfolgt anhand eines breiten Sichtkegels anstelle des Sichtfrustums. Bei allen folgenden Entfernungsangaben zählt der Abstand zur nächstgelegenen berücksichtigten Kamera.
 
-Das Ausblenden von Avataren muss in den Inhaltsfiltern des Betrachters aktiviert werden. Sind alle drei Optionen aus, wird kein Avatar durch Culling ausgeblendet.
+### Gründe für das Ausblenden von Avataren
 
-| Grund | Einstellungsschlüssel | Standardwert | Regel |
-|--------|-------------|---------|------|
-| `Distance` | `ContentFilterBlockAvatarsAtDistance`, Entfernung in `ContentFilterBlockAvatarsAtDistanceDistance` | aus, `10` m | Jenseits der Entfernung ausgeblendet. Wird erst `0.5` m innerhalb der Grenze wieder eingeblendet. |
-| `View` | `ContentFilterBlockAvatarsOutsideView` | aus | Außerhalb des Sichtbereichs ausgeblendet. |
-| `Rank` | `ContentFilterBlockAvatarsUseMaximumLimit`, Anzahl in `ContentFilterBlockAvatarsMaximumLimit` | aus, `10` | Zeigt nur die nächstgelegenen Avatare bis zur Höchstzahl. Bereits sichtbare Avatare erhalten einen Vorsprung von `1.5` m, damit sie an der Grenze nicht flackern. |
+Die folgenden Einstellungen für das Culling befinden sich unter Settings > Content Filters > Avatar Distance Disabling. Sind alle drei Optionen deaktiviert, wird kein Avatar durch Culling ausgeblendet. Das Ausblenden nach Entfernung ist standardmäßig aktiv. Bei einer neuen oder zurückgesetzten Einstellungsdatei sind Disable Avatars at Distance mit `25` m und Filter Friends aktiviert. Da das Spiel alle Einstellungen einschließlich der Standardwerte speichert, behalten Spieler mit einer Einstellungsdatei aus der Zeit vor 2026.6.0 ihre gespeicherten Werte. Wurden diese Einstellungen nie geändert, gelten weiterhin die früheren Standardwerte: Das Ausblenden nach Entfernung ist bei einem eingestellten Abstand von `10` m deaktiviert und Freunde sind ausgenommen. Die folgende Tabelle enthält die Standardwerte des aktuellen Spiel-Builds.
 
-Freunde sind vom Culling nach Entfernung und Rang ausgenommen, sofern der Betrachter `ContentFilterBlockAvatarsAtDistanceDistanceFilterFriends` nicht aktiviert. Ausgenommene Freunde belegen keinen Platz in der Rangliste.
+| Grund | Einstellung (Schlüssel) | Standardwert | Regel |
+|--------|---------------|---------|------|
+| Entfernung | Disable Avatars at Distance (`ContentFilterBlockAvatarsAtDistance`), Entfernung unter Avatars Disable Distance (`ContentFilterBlockAvatarsAtDistanceDistance`, `5` bis `50` m) | an, `25` m | Jenseits der festgelegten Entfernung ausgeblendet. Ein ausgeblendeter Avatar erscheint wieder, sobald er sich `0.5` m innerhalb der Grenze befindet. |
+| Sichtbereich | Cull Avatars by View (`ContentFilterBlockAvatarsOutsideView`) | aus | Außerhalb des Sichtbereichs ausgeblendet. |
+| Rang | Use Max Avatar Limit (`ContentFilterBlockAvatarsUseMaximumLimit`), Anzahl unter Max Shown Avatar Limit (`ContentFilterBlockAvatarsMaximumLimit`, `5` bis `50`) | aus, `10` | Zeigt nur die nächstgelegenen Avatare bis zur festgelegten Höchstzahl. Bereits sichtbare Avatare werden bei der Einordnung um `1.5` m bevorzugt, damit sie an der Grenze nicht ständig ein- und ausgeblendet werden. |
 
-Namensschilder werden separat ausgeblendet. Ein Namensschild ist sichtbar, solange der Spieler im Sichtbereich und höchstens `25` m entfernt ist.
+Filter Friends (`ContentFilterBlockAvatarsAtDistanceDistanceFilterFriends`) ist standardmäßig aktiv, sodass auch Freunde nach Entfernung und Rang ausgeblendet werden. Durch Deaktivieren dieser Einstellung lassen sich Freunde von beiden Culling-Regeln ausnehmen. Ausgenommene Freunde werden bei der Höchstzahl nicht mitgezählt. Die frühere Einstellung zur Anzeige eines Platzhalter-Avatars in großer Entfernung gibt es nicht mehr. Ausgeblendete Avatare werden stattdessen als Lookalikes dargestellt.
 
-### Ablauf beim Ausblenden und Wiedereinblenden [#what-happens-when-an-avatar-is-culled]
+Namensschilder unterliegen einem separaten Culling. Ein Namensschild ist sichtbar, solange sich der Spieler im Sichtbereich und in höchstens `25` m Entfernung befindet.
 
-1. Im Frame des Ausblendens setzt das Spiel den Kernparameter `IsAnimatorEnabled` auf `false`. Der Animator wertet den Zustand mit diesem Wert noch einmal aus. Über den Parameter lässt sich ein geeigneter Zustand zum Einfrieren wählen (siehe [Animator-Parameter](/avatars/animator-parameters)).
-2. Im nächsten Frame wird das Wurzel-GameObject des Avatars deaktiviert. Der Animator behält seinen Zustand.
-3. Während der Avatar ausgeblendet ist, übernimmt der Client keine Kernparameter aus dem Bewegungspaket und meldet sich vom Stream der [Advanced Avatar Settings](/avatars/aas-bookkeeping) des Spielers ab.
-4. Beim Wiedereinblenden wird das Wurzelobjekt aktiviert und `IsAnimatorEnabled` wieder auf `true` gesetzt. Gepufferte AAS-Werte werden übernommen, alle Kernparameter neu geschrieben und `CancelEmote` für einen Frame erzwungen.
+### Ablauf beim Ausblenden und Wiedereinblenden
 
-Mit dem Wurzelobjekt stehen alle Funktionen des Avatars still, die aktive GameObjects voraussetzen. Dazu gehören der Animator, Dynamic Bones und Magica Cloth (siehe [Dynamiksimulation](/avatars/dynamics)), Unity-Constraints, Partikel, Audioquellen, Lichter, Lua-Skripte und Aktualisierungen von Custom Render Textures. Außerhalb des Avatars bleiben Spielerstimme, Spielerkapsel-Collider, Namensschild, Position des Wurzelobjekts und Netzwerkdaten bei reduziertem Interesse aktiv. Die Spielerkapsel wird weiterhin anhand der übertragenen Höhe skaliert.
+Solange ein Avatar aufgrund der Entfernung oder des Rangs ausgeblendet ist, stellt der empfangende Client das [Lookalike](/avatars/lookalikes) des Spielers oder die Ersatzfigur mit der über Netzwerk-IK übertragenen Körperhaltung dar, sofern sich der Spieler im Sichtbereich befindet oder Cull Avatars by View deaktiviert ist. Wird ein Spieler durch Cull Avatars by View ausgeblendet, entfällt die Darstellung vollständig.
 
-Bleibt ein Avatar durch Entfernung oder Rang länger ausgeblendet als in `ExperimentalDormantAvatarSeconds` festgelegt (Standard `60`), entlädt das Spiel ihn vollständig. Sobald er wieder in Reichweite ist, lädt das Spiel ihn erneut herunter und baut ihn neu auf. Culling nach Sichtbereich entlädt den Avatar nie.
+1. Im Frame des Ausblendens setzt das Spiel den Kernparameter `IsAnimatorEnabled` auf `false`. Der Animator wertet seinen Zustand mit diesem Wert noch einmal aus. Über diesen Parameter lässt sich ein geeigneter Zustand zum Einfrieren wählen (siehe [Animator-Parameter](/avatars/animator-parameters)).
+2. Im nächsten Frame wird das Wurzelobjekt des Avatars deaktiviert und an seiner Stelle erscheint das Lookalike. Der Animator behält während der Deaktivierung seinen Zustand.
+3. Solange der Avatar ausgeblendet ist, übernimmt der Client keine Kernparameter mehr aus den Bewegungsdaten des Spielers und empfängt keine Werte seiner [Advanced Avatar Settings](/avatars/aas-bookkeeping).
+4. Beim Wiedereinblenden erscheint der Avatar am Ende des Frames, nachdem die über das Netzwerk empfangene Körperhaltung für diesen Frame übernommen wurde. Gleichzeitig verschwindet das Lookalike. Das Wurzelobjekt wird reaktiviert, `IsAnimatorEnabled` wieder auf `true` gesetzt, die aktuellen Werte der Advanced Avatar Settings werden übernommen, alle Kernparameter neu geschrieben und `CancelEmote` für einen Frame erzwungen.
 
-Auch sichtbare Avatare anderer Spieler unterliegen dem Culling von Unity. Das Spiel setzt ihren Animator auf Cull Update Transforms. Der Zustandsautomat läuft daher außerhalb des Bildes weiter, während Knochen nicht geschrieben werden, solange keiner der Renderer des Avatars sichtbar ist.
+Durch die Deaktivierung des Wurzelobjekts kommen alle Funktionen des Avatars zum Stillstand, darunter der Animator, Dynamic Bones und Magica Cloth (siehe [Dynamiksimulation](/avatars/dynamics)), Unity-Constraints, Partikel, Audioquellen, Lichtquellen, Lua-Skripte und Aktualisierungen von Custom Render Textures sowie alle weiteren Funktionen, die ein aktives GameObject voraussetzen. Funktionen außerhalb des Avatars bleiben aktiv. Dazu zählen die Spielerstimme, der weiterhin an die Spielerhöhe angepasste Spielerkapsel-Collider, das Namensschild, die Position des Wurzelobjekts, das anstelle des Avatars dargestellte Lookalike und die Netzwerkdaten (siehe [Interesse an Netzwerk-IK-Daten](#network-ik-interest)).
 
-## Interesse an Netzwerk-IK-Daten [#network-ik-interest]
+Bleibt ein Avatar aufgrund der Entfernung oder des Rangs länger ausgeblendet als unter Unload Hidden Avatars After festgelegt (Settings > Experimental > Remote Avatar Optimizations, `ExperimentalDormantAvatarSeconds`, Standardwert `60`, bei `0` bleibt der Avatar geladen), entlädt ihn das Spiel vollständig. Sobald er wieder in Reichweite ist, lädt das Spiel ihn erneut herunter und baut ihn neu auf. Culling nach Sichtbereich führt nie zum Entladen. Während der Avatar entladen ist, bleibt das Lookalike sichtbar. Sobald der Spieler wieder in Reichweite ist, erscheinen am Namensschild die Statusanzeigen Queued, Downloading N% und Loading, bis der Avatar wieder verfügbar ist. Ein erneut geladener Avatar startet mit neu eingerichteten Komponenten. Solange ein Spieler aus einem der drei Gründe ausgeblendet ist, wird der Download seines Avatars zurückgestellt. Betritt ein Spieler die Welt in großer Entfernung, bleibt daher bis zur Annäherung sein Lookalike sichtbar.
 
-Unabhängig vom Ausblenden meldet jeder Client dem Spielserver, welche Daten er für jeden anderen Spieler benötigt. Der Interessenwert ergibt sich aus der Entfernung zur nächsten berücksichtigten Kamera, der Darstellung des Avatars und seinem Standort im Sichtbereich. Eine Hysterese von `0.5` m verhindert ständige Wechsel an der Grenze. Geänderte Werte werden höchstens alle `0.15` s gemeldet. Der Server senkt Größe und Rate der Netzwerk-IK-Pakete des jeweiligen Spielers entsprechend, ähnlich wie bei der Steuerung des Sprachdatenstroms.
+Bei einem sichtbaren Avatar eines anderen Spielers laufen die Animationen selbst dann weiter, wenn sich keiner seiner Renderer im Bild befindet. Das Spiel setzt den `Animator` aller Avatare, sowohl des lokalen Avatars als auch der Kopien anderer Spieler, auf Always Animate. Dadurch läuft der Zustandsautomat weiter und die Knochentransformationen werden weiterhin aktualisiert. Erst das spielinterne Culling nach Entfernung, Sichtbereich oder Rang hält die Animation an, indem der gesamte Avatar deaktiviert wird.
 
-Gesichts-, Augen- und Fingerdaten werden nur für Spieler im Sichtbereich angefordert. Bei sinkendem Interesse entfallen zuerst Gesichts- und Augendaten und dann Fingerdaten. Auf den niedrigsten Stufen enthält das Paket kaum mehr als das Wurzelobjekt. Muskelaktualisierungen für den Körper werden gedrosselt. Für ausgeblendete Avatare gilt ein eigener reduzierter Interessenwert. Die genauen Entfernungsstufen gehören zum Serverprotokoll und sind in `Assembly-CSharp.dll` nicht öffentlich zugänglich.
+Bei aktiviertem Dehumanize Remote Avatars (im selben Einstellungsbereich, standardmäßig deaktiviert) entfernt der empfangende Client das Humanoid-Rig bei Avataren anderer Spieler mit höchstens 256 Layern und 1024 Parametern, solange deren Körperhaltung über Netzwerk-IK gesteuert wird. Während eines Emotes stellt der Client das Rig wieder her und behält den Zustand des Animators bei. Das Menü weist darauf hin, dass es bei Emotes zu Rucklern kommen kann und laufende Übergänge zurückgesetzt werden können.
 
-Umfasst das Interesse für einen Avatar keine Gesichtsdaten mehr, deaktiviert das Spiel an dieser Kopie die Komponenten für Lippensynchronisierung und Augenbewegung. Viseme, Blinzeln, Augenbewegungen und Werte für [Face-Tracking per OSC](/avatars/osc-face-tracking) werden erst wieder aktualisiert, sobald der Spieler nahe genug und im Sichtbereich ist. Effekte, die von Face-Tracking-Parametern abhängen, bewegen sich daher bei Spielern in großer Entfernung oder hinter dem Betrachter nicht.
+## Interesse an Netzwerk-IK-Daten
 
-## Verwandte Themen [#related]
+Unabhängig vom Culling empfängt ein Client mit zunehmender Entfernung eines Spielers zu den berücksichtigten Kameras weniger Tracking-Daten. Bei ausgeblendetem Avatar oder außerhalb des Sichtbereichs wird die Datenmenge weiter reduziert. Die genauen Entfernungsstufen legt der Server fest.
 
-Die [Animator-Parameter](/avatars/animator-parameters) führen `IsAnimatorEnabled` und die übrigen Kernparameter auf. [Face-Tracking per OSC](/avatars/osc-face-tracking) beschreibt weitere OSC-Funktionen. Die View Position wird in [CVR Avatar](/cck/components/cvr-avatar) festgelegt.
+Face-Tracking-, Eye-Tracking- und Fingerdaten werden nur für Spieler im Sichtbereich angefordert. Bei sinkendem Interesse entfallen zuerst die Gesichts- und Augendaten, danach die Fingerdaten. Auf den niedrigsten Stufen werden kaum mehr Daten als die des Wurzelobjekts übertragen und die Aktualisierungsrate für die Körperhaltung wird begrenzt. Bei einem ausgeblendeten Spieler, der als Lookalike dargestellt wird, erfolgt die Aktualisierung der Körperhaltung weiterhin mit der für die Entfernung üblichen Rate, allerdings ohne Gesichts-, Augen- oder Fingerdaten. Der reduzierte Interessenwert für ausgeblendete Avatare gilt nur bei Spielern, deren Darstellung vollständig entfällt (außerhalb des Sichtbereichs bei aktiviertem Cull Avatars by View).
+
+Sobald keine Gesichtsdaten mehr für den Avatar eines anderen Spielers angefordert werden, deaktiviert das Spiel auf der empfangenen Kopie die Lippensynchronisierung und Augenbewegung. Viseme, Blinzeln, Augenbewegungen und Werte für [Face-Tracking per OSC](/avatars/osc-face-tracking) werden erst wieder aktualisiert, wenn der Spieler nahe genug und erneut im Sichtbereich ist. Das ist bei der Erstellung von Effekten zu berücksichtigen, die von Face-Tracking-Parametern abhängen. Aus großer Entfernung oder bei abgewandtem Blick bleiben diese Effekte für andere Spieler unbewegt.
+
+## Verwandte Themen
+
+Die [Animator-Parameter](/avatars/animator-parameters) umfassen `IsAnimatorEnabled` und die übrigen Kernparameter. [Lookalikes](/avatars/lookalikes) beschreibt die Darstellung ausgeblendeter Avatare auf anderen Clients, [OSC](/avatars/osc) die weiteren OSC-Funktionen. Die View Position wird am [CVR Avatar](/cck/components/cvr-avatar) festgelegt.

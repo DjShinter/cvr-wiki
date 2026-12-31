@@ -1,177 +1,128 @@
 ---
 title: Modulens livscykel
-description: WASM-skriptets livscykel i CVR, från modulen på WasmVMAnchor via värdens händelseanrop till avvecklingen.
+description: När ett WASM-skript i ChilloutVR startar, ordningen för konstruktorn, värdena från Inspector, Awake, OnEnable och Start, vad som körs varje bildruta, vilka klienter som kör koden och vad som händer när innehåll tas bort eller en värld läses in på nytt.
 tags: [wasm, lifecycle]
-source: "WasmScripting.WasmVM (Assembly-CSharp.dll)"
-sourceHash: "a866cb8f0407"
+source: "WasmScripting.WasmRuntimeBehaviour (Assembly-CSharp.dll)"
+sourceHash: "85f7cf74fe72"
 ---
 
-På innehållets rotobjekt sitter komponenten `WasmVMAnchor`, som håller den kompilerade modulresursen `WasmModuleAsset`. När innehållet läses in lägger CVR till en `WasmVM` och laddar eller kompilerar modulen. CVR instansierar sedan modulen med världslänkaren eller proplänkaren och anropar `scripting_create_instance` och `scripting_deserialize_instance` för varje skriptkomponent. Därefter anropar värden modulens `scripting_call_*`-exporter när Unity, fysiken eller spelet utlöser händelser som skriptet ska hantera.
+Ett WASM-skript följer den vanliga körordningen i Unity (`Awake`, `OnEnable`, `Start` och därefter bildrutehändelser), med några extra steg först för att tilldela värdena från Inspector. Världsskript körs på alla klienter medan avatar- och propskript bara körs på klienter där innehållsfiltret Scripts tillåter dem. Här beskrivs skriptets livscykel från inläsning till borttagning och hur den kan testas.
 
-## Livscykelns faser [#stages]
+## Skriptens start
 
-1. [Byggprocessen](build-pipeline.md) kompilerar C#-koden till `Assets/WasmModule.wasm`, ersätter varje `WasmBehaviour` med en `WasmRuntimeBehaviour` och fyller i fälten på `WasmVMAnchor` (`behaviourInfos`, `moduleAsset`, `definedGameEvents`, `bindingVersion`).
-2. `WasmScriptingBridge` kopplar in WASM på olika ställen beroende på vilken typ av innehåll som läses in. För props och avatarer anropar uppgiften `SetupWasmOnGameObject` i innehållsladdaren metoden `WasmVM.Setup` med `WasmManager.PropLinker`. Efter världsscenens inläsningshändelse körs `SetupWasmInScene` med `WasmManager.WorldLinker` för samtliga komponenter av typen `WasmRuntimeBehaviour` som samlades in när världen filtrerades.
-3. När den virtuella maskinen initieras läses modulen in, en Store-instans skapas och modulen instansieras. Sedan körs de exporterade initieringsfunktionerna innan skriptkomponenterna skapas och deserialiseras.
-4. Unitys återanrop på `WasmVM` och `WasmRuntimeBehaviour` samt CVR:s spelhändelser förmedlas till modulen genom anrop till dess exporter.
-5. När den virtuella maskinen avvecklas frigör `WasmVM.OnDestroy` Store-instansen och Module-instansen. När spelet stängs frigör `WasmManager.OnDestroy` proplänkaren, världslänkaren, Engine och Config.
+| Innehåll | När modulen startar |
+| --- | --- |
+| Värld | Medan världsscenen läses in, innan något objekt i scenen kör `Awake`. |
+| Prop | Medan propen läses in, innan den visas. |
+| Avatar | Medan spelarens avatar läses in, innan den visas. |
 
-Om världen bearbetas för sent (`FilteredInCVRWorldAwake` har värdet false) loggar bryggan ”World processing was done late, WASM will not be available for this world.” och hoppar över WASM-initieringen helt.
+Första gången en klient läser in en modul kompileras den och den kompilerade kopian sparas i cachen. Därför går det snabbare att läsa in samma innehåll senare.
 
-## Initiering per virtuell maskin [#setup-per-vm]
+När modulen startar skapar spelet alla skript i innehållet samtidigt, både på aktiva och inaktiva objekt. Därefter följer Unitys vanliga återanrop när objekten blir aktiva.
 
-Utdraget ur `WasmVM.Setup` visar i korthet hur `WasmVM` initieras.
+1. Spelet skapar varje skriptobjekt med `new`, vilket kör konstruktorn och fältinitierarna. Värdena från Inspector har ännu inte tilldelats.
+2. Spelet tilldelar i tur och ordning varje skript de värden från Inspector som sparades vid bygget. Direkt efter tilldelningen körs skriptets `OnAfterDeserialize`. Andra skript kan då fortfarande sakna sina värden, så undvik att läsa deras fält i `OnAfterDeserialize`.
+3. För varje aktivt objekt körs `Awake`, följt av `OnEnable` om komponenten är aktiverad.
+4. `Start` körs före skriptets första `Update` om komponenten är aktiverad.
+5. Bildrutehändelserna börjar utlösas.
+
+Eftersom steg 1 och 2 slutförs för alla skript innan något `Awake` körs kan varje skript tryggt använda referenser till andra skript i `Awake`. Deras fält har då redan fått värdena från Inspector. Ett skript på ett inaktivt objekt genomgår steg 1 och 2 vid inläsningen, men dess `Awake` körs först när objektet blir aktivt. En inaktiverad komponent på ett aktivt objekt får köra `Awake`, medan `OnEnable` och `Start` väntar tills komponenten aktiveras. När komponenten sedan inaktiveras och aktiveras igen anropas `OnDisable` och `OnEnable`, men `Awake` och `Start` körs aldrig en andra gång.
+
+Ett undantag i konstruktorn, en fältinitierare eller `OnAfterDeserialize` stoppar hela modulen (se [Skriptens körning](architecture.md#when-your-script-throws)). Håll dessa delar enkla och utför det egentliga arbetet i `Awake` eller `Start`.
+
+Det här skriptet loggar varje steg så att körordningen syns i spelloggen.
 
 ```csharp
-LoadCachedWasmModule(assetInfo, moduleAsset, out _module);
-_store = new Store(WasmManager.Engine);
-FillNonLinkedWithEmptyStubs(linker, _store, _module);
-MTJobManager.RunOnMainThread("InitializeVM", () => {
-    _accessManager = new WasmAccessManager(rootTransform);
-    StartEpochTimer();
-    _instance = linker.Instantiate(_store, _module);
-    _data = new VMData { VM = this, AccessManager = _accessManager,
-        Memory = _instance.GetMemory("memory"),
-        GuestAlloc = _instance.GetFunction<int, int>("scripting_alloc"),
-        GuestRaiseException = _instance.GetAction<int, int, int>("scripting_raise_exception") };
-    _instance.GetAction("_initialize")?.Invoke();
-    _instance.GetAction("scripting_initialize")?.Invoke();
-    // look up scripting_create_instance / scripting_deserialize_instance
-    InitializeEvents();
-    WasmNetworkManager.RegisterVM(this);
-    // CreateInstance for every behaviour, then DeserializeInstance for every behaviour
-    StopEpochTimer();
-}, true);
-```
+using UnityEngine;
+using WasmScripting;
 
-För props och avatarer sköter en bakgrundsuppgift i innehållsladdaren modulens inläsning och tilldelningen av stubbar, medan instansieringen och samtliga anrop till modulen körs på huvudtråden. Alla undantag under initieringen loggas och leder till att den virtuella maskinen markeras med `IsCrashed`.
+public partial class LifecycleLogger : WasmBehaviour
+{
+    public string label = "A";
+    private int frames;
 
-### Modulcache [#module-cache]
+    public LifecycleLogger()  { Debug.Log("[Life] constructor, label is still the default"); }
+    void OnAfterDeserialize() { Debug.Log("[Life] OnAfterDeserialize, label = " + label); }
+    void Awake()              { Debug.Log("[Life] Awake " + label); }
+    void OnEnable()           { Debug.Log("[Life] OnEnable " + label); }
+    void Start()              { Debug.Log("[Life] Start " + label); }
 
-`LoadCachedWasmModule` beräknar ett FNV-1a-hashvärde utifrån modulens byte och söker efter en serialiserad version av modulen i innehållets cache. Finns den där läses den in med `Module.DeserializeFile`, eller från en bytearray med `Module.Deserialize` om klienten körs under Wine eller Proton. Saknas modulen i cachen kompileras den med `Module.FromBytes` och resultatet från `module.Serialize()` skrivs till cachen. Kompilering används även om cachen inte går att läsa.
+    void Update()
+    {
+        if (frames++ < 2) Debug.Log("[Life] Update " + label);
+    }
 
-### Stubbar för importer utan bindning [#stub-filling]
-
-`FillNonLinkedWithEmptyStubs` går igenom modulens funktionsimporter och tilldelar alla importer som länkaren saknar en stubb som nollställer utrymmet för returvärdena. Därmed kan en WASM-modul för en prop läsas in även om den importerar en funktion som bara fungerar i världar. Av samma skäl kan en äldre klient köra moduler som byggts med en nyare version av CCK.
-
-## Instansiering per skriptkomponent [#per-behaviour-instantiation]
-
-```csharp
-long handle = _data.AccessManager.FromObject(behaviour, CVRScriptScopeContext.Self, overrideScope: true);
-_createInstance(handle, behaviour.info.behaviourId);
-
-int state = behaviour.serializationData.MarshalSerializedObject(_data);
-_deserializeInstance(handle, state);
-```
-
-Värdet i `behaviourId` anger skriptkomponentens klassindex i den färdiga builden. `WasmBuildProcessor` sorterar klasserna efter klassnamnens FNV-1a-hashvärden och numrerar dem från 0, så att modulen kan använda ID:t för att skapa en instans av rätt underklass. Om något av anropen avbryts av en WASM-trap loggas ”WasmVM threw a trap exception”, flaggan `IsCrashed` sätts och komponenten `WasmVM` inaktiveras.
-
-För skriptkomponenter som läggs till under körning med `WasmUtils.AddWasmBehaviour` sköter i stället `WasmRuntimeBehaviour.LateInitialize` initieringen.
-
-## Exporter för händelser [#event-export-table]
-
-`WasmVM.InitializeEvents` slår upp var och en av följande exporter i modulen en gång och sparar dem i en cache.
-
-### Unitys livscykel [#unity-lifecycle]
-
-Alla händelser som gäller en enskild skriptkomponent (`Awake`, `Start`, `OnEnable`, `OnDisable`, `OnDestroy`, renderings- och mushändelser med flera) går genom samma export, `scripting_call_event(handle, scriptEventId)`. Parametern `scriptEventId` får sitt värde från `WasmScripting.Enums.ScriptEvent`.
-
-En uppdateringshändelse skickas i ett gemensamt anrop till alla aktiva skriptkomponenter.
-
-| Modulens export | Anropande metod |
-| --- | --- |
-| `scripting_call_update(behavioursPtr, count)` | `WasmVM.Update` |
-| `scripting_call_post_update(...)` | `CVRFrameDriver.OnPostUpdate` |
-| `scripting_call_late_update(...)` | `WasmVM.LateUpdate` |
-| `scripting_call_post_late_update(...)` | `CVRFrameDriver.OnPostLateUpdate` |
-| `scripting_call_fixed_update(...)` | `WasmVM.FixedUpdate` |
-| `scripting_call_post_fixed_update(...)` | `CVRFrameDriver.OnPostFixedUpdate` |
-
-I `behavioursPtr` ligger adressen till en array av typen `long[count]` med skriptkomponenternas handtag. Värden allokerar arrayen i modulens minne för varje anrop.
-
-### Fysik [#physics]
-
-| Modulens export | Fysikhändelse |
-| --- | --- |
-| `scripting_call_on_collision_enter(handle, collisionHandle)` | `OnCollisionEnter` |
-| `scripting_call_on_collision_stay(handle, collisionHandle)` | `OnCollisionStay` |
-| `scripting_call_on_collision_exit(handle, collisionHandle)` | `OnCollisionExit` |
-| `scripting_call_on_trigger_enter(handle, colliderHandle, colliderTypeId)` | `OnTriggerEnter` |
-| `scripting_call_on_trigger_stay(handle, colliderHandle, colliderTypeId)` | `OnTriggerStay` |
-| `scripting_call_on_trigger_exit(handle, colliderHandle, colliderTypeId)` | `OnTriggerExit` |
-
-Med `colliderTypeId` från `TypeMap` kan modulen skapa ett omslag för den aktuella colliderns konkreta typ.
-
-### Skripthändelser [#script-events]
-
-Exporterna i tabellen används för omkopplade Unity-händelser och för anrop via `TriggerScriptEvent`.
-
-| Modulens export | Argument |
-| --- | --- |
-| `scripting_call_trigger_script_event(handle, namePtr, nameLen)` | Inget argumentvärde |
-| `scripting_call_trigger_script_event_string(handle, namePtr, nameLen, argPtr, argLen)` | Sträng (string) |
-| `scripting_call_trigger_script_event_int(handle, namePtr, nameLen, value)` | Heltal (int) |
-| `scripting_call_trigger_script_event_float(handle, namePtr, nameLen, value)` | Flyttal (float) |
-| `scripting_call_trigger_script_event_bool(handle, namePtr, nameLen, value)` | Booleskt värde (bool), överfört som i32 |
-| `scripting_call_trigger_script_event_object(handle, namePtr, nameLen, objHandle, objTypeId)` | Objekt som förmedlas via ett omslag |
-| `scripting_call_on_delegate_invoke(delegateId, argsPtr)` | Prenumerationer på händelser hos värden |
-
-### Spelhändelser [#game-events]
-
-| Modulens export | Händelse eller funktion |
-| --- | --- |
-| `CVR_WasmBehaviour_OnPlayerEvent(behavioursPtr, count, playerHandle, scriptEventId)` | `OnPlayerJoined`, `OnPlayerLeft`, `OnPlayerRespawned` samt utlösar- och kollisionshändelser för spelare |
-| `CVR_WasmBehaviour_OnPropEvent(behavioursPtr, count, propHandle, scriptEventId)` | `OnPropSpawned`, `OnPropDespawned` |
-| `CVR_WasmBehaviour_OnPropTriggerEvent(handle, propHandle, colliderHandle, scriptEventId)` | Utlösarhändelser för props |
-| `CVR_WasmBehaviour_OnPropCollisionEvent(handle, propHandle, collisionHandle, scriptEventId)` | Kollisionshändelser för props |
-| `CVR_WasmBehaviour_OnPortalEvent(behavioursPtr, count, portalHandle, scriptEventId)` | `OnPortalCreated`, `OnPortalDestroyed` |
-| `CVR_WasmBehaviour_OnInstanceOwnerChanged(behavioursPtr, count, playerHandle)` | `OnInstanceOwnerChange` skickas bara när instansägaren byts. `Networking.GetInstanceOwner()` returnerar ingen faktisk spelare i den nuvarande spelbuilden och kan därför inte användas för att avgöra vem som har skrivrätt (se [Nätverk](networking.md#authority-patterns)). |
-| `CVR_WasmBehaviour_OnInputReady(behavioursPtr, count)` | `OnInputReady` |
-| `CVR_Networking_OnReceiveMessage(senderHandle, msgPtr, msgLen)` | Inkommande nätverksmeddelande |
-| `CVR_WorldPermissions_OnWorldPermissionsChanged(structPtr)` | Anropas bara för virtuella maskiner i världar |
-| `CVR_Input_GetInputPointer() -> i32` | Adressen där värden skriver `CVRInputStruct`. Värden läser adressen en gång under initieringen. |
-
-Värden prenumererar på en spelhändelse enbart om någon skriptkomponent i modulen definierar händelsen (`WasmVMAnchor.definedGameEvents`). En fullständig lista över händelser som kan användas i skript finns i [Händelser](events.md).
-
-## Anropsordning för händelser [#per-call-sequence]
-
-Samma fyra steg används varje gång värden skickar en händelse till modulen.
-
-1. Avbryt direkt om flaggan `IsCrashed` är satt eller, vid en uppdaterings- eller spelhändelse, om inga skriptkomponenter är aktiva.
-2. Kör `StartEpochTimer()` för att sätta `VMData.Current`, fylla på tidspotten och aktivera tidsgränsen (se [Begränsningar](limits.md#compute-budget)).
-3. För över argumenten till modulens minne och anropa sedan exporten.
-4. Kör `StopEpochTimer()`, som drar av den förbrukade tiden från tidspotten och låter timertråden gå över i vänteläge.
-
-I den här builden fångas `TrapException` bara när den virtuella maskinen initieras eller när skriptinstanser skapas eller deserialiseras. Vid en vanlig händelse hamnar en eventuell WASM-trap i Unitys logg utan att den virtuella maskinen markeras som kraschad.
-
-## Undantagshantering [#exception-flow]
-
-Varje bindning använder `try` och `catch` runt sin kod för att fånga undantag och lämna dem vidare till `WasmBindingUtils.RaiseException`.
-
-```csharp
-catch (Exception exception) {
-    WasmBindingUtils.RaiseException(current, exception, "Transform_set_position_1");
+    void OnDisable()          { Debug.Log("[Life] OnDisable " + label); }
+    void OnDestroy()          { Debug.Log("[Life] OnDestroy " + label); }
 }
 ```
 
-`RaiseException` loggar undantaget som ett fel och går igenom undantagstypens basklasser för att slå upp dess numeriska ID. Därefter skriver funktionen meddelandet i UTF-8 till modulens minne med hjälp av `scripting_alloc` och anropar `scripting_raise_exception(id, msgPtr, msgLen)`. Eftersom `BindingManager.Initialize` i den här builden bara registrerar `System.Exception` med ID 1 får skriptet alltid ett generellt undantag med värdens meddelande. När skriptet fångar sådana undantag behöver det därför använda meddelandet för att skilja dem åt, eftersom alla har samma typ.
+## Bildrutehändelser
 
-## Avveckling [#teardown]
+Varje aktiverat skript på ett aktivt objekt tar emot de bildrutehändelser som skriptet definierar.
 
-`WasmRuntimeBehaviour` vidarebefordrar `OnDestroy` till modulen om händelsen är definierad i skriptkomponenten. Därefter sätter `WasmVM.OnDestroy` flaggan `Disposed`, avslutar prenumerationerna på bildruteuppdateringar, spelhändelser, insignaler och världsbehörigheter samt kopplar bort värdens händelsehanterare. Metoden rensar sedan `VMData.Current`, frigör Store-instansen och Module-instansen och anropar `WasmNetworkManager.UnregisterVM`. När spelet stängs frigör `WasmManager.OnDestroy` proplänkaren, världslänkaren, Engine och Config och stoppar timertråden.
-
-När en värld tas ur minnet återställer `WasmGlobalStateGuards.RestoreAll()` också de delar av det globala tillståndet som världsskripten har ändrat (se [Begränsningar](limits.md#guards)).
-
-## Källreferenser [#source]
-
-| Källa | Ansvar |
+| Händelse | Tidpunkt |
 | --- | --- |
-| `WasmVM` | Initiering, modulcache, händelser, tidspott och avveckling |
-| `WasmRuntimeBehaviour` | Unitys återanrop för respektive skriptkomponent |
-| `VMData` | De uppgifter som bindningarna läser för varje virtuell maskin |
-| `WasmBindingUtils` | `RaiseException` |
-| `WasmScriptingBridge` | Koppling till inläsningen av innehåll och val av länkare |
+| `FixedUpdate` | Noll eller flera gånger per bildruta, vid fysiksteget. Stegets längd beror på spelarens inställning för bildfrekvens eller headsetets uppdateringsfrekvens. Läs därför `Time.fixedDeltaTime` i stället för att förutsätta 0,02 s. |
+| `PostFixedUpdate` | Efter varje fysiksteg, när spelet och alla andra skript har slutfört sina `FixedUpdate`. |
+| `Update` | En gång per bildruta. |
+| `PostUpdate` | När spelet och alla andra skript har slutfört `Update`. |
+| `LateUpdate` | En gång per bildruta, efter animationen. |
+| `PostLateUpdate` | Efter `LateUpdate`, när spelet har beräknat alla spelares poser för bildrutan. Läs de slutliga benpositionerna och vypunkternas positioner här. |
+| `OnInputReady` | En gång per bildruta, när spelet har samlat in bildrutans insignaler. |
 
-## Vidare läsning [#related]
+Spelhändelser som `OnPlayerJoined`, `OnPropSpawned` och nätverksmeddelanden kommer mellan dessa händelser när spelet utlöser dem. Bildrutehändelser och de flesta spelhändelser når bara aktiverade skript på aktiva objekt. `OnWorldPermissionsChanged` når alla skript i en värld, och utlösar- och kollisionshändelser når även inaktiverade skript, precis som i Unity. [Händelser](events.md) listar alla händelser och när de inträffar.
 
-De händelser som står till skriptens förfogande finns samlade i [Händelser](events.md). [Arkitektur](architecture.md) beskriver hur delarna i systemet är kopplade, medan [Behörigheter](permissions.md) förklarar vilka undantag bindningarna kan kasta.
+Det finns ingen fast körordning mellan skripten inom en och samma händelse. `[DefaultExecutionOrder]` kompileras men har ingen effekt i nuvarande CCK (se [Körordning](events.md#execution-order)).
+
+## Klienter som kör skripten
+
+Varje klient i instansen läser in världen och alla props och avatarer som spelarens filter inte blockerar. Världsskript körs på varje klient. Avatar- och propskript körs bara där spelarens innehållsfilter Scripts tillåter dem. Varje spelare ställer in filtret separat för avatarer och props under Settings, på fliken Content Filters. Som standard tillåts skript på spelarens egen avatar och egna props samt på vänners avatarer och props. En spelare som inte är vän med den som bär avataren eller spawnade propen har därför ingen kopia av skriptet alls. Om en spelare väljer att tvinga fram visning av en avatar genom individuell moderering körs dess skript oavsett filterinställningen. Samma sak gäller inte när en prop tvingas visas. Världar filtreras aldrig.
+
+Varken skriptskaparen eller spelaren får någon avisering om att ett skript har tagits bort. På den klienten fungerar avataren eller propen helt enkelt utan skriptet och varken tar emot eller skickar dess nätverksmeddelanden. Utforma därför innehållet så att det ser ut och fungerar tillräckligt bra även utan skriptet. Med Enable Verbose Logging aktiverat under Content Filter (Experimental settings) visas rader som `Destroying WasmRuntimeBehaviour on <name>.` och `Destroying WasmVMAnchor on <name>.` i spelarens logg.
+
+Ändringar i en klients kopia når övriga klienter bara om de skickas med [Nätverk](networking.md). `WasmUtils.GetOwnerContext()` visar vilken ägarkontext en kopia har.
+
+| Innehåll | `GetOwnerContext()` på ägarens klient | På alla andra klienter |
+| --- | --- | --- |
+| Värld | `Any` | `Any` |
+| Prop | `Self` på klienten hos spelaren som spawnade propen | `Other` |
+| Avatar | `None` i nuvarande spelbuild, även för den som bär avataren | `None` |
+
+För en prop bör kopian hos spelaren som spawnade propen fatta besluten och meddela de andra. I en värld kör varje klient samma skript, så skriptet behöver själv välja vem som får skrivrätt. Vanligtvis väljs spelaren med lägst nätverks-ID, eftersom alla klienter kan komma fram till samma spelare (se [Mönster för skrivrätt](networking.md#authority-patterns)). `Networking.GetInstanceOwner()` returnerar ingen faktisk spelare i nuvarande spelbuild och bör därför inte användas som grund för beslutet.
+
+När en spelare ansluter senare läses innehållet in från början. Kopian börjar vid steg 1 med värdena från Inspector och saknar därför det tillstånd som de andra klienterna har hunnit bygga upp. Låt därför nya spelare begära det aktuella tillståndet från spelaren med skrivrätt. I en värld utlöses `OnPlayerJoined` även för alla spelare som redan befinner sig i instansen, eftersom klienten läser in världen innan den ansluter till instansen. En prop eller avatar läses in när dessa spelare redan finns där och får därför inte `OnPlayerJoined` för dem. Skapa den första spelarlistan med `Player.GetAllPlayers()` i `Start`. Hoppa i båda fallen över spelare som redan finns i listan.
+
+## Skript som skapas vid körning
+
+Ett världsskript kan kopiera objekt med `Instantiate`. Varje skript på kopian skapas och får de värden från Inspector som sparades vid bygget, utan originalets aktuella fältvärden, och kör sedan `Awake`, `OnEnable` och `Start` som andra skript. Originalet måste vara ett objekt i innehållet. En prefabresurs från projektet kan inte användas.
+
+`gameObject.AddComponent<MyScript>()` med en egen skriptklass kastar undantag i världs- och propskript i nuvarande spelbuild (det fungerar bara i CCK:s testläge i redigeraren). Lägg skriptet på objektet i Unity med komponenten inaktiverad och aktivera den vid behov. Då körs `OnEnable` och sedan `Start` före nästa `Update`.
+
+## Avslutning av skript
+
+`SetActive(false)` på ett objekt eller `enabled = false` på ett skript anropar `OnDisable` och bildrutehändelserna upphör för skriptet tills det aktiveras igen. `Destroy` på ett objekt i innehållet (världs- och propskript) anropar `OnDisable` och `OnDestroy` på objektets skript i slutet av bildrutan.
+
+Hela innehållet tas bort i följande fall.
+
+| Innehåll | Tas bort när |
+| --- | --- |
+| Prop | Propen raderas av spelaren som spawnade den, av ett skript som anropar `Prop.Destroy()` eller av spelet, samt när spelaren lämnar instansen. |
+| Avatar | Spelaren som bär avataren byter avatar eller lämnar instansen. På en betraktares klient även när avataren har varit dold på grund av avståndet eller betraktarens gräns för antalet visade avatarer i 60 sekunder (standardvärdet). Avataren läses in på nytt från steg 1 när den visas igen. |
+| Värld | Spelaren lämnar världen, ansluter till en annan instans eller läser in världen på nytt. |
+
+Unity förstör då innehållets objekt och spelet tar bort modulen i samma steg. Använd `OnDisable` och `OnDestroy` vid den tidpunkten för att städa upp inom modulen. Meddelanden som fortfarande väntar i sändningskön när modulen tas bort kasseras, så viktiga meddelanden till andra spelare behöver skickas tidigare. Fältvärden och `static`-fält försvinner med modulen. För att bevara data till nästa besök måste ett världsskript spara dem med [Fillagring](file-storage.md).
+
+När en värld tas ur minnet återställer spelet också de globala inställningar som världsskripten kan ha ändrat, som `Time.timeScale`, gravitation, skugginställningar, globala shadervärden och NavMesh-data (se [Begränsningar](limits.md#guards)). När världen läses in på nytt startar dess modul från steg 1 med värdena från Inspector, som vid första besöket. Spelarens tidigare val i behörighetsförfrågan för världen bevaras mellan besöken (se [Världsbehörigheter](world-permissions.md)).
+
+## Testning av livscykeln
+
+Använd Build & Test i kontrollpanelen för CCK för att bygga en värld eller avatar och läsa in den i ChilloutVR på den lokala klienten, där spelets faktiska regler gäller. I den nuvarande spelbuilden spawnar Build & Test inga props. Ladda därför upp propen och spawna den för att testa dess skript. Skripten körs även i CCK:s testläge i Unity-redigeraren. På fliken Builder i kontrollpanelen för CCK finns en liten pilknapp till höger om rullgardinsmenyn Selected Content. Klicka på den och välj Test in PlayMode, eller välj Exit PlayMode i samma meny för att avsluta testet. Skriptens meddelanden från `Debug.Log` visas i Unitys Console, men där körs varje skript som ägare med full åtkomst. Därför syns varken åtkomstfel eller undantag som avatarskript kastar i spelet i redigeraren.
+
+Innehåll från Build & Test finns bara på den lokala klienten. En testvärld placerar spelaren ensam i en lokal testinstans och andra spelare får aldrig en testavatar. För att testa funktioner som beror på vem som kör koden behöver innehållet laddas upp och en andra klient ansluta till samma instans, till exempel via ett andra konto eller med hjälp av en vän. En prop rapporterar `Self` på klienten hos spelaren som spawnade den och `Other` på den andra klienten. Bara den andra klienten visar vad en spelare som ansluter senare ser. Med standardinställningen för Scripts kör en väns klient spelarens avatar- och propskript, medan en främmande spelares klient inte gör det. Testa de andra kopiorna från en väns klient (eller en klient där Scripts är inställt på Show) och kontrollera vad övriga spelare ser från en klient som tillhör någon utanför vänlistan eller där Scripts är inställt på Hide.
+
+Spara spelloggen innan spelet startas om eftersom den ersätts vid varje start. [Kompileringsfel och felsökning](errors-and-debugging.md) beskriver var den finns och vilka rader som är viktiga.
+
+## Vidare läsning
+
+[Händelser](events.md) listar alla händelser och deras signaturer, [Skriptens körning](architecture.md) beskriver vad skripten delar och hur undantag fungerar, [Serialisering](serialization.md) visar vilka värden från Inspector som når fälten och [Nätverk](networking.md) förklarar hur klienterna hålls synkroniserade.

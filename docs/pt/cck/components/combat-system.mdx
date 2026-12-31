@@ -1,101 +1,99 @@
 ---
 title: "Combat System"
-description: "Componente de mundo que gerencia a vida, a armadura e o escudo do jogador local em modos PvP e PvE, com regeneração, reaparecimento, números de dano e eventos de combate."
+description: "Componente de mundo que fornece vida, armadura e escudo ao jogador local em modos PvP e PvE, com regeneração, reaparecimento, números de dano e eventos de combate."
 source: "ABI.CCK.Components.CombatSystem (Assembly-CSharp.dll)"
-sourceHash: "272184f40bf7"
+sourceHash: "f82971669e8f"
 ---
 
-Adicione um único Combat System ao mundo para atribuir aos jogadores valores de vida, armadura e escudo. O componente gerencia a regeneração, o reaparecimento, os números de dano e os eventos de combate e funciona em conjunto com o [Damage](damage) e o [Game Instance Controller](game-instance-controller).
+Adicione um Combat System ao mundo para que os jogadores tenham vida, armadura e escudo. O componente gerencia a regeneração, o reaparecimento, os números de dano e os eventos de combate, em conjunto com [Damage](damage) e [Game Instance Controller](game-instance-controller).
 
 <Badge text="Permitido em mundos" variant="success" />
 
 ## Vida, armadura e escudo [#health-armor-and-shield]
 
-O `CombatSystem` deriva de `Health` (`ABI.CCK.Scripts.Health` em `Assembly-CSharp.dll`), assim como o [Object Health](object-health). Todos os campos da tabela vêm dessa classe base.
+O [Object Health](object-health) tem os mesmos campos, com funcionamento idêntico.
 
 | Campo | Padrão | Descrição |
 |-------|---------|-------------|
-| `referenceID` | GUID gerado em `Reset()` | Identificador de somente leitura. Deixe como está. Em tempo de execução, o jogo troca esse valor pelo ID do jogador local. |
-| `healthBaseAmount` / `healthMaxAmount` | `100` / `100` | Vida no início de uma partida ou rodada e vida máxima. |
-| `healthRegenerationDelay` / `Rate` / `Cap` | `0` | Segundos até o início da regeneração, pontos de vida recuperados por segundo e valor em que a regeneração para. |
+| `referenceID` | novo GUID ao adicionar | Identificador de somente leitura. Não o altere. No jogo, é substituído pelo ID do jogador local. |
+| `healthBaseAmount` / `healthMaxAmount` | `100` / `100` | Vida inicial no início de uma partida ou rodada e vida máxima. |
+| `healthRegenerationDelay` / `Rate` / `Cap` | `0` | Tempo em segundos até o início da regeneração, vida recuperada por segundo e valor no qual a regeneração termina. |
 | `armorBaseAmount` / `armorMaxAmount` | `0` | Armadura inicial e máxima. |
-| `armorRegenerationDelay` / `Rate` / `Cap` | `0` | Segue as mesmas regras da regeneração de vida, mas para a armadura. |
+| `armorRegenerationDelay` / `Rate` / `Cap` | `0` | Equivalentes aos campos de regeneração de vida, para a armadura. |
 | `shieldBaseAmount` / `shieldMaxAmount` | `0` | Escudo inicial e máximo. |
-| `shieldRegenerationDelay` / `Rate` / `Cap` | `0` | Segue as mesmas regras da regeneração de vida, mas para o escudo. |
+| `shieldRegenerationDelay` / `Rate` / `Cap` | `0` | Equivalentes aos campos de regeneração de vida, para o escudo. |
 
-A regeneração começa `delay` segundos após o último dano e só ocorre enquanto o jogador não estiver caído e a taxa de regeneração for diferente de zero.
+A regeneração começa após `Delay` segundos desde o último dano e acrescenta `Rate` por segundo até atingir `Cap`. Só ocorre enquanto o valor está abaixo de `Cap` e o jogador não está caído. Por padrão, cada `Cap` vale `0`. Defina esse limite (geralmente com o valor máximo), pois sem isso não há regeneração.
 
 ## Números de dano [#damage-numbers]
 
-Os campos de números de dano ficam na seção `UI`, que o CCK acrescentou a `Health` na versão 4.0.2.
+Desde o CCK 4.0.2, esses campos ficam na seção UI do Inspector.
 
 | Campo | Tipo | Padrão | Descrição |
 |-------|------|---------|-------------|
-| `enableDamageNumbers` | `bool` | `false` | Mostra um número flutuante no ponto do impacto sempre que há dano. |
-| `customDamageNumbers` | `bool` | `false` | Cria um sistema de partículas separado para os números de dano, permitindo que o componente use uma textura e cores próprias. |
-| `damageNumberSheet` | `Texture2D` | nenhuma | Textura com os algarismos, passada ao material das partículas como `_DamageNumberSheet`. O CCK inclui exemplos em `Assets/CVR.CCK/Assets/Textures/` (`numbers.png`, `numbers_alternative.png`). |
-| `damageColor` | `Color` | vermelho | Passada como `_DamageColor`. |
-| `healingColor` | `Color` | verde | Passada como `_HealingColor`. |
+| `enableDamageNumbers` | `bool` | `false` | Exibe um número flutuante sempre que há dano ou cura. Acertos de um [Gun Controller](gun-controller), de um [CVR Damage Raycaster](cvr-damage-raycaster) ou de uma colisão de partículas exibem o número no ponto de impacto. Dano por contato com um gatilho, dano ao longo do tempo e outros danos sem ponto de impacto exibem o número na posição do próprio Combat System no mundo. |
+| `customDamageNumbers` | `bool` | `false` | Cria um sistema de partículas de números de dano independente para o componente, permitindo usar uma folha de dígitos e cores próprias. |
+| `damageNumberSheet` | `Texture2D` | nenhuma | Folha de dígitos usada para desenhar os números. O CCK inclui duas folhas de exemplo, `numbers.png` e `numbers_alternative.png`. |
+| `damageColor` | `Color` | vermelho | Cor dos números de dano. |
+| `healingColor` | `Color` | verde | Cor dos números de cura. |
 
-A textura e as duas cores só têm efeito com `customDamageNumbers` ativado.
+A folha e as duas cores só são usadas quando `customDamageNumbers` está ativado.
 
 ## Configurações gerais e reaparecimento [#general-and-respawn]
 
 | Campo | Tipo | Padrão | Descrição |
 |-------|------|---------|-------------|
-| `friendlyFire` | `bool` | `false` | Permite que jogadores causem dano a colegas de equipe. |
-| `respawnBehavior` | `RespawnBehavior` | `RespawnOnWorld` | Define o que acontece depois que o jogador é derrubado. Veja abaixo. |
+| `friendlyFire` | `bool` | `false` | Permite que jogadores causem dano a membros da própria equipe. Os jogadores que não entraram em uma equipe do [Game Instance Controller](game-instance-controller) contam como membros de uma mesma equipe. Com a opção desativada, fora de uma partida por equipes, o dano causado por outro jogador (ao disparar um Gun Controller ou segurar um [CVR Pickup Object](cvr-pickup-object)) não tem efeito. Danos sem jogador responsável, como um perigo do mundo, sempre se aplicam. Ative a opção para PvP todos contra todos, sem equipes. |
+| `respawnBehavior` | `RespawnBehavior` | `RespawnOnWorld` | O que acontece após o jogador ser derrubado. Consulte a tabela abaixo. |
 | `respawnPoint` | `Transform` | nenhum | Alvo usado por `RespawnOnPoint`. |
-| `respawnTime` | `float` | `10` | Segundos entre a queda e o reaparecimento do jogador. Um valor negativo desativa o reaparecimento automático. |
+| `respawnTime` | `float` | `10` | Tempo em segundos entre a queda e o reaparecimento do jogador. Um valor negativo desativa o reaparecimento automático. |
 
-O tipo `RespawnBehavior` tem quatro valores.
+`RespawnBehavior` tem quatro valores:
 
 | Valor | Comportamento |
 |-------|-----------|
-| `RespawnOnWorld` (0) | Faz o jogador reaparecer no ponto de entrada do [CVR World](cvr-world). |
+| `RespawnOnWorld` (0) | O jogador reaparece no ponto de entrada do [CVR World](cvr-world). |
 | `RespawnOnPoint` (1) | Teletransporta o jogador para `respawnPoint`. |
-| `RespawnInPlace` (2) | Revive o jogador onde ele caiu. |
-| `None` (3) | Desativa o reaparecimento automático. Chame `RespawnIfNecessary()` por conta própria. |
+| `RespawnInPlace` (2) | Revive o jogador no local em que foi derrubado. |
+| `None` (3) | Sem reaparecimento automático. O jogador permanece caído até o início de uma rodada do [Game Instance Controller](game-instance-controller) ou até que um script Lua chame `RespawnIfNecessary()` na build com scripts. |
 
-Quando é derrubado, o jogador solta tudo o que estiver segurando e só volta a se mover ou a usar objetos interativos depois de reaparecer.
+Ao ser derrubado, o jogador solta tudo o que está segurando e não consegue se mover nem usar objetos interativos até reaparecer. Os demais jogadores veem o avatar reproduzir a animação de morte do jogo durante o tempo de reaparecimento. Quando uma rodada do Game Instance Controller começa, todos os jogadores caídos reaparecem.
 
 ## Eventos [#events]
 
-| Evento | Dispara quando |
+| Evento | Quando dispara |
 |-------|-----------|
 | `playerDownEvent` | A vida do jogador local chega a 0. |
-| `playerHitEvent` | Um componente [Damage](damage) atinge o jogador local. |
-| `playerRespawnEvent` | O jogador reaparece depois de ser derrubado. |
-| `playerRevitalizeEvent` | O jogador recupera vida por um meio diferente da regeneração. |
-| `playerDownedEvent` (PVP) | Um jogador remoto reduz a vida do jogador local a 0. |
-| `downedAnotherPlayerEvent` (PVP) | O jogador local reduz a vida de um jogador remoto a 0. |
-| `playerGotHitEvent` (PVP) | O jogador local é atingido por um componente Damage de um jogador remoto. |
-| `hitAnotherPlayerEvent` (PVP) | O jogador local atinge um jogador remoto com um componente Damage. |
+| `playerHitEvent` | O jogador local recebe dano ou cura. Dispara uma vez para um único acerto, mas a cada quadro durante dano ao longo do tempo ou dano por contato, e também quando um valor de dano negativo cura o jogador. Danos bloqueados por Friendly Fire ou recebidos enquanto o jogador está caído não disparam o evento. |
+| `playerRespawnEvent` | O jogador reaparece após ser derrubado. |
+| `playerRevitalizeEvent` | Nunca, na build atual do jogo. |
+| `playerDownedEvent` (PVP) | O servidor informa que o jogador local foi derrubado. |
+| `downedAnotherPlayerEvent` (PVP) | O servidor informa que o jogador local derrubou outro jogador. |
+| `playerGotHitEvent` (PVP) | O servidor informa que o jogador local foi atingido. |
+| `hitAnotherPlayerEvent` (PVP) | O servidor informa que o jogador local atingiu outro jogador. |
 
-A classe base também define `damageReceivedEvent`, que fica oculto no Inspector, mas ainda passa pelo filtro do jogo. Ao carregar o mundo, o jogo aplica esse filtro a todos esses eventos, como faz com qualquer UnityEvent serializado.
+Os eventos `playerDownedEvent` e `playerGotHitEvent` só disparam quando o jogador caído ou atingido é o jogador local, independentemente de outro jogador ter causado o dano. Os eventos `downedAnotherPlayerEvent` e `hitAnotherPlayerEvent` só disparam quando o servidor identifica o jogador local como atacante.
 
-## Variáveis globais do shader [#shader-globals]
+Todos são Unity Events, executados no cliente do jogador local. Apenas as chamadas permitidas pelo jogo permanecem ativas após o carregamento do mundo (consulte [Componentes permitidos](/cck/allowed-components)).
 
-A cada quadro, o jogo define os valores das variáveis globais da tabela.
+## Variáveis globais de shader [#shader-globals]
 
-| Variável global | Valor |
-|--------|-------|
-| `_CVRCombatSystemHealth` | `(currentHealth, healthMaxAmount, healthRegenerationDelay, Time.time - healthRegenerationTimer)` |
-| `_CVRCombatSystemArmor` | `(currentArmor, armorMaxAmount, armorRegenerationDelay, Time.time - armorRegenerationTimer)` |
-| `_CVRCombatSystemShield` | `(currentShield, shieldMaxAmount, shieldRegenerationDelay, Time.time - shieldRegenerationTimer)` |
+Além dos números de dano, o jogo não oferece indicadores de vida, armadura ou escudo aos jogadores. Crie uma interface própria para exibir esses valores. Em um mundo, leia as variáveis globais de shader abaixo em um shader de HUD ou de tela. Em um avatar, uma entrada de [CVR Parameter Stream](cvr-parameter-stream) do tipo Current Health, Current Armor ou Current Shield lê o Combat System de quem usa o avatar e pode controlar o Animator do avatar.
+
+O jogo define estes vetores globais a cada quadro com o estado do jogador local:
+
+| Variável global | x | y | z | w |
+|--------|---|---|---|---|
+| `_CVRCombatSystemHealth` | vida atual | `healthMaxAmount` | `healthRegenerationDelay` | segundos desde o último dano |
+| `_CVRCombatSystemArmor` | armadura atual | `armorMaxAmount` | `armorRegenerationDelay` | segundos desde o último dano |
+| `_CVRCombatSystemShield` | escudo atual | `shieldMaxAmount` | `shieldRegenerationDelay` | segundos desde o último dano |
+
+A regeneração começa quando w atinge z.
 
 ## Observações [#notes]
 
-Como o jogo define o campo estático `CombatSystem.Instance` em `Start`, só um Combat System fica ativo por vez.
-
-No jogo, a classe `Health` também tem o campo `controlMode` (`Local` ou `Server`), que o CCK não serializa. O jogo só processa a regeneração e o dano ao longo do tempo no modo `Local`.
-
-Como `RespawnIfNecessary()` é um método público, é possível chamá-lo para forçar o reaparecimento enquanto o jogador estiver caído.
+Use um Combat System por mundo. Se houver vários, o jogo usa apenas o último a ser iniciado.
 
 ## Tópicos relacionados [#related]
 
 Consulte [Damage](damage), [Object Health](object-health) e [Game Instance Controller](game-instance-controller).
-
-## Código-fonte [#source]
-
-`ABI.CCK.Components.CombatSystem` e `ABI.CCK.Scripts.Health`, ambos em `Assembly-CSharp.dll`.

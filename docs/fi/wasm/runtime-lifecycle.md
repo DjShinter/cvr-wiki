@@ -1,177 +1,128 @@
 ---
-title: Ajonaikainen elinkaari
-description: CVR:n WASM-skriptin vaiheet WasmVMAnchor-komponenttiin tallennetun moduulin lataamisesta tapahtumien välitykseen ja virtuaalikoneen purkuun.
+title: Skriptin elinkaari
+description: ChilloutVR:n WASM-skriptin käynnistyminen, konstruktorin, Inspectorin arvojen, Awake-, OnEnable- ja Start-metodien järjestys, ruutukohtainen suoritus eri peliasiakkaissa sekä sisällön poiston ja maailman uudelleenlatauksen vaikutukset.
 tags: [wasm, lifecycle]
-source: "WasmScripting.WasmVM (Assembly-CSharp.dll)"
-sourceHash: "a866cb8f0407"
+source: "WasmScripting.WasmRuntimeBehaviour (Assembly-CSharp.dll)"
+sourceHash: "85f7cf74fe72"
 ---
 
-Skriptin elinkaari alkaa sisällön juuriobjektista, jonka `WasmVMAnchor`-komponentti sisältää käännetyn `WasmModuleAsset`-resurssin. Sisällön latautuessa CVR lisää `WasmVM`-komponentin, lataa tai kääntää moduulin ja luo moduulin instanssin maailman tai propin linkittäjällä. CVR luo sitten kunkin käyttäytymiskomponentin instanssin ja deserialisoi sen tilan vienneillä `scripting_create_instance` ja `scripting_deserialize_instance`. Alustuksen jälkeen isäntä välittää skriptille Unityn tapahtumat, fysiikkatapahtumat ja pelitapahtumat `scripting_call_*`-vientien kautta.
+WASM-skripti noudattaa Unitysta tuttua järjestystä (`Awake`, `OnEnable`, `Start` ja sitten ruututapahtumat), mutta sitä edeltää muutama vaihe, joissa asetetaan Inspectorin arvot. Maailmaskriptit suoritetaan jokaisessa peliasiakkaassa, avatarien ja propien skriptit vain niissä peliasiakkaissa, joiden Scripts-sisältösuodatin sallii ne. Sivulla käydään läpi skriptin elinkaari lataamisesta poistamiseen sekä elinkaaren testaus.
 
-## Elinkaaren vaiheet [#stages]
+## Skriptien käynnistyminen
 
-1. [Koontiprosessi](build-pipeline.md) kääntää C#-koodin tiedostoon `Assets/WasmModule.wasm`, korvaa kunkin `WasmBehaviour`-komponentin `WasmRuntimeBehaviour`-komponentilla ja täyttää `WasmVMAnchor`-komponentin kentät `behaviourInfos`, `moduleAsset`, `definedGameEvents` ja `bindingVersion`.
-2. Sisällön latauksessa `WasmScriptingBridge` kytkee WASM-alustuksen kahteen eri kohtaan. Propeja ja avatareja ladattaessa tehtävä `SetupWasmOnGameObject` kutsuu metodia `WasmVM.Setup` linkittäjällä `WasmManager.PropLinker`. Maailman skenen lataustapahtuman jälkeen `SetupWasmInScene` käyttää linkittäjää `WasmManager.WorldLinker` kaikkien maailman suodatuksessa kerättyjen `WasmRuntimeBehaviour`-komponenttien alustamiseen.
-3. Virtuaalikoneen alustuksessa CVR lataa moduulin, luo Store- ja moduuli-instanssit ja kutsuu alustusvientejä. Sen jälkeen CVR luo käyttäytymiskomponenttien instanssit ja deserialisoi niiden tilan.
-4. Unityn takaisinkutsut komponenteissa `WasmVM` ja `WasmRuntimeBehaviour` sekä CVR:n pelitapahtumat välittyvät kutsuina vierasmoduuliin.
-5. Purun yhteydessä `WasmVM.OnDestroy` vapauttaa Store- ja Module-instanssit. Pelin sulkeutuessa `WasmManager.OnDestroy` vapauttaa myös linkittäjät sekä Engine- ja Config-instanssit.
+| Sisältö | Moduulin käynnistymisajankohta |
+| --- | --- |
+| Maailma | Maailman skenen latautuessa, ennen kuin yksikään skenen objekti suorittaa metodin `Awake`. |
+| Prop | Propin latautuessa, ennen sen ilmestymistä. |
+| Avatar | Avatarin latautuessa pelaajalle, ennen sen ilmestymistä. |
 
-Jos maailman käsittely tapahtuu liian myöhään eli `FilteredInCVRWorldAwake` on epätosi, latauksen välittäjä jättää alustuksen kokonaan tekemättä ja kirjoittaa lokiin viestin ”World processing was done late, WASM will not be available for this world.”
+Kun peliasiakas lataa moduulin ensimmäisen kerran, se kääntää moduulin ja säilyttää käännetyn kopion välimuistissaan. Saman sisällön myöhemmät latauskerrat alkavat siksi nopeammin.
 
-## Virtuaalikoneen alustus [#setup-per-vm]
+Moduulin käynnistyessä peli luo kerralla sisällön kaikki skriptit sekä aktiivisiin että epäaktiivisiin objekteihin. Tavalliset Unityn takaisinkutsut seuraavat objektien aktivoituessa.
 
-Seuraavassa on lyhennetty versio `WasmVM.Setup`-metodista, joka kuuluu luokkaan `WasmVM`.
+1. Peli luo jokaisen skriptiobjektin operaattorilla `new`, jolloin suoritetaan konstruktori ja kenttien alustimet. Inspectorin arvoja ei ole vielä asetettu.
+2. Peli asettaa koonnissa tallennetut Inspectorin arvot vuorotellen kuhunkin skriptiin ja kutsuu heti kunkin skriptin metodia `OnAfterDeserialize`, kun sen omat arvot on asetettu. Muiden skriptien arvot voivat siinä vaiheessa vielä puuttua, joten älä lue muiden skriptien kenttiä metodissa `OnAfterDeserialize`.
+3. Jokaisessa aktiivisessa objektissa suoritetaan `Awake` ja sen jälkeen `OnEnable`, jos komponentti on käytössä.
+4. Jos komponentti on käytössä, `Start` suoritetaan ennen skriptin ensimmäistä `Update`-kutsua.
+5. Ruututapahtumat alkavat.
+
+Koska vaiheet 1 ja 2 valmistuvat kaikissa skripteissä ennen yhtäkään `Awake`-kutsua, jokainen skripti voi turvallisesti käyttää viitteitä muihin skripteihin metodissa `Awake`. Niiden kentissä ovat jo Inspectorin arvot. Epäaktiivisessa objektissa olevan skriptin vaiheet 1 ja 2 toteutuvat latauksessa, mutta `Awake` suoritetaan vasta, kun objekti aktivoituu ensimmäisen kerran. Aktiivisessa objektissa olevan käytöstä poistetun komponentin `Awake` suoritetaan, mutta `OnEnable` ja `Start` odottavat komponentin käyttöönottoa. Kun komponentti poistetaan käytöstä ja otetaan uudelleen käyttöön, kutsutaan metodeja `OnDisable` ja `OnEnable`, mutta `Awake` tai `Start` ei toistu.
+
+Konstruktori, kenttien alustimet ja `OnAfterDeserialize` ovat riskialttiita vaiheita, koska niissä syntyvä poikkeus pysäyttää koko moduulin (katso [Skriptien suoritus](architecture.md#when-your-script-throws)). Pidä ne yksinkertaisina ja tee varsinainen työ metodissa `Awake` tai `Start`.
+
+Seuraava skripti kirjaa jokaisen vaiheen lokiin, joten suoritusjärjestystä voi seurata pelin lokista.
 
 ```csharp
-LoadCachedWasmModule(assetInfo, moduleAsset, out _module);
-_store = new Store(WasmManager.Engine);
-FillNonLinkedWithEmptyStubs(linker, _store, _module);
-MTJobManager.RunOnMainThread("InitializeVM", () => {
-    _accessManager = new WasmAccessManager(rootTransform);
-    StartEpochTimer();
-    _instance = linker.Instantiate(_store, _module);
-    _data = new VMData { VM = this, AccessManager = _accessManager,
-        Memory = _instance.GetMemory("memory"),
-        GuestAlloc = _instance.GetFunction<int, int>("scripting_alloc"),
-        GuestRaiseException = _instance.GetAction<int, int, int>("scripting_raise_exception") };
-    _instance.GetAction("_initialize")?.Invoke();
-    _instance.GetAction("scripting_initialize")?.Invoke();
-    // look up scripting_create_instance / scripting_deserialize_instance
-    InitializeEvents();
-    WasmNetworkManager.RegisterVM(this);
-    // CreateInstance for every behaviour, then DeserializeInstance for every behaviour
-    StopEpochTimer();
-}, true);
-```
+using UnityEngine;
+using WasmScripting;
 
-Propin tai avatarin moduulin lataus ja tynkien lisääminen tapahtuvat sisällönlataajan taustatehtävässä. Moduuli-instanssi luodaan pääsäikeessä, jossa tehdään myös kaikki kutsut vierasmoduuliin. Jos alustuksessa syntyy poikkeus, CVR kirjaa sen lokiin ja merkitsee virtuaalikoneen kaatuneeksi asettamalla lipun `IsCrashed`.
+public partial class LifecycleLogger : WasmBehaviour
+{
+    public string label = "A";
+    private int frames;
 
-### Moduulivälimuisti [#module-cache]
+    public LifecycleLogger()  { Debug.Log("[Life] constructor, label is still the default"); }
+    void OnAfterDeserialize() { Debug.Log("[Life] OnAfterDeserialize, label = " + label); }
+    void Awake()              { Debug.Log("[Life] Awake " + label); }
+    void OnEnable()           { Debug.Log("[Life] OnEnable " + label); }
+    void Start()              { Debug.Log("[Life] Start " + label); }
 
-`LoadCachedWasmModule` laskee moduulin tavuista FNV-1a-tiivisteen ja etsii sen perusteella serialisoitua moduulia sisällön välimuistista. Löytynyt moduuli ladataan kutsulla `Module.DeserializeFile`. Kun peliasiakas toimii Winen tai Protonin kautta, moduuli ladataan tavutaulukosta kutsulla `Module.Deserialize`. Jos välimuistissa ei ole moduulia, metodi kääntää sen kutsulla `Module.FromBytes` ja tallentaa kutsun `module.Serialize()` tuloksen välimuistiin. Metodi turvautuu käännökseen myös silloin, kun välimuistin lukeminen epäonnistuu.
+    void Update()
+    {
+        if (frames++ < 2) Debug.Log("[Life] Update " + label);
+    }
 
-### Tynkien lisääminen [#stub-filling]
-
-`FillNonLinkedWithEmptyStubs` käy läpi moduulin funktiotuonnit ja korvaa jokaisen linkittäjästä puuttuvan tuonnin tyngällä, joka nollaa kutsun tulokset. Näin propin moduuli latautuu silloinkin, kun se tuo vain maailmoissa käytettävän funktion, ja uudemmalla CCK:lla koottu moduuli toimii myös vanhemmassa peliasiakkaassa.
-
-## Käyttäytymiskomponentin instanssin luonti [#per-behaviour-instantiation]
-
-```csharp
-long handle = _data.AccessManager.FromObject(behaviour, CVRScriptScopeContext.Self, overrideScope: true);
-_createInstance(handle, behaviour.info.behaviourId);
-
-int state = behaviour.serializationData.MarshalSerializedObject(_data);
-_deserializeInstance(handle, state);
-```
-
-`behaviourId` kertoo käyttäytymiskomponentin luokan indeksin buildissa. `WasmBuildProcessor` järjestää luokat niiden nimistä laskettujen FNV-1a-tiivisteiden mukaan ja numeroi ne nollasta alkaen, jotta vierasmoduuli voi luoda tunnisteen perusteella oikean aliluokan instanssin. Jos jompikumpi kutsu päättyy WASM-suoritusvirheeseen, CVR kirjaa lokiin viestin ”WasmVM threw a trap exception”, asettaa lipun `IsCrashed` ja poistaa `WasmVM`-komponentin käytöstä.
-
-Ajon aikana kutsulla `WasmUtils.AddWasmBehaviour` lisätyt käyttäytymiskomponentit kulkevat eri reittiä, metodin `WasmRuntimeBehaviour.LateInitialize` kautta.
-
-## Tapahtumaviennit [#event-export-table]
-
-`WasmVM.InitializeEvents` hakee alla luetellut vierasmoduulin viennit vain kerran, sillä ne tallennetaan välimuistiin.
-
-### Unityn elinkaaritapahtumat [#unity-lifecycle]
-
-Yksittäisen käyttäytymiskomponentin tapahtumat, kuten `Awake`, `Start`, `OnEnable`, `OnDisable`, `OnDestroy` sekä renderöinti- ja hiiritapahtumat, välitetään saman viennin kautta. Viennin `scripting_call_event(handle, scriptEventId)` argumentti `scriptEventId` saa arvonsa luettelotyypistä `WasmScripting.Enums.ScriptEvent`.
-
-Päivitystapahtuma välitetään yhdellä kutsulla kaikille aktiivisille käyttäytymiskomponenteille.
-
-| Vierasmoduulin vienti | Kutsuja |
-| --- | --- |
-| `scripting_call_update(behavioursPtr, count)` | `WasmVM.Update` |
-| `scripting_call_post_update(...)` | `CVRFrameDriver.OnPostUpdate` |
-| `scripting_call_late_update(...)` | `WasmVM.LateUpdate` |
-| `scripting_call_post_late_update(...)` | `CVRFrameDriver.OnPostLateUpdate` |
-| `scripting_call_fixed_update(...)` | `WasmVM.FixedUpdate` |
-| `scripting_call_post_fixed_update(...)` | `CVRFrameDriver.OnPostFixedUpdate` |
-
-`behavioursPtr` osoittaa `long[count]`-taulukkoon, johon isäntä kokoaa käyttäytymiskomponenttien kahvat. Isäntä varaa taulukon vierasmoduulin muistista joka kutsulla.
-
-### Fysiikka [#physics]
-
-| Vierasmoduulin vienti | Merkitys |
-| --- | --- |
-| `scripting_call_on_collision_enter(handle, collisionHandle)` | `OnCollisionEnter` |
-| `scripting_call_on_collision_stay(handle, collisionHandle)` | `OnCollisionStay` |
-| `scripting_call_on_collision_exit(handle, collisionHandle)` | `OnCollisionExit` |
-| `scripting_call_on_trigger_enter(handle, colliderHandle, colliderTypeId)` | `OnTriggerEnter` |
-| `scripting_call_on_trigger_stay(handle, colliderHandle, colliderTypeId)` | `OnTriggerStay` |
-| `scripting_call_on_trigger_exit(handle, colliderHandle, colliderTypeId)` | `OnTriggerExit` |
-
-`colliderTypeId` saadaan `TypeMap`-tyyppikartasta, jotta vierasmoduuli voi käyttää juuri kyseisen törmäytintyypin käärettä.
-
-### Skriptitapahtumat [#script-events]
-
-Uudelleenkytketyt Unity-tapahtumat ja `TriggerScriptEvent` välittyvät vierasmoduuliin seuraavien vientien kautta.
-
-| Vierasmoduulin vienti | Argumentti |
-| --- | --- |
-| `scripting_call_trigger_script_event(handle, namePtr, nameLen)` | Ei argumenttia |
-| `scripting_call_trigger_script_event_string(handle, namePtr, nameLen, argPtr, argLen)` | Merkkijono |
-| `scripting_call_trigger_script_event_int(handle, namePtr, nameLen, value)` | Kokonaisluku |
-| `scripting_call_trigger_script_event_float(handle, namePtr, nameLen, value)` | Liukuluku |
-| `scripting_call_trigger_script_event_bool(handle, namePtr, nameLen, value)` | Totuusarvo i32-muodossa |
-| `scripting_call_trigger_script_event_object(handle, namePtr, nameLen, objHandle, objTypeId)` | Kääreeseen pakattu objekti |
-| `scripting_call_on_delegate_invoke(delegateId, argsPtr)` | Isännän tapahtumatilaukset |
-
-### Pelitapahtumat [#game-events]
-
-| Vierasmoduulin vienti | Merkitys |
-| --- | --- |
-| `CVR_WasmBehaviour_OnPlayerEvent(behavioursPtr, count, playerHandle, scriptEventId)` | `OnPlayerJoined`, `OnPlayerLeft`, `OnPlayerRespawned` sekä pelaajien laukaisu- ja törmäystapahtumat |
-| `CVR_WasmBehaviour_OnPropEvent(behavioursPtr, count, propHandle, scriptEventId)` | `OnPropSpawned`, `OnPropDespawned` |
-| `CVR_WasmBehaviour_OnPropTriggerEvent(handle, propHandle, colliderHandle, scriptEventId)` | Esineiden laukaisutapahtumat |
-| `CVR_WasmBehaviour_OnPropCollisionEvent(handle, propHandle, collisionHandle, scriptEventId)` | Esineiden törmäystapahtumat |
-| `CVR_WasmBehaviour_OnPortalEvent(behavioursPtr, count, portalHandle, scriptEventId)` | `OnPortalCreated`, `OnPortalDestroyed` |
-| `CVR_WasmBehaviour_OnInstanceOwnerChanged(behavioursPtr, count, playerHandle)` | `OnInstanceOwnerChange` välitetään vain omistajan vaihtuessa. `Networking.GetInstanceOwner()` ei palauta nykyisessä koontiversiossa todellista pelaajaa, joten valitse ohjaava pelaaja muulla tavalla. Katso [Verkkoliikenne](networking.md#authority-patterns). |
-| `CVR_WasmBehaviour_OnInputReady(behavioursPtr, count)` | `OnInputReady` |
-| `CVR_Networking_OnReceiveMessage(senderHandle, msgPtr, msgLen)` | Saapuva verkkoviesti |
-| `CVR_WorldPermissions_OnWorldPermissionsChanged(structPtr)` | Vain maailman virtuaalikoneille |
-| `CVR_Input_GetInputPointer() -> i32` | Luetaan kerran alustuksessa. Palauttaa osoitteen, johon isäntä kirjoittaa `CVRInputStruct`-tietuerakenteen. |
-
-Isäntä tilaa vain pelitapahtumat, jotka vähintään yksi moduulin käyttäytymiskomponentti määrittelee (`WasmVMAnchor.definedGameEvents`). Skripteissä käytettävien tapahtumien koko luettelo on sivulla [Tapahtumat](events.md).
-
-## Tapahtumakutsun vaiheet [#per-call-sequence]
-
-Tapahtumien välityksessä toistuvat samat neljä vaihetta.
-
-1. Isäntä lopettaa käsittelyn heti, jos `IsCrashed` on asetettu. Päivitys- ja pelitapahtumien käsittely päättyy myös, jos aktiivisia käyttäytymiskomponentteja ei ole.
-2. Isännän kutsuma `StartEpochTimer()` asettaa arvon `VMData.Current`, täydentää aikavarantoa ja käynnistää [laskentabudjetin valvonnan](limits.md#compute-budget).
-3. Isäntä muuntaa argumentit vierasmoduulin käyttämään muotoon, kirjoittaa ne vierasmoduulin muistiin ja kutsuu vientiä.
-4. Isännän kutsuma `StopEpochTimer()` vähentää kuluneen ajan aikavarannosta ja jättää ajastinsäikeen odottamaan.
-
-Tässä buildissa CVR sieppaa poikkeuksen `TrapException` vain alustuksen, instanssin luonnin tai deserialisoinnin aikana. Tavallisen tapahtuman aikana syntyneen WASM-suoritusvirheen CVR kirjaa Unityn lokiin merkitsemättä virtuaalikonetta kaatuneeksi.
-
-## Poikkeusten käsittely [#exception-flow]
-
-Sidonnat suorittavat koodinsa `try`/`catch`-rakenteessa, jotta poikkeukset voidaan välittää metodille `WasmBindingUtils.RaiseException`.
-
-```csharp
-catch (Exception exception) {
-    WasmBindingUtils.RaiseException(current, exception, "Transform_set_position_1");
+    void OnDisable()          { Debug.Log("[Life] OnDisable " + label); }
+    void OnDestroy()          { Debug.Log("[Life] OnDestroy " + label); }
 }
 ```
 
-`RaiseException` kirjaa poikkeuksen virheenä lokiin ja etsii poikkeustyypin numeerista tunnistetta käymällä läpi tyypin kantatyypit. Metodi kirjoittaa sitten UTF-8-viestin vierasmoduulin muistiin kutsun `scripting_alloc` avulla ja kutsuu vientiä `scripting_raise_exception(id, msgPtr, msgLen)`. Tässä buildissa `BindingManager.Initialize` rekisteröi ainoastaan `System.Exception`-tyypin tunnisteella 1, joten skripti saa aina yleisen poikkeuksen, joka sisältää isännän viestin. Tunnista skriptissä siepattu poikkeus viestin perusteella.
+## Ruututapahtumat
 
-## Virtuaalikoneen purku [#teardown]
+Jokainen aktiivisessa objektissa käyttöön otettu skripti saa ne ruututapahtumat, jotka se määrittelee.
 
-`WasmRuntimeBehaviour` välittää vierasmoduulille tapahtuman `OnDestroy`, jos käyttäytymiskomponentti on määritellyt sen. Sen jälkeen `WasmVM.OnDestroy` asettaa tilan `Disposed`, peruu ruutuajurin, pelitapahtumien, syötteen ja maailman käyttöoikeuksien tilaukset sekä irrottaa isännän tapahtumankäsittelijät. Metodi tyhjentää arvon `VMData.Current`, vapauttaa Store- ja Module-instanssit ja kutsuu lopuksi metodia `WasmNetworkManager.UnregisterVM`. Pelin sulkeutuessa `WasmManager.OnDestroy` vapauttaa molemmat linkittäjät sekä Engine- ja Config-instanssit ja pysäyttää ajastinsäikeen.
-
-Maailman purkamisen yhteydessä `WasmGlobalStateGuards.RestoreAll()` palauttaa myös maailmaskriptien muuttaman globaalin tilan. Tilaa suojaavat toiminnot kuvataan sivulla [Rajoitukset](limits.md#guards).
-
-## Lähde [#source]
-
-| Lähde | Sisältö |
+| Tapahtuma | Ajankohta |
 | --- | --- |
-| `WasmVM` | Alustus, moduulivälimuisti, tapahtumat, aikavaranto ja purku |
-| `WasmRuntimeBehaviour` | Käyttäytymiskomponenttikohtaiset Unityn takaisinkutsut |
-| `VMData` | Virtuaalikonekohtaiset tiedot, joita sidonnat lukevat |
-| `WasmBindingUtils` | `RaiseException` |
-| `WasmScriptingBridge` | Kytkentä sisällön lataukseen ja linkittäjän valinta |
+| `FixedUpdate` | Nolla kertaa tai useammin ruudussa, fysiikka-askeleen yhteydessä. Askeleen pituus riippuu pelaajan ruudunpäivitysnopeuden asetuksesta tai VR-lasien virkistystaajuudesta, joten lue `Time.fixedDeltaTime` äläkä oleta arvoksi 0,02 sekuntia. |
+| `PostFixedUpdate` | Jokaisen fysiikka-askeleen jälkeen, kun peli ja kaikki muut skriptit ovat suorittaneet metodinsa `FixedUpdate`. |
+| `Update` | Kerran ruudussa. |
+| `PostUpdate` | Kun peli ja kaikki muut skriptit ovat suorittaneet metodin `Update`. |
+| `LateUpdate` | Kerran ruudussa, animaation jälkeen. |
+| `PostLateUpdate` | Metodin `LateUpdate` jälkeen, kun peli on asettanut kaikkien pelaajien asennot kyseistä ruutua varten. Lue luiden ja katselupisteiden lopulliset sijainnit tässä tapahtumassa. |
+| `OnInputReady` | Kerran ruudussa, kun peli on kerännyt kyseisen ruudun syötteet. |
 
-## Aiheesta lisää [#related]
+Pelitapahtumat, kuten `OnPlayerJoined`, `OnPropSpawned` tai verkkoviestin saapuminen, välitetään näiden tapahtumien välissä aina, kun peli laukaisee ne. Ruututapahtumat ja useimmat pelitapahtumat saavuttavat vain aktiivisissa objekteissa olevat käytössä olevat skriptit. `OnWorldPermissionsChanged` välitetään maailman kaikille skripteille, ja laukaisu- ja törmäystapahtumat välitetään myös käytöstä poistetuille skripteille, kuten Unityssa. Sivulla [Tapahtumat](events.md) luetellaan kaikki tapahtumat ja niiden ajankohdat.
 
-Skriptien käytettävissä olevat tapahtumat löytyvät sivulta [Tapahtumat](events.md). [Arkkitehtuuri](architecture.md) käsittelee järjestelmän rakennetta ja [Käyttöoikeudet](permissions.md) sidontojen mahdollisia poikkeuksia.
+Yhden tapahtuman aikana skriptejä ei suoriteta määrätyssä järjestyksessä. Attribuutti `[DefaultExecutionOrder]` kääntyy, mutta sillä ei ole vaikutusta nykyisessä CCK:ssa (katso [Suoritusjärjestys](events.md#execution-order)).
+
+## Skriptien suorittajat
+
+Jokainen instanssin peliasiakas lataa maailman ja kaikki propit ja avatarit, joita pelaajan suodattimet eivät estä. Maailmaskriptit suoritetaan jokaisessa peliasiakkaassa. Avatarin ja propin skriptit suoritetaan vain, jos pelaajan Scripts-sisältösuodatin sallii ne. Pelaaja määrittää suodattimen Settings-asetusten Content Filters -välilehdellä erikseen avatareille ja propeille. Oletuksena suodatin sallii pelaajan oman ja hänen ystäviensä avatarien ja propien skriptit. Pelaajan peliasiakkaassa ei siis ole lainkaan kopiota skriptistä, jos avatarin käyttäjä tai propin maailmaan tuonut pelaaja ei ole hänen ystävänsä. Kun pelaaja pakottaa avatarin näkyviin omilla moderointivalinnoillaan, sen skriptit suoritetaan suodattimen asetuksesta riippumatta. Propin pakottaminen näkyviin ei vaikuta skriptien suoritukseen. Maailmoja ei suodateta koskaan.
+
+Skriptin poistamisesta ei ilmoiteta sisällöntuottajalle eikä pelaajalle. Kyseisessä peliasiakkaassa avatar tai prop toimii ilman skriptiä eikä vastaanota tai lähetä sen verkkoviestejä. Suunnittele sisältö niin, että se näyttää ja toimii hyväksyttävästi myös ilman skriptiä. Kun Experimental-asetusten Content Filter -kohdassa on valittu Enable Verbose Logging, pelaajan lokissa näkyy esimerkiksi rivejä `Destroying WasmRuntimeBehaviour on <name>.` ja `Destroying WasmVMAnchor on <name>.`
+
+Yhden peliasiakkaan kopiossa tehdyt muutokset eivät välity muille, ellei niitä lähetetä [verkkorajapinnan](networking.md) kautta. `WasmUtils.GetOwnerContext()` kertoo kopion omistajakontekstin.
+
+| Sisältö | `GetOwnerContext()` omistajan peliasiakkaassa | Kaikissa muissa peliasiakkaissa |
+| --- | --- | --- |
+| Maailma | `Any` | `Any` |
+| Prop | `Self` propin maailmaan tuoneen pelaajan peliasiakkaassa | `Other` |
+| Avatar | `None` pelin nykyisessä buildissa, myös avatarin käyttäjällä | `None` |
+
+Anna propin maailmaan tuoneen pelaajan peliasiakkaassa olevan kopion tehdä päätökset ja välittää ne muille. Maailmassa jokainen peliasiakas suorittaa samaa skriptiä, joten valitse itse tilasta vastaava pelaaja. Yleensä tähän valitaan pelaaja, jonka verkkotunniste on pienin, koska jokainen peliasiakas päätyy näin samaan tulokseen (katso [Ohjausvastuun jakaminen](networking.md#authority-patterns)). `Networking.GetInstanceOwner()` ei palauta pelin nykyisessä buildissa todellista pelaajaa, joten älä perusta ratkaisua siihen.
+
+Myöhemmin liittyvän pelaajan peliasiakas lataa sisällön alusta. Sen kopio aloittaa edellä kuvatusta vaiheesta 1 Inspectorin arvoilla eikä muiden peliasiakkaiden senhetkisestä tilasta, joten anna uusien pelaajien pyytää nykyinen tila siitä vastaavalta pelaajalta. Maailmassa `OnPlayerJoined` laukeaa myös jokaiselle instanssissa jo olevalle pelaajalle, koska peliasiakas lataa maailman ennen instanssiin yhdistämistä. Prop tai avatar latautuu vasta näiden pelaajien saavuttua, joten se ei saa heistä tapahtumaa `OnPlayerJoined`. Muodosta sen ensimmäinen pelaajaluettelo kutsulla `Player.GetAllPlayers()` metodissa `Start`. Ohita kummassakin tapauksessa luettelossa jo olevat pelaajat.
+
+## Ajon aikana luodut skriptit
+
+Maailmaskripti voi kopioida objekteja metodilla `Instantiate`. Kopion jokainen skripti luodaan ja sille asetetaan koonnissa tallennetut Inspectorin arvot alkuperäisen objektin nykyisten kenttäarvojen sijaan. Sen jälkeen suoritetaan `Awake`, `OnEnable` ja `Start` kuten muillakin skripteillä. Alkuperäisen on oltava sisältöön kuuluva objekti, ei projektin prefab-resurssi.
+
+Kutsu `gameObject.AddComponent<MyScript>()` omalle skriptiluokalle aiheuttaa pelin nykyisessä buildissa poikkeuksen maailman ja propin skripteissä (se toimii vain CCK:n testitilassa editorissa). Lisää skripti objektiin Unityssa siten, että komponentti on poissa käytöstä, ja ota se käyttöön tarvittaessa. Tällöin suoritetaan `OnEnable`, ja `Start` suoritetaan ennen seuraavaa `Update`-kutsua.
+
+## Skriptien pysähtyminen
+
+Objektiin kohdistuva kutsu `SetActive(false)` tai skriptille tehtävä asetus `enabled = false` kutsuu metodia `OnDisable`. Skripti lakkaa saamasta ruututapahtumia, kunnes se otetaan uudelleen käyttöön. Kun omaan sisältöön kuuluvalle objektille kutsutaan metodia `Destroy` (maailman ja propin skripteissä), sen skriptien `OnDisable` ja `OnDestroy` suoritetaan ruudun lopussa.
+
+Koko sisältö poistetaan seuraavissa tapauksissa.
+
+| Sisältö | Poistoajankohta |
+| --- | --- |
+| Prop | Propin maailmaan tuonut pelaaja, metodia `Prop.Destroy()` kutsuva skripti tai peli poistaa propin, tai paikallinen pelaaja poistuu instanssista. |
+| Avatar | Avatarin käyttäjä vaihtaa avataria tai poistuu instanssista. Katsojan peliasiakkaassa avatar poistetaan myös, kun se on pysynyt piilossa etäisyyden tai katsojan näkyvien avatarien määrärajan vuoksi 60 sekuntia (oletusarvo). Kun avatar tulee uudelleen näkyviin, sen lataus alkaa vaiheesta 1. |
+| Maailma | Pelaaja poistuu maailmasta, liittyy toiseen instanssiin tai lataa maailman uudelleen. |
+
+Unity tuhoaa tällöin sisällön objektit, ja peli poistaa moduulin samassa vaiheessa. Käytä metodeja `OnDisable` ja `OnDestroy` silloin vain oman moduulin sisäiseen siivoukseen. Kun moduuli poistetaan, lähetysjonossa vielä odottavat viestit hylätään, joten ilmoita tärkeistä asioista muille pelaajille jo aiemmin. Kenttien arvot ja `static`-kentät katoavat moduulin mukana. Jos tietoja tarvitaan seuraavalla käynnillä, maailmaskriptin on tallennettava ne [tiedostotallennuksella](file-storage.md).
+
+Maailman purkautuessa peli palauttaa myös maailmaskriptien mahdollisesti muuttamat globaalit asetukset, kuten `Time.timeScale`, painovoiman, varjoasetukset, varjostimien globaalit arvot ja NavMesh-tiedot (katso [Rajoitukset](limits.md#guards)). Kun maailma ladataan uudelleen, moduuli aloittaa vaiheesta 1 Inspectorin arvoilla kuten ensimmäiselläkin latauskerralla. Pelaajan maailman käyttöoikeuspyynnössä tekemät valinnat säilyvät käyntien välillä (katso [Maailman käyttöoikeudet](world-permissions.md)).
+
+## Elinkaaren testaus
+
+Kokoa maailma tai avatar CCK:n ohjauspaneelin Build & Test -toiminnolla ja lataa se ChilloutVR:ään paikallisessa peliasiakkaassa, jossa suoritukseen pätevät pelin todelliset säännöt. Pelin nykyisessä buildissa Build & Test ei tuo propeja maailmaan, joten lähetä prop ja tuo se maailmaan skriptin testaamista varten. Myös CCK:n testitila Unity-editorissa suorittaa skriptit. Napsauta CCK:n ohjauspaneelin Builder-välilehdellä Selected Content -valikon oikealla puolella olevaa pientä nuolipainiketta ja valitse Test in PlayMode. Lopeta valitsemalla samasta valikosta Exit PlayMode. Skriptien `Debug.Log`-tulosteet näkyvät Unityn Console-ikkunassa, mutta siellä kaikki skriptit suoritetaan omistajina täydellä käyttöoikeudella. Pelissä ilmenevä käyttöoikeusvirhe tai avatarin skriptin aiheuttama poikkeus ei siis tule näkyviin editorissa.
+
+Build & Test -sisältö on olemassa vain paikallisessa peliasiakkaassa. Testimaailma avataan paikalliseen testi-instanssiin, jossa on vain paikallinen pelaaja, eivätkä muut pelaajat koskaan saa testiavataria. Kun toiminta riippuu siitä, missä koodi suoritetaan, lähetä sisältö ja liity samaan instanssiin toisesta peliasiakkaasta esimerkiksi toisella tilillä tai ystävän avulla. Kun paikallinen pelaaja tuo propin maailmaan, se ilmoittaa hänen peliasiakkaassaan arvon `Self` ja toisessa peliasiakkaassa arvon `Other`. Vasta toisessa peliasiakkaassa näkyy, mitä myöhemmin liittyvä pelaaja näkee. Scripts-sisältösuodattimen oletusasetuksilla ystävän peliasiakas suorittaa avatarin ja propin skriptit, tuntemattoman pelaajan asiakas ei. Testaa muut kopiot peliasiakkaassa, jonka pelaaja on sisällön omistajan ystävä (tai jonka Scripts-suodattimen asetuksena on Show). Tarkista myös, miltä sisältö näyttää muille pelaajille, peliasiakkaassa, jonka pelaaja ei ole ystävä tai jonka Scripts-suodattimen asetuksena on Hide.
+
+Ota pelin loki talteen ennen pelin uudelleenkäynnistystä, koska jokainen käynnistys korvaa sen. Sivulla [Kääntäjän virheet ja virheenkorjaus](errors-and-debugging.md) kerrotaan lokin sijainti ja etsittävät rivit.
+
+## Aiheesta lisää
+
+[Tapahtumat](events.md) luettelee kaikki tapahtumat allekirjoituksineen, [Skriptien suoritus](architecture.md) kuvaa skriptien jakamat tiedot ja poikkeusten vaikutukset, [Serialisointi](serialization.md) kertoo, mitkä Inspectorin arvot välittyvät kenttiin, ja [Verkkoliikenne](networking.md) neuvoo pitämään peliasiakkaiden tilan synkronoituna.

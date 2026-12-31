@@ -1,63 +1,58 @@
 ---
 title: "CVR Attachment"
-description: "Befestigt ein GameObject an einem Knochen des Avatars, einem Tracker oder einem Einrastpunkt innerhalb des festgelegten Höchstabstands."
+description: "Befestigt ein GameObject innerhalb einer maximalen Entfernung an einem Avatarknochen, Tracker oder Einrastpunkt."
 source: "ABI.CCK.Components.CVRAttachment (Assembly-CSharp.dll)"
-sourceHash: "2351bf5a1b25"
+sourceHash: "4e1b5939b0d5"
 ---
 
-Die CVR Attachment lässt ein GameObject an einem Knochen des Avatars, einem Tracker oder einem [CVR Snapping Point](cvr-snapping-point) einrasten, sofern der festgelegte Höchstabstand eingehalten wird. So lassen sich Hüte, Brillen und andere Props an einer bestimmten Stelle eines Avatars oder eines anderen Props befestigen. Die Methoden `Attach()` und `DeAttach()` lassen sich über interaktive Objekte, Animationsereignisse oder Skripte aufrufen.
+CVR Attachment lässt ein GameObject an einem Avatarknochen, Tracker oder [CVR Snapping Point](cvr-snapping-point) innerhalb einer maximalen Entfernung einrasten. Die Komponente eignet sich etwa für Hüte, Brillen und andere Props, die an einer bestimmten Stelle eines Avatars oder eines anderen Props befestigt werden sollen. `Attach()` und `DeAttach()` lassen sich über Interactables, Animationsereignisse oder Skripte aufrufen.
 
 <Badge text="Freigegeben für Props und Welten" variant="success" />
 
-Die Komponente verwendet einen hohen Wert für die Ausführungsreihenfolge (`DefaultExecutionOrder (16000)`), sodass sie erst nach den meisten IK- und Animationsberechnungen aktualisiert wird.
+Knochen und Tracker beziehen sich immer auf den Spieler, auf dessen Client `Attach()` ausgeführt wird. Eine Befestigung ist nur am eigenen Avatar oder an den eigenen Trackern auf dem lokalen Client möglich. Andere Spieler sehen die Befestigung nur, wenn CVR Attachment am Wurzelobjekt des Props oder an einem Sub-Sync-Transform seines [CVR Spawnable](cvr-spawnable) liegt oder in einer Welt am selben GameObject wie ein [CVR Object Sync](cvr-object-sync). An anderen Stellen bewegt die Komponente das Objekt nur auf dem lokalen Client.
 
-## Felder [#fields]
+Einrastpunkte können sich am eigenen Avatar, an einem Prop oder in der Welt befinden. Das Spiel entfernt die Einrastpunkte von Avataren anderer Spieler auf dem lokalen Client, sodass dort keine Befestigung möglich ist. Das befestigte Objekt folgt seinem Ziel spät im Frame, nach IK und Animation, und sitzt dadurch an der endgültigen Pose.
+
+## Felder
 
 | Feld | Typ | Beschreibung |
-|------|-----|--------------|
-| Attachment Type | `AttachmentType`-Flags | Legt anhand der unten aufgeführten Werte fest, woran das GameObject einrasten kann. Die Werte lassen sich frei kombinieren, wobei standardmäßig keiner ausgewählt ist. |
-| Bone Type | `BoneType`-Flags | Auswahl der infrage kommenden Knochen. Bei mehreren ausgewählten Knochen wählt die Komponente den nächstgelegenen. |
-| Tracker Type | `TrackerType`-Flags | `MainCamera`, `RightHand`, `LeftHand`, `AdditionalTracker`. Ausgewählt wird der nächstgelegene passende Transform. |
-| Snapping Point Types | `List<string>` | Schränkt die zulässigen Werte für `CVRSnappingPoint.type` ein. |
-| Max Attachment Distance | `float` | Höchstabstand zu einem möglichen Ziel-Transform, bis zu dem das GameObject einrastet. Bei `0` entfällt die Abstandsbeschränkung. |
-| Normalize Bone Attachment | `bool` | Beim Befestigen an einem Knochen des Humanoid-Rigs verwendet die Komponente die `BoneCalibrationData` des IK-Systems, um Positions- und Rotationsversatz aus dem Inspector in das lokale Koordinatensystem des Knochens umzurechnen und mit dem Maßstab des VR-Spielbereichs zu skalieren. Dadurch sitzt das Objekt auch bei unterschiedlich proportionierten Avataren an der vorgesehenen Stelle. |
-| Use Fixed Position Offset | `bool` | Bei aktivierter Einstellung übernimmt die Komponente `positionOffset` direkt. Andernfalls ermittelt sie den aktuellen Versatz des Objekts gegenüber dem Befestigungspunkt. |
-| Use Fixed Rotation Offset | `bool` | Bei aktivierter Einstellung richtet die Komponente das Objekt nach der Rotation des Befestigungspunkts multipliziert mit `Quaternion.Euler(rotationOffset)` aus. Andernfalls bleibt die aktuelle Rotation des Objekts erhalten. |
-| Position Offset / Rotation Offset | `Vector3` | Versatz von Position und Rotation gegenüber dem Knochen, dem Tracker oder dem Einrastpunkt. |
-| Collision With Player | `CollisionWithPlayer` | Der Standardwert ist `DisableWhileHeld`. Wie beim [CVR Pickup Object](cvr-pickup-object) stehen `DisableWhileHeldAndColliding`, `DisableWhileHeld` und `DontDisable` zur Auswahl. |
-| On Attach / On DeAttach | `UnityEvent` | Wird ausgelöst, wenn die Befestigung hergestellt oder gelöst wird. Aufrufe an die eigene Komponente werden in `Start` durch `UnityEventsHelper.DisableCallsToSelf` deaktiviert. |
+|-------|------|-------------|
+| Attachment Type | `AttachmentType` Flags | Zulässige Befestigungsziele. Beliebige Kombination, standardmäßig keine Auswahl. Mögliche Werte siehe unten. |
+| Bone Type | `BoneType` Flags | Zu berücksichtigende Knochen. Bei Mehrfachauswahl wird der nächstgelegene gewählt. Erfordert einen Humanoid-Avatar. |
+| Tracker Type | `TrackerType` Flags | `MainCamera` (eigene Blickposition), `RightHand`, `LeftHand` (eigene Controller), `AdditionalTracker` (zusätzliche eigene Tracker). Der nächstgelegene passende Tracker wird gewählt. |
+| Snapping Point Types | `List<string>` | Filtert nach zulässigen Werten von `CVRSnappingPoint.type` unter Beachtung der Groß- und Kleinschreibung. Eine leere Liste lässt alle Einrastpunkte zu. Vor Build 27541677 (2026-12-20) ließ eine leere Liste keinen Typ zu, sodass die Befestigung an Einrastpunkten ausblieb. |
+| Max Attachment Distance | `float` | Maximale Entfernung zu einem möglichen Ziel-Transform, innerhalb der die Befestigung erfolgt. Bei `0` spielt der Abstand keine Rolle. |
+| Normalize Bone Attachment | `bool` | Bei Befestigung an Knochen werden Positions- und Rotationsversatz relativ zum kalibrierten Avatarknochen und entsprechend der Größe des Spielers skaliert ausgewertet. Dadurch bleibt die Platzierung bei Avataren mit unterschiedlichen Proportionen konsistent. |
+| Use Fixed Position Offset | `bool` | Verwendet direkt `positionOffset`, anstatt den aktuellen Versatz des Objekts zum Befestigungspunkt zu ermitteln. |
+| Use Fixed Rotation Offset | `bool` | Richtet das Objekt entsprechend der Rotation des Ziels zuzüglich `rotationOffset` aus, anstatt die aktuelle Rotation beizubehalten. |
+| Position Offset / Rotation Offset | `Vector3` | Versatz relativ zum Knochen, Tracker oder Einrastpunkt. |
+| Collision With Player | `CollisionWithPlayer` | Standardwert `DisableWhileHeld`. Dieselben Werte wie bei [CVR Pickup Object](cvr-pickup-object): `DisableWhileHeldAndColliding`, `DisableWhileHeld`, `DontDisable`. |
+| On Attach / On DeAttach | `UnityEvent` | Aufruf beim Befestigen oder Lösen des Objekts. Beim Start werden Rückaufrufe aus diesen Ereignissen an dieselbe Attachment-Komponente deaktiviert, sodass das Ereignis keine erneute Befestigung oder Lösung auslösen kann. |
 
-Die möglichen Zieltypen für `AttachmentType` sind in der folgenden Tabelle aufgeführt.
+Werte für `AttachmentType`:
 
-| Wert | Passendes Ziel |
-|------|---------------|
-| `Bone` | Knochen im Humanoid-Rig eines Avatars. |
+| Wert | Befestigungsziel |
+|-------|-----------------|
+| `Bone` | Knochen eines Humanoid-Avatars. |
 | `Tracker` | Kamera, Controller oder zusätzlicher Tracker. |
-| `SnappingPoint` | Instanz von `CVRSnappingPoint`. |
+| `SnappingPoint` | Ein `CVRSnappingPoint`. |
 
-Beim Befestigen hat `SnappingPoint` Vorrang, gefolgt von `Tracker` und `Bone`.
+Bei Mehrfachauswahl hat ein Einrastpunkt in Reichweite Vorrang vor einem Tracker und ein Tracker Vorrang vor einem Knochen.
 
-Für `BoneType` stehen `Hips`, `Spine`, `Chest`, `UpperChest`, `Neck`, `Head`, `LeftUpperLeg`, `LeftLowerLeg`, `LeftFoot`, `RightUpperLeg`, `RightLowerLeg`, `RightFoot`, `LeftShoulder`, `LeftArm`, `LeftForearm`, `LeftHand`, `RightShoulder`, `RightArm`, `RightForearm`, `RightHand` und `Root` (der Wurzel-Transform des Avatars) zur Auswahl.
+Zulässige Knochen für `BoneType` sind `Hips`, `Spine`, `Chest`, `UpperChest`, `Neck`, `Head`, `LeftUpperLeg`, `LeftLowerLeg`, `LeftFoot`, `RightUpperLeg`, `RightLowerLeg`, `RightFoot`, `LeftShoulder`, `LeftArm`, `LeftForearm`, `LeftHand`, `RightShoulder`, `RightArm`, `RightForearm`, `RightHand` und `Root` (Wurzel-Transform des Avatars).
 
-## Laufzeit-API [#runtime-api]
+## Befestigen und Lösen
 
-| API-Element | Beschreibung |
-|--------|--------------|
-| `Attach()` | Meldet eine Befestigung an, die beim nächsten Late Update verarbeitet wird. |
-| `Attach(InteractionContext)` | Variante für Aktionen bei einer Interaktion mit `bool` als Rückgabetyp. |
-| `DeAttach()` | Löst die Befestigung, löscht die Referenz auf den Ziel-Transform und löst `onDeattach` aus. |
-| `IsAttached()` | Meldet, ob das Objekt befestigt ist. Bei `SnappingPoint` müssen dazu sowohl das Zielobjekt als auch die Zielkomponente aktiv sein. |
-| `ShouldSync(int depth = 0)` | Dient `CVRSpawnable` zur Prüfung, ob der aktuelle Client für die Synchronisierung des tragenden Props zuständig ist. Die Methode verfolgt Verkettungen über `SnappingPoint` bis zu einer Tiefe von 10. |
-| `AnimEventAttach(AnimationEvent)` / `AnimEventDeAttach(AnimationEvent)` | Methoden für Animationsereignisse, deren Ausführung `InteractionContext.ShouldExecuteAttachment` prüft. |
+`Attach()` und `DeAttach()` lassen sich über ein Unity-Ereignis aufrufen, etwa einen Method Call von [CVR Interactable](cvr-interactable) oder eine Schaltfläche der Benutzeroberfläche. Auch Animationsereignisse mit den Funktionsnamen `Attach` und `DeAttach` in einem Animationsclip sind möglich, sofern ein Animator am selben GameObject den Clip abspielt. `Attach()` sucht beim nächsten Update nach einem Ziel und bleibt ohne Wirkung, wenn keines in Reichweite liegt.
 
-Die API umfasst zudem die vier schreibgeschützten Eigenschaften `AttachedTransform`, `AttachedSnappingPoint`, `AttachedBone` (`HumanBodyBones?`) und `IsOnTracker`.
+Bei einem von einem Spieler gespawnten Prop werden ein Animationsereignis `Attach`, ein CVR Interactable Method Call mit dem Aufruf `Attach()` oder `DeAttach()` sowie `Attach()` aus Lua nur ausgeführt, wenn der lokale Spieler Befestigungen ohne eigene Eingabe erlaubt. Standardmäßig sind sie erlaubt. Blockiert die Einstellung einen Method Call, wird keiner seiner Aufrufe ausgeführt. Für Welten und fest in Welten integrierte Props spielt diese Einstellung keine Rolle. Auch Spawn Object-Aktionen mit Auto Attach befestigen die neue Kopie für den Spieler, der den Trigger ausgelöst hat.
 
-Beim Laden des Inhalts prüft das Spiel auch `onAttach` und `onDeattach` mit seinem Filter für serialisierte Ereignisse.
+Die Befestigung wird gelöst, wenn `DeAttach()` aufgerufen wird, die Komponente oder ihr GameObject deaktiviert wird oder der Einrastpunkt, an dem das Objekt sitzt, deaktiviert wird. Solange das Objekt befestigt ist, gilt die Bedingung Attached für den Eingabefilter von CVR Interactables am Objekt und seinen untergeordneten Objekten als erfüllt. Beim Einrasten und Lösen werden zudem die entsprechenden Ereignisse des Einrastpunkts ausgelöst.
 
-## Verwandte Themen [#related]
+Im Build mit Skripting-Unterstützung kann ein Lua-Skript `IsAttached()` und `DeAttach()` bei jeder Attachment-Komponente aufrufen, `Attach()` dagegen bei Komponenten im eigenen Inhalt. `Attach()` gibt bei einem Aufruf aus Lua den Wert `false` zurück, wenn die Spielereinstellung den Aufruf blockiert.
 
-[CVR Pickup Object](cvr-pickup-object), [CVR Avatar](cvr-avatar) und [CVR Snapping Point](cvr-snapping-point)
+On Attach und On DeAttach behalten beim Laden des Inhalts nur die vom Spiel zugelassenen Aufrufe (siehe [Zulässige Komponenten](/cck/allowed-components)).
 
-## Quelle [#source]
+## Verwandte Themen
 
-Die Klasse `ABI.CCK.Components.CVRAttachment` liegt in `Assembly-CSharp.dll`.
+Siehe [CVR Pickup Object](cvr-pickup-object), [CVR Avatar](cvr-avatar) und [CVR Snapping Point](cvr-snapping-point).

@@ -1,37 +1,41 @@
 ---
 title: Portage d’OpenFlight
-description: Ce portage d’OpenFlight de Mattshark89 (VRChat Udon) vers CVR WASM conserve la gestion des modes de vol et remplace le modèle de vol par battements d’ailes fondé sur la vitesse des mains.
+description: Portage d’OpenFlight de Mattshark89 (VRChat Udon) vers CVR WASM, qui conserve la gestion des modes de vol et abandonne le modèle de battement d’ailes fondé sur la vitesse des mains.
 tags: [wasm, ports, udonsharp]
 source: docs/examples/ports/OpenFlight/OpenFlight.cs
-sourceHash: "fce75bdfb1be"
+sourceHash: "30be34ef9dd5"
 ---
 
-Dans OpenFlight, le script suit les variations de position des mains pour détecter un battement d’ailes et produire une impulsion vers le haut proportionnelle à leur vitesse. CVR WASM ne fournit pas aux scripts les Transform des mains, ce qui empêche de reproduire cette forme de portance. Le portage conserve la logique qui détermine quels joueurs peuvent voler et à quel moment, avec la machine à états `FlightMode`, la vérification de la liste d’autorisation des avatars et les méthodes `CanFly` et `CannotFly`. Le composant `SimpleHoverFlight` fournit un mode de vol de remplacement piloté par les axes de `CVRInput`.
+Dans OpenFlight, la portance provient des variations de position des mains. Le script détecte un battement d’ailes et applique une impulsion vers le haut proportionnelle à la vitesse des mains. CVR WASM ne donne pas accès aux Transform des mains, ce qui empêche de reproduire ce modèle de vol. Le portage conserve la logique qui détermine qui peut voler et à quel moment (la machine à états `FlightMode`, la vérification de la liste d’autorisation des avatars et les points d’entrée `CanFly` / `CannotFly`). Le script `SimpleHoverFlight` fournit un mode de vol de remplacement piloté par les axes de `CVRInput`.
 
 ## Prise en charge des fonctionnalités [#what-ports-and-what-doesnt]
 
-| Élément | Prise en charge | Détails |
+| Élément | Portage possible ? | Remarques |
 | --- | --- | --- |
-| Énumération `FlightMode` et machine à états | Oui | Identiques à l’original. |
-| Liste d’autorisation de `AvatarDetection` | Oui | Utilise `Player.GetWornAvatar().GetContentId()` pour obtenir l’identifiant de l’avatar dans CVR. |
-| Activation et désactivation d’un GameObject enfant par `SwitchFlight(bool)` | Oui | Même appel à `SetActive(bool)`. |
-| Portance par battements dans `WingFlightPlusGlide` | Non | Nécessite la vitesse des mains, que l’API n’expose pas. |
-| Vol réservé à la VR | Partielle | Faute d’équivalent direct à `IsUserInVR()`, utilisez `LocalPlayer.GetPlaySpaceOffset()` comme indice. En mode bureau, le résultat vaut toujours `Vector3.zero`. En VR, le décalage de l’espace de jeu est généralement non nul. La méthode renvoie aussi zéro si le joueur en VR se trouve exactement au centre du suivi, jusqu’à ce qu’il bouge. |
-| Liste d’autorisation des avatars en JSON téléchargée en jeu | Non | Les autorisations des mondes prévoient un indicateur HTTP (`HttpApiAllowed`). À vous d’implémenter le téléchargement. |
+| Énumération `FlightMode` + machine à états | Oui | Identique |
+| Liste d’autorisation d’`AvatarDetection` | Oui | Utilise `Player.GetWornAvatar().GetContentId()` à la place de l’identifiant de l’avatar VRChat |
+| Bascule d’un GameObject enfant avec `SwitchFlight(bool)` | Oui | Même utilisation de `SetActive(bool)` |
+| Portance par battement d’ailes de `WingFlightPlusGlide` | Non | Nécessite la vitesse des mains, inaccessible aux scripts |
+| Vol réservé à la VR | Partiel | Aucun équivalent direct à `IsUserInVR()`, mais `LocalPlayer.GetPlaySpaceOffset()` renvoie toujours `Vector3.zero` en mode bureau (en VR, le décalage de l’espace de jeu est non nul). Servez-vous de cette valeur comme indice. Cas particulier : un joueur en VR situé exactement au centre de la zone de suivi obtient également zéro jusqu’à ce qu’il bouge. |
+| Liste d’autorisation des avatars au format JSON téléchargée en jeu | Non | Les autorisations de monde comprennent une autorisation HTTPS Requests, mais le module actuel du CCK ne fournit aucune API permettant aux scripts d’effectuer ces requêtes |
 
 ## Adaptations du portage [#port-strategy]
 
-Le package d’origine comprend trois scripts nécessaires au vol en jeu (`OpenFlight.cs`, `AvatarDetection.cs`, `WingFlightPlusGlide.cs`), ainsi que divers utilitaires d’interface, d’intégration et de journalisation. Le portage comprend lui aussi trois scripts. `OpenFlight` garde la même structure pour la machine à états et les liens entre composants, tandis que `AvatarDetection` conserve le point d’entrée public `ReevaluateFlight()`. La liste d’autorisation est fixe et se définit dans l’Inspector sous forme de tableau `string[]`. `SimpleHoverFlight` prend la place de `WingFlightPlusGlide`. Il lit `CVRInput.Movement` et les boutons `Jump` et `Sprint`, puis applique la vitesse au moyen de `LocalPlayer.CharacterController.SetVelocity()` en l’orientant d’après `LocalPlayer.CharacterController.GetRotation()`.
+L’original comprend trois scripts nécessaires en jeu (`OpenFlight.cs`, `AvatarDetection.cs`, `WingFlightPlusGlide.cs`), accompagnés de nombreux utilitaires d’interface, d’intégration et de journalisation. Le portage comporte lui aussi trois scripts. `OpenFlight` conserve la structure de la machine à états et les liaisons entre composants. `AvatarDetection` garde la méthode publique `ReevaluateFlight()`, avec une liste d’autorisation fixe sous forme de `string[]` dans l’Inspector. `SimpleHoverFlight` remplace `WingFlightPlusGlide`. Il lit `CVRInput.Movement` et les boutons `Jump` / `Sprint`, puis applique avec `LocalPlayer.CharacterController.SetVelocity()` une vitesse orientée selon `LocalPlayer.CharacterController.GetRotation()`.
 
-Le portage laisse de côté `PoolController`, `PlayerInfoStore`, les composants d’interface et l’intégration de `CyanPlayerObjectPool`, car ces éléments servent à synchroniser les réserves d’objets associés aux joueurs de VRChat, un mécanisme sans équivalent direct dans CVR.
+Les autres éléments (`PoolController`, `PlayerInfoStore`, les scripts d’interface et l’intégration avec `CyanPlayerObjectPool`) ont été écartés. Ces scripts servent à synchroniser les réserves d’objets des joueurs de VRChat et n’ont aucun équivalent direct dans CVR.
 
 ## Configuration du vol [#wiring]
 
-1. Ajoutez `OpenFlight` à un GameObject racine vide dont l’échelle dans le monde vaut 1.
-2. Ajoutez le composant `SimpleHoverFlight` à un GameObject enfant, puis assignez cet objet au champ `OpenFlight.wingedFlight`.
-3. Placez le composant `AvatarDetection` sur un autre GameObject, assignez-le au champ `OpenFlight.avatarDetection` et renseignez `flightWhitelist` avec les identifiants de contenu des avatars.
-4. Appelez `avatarDetection.ReevaluateFlight()` lorsque le joueur change d’avatar. Comme les scripts ne reçoivent aucun événement de changement d’avatar, déclenchez cet appel depuis un bouton, à l’aide d’un minuteur ou dans `OnPlayerRespawned`.
+1. Placez `OpenFlight` sur un objet racine vide (son échelle dans le repère du monde doit être de 1).
+2. Placez `SimpleHoverFlight` sur un GameObject enfant et assignez cet enfant à `OpenFlight.wingedFlight`.
+3. Placez `AvatarDetection` sur un autre GameObject, reliez-le à `OpenFlight.avatarDetection` et remplissez `flightWhitelist` avec les identifiants de contenu des avatars. Glissez l’objet `OpenFlight` dans le champ Open Flight d’`AvatarDetection`, car `ReevaluateFlight` reste sans effet tant que ce champ est vide.
+4. Appelez `avatarDetection.ReevaluateFlight()` lorsque le joueur change d’avatar. Les scripts ne reçoivent aucun événement de changement d’avatar. Déclenchez donc cet appel depuis un bouton, un minuteur ou `OnPlayerRespawned`.
+
+## Essai en jeu [#test-it]
+
+OpenFlight est un script de monde qui autorise le vol uniquement en VR. Au démarrage, il interprète un décalage nul de l’espace de jeu comme le mode bureau et passe en mode Off. `ReevaluateFlight` reste alors sans effet. Pour utiliser Build & Test en mode bureau, cochez d’abord Ignore VR Check dans `OpenFlight`. Portez ensuite un avatar dont l’identifiant de contenu figure dans `flightWhitelist` et appelez `ReevaluateFlight` (depuis un bouton, par exemple). Le vol s’active. Les commandes de saut et de sprint permettent de monter et de descendre, et les touches de déplacement permettent de se diriger. Passez à un avatar absent de la liste et rappelez `ReevaluateFlight`. Le vol se désactive.
 
 ## Code source [#source]
 
-Les trois scripts du portage sont [`examples/ports/OpenFlight/OpenFlight.cs`](/assets/examples/ports/OpenFlight/OpenFlight.cs), [`examples/ports/OpenFlight/AvatarDetection.cs`](/assets/examples/ports/OpenFlight/AvatarDetection.cs) et [`examples/ports/OpenFlight/SimpleHoverFlight.cs`](/assets/examples/ports/OpenFlight/SimpleHoverFlight.cs).
+Les scripts du portage sont [`examples/ports/OpenFlight/OpenFlight.cs`](/assets/examples/ports/OpenFlight/OpenFlight.cs), [`examples/ports/OpenFlight/AvatarDetection.cs`](/assets/examples/ports/OpenFlight/AvatarDetection.cs) et [`examples/ports/OpenFlight/SimpleHoverFlight.cs`](/assets/examples/ports/OpenFlight/SimpleHoverFlight.cs).

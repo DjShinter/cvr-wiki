@@ -1,302 +1,137 @@
 ---
 title: "Kontekst og tillatelser"
-description: "BaseScriptedWrapper kontrollerer tilgangen langs fire akser (miljø × objekt × eier × tilgangsområde) ved lesing og skriving av egenskaper og ved metodekall."
+description: "Hvilke spillere som kjører et Lua-skript i ChilloutVR, hva skriptet kan lese og endre på avatarer, propper og verdener, og hvilke feil et avvist kall gir."
 tags: [lua, permissions, security]
-source: "ABI.Scripting.CVRSTL.Common.BaseScriptedWrapper (Assembly-CSharp.dll)"
-sourceHash: "b6ec2b0481d4"
+source: "ABI.CCK.Components.CVRLuaClientBehaviour (Assembly-CSharp.dll)"
+sourceHash: "fbaf00101ae7"
 ---
 
-En generert metode i en Lua-innpakning kontrollerer tilgangen med `CheckIfCanAccess{Property,Method,Constructor}` før den bruker det innpakkede objektet. Langs hver av de fire aksene kombinerer kontrollen masken som kreves for kallet, med den gjeldende verdien i `CVRLuaContext` ved hjelp av bitvis OG.
+Hvert Lua-skript kjører i innholdet det ble lastet opp sammen med. For hvert kall sjekker spillet tre forhold: hvilken innholdstype skriptet er knyttet til (avatar, prop eller verden), om den lokale spilleren eier innholdet, og om objektet kallet gjelder, tilhører skriptets eget innhold. Lesing er tillatt nesten overalt. Skriptet kan stort sett bare endre eget innhold, og noen kall krever at den lokale spilleren er eier. Et avvist kall utløser en feil som stopper skriptet. Her finner du reglene du trenger for å unngå slike feil.
 
-Miljøkonteksten sier om den virtuelle maskinen kjører på klienten eller serveren, mens objektkonteksten angir om skriptet er knyttet til en avatar, en prop, en verden eller tillatelseslisten for hendelser. Eierkonteksten viser om den lokale spilleren bruker avataren eller satte ut proppen. Tilgangsområdet avhenger av om det innpakkede objektet tilhører skriptets eget innhold, eksternt innhold eller noe internt i motoren. Så snart resultatet på en av aksene er null, kaster innpakningen `ScriptRuntimeException` og oppgir i feilmeldingen hvilken akse som førte til at kallet ble avvist.
+## Spillere som kjører skriptet [#which-players-run-your-script]
 
-## De fire aksene i tilgangskontrollen [#the-four-axes]
+Lua har ingen nettverksfunksjoner, så alle spillere som kjører skriptet, kjører sin egen kopi på sin egen datamaskin. Innholdstypen og en avkrysningsboks på komponenten `CVR Lua ClientBehaviour` avgjør hvilke spillere som kjører skriptet.
 
-De fire aksene bruker enum-typer med `[Flags]`, slik at én kontroll kan godta flere verdier samtidig.
+| Innhold | Aktivert (standard) | Deaktivert |
+| --- | --- | --- |
+| Avatar ("Run only for Avatar's Wearer") | Bare klienten til spilleren som bruker avataren, kjører skriptet. På alle andre klienter starter det aldri. | Alle klienter som laster avataren, kjører sin egen kopi. `IsWornByMe` er `true` bare på klienten til spilleren som bruker avataren. |
+| Prop ("Run only for Prop's Spawner") | Bare klienten til spilleren som satte ut proppen, kjører skriptet. På andre klienter fjerner spillet komponenten når proppen lastes inn. | Alle klienter som laster proppen, kjører sin egen kopi. `IsSpawnedByMe` er `true` bare på klienten til spilleren som satte den ut. |
 
-### Miljøkontekst [#environment-where-is-the-vm-running]
+Verdensskript har ingen slik innstilling. Alle spillere i verdenen kjører sin egen kopi.
 
-```csharp
-[Flags]
-public enum CVRLuaEnvironmentContext {
-    NONE   = 0,
-    CLIENT = 1,
-    SERVER = 2,
-    ANY    = 3,
-}
-```
+Behold innstillingen aktivert med mindre alle som ser innholdet, faktisk trenger å kjøre koden, for eksempel for å animere noe lokalt som avatarens Animator ikke kan håndtere. CCK viser en advarsel hvis du deaktiverer innstillingen på en avatar.
 
-En egen enum med miljøflagg angir hva skriptet har *lov* til å abonnere på, uavhengig av hvor det faktisk kjører i øyeblikket.
+Spillere kan også blokkere skript. Innholdsfilteret i spillinnstillingene har ett Scripts-filter for avatarer og ett for propper. Begge tillater som standard bare skript på innhold som en venn bruker eller har satt ut. Spillerens egne avatarer og propper regnes også som innhold fra en venn. Når en spiller tvinger frem visning av en avatar ved hjelp av egenmoderering (Force Show under Avatar Visibility i spillerlisten i Quick Menu), kjører avatarens skript selv om filteret ellers ville ha blokkert dem. Dette gjelder ikke ved tvungen visning av en prop. Filtrene påvirker ikke verdensskript. [Innholdsfiltrering](/cck/content-filtering#filter-settings) viser filterverdiene.
 
-```csharp
-[Flags]
-public enum CVRLuaEnvironmentFlags {
-    NONE      = 0,
-    ON_CLIENT = 1,
-    ON_SERVER = 2,
-}
-```
+Når et skript er blokkert, ser spilleren ingenting. Det kommer ingen melding, og skriptet starter aldri. Skript kjører dessuten bare på Steam-grenene public-scripting og public-nightly, som spilleren selv må velge. Standardgrenen public fjerner Lua-komponenter fra alt innhold. Lag avataren eller proppen slik at den fortsatt ser ut og fungerer på en akseptabel måte når skriptet ikke kjører.
 
-I gjeldende spillbuild har alle reglene i `CVRLuaContextPolicy` verdiene `allowOnClient: true, allowOnServer: false`, slik at skriptene bare kjører på klienten. Serververdien gjør det mulig å legge til Lua-logikk som bare kjører på serveren, uten å gi ut innpakningene på nytt.
+Selv om Lua ikke kan sende meldinger mellom spillere, kan alle likevel se samme resultat. Behold avkrysningsboksen aktivert, slik at bare eierens skriptkopi tar avgjørelsene, og la den endre ting spillet allerede synkroniserer. Når skriptet flytter en propps rotobjekt (objektet med `CVR Spawnable`) eller et underordnet objekt med delsynkronisering, når endringen alle spillere. `SetValue(index, value)` på proppens `CVR Spawnable` endrer en av de synkroniserte verdiene (indeks `0` er den første i Inspector, og modulen `CVR.CCK` må lastes før du slår opp komponenten). Animator-parameteren som verdien styrer, endres da for alle spillere. På en avatar endrer `SetParameter` på avataren til spilleren som selv bruker den, en synkronisert parameter for alle spillere, på samme måte som menyen gjør ([AvatarAPI](./avatar-api#animator-parameters)).
 
-### Objektkontekst [#object-what-kind-of-content-hosts-the-script]
+## Lesing og endring av objekter [#reading-and-changing-objects]
 
-```csharp
-[Flags]
-public enum CVRLuaObjectContext {
-    NONE             = 0,
-    AVATAR           = 1,
-    PROP             = 2,
-    WORLD            = 4,
-    EVENT_WHITELIST  = 8,
-    ALL_BUT_EVENTS   = 7,
-    ANY              = 0xF,
-}
-```
+Skriptet kan lese nesten alt det har tilgang til, blant annet en annen spillers avatar, en prop noen andre satte ut, objekter i verdenen og treff fra en raycast. Med unntak av metodene som er nevnt nedenfor tabellen, kan skriptet bare endre objekter i eget innhold.
 
-`LuaScriptFactory.ForLuaBehaviour` bestemmer objektkonteksten én gang, ut fra innholdet ved roten av hierarkiet når metoden oppretter `CVRLuaContext`.
-
-| Innhold ved roten | `objContext` |
+| Skriptet er knyttet til | Objekter skriptet kan endre |
 | --- | --- |
-| `CVRAvatar` | `AVATAR` |
-| `CVRSpawnable` | `PROP` |
-| Verdensscene | `WORLD` |
+| En avatar | Alt under avatarens rotobjekt. |
+| En prop | Alt under proppens rotobjekt (objektet med `CVR Spawnable`). |
+| En verden | Objekter i verdensscenen. |
 
-Motoren setter bare `EVENT_WHITELIST` under kall via en reservert mekanisme for hendelser. Vanlige metoder i innpakningene bruker masken `ALL_BUT_EVENTS`, som utelater dette flagget.
+Alle kall til settere for egenskaper på objekter utenfor eget innhold utløser en feil. Det samme gjelder de fleste metoder som endrer noe, som `SetActive`, metodene på `Transform` og setterne på `Animator`. Noen metoder hopper over denne kontrollen og fungerer på alle objekter skriptet har tilgang til. Eksempler er `Rigidbody.AddForce` og de andre kraftmetodene, `AudioSource.Play` og `Stop`, `SkinnedMeshRenderer.SetBlendShapeWeight`, `SetText` på TextMeshPro-tekst, `SetParameter` på en hvilken som helst avatar ([AvatarAPI](./avatar-api#animator-parameters)), `CVRSpawnable.SetValue`, de fleste metodene på `CVRPickupObject`, `CVRAttachment.DeAttach` og `CallGlobalFunction`, `Crash` og `Destroy` på et annet skripts `CVR Lua ClientBehaviour` ([Lua Behaviour](./lua-behaviour)). Skript på annet innhold kan også kalle disse metodene på objektene dine, så sørg for at innholdet tåler det. Spillet fjerner objekter du oppretter fra kode med `UnityEngine.GameObject("name")`, sammen med skriptets innhold. Objektene ligger imidlertid på øverste nivå i scenen i stedet for under innholdets rotobjekt, så avatar- og propskript regner også disse som eksternt innhold.
 
-### Eierkontekst [#owner-does-the-local-user-control-the-content]
+```lua
+UnityEngine = require("UnityEngine")
 
-```csharp
-[Flags]
-public enum CVRLuaOwnerContext {
-    NONE  = 0,
-    LOCAL = 1,
-    OTHER = 2,
-    ANY   = 3,
-}
+function Update()
+    local other = PlayerAPI.GetClosestPlayer(transform.position)
+    -- The closest player can be you, so skip the local player.
+    if other == nil or other.IsLocal then return end
+
+    -- Reading another player's avatar is fine.
+    local head = other.Avatar.GetBonePosition(UnityEngine.HumanBodyBones.Head)
+    if head == nil then return end
+
+    -- Changing your own objects is fine.
+    transform.LookAt(head)
+
+    -- Changing an object inside someone else's prop raises
+    -- "Access to property position (set) denied in a EXTERNAL_CONTENT scope context."
+    -- someoneElsesProp.RootTransform.position = head
+end
 ```
 
-| Innhold | Eierverdi |
+Samme regel gjelder for [Bound Objects](./globals#bound-objects). En oppføring som peker utenfor skriptets eget innhold, gir verdien `nil`, og skriptloggen forklarer hvorfor. Bare verdensskript kan binde prefaber.
+
+## Kall som krever eierskap [#calls-that-need-the-owner]
+
+Eieren av en avatar er spilleren som bruker den, og eieren av en prop er spilleren som satte den ut. Verdensskript regnes alltid som eier. Når innstillingen for kjøring bare hos eieren er aktivert, er det uansett bare eieren som kjører skriptet. Disse kallene har derfor betydning når du deaktiverer innstillingen.
+
+| Kall | Hvem som kan kalle |
 | --- | --- |
-| Avatar | `LOCAL` akkurat når den lokale spilleren bruker avataren, etter samme vilkår som for den globale verdien `IsWornByMe`. |
-| Prop | `LOCAL` akkurat når den lokale spilleren satte ut proppen, etter samme vilkår som for `IsSpawnedByMe`. |
-| Verden | I praksis alltid `LOCAL`, siden den lokale spilleren alene styrer verdensskriptene. |
+| `Player.Respawn()`, `SetFlight(...)`, `SetImmobilized(...)`, `SwitchAvatar(...)` | Eieren. Se [PlayerAPI](./player-api#who-can-call-what). |
+| `Player.SetBodyControlHeadWeight(...)` og de andre `SetBodyControl*`-vektene | Eieren. |
+| `Storage.Private`, samt `Set*` og `Clear()` på begge lagrene | Eieren. Alle kan lese `Storage.Public`. Se [Storage](./storage). |
 
-### Tilgangsområde [#scope-what-object-is-the-call-touching]
+Kall for forflytning som `TeleportPlayerTo`, `AddForce` og `SetPosition` krever ikke eierskap, men spillet utfører dem bare hvis spillerens egen innstilling for forflytning og verdenen tillater det. Reglene står under [Tilgang til kall](./player-api#who-can-call-what).
 
-```csharp
-[Flags]
-public enum CVRLuaScopeContext {
-    NONE                  = 0,
-    SELF                  = 1,
-    EXTERNAL_CONTENT      = 2,
-    INTERNAL              = 4,
-    NOT_AVAILABLE         = 8,
-    ANY_EXCEPT_INTERNAL   = 0xB,
-    ANY                   = 0xF,
-}
-```
+## Kall som bare fungerer på én innholdstype [#calls-that-only-work-on-one-content-type]
 
-Når verten overfører et objekt til Lua, angir den tilgangsområdet på innpakningen. Lua-innpakningene implementerer `IScriptedWrapper`, der `ScopeContext` angir tilgangsområdet.
+Det meste av API-et fungerer i både avatar-, prop- og verdensskript. Følgende deler har et begrenset virkeområde.
 
-| Tilgangsområde | Betydning |
+| Bare i | Medlemmer |
 | --- | --- |
-| `SELF` | Den vanligste verdien. En innpakket `GameObject`- eller `Component`-referanse har dette tilgangsområdet hvis objektet ligger under Transform-komponenten som markerer roten for skriptet. `gameObject`, `transform`, alt som nås via `BoundObjects` og alt innpakningen oppretter på vegne av skriptet, får alle `SELF` som utgangspunkt. |
-| `EXTERNAL_CONTENT` | Referansen viser til noe utenfor skriptets eget innhold, som en annen spillers `Avatar`, en annen prop funnet via `SpawnableAPI.AllSpawnables` eller en Transform-komponent utenfor skriptets hierarki som et hjelpe-API for verdener returnerer. |
-| `INTERNAL` | Reservert for innpakninger som motoren bruker internt. Skriptet skal ikke ha tilgang til dem. |
-| `NONE` | Objektet tilhører en prefab-ressurs og finnes ikke som objekt i scenen. Bare verdensskript kan binde prefaber. |
-| `NOT_AVAILABLE` | Spesialverdi for API-innpakninger med én felles instans, som `PlayerAPI` og `InstancesAPI`, der det ikke er relevant å angi et eget tilgangsområde. Når innpakningen har verdien `NOT_AVAILABLE`, *utelater* den sjekken av tilgangsområdet, slik koden nedenfor viser. |
+| Verdensskript | Oppretting av mesher (`UnityEngine.Mesh()` eller `UnityEngine.NewMesh()`), samt alle medlemmer på `Mesh` og `MeshFilter`, `CharacterController`, `RenderSettings`, `GameObject.Instantiate` og `GameObject.CreatePrimitive`, `Physics.IgnoreLayerCollision`, `Physics.RebuildBroadphaseRegions`, `Camera.GetSkyboxMaterial`, CCK-komponenten `CVRVideoPlayer` med spillelister, `CVRVariableBuffer` og grensesnittet `RCC`. |
+| Avatarskript | `AvatarAPI.CurrentAvatar` og `UnityEngine.AudioRenderer` (bare for spilleren som bruker avataren). |
 
-## Tilgangskontrollen `CheckIfCanAccess` [#the-checkifcanaccess-gate]
+Kall til et av disse medlemmene fra feil innholdstype utløser en feil som oppgir innholdstypen, for eksempel `Access to property CurrentAvatar (get) denied in a PROP object context.`
 
-De genererte innpakningene bruker én av tre hjelpemetoder i basisklassen for hvert kall.
+## Avviste kall [#when-a-call-is-denied]
 
-```csharp
-protected void CheckIfCanAccessMethod(
-    string methodName,
-    bool isStatic,
-    CVRLuaEnvironmentContext envContextMask,
-    CVRLuaObjectContext      objectContextMask,
-    CVRLuaOwnerContext       ownerContextMask,
-    CVRLuaScopeContext       scopeContextMask = CVRLuaScopeContext.ANY)
-{
-    if ((envContextMask    & Context.envContext)   == 0) throw new ScriptRuntimeException(...);
-    if ((objectContextMask & Context.objContext)   == 0) throw new ScriptRuntimeException(...);
-    if ((ownerContextMask  & Context.ownerContext) == 0) throw new ScriptRuntimeException(...);
-    if (this is IScriptedWrapper { ScopeContext: not CVRLuaScopeContext.NOT_AVAILABLE } w
-        && (scopeContextMask & w.ScopeContext) == 0)
-    {
-        throw new ScriptRuntimeException(...);
-    }
-}
-```
-
-`CheckIfCanAccessProperty` og `CheckIfCanAccessConstructor` følger samme mønster. Forskjellen er flagget `isSet` i kontrollen av egenskaper, som gjør at feilmeldingen kan oppgi `get` eller `set`.
-
-Når `ScopeContext` er `NOT_AVAILABLE`, utelater innpakningen sjekken av tilgangsområdet. Kall til API-innpakninger med én felles instans, som `PlayerAPI` og `InstancesAPI`, er derfor uavhengige av tilgangsområdet.
-
-## Kontekst og regler for kjøring [#context--policy]
-
-`CVRLuaContext` inneholder tilstanden for hver enkelt virtuell maskin.
-
-```csharp
-public class CVRLuaContext {
-    public CVRBaseLuaBehaviour behaviour;
-    public CVRLuaEnvironmentContext envContext;     // CLIENT | SERVER
-    public CVRLuaObjectContext      objContext;     // AVATAR | PROP | WORLD | EVENT_WHITELIST
-    public CVRLuaOwnerContext       ownerContext;   // LOCAL | OTHER
-    public CVRLuaEnvironmentFlags   environmentFlags;
-
-    public CVRLuaContextPolicy Policy => objContext.toPolicy();
-    public bool AllowedOnServer, AllowedOnClient;
-    public bool RunningOnServer, RunningOnClient;
-    public bool RunningInAvatar, RunningInProp, RunningInWorld;
-    public bool IsWornByMe;     public string WearerUserId;
-    public bool IsSpawnedByMe;  public string SpawnerUserId;
-}
-```
-
-Objektkonteksten avgjør hvilken regel oppslaget for `Policy` gir, enten `CVRLuaContextPolicy.AVATAR`, `...PROP` eller `...WORLD`.
-
-```csharp
-public class CVRLuaContextPolicy {
-    public static readonly CVRLuaContextPolicy AVATAR =
-        new(allowOnClient: true, allowOnServer: false, CVRLuaEnvironmentFlags.ON_CLIENT);
-    public static readonly CVRLuaContextPolicy PROP   =
-        new(allowOnClient: true, allowOnServer: false, CVRLuaEnvironmentFlags.ON_CLIENT);
-    public static readonly CVRLuaContextPolicy WORLD  =
-        new(allowOnClient: true, allowOnServer: false, CVRLuaEnvironmentFlags.ON_CLIENT);
-
-    public readonly bool allowOnClient, allowOnServer;
-    public readonly CVRLuaEnvironmentFlags defaultEnvFlags;
-}
-```
-
-Alle tre reglene er like i dag og tillater bare kjøring på klienten. `CVRLuaContextTypeExtensions` kobler hver enum-verdi til riktig regel.
-
-```csharp
-public static CVRLuaContextPolicy toPolicy(this CVRLuaObjectContext ctxType) => ctxType switch {
-    CVRLuaObjectContext.AVATAR => CVRLuaContextPolicy.AVATAR,
-    CVRLuaObjectContext.PROP   => CVRLuaContextPolicy.PROP,
-    CVRLuaObjectContext.WORLD  => CVRLuaContextPolicy.WORLD,
-    _ => throw new ArgumentException("Invalid CVRLuaObjectContext in toPolicy()."),
-};
-```
-
-Hvis konteksten var `EVENT_WHITELIST`, ville oppslaget ha kastet et unntak, siden reglene bare gjelder de tre innholdstypene.
-
-## Eksempler på tilgangskontroll [#worked-examples]
-
-Eksemplene viser utdrag fra spillets innpakning for `Camera`, som heter `_LUAINSTANCE_ScriptedCamera`.
-
-### Lesing av egenskapen `Camera.allowHDR` (get) [#read-a-property-cameraallowhdr-get]
-
-```csharp
-public bool allowHDR {
-    get {
-        CheckIfCanAccessProperty("allowHDR",
-            isStatic: false, isSet: false,
-            CVRLuaEnvironmentContext.ANY,
-            CVRLuaObjectContext.ALL_BUT_EVENTS,
-            CVRLuaOwnerContext.ANY);
-        return _wrapped.allowHDR;
-    }
-}
-```
-
-Kontrollen godtar alle miljø- og eierkontekster, og alle objektkontekster unntatt den som brukes for callbacks via tillatelseslisten for hendelser. Fordi tilgangsområdet som standard er `ANY`, kan skriptet lese `allowHDR` også når det nettopp har funnet et kamera i eksternt innhold via scenehierarkiet.
-
-### Skriving til egenskapen `Camera.allowHDR` (set) [#write-a-property-cameraallowhdr-set]
-
-```csharp
-set {
-    CheckIfCanAccessProperty("allowHDR",
-        isStatic: false, isSet: true,
-        CVRLuaEnvironmentContext.ANY,
-        CVRLuaObjectContext.ALL_BUT_EVENTS,
-        CVRLuaOwnerContext.ANY,
-        CVRLuaScopeContext.SELF);   // tightened
-    _wrapped.allowHDR = value;
-}
-```
-
-De tre første aksene har de samme verdiene som ved lesing, mens skriving krever tilgangsområdet `SELF`. Skriptet kan dermed lese HDR-flagget på alle kameraer, men for å *endre* det må kameraet ligge under rotobjektet til skriptets eget innhold.
-
-Mønsteret med lesetilgang på tvers av tilgangsområder og skrivetilgang bare til `SELF` går igjen i hele `UnityEngine`-modulen.
-
-### RenderTexture-håndtak fra `Camera.activeTexture` [#read-a-rendertexture-handle-cameraactivetexture]
-
-```csharp
-public _LUAINSTANCE_ScriptedRenderTexture activeTexture {
-    get {
-        CheckIfCanAccessProperty("activeTexture",
-            isStatic: false, isSet: false,
-            CVRLuaEnvironmentContext.ANY,
-            CVRLuaObjectContext.ALL_BUT_EVENTS,
-            CVRLuaOwnerContext.ANY,
-            CVRLuaScopeContext.SELF);
-    return new _LUAINSTANCE_ScriptedRenderTexture(base.Context, _wrapped.activeTexture);
-    }
-}
-```
-
-For enkelte egenskaper kontrollerer innpakningen tilgangsområdet også ved lesing. Lesing av `activeTexture` gir et håndtak til teksturen som er i bruk, så innpakningen krever `SELF`. Tilgangsområdet til det nye `_LUAINSTANCE_ScriptedRenderTexture`-objektet kommer fra `Context`.
-
-## Skripttilgang etter kontekst [#how-a-script-is-narrowed-in-each-context]
-
-| Skriptets tilknytning | `objContext` | Vanlig verdi for `ownerContext` | Merknader |
-| --- | --- | --- | --- |
-| Avataren den lokale spilleren bruker | `AVATAR` | `LOCAL` | `IsWornByMe == true`, og `PlayerAPI.LocalPlayer` viser til spilleren som bruker avataren. Innpakningene for visemer og AAS tillater skriving bare til `SELF`. |
-| En annen spillers avatar | `AVATAR` | `OTHER` | `IsWornByMe == false`. Eierkontrollen avviser skrivetilgang til den lokale spillerens API, for eksempel kall til `SetFlight`. |
-| En prop den lokale spilleren satte ut | `PROP` | `LOCAL` | Med `IsSpawnedByMe == true` kan skriptet endre proppens egne Transform-komponenter og materialer (tilgangsområde `SELF`). Det kan ikke flytte andre spilleres propper. |
-| En prop en annen spiller satte ut | `PROP` | `OTHER` | Skriptet kan lese proppens tilstand, mens eierkontrollen avviser skriving til den skriptstyrte tilstanden. |
-| Rotobjektet i en verden | `WORLD` | `LOCAL` | Verdien er alltid `LOCAL` for den lokale spilleren, og denne konteksten gir mest tilgang av de fem. |
-
-Når verten oppretter den virtuelle maskinen, setter den alle disse verdiene i `CVRLuaContext` og lar dem stå uendret. Ved avatarbytte starter hele den virtuelle maskinen på nytt.
-
-## Feilmeldinger ved avvist tilgang [#failure-mode]
-
-`ScriptRuntimeException` er et vanlig MoonSharp-unntak som C#-innpakningen kaster, og som Lua mottar som en kjøretidsfeil. Siden CVR-skript mangler funksjonene for feilhåndtering (`pcall`, `xpcall`, `error`), kan de ikke fange unntaket. Sjekk derfor konteksten før kallet med `IsWornByMe`, `IsSpawnedByMe` eller `RunningIn*`. Spillet logger feilen sammen med skriptets stakkspor.
-
-Feilmeldingen oppgir hvilken akse som førte til at kallet ble avvist, slik eksemplene nedenfor viser.
+Et avvist kall utløser en Lua-feil med en melding som angir hvilken tilgangskontroll som mislyktes:
 
 ```text
-Access to property allowHDR (set) denied in a AVATAR object context.
-Access to method SetPosition denied in a OTHER owner context.
-Access to property activeTexture (get) denied in a EXTERNAL_CONTENT scope context.
-Access to constructor (static) UnityEngine.Texture2D denied in a SERVER environment context.
+Access to method Respawn denied in a OTHER owner context.
+Access to property CurrentAvatar (get) denied in a WORLD object context.
+Access to property position (set) denied in a EXTERNAL_CONTENT scope context.
+Access to constructor (static) .ctor() denied in a PROP object context.
 ```
 
-Rett før innpakningen kaster unntaket, kjører den `Debug.Log(Context)`, slik at de fullstendige kontekstverdiene også kommer med i spilloggen.
+Feilen avslutter hendelsen som gjorde kallet, og stopper skriptet helt. Spillet logger feilen som `Script Runtime Exception (Deferred): ...` etterfulgt av feilmeldingen og linjenummeret, og deaktiverer komponenten. Skriptet forblir stoppet til innholdet lastes inn på nytt. Skript kan ikke fange feil fordi `pcall` og `xpcall` er utilgjengelige, så sjekk tilgangen før kallet. Rett før feilen skriver spillet også en linje som begynner med `<CVRLuaContext` i loggen. Den viser hvilken innholdstype og eier skriptet kjørte med.
 
-## Vanlige tilgangsmønstre [#rules-of-thumb]
+| Tekst i feilmeldingen | Betydning | Løsning |
+| --- | --- | --- |
+| `AVATAR`, `PROP` eller `WORLD object context` | Medlemmet fungerer ikke i denne innholdstypen. | Bruk tabellen ovenfor, eller flytt koden til innhold av riktig type. Sjekk `RunningInAvatar`, `RunningInProp` eller `RunningInWorld` først hvis skriptet brukes på flere innholdstyper. |
+| `OTHER owner context` | Den lokale spilleren bruker ikke avataren eller satte ikke ut proppen. | Avslutt funksjonen tidlig med mindre `IsWornByMe` eller `IsSpawnedByMe` er sann, eller behold innstillingen for kjøring bare hos eieren aktivert. |
+| `EXTERNAL_CONTENT scope context` | Objektet tilhører en annen avatar, en annen prop eller verdenen. | Bruk objektet bare til lesing. Gjør endringer på skriptets egne objekter. |
+| `INTERNAL scope context` | Objektet tilhører selve spillet, for eksempel spillerriggen eller menyene. | Bruk spillets API-er (`PlayerAPI`, `AvatarAPI`) for å få tilgang. |
+| `NONE scope context` | Objektet er en prefab-ressurs utenfor scenen. | Lua kan verken lese eller endre prefab-ressursen. Alle medlemmene på den utløser denne feilen. Et verdensskript kan binde en prefab og sende den til `GameObject.Instantiate`, og deretter arbeide med kopien. |
 
-Disse mønstrene dekker omtrent 95 % av bindingene, med rom for strengere regler i enkelte innpakninger.
+## Tilgangskontroller i gjenbrukbar kode [#guarding-shared-code]
 
-| Type kall | Vanlig miljø × objekt × eier × tilgangsområde |
-| --- | --- |
-| Lesing av en egenskap på en verdi fra Unity (for eksempel `transform.position`) | `(ANY, ALL_BUT_EVENTS, ANY, ANY)` gir lesetilgang til alle objekter i scenen. |
-| Skriving til en egenskap på en verdi fra Unity (for eksempel `transform.position =`) | `(ANY, ALL_BUT_EVENTS, ANY, SELF)` gir skrivetilgang bare til skriptets eget innhold. |
-| Instansmetode som endrer tilstand (`AudioSource:Play`, `Rigidbody:AddForce`) | `(ANY, ALL_BUT_EVENTS, ANY, SELF)`. |
-| Statiske hjelpefunksjoner (`UnityEngine.Mathf.Sin`, `UnityEngine.Physics.Raycast`) | `(ANY, ALL_BUT_EVENTS, ANY, ANY)`. Kallet har ingen `this`-referanse som innpakningen kan sjekke tilgangsområdet på. |
-| Konstruktører for verdensskript (for eksempel `UnityEngine.NewMesh()`) | `(ANY, WORLD, ANY, SELF)` tillater kall bare fra verdensskript. |
-| API-er med én felles instans (`PlayerAPI`, `InstancesAPI`, `AvatarAPI`, `SpawnableAPI`, `WorldAPI`, `DebugAPI`) | Med `NOT_AVAILABLE` utelater innpakningen sjekken av tilgangsområdet helt. De fleste medlemmene er bare tilgjengelige i `CLIENT`. |
+Et skript som kan kjøre på klientene til spillere som ser innholdet, eller som du gjenbruker på tvers av innholdstyper, bør sjekke tilgangen før det kaller medlemmer som krever eierskap eller en bestemt innholdstype:
 
-Som i WASM-sandkassen er lesetilgangen vid og skrivetilgangen begrenset. Skriptet kan lese fra hele scenen, for eksempel gjøre en raycast mot verdenen fra en avatar, hente posisjonen til en annen spiller eller liste opp propper. Skrivetilgangen gjelder bare skriptets eget innhold.
+```lua
+UnityEngine = require("UnityEngine")
+CVR = require("CVR")
 
-Hvis et kall til en innpakning gir `ScriptRuntimeException`, slå opp aksen fra feilmeldingen i tabellen.
+local function IsOwner()
+    if RunningInAvatar then return IsWornByMe end
+    if RunningInProp then return IsSpawnedByMe end
+    return true -- world scripts always count as owner
+end
 
-| Akse i feilmeldingen | Betydning og løsning |
-| --- | --- |
-| `environment context` | Kallet er ikke tillatt i gjeldende miljø, enten `CLIENT` eller `SERVER`. Det får bare betydning hvis spillet får et kjøremiljø på serveren. |
-| `object context` | API-et er bare tilgjengelig for verdener, avatarer eller propper, avhengig av kallet. Flytt logikken til et skript som er knyttet til den innholdstypen API-et krever. |
-| `owner context` | Den lokale spilleren eier ikke innholdet. Sjekk eierskapet før kallet, for eksempel med `if IsWornByMe then ...` eller `if IsSpawnedByMe then ...`. |
-| `scope context` | Kallet gjaldt et objekt utenfor skriptets eget innhold. Legg referansen under rotobjektet til skriptets eget innhold via `BoundObjects`, en underordnet Transform-komponent eller CCK-editoren, eller bruk et skrivebeskyttet API. |
+function OnTriggerEnter(other)
+    if not IsOwner() then return end
+    -- Only react to the local player's own collider.
+    if other.gameObject.layer ~= CVR.CVRLayers.PlayerLocal then return end
+    PlayerAPI.LocalPlayer.Respawn()
+end
+```
 
-## Kilde [#source]
+Innlasting av `UnityEngine` gjør at spillet kan sende collideren til `OnTriggerEnter` ([Hendelser](./events#how-the-game-finds-your-functions)). Sjekken av laget hindrer at collidere fra andre spillere og propper utløser gjenoppliving av den lokale spilleren.
 
-Spillet definerer modellen i `CVRLuaContext`, `CVRLuaContextPolicy`, `CVRLuaContextTypeExtensions` og enum-typene `CVRLuaEnvironmentContext`, `CVRLuaEnvironmentFlags`, `CVRLuaObjectContext`, `CVRLuaOwnerContext` og `CVRLuaScopeContext`. `BaseScriptedWrapper` utfører kontrollene med `CheckIfCanAccessConstructor`, `CheckIfCanAccessMethod` og `CheckIfCanAccessProperty`.
+Husk at disse kontrollene kjører på hver enkelt spillers datamaskin. De avgjør hva skriptet gjør på den aktuelle klienten, uten å håndheve hvem som kan gjøre hva i instansen. [Sikkerhet](../security) beskriver hva dette betyr for funksjoner der det har betydning.
 
-## Relaterte sider [#related]
+## Se også [#related]
 
-[Bindingsoversikten](./bindings) viser alle innpakkede typer, sortert etter modul, og siden om [sikkerhet](../security) gir overordnede råd til innholdsskapere. På siden [Tillatelser](/wasm/permissions) finner du varianten WASM bruker, med tre akser og uten en egen akse for miljø.
+[Globale verdier](./globals) viser kontekstflaggene, [Hendelser](./events) viser hvilke funksjoner spillet kaller, og [Bindingsoversikt](./bindings) viser typene Lua har tilgang til. WASM-skript bruker en lignende modell, beskrevet under [Tillatelser](/wasm/permissions) for WASM.

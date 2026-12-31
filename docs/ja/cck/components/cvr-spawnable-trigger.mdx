@@ -1,63 +1,76 @@
 ---
 title: "CVR Spawnable Trigger"
-description: "CVR Advanced Avatar Settings Trigger のプロップ版で、ポインターが領域に入ったとき、中にいる間、外に出たときに同期値を変更します。"
+description: "CVR Advanced Avatar Settings Trigger のプロップ版で、ポインターの進入時、滞在時、退出時にプロップの同期値を変更します。"
 source: "ABI.CCK.Components.CVRSpawnableTrigger (Assembly-CSharp.dll)"
-sourceHash: "fac4321fdb0c"
+sourceHash: "53ab6abc84a4"
 ---
 
-CVR Spawnable Trigger は、[CVR Spawnable](cvr-spawnable) の同期値を変更するトリガーです。[CVR Pointer](cvr-pointer) が領域に入ったとき、中にいる間、外に出たときにそれぞれ動作し、アバター向けの [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger) とほぼ同じ要領でプロップに設定できます。
+CVR Spawnable Trigger は、[CVR Spawnable](cvr-spawnable) の同期値を変更するトリガーです。[CVR Pointer](cvr-pointer) が領域に入ったとき、中にいる間、外に出たときに動作します。アバター向けの [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger) とほぼ同じ要領でプロップに設定できます。
 
 <Badge text="許可対象：プロップ、ワールド" variant="success" />
 
-CVR Spawnable はトリガーと同じゲームオブジェクト、または親のゲームオブジェクトに必要です。変更する同期値は、その CVR Spawnable の `syncValues` リスト内でのインデックスを指定します。
+トリガーと同じ GameObject またはその親に CVR Spawnable が必要です。変更対象の同期値は、その CVR Spawnable の `syncValues` リスト内のインデックスで指定します。
 
-## フィールド [#fields]
+## フィールド
 
 | 名前 | 型 | 既定値 | 説明 |
-|----------------------------|-------------------------------------|----------------------|-------------|
-| `areaSize` | `Vector3` | `(0.05, 0.05, 0.05)` | コライダーがない場合に使う直方体のトリガー領域の大きさです。 |
-| `areaOffset` | `Vector3` | `(0, 0, 0)` | 直方体のトリガー領域のオフセットです。 |
-| `settingIndex` | `int` | `-1` | シンプルモードで、進入時に変更する同期値です。 |
-| `settingValue` | `float` | `0` | シンプルモードで設定する値です。 |
+|---|---|---|---|
+| `areaSize` | `Vector3` | `(0.05, 0.05, 0.05)` | コライダーがない場合の直方体のトリガー領域の大きさです。 |
+| `areaOffset` | `Vector3` | `(0, 0, 0)` | トリガー領域の位置オフセットです。 |
+| `settingIndex` | `int` | `-1` | シンプルモードで進入時に設定する同期値です。 |
+| `settingValue` | `float` | `0` | シンプルモードで書き込む値です。 |
 | `useAdvancedTrigger` | `bool` | `false` | 以下のタスクリストとポインターのタイプによるフィルターを有効にします。 |
-| `allowedTypes` | `string[]` | 空 | 詳細モードでトリガーを発火できるポインターのタイプです。先頭の 16 件だけが使われます。空の場合はすべてのポインターを受け付けます。 |
-| `allowParticleInteraction` | `bool` | `false` | ポインター付きのパーティクルでトリガーを発火できます。 |
-| `enterTasks` | `List<CVRSpawnableTriggerTask>` | 空 | 詳細モードで、ポインターの進入時に実行するタスクです。 |
-| `exitTasks` | `List<CVRSpawnableTriggerTask>` | 空 | 詳細モードで、ポインターの退出時に実行するタスクです。 |
-| `stayTasks` | `List<CVRSpawnableTriggerTaskStay>` | 空 | 詳細モードで、ポインターが領域内にいる間、毎フレーム実行するタスクです。 |
+| `allowedTypes` | `string[]` | 空 | 詳細モードでトリガーを発火できるポインターのタイプです。先頭の 16 件だけが有効です。空の場合はすべてのポインターを受け付けます。 |
+| `allowParticleInteraction` | `bool` | `false` | ポインター付きのパーティクルでトリガーを発火できるようにします。 |
+| `enterTasks` | `List<CVRSpawnableTriggerTask>` | 空 | 詳細モードでポインターが進入したときに実行するタスクです。 |
+| `exitTasks` | `List<CVRSpawnableTriggerTask>` | 空 | 詳細モードでポインターが退出したときに実行するタスクです。 |
+| `stayTasks` | `List<CVRSpawnableTriggerTaskStay>` | 空 | 詳細モードでポインターが領域内にいる間、毎フレーム実行するタスクです。 |
 | `sampleDirection` | `SampleDirection` | `XPositive` | 滞在時の `SetFromPosition` タスクが参照する軸と方向です。`XPositive`、`XNegative`、`YPositive`、`YNegative`、`ZPositive`、`ZNegative` から選びます。 |
 
-### 進入時と退出時のタスク [#enter-and-exit-tasks]
+### 進入時と退出時のタスク
 
 | 名前 | 型 | 既定値 | 説明 |
-|----------------|----------------|------------|-------------|
-| `settingIndex` | `int` | `-1` | 変更する同期値です。 |
-| `settingValue` | `float` | `0` | 更新処理で使う値です。 |
-| `delay` | `float` | `0` | 実行までの待ち時間を秒で指定します。 |
-| `holdTime` | `float` | `0` | タスクを実行するまでに、ポインターが領域内にとどまる必要がある時間を秒で指定します。 |
-| `updateMethod` | `UpdateMethod` | `Override` | `Override`（1）は値を設定し、`Add`（2）と `Subtract`（3）は `settingValue` の分だけ加算または減算します。`Toggle`（4）は `0` と `settingValue` を切り替え、`SetFromPointer`（5）はポインターの `value` をコピーします。 |
+|---|---|---|---|
+| `settingIndex` | `int` | `-1` | 変更対象の同期値です。 |
+| `settingValue` | `float` | `0` | 更新方法に応じて使う値です。 |
+| `delay` | `float` | `0` | 実行前の待ち時間を秒で指定します。 |
+| `holdTime` | `float` | `0` | タスクの実行に必要なポインターの滞在時間を秒で指定します。 |
+| `updateMethod` | `UpdateMethod` | `Override` | `Override`（1）は値を上書きし、`Add`（2）と `Subtract`（3）は `settingValue` だけ加算または減算します。`Toggle`（4）は `0` と `settingValue` を切り替え、`SetFromPointer`（5）はポインターの `value` をコピーします。 |
 
-### 滞在時のタスク [#stay-tasks]
+### 滞在時のタスク
 
 | 名前 | 型 | 既定値 | 説明 |
-|----------------|----------------|-------------------|-------------|
-| `settingIndex` | `int` | `-1` | 変更する同期値です。 |
-| `minValue` | `float` | `0` | `SetFromPosition` の下限です。`Add` と `Subtract` では 1 秒あたりの変化量になります。 |
+|---|---|---|---|
+| `settingIndex` | `int` | `-1` | 変更対象の同期値です。 |
+| `minValue` | `float` | `0` | `SetFromPosition` の下限、または `Add` と `Subtract` の 1 秒あたりの変化量です。 |
 | `maxValue` | `float` | `1` | `SetFromPosition` の上限です。 |
-| `updateMethod` | `UpdateMethod` | `SetFromPosition` | `SetFromPosition`（1）は、`sampleDirection` に沿ったポインターの位置に応じて下限と上限の間を線形補間します。`Add`（2）と `Subtract`（3）は 1 秒あたり `minValue` だけ加算または減算します。`SetFromDistance`（4）はポインターの近さに応じて値を設定し、`SetFromPointer`（5）はポインターの `value` をコピーします。 |
+| `updateMethod` | `UpdateMethod` | `SetFromPosition` | `SetFromPosition`（1）は `sampleDirection` に沿ったポインターの位置に応じて下限と上限の間を線形補間します。`Add`（2）と `Subtract`（3）は 1 秒あたり `minValue` だけ加算または減算します。`SetFromDistance`（4）はポインターの近さに応じて値を設定し、`SetFromPointer`（5）はポインターの `value` をコピーします。 |
 
-## 動作 [#behaviour]
+## 動作
 
-ゲームは `Start` でコンポーネントを無効にし、コンタクト受信側に置き換えます（`TriggerToContact.Create`）。同じゲームオブジェクトにコライダーがあれば、受信側にその形状を引き継いでから、ほかのコンポーネントが使う可能性がある場合を除き、元のコライダーを無効にします。コライダーがなければ、`areaOffset` と `areaSize` で位置と大きさを指定した直方体を使います。ゲーム側のクラスのフィールドは `CVRTrigger` と共通です。
+ゲームはトリガーの起動時に形状を一度だけ読み取ります。GameObject にコライダーが付いていれば、その形状がトリガーに使われ、同じ GameObject のほかのコンポーネントが必要とする可能性がある場合を除いて、コライダーは無効になります（[形状](/cck/components/cvr-pointer#shapes)を参照）。コライダーがなければ `areaOffset` と `areaSize` で指定した直方体を使います。以降はゲーム内でコンポーネント自体が無効と表示されるため、[CVR Pointer](/cck/components/cvr-pointer#switching-pointers-and-triggers-on-and-off) の説明に従って GameObject の有効状態を切り替え、トリガーをオン・オフします。
 
-シンプルモード（`useAdvancedTrigger` が無効）では、ポインターが領域に入ったときに限り、`settingIndex` が指す同期値を `settingValue` で上書きします。詳細モードでは、大文字と小文字を区別せずに `allowedTypes` で対象のポインターを絞り込み、進入時、退出時、滞在時には、上の表に従ってそれぞれのタスクリストを実行します。
+シンプルモード（`useAdvancedTrigger` が無効）では、ポインターが領域に入ったときに `settingIndex` の同期値を `settingValue` で上書きするだけです。詳細モードでは、上の表に従って進入時、退出時、滞在時のタスクリストが実行され、`allowedTypes` によって対象のポインターが絞り込まれます。タイプの照合では大文字と小文字を区別しません。
 
-フィルターがなければ、ゲームが各アバターに追加するポインターも含め、どのポインターにも反応します。スポーン可能なアイテムのトリガーでは、同じプロップにあるポインターも常に判定の対象です。プロップごとの上限は、有効なポインターとトリガーを合わせて 64 個です。アバターに自動生成されるポインター、個数の上限、および 2026r181 で Unity のコライダーからこの方式に移行した際に動作しなくなった構成については、[CVR Pointer](/cck/components/cvr-pointer) を参照してください。
+進入時のタスクに `holdTime` が設定されている場合、その時間が経過する前にポインターが領域から出るとタスクはキャンセルされます。滞在に必要な時間を満たした後は、途中でポインターが領域から出ても `delay` が経過すればタスクは実行されます。退出時のタスクは滞在時間と待ち時間の経過後に必ず実行されます。
 
-同期値が変わるのは、ローカルクライアントに対象のプロップの更新権限があると見なされる場合に限ります。ポインターが付いたプロップをローカルプレイヤーが持っているか、ローカルクライアントがそのプロップを同期している場合、ポインターがローカルプレイヤーのアバターに付いている場合、またはワールド側のポインターがローカルクライアントで同期中のプロップに当たった場合が該当します。テストでトリガーが反応しない場合は、まずこの条件に当てはまるかを確認します。
+フィルターがなければ、ゲームが各アバターに追加するポインターを含め、どのポインターにも反応します。CVR Spawnable Trigger は同じプロップに付いているポインターも常に判定対象にします。プロップごとの上限である 64 個には、アクティブなポインターとトリガーの両方が含まれます。自動生成されるアバターのポインターや各種上限、2026r181 で Unity のコライダーからこの方式に移行した際に動作しなくなった構成については、[CVR Pointer](/cck/components/cvr-pointer) で確認できます。
 
-Unity エディターでトリガーを選択すると、領域はシアンの直方体で表示されますが、滞在時のタスクが `SetFromDistance` だけなら球になります。サンプリング方向は矢印で示されます。
+## 値を変更するクライアント
 
-## 関連ページ [#related]
+タスクは 1 つのクライアントで同期値を変更し、その値がプロップの同期によって全員に伝わります。同じ接触による変更を全クライアントで重複して適用しないよう、プロップの更新権限があると見なされる場合に限ってタスクを適用します。
 
-実装は `Assembly-CSharp.dll` の `ABI.CCK.Components.CVRSpawnableTrigger`、`ABI.CCK.Components.CVRTrigger`、`NAK.Contacts.TriggerToContact` にあります。関連するコンポーネントは、[CVR Spawnable](cvr-spawnable)、[CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger)、[CVR Pointer](cvr-pointer) です。
+| ポインターの配置先 | ローカルクライアントがタスクを適用する条件 |
+|---|---|
+| ローカルアバター | 常に適用します。 |
+| ほかのプレイヤーのアバター | 適用しません。そのプレイヤーのクライアントが適用します。 |
+| プロップ | ローカルプレイヤーがポインター付きのプロップを持つか装着している、またはローカルクライアントがそのプロップを動かしている場合。 |
+| ワールド | ローカルプレイヤーがトリガー付きのプロップを持つか装着している、またはローカルクライアントがそのプロップを動かしている場合。 |
+
+テスト中にトリガーが反応しない場合は、まずこの表の条件を確認します。
+
+Unity エディターでトリガーを選択すると、領域がシアンの直方体で表示されます。滞在時のタスクが `SetFromDistance` だけの場合は球になります。サンプリング方向は矢印で示されます。
+
+## 関連ページ
+
+関連するコンポーネントは [CVR Spawnable](cvr-spawnable)、[CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger)、[CVR Pointer](cvr-pointer) です。

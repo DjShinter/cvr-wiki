@@ -1,18 +1,20 @@
 ---
 title: Larong clicker
-description: Sa larong clicker na ito para sa isang manlalaro sa world, may mga object sa scene na naa-unlock sa mga takdang bilang ng click.
+description: Larong clicker para sa isang manlalaro sa world kung saan naa-unlock ang mga object sa scene sa pag-abot sa takdang bilang ng click.
 tags: [wasm, examples, world, game, clicker]
 source: docs/examples/world/Clicker.cs
-sourceHash: "8af844f52b72"
+sourceHash: "ad2093759bf5"
 ---
 
-Tumataas ang counter sa bawat pindot sa button. Sa tuwing naaabot nito ang isang takdang bilang, lumilitaw ang katumbas na `GameObject`, gaya ng pedestal, dekorasyon o pinto. Dahil lokal ang buong state at walang komunikasyon sa network, may sariling bilang ang bawat manlalaro. Sa Inspector itinatakda ang talahanayan ng mga tier at nasa mga field na may `[WasmSerialized]` ang state. Nag-a-update lamang ang HUD kapag nagbago ang state.
+Ito ay single-player na clicker para sa world. Pinapataas ng isang button ang counter, at sa tuwing naaabot ng counter ang itinakdang bilang, lumilitaw ang katumbas na `GameObject` (pedestal, dekorasyon o pinto). Lokal ang buong state at walang networking kaya may sariling bilang ang bawat manlalaro. Sa Inspector itinatakda ang talahanayan ng mga tier, nasa mga field ang state ng script at nag-a-update lamang ang HUD kapag nagbago ang state. Wala sa script ang para lamang sa world, kaya tumatakbo rin ito sa prop.
 
 ## Pag-set up ng scene [#scene-setup]
 
-Gumawa ng Canvas sa world na may dalawang button, "Click" (itakda ang `onClick` na tumawag sa `OnClicked`) at "Reset" (itakda ang `onClick` na tumawag sa `OnResetClicked`). Magdagdag din ng dalawang `TextMeshProUGUI` na pinangalanang `countLabel` at `hintLabel`.
-
-Idagdag ang component na `Clicker` sa root ng world at i-assign ang dalawang TMP field at punan ang array na `tiers[]` sa Inspector. Sa bawat tier, i-assign ang `GameObject` na ia-activate o ide-deactivate, itakda ang bilang na kailangang maabot at maglagay ng label na madaling basahin. Itakdang inactive sa simula ang mga GameObject ng mga tier upang ang script ang mag-activate sa mga ito sa pag-abot ng kani-kanilang takdang bilang.
+1. Gumawa ng Canvas sa world space na may dalawang button, Click at Reset, at dalawang `TextMeshProUGUI` na label para sa bilang at pahiwatig.
+2. Maglagay ng component na `Clicker` sa isang GameObject sa world at i-drag ang mga label sa `Count Label` at `Hint Label`.
+3. Iugnay ang On Click () ng button na Click sa `OnClicked` at ang sa button na Reset sa `OnResetClicked`.
+4. Punan ang array na `Tiers`. May `Threshold` ang bawat tier, isang `Unlock` na GameObject na ipapakita at isang `Label` para sa text ng pahiwatig.
+5. Itakdang inactive ang mga GameObject ng mga tier. Ina-activate ng script ang mga ito kapag naabot ng counter ang itinakdang bilang sa bawat tier.
 
 ## Code ng halimbawa [#code]
 
@@ -46,25 +48,29 @@ public partial class Clicker : WasmBehaviour
 }
 ```
 
-Makikita ang source file sa `examples/world/Clicker.cs`.
+Maaari din itong i-download bilang [/assets/examples/world/Clicker.cs](/assets/examples/world/Clicker.cs).
 
-Ang `Tier` ay struct na may `[Serializable]`. Dahil may `GameObject` at `string` ito, gumagawa ang source generator ng CCK ng code para sa serialization nito. Ideklarang `partial` ang ganitong mga nested na type upang maidugtong ang bahaging binuo ng generator.
+Ang `Tier` ay isang `[Serializable]` na struct. Binubuo ng CCK ang code na nagse-save ng mga value nito mula sa Inspector, kaya ideklarang `partial` ang ganitong mga nested na type gaya ng mismong behaviour. Nako-compile pa rin ang script kahit walang `partial`, ngunit walang nabubuong code para sa pag-save ng struct. Kapag may entry na ang `Tiers`, hihinto ang CCK build nang may `InvalidCastException` habang sine-save nito ang mga value mula sa Inspector.
 
 ## Mga tip at karaniwang pagkakamali [#tips-and-common-mistakes]
 
-Panatilihin sa field na `count` ang `[WasmSerialized]` upang magamit sa runtime ang panimulang value mula sa Inspector. Itakda rin sa Inspector ang mga tier dahil ang layunin ng talahanayan ay mailagay ang mga ito gamit ang drag and drop. Mawawala ang bentaheng iyon kung bubuuin ang mga tier sa code sa runtime.
+Nagsisimula sa `0` ang `count` sa bawat pag-load. Upang pumili ng panimulang bilang sa Inspector, ideklara ito bilang `[SerializeField] private int count;` dahil hindi ipinapakita ng Unity ang private na field na may `[WasmSerialized]`. Itakda ang mga tier sa Inspector sa halip na buuin ang mga ito sa code sa runtime, dahil ang mismong layunin ng talahanayan ay mailagay ang mga ito gamit ang drag and drop.
 
-Baguhin lamang ang scene kapag nagbago ang tier. Mababang overhead sa guest ang pag-loop sa array ng mga tier sa bawat click, at tinatawag lamang ang `SetActive` kapag magkaiba ang `newUnlocked` at `unlockedIndex`. Kaya isang `SetActive(...)` lamang ang kailangan sa bawat paglipat ng tier, sa halip na sa bawat click. Hindi rin kailangang gumawa ng `StringBuilder` sa bawat click dahil sapat ang isang string interpolation kada event kahit libo-libo ang click bawat segundo.
+Baguhin lamang ang scene kapag nagbago ang tier. Maliit ang overhead ng pag-loop sa array ng mga tier sa bawat click, at tinatawag lamang ang `SetActive` kapag naiiba ang `newUnlocked` sa `unlockedIndex`, kaya isang `SetActive(...)` lamang ang kailangan sa bawat paglipat ng tier sa halip na sa bawat click. Hindi rin kailangan ng `StringBuilder` sa bawat click. Sapat ang isang string interpolation sa bawat event, at kaya pa rin nitong humawak ng libo-libong click bawat segundo.
 
-Upang mapanatili ang data sa pagitan ng mga session, i-save ang `count` sa `FileStorage` kapag nag-reset, may na-unlock o lumipas ang maikling panahong walang input, gaya ng sa [Larong idle](idle.md). Iwasang magsulat sa bawat click. Gamitin lamang ang pag-sync ng bilang sa network kung may multiplayer mode. Karaniwang para sa bawat manlalaro ang progreso sa clicker, at kapag may pag-sync, kailangan ding pamahalaan ang ownership.
+Upang mapanatili ang data sa pagitan ng mga session, huwag isulat ang `count` sa `FileStorage` sa bawat click. Mag-save kapag nag-reset, kapag may na-unlock o gamit ang timer para sa maikling panahong walang input, gaya ng ginagawa ng [Larong idle](idle.md). Kung walang multiplayer mode, huwag i-sync ang bilang sa network. Karaniwang sariling progreso ng bawat manlalaro ang mga larong clicker, at may mga kaakibat na problema sa ownership ang networking.
+
+## Pagsubok sa script [#test-it]
+
+Gamitin ang Build & Test sa builder ng CCK. Mag-click hanggang lumampas sa unang takdang bilang ang counter at suriing lumilitaw ang object ng unang tier at lumilipat sa susunod na tier ang pahiwatig. Pindutin ang Reset upang muling itago ang lahat. Mula zero ang bilang sa bawat pag-load dahil walang sine-save.
 
 ## Validator ng Script [#validator]
 
-I-paste ang `Clicker.cs` sa [Validator ng Script](../../validator.mdx) at piliin ang context na **World**. Tatakbo rin ang script sa prop dahil wala itong ginagamit na para lamang sa world.
+I-paste ang `Clicker.cs` sa [Validator ng Script](../../validator.mdx) gamit ang context na **World**. Wala itong ginagamit na para lamang sa world, kaya tatakbo rin ito sa prop.
 
 ## Mga posibleng dagdag [#extending-it]
 
-Maaaring magdagdag ng auto-clicker na kusang nagpapataas ng bilang habang lumilipas ang oras, gaya ng sa [Larong idle](idle.md). Kung may bayad ang upgrade, ibawas ang halaga nito sa `count` kapag na-unlock ang upgrade at ibalik ang ibinawas kapag nag-reset. Para magpatunog sa bawat pindot, magdagdag ng child na may `AudioSource` at magpatugtog ng clip sa `OnClicked` (may binding ang `AudioSource.Play()`).
+Maaaring magdagdag ng auto-clicker na nagpapataas ng bilang sa paglipas ng oras, gaya ng sa [Larong idle](idle.md). Para magkaroon ng halaga ang upgrade, ibawas ang halaga nito sa `count` kapag na-unlock ang upgrade at ibalik ito kapag nag-reset. Para sa audio feedback, magdagdag ng child na may `AudioSource` at mag-play ng clip sa `OnClicked` (may binding ang `AudioSource.Play()`).
 
 ## Buong source code [#full-source]
 

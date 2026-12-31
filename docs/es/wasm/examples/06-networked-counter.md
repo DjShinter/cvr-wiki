@@ -1,18 +1,20 @@
 ---
 title: "06: Contador sincronizado en red"
-description: "Un contador para toda la instancia en el que el jugador con el ID de red más bajo tiene la autoridad y envía actualizaciones con Reliable. BufferWriter empaqueta los datos y BufferReader los lee."
+description: Contador compartido por todos los jugadores de una instancia, en el que el jugador con el ID de red más bajo tiene la autoridad y envía actualizaciones con Reliable, cuyos datos se empaquetan con BufferWriter y se leen con BufferReader.
 tags: [wasm, examples, networking]
 source: docs/examples/06_NetworkedCounter.cs
-sourceHash: "b8708690e529"
+sourceHash: "c633f67e1350"
 ---
 
-Esta variante del contador de clics mantiene el mismo recuento para todos los jugadores de la instancia. Solo el jugador con autoridad modifica `count` y difunde el nuevo valor, y los demás clientes aplican las actualizaciones que reciben de ese jugador con `Reliable`. El script usa `Networking.SendMessage` y `Networking.OnReceiveMessage` para enviar y recibir los mensajes, `BufferWriter` y `BufferReader` para empaquetar y leer los datos, y `OnPlayerLeft` para transferir la autoridad.
+Esta variante del contador de clics comparte su valor con todos los jugadores de la instancia. Un solo jugador, el que tiene la autoridad, modifica `count` y lo envía a todos los demás. Cada cliente aplica las actualizaciones que recibe de ese jugador. El ejemplo usa `Networking.SendMessage`, `Networking.OnReceiveMessage`, `BufferWriter` y `BufferReader`, y muestra cómo transferir la autoridad cuando ese jugador sale de la instancia. Está pensado para mundos.
 
-## Configuración de la escena (contexto de mundo) [#scene-setup-world-context]
+## Configuración de la escena
 
-La escena se configura como en [02: Contador de clics](02-click-counter.md), con un Canvas, uno o dos componentes Button y un `TextMeshProUGUI` que muestra el recuento. Los botones se conectan a `OnClicked` y a `OnResetClicked`, y se añade el componente `NetworkedCounter` en lugar de `ClickCounter`.
+La escena se configura de la misma manera que en [02: Contador de clics](02-click-counter.md), con un Canvas en el espacio del mundo, uno o dos componentes Button y un `TextMeshProUGUI` para mostrar el recuento, pero se añade el componente `NetworkedCounter` en lugar de `ClickCounter`. Se arrastra la etiqueta a `Display` y se conectan los botones a `OnClicked` y `OnResetClicked`.
 
-## Código [#code]
+## Código
+
+Este script es para mundos. También funciona en un prop.
 
 ```csharp
 using System;
@@ -121,47 +123,61 @@ public partial class NetworkedCounter : WasmBehaviour
 }
 ```
 
-El código está en `examples/06_NetworkedCounter.cs`.
+El script también se puede descargar desde [/assets/examples/06_NetworkedCounter.cs](/assets/examples/06_NetworkedCounter.cs).
 
-## Patrón de autoridad [#the-authority-pattern]
+## Patrón de autoridad
 
-Los dos fallos más difíciles de resolver en un script sincronizado en red tienen que ver con quién puede actualizar el estado. Cuando todos los clientes pueden modificarlo, las escrituras pueden entrar en conflicto, el estado puede divergir entre clientes o el resultado puede depender de qué escritura se aplique en último lugar. El segundo fallo se da cuando los demás clientes aceptan mensajes de actualización enviados por un cliente sin autoridad.
+Hay dos fallos típicos en los scripts sincronizados en red. Cuando todos los clientes modifican el estado, las escrituras entran en conflicto y los valores de los distintos clientes acaban divergiendo. El otro fallo se produce cuando los demás clientes aceptan actualizaciones enviadas por un cliente sin autoridad.
 
-Para evitar ambos problemas, el script reserva la escritura del estado a un solo jugador. Aunque `Networking.GetInstanceOwner()` parece la opción más directa para identificarlo, en la versión actual del juego es una implementación provisional que no devuelve ningún jugador real, por lo que la comparación con `LocalPlayer.PlayerObject` nunca da un resultado verdadero en ningún cliente. Cada cliente determina por su cuenta quién tiene la autoridad mediante `GetAuthority`, que recorre `Player.GetAllPlayers()` (jugadores remotos y jugador local) y devuelve al jugador con el ID de red más bajo. Como el servidor asigna los mismos ID para todos los clientes, estos eligen al mismo jugador sin intercambiar mensajes. El orden de la lista puede variar entre clientes, de modo que el script compara los ID en vez de elegir la primera entrada.
+Para evitar ambos problemas, el script reserva la escritura del estado a un solo jugador. Aunque `Networking.GetInstanceOwner()` parece la opción más directa, en la versión actual del juego no devuelve ningún jugador real, por lo que al compararlo con `LocalPlayer.PlayerObject` el resultado nunca es verdadero en ningún cliente. Cada cliente determina por su cuenta quién tiene la autoridad. `GetAuthority` recorre `Player.GetAllPlayers()` (los jugadores remotos y el jugador local) y devuelve al jugador con el ID de red más bajo. Como el servidor asigna los ID de red y estos son iguales en todos los clientes, cada cliente elige al mismo jugador sin enviar ningún mensaje. El orden de la lista varía entre clientes, por lo que el script compara los ID y no se limita a tomar la primera entrada.
 
-La elección del jugador con autoridad determina el comportamiento del script en cuatro casos.
+Cuatro partes del código dependen de esta elección.
 
-1. `OnClicked` y `OnResetClicked` solo modifican el recuento en el cliente con autoridad. Si `IsAuthority()` devuelve falso, ambos métodos terminan sin hacer cambios, de modo que las pulsaciones en los demás clientes no tienen efecto.
-2. Al recibir un mensaje, `HandleMessage` comprueba que `sender` coincida con el jugador que devuelve `GetAuthority()` y descarta el mensaje si no coincide.
-3. Cuando entra un jugador, el cliente con autoridad difunde el recuento actual en `OnPlayerJoined` para que el recién llegado reciba el valor.
-4. Cuando sale un jugador, `OnPlayerLeft` llama a `IsAuthority(player)` y pasa al jugador que se va como argumento `ignore`, ya que todavía podría figurar en la lista durante el evento. El cliente que asume la autoridad difunde su valor en ese momento para que todos vuelvan a tener el mismo recuento.
+1. Las escrituras locales están restringidas. `OnClicked` y `OnResetClicked` terminan sin hacer cambios salvo que `IsAuthority()` devuelva verdadero, por lo que pulsar los botones en cualquier otro cliente no tiene efecto.
+2. Se comprueban los mensajes entrantes. `HandleMessage` descarta cualquier mensaje cuyo `sender` no coincida con el resultado de `GetAuthority()`. El propio juego asigna `sender`, por lo que un cliente no puede hacerse pasar por otro.
+3. Los jugadores que entran reciben el valor. `OnPlayerJoined` se ejecuta en todos los clientes cuando entra un jugador, incluido el cliente de ese jugador. El jugador con autoridad envía el recuento actual para que lo reciba quien acaba de entrar.
+4. La transferencia de autoridad vuelve a sincronizar el estado. `OnPlayerLeft` llama a `IsAuthority(player)` pasando el jugador que sale como `ignore`, ya que todavía puede figurar en la lista mientras se ejecuta el evento. El cliente que asume la autoridad envía inmediatamente su recuento para que todos adopten ese valor.
 
-## Serialización con BufferWriter y BufferReader [#serialization-with-bufferwriter-and-bufferreader]
+## Empaquetado del mensaje
 
-En el formato de transmisión, la etiqueta precede al recuento.
+En el mensaje, un byte de etiqueta precede al recuento.
 
 ```text
 [1 byte tag][4 bytes int count]
 ```
 
-`BufferWriter` toma un arreglo de la reserva compartida de arreglos reutilizables y la declaración `using var` se encarga de devolverlo tras el envío. `Networking.SendMessage(BufferWriter, ...)` solo envía los bytes escritos hasta ese momento (`writer.Span`). En el cliente receptor, `BufferReader` es una estructura de tipo `ref struct` que lee directamente del `Span<byte>` proporcionado por el anfitrión, sin copiar los datos. El formato de empaquetado se documenta en [BufferReader y BufferWriter](../api/buffer-reader-writer.md).
+`BufferWriter` escribe valores de tipos primitivos en un búfer de bytes que toma de una reserva compartida. La declaración `using var` devuelve el búfer a la reserva después de enviar el mensaje. `Networking.SendMessage(BufferWriter, ...)` solo envía los bytes escritos hasta ese momento. En el cliente receptor, `BufferReader` recupera los valores en el mismo orden a partir del `Span<byte>` que recibe el manejador. Si se intenta leer más allá del final del búfer, se lanza `IndexOutOfRangeException`. El formato se documenta en [BufferReader y BufferWriter](../api/buffer-reader-writer.md).
 
-El byte reservado para la etiqueta permite ampliar el protocolo sin romper la compatibilidad con los lectores existentes, ya que el manejador ignora las etiquetas que desconoce. Así se pueden definir nuevos mensajes, como `MSG_RESET = 2` y `MSG_SNAPSHOT = 3`.
+El byte de etiqueta permite ampliar el protocolo sin romper la compatibilidad con el código anterior. Se pueden añadir mensajes que usen `MSG_RESET = 2`, `MSG_SNAPSHOT = 3`, etc., y el manejador ignora las etiquetas que desconoce.
 
-## Selección de SendType [#sendtype-choice]
+## Selección del tipo de envío
 
-Como los clics son eventos discretos, el script usa `SendType.Reliable` para garantizar que todos los clientes reciban cada actualización en orden. Para un flujo continuo, como una posición que se envía en cada fotograma, se usa `SendType.Unreliable` o `SendType.UnreliableSequenced`.
+Las pulsaciones de los botones son eventos discretos, por lo que el script pasa `SendType.Reliable` para que todos los clientes reciban cada actualización en orden. Si se omite el argumento, `SendMessage` usa `SendType.Unreliable`. Para flujos continuos, como una posición enviada en cada fotograma, las opciones adecuadas son `Unreliable` o `UnreliableSequenced`.
 
-## Modelo de permisos [#permission-model]
+## Límites
 
-`Networking.SendMessage`, `Networking.OnReceiveMessage`, `Player.GetAllPlayers`, `Player.GetNetworkId` y `LocalPlayer.PlayerObject` están disponibles en mundos y props, donde funcionan sin comprobaciones de acceso. El tráfico saliente está sujeto a un límite de envío por VM. En [Red](../networking.md) se detallan los límites, los tipos de envío y la forma de indicar los destinatarios.
+Todos los scripts del mundo o de una misma copia generada de un prop comparten un presupuesto de envío de unos 8 KB por segundo, con ráfagas de hasta 32 KB. Los mensajes que superan los 8113 bytes se descartan sin generar un error. El remitente solo recibe su propio mensaje si se pasa `loopback: true`. En [Red](../networking.md) se detallan los límites y las reglas para indicar los destinatarios.
 
-## Variantes del ejemplo [#extending-it]
+## Compatibilidad por tipo de contenido
 
-Un contador por jugador no requiere autoridad central. Basta con usar un `Dictionary<short, int>` cuya clave sea el valor de `Player.GetNetworkId()` y hacer que cada jugador difunda su propio recuento.
+Tanto los mundos como los props pueden usar `Networking`. En un prop, cada copia del mismo prop generado se comunica con las demás copias. En un avatar, los mensajes de quien lo lleva nunca llegan a los demás jugadores en la versión actual del juego ([Ejemplos en avatares](avatar/index.md)).
 
-Cuando entra alguien, el script difunde el recuento a toda la instancia, algo que tiene poco costo para un solo entero. Si hay más datos que sincronizar, el cliente con autoridad puede enviar `MSG_COUNT` solo a `new short[] { player.GetNetworkId() }` en `OnPlayerJoined(Player player)`. Como el mundo aún podría estar cargándose en el cliente que acaba de entrar, es más fiable que ese cliente solicite el valor desde su propio `Start`.
+## Pruebas
 
-Si se producen muchos clics seguidos, se pueden agrupar con `Time.time` para reducir el número de mensajes. Si la interfaz debe reflejar el clic antes de recibir la confirmación, los demás clientes pueden enviar una solicitud de clic al cliente con autoridad, que aplica el cambio y difunde el resultado.
+Build & Test solo carga el mundo en el cliente local, por lo que es necesario subir el mundo y entrar en la misma instancia desde dos clientes (con otro jugador o una segunda cuenta).
 
-[Eventos](../events.md) documenta `OnPlayerJoined`, `OnPlayerLeft` y el delegado `Networking.OnReceiveMessage`, mientras que [Red](../networking.md) describe con más detalle el patrón de autoridad.
+1. Pulsar los botones en ambos clientes. Solo las pulsaciones en el cliente con autoridad cambian el número y ambas etiquetas muestran el mismo valor.
+2. Hacer que entre un tercer jugador o volver a entrar con el segundo cliente. La etiqueta del recién llegado muestra de inmediato el recuento actual.
+3. Hacer que salga el jugador con autoridad. El cliente que queda asume la autoridad, conserva el recuento y sus pulsaciones empiezan a funcionar.
+
+Si las etiquetas muestran valores distintos, conviene buscar excepciones en `HandleMessage` en el registro del juego de cada cliente ([Registros del juego](/logs/)).
+
+## Variantes del ejemplo
+
+Un contador por jugador no requiere autoridad. Basta con usar un `Dictionary<short, int>` cuya clave sea `Player.GetNetworkId()` y hacer que cada jugador envíe su propio valor.
+
+Cuando entra alguien, el script envía el recuento a todos los jugadores, algo que tiene poco costo para un solo entero. Si hay más datos que sincronizar, el jugador con autoridad puede enviar `MSG_COUNT` solo a `new short[] { player.GetNetworkId() }` en `OnPlayerJoined(Player player)`. Como el mundo aún puede estar cargándose en el cliente que acaba de entrar, es más fiable que ese cliente solicite el valor desde su propio `Start`.
+
+Si se producen muchos clics seguidos, se pueden agrupar usando `Time.time` para reducir el número de mensajes. Para que todos puedan pulsar los botones, se puede hacer que los demás clientes envíen una solicitud de clic al cliente con autoridad, que aplica el cambio y envía el resultado.
+
+En [Eventos](../events.md) se documentan `OnPlayerJoined`, `OnPlayerLeft` y el delegado `Networking.OnReceiveMessage`, y en [Red](../networking.md) se explica con más detalle el patrón de autoridad.

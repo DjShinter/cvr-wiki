@@ -1,16 +1,16 @@
 ---
 title: "CVR Movement Driver"
-description: "Pilote le déplacement d’un Rigidbody pour une créature à pattes ou un véhicule, avec des composants CVR Leg et une régulation de la vitesse par PID."
+description: "Pilote un Rigidbody de créature à pattes ou de véhicule à l’aide de composants CVR Leg et d’une régulation de vitesse par PID."
 tags: [cck, components, locomotion, physics]
 source: "ABI.CCK.Components.CVRMovementDriver (Assembly-CSharp.dll)"
-sourceHash: "b6ef8e32b8e9"
+sourceHash: "c105df08cd06"
 ---
 
-Le composant CVR Movement Driver déplace un Rigidbody en fonction des commandes d’accélération, de déplacement latéral et de direction. Des régulateurs PID ajustent progressivement sa vitesse, tandis que des composants [CVR Leg](cvr-leg) soutiennent le corps. Un siège dont l’option Lock Controls est activée, placé sur le GameObject ou sur l’un de ses enfants, permet au joueur assis de piloter le déplacement avec ses propres commandes.
+CVR Movement Driver déplace le Rigidbody d’un prop selon les commandes d’accélération, de déplacement latéral et de direction, en faisant varier la vitesse progressivement. Un ensemble de [CVR Leg](cvr-leg) maintient le corps en hauteur. Ajoutez un siège avec verrouillage des commandes pour que le joueur assis puisse le piloter, par exemple dans le cas d’un véhicule marcheur ou à sustentation.
 
 <Badge text="Autorisé pour les props" variant="success" />
 
-CVR Movement Driver requiert un composant [Rigidbody](https://docs.unity3d.com/ScriptReference/Rigidbody.html) sur le même GameObject (`[RequireComponent(typeof(Rigidbody))]`). Comme il n’a pas d’entrée dans le menu **Add Component**, recherchez-le par son nom pour l’ajouter.
+Un [Rigidbody](https://docs.unity3d.com/ScriptReference/Rigidbody.html) est nécessaire sur le même GameObject. Unity en ajoute un lors de l’ajout du composant. CVR Movement Driver n’apparaît pas dans la rubrique ChilloutVR du menu Add Component, alors recherchez Movement Driver par son nom. L’Inspector affiche un avertissement indiquant qu’il s’agit d’un composant expérimental. Dans un monde ou sur un avatar, le jeu le retire au chargement du contenu.
 
 ## Champs [#fields]
 
@@ -18,7 +18,7 @@ CVR Movement Driver requiert un composant [Rigidbody](https://docs.unity3d.com/S
 
 | Nom | Type | Valeur par défaut | Description |
 | --- | --- | --- | --- |
-| `Legs` | `List<CVRLeg>` | vide | Pattes qui appliquent leur force de soutien à ce Rigidbody à chaque pas de simulation physique. |
+| `Legs` | `List<CVRLeg>` | vide | Pattes qui poussent ce Rigidbody vers le haut à chaque pas de simulation physique. Voir [CVR Leg](cvr-leg). |
 
 ### Vitesse [#speed]
 
@@ -26,46 +26,45 @@ CVR Movement Driver requiert un composant [Rigidbody](https://docs.unity3d.com/S
 | --- | --- | --- | --- |
 | `MaxForwardSpeed` | `float` | `10` | Vitesse maximale en marche avant, en m/s. |
 | `MaxBackwardSpeed` | `float` | `10` | Vitesse maximale en marche arrière, en m/s. |
-| `MaxSidewaysSpeed` | `float` | `10` | Vitesse latérale maximale sur l’axe X local, en m/s. |
-| `timeToTopSpeed` | `float` | `2` | Temps en secondes pour faire passer la vitesse cible de zéro au maximum. |
-| `timeToZeroSpeed` | `float` | `1` | Temps en secondes pour ramener la vitesse cible à zéro après le relâchement de la commande. |
-| `steerForce` | `float` | `100` | Couple autour de l’axe vertical local pour une unité de commande de direction. |
+| `MaxSidewaysSpeed` | `float` | `10` | Vitesse maximale de déplacement latéral (axe X local), en m/s. |
+| `timeToTopSpeed` | `float` | `2` | Durée en secondes pour que la vitesse cible passe de zéro au maximum. |
+| `timeToZeroSpeed` | `float` | `1` | Durée en secondes pour que la vitesse cible revienne à zéro après le relâchement de la commande. |
+| `steerForce` | `float` | `100` | Couple autour de l’axe vertical local par unité de commande de direction. |
 
 ### Commandes [#input]
 
 | Nom | Type | Valeur par défaut | Description |
 | --- | --- | --- | --- |
 | `inputAccelerate` | `float` | `0` | De `-1` à `1`. Une valeur positive fait avancer le corps, une valeur négative le fait reculer. |
-| `inputSteering` | `float` | `0` | De `-1` à `1`. Cette commande agit directement sur le couple. |
-| `inputStrafe` | `float` | `0` | De `-1` à `1`. Commande le déplacement latéral. |
-| `useDefaultCarControls` | `bool` | `false` | Lit les commandes du joueur local assis (voir ci-dessous). |
+| `inputSteering` | `float` | `0` | De `-1` à `1`. Agit directement sous forme de couple. |
+| `inputStrafe` | `float` | `0` | De `-1` à `1`. Déplacement latéral. |
+| `useDefaultCarControls` | `bool` | `false` | Renseigne les valeurs à partir des commandes du joueur assis (voir ci-dessous). |
 
-Une animation, un composant [CVR Interactable](cvr-interactable) ou un script peut renseigner les valeurs de ces commandes.
+Lorsque `useDefaultCarControls` est désactivé, utilisez une animation pour modifier ces champs. Ils ne sont accessibles ni depuis un événement Unity ni depuis un script.
 
 ## Commandes du siège de conduite [#seat-control]
 
-Tout siège placé sur ce GameObject ou sur l’un de ses enfants s’enregistre comme siège de conduite si l’option Lock Controls est activée. Lorsque plusieurs sièges s’enregistrent, le premier prend ce rôle. Si `useDefaultCarControls` est activé, CVR Movement Driver renseigne les commandes ci-dessous à chaque image tant que le joueur local occupe ce siège.
+Ajoutez un [CVR Interactable](cvr-interactable) avec une action Sit At Position dont Lock Controls est activé et dont Sitting Location désigne ce GameObject ou l’un de ses enfants. Ce siège devient le siège de conduite. Si plusieurs sièges répondent à ces conditions, le premier est retenu. Lorsque `useDefaultCarControls` est activé, les valeurs des commandes sont renseignées à chaque image tant que le joueur occupe ce siège :
 
 | Commande | Valeur utilisée |
 | --- | --- |
 | `inputAccelerate` | Commande d’accélération moins commande de freinage. |
 | `inputSteering` | Commande de direction. |
-| `inputStrafe` | Axe X du stick qui oriente la vue en VR, ou touches `Q` (gauche) et `E` (droite) sur ordinateur. |
+| `inputStrafe` | Axe X du stick qui oriente le regard en VR, ou touches `Q` (gauche) et `E` (droite) en mode bureau. |
 
-## Comportement [#behaviour]
+Les commandes d’accélération, de freinage et de direction sont celles que le composant [CVR Parameter Stream](cvr-parameter-stream) lit sous les noms Input Car Accelerate, Input Car Brake et Input Car Steering. Le tableau Input car de sa page indique les touches et les boutons correspondants. Seul le client du joueur assis lit ces commandes. Le joueur assis pilote le prop, dont la position est transmise aux autres joueurs par sa synchronisation habituelle.
 
-À chaque appel de `FixedUpdate`, le composant effectue les opérations suivantes dans l’ordre indiqué.
+Les valeurs des commandes sont mises à jour uniquement tant que le joueur est assis sur le siège de conduite. Lorsqu’il se lève, elles conservent les valeurs de la dernière image passée sur le siège, que le composant continue d’appliquer. Si le joueur se lève en maintenant une commande d’accélération, de freinage, de direction ou de déplacement latéral, le corps continue de se déplacer ou de tourner sur son client. Relâchez les commandes avant d’appuyer sur le bouton du menu pour quitter le siège.
 
-1. Conversion de la vitesse du Rigidbody dans le repère local.
-2. Appel de `ApplyForce` sur chaque patte de `Legs`, avec ce même Rigidbody en argument.
-3. Ajustement de la vitesse cible séparément pour les déplacements longitudinal et latéral. Sur chaque axe, la vitesse cible tend vers `input * max speed` sur une durée de `timeToTopSpeed`, ou revient vers zéro sur une durée de `timeToZeroSpeed` si la commande correspondante vaut `0`.
-4. Calcul de la force à partir de l’écart entre vitesse cible et vitesse actuelle. Chaque axe dispose d’un régulateur PID pour l’accélération et d’un autre pour le freinage. La sortie du régulateur est bornée à `-10..10` avant d’être multipliée par la masse du Rigidbody.
-5. Application de la force dans le repère du monde, avec un couple de `inputSteering * steerForce` autour de `transform.up`.
+## Déplacement du corps [#how-it-moves-the-body]
+
+À chaque pas de simulation physique, le composant effectue les opérations suivantes :
+
+1. Chaque patte de `Legs` pousse le corps vers le haut.
+2. Pour les déplacements longitudinal et latéral, traités séparément, la vitesse cible tend vers la valeur de la commande multipliée par la vitesse maximale correspondante. Le passage de zéro au maximum prend `timeToTopSpeed`. Si la commande vaut `0`, la vitesse cible revient à zéro en `timeToZeroSpeed`.
+3. Une force amène le Rigidbody vers cette vitesse cible. Elle est proportionnelle à la masse du corps, si bien que l’accélération produite est limitée à 10 m/s² sur chaque axe, quelle que soit la masse.
+4. Un couple égal à `inputSteering` multiplié par `steerForce` fait tourner le corps autour de son propre axe vertical. Ce couple ne varie pas en fonction de la masse. Un corps plus lourd ou plus volumineux tourne donc plus lentement à valeur de `steerForce` égale.
 
 ## Composants associés [#related]
 
 Consultez aussi [CVR Leg](cvr-leg), [CVR Movement Parent](cvr-movement-parent), [CVR Nav Controller](cvr-nav-controller) et [CVR Wheel Hub Controller](cvr-wheel-hub-controller).
-
-## Source [#source]
-
-Les types `ABI.CCK.Components.CVRMovementDriver` et `ABI_RC.Core.InteractionSystem.CVRSeat` sont définis dans `Assembly-CSharp.dll`.

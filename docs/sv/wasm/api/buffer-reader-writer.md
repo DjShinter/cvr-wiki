@@ -1,24 +1,22 @@
 ---
 title: BufferReader och BufferWriter
-description: "WasmScripting.BufferWriter och BufferReader omvandlar värden till byte och läser tillbaka dem, exempelvis i nätverksmeddelanden och datablock för fillagring."
+description: "WasmScripting.BufferWriter och BufferReader packar värden till byte och läser tillbaka dem för nätverksmeddelanden och sparfiler, med exakt byteformat och information om vilka undantag som kastas."
 tags: [wasm, api, serialization, networking]
 source: "WasmScripting.BufferWriter (Assembly-CSharp.dll)"
-sourceHash: "68aa9c2177d7"
+sourceHash: "e1973bff8162"
 ---
 
-När ett nätverksmeddelande ska skickas eller en sparfil skrivas behöver data först omvandlas till byte. Klassen `WasmScripting.BufferWriter` packar ohanterade värden, arrayer och strängar i en bytebuffert som lånas ur en pool och växer vid behov. `WasmScripting.BufferReader` är en `ref struct` som läser tillbaka värdena i den ordning de skrevs. Båda typerna används helt inom WASM-modulen utan värdanrop, och `Networking.SendMessage` har en överlagring som tar emot en `BufferWriter` direkt. Den tidigare typen `BufferReaderWriter`, som kombinerade läsning och skrivning, har tagits bort.
+För att skicka nätverksmeddelanden eller spara filer behöver data först omvandlas till byte. `WasmScripting.BufferWriter` packar tal, vektorer, arrayer och strängar i en bytebuffert som kan växa, och `WasmScripting.BufferReader` läser tillbaka dem i samma ordning. Båda körs inuti skriptet utan anrop till spelet och fungerar därför i världs-, prop- och avatarskript. `Networking.SendMessage` har en överlagring som tar emot en `BufferWriter` direkt.
 
-## Publika medlemmar [#shape]
-
-Signaturerna nedan visar det publika gränssnittet för `WasmScripting.BufferWriter` och `WasmScripting.BufferReader`.
+## Medlemmar
 
 ```csharp
 public class BufferWriter : IDisposable
 {
     public BufferWriter(int initialSize = 64);
-    public byte[] Buffer { get; }      // the rented array, larger than what you wrote
-    public Span<byte> Span { get; }    // bytes 0..Position, what you send
-    public int Length { get; }         // capacity of Buffer, not bytes written
+    public byte[] Buffer { get; }      // the rented array, usually longer than what you wrote
+    public Span<byte> Span { get; }    // bytes 0..Position, what you send or save
+    public int Length { get; }         // size of Buffer, not the bytes written
     public int Position { get; set; }
 
     public void Write<T>(T value) where T : unmanaged;
@@ -53,88 +51,118 @@ public ref struct BufferReader
 }
 ```
 
-När data skickas vidare används `writer.Span`, som omfattar precis de byte som skrivits. `writer.Buffer` och `writer.Length` ger hela den lånade arrayen `Buffer` respektive dess kapacitet, som vanligtvis är större än datamängden.
+`T` måste vara en ohanterad typ, exempelvis tal, `bool`, `char`, uppräkningstyper och enkla strukturer som `Vector3`, `Quaternion` och `Color`. Objektreferenser som `Player` eller `GameObject` går inte att skriva och skulle ändå sakna betydelse på en annan klient. Skriv i stället något som identifierar objektet, till exempel `Player.GetNetworkId()`.
 
-## Överföringsformat [#wire-format]
+Använd `writer.Span` när byte ska skickas vidare, aldrig `writer.Buffer` eller `writer.Length`. Bufferten lånas ur en gemensam pool och är vanligtvis större än datamängden.
 
-Läsaren och skrivaren använder formaten i tabellen, så den mottagande koden måste läsa exakt samma typer i samma ordning som den sändande koden skrev dem.
+## Byteformat
+
+Koden som skriver och koden som läser måste använda samma typer i samma ordning. Datainnehållet anger inte vilka typer det innehåller.
 
 | Skrivet värde | Byte |
 | --- | --- |
-| `T` (ohanterad typ) | `sizeof(T)` byte direkt i värdens byteordning (little-endian i WASM) |
-| `T?` | En `bool` som anger om värdet finns. I så fall följer värdet som `T` |
-| `ReadOnlySpan<T>` | Antalet byte anges som `int` och följs av rådata |
-| `T[]?` | En `bool` anger om arrayen finns. I så fall följer innehållet i samma format som för ett span |
-| `string?` | En `bool` anger om strängen finns. I så fall följer antalet byte som `int` och strängen i kodad form (UTF-8 som standard) |
-| `string[]?` | En `bool` anger om arrayen finns. I så fall följer antalet element som `int` och därefter varje sträng |
-| `WriteRaw` | Rådata utan prefix |
+| `T` (ohanterad typ) | `sizeof(T)` byte i little-endian-byteordning. En `bool` upptar 1 byte |
+| `T?` | En flagga av typen `bool` som anger om värdet finns, därefter värdet som `T` om det finns |
+| `ReadOnlySpan<T>` | Antalet byte som `int`, sedan dessa byte |
+| `T[]?` | En flagga av typen `bool` som anger om värdet finns, följd av formatet för ett span |
+| `string?` | En flagga av typen `bool` som anger om värdet finns, antalet byte som `int` och sedan kodade byte (UTF-8 om ingen annan kodning anges) |
+| `string[]?` | En flagga av typen `bool` som anger om värdet finns, antalet element som `int` och sedan varje element i formatet för `string?` |
+| `WriteRaw` | Enbart dessa byte, utan flagga eller längd |
 
-Arrayformatet inleds med en flagga som anger om arrayen finns. Ett span saknar den flaggan, så data som skrivs som `ReadOnlySpan<T>` måste också läsas som `ReadOnlySpan<T>`. Vid läsning som `T[]` förväntas flaggan finnas.
+Span och arrayer kan inte användas som utbytbara format. Arrayformatet har en flagga som anger om värdet finns, medan spanformatet saknar den. Data som skrivs som `ReadOnlySpan<T>` måste läsas som `ReadOnlySpan<T>` och kan inte läsas som `T[]`.
 
-Om läsningen går förbi buffertens slut kastas `IndexOutOfRangeException`, som anger läspositionen och antalet återstående byte.
+Läsning förbi slutet kastar `IndexOutOfRangeException` med meddelandet `Cannot read 4 byte(s) at position 10; only 2 byte(s) remain.` (med de aktuella talen). Ett meddelande från en annan klient kan vara kortare än förväntat, exempelvis efter en formatändring. Kontrollera därför `Remaining` före läsning eller omslut läsanropen med `try` och fånga `Exception` (i en felsökningsbuild matchar `catch (IndexOutOfRangeException)` aldrig, se [Fel som kan fångas](index.md#errors-you-can-catch)).
 
-## Skrivning och sändning [#writing-and-sending]
+## Sändning och mottagning
+
+Följande skript fungerar i världar, props och avatarer. Det skickar ett tillståndsmeddelande med en typmarkering och läser tillbaka det på de andra klienterna.
 
 ```csharp
+using System;
 using CVR;
 using UnityEngine;
 using WasmScripting;
 
 public partial class PositionSync : WasmBehaviour
 {
+    const byte StateTag = 1;
+
+    void Start()
+    {
+        Networking.OnReceiveMessage += OnMessage;
+    }
+
     void SendState(Vector3 position, string status)
     {
         using var w = new BufferWriter(64);
-        w.Write((byte)1);                 // message tag
-        w.Write(position);                // Vector3 is unmanaged
-        w.Write(status);                  // bool + length + UTF-8
+        w.Write(StateTag);            // message tag
+        w.Write(position);            // Vector3 is unmanaged
+        w.Write(status);              // bool + length + UTF-8
         Networking.SendMessage(w, null, SendType.Unreliable);
+    }
+
+    void OnMessage(Player sender, Span<byte> bytes)
+    {
+        var r = new BufferReader(bytes);
+        r.Read(out byte tag);
+        if (tag != StateTag) return;
+        r.Read(out Vector3 position);
+        r.Read(out string status);
+        // Copy what you need into fields here: the bytes are only valid during this call.
     }
 }
 ```
 
-`SendMessage(BufferWriter, ...)` skickar vidare `writer.Span`, och värden kopierar dessa data från modulens minne redan under anropet. Skrivaren kan därför frigöras så snart anropet är klart. Eftersom `Dispose` lämnar tillbaka arrayen till `ArrayPool<byte>.Shared` får skrivaren sedan inte användas igen.
+`SendMessage(BufferWriter, ...)` skickar `writer.Span` och spelet kopierar dessa byte under anropet, så skrivaren kan frigöras direkt efteråt. `Dispose` lämnar tillbaka arrayen till den gemensamma poolen och tar bort skrivarens referens till den. Skrivaren får därför inte användas igen.
 
-## Läsning [#reading]
+Eftersom `BufferReader` är en `ref struct` går det inte att lagra läsaren i ett fält, boxa den eller behålla den över `await`. Skapa läsaren i händelsehanteraren, slutför läsningen där och kopiera de värden som behövs till vanliga fält. Även meddelandets span är giltigt enbart medan händelsehanteraren körs.
+
+## Utökning, tillbakaflyttning och reservering av utrymme
+
+Skrivaren börjar med en array på minst `initialSize` byte. Om en skrivning skulle nå slutet lånar den en array som är dubbelt så stor som det utrymme som behövs, kopierar över innehållet och lämnar tillbaka den gamla arrayen. Dessa kopieringar kan undvikas genom att ange den vanliga meddelandestorleken som `initialSize`.
+
+Genom att ändra `Position` flyttas platsen för nästa skrivning. `Span` slutar alltid vid `Position`, så en förflyttning bakåt gör att färre byte skickas. `Advance(int byteCount)` hoppar över byte utan att nollställa dem. Poolen kan lämna ut en array som innehåller gamla data, så fyll i de byte som hoppats över, exempelvis med en längd när den är känd.
+
+Håll nätverksmeddelandena små. Spelet kasserar varje enskilt meddelande över 8113 byte och varje meddelande som skulle göra sändningskön större än 262144 byte utan att något fel uppstår (se [Nätverk](../networking.md)).
+
+## Sparfiler
+
+`FileStorage.WriteFile(string, Span<byte>)` tar emot samma span, så skrivaren fungerar lika bra för att spara filer i en värld.
 
 ```csharp
-void Start()
-{
-    Networking.OnReceiveMessage += OnMessage;
-}
+using System;
+using CVR;
+using UnityEngine;
+using WasmScripting;
 
-void OnMessage(Player sender, Span<byte> bytes)
+public partial class SaveGame : WasmBehaviour
 {
-    var r = new BufferReader(bytes);
-    r.Read(out byte tag);
-    if (tag != 1) return;
-    r.Read(out Vector3 position);
-    r.Read(out string? status);
-    // apply ...
+    const int SaveVersion = 1;
+    public int[] highScores = new int[10];
+
+    void Save()
+    {
+        using var w = new BufferWriter(256);
+        w.Write(SaveVersion);
+        w.Write(highScores);                      // int[]: has-value flag, byte count, bytes
+        FileStorage.WriteFile("save.bin", w.Span);
+    }
+
+    void Load()
+    {
+        if (!FileStorage.FileExists("save.bin")) return;
+        CVRFile file = FileStorage.ReadFile("save.bin");
+        var r = new BufferReader(file.Bytes);
+        r.Read(out int version);
+        if (version != SaveVersion) return;
+        r.Read(out int[] scores);
+        if (scores != null) highScores = scores;
+    }
 }
 ```
 
-Eftersom `BufferReader` är en `ref struct` går det inte att lagra läsaren i ett fält, boxa den eller behålla den över `await` eller `yield`. Läsaren skapas i händelsehanteraren, där också läsningen slutförs. Värden som behövs senare kopieras till vanliga fält.
+Skriv ett versionsnummer först, som i exemplet, så att senare versioner av världen fortfarande kan läsa äldre sparfiler. Spelaren måste ge tillstånd till fillagring för att detta ska fungera. I den aktuella spelbuilden kräver det första anropet till `WriteFile` med ett nytt filnamn även `FileStorageReadRawFiles`. Se [Fillagring](../file-storage.md) för behörigheter och kvoter.
 
-## Tillväxt och kapacitet [#growth-and-capacity]
+## Vidare läsning
 
-Skrivaren lånar först `initialSize` byte ur poolen. Om en skrivning skulle nå buffertens slut lånar skrivaren en array som är dubbelt så stor som det utrymme som krävs och kopierar över innehållet innan den lämnar tillbaka den gamla arrayen. Kopieringen kan undvikas genom att sätta `initialSize` till storleken på ett typiskt meddelande.
-
-Nätverksmeddelanden behöver hållas små eftersom värden kasserar enskilda meddelanden som överstiger 8113 byte och kön rymmer högst 262144 byte per virtuell maskin. Se [Nätverk](../networking.md).
-
-## Fillagring [#file-storage]
-
-Eftersom `FileStorage.WriteFile(string, Span<byte>)` tar emot samma span fungerar skrivaren även för sparfiler.
-
-```csharp
-using var w = new BufferWriter(256);
-w.Write(saveVersion);
-w.Write(highScores);                      // int[]
-FileStorage.WriteFile("save.bin", w.Span);
-```
-
-Behörigheter och kvoter beskrivs i [Fillagring](../file-storage.md).
-
-## Vidare läsning [#related]
-
-[Nätverk](../networking.md) och [Fillagring](../file-storage.md) beskriver användningen av nätverksmeddelanden och sparfiler. Fält i Inspector serialiseras med ett separat system, som beskrivs i [Serialisering](../serialization.md).
+Se [Nätverk](../networking.md) och [Fillagring](../file-storage.md). [Serialisering](../serialization.md) beskriver det separata systemet för fält i Inspector.

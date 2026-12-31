@@ -1,55 +1,61 @@
 ---
 title: "Damage"
-description: "Combat System で、コライダーやパーティクルシステムが与えるダメージを設定します。倍率や距離減衰、継続ダメージも指定できます。"
+description: "Combat System でコライダーやパーティクルシステムからダメージを与えます。ダメージの倍率、距離減衰、継続ダメージも指定できます。"
 tags: [cck, components, gameplay, combat]
 source: "ABI.CCK.Components.Damage (Assembly-CSharp.dll)"
-sourceHash: "635423b43261"
+sourceHash: "8d8a43084bde"
 ---
 
-トリガーコライダーや衝突を有効にしたパーティクルシステムに `Damage` を追加すると、接触した相手がダメージを受けるようになります。[CVR Damage Raycaster](cvr-damage-raycaster) を使う場合にも、このコンポーネントが必要です。ダメージを受けるのは、[Combat System](combat-system) に参加しているプレイヤーや [Object Health](object-health) が付いたオブジェクトなど、体力を持つ対象です。
+トリガーコライダーや衝突を有効にした Particle System に `Damage` を追加したり、[CVR Damage Raycaster](cvr-damage-raycaster)（このコンポーネントが必須）と一緒に使ったりすると、接触した相手にダメージを与えられます。対象は [Combat System](combat-system) に参加しているプレイヤーや [Object Health](object-health) が付いたオブジェクトなど、体力を持つものです。
 
 <Badge text="許可対象：プロップ、ワールド" variant="success" />
+
+アバターからこの方法でダメージを与えることはできません。ゲームはアバターの読み込み時にこのコンポーネントを除去します。
 
 ## フィールド [#fields]
 
 | 名前 | 型 | 既定値 | 説明 |
-| --- | --- | --- | --- |
-| `damageType` | `DamageType` | `Stack` | ダメージがどのゲージに入るかを指定します。詳細は後述します。 |
-| `damageAmount` | `float` | `10` | 接触時に一度だけ与えるダメージです。負の値を指定すると回復します。 |
-| `damageOverTimeAmount` | `float` | `0` | 1 秒あたりの継続ダメージです。 |
-| `damageOverTimeDuration` | `float` | `0` | 接触してから継続ダメージが続く秒数です。 |
-| `damageOverTimeContact` | `bool` | `false` | トリガーに接触している間も、毎フレーム継続ダメージを適用します。 |
+|---|---|---|---|
+| `damageType` | `DamageType` | `Stack` | ダメージを適用するゲージです（後述）。 |
+| `damageAmount` | `float` | `10` | 接触したときに一度与えるダメージです。負の値を指定すると回復します。 |
+| `damageOverTimeAmount` | `float` | `0` | 1 秒あたりのダメージです。 |
+| `damageOverTimeDuration` | `float` | `0` | 接触後に継続ダメージが続く時間（秒）です。 |
+| `damageOverTimeContact` | `bool` | `false` | トリガーと接触している間にも毎フレーム継続ダメージを与えます。 |
 | `healthMultiplier` | `float` | `1` | 体力に対するダメージの倍率です。 |
 | `armorMultiplier` | `float` | `1` | アーマーに対するダメージの倍率です。 |
 | `shieldMultiplier` | `float` | `1` | シールドに対するダメージの倍率です。 |
 | `enableFalloff` | `bool` | `false` | 距離に応じてダメージを減らします。 |
-| `falloffDistance` | `float` | `5` | 減衰カーブの終点に達する距離です。 |
-| `falloffCurve` | `AnimationCurve` | 1 から 0 への直線 | `distance / falloffDistance` の位置でカーブを評価し、ダメージの倍率を求めます。 |
-| `falloffEffectDamageOverTime` | `bool` | `false` | 継続ダメージにも距離減衰を適用します。 |
+| `falloffDistance` | `float` | `5` | 減衰カーブの終点に達する距離です。この値が `0` より大きい場合に限り、距離減衰が適用されます。 |
+| `falloffCurve` | `AnimationCurve` | 1 から 0 への直線 | `distance / falloffDistance` の位置でカーブを評価し、倍率を求めます。 |
+| `falloffEffectDamageOverTime` | `bool` | `false` | 継続ダメージに距離減衰を適用するための設定です。現在のゲームビルドでは参照されません（後述）。 |
 
 ### ダメージの種類 [#damage-types]
 
 | 値 | 効果 |
-| --- | --- |
-| `Stack`（0） | シールド、アーマー、体力の順に、各ゲージの倍率でダメージを適用します。 |
-| `Shield`（1） | シールドだけに適用します。 |
-| `Armor`（2） | アーマーだけに適用します。 |
-| `Health`（3） | 体力だけに適用します。 |
+|---|---|
+| `Stack` (0) | シールド、アーマー、体力の順に、それぞれの倍率でダメージを適用します。倍率が `0` のゲージはダメージを受けず、次のゲージにダメージが渡ります。 |
+| `Shield` (1) | シールドだけに適用します。 |
+| `Armor` (2) | アーマーだけに適用します。 |
+| `Health` (3) | 体力だけに適用します。 |
 
 ## 動作 [#behaviour]
 
-`Damage` はダメージの内容を定義するもので、実際の適用は受け手側の `Health` コンポーネント（Combat System または Object Health）が担います。受け手側のコンポーネントは、接触した相手のコライダーやパーティクルシステムから `Damage` を `GetComponentInParent` で探し、その設定に従って処理します。
+実際にダメージを適用するのは受け手側です。プレイヤーの [Combat System](combat-system) や [Object Health](object-health) がコライダーに接触したりパーティクルに当たったりすると、そのオブジェクトや親オブジェクトにある `Damage` を探してダメージを適用します。コライダーから階層をさかのぼっても `Damage` が見つからない場合は、何も起きません。
 
 | イベント | 効果 |
-| --- | --- |
-| トリガー進入時 | `damageAmount` のダメージを一度与えます。`damageOverTimeAmount` が 0 以外なら、`damageOverTimeDuration` 秒間の継続ダメージも開始します。 |
-| トリガー滞在時 | `damageOverTimeContact` がオンなら、毎フレーム `damageOverTimeAmount * deltaTime` のダメージを与えます。 |
-| パーティクル衝突時 | 受け手に当たったパーティクルが、衝突地点でダメージを与えます。 |
+|---|---|
+| トリガー進入時 | `damageAmount` のダメージを一度与え、`damageOverTimeAmount` が 0 以外なら `damageOverTimeDuration` 秒間の継続ダメージを開始します。 |
+| トリガー滞在時 | `damageOverTimeContact` がオンの場合、1 秒あたり `damageOverTimeAmount` のダメージを接触中の各フレームに分けて与えます。 |
+| パーティクル衝突時 | Particle System が受け手との衝突を通知するたびに、衝突地点で `damageAmount` のダメージを与え、継続ダメージも開始します（それぞれのダメージ量が 0 以外の場合）。 |
 
-距離減衰の計算では、ダメージ源から受け手までの距離を測り、その距離を `falloffDistance` 以下に制限します。受け手が Combat System の場合は、ローカルプレイヤーの位置までの距離を測ります。
+[Gun Controller](gun-controller) を使わずにパーティクルの衝突でダメージを与えるには、Particle System の Collision モジュールを設定します。モジュールをオンにして Type を World にし、Send Collision Messages にチェックを入れ、Collides With に受け手のレイヤーを含めます。プレイヤーはレイヤー 8（`PlayerLocal`）、Object Health はそれぞれのコライダーのレイヤーです。Send Collision Messages がオフの場合、パーティクルはダメージを与えません。[CVR Damage Raycaster](cvr-damage-raycaster) では Collides With のレイヤーに対してレイを飛ばすため、衝突メッセージは不要です。この場合はオフにしておきます。オンだと衝突したパーティクルからもダメージを受け、二重に適用されます。プロップの場合、コンテンツフィルターでプロップのパーティクルシステムを非表示にしているプレイヤーや、プロップのパーティクル衝突を無効にしているプレイヤーには当たりません（[コンテンツフィルター](/cck/content-filtering)を参照）。
 
-ダウン中の対象はダメージを受けません。Combat System で同じチームのプレイヤーからダメージを受けるのは、フレンドリーファイアが有効な場合に限られます。
+距離減衰にはダメージの発生位置から受け手までの距離を使い、`falloffDistance` を上限とします。`falloffDistance` が `0` 以下の場合、減衰せずに全量のダメージを適用します。受け手が Combat System なら、ローカルプレイヤーの位置までの距離を測ります。減衰の計算には発生位置が必要なため、パーティクルの衝突、[CVR Damage Raycaster](cvr-damage-raycaster) や `Raycast` モードの Gun Controller による命中（銃の位置を起点に計算）、継続ダメージの各回の適用（接触開始位置を起点に計算）に距離減衰が働きます。トリガーコライダーの進入時に一度与えるダメージと、接触している間のダメージは常に全量が適用されます。`enableFalloff` がオンであれば、`falloffEffectDamageOverTime` の設定にかかわらず継続ダメージにも距離減衰が働きます。
+
+ダメージを与えたプレイヤーとして扱われるのは、`Damage` の親階層にある [Gun Controller](gun-controller) を最後に発射したプレイヤー、または親階層にある [CVR Pickup Object](cvr-pickup-object) を持っているプレイヤーです。どちらにも該当しない場合は、攻撃元のプレイヤーなしとして扱われます。
+
+ダウン中の対象はダメージを受けません。ローカルプレイヤーの Combat System の Friendly Fire がオフなら、同じチームのプレイヤーからのダメージは無視されます。チームに所属していないプレイヤーも全員が同じチームとして扱われるため、チーム戦以外ではほかのプレイヤーからダメージを受けません。ワールド内のダメージを与える仕掛けなど、攻撃元のプレイヤーがいないダメージは常に適用されます。
 
 ## 関連ページ [#related]
 
-このコンポーネントを付けた弾の発射には、通常 [Gun Controller](gun-controller) を使います。実装は `Assembly-CSharp.dll` の `ABI.CCK.Components.Damage` と `ABI.CCK.Scripts.Health` にあります。
+このコンポーネントを付けた弾の発射には、通常 [Gun Controller](gun-controller) を使います。

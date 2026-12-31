@@ -1,77 +1,85 @@
 ---
 title: "Gravity Zone"
-description: "Giver et afgrænset område et tyngdefelt, der kan supplere eller tilsidesætte andre felter, trække i modsat retning og ændre orienteringen af spillere og fysikobjekter i zonen."
+description: "Tilføjer tyngdekraftsfelter med forskellige former, som kan kombineres, tilsidesættes, vendes og ændre orienteringen af spillere og fysikobjekter i zonen."
 tags: [cck, components, physics]
 source: "ABI.CCK.Components.GravityZone (Assembly-CSharp.dll)"
-sourceHash: "40efe98ff7e9"
+sourceHash: "51975b630f4e"
 ---
 
-Gravity Zone giver et område sin egen tyngdekraft. Zonen kan have en af elleve former, og tyngdekraften kan trække langs en akse eller ind mod midten. Hvor zoner overlapper, kan deres tyngdekraft lægges sammen, eller en zone kan tilsidesætte de andre efter prioritet. Den enkelte zone kan påvirke spillere, objekter eller begge dele og orientere spillerne i zonen, så fødderne peger i den retning, tyngdekraften trækker.
+Gravity Zone giver et afgrænset område sin egen tyngdekraft, der trækker langs en akse eller ind mod midten, med elleve mulige former. Overlappende zoners tyngdekraft kan enten tilsidesættes efter prioritet eller lægges sammen. Hver zone kan påvirke spillere, objekter eller begge dele, og spillere i zonen kan drejes, så deres fødder peger i den nye retning for nedad.
 
 <Badge text="Tilladt på props og i verdener" variant="success" />
 
-Spillere kan bruge deres indholdsfilter for props til at fjerne Gravity Zone fra en prop.
+Spillet fjerner komponenten fra avatarer ved indlæsning. På props kan spillere fjerne Gravity Zone gennem deres indholdsfilter for props.
 
-Fysikobjekter reagerer kun på Gravity Zone, hvis de har en [Physics Influencer](physics-influencer) med lokal tyngdekraft slået til. Hvis en Rigidbody-komponent ikke reagerer på zonen, er det som regel denne forudsætning, der mangler.
+Fysikobjekter reagerer kun på Gravity Zone, hvis de har en [Physics Influencer](physics-influencer) med lokal tyngdekraft slået til. Manglende lokal tyngdekraft er den typiske årsag til, at et objekt med Rigidbody ikke reagerer på en zone.
 
 ## Zonens form [#zone-configuration]
 
 | Navn | Type | Standardværdi | Beskrivelse |
 | --- | --- | --- | --- |
-| `zoneShape` | `ZoneShape` | `Box` | Bestemmer, hvilken af formerne nedenfor zonen bruger. |
-| `center` | `Vector3` | nul | Formens forskydning i lokale koordinater. Inspector skjuler feltet med `Custom`. |
-| `size` | `Vector3` | `(1, 1, 1)` | For en kasse angiver værdierne de fulde mål langs X, Y og Z, og for en kugle angiver `x` radius. For en kapsel eller cylinder angiver `x` radius og `y` højden. Inspector viser målene for de former i felterne Radius og Height. |
-| `gravityDirection` | `GravityDirection` | `DirectionY` | For kasser kan tyngdekraften trække langs en akse med `DirectionX` (1), `DirectionY` (2) eller `DirectionZ` (3) eller ind mod midten med `TowardsCenter` (4). |
-| `customZoneShapeMesh` | `Mesh` | ingen | Med `Custom` afgrænser dette mesh zonen. Feltet gælder kun for denne form. |
+| `zoneShape` | `ZoneShape` | `Box` | Zonens form, se nedenfor. |
+| `center` | `Vector3` | nul | Formens lokale forskydning. Feltet vises ikke ved `Custom`. |
+| `size` | `Vector3` | `(1, 1, 1)` | Kasse: hele størrelsen langs X, Y og Z. Kugle: `x` er radius. Kapsel og cylinder: `x` er radius, og `y` er højden. Inspector viser felterne Radius og Height ved disse former. |
+| `gravityDirection` | `GravityDirection` | `DirectionY` | Kun for kasser. Inspector sætter værdien til `TowardsCenter` ved alle andre former. `DirectionX` (1), `DirectionY` (2), `DirectionZ` (3) eller `TowardsCenter` (4). |
+| `customZoneShapeMesh` | `Mesh` | ingen | Kun ved `Custom`. Zonens mesh. |
 
 ### Former [#shapes]
 
 | `ZoneShape` | Genererede trigger-collidere |
 | --- | --- |
-| `Box` (1) | En `BoxCollider`, hvis mål tages fra `size`. |
-| `Sphere` (2) | En `SphereCollider`, hvor `size.x` angiver radius. |
-| `Capsule` (3) | En `CapsuleCollider` med radius `size.x` og en samlet højde på `size.y` målt mellem endespidserne. |
-| `Cylinder` (4) | En `CapsuleCollider` med højden `size.y + 2 * size.x` kombineret med en `BoxCollider`, der skærer de afrundede ender af, så afstanden mellem de flade ender er `size.y`. |
-| `HalfSphere` (5), `QuarterSphere` (6) | En kugle kombineret med en `BoxCollider`, som kun lader den øverste halvdel eller fjerdedel tælle med. |
-| `HalfCapsule` (7), `QuarterCapsule` (8) | En kapsel kombineret med en `BoxCollider`, der skærer kapslen til. |
-| `HalfCylinder` (9), `QuarterCylinder` (10) | En kapsel kombineret med en `BoxCollider`, der skærer formen til. |
-| `Custom` (11) | En konveks `MeshCollider`, der dannes ud fra `customZoneShapeMesh` og bruges som trigger. |
+| `Box` (1) | En `BoxCollider` med størrelsen `size`. |
+| `Sphere` (2) | En `SphereCollider` med radius `size.x`. |
+| `Capsule` (3) | En `CapsuleCollider` med radius `size.x` og højden `size.y` (fra spids til spids). |
+| `Cylinder` (4) | En `CapsuleCollider` med højden `size.y + 2 * size.x` samt en `BoxCollider`, der skærer de afrundede ender væk, så `size.y` er afstanden mellem cylinderens endeflader. |
+| `HalfSphere` (5), `QuarterSphere` (6) | En kugle med en `BoxCollider`, der afgrænser den til den øverste halvdel eller fjerdedel. |
+| `HalfCapsule` (7), `QuarterCapsule` (8) | En kapsel med en afgrænsende `BoxCollider`. |
+| `HalfCylinder` (9), `QuarterCylinder` (10) | En kapsel med en afgrænsende `BoxCollider`. |
+| `Custom` (11) | En konveks `MeshCollider`, der fungerer som trigger og dannes ud fra `customZoneShapeMesh`. |
 
-Komponenten placerer colliderne på et underobjekt, som den opretter med navnet `trigger` på lag 2. Et objekt regnes først for at være inde i zonen, når det har kontakt med samtlige collidere, så de afgrænsende kassecollidere kan skære zonens form til en halvdel eller fjerdedel.
+Colliderne ligger på et genereret underobjekt med navnet `trigger` på lag 2 (Ignore Raycast). Et objekt regnes kun for at være i zonen, når det rører alle zonens collidere. På den måde kan de afgrænsende kasser dele formerne i halve og kvarte. Spillet genererer colliderne én gang ved zonens start, så senere ændringer af formen, `center` eller `size`, f.eks. via en animation, flytter ikke zonen og ændrer heller ikke dens størrelse.
 
-Hvis der ikke er angivet et mesh til `Custom`, viser Inspector fejlen "Custom Mesh cannot be null!". I spillet skriver zonen i så fald en advarsel i loggen, før den fjerner sig selv.
+Hvis `Custom` mangler et mesh, viser Inspector fejlmeddelelsen "Custom Mesh cannot be null!". I spillet skriver zonen `The Gravity Zone <name> has the zone shape set to Custom, but hasn't provided a Mesh. It will be destroyed.` i loggen og fjerner sig selv. Du behøver ikke selv tilføje en `MeshCollider`. Spillet genererer den konvekse trigger ud fra `customZoneShapeMesh` på underobjektet `trigger`.
+
+### Tyngdekraftens retning [#which-way-is-down]
+
+`DirectionX`, `DirectionY` og `DirectionZ` trækker langs zonens negative lokale X-, Y- eller Z-akse. Rotér zonen for at ændre trækretningen. Som standard trækker den lokalt nedad. Med `TowardsCenter` afhænger retningen af formen. En kugle trækker mod midtpunktet, en kapsel eller cylinder mod nærmeste punkt på sin midterakse og et brugerdefineret mesh mod zonens egen position. I en kasse trækker tyngdekraften langs den af zonens seks lokale akseretninger, der peger mest direkte fra spilleren eller objektet mod midten. Grænserne mellem retningerne følger diagonalerne i zonens lokale koordinatsystem uafhængigt af Size. Derfor fungerer alle flader kun som gulv, når de tre Size-værdier er ens. Hvis kassen skal være aflang, skal du beholde samme Size langs alle akser og skalere GameObject. Retningen ændres gradvist nær diagonalerne. Lad Center stå på nul i en kasse med TowardsCenter, da en forskydning kan få tyngdekraften til at trække væk fra midten.
 
 ## Generelle indstillinger [#general-configuration]
 
 | Navn | Type | Standardværdi | Beskrivelse |
 | --- | --- | --- | --- |
-| `gravityMix` | `GravityMix` | `Override` | Med `Override` (1) erstatter zonens tyngdekraft bidrag fra zoner med lavere prioritet, mens `Additive` (2) lægger zonens tyngdekraft til resultatet fra de zoner, den ikke tilsidesætter. |
-| `priority` | `int` | `0` | Når flere zoner med tilsidesættelse overlapper, vinder den med højest prioritet. En sådan zone tilsidesætter også additive zoner med samme eller lavere prioritet. |
-| `useStrictMode` | `bool` | `false` | I Inspector hedder indstillingen Strict Collision. Den bruger en mindre form til at registrere spillere, hvilket hjælper ved snævre overgange mellem flader, for eksempel ved en kvart cylinder mellem gulv og væg. Lad indstillingen være slået fra i andre tilfælde. |
-| `gravityType` | `GravityType` | `Absolute` | Med `Absolute` (1) angiver `strength` accelerationen i m/s², mens `Relative` (2) ganger verdens tyngdekraft med `strength`. |
-| `strength` | `float` | `9.81` | Acceleration begrænset til intervallet fra -10000 til 10000. En negativ værdi vender tyngdekraftens retning. |
-| `gravityEffect` | `GravityEffect`-flag | Objects, Players | Feltet Effected Objects i Inspector afgør, om zonen påvirker `Objects` (1), `Players` (2), begge dele eller ingen af delene. |
-| `gravityFalloff` | `AnimationCurve` | konstant 1 | Komponenten serialiserer feltet, selv om det er skjult i Inspector, og spillet endnu ikke bruger det. |
-| `playerGravityAlignmentMode` | `PlayerAlignmentMode` | `Auto` | Vælger en af tilstandene nedenfor for spillerens orientering efter tyngdekraften. |
-| `playerGravityCustomAlignmentValue` | `float` | `0` | Gælder kun med `Custom`. Inspector viser feltet som Rotation Speed (Degrees/Second), og værdien begrænses til intervallet fra 0 til 3600. |
+| `gravityMix` | `GravityMix` | `Override` | `Override` (1) tilsidesætter zoner med lavere prioritet. `Additive` (2) lægger zonens tyngdekraft til resultatet fra de zoner, som den ikke tilsidesætter. |
+| `priority` | `int` | `0` | Ved overlap mellem zoner med tilsidesættelse vinder den med højest prioritet. En zone med tilsidesættelse fjerner også bidrag fra additive zoner med samme eller lavere prioritet. |
+| `useStrictMode` | `bool` | `false` | Feltet Strict Collision i Inspector. Bruger en mindre form til at registrere spillere. Kan hjælpe ved snævre overgange mellem flader, f.eks. en kvart cylinder mellem gulv og væg. Lad ellers feltet være slået fra. |
+| `gravityType` | `GravityType` | `Absolute` | Med `Absolute` (1) er `strength` accelerationen i m/s². Med `Relative` (2) ganges verdens tyngdekraft med `strength`. |
+| `strength` | `float` | `9.81` | Acceleration. Negative værdier vender retningen. Værdien begrænses til intervallet fra -10000 til 10000. |
+| `gravityEffect` | `GravityEffect`-flag | Objects, Players | Feltet Effected Objects i Inspector. `Objects` (1), `Players` (2), begge dele eller ingen af delene. |
+| `gravityFalloff` | `AnimationCurve` | konstant 1 | Feltet serialiseres, men er skjult i Inspector og bruges endnu ikke af spillet. |
+| `playerGravityAlignmentMode` | `PlayerAlignmentMode` | `Auto` | Hvordan spillerne orienteres efter tyngdekraften, se nedenfor. |
+| `playerGravityCustomAlignmentValue` | `float` | `0` | Kun i tilstanden `Custom`. Feltet Rotation Speed (Degrees/Second) i Inspector. Værdien begrænses til intervallet fra 0 til 3600. |
 
-Med `Relative` ganger spillet faktoren med verdens grundværdi for tyngdekraft, som er indstillet særskilt for spillere og objekter. For objekter er grundværdien som standard 9,81. Resultatet fra andre zoner indgår ikke i beregningen.
+Med `Relative` bruges faktoren på verdens grundtyngdekraft, dvs. spillerens tyngdekraft for spillere og objekternes tyngdekraft (9,81 som standard) for objekter. Faktoren ganges aldrig med resultatet fra andre zoner.
 
 ### Spillerens orientering efter tyngdekraften [#player-alignment-modes]
 
 | Værdi | Virkemåde |
 | --- | --- |
-| `Auto` (0) | Tyngdekraftens styrke afgør, hvor hurtigt spilleren orienteres efter den. Denne tilstand anbefales af hensyn til komforten, fordi spilleren kan tilsidesætte hastigheden i sine egne indstillinger. |
-| `Disabled` (1) | Spillet lader spilleren beholde sin orientering og styre bevægelsen som ved vægtløshed. |
-| `Instantly` (2) | Spillet retter straks spillerens orientering ind efter tyngdekraftens retning. |
-| `Custom` (3) | Spillet drejer spilleren med `playerGravityCustomAlignmentValue` grader pr. sekund. |
+| `Auto` (0) | Orienterer spilleren med en hastighed, der afhænger af tyngdekraftens styrke, og langsommere under svømning. Af hensyn til komforten kan VR-spillere bruge deres egen indstilling for rotation efter tyngdekraften (øjeblikkelig, en selvvalgt hastighed eller rotation i trin). Anbefales. |
+| `Disabled` (1) | Ingen ændring af orienteringen. Spilleren drejes ikke. |
+| `Instantly` (2) | Drejer straks spilleren efter tyngdekraftens retning. |
+| `Custom` (3) | Drejer spilleren med `playerGravityCustomAlignmentValue` grader pr. sekund. En hastighed på `0` virker som `Disabled`. |
 
-`Auto` er den eneste tilstand, der følger spillerens egen indstilling. Vælger du en anden, advarer Inspector om, at tvungen orientering kan give bevægelsessyge.
+`Auto` er den eneste tilstand, der respekterer spillerens egen indstilling. Inspector viser en advarsel ved valg af enhver anden tilstand, da tvungen rotation kan give køresyge. Når flere zoner overlapper, følger spilleren rotationstilstanden for den zone med højest prioritet, som spilleren befinder sig i. Ved samme prioritet vinder en zone med tilsidesættelse over additive zoner, og blandt zoner af samme slags og prioritet vinder den, hvis midtpunkt er nærmest. En additiv zone med højere prioritet end alle de zoner med tilsidesættelse, spilleren befinder sig i, bestemmer således orienteringen, mens dens tyngdekraft lægges til den tilsidesættende zones tyngdekraft.
+
+## Aktivering og deaktivering af zoner [#turning-zones-on-and-off]
+
+Spillet læser løbende alle indstillinger undtagen formen, så en animation, der ændrer `strength` eller `priority`, har virkning med det samme. Deaktivér komponenten eller dens GameObject for at slå zonen fra, f.eks. via en animation eller en Unity Event, der kalder `GameObject.SetActive`. Alt i zonen frigives straks og påvirkes igen af de resterende zoner eller verdens tyngdekraft.
 
 ## Gizmoer i editoren [#editor-gizmos]
 
-Det udfoldelige afsnit Editor Gizmos samler indstillinger, der kun bruges i editoren og gælder for alle zoner på én gang. Draw Gizmos viser eller skjuler gizmoerne, og Gravity Visual Animation slår strømningsanimationen til eller fra, mens kanten forbliver synlig. Med Opacity indstilles opaciteten fra 0 til 1.
+Det udvidelige afsnit Editor Gizmos indeholder indstillinger, der kun gælder i editoren og påvirker alle zoner på én gang. Draw Gizmos slår gizmoerne til eller fra, Gravity Visual Animation slår animationen af strømningen til eller fra (omridset er synligt i begge tilfælde), og Opacity angiver deres opacitet fra 0 til 1.
 
 ## Relaterede sider [#related]
 
-[Fluid Volume](fluid-volume) bruges til vand og opdrift, og [Force Applicator](force-applicator) kan skubbe en enkelt Rigidbody-komponent. Verdens grundværdi for tyngdekraft indstilles på [CVR World](cvr-world). Spilkoden ligger i `ABI.CCK.Components.GravityZone` og `ABI_RC.Systems.Gravity.GravitySystem` i `Assembly-CSharp.dll`, og editorkoden ligger i `ABI.CCK.Components.CCK_GravityZoneEditor` i `Assembly-CSharp-Editor.dll`.
+Se [Fluid Volume](fluid-volume) for vand og opdrift. Se [Force Applicator](force-applicator) for at påføre kraft på et enkelt objekt med Rigidbody. Verdens grundtyngdekraft indstilles på [CVR World](cvr-world).

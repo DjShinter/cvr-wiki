@@ -1,50 +1,44 @@
 ---
 title: "CVR Canvas Wrapper"
-description: "Itinatakda ang abot ng interaksiyon at ang trigger collider ng UI canvas sa world space."
+description: "Itinatakda ang abot ng interaksiyon at ang trigger collider para sa mga UI canvas sa world space."
 source: "ABI.CCK.Components.CVRCanvasWrapper (Assembly-CSharp.dll)"
-sourceHash: "23ddb9073ac2"
+sourceHash: "6cfa3dbe1584"
 ---
 
-Idagdag ang CVR Canvas Wrapper sa GameObject na may `Canvas` upang maitakda kung gaano kalayo maaaring makipag-interact ang mga manlalaro at magkaroon ang canvas ng trigger collider na kasukat nito. Kapag walang wrapper ang canvas, nagdaragdag ang laro ng isa gamit ang mga default na setting.
+Idagdag ang Canvas Wrapper sa parehong GameObject ng `Canvas` upang maitakda ang abot ng interaksiyon ng mga manlalaro at magkaroon ng trigger collider na kasukat ng canvas. Kapag nag-load ang prop o world, nagdaragdag ang laro ng wrapper na may mga default na setting sa bawat canvas na wala pa nito.
 
 <Badge text="Pinapayagan sa mga prop at world" variant="success" />
 
-## Mga field [#fields]
+## Mga field
 
-| Field                 | Uri     | Default | Paglalarawan |
+| Field | Uri | Default | Paglalarawan |
 |-----------------------|---------|---------|-------------|
-| `interactionDistance` | `float` | `100`   | Pinakamalayong abot ng interaksiyon, na sinusukat mula sa puntong tinamaan ng ray hanggang sa pinagmulan nito. Pinananatili ng CCK ang value sa range na `0` hanggang `100`. |
+| `interactionDistance` | `float` | `100` | Pinakamalayong abot ng interaksiyon sa metro, mula sa pinagmulan ng pointer ng manlalaro hanggang sa puntong tinatamaan nito. Nililimitahan ng CCK ang value mula `0` hanggang `100`, at hanggang 100 m lamang talaga ang abot ng pointer. |
 
-May karagdagang field ang kopya ng laro na `doNotTouchCollider`. Kapag true ito, hindi binabago ang collider sa `Start`. Dahil hindi sine-serialize ng CCK ang field na ito, hindi maitatakda ang value nito sa CCK.
+## Mga tawag mula sa Unity Event
 
-## Mga property at method [#properties-and-methods]
+Maaaring tawagin ng Unity Events ang method na ito. Hindi mababago ng mga ito ang `interactionDistance`, kaya itakda ito sa Inspector.
 
-| Pangalan                                     | Paglalarawan |
-|----------------------------------------------|-------------|
-| `IsCanvasEnabled`                            | `true` kung may canvas at `isActiveAndEnabled` ito. |
-| `UpdateColliderForRenderMode()`              | Ine-enable ang `BoxCollider` para lamang sa `RenderMode.WorldSpace` at itinutugma ang sukat nito sa `RectTransform`. Tawagin ang method pagkatapos magpalit ng render mode sa runtime. |
-| `CVRCanvasWrapper.AddForLegacyCanvas(Canvas)` | Static na method na nagdaragdag ng wrapper sa canvas na wala nito at minamarkahan ang wrapper bilang legacy upang maidagdag din ang `GraphicRaycaster`. |
+| Method | Paglalarawan |
+|---------------------------------|-------------|
+| `UpdateColliderForRenderMode()` | Ine-enable ang `BoxCollider` kapag nasa World Space ang canvas at itinutugma ang sukat nito sa `RectTransform`. Tawagin ito pagkatapos magpalit ng render mode o baguhin ang sukat ng canvas sa runtime. |
 
-## Pag-set up ng collider at camera [#behaviour]
+## Pag-set up ng collider at camera
 
-Kailangan ng component ng `Canvas` sa parehong GameObject. Kung wala nito, nagtatala ang component ng error sa log at inaalis ang sarili nito.
+Kailangan ng component ng `Canvas` sa parehong GameObject. Kung wala nito, itinatala ng component sa log ang `CVRCanvasWrapper requires a Canvas component on the GameObject.` at inaalis ang sarili.
 
-Sa `Start`, nagdaragdag ang component ng `BoxCollider` kung wala pa nito. Tanging wrapper na awtomatikong idinagdag bilang legacy ang nagdaragdag din ng `GraphicRaycaster`, kaya sa bagong setup, idagdag ang raycaster. Ginagamit ang collider bilang trigger na may sukat na batay sa `sizeDelta` ng rect at lalim na `0.0125 / lossyScale.z`. May offset ang gitna ng collider na nakabatay sa pivot. Kung NaN o infinite ang sukat, `0.0125` ang ginagamit.
+Sa pagsisimula, nagdaragdag ito ng `BoxCollider` kung wala pa nito. Ang mga wrapper na awtomatikong idinagdag ng laro lamang ang nagdaragdag din ng `GraphicRaycaster`, kaya kung manwal na magdadagdag ng wrapper, idagdag din ang raycaster. Nagiging trigger ang collider na kasukat ng rect ng canvas, may lalim na 0.0125 m at nakasentro ayon sa pivot.
 
-Sa `worldCamera` ng canvas inilalagay ang active na camera ng manlalaro sa `Start` at sa tuwing lilipat ang manlalaro sa pagitan ng desktop at VR.
+Itinatakda ng laro ang Event Camera ng canvas sa camera ng manlalaro, at inuulit ito tuwing lumilipat ang manlalaro sa pagitan ng desktop at VR. Sa mga prop, inaalis ang canvas na wala sa World Space kasama ang GameObject nito kapag nag-load ang prop. Hindi pinapayagan ang anumang canvas sa mga avatar.
 
 :::tip[Mga UI element sa labas ng canvas]
-Hanggang sa rect lamang ng canvas ang sakop ng awtomatikong ginawang collider, kaya kailangan ng sariling collider ang mga interactable na UI element na lampas sa lapad o taas ng `Canvas`.
+Ang rect ng canvas lamang ang sakop ng ginawang collider, kaya kailangan ng sariling collider ang mga interactable na element na lampas sa lapad at taas ng `Canvas`.
 :::
 
 :::tip[Pag-disable ng interaksiyon]
-Idagdag at i-disable ang component na ito upang hindi makipag-interact ang mga manlalaro sa canvas na nasa world space.
+Upang mapigilan ang interaksiyon ng mga manlalaro sa canvas na nasa world space, idagdag at i-disable ang component na ito at huwag lagyan ng sariling collider ang canvas. Hindi magsisimula ang naka-disable na wrapper, kaya walang idadagdag na collider at tatagos lang sa canvas ang pointer.
 :::
 
-## Mga kaugnay na pahina [#related]
+## Mga kaugnay na pahina
 
-Tingnan din ang [CVR Input Field Keyboard Handler](cvr-input-field-keyboard-handler) at [CVR Interactable](cvr-interactable).
-
-## Pinagmulan [#source]
-
-`ABI.CCK.Components.CVRCanvasWrapper` sa `Assembly-CSharp.dll`.
+Tingnan ang [CVR Input Field Keyboard Handler](cvr-input-field-keyboard-handler) at [CVR Interactable](cvr-interactable).

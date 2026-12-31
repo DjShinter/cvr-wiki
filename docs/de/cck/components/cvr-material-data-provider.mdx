@@ -1,12 +1,12 @@
 ---
 title: "CVR Material Data Provider"
-description: "Stellt in jedem Frame Transform-Matrizen, Mesh-Puffer, Vertex-Puffer verformter Meshes oder Render-Texturen über Materialeigenschaften oder UAV-Slots bereit."
+description: "Stellt pro Frame Transform-Matrizen, Mesh-Puffer, Vertex-Puffer verformter Meshes oder Render-Texturen über Materialeigenschaften oder UAV-Slots bereit."
 tags: [cck, components, rendering, shaders]
 source: "ABI.CCK.Components.CVRMaterialDataProvider (Assembly-CSharp.dll)"
-sourceHash: "f052645b63ef"
+sourceHash: "7909e8ee2708"
 ---
 
-Der `CVRMaterialDataProvider` stellt einem Shader Daten bereit, auf die dieser sonst keinen Zugriff hat, etwa Transform-Matrizen, rohe Vertex- oder Indexpuffer oder eine Render-Textur. Die Komponente übergibt die Daten über eine Materialeigenschaft oder einen UAV-Slot mit wahlfreiem Schreibzugriff. Dazu muss sie in einem [CVR Render Controller](cvr-render-controller) eingetragen sein, der sie in jedem Frame ausführt.
+Der `CVRMaterialDataProvider` übergibt einem Shader Daten, die diesem normalerweise nicht zugänglich sind, etwa Transform-Matrizen, rohe Vertex- oder Indexpuffer oder eine Render-Textur. Die Übergabe erfolgt über eine Materialeigenschaft oder einen UAV-Slot mit wahlfreiem Schreibzugriff. Die Komponente muss dazu in einem [CVR Render Controller](cvr-render-controller) eingetragen sein, der sie in jedem Frame ausführt.
 
 <Badge text="Freigegeben für Avatare und Props" variant="success" />
 
@@ -14,54 +14,50 @@ Der `CVRMaterialDataProvider` stellt einem Shader Daten bereit, auf die dieser s
 
 | Name | Typ | Standardwert | Beschreibung |
 |------|-----|--------------|--------------|
-| `dataMode` | `DataMode` | `TransformWorldToLocal` | Datenquelle, die im Inspector unter Data Source Type gewählt wird. |
-| `dataType` | `DataType` | `ReadOnly` | Unter Type of Access lässt sich im Inspector zwischen einer schreibgeschützten Materialbindung und einer UAV-Bindung mit Lese- und Schreibzugriff wählen. |
-| `uavSlot` | `UAVslot` | `U2` | Register für den Lese- und Schreibzugriff, wenn `dataType` auf `ReadWrite` steht. Im Inspector heißt das Feld UAV Register. |
-| `shaderPropertyName` | `string` | `_ShaderData` | Materialeigenschaft, an die die Daten gebunden werden. |
+| `dataMode` | `DataMode` | `TransformWorldToLocal` | Art der bereitzustellenden Daten. Im Inspector unter Data Source Type. |
+| `dataType` | `DataType` | `ReadOnly` | Schreibgeschützte Materialbindung oder UAV-Bindung mit Lese- und Schreibzugriff. Im Inspector unter Type of Access. |
+| `uavSlot` | `UAVslot` | `U2` | UAV-Register, das verwendet wird, wenn `dataType` auf `ReadWrite` steht. Im Inspector unter UAV Register. |
+| `shaderPropertyName` | `string` | `_ShaderData` | Materialeigenschaft, die die Daten erhält. |
 | `materials` | `Material[]` | leer | Materialien, denen die Daten bereitgestellt werden. Leere Einträge werden entfernt. |
-| `transforms` | `Transform[]` | leer | Transforms, aus denen die Matrixmodi ihre Daten beziehen. |
-| `Renderer` | `Renderer` | keiner | Renderer, der das Mesh für die Mesh-Puffer liefert (`MeshRenderer` mit `MeshFilter` oder `SkinnedMeshRenderer`). |
-| `smr` | `SkinnedMeshRenderer` | keiner | Renderer für Modi, die auf Vertex-Puffer des verformten Meshes zugreifen. |
-| `rt` | `RenderTexture` | keine | Render-Textur für den Modus `RenderTextureData`. |
+| `transforms` | `Transform[]` | leer | Transforms für die Matrixmodi. |
+| `Renderer` | `Renderer` | keiner | Quelle des Meshes für die Mesh-Puffer-Modi (`MeshRenderer` mit `MeshFilter` oder `SkinnedMeshRenderer`). |
+| `smr` | `SkinnedMeshRenderer` | keiner | Quelle für die Modi mit Vertex-Puffern verformter Meshes. |
+| `rt` | `RenderTexture` | keine | Quelle für `RenderTextureData`. |
 | `BufferSize`, `StrideSize` | `int` | `0` | Angaben ausschließlich zur Fehlersuche. |
 
-Da für `dataMode`, `dataType` und `uavSlot` keine Keyframes gesetzt werden können, lassen sich diese Felder nicht animieren.
+Für `dataMode`, `dataType` und `uavSlot` lassen sich keine Keyframes setzen, sodass diese Felder nicht animierbar sind.
 
 ### DataMode [#datamode]
 
 | Wert | Ganzzahl | Bereitgestellte Daten |
-|------|----------|-----------------------|
-| `TransformWorldToLocal` | 0 | Die `worldToLocalMatrix` jedes Transforms, zusammengefasst in einem Matrixarray. |
-| `TransformLocalToWorld` | 1 | Die `localToWorldMatrix` jedes Transforms, zusammengefasst in einem Matrixarray. |
-| `MeshVertexBuffer` | 2 | Erster Vertex-Puffer des Meshes, gebunden als roher Puffer. |
-| `MeshIndexBuffer` | 3 | Indexpuffer des Meshes, gebunden als roher Puffer. |
+|------|----------|----------------------|
+| `TransformWorldToLocal` | 0 | `worldToLocalMatrix` jedes Transforms in einem Matrixarray. |
+| `TransformLocalToWorld` | 1 | `localToWorldMatrix` jedes Transforms in einem Matrixarray. |
+| `MeshVertexBuffer` | 2 | Erster Vertex-Puffer des Meshes als roher Puffer. |
+| `MeshIndexBuffer` | 3 | Indexpuffer des Meshes als roher Puffer. |
 | `SkinnedMeshRendererVertexBuffer` | 4 | Vertex-Puffer des verformten Meshes von `smr`, der in jedem Frame aktualisiert wird. |
-| `SkinnedMeshRendererPreviousVertexBuffer` | 5 | Vertex-Puffer aus dem vorherigen Frame für das verformte Mesh von `smr`. |
-| `RenderTextureData` | 6 | `rt` als schreibgeschützte Textur oder als Ziel für Lesezugriffe und wahlfreie Schreibzugriffe. |
-| `LastFrameTransformWorldToLocal` | 7 | Dieselben Matrizen wie im Modus 0, jedoch aus dem vorherigen Frame. |
-| `LastFrameTransformLocalToWorld` | 8 | Dieselben Matrizen wie im Modus 1, jedoch aus dem vorherigen Frame. |
+| `SkinnedMeshRendererPreviousVertexBuffer` | 5 | Vertex-Puffer des verformten Meshes von `smr` aus dem vorherigen Frame. |
+| `RenderTextureData` | 6 | `rt` als Textur (schreibgeschützt) oder als Ziel für wahlfreie Schreibzugriffe (lesbar und beschreibbar). |
+| `LastFrameTransformWorldToLocal` | 7 | Wie Modus 0, jedoch mit den Matrizen aus dem vorherigen Frame. |
+| `LastFrameTransformLocalToWorld` | 8 | Wie Modus 1, jedoch mit den Matrizen aus dem vorherigen Frame. |
 
 ### DataType [#datatype]
 
 | Wert | Wirkung |
 |------|---------|
-| `ReadOnly` | Bindet den Puffer oder die Textur in allen eingetragenen Materialien an die Eigenschaft `shaderPropertyName`. |
-| `ReadWrite` | Bindet den Puffer oder die Textur an das UAV-Register `uavSlot` (`U2` bis `U7`), damit wahlfrei darauf geschrieben werden kann. |
+| `ReadOnly` | Bindet den Puffer oder die Textur in jedem Material an `shaderPropertyName`. |
+| `ReadWrite` | Bindet den Puffer oder die Textur an `uavSlot` (`U2` bis `U7`) als Ziel für wahlfreie Schreibzugriffe. |
 
-Bei den Matrixmodi und bei `SkinnedMeshRendererPreviousVertexBuffer` hat `dataType` keine Wirkung, da diese Modi immer in die Materialeigenschaft schreiben.
+Die Matrixmodi und `SkinnedMeshRendererPreviousVertexBuffer` ignorieren `dataType` und schreiben immer in die Materialeigenschaft.
 
 ## Verhalten zur Laufzeit [#behaviour]
 
-Die Komponente hat im Spiel keine eigene Update-Schleife. Einrichtung und Ausführung pro Frame übernimmt der `CVRRenderController`, in dessen Liste sie eingetragen ist. Bei der Einrichtung prüft die Komponente, ob die Datenquelle für den gewählten Modus vorhanden ist. Fehlt der benötigte Renderer, das Mesh, `smr` oder `rt`, wird die Komponente entfernt.
+Der Provider funktioniert nur, solange er in einem [CVR Render Controller](cvr-render-controller) aufgeführt ist. Fehlt bei der Einrichtung durch den Controller die Datenquelle für den ausgewählten Modus (Renderer oder Mesh, `smr`, `rt`), wird der Provider entfernt. In Welten wird die Komponente beim Laden entfernt. Auch Spieler, deren Inhaltsfilter Kameras auf dem betreffenden Avatar oder Prop blockiert, erhalten die Komponente nicht.
 
-Damit sich der Puffer binden lässt, setzen die Modi für Mesh-Puffer und für Vertex-Puffer verformter Meshes am Mesh oder Renderer das Flag für rohe Puffer. Soll ein gemeinsam genutztes Mesh-Asset unverändert bleiben, wird der Renderer beim Controller unter `renderersToInstantiate` eingetragen. `RenderTextureData` aktiviert den wahlfreien Schreibzugriff für `rt`, falls er noch deaktiviert ist. Dabei wird die Textur neu erstellt.
+Die Modi für Mesh-Puffer und Vertex-Puffer verformter Meshes aktivieren den Zugriff auf rohe Puffer am Mesh oder Renderer, damit sich der Puffer binden lässt. Soll ein gemeinsam genutztes Mesh-Asset unverändert bleiben, wird der Renderer im Controller unter `renderersToInstantiate` eingetragen. `RenderTextureData` aktiviert bei Bedarf den wahlfreien Schreibzugriff für `rt`, wobei die Textur neu erstellt wird.
 
-Bei Avataren, die der lokale Spieler trägt, aktivieren die Modi für Vertex-Puffer verformter Meshes die Einstellung `updateWhenOffscreen` auf `smr`. So wird der Puffer auch dann aktualisiert, wenn das Mesh außerhalb des Sichtfelds liegt. Der Modus für den Vertex-Puffer des vorherigen Frames kopiert die Vertex-Daten in jedem Frame abwechselnd in einen von zwei Puffern.
+Auf dem Avatar des lokalen Spielers aktivieren die Modi für Vertex-Puffer verformter Meshes die Option Update When Offscreen an `smr`, damit der Puffer auch außerhalb des Sichtfelds aktualisiert wird. Bei Avataren und Props erhält jede geladene Kopie eigene Instanzen der aufgeführten Materialien und von `rt`, sodass sich die Daten zweier Spieler mit demselben Avatar nicht gegenseitig überschreiben.
 
 ## Verwandte Themen [#related]
 
-[CVR Render Controller](cvr-render-controller), [CVR Blitter](cvr-blitter) und [CVR Material Driver](cvr-material-driver)
-
-## Quelle [#source]
-
-`ABI.CCK.Components.CVRMaterialDataProvider` in `Assembly-CSharp.dll` und `ABI.CCK.Components.CCK_CVRMaterialDataProviderEditor` in `Assembly-CSharp-Editor.dll`.
+Siehe [CVR Render Controller](cvr-render-controller), [CVR Blitter](cvr-blitter) und [CVR Material Driver](cvr-material-driver).

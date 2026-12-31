@@ -1,38 +1,36 @@
 ---
 title: "CVR Render Controller"
-description: "Kjører CVR Blitter- og CVR Material Data Provider-komponenter i fast rekkefølge én gang per bilde, og kan gi gjengivelseskomponenter egne meshkopier."
+description: "Kjører en liste med CVR Blitter- og CVR Material Data Provider-komponenter i fast rekkefølge én gang per bilde, og kan gi gjengivelseskomponenter egne meshkopier."
 tags: [cck, components, rendering, shaders]
 source: "ABI.CCK.Components.CVRRenderController (Assembly-CSharp.dll)"
-sourceHash: "892853bd7e4a"
+sourceHash: "536dbf9e65e8"
 ---
 
-`CVRRenderController` kjører gjengivelseskomponentene (`CVRBlitter` og `CVRMaterialDataProvider`) én gang per bilde i den rekkefølgen de står i listen. Bruk kontrolleren når en avatar eller prop kjeder sammen teksturoverføringer eller leverer bufferdata til shadere, siden rekkefølgen da har betydning.
+Med `CVRRenderController` kan du kjøre gjengivelseskomponentene (`CVRBlitter` og `CVRMaterialDataProvider`) fra ett sted, én gang per bilde i den rekkefølgen de står i listen. Bruk kontrolleren når en avatar eller prop kjeder sammen teksturoverføringer eller leverer bufferdata til shadere, siden rekkefølgen da har betydning.
 
 <Badge text="Tillatt i avatarer og propper" variant="success" />
+
+Verdener kan ikke bruke kontrolleren. Spillet fjerner den og alle [CVR Material Data Provider](cvr-material-data-provider)-komponenter når en verden lastes inn. En [CVR Blitter](cvr-blitter) er tillatt i verdener og kjører da på egen hånd, før hovedkameraet gjengir bildet. På avatarer og propper omfattes kontrolleren og alle CVR Blitter- og CVR Material Data Provider-komponentene den kjører, av [innholdsfilteret](/cck/content-filtering#filter-settings) Cameras. Hvis en spiller filtrerer Cameras for avataren eller proppen din, ser spilleren ingenting fra denne kjeden (standardverdien for Cameras er Show).
 
 ## Felt [#fields]
 
 | Navn | Type | Beskrivelse |
 |---|---|---|
-| `cvrRenderComponents` | `List<CVRRenderComponent>` | Liste over gjengivelseskomponenter i kjørerekkefølge. Listen godtar `CVRBlitter` og `CVRMaterialDataProvider`. |
-| `renderersToInstantiate` | `List<Renderer>` | Mesh Renderer- og Skinned Mesh Renderer-komponenter som bruker en kopi av den delte meshen fra oppstart. |
+| `cvrRenderComponents` | `List<CVRRenderComponent>` | Gjengivelseskomponenter i kjørerekkefølge. Godtar `CVRBlitter` og `CVRMaterialDataProvider`. |
+| `renderersToInstantiate` | `List<Renderer>` | Mesh Renderer- og Skinned Mesh Renderer-komponenter som får den delte meshen erstattet av en egen kopi ved oppstart. |
 
 ## Virkemåte [#behaviour]
 
-Ved oppstart og hver gang kontrolleren aktiveres, kopierer den meshen til hver gjengivelseskomponent i `renderersToInstantiate`, slik at bufferendringer ikke påvirker andre som bruker den samme meshressursen. Gjengivelseskomponenter som bruker samme mesh, deler én kopi, og spillet fjerner kopiene sammen med kontrolleren.
+Ved oppstart og hver gang kontrolleren aktiveres, kopierer den den delte meshen til hver gjengivelseskomponent i `renderersToInstantiate`. Dermed påvirker bufferendringer ingen andre som bruker samme meshressurs. Gjengivelseskomponenter som bruker samme mesh, deler også én kopi, og spillet fjerner kopiene sammen med kontrolleren.
 
-Under oppsettet tar kontrolleren over kjøringen av alle `CVRBlitter`-komponentene i listen. Fra da av kjører de bare på kall fra kontrolleren og hopper over den vanlige kjøringen rett før kameraet gjengir bildet. I spillet validerer kontrolleren samtidig hver `CVRMaterialDataProvider` i listen og fjerner nulloppføringer fra `cvrRenderComponents`.
+Fra da av slutter alle de oppførte `CVRBlitter`-komponentene å kjøre på egen hånd, og kjører bare når kontrolleren starter dem. Kontrolleren fjerner tomme oppføringer i `cvrRenderComponents`.
 
-For hvert bilde oppdaterer spillet alle aktive kontrollere. Hver kontroller kaller `Execute` på komponentene i den angitte rekkefølgen, fjerner deretter bindingene til mål med vilkårlig skrivetilgang (UAV-er) og frigjør de midlertidige grafikkbufferne som komponentene har gitt fra seg. Kjøringen stanser når kontrolleren deaktiveres. Neste gang den aktiveres, går den gjennom oppsettet på nytt.
+Én gang per bilde, etter animasjoner og LateUpdate-skript og før noe kamera gjengir bildet, kjører kontrolleren hver komponent i listen i angitt rekkefølge. Deretter tømmer den målene med vilkårlig skrivetilgang (UAV-er) og frigjør midlertidige grafikkbuffere som komponentene har gitt fra seg. Når kontrolleren deaktiveres, stanser denne kjøringen. Ved neste aktivering går kontrolleren gjennom oppsettet på nytt.
 
 ## Kontroll av UAV-plasser [#uav-slot-check]
 
-Inspector ser også etter en bestemt bindingskonflikt. Hvis en `CVRBlitter` i modus for flere rendermål skriver til flere mål enn indeksen til den laveste UAV-plassen en `CVRMaterialDataProvider` med lese- og skrivetilgang bruker, viser Inspector en feilmelding. Den laveste UAV-bindingsindeksen må være høyere enn antallet rendermål. Velg en høyere verdi i UAV Register på datakomponenten, eller bruk færre målteksturer.
+Inspector kontrollerer også én type bindingskonflikt. Hvis en `CVRBlitter` i modus for flere rendermål skriver til flere mål enn indeksen til den laveste UAV-plassen en `CVRMaterialDataProvider` med lese- og skrivetilgang bruker, viser Inspector en feilmelding. Den laveste UAV-bindingsindeksen må nemlig være høyere enn antallet rendermål. Velg en høyere verdi i UAV Register på datakomponenten, eller bruk færre målteksturer.
 
 ## Relaterte komponenter [#related]
 
-Du kan bruke kontrolleren sammen med [CVR Blitter](cvr-blitter), [CVR Blitter Controller](cvr-blitter-controller) og [CVR Material Data Provider](cvr-material-data-provider).
-
-## Kilde [#source]
-
-Typene `ABI.CCK.Components.CVRRenderController` og `ABI.CCK.Components.CVRRenderComponent` ligger i `Assembly-CSharp.dll`. Inspector bruker `ABI.CCK.Components.CCK_CVRRenderController` i `Assembly-CSharp-Editor.dll`.
+Kontrolleren fungerer med [CVR Blitter](cvr-blitter), [CVR Blitter Controller](cvr-blitter-controller) og [CVR Material Data Provider](cvr-material-data-provider).

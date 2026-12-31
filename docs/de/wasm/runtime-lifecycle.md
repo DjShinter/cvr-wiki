@@ -1,177 +1,128 @@
 ---
-title: Laufzeitzyklus eines WASM-Skripts
-description: Aufbau der WASM-VM aus dem Modul am WasmVMAnchor, Ereigniszustellung durch den Host und Freigabe der Ressourcen.
+title: Lebenszyklus eines Skripts
+description: Start eines WASM-Skripts in ChilloutVR, Reihenfolge von Konstruktor, Inspector-Werten, Awake, OnEnable und Start, Ereignisse pro Frame, ausführende Clients sowie Verhalten beim Entfernen von Inhalten und erneuten Laden einer Welt.
 tags: [wasm, lifecycle]
-source: "WasmScripting.WasmVM (Assembly-CSharp.dll)"
-sourceHash: "a866cb8f0407"
+source: "WasmScripting.WasmRuntimeBehaviour (Assembly-CSharp.dll)"
+sourceHash: "85f7cf74fe72"
 ---
 
-Ausgangspunkt für die Ausführung eines WASM-Skripts ist der `WasmVMAnchor` am Wurzelobjekt des Inhalts, der das kompilierte `WasmModuleAsset` enthält. Beim Laden des Inhalts fügt CVR eine `WasmVM` hinzu, lädt oder kompiliert das Modul und instanziiert es mit dem Welt- oder Prop-Linker. Sobald die Modulinstanz bereitsteht, ruft CVR für jedes Behaviour `scripting_create_instance` und `scripting_deserialize_instance` auf. Danach stellt der Host Unity-, Physik- und Spielereignisse über die Gastexporte `scripting_call_*` zu.
+Ein WASM-Skript folgt der aus Unity bekannten Reihenfolge (`Awake`, `OnEnable`, `Start`, anschließend die Frame-Ereignisse). Zuvor werden in einigen zusätzlichen Schritten die Inspector-Werte übernommen. Weltskripte laufen auf allen Clients, Avatar- und Prop-Skripte jedoch nur auf Clients, deren Inhaltsfilter Scripts die Ausführung erlaubt. Der folgende Ablauf beschreibt den Lebenszyklus eines Skripts vom Laden bis zum Entfernen sowie die Testmöglichkeiten.
 
-## Phasen des Laufzeitzyklus [#stages]
+## Start der Skripte
 
-1. Beim Build den C#-Code über die [Build-Pipeline](build-pipeline.md) zu `Assets/WasmModule.wasm` kompilieren, jedes `WasmBehaviour` durch ein `WasmRuntimeBehaviour` ersetzen und die Daten im `WasmVMAnchor` hinterlegen (`behaviourInfos`, `moduleAsset`, `definedGameEvents`, `bindingVersion`).
-2. Beim Laden des Inhalts über `WasmScriptingBridge` den Ablauf für den jeweiligen Inhaltstyp starten. Bei Props und Avataren die Aufgabe des Content-Loaders (`SetupWasmOnGameObject`) nutzen, die `WasmVM.Setup` mit `WasmManager.PropLinker` aufruft. Bei Welten nach der Meldung, dass die Szene geladen ist, `SetupWasmInScene` mit `WasmManager.WorldLinker` für alle `WasmRuntimeBehaviour`-Komponenten aufrufen, die der Inhaltsfilter für die Welt erfasst hat.
-3. Beim Einrichten der VM das Modul laden, den Store anlegen und das Modul instanziieren. Anschließend die Gastexporte für die Initialisierung aufrufen und jedes Behaviour erstellen und deserialisieren.
-4. Bei der Ereigniszustellung die passenden Funktionen im Gast aufrufen. Auslöser dafür sind Unity-Callbacks von `WasmVM` und `WasmRuntimeBehaviour` sowie Spielereignisse von CVR.
-5. Beim Abbau den Store und das Modul über `WasmVM.OnDestroy` freigeben. Beim Beenden des Spiels die Linker, die Engine und die Config über `WasmManager.OnDestroy` freigeben.
+| Inhalt | Start des Moduls |
+| --- | --- |
+| Welt | Beim Laden der Weltszene, bevor `Awake` an einem Objekt in der Szene ausgeführt wird. |
+| Prop | Beim Laden des Props, bevor es erscheint. |
+| Avatar | Beim Laden des Avatars für einen Spieler, bevor er erscheint. |
 
-Wird eine Welt zu spät verarbeitet (`FilteredInCVRWorldAwake` ist false), überspringt die Bridge die gesamte Einrichtung und protokolliert die Meldung „World processing was done late, WASM will not be available for this world.“
+Beim ersten Laden eines Moduls kompiliert der Client es und legt eine kompilierte Kopie im Cache ab, sodass sich derselbe Inhalt später schneller laden lässt.
 
-## Einrichtung der einzelnen VMs [#setup-per-vm]
+Beim Start des Moduls erstellt das Spiel zunächst alle Skripte des Inhalts, sowohl an aktiven als auch an inaktiven Objekten. Sobald die Objekte aktiv sind, folgen die üblichen Unity-Callbacks:
 
-Der folgende Auszug aus `WasmVM.Setup` in `WasmVM` zeigt, wie CVR das Modul lädt und die VM initialisiert.
+1. Das Spiel erstellt jedes Skriptobjekt mit `new` und führt dabei den Konstruktor und die Feldinitialisierer aus. Die Inspector-Werte liegen zu diesem Zeitpunkt noch nicht vor.
+2. Das Spiel übernimmt nacheinander die beim Build gespeicherten Inspector-Werte für jedes Skript und ruft unmittelbar nach der Übernahme jeweils dessen `OnAfterDeserialize` auf. Bei anderen Skripten können die Werte zu diesem Zeitpunkt noch fehlen. Daher dürfen in `OnAfterDeserialize` keine Felder anderer Skripte gelesen werden.
+3. Für jedes aktive Objekt wird `Awake` ausgeführt, gefolgt von `OnEnable`, sofern die Komponente aktiviert ist.
+4. Bei aktivierter Komponente läuft `Start` vor dem ersten `Update` des Skripts.
+5. Die Frame-Ereignisse beginnen.
+
+Da die Schritte 1 und 2 für alle Skripte vor dem ersten Aufruf von `Awake` abgeschlossen sind, lassen sich in `Awake` Verweise auf andere Skripte sicher verwenden. Deren Felder enthalten bereits die Inspector-Werte. Bei einem Skript an einem inaktiven Objekt finden die Schritte 1 und 2 beim Laden statt, während `Awake` erst bei der ersten Aktivierung des Objekts läuft. Auch bei einer deaktivierten Komponente an einem aktiven Objekt wird `Awake` ausgeführt. `OnEnable` und `Start` folgen erst bei der Aktivierung der Komponente. Beim Deaktivieren und erneuten Aktivieren werden `OnDisable` und `OnEnable` aufgerufen, `Awake` und `Start` hingegen nur einmal.
+
+Konstruktor, Feldinitialisierer und `OnAfterDeserialize` erfordern besondere Sorgfalt, da eine Ausnahme an dieser Stelle das gesamte Modul stoppt (siehe [Skriptausführung](architecture.md#when-your-script-throws)). Sie sollten daher nur einfache Initialisierungen enthalten. Die eigentliche Logik gehört in `Awake` oder `Start`.
+
+Das folgende Skript protokolliert jeden Schritt, sodass sich die Reihenfolge im Spiellog nachvollziehen lässt:
 
 ```csharp
-LoadCachedWasmModule(assetInfo, moduleAsset, out _module);
-_store = new Store(WasmManager.Engine);
-FillNonLinkedWithEmptyStubs(linker, _store, _module);
-MTJobManager.RunOnMainThread("InitializeVM", () => {
-    _accessManager = new WasmAccessManager(rootTransform);
-    StartEpochTimer();
-    _instance = linker.Instantiate(_store, _module);
-    _data = new VMData { VM = this, AccessManager = _accessManager,
-        Memory = _instance.GetMemory("memory"),
-        GuestAlloc = _instance.GetFunction<int, int>("scripting_alloc"),
-        GuestRaiseException = _instance.GetAction<int, int, int>("scripting_raise_exception") };
-    _instance.GetAction("_initialize")?.Invoke();
-    _instance.GetAction("scripting_initialize")?.Invoke();
-    // look up scripting_create_instance / scripting_deserialize_instance
-    InitializeEvents();
-    WasmNetworkManager.RegisterVM(this);
-    // CreateInstance for every behaviour, then DeserializeInstance for every behaviour
-    StopEpochTimer();
-}, true);
-```
+using UnityEngine;
+using WasmScripting;
 
-Bei Props und Avataren lädt der Content-Loader das Modul und ergänzt die Stubs in einer Hintergrundaufgabe. Die Instanziierung des Moduls und sämtliche Aufrufe an den Gast erfolgen auf dem Hauptthread. Eine Ausnahme bei der Einrichtung wird protokolliert und führt dazu, dass CVR für die VM `IsCrashed` setzt.
+public partial class LifecycleLogger : WasmBehaviour
+{
+    public string label = "A";
+    private int frames;
 
-### Modulcache [#module-cache]
+    public LifecycleLogger()  { Debug.Log("[Life] constructor, label is still the default"); }
+    void OnAfterDeserialize() { Debug.Log("[Life] OnAfterDeserialize, label = " + label); }
+    void Awake()              { Debug.Log("[Life] Awake " + label); }
+    void OnEnable()           { Debug.Log("[Life] OnEnable " + label); }
+    void Start()              { Debug.Log("[Life] Start " + label); }
 
-`LoadCachedWasmModule` bilechnet mit FNV-1a den Hashwert der Modulbytes und sucht im Cache-Verzeichnis des Inhalts nach dem serialisierten Modul. Ist der Eintrag vorhanden, lädt CVR das Modul mit `Module.DeserializeFile`. Läuft der Client unter Wine oder Proton, lädt CVR den Eintrag mit `Module.Deserialize` aus einem Byte-Array. Fehlt der Eintrag, kompiliert CVR das Modul mit `Module.FromBytes` und speichert das Ergebnis von `module.Serialize()` im Cache. Kann CVR den Cache-Eintrag nicht lesen, kompiliert es das Modul ebenfalls neu.
+    void Update()
+    {
+        if (frames++ < 2) Debug.Log("[Life] Update " + label);
+    }
 
-### Stubs für nicht gebundene Funktionsimporte [#stub-filling]
-
-`FillNonLinkedWithEmptyStubs` prüft die Funktionsimporte des Moduls und ergänzt für jeden Import, den der Linker nicht definiert, einen Stub. Dieser leert die Rückgabefelder. Dadurch lässt sich ein Prop-Modul auch dann laden, wenn es eine nur in Welten verfügbare Funktion importiert. Auf demselben Weg läuft ein mit einem neueren CCK erstelltes Modul auch auf einem älteren Client.
-
-## Instanziierung der einzelnen Behaviours [#per-behaviour-instantiation]
-
-```csharp
-long handle = _data.AccessManager.FromObject(behaviour, CVRScriptScopeContext.Self, overrideScope: true);
-_createInstance(handle, behaviour.info.behaviourId);
-
-int state = behaviour.serializationData.MarshalSerializedObject(_data);
-_deserializeInstance(handle, state);
-```
-
-`behaviourId` bezeichnet den Index der Behaviour-Klasse im Build. `WasmBuildProcessor` sortiert die Klassen nach dem FNV-1a-Hashwert des jeweiligen Klassennamens und nummeriert sie ab 0, damit der Gast anhand der ID die passende Unterklasse instanziieren kann. Tritt bei einem der beiden Aufrufe ein Trap auf, protokolliert CVR „WasmVM threw a trap exception“, setzt `IsCrashed` und deaktiviert die Komponente `WasmVM`.
-
-Wird ein Behaviour erst zur Laufzeit mit `WasmUtils.AddWasmBehaviour` hinzugefügt, übernimmt `WasmRuntimeBehaviour.LateInitialize` seine Initialisierung.
-
-## Ereignisexporte [#event-export-table]
-
-`WasmVM.InitializeEvents` ermittelt die folgenden Gastexporte einmalig und speichert sie im Cache.
-
-### Unity-Lebenszyklus [#unity-lifecycle]
-
-Ereignisse für einzelne Behaviours, darunter `Awake`, `Start`, `OnEnable`, `OnDisable`, `OnDestroy` sowie Render- und Mausereignisse, laufen jeweils über denselben Export `scripting_call_event(handle, scriptEventId)`. Die Ereignis-ID `scriptEventId` stammt aus `WasmScripting.Enums.ScriptEvent`.
-
-Für jedes Update-Ereignis genügt ein Aufruf, um es allen aktiven Behaviours zuzustellen.
-
-| Gastexport | Aufrufende Methode |
-| --- | --- |
-| `scripting_call_update(behavioursPtr, count)` | `WasmVM.Update` |
-| `scripting_call_post_update(...)` | `CVRFrameDriver.OnPostUpdate` |
-| `scripting_call_late_update(...)` | `WasmVM.LateUpdate` |
-| `scripting_call_post_late_update(...)` | `CVRFrameDriver.OnPostLateUpdate` |
-| `scripting_call_fixed_update(...)` | `WasmVM.FixedUpdate` |
-| `scripting_call_post_fixed_update(...)` | `CVRFrameDriver.OnPostFixedUpdate` |
-
-Der Zeiger `behavioursPtr` verweist auf ein Array `long[count]` mit den Handles der Behaviours. Der Host legt das Array bei jedem Aufruf im Gastspeicher an.
-
-### Physik [#physics]
-
-| Gastexport | Unity-Callback |
-| --- | --- |
-| `scripting_call_on_collision_enter(handle, collisionHandle)` | `OnCollisionEnter` |
-| `scripting_call_on_collision_stay(handle, collisionHandle)` | `OnCollisionStay` |
-| `scripting_call_on_collision_exit(handle, collisionHandle)` | `OnCollisionExit` |
-| `scripting_call_on_trigger_enter(handle, colliderHandle, colliderTypeId)` | `OnTriggerEnter` |
-| `scripting_call_on_trigger_stay(handle, colliderHandle, colliderTypeId)` | `OnTriggerStay` |
-| `scripting_call_on_trigger_exit(handle, colliderHandle, colliderTypeId)` | `OnTriggerExit` |
-
-Anhand der Typ-ID `colliderTypeId` aus `TypeMap` kann der Gast einen Wrapper für den konkreten Collider-Typ erstellen.
-
-### Skriptereignisse [#script-events]
-
-Für umgeleitete UnityEvents und Aufrufe von `TriggerScriptEvent` werden die folgenden Gastexporte verwendet.
-
-| Gastexport | Argument |
-| --- | --- |
-| `scripting_call_trigger_script_event(handle, namePtr, nameLen)` | Kein Nutzargument |
-| `scripting_call_trigger_script_event_string(handle, namePtr, nameLen, argPtr, argLen)` | Zeichenkette |
-| `scripting_call_trigger_script_event_int(handle, namePtr, nameLen, value)` | Int-Wert |
-| `scripting_call_trigger_script_event_float(handle, namePtr, nameLen, value)` | Float-Wert |
-| `scripting_call_trigger_script_event_bool(handle, namePtr, nameLen, value)` | Bool-Wert (als i32 übergeben) |
-| `scripting_call_trigger_script_event_object(handle, namePtr, nameLen, objHandle, objTypeId)` | Objekt, gekapselt in einem Wrapper |
-| `scripting_call_on_delegate_invoke(delegateId, argsPtr)` | Für Ereignisabonnements auf dem Host |
-
-### Spielereignisse [#game-events]
-
-| Gastexport | Ereignis oder Funktion |
-| --- | --- |
-| `CVR_WasmBehaviour_OnPlayerEvent(behavioursPtr, count, playerHandle, scriptEventId)` | `OnPlayerJoined`, `OnPlayerLeft`, `OnPlayerRespawned` sowie Trigger- und Kollisionsereignisse für Spieler |
-| `CVR_WasmBehaviour_OnPropEvent(behavioursPtr, count, propHandle, scriptEventId)` | `OnPropSpawned`, `OnPropDespawned` |
-| `CVR_WasmBehaviour_OnPropTriggerEvent(handle, propHandle, colliderHandle, scriptEventId)` | Triggerereignisse für Props |
-| `CVR_WasmBehaviour_OnPropCollisionEvent(handle, propHandle, collisionHandle, scriptEventId)` | Kollisionsereignisse für Props |
-| `CVR_WasmBehaviour_OnPortalEvent(behavioursPtr, count, portalHandle, scriptEventId)` | `OnPortalCreated`, `OnPortalDestroyed` |
-| `CVR_WasmBehaviour_OnInstanceOwnerChanged(behavioursPtr, count, playerHandle)` | `OnInstanceOwnerChange` wird nur bei einem Wechsel des Instanzbesitzers ausgelöst. Da `Networking.GetInstanceOwner()` im aktuellen Spiel-Build keinen gültigen Spieler zurückgibt, eignet sich der Aufruf nicht zur Bestimmung des zuständigen Clients (siehe [Netzwerk](networking.md#authority-patterns)). |
-| `CVR_WasmBehaviour_OnInputReady(behavioursPtr, count)` | `OnInputReady` |
-| `CVR_Networking_OnReceiveMessage(senderHandle, msgPtr, msgLen)` | Empfang einer Netzwerknachricht |
-| `CVR_WorldPermissions_OnWorldPermissionsChanged(structPtr)` | Ausschließlich für Welt-VMs |
-| `CVR_Input_GetInputPointer() -> i32` | Liefert bei der einmaligen Abfrage während der Initialisierung die Adresse, an die der Host `CVRInputStruct` schreibt. |
-
-Damit CVR ein Spielereignis abonniert, muss mindestens ein Behaviour im Modul dieses Ereignis definieren (`WasmVMAnchor.definedGameEvents`). Die Übersicht der [Ereignisse](events.md) enthält alle Ereignisse, die sich in einem Skript verwenden lassen.
-
-## Ablauf der Ereigniszustellung [#per-call-sequence]
-
-Für jeden Aufruf zur Ereigniszustellung gilt dieselbe Reihenfolge.
-
-1. Den Aufruf vorzeitig beenden, wenn `IsCrashed` gesetzt ist oder wenn bei einem Update- oder Spielereignis kein Behaviour aktiv ist.
-2. `StartEpochTimer()` aufrufen, um `VMData.Current` zu setzen, den Zeitvorrat aufzufüllen und das Rechenbudget zu aktivieren (siehe [Grenzwerte](limits.md#compute-budget)).
-3. Die Argumente per Marshalling in den Gastspeicher übertragen und den Gastexport aufrufen.
-4. `StopEpochTimer()` aufrufen, um die verbrauchte Zeit vom Zeitvorrat abzuziehen und den Timerthread in den Wartezustand zu versetzen.
-
-Der aktuelle Build fängt `TrapException` nur bei der Einrichtung der VM sowie beim Erstellen und Deserialisieren der Behaviours ab. Ein Trap während der normalen Ereigniszustellung wird im Unity-Log protokolliert, ohne die VM als abgestürzt zu markieren.
-
-## Ausnahmebehandlung [#exception-flow]
-
-Jede Bindung fängt Ausnahmen mit `try`/`catch` ab und übergibt sie an `WasmBindingUtils.RaiseException`.
-
-```csharp
-catch (Exception exception) {
-    WasmBindingUtils.RaiseException(current, exception, "Transform_set_position_1");
+    void OnDisable()          { Debug.Log("[Life] OnDisable " + label); }
+    void OnDestroy()          { Debug.Log("[Life] OnDestroy " + label); }
 }
 ```
 
-`RaiseException` protokolliert die Ausnahme als Fehler und sucht die numerische ID des Ausnahmetyps, wobei die Methode auch dessen Basistypen berücksichtigt. Anschließend legt sie die UTF-8-Meldung mithilfe von `scripting_alloc` im Gastspeicher ab und ruft `scripting_raise_exception(id, msgPtr, msgLen)` auf. Da `BindingManager.Initialize` in diesem Build nur `System.Exception` mit der ID 1 registriert, erhält das Skript stets eine allgemeine Ausnahme mit der Meldung vom Host. Fängt das Skript solche Ausnahmen ab, dient der Meldungstext zur Unterscheidung, weil der Ausnahmetyp in allen Fällen gleich ist.
+## Ereignisse pro Frame
 
-## Abbau der VM [#teardown]
+Jedes aktivierte Skript an einem aktiven Objekt erhält die von ihm definierten Frame-Ereignisse.
 
-Über `WasmRuntimeBehaviour` erhält der Gast `OnDestroy`, sofern das Behaviour dieses Ereignis definiert. Danach setzt `WasmVM.OnDestroy` den Status `Disposed` und hebt die Abonnements für Frame-Driver, Spielereignisse, Eingaben und Weltberechtigungen auf. Die Methode entfernt die Ereignishandler des Hosts, setzt `VMData.Current` zurück, gibt den Store und das Modul frei und ruft `WasmNetworkManager.UnregisterVM` auf. Beim Beenden des Spiels gibt `WasmManager.OnDestroy` beide Linker sowie die Engine und die Config frei und hält den Timerthread an.
-
-Wird eine Welt entladen, stellt `WasmGlobalStateGuards.RestoreAll()` zusätzlich den globalen Zustand wieder her, der vor den Änderungen durch die Weltskripte bestand (siehe [Grenzwerte](limits.md#guards)).
-
-## Quelltypen [#source]
-
-| Typ | Zuständigkeit |
+| Ereignis | Zeitpunkt |
 | --- | --- |
-| `WasmVM` | Einrichtung und Abbau der VM, Modulcache, Ereigniszustellung und Zeitvorrat |
-| `WasmRuntimeBehaviour` | Unity-Callbacks je Behaviour |
-| `VMData` | VM-spezifische Daten für die API-Bindungen |
-| `WasmBindingUtils` | `RaiseException` |
-| `WasmScriptingBridge` | Anbindung an den Ladevorgang des Inhalts und Auswahl des Linkers |
+| `FixedUpdate` | Nullmal oder mehrmals pro Frame beim Physikschritt. Da die Schrittdauer von der eingestellten Framerate des Spielers bzw. der Bildwiederholrate des Headsets abhängt, sollte `Time.fixedDeltaTime` ausgelesen werden, anstatt von 0,02 s auszugehen. |
+| `PostFixedUpdate` | Nach jedem Physikschritt, sobald das Spiel und alle anderen Skripte ihr `FixedUpdate` abgeschlossen haben. |
+| `Update` | Einmal pro Frame. |
+| `PostUpdate` | Nachdem das Spiel und alle anderen Skripte `Update` abgeschlossen haben. |
+| `LateUpdate` | Einmal pro Frame nach der Animation. |
+| `PostLateUpdate` | Nach `LateUpdate`, sobald das Spiel die Pose aller Spieler für den aktuellen Frame festgelegt hat. Hier lassen sich die endgültigen Knochen- und Blickpositionen auslesen. |
+| `OnInputReady` | Einmal pro Frame, sobald das Spiel die Eingaben für diesen Frame erfasst hat. |
 
-## Verwandte Themen [#related]
+Spielereignisse wie `OnPlayerJoined`, `OnPropSpawned` oder eine Netzwerknachricht treffen zwischen diesen Ereignissen ein, sobald das Spiel sie auslöst. Frame-Ereignisse und die meisten Spielereignisse erreichen nur aktivierte Skripte an aktiven Objekten. `OnWorldPermissionsChanged` erreicht dagegen alle Skripte einer Welt. Trigger- und Kollisionsereignisse erreichen wie in Unity auch deaktivierte Skripte. Die Seite [Ereignisse](events.md) enthält alle Ereignisse mit ihrem Auslösezeitpunkt.
 
-Die Seite zu den [Ereignissen](events.md) führt die in Skripten nutzbaren Ereignisse auf. Die Seite zur [Architektur](architecture.md) beschreibt, wie die beteiligten Komponenten miteinander verbunden sind, und die Seite zu den [Berechtigungen](permissions.md) erläutert, welche Ausnahmen API-Bindungen auslösen können.
+Innerhalb eines Ereignisses laufen die Skripte in keiner festgelegten Reihenfolge. `[DefaultExecutionOrder]` lässt sich zwar kompilieren, hat im aktuellen CCK aber keine Wirkung (siehe [Ausführungsreihenfolge](events.md#execution-order)).
+
+## Ausführende Clients
+
+Jeder Client in der Instanz lädt die Welt sowie alle Props und Avatare, die durch die Filter seines Spielers nicht blockiert werden. Weltskripte laufen auf jedem Client. Avatar- und Prop-Skripte werden nur ausgeführt, wenn der Inhaltsfilter Scripts des Spielers dies zulässt. Er lässt sich unter Settings im Tab Content Filters getrennt für Avatare und Props einstellen. Standardmäßig dürfen Skripte des eigenen Avatars und der eigenen Props sowie der Inhalte von Freunden ausgeführt werden. Ist ein Spieler mit dem Avatarträger bzw. dem Spieler, der das Prop gespawnt hat nicht befreundet, erhält sein Client keine Kopie des betreffenden Skripts. Wird die Anzeige eines Avatars über Self Moderation erzwungen, laufen dessen Skripte auf dem Client dieses Spielers unabhängig vom Filter. Bei Props gilt diese Ausnahme nicht. Welten unterliegen keinem solchen Filter.
+
+Beim Entfernen eines Skripts erhalten weder die Ersteller des Inhalts noch der Spieler eine Benachrichtigung. Der Avatar oder das Prop funktioniert auf diesem Client ohne das Skript, empfängt dessen Netzwerknachrichten nicht und sendet auch keine. Aussehen und Funktion des Inhalts sollten daher auch ohne Skript akzeptabel sein. Ist Enable Verbose Logging unter Content Filter (Experimental settings) aktiviert, erscheinen im Log dieses Spielers Meldungen wie `Destroying WasmRuntimeBehaviour on <name>.` und `Destroying WasmVMAnchor on <name>.`
+
+Änderungen an der Skriptkopie eines Clients erreichen andere Clients ausschließlich durch eine Übertragung über das [Netzwerk](networking.md). Mit `WasmUtils.GetOwnerContext()` lässt sich der Besitzerkontext einer Kopie ermitteln:
+
+| Inhalt | `GetOwnerContext()` auf dem Client des Besitzers | Auf allen anderen Clients |
+| --- | --- | --- |
+| Welt | `Any` | `Any` |
+| Prop | `Self` auf dem Client des Spielers, der das Prop gespawnt hat | `Other` |
+| Avatar | `None` im aktuellen Spiel-Build, auch beim Avatarträger | `None` |
+
+Bei einem Prop sollte die Skriptkopie des Spielers, der es gespawnt hat, Entscheidungen treffen und die anderen Clients darüber informieren. Da in einer Welt alle Clients dasselbe Skript ausführen, muss ein zuständiger Spieler festgelegt werden. Üblicherweise wird der Spieler mit der niedrigsten Netzwerk-ID gewählt, da alle Clients so unabhängig zum selben Ergebnis kommen (siehe [Auswahl des zuständigen Spielers](networking.md#authority-patterns)). `Networking.GetInstanceOwner()` liefert im aktuellen Spiel-Build keinen gültigen Spieler und eignet sich daher nicht als Grundlage für diese Auswahl.
+
+Bei einem später beitretenden Spieler wird der Inhalt neu geladen. Seine Kopie beginnt mit Schritt 1 des obigen Ablaufs und den Inspector-Werten, unabhängig vom bereits erreichten Zustand der anderen Clients. Später beitretende Clients sollten daher den aktuellen Zustand beim zuständigen Spieler anfragen. In einer Welt wird `OnPlayerJoined` auch für jeden bereits anwesenden Spieler ausgelöst, weil der Client die Welt vor der Verbindung mit der Instanz lädt. Props und Avatare werden erst geladen, wenn diese Spieler bereits vorhanden sind, und erhalten für sie kein `OnPlayerJoined`. Ihre erste Spielerliste sollte daher aus `Player.GetAllPlayers()` in `Start` aufgebaut werden. In beiden Fällen sind bereits erfasste Spieler zu überspringen.
+
+## Zur Laufzeit erstellte Skripte
+
+Ein Weltskript kann mit `Instantiate` Objekte kopieren. Jedes Skript an der Kopie wird neu erstellt und erhält die beim Build gespeicherten Inspector-Werte anstelle der aktuellen Feldwerte des Originals. Anschließend laufen wie bei jedem anderen Skript `Awake`, `OnEnable` und `Start`. Als Vorlage eignet sich ausschließlich ein Objekt im Inhalt selbst, da sich Prefab-Assets aus dem Projekt nicht verwenden lassen.
+
+`gameObject.AddComponent<MyScript>()` mit einer eigenen Skriptklasse löst im aktuellen Spiel-Build in Welt- und Prop-Skripten eine Ausnahme aus (der Aufruf funktioniert nur im Testmodus des CCK im Editor). Stattdessen lässt sich das Skript in Unity als deaktivierte Komponente am Objekt hinzufügen und bei Bedarf aktivieren. Dann läuft `OnEnable`, gefolgt von `Start` vor dem nächsten `Update`.
+
+## Ende der Skriptausführung
+
+`SetActive(false)` an einem Objekt oder `enabled = false` an einem Skript ruft `OnDisable` auf. Bis zur erneuten Aktivierung erhält das Skript keine Frame-Ereignisse mehr. `Destroy` an einem Objekt des eigenen Inhalts (in Welt- und Prop-Skripten) ruft am Ende des Frames `OnDisable` und `OnDestroy` an dessen Skripten auf.
+
+In folgenden Fällen wird der gesamte Inhalt entfernt:
+
+| Inhalt | Zeitpunkt der Entfernung |
+| --- | --- |
+| Prop | Wenn der Spieler, der das Prop gespawnt hat, es löscht, ein Skript `Prop.Destroy()` aufruft oder das Spiel es entfernt, sowie beim Verlassen der Instanz. |
+| Avatar | Wenn der Avatarträger den Avatar wechselt oder die Instanz verlässt. Auf dem Client eines Betrachters auch dann, wenn der Avatar aufgrund der Entfernung oder der Begrenzung angezeigter Avatare für 60 Sekunden (Standardwert) ausgeblendet war. Bei erneuter Anzeige beginnt der Ladevorgang wieder mit Schritt 1. |
+| Welt | Wenn der Spieler die Welt verlässt, einer anderen Instanz beitritt oder die Welt neu lädt. |
+
+Unity zerstört daraufhin die Objekte des Inhalts, während das Spiel im selben Schritt das Modul entfernt. Zu diesem Zeitpunkt eignen sich `OnDisable` und `OnDestroy` für Aufräumarbeiten innerhalb des eigenen Moduls. Nachrichten, die beim Entfernen des Moduls noch in der Sendewarteschlange liegen, werden verworfen. Wichtige Informationen müssen daher früher an andere Spieler gesendet werden. Feldwerte und `static`-Felder gehen mit dem Modul verloren. Soll ein Weltskript Daten bis zum nächsten Besuch erhalten, muss es diese im [Dateispeicher](file-storage.md) speichern.
+
+Beim Entladen einer Welt setzt das Spiel auch globale Einstellungen zurück, die Weltskripte geändert haben können, etwa `Time.timeScale`, Schwerkraft, Schatteneinstellungen, globale Shader-Werte und NavMesh-Daten (siehe [Grenzwerte](limits.md#guards)). Beim erneuten Laden der Welt beginnt das Modul wie beim ersten Besuch mit Schritt 1 und den Inspector-Werten. Die Auswahl des Spielers bei der Berechtigungsabfrage der Welt bleibt über mehrere Besuche hinweg erhalten (siehe [Weltberechtigungen](world-permissions.md)).
+
+## Test des Lebenszyklus
+
+Über Build & Test im CCK Control Panel lässt sich eine Welt oder ein Avatar erstellen und auf dem eigenen Client in ChilloutVR laden, wo die tatsächlichen Regeln des Spiels gelten. Da Build & Test im aktuellen Spiel-Build keine Props spawnt, muss ein Prop zum Testen seines Skripts hochgeladen und gespawnt werden. Auch der Testmodus des CCK im Unity-Editor führt die Skripte aus. Er lässt sich im Tab Builder des CCK Control Panels über die kleine Pfeilschaltfläche rechts neben dem Auswahlfeld Selected Content und den Menüpunkt Test in PlayMode starten. Exit PlayMode im selben Menü beendet ihn. Die Ausgaben von `Debug.Log` erscheinen in der Unity-Konsole. Dort laufen jedoch alle Skripte im Besitzerkontext mit vollständigem Zugriff, sodass Zugriffsfehler oder Ausnahmen, die ein Avatarskript im Spiel auslöst, im Editor nicht sichtbar werden.
+
+Über Build & Test erstellte Inhalte existieren nur auf dem eigenen Client. Eine Testwelt wird in eine lokale Testinstanz ohne weitere Spieler geladen, und ein Testavatar wird anderen Spielern nicht angezeigt. Für alle Tests, die vom ausführenden Client abhängen, muss der Inhalt hochgeladen und dieselbe Instanz über einen zweiten Client betreten werden, beispielsweise mit einem zweiten Konto oder gemeinsam mit einem Freund. Bei einem selbst gespawnten Prop liefert der eigene Client `Self` und der andere `Other`. Erst auf dem zweiten Client lässt sich die Sicht eines später beitretenden Spielers prüfen. Mit der Standardeinstellung des Filters Scripts führt der Client eines Freundes die Avatar- und Prop-Skripte aus, der eines fremden Spielers dagegen nicht. Weitere Skriptkopien lassen sich auf dem Client eines Freundes (oder bei der Einstellung Show für Scripts) testen. Die Darstellung für alle übrigen Spieler lässt sich auf dem Client eines Spielers prüfen, der nicht mit dem Avatarträger oder dem Spieler, der das Prop gespawnt hat, befreundet ist, oder indem dort Scripts auf Hide eingestellt wird.
+
+Das Spiellog muss vor dem Neustart des Spiels gesichert werden, da es bei jedem Start ersetzt wird. Die Seite [Compilerfehler und Debugging](errors-and-debugging.md) beschreibt den Speicherort und die relevanten Logzeilen.
+
+## Verwandte Themen
+
+Die Seite [Ereignisse](events.md) enthält alle Ereignisse mit ihren Signaturen. Die Seite [Skriptausführung](architecture.md) erklärt, welche Daten die Skripte gemeinsam nutzen und wie sich Ausnahmen auswirken. Die [Serialisierung](serialization.md) beschreibt, welche Inspector-Werte in die Felder gelangen, und die Seite [Netzwerk](networking.md) erläutert die Synchronisierung zwischen Clients.

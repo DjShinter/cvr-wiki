@@ -1,37 +1,45 @@
 ---
 title: AAChair 移植版
-description: 将 Kamishiro 为 VRChat 编写的 Udon 脚本 AAChair 移植到 CVR WASM，改用 CCK 座椅，并以 avatar 身高代替骨骼位置来调整座位。
+description: 将 Kamishiro 为 VRChat 编写的 Udon 脚本 AAChair 移植到 CVR WASM，改用 CCK 座位，并以 avatar 身高代替骨骼数据来调整座位。
 tags: [wasm, ports, udonsharp]
 source: docs/examples/ports/AAChair/AutoAdjustSeat.cs
-sourceHash: "292ecea62430"
+sourceHash: "07814f6ae411"
 ---
 
-AAChair 是 VRChat 中一把能自动适配 avatar 的椅子，根据脚、小腿和大腿的骨骼位置调整座位高度。由于 CVR WASM 没有 Station API，也无法访问远端 avatar 的骨骼，移植版改用 CCK 的 `CVRSeat`，通过该组件的 UnityEvent 连接脚本，并根据 `Player.GetCurrentHeight()` 返回的本地玩家身高，按线性关系计算偏移。
+AAChair 是 VRChat 中一把能自动调整座位高度以适应 avatar 的椅子，调整依据是脚、小腿和大腿的骨骼位置。CVR WASM 没有 Station API，也无法访问远端骨骼，因此移植版改用 CVR Interactable 的 Sit At Position 操作，通过座位事件调用脚本，并根据本地玩家的 `Player.GetCurrentHeight()` 返回值计算线性偏移，代替原来的骨骼位置计算。
 
-## 原版运行流程 [#what-the-original-does]
+## 原版运行流程
 
-1. 玩家点击椅子后，`Interact()` 会触发 `UseAttachedStation()`。
-2. 脚本在 `OnStationEntered` 中取得所有权，广播一条禁用碰撞体的消息，并将 `Animator` 中的一个布尔参数设为真。
-3. 玩家保持入座时，脚本在每次 `LateUpdate` 中分别取四根小腿骨骼的最小 `y` 值和四根脚部骨骼的最小 `z` 值，以此算出座位的位置偏移，再设置 Station 的入座点。
-4. 脚本通过 `[UdonSynced]` 将偏移同步到远端客户端，使观看者看到相同的座位位置。
+1. 点击椅子，`Interact()` 会触发 `UseAttachedStation()`。
+2. 入座时，`OnStationEntered` 会取得所有权，广播禁用碰撞体的消息，并将 `Animator` 中的一个布尔参数设为真。
+3. 保持入座期间，脚本在每次 `LateUpdate` 中分别取得四根小腿骨骼的最小 `y` 值和四根脚部骨骼的最小 `z` 值，据此计算座位的位置偏移并设置 Station 的入座点。
+4. 通过 `[UdonSynced]` 将偏移同步给远端观看者，使他们看到相同的座位位置。
 
-## 移植方案 [#port-strategy]
+## 移植方案
 
 | 原版 | 移植版 |
 | --- | --- |
-| `VRCStation` 和 `UseAttachedStation()` | 使用 CCK 的 `CVRSeat`，将 `onEnterSeat` 和 `onExitSeat` 分别绑定到 `OnSitClicked()` 和 `OnStandClicked()` |
-| `GetBonePosition(HumanBodyBones.*)` | `Player.GetCurrentHeight()`（只返回一个身高值） |
-| 根据各骨骼的位置调整 | 根据身高计算线性偏移，公式为 `delta.y = (h − referenceHeight) * verticalGain` |
-| `[UdonSynced]` 和 `RequestSerialization` | 通过 `BufferWriter` 和 `BufferReader` 读写消息数据，并用 `Networking.SendMessage(..., Reliable)` 发送 |
-| 在 `OnPlayerJoined` 中重新同步 | WASM 沿用同名事件，事件回调写成普通方法即可 |
+| `VRCStation` 和 `UseAttachedStation()` | CVR Interactable 的 Sit At Position 操作，将 On Enter Seat 和 On Exit Seat 分别绑定到 `OnSitClicked()` 和 `OnStandClicked()` |
+| `GetBonePosition(HumanBodyBones.*)` | `Player.GetCurrentHeight()`（只返回一个标量值） |
+| 根据各骨骼位置调整 | 线性调整：`delta.y = (h − referenceHeight) * verticalGain` |
+| `[UdonSynced]` 和 `RequestSerialization` | 使用 `BufferWriter`、`BufferReader` 和 `Networking.SendMessage(..., Reliable)` |
+| 在 `OnPlayerJoined` 中重新同步 | WASM 中也有同名事件，写成普通方法即可 |
 
-## 场景配置 [#wiring]
+## 场景配置
 
-1. 将 `AutoAdjustSeat` 添加到椅子的根对象。
-2. 在同一个游戏对象上添加 CCK 的 `CVRSeat`，将 **On Enter Seat** UnityEvent 绑定到 `AutoAdjustSeat.OnSitClicked`，将 **On Exit Seat** 绑定到 `OnStandClicked`。由于 `CVRSeat` 只在入座或起身的玩家客户端上触发这些事件，因此由该客户端计算并广播偏移。
-3. 指定 `Animator`，并将用作座椅锚点的子对象的 Transform 赋给 `enterPoint`。
-4. 将 `referenceHeight` 设为座位处于基准位置时适合入座的 avatar 身高，并通过 `verticalGain` 控制身高低于基准的 avatar 入座时座位下降的幅度。
+1. 将 `AutoAdjustSeat` 添加到椅子的根对象上。
+2. 为椅子添加碰撞体和 `CVR Interactable`。添加 On Interact Down 触发器及对应的 Sit At Position 操作，将操作的 Sitting Location 设为子对象 `enterPoint`，然后将 On Enter Seat 事件绑定到 `AutoAdjustSeat.OnSitClicked`，将 On Exit Seat 事件绑定到 `OnStandClicked`。座位会跟随 Sitting Location，因此脚本移动 `enterPoint` 时，坐在椅子上的玩家也会随之移动。这两个事件仅在入座或起身的玩家客户端上触发，因此由该客户端计算偏移并广播。
+3. 指定 `Animator` 和 `enterPoint` 的 Transform，即上一步设为 Sitting Location 的子对象。
+4. 将 `referenceHeight` 设为适合座椅基准高度的 avatar 身高。`verticalGain` 控制较矮 avatar 入座时座位降低的幅度。
 
-## 源码 [#source]
+## 测试
 
-移植版脚本见 [`examples/ports/AAChair/AutoAdjustSeat.cs`](/assets/examples/ports/AAChair/AutoAdjustSeat.cs)。权威端会在 `OnPlayerJoined` 中重新广播座位的当前状态，使后来加入的玩家也能看到一致的座位位置。由于 `Networking.GetInstanceOwner()` 在当前游戏版本中不会返回有效玩家，各客户端都会从 `Player.GetAllPlayers()` 返回的列表中选取网络 ID 最小的玩家，因此各端选出的权威端相同。
+椅子使用世界脚本。由于座位位置会发送给所有玩家，需要上传世界，并用两个客户端加入世界测试。
+
+1. 在第一个客户端上坐到椅子上。座位会随所用 avatar 的身高升高或降低，第二个客户端也会看到相同的座位位置。
+2. 从椅子上起身。两个客户端上的座位都会恢复到初始位置。
+3. 在有玩家入座时，让另一个客户端加入实例。该客户端会从权威端收到当前座位位置。
+
+## 源码
+
+脚本见 [`examples/ports/AAChair/AutoAdjustSeat.cs`](/assets/examples/ports/AAChair/AutoAdjustSeat.cs)。权威端会在 `OnPlayerJoined` 中重新广播当前座位状态，使后加入的玩家也能看到一致的状态。当前游戏版本中的 `Networking.GetInstanceOwner()` 不会返回有效玩家，因此各客户端自行选取权威端，从 `Player.GetAllPlayers()` 返回的玩家中选出网络 ID 最小的玩家。各端选出的玩家都相同。

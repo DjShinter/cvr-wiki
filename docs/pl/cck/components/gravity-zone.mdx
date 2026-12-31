@@ -1,77 +1,85 @@
 ---
 title: "Gravity Zone"
-description: "Tworzy pola grawitacyjne o różnych kształtach, które mogą się sumować lub zastępować, zmieniać zwrot i wpływać na orientację graczy oraz obiektów fizycznych wewnątrz strefy."
+description: "Tworzy pola grawitacji o różnych kształtach, których działanie można sumować, zastępować, odwracać i wykorzystywać do zmiany orientacji graczy i obiektów fizycznych wewnątrz strefy."
 tags: [cck, components, physics]
 source: "ABI.CCK.Components.GravityZone (Assembly-CSharp.dll)"
-sourceHash: "40efe98ff7e9"
+sourceHash: "51975b630f4e"
 ---
 
-Komponent Gravity Zone nadaje obszarowi o jednym z jedenastu kształtów własną grawitację, która działa wzdłuż osi lub przyciąga do środka strefy. W miejscu, gdzie strefy się nakładają, ich pola grawitacyjne mogą się sumować albo strefa o wyższym priorytecie może zastąpić działanie pozostałych. Grawitacja strefy może działać na graczy, obiekty lub obie te grupy, a gra może dodatkowo obracać graczy w strefie tak, by ich stopy były skierowane w dół zgodnie z lokalną grawitacją.
+Gravity Zone nadaje obszarowi własną grawitację, działającą wzdłuż osi lub przyciągającą do środka. Strefa może mieć jeden z jedenastu kształtów. Tam, gdzie strefy się nakładają, ich działanie sumuje się lub jedna strefa zastępuje drugą zgodnie z priorytetem. Każda może oddziaływać na graczy, obiekty lub obie te grupy. Gra może również obracać graczy przebywających w strefie, aby ich stopy wskazywały nowy kierunek w dół.
 
 <Badge text="Dozwolone w propach i światach" variant="success" />
 
-Gracze mogą za pomocą filtra zawartości propów usuwać z nich komponent Gravity Zone.
+W avatarach komponent jest niedozwolony. Gra usuwa go podczas ich wczytywania. Gracze mogą też usuwać strefy grawitacji z propów za pomocą filtra zawartości propów.
 
-Obiekty fizyczne reagują na strefę tylko wtedy, gdy mają komponent [Physics Influencer](physics-influencer) z włączoną lokalną grawitacją. Jeśli obiekt z komponentem Rigidbody nie reaguje na strefę, zwykle brakuje tego komponentu lub lokalna grawitacja jest w nim wyłączona.
+Obiekty fizyczne reagują na strefy grawitacji tylko wtedy, gdy mają komponent [Physics Influencer](physics-influencer) z włączoną lokalną grawitacją. Niespełnienie tego warunku jest typową przyczyną braku reakcji obiektu z komponentem Rigidbody na strefę.
 
-## Ustawienia kształtu strefy [#zone-configuration]
+## Ustawienia kształtu strefy
 
 | Nazwa | Typ | Wartość domyślna | Opis |
 |---|---|---|---|
-| `zoneShape` | `ZoneShape` | `Box` | Kształt strefy wybierany spośród wariantów wymienionych poniżej. |
-| `center` | `Vector3` | zero | Przesunięcie kształtu w lokalnym układzie współrzędnych. Dla kształtu `Custom` pole jest ukryte. |
-| `size` | `Vector3` | `(1, 1, 1)` | Dla prostopadłościanu są to pełne wymiary wzdłuż osi X, Y i Z. Dla kuli `x` oznacza promień, a dla kapsuły i walca `x` to promień i `y` to wysokość. Panel Inspector pokazuje pola Radius i Height stosownie do wybranego kształtu. |
-| `gravityDirection` | `GravityDirection` | `DirectionY` | Kierunek grawitacji ustawiany tylko dla prostopadłościanu. Dostępne wartości to `DirectionX` (1), `DirectionY` (2), `DirectionZ` (3) lub `TowardsCenter` (4). |
-| `customZoneShapeMesh` | `Mesh` | brak | Siatka strefy dostępna tylko dla kształtu `Custom`. |
+| `zoneShape` | `ZoneShape` | `Box` | Kształt strefy spośród opisanych poniżej. |
+| `center` | `Vector3` | zero | Przesunięcie kształtu w lokalnym układzie współrzędnych. Pole ukryte dla `Custom`. |
+| `size` | `Vector3` | `(1, 1, 1)` | Dla prostopadłościanu pełne wymiary wzdłuż osi X, Y i Z. Dla kuli `x` to promień. Dla kapsuły i walca `x` to promień, a `y` wysokość. Panel Inspector wyświetla dla tych kształtów pola Radius i Height. |
+| `gravityDirection` | `GravityDirection` | `DirectionY` | Ustawienie dostępne tylko dla prostopadłościanu. Dla pozostałych kształtów edytor ustawia `TowardsCenter`. Dostępne wartości to `DirectionX` (1), `DirectionY` (2), `DirectionZ` (3) lub `TowardsCenter` (4). |
+| `customZoneShapeMesh` | `Mesh` | brak | Siatka strefy, tylko dla `Custom`. |
 
-### Kształty strefy [#shapes]
+### Kształty strefy
 
 | `ZoneShape` | Generowane kolidery w trybie Is Trigger |
 |---|---|
 | `Box` (1) | `BoxCollider` o wymiarach `size`. |
 | `Sphere` (2) | `SphereCollider` o promieniu `size.x`. |
-| `Capsule` (3) | `CapsuleCollider` o promieniu `size.x` i całkowitej wysokości `size.y`, łącznie z zaokrąglonymi końcami. |
-| `Cylinder` (4) | `CapsuleCollider` o wysokości `size.y + 2 * size.x` oraz `BoxCollider`, który odcina zaokrąglone końce, więc `size.y` oznacza odległość między płaskimi podstawami walca. |
-| `HalfSphere` (5), `QuarterSphere` (6) | Kula i `BoxCollider`, który pozostawia tylko górną połowę lub ćwiartkę. |
-| `HalfCapsule` (7), `QuarterCapsule` (8) | Kapsuła przycięta przez `BoxCollider`. |
-| `HalfCylinder` (9), `QuarterCylinder` (10) | Kapsuła przycięta przez `BoxCollider`. |
-| `Custom` (11) | Wypukły `MeshCollider` w trybie Is Trigger, tworzony na podstawie `customZoneShapeMesh`. |
+| `Capsule` (3) | `CapsuleCollider` o promieniu `size.x` i wysokości `size.y` mierzonej od końca do końca. |
+| `Cylinder` (4) | `CapsuleCollider` o wysokości `size.y + 2 * size.x` oraz `BoxCollider`, który odcina zaokrąglone końce, dzięki czemu `size.y` odpowiada odległości między podstawami walca. |
+| `HalfSphere` (5), `QuarterSphere` (6) | Kula oraz `BoxCollider` ograniczający strefę do górnej połowy lub ćwiartki. |
+| `HalfCapsule` (7), `QuarterCapsule` (8) | Kapsuła oraz przycinający ją `BoxCollider`. |
+| `HalfCylinder` (9), `QuarterCylinder` (10) | Kapsuła oraz przycinający ją `BoxCollider`. |
+| `Custom` (11) | Wypukły `MeshCollider` w trybie Is Trigger, tworzony z `customZoneShapeMesh`. |
 
-Komponent tworzy na warstwie 2 podrzędny obiekt o nazwie `trigger` i umieszcza na nim kolidery. Gra uznaje obiekt za znajdujący się wewnątrz strefy tylko wtedy, gdy styka się on ze wszystkimi jej koliderami. Dzięki temu dodatkowy kolider w kształcie prostopadłościanu może ograniczyć strefę do połowy lub ćwiartki danego kształtu.
+Kolidery znajdują się na generowanym obiekcie podrzędnym o nazwie `trigger` na warstwie 2 (Ignore Raycast). Gra uznaje obiekt za znajdujący się wewnątrz strefy tylko wtedy, gdy styka się on z każdym jej koliderem. W ten sposób dodatkowe prostopadłościany ograniczają kształty do połówek i ćwiartek. Gra tworzy kolidery raz, przy uruchomieniu strefy. Późniejsza zmiana kształtu, `center` lub `size`, na przykład w animacji, nie przesuwa strefy ani nie zmienia jej wymiarów.
 
-Jeśli kształt `Custom` nie ma przypisanej siatki, panel Inspector wyświetla komunikat „Custom Mesh cannot be null!”, a w grze strefa zapisuje ostrzeżenie w logu i sama się usuwa.
+Jeśli dla `Custom` nie przypisano siatki, panel Inspector wyświetla błąd "Custom Mesh cannot be null!", a w grze strefa zapisuje w logu komunikat `The Gravity Zone <name> has the zone shape set to Custom, but hasn't provided a Mesh. It will be destroyed.` i usuwa się. Nie trzeba dodawać własnego `MeshCollider`. Gra tworzy wypukły kolider w trybie Is Trigger na podstawie `customZoneShapeMesh` na generowanym obiekcie podrzędnym `trigger`.
 
-## Ustawienia ogólne [#general-configuration]
+### Kierunek grawitacji
+
+Tryby `DirectionX`, `DirectionY` i `DirectionZ` przyciągają w stronę ujemnej lokalnej osi X, Y lub Z strefy. Obróć strefę, aby nadać grawitacji odpowiedni kierunek. Domyślnie przyciąga w dół w lokalnym układzie współrzędnych. Działanie `TowardsCenter` zależy od kształtu. W kuli grawitacja przyciąga do jej środka, w kapsule lub walcu do najbliższego punktu na osi środkowej, a w przypadku własnej siatki do pozycji strefy. W prostopadłościanie gra wybiera spośród sześciu lokalnych kierunków osi ten, który najdokładniej wskazuje środek z pozycji gracza lub obiektu. Granice między kierunkami przebiegają wzdłuż przekątnych w lokalnym układzie współrzędnych strefy, niezależnie od Size. Każda ściana może więc pełnić funkcję podłogi tylko wtedy, gdy wszystkie trzy wartości Size są równe. Aby uzyskać wydłużony prostopadłościan, pozostaw równe wartości Size na wszystkich osiach i przeskaluj GameObject. W pobliżu przekątnych kierunek grawitacji zmienia się płynnie. Dla prostopadłościanu z ustawieniem TowardsCenter pozostaw Center równe zeru, ponieważ przesunięcie może spowodować, że grawitacja będzie odpychać od środka.
+
+## Ustawienia ogólne
 
 | Nazwa | Typ | Wartość domyślna | Opis |
 |---|---|---|---|
-| `gravityMix` | `GravityMix` | `Override` | Tryb `Override` (1) zastępuje działanie stref o niższym priorytecie, a `Additive` (2) dodaje grawitację tej strefy do wypadkowej grawitacji stref, których nie zastępuje. |
-| `priority` | `int` | `0` | Spośród nakładających się stref w trybie zastępowania działa strefa o wyższym priorytecie. Pomija ona również wpływ stref w trybie sumowania o równym lub niższym priorytecie. |
-| `useStrictMode` | `bool` | `false` | Opcja Strict Collision w panelu Inspector zmniejsza kształt służący do wykrywania graczy. Włącz ją przy ciasnych przejściach między powierzchniami, na przykład gdy podłogę ze ścianą łączy ćwiartka walca. W pozostałych przypadkach pozostaw opcję wyłączoną. |
-| `gravityType` | `GravityType` | `Absolute` | W trybie `Absolute` (1) pole `strength` podaje przyspieszenie w m/s², a w trybie `Relative` (2) pole `strength` określa mnożnik bazowej grawitacji świata. |
-| `strength` | `float` | `9.81` | Wartość przyspieszenia jest ograniczana do przedziału od -10000 do 10000. Wartość ujemna odwraca zwrot grawitacji. |
-| `gravityEffect` | flagi `GravityEffect` | Objects, Players | Pole Effected Objects w panelu Inspector pozwala wybrać `Objects` (1), `Players` (2), obie opcje albo żadną z nich. |
-| `gravityFalloff` | `AnimationCurve` | stała wartość 1 | Pole podlega serializacji, ale pozostaje ukryte w panelu Inspector i gra jeszcze go nie używa. |
-| `playerGravityAlignmentMode` | `PlayerAlignmentMode` | `Auto` | Tryb ustawiania graczy względem grawitacji, wybierany spośród wariantów opisanych poniżej. |
-| `playerGravityCustomAlignmentValue` | `float` | `0` | Pole Rotation Speed (Degrees/Second) w panelu Inspector dotyczy tylko trybu `Custom`. Wartość jest ograniczana do przedziału od 0 do 3600. |
+| `gravityMix` | `GravityMix` | `Override` | `Override` (1) zastępuje działanie stref o niższym priorytecie. `Additive` (2) dodaje grawitację do wypadkowej z pozostałych stref, których nie zastępuje. |
+| `priority` | `int` | `0` | Wśród nakładających się stref w trybie zastępowania decyduje wyższy priorytet. Taka strefa pomija również działanie stref w trybie sumowania o równym lub niższym priorytecie. |
+| `useStrictMode` | `bool` | `false` | Opcja Strict Collision w panelu Inspector. Używa mniejszego kształtu do wykrywania graczy. Pomaga przy ciasnych przejściach między powierzchniami, np. ćwiartce walca między podłogą a ścianą. W pozostałych przypadkach pozostaw ją wyłączoną. |
+| `gravityType` | `GravityType` | `Absolute` | W trybie `Absolute` (1) `strength` to przyspieszenie w m/s². W trybie `Relative` (2) `strength` jest mnożnikiem grawitacji świata. |
+| `strength` | `float` | `9.81` | Przyspieszenie. Wartości ujemne odwracają zwrot grawitacji. Ograniczone do przedziału od -10000 do 10000. |
+| `gravityEffect` | flagi `GravityEffect` | Objects, Players | Pole Effected Objects w panelu Inspector. Do wyboru `Objects` (1), `Players` (2), obie opcje lub żadna. |
+| `gravityFalloff` | `AnimationCurve` | stała 1 | Pole podlega serializacji, lecz jest ukryte w panelu Inspector i gra jeszcze go nie używa. |
+| `playerGravityAlignmentMode` | `PlayerAlignmentMode` | `Auto` | Sposób obracania graczy zgodnie z grawitacją, opisany poniżej. |
+| `playerGravityCustomAlignmentValue` | `float` | `0` | Tylko w trybie `Custom`. Pole Rotation Speed (Degrees/Second) w panelu Inspector. Wartość ograniczona do zakresu od 0 do 3600. |
 
-W trybie `Relative` mnożnik odnosi się wyłącznie do bazowej grawitacji świata. Dla graczy punktem wyjścia jest grawitacja graczy, a dla obiektów grawitacja obiektów (domyślnie 9,81). Gra nigdy nie mnoży przez tę wartość wypadkowej grawitacji z innych stref.
+W trybie `Relative` mnożnik odnosi się do bazowej grawitacji świata, czyli grawitacji graczy w przypadku graczy, a w przypadku obiektów do grawitacji obiektów (domyślnie 9,81). Nigdy nie mnoży wypadkowej grawitacji innych stref.
 
-### Tryby ustawiania gracza względem grawitacji [#player-alignment-modes]
+### Tryby ustawiania gracza względem grawitacji
 
 | Wartość | Działanie |
 |---|---|
-| `Auto` (0) | Zalecany tryb. Gra obraca gracza z prędkością zależną od siły grawitacji, a gracz może dla wygody wybrać inną prędkość w ustawieniach. |
-| `Disabled` (1) | Gra pozostawia orientację gracza bez zmian, a sterowanie działa jak w stanie nieważkości. |
-| `Instantly` (2) | Gra od razu ustawia gracza zgodnie z kierunkiem grawitacji. |
-| `Custom` (3) | Gra obraca gracza z prędkością `playerGravityCustomAlignmentValue` wyrażoną w stopniach na sekundę. |
+| `Auto` (0) | Gra obraca gracza z prędkością zależną od siły grawitacji, wolniej podczas pływania. W VR gracze mogą dla komfortu zastąpić to zachowanie własnym ustawieniem obrotu względem grawitacji (natychmiastowym, z własną prędkością lub skokowym). Zalecany tryb. |
+| `Disabled` (1) | Bez dostosowania orientacji. Gra nie obraca gracza. |
+| `Instantly` (2) | Gra natychmiast ustawia gracza zgodnie z kierunkiem grawitacji. |
+| `Custom` (3) | Gra obraca gracza z prędkością `playerGravityCustomAlignmentValue` w stopniach na sekundę. Prędkość `0` działa tak samo jak `Disabled`. |
 
-Tylko tryb `Auto` uwzględnia ustawienie gracza. Przy wyborze dowolnego innego trybu panel Inspector ostrzega, że wymuszone ustawianie gracza względem grawitacji może wywołać chorobę lokomocyjną.
+Tylko tryb `Auto` uwzględnia ustawienie gracza. Wybór innego trybu powoduje wyświetlenie ostrzeżenia w panelu Inspector, ponieważ wymuszona zmiana orientacji może wywołać chorobę lokomocyjną. Jeśli kilka stref się nakłada, obowiązuje tryb ustawiania gracza ze strefy o najwyższym priorytecie, w której się znajduje. Przy równym priorytecie pierwszeństwo ma strefa w trybie zastępowania. Wśród stref tego samego rodzaju i o tym samym priorytecie decyduje najbliższy środek. Strefa w trybie sumowania o wyższym priorytecie niż wszystkie strefy w trybie zastępowania, w których znajduje się gracz, zachowuje więc swój tryb ustawiania gracza, a jej grawitacja sumuje się z grawitacją strefy w trybie zastępowania.
 
-## Gizma w edytorze [#editor-gizmos]
+## Włączanie i wyłączanie stref
 
-Ustawienia w rozwijanej sekcji Editor Gizmos działają wyłącznie w edytorze i dotyczą wszystkich stref jednocześnie. Opcja Draw Gizmos włącza lub wyłącza gizma, a Gravity Visual Animation steruje animacją przepływu bez zmiany widoczności obrysu. Pole Opacity określa krycie w zakresie od 0 do 1.
+Wszystkie ustawienia poza kształtem gra odczytuje na bieżąco, więc animacja zmieniająca `strength` lub `priority` wywołuje natychmiastowy efekt. Aby wyłączyć strefę, dezaktywuj komponent lub jego GameObject, na przykład animacją lub zdarzeniem Unity wywołującym `GameObject.SetActive`. Gracze i obiekty wewnątrz strefy od razu przestają podlegać jej działaniu i przejmują grawitację pozostałych stref lub świata.
 
-## Powiązane komponenty [#related]
+## Gizma w edytorze
 
-Za wodę i wyporność odpowiada komponent [Fluid Volume](fluid-volume), a do przyłożenia siły do pojedynczego obiektu z komponentem Rigidbody służy [Force Applicator](force-applicator). Bazową grawitację świata określa komponent [CVR World](cvr-world). Typy `ABI.CCK.Components.GravityZone` i `ABI_RC.Systems.Gravity.GravitySystem` znajdują się w `Assembly-CSharp.dll`, a typ `ABI.CCK.Components.CCK_GravityZoneEditor` w `Assembly-CSharp-Editor.dll`.
+Rozwijana sekcja Editor Gizmos zawiera ustawienia działające wyłącznie w edytorze i wspólne dla wszystkich stref. Draw Gizmos włącza i wyłącza gizma, Gravity Visual Animation przełącza animację przepływu (obrys pozostaje widoczny w obu przypadkach), a Opacity określa krycie w zakresie od 0 do 1.
+
+## Powiązane komponenty
+
+Za wodę i wyporność odpowiada [Fluid Volume](fluid-volume). Do przyłożenia siły do pojedynczego obiektu z komponentem Rigidbody służy [Force Applicator](force-applicator). Bazową grawitację świata ustawia się w komponencie [CVR World](cvr-world).

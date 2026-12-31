@@ -1,38 +1,40 @@
 ---
 title: "CVR Variable Buffer"
-description: "Speichert einen einzelnen Float-Wert zum Lesen, Schreiben und Vergleichen in Interactables, Parameter-Streams und Skripten."
+description: "Speichert einen einzelnen Float-Wert, den Interactables, Parameter-Streams und Skripte lesen, schreiben und vergleichen können."
 source: "ABI.CCK.Components.CVRVariableBuffer (Assembly-CSharp.dll)"
-sourceHash: "e3a57097e014"
+sourceHash: "30b57b71430f"
 ---
 
-Der CVR Variable Buffer speichert einen einzelnen Float-Wert auf einem GameObject in einer Welt. Dieser Wert lässt sich über Aktionen und Operationen eines [CVR Interactable](cvr-interactable), Einträge eines [CVR Parameter Stream](cvr-parameter-stream) oder Lua-Skripte lesen und schreiben. Bei einer Wertänderung benachrichtigt der Variablenpuffer die Interactables, die auf ihn verweisen.
+Ein Variablenpuffer speichert einen einzelnen Float-Wert auf einem GameObject in einer Welt. Trigger und Aktionen eines [CVR Interactable](cvr-interactable), Einträge eines [CVR Parameter Stream](cvr-parameter-stream), Unity-Ereignisse und Lua-Skripte können den Wert lesen und schreiben. Interactables, die den Variablenpuffer verwenden, reagieren auf Wertänderungen. Der Wert eignet sich als Zähler, Punktestand, numerischer Zustand oder gemeinsamer Vergleichswert für mehrere Interactables.
 
 <Badge text="Freigegeben für Welten" variant="success" />
 
-## Felder [#fields]
+Auf Avataren und Props lässt sich die Komponente nicht verwenden, weil das Spiel sie beim Laden dieser Inhalte entfernt.
+
+## Felder
 
 | Name | Typ | Standardwert | Beschreibung |
-| --- | --- | --- | --- |
-| `defaultValue` | `float` | `0` | Anfangswert des Variablenpuffers. |
+|---|---|---|---|
+| `defaultValue` | `float` | `0` | Anfangswert des Variablenpuffers beim Laden der Welt. |
 
-Im CCK wird nur `defaultValue` serialisiert. Die Klasse im Spiel verwendet für den aktuellen Wert das zusätzliche Feld `value`, das mit `defaultValue` initialisiert wird, sobald `Start` ausgeführt wird.
+## Lesen und Schreiben
 
-## Verhalten [#behaviour]
+| Zugriff über | Vorgehensweise |
+|---|---|
+| CVR Interactable | Trigger On Variable Buffer Update und On Variable Buffer Comparison sowie Aktionen wie Variable Buffer Arithmetic, Set Animator Float By Var und Set Property By Value (siehe [CVR Interactable](cvr-interactable)). |
+| CVR Parameter Stream | Ein Eintrag mit dem Zieltyp `VariableBuffer` schreibt beim langsamen Tick des Streams in den Puffer, also etwa zweimal pro Sekunde. |
+| Unity-Ereignisse | `SetValue(float)`. |
+| Lua (Build mit Skripting-Unterstützung) | Weltskripte können `defaultValue` und `value` lesen sowie `SetValue` auf einem Variablenpuffer ihrer eigenen Welt aufrufen. |
+| WASM | Ein direkter Zugriff ist nicht möglich, da die WASM-API keine Klasse für die Komponente enthält. Um auf Änderungen zu reagieren, lässt sich an einem Interactable der Trigger On Variable Buffer Update mit einer Method Call-Aktion einrichten, die eine Skriptmethode aufruft (siehe [Skriptaufrufe aus Unity-Ereignissen](/wasm/unity-events-rewiring)). Wird im selben Trigger vor Method Call eine Aktion Set Animator Float By Var eingefügt, kann sie den Wert in einen Animator-Parameter kopieren, den das Skript mit `Animator.GetFloat` ausliest. |
 
-Jedes `CVRInteractable` meldet sich über `AddInteracteable` bei allen Variablenpuffern an, die in den dafür vorgesehenen Slots seiner Aktionen oder Operationen eingetragen sind. Bei der Anmeldung prüft der Puffer zugleich seine Liste und entfernt Interactables, die nicht mehr auf ihn verweisen.
+## Wertänderungen
 
-`SetValue(float)` speichert den neuen Wert und ruft für alle registrierten Interactables `OnVariableBufferChange()` auf. Nach einer Benachrichtigung speichern weitere Aufrufe von `SetValue` nur den Wert, bis eine geplante Aufgabe das Flag zurücksetzt. Das geschieht alle 0,1 Sekunden. Änderungen innerhalb dieses Zeitfensters werden auch nachträglich nicht gemeldet. Soll der nächste Aufruf von `SetValue` vor dem Zurücksetzen keine Meldung auslösen, lassen sich die Benachrichtigungen mit `SuppressNextUpdate()` bis zum nächsten Zurücksetzen unterdrücken.
+Bei jedem Schreibzugriff wird der neue Wert gespeichert und den Interactables, die den Puffer verwenden, mitgeteilt. Daraufhin werden ihre On Variable Buffer Update-Trigger ausgeführt und ihre On Variable Buffer Comparison-Trigger prüfen die jeweilige Vergleichsbedingung. Ein Variablenpuffer meldet eine Änderung höchstens einmal alle 0,1 Sekunden. Ein weiterer Schreibzugriff innerhalb dieses Zeitfensters speichert zwar den Wert, löst aber keine Trigger aus. Die Meldung wird auch später nicht nachgeholt. Soll jeder Schreibzugriff eine Aktion auslösen, ist daher ein entsprechender zeitlicher Abstand erforderlich.
 
-Einträge eines [CVR Parameter Stream](cvr-parameter-stream) mit einem Variablenpuffer als Ziel schreiben beim langsamen Tick des Streams in den Puffer, also etwa zweimal pro Sekunde.
+## Synchronisierung
 
-## Skripting [#scripting]
+Der Variablenpuffer selbst wird nicht synchronisiert. Jeder Client speichert seinen eigenen Wert, ausgehend von `defaultValue`. Der Wert bleibt für alle gleich, wenn jeder Client dieselben Schreibzugriffe ausführt. Ein über das Netzwerk synchronisierter On Variable Buffer Update-Trigger überträgt zusammen mit dem Trigger auch den Pufferwert. Die übrigen Clients übernehmen diesen Wert vor Ausführung der Aktionen, ohne erneut ihre eigenen Trigger auszulösen. Später beitretende Spieler beginnen mit `defaultValue`. Unter [CVR Interactable](cvr-interactable) ist beschrieben, welche über das Netzwerk synchronisierten Trigger für diese Spieler erneut ausgeführt werden.
 
-Lua-Clientskripte im Weltkontext können über `CVR.CCK` auf die Klasse und damit auch auf `defaultValue`, `value` und `SetValue` zugreifen.
-
-## Verwandte Themen [#related]
+## Verwandte Themen
 
 Verwandte Komponenten sind [CVR Interactable](cvr-interactable), [CVR Parameter Stream](cvr-parameter-stream) und [CVR Object Sync](cvr-object-sync).
-
-## Quelle [#source]
-
-Die Klasse `ABI.CCK.Components.CVRVariableBuffer` liegt in `Assembly-CSharp.dll`.

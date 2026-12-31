@@ -1,23 +1,21 @@
 ---
 title: クイックスタート
-description: 'CVR の WASM スクリプトを作成し、ビルドして「Hello, world!」をログに出力するまでの入門手順です。'
+description: 'ChilloutVR の WASM スクリプトを初めて作成し、ビルドして実行し、ゲームログに「Hello, world!」を出力します。'
 tags: [wasm, quickstart, tutorial]
-sourceHash: "75bf8356393a"
+sourceHash: "b4f1d141b8e6"
 ---
 
-CVR の WASM スクリプトを一から作成し、「Hello, world!」がログに出るところまで確認します。CCK Wasm パッケージをインストールし、コンテンツのルートに `CCKWasmProjectDescriptor` を追加してから、ログを出力する `WasmBehaviour` を実装し、コンテンツをビルドしてアップロードします。Unity でスクリプトを書いた経験があれば、5 分足らずで完了します。
+空のスクリプトからゲームログへの出力までの手順です。`WasmBehaviour` を作成してワールド内のオブジェクトに追加し、Build & Test でビルドして、ログにメッセージが出ることを確認します。Unity でスクリプトを書いた経験があれば、初回のみ必要なツールのダウンロード時間を除いて数分で完了します。
 
-## 前提条件 [#what-you-need]
+## 必要な環境
 
-CVR CCK に対応するバージョンの Unity を用意し、プロジェクトに `CVR.CCK.Wasm` パッケージをインポートします。初回ビルド時は、ビルドパイプラインが .NET 10 プレビュー SDK、WASI SDK 25、CCK の WASM モジュール 0.0.86 をローカルアプリケーションデータフォルダー内の `ChilloutVR/CVRBuildTools/` にダウンロードするため、インターネット接続が必要です。
+ChilloutVR のベータブランチ public-scripting が必要です（public-nightly でも動作します）。既定のブランチでは、ゲームが読み込むすべてのワールド、プロップ、アバターから WASM スクリプトを除去するため、スクリプトは実行されません。Windows または Linux で 2021.3.19f1 から 2022.3.61f1 までの Unity エディターを使い、ChilloutVR CCK とその WASM スクリプティング用パッケージを導入したプロジェクトを用意します。ビルドターゲットは Windows に設定します。対応範囲外のエディターでは、CCK が「Unity version '...' is not supported.」を表示して処理を拒否します。Linux では [Linux](/linux) の説明に従って Windows Build Support を追加します。WASM 対応 CCK はまだクローズドテスト段階にあり、リリースごとに API が変わることがあります。
 
-## 提供状況 [#status]
+初回のビルドではコンパイラーなどのツールをダウンロードするため、インターネット接続が必要で、数分かかります。以降のビルドは数秒で完了します。
 
-ゲーム内での WASM スクリプトの実行には、安定版に追従する public-scripting ブランチと public-nightly ブランチがすでに対応しています。ただし、ビルドに必要な WASM 対応 CCK は招待制のクローズドテスト段階にあります。将来的には、CVR の Lua スクリプティングをこの仕組みに置き換える計画です。
+## 手順 1：スクリプトの作成
 
-## 手順 1：スクリプトの作成 [#step-1-create-the-script]
-
-Unity で `Assets > Create > CVR Wasm Behavior (C#)` を選択し、ファイル名を `HelloWorld.cs` にします。作成したファイルには、次のテンプレートが入っています。
+Project ウィンドウで Create > CVR Wasm Behavior (C#) を選択し、ファイル名を `HelloWorld` にします。ファイルを開き、`Start` にログ出力を追加します。
 
 ```csharp
 using UnityEngine;
@@ -25,76 +23,51 @@ using WasmScripting;
 
 public partial class HelloWorld : WasmBehaviour
 {
-    void Start()  { }
-    void Update() { }
-}
-```
-
-テンプレートのうち、WASM スクリプトの定義に関わるのは次の 3 か所です。
-
-| 記述 | 役割 |
-| --- | --- |
-| `using WasmScripting;` | `WasmBehaviour` やシリアライズ用の属性がある名前空間を読み込みます。 |
-| `: WasmBehaviour` | WASM スクリプトはすべてこのクラスを継承します。`MonoBehaviour` の直接継承は使いません。 |
-| `partial` | 必須です。ビルド時に、シリアライズ用のジェネレーターが同じクラスの残りの定義を生成します。 |
-
-## 手順 2：ログ出力の追加 [#step-2-say-hello]
-
-次のように、`Start()` にログ出力の呼び出しを追加します。
-
-```csharp
-using UnityEngine;
-using WasmScripting;
-
-public partial class HelloWorld : WasmBehaviour
-{
+    // Start is called before the first frame update
     void Start()
     {
-        Debug.Log("Hello, world!");
+        Debug.Log("[HelloWorld] Hello, world!");
     }
 
-    void Update() { }
+    // Update is called once per frame
+    void Update()
+    {
+        
+    }
 }
 ```
 
-`Debug.Log(string)` は CVR のログ機能にバインドされており、渡した文字列は Play Mode では Unity の Console に、ゲーム内では CVR のログに出力されます。
+テンプレートには重要な記述が 3 つあります。`using WasmScripting;` は `WasmBehaviour` と属性を使えるようにします。`: WasmBehaviour` は、スクリプトでは使用できない `MonoBehaviour` の代わりに指定します。`partial` は、ビルド時にクラスの残りの定義が生成されるため必須です。ログにはどのスクリプトが出力した行かが記録されないので、メッセージの先頭に `[HelloWorld]` を付けておくと探しやすくなります。
 
-## 手順 3：GameObject へのスクリプトの追加 [#step-3-attach-to-a-gameobject]
+## 手順 2：コンテンツへの追加
 
-1. `GameObject > 3D Object > Cube` を選択し、シーンに立方体を追加します。
-2. 追加した立方体を選択します。
-3. Inspector の Add Component をクリックし、`HelloWorld` を検索して追加します。
+最初のテストにはワールドを使います。現行のゲームビルドでは Build & Test でプロップをスポーンできず（ChilloutVR に「Loading local test prop」と表示されるものの、何も現れません）、アバタースクリプトではほとんどの呼び出しで例外が発生します（[アバタースクリプト](permissions.md#avatar-scripts)を参照）。プロップスクリプトを試すには、プロップをアップロードしてスポーンします。
 
-## 手順 4：ディスクリプターの追加 [#step-4-wire-a-content-descriptor]
+1. ワールドのシーン内にあるオブジェクトを選択します。空のオブジェクトでも構いません。
+2. Inspector で Add Component を選択し、`HelloWorld` を検索して追加します。
 
-アバター、プロップ、ワールドのいずれでも、ルートの GameObject には `CCKWasmProjectDescriptor` が必要です。最初のテストにはプロップかワールドを使います。現行クライアントでは、アバタースクリプトからアクセスチェックを伴う機能を呼び出すと必ず例外が発生し、Unity の API 呼び出しのほとんどがこれに該当するためです（[権限](permissions.md#layer-2-the-script-context)を参照）。`Debug.Log` にはアクセスチェックがないので、このサンプルはアバターでも動きますが、別の処理を試すとアクセスチェックで止まる可能性が高いです。
+ほかの設定は不要です。ビルド時に CCK がスクリプトを検出します。
 
-1. コンテンツのルートを選択します。
-2. Add Component > ChilloutVR Editor > CCK Wasm Project Descriptor を選択します。
-3. すべての設定を既定値のままにします。ビルド時に、ビルドプロセッサーが `WasmBehaviour` コンポーネントを自動で検出します。
+## 手順 3：ビルドとテスト
 
-`HelloWorld` を追加した GameObject がコンテンツのルートの子になっていなければ、ルートの子に移します。
+1. CCK のコントロールパネルを開き、ワールドを選択します。
+2. ビルドモードを Local Test に切り替え、Build & Test を押します。
+3. 初回のビルドでは、進行状況バーに「Installing .NET SDK」「Installing WASI SDK」「Installing CCK Wasm Module」と表示されるので待ちます。その後「Compiling Wasm」の処理が行われ、ChilloutVR がテスト対象のコンテンツを読み込んだ状態で起動します。
 
-## 手順 5：CCK でのビルド [#step-5-build]
+ビルドに失敗した場合は、Unity の Console に赤字で原因が表示されます。読み方は [ビルド](build-pipeline.md#where-build-errors-appear) で確認できます。
 
-CCK の通常の手順でビルドします。プロップでは `CVRSpawnable` を選択して Upload をクリックし、アバターやワールドではそれぞれのアップロードボタンを使います。初回は Unity の Console に `Installing .NET SDK` と `Installing WASI SDK` の進行状況バーが表示され、セットアップが完了するまで数分かかります。このセットアップは初回だけで、ビルド環境はキャッシュされるため、以降は数秒でビルドが完了します。
+## 手順 4：メッセージの確認
 
-ビルドしたモジュールは `Assets/WasmModule.wasm` に出力され、そのファイルを参照する `WasmVMAnchor` がコンテンツのルートに追加されます。
-
-## 手順 6：ログの確認 [#step-6-see-the-log]
-
-ビルドしたコンテンツがあるインスタンスに参加すると、CVR が WASM モジュールを読み込んで `Start` イベントを配信します。クライアントのログに次の行が出力されることを確認します。Play Mode で試した場合は、Unity の Console に出力されます。
+インスタンスに参加する操作は不要です。ChilloutVR は現在のインスタンスから退出し、「Loading local test world」と表示して、プレイヤーが一人だけのローカルテスト用インスタンスにワールドを読み込みます。ワールドの読み込みが完了するとすぐに、スクリプトの `Start` が実行されます。ゲームログを開いて `[HelloWorld]` を検索します。
 
 ```text
-Hello, world!
+[HelloWorld] Hello, world!
 ```
 
-## 関連ページ [#what-to-read-next]
+Windows では、ログファイル名は `Player.log` で、保存先は `%USERPROFILE%\AppData\LocalLow\ChilloutVR\ChilloutVR\` です。Proton では、ゲームの Proton プレフィックス内の同じフォルダー `steamapps/compatdata/661130/pfx/drive_c/users/steamuser/AppData/LocalLow/ChilloutVR/ChilloutVR/` にあります。ゲーム内の Settings > Support > Open Logs Folder から開けます。ゲームは起動するたびに新しいログを作成するため、再起動前に確認します。ログの読み方については [コンパイルエラーとデバッグ](errors-and-debugging.md) に詳しい説明があります。
 
-[WASM スクリプトの作成](authoring.md)では、作成からビルドまでの一連の手順に加え、シリアライズに使う属性とディスクリプターのフィールドを解説しています。`Update` や `OnPlayerJoined`、トリガーなど、ほかに処理できるイベントは[イベント](events.md)にまとまっています。一部の呼び出しで例外が発生する理由や、サンドボックスの制約に合わせたコードの組み立て方は[権限](permissions.md)で確認できます。
+## 関連ページ
 
-[サンプル](/wasm/examples/)では、段階を追って一通りの機能を備えたレースシステムを作ります。スクリプトが大きくなっても処理を軽く保つ方法は、[パフォーマンス](performance.md)で確認できます。
+[WASM スクリプトの作成](authoring.md)では、スクリプトクラスの規則やスクリプト同士の連携方法を説明しています。[イベント](events.md)には `Update`、`OnPlayerJoined`、トリガーなど、処理できるイベントの一覧があり、[スクリプトからアクセスできるもの](permissions.md)では、一部の呼び出しで例外が発生する理由を説明しています。[スクリプトのライフサイクル](runtime-lifecycle.md)では、どの処理がいつ、どのクライアントで実行されるかを確認できます。
 
-## トラブルシューティング [#if-something-went-wrong]
-
-[トラブルシューティング](troubleshooting.md)では、初回ビルド中にダウンロードが止まる、インポートしたはずの型で `error CS0103` が出る、`WasmAccessDeniedException` が発生する、コンパイルは通るのに実行時に何も起きずエラーも出ない、といった導入時によくある問題を扱います。
+[サンプル](/wasm/examples/)では、ここから段階を追って一通りの機能を備えたレースシステムを作ります。[トラブルシューティング](troubleshooting.md)では、初回のビルドが止まったように見える、Unity ではコンパイルできる型がビルド時にはコンパイルできない、スクリプトのコンパイルは通るのに何も起きないといった、導入時によくある問題を扱います。

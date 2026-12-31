@@ -1,20 +1,16 @@
 ---
 title: Criação de um script WASM
-description: "Criação de um script WASM do CVR do zero, do arquivo C# e da subclasse de WasmBehaviour à configuração dos eventos e ao registro no descritor do projeto."
+description: Como escrever um script WASM para o ChilloutVR, as regras para as classes de scripts, como os scripts se encontram e se chamam, a adição de scripts em tempo de execução, os símbolos de compilação e os recursos indisponíveis do C# e do Unity.
 tags: [wasm, authoring]
 source: "WasmScripting.WasmBehaviour (Assembly-CSharp.dll)"
-sourceHash: "8276eecc362d"
+sourceHash: "1f767d644438"
 ---
 
-Um script WASM é uma classe C# que herda de `WasmBehaviour`. Em um projeto do Unity com o pacote CCK Wasm, crie o script em `Assets > Create > CVR Wasm Behavior (C#)` e adicione um `CCKWasmProjectDescriptor` à raiz do avatar, do prop ou do mundo. Em seguida, adicione o componente a qualquer GameObject filho ou inclua o script na lista `includedScripts` do descritor. O CCK identifica automaticamente os métodos com nomes que correspondem a valores dos enums `UnityEvents` ou `GameEvents`, e o ambiente de execução chama esses métodos quando os eventos são disparados.
+Um script WASM é uma classe C# que herda de `WasmBehaviour` e funciona como componente de um objeto dentro de um mundo, prop ou avatar. A escrita do script segue o padrão de um `MonoBehaviour` do Unity, com algumas regras decorrentes da compilação para um módulo isolado em uma sandbox. Esta página apresenta essas regras e os padrões de comunicação entre scripts.
 
-## Pré-requisitos [#prerequisites]
+## Criação de um comportamento WASM
 
-Use a versão do Unity compatível com o CCK do CVR e importe o pacote `CVR.CCK.Wasm` para o projeto. A primeira build exige conexão com a internet, pois o pipeline baixa o SDK da prévia do .NET 10, o WASI SDK 25 e o módulo WASM do CCK 0.0.86 para `ChilloutVR/CVRBuildTools/`, uma subpasta do diretório local de dados de aplicativos (`%LOCALAPPDATA%` no Windows).
-
-## Criação do comportamento WASM [#create-a-behaviour]
-
-No Unity, selecione Assets > Create > CVR Wasm Behavior (C#). O editor cria o arquivo a partir deste modelo.
+Na janela Project, selecione Create > CVR Wasm Behavior (C#). O Unity cria `NewWasmBehavior.cs` a partir deste modelo e atribui à classe o mesmo nome do arquivo:
 
 ```csharp
 using UnityEngine;
@@ -22,135 +18,184 @@ using WasmScripting;
 
 public partial class NewWasmBehavior : WasmBehaviour
 {
-    void Start()  { }
-    void Update() { }
+    // Start is called before the first frame update
+    void Start()
+    {
+        
+    }
+
+    // Update is called once per frame
+    void Update()
+    {
+        
+    }
 }
 ```
 
-A classe precisa herdar de `WasmBehaviour`, seja diretamente, seja por meio de outra classe. Para que possa ser instanciada em GameObjects, a classe precisa ser concreta, pois `WasmBuildProcessor` ignora os tipos abstratos na lista do descritor.
+Adicione o script como componente a qualquer objeto do conteúdo e gere a build. O CCK localiza automaticamente todos os componentes de script do conteúdo, inclusive os que estão em objetos inativos, sem necessidade de configuração adicional. O CCK Wasm Project Descriptor é opcional e serve apenas para definir configurações de build (consulte [Pipeline de build](build-pipeline.md#project-descriptor)).
 
-Mantenha a palavra-chave `partial` na subclasse de `WasmBehaviour` e em toda classe personalizada marcada com `[WasmSerialized]`, pois o pipeline de build gera a outra parte de cada classe para integrá-la ao serializador. Sem `partial`, uma classe `WasmBehaviour` ainda compila, mas os dados deixam de ser serializados corretamente, o que dificulta perceber o erro.
+## Regras para classes de scripts
 
-O pipeline do CCK aceita namespaces com escopo de arquivo e arquivos com um único tipo de nível superior. Ele compila apenas os arquivos que coleta, sem incluir todo o `asmdef` do Unity.
+| Regra | O que acontece se a regra não for seguida |
+| --- | --- |
+| Herde de `WasmBehaviour`, diretamente ou por meio de uma classe base personalizada. | Uma classe que herda de `MonoBehaviour` não compila para o módulo, gera o erro `CS7036` e não é executada no jogo. |
+| Declare a classe como `partial`. | A build acrescenta a outra parte da classe e falha com o erro `CS0260`. |
+| Mantenha um construtor público sem parâmetros ou deixe a classe sem construtor explícito. | Um construtor com parâmetros faz a build falhar com `CS7036` em um arquivo gerado pela própria build. Um construtor `private` ou `protected` sem parâmetros gera o erro `WASM0001`. Faça a inicialização em `Awake` ou `Start`. |
+| Coloque uma classe de script em cada arquivo, com o mesmo nome do arquivo. | O Unity exige nomes iguais para os componentes. Uma classe de script adicional no arquivo também pode fazer o jogo criar o script errado, pois a build numera as classes de scripts pelo nome. |
+| Dê um nome exclusivo a cada classe de script, mesmo entre namespaces diferentes. | A build distingue as classes de scripts apenas pelo nome. Duas classes de scripts com o mesmo nome fazem a build falhar mesmo que estejam em namespaces diferentes. O aviso `CS8785` informa que o nome de um arquivo gerado precisa ser exclusivo, seguido de `error CS0103: The name 'WasmInitializationHelper' does not exist in the current context`. |
+| Declare os métodos de eventos de uma classe base compartilhada como `protected`. | Um método de evento `private` em uma classe base faz a build falhar com `CS0122`. |
+| Não declare campos públicos como `readonly`. | A build falha com `CS0192` (consulte [Serialização](serialization.md#which-fields-are-included)). |
 
-## Associação de métodos a eventos [#hook-events]
+É possível usar classes base abstratas, desde que as classes adicionadas aos objetos sejam concretas. Também é possível usar um namespace com escopo de arquivo.
 
-O processador de build identifica os manipuladores de eventos pelo nome do método. Para que um método público ou privado seja chamado automaticamente, atribua a ele o nome de um valor de um dos dois enums.
+## Comunicação entre scripts
 
-### Eventos mais comuns do Unity [#unity-events-subset]
+Todos os scripts de um mesmo conteúdo são executados no mesmo módulo e interagem como os scripts do Unity. Um campo cujo tipo é uma classe de script aparece no Inspector e chega ao jogo como referência ao objeto do outro script. `GetComponent<T>()`, `GetComponentInChildren<T>()`, `GetComponentInParent<T>()` e suas versões no plural localizam os scripts do mesmo conteúdo pela classe. Os campos `static` são compartilhados entre todos os scripts do conteúdo. Chamar um método de outro script é uma chamada C# comum, sem custo adicional.
 
-A seleção a seguir reúne os eventos do Unity mais usados. A lista completa está na página [Eventos](./events.md).
-
-```csharp
-void Awake()            { }
-void Start()            { }
-void Update()           { }
-void LateUpdate()       { }
-void FixedUpdate()      { }
-void OnEnable()         { }
-void OnDisable()        { }
-void OnDestroy()        { }
-void OnTriggerEnter(Collider other) { }
-void OnCollisionEnter(Collision hit) { }
-```
-
-### Eventos do jogo [#game-events]
+Estes dois scripts funcionam em mundos e props:
 
 ```csharp
-void OnPlayerJoined(Player p) { }
-void OnPlayerLeft(Player p)   { }
-void OnPropSpawned(Prop p)    { }
-void OnInstanceOwnerChange(Player newOwner) { }
-void OnWorldPermissionsChanged() { }
-```
-
-Como `OnInstanceOwnerChange` só dispara quando o proprietário muda e `Networking.GetInstanceOwner()` não retorna um jogador real na build atual, o script não consegue identificar o proprietário por nenhum dos dois. Para atribuir a um jogador autoridade sobre o estado compartilhado, use o padrão do menor ID de rede descrito em [Rede](networking.md#authority-patterns).
-
-### Eventos do Unity indisponíveis [#disallowed-unity-events]
-
-`WasmBehaviour` fornece implementações vazias para `OnServerInitialized`, `OnConnectedToServer`, `OnGUI`, `OnApplicationQuit`, `OnApplicationFocus(bool)` e `OnApplicationPause(bool)`, por isso esses métodos nunca são executados, mesmo que o script os defina. As implementações vazias ficam no bloco `#if !CVR_SCRIPTING_ENVIRONMENT` de `WasmScripting.WasmBehaviour`.
-
-## Serialização do estado [#serialize-state]
-
-Por padrão, os campos públicos são serializados, mas os atributos de `WasmScripting` permitem alterar esse comportamento em cada campo.
-
-```csharp
+using UnityEngine;
 using WasmScripting;
 
-public partial class Score : WasmBehaviour
+public partial class Scoreboard : WasmBehaviour
 {
-    public int points;                 // serialized
+    public int score;
 
-    [NonWasmSerialized]
-    public float uiJiggleTimer;        // NOT serialized (transient UI state)
-
-    [WasmSerialized]
-    private int hiddenCombo;           // private, BUT serialized
-
-    [WasmSerialized]
-    private CustomBag savedBag;        // custom class must also carry [WasmSerialized]
+    public void AddPoints(int points)
+    {
+        score += points;
+        Debug.Log("[Scoreboard] score is now " + score);
+    }
 }
 ```
 
-Na ausência de um atributo, os tipos primitivos do C# (`int`, `bool`, `string`, `float`, entre outros), as referências a `UnityEngine.Object`, os arrays, `IList<T>` e `IDictionary<K,V>` são serializados por padrão, conforme `WasmScripting.allow`. As regras completas estão em [Serialização](serialization.md).
+```csharp
+using UnityEngine;
+using WasmScripting;
 
-## Descritor na raiz do conteúdo [#attach-to-a-content-root]
+public partial class Target : WasmBehaviour
+{
+    public Scoreboard scoreboard;   // drag the object with the Scoreboard here
+    public int points = 10;
 
-O GameObject raiz do avatar, do prop ou do mundo precisa ter um `CCKWasmProjectDescriptor`. Para adicionar o componente, selecione no Inspector `Add Component > ChilloutVR Editor > CCK Wasm Project Descriptor`. Os campos a seguir são de `WasmScripting.CCKWasmProjectDescriptor`.
+    void Start()
+    {
+        if (scoreboard == null)
+            scoreboard = GetComponentInParent<Scoreboard>();
+    }
 
-| Campo | Para que serve |
+    [ExternallyVisible]
+    public void Hit()
+    {
+        if (scoreboard != null)
+            scoreboard.AddPoints(points);
+    }
+}
+```
+
+`[ExternallyVisible]` permite que um botão da interface ou um CVR Interactable chame `Hit` (consulte [Chamadas a scripts por eventos do Unity](unity-events-rewiring.md)). Scripts de outros conteúdos ficam fora do alcance. Um prop não consegue localizar nem chamar um script de mundo. Para se comunicar com as cópias do conteúdo em outros clientes, envie uma mensagem pela API de [Rede](networking.md).
+
+## Adição de scripts em tempo de execução
+
+`AddComponent<T>()` com uma classe de script personalizada compila e funciona no modo de teste do CCK dentro do editor, mas na build atual do jogo lança uma exceção em scripts de mundos e props. Adicione o script ao objeto no Unity com a caixa de seleção do componente desmarcada, configure os campos por código e ative-o com `enabled = true`. `OnEnable` é executado nesse momento, e `Start` é executado antes do próximo `Update` do componente. Estes dois scripts funcionam em mundos e props:
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SpinnerSwitch : WasmBehaviour
+{
+    public Spinner spinner;   // a Spinner in this prop or world, unticked in the inspector
+
+    [ExternallyVisible]
+    public void StartSpinning()
+    {
+        if (spinner == null) return;
+
+        spinner.degreesPerSecond = 180f;
+        spinner.enabled = true;   // OnEnable runs now, Start before its next Update
+    }
+}
+```
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class Spinner : WasmBehaviour
+{
+    public float degreesPerSecond = 45f;
+
+    void Update()
+    {
+        transform.Rotate(0f, degreesPerSecond * Time.deltaTime, 0f);
+    }
+}
+```
+
+A adição de componentes do Unity, como um `Light`, é exclusiva de mundos (consulte [Chamadas exclusivas de scripts de mundos](architecture.md#what-only-world-scripts-can-call)). Na build atual do jogo, scripts de avatares não podem adicionar nenhum componente.
+
+## Símbolos de compilação
+
+A build define exatamente um símbolo correspondente ao tipo de conteúdo, o que permite excluir código que não se aplica:
+
+| Símbolo | Definido em qual build |
 | --- | --- |
-| `enableDebugging` | Compila com a configuração `Debug`, que é mais lenta e inclui símbolos. O valor também é alternado automaticamente em Play Mode. |
-| `enableReflection` | Omite `<IlcDisableReflection>true</IlcDisableReflection>` do csproj gerado. Habilita a reflexão em tempo de execução e aumenta bastante o tamanho do `.wasm`. |
-| `includedScripts[]` | Scripts C# compilados no módulo mesmo que nenhum componente da hierarquia os use. Cada entrada tem `isActive` e uma referência a `MonoScript`. |
-| `projectDefines[]` | Símbolos personalizados do pré-processador (`isActive` e `define`). Os nomes são ajustados automaticamente para formar identificadores válidos. |
-| `externalProjectPath` | Caminho para o seu próprio `.csproj`. Se você preencher o campo, o processo executa `dotnet publish` diretamente nesse arquivo, pula a geração do csproj e usa a saída como módulo. |
+| `CVR_SCRIPTING_CONTEXT_WORLD` | Mundo |
+| `CVR_SCRIPTING_CONTEXT_PROP` | Prop |
+| `CVR_SCRIPTING_CONTEXT_AVATAR` | Avatar |
+| `CVR_SCRIPTING_ENVIRONMENT` | Sempre na build WASM, nunca na compilação do próprio Unity |
 
-O pipeline de build encontra scripts de duas formas. Em geral, basta adicionar a subclasse de `WasmBehaviour` a qualquer GameObject na hierarquia da raiz, pois o processador de build percorre essa hierarquia. Para tipos auxiliares ou callbacks que o script chama dinamicamente e que nunca são usados como componentes, adicione o `MonoScript` a `includedScripts`.
+Coloque as chamadas exclusivas de mundos dentro de `#if CVR_SCRIPTING_CONTEXT_WORLD`. Em props ou avatares, elas compilariam, mas não teriam efeito. Use `#if !CVR_SCRIPTING_ENVIRONMENT` para o código destinado apenas ao Unity, como ferramentas auxiliares do editor ou atributos que não existem no módulo. Os símbolos personalizados vêm do campo Project Defines do descritor de projeto.
 
-## Símbolos de compilação [#compile-defines]
+Este exemplo funciona em um mundo ou prop. Em um avatar, `lamp.enabled = true` lança uma exceção na build atual do jogo (consulte [Scripts de avatares](permissions.md#avatar-scripts)).
 
-Conforme o tipo de conteúdo da build, o csproj gerado define exatamente um dos símbolos `CVR_SCRIPTING_CONTEXT_AVATAR`, `CVR_SCRIPTING_CONTEXT_PROP` ou `CVR_SCRIPTING_CONTEXT_WORLD`, além dos símbolos personalizados de `projectDefines`.
+```csharp
+using UnityEngine;
+using WasmScripting;
 
-O símbolo de contexto ganhou importância no CCK 4.0.2 Preview.3, a partir do qual os módulos de mundos usam o linker de mundos e os de props e avatares, o linker de props. Esse segundo linker não oferece criação de objetos, configurações globais de renderização e física, `Input`, computação na GPU, `World`, `WorldSettings`, `WorldPermissions` nem `FileStorage`. As chamadas a essas APIs compilam em scripts de props ou avatares, mas não têm efeito em tempo de execução, por isso coloque o código exclusivo de mundos dentro de `#if CVR_SCRIPTING_CONTEXT_WORLD`. A seção sobre [o linker](permissions.md#layer-1-the-linker) da página Permissões explica essa divisão.
+public partial class Lamp : WasmBehaviour
+{
+    public Light lamp;
 
-O ambiente de scripts também define `CVR_SCRIPTING_ENVIRONMENT`, que `WasmScripting.WasmBehaviour` usa no início do arquivo. O símbolo permite separar as ferramentas do editor do Unity do código compilado para WASM. Para excluir da compilação WASM os tipos exclusivos do editor, por exemplo, coloque-os dentro de `#if !CVR_SCRIPTING_ENVIRONMENT`.
+    void Start()
+    {
+#if CVR_SCRIPTING_CONTEXT_WORLD
+        RenderSettings.fog = true;   // world only, so it is left out of prop and avatar builds
+#endif
+        lamp.enabled = true;
+    }
 
-## Chamadas de métodos e eventos [#invoke-and-call]
+#if !CVR_SCRIPTING_ENVIRONMENT
+    // Compiled by Unity for the inspector, never compiled into the module.
+    [ContextMenu("Find Lamp")]
+    void FindLamp()
+    {
+        lamp = GetComponentInChildren<Light>();
+    }
+#endif
+}
+```
 
-Dentro do script, as chamadas de métodos seguem as regras do C#. Para as chamadas do sistema `UnityEvent` do Unity ao comportamento, como `Button.onClick`, o processador de build reescreve as chamadas persistentes para que passem por `TriggerScriptEvent(...)`. Os detalhes estão em [Redirecionamento de eventos do Unity](unity-events-rewiring.md).
+## Recursos indisponíveis
 
-## Limitações atuais [#current-limitations]
-
-O gerador de código de serialização exige que toda subclasse de `WasmBehaviour` e toda classe personalizada marcada com `[WasmSerialized]` sejam declaradas como `partial`.
-
-Por uma limitação do CCK, o módulo WASM não inclui os scripts de prefabs que estão fora da cena principal. Coloque os objetos necessários na cena principal, mantenha-os inativos até o momento de usá-los e instancie as cópias a partir deles. Percorrer a hierarquia de um prefab fora da cena também causa erros de permissão, pois o resolvedor de escopo classifica o conteúdo do prefab como `CVRScriptScopeContext.None`, um escopo que todas as verificações de acesso rejeitam.
-
-No cliente atual, os scripts de avatar falham nas verificações de acesso porque a raiz do avatar recebe o contexto de proprietário `None`. Com esse contexto, todo binding que chama `CheckAccess` lança uma exceção. A seção sobre [o contexto do script](permissions.md#layer-2-the-script-context) da página Permissões explica o motivo.
-
-O WASM não oferece suporte a campos do tipo `ScriptableObject`. Para armazenar dados compartilhados, use campos serializados de um componente `WasmBehaviour`.
-
-`[DefaultExecutionOrder]` não altera a ordem de execução dos scripts em relação aos sistemas internos do Unity ou do CVR. Também não dependa da ordem entre comportamentos na mesma máquina virtual. Para executar uma ação depois das demais, use `PostUpdate`, `PostLateUpdate` ou `PostFixedUpdate` (veja [Ordem de execução em Eventos](events.md#execution-order)).
-
-Como o `Animator` não pode animar campos de um `WasmBehaviour`, controle esse estado com chamadas de métodos no script.
-
-`StartCoroutine` e os padrões assíncronos usam a única thread do WASM, sem devolver o controle ao Unity entre as esperas. Para tarefas periódicas, use `Update` ou `FixedUpdate`.
-
-## Verificações antes da build [#before-you-build]
-
-Verifique se a raiz tem um `CCKWasmProjectDescriptor` e se todos os tipos referenciados por `MonoScript` herdam de `WasmBehaviour` e são declarados como `partial`. O script deve evitar APIs indisponíveis, como `Application`, `System.IO` e `System.Net`, e, no caso de props ou avatares, as APIs exclusivas de mundos (consulte [APIs não expostas](api/not-exposed.md)). Verifique também se o script não depende dos eventos do Unity indicados acima como indisponíveis.
-
-Para que o estado seja preservado até a execução, use campos que sigam as regras padrão de serialização ou que tenham `[WasmSerialized]`. Todo GameObject a instanciar em tempo de execução já precisa estar na cena principal, onde pode ficar desativado. O `WasmBehaviour` não pode ter campos do tipo `ScriptableObject`.
-
-## Código de referência [#source]
-
-| Fonte | Conteúdo |
+| Recurso indisponível | Alternativa |
 | --- | --- |
-| `WasmScripting.WasmBehaviour` | Classe base `MonoBehaviour` da qual os scripts WASM herdam. Também contém as implementações vazias de `OnGUI` / `OnApplicationQuit` / `OnApplicationFocus` / `OnApplicationPause` / `OnServerInitialized` / `OnConnectedToServer`. |
-| Namespace `WasmScripting` (Assembly-CSharp.dll) | `ExternallyVisibleAttribute`, `SerializationAttributes` (`WasmSerialized`, `NonWasmSerialized`), `WasmRuntimeInitializeOnLoadMethod`. |
-| `WasmScripting.CCKWasmProjectDescriptor` | Campos do descritor (`enableDebugging`, `enableReflection`, `includedScripts`, `projectDefines`, `externalProjectPath`). |
-| `Assets/CVR.CCK.Wasm/CCK/Editor/Templates/WasmBehaviorTemplate.cs.template` | Modelo usado por `Assets > Create > CVR Wasm Behavior (C#)`. |
+| `StartCoroutine`, `Invoke`, `InvokeRepeating` | Essas chamadas não compilam. Contabilize o tempo em `Update`. |
+| Threads e código `async` que aguarda uma operação | O módulo não tem threads, e nada retoma a execução de um método em espera (consulte [Execução dos scripts](architecture.md#one-thread-one-call-at-a-time)). |
+| `System.IO`, `System.Net`, `UnityEngine.Application` e outras APIs fora da sandbox | A página [APIs não expostas](api/not-exposed.md) apresenta alternativas, como o [Armazenamento de arquivos](file-storage.md) em mundos. |
+| Reflexão (`Type.GetType`, `GetMethod`, `Activator.CreateInstance`) | Use um `switch` ou delegates, ou ative Enable Reflection (consulte [Pipeline de build](build-pipeline.md#reflection)). |
+| `OnMouseDown` e os demais eventos do mouse, `OnGUI` | Use um botão da interface, um CVR Interactable ou `CVRInput` (consulte [Eventos](events.md#mouse-events)). |
+| `Debug.DrawLine` e `Debug.DrawRay` | As chamadas compilam, mas não desenham nada. |
+| Dados em assets personalizados do tipo ScriptableObject | Mantenha os dados compartilhados em campos de um script. |
+| Scripts em assets de prefab fora da cena | Coloque o objeto na cena ou no prop, inativo se necessário, e copie-o com `Instantiate` (somente em mundos). |
+| Um `Animator` que anima campos do script | Controle os valores por código ou leia os parâmetros do Animator. |
 
-## Tópicos relacionados [#related]
+## Verificações antes da build
 
-A página [Eventos](events.md) reúne o catálogo completo de eventos com as respectivas assinaturas. A página [Permissões](permissions.md) explica por que uma chamada pode lançar `WasmAccessDeniedException`, e [Pipeline de build](build-pipeline.md) descreve o que acontece ao acionar a build pelo botão do CCK.
+Verifique se todas as classes adicionadas a objetos herdam de `WasmBehaviour` e são declaradas como `partial`, se as chamadas exclusivas de mundos nos scripts compartilhados estão dentro de `#if CVR_SCRIPTING_CONTEXT_WORLD` e se cada método chamado por um botão tem `[ExternallyVisible]`. O [Validador de scripts](validator.mdx) verifica se um script atende a essas regras antes de iniciar uma build no Unity.
+
+## Tópicos relacionados
+
+[Eventos](events.md) lista todos os eventos e suas assinaturas. [Serialização](serialization.md) indica quais campos chegam ao jogo, [Acesso dos scripts](permissions.md) explica por que uma chamada pode ser recusada e [Pipeline de build](build-pipeline.md) descreve o que acontece ao acionar a build.

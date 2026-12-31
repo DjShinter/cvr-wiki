@@ -1,133 +1,77 @@
 ---
 title: "Mga Override Slot at Layer"
-description: "Mga pangalan ng clip override ng Animator (Emote1..Emote8, ToggleDefault..ToggleState7, LocSitting), mga constant na ginagamit ng engine para sa mga pangalan ng layer, at pag-disable sa mga layer ng kamay habang tumatakbo ang lumang emote."
+description: "Mga pangalan ng clip na pinapalitan ng laro para sa mga emote, toggle, animation ng pag-upo at pagkamatay sa combat (Emote1 hanggang Emote8, ToggleDefault hanggang ToggleState7, LocSitting), ang mga pangalan sa Quick Menu at ang apat na layer ng Animator na ginagamit ng laro."
 tags: [avatars, animator, emotes, layers]
 source: "ABI_RC.Core.Util.AnimatorManager.AvatarAnimatorManager (Assembly-CSharp.dll)"
-sourceHash: "70408c688bcd"
+sourceHash: "b9ef3ab8401c"
 ---
 
-Sa `AnimatorOverrideController` ng avatar hinahanap ng laro ang mga clip override para sa emote, toggle, pag-upo at animation ng pagkamatay, gamit ang nakatakdang pangalan ng bawat override. May apat ding layer ng Animator na tinutukoy ng laro sa pangalan. Habang tumatakbo ang isang lumang emote, itinatakda ng laro sa `0` ang weight ng `LeftHand` at `RightHand` upang hindi makagambala sa emote ang animation ng mga kamay.
+Gumagana ang mga emote, walong toggle state, mga animation ng pag-upo at animation ng pagkamatay sa combat sa pamamagitan ng pagpapalit ng mga clip sa controller na nasa Animation Overrides ng [CVR Avatar](/cck/components/cvr-avatar). Hinahanap ng laro ang bawat slot batay sa pangalan ng clip sa base controller ng override controller. Kaya gumagana lamang ang slot kung may clip na eksaktong ganoon ang pangalan sa base controller. Nasa default na controller na `AvatarAnimator` ng CCK ang lahat ng slot.
+
+## Pag-set up ng controller sa laro [#how-the-game-sets-up-your-controller]
+
+Kapag nag-load ang avatar, inilalagay ng laro ang controller na nasa Animation Overrides ng CVR Avatar sa `Animator` sa root ng avatar. Kung may sariling clip ang laro na kapangalan ng slot na iniwang walang laman, iyon ang inilalagay sa slot. Kung walang override controller ang avatar at karaniwang Animator Controller ang nasa `Animator` nito, pinapalitan iyon ng laro ng default na controller para sa mga avatar at nawawala ang mga custom na layer.
+
+Itinatakda rin ng laro ang ilang opsyon ng `Animator` sa root anuman ang dating naka-save na value.
+
+| Opsyon | Value |
+|--------|-------|
+| Apply Root Motion | Off, kaya hindi kailanman gagalaw ang manlalaro dahil sa root motion ng mga clip |
+| Update Mode | Normal (tinatanggihan ng CCK ang pag-build gamit ang anumang ibang mode) |
+| Keep Animator State On Disable | On, kaya nananatili ang mga state at parameter kahit itago ang avatar |
+| Culling Mode | Always Animate, sa lokal na avatar at sa mga kopya nito sa ibang client |
+
+Hindi kayang ilipat o iikot ng mga animation ang mismong root object (ang GameObject na may CVR Avatar at `Animator`). Sa client ng gumagamit ng avatar, itinatabi ng laro ang lokal na posisyon at rotation ng root bago tumakbo ang `Animator` at ibinabalik agad ang mga ito pagkatapos. Ginagawa rin ito kapag sapilitang nag-a-update ang laro ng `Animator`. Sa mga client ng ibang manlalaro, nire-reset sa posisyon at rotation ng gumagamit ng avatar ang root nito sa bawat frame. Kaya walang nakikitang epekto ang clip na nag-a-animate ng posisyon o rotation ng root. I-animate ang isang child gaya ng armature. Hindi nire-reset ang scale ng root, kaya natutukoy pa rin ang mga lumang animation para sa pag-scale (tingnan ang [Pag-scale at Culling](/avatars/scaling-and-culling#legacy-scaling-animations)). Bago ang 2026.6.0, hindi ibinabalik ng laro ang root sa dating posisyon at rotation.
 
 ## Mga slot ng emote [#emote-slots]
 
-| Pangalan ng slot | Pangalan ng default na clip | Gamit |
-|-----------|-------------------|------|
-| `Emote1` | `Wave` | Default na emote 1 |
-| `Emote2` | `Bow` | Default na emote 2 |
-| `Emote3` | `Die` | Default na emote 3, na pansamantala ring ginagamit para sa clip override ng animation ng pagkamatay (tingnan sa ibaba). |
-| `Emote4` | `Backflip` | Default na emote 4 |
-| `Emote5` | `Point` | Default na emote 5 |
-| `Emote6` | `Sad` | Default na emote 6 |
-| `Emote7` | `Salute` | Default na emote 7 |
-| `Emote8` | `Dance` | Default na emote 8 |
+| Slot | Default na clip |
+|------|--------------|
+| `Emote1` | `Wave` |
+| `Emote2` | `Bow` |
+| `Emote3` | `Die`, ginagamit din pansamantala para sa animation ng pagkamatay sa combat (tingnan sa ibaba) |
+| `Emote4` | `Backflip` |
+| `Emote5` | `Point` |
+| `Emote6` | `Sad` |
+| `Emote7` | `Salute` |
+| `Emote8` | `Dance` |
 
-May array para sa bawat isa sa unang dalawang kolum. Nasa `AvatarAnimatorManager.DefaultEmoteSlotNames` ang mga pangalan ng slot na hinahanap ng `AnimatorOverrideController`, at nasa `AvatarAnimatorManager.DefaultEmoteNames` ang mga pangalan ng default na clip.
-
-Habang sine-set up ang avatar, sinusuri ng `FindLegacyEmotesAndToggles()` ang bawat entry sa `_originalOverrides` at itinatala sa `_legacyOverrideEmoteNames` ang pangalan ng clip na ipinalit sa bawat slot na may override. Sa listahang iyon kinukuha ng menu ang mga label ng emote (`AvatarAnimatorManager.GetLegacyEmoteNames()`), kaya ang mismong pangalan ng clip ang nakikita ng mga manlalaro.
+May kategoryang Emotes na may walong button sa pahina ng mga aksiyon ng avatar sa Quick Menu. Makikita sa bawat button ang pangalan ng clip na inilagay sa slot o ang default na pangalan sa itaas kung walang laman ang slot. Kaya mismong pangalan ng clip ang nababasa ng mga manlalaro. Kung kapangalan ng isa sa mga default ang button, ginagamit pa rin nito ang icon ng emote na iyon. Para sa anumang ibang pangalan, ginagamit ang icon ng custom na emote. Kapag pinindot ang button, itinatakda sa numero ng slot ang core parameter na `Emote` sa loob ng 0.1 segundo. Kailangang may transition ang controller batay sa value na iyon (tingnan ang [Mga Parameter ng Animator](/avatars/animator-parameters/)). Kapag gumalaw ang manlalaro habang tumatakbo ang emote, itinatakda ang `CancelEmote`, na ginagamit ng default na controller upang lumabas sa emote. Sa desktop, pine-play ng mga number key na 1 hanggang 8 ang parehong walong emote.
 
 ## Mga slot ng toggle [#toggle-slots]
 
-| Pangalan ng slot | Index sa listahan ng toggle |
-|-----------|----------------------|
-| `ToggleDefault` | `0` (Default) |
-| `ToggleState1` | `1` |
-| `ToggleState2` | `2` |
-| `ToggleState3` | `3` |
-| `ToggleState4` | `4` |
-| `ToggleState5` | `5` |
-| `ToggleState6` | `6` |
-| `ToggleState7` | `7` |
+| Slot | Default na pangalan ng button | Value ng `Toggle` |
+|------|---------------------|----------------|
+| `ToggleDefault` | Default | `0` |
+| `ToggleState1` | State 1 | `1` |
+| `ToggleState2` | State 2 | `2` |
+| `ToggleState3` | State 3 | `3` |
+| `ToggleState4` | State 4 | `4` |
+| `ToggleState5` | State 5 | `5` |
+| `ToggleState6` | State 6 | `6` |
+| `ToggleState7` | State 7 | `7` |
 
-Galing din sa pangalan ng mga ipinalit na clip ang mga label ng toggle sa menu (`AvatarAnimatorManager.GetLegacyToggleNames()`), at `Default, State 1..State 7` ang mga default na label. Ang value ng `Toggle`, isang integer na parameter ng Animator, ang nagtatakda kung aling slot ang aktibo (tingnan ang [Mga Parameter ng Animator](/avatars/animator-parameters/)).
+Sa parehong pahina ng Quick Menu, may kategoryang Toggles na may walong button. Ang mga label nito ay mula sa pangalan ng clip na ipinalit sa bawat slot ng toggle o sa default na pangalan para sa mga natitirang slot. Itinatakda ng button ang core parameter na `Toggle` sa katumbas nitong value. Naipapasa ang value na iyon sa ibang manlalaro sa data ng paggalaw. Hiwalay ang mga toggle state sa Advanced Avatar Settings at hindi gumagamit ng budget nito sa pag-sync. Sa desktop, pindutin ang Ctrl kasabay ng isang number key mula 1 hanggang 8 upang piliin ang mga toggle state na `0` hanggang `7`.
 
-## Mga espesyal na slot [#special-slots]
+## Mga animation ng pag-upo: `LocSitting` [#seat-animations-locsitting]
 
-### `LocSitting` [#locsitting]
+Kapag may Overwrite Sit Animation ang aksiyong Sit At Position ng [CVR Interactable](/cck/components/cvr-interactable) sa world o prop, inilalagay ng laro ang clip na iyon sa slot na `LocSitting` ng avatar habang nakaupo ang manlalaro. Ibinabalik ang sariling clip ng avatar sa `LocSitting` kapag tumayo ang manlalaro. Ginagawa ito sa lahat ng kopya ng avatar pati sa lokal na kopya. Tinutukoy ng ibang client ang upuan ayon sa state ng pag-upo at sa upuang kinabitan ng manlalaro. Muling inilalagay ang clip kung mag-load o mapalitan ang avatar habang nakaupo pa rin ang manlalaro. Bago ang 2026.4.0, sa lokal na kopya lamang inilalagay ang animation ng upuan.
 
-Ginagamit ng `CVRSeat` ang slot na ito kapag may custom na animation ng pag-upo ang seat, na nakalagay sa `overrideAnimation` nito. Kapag nagbago ang seat na inuupuan ng manlalaro, inilalapat ito ng `PlayerBase.SetSeat`.
+## Animation ng pagkamatay sa combat: `Emote3` [#combat-death-animation-emote3]
 
-```csharp
-if (overrideAnimation != null)
-    AnimatorManager.SetOverrideAnimation("LocSitting", overrideAnimation);
-else
-    AnimatorManager.RestoreOverrideAnimation("LocSitting");
-```
+Sa world na may [Combat System](/cck/components/combat-system), nakikita ng ibang manlalaro ang animation ng pagkamatay sa avatar kapag nabuwal ang gumagamit nito. Pinapalitan ng kanilang client ang clip sa slot na `Emote3` ng sariling clip ng laro para sa pagkamatay, pine-play ang slot 3, at ibinabalik ang sariling clip ng avatar sa `Emote3` matapos lumipas ang Respawn Time ng Combat System. Walang kontrol ang world o avatar sa pagpili ng clip na iyon, at hindi ito pine-play sa lokal na kopya ng avatar. Habang tumatakbo ito, binabalewala ng mga kopya sa ibang client ang mga value ng `Grounded` at `Emote` sa data ng paggalaw.
 
-Tumatakbo ito sa lahat ng kopya ng avatar, kaya nakikita rin ng ibang manlalaro ang animation ng pag-upo. Tinutukoy ng mga remote na kopya ang seat mula sa sitting flag ng manlalaro at sa movement parent na kinabibilangan nito. Muling inilalapat ang clip kapag nag-load o napalitan ang avatar habang nakaupo pa rin ang manlalaro. Bago ang 2026.4.0, sa lokal na kopya lamang ng avatar inilalapat ang animation ng seat.
+## Mga layer na ginagamit ng laro [#layers-the-game-uses]
 
-Para lamang sa override ang slot na ito. Walang default na clip na ganito ang pangalan sa controller na kasama ng laro.
+| Pangalan ng layer | Gamit sa laro |
+|------------|----------------------------|
+| `Locomotion/Emotes` | Binabasa ang clip na tumatakbo rito upang matukoy kung may tumatakbong emote |
+| `LeftHand` | Itinatakda ang weight sa `0` habang tumatakbo ang emote at sa `1` kapag natapos ito |
+| `RightHand` | Katulad ng `LeftHand` |
+| `Toggles` | Walang ginagawa ang laro sa layer na ito. Bahagi lamang ng default na controller ang pangalan. |
 
-### `Emote3` (animation ng pagkamatay) [#emote3-death-animation]
+Itinuturing na emote ang clip sa `Locomotion/Emotes` kung naglalaman ng `Emote` ang pangalan nito o katumbas ng isa sa walong pangalan ng emote. Kabilang dito ang mga pangalan ng ipinalit na clip at ang mga default na pangalan (`Wave`, `Bow` at iba pa) para sa mga slot na iniwang walang laman. Ino-off ng alinmang clip na pasok sa kondisyong ito, pati ng custom na clip, ang dalawang layer ng kamay habang tumatakbo ito upang hindi sumalungat sa emote ang mga galaw ng kamay. Pagkatapos ng unang emote, iniiwan ng laro sa weight na `1` ang parehong layer ng kamay kahit ibang weight ang itinakda sa mga ito sa pagsisimula ng controller.
 
-Pansamantalang pinapalitan ng `PuppetMaster.PlayDeathAnimation(AnimationClip deathAnimation, float time)` ang override sa `Emote3` upang patakbuhin ang animation ng pagkamatay, saka ibinabalik ang dating override matapos ang playback.
+Hindi sinusuri ng mga kopya sa ibang client ang clip. Ipinapaalam ng client ng gumagamit ng avatar sa data ng paggalaw na may tumatakbong emote. Binabago rin ng mga kopya ang mga layer ng kamay sa parehong paraan, tumitigil sa pagsunod sa pose mula sa tracking ng gumagamit ng avatar, at pine-play ang emote gamit ang sarili nilang `Animator` hanggang sa matapos ito.
 
-```csharp
-PlayDeathAnimation(deathAnimation, time):
-    _deathAnimationRunning = true;
-    AnimatorManager.CancelEmote = true;
-    AnimatorManager.Grounded = true;
-    StartCoroutine(ProcessDeathAnimation(deathAnimation, time));
-
-ProcessDeathAnimation:
-    yield return new WaitForSeconds(0.05);
-    AnimatorManager.SetOverrideAnimation("Emote3", deathAnimation);
-    yield return new WaitForSeconds(0.05);
-    AnimatorManager.Emote = 3;                  // play the slot
-    StartCoroutine(ResetDeathAnimation(time));
-
-ResetDeathAnimation:
-    yield return new WaitForSeconds(time);
-    AnimatorManager.CancelEmote = true;
-    yield return new WaitForSeconds(0.05);
-    AnimatorManager.RestoreOverrideAnimation("Emote3");
-    _deathAnimationRunning = false;
-    yield return new WaitForSeconds(0.05);
-    AnimatorManager.CancelEmote = true;         // belt-and-braces
-```
-
-Kung may custom na override ang avatar para sa `Emote3` ("Die"), ibinabalik iyon ng laro sa pagtatapos ng animation ng pagkamatay. Sa combat system ng world lamang kinukuha ang clip na ipinapalit ng laro para sa animation na iyon.
-
-## Mga constant para sa pangalan ng layer ng Animator [#animator-layer-name-constants]
-
-Idinedeklara ng `AvatarDefinitions` ang apat na pangalan ng layer na ginagamit ng laro.
-
-```csharp
-public const string LOCOMOTION_EMOTES_LAYER_NAME = "Locomotion/Emotes";
-public const string HAND_LEFT_LAYER_NAME         = "LeftHand";
-public const string HAND_RIGHT_LAYER_NAME        = "RightHand";
-public const string TOGGLES_LAYER_NAME           = "Toggles";
-```
-
-Hindi kailanman binabago ng laro ang weight ng layer na `Toggles`. Nakalaan ang constant na ito sa default na controller ng avatar at sa mga workflow na gumagamit ng override.
-
-## Pag-set up ng controller [#controller-setup]
-
-Sa pag-load ng avatar, sinusuri ng `AvatarAnimatorManager.SetupManager` ang controller ng Animator. Kung `AnimatorOverrideController` ang gamit, nilalagyan ng laro ng default na animation ang bawat slot na walang override (`CVRAnimatorManager.ReplaceDefaultAnimations`). Kung iba ang controller, pinapalitan iyon ng laro ng default nitong controller para sa mga avatar.
-
-## Weight ng mga layer habang tumatakbo ang lumang emote [#legacy-emote-layer-weight-gating]
-
-Sa bawat late update ng lokal na avatar, tumatakbo ang `PlayerBase.LegacyEmoteCheck()` at ipinapasa sa `ApplyEmoteState` ang resulta ng `AnimatorManager.IsLegacyEmotePlaying()`.
-
-```csharp
-public void ApplyEmoteState(bool isEmotePlaying)
-{
-    if (isEmotePlaying && !IsEmotePlaying)
-    {
-        AnimatorManager.SetLayerWeight("LeftHand", 0f);
-        AnimatorManager.SetLayerWeight("RightHand", 0f);
-        IsEmotePlaying = true;
-    }
-    else if (!isEmotePlaying && IsEmotePlaying)
-    {
-        AnimatorManager.SetLayerWeight("LeftHand", 1f);
-        AnimatorManager.SetLayerWeight("RightHand", 1f);
-        IsEmotePlaying = false;
-    }
-}
-```
-
-Sinusuri ng `IsLegacyEmotePlaying()` ang kasalukuyang clip sa layer na `Locomotion/Emotes` at ibinabalik ang `true` kung may `Emote` sa pangalan ng clip o kung kapangalan nito ang alinman sa mga emote sa listahan ng mga override. Kaya habang tumatakbo ang alinmang emote sa listahang iyon, kasama ang mga custom na emote, walang epekto ang mga layer ng kamay.
-
-Hindi tumatakbo ang pagsusuring ito sa mga remote na avatar. Ipinapadala ng client ng gumagamit ng avatar sa movement packet ang IK state na nagsasaad kung may tumatakbong emote. Ginagamit ng bawat remote na client ang ipinadalang state sa pagtawag sa `ApplyEmoteState`, kaya umaayon sa state ng gumagamit ng avatar ang mga layer ng kamay sa bawat kopya.
-
-Para manatiling aktibo ang mga layer ng kamay kapag nag-play sa `Locomotion/Emotes` ang isang clip na hindi emote, kailangang walang `Emote` sa pangalan ng clip at hindi ito kapangalan ng alinmang override. Madaling mawala ang bisa ng setup na ito kapag pinalitan ang pangalan ng clip, kaya mas maayos na ilagay ang clip sa hiwalay na layer.
+Para maglagay ng clip sa `Locomotion/Emotes` nang hindi ino-off ang mga layer ng kamay, gumamit ng pangalang walang `Emote` at hindi kapareho ng pangalan ng alinmang emote. Madaling masira ang ganitong setup kapag pinalitan ang pangalan ng clip, kaya mas maaasahang ilagay ang clip sa hiwalay na layer.

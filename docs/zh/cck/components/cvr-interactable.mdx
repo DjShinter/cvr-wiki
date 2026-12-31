@@ -1,185 +1,231 @@
 ---
 title: "CVR Interactable"
-description: "为抓取、碰撞、悬停、输入、计时器、cron、UI 指针、状态机、APF 和变量缓冲区配置触发器及相应操作的通用组件。"
+description: "通用触发器及操作组件，支持抓取、碰撞、悬停、输入、计时器、cron、UI 指针、状态机、APF 和变量缓冲区。"
 tags: [cck, components, interaction, worlds, props]
 source: "ABI.CCK.Components.CVRInteractable (Assembly-CSharp.dll)"
-sourceHash: "f4bdbdd93eed"
+sourceHash: "87c0088ff16f"
 ---
 
-CVR Interactable 可为道具和世界配置交互逻辑，无需编写脚本。组件包含一组触发器，每个触发器关联一项或多项操作。点击、抓取、碰撞、计时结束、输入或变量变化等事件触发相应条目后，组件就会执行关联的操作，例如启用或停用对象、设置 Animator 参数、传送玩家或让玩家入座，也可以调用方法或修改变量缓冲区。
+CVR Interactable 用于在道具和世界中实现各种无需脚本的交互逻辑。组件包含一组触发器，每个触发器可配置一项或多项操作。当点击、抓取、碰撞、计时结束、输入或变量变化等事件触发相应条目时，其关联操作便会执行，例如切换对象状态、设置 Animator 参数、传送玩家或让玩家入座、调用方法以及修改变量缓冲区等。
 
 <Badge text="已列入白名单（道具、世界）" variant="success" />
 
-由于 CVR Interactable 实现了 `IStateMachineCallbackReceiver`，Animator 状态也能借助 `StateMachineCallbackSender` 行为触发该组件。
+Animator 状态也可以通过 [State Machine Callback Sender](/cck/state-behaviours/state-machine-callback-sender) 状态行为触发该组件。
+
+组件或其所在 GameObject 停用期间，点击、碰撞、计时器、输入和 `CustomTrigger` 调用等自身事件均不会触发操作，On Disable 除外。停用时还会取消所有尚未完成的延迟和计时器。On APF 触发器及其他玩家触发的联网触发器有所不同，只要组件在内容加载后至少有一次处于启用且激活的状态，即使随后停用，仍会执行这些触发器的操作。只有销毁组件才会停止这些操作。
 
 ## 顶层字段 [#top-level-fields]
 
 | 名称 | 类型 | 说明 |
-| --- | --- | --- |
-| `tooltip` | `string` | 玩家将指针停在可交互对象上时显示的提示文字。 |
-| `version` | `int` | 组件的数据版本，新建时为 `LATEST_VERSION`（`1`）。 |
-| `actions` | `List<CVRInteractableAction>` | 触发器列表，每项包含一个触发器及其关联的操作。 |
-| `onEnterSeat` | `UnityEvent` | **Sit At Position** 让玩家入座时触发的事件。 |
-| `onExitSeat` | `UnityEvent` | 玩家离开该座位时触发的事件。 |
+|---|---|---|
+| `tooltip` | `string` | 对应 Inspector 中的 Tooltip。当前游戏版本不会在任何位置显示该文字。 |
+| `version` | `int` | 数据版本。CCK 在新组件上将其设为 `1`，详见[版本升级](#version-upgrade)。 |
+| `actions` | `List<CVRInteractableAction>` | 触发器列表，每项包含一个触发器及其关联操作。 |
+| `onEnterSeat` | `UnityEvent` | 当玩家通过 Sit At Position 操作入座时，在该玩家的客户端上执行。 |
+| `onExitSeat` | `UnityEvent` | 玩家离开该座位时，在该玩家的客户端上执行。 |
 
 ### 版本升级 [#version-upgrade]
 
-`0` 版 CVR Interactable 若挂在有 `RectTransform` 而没有 `Collider` 的 UI 元素上，加载时便会升级。升级会将 On Interact Down/Up 改为 On Unity UI Pointer Down/Up，并将 On Pointer Enter/Exit 改为 On Unity UI Pointer Enter/Exit。Inspector 会对这类组件显示旧版 UI 警告，并提供 **Auto Fix** 按钮。
+版本 `0` 的可交互对象若位于 UI 元素上（有 `RectTransform` 且没有 `Collider`），会在加载时升级。On Interact Down/Up 会转换为 On Unity UI Pointer Down/Up，On Pointer Enter/Exit 会转换为 On Unity UI Pointer Enter/Exit。Inspector 会为这些组件显示旧版 UI 警告和 Auto Fix 按钮。该按钮可在编辑器中完成同样的转换，并将版本设为 `1`。
+
+只有加载时执行的升级才会将 UI 元素的指针事件连接到可交互对象。当前游戏版本中，版本为 `1` 的可交互对象（所有新组件以及通过 Auto Fix 修复过的组件）均无法收到 Unity UI 指针事件，因此 On Unity UI Pointer 触发器不会触发。对于按钮，可将 `CustomTrigger` 的调用放在 `Button` 的 On Click 事件中。
 
 ## 方法 [#methods]
 
-| 方法 | 说明 |
-| --- | --- |
-| `CustomTrigger()` | 触发类型为 **On Custom Trigger** 的所有条目。 |
-| `CustomTriggerAtIndex(int)` | 触发 `actions` 中指定索引处的条目。 |
-| `CancelAllDelays()` / `CancelDelayAtIndex(int)` | 取消尚未到执行时间的延迟操作。 |
-| `AnimEventCustomTrigger(AnimationEvent)` | 动画事件通过此方法转调 `CustomTrigger`。 |
+以下方法可从 UnityEvent 调用（参见[允许的组件](/cck/allowed-components)）。
 
-组件在运行时提供 `IsLookedAt`、`IsHeld`、`IsAttached` 和 `IsSitting` 供读取。只要对象上有 On Interact Down/Up 或 On Input Down/Up 中的任一触发器，游戏就会将其判定为可交互对象，并显示交互提示。
+| 方法 | 说明 |
+|---|---|
+| `CustomTrigger()` | 触发所有 On Custom Trigger 条目。 |
+| `CustomTriggerAtIndex(int)` | 按条目在 `actions` 中的索引触发单个条目，前提是该条目的类型为 On Custom Trigger。 |
+| `CancelAllDelays()` / `CancelDelayAtIndex(int)` | 取消尚未执行的延迟操作。 |
+
+若同一 GameObject 上的 Animator 播放的动画片段包含函数名为 `CustomTrigger` 的动画事件，也会触发 On Custom Trigger 条目。
+
+只要配置了 On Interact Down/Up 或 On Input Down/Up 中的任一种触发器，玩家在有效距离内指向对象时，游戏就会高亮显示该对象，交互键也能作用于该对象。指针会在命中的碰撞体所在对象上查找 CVR Interactable，因此需将碰撞体和组件放在同一 GameObject 上。指针的最大距离为 100 米。
 
 ## 触发器设置 [#trigger-settings]
 
-下表适用于常规触发器，APF 触发器则改用 Key。
+除 APF 触发器外，每个触发器均有以下设置。APF 触发器使用 Key，没有延迟或广播类型。Update APF 操作通过实例的游戏服务器发送键和值，服务器将消息转发给哪些客户端，这些客户端便会在收到消息时执行匹配的 On APF 触发器。游戏未连接到实例时不会发送任何消息，因此 APF 触发器在本地 Build & Test 世界中永远不会触发，每次执行 Update APF 操作都会打开主菜单并显示 No Connection 提示。若键超过 256 字节或字符串值超过 1024 字节，也不会发送，日志中会出现警告。
 
 | 设置 | 字段 | 说明 |
-| --- | --- | --- |
-| Trigger Type | `actionType` | 决定由哪个事件触发，默认选用 **On Interact Down**。 |
-| Broadcast Type | `execType` | 决定操作如何通过网络执行，仅适用于世界，默认为 **Local Not Networked**。 |
-| Network ID | `guid` | 选用联网广播类型时显示，是该触发器在网络上的标识。 |
-| Delay (Seconds) | `delay` | 从触发到执行操作的等待时间。 |
+|---|---|---|
+| Trigger Type | `actionType` | 指定触发事件，默认为 On Interact Down。 |
+| Broadcast Type | `execType` | 指定操作的联网执行方式（仅限世界）。默认为 Local Not Networked。 |
+| Network ID | `guid` | 选择联网广播类型时显示，用于在网络上识别触发器。 |
+| Delay (Seconds) | `delay` | 执行操作前的等待时间。 |
+
+新建联网触发器时 Network ID 为空，点击字段旁的 Create 即可生成 ID。每个联网触发器都需要独立的 ID，其他玩家的客户端会据此查找触发器。如果两个触发器使用同一 ID，或均未设置 ID，其他玩家的客户端将执行本端最先启动且 ID 相同的触发器，可能与实际触发的条目不同。复制 GameObject 或多次放置同一预制件时也会复制 ID。如果 CCK 构建检查给出 `Some networked components are missing Network IDs.` 或 `Some networked components have conflicting Network IDs.` 警告，可使用警告中的自动修复功能分配新 ID。
+
+如果触发器尚在等待延迟结束时再次触发，前一次待执行的操作会被取消，延迟重新计时。On Disable 触发器的延迟应保持为 `0`，否则停用本身就会取消延迟操作，导致其永远无法执行。
 
 ### 广播类型 [#broadcast-types]
 
 | 类型 | 值 | 行为 |
-| --- | --- | --- |
+|---|---|---|
 | `LocalNotNetworked` | 1 | 仅在触发该条目的玩家客户端上执行。 |
-| `GlobalNetworked` | 2 | 实例中的所有玩家客户端都会执行。 |
-| `GlobalInstanceOwnerOnly` | 3 | 行为与 Global Networked 相同，但仅实例所有者可以触发。 |
-| `GlobalNetworkedAllInstanceModerators` | 6 | 行为与 Global Networked 相同，但仅实例管理员可以触发。 |
+| `GlobalNetworked` | 2 | 在实例中所有玩家的客户端上执行。 |
+| `GlobalInstanceOwnerOnly` | 3 | 与 Global Networked 类似，但仅实例所有者可以触发。 |
+| `GlobalNetworkedAllInstanceModerators` | 6 | 与 Global Networked 类似，但仅实例管理员可以触发。 |
 | `GlobalNetworkedBuffered` | 4 | 带缓冲的 `GlobalNetworked`。 |
 | `GlobalInstanceOwnerOnlyBuffered` | 5 | 带缓冲的 `GlobalInstanceOwnerOnly`。 |
 | `GlobalNetworkedAllInstanceModeratorsBuffered` | 7 | 带缓冲的实例管理员广播类型。 |
 
-缓冲广播会同步到稍后加入实例的玩家，执行次数由服务器记录。
+联网触发器会在发起触发的客户端上执行操作（等待延迟结束后），同时将操作发送到其他客户端，由接收端在收到消息时执行。切换状态、随机取值和 Variable Buffer Arithmetic 操作会发送计算结果，因此所有玩家最终得到的状态和随机数均与发起触发的玩家一致。
 
-对仅限所有者触发的广播类型，游戏以服务器记录的实例所有者为准。当前游戏版本的 `Networking.GetInstanceOwner()` 不会返回实际玩家，因此 WASM 脚本无法获取实例所有者。若由可交互对象调用的脚本需要自行确定权威端，可按[网络通信](/wasm/networking#authority-patterns)中的方法，选用网络 ID 最小的一端。
+对于缓冲广播类型，后加入的玩家也会收到之前触发的操作并重新执行，但只会执行能留下持久状态的操作。一次性操作（Teleport Player、Teleport Object、Sit At Position、Set Animator Trigger、Set Spawnable Sync Value、Play Audio、Stop Audio、Update APF Trigger 和各类详情页操作）会被跳过。如果缓冲触发器只包含一次性操作，发送方式与无缓冲触发器相同，后加入的玩家不会收到这些操作。
+
+仅限所有者触发的广播类型以游戏服务器记录的实例所有者为准。当前游戏版本的 `Networking.GetInstanceOwner()` 返回的对象并非实际玩家，因此 WASM 脚本无法获取实例所有者。如果可交互对象所关联的脚本需要自行确定权威端，可采用[网络通信](/wasm/networking#authority-patterns)中按最小网络 ID 选取权威端的方法。
 
 ## 触发器 [#triggers]
 
 | 触发器 | 触发时机 | 额外设置 |
-| --- | --- | --- |
-| On Interact Down / Up | 玩家指向对象时按下或松开交互键。 | Distance |
-| On Hover Enter / Exit | 玩家将指针移到对象上或移开，旧版名称为 On Gaze Enter / Exit。 | Distance |
-| On Pickup Grab / Drop | 该可拾取对象被抓起或放下时。 | |
-| On Pickup Use Down / Up | 玩家持有该可拾取对象时按下或松开使用键。 | |
+|---|---|---|
+| On Interact Down / Up | 玩家指向对象并按下或松开交互键。按住交互键时将指针移出对象也会触发 Up。 | Distance |
+| On Hover Enter / Exit | 玩家开始或停止指向对象。旧版名称为 On Gaze Enter / Exit。 | Distance（悬停时不使用） |
+| On Pickup Grab / Drop | 对象（可拾取对象）被抓起或放下。 | |
+| On Pickup Use Down / Up | 玩家持有可拾取对象时按下或松开使用键。 | |
 | On Trigger Enter / Exit | 触发器碰撞体进入或离开当前碰撞体。 | Layer Mask |
 | On Collider Enter / Exit | 非触发器碰撞体进入或离开当前碰撞体。 | Layer Mask |
 | On Player Trigger Enter / Exit | 玩家进入或离开当前触发器碰撞体。 | Local Player、Remote Player（至少启用一项） |
-| On Player Collider Enter / Exit | 玩家与当前碰撞体开始或结束接触。 | Local Player、Remote Player |
-| On Enable / On Disable | 所在的 GameObject 变为启用或停用状态。 | |
-| On Timer | 计时器达到设定时间。 | Invoke Rate (Seconds)、Timer Mode（Single、Repeat、Deactivate Self） |
-| On Particle Hit | 粒子撞到当前碰撞体，要求粒子系统已启用碰撞，并将碰撞类型设为 World。 | Specific Particle Systems（留空时允许任意粒子系统触发） |
-| On Variable Buffer Update | [CVR Variable Buffer](cvr-variable-buffer) 中的值发生变化。 | Value（指定变量缓冲区） |
+| On Player Collider Enter / Exit | 玩家开始或结束与当前碰撞体的接触。 | Local Player、Remote Player |
+| On Enable / On Disable | GameObject 激活或停用。 | |
+| On Timer | 计时器达到设定时间。 | Invoke Rate (Seconds)；Timer Mode：Single、Repeat、Deactivate Self |
+| On Particle Hit | 粒子撞到当前碰撞体。粒子系统必须启用碰撞，将碰撞类型设为 World，并启用 Send Collision Messages。 | Specific Particle Systems（留空允许任意粒子系统） |
+| On Variable Buffer Update | [CVR Variable Buffer](cvr-variable-buffer) 的值发生变化。 | Value（变量缓冲区） |
 | On Variable Buffer Comparison | 变量缓冲区的值发生变化，且比较条件成立。 | Type、Value 1、Comparator、Value 2 |
-| On Cron | 当前时间符合 cron 调度条件，表达式写法见 [cron 语法](https://en.wikipedia.org/wiki/Cron)。 | Cron Expression |
-| On Pointer Enter / Exit | 带有 [CVR Pointer](cvr-pointer) 的碰撞体进入或离开此触发器的碰撞体时触发。详见[指针触发器](#pointer-triggers)。 | Allowed Pointers、Allowed Types |
-| On World Trigger | 此类型尚未实现，选用时 Inspector 会给出警告。 | Trigger Index |
-| On Custom Trigger | UnityEvent、动画事件或脚本调用 `CustomTrigger`。 | |
-| On Input Down / Up | 指定按键或其他已配置的输入从松开变为按下，或从按下变为松开。 | Interaction Filter、Interaction Input、Interaction Input Modifier |
-| On APF Trigger / Bool / Int / Float / String Change | 其他位置的 **Update APF** 操作发送的键与 Key 一致。 | Key |
-| On Became Visible / Invisible | 当前 GameObject 的 Renderer 对任一摄像机变为可见或不可见，要求对象上有 Renderer。 | |
-| On State Machine Enter / Exit | 当前对象上级的 Animator 进入或退出某个状态时，该状态上的 `StateMachineCallbackSender` 会报告这一变化。 | State Tag（留空可匹配任意状态） |
-| On Unity UI Pointer Down / Up / Enter / Exit | 当前 UI 元素上发生 Unity UI 指针事件。 | |
+| On Cron | 当前 UTC 时间符合调度条件，详见[计时器与 cron](#timers-and-cron)。 | Cron Expression |
+| On Pointer Enter / Exit | 带有 [CVR Pointer](cvr-pointer) 的碰撞体进入或离开当前触发器碰撞体。详见[指针触发器](#pointer-triggers)。 | Allowed Pointers、Allowed Types |
+| On World Trigger | 尚未实现，Inspector 会显示相应警告。 | Trigger Index |
+| On Custom Trigger | 调用了 `CustomTrigger`（UnityEvent、动画事件或 Lua）。 | |
+| On Input Down / Up | 按下或松开指定按键或输入。 | Interaction Filter、Interaction Input、Interaction Input Modifier |
+| On APF Trigger / Bool / Int / Float / String Change | 其他位置的 Update APF 操作发送相同的键。 | Key |
+| On Became Visible / Invisible | 当前 GameObject 上的 Renderer 对任意摄像机变为可见或不可见。需要有 Renderer 组件。 | |
+| On State Machine Enter / Exit | Animator 状态上的 State Machine Callback Sender 报告进入或退出状态。其 Receiver Path 从 Animator 所在的 GameObject 指向当前 GameObject。 | State Tag（留空匹配任意状态） |
+| On Unity UI Pointer Down / Up / Enter / Exit | 当前 UI 元素上发生 Unity UI 指针事件。只有经过[版本升级](#version-upgrade)中所述的升级后才有效。 | |
+
+交互触发器上的 Distance 指玩家的手（桌面模式下为视点）与可交互对象位置之间允许的最大距离，单位为米。取值低于 `0.01`（包括默认值 `0`）时，仅受指针的最大距离限制。一只手对该对象按住交互键期间，另一只手的按键操作会被忽略。
+
+新建触发器的 Layer Mask 默认为 Nothing，无法匹配任何碰撞体，测试前需先设置。
+
+每个客户端都会独立判断玩家触发器中的 Local Player 和 Remote Player，分别指本端玩家和其他所有玩家。联网触发器应仅勾选 Local Player。如果启用 Remote Player，所有检测到玩家进入的客户端都会各自触发并发送该触发器。
+
+在构建版本 27800784（2026-12-31）之前，On Player Collider Exit 只有在同一可交互对象上还配置了 On Collider Exit 或 On Player Trigger Exit 时才会触发。现在已可独立触发，无需再额外配置一个空的 On Collider Exit 触发器。
 
 ### 指针触发器 [#pointer-triggers]
 
-On Pointer Enter 和 On Pointer Exit 仍使用 Unity 的触发回调，只有指针对象带有已启用的碰撞体时才会触发。[CVR Pointer](/cck/components/cvr-pointer) 系统本身已不需要碰撞体。avatar 自动生成的指针没有碰撞体，因此不会触发这些事件。手动添加的指针如果带有碰撞体，加载时也会被禁用，除非同一 GameObject 上还有 CVR Pickup Object、CVR Interactable、Physics Influencer 或 CVR Movement Parent。Allowed Types 与指针的 `type` 比较时区分大小写，指针系统自身的匹配则不区分大小写。
+On Pointer Enter 和 On Pointer Exit 使用 Unity 的触发回调，因此只有指针所在的 GameObject 上同时存在已启用的碰撞体和 [CVR Pointer](/cck/components/cvr-pointer) 组件时才会触发。CVR Pointer 系统本身已不需要碰撞体，avatar 自动生成的指针没有碰撞体，因此永远不会触发这两种事件。手动添加的指针所带的碰撞体也会在加载时停用，除非同一 GameObject 上还有 CVR Pickup Object、CVR Interactable、Physics Influencer 或 CVR Movement Parent。Allowed Types 与指针的 `type` 比较时区分大小写，指针系统自身的匹配则不区分大小写。
 
 ### 变量缓冲区比较 [#variable-buffer-comparison]
 
-Type 设为 `Buffer -> Static` 时，Value 2 取浮点数，设为 `Buffer -> Buffer` 时则取另一个变量缓冲区。每当 Value 1 变化，组件就会按 Comparator 的设定重新比较，支持 `==`、`>=`、`>`、`<`、`<=`、`!=`。
+Type 可设为 `Buffer -> Static`，此时 Value 2 为浮点数，也可设为 `Buffer -> Buffer`，此时 Value 2 为另一个变量缓冲区。Comparator 可选 `==`、`>=`、`>`、`<`、`<=`、`!=`。
+
+只要当前可交互对象在任意触发器或操作中使用的变量缓冲区发生变化，游戏就会检查两类变量缓冲区触发器，而不限于各自 Value 字段中指定的缓冲区。同一缓冲区每 0.1 秒最多报告一次变化，在此期间再次修改只会更新值，不会触发这些触发器。
 
 ### 输入触发器 [#input-triggers]
 
 | 设置 | 取值 |
-| --- | --- |
-| Interaction Filter | `Global`（始终响应）、`Hovering`（仅在指针悬停于对象上时响应，对应游戏枚举中的 `Looking`）、`Attached`、`Held`、`Sitting`（仅在玩家坐在当前可交互对象上时响应）。 |
-| Interaction Input | 可选按键为 `A` 至 `Z`、`Alpha0` 至 `Alpha9`（默认为 `Alpha0`）、`LeftShift`、`RightShift`、`LeftControl`、`RightControl` 和 `Space`，也可选用抽象输入 `InputHorizontalNegative/Positive`、`InputVerticalNegative/Positive`、`InputJump`、`InputAccelerate`、`InputBrake`、`InputLeftClick` 或 `InputRightClick`。 |
-| Interaction Input Modifier | 可用标志位为 `LeftCtrl`、`LeftShift`、`LeftAlt`、`RightCtrl`、`RightShift` 和 `RightAlt`。 |
+|---|---|
+| Interaction Filter | `Global`（始终响应）、`Hovering`（仅在指向对象时响应）、`Attached`、`Held`、`Sitting`（坐在此可交互对象的座位上）。 |
+| Interaction Input | 按键 `A` 至 `Z`、`Alpha0` 至 `Alpha9`（默认为 `Alpha0`）、`LeftShift`、`RightShift`、`LeftControl`、`RightControl`、`Space`，以及抽象输入 `InputHorizontalNegative/Positive`、`InputVerticalNegative/Positive`、`InputJump`、`InputAccelerate`、`InputBrake`、`InputLeftClick`、`InputRightClick`。 |
+| Interaction Input Modifier | 标志位：`LeftCtrl`、`LeftShift`、`LeftAlt`、`RightCtrl`、`RightShift`、`RightAlt`。必须同时按住所有勾选的修饰键。 |
+
+每位玩家通过自身输入在本端触发操作。字母、数字、Shift、Control、Space、修饰键和两种点击输入均直接读取键盘和鼠标，因此在 VR 中只有移动、跳跃、加速和制动输入有效。移动、加速和制动输入超过其取值范围的 75% 时视为按下。
+
+### 计时器与 cron [#timers-and-cron]
+
+On Timer 在可交互对象启用时开始计时。Single 只执行一次，Repeat 在组件处于激活状态期间每隔 Invoke Rate 秒执行一次，Deactivate Self 执行一次后停用可交互对象所在的 GameObject。停用组件会停止计时器，再次启用时从零开始计时。
+
+On Cron 会在每个 UTC 分钟开始时检查一次，并在可交互对象启动时检查一次。表达式必须包含全部五个字段：分钟、小时、日期、月份和星期（`0` 表示星期日）。每个字段可为 `*` 或以逗号分隔的确切数字列表，数字不能有前导零，例如 `0,30 * * * *`。范围、`*/5` 等步长写法和名称均无法识别，永远不会匹配。
 
 ## 操作 [#actions]
 
-触发器执行所配置的一组操作，其中大多数以 Targets 列表中的 GameObject 为目标。
+每个触发器执行一组操作，其中大多数作用于 Targets 列表中的 GameObject。
 
 ### 对象和组件 [#objects-and-components]
 
 | 操作 | 设置 | 效果 |
-| --- | --- | --- |
-| Set Game Object Active | Set GameObject State（Enable、Disable、Toggle） | 更改目标对象的激活状态。 |
-| Set Component Active | Component Type、Set Component State | 对目标上指定类型的组件执行启用、停用或切换状态的操作。 |
-| Spawn Object | Objects、Target Parent Object、Auto Pickup、Auto Attach | 在父对象下实例化场景对象或预制件，未指定父对象时在场景原点生成。仅限世界使用。 |
-| Teleport Object | Target Location | 将目标的位置和旋转设为指定地点的位置和旋转。 |
-| Delete Game Object | Target、To Destroy（Target 或 Children） | 根据设置销毁目标本身或目标的子对象。 |
+|---|---|---|
+| Set Game Object Active | Set GameObject State：Enable、Disable、Toggle | 设置目标的激活状态。 |
+| Set Component Active | Component Type、Set Component State | 启用、停用或切换目标上指定类型的组件状态。跳过 Targets 中的空条目。 |
+| Spawn Object | Objects、Target Parent Object、Auto Pickup、Auto Attach | 实例化场景对象或预制件，作为指定父对象的子对象（留空则生成在场景原点）。仅限世界。生成的副本会像世界中的其他对象一样经过筛选。Auto Pickup 和 Auto Attach 仅对发起触发的玩家生效。 |
+| Teleport Object | Target Location | 将目标移动到指定地点，并设为对应的旋转。 |
+| Delete Game Object | Target、To Destroy：Target 或 Children | 销毁目标或其子对象。 |
+
+联网触发器执行 Spawn Object 时，每位玩家客户端上的副本都会获得相同的网络 ID，因此其中的 [CVR Object Sync](cvr-object-sync)、[CVR Spawnable](cvr-spawnable) 和联网交互触发器在各客户端间保持关联。每个触发器可发送约 128 个此类 ID。超过上限时，游戏会记录 `An interactable action's synced object list is over the 4736 byte limit and won't be sent`，且不会发送触发器。切换状态和随机操作的结果也有类似限制，每个触发器最多 128 个值。超过时游戏会记录 `An interactable action carries <n> replay values, over the 128 limit, and won't be sent`，且不会发送触发器。
 
 ### 玩家 [#player]
 
 | 操作 | 设置 | 效果 |
-| --- | --- | --- |
-| Teleport Player | Player Up Alignment（World Up、Target Up、Gravity、None）、Target Location、Relative Teleport、Preserve Velocity | 将玩家传送至目标位置，并将玩家的旋转设为目标旋转。 |
-| Sit At Position | Sitting Location、Exit Location、Overwrite Sit Animation、Lock Controls、On Enter Seat、On Exit Seat | 让玩家以 Sitting Location 为坐姿动画的原点入座，离座时前往 Exit Location。启用 Lock Controls 后，玩家的驾驶输入会交给座位上方层级的 [CVR Movement Driver](cvr-movement-driver) 或轮毂控制器。 |
+|---|---|---|
+| Teleport Player | Player Up Alignment（World Up、Target Up、Gravity、None）、Target Location、Relative Teleport、Preserve Velocity | 将玩家传送到指定地点，并设为对应的旋转。Relative Teleport 会保留玩家相对于可交互对象的偏移，并以目标为基准应用该偏移。 |
+| Sit At Position | Sitting Location、Exit Location、Overwrite Sit Animation、Lock Controls、On Enter Seat、On Exit Seat | 让玩家入座。Sitting Location 是坐姿动画的原点，Exit Location 是离座时前往的位置（留空则使用 Sitting Location）。Lock Controls 将玩家的驾驶输入交给座位上级的 [CVR Movement Driver](cvr-movement-driver) 或轮毂控制器。 |
 
-每项 Sit At Position 操作都会使用由该操作创建的座位，因此多项操作即使共用一个 Sitting Location，也各自保留自己的 Exit Location、坐姿动画和座位事件。2026.4.0 之前，这些操作都会让玩家坐到该对象上的第一个座位。
+Teleport Player 会移动每个执行该操作的客户端上的本地玩家，因此联网触发器会传送实例中的所有玩家。Sit At Position 仅让发起触发的玩家入座。未启用 Lock Controls 时，就座玩家可通过移动离座。启用后则使用菜单键离座，且入座和离座时都会关闭菜单。停用或销毁 Sitting Location 也会让玩家离座。处于摄像机的无人机模式时，玩家无法入座，并会看到 `Unable to enter seat while in DroneMode`。
 
-其他玩家也能看到 Overwrite Sit Animation 指定的坐姿动画。各客户端会将座位的动画片段应用到就座玩家 avatar 副本的 `LocSitting` 槽位。如果玩家保持就座时加载或更换 avatar，游戏会重新应用该动画，详见[覆盖槽位与动画层](/avatars/override-slots-and-layers/)。
+每项 Sit At Position 操作都使用自己创建的座位，因此多项操作共用同一 Sitting Location 时，仍各自保留自己的 Exit Location、坐姿动画和座位事件。在 2026.4.0 之前，这些操作都会让玩家坐到该对象上的第一个座位。
+
+其他玩家也能看到 Overwrite Sit Animation 指定的动画。他们的客户端会在就座玩家的 avatar 副本的 `LocSitting` 槽位播放座位的动画片段。若该玩家保持就座时加载或更换 avatar，也会再次应用该动画（参见[覆盖槽位与动画层](/avatars/override-slots-and-layers/)）。
 
 ### Animator [#animator]
 
-Animator 操作只作用于各目标上的第一个 Animator，并按 Parameter Name 查找要修改的参数。
+所有 Animator 操作都使用每个目标上的第一个 Animator，并通过 Parameter Name 指定参数。大多数操作会跳过已停用或没有控制器的 Animator。
 
 | 操作 | 设置 | 效果 |
-| --- | --- | --- |
-| Set Animator Float / Bool / Int Value | Value | 将 Value 写入参数。 |
-| Set Animator Trigger | | 设置 Trigger 参数，之后可用 Set Animator Bool Value 将其清除。 |
-| Toggle Animator Bool Value | | 将当前布尔值取反。 |
-| Set Animator Float / Int Random | Min Value、Max Value | 在指定范围内取随机值并写入参数。 |
-| Set Animator Bool Random | True Chance（0.0 到 1.0） | 为参数随机赋予布尔值。 |
-| Set Animator Float / Int By Var | Variable Buffer Value | 将变量缓冲区中的值写入参数。 |
-| Set Animator Bool / Int / Float By APF | | 将本次触发收到的 APF 值写入参数。 |
+|---|---|---|
+| Set Animator Float / Bool / Int Value | Value | 设置参数值。 |
+| Set Animator Trigger | | 设置 Trigger 参数。可通过 Set Animator Bool Value 再次清除。 |
+| Toggle Animator Bool Value | | 将布尔值取反。 |
+| Set Animator Float / Int Random | Min Value、Max Value | 取指定范围内的随机值。 |
+| Set Animator Bool Random | True Chance（0.0 至 1.0） | 随机取布尔值。 |
+| Set Animator Float / Int By Var | Variable Buffer Value | Float 会复制变量缓冲区的值，Int 在当前游戏版本中无效果。 |
+| Set Animator Bool / Int / Float By APF | | 使用触发本次操作的 APF 值设置参数。 |
 
-### 变量、APF 和属性 [#variables-apf-and-properties]
+当控制器中的动画曲线正在驱动参数时，Set Animator Float、Bool 和 Int Value，Float 和 Int Random 操作，Set Animator Float By Var，以及 Set Animator Int 和 Float By APF 均不会修改该参数。Set Animator Bool Value 从构建版本 27541677（2026-12-20）起才有这一限制。Toggle Animator Bool Value、Set Animator Bool Random、Set Animator Bool By APF 和 Set Animator Trigger 不做此项检查。
+
+### 变量、APF 与属性 [#variables-apf-and-properties]
 
 | 操作 | 设置 | 效果 |
-| --- | --- | --- |
-| Variable Buffer Arithmetic | Type（Buffer -> Static、Buffer -> Buffer、Buffer -> Random）、Value 1、Operator、Value 2 或 Min/Max、Result | 执行 `Value 1 op Value 2`，并将结果存入 Result 指定的变量缓冲区。可选运算符为 `+`、`-`、`*`、`÷`、`mod`、`pow` 和 `log`。 |
-| Set Variable Buffer By APF | Variable Buffer | 把本次收到的 APF 值写入指定的变量缓冲区。 |
-| Update APF Trigger | Key | 触发所有监听所设 Key 的 On APF Trigger 条目。 |
-| Update APF Bool / Int / Float | Key、Set via（Static 或 Variable Buffer）、Value | 按 Key 将值发给匹配的 On APF ... Change 触发器。 |
-| Update APF String | Key、Set via（Static 或 Property）、Value 或 Target + Component + Property | 发送字符串，内容可以是固定值，也可以从组件属性读取。 |
-| Set Property By APF | Target、Component、Property | 用收到的 APF 值设置指定的组件属性。 |
-| Set Property By Value | Variable Buffer、Target、Component、Property | 读取变量缓冲区的值并写入组件的公开属性或字段。列表会排除标记为对该操作隐藏的字段，例如 [CVR Global Material Property Updater](cvr-global-material-property-updater) 中可由动画控制的字段。 |
-| Set Spawnable Sync Value | Parameter、Value、Update Method（Override、Add、Subtract、Toggle） | 更改父级 [CVR Spawnable](cvr-spawnable) 的指定同步值。 |
+|---|---|---|
+| Variable Buffer Arithmetic | Type（Buffer -> Static、Buffer -> Buffer、Buffer -> Random）、Value 1、Operator、Value 2 或 Min/Max、Result | 计算 `Value 1 op Value 2`，将结果写入 Result 指定的缓冲区。运算符：`+`、`-`、`*`、`÷`、`mod`、`pow`、`log`。 |
+| Set Variable Buffer By APF | Variable Buffer | 将收到的 APF 值存入缓冲区。 |
+| Update APF Trigger | Key | 触发监听该键的所有 On APF Trigger 条目。 |
+| Update APF Bool / Int / Float | Key、Set via（Static 或 Variable Buffer）、Value | 向匹配的 On APF ... Change 触发器发送值。从缓冲区取值时，Bool 在值大于或等于 `0.5` 时发送 true。 |
+| Update APF String | Key、Set via（Static 或 Property）、Value 或 Target + Component + Property | 发送字符串，可以使用固定值或从组件属性读取。 |
+| Set Property By APF | Target、Component、Property | 将收到的 APF 值写入组件属性。 |
+| Set Property By Value | Variable Buffer、Target、Component、Property | 将缓冲区的值写入组件的公开属性或字段。对该操作标记为隐藏的字段（例如 [CVR Global Material Property Updater](cvr-global-material-property-updater) 中可由动画控制的字段）不会显示在列表中。 |
+| Set Spawnable Sync Value | Parameter、Value、Update Method（Override、Add、Subtract、Toggle） | 修改上级 [CVR Spawnable](cvr-spawnable) 的同步值，需要启用 Use Additional Values。 |
+
+在当前游戏版本中，On APF 触发器执行以下操作会失败，日志中会出现 `NullReferenceException`，同一触发器中后续的操作也不会执行。受影响的操作包括 Set Game Object Active 和 Set Component Active 的 Toggle 选项、Toggle Animator Bool Value、三种 Random 操作、Variable Buffer Arithmetic 和 Set Spawnable Sync Value。如果 Spawn Object 生成的对象包含 CVR Object Sync、CVR Interactable 或 CVR Spawnable，也可能因同样的原因失败。不含这些组件的对象则可正常生成。On APF 触发器应使用 By APF 操作以及常规的 Enable、Disable 和 Set 操作。
 
 ### 音频、调用与详情页 [#audio-calls-and-pages]
 
 | 操作 | 设置 | 效果 |
-| --- | --- | --- |
-| Play Audio / Stop Audio | Audio Source | 开始或停止播放指定音源。 |
-| Method Call | Custom Event | 调用 UnityEvent 时会筛选目标，跳过事件白名单以外的目标和预制件内的目标。 |
-| Lua Function Call | Lua Behaviour、Global Function Name | 在 [CVR Lua Client Behaviour](cvr-lua-client-behaviour) 所挂载的脚本中调用指定的全局函数。 |
-| Display World / Avatar / Spawnable / Group Detail Page | ID | 根据 ID 打开详情页，各类详情页操作共用 3 秒的全局冷却时间。 |
+|---|---|---|
+| Play Audio / Stop Audio | Audio Source | 播放或停止音源。没有音频片段时无效果。 |
+| Method Call | Custom Event | 调用 UnityEvent。游戏会筛选调用，事件白名单以外或预制件内的目标均不会执行。 |
+| Lua Function Call | Lua Behaviour、Global Function Name | 调用 [CVR Lua Client Behaviour](cvr-lua-client-behaviour) 脚本中的全局函数。 |
+| Display World / Avatar / Spawnable / Group Detail Page | ID | 仅为发起触发的玩家打开对应 ID 的详情页。各类详情页操作共用 3 秒的全局冷却时间。 |
 
-Display Instance Detail Page 操作仍保留在游戏中，CCK 已不再提供这个选项。
+游戏仍保留 Display Instance Detail Page 操作，但 CCK 已不再提供该选项。
 
 ## 道具与世界的适用范围 [#props-versus-worlds]
 
-CCK 会为各类触发器和操作标明适用的内容类型，可以是世界、道具或两者。若配置与当前内容类型不符，Inspector 会标出相应选项，游戏在加载道具时也会筛除不适用的配置。
+CCK 会标明每类触发器和操作适用于世界、道具还是两者。如果配置不符合当前内容类型，Inspector 会标出相应选项。游戏加载道具时也会执行筛选。
 
-道具仅保留 On Interact Down/Up、On Pickup Grab/Drop、On Pickup Use Down/Up、On Custom Trigger、On Input Down/Up、五种 APF 触发器及 On State Machine Enter/Exit。碰撞、计时器、悬停、指针和 Unity UI 指针事件等其余触发器都会移除。游戏还会将所有触发器的广播类型强制设为 Local Not Networked，并移除 Spawn Object 操作。
+道具只保留以下触发器：On Interact Down/Up、On Pickup Grab/Drop、On Pickup Use Down/Up、On Custom Trigger、On Input Down/Up、五种 APF 触发器及 On State Machine Enter/Exit。其余触发器均会移除，包括碰撞、计时器、悬停、指针以及 Unity UI 指针触发器（虽然 Inspector 允许在道具上选择后者）。此外，每个触发器的广播类型都会被强制设为 Local Not Networked，Spawn Object 操作也会被移除。
+
+在道具上，如果触发器由玩家自身输入（On Interact、On Pickup Grab、Drop 或 Use，以及 On Input）或 On APF 触发器发起，Teleport Player 和 Sit At Position 始终会执行。如果由 On Custom Trigger 或 On State Machine 触发器发起，则遵循玩家关于无输入移动的设置，默认只允许自己的道具和好友的道具移动玩家。世界不受此限制。
+
+## 示例：所有玩家都能看到效果的世界按钮 [#example-a-world-button-everyone-sees]
+
+1. 将碰撞体和 CVR Interactable 添加到按钮所在的 GameObject 上。碰撞体必须与该组件位于同一 GameObject 上。
+2. 在第一个触发器中将 Trigger Type 保持为 On Interact Down，将 Broadcast Type 设为 Global Networked Buffered，使后加入的玩家能收到当前状态，再点击 Network ID 旁的 Create。
+3. 添加 Set Game Object Active 操作，将要切换状态的对象加入 Targets，再选择 Toggle。
+4. 使用 Build & Test 检查点击是否生效。本地测试世界处于离线状态，因此要测试网络通信，需上传世界并使用两个客户端加入同一实例（通过 `--profile=<name>` [启动选项](/cck/testing-and-performance#launch-options-for-testing)可让第二个账号保持登录）。在一个客户端上点击按钮并观察另一个客户端，再让其中一个客户端重新加入，以确认后加入的玩家看到的状态一致。
+
+在道具上，每个触发器均以 Local Not Networked 方式执行，因此此配置只会改变点击按钮的玩家所见的状态。此时可使用 Set Spawnable Sync Value 修改 [CVR Spawnable](cvr-spawnable) 上驱动 Animator 参数的同步值，再通过该 Animator 切换对象状态。
 
 ## 相关组件 [#related]
 
-相关组件包括 [CVR Pointer](cvr-pointer)、[CVR Variable Buffer](cvr-variable-buffer)、[CVR Spawnable Trigger](cvr-spawnable-trigger) 和 [CVR Pickup Object](cvr-pickup-object)。
-
-## 来源 [#source]
-
-`ABI.CCK.Components.CVRInteractable`、`ABI.CCK.Components.CVRInteractableAction`、`ABI.CCK.Components.CVRInteractableActionOperation` 及 `ABI_RC.Core.Util.ContentFiltering.ComponentHandlers` 均位于 `Assembly-CSharp.dll`，Inspector 对应的 `ABI.CCK.Components.CCK_CVRInteractableEditor` 则位于 `Assembly-CSharp-Editor.dll`。
+参见 [CVR Pointer](cvr-pointer)、[CVR Variable Buffer](cvr-variable-buffer)、[CVR Spawnable Trigger](cvr-spawnable-trigger) 和 [CVR Pickup Object](cvr-pickup-object)。

@@ -1,29 +1,29 @@
 ---
 title: "Globale verdier"
-description: "Oversikt over alle globale verdier ChilloutVR registrerer for Lua-skript, fra require og hjelpefunksjoner til kontekstflagg, skriptets egne objekter og spill-API-er."
+description: "Alle globale verdier et Lua-skript i ChilloutVR har ved oppstart: require, hjelpefunksjoner, kontekstflagg, skriptets egne objekter, Bound Objects, spill-API-er og standardbiblioteket."
 tags: [lua, api, globals]
 source: "ABI.Scripting.CVRSTL.Client.LuaScriptFactory (Assembly-CSharp.dll)"
-sourceHash: "58d2b02271f1"
+sourceHash: "abab6e93d630"
 ---
 
-`LuaScriptFactory.ForLuaBehaviour` gir alle skript det samme settet med skrivebeskyttede globale verdier ved oppstart. Skriptet har tilgang til `require`, `cast`, `typeof` og `IsValid`, kontekstflaggene `Running*`, `IsWornByMe` og `IsSpawnedByMe` og sine egne objekter `gameObject`, `transform`, `BoundObjects` og `Script`. I tillegg får skriptet `Storage` og seks API-objekter. Det du trenger utover dette, laster du inn med `require(...)`.
+Alle skript starter med det samme settet av globale verdier: `require`, hjelpefunksjonene `cast`, `typeof` og `IsValid`, flagg som angir hvor skriptet kjører, skriptets egne objekter `gameObject`, `transform`, `BoundObjects` og `Script`, lokal og varig lagring i `Storage` og seks spill-API-objekter. Unngå å bruke disse navnene på egne variabler. Resten laster du inn med `require(...)`.
 
 ## Moduler [#modules]
 
-Når du kaller `require(moduleName)`, registrerer funksjonen modulens innpakkede typer i Lua-tolken og returnerer modulobjektet. Senere kall med samme navn returnerer det samme objektet.
+`require(moduleName)` laster inn en modul og returnerer den. Gjentatte kall med samme navn returnerer den samme modulen.
 
 | Modulnavn | Innhold | Referanse |
 | --- | --- | --- |
 | `System` | `System.ValueType` | [Bindingsoversikt](./bindings#system) |
-| `UnityEngine` | Grunnleggende Unity-typer og matematiske strukturer, samt typer for fysikk, gjengivelse, lyd og partikler | [Bindinger for UnityEngine](./bindings-unityengine) |
+| `UnityEngine` | Grunnleggende Unity-typer, matematiske strukturer, fysikk, gjengivelse, lyd og partikler | [Bindinger for UnityEngine](./bindings-unityengine) |
 | `UnityEngine.AI` | `NavMesh`, `NavMeshAgent` og beslektede typer | [Bindinger for UnityEngine](./bindings-unityengine#unityengineai) |
 | `UnityEngine.UI` | uGUI-komponenter | [Bindinger for UnityEngine](./bindings-unityengine#unityengineui) |
-| `CVR` | `ControllerRay`, `CVRLayers`, `CVRContentType`, `CVRHand` | [Bindingsoversikt](./bindings#cvr) |
+| `CVR` | `CVRLayers`, `CVRContentType`, `CVRHand`, `ControllerRay` | [Bindingsoversikt](./bindings#cvr) |
 | `CVR.CCK` | CCK-komponenter og tilhørende enum-typer | [Bindinger for CCK og RCC](./bindings-cck) |
 | `TextMeshPro` | `TMP_Text`, `TextMeshPro`, `TextMeshProUGUI` | [Bindingsoversikt](./bindings#textmeshpro) |
 | `RCC` | Realistic Car Controller | [Bindinger for CCK og RCC](./bindings-cck#rcc-realistic-car-controller) |
 
-Funksjonen returnerer `nil` for alle andre modulnavn, også `CVR.Network`. Spillet laster inn modulen automatisk hvis et objekt i `BoundObjects` trenger den, for eksempel en tilknyttet `AudioSource`. For å bruke modulens statiske medlemmer og konstruktører må du likevel kalle `require`.
+Alle andre navn gir `nil`, også `CVR.Network` og standardbiblioteker i Lua som ikke er lastet inn. Spillet laster inn modulen automatisk hvis en oppføring i `BoundObjects` trenger den, for eksempel en bundet `AudioSource`. Du må likevel bruke `require` for å få tilgang til modulens statiske medlemmer, enum-typer og konstruktører.
 
 ```lua
 UnityEngine = require("UnityEngine")
@@ -36,50 +36,79 @@ local coolVector = UnityEngine.NewVector3(1, 2, 3)
 
 | Funksjon | Beskrivelse |
 | --- | --- |
-| `IsValid(object) : bool` | Returnerer `false` for `nil`, for Unity-objekter som er ødelagt, og for ugyldige API-objekter, som et [Player-objekt](./player-api#player) for en spiller som har forlatt instansen. For Unity-objekter bruker funksjonen Unitys egen nullsjekk. |
-| `typeof(object) : string` | Returnerer hele .NET-typenavnet til den innpakkede verdien, for eksempel `"UnityEngine.Transform"`. For Unity-objekter som er ødelagt, eller ugyldige API-objekter returnerer funksjonen `nil`. |
-| `cast(wrapper, typeName) : value` | Pakker inn verdien som en annen type, for eksempel med `cast(component, "UnityEngine.Collider")`. Oppgi hele typenavnet i `typeName`. |
-| `print(...)` | Skriver meldingen på formen `print: <text>` både i spilloggen og i skriptkonsollen. |
+| `IsValid(object) : bool` | `false` for `nil`, destruerte Unity-objekter og API-objekter som ikke lenger er gyldige (for eksempel et [Player-objekt](./player-api#player) for en spiller som har forlatt instansen). Bruk funksjonen før du bruker et objekt du har lagret tidligere. |
+| `typeof(object) : string` | Verdiens fullstendige typenavn, for eksempel `"UnityEngine.Transform"`. `nil` for destruerte Unity-objekter og ugyldige API-objekter. |
+| `cast(object, typeName) : value` | Samme objekt som en annen type, for eksempel `cast(component, "UnityEngine.Collider")`. `typeName` er det fullstendige typenavnet. |
+| `print(...)` | Skriver `print: <text>` i skriptloggen (se nedenfor). Funksjonen fjerner linjeskift og andre kontrolltegn, slik at hvert `print`-kall gir én linje. |
+| `error(message)`, `assert(value, message)` | Utløser en Lua-feil. Skript kan ikke fange opp feil, så et slikt kall inne i en hendelsesfunksjon stopper skriptet. Se [Hendelser](./events#when-something-goes-wrong). |
+
+Utdata fra `print`, advarsler fra spillet og feil i skriptet vises både i spillets `Player.log` og i Lua-konsollen i spillets hovedmeny. I spilloggen begynner hver linje med `[Lua]`, stien til objektet som har skriptet, og objektets navn. Lua-konsollen viser alle skript som kjører, med navnet på hver skriptressurs. Under [Spillogger](/logs/) finner du plasseringen til `Player.log`.
 
 ## Kontekstflagg [#context-flags]
 
 | Global verdi | Beskrivelse |
 | --- | --- |
-| `RunningOnClient` | `true` for skript som kjører på en klient. I gjeldende spillbuild er verdien alltid `true`. |
-| `RunningOnServer` | `true` for skript som kjører på en server. I gjeldende spillbuild er verdien alltid `false`. |
-| `RunningInAvatar` | Angir om skriptet er knyttet til en avatar. |
-| `RunningInProp` | Angir om skriptet er knyttet til en prop. |
-| `RunningInWorld` | Angir om skriptet ligger i en verden. |
-| `IsWornByMe` | For avatarskript er verdien `true` hos spilleren som bruker avataren, og `false` hos alle andre. For andre skript er verdien `nil`. |
-| `IsSpawnedByMe` | For propskript er verdien `true` hos spilleren som satte ut proppen, og `false` hos alle andre. For andre skript er verdien `nil`. |
+| `RunningOnClient` | `true` når skriptet kjører på en klient. Alltid `true` i gjeldende spillbuild. |
+| `RunningOnServer` | `true` når skriptet kjører på en server. Alltid `false` i gjeldende spillbuild. |
+| `RunningInAvatar` | Skriptet ligger på en avatar. |
+| `RunningInProp` | Skriptet ligger på en prop. |
+| `RunningInWorld` | Skriptet ligger i en verden. |
+| `IsWornByMe` | På avatarer er verdien `true` hos spilleren som bruker avataren og `false` hos alle andre. `nil` utenfor avatarer. |
+| `IsSpawnedByMe` | På propper er verdien `true` hos spilleren som satte ut proppen og `false` hos alle andre. `nil` utenfor propper. |
+
+Når komponentens valg for kjøring er på (standardinnstillingen), kjører et avatar- eller propskript bare hos spilleren som bruker avataren eller satte ut proppen. Da er `IsWornByMe` og `IsSpawnedByMe` alltid `true` i de respektive skriptene. Flaggene får betydning når du slår av valget. Se [Kontekst og tillatelser](./context-and-permissions#which-players-run-your-script) for en beskrivelse av innstillingen.
 
 ## Skriptets egne objekter [#the-scripts-own-objects]
 
 | Global verdi | Beskrivelse |
 | --- | --- |
-| `gameObject` | GameObject-et som har `CVRLuaClientBehaviour`-komponenten (tilgangsområde `SELF`). |
-| `transform` | Transform-komponenten på det samme GameObject-et. |
-| `name` | Skriptkomponentens navn. |
-| `Hash` | Skripttekstens SHA-512-hashverdi i Base64-format. |
-| `BoundObjects` | Skrivebeskyttet tabell med objektene du legger til under Bound Objects på komponenten i Inspector, med navnene du gir dem som nøkler. Se avsnittet nedenfor. |
-| [`Script`](./lua-behaviour) | Den kjørende `CVRLuaClientBehaviour`-instansen, som du for eksempel kan bruke i kallet `Script.Destroy("done")`. |
-| [`Storage`](./storage) | Lokal og varig lagring for skriptets eget innhold. |
+| `gameObject` | GameObject-et som har `CVR Lua ClientBehaviour`-komponenten. Det tilhører ditt eget innhold, så du kan endre det. |
+| `transform` | Transform-komponenten på samme GameObject. |
+| `name` | Navnet på GameObject-et. |
+| `Hash` | SHA-512-hashverdien for skriptteksten, kodet i Base64. |
+| `BoundObjects` | Skrivebeskyttet tabell med oppføringene du har lagt til under Bound Objects på komponenten, med navnene du ga dem som nøkler. Se nedenfor. |
+| [`Script`](./lua-behaviour) | Instansen av `CVRLuaClientBehaviour` som kjører skriptet. Eksempel: `Script.Destroy("done")`. |
+| [`Storage`](./storage) | Lokal og varig lagring for dette innholdet. |
 
 ### Bound Objects [#bound-objects]
 
-Hver oppføring kan vise til et GameObject, en komponent eller et annet Unity-objekt, som et materiale eller en tekstur. Spillet hopper over oppføringer uten navn og skriver en advarsel. Skriptet får `nil` i fire tilfeller. Referansen er tom, den peker utenfor skriptets eget innhold (for eksempel utenfor avataren eller proppen), den viser til en prefab som skriptet ikke kan bruke fordi bare verdensskript kan binde prefaber, eller typen mangler Lua-bindinger. Skriptloggen viser hvilken av de fire årsakene som gjelder.
+Med Bound Objects får skriptet tilgang til andre objekter i innholdet ditt. Trykk på Add Bound Object på komponenten, skriv et navn i venstre kolonne og dra objektet inn i høyre kolonne. Med C-knappen ved siden av et GameObject kan du velge en av komponentene på objektet i stedet for selve GameObject-et. I skriptet bruker du oppføringen som `BoundObjects.<name>`.
+
+En oppføring kan vise til et GameObject, en komponent eller et annet Unity-objekt, som et materiale, en tekstur eller et lydklipp. En bundet komponent får den aktuelle komponenttypen i Lua. Bind derfor selve `MeshRenderer` når du vil bruke medlemmer på gjengivelseskomponenten. Hvis to oppføringer har samme navn, gjelder den siste.
+
+Enkelte oppføringer gir `nil`. Skriptloggen viser hvilken av årsakene som gjelder.
+
+| Tilfelle | Melding i loggen |
+| --- | --- |
+| Navnet er tomt eller inneholder bare mellomrom. | Spillet hopper over oppføringen og logger en advarsel. |
+| Referansen er tom. | `Found a null reference assigned to BoundObjects.<name>` |
+| GameObject-et eller komponenten befinner seg utenfor avataren eller proppen din. | `You're probably trying to access something you shouldn't, like a prefab, or something outside of your avatar or prop.` |
+| Objektet er en prefab, og skriptet ligger utenfor en verden. | Bare verdensskript kan binde prefaber. Spilloggen angir hvilken prefab som ble hoppet over. |
+| Lua har ikke støtte for objekttypen. | `There are currently no bindings for <type>.` |
+
+Sjekk en oppføring før du bruker den, for eksempel med `if not BoundObjects.Door then return end`, slik at en manglende binding ikke stopper skriptet med en feil.
 
 ## Spill-API-er [#game-apis]
 
 | Global verdi | Beskrivelse | Eksempel |
 | --- | --- | --- |
-| [`PlayerAPI`](./player-api) | Tilgang til spillerne i instansen. | `PlayerAPI.LocalPlayer.Respawn()` |
-| [`AvatarAPI`](./avatar-api) | Tilgang til den lokale avataren og avataren skriptet er knyttet til. | `print(AvatarAPI.LocalAvatar.AvatarID)` |
-| [`InstancesAPI`](./instances-api) | Tilgang til gjeldende instans. | `print(InstancesAPI.Ping)` |
-| [`SpawnableAPI`](./spawnable-api) | Tilgang til proppene i instansen. | `print(#SpawnableAPI.AllSpawnables)` |
-| [`WorldAPI`](./world-api) | Tilgang til gjeldende verden. | `print(WorldAPI.CurrentWorld.WorldID)` |
-| [`DebugAPI`](./debug-api) | Tegning av gizmoer under kjøring. | `DebugAPI.RuntimeGizmos.DrawSphere(pos, 0.1)` |
+| [`PlayerAPI`](./player-api) | Spillere i instansen. | `PlayerAPI.LocalPlayer.Respawn()` |
+| [`AvatarAPI`](./avatar-api) | Den lokale avataren og avataren skriptet tilhører. | `print(AvatarAPI.LocalAvatar.AvatarID)` |
+| [`InstancesAPI`](./instances-api) | Gjeldende instans. | `print(InstancesAPI.Ping)` |
+| [`SpawnableAPI`](./spawnable-api) | Propper i instansen. | `print(#SpawnableAPI.AllSpawnables)` |
+| [`WorldAPI`](./world-api) | Gjeldende verden. | `print(WorldAPI.CurrentWorld.WorldID)` |
+| [`DebugAPI`](./debug-api) | Gizmoer under kjøring. | `DebugAPI.RuntimeGizmos.DrawSphere(pos, 0.1)` |
 
 ## Standardbiblioteket [#standard-library]
 
-MoonSharp gjør grunnleggende funksjoner, globale konstanter, tabelliteratorer, metatabeller, `string`, `table`, `math`, `coroutine`, `bit32` og tidsfunksjonene i `os` tilgjengelige for skript. Kjøremiljøet utelater innlastingsfunksjonene (`load`, `loadstring`, `dofile`), funksjonene for feilhåndtering (`pcall`, `xpcall`, `error`), `io`, resten av `os`, `debug` og `json`. I ChilloutVR er standardfunksjonen `require` erstattet av modullasteren som er beskrevet ovenfor.
+Skriptene kjører i MoonSharp, en Lua 5.2-tolk med deler av standardbiblioteket tilgjengelig.
+
+| Tilgjengelig | Funksjoner |
+| --- | --- |
+| Grunnleggende funksjoner | `print`, `type`, `tostring`, `tonumber`, `select`, `assert`, `error`, `collectgarbage`, `ipairs`, `pairs`, `next`, `unpack`, `pack` |
+| Metatabeller | `setmetatable`, `getmetatable`, `rawget`, `rawset`, `rawequal`, `rawlen` |
+| Biblioteker | `string`, `table`, `math`, `coroutine`, `bit32` |
+| Tid | `os.time`, `os.clock`, `os.date`, `os.difftime` |
+| Konstanter | `_G`, `_VERSION` |
+
+Følgende er utilgjengelig: `pcall` og `xpcall`, innlastingsfunksjonene (`load`, `loadstring`, `loadfile`, `dofile`), `io`, resten av `os`, `debug` og `json`. Modullasteren beskrevet ovenfor erstatter standardfunksjonen `require`. Uten `pcall` kan du ikke fange opp feil. Sjekk derfor verdiene med `IsValid` eller en sjekk mot `nil` før du bruker dem.

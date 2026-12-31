@@ -1,13 +1,17 @@
 ---
-title: "Trwały zapis lokalny"
-description: "Zapis ustawień i postępów gracza przez globalny obiekt Storage oraz rozpoznawanie starszych zapisów po numerze wersji."
+title: "Trwały zapis danych"
+description: "Przechowywanie ustawień i postępów gracza za pomocą globalnego obiektu Storage oraz rozpoznawanie starszych zapisów po numerze wersji."
 tags: [lua, example, persistence]
-sourceHash: "7076a132992c"
+sourceHash: "d7ad74bd9d82"
 ---
 
-Przykład obejmuje część skryptu świata odpowiedzialną za zapis i wczytywanie danych w hipotetycznej grze RPG. Ustawienia trafiają do `Storage.Public`, a postępy gracza do `Storage.Private`. Skrypt rozpoznaje starsze zapisy po numerze wersji przechowywanym w każdym z magazynów. Kod samej gry RPG pominięto, a wszystkie składowe `Storage` opisano w [dokumentacji API Storage](../api/storage).
+Przykład przedstawia część skryptu świata odpowiedzialną za zapis i wczytywanie danych w hipotetycznej grze RPG. Ustawienia trafiają do `Storage.Public`, a postępy gracza do `Storage.Private`. Każdy magazyn danych zawiera numer wersji, dzięki któremu skrypt rozpoznaje starsze zapisy. Kod samej gry RPG pominięto, a wszystkie składowe `Storage` opisano w [dokumentacji API Storage](../api/storage).
 
-Dane są przechowywane na komputerze użytkownika, więc może on je edytować lub usunąć.
+Dane są przechowywane na komputerze gracza, osobno dla każdego gracza i świata. Każdy gracz ma więc własny zapis i może go usunąć lub zmodyfikować.
+
+## Konfiguracja [#setup]
+
+Dodaj komponent `CVR Lua ClientBehaviour` do dowolnego obiektu GameObject w świecie, utwórz zasób CVR Lua Script z poniższym kodem i przeciągnij go do pola Script Asset. Skrypt nie wymaga żadnych wpisów na liście Bound Objects.
 
 ## Zapis i wczytywanie danych [#saving-and-loading]
 
@@ -84,9 +88,21 @@ function Start()
 end
 ```
 
+## Działanie skryptu [#how-it-works]
+
+Skrypt nie wywołuje funkcji zapisu, ponieważ taka funkcja nie istnieje. Metody `Set*` zmieniają zawartość magazynu w pamięci, a gra samodzielnie zapisuje zmienione magazyny na dysku, nie częściej niż co 30 sekund oraz przy zwalnianiu świata z pamięci. Metoda `SetTable` przechowuje kopię tablicy `PLAYERS`, więc po każdej zmianie tablicy ponownie wywołaj `SaveGame()`.
+
+Brak klucza `version` oznacza, że zapis jeszcze nie istnieje, ponieważ magazyn bez pliku jest pusty. Przy zmianie formatu przechowywanych danych zwiększ wartość `LATEST_PRIVATE_VERSION` i dodaj etap konwersji starszych zapisów, aby skrypt nie próbował odczytywać ich w nowym formacie.
+
+Metoda `SetTable` pomija wartości, których nie może przechować, takie jak funkcje i wartości typu userdata. W tablicy `PLAYERS` przechowuj więc wyłącznie liczby, ciągi znaków, wartości logiczne i tablice Lua.
+
+## Testowanie [#test-it]
+
+Dołącz do świata i sprawdź konsolę Lua w menu głównym. Skrypt wypisuje w niej ścieżki i rozmiary obu magazynów. Przy pierwszej wizycie tworzy zapis. Opuść świat, aby gra zapisała dane na dysku, a następnie dołącz ponownie. Skrypt znajdzie numer wersji i wczyta tablicę `PLAYERS` bez ponownego jej tworzenia. Otwórz plik `public.json` pod wskazaną ścieżką, aby zobaczyć ustawienia w postaci zwykłego tekstu. Aby ponownie przetestować pierwszą wizytę, zamknij grę i usuń znajdujący się tam folder świata.
+
 ## Odczyt publicznego magazynu danych innego zasobu [#reading-another-assets-public-bin]
 
-Skrypt może również odczytywać publiczny magazyn danych innego zasobu, do którego nie ma uprawnień zapisu. Szczegóły opisano w sekcji [Publiczny magazyn danych tylko do odczytu](../api/storage#read-only-public-bin).
+Skrypt może także odczytać publiczny magazyn danych innej zawartości, lecz nie może w nim zapisywać danych. Szczegóły opisuje sekcja [Publiczny magazyn danych tylko do odczytu](../api/storage#read-only-public-bin).
 
 ```lua
 CVR = require("CVR")

@@ -1,12 +1,12 @@
 ---
 title: "Player Material Parser"
-description: "原用于向材质写入玩家位置的组件，现已弃用。游戏改用全局着色器数组提供这些位置。"
+description: "原用于向材质写入玩家位置的组件，现已弃用。游戏改用全局着色器数组提供玩家位置。"
 tags: [cck, components, rendering, deprecated]
 source: "ABI.CCK.Components.PlayerMaterialParser (Assembly-CSharp.dll)"
-sourceHash: "9a4d637b5d05"
+sourceHash: "58b49890cce2"
 ---
 
-Player Material Parser 已弃用，在游戏中不再生效。CCK 仍在类中保留目标材质和属性名，游戏端的 `PlayerMaterialParser` 则只保留了空壳，着色器现通过全局着色器属性获取玩家位置。
+Player Material Parser 已弃用，在游戏中没有任何效果。游戏现通过全局着色器数组向所有着色器提供玩家位置，直接读取这些数组即可。
 
 <Badge text="已列入白名单（avatar、道具、世界）" variant="success" /> <Badge text="已弃用" variant="caution" />
 
@@ -26,11 +26,11 @@ Player Material Parser 已弃用，在游戏中不再生效。CCK 仍在类中�
 
 ## 运行行为 [#behaviour]
 
-CCK 通过 `[CVRComponent(ComponentStatus.Deprecated)]` 标记该类已弃用，再通过 `[AddComponentMenu("/")]` 将其从菜单中隐藏。游戏里的类既无字段，也无逻辑，仅为兼容旧内容、保证其仍可加载才保留在白名单中。
+CCK 已将组件标记为弃用，并从 Add Component 菜单中隐藏。游戏仅为保证旧内容能够正常加载而将其保留在白名单中。无论字段填写什么值，游戏均不会向 `targetMaterial` 写入数据。
 
 ## 替代方式 [#replacement]
 
-游戏现将玩家位置写入以下全局 `Vector4` 数组，无须挂载此组件。每个数组包含 255 项，任何着色器均可读取。
+游戏每帧都会设置以下全局 `Vector4` 数组，每个数组有 255 项。avatar、道具和世界上的任意着色器均可读取这些数组。在着色器中声明数组即可，无需将其添加到材质的属性中。
 
 ```hlsl
 float4 _CVR_PlayerRootPositions[255];
@@ -43,10 +43,37 @@ float4 _CVR_PlayerLeftFootPositions[255];
 float4 _CVR_PlayerRightFootPositions[255];
 ```
 
-迁移旧着色器时，为原有的默认属性名补上 `_CVR_` 前缀。
+移植旧着色器时，注意补上 `_CVR_` 前缀，旧版默认属性名没有此前缀。
 
-条目 `0` 对应本地玩家，记录实际骨骼位置。游戏不会提供远端玩家的实际骨骼位置。胸部、手部和脚部条目的 XYZ 分量均为零，手部条目的 `w` 分量仍保存手势值。远端 avatar 处于显示状态时，头部位置以根节点为起点，沿根节点自身的向上轴偏移，偏移量为网络同步的眼睛高度。髋部位置直接取自网络同步的位姿，不读取用于渲染的髋部骨骼。若远端 avatar 已被游戏停用，则只保留根节点位置，头部和髋部也归零。因此，着色器读取远端 avatar 的肢体位置时，得到的是坐标原点。2026.4.0 之前，远端玩家的条目取自用于渲染的骨骼。
+位置采用世界空间坐标。`w` 分量保存附加数据：
 
-## 源码 [#source]
+| 数组 | `w` |
+| --- | --- |
+| `_CVR_PlayerRootPositions` | 玩家 avatar 的高度。 |
+| `_CVR_PlayerLeftHandPositions`、`_CVR_PlayerRightHandPositions` | 对应手部的手势值，与 Animator 参数 `GestureLeft` 和 `GestureRight` 的值相同（见[手势](/avatars/hand-gestures)）。 |
+| 其余数组 | `0`。 |
 
-`ABI.CCK.Components.PlayerMaterialParser` 和 `ABI_RC.Systems.PlayerParser.BetterPlayerShaderPositionsProvider` 两个类型均定义在 `Assembly-CSharp.dll` 中。
+条目 `0` 始终对应本地玩家，后续条目记录实例中的其他玩家，最多填满数组容量。最后一名玩家对应的条目之后，所有条目均为零，因此遍历时遇到第一个分量全为零的根节点条目即可停止。条目按游戏中的玩家列表排列，玩家加入或离开时，索引会随之变化，因此不能用固定索引持续追踪同一名玩家。
+
+本地玩家的 avatar 采用 Humanoid 骨架时，条目记录实际骨骼位置。采用 Generic 骨架时，只有根节点的位置有数据，手部条目的 `w` 分量仍包含手势值。游戏不会提供远端玩家的实际骨骼位置，胸部、手部和脚部条目的 XYZ 分量均为零（手部条目的 `w` 分量仍保留手势值）。远端 avatar 正常显示时，头部位置从根节点沿其自身的向上轴偏移，偏移量为网络同步的眼睛高度。髋部位置直接取自网络同步的位姿，与渲染时髋部骨骼的位置无关。被游戏停用的远端 avatar 只保留根节点条目，头部和髋部的位置也为零。因此，着色器读取远端玩家的肢体位置时会得到坐标原点。2026.4.0 之前，远端玩家的条目取自用于渲染的骨骼。
+
+以下辅助函数返回给定位置到最近玩家根节点的距离：
+
+```hlsl
+float4 _CVR_PlayerRootPositions[255];
+
+float NearestPlayerDistance(float3 worldPos)
+{
+    float nearest = 1e6;
+    for (int i = 0; i < 255; i++)
+    {
+        float4 root = _CVR_PlayerRootPositions[i];
+        if (all(root == 0))
+            break;          // no more players
+        nearest = min(nearest, distance(worldPos, root.xyz));
+    }
+    return nearest;
+}
+```
+
+通过内容过滤设置隐藏 avatar 或道具自定义着色器的玩家，看到的是替换着色器，因此无法看到利用上述数组实现的 avatar 或道具效果。

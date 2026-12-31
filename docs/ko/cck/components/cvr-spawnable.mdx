@@ -1,48 +1,52 @@
 ---
 title: "CVR Spawnable"
-description: "프롭의 루트에 붙는 컴포넌트로, 소환 높이와 공개 범위, 동기화할 값과 자식 트랜스폼을 설정합니다."
+description: "프롭의 루트 컴포넌트로, 소환 높이와 동기화할 값 및 자식 트랜스폼을 설정합니다."
 source: "ABI.CCK.Components.CVRSpawnable (Assembly-CSharp.dll)"
-sourceHash: "60014696e11b"
+sourceHash: "0a185a0473ba"
 ---
 
-모든 프롭의 루트에는 CVR Spawnable이 있습니다. 이 컴포넌트에서 프롭을 어느 높이에 소환할지, 어느 플레이어가 프롭과 상호작용할 수 있는지, 어떤 부동 소수점 값과 자식 트랜스폼을 네트워크로 동기화할지 정합니다.
+모든 프롭의 루트에는 CVR Spawnable이 있습니다. 프롭을 어느 높이에 소환할지 정하고 네트워크로 동기화할 부동 소수점 값과 자식 트랜스폼을 등록하는 컴포넌트입니다.
 
 <Badge text="월드에서 사용 가능" variant="success" />
 
-위 배지에서 말하는 사용 범위는 콘텐츠 필터가 추가 컴포넌트에 적용하는 규칙입니다. 프롭의 루트에 있는 CVR Spawnable은 콘텐츠 디스크립터 역할을 하므로 항상 유지됩니다. 별도로 추가한 `CVRSpawnable` 컴포넌트는 월드에서만 허용되어 월드에 포함된 프롭을 구성할 수 있으며, 그 밖의 콘텐츠에서는 제거됩니다. 컴포넌트를 추가할 때 [CVR Asset Info](cvr-asset-info)가 없으면 `Spawnable` 타입으로 함께 추가됩니다.
+프롭용 컴포넌트인데도 위와 같은 배지가 표시되는 데에는 이유가 있습니다. 프롭 루트의 컴포넌트는 콘텐츠 자체를 정의하므로 항상 유지됩니다. 허용 목록은 별도로 추가한 `CVRSpawnable` 컴포넌트에만 적용됩니다. 이러한 컴포넌트는 월드에 포함된 프롭을 구성하는 경우에만 허용되며 다른 콘텐츠에서는 제거됩니다. 컴포넌트를 추가할 때 [CVR Asset Info](cvr-asset-info)가 없으면 `Spawnable` 타입으로 함께 추가됩니다.
 
 ## 필드 [#fields]
 
 | 이름 | 타입 | 기본값 | 설명 |
 |---|---|---|---|
 | `spawnHeight` | `float` | `0` | 바닥을 기준으로 프롭을 배치할 높이입니다. 프롭을 선택하면 기즈모에 바닥의 고리까지 내려가는 선이 표시됩니다. |
-| `useAdditionalValues` | `bool` | `false` | 켜면 Inspector에서 동기화 값과 하위 동기화 항목을 설정하는 섹션이 활성화됩니다. |
-| `syncValues` | `List<CVRSpawnableValue>` | 비어 있음 | 네트워크로 동기화할 부동 소수점 값의 목록으로, 각 항목의 필드는 아래 동기화 값 섹션에서 다룹니다. |
-| `propPrivacy` | `PropPrivacy` | `everyone` | `everyone` (`1`) 또는 `owner` (`2`)로 프롭의 공개 범위를 정합니다. |
-| `subSyncs` | `List<CVRSpawnableSubSync>` | 비어 있음 | 위치와 회전을 동기화할 자식 트랜스폼의 목록 |
-| `spawnableType` | `SpawnableType` | `StandaloneSpawnable` | Inspector에는 표시되지 않으며, `StandaloneSpawnable` (`0`) 또는 월드에 포함된 프롭을 뜻하는 `WorldSpawnable` (`1`)로 설정됩니다. |
-| `preGeneratedInstanceId` | `string` | 비어 있음 | 월드에 포함된 프롭에 쓰는 고정 인스턴스 ID로, Inspector에는 표시되지 않습니다. |
+| `useAdditionalValues` | `bool` | `false` | Inspector에서 동기화 값과 하위 동기화 항목의 설정 영역을 활성화합니다. |
+| `syncValues` | `List<CVRSpawnableValue>` | 비어 있음 | 동기화할 부동 소수점 값입니다. 자세한 내용은 아래에서 다룹니다. |
+| `propPrivacy` | `PropPrivacy` | `everyone` | `everyone` (`1`) 또는 `owner` (`2`)입니다. Inspector에는 표시되지 않으며 현재 게임 빌드에서는 적용되지 않습니다. |
+| `subSyncs` | `List<CVRSpawnableSubSync>` | 비어 있음 | 위치와 회전을 동기화할 자식 트랜스폼 |
+| `spawnableType` | `SpawnableType` | `StandaloneSpawnable` | 숨겨진 필드입니다. `StandaloneSpawnable` (`0`) 또는 월드에 포함해 베이크한 프롭의 경우 `WorldSpawnable` (`1`)입니다. |
+| `preGeneratedInstanceId` | `string` | 비어 있음 | 숨겨진 필드입니다. 월드에 포함된 프롭에서 사용하는 고정 인스턴스 ID입니다. |
 
 ## 동기화 한도 [#sync-budget]
 
-CCK의 Inspector에서 설정할 수 있는 동기화 값과 하위 동기화의 합계는 최대 40입니다(`CVRCommon.SPAWNABLE_BIT_LIMIT`). 동기화 값 하나는 1을 차지하고, 하위 동기화에서는 동기화할 축마다 `precision / 4`를 사용하므로 축당 `Full`은 1, `Half`는 0.5, `Quarter`는 0.25를 차지합니다. 하위 동기화의 합계는 올림하며, 전체 합계가 39를 넘으면 추가 버튼이 사라집니다. 따라서 하위 동기화 정밀도를 낮추면 같은 한도 안에서 더 많은 축을 동기화할 수 있습니다.
+CCK의 Inspector에서는 동기화할 값을 합계 40까지 설정할 수 있습니다. 동기화 값 하나는 1을 차지하고 하위 동기화에서는 동기화할 축마다 `precision / 4`를 사용하므로 `Full`은 1, `Half`는 0.5, `Quarter`는 0.25를 차지합니다. 하위 동기화의 합계는 올림하며, 전체 합계가 39를 넘으면 추가 버튼이 사라집니다. 따라서 하위 동기화의 정밀도를 낮추면 같은 한도 안에서 더 많은 축을 동기화할 수 있습니다.
 
-게임에서는 동기화 값과 하위 동기화 항목을 각각 최대 160개까지 허용하며, 한도를 넘긴 목록에서는 게임이 모든 항목을 제거합니다. 정밀도가 유효하지 않은 하위 동기화 항목도 동기화하지 않습니다.
+게임도 같은 한도를 바이트 단위로 적용합니다. 프롭당 160바이트까지 사용할 수 있으며, 동기화 값 하나는 4바이트, 하위 동기화의 각 축은 `Full`, `Half`, `Quarter`에 따라 각각 4, 2, 1바이트를 차지합니다. 동기화 값부터 계산한 뒤 하위 동기화 항목을 목록 순서대로 계산하며, 남은 용량에 들어가지 않는 첫 항목부터는 이후 항목 모두 동기화되지 않습니다. 이때 플레이어 로그에는 `<prop name> is over the sync limit, only the first <n> of its <total> sync values will sync` 또는 하위 동기화에 대한 같은 문구가 표시됩니다.
+
+목록에 항목이 160개를 넘으면 프롭을 불러올 때 초과분을 포함한 목록 전체가 제거되며, 로그에 `A spawnable carries <n> sync values, more than the 160 that can sync. All of them were dropped`(또는 하위 동기화에 대한 문구)가 남습니다. 정밀도가 유효하지 않은 하위 동기화 항목은 동기화되지 않으며 로그에 해당 정밀도가 표시됩니다.
 
 ## 동기화 값 [#sync-values]
 
-`syncValues`의 각 항목은 `CVRSpawnableValue` 타입으로, 다음 필드를 사용합니다.
+`syncValues`의 각 항목은 `CVRSpawnableValue` 타입입니다.
 
 | 이름 | 타입 | 기본값 | 설명 |
 |---|---|---|---|
-| `name` | `string` | | 값을 구분하는 이름으로, [CVR Parameter Stream](cvr-parameter-stream)과 다른 컴포넌트에서도 이 이름으로 값을 찾습니다. |
-| `startValue` | `float` | `0` | 프롭을 소환할 때 적용하는 값 |
-| `updatedBy` | `UpdatedBy` | `None` | 값을 자동으로 갱신할 때 쓰는 데이터 소스로, 필요한 경우 아래 표에서 선택합니다. |
+| `name` | `string` | | 값을 구분하는 이름입니다. [CVR Parameter Stream](cvr-parameter-stream)과 다른 컴포넌트에서도 이 이름으로 값을 찾습니다. |
+| `startValue` | `float` | `0` | 소환 시 적용할 값 |
+| `updatedBy` | `UpdatedBy` | `None` | 값을 자동으로 갱신하는 데이터 소스로, 필요에 따라 아래에서 선택합니다. |
 | `updateMethod` | `UpdateMethod` | `Override` | 데이터 소스의 값을 반영할 방식으로 `Override` (`1`), `AddToDefault` (`2`), `AddToCurrent` (`3`), `SubtractFromDefault` (`4`), `SubtractFromCurrent` (`5`), `MultiplyWithDefault` (`6`), `DefaultDividedByCurrent` (`7`) 중에서 선택합니다. |
-| `animator` | `Animator` | | 동기화 값을 기록할 Animator |
-| `animatorParameterName` | `string` | | 값을 기록할 Animator 파라미터의 이름으로, 비워 두거나 `-none-`으로 설정하면 값을 기록하지 않습니다. 게임은 `Start`에서 파라미터 타입(Float, Int, Bool, Trigger)을 확인합니다. |
+| `animator` | `Animator` | | 값을 기록할 Animator |
+| `animatorParameterName` | `string` | | 값을 기록할 파라미터입니다. 비워 두거나 `-none-`으로 설정하면 기록하지 않습니다. 게임은 프롭이 시작할 때 파라미터의 타입을 확인합니다. |
 
-아래 표는 `updatedBy`에서 선택할 수 있는 데이터 소스를 보여 줍니다.
+값이 설정될 때마다 Float 파라미터에는 해당 값이, Int 파라미터에는 정수로 캐스팅한 값이 들어갑니다. Bool 파라미터는 값이 `0.5` 이상일 때 `true`가 되며 Trigger 파라미터도 값이 `0.5` 이상일 때 설정됩니다. Animator가 비활성화되어 있거나 컨트롤러가 없거나 애니메이션 커브가 해당 파라미터를 제어하고 있으면 값을 기록하지 않습니다.
+
+`updatedBy`에는 다음 데이터 소스를 지정할 수 있습니다.
 
 | 분류 | 값 |
 |---|---|
@@ -52,42 +56,51 @@ CCK의 Inspector에서 설정할 수 있는 동기화 값과 하위 동기화의
 | 소환한 플레이어의 입력 | `SpawnerLeftGrip` (16), `SpawnerRightGrip` (17), `SpawnerLeftTrigger` (18), `SpawnerRightTrigger` (19) |
 | 프롭을 든 플레이어의 입력 | `OwnerLeftGrip` (20), `OwnerRightGrip` (21), `OwnerLeftTrigger` (22), `OwnerRightTrigger` (23), `OwnerCurrentGrip` (24), `OwnerCurrentTrigger` (25), `OwnerOppositeGrip` (26), `OwnerOppositeTrigger` (27) |
 
-시간과 `Spawner*` 데이터 소스의 값은 프롭을 소환한 플레이어의 클라이언트에서만 계산합니다. `Owner*` 데이터 소스를 사용하려면 프롭 루트에 [CVR Pickup Object](cvr-pickup-object)가 있어야 하며, 다른 플레이어가 프롭을 들고 있지 않은 동안에는 로컬 클라이언트에서 값을 계산합니다. 프롭을 놓으면 `Override` 방식으로 갱신되는 `OwnerCurrentGrip` 값은 `0`으로 초기화됩니다.
+시간과 `Spawner*` 데이터 소스는 프롭을 소환한 플레이어의 클라이언트에서만 계산합니다. `Owner*` 데이터 소스를 사용하려면 프롭 루트에 [CVR Pickup Object](cvr-pickup-object)가 있어야 하며 다른 플레이어가 프롭을 들고 있지 않은 동안에는 로컬 클라이언트에서 값을 계산합니다. 프롭을 놓으면 `OwnerCurrentGrip` 값 중 `Override` 방식으로 갱신되는 값은 `0`으로 초기화됩니다.
+
+트리거, CVR Interactable, Parameter Stream, 위의 데이터 소스 또는 Lua 스크립트가 동기화 값을 바꾸면 해당 클라이언트에서 값이 변경되고, 프롭의 동기화를 통해 새 값이 다른 모든 플레이어에게 전달됩니다. 다른 플레이어의 클라이언트가 같은 값을 변경 중이면 로컬 클라이언트는 자체적인 자동 변경(트리거, 파라미터 스트림, 위의 데이터 소스, Lua, 로컬 입력과 무관하게 실행되는 CVR Interactable 액션에서 발생하는 변경)을 무시하고 그 플레이어의 값을 따릅니다.
 
 ## 하위 동기화 [#sub-syncs]
 
-`subSyncs`의 각 항목은 `CVRSpawnableSubSync` 타입으로, 다음 필드를 사용합니다.
+`subSyncs`의 각 항목은 `CVRSpawnableSubSync` 타입입니다.
 
 | 이름 | 타입 | 기본값 | 설명 |
 |---|---|---|---|
 | `transform` | `Transform` | | 동기화할 자식 트랜스폼 |
-| `syncedValues` | `SyncFlags` | 6개 축 모두 | 동기화할 축을 지정하는 플래그는 `TransformX` (2), `TransformY` (4), `TransformZ` (8), `RotationX` (16), `RotationY` (32), `RotationZ` (64)입니다. |
-| `precision` | `SyncPrecision` | `Full` | 축마다 `Quarter`(1바이트), `Half`(2바이트), `Full`(4바이트) 중 하나의 정밀도를 적용합니다. |
-| `syncBoundary` | `float` | `0.5` | `Half`와 `Quarter`를 사용하면 로컬 위치를 이 값에 부호를 붙인 음수와 양수 사이로 제한합니다. |
+| `syncedValues` | `SyncFlags` | 6개 축 모두 | 플래그는 `TransformX` (2), `TransformY` (4), `TransformZ` (8), `RotationX` (16), `RotationY` (32), `RotationZ` (64)입니다. |
+| `precision` | `SyncPrecision` | `Full` | 축당 `Quarter`(1바이트), `Half`(2바이트) 또는 `Full`(4바이트) |
+| `syncBoundary` | `float` | `0.5` | `Half`와 `Quarter`의 경우 로컬 위치를 이 값의 음수에서 양수까지의 범위로 제한합니다. |
 
-프롭을 선택하면 정밀도를 낮춘 각 하위 동기화 항목의 범위가 부모 오브젝트를 둘러싼 큐브 기즈모로 표시됩니다. 해당 트랜스폼이 범위 안에 있는 동안 큐브는 파란색이고, 범위를 벗어나면 빨간색으로 바뀝니다.
+프롭을 선택하면 정밀도를 낮춘 각 하위 동기화 항목의 경계가 부모 오브젝트를 둘러싼 큐브 기즈모로 표시됩니다. 트랜스폼이 범위 안에 있으면 파란색으로, 범위를 벗어나면 빨간색으로 표시됩니다.
 
-## 런타임 동작 [#runtime-behaviour]
+프롭 루트의 위치와 회전은 항상 동기화됩니다. [CVR Pickup Object](cvr-pickup-object) 또는 [CVR Attachment](cvr-attachment)가 프롭 루트나 하위 동기화 대상 트랜스폼에 있을 때만 누가 들고 있는지 동기화됩니다.
 
-게임은 `Start`에서 [CVR Shared Physics Controller](cvr-shared-physics-controller)가 없으면 추가한 뒤 프롭을 등록합니다. 이어서 모든 동기화 값을 `startValue`로 초기화하고 루트의 픽업과 자식 오브젝트의 부착 컴포넌트를 찾은 뒤, 네트워크 동기화의 초기 상태를 적용합니다.
+## 프롭 로드 시 동작 [#when-the-prop-loads]
 
-이 컴포넌트가 런타임에 제공하는 항목에는 `ownerId`, `guid`, `instanceId`, `customData`, `SpawnedByMe`, `SpawnedByFriend`, `ContentType`(항상 `Spawnable`)과 다음 메서드가 있습니다.
+게임은 [CVR Shared Physics Controller](cvr-shared-physics-controller)가 없으면 추가하고 모든 동기화 값을 `startValue`로 설정한 뒤 루트에 있는 픽업과 하위 계층에 있는 부착 컴포넌트를 찾습니다. 그런 다음 해당 인스턴스에 이미 존재하는 프롭의 상태를 적용합니다.
 
-| 메서드 | 설명 |
+## 프롭 삭제 [#deleting-the-prop]
+
+프롭 루트의 Animator에서 함수 이름이 `DestroyProp` 또는 `DestroyThis`인 애니메이션 이벤트를 실행하면 프롭이 삭제됩니다. 프롭을 소환한 플레이어가 실행하면 모두에게서 삭제되며, 다른 플레이어의 클라이언트에서 실행하면 그 플레이어에게만 프롭이 보이지 않게 됩니다. 월드에 포함된 프롭은 이 방식으로 삭제할 수 없습니다.
+
+## 스크립팅 [#scripting]
+
+스크립팅 빌드의 Lua 스크립트에서는 다음 멤버를 사용할 수 있습니다.
+
+| 멤버 | 설명 |
 |---|---|
-| `SetValue(int index, float value)` | 로컬에서 동기화 값을 설정합니다. |
-| `GetValue(int index)` | 지정한 인덱스의 현재 값을 반환하며, 인덱스가 유효하지 않으면 `0`을 반환합니다. |
-| `UpdateValueIfNecessary(string name, float value)` | `animatorParameterName`이 지정한 이름과 일치하는 동기화 값을 모두 설정합니다. 프롭을 소환한 플레이어의 클라이언트에서만 동작합니다. |
-| `IsMine()` | 로컬 플레이어가 이 프롭을 소환했으면 참을 반환합니다. |
-| `IsSyncedByMe()` | 로컬 플레이어가 이 프롭의 픽업을 들고 있거나, 프롭의 부착 항목 중 하나를 로컬 클라이언트에서 동기화해야 하면 참을 반환합니다. |
-| `CheckTransformInSync(Transform t)` | `t`가 하위 동기화 목록에 등록된 트랜스폼이면 참을 반환합니다. |
-| `Delete()` | 게임에 프롭을 제거하도록 요청합니다. |
-| `AnimEventDestroyProp`, `AnimEventDestroyThis` | 실행 시 프롭을 제거하는 애니메이션 이벤트 |
+| `ownerId`, `guid`, `instanceId`, `customData` | 프롭을 소환한 플레이어의 사용자 ID, 프롭의 콘텐츠 GUID, 인스턴스 ID, 커스텀 데이터 |
+| `SpawnedByMe`, `SpawnedByFriend` | 로컬 플레이어 또는 친구가 프롭을 소환했는지 여부 |
+| `SetValue(int index, float value)` | 동기화 값을 설정한 뒤 동기화합니다. |
+| `UpdateValueIfNecessary(string name, float value)` | `animatorParameterName`이 일치하는 모든 동기화 값을 설정합니다. 프롭을 소환한 플레이어에게만 동작합니다. |
+| `IsMine()` | 로컬 플레이어가 프롭을 소환했으면 참을 반환합니다. |
+| `IsSyncedByMe()` | 로컬 플레이어가 프롭의 픽업을 들고 있거나 부착 항목 중 하나가 로컬 클라이언트에서 동기화되면 참을 반환합니다. |
+| `Delete()` | 애니메이션 이벤트와 같은 규칙으로 프롭을 삭제합니다. |
+
+`isPhysicsSynced`와 `SyncType`은 이전 Lua 스크립트의 호환성을 위해서만 남아 있으며, `ForceUpdate`와 `SetSyncTickRate`는 더 이상 아무 동작도 하지 않습니다.
+
+WASM에는 CVR Spawnable에 해당하는 클래스가 없으므로 스크립트에서 동기화 값을 직접 읽거나 설정할 수 없습니다. 프롭 스크립트에서는 동기화 값이 기록되는 Animator 파라미터를 `Animator.GetFloat`(해당 파라미터의 타입에 따라 `GetBool` 또는 `GetInteger`)로 읽을 수 있습니다. `Prop.GetCurrentProp().Destroy()`는 `Delete()`와 같은 규칙으로 프롭을 삭제합니다. 프롭 스크립트에서는 소환한 플레이어의 클라이언트에서 실행되는 복제본만 호출할 수 있습니다. 그 밖의 복제본에서 호출하면 예외가 발생하고 게임 로그에 `WasmAccessDeniedException`이 표시됩니다([CVR API](/wasm/api/cvr-bindings#prop) 참조). 스크립트에서 결정한 상태는 `Networking.SendMessage`로 전달합니다([프롭 스크립팅](/wasm/prop-scripting#syncing-state-and-late-joiners) 참조).
 
 ## 관련 문서 [#related]
 
-프롭과 함께 사용하는 컴포넌트는 [CVR Asset Info](cvr-asset-info), [CVR Spawnable Trigger](cvr-spawnable-trigger), [CVR Pickup Object](cvr-pickup-object), [Spawnable Pickup Marker](spawnable-pickup-marker) 문서에서 다룹니다.
-
-## 소스 [#source]
-
-런타임 구현은 `Assembly-CSharp.dll`의 `ABI.CCK.Components.CVRSpawnable`, `ABI.CCK.Components.CVRSpawnableValue`, `ABI.CCK.Components.CVRSpawnableSubSync`에 있으며, Inspector 구현은 `Assembly-CSharp-Editor.dll`의 `ABI.CCK.Components.CCK_CVRSpawnableEditor`에 있습니다.
+프롭 관련 컴포넌트는 [CVR Asset Info](cvr-asset-info), [CVR Spawnable Trigger](cvr-spawnable-trigger), [CVR Pickup Object](cvr-pickup-object), [Spawnable Pickup Marker](spawnable-pickup-marker) 문서에서 다룹니다.

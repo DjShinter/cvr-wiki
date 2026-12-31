@@ -1,16 +1,16 @@
 ---
 title: "Gestes des mains"
-description: "Valeurs de GestureLeft et GestureRight, commandes qui déterminent le geste selon le type de manette VR et correspondance avec les blendshapes des avatars bloqués."
+description: "Valeurs que le jeu écrit dans GestureLeft et GestureRight, commandes qui les déterminent selon le type de manette VR, en mode bureau ou à la manette de jeu, et représentation des mains sur un Lookalike."
 tags: [avatars, animator, gestures, input]
 source: "ABI_RC.Systems.InputManagement.XR.CVRXRModule (Assembly-CSharp.dll)"
-sourceHash: "da6f53ec3c80"
+sourceHash: "f4b47bdb845b"
 ---
 
-Le jeu encode le geste de chaque main dans `GestureLeft` et `GestureRight` sous forme d’un nombre flottant compris entre `-1` et `6`. La valeur `-1` représente la main ouverte et `0` la position neutre, tandis que l’intervalle de `0` à `1` traduit la fermeture progressive du poing. Les valeurs de `2` à `6` correspondent, dans l’ordre, au pouce levé, au pistolet, à l’index pointé, au signe de victoire et aux cornes du rock. Les boutons à actionner ou la flexion des doigts nécessaire pour produire chaque geste varient selon le type de manette.
+Le jeu écrit le geste de chaque main dans `GestureLeft` et `GestureRight` sous forme de nombre flottant compris entre `-1` et `6`. La valeur `-1` correspond à la main ouverte, `0` à la position neutre, l’intervalle de `0` à `1` à la fermeture progressive du poing, et les valeurs de `2` à `6` au pouce levé, au pistolet, à l’index pointé, au signe de victoire et aux cornes du rock. Les boutons et la flexion des doigts qui produisent chaque valeur dépendent du type de manette.
 
-## Valeurs des gestes [#gesture-values]
+## Valeurs des gestes
 
-Les noms de ces gestes dans le CCK sont définis dans `ABI.CCK.Scripts.CVRCommon.GestureIndex`.
+Le CCK utilise les valeurs et les noms de gestes suivants.
 
 | Valeur | Geste |
 | --- | --- |
@@ -23,29 +23,15 @@ Les noms de ces gestes dans le CCK sont définis dans `ABI.CCK.Scripts.CVRCommon
 | `5` | Signe de victoire (ou de paix) |
 | `6` | Cornes du rock |
 
-`GestureLeftIdx` et `GestureRightIdx` reprennent la valeur du geste de la main correspondante, arrondie à l’entier le plus proche (voir [Paramètres de l’Animator](/avatars/animator-parameters/)). Les scripts Lua y accèdent par `Player.Core` (voir [PlayerAPI](/lua/api/player-api#gesture-values)).
+`GestureLeftIdx` et `GestureRightIdx` contiennent les mêmes valeurs, arrondies à l’entier le plus proche (voir [Paramètres de l’Animator](/avatars/animator-parameters/)). Lua permet de les lire via `Player.Core` (voir [PlayerAPI](/lua/api/player-api#gesture-values)).
 
-## Détection des gestes selon le périphérique [#per-device-behaviour]
+## Détection des gestes selon le périphérique
 
-Selon le type de périphérique, `CVRXRModule.Update_Gestures()` sélectionne l’un des trois modes de détection des gestes.
+En VR, le jeu choisit l’un des trois modes de détection selon le type de manette utilisé par chaque main. Les manettes Valve Index et le suivi des mains en XR se basent sur la flexion des doigts, les manettes Vive et Windows Mixed Reality sur le pavé tactile, et toutes les autres manettes (de type Touch, par exemple) utilisent le mode par défaut.
 
-```csharp
-case eXRControllerType.Index:
-case eXRControllerType.XRHand:
-    Update_Gestures_Index(Type == eXRControllerType.Index);
-    break;
-case eXRControllerType.Vive:
-case eXRControllerType.MixedReality:
-    Update_Gestures_Vive();
-    break;
-default:
-    Update_Gestures_Default();
-    break;
-```
+### Mode par défaut (manettes de type Touch)
 
-### Mode par défaut (manettes de type Touch) [#default-touch-style-controllers]
-
-Le mode par défaut couvre les manettes qui ne relèvent ni du mode Index et suivi des mains, ni du mode Vive et Windows Mixed Reality. Le jeu détecte le contact du pouce dès que l’un des signaux `Primary2DAxisTouch`, `PrimaryTouch` ou `SecondaryTouch` est actif. Il vérifie aussi l’activation de la gâchette (`TriggerTouch` ou `Trigger > 0`) et de la commande de préhension (`GripTouch` ou `Grip > 0`).
+Le mode par défaut s’applique aux manettes qui ne relèvent ni des modes Index et suivi des mains, ni des modes Vive et Mixed Reality. Le jeu vérifie si le pouce touche le stick analogique ou l’un des deux boutons de façade, si la gâchette est touchée ou même légèrement enfoncée et si la commande de préhension est touchée ou même légèrement serrée.
 
 | Contact du pouce | Gâchette | Préhension | Geste |
 | --- | --- | --- | --- |
@@ -57,11 +43,11 @@ Le mode par défaut couvre les manettes qui ne relèvent ni du mode Index et sui
 | oui | non | non | `5` signe de victoire |
 | oui | `> 0.5` | non | `6` cornes du rock |
 
-Les combinaisons absentes du tableau donnent `0`. Pour obtenir une fermeture progressive du poing, les trois commandes doivent être actives. Le degré de fermeture suit alors l’axe de préhension, indépendamment de la valeur de la gâchette.
+Toute autre combinaison donne `0`. La fermeture progressive du poing nécessite que les trois commandes soient actives, et sa valeur suit l’axe de préhension, indépendamment de celle de la gâchette.
 
-### Vive et Windows Mixed Reality [#vive-and-windows-mixed-reality]
+### Vive et Windows Mixed Reality
 
-Le jeu calcule un angle à partir de la position sur le pavé tactile (`Primary2DAxis`, ou la valeur de remplacement tant que la commande d’une emote reste enfoncée) et sélectionne le geste d’après le secteur occupé par le pouce. Dans la zone morte `VrViveGestureDeadZone`, la gâchette module la fermeture du poing. Si la préhension dépasse `0.5` sans clic sur le pavé tactile, le jeu renvoie `-1`.
+Le jeu interprète la position sur le pavé tactile (`Primary2DAxis`) comme un angle et détermine le geste selon le secteur où se trouve le pouce. Dans la zone morte au centre du pavé (30 % de son rayon), la gâchette détermine la fermeture progressive du poing. Serrer la commande de préhension au-delà de `0.5` sans cliquer sur le pavé donne `-1`.
 
 | Secteur du pavé tactile | Main gauche | Main droite |
 | --- | --- | --- |
@@ -73,33 +59,32 @@ Le jeu calcule un angle à partir de la position sur le pavé tactile (`Primary2
 | dans la zone morte, sans clic | valeur de la gâchette | valeur de la gâchette |
 | préhension `> 0.5`, sans clic | `-1` | `-1` |
 
-### Index et suivi des mains en XR [#index-and-xr-hand-tracking]
+### Index et suivi des mains en XR
 
-Pour chacun des cinq doigts, `Update_Gestures_Index` compare la flexion normalisée à deux seuils. Une valeur inférieure à `VrIndexLowerBound` correspond à une flexion faible, tandis qu’une valeur supérieure ou égale à `VrIndexUpperBound` correspond à une flexion forte.
+Le jeu compare la flexion des cinq doigts (de `0` pour un doigt tendu à `1` pour un doigt entièrement replié) aux seuils `0.5` et `0.75`.
 
-| Pouce | Index | Majeur | Annulaire | Auriculaire | Geste |
-| --- | --- | --- | --- | --- | --- |
-| faible | faible | faible | faible | faible | `-1` main ouverte |
-| au moins un doigt à flexion forte | | | | | valeur de la gâchette (fermeture progressive du poing), sauf si une ligne ci-dessous correspond |
-| faible | forte | forte | forte | forte | `2` pouce levé |
-| faible | faible | forte | forte | forte | `3` pistolet |
-| forte | faible | forte | forte | forte | `4` index pointé |
-| forte | faible | faible | forte | forte | `5` signe de victoire |
-| forte | forte | faible | forte | forte | `6` |
-| forte | sous le seuil haut | au moins au seuil bas | forte | sous le seuil haut | `6` cornes du rock |
-
-Le jeu enregistre le résultat dans `GestureRaw`. Avec les manettes Index, cette valeur détermine le geste si le suivi squelettique est actif ou si le jeu est configuré pour déduire les gestes du suivi des doigts. Avec le suivi des mains en XR, le geste est déterminé par `GestureRaw` si le suivi squelettique est activé et que la main n’interagit avec aucun bouton.
-
-## Avatars bloqués [#blocked-avatars]
-
-Lorsqu’un avatar est bloqué, `CVRBlockedAvatarController` affiche un maillage de main doté de sept blendshapes, qu’il anime à partir de `GestureLeft` et `GestureRight`. Le tableau donne l’indice du blendshape correspondant à chaque valeur de geste.
-
-| Geste | Indice du blendshape |
+| Flexion des doigts | Geste |
 | --- | --- |
-| `-1` main ouverte | `0` |
-| `4` index pointé | `1` |
-| `3` pistolet | `2` |
-| `5` signe de victoire | `3` |
-| toute autre valeur non nulle (par exemple un poing fermé progressivement) | `4` |
-| `2` pouce levé | `5` |
-| `6` cornes du rock | `6` |
+| Les cinq doigts en dessous de `0.5` | `-1` main ouverte |
+| Pouce en dessous de `0.5`, les quatre autres à `0.75` ou plus | `2` pouce levé |
+| Pouce et index en dessous de `0.5`, les trois autres à `0.75` ou plus | `3` pistolet |
+| Index en dessous de `0.5`, les quatre autres à `0.75` ou plus | `4` index pointé |
+| Index et majeur en dessous de `0.5`, pouce, annulaire et auriculaire à `0.75` ou plus | `5` signe de victoire |
+| Majeur en dessous de `0.5`, les quatre autres à `0.75` ou plus | `6` |
+| Index et auriculaire en dessous de `0.75`, majeur à `0.5` ou plus, pouce et annulaire à `0.75` ou plus | `6` cornes du rock |
+| Toute autre position avec au moins un doigt à `0.75` ou plus | valeur de la gâchette (fermeture progressive du poing) |
+| Toute autre position | la valeur précédente est conservée |
+
+Avec les manettes Index, le geste suit ce tableau lorsque Finger Gesture Recognition (Settings > Controls > VR Finger Tracking, activé par défaut) ou la détection des gestes à partir du suivi squelettique est active. Cette dernière est désactivée au départ sur les manettes Index. Pour changer de mode, appuyez sur le bouton principal de la manette gauche (si le mode à une main est désactivé), ou utilisez la commande `ControllerToggleGestures` dans SteamVR. L’activation de ce mode désactive aussi le suivi individuel des doigts. L’affichage tête haute indique chaque changement, sauf si l’option Skeletal Input Change est désactivée dans Settings > User Interface > HUD Notifications. Lorsque les deux modes de détection sont désactivés, le geste conserve sa dernière valeur.
+
+Avec le suivi des mains en XR, le geste suit le tableau lorsque la détection des gestes à partir du suivi squelettique et l’option Enable Hand Gestures (Settings > Experimental > OpenXR Hand Tracking, activée par défaut) sont toutes deux actives. Dans ce cas, la détection squelettique est activée au départ. Pour changer de mode, effectuez un pincement avec l’auriculaire de la main droite en orientant la paume vers le casque. Le geste conserve également sa dernière valeur tant que la paume de la main concernée est tournée vers le casque ou qu’un pincement amorcé dans cette position est maintenu, car le jeu interprète ces pincements comme des pressions sur des boutons.
+
+Dans SteamVR, la commande `ControllerLockGestures` peut aussi être affectée à un bouton. Elle fige le geste des deux mains jusqu’à la pression suivante.
+
+### Mode bureau et manette de jeu
+
+Avec les raccourcis par défaut, maintenez la touche Maj gauche pour la main gauche ou Maj droite pour la main droite, puis appuyez sur une touche de 1 à 8. La valeur du geste correspond au chiffre saisi moins deux. La touche 1 donne la main ouverte (`-1`), 2 la position neutre (`0`), 3 le poing complètement fermé (`1`), 4 le pouce levé, 5 le pistolet, 6 l’index pointé, 7 le signe de victoire et 8 les cornes du rock. Le geste reste actif jusqu’à ce qu’un autre soit sélectionné. Maj et 2 ramènent donc la main concernée en position neutre. Sur une manette de jeu, maintenez le bouton de tranche gauche ou droit et appuyez dans une direction de la croix directionnelle. Les huit directions, dans le sens horaire à partir du haut, correspondent aux chiffres de 1 à 8. C’est la façon la plus rapide de tester des animations de gestes sans casque.
+
+## Avatars masqués pour les autres joueurs
+
+Lorsqu’un joueur ne voit pas l’avatar d’un autre (avatar bloqué, filtré, en cours de chargement ou masqué à distance), il voit à sa place son [Lookalike](/avatars/lookalikes) ou la silhouette de secours. Aucun des deux ne lit `GestureLeft` ou `GestureRight`. Tous deux reproduisent la pose des doigts de l’avatar à partir de la cinématique inverse (IK) synchronisée sur le réseau. Les mouvements produits par les animations de gestes ou le suivi des doigts de l’avatar y sont donc visibles, à condition que le client du joueur qui regarde reçoive les données des doigts. L’avatar doit pour cela se trouver dans son champ de vision et être assez proche. Lorsqu’un joueur est masqué en raison de sa distance ou de son rang et représenté par un Lookalike, le client qui l’affiche demande uniquement les données du corps, et les doigts cessent de suivre les mouvements de l’avatar.

@@ -1,32 +1,34 @@
 ---
 title: "CVR Data Store"
-description: "Schlüssel-Wert-Speicher mit Einträgen aus dem Inspector, die das Spiel zur Laufzeit in ein Dictionary mit typisierten Werten lädt, damit sie sich per Code lesen und ändern lassen."
+description: "Liste benannter, typisierter Werte zur Eingabe im Inspector. Im aktuellen Spiel-Build können Skripte und Unity-Ereignisse diese Werte noch nicht lesen."
 tags: [cck, components, data, scripting]
 source: "ABI.CCK.Components.CVRDataStore (Assembly-CSharp.dll)"
-sourceHash: "7f9fe35120ff"
+sourceHash: "537e46dfaf7b"
 ---
 
-Im Inspector lassen sich in `CVRDataStore` benannte Werte mit festem Typ hinterlegen, etwa Zahlen, Zeichenketten, Vektoren, Farben, Objektreferenzen oder Arrays dieser Typen. Zur Laufzeit erzeugt das Spiel aus der Liste ein Dictionary in der Komponente, dessen Werte sich per Code lesen und ändern lassen. Die Laufzeitdaten werden weder dauerhaft gespeichert noch synchronisiert.
+In `CVRDataStore` lassen sich über den Inspector benannte Werte mit festem Datentyp hinterlegen, darunter Zahlen, Zeichenketten, Vektoren, Farben, Objektreferenzen und Arrays dieser Typen. Das Spiel lädt die Liste gemeinsam mit dem Inhalt. Die Daten werden weder dauerhaft gespeichert noch synchronisiert. Jede Kopie des Inhalts geht von den im Inspector festgelegten Werten aus.
 
 <Badge text="Freigegeben für Avatare, Props und Welten" variant="success" />
 
+## Zugriff auf die Daten [#what-can-read-it]
+
+Im aktuellen Spiel-Build lassen sich die Werte aus den Inhalten heraus noch weder lesen noch ändern. Über Unity-Ereignisse lässt sich nur die Komponente ein- oder ausschalten (`enabled`), und für WASM-Skripte fehlt die entsprechende API-Bindung. Im Build mit Skripting-Unterstützung können Lua-Skripte die Komponente abrufen, etwa über `DataStore` eines [CVR Spawnable](cvr-spawnable). Die Eigenschaft liefert den Store auf demselben GameObject wie das CVR Spawnable zurück. Fehlt dort ein Store, wird trotzdem ein Objekt anstelle von `nil` zurückgegeben. Eine Prüfung auf `nil` reicht daher nicht aus, um festzustellen, ob ein Store vorhanden ist. Das Lua-Objekt bietet allerdings nur die üblichen API-Elemente einer Komponente wie `enabled`, `gameObject` und `GetComponent`, aber keine Methoden des Stores. Ein Store lässt sich bereits mit Daten befüllen. Funktionen, die deren Auslesen voraussetzen, sollten jedoch noch nicht darauf aufbauen.
+
 ## Inspector [#inspector]
 
-Im Inspector lassen sich die Einträge der Liste Data Store Items neu anordnen. Jeder Eintrag enthält die folgenden Felder.
+Im Inspector erscheint eine Liste namens Data Store Items, deren Einträge sich neu anordnen lassen. Jeder Eintrag enthält die folgenden Felder.
 
 | Feld | Beschreibung |
-|------|--------------|
-| `key` | Name, unter dem der Wert hinterlegt ist. Neue Einträge erhalten den Namen `NewKey`. |
-| `type` | Datentyp des Eintrags, wählbar aus den unten aufgeführten Typen. |
-| `isArray` | Bei aktivierter Option Array speichert der Eintrag ein Array des gewählten Typs, sonst einen Einzelwert. |
-| value | Einzelwert oder Elemente des Arrays. Für Unity-Objekte bietet der Inspector eine Objektauswahl für das GameObject oder eine seiner Komponenten. |
-
-Die bearbeitbare Liste existiert nur im Editor. Bei der Validierung der Komponente werden die Einträge in `serializedBytes` serialisiert. Objektreferenzen werden zusätzlich in `serializedUnityObjects` abgelegt.
+|---|---|
+| `key` | Name des Werts. Neue Einträge erhalten den Namen `NewKey`. Haben zwei Einträge denselben Schlüssel, gilt beim Laden des Inhalts der weiter unten stehende Eintrag. |
+| `type` | Einer der unten aufgeführten unterstützten Datentypen. |
+| `isArray` | Option Array. Deaktiviert speichert der Eintrag einen Einzelwert, aktiviert ein Array des gewählten Typs. |
+| value | Wert oder Elemente des Arrays. Für Unity-Objekte steht eine Objektauswahl für das GameObject oder eine seiner Komponenten zur Verfügung. |
 
 ### Unterstützte Typen [#supported-types]
 
 | Typ | Einzelwert | Array |
-|-----|------------|-------|
+|---|---|---|
 | `UnityObject` | `Object` | `Object[]` |
 | `String` | `string` | `string[]` |
 | `Int` | `int` | `int[]` |
@@ -45,41 +47,6 @@ Die bearbeitbare Liste existiert nur im Editor. Bei der Validierung der Komponen
 | `Color` | `Color` | `Color[]` |
 | `LayerMask` | `LayerMask` | `LayerMask[]` |
 
-## API zur Laufzeit [#runtime-api]
-
-Beim Deserialisieren erzeugt die Komponente aus den gespeicherten Daten ein Dictionary mit typisierten Werten, auf das die folgenden öffentlichen Methoden zugreifen.
-
-| Methode | Beschreibung |
-|---------|--------------|
-| `bool SetValue<T>(string key, T value)` | Legt einen neuen Schlüssel an. Ist er bereits vorhanden, wird sein Wert nur aktualisiert, wenn der gespeicherte Typ genau `T` entspricht. Bei einer Typabweichung gibt die Methode `false` zurück. |
-| `bool SetValueForce<T>(string key, T value)` | Setzt den Wert für den Schlüssel und ersetzt dabei einen abweichenden gespeicherten Typ. |
-| `bool TryGetValue<T>(string key, out T value)` | Liest den Wert bei vorhandenem Schlüssel und übereinstimmendem Typ. |
-| `bool HasKey(string key)` | Prüft, ob der angegebene Schlüssel vorhanden ist. |
-| `bool HasKey<T>(string key)` | Prüft, ob für den Schlüssel ein Wert vom Typ `T` hinterlegt ist. |
-| `bool RemoveKey(string key)` | Löscht den angegebenen Schlüssel. |
-| `void Clear()` | Leert das Dictionary, indem alle Schlüssel entfernt werden. |
-| `string[] GetAllKeys()` | Liefert die derzeit im Dictionary enthaltenen Schlüssel. |
-| `Type GetValueType(string key)` | Liefert den zum Schlüssel gespeicherten Typ oder `null`, falls der Schlüssel fehlt. |
-
-Außer bei Unity-Objekten verlangt die Typprüfung eine exakte Übereinstimmung. Ein gespeichertes Objekt gilt bei der Prüfung als mit jedem `UnityEngine.Object`-Typ vereinbar und lässt sich daher mit dem jeweils benötigten konkreten Typ auslesen.
-
-```csharp
-if (store.TryGetValue("spawnHeight", out float height))
-    target.position += Vector3.up * height;
-
-store.SetValue("score", 10);      // creates an int key
-store.SetValue("score", 10f);     // false: stored type is int
-store.SetValueForce("score", 10f); // replaces it with a float
-```
-
-## Verhalten [#behaviour]
-
-Jede Instanz der Komponente verwaltet ihre eigenen Werte. Änderungen bleiben auf den jeweiligen Client beschränkt und gehen verloren, sobald das Spiel den Inhalt entlädt.
-
-Die Inhaltsdeskriptoren bieten direkten Zugriff auf den Speicher am selben GameObject. [CVR Avatar](cvr-avatar), [CVR Spawnable](cvr-spawnable) und [CVR World](cvr-world) (`CVRAvatar`, `CVRSpawnable` und `CVRWorld`) besitzen jeweils die Eigenschaft `DataStore`, die den `CVRDataStore` am selben GameObject zurückgibt oder `null` liefert, falls dort keiner vorhanden ist.
-
-Für Lua enthält das Spiel Überladungen von `TryGetValue`, `SetValue`, `SetValueForce`, `GetValueType`, `HasKey`, `RemoveKey`, `GetAllKeys` und `Clear`, die zwischen Lua-Werten und den gespeicherten Typen umwandeln und Arrays als Lua-Tabellen zurückgeben. Da der Lua-Wrapper für `CVRDataStore` in diesem Spiel-Build nur die Standard-API der Komponente zugänglich macht, sollten vor dem Einsatz der Überladungen die Lua-Bindungen geprüft werden.
-
 ## Verwandte Themen [#related]
 
-Der [CVR Variable Buffer](cvr-variable-buffer) speichert einen einzelnen Float-Wert, den interaktive Objekte und Parameter-Streams lesen und schreiben können. Die Implementierung verteilt sich auf `ABI.CCK.Components.CVRDataStore` und `ABI_RC.Core.Base.UGCDescriptor` in `Assembly-CSharp.dll` sowie auf `CVRDataStoreEditor` in `Assembly-CSharp-Editor.dll`.
+Für einen einzelnen Float-Wert, den interaktive Objekte und Parameter-Streams lesen und schreiben können, eignet sich der [CVR Variable Buffer](cvr-variable-buffer).

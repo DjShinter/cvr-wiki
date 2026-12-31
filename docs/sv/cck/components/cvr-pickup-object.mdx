@@ -1,80 +1,92 @@
 ---
 title: "CVR Pickup Object"
-description: "Låter spelare greppa ett GameObject och styr greppsätt, greppavstånd, övertagande, fästning och kast."
+description: "Gör ett GameObject gripbart för spelare, med inställningar för grepp, övertagande, greppavstånd, fästning och kast."
 source: "ABI.CCK.Components.CVRPickupObject (Assembly-CSharp.dll)"
-sourceHash: "754e36a74568"
+sourceHash: "29f297b5c1e2"
 ---
 
-CVR Pickup Object läggs till på objekt som spelare ska kunna greppa med händerna eller med markören i skrivbordsläge. Fälten styr vem som får ta objektet från en annan spelare och på vilket avstånd objektet kan greppas, hur det ligger och rör sig i handen, var det kan fästa och hur hårt det kastas.
+Lägg till CVR Pickup Object på objekt som ska gå att greppa med händerna eller med markören i skrivbordsläge. Fälten styr vem som får ta objektet från en annan spelare, hur långt bort det kan greppas, hur det ligger i handen, var det fäster, hur det rör sig medan det hålls och hur hårt det kastas.
 
 <Badge text="Tillåten på props och i världar" variant="success" />
 
-Objektet går bara att greppa om en collider sitter på samma GameObject som komponenten. I spelet ärver komponenten från `Pickupable` och lägger vid `Awake` till en kinematisk `Rigidbody` utan gravitation om en sådan saknas. Om det saknas en [CVR Shared Physics Controller](cvr-shared-physics-controller) läggs även den komponenten till.
+En collider måste finnas på samma GameObject för att objektet ska gå att greppa. När innehållet läses in lägger spelet till en kinematisk `Rigidbody` utan gravitation om en sådan saknas, och även en [CVR Shared Physics Controller](cvr-shared-physics-controller) om den saknas.
+
+Ett gripbart objekt synkroniseras inte automatiskt. I en värld behövs en [CVR Object Sync](cvr-object-sync) på samma GameObject för att andra spelare ska se objektets rörelser och vem som håller det. På en prop placeras komponenten på samma GameObject som [CVR Spawnable](cvr-spawnable) eller på någon av dess transformkomponenter för delsynkning. På andra objekt syns rörelsen bara för spelaren som håller objektet. Testa med två klienter genom att greppa och kasta objektet på den ena och observera den andra.
 
 ## Fält [#fields]
 
-I Inspector är fälten grupperade under Rules, Grip and Snap och Physics.
+I Inspector delas fälten in i Rules, Grip and Snap och Physics.
 
 ### Rules [#rules]
 
 | Namn | Typ | Standardvärde | Beskrivning |
-|-----|-----|--------------|-------------|
-| `autoHold` | `bool` | `false` | Objektet hålls kvar när insignalen för greppet upphör och släpps först när spelaren aktivt släpper objektet. |
-| `disallowTheft` | `bool` | `false` | Ett objekt som hålls av en spelare kan inte tas av någon annan. |
-| `disableObjectPushPull` | `bool` | `false` | Hindrar spelaren från att skjuta objektet ifrån sig eller dra det närmare medan det hålls. Gäller bara greppet `Free`. |
-| `maximumGrabDistance` | `float` | `5` | Största greppavstånd i meter, begränsat till `0`-`100`. Värdet `0` tillåter bara grepp alldeles intill objektet. I skrivbordsläge ökar spelet greppavståndet med `1.5 * playSpaceScale`. |
+|---|---|---|---|
+| `autoHold` | `bool` | `false` | Greppet behålls när insignalen för greppet upphör och objektet hålls kvar tills spelaren aktivt släpper det. |
+| `disallowTheft` | `bool` | `false` | Andra spelare kan inte greppa objektet medan någon håller det. |
+| `disableObjectPushPull` | `bool` | `false` | Hindrar spelaren från att skjuta det hållna objektet bort från sig eller dra det närmare. Gäller bara greppet `Free`. |
+| `maximumGrabDistance` | `float` | `5` | Största greppavstånd i meter, från `0` till `100`. I VR innebär `0` att grepp bara är möjligt alldeles intill objektet. I skrivbordsläge lägger spelet till 1,5 m skalat efter avatarens vypunktshöjd (1,5 m vid en vypunkt på 1,6 m, 0,75 m vid 0,8 m), så även ett objekt med värdet `0` kan greppas på ett visst avstånd. Det totala avståndet begränsas till `100`. |
 
 ### Grip and Snap [#grip-and-snap]
 
 | Namn | Typ | Standardvärde | Beskrivning |
-|-----|-----|--------------|-------------|
-| `gripType` | `GripType` | `Free` | Med `Free` (`1`) ligger greppet kvar där spelaren tog tag i objektet, som kan roteras, skjutas bort eller dras närmare. Med `Origin` (`2`) rättas objektet in så att `gripOrigin` sammanfaller med handens position och orientering. |
-| `gripOrigin` | `Transform` | | Handens position och orientering för greppet `Origin`, som är den enda grepptyp där fältet visas. I skrivbordsläge används barnobjektet `[Desktop]` under den angivna referensen, vilket gör det möjligt att ange ett separat grepp för det läget. |
-| `snappingReferences` | `List<SnappingReference>` | tom lista | Punkter på objektet som kan fästa vid en [CVR Snapping Point](cvr-snapping-point). Varje fästreferens anger en punkt med `referencePoint` (`Transform`) och en tillåten typ med `allowedType` (`string`, som jämförs med fästpunktens typ). |
-| `ikReference` | `Transform` | | Valfritt IK-mål som styr handens position och orientering medan objektet hålls. |
+|---|---|---|---|
+| `gripType` | `GripType` | `Free` | `Free` (`1`): objektet behåller greppunkten och kan roteras, skjutas bort eller dras närmare. `Origin` (`2`): objektet rättas in så att `gripOrigin` sammanfaller med handen. |
+| `gripOrigin` | `Transform` | | Handens position och orientering för greppet `Origin` (visas bara för den grepptypen). I skrivbordsläge används i stället ett barnobjekt med namnet `[Desktop]` under referensen, så att ett separat grepp kan ställas in. Spelet växlar mellan de två när spelaren byter mellan skrivbordsläge och VR, oavsett vilket läge objektet lästes in i. |
+| `snappingReferences` | `List<SnappingReference>` | tom lista | Punkter på objektet som kan fästa vid en [CVR Snapping Point](cvr-snapping-point). Varje post har `referencePoint` (`Transform`) och `allowedType` (`string`, som jämförs med fästpunktens typ). |
+| `ikReference` | `Transform` | | Valfritt IK-mål för handens position och orientering medan objektet hålls. |
 
 ### Physics [#physics]
 
 | Namn | Typ | Standardvärde | Beskrivning |
-|-----|-----|--------------|-------------|
-| `moveMode` | `MoveMode` | `Rigidbody` | `Rigidbody (Physics)` tar viss hänsyn till kollisioner och uppdaterar fysikkroppen sent i `FixedUpdate`. För en icke-kinematisk kropp sätts hastigheten, för en kinematisk kropp sätts positionen och rotationen. `Transform (Update)` skriver direkt till objektets Transform sent i `Update` och bortser från kollisioner. |
-| `collisionWithPlayer` | `CollisionWithPlayer` | `DisableWhileHeldAndColliding` | `DisableWhileHeldAndColliding` (`0`), `DisableWhileHeld` (`1`) eller `DontDisable` (`2`) styr hur objektet kolliderar med spelaren medan det hålls. |
-| `throwForceMultiplier` | `float` | `1.5` | Faktor som kaststyrkan multipliceras med när spelaren släpper objektet. |
-| `throwForceMinVelocity` | `float` | `1` | Lägsta hastighet vid vilken kastfaktorn används. |
-| `updateWithPhysics` | `bool` | `true` | Äldre fält som har ersatts av `moveMode` och bara läses när äldre gripbara objekt migreras. |
-| `version` | `int` | `1` på nya komponenter | Version för komponentens data (`LATEST_VERSION = 1`). |
+|---|---|---|---|
+| `moveMode` | `MoveMode` | `Rigidbody` | `Rigidbody (Physics)`: vid varje fysiksteg anges hastigheten för en icke-kinematisk fysikkropp eller flyttas en kinematisk fysikkropp. Tar viss hänsyn till kollisioner. `Transform (Update)`: flyttar transformkomponenten varje bildruta och ignorerar kollisioner. |
+| `collisionWithPlayer` | `CollisionWithPlayer` | `DisableWhileHeldAndColliding` | `DisableWhileHeldAndColliding` (`0`), `DisableWhileHeld` (`1`) eller `DontDisable` (`2`). Styr kollisionen mellan det hållna objektet och spelaren. |
+| `throwForceMultiplier` | `float` | `1.5` | Multiplikator för kaststyrkan när objektet släpps. |
+| `throwForceMinVelocity` | `float` | `1` | Lägsta hastighet för att multiplikatorn ska tillämpas. |
+| `updateWithPhysics` | `bool` | `true` | Äldre fält, ersatt av `moveMode`. Läses bara vid uppgradering av äldre gripbara objekt. |
+| `version` | `int` | `1` på nya komponenter | Dataversion. `1` är den aktuella versionen. |
 
-### Migrering av äldre gripbara objekt [#migration-of-old-pickups]
+### Uppgradering av äldre gripbara objekt [#migration-of-old-pickups]
 
-Ett gripbart objekt med `version` `0` uppgraderas till version `1` både av CCK i `OnValidate` och av spelet i `Start`. Om `updateWithPhysics` var avstängt eller `gripType` är `Origin`, sätts `moveMode` till `Transform`. När `maximumGrabDistance` är `0`, vilket tidigare betydde obegränsat greppavstånd, ändras värdet till `100`.
+En komponent med `version` `0` uppgraderas till version `1` av CCK vid redigering och av spelet vid inläsning. Om `updateWithPhysics` var avstängt eller `gripType` är `Origin` ändras `moveMode` till `Transform`. Ett `maximumGrabDistance` på `0`, som tidigare betydde obegränsat avstånd, ändras till `100`.
 
-### Fält som bara finns i spelet [#game-only-fields]
+### Distansgrepp [#telepathic-grab]
 
-I spelets klass finns även `disableTelepathicGrab`, men eftersom CCK inte serialiserar fältet är distansgrepp alltid tillåtet på uppladdade gripbara objekt. I spelets `SnappingReference` finns dessutom `target`, `distance` (standardvärde `9999`) och ett cachat `point`. Inget av dessa fält skrivs av CCK.
+CCK saknar inställning för distansgrepp (att dra ett gripbart objekt till handen på avstånd), så funktionen är aktiverad för alla uppladdade gripbara objekt. I en build med skriptstöd kan ett Lua-skript stänga av den för ett gripbart objekt i det egna innehållet genom att sätta `disableTelepathicGrab` till `true`, och slå på den igen med `false`.
 
 ## Beteende [#behaviour]
 
-För att `CanPickup` ska vara sant måste objektet vara gripbart och aktivt, komponenten vara aktiverad och objektet ha en aktiverad collider. Om `disallowTheft` är på får objektet dessutom inte hållas av någon annan spelare.
+En spelare kan greppa objektet när det är gripbart, aktivt och aktiverat, har en aktiverad collider och (om `disallowTheft` är på) inte hålls av någon annan.
 
-Vid `Start` sparas objektets aktuella position och rotation som respawnläge. Objektet återställs till det sparade läget om det faller under världens respawnhöjd, eller under `-100` om världens värde saknas.
+När objektet läses in sparas dess aktuella position och orientering för respawn, och världens respawnhöjd (eller `-100`) används som respawnhöjd. Om objektet faller under den höjden återställs det.
 
-I spelets gizmovy visas greppets referenspunkt med samma handformade trådmodell som i redigeraren.
+När gizmos vid körtid är aktiverade i spelets inställningar under Experimental, inklusive alternativet för gripbara objekt, ritas colliders på objektets GameObject som genomskinliga vita former. Den handformade gizmon för greppets origo visas bara i Unity-redigeraren.
 
-## API vid körning [#runtime-api]
+## Reaktioner på grepp [#reacting-to-grabs]
+
+För att utlösa en åtgärd när en spelare greppar, släpper eller använder objektet (trycker på interaktionsknappen, avtryckaren i VR, medan objektet hålls), lägg till en [CVR Interactable](cvr-interactable) på samma GameObject med åtgärder för On Pickup Grab, On Pickup Drop, On Pickup Use Down eller On Pickup Use Up. Komponenten meddelar bara en CVR Interactable på samma GameObject, aldrig på ett föräldra- eller barnobjekt. En åtgärd av typen Method Call kan även anropa en metod i ett WASM-skript (se [Anrop av skript från Unity-händelser](/wasm/unity-events-rewiring)).
+
+## Unity-händelser och Lua [#unity-events-and-lua]
+
+Unity-händelser kan anropa `SetAutoHold`, `ForceRelease` och `ForcePickup` samt sätta `IsPickupable` och `enabled`. [Tillåtna komponenter](/cck/allowed-components) listar även `Drop`, `ResetLocation` och `ResetFlungStatus` eftersom spelet accepterar dem. CCK-komponenten saknar dem dock, så de går inte att välja i händelsernas Inspector. Lua-skript i en build med skriptstöd kan använda samtliga medlemmar nedan.
 
 | Medlem | Beskrivning |
 |---|---|
-| `IsPickupable` | Skrivbar egenskap. Om värdet sätts till falskt går objektet inte längre att greppa, men den som redan håller det kan hålla kvar det. |
-| `SetAutoHold(bool)` | Sätter värdet för `autoHold`. |
-| `ForceRelease()` | Får den lokala spelaren att släppa objektet om spelaren håller det. |
-| `ForcePickup()` | Placerar objektet i den lokala spelarens hand. |
-| `SetRespawnLocation(Vector3, Quaternion)` | Anger en ny position och rotation för respawn. |
-| `SetRespawnHeight(float)` | Ändrar den höjd under vilken objektet återställs. |
-| `ResetLocation()` | Återställer objektets position och rotation till respawnläget. Om den lokala spelaren håller objektet släpps det, och om fysikkroppen är icke-kinematisk nollställs dess hastighet. |
-| `GetTimeSinceGrabStart()` | Antal sekunder som gått sedan det pågående greppet inleddes (`GrabStartTime`). |
-| `IsTelepathicGrabbed` | Sant medan objektet flyger mot spelarens hand vid ett distansgrepp. |
-| `Initialized` | Sant efter att `Start` har körts. |
+| `IsPickupable` | Kan ändras. När värdet är falskt går objektet inte att greppa (ett befintligt grepp släpps inte). |
+| `SetAutoHold(bool)` | Ändrar `autoHold`. |
+| `ForceRelease()` | Släpper objektet om den lokala spelaren håller det. |
+| `ForcePickup()` | Plockar upp objektet i den lokala spelarens hand. |
+| `SetRespawnLocation(Vector3, Quaternion)` | Anger ny position och orientering för respawn. |
+| `SetRespawnHeight(float)` | Anger ny höjdgräns för återställning av objektet. |
+| `ResetLocation()` | Flyttar tillbaka objektet till dess position och orientering för respawn, släpper det om den lokala spelaren håller det och nollställer hastigheten för en icke-kinematisk fysikkropp. |
+| `GetTimeSinceGrabStart()` | Antal sekunder sedan det aktuella greppet började (`GrabStartTime`). |
+| `IsTelepathicGrabbed` | Sant medan objektet dras till den lokala spelarens hand. Värdet återställs när komponenten inaktiveras. |
+| `IsPickedUp`, `IsGrabbedByMe` | Sant medan den lokala spelaren håller objektet. |
+| `IsHeldByOther` | Sant medan en annan spelare håller objektet eller drar det till handen (kräver att objektet synkroniseras). |
+| `Initialized` | Sant när komponentens konfiguration efter inläsning är klar. |
+
+Lua kan också läsa alla fält under [Fält](#fields) på valfritt gripbart objekt och ändra samtliga utom `maximumGrabDistance` på ett gripbart objekt i det egna innehållet. [CCK- och RCC-bindningar](/lua/api/bindings-cck) listar övriga medlemmar.
 
 ## Vidare läsning [#related]
 
-Komponenten och dess inställningar definieras av `ABI.CCK.Components.CVRPickupObject`, `CollisionWithPlayer` och `ABI.CCK.Components.SnappingReference` i `Assembly-CSharp.dll`. Närliggande funktioner beskrivs på sidorna [CVR Interactable](cvr-interactable), [CVR Spawnable](cvr-spawnable), [CVR Snapping Point](cvr-snapping-point) och [CVR Object Sync](cvr-object-sync).
+Se även [CVR Interactable](cvr-interactable), [CVR Spawnable](cvr-spawnable), [CVR Snapping Point](cvr-snapping-point) och [CVR Object Sync](cvr-object-sync).

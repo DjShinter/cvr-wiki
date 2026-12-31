@@ -1,71 +1,79 @@
 ---
 title: "CVR Lua Client Behaviour"
-description: "プロップ、アバター、ワールドに割り当てた Lua スクリプトをクライアント側で実行し、Unity のライフサイクルや入力、CVR API のイベントをスクリプトに渡します。"
+description: "プロップ、アバター、ワールドで Lua スクリプトをクライアント側で実行し、Unity のライフサイクルや入力、CVR API のイベントを受け取れるようにします。"
 tags: [cck, components, lua, scripting]
 source: "ABI.CCK.Components.CVRLuaClientBehaviour (Assembly-CSharp.dll)"
-sourceHash: "d3df66cb1742"
+sourceHash: "3de190148e1b"
 ---
 
-アバター、プロップ、ワールドに CVR Lua Client Behaviour を追加すると、割り当てた Lua スクリプトのアセットをクライアント側で実行できます。Unity や ChilloutVR でイベントが発生すると、ゲームは `Start`、`Update`、`OnPlayerJoined` など、対応する関数がスクリプトに定義されている場合にその関数を呼び出します。
+アバターやプロップ、ワールドで Lua スクリプトのアセットをクライアント側で実行するには、CVR Lua Client Behaviour を使います。Unity や ChilloutVR のイベントが発生すると、ゲームはスクリプトに定義された `Start`、`Update`、`OnPlayerJoined` などの対応する関数を呼び出します。
 
-<Badge text="許可対象：アバター、プロップ、ワールド" variant="success" />
+<Badge text="許可対象：アバター、プロップ、ワールド（スクリプティング対応ビルドのみ）" variant="success" />
 
-コンポーネントメニューの **ChilloutVR/CVR Lua ClientBehaviour** から追加します。このコンポーネントは `CVRBaseLuaBehaviour` を継承しており、`IStateMachineCallbackReceiver` を実装しているため、Animator のステートマシンからのコールバックもスクリプトに渡ります。
+コンポーネントメニューでは ChilloutVR/CVR Lua ClientBehaviour と表示されます。Animator のステートからも、ステートビヘイビアーの [State Machine Callback Sender](/cck/state-behaviours/state-machine-callback-sender) を使ってスクリプトを呼び出せます。
+
+Lua が動作するのはスクリプティング対応ビルド（public-scripting ブランチ）だけです。安定版のビルドではこのコンポーネント自体が許可されていないため、アバター、プロップ、ワールドの読み込み時にすべて除去され、スクリプトは実行されません。
 
 :::note
-このページでは、コンポーネントのフィールドと、スクリプトで実装できるイベント関数を説明します。スクリプトの書き方は、[Lua の解説](/lua)にある [Hello World](/lua/hello-world) から確認できます。
+このページではコンポーネントのフィールドと、スクリプトに実装できるイベント関数を説明します。スクリプトの書き方は、[Lua の解説](/lua) の [Hello World](/lua/hello-world) から確認できます。
 :::
 
 ## フィールド [#fields]
 
 | 名前 | 型 | 既定値 | 説明 |
 |----------------|-----------------|---------|-------------|
-| `asset` | `CVRLuaScript` | なし | 実行するスクリプトのアセットです。指定は必須です。`CVRLuaScript` は、スクリプトの本文（`m_ScriptText`）とソースのパス（`m_ScriptPath`）を保持する ScriptableObject です。 |
-| `localOnly` | `bool` | `true` | 基底クラスで宣言されています。アニメーションのキーは設定できません。有効にすると、アバターでは着用者、プロップではスポーンしたプレイヤーのクライアントでのみスクリプトが実行されます。現時点ではワールドでこの設定は無視されます。 |
-| `boundObjects` | `BoundObject[]` | 空 | 基底クラスで宣言されています。スクリプトの起動時に渡される名前とオブジェクトの組です。 |
+| `asset` | `CVRLuaScript` | なし | 実行するスクリプトのアセット（プロジェクトにインポートした `.lua` ファイル）です。必須です。 |
+| `localOnly` | `bool` | `true` | アニメーションのキーを設定できません。アバターでは使用しているプレイヤーのクライアント、プロップではスポーンしたプレイヤーのクライアントに限ってスクリプトが動作します。現時点ではワールドでこの設定は無視されます。 |
+| `boundObjects` | `BoundObject[]` | 空 | スクリプトの起動時に渡す名前とオブジェクトの組です。 |
 
 ### BoundObject [#boundobject]
 
 | 名前 | 型 | 説明 |
 |--------------|----------------------|-------------|
-| `name` | `string` | スクリプトからオブジェクトを参照するときに使うキーです。 |
-| `boundThing` | `UnityEngine.Object` | GameObject、コンポーネント、Animator、AudioSource など、任意の Unity オブジェクトです。 |
+| `name` | `string` | スクリプトがオブジェクトを参照するときのキーです。 |
+| `boundThing` | `UnityEngine.Object` | ゲームオブジェクト、コンポーネント、Animator、Audio Source など、任意の Unity オブジェクトです。 |
 
 ## 対応するイベント関数 [#supported-event-functions]
 
-スクリプトには、Unity のメッセージと同じ名前の関数に加え、CVR 固有のイベント関数も定義できます。使える Lua 関数は次のとおりです。
+スクリプトには、以下の Lua 関数を自由に実装できます。Unity のメッセージ名に加え、CVR 固有のイベントにも対応しています。
 
 | 分類 | 関数 |
 |-------|-----------|
-| ライフサイクル | `Awake`、`Start`、`OnDestroy`、`Update`、`FixedUpdate`、`LateUpdate`、`OnEnable`、`OnDisable`、`OnApplicationQuit`、`OnApplicationPause`、`OnApplicationFocus` |
-| 衝突 | `OnCollisionEnter`、`OnCollisionExit`、`OnCollisionStay`、`OnCollisionEnter2D`、`OnCollisionExit2D`、`OnCollisionStay2D` |
-| トリガー | `OnTriggerEnter`、`OnTriggerExit`、`OnTriggerStay`、`OnTriggerEnter2D`、`OnTriggerExit2D`、`OnTriggerStay2D` |
-| コントローラーとジョイント | `OnControllerColliderHit`、`OnJointBreak`、`OnJointBreak2D` |
-| UI と Transform | `OnCanvasGroupChanged`、`OnRectTransformRemoved`、`OnRectTransformDimensionsChange`、`OnTransformChildrenChanged`、`OnTransformParentChanged`、`OnBeforeTransformParentChanged` |
-| マウス | `OnMouseDown`、`OnMouseEnter`、`OnMouseDrag`、`OnMouseExit`、`OnMouseOver`、`OnMouseUp`、`OnMouseUpAsButton` |
-| Animator | `OnAnimatorMove`、`OnAnimatorIK` |
-| レンダリング | `OnRenderImage`、`OnPostRender`、`OnPreCull`、`OnPreRender`、`OnRenderObject`、`OnWillRenderObject`、`OnBecameVisible`、`OnBecameInvisible` |
-| パーティクル | `OnParticleCollision`、`OnParticleSystemStopped`、`OnParticleTrigger`、`OnParticleUpdateJobScheduled` |
-| CVR API | `OnPlayerJoined`、`OnPlayerLeft`、`OnInstanceConnected`、`OnInstanceDisconnected`、`OnInstanceConnectionLost`、`OnInstanceConnectionRecovered`、`OnLocalPlayerAvatarLoaded`、`OnLocalPlayerAvatarClear`、`OnRemotePlayerAvatarLoaded`、`OnRemotePlayerAvatarClear`、`OnSpawnableCreated`、`OnSpawnableDestroyed` |
-| VR モード | `OnPreVRModeSwitch`、`OnPostVRModeSwitch`、`OnFailedVRModeSwitch` |
-| 更新後のイベント | `OnPostFixedUpdate`、`OnPostUpdate`、`OnPostLateUpdate` |
-| ステートマシン | `OnStateMachineEnter`、`OnStateMachineExit` |
-| 実行時のギズモ | `OnDrawRuntimeGizmos` を定義すると、コンポーネントが `RuntimeGizmo` を追加します。ギズモを描画できるコンテキストで、`LateUpdate` からこの関数が呼ばれます。 |
+| ライフサイクル | `Awake`, `Start`, `OnDestroy`, `Update`, `FixedUpdate`, `LateUpdate`, `OnEnable`, `OnDisable`, `OnApplicationQuit`, `OnApplicationPause`, `OnApplicationFocus` |
+| 衝突 | `OnCollisionEnter`, `OnCollisionExit`, `OnCollisionStay`, `OnCollisionEnter2D`, `OnCollisionExit2D`, `OnCollisionStay2D` |
+| トリガー | `OnTriggerEnter`, `OnTriggerExit`, `OnTriggerStay`, `OnTriggerEnter2D`, `OnTriggerExit2D`, `OnTriggerStay2D` |
+| コントローラーとジョイント | `OnControllerColliderHit`, `OnJointBreak`, `OnJointBreak2D` |
+| UI と Transform | `OnCanvasGroupChanged`, `OnRectTransformRemoved`, `OnRectTransformDimensionsChange`, `OnTransformChildrenChanged`, `OnTransformParentChanged`, `OnBeforeTransformParentChanged` |
+| マウス | `OnMouseDown`, `OnMouseEnter`, `OnMouseDrag`, `OnMouseExit`, `OnMouseOver`, `OnMouseUp`, `OnMouseUpAsButton` |
+| Animator | `OnAnimatorMove`, `OnAnimatorIK` |
+| レンダリング | `OnRenderImage`, `OnPostRender`, `OnPreCull`, `OnPreRender`, `OnRenderObject`, `OnWillRenderObject`, `OnBecameVisible`, `OnBecameInvisible` |
+| パーティクル | `OnParticleCollision`, `OnParticleSystemStopped`, `OnParticleTrigger`, `OnParticleUpdateJobScheduled` |
+| CVR API | `OnPlayerJoined`, `OnPlayerLeft`, `OnInstanceConnected`, `OnInstanceDisconnected`, `OnInstanceConnectionLost`, `OnInstanceConnectionRecovered`, `OnLocalPlayerAvatarLoaded`, `OnLocalPlayerAvatarClear`, `OnRemotePlayerAvatarLoaded`, `OnRemotePlayerAvatarClear`, `OnSpawnableCreated`, `OnSpawnableDestroyed` |
+| VR モード | `OnPreVRModeSwitch`, `OnPostVRModeSwitch`, `OnFailedVRModeSwitch` |
+| 更新後のイベント | `OnPostFixedUpdate`, `OnPostUpdate`, `OnPostLateUpdate` |
+| ステートマシン | `OnStateMachineEnter`, `OnStateMachineExit` |
+| 実行時のギズモ | `OnDrawRuntimeGizmos`。プレイヤーが実験的機能のギズモを有効にし、ギズモの種類として Lua もオンにしている間、毎フレームの終盤に呼び出されます。スクリプトからデバッグ用の形状を描画できます。 |
 
-CVR API のイベントや衝突イベントでは、Unity のオブジェクトがそのまま渡るのではなく、Lua 用の `_LUAINSTANCE_*` オブジェクトとして渡ります。`_LUAINSTANCE_ScriptedPlayer`、`_LUAINSTANCE_ScriptedCollision`、`_LUAINSTANCE_ScriptedRenderTexture` など、それぞれのラッパーで使える機能は Lua API のドキュメントで確認できます。
+CVR API のイベントと衝突イベントでは、Unity の型がそのまま渡るのではなく、Lua API のほかの機能と共通のプレイヤー、衝突、テクスチャのオブジェクトが渡されます。イベントごとの引数は [イベント](/lua/api/events)、各オブジェクトで使える機能は [Lua API](/lua/api) の各ページで確認できます。
 
-## 実行時の動作 [#execution-notes]
+## 実行時の注意点 [#execution-notes]
 
-コンポーネントは `Start` で、スクリプトに対応する関数が定義されているイベントに限ってリスナーを登録し、`OnDestroy` でその登録を解除します。
+関数が呼び出されるのはスクリプトに定義されていて、コンポーネントが存在する間だけです。コンポーネントの破棄後は何も呼び出されません。
 
-タイムアウトは、イベント関数の呼び出し 1 回につき 1000 ms、スクリプトの読み込みと初回実行には 5000 ms です。どちらかの制限時間を超えると、ゲームはそのスクリプトをクラッシュしたものとして扱います。
+イベントの呼び出しには 1 回につき 1 秒、スクリプトのトップレベルのコードには 5 秒の制限があります。制限時間を超えると、`Method <name> took too long to execute.` というエラーで処理が停止します。イベント内で Lua のエラーが発生すると、タイムアウトも含め、そのスクリプトの実行は打ち切られます。ゲームは `Script Runtime Exception (Deferred): ...` を `[Lua]` で始まる行として `Player.log` に記録し、コンポーネントを無効にします。コンテンツを読み込み直すまで、そのコンポーネントの関数は呼び出されません。トップレベルのコードのエラーは `Script Runtime Exception: ...` として、構文解析できないコードは `Syntax Error: ...` として記録されます。実行時エラーの場合、エラーが起きた行より前に定義された関数は引き続きイベントから呼び出されます。詳細は [イベント](/lua/api/events#when-something-goes-wrong) を参照します。
 
-Unity のイベント関数は、スクリプトから直接呼び出せません。たとえば Lua のコードで `Update()` を呼び出すと、「Game Event function, and can't be manually called!」というエラーが発生します。
+Unity のイベント関数をスクリプトから直接呼び出すことはできません。たとえば Lua で `Update()` を呼び出すと、「Game Event function, and can't be manually called!」というエラーが発生します。
+
+## 実行されるクライアント [#where-it-runs]
+
+| コンテンツ | スクリプトを実行するプレイヤー |
+|---------|---------------------|
+| ワールド | インスタンス内の全プレイヤーです。`localOnly` は無視され、プレイヤーのコンテンツフィルターでワールドスクリプトが停止することもありません。 |
+| アバター | `localOnly` がオンならアバターを使用しているプレイヤーだけです。オフなら、そのアバターをクライアントで読み込んだ全プレイヤーで実行されます（Lookalike や代替モデルを表示しているプレイヤーは対象外です）。ただし、コンテンツフィルターで Scripts が除去される場合を除きます（アバターを強制表示するとフィルターが上書きされます）。スクリプトが実行されないコピーにもコンポーネントは残りますが、動作しません。 |
+| プロップ | `localOnly` がオンならスポーンしたプレイヤーだけです。それ以外のプレイヤーのコピーからはコンポーネントが除去されます。オフなら、プロップの Scripts をコンテンツフィルターで許可している全プレイヤーで実行されます。 |
+
+クライアントごとに個別のスクリプトのコピーが実行されるため、プレイヤー間で状態を共有するには Lua API のネットワーク通信機能を使います。
 
 ## 関連ページ [#related]
 
-プロップ、ワールド、アバターのコンポーネントについては、それぞれ [CVR Spawnable](cvr-spawnable)、[CVR World](cvr-world)、[CVR Avatar](cvr-avatar) で確認できます。
-
-## 実装の参照先 [#source]
-
-コンポーネントとスクリプトアセットの実装は、`Assembly-CSharp.dll` の `ABI.CCK.Components.CVRLuaClientBehaviour`、`ABI.CCK.Components.CVRBaseLuaBehaviour`、`ABI.CCK.Components.ScriptableObjects.CVRLuaScript` にあります。
+関連するコンポーネントは [CVR Spawnable](cvr-spawnable)、[CVR World](cvr-world)、[CVR Avatar](cvr-avatar) の各ページで確認できます。

@@ -1,26 +1,26 @@
 ---
 title: "05: Notizblock mit Dateispeicher"
-description: Ein Notizblock für Welten, der Text über Ereignisse der Benutzeroberfläche entgegennimmt, Weltberechtigungen anfordert und den Text mit FileStorage auf dem Datenträger speichert.
+description: Ein Notizblock für Welten, der Text mit FileStorage auf dem Datenträger speichert, Weltberechtigungen anfordert und Eingaben über Ereignisse der Benutzeroberfläche entgegennimmt.
 tags: [wasm, examples, storage]
 source: docs/examples/05_Notepad.cs
-sourceHash: "789074d8c654"
+sourceHash: "0defd506ec88"
 ---
 
-Der Notizblock lässt sich nur in Welten verwenden und speichert Text über mehrere Sitzungen hinweg auf dem Datenträger. Wenn das `TMP_InputField` bei einer Änderung `onValueChanged(string)` auslöst, gibt der umgeleitete persistente UnityEvent-Aufruf den aktuellen Text an `OnTextChanged(string)` weiter. Über die Schaltflächen Save, Load und Clear lässt sich der Text mit `FileStorage` in einer Datei speichern, aus ihr laden oder löschen. Beim Laden übernimmt das Skript den Text wieder in das Eingabefeld. Beim ersten Start fordert das Skript die Berechtigung `FileStorageApiAllowed` mit einem Speicherkontingent von 64 KB an. Lehnt der Spieler die Anfrage ab, bleibt die Oberfläche bedienbar und zeigt eine Statusmeldung an.
+Dieser Notizblock für Welten speichert Text über mehrere Besuche hinweg auf dem Computer des Spielers. Der Spieler gibt Text in ein `TMP_InputField` ein und kann ihn über die Schaltflächen Save, Load und Clear mit `FileStorage` in einer Datei speichern, daraus laden und löschen. Beim ersten Laden fordert das Skript die Berechtigung für den Dateispeicher mit einem Speicherkontingent von 64 KB an. Auch bei einer Ablehnung bleibt es mit einer entsprechenden Statusmeldung funktionsfähig. Dateispeicher gibt es nur in Welten.
 
-## Einrichtung der Szene im Weltkontext [#scene-setup-world-context]
+## Einrichtung der Szene
 
-1. Einen `Canvas` im Weltkoordinatensystem anlegen.
-2. Dem Canvas ein `TMP_InputField` für die Texteingabe hinzufügen und bei Bedarf die mehrzeilige Eingabe aktivieren.
-3. Bei Bedarf unter dem Canvas ein `TextMeshProUGUI` anlegen, um den geladenen Text zusätzlich anzuzeigen.
-4. Unter dem Canvas ein `TextMeshProUGUI` für Statusmeldungen anlegen.
-5. Unter dem Canvas drei `Button`-Objekte mit den Namen `SaveBtn`, `LoadBtn` und `ClearBtn` hinzufügen.
-6. Das Skript `Notepad` einem GameObject hinzufügen. Im Feld `Input Field` das `TMP_InputField` zuweisen und in `Display Label` die zusätzliche Textanzeige eintragen, sofern sie eingerichtet wurde. Andernfalls das Feld leer lassen. In `Status Label` die Statusanzeige zuweisen. Der Standardwert von `File Name` lautet `"notepad.txt"`.
-7. Beim `TMP_InputField` in der Liste `On Value Changed (String)` einen Aufruf mit `Notepad` als Ziel hinzufügen und den dynamischen Eintrag `OnTextChanged` auswählen, damit bei jedem Tastendruck der aktuelle Text übergeben wird.
-8. Die drei Schaltflächen der Reihe nach über `Button.OnClick ()` mit `OnSaveClicked`, `OnLoadClicked` und `OnClearClicked` verknüpfen.
-9. Am Wurzelobjekt der Welt einen `CCKWasmProjectDescriptor` hinzufügen.
+1. In der Welt einen `Canvas` im Weltkoordinatensystem anlegen.
+2. Darunter ein `TMP_InputField` für die Texteingabe hinzufügen und bei Bedarf die mehrzeilige Eingabe aktivieren.
+3. Ein untergeordnetes `TextMeshProUGUI` für Statusmeldungen und bei Bedarf ein zweites für die zusätzliche Anzeige des geladenen Textes hinzufügen.
+4. Drei untergeordnete `Button`-Objekte hinzufügen: `SaveBtn`, `LoadBtn` und `ClearBtn`.
+5. Ein GameObject mit der Komponente `Notepad` anlegen. In `Input Field` das Eingabefeld, in `Status Label` die Statusanzeige und in `Display Label` die zusätzliche Textanzeige zuweisen (oder dieses Feld leer lassen). Der Standardwert von `File Name` lautet `notepad.txt`.
+6. In der Liste On Value Changed (String) des Eingabefeldes einen Eintrag mit `Notepad` als Ziel hinzufügen und im oberen dynamischen Abschnitt `OnTextChanged` auswählen, damit bei jedem Tastendruck der aktuelle Text übergeben wird.
+7. In der Liste On Click () der jeweiligen Schaltfläche `OnSaveClicked`, `OnLoadClicked` oder `OnClearClicked` auswählen.
 
-## Code [#code]
+## Code
+
+Dieses Skript ist für Welten vorgesehen.
 
 ```csharp
 using System;
@@ -168,45 +168,59 @@ public partial class Notepad : WasmBehaviour
 }
 ```
 
-Das vollständige Beispiel steht in `examples/05_Notepad.cs`.
+Das Skript steht auch unter [/assets/examples/05_Notepad.cs](/assets/examples/05_Notepad.cs) zum Download bereit.
 
-Die TMPro-Bindungen umfassen `TMP_InputField` einschließlich der Eigenschaft `text` und der Methode `SetTextWithoutNotify`. Beim Laden und Leeren setzt das Skript den Feldinhalt mit `SetTextWithoutNotify`, damit die Änderung kein `onValueChanged` und damit auch keinen erneuten Aufruf von `OnTextChanged` auslöst. Beide Schreibzugriffe sind nur möglich, wenn das Eingabefeld zum selben Inhalt gehört wie das Skript (Geltungsbereich `Self`).
+Skripte können auf `TMP_InputField` einschließlich `text` und `SetTextWithoutNotify` zugreifen. Beim Laden oder Leeren verwendet das Skript `SetTextWithoutNotify`, damit die Änderung des Feldinhalts über On Value Changed keinen erneuten Aufruf von `OnTextChanged` auslöst. Wie jeder Schreibzugriff ist dies nur bei einem Eingabefeld möglich, das zur eigenen Welt gehört.
 
-## Ablauf der Berechtigungsanfrage [#permission-flow]
+## Anzeige für den Spieler
 
-1. Beim ersten Start aus `Start` die Methode `WorldPermissions.Request(...)` aufrufen. Daraufhin öffnet sich die Berechtigungsseite, auf der der Spieler zustimmen, das Speicherkontingent anpassen oder die Anfrage ablehnen kann. Die Anfrage umfasst `FileStorageReadRawFiles`, weil das erstmalige Speichern einer Datei im aktuellen Spiel-Build ohne diese Berechtigung eine Ausnahme auslöst. Die Einzelheiten sind unter [Dateispeicher](../file-storage.md#differences-in-the-current-game-build) beschrieben. Der `try`/`catch`-Block fängt die Ausnahme beim Speichern ab und meldet sie in der Statuszeile.
-2. Auf das Spielereignis `OnWorldPermissionsChanged` reagieren, das der Host auslöst. Da die Methode anhand ihres Namens erkannt wird, benötigt sie kein Attribut. Das Skript liest `WorldPermissions.CurrentPermissions.FileStorageApiAllowed` erneut aus und aktualisiert die Statuszeile.
-3. In späteren Sitzungen die gespeicherten Berechtigungen wiederherstellen. ChilloutVR lädt sie vor dem Skriptstart aus `WasmPermissions.json`, sodass `FileStorageApiAllowed` nach erteilter Zustimmung bereits true ist. `permissionsRequested` verhindert lediglich eine zweite Anfrage innerhalb derselben Sitzung.
+`WorldPermissions.Request(...)` in `Start` öffnet das Quick Menu mit der Abfrage "World Requesting Permissions" und den Schaltflächen Review und Ignore. Sie fragt den Spieler, ob er die Berechtigungen prüfen möchte. Review öffnet die Seite Configure World Permissions mit den angeforderten Voreinstellungen für File Storage, Read User Files und einen Schieberegler für das Speicherkontingent mit der Anzeige "File Storage Limit: 64 KB". Der Spieler kann jede Einstellung ändern und mit Apply bestätigen.
 
-Der Spieler kann die Berechtigungen jederzeit in der Oberfläche von ChilloutVR ändern, woraufhin das Skript erneut `OnWorldPermissionsChanged` empfängt. Wie die Berechtigungsanfrage im Spiel angezeigt wird, ist unter [Weltberechtigungen](../world-permissions.md) dargestellt.
+Das Spiel zeigt die Abfrage höchstens einmal pro Weltladevorgang an und nur, wenn die angeforderten Berechtigungen von den zuvor für diese Welt gespeicherten Einstellungen des Spielers abweichen. Dabei werden alle Felder einschließlich des Speicherkontingents berücksichtigt. Hat der Spieler den Schieberegler auf einen anderen Wert gestellt, gilt die nächste Anfrage nach einem erneuten Beitritt als abweichend und löst die Abfrage erneut aus.
 
-## Dateiablage auf dem Datenträger [#file-layout-on-disk]
+## Ablauf der Berechtigungsanfrage
 
-```text
-%LOCALAPPDATA%/ChilloutVR/WorldData/{worldId}/
-├── WasmPermissions.json
-└── LocalStorage/
-    ├── index.wasmdata
-    └── {hash-of-"notepad.txt"}.wasmdata
-```
+1. Beim Laden der Welt liest das Spiel die für diese Welt gespeicherten Einstellungen des Spielers und ruft `OnWorldPermissionsChanged` mit diesen Einstellungen auf. Die Methode wird anhand ihres Namens erkannt und benötigt daher kein Attribut. Beim ersten Besuch ist noch keine Berechtigung erteilt.
+2. `Start` sendet die Anfrage. Sie umfasst `FileStorageReadRawFiles`, weil das erstmalige Speichern einer neuen Datei im aktuellen Spiel-Build ohne diese Berechtigung eine Ausnahme auslöst (siehe [Dateispeicher](../file-storage.md#differences-in-the-current-game-build)). Der `try`/`catch`-Block beim Speichern meldet diesen Fall in der Statuszeile.
+3. Sobald der Spieler Apply auswählt, speichert das Spiel seine Einstellungen und ruft `OnWorldPermissionsChanged` erneut auf. Das Skript liest `WorldPermissions.CurrentPermissions.FileStorageApiAllowed` erneut aus und lädt die Notiz.
+4. Bei späteren Besuchen werden die gespeicherten Einstellungen auf dieselbe Weise übermittelt, sodass die Notiz ohne Abfrage geladen wird. `permissionsRequested` verhindert lediglich eine zweite Anfrage des Skripts innerhalb derselben Sitzung.
 
-Jede Datendatei beginnt mit dem Header `[1 byte filename length][N bytes UTF-8 filename][128 bytes random XOR key]`, auf den der mit XOR verschlüsselte Inhalt folgt. Das Skript schreibt zunächst in eine Datei mit der Endung `.part.wasmdata`, die nach Abschluss des Schreibvorgangs die bisherige Datei ersetzt. Die vollständige API und das Dateiformat sind unter [Dateispeicher](../file-storage.md) dokumentiert.
+Der Spieler kann die Berechtigungsseite der Welt später erneut über das Spielmenü öffnen. Sobald er eine Änderung bestätigt, empfängt das Skript nochmals `OnWorldPermissionsChanged`. Unter [Weltberechtigungen](../world-permissions.md) ist die Abfrage ausführlich beschrieben.
 
-## Berechtigungsmodell [#permission-model]
+## Was geschieht, wenn die Berechtigung fehlt?
 
-Nur der Welt-Linker stellt Bindungen für `FileStorage.*`, `WorldPermissions.Request` und `WorldSettings.*` bereit. In Prop- und Avatar-Modulen hinterlegt der Host für diese Importe leere Stubs, sodass die Aufrufe ohne Wirkung bleiben und Standardwerte zurückgeben. Bei jedem `FileStorage`-Aufruf in einer Welt werden außerdem die Berechtigung `FileStorageApiAllowed` und das Speicherkontingent geprüft. Die Textverarbeitung einschließlich `Encoding.UTF8.GetBytes` und `GetString` läuft als C#-Code im Gast und benötigt keine API-Bindung.
+Bei deaktiviertem File Storage lösen alle Aufrufe von `FileStorage` außer `GetTotalCapacity()` eine Ausnahme aus. Die Meldung lautet `File Storage API is currently not permitted.`, gefolgt von `You must request permissions from the user and the user must accept.` in einer zweiten Zeile. Deshalb prüfen Save und Load zuerst `WorldPermissions.CurrentPermissions.FileStorageApiAllowed`. Jeder Ereignishandler fängt Ausnahmen bei Dateizugriffen mit `try`/`catch` ab (Clear verlässt sich allein auf die Ausnahmebehandlung). Lehnt der Spieler die Anfrage ab oder deaktiviert er die Berechtigung später, bleibt die Benutzeroberfläche bedienbar. Save, Load und Clear zeigen die Ursache des Fehlers in der Statuszeile an.
 
-## Was geschieht, wenn die Speicherberechtigung fehlt? [#when-permission-is-denied]
+Weitere Fehlerquellen sind das Speicherkontingent (ein Schreibzugriff, der das Limit überschreiten würde, löst die Ausnahme `The directory size limit was reach...` aus), die Begrenzung auf 1000 Dateien und die Dateinamen. Unzulässige Zeichen werden aus Dateinamen entfernt, Namen werden auf ungefähr 100 Zeichen gekürzt und Namen mit der Endung `.wasmdata` werden abgelehnt. Im aktuellen Spiel-Build löst `ReadFile` bei einer nicht existierenden Datei eine Ausnahme aus, weshalb das Skript zuerst `FileExists` prüft.
 
-Jeder Ereignishandler prüft vor dem Zugriff auf die Datei-API erneut `WorldPermissions.CurrentPermissions.FileStorageApiAllowed` und fängt beim Aufruf auftretende Ausnahmen mit `try`/`catch` ab. Auch wenn der Spieler die Anfrage ablehnt oder die Berechtigung später entzieht, bleibt die Oberfläche bedienbar. Beim Speichern, Laden oder Leeren meldet die Statuszeile den Grund, aus dem der Vorgang nicht abgeschlossen werden konnte.
+## Speicherort der Notiz
 
-## Erweiterungen [#extending-it]
+Das Spiel legt die Daten jeder Welt unter `%LOCALAPPDATA%\ChilloutVR\WorldData\` in einem nach der ID der Welt benannten Ordner ab. Das Skript speichert seine Dateien verschlüsselt im Unterordner `LocalStorage`. Die Berechtigungseinstellungen des Spielers liegen daneben in `WasmPermissions.json`. Die Schaltfläche Open Storage Folder auf der Berechtigungsseite öffnet den Ordner `LocalStorage`.
+
+Build & Test weist der Welt eine eigene ID zu, die sich von der ID der hochgeladenen Welt unterscheidet. Eine Build & Test-Sitzung hat daher einen eigenen Ordner, eine eigene gespeicherte Notiz und eigene Berechtigungseinstellungen. Beim Besuch der hochgeladenen Welt erscheint die Abfrage erneut. Auf der Berechtigungsseite (über Review in der Abfrage erreichbar) steht die ID der Welt unter dem Seitentitel. Die Schaltfläche Open Storage Folder öffnet den Ordner `LocalStorage` dieser Welt.
+
+Um beim Test von vorne zu beginnen, lässt sich `WasmPermissions.json` löschen, sodass die Abfrage erneut erscheint. Durch Löschen des gesamten Ordners wird auch die gespeicherte Notiz entfernt.
+
+## Unterstützte Inhaltstypen
+
+`FileStorage`, `WorldPermissions` und `OnWorldPermissionsChanged` sind für Welten vorgesehen. In einem Prop lassen sich die Aufrufe kompilieren, bleiben aber ohne Wirkung. `WorldPermissions.CurrentPermissions.FileStorageApiAllowed` bleibt `false`, sodass dieses Skript dauerhaft "Waiting for storage permission..." anzeigt. Bei einem Avatar löst im aktuellen Spiel-Build bereits der Schreibzugriff auf die Statusanzeige eine Ausnahme aus, sodass überhaupt keine Anzeige erfolgt. Die eigene Kopie des Avatars beim Avatarträger empfängt zwar das Ereignis `OnWorldPermissionsChanged` der Welt, die Aufrufe von `FileStorage` bleiben aber ohne Wirkung ([Weltberechtigungen](../world-permissions.md#props-and-avatars)). Die Textverarbeitung und `Encoding.UTF8` funktionieren in allen Inhaltstypen.
+
+`FileStorage` ist je Spieler und Welt getrennt. Jeder Spieler hat eine eigene `notepad.txt` auf seinem Computer, die kein anderer Spieler lesen kann.
+
+## Test
+
+1. Im CCK-Builder Build & Test verwenden. Beim Laden der Welt erscheint die Berechtigungsabfrage. Review auswählen, prüfen, ob File Storage und Read User Files aktiviert sind, und Apply auswählen. In der Statuszeile erscheint "No saved note." (das Skript setzt zunächst "Permission granted.", ersetzt die Meldung aber beim Laden noch im selben Frame).
+2. Einen Text eingeben und Save auswählen. Die Statuszeile zeigt die Anzahl der gespeicherten Bytes an.
+3. Der Welt erneut beitreten und Load auswählen (oder abwarten, da das Skript beim Start lädt). Der gespeicherte Text erscheint erneut.
+4. `WasmPermissions.json` wie oben beschrieben löschen, der Welt erneut beitreten und diesmal Ignore auswählen. Save, Load und Clear melden nun die fehlende Berechtigung, anstatt ohne Fehlermeldung zu scheitern.
+
+## Erweiterungen
 
 | Erweiterung | Umsetzung |
 | --- | --- |
 | Mehrere Notizen | Eine als `public` deklarierte und mit `[ExternallyVisible]` gekennzeichnete Methode `void SetFileName(string)` ergänzen und über ein `TMP_Dropdown` aufrufen. |
 | Automatisches Speichern | In `OnTextChanged` ein Flag für ungespeicherte Änderungen setzen und in `Update` speichern, sobald seit der letzten Texteingabe eine Sekunde vergangen ist. |
 | Anzeige des Speicherkontingents | `FileStorage.GetTotalSize()` und `FileStorage.GetTotalCapacity()` alle paar Sekunden abfragen und daraus eine Anzeige wie `"Used: 12.3 KB of 64.0 KB"` erstellen. |
-| Binärformate | Die zu speichernden Daten mit `WasmScripting.BufferWriter` erzeugen und `writer.Span` an `FileStorage.WriteFile` übergeben. Die Daten anschließend mit `new BufferReader(file.Bytes)` wieder einlesen. Das [Idle-Spiel](world/idle.md) verwendet dieses Verfahren. |
+| Binärformate | Die zu speichernden Daten mit `WasmScripting.BufferWriter` erzeugen und `writer.Span` an `FileStorage.WriteFile` übergeben. Anschließend die Daten mit `new BufferReader(file.Bytes)` wieder einlesen. Das [Idle-Spiel](world/idle.md) verwendet dieses Verfahren. |
 
-Unter [Umleitung von Unity-Ereignissen](../unity-events-rewiring.md) ist beschrieben, wie die Zeichenkette aus dem Eingabefeld an `OnTextChanged` übergeben wird.
+Unter [Umleitung von Unity-Ereignissen](../unity-events-rewiring.md) ist beschrieben, wie der Text aus dem Eingabefeld an `OnTextChanged` übergeben wird.

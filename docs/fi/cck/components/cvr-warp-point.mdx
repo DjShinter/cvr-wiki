@@ -1,30 +1,26 @@
 ---
 title: "CVR Warp Point"
-description: "Vanha siirtymispisteen merkintä, joka säilyy CCK:ssa vanhoja skenejä varten. Merkintä on piilotettu Add Component -valikosta, eikä peli lataa sitä."
+description: "Vanha siirtymispisteen merkintä, jonka CCK sisältää yhä vanhoja skenejä varten. Komponentti on piilotettu Add Component -valikosta, eikä peli lataa sitä."
 tags: [cck, components, world, legacy]
 source: "CVRWarpPoint (Assembly-CSharp.dll)"
-sourceHash: "84cae5c57609"
+sourceHash: "70fb8500d736"
 ---
 
-CVR Warp Point -komponentilla annettiin aiemmin nimi maailman teleporttauskohteelle. CCK sisältää luokan yhä, jotta vanhojen skenejen tallennetut tiedot voidaan lukea, mutta komponentti on piilotettu Add Component -valikosta ja pelistä puuttuu sille ajonaikainen vastine. Vanhassa prefabissa olevan komponentin voi poistaa.
+CVR Warp Point on vanha komponentti, jolla annettiin nimi maailman teleporttauskohteelle. CCK sisältää luokan edelleen, jotta vanhojen skenejen tallennetut tiedot voidaan lukea. Komponentti on piilotettu Add Component -valikosta, eikä pelissä ole sille ajonaikaista vastinetta. Vanhassa prefabissa olevan komponentin voi poistaa.
 
 <Badge text="Ei sallittu" variant="caution" />
 
 ## Kentät [#fields]
 
 | Nimi | Tyyppi | Kuvaus |
-|------|--------|--------|
+|---|---|---|
 | `warpPointName` | `string` | Siirtymispisteen näyttönimi. |
 | `warpPointDescription` | `string` | Nimen yhteydessä näkyvä kuvaus. |
 
-Inspectorin otsikkoteksti on ”Will teleport you to the position of this object on ui interaction.”
+Inspectorin otsikkoteksti on "Will teleport you to the position of this object on ui interaction."
 
-## Toiminta [#behaviour]
+## Tila [#status]
 
-Attribuutin `[AddComponentMenu("")]` vuoksi komponenttia ei voi lisätä nykyisten CCK-versioiden valikosta. Luokassa `CVRWorld` on edelleen piilotettu taulukko `warpPoints` (`CVRWarpPoint[]`), jota tarvitaan vain serialisointiin.
+Komponenttia ei voi lisätä nykyisten CCK-versioiden valikosta. [CVR World](cvr-world) sisältää edelleen piilotetun luettelon siirtymispisteistä, jotta vanhat skenet latautuvat. Luetteloa ei enää käytetä.
 
-Koska pelitiedostoissa ei ole `CVRWarpPoint`-luokkaa eikä sisältösuodattimessa ole sille sääntöä, komponentilla ei ole vaikutusta pelissä. Käytä siirtymiseen [CVR World](cvr-world) -komponentin aloituspisteitä tai [CVR Portal Marker](cvr-portal-marker) -komponenttia.
-
-## Lähde [#source]
-
-Komponentin luokka on `CVRWarpPoint` kokoonpanossa `Assembly-CSharp.dll`.
+Nykyisessä peliversiossa ei ole kyseistä komponenttia eikä sitä ole sallittujen komponenttien luettelossa, joten siirtymispisteellä ei ole vaikutusta pelissä. Käytä [CVR World](cvr-world) -komponentin aloituspisteitä, [CVR Portal Marker](cvr-portal-marker) -komponenttia tai [CVR Interactable](cvr-interactable) -komponentin Teleport Player -toimintoa.

@@ -1,71 +1,70 @@
 ---
 title: "CVR Movement Driver"
-description: "Steruje ruchem kroczącego stworzenia lub pojazdu z komponentem Rigidbody, wykorzystując komponenty CVR Leg do podparcia i regulatory PID do zmiany prędkości."
+description: "Steruje ruchem obiektu z komponentem Rigidbody jako kroczącego stworzenia lub pojazdu, korzystając z komponentów CVR Leg i regulacji prędkości PID."
 tags: [cck, components, locomotion, physics]
 source: "ABI.CCK.Components.CVRMovementDriver (Assembly-CSharp.dll)"
-sourceHash: "b6ef8e32b8e9"
+sourceHash: "c105df08cd06"
 ---
 
-CVR Movement Driver steruje ruchem obiektu z komponentem Rigidbody na podstawie sygnałów przyspieszania, ruchu w bok i skrętu. Regulatory PID stopniowo zmieniają prędkość, podczas gdy zestaw komponentów [CVR Leg](cvr-leg) podtrzymuje obiekt. Jeśli w hierarchii obiektu znajduje się siedzenie z włączoną blokadą sterowania, siedzący na nim gracz może sam kierować obiektem.
+CVR Movement Driver porusza propem z komponentem Rigidbody na podstawie sygnałów przyspieszania, ruchu w bok i skrętu, płynnie zwiększając i zmniejszając jego prędkość. Zestaw komponentów [CVR Leg](cvr-leg) podtrzymuje przy tym obiekt. Dodaj siedzenie z blokadą sterowania, aby siedzący na nim gracz mógł kierować obiektem, na przykład maszyną kroczącą lub pojazdem unoszącym się nad podłożem.
 
 <Badge text="Dozwolone w propach" variant="success" />
 
-CVR Movement Driver wymaga komponentu [Rigidbody](https://docs.unity3d.com/ScriptReference/Rigidbody.html) na tym samym obiekcie GameObject (`[RequireComponent(typeof(Rigidbody))]`). Ponieważ nie ma osobnej pozycji w menu **Add Component**, dodaj go, wyszukując jego nazwę.
+Komponent wymaga [Rigidbody](https://docs.unity3d.com/ScriptReference/Rigidbody.html) na tym samym obiekcie GameObject, dlatego Unity dodaje go razem z komponentem CVR Movement Driver. Ponieważ w menu Add Component nie ma dla niego pozycji w kategorii ChilloutVR, wyszukaj Movement Driver. Panel Inspector wyświetla ostrzeżenie, że jest to komponent eksperymentalny. Podczas wczytywania świata lub avatara gra usuwa ten komponent z zawartości.
 
 ## Pola [#fields]
 
 ### Konfiguracja [#setup]
 
 | Nazwa | Typ | Wartość domyślna | Opis |
-|---|---|---|---|
-| `Legs` | `List<CVRLeg>` | pusta lista | Komponenty, które w każdym kroku fizyki przykładają do obiektu z komponentem Rigidbody siłę podparcia. |
+|--------|----------------|---------|-------------|
+| `Legs` | `List<CVRLeg>` | pusta lista | Komponenty nóg wywierające w każdym kroku fizyki siłę skierowaną w górę na obiekt z komponentem Rigidbody. Zobacz [CVR Leg](cvr-leg). |
 
 ### Prędkość [#speed]
 
 | Nazwa | Typ | Wartość domyślna | Opis |
-|---|---|---|---|
-| `MaxForwardSpeed` | `float` | `10` | Maksymalna prędkość jazdy do przodu w m/s. |
+|--------------------|---------|---------|-------------|
+| `MaxForwardSpeed` | `float` | `10` | Maksymalna prędkość ruchu do przodu w m/s. |
 | `MaxBackwardSpeed` | `float` | `10` | Maksymalna prędkość cofania w m/s. |
-| `MaxSidewaysSpeed` | `float` | `10` | Maksymalna prędkość wzdłuż lokalnej osi X, czyli w bok, w m/s. |
-| `timeToTopSpeed` | `float` | `2` | Czas wzrostu prędkości docelowej od zera do wartości maksymalnej, w sekundach. |
-| `timeToZeroSpeed` | `float` | `1` | Czas spadku prędkości docelowej do zera po ustaniu sygnału sterowania, w sekundach. |
+| `MaxSidewaysSpeed` | `float` | `10` | Maksymalna prędkość ruchu w bok (lokalna oś X) w m/s. |
+| `timeToTopSpeed` | `float` | `2` | Liczba sekund potrzebna na zwiększenie prędkości docelowej od zera do maksimum. |
+| `timeToZeroSpeed` | `float` | `1` | Liczba sekund potrzebna na zmniejszenie prędkości docelowej do zera po ustaniu sygnału sterowania. |
 | `steerForce` | `float` | `100` | Moment obrotowy wokół lokalnej osi pionowej przypadający na jednostkę sygnału skrętu. |
 
 ### Sygnały sterowania [#input]
 
 | Nazwa | Typ | Wartość domyślna | Opis |
-|---|---|---|---|
-| `inputAccelerate` | `float` | `0` | Sygnał z zakresu od `-1` do `1`, dodatni przy jeździe do przodu i ujemny przy cofaniu. |
-| `inputSteering` | `float` | `0` | Sygnał z zakresu od `-1` do `1`, przekładany bezpośrednio na moment obrotowy. |
-| `inputStrafe` | `float` | `0` | Sygnał ruchu w bok z zakresu od `-1` do `1`. |
-| `useDefaultCarControls` | `bool` | `false` | Odczyt sygnałów sterowania od lokalnego gracza zajmującego siedzenie kierowcy (opis poniżej). |
+|-------------------------|---------|---------|-------------|
+| `inputAccelerate` | `float` | `0` | Od `-1` do `1`. Wartość dodatnia powoduje ruch do przodu, a ujemna cofanie. |
+| `inputSteering` | `float` | `0` | Od `-1` do `1`. Sygnał przekładany bezpośrednio na moment obrotowy. |
+| `inputStrafe` | `float` | `0` | Od `-1` do `1`. Ruch w bok. |
+| `useDefaultCarControls` | `bool` | `false` | Uzupełnia sygnały sterowania na podstawie sterowania gracza zajmującego siedzenie (opis poniżej). |
 
-Sygnały sterowania można ustawiać za pomocą animacji, komponentu [CVR Interactable](cvr-interactable) lub skryptu.
+Gdy opcja `useDefaultCarControls` jest wyłączona, ustawiaj sygnały za pomocą animacji tych pól. Nie można uzyskać do nich dostępu przez UnityEvent ani skrypt.
 
 ## Sterowanie z siedzenia kierowcy [#seat-control]
 
-Siedzenie z włączoną blokadą sterowania rejestruje się jako siedzenie kierowcy, jeśli znajduje się na tym samym obiekcie GameObject lub na jednym z jego obiektów podrzędnych. Gdy takich siedzeń jest kilka, komponent korzysta z pierwszego. Jeśli opcja `useDefaultCarControls` jest włączona, komponent odczytuje sygnały sterowania w każdej klatce, w której lokalny gracz zajmuje to siedzenie.
+Dodaj komponent [CVR Interactable](cvr-interactable) z akcją Sit At Position i włączoną opcją Lock Controls. Jako Sitting Location przypisz ten sam obiekt GameObject lub jeden z jego obiektów podrzędnych. Takie siedzenie staje się siedzeniem kierowcy. Jeśli jest ich kilka, komponent korzysta z pierwszego. Przy włączonej opcji `useDefaultCarControls` sygnały są uzupełniane w każdej klatce, w której gracz siedzi na tym siedzeniu.
 
 | Sygnał | Źródło sygnału |
-|---|---|
-| `inputAccelerate` | Różnica między sygnałem gazu a sygnałem hamulca. |
-| `inputSteering` | Wartość sygnału skrętu. |
-| `inputStrafe` | W VR oś X drążka do zmiany kierunku patrzenia, w trybie desktopowym klawisze `Q` (w lewo) i `E` (w prawo). |
+|-------|----------|
+| `inputAccelerate` | Różnica między sygnałem gazu a hamulca. |
+| `inputSteering` | Sygnał skrętu. |
+| `inputStrafe` | Oś X drążka do zmiany kierunku patrzenia w VR lub klawisze `Q` (w lewo) i `E` (w prawo) w trybie desktopowym. |
 
-## Działanie [#behaviour]
+Sygnały gazu, hamulca i skrętu są tymi samymi sygnałami sterowania pojazdem, które [CVR Parameter Stream](cvr-parameter-stream) odczytuje jako Input Car Accelerate, Input Car Brake i Input Car Steering. Tabela Input car na stronie tego komponentu wymienia odpowiednie klawisze i przyciski. Sygnały odczytuje wyłącznie klient gracza zajmującego siedzenie. Pozostali otrzymują pozycję propa przez jego standardowy mechanizm synchronizacji, podczas gdy siedzący gracz nim kieruje.
 
-W każdym wywołaniu `FixedUpdate` komponent wykonuje następujące operacje.
+Sygnały są zapisywane wyłącznie wtedy, gdy gracz zajmuje siedzenie kierowcy. Gdy wstanie, zachowują wartości z ostatniej klatki przed opuszczeniem siedzenia, a komponent nadal je stosuje. Jeśli gracz wstanie, trzymając wciśnięty gaz, hamulec, sterowanie skrętem lub ruchem w bok, obiekt nadal będzie się poruszać lub obracać na jego kliencie. Zwolnij elementy sterowania przed naciśnięciem przycisku menu, aby wstać.
 
-1. Przelicza prędkość odczytaną z komponentu Rigidbody na lokalny układ współrzędnych.
-2. Wywołuje metodę `ApplyForce` dla każdego komponentu z listy `Legs`, przekazując jej ten sam komponent Rigidbody.
-3. Osobno dla osi ruchu wzdłużnego i bocznego zbliża prędkość docelową do `input * max speed` w czasie `timeToTopSpeed` albo sprowadza ją do zera w czasie `timeToZeroSpeed`, gdy sygnał dla danej osi wynosi `0`.
-4. Wyznacza siłę na podstawie różnicy między prędkością docelową a bieżącą. Na każdej osi używa osobnego regulatora PID do przyspieszania i osobnego do hamowania, po czym ogranicza wynik do zakresu `-10..10` i mnoży go przez masę odczytaną z komponentu Rigidbody.
-5. Przykłada siłę w układzie współrzędnych świata i moment obrotowy `inputSteering * steerForce` wokół osi `transform.up`.
+## Ruch obiektu [#how-it-moves-the-body]
+
+W każdym kroku fizyki komponent wykonuje następujące operacje.
+
+1. Każda noga z listy `Legs` wywiera na obiekt siłę skierowaną w górę.
+2. Osobno dla ruchu do przodu i w bok prędkość docelowa zbliża się do iloczynu sygnału sterowania i odpowiedniej prędkości maksymalnej, osiągając maksimum od zera w czasie `timeToTopSpeed`. Gdy dany sygnał wynosi `0`, prędkość docelowa spada do zera w czasie `timeToZeroSpeed`.
+3. Siła doprowadza obiekt z komponentem Rigidbody do prędkości docelowej. Jej wartość zależy od masy obiektu, więc niezależnie od masy przyspieszenie na każdej osi wynosi najwyżej 10 m/s².
+4. Moment obrotowy równy iloczynowi `inputSteering` i `steerForce` obraca obiekt wokół jego lokalnej osi pionowej. Moment nie jest skalowany przez masę, więc przy tej samej wartości `steerForce` cięższy lub większy obiekt obraca się wolniej.
 
 ## Powiązane komponenty [#related]
 
-[CVR Leg](cvr-leg), [CVR Movement Parent](cvr-movement-parent), [CVR Nav Controller](cvr-nav-controller) i [CVR Wheel Hub Controller](cvr-wheel-hub-controller).
-
-## Źródło [#source]
-
-Typy `ABI.CCK.Components.CVRMovementDriver` i `ABI_RC.Core.InteractionSystem.CVRSeat` w bibliotece `Assembly-CSharp.dll`.
+Zobacz także [CVR Leg](cvr-leg), [CVR Movement Parent](cvr-movement-parent), [CVR Nav Controller](cvr-nav-controller) i [CVR Wheel Hub Controller](cvr-wheel-hub-controller).

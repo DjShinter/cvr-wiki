@@ -1,22 +1,20 @@
 ---
 title: Juego por turnos
-description: Tres en raya para dos jugadores en un mundo, donde el jugador con el ID de red más bajo tiene la autoridad para validar cada jugada y difundir el estado del tablero.
+description: Tres en raya para dos jugadores en mundos, donde el jugador con el ID de red más bajo tiene la autoridad para validar cada jugada y difundir el tablero.
 tags: [wasm, examples, world, game, turn-based, networking]
 source: docs/examples/world/TurnBasedGame.cs
-sourceHash: "40b644388889"
+sourceHash: "3803cce71134"
 ---
 
-Este tres en raya usa un tablero de 3 × 3 y asigna las marcas X y O a los dos jugadores con los ID de red más bajos. La autoridad corresponde al jugador con el ID más bajo, es decir, a X mientras siga en la instancia. Cuando alguien pulsa una casilla, su cliente envía un `MSG_MOVE` al jugador con autoridad, que comprueba si la jugada es válida antes de aplicarla y difundir el nuevo estado a todos.
+Este tres en raya se juega en un tablero de 3 × 3 casillas y asigna las marcas X y O a los dos jugadores con los ID de red más bajos. Todas las jugadas las valida el jugador con autoridad, que es el que tiene el ID de red más bajo (X, mientras siga en la instancia). Cuando un cliente pulsa una casilla, envía un `MSG_MOVE` al jugador con autoridad, que aplica la jugada si es válida y difunde el nuevo estado a todos. Es un ejemplo breve y completo de juego por turnos con un único jugador con autoridad. Está pensado para mundos. Aunque las llamadas del script también están disponibles en los props, un tablero de juego compartido tiene su lugar en el mundo.
 
-El ejemplo reúne en un script breve todo lo necesario para un juego por turnos con un solo jugador con autoridad. Aunque las llamadas del script también están disponibles para los props, el tablero que comparten los jugadores forma parte del mundo.
+## Configuración de la escena
 
-## Configuración de la escena [#scene-setup]
+El tablero se monta en un Canvas del mundo con una cuadrícula de 3 × 3 botones. En On Click () de cada botón se configura una llamada a `OnCellClicked(int)` del componente `TurnBasedGame` con un argumento int fijo que se introduce en la entrada, desde `0` para la casilla superior izquierda hasta `8` para la inferior derecha.
 
-El tablero se monta en un Canvas del mundo con una cuadrícula de 3 × 3 botones. El evento `onClick` de cada botón llama a `OnCellClicked(int)` en el componente `TurnBasedGame` con un argumento entero fijo, que va de `0` para la casilla superior izquierda a `8` para la inferior derecha. Durante la compilación, el CCK reconecta cada evento a `TriggerScriptEventInt`.
+Cada casilla lleva un `TextMeshProUGUI` en un objeto hijo. Se añade el componente `TurnBasedGame` a un GameObject del mundo y se rellenan las entradas de su arreglo `Cell Labels` en orden, del 0 al 8. También se añade un `statusLabel` (TMP) para los mensajes de turno y de victoria, y un botón Reset conectado a `OnResetClicked`. Los dos métodos que reciben las pulsaciones son `public` y llevan el atributo `[ExternallyVisible]`.
 
-Cada casilla lleva un `TextMeshProUGUI` en un objeto hijo, y sus referencias se asignan en el arreglo `cellLabels[]` en orden, del 0 al 8. La etiqueta `statusLabel` (TMP) indica de quién es el turno y quién gana, y el botón «Reiniciar» se conecta a `OnResetClicked`. Los dos métodos que reciben las pulsaciones son `public` y llevan el atributo `[ExternallyVisible]`.
-
-## Protocolo de mensajes [#message-protocol]
+## Protocolo de mensajes
 
 ```text
 MSG_MOVE  = 1   [1 byte tag][4 bytes cellIdx]
@@ -24,9 +22,9 @@ MSG_STATE = 2   [1 byte tag][9 bytes board][1 byte currentTurn][1 byte winner]
 MSG_RESET = 3   [1 byte tag]
 ```
 
-Todos los mensajes se envían con `SendType.Reliable`. Las jugadas y las solicitudes de reinicio de los demás jugadores se dirigen únicamente al jugador con autoridad (`new short[] { owner.GetNetworkId() }`, donde `owner` es el resultado de `GetAuthority()`), mientras que las instantáneas que este difunde llegan a todos (`playerIds: null`). Cada mensaje se prepara con un `BufferWriter` y se lee con un `BufferReader`.
+Todos los mensajes se envían con `SendType.Reliable`. Las jugadas y las solicitudes de reinicio de los demás jugadores se envían únicamente al jugador con autoridad (`new short[] { owner.GetNetworkId() }`, donde `owner` es el resultado de `GetAuthority()`). Las instantáneas del estado que envía el jugador con autoridad llegan a todos (`playerIds: null`). Cada mensaje se prepara con un `BufferWriter` y se lee con un `BufferReader`.
 
-## Bucle de autoridad [#the-authority-loop]
+## Ciclo de validación de jugadas
 
 ```mermaid
 sequenceDiagram
@@ -39,39 +37,46 @@ sequenceDiagram
   Note over O: The authority's own click is applied directly, then MSG_STATE goes out
 ```
 
-En los clientes sin autoridad, pulsar una casilla no modifica la copia local del tablero. Los cambios solo los aplica el jugador con autoridad, y los demás los reciben mediante un `MSG_STATE` que este envía. Así la partida se mantiene coherente aunque el tablero que ve otro jugador lleve un fotograma de retraso.
+Las pulsaciones de los jugadores sin autoridad nunca modifican directamente su tablero local. El tablero solo cambia por acción del jugador con autoridad o al recibir un `MSG_STATE` de este. Así se mantiene la coherencia de la partida aunque el tablero que ve otro jugador lleve un fotograma de retraso.
 
-## Notas de diseño [#design-notes]
+## Consideraciones de diseño
 
-El jugador con autoridad es el único que puede modificar el estado compartido. Como en la versión actual del juego `Networking.GetInstanceOwner()` tiene una implementación provisional y no devuelve ningún jugador real, no sirve para determinar quién tiene la autoridad. Cada cliente ejecuta `GetAuthority()` para elegir al jugador con el ID de red más bajo de la lista que devuelve `Player.GetAllPlayers()`. Los ID de red que asigna el servidor coinciden en todos los clientes, por lo que todos eligen al mismo jugador.
+El jugador con autoridad es el único que modifica el estado compartido. `Networking.GetInstanceOwner()` no puede determinar quién cumple esa función porque, en la versión actual del juego, es una implementación provisional que no devuelve ningún jugador real. Por eso cada cliente ejecuta `GetAuthority()`, que elige al jugador con el ID de red más bajo entre los que devuelve `Player.GetAllPlayers()`. Los ID de red proceden del servidor y coinciden en todos los clientes, de modo que todos eligen al mismo jugador. Las llamadas que modifican el tablero (`ApplyMove`, `ResetLocal`) solo se hacen en una rama condicionada por `IsAuthority()` o dentro del manejador de un mensaje recibido por el jugador con autoridad. `OnCellClicked` solo modifica `board[]` directamente si quien pulsa la casilla tiene la autoridad. Esa vía está reservada a las pulsaciones del jugador con autoridad y se debe mantener inaccesible para los demás.
 
-Las llamadas que modifican el tablero (`ApplyMove`, `ResetLocal`) se hacen únicamente en una rama que exige que `IsAuthority()` sea verdadero o en el manejador de un mensaje que haya recibido el jugador con autoridad. `OnCellClicked` modifica directamente `board[]` solo cuando el jugador con autoridad pulsa una casilla.
+Hay que comprobar el remitente de cada mensaje recibido. Para impedir que otro cliente falsifique un `MSG_STATE` y sobrescriba el tablero, se descarta cualquier mensaje de este tipo cuyo remitente no sea el jugador que devuelve `GetAuthority()`. Para `MSG_MOVE`, la marca (X u O) se obtiene de la identidad del remitente como Player, sin confiar en lo que declare el cliente.
 
-Al recibir un mensaje, se comprueba siempre quién lo envió. Para evitar que otro cliente falsifique un `MSG_STATE` y sobrescriba el tablero, se descarta el mensaje si el remitente no es el jugador que devuelve `GetAuthority()`. En `MSG_MOVE`, la marca (X u O) se determina a partir del objeto Player que identifica al remitente, sin tener en cuenta la marca que declare el cliente.
+Se envía un `MSG_STATE` por cada jugada válida en vez de enviarlo en cada fotograma. Con dos jugadores a un ritmo normal, esto supone unos pocos mensajes por minuto. El jugador con autoridad también difunde el estado desde `OnPlayerJoined` para que quienes entren más tarde lo reciban de inmediato. Cuando un jugador sale, `OnPlayerLeft` lo pasa a `IsAuthority(player)` como jugador que debe excluirse (puede seguir figurando en la lista mientras se ejecuta el evento). Si quien sale tenía la autoridad, el jugador con el siguiente ID de red más bajo la asume y vuelve a difundir el tablero de inmediato. Las jugadas se envían con `SendType.Reliable` en vez de `SendType.Unreliable`, ya que perder un mensaje de jugada supone perder un turno y causa frustración al jugador.
 
-El script envía un `MSG_STATE` por jugada válida en lugar de hacerlo en cada fotograma, de modo que dos jugadores a un ritmo normal solo generan unos pocos mensajes por minuto. El jugador con autoridad también difunde el tablero desde `OnPlayerJoined` para que quienes entren más tarde reciban de inmediato el estado actual.
+Las marcas de tiempo no deben usarse para ordenar las jugadas simultáneas. Cuenta el orden local del jugador con autoridad, y las jugadas que llegan tarde se validan con el tablero que hay en el momento de recibirlas. `Player.GetAllPlayers()` devuelve los jugadores en un orden distinto en cada cliente, por lo que nunca se debe usar su posición en la lista para asignar las marcas. `BindPlayers()` los ordena por ID de red y vuelve a ejecutarse en `OnPlayerJoined` y `OnPlayerLeft`.
 
-Cuando alguien sale de la instancia, `OnPlayerLeft` llama a `IsAuthority(player)` con el jugador saliente para excluirlo de la elección, ya que aún puede figurar en la lista mientras se ejecuta el evento. Si ese jugador tenía la autoridad, quien tiene el siguiente ID de red más bajo la asume y vuelve a difundir el tablero de inmediato. Las jugadas se envían mediante `SendType.Reliable` en lugar de `SendType.Unreliable`, porque perder un mensaje de jugada deja al jugador sin su turno, lo que puede resultar frustrante.
+Unity no muestra los campos privados con `[WasmSerialized]`, por lo que el tablero empieza vacío cada vez que se carga. Para configurar una posición de prueba en el Inspector, se declara el campo como `[SerializeField] private byte[] board = new byte[9];`.
 
-Para las jugadas simultáneas cuenta el orden en que las recibe el cliente con autoridad. Las marcas de tiempo no intervienen, y una jugada que llega tarde se valida con el estado que tiene el tablero al recibirla. Como `Player.GetAllPlayers()` devuelve los jugadores en un orden distinto en cada cliente, la posición en esa lista no sirve para asignar X y O. `BindPlayers()` ordena los jugadores por ID de red y vuelve a ejecutarse en `OnPlayerJoined` y `OnPlayerLeft`.
+## Pruebas
 
-El atributo `[WasmSerialized]` del arreglo del tablero permite configurar un estado de prueba en el Inspector y conservarlo al ejecutar el juego.
+La partida requiere dos jugadores, así que hay que subir el mundo y entrar en la misma instancia desde dos clientes (con otro jugador o una segunda cuenta). Build & Test solo carga el mundo en el cliente local.
 
-## Validador de scripts [#validator]
+1. La etiqueta de estado muestra "X's turn". El cliente que juega con X pulsa una casilla y aparece una X en ambos clientes.
+2. El otro cliente, O, juega el siguiente turno. Las pulsaciones fuera de turno o sobre una casilla ocupada no tienen efecto.
+3. Completar una línea para ver el mensaje de victoria y pulsar Reset.
+4. Hacer que otro cliente entre a mitad de partida. Su tablero muestra el estado actual en cuanto termina de cargar su copia del mundo.
 
-Para validar el script, se pega el contenido de `TurnBasedGame.cs` en el [validador de scripts](../../validator.mdx) con el contexto **World**. El código define los eventos del juego `OnPlayerJoined` y `OnPlayerLeft`.
+## Validador de scripts
 
-## Ampliaciones del ejemplo [#extending-it]
+Para validar el script, se pega el contenido de `TurnBasedGame.cs` en el [validador de scripts](../../validator.mdx) con el contexto **World**. Define los eventos del juego `OnPlayerJoined` y `OnPlayerLeft`.
+
+## Ampliaciones del ejemplo
 
 | Ampliación | Idea |
 | --- | --- |
-| Más de dos jugadores | Una cola de espera con `Queue<Player>` permite que los espectadores jueguen como X u O a medida que se liberen plazas. |
-| Revancha | Tras una victoria, aparece un botón con el texto «¿Jugar otra vez?» que envía `MSG_RESET` al pulsarlo. |
-| Vista de espectador | El tablero es de solo lectura para quienes no participan. En esos clientes, `MyMarker` devuelve 0 y las pulsaciones en las casillas no tienen efecto. |
-| Gestión de desconexiones | Si X sale a mitad de la partida, la plaza se asigna al siguiente jugador de la cola y se difunde el tablero. |
-| Límite de tiempo por turno | El jugador con autoridad fija un límite de 30 segundos por turno. Quien no haga su jugada a tiempo pierde la partida. |
+| Más de 2 jugadores | Una cola de espera con `Queue<Player>` permite que los espectadores se alternen como X u O a medida que se liberen plazas. |
+| Revancha | Tras una victoria, se muestra un botón «¿Jugar otra vez?» que envía `MSG_RESET`. |
+| Vista de espectador | El tablero es de solo lectura para quienes no participan. `MyMarker` devuelve 0 y las pulsaciones no tienen efecto. |
+| Gestión de desconexiones | Si X sale a mitad de partida, se asigna su plaza al siguiente jugador de la cola y se difunde el tablero. |
+| Límite de tiempo por turno | El jugador con autoridad impone un límite de 30 segundos por turno. El jugador al que le toca pierde si no hace su jugada a tiempo. |
 
-## Código fuente completo [#full-source]
+## Código fuente completo
+
+El script también está disponible para descargar como [/assets/examples/world/TurnBasedGame.cs](/assets/examples/world/TurnBasedGame.cs).
 
 ```csharp
 using System;
@@ -318,6 +323,6 @@ public partial class TurnBasedGame : WasmBehaviour
 }
 ```
 
-## Páginas relacionadas [#related]
+## Páginas relacionadas
 
-La página de [Red](../../networking.md) explica cómo se asigna la autoridad al jugador con el ID de red más bajo, y la sección de [eventos de red](../../events.md#networking-events) recoge `OnPlayerJoined` y `OnPlayerLeft`. El [ejemplo 06, contador sincronizado en red](../06-networked-counter.md) es un caso más sencillo en el que se sincroniza un solo valor.
+La página de [Red](../../networking.md) explica el patrón de asignación de autoridad al jugador con el ID de red más bajo, y la sección de [eventos de jugadores](../../events.md#player-events) recoge `OnPlayerJoined` y `OnPlayerLeft`. El [ejemplo 06: contador sincronizado en red](../06-networked-counter.md) muestra un caso más sencillo en el que se sincroniza un solo valor.

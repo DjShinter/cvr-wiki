@@ -1,44 +1,42 @@
 ---
 title: "CVR Audio Material Parser"
-description: "يجعل المؤثرات المرئية في العالم تستجيب للصوت بنقل بيانات الخرج أو الطيف من مكوّن Audio Source إلى معاملات المظلّل."
+description: "ينسخ بيانات الطيف أو الخرج من مكوّن AudioSource إلى معاملات المظلّل لتمكين المؤثّرات المرئية في العالم من الاستجابة للصوت."
 source: "ABI.CCK.Components.CVRAudioMaterialParser (Assembly-CSharp.dll)"
-sourceHash: "4ac45ad5f268"
+sourceHash: "a93284959650"
 ---
 
-يُستخدم مكوّن CVR Audio Material Parser لربط المؤثرات المرئية في العالم بالموسيقى أو بصوت مشغّل الفيديو. ففي كل إطار ينسخ عينات الخرج أو الطيف من مكوّن Audio Source إلى مصفوفات من أعداد بفاصلة عائمة في الخامة، ويرسل معها مستوى صوت المصدر والمسافة إليه وحدّة النغمة ومستوى تأثير دوبلر والمزج المكاني، كلًّا في عدد مستقل بفاصلة عائمة.
+يُستخدم مكوّن CVR Audio Material Parser لإنشاء مؤثّرات مرئية في العالم تستجيب للموسيقى أو لمشغّل فيديو. ينسخ في كل إطار عينات خرج مكوّن AudioSource أو طيفه إلى مصفوفات أعداد بفاصلة عائمة في الخامة، ويرسل أيضًا مستوى الصوت والمسافة وحدّة النغمة ومستوى تأثير دوبلر والمزج المكاني للمصدر، كلًّا في قيمة منفردة بفاصلة عائمة.
 
 <Badge text="مسموح به في العوالم" variant="success" />
 
-## الحقول [#fields]
+## الحقول
 
 | الحقل | النوع | القيمة الافتراضية | الوصف |
-|---|---|---|---|
-| `useSeparateAudioSources` | `bool` | `false` | عند تعطيله، يقرأ القناتين من `sourceAudio`. وعند تفعيله، يقرأ القناة 0 من كلٍّ من `sourceAudioL` و`sourceAudioR`. |
+|------|------|---------|-------------|
+| `useSeparateAudioSources` | `bool` | `false` | عند تعطيله تُقرأ القناتان من `sourceAudio`. وعند تفعيله تُقرأ القناة 0 من كلٍّ من `sourceAudioL` و`sourceAudioR`. |
 | `sourceAudio` | `AudioSource` | | المصدر المستخدم عند تعطيل `useSeparateAudioSources`. |
 | `sourceAudioL` / `sourceAudioR` | `AudioSource` | | مصدرا القناتين اليسرى واليمنى عند تفعيل `useSeparateAudioSources`. |
 | `audioDataType` | `AudioDataType` | `OutputData` | يستخدم `OutputData` (0) الدالة `GetOutputData`. ويستخدم `SpectrumData` (1) الدالة `GetSpectrumData` مع نافذة FFT مستطيلة. |
 | `processingMaterial` | `Material` | | الخامة التي تستقبل القيم. |
-| `fragmentSize` | `int` | `1024` | طول كل مصفوفة قيم عشرية تُرسل إلى المظلّل. |
+| `fragmentSize` | `int` | `1024` | طول كل مصفوفة أعداد بفاصلة عائمة تُرسل إلى المظلّل. |
 | `fragmentParameterNameL1`..`L4` | `string` | `_leftSamples1`..`4` | أسماء مصفوفات القناة اليسرى. |
 | `fragmentParameterNameR1`..`R4` | `string` | `_rightSamples1`..`4` | أسماء مصفوفات القناة اليمنى. |
 | `volumeParameterName` | `string` | `_volume` | مستوى صوت المصدر. |
-| `distanceParameterName` | `string` | `_distance` | المسافة من محور دوران اللاعب المحلي إلى المصدر. |
-| `pitchParameterName` | `string` | `_pitch` | حدّة صوت المصدر. |
+| `distanceParameterName` | `string` | `_distance` | المسافة من اللاعب المحلي إلى المصدر. |
+| `pitchParameterName` | `string` | `_pitch` | حدّة نغمة المصدر. |
 | `dopplerParameterName` | `string` | `_doppler` | مستوى تأثير دوبلر في المصدر. |
 | `spatialParameterName` | `string` | `_spatial` | المزج المكاني للمصدر. |
 
-تبدأ أسماء مصفوفات القناة اليسرى الافتراضية في CCK بحرف صغير، كما في `_leftSamples1`. ومع أن القيمة الافتراضية في صنف اللعبة هي `_LeftSamples1`، فإن اللعبة تحمّل القيمة التي خزّنها CCK بالتسلسل. ويتخطّى المكوّن كل معامل تُرك اسمه فارغًا.
+تُكتب الأسماء الافتراضية بحروف صغيرة (`_leftSamples1` و`_rightSamples1`). يتخطّى المكوّن أي معامل تُرك اسمه فارغًا.
 
-## السلوك [#behaviour]
+## السلوك
 
-تأخذ اللعبة في كل إطار 4096 عينة من كل قناة وتقسّمها بالتتابع على أربع مصفوفات، تحوي كلٌّ منها `fragmentSize` من الأعداد بفاصلة عائمة (`L1`..`L4` و`R1`..`R4`). لذا ينبغي ألّا يتجاوز `fragmentSize * 4` العدد 4096، علمًا بأن القيمة الافتراضية `1024` تستوعب جميع عينات المخزن المؤقّت.
+تأخذ اللعبة في كل إطار 4096 عينة من كل قناة وتقسّمها بالتتابع على أربع مصفوفات، تحوي كلٌّ منها `fragmentSize` من الأعداد بفاصلة عائمة (`L1`..`L4` و`R1`..`R4`). ينبغي ألّا تتجاوز قيمة `fragmentSize` العدد `1024`. تؤدّي القيمة الأكبر إلى تجاوز حدود العينات البالغ عددها 4096 عند النسخ، فيُسجَّل استثناء في كل إطار ولا تصل البيانات إلى المصفوفات اللاحقة، بما فيها جميع مصفوفات القناة اليمنى (وإذا تجاوزت القيمة 4096، فلا تصل إلى أي مصفوفة). أما القيمة الأصغر فلا تستخدم إلا أول `fragmentSize * 4` عينة من كل قناة.
 
-عند استخدام مصدرين منفصلين، تُحسب قيمة كل معامل يُرسل على هيئة عدد منفرد بأخذ متوسط قيمتَي المصدرين، وتُقاس المسافة إلى نقطة المنتصف بينهما. ولا يحدّث المكوّن أيًّا من القيم ما دام أحد المصادر المطلوبة غير معيّن.
+عند استخدام مصدرين منفصلين، يكون كل معامل ذي قيمة منفردة متوسط قيمتَي المصدرين، وتُقاس المسافة إلى نقطة المنتصف بينهما. ولا تُحدّث أي قيمة ما دام أحد المصادر المطلوبة غير معيّن.
 
-## صفحات ذات صلة [#related]
+تُعرّف كل مصفوفة في المظلّل بوصفها uniform بذلك الطول، مثل `float _leftSamples1[1024];` للحجم الافتراضي. يحسب عميل كل لاعب القيم من نسخة الصوت لديه.
 
-تشمل المكوّنات ذات الصلة [CVR Audio Driver](cvr-audio-driver) و[CVR Material Driver](cvr-material-driver) و[CVR Video Player](cvr-video-player).
+## صفحات ذات صلة
 
-## المصدر [#source]
-
-تعريف النوع `ABI.CCK.Components.CVRAudioMaterialParser` في تجميعة `Assembly-CSharp.dll`.
+ترد التفاصيل ذات الصلة في صفحات [CVR Audio Driver](cvr-audio-driver) و[CVR Material Driver](cvr-material-driver) و[CVR Video Player](cvr-video-player).

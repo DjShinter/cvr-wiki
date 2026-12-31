@@ -3,79 +3,75 @@ title: "Layer"
 description: "Reservierte Unity-Layer in ChilloutVR, für Props zulässige Layer, Behandlung reservierter Layer beim Laden einer Welt, Kollisionsmatrix und der Layer Camera Only."
 tags: [cck, layers, worlds, props, avatars, physics]
 source: "ABI_RC.Core.CVRLayers (Assembly-CSharp.dll)"
-sourceHash: "f09bd8328f57"
+sourceHash: "085a62459203"
 ---
 
-ChilloutVR weist den meisten der 32 Unity-Layer feste Aufgaben zu und verschiebt Objekte von Layern, die für den Inhalt nicht zulässig sind. Das betrifft Weltkollisionen, Barrieren für Spieler, Props auf bestimmten Layern und Objekte, die nur in der tragbaren Kamera erscheinen sollen.
+In ChilloutVR haben die meisten der 32 Unity-Layer eine feste Funktion. Das Spiel verschiebt Objekte, deren Layer für den jeweiligen Inhaltstyp unzulässig ist. Die Layer sind etwa für Weltkollisionen, Barrieren ausschließlich für Spieler, Props auf einem bestimmten Layer oder Objekte relevant, die nur in der tragbaren Kamera sichtbar sein sollen.
 
 ## Layer-Übersicht [#the-layer-table]
 
-Das CCK trägt die Layer-Namen in den Tag Manager des Projekts ein. Die Layer 6 bis 15 werden immer auf die CCK-Namen zurückgesetzt. Für die Layer 16 bis 31 bleiben selbst gewählte Namen erhalten. Die Konstanten in `ABI_RC.Core.CVRLayers` verwenden für die Layer 13 bis 15 abweichende Namen, daher sind beide Varianten aufgeführt.
+Das CCK trägt die Layer-Namen in den Tag Manager des Projekts ein. Die Namen der Layer 6 bis 15 werden stets auf die CCK-Vorgaben zurückgesetzt, während sich die Layer 16 bis 31 frei benennen lassen. Skripte beziehen die Layer-Nummern aus `CVRLayers` (`CVR.CVRLayers` in Lua, `CVRLayers` im Namensraum `CVR` in WASM). Da die Bezeichnungen für die Layer 13 bis 15 von denen im CCK abweichen, sind beide Varianten aufgeführt.
 
-| Index | Name im CCK-Projekt | Konstante im Spiel | Verwendung | Für Props zulässig |
+| Index | Name im CCK-Projekt | Name in `CVRLayers` für Skripte | Verwendung | Für Props zulässig |
 |-------|-----------------------|---------------|----------------|---------------|
-| 0 | `Default` | `Default` | Gewöhnliche Geometrie. Objekte auf unzulässigen Layern werden hierhin verschoben. | ja |
+| 0 | `Default` | `Default` | Gewöhnliche Geometrie. Objekte auf unzulässigen Layern werden auf diesen Layer verschoben. | ja |
 | 1 | `TransparentFX` | `TransparentFX` | Integrierter Unity-Layer. | ja |
-| 2 | `Ignore Raycast` | `IgnoreRaycast` | Wird von Raycasts nicht getroffen. Trigger für [Gravity Zone](/cck/components/gravity-zone) liegen hier. Partikel an Avataren und Props kollidieren nie mit diesem Layer. | ja |
+| 2 | `Ignore Raycast` | `IgnoreRaycast` | Wird von Raycasts nicht erfasst. Die Trigger von [Gravity Zone](/cck/components/gravity-zone) befinden sich auf diesem Layer. Partikel von Avataren und Props kollidieren nie damit. | ja |
 | 3 | (leer) | `Layer3` | Vom Spiel ungenutzt. | nein |
-| 4 | `Water` | `Water` | Trigger für [Fluid Volume](/cck/components/fluid-volume) liegen hier. | ja |
-| 5 | `UI` | `UI` | Oberflächen von Welten und Props. Die tragbare Kamera hat dafür einen eigenen Schalter. | ja |
-| 6 | `PassPlayer` | `PassPlayer` | Blockiert `Default`, lässt Spieler passieren. | ja |
-| 7 | `BlockPlayer` | `BlockPlayer` | Blockiert Spieler, lässt `Default` passieren. | ja |
+| 4 | `Water` | `Water` | Layer für die Trigger von [Fluid Volume](/cck/components/fluid-volume). | ja |
+| 5 | `UI` | `UI` | Benutzeroberflächen von Welten und Props. Die tragbare Kamera verfügt über eine eigene Umschaltoption dafür. | ja |
+| 6 | `PassPlayer` | `PassPlayer` | Blockiert `Default`, lässt Spieler jedoch passieren. | ja |
+| 7 | `BlockPlayer` | `BlockPlayer` | Blockiert Spieler, lässt jedoch `Default` passieren. | ja |
 | 8 | `PlayerLocal` | `PlayerLocal` | Eigener Avatar und Kollision des lokalen Spielers. | nein |
 | 9 | `PlayerClone` | `PlayerClone` | Vom Spiel reserviert. | nein |
 | 10 | `PlayerNetwork` | `PlayerNetwork` | Avatare aller anderen Spieler. | nein |
-| 11 | `MirrorReflection` | `MirrorReflection` | Teil der Spiegelvorgabe **Reflect Players**. Wird auch von der Spielerkamera gerendert. | ja |
-| 12 | `Camera Only` | `CameraOnly` | In der tragbaren Kamera sichtbar, in der Spielersicht ausgeblendet (siehe unten). | ja |
+| 11 | `MirrorReflection` | `MirrorReflection` | Bestandteil der Spiegelvorgabe Reflect Players. Auch die Spielerkamera rendert diesen Layer. | ja |
+| 12 | `Camera Only` | `CameraOnly` | Nur in der tragbaren Kamera sichtbar, für den Spieler selbst ausgeblendet (siehe unten). | ja |
 | 13 | `CVRReserved1` | `CVRReserved2` | Spieleigenes Post-Processing-Volume. | nein |
-| 14 | `CVRReserved2` | `CVRReserved3` | Spiegel in Welten, damit sie einander nicht reflektieren. | nein |
-| 15 | `CVRReserved3` | `UIInternal` | Spielmenüs und andere interne Oberflächen. | nein |
-| 16 bis 31 | `CVRContent1` bis `CVRContent16` | `CVRContent1` bis `CVRContent16` | Frei für Welten. Für sie lässt sich die benutzerdefinierte Kollisionsmatrix verwenden. | nein |
+| 14 | `CVRReserved2` | `CVRReserved3` | Spiegel in Welten, damit sie sich nicht gegenseitig reflektieren. | nein |
+| 15 | `CVRReserved3` | `UIInternal` | Spielmenüs und andere interne Benutzeroberflächen. | nein |
+| 16 bis 31 | `CVRContent1` bis `CVRContent16` | `CVRContent1` bis `CVRContent16` | Frei für Welten und in der benutzerdefinierten Kollisionsmatrix berücksichtigt. | nein |
 
-Das Verhalten von `PassPlayer` und `BlockPlayer` ergibt sich aus den Physikeinstellungen des Spiels und ist unabhängig von Komponenten. Da diese Einstellungen nicht Teil des Spielcodes sind, gelten hier die Versionshinweise. Seit 2024r174 kollidiert `PassPlayer` auch mit `Ignore Raycast`. Die Spielmenüs kollidieren seitdem mit keinem der beiden Layer mehr, sodass Barrieren dort die Menüs nicht behindern. Die Third-Person-Kamera passiert sowohl `PassPlayer` als auch die Layer 2, 4 und 8 bis 14.
+Das Verhalten von `PassPlayer` und `BlockPlayer` ergibt sich unmittelbar aus den Physikeinstellungen des Spiels, unabhängig von Komponenten. Die Third-Person-Kamera kann `PassPlayer` sowie die Layer 2, 4 und 8 bis 14 passieren.
 
 ## Avatare [#avatars]
 
-Für Avatare sind die Layer fest vorgegeben. Bei der Filterung einer Avatar-Kopie verschiebt das Spiel alle GameObjects auf `PlayerLocal` (8), wenn es sich um den lokalen Avatar handelt, oder auf `PlayerNetwork` (10), wenn der Avatar zu einem anderen Spieler gehört. Das gilt auch für den Ersatzavatar bei blockierten Avataren. Die Avatar-Vorschau im Menü liegt auf `Camera Only` (12). Ihre Kamera rendert nur diesen Layer.
+Bei Avataren ist keine freie Layer-Wahl möglich. Beim Filtern einer Avatar-Kopie werden alle enthaltenen GameObjects auf `PlayerLocal` (8) für den eigenen Avatar beziehungsweise auf `PlayerNetwork` (10) für den Avatar eines anderen Spielers verschoben. Für ein [Lookalike](/avatars/lookalikes) oder die anstelle eines Avatars angezeigte Ersatzfigur gelten dieselben Layer: `PlayerLocal` (8) für die eigene Figur während des Ladens des Avatars oder der Vorschau des eigenen Lookalikes und `PlayerNetwork` (10) für die Figuren anderer Spieler. Die Avatar-Vorschau in den Menüs liegt auf `Camera Only` (12). Ihre Kamera rendert ausschließlich diesen Layer. Dasselbe gilt für die Lookalike-Vorschau in den Details des eigenen Avatars.
 
 ## Props [#props]
 
-Props dürfen nur die Layer 0, 1, 2, 4, 5, 6, 7, 11 und 12 verwenden (Maske `6391` in `ABI_RC.Core.Util.ContentFiltering.ComponentHandlers`). Beim Filtern eines Prop-Bundles verschiebt das Spiel Objekte auf allen anderen Layern nach `Default`. Dieser Vorgang läuft einmal am Prefab und erfasst alle darin enthaltenen Objekte.
+Props dürfen ausschließlich die Layer 0, 1, 2, 4, 5, 6, 7, 11 und 12 verwenden. Beim Laden eines Props verschiebt das Spiel jedes Objekt auf einem anderen Layer nach `Default`. Die Prüfung erfolgt einmalig anhand des erstellten Props, sodass spätere Layer-Zuweisungen durch Skripte nicht erneut geprüft werden.
 
-`MirrorReflection` ist im aktuellen Spiel-Build zulässig, obwohl ältere Versionshinweise den Layer nicht aufführten.
+`MirrorReflection` gehört im aktuellen Spiel-Build zu den zulässigen Layern, obwohl er in älteren Versionshinweisen fehlte.
 
 ## Welten [#worlds]
 
-Welten dürfen alle Layer außer den vier internen Layern 9 (`PlayerClone`), 13, 14 und 15 verwenden. `CVRLayers.IsInternalLayer` liefert genau für diese `true`. Beim Laden einer Welt werden alle Objekte auf diesen Layern nach `Default` verschoben. Das gilt für die Szene, später von der Welt gespawnte Prefabs und Prototypen für Terrain-Bäume. Die Spiegelkomponente selbst legt Weltspiegel auf Layer 14 (siehe [CVR Mirror](/cck/components/cvr-mirror)).
+Welten dürfen alle Layer bis auf die vier vom Spiel intern verwendeten Layer 9 (`PlayerClone`), 13, 14 und 15 nutzen. In Skripten liefert `CVRLayers.IsInternalLayer(layer)` genau für diese Layer `true`. Beim Laden der Welt werden sämtliche Objekte auf diesen Layern nach `Default` verschoben. Das erfasst die Szene, später von der Welt gespawnte Prefabs und die Baumprototypen eines Terrains. Die Spiegelkomponente selbst weist Weltspiegeln Layer 14 zu (siehe [CVR Mirror](/cck/components/cvr-mirror)).
 
-Für Lua gilt zur Laufzeit dieselbe Regel. Wird `GameObject.layer` auf einen internen Layer gesetzt, löst das `InternalLayerUsedException` aus. Alle übrigen Layer lassen sich aus Lua setzen, auch an Props und Avataren, da deren Layer nur beim Laden geprüft werden.
+Auch für Lua gilt diese Regel zur Laufzeit. Das Setzen von `GameObject.layer` auf einen internen Layer löst die Ausnahme `InternalLayerUsedException` aus. Jeder andere Layer lässt sich über Lua auch an Props und Avataren setzen, weil deren Layer nur beim Laden des Inhalts geprüft werden. Der Setter von `GameObject.layer` in WASM-Skripten enthält keine solche Prüfung. Er nimmt in Welt- und Prop-Skripten für Objekte innerhalb des eigenen Inhalts beliebige Layer an. Daher sollte vor der Zuweisung eine Prüfung mit `CVRLayers.IsInternalLayer` erfolgen. In Avatar-Skripten löst der Setter wie jeder Aufruf mit Zugriffsprüfung eine Ausnahme aus (siehe [Berechtigungen](/wasm/permissions#avatar-scripts)).
 
 ## Kollisionsmatrix [#the-collision-matrix]
 
-Das Spiel ändert nur Kollisionen, an denen mindestens ein Inhaltslayer (16 bis 31) beteiligt ist. Für Kollisionen innerhalb der Layer 0 bis 15 gelten immer die festen Physikeinstellungen des Spiels.
+Das Spiel passt Kollisionen nur an, wenn mindestens ein Inhaltslayer (16 bis 31) beteiligt ist. Für Kollisionen zwischen den Layern 0 bis 15 gelten stets die unveränderlichen Physikeinstellungen des Spiels.
 
-Ohne benutzerdefinierte Matrix kollidieren alle Layer außer `UI` (5) und `UIInternal` (15) mit den Layern 16 bis 31. Sind in [CVR World](/cck/components/cvr-world) **Use Advanced Settings** und **Use Custom Collision Matrix** aktiviert, verwendet das Spiel für diese Paare die `collisionMatrix` der Welt. Capture Collision Matrix übernimmt die Physikeinstellungen des Projekts in das CCK. Dazu wird die Matrix vor dem Upload in den Project Settings von Unity eingerichtet und anschließend übernommen.
+Ohne benutzerdefinierte Matrix kollidieren sämtliche Layer mit den Layern 16 bis 31, ausgenommen `UI` (5) und `UIInternal` (15). Sind in [CVR World](/cck/components/cvr-world) Use Advanced Settings und Use Custom Collision Matrix aktiviert, verwendet das Spiel für diese Layer-Paare die konfigurierte `collisionMatrix`. Mit Capture Collision Matrix übernimmt das CCK die Matrix aus den Physics-Einstellungen des Projekts. Vor dem Upload wird die Kollisionsmatrix daher zunächst in den Project Settings von Unity eingerichtet und anschließend übernommen.
 
 | Zeile der Matrix | Wirkung im Spiel |
 |------------|----------------|
-| Beliebiger Layer gegen 16 bis 31 | `Physics.IgnoreLayerCollision` wird gemäß der Matrix gesetzt. |
-| `PlayerLocal` (8) gegen 16 bis 31 | Legt auch fest, ob der lokale Spielercontroller und die Third-Person-Kamera mit dem jeweiligen Inhaltslayer kollidieren. |
-| Paare innerhalb der Layer 0 bis 15 | Werden ignoriert. Die Spieleinstellungen gelten weiter. |
+| Beliebiger Layer gegen 16 bis 31 | Kollision gemäß der Konfiguration in der Matrix. |
+| `PlayerLocal` (8) gegen 16 bis 31 | Bestimmt zusätzlich, ob der lokale Spielercontroller und die Third-Person-Kamera mit dem betreffenden Inhaltslayer kollidieren. |
+| Paare innerhalb der Layer 0 bis 15 | Werden ignoriert. Die Einstellungen des Spiels gelten weiterhin. |
 
-Die Matrix wird beim Laden der Welt gesetzt. Beim Laden einer Welt ohne erweiterte Einstellungen wird sie auf den Standard zurückgesetzt.
+Das Spiel wendet die Matrix beim Laden der Welt an. Beim Wechsel in eine Welt ohne erweiterte Einstellungen wird die Standardmatrix wiederhergestellt.
 
 ## Kameras und der Layer Camera Only [#cameras-and-the-camera-only-layer]
 
-Das Spiel ignoriert die Culling Mask der Referenzkamera einer Welt. Die Spielerkamera rendert alle Layer außer 12 (`Camera Only`), 13 und 15. Ohne Referenzkamera verwendet sie die Standardmaske, ebenfalls ohne diese drei Layer. Beim Post-Processing berücksichtigt die Spielerkamera stets das spieleigene Volume auf Layer 13 und nie Volumes auf Layer 12.
+Ist in der Welt eine Referenzkamera eingerichtet, ignoriert das Spiel deren Culling Mask. Die Spielerkamera rendert sämtliche Layer außer 12 (`Camera Only`), 13 und 15. Ohne Referenzkamera gilt die Standardmaske, ebenfalls ohne diese drei Layer. Beim Post-Processing der Spielerkamera wird das spieleigene Volume auf Layer 13 stets berücksichtigt, während Volumes auf Layer 12 unberücksichtigt bleiben.
 
-Die tragbare Kamera übernimmt die Maske der Spielerkamera, fügt Layer 12 hinzu und entfernt Layer 15. Sie hat eigene Schalter für `UI` (5), `PlayerLocal` (8), `PlayerClone` (9) und `PlayerNetwork` (10) und berücksichtigt Post-Processing-Volumes auf Layer 12. Auch die Pfadkamera fügt Layer 12 hinzu, entfernt aber die Layer 5 und 15.
+Die tragbare Kamera übernimmt die Maske der Spielerkamera, ergänzt Layer 12 und entfernt Layer 15. Sie behält ihre eigenen Umschaltoptionen für `UI` (5), `PlayerLocal` (8), `PlayerClone` (9) und `PlayerNetwork` (10) und berücksichtigt Post-Processing-Volumes auf Layer 12. Die Pfadkamera ergänzt ebenfalls Layer 12 und lässt die Layer 5 und 15 aus.
 
-Objekte auf `Camera Only` erscheinen somit nur in der tragbaren Kamera und ihrem Pfadmodus. Dazu eignen sich etwa ausgeblendete Hilfsobjekte, Fotohintergründe oder ein Post-Processing-Volume nur für Aufnahmen. Spiegel zeigen diesen Layer nur, wenn ihre Reflexionsmaske ihn enthält. In diesem Fall warnt das CCK.
+Auf `Camera Only` platzierte Objekte sind somit nur in der tragbaren Kamera und ihrem Pfadmodus sichtbar. Geeignete Beispiele sind ausgeblendete Hilfsobjekte, Hintergründe für Fotos oder Post-Processing-Volumes, die ausschließlich bei Aufnahmen wirken sollen. Spiegel reflektieren diesen Layer nur, wenn er in ihrer Reflexionsmaske enthalten ist. In diesem Fall gibt das CCK eine Warnung aus.
 
 ## Verwandte Themen [#related]
 
-[Inhaltsfilter](/cck/content-filtering) beschreibt, wie Objekte beim Laden zwischen Layern verschoben werden. [CVR Mirror](/cck/components/cvr-mirror) behandelt die Layer von Spiegeln.
-
-## Quelle [#source]
-
-`ABI_RC.Core.CVRLayers`, `ABI_RC.Core.Util.ContentFiltering.ComponentHandlers`, `ABI.CCK.Components.CVRWorld`, `ABI_RC.Core.Player.PlayerSetup` und `ABI_RC.Systems.Camera.PortableCamera` in `Assembly-CSharp.dll`.
+Unter [Inhaltsfilter](/cck/content-filtering) sind die Filtervorgänge beim Laden beschrieben, die Objekte zwischen Layern verschieben. [CVR Mirror](/cck/components/cvr-mirror) erläutert die Layer-Zuweisung bei Spiegeln.

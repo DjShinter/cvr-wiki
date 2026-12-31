@@ -1,44 +1,42 @@
 ---
 title: "CVR Audio Material Parser"
-description: "Transfiere datos del espectro o de la salida de un AudioSource a un shader para que los elementos visuales del mundo reaccionen al audio."
+description: "Copia datos del espectro o de la salida de un AudioSource a parámetros de un shader para que los elementos visuales del mundo reaccionen al audio."
 source: "ABI.CCK.Components.CVRAudioMaterialParser (Assembly-CSharp.dll)"
-sourceHash: "4ac45ad5f268"
+sourceHash: "a93284959650"
 ---
 
-Con CVR Audio Material Parser, los elementos visuales de un mundo pueden reaccionar a la música o al sonido de un reproductor de video. En cada fotograma, el componente escribe las muestras de la salida o del espectro de un AudioSource en arreglos de valores de coma flotante del material, y guarda en valores individuales del mismo tipo el volumen, la distancia, el tono, el nivel del efecto Doppler y la mezcla espacial de la fuente.
+CVR Audio Material Parser permite que los elementos visuales de un mundo reaccionen a la música o al sonido de un reproductor de video. En cada fotograma, copia las muestras de la salida o del espectro de un AudioSource a arreglos de valores de coma flotante de un material, junto con el volumen, la distancia, el tono, el nivel del efecto Doppler y la mezcla espacial de la fuente como valores de coma flotante individuales.
 
 <Badge text="Permitido en mundos" variant="success" />
 
-## Campos [#fields]
+## Campos
 
-| Campo | Tipo | Valor predeterminado | Descripción |
+| Nombre | Tipo | Valor predeterminado | Descripción |
 |------|------|---------|-------------|
-| `useSeparateAudioSources` | `bool` | `false` | Al desactivarlo, el componente lee los dos canales de `sourceAudio`. Al activarlo, lee el canal 0 de `sourceAudioL` y el canal 0 de `sourceAudioR`. |
-| `sourceAudio` | `AudioSource` | | Fuente de audio para ambos canales si `useSeparateAudioSources` está desactivado. |
-| `sourceAudioL` / `sourceAudioR` | `AudioSource` | | Fuentes de audio de los canales izquierdo y derecho, respectivamente, si `useSeparateAudioSources` está activado. |
-| `audioDataType` | `AudioDataType` | `OutputData` | Con `OutputData` (0), las muestras se obtienen mediante `GetOutputData`. Con `SpectrumData` (1), se obtienen mediante `GetSpectrumData` con una ventana FFT rectangular. |
-| `processingMaterial` | `Material` | | Material en el que se escriben los datos de audio. |
-| `fragmentSize` | `int` | `1024` | Número de valores de coma flotante por arreglo enviado al shader. |
-| `fragmentParameterNameL1`..`L4` | `string` | `_leftSamples1`..`4` | Nombres de los arreglos de muestras del canal izquierdo. |
-| `fragmentParameterNameR1`..`R4` | `string` | `_rightSamples1`..`4` | Nombres de los arreglos de muestras del canal derecho. |
-| `volumeParameterName` | `string` | `_volume` | Nombre del parámetro que recibe el volumen de la fuente. |
-| `distanceParameterName` | `string` | `_distance` | Nombre del parámetro que recibe la distancia entre el pivote de rotación del jugador local y la fuente. |
-| `pitchParameterName` | `string` | `_pitch` | Nombre del parámetro que recibe el tono de la fuente. |
-| `dopplerParameterName` | `string` | `_doppler` | Nombre del parámetro que recibe el nivel del efecto Doppler de la fuente. |
-| `spatialParameterName` | `string` | `_spatial` | Nombre del parámetro que recibe la mezcla espacial de la fuente. |
+| `useSeparateAudioSources` | `bool` | `false` | Si está desactivado, lee ambos canales de `sourceAudio`. Si está activado, lee el canal 0 de `sourceAudioL` y de `sourceAudioR`. |
+| `sourceAudio` | `AudioSource` | | Fuente que se utiliza si `useSeparateAudioSources` está desactivado. |
+| `sourceAudioL` / `sourceAudioR` | `AudioSource` | | Fuentes izquierda y derecha que se utilizan si `useSeparateAudioSources` está activado. |
+| `audioDataType` | `AudioDataType` | `OutputData` | `OutputData` (0) utiliza `GetOutputData`. `SpectrumData` (1) utiliza `GetSpectrumData` con una ventana FFT rectangular. |
+| `processingMaterial` | `Material` | | Material que recibe los valores. |
+| `fragmentSize` | `int` | `1024` | Longitud de cada arreglo de valores de coma flotante enviado al shader. |
+| `fragmentParameterNameL1`..`L4` | `string` | `_leftSamples1`..`4` | Nombres de los arreglos del canal izquierdo. |
+| `fragmentParameterNameR1`..`R4` | `string` | `_rightSamples1`..`4` | Nombres de los arreglos del canal derecho. |
+| `volumeParameterName` | `string` | `_volume` | Volumen de la fuente. |
+| `distanceParameterName` | `string` | `_distance` | Distancia entre el jugador local y la fuente. |
+| `pitchParameterName` | `string` | `_pitch` | Tono de la fuente. |
+| `dopplerParameterName` | `string` | `_doppler` | Nivel del efecto Doppler de la fuente. |
+| `spatialParameterName` | `string` | `_spatial` | Mezcla espacial de la fuente. |
 
-Para los nombres del canal izquierdo, el CCK usa una inicial minúscula por defecto (`_leftSamples1`), mientras que la clase del juego define `_LeftSamples1`. Al cargar el componente, se usa el valor que serializó el CCK y se omiten los parámetros cuyo nombre está vacío.
+Los nombres predeterminados empiezan con minúscula (`_leftSamples1`, `_rightSamples1`). Se omiten los parámetros cuyo nombre esté vacío.
 
-## Comportamiento [#behaviour]
+## Comportamiento
 
-En cada fotograma, el juego toma 4096 muestras por canal y las divide en cuatro tramos consecutivos de `fragmentSize` valores de coma flotante (`L1`..`L4`, `R1`..`R4`). Para que los cuatro tramos quepan en el búfer, el producto `fragmentSize * 4` no debe superar 4096. Con el valor predeterminado de `1024`, se utiliza el búfer completo.
+En cada fotograma, el juego toma 4096 muestras por canal y las divide en cuatro arreglos consecutivos de `fragmentSize` valores de coma flotante (`L1`..`L4`, `R1`..`R4`). El valor de `fragmentSize` debe ser de `1024` o inferior. Con un valor superior, las copias exceden las 4096 muestras, se registra una excepción en cada fotograma y los últimos arreglos, incluido todo el canal derecho, quedan sin datos (por encima de 4096, ninguno recibe datos). Con un valor inferior, solo se utilizan las primeras `fragmentSize * 4` muestras de cada canal.
 
-Cuando se usan fuentes separadas, el componente promedia los parámetros escalares de ambas fuentes y mide la distancia hasta el punto medio entre ellas. El componente solo actualiza los valores cuando todas las fuentes de audio requeridas están asignadas.
+Cuando se usan fuentes separadas, los parámetros escalares son el promedio de las dos fuentes y la distancia se mide hasta el punto medio entre ellas. No se actualiza ningún valor mientras falte alguna fuente necesaria.
 
-## Componentes relacionados [#related]
+En el shader se declara cada arreglo como una variable uniforme de esa longitud, por ejemplo, `float _leftSamples1[1024];` para el tamaño predeterminado. El cliente de cada jugador calcula los valores a partir de su propia copia del audio.
 
-[CVR Audio Driver](cvr-audio-driver), [CVR Material Driver](cvr-material-driver) y [CVR Video Player](cvr-video-player).
+## Componentes relacionados
 
-## Código fuente [#source]
-
-`ABI.CCK.Components.CVRAudioMaterialParser` en `Assembly-CSharp.dll`.
+Véanse [CVR Audio Driver](cvr-audio-driver), [CVR Material Driver](cvr-material-driver) y [CVR Video Player](cvr-video-player).

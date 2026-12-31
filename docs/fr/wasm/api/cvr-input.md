@@ -1,80 +1,111 @@
 ---
 title: Commandes de CVR
-description: "CVR.CVRInput permet à tous les scripts de lire les commandes de déplacement et d’orientation du regard ainsi que l’état des boutons du joueur local. Les scripts de monde peuvent aussi remplacer ces valeurs."
+description: "CVR.CVRInput permet de lire les déplacements, l’orientation du regard et l’état des boutons du joueur local dans les scripts de monde, de prop et d’avatar, et de remplacer ces commandes dans un script de monde."
 tags: [wasm, api, input]
 source: "CVR.CVRInput (Assembly-CSharp.dll)"
-sourceHash: "ad6a08bdee09"
+sourceHash: "88d2cd075136"
 ---
 
-Dans un monde, un prop ou un avatar, un script peut lire les commandes du joueur local avec `CVR.CVRInput`. L’API donne accès aux commandes de déplacement, d’orientation du regard, d’interaction et de préhension ainsi qu’à l’état des boutons, avec les valeurs du cycle précédent et les écarts d’un cycle à l’autre. Les méthodes `Set*` permettent à un script de monde de remplacer ces valeurs. Le jeu applique les valeurs de remplacement uniquement si elles proviennent de la machine virtuelle (VM) du monde et que le monde définit `OnInputReady`.
+`CVR.CVRInput` permet à un script de lire les commandes du joueur local : déplacement, orientation du regard, interaction, préhension, saut et sprint, ainsi que les valeurs du cycle de mise à jour des commandes précédent. La lecture fonctionne dans les scripts de monde, de prop et d’avatar et ne coûte rien, car le jeu fournit les valeurs au script à chaque cycle de mise à jour des commandes. Un script de monde peut aussi remplacer ces commandes.
 
-À chaque cycle de mise à jour des commandes, l’hôte copie une structure `CVRInputStruct` dans la mémoire du module. Le script la lit directement, sans passer par une fonction hôte et donc sans coût d’appel à l’hôte.
+## Joueur dont les commandes sont lues
 
-## Fonctionnement [#how-it-works]
+`CVRInput` fournit toujours les commandes du joueur local. Un script de prop ou d’avatar s’exécute sur chaque client qui a chargé le prop ou l’avatar et autorise l’exécution de ses scripts. Chaque copie lit donc les commandes de son propre joueur, pas celles du joueur qui a fait apparaître le prop ou qui porte l’avatar. Déterminez quelle copie doit réagir avant de traiter les commandes.
 
-À chaque image, `CVRInputModuleWasm` récupère les valeurs du gestionnaire de commandes et les place dans une structure `CVRInputStruct`. Le module effectue cette opération dans `Update_Interaction`, puis déclenche `OnInputReady`, que chaque `WasmVM` traite dans `CallOnInputReady` selon les étapes suivantes.
-
-1. À l’initialisation, la VM appelle une seule fois la fonction exportée `CVR_Input_GetInputPointer()` pour obtenir l’adresse où le module invité conserve l’état des commandes.
-2. À chaque cycle de mise à jour des commandes, si la VM fonctionne encore et que des comportements sont actifs, l’hôte reporte la structure du cycle précédent dans l’emplacement qui lui est réservé, juste après la structure courante, avant d’écrire les nouvelles valeurs.
-3. Si des comportements de la VM définissent `OnInputReady`, l’hôte appelle `CVR_WasmBehaviour_OnInputReady` pour l’ensemble des comportements actifs.
-4. Après cet appel, l’hôte relit la structure de la seule VM du monde (`ScriptContext.RunningInWorld`) et l’affecte à `CVRInputModuleWasm.Instance.Input`. Le module écrit ensuite ces valeurs dans le gestionnaire de commandes, de sorte que les valeurs de remplacement pilotent le joueur.
-
-Dans les VM des props et des avatars, le traitement se limite aux étapes 1 à 3. La lecture des commandes reste possible, et les valeurs écrites par les scripts restent dans la mémoire de leur VM, sans effet sur le jeu. Cette API permet notamment aux scripts de prop de lire les clics, puisque `UnityEngine.Input` ne dispose d’aucune liaison pour les props et y renvoie toujours `0` ou `false`.
-
-## Correspondance des boutons [#which-button-is-which]
-
-| Champ et bit du bouton | Mode bureau (affectations par défaut) | VR |
+| Script sur | Réagir uniquement pour | Vérification |
 | --- | --- | --- |
-| `InteractRight`, `CVRButton.InteractRight` | Bouton gauche de la souris (action Interact) | Gâchette de la manette droite |
-| `GripRight`, `CVRButton.GripRight` | Bouton droit de la souris (action Grab) | Commande de préhension de la manette droite |
-| `InteractLeft`, `GripLeft` | Sans affectation à la souris | Gâchette et commande de préhension de la manette gauche |
+| Un prop | Le joueur qui l’a fait apparaître | `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self` |
+| Un avatar | Le joueur qui le porte | `CVR.Avatar.GetCurrentAvatar().GetWearer() == LocalPlayer.PlayerObject` |
+| Un monde | Chaque joueur, sur son propre client | Aucune vérification nécessaire |
 
-En mode bureau, `ABI_RC.Systems.InputManagement.InputModules.CVRInputModule_Mouse` renseigne les champs d’interaction et de préhension du gestionnaire de commandes à partir des actions `Interact` et `Grab` de `DesktopControls`, associées respectivement à `<Mouse>/leftButton` et `<Mouse>/rightButton`. Tous ces éléments se trouvent dans `Assembly-CSharp.dll`. Les valeurs sont binaires en mode bureau (`0` ou `1`) et analogiques en VR.
-
-`CVRInput` ne signale ni qu’un menu est ouvert ni qu’une saisie de texte est en cours. Il reste à confirmer si le jeu remet déjà à zéro les valeurs d’interaction et de préhension lorsqu’un menu a le focus. Pour qu’un prop ignore les clics destinés à un menu, consultez le [guide des scripts de props](../prop-scripting.md#read-clicks-on-desktop-and-in-vr).
-
-## Lecture des commandes [#reading]
+Ce script de prop compte les pressions sur la gâchette du seul joueur qui l’a fait apparaître.
 
 ```csharp
-// Buttons
-// WasPressedThisFrame and WasReleasedThisFrame both fire on any change, see Caveats
-bool jumpPressed = CVRInput.GetButtonDown(CVRButton.Jump) && !CVRInput.WasButtonDown(CVRButton.Jump);
-bool sprinting = CVRInput.GetButtonDown(CVRButton.Sprint);     // held now
-bool wasSprinting = CVRInput.WasButtonDown(CVRButton.Sprint);  // held last frame
+using CVR;
+using UnityEngine;
+using WasmScripting;
 
-// Analog
-Vector3 move  = CVRInput.Movement;
-Vector2 look  = CVRInput.Look;
-float trigger = CVRInput.InteractRight;   // 0..1
-float grip    = CVRInput.GripLeft;        // 0..1
+public partial class ClickCounter : WasmBehaviour
+{
+    public int presses;
 
-// Previous frame and delta
-Vector3 lastMove  = CVRInput.LastMovement;
-Vector3 moveDelta = CVRInput.MovementDelta;
+    void Update()
+    {
+        // Every client runs this prop script and reads its own player's input.
+        // Count only the spawner's clicks.
+        if (WasmUtils.GetOwnerContext() != CVRScriptOwnerContext.Self) return;
+
+        bool held = CVRInput.GetButtonDown(CVRButton.InteractRight);
+        bool pressed = held && !CVRInput.WasButtonDown(CVRButton.InteractRight);
+        if (pressed) presses++;
+    }
+}
 ```
 
-| Valeur actuelle | Valeur précédente | Écart |
+## Correspondance des boutons
+
+| Champ et bouton | Mode bureau | VR |
 | --- | --- | --- |
-| `Movement` (`Vector3`) | `LastMovement` | `MovementDelta` |
-| `Look` (`Vector2`) | `LastLook` | `LookDelta` |
-| `InteractRight` / `InteractLeft` (`float`) | `LastInteractRight` / `LastInteractLeft` | `InteractRightDelta` / `InteractLeftDelta` |
-| `GripRight` / `GripLeft` (`float`) | `LastGripRight` / `LastGripLeft` | `GripRightDelta` / `GripLeftDelta` |
+| `InteractRight`, `CVRButton.InteractRight` | Bouton gauche de la souris (Interact) | Gâchette de la manette droite |
+| `GripRight`, `CVRButton.GripRight` | Bouton droit de la souris (Grab) | Commande de préhension de la manette droite |
+| `InteractLeft`, `GripLeft` | Non utilisés par la souris | Gâchette et commande de préhension de la manette gauche |
+| `CVRButton.Jump` | Espace | Commande de saut de la manette |
+| `CVRButton.Sprint` | Maj | Commande de sprint de la manette |
+| `Movement` | Touches de déplacement | Stick de déplacement |
+| `Look` | Mouvement de la souris | Stick de rotation |
 
-Les lectures effectuées dans `Update` et les événements suivants renvoient les valeurs du dernier cycle de mise à jour des commandes.
+En mode bureau, les valeurs d’interaction et de préhension valent `0` ou `1`. En VR, elles sont analogiques, de 0 à 1. La colonne Mode bureau indique les affectations fixes du clavier et de la souris, que la version actuelle du jeu ne permet pas de modifier. Lorsque le joueur règle Keyboard Sprint Mode sur Always, le sprint est actif en permanence et `CVRButton.Sprint` peut donc indiquer que le bouton est maintenu sans que la touche Maj soit enfoncée. `CVRInput` n’indique pas si un menu est ouvert ou si le joueur saisit du texte. Le [guide des scripts de prop](../prop-scripting.md) explique comment empêcher un prop de réagir aux clics destinés à un menu.
 
-## Comportement des méthodes et des écarts dans le module 0.0.86 [#caveats-in-module-0086]
+## Lecture
 
-Dans le module WASM 0.0.86 du CCK, les méthodes et propriétés du tableau renvoient des valeurs différentes de celles que leur nom laisse attendre.
+Les valeurs proviennent du dernier cycle de mise à jour des commandes. Elles sont donc à jour dans `Update` et les événements suivants.
 
-| Membre | Valeur renvoyée |
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class InputRead : WasmBehaviour
+{
+    void Update()
+    {
+        // Buttons (see the caveats below before you use the other helpers)
+        bool sprinting    = CVRInput.GetButtonDown(CVRButton.Sprint);    // held now
+        bool wasSprinting = CVRInput.WasButtonDown(CVRButton.Sprint);    // held last input frame
+        bool jumpPressed  = CVRInput.GetButtonDown(CVRButton.Jump) && !CVRInput.WasButtonDown(CVRButton.Jump);
+
+        // Analog values
+        Vector3 move  = CVRInput.Movement;
+        Vector2 look  = CVRInput.Look;
+        float trigger = CVRInput.InteractRight;   // 0..1
+        float grip    = CVRInput.GripLeft;        // 0..1
+
+        // Previous input frame
+        Vector3 lastMove = CVRInput.LastMovement;
+    }
+}
+```
+
+| Valeur actuelle | Cycle de mise à jour des commandes précédent | Variation |
+| --- | --- | --- |
+| `Vector3 Movement` | `LastMovement` | `MovementDelta` |
+| `Vector2 Look` | `LastLook` | `LookDelta` |
+| `float InteractRight`, `float InteractLeft` | `LastInteractRight`, `LastInteractLeft` | `InteractRightDelta`, `InteractLeftDelta` |
+| `float GripRight`, `float GripLeft` | `LastGripRight`, `LastGripLeft` | `GripRightDelta`, `GripLeftDelta` |
+
+## Particularités du module 0.0.86
+
+Dans le module WASM du CCK 0.0.86, les méthodes de lecture des boutons et les variations ne se comportent pas comme leur nom le laisse penser.
+
+| Membre | Valeur réellement renvoyée |
 | --- | --- |
-| `GetButtonDown(b)` | `true` tant que le bouton est enfoncé, dès le cycle où il a été pressé |
-| `WasButtonDown(b)` | `true` si le bouton était enfoncé à la mise à jour précédente |
-| `WasPressedThisFrame(b)` | `true` si le bouton a changé d’état depuis la dernière mise à jour, à l’appui comme au relâchement |
-| `WasReleasedThisFrame(b)` | La même valeur que `WasPressedThisFrame(b)` |
-| `MovementDelta`, `LookDelta`, `InteractRightDelta` et les autres écarts | La valeur précédente moins la valeur actuelle, ce qui inverse le signe par rapport à un écart classique |
+| `bool GetButtonDown(CVRButton button)` | `true` tant que le bouton est maintenu, y compris après le cycle où il a été enfoncé |
+| `bool WasButtonDown(CVRButton button)` | `true` si le bouton était maintenu au cycle de mise à jour des commandes précédent |
+| `bool WasPressedThisFrame(CVRButton button)` | `true` si l’état du bouton a changé durant ce cycle, à la pression comme au relâchement |
+| `bool WasReleasedThisFrame(CVRButton button)` | La même valeur que `WasPressedThisFrame` |
+| `MovementDelta`, `LookDelta`, `InteractRightDelta` et les autres variations | La valeur précédente moins la valeur actuelle, donc avec un signe inverse de celui d’une variation habituelle |
 
-Pour détecter un appui ou un relâchement, comparez les états du bouton au cycle précédent et au cycle en cours.
+Pour détecter les pressions et les relâchements, comparez les deux états du bouton.
 
 ```csharp
 bool held     = CVRInput.GetButtonDown(CVRButton.InteractRight);
@@ -82,7 +113,7 @@ bool pressed  = held && !CVRInput.WasButtonDown(CVRButton.InteractRight);
 bool released = !held && CVRInput.WasButtonDown(CVRButton.InteractRight);
 ```
 
-## Valeurs des boutons [#buttons]
+## Boutons
 
 ```csharp
 [Flags]
@@ -97,22 +128,20 @@ public enum CVRButton : ulong
 }
 ```
 
-Dans le jeu, l’énumération `CVRButton` reprend ces mêmes valeurs.
-
-## Remplacement des commandes (scripts de monde) [#overriding-world-scripts]
+## Remplacement des commandes (scripts de monde)
 
 ```csharp
-CVRInput.SetMovement(new Vector3(0f, 0f, 1f));
-CVRInput.SetLook(new Vector2(0.2f, 0f));
-CVRInput.SetInteractRight(1f);
-CVRInput.SetGripLeft(0f);
-CVRInput.SetButton(CVRButton.Jump, true);
-CVRInput.SetAllButtons(CVRButton.Sprint | CVRButton.Jump);
+public static void SetButton(CVRButton button, bool state);
+public static void SetAllButtons(CVRButton buttons);
+public static void SetMovement(Vector3 movement);
+public static void SetLook(Vector2 look);
+public static void SetInteractRight(float interact);
+public static void SetInteractLeft(float interact);
+public static void SetGripRight(float grip);
+public static void SetGripLeft(float grip);
 ```
 
-Les méthodes d’écriture modifient la structure dans la mémoire du module invité. Le jeu ne reprend les valeurs que si le script s’exécute dans la VM du monde et qu’au moins un comportement du monde définit `OnInputReady`, puisque l’hôte ne relit la structure qu’après avoir transmis cet événement.
-
-Écrivez les valeurs de remplacement dans `OnInputReady`. Comme l’hôte écrit les nouvelles commandes dans la structure avant chaque appel, toute valeur écrite dans `Update` est écrasée au cycle de mise à jour suivant.
+Les valeurs définies par le script remplacent les commandes réelles du joueur pour ce cycle de mise à jour : déplacement, orientation du regard, saut, sprint et valeurs d’interaction et de préhension. Trois conditions s’appliquent. Le script doit être un script de monde, au moins un comportement du monde doit définir `OnInputReady`, et les valeurs doivent être définies dans `OnInputReady`, car le jeu actualise les commandes avant chaque appel et ne récupère les valeurs du script que juste après. Dans les props et les avatars, les méthodes d’écriture compilent mais ne modifient que la copie des valeurs propre au script. Le jeu ne reçoit jamais ces modifications.
 
 ```csharp
 using CVR;
@@ -132,13 +161,13 @@ public partial class AutoWalk : WasmBehaviour
 }
 ```
 
-Le module de commandes se fonde sur les changements d’état des boutons d’interaction et de préhension pour détecter les appuis et les relâchements. Forcer l’état enfoncé pendant un cycle puis l’état relâché au cycle suivant produit donc un appui suivi d’un relâchement.
+Le jeu interprète les changements d’état des boutons d’interaction et de préhension comme des pressions et des relâchements. Forcer un bouton à l’état enfoncé pendant un cycle puis le relâcher au suivant produit donc un clic.
 
-## OnInputReady [#oninputready]
+## OnInputReady
 
-Malgré son nom, `void OnInputReady()` s’exécute une fois par cycle de mise à jour des commandes, dans chaque VM, pour chaque comportement qui le définit. Prévoyez un traitement court, car l’événement se déclenche pendant cette mise à jour et dispose du même budget de calcul par appel que les autres événements (voir [Limites](../limits.md)).
+`void OnInputReady()` s’exécute une fois par cycle de mise à jour des commandes pour chaque comportement activé qui le définit, dans tous les scripts de monde, de prop et d’avatar du client. Malgré son nom, cet événement ne sert donc pas à une initialisation unique. Il s’exécute pendant la mise à jour des commandes du jeu, avec le même budget de temps que les autres événements (voir [Limites](../limits.md)). Limitez la durée du traitement.
 
-## CVRInputStruct [#cvrinputstruct]
+## CVRInputStruct
 
 ```csharp
 public struct CVRInputStruct
@@ -153,8 +182,8 @@ public struct CVRInputStruct
 }
 ```
 
-L’hôte copie cette structure dans la mémoire du module invité et place celle du cycle précédent juste à sa suite. En pratique, les scripts lisent généralement les commandes par l’intermédiaire des propriétés de `CVRInput`.
+Cette structure représente les données d’un cycle de mise à jour des commandes. En pratique, la lecture se fait généralement via les propriétés de `CVRInput`.
 
-## Pages associées [#related]
+## Pages associées
 
-La page [Événements](../events.md) présente `OnInputReady` et son mode de transmission. Pour modifier la physique des déplacements, utilisez [LocalPlayer.CharacterController](character-controller.md). La page [Liaisons disponibles](bindings-surface.mdx) précise que seuls les scripts de monde disposent d’une liaison pour `UnityEngine.Input`.
+La page [Événements](../events.md) présente `OnInputReady` avec les autres événements. Pour agir sur la physique des déplacements plutôt que sur les commandes, utilisez [LocalPlayer.CharacterController](character-controller.md). `UnityEngine.Input` ne fonctionne que dans les scripts de monde, voir [API UnityEngine disponible](unity-surface.md#input).

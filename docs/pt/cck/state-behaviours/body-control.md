@@ -1,59 +1,59 @@
 ---
 title: "BodyControl"
-description: "Comportamento de estado que ativa ou desativa o IK da cabeça, da pelve, dos braços, das pernas e da locomoção do jogador local na entrada ou na saída de um estado do Animator."
+description: "Comportamento de estado que ativa ou desativa o IK da cabeça, da pelve, dos braços, das pernas e da locomoção do jogador local ao entrar ou sair de um estado do Animator."
 tags: [cck, animator, state-behaviours, ik, avatars]
 source: "ABI.CCK.Components.BodyControl (Assembly-CSharp.dll)"
-sourceHash: "ae29a925ffb2"
+sourceHash: "8a8d6f8807b1"
 ---
 
-O BodyControl permite que a animação de um avatar assuma o controle de uma parte do corpo. Na entrada ou na saída de um estado, ele ajusta o peso de IK dessa parte no jogador local, de modo que um emote possa mover os braços, uma pose sentada possa manter as pernas no lugar ou uma dança possa suspender os passos da locomoção procedural. Restaure o peso em um estado posterior ou nas tarefas de saída para devolver o controle ao rastreamento.
+O BodyControl permite que a animação do avatar controle uma parte do corpo em vez do rastreamento. Ao entrar ou sair de um estado, o comportamento define o peso de IK de uma parte do corpo do jogador local. Assim, um emote pode movimentar os braços, uma pose sentada pode manter as pernas no lugar e uma dança pode impedir que a locomoção movimente os pés para dar passos. Restaure o peso em um estado posterior ou nas tarefas de saída para devolver o controle ao rastreamento.
 
 ## Campos [#fields]
 
 | Nome | Tipo | Padrão | Descrição |
 | --- | --- | --- | --- |
-| `EnterTasks` | `List<BodyControlTask>` | vazia | Tarefas executadas em `OnStateEnter`. |
-| `ExitTasks` | `List<BodyControlTask>` | vazia | Tarefas executadas em `OnStateExit`. |
+| `EnterTasks` | `List<BodyControlTask>` | vazia | Tarefas executadas ao entrar no estado. |
+| `ExitTasks` | `List<BodyControlTask>` | vazia | Tarefas executadas ao sair do estado. |
 
-Cada parte do corpo pode aparecer uma única vez por lista. O editor só oferece partes que ainda não estão na lista, e `OnValidate` remove duplicatas.
+Cada parte do corpo pode aparecer no máximo uma vez em cada lista. O editor oferece apenas as partes ainda ausentes da lista e remove entradas duplicadas.
 
 ## Campos das tarefas [#task-fields]
 
-Cada entrada é do tipo `ABI.CCK.Components.BodyControlTask`.
+Cada entrada das duas listas tem os seguintes campos.
 
 | Nome | Tipo | Padrão | Descrição |
 | --- | --- | --- | --- |
-| `target` | `BodyMask` | `Head` | Parte do corpo controlada. Pode ser `Head`, `Pelvis`, `LeftArm`, `RightArm`, `LeftLeg`, `RightLeg` ou `Locomotion`. |
-| `targetWeight` | `float` (0 a 1) | `1` | Peso de IK a aplicar. No menu do Inspector, Enabled grava `1` e Disabled grava `0`. |
-| `transitionDuration` | `float` | `0` | A build atual do jogo ignora o campo. |
-| `isBlend` | `bool` | `false` | Reservado a um modo de mesclagem oculto no editor. Na build atual, tarefas com `isBlend` ativado não produzem efeito. |
+| `target` | `BodyMask` | `Head` | Parte do corpo: `Head`, `Pelvis`, `LeftArm`, `RightArm`, `LeftLeg`, `RightLeg` ou `Locomotion`. |
+| `targetWeight` | `float` (0 a 1) | `1` | Peso de IK a aplicar. O Inspector apresenta um menu de seleção no qual Enabled grava `1` e Disabled grava `0`. |
+| `transitionDuration` | `float` | `0` | A build atual do jogo não usa este campo. |
+| `isBlend` | `bool` | `false` | Reservado para um modo de mesclagem que o editor mantém oculto. Na build atual do jogo, uma tarefa com `isBlend` ativado não tem efeito. |
 
 ## Efeitos por parte do corpo [#what-each-part-controls]
 
-Os pesos ficam armazenados para o jogador local e são lidos pelo sistema de IK a cada quadro. Uma parte só acompanha o rastreador quando o rastreamento correspondente está ativo e o peso é maior que zero. Com peso `0`, a animação assume o controle.
+O sistema de IK lê a cada quadro os pesos armazenados para o jogador local. Uma parte do corpo só acompanha o rastreador quando o rastreamento dessa parte está ativo e o peso é maior que zero. Com peso `0`, a animação assume o controle.
 
 | Alvo | Efeito com peso `0` |
 | --- | --- |
-| `Head` | A cabeça deixa de acompanhar o headset por IK. |
-| `Pelvis` | A pelve deixa de acompanhar seu rastreador. |
-| `LeftArm`, `RightArm` | O braço deixa de acompanhar o controle correspondente. |
+| `Head` | A cabeça deixa de seguir o headset por IK. |
+| `Pelvis` | A pelve deixa de seguir o rastreador correspondente. |
+| `LeftArm`, `RightArm` | O braço deixa de se posicionar de acordo com o controle físico correspondente. |
 | `LeftLeg`, `RightLeg` | A perna deixa de acompanhar o rastreador do pé. |
-| `Locomotion` | Os passos procedurais são desativados, de modo que os pés permanecem nas posições definidas pela animação. |
+| `Locomotion` | Os passos procedurais ficam desativados, de modo que os pés permanecem onde a animação os posiciona. |
 
 ## Entrada e saída [#enter-and-exit]
 
-Na entrada ou na saída de um estado, as tarefas executam na ordem da lista e aplicam os pesos imediatamente. O fim do estado não restaura os pesos automaticamente, por isso uma parte desativada permanece assim até que outra tarefa ou um script a reative. Quando o jogo descarrega o avatar, por exemplo durante uma troca, todos os pesos voltam a `1`, sem afetar o próximo avatar.
+Ao entrar ou sair do estado, o jogo executa as tarefas na ordem da lista e define os pesos imediatamente. O encerramento do estado não restaura os pesos por conta própria. Uma parte desativada continua assim até que outra tarefa ou um script a reative. Quando o jogo descarrega o avatar, por exemplo em uma troca de avatar, todos os pesos voltam a `1`, evitando que um peso alterado permaneça no próximo avatar.
 
-Scripts Lua podem escrever nos mesmos pesos com os métodos `SetBodyControl...Weight` da [Player API](/lua/api/player-api). Prevalece o último valor gravado.
+Scripts Lua também podem alterar esses pesos pelos métodos `SetBodyControl...Weight` da [Player API](/lua/api/player-api). Vale o último valor gravado.
 
 ## Regras de sincronização [#sync-rules]
 
-O BodyControl só atua quando o Animator está na hierarquia do jogador local, ou seja, no avatar local e no próprio cliente. Em cópias remotas, o comportamento verifica essa condição na primeira execução e fica inativo. Os outros jogadores veem o resultado porque recebem pela rede a pose produzida no cliente local. Como o comportamento é sempre local, ele dispensa a opção Local Only.
+O BodyControl só atua quando o Animator está abaixo do jogador local na hierarquia, ou seja, no avatar local em seu próprio cliente. Nos clientes dos demais jogadores, o comportamento verifica essa condição na primeira execução e depois não faz nada. Mesmo assim, os outros jogadores veem o resultado, pois a pose do avatar muda no cliente de quem o usa e eles recebem essa pose. O comportamento é sempre local, por isso não há opção Local Only.
 
 ## Avatares, props e mundos [#avatars-props-and-worlds]
 
 | Conteúdo | Compatibilidade |
 | --- | --- |
-| Avatares | Sim, no cliente de quem usa o avatar, no Animator principal ou em qualquer outro Animator do avatar. |
-| Props | O Animator de um prop fica fora da hierarquia do jogador local e não atende ao requisito. |
-| Mundos | Para alterar esses pesos a partir de um mundo, use a [Player API](/lua/api/player-api) em Lua. |
+| Avatares | Sim, para quem usa o avatar, no Animator principal ou em qualquer outro Animator do avatar. |
+| Props | Não. O Animator de um prop não está abaixo do jogador local na hierarquia. |
+| Mundos | Não. Para alterar esses pesos a partir de um mundo, use a [Player API](/lua/api/player-api) em Lua. |

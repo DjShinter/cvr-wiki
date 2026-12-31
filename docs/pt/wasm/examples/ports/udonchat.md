@@ -1,29 +1,29 @@
 ---
 title: Adaptação do UdonChat
-description: Na versão do controlador principal e do manipulador de eventos do UdonChat para o CVR WASM, chamadas diretas e envios explícitos pela rede substituem o disparo de eventos pelo nome via EventReceiver.
+description: Adaptação do controlador principal e do manipulador de eventos do UdonChat para o CVR WASM, com chamadas diretas de métodos e comunicação explícita pela rede no lugar do disparo de eventos por strings do EventReceiver.
 tags: [wasm, ports, udonsharp]
 source: docs/examples/ports/UdonChat/ChatController.cs
-sourceHash: "511b855dd8df"
+sourceHash: "55636cfb8507"
 ---
 
-A função principal do UdonChat pode ser adaptada diretamente para o CVR WASM, do texto lido em um `InputField` ao envio da mensagem a todos e à exibição no log. Como os scripts WASM podem chamar métodos uns dos outros, a adaptação substitui o barramento UdonStringEvent do pacote original, que usa `EventReceiver.SendEvent(name, payload)`, por uma referência ao outro script e uma chamada direta ao método. A entrada de texto nativa do CVR dispensa o teclado do mundo e a adaptação dos 13 scripts que monitoram as teclas.
+O funcionamento básico do UdonChat pode ser adaptado diretamente para o CVR WASM: ler um `InputField`, enviar uma mensagem de chat a todos e exibi-la no log. Como os scripts WASM podem chamar métodos uns dos outros diretamente, a adaptação substitui o barramento UdonStringEvent do pacote (`EventReceiver.SendEvent(name, payload)`) por uma referência e uma chamada de método. O sistema de teclado do mundo ficou de fora, pois o CVR oferece entrada de texto nativa e adaptar 13 scripts de monitoramento de teclas seria desnecessário.
 
-## Escopo da adaptação [#what-ports-and-what-doesnt]
+## Escopo da adaptação
 
-| Script do UdonChat | Como ficou a adaptação |
+| Script do UdonChat | Estado da adaptação |
 | --- | --- |
 | `ChatController` | Adaptado (`ChatController.cs`) |
 | `ChatEventHandler` | Adaptado (`ChatEventHandler.cs`), com chamada direta, sem barramento de eventos |
 | `UdonLogger` + `LoggerButtons` | Adaptados como `UdonChatLog.cs`, um buffer circular mais simples |
-| `EventEmitter` / `EventReceiver` (UdonStringEvent) | Chamadas diretas substituem o barramento |
-| `InWorldKeyboardManager` + 12 scripts de teclado | Use o teclado nativo |
-| `PlayerTracker`, `GenericButton*`, `KeyEventListener` | Ficaram de fora, pois cuidam da interface do teclado |
+| `EventEmitter` / `EventReceiver` (UdonStringEvent) | Removidos, chamadas diretas substituem o barramento |
+| `InWorldKeyboardManager` + 12 scripts de teclado | Não adaptados, use o teclado nativo |
+| `PlayerTracker`, `GenericButton*`, `KeyEventListener` | Não adaptados, fazem parte da lógica da interface específica do teclado |
 
-## Estratégia de adaptação [#port-strategy]
+## Estratégia de adaptação
 
-### Chamadas diretas no lugar do EventReceiver [#from-eventreceiver-string-dispatch-to-direct-calls]
+### Chamadas diretas no lugar do disparo de eventos por strings do EventReceiver
 
-O UdonChat identifica o evento a disparar pelo nome em uma string, pois o UdonSharp não oferece suporte genérico a ponteiros de função nem a delegates para chamadas entre comportamentos.
+Como o UdonSharp não oferece suporte genérico a ponteiros de função ou delegates para chamadas entre comportamentos, o UdonChat usa strings com os nomes dos eventos para dispará-los.
 
 ```csharp
 // Udon original — broadcast
@@ -36,7 +36,7 @@ switch (e[0])
 }
 ```
 
-No WASM, o script guarda uma referência ao outro comportamento e chama diretamente o método.
+No WASM, basta manter uma referência ao outro comportamento e chamar o método.
 
 ```csharp
 // WASM port — broadcast over the network + deliver to the local handler
@@ -45,22 +45,26 @@ Networking.SendMessage(writer, null, SendType.Reliable, loopback: true);
 receiver.Handle(sender.GetUsername(), text);
 ```
 
-### Rede [#networking]
+### Rede
 
-O script envia a mensagem a todos com uma chamada explícita a `Networking.SendMessage` com `loopback: true`, para que o remetente também receba a mensagem e a exiba no log. Os dados da mensagem têm o formato `[byte tag, string text]`. Ao gravar o texto, `BufferWriter.Write(string)` acrescenta um sinalizador de valor nulo e um prefixo com o comprimento da string, que `BufferReader.Read(out string)` interpreta na leitura. Como o nome exibido vem do argumento `sender` do callback de recebimento, os dados da mensagem não permitem que alguém publique com o nome de outro jogador. O script também limita o texto recebido a `maxMessageLength`.
+O envio a todos é feito por uma chamada explícita a `Networking.SendMessage` com `loopback: true`, de modo que o remetente também receba a própria mensagem e a exiba no log. A mensagem contém `[byte tag, string text]`. O método `BufferWriter.Write(string)` acrescenta o sinalizador de valor nulo e o prefixo de comprimento, e `BufferReader.Read(out string)` os interpreta na leitura. O nome do autor vem do argumento `sender` do callback de recebimento, portanto não depende dos dados enviados e ninguém pode publicar com o nome de outra pessoa. Os destinatários também limitam o texto a `maxMessageLength`.
 
-### Filtro de palavras impróprias [#bad-word-filter]
+### Filtro de palavras impróprias
 
-A adaptação mantém o filtro de palavras impróprias. Antes de enviar a mensagem a todos, o cliente do remetente normaliza substituições comuns de letras por números no leet (`1→i`, `3→e` etc.), converte o texto em minúsculas e busca cada palavra bloqueada com `IndexOf(..., OrdinalIgnoreCase)`.
+A adaptação mantém o filtro. O script normaliza substituições comuns de letras por números no leet (`1→i`, `3→e` etc.), converte o texto em minúsculas e verifica cada palavra bloqueada com `IndexOf(..., OrdinalIgnoreCase)`. Todo esse processo ocorre no cliente do remetente antes do envio a todos.
 
-## Configuração dos componentes [#wiring]
+## Configuração dos componentes
 
-1. Crie um Canvas com um `InputField` no espaço do mundo para a entrada de texto, um `Text` para exibir o log e um `Button` para enviar a mensagem.
-2. Adicione `ChatController` ao lado do `InputField`, vincule `input` ao `InputField` e `receiver` ao `ChatEventHandler` configurado no passo 4. Preencha também o array `badWords` no Inspector.
+1. Crie um Canvas com um `InputField` no espaço do mundo para digitar, um `Text` para exibir o log e um `Button` para enviar mensagens.
+2. Adicione `ChatController` ao lado do `InputField`. Vincule `input` ao `InputField`, `receiver` ao `ChatEventHandler` (veja abaixo) e configure o array `badWords` no Inspector.
 3. Configure o evento OnClick do botão de envio para chamar `ChatController.OnSendClicked`.
-4. Adicione `ChatEventHandler` a um GameObject irmão e vincule o campo `logger` a um `UdonChatLog`.
-5. No `UdonChatLog`, vincule o campo `output` ao `Text` que exibe o log.
+4. Adicione `ChatEventHandler` a um GameObject irmão e vincule seu campo `logger` a um `UdonChatLog`.
+5. Vincule o campo `output` de `UdonChatLog` ao `Text` do log.
 
-## Código-fonte [#source]
+## Teste
 
-Os arquivos da adaptação são [`examples/ports/UdonChat/ChatController.cs`](/assets/examples/ports/UdonChat/ChatController.cs), [`examples/ports/UdonChat/ChatEventHandler.cs`](/assets/examples/ports/UdonChat/ChatEventHandler.cs) e [`examples/ports/UdonChat/UdonChatLog.cs`](/assets/examples/ports/UdonChat/UdonChatLog.cs).
+O chat é um script de mundo. Envie o mundo e entre na mesma instância com dois clientes. Digite uma mensagem em um deles e pressione o botão de envio. A mensagem aparece no log de ambos os clientes com o nome de usuário do remetente. Experimente uma palavra de `badWords` e confirme que a mensagem nunca chega ao outro cliente.
+
+## Código-fonte
+
+A adaptação está nos arquivos [`examples/ports/UdonChat/ChatController.cs`](/assets/examples/ports/UdonChat/ChatController.cs), [`examples/ports/UdonChat/ChatEventHandler.cs`](/assets/examples/ports/UdonChat/ChatEventHandler.cs) e [`examples/ports/UdonChat/UdonChatLog.cs`](/assets/examples/ports/UdonChat/UdonChatLog.cs).

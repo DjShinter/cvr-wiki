@@ -1,44 +1,50 @@
 ---
 title: "CVR Audio Driver"
-description: "Alterna os clipes de um único AudioSource e pode reproduzir o clipe selecionado a cada troca."
+description: "Alterna entre vários clipes de áudio em um único AudioSource, com a opção de reproduzir o novo clipe a cada troca."
 source: "ABI.CCK.Components.CVRAudioDriver (Assembly-CSharp.dll)"
-sourceHash: "f4a45163300c"
+sourceHash: "bc97f6ebddbc"
 ---
 
-O CVR Audio Driver permite reproduzir vários clipes no mesmo ponto e com as mesmas configurações de áudio, alternando entre os clipes de uma lista em um único [AudioSource](https://docs.unity3d.com/ScriptReference/AudioSource.html). Para selecionar um clipe, anime o índice ou chame um dos métodos do componente por meio de um evento de animação, de um objeto interativo ou de Lua.
+O CVR Audio Driver permite alternar entre os clipes de uma lista em um único [AudioSource](https://docs.unity3d.com/ScriptReference/AudioSource.html). Use o componente quando for necessário reproduzir vários clipes no mesmo ponto e com as mesmas configurações de áudio. Para selecionar um clipe, anime um índice ou chame os métodos do componente por meio de eventos de animação, componentes interativos ou Lua.
 
 <Badge text="Permitido em avatares, props e mundos" variant="success" />
 
-## Campos [#fields]
+## Campos
 
 | Nome | Tipo | Padrão | Descrição |
 |------|------|---------|-------------|
-| `audioSource` | `AudioSource` | | Fonte de áudio que reproduz os clipes. O componente atribui o clipe selecionado a `audioSource.clip`. |
-| `audioClips` | `List<AudioClip>` | vazio | Lista de clipes que o componente pode selecionar. |
-| `selectedAudioClip` | `int` | `0` | Índice do clipe selecionado. Se uma animação alterar o índice, o componente detecta a mudança em `OnDidApplyAnimationProperties` (e em `OnValidate` no editor) e troca o clipe. |
-| `playOnSwitch` | `bool` | `true` | Inicia a reprodução do clipe recém-selecionado assim que a seleção muda. |
+| `audioSource` | `AudioSource` | | Fonte em que os clipes são reproduzidos. O componente atribui o clipe selecionado a `audioSource.clip`. |
+| `audioClips` | `List<AudioClip>` | vazia | Clipes disponíveis para seleção. |
+| `selectedAudioClip` | `int` | `0` | Índice do clipe selecionado. O componente troca de clipe quando uma animação altera esse valor ou quando o valor é alterado no Inspector do editor. |
+| `playOnSwitch` | `bool` | `true` | Reproduz o novo clipe assim que a seleção muda. |
 
-## Métodos [#methods]
+## Métodos
 
-Em Lua, os métodos `PlaySound`, `PlayNext`, `PlayPrev` e `SelectRandomSound` estão disponíveis pelo módulo `CVR.CCK`.
+É possível chamar esses métodos por meio de eventos do Unity, como os de um botão da interface ou de uma ação Method Call do [CVR Interactable](cvr-interactable), e também em Lua na build com suporte a scripts.
 
 | Método | Descrição |
 |--------|-------------|
-| `PlaySound(int index)` | Seleciona o clipe no índice `index` e o reproduz se `playOnSwitch` estiver ativado. |
-| `PlaySound()` | Se o AudioSource estiver ativo e habilitado, reproduz o clipe atual. |
-| `PlayNext()` | Seleciona o próximo clipe ou, se o atual for o último, volta ao índice `0`. Se `playOnSwitch` estiver ativado, reproduz o clipe selecionado. |
-| `PlayPrev()` | Seleciona o clipe anterior ou, se o atual for o primeiro, volta ao último. Se `playOnSwitch` estiver ativado, reproduz o clipe selecionado. |
-| `SelectRandomSound()` | Seleciona um clipe ao acaso e o reproduz se `playOnSwitch` estiver ativado. |
-| `SetAudioClip(int index)` | Seleciona um clipe sem iniciar a reprodução e retorna `false` se o índice estiver fora do intervalo ou se faltar o clipe ou a fonte de áudio. O método não está disponível em Lua. |
+| `PlaySound(int index)` | Seleciona o clipe de índice `index` e o reproduz se `playOnSwitch` estiver ativado. |
+| `PlaySound()` | Reproduz o clipe atual se o AudioSource estiver ativo e habilitado. |
+| `PlayNext()` | Seleciona o próximo clipe, voltando ao índice `0` ao chegar ao fim. Reproduz o clipe se `playOnSwitch` estiver ativado. |
+| `PlayPrev()` | Seleciona o clipe anterior, voltando ao último ao chegar ao início. Reproduz o clipe se `playOnSwitch` estiver ativado. |
+| `SelectRandomSound()` | Seleciona um clipe aleatório e o reproduz se `playOnSwitch` estiver ativado. |
 
-## Eventos de animação [#animation-events]
+Nenhum método permite selecionar um clipe sem reproduzi-lo com a configuração padrão. Para fazer isso, desative `playOnSwitch` no Inspector. Nesse caso, `PlaySound(int index)` apenas seleciona o clipe, e `PlaySound()` o reproduz.
 
-Para definir o método que um [AnimationEvent](https://docs.unity3d.com/ScriptReference/AnimationEvent.html) deve chamar, use `AnimEventPlaySound`, `AnimEventPlayNext`, `AnimEventPlayPrev` ou `AnimEventSelectRandomSound`. O jogo mantém `AnimEventSetAudioClip` apenas para conteúdo antigo. O método está marcado como `[Obsolete]` e deixou de estar disponível no CCK.
+## Eventos de animação
 
-## Tópicos relacionados [#related]
+Os eventos de animação em um clipe reproduzido por um Animator no mesmo GameObject podem usar os seguintes nomes de função. O jogo remove eventos com qualquer outro nome ao carregar o conteúdo.
+
+| Nome da função | Efeito |
+|---------------|--------|
+| `PlaySound` | Seleciona o clipe cujo índice corresponde ao parâmetro Int do evento e o reproduz se `playOnSwitch` estiver ativado. |
+| `PlayNext` / `PlayPrev` | Mesmo efeito dos métodos acima. |
+| `SelectRandomSound` | Mesmo efeito do método acima. |
+| `SetAudioClip` | Seleciona o clipe correspondente ao parâmetro Int do evento sem iniciar a reprodução. O CCK deixou de oferecer a função, mas conteúdos antigos que a usam continuam funcionando. |
+
+O CVR Audio Driver funciona separadamente no cliente de cada jogador. Para que todos ouçam o mesmo clipe, controle o índice por um valor compartilhado entre os clientes, como um parâmetro do Animator sincronizado. Se o filtro de conteúdo de um jogador remover o áudio do avatar ou do prop, o componente não terá áudio para reproduzir nesse cliente.
+
+## Tópicos relacionados
 
 Consulte [CVR Audio Material Parser](cvr-audio-material-parser) e [CVR Particle Sound](cvr-particle-sound).
-
-## Código-fonte [#source]
-
-`ABI.CCK.Components.CVRAudioDriver` em `Assembly-CSharp.dll`.

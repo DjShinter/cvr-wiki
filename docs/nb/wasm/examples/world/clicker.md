@@ -1,20 +1,22 @@
 ---
 title: Klikkespill
-description: Et klikkespill for én spiller i en verden, der bestemte antall klikk låser opp objekter i scenen.
+description: Et klikkespill for én spiller i en verden der objekter i scenen låses opp når telleren når bestemte terskler.
 tags: [wasm, examples, world, game, clicker]
 source: docs/examples/world/Clicker.cs
-sourceHash: "8af844f52b72"
+sourceHash: "ad2093759bf5"
 ---
 
-Hvert trykk på knappen øker telleren med ett. Når telleren når en terskel du har satt, viser skriptet det tilhørende `GameObject`, for eksempel en sokkel, en dekorasjon eller en dør. Tilstanden er lokal og synkroniseres ikke over nettverket, så hver spiller har sin egen teller. Du setter opp terskeltabellen i Inspector, mens tilstanden ligger i felt merket med `[WasmSerialized]`. Skriptet oppdaterer HUD-en bare når tilstanden endres.
+Dette er et klikkespill for én spiller i en verden. En knapp øker en teller, og hver gang telleren når en terskel du har angitt, blir det tilhørende `GameObject` synlig (for eksempel en sokkel, en dekorasjon eller en dør). All tilstand er lokal, uten nettverkssynkronisering, så hver spiller har sin egen teller. Terskeltabellen settes opp i Inspector, skriptets tilstand ligger i felt, og HUD-en oppdateres bare når tilstanden endres. Skriptet bruker ingen funksjoner som er forbeholdt verdener, så det fungerer også på en prop.
 
-## Sceneoppsett [#scene-setup]
+## Sceneoppsett
 
-Opprett et GameObject med en Canvas-komponent i verdenen. Legg til knappene «Klikk» (`onClick` → `OnClicked`) og «Nullstill» (`onClick` → `OnResetClicked`), samt to `TextMeshProUGUI`-komponenter med navnene `countLabel` og `hintLabel`.
+1. Opprett en Canvas i verdenskoordinater med to knapper, Click og Reset, samt to `TextMeshProUGUI`-tekstfelt for telleren og ledeteksten.
+2. Legg til en `Clicker`-komponent på et GameObject i verdenen, og dra tekstfeltene inn i `Count Label` og `Hint Label`.
+3. Koble On Click () på Click-knappen til `OnClicked` og tilsvarende på Reset-knappen til `OnResetClicked`.
+4. Fyll ut tabellen `Tiers`. Hvert nivå har en `Threshold`, et GameObject i `Unlock` som skal vises, og en `Label` for ledeteksten.
+5. Deaktiver GameObject-ene for nivåene. Skriptet aktiverer dem etter hvert som telleren når tersklene.
 
-Legg til en `Clicker`-komponent på verdenens rotobjekt, koble til de to TMP-feltene og fyll ut terskeltabellen `tiers[]` i Inspector. For hver oppføring velger du et `GameObject` som skriptet kan aktivere eller deaktivere, og angir en terskel og en lesbar ledetekst. La objektene være inaktive fra start, slik at skriptet kan aktivere dem etter hvert som telleren når tersklene deres.
-
-## Sentrale deler av koden [#code]
+## Kode
 
 ```csharp
 public partial class Clicker : WasmBehaviour
@@ -46,27 +48,31 @@ public partial class Clicker : WasmBehaviour
 }
 ```
 
-Utdraget er fra `examples/world/Clicker.cs`.
+Skriptet kan også lastes ned som [/assets/examples/world/Clicker.cs](/assets/examples/world/Clicker.cs).
 
-`Tier` er en struktur merket med `[Serializable]`, med et felt av typen `GameObject` og et av typen `string`. CCKs kildekodegenerator lager derfor serialiseringskode for strukturen. Deklarer slike nøstede typer som `partial`, slik at den genererte koden kan inngå i samme type.
+`Tier` er en struktur merket med `[Serializable]`, og CCK genererer koden som lagrer verdiene fra Inspector. Deklarer derfor slike nøstede typer som `partial`, i likhet med selve skriptkomponenten. Uten `partial` kompilerer skriptet fortsatt, men CCK genererer ingen lagringskode for strukturen. Så snart `Tiers` inneholder en oppføring, stopper CCK-byggingen med en `InvalidCastException` under lagring av verdiene fra Inspector.
 
-## Praktiske råd og vanlige feil [#tips-and-common-mistakes]
+## Praktiske råd og vanlige feil
 
-La `count` beholde attributtet `[WasmSerialized]`, slik at startverdien fra Inspector følger med når skriptet kjører. Sett opp terskeltabellen i Inspector, slik at du kan dra objektene rett inn i tabellen og slipper å bygge den i kode under kjøring.
+`count` starter på `0` ved hver innlasting. Hvis du vil velge startverdien i Inspector, deklarer feltet som `[SerializeField] private int count;`, fordi Unity ikke viser et privat felt med `[WasmSerialized]`. Sett opp nivåene i Inspector, slik at du kan dra og slippe objektene i tabellen. Da slipper du å bygge opp tabellen med kode under kjøring.
 
-La skriptet endre scenen bare når en terskel passeres. For hvert klikk går gjestekoden gjennom terskeltabellen, noe som krever lite arbeid. Kallene til `SetActive` skjer først når `newUnlocked` avviker fra `unlockedIndex`, så det blir ett kall til `SetActive(...)` per terskelpassering. Skriptet klarer seg uten en `StringBuilder` per klikk, siden én strenginterpolering per hendelse er tilstrekkelig, selv ved flere tusen klikk i sekundet.
+Endre scenen bare når spilleren når et nytt nivå. Det krever lite arbeid å gå gjennom nivåtabellen ved hvert klikk. Kallene til `SetActive` utføres bare når `newUnlocked` er forskjellig fra `unlockedIndex`, så det blir ett kall til `SetActive(...)` per nivåpassering fremfor per klikk. Du trenger heller ikke en `StringBuilder` per klikk. Én strenginterpolering per hendelse er tilstrekkelig, også ved flere tusen klikk i sekundet.
 
-Hvis du vil lagre framdriften, la skriptet skrive `count` til `FileStorage` ved nullstilling, når et objekt låses opp eller etter et kort opphold, slik [Spill med passiv framdrift](idle.md) gjør. Hold telleren lokal med mindre spillet har en flerspillermodus. Framdriften i klikkespill er som regel individuell, og nettverkssynkronisering gjør at skriptet også må håndtere eierskap.
+Hvis du vil ha varig lagring, unngå å skrive `count` til `FileStorage` ved hvert klikk. Lagre ved nullstilling, når noe låses opp eller etter et kort opphold uten aktivitet, som i [Spill med passiv framdrift](idle.md). Hold telleren lokal med mindre du har en flerspillermodus. Framdriften i klikkespill er som regel individuell, og nettverkssynkronisering medfører problemer rundt eierskap.
 
-## Validering [#validator]
+## Testing
 
-Lim inn `Clicker.cs` i [validatoren](../../validator.mdx) og velg konteksten **World**. Skriptet kan også kjøre på en prop, siden det ikke trenger bindinger som er forbeholdt verdener.
+Bruk Build & Test i CCKs byggepanel. Klikk til telleren passerer den første terskelen, og sjekk at objektet for første nivå dukker opp og ledeteksten går videre til neste nivå. Trykk på Reset for å skjule alt igjen. Telleren starter på null ved hver innlasting, siden ingenting lagres.
 
-## Mulige utvidelser [#extending-it]
+## Validering
 
-Hvis en automatisk klikker øker telleren over tid, får spillet passiv framdrift som i [Spill med passiv framdrift](idle.md). Hvis oppgraderinger skal koste noe, trekk kostnaden fra `count` når oppgraderingen låses opp, og legg beløpet tilbake ved nullstilling. For å gi tilbakemelding med lyd kan du legge til en `AudioSource`-komponent på et underordnet objekt og spille av et lydklipp i `OnClicked`. Metoden `AudioSource.Play()` har en binding.
+Lim inn `Clicker.cs` i [validatoren](../../validator.mdx) med konteksten **World**. Det bruker ingen funksjoner som er forbeholdt verdener, så det fungerer også på en prop.
 
-## Full kildekode [#full-source]
+## Mulige utvidelser
+
+Med en automatisk klikker som øker telleren over tid, får spillet passiv framdrift som i [Spill med passiv framdrift](idle.md). Hvis en oppgradering skal koste noe, trekk kostnaden fra `count` når oppgraderingen låses opp, og legg den tilbake ved nullstilling. For å gi tilbakemelding med lyd kan du legge til en `AudioSource` på et underordnet objekt og spille av et lydklipp i `OnClicked` (`AudioSource.Play()` har en binding).
+
+## Full kildekode
 
 ```csharp
 using TMPro;

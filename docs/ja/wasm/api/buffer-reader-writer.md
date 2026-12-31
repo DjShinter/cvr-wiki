@@ -1,24 +1,22 @@
 ---
 title: BufferReader と BufferWriter
-description: "メッセージの送信やファイルストレージへの保存に使うデータを、WasmScripting.BufferWriter でバイト列に変換し、BufferReader で読み戻す方法を説明します。"
+description: "WasmScripting.BufferWriter と BufferReader を使ってネットワークメッセージやセーブファイルの値をバイト列にまとめ、読み戻す方法と、バイト列の正確な形式、発生するエラーを説明します。"
 tags: [wasm, api, serialization, networking]
 source: "WasmScripting.BufferWriter (Assembly-CSharp.dll)"
-sourceHash: "68aa9c2177d7"
+sourceHash: "e1973bff8162"
 ---
 
-ネットワークメッセージを送ったり、セーブファイルに書き込んだりするには、データをバイト列にまとめる必要があります。`WasmScripting.BufferWriter` は、プールから借りた配列を必要に応じて拡張しながら、アンマネージド型の値、配列、文字列をバッファーに書き込むクラスです。書き込んだデータは、`WasmScripting.BufferReader` という `ref struct` で、書き込んだ順に読み戻せます。読み書きはどちらもホストを呼び出さずにモジュール内で完結します。送信時には `Networking.SendMessage` のオーバーロードに `BufferWriter` を直接渡せます。読み書きを一つにまとめていた旧 `BufferReaderWriter` 型は廃止されました。
+ネットワークメッセージの送信やファイルへの保存では、データをバイト列にする必要があります。`WasmScripting.BufferWriter` は数値、ベクトル、配列、文字列を容量可変のバッファーに書き込み、`WasmScripting.BufferReader` は書き込んだ順序で値を読み戻します。どちらもゲームを呼び出さずにスクリプト内で動作するため、ワールド、プロップ、アバターのスクリプトで使えます。`Networking.SendMessage` には `BufferWriter` を直接渡せるオーバーロードがあります。
 
-## 公開メンバー [#shape]
-
-以下に `WasmScripting.BufferWriter` と `WasmScripting.BufferReader` の公開メンバーを示します。
+## メンバー [#members]
 
 ```csharp
 public class BufferWriter : IDisposable
 {
     public BufferWriter(int initialSize = 64);
-    public byte[] Buffer { get; }      // the rented array, larger than what you wrote
-    public Span<byte> Span { get; }    // bytes 0..Position, what you send
-    public int Length { get; }         // capacity of Buffer, not bytes written
+    public byte[] Buffer { get; }      // the rented array, usually longer than what you wrote
+    public Span<byte> Span { get; }    // bytes 0..Position, what you send or save
+    public int Length { get; }         // size of Buffer, not the bytes written
     public int Position { get; set; }
 
     public void Write<T>(T value) where T : unmanaged;
@@ -53,88 +51,118 @@ public ref struct BufferReader
 }
 ```
 
-バイト列をほかの処理に渡すときは、書き込み済みの範囲だけを参照する `writer.Span` を使います。`writer.Buffer` が返すのはプールから借りた配列全体で、`writer.Length` が返すのはその容量です。通常、`Buffer` には書き込んだデータの後に未使用の領域が残ります。
+`T` には数値型、`bool`、`char`、列挙型、`Vector3`、`Quaternion`、`Color` のような単純な構造体など、アンマネージド型を指定する必要があります。`Player` や `GameObject` のようなオブジェクト参照は書き込めず、別のクライアントでは参照先も特定できません。代わりに `Player.GetNetworkId()` など、オブジェクトを識別できる値を書き込みます。
 
-## バイト列の形式 [#wire-format]
+バイト列を別の処理に渡すときは `writer.Span` を使用し、`writer.Buffer` や `writer.Length` は使ってはいけません。バッファーは共有プールから借りたもので、通常は書き込んだデータより大きいためです。
 
-値の型によってバイト列の形式が異なるため、受信側では送信側が書き込んだとおりの型と順序で読み取る必要があります。型ごとの形式は次のとおりです。
+## バイト列の形式 [#byte-layout]
+
+バイト列自体には型情報が含まれないため、書き込み側と読み取り側では同じ型を同じ順序で使用する必要があります。
 
 | 書き込む値 | バイト列 |
 | --- | --- |
-| `T`（アンマネージド型） | ホストのバイト順（WASM ではリトルエンディアン）で `sizeof(T)` バイトをそのまま格納 |
-| `T?` | 値の有無を示す `bool` フラグに続けて、値があれば `T` |
-| `ReadOnlySpan<T>` | バイト数を示す `int` に続けて、バイト列をそのまま格納 |
-| `T[]?` | 値の有無を示す `bool` フラグに続けて、値があればスパンと同じ形式で格納 |
-| `string?` | 値の有無を示す `bool` フラグ、バイト数を示す `int`、エンコード済みのバイト列（既定は UTF-8） |
-| `string[]?` | 値の有無を示す `bool` フラグ、要素数を示す `int`、各文字列の順に格納 |
-| `WriteRaw` | バイト列のみ（先頭に付加情報なし） |
+| `T`（アンマネージド型） | リトルエンディアンで `sizeof(T)` バイト。`bool` は 1 バイト |
+| `T?` | 値の有無を示す `bool` フラグ、値があれば `T` |
+| `ReadOnlySpan<T>` | バイト数を示す `int`、バイト列 |
+| `T[]?` | 値の有無を示す `bool` フラグ、スパンと同じ形式 |
+| `string?` | 値の有無を示す `bool` フラグ、バイト数を示す `int`、エンコードしたバイト列（別のエンコーディングを指定しなければ UTF-8） |
+| `string[]?` | 値の有無を示す `bool` フラグ、要素数を示す `int`、`string?` の形式で各要素 |
+| `WriteRaw` | バイト列のみ。フラグや長さの情報はなし |
 
-値の有無を示すフラグが付くのは配列だけなので、スパンと配列は同じ形式として扱えません。`ReadOnlySpan<T>` として書き込んだ値は、読み取り側でも `ReadOnlySpan<T>` を使います。`T[]` では正しく読み取れません。
+配列には値の有無を示すフラグが付き、スパンには付かないため、両者の形式に互換性はありません。`ReadOnlySpan<T>` として書き込んだ場合は、`ReadOnlySpan<T>` として読み取ります。`T[]` では正しく読み取れません。
 
-データの末尾を越える読み取りでは、読み取り位置と残りのバイト数を示す `IndexOutOfRangeException` が発生します。
+データの末尾を越えて読み取ると、`IndexOutOfRangeException` が発生し、`Cannot read 4 byte(s) at position 10; only 2 byte(s) remain.` のようなメッセージが表示されます（数値は実際の読み取り状況によって変わります）。メッセージの形式を変更した後など、別のクライアントから想定より短いメッセージが届くことがあります。読み取る前に `Remaining` を確認するか、読み取り処理を `try` で囲み、`Exception` を捕捉します（デバッグビルドでは `catch (IndexOutOfRangeException)` で捕捉できません。[捕捉できるエラー](index.md#errors-you-can-catch)を参照）。
 
-## 書き込みと送信 [#writing-and-sending]
+## 送信と受信 [#sending-and-receiving]
+
+次のスクリプトはワールド、プロップ、アバターで動作します。タグ付きの状態メッセージを送信し、ほかのクライアントで読み取ります。
 
 ```csharp
+using System;
 using CVR;
 using UnityEngine;
 using WasmScripting;
 
 public partial class PositionSync : WasmBehaviour
 {
+    const byte StateTag = 1;
+
+    void Start()
+    {
+        Networking.OnReceiveMessage += OnMessage;
+    }
+
     void SendState(Vector3 position, string status)
     {
         using var w = new BufferWriter(64);
-        w.Write((byte)1);                 // message tag
-        w.Write(position);                // Vector3 is unmanaged
-        w.Write(status);                  // bool + length + UTF-8
+        w.Write(StateTag);            // message tag
+        w.Write(position);            // Vector3 is unmanaged
+        w.Write(status);              // bool + length + UTF-8
         Networking.SendMessage(w, null, SendType.Unreliable);
+    }
+
+    void OnMessage(Player sender, Span<byte> bytes)
+    {
+        var r = new BufferReader(bytes);
+        r.Read(out byte tag);
+        if (tag != StateTag) return;
+        r.Read(out Vector3 position);
+        r.Read(out string status);
+        // Copy what you need into fields here: the bytes are only valid during this call.
     }
 }
 ```
 
-`SendMessage(BufferWriter, ...)` は `writer.Span` をホストに渡します。ホストは呼び出しが終わるまでにゲストメモリからバイト列をコピーするため、呼び出しから戻った時点で書き込みに使ったインスタンスを破棄できます。`Dispose` を呼ぶと配列が `ArrayPool<byte>.Shared` に返るので、破棄後はそのインスタンスを使ってはいけません。
+`SendMessage(BufferWriter, ...)` は `writer.Span` を送信します。ゲームは呼び出し中にバイト列をコピーするため、呼び出しの直後に書き込み用のインスタンスを破棄できます。`Dispose` は配列を共有プールに返し、その配列への参照を解除します。破棄後のインスタンスは使ってはいけません。
 
-## 読み取り [#reading]
+`BufferReader` は `ref struct` のため、フィールドに保持したりボックス化したり、`await` をまたいで保持したりできません。イベントハンドラー内で生成から読み取りまでを済ませ、後から使う値は通常のフィールドにコピーします。メッセージのスパン自体もイベントハンドラーの実行中に限り有効です。
+
+## バッファーの拡張、巻き戻し、領域の確保 [#growing-rewinding-and-reserving]
+
+書き込み用のインスタンスは、少なくとも `initialSize` バイトの配列から使用を開始します。書き込みが配列の末尾に達する場合は必要な容量の 2 倍の配列を借り、内容をコピーして元の配列を返します。`initialSize` を普段送信するメッセージのサイズに合わせると、このコピーを減らせます。
+
+`Position` を設定すると次の書き込み位置が変わります。`Span` の末尾は常に `Position` なので、位置を戻すと送信するデータが短くなります。`Advance(int byteCount)` は指定したバイト数だけ、内容を消去せずに位置を進めます。プールから借りた配列に以前のデータが残っていることがあるため、飛ばした領域はスクリプトで埋めます。たとえば、後から確定したデータの長さを書き込みます。
+
+ネットワークメッセージのサイズは小さく抑えます。ゲームは 1 件で 8113 バイトを超えるメッセージや、送信キューの合計が 262144 バイトを超える原因となるメッセージを、エラーを出さずに破棄します（[ネットワーク通信](../networking.md)を参照）。
+
+## ファイルへの保存 [#saving-files]
+
+`FileStorage.WriteFile(string, Span<byte>)` に同じスパンを渡せるため、ワールドのセーブファイルにも書き込み用のインスタンスを使用できます。
 
 ```csharp
-void Start()
-{
-    Networking.OnReceiveMessage += OnMessage;
-}
+using System;
+using CVR;
+using UnityEngine;
+using WasmScripting;
 
-void OnMessage(Player sender, Span<byte> bytes)
+public partial class SaveGame : WasmBehaviour
 {
-    var r = new BufferReader(bytes);
-    r.Read(out byte tag);
-    if (tag != 1) return;
-    r.Read(out Vector3 position);
-    r.Read(out string? status);
-    // apply ...
+    const int SaveVersion = 1;
+    public int[] highScores = new int[10];
+
+    void Save()
+    {
+        using var w = new BufferWriter(256);
+        w.Write(SaveVersion);
+        w.Write(highScores);                      // int[]: has-value flag, byte count, bytes
+        FileStorage.WriteFile("save.bin", w.Span);
+    }
+
+    void Load()
+    {
+        if (!FileStorage.FileExists("save.bin")) return;
+        CVRFile file = FileStorage.ReadFile("save.bin");
+        var r = new BufferReader(file.Bytes);
+        r.Read(out int version);
+        if (version != SaveVersion) return;
+        r.Read(out int[] scores);
+        if (scores != null) highScores = scores;
+    }
 }
 ```
 
-`BufferReader` は `ref struct` なので、フィールドに保持したりボックス化したりできず、`await` や `yield` をまたいで保持することもできません。インスタンスの生成から読み取りまでをハンドラー内で済ませ、後で必要な値は通常のフィールドにコピーします。
-
-## バッファーの拡張と容量 [#growth-and-capacity]
-
-書き込み用のインスタンスは、初期化時にプールから `initialSize` バイト分の配列を借ります。書き込みが配列の末尾に達する場合は、必要な容量の 2 倍の配列を借り、書き込み済みの内容を移してから元の配列を返します。`initialSize` を通常のメッセージのサイズに合わせておくと、拡張に伴うコピーを避けられます。
-
-ホストは 1 件で 8113 バイトを超えるメッセージを破棄し、VM ごとのキューにも 262144 バイトの上限を設けているため、ネットワークメッセージは小さく抑えます。通信上限の詳細は[ネットワーク通信](../networking.md)で確認できます。
-
-## ファイルストレージ [#file-storage]
-
-ネットワークに送るときと同じスパンを `FileStorage.WriteFile(string, Span<byte>)` に渡せば、書き込んだバイト列をセーブファイルに保存できます。
-
-```csharp
-using var w = new BufferWriter(256);
-w.Write(saveVersion);
-w.Write(highScores);                      // int[]
-FileStorage.WriteFile("save.bin", w.Span);
-```
-
-書き込みに必要な権限と容量上限は、[ファイルストレージ](../file-storage.md)で確認できます。
+上の例のように最初にバージョン番号を書き込むと、ワールドを更新した後も古いセーブファイルを読み取れるようにできます。この処理にはプレイヤーによるファイルストレージの許可が必要です。現在のゲームビルドでは、新しいファイル名に対する最初の `WriteFile` に `FileStorageReadRawFiles` も必要です。権限や容量上限については[ファイルストレージ](../file-storage.md)で確認できます。
 
 ## 関連ページ [#related]
 
-バイト列の用途については、[ネットワーク通信](../networking.md)と[ファイルストレージ](../file-storage.md)で説明しています。Inspector のフィールドを保存する[シリアライズ](../serialization.md)は、ここで扱うバイト列の読み書きとは別の仕組みです。
+[ネットワーク通信](../networking.md)と[ファイルストレージ](../file-storage.md)も参照できます。[シリアライズ](../serialization.md)では、ここで扱うバイト列の読み書きとは別の仕組みである Inspector のフィールドの保存について説明しています。
