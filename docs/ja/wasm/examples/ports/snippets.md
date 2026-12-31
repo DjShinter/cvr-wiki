@@ -1,6 +1,6 @@
 ---
 title: UdonSharp サンプルコードの移植例
-description: "立方体の回転からビヘイビアー間の通信まで、VRChat のドキュメントにある 6 つの短い UdonSharp サンプルと CVR WASM への移植例を紹介します。"
+description: "立方体の回転からビヘイビアー間の通信まで、VRChat のドキュメントの 6 つの短い UdonSharp サンプルと CVR WASM 移植例を紹介します。"
 tags: [wasm, ports, udonsharp, quickref]
 source: docs/examples/ports/Snippets
 sourceHash: "cafdcfa439c0"

@@ -1,9 +1,9 @@
 ---
 title: BufferReader と BufferWriter
-description: "WasmScripting.BufferWriter と BufferReader を使ってネットワークメッセージやセーブファイルの値をバイト列にまとめ、読み戻す方法と、バイト列の正確な形式、発生するエラーを説明します。"
+description: "BufferWriter と BufferReader で通信や保存用の値をバイト列にまとめて読み戻す方法、正確なバイト列の形式、エラーを解説します。"
 tags: [wasm, api, serialization, networking]
 source: "WasmScripting.BufferWriter (Assembly-CSharp.dll)"
-sourceHash: "e1973bff8162"
+sourceHash: "43a646d50921"
 ---
 
 ネットワークメッセージの送信やファイルへの保存では、データをバイト列にする必要があります。`WasmScripting.BufferWriter` は数値、ベクトル、配列、文字列を容量可変のバッファーに書き込み、`WasmScripting.BufferReader` は書き込んだ順序で値を読み戻します。どちらもゲームを呼び出さずにスクリプト内で動作するため、ワールド、プロップ、アバターのスクリプトで使えます。`Networking.SendMessage` には `BufferWriter` を直接渡せるオーバーロードがあります。

@@ -1,9 +1,9 @@
 ---
 title: Port ng PlayerPicker
-description: Port ng PickingAvatarsUp ni Reimajo (VRChat Udon) sa CVR WASM, kung saan sumusunod ang binubuhat sa nagbubuhat sa tulong ng mga mensahe sa network sa halip na direktang igalaw nito.
+description: "Port ng PickingAvatarsUp ni Reimajo mula VRChat Udon sa ChilloutVR WASM: sumusunod ang binuhat na manlalaro sa bumubuhat gamit ang mensahe sa network."
 tags: [wasm, ports, udonsharp]
 source: docs/examples/ports/PlayerPicker/PlayerPicker.cs
-sourceHash: "ab777a346efd"
+sourceHash: "0154a080d394"
 ---
 
 Sa orihinal, sinusukat ang layo ng kamay mula sa mga bone ng ibang manlalaro upang buhatin ito. Pagkatapos, tine-teleport ang origin ng binubuhat sa bawat frame. Sa CVR WASM, sariling lokal na manlalaro lamang ang maaaring igalaw ng bawat client, kaya binaligtad ang paraan ng pagpapatakbo sa port. Nagbo-broadcast ang nagbubuhat ng mensaheng nagsasaad na hawak na ang target, at ang sariling script ng target sa client nito ang nagpapalapit sa binubuhat sa nagbubuhat. Nananatili ang aksiyon sa loob ng pinapayagang saklaw at mukha pa ring binubuhat ang manlalaro.

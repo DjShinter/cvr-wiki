@@ -1,9 +1,9 @@
 ---
 title: "AAS 参数同步与保存"
-description: "Advanced Avatar Settings 的 Animator 参数同步条件、3200 位预算的占用方式、发送频率、菜单参数命名规则、预设保存规则及同步失败的日志。"
+description: "Advanced Avatar Settings 同步哪些 avatar 参数、如何分配 3200 位预算、发送频率及同步失败的日志。"
 tags: [avatars, animator, aas, sync]
 source: "ABI_RC.Core.Util.AnimatorManager.AvatarAnimatorManager (Assembly-CSharp.dll)"
-sourceHash: "a160c41863ae"
+sourceHash: "9c2cdfe2d684"
 ---
 
 Advanced Avatar Settings（AAS）负责将自定义 Animator 参数同步到其他玩家的客户端。只有勾选 [CVR Avatar](/cck/components/cvr-avatar) 的 Advanced Settings 复选框（Advanced Settings 折叠栏标题处的复选框）才会同步自定义参数。这些参数共用 3200 位预算，每个同步的 Float 或 Int 参数占 32 位，每组最多 8 个 Bool 参数占 8 位，超出预算的参数只在本地生效。颜色和摇杆菜单项需要带后缀的参数名（`-r`、`-g`、`-b` 和 `-x`、`-y`、`-z`），且只有关联到菜单项的参数才会保存到预设中。

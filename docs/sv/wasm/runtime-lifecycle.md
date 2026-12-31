@@ -1,9 +1,9 @@
 ---
 title: Modulens livscykel
-description: När ett WASM-skript i ChilloutVR startar, ordningen för konstruktorn, värdena från Inspector, Awake, OnEnable och Start, vad som körs varje bildruta, vilka klienter som kör koden och vad som händer när innehåll tas bort eller en värld läses in på nytt.
+description: "Start av WASM-skript i ChilloutVR: ordning för konstruktor, Awake, OnEnable och Start, körning per bildruta och följder vid borttagning eller omläsning."
 tags: [wasm, lifecycle]
 source: "WasmScripting.WasmRuntimeBehaviour (Assembly-CSharp.dll)"
-sourceHash: "85f7cf74fe72"
+sourceHash: "1db24a98b7f5"
 ---
 
 Ett WASM-skript följer den vanliga körordningen i Unity (`Awake`, `OnEnable`, `Start` och därefter bildrutehändelser), med några extra steg först för att tilldela värdena från Inspector. Världsskript körs på alla klienter medan avatar- och propskript bara körs på klienter där innehållsfiltret Scripts tillåter dem. Här beskrivs skriptets livscykel från inläsning till borttagning och hur den kan testas.

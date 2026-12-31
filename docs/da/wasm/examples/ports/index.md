@@ -1,6 +1,6 @@
 ---
 title: UdonSharp-porteringer
-description: Fem UdonSharp-pakker fra VRChat-fællesskabet porteret til CVR WASM med bemærkninger om, hvilke dele der kunne overføres, og hvad der måtte ændres i hver pakke.
+description: "Fem UdonSharp-pakker fra VRChat-fællesskabet porteret til CVR WASM med noter om, hvad der er bevaret, og hvad der måtte ændres i hver pakke."
 tags: [wasm, ports, udonsharp, examples]
 sourceHash: "bc40654b6ced"
 ---

@@ -1,9 +1,9 @@
 ---
 title: "Emplacements de remplacement et couches"
-description: "Noms des clips que le jeu remplace pour les emotes, les bascules, les animations de siège et l’animation de mort en combat (Emote1 à Emote8, ToggleDefault à ToggleState7, LocSitting), libellés du menu rapide et quatre couches de l’Animator utilisées par le jeu."
+description: "Clips remplacés pour emotes, bascules, sièges et morts en combat (Emote1 à Emote8, ToggleDefault, LocSitting), et couches de l’Animator dans ChilloutVR."
 tags: [avatars, animator, emotes, layers]
 source: "ABI_RC.Core.Util.AnimatorManager.AvatarAnimatorManager (Assembly-CSharp.dll)"
-sourceHash: "b9ef3ab8401c"
+sourceHash: "78ce6c0ae1ce"
 ---
 
 Les emotes, les huit états de bascule, les animations de siège et l’animation de mort en combat reposent sur le remplacement de clips dans le contrôleur Animation Overrides du composant [CVR Avatar](/cck/components/cvr-avatar). Le jeu repère chaque emplacement grâce au nom d’un clip dans le contrôleur d’animation sur lequel repose le contrôleur de remplacement. Un emplacement fonctionne donc uniquement si le contrôleur de base contient un clip portant exactement ce nom. Le contrôleur `AvatarAnimator` fourni par défaut dans le CCK contient tous ces clips.

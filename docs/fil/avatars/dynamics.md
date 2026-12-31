@@ -1,9 +1,9 @@
 ---
 title: "Dynamics: Dynamic Bones, Magica Cloth at hangin"
-description: "Secondary motion ng mga avatar at prop sa kasalukuyang build ng laro, kasama ang Dynamic Bones, Magica Cloth 1 at 2, intercollision, mga wind zone, naka-sync na gravity, pag-reset sa teleport at mga content filter na nag-aalis sa mga ito."
+description: "Dynamic Bones, Magica Cloth 1 at 2 at mga wind zone sa avatar at prop sa ChilloutVR: intercollision, naka-sync na gravity, teleport at mga filter."
 tags: [avatars, props, dynamics, magica-cloth, dynamic-bones, wind, runtime]
 source: "ABI_RC.Core.Player.CVRDynamicsManager (Assembly-CSharp.dll)"
-sourceHash: "f9a1d757d40c"
+sourceHash: "e823aa84bea6"
 ---
 
 Secondary motion ang kusang pag-ugoy, pagtalbog o pagdaloy ng mga bahagi gaya ng buhok, buntot, tainga, palda at tela. Tatlong sistema ang ginagamit ng ChilloutVR para rito: Dynamic Bones, Magica Cloth 1 at Magica Cloth 2. Tinatalakay sa pahinang ito ang ginagawa ng laro sa mga sistema kapag na-load na ang avatar o prop, kabilang ang mga setting ng culling na pinapalitan nito, pagdikit ng kamay ng ibang manlalaro sa dynamics, epekto ng hangin at gravity, at mga bahaging inaalis ng content filter ng tumitinging manlalaro.

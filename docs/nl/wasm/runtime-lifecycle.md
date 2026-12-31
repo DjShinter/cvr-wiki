@@ -1,9 +1,9 @@
 ---
 title: Levenscyclus tijdens het uitvoeren
-description: Wanneer een ChilloutVR WASM-script start, de volgorde van de constructor, Inspector-waarden, Awake, OnEnable en Start, de uitvoering per frame en per client, en wat er gebeurt bij het verwijderen van content of het herladen van een wereld.
+description: "Start van ChilloutVR WASM-scripts: volgorde van constructor, Awake, OnEnable en Start, wat elk frame draait en gevolgen van verwijderen of herladen."
 tags: [wasm, lifecycle]
 source: "WasmScripting.WasmRuntimeBehaviour (Assembly-CSharp.dll)"
-sourceHash: "85f7cf74fe72"
+sourceHash: "1db24a98b7f5"
 ---
 
 Een WASM-script volgt de gebruikelijke volgorde van Unity (`Awake`, `OnEnable`, `Start` en daarna de framegebeurtenissen), met enkele voorafgaande stappen waarin het spel de waarden uit de Inspector toepast. Wereldscripts draaien op elke client. Avatar- en propscripts draaien alleen op clients waar het contentfilter Scripts ze toestaat. Deze pagina behandelt de levenscyclus van een script, van het laden tot het verwijderen, en beschrijft hoe die te testen is.

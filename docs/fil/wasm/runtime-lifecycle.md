@@ -1,9 +1,9 @@
 ---
 title: Lifecycle ng script
-description: Pagsisimula ng ChilloutVR WASM script, pagkakasunod-sunod ng constructor, mga value sa Inspector, Awake, OnEnable at Start, mga tumatakbo sa bawat frame, mga client na nagpapatakbo ng code, at mga nangyayari kapag inalis ang content o ni-reload ang world.
+description: "Pagsisimula ng WASM script sa ChilloutVR: ayos ng constructor, Awake, OnEnable at Start, tumatakbo bawat frame at epekto ng pag-alis o pag-reload."
 tags: [wasm, lifecycle]
 source: "WasmScripting.WasmRuntimeBehaviour (Assembly-CSharp.dll)"
-sourceHash: "85f7cf74fe72"
+sourceHash: "1db24a98b7f5"
 ---
 
 Sinusunod ng WASM script ang karaniwang pagkakasunod-sunod sa Unity (`Awake`, `OnEnable`, `Start`, pagkatapos ay mga event sa bawat frame), na may ilang hakbang muna para ilapat ang mga value sa Inspector. Tumatakbo ang mga script ng world sa bawat client. Ang mga script ng avatar at prop ay tumatakbo lamang sa mga client kung saan pinapayagan ang mga ito ng content filter na Scripts. Saklaw ng pahinang ito ang lifecycle ng script mula sa pag-load hanggang sa pagtanggal nito, pati ang paraan ng pagsubok.

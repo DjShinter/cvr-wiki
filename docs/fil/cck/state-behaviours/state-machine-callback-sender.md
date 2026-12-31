@@ -1,6 +1,6 @@
 ---
 title: "StateMachineCallbackSender"
-description: "State behaviour na nagpapasa ng mga abiso sa pagpasok at paglabas sa state ng animator sa CVR Interactable o Lua script na hinahanap gamit ang relative path mula sa animator."
+description: "State behaviour na nagpapasa ng pagpasok at paglabas sa state ng Animator sa CVR Interactable o Lua script sa path na relative sa Animator."
 tags: [cck, animator, state-behaviours, interactable, lua]
 source: "ABI.CCK.Components.StateMachineCallbackSender (Assembly-CSharp.dll)"
 sourceHash: "2a08e3e5b993"

@@ -1,9 +1,9 @@
 ---
 title: "Śledzenie twarzy przez OSC"
-description: "Przekazywanie danych śledzenia twarzy przez OSC do avatara, wartości zmiennoprzecinkowe pod /avatar/parameters zasilające komponent Animator i śledzenie twarzy, nazwy parametrów oczu i Unified Expressions rozpoznawane przez moduły OSC, prefiks v2/, limit czasu, OSCQuery i kolejność bajtów w bloku danych."
+description: "Śledzenie twarzy przez OSC: wartości zmiennoprzecinkowe /avatar/parameters, nazwy oczu i Unified Expressions, prefiks v2/, OSCQuery i blok danych twarzy."
 tags: [avatars, osc, face-tracking, animator]
 source: "ABI_RC.Systems.OSC.Modules.OSCAvatarModule (Assembly-CSharp.dll)"
-sourceHash: "035d3e909d4f"
+sourceHash: "02034ee2f5f5"
 ---
 
 Aplikacje do śledzenia twarzy działające na komputerze mogą sterować twarzą avatara przez OSC na dwa sposoby: przesyłając osobne wartości zmiennoprzecinkowe pod adresem `/avatar/parameters/<Name>` albo jeden blok 102 bajtów pod adresem `/tracking/face/v1`. Gra odczytuje oba formaty po wybraniu OSC jako modułu śledzenia twarzy, a avatar odwzorowuje ruch za pomocą komponentów [CVR Face Tracking](/cck/components/cvr-face-tracking). Poniżej opisano nazwy i kolejność bajtów. Porty i pozostałe funkcje OSC opisuje strona [OSC](/avatars/osc/).

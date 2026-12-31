@@ -1,9 +1,9 @@
 ---
 title: "Til- og fravalg af avatartilbehør"
-description: "To måder at vise og skjule avatartilbehør på i det nuværende klientbuild: en Toggle i Advanced Settings uden script eller en prop med et script, der skifter tilbehøret og synkroniserer valget hos de spillere, der kører scriptet."
+description: "To måder at skifte avatartilbehør i ChilloutVR: Toggle i Advanced Settings uden script eller en bærbar prop med script, der synkroniserer valget for andre."
 tags: [wasm, examples, avatar]
 source: docs/examples/avatar/AccessoryToggle.cs
-sourceHash: "c1fd3da0fdae"
+sourceHash: "5f06f12b4ab4"
 ---
 
 Eksemplet viser, hvordan du kan vise og skjule tilbehør som hatte, briller og en hale på din avatar. I det nuværende klientbuild kan et script på selve avataren ikke gøre det. Siden gennemgår derfor de to metoder, der virker: en Toggle i avatarens Advanced Settings helt uden kode og en prop, som du bærer på avataren, hvor scriptet skifter tilbehør med sprintknappen og synkroniserer valget hos de spillere, der kører scriptet.

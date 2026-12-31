@@ -1,9 +1,9 @@
 ---
 title: "Tapahtumat"
-description: "Pelin kutsumat ChilloutVR:n Lua-skriptin funktiot: Unityn ja pelin tapahtumat, niiden suoritusajankohdat ja aikarajat sekä virheiden seuraukset."
+description: "ChilloutVR:n Lua-skriptissä kutsumat funktiot: Unityn ja pelin tapahtumat, suoritusajankohdat, aikarajat ja tapahtumafunktioiden virheiden seuraukset."
 tags: [lua, api, events]
 source: "ABI.CCK.Components.CVRLuaClientBehaviour (Assembly-CSharp.dll)"
-sourceHash: "daa88b16b4de"
+sourceHash: "0a7d68525a41"
 ---
 
 Määritä tapahtuman käsittelyä varten tapahtuman niminen globaali funktio, jota peli kutsuu tapahtuman lauetessa. Tapahtumia on kahdenlaisia. Unityn tapahtumat, kuten `Start`, `Update` sekä törmäys- ja laukaisutapahtumien takaisinkutsut, tulevat suoraan `CVR Lua ClientBehaviour` -komponentilta. Pelitapahtumat puolestaan koskevat pelaajia, avatareja, propeja, yhteyttä instanssiin ja VR-tilan vaihtoa.

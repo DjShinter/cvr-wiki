@@ -1,6 +1,6 @@
 ---
 title: "Contexto e permissões"
-description: "Quais jogadores executam um script Lua no ChilloutVR, o que ele pode ler e alterar em avatares, props e mundos e quais erros ocorrem quando uma chamada é proibida."
+description: "Quem executa scripts Lua no ChilloutVR, o que podem ler e alterar em avatares, props e mundos e os erros de chamadas não permitidas."
 tags: [lua, permissions, security]
 source: "ABI.CCK.Components.CVRLuaClientBehaviour (Assembly-CSharp.dll)"
 sourceHash: "fbaf00101ae7"

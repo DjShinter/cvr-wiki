@@ -1,9 +1,9 @@
 ---
 title: "아바타: 액세서리 토글"
-description: "현재 게임 빌드에서 아바타 액세서리를 전환하는 두 가지 방법을 소개합니다. 스크립트 없이 Advanced Settings에 토글을 설정하거나, 착용형 프롭의 스크립트로 액세서리를 순서대로 전환하고 스크립트를 실행하는 다른 플레이어와 상태를 동기화합니다."
+description: "아바타 액세서리 전환법: 스크립트 없는 Advanced Settings 토글 또는 다른 플레이어와 동기화하는 착용형 프롭 스크립트."
 tags: [wasm, examples, avatar]
 source: docs/examples/avatar/AccessoryToggle.cs
-sourceHash: "c1fd3da0fdae"
+sourceHash: "5f06f12b4ab4"
 ---
 
 이 예제에서는 아바타의 모자, 안경, 꼬리 같은 액세서리를 표시하거나 숨깁니다. 현재 게임 빌드에서는 아바타 자체에 추가한 스크립트로 이 동작을 구현할 수 없으므로, 실제로 사용할 수 있는 두 가지 방법을 다룹니다. 아바타의 Advanced Settings에 코드 없이 토글을 설정하거나, 아바타에 착용한 프롭의 스크립트로 달리기 버튼을 누를 때마다 액세서리를 전환하고 스크립트를 실행하는 다른 플레이어와 상태를 동기화합니다.

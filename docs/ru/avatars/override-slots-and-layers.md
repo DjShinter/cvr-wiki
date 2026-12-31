@@ -1,9 +1,9 @@
 ---
 title: "Слоты переопределения и слои"
-description: "Имена клипов, которые игра заменяет для эмоций, переключателей, анимаций посадки и смерти в бою (Emote1 по Emote8, ToggleDefault по ToggleState7, LocSitting), их подписи в быстром меню и четыре слоя Animator, которые использует игра."
+description: "Имена клипов, заменяемых в ChilloutVR для эмоций, переключателей, посадки и смерти в бою (Emote1 по Emote8, ToggleDefault, LocSitting), и слои Animator."
 tags: [avatars, animator, emotes, layers]
 source: "ABI_RC.Core.Util.AnimatorManager.AvatarAnimatorManager (Assembly-CSharp.dll)"
-sourceHash: "b9ef3ab8401c"
+sourceHash: "78ce6c0ae1ce"
 ---
 
 Эмоции, восемь состояний переключателя, анимации посадки и смерти в бою работают за счёт замены клипов в контроллере Animation Overrides компонента [CVR Avatar](/cck/components/cvr-avatar). Игра находит каждый слот по имени клипа в базовом контроллере, на котором создан контроллер переопределения. Поэтому слот работает, только если в базовом контроллере есть клип с точно таким именем. В стандартном контроллере CCK `AvatarAnimator` есть все такие клипы.

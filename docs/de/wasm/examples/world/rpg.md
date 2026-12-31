@@ -1,6 +1,6 @@
 ---
 title: Rollenspiel im Einzelspielermodus
-description: Einzelspieler-Rollenspiel für Welten mit Lebenspunkten, Erfahrungspunkten, Stufen, Gold, steigenden Anforderungen für Stufenaufstiege und Spielständen in FileStorage.
+description: "Einzelspieler-Rollenspiel für Welten mit Lebenspunkten, Erfahrungspunkten, Stufen, Gold, einer Aufstiegskurve und Spielständen in FileStorage."
 tags: [wasm, examples, world, game, rpg]
 source: docs/examples/world/RpgGame.cs
 sourceHash: "170fd737bfe1"

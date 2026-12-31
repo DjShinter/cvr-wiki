@@ -1,6 +1,6 @@
 ---
 title: "05: Notizblock mit Dateispeicher"
-description: Ein Notizblock für Welten, der Text mit FileStorage auf dem Datenträger speichert, Weltberechtigungen anfordert und Eingaben über Ereignisse der Benutzeroberfläche entgegennimmt.
+description: "Ein Notizblock für Welten, der Text mit FileStorage auf dem Datenträger speichert, Weltberechtigungen anfordert und Eingaben per UI-Ereignis erhält."
 tags: [wasm, examples, storage]
 source: docs/examples/05_Notepad.cs
 sourceHash: "0defd506ec88"

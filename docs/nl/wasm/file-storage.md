@@ -1,9 +1,9 @@
 ---
 title: Bestandsopslag
-description: Gegevens van een wereldscript bewaren voor volgende bezoeken, met de API, het opslagquotum, het gedrag bij een vol quotum, regels voor bestandsnamen, bijzonderheden van de huidige build en de bestandslocaties voor tests.
+description: "Gegevens van ChilloutVR-wereldscripts bewaren tussen bezoeken: API, opslagquotum, gedrag bij vol quotum, bestandsnaamregels en locatie van testbestanden."
 tags: [wasm, storage]
 source: "WasmScripting.FileStorageManager (Assembly-CSharp.dll)"
-sourceHash: "7033cfb34f2f"
+sourceHash: "1fc588844907"
 ---
 
 Met `FileStorage` kan een wereldscript bestanden op de computer van de speler opslaan en bij een volgend bezoek weer uitlezen, bijvoorbeeld voor opgeslagen spelvoortgang, instellingen of recordscores. De API werkt alleen in wereldscripts, nadat de speler toestemming heeft gegeven en binnen het gekozen opslagquotum. Elke speler heeft een eigen lokale kopie van de bestanden. De gegevens worden niet gedeeld of gesynchroniseerd. Verstuur gegevens die andere spelers nodig hebben daarom via [Netwerkcommunicatie](networking.md).

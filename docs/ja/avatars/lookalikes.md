@@ -1,9 +1,9 @@
 ---
 title: "Lookalike"
-description: "アバターが非表示になったときに他のプレイヤーに見えるものを解説します。ChilloutVR のサーバーがアップロードされた各アバターから生成する Lookalike、代替モデル、ネームプレートのステータス、Lookalike の設定、プレイヤー側の選択肢、テスト方法を取り上げます。"
+description: "アバター非表示時に他のプレイヤーに見える、各アップロード済みアバターの Lookalike と代替モデル、Lookalike の設定とテスト方法を解説します。"
 tags: [avatars, runtime, content-filter]
 source: "ABI_RC.Systems.Lookalikes.LookalikeSystem (Assembly-CSharp.dll)"
-sourceHash: "f67e0101e231"
+sourceHash: "43b9e84eaffb"
 ---
 
 Lookalike は、アップロードされたアバターをもとに ChilloutVR のサーバーが生成する軽量コピーです。ダウンロード中や距離による非表示、フィルターによるブロック、対応するプラットフォーム向けのアバターがない場合など、アバターそのものが表示されないときに、他のプレイヤーのクライアントが代わりに描画します。Unity での設定は不要ですが、他のプレイヤーに Lookalike を提供するかどうかはアバターのオーナーが選べます。制作時には Lookalike で何が再現されるかを把握しておくと役立ちます。

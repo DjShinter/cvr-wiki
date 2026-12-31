@@ -1,6 +1,6 @@
 ---
 title: Portage d’OpenFlight
-description: Portage d’OpenFlight de Mattshark89 (VRChat Udon) vers CVR WASM, qui conserve la gestion des modes de vol et abandonne le modèle de battement d’ailes fondé sur la vitesse des mains.
+description: "OpenFlight de Mattshark89 (VRChat Udon) porté en CVR WASM : modes de vol conservés, modèle de battement d’ailes selon la vitesse des mains supprimé."
 tags: [wasm, ports, udonsharp]
 source: docs/examples/ports/OpenFlight/OpenFlight.cs
 sourceHash: "30be34ef9dd5"

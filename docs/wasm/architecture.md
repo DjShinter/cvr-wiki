@@ -1,6 +1,6 @@
 ---
 title: How Scripts Run
-description: What a ChilloutVR WASM script runs in, what it shares with other scripts, why object references are handles, the time budget per call, and what happens when your script throws.
+description: "What a ChilloutVR WASM script runs in, what it shares with other scripts, why object references are handles, the time budget per call and exceptions."
 tags: [wasm, architecture]
 source: "WasmScripting.WasmVM (Assembly-CSharp.dll)"
 ---

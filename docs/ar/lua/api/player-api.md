@@ -1,6 +1,6 @@
 ---
 title: "PlayerAPI"
-description: "المتغيّر العمومي PlayerAPI وكائن Player لقوائم اللاعبين وقيم Animator الأساسية والمواضع، والتحكّم في حركة اللاعب المحلي ونقله آنيًا وضبط الحركيات العكسية لديه."
+description: "الاسم العمومي PlayerAPI وكائن Player: قوائم اللاعبين وقيم Animator الأساسية والمواضع والتحكّم في حركة اللاعب المحلي ونقله آنيًا وحركياته العكسية (IK)."
 tags: [lua, api, player]
 source: "ABI_RC.API.Player (Assembly-CSharp.dll)"
 sourceHash: "f0df5179cb61"

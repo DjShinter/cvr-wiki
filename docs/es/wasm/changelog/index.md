@@ -1,6 +1,6 @@
 ---
 title: Historial de cambios del CCK con WASM
-description: Historial completo del CCK con WASM de CVR, desde la primera versión preliminar de pruebas hasta 4.0.3-Preview.2-WASM, cotejado con los paquetes publicados.
+description: "Historial completo del CCK de CVR WASM, desde la primera versión preliminar de pruebas hasta 4.0.3-Preview.2-WASM, cotejado con los paquetes publicados."
 tags: [wasm, changelog, history]
 sourceHash: "c5dedabde4ff"
 ---

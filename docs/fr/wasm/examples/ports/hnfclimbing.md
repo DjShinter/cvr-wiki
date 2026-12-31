@@ -1,6 +1,6 @@
 ---
 title: Portage de HnFClimbing
-description: Portage de HnFClimbing de HeroesNFools (VRChat Udon) vers CVR WASM, où les axes de préhension de CVRInput et le point de vue de la tête pilotent l’escalade à la force des mains.
+description: "HnFClimbing de HeroesNFools (VRChat Udon) porté en CVR WASM : escalade par préhension via les axes de préhension de CVRInput et le point de vue de la tête."
 tags: [wasm, ports, udonsharp]
 source: docs/examples/ports/HnFClimbing/HnFClimbing.cs
 sourceHash: "6dd076a053da"

@@ -1,6 +1,6 @@
 ---
 title: "Parameter Streams"
-description: "Every CVR Parameter Stream type with the number the CCK saves for it, what each one reads and in what range, the application modes, and how a stream behaves on an avatar."
+description: "Every CVR Parameter Stream type with its saved number, what it reads and in what range, the application modes, and how a stream behaves on an avatar."
 tags: [avatars, animator, parameter-stream, runtime]
 source: "ABI.CCK.Components.CVRParameterStreamEntry (Assembly-CSharp.dll)"
 ---

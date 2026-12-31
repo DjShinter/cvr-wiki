@@ -1,8 +1,8 @@
 ---
 title: API-konvensjoner
-description: Oppbygningen av WASM-API-et i ChilloutVR, Get- og Set-metoder på CVR-typer, egenskaper på Unity-typer, navnerom som må importeres, kopier av lister og endringer i API-et.
+description: "WASM-API-et i ChilloutVR: Get- og Set-metoder på CVR-typer, egenskaper på Unity-typer, navnerom som må importeres, og lister som er kopier."
 tags: [wasm, api, conventions]
-sourceHash: "2fd8e211de19"
+sourceHash: "e685847facf2"
 ---
 
 CVR-typene i WASM-API-et bruker `Get`- og `Set`-metoder, mens Unity-typene beholder egenskapene du kjenner fra Unity. Denne siden forklarer oppbygningen, hvilke navnerom du må importere, enkelte forskjeller fra vanlig Unity-kode og navneendringer i de siste CCK-utgivelsene. API-et endres fortsatt under den lukkede testingen, så se her hvis et kall som tidligere kunne kompileres, gir kompileringsfeil.

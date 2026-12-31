@@ -1,8 +1,8 @@
 ---
 title: Zakres API UnityEngine
-description: Działanie API Unity w skryptach WASM ChilloutVR, typy i składowe dostępne tylko w światach, ograniczenia dotyczące tekstur, shaderów, fizyki i dźwięku, przywracanie ustawień po opuszczeniu świata oraz nazwy z Unity 2022.
+description: "API Unity w skryptach WASM ChilloutVR: składowe tylko dla światów, limity bezpieczeństwa tekstur, shaderów, fizyki i dźwięku oraz nazwy z Unity 2022."
 tags: [wasm, api, unity]
-sourceHash: "11708eeb6cd0"
+sourceHash: "0dd4bb909fad"
 ---
 
 Skrypt korzysta ze zwykłego API Unity: `UnityEngine`, `UnityEngine.UI`, `TMPro`, `UnityEngine.AI`, `Unity.AI.Navigation`, `UnityEngine.Animations`, `UnityEngine.Rendering`, `UnityEngine.Playables` i `UnityEngine.EventSystems`. Większość API działa tak samo jak w Unity. Strona opisuje różnice dotyczące dostępu do cudzych obiektów, składowych dostępnych tylko w skryptach światów, ograniczeń niektórych wywołań i wymaganych starszych nazw z Unity. [Wykaz powiązań API](bindings-surface.mdx) zawiera wszystkie składowe z powiązaniami, a każdy typ ma osobną stronę w [Dokumentacji typów](/wasm/api/types/).

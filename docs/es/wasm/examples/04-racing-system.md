@@ -1,6 +1,6 @@
 ---
 title: "04: Sistema de carreras por vueltas"
-description: "Sistema de carreras para mundos con puntos de control que se cruzan en orden, contador de vueltas, registro del mejor tiempo de vuelta, HUD y opción de reinicio."
+description: "Sistema de carreras para mundos con puntos de control en orden, contador de vueltas, registro del mejor tiempo de vuelta, HUD y reinicio."
 tags: [wasm, examples, world, racing]
 source: docs/examples/04_RaceController.cs
 sourceHash: "27b7f819629b"

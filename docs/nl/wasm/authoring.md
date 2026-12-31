@@ -1,9 +1,9 @@
 ---
 title: Ontwikkeling van WASM-scripts
-description: Regels voor WASM-scriptklassen in ChilloutVR, samenwerking tussen scripts, scripts toevoegen tijdens het uitvoeren, preprocessorsymbolen en beperkingen van C# en Unity.
+description: "WASM-scripts voor ChilloutVR schrijven: regels voor scriptklassen, onderlinge aanroepen, scripts toevoegen tijdens uitvoering en ontbrekende C#-functies."
 tags: [wasm, authoring]
 source: "WasmScripting.WasmBehaviour (Assembly-CSharp.dll)"
-sourceHash: "1f767d644438"
+sourceHash: "9c23dab2c3fb"
 ---
 
 Een WASM-script is een C#-klasse die erft van `WasmBehaviour` en als component op een object in een wereld, prop of avatar staat. Het schrijven ervan lijkt op dat van een Unity-`MonoBehaviour`, met enkele aanvullende regels omdat de CCK het script compileert tot een module in een sandbox. Deze pagina behandelt die regels en de manieren waarop scripts kunnen samenwerken.

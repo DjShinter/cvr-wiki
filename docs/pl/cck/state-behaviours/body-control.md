@@ -1,6 +1,6 @@
 ---
 title: "BodyControl"
-description: "Zachowanie stanu włączające lub wyłączające IK głowy, miednicy, ramion, nóg i lokomocji lokalnego gracza przy wejściu w stan komponentu Animator lub wyjściu z niego."
+description: "Zachowanie stanu włącza lub wyłącza IK głowy, miednicy, ramion, nóg i lokomocji lokalnego gracza przy wejściu w stan Animatora lub wyjściu z niego."
 tags: [cck, animator, state-behaviours, ik, avatars]
 source: "ABI.CCK.Components.BodyControl (Assembly-CSharp.dll)"
 sourceHash: "8a8d6f8807b1"

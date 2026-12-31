@@ -1,9 +1,9 @@
 ---
 title: "OSC 面部追踪"
-description: "OSC 面部追踪如何驱动 avatar：/avatar/parameters 上的浮点值同时写入 Animator 和面部追踪模块，以及 OSC 模块识别的眼部和 Unified Expressions 参数名、v2/ 前缀、超时、OSCQuery 和面部追踪数据块的字节顺序。"
+description: "OSC 面部追踪：/avatar/parameters 浮点、眼部及 Unified Expressions 名、v2/ 前缀、OSCQuery、面部追踪数据块"
 tags: [avatars, osc, face-tracking, animator]
 source: "ABI_RC.Systems.OSC.Modules.OSCAvatarModule (Assembly-CSharp.dll)"
-sourceHash: "035d3e909d4f"
+sourceHash: "02034ee2f5f5"
 ---
 
 电脑上的面部追踪软件可以通过 OSC 以两种方式驱动 avatar 的面部表情：逐个向 `/avatar/parameters/<Name>` 发送浮点值，或向 `/tracking/face/v1` 发送一个 102 字节的数据块。选用 OSC 作为面部追踪模块后，游戏可以读取任一格式的数据，并通过 avatar 上的 [CVR Face Tracking](/cck/components/cvr-face-tracking) 组件呈现表情。本页列出参数名和字节顺序，端口及其他 OSC 接口见 [OSC](/avatars/osc/)。

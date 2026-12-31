@@ -1,8 +1,8 @@
 ---
 title: Desempenho
-description: "Como manter o bom desempenho dos scripts WASM no CVR, entender o custo das chamadas ao jogo, usar cache e agrupar operações, evitar alocações por quadro, identificar o custo dos eventos e medir o tempo de execução."
+description: "Desempenho de scripts WASM do ChilloutVR: custo de chamadas ao jogo, cache, agrupamento em lotes, como evitar alocações por quadro e medir o desempenho."
 tags: [wasm, performance]
-sourceHash: "2e989ce0f2f9"
+sourceHash: "adf1ab8b0383"
 ---
 
 As operações em C# executadas dentro do script são rápidas. O que consome tempo são as chamadas do script ao Unity ou ao CVR. Por isso, três práticas concentram a maior parte das recomendações desta página. Mantenha em cache os dados já consultados, use chamadas que realizam várias operações de uma vez e evite alocações no código executado a cada quadro. Todo esse tempo é descontado da cota descrita em [Limites](limits.md#compute-budget).

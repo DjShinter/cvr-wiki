@@ -1,9 +1,9 @@
 ---
 title: Stockage de fichiers
-description: Enregistrement de données persistantes entre les visites pour les scripts de monde, API, quota et comportement en cas de saturation, règles de nommage, particularités de la version actuelle du jeu et emplacement des fichiers pour les tests.
+description: "Stockage entre visites par script de monde ChilloutVR : API, quota et effets de sa saturation, règles de nommage et emplacement des fichiers de test."
 tags: [wasm, storage]
 source: "WasmScripting.FileStorageManager (Assembly-CSharp.dll)"
-sourceHash: "7033cfb34f2f"
+sourceHash: "1fc588844907"
 ---
 
 Avec `FileStorage`, un script de monde peut enregistrer des fichiers sur l’ordinateur du joueur et les relire lors d’une visite ultérieure, par exemple pour conserver une partie, des paramètres ou des records. Cette API est réservée aux scripts de monde, sous réserve de l’accord du joueur et dans la limite du quota choisi. Chaque joueur conserve sa propre copie des fichiers sur son ordinateur, sans partage ni synchronisation. Pour transmettre aux autres joueurs les données dont ils ont besoin, utilisez le [réseau](networking.md).

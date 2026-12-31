@@ -1,9 +1,9 @@
 ---
 title: WASM-koontiprosessi
-description: ChilloutVRin WASM-skriptien käsittely Build & Test- ja Build & Upload -toiminnoissa, ensimmäisen koonnin asennukset, koontivirheiden lukeminen, Debug- ja Release-buildit sekä CCK Wasm Project Descriptor.
+description: "WASM-skriptien Build & Test- ja Build & Upload -toiminnot, ensimmäisen koonnin asennukset, koontivirheiden lukeminen sekä Debug- ja Release-buildit."
 tags: [wasm, build]
 source: "WasmBuildUtility (Assembly-CSharp-Editor.dll)"
-sourceHash: "d00b8bed260a"
+sourceHash: "6bd203f7a9c0"
 ---
 
 CCK kääntää skriptit joka kerta, kun maailma, prop tai avatar kootaan CCK:n ohjauspaneelin Build & Test- tai Build & Upload -painikkeella. Tällä sivulla kuvataan skriptien käsittely koonnissa, ensimmäisellä kerralla asennettavat työkalut, epäonnistuneen koonnin virheilmoitusten lukeminen ja CCK Wasm Project Descriptor -komponentin asetukset.

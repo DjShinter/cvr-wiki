@@ -1,9 +1,9 @@
 ---
 title: BufferReader ja BufferWriter
-description: "WasmScripting.BufferWriter pakkaa arvot tavuiksi verkkoviestejä ja tallennustiedostoja varten ja BufferReader lukee ne takaisin. Sivulla kuvataan tarkka tavumuoto ja poikkeukset."
+description: "BufferWriter ja BufferReader pakkaavat arvot tavuiksi verkkoviestejä ja tallennustiedostoja varten ja lukevat ne takaisin: tarkka tavumuoto ja virheet."
 tags: [wasm, api, serialization, networking]
 source: "WasmScripting.BufferWriter (Assembly-CSharp.dll)"
-sourceHash: "e1973bff8162"
+sourceHash: "43a646d50921"
 ---
 
 Verkkoviestien lähettämiseen ja tiedostojen tallentamiseen tarvitaan tiedot tavuina. `WasmScripting.BufferWriter` pakkaa luvut, vektorit, taulukot ja merkkijonot kasvavaan tavupuskuriin, josta `WasmScripting.BufferReader` lukee ne takaisin samassa järjestyksessä. Molemmat toimivat skriptin sisällä ilman kutsuja peliin, joten ne ovat käytettävissä maailman, propin ja avatarin skripteissä. Metodilla `Networking.SendMessage` on ylikuormitus, joka hyväksyy suoraan `BufferWriter`-objektin.

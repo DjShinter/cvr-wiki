@@ -1,6 +1,6 @@
 ---
 title: Portering av OpenFlight
-description: Mattshark89s OpenFlight för VRChat Udon, porterad till CVR WASM med bibehållen logik för flyglägen, utan modellen för vingslag baserad på handens hastighet.
+description: "Mattshark89s OpenFlight (VRChat Udon) porterad till CVR WASM med bibehållen flyglägeslogik, utan modellen för vingslag baserad på handens hastighet."
 tags: [wasm, ports, udonsharp]
 source: docs/examples/ports/OpenFlight/OpenFlight.cs
 sourceHash: "30be34ef9dd5"

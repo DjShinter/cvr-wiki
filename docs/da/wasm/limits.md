@@ -1,9 +1,9 @@
 ---
 title: Grænser
-description: Grænser for tid, hukommelse, lagerplads og båndbredde i WASM-scripts i CVR, konsekvenserne ved overskridelse, hvilke Unity-kald spillet begrænser eller afviser, og hvordan du holder dig inden for grænserne.
+description: "Tid, hukommelse, lagerplads og båndbredde til WASM-scripts i ChilloutVR, følger ved overskridelse samt Unity-kald, der begrænses eller afvises."
 tags: [wasm, limits]
 source: "WasmScripting.WasmVM (Assembly-CSharp.dll)"
-sourceHash: "1eb92271faed"
+sourceHash: "10ec856e43ee"
 ---
 
 Alle scripts har en tidspulje til kald af koden, ekstra kontrol af de mere risikable Unity-kald, en lagerkvote pr. verden og et netværksbudget pr. indhold. Her kan du se de konkrete grænser, hvad der sker ved en overskridelse, og hvordan du holder scriptet inden for dem.

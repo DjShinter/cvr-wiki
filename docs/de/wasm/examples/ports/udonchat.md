@@ -1,9 +1,9 @@
 ---
 title: UdonChat-Portierung
-description: Portierung des zentralen Controllers und des Ereignishandlers von UdonChat für CVR WASM mit direkten Methodenaufrufen und expliziter Netzwerkkommunikation anstelle der namensbasierten Aufrufe über EventReceiver.
+description: "UdonChats Controller und Ereignishandler für CVR WASM: Portierung mit direkten Methodenaufrufen und explizitem Netzwerk statt Aufrufen per Zeichenkette."
 tags: [wasm, ports, udonsharp]
 source: docs/examples/ports/UdonChat/ChatController.cs
-sourceHash: "55636cfb8507"
+sourceHash: "199b1896ca82"
 ---
 
 Der grundlegende Ablauf von UdonChat lässt sich direkt auf CVR WASM übertragen: Text aus einem `InputField` lesen, eine Chatnachricht an alle Clients übermitteln und im Chatlog anzeigen. Da WASM-Skripte gegenseitig direkt ihre Methoden aufrufen können, ersetzt die Portierung den UdonStringEvent-Ereignisbus des Pakets (`EventReceiver.SendEvent(name, payload)`) durch eine Referenz mit anschließendem Methodenaufruf. Das Tastatursystem innerhalb der Welt wurde nicht portiert. CVR bietet bereits eine integrierte Texteingabe, sodass die Portierung der 13 Skripte zur Tastenerfassung keinen zusätzlichen Nutzen hätte.

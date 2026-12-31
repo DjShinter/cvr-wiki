@@ -1,9 +1,9 @@
 ---
 title: Tapahtumat
-description: Kaikki ChilloutVR:n WASM-skriptien vastaanottamat tapahtumat, niiden allekirjoitukset, laukaisuajankohdat, peliasiakkaat ja sisältötyypit sekä toimimattomat Unity-tapahtumat ja suoritusjärjestys.
+description: "Kaikki ChilloutVR:n WASM-skriptin tapahtumat: allekirjoitukset, laukaisuajat ja -paikat, Unity-tapahtumat, joita ei laukaista, ja suoritusjärjestys."
 tags: [wasm, events]
 source: "WasmScripting.Enums.ScriptEvent (Assembly-CSharp.dll)"
-sourceHash: "e9b3b6bbe564"
+sourceHash: "7af89165bcaf"
 ---
 
 Skripti vastaanottaa tapahtuman, kun siinä on tapahtuman nimeä ja allekirjoitusta vastaava metodi, samaan tapaan kuin Unity kutsuu luokan `MonoBehaviour` metodia `Update`. Tällä sivulla luetellaan kaikki pelin lähettämät tapahtumat, niiden laukaisuajankohdat ja käyttökohteet sekä Unity-tapahtumat, jotka kääntyvät mutta eivät koskaan suoritu ChilloutVR:ssä.

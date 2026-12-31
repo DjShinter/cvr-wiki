@@ -1,9 +1,9 @@
 ---
 title: "허용 컴포넌트"
-description: "현재 게임 빌드에서 아바타, 프롭, 월드에 포함할 수 있는 Unity, 서드파티 및 CCK 컴포넌트와 허용되는 Unity Event 및 애니메이션 이벤트 호출, 그 외 항목의 처리 방식을 설명합니다."
+description: "아바타, 프롭, 월드에 허용되는 Unity, 서드파티, CCK 컴포넌트와 Unity Event 호출, 그 외 항목의 처리 방식입니다."
 tags: [cck, avatars, props, worlds, components, unity-events, reference]
 source: "ABI_RC.Core.Util.ContentFiltering.ContentProfiles (Assembly-CSharp.dll)"
-sourceHash: "d5c72fa6b23c"
+sourceHash: "0dc3fc3a954d"
 ---
 
 게임은 콘텐츠 유형마다 허용하는 컴포넌트 타입 목록을 관리하고 콘텐츠를 로드할 때 목록에 없는 컴포넌트를 삭제합니다. 에디터에서 작동하던 컴포넌트가 게임에서 사라졌거나 월드에서만 사용할 수 있는 컴포넌트로 프롭이나 아바타를 만들려는 경우 이 문서를 확인합니다.

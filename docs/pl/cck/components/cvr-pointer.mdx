@@ -1,9 +1,9 @@
 ---
 title: "CVR Pointer"
-description: "Oznacza transformację jako wskaźnik aktywujący wyzwalacze avatarów i propów. Opisuje również wskaźniki dodawane przez grę, system kolizji bez koliderów, jego ograniczenia i problemy ze starszymi konfiguracjami."
+description: "CVR Pointer oznacza transformację aktywującą wyzwalacze avatarów i propów. Wskaźniki każdego avatara, mechanizm bez koliderów i jego ograniczenia."
 tags: [pointers, triggers, avatars, props, worlds]
 source: "ABI.CCK.Components.CVRPointer (Assembly-CSharp.dll)"
-sourceHash: "465fe730708a"
+sourceHash: "fcc425e17e26"
 ---
 
 CVR Pointer oznacza obiekt GameObject jako wskaźnik, który może aktywować wyzwalacze. Wskaźnik otrzymuje typ zapisany jako ciąg znaków `type` oraz wartość `value`. Każdy wyzwalacz akceptujący ten typ reaguje na wejście wskaźnika w jego obszar, pozostawanie w nim i opuszczenie go. Komponent służy do tworzenia interakcji dotykowych w avatarach i propach. Opis jego działania przydaje się także przy naprawie starszych konfiguracji, które przestały reagować po przebudowie systemu kolizji w wersji 2026r181.

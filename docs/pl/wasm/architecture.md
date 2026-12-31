@@ -1,9 +1,9 @@
 ---
 title: Działanie skryptów
-description: Środowisko wykonywania skryptów WASM w ChilloutVR, dane współdzielone przez skrypty, uchwyty obiektów, budżet czasu na wywołanie i obsługa wyjątków.
+description: "Środowisko skryptów WASM w ChilloutVR, elementy współdzielone przez skrypty, powód stosowania uchwytów obiektów, budżet czasu na wywołanie i wyjątki."
 tags: [wasm, architecture]
 source: "WasmScripting.WasmVM (Assembly-CSharp.dll)"
-sourceHash: "9c9543a3a044"
+sourceHash: "a2be016b7f87"
 ---
 
 Podczas budowania świata, propa lub avatara CCK kompiluje wszystkie jego skrypty w jeden moduł WebAssembly, który gra uruchamia w środowisku izolowanym obok zawartości. Strona opisuje, co skrypty współdzielą, do czego mają dostęp, czym referencje do obiektów różnią się od tych w zwykłym Unity, ile może trwać wywołanie oraz jak gra reaguje na wyjątki w kodzie.

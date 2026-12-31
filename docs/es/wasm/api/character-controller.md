@@ -1,9 +1,9 @@
 ---
 title: LocalPlayer.CharacterController
-description: "CVR.LocalPlayer.CharacterController permite consultar y ajustar el movimiento del jugador local, incluidas las velocidades, la fricción, el salto, la gravedad, las fuerzas, el teletransporte y la inmovilización. Se detallan todas las firmas y los valores que restablece Reset()."
+description: "LocalPlayer.CharacterController lee y ajusta el movimiento local: velocidades, fricción, salto, gravedad, fuerzas, teletransporte e inmovilización."
 tags: [wasm, api, player, movement]
 source: "CVR.LocalPlayer.CharacterController (Assembly-CSharp.dll)"
-sourceHash: "1618d0a92b50"
+sourceHash: "83fdd653a7cc"
 ---
 
 `CVR.LocalPlayer.CharacterController` permite modificar el movimiento del jugador local para crear zonas de baja gravedad, plataformas de salto, aumentos de velocidad y teletransportes, además de ajustar el vuelo y la natación. Es una clase estática con 138 miembros y siempre actúa sobre el jugador local del cliente que ejecuta la llamada.

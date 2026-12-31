@@ -1,9 +1,9 @@
 ---
 title: "Storage"
-description: "ローカルプレイヤーの PC にコンテンツごとの公開 JSON ストレージと暗号化された非公開ストレージを保存し、ほかのコンテンツの公開ストレージを読み取り専用で参照するグローバル変数 Storage。"
+description: "Lua の Storage はプレイヤーの PC のコンテンツ別公開 JSON ストレージ、暗号化非公開ストレージ、他コンテンツの公開ストレージを扱います。"
 tags: [lua, api, persistence]
 source: "ABI_RC.Scripting.Persistence.PersistenceCollection (Assembly-CSharp.dll)"
-sourceHash: "3bd1ad1763e7"
+sourceHash: "4e7752838b20"
 ---
 
 `Storage` を使うと、設定やハイスコア、ワールドでの進行状況などをセッションをまたいで保存できます。`Storage.Public` と `Storage.Private` は、スクリプトが属するアバター、プロップ、ワールドごとに、キーと値の組をローカルプレイヤーの PC に保存するストレージです。書き込めるのはコンテンツのオーナーに限られます。ゲームが変更内容を自動でディスクに書き込むため、`Save()` メソッドはありません。

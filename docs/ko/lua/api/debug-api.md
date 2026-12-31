@@ -1,6 +1,6 @@
 ---
 title: "DebugAPI"
-description: "전역 항목 DebugAPI와 RuntimeGizmos를 사용해 OnDrawRuntimeGizmos 이벤트에서 선, 화살표, 도형, 콜라이더, 메시, 텍스트를 그리는 방법입니다."
+description: "DebugAPI, RuntimeGizmos: OnDrawRuntimeGizmos에서 선, 화살표, 도형, 콜라이더, 메시, 텍스트를 그립니다."
 tags: [lua, api, debug, gizmos]
 source: "ABI_RC.API.RuntimeGizmosAPI (Assembly-CSharp.dll)"
 sourceHash: "384fd560a15c"

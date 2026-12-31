@@ -1,9 +1,9 @@
 ---
 title: "06：ネットワーク同期カウンター"
-description: インスタンス全体で共有するカウンターです。ネットワーク ID が最小のプレイヤーが更新権限を持ち、Reliable で更新を送信します。データの格納と読み取りには BufferWriter と BufferReader を使います。
+description: "インスタンス共有カウンターです。ネットワーク ID 最小のプレイヤーが更新権限を持ち、BufferWriter でまとめた更新を Reliable で送ります。"
 tags: [wasm, examples, networking]
 source: docs/examples/06_NetworkedCounter.cs
-sourceHash: "c633f67e1350"
+sourceHash: "23ef4113ad82"
 ---
 
 クリックカウンターの値をインスタンス内の全員で共有するサンプルです。更新権限を持つ 1 人のプレイヤーが `count` を変更して全員に送り、ほかのクライアントはそのプレイヤーから受け取った更新を反映します。`Networking.SendMessage`、`Networking.OnReceiveMessage`、`BufferWriter`、`BufferReader` の使い方と、更新権限を持つプレイヤーが退出した際の引き継ぎを扱います。ワールド向けの実装です。

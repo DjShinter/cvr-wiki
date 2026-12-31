@@ -1,6 +1,6 @@
 ---
 title: "Отключение GameObject в домашнем экземпляре"
-description: "Скрытие GameObject внутри контента, пока локальный игрок находится в автономном домашнем экземпляре мира, с помощью InstancesAPI.IsHomeInstance и Bound Object."
+description: "Скрытие игрового объекта в контенте, пока локальный игрок в автономном домашнем экземпляре мира, с помощью InstancesAPI.IsHomeInstance и Bound Object."
 tags: [lua, example]
 sourceHash: "67106baf3dd7"
 ---

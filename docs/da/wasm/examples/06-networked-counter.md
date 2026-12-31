@@ -1,9 +1,9 @@
 ---
 title: "06: Netværkssynkroniseret tæller"
-description: Spilleren med det laveste netværks-id styrer instansens fælles tæller og sender opdateringer med Reliable, som pakkes og læses med BufferWriter og BufferReader.
+description: "Fælles tæller for alle i en instans: spilleren med laveste netværks-id styrer tælleren og sender Reliable-opdateringer pakket med BufferWriter."
 tags: [wasm, examples, networking]
 source: docs/examples/06_NetworkedCounter.cs
-sourceHash: "c633f67e1350"
+sourceHash: "23ef4113ad82"
 ---
 
 Dette eksempel bygger videre på kliktælleren, så alle i instansen ser den samme værdi. Den styrende spiller ændrer `count` og sender værdien til alle, mens de øvrige klienter anvender de opdateringer, de modtager fra den spiller. Eksemplet bruger `Networking.SendMessage`, `Networking.OnReceiveMessage`, `BufferWriter` og `BufferReader` og viser, hvordan styringen overdrages, når den styrende spiller forlader instansen. Scriptet er skrevet til verdener.

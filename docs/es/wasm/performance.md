@@ -1,8 +1,8 @@
 ---
 title: Rendimiento
-description: "Cómo acelerar los scripts de WASM de CVR: costo de las llamadas al juego, reutilización de datos, operaciones agrupadas, asignaciones de memoria, eventos por fotograma y medición del rendimiento."
+description: "Rendimiento de WASM en ChilloutVR: costo de llamar al juego, reutilización de datos, operaciones agrupadas, evitar asignaciones por fotograma y medición."
 tags: [wasm, performance]
-sourceHash: "2e989ce0f2f9"
+sourceHash: "adf1ab8b0383"
 ---
 
 El código C# que se ejecuta íntegramente dentro del script es rápido. El costo está en cada llamada del script a Unity o CVR, por lo que la mayoría de las recomendaciones de esta página se reducen a tres hábitos: reutilizar los datos ya leídos, recurrir a llamadas que agrupen varias operaciones y evitar reservar memoria en cada fotograma. Todo ese trabajo consume el tiempo de ejecución disponible que se describe en [Límites](limits.md#compute-budget).

@@ -1,9 +1,9 @@
 ---
 title: API 参考
-description: ChilloutVR WASM 脚本可调用的接口、类型参考中世界、道具和 avatar 脚本的可用性说明、可修改的对象，以及接口在当前内容类型中不可用时的表现。
+description: "ChilloutVR WASM 脚本可调用的接口、类型参考中世界、道具和 avatar 的可用性说明、可修改的对象及调用被拒绝的情况。"
 tags: [wasm, api, reference]
 source: "WasmScripting.WasmAccessManager (Assembly-CSharp.dll)"
-sourceHash: "fe451dd01c74"
+sourceHash: "39eabaf4caf3"
 ---
 
 除了普通 C# 代码，`WasmBehaviour` 脚本还可以调用 ChilloutVR API、`WasmScripting` 中的辅助工具，以及大部分 Unity API。本页介绍各部分的内容、类型参考中的可用性说明、脚本可修改的对象，以及接口在当前内容类型中不可用时的表现。

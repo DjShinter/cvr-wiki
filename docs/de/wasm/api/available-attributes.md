@@ -1,9 +1,9 @@
 ---
 title: Verfügbare Attribute
-description: C#-Attribute in ChilloutVR-WASM-Skripten, die Übernahme von Feldwerten und der Methodenaufruf über Schaltflächen sowie die Unterstützung von Unity-Attributen beim Build.
+description: "C#-Attribute für ChilloutVR-WASM: Welche Felder Skripte erreichen, welche Methoden Schaltflächen aufrufen können und welche Attribute Builds verhindern."
 tags: [wasm, api, attributes]
 source: "WasmScripting.WasmSerializedAttribute (Assembly-CSharp.dll)"
-sourceHash: "e26fb788037a"
+sourceHash: "34a4c0f9f1b7"
 ---
 
 Attribute bestimmen in einem WASM-Skript, welche Feldwerte aus dem Inspector das Skript im Spiel erhält und welche Methoden sich über eine Schaltfläche oder ein anderes UnityEvent aufrufen lassen. CVR ergänzt die Attribute `[WasmSerialized]`, `[NonWasmSerialized]` und `[ExternallyVisible]` im Namensraum `WasmScripting`. Auch einige Unity-Attribute werden unterstützt, während andere gebräuchliche Attribute zu Build-Fehlern führen.

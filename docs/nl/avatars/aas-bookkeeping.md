@@ -1,9 +1,9 @@
 ---
 title: "Synchronisatie en opslag met AAS"
-description: "Welke Animator-parameters van avatars synchroniseren via Advanced Avatar Settings, het budget van 3200 bits, de verzendfrequentie, parameternamen voor menu-items, profielopslag en logregels bij synchronisatieproblemen."
+description: "Avatarparameters via Advanced Avatar Settings: welke synchroniseren, verdeling van 3200 bits, verzendfrequentie en logregels bij mislukte synchronisatie."
 tags: [avatars, animator, aas, sync]
 source: "ABI_RC.Core.Util.AnimatorManager.AvatarAnimatorManager (Assembly-CSharp.dll)"
-sourceHash: "a160c41863ae"
+sourceHash: "9c2cdfe2d684"
 ---
 
 Via Advanced Avatar Settings (AAS) ontvangen andere spelers de waarden van zelf toegevoegde Animator-parameters. Deze parameters synchroniseren alleen als het selectievakje Advanced Settings op [CVR Avatar](/cck/components/cvr-avatar) is aangevinkt (het vakje in de kop van het uitklapbare onderdeel Advanced Settings). Ze delen een budget van 3200 bits. Elke gesynchroniseerde float of int kost 32 bits en elke groep van maximaal acht bools kost 8 bits. Parameters die niet meer in het budget passen, blijven lokaal. Voor menu-items voor kleuren en joysticks zijn parameternamen met achtervoegsels nodig (`-r`, `-g`, `-b` en `-x`, `-y`, `-z`). Alleen parameters die bij een menu-item horen, worden in profielen opgeslagen.

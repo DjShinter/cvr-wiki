@@ -1,9 +1,9 @@
 ---
 title: 脚本生命周期
-description: ChilloutVR WASM 脚本的启动时机，构造函数、Inspector 设置值、Awake、OnEnable 和 Start 的执行顺序，每帧执行的事件、脚本运行在哪些客户端上，以及内容移除或世界重新加载时的行为。
+description: "ChilloutVR WASM 脚本的启动时机、构造函数、Awake、OnEnable 和 Start 的执行顺序、每帧执行的内容及移除或重新加载时的行为。"
 tags: [wasm, lifecycle]
 source: "WasmScripting.WasmRuntimeBehaviour (Assembly-CSharp.dll)"
-sourceHash: "85f7cf74fe72"
+sourceHash: "1db24a98b7f5"
 ---
 
 WASM 脚本遵循 Unity 常见的执行顺序（`Awake`、`OnEnable`、`Start`，随后是帧事件），并在此之前通过几个步骤应用 Inspector 中的设置值。世界脚本在所有客户端上运行，avatar 和道具脚本则仅在 Scripts 内容过滤设置允许的客户端上运行。本页介绍脚本从加载到移除的整个生命周期，最后说明测试方法。

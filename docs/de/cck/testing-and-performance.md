@@ -1,9 +1,9 @@
 ---
 title: "Werkzeuge für Tests und Leistungsanalyse"
-description: "Werkzeuge zum Testen und Optimieren von Inhalten im Spiel, darunter Shader Performance Viewer, das Non-SPI-Ersatzverfahren, MockHMD, Laufzeit-Gizmos, Logs, lokale Testinhalte, Lookalike-Vorschau, Offline-Props und Startoptionen."
+description: "Werkzeuge für ChilloutVR-Tests und Optimierung im Spiel: Shader Performance Viewer, MockHMD, Laufzeit-Gizmos, Logs, lokale Testinhalte und Startoptionen."
 tags: [cck, testing, performance, debugging, shaders]
 source: "ABI_RC.Systems.ShaderPerformanceViewer.ShaderPerformanceViewer (Assembly-CSharp.dll)"
-sourceHash: "6a4b05ab0bc3"
+sourceHash: "fa7963942af6"
 ---
 
 ChilloutVR bietet mehrere Werkzeuge zur Prüfung von Inhalten direkt im Spiel, über die Möglichkeiten des Unity-Editors hinaus. Diese Seite beschreibt die verfügbaren Werkzeuge, ihre Anzeigen, die für die Prüfung von Inhalten relevanten Logs und die Darstellung während eines Tests auf den Clients anderer Spieler.

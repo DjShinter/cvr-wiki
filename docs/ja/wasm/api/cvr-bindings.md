@@ -1,9 +1,9 @@
 ---
 title: CVR API
-description: ChilloutVR のスクリプティング API を型別（Player、LocalPlayer、Avatar、AvatarPoint、Prop、Portal、Networking、WasmUtils、World、WorldSettings、WorldPermissions、FileStorage）にまとめ、各メンバーのシグネチャ、戻り値、利用できるコンテンツ種別、操作対象を説明します。
+description: "ChilloutVR WASM API の全型のシグネチャと利用可否を解説します。"
 tags: [wasm, api, cvr]
 source: "CVR.Player (Assembly-CSharp.dll)"
-sourceHash: "f9095a3cefdb"
+sourceHash: "3dac43cd83bc"
 ---
 
 ChilloutVR には、プレイヤー、プロップ、アバター、ポータルの取得、ローカルプレイヤーの移動、ネットワークメッセージの送信、ファイルの保存などをスクリプトから行うための型が用意されています。各メンバーの C# シグネチャ、戻り値や動作、利用できるコンテンツ種別、呼び出す際に必要な情報をまとめています。

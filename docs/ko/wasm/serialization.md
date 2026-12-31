@@ -1,9 +1,9 @@
 ---
 title: 직렬화
-description: ChilloutVR WASM 스크립트의 필드에 적용되는 Inspector 값, 지원하는 타입과 특성, 오브젝트 및 에셋 참조, UnityEvent 필드와 저장되지 않는 데이터를 설명합니다.
+description: "WASM 스크립트 필드에 전달되는 Inspector 값: 지원 타입, 오브젝트 및 에셋 참조, UnityEvent 필드, 저장되지 않는 데이터."
 tags: [wasm, serialization]
 source: "WasmScripting.WasmSerializedAttribute (Assembly-CSharp.dll)"
-sourceHash: "962b1ae39cb3"
+sourceHash: "5145a39ff112"
 ---
 
 Unity Inspector에서 스크립트에 설정한 값은 빌드할 때 저장되며, 콘텐츠가 로드되면 게임에서 `Awake`가 실행되기 전에 해당 필드에 값을 복원합니다. 직렬화의 역할은 에디터에서 설정한 값을 게임으로 전달하는 데 한정됩니다. 스크립트 실행 중 변경된 값은 저장되지 않으며 로드할 때마다 Inspector 값으로 다시 시작합니다. 다음 방문까지 데이터를 보존하려면 월드 스크립트에서 [파일 저장소](file-storage.md)를 사용해 기록해야 합니다.

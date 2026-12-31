@@ -1,6 +1,6 @@
 ---
 title: Turbaseret spil
-description: Et spil kryds og bolle for to spillere i en verden, hvor spilleren med det laveste netværks-id kontrollerer hvert træk og sender brættets tilstand til alle.
+description: "Kryds og bolle for to spillere i verdener. Spilleren med laveste netværks-id styrer spillet, kontrollerer hvert træk og sender brættets tilstand til alle."
 tags: [wasm, examples, world, game, turn-based, networking]
 source: docs/examples/world/TurnBasedGame.cs
 sourceHash: "3803cce71134"

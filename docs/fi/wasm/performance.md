@@ -1,8 +1,8 @@
 ---
 title: Suorituskyky
-description: "CVR:n WASM-skriptien suorituskyky: pelin rajapintakutsujen kustannus, välimuisti, kutsujen yhdistäminen, ruutukohtaisten muistivarausten välttäminen, joka ruudulla käsiteltävät tapahtumat ja suorituskyvyn mittaaminen."
+description: "ChilloutVR:n WASM-skriptien suorituskyky: pelikutsujen kustannus, välimuisti, kutsujen yhdistely, ruutukohtaisten muistivarausten välttäminen ja mittaus."
 tags: [wasm, performance]
-sourceHash: "2e989ce0f2f9"
+sourceHash: "adf1ab8b0383"
 ---
 
 Skriptin sisäinen C#-koodi toimii nopeasti. Aikaa kuluu aina, kun skripti kutsuu Unityn tai CVR:n rajapintaa. Ota siis haetut arvot talteen, käytä useita asioita kerralla hoitavia kutsuja ja vältä muistivarauksia joka ruudulla suoritettavassa koodissa. Kaikki tämä kuluttaa sivulla [Rajoitukset](limits.md#compute-budget) kuvattua aikavarantoa.

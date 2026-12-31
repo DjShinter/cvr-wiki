@@ -1,9 +1,9 @@
 ---
 title: 네트워크 RPG
-description: 네트워크 ID가 가장 낮은 플레이어가 파티를 관리하고 파티원은 경험치를 얻어 레벨 업하며 동기화된 스냅샷을 통해 서로의 능력치를 확인하는 월드용 멀티플레이어 RPG입니다.
+description: "최저 네트워크 ID의 플레이어가 파티를 관리하고 파티원이 경험치를 얻어 레벨 업하며 서로의 능력치를 보는 월드용 멀티플레이어 RPG입니다."
 tags: [wasm, examples, world, game, rpg, networking]
 source: docs/examples/world/NetworkedRpg.cs
-sourceHash: "597ec4b47e64"
+sourceHash: "24d9ba3af489"
 ---
 
 [RPG](rpg.md)의 멀티플레이어 버전으로, 월드에서 최대 64명의 플레이어가 하나의 파티를 구성합니다. 처리 권한을 가진 플레이어 한 명이 기준이 되는 상태(`List<PartyMember>`)를 보관하고 모든 행동을 처리합니다. 다른 플레이어는 `MSG_ATTACK`, `MSG_REST`, `MSG_JOIN_REQUEST` 요청을 보내고, 처리 권한을 가진 플레이어는 요청을 검증하고 반영한 뒤 전체 스냅샷을 브로드캐스트합니다. 처리 권한은 네트워크 ID가 가장 낮은 플레이어에게 있으며 각 클라이언트가 `Player.GetAllPlayers()`에서 직접 찾습니다. 상태는 메모리에만 저장하므로 마지막 스냅샷을 가진 플레이어가 인스턴스에 남아 있는 동안 유지되며 모두 나가면 사라집니다. 더 오래 유지하려면 `FileStorage`를 이용해 데이터를 저장하는 기능을 추가합니다. 이 스크립트는 `LocalPlayer.PlayerObject`, `Player.GetAllPlayers()`, `Networking`을 사용하며 월드용으로 작성되었습니다.

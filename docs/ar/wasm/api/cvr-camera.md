@@ -1,9 +1,9 @@
 ---
 title: كاميرات CVR
-description: "يُستخدم Camera.main لمنظور اللاعب، ومكوّنات Camera في المحتوى الخاص بالنص البرمجي لبقية الاستخدامات. ويتعذّر استخدام أنواع CVR.CVRCamera التي يعرضها CCK في Unity في هذه النسخة."
+description: "يُستخدم Camera.main لمنظور اللاعب ومكوّنات Camera لسائر الاستخدامات. يتعذّر استخدام أنواع CVR.CVRCamera التي يعرضها CCK في هذه النسخة."
 tags: [wasm, api, camera]
 source: "CVR.CVRCamera (Assembly-CSharp.dll)"
-sourceHash: "db0a4525473f"
+sourceHash: "6cbf98fef009"
 ---
 
 للتصويب من منظور اللاعب أو لمعرفة اتجاه نظره، يُستخدم `UnityEngine.Camera.main`. أمّا الكاميرات الخاصة بالمحتوى، مثل كاميرا مراقبة أو كاميرا مرآة، فيُضاف مكوّن `Camera` إلى المحتوى ويُتحكّم فيه من خلال أعضاء Unity المربوطة. ويعرض CCK في Unity أيضًا الصنف `CVR.CVRCamera` مع `PlayerCamera` و`PortableCamera`، لكن بناء نص برمجي يستخدمه يفشل.

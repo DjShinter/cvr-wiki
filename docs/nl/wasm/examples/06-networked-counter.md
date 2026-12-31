@@ -1,9 +1,9 @@
 ---
 title: "06: Gesynchroniseerde teller"
-description: Een gedeelde teller voor iedereen in een instantie, waarbij de speler met het laagste netwerk-ID de stand bepaalt en Reliable-updates verstuurt die met BufferWriter en BufferReader worden verwerkt.
+description: "Gedeelde teller voor een hele instantie: de speler met het laagste netwerk-ID bepaalt de stand en verstuurt met BufferWriter verpakte Reliable-updates."
 tags: [wasm, examples, networking]
 source: docs/examples/06_NetworkedCounter.cs
-sourceHash: "c633f67e1350"
+sourceHash: "23ef4113ad82"
 ---
 
 Deze variant op de klikteller deelt de tellerstand met iedereen in de instantie. Eén speler bepaalt de stand door `count` te wijzigen en naar iedereen te versturen. Alle andere clients passen de updates van die speler toe. Het voorbeeld gebruikt `Networking.SendMessage`, `Networking.OnReceiveMessage`, `BufferWriter` en `BufferReader`, en draagt het beheer van de teller over wanneer de verantwoordelijke speler vertrekt. Het script is geschreven voor een wereld.

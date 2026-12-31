@@ -1,6 +1,6 @@
 ---
 title: "Lua 脚本"
-description: "ChilloutVR 使用经过修改的 MoonSharp 解释器，通过 CVR Lua ClientBehaviour 组件在 avatar、道具和世界上运行 Lua 脚本。"
+description: "ChilloutVR 以修改的 MoonSharp 解释器运行 Lua，用 CVR Lua ClientBehaviour 挂载到 avatar、道具和世界。"
 tags: [lua, overview]
 sourceHash: "cc44eca42811"
 ---

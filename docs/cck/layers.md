@@ -1,6 +1,6 @@
 ---
 title: "Layers"
-description: "The Unity layers ChilloutVR reserves, which layers props may use, what happens to reserved layers on world load, the world collision matrix and the camera only layer."
+description: "The Unity layers ChilloutVR reserves, which layers props may use, reserved layers on world load, the world collision matrix and the camera only layer."
 tags: [cck, layers, worlds, props, avatars, physics]
 source: "ABI_RC.Core.CVRLayers (Assembly-CSharp.dll)"
 ---

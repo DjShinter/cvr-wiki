@@ -1,9 +1,9 @@
 ---
 title: Netværksbaseret rollespil
-description: Et rollespil for flere spillere i en verden, hvor spilleren med det laveste netværks-id styrer gruppen, og medlemmerne optjener XP, stiger i niveau og ser hinandens spilværdier via et synkroniseret øjebliksbillede.
+description: "Flerspillerrollespil i en verden, hvor spilleren med laveste netværks-id styrer gruppen. Medlemmer får XP, stiger i niveau og ser hinandens spilværdier."
 tags: [wasm, examples, world, game, rpg, networking]
 source: docs/examples/world/NetworkedRpg.cs
-sourceHash: "597ec4b47e64"
+sourceHash: "24d9ba3af489"
 ---
 
 I denne flerspillerversion af [rollespillet](rpg.md) kan op til 64 spillere danne en fælles gruppe i en verden. Én styrende spiller har den gældende tilstand (`List<PartyMember>`) og behandler alle handlinger. De øvrige spillere sender anmodninger med `MSG_ATTACK`, `MSG_REST` eller `MSG_JOIN_REQUEST`. Den styrende spiller kontrollerer og udfører dem og sender et komplet øjebliksbillede til alle. Hver klient finder selv den styrende spiller, som er spilleren med det laveste netværks-id fra `Player.GetAllPlayers()`. Tilstanden findes kun i hukommelsen og bevares, så længe en spiller med det seneste øjebliksbillede stadig er i instansen. Når alle har forladt den, går tilstanden tabt. Tilføj vedvarende lagring med `FileStorage`, hvis du vil bevare tilstanden i længere tid. Scriptet er beregnet til en verden og bruger `LocalPlayer.PlayerObject`, `Player.GetAllPlayers()` og `Networking`.

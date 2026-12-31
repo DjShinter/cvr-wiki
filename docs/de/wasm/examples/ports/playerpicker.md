@@ -1,9 +1,9 @@
 ---
 title: PlayerPicker-Portierung
-description: Portierung von Reimajos PickingAvatarsUp (VRChat Udon) für CVR WASM, bei der der gehaltene Spieler dem greifenden Spieler auf Grundlage von Netzwerknachrichten selbstständig folgt.
+description: "Portierung von Reimajos PickingAvatarsUp (VRChat Udon) auf ChilloutVR WASM, bei der der gehaltene Spieler dem Greifenden per Netzwerknachrichten folgt."
 tags: [wasm, ports, udonsharp]
 source: docs/examples/ports/PlayerPicker/PlayerPicker.cs
-sourceHash: "ab777a346efd"
+sourceHash: "0154a080d394"
 ---
 
 Das Original hebt einen anderen Spieler hoch, indem es den Abstand der Hand zu dessen Knochen prüft und den Ursprung des gehaltenen Spielers in jedem Frame teleportiert. Da in CVR WASM jeder Client ausschließlich seinen eigenen lokalen Spieler bewegen darf, kehrt sich der Ablauf bei der Portierung um. Beim Greifen wird eine Nachricht übermittelt, dass der andere Spieler gehalten wird. Daraufhin bewegt dessen eigenes Skript ihn auf seinem Client zum greifenden Spieler. Die Bewegung bleibt damit innerhalb der zulässigen Zugriffsgrenzen und wirkt weiterhin wie ein Hochheben.

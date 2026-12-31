@@ -1,9 +1,9 @@
 ---
 title: Dateispeicher
-description: Dauerhafte Datenspeicherung für Weltskripte mit API, Speicherkontingent und Verhalten bei dessen Überschreitung, Regeln für Dateinamen, Besonderheiten des aktuellen Spiel-Builds und Speicherorten für Tests.
+description: "Daten per ChilloutVR-Weltskript zwischen Besuchen speichern: API, Speicherkontingent und Folgen bei Erschöpfung, Dateinamensregeln, Pfade für Testdateien."
 tags: [wasm, storage]
 source: "WasmScripting.FileStorageManager (Assembly-CSharp.dll)"
-sourceHash: "7033cfb34f2f"
+sourceHash: "1fc588844907"
 ---
 
 Mit `FileStorage` kann ein Weltskript Dateien auf dem Computer des Spielers speichern und sie bei einem späteren Besuch wieder einlesen, etwa für Spielstände, Einstellungen oder Bestleistungen. Der Dateispeicher lässt sich ausschließlich in Weltskripten nutzen, nachdem der Spieler die Berechtigung erteilt hat, und nur im Rahmen des gewählten Speicherkontingents. Jeder Spieler hat eine eigene Kopie der Dateien auf seinem Computer. Da die Dateien weder gemeinsam genutzt noch synchronisiert werden, müssen Daten, die andere Spieler benötigen, über das [Netzwerk](networking.md) übertragen werden.

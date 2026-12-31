@@ -1,8 +1,8 @@
 ---
 title: "AI を使った Lua スクリプトの作成"
-description: "Claude、Gemini、ChatGPT、ローカルモデルで ChilloutVR に実在する Lua API に沿ったコードを書くためのシステムプロンプト、参照ページ、公開前の確認項目を紹介します。"
+description: "Claude、Gemini、ChatGPT、ローカルモデルを実在する Lua API に沿わせるシステムプロンプト、参照ページ、公開前の確認項目を紹介します。"
 tags: [lua, ai, workflow]
-sourceHash: "08177fa872e5"
+sourceHash: "daa3eaee8c67"
 ---
 
 言語モデルは、特に指定がなければ標準 Lua を前提にコードを書きます。CVR の API を知らないと、存在しない API を作り出したり、`io.open`、`socket.http`、`os.execute` などを使おうとしたりします。以下の制約をシステムプロンプトに貼り付け、モデルにリファレンスを読ませる習慣をつけます。公開前にはすべての呼び出しを[バインディング一覧](/lua/api/bindings/)と照合します。

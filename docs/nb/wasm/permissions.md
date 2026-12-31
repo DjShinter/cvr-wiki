@@ -1,9 +1,9 @@
 ---
 title: Tilgang for skript
-description: Hvilke objekter WASM-skript i ChilloutVR kan lese og endre i verdener, propper og avatarer, kallet som bare eieren kan gjøre, unntaket og logglinjen ved avvist tilgang, og begrensningene for avatarer i gjeldende spillbuild.
+description: "Hva WASM-skript i ChilloutVR kan lese og endre i verdener, propper og avatarer, kallet forbeholdt eieren og unntaket ved avvist kall."
 tags: [wasm, permissions, security]
 source: "WasmScripting.WasmAccessManager (Assembly-CSharp.dll)"
-sourceHash: "ec116a278d1e"
+sourceHash: "e08ab2fd2623"
 ---
 
 Et skript kan lese de fleste objekter det får en referanse til, men kan bare endre objekter i sitt eget innhold. Ett kall, `Prop.Destroy()`, er dessuten forbeholdt klienten som eier innholdet. Her beskrives hva som regnes som skriptets eget innhold i verdener, propper og avatarer, hva som skjer når et kall avvises, og hvordan du skriver kode innenfor disse reglene.

@@ -1,6 +1,6 @@
 ---
 title: "Контекст и разрешения"
-description: "У каких игроков выполняется скрипт Lua в ChilloutVR, какие данные на аватарах, предметах и в мирах он может читать и изменять и какие ошибки возникают при запрещённых вызовах."
+description: "У каких игроков выполняется скрипт Lua в ChilloutVR, что он может читать и менять на аватарах, предметах и в мирах и какие ошибки дают запрещённые вызовы."
 tags: [lua, permissions, security]
 source: "ABI.CCK.Components.CVRLuaClientBehaviour (Assembly-CSharp.dll)"
 sourceHash: "fbaf00101ae7"

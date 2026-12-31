@@ -1,9 +1,9 @@
 ---
 title: "Pag-scale at Culling"
-description: "Universal scaling ng avatar sa kasalukuyang build (range, paglalapat ng scale, mga generic na avatar, lumang scaling animation, mga setting, OSC) at kung paano kino-cull ang mga remote na avatar, pinapalitan ng Lookalike, ina-unload at nililimitahan ang network data ng mga ito."
+description: "Universal avatar scaling sa ChilloutVR (range, generic na avatar, lumang scaling, OSC), culling, pagpapakita ng Lookalike, pag-unload ng remote na avatar."
 tags: [avatars, runtime, scaling, culling, network, osc]
 source: "ABI_RC.Systems.AvatarScaling.UniversalScaling (Assembly-CSharp.dll)"
-sourceHash: "9139927e76e3"
+sourceHash: "b5d2b85bf110"
 ---
 
 Puwedeng baguhin sa laro ang laki ng anumang avatar, kahit walang scaling menu na ginawa ang creator. Puwede ring itago ang anumang remote na avatar, palitan ito ng Lookalike o bawasan ang network data nito kapag hindi ito kailangan ng manlalarong tumitingin. Nakabatay sa dalawang prosesong ito ang root scale, pag-andar ng Animator at galaw ng mukha ng avatar sa screen ng ibang manlalaro.

@@ -1,6 +1,6 @@
 ---
 title: "Lua Behaviour"
-description: "Eigenschaften und Methoden der globalen Variablen Script (CVRLuaClientBehaviour) zur Identifikation, zum Beenden des Skripts und zum Lesen globaler Variablen oder Aufrufen globaler Funktionen anderer Skripte."
+description: "API-Elemente der globalen Variable Script (CVRLuaClientBehaviour): Identität, Skriptstopp, Lesen globaler Variablen und Funktionsaufrufe anderer Skripte."
 tags: [lua, api]
 source: "ABI.CCK.Components.CVRLuaClientBehaviour (Assembly-CSharp.dll)"
 sourceHash: "2b20db67a9ba"

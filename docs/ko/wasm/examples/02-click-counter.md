@@ -1,6 +1,6 @@
 ---
 title: "02: 클릭 카운터"
-description: UI 버튼을 누를 때마다 TextMeshPro 레이블에 표시되는 횟수를 늘리는 예제입니다. 버튼의 On Click 목록에서 스크립트 메서드를 연결합니다.
+description: "UI 버튼의 On Click 목록에 스크립트를 연결해 누를 때마다 TextMeshPro 레이블의 카운터를 늘리는 예제입니다."
 tags: [wasm, examples, ui]
 source: docs/examples/02_ClickCounter.cs
 sourceHash: "c3506eb6581b"

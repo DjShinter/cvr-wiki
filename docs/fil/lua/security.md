@@ -1,6 +1,6 @@
 ---
 title: "Gabay sa Seguridad para sa mga Creator"
-description: "Modelo ng banta at mga patakaran sa pagdisenyo ng Lua script sa ChilloutVR upang hindi umasa sa client, malimitahan ang saklaw at manatili sa labas ng script ang mga secret."
+description: "Modelo ng banta at patakaran sa Lua script sa ChilloutVR: huwag magtiwala sa client, panatilihing maliit ang saklaw at huwag maglabas ng mga secret."
 tags: [lua, security]
 sourceHash: "12e5c9537102"
 ---

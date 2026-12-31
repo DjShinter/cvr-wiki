@@ -1,9 +1,9 @@
 ---
 title: UdonChatin WASM-sovitus
-description: UdonChatin pääohjaimen ja tapahtumankäsittelijän CVR WASM -sovitus, jossa merkkijonoihin perustuva EventReceiver korvataan suorilla metodikutsuilla ja erillisillä verkkoviestien lähetyskutsuilla.
+description: "UdonChatin ohjaimen ja tapahtumankäsittelijän CVR WASM -sovitus korvaa merkkijonovälityksen suorilla metodikutsuilla ja erillisellä verkkoliikenteellä."
 tags: [wasm, ports, udonsharp]
 source: docs/examples/ports/UdonChat/ChatController.cs
-sourceHash: "55636cfb8507"
+sourceHash: "199b1896ca82"
 ---
 
 UdonChatin perustoiminto on siirrettävissä suoraan CVR WASMiin. Skripti lukee `InputField`-komponentin tekstin, lähettää keskusteluviestin kaikille ja lisää sen keskustelulokiin. Paketin UdonStringEvent-tapahtumaväylä (`EventReceiver.SendEvent(name, payload)`) voidaan korvata viitteellä ja metodikutsulla, sillä WASM-skriptit voivat kutsua toistensa metodeja suoraan. Maailman omaa näppäimistöjärjestelmää ei ole sovitettu, koska CVR:n sisäänrakennettu tekstinsyöttö tekee sen 13 näppäinten tilaa seuraavaa skriptiä tarpeettomiksi.

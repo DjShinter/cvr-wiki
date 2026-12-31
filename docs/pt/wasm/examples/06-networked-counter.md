@@ -1,9 +1,9 @@
 ---
 title: "06: Contador em rede"
-description: Um contador compartilhado por todos na instância, em que o jogador com o menor ID de rede assume a autoridade e envia atualizações com Reliable. BufferWriter e BufferReader gravam e leem os dados das mensagens.
+description: "Contador compartilhado por todos na instância: o jogador com o menor ID de rede detém a autoridade e envia atualizações Reliable com BufferWriter."
 tags: [wasm, examples, networking]
 source: docs/examples/06_NetworkedCounter.cs
-sourceHash: "c633f67e1350"
+sourceHash: "23ef4113ad82"
 ---
 
 Este exemplo adapta o contador de cliques para compartilhar o valor com todos na instância. Um jogador, o que tem autoridade, altera `count` e envia o valor a todos. Os demais clientes aplicam as atualizações que recebem desse jogador. O exemplo usa `Networking.SendMessage`, `Networking.OnReceiveMessage`, `BufferWriter` e `BufferReader`, além de transferir a autoridade quando o jogador responsável sai. O script foi escrito para mundos.

@@ -1,9 +1,9 @@
 ---
 title: "Gestes des mains"
-description: "Valeurs que le jeu écrit dans GestureLeft et GestureRight, commandes qui les déterminent selon le type de manette VR, en mode bureau ou à la manette de jeu, et représentation des mains sur un Lookalike."
+description: "Valeurs de GestureLeft et GestureRight dans ChilloutVR selon les manettes VR, les commandes en mode bureau ou la manette de jeu, et mains des Lookalikes."
 tags: [avatars, animator, gestures, input]
 source: "ABI_RC.Systems.InputManagement.XR.CVRXRModule (Assembly-CSharp.dll)"
-sourceHash: "f4b47bdb845b"
+sourceHash: "51173e6f70c1"
 ---
 
 Le jeu écrit le geste de chaque main dans `GestureLeft` et `GestureRight` sous forme de nombre flottant compris entre `-1` et `6`. La valeur `-1` correspond à la main ouverte, `0` à la position neutre, l’intervalle de `0` à `1` à la fermeture progressive du poing, et les valeurs de `2` à `6` au pouce levé, au pistolet, à l’index pointé, au signe de victoire et aux cornes du rock. Les boutons et la flexion des doigts qui produisent chaque valeur dépendent du type de manette.

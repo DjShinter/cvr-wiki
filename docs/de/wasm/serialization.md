@@ -1,9 +1,9 @@
 ---
 title: Serialisierung
-description: Übernahme von Inspector-Werten in die Felder eines WASM-Skripts für ChilloutVR, unterstützte Typen und Attribute, Verweise auf Objekte und Assets, UnityEvent-Felder sowie Daten, die nicht gespeichert werden.
+description: "Inspector-Werte in ChilloutVR-WASM-Skriptfeldern: unterstützte Typen, Objekt- und Asset-Verweise, UnityEvent-Felder und nicht gespeicherte Werte."
 tags: [wasm, serialization]
 source: "WasmScripting.WasmSerializedAttribute (Assembly-CSharp.dll)"
-sourceHash: "962b1ae39cb3"
+sourceHash: "5145a39ff112"
 ---
 
 Die an einem Skript im Inspector von Unity eingestellten Werte werden beim Build gespeichert. Beim Laden des Inhalts stellt das Spiel sie noch vor `Awake` in den Skriptfeldern wieder her. Die Serialisierung dient ausschließlich zur Übernahme der Werte aus dem Editor in das Spiel. Änderungen durch ein laufendes Skript werden nicht gespeichert, sodass bei jedem Laden wieder die Inspector-Werte gelten. Zur dauerhaften Speicherung von Daten über mehrere Besuche hinweg muss ein Weltskript den [Dateispeicher](file-storage.md) verwenden.

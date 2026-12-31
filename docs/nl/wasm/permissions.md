@@ -1,9 +1,9 @@
 ---
 title: Toegang tot objecten vanuit scripts
-description: Welke objecten een ChilloutVR WASM-script mag uitlezen en wijzigen in werelden, props en avatars, de aanroep voor de eigenaar, uitzonderingen en logregels bij geweigerde aanroepen, en de avatarbeperkingen in de huidige build van het spel.
+description: "Wat ChilloutVR WASM-scripts mogen lezen en wijzigen in werelden, props en avatars, de aanroep voor de eigenaar en de uitzondering bij geweigerde aanroepen."
 tags: [wasm, permissions, security]
 source: "WasmScripting.WasmAccessManager (Assembly-CSharp.dll)"
-sourceHash: "ec116a278d1e"
+sourceHash: "e08ab2fd2623"
 ---
 
 Een script mag de meeste objecten uitlezen waarnaar het een referentie kan krijgen. Het mag alleen objecten binnen de eigen content wijzigen, en één aanroep, `Prop.Destroy()`, werkt uitsluitend op de client die eigenaar is van de content. Het contenttype bepaalt welke objecten tot de eigen content behoren, wanneer het spel een aanroep weigert en hoe een script daar rekening mee houdt.

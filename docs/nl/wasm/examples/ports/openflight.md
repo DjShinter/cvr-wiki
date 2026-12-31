@@ -1,6 +1,6 @@
 ---
 title: OpenFlight-port
-description: Een port van OpenFlight van Mattshark89 (VRChat Udon) naar CVR WASM die de logica voor vliegmodi behoudt en de op handsnelheid gebaseerde vleugelslagen weglaat.
+description: "Port van Mattshark89's OpenFlight (VRChat Udon) naar CVR WASM die de vliegmoduslogica behoudt en het vleugelslagmodel op basis van handsnelheid weglaat."
 tags: [wasm, ports, udonsharp]
 source: docs/examples/ports/OpenFlight/OpenFlight.cs
 sourceHash: "30be34ef9dd5"

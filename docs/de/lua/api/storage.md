@@ -1,9 +1,9 @@
 ---
 title: "Speicher"
-description: "Die globale Variable Storage stellt pro Inhalt einen öffentlichen JSON-Speicher und einen verschlüsselten privaten Speicher auf dem Rechner des lokalen Spielers bereit. Der öffentliche Speicher anderer Inhalte lässt sich schreibgeschützt öffnen."
+description: "Lua-Variable Storage: öffentlicher JSON-Speicher und verschlüsselter Privatspeicher je Inhalt auf dem Spieler-PC, öffentlicher Speicher fremder Inhalte."
 tags: [lua, api, persistence]
 source: "ABI_RC.Scripting.Persistence.PersistenceCollection (Assembly-CSharp.dll)"
-sourceHash: "3bd1ad1763e7"
+sourceHash: "4e7752838b20"
 ---
 
 Mit `Storage` lassen sich beispielsweise Einstellungen, ein Höchstpunktestand oder der Fortschritt in einer Welt über mehrere Sitzungen hinweg speichern. `Storage.Public` und `Storage.Private` sind Schlüssel-Wert-Speicher für den jeweiligen Avatar, das jeweilige Prop oder die jeweilige Welt auf dem Rechner des lokalen Spielers. Nur der Besitzer des Inhalts hat Schreibzugriff. Da das Spiel Änderungen automatisch auf die Festplatte schreibt, gibt es keinen Aufruf `Save()`.

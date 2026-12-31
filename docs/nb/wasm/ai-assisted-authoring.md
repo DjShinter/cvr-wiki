@@ -1,8 +1,8 @@
 ---
 title: "Skriptskriving med AI"
-description: "Slik får du Claude, Gemini, ChatGPT eller en lokal Ollama-modell til å skrive WASM-skript for CVR som kompilerer og fungerer, med regler for sandkassen, en systeminstruks og en sjekkliste."
+description: "Få Claude, Gemini, ChatGPT eller en lokal modell til å skrive WASM-skript for CVR som kompilerer og kjører: sandkasseregler, systeminstruks og sjekkliste."
 tags: [wasm, ai, authoring]
-sourceHash: "db772a7784b9"
+sourceHash: "9bedf9135059"
 ---
 
 AI-assistenter kan skrive WASM-skript for CVR hvis du først forklarer hva sandkassen tillater. Gi assistenten systeminstruksen nedenfor og oversikten over det CVR-spesifikke API-et. Kontroller deretter koden mot sjekklisten mot slutten av siden. De fleste AI-genererte skript som svikter, har noen få feil til felles: manglende `[ExternallyVisible]`, bruk av fremgangsmåter fra VRChat og kall som bare fungerer i verdener, men som brukes i propskript eller avatarskript.

@@ -1,9 +1,9 @@
 ---
 title: "Guide till propskript"
-description: "Möjligheter och begränsningar för WASM-skript i CVR-props, propens ägare och övriga skriptkopior, beteendet när spelaren som spawnade propen lämnar instansen samt exempel på sikte, klick, stråltest och synkronisering."
+description: "WASM-propskript i ChilloutVR: möjligheter, ägare, vad som händer när spelaren som spawnade propen lämnar, exempel på sikte, klick, stråltest och synk."
 tags: [wasm, prop, guide, physics, input, camera]
 source: "WasmScripting.BindingManager (Assembly-CSharp.dll)"
-sourceHash: "d621a0ccf0ca"
+sourceHash: "a3f527bf71e1"
 ---
 
 Ett propskript körs på varje klient där propen är inläst och skriptkörning tillåts (som standard hos spelaren som spawnade propen och spelarens vänner). Skriptet har tillgång till fysiktest, `Camera.main`, spelarens vypunkt, `CVRInput` och `Networking` och får ändra objekt i den egna propen. Insignaler är en vanlig fallgrop eftersom läsningar från `UnityEngine.Input` ger `0` eller `false` utan felmeddelande och spelet aldrig skickar `OnMouse*`-händelser till skript. Ett fungerande sätt är att utgå från `Camera.main` för siktet, med `GetViewPoint()` som reserv, läsa klick via `CVRInput.InteractRight` (vänster musknapp i skrivbordsläge) och `CVRInput.GripRight` (höger musknapp) och bara hantera insignaler på skriptkopian hos spelaren som spawnade propen.

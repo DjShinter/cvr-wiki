@@ -1,9 +1,9 @@
 ---
 title: Pisanie skryptu WASM
-description: Tworzenie skryptów WASM dla ChilloutVR, reguły definiowania klas, wyszukiwanie i wywoływanie innych skryptów, dodawanie skryptów podczas działania, symbole preprocesora oraz niedostępne funkcje C# i Unity.
+description: "Pisanie skryptów WASM ChilloutVR: reguły klas skryptów, wzajemne wywoływanie skryptów, dodawanie ich podczas działania i niedostępne funkcje C#."
 tags: [wasm, authoring]
 source: "WasmScripting.WasmBehaviour (Assembly-CSharp.dll)"
-sourceHash: "1f767d644438"
+sourceHash: "9c23dab2c3fb"
 ---
 
 Skrypt WASM to klasa C# dziedzicząca po `WasmBehaviour`, którą dodaje się jako komponent do obiektu w świecie, propie lub avatarze. Tworzenie takiej klasy przypomina pisanie skryptu Unity typu `MonoBehaviour`, ale obowiązuje kilka dodatkowych reguł związanych z kompilacją do modułu działającego w środowisku izolowanym. Na tej stronie opisano te reguły oraz sposoby współpracy skryptów.

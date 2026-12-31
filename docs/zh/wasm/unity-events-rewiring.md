@@ -1,9 +1,9 @@
 ---
 title: 从 Unity 事件调用脚本
-description: 介绍如何通过 UI Button、Toggle、Slider 或输入框、CVR Interactable 及其他 UnityEvent 调用 ChilloutVR WASM 脚本方法，包括支持的实参类型和调用无效果时的排查方法。
+description: "从 UI Button、Toggle、Slider、CVR Interactable 等 UnityEvent 调用 WASM 脚本方法：实参类型和调试方法。"
 tags: [wasm, unity-events]
 source: "WasmScripting.ExternallyVisibleAttribute (Assembly-CSharp.dll)"
-sourceHash: "48e545845276"
+sourceHash: "817bbde9f529"
 ---
 
 在世界或道具中，可在 Inspector 中将 UI 的 `Button`、`Toggle`、`Slider`、`Dropdown` 或输入框、CVR Interactable 以及其他带有 UnityEvent 的组件绑定到脚本方法，操作与普通 Unity 脚本相同。方法须声明为 `public`，带有 `[ExternallyVisible]` 特性，并且不接收实参，或仅接收一个 `int`、`float`、`string`、`bool` 或 `UnityEngine.Object` 实参。动画事件无法直接调用此方法（见[调用来源](#where-the-call-can-come-from)）。

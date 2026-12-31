@@ -1,9 +1,9 @@
 ---
 title: "Каталог привязок"
-description: "Работа с типами Unity и ChilloutVR из Lua: загрузка модулей через require, значимые типы, создание объектов, поиск компонентов и модули System, CVR и TextMeshPro."
+description: "Типы Unity и ChilloutVR в Lua: загрузка модулей через require, значимые типы, поиск компонентов и модули System, CVR и TextMeshPro."
 tags: [lua, api, bindings, reference]
 source: "ABI.Scripting.CVRSTL.Client.LuaScriptFactory (Assembly-CSharp.dll)"
-sourceHash: "b3ef7d43dc7a"
+sourceHash: "5a065ae43a06"
 ---
 
 Скрипту Lua доступны только те типы и члены, которые предоставляет игра. Такие игровые API, как `PlayerAPI` и `Storage`, доступны каждому скрипту под [глобальными именами](./globals). Типы Unity, компоненты CCK и некоторые типы игры входят в модули, которые загружаются через `require`. Если типа или члена нет в перечне доступных привязок Lua, скрипт не сможет им воспользоваться, даже если он есть в Unity.

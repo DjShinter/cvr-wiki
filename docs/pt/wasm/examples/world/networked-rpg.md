@@ -1,9 +1,9 @@
 ---
 title: RPG em rede
-description: RPG multijogador para mundos em que o jogador com o menor ID de rede coordena o grupo. Os membros ganham XP, sobem de nível e consultam os atributos uns dos outros por meio de uma cópia sincronizada do estado.
+description: "RPG multijogador para mundos: o jogador com menor ID de rede coordena o grupo. Os membros ganham XP, sobem de nível e consultam os atributos dos demais."
 tags: [wasm, examples, world, game, rpg, networking]
 source: docs/examples/world/NetworkedRpg.cs
-sourceHash: "597ec4b47e64"
+sourceHash: "24d9ba3af489"
 ---
 
 Esta é a versão multijogador do [RPG](rpg.md), com um grupo de até 64 jogadores no mesmo mundo. Um dos jogadores, a autoridade, mantém o estado de referência (`List<PartyMember>`) e processa todas as ações. Os demais enviam solicitações `MSG_ATTACK`, `MSG_REST` ou `MSG_JOIN_REQUEST`, que a autoridade valida e aplica antes de enviar uma cópia completa do estado a todos. A autoridade é o jogador com o menor ID de rede, e cada cliente determina quem é esse jogador com `Player.GetAllPlayers()`. O estado fica apenas na memória, de modo que se conserva enquanto alguém com a última cópia estiver na instância e se perde quando todos saem. Para conservar o estado por mais tempo, implemente a persistência com `FileStorage`. O script usa `LocalPlayer.PlayerObject`, `Player.GetAllPlayers()` e `Networking` e foi desenvolvido para mundos.

@@ -1,6 +1,6 @@
 ---
 title: "Første Lua-skript"
-description: "Skriv et første Lua-skript for ChilloutVR som skriver ut \"Hello, world!\" fra en prop, last det opp og finn utskriften i spillet. Underveis lærer du grunnleggende Lua-begreper."
+description: "Skriv ditt første Lua-skript for ChilloutVR som skriver «Hello, world!» fra en prop, last opp og finn utskriften i spillet. Lær grunnbegrepene underveis."
 tags: [lua, tutorial]
 sourceHash: "2d783b45639c"
 ---

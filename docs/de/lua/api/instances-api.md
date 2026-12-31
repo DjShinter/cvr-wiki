@@ -1,6 +1,6 @@
 ---
 title: "InstancesAPI"
-description: "Die globale Variable InstancesAPI liefert Ping und Verbindungsstatus sowie Angaben zur aktuellen Instanz, darunter ID, Name, Privatsphäre und das Kennzeichen für die Heimatinstanz."
+description: "Die globale Variable InstancesAPI: Ping, Verbindungsstatus, Kennzeichen für die Heimatinstanz sowie ID, Name und Privatsphäre der aktuellen Instanz."
 tags: [lua, api, instances]
 source: "ABI_RC.API.InstancesAPI (Assembly-CSharp.dll)"
 sourceHash: "a00b4619659b"

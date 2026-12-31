@@ -1,6 +1,6 @@
 ---
 title: "Lua 스크립팅"
-description: "ChilloutVR은 CVR Lua ClientBehaviour로 아바타, 프롭, 월드에 연결한 Lua 스크립트를 수정된 MoonSharp 인터프리터에서 실행합니다."
+description: "CVR Lua ClientBehaviour로 연결한 아바타, 프롭, 월드의 Lua 스크립트를 수정된 MoonSharp 인터프리터에서 실행합니다."
 tags: [lua, overview]
 sourceHash: "cc44eca42811"
 ---

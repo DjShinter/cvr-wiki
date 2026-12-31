@@ -1,9 +1,9 @@
 ---
 title: "Глобальные имена"
-description: "Глобальные имена, доступные при запуске скрипта Lua в ChilloutVR: require, вспомогательные функции, флаги контекста, объекты скрипта, Bound Objects, игровые API и стандартная библиотека."
+description: "Глобальные имена Lua при запуске скрипта в ChilloutVR: require, вспомогательные функции, флаги контекста, Bound Objects, API игры, стандартная библиотека."
 tags: [lua, api, globals]
 source: "ABI.Scripting.CVRSTL.Client.LuaScriptFactory (Assembly-CSharp.dll)"
-sourceHash: "abab6e93d630"
+sourceHash: "8d13ebf7a767"
 ---
 
 При запуске каждый скрипт получает один и тот же набор глобальных имён: `require`, вспомогательные функции `cast`, `typeof` и `IsValid`, флаги, указывающие, где выполняется скрипт, собственные объекты скрипта `gameObject`, `transform`, `BoundObjects` и `Script`, локальное хранилище `Storage` и шесть объектов игровых API. Не используйте эти имена для собственных переменных. Всё остальное доступно через `require(...)`.

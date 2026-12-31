@@ -1,8 +1,8 @@
 ---
 title: "Lua-skripting med KI"
-description: "Systeminstruks, referansesider og sjekkliste for å holde Claude, Gemini, ChatGPT og lokale modeller til det faktiske Lua-API-et i ChilloutVR."
+description: "Systeminstruks, sider til modellen og sjekkliste før publisering for å holde Claude, Gemini, ChatGPT og lokale modeller til ChilloutVRs Lua-API."
 tags: [lua, ai, workflow]
-sourceHash: "08177fa872e5"
+sourceHash: "daa3eaee8c67"
 ---
 
 Språkmodeller skriver som regel standard Lua. Hvis de ikke kjenner CVR-API-et, finner de på funksjoner og tyr gjerne til kall som `io.open`, `socket.http` eller `os.execute`. Tre vaner hjelper modellen med å holde seg til API-et: legg begrensningene nedenfor inn i systeminstruksen, gi modellen referansesidene og kontroller alle kall mot [bindingsoversikten](/lua/api/bindings/) før du publiserer.

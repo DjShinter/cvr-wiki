@@ -1,9 +1,9 @@
 ---
 title: Kamery CVR
-description: "Camera.main udostępnia widok gracza, a do pozostałych zastosowań służą komponenty Camera w zawartości, do której należy skrypt. Typy CVR.CVRCamera widoczne w Unity dzięki CCK są niedostępne w tym buildzie."
+description: "Camera.main udostępnia widok gracza, a do reszty służą komponenty Camera. Typy CVR.CVRCamera widoczne w CCK są niedostępne w tym buildzie."
 tags: [wasm, api, camera]
 source: "CVR.CVRCamera (Assembly-CSharp.dll)"
-sourceHash: "db0a4525473f"
+sourceHash: "6cbf98fef009"
 ---
 
 Do celowania z perspektywy gracza i odczytu kierunku jego spojrzenia służy `UnityEngine.Camera.main`. W przypadku własnych kamer, na przykład kamery monitoringu lub lustra, dodaj komponent `Camera` do tworzonej zawartości i steruj nim za pomocą dostępnych w powiązaniach składowych Unity. CCK udostępnia też w Unity klasę `CVR.CVRCamera` z właściwościami `PlayerCamera` i `PortableCamera`, ale skrypt, który z niej korzysta, nie przechodzi procesu budowania.

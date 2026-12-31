@@ -1,9 +1,9 @@
 ---
 title: WASM スクリプティング
-description: ChilloutVR の WASM スクリプティングの概要、ワールド、プロップ、アバターのスクリプトでできること、よくある誤解とその答え、ガイド、API リファレンス、サンプルへの案内です。
+description: "ChilloutVR WASM スクリプティングの概要、ワールド、プロップ、アバタースクリプトでできること、よくある誤解、ガイド、API、サンプルを紹介します。"
 tags: [wasm, scripting]
 source: "WasmScripting.WasmBehaviour (Assembly-CSharp.dll)"
-sourceHash: "fbde854219f1"
+sourceHash: "1eb8878be023"
 ---
 
 WASM スクリプティングでは、ワールド、プロップ、アバターに C# スクリプトを追加できます。`WasmBehaviour` は Unity の `MonoBehaviour` と同じような感覚で記述できます。ビルド時に CCK がそのコンテンツの全スクリプトを 1 つの WebAssembly モジュールにコンパイルします。コンテンツを読み込んだ各クライアントで、ゲームがそのモジュールをサンドボックス内で実行します。

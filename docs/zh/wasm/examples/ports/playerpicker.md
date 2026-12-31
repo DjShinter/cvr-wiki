@@ -1,9 +1,9 @@
 ---
 title: PlayerPicker 移植版
-description: 将 Reimajo 的 PickingAvatarsUp（VRChat Udon）移植到 CVR WASM，被抓起的玩家根据网络消息主动跟随抓取者。
+description: "Reimajo 的 PickingAvatarsUp 从 VRChat Udon 移植到 ChilloutVR WASM，被抓起的玩家通过网络消息跟随抓取者。"
 tags: [wasm, ports, udonsharp]
 source: docs/examples/ports/PlayerPicker/PlayerPicker.cs
-sourceHash: "ab777a346efd"
+sourceHash: "0154a080d394"
 ---
 
 原版通过检测手与另一名玩家骨骼之间的距离来抓起对方，并每帧传送对方的原点。CVR WASM 中的客户端只能移动本地玩家，因此移植版调整了移动操作的执行端。抓取者广播消息，告知目标玩家已被抓起，目标客户端上的脚本再将本地玩家移向抓取者。这样既符合安全限制，又能呈现抓起玩家的效果。

@@ -1,9 +1,9 @@
 ---
 title: Événements
-description: Événements reçus par les scripts WASM de ChilloutVR, avec leur signature, leurs conditions de déclenchement, les clients et les types de contenu concernés, les événements Unity jamais transmis et l’ordre d’exécution.
+description: "Événements des scripts WASM de ChilloutVR : signatures, moment et lieu de déclenchement, événements Unity jamais transmis et ordre d’exécution."
 tags: [wasm, events]
 source: "WasmScripting.Enums.ScriptEvent (Assembly-CSharp.dll)"
-sourceHash: "e9b3b6bbe564"
+sourceHash: "7af89165bcaf"
 ---
 
 Un script reçoit un événement s’il possède une méthode dont le nom et la signature lui correspondent, de la même manière que Unity appelle `Update` sur un `MonoBehaviour`. Cette page répertorie tous les événements transmis par le jeu, précise quand et où ils se déclenchent et indique les événements Unity dont les méthodes compilent mais ne sont jamais appelées dans ChilloutVR.

@@ -1,6 +1,6 @@
 ---
 title: Exemples
-description: Six exemples WASM de difficulté progressive, de la journalisation à la synchronisation d’un état sur le réseau, avec des séries pour les avatars, les props et les mondes ainsi que des portages UdonSharp.
+description: "Six exemples WASM progressifs, du journal à l’état synchronisé sur le réseau, séries pour avatars, props et mondes, et portages UdonSharp."
 tags: [wasm, examples]
 sourceHash: "3527be6aa954"
 ---

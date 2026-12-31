@@ -1,9 +1,9 @@
 ---
 title: "グローバル名"
-description: "ChilloutVR の Lua スクリプトで最初から使えるすべてのグローバル名です。require、ヘルパー関数、実行コンテキストのフラグ、スクリプトに属するオブジェクト、Bound Objects、ゲーム API、標準ライブラリを扱います。"
+description: "Lua の全初期グローバル名：require、ヘルパー関数、実行コンテキストのフラグ、Bound Objects、ゲーム API、標準ライブラリ。"
 tags: [lua, api, globals]
 source: "ABI.Scripting.CVRSTL.Client.LuaScriptFactory (Assembly-CSharp.dll)"
-sourceHash: "abab6e93d630"
+sourceHash: "8d13ebf7a767"
 ---
 
 すべてのスクリプトは共通のグローバル名を利用できます。`require`、ヘルパー関数の `cast`、`typeof`、`IsValid`、スクリプトの実行コンテキストを示すフラグ、スクリプトに属する `gameObject`、`transform`、`BoundObjects`、`Script`、ローカルでのデータの永続化に使う `Storage`、6 つのゲーム API オブジェクトです。これらの名前を独自の変数名に使ってはいけません。ほかの機能は `require(...)` で読み込みます。

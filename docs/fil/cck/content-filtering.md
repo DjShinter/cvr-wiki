@@ -1,9 +1,9 @@
 ---
 title: "Pag-filter ng Content"
-description: "Pagproseso ng laro sa pag-load ng avatar, prop o world, kasama ang mga setting ng filter at limitasyon sa laki, mga naka-block na avatar, mga Lookalike at fallback na pigura, pagproseso sa server, pag-filter ng shader, paghawak sa non-SPI at material instancing."
+description: "Pag-load ng avatar, prop at world sa ChilloutVR: mga setting ng filter, limitasyon sa laki, pag-block, Lookalike, pagproseso sa server at shader filter."
 tags: [cck, avatars, props, worlds, content-filter, shaders]
 source: "ABI_RC.Core.Util.ContentFiltering.ContentFilter (Assembly-CSharp.dll)"
-sourceHash: "5a91f4b0a537"
+sourceHash: "6862615d6623"
 ---
 
 Sinusuri ng content filter ng laro ang bawat avatar, prop at world bago ito maidagdag sa scene. Tinatanggal ng laro ang mga component na hindi pinapayagan at ang mga naka-off sa filter ng manlalarong makakakita sa content, pinapalitan ang mga shader kung kinakailangan, at kinokopya ang mga material para sa bawat naka-load na kopya. Kapag alam kung ano ang ginagawa ng filter, mas madaling matukoy kung bakit nawawala sa laro ang isang bagay na gumagana naman sa editor, at kung ano ang maaaring baguhin upang makita ng ibang manlalaro ang content ayon sa pagkakabuo nito.

@@ -1,6 +1,6 @@
 ---
 title: "02: Klickzähler"
-description: "Eine Schaltfläche erhöht einen Zähler, dessen Stand in TextMeshPro angezeigt wird. Die Verknüpfung mit dem Skript erfolgt in der Liste On Click der Schaltfläche."
+description: "Eine Schaltfläche erhöht einen in TextMeshPro angezeigten Zähler. Die Verknüpfung mit dem Skript erfolgt über die Liste On Click der Schaltfläche."
 tags: [wasm, examples, ui]
 source: docs/examples/02_ClickCounter.cs
 sourceHash: "c3506eb6581b"

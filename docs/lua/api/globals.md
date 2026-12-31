@@ -1,6 +1,6 @@
 ---
 title: "Globals"
-description: "Every global a ChilloutVR Lua script starts with: require, helper functions, context flags, the script's own objects, Bound Objects, the game APIs and the standard library."
+description: "Every global a ChilloutVR Lua script starts with: require, helper functions, context flags, Bound Objects, the game APIs and the standard library."
 tags: [lua, api, globals]
 source: "ABI.Scripting.CVRSTL.Client.LuaScriptFactory (Assembly-CSharp.dll)"
 ---

@@ -1,6 +1,6 @@
 ---
 title: Portages UdonSharp
-description: Cinq paquets UdonSharp de la communauté VRChat portés vers CVR WASM, avec des explications sur les fonctionnalités conservées et les adaptations nécessaires.
+description: "Cinq paquets UdonSharp de la communauté VRChat portés vers CVR WASM, avec les fonctionnalités conservées et les adaptations propres à chaque portage."
 tags: [wasm, ports, udonsharp, examples]
 sourceHash: "bc40654b6ced"
 ---

@@ -1,8 +1,8 @@
 ---
 title: Prestaties
-description: "Houd CVR WASM-scripts snel met inzicht in de kosten van aanroepen naar het spel, hergebruik van waarden, gebundelde aanroepen, geheugentoewijzingen buiten code die elk frame draait, de kosten van gebeurtenissen per frame en prestatiemeting."
+description: "Snelle ChilloutVR WASM-scripts: kosten van aanroepen naar het spel, waarden hergebruiken, bundelen, geheugentoewijzing per frame vermijden en meten."
 tags: [wasm, performance]
-sourceHash: "2e989ce0f2f9"
+sourceHash: "adf1ab8b0383"
 ---
 
 Gewone C#-code binnen een script is snel. Elke aanroep vanuit het script naar Unity of CVR kost tijd. De meeste aanbevelingen op deze pagina komen daarom neer op drie gewoonten: hergebruik opgehaalde waarden, bundel bewerkingen in één aanroep en vermijd geheugentoewijzingen in code die elk frame draait. Alle uitvoeringstijd telt mee voor de tijdreserve die staat beschreven onder [Limieten](limits.md#compute-budget).

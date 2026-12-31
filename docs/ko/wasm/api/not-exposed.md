@@ -1,9 +1,9 @@
 ---
 title: 노출되지 않은 API
-description: CCK 4.0.3-Preview.2-WASM에서 ChilloutVR WASM 스크립트가 사용할 수 없는 API와 호출 시 발생하는 현상(빌드 오류, 아무 동작도 하지 않는 호출, 예외), 대체 방법을 설명합니다.
+description: "ChilloutVR WASM에서 사용할 수 없는 API, 사용 시 결과(빌드 오류, 무동작, 예외) 및 대체 방법을 설명합니다."
 tags: [wasm, api, security]
 source: "WasmScripting.WasmStubs (Assembly-CSharp.dll)"
-sourceHash: "90d3c14866fb"
+sourceHash: "480103ba3e89"
 ---
 
 WASM 스크립트에서 사용할 수 있는 기능은 바인딩된 Unity 타입, ChilloutVR API, 일반 C#으로 한정됩니다. 그중 자주 마주치는 미지원 기능과 호출 시 나타나는 현상, 대체 방법을 정리합니다.

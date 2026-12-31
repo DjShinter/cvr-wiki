@@ -1,9 +1,9 @@
 ---
 title: السمات المتاحة
-description: سمات C# المهمة في نصوص WASM في ChilloutVR، والحقول التي تصل قيمها إلى النص البرمجي والدوال التي تستدعيها الأزرار، وسمات Unity التي تعمل أو تُهمل أو تتسبّب في فشل البناء.
+description: "سمات C# المهمة لنصوص WASM في ChilloutVR: الحقول التي تصل إلى النص، والدوال التي يمكن للأزرار استدعاؤها، والسمات التي تعطّل البناء."
 tags: [wasm, api, attributes]
 source: "WasmScripting.WasmSerializedAttribute (Assembly-CSharp.dll)"
-sourceHash: "e26fb788037a"
+sourceHash: "34a4c0f9f1b7"
 ---
 
 تحدّد السمات في نص WASM البرمجي أمرين، هما قيم الحقول التي تصل من لوحة Inspector إلى النص داخل اللعبة، والدوال التي يستطيع زر أو حدث UnityEvent آخر استدعاءها. يضيف CVR السمات `[WasmSerialized]` و`[NonWasmSerialized]` و`[ExternallyVisible]` في نطاق الأسماء `WasmScripting`. وتعمل أيضًا عدّة سمات من Unity، في حين تتسبّب بعض السمات الشائعة في فشل البناء.

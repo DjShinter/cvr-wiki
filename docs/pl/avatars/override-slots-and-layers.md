@@ -1,9 +1,9 @@
 ---
 title: "Sloty podmiany klipów i warstwy"
-description: "Nazwy klipów podmienianych przez grę na potrzeby emotek, przełączników, animacji siedzenia i animacji śmierci w walce (od Emote1 do Emote8, od ToggleDefault do ToggleState7, LocSitting), ich nazwy w Quick Menu oraz cztery warstwy komponentu Animator używane przez grę."
+description: "Nazwy klipów podmienianych dla emotek, przełączników, siedzeń i śmierci w walce (Emote1 do Emote8, ToggleDefault, LocSitting) oraz warstwy Animatora."
 tags: [avatars, animator, emotes, layers]
 source: "ABI_RC.Core.Util.AnimatorManager.AvatarAnimatorManager (Assembly-CSharp.dll)"
-sourceHash: "b9ef3ab8401c"
+sourceHash: "78ce6c0ae1ce"
 ---
 
 Emotki, osiem stanów przełącznika, animacje siedzenia i animacja śmierci w walce działają przez podmianę klipów w kontrolerze przypisanym do pola Animation Overrides komponentu [CVR Avatar](/cck/components/cvr-avatar). Gra rozpoznaje każdy slot po nazwie klipu w kontrolerze bazowym, dlatego slot działa tylko wtedy, gdy kontroler bazowy zawiera klip o dokładnie takiej nazwie. Domyślny kontroler `AvatarAnimator` z CCK zawiera je wszystkie.

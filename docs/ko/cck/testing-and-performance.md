@@ -1,9 +1,9 @@
 ---
 title: "테스트와 성능 도구"
-description: "콘텐츠 테스트와 최적화에 쓰는 게임 내 Shader Performance Viewer, 비 SPI 대체 렌더링, MockHMD, 런타임 기즈모, 로그, 로컬 테스트 콘텐츠, Lookalike 미리보기, 오프라인 프롭, 실행 옵션을 설명합니다."
+description: "게임 내 테스트 및 최적화: Shader Performance Viewer, MockHMD, 런타임 기즈모, 로그, 로컬 테스트, 실행 옵션."
 tags: [cck, testing, performance, debugging, shaders]
 source: "ABI_RC.Systems.ShaderPerformanceViewer.ShaderPerformanceViewer (Assembly-CSharp.dll)"
-sourceHash: "6a4b05ab0bc3"
+sourceHash: "fa7963942af6"
 ---
 
 ChilloutVR에는 Unity 에디터뿐 아니라 실제 게임에서도 콘텐츠를 점검할 수 있는 도구가 있습니다. 각 도구의 위치와 표시 내용, 콘텐츠에 어떤 일이 있었는지 확인할 수 있는 로그, 테스트 중 다른 플레이어에게 보이는 모습을 다룹니다.

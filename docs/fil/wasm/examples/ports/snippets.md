@@ -1,6 +1,6 @@
 ---
 title: Mga port ng mga snippet ng UdonSharp
-description: "Anim na maikling halimbawa ng UdonSharp mula sa dokumentasyon ng VRChat at mga port nito sa CVR WASM, mula sa umiikot na cube hanggang sa komunikasyon ng mga behaviour."
+description: "Anim na maikling halimbawa ng UdonSharp sa dokumentasyon ng VRChat at port sa CVR WASM, mula sa umiikot na cube hanggang sa komunikasyon ng mga behaviour."
 tags: [wasm, ports, udonsharp, quickref]
 source: docs/examples/ports/Snippets
 sourceHash: "cafdcfa439c0"

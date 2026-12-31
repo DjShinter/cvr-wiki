@@ -1,8 +1,8 @@
 ---
 title: UnityEngine の公開 API
-description: ChilloutVR の WASM スクリプトでの Unity API の動作、ワールド専用の型とメンバー、テクスチャやシェーダー、物理演算、音声に関する安全上の制限、ワールドのアンロード時にリセットされる設定、Unity 2022 のメンバー名について説明します。
+description: "WASM の Unity API の動作、ワールド専用メンバー、テクスチャ、シェーダー、物理演算、音声の安全制限、Unity 2022 の名前を解説します。"
 tags: [wasm, api, unity]
-sourceHash: "11708eeb6cd0"
+sourceHash: "0dd4bb909fad"
 ---
 
 スクリプトでは通常の Unity API（`UnityEngine`、`UnityEngine.UI`、`TMPro`、`UnityEngine.AI`、`Unity.AI.Navigation`、`UnityEngine.Animations`、`UnityEngine.Rendering`、`UnityEngine.Playables`、`UnityEngine.EventSystems`）を使い、ほとんどの処理は Unity と同じように動作します。ここでは、変更できるオブジェクトの範囲、ワールドスクリプト専用の機能、一部の呼び出しに対してゲームが設けている制限、記述する必要がある旧バージョンの Unity のメンバー名など、通常の Unity との違いを説明します。[バインディング一覧](bindings-surface.mdx)ではバインディングが用意されているすべてのメンバーを確認でき、[型リファレンス](/wasm/api/types/)には型ごとのページがあります。

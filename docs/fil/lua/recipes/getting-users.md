@@ -1,6 +1,6 @@
 ---
 title: "Pagkuha ng mga Manlalaro sa Instance"
-description: "Paggamit ng PlayerAPI para makuha ang bilang o buong listahan ng mga manlalaro, ang mga remote na manlalaro, ang lokal na manlalaro o ang pinakamalapit na manlalaro."
+description: "Kunin sa PlayerAPI ang bilang ng manlalaro, lahat ng manlalaro, mga remote na manlalaro, lokal na manlalaro o pinakamalapit na manlalaro."
 tags: [lua, recipes, players]
 sourceHash: "b7816a666406"
 ---

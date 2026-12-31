@@ -1,6 +1,6 @@
 ---
 title: Erros de compilação e depuração
-description: Erros que podem ocorrer em scripts WASM do ChilloutVR, dos IDs do validador às falhas de build no Unity e às mensagens no log do jogo, e como investigar cada caso.
+description: "Erros de scripts WASM do ChilloutVR, dos IDs do validador às falhas de build no Unity e às linhas do log do jogo, e como investigar cada caso."
 tags: [wasm, troubleshooting, validator, debugging, ai]
 source: "WasmScripting.WasmVM (Assembly-CSharp.dll)"
 sourceHash: "a4d470851bbd"

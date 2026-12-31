@@ -1,8 +1,8 @@
 ---
 title: API の規約
-description: ChilloutVR の WASM API における CVR の型の Get と Set メソッド、Unity の型のプロパティ、インポートする名前空間、リストのコピー、API の移動先を説明します。
+description: "ChilloutVR WASM API の構成を解説します。CVR 型の Get と Set、Unity 型のプロパティ、名前空間、コピーとしてのリスト。"
 tags: [wasm, api, conventions]
-sourceHash: "2fd8e211de19"
+sourceHash: "e685847facf2"
 ---
 
 WASM API では、CVR の型に `Get` と `Set` メソッドが用意され、Unity の型は通常の Unity と同じプロパティを使います。ここでは各 API の形式、インポートする名前空間、通常の Unity コードとは異なる動作、最近の CCK のリリースで変更された名前を説明します。クローズドテスト中は API が引き続き変わるため、以前はコンパイルできた呼び出しでエラーが出るようになったら、このページで確認します。

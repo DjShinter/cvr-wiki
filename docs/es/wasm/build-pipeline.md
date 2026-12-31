@@ -1,9 +1,9 @@
 ---
 title: Proceso de compilación
-description: Qué ocurre con los scripts de WASM de ChilloutVR al pulsar Build & Test o Build & Upload, qué se instala en la primera compilación, dónde aparecen los errores y cómo interpretarlos, las configuraciones Debug y Release y el componente CCK Wasm Project Descriptor.
+description: "Build & Test y Build & Upload en WASM: instalaciones de la primera compilación, lectura de errores y builds Debug y Release."
 tags: [wasm, build]
 source: "WasmBuildUtility (Assembly-CSharp-Editor.dll)"
-sourceHash: "d00b8bed260a"
+sourceHash: "6bd203f7a9c0"
 ---
 
 El CCK compila los scripts cada vez que se compila un mundo, un prop o un avatar, tanto al pulsar Build & Test como al pulsar Build & Upload en su panel de control. Esta página explica cómo se procesan los scripts, qué se instala en la primera compilación, cómo interpretar los errores y qué ajustes ofrece el componente CCK Wasm Project Descriptor.

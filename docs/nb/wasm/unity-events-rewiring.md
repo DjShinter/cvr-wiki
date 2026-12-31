@@ -1,9 +1,9 @@
 ---
 title: Skriptkall fra Unity-hendelser
-description: Slik kaller du en metode i et WASM-skript for ChilloutVR fra en UI Button, Toggle, Slider, et inndatafelt, en CVR Interactable eller en annen UnityEvent, hvilke argumenttyper som fungerer, og hvordan du feilsøker kall uten virkning.
+description: "Kall WASM-skriptmetoder i ChilloutVR fra UI Button, Toggle, Slider, CVR Interactable eller andre UnityEvent, med støttede argumenttyper og feilsøking."
 tags: [wasm, unity-events]
 source: "WasmScripting.ExternallyVisibleAttribute (Assembly-CSharp.dll)"
-sourceHash: "48e545845276"
+sourceHash: "817bbde9f529"
 ---
 
 I en verden eller prop kan du koble en UI-komponent som `Button`, `Toggle`, `Slider`, `Dropdown` eller et inndatafelt, en CVR Interactable eller en annen komponent med en UnityEvent til en metode i skriptet ditt i Inspector, på samme måte som med vanlige Unity-skript. Metoden må være `public`, ha attributtet `[ExternallyVisible]` og ta enten ingen argumenter eller ett argument av typen `int`, `float`, `string`, `bool` eller `UnityEngine.Object`. Animasjonshendelser kan ikke kalle metoden direkte (se [Kilder til kall](#where-the-call-can-come-from)).

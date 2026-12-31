@@ -1,9 +1,9 @@
 ---
 title: "参数流"
-description: "CVR Parameter Stream 的所有流类型、CCK 保存的对应数字编号、各类型读取的数据及取值范围、应用模式，以及参数流在 avatar 上的行为。"
+description: "CVR Parameter Stream 的全部流类型及保存的编号、读取的数据与取值范围、应用模式和在 avatar 上的行为。"
 tags: [avatars, animator, parameter-stream, runtime]
 source: "ABI.CCK.Components.CVRParameterStreamEntry (Assembly-CSharp.dll)"
-sourceHash: "b1f0f46ba12b"
+sourceHash: "add4fa130a4f"
 ---
 
 无需编写脚本，即可通过 [CVR Parameter Stream](/cck/components/cvr-parameter-stream) 将时间、静音状态、网络延迟或刚体速率等实时游戏数据写入 Animator 参数。本页列出了全部流类型及其在 CCK 中保存的数字编号、读取的数据和取值范围，随后介绍各应用模式。组件文档介绍了字段、更新条件，以及每类数据所需的其他组件。

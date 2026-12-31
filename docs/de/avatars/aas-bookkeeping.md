@@ -1,9 +1,9 @@
 ---
 title: "AAS-Synchronisierung und Profile"
-description: "Synchronisierung von Animator-Parametern über Advanced Avatar Settings, Belegung des Bitbudgets von 3200 Bit, Übertragungsintervalle, Namensregeln im AAS-Menü, Profile und Logmeldungen bei Synchronisierungsfehlern."
+description: "Advanced Avatar Settings: synchronisierte Avatar-Parameter, Verteilung des Bitbudgets von 3200 Bit, Sendeintervalle und Logzeilen bei Fehlern."
 tags: [avatars, animator, aas, sync]
 source: "ABI_RC.Core.Util.AnimatorManager.AvatarAnimatorManager (Assembly-CSharp.dll)"
-sourceHash: "a160c41863ae"
+sourceHash: "9c2cdfe2d684"
 ---
 
 Über die Advanced Avatar Settings (AAS) werden eigene Animator-Parameter an andere Spieler übertragen. Die Synchronisierung eigener Parameter setzt voraus, dass das Kontrollkästchen Advanced Settings am [CVR Avatar](/cck/components/cvr-avatar) aktiviert ist. Es befindet sich in der Kopfzeile des ausklappbaren Bereichs Advanced Settings. Insgesamt stehen 3200 Bit zur Verfügung. Jeder synchronisierte Float- oder Int-Wert belegt 32 Bit, jede Gruppe aus bis zu acht Bool-Werten belegt 8 Bit. Parameter, die nicht mehr ins Budget passen, bleiben lokal. Farb- und Joystick-Einträge im Menü benötigen Namenssuffixe (`-r`, `-g`, `-b` und `-x`, `-y`, `-z`). Nur Parameter, die einem Menüeintrag zugeordnet sind, werden in Profilen gespeichert.

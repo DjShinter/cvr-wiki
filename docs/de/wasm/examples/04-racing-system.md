@@ -1,6 +1,6 @@
 ---
 title: "04: Rundenrennen"
-description: "Ein Rundenrennen für Welten mit vorgegebener Reihenfolge der Kontrollpunkte, Rundenzähler, Erfassung der besten Rundenzeit, HUD und einer Funktion zum Zurücksetzen."
+description: "Ein Rennsystem für Welten mit Kontrollpunkten in fester Reihenfolge, Rundenzähler, Erfassung der besten Rundenzeit, HUD und Rücksetzfunktion."
 tags: [wasm, examples, world, racing]
 source: docs/examples/04_RaceController.cs
 sourceHash: "27b7f819629b"

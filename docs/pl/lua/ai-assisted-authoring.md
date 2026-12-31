@@ -1,8 +1,8 @@
 ---
 title: "Pisanie skryptów Lua z pomocą AI"
-description: "Prompt systemowy, strony dla modelu i lista kontrolna przed publikacją pomagające ograniczyć Claude, Gemini, ChatGPT i modele lokalne do rzeczywistego API Lua w ChilloutVR."
+description: "Claude, Gemini, ChatGPT i modele lokalne w granicach API Lua ChilloutVR: prompt systemowy, strony dla modelu i lista kontrolna przed publikacją."
 tags: [lua, ai, workflow]
-sourceHash: "08177fa872e5"
+sourceHash: "daa3eaee8c67"
 ---
 
 Modele językowe domyślnie piszą kod w standardowym Lua, a gdy nie znają API CVR, wymyślają własne API i sięgają po takie funkcje jak `io.open`, `socket.http` czy `os.execute`. Aby model trzymał się właściwego API, wklej poniższy blok ograniczeń do promptu systemowego, wskaż modelowi strony dokumentacji, a przed publikacją sprawdź każde wywołanie w [katalogu powiązań](/lua/api/bindings/).

@@ -1,6 +1,6 @@
 ---
 title: "Lua 스크립트 제작자를 위한 보안 가이드"
-description: "ChilloutVR Lua의 위협 모델과 설계 원칙을 다룹니다. 클라이언트를 신뢰하지 않고 유효 범위를 최소화하며 비밀 정보는 스크립트에 포함해 배포하지 않습니다."
+description: "ChilloutVR Lua 스크립트의 위협 모델과 설계 규칙입니다. 클라이언트를 신뢰하지 않고 범위를 좁히며 비밀 정보를 배포하지 않습니다."
 tags: [lua, security]
 sourceHash: "12e5c9537102"
 ---

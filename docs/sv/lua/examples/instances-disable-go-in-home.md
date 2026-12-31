@@ -1,6 +1,6 @@
 ---
 title: "Inaktivering av ett GameObject i hemvärldsinstansen"
-description: "Dölj ett GameObject i innehållet när den lokala spelaren befinner sig i en offlineinstans av hemvärlden, med hjälp av InstancesAPI.IsHomeInstance och ett Bound Object."
+description: "Dölj ett GameObject i innehållet när den lokala spelaren är i en offlineinstans av hemvärlden, med InstancesAPI.IsHomeInstance och ett Bound Object."
 tags: [lua, example]
 sourceHash: "67106baf3dd7"
 ---

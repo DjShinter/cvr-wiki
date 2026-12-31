@@ -1,9 +1,9 @@
 ---
 title: ネットワーク同期 RPG
-description: ネットワーク ID が最も小さいプレイヤーがパーティーを管理するワールド向けの複数人用 RPG です。メンバーは XP を獲得してレベルアップし、スナップショットの同期を通じて互いの能力値を確認できます。
+description: "複数人用ワールド RPG です。ネットワーク ID が最小のプレイヤーがパーティーを管理し、メンバーは XP を得てレベルアップし、互いの能力値を確認できます。"
 tags: [wasm, examples, world, game, rpg, networking]
 source: docs/examples/world/NetworkedRpg.cs
-sourceHash: "597ec4b47e64"
+sourceHash: "24d9ba3af489"
 ---
 
 [RPG](rpg.md) を複数人向けにしたサンプルで、ワールド内で最大 64 人のプレイヤーが同じパーティーを組めます。更新権限を持つ 1 人のプレイヤーがパーティーの正式な状態（`List<PartyMember>`）を管理し、すべての行動を処理します。ほかのプレイヤーが `MSG_ATTACK`、`MSG_REST`、`MSG_JOIN_REQUEST` のリクエストを送ると、更新権限を持つプレイヤーがその内容を検証して状態に反映し、状態全体のスナップショットを配信します。各クライアントは `Player.GetAllPlayers()` からネットワーク ID が最も小さいプレイヤーを特定し、そのプレイヤーに更新権限を割り当てます。状態はメモリにのみ保持するため、直近のスナップショットを持つプレイヤーがインスタンスに残っている間は維持されますが、全員が退出すると消えます。さらに長く状態を残すには `FileStorage` で永続化します。このスクリプトはワールド向けで、`LocalPlayer.PlayerObject`、`Player.GetAllPlayers()`、`Networking` を使います。

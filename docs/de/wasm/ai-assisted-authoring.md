@@ -1,8 +1,8 @@
 ---
 title: "KI-gestützte Skripterstellung"
-description: "CVR-WASM-Skripte mit Claude, Gemini, ChatGPT oder einem lokalen Ollama-Modell erstellen, die sich kompilieren lassen und im Spiel funktionieren: Sandbox-Regeln, ein Systemprompt und eine Checkliste zur Prüfung."
+description: "Mit Claude, Gemini, ChatGPT oder lokalen Modellen lauffähige und kompilierbare ChilloutVR-WASM-Skripte erstellen: Sandbox-Regeln, Systemprompt, Checkliste."
 tags: [wasm, ai, authoring]
-sourceHash: "db772a7784b9"
+sourceHash: "9bedf9135059"
 ---
 
 KI-Assistenten können CVR-WASM-Skripte erstellen, wenn ihnen vorab die Grenzen der Sandbox bekannt sind. Als Grundlage dienen der folgende Systemprompt und die Übersicht der CVR-spezifischen API. Das Ergebnis lässt sich anhand der Checkliste am Ende prüfen. Die meisten Fehler in KI-generierten Skripten haben wenige typische Ursachen: ein fehlendes `[ExternallyVisible]`, aus VRChat übernommene Muster und Aufrufe in Prop- oder Avatar-Skripten, die nur in Welten funktionieren.

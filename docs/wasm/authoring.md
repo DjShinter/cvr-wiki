@@ -1,6 +1,6 @@
 ---
 title: Authoring a WASM Script
-description: How to write a ChilloutVR WASM script, the rules every script class follows, how scripts find and call each other, adding scripts at run time, compile defines, and which C# and Unity features are not available.
+description: "How to write a ChilloutVR WASM script: the rules every script class follows, how scripts call each other, adding scripts at run time and missing C# features."
 tags: [wasm, authoring]
 source: "WasmScripting.WasmBehaviour (Assembly-CSharp.dll)"
 ---

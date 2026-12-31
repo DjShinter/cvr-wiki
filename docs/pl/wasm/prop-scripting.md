@@ -1,9 +1,9 @@
 ---
 title: "Pisanie skryptów propów"
-description: "Możliwości i ograniczenia skryptów WASM w propach CVR, właściciel propa i działanie pozostałych kopii, skutki wyjścia gracza, który przywołał propa, oraz przepisy na celowanie, obsługę kliknięć, rzutowanie promieni i synchronizację."
+description: "WASM w propach ChilloutVR: możliwości, właściciel, skutki wyjścia gracza przywołującego propa, celowanie, kliknięcia, rzutowanie promieni i synchronizacja."
 tags: [wasm, prop, guide, physics, input, camera]
 source: "WasmScripting.BindingManager (Assembly-CSharp.dll)"
-sourceHash: "d621a0ccf0ca"
+sourceHash: "a3f527bf71e1"
 ---
 
 Skrypt propa działa na każdym kliencie, który wczytał propa i zezwala na wykonywanie jego skryptów (domyślnie u gracza, który go przywołał, i jego znajomych). Może wykonywać zapytania do silnika fizyki, korzystać z `Camera.main`, punktu widoku gracza, `CVRInput` i `Networking` oraz zmieniać obiekty należące do tego propa. Najczęściej problemy sprawia obsługa sterowania, ponieważ odczyty z `UnityEngine.Input` zwracają `0` lub `false` bez błędu, a gra nigdy nie przekazuje skryptom zdarzeń `OnMouse*`. Sprawdzonym rozwiązaniem jest celowanie na podstawie `Camera.main` z zastępczym odczytem przez `GetViewPoint()`, odczyt kliknięć z `CVRInput.InteractRight` (lewy przycisk myszy w trybie desktopowym) i `CVRInput.GripRight` (prawy przycisk myszy) oraz obsługa sterowania wyłącznie w kopii na kliencie gracza, który przywołał propa.

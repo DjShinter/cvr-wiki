@@ -1,9 +1,9 @@
 ---
 title: WASM 스크립트 작성
-description: ChilloutVR WASM 스크립트 작성법과 클래스 규칙, 스크립트 간 검색 및 호출, 런타임의 스크립트 추가, 전처리기 기호, 사용할 수 없는 C# 및 Unity 기능을 설명합니다.
+description: "ChilloutVR WASM 스크립트 작성법: 클래스 규칙, 스크립트 간 호출, 런타임 스크립트 추가, 사용할 수 없는 C# 기능."
 tags: [wasm, authoring]
 source: "WasmScripting.WasmBehaviour (Assembly-CSharp.dll)"
-sourceHash: "1f767d644438"
+sourceHash: "9c23dab2c3fb"
 ---
 
 WASM 스크립트는 `WasmBehaviour`를 상속하는 C# 클래스로, 월드, 프롭 또는 아바타 내부의 오브젝트에 컴포넌트로 추가합니다. Unity의 `MonoBehaviour`와 비슷하게 작성하지만 샌드박스에서 실행되는 모듈로 컴파일되므로 몇 가지 규칙을 따라야 합니다. 이 규칙과 여러 스크립트를 함께 사용하는 방법을 설명합니다.

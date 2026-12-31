@@ -1,6 +1,6 @@
 ---
 title: "04: System wyścigów z okrążeniami"
-description: "System wyścigów w świecie z ustaloną kolejnością punktów kontrolnych, licznikiem okrążeń, pomiarem najlepszego czasu okrążenia, HUD-em i możliwością ponownego startu."
+description: "System wyścigów w świecie z ustaloną kolejnością punktów kontrolnych, licznikiem okrążeń, pomiarem najlepszego czasu okrążenia, HUD-em i resetem."
 tags: [wasm, examples, world, racing]
 source: docs/examples/04_RaceController.cs
 sourceHash: "27b7f819629b"

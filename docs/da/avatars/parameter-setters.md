@@ -1,9 +1,9 @@
 ---
 title: "Ændring af avatarparametre"
-description: "Alle måder, avatarens Animator-parametre kan ændres på under kørsel (menuen Advanced Settings, profiler, OSC, triggere, parameterstrømme, Animator-drivere, Lua og WASM), hvilke ændringer andre spillere kan se, og de fælles regler."
+description: "Alle ændringer af avatarers Animator-parametre under kørsel: Advanced Settings, OSC, triggere, parameterstrømme, Lua, WASM og hvilke der synkroniseres."
 tags: [avatars, animator, runtime, scripting]
 source: "ABI_RC.Core.Player.PlayerSetup (Assembly-CSharp.dll)"
-sourceHash: "7685783d392e"
+sourceHash: "d9a181474632"
 ---
 
 Animator-parametrene på din avatar kan ændres fra menuen Advanced Settings, OSC-programmer, CCK-komponenter på avataren og scripts. Om andre spillere ser en ændring, afhænger af metoden og selve parameteren. Brug denne side, hvis en værdi ændres på din skærm, men andre spillere ikke ser ændringen, eller hvis en skrivning til en parameter tilsyneladende ingen virkning har.

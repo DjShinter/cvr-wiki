@@ -1,9 +1,9 @@
 ---
 title: Verkossa pelattava roolipeli
-description: Maailmassa pelattava monen pelaajan roolipeli, jossa pienimmän verkkotunnisteen saanut pelaaja ohjaa ryhmää, jonka jäsenet saavat kokemuspisteitä, nousevat uusille tasoille ja näkevät toistensa hahmoarvot synkronoidusta tilannekuvasta.
+description: "Maailman moninpeliroolipelissä pienimmän verkkotunnisteen pelaaja ohjaa ryhmää. Jäsenet saavat XP:tä, nousevat tasoilla ja näkevät toistensa hahmoarvot."
 tags: [wasm, examples, world, game, rpg, networking]
 source: docs/examples/world/NetworkedRpg.cs
-sourceHash: "597ec4b47e64"
+sourceHash: "24d9ba3af489"
 ---
 
 [Roolipelin](rpg.md) moninpeliversiossa maailmassa voi pelata yhteisenä, enintään 64 pelaajan ryhmänä. Yksi pelaajista kantaa ohjausvastuun, ylläpitää ryhmän ensisijaista tilaa (`List<PartyMember>`) ja käsittelee jokaisen toiminnon. Muut pelaajat lähettävät pyyntöjä `MSG_ATTACK`, `MSG_REST` tai `MSG_JOIN_REQUEST`, ja ohjaava pelaaja tarkistaa ne, toteuttaa toiminnot ja lähettää koko tilannekuvan kaikille. Ohjausvastuu on pelaajalla, jonka verkkotunniste on pienin. Jokainen peliasiakas selvittää tämän itse metodilla `Player.GetAllPlayers()`. Tila säilyy vain muistissa niin kauan kuin instanssissa on joku, jolla on viimeisin tilannekuva, ja häviää kaikkien poistuessa. Lisää pysyvä tallennus `FileStorage`-rajapinnalla, jos tilan on säilyttävä pidempään. Skripti käyttää `LocalPlayer.PlayerObject`-ominaisuutta, `Player.GetAllPlayers()`-metodia ja `Networking`-rajapintaa, ja se on tarkoitettu maailmaan.

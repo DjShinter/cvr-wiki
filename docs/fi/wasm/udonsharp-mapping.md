@@ -1,6 +1,6 @@
 ---
 title: UdonSharpin ja CVR WASM:n vastaavuudet
-description: "Sovitusohje VRChatin sisällöntuottajille: UdonSharpin kantaluokkien, tapahtumien, verkkoliikenteen, omistajuuden ja syötteiden vastineet CVR:n WASM-skriptauksessa."
+description: "Sovitusviite VRChatin sisällöntuottajille: UdonSharpin kantaluokkien, tapahtumien, verkkoliikenteen, omistajuuden ja syötteiden vastineet CVR:n WASM:ssa."
 tags: [wasm, udonsharp, porting, mapping]
 sourceHash: "14198d6f7af2"
 ---

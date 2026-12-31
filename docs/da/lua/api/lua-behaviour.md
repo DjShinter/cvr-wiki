@@ -1,6 +1,6 @@
 ---
 title: "Lua-komponenten"
-description: "Medlemmer af den globale værdi Script (CVRLuaClientBehaviour) til identifikation, standsning af scripts og adgang til andre scripts' globale værdier og funktioner."
+description: "Medlemmer af den globale værdi Script (CVRLuaClientBehaviour): identitet, standsning af scripts og læsning eller kald af andre scripts' globale medlemmer."
 tags: [lua, api]
 source: "ABI.CCK.Components.CVRLuaClientBehaviour (Assembly-CSharp.dll)"
 sourceHash: "2b20db67a9ba"

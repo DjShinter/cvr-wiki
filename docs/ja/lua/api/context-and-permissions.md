@@ -1,6 +1,6 @@
 ---
 title: "実行コンテキストと権限"
-description: "ChilloutVR の Lua スクリプトを実行するプレイヤーの範囲、アバター、プロップ、ワールドで読み取りや変更が可能な対象、許可されていない呼び出しで発生するエラーを説明します。"
+description: "Lua スクリプトの実行対象プレイヤー、アバター、プロップ、ワールドで読み取りや変更が可能な対象、許可されない呼び出しのエラーを解説します。"
 tags: [lua, permissions, security]
 source: "ABI.CCK.Components.CVRLuaClientBehaviour (Assembly-CSharp.dll)"
 sourceHash: "fbaf00101ae7"

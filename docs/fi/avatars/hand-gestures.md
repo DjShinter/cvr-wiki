@@ -1,9 +1,9 @@
 ---
 title: "Käsieleet"
-description: "Parametrien GestureLeft ja GestureRight arvot eri VR-ohjaimilla, näppäimistöllä ja peliohjaimella sekä käsien liikkeet Lookalikessa."
+description: "GestureLeft- ja GestureRight-arvot ChilloutVR:ssä eri VR-ohjaimilla, työpöytätilassa ja peliohjaimella sekä käsien esittäminen Lookalikessa."
 tags: [avatars, animator, gestures, input]
 source: "ABI_RC.Systems.InputManagement.XR.CVRXRModule (Assembly-CSharp.dll)"
-sourceHash: "f4b47bdb845b"
+sourceHash: "51173e6f70c1"
 ---
 
 Peli kirjoittaa kummankin käden elettä vastaavan liukuluvun parametreihin `GestureLeft` ja `GestureRight`. Arvo on välillä `-1` ja `6`: `-1` tarkoittaa avointa kättä, `0` neutraalia asentoa ja väli `0`:sta `1`:een asteittain sulkeutuvaa nyrkkiä. Arvot `2`:sta `6`:een tarkoittavat järjestyksessä pystyssä olevaa peukaloa, sormipistoolia, osoitusta etusormella, V-merkkiä ja rock-merkkiä. Eri ohjaimilla eleet muodostetaan eri painikkeilla tai sormien koukistuksilla.

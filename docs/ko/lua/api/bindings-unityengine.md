@@ -1,6 +1,6 @@
 ---
 title: "UnityEngine 바인딩"
-description: "ChilloutVR Lua에서 UnityEngine, UnityEngine.AI, UnityEngine.UI 모듈을 통해 사용할 수 있는 Unity 타입입니다."
+description: "ChilloutVR Lua의 UnityEngine, UnityEngine.AI, UnityEngine.UI 모듈로 쓰는 Unity 타입입니다."
 tags: [lua, api, bindings, unity]
 source: "ABI.Scripting.CVRSTL.Common.Modules.UnityEngineLuaModule (Assembly-CSharp.dll)"
 sourceHash: "b7b9d572684d"

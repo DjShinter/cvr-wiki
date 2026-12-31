@@ -1,9 +1,9 @@
 ---
 title: "Händelser"
-description: "Funktionerna som spelet anropar i ett Lua-skript i ChilloutVR: Unity-händelser och spelhändelser, när de körs, deras tidsgränser och vad som händer vid fel."
+description: "Funktioner som ChilloutVR anropar i Lua-skript: Unity-händelser och spelhändelser, när de körs, deras tidsgränser och vad som händer vid fel."
 tags: [lua, api, events]
 source: "ABI.CCK.Components.CVRLuaClientBehaviour (Assembly-CSharp.dll)"
-sourceHash: "daa88b16b4de"
+sourceHash: "0a7d68525a41"
 ---
 
 En händelse hanteras genom att en global funktion med händelsens namn definieras i skriptet. Spelet anropar sedan funktionen när händelsen inträffar. Händelserna delas in i två grupper: Unity-händelser som `Start`, `Update` samt återanrop vid kollisioner och utlösare från själva komponenten `CVR Lua ClientBehaviour`, och spelhändelser för spelare, avatarer, props, instansanslutningen och byten av VR-läge.

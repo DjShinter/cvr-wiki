@@ -1,6 +1,6 @@
 ---
 title: Visual novel o storyboard
-description: Maliit na engine para sa mga visual novel sa world na nagpapakita ng teksto nang paisa-isang character at nagbibigay ng dalawang pagpipilian sa bawat sangay ng kuwento.
+description: "Maliit na branching visual novel engine para sa world, na nagpapakita ng text nang paisa-isang character at may dalawang pagpipilian sa bawat branch."
 tags: [wasm, examples, world, game, visual-novel]
 source: docs/examples/world/VisualNovel.cs
 sourceHash: "31eecae3d807"

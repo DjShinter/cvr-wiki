@@ -1,6 +1,6 @@
 ---
 title: "PlayerAPI"
-description: "グローバル変数 PlayerAPI と Player オブジェクトによるプレイヤー一覧、Animator のコアパラメーター、位置の取得と、ローカルプレイヤーの移動、テレポート、IK の制御。"
+description: "PlayerAPI と Player のプレイヤー一覧、Animator のコア値、位置、ローカルプレイヤーの移動、テレポート、IK 制御を解説します。"
 tags: [lua, api, player]
 source: "ABI_RC.API.Player (Assembly-CSharp.dll)"
 sourceHash: "f0df5179cb61"

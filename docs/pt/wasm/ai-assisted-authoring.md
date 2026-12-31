@@ -1,8 +1,8 @@
 ---
 title: "Criação de scripts com auxílio de IA"
-description: "Como orientar Claude, Gemini, ChatGPT ou um modelo local do Ollama a escrever scripts WASM do CVR que compilam e funcionam: regras da sandbox, um prompt de sistema pronto para uso e uma lista de verificação do resultado."
+description: "Scripts CVR WASM que compilam e funcionam com Claude, Gemini, ChatGPT ou modelos locais: regras da sandbox, prompt de sistema e lista de verificação."
 tags: [wasm, ai, authoring]
-sourceHash: "db772a7784b9"
+sourceHash: "9bedf9135059"
 ---
 
 Assistentes de IA conseguem escrever scripts WASM do CVR desde que recebam, antes de começar, as regras da sandbox. Forneça ao assistente o prompt de sistema abaixo e a relação atual da API específica do CVR. Depois, confira o código gerado com a lista de verificação perto do final da página. A maioria dos scripts gerados por IA que falham apresenta os mesmos problemas, como a ausência de `[ExternallyVisible]`, o uso de padrões do VRChat e chamadas exclusivas de mundos em scripts de props ou avatares.

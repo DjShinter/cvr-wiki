@@ -1,6 +1,6 @@
 ---
 title: "Stockage persistant"
-description: "Enregistrement des paramètres et de la progression du joueur avec la variable globale Storage, avec des numéros de version pour détecter les anciennes sauvegardes."
+description: "Enregistrement des paramètres et de la progression du joueur avec la variable globale Storage, détection des anciennes sauvegardes par numéro de version."
 tags: [lua, example, persistence]
 sourceHash: "d7ad74bd9d82"
 ---

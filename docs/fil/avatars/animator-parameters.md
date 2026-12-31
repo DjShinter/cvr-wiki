@@ -1,9 +1,9 @@
 ---
 title: "Mga Parameter ng Animator"
-description: "Lahat ng parameter ng Animator ng avatar na binabasa o sinusulatan ng build ng ChilloutVR, kasama ang 25 core parameter, pagpasa ng mga value sa ibang manlalaro, prefix na # para sa mga lokal na parameter at pagbasa mula sa mga script."
+description: "Mga parameter ng Animator ng avatar na binabasa o sinusulatan ng ChilloutVR: 25 core parameter, pagpasa sa ibang manlalaro, lokal na prefix #, pag-script."
 tags: [avatars, animator, parameters, runtime]
 source: "ABI_RC.Core.Util.AnimatorManager.AvatarDefinitions (Assembly-CSharp.dll)"
-sourceHash: "5b9dd39671ff"
+sourceHash: "87bdd7d6ee31"
 ---
 
 Kinokontrol ng laro ang 25 parameter ng Animator ng avatar. Mag-declare ng parameter sa controller na may tugmang pangalan at ang laro ang magsusulat ng value nito. Hindi makasusulat sa mga ito ang mga script, OSC at ang menu ng Advanced Settings. Sa mga client ng ibang manlalaro, nagmumula ang mga value sa data ng paggalaw ng gumagamit ng avatar o kinakalkula ng tumatanggap na client. Sa [Advanced Avatar Settings](/avatars/aas-bookkeeping/) naman nagsi-sync ang lahat ng iba pang parameter.

@@ -1,6 +1,6 @@
 ---
 title: "05: Notepad na may storage ng file"
-description: Notepad para sa world na nagsa-save ng text sa disk gamit ang FileStorage, humihingi ng mga pahintulot sa world at tumatanggap ng input mula sa mga event ng UI.
+description: "Notepad sa world na nagse-save ng text sa disk gamit ang FileStorage, humihingi ng pahintulot sa world at tumatanggap ng input sa mga UI event."
 tags: [wasm, examples, storage]
 source: docs/examples/05_Notepad.cs
 sourceHash: "0defd506ec88"

@@ -1,6 +1,6 @@
 ---
 title: "DebugAPI"
-description: "A variável global DebugAPI e seu recurso de desenho RuntimeGizmos: linhas, setas, formas, colliders, malhas e texto desenhados durante o evento OnDrawRuntimeGizmos."
+description: "Variável global DebugAPI e desenho com RuntimeGizmos: linhas, setas, formas, colliders, malhas e texto no evento OnDrawRuntimeGizmos."
 tags: [lua, api, debug, gizmos]
 source: "ABI_RC.API.RuntimeGizmosAPI (Assembly-CSharp.dll)"
 sourceHash: "384fd560a15c"

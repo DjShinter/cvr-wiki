@@ -1,9 +1,9 @@
 ---
 title: "Animator 파라미터"
-description: "ChilloutVR이 아바타의 Animator에서 읽고 쓰는 모든 파라미터를 다룹니다. 핵심 파라미터 25개와 원격 전달 방식, 로컬 전용 접두사 #, 스크립트에서 값을 읽는 방법을 설명합니다."
+description: "ChilloutVR의 아바타 Animator 파라미터 전체를 다룹니다: 핵심 25개, 원격 전달, 로컬 접두사 #, 스크립팅."
 tags: [avatars, animator, parameters, runtime]
 source: "ABI_RC.Core.Util.AnimatorManager.AvatarDefinitions (Assembly-CSharp.dll)"
-sourceHash: "5b9dd39671ff"
+sourceHash: "87bdd7d6ee31"
 ---
 
 게임은 아바타의 Animator에서 25개 파라미터를 제어합니다. 컨트롤러에 해당 이름으로 파라미터를 선언하면 게임이 값을 쓰며, 스크립트와 OSC, Advanced Settings 메뉴에서는 이 값을 바꿀 수 없습니다. 다른 플레이어의 클라이언트는 착용자의 이동 데이터로 값을 받거나 직접 계산하며, 그 밖의 파라미터는 [고급 아바타 설정(AAS)](/avatars/aas-bookkeeping/)을 통해 동기화됩니다.

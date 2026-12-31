@@ -1,9 +1,9 @@
 ---
 title: PlayerPicker i CVR WASM
-description: Reimajos PickingAvatarsUp for VRChat Udon, portert til CVR WASM slik at spilleren som løftes, følger etter den som løfter ved hjelp av nettverksmeldinger.
+description: "Reimajos PickingAvatarsUp portert fra VRChat Udon til ChilloutVR WASM. Spilleren som løftes, følger den som løfter, ved hjelp av nettverksmeldinger."
 tags: [wasm, ports, udonsharp]
 source: docs/examples/ports/PlayerPicker/PlayerPicker.cs
-sourceHash: "ab777a346efd"
+sourceHash: "0154a080d394"
 ---
 
 Originalen løfter en annen spiller ved å måle avstanden fra hånden til beina i spillerens avatar og teleportere spillerens origo for hvert bilde. I CVR WASM kan hver klient bare flytte sin egen lokale spiller. Porteringen snur derfor på mekanikken. Spilleren som løfter, sender en melding til alle om at en spiller holdes, og mottakerens eget skript flytter den lokale spilleren mot den som løfter. Løsningen overholder sikkerhetsgrensen og ser fortsatt ut som et løft.

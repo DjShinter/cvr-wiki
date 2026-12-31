@@ -1,6 +1,6 @@
 ---
 title: Available Attributes
-description: The C# attributes that matter in ChilloutVR WASM scripts, which fields reach your script and which methods buttons can call, and which Unity attributes build, do nothing or break the build.
+description: "The C# attributes that matter in ChilloutVR WASM scripts: which fields reach your script, which methods buttons can call and which break the build."
 tags: [wasm, api, attributes]
 source: "WasmScripting.WasmSerializedAttribute (Assembly-CSharp.dll)"
 ---

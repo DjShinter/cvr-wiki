@@ -1,6 +1,6 @@
 ---
 title: "05: Tiedostoon tallentava muistio"
-description: Maailman muistio tallentaa tekstin levylle FileStorage-rajapinnalla, pyytää maailman käyttöoikeudet ja vastaanottaa syötteen käyttöliittymätapahtumien kautta.
+description: "Maailman muistio tallentaa tekstin levylle FileStorage-rajapinnalla, pyytää maailman käyttöoikeudet ja vastaanottaa syötteen käyttöliittymätapahtumista."
 tags: [wasm, examples, storage]
 source: docs/examples/05_Notepad.cs
 sourceHash: "0defd506ec88"

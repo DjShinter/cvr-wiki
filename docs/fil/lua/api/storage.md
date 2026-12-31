@@ -1,9 +1,9 @@
 ---
 title: "Storage"
-description: "Ang global na Storage para sa public bin na JSON at naka-encrypt na private bin ng bawat content sa computer ng lokal na manlalaro, kasama ang read-only na access sa mga public bin ng ibang content."
+description: "Lua Storage global: public JSON bin at encrypted na private bin ng bawat content sa computer ng manlalaro, at mga public bin ng ibang content."
 tags: [lua, api, persistence]
 source: "ABI_RC.Scripting.Persistence.PersistenceCollection (Assembly-CSharp.dll)"
-sourceHash: "3bd1ad1763e7"
+sourceHash: "4e7752838b20"
 ---
 
 Gamit ang `Storage`, makapagpapanatili ng data ang script sa pagitan ng mga session, gaya ng mga setting, pinakamataas na score o progreso sa isang world. Ang `Storage.Public` at `Storage.Private` ay mga bin ng mga pares ng key at value na naka-save sa computer ng lokal na manlalaro para sa avatar, prop o world na iyon. Tanging may-ari ng content ang maaaring magsulat sa mga ito. Walang kailangang tawaging `Save()` (walang ganitong method) dahil awtomatikong isinusulat ng laro sa disk ang mga pagbabago.

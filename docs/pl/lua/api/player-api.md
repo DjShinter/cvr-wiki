@@ -1,6 +1,6 @@
 ---
 title: "PlayerAPI"
-description: "Globalny obiekt PlayerAPI i typ Player udostępniają listy graczy, wartości parametrów podstawowych komponentu Animator i pozycje, a także sterowanie ruchem, teleportacją i IK lokalnego gracza."
+description: "Globalny PlayerAPI i obiekt Player: listy graczy, podstawowe parametry Animatora, pozycje oraz sterowanie ruchem, teleportacją i IK lokalnego gracza."
 tags: [lua, api, player]
 source: "ABI_RC.API.Player (Assembly-CSharp.dll)"
 sourceHash: "f0df5179cb61"

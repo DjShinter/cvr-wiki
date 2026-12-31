@@ -1,6 +1,6 @@
 ---
 title: Script Lifecycle
-description: When a ChilloutVR WASM script starts, the order of the constructor, inspector values, Awake, OnEnable and Start, what runs every frame, which clients run your code, and what happens when content is removed or a world reloads.
+description: "When a ChilloutVR WASM script starts, the order of constructor, Awake, OnEnable and Start, what runs every frame and what happens on removal or reload."
 tags: [wasm, lifecycle]
 source: "WasmScripting.WasmRuntimeBehaviour (Assembly-CSharp.dll)"
 ---

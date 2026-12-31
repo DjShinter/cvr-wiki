@@ -1,6 +1,6 @@
 ---
 title: "Mga Limitasyon sa Content"
-description: "Lahat ng takdang limitasyong ipinapatupad ng kasalukuyang build ng laro sa pag-load ng mga avatar, prop at world, kasama ang mga value at ang mangyayari sa content na lumampas sa mga ito."
+description: "Lahat ng mahigpit na limitasyon sa pag-load ng avatar, prop at world sa kasalukuyang build ng laro, ang mga value at epekto kapag lumampas ang content."
 tags: [cck, avatars, props, worlds, limits, reference]
 source: "ABI_RC.Core.Util.ContentFiltering.ContentFilter (Assembly-CSharp.dll)"
 sourceHash: "1c1a7abab867"

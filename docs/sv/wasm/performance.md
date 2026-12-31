@@ -1,8 +1,8 @@
 ---
 title: Prestanda
-description: "Snabba WASM-skript i CVR genom kunskap om kostnaden för anrop till spelet, cachning och samlade anrop, minnesallokeringar, händelser som kostar tid varje bildruta och prestandamätning."
+description: "Snabba WASM-skript i ChilloutVR: kostnaden för anrop till spelet, cachning och samlade anrop, undvikande av allokeringar per bildruta och prestandamätning."
 tags: [wasm, performance]
-sourceHash: "2e989ce0f2f9"
+sourceHash: "adf1ab8b0383"
 ---
 
 Vanlig C#-kod i skriptet körs snabbt. Det som tar tid är anrop från skriptet till Unity eller CVR. Därför finns tre viktiga vanor: cacha hämtade värden, använd anrop som utför flera operationer samtidigt och undvik minnesallokeringar i kod som körs varje bildruta. All körtid räknas av från beräkningsbudgeten som beskrivs i [Begränsningar](limits.md#compute-budget).

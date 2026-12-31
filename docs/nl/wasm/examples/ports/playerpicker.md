@@ -1,9 +1,9 @@
 ---
 title: PlayerPicker-port
-description: Een port van Reimajo's PickingAvatarsUp (VRChat Udon) naar CVR WASM, waarbij de opgetilde speler via netwerkberichten de speler volgt die hem optilt.
+description: "Port van Reimajo's PickingAvatarsUp (VRChat Udon) naar ChilloutVR WASM: de opgetilde speler volgt via netwerkberichten de speler die hem optilt."
 tags: [wasm, ports, udonsharp]
 source: docs/examples/ports/PlayerPicker/PlayerPicker.cs
-sourceHash: "ab777a346efd"
+sourceHash: "0154a080d394"
 ---
 
 Het origineel tilt een andere speler op door de afstand tussen de hand en de botten van die speler te meten en het oorsprongspunt van de speler elk frame te teleporteren. In CVR WASM kan een client alleen de eigen lokale speler verplaatsen. Daarom werkt de port andersom. De speler die iemand optilt, verstuurt een bericht dat aangeeft dat de andere speler wordt vastgehouden. Het script van de opgetilde speler verplaatst die speler op de eigen client in de richting van degene die hem optilt. Zo blijft de werking binnen de beveiligingsgrenzen en lijkt het alsof de speler wordt opgetild.

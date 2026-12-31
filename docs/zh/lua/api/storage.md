@@ -1,9 +1,9 @@
 ---
 title: "Storage"
-description: "全局对象 Storage 为每个内容资源在本地玩家的电脑上保存一个公共 JSON 存储区和一个加密的私有存储区，并提供对其他内容公共存储区的只读访问。"
+description: "Lua 全局对象 Storage：在玩家电脑上为每项内容保存公共 JSON 存储区和加密的私有存储区，以及访问其他内容的公共存储区。"
 tags: [lua, api, persistence]
 source: "ABI_RC.Scripting.Persistence.PersistenceCollection (Assembly-CSharp.dll)"
-sourceHash: "3bd1ad1763e7"
+sourceHash: "4e7752838b20"
 ---
 
 脚本可以借助 `Storage` 跨会话保留设置、最高分或世界中的游戏进度等数据。`Storage.Public` 和 `Storage.Private` 是当前 avatar、道具或世界的键值存储区，保存在本地玩家的电脑上，只有内容所有者可以写入。游戏会自行将改动写入磁盘，因此没有需要调用的 `Save()` 方法。

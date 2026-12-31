@@ -1,6 +1,6 @@
 ---
 title: OpenFlight の移植
-description: Mattshark89 による VRChat Udon 版 OpenFlight の CVR WASM 移植例です。飛行モードの制御を引き継ぎ、手の速度に基づく羽ばたきの仕組みは省いています。
+description: "Mattshark89 の OpenFlight（VRChat Udon）の CVR WASM 移植です。飛行モードを引き継ぎ、手の速度での羽ばたきを省きます。"
 tags: [wasm, ports, udonsharp]
 source: docs/examples/ports/OpenFlight/OpenFlight.cs
 sourceHash: "30be34ef9dd5"

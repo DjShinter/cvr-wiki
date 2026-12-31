@@ -1,9 +1,9 @@
 ---
 title: Limites
-description: Temps de calcul, mémoire, stockage et débit réseau des scripts WASM de CVR, conséquences des dépassements, appels Unity dont le jeu limite ou refuse les valeurs et bonnes pratiques pour respecter ces limites.
+description: "Temps, mémoire, stockage et débit des scripts WASM de ChilloutVR, conséquences des dépassements et appels Unity limités ou refusés."
 tags: [wasm, limits]
 source: "WasmScripting.WasmVM (Assembly-CSharp.dll)"
-sourceHash: "1eb92271faed"
+sourceHash: "10ec856e43ee"
 ---
 
 Chaque script est soumis à plusieurs limites. Il dispose d’un temps de calcul pour chaque appel, de garde-fous sur les appels Unity les plus risqués, d’un quota de stockage par monde et d’un budget réseau par contenu. Cette page indique les valeurs de ces limites, les conséquences d’un dépassement et les moyens de le prévenir.

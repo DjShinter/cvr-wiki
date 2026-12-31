@@ -1,6 +1,6 @@
 ---
 title: "StateMachineCallbackSender"
-description: "Zustandsverhalten, das den Eintritt in einen Animator-Zustand und den Austritt an ein CVR Interactable oder Lua-Skript unter einem zum Animator relativen Pfad weiterleitet."
+description: "Zustandsverhalten, das Eintritt und Austritt eines Animator-Zustands an CVR Interactable oder Lua-Skript über einen Pfad relativ zum Animator weiterleitet."
 tags: [cck, animator, state-behaviours, interactable, lua]
 source: "ABI.CCK.Components.StateMachineCallbackSender (Assembly-CSharp.dll)"
 sourceHash: "2a08e3e5b993"

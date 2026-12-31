@@ -1,9 +1,9 @@
 ---
 title: Pagpapatakbo ng mga script
-description: Kapaligiran ng pagpapatakbo ng WASM script sa ChilloutVR, mga pinagsasaluhan nito sa ibang script, mga handle bilang reference sa object, budget sa oras bawat tawag at mga pangyayari kapag nag-throw ng exception ang script.
+description: "Runtime ng WASM script sa ChilloutVR, ibinabahagi sa ibang script, dahilan ng mga handle para sa object reference, budget sa oras bawat tawag at exception."
 tags: [wasm, architecture]
 source: "WasmScripting.WasmVM (Assembly-CSharp.dll)"
-sourceHash: "9c9543a3a044"
+sourceHash: "a2be016b7f87"
 ---
 
 Kapag nag-build ng world, prop o avatar, kino-compile ng CCK ang lahat ng script nito sa iisang WebAssembly module, at pinapatakbo ng laro ang module na iyon sa sandbox kasama ng content. Inilalarawan sa pahinang ito kung ano ang pinagsasaluhan at naa-access ng mga script, kung bakit bahagyang naiiba ang pag-andar ng mga reference sa object kumpara sa karaniwang Unity, kung gaano katagal puwedeng tumakbo ang isang tawag, at kung ano ang ginagawa ng laro kapag nag-throw ng exception ang code.

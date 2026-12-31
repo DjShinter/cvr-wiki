@@ -1,9 +1,9 @@
 ---
 title: "Armazenamento"
-description: "A variável global Storage oferece um compartimento público em JSON e um privado criptografado por conteúdo no computador do jogador local, além de acesso de somente leitura aos compartimentos públicos de outros conteúdos."
+description: "Storage em Lua: compartimento público em JSON e privado criptografado por conteúdo no computador do jogador, e compartimentos públicos de outros conteúdos."
 tags: [lua, api, persistence]
 source: "ABI_RC.Scripting.Persistence.PersistenceCollection (Assembly-CSharp.dll)"
-sourceHash: "3bd1ad1763e7"
+sourceHash: "4e7752838b20"
 ---
 
 Com `Storage`, um script pode manter dados entre sessões, como configurações, recordes de pontuação ou o progresso em um mundo. `Storage.Public` e `Storage.Private` são compartimentos de pares de chave e valor armazenados no computador do jogador local para o avatar, prop ou mundo em questão. Somente o proprietário do conteúdo tem permissão de escrita. O jogo grava as alterações em disco automaticamente, por isso a API não oferece um método `Save()`.

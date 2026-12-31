@@ -1,6 +1,6 @@
 ---
 title: WASM Scripting
-description: What ChilloutVR WASM scripting is, what world, prop and avatar scripts can do, the answers to the questions people get wrong most often, and where to find the guides, API reference and examples.
+description: "What ChilloutVR WASM scripting is, what world, prop and avatar scripts can do, common misunderstandings, and where the guides, API and examples are."
 tags: [wasm, scripting]
 source: "WasmScripting.WasmBehaviour (Assembly-CSharp.dll)"
 ---

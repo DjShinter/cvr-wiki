@@ -1,9 +1,9 @@
 ---
 title: "AAS 동기화와 저장 규칙"
-description: "고급 아바타 설정의 동기화 대상 Animator 파라미터, 3200비트 한도, 값 전송 주기, 메뉴별 파라미터 이름, 프로필 저장 대상과 동기화 실패를 나타내는 로그를 설명합니다."
+description: "고급 아바타 설정(AAS)의 동기화 대상 파라미터, 3200비트 한도 배분, 전송 주기와 동기화 실패 로그 줄을 설명합니다."
 tags: [avatars, animator, aas, sync]
 source: "ABI_RC.Core.Util.AnimatorManager.AvatarAnimatorManager (Assembly-CSharp.dll)"
-sourceHash: "a160c41863ae"
+sourceHash: "9c2cdfe2d684"
 ---
 
 고급 아바타 설정(AAS)을 통해 커스텀 Animator 파라미터를 다른 플레이어에게 전달할 수 있습니다. [CVR Avatar](/cck/components/cvr-avatar)의 Advanced Settings 체크박스(Advanced Settings 접이식 영역의 제목 옆 체크박스)를 선택해야 커스텀 파라미터가 동기화됩니다. 전체 동기화 비트 한도는 3200비트이며, 부동 소수점과 정수는 각각 32비트, 불리언은 최대 8개를 묶어 8비트를 사용합니다. 한도에 들어가지 못한 파라미터는 로컬에만 남습니다. 색상과 조이스틱 메뉴 항목에는 접미사(`-r`, `-g`, `-b` 및 `-x`, `-y`, `-z`)가 붙은 파라미터 이름이 필요하며, 프로필에는 메뉴 항목에 연결된 파라미터만 저장됩니다.

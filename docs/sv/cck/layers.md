@@ -1,9 +1,9 @@
 ---
 title: "Lager"
-description: "Unity-lager som ChilloutVR reserverar, tillåtna lager för props, hantering av reserverade lager vid världsinläsning, världens kollisionsmatris och lagret Camera Only."
+description: "Reserverade Unity-lager i ChilloutVR, tillåtna lager för props, reserverade lager vid världsinläsning, världens kollisionsmatris och lagret Camera Only."
 tags: [cck, layers, worlds, props, avatars, physics]
 source: "ABI_RC.Core.CVRLayers (Assembly-CSharp.dll)"
-sourceHash: "085a62459203"
+sourceHash: "f53dd2440fa2"
 ---
 
 ChilloutVR har gett de flesta av Unitys 32 lager en bestämd funktion. Objekt som ligger på otillåtna lager flyttas av spelet. Detta har betydelse för kollisionsgeometri i världar, barriärer som bara stoppar spelare, props som ska ligga kvar på ett särskilt lager och objekt som bara ska synas i den portabla kameran.

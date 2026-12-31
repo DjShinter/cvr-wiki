@@ -1,9 +1,9 @@
 ---
 title: Skriptausführung
-description: Laufzeitumgebung für ChilloutVR-WASM-Skripte, gemeinsam genutzte Daten, Handles als Objektverweise, das Zeitbudget pro Aufruf und der Umgang mit Ausnahmen.
+description: "Laufzeitumgebung von ChilloutVR-WASM-Skripten, gemeinsam genutzte Daten, Gründe für Handles als Objektverweise, Zeitbudget pro Aufruf und Ausnahmen."
 tags: [wasm, architecture]
 source: "WasmScripting.WasmVM (Assembly-CSharp.dll)"
-sourceHash: "9c9543a3a044"
+sourceHash: "a2be016b7f87"
 ---
 
 Beim Build einer Welt, eines Props oder eines Avatars kompiliert das CCK alle zugehörigen Skripte in ein WebAssembly-Modul, das das Spiel in einer eigenen Sandbox neben dem Inhalt ausführt. Diese Seite erläutert, welche Daten Skripte gemeinsam nutzen, worauf sie zugreifen können, wie sich Objektverweise von denen in gewöhnlichem Unity-Code unterscheiden, wie lange ein Aufruf dauern darf und wie das Spiel auf Ausnahmen im Skript reagiert.

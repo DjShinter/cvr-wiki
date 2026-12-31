@@ -1,9 +1,9 @@
 ---
 title: RPG na naka-sync sa network
-description: Multiplayer na RPG para sa mga world kung saan ang manlalarong may pinakamababang network ID ang namamahala sa party. Nakakakuha ng XP at nagle-level up ang mga miyembro, at nakikita nila ang mga stat ng isa't isa sa naka-sync na snapshot.
+description: "Multiplayer RPG sa world: may pinakamababang network ID ang namamahala sa party. Ang mga member ay nagkaka-XP, nagle-level up at nakikita ang stats ng iba."
 tags: [wasm, examples, world, game, rpg, networking]
 source: docs/examples/world/NetworkedRpg.cs
-sourceHash: "597ec4b47e64"
+sourceHash: "24d9ba3af489"
 ---
 
 Ito ang multiplayer na bersiyon ng [RPG](rpg.md), kung saan hanggang 64 na manlalaro sa isang world ang kabilang sa iisang party. Hawak ng isang manlalarong may awtoridad ang opisyal na state ng party (`List<PartyMember>`) at siya ang nagpoproseso ng bawat aksiyon. Nagpapadala ang ibang manlalaro ng mga kahilingang `MSG_ATTACK`, `MSG_REST` o `MSG_JOIN_REQUEST`, na sinusuri at inilalapat ng may awtoridad bago nito i-broadcast ang buong snapshot. Ang manlalarong may pinakamababang network ID ang may awtoridad, ayon sa sariling pagsusuri ng bawat client sa `Player.GetAllPlayers()`. Sa memory lamang nakaimbak ang state, kaya nananatili ito habang may nasa instance pang may hawak ng huling snapshot, at nawawala ito kapag umalis na ang lahat. Magdagdag ng pagpapanatili ng data sa pagitan ng mga session gamit ang `FileStorage` kung kailangang mas tumagal ang state. Gumagamit ang script ng `LocalPlayer.PlayerObject`, `Player.GetAllPlayers()` at `Networking`, at ginawa ito para sa world.

@@ -1,9 +1,9 @@
 ---
 title: "Synkronisering og profiler i AAS"
-description: "Synkronisering af avatarens Animator-parametre via Advanced Avatar Settings, budgettet på 3200 bit, sendefrekvens, parameternavne i menuen, lagring i profiler og logbeskeder ved synkroniseringsfejl."
+description: "Avatarparametre synkroniseret via Advanced Avatar Settings: fordeling af 3200 bit, sendefrekvens og loglinjer ved synkroniseringsfejl."
 tags: [avatars, animator, aas, sync]
 source: "ABI_RC.Core.Util.AnimatorManager.AvatarAnimatorManager (Assembly-CSharp.dll)"
-sourceHash: "a160c41863ae"
+sourceHash: "9c2cdfe2d684"
 ---
 
 Advanced Avatar Settings (AAS) sørger for, at avatarens egne Animator-parametre når frem til andre spillere. De synkroniseres kun, når afkrydsningsfeltet Advanced Settings på [CVR Avatar](/cck/components/cvr-avatar) er markeret (feltet i overskriften på den udfoldelige sektion Advanced Settings). Parametrene deler et budget på 3200 bit, hvor hver synkroniseret float- eller int-parameter optager 32 bit, og hver gruppe på op til otte bool-parametre optager 8 bit. Parametre, der ikke er plads til, forbliver lokale. Menupunkter til farvevalg og joysticks kræver endelser på parameternavnene (`-r`, `-g`, `-b` og `-x`, `-y`, `-z`). Kun parametre, der hører til et menupunkt, gemmes i profiler.

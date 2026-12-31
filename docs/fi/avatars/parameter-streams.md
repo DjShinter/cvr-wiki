@@ -1,9 +1,9 @@
 ---
 title: "Parametrivirrat"
-description: "Kaikki CVR Parameter Stream -tietolähteet ja niiden CCK:n tallentamat tunnisteet, luettavat arvot ja niiden vaihteluvälit, käsittelytavat sekä parametrivirran toiminta avatarissa."
+description: "Kaikki CVR Parameter Stream -tyypit, tallennetut numerotunnisteet, luettavat arvot ja vaihteluvälit, käsittelytavat sekä toiminta avatarissa."
 tags: [avatars, animator, parameter-stream, runtime]
 source: "ABI.CCK.Components.CVRParameterStreamEntry (Assembly-CSharp.dll)"
-sourceHash: "b1f0f46ba12b"
+sourceHash: "add4fa130a4f"
 ---
 
 [CVR Parameter Stream](/cck/components/cvr-parameter-stream) välittää pelistä ajantasaisia tietoja, kuten kellonajan, mikrofonin mykistystilan, verkkoviiveen tai Rigidbody-komponentin nopeuden, Animator-parametreihin ilman skriptausta. Tällä sivulla luetellaan kaikki parametrivirran tietolähteet, niiden CCK:n tallentamat numeeriset tunnisteet, luettavat arvot ja niiden vaihteluvälit sekä käsittelytavat. Komponentin omalla sivulla kuvataan kentät, päivityksen ehdot ja kunkin lähderyhmän tarvitsemat muut komponentit.

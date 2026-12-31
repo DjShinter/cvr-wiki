@@ -1,9 +1,9 @@
 ---
 title: UdonChat 移植版
-description: 将 UdonChat 的核心控制器和事件处理器移植到 CVR WASM，通过直接调用方法和显式网络通信替代 EventReceiver 的字符串分发机制。
+description: "将 UdonChat 的控制器和事件处理器移植到 ChilloutVR WASM，以直接方法调用和显式网络通信代替按字符串分发。"
 tags: [wasm, ports, udonsharp]
 source: docs/examples/ports/UdonChat/ChatController.cs
-sourceHash: "55636cfb8507"
+sourceHash: "199b1896ca82"
 ---
 
 UdonChat 的核心功能可直接移植到 CVR WASM，即读取 `InputField`、广播聊天消息，再将消息呈现在聊天记录中。WASM 脚本之间可以直接调用方法，因此移植版使用对象引用和方法调用，取代原版的 UdonStringEvent 事件总线（`EventReceiver.SendEvent(name, payload)`）。CVR 自带文本输入功能，无需移植世界内键盘及其 13 个按键追踪脚本。

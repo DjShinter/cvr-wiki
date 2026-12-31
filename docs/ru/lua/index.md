@@ -1,6 +1,6 @@
 ---
 title: "Скрипты на Lua"
-description: "ChilloutVR выполняет скрипты Lua на аватарах, предметах и в мирах через модифицированный интерпретатор MoonSharp. Скрипт подключается компонентом CVR Lua ClientBehaviour."
+description: "ChilloutVR выполняет скрипты Lua на аватарах, предметах и в мирах через модифицированный интерпретатор MoonSharp с компонентом CVR Lua Client Behaviour."
 tags: [lua, overview]
 sourceHash: "cc44eca42811"
 ---

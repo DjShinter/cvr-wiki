@@ -1,6 +1,6 @@
 ---
 title: "Wyłączanie obiektu GameObject w instancji domowej"
-description: "Ukrywanie obiektu GameObject w zawartości, gdy lokalny gracz przebywa w instancji domowej offline, z użyciem InstancesAPI.IsHomeInstance i powiązania Bound Object."
+description: "Ukrywanie obiektu GameObject w zawartości, gdy lokalny gracz jest w instancji domowej offline, przez InstancesAPI.IsHomeInstance i Bound Object."
 tags: [lua, example]
 sourceHash: "67106baf3dd7"
 ---

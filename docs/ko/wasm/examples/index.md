@@ -1,6 +1,6 @@
 ---
 title: 예제
-description: 로그 출력부터 네트워크 상태 공유까지 단계별로 익히는 WASM 예제 여섯 개와 아바타, 프롭, 월드용 예제 및 UdonSharp 포팅 예제 모음입니다.
+description: "로그부터 네트워크 상태까지 단계별 WASM 예제 여섯 개와 아바타, 프롭, 월드 컨텍스트별 예제, UdonSharp 포팅 예제입니다."
 tags: [wasm, examples]
 sourceHash: "3527be6aa954"
 ---

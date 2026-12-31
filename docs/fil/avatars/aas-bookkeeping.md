@@ -1,9 +1,9 @@
 ---
 title: "Pagsubaybay sa mga parameter ng AAS"
-description: "Mga parameter ng Animator ng avatar na sini-sync ng Advanced Avatar Settings, ang paggamit ng budget na 3200 bits, dalas ng pagpapadala ng mga value, mga pangalan ng parameter sa menu, mga value na sine-save sa profile at mga log na nagpapakita ng problema sa pag-sync."
+description: "Mga parameter ng avatar na sini-sync ng Advanced Avatar Settings: paghahati ng budget na 3200 bits, dalas ng pagpapadala at mga log ng bigong pag-sync."
 tags: [avatars, animator, aas, sync]
 source: "ABI_RC.Core.Util.AnimatorManager.AvatarAnimatorManager (Assembly-CSharp.dll)"
-sourceHash: "a160c41863ae"
+sourceHash: "9c2cdfe2d684"
 ---
 
 Sa Advanced Avatar Settings (AAS) naipapasa sa ibang manlalaro ang mga custom na parameter ng Animator. Nagsi-sync lamang ang mga custom na parameter kung may check ang checkbox na Advanced Settings sa [CVR Avatar](/cck/components/cvr-avatar) (ang checkbox sa header ng foldout na Advanced Settings). Pinaghahatian ng mga parameter ang budget na 3200 bits. Kumokonsumo ng 32 bits ang bawat sini-sync na float o int at 8 bits ang bawat pangkat ng hanggang walong bool. Mananatiling lokal ang anumang hindi kasya. Kailangan ng mga entry sa menu para sa kulay at joystick ng mga pangalan ng parameter na may suffix (`-r`, `-g`, `-b` at `-x`, `-y`, `-z`), at mga parameter lamang na ginagamit ng isang entry sa menu ang sine-save sa mga profile.

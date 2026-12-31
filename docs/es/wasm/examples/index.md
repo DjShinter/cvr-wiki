@@ -1,6 +1,6 @@
 ---
 title: Ejemplos
-description: Seis ejemplos progresivos de WASM, desde el registro de mensajes hasta la sincronización de estado en red, con ejemplos para avatares, props y mundos y adaptaciones de UdonSharp.
+description: "Seis ejemplos progresivos de WASM, del registro al estado en red, paquetes de contexto para avatares, props y mundos y adaptaciones de UdonSharp."
 tags: [wasm, examples]
 sourceHash: "3527be6aa954"
 ---

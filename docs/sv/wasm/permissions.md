@@ -1,9 +1,9 @@
 ---
 title: Skriptets åtkomst
-description: Vilka objekt WASM-skript i ChilloutVR får läsa och ändra i världar, props och avatarer, anropet som är begränsat till ägaren, undantag och loggrader vid nekad åtkomst samt begränsningar för avatarer i nuvarande spelbuild.
+description: "Objekt som WASM-skript i ChilloutVR får läsa och ändra i världar, props och avatarer, anropet bara för ägaren och undantaget vid nekat anrop."
 tags: [wasm, permissions, security]
 source: "WasmScripting.WasmAccessManager (Assembly-CSharp.dll)"
-sourceHash: "ec116a278d1e"
+sourceHash: "e08ab2fd2623"
 ---
 
 Ett skript får läsa de flesta objekt som det kan få en referens till, men bara ändra objekt i det egna innehållet. Ett anrop, `Prop.Destroy()`, fungerar bara på klienten som äger innehållet. Här beskrivs vad som räknas som eget innehåll för världar, props och avatarer, vad som händer när ett anrop nekas och hur koden kan följa åtkomstreglerna.

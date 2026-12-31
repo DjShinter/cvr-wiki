@@ -1,9 +1,9 @@
 ---
 title: "Filtrado de contenido"
-description: "Qué hace el juego con un avatar, prop o mundo durante la carga: ajustes de filtrado y límites de tamaño del jugador, avatares bloqueados, Lookalikes y figura de sustitución, procesamiento en el servidor, filtrado de shaders, compatibilidad sin SPI e instanciación de materiales."
+description: "Carga de avatares, props y mundos en ChilloutVR: ajustes de filtro, límites de tamaño, bloqueo, Lookalikes, procesamiento en servidor y filtros de shaders."
 tags: [cck, avatars, props, worlds, content-filter, shaders]
 source: "ABI_RC.Core.Util.ContentFiltering.ContentFilter (Assembly-CSharp.dll)"
-sourceHash: "5a91f4b0a537"
+sourceHash: "6862615d6623"
 ---
 
 Todos los avatares, props y mundos pasan por el filtro de contenido del juego antes de incorporarse a la escena. El juego elimina los componentes no permitidos y los que el espectador ha desactivado, sustituye shaders cuando hace falta y crea copias de materiales para las instancias que carga. Conocer el funcionamiento del filtro permite entender por qué algo que funciona en el editor desaparece en el juego y qué cambios ayudan a que los demás jugadores vean el contenido tal como se diseñó.

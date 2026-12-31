@@ -1,6 +1,6 @@
 ---
 title: Port ng HnFClimbing
-description: Port sa CVR WASM ng HnFClimbing ng HeroesNFools (VRChat Udon) na gumagamit ng mga grip axis ng CVRInput at viewpoint ng ulo para sa pag-akyat gamit ang kamay.
+description: "Port ng HnFClimbing ng HeroesNFools (VRChat Udon) sa CVR WASM para sa pag-akyat gamit ang grip axes ng CVRInput at viewpoint ng ulo."
 tags: [wasm, ports, udonsharp]
 source: docs/examples/ports/HnFClimbing/HnFClimbing.cs
 sourceHash: "6dd076a053da"

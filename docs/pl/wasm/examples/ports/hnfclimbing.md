@@ -1,6 +1,6 @@
 ---
 title: Port HnFClimbing
-description: Port HnFClimbing autorstwa HeroesNFools z VRChat Udon na CVR WASM, w którym wspinanie się przy użyciu chwytu wykorzystuje osie chwytu CVRInput i punkt widoku na wysokości głowy.
+description: "Port HnFClimbing HeroesNFools z VRChat Udon na CVR WASM: wspinanie się za pomocą chwytu na podstawie osi chwytu CVRInput i punktu widoku głowy."
 tags: [wasm, ports, udonsharp]
 source: docs/examples/ports/HnFClimbing/HnFClimbing.cs
 sourceHash: "6dd076a053da"

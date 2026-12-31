@@ -1,9 +1,9 @@
 ---
 title: "Parameterströmmar"
-description: "Alla strömtyper i CVR Parameter Stream med de nummer som CCK sparar, vilka värden de läser och inom vilka intervall, vilka operationer som finns och hur parameterströmmar fungerar på avatarer."
+description: "Alla typer i CVR Parameter Stream: sparade nummer, avlästa värden och intervall, operationer och hur en parameterström fungerar på avatarer."
 tags: [avatars, animator, parameter-stream, runtime]
 source: "ABI.CCK.Components.CVRParameterStreamEntry (Assembly-CSharp.dll)"
-sourceHash: "b1f0f46ba12b"
+sourceHash: "add4fa130a4f"
 ---
 
 En [CVR Parameter Stream](/cck/components/cvr-parameter-stream)-komponent överför aktuella spelvärden till Animator-parametrar utan skript, till exempel klockslag, mikrofonens status, spelarens ping eller en fysikkropps fart. Sidan beskriver varje strömtyp med det nummer som CCK sparar, vilket värde den läser och värdeintervallet, följt av de tillgängliga operationerna. På komponentsidan beskrivs fälten, uppdateringsvillkoren och vilka andra komponenter som krävs för varje kategori.

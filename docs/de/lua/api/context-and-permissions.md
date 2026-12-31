@@ -1,6 +1,6 @@
 ---
 title: "Kontext und Berechtigungen"
-description: "Ausführung von ChilloutVR-Lua-Skripten auf den Clients der Spieler, erlaubte Lese- und Schreibzugriffe auf Avatare, Props und Welten sowie Fehlermeldungen bei verweigerten Aufrufen."
+description: "Welche Spieler ChilloutVR-Lua-Skripte ausführen, was diese an Avataren, Props und Welten lesen und ändern dürfen und Fehler bei verweigerten Aufrufen."
 tags: [lua, permissions, security]
 source: "ABI.CCK.Components.CVRLuaClientBehaviour (Assembly-CSharp.dll)"
 sourceHash: "fbaf00101ae7"

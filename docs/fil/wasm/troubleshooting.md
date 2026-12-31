@@ -1,6 +1,6 @@
 ---
 title: Pag-aayos ng problema
-description: Mga karaniwang problema ng mga gumagawa ng WASM script para sa CVR sa pag-build at sa runtime, ang mga palatandaan ng bawat problema at kung paano ito ayusin.
+description: "Karaniwang problema sa build at runtime ng mga creator ng CVR WASM, pagkilala sa mga sintomas at paraan ng pag-aayos."
 tags: [wasm, troubleshooting]
 sourceHash: "edf28996e493"
 ---

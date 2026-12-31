@@ -1,6 +1,6 @@
 ---
 title: "Lua の初期設定"
-description: "VSCode と LuaLS 拡張機能で ChilloutVR の Lua スクリプトを編集できるように CCK プロジェクトを設定し、最初のスクリプトアセットを作成します。"
+description: "CCK プロジェクトで VSCode と LuaLS 拡張機能を使う Lua 編集環境を設定し、最初のスクリプトアセットを作成します。"
 tags: [lua, setup, vscode]
 source: "ABI.CCK.Scripting.LuaMenuItems (Assembly-CSharp-Editor.dll)"
 sourceHash: "9325510391c0"

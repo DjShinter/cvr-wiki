@@ -1,9 +1,9 @@
 ---
 title: "파라미터 스트림"
-description: "CVR Parameter Stream의 모든 유형과 CCK에 저장되는 번호, 읽는 값과 범위, 값 적용 방식, 아바타에서 스트림이 동작하는 방식을 설명합니다."
+description: "CVR Parameter Stream의 모든 유형과 저장 번호, 읽는 값과 범위, 값 적용 방식 및 아바타에서의 동작을 설명합니다."
 tags: [avatars, animator, parameter-stream, runtime]
 source: "ABI.CCK.Components.CVRParameterStreamEntry (Assembly-CSharp.dll)"
-sourceHash: "b1f0f46ba12b"
+sourceHash: "add4fa130a4f"
 ---
 
 [CVR Parameter Stream](/cck/components/cvr-parameter-stream)은 시각, 마이크 음소거 상태, 핑, 리지드바디의 속력 등 실시간 게임 데이터를 스크립트 없이 Animator 파라미터에 전달하는 컴포넌트입니다. 이 문서에서는 모든 스트림 유형의 CCK 저장 번호와 읽는 값, 값의 범위를 정리하고 값 적용 방식을 설명합니다. 컴포넌트의 필드와 업데이트 조건, 각 유형에 필요한 다른 컴포넌트는 컴포넌트 문서에서 확인할 수 있습니다.

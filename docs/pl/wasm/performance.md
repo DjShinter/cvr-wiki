@@ -1,8 +1,8 @@
 ---
 title: Wydajność
-description: "Wydajne skrypty WASM w CVR: koszt wywołań do gry, buforowanie i operacje zbiorcze, unikanie alokacji w każdej klatce, koszt zdarzeń klatkowych i pomiar czasu."
+description: "Wydajność WASM w ChilloutVR: koszt wywołań gry, buforowanie i operacje zbiorcze, unikanie alokacji w każdej klatce i pomiary."
 tags: [wasm, performance]
-sourceHash: "2e989ce0f2f9"
+sourceHash: "adf1ab8b0383"
 ---
 
 Zwykły kod C# wykonywany w skrypcie jest szybki. Czas pochłaniają przede wszystkim wywołania Unity i CVR poza skryptem. Warto więc zachowywać pobrane wartości do ponownego użycia, korzystać z wywołań wykonujących kilka operacji naraz i unikać alokacji pamięci w kodzie wykonywanym co klatkę. Cały ten czas wlicza się do budżetu opisanego na stronie [Limity](limits.md#compute-budget).

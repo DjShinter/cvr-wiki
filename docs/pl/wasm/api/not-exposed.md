@@ -1,9 +1,9 @@
 ---
 title: Niedostępne API
-description: Elementy niedostępne dla skryptów WASM w ChilloutVR w CCK 4.0.3-Preview.2-WASM, skutki prób ich użycia (błąd budowania, brak działania lub wyjątek) i dostępne zamienniki.
+description: "Elementy niedostępne w WASM ChilloutVR, skutki prób ich użycia (błąd budowania, wywołanie bez efektu lub wyjątek) i zamienniki."
 tags: [wasm, api, security]
 source: "WasmScripting.WasmStubs (Assembly-CSharp.dll)"
-sourceHash: "90d3c14866fb"
+sourceHash: "480103ba3e89"
 ---
 
 Skrypt WASM może korzystać wyłącznie z typów Unity, dla których istnieją powiązania, API ChilloutVR i zwykłego kodu C#. Na tej stronie opisano najczęściej spotykane braki, skutki prób użycia niedostępnych składowych oraz dostępne zamienniki.

@@ -1,6 +1,6 @@
 ---
 title: Entrada de CVR
-description: "CVR.CVRInput permite leer el movimiento, la entrada de cámara y el estado de los botones del jugador local en scripts de mundos, props y avatares. Los scripts de mundo también pueden sustituir las entradas."
+description: "CVR.CVRInput lee movimiento, entrada de cámara y botones del jugador local en scripts de mundo, prop y avatar. Los de mundo pueden sustituir las entradas."
 tags: [wasm, api, input]
 source: "CVR.CVRInput (Assembly-CSharp.dll)"
 sourceHash: "88d2cd075136"

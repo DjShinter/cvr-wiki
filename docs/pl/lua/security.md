@@ -1,6 +1,6 @@
 ---
 title: "Bezpieczeństwo skryptów"
-description: "Model zagrożeń i zasady projektowania skryptów Lua w ChilloutVR: brak zaufania do klienta, ograniczanie zakresu i przechowywanie poufnych danych poza skryptem."
+description: "Model zagrożeń i zasady projektowania skryptów Lua w ChilloutVR: brak zaufania do klienta, mały zakres dostępu i zakaz zamieszczania sekretów."
 tags: [lua, security]
 sourceHash: "12e5c9537102"
 ---

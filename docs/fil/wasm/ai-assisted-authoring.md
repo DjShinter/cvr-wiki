@@ -1,8 +1,8 @@
 ---
 title: "Pagsulat ng Script sa Tulong ng AI"
-description: "Paggamit ng Claude, Gemini, ChatGPT o lokal na model ng Ollama sa pagsulat ng mga CVR WASM script na nagko-compile at tumatakbo, kasama ang mga patakaran ng sandbox, system prompt na maaaring i-paste at talaan ng mga dapat suriin."
+description: "Mga WASM script sa ChilloutVR na magko-compile at tatakbo gamit ang Claude, Gemini, ChatGPT o lokal na model: sandbox rules, system prompt at checklist."
 tags: [wasm, ai, authoring]
-sourceHash: "db772a7784b9"
+sourceHash: "9bedf9135059"
 ---
 
 Kayang sumulat ng mga AI assistant ng CVR WASM script kung malinaw sa kanila mula sa simula ang mga pinapayagan ng sandbox. Ibigay sa assistant ang system prompt at ang snapshot ng API na partikular sa CVR sa ibaba, pagkatapos ay suriin ang ginawang script gamit ang talaan sa bandang dulo. Kadalasang pare-pareho ang sanhi ng mga problemang ito: kulang na `[ExternallyVisible]`, mga nakasanayang paraan sa VRChat at mga tawag na para lamang sa world pero ginagamit sa mga script ng prop o avatar.

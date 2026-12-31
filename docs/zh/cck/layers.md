@@ -1,9 +1,9 @@
 ---
 title: "层"
-description: "ChilloutVR 保留的 Unity 层、道具可使用的层、世界加载时对保留层的处理、世界碰撞矩阵以及 Camera Only 层。"
+description: "ChilloutVR 保留的 Unity 层、道具可用的层、世界加载时对保留层的处理、世界碰撞矩阵及 Camera Only 层。"
 tags: [cck, layers, worlds, props, avatars, physics]
 source: "ABI_RC.Core.CVRLayers (Assembly-CSharp.dll)"
-sourceHash: "085a62459203"
+sourceHash: "f53dd2440fa2"
 ---
 
 ChilloutVR 为 Unity 的 32 个层中的大部分指定了固定用途。如果内容使用了不允许的层，游戏会将对象移到其他层。制作世界碰撞、仅阻挡玩家的屏障、需要保留在特定层上的道具，或仅用于便携摄像机拍摄的对象时，都需要了解这些规则。

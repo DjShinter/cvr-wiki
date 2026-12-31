@@ -1,6 +1,6 @@
 ---
 title: UdonSharp 포팅 예제
-description: VRChat 커뮤니티의 UdonSharp 패키지 다섯 개를 CVR WASM 스크립팅으로 포팅한 예제로, 각 패키지에서 유지한 기능과 변경이 필요했던 부분을 설명합니다.
+description: "VRChat 커뮤니티 UdonSharp 패키지 다섯 개의 CVR WASM 포팅 예제로, 각각 유지한 기능과 변경이 필요했던 부분을 설명합니다."
 tags: [wasm, ports, udonsharp, examples]
 sourceHash: "bc40654b6ced"
 ---

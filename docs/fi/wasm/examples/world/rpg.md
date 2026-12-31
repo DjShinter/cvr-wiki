@@ -1,6 +1,6 @@
 ---
 title: Yksin pelattava roolipeli
-description: Maailmassa pelattava yhden pelaajan roolipeli, jossa on terveys- ja kokemuspisteet, tasot, kultaa, kasvava tasonnousun kokemusvaatimus ja tallennukset FileStorage-rajapinnalla.
+description: "Yhden pelaajan roolipeli maailmoihin: HP, XP, tasot, kulta, tasonnousukäyrä ja tallennukset FileStorage-rajapinnalla."
 tags: [wasm, examples, world, game, rpg]
 source: docs/examples/world/RpgGame.cs
 sourceHash: "170fd737bfe1"

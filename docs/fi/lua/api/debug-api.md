@@ -1,6 +1,6 @@
 ---
 title: "DebugAPI"
-description: "Globaali DebugAPI-muuttuja ja sen RuntimeGizmos-piirtotyökalu viivojen, nuolten, muotojen, törmäyttimien, meshien ja tekstin piirtämiseen OnDrawRuntimeGizmos-tapahtumassa."
+description: "Globaali DebugAPI ja RuntimeGizmos: viivojen, nuolten, muotojen, törmäyttimien, meshien ja tekstin piirto OnDrawRuntimeGizmos-tapahtumassa."
 tags: [lua, api, debug, gizmos]
 source: "ABI_RC.API.RuntimeGizmosAPI (Assembly-CSharp.dll)"
 sourceHash: "384fd560a15c"

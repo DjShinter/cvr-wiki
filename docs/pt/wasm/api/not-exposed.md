@@ -1,9 +1,9 @@
 ---
 title: APIs não expostas
-description: APIs indisponíveis para scripts WASM do ChilloutVR no CCK 4.0.3-Preview.2-WASM, consequências das chamadas (erro de build, chamada sem efeito ou exceção) e alternativas.
+description: "APIs indisponíveis em scripts WASM do ChilloutVR, efeitos das tentativas (erro de build, chamada sem efeito ou exceção) e alternativas."
 tags: [wasm, api, security]
 source: "WasmScripting.WasmStubs (Assembly-CSharp.dll)"
-sourceHash: "90d3c14866fb"
+sourceHash: "480103ba3e89"
 ---
 
 Um script WASM tem acesso apenas aos tipos do Unity com binding, à API do ChilloutVR e aos recursos do próprio C#. Esta página reúne as limitações mais comuns, as consequências de tentar usar recursos indisponíveis e as alternativas.

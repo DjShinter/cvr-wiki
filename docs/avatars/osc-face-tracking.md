@@ -1,6 +1,6 @@
 ---
 title: "OSC Face Tracking"
-description: "How OSC face tracking reaches your avatar: floats on /avatar/parameters feed both the animator and face tracking, the eye and Unified Expressions names the OSC modules recognise, the v2/ prefix, the timeout, OSCQuery and the byte order of the face blob."
+description: "How OSC face tracking reaches your avatar: /avatar/parameters floats, eye and Unified Expressions names, the v2/ prefix, OSCQuery and the face blob."
 tags: [avatars, osc, face-tracking, animator]
 source: "ABI_RC.Systems.OSC.Modules.OSCAvatarModule (Assembly-CSharp.dll)"
 ---

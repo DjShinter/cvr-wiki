@@ -1,9 +1,9 @@
 ---
 title: "Mga Event"
-description: "Mga function na tinatawag ng laro sa Lua script ng ChilloutVR para sa mga event ng Unity at ng laro, kung kailan tumatakbo ang mga ito, limitasyon sa oras at kung ano ang nangyayari kapag naglabas ng error ang isa sa mga ito."
+description: "Mga function ng Lua script na tinatawag ng ChilloutVR: Unity event at event sa laro, kailan tumatakbo, limitasyon sa oras at epekto ng error."
 tags: [lua, api, events]
 source: "ABI.CCK.Components.CVRLuaClientBehaviour (Assembly-CSharp.dll)"
-sourceHash: "daa88b16b4de"
+sourceHash: "0a7d68525a41"
 ---
 
 Para tumugon sa isang event, magdeklara ng global na function na kapangalan ng event at tatawagin ito ng laro. May dalawang pangkat ng event. Mula sa mismong component na `CVR Lua ClientBehaviour` ang mga event ng Unity gaya ng `Start`, `Update` at mga callback para sa collision at trigger. Saklaw naman ng mga event ng laro ang mga manlalaro, avatar, prop, koneksiyon sa instance at pagpapalit ng VR mode.

@@ -1,9 +1,9 @@
 ---
 title: "动态模拟：Dynamic Bones、Magica Cloth 与风力"
-description: "当前游戏版本在 avatar 和道具上运行动态模拟的方式，包括 Dynamic Bones、Magica Cloth 1 和 2、跨玩家碰撞、风区、重力同步、传送重置及移除相关组件的内容过滤器。"
+description: "avatar 和道具的 Dynamic Bones、Magica Cloth 1 和 2 及风区的运行方式：跨玩家碰撞、重力同步、传送和过滤器。"
 tags: [avatars, props, dynamics, magica-cloth, dynamic-bones, wind, runtime]
 source: "ABI_RC.Core.Player.CVRDynamicsManager (Assembly-CSharp.dll)"
-sourceHash: "f9a1d757d40c"
+sourceHash: "e823aa84bea6"
 ---
 
 动态模拟用于表现头发、尾巴、耳朵、裙摆和布料等部位随动作自然摆动、弹动或飘动的效果。ChilloutVR 使用 Dynamic Bones、Magica Cloth 1 和 Magica Cloth 2 三套系统实现这些效果。本页介绍 avatar 或道具加载完成后，游戏会覆盖哪些剔除设置，其他玩家的手如何与动态组件发生碰撞，风力和重力如何作用于这些组件，以及观看者的内容过滤器会移除哪些组件。

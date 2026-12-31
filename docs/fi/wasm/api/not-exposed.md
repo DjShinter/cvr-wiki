@@ -1,9 +1,9 @@
 ---
 title: Puuttuvat rajapinnat
-description: ChilloutVR:n WASM-skripteiltä puuttuvat toiminnot CCK:n versiossa 4.0.3-Preview.2-WASM, niiden käytön seuraukset (koontivirhe, toimimaton kutsu tai poikkeus) ja korvaavat ratkaisut.
+description: "ChilloutVR:n WASM-skripteiltä puuttuvat toiminnot, niiden käytön seuraukset (koontivirhe, vaikutukseton kutsu tai poikkeus) ja korvaavat ratkaisut."
 tags: [wasm, api, security]
 source: "WasmScripting.WasmStubs (Assembly-CSharp.dll)"
-sourceHash: "90d3c14866fb"
+sourceHash: "480103ba3e89"
 ---
 
 WASM-skriptin käytettävissä ovat ainoastaan sidotut Unityn tyypit, ChilloutVR:n rajapinta ja tavallinen C#. Sivulla esitellään tavallisimmat puuttuvat toiminnot, niiden kutsumisen seuraukset ja korvaavat ratkaisut.

@@ -1,9 +1,9 @@
 ---
 title: "Seguimiento facial por OSC"
-description: "Cómo llegan los datos de seguimiento facial por OSC al avatar: valores de coma flotante en /avatar/parameters para el Animator y el seguimiento facial, nombres de ojos y de Unified Expressions reconocidos por los módulos OSC, prefijo v2/, tiempo de espera, OSCQuery y orden de los bytes del bloque de datos faciales."
+description: "Seguimiento facial OSC en avatares: float de /avatar/parameters, nombres de ojos y Unified Expressions, prefijo v2/, OSCQuery y bloque de datos faciales."
 tags: [avatars, osc, face-tracking, animator]
 source: "ABI_RC.Systems.OSC.Modules.OSCAvatarModule (Assembly-CSharp.dll)"
-sourceHash: "035d3e909d4f"
+sourceHash: "02034ee2f5f5"
 ---
 
 Las aplicaciones de seguimiento facial del equipo pueden controlar la cara del avatar por OSC de dos maneras, mediante valores de coma flotante individuales en `/avatar/parameters/<Name>` o mediante un único bloque binario de 102 bytes en `/tracking/face/v1`. El juego admite ambos formatos cuando OSC es el módulo de seguimiento facial seleccionado, y el avatar refleja las expresiones a través de sus componentes [CVR Face Tracking](/cck/components/cvr-face-tracking). En esta página se recogen los nombres de los parámetros y el orden de los bytes. Los puertos y el resto de la interfaz OSC se describen en [OSC](/avatars/osc/).

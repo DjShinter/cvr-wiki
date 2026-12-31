@@ -1,6 +1,6 @@
 ---
 title: "Hand Gestures"
-description: "Values the game writes to GestureLeft and GestureRight, how each VR controller type and the desktop and gamepad controls produce them, and how a Lookalike shows your hands."
+description: "The values ChilloutVR writes to GestureLeft and GestureRight, how each VR controller, desktop and gamepad produces them, and how a Lookalike shows hands."
 tags: [avatars, animator, gestures, input]
 source: "ABI_RC.Systems.InputManagement.XR.CVRXRModule (Assembly-CSharp.dll)"
 ---

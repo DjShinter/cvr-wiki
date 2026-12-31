@@ -1,6 +1,6 @@
 ---
 title: "Seguridad para creadores"
-description: "Modelo de amenazas y pautas de diseño para los scripts de Lua de ChilloutVR. El cliente no es una fuente fiable, el alcance debe limitarse y los secretos deben quedar fuera del código."
+description: "Modelo de amenazas y pautas de diseño para Lua en ChilloutVR: el cliente nunca es fiable, el alcance debe ser reducido y los secretos no deben publicarse."
 tags: [lua, security]
 sourceHash: "12e5c9537102"
 ---

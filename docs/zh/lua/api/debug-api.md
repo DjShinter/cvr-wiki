@@ -1,6 +1,6 @@
 ---
 title: "DebugAPI"
-description: "全局对象 DebugAPI 及其 RuntimeGizmos 绘制接口，可在 OnDrawRuntimeGizmos 事件中绘制线段、箭头、形状、碰撞体、网格和文本。"
+description: "全局对象 DebugAPI 的 RuntimeGizmos：在 OnDrawRuntimeGizmos 事件中绘制线段、箭头、形状、碰撞体、网格和文本。"
 tags: [lua, api, debug, gizmos]
 source: "ABI_RC.API.RuntimeGizmosAPI (Assembly-CSharp.dll)"
 sourceHash: "384fd560a15c"

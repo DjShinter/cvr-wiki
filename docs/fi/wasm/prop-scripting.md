@@ -1,9 +1,9 @@
 ---
 title: "Propien skriptaus"
-description: "CVR:n WASM-skriptin mahdollisuudet ja rajoitukset propissa, propin omistajuus ja muiden skriptikopioiden toiminta, propin maailmaan tuoneen pelaajan poistumisen seuraukset sekä tähtäämisen, painallusten, sädetestien ja synkronoinnin toteutus."
+description: "WASM-skriptit propeissa: mahdollisuudet, omistajuus, propin tuoneen pelaajan poistuminen sekä tähtäys-, napsautus-, sädetesti- ja synkronointiohjeet."
 tags: [wasm, prop, guide, physics, input, camera]
 source: "WasmScripting.BindingManager (Assembly-CSharp.dll)"
-sourceHash: "d621a0ccf0ca"
+sourceHash: "a3f527bf71e1"
 ---
 
 Propin skriptiä suoritetaan jokaisessa peliasiakkaassa, jossa propi on ladattuna ja sen skriptit sallittu (oletuksena propin maailmaan tuoneen pelaajan ja hänen ystäviensä peliasiakkaissa). Skriptillä on käytettävissään fysiikkakyselyt, `Camera.main`, pelaajan katselupiste, `CVRInput` ja `Networking`, ja se saa muuttaa oman propinsa objekteja. Syötteen lukemisessa tulee usein vastaan ongelmia, sillä `UnityEngine.Input` palauttaa lukukutsuista `0` tai `false` ilman virhettä eikä peli välitä skripteille `OnMouse*`-tapahtumia. Suuntaa säde kameran `Camera.main` mukaan ja käytä tarvittaessa varalla metodia `GetViewPoint()`. Lue painallukset kentistä `CVRInput.InteractRight` (työpöytätilassa hiiren vasen painike) ja `CVRInput.GripRight` (oikea painike). Käsittele syöte vain propin maailmaan tuoneen pelaajan skriptikopiossa.

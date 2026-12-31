@@ -1,6 +1,6 @@
 ---
 title: Jeu au tour par tour
-description: Un morpion à deux joueurs pour les mondes, dans lequel le joueur dont l’identifiant réseau est le plus petit fait autorité, valide chaque coup et diffuse l’état de la grille.
+description: "Morpion à deux joueurs pour les mondes : le joueur au plus petit identifiant réseau fait autorité, valide chaque coup et diffuse la grille."
 tags: [wasm, examples, world, game, turn-based, networking]
 source: docs/examples/world/TurnBasedGame.cs
 sourceHash: "3803cce71134"

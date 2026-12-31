@@ -1,6 +1,6 @@
 ---
 title: Portage d’exemples UdonSharp
-description: "Six courts exemples UdonSharp issus de la documentation VRChat et leurs équivalents en CVR WASM, du cube en rotation à la communication entre comportements."
+description: "Six exemples courts UdonSharp de la documentation VRChat portés en CVR WASM, du cube en rotation à la communication entre comportements."
 tags: [wasm, ports, udonsharp, quickref]
 source: docs/examples/ports/Snippets
 sourceHash: "cafdcfa439c0"

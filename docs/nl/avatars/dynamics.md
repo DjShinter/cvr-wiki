@@ -1,9 +1,9 @@
 ---
 title: "Dynamica met Dynamic Bones, Magica Cloth en wind"
-description: "Secundaire beweging op avatars en props in de huidige build van het spel, met Dynamic Bones, Magica Cloth 1 en 2, onderlinge botsingen, windzones, gesynchroniseerde zwaartekracht, resets bij teleports en de contentfilters die deze systemen verwijderen."
+description: "ChilloutVR: Dynamic Bones, Magica Cloth 1/2 en windzones op avatars en props, onderlinge botsingen, gesynchroniseerde zwaartekracht, teleports en filters."
 tags: [avatars, props, dynamics, magica-cloth, dynamic-bones, wind, runtime]
 source: "ABI_RC.Core.Player.CVRDynamicsManager (Assembly-CSharp.dll)"
-sourceHash: "f9a1d757d40c"
+sourceHash: "e823aa84bea6"
 ---
 
 Secundaire beweging omvat alles wat uit zichzelf zwaait, veert of wappert, zoals haar, staarten, oren, rokken en andere stoffen. ChilloutVR gebruikt daarvoor drie systemen, namelijk Dynamic Bones, Magica Cloth 1 en Magica Cloth 2. Deze pagina beschrijft wat het spel na het laden van een avatar of prop met deze systemen doet, van het overschrijven van cullinginstellingen en contact met de handen van andere spelers tot de invloed van wind, zwaartekracht en de contentfilters van de kijker.

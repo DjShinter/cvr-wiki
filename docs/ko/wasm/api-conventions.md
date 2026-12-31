@@ -1,8 +1,8 @@
 ---
 title: API 규칙
-description: ChilloutVR WASM API에서 CVR 타입의 Get 및 Set 메서드와 Unity 타입의 속성을 사용하는 방식, 임포트할 네임스페이스, 리스트 복사본과 위치가 바뀐 API를 설명합니다.
+description: "ChilloutVR WASM API: CVR 타입의 Get과 Set 메서드, Unity 타입의 속성, 임포트할 네임스페이스, 리스트 복사본."
 tags: [wasm, api, conventions]
-sourceHash: "2fd8e211de19"
+sourceHash: "e685847facf2"
 ---
 
 WASM API의 CVR 타입은 `Get`과 `Set` 메서드를 사용하고, Unity 타입은 기존 Unity의 속성을 그대로 사용합니다. 이 문서에서는 각 API의 사용 방식과 임포트할 네임스페이스, 일반 Unity 코드와 동작이 다른 부분, 최근 CCK 릴리스에서 변경된 이름을 설명합니다. 아직 비공개 테스트 중에 API가 바뀌므로 이전에 컴파일되던 호출에서 컴파일 오류가 발생하면 이 문서를 확인합니다.

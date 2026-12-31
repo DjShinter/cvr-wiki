@@ -1,9 +1,9 @@
 ---
 title: PlayerPickerin WASM-sovitus
-description: CVR WASM -sovitus Reimajon PickingAvatarsUp-skriptistä (VRChat Udon), jossa nostettava pelaaja seuraa nostajaa verkkoviestien perusteella oman skriptinsä liikuttamana.
+description: "Reimajon PickingAvatarsUp-skriptin sovitus VRChat Udonista ChilloutVR:n WASM-skriptaukseen, jossa nostettava pelaaja seuraa nostajaa verkkoviestien avulla."
 tags: [wasm, ports, udonsharp]
 source: docs/examples/ports/PlayerPicker/PlayerPicker.cs
-sourceHash: "ab777a346efd"
+sourceHash: "0154a080d394"
 ---
 
 Alkuperäinen toteutus nostaa toisen pelaajan ilmaan tarkistamalla käden etäisyyden tämän avatarin luihin ja teleportoimalla pelaajan origon joka ruudulla. CVR WASMissa kukin peliasiakas voi liikuttaa vain omaa paikallista pelaajaansa, joten sovituksessa vastuu siirrosta annetaan nostettavan pelaajan skriptille. Nostaja lähettää kaikille verkkoviestin siitä, että pelaaja on otteessa. Nostettavan pelaajan oma skripti siirtää paikallista pelaajaa kohti nostajaa. Näin toteutus noudattaa turvallisuusrajoja ja näyttää edelleen siltä, että nostaja kantaa toista pelaajaa.

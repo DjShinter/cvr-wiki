@@ -1,6 +1,6 @@
 ---
 title: "Désactivation d’un GameObject dans l’instance d’accueil"
-description: "Masquage d’un GameObject du contenu lorsque le joueur local se trouve dans une instance d’accueil hors ligne, à l’aide de InstancesAPI.IsHomeInstance et d’un objet lié."
+description: "Masquage d’un GameObject du contenu si le joueur local est en instance d’accueil hors ligne, via InstancesAPI.IsHomeInstance et un objet lié."
 tags: [lua, example]
 sourceHash: "67106baf3dd7"
 ---

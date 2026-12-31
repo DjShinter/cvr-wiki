@@ -1,6 +1,6 @@
 ---
 title: "첫 Lua 스크립트"
-description: "ChilloutVR 프롭에서 \"Hello, world!\"를 출력하는 첫 스크립트를 작성하고 업로드한 뒤, 게임에서 출력을 확인하며 Lua의 기본 용어를 익힙니다."
+description: "프롭에서 \"Hello, world!\"를 출력하는 첫 Lua 스크립트를 작성, 업로드하고 게임에서 출력을 확인하며 기본 용어를 익힙니다."
 tags: [lua, tutorial]
 sourceHash: "2d783b45639c"
 ---

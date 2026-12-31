@@ -1,6 +1,6 @@
 ---
 title: "Lua-scriptudvikling"
-description: "ChilloutVR kører Lua-scripts på avatarer, på props og i verdener med en tilpasset MoonSharp-fortolker. Scripts tilknyttes med komponenten CVR Lua ClientBehaviour."
+description: "ChilloutVR kører Lua-scripts på avatarer, props og i verdener med en tilpasset MoonSharp-fortolker via komponenten CVR Lua ClientBehaviour."
 tags: [lua, overview]
 sourceHash: "cc44eca42811"
 ---

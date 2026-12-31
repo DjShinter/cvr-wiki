@@ -1,9 +1,9 @@
 ---
 title: "Ferramentas de teste e desempenho"
-description: "Ferramentas do jogo para testar e otimizar conteúdo: Shader Performance Viewer, modo alternativo para conteúdo sem SPI, MockHMD, gizmos em tempo de execução, logs, conteúdo de teste local, prévia do Lookalike, props offline e opções úteis de inicialização."
+description: "Teste e otimização no jogo: Shader Performance Viewer, MockHMD, gizmos em tempo de execução, logs, conteúdo de teste local e opções de inicialização."
 tags: [cck, testing, performance, debugging, shaders]
 source: "ABI_RC.Systems.ShaderPerformanceViewer.ShaderPerformanceViewer (Assembly-CSharp.dll)"
-sourceHash: "6a4b05ab0bc3"
+sourceHash: "fa7963942af6"
 ---
 
 O ChilloutVR oferece ferramentas que permitem verificar o conteúdo no próprio jogo, além dos testes no editor do Unity. Esta página explica onde encontrá-las, o que elas mostram, quais logs registram o que aconteceu com o conteúdo e o que os outros jogadores veem durante os testes.

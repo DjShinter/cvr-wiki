@@ -1,9 +1,9 @@
 ---
 title: "Lag"
-description: "Unity-lag, som ChilloutVR reserverer, tilladte lag for props, håndtering af reserverede lag ved indlæsning af verdener, verdens kollisionsmatrix og laget Camera Only."
+description: "Reserverede Unity-lag i ChilloutVR, tilladte lag for props, reserverede lag ved indlæsning af verdener, verdens kollisionsmatrix og laget Camera Only."
 tags: [cck, layers, worlds, props, avatars, physics]
 source: "ABI_RC.Core.CVRLayers (Assembly-CSharp.dll)"
-sourceHash: "085a62459203"
+sourceHash: "f53dd2440fa2"
 ---
 
 ChilloutVR har afsat de fleste af Unitys 32 lag til bestemte formål. Spillet flytter objekter fra de lag, som indholdet ikke må bruge. Det har betydning, når du opbygger kollisioner i en verden, laver barrierer, der kun stopper spillere, placerer props på særlige lag eller laver objekter, som kun skal kunne ses gennem det bærbare kamera.

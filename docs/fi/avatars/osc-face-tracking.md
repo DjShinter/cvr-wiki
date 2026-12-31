@@ -1,9 +1,9 @@
 ---
 title: "OSC-kasvonseuranta"
-description: "OSC-kasvonseurannan välitys avatarille, liukulukujen välitys Animatoriin ja kasvonseurantaan osoitteesta /avatar/parameters, OSC-moduulien tunnistamat silmien ja Unified Expressions -ilmeiden nimet, v2/-etuliite, aikakatkaisu, OSCQuery ja kasvonseurannan binäärilohkon tavujärjestys."
+description: "OSC-kasvonseuranta avatarissa: /avatar/parameters-liukuluvut, silmien ja Unified Expressions -nimet, v2/-etuliite, OSCQuery ja kasvojen binäärilohko."
 tags: [avatars, osc, face-tracking, animator]
 source: "ABI_RC.Systems.OSC.Modules.OSCAvatarModule (Assembly-CSharp.dll)"
-sourceHash: "035d3e909d4f"
+sourceHash: "02034ee2f5f5"
 ---
 
 Tietokoneen kasvonseurantasovellukset voivat ohjata avatarin kasvoja OSC:n kautta joko yksittäisillä liukuluvuilla osoitteessa `/avatar/parameters/<Name>` tai yhdellä 102 tavun binäärilohkolla osoitteessa `/tracking/face/v1`. Peli lukee kumpaakin muotoa, kun kasvonseurantamoduuliksi on valittu OSC. Ilmeet näkyvät avatarissa [CVR Face Tracking](/cck/components/cvr-face-tracking) -komponenttien kautta. Tällä sivulla luetellaan parametrinimet ja tavujärjestys. Portit ja muut OSC-toiminnot kuvataan sivulla [OSC](/avatars/osc/).

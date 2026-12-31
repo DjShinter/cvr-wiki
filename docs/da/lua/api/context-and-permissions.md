@@ -1,6 +1,6 @@
 ---
 title: "Kontekst og tilladelser"
-description: "Hvilke spillere der kører et Lua-script i ChilloutVR, hvad det må læse og ændre på avatarer, props og i verdener, og hvilke fejl der opstår ved kald, som ikke er tilladt."
+description: "Hvem der kører ChilloutVRs Lua-scripts, hvad de må læse og ændre på avatarer, props og i verdener, og hvilke fejl afviste kald giver."
 tags: [lua, permissions, security]
 source: "ABI.CCK.Components.CVRLuaClientBehaviour (Assembly-CSharp.dll)"
 sourceHash: "fbaf00101ae7"

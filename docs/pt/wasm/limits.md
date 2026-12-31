@@ -1,9 +1,9 @@
 ---
 title: Limites
-description: Limites de tempo, memória, armazenamento e largura de banda dos scripts WASM no CVR, efeitos de ultrapassá-los, chamadas ao Unity que o jogo restringe ou recusa e formas de respeitar esses limites.
+description: "Limites de tempo, memória, armazenamento e largura de banda em scripts CVR WASM, efeitos de excedê-los e chamadas ao Unity limitadas ou recusadas."
 tags: [wasm, limits]
 source: "WasmScripting.WasmVM (Assembly-CSharp.dll)"
-sourceHash: "1eb92271faed"
+sourceHash: "10ec856e43ee"
 ---
 
 Todo script está sujeito a alguns limites de execução. Há uma cota de tempo para as chamadas ao código, proteções para as chamadas mais arriscadas ao Unity, uma cota de armazenamento por mundo e uma cota de rede por conteúdo. Esta página reúne os valores, os efeitos de ultrapassá-los e as formas de respeitá-los.

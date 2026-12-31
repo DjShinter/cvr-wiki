@@ -1,9 +1,9 @@
 ---
 title: Serialisering
-description: Hvilke verdier fra Inspector som når feltene i et WASM-skript i ChilloutVR, støttede typer og attributter, referanser til objekter og ressurser, UnityEvent-felt og hvilke data som ikke lagres.
+description: "Inspector-verdier som når feltene i WASM-skript i ChilloutVR: støttede typer, objekt- og ressursreferanser, UnityEvent-felt og hva som ikke lagres."
 tags: [wasm, serialization]
 source: "WasmScripting.WasmSerializedAttribute (Assembly-CSharp.dll)"
-sourceHash: "962b1ae39cb3"
+sourceHash: "5145a39ff112"
 ---
 
 Verdiene du angir på et skript i Inspector i Unity, lagres under bygging. Når spillet laster inn innholdet, setter det verdiene tilbake i feltene før `Awake`. Serialiseringens eneste oppgave er å overføre verdier fra editoren til spillet. Endringer skriptet gjør under kjøring, lagres ikke, og ved hver innlasting brukes verdiene fra Inspector på nytt. Hvis data skal bevares mellom besøk, må et verdensskript skrive dem med [Fillagring](file-storage.md).

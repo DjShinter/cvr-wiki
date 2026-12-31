@@ -1,6 +1,6 @@
 ---
 title: Portage d’AAChair
-description: Portage d’AAChair de Kamishiro (VRChat Udon) vers CVR WASM, dans lequel les sièges du CCK remplacent les stations et le réglage de l’assise dépend de la taille de l’avatar.
+description: "AAChair de Kamishiro (VRChat Udon) porté en CVR WASM : sièges CCK et réglage selon la taille de l’avatar remplacent stations et ajustement par les os."
 tags: [wasm, ports, udonsharp]
 source: docs/examples/ports/AAChair/AutoAdjustSeat.cs
 sourceHash: "07814f6ae411"

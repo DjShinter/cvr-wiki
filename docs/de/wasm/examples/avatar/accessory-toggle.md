@@ -1,9 +1,9 @@
 ---
 title: "Umschalten von Avatar-Zubehör"
-description: "Zwei Möglichkeiten zum Umschalten von Avatar-Zubehör im aktuellen Spiel-Build: ein Toggle in Advanced Settings ohne Skript oder ein tragbares Prop, dessen Skript die Zubehörteile durchschaltet und die Auswahl für Betrachter synchronisiert, bei denen das Skript läuft."
+description: "Avatar-Zubehör in ChilloutVR umschalten: per Toggle in Advanced Settings ohne Skript oder per tragbarem Skript-Prop mit Synchronisierung für Betrachter."
 tags: [wasm, examples, avatar]
 source: docs/examples/avatar/AccessoryToggle.cs
-sourceHash: "c1fd3da0fdae"
+sourceHash: "5f06f12b4ab4"
 ---
 
 Dieses Beispiel blendet Zubehör wie Hüte, Brillen oder einen Schwanz am Avatar ein und aus. Da ein Skript direkt auf dem Avatar dies im aktuellen Spiel-Build nicht leisten kann, kommen zwei Verfahren zum Einsatz. Ein Toggle unter Advanced Settings des Avatars funktioniert ganz ohne Code. Bei der Skriptvariante wird ein Prop am Avatar getragen, dessen Skript die Zubehörteile mit der Sprinttaste durchschaltet und die Auswahl für Betrachter synchronisiert, bei denen das Skript läuft.

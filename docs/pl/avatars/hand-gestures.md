@@ -1,9 +1,9 @@
 ---
 title: "Gesty dłoni"
-description: "Wartości zapisywane przez grę w parametrach GestureLeft i GestureRight, sposób ich wyznaczania na poszczególnych kontrolerach VR, w trybie desktopowym i na gamepadzie oraz wygląd dłoni modelu Lookalike."
+description: "Wartości GestureLeft i GestureRight w ChilloutVR dla poszczególnych kontrolerów VR, trybu desktopowego i gamepada oraz wygląd dłoni modelu Lookalike."
 tags: [avatars, animator, gestures, input]
 source: "ABI_RC.Systems.InputManagement.XR.CVRXRModule (Assembly-CSharp.dll)"
-sourceHash: "f4b47bdb845b"
+sourceHash: "51173e6f70c1"
 ---
 
 Gra zapisuje gest każdej dłoni w parametrach `GestureLeft` i `GestureRight` jako wartość zmiennoprzecinkową od `-1` do `6`. Wartość `-1` oznacza otwartą dłoń, `0` pozycję neutralną, zakres od `0` do `1` pięść o zmiennym stopniu zaciśnięcia, a od `2` do `6` kolejno kciuk w górę, pistolet, wskazanie palcem, znak zwycięstwa i rock and roll. Przyciski i stopnie zgięcia palców odpowiadające poszczególnym wartościom zależą od typu kontrolera.

@@ -1,6 +1,6 @@
 ---
 title: コンパイルエラーとデバッグ
-description: ChilloutVR の WASM スクリプトで発生するエラーとその調べ方を、バリデーターの診断 ID、Unity のビルドエラー、ゲームログに分けて解説します。
+description: "ChilloutVR WASM スクリプトのエラーと調べ方を解説します。バリデーターの ID、Unity のビルドエラー、ゲームログを扱います。"
 tags: [wasm, troubleshooting, validator, debugging, ai]
 source: "WasmScripting.WasmVM (Assembly-CSharp.dll)"
 sourceHash: "a4d470851bbd"

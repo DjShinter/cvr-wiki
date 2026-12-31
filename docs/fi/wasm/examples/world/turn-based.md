@@ -1,6 +1,6 @@
 ---
 title: Vuoropeli
-description: Kahden pelaajan ristinolla maailmoihin. Pelitilasta vastaa pelaaja, jonka verkkotunniste on pienin. Hän tarkistaa jokaisen siirron ja lähettää pelilaudan tilan kaikille.
+description: "Kahden pelaajan ristinolla maailmoihin. Pienimmän verkkotunnisteen pelaaja tarkistaa jokaisen siirron ja lähettää laudan tilan kaikille."
 tags: [wasm, examples, world, game, turn-based, networking]
 source: docs/examples/world/TurnBasedGame.cs
 sourceHash: "3803cce71134"

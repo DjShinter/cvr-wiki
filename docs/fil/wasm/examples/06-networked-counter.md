@@ -1,9 +1,9 @@
 ---
 title: "06: Counter na naka-sync sa network"
-description: Counter na may iisang bilang para sa lahat sa instance. Ang manlalarong may pinakamababang network ID ang may awtoridad at nagpapadala ng mga Reliable na update na naka-pack gamit ang BufferWriter at BufferReader.
+description: "Counter para sa lahat sa instance: may awtoridad ang manlalarong may pinakamababang network ID at nagpapadala ng Reliable update gamit ang BufferWriter."
 tags: [wasm, examples, networking]
 source: docs/examples/06_NetworkedCounter.cs
-sourceHash: "c633f67e1350"
+sourceHash: "23ef4113ad82"
 ---
 
 Ginagamit sa halimbawang ito ang Counter para sa mga pag-click at ibinabahagi ang value nito sa lahat ng nasa instance. Isang manlalaro na may awtoridad ang nagbabago ng `count` at nagpapadala nito sa lahat. Inilalapat ng lahat ng iba pang client ang mga update na natatanggap mula sa manlalarong iyon. Ginagamit dito ang `Networking.SendMessage`, `Networking.OnReceiveMessage`, `BufferWriter` at `BufferReader`, pati ang paglipat ng awtoridad kapag umalis ang manlalarong may awtoridad. Para sa world ang halimbawa.

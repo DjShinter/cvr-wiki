@@ -1,6 +1,6 @@
 ---
 title: AAChair 포팅
-description: Kamishiro의 AAChair(VRChat Udon)를 CVR WASM으로 포팅한 예제입니다. Station은 CCK 좌석으로 바꾸고 아바타의 키에 맞춰 좌석 높이를 조절합니다.
+description: "Kamishiro의 AAChair(VRChat Udon) CVR WASM 포팅: Station, 본 조절을 CCK 좌석, 키 기반 조절로 대체."
 tags: [wasm, ports, udonsharp]
 source: docs/examples/ports/AAChair/AutoAdjustSeat.cs
 sourceHash: "07814f6ae411"

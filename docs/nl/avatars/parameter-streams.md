@@ -1,9 +1,9 @@
 ---
 title: "Parameterstreams"
-description: "Alle streamtypen van CVR Parameter Stream met het nummer dat de CCK opslaat, de bijbehorende waarden en bereiken, de bewerkingen en de werking van een parameterstream op een avatar."
+description: "Alle CVR Parameter Stream-typen met hun opgeslagen nummer, uitgelezen waarden en bereiken, bewerkingen en werking van een stream op avatars."
 tags: [avatars, animator, parameter-stream, runtime]
 source: "ABI.CCK.Components.CVRParameterStreamEntry (Assembly-CSharp.dll)"
-sourceHash: "b1f0f46ba12b"
+sourceHash: "add4fa130a4f"
 ---
 
 Een [CVR Parameter Stream](/cck/components/cvr-parameter-stream) geeft actuele spelgegevens, zoals de tijd, de microfoonstatus van de speler, de ping of de snelheid van een Rigidbody, zonder scripts door aan Animator-parameters. Deze pagina vermeldt alle streamtypen met het nummer dat de CCK ervoor opslaat, de gegevens die elk type uitleest en het bijbehorende waardebereik, gevolgd door de mogelijke bewerkingen. De componentpagina behandelt de velden, de updatevoorwaarden en de andere componenten die per categorie nodig zijn.

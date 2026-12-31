@@ -1,9 +1,9 @@
 ---
 title: "内容过滤"
-description: "游戏加载 avatar、道具和世界时的处理方式，包括玩家的过滤设置和大小限制、avatar 屏蔽、Lookalike 和备用形象、服务器处理、着色器过滤、非 SPI 内容处理及材质实例化。"
+description: "ChilloutVR 加载 avatar、道具和世界时的处理：过滤设置、大小限制、屏蔽、Lookalike、服务器处理和着色器过滤。"
 tags: [cck, avatars, props, worlds, content-filter, shaders]
 source: "ABI_RC.Core.Util.ContentFiltering.ContentFilter (Assembly-CSharp.dll)"
-sourceHash: "5a91f4b0a537"
+sourceHash: "6862615d6623"
 ---
 
 所有 avatar、道具和世界在进入场景前都会经过游戏的内容过滤器。游戏会移除不允许使用的组件和观看者已关闭的组件，必要时替换着色器，并为加载的各个副本复制材质。了解这些规则，有助于排查编辑器中正常显示的内容为何在游戏中消失，以及如何调整内容，让其他玩家也能看到制作时预期的效果。

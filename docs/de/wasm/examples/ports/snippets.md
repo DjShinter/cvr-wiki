@@ -1,6 +1,6 @@
 ---
 title: Portierungen von UdonSharp-Beispielen
-description: "Sechs kurze UdonSharp-Beispiele aus der VRChat-Dokumentation mit ihren Portierungen für CVR WASM, vom rotierenden Würfel bis zur Kommunikation zwischen Behaviours."
+description: "Sechs kurze UdonSharp-Beispiele der VRChat-Dokumentation und ihre CVR-WASM-Portierungen, vom rotierenden Würfel bis zur Kommunikation zwischen Behaviours."
 tags: [wasm, ports, udonsharp, quickref]
 source: docs/examples/ports/Snippets
 sourceHash: "cafdcfa439c0"

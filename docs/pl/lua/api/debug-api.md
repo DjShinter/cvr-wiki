@@ -1,6 +1,6 @@
 ---
 title: "DebugAPI"
-description: "Globalny obiekt DebugAPI i mechanizm RuntimeGizmos do rysowania linii, strzałek, kształtów, koliderów, siatek i tekstu podczas obsługi zdarzenia OnDrawRuntimeGizmos."
+description: "Globalny obiekt DebugAPI i RuntimeGizmos: linie, strzałki, kształty, kolidery, siatki i tekst rysowane w zdarzeniu OnDrawRuntimeGizmos."
 tags: [lua, api, debug, gizmos]
 source: "ABI_RC.API.RuntimeGizmosAPI (Assembly-CSharp.dll)"
 sourceHash: "384fd560a15c"

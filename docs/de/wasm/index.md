@@ -1,9 +1,9 @@
 ---
 title: WASM-Skripting
-description: WASM-Skripting in ChilloutVR, Möglichkeiten von Welt-, Prop- und Avatarskripten, Antworten auf häufige Fragen sowie Anleitungen, API-Referenz und Beispiele.
+description: "WASM-Skripting in ChilloutVR, Möglichkeiten von Welt-, Prop- und Avatarskripten, häufige Missverständnisse sowie Anleitungen, API-Referenz und Beispiele."
 tags: [wasm, scripting]
 source: "WasmScripting.WasmBehaviour (Assembly-CSharp.dll)"
-sourceHash: "fbde854219f1"
+sourceHash: "1eb8878be023"
 ---
 
 Mit WASM lassen sich Welten, Props und Avatare um C#-Skripte erweitern. Ein `WasmBehaviour` wird ähnlich wie ein `MonoBehaviour` in Unity geschrieben. Beim Erstellen des Builds kompiliert das CCK alle Skripte des Inhalts zu einem WebAssembly-Modul, das das Spiel auf jedem Client, der den Inhalt lädt, in einer Sandbox ausführt.

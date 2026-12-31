@@ -1,6 +1,6 @@
 ---
 title: "PlayerAPI"
-description: "Ang global na PlayerAPI at ang Player object para sa mga listahan ng manlalaro, mga value ng core parameter ng Animator, mga posisyon, at pagkontrol sa paggalaw, pag-teleport at IK ng lokal na manlalaro."
+description: "PlayerAPI global at Player object: listahan ng manlalaro, core value ng Animator, posisyon, paggalaw, teleport at kontrol ng IK ng lokal na manlalaro."
 tags: [lua, api, player]
 source: "ABI_RC.API.Player (Assembly-CSharp.dll)"
 sourceHash: "f0df5179cb61"

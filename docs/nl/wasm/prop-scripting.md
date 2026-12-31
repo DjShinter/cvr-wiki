@@ -1,9 +1,9 @@
 ---
 title: "Handleiding voor propscripts"
-description: "De mogelijkheden en beperkingen van CVR WASM-propscripts, het eigenaarschap van een prop, het gedrag van de andere kopieën, wat er gebeurt als de speler die de prop heeft gespawnd vertrekt en voorbeelden voor richten, klikken, raycasts en synchronisatie."
+description: "ChilloutVR WASM-propscripts: mogelijkheden, eigenaarschap, vertrek van de speler die de prop spawnde, voorbeelden voor richten, klikken, raycasts en sync."
 tags: [wasm, prop, guide, physics, input, camera]
 source: "WasmScripting.BindingManager (Assembly-CSharp.dll)"
-sourceHash: "d621a0ccf0ca"
+sourceHash: "a3f527bf71e1"
 ---
 
 Een propscript draait op elke client waarop de prop is geladen en die uitvoering van het script toestaat (standaard die van de speler die de prop heeft gespawnd en diens vrienden). Het script kan fysicaquery's uitvoeren en heeft toegang tot `Camera.main`, het kijkpunt van de speler, `CVRInput` en `Networking`. Het mag objecten binnen de eigen prop wijzigen. Bij invoer gaat het vaak mis: leesbewerkingen via `UnityEngine.Input` geven zonder foutmelding `0` of `false` terug en het spel stuurt nooit `OnMouse*`-gebeurtenissen naar scripts. Gebruik `Camera.main` om te richten, met `GetViewPoint()` als alternatief. Lees klikken uit via `CVRInput.InteractRight` (de linkermuisknop in desktopmodus) en `CVRInput.GripRight` (de rechtermuisknop) en verwerk de invoer alleen in de kopie van het script op de client van de speler die de prop heeft gespawnd.

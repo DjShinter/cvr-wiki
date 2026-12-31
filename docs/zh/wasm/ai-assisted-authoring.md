@@ -1,8 +1,8 @@
 ---
 title: "AI 辅助脚本编写"
-description: "让 Claude、Gemini、ChatGPT 或本地 Ollama 模型编写可以编译并运行的 CVR WASM 脚本，附沙箱规则、可直接使用的系统提示词及脚本检查清单。"
+description: "让 Claude、Gemini、ChatGPT 或本地模型编写可编译运行的 ChilloutVR WASM 脚本：沙箱规则、系统提示词和检查清单。"
 tags: [wasm, ai, authoring]
-sourceHash: "db772a7784b9"
+sourceHash: "9bedf9135059"
 ---
 
 AI 助手可以编写 CVR WASM 脚本，但必须事先告知助手沙箱允许哪些操作。将下方的系统提示词和 CVR 专用 API 的绑定快照交给助手，再按文末的清单检查生成的代码。AI 生成的脚本出错，大多是因为漏写 `[ExternallyVisible]`、沿用了 VRChat 的写法，或者在道具及 avatar 脚本中使用仅限世界的接口。

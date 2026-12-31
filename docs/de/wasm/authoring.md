@@ -1,9 +1,9 @@
 ---
 title: Erstellung eines WASM-Skripts
-description: Erstellung von WASM-Skripten für ChilloutVR, Regeln für Skriptklassen, Zusammenarbeit von Skripten, Hinzufügen von Skripten zur Laufzeit, Präprozessorsymbole und nicht verfügbare Funktionen von C# und Unity.
+description: "ChilloutVR-WASM-Skripte erstellen: Regeln für Skriptklassen, Aufrufe zwischen Skripten, Hinzufügen zur Laufzeit und fehlende C#-Funktionen."
 tags: [wasm, authoring]
 source: "WasmScripting.WasmBehaviour (Assembly-CSharp.dll)"
-sourceHash: "1f767d644438"
+sourceHash: "9c23dab2c3fb"
 ---
 
 Ein WASM-Skript ist eine C#-Klasse, die von `WasmBehaviour` erbt und als Komponente an einem Objekt in einer Welt, einem Prop oder einem Avatar hängt. Der Aufbau ähnelt einem Unity-`MonoBehaviour`, wobei durch die Kompilierung zu einem Modul in einer Sandbox einige zusätzliche Regeln gelten. Diese Seite beschreibt diese Regeln und die Möglichkeiten der Zusammenarbeit zwischen Skripten.

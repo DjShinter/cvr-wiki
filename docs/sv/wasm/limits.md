@@ -1,9 +1,9 @@
 ---
 title: Begränsningar
-description: Tilldelad körtid, minne, lagringsutrymme och bandbredd för WASM-skript i CVR, med följder vid överskridande, vilka Unity-anrop spelet begränsar eller avvisar och hur skripten håller sig inom gränserna.
+description: "Tilldelad körtid, minne, lagring och bandbredd för WASM-skript i ChilloutVR, följder vid överskridande och vilka Unity-anrop som begränsas eller nekas."
 tags: [wasm, limits]
 source: "WasmScripting.WasmVM (Assembly-CSharp.dll)"
-sourceHash: "1eb92271faed"
+sourceHash: "10ec856e43ee"
 ---
 
 Alla skript omfattas av ett antal begränsningar. Varje skriptanrop får en tilldelad körtid, Unity-anrop som medför större risker omfattas av skyddskontroller, varje värld har en lagringskvot och varje innehållsobjekt har en nätverksbudget. Här beskrivs gränsvärdena, vad som händer när de överskrids och hur skript kan hålla sig inom gränserna.

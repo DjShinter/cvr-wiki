@@ -1,9 +1,9 @@
 ---
 title: "06: Licznik sieciowy"
-description: Gracz o najniższym identyfikatorze sieciowym zarządza licznikiem wspólnym dla całej instancji i rozsyła aktualizacje w trybie Reliable. Dane wiadomości są zapisywane przez BufferWriter i odczytywane przez BufferReader.
+description: "Wspólny licznik instancji: gracz o najniższym identyfikatorze sieciowym zarządza stanem i rozsyła aktualizacje Reliable zapisane przez BufferWriter."
 tags: [wasm, examples, networking]
 source: docs/examples/06_NetworkedCounter.cs
-sourceHash: "c633f67e1350"
+sourceHash: "23ef4113ad82"
 ---
 
 Ten przykład rozwija licznik kliknięć, udostępniając jego wartość wszystkim graczom w instancji. Stanem zarządza jeden gracz, który zmienia `count` i rozsyła jego wartość, a pozostali klienci stosują otrzymane od niego aktualizacje. Skrypt korzysta z `Networking.SendMessage`, `Networking.OnReceiveMessage`, `BufferWriter` i `BufferReader` oraz przekazuje zarządzanie stanem, gdy gracz pełniący tę rolę opuszcza instancję. Przykład jest przeznaczony do użycia w świecie.

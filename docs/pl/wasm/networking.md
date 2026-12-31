@@ -1,9 +1,9 @@
 ---
 title: Komunikacja sieciowa
-description: Przesyłanie wiadomości w postaci bajtów między kopiami skryptu świata, propa lub avatara na klientach innych graczy, adresaci, tryby dostarczania, limity rozmiaru i tempa wysyłania, wybór gracza zarządzającego stanem, obsługa później dołączających graczy i sprawdzanie odebranych danych.
+description: "Wiadomości bajtowe między kopiami WASM ChilloutVR na innych klientach: gwarancja dostarczenia lub jej brak, limity, zarządzanie stanem, późne dołączanie."
 tags: [wasm, networking]
 source: "WasmScripting.WasmNetworkManager (Assembly-CSharp.dll)"
-sourceHash: "435f8db0950c"
+sourceHash: "253f04f45663"
 ---
 
 U każdego gracza w instancji działa osobna kopia skryptu, a zmiany wprowadzane przez skrypt nie są automatycznie synchronizowane. `Networking.SendMessage` przesyła bajty z jednej kopii do tego samego skryptu na klientach innych graczy, a `Networking.OnReceiveMessage` przekazuje kopii dane wysłane przez pozostałych. Od twórcy zależy, jakie dane są wysyłane, kto zarządza poszczególnymi elementami stanu i jak gracz dołączający później otrzymuje aktualny stan. Mechanizm działa tak samo w światach, propach i avatarach i nie wymaga uprawnień. W przypadku avatarów występuje jednak problem opisany w sekcji [Skrypty avatarów](#avatar-scripts).

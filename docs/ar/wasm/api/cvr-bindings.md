@@ -1,9 +1,9 @@
 ---
 title: واجهة CVR البرمجية
-description: مرجع واجهة ChilloutVR البرمجية حسب النوع (Player، وLocalPlayer، وAvatar، وAvatarPoint، وProp، وPortal، وNetworking، وWasmUtils، وWorld، وWorldSettings، وWorldPermissions، وFileStorage)، مع توقيعات الأعضاء ونتائجها وأنواع المحتوى التي تعمل فيها والكائنات التي يمكن أن تؤثّر فيها.
+description: "واجهة WASM في ChilloutVR حسب النوع (Player وLocalPlayer وAvatar وProp وPortal وNetworking وWorld وFileStorage وغيرها)، وتوقيعات الأعضاء وأين تعمل."
 tags: [wasm, api, cvr]
 source: "CVR.Player (Assembly-CSharp.dll)"
-sourceHash: "f9095a3cefdb"
+sourceHash: "3dac43cd83bc"
 ---
 
 تتيح أنواع ChilloutVR هذه للنصوص البرمجية العثور على اللاعبين والعناصر القابلة للاستدعاء والأفاتارات والبوابات، وتحريك اللاعب المحلي وإرسال رسائل الشبكة وحفظ الملفات. يبيّن المرجع توقيع كل عضو في C# وقيمته المعادة أو وظيفته، وأنواع المحتوى التي يعمل فيها، والتفاصيل اللازمة عند استدعائه.

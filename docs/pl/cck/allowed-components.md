@@ -1,9 +1,9 @@
 ---
 title: "Dozwolone komponenty"
-description: "Komponenty Unity, CCK i innych dostawców dozwolone w avatarach, propach i światach w aktualnym buildzie gry, zachowywane wywołania Unity Event i zdarzeń animacji oraz działanie filtra wobec pozostałych elementów."
+description: "Dozwolone w avatarach, propach i światach ChilloutVR komponenty Unity, CCK i innych dostawców, zachowywane wywołania zdarzeń Unity i los pozostałych."
 tags: [cck, avatars, props, worlds, components, unity-events, reference]
 source: "ABI_RC.Core.Util.ContentFiltering.ContentProfiles (Assembly-CSharp.dll)"
-sourceHash: "d5c72fa6b23c"
+sourceHash: "0dc3fc3a954d"
 ---
 
 Gra utrzymuje listę dozwolonych typów komponentów dla każdego rodzaju zawartości. Podczas wczytywania zawartości usuwa wszystko, czego nie ma na liście. Sprawdź tę stronę, gdy coś działa w edytorze, lecz znika w grze, albo przed oparciem działania propa lub avatara na komponencie dostępnym tylko w światach.

@@ -1,9 +1,9 @@
 ---
 title: Ejecución de scripts
-description: Entorno de ejecución de los scripts de WASM de ChilloutVR, recursos que comparten con otros scripts, representación de las referencias a objetos mediante identificadores, presupuesto de tiempo por llamada y comportamiento ante las excepciones.
+description: "Entorno WASM de ChilloutVR, recursos compartidos por scripts, por qué las referencias son identificadores, presupuesto de tiempo por llamada y excepciones."
 tags: [wasm, architecture]
 source: "WasmScripting.WasmVM (Assembly-CSharp.dll)"
-sourceHash: "9c9543a3a044"
+sourceHash: "a2be016b7f87"
 ---
 
 Al compilar un mundo, un prop o un avatar, el CCK compila todos sus scripts en un único módulo de WebAssembly y el juego ejecuta ese módulo en un entorno aislado junto con el contenido. En esta página se explica qué comparten los scripts, a qué pueden acceder, por qué las referencias a objetos se comportan de forma algo distinta a las de Unity, cuánto puede durar cada llamada y cómo reacciona el juego cuando el código lanza una excepción.

@@ -1,6 +1,6 @@
 ---
 title: "BodyControl"
-description: "Comportamento de estado que ativa ou desativa o IK da cabeça, da pelve, dos braços, das pernas e da locomoção do jogador local ao entrar ou sair de um estado do Animator."
+description: "Comportamento de estado que liga ou desliga o IK da cabeça, pelve, braços, pernas e locomoção do jogador local ao entrar ou sair de um estado do Animator."
 tags: [cck, animator, state-behaviours, ik, avatars]
 source: "ABI.CCK.Components.BodyControl (Assembly-CSharp.dll)"
 sourceHash: "8a8d6f8807b1"

@@ -1,9 +1,9 @@
 ---
 title: BufferReader at BufferWriter
-description: "Sa WasmScripting.BufferWriter, pinagsasama-sama ang mga value bilang mga byte para sa mga mensahe sa network at mga naka-save na file, at binabasa naman ang mga ito ng BufferReader. Kasama rito ang eksaktong ayos ng mga byte at mga error na inilalabas."
+description: "Pag-pack at pagbasa muli ng value bilang byte gamit ang BufferWriter at BufferReader para sa mensahe sa network at saved file: eksaktong ayos at mga error."
 tags: [wasm, api, serialization, networking]
 source: "WasmScripting.BufferWriter (Assembly-CSharp.dll)"
-sourceHash: "e1973bff8162"
+sourceHash: "43a646d50921"
 ---
 
 Kailangang nasa anyong byte ang data para makapagpadala ng mensahe sa network o makapag-save ng file. Pinagsasama-sama ng `WasmScripting.BufferWriter` ang mga numero, vector, array at string sa byte buffer na puwedeng palakihin, at binabasa naman ng `WasmScripting.BufferReader` ang mga ito sa parehong pagkakasunod-sunod. Parehong tumatakbo ang mga ito sa loob ng script nang hindi tumatawag sa laro, kaya gumagana sa mga script ng world, prop at avatar. May overload din ang `Networking.SendMessage` na direktang tumatanggap ng `BufferWriter`.

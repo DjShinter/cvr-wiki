@@ -1,6 +1,6 @@
 ---
 title: "PlayerAPI"
-description: "Globaali PlayerAPI-muuttuja ja Player-objekti. Pelaajaluettelot, Animatorin ydinparametrit ja sijaintitiedot sekä paikallisen pelaajan liikkumisen, teleporttauksen ja IK:n ohjaus."
+description: "PlayerAPI ja Player-objekti: pelaajaluettelot, Animatorin ydinparametrit ja sijainnit sekä paikallisen pelaajan liikkeen, teleporttauksen ja IK:n ohjaus."
 tags: [lua, api, player]
 source: "ABI_RC.API.Player (Assembly-CSharp.dll)"
 sourceHash: "f0df5179cb61"

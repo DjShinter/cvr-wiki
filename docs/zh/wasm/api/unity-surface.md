@@ -1,8 +1,8 @@
 ---
 title: UnityEngine 绑定范围
-description: Unity API 在 ChilloutVR WASM 脚本中的行为、仅限世界脚本的类型和成员、纹理、着色器、物理和音频的安全限制、卸载世界时重置的状态，以及编写脚本时使用的 Unity 2022 名称。
+description: "Unity API 在 ChilloutVR WASM 脚本中的行为：仅限世界的成员、纹理、着色器、物理与音频的安全限制及 Unity 2022 名称。"
 tags: [wasm, api, unity]
-sourceHash: "11708eeb6cd0"
+sourceHash: "0dd4bb909fad"
 ---
 
 脚本使用常规的 Unity API，包括 `UnityEngine`、`UnityEngine.UI`、`TMPro`、`UnityEngine.AI`、`Unity.AI.Navigation`、`UnityEngine.Animations`、`UnityEngine.Rendering`、`UnityEngine.Playables` 和 `UnityEngine.EventSystems`，其中大部分接口的行为与 Unity 一致。本页介绍其中的差异，包括可以修改哪些对象、哪些接口仅限世界脚本、游戏对部分调用施加的限制，以及编写脚本时必须使用的旧版 Unity 名称。[绑定列表](bindings-surface.mdx)列出了所有已绑定成员，每个类型在[类型参考](/wasm/api/types/)中都有独立的页面。

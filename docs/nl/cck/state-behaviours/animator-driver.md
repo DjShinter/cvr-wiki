@@ -1,6 +1,6 @@
 ---
 title: "Animator Driver (state behaviour)"
-description: "State behaviour dat Animator-parameters instelt, kopieert of van een willekeurige of berekende waarde voorziet bij het betreden of verlaten van een toestand."
+description: "State behaviour dat bij het betreden of verlaten van een Animator-toestand parameters instelt, kopieert, willekeurige waarden geeft of berekent."
 tags: [cck, animator, state-behaviours, parameters]
 source: "ABI.CCK.Components.AnimatorDriver (Assembly-CSharp.dll)"
 sourceHash: "14a0dc2a71a2"

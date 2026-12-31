@@ -1,6 +1,6 @@
 ---
 title: UnityEngine Surface
-description: How the Unity API behaves in ChilloutVR WASM scripts, which types and members only world scripts get, the safety limits on textures, shaders, physics and audio, what resets when the world unloads, and the Unity 2022 names to write.
+description: "How the Unity API behaves in ChilloutVR WASM scripts: world-only members, safety limits on textures, shaders, physics and audio, and the Unity 2022 names."
 tags: [wasm, api, unity]
 ---
 

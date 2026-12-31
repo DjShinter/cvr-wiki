@@ -1,6 +1,6 @@
 ---
 title: "Events"
-description: "The functions the game calls on a ChilloutVR Lua script: Unity events and game events, when they run, their time limits, and what happens when one raises an error."
+description: "The functions ChilloutVR calls on a Lua script: Unity events and game events, when they run, their time limits and what happens when one raises an error."
 tags: [lua, api, events]
 source: "ABI.CCK.Components.CVRLuaClientBehaviour (Assembly-CSharp.dll)"
 ---

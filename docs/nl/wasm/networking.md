@@ -1,9 +1,9 @@
 ---
 title: Netwerkcommunicatie
-description: Berichten in bytes uitwisselen tussen kopieën van wereld-, prop- en avatarscripts op andere clients, ontvangers, verzending met en zonder aflevergarantie, netwerkbudgetten, beheer van de gedeelde toestand, spelers die later aansluiten en controle van ontvangen berichten.
+description: "Byteberichten tussen ChilloutVR WASM-scriptkopieën op andere clients: met/zonder aflevergarantie, limieten, wie de toestand bepaalt en wie later aansluit."
 tags: [wasm, networking]
 source: "WasmScripting.WasmNetworkManager (Assembly-CSharp.dll)"
-sourceHash: "435f8db0950c"
+sourceHash: "253f04f45663"
 ---
 
 Elke speler in een instantie voert een eigen kopie van het script uit. Wijzigingen door een script worden niet automatisch gedeeld. Met `Networking.SendMessage` verstuurt een lokale kopie bytes naar hetzelfde script op andere clients. Via `Networking.OnReceiveMessage` ontvangt de lokale kopie de berichten van anderen. Het script bepaalt welke gegevens worden verstuurd, wie welk deel van de toestand beheert en hoe spelers die later aansluiten de actuele toestand ontvangen. Deze API werkt op dezelfde manier in werelden, props en avatars en vereist geen rechten. Voor avatars geldt een beperking, beschreven onder [Avatarscripts](#avatar-scripts).

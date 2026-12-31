@@ -1,9 +1,9 @@
 ---
 title: "Escritura de parámetros"
-description: "Todas las formas de modificar los parámetros del Animator de un avatar durante la ejecución (el menú Advanced Settings, los perfiles, OSC, los activadores, los flujos de parámetros, los controladores de parámetros, Lua y WASM), cuáles se reflejan en los demás clientes y qué reglas comparten."
+description: "Cambios de parámetros del Animator del avatar en ejecución: menú de Advanced Settings, OSC, activadores, flujos, Lua y WASM, y cuáles se sincronizan."
 tags: [avatars, animator, runtime, scripting]
 source: "ABI_RC.Core.Player.PlayerSetup (Assembly-CSharp.dll)"
-sourceHash: "7685783d392e"
+sourceHash: "d9a181474632"
 ---
 
 Los parámetros del Animator de un avatar pueden cambiar desde el menú Advanced Settings, las aplicaciones de OSC, los componentes del CCK instalados en el avatar y los scripts. Que los demás jugadores vean un cambio depende del mecanismo de escritura y del propio parámetro. Esta página sirve para diagnosticar los cambios que solo se ven en el cliente local y las escrituras que parecen no tener efecto.

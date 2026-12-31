@@ -1,9 +1,9 @@
 ---
 title: "Avatar: Växling av tillbehör"
-description: "Två sätt att växla avatartillbehör i den aktuella spelbuilden, antingen med en Toggle i Advanced Settings utan skript eller med en skriptstyrd prop som bärs på avataren och synkroniserar valet för de betraktare vars klienter kör skriptet."
+description: "Två sätt att växla avatartillbehör i ChilloutVR: en Toggle i Advanced Settings utan skript eller en skriptstyrd prop på avataren som synkas för betraktare."
 tags: [wasm, examples, avatar]
 source: docs/examples/avatar/AccessoryToggle.cs
-sourceHash: "c1fd3da0fdae"
+sourceHash: "5f06f12b4ab4"
 ---
 
 Exemplet visar och döljer avatartillbehör som hattar, glasögon och svansar. Ett skript på själva avataren kan inte göra det i den aktuella spelbuilden. Här beskrivs därför två fungerande lösningar, en Toggle i avatarens Advanced Settings helt utan kod och en prop som bärs på avataren, där skriptet växlar mellan tillbehören med sprintknappen och synkroniserar valet för de betraktare vars klienter kör skriptet.

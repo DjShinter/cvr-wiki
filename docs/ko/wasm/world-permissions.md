@@ -1,9 +1,9 @@
 ---
 title: 월드 권한
-description: 월드 스크립트에서 실제 사용자 ID, 파일 저장소와 할당량, 플레이어가 넣은 파일 읽기 권한을 요청하는 방법과 플레이어에게 표시되는 화면, 스크립트에서 응답을 받아 처리하는 방법을 다룹니다.
+description: "월드 스크립트의 선택 권한(실제 사용자 ID, 파일 저장소, 플레이어 자신의 파일) 요청, 플레이어에게 보이는 내용과 응답 처리 방법입니다."
 tags: [wasm, permissions, world]
 source: "WasmScripting.WorldPermissionsManager (Assembly-CSharp.dll)"
-sourceHash: "1533bfa29b42"
+sourceHash: "6c3a99053c37"
 ---
 
 월드 스크립트는 플레이어의 실제 사용자 ID, 할당량이 정해진 파일 저장소, 플레이어가 월드의 저장소 폴더에 넣은 파일 읽기 등의 선택적 권한을 요청할 수 있습니다. `WorldPermissions.Request`로 요청하면 플레이어가 퀵 메뉴의 권한 페이지에서 승인 여부를 결정하고, 스크립트는 `OnWorldPermissionsChanged`에서 응답을 받습니다. 월드 스크립트만 권한을 요청할 수 있으며 플레이어가 거부해도 월드는 계속 동작해야 합니다.

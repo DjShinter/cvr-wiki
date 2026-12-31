@@ -1,6 +1,6 @@
 ---
 title: Exempel
-description: Sex WASM-exempel som bygger vidare på varandra, från loggning till nätverkssynkroniserat tillstånd, samt exempel per kontext för avatarer, props och världar och porteringar från UdonSharp.
+description: "Sex WASM-exempel som bygger på varandra från loggning till nätverkssynkat tillstånd, exempel för avatarer, props och världar samt UdonSharp-porteringar."
 tags: [wasm, examples]
 sourceHash: "3527be6aa954"
 ---

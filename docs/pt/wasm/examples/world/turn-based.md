@@ -1,6 +1,6 @@
 ---
 title: Jogo por turnos
-description: Jogo da velha para dois jogadores em mundos, no qual uma única autoridade, o jogador com o menor ID de rede, valida cada jogada e envia o tabuleiro a todos.
+description: "Jogo da velha para dois jogadores em mundos: uma única autoridade, o jogador com o menor ID de rede, valida cada jogada e envia o tabuleiro a todos."
 tags: [wasm, examples, world, game, turn-based, networking]
 source: docs/examples/world/TurnBasedGame.cs
 sourceHash: "3803cce71134"

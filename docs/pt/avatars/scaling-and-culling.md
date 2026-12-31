@@ -1,9 +1,9 @@
 ---
 title: "Escala e culling"
-description: "Escala universal de avatares na build atual do jogo (limites, aplicação da escala, avatares genéricos, animações de escala legadas, configurações e OSC), além do culling de avatares remotos, sua representação por Lookalikes, o descarregamento e a redução dos dados de rede."
+description: "Escala universal de avatares (intervalo, avatares genéricos, escala legada, OSC) e culling, exibição de Lookalikes e descarregamento de avatares remotos."
 tags: [avatars, runtime, scaling, culling, network, osc]
 source: "ABI_RC.Systems.AvatarScaling.UniversalScaling (Assembly-CSharp.dll)"
-sourceHash: "9139927e76e3"
+sourceHash: "b5d2b85bf110"
 ---
 
 É possível redimensionar qualquer avatar dentro do jogo, mesmo que o criador não tenha configurado um menu de escala. O jogo também pode ocultar um avatar remoto, substituí-lo pelo Lookalike correspondente ou reduzir a quantidade de dados de rede recebidos quando quem visualiza a cena não precisa deles. Esses mecanismos determinam o comportamento da escala da raiz, do Animator e do rosto do avatar na tela dos demais jogadores.

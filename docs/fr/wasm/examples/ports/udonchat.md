@@ -1,9 +1,9 @@
 ---
 title: Portage d’UdonChat
-description: Portage du contrôleur principal et de la méthode de traitement des événements d’UdonChat vers CVR WASM, avec des appels directs et des messages réseau explicites qui remplacent les appels par nom d’EventReceiver.
+description: "Portage du contrôleur et du traitement des événements d’UdonChat en ChilloutVR WASM : appels directs et réseau explicite remplacent les appels par nom."
 tags: [wasm, ports, udonsharp]
 source: docs/examples/ports/UdonChat/ChatController.cs
-sourceHash: "55636cfb8507"
+sourceHash: "199b1896ca82"
 ---
 
 Le principe d’UdonChat s’adapte directement à CVR WASM. Le script lit le contenu d’un `InputField`, diffuse le message et l’affiche dans un journal. Les scripts WASM peuvent appeler directement les méthodes les uns des autres. Le portage remplace donc le bus d’événements UdonStringEvent (`EventReceiver.SendEvent(name, payload)`) par une référence et un appel de méthode. Le clavier intégré au monde n’a pas été porté, puisque CVR propose déjà la saisie de texte et que les 13 scripts de gestion des touches seraient superflus.

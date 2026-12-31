@@ -1,6 +1,6 @@
 ---
 title: "UnityEngine のバインディング"
-description: "ChilloutVR の Lua から UnityEngine、UnityEngine.AI、UnityEngine.UI の各モジュールを通じて利用できる Unity の型。"
+description: "Lua の UnityEngine、UnityEngine.AI、UnityEngine.UI モジュールで使える Unity の型を紹介します。"
 tags: [lua, api, bindings, unity]
 source: "ABI.Scripting.CVRSTL.Common.Modules.UnityEngineLuaModule (Assembly-CSharp.dll)"
 sourceHash: "b7b9d572684d"

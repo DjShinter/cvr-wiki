@@ -1,9 +1,9 @@
 ---
 title: PlayerPicker の CVR WASM 移植例
-description: Reimajo の PickingAvatarsUp（VRChat Udon）の CVR WASM 移植例です。持ち上げた側が相手を直接移動させる代わりに、持ち上げられた側がネットワークメッセージを受信して追従します。
+description: "Reimajo の PickingAvatarsUp（VRChat Udon）の CVR WASM 移植例です。持ち上げられた側は通信メッセージで追従します。"
 tags: [wasm, ports, udonsharp]
 source: docs/examples/ports/PlayerPicker/PlayerPicker.cs
-sourceHash: "ab777a346efd"
+sourceHash: "0154a080d394"
 ---
 
 移植元では、手と相手のボーンの距離を調べてプレイヤーをつかみ、そのプレイヤーの原点を毎フレームテレポートさせます。CVR WASM でクライアントが移動させられるのはローカルプレイヤーだけなので、移植版では移動を処理する側を逆にします。持ち上げる側が相手をつかんでいることをメッセージで配信し、持ち上げられた側のスクリプトが、そのクライアントのローカルプレイヤーを持ち上げた側へ移動させます。セキュリティ上の制約を守りながら、相手を持ち上げる動きを再現できます。

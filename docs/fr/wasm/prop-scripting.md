@@ -1,9 +1,9 @@
 ---
 title: "Scripts WASM pour les props"
-description: "Possibilités et restrictions des scripts WASM pour les props de CVR, rôle du propriétaire et des autres copies, départ du joueur qui a fait apparaître le prop, et exemples de visée, de détection des clics, de lancer de rayon et de synchronisation."
+description: "Scripts WASM de prop : possibilités, propriétaire, départ du joueur qui a fait apparaître le prop, visée, clics, lancers de rayon et synchronisation."
 tags: [wasm, prop, guide, physics, input, camera]
 source: "WasmScripting.BindingManager (Assembly-CSharp.dll)"
-sourceHash: "d621a0ccf0ca"
+sourceHash: "a3f527bf71e1"
 ---
 
 Un script de prop s’exécute sur tous les clients qui ont chargé le prop et autorisent l’exécution de ses scripts (par défaut, le joueur qui l’a fait apparaître et ses amis). Il dispose des requêtes physiques, de `Camera.main`, du point de vue du joueur, de `CVRInput` et de `Networking`, et peut modifier les objets de son propre prop. La difficulté la plus fréquente concerne les commandes du joueur. Les lectures via `UnityEngine.Input` renvoient `0` ou `false` sans erreur et le jeu ne transmet jamais les événements `OnMouse*` aux scripts. Pour déterminer la direction de visée, utilisez `Camera.main` avec `GetViewPoint()` en solution de repli, détectez les clics avec `CVRInput.InteractRight` (bouton gauche de la souris en mode bureau) et `CVRInput.GripRight` (bouton droit de la souris), puis traitez les commandes uniquement sur la copie du joueur qui a fait apparaître le prop.

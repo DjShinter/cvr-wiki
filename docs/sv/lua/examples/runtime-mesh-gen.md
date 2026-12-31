@@ -1,6 +1,6 @@
 ---
 title: "Meshgenerering vid körning (svajande kub)"
-description: "Ett världsskript som skapar en kubmesh från kod, tilldelar meshen till Mesh Filter och Mesh Collider och får kuben att svaja genom att flytta dess vertexar."
+description: "Ett världsskript som skapar en kubmesh från kod, tilldelar den till Mesh Filter och Mesh Collider och får dess vertexar att svaja."
 tags: [lua, example]
 sourceHash: "5b831cc47d10"
 ---

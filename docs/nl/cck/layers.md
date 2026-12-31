@@ -1,9 +1,9 @@
 ---
 title: "Lagen"
-description: "De gereserveerde Unity-lagen van ChilloutVR, de toegestane lagen voor props, de verwerking van gereserveerde lagen bij het laden van werelden, de botsingsmatrix en de cameralaag."
+description: "Gereserveerde Unity-lagen van ChilloutVR, lagen voor props, gereserveerde lagen bij het laden van werelden, wereldbotsingsmatrix en exclusieve cameralaag."
 tags: [cck, layers, worlds, props, avatars, physics]
 source: "ABI_RC.Core.CVRLayers (Assembly-CSharp.dll)"
-sourceHash: "085a62459203"
+sourceHash: "f53dd2440fa2"
 ---
 
 ChilloutVR geeft de meeste van de 32 Unity-lagen een vaste functie. Het spel verplaatst objecten die op een voor het contenttype verboden laag staan. Dit speelt een rol bij botsingen in werelden, barrières die alleen spelers tegenhouden, props die op een specifieke laag moeten blijven en objecten die alleen met de draagbare camera zichtbaar mogen zijn.

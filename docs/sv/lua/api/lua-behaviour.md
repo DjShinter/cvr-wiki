@@ -1,6 +1,6 @@
 ---
 title: "Lua Behaviour"
-description: "Medlemmarna i den globala variabeln Script (CVRLuaClientBehaviour) för att identifiera och stoppa ett skript samt läsa eller anropa ett annat skripts globala variabler och funktioner."
+description: "Medlemmar i globala Script (CVRLuaClientBehaviour): identitet, stopp av skript och läsning av eller anrop till andra skripts globala namn."
 tags: [lua, api]
 source: "ABI.CCK.Components.CVRLuaClientBehaviour (Assembly-CSharp.dll)"
 sourceHash: "2b20db67a9ba"

@@ -1,9 +1,9 @@
 ---
 title: "Gestos de las manos"
-description: "Valores que el juego escribe en GestureLeft y GestureRight, cómo se obtienen con cada tipo de mando de VR, los controles de escritorio y el gamepad, y cómo se representan las manos en un Lookalike."
+description: "Valores de GestureLeft y GestureRight en ChilloutVR: cada mando de VR, escritorio, mando de juego y representación de manos en un Lookalike."
 tags: [avatars, animator, gestures, input]
 source: "ABI_RC.Systems.InputManagement.XR.CVRXRModule (Assembly-CSharp.dll)"
-sourceHash: "f4b47bdb845b"
+sourceHash: "51173e6f70c1"
 ---
 
 El juego escribe el gesto de cada mano en `GestureLeft` y `GestureRight` como un valor de coma flotante de `-1` a `6`. El valor `-1` corresponde a la mano abierta, `0` a la posición neutra y el intervalo de `0` a `1` al cierre gradual del puño. Los valores de `2` a `6` corresponden, en ese orden, al pulgar hacia arriba, la mano en forma de pistola, el índice extendido, la señal de victoria y los cuernos del rock. Los botones y el grado de flexión de los dedos que producen cada valor dependen del tipo de mando.

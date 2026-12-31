@@ -1,9 +1,9 @@
 ---
 title: Pagtawag sa mga script mula sa mga UnityEvent
-description: Paraan ng pagtawag sa method ng ChilloutVR WASM script mula sa UI Button, Toggle, Slider o input field, CVR Interactable o iba pang UnityEvent, kasama ang mga suportadong type ng argument at pag-debug ng tawag na walang epekto.
+description: "Pagtawag sa method ng WASM script sa ChilloutVR mula sa UI Button, Toggle, Slider, CVR Interactable o ibang UnityEvent: mga type ng argument at pag-debug."
 tags: [wasm, unity-events]
 source: "WasmScripting.ExternallyVisibleAttribute (Assembly-CSharp.dll)"
-sourceHash: "48e545845276"
+sourceHash: "817bbde9f529"
 ---
 
 Sa world o prop, puwedeng ikonekta sa method ng script ang UI `Button`, `Toggle`, `Slider`, `Dropdown` o input field, CVR Interactable, o anumang ibang component na may UnityEvent. Sa Inspector ito ginagawa, gaya ng sa karaniwang Unity script. Kailangang `public` ang method, may attribute na `[ExternallyVisible]` at walang argument o may iisang argument na `int`, `float`, `string`, `bool` o `UnityEngine.Object`. Hindi ito direktang matatawag ng mga animation event (tingnan ang [Mga pinagmumulan ng tawag](#where-the-call-can-come-from)).

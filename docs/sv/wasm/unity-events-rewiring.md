@@ -1,9 +1,9 @@
 ---
 title: Skriptanrop från Unity-händelser
-description: Metodanrop i ChilloutVR:s WASM-skript från UI-komponenterna Button, Toggle, Slider eller inmatningsfält, CVR Interactable eller andra UnityEvent, vilka argumenttyper som stöds och felsökning av anrop som inte får någon effekt.
+description: "Anropa WASM-skriptmetoder i ChilloutVR från UI Button, Toggle, Slider, CVR Interactable eller andra UnityEvent. Argumenttyper som stöds och felsökning."
 tags: [wasm, unity-events]
 source: "WasmScripting.ExternallyVisibleAttribute (Assembly-CSharp.dll)"
-sourceHash: "48e545845276"
+sourceHash: "817bbde9f529"
 ---
 
 I en värld eller prop går det att koppla en UI-komponent som `Button`, `Toggle`, `Slider`, `Dropdown` eller ett inmatningsfält, en CVR Interactable eller valfri annan komponent med en Unity-händelse till en metod i skriptet. Kopplingen görs i Inspector på samma sätt som för vanliga Unity-skript. Metoden måste vara `public`, ha attributet `[ExternallyVisible]` och ta antingen inget argument eller ett argument av typen `int`, `float`, `string`, `bool` eller `UnityEngine.Object`. Animationshändelser kan inte anropa metoden direkt (se [Källor till anrop](#where-the-call-can-come-from)).

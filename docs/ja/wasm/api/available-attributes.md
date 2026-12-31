@@ -1,9 +1,9 @@
 ---
 title: WASM スクリプトの C# 属性
-description: ChilloutVR の WASM スクリプトで、どのフィールドの値がゲームに渡るか、ボタンからどのメソッドを呼び出せるか、どの Unity の属性がビルド時に使え、効果があるか、またはビルドエラーになるかを説明します。
+description: "ChilloutVR WASM の C# 属性を解説します。スクリプトに値が届くフィールド、ボタンから呼び出せるメソッド、ビルドエラーになる属性を扱います。"
 tags: [wasm, api, attributes]
 source: "WasmScripting.WasmSerializedAttribute (Assembly-CSharp.dll)"
-sourceHash: "e26fb788037a"
+sourceHash: "34a4c0f9f1b7"
 ---
 
 WASM スクリプトでは、属性によって Inspector のどのフィールドの値がゲーム内のスクリプトに渡るか、ボタンなどの UnityEvent からどのメソッドを呼び出せるかが決まります。CVR は `WasmScripting` 名前空間に `[WasmSerialized]`、`[NonWasmSerialized]`、`[ExternallyVisible]` を追加しています。Unity の属性もいくつか使えますが、よく使われる属性の中にはビルドエラーの原因になるものもあります。

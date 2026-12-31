@@ -1,9 +1,9 @@
 ---
 title: LocalPlayer.CharacterController
-description: "CVR.LocalPlayer.CharacterController でローカルプレイヤーの速度、摩擦、ジャンプ、重力、力、テレポート、移動の固定を読み取り、調整する方法と、全シグネチャ、Reset() で復元される値を説明します。"
+description: "LocalPlayer.CharacterController でローカルプレイヤーの速度、摩擦、ジャンプ、重力、力、テレポート、移動固定を読み取り調整します。"
 tags: [wasm, api, player, movement]
 source: "CVR.LocalPlayer.CharacterController (Assembly-CSharp.dll)"
-sourceHash: "1618d0a92b50"
+sourceHash: "83fdd653a7cc"
 ---
 
 `CVR.LocalPlayer.CharacterController` は、ローカルプレイヤーの動きを変えるための静的クラスです。低重力エリアやジャンプ台、加速、テレポート、遊泳や飛行の調整などに利用できます。138 個のメンバーを持ち、常に呼び出しを実行したクライアントのローカルプレイヤーに作用します。

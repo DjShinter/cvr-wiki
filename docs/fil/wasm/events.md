@@ -1,9 +1,9 @@
 ---
 title: Mga Event
-description: Lahat ng event na maaaring matanggap ng WASM script sa ChilloutVR, ang mga signature, kung kailan at sa aling mga client at uri ng content tinatawag ang mga ito, ang mga event ng Unity na hindi tinatawag, at ang pagkakasunod ng pagpapatakbo.
+description: "Lahat ng event na matatanggap ng WASM script sa ChilloutVR: signature, kailan at saan nangyayari, Unity event na hindi nangyayari at ayos ng pagpapatakbo."
 tags: [wasm, events]
 source: "WasmScripting.Enums.ScriptEvent (Assembly-CSharp.dll)"
-sourceHash: "e9b3b6bbe564"
+sourceHash: "7af89165bcaf"
 ---
 
 Tumatanggap ng event ang script kapag may method ito na tumutugma sa pangalan at signature ng event, gaya ng pagtawag ng Unity sa `Update` ng isang `MonoBehaviour`. Nakalista sa pahinang ito ang lahat ng event na ipinapadala ng laro, kung kailan at saan tinatawag ang bawat isa, at ang mga event ng Unity na nako-compile pero hindi tumatakbo sa ChilloutVR.

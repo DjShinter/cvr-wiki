@@ -1,6 +1,6 @@
 ---
 title: "PlayerAPI"
-description: "De globale variabele PlayerAPI en het Player-object: spelerslijsten, kernparameters van de Animator, posities en besturing van beweging, teleportatie en IK voor de lokale speler."
+description: "PlayerAPI en het Player-object: spelerslijsten, kernparameters van de Animator, posities, bewegings-, teleportatie- en IK-besturing voor de lokale speler."
 tags: [lua, api, player]
 source: "ABI_RC.API.Player (Assembly-CSharp.dll)"
 sourceHash: "f0df5179cb61"

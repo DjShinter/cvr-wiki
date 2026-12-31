@@ -1,6 +1,6 @@
 ---
 title: UdonSharp ↔ CVR WASM 대응표
-description: "VRChat 제작자를 위한 포팅 레퍼런스로, UdonSharp의 기본 클래스, 이벤트, 네트워킹, 소유권, 입력에 대응하는 CVR WASM 스크립팅 기능을 설명합니다."
+description: "VRChat 제작자용 포팅 레퍼런스: UdonSharp의 기본 클래스, 이벤트, 네트워킹, 소유권, 입력에 대응하는 CVR WASM 기능."
 tags: [wasm, udonsharp, porting, mapping]
 sourceHash: "14198d6f7af2"
 ---

@@ -1,9 +1,9 @@
 ---
 title: 网络通信
-description: 在其他玩家客户端上的世界、道具或 avatar 脚本副本之间发送字节消息，包括接收者、可靠与不可靠投递、大小和速率限制、权威端的选取、后加入的玩家及接收数据的校验。
+description: "在不同客户端的 ChilloutVR WASM 脚本副本间发送字节消息：可靠与不可靠投递、限制、权威端及后加入的玩家。"
 tags: [wasm, networking]
 source: "WasmScripting.WasmNetworkManager (Assembly-CSharp.dll)"
-sourceHash: "435f8db0950c"
+sourceHash: "253f04f45663"
 ---
 
 实例中的每个玩家都运行各自的脚本副本，脚本修改的状态不会自动同步。`Networking.SendMessage` 可以将本地副本中的字节数据发送给其他玩家客户端上的同一脚本，`Networking.OnReceiveMessage` 则将其他副本发来的消息交给本地副本处理。发送哪些数据、各部分状态由谁管理，以及如何向后加入的玩家同步状态，都由脚本自行决定。这套机制在世界、道具和 avatar 中的用法相同，无须额外权限，但 avatar 存在一个特殊问题，见 [avatar 脚本](#avatar-scripts)。

@@ -1,6 +1,6 @@
 ---
 title: "Sikkerhed for indholdsskabere"
-description: "Trusselsmodel og designregler for Lua-scripts i ChilloutVR. Stol aldrig på klienten, begræns gyldighedsområdet, og hold hemmeligheder ude af udgivet indhold."
+description: "Trusselsmodel og designregler for Lua-scripts i ChilloutVR: stol aldrig på klienten, begræns scriptets omfang, og udgiv aldrig hemmeligheder."
 tags: [lua, security]
 sourceHash: "12e5c9537102"
 ---

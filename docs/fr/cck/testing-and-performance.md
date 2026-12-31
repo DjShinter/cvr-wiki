@@ -1,9 +1,9 @@
 ---
 title: "Outils d’essai et de mesure des performances"
-description: "Outils en jeu pour tester et optimiser le contenu, notamment Shader Performance Viewer, le rendu de secours non-SPI, MockHMD, les gizmos en jeu, les journaux, les essais locaux, l’aperçu du Lookalike, les props hors ligne et les options de lancement utiles."
+description: "Tests et optimisation en jeu : Shader Performance Viewer, MockHMD, gizmos en jeu, journaux, contenu de test local et options de lancement de ChilloutVR."
 tags: [cck, testing, performance, debugging, shaders]
 source: "ABI_RC.Systems.ShaderPerformanceViewer.ShaderPerformanceViewer (Assembly-CSharp.dll)"
-sourceHash: "6a4b05ab0bc3"
+sourceHash: "fa7963942af6"
 ---
 
 ChilloutVR dispose de plusieurs outils qui permettent de vérifier le contenu directement en jeu, en complément de l’éditeur Unity. Cette page indique où les trouver, quelles informations ils affichent, quels journaux consulter pour comprendre ce qui est arrivé au contenu et ce que voient les autres joueurs pendant les essais.

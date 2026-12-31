@@ -1,9 +1,9 @@
 ---
 title: "전역 항목"
-description: "ChilloutVR Lua 스크립트에 기본 제공되는 전역 항목인 require, 헬퍼 함수, 컨텍스트 플래그, 스크립트 자체의 오브젝트, Bound Objects, 게임 API 및 표준 라이브러리를 설명합니다."
+description: "Lua의 모든 초기 전역 항목: require, 헬퍼 함수, 컨텍스트 플래그, Bound Objects, 게임 API, 표준 라이브러리."
 tags: [lua, api, globals]
 source: "ABI.Scripting.CVRSTL.Client.LuaScriptFactory (Assembly-CSharp.dll)"
-sourceHash: "abab6e93d630"
+sourceHash: "8d13ebf7a767"
 ---
 
 모든 스크립트에는 같은 전역 항목이 기본으로 제공됩니다. `require`, 헬퍼 함수 `cast`, `typeof`, `IsValid`, 스크립트의 실행 위치를 나타내는 플래그, 스크립트 자체의 `gameObject`, `transform`, `BoundObjects`, `Script`, 로컬 데이터 저장을 위한 `Storage`, 게임 API 오브젝트 여섯 개가 제공됩니다. 별도로 변수를 선언할 때 이 이름들을 재사용하지 않습니다. 그 밖의 항목은 `require(...)`로 불러옵니다.

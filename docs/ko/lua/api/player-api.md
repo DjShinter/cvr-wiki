@@ -1,6 +1,6 @@
 ---
 title: "PlayerAPI"
-description: "전역 항목 PlayerAPI와 Player 오브젝트에서 플레이어 목록, Animator 핵심 파라미터 값, 위치를 조회하고 로컬 플레이어의 이동, 텔레포트, IK를 제어합니다."
+description: "PlayerAPI와 Player: 플레이어 목록, Animator 핵심 값, 위치, 로컬 플레이어의 이동, 텔레포트, IK 제어."
 tags: [lua, api, player]
 source: "ABI_RC.API.Player (Assembly-CSharp.dll)"
 sourceHash: "f0df5179cb61"

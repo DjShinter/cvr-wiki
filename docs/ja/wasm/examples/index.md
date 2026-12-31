@@ -1,6 +1,6 @@
 ---
 title: サンプル
-description: 基本的なログ出力からネットワークでの状態共有までを段階的に学べる 6 つの WASM サンプルと、アバター、プロップ、ワールドのコンテキスト別サンプル、UdonSharp の移植例を紹介します。
+description: "ログ出力からネットワークでの状態共有まで段階的に学ぶ 6 つの WASM サンプル、アバター、プロップ、ワールド別サンプル、UdonSharp 移植例です。"
 tags: [wasm, examples]
 sourceHash: "3527be6aa954"
 ---

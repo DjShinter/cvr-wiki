@@ -1,6 +1,6 @@
 ---
 title: Compileerfouten en foutopsporing
-description: Mogelijke fouten in WASM-scripts voor ChilloutVR, van validatorcodes en buildfouten in Unity tot logregels uit het spel, en hoe de oorzaak van elke fout te achterhalen is.
+description: "Fouten in ChilloutVR WASM-scripts, van validator-ID's tot Unity-buildfouten en logregels uit het spel, en het opsporen van elke fout."
 tags: [wasm, troubleshooting, validator, debugging, ai]
 source: "WasmScripting.WasmVM (Assembly-CSharp.dll)"
 sourceHash: "a4d470851bbd"

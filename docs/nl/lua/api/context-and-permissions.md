@@ -1,6 +1,6 @@
 ---
 title: "Context en rechten"
-description: "Welke spelers een ChilloutVR Lua-script uitvoeren, wat het script mag uitlezen en wijzigen op avatars, props en werelden, en welke fouten optreden bij niet-toegestane aanroepen."
+description: "Wie ChilloutVR Lua-scripts uitvoert, wat die mogen uitlezen en wijzigen op avatars, props en werelden en welke fouten optreden bij geweigerde aanroepen."
 tags: [lua, permissions, security]
 source: "ABI.CCK.Components.CVRLuaClientBehaviour (Assembly-CSharp.dll)"
 sourceHash: "fbaf00101ae7"

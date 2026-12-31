@@ -1,9 +1,9 @@
 ---
 title: Welteinstellungen
-description: "Mit CVR.WorldSettings lassen sich Props oder andere Spieler per Weltskript für den lokalen Spieler ausblenden, etwa während einer Vorstellung oder in einem Ruheraum. Die Seite beschreibt auch, was der Spieler dabei sieht."
+description: "CVR.WorldSettings: Ausblenden von Props oder anderen Spielern per Weltskript für Shows oder Ruheräume und dessen Auswirkung auf die lokale Spielersicht."
 tags: [wasm, api, world]
 source: "CVR.WorldSettings (Assembly-CSharp.dll)"
-sourceHash: "514182765e19"
+sourceHash: "1ab004f43061"
 ---
 
 Mit `CVR.WorldSettings` kann ein Weltskript Props oder andere Spieler für den lokalen Spieler ausblenden, etwa in einem Kinosaal, während einer Vorstellung oder bei einem Rätsel, das allein gelöst werden soll. Beide Aufrufe ändern ausschließlich die Darstellung auf dem jeweiligen Client und sind nur in Weltskripten wirksam.

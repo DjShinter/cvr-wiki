@@ -1,9 +1,9 @@
 ---
 title: Gebeurtenissen
-description: Alle gebeurtenissen die een WASM-script in ChilloutVR kan ontvangen, met hun signatuur, het moment van activering, de betrokken clients en contenttypen, de Unity-gebeurtenissen die nooit optreden en de uitvoeringsvolgorde.
+description: "Alle gebeurtenissen voor ChilloutVR WASM-scripts: signaturen, wanneer en waar ze optreden, Unity-gebeurtenissen die nooit optreden en uitvoeringsvolgorde."
 tags: [wasm, events]
 source: "WasmScripting.Enums.ScriptEvent (Assembly-CSharp.dll)"
-sourceHash: "e9b3b6bbe564"
+sourceHash: "7af89165bcaf"
 ---
 
 Een script ontvangt een gebeurtenis als het een methode met de naam en signatuur van die gebeurtenis bevat, op dezelfde manier waarop Unity `Update` aanroept op een `MonoBehaviour`. Deze pagina beschrijft alle gebeurtenissen die het spel verstuurt, wanneer en waar ze optreden en welke Unity-gebeurtenissen wel compileren maar nooit worden uitgevoerd in ChilloutVR.

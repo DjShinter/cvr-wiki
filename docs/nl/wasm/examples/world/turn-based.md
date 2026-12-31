@@ -1,6 +1,6 @@
 ---
 title: Beurtspel
-description: Boter-kaas-en-eieren voor twee spelers in een wereld, waarbij de speler met het laagste netwerk-ID elke zet controleert en de bordstand naar alle spelers stuurt.
+description: "Boter-kaas-en-eieren voor twee spelers in werelden: de speler met het laagste netwerk-ID controleert elke zet en verstuurt de bordstand naar iedereen."
 tags: [wasm, examples, world, game, turn-based, networking]
 source: docs/examples/world/TurnBasedGame.cs
 sourceHash: "3803cce71134"

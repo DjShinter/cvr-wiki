@@ -1,6 +1,6 @@
 ---
 title: Networking
-description: Send byte messages between the copies of a world, prop or avatar script on other players' clients, with who receives them, reliable and unreliable delivery, size and rate limits, picking an authority, late joiners and checking what you receive.
+description: "Send byte messages between copies of a ChilloutVR WASM script on other clients: reliable and unreliable delivery, limits, authority and late joiners."
 tags: [wasm, networking]
 source: "WasmScripting.WasmNetworkManager (Assembly-CSharp.dll)"
 ---

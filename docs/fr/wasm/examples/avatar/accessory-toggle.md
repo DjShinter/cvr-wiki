@@ -1,9 +1,9 @@
 ---
 title: "Avatar : bascule des accessoires"
-description: "Deux façons d’afficher ou de masquer les accessoires d’un avatar dans la version actuelle du jeu : une bascule sans script dans Advanced Settings ou un prop à porter dont le script fait défiler les accessoires et synchronise les clients qui l’exécutent."
+description: "Bascule d’accessoires d’avatar dans ChilloutVR : sans script dans Advanced Settings ou via un prop à porter avec script synchronisé entre spectateurs."
 tags: [wasm, examples, avatar]
 source: docs/examples/avatar/AccessoryToggle.cs
-sourceHash: "c1fd3da0fdae"
+sourceHash: "5f06f12b4ab4"
 ---
 
 Cet exemple permet d’afficher ou de masquer des accessoires sur un avatar, comme un chapeau, des lunettes ou une queue. Dans la version actuelle du jeu, un script placé sur l’avatar lui-même ne peut pas le faire. Deux solutions fonctionnent néanmoins : une bascule dans Advanced Settings sur l’avatar, sans aucune ligne de code, ou un prop à porter sur l’avatar dont le script fait défiler les accessoires avec le bouton de sprint et synchronise les clients qui l’exécutent.

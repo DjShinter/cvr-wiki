@@ -1,8 +1,8 @@
 ---
 title: Rajapinnan käytännöt
-description: ChilloutVR:n WASM-rajapinnan rakenne, CVR-tyyppien Get- ja Set-metodit, Unity-tyyppien ominaisuudet, tuotavat nimiavaruudet, listojen kopiot sekä siirtyneet rajapinnan osat.
+description: "ChilloutVR:n WASM-rajapinnan rakenne: CVR-tyyppien Get- ja Set-metodit, Unity-tyyppien ominaisuudet, tuotavat nimiavaruudet ja listoista saatavat kopiot."
 tags: [wasm, api, conventions]
-sourceHash: "2fd8e211de19"
+sourceHash: "e685847facf2"
 ---
 
 WASM-rajapinnan CVR-tyypit käyttävät `Get`- ja `Set`-metodeja, kun taas Unity-tyypeillä on Unitysta tutut ominaisuudet. Sivulla kuvataan rajapinnan rakenne, tarvittavat nimiavaruudet, tavallisesta Unity-koodista poikkeavat toimintatavat sekä viime CCK-julkaisuissa muuttuneet nimet. Rajapinta muuttuu edelleen suljetun testauksen aikana, joten tarkista tilanne tältä sivulta, jos aiemmin toiminut kutsu ei enää käänny.

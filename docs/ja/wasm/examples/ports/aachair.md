@@ -1,6 +1,6 @@
 ---
 title: AAChair の移植
-description: Kamishiro による VRChat Udon 版 AAChair の CVR WASM 移植例です。ステーションとボーンに基づく座面調整を、CCK の座席とアバターの身長に応じた調整に置き換えます。
+description: "Kamishiroの AAChair（VRChat Udon）の CVR WASM 移植で、ステーション・ボーンの座面調整を CCK 座席・身長調整に替えます。"
 tags: [wasm, ports, udonsharp]
 source: docs/examples/ports/AAChair/AutoAdjustSeat.cs
 sourceHash: "07814f6ae411"

@@ -1,6 +1,6 @@
 ---
 title: WASM CCK の変更履歴
-description: CVR WASM CCK の初回テストプレビューから 4.0.3-Preview.2-WASM まで、配布されたパッケージとの照合をもとに変更履歴をまとめています。
+description: "CVR WASM CCK の初回テストプレビューから 4.0.3-Preview.2-WASM までの全変更履歴を配布パッケージと照合してまとめます。"
 tags: [wasm, changelog, history]
 sourceHash: "c5dedabde4ff"
 ---

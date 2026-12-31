@@ -1,9 +1,9 @@
 ---
 title: "Lookalikes"
-description: "Vad andra spelare ser när avataren inte visas: den Lookalike som ChilloutVR:s servrar skapar för varje uppladdad avatar, reservfiguren, status på namnskylten, avatarägarens Lookalike-inställningar, spelarnas val och hur funktionen testas."
+description: "Vad andra spelare ser när avataren inte visas: en Lookalike från varje uppladdad avatar, reservfigur, avatarägarens Lookalike-inställningar och testning."
 tags: [avatars, runtime, content-filter]
 source: "ABI_RC.Systems.Lookalikes.LookalikeSystem (Assembly-CSharp.dll)"
-sourceHash: "f67e0101e231"
+sourceHash: "43b9e84eaffb"
 ---
 
 En Lookalike är en förenklad kopia av en uppladdad avatar som ChilloutVR:s servrar skapar. Andra spelares klienter visar kopian i avatarens ställe när själva avataren inte visas, till exempel under nedladdning, när den döljs på grund av avstånd, när innehållsfiltren blockerar den eller när en version för spelarens plattform saknas. Funktionen kräver ingen konfiguration i Unity. Avatarens ägare bestämmer om kopian ska vara tillgänglig för andra spelare, och behöver därför känna till vad den kan visa och vilka begränsningar den har.

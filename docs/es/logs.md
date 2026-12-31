@@ -1,6 +1,6 @@
 ---
 title: "Registros del juego"
-description: "Dónde escribe ChilloutVR el registro, cómo abrirlo desde el juego, qué información contiene y dónde consultar el registro del editor de Unity al compilar con el CCK."
+description: "Ubicación del registro de ChilloutVR, cómo abrirlo desde el juego, qué contiene y registro del editor de Unity para las compilaciones del CCK."
 tags: [logs, troubleshooting, support]
 source: "ABI_RC.Core.InteractionSystem.ViewManager (Assembly-CSharp.dll)"
 sourceHash: "cd1138ff0de6"

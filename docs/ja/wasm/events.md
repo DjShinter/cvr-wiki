@@ -1,9 +1,9 @@
 ---
 title: イベント
-description: ChilloutVR の WASM スクリプトが受け取る全イベントのシグネチャ、発火するタイミング、対象のクライアントとコンテンツの種類、発火しない Unity イベント、実行順序を説明します。
+description: "ChilloutVR WASM の全イベントのシグネチャ、発火するタイミングと場所、発火しない Unity イベント、実行順序を解説します。"
 tags: [wasm, events]
 source: "WasmScripting.Enums.ScriptEvent (Assembly-CSharp.dll)"
-sourceHash: "e9b3b6bbe564"
+sourceHash: "7af89165bcaf"
 ---
 
 Unity が `Update` を `MonoBehaviour` 上で呼び出すのと同じように、イベントの名前とシグネチャに合ったメソッドを定義すると、スクリプトでそのイベントを受け取れます。ゲームが配信するすべてのイベントと、その発火条件や対象、コンパイルできても ChilloutVR では実行されない Unity イベントを紹介します。

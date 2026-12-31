@@ -1,9 +1,9 @@
 ---
 title: Uprawnienia świata
-description: Wnioskowanie o dodatkowe uprawnienia skryptu świata (rzeczywiste identyfikatory użytkowników, miejsce na pliki i jego limit oraz odczyt plików gracza), widok gracza i obsługa odpowiedzi w skrypcie.
+description: "Prośby o dodatkowe uprawnienia skryptu świata (rzeczywiste ID użytkowników, miejsce na pliki, pliki gracza), widok gracza i obsługa odpowiedzi."
 tags: [wasm, permissions, world]
 source: "WasmScripting.WorldPermissionsManager (Assembly-CSharp.dll)"
-sourceHash: "1533bfa29b42"
+sourceHash: "6c3a99053c37"
 ---
 
 Skrypt świata może poprosić gracza o kilka dodatkowych uprawnień, które pozwalają pobierać rzeczywiste identyfikatory użytkowników, przechowywać pliki w ramach określonego limitu miejsca oraz odczytywać pliki umieszczone przez gracza w katalogu przechowywania plików danego świata. Skrypt składa wniosek za pomocą `WorldPermissions.Request`, gracz podejmuje decyzję na stronie w szybkim menu, a skrypt otrzymuje odpowiedź w zdarzeniu `OnWorldPermissionsChanged`. O uprawnienia mogą występować tylko skrypty świata, a świat powinien działać również wtedy, gdy gracz odmówi zgody.

@@ -1,9 +1,9 @@
 ---
 title: 构建流程
-description: 点击 Build & Test 或 Build & Upload 后 ChilloutVR WASM 脚本的构建流程、首次构建安装的工具、构建错误的位置和解读方法、Debug 和 Release 构建，以及 CCK Wasm Project Descriptor。
+description: "Build & Test 或 Build & Upload 时的 WASM 构建流程、首次构建安装的内容、构建错误解读及 Debug 和 Release 构建。"
 tags: [wasm, build]
 source: "WasmBuildUtility (Assembly-CSharp-Editor.dll)"
-sourceHash: "d00b8bed260a"
+sourceHash: "6bd203f7a9c0"
 ---
 
 每次使用 CCK 构建世界、道具或 avatar 时，无论在 CCK 控制面板中点击 Build & Test 还是 Build & Upload，都会编译脚本。本页介绍脚本的构建流程、首次构建时安装的工具、构建失败时的排查方法，以及 CCK Wasm Project Descriptor 中的设置。

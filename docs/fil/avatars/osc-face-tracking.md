@@ -1,9 +1,9 @@
 ---
 title: "Face tracking gamit ang OSC"
-description: "Pagpasa ng face tracking sa avatar gamit ang OSC, kabilang ang mga float sa /avatar/parameters para sa Animator at face tracking, mga pangalan para sa mata at Unified Expressions na kinikilala ng mga OSC module, prefix na v2/, timeout, OSCQuery at pagkakasunod-sunod ng mga byte sa face blob."
+description: "OSC face tracking sa avatar: mga float sa /avatar/parameters, mga pangalan para sa mata at Unified Expressions, prefix na v2/, OSCQuery at face blob."
 tags: [avatars, osc, face-tracking, animator]
 source: "ABI_RC.Systems.OSC.Modules.OSCAvatarModule (Assembly-CSharp.dll)"
-sourceHash: "035d3e909d4f"
+sourceHash: "02034ee2f5f5"
 ---
 
 May dalawang paraan upang kontrolin ng mga face tracking app sa PC ang mukha ng avatar gamit ang OSC. Maaaring magpadala ng magkakahiwalay na float sa `/avatar/parameters/<Name>` o ng isang blob na may 102 byte sa `/tracking/face/v1`. Binabasa ng laro ang alinman sa dalawa kapag OSC ang napiling module para sa face tracking, at ipinapakita ang galaw ng mukha ng avatar gamit ang mga component na [CVR Face Tracking](/cck/components/cvr-face-tracking). Nakatala rito ang mga pangalan at pagkakasunod-sunod ng mga byte. Nasa [OSC](/avatars/osc/) ang mga port at ang iba pang gamit ng OSC.

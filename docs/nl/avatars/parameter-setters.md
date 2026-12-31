@@ -1,9 +1,9 @@
 ---
 title: "Schrijfmogelijkheden voor avatarparameters"
-description: "Alle manieren waarop Animator-parameters van een avatar tijdens het spelen veranderen (het menu Advanced Settings, profielen, OSC, triggers, parameterstreams, Animator-drivers, Lua en WASM), welke wijzigingen andere spelers bereiken en welke regels daarbij gelden."
+description: "Wijzigingen van Animator-parameters op avatars tijdens het spelen via Advanced Settings, OSC, triggers, streams, Lua en WASM en welke synchroniseren."
 tags: [avatars, animator, runtime, scripting]
 source: "ABI_RC.Core.Player.PlayerSetup (Assembly-CSharp.dll)"
-sourceHash: "7685783d392e"
+sourceHash: "d9a181474632"
 ---
 
 De Animator-parameters van een avatar kunnen op allerlei manieren veranderen, via het menu Advanced Settings, OSC-apps, CCK-componenten op de avatar en scripts. Of andere spelers een wijziging zien, hangt af van de schrijfmogelijkheid en de parameter zelf. Raadpleeg deze pagina als een wijziging alleen op de lokale client zichtbaar is of als het instellen van een waarde geen effect lijkt te hebben.

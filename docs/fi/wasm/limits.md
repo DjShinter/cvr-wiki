@@ -1,9 +1,9 @@
 ---
 title: Rajoitukset
-description: CVR:n WASM-skriptien laskenta-ajan, muistin, tallennuksen ja tiedonsiirron rajat, niiden ylittämisen seuraukset, Unity-kutsujen rajoitukset ja keinot pysyä rajoissa.
+description: "ChilloutVR:n WASM-skriptien aika-, muisti-, tallennus- ja tiedonsiirtorajat, niiden ylitysten seuraukset ja Unity-kutsujen rajoitukset tai estot."
 tags: [wasm, limits]
 source: "WasmScripting.WasmVM (Assembly-CSharp.dll)"
-sourceHash: "1eb92271faed"
+sourceHash: "10ec856e43ee"
 ---
 
 Skriptien toimintaa rajoittavat kutsukohtainen suoritusaika, riskialttiimpien Unity-kutsujen suojaukset, maailmakohtainen tallennuskiintiö ja sisältökohtainen verkkoliikenteen budjetti. Tällä sivulla esitellään raja-arvot, niiden ylittämisen seuraukset ja keinot pysyä rajoissa.

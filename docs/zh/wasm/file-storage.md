@@ -1,9 +1,9 @@
 ---
 title: 文件存储
-description: 在世界脚本中保存下次访问时仍可读取的数据，介绍 API、存储配额及用尽时的行为、文件命名规则、当前游戏版本的特殊行为，以及测试时的文件位置。
+description: "通过 ChilloutVR 世界脚本保存下次访问时可读取的数据：API、存储配额及用尽时的行为、文件命名规则和测试文件位置。"
 tags: [wasm, storage]
 source: "WasmScripting.FileStorageManager (Assembly-CSharp.dll)"
-sourceHash: "7033cfb34f2f"
+sourceHash: "1fc588844907"
 ---
 
 `FileStorage` 允许世界脚本在玩家电脑上保存文件，下次访问世界时再读取，可用于保存游戏存档、设置或最高分。这项功能仅限世界脚本使用，须经玩家授权，并受玩家选择的存储配额限制。每位玩家的文件都保存在各自的电脑上，文件不会共享或同步，因此其他玩家需要的数据应通过[网络通信](networking.md)发送。

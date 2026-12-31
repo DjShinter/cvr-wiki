@@ -1,6 +1,6 @@
 ---
 title: Mga halimbawa ng WASM
-description: Anim na magkakaugnay na halimbawa ng WASM, mula sa pag-log hanggang sa state na naka-sync sa network, kasama ang mga pangkat ng halimbawa para sa avatar, prop at world at mga port mula sa UdonSharp.
+description: "Anim na sunod-sunod na halimbawa ng WASM mula logging hanggang naka-sync na state, mga pangkat para sa avatar, prop at world, at mga port ng UdonSharp."
 tags: [wasm, examples]
 sourceHash: "3527be6aa954"
 ---

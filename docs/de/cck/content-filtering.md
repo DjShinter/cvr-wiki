@@ -1,9 +1,9 @@
 ---
 title: "Inhaltsfilterung"
-description: "Wie das Spiel Avatare, Props und Welten beim Laden verarbeitet: Filtereinstellungen und Größenlimits der Spieler, blockierte Avatare, Lookalikes und Ersatzfiguren, serverseitige Verarbeitung, Shader-Filterung, Umgang mit Non-SPI-Inhalten und Materialinstanziierung."
+description: "Laden von Avataren, Props und Welten in ChilloutVR: Filtereinstellungen, Größenlimits, Blockieren, Lookalikes, serverseitige Verarbeitung, Shader-Filter."
 tags: [cck, avatars, props, worlds, content-filter, shaders]
 source: "ABI_RC.Core.Util.ContentFiltering.ContentFilter (Assembly-CSharp.dll)"
-sourceHash: "5a91f4b0a537"
+sourceHash: "6862615d6623"
 ---
 
 Jeder Avatar, jedes Prop und jede Welt durchläuft beim Laden in die Szene den Inhaltsfilter des Spiels. Dabei entfernt das Spiel unzulässige Komponenten sowie Komponenten, die der Betrachter in seinen Einstellungen deaktiviert hat, ersetzt bei Bedarf Shader und legt Materialinstanzen für die geladenen Kopien an. Diese Regeln erklären, warum bestimmte Funktionen im Editor verfügbar sind, im Spiel aber fehlen. Sie helfen dabei, Inhalte so zu gestalten, dass sie auch für andere Spieler wie vorgesehen dargestellt werden.

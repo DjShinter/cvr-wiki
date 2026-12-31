@@ -1,9 +1,9 @@
 ---
 title: "Параметры Animator"
-description: "Все параметры Animator аватара, которые читает или записывает ChilloutVR: 25 основных параметров, их передача другим игрокам, префикс # для локальных параметров и доступ из скриптов."
+description: "Параметры Animator аватара, читаемые или записываемые ChilloutVR: 25 основных, их передача другим игрокам, префикс # для локальных, работа со скриптами."
 tags: [avatars, animator, parameters, runtime]
 source: "ABI_RC.Core.Util.AnimatorManager.AvatarDefinitions (Assembly-CSharp.dll)"
-sourceHash: "5b9dd39671ff"
+sourceHash: "87bdd7d6ee31"
 ---
 
 Игра управляет 25 параметрами Animator аватара. Достаточно объявить в контроллере параметр с соответствующим именем, чтобы игра сама записывала в него значения. Скрипты, OSC и меню Advanced Settings не могут их менять. Клиенты других игроков получают значения из данных движения или вычисляют самостоятельно, а остальные параметры синхронизируются через [Advanced Avatar Settings](/avatars/aas-bookkeeping/).

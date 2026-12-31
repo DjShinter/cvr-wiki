@@ -1,6 +1,6 @@
 ---
 title: Adaptación de OpenFlight
-description: Adaptación a CVR WASM de OpenFlight, de Mattshark89 (VRChat Udon), que conserva la lógica de los modos de vuelo y prescinde del modelo de batido de alas basado en la velocidad de las manos.
+description: "OpenFlight de Mattshark89 (VRChat Udon), adaptado a CVR WASM: conserva la lógica de modos de vuelo y elimina el batido basado en la velocidad de las manos."
 tags: [wasm, ports, udonsharp]
 source: docs/examples/ports/OpenFlight/OpenFlight.cs
 sourceHash: "30be34ef9dd5"

@@ -1,8 +1,8 @@
 ---
 title: واجهات UnityEngine المتاحة
-description: سلوك واجهة Unity البرمجية في نصوص WASM في ChilloutVR، والأنواع والأعضاء المخصّصة للعوالم، وحدود الأمان للأنسجة والمظلّلات والفيزياء والصوت، والإعدادات التي تعاد إلى قيمها عند مغادرة العالم، وأسماء Unity 2022 المستخدمة في الشيفرة.
+description: "سلوك واجهة Unity في نصوص WASM في ChilloutVR: أعضاء مخصّصة للعوالم، وحدود أمان الأنسجة والمظلّلات والفيزياء والصوت، وأسماء Unity 2022."
 tags: [wasm, api, unity]
-sourceHash: "11708eeb6cd0"
+sourceHash: "0dd4bb909fad"
 ---
 
 يستخدم النص البرمجي واجهة Unity البرمجية المعتادة، بما فيها `UnityEngine` و`UnityEngine.UI` و`TMPro` و`UnityEngine.AI` و`Unity.AI.Navigation` و`UnityEngine.Animations` و`UnityEngine.Rendering` و`UnityEngine.Playables` و`UnityEngine.EventSystems`. وتعمل معظم أعضائها كما في Unity. توضّح هذه الصفحة أوجه الاختلاف، ومنها ملكية الكائنات التي يمكن تعديلها، والواجهات المخصّصة لنصوص العوالم، والحدود التي تفرضها اللعبة على بعض الاستدعاءات، وأسماء Unity القديمة الواجب استخدامها. تسرد صفحة [الأنواع والأعضاء المربوطة](bindings-surface.mdx) كل عضو مربوط، ولكل نوع صفحة في [مرجع الأنواع](/wasm/api/types/).

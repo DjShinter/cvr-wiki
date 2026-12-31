@@ -1,9 +1,9 @@
 ---
 title: LocalPlayer.CharacterController
-description: "CVR.LocalPlayer.CharacterController позволяет читать и менять параметры движения локального игрока: скорость, трение, прыжки, гравитацию, силы, телепортацию и блокировку движения. Все сигнатуры и значения, которые восстанавливает Reset()."
+description: "LocalPlayer.CharacterController читает и меняет параметры движения локального игрока: скорости, трение, прыжки, гравитацию, силы, телепортацию, блокировку."
 tags: [wasm, api, player, movement]
 source: "CVR.LocalPlayer.CharacterController (Assembly-CSharp.dll)"
-sourceHash: "1618d0a92b50"
+sourceHash: "83fdd653a7cc"
 ---
 
 С помощью `CVR.LocalPlayer.CharacterController` можно менять движение игрока на данном компьютере, например создавать зоны пониженной гравитации и трамплины, ускорять и телепортировать игрока, настраивать плавание и полёт. Этот статический класс содержит 138 членов и всегда действует на локального игрока того клиента, который выполняет вызов.

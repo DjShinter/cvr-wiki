@@ -1,9 +1,9 @@
 ---
 title: "Animator パラメーター"
-description: "ChilloutVR がアバターの Animator で読み書きする 25 個のコアパラメーターと、ほかのプレイヤーへの値の伝達方法、ローカル専用の接頭辞 #、スクリプトからの参照方法を解説します。"
+description: "アバターの全 Animator パラメーターを解説します。25 個のコアパラメーター、他者への伝達、ローカル専用の # 接頭辞、スクリプト操作。"
 tags: [avatars, animator, parameters, runtime]
 source: "ABI_RC.Core.Util.AnimatorManager.AvatarDefinitions (Assembly-CSharp.dll)"
-sourceHash: "5b9dd39671ff"
+sourceHash: "87bdd7d6ee31"
 ---
 
 アバターの Animator には、ゲームが値を設定するパラメーターが 25 個あります。コントローラーに対応する名前のパラメーターを宣言しておくと、ゲームが自動的に値を書き込みます。スクリプト、OSC、Advanced Settings メニューからは書き込めません。ほかのプレイヤーのクライアントでは、送信元の移動データから値を取得するか、受信側で値を計算します。それ以外のパラメーターは [Advanced Avatar Settings](/avatars/aas-bookkeeping/) を通じて同期されます。

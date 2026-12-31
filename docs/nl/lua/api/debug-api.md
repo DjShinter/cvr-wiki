@@ -1,6 +1,6 @@
 ---
 title: "DebugAPI"
-description: "De globale variabele DebugAPI en RuntimeGizmos voor het tekenen van lijnen, pijlen, vormen, colliders, meshes en tekst vanuit de gebeurtenis OnDrawRuntimeGizmos."
+description: "De globale variabele DebugAPI en RuntimeGizmos: lijnen, pijlen, vormen, colliders, meshes en tekst tekenen vanuit de gebeurtenis OnDrawRuntimeGizmos."
 tags: [lua, api, debug, gizmos]
 source: "ABI_RC.API.RuntimeGizmosAPI (Assembly-CSharp.dll)"
 sourceHash: "384fd560a15c"

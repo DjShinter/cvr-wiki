@@ -1,9 +1,9 @@
 ---
 title: "テストとパフォーマンス計測ツール"
-description: "Shader Performance Viewer、非 SPI コンテンツ向けの互換描画、MockHMD、実行時のギズモ、ログ、ローカルテスト、Lookalike のプレビュー、オフラインでのプロップ、便利な起動オプションを解説します。"
+description: "テストと最適化用 Shader Performance Viewer、MockHMD、実行時ギズモ、ログ、ローカルテストコンテンツ、起動オプションを紹介します。"
 tags: [cck, testing, performance, debugging, shaders]
 source: "ABI_RC.Systems.ShaderPerformanceViewer.ShaderPerformanceViewer (Assembly-CSharp.dll)"
-sourceHash: "6a4b05ab0bc3"
+sourceHash: "fa7963942af6"
 ---
 
 ChilloutVR には、Unity エディターに加えてゲーム内でもコンテンツをテストできるツールが用意されています。各ツールの場所や表示内容、コンテンツに何が起きたかを調べるためのログ、テスト中にほかのプレイヤーからどう見えるかを解説します。

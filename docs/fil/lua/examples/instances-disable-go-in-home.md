@@ -1,6 +1,6 @@
 ---
 title: "Pag-disable ng GameObject sa Home Instance"
-description: "Pagtatago ng GameObject sa content habang nasa offline na home instance ang lokal na manlalaro, gamit ang InstancesAPI.IsHomeInstance at isang Bound Object."
+description: "Itago ang GameObject sa content habang nasa offline na home instance ang lokal na manlalaro, gamit ang InstancesAPI.IsHomeInstance at Bound Object."
 tags: [lua, example]
 sourceHash: "67106baf3dd7"
 ---

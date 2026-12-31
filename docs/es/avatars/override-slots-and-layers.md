@@ -1,9 +1,9 @@
 ---
 title: "Ranuras de sustitución y capas"
-description: "Nombres de los clips que el juego sustituye para reproducir emotes, estados seleccionables, animaciones de asiento y la animación de muerte en combate (Emote1 a Emote8, ToggleDefault a ToggleState7, LocSitting), sus nombres en el Quick Menu y las cuatro capas del Animator que usa el juego."
+description: "Clips sustituidos en ChilloutVR: emotes, estados, asientos y muertes en combate (Emote1 a Emote8, ToggleDefault, LocSitting), y capas del Animator."
 tags: [avatars, animator, emotes, layers]
 source: "ABI_RC.Core.Util.AnimatorManager.AvatarAnimatorManager (Assembly-CSharp.dll)"
-sourceHash: "b9ef3ab8401c"
+sourceHash: "78ce6c0ae1ce"
 ---
 
 Los emotes, los ocho estados seleccionables, las animaciones de asiento y la animación de muerte en combate funcionan mediante la sustitución de clips en el controlador del campo Animation Overrides del componente [CVR Avatar](/cck/components/cvr-avatar). El juego identifica cada ranura por el nombre de un clip del controlador en el que se basa el controlador de sustitución. Por tanto, para que funcione una ranura, el controlador base debe contener un clip con ese nombre exacto. El controlador predeterminado del CCK, `AvatarAnimator`, los incluye todos.

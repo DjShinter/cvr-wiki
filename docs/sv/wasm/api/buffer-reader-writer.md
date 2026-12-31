@@ -1,9 +1,9 @@
 ---
 title: BufferReader och BufferWriter
-description: "WasmScripting.BufferWriter och BufferReader packar värden till byte och läser tillbaka dem för nätverksmeddelanden och sparfiler, med exakt byteformat och information om vilka undantag som kastas."
+description: "BufferWriter och BufferReader packar och läser värden som byte för nätverksmeddelanden och sparfiler. Exakt byteformat och fel."
 tags: [wasm, api, serialization, networking]
 source: "WasmScripting.BufferWriter (Assembly-CSharp.dll)"
-sourceHash: "e1973bff8162"
+sourceHash: "43a646d50921"
 ---
 
 För att skicka nätverksmeddelanden eller spara filer behöver data först omvandlas till byte. `WasmScripting.BufferWriter` packar tal, vektorer, arrayer och strängar i en bytebuffert som kan växa, och `WasmScripting.BufferReader` läser tillbaka dem i samma ordning. Båda körs inuti skriptet utan anrop till spelet och fungerar därför i världs-, prop- och avatarskript. `Networking.SendMessage` har en överlagring som tar emot en `BufferWriter` direkt.

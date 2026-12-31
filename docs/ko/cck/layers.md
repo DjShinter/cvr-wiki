@@ -1,9 +1,9 @@
 ---
 title: "레이어"
-description: "ChilloutVR에서 예약한 Unity 레이어, 프롭에서 사용할 수 있는 레이어, 월드 로드 시 예약 레이어의 처리 방식, 월드 충돌 매트릭스와 카메라 전용 레이어를 설명합니다."
+description: "ChilloutVR 예약 Unity 레이어, 프롭 허용 레이어, 월드 로드 시 예약 레이어, 월드 충돌 매트릭스와 카메라 전용 레이어입니다."
 tags: [cck, layers, worlds, props, avatars, physics]
 source: "ABI_RC.Core.CVRLayers (Assembly-CSharp.dll)"
-sourceHash: "085a62459203"
+sourceHash: "f53dd2440fa2"
 ---
 
 ChilloutVR은 Unity의 32개 레이어 대부분을 정해진 용도로 사용합니다. 콘텐츠에서 사용할 수 없는 레이어에 오브젝트를 배치하면 게임이 다른 레이어로 옮깁니다. 월드의 충돌 처리, 플레이어만 막는 장벽, 특정 레이어에 있어야 하는 프롭이나 휴대용 카메라에만 보일 오브젝트를 만들 때 이 규칙을 알아 두어야 합니다.

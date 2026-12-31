@@ -1,9 +1,9 @@
 ---
 title: Przechowywanie plików
-description: Trwały zapis danych przez skrypty świata, API, limit miejsca i skutki jego wyczerpania, zasady nazewnictwa plików, specyfika bieżącego buildu gry oraz położenie plików na potrzeby testów.
+description: "Zapis danych między wizytami przez skrypt świata ChilloutVR: API, limit miejsca i skutki jego wyczerpania, zasady nazw plików i położenie plików testowych."
 tags: [wasm, storage]
 source: "WasmScripting.FileStorageManager (Assembly-CSharp.dll)"
-sourceHash: "7033cfb34f2f"
+sourceHash: "1fc588844907"
 ---
 
 Dzięki `FileStorage` skrypt świata może zapisywać pliki na komputerze gracza i odczytywać je podczas kolejnej wizyty, na przykład w celu zachowania stanu gry, ustawień lub najlepszych wyników. Mechanizm działa wyłącznie w skryptach światów, po uzyskaniu zgody gracza i w granicach wybranego przez niego limitu miejsca. Każdy gracz ma własną kopię plików na swoim komputerze. Pliki nie są udostępniane ani synchronizowane, więc dane potrzebne innym graczom należy przesłać za pomocą [komunikacji sieciowej](networking.md).

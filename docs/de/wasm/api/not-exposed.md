@@ -1,9 +1,9 @@
 ---
 title: Nicht verfügbare APIs
-description: Nicht verfügbare APIs für ChilloutVR-WASM-Skripte in CCK 4.0.3-Preview.2-WASM, das Verhalten bei einem Aufruf (Build-Fehler, wirkungslose Aufrufe oder Ausnahmen) und verfügbare Alternativen.
+description: "Nicht verfügbare APIs für ChilloutVR-WASM-Skripte, Folgen eines Aufrufs (Build-Fehler, wirkungslose Aufrufe oder Ausnahmen) und Alternativen."
 tags: [wasm, api, security]
 source: "WasmScripting.WasmStubs (Assembly-CSharp.dll)"
-sourceHash: "90d3c14866fb"
+sourceHash: "480103ba3e89"
 ---
 
 WASM-Skripte können ausschließlich die gebundenen Unity-Typen, die ChilloutVR-API und gewöhnliches C# nutzen. Die folgenden Abschnitte beschreiben häufige Lücken im API-Umfang, die jeweiligen Auswirkungen und verfügbare Alternativen.

@@ -1,9 +1,9 @@
 ---
 title: WASM 스크립팅
-description: ChilloutVR의 WASM 스크립팅과 월드, 프롭, 아바타 스크립트에서 할 수 있는 작업을 소개합니다. 자주 혼동하는 사항을 설명하고 가이드, API 레퍼런스, 예제를 안내합니다.
+description: "ChilloutVR WASM 스크립팅의 개념, 월드, 프롭, 아바타 스크립트의 기능, 흔한 오해와 가이드, API 및 예제 위치를 안내합니다."
 tags: [wasm, scripting]
 source: "WasmScripting.WasmBehaviour (Assembly-CSharp.dll)"
-sourceHash: "fbde854219f1"
+sourceHash: "1eb8878be023"
 ---
 
 WASM 스크립팅을 사용하면 월드, 프롭, 아바타에 C# 스크립트를 추가할 수 있습니다. Unity의 `MonoBehaviour`와 비슷한 방식으로 `WasmBehaviour`를 작성하면 CCK는 빌드할 때 해당 콘텐츠의 모든 스크립트를 WebAssembly 모듈 하나로 컴파일하고, 게임은 콘텐츠를 로드하는 모든 클라이언트의 샌드박스에서 이 모듈을 실행합니다.

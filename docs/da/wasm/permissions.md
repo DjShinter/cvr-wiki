@@ -1,9 +1,9 @@
 ---
 title: Scriptets adgang til objekter
-description: Hvilke objekter et WASM-script i ChilloutVR må læse og ændre i verdener, props og avatarer, kald forbeholdt ejeren, undtagelser og logmeddelelser ved afviste kald samt avatarernes begrænsninger i det aktuelle spilbuild.
+description: "Objekter, WASM-scripts i ChilloutVR må læse og ændre i verdener og på props og avatarer, kaldet kun for ejeren og undtagelsen ved afviste kald."
 tags: [wasm, permissions, security]
 source: "WasmScripting.WasmAccessManager (Assembly-CSharp.dll)"
-sourceHash: "ec116a278d1e"
+sourceHash: "e08ab2fd2623"
 ---
 
 Et script må læse fra de fleste objekter, det kan få en reference til, men må kun ændre objekter i sit eget indhold. Et enkelt kald, `Prop.Destroy()`, virker kun på den klient, der ejer indholdet. Her kan du se, hvad der regnes som scriptets eget indhold i verdener, props og avatarer, hvad der sker, når et kald afvises, og hvordan koden kan overholde reglerne.

@@ -1,6 +1,6 @@
 ---
 title: "Testing and Performance Tools"
-description: "In game tools for testing and optimising your content: the Shader Performance Viewer, the non-SPI fallback, MockHMD, runtime gizmos, logs, local test content, previewing your Lookalike, offline props and useful launch options."
+description: "In-game tools to test and optimise ChilloutVR content: Shader Performance Viewer, MockHMD, runtime gizmos, logs, local test content and launch options."
 tags: [cck, testing, performance, debugging, shaders]
 source: "ABI_RC.Systems.ShaderPerformanceViewer.ShaderPerformanceViewer (Assembly-CSharp.dll)"
 ---

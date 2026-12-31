@@ -1,6 +1,6 @@
 ---
 title: "BodyControl"
-description: "Zustandsverhalten, das beim Eintritt in einen Animator-Zustand oder beim Austritt die IK für Kopf, Becken, Arme, Beine und Fortbewegung des lokalen Spielers ein- oder ausschaltet."
+description: "Beim Eintritt in einen Animator-Zustand oder Austritt schaltet das Zustandsverhalten lokale Spieler-IK für Kopf, Becken, Arme, Beine und Fortbewegung um."
 tags: [cck, animator, state-behaviours, ik, avatars]
 source: "ABI.CCK.Components.BodyControl (Assembly-CSharp.dll)"
 sourceHash: "8a8d6f8807b1"

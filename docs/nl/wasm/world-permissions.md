@@ -1,9 +1,9 @@
 ---
 title: Wereldrechten
-description: Toestemming vragen voor extra mogelijkheden van een wereldscript, zoals werkelijke gebruikers-ID's, bestandsopslag met een opslagquotum en het lezen van eigen bestanden, met uitleg over wat de speler ziet en hoe het script het antwoord verwerkt.
+description: "Extra wereldscriptrechten vragen (werkelijke gebruikers-ID's, bestandsopslag, eigen bestanden), wat de speler ziet en hoe het antwoord wordt verwerkt."
 tags: [wasm, permissions, world]
 source: "WasmScripting.WorldPermissionsManager (Assembly-CSharp.dll)"
-sourceHash: "1533bfa29b42"
+sourceHash: "6c3a99053c37"
 ---
 
 Een wereldscript kan de speler om toestemming vragen voor een aantal extra mogelijkheden: toegang tot de werkelijke gebruikers-ID's van spelers, bestandsopslag met een opslagquotum en het lezen van bestanden die de speler in de opslagmap van de wereld heeft geplaatst. Het script doet de aanvraag via `WorldPermissions.Request`. De speler maakt een keuze op een pagina in het Quick Menu en het script ontvangt het antwoord via `OnWorldPermissionsChanged`. Alleen wereldscripts kunnen deze rechten aanvragen. Ook als de speler toestemming weigert, hoort de wereld te blijven werken.

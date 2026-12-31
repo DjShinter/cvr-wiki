@@ -1,9 +1,9 @@
 ---
 title: "Filtrage du contenu"
-description: "Les traitements que le jeu applique aux avatars, props et mondes au chargement : réglages des filtres et limites de taille, avatars bloqués, Lookalikes et silhouette de secours, traitement côté serveur, filtrage des shaders, gestion du contenu non-SPI et instanciation des matériaux."
+description: "Chargement des avatars, props et mondes : réglages des filtres, limites de taille, blocage, Lookalikes, traitement côté serveur, filtres de shaders."
 tags: [cck, avatars, props, worlds, content-filter, shaders]
 source: "ABI_RC.Core.Util.ContentFiltering.ContentFilter (Assembly-CSharp.dll)"
-sourceHash: "5a91f4b0a537"
+sourceHash: "6862615d6623"
 ---
 
 Chaque avatar, prop et monde passe par le filtre de contenu du jeu avant d’intégrer la scène. Le jeu retire les composants interdits et ceux que le joueur a choisi de masquer, remplace les shaders si nécessaire et duplique certains matériaux pour chaque copie chargée. Le fonctionnement de ce filtre permet de comprendre pourquoi un élément visible dans l’éditeur disparaît en jeu et d’adapter le contenu pour que les autres joueurs le voient tel qu’il a été conçu.

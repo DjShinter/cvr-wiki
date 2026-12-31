@@ -1,6 +1,6 @@
 ---
 title: "06: Networked Counter"
-description: A counter shared by everyone in an instance, where the player with the lowest network id holds authority and sends Reliable updates packed with BufferWriter and BufferReader.
+description: "A counter shared by everyone in an instance: the player with the lowest network id holds authority and sends Reliable updates packed with BufferWriter."
 tags: [wasm, examples, networking]
 source: docs/examples/06_NetworkedCounter.cs
 ---

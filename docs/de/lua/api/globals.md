@@ -1,9 +1,9 @@
 ---
 title: "Globale Variablen"
-description: "Alle von Anfang an verfügbaren globalen Variablen und Funktionen in ChilloutVR-Lua-Skripten: require, Hilfsfunktionen, Kontextflags, skripteigene Objekte, Bound Objects, Spiel-APIs und Standardbibliothek."
+description: "Alle globalen Lua-Werte beim Skriptstart in ChilloutVR: require, Hilfsfunktionen, Kontextflags, Bound Objects, Spiel-APIs und Standardbibliothek."
 tags: [lua, api, globals]
 source: "ABI.Scripting.CVRSTL.Client.LuaScriptFactory (Assembly-CSharp.dll)"
-sourceHash: "abab6e93d630"
+sourceHash: "8d13ebf7a767"
 ---
 
 Jedes Skript verfügt von Anfang an über dieselben globalen Variablen und Funktionen: `require`, die Hilfsfunktionen `cast`, `typeof` und `IsValid`, Kontextflags zur Ausführungsumgebung, die skripteigenen Objekte `gameObject`, `transform`, `BoundObjects` und `Script`, die dauerhafte lokale Speicherung über `Storage` sowie sechs Spiel-API-Objekte. Ihre Namen sollten für eigene Variablen nicht verwendet werden. Alles Weitere lässt sich mit `require(...)` laden.

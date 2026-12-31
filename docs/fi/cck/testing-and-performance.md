@@ -1,9 +1,9 @@
 ---
 title: "Testaus- ja suorituskykytyökalut"
-description: "Pelin työkalut sisällön testaamiseen ja optimointiin: Shader Performance Viewer, SPI-tukea vailla olevan sisällön vararenderöinti, MockHMD, ajonaikaiset gizmot, lokit, paikallinen testisisältö, Lookaliken esikatselu, propit ilman instanssiyhteyttä ja hyödylliset käynnistysasetukset."
+description: "Pelin testaus- ja optimointityökalut: Shader Performance Viewer, MockHMD, ajonaikaiset gizmot, lokit, paikallinen testisisältö ja käynnistysasetukset."
 tags: [cck, testing, performance, debugging, shaders]
 source: "ABI_RC.Systems.ShaderPerformanceViewer.ShaderPerformanceViewer (Assembly-CSharp.dll)"
-sourceHash: "6a4b05ab0bc3"
+sourceHash: "fa7963942af6"
 ---
 
 ChilloutVR:n omilla työkaluilla sisältöä voi tarkistaa Unity-editorin lisäksi itse pelissä. Tässä kuvataan työkalujen sijaintia ja toimintaa, sisällön käsittelystä kertovia lokimerkintöjä sekä sitä, mitä muut pelaajat näkevät testauksen aikana.

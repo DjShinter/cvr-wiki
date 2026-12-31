@@ -1,9 +1,9 @@
 ---
 title: Échanges réseau
-description: Échange de messages sous forme d’octets entre les copies d’un script de monde, de prop ou d’avatar sur les clients des autres joueurs, destinataires, livraison fiable ou non fiable, limites de taille et de débit, choix de l’autorité, nouveaux arrivants et validation des messages reçus.
+description: "Messages d’octets entre copies d’un script WASM de ChilloutVR sur divers clients : livraison fiable ou non, limites, autorité et arrivants tardifs."
 tags: [wasm, networking]
 source: "WasmScripting.WasmNetworkManager (Assembly-CSharp.dll)"
-sourceHash: "435f8db0950c"
+sourceHash: "253f04f45663"
 ---
 
 Chaque joueur d’une instance exécute sa propre copie du script et les modifications apportées par celle-ci restent locales. `Networking.SendMessage` envoie des octets aux copies du même script sur les clients des autres joueurs, et `Networking.OnReceiveMessage` transmet à la copie locale ce que les autres envoient. Le choix des données à transmettre, du propriétaire de chaque élément de l’état partagé et de la manière de mettre à jour les nouveaux arrivants relève du créateur du script. Le fonctionnement est le même dans les mondes, les props et les avatars, sans autorisation particulière, avec une particularité pour les avatars décrite dans la rubrique [Scripts d’avatar](#avatar-scripts).

@@ -1,9 +1,9 @@
 ---
 title: Accès des scripts aux objets
-description: Objets qu’un script WASM de ChilloutVR peut lire et modifier dans les mondes, les props et les avatars, appel réservé au propriétaire, exception et message du journal en cas de refus, et restrictions des avatars dans la version actuelle du jeu.
+description: "Objets lisibles et modifiables en WASM dans les mondes, props et avatars de ChilloutVR, appel réservé au propriétaire et exception en cas de refus."
 tags: [wasm, permissions, security]
 source: "WasmScripting.WasmAccessManager (Assembly-CSharp.dll)"
-sourceHash: "ec116a278d1e"
+sourceHash: "e08ab2fd2623"
 ---
 
 Un script peut lire la plupart des objets dont il obtient une référence. Il peut uniquement modifier les objets de son propre contenu, et un appel, `Prop.Destroy()`, est réservé au client propriétaire du contenu. Cette page précise ce qui appartient au script selon le type de contenu, monde, prop ou avatar, les conséquences d’un refus d’accès et les pratiques à suivre pour respecter ces règles.

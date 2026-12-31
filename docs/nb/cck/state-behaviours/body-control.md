@@ -1,6 +1,6 @@
 ---
 title: "BodyControl"
-description: "En tilstandsatferd som slår av eller på IK for den lokale spillerens hode, bekken, armer, bein og forflytning ved inngang til eller utgang fra en Animator-tilstand."
+description: "Tilstandsatferd som slår IK for lokal spillers hode, bekken, armer, bein og forflytning av eller på ved inngang til eller utgang fra en Animator-tilstand."
 tags: [cck, animator, state-behaviours, ik, avatars]
 source: "ABI.CCK.Components.BodyControl (Assembly-CSharp.dll)"
 sourceHash: "8a8d6f8807b1"

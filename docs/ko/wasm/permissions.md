@@ -1,9 +1,9 @@
 ---
 title: 스크립트의 접근 범위
-description: ChilloutVR WASM 스크립트가 월드, 프롭, 아바타에서 읽거나 변경할 수 있는 오브젝트와 소유자 전용 호출, 호출 거부 시 발생하는 예외 및 로그 줄, 현재 게임 빌드에서의 아바타 제한을 설명합니다.
+description: "ChilloutVR WASM 스크립트가 월드, 프롭, 아바타에서 읽고 변경할 수 있는 오브젝트, 소유자 전용 호출, 거부 시 예외입니다."
 tags: [wasm, permissions, security]
 source: "WasmScripting.WasmAccessManager (Assembly-CSharp.dll)"
-sourceHash: "ec116a278d1e"
+sourceHash: "e08ab2fd2623"
 ---
 
 스크립트는 참조를 얻을 수 있는 대부분의 오브젝트에서 값을 읽을 수 있지만, 변경은 스크립트가 속한 콘텐츠 안의 오브젝트로 제한됩니다. `Prop.Destroy()` 호출은 콘텐츠를 소유한 클라이언트에서만 동작합니다. 월드, 프롭, 아바타에서 스크립트가 속한 콘텐츠의 범위와 호출이 거부되었을 때의 동작, 접근 규칙을 지키는 코드 작성 방법을 설명합니다.

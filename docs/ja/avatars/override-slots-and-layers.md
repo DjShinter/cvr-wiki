@@ -1,9 +1,9 @@
 ---
 title: "オーバーライドスロットとレイヤー"
-description: "エモート、トグル、着席アニメーション、戦闘時の死亡アニメーションでゲームが差し替えるクリップ名（Emote1 から Emote8、ToggleDefault から ToggleState7、LocSitting）、Quick Menu での表示名、ゲームが使う 4 つの Animator レイヤーを解説します。"
+description: "エモート、トグル、着席、戦闘死のクリップ名（Emote1～Emote8、ToggleDefault、LocSitting）と Animator レイヤーです。"
 tags: [avatars, animator, emotes, layers]
 source: "ABI_RC.Core.Util.AnimatorManager.AvatarAnimatorManager (Assembly-CSharp.dll)"
-sourceHash: "b9ef3ab8401c"
+sourceHash: "78ce6c0ae1ce"
 ---
 
 エモート、8 つのトグル状態、着席アニメーション、戦闘時の死亡アニメーションは、いずれも [CVR Avatar](/cck/components/cvr-avatar) の Animation Overrides に設定したコントローラーのクリップを差し替えることで動作します。ゲームはオーバーライド元のコントローラーにあるクリップ名でスロットを特定するため、その名前と完全に一致するクリップが元のコントローラーに必要です。CCK の既定の `AvatarAnimator` コントローラーには、すべてのスロットに対応するクリップがあります。

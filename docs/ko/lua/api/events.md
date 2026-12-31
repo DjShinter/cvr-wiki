@@ -1,9 +1,9 @@
 ---
 title: "이벤트"
-description: "ChilloutVR Lua 스크립트에서 게임이 호출하는 Unity 이벤트와 게임 이벤트 함수, 호출 시점, 실행 시간 제한 및 오류 발생 시 동작을 설명합니다."
+description: "ChilloutVR이 Lua 스크립트에서 호출하는 함수: Unity 이벤트와 게임 이벤트, 실행 시점과 시간 제한, 오류 발생 시 동작."
 tags: [lua, api, events]
 source: "ABI.CCK.Components.CVRLuaClientBehaviour (Assembly-CSharp.dll)"
-sourceHash: "daa88b16b4de"
+sourceHash: "0a7d68525a41"
 ---
 
 이벤트를 처리하려면 이벤트 이름과 같은 이름으로 전역 함수를 정의합니다. 해당 이벤트가 발생하면 게임이 함수를 호출합니다. 이벤트는 두 종류로 나뉩니다. Unity 이벤트는 `Start`, `Update`, 충돌 및 트리거 콜백처럼 `CVR Lua ClientBehaviour` 컴포넌트 자체에서 전달하는 이벤트입니다. 게임 이벤트는 플레이어, 아바타, 프롭, 인스턴스 연결, VR 모드 전환을 다룹니다.

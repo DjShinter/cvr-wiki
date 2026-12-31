@@ -1,9 +1,9 @@
 ---
 title: "Fluxos de parâmetros"
-description: "Todos os tipos de CVR Parameter Stream com o número que o CCK salva para cada um, o valor que leem e seu intervalo, os modos de aplicação e o funcionamento de um fluxo no avatar."
+description: "Tipos de CVR Parameter Stream, número salvo de cada tipo, valores lidos e intervalos, modos de aplicação e comportamento dos fluxos em avatares."
 tags: [avatars, animator, parameter-stream, runtime]
 source: "ABI.CCK.Components.CVRParameterStreamEntry (Assembly-CSharp.dll)"
-sourceHash: "b1f0f46ba12b"
+sourceHash: "add4fa130a4f"
 ---
 
 O [CVR Parameter Stream](/cck/components/cvr-parameter-stream) fornece dados do jogo em tempo real aos parâmetros do Animator, como o horário, o estado do microfone, o ping ou a velocidade de um corpo rígido, sem precisar de scripts. Esta página reúne todos os tipos de fluxo, com o número que o CCK salva para cada um, os dados que leem e o intervalo de valores, seguidos dos modos de aplicação. A página do componente descreve os campos, as condições de atualização e os demais componentes necessários para cada categoria.

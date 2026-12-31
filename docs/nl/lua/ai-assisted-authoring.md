@@ -1,8 +1,8 @@
 ---
 title: "Scriptontwikkeling met AI"
-description: "Een systeemprompt, naslagpagina's en een publicatiechecklist om Claude, Gemini, ChatGPT of lokale modellen uitsluitend de bestaande Lua-API van ChilloutVR te laten gebruiken."
+description: "Claude, Gemini, ChatGPT of lokale modellen binnen de bestaande Lua-API van ChilloutVR houden: een systeemprompt, naslagpagina's en een publicatiechecklist."
 tags: [lua, ai, workflow]
-sourceHash: "08177fa872e5"
+sourceHash: "daa3eaee8c67"
 ---
 
 Taalmodellen schrijven standaard gewone Lua-code. Als ze de CVR-API niet kennen, verzinnen ze een eigen API of grijpen ze naar functies als `io.open`, `socket.http` of `os.execute`. Drie gewoonten helpen dit te voorkomen. Neem het onderstaande blok met beperkingen op in de systeemprompt, verwijs het model naar de naslagpagina's en controleer vóór publicatie elke aanroep aan de hand van het [bindingsoverzicht](/lua/api/bindings/).

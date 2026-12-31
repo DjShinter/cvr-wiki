@@ -1,6 +1,6 @@
 ---
 title: "Animator Driver (Zustandsverhalten)"
-description: "Zustandsverhalten zum Setzen, Kopieren, Berechnen und zufälligen Belegen von Animator-Parametern beim Eintritt in einen Animator-Zustand oder beim Austritt."
+description: "Zustandsverhalten, das beim Eintritt in einen Animator-Zustand oder beim Austritt Parameter setzt, kopiert, zufällig belegt oder berechnet."
 tags: [cck, animator, state-behaviours, parameters]
 source: "ABI.CCK.Components.AnimatorDriver (Assembly-CSharp.dll)"
 sourceHash: "14a0dc2a71a2"

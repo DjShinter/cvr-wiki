@@ -1,9 +1,9 @@
 ---
 title: "使用可能なコンポーネント"
-description: "現在のゲームビルドでアバター、プロップ、ワールドに使用できる Unity、サードパーティー、CCK のコンポーネントと、許可される Unity Event やアニメーションイベントの呼び出し、対象外の処理を解説します。"
+description: "アバター、プロップ、ワールドで許可される Unity、サードパーティー、CCK のコンポーネント、UnityEvent 呼び出しと対象外の処理を解説します。"
 tags: [cck, avatars, props, worlds, components, unity-events, reference]
 source: "ABI_RC.Core.Util.ContentFiltering.ContentProfiles (Assembly-CSharp.dll)"
-sourceHash: "d5c72fa6b23c"
+sourceHash: "0dc3fc3a954d"
 ---
 
 ゲームはコンテンツ種別ごとにコンポーネントの型の許可リストを持ち、リストに含まれないものはコンテンツの読み込み時に破棄します。エディターでは動作するのにゲーム内で消えてしまう場合や、ワールド専用コンポーネントを使ってプロップやアバターを作成しようとしている場合に確認できます。

@@ -1,8 +1,8 @@
 ---
 title: "Tekoäly apuna Lua-skriptien kirjoittamisessa"
-description: "Järjestelmäkehotteen, viitesivujen ja julkaisua edeltävän tarkistuslistan avulla Claude, Gemini, ChatGPT ja paikalliset mallit pysyvät ChilloutVR:n todellisen Lua-rajapinnan rajoissa."
+description: "Claude, Gemini, ChatGPT ja paikalliset mallit ChilloutVR:n Lua-rajapinnan rajoissa: järjestelmäkehote, mallin viitesivut ja julkaisun tarkistuslista."
 tags: [lua, ai, workflow]
-sourceHash: "08177fa872e5"
+sourceHash: "daa3eaee8c67"
 ---
 
 Kielimallit tuottavat oletusarvoisesti vakio-Luaa. Kun malli ei tunne CVR:n rajapintaa, se keksii sellaisen itse tai turvautuu esimerkiksi kutsuihin `io.open`, `socket.http` tai `os.execute`. Pidä malli oikeilla jäljillä kolmella keinolla. Liitä seuraavat rajoitukset järjestelmäkehotteeseen, anna mallille viitesivut ja tarkista jokainen kutsu [sidontaluettelosta](/lua/api/bindings/) ennen julkaisua.

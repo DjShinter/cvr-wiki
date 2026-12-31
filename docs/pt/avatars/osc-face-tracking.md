@@ -1,9 +1,9 @@
 ---
 title: "Rastreamento facial via OSC"
-description: "Como os dados de rastreamento facial via OSC chegam ao avatar: valores de ponto flutuante em /avatar/parameters alimentam o Animator e o rastreamento facial, nomes de parâmetros oculares e de Unified Expressions reconhecidos pelos módulos OSC, prefixo v2/, tempo limite, OSCQuery e ordem dos bytes do bloco de dados faciais."
+description: "Rastreamento facial via OSC: valores float em /avatar/parameters, nomes oculares e de Unified Expressions, prefixo v2/, OSCQuery e bloco de dados faciais."
 tags: [avatars, osc, face-tracking, animator]
 source: "ABI_RC.Systems.OSC.Modules.OSCAvatarModule (Assembly-CSharp.dll)"
-sourceHash: "035d3e909d4f"
+sourceHash: "02034ee2f5f5"
 ---
 
 Aplicativos de rastreamento facial no computador podem controlar o rosto do avatar via OSC de duas formas: com valores individuais de ponto flutuante em `/avatar/parameters/<Name>` ou com um único bloco de dados binários de 102 bytes em `/tracking/face/v1`. O jogo lê os dados em qualquer um dos formatos quando o OSC é selecionado como módulo de rastreamento facial, e o avatar reproduz as expressões por meio dos componentes [CVR Face Tracking](/cck/components/cvr-face-tracking). Esta página lista os nomes dos parâmetros e a ordem dos bytes. As portas e os demais recursos do OSC estão em [OSC](/avatars/osc/).

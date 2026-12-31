@@ -1,6 +1,6 @@
 ---
 title: "Deaktivering av GameObject i hjemmeinstansen"
-description: "Skjul et GameObject i innholdet ditt mens den lokale spilleren er i en frakoblet hjemmeinstans, ved hjelp av InstancesAPI.IsHomeInstance og et Bound Object."
+description: "Skjul et GameObject i innholdet mens den lokale spilleren er i en frakoblet hjemmeinstans, med InstancesAPI.IsHomeInstance og et Bound Object."
 tags: [lua, example]
 sourceHash: "67106baf3dd7"
 ---

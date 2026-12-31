@@ -1,9 +1,9 @@
 ---
 title: Mga Attribute na Magagamit sa WASM
-description: Mga C# attribute na mahalaga sa mga WASM script ng ChilloutVR, mga field na umaabot sa script, mga method na maaaring tawagin ng button at mga attribute ng Unity na matagumpay na nai-build, walang epekto o nagdudulot ng error sa build.
+description: "Mga C# attribute sa WASM script sa ChilloutVR: mga field na umaabot sa script, mga method na matatawag ng button at mga attribute na sumisira sa build."
 tags: [wasm, api, attributes]
 source: "WasmScripting.WasmSerializedAttribute (Assembly-CSharp.dll)"
-sourceHash: "e26fb788037a"
+sourceHash: "34a4c0f9f1b7"
 ---
 
 Dalawa ang itinatakda ng mga attribute sa WASM script: kung aling mga value ng field mula sa Inspector ang umaabot sa script sa laro at kung aling mga method ang maaaring tawagin ng button o iba pang UnityEvent. Idinagdag ng CVR ang `[WasmSerialized]`, `[NonWasmSerialized]` at `[ExternallyVisible]` sa namespace na `WasmScripting`. Gumagana rin ang ilang attribute ng Unity, habang may ilang karaniwang attribute na nagdudulot ng error sa build.

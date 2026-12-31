@@ -1,6 +1,6 @@
 ---
 title: File Storage
-description: Save data from a world script that survives between visits, with the API, the quota and what happens when it is full, file name rules, the current game build's quirks, and where the files are for testing.
+description: "Save data from a ChilloutVR world script between visits: the API, the quota and what happens when it is full, file name rules and where test files are."
 tags: [wasm, storage]
 source: "WasmScripting.FileStorageManager (Assembly-CSharp.dll)"
 ---

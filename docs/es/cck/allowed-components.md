@@ -1,9 +1,9 @@
 ---
 title: "Componentes permitidos"
-description: "Componentes de Unity, de terceros y del CCK admitidos en avatares, props y mundos en la versión actual del juego, llamadas de eventos de Unity y eventos de animación que se conservan, y tratamiento de los demás."
+description: "Componentes de Unity, de terceros y del CCK admitidos en avatares, props y mundos de CVR, llamadas de UnityEvent conservadas y qué ocurre con los demás."
 tags: [cck, avatars, props, worlds, components, unity-events, reference]
 source: "ABI_RC.Core.Util.ContentFiltering.ContentProfiles (Assembly-CSharp.dll)"
-sourceHash: "d5c72fa6b23c"
+sourceHash: "0dc3fc3a954d"
 ---
 
 El juego mantiene una lista de tipos de componentes permitidos para cada clase de contenido. Al cargar el contenido, destruye cualquier componente que no figure en la lista correspondiente. Esta página permite averiguar por qué un componente que funciona en el editor desaparece en el juego, o comprobar de antemano si un componente necesario para un prop o un avatar solo se admite en mundos.

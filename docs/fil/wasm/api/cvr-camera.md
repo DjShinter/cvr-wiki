@@ -1,9 +1,9 @@
 ---
 title: Mga camera ng CVR
-description: "Gamitin ang Camera.main para sa view ng manlalaro at ang mga Camera component sa sariling content para sa iba pang gamit. Hindi magagamit sa build na ito ang mga type ng CVR.CVRCamera na ipinapakita ng CCK sa Unity."
+description: "Camera.main para sa view ng manlalaro at Camera component para sa iba pa. Hindi magagamit ang mga type na CVR.CVRCamera sa CCK sa build na ito."
 tags: [wasm, api, camera]
 source: "CVR.CVRCamera (Assembly-CSharp.dll)"
-sourceHash: "db0a4525473f"
+sourceHash: "6cbf98fef009"
 ---
 
 Para tumutok mula sa view ng manlalaro o malaman kung saan siya nakatingin, gamitin ang `UnityEngine.Camera.main`. Para sa sariling camera ng content, gaya ng camera para sa security monitor o salamin, maglagay ng `Camera` sa content at kontrolin ito gamit ang mga member ng Unity na may binding. Ipinapakita rin ng CCK sa Unity ang class na `CVR.CVRCamera` na may `PlayerCamera` at `PortableCamera`, pero papalya ang pag-build ng script na gumagamit nito.

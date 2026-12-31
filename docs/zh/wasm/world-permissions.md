@@ -1,9 +1,9 @@
 ---
 title: 世界权限
-description: 说明世界脚本如何向玩家申请可选权限（真实用户 ID、文件存储及其配额、读取玩家自己的文件），玩家会看到什么，以及脚本如何接收和处理授权结果。
+description: "世界脚本向玩家申请可选权限（真实用户 ID、文件存储、玩家自己的文件）的方法、玩家看到的内容和授权结果的处理方式。"
 tags: [wasm, permissions, world]
 source: "WasmScripting.WorldPermissionsManager (Assembly-CSharp.dll)"
-sourceHash: "1533bfa29b42"
+sourceHash: "6c3a99053c37"
 ---
 
 世界脚本可以向玩家申请几项可选权限，包括获取玩家的真实用户 ID、使用指定配额的文件存储，以及读取玩家放入世界存储文件夹的文件。脚本通过 `WorldPermissions.Request` 提出请求，玩家在 Quick Menu 的权限页面作出选择，脚本随后通过 `OnWorldPermissionsChanged` 得知结果。只有世界脚本可以申请这些权限，玩家拒绝授权时，世界也应能继续正常使用。

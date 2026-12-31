@@ -1,9 +1,9 @@
 ---
 title: "Parameter-Streams"
-description: "Alle Typen von CVR Parameter Stream mit der im CCK gespeicherten Nummer, den jeweiligen Datenquellen und Wertebereichen, den Verarbeitungsmodi und dem Verhalten am Avatar."
+description: "Alle Typen von CVR Parameter Stream: gespeicherte Nummern, Datenquellen, Wertebereiche, Verarbeitungsmodi und Verhalten am Avatar."
 tags: [avatars, animator, parameter-stream, runtime]
 source: "ABI.CCK.Components.CVRParameterStreamEntry (Assembly-CSharp.dll)"
-sourceHash: "b1f0f46ba12b"
+sourceHash: "add4fa130a4f"
 ---
 
 Mit [CVR Parameter Stream](/cck/components/cvr-parameter-stream) lassen sich aktuelle Spieldaten wie die Uhrzeit, der Status der Mikrofonstummschaltung, der Ping oder die Geschwindigkeit eines Rigidbody ohne Skript in Animator-Parameter übertragen. Diese Seite führt jeden Stream-Typ mit der im CCK gespeicherten Nummer, der Datenquelle und dem Wertebereich auf, gefolgt von den Verarbeitungsmodi. Die Komponentenseite beschreibt die Felder, die Bedingungen für die Aktualisierung und die zusätzlich benötigten Komponenten der einzelnen Kategorien.

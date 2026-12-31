@@ -1,9 +1,9 @@
 ---
 title: Portering av UdonChat
-description: En portering av UdonChats huvudskript och händelsehanterare till CVR WASM med direkta metodanrop och uttryckliga nätverksanrop i stället för strängbaserade anrop via EventReceiver.
+description: "UdonChats styrskript och händelsehanterare porterade till ChilloutVR WASM med direkta metodanrop och explicita nätverksanrop i stället för stränganrop."
 tags: [wasm, ports, udonsharp]
 source: docs/examples/ports/UdonChat/ChatController.cs
-sourceHash: "55636cfb8507"
+sourceHash: "199b1896ca82"
 ---
 
 UdonChats grundfunktion kan överföras direkt till CVR WASM. Text läses från ett `InputField`, sänds ut som ett chattmeddelande och visas i en logg. Eftersom WASM-skript kan anropa varandras metoder direkt ersätter porteringen paketets händelsebuss UdonStringEvent (`EventReceiver.SendEvent(name, payload)`) med en referens och ett metodanrop. Tangentbordet i världen utelämnas eftersom CVR har inbyggd textinmatning och de 13 skripten för hantering av tangenttryckningar inte skulle tillföra något.

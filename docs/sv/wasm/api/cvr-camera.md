@@ -1,9 +1,9 @@
 ---
 title: CVR-kameror
-description: "Camera.main används för spelarens vy och Camera-komponenter i skriptets eget innehåll för övriga kameror. Typerna för CVR.CVRCamera som CCK visar i Unity går inte att använda i den här builden."
+description: "Camera.main används för spelarens vy och Camera-komponenter för resten. CVR.CVRCamera-typerna som CCK visar går inte att använda i denna build."
 tags: [wasm, api, camera]
 source: "CVR.CVRCamera (Assembly-CSharp.dll)"
-sourceHash: "db0a4525473f"
+sourceHash: "6cbf98fef009"
 ---
 
 `UnityEngine.Camera.main` används för att sikta utifrån spelarens vy eller läsa av spelarens blickriktning. För egna kameror, exempelvis till en övervakningsskärm eller en spegel, läggs en `Camera`-komponent till i innehållet och styrs med de Unity-medlemmar som har bindningar. CCK visar även klassen `CVR.CVRCamera` med `PlayerCamera` och `PortableCamera` i Unity, men det går inte att bygga skript som använder klassen.

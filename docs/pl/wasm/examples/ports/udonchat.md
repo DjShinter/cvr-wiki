@@ -1,9 +1,9 @@
 ---
 title: Port UdonChat
-description: Port głównego kontrolera UdonChat i obsługi zdarzeń do CVR WASM, z bezpośrednimi wywołaniami metod i jawną komunikacją sieciową w miejsce EventReceiver wybierającego zdarzenia według nazwy.
+description: "Port kontrolera i obsługi zdarzeń UdonChat do ChilloutVR WASM: bezpośrednie wywołania metod i jawna komunikacja sieciowa zamiast wywołań według nazw."
 tags: [wasm, ports, udonsharp]
 source: docs/examples/ports/UdonChat/ChatController.cs
-sourceHash: "55636cfb8507"
+sourceHash: "199b1896ca82"
 ---
 
 Podstawowa mechanika UdonChat, czyli odczyt pola `InputField`, rozsyłanie wiadomości na czacie i wyświetlanie ich w logu, działa bezpośrednio w CVR WASM. Skrypty WASM mogą wywoływać nawzajem swoje metody, więc port zastępuje magistralę UdonStringEvent (`EventReceiver.SendEvent(name, payload)`) referencją i wywołaniem metody. Port pomija klawiaturę osadzoną w świecie, ponieważ CVR ma wbudowaną obsługę wprowadzania tekstu, a przeniesienie 13 skryptów śledzących naciśnięcia klawiszy niczego by nie wniosło.

@@ -1,9 +1,9 @@
 ---
 title: 可用特性
-description: ChilloutVR WASM 脚本中常用的 C# 特性，哪些字段值会传入脚本、按钮可以调用哪些方法，以及哪些 Unity 特性能正常构建、哪些无效、哪些会导致构建失败。
+description: "ChilloutVR WASM 脚本中的 C# 特性：哪些字段会传入脚本、按钮可以调用哪些方法，以及哪些特性会导致构建失败。"
 tags: [wasm, api, attributes]
 source: "WasmScripting.WasmSerializedAttribute (Assembly-CSharp.dll)"
-sourceHash: "e26fb788037a"
+sourceHash: "34a4c0f9f1b7"
 ---
 
 WASM 脚本中的特性决定两件事：Inspector 中设置的哪些字段值会传入游戏中的脚本，以及按钮或其他 UnityEvent 可以调用哪些方法。CVR 添加的 `[WasmSerialized]`、`[NonWasmSerialized]` 和 `[ExternallyVisible]` 均位于 `WasmScripting` 命名空间中。部分 Unity 特性也能使用，但有几个常用特性会导致构建失败。

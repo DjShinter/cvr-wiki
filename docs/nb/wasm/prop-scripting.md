@@ -1,9 +1,9 @@
 ---
 title: "Veiledning i propskripting"
-description: "Hva et WASM-propskript i CVR kan gjøre, hvem som eier proppen, hvordan de andre kopiene fungerer, hva som skjer når spilleren som satte den ut, forlater instansen, og eksempler på sikting, knappetrykk, raycast og synkronisering."
+description: "WASM-propskript i CVR: muligheter, eierskap, følger når spilleren som satte ut proppen, går, og eksempler på sikting, klikk, raycasts og synkronisering."
 tags: [wasm, prop, guide, physics, input, camera]
 source: "WasmScripting.BindingManager (Assembly-CSharp.dll)"
-sourceHash: "d621a0ccf0ca"
+sourceHash: "a3f527bf71e1"
 ---
 
 Et propskript kjører på alle klienter som har lastet inn proppen og tillater at skriptene kjører (som standard hos spilleren som satte den ut, og spillerens venner). Skriptet kan bruke fysikkspørringer, `Camera.main`, spillerens synspunkt, `CVRInput` og `Networking`, og kan endre objekter i sin egen prop. Det er særlig inndata som kan by på problemer. Lesekall til `UnityEngine.Input` returnerer `0` eller `false` uten feilmelding, og spillet sender aldri `OnMouse*`-hendelser til skript. Bruk `Camera.main` til sikting med `GetViewPoint()` som reserve, les knappetrykk fra `CVRInput.InteractRight` (venstre museknapp i skrivebordsmodus) og `CVRInput.GripRight` (høyre museknapp), og håndter inndata bare i kopien hos spilleren som satte ut proppen.

@@ -1,9 +1,9 @@
 ---
 title: "Mga Pinapayagang Component"
-description: "Mga component ng Unity, CCK at ibang package na pinapayagan sa mga avatar, prop at world sa kasalukuyang build ng laro, mga tawag ng Unity Event at animation event na pinananatili, at ang nangyayari sa iba."
+description: "Mga Unity, third-party at CCK component na pinapayagan sa avatar, prop at world sa ChilloutVR, mga tawag sa Unity Event na nananatili at nangyayari sa iba."
 tags: [cck, avatars, props, worlds, components, unity-events, reference]
 source: "ABI_RC.Core.Util.ContentFiltering.ContentProfiles (Assembly-CSharp.dll)"
-sourceHash: "d5c72fa6b23c"
+sourceHash: "0dc3fc3a954d"
 ---
 
 May allowlist ang laro ng mga type ng component para sa bawat uri ng content. Binubura ang anumang wala sa listahan kapag nag-load ang content. Sangguniin ang pahinang ito kapag gumagana ang component sa editor pero bigla itong nawawala sa laro, o bago bumuo ng prop o avatar na nakasalalay sa component na para lamang sa mga world.

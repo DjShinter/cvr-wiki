@@ -1,9 +1,9 @@
 ---
 title: Armazenamento de arquivos
-description: Como salvar dados de um mundo entre visitas, usar a API, lidar com a cota de armazenamento e seus limites, nomear arquivos, contornar particularidades da build atual do jogo e localizar os arquivos para testes.
+description: "Dados salvos por scripts de mundos do ChilloutVR entre visitas: API, cota e efeitos de esgotá-la, regras de nomes e localização dos arquivos de teste."
 tags: [wasm, storage]
 source: "WasmScripting.FileStorageManager (Assembly-CSharp.dll)"
-sourceHash: "7033cfb34f2f"
+sourceHash: "1fc588844907"
 ---
 
 A API `FileStorage` permite que um script de mundo salve arquivos no computador do jogador e os leia em uma visita posterior, por exemplo, para recuperar partidas salvas, configurações ou recordes. Funciona apenas em scripts de mundo, com a permissão do jogador e dentro da cota que ele escolheu. Cada jogador tem uma cópia dos arquivos no próprio computador. Como os dados não são compartilhados nem sincronizados, use [Rede](networking.md) para enviar aos demais jogadores as informações de que precisam.

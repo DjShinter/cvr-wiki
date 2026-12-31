@@ -1,9 +1,9 @@
 ---
 title: CVR のカメラ
-description: "プレイヤーの視界には Camera.main を使い、その他のカメラにはスクリプトが属するコンテンツ内に Camera コンポーネントを配置します。CCK が Unity で公開している CVR.CVRCamera の型は、このビルドでは使用できません。"
+description: "プレイヤーの視界には Camera.main、それ以外には Camera を使います。CCK の CVR.CVRCamera の型は現行ビルドでは使えません。"
 tags: [wasm, api, camera]
 source: "CVR.CVRCamera (Assembly-CSharp.dll)"
-sourceHash: "db0a4525473f"
+sourceHash: "6cbf98fef009"
 ---
 
 プレイヤーの視界に合わせて照準を定めたり、どこを見ているかを調べたりするには、`UnityEngine.Camera.main` を使います。監視モニターや鏡用のカメラなどは、コンテンツ内に `Camera` を配置し、バインド済みの Unity のメンバーで操作します。Unity では CCK が `CVR.CVRCamera` クラスも公開しています。このクラスには `PlayerCamera` と `PortableCamera` がありますが、これを使用したスクリプトはビルドに失敗します。

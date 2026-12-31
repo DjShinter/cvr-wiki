@@ -1,9 +1,9 @@
 ---
 title: "Mga Lookalike"
-description: "Mga nakikita ng ibang manlalaro kapag hindi ipinapakita ang avatar, kabilang ang Lookalike na ginagawa ng mga server ng ChilloutVR mula sa bawat na-upload na avatar, fallback na pigura, status sa nameplate, mga setting ng Lookalike, mga pagpipilian ng manlalaro at paraan ng pagsubok."
+description: "Kapag nakatago ang avatar, ito ang nakikita ng iba: Lookalike ng bawat na-upload na avatar at fallback na pigura. Mga setting at pagsubok ng Lookalike."
 tags: [avatars, runtime, content-filter]
 source: "ABI_RC.Systems.Lookalikes.LookalikeSystem (Assembly-CSharp.dll)"
-sourceHash: "f67e0101e231"
+sourceHash: "43b9e84eaffb"
 ---
 
 Ang Lookalike ay magaang kopya ng na-upload na avatar na ginagawa ng mga server ng ChilloutVR. Ipinapakita ito ng laro sa ibang manlalaro bilang kapalit ng avatar habang dina-download ito, kapag nakatago dahil sa distansiya, kapag bina-block ng kanilang mga filter, o kapag walang bersiyon para sa kanilang platform. Walang kailangang i-set up sa Unity, ngunit ang may-ari ang nagpapasiya kung matatanggap ito ng ibang manlalaro, kaya mahalagang malaman kung ano ang kayang ipakita ng Lookalike.

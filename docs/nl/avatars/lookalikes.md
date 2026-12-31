@@ -1,9 +1,9 @@
 ---
 title: "Lookalikes"
-description: "Wat andere spelers zien als een avatar verborgen is: de Lookalike die de servers van ChilloutVR van elke geüploade avatar maken, de vervangende figuur, de status op het naamplaatje, Lookalike-instellingen, spelerskeuzes en de testprocedure."
+description: "Wat anderen zien als een avatar verborgen is: de Lookalike van elke geüploade avatar, de vervangende figuur, Lookalike-instellingen en tests."
 tags: [avatars, runtime, content-filter]
 source: "ABI_RC.Systems.Lookalikes.LookalikeSystem (Assembly-CSharp.dll)"
-sourceHash: "f67e0101e231"
+sourceHash: "43b9e84eaffb"
 ---
 
 Een Lookalike is een vereenvoudigde kopie van een geüploade avatar die de servers van ChilloutVR maken. Andere spelers krijgen die kopie te zien als hun client de avatar zelf niet weergeeft. Dat gebeurt tijdens het downloaden, als de avatar vanwege afstand verborgen is, als contentfilters de avatar blokkeren of als er geen versie voor hun platform bestaat. In Unity is hiervoor geen configuratie nodig. De eigenaar bepaalt of andere spelers de Lookalike ontvangen en kan rekening houden met wat deze wel en niet kan weergeven.

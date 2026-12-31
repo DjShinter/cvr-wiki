@@ -1,9 +1,9 @@
 ---
 title: "Guia de criação de scripts para props"
-description: "Recursos e restrições dos scripts WASM de props no CVR, quem tem a propriedade do prop, como funcionam as demais cópias, o que acontece quando quem colocou o prop na cena sai da instância e exemplos de mira, cliques, raycasts e sincronização."
+description: "Scripts WASM de props no ChilloutVR: recursos, propriedade, saída de quem colocou o prop na cena e exemplos de mira, cliques, raycasts e sincronização."
 tags: [wasm, prop, guide, physics, input, camera]
 source: "WasmScripting.BindingManager (Assembly-CSharp.dll)"
-sourceHash: "d621a0ccf0ca"
+sourceHash: "a3f527bf71e1"
 ---
 
 Um script de prop é executado em todos os clientes que carregaram o prop e permitem a execução dos scripts dele (por padrão, o cliente de quem colocou o prop na cena e os de seus amigos), e não apenas no cliente de quem colocou o prop na cena. O script tem acesso a consultas de física, `Camera.main`, ao ponto de vista do jogador, a `CVRInput` e a `Networking`, e pode alterar objetos do próprio prop. A leitura da entrada costuma causar confusão, pois as consultas a `UnityEngine.Input` retornam `0` ou `false` sem indicar erro, e o jogo nunca envia eventos `OnMouse*` aos scripts. Para definir a mira, use `Camera.main` e recorra a `GetViewPoint()` se a câmera estiver indisponível. Leia os cliques com `CVRInput.InteractRight` (botão esquerdo do mouse no modo desktop) e `CVRInput.GripRight` (botão direito) e trate a entrada apenas na cópia de quem colocou o prop na cena.

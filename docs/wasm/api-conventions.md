@@ -1,6 +1,6 @@
 ---
 title: API Conventions
-description: How the ChilloutVR WASM API is shaped, Get and Set methods on CVR types, properties on Unity types, the namespaces to import, lists that are copies, and which parts of the API have moved.
+description: "How the ChilloutVR WASM API is shaped: Get and Set methods on CVR types, properties on Unity types, the namespaces to import and lists that are copies."
 tags: [wasm, api, conventions]
 ---
 

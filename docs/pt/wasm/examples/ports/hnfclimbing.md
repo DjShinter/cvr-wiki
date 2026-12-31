@@ -1,6 +1,6 @@
 ---
 title: Adaptação do HnFClimbing
-description: Adaptação do HnFClimbing de HeroesNFools (VRChat Udon) para CVR WASM, com escalada pelo botão de empunhadura, controlada pelos eixos de empunhadura de CVRInput e pelo ponto de vista da cabeça.
+description: "HnFClimbing de HeroesNFools (VRChat Udon) adaptado para CVR WASM: escalada pelas mãos com eixos de empunhadura de CVRInput e ponto de vista da cabeça."
 tags: [wasm, ports, udonsharp]
 source: docs/examples/ports/HnFClimbing/HnFClimbing.cs
 sourceHash: "6dd076a053da"

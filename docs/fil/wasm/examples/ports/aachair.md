@@ -1,6 +1,6 @@
 ---
 title: Port ng AAChair
-description: Port sa CVR WASM ng AAChair ni Kamishiro (VRChat Udon) na gumagamit ng mga upuan ng CCK kapalit ng mga station at nag-a-adjust ayon sa taas ng avatar kapalit ng pag-angkop ayon sa mga bone.
+description: "Port ng AAChair ni Kamishiro (VRChat Udon) sa CVR WASM: CCK seat at scaling sa taas ng avatar ang kapalit ng station at pag-fit ng upuan ayon sa bone."
 tags: [wasm, ports, udonsharp]
 source: docs/examples/ports/AAChair/AutoAdjustSeat.cs
 sourceHash: "07814f6ae411"

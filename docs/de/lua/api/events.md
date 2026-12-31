@@ -1,9 +1,9 @@
 ---
 title: "Ereignisse"
-description: "Funktionen, die ChilloutVR in Lua-Skripten aufruft: Unity-Ereignisse und Spielereignisse, ihre Ausführungszeitpunkte, Zeitlimits und das Verhalten bei Fehlern."
+description: "Von ChilloutVR aufgerufene Lua-Funktionen: Unity- und Spielereignisse, Ausführungszeitpunkte, Zeitlimits und Verhalten bei Fehlern."
 tags: [lua, api, events]
 source: "ABI.CCK.Components.CVRLuaClientBehaviour (Assembly-CSharp.dll)"
-sourceHash: "daa88b16b4de"
+sourceHash: "0a7d68525a41"
 ---
 
 Zur Verarbeitung eines Ereignisses wird eine globale Funktion mit dem Namen des Ereignisses definiert, die das Spiel beim Auftreten des Ereignisses aufruft. Es gibt zwei Gruppen: Unity-Ereignisse wie `Start`, `Update` und die Kollisions- und Trigger-Callbacks stammen von der Komponente `CVR Lua ClientBehaviour` selbst. Die Spielereignisse betreffen Spieler, Avatare, Props, die Verbindung zur Instanz und den Wechsel des VR-Modus.

@@ -1,9 +1,9 @@
 ---
 title: Límites
-description: Tiempo, memoria, almacenamiento y ancho de banda disponibles para un script de WASM en CVR, efectos de superar los límites, restricciones de las llamadas a Unity y formas de ajustarse a esos límites.
+description: "Límites de tiempo, memoria, almacenamiento y ancho de banda para WASM en ChilloutVR, efectos al superarlos y llamadas de Unity restringidas o denegadas."
 tags: [wasm, limits]
 source: "WasmScripting.WasmVM (Assembly-CSharp.dll)"
-sourceHash: "1eb92271faed"
+sourceHash: "10ec856e43ee"
 ---
 
 Cada script está sujeto a varios límites: un tiempo de ejecución por llamada a su código, protecciones para las llamadas a Unity que implican mayor riesgo, una cuota de almacenamiento por mundo y un presupuesto de red por contenido. Esta página recoge los valores, los efectos de superarlos y cómo ajustarse a ellos.

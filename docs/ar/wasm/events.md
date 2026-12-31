@@ -1,9 +1,9 @@
 ---
 title: الأحداث
-description: جميع الأحداث التي يمكن أن يتلقّاها نص WASM برمجي في ChilloutVR، وتوقيع كل حدث ووقت إطلاقه والعملاء وأنواع المحتوى التي يصل إليها، وأحداث Unity التي لا تُطلَق، وترتيب التنفيذ.
+description: "جميع أحداث نصوص WASM في ChilloutVR: توقيعاتها، ومتى وأين تُطلَق، وأحداث Unity التي لا تُطلَق مطلقًا، وترتيب التنفيذ."
 tags: [wasm, events]
 source: "WasmScripting.Enums.ScriptEvent (Assembly-CSharp.dll)"
-sourceHash: "e9b3b6bbe564"
+sourceHash: "7af89165bcaf"
 ---
 
 يتلقّى النص البرمجي الحدث إذا تضمّن دالة تطابق اسمه وتوقيعه، كما يستدعي Unity الدالة `Update` في `MonoBehaviour`. تحصر هذه الصفحة جميع الأحداث التي ترسلها اللعبة، ومتى وأين يُطلَق كل منها، وأحداث Unity التي تُصرّف لكنها لا تُنفّذ في ChilloutVR.

@@ -1,9 +1,9 @@
 ---
 title: Serializacja
-description: Wartości z panelu Inspector trafiające do pól skryptu WASM w ChilloutVR, obsługiwane typy i atrybuty, odwołania do obiektów i zasobów, pola UnityEvent oraz dane pomijane przy zapisie.
+description: "Pola skryptu WASM ChilloutVR z panelu Inspector: obsługiwane typy, odwołania do obiektów i zasobów, pola UnityEvent i dane pomijane przy zapisie."
 tags: [wasm, serialization]
 source: "WasmScripting.WasmSerializedAttribute (Assembly-CSharp.dll)"
-sourceHash: "962b1ae39cb3"
+sourceHash: "5145a39ff112"
 ---
 
 Wartości ustawione dla skryptu w panelu Inspector w Unity są zapisywane podczas budowania. Gra odtwarza je w polach skryptu podczas wczytywania zawartości, przed `Awake`. Serializacja służy wyłącznie do przenoszenia wartości z edytora do gry. Zmiany dokonane przez skrypt podczas działania nie są zapisywane, a każde wczytanie zawartości zaczyna się od wartości z panelu Inspector. Aby zachować dane między wizytami, skrypt świata musi zapisać je za pomocą mechanizmu [przechowywania plików](file-storage.md).

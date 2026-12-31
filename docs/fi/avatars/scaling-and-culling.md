@@ -1,9 +1,9 @@
 ---
 title: "Skaalaus ja näkyvyysrajaus"
-description: "Avatarien yleinen skaalaus nykyisessä peliversiossa (arvoväli, skaalan käyttöönotto, Generic-avatarit, vanhat skaalausanimaatiot, asetukset ja OSC) sekä muiden pelaajien avatarien näkyvyysrajaus, korvaaminen Lookalikeilla, poistaminen muistista ja verkkotiedon rajoittaminen."
+description: "Avatarien yleinen skaalaus (arvoväli, Generic-avatarit, vanha skaalaus, OSC) ja muiden pelaajien avatarien karsinta, Lookaliket ja muistista poisto."
 tags: [avatars, runtime, scaling, culling, network, osc]
 source: "ABI_RC.Systems.AvatarScaling.UniversalScaling (Assembly-CSharp.dll)"
-sourceHash: "9139927e76e3"
+sourceHash: "b5d2b85bf110"
 ---
 
 Jokaisen avatarin kokoa voi muuttaa pelissä riippumatta siitä, onko sisällöntuottaja tehnyt sille skaalausvalikon. Kun katsoja ei tarvitse toisen pelaajan avataria tai kaikkia sen verkkotietoja, peli voi piilottaa avatarin, näyttää sen tilalla Lookaliken tai vähentää siitä välitettäviä tietoja. Nämä toiminnot määräävät, miten avatarin juuriobjektin skaala, Animator ja kasvot käyttäytyvät muiden pelaajien näkymissä.

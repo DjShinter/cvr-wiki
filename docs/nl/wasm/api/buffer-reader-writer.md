@@ -1,9 +1,9 @@
 ---
 title: BufferReader en BufferWriter
-description: "WasmScripting.BufferWriter en BufferReader zetten waarden om in bytes en lezen ze weer uit voor netwerkberichten en opslagbestanden, met de exacte byte-indeling en mogelijke uitzonderingen."
+description: "BufferWriter en BufferReader zetten waarden om in bytes en lezen ze uit voor netwerkberichten en opslagbestanden: exacte byte-indeling en fouten."
 tags: [wasm, api, serialization, networking]
 source: "WasmScripting.BufferWriter (Assembly-CSharp.dll)"
-sourceHash: "e1973bff8162"
+sourceHash: "43a646d50921"
 ---
 
 Voor het verzenden van netwerkberichten of het opslaan van bestanden zijn gegevens in de vorm van bytes nodig. `WasmScripting.BufferWriter` schrijft getallen, vectoren, arrays en tekenreeksen naar een bytebuffer die zo nodig groeit. `WasmScripting.BufferReader` leest ze in dezelfde volgorde weer uit. Beide werken binnen het script zonder aanroepen naar het spel, zodat ze in wereldscripts, propscripts en avatarscripts werken. Een overload van `Networking.SendMessage` accepteert rechtstreeks een `BufferWriter`.

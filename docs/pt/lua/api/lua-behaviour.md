@@ -1,6 +1,6 @@
 ---
 title: "Componente Lua"
-description: "Membros da variável global Script (CVRLuaClientBehaviour): identificação, interrupção de scripts, leitura de variáveis globais e chamadas a funções globais de outro script."
+description: "Membros da variável global Script (CVRLuaClientBehaviour): identificação, interrupção de scripts, leitura e chamada de globais de outro script."
 tags: [lua, api]
 source: "ABI.CCK.Components.CVRLuaClientBehaviour (Assembly-CSharp.dll)"
 sourceHash: "2b20db67a9ba"

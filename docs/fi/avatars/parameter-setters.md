@@ -1,9 +1,9 @@
 ---
 title: "Parametrien asettaminen"
-description: "Avatarin Animator-parametrien ajonaikaiset kirjoitustavat (Advanced Settings -valikko, profiilit, OSC, laukaisimet, parametrivirrat, parametriohjaimet, Lua ja WASM), niiden synkronointi muille pelaajille ja yhteiset säännöt."
+description: "Avatarin Animator-parametrien kaikki ajonaikaiset muutostavat: Advanced Settings -valikko, OSC, laukaisimet, parametrivirrat, Lua, WASM ja synkronointi."
 tags: [avatars, animator, runtime, scripting]
 source: "ABI_RC.Core.Player.PlayerSetup (Assembly-CSharp.dll)"
-sourceHash: "7685783d392e"
+sourceHash: "d9a181474632"
 ---
 
 Avatarin Animator-parametrien arvot voivat muuttua Advanced Settings -valikosta, OSC-sovelluksista, avatarin CCK-komponenteista ja skripteistä. Muutoksen näkyminen muille pelaajille riippuu kirjoitustavasta ja itse parametrista. Tältä sivulta voi selvittää, miksi arvo muuttuu vain avatarin käyttäjän näkymässä tai miksi kirjoitus ei näytä vaikuttavan lainkaan.

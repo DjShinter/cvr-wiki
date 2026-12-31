@@ -1,6 +1,6 @@
 ---
 title: "Konteksti ja käyttöoikeudet"
-description: "Ketkä pelaajat suorittavat ChilloutVR:n Lua-skriptin, mitä skripti voi lukea ja muuttaa avatareissa, propeissa ja maailmoissa sekä millaisia virheitä estetyt kutsut aiheuttavat."
+description: "ChilloutVR:n Lua-skriptin suorittajat, sen luku- ja muokkausoikeudet avatareissa, propeissa ja maailmoissa sekä estettyjen kutsujen virheet."
 tags: [lua, permissions, security]
 source: "ABI.CCK.Components.CVRLuaClientBehaviour (Assembly-CSharp.dll)"
 sourceHash: "fbaf00101ae7"

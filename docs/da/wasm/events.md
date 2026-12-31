@@ -1,9 +1,9 @@
 ---
 title: Hændelser
-description: Alle hændelser, et WASM-script i ChilloutVR kan modtage, med signaturer, tidspunkter, klienter og indholdstyper, Unity-hændelser, der aldrig udløses, og kørselsrækkefølgen.
+description: "Alle WASM-hændelser i ChilloutVR: signaturer, hvornår og hvor de udløses, Unity-hændelser, der aldrig udløses, og kørselsrækkefølge."
 tags: [wasm, events]
 source: "WasmScripting.Enums.ScriptEvent (Assembly-CSharp.dll)"
-sourceHash: "e9b3b6bbe564"
+sourceHash: "7af89165bcaf"
 ---
 
 Dit script modtager en hændelse, når det har en metode med hændelsens navn og signatur, ligesom når Unity kalder `Update` på en `MonoBehaviour`. Her finder du alle de hændelser, spillet sender, hvornår og hvor de udløses, samt de Unity-hændelser, der kan kompileres, men aldrig kører i ChilloutVR.

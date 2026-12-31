@@ -1,9 +1,9 @@
 ---
 title: "Dynamikk: Dynamic Bones, Magica Cloth og vind"
-description: "Sekundærbevegelse på avatarer og propper i gjeldende spillbuild: Dynamic Bones, Magica Cloth 1 og 2, kollisjoner mellom spilleres innhold, vindsoner, synkronisert tyngdekraft, tilbakestilling ved teleportering og innholdsfiltre som fjerner dynamikk."
+description: "Dynamic Bones, Magica Cloth 1 og 2 og vindsoner på CVR-avatarer og propper: kollisjoner mellom innhold, synkronisert tyngdekraft, teleportering og filtre."
 tags: [avatars, props, dynamics, magica-cloth, dynamic-bones, wind, runtime]
 source: "ABI_RC.Core.Player.CVRDynamicsManager (Assembly-CSharp.dll)"
-sourceHash: "f9a1d757d40c"
+sourceHash: "e823aa84bea6"
 ---
 
 Sekundærbevegelse omfatter alt som svinger, spretter eller blafrer av seg selv, som hår, haler, ører, skjørt og annet stoff. ChilloutVR bruker tre systemer til dette: Dynamic Bones, Magica Cloth 1 og Magica Cloth 2. Her beskrives hvilke innstillinger for skjuling spillet overstyrer når avataren eller proppen din er lastet inn, hvordan andre spilleres hender påvirker dynamikken, hvordan vind og tyngdekraft virker, og hva innholdsfiltrene til den som ser innholdet, fjerner.

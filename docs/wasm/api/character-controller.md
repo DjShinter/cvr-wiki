@@ -1,6 +1,6 @@
 ---
 title: LocalPlayer.CharacterController
-description: "CVR.LocalPlayer.CharacterController reads and tunes the local player's movement: speeds, friction, jumping, gravity, forces, teleports and immobilizing, with every signature and the values Reset() restores."
+description: "LocalPlayer.CharacterController reads and tunes the local player's movement: speeds, friction, jumping, gravity, forces, teleports and immobilizing."
 tags: [wasm, api, player, movement]
 source: "CVR.LocalPlayer.CharacterController (Assembly-CSharp.dll)"
 ---

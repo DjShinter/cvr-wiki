@@ -1,9 +1,9 @@
 ---
 title: "Mga Override Slot at Layer"
-description: "Mga pangalan ng clip na pinapalitan ng laro para sa mga emote, toggle, animation ng pag-upo at pagkamatay sa combat (Emote1 hanggang Emote8, ToggleDefault hanggang ToggleState7, LocSitting), ang mga pangalan sa Quick Menu at ang apat na layer ng Animator na ginagamit ng laro."
+description: "Mga clip na pinapalitan ng ChilloutVR sa emote, toggle, upuan at combat death (Emote1 hanggang Emote8, ToggleDefault, LocSitting) at layer ng Animator."
 tags: [avatars, animator, emotes, layers]
 source: "ABI_RC.Core.Util.AnimatorManager.AvatarAnimatorManager (Assembly-CSharp.dll)"
-sourceHash: "b9ef3ab8401c"
+sourceHash: "78ce6c0ae1ce"
 ---
 
 Gumagana ang mga emote, walong toggle state, mga animation ng pag-upo at animation ng pagkamatay sa combat sa pamamagitan ng pagpapalit ng mga clip sa controller na nasa Animation Overrides ng [CVR Avatar](/cck/components/cvr-avatar). Hinahanap ng laro ang bawat slot batay sa pangalan ng clip sa base controller ng override controller. Kaya gumagana lamang ang slot kung may clip na eksaktong ganoon ang pangalan sa base controller. Nasa default na controller na `AvatarAnimator` ng CCK ang lahat ng slot.

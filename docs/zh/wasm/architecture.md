@@ -1,9 +1,9 @@
 ---
 title: 脚本的运行方式
-description: ChilloutVR WASM 脚本的运行环境、脚本间的共享范围、对象引用为何采用句柄、每次调用的时间预算，以及脚本抛出异常后的行为。
+description: "ChilloutVR WASM 脚本的运行环境、与其他脚本共享的内容、对象引用采用句柄的原因、每次调用的时间预算及异常。"
 tags: [wasm, architecture]
 source: "WasmScripting.WasmVM (Assembly-CSharp.dll)"
-sourceHash: "9c9543a3a044"
+sourceHash: "a2be016b7f87"
 ---
 
 构建世界、道具或 avatar 时，CCK 会将其中的所有脚本编译到同一个 WebAssembly 模块，游戏会在内容旁的沙箱中运行该模块。本页介绍脚本之间可以共享哪些数据、可以访问哪些对象、对象引用与常规 Unity 的行为有何不同、一次调用能执行多久，以及代码抛出异常时游戏如何处理。

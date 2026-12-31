@@ -1,9 +1,9 @@
 ---
 title: Scriptaanroepen vanuit UnityEvents
-description: Methoden van ChilloutVR WASM-scripts aanroepen via een UI Button, Toggle, Slider of invoerveld, een CVR Interactable of een andere UnityEvent, ondersteunde argumenttypen en foutopsporing bij aanroepen zonder effect.
+description: "ChilloutVR WASM-methoden aanroepen via UI Button, Toggle, Slider, CVR Interactable of een andere UnityEvent: ondersteunde argumenttypen en foutopsporing."
 tags: [wasm, unity-events]
 source: "WasmScripting.ExternallyVisibleAttribute (Assembly-CSharp.dll)"
-sourceHash: "48e545845276"
+sourceHash: "817bbde9f529"
 ---
 
 In een wereld of prop is een UI-component zoals een `Button`, `Toggle`, `Slider`, `Dropdown` of invoerveld, een CVR Interactable of een andere component met een UnityEvent via de Inspector aan een scriptmethode te koppelen. Dit werkt zoals bij gewone Unity-scripts. De methode moet `public` zijn, het attribuut `[ExternallyVisible]` hebben en geen argument of één argument van het type `int`, `float`, `string`, `bool` of `UnityEngine.Object` accepteren. Animatiegebeurtenissen kunnen de methode niet rechtstreeks aanroepen (zie [Bronnen van aanroepen](#where-the-call-can-come-from)).

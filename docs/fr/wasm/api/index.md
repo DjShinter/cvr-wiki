@@ -1,9 +1,9 @@
 ---
 title: Référence de l’API
-description: "Les appels accessibles aux scripts WASM de ChilloutVR, la disponibilité des membres par type de contenu, les objets modifiables et les effets des appels indisponibles dans le contexte du script."
+description: "Appels WASM dans ChilloutVR, lecture de leur disponibilité (mondes, props, avatars) sur les fiches de types, objets modifiables et appels refusés."
 tags: [wasm, api, reference]
 source: "WasmScripting.WasmAccessManager (Assembly-CSharp.dll)"
-sourceHash: "fe451dd01c74"
+sourceHash: "39eabaf4caf3"
 ---
 
 En plus du C# standard, les scripts `WasmBehaviour` ont accès à trois ensembles de fonctionnalités : l’API de ChilloutVR, les fonctions utilitaires de `WasmScripting` et une grande partie de l’API Unity. Cette page présente leur contenu, explique comment lire les indications de disponibilité dans la référence des types, quels objets un script peut modifier et ce qui se passe lorsqu’un appel ne fonctionne pas dans son contexte d’exécution.

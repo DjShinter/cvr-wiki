@@ -1,9 +1,9 @@
 ---
 title: "Skrivning till parametrar"
-description: "Alla sätt att ändra avatarens Animator-parametrar vid körning (menyn Advanced Settings, profiler, OSC, utlösare, parameterströmmar, Animator-drivare, Lua och WASM), vilka ändringar som når andra spelare och vilka regler som gäller."
+description: "Alla sätt att ändra avatarers Animator-parametrar vid körning: Advanced Settings, OSC, utlösare, parameterströmmar, Lua, WASM och vilka som synkroniseras."
 tags: [avatars, animator, runtime, scripting]
 source: "ABI_RC.Core.Player.PlayerSetup (Assembly-CSharp.dll)"
-sourceHash: "7685783d392e"
+sourceHash: "d9a181474632"
 ---
 
 Avatarens Animator-parametrar kan ändras via menyn Advanced Settings, OSC-program, CCK-komponenter på avataren och skript. Om andra spelare ser ändringen beror både på hur värdet skrivs och på vilken parameter det gäller. Reglerna nedan hjälper vid felsökning av värden som bara ändras lokalt eller skrivningar som verkar sakna effekt.

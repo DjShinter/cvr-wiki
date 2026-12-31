@@ -1,9 +1,9 @@
 ---
 title: "レイヤー"
-description: "ChilloutVR が予約する Unity のレイヤー、プロップで使えるレイヤー、ワールド読み込み時の予約済みレイヤーの扱い、ワールドの衝突マトリクス、カメラ専用レイヤーを解説します。"
+description: "予約された Unity レイヤー、プロップで使えるレイヤー、ワールド読み込み時の予約レイヤー、衝突マトリクス、カメラ専用レイヤーを解説します。"
 tags: [cck, layers, worlds, props, avatars, physics]
 source: "ABI_RC.Core.CVRLayers (Assembly-CSharp.dll)"
-sourceHash: "085a62459203"
+sourceHash: "f53dd2440fa2"
 ---
 
 ChilloutVR では Unity の 32 レイヤーの多くに決まった用途があり、コンテンツで使用できないレイヤーに配置されたオブジェクトはゲームが別のレイヤーへ移します。ワールドの衝突判定、プレイヤーだけを遮る壁、特定のレイヤーに残すプロップ、携帯カメラにだけ映るオブジェクトなどを作る際に関わる仕組みです。

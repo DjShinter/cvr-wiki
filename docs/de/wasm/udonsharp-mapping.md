@@ -1,6 +1,6 @@
 ---
 title: Portierungsreferenz für UdonSharp und CVR WASM
-description: "Referenz für die Portierung von VRChat-Skripten: Entsprechungen für Basisklassen, Ereignisse, Netzwerkfunktionen, Besitz und Eingaben von UdonSharp in CVR WASM."
+description: "Portierungsreferenz für VRChat-Creator: Entsprechungen für UdonSharp-Basisklassen, Ereignisse, Netzwerkfunktionen, Besitz und Eingaben in CVR WASM."
 tags: [wasm, udonsharp, porting, mapping]
 sourceHash: "14198d6f7af2"
 ---

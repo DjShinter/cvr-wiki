@@ -1,6 +1,6 @@
 ---
 title: "Lua-skriptien tietoturva"
-description: "ChilloutVR:n Lua-skriptien uhkamalli ja suunnittelusäännöt. Älä koskaan luota peliasiakkaaseen. Rajaa näkyvyysalue ja pidä salaisuudet poissa jaeltavista skripteistä."
+description: "ChilloutVR:n Lua-skriptien uhkamalli ja suunnittelusäännöt: älä luota peliasiakkaaseen, pidä käyttöalue pienenä ja jätä salaisuudet pois julkaisuista."
 tags: [lua, security]
 sourceHash: "12e5c9537102"
 ---

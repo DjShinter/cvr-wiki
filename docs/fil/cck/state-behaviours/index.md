@@ -1,6 +1,6 @@
 ---
 title: "Mga State Behaviour"
-description: "Mga StateMachineBehaviour na kasama sa CCK para sa mga state ng Animator, ang Animator Driver, BodyControl at StateMachineCallbackSender, at ang mga tuntuning pare-pareho nilang sinusunod."
+description: "Mga StateMachineBehaviour ng CCK para sa state ng Animator: Animator Driver, BodyControl at StateMachineCallbackSender, at mga patakaran ng lahat ng ito."
 tags: [cck, animator, state-behaviours]
 source: "ABI.CCK.Components.AnimatorDriver (Assembly-CSharp.dll)"
 sourceHash: "d201a159476d"

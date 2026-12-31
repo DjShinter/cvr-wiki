@@ -1,6 +1,6 @@
 ---
 title: "Animator Parameters"
-description: "Every animator parameter the ChilloutVR game build reads or writes on an avatar Animator: the 25 core parameters, how they reach other players, the # local prefix, and the scripting view."
+description: "Every animator parameter ChilloutVR reads or writes on an avatar: the 25 core parameters, how they reach other players, the # local prefix and scripting."
 tags: [avatars, animator, parameters, runtime]
 source: "ABI_RC.Core.Util.AnimatorManager.AvatarDefinitions (Assembly-CSharp.dll)"
 ---

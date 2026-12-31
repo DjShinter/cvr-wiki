@@ -1,9 +1,9 @@
 ---
 title: "الأسماء العمومية"
-description: "جميع الأسماء العمومية المتاحة عند بدء نص Lua في ChilloutVR، بما فيها require والدوال المساعدة ومؤشّرات السياق وكائنات النص البرمجي وBound Objects وواجهات اللعبة والمكتبة القياسية."
+description: "جميع الأسماء العمومية عند بدء نص Lua في ChilloutVR: require والدوال المساعدة ومؤشّرات السياق وBound Objects وواجهات اللعبة والمكتبة القياسية."
 tags: [lua, api, globals]
 source: "ABI.Scripting.CVRSTL.Client.LuaScriptFactory (Assembly-CSharp.dll)"
-sourceHash: "abab6e93d630"
+sourceHash: "8d13ebf7a767"
 ---
 
 تتوفّر لكل نص برمجي عند بدء تشغيله المجموعة نفسها من الأسماء العمومية، وهي `require` والدوال المساعدة `cast` و`typeof` و`IsValid`، ومؤشّرات سياق التشغيل، وكائنات النص البرمجي `gameObject` و`transform` و`BoundObjects` و`Script`، ووسيلة حفظ البيانات محليًا بين الجلسات `Storage`، وستة كائنات لواجهات اللعبة البرمجية. ينبغي تجنّب استخدام هذه الأسماء لمتغيّرات أخرى، أما ما عداها فيُحمّل عبر `require(...)`.

@@ -1,6 +1,6 @@
 ---
 title: "InstancesAPI"
-description: "Den globala variabeln InstancesAPI ger tillgång till ping, anslutningsstatus, en flagga för hemvärldsinstansen samt den aktuella instansens ID, namn och sekretessnivå."
+description: "Den globala variabeln InstancesAPI: ping, anslutningsstatus, flagga för hemvärldsinstansen samt den aktuella instansens ID, namn och sekretessnivå."
 tags: [lua, api, instances]
 source: "ABI_RC.API.InstancesAPI (Assembly-CSharp.dll)"
 sourceHash: "a00b4619659b"

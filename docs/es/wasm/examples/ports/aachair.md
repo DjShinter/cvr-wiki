@@ -1,6 +1,6 @@
 ---
 title: Adaptación de AAChair
-description: Adaptación a CVR WASM de AAChair, de Kamishiro (VRChat Udon), que sustituye las estaciones por asientos del CCK y el ajuste mediante huesos por un ajuste según la altura del avatar.
+description: "AAChair de Kamishiro (VRChat Udon), adaptado a CVR WASM: asientos del CCK y ajuste a la altura del avatar en vez de estaciones y ajuste por huesos."
 tags: [wasm, ports, udonsharp]
 source: docs/examples/ports/AAChair/AutoAdjustSeat.cs
 sourceHash: "07814f6ae411"

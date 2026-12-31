@@ -1,8 +1,8 @@
 ---
 title: UnityEngine 바인딩 목록
-description: ChilloutVR WASM 스크립트에서 Unity API의 동작, 월드 전용 타입과 멤버, 텍스처, 셰이더, 물리, 오디오의 안전 제한, 월드 언로드 시 초기화되는 값과 사용해야 하는 Unity 2022 이름을 설명합니다.
+description: "ChilloutVR WASM의 Unity API: 월드 전용 멤버, 텍스처, 셰이더, 물리, 오디오 안전 제한 및 Unity 2022 이름."
 tags: [wasm, api, unity]
-sourceHash: "11708eeb6cd0"
+sourceHash: "0dd4bb909fad"
 ---
 
 스크립트에서는 일반 Unity API인 `UnityEngine`, `UnityEngine.UI`, `TMPro`, `UnityEngine.AI`, `Unity.AI.Navigation`, `UnityEngine.Animations`, `UnityEngine.Rendering`, `UnityEngine.Playables`, `UnityEngine.EventSystems`를 사용합니다. 대부분의 API는 Unity에서와 동일하게 동작합니다. 이 문서에서는 변경할 수 있는 오브젝트의 소유 범위, 월드 전용 API, 게임이 일부 호출에 적용하는 제한과 사용해야 하는 이전 Unity 이름을 설명합니다. [바인딩 목록](bindings-surface.mdx)에는 바인딩된 모든 멤버가 나와 있으며, 각 타입의 문서는 [타입 레퍼런스](/wasm/api/types/)에서 확인할 수 있습니다.

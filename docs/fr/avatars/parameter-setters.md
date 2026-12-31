@@ -1,9 +1,9 @@
 ---
 title: "Écriture des paramètres"
-description: "Tous les mécanismes qui modifient les paramètres de l’Animator d’un avatar en jeu (menu Advanced Settings, profils, OSC, déclencheurs, flux de paramètres, pilotes de l’Animator, Lua et WASM), ceux dont les effets sont visibles par les autres joueurs et leurs règles communes."
+description: "Écriture en jeu des paramètres de l’Animator : menu Advanced Settings, OSC, déclencheurs, flux, Lua et WASM, et mécanismes synchronisés."
 tags: [avatars, animator, runtime, scripting]
 source: "ABI_RC.Core.Player.PlayerSetup (Assembly-CSharp.dll)"
-sourceHash: "7685783d392e"
+sourceHash: "d9a181474632"
 ---
 
 Les paramètres de l’Animator d’un avatar peuvent être modifiés depuis le menu Advanced Settings, par des applications OSC, par des composants du CCK sur l’avatar ou par des scripts. La visibilité d’une modification pour les autres joueurs dépend du mécanisme d’écriture utilisé et du paramètre concerné. Cette page permet de diagnostiquer les modifications visibles uniquement sur l’écran du joueur qui porte l’avatar, ou les écritures qui semblent sans effet.

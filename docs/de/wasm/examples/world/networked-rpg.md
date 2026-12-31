@@ -1,9 +1,9 @@
 ---
 title: Mehrspieler-Rollenspiel
-description: Mehrspieler-Rollenspiel für Welten, bei dem der Spieler mit der kleinsten Netzwerk-ID die Gruppe verwaltet. Die Mitglieder sammeln Erfahrungspunkte, steigen auf und sehen über einen synchronisierten Snapshot die Charakterwerte der anderen.
+description: "Mehrspieler-Rollenspiel für Welten: Die kleinste Netzwerk-ID bestimmt den Gruppenleiter. Mitglieder sammeln XP, steigen auf und sehen Werte der anderen."
 tags: [wasm, examples, world, game, rpg, networking]
 source: docs/examples/world/NetworkedRpg.cs
-sourceHash: "597ec4b47e64"
+sourceHash: "24d9ba3af489"
 ---
 
 In der Mehrspielervariante des [Rollenspiels](rpg.md) bilden bis zu 64 Spieler eine gemeinsame Gruppe in einer Welt. Ein zuständiger Spieler verwaltet den maßgeblichen Spielzustand (`List<PartyMember>`) und verarbeitet alle Aktionen. Die anderen Spieler senden Anfragen vom Typ `MSG_ATTACK`, `MSG_REST` oder `MSG_JOIN_REQUEST`. Der zuständige Client prüft die Anfragen, führt die Aktionen aus und sendet einen vollständigen Snapshot an alle Clients. Zuständig ist der Spieler mit der kleinsten Netzwerk-ID, den jeder Client selbst anhand von `Player.GetAllPlayers()` ermittelt. Der Zustand liegt ausschließlich im Arbeitsspeicher und bleibt erhalten, solange sich noch ein Spieler mit dem letzten Snapshot in der Instanz befindet. Sobald alle Spieler die Instanz verlassen, geht der Zustand verloren. Mit `FileStorage` lässt er sich darüber hinaus dauerhaft speichern. Das Skript verwendet `LocalPlayer.PlayerObject`, `Player.GetAllPlayers()` und `Networking` und ist für Welten vorgesehen.

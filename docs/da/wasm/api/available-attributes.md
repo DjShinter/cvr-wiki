@@ -1,9 +1,9 @@
 ---
 title: Tilgængelige attributter
-description: C#-attributter i ChilloutVR WASM-scripts, som afgør, hvilke felter der overføres til scriptet, hvilke metoder knapper kan kalde, og hvilke Unity-attributter der virker, er uden effekt eller giver fejl under build.
+description: "C#-attributter i ChilloutVRs WASM-scripts: hvilke felter der når scriptet, hvilke metoder knapper kan kalde, og hvilke attributter der giver buildfejl."
 tags: [wasm, api, attributes]
 source: "WasmScripting.WasmSerializedAttribute (Assembly-CSharp.dll)"
-sourceHash: "e26fb788037a"
+sourceHash: "34a4c0f9f1b7"
 ---
 
 Attributter afgør, hvilke feltværdier fra Inspector et WASM-script modtager i spillet, og hvilke metoder en knap eller en anden UnityEvent kan kalde. CVR tilføjer attributterne `[WasmSerialized]`, `[NonWasmSerialized]` og `[ExternallyVisible]` i navnerummet `WasmScripting`. Flere af Unitys attributter virker også, mens nogle almindelige attributter giver fejl under build.

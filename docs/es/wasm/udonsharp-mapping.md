@@ -1,6 +1,6 @@
 ---
 title: Equivalencias entre UdonSharp y WASM de CVR
-description: "Referencia para creadores de VRChat que adaptan scripts: equivalencias en WASM de CVR para las clases base, los eventos, la comunicación en red, la propiedad y las entradas de UdonSharp."
+description: "Referencia para adaptar scripts de VRChat: equivalencias en CVR WASM de clases base, eventos, comunicación en red, propiedad y entradas de UdonSharp."
 tags: [wasm, udonsharp, porting, mapping]
 sourceHash: "14198d6f7af2"
 ---

@@ -1,9 +1,9 @@
 ---
 title: LocalPlayer.CharacterController
-description: "CVR.LocalPlayer.CharacterController lukee ja muuttaa paikallisen pelaajan liikkumisasetuksia, kuten nopeutta, kitkaa, hyppyjä, painovoimaa, voimia, teleporttausta ja liikelukkoa. Sivulla ovat kaikki allekirjoitukset ja metodin Reset() palauttamat arvot."
+description: "LocalPlayer.CharacterController lukee ja säätää paikallisen pelaajan liikettä: nopeudet, kitka, hypyt, painovoima, voimat, teleporttaus ja liikelukko."
 tags: [wasm, api, player, movement]
 source: "CVR.LocalPlayer.CharacterController (Assembly-CSharp.dll)"
-sourceHash: "1618d0a92b50"
+sourceHash: "83fdd653a7cc"
 ---
 
 `CVR.LocalPlayer.CharacterController`-luokalla voi muuttaa paikallisen pelaajan liikkumista esimerkiksi heikon painovoiman alueilla ja toteuttaa hyppyalustoja, nopeutuksia, teleporttauksia sekä säätää uintia ja lentämistä. Staattisessa luokassa on 138 jäsentä, ja ne vaikuttavat aina koodirivin suorittavan peliasiakkaan paikalliseen pelaajaan.

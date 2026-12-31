@@ -1,9 +1,9 @@
 ---
 title: API-Referenz
-description: Verfügbare Aufrufe in ChilloutVR-WASM-Skripten, Angaben zur Verfügbarkeit in Welten, Props und Avataren in der Typreferenz, zulässige Objektänderungen und das Verhalten bei nicht verfügbaren Aufrufen.
+description: "ChilloutVR-WASM-API: Aufrufe, Angaben zu Welt-, Prop- und Avatar-Verfügbarkeit in der Typreferenz, erlaubte Objektänderungen und verweigerte Aufrufe."
 tags: [wasm, api, reference]
 source: "WasmScripting.WasmAccessManager (Assembly-CSharp.dll)"
-sourceHash: "fe451dd01c74"
+sourceHash: "39eabaf4caf3"
 ---
 
 Neben gewöhnlichem C# können Skripte auf Basis von `WasmBehaviour` die ChilloutVR-API, die Hilfsfunktionen in `WasmScripting` und einen großen Teil der Unity-API nutzen. Diese Seite beschreibt ihren Umfang, die Angaben zur Verfügbarkeit in der Typreferenz, die zulässigen Objektänderungen und das Verhalten bei Aufrufen, die im jeweiligen Inhaltstyp nicht funktionieren.

@@ -1,9 +1,9 @@
 ---
 title: Världsbehörigheter
-description: Frivilliga behörigheter som ett världsskript kan begära av spelaren (faktiska användar-ID:n, fillagring med lagringskvot och läsning av spelarens egna filer), vad spelaren ser och hur skriptet tar emot och hanterar svaret.
+description: "Frivilliga behörigheter som världsskript begär (faktiska användar-ID:n, fillagring, spelarens egna filer), vad spelaren ser och hur svaret hanteras."
 tags: [wasm, permissions, world]
 source: "WasmScripting.WorldPermissionsManager (Assembly-CSharp.dll)"
-sourceHash: "1533bfa29b42"
+sourceHash: "6c3a99053c37"
 ---
 
 Ett världsskript kan begära spelarens godkännande för åtkomst till spelarnas faktiska användar-ID:n, fillagring med en lagringskvot och läsning av filer som spelaren har lagt i världens lagringsmapp. Skriptet använder `WorldPermissions.Request` för att begära behörigheter, spelaren gör sina val på en sida i Quick Menu och skriptet får svaret genom `OnWorldPermissionsChanged`. Bara världsskript kan begära dessa behörigheter, och världen bör fungera även om spelaren säger nej.

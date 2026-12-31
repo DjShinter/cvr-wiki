@@ -1,9 +1,9 @@
 ---
 title: "Tilbehørsvalg for avatarer"
-description: "To måter å vise og skjule avatartilbehør på i gjeldende spillbuild: et vekslevalg i Advanced Settings uten skript, eller en prop som festes til avataren og veksler mellom tilbehøret ved hjelp av et skript. Valget synkroniseres for dem som kjører skriptet."
+description: "Veksle avatartilbehør i CVR med vekslevalg i Advanced Settings uten skript eller med en bærbar prop der et skript synkroniserer valget for andre spillere."
 tags: [wasm, examples, avatar]
 source: docs/examples/avatar/AccessoryToggle.cs
-sourceHash: "c1fd3da0fdae"
+sourceHash: "5f06f12b4ab4"
 ---
 
 Eksemplet viser hvordan du kan vise og skjule tilbehør som hatter, briller og en hale på avataren. I gjeldende spillbuild kan et skript på selve avataren ikke gjøre dette. Det finnes to løsninger som fungerer: et vekslevalg i Advanced Settings på avataren, helt uten kode, eller en prop som festes til avataren. Skriptet på proppen veksler mellom tilbehøret med sprintknappen og synkroniserer valget for dem som kjører skriptet.

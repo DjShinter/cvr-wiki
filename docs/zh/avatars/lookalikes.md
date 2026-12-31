@@ -1,9 +1,9 @@
 ---
 title: "Lookalike"
-description: "原 avatar 未显示时其他玩家看到的内容，包括 ChilloutVR 服务器为每个上传的 avatar 制作的 Lookalike、备用形象、头顶名牌状态、Lookalike 设置、玩家端的选择及测试方法。"
+description: "avatar 未显示时其他玩家看到的内容：为每个上传的 avatar 制作的 Lookalike、备用形象、Lookalike 设置和测试方法。"
 tags: [avatars, runtime, content-filter]
 source: "ABI_RC.Systems.Lookalikes.LookalikeSystem (Assembly-CSharp.dll)"
-sourceHash: "f67e0101e231"
+sourceHash: "43b9e84eaffb"
 ---
 
 Lookalike 是 ChilloutVR 服务器为已上传的 avatar 制作的轻量副本。其他玩家的客户端在未显示原 avatar 时，会用它代替原 avatar，例如下载期间、因距离而隐藏时、被内容过滤器屏蔽时，或没有适用于观看者平台的版本时。Unity 中无需为此进行设置，但可以决定其他玩家能否获得 Lookalike，因此有必要了解它能呈现哪些效果，以及有哪些限制。

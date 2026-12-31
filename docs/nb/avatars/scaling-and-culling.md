@@ -1,9 +1,9 @@
 ---
 title: "Skalering og skjuling"
-description: "Universell avatarskalering i gjeldende spillbuild, med høydeintervall, beregning av skala, generiske avatarer, eldre skaleringsanimasjoner, innstillinger og OSC, samt hvordan spillet skjuler andre spilleres avatarer, viser dem som Lookalikes, fjerner dem fra minnet og begrenser nettverksdataene deres."
+description: "Universell avatarskalering i CVR (intervall, generiske avatarer, eldre skalering, OSC), skjuling, Lookalikes og utlasting av andre spilleres avatarer."
 tags: [avatars, runtime, scaling, culling, network, osc]
 source: "ABI_RC.Systems.AvatarScaling.UniversalScaling (Assembly-CSharp.dll)"
-sourceHash: "9139927e76e3"
+sourceHash: "b5d2b85bf110"
 ---
 
 Spilleren kan endre størrelsen på alle avatarer i spillet, uavhengig av om skaperen har laget en skaleringsmeny. Klienten til den som ser avataren, kan skjule den, vise en Lookalike i stedet eller motta færre nettverksdata når det ikke er behov for dem. Her beskrives begge funksjonene, fordi de avgjør hvordan avatarens rotskala, Animator-komponent og ansikt oppfører seg hos andre spillere.

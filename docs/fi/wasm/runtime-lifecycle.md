@@ -1,9 +1,9 @@
 ---
 title: Skriptin elinkaari
-description: ChilloutVR:n WASM-skriptin käynnistyminen, konstruktorin, Inspectorin arvojen, Awake-, OnEnable- ja Start-metodien järjestys, ruutukohtainen suoritus eri peliasiakkaissa sekä sisällön poiston ja maailman uudelleenlatauksen vaikutukset.
+description: "ChilloutVR:n WASM-skriptin aloitus, konstruktorin, Awake-, OnEnable- ja Start-metodien järjestys, ruutukohtainen suoritus sekä poisto ja uudelleenlataus."
 tags: [wasm, lifecycle]
 source: "WasmScripting.WasmRuntimeBehaviour (Assembly-CSharp.dll)"
-sourceHash: "85f7cf74fe72"
+sourceHash: "1db24a98b7f5"
 ---
 
 WASM-skripti noudattaa Unitysta tuttua järjestystä (`Awake`, `OnEnable`, `Start` ja sitten ruututapahtumat), mutta sitä edeltää muutama vaihe, joissa asetetaan Inspectorin arvot. Maailmaskriptit suoritetaan jokaisessa peliasiakkaassa, avatarien ja propien skriptit vain niissä peliasiakkaissa, joiden Scripts-sisältösuodatin sallii ne. Sivulla käydään läpi skriptin elinkaari lataamisesta poistamiseen sekä elinkaaren testaus.

@@ -1,8 +1,8 @@
 ---
 title: "AI 辅助编写 Lua 脚本"
-description: "通过系统提示词、供模型查阅的页面和发布前检查清单，确保 Claude、Gemini、ChatGPT 或本地模型使用 ChilloutVR 实际支持的 Lua API。"
+description: "通过系统提示词、供模型查阅的页面和发布前检查清单，让 Claude、Gemini、ChatGPT 或本地模型使用实际的 ChilloutVR Lua API。"
 tags: [lua, ai, workflow]
-sourceHash: "08177fa872e5"
+sourceHash: "daa3eaee8c67"
 ---
 
 语言模型通常按照标准 Lua 编写代码，对 CVR API 不熟悉时还会编造接口，例如尝试使用 `io.open`、`socket.http` 或 `os.execute`。养成三个习惯有助于模型正确编写脚本：将下方的约束加入系统提示词，指明可查阅的参考页面，并在发布前对照[绑定目录](/lua/api/bindings/)核实每项调用。

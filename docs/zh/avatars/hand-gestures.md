@@ -1,9 +1,9 @@
 ---
 title: "手势"
-description: "游戏写入 GestureLeft 和 GestureRight 的数值、各类 VR 手柄、桌面模式和游戏手柄如何产生这些值，以及 Lookalike 如何呈现手部动作。"
+description: "游戏写入 GestureLeft 和 GestureRight 的值、各类 VR 手柄、桌面模式及游戏手柄如何产生这些值，以及 Lookalike 的手部表现。"
 tags: [avatars, animator, gestures, input]
 source: "ABI_RC.Systems.InputManagement.XR.CVRXRModule (Assembly-CSharp.dll)"
-sourceHash: "f4b47bdb845b"
+sourceHash: "51173e6f70c1"
 ---
 
 游戏将左右手的手势分别写入 `GestureLeft` 和 `GestureRight`，取值为 `-1` 到 `6` 的浮点数。其中 `-1` 表示张开手掌，`0` 表示中立，`0` 到 `1` 表示力度连续变化的握拳，`2` 到 `6` 依次表示竖起拇指、手枪手势、伸出食指、V 字手势和摇滚手势。不同类型的手柄采用不同的按键和手指弯曲度来判定手势，下文按设备分别说明。

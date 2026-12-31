@@ -1,8 +1,8 @@
 ---
 title: UnityEngine-rajapinta
-description: Unity-rajapinnan toiminta ChilloutVR:n WASM-skripteissä, vain maailmaskriptien käytettävissä olevat tyypit ja jäsenet, tekstuurien, varjostimien, fysiikan ja äänen turvarajat, maailmasta poistuttaessa palautuvat asetukset sekä käytettävät Unity 2022:n nimet.
+description: "Unity-rajapinta ChilloutVR:n WASM-skripteissä: vain maailmojen jäsenet, tekstuurien, varjostimien, fysiikan ja äänen turvarajat sekä Unity 2022:n nimet."
 tags: [wasm, api, unity]
-sourceHash: "11708eeb6cd0"
+sourceHash: "0dd4bb909fad"
 ---
 
 Skripti käyttää tavallisia Unityn rajapintoja: `UnityEngine`, `UnityEngine.UI`, `TMPro`, `UnityEngine.AI`, `Unity.AI.Navigation`, `UnityEngine.Animations`, `UnityEngine.Rendering`, `UnityEngine.Playables` ja `UnityEngine.EventSystems`. Suurin osa niistä toimii kuten Unityssa. Sivulla kuvataan eroavaisuudet, kuten skriptin oikeus muuttaa eri objekteja, vain maailmaskripteille varatut toiminnot, pelin asettamat kutsukohtaiset rajoitukset ja käytettävät vanhemman Unity-version nimet. Sivulla [Rajapinnan sidonnat](bindings-surface.mdx) luetellaan kaikki sidotut jäsenet, ja kullekin tyypille on oma sivu [tyyppiviitteessä](/wasm/api/types/).

@@ -1,9 +1,9 @@
 ---
 title: "Avatarin asusteiden vaihto"
-description: "Kaksi tapaa vaihtaa avatarin asusteita pelin nykyisessä buildissa: Advanced Settings -vaihtovalinta ilman skriptiä tai puettavan propin skripti, joka selaa asusteita ja synkronoi valinnan skriptin suorittaville katsojille."
+description: "Avatarin asusteiden vaihtaminen ChilloutVR:ssä: Advanced Settings -vaihtovalinta ilman skriptiä tai puettava prop, jonka skripti synkronoi katsojat."
 tags: [wasm, examples, avatar]
 source: docs/examples/avatar/AccessoryToggle.cs
-sourceHash: "c1fd3da0fdae"
+sourceHash: "5f06f12b4ab4"
 ---
 
 Tämä esimerkki näyttää ja piilottaa avatarin asusteita, kuten hattuja, silmälaseja ja hännän. Pelin nykyisessä buildissa avatariin liitetty skripti ei voi tehdä tätä, joten sivulla esitellään kaksi toimivaa vaihtoehtoa. Avatarin Advanced Settings -vaihtovalinta toimii täysin ilman koodia. Avatariin kiinnitettävän propin skripti puolestaan vaihtaa asustetta juoksupainikkeella ja synkronoi valinnan skriptin suorittaville katsojille.

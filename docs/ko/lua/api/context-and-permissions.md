@@ -1,6 +1,6 @@
 ---
 title: "컨텍스트와 권한"
-description: "ChilloutVR Lua 스크립트를 실행하는 플레이어, 아바타, 프롭, 월드에서 읽거나 변경할 수 있는 대상, 허용되지 않은 호출에서 발생하는 오류를 설명합니다."
+description: "ChilloutVR Lua 스크립트를 실행하는 플레이어, 아바타, 프롭, 월드에서 읽고 변경할 수 있는 대상 및 호출 거부 시 오류입니다."
 tags: [lua, permissions, security]
 source: "ABI.CCK.Components.CVRLuaClientBehaviour (Assembly-CSharp.dll)"
 sourceHash: "fbaf00101ae7"

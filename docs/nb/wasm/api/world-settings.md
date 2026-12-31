@@ -1,9 +1,9 @@
 ---
 title: Verdensinnstillinger
-description: "Med CVR.WorldSettings kan et verdensskript skjule propper eller andre spillere for den lokale spilleren, for eksempel under en forestilling eller i et stille rom. Siden beskriver hva spilleren ser når dette skjer."
+description: "Skjul propper eller andre spillere lokalt med CVR.WorldSettings i verdensskript ved forestillinger eller i stille rom, og se hva spilleren da ser."
 tags: [wasm, api, world]
 source: "CVR.WorldSettings (Assembly-CSharp.dll)"
-sourceHash: "514182765e19"
+sourceHash: "1ab004f43061"
 ---
 
 Med `CVR.WorldSettings` kan et verdensskript skjule propper eller andre spillere for den lokale spilleren, for eksempel i en kinosal, under en forestilling eller i en oppgave som må løses alene. Begge kallene påvirker bare det spilleren ser på sin egen klient, og fungerer bare i verdensskript.

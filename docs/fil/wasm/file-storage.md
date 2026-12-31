@@ -1,9 +1,9 @@
 ---
 title: Storage ng file
-description: Pag-save ng data mula sa script ng world para magamit sa susunod na pagbisita, ang API, ang quota at ang mangyayari kapag puno na ito, mga tuntunin sa pangalan ng file, mga kakaibang kilos sa kasalukuyang build ng laro at lokasyon ng mga file para sa testing.
+description: "Pag-save ng data ng world script sa ChilloutVR sa pagitan ng pagbisita: API, quota at epekto kapag puno, patakaran ng pangalan at lokasyon ng test file."
 tags: [wasm, storage]
 source: "WasmScripting.FileStorageManager (Assembly-CSharp.dll)"
-sourceHash: "7033cfb34f2f"
+sourceHash: "1fc588844907"
 ---
 
 Sa tulong ng `FileStorage`, maaaring mag-save ang script ng world ng mga file sa computer ng manlalaro at basahin muli ang mga ito sa susunod na pagbisita, halimbawa para sa progreso ng laro, mga setting o pinakamataas na score. Sa script ng world lamang ito gumagana, kapag pinayagan na ng manlalaro at hanggang sa quota na pinili niya. Nananatili ang mga file sa sariling computer ng bawat manlalaro. May kanya-kanyang kopya ang mga manlalaro at walang ibinabahagi o sini-sync, kaya gamitin ang [Networking](networking.md) upang ipadala ang data na kailangan ng iba.

@@ -1,9 +1,9 @@
 ---
 title: Configurações do mundo
-description: "CVR.WorldSettings permite que um script de mundo oculte props ou outros jogadores para o jogador local, por exemplo durante um espetáculo ou em uma sala silenciosa. Veja o que aparece para o jogador nesses casos."
+description: "CVR.WorldSettings em scripts de mundos: ocultação local de props ou outros jogadores em espetáculos ou salas silenciosas e o que o jogador vê."
 tags: [wasm, api, world]
 source: "CVR.WorldSettings (Assembly-CSharp.dll)"
-sourceHash: "514182765e19"
+sourceHash: "1ab004f43061"
 ---
 
 `CVR.WorldSettings` permite que um script de mundo oculte props ou outros jogadores para o jogador local, por exemplo em uma sala de cinema, durante um espetáculo ou em um quebra-cabeça que precisa ser resolvido individualmente. As duas chamadas afetam apenas o que aparece no cliente local e funcionam exclusivamente em scripts de mundo.

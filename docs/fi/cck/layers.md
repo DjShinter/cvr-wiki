@@ -1,9 +1,9 @@
 ---
 title: "Tasot"
-description: "ChilloutVR:n varaamat Unityn tasot, propeille sallitut tasot, varattujen tasojen käsittely maailman latauksessa, maailman törmäysmatriisi ja Camera Only -taso."
+description: "ChilloutVR:n varaamat Unityn tasot, propeille sallitut tasot, varatut tasot maailman latauksessa, maailman törmäysmatriisi ja Camera Only -taso."
 tags: [cck, layers, worlds, props, avatars, physics]
 source: "ABI_RC.Core.CVRLayers (Assembly-CSharp.dll)"
-sourceHash: "085a62459203"
+sourceHash: "f53dd2440fa2"
 ---
 
 ChilloutVR varaa useimmat Unityn 32 tasosta tiettyyn tarkoitukseen ja siirtää objektit pois kyseiselle sisältötyypille kielletyiltä tasoilta. Tasot ovat tärkeitä esimerkiksi maailman törmäysten, vain pelaajat pysäyttävien esteiden, tietylle tasolle tarkoitettujen propien ja vain kannettavassa kamerassa näkyvien objektien toteutuksessa.

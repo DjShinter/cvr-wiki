@@ -1,9 +1,9 @@
 ---
 title: "오버라이드 슬롯과 레이어"
-description: "게임에서 이모트, 토글, 착석 애니메이션, 전투 중 사망 애니메이션을 교체하는 클립 이름(Emote1부터 Emote8, ToggleDefault부터 ToggleState7, LocSitting), 퀵 메뉴의 표시 이름과 게임에서 사용하는 Animator 레이어 네 개를 설명합니다."
+description: "이모트, 토글, 착석, 전사 시 교체 클립(Emote1~Emote8, ToggleDefault, LocSitting)과 Animator 레이어."
 tags: [avatars, animator, emotes, layers]
 source: "ABI_RC.Core.Util.AnimatorManager.AvatarAnimatorManager (Assembly-CSharp.dll)"
-sourceHash: "b9ef3ab8401c"
+sourceHash: "78ce6c0ae1ce"
 ---
 
 이모트, 토글 상태 여덟 개, 착석 애니메이션, 전투 중 사망 애니메이션은 모두 [CVR Avatar](/cck/components/cvr-avatar)의 Animation Overrides에 지정한 컨트롤러에서 클립을 교체하는 방식으로 동작합니다. 게임은 오버라이드 컨트롤러의 기반이 되는 컨트롤러에서 클립 이름으로 슬롯을 찾으므로 기본 컨트롤러에 이름이 정확히 일치하는 클립이 있어야 해당 슬롯을 사용할 수 있습니다. CCK의 기본 `AvatarAnimator` 컨트롤러에는 이 클립이 모두 들어 있습니다.

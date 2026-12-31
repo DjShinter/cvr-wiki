@@ -1,9 +1,9 @@
 ---
 title: "Animator-parametere"
-description: "Alle Animator-parametere ChilloutVR leser eller skriver på avatarens Animator: de 25 kjerneparameterne, overføring til andre spillere, prefikset # for lokale parametere og tilgang fra skript."
+description: "Alle Animator-parametere ChilloutVR leser eller skriver på avatarer: 25 kjerneparametere, overføring til andre spillere, lokalt #-prefiks og skripting."
 tags: [avatars, animator, parameters, runtime]
 source: "ABI_RC.Core.Util.AnimatorManager.AvatarDefinitions (Assembly-CSharp.dll)"
-sourceHash: "5b9dd39671ff"
+sourceHash: "87bdd7d6ee31"
 ---
 
 Spillet styrer 25 parametere på avatarens Animator. Deklarer en parameter med riktig navn i kontrolleren, så skriver spillet verdien automatisk. Skript, OSC og menyen Advanced Settings kan ikke skrive til disse parameterne. På andre spilleres klienter kommer verdiene enten fra bevegelsesdataene dine eller fra klientens egne beregninger. Alle øvrige parametere synkroniseres via [Advanced Avatar Settings](/avatars/aas-bookkeeping/).

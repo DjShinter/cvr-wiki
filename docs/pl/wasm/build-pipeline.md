@@ -1,9 +1,9 @@
 ---
 title: Budowanie
-description: Kompilacja skryptów WASM ChilloutVR za pomocą Build & Test lub Build & Upload, instalacja narzędzi przy pierwszym budowaniu, odczytywanie błędów, konfiguracje Debug i Release oraz CCK Wasm Project Descriptor.
+description: "Budowanie WASM przez Build & Test lub Build & Upload: instalacja przy pierwszym budowaniu, odczyt błędów budowania oraz buildy Debug i Release."
 tags: [wasm, build]
 source: "WasmBuildUtility (Assembly-CSharp-Editor.dll)"
-sourceHash: "d00b8bed260a"
+sourceHash: "6bd203f7a9c0"
 ---
 
 CCK kompiluje skrypty przy każdym budowaniu świata, propa lub avatara, zarówno po wybraniu Build & Test, jak i Build & Upload w panelu CCK. Na tej stronie opisano przetwarzanie skryptów podczas budowania, instalację przy pierwszym uruchomieniu tego procesu, odczytywanie błędów oraz ustawienia komponentu CCK Wasm Project Descriptor.

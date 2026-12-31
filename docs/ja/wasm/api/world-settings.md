@@ -1,9 +1,9 @@
 ---
 title: ワールド設定
-description: "CVR.WorldSettings を使って、ショーの演出中や静かな部屋などでローカルプレイヤーに対するプロップやほかのプレイヤーの表示を切り替える方法と、そのときのゲーム内の表示を説明します。"
+description: "CVR.WorldSettings でショーや静かな部屋向けにローカルプレイヤーからプロップや他のプレイヤーを隠す方法と、その際の表示を解説します。"
 tags: [wasm, api, world]
 source: "CVR.WorldSettings (Assembly-CSharp.dll)"
-sourceHash: "514182765e19"
+sourceHash: "1ab004f43061"
 ---
 
 `CVR.WorldSettings` を使うと、映画館やショーの演出中、一人で解く必要があるパズルなどで、ローカルプレイヤーからプロップやほかのプレイヤーを隠すことができます。どちらの呼び出しも、そのクライアントでの表示だけを切り替えるもので、ワールドスクリプトでのみ機能します。

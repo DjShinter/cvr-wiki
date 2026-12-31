@@ -1,9 +1,9 @@
 ---
 title: "Lag"
-description: "Lagene i Unity som ChilloutVR reserverer, hvilke lag propper kan bruke, hva som skjer med reserverte lag når en verden lastes inn, verdens kollisjonsmatrise og laget Camera Only."
+description: "Unity-lag ChilloutVR reserverer, tillatte lag for propper, reserverte lag ved innlasting av verdener, verdens kollisjonsmatrise og laget Camera Only."
 tags: [cck, layers, worlds, props, avatars, physics]
 source: "ABI_RC.Core.CVRLayers (Assembly-CSharp.dll)"
-sourceHash: "085a62459203"
+sourceHash: "f53dd2440fa2"
 ---
 
 ChilloutVR har gitt de fleste av Unitys 32 lag en fast funksjon, og spillet flytter objekter fra lag som innholdet ikke har lov til å bruke. Lagene er viktige når du setter opp kollisjoner i en verden, lager hindringer som bare stopper spillere, bygger propper som skal ligge på et bestemt lag, eller lager objekter som bare skal vises i det bærbare kameraet.

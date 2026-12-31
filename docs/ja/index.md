@@ -1,6 +1,6 @@
 ---
 title: cvr.wiki
-description: ChilloutVR のコンテンツ制作に関する非公式リファレンスです。CCK コンポーネントの使い方から、アバター制作、WASM や Lua でのスクリプティングまでを扱います。
+description: "ChilloutVR のコンテンツ制作に関する非公式リファレンスです。CCK コンポーネント、アバター、WASM と Lua のスクリプティングを扱います。"
 tags: [cvr, overview]
 sourceHash: "5d5b610eb5d4"
 ---

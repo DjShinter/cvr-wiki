@@ -1,9 +1,9 @@
 ---
 title: "Warstwy"
-description: "Warstwy Unity zarezerwowane przez ChilloutVR, warstwy dozwolone w propach, zmiany zarezerwowanych warstw przy wczytywaniu świata, macierz kolizji świata i warstwa Camera Only."
+description: "Warstwy Unity zarezerwowane przez ChilloutVR, warstwy dozwolone w propach, rezerwowane przy wczytywaniu świata, macierz kolizji świata i Camera Only."
 tags: [cck, layers, worlds, props, avatars, physics]
 source: "ABI_RC.Core.CVRLayers (Assembly-CSharp.dll)"
-sourceHash: "085a62459203"
+sourceHash: "f53dd2440fa2"
 ---
 
 ChilloutVR wyznacza konkretne zadania większości z 32 warstw Unity i przenosi obiekty z warstw niedostępnych dla danego rodzaju zawartości. Jest to istotne przy tworzeniu kolizji w świecie, barier zatrzymujących jedynie graczy, propów wymagających specjalnej warstwy lub obiektów widocznych tylko w przenośnej kamerze.

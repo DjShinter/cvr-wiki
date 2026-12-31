@@ -1,6 +1,6 @@
 ---
 title: "05. Bloc-notes avec stockage de fichiers"
-description: Bloc-notes dans un monde qui enregistre du texte sur le disque avec FileStorage, demande des autorisations de monde et reçoit le texte saisi par des événements d’interface.
+description: "Bloc-notes de monde : enregistre le texte sur disque avec FileStorage, demande des autorisations de monde et reçoit la saisie par événements d’interface."
 tags: [wasm, examples, storage]
 source: docs/examples/05_Notepad.cs
 sourceHash: "0defd506ec88"

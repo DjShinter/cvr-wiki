@@ -1,9 +1,9 @@
 ---
 title: "Calques"
-description: "Calques Unity réservés par ChilloutVR, calques autorisés pour les props, traitement des calques réservés au chargement d’un monde, matrice de collision et calque réservé à la caméra."
+description: "Calques Unity réservés par ChilloutVR et autorisés aux props, réservations au chargement d’un monde, matrice de collision et calque réservé à la caméra."
 tags: [cck, layers, worlds, props, avatars, physics]
 source: "ABI_RC.Core.CVRLayers (Assembly-CSharp.dll)"
-sourceHash: "085a62459203"
+sourceHash: "f53dd2440fa2"
 ---
 
 ChilloutVR attribue une fonction précise à la plupart des 32 calques de Unity et déplace les objets qui se trouvent sur un calque interdit pour leur type de contenu. Ces règles interviennent notamment dans la configuration des collisions d’un monde, des barrières qui arrêtent seulement les joueurs, des props qui doivent rester sur un calque particulier et des objets que seule la caméra portable doit afficher.

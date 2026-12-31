@@ -1,9 +1,9 @@
 ---
 title: 联网角色扮演游戏
-description: 在世界中运行的多人 RPG，由网络 ID 最小的玩家管理队伍，队员可以获得经验值、升级并通过同步的快照查看彼此的属性。
+description: "多人世界 RPG，由网络 ID 最小的玩家管理队伍，队员可获得经验值、升级并查看彼此的属性。"
 tags: [wasm, examples, world, game, rpg, networking]
 source: docs/examples/world/NetworkedRpg.cs
-sourceHash: "597ec4b47e64"
+sourceHash: "24d9ba3af489"
 ---
 
 这是[角色扮演游戏](rpg.md)的多人版本，同一世界中最多可有 64 名玩家组成一支队伍。一名玩家担任权威端，维护作为同步依据的状态（`List<PartyMember>`）并处理所有操作。其他玩家发送 `MSG_ATTACK`、`MSG_REST` 或 `MSG_JOIN_REQUEST` 请求，由权威端验证并执行，然后广播完整的状态快照。网络 ID 最小的玩家担任权威端，各客户端均通过 `Player.GetAllPlayers()` 自行选取。状态只保存在内存中，只要实例中仍有玩家持有最近的快照就能保留，所有人离开后便会丢失。如需长期保留状态，可使用 `FileStorage` 实现持久化存储。脚本使用 `LocalPlayer.PlayerObject`、`Player.GetAllPlayers()` 和 `Networking`，适用于世界。

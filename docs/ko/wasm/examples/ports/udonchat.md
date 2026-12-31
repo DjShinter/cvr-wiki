@@ -1,9 +1,9 @@
 ---
 title: UdonChat 포팅 예제
-description: UdonChat의 핵심 컨트롤러와 이벤트 핸들러를 CVR WASM으로 옮긴 예제로, 문자열로 호출을 분기하는 EventReceiver를 메서드 직접 호출과 네트워크 메시지 직접 전송으로 대체합니다.
+description: "UdonChat 컨트롤러와 이벤트 핸들러의 WASM 포팅: 문자열 호출 분기를 메서드 직접 호출과 명시적 네트워킹으로 대체합니다."
 tags: [wasm, ports, udonsharp]
 source: docs/examples/ports/UdonChat/ChatController.cs
-sourceHash: "55636cfb8507"
+sourceHash: "199b1896ca82"
 ---
 
 UdonChat의 핵심 기능인 `InputField`에서 텍스트를 읽어 채팅 메시지를 브로드캐스트하고 로그에 표시하는 동작은 CVR WASM으로 그대로 옮길 수 있습니다. WASM 스크립트는 서로의 메서드를 직접 호출할 수 있으므로 UdonStringEvent 이벤트 버스(`EventReceiver.SendEvent(name, payload)`)를 제거하고 참조를 통해 메서드를 호출하도록 바꿨습니다. CVR에는 자체 텍스트 입력 기능이 있어 키 입력을 추적하는 스크립트 13개를 따로 구현할 필요가 없으므로 월드 내 키보드 기능은 포팅에서 제외했습니다.

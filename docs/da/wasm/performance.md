@@ -1,8 +1,8 @@
 ---
 title: Ydeevne
-description: "Tidsforbrug ved kald fra WASM-scripts til CVR, genbrug af aflæste værdier, samlede kald, allokeringer, hændelser med tidsforbrug pr. billede og måling af ydeevnen."
+description: "Ydeevne i ChilloutVRs WASM-scripts: tidsforbrug ved spilkald, brug af cache, samlede kald, færre allokeringer pr. billede og måling."
 tags: [wasm, performance]
-sourceHash: "2e989ce0f2f9"
+sourceHash: "adf1ab8b0383"
 ---
 
 Ren C#-kode i scriptet kører hurtigt. Det tager tid, hver gang scriptet kalder Unity eller CVR. Gem derfor de hentede værdier, brug kald, der håndterer flere værdier på én gang, og undgå allokeringer i kode, der kører for hvert billede. Alt tidsforbruget tæller med i det beregningsbudget, der er beskrevet under [Grænser](limits.md#compute-budget).

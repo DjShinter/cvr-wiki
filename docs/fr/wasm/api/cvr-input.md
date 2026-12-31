@@ -1,6 +1,6 @@
 ---
 title: Commandes de CVR
-description: "CVR.CVRInput permet de lire les déplacements, l’orientation du regard et l’état des boutons du joueur local dans les scripts de monde, de prop et d’avatar, et de remplacer ces commandes dans un script de monde."
+description: "CVR.CVRInput lit les commandes locales de déplacement, regard et boutons dans les mondes, props et avatars. Un script de monde peut les remplacer."
 tags: [wasm, api, input]
 source: "CVR.CVRInput (Assembly-CSharp.dll)"
 sourceHash: "88d2cd075136"

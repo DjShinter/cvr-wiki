@@ -1,9 +1,9 @@
 ---
 title: "覆盖槽位与动画层"
-description: "游戏为表情动作、切换状态、坐姿动画和战斗死亡动画替换的动画片段名（Emote1 到 Emote8、ToggleDefault 到 ToggleState7、LocSitting）、快捷菜单中的命名方式，以及游戏使用的四个动画层。"
+description: "表情动作、切换状态、座位和战斗死亡时替换的动画片段名（Emote1 到 Emote8、ToggleDefault、LocSitting）及所用动画层。"
 tags: [avatars, animator, emotes, layers]
 source: "ABI_RC.Core.Util.AnimatorManager.AvatarAnimatorManager (Assembly-CSharp.dll)"
-sourceHash: "b9ef3ab8401c"
+sourceHash: "78ce6c0ae1ce"
 ---
 
 表情动作、八种切换状态、坐姿动画和战斗死亡动画都通过替换 [CVR Avatar](/cck/components/cvr-avatar) 的 Animation Overrides 控制器中的动画片段来实现。游戏根据覆盖控制器所用的基础控制器中的动画片段名查找各个槽位，因此只有基础控制器包含完全同名的片段，对应槽位才会生效。CCK 默认的 `AvatarAnimator` 控制器包含所有这些槽位。

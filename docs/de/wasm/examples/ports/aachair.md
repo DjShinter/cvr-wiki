@@ -1,6 +1,6 @@
 ---
 title: AAChair für CVR WASM
-description: Die Portierung von Kamishiros AAChair aus VRChat Udon ersetzt Stationen und die Sitzanpassung anhand von Knochenpositionen durch CCK-Sitze und eine Anpassung anhand der Avatargröße.
+description: "Portierung von Kamishiros AAChair (VRChat Udon) auf CVR WASM: CCK-Sitze und Skalierung nach Avatarhöhe ersetzen Stationen und Sitzanpassung per Knochen."
 tags: [wasm, ports, udonsharp]
 source: docs/examples/ports/AAChair/AutoAdjustSeat.cs
 sourceHash: "07814f6ae411"

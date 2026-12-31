@@ -1,6 +1,6 @@
 ---
 title: UdonSharp と CVR WASM の対応関係
-description: "VRChat クリエイター向けの移植リファレンスです。UdonSharp の基底クラス、イベント、ネットワーク通信、オーナーの管理、入力に対応する CVR WASM の機能を紹介します。"
+description: "VRChat 向けの移植リファレンスです。UdonSharp の基底クラス、イベント、通信、オーナー管理、入力に対応する CVR WASM の機能を解説します。"
 tags: [wasm, udonsharp, porting, mapping]
 sourceHash: "14198d6f7af2"
 ---

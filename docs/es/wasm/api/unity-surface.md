@@ -1,8 +1,8 @@
 ---
 title: API de UnityEngine
-description: Comportamiento de la API de Unity en los scripts de WASM de ChilloutVR, tipos y miembros exclusivos de los mundos, límites de seguridad para texturas, shaders, física y audio, ajustes que se restablecen al descargar el mundo y nombres de Unity 2022 que se usan en el código.
+description: "API de Unity en WASM de ChilloutVR: miembros exclusivos de mundos, límites de seguridad de texturas, shaders, física y audio, y nombres de Unity 2022."
 tags: [wasm, api, unity]
-sourceHash: "11708eeb6cd0"
+sourceHash: "0dd4bb909fad"
 ---
 
 Los scripts usan la API habitual de Unity: `UnityEngine`, `UnityEngine.UI`, `TMPro`, `UnityEngine.AI`, `Unity.AI.Navigation`, `UnityEngine.Animations`, `UnityEngine.Rendering`, `UnityEngine.Playables` y `UnityEngine.EventSystems`. La mayor parte de la API se comporta igual que en Unity. En esta página se describen las diferencias en cuanto a los objetos que puede modificar un script, las funciones exclusivas de los mundos, los límites que impone el juego a ciertas llamadas y los nombres de versiones anteriores de Unity que se deben usar en el código. Los [enlaces de la API](bindings-surface.mdx) recogen todos los miembros enlazados y cada tipo tiene una página en la [referencia de tipos](/wasm/api/types/).

@@ -1,6 +1,6 @@
 ---
 title: "Persistência de dados"
-description: "Armazenamento de configurações e do progresso dos jogadores com a variável global Storage, usando números de versão para identificar arquivos de salvamento antigos."
+description: "Salve configurações e progresso dos jogadores com a variável global Storage, usando números de versão para identificar arquivos de salvamento antigos."
 tags: [lua, example, persistence]
 sourceHash: "d7ad74bd9d82"
 ---

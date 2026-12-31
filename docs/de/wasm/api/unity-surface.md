@@ -1,8 +1,8 @@
 ---
 title: Umfang der UnityEngine-API
-description: Verhalten der Unity-API in ChilloutVR-WASM-Skripten, ausschließlich in Weltskripten verfügbare Typen und API-Elemente, Sicherheitsgrenzen für Texturen, Shader, Physik und Audio, zurückgesetzte Einstellungen beim Verlassen der Welt und Bezeichner aus Unity 2022.
+description: "Unity-API in ChilloutVR-WASM: API-Elemente nur für Welten, Sicherheitsgrenzen für Texturen, Shader, Physik und Audio sowie Bezeichner aus Unity 2022."
 tags: [wasm, api, unity]
-sourceHash: "11708eeb6cd0"
+sourceHash: "0dd4bb909fad"
 ---
 
 WASM-Skripte verwenden die gewöhnliche Unity-API: `UnityEngine`, `UnityEngine.UI`, `TMPro`, `UnityEngine.AI`, `Unity.AI.Navigation`, `UnityEngine.Animations`, `UnityEngine.Rendering`, `UnityEngine.Playables` und `UnityEngine.EventSystems`. Der größte Teil verhält sich genauso wie in Unity. Diese Seite beschreibt die Unterschiede bei den veränderbaren Objekten, den ausschließlich Weltskripten vorbehaltenen Funktionen, den vom Spiel vorgegebenen Grenzen einzelner Aufrufe und den zu verwendenden älteren Unity-Bezeichnern. Die [Übersicht der API-Bindungen](bindings-surface.mdx) führt alle gebundenen API-Elemente auf. Für jeden Typ gibt es eine Seite in der [Typreferenz](/wasm/api/types/).
