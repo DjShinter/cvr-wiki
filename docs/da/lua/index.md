@@ -2,10 +2,10 @@
 title: "Lua-scriptudvikling"
 description: "ChilloutVR kører Lua-scripts på avatarer, props og i verdener med en tilpasset MoonSharp-fortolker via komponenten CVR Lua ClientBehaviour."
 tags: [lua, overview]
-sourceHash: "cc44eca42811"
+sourceHash: "3cf935876c5e"
 ---
 
-ChilloutVR kører [Lua](https://lua.org/about.html)-scripts med en tilpasset udgave af fortolkeren [MoonSharp](https://moonsharp.org). Skriv en `.lua`-fil, knyt den til en avatar, en prop eller en verden med komponenten `CVR Lua ClientBehaviour`, og upload indholdet med CCK. Brug Lua til mindre funktioner, der reagerer på spillere og hændelser, f.eks. en dør, der åbner for ejeren, en prop, der følger spilleren, eller en verden, der husker en indstilling.
+ChilloutVR kører [Lua](https://lua.org/about.html)-scripts med en tilpasset udgave af fortolkeren [MoonSharp](https://www.moonsharp.org/). Skriv en `.lua`-fil, knyt den til en avatar, en prop eller en verden med komponenten `CVR Lua ClientBehaviour`, og upload indholdet med CCK. Brug Lua til mindre funktioner, der reagerer på spillere og hændelser, f.eks. en dør, der åbner for ejeren, en prop, der følger spilleren, eller en verden, der husker en indstilling.
 
 ## Hvor scripts kører [#where-scripts-run]
 

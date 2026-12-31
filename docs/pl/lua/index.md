@@ -2,10 +2,10 @@
 title: "Skrypty Lua"
 description: "ChilloutVR uruchamia skrypty Lua na avatarach, propach i w światach za pomocą zmodyfikowanego interpretera MoonSharp i komponentu CVR Lua ClientBehaviour."
 tags: [lua, overview]
-sourceHash: "cc44eca42811"
+sourceHash: "3cf935876c5e"
 ---
 
-ChilloutVR uruchamia skrypty [Lua](https://lua.org/about.html) za pomocą zmodyfikowanego interpretera [MoonSharp](https://moonsharp.org). Wystarczy napisać plik `.lua`, przypisać go do avatara, propa lub świata za pomocą komponentu `CVR Lua ClientBehaviour` i przesłać zawartość przez CCK. Lua sprawdza się przy prostych zachowaniach reagujących na graczy i zdarzenia, na przykład w drzwiach otwieranych dla właściciela, propie podążającym za graczem lub świecie zapamiętującym ustawienie.
+ChilloutVR uruchamia skrypty [Lua](https://lua.org/about.html) za pomocą zmodyfikowanego interpretera [MoonSharp](https://www.moonsharp.org/). Wystarczy napisać plik `.lua`, przypisać go do avatara, propa lub świata za pomocą komponentu `CVR Lua ClientBehaviour` i przesłać zawartość przez CCK. Lua sprawdza się przy prostych zachowaniach reagujących na graczy i zdarzenia, na przykład w drzwiach otwieranych dla właściciela, propie podążającym za graczem lub świecie zapamiętującym ustawienie.
 
 ## Miejsce wykonywania skryptów [#where-scripts-run]
 

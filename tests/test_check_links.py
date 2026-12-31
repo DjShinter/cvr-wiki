@@ -46,10 +46,10 @@ class LinkTest(unittest.TestCase):
     def test_links_that_work(self):
         body = """[a](layers.md) [b](./components/cvr-pointer.mdx) [c](components/) [d](/linux) [e](/linux#videos-dont-play)
 [f](../linux.mdx#start) [g](/linux#setup-1) [h](layers.md#the-water-layer) [i](/cck/components/cvr-pointer#by-hand) [j](#here)
-![k](/images/linux/step.webp) [l](/assets/examples/Counter.cs) [m](/api/mcp) [n](/llms.txt) [o](/wasm/llms-full.txt)
+![k](/images/linux/step.webp) [l](/assets/examples/Counter.cs) [m](/api/mcp) [n](/llms.txt) [o](/cck/llms-full.txt)
 [p](https://example.org/nowhere) [q](mailto:a@example.org) [r](https://cvr.wiki/linux) see https://cvr.wiki/cck/layers.md.
 <Card title="x" href="/cck/components" /> <a href="../linux">x</a> [s](/cck/layers "Title") <https://cvr.wiki/cck>
-`[t](nope.md)` {/* [u](nope.md) */}
+`[t](nope.md)`
 
 ## Here
 
@@ -67,12 +67,28 @@ class LinkTest(unittest.TestCase):
                 self.assertEqual(self.broken("cck/test.md", f"[x]({link})\n"), [link])
         self.assertEqual(self.broken("cck/test.md", '<Card href="/cck/nope" />\n'), ["/cck/nope"])
 
+    def test_comments(self):
+        self.assertEqual(self.broken("cck/other.mdx", "{/* [u](nope.md) */} <!-- [u](nope.md) -->\n"), [])
+        # the site shows this one as text in .md pages, link included
+        self.assertEqual(self.broken("cck/test.md", "{/* [u](nope.md) */}\n"), ["nope.md"])
+
+    def test_section_files(self):
+        self.assertEqual(self.broken("cck/test.md", "[x](/lua/llms-full.txt) [y](/linux/llms-full.txt)\n"), ["/lua/llms-full.txt", "/linux/llms-full.txt"])
+
+    def test_menu(self):
+        self.write("cck/meta.json", '{"pages": ["---Start---", "layers", "components", "...", "nope"]}')
+        self.write("de/cck/meta.json", '{"pages": ["components", "layers", "gone"]}')
+        self.assertEqual(list(check_links.menu_problems(self.docs)), [("cck/meta.json", "nope"), ("de/cck/meta.json", "gone")])
+        self.assertEqual(check_links.main(["check_links.py", str(self.docs)]), 1)
+
     def test_translations(self):
         # a page without a translation is linked in English
         self.assertEqual(self.broken("de/cck/test.md", "[a](components/) [b](layers.md) [c](../linux.mdx#videos-dont-play)\n"), [])
         # the German page has no such section, although the English one has
         self.assertEqual(self.broken("de/cck/test.md", "[c](/linux#start)\n"), ["/linux#start"])
         self.assertEqual(self.broken("de/cck/test.md", "[c](components/nope.md)\n"), ["components/nope.md"])
+        # a full address opens the English page, whatever language it is written in
+        self.assertEqual(self.broken("de/cck/test.md", "[c](https://cvr.wiki/linux#start)\n"), [])
 
     def test_address_that_runs_into_the_text(self):
         for body in ("(https://cvr.wiki/linux)에서\n", "https://cvr.wiki/linux。次\n", "（https://example.org/a）、次\n"):

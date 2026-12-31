@@ -17,6 +17,7 @@ Uses only the Python standard library.
 from __future__ import annotations
 
 import difflib
+import json
 import posixpath
 import re
 import sys
@@ -27,11 +28,12 @@ from urllib.parse import unquote
 LANGS = {"ar", "da", "de", "es", "fi", "fil", "fr", "ja", "ko", "nb", "nl", "pl", "pt", "ru", "sv", "zh"}
 NOT_PAGES = {"api-examples", "examples", "images"}
 # served by the site itself, not from this repository
-SITE_FILES = re.compile(r"/(api|og)(/|$)|/(llms|llms-full)\.txt$|/.*/llms-full\.txt$|/(sitemap\.xml|robots\.txt)$|/assets/(?!examples/)")
+SITE_FILES = re.compile(r"/(api|og)(/|$)|/(llms|llms-full)\.txt$|/(sitemap\.xml|robots\.txt)$|/assets/(?!examples/)")
 
 FENCE = re.compile(r"^([ \t]*)(`{3,}|~{3,})[^\n]*\n.*?^[ \t]*\2[`~]*[ \t]*$", re.S | re.M)
 INLINE = re.compile(r"(`+)(?!`)(?:(?!\n\n).)*?(?<!`)\1(?!`)", re.S)
-COMMENT = re.compile(r"<!--.*?-->|\{/\*.*?\*/\}", re.S)
+COMMENT = re.compile(r"<!--.*?-->", re.S)
+MDX_COMMENT = re.compile(r"\{/\*.*?\*/\}", re.S)  # plain text in .md pages
 HEAD = re.compile(r"^(#{1,6})[ \t]+(.+?)[ \t]*$", re.M)
 CUSTOM = re.compile(r"\s*\[#([^\]]+)\]\s*$")
 MD_LINK = re.compile(r"\]\(\s*<?([^)\s>]+)>?(?:\s+[\"'][^)]*[\"'])?\s*\)")
@@ -66,6 +68,8 @@ class Page:
         self.slug = page_slug(self.file)
         self.text = path.read_text(encoding="utf-8")
         self.body = blank(blank(self.text, FENCE), COMMENT)
+        if rel.endswith(".mdx"):
+            self.body = blank(self.body, MDX_COMMENT)
         self._ids: set[str] | None = None
 
     @property
@@ -137,6 +141,9 @@ def check(page: Page, link: str, pages: dict, docs: Path) -> str | None:
             return None
         if path.startswith("/assets/examples/"):
             return None if (docs / path[len("/assets/"):]).is_file() else "no such file"
+        if path.endswith("/llms-full.txt"):  # one per folder with a start page
+            folder = pages.get(("en", path[1:-len("/llms-full.txt")]))
+            return None if folder and folder.path.stem == "index" else "no such section"
         if path.startswith("/images/"):
             return None if (docs / path[1:]).is_file() else "no such image"
         lang, target = page.lang, None
@@ -144,6 +151,8 @@ def check(page: Page, link: str, pages: dict, docs: Path) -> str | None:
             first = path.strip("/").split("/")[0]
             if first in LANGS:
                 lang, path = first, path[len(first) + 1:]
+            elif site:  # a full address opens the page it names, which is the English one
+                lang = "en"
             candidates = [page_slug(path.strip("/"))]
         else:
             candidates = []
@@ -168,6 +177,21 @@ def check(page: Page, link: str, pages: dict, docs: Path) -> str | None:
     return None
 
 
+def menu_problems(docs: Path):
+    """(file, entry) of menu entries in meta.json files that name no page or folder."""
+    for meta in sorted(docs.rglob("meta.json")):
+        if meta.relative_to(docs).parts[0] in NOT_PAGES:
+            continue
+        for entry in json.loads(meta.read_text(encoding="utf-8")).get("pages", []):
+            if re.match(r"---|\.\.\.$|\[|external:", entry):  # separators, "the rest", links
+                continue
+            target = (meta.parent / re.sub(r"^(\.\.\.|!)", "", entry)).relative_to(docs)
+            # the menu of a translation opens the English page where there is no translation
+            english = [Path(*target.parts[1:])] if target.parts[0] in LANGS else []
+            if not any((docs / t).is_dir() or (docs / f"{t}.md").is_file() or (docs / f"{t}.mdx").is_file() for t in [target, *english]):
+                yield meta.relative_to(docs).as_posix(), entry
+
+
 def main(argv: list[str]) -> int:
     docs = Path(argv[1]) if len(argv) > 1 else Path(__file__).resolve().parent.parent / "docs"
     pages = load(docs)
@@ -179,6 +203,9 @@ def main(argv: list[str]) -> int:
             if why:
                 broken += 1
                 print(f"docs/{page.rel}:{page.text.count(chr(10), 0, pos) + 1}: {link}: {why}")
+    for file, entry in menu_problems(docs):
+        broken += 1
+        print(f"docs/{file}: {entry}: the menu names a page that does not exist")
     print(f"{len(pages)} pages, {checked} links checked, {broken} broken")
     return 1 if broken else 0
 

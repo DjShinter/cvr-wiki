@@ -2,10 +2,10 @@
 title: "Lua スクリプティング"
 description: "アバター、プロップ、ワールドに CVR Lua Client Behaviour で Lua を追加し、改変版 MoonSharp で実行します。"
 tags: [lua, overview]
-sourceHash: "cc44eca42811"
+sourceHash: "3cf935876c5e"
 ---
 
-ChilloutVR は [Lua](https://lua.org/about.html) スクリプトの実行に、改変した [MoonSharp](https://moonsharp.org) インタープリターを使います。`.lua` ファイルを作成し、`CVR Lua ClientBehaviour` コンポーネントでアバター、プロップ、ワールドに割り当て、CCK からコンテンツをアップロードします。Lua は、オーナーにだけ開くドア、プレイヤーに追従するプロップ、設定を保存するワールドなど、プレイヤーやイベントに反応する小規模な機能の実装に使えます。
+ChilloutVR は [Lua](https://lua.org/about.html) スクリプトの実行に、改変した [MoonSharp](https://www.moonsharp.org/) インタープリターを使います。`.lua` ファイルを作成し、`CVR Lua ClientBehaviour` コンポーネントでアバター、プロップ、ワールドに割り当て、CCK からコンテンツをアップロードします。Lua は、オーナーにだけ開くドア、プレイヤーに追従するプロップ、設定を保存するワールドなど、プレイヤーやイベントに反応する小規模な機能の実装に使えます。
 
 ## スクリプトの実行対象 [#where-scripts-run]
 
