@@ -11,7 +11,7 @@ CVR WASM 脚本是提前编译为 WebAssembly 模块的 C# 代码，由游戏在
 
 ## 原始文档的获取方式 [#give-the-assistant-the-raw-pages]
 
-网页读取工具常常只返回渲染后页面的摘要，省略其中的代码块。因此，应让助手读取 Markdown 版本。在任意页面地址后加上 `.md`（例如 https://cvr.wiki/wasm/api/cvr-input.md），也可提供 https://cvr.wiki/wasm/llms-full.txt 和 https://cvr.wiki/wasm/api/llms-full.txt 获取整个章节，或使用 https://cvr.wiki/llms.txt 获取页面索引。编写道具脚本时，[道具脚本指南](prop-scripting.md)（https://cvr.wiki/wasm/prop-scripting.md）是最简明且准确的参考，其中列出了 Physics、Camera、Input 和 CVR API 各成员的可用性，并给出了可用的射线检测写法。
+网页读取工具常常只返回渲染后页面的摘要，省略其中的代码块。因此，应让助手读取 Markdown 版本。在任意页面地址后加上 `.md`（例如 https://cvr.wiki/wasm/api/cvr-input.md ），也可提供 https://cvr.wiki/wasm/llms-full.txt 和 https://cvr.wiki/wasm/api/llms-full.txt 获取整个章节，或使用 https://cvr.wiki/llms.txt 获取页面索引。编写道具脚本时，[道具脚本指南](prop-scripting.md)（https://cvr.wiki/wasm/prop-scripting.md ）是最简明且准确的参考，其中列出了 Physics、Camera、Input 和 CVR API 各成员的可用性，并给出了可用的射线检测写法。
 
 ## AI 编写代码前必须了解的规则 [#what-the-ai-must-understand-before-it-writes-a-line]
 

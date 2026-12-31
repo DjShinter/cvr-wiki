@@ -9,7 +9,7 @@ sourceHash: "14198d6f7af2"
 
 两者在状态同步和语言支持方面差异很大。Udon 自动同步字段，而 WASM 需要显式发送消息才能共享状态。WASM 还支持 Udon 不具备的泛型、LINQ、继承、try/catch 和二进制序列化。下列表格逐项列出对应关系，便于分步移植脚本。
 
-对照依据为 UdonSharp（https://github.com/vrchat-community/UdonSharp），CVR 端则以 CCK 的 WASM 模块附带的、供脚本编译时引用的 `CVR` 和 `WasmScripting` 类为准。
+对照依据为 UdonSharp（https://github.com/vrchat-community/UdonSharp ），CVR 端则以 CCK 的 WASM 模块附带的、供脚本编译时引用的 `CVR` 和 `WasmScripting` 类为准。
 
 ## 架构概览 [#high-level-architecture]
 

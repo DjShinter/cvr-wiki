@@ -1,5 +1,5 @@
 ---
-title: Exempel för propkontexten
+title: WASM-exempel för props
 description: "Vad ett WASM-skript på en prop kan och inte kan göra samt lämpliga arbetssätt för propskript."
 tags: [wasm, examples, prop]
 sourceHash: "1d7cd358201d"

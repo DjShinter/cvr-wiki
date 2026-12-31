@@ -11,7 +11,7 @@ CVR WASM 스크립트는 미리 WebAssembly 모듈로 컴파일한 C# 코드이�
 
 ## AI에 제공할 원시 문서 [#give-the-assistant-the-raw-pages]
 
-웹 문서를 가져오는 도구는 렌더링된 페이지를 요약하면서 코드 블록을 누락하는 경우가 많으므로 Markdown 사본을 읽도록 지시합니다. 페이지 주소 끝에 `.md`를 붙입니다(예: https://cvr.wiki/wasm/api/cvr-input.md). 섹션 전체를 읽으려면 다음 주소(https://cvr.wiki/wasm/llms-full.txt 및 https://cvr.wiki/wasm/api/llms-full.txt)를, 페이지 목록을 보려면 페이지 색인(https://cvr.wiki/llms.txt)을 제공합니다. 프롭 스크립트를 작성할 때는 [프롭 스크립팅 가이드](prop-scripting.md) (https://cvr.wiki/wasm/prop-scripting.md)가 필요한 내용을 가장 간결하고 정확하게 정리합니다. Physics, Camera, Input, CVR API에서 사용할 수 있는 멤버와 실제로 동작하는 레이캐스트 방식을 다룹니다.
+웹 문서를 가져오는 도구는 렌더링된 페이지를 요약하면서 코드 블록을 누락하는 경우가 많으므로 Markdown 사본을 읽도록 지시합니다. 페이지 주소 끝에 `.md`를 붙입니다(예: https://cvr.wiki/wasm/api/cvr-input.md). 섹션 전체를 읽으려면 다음 주소(https://cvr.wiki/wasm/llms-full.txt 및 https://cvr.wiki/wasm/api/llms-full.txt )를, 페이지 목록을 보려면 페이지 색인(https://cvr.wiki/llms.txt)을 제공합니다. 프롭 스크립트를 작성할 때는 [프롭 스크립팅 가이드](prop-scripting.md) (https://cvr.wiki/wasm/prop-scripting.md)가 필요한 내용을 가장 간결하고 정확하게 정리합니다. Physics, Camera, Input, CVR API에서 사용할 수 있는 멤버와 실제로 동작하는 레이캐스트 방식을 다룹니다.
 
 ## 코드 작성 전에 AI가 알아야 할 제약 조건 [#what-the-ai-must-understand-before-it-writes-a-line]
 

@@ -1,5 +1,5 @@
 ---
-title: Ejemplos para el contexto de mundo
+title: Ejemplos de scripts para mundos
 description: "Posibilidades y límites de los scripts WASM de mundo frente a los de props, y colección completa de ejemplos de juegos."
 tags: [wasm, examples, world]
 sourceHash: "95b9cd8260ea"
