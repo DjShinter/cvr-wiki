@@ -60,20 +60,21 @@ Never publish Steam branch keys; branch names and build IDs are fine. Never desc
 
 ## Translations
 
-English is the source language. A translation of a page lives under `docs/<lang>/` at the same path as the English file, so the German copy of docs/linux.mdx is docs/de/linux.mdx and is served at /de/linux. The languages are de, fr, es, pt (Brazilian Portuguese), nl, sv, nb, da, fi, fil, pl, ru, ja, ko, zh (Simplified Chinese) and ar. A page that has no translation yet falls back to the English page, so translate whole pages or nothing.
+English is the source language. A translation of a page lives under `docs/<lang>/` at the same path as the English file, so the German copy of docs/linux.mdx is docs/de/linux.mdx and is served at /de/linux. The languages are de, fr, es, pt (Brazilian Portuguese), nl, sv, nb, da, fi, fil, pl, ru, ja, ko, zh (Simplified Chinese) and ar. A page that has no translation yet has no address in that language and is linked in English, so translate whole pages or nothing.
 
 A translation keeps the English page's structure exactly: the same headings at the same levels, the same tables with the same rows, the same numbered steps, and byte for byte the same code blocks, inline code, link targets and MDX components. Only prose, link text, alt text, and the title and description in the frontmatter are translated; tags and source stay as they are. Links keep their English targets such as /wasm/events, because the site adds the language prefix. The writing rules above apply in every language: no bullet points, no em or en dashes, no emoji. Each translated page carries a `sourceHash` in its frontmatter, the first 12 hex digits of the SHA-256 of the English file it was made from; when you update a translation from a newer English page, update the hash too, or the page keeps telling readers it may be out of date. The type reference under docs/wasm/api/types/ is not translated for now; every language shows the English type pages. Pictures with text in them go in `docs/images/<section>/<lang>/`.
 
 ## Before you open the pull request
 
-Run the page check, which needs only Python 3, on the files you changed (or with no arguments on every page), and the policy tests:
+Run the page check, which needs only Python 3, on the files you changed (or with no arguments on every page), the link check and the tests:
 
 ```sh
 python3 scripts/check_pages.py docs/wasm/events.md
+python3 scripts/check_links.py
 python3 -m unittest discover -s tests
 ```
 
-Put what they printed under "How did you test it?". The same page check runs in CI on every pull request. Code samples on WASM pages can be checked in the validator at https://cvr.wiki/wasm/validator, and the maintainer previews the rendered pages before merging.
+Put what they printed under "How did you test it?". The link check covers every link between the pages, including sections and images, in all languages; when you rename a heading or move a page it names the links to update. The same checks run in CI on every pull request. Code samples on WASM pages can be checked in the validator at https://cvr.wiki/wasm/validator, and the maintainer previews the rendered pages before merging.
 
 You can run the same check that CI runs on your own description before you open the pull request:
 

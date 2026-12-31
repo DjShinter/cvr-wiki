@@ -8,7 +8,7 @@ Live at https://cvr.wiki
 
 The pages of the site, and nothing else, all in the `docs` folder. Every page is a Markdown file whose path is its URL, so `docs/wasm/events.md` is https://cvr.wiki/wasm/events. `docs/api-examples` holds the examples on the WASM type reference pages, and `docs/examples` the full C# example scripts. The site that renders them is maintained separately and is rebuilt from this repository when changes are merged.
 
-To change a page, edit its file and open a pull request. Check your pages with `python3 scripts/check_pages.py` (Python 3, no other setup).
+To change a page, edit its file and open a pull request. Check your pages with `python3 scripts/check_pages.py` and the links between them with `python3 scripts/check_links.py` (Python 3, no other setup).
 
 ## For tools and agents
 

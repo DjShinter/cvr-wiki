@@ -1,11 +1,11 @@
 name: pages
 
-# Checks the pages a pull request changes against the page rules in AGENTS.md.
+# Checks the pages against the page rules in AGENTS.md, and every link between them.
 # Runs on pull_request (not pull_request_target): it reads the PR's files with
 # no secrets and read-only permissions.
 on:
+  # no paths filter: a required check that never starts would block the pull request
   pull_request:
-    paths: ["docs/**", "scripts/check_pages.py"]
   push:
     branches: [main]
 
@@ -21,3 +21,7 @@ jobs:
           persist-credentials: false
       - name: Check the pages
         run: python3 scripts/check_pages.py
+      - name: Check the links
+        run: python3 scripts/check_links.py
+      - name: Test the checkers
+        run: python3 -m unittest discover -s tests
