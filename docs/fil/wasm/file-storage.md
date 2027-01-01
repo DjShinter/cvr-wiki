@@ -3,7 +3,7 @@ title: Storage ng file
 description: "Pag-save ng data ng world script sa ChilloutVR sa pagitan ng pagbisita: API, quota at epekto kapag puno, patakaran ng pangalan at lokasyon ng test file."
 tags: [wasm, storage]
 source: "WasmScripting.FileStorageManager (Assembly-CSharp.dll)"
-sourceHash: "1fc588844907"
+sourceHash: "3670f716b4bc"
 ---
 
 Sa tulong ng `FileStorage`, maaaring mag-save ang script ng world ng mga file sa computer ng manlalaro at basahin muli ang mga ito sa susunod na pagbisita, halimbawa para sa progreso ng laro, mga setting o pinakamataas na score. Sa script ng world lamang ito gumagana, kapag pinayagan na ng manlalaro at hanggang sa quota na pinili niya. Nananatili ang mga file sa sariling computer ng bawat manlalaro. May kanya-kanyang kopya ang mga manlalaro at walang ibinabahagi o sini-sync, kaya gamitin ang [Networking](networking.md) upang ipadala ang data na kailangan ng iba.
@@ -72,7 +72,7 @@ Inililista ng `GetFiles` ang mga file ng manlalaro kahit hindi pinayagan ang Rea
 
 ## Mga pagkakaiba sa kasalukuyang build ng laro [#differences-in-the-current-game-build]
 
-Mas luma ang code ng storage sa public-scripting build 27800895 kaysa sa kopya sa CCK 4.0.3-Preview.2-WASM, at ang kopya ng CCK ang ginagamit sa test mode ng Unity editor. Maaaring mabigo sa laro ang script na maayos namang nakapag-save sa editor, kaya sundin ang kolum para sa laro.
+Mas luma ang code ng storage sa public-scripting build 27823568 kaysa sa kopya sa CCK 4.0.3-Preview.2-WASM, at ang kopya ng CCK ang ginagamit sa test mode ng Unity editor. Maaaring mabigo sa laro ang script na maayos namang nakapag-save sa editor, kaya sundin ang kolum para sa laro.
 
 | Tawag | Kasalukuyang build ng laro | CCK 4.0.3-Preview.2-WASM sa editor |
 | --- | --- | --- |

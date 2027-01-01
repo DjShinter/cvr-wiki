@@ -3,7 +3,7 @@ title: "CVR Video Player"
 description: "ChilloutVR 世界和道具的网络同步视频播放器：播放列表、内置界面、音频模式、事件、自愿观看、受信任的 URL 和解码器。"
 tags: [cck, components, video, audio, world, props]
 source: "ABI.CCK.Components.CVRVideoPlayer (Assembly-CSharp.dll)"
-sourceHash: "1a2d7eba0637"
+sourceHash: "47479c669216"
 ---
 
 CVR Video Player 将 URL 对应的视频或媒体流播放到 RenderTexture，并在整个实例内同步 URL、播放状态和播放进度。可用于世界中的影院银幕或电视道具，支持在内置视频库界面中展示自定义播放列表、以三种模式播放音频，并在播放开始、暂停或结束时触发 Unity 事件。
@@ -57,6 +57,8 @@ CVR Video Player 将 URL 对应的视频或媒体流播放到 RenderTexture，�
 | `RoomScale` | `4` | 实验性模式。5.1 或 7.1 音频的每个声道对应一个扬声器，立体声在此模式下效果较差。可从 CCK 随附的 `VideoPlayerRoomScaleAudioPrefab` 示例着手配置。 |
 
 Room Scale 模式的扬声器使用以下声道类型：`FrontLeft`、`FrontRight`、`FrontCenter`、`LowFrequency`、`BackLeft`、`BackRight`、`SideLeft` 和 `SideRight`。
+
+如果 AVPro 播放 RTSP 或 RTMP 流时有画面却没有声音，请检查观看者的游戏版本。从 2026.6.1 起，AVPro 会在开始播放和音轨变化时重新连接音频输出。
 
 使用 VLC 解码器时，游戏会保留媒体原有的声道布局，最多支持 8 个声道。在 `Direct` 和 `AudioSource` 模式下，如果观看者的音频输出为立体声或单声道，游戏会将环绕声混缩为相应声道。在 `RoomScale` 模式下，各扬声器只播放对应声道，媒体中没有的声道所对应的扬声器保持静音。因此，立体声视频只通过 `FrontLeft` 和 `FrontRight` 扬声器播放，单声道视频只通过 `FrontCenter` 播放。游戏还会将所有 Room Scale 扬声器设为完全 3D 的音源（`spatialBlend` 为 1）。
 

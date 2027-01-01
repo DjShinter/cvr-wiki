@@ -3,12 +3,12 @@ title: "Guide till propskript"
 description: "WASM-propskript i ChilloutVR: möjligheter, ägare, vad som händer när spelaren som spawnade propen lämnar, exempel på sikte, klick, stråltest och synk."
 tags: [wasm, prop, guide, physics, input, camera]
 source: "WasmScripting.BindingManager (Assembly-CSharp.dll)"
-sourceHash: "a3f527bf71e1"
+sourceHash: "dadb70bfd1c1"
 ---
 
 Ett propskript körs på varje klient där propen är inläst och skriptkörning tillåts (som standard hos spelaren som spawnade propen och spelarens vänner). Skriptet har tillgång till fysiktest, `Camera.main`, spelarens vypunkt, `CVRInput` och `Networking` och får ändra objekt i den egna propen. Insignaler är en vanlig fallgrop eftersom läsningar från `UnityEngine.Input` ger `0` eller `false` utan felmeddelande och spelet aldrig skickar `OnMouse*`-händelser till skript. Ett fungerande sätt är att utgå från `Camera.main` för siktet, med `GetViewPoint()` som reserv, läsa klick via `CVRInput.InteractRight` (vänster musknapp i skrivbordsläge) och `CVRInput.GripRight` (höger musknapp) och bara hantera insignaler på skriptkopian hos spelaren som spawnade propen.
 
-Uppgifterna på sidan är kontrollerade mot nuvarande spelbuild (public-scripting 2026-12-31, build 27800895) och CCK 4.0.3-Preview.2-WASM (WASM-modul 0.0.86). Avatarskript har tillgång till samma anrop som propskript, men nuvarande spelbuild ger dem ingen ägare. Nästan alla Unity-anrop i avatarskript kastar därför undantag (bara `Debug.Log*`, `Object.ToString` och `Object.GetHashCode` fungerar). Utöver dessa fungerar bara CVR:s läsmetoder, `Networking` och `WasmUtils.GetOwnerContext` (se [Behörigheter](/wasm/permissions/)).
+Uppgifterna på sidan är kontrollerade mot nuvarande spelbuild (public-scripting 2027-01-01, build 27823568) och CCK 4.0.3-Preview.2-WASM (WASM-modul 0.0.86). Avatarskript har tillgång till samma anrop som propskript, men nuvarande spelbuild ger dem ingen ägare. Nästan alla Unity-anrop i avatarskript kastar därför undantag (bara `Debug.Log*`, `Object.ToString` och `Object.GetHashCode` fungerar). Utöver dessa fungerar bara CVR:s läsmetoder, `Networking` och `WasmUtils.GetOwnerContext` (se [Behörigheter](/wasm/permissions/)).
 
 ## Propens ägare [#who-owns-a-prop]
 

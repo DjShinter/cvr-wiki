@@ -2,7 +2,7 @@
 title: "CVR Custom Render Texture Updater"
 description: "Chama Update() na CustomRenderTexture atribuída ao componente a cada quadro ou em um intervalo configurável."
 source: "ABI.CCK.Components.CVRCustomRenderTextureUpdater (Assembly-CSharp.dll)"
-sourceHash: "7716fd763266"
+sourceHash: "ec1616ae48cc"
 ---
 
 Este componente chama [`Update()`](https://docs.unity3d.com/ScriptReference/CustomRenderTexture.Update.html) na [Custom Render Texture](https://docs.unity3d.com/Manual/class-CustomRenderTexture.html) atribuída. Por padrão, a chamada ocorre a cada quadro ou, se houver um intervalo definido, no máximo uma vez a cada `updatePeriod` segundos.
@@ -16,7 +16,7 @@ Este componente chama [`Update()`](https://docs.unity3d.com/ScriptReference/Cust
 | `customRenderTexture` | `CustomRenderTexture` | Textura a atualizar. O jogo pula a atualização enquanto o campo estiver vazio. |
 | `updatePeriod` | `float` | Intervalo entre atualizações em segundos, com valor padrão de `0`. Com valor igual ou inferior a `0`, a textura é atualizada a cada quadro. |
 
-Com um valor positivo em `updatePeriod`, o componente atualiza a textura no máximo uma vez por intervalo, medido pelo tempo do jogo (`Time.time`). O jogo tem esse campo desde a versão 2026.4.0, mas ele ainda não existe no componente do CCK 4.0.3 preview 2. Por isso, o conteúdo criado com essa versão do CCK começa com o valor `0`. Na build com suporte a scripts, scripts Lua podem ler `updatePeriod` em qualquer componente desse tipo e alterar o valor em componentes do próprio conteúdo.
+Com um valor positivo em `updatePeriod`, o componente atualiza a textura no máximo uma vez por intervalo, medido pelo tempo do jogo (`Time.time`). O jogo tem esse campo desde a versão 2026.4.0, mas ele ainda não existe no componente do CCK 4.0.4. Por isso, o conteúdo criado com essa versão do CCK começa com o valor `0`. Na build com suporte a scripts, scripts Lua podem ler `updatePeriod` em qualquer componente desse tipo e alterar o valor em componentes do próprio conteúdo.
 
 Se o filtro de conteúdo de um jogador bloquear as câmeras de um avatar ou prop, o jogo remove este componente para esse jogador.
 

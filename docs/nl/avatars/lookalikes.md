@@ -3,14 +3,14 @@ title: "Lookalikes"
 description: "Wat anderen zien als een avatar verborgen is: de Lookalike van elke geüploade avatar, de vervangende figuur, Lookalike-instellingen en tests."
 tags: [avatars, runtime, content-filter]
 source: "ABI_RC.Systems.Lookalikes.LookalikeSystem (Assembly-CSharp.dll)"
-sourceHash: "43b9e84eaffb"
+sourceHash: "15b2f8eec60f"
 ---
 
 Een Lookalike is een vereenvoudigde kopie van een geüploade avatar die de servers van ChilloutVR maken. Andere spelers krijgen die kopie te zien als hun client de avatar zelf niet weergeeft. Dat gebeurt tijdens het downloaden, als de avatar vanwege afstand verborgen is, als contentfilters de avatar blokkeren of als er geen versie voor hun platform bestaat. In Unity is hiervoor geen configuratie nodig. De eigenaar bepaalt of andere spelers de Lookalike ontvangen en kan rekening houden met wat deze wel en niet kan weergeven.
 
 ## Eigenschappen van een Lookalike [#what-a-lookalike-is]
 
-CCK 4.0.3-Preview.2 heeft geen component of instelling voor Lookalikes. De servers maken de Lookalike op basis van de geüploade avatar. Zodra een speler een avatar aantrekt, downloaden de clients van andere spelers die de Lookalike mogen tonen deze net als andere content. Zo is de kopie beschikbaar zodra de avatar zelf niet wordt weergegeven. Een client downloadt de Lookalike ook als de avatar de ingestelde groottelimieten overschrijdt, omdat die limieten alleen voor de avatar gelden.
+CCK 4.0.4 heeft geen component of instelling voor Lookalikes. De servers maken de Lookalike op basis van de geüploade avatar. Zodra een speler een avatar aantrekt, downloaden de clients van andere spelers die de Lookalike mogen tonen deze net als andere content. Zo is de kopie beschikbaar zodra de avatar zelf niet wordt weergegeven. Een client downloadt de Lookalike ook als de avatar de ingestelde groottelimieten overschrijdt, omdat die limieten alleen voor de avatar gelden.
 
 Een Lookalike heeft maximaal drie detailniveaus. Elk niveau bestaat uit één mesh met één gecomprimeerde textuur van maximaal 8192 bij 8192 pixels. Bij een Humanoid-avatar is de mesh gekoppeld aan een kopie van het skelet, terwijl een Generic-avatar een statisch model krijgt. Het bestand bevat ook een kijkpunt en een stempunt.
 

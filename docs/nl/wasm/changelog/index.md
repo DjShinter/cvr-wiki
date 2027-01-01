@@ -2,7 +2,7 @@
 title: Wijzigingsoverzicht van de WASM CCK
 description: De volledige geschiedenis van de CVR WASM CCK, van de eerste testpreview tot 4.0.3-Preview.2-WASM, gecontroleerd aan de hand van de uitgebrachte pakketten.
 tags: [wasm, changelog, history]
-sourceHash: "c5dedabde4ff"
+sourceHash: "a7d52193b82d"
 ---
 
 Dit overzicht volgt alle builds van de CVR WASM CCK op de besloten testbranch, vanaf de reeksen `Preview.N-WASM.M` en `Release-WASM.M` tot en met `4.0.2 Preview.N` en `4.0.3` (de meest recente build is `4.0.3-Preview.2-WASM`). In 4.0.2 Preview.3 is de code voor de bindings herschreven, waardoor eerder gebouwde content niet meer werkt. Lees de beschrijving van die versie voordat de CCK wordt bijgewerkt.
@@ -97,6 +97,10 @@ Voor de volgende aangekondigde clientbuilds op `feature_wasm` verscheen geen nie
 ## Clientbuilds op public-scripting [#public-scripting-client-builds]
 
 Deze clientbuilds op `public-scripting` verschenen zonder nieuw CCK-pakket of bericht van de ontwikkelaars. De beschrijvingen geven aan welke veranderingen in het spel zelf zijn vastgesteld.
+
+### 2027-01-01 [#2027-01-01]
+
+Build 27823568 gebruikt dezelfde WASM-API en CCK 4.0.3-Preview.2-WASM. Zie de [audioverbeteringen in 2026.6.1](/releases/2026-6-0#hotfix-202661).
 
 ### 2026-12-31 [#2026-12-31]
 

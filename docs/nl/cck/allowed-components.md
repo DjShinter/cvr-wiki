@@ -3,12 +3,12 @@ title: "Toegestane componenten"
 description: "Toegestane Unity-, CCK- en externe componenten voor avatars, props en werelden in ChilloutVR, behouden UnityEvent-aanroepen en wat er met de rest gebeurt."
 tags: [cck, avatars, props, worlds, components, unity-events, reference]
 source: "ABI_RC.Core.Util.ContentFiltering.ContentProfiles (Assembly-CSharp.dll)"
-sourceHash: "0dc3fc3a954d"
+sourceHash: "22cfa51afd92"
 ---
 
 Het spel hanteert voor elk contenttype een toelatingslijst met componenttypen. Alles wat daarbuiten valt, wordt bij het laden van de content verwijderd. Raadpleeg deze pagina als iets in de editor werkt maar in het spel ontbreekt, of voordat een prop of avatar wordt gebouwd rond een component die alleen in werelden is toegestaan.
 
-De lijsten zijn gebaseerd op de public-build 27800784 (31 december 2026). De rijen die specifiek voor de scriptingbuild zijn gemarkeerd, komen uit de scriptingbuild (public-scripting, build 27800895). De badges per component in het [componentenoverzicht](/cck/components/) zijn gebaseerd op dezelfde lijst. Vaste maxima, zoals 100 audiobronnen per avatar, staan op [Contentlimieten](/cck/content-limits).
+De lijsten zijn gebaseerd op de public-build 27823470 (1 januari 2027). De rijen die specifiek voor de scriptingbuild zijn gemarkeerd, komen uit de scriptingbuild (public-scripting, build 27823568). De badges per component in het [componentenoverzicht](/cck/components/) zijn gebaseerd op dezelfde lijst. Vaste maxima, zoals 100 audiobronnen per avatar, staan op [Contentlimieten](/cck/content-limits).
 
 ## Toelatingsregels [#how-the-allow-list-works]
 

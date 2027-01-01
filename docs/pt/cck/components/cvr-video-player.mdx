@@ -3,7 +3,7 @@ title: "CVR Video Player"
 description: "Reprodutor de vídeo em rede para mundos e props: playlists, UI integrada, modos de áudio, eventos, adesão voluntária, URLs confiáveis e decodificadores."
 tags: [cck, components, video, audio, world, props]
 source: "ABI.CCK.Components.CVRVideoPlayer (Assembly-CSharp.dll)"
-sourceHash: "1a2d7eba0637"
+sourceHash: "47479c669216"
 ---
 
 O CVR Video Player reproduz vídeos ou transmissões de uma URL em uma RenderTexture e mantém a URL, o estado de reprodução e a posição no vídeo sincronizados para todos na instância. Use o componente em uma tela de cinema de um mundo ou em um prop de TV. Ele pode exibir a interface integrada da biblioteca com playlists, reproduzir áudio de três formas e disparar Unity Events quando a reprodução começa, é pausada ou termina.
@@ -57,6 +57,8 @@ Com Network Sync ativado, Play On Awake aguarda 10 segundos após a inicializaç
 | `RoomScale` | `4` | Experimental. Um alto-falante por canal para áudio 5.1 ou 7.1. O áudio estéreo perde qualidade nesse modo. Use como ponto de partida o exemplo `VideoPlayerRoomScaleAudioPrefab` que acompanha o CCK. |
 
 Os alto-falantes de Room Scale usam os tipos de canais `FrontLeft`, `FrontRight`, `FrontCenter`, `LowFrequency`, `BackLeft`, `BackRight`, `SideLeft` e `SideRight`.
+
+Se o AVPro reproduzir uma transmissão RTSP ou RTMP sem som, confira a versão do jogo de quem está assistindo. Desde a versão 2026.6.1, o AVPro reconecta as saídas de áudio quando a reprodução começa e quando as faixas de áudio mudam.
 
 Com o decodificador VLC, o jogo mantém a disposição original dos canais da mídia, até oito canais. Nos modos `Direct` e `AudioSource`, o áudio surround é convertido para estéreo ou mono quando a saída de áudio do jogador usa um desses formatos. No modo `RoomScale`, cada alto-falante reproduz apenas o próprio canal e permanece em silêncio se a mídia não contiver esse canal. Assim, o áudio de um vídeo estéreo sai apenas pelos alto-falantes `FrontLeft` e `FrontRight`, e o de um vídeo mono sai apenas por `FrontCenter`. O jogo também configura todos os alto-falantes de Room Scale para áudio totalmente 3D (`spatialBlend` 1).
 

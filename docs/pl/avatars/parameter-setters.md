@@ -3,7 +3,7 @@ title: "Mechanizmy zapisu parametrów"
 description: "Zmiany parametrów Animatora avatara w grze: menu Advanced Settings, OSC, wyzwalacze, strumienie, Lua i WASM oraz parametry podlegające synchronizacji."
 tags: [avatars, animator, runtime, scripting]
 source: "ABI_RC.Core.Player.PlayerSetup (Assembly-CSharp.dll)"
-sourceHash: "d9a181474632"
+sourceHash: "a0b26afff082"
 ---
 
 Parametry komponentu Animator avatara można zmieniać za pomocą menu Advanced Settings, aplikacji OSC, komponentów CCK na avatarze i skryptów. To, czy inni gracze zobaczą zmianę, zależy od mechanizmu zapisu i od samego parametru. Poniższe zasady pomagają ustalić przyczynę, gdy wartość zmienia się tylko u lokalnego gracza lub zapis nie przynosi efektu.
@@ -55,7 +55,7 @@ Na stronie ustawień avatara w Main Menu obok przycisku Apply Changes znajduje s
 
 ## Skrypty WASM [#wasm-scripts]
 
-W bieżącym buildzie z obsługą skryptów (public-scripting, build 27800895) skrypt WASM nie może zapisywać parametrów avatara. W skrypcie avatara każda metoda zapisu komponentu `Animator` (`SetFloat`, `SetInteger`, `SetBool`, `SetTrigger`, `ResetTrigger`) zgłasza wyjątek, ponieważ gra nie przydziela skryptom avatara kontekstu właściciela ani własnej zawartości. W logu gry błąd nosi nazwę `WasmAccessDeniedException`, ale skrypt otrzymuje wyjątek `WasmScripting.WasmRemoteException` z komunikatem gry, takim jak `Animator_fn_SetFloat_1 requires Self scope, the target object is ExternalContent.`, dlatego przechwyć go jako `Exception` (zob. [Wyjątki w skrypcie](/wasm/errors-and-debugging#exceptions-in-your-script)). Skrypt świata lub propa może wywoływać te metody tylko w odniesieniu do komponentów Animator we własnym świecie lub propie, więc również nie ma dostępu do zapisu na żadnym avatarze. Użyj pozycji Advanced Settings lub Lua, które także działa tylko w buildzie z obsługą skryptów. Skrypty światów i propów mogą odczytywać parametry, zob. [Parametry komponentu Animator](/avatars/animator-parameters/#scripting-view).
+W bieżącym buildzie z obsługą skryptów (public-scripting, build 27823568) skrypt WASM nie może zapisywać parametrów avatara. W skrypcie avatara każda metoda zapisu komponentu `Animator` (`SetFloat`, `SetInteger`, `SetBool`, `SetTrigger`, `ResetTrigger`) zgłasza wyjątek, ponieważ gra nie przydziela skryptom avatara kontekstu właściciela ani własnej zawartości. W logu gry błąd nosi nazwę `WasmAccessDeniedException`, ale skrypt otrzymuje wyjątek `WasmScripting.WasmRemoteException` z komunikatem gry, takim jak `Animator_fn_SetFloat_1 requires Self scope, the target object is ExternalContent.`, dlatego przechwyć go jako `Exception` (zob. [Wyjątki w skrypcie](/wasm/errors-and-debugging#exceptions-in-your-script)). Skrypt świata lub propa może wywoływać te metody tylko w odniesieniu do komponentów Animator we własnym świecie lub propie, więc również nie ma dostępu do zapisu na żadnym avatarze. Użyj pozycji Advanced Settings lub Lua, które także działa tylko w buildzie z obsługą skryptów. Skrypty światów i propów mogą odczytywać parametry, zob. [Parametry komponentu Animator](/avatars/animator-parameters/#scripting-view).
 
 ## Testowanie [#testing]
 

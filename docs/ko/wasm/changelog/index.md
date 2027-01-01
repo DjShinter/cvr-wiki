@@ -2,7 +2,7 @@
 title: WASM CCK 변경 기록
 description: 첫 테스트 프리뷰부터 4.0.3-Preview.2-WASM까지 배포된 패키지와 대조해 정리한 CVR WASM CCK의 전체 변경 기록입니다.
 tags: [wasm, changelog, history]
-sourceHash: "c5dedabde4ff"
+sourceHash: "a7d52193b82d"
 ---
 
 비공개 테스트 브랜치에서 출시한 CVR WASM CCK의 모든 빌드를 정리했습니다. `Preview.N-WASM.M`과 `Release-WASM.M` 계열부터 `4.0.2 Preview.N` 및 `4.0.3` 계열까지 다루며, 최신 빌드는 `4.0.3-Preview.2-WASM`입니다. 4.0.2 Preview.3에서 바인더를 재구현하면서 이전에 빌드한 콘텐츠와의 호환성이 깨졌으므로 업그레이드 전에 해당 버전의 변경 내용을 확인해야 합니다.
@@ -97,6 +97,10 @@ sourceHash: "c5dedabde4ff"
 ## Public-scripting 클라이언트 빌드 [#public-scripting-client-builds]
 
 다음 `public-scripting` 클라이언트 빌드는 새 CCK 패키지나 개발자 공지 없이 출시됐습니다. 따라서 각 항목에는 게임 빌드 자체의 동작이 어떻게 달라졌는지 기록했습니다.
+
+### 2027-01-01 [#2027-01-01]
+
+빌드 27823568에서도 WASM API는 그대로이며 CCK 4.0.3-Preview.2-WASM을 사용합니다. [2026.6.1 오디오 수정 사항](/releases/2026-6-0#hotfix-202661)을 참고하세요.
 
 ### 2026-12-31 [#2026-12-31]
 

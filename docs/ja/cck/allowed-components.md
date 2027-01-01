@@ -3,12 +3,12 @@ title: "使用可能なコンポーネント"
 description: "アバター、プロップ、ワールドで許可される Unity、サードパーティー、CCK のコンポーネント、UnityEvent 呼び出しと対象外の処理を解説します。"
 tags: [cck, avatars, props, worlds, components, unity-events, reference]
 source: "ABI_RC.Core.Util.ContentFiltering.ContentProfiles (Assembly-CSharp.dll)"
-sourceHash: "0dc3fc3a954d"
+sourceHash: "22cfa51afd92"
 ---
 
 ゲームはコンテンツ種別ごとにコンポーネントの型の許可リストを持ち、リストに含まれないものはコンテンツの読み込み時に破棄します。エディターでは動作するのにゲーム内で消えてしまう場合や、ワールド専用コンポーネントを使ってプロップやアバターを作成しようとしている場合に確認できます。
 
-リストは通常版のビルド 27800784（2026 年 12 月 31 日）から取得したものです。スクリプティング対応ビルドと記載した行は、スクリプティング対応ビルド（public-scripting、ビルド 27800895）に基づきます。[コンポーネントリファレンス](/cck/components/) のコンポーネントごとのバッジも同じリストを参照しています。アバター 1 体につき Audio Source は 100 個までといった上限は、[コンテンツの上限](/cck/content-limits) を参照してください。
+リストは通常版のビルド 27823470（2027 年 1 月 1 日）から取得したものです。スクリプティング対応ビルドと記載した行は、スクリプティング対応ビルド（public-scripting、ビルド 27823568）に基づきます。[コンポーネントリファレンス](/cck/components/) のコンポーネントごとのバッジも同じリストを参照しています。アバター 1 体につき Audio Source は 100 個までといった上限は、[コンテンツの上限](/cck/content-limits) を参照してください。
 
 ## 許可リストの仕組み [#how-the-allow-list-works]
 

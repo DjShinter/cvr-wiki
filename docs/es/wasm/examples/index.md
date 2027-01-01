@@ -2,10 +2,10 @@
 title: Ejemplos
 description: "Seis ejemplos progresivos de WASM, del registro al estado en red, paquetes de contexto para avatares, props y mundos y adaptaciones de UdonSharp."
 tags: [wasm, examples]
-sourceHash: "3527be6aa954"
+sourceHash: "0af8a260db14"
 ---
 
-Esta serie reúne seis scripts completos que abarcan los usos habituales de WASM en CVR, desde un registro sencillo de mensajes hasta un estado compartido por todos los jugadores de una instancia. Se complementa con ejemplos para avatares, props y mundos, y con [adaptaciones de UdonSharp](/wasm/examples/ports/) para creadores procedentes de VRChat. Todos los ejemplos están pensados para CCK 4.0.3-Preview.2-WASM y se han comprobado en la compilación public-scripting 27800895 del juego.
+Esta serie reúne seis scripts completos que abarcan los usos habituales de WASM en CVR, desde un registro sencillo de mensajes hasta un estado compartido por todos los jugadores de una instancia. Se complementa con ejemplos para avatares, props y mundos, y con [adaptaciones de UdonSharp](/wasm/examples/ports/) para creadores procedentes de VRChat. Todos los ejemplos están pensados para CCK 4.0.3-Preview.2-WASM y se han comprobado en la compilación public-scripting 27823568 del juego.
 
 ## Uso de los ejemplos [#how-to-use-an-example]
 

@@ -3,7 +3,7 @@ title: "Parametrien asettaminen"
 description: "Avatarin Animator-parametrien kaikki ajonaikaiset muutostavat: Advanced Settings -valikko, OSC, laukaisimet, parametrivirrat, Lua, WASM ja synkronointi."
 tags: [avatars, animator, runtime, scripting]
 source: "ABI_RC.Core.Player.PlayerSetup (Assembly-CSharp.dll)"
-sourceHash: "d9a181474632"
+sourceHash: "a0b26afff082"
 ---
 
 Avatarin Animator-parametrien arvot voivat muuttua Advanced Settings -valikosta, OSC-sovelluksista, avatarin CCK-komponenteista ja skripteistä. Muutoksen näkyminen muille pelaajille riippuu kirjoitustavasta ja itse parametrista. Tältä sivulta voi selvittää, miksi arvo muuttuu vain avatarin käyttäjän näkymässä tai miksi kirjoitus ei näytä vaikuttavan lainkaan.
@@ -55,7 +55,7 @@ Main Menu -valikon avatarin asetussivulla on Auto Apply Changes -vaihtovalinta A
 
 ## WASM-skriptit [#wasm-scripts]
 
-Nykyisessä skriptausta tukevassa buildissa (public-scripting, koontitunnus 27800895) WASM-skripti ei voi kirjoittaa avatarin parametreihin. Avatarin skriptissä jokainen `Animator`-kirjoitusmetodi (`SetFloat`, `SetInteger`, `SetBool`, `SetTrigger`, `ResetTrigger`) aiheuttaa poikkeuksen, koska peli ei anna avatarien skripteille omistajakontekstia eikä omaa sisältöä. Pelin lokissa virheen nimi on `WasmAccessDeniedException`, mutta skripti saa poikkeuksen `WasmScripting.WasmRemoteException`, joka sisältää pelin viestin, esimerkiksi `Animator_fn_SetFloat_1 requires Self scope, the target object is ExternalContent.`. Käsittele se siis tyyppinä `Exception` (katso [Skriptin poikkeukset](/wasm/errors-and-debugging#exceptions-in-your-script)). Maailman tai propin skripti voi kutsua näitä kirjoitusmetodeja vain oman maailmansa tai propinsa Animator-komponenteilla, joten sekään ei pääse käsiksi pelaajien avatareihin. Käytä Advanced Settings -valikkokohtaa tai Luaa, joka sekin toimii vain skriptausta tukevassa buildissa. Parametrien lukeminen onnistuu maailman ja propin skripteistä, katso [Animator-parametrit](/avatars/animator-parameters/#scripting-view).
+Nykyisessä skriptausta tukevassa buildissa (public-scripting, koontitunnus 27823568) WASM-skripti ei voi kirjoittaa avatarin parametreihin. Avatarin skriptissä jokainen `Animator`-kirjoitusmetodi (`SetFloat`, `SetInteger`, `SetBool`, `SetTrigger`, `ResetTrigger`) aiheuttaa poikkeuksen, koska peli ei anna avatarien skripteille omistajakontekstia eikä omaa sisältöä. Pelin lokissa virheen nimi on `WasmAccessDeniedException`, mutta skripti saa poikkeuksen `WasmScripting.WasmRemoteException`, joka sisältää pelin viestin, esimerkiksi `Animator_fn_SetFloat_1 requires Self scope, the target object is ExternalContent.`. Käsittele se siis tyyppinä `Exception` (katso [Skriptin poikkeukset](/wasm/errors-and-debugging#exceptions-in-your-script)). Maailman tai propin skripti voi kutsua näitä kirjoitusmetodeja vain oman maailmansa tai propinsa Animator-komponenteilla, joten sekään ei pääse käsiksi pelaajien avatareihin. Käytä Advanced Settings -valikkokohtaa tai Luaa, joka sekin toimii vain skriptausta tukevassa buildissa. Parametrien lukeminen onnistuu maailman ja propin skripteistä, katso [Animator-parametrit](/avatars/animator-parameters/#scripting-view).
 
 ## Testaus [#testing]
 

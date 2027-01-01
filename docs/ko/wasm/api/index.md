@@ -3,12 +3,12 @@ title: API 레퍼런스
 description: "ChilloutVR WASM API와 타입별 월드, 프롭, 아바타 지원 여부 확인법, 변경 가능한 오브젝트 및 호출 거부를 설명합니다."
 tags: [wasm, api, reference]
 source: "WasmScripting.WasmAccessManager (Assembly-CSharp.dll)"
-sourceHash: "39eabaf4caf3"
+sourceHash: "fabb4a393921"
 ---
 
 `WasmBehaviour` 스크립트에서는 일반 C#에 더해 ChilloutVR API, `WasmScripting`의 편의 기능, Unity API의 상당 부분을 사용할 수 있습니다. 각 API의 구성과 타입 문서에서 지원 여부를 확인하는 방법, 변경할 수 있는 오브젝트, 실행 중인 콘텐츠에서 호출이 지원되지 않을 때의 동작을 설명합니다.
 
-이 절의 설명은 CCK 4.0.3-Preview.2-WASM(CCK WASM 모듈 0.0.86)과 게임의 public-scripting 2026-12-31 빌드(27800895)를 기준으로 합니다.
+이 절의 설명은 CCK 4.0.3-Preview.2-WASM(CCK WASM 모듈 0.0.86)과 게임의 public-scripting 2027-01-01 빌드(27823568)를 기준으로 합니다.
 
 ## 호출할 수 있는 API [#what-you-can-call]
 

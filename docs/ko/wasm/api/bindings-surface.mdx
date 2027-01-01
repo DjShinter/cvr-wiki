@@ -2,12 +2,12 @@
 title: "바인딩 목록"
 description: "WASM 호출 가능 Unity, TMPro, ChilloutVR 타입 및 멤버 전체, 월드, 프롭, 아바타별 지원 여부와 컴포넌트 허용 목록."
 tags: [wasm, bindings, reference, explorer]
-sourceHash: "56aabed08014"
+sourceHash: "344ac19363e2"
 ---
 
 현재 게임 빌드에서 WASM 스크립트로 타입 333개와 멤버 4,270개를 호출할 수 있습니다. 아래에서 직접 검색하거나 스크립트를 붙여 넣어 어떤 API를 사용하는지 확인할 수 있습니다. 각 멤버가 월드, 프롭, 아바타 스크립트에서 동작하는지, 어떤 오브젝트를 받는지, 콘텐츠를 로드할 때 게임이 해당 컴포넌트를 유지하는지 확인할 수 있습니다. 목록에 없는 타입과 멤버는 스크립트에서 호출할 수 없습니다.
 
-목록은 Unity 6000.3.26f1로 실행되는 현재 게임 빌드와 CCK 4.0.3-Preview.2-WASM(CCK WASM 모듈 0.0.86)의 데이터를 바탕으로 하며, 2026-12-31자 public-scripting 게임 빌드(27800895)에서 확인했습니다. 콘텐츠를 빌드할 때는 여전히 CCK가 지원하는 Unity 2021.3.19f1부터 2022.3.61f1까지의 버전을 사용합니다. 문서 링크는 Unity 6000.3 스크립팅 레퍼런스와 uGUI, TextMeshPro, AI Navigation 패키지 레퍼런스로 연결됩니다. ChilloutVR 타입은 [CVR API](cvr-bindings.md)로 연결됩니다.
+목록은 Unity 6000.3.26f1로 실행되는 현재 게임 빌드와 CCK 4.0.3-Preview.2-WASM(CCK WASM 모듈 0.0.86)의 데이터를 바탕으로 하며, 2027-01-01자 public-scripting 게임 빌드(27823568)에서 확인했습니다. 콘텐츠를 빌드할 때는 여전히 CCK가 지원하는 Unity 2021.3.19f1부터 2022.3.61f1까지의 버전을 사용합니다. 문서 링크는 Unity 6000.3 스크립팅 레퍼런스와 uGUI, TextMeshPro, AI Navigation 패키지 레퍼런스로 연결됩니다. ChilloutVR 타입은 [CVR API](cvr-bindings.md)로 연결됩니다.
 
 탐색기를 사용하려면 JavaScript가 필요합니다. JavaScript 없이도 [타입 레퍼런스](/wasm/api/types/)의 타입별 문서로 확인할 수 있습니다. 예를 들어 [Physics](/wasm/api/types/unityengine/physics/)에는 `Raycast`, `SphereCast`, `OverlapSphere`의 모든 오버로드가 나와 있습니다. JSON 파일 `/assets/wasm-api.json`에서도 전체 목록을 확인할 수 있습니다. 프롭에 필요한 내용만 확인하려면 [프롭 스크립팅 가이드](../prop-scripting.md)에 간략히 정리되어 있습니다.
 

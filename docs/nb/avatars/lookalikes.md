@@ -3,14 +3,14 @@ title: "Lookalikes"
 description: "Hva andre ser når avataren din skjules: Lookaliken som lages av hver opplastede avatar, reservefiguren, dine Lookalike-innstillinger og testing."
 tags: [avatars, runtime, content-filter]
 source: "ABI_RC.Systems.Lookalikes.LookalikeSystem (Assembly-CSharp.dll)"
-sourceHash: "43b9e84eaffb"
+sourceHash: "15b2f8eec60f"
 ---
 
 En Lookalike er en forenklet kopi av en opplastet avatar som ChilloutVRs tjenere lager. Andre spilleres klienter viser den i stedet for avataren din når selve avataren ikke vises, enten fordi den lastes ned, er skjult på grunn av avstand, blokkeres av innholdsfiltre eller ikke finnes i en versjon for plattformen deres. Lookalikes krever ingen oppsett i Unity, men du bestemmer om andre spillere får se kopien av avataren din. Det er derfor nyttig å vite hvilke deler av avataren som vises på den.
 
 ## Oppbygning av en Lookalike [#what-a-lookalike-is]
 
-CCK 4.0.3-Preview.2 har ingen komponent eller innstilling for Lookalikes. Tjenerne lager kopien fra opplastingen din. Når du tar på deg en avatar, laster alle klienter som kan vise din Lookalike, ned kopien på samme måte som annet innhold, slik at den er klar hvis selve avataren skjules. Klientene laster ned kopien selv om avataren overskrider størrelsesgrensene deres, fordi disse grensene bare gjelder selve avataren.
+CCK 4.0.4 har ingen komponent eller innstilling for Lookalikes. Tjenerne lager kopien fra opplastingen din. Når du tar på deg en avatar, laster alle klienter som kan vise din Lookalike, ned kopien på samme måte som annet innhold, slik at den er klar hvis selve avataren skjules. Klientene laster ned kopien selv om avataren overskrider størrelsesgrensene deres, fordi disse grensene bare gjelder selve avataren.
 
 En Lookalike har opptil tre detaljnivåer. Hvert nivå består av én mesh med én komprimert tekstur på høyst 8192 ganger 8192 piksler. For en humanoidavatar følger meshen en kopi av avatarens skjelett, mens den for en generisk avatar er en statisk modell. Filen inneholder også et synspunkt og et stemmepunkt.
 

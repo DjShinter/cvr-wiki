@@ -3,14 +3,14 @@ title: "Lookalike"
 description: "avatar 未显示时其他玩家看到的内容：为每个上传的 avatar 制作的 Lookalike、备用形象、Lookalike 设置和测试方法。"
 tags: [avatars, runtime, content-filter]
 source: "ABI_RC.Systems.Lookalikes.LookalikeSystem (Assembly-CSharp.dll)"
-sourceHash: "43b9e84eaffb"
+sourceHash: "15b2f8eec60f"
 ---
 
 Lookalike 是 ChilloutVR 服务器为已上传的 avatar 制作的轻量副本。其他玩家的客户端在未显示原 avatar 时，会用它代替原 avatar，例如下载期间、因距离而隐藏时、被内容过滤器屏蔽时，或没有适用于观看者平台的版本时。Unity 中无需为此进行设置，但可以决定其他玩家能否获得 Lookalike，因此有必要了解它能呈现哪些效果，以及有哪些限制。
 
 ## Lookalike 的构成 [#what-a-lookalike-is]
 
-CCK 4.0.3-Preview.2 中没有 Lookalike 组件或设置，服务器会根据上传的内容制作 Lookalike。佩戴 avatar 时，可能显示其 Lookalike 的观看者客户端会像下载其他内容一样下载它，以便在不显示原 avatar 时使用。即使 avatar 超出观看者设定的大小限制，观看者也会下载 Lookalike，因为限制只适用于原 avatar。
+CCK 4.0.4 中没有 Lookalike 组件或设置，服务器会根据上传的内容制作 Lookalike。佩戴 avatar 时，可能显示其 Lookalike 的观看者客户端会像下载其他内容一样下载它，以便在不显示原 avatar 时使用。即使 avatar 超出观看者设定的大小限制，观看者也会下载 Lookalike，因为限制只适用于原 avatar。
 
 Lookalike 最多有三个细节层级，每个层级包含一个网格和一张不超过 8192 × 8192 像素的压缩纹理。人形 avatar 的网格蒙皮绑定到原骨架的副本上，通用 avatar 则使用静态模型。文件中还保存了视点和语音点。
 

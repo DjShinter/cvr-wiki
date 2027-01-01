@@ -3,12 +3,12 @@ title: "허용 컴포넌트"
 description: "아바타, 프롭, 월드에 허용되는 Unity, 서드파티, CCK 컴포넌트와 Unity Event 호출, 그 외 항목의 처리 방식입니다."
 tags: [cck, avatars, props, worlds, components, unity-events, reference]
 source: "ABI_RC.Core.Util.ContentFiltering.ContentProfiles (Assembly-CSharp.dll)"
-sourceHash: "0dc3fc3a954d"
+sourceHash: "22cfa51afd92"
 ---
 
 게임은 콘텐츠 유형마다 허용하는 컴포넌트 타입 목록을 관리하고 콘텐츠를 로드할 때 목록에 없는 컴포넌트를 삭제합니다. 에디터에서 작동하던 컴포넌트가 게임에서 사라졌거나 월드에서만 사용할 수 있는 컴포넌트로 프롭이나 아바타를 만들려는 경우 이 문서를 확인합니다.
 
-목록은 2026년 12월 31일 정식 빌드 27800784를 기준으로 작성했습니다. 스크립팅 빌드에 해당한다고 표시된 행은 스크립팅 빌드(public-scripting, 빌드 27800895)를 기준으로 합니다. [컴포넌트 레퍼런스](/cck/components/)의 각 컴포넌트에 붙은 배지도 동일한 목록을 따릅니다. 아바타당 오디오 소스 100개와 같은 고정 한도는 [콘텐츠 제한](/cck/content-limits)에 나와 있습니다.
+목록은 2027년 1월 1일 정식 빌드 27823470를 기준으로 작성했습니다. 스크립팅 빌드에 해당한다고 표시된 행은 스크립팅 빌드(public-scripting, 빌드 27823568)를 기준으로 합니다. [컴포넌트 레퍼런스](/cck/components/)의 각 컴포넌트에 붙은 배지도 동일한 목록을 따릅니다. 아바타당 오디오 소스 100개와 같은 고정 한도는 [콘텐츠 제한](/cck/content-limits)에 나와 있습니다.
 
 ## 허용 목록의 적용 방식 [#how-the-allow-list-works]
 

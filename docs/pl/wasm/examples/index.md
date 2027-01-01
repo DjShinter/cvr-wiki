@@ -2,10 +2,10 @@
 title: Przykłady
 description: Sześć przykładów WASM o rosnącym stopniu złożoności, od zapisu do logu po stan sieciowy, oraz zestawy dla avatarów, propów i światów i porty UdonSharp.
 tags: [wasm, examples]
-sourceHash: "3527be6aa954"
+sourceHash: "0af8a260db14"
 ---
 
-Sześć kompletnych skryptów przedstawia najczęściej stosowane rozwiązania w CVR WASM, od prostego zapisu do logu po stan współdzielony przez wszystkich graczy w instancji. Oprócz nich dostępne są zestawy przykładów dla avatarów, propów i światów oraz [porty UdonSharp](/wasm/examples/ports/) dla twórców przechodzących z VRChat. Wszystkie przykłady przeznaczono dla CCK 4.0.3-Preview.2-WASM i sprawdzono względem buildu gry public-scripting 27800895.
+Sześć kompletnych skryptów przedstawia najczęściej stosowane rozwiązania w CVR WASM, od prostego zapisu do logu po stan współdzielony przez wszystkich graczy w instancji. Oprócz nich dostępne są zestawy przykładów dla avatarów, propów i światów oraz [porty UdonSharp](/wasm/examples/ports/) dla twórców przechodzących z VRChat. Wszystkie przykłady przeznaczono dla CCK 4.0.3-Preview.2-WASM i sprawdzono względem buildu gry public-scripting 27823568.
 
 ## Korzystanie z przykładów [#how-to-use-an-example]
 

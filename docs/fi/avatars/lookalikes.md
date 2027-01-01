@@ -3,14 +3,14 @@ title: "Lookaliket"
 description: "Muille näkyvä hahmo avatarin ollessa piilossa: jokaisesta lähetetystä avatarista luotava Lookalike, varahahmo, Lookalike-asetukset ja testaus."
 tags: [avatars, runtime, content-filter]
 source: "ABI_RC.Systems.Lookalikes.LookalikeSystem (Assembly-CSharp.dll)"
-sourceHash: "43b9e84eaffb"
+sourceHash: "15b2f8eec60f"
 ---
 
 Lookalike on kevyt kopio lähetetystä avatarista, jonka ChilloutVR:n palvelimet luovat. Muiden pelaajien peliasiakkaat piirtävät sen avatarin tilalle, kun avatar vielä latautuu, on etäisyyden vuoksi piilossa, jää sisältösuodattimiin tai siitä ei ole versiota käytetylle alustalle. Unityssa ei tarvitse tehdä mitään Lookaliken luomiseksi, mutta avatarin käyttäjä päättää, saavatko muut pelaajat sen käyttöönsä. Lookaliken ominaisuudet ja rajoitukset on hyvä tuntea.
 
 ## Lookaliken rakenne [#what-a-lookalike-is]
 
-CCK:n versiossa 4.0.3-Preview.2 ei ole Lookalike-komponenttia eikä sitä koskevaa asetusta. Palvelimet luovat Lookaliken lähetetystä avatarista. Kun pelaaja ottaa avatarin käyttöön, jokainen peliasiakas, jolla Lookalike voi näkyä, lataa sen muun sisällön tavoin valmiiksi avatarin tilalla näytettäväksi. Katsoja lataa Lookaliken silloinkin, kun avatar ylittää katsojan kokorajat, sillä rajat koskevat vain avataria.
+CCK:n versiossa 4.0.4 ei ole Lookalike-komponenttia eikä sitä koskevaa asetusta. Palvelimet luovat Lookaliken lähetetystä avatarista. Kun pelaaja ottaa avatarin käyttöön, jokainen peliasiakas, jolla Lookalike voi näkyä, lataa sen muun sisällön tavoin valmiiksi avatarin tilalla näytettäväksi. Katsoja lataa Lookaliken silloinkin, kun avatar ylittää katsojan kokorajat, sillä rajat koskevat vain avataria.
 
 Lookalikessa on enintään kolme tarkkuustasoa. Kukin taso koostuu yhdestä meshistä ja yhdestä pakatusta tekstuurista, jonka koko on enintään 8192 × 8192 pikseliä. Humanoidiavatarin mesh on sidottu avatarin luuston kopioon. Generic-avatarin mesh on staattinen malli. Tiedosto sisältää myös katselupisteen ja äänipisteen.
 

@@ -3,14 +3,14 @@ title: "Lookalikes"
 description: "Qué ven otros jugadores si no se muestra un avatar: Lookalike generado por cada avatar subido, figura de sustitución, ajustes y pruebas del Lookalike."
 tags: [avatars, runtime, content-filter]
 source: "ABI_RC.Systems.Lookalikes.LookalikeSystem (Assembly-CSharp.dll)"
-sourceHash: "43b9e84eaffb"
+sourceHash: "15b2f8eec60f"
 ---
 
 Un Lookalike es una copia ligera de un avatar subido que generan los servidores de ChilloutVR. Los clientes de los demás jugadores la representan en lugar del propio avatar mientras se descarga, cuando está oculto por distancia, cuando sus filtros lo bloquean o cuando carece de una versión para su plataforma. No requiere ninguna configuración en Unity. El propietario del avatar decide si los demás jugadores reciben el Lookalike, por lo que conviene conocer qué elementos puede representar y cuáles quedan fuera.
 
 ## Características de un Lookalike [#what-a-lookalike-is]
 
-El CCK 4.0.3-Preview.2 carece de componentes o ajustes para Lookalikes. Los servidores generan el Lookalike a partir del avatar subido. Cuando un jugador se pone un avatar, el cliente de cada espectador que pueda ver su Lookalike lo descarga como cualquier otro contenido, de modo que queda preparado para cuando no se muestre el avatar. El espectador descarga el Lookalike aunque el avatar supere sus límites de tamaño, ya que estos solo se aplican al avatar.
+El CCK 4.0.4 carece de componentes o ajustes para Lookalikes. Los servidores generan el Lookalike a partir del avatar subido. Cuando un jugador se pone un avatar, el cliente de cada espectador que pueda ver su Lookalike lo descarga como cualquier otro contenido, de modo que queda preparado para cuando no se muestre el avatar. El espectador descarga el Lookalike aunque el avatar supere sus límites de tamaño, ya que estos solo se aplican al avatar.
 
 Un Lookalike tiene hasta tres niveles de detalle. Cada nivel consta de una malla con una textura comprimida de un máximo de 8192 por 8192 píxeles. En un avatar humanoide, la malla se deforma mediante una copia del esqueleto del avatar. En un avatar genérico, es un modelo estático. El archivo también almacena un punto de vista y un punto de voz.
 

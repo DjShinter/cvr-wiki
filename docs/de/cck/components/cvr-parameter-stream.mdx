@@ -2,7 +2,7 @@
 title: "CVR Parameter Stream"
 description: "Überträgt Spielwerte wie Zeit, Eingaben, Eye-Tracking, Rigidbody-Geschwindigkeit und Schaden in Animator-Parameter, eigene Floats oder Variablenpuffer."
 source: "ABI.CCK.Components.CVRParameterStream (Assembly-CSharp.dll)"
-sourceHash: "c15393526362"
+sourceHash: "7544c88062eb"
 ---
 
 Mit CVR Parameter Stream lassen sich aktuelle Werte aus dem Spiel ohne Skript für Inhalte nutzen. Jeder Eintrag liest einen Wert, etwa die Uhrzeit, Eingaben, Eye-Tracking-Daten, die Geschwindigkeit eines Rigidbody oder Lebenspunkte. Dieser Wert lässt sich mit einer Konstante verrechnen und das Ergebnis in einen Animator-Parameter, einen Variablenpuffer, den Animator des lokalen Avatars oder einen Synchronisierungswert eines Spawnables schreiben.
@@ -249,7 +249,7 @@ Dieser Typ liest ein [CVR Leg](cvr-leg) am selben oder an einem übergeordneten 
 
 ### Mit CCK 4.0.3 hinzugekommene Typen [#types-added-in-cck-403]
 
-Mit CCK 4.0.3-Preview.2-WASM kamen Local Player Eye Tracking, Local Player Mouth Tracking, Input Gesture Left und Right, die sechs Stream-Typen für Transform-Skalierung und die neun Typen für Farben des Besitzers hinzu. In Spiel-Builds vor 2026.4.0 wurden diese Typen noch nicht unterstützt, sodass entsprechende Einträge dort `0` lieferten. Seit 2026.4.0 funktionieren sie wie die übrigen Typen und lassen sich somit in Inhalten verwenden, die mit diesem CCK erstellt wurden.
+Mit CCK 4.0.3 kamen Local Player Eye Tracking, Local Player Mouth Tracking, Input Gesture Left und Right, die sechs Stream-Typen für Transform-Skalierung und die neun Typen für Farben des Besitzers hinzu. In Spiel-Builds vor 2026.4.0 wurden diese Typen noch nicht unterstützt, sodass entsprechende Einträge dort `0` lieferten. Seit 2026.4.0 funktionieren sie wie die übrigen Typen und lassen sich somit in Inhalten verwenden, die mit diesem CCK erstellt wurden.
 
 ## Wertverarbeitung [#value-application]
 

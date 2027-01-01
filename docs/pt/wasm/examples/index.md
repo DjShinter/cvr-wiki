@@ -2,10 +2,10 @@
 title: Exemplos
 description: Seis exemplos progressivos de WASM, do registro no log ao estado em rede, além de exemplos para avatares, props e mundos e adaptações de UdonSharp.
 tags: [wasm, examples]
-sourceHash: "3527be6aa954"
+sourceHash: "0af8a260db14"
 ---
 
-Os seis scripts completos desta seção apresentam as formas mais comuns de usar WASM no ChilloutVR, desde registrar mensagens no log até compartilhar o estado com todos os jogadores de uma instância. Também há exemplos específicos para avatares, props e mundos e [adaptações de UdonSharp](/wasm/examples/ports/) para criadores que vêm do VRChat. Todos os exemplos têm como alvo o CCK 4.0.3-Preview.2-WASM e foram verificados na build public-scripting 27800895 do jogo.
+Os seis scripts completos desta seção apresentam as formas mais comuns de usar WASM no ChilloutVR, desde registrar mensagens no log até compartilhar o estado com todos os jogadores de uma instância. Também há exemplos específicos para avatares, props e mundos e [adaptações de UdonSharp](/wasm/examples/ports/) para criadores que vêm do VRChat. Todos os exemplos têm como alvo o CCK 4.0.3-Preview.2-WASM e foram verificados na build public-scripting 27823568 do jogo.
 
 ## Configuração dos exemplos [#how-to-use-an-example]
 

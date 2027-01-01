@@ -3,12 +3,12 @@ title: "Zulässige Komponenten"
 description: "Zulässige Unity-, Drittanbieter- und CCK-Komponenten für Avatare, Props und Welten in ChilloutVR, erhaltene Unity-Ereignisaufrufe und Umgang mit dem Rest."
 tags: [cck, avatars, props, worlds, components, unity-events, reference]
 source: "ABI_RC.Core.Util.ContentFiltering.ContentProfiles (Assembly-CSharp.dll)"
-sourceHash: "0dc3fc3a954d"
+sourceHash: "22cfa51afd92"
 ---
 
 Das Spiel führt für jeden Inhaltstyp eine Positivliste zulässiger Komponententypen. Alle anderen Komponenten werden beim Laden des Inhalts zerstört. Die Liste hilft bei der Fehlersuche, wenn eine Komponente im Editor funktioniert, im Spiel jedoch fehlt, sowie bei der Planung von Avataren und Props mit Komponenten, die möglicherweise nur in Welten zulässig sind.
 
-Die Listen stammen aus dem öffentlichen Build 27800784 (31. Dezember 2026). Die für den Skripting-Build gekennzeichneten Zeilen beruhen auf dem Skripting-Build (public-scripting, Build 27800895). Die Kennzeichnungen der einzelnen Komponenten in der [Komponentenreferenz](/cck/components/) stammen aus derselben Liste. Feste Obergrenzen wie die 100 Audioquellen pro Avatar stehen unter [Inhaltsgrenzen](/cck/content-limits).
+Die Listen stammen aus dem öffentlichen Build 27823470 (1. Januar 2027). Die für den Skripting-Build gekennzeichneten Zeilen beruhen auf dem Skripting-Build (public-scripting, Build 27823568). Die Kennzeichnungen der einzelnen Komponenten in der [Komponentenreferenz](/cck/components/) stammen aus derselben Liste. Feste Obergrenzen wie die 100 Audioquellen pro Avatar stehen unter [Inhaltsgrenzen](/cck/content-limits).
 
 ## Funktionsweise der Positivliste [#how-the-allow-list-works]
 

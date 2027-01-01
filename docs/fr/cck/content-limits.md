@@ -3,12 +3,12 @@ title: "Limites de contenu"
 description: "Limites strictes de la version actuelle du jeu au chargement des avatars, props et mondes, leurs valeurs et les conséquences d’un dépassement."
 tags: [cck, avatars, props, worlds, limits, reference]
 source: "ABI_RC.Core.Util.ContentFiltering.ContentFilter (Assembly-CSharp.dll)"
-sourceHash: "1c1a7abab867"
+sourceHash: "1fb5c03f4cc2"
 ---
 
 Avant qu’un avatar, un prop ou un monde apparaisse, le jeu retire les composants interdits et applique plusieurs plafonds fixes. Cette page indique les limites propres à chaque type de contenu pour éviter de concevoir des créations qui ne fonctionnent que dans l’éditeur.
 
-Toutes ces limites ont été vérifiées sur le build public 27800784 (31 décembre 2026), sauf celles concernant le démarrage des scripts, qui proviennent de la version avec scripts (public-scripting, build 27800895). La page [Composants autorisés](/cck/allowed-components) recense séparément les composants que le jeu accepte.
+Toutes ces limites ont été vérifiées sur le build public 27823470 (1er janvier 2027), sauf celles concernant le démarrage des scripts, qui proviennent de la version avec scripts (public-scripting, build 27823568). La page [Composants autorisés](/cck/allowed-components) recense séparément les composants que le jeu accepte.
 
 ## Application des limites [#how-limits-are-applied]
 

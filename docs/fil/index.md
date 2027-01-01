@@ -2,10 +2,10 @@
 title: cvr.wiki
 description: Di-opisyal na reperensiya sa paggawa ng content para sa ChilloutVR, kabilang ang mga CCK component, avatar at pag-script gamit ang WASM at Lua.
 tags: [cvr, overview]
-sourceHash: "5d5b610eb5d4"
+sourceHash: "46dd4a885c65"
 ---
 
-Ang cvr.wiki ay di-opisyal na reperensiya sa paggawa ng content para sa ChilloutVR, mula sa mga avatar, prop at world hanggang sa mga script. Sinusuri ang mga pahina batay sa kasalukuyang bersiyon ng CCK (4.0.3) at sa kasalukuyang build ng laro. Piliin sa ibaba ang seksiyong angkop sa ginagawang content.
+Ang cvr.wiki ay di-opisyal na reperensiya sa paggawa ng content para sa ChilloutVR, mula sa mga avatar, prop at world hanggang sa mga script. Sinusuri ang mga pahina batay sa kasalukuyang bersiyon ng CCK (4.0.4) at sa kasalukuyang build ng laro. Piliin sa ibaba ang seksiyong angkop sa ginagawang content.
 
 ## Mga seksiyon [#sections]
 

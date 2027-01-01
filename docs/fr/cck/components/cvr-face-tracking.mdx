@@ -3,7 +3,7 @@ title: "CVR Face Tracking"
 description: "Pilote blendshapes du visage, yeux et bouche et paramètres locaux de l’Animator via un dispositif de suivi du visage, jeu Legacy ou Unified Expressions."
 tags: [cck, components, avatars, face-tracking]
 source: "ABI.CCK.Components.CVRFaceTracking (Assembly-CSharp.dll)"
-sourceHash: "8fc1bbcb3982"
+sourceHash: "3741224d8f80"
 ---
 
 Le composant CVR Face Tracking associe les données de suivi du visage aux blendshapes d’un `SkinnedMeshRenderer` de l’avatar et, facultativement, à ses paramètres flottants locaux dans l’Animator. Choisissez le jeu d’expressions Legacy (37 expressions de type SRanipal) ou Unified Expressions, puis sélectionnez un blendshape et un paramètre pour chaque expression à piloter.
@@ -45,7 +45,7 @@ Chaque `CVRFaceTrackingExpressionEntry` contient trois champs qui ne peuvent pas
 
 Les composants compilés avec le CCK 4.0.2 ou une version antérieure utilisent l’ancien format, où chaque emplacement fixe correspond à un blendshape et où aucun paramètre n’est associé. L’Inspector du CCK affiche toujours ces emplacements, ainsi qu’un message indiquant que le composant continue de fonctionner tel quel et un bouton Convert to new format. La conversion transforme chaque emplacement renseigné en une entrée, selon la même correspondance entre emplacements et expressions que celle utilisée par le jeu au chargement d’un composant de l’ancien format, et fait passer `version` à `1`. Utilisez Undo pour retrouver l’ancienne disposition.
 
-Tout composant ajouté avec le CCK 4.0.3-Preview.2-WASM utilise dès sa création le format à entrées.
+Tout composant ajouté avec le CCK 4.0.4 utilise dès sa création le format à entrées.
 
 ## Outils de l’éditeur [#editor-helpers]
 

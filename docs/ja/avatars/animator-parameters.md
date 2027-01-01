@@ -3,7 +3,7 @@ title: "Animator パラメーター"
 description: "アバターの全 Animator パラメーターを解説します。25 個のコアパラメーター、他者への伝達、ローカル専用の # 接頭辞、スクリプト操作。"
 tags: [avatars, animator, parameters, runtime]
 source: "ABI_RC.Core.Util.AnimatorManager.AvatarDefinitions (Assembly-CSharp.dll)"
-sourceHash: "87bdd7d6ee31"
+sourceHash: "804767c9132e"
 ---
 
 アバターの Animator には、ゲームが値を設定するパラメーターが 25 個あります。コントローラーに対応する名前のパラメーターを宣言しておくと、ゲームが自動的に値を書き込みます。スクリプト、OSC、Advanced Settings メニューからは書き込めません。ほかのプレイヤーのクライアントでは、送信元の移動データから値を取得するか、受信側で値を計算します。それ以外のパラメーターは [Advanced Avatar Settings](/avatars/aas-bookkeeping/) を通じて同期されます。
@@ -45,6 +45,8 @@ sourceHash: "87bdd7d6ee31"
 ### 変更点 [#what-changed]
 
 `Swimming`、`AFK`、`IsAnimatorEnabled` がコアパラメーターになりました。以前のゲームビルドでは `Swimming` と `AFK` は書き込み可能なローカル専用パラメーターでした。現在は読み取り専用となり、移動フラグによってリモート側に値が伝わります。`IsAnimatorEnabled` は新規追加です。
+
+CCK 4.0.4 では、アバターの詳細設定の同期ビット数に `IsAnimatorEnabled` は含まれません。
 
 ## コアパラメーターの値の伝達方法 [#how-core-values-reach-other-players]
 

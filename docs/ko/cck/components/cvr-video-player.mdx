@@ -3,7 +3,7 @@ title: "CVR Video Player"
 description: "월드, 프롭용 네트워크 동영상 플레이어: 재생 목록, 내장 UI, 오디오 모드, 이벤트, 시청 선택, 신뢰 URL, 디코더."
 tags: [cck, components, video, audio, world, props]
 source: "ABI.CCK.Components.CVRVideoPlayer (Assembly-CSharp.dll)"
-sourceHash: "1a2d7eba0637"
+sourceHash: "47479c669216"
 ---
 
 CVR Video Player는 URL에서 동영상이나 스트림을 재생해 RenderTexture에 출력하고 인스턴스에 있는 모든 플레이어의 URL, 재생 상태, 재생 위치를 동기화합니다. 월드의 영화관 스크린이나 TV 프롭을 만드는 데 사용할 수 있습니다. 준비한 재생 목록을 내장 라이브러리 UI에 표시하거나 세 가지 방식으로 오디오를 재생하고, 재생 시작, 일시 정지 또는 종료 시 Unity 이벤트를 발생시킬 수 있습니다.
@@ -57,6 +57,8 @@ Network Sync가 켜져 있으면 Play On Awake는 동영상 플레이어가 시�
 | `RoomScale` | `4` | 실험적 기능입니다. 5.1 또는 7.1 오디오의 채널마다 스피커 하나를 사용하며 스테레오 오디오는 이 모드에서 음질이 떨어집니다. CCK에 포함된 `VideoPlayerRoomScaleAudioPrefab` 예제를 바탕으로 구성합니다. |
 
 룸 스케일 스피커의 채널 유형은 `FrontLeft`, `FrontRight`, `FrontCenter`, `LowFrequency`, `BackLeft`, `BackRight`, `SideLeft`, `SideRight`입니다.
+
+AVPro에서 RTSP 또는 RTMP 스트림에 영상만 나오고 소리가 나지 않으면 시청자의 게임 버전을 확인하세요. 2026.6.1부터 AVPro는 재생이 시작되거나 오디오 트랙이 변경될 때 오디오 출력을 다시 연결합니다.
 
 VLC 디코더를 사용하면 게임이 최대 8개 채널까지 미디어 자체의 채널 구성을 유지합니다. `Direct`와 `AudioSource` 모드에서는 시청자의 출력 장치가 스테레오나 모노이면 서라운드 오디오를 해당 방식에 맞춰 믹스합니다. `RoomScale` 모드에서 각 스피커는 지정된 채널만 재생하며, 미디어에 해당 채널이 없는 스피커에서는 소리가 나오지 않습니다. 따라서 스테레오 동영상의 소리는 `FrontLeft`와 `FrontRight` 스피커에서만, 모노 동영상의 소리는 `FrontCenter`에서만 나옵니다. 게임은 모든 룸 스케일 스피커에 완전한 3D 공간 음향(`spatialBlend` 1)도 적용합니다.
 

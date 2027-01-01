@@ -3,7 +3,7 @@ title: "Lua の初期設定"
 description: "CCK プロジェクトで VSCode と LuaLS 拡張機能を使う Lua 編集環境を設定し、最初のスクリプトアセットを作成します。"
 tags: [lua, setup, vscode]
 source: "ABI.CCK.Scripting.LuaMenuItems (Assembly-CSharp-Editor.dll)"
-sourceHash: "9325510391c0"
+sourceHash: "0601a2c8ab1d"
 ---
 
 ChilloutVR の Lua スクリプトは Unity の外部で編集するプレーンテキストファイルです。CCK が対応する編集環境は、`sumneko.lua`（LuaLS）拡張機能を入れた VSCode です。両方をインストールしたら、プロジェクトごとに一度、Unity の *ChilloutVR CCK* > *Scripting* > *Set Up VSCode* を実行します。
@@ -24,7 +24,7 @@ Unity で使用できる CCK プロジェクトと、[Visual Studio Code](https:
 このメニュー項目を選択すると、プロジェクトの `.vscode/settings.json` にある `Lua.workspace.library` に CCK の `LuaStubs/Common` フォルダーが追加されます。設定が有効な間はメニューにチェックマークが付き、再度実行すると追加した項目が削除されます。設定が終わると、CCK から拡張機能のページと Lua のドキュメントを開けます。
 
 :::note
-CCK 4.0.3 Preview.2 に同梱される `LuaStubs/Common` フォルダーには、`config.json` と空の `library` フォルダーしかありません。LuaLS はフォルダーを参照できますが、API 定義がないため、ゲームの API に関する入力補完は機能しません。実際に利用できる API は [API リファレンス](/lua/api/) と [バインディング一覧](/lua/api/bindings/) で確認します。
+CCK 4.0.4 に同梱される `LuaStubs/Common` フォルダーには、`config.json` と空の `library` フォルダーしかありません。LuaLS はフォルダーを参照できますが、API 定義がないため、ゲームの API に関する入力補完は機能しません。実際に利用できる API は [API リファレンス](/lua/api/) と [バインディング一覧](/lua/api/bindings/) で確認します。
 :::
 
 ## VSCode で開くフォルダー [#open-the-project-not-the-file]

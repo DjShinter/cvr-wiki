@@ -3,12 +3,12 @@ title: "프롭 스크립팅 가이드"
 description: "WASM 프롭 스크립트의 기능, 프롭 소유자, 소환한 플레이어가 나갔을 때의 동작, 조준, 클릭, 레이캐스트, 동기화 구현법입니다."
 tags: [wasm, prop, guide, physics, input, camera]
 source: "WasmScripting.BindingManager (Assembly-CSharp.dll)"
-sourceHash: "a3f527bf71e1"
+sourceHash: "dadb70bfd1c1"
 ---
 
 프롭 스크립트는 프롭을 소환한 플레이어뿐 아니라 프롭을 로드하고 스크립트 실행을 허용한 모든 클라이언트(기본적으로 소환한 플레이어와 그 친구들의 클라이언트)에서 실행됩니다. 물리 쿼리와 `Camera.main`, 플레이어의 시점, `CVRInput`, `Networking`을 사용할 수 있고, 해당 프롭 내부의 오브젝트를 변경할 수 있습니다. 흔히 막히는 부분은 입력 처리입니다. `UnityEngine.Input`으로 입력을 읽으면 오류 없이 `0` 또는 `false`가 반환되고, 게임은 `OnMouse*` 이벤트도 스크립트에 전달하지 않습니다. 조준 방향은 `Camera.main`을 기준으로 구하고, 메인 카메라가 없으면 `GetViewPoint()`를 사용합니다. 클릭은 `CVRInput.InteractRight`(데스크톱에서 마우스 왼쪽 버튼)와 `CVRInput.GripRight`(마우스 오른쪽 버튼)로 읽고, 프롭을 소환한 플레이어 쪽의 스크립트 복사본에서만 입력을 처리합니다.
 
-이 페이지의 모든 내용은 현재 게임 빌드(public-scripting 2026-12-31, 빌드 27800895)와 CCK 4.0.3-Preview.2-WASM(WASM 모듈 0.0.86)에서 확인했습니다. 아바타 스크립트에서도 프롭과 같은 호출을 사용할 수 있지만, 현재 게임 빌드는 아바타 스크립트에 소유자를 부여하지 않습니다. 따라서 아바타에서는 거의 모든 Unity 호출에서 예외가 발생하고(`Debug.Log*`, `Object.ToString`, `Object.GetHashCode`만 동작합니다), CVR의 읽기 접근자와 `Networking`, `WasmUtils.GetOwnerContext`만 실행됩니다([스크립트의 접근 범위](/wasm/permissions/) 참조).
+이 페이지의 모든 내용은 현재 게임 빌드(public-scripting 2027-01-01, 빌드 27823568)와 CCK 4.0.3-Preview.2-WASM(WASM 모듈 0.0.86)에서 확인했습니다. 아바타 스크립트에서도 프롭과 같은 호출을 사용할 수 있지만, 현재 게임 빌드는 아바타 스크립트에 소유자를 부여하지 않습니다. 따라서 아바타에서는 거의 모든 Unity 호출에서 예외가 발생하고(`Debug.Log*`, `Object.ToString`, `Object.GetHashCode`만 동작합니다), CVR의 읽기 접근자와 `Networking`, `WasmUtils.GetOwnerContext`만 실행됩니다([스크립트의 접근 범위](/wasm/permissions/) 참조).
 
 ## 프롭의 소유권 [#who-owns-a-prop]
 

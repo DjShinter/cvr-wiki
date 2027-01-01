@@ -3,7 +3,7 @@ title: Dateispeicher
 description: "Daten per ChilloutVR-Weltskript zwischen Besuchen speichern: API, Speicherkontingent und Folgen bei Erschöpfung, Dateinamensregeln, Pfade für Testdateien."
 tags: [wasm, storage]
 source: "WasmScripting.FileStorageManager (Assembly-CSharp.dll)"
-sourceHash: "1fc588844907"
+sourceHash: "3670f716b4bc"
 ---
 
 Mit `FileStorage` kann ein Weltskript Dateien auf dem Computer des Spielers speichern und sie bei einem späteren Besuch wieder einlesen, etwa für Spielstände, Einstellungen oder Bestleistungen. Der Dateispeicher lässt sich ausschließlich in Weltskripten nutzen, nachdem der Spieler die Berechtigung erteilt hat, und nur im Rahmen des gewählten Speicherkontingents. Jeder Spieler hat eine eigene Kopie der Dateien auf seinem Computer. Da die Dateien weder gemeinsam genutzt noch synchronisiert werden, müssen Daten, die andere Spieler benötigen, über das [Netzwerk](networking.md) übertragen werden.
@@ -72,7 +72,7 @@ Mit `FileStorageReadRawFiles` (Read User Files in der Berechtigungsabfrage) find
 
 ## Unterschiede im aktuellen Spiel-Build [#differences-in-the-current-game-build]
 
-Der Dateispeicher im public-scripting-Build 27800895 ist älter als die Fassung in CCK 4.0.3-Preview.2-WASM. Der Testmodus im Unity-Editor verwendet die CCK-Fassung. Auch wenn ein Skript im Editor erfolgreich speichert, kann es im Spiel zu Fehlern kommen. Bei der Skripterstellung ist daher die Spalte für das Spiel maßgeblich.
+Der Dateispeicher im public-scripting-Build 27823568 ist älter als die Fassung in CCK 4.0.3-Preview.2-WASM. Der Testmodus im Unity-Editor verwendet die CCK-Fassung. Auch wenn ein Skript im Editor erfolgreich speichert, kann es im Spiel zu Fehlern kommen. Bei der Skripterstellung ist daher die Spalte für das Spiel maßgeblich.
 
 | Aufruf | Aktueller Spiel-Build | CCK 4.0.3-Preview.2-WASM im Editor |
 | --- | --- | --- |

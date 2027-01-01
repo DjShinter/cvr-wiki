@@ -2,10 +2,10 @@
 title: サンプル
 description: "ログ出力からネットワークでの状態共有まで段階的に学ぶ 6 つの WASM サンプル、アバター、プロップ、ワールド別サンプル、UdonSharp 移植例です。"
 tags: [wasm, examples]
-sourceHash: "3527be6aa954"
+sourceHash: "0af8a260db14"
 ---
 
-CVR WASM スクリプトによくある実装を、ログを出力するだけの処理からインスタンス内の全員で状態を共有する処理まで、 6 つの完全なスクリプトで紹介します。アバター、プロップ、ワールドのコンテキスト別サンプルもあり、VRChat から移行するクリエイター向けには [UdonSharp の移植例](/wasm/examples/ports/)を用意しています。すべてのサンプルは CCK 4.0.3-Preview.2-WASM を対象としており、ゲームビルド public-scripting 27800895 で確認済みです。
+CVR WASM スクリプトによくある実装を、ログを出力するだけの処理からインスタンス内の全員で状態を共有する処理まで、 6 つの完全なスクリプトで紹介します。アバター、プロップ、ワールドのコンテキスト別サンプルもあり、VRChat から移行するクリエイター向けには [UdonSharp の移植例](/wasm/examples/ports/)を用意しています。すべてのサンプルは CCK 4.0.3-Preview.2-WASM を対象としており、ゲームビルド public-scripting 27823568 で確認済みです。
 
 ## サンプルの導入手順 [#how-to-use-an-example]
 

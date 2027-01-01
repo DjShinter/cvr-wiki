@@ -3,7 +3,7 @@ title: "Animator 파라미터"
 description: "ChilloutVR의 아바타 Animator 파라미터 전체를 다룹니다: 핵심 25개, 원격 전달, 로컬 접두사 #, 스크립팅."
 tags: [avatars, animator, parameters, runtime]
 source: "ABI_RC.Core.Util.AnimatorManager.AvatarDefinitions (Assembly-CSharp.dll)"
-sourceHash: "87bdd7d6ee31"
+sourceHash: "804767c9132e"
 ---
 
 게임은 아바타의 Animator에서 25개 파라미터를 제어합니다. 컨트롤러에 해당 이름으로 파라미터를 선언하면 게임이 값을 쓰며, 스크립트와 OSC, Advanced Settings 메뉴에서는 이 값을 바꿀 수 없습니다. 다른 플레이어의 클라이언트는 착용자의 이동 데이터로 값을 받거나 직접 계산하며, 그 밖의 파라미터는 [고급 아바타 설정(AAS)](/avatars/aas-bookkeeping/)을 통해 동기화됩니다.
@@ -45,6 +45,8 @@ sourceHash: "87bdd7d6ee31"
 ### 핵심 파라미터 변경 사항 [#what-changed]
 
 `Swimming`, `AFK`, `IsAnimatorEnabled`가 핵심 파라미터에 포함되었습니다. 이전 게임 빌드에서는 `Swimming`과 `AFK`에 값을 쓸 수 있었고 로컬에서만 사용했습니다. 이제는 읽기 전용이며 이동 플래그로 다른 플레이어에게 전달됩니다. `IsAnimatorEnabled`는 새로 추가되었습니다.
+
+CCK 4.0.4에서는 아바타 고급 설정의 동기화 비트 수를 계산할 때 `IsAnimatorEnabled`를 제외합니다.
 
 ## 핵심 값의 전달과 계산 [#how-core-values-reach-other-players]
 

@@ -2,14 +2,14 @@
 title: 아바타 컨텍스트 예제
 description: "현재 게임 빌드에서 아바타의 WASM 스크립트로 할 수 있는 작업과 제약, 대체 구현 방식을 설명합니다."
 tags: [wasm, examples, avatar]
-sourceHash: "59af78422ee4"
+sourceHash: "3f54925fe0f7"
 ---
 
 아바타 스크립트는 착용자의 클라이언트뿐 아니라 해당 아바타를 로드하고 스크립트 실행을 허용한 모든 클라이언트에서 실행됩니다. 다른 플레이어가 아바타를 강제로 표시하지 않는 한, 기본 Scripts 콘텐츠 필터는 착용자가 그 플레이어 본인이거나 친구일 때만 스크립트 실행을 허용합니다([스크립트가 실행되는 클라이언트](/wasm/runtime-lifecycle#who-runs-your-code) 참고). 현재 게임 빌드에서 아바타 스크립트로 할 수 있는 일은 매우 제한적입니다. 아바타 자신의 자식 오브젝트를 포함해 Unity 오브젝트에 접근하는 거의 모든 호출이 실패합니다. 대개 아바타에 부착한 프롭에 스크립트를 배치하는 편이 좋으므로, 아바타에 스크립트를 적용하기 전에 아래 내용을 확인합니다.
 
 ## 현재 아바타에서 사용할 수 있는 기능 [#what-runs-on-an-avatar-today]
 
-현재 게임 빌드(public-scripting 27800895)에서는 아바타 스크립트에 소유자가 없으며, 아바타 자신의 자식 오브젝트마저 다른 플레이어의 콘텐츠로 취급합니다. 따라서 Unity 오브젝트를 읽거나 변경하는 모든 호출에서 예외가 발생합니다. `transform.position`, `Time.time`, `GetComponent`, `GameObject.SetActive`를 비롯해 거의 모든 Unity 멤버가 해당하며, `Player.GetUsername`, `Player.GetUserId`, `LocalPlayer.Respawn`, `LocalPlayer.CharacterController`의 설정자 같은 CVR 호출도 마찬가지입니다. 예외 메시지에는 멤버 이름과 이유가 표시됩니다. 예를 들어 읽기 작업에서는 `requires Any owner context, this script runs as None.`, 쓰기 작업에서는 `requires Self scope, the target object is ExternalContent.`가 표시되며 게임 로그에도 같은 문구가 남습니다.
+현재 게임 빌드(public-scripting 27823568)에서는 아바타 스크립트에 소유자가 없으며, 아바타 자신의 자식 오브젝트마저 다른 플레이어의 콘텐츠로 취급합니다. 따라서 Unity 오브젝트를 읽거나 변경하는 모든 호출에서 예외가 발생합니다. `transform.position`, `Time.time`, `GetComponent`, `GameObject.SetActive`를 비롯해 거의 모든 Unity 멤버가 해당하며, `Player.GetUsername`, `Player.GetUserId`, `LocalPlayer.Respawn`, `LocalPlayer.CharacterController`의 설정자 같은 CVR 호출도 마찬가지입니다. 예외 메시지에는 멤버 이름과 이유가 표시됩니다. 예를 들어 읽기 작업에서는 `requires Any owner context, this script runs as None.`, 쓰기 작업에서는 `requires Self scope, the target object is ExternalContent.`가 표시되며 게임 로그에도 같은 문구가 남습니다.
 
 다음 호출은 여전히 동작합니다.
 

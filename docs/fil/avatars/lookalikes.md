@@ -3,14 +3,14 @@ title: "Mga Lookalike"
 description: "Kapag nakatago ang avatar, ito ang nakikita ng iba: Lookalike ng bawat na-upload na avatar at fallback na pigura. Mga setting at pagsubok ng Lookalike."
 tags: [avatars, runtime, content-filter]
 source: "ABI_RC.Systems.Lookalikes.LookalikeSystem (Assembly-CSharp.dll)"
-sourceHash: "43b9e84eaffb"
+sourceHash: "15b2f8eec60f"
 ---
 
 Ang Lookalike ay magaang kopya ng na-upload na avatar na ginagawa ng mga server ng ChilloutVR. Ipinapakita ito ng laro sa ibang manlalaro bilang kapalit ng avatar habang dina-download ito, kapag nakatago dahil sa distansiya, kapag bina-block ng kanilang mga filter, o kapag walang bersiyon para sa kanilang platform. Walang kailangang i-set up sa Unity, ngunit ang may-ari ang nagpapasiya kung matatanggap ito ng ibang manlalaro, kaya mahalagang malaman kung ano ang kayang ipakita ng Lookalike.
 
 ## Katangian ng Lookalike [#what-a-lookalike-is]
 
-Walang component o setting para sa Lookalike sa CCK 4.0.3-Preview.2. Ginagawa ito ng mga server mula sa na-upload na avatar. Kapag gumamit ng avatar, dina-download ng client ng bawat manlalarong maaaring makakita ng Lookalike nito ang Lookalike gaya ng ibang content, upang handa ito kapag hindi ipinapakita ang avatar mismo. Dina-download pa rin ang Lookalike kahit lumampas ang avatar sa mga limitasyon sa laki na itinakda ng tumitinging manlalaro, dahil sa avatar lamang umiiral ang mga limitasyong iyon.
+Walang component o setting para sa Lookalike sa CCK 4.0.4. Ginagawa ito ng mga server mula sa na-upload na avatar. Kapag gumamit ng avatar, dina-download ng client ng bawat manlalarong maaaring makakita ng Lookalike nito ang Lookalike gaya ng ibang content, upang handa ito kapag hindi ipinapakita ang avatar mismo. Dina-download pa rin ang Lookalike kahit lumampas ang avatar sa mga limitasyon sa laki na itinakda ng tumitinging manlalaro, dahil sa avatar lamang umiiral ang mga limitasyong iyon.
 
 May hanggang tatlong antas ng detalye ang Lookalike. Bawat antas ay may isang mesh na may isang compressed na texture na hanggang 8192 × 8192 pixel ang sukat. Para sa humanoid na avatar, naka-skin ang mesh sa kopya ng armature ng avatar. Para sa generic na avatar, static na model ito. Nakaimbak din sa file ang viewpoint at voice point.
 

@@ -2,10 +2,10 @@
 title: Voorbeelden
 description: "Zes opeenvolgende WASM-voorbeelden, van logregistratie tot netwerksynchronisatie, plus voorbeelden voor avatars, props en werelden en UdonSharp-ports."
 tags: [wasm, examples]
-sourceHash: "3527be6aa954"
+sourceHash: "0af8a260db14"
 ---
 
-Deze zes volledige scripts laten gangbare toepassingen van CVR WASM zien, van een eenvoudig script dat logberichten schrijft tot een toestand die alle spelers in een instantie delen. Daarnaast zijn er voorbeelden voor avatars, props en werelden en [UdonSharp-ports](/wasm/examples/ports/) voor makers die overstappen van VRChat. Alle voorbeelden zijn bedoeld voor CCK 4.0.3-Preview.2-WASM en zijn gecontroleerd met build public-scripting 27800895.
+Deze zes volledige scripts laten gangbare toepassingen van CVR WASM zien, van een eenvoudig script dat logberichten schrijft tot een toestand die alle spelers in een instantie delen. Daarnaast zijn er voorbeelden voor avatars, props en werelden en [UdonSharp-ports](/wasm/examples/ports/) voor makers die overstappen van VRChat. Alle voorbeelden zijn bedoeld voor CCK 4.0.3-Preview.2-WASM en zijn gecontroleerd met build public-scripting 27823568.
 
 ## Installatie en configuratie [#how-to-use-an-example]
 

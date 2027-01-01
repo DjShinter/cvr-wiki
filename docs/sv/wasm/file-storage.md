@@ -3,7 +3,7 @@ title: Fillagring
 description: "Spara data från världsskript i ChilloutVR mellan besök: API, lagringskvot och vad som händer när den är full, filnamnsregler och testfilernas plats."
 tags: [wasm, storage]
 source: "WasmScripting.FileStorageManager (Assembly-CSharp.dll)"
-sourceHash: "1fc588844907"
+sourceHash: "3670f716b4bc"
 ---
 
 Med `FileStorage` kan ett världsskript spara filer på spelarens dator och läsa tillbaka dem vid ett senare besök, exempelvis för sparade spel, inställningar eller rekord. Funktionen finns bara i världsskript, kräver spelarens godkännande och får endast användas inom den lagringskvot spelaren har valt. Filerna finns kvar på respektive spelares dator. Varje spelare har en egen kopia och inga data delas eller synkroniseras, så uppgifter som andra spelare behöver skickas med [Nätverk](networking.md).
@@ -72,7 +72,7 @@ Med `FileStorageReadRawFiles` (Read User Files i behörighetsdialogen) hittar `R
 
 ## Skillnader i den aktuella spelbuilden [#differences-in-the-current-game-build]
 
-Spelets lagringskod i public-scripting, build 27800895, är äldre än motsvarigheten i CCK 4.0.3-Preview.2-WASM. Testläget i Unity-redigeraren använder CCK:s version, så ett skript som sparar utan problem i redigeraren kan ändå misslyckas i spelet. Utgå från beteendet i kolumnen för spelbuilden.
+Spelets lagringskod i public-scripting, build 27823568, är äldre än motsvarigheten i CCK 4.0.3-Preview.2-WASM. Testläget i Unity-redigeraren använder CCK:s version, så ett skript som sparar utan problem i redigeraren kan ändå misslyckas i spelet. Utgå från beteendet i kolumnen för spelbuilden.
 
 | Anrop | Aktuell spelbuild | CCK 4.0.3-Preview.2-WASM i Unity-redigeraren |
 | --- | --- | --- |

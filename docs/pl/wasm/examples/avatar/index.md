@@ -2,14 +2,14 @@
 title: Przykłady dla avatarów
 description: "Możliwości i ograniczenia skryptów WASM na avatarach w obecnym buildzie gry oraz rozwiązania zastępcze."
 tags: [wasm, examples, avatar]
-sourceHash: "59af78422ee4"
+sourceHash: "3f54925fe0f7"
 ---
 
 Skrypt avatara działa na każdym kliencie, który wczyta avatar i zezwoli na uruchomienie jego skryptów, także u innych graczy. Domyślnie filtr zawartości Scripts pozwala na uruchomienie skryptu tylko wtedy, gdy z avatara korzysta lokalny gracz lub jego znajomy, chyba że oglądający wymusi wyświetlenie avatara (patrz [Uruchamianie kodu na klientach](/wasm/runtime-lifecycle#who-runs-your-code)). W obecnym buildzie gry możliwości skryptów avatarów są bardzo ograniczone. Niemal każde wywołanie operujące na obiekcie Unity kończy się niepowodzeniem, nawet w przypadku obiektów podrzędnych samego avatara. Przed rozpoczęciem pracy nad skryptem avatara przeczytaj następną sekcję, ponieważ zwykle lepiej umieścić skrypt na propie mocowanym do avatara.
 
 ## Dostępne operacje na avatarze [#what-runs-on-an-avatar-today]
 
-W obecnym buildzie gry (public-scripting 27800895) gra traktuje skrypt avatara jako skrypt bez właściciela, a każdy obiekt, nawet obiekty podrzędne avatara, jako zawartość należącą do kogoś innego. W rezultacie każde wywołanie odczytujące lub zmieniające obiekt Unity zgłasza wyjątek. Dotyczy to `transform.position`, `Time.time`, `GetComponent`, `GameObject.SetActive` i niemal wszystkich innych składowych Unity, a także wywołań CVR, takich jak `Player.GetUsername`, `Player.GetUserId`, `LocalPlayer.Respawn` oraz metod zapisu w `LocalPlayer.CharacterController`. Komunikat wyjątku zawiera nazwę składowej i przyczynę, na przykład `requires Any owner context, this script runs as None.` przy odczycie lub `requires Self scope, the target object is ExternalContent.` przy zapisie. Ten sam tekst pojawia się w logu gry.
+W obecnym buildzie gry (public-scripting 27823568) gra traktuje skrypt avatara jako skrypt bez właściciela, a każdy obiekt, nawet obiekty podrzędne avatara, jako zawartość należącą do kogoś innego. W rezultacie każde wywołanie odczytujące lub zmieniające obiekt Unity zgłasza wyjątek. Dotyczy to `transform.position`, `Time.time`, `GetComponent`, `GameObject.SetActive` i niemal wszystkich innych składowych Unity, a także wywołań CVR, takich jak `Player.GetUsername`, `Player.GetUserId`, `LocalPlayer.Respawn` oraz metod zapisu w `LocalPlayer.CharacterController`. Komunikat wyjątku zawiera nazwę składowej i przyczynę, na przykład `requires Any owner context, this script runs as None.` przy odczycie lub `requires Self scope, the target object is ExternalContent.` przy zapisie. Ten sam tekst pojawia się w logu gry.
 
 Nadal działają następujące wywołania.
 

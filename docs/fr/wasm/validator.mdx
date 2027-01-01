@@ -3,12 +3,12 @@ title: Validateur de scripts
 description: "Éditeur interactif vérifiant un script C# WasmBehaviour dans le bac à sable WASM de CVR et sa compatibilité avec les mondes, props et avatars."
 tags: [wasm, tool, validator]
 full: true
-sourceHash: "814db6c8e7f6"
+sourceHash: "2812988facac"
 ---
 
 Collez ou chargez un script C# ici pour le vérifier avant la compilation du contenu. Le validateur recense toutes les API exposées qu’utilise le script et indique, pour chacun des trois types de contenu (monde, prop et avatar), si chaque utilisation fonctionne, reste sans effet, échoue ou concerne un composant retiré au chargement. Il compile également le script avec le module de compilation WASM du CCK, ce qui permet de retrouver les mêmes erreurs du compilateur C# que dans Unity. Les clients d’IA ont accès aux mêmes vérifications via une API ou le serveur MCP.
 
-Les données couvrent les API exposées dans la version actuelle du jeu (Unity 6000.3.26f1) et les implémentations vides du CCK 4.0.3-Preview.2-WASM (module WASM 0.0.86). Elles ont été vérifiées sur la branche public-scripting du 31 décembre 2026 (build 27800895). Le contenu se compile avec Unity 2021.3.19f1 à 2022.3.61f1, conformément aux versions prises en charge par le CCK. Le jeu tourne cependant sous Unity 6000.3.26f1, dont dépendent les API disponibles et les liens vers la documentation.
+Les données couvrent les API exposées dans la version actuelle du jeu (Unity 6000.3.26f1) et les implémentations vides du CCK 4.0.3-Preview.2-WASM (module WASM 0.0.86). Elles ont été vérifiées sur la branche public-scripting du 1er janvier 2027 (build 27823568). Le contenu se compile avec Unity 2021.3.19f1 à 2022.3.61f1, conformément aux versions prises en charge par le CCK. Le jeu tourne cependant sous Unity 6000.3.26f1, dont dépendent les API disponibles et les liens vers la documentation.
 
 <ScriptValidator />
 

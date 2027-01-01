@@ -3,12 +3,12 @@ title: API-referens
 description: "Anrop i ChilloutVR:s WASM-skript, hur stöd för världar, props och avatarer anges i typreferensen, vilka objekt som får ändras och nekade anrop."
 tags: [wasm, api, reference]
 source: "WasmScripting.WasmAccessManager (Assembly-CSharp.dll)"
-sourceHash: "39eabaf4caf3"
+sourceHash: "fabb4a393921"
 ---
 
 Utöver vanlig C# har ett `WasmBehaviour`-skript tillgång till tre delar: ChilloutVR:s API, hjälpfunktionerna i `WasmScripting` och stora delar av Unitys API. Här beskrivs vad varje del innehåller, hur stödet anges i typreferensen, vilka objekt skriptet får ändra och vad som händer när ett anrop inte fungerar i den aktuella innehållstypen.
 
-Avsnittet gäller CCK 4.0.3-Preview.2-WASM (CCK:s WASM-modul 0.0.86) och spelbuilden public-scripting från 2026-12-31 (build-ID 27800895).
+Avsnittet gäller CCK 4.0.3-Preview.2-WASM (CCK:s WASM-modul 0.0.86) och spelbuilden public-scripting från 2027-01-01 (build-ID 27823568).
 
 ## Tillgängliga anrop [#what-you-can-call]
 

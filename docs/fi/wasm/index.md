@@ -3,12 +3,12 @@ title: WASM-skriptaus
 description: "ChilloutVR:n WASM-skriptaus: maailma-, prop- ja avatariskriptien mahdollisuudet, yleiset väärinkäsitykset, ohjeet, rajapintaviite ja esimerkit."
 tags: [wasm, scripting]
 source: "WasmScripting.WasmBehaviour (Assembly-CSharp.dll)"
-sourceHash: "1eb8878be023"
+sourceHash: "fee85c1e1a73"
 ---
 
 WASM-skriptauksella voi lisätä C#-skriptejä maailmoihin, propeihin ja avatareihin. Kirjoita `WasmBehaviour` pitkälti samaan tapaan kuin Unityn `MonoBehaviour`. CCK kääntää koonnin yhteydessä kaikki sisällön skriptit yhdeksi WebAssembly-moduuliksi, jonka peli suorittaa hiekkalaatikossa jokaisella sisällön lataavalla peliasiakkaalla.
 
-Osio perustuu CCK-versioon 4.0.3-Preview.2-WASM (WASM-moduuli 0.0.86) ja pelin public-scripting-haaran buildiin, joka on päivätty 31.12.2026 (koontitunnus 27800895).
+Osio perustuu CCK-versioon 4.0.3-Preview.2-WASM (WASM-moduuli 0.0.86) ja pelin public-scripting-haaran buildiin, joka on päivätty 1.1.2027 (koontitunnus 27823568).
 
 > Tilanne: WASM-sisältö toimii jo vakaata julkaisua seuraavassa public-scripting-haarassa ja public-nightly-haarassa, mutta WASM-sisällön koontiin tarvittava CCK-versio on edelleen suljetussa testauksessa. WASM on tarkoitus ottaa käyttöön CVR:n Lua-skriptauksen tilalle, ja sekä rajapinta että työkaluketju muuttuvat yhä CCK-julkaisusta toiseen.
 

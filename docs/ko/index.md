@@ -2,10 +2,10 @@
 title: cvr.wiki
 description: ChilloutVR 콘텐츠 제작을 위한 비공식 가이드로, CCK 컴포넌트와 아바타부터 WASM과 Lua 스크립팅까지 다룹니다.
 tags: [cvr, overview]
-sourceHash: "5d5b610eb5d4"
+sourceHash: "46dd4a885c65"
 ---
 
-cvr.wiki는 아바타, 프롭, 월드, 스크립트 등 ChilloutVR 콘텐츠를 제작할 때 참고할 수 있는 비공식 가이드입니다. 현재 CCK(4.0.3)와 게임 빌드에서 확인한 내용을 정리했으며, 아래에서 제작할 콘텐츠에 맞는 문서를 찾을 수 있습니다.
+cvr.wiki는 아바타, 프롭, 월드, 스크립트 등 ChilloutVR 콘텐츠를 제작할 때 참고할 수 있는 비공식 가이드입니다. 현재 CCK(4.0.4)와 게임 빌드에서 확인한 내용을 정리했으며, 아래에서 제작할 콘텐츠에 맞는 문서를 찾을 수 있습니다.
 
 ## 문서 목록 [#sections]
 

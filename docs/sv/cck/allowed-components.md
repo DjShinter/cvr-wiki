@@ -3,12 +3,12 @@ title: "Tillåtna komponenter"
 description: "Tillåtna Unity-, tredjeparts- och CCK-komponenter i ChilloutVR på avatarer, props och i världar, vilka Unity-händelseanrop som behålls och övrigas öde."
 tags: [cck, avatars, props, worlds, components, unity-events, reference]
 source: "ABI_RC.Core.Util.ContentFiltering.ContentProfiles (Assembly-CSharp.dll)"
-sourceHash: "0dc3fc3a954d"
+sourceHash: "22cfa51afd92"
 ---
 
 Spelet har en lista över tillåtna komponenttyper för varje innehållstyp och tar bort alla övriga när innehållet läses in. Listan kan förklara varför något fungerar i redigeraren men saknas i spelet, eller visa om en komponent som behövs för en prop eller avatar bara får användas i världar.
 
-Listorna kommer från den publika builden 27800784 (31 december 2026). Rader som är märkta för builden med skriptstöd kommer från den builden (public-scripting, build 27800895). Etiketterna i [komponentreferensen](/cck/components/) bygger på samma lista. Fasta antalsgränser, exempelvis 100 ljudkällor per avatar, beskrivs under [Innehållsgränser](/cck/content-limits).
+Listorna kommer från den publika builden 27823470 (1 januari 2027). Rader som är märkta för builden med skriptstöd kommer från den builden (public-scripting, build 27823568). Etiketterna i [komponentreferensen](/cck/components/) bygger på samma lista. Fasta antalsgränser, exempelvis 100 ljudkällor per avatar, beskrivs under [Innehållsgränser](/cck/content-limits).
 
 ## Regler för tillåtna komponenter [#how-the-allow-list-works]
 

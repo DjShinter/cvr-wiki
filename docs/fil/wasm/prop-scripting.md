@@ -3,12 +3,12 @@ title: "Gabay sa pag-script para sa mga prop"
 description: "Gamit ng WASM prop script sa ChilloutVR, may-ari ng prop, epekto ng pag-alis ng nag-spawn, at mga snippet sa pagpuntirya, click, raycast at pag-sync."
 tags: [wasm, prop, guide, physics, input, camera]
 source: "WasmScripting.BindingManager (Assembly-CSharp.dll)"
-sourceHash: "a3f527bf71e1"
+sourceHash: "dadb70bfd1c1"
 ---
 
 Tumatakbo ang script ng prop sa bawat client kung saan naka-load ang prop at pinapayagang tumakbo ang mga script nito (bilang default, sa nag-spawn at sa mga kaibigan niya). May magagamit itong mga physics query, `Camera.main`, viewpoint ng manlalaro, `CVRInput` at `Networking`, at maaari nitong baguhin ang mga object sa sarili nitong prop. Madalas pagmulan ng problema ang input. Sa pagbasa sa `UnityEngine.Input`, `0` o `false` ang ibinabalik nang walang error, at hindi kailanman nagpapadala ang laro ng mga `OnMouse*` event sa mga script. Ang gumaganang paraan ay ang pagpuntirya mula sa `Camera.main` na may `GetViewPoint()` bilang fallback, pagbasa ng mga click mula sa `CVRInput.InteractRight` (kaliwang button ng mouse sa desktop) at `CVRInput.GripRight` (kanang button ng mouse), at pagproseso ng input sa kopya lamang ng nag-spawn.
 
-Sinuri ang lahat ng nasa pahinang ito sa kasalukuyang build ng laro (public-scripting 2026-12-31, build 27800895) at CCK 4.0.3-Preview.2-WASM (WASM module 0.0.86). Pareho ang set ng mga tawag na magagamit sa mga script ng avatar at prop, pero walang itinatakdang may-ari para sa mga script ng avatar ang kasalukuyang build ng laro. Kaya halos lahat ng tawag sa Unity mula sa avatar ay naglalabas ng exception (`Debug.Log*`, `Object.ToString` at `Object.GetHashCode` lamang ang gumagana), at mga getter lamang ng CVR, `Networking` at `WasmUtils.GetOwnerContext` ang tumatakbo (tingnan ang [Mga object na maaaring gamitin ng script](/wasm/permissions/)).
+Sinuri ang lahat ng nasa pahinang ito sa kasalukuyang build ng laro (public-scripting 2027-01-01, build 27823568) at CCK 4.0.3-Preview.2-WASM (WASM module 0.0.86). Pareho ang set ng mga tawag na magagamit sa mga script ng avatar at prop, pero walang itinatakdang may-ari para sa mga script ng avatar ang kasalukuyang build ng laro. Kaya halos lahat ng tawag sa Unity mula sa avatar ay naglalabas ng exception (`Debug.Log*`, `Object.ToString` at `Object.GetHashCode` lamang ang gumagana), at mga getter lamang ng CVR, `Networking` at `WasmUtils.GetOwnerContext` ang tumatakbo (tingnan ang [Mga object na maaaring gamitin ng script](/wasm/permissions/)).
 
 ## May-ari ng prop [#who-owns-a-prop]
 

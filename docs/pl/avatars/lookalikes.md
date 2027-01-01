@@ -3,14 +3,14 @@ title: "Lookalikes"
 description: "Widok ukrytego avatara u innych graczy: model Lookalike tworzony dla każdego przesłanego avatara, postać zastępcza, ustawienia Lookalike i testowanie."
 tags: [avatars, runtime, content-filter]
 source: "ABI_RC.Systems.Lookalikes.LookalikeSystem (Assembly-CSharp.dll)"
-sourceHash: "43b9e84eaffb"
+sourceHash: "15b2f8eec60f"
 ---
 
 Lookalike to uproszczona kopia przesłanego avatara, którą tworzą serwery ChilloutVR. Klienci innych graczy wyświetlają ją w miejscu avatara podczas jego pobierania, po ukryciu ze względu na odległość, w przypadku blokady przez filtry lub gdy brakuje wersji avatara na ich platformę. Lookalike nie wymaga konfiguracji w Unity. Właściciel avatara decyduje jednak, czy inni gracze otrzymają jego kopię, dlatego warto znać możliwości i ograniczenia tego modelu.
 
 ## Budowa modelu Lookalike [#what-a-lookalike-is]
 
-CCK 4.0.3-Preview.2 nie zawiera komponentu ani ustawień Lookalike. Model powstaje na serwerach z przesłanego avatara. Gdy gracz zakłada avatar, każdy klient, który może pokazać jego Lookalike, pobiera ten model tak samo jak pozostałą zawartość, żeby był dostępny w razie ukrycia avatara. Klient oglądającego pobiera Lookalike nawet wtedy, gdy avatar przekracza ustalone przez niego limity rozmiaru, ponieważ limity dotyczą tylko samego avatara.
+CCK 4.0.4 nie zawiera komponentu ani ustawień Lookalike. Model powstaje na serwerach z przesłanego avatara. Gdy gracz zakłada avatar, każdy klient, który może pokazać jego Lookalike, pobiera ten model tak samo jak pozostałą zawartość, żeby był dostępny w razie ukrycia avatara. Klient oglądającego pobiera Lookalike nawet wtedy, gdy avatar przekracza ustalone przez niego limity rozmiaru, ponieważ limity dotyczą tylko samego avatara.
 
 Lookalike ma maksymalnie trzy poziomy szczegółowości. Na każdy przypada jedna siatka z jedną skompresowaną teksturą o rozmiarze do 8192 na 8192 pikseli. W przypadku avatara humanoidalnego siatka jest powiązana z kopią jego szkieletu, a w przypadku avatara typu Generic jest statycznym modelem. Plik zawiera również punkt widoku i punkt emisji głosu.
 

@@ -3,7 +3,7 @@ title: "CVR Face Tracking"
 description: "Stuurt blendshapes voor gezicht, ogen en mond en lokale Animator-parameters aan met gezichtstrackinghardware volgens de legacyset of Unified Expressions."
 tags: [cck, components, avatars, face-tracking]
 source: "ABI.CCK.Components.CVRFaceTracking (Assembly-CSharp.dll)"
-sourceHash: "8fc1bbcb3982"
+sourceHash: "3741224d8f80"
 ---
 
 CVR Face Tracking koppelt gegevens van gezichtstracking aan de blendshapes van een `SkinnedMeshRenderer` op de avatar, en desgewenst ook aan lokale floatparameters van de Animator van de avatar. Kies de legacyset (37 expressies volgens SRanipal) of Unified Expressions en selecteer per aan te sturen expressie een blendshape en een parameter.
@@ -45,7 +45,7 @@ Elke `CVRFaceTrackingExpressionEntry` bevat drie velden, die geen van alle keyfr
 
 Componenten die met CCK 4.0.2 of eerder zijn gebouwd, gebruiken het oude formaat met één blendshape per vast slot en zonder parameters. De Inspector van de CCK toont deze slots nog steeds, met een melding dat de component in de huidige vorm blijft werken en een knop Convert to new format. Bij de conversie wordt elk ingevuld slot omgezet in een expressiekoppeling volgens dezelfde koppeling tussen slots en expressies die het spel gebruikt bij het laden van een component in het oude formaat. Ook wordt `version` op `1` gezet. Gebruik Undo om terug te keren naar de oude indeling.
 
-Elke component die met CCK 4.0.3-Preview.2-WASM wordt toegevoegd, begint in het formaat met expressiekoppelingen.
+Elke component die met CCK 4.0.4 wordt toegevoegd, begint in het formaat met expressiekoppelingen.
 
 ## Hulpmiddelen in de editor [#editor-helpers]
 

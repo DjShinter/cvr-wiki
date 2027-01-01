@@ -2,14 +2,14 @@
 title: Voorbeelden voor avatars
 description: "Wat een WASM-script op een avatar in de huidige build van het spel wel en niet kan, en welke alternatieven er zijn."
 tags: [wasm, examples, avatar]
-sourceHash: "59af78422ee4"
+sourceHash: "3f54925fe0f7"
 ---
 
 Een avatarscript draait op elke client die de avatar laadt en toestaat dat de bijbehorende scripts worden uitgevoerd, ook op de clients van andere spelers. Standaard laat het contentfilter Scripts van een speler het script alleen draaien als die speler zelf of een vriend de avatar draagt, tenzij de speler de weergave van de avatar expliciet afdwingt (zie [Uitvoering van scripts per client](/wasm/runtime-lifecycle#who-runs-your-code)). In de huidige build van het spel kunnen avatarscripts maar weinig: bijna elke aanroep die een Unity-object benadert mislukt, zelfs bij onderliggende objecten van de eigen avatar. Lees de volgende sectie voordat een script voor een avatar wordt gebouwd. Een prop die aan de avatar is bevestigd, is meestal geschikter.
 
 ## Beschikbare aanroepen op avatars [#what-runs-on-an-avatar-today]
 
-In de huidige build van het spel (public-scripting 27800895) behandelt het spel een avatarscript alsof het geen eigenaar heeft, en alle objecten, inclusief onderliggende objecten van de eigen avatar, als content van een ander. Daardoor treedt bij elke aanroep die een Unity-object uitleest of wijzigt een uitzondering op. Dat geldt voor `transform.position`, `Time.time`, `GetComponent`, `GameObject.SetActive` en bijna elk ander Unity-API-element, maar ook voor CVR-aanroepen zoals `Player.GetUsername`, `Player.GetUserId`, `LocalPlayer.Respawn` en de setters van `LocalPlayer.CharacterController`. De uitzonderingsmelding vermeldt het API-element en de reden, bijvoorbeeld `requires Any owner context, this script runs as None.` bij een leesactie of `requires Self scope, the target object is ExternalContent.` bij een schrijfactie. Dezelfde tekst verschijnt in het logbestand van het spel.
+In de huidige build van het spel (public-scripting 27823568) behandelt het spel een avatarscript alsof het geen eigenaar heeft, en alle objecten, inclusief onderliggende objecten van de eigen avatar, als content van een ander. Daardoor treedt bij elke aanroep die een Unity-object uitleest of wijzigt een uitzondering op. Dat geldt voor `transform.position`, `Time.time`, `GetComponent`, `GameObject.SetActive` en bijna elk ander Unity-API-element, maar ook voor CVR-aanroepen zoals `Player.GetUsername`, `Player.GetUserId`, `LocalPlayer.Respawn` en de setters van `LocalPlayer.CharacterController`. De uitzonderingsmelding vermeldt het API-element en de reden, bijvoorbeeld `requires Any owner context, this script runs as None.` bij een leesactie of `requires Self scope, the target object is ExternalContent.` bij een schrijfactie. Dezelfde tekst verschijnt in het logbestand van het spel.
 
 De volgende aanroepen werken nog wel.
 

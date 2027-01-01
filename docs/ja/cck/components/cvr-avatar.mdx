@@ -2,7 +2,7 @@
 title: "CVR Avatar"
 description: "アバターのルートに配置し、視点と音声の位置、ビジーム、まばたき、Advanced Avatar Settings を設定するメインのコンポーネントです。"
 source: "ABI.CCK.Components.CVRAvatar (Assembly-CSharp.dll)"
-sourceHash: "12a8fdc4abbc"
+sourceHash: "e978d1bd6f1b"
 ---
 
 `CVRAvatar` はすべてのアバターに必要なルートの設定コンポーネントです。アバターのルート GameObject に追加し、視点と音声の位置、目の動き、まばたき、ビジーム、Advanced Tagging、Advanced Avatar Settings を設定します。
@@ -88,6 +88,8 @@ Separate モードでは Inspector に Left Blink と Right Blink の 2 つの�
 ビジーム用に選んだブレンドシェイプをアニメーションで操作すると、ビジームが機能しなくなります。アニメーションで使うブレンドシェイプとは別に用意します。
 :::
 
+2026.6.1 以降、マイクの感度を変更しても、自分のアバターのリップシンクのしきい値は変わりません。
+
 ## Advanced Tagging [#advanced-tagging]
 
 Advanced Tagging では特定の GameObject にコンテンツタグを付け、アバター全体のタグとは個別にフィルターを適用できます。Enable Advanced Tagging を有効にすると、`advancedTaggingList` に基づくフィルターが適用されます。
@@ -122,7 +124,9 @@ Avatar Uses Advanced Settings（Inspector の Advanced Settings のチェック�
 | Joystick 3D | 2 次元の平面と縦方向のスライダーを使って 3 次元座標を指定します。 |
 | Input Single / Input Vector 2 / Input Vector 3 | 浮動小数点値を 1 個、2 個、または 3 個入力する欄です。 |
 
-Material Color の項目は常にそれぞれの既定値から始まります。
+### Material Color にプレイヤーカラーを使う [#player-colours-for-material-color]
+
+Material Color にアバター着用者のプレイヤーカラーを使うには、Default Color の横にある **P** をクリックし、Player Primary、Player Secondary、Player Emission のいずれかを選びます。もう一度 **P** をクリックすると固定色に戻ります。保存済みのプロファイルで既定値が上書きされることがあります。
 
 ## 一人称視点の描画設定（非推奨） [#first-person-render-settings-deprecated]
 
@@ -130,7 +134,7 @@ CCK には現在も `enableCustomFPR` と `fprSettingsList`（`List<CVRAvatarFPR
 
 ## Animator の Update Mode [#animator-update-mode]
 
-CCK 4.0.3-Preview.2-WASM 以降、ビルド時にアバターのルートの `Animator` がチェックされ、Update Mode が Normal 以外の場合はエラーで停止します。CCK のメッセージでは、他のモードはサポートされておらず、ゲームの一部の機能が動作しなくなると表示されます。エラーの自動修正で Normal に戻すことができます（Undo に対応）。以前の CCK では特に警告なくこのようなアバターをビルドできました。
+CCK 4.0.3 以降、ビルド時にアバターのルートの `Animator` がチェックされ、Update Mode が Normal 以外の場合はエラーで停止します。CCK のメッセージでは、他のモードはサポートされておらず、ゲームの一部の機能が動作しなくなると表示されます。エラーの自動修正で Normal に戻すことができます（Undo に対応）。以前の CCK では特に警告なくこのようなアバターをビルドできました。
 
 ## Lua [#lua]
 

@@ -2,7 +2,7 @@
 title: Ändringslogg för WASM CCK
 description: Hela historiken för CVR:s WASM CCK, från den första förhandsbuilden för testning till 4.0.3-Preview.2-WASM, kontrollerad mot de utgivna paketen.
 tags: [wasm, changelog, history]
-sourceHash: "c5dedabde4ff"
+sourceHash: "a7d52193b82d"
 ---
 
 Här finns alla builds av CVR:s WASM CCK som har getts ut på grenen för slutna tester, från serierna `Preview.N-WASM.M` och `Release-WASM.M` till `4.0.2 Preview.N` och `4.0.3` (senast `4.0.3-Preview.2-WASM`). Bindningskoden skrevs om i 4.0.2 Preview.3, vilket gör tidigare byggt innehåll inkompatibelt. Posten för den versionen bör därför läsas före en uppgradering.
@@ -97,6 +97,10 @@ Följande klientbuilds på `feature_wasm` presenterades utan att ett nytt CCK-pa
 ## Klientbuilds på public-scripting [#public-scripting-client-builds]
 
 Följande klientbuilds på `public-scripting` gavs ut utan något nytt CCK-paket eller inlägg från utvecklarna. Varje post beskriver därför de ändringar som märks i själva spelbuilden.
+
+### 2027-01-01 [#2027-01-01]
+
+Build 27823568 använder samma WASM-API och CCK 4.0.3-Preview.2-WASM. Se [ljudfixarna i 2026.6.1](/releases/2026-6-0#hotfix-202661).
 
 ### 2026-12-31 [#2026-12-31]
 

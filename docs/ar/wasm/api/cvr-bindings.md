@@ -3,12 +3,12 @@ title: واجهة CVR البرمجية
 description: "واجهة WASM في ChilloutVR حسب النوع (Player وLocalPlayer وAvatar وProp وPortal وNetworking وWorld وFileStorage وغيرها)، وتوقيعات الأعضاء وأين تعمل."
 tags: [wasm, api, cvr]
 source: "CVR.Player (Assembly-CSharp.dll)"
-sourceHash: "3dac43cd83bc"
+sourceHash: "f0fec2f7b4db"
 ---
 
 تتيح أنواع ChilloutVR هذه للنصوص البرمجية العثور على اللاعبين والعناصر القابلة للاستدعاء والأفاتارات والبوابات، وتحريك اللاعب المحلي وإرسال رسائل الشبكة وحفظ الملفات. يبيّن المرجع توقيع كل عضو في C# وقيمته المعادة أو وظيفته، وأنواع المحتوى التي يعمل فيها، والتفاصيل اللازمة عند استدعائه.
 
-تصف الجداول طقم CCK 4.0.3-Preview.2-WASM (وحدة WASM في CCK بالإصدار 0.0.86) عند تشغيله في نسخة اللعبة public-scripting المؤرّخة في 2026-12-31 (معرّف النسخة 27800895).
+تصف الجداول طقم CCK 4.0.3-Preview.2-WASM (وحدة WASM في CCK بالإصدار 0.0.86) عند تشغيله في نسخة اللعبة public-scripting المؤرّخة في 2027-01-01 (معرّف النسخة 27823568).
 
 ## طريقة قراءة الجداول [#reading-the-tables]
 

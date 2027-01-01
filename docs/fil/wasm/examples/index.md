@@ -2,10 +2,10 @@
 title: Mga halimbawa ng WASM
 description: "Anim na sunod-sunod na halimbawa ng WASM mula logging hanggang naka-sync na state, mga pangkat para sa avatar, prop at world, at mga port ng UdonSharp."
 tags: [wasm, examples]
-sourceHash: "3527be6aa954"
+sourceHash: "0af8a260db14"
 ---
 
-Saklaw ng anim na kumpletong script na ito ang mga karaniwang gamit ng CVR WASM, mula sa simpleng pag-log hanggang sa state na pinagsasaluhan ng lahat sa isang instance. Kasama rin dito ang mga pangkat ng halimbawa para sa avatar, prop at world, pati ang [mga port mula sa UdonSharp](/wasm/examples/ports/) para sa mga creator na galing sa VRChat. Para sa CCK 4.0.3-Preview.2-WASM ang bawat halimbawa at nasuri ang mga ito sa build ng laro na public-scripting 27800895.
+Saklaw ng anim na kumpletong script na ito ang mga karaniwang gamit ng CVR WASM, mula sa simpleng pag-log hanggang sa state na pinagsasaluhan ng lahat sa isang instance. Kasama rin dito ang mga pangkat ng halimbawa para sa avatar, prop at world, pati ang [mga port mula sa UdonSharp](/wasm/examples/ports/) para sa mga creator na galing sa VRChat. Para sa CCK 4.0.3-Preview.2-WASM ang bawat halimbawa at nasuri ang mga ito sa build ng laro na public-scripting 27823568.
 
 ## Paggamit ng halimbawa [#how-to-use-an-example]
 

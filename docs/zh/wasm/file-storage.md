@@ -3,7 +3,7 @@ title: 文件存储
 description: "通过 ChilloutVR 世界脚本保存下次访问时可读取的数据：API、存储配额及用尽时的行为、文件命名规则和测试文件位置。"
 tags: [wasm, storage]
 source: "WasmScripting.FileStorageManager (Assembly-CSharp.dll)"
-sourceHash: "1fc588844907"
+sourceHash: "3670f716b4bc"
 ---
 
 `FileStorage` 允许世界脚本在玩家电脑上保存文件，下次访问世界时再读取，可用于保存游戏存档、设置或最高分。这项功能仅限世界脚本使用，须经玩家授权，并受玩家选择的存储配额限制。每位玩家的文件都保存在各自的电脑上，文件不会共享或同步，因此其他玩家需要的数据应通过[网络通信](networking.md)发送。
@@ -72,7 +72,7 @@ sourceHash: "1fc588844907"
 
 ## 当前游戏版本的行为差异 [#differences-in-the-current-game-build]
 
-public-scripting 构建 27800895 中的文件存储实现早于 CCK 4.0.3-Preview.2-WASM 中的实现。Unity 编辑器的测试模式使用 CCK 中的实现，因此即使脚本在编辑器中可以正常保存，进入游戏后仍可能失败。编写脚本时应以表格中的游戏行为为准。
+public-scripting 构建 27823568 中的文件存储实现早于 CCK 4.0.3-Preview.2-WASM 中的实现。Unity 编辑器的测试模式使用 CCK 中的实现，因此即使脚本在编辑器中可以正常保存，进入游戏后仍可能失败。编写脚本时应以表格中的游戏行为为准。
 
 | 调用条件 | 当前游戏版本 | 编辑器中的 CCK 4.0.3-Preview.2-WASM |
 | --- | --- | --- |

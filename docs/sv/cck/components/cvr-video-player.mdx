@@ -3,7 +3,7 @@ title: "CVR Video Player"
 description: "Synkad videospelare för världar och props i ChilloutVR: spellistor, inbyggt UI, ljudlägen, händelser, frivillig visning, betrodda URL:er och avkodare."
 tags: [cck, components, video, audio, world, props]
 source: "ABI.CCK.Components.CVRVideoPlayer (Assembly-CSharp.dll)"
-sourceHash: "1a2d7eba0637"
+sourceHash: "47479c669216"
 ---
 
 CVR Video Player spelar upp en video eller ström från en URL till en RenderTexture och håller URL, uppspelningsläge och uppspelningstid synkroniserade för alla i instansen. Komponenten passar till exempel för en bioduk i en värld eller en TV som prop. Den kan visa spellistor i det inbyggda biblioteksgränssnittet, återge ljud på tre olika sätt och utlösa Unity-händelser när uppspelningen startar, pausas eller avslutas.
@@ -57,6 +57,8 @@ Med Network Sync aktiverat väntar Play On Awake i 10 sekunder efter videospelar
 | `RoomScale` | `4` | Experimentellt läge. En högtalare per kanal för 5.1- eller 7.1-ljud. Stereoljud låter sämre i det här läget. Exemplet `VideoPlayerRoomScaleAudioPrefab` som följer med CCK kan användas som utgångspunkt. |
 
 Högtalarna i Room Scale-läget använder kanaltyperna `FrontLeft`, `FrontRight`, `FrontCenter`, `LowFrequency`, `BackLeft`, `BackRight`, `SideLeft` och `SideRight`.
+
+Om en RTSP- eller RTMP-ström spelas upp utan ljud i AVPro, kontrollera tittarens spelversion. Sedan 2026.6.1 ansluter AVPro ljudutgångarna på nytt när uppspelningen börjar och när ljudspåren ändras.
 
 Med VLC-avkodaren behåller spelet mediets egen kanaluppsättning, upp till åtta kanaler. I lägena `Direct` och `AudioSource` mixas surroundljudet ned när betraktarens ljudutgång är stereo eller mono. I läget `RoomScale` återger varje högtalare bara sin egen kanal och högtalare vars kanaler saknas i mediet förblir tysta. En stereovideo hörs därför bara från högtalarna `FrontLeft` och `FrontRight`, medan en monovideo bara hörs från `FrontCenter`. Spelet gör också samtliga Room Scale-högtalare helt tredimensionella (`spatialBlend` 1).
 

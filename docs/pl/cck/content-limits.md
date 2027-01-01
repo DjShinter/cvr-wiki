@@ -3,12 +3,12 @@ title: "Limity zawartości"
 description: "Wszystkie stałe limity stosowane przez bieżący build gry przy wczytywaniu avatarów, propów i światów, wraz z wartościami i skutkami przekroczenia."
 tags: [cck, avatars, props, worlds, limits, reference]
 source: "ABI_RC.Core.Util.ContentFiltering.ContentFilter (Assembly-CSharp.dll)"
-sourceHash: "1c1a7abab867"
+sourceHash: "1fb5c03f4cc2"
 ---
 
 Przed wyświetleniem avatara, propa lub świata gra usuwa niedozwolone komponenty i sprawdza kilka stałych limitów. Zestawienie ograniczeń dla każdego rodzaju zawartości pomaga uniknąć tworzenia obiektów, które działałyby tylko w edytorze.
 
-Wszystkie informacje sprawdzono w publicznym buildzie 27800784 (31 grudnia 2026 r.), a limity uruchamiania skryptów w buildzie skryptowym (public-scripting, build 27800895). Osobny wykaz dopuszczalnych komponentów znajduje się na stronie [Dozwolone komponenty](/cck/allowed-components).
+Wszystkie informacje sprawdzono w publicznym buildzie 27823470 (1 stycznia 2027 r.), a limity uruchamiania skryptów w buildzie skryptowym (public-scripting, build 27823568). Osobny wykaz dopuszczalnych komponentów znajduje się na stronie [Dozwolone komponenty](/cck/allowed-components).
 
 ## Stosowanie limitów [#how-limits-are-applied]
 

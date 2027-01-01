@@ -3,7 +3,7 @@ title: "CVR Face Tracking"
 description: "얼굴 추적 장치의 레거시 세트나 Unified Expressions로 얼굴, 눈, 입 블렌드셰이프와 로컬 Animator 파라미터를 제어합니다."
 tags: [cck, components, avatars, face-tracking]
 source: "ABI.CCK.Components.CVRFaceTracking (Assembly-CSharp.dll)"
-sourceHash: "8fc1bbcb3982"
+sourceHash: "3741224d8f80"
 ---
 
 CVR Face Tracking은 얼굴 추적 데이터를 아바타의 `SkinnedMeshRenderer`에 있는 블렌드셰이프에 연결하며, 필요에 따라 아바타 Animator의 로컬 부동 소수점 파라미터에도 연결합니다. 레거시 표정 세트(SRanipal 방식, 표정 37개) 또는 Unified Expressions 중 하나를 선택하고 제어할 표정마다 블렌드셰이프와 파라미터를 지정합니다.
@@ -45,7 +45,7 @@ CVR Face Tracking은 얼굴 추적 데이터를 아바타의 `SkinnedMeshRendere
 
 CCK 4.0.2 이하로 빌드한 컴포넌트는 이전 형식을 사용합니다. 고정된 슬롯마다 블렌드셰이프 하나를 지정하고 파라미터는 지정하지 않습니다. CCK의 Inspector에는 기존 슬롯과 함께 현재 컴포넌트가 그대로 작동한다는 안내 및 Convert to new format 버튼이 표시됩니다. 변환하면 게임이 이전 형식 컴포넌트를 로드할 때 사용하는 슬롯과 표정의 대응 관계에 따라 값이 설정된 슬롯마다 항목을 만들고 `version`을 `1`로 설정합니다. 이전 배치로 되돌리려면 Undo를 사용합니다.
 
-CCK 4.0.3-Preview.2-WASM으로 추가하는 컴포넌트는 모두 처음부터 항목 형식을 사용합니다.
+CCK 4.0.4로 추가하는 컴포넌트는 모두 처음부터 항목 형식을 사용합니다.
 
 ## 에디터 기능 [#editor-helpers]
 

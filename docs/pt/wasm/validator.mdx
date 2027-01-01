@@ -3,12 +3,12 @@ title: Validador de scripts
 description: Editor interativo que verifica um script C# de WasmBehaviour segundo as regras da sandbox WASM do CVR e informa se funciona em mundos, props e avatares.
 tags: [wasm, tool, validator]
 full: true
-sourceHash: "814db6c8e7f6"
+sourceHash: "2812988facac"
 ---
 
 Cole ou carregue um script C# aqui para verificá-lo antes de compilar. O validador identifica todas as APIs com binding usadas pelo script e informa, separadamente para mundos, props e avatares, se cada uso funciona, fica sem efeito, falha ou depende de um componente que o jogo remove. Também compila o script com o próprio módulo de build WASM do CCK, exibindo os mesmos erros de compilação C# que o Unity exibiria. Clientes de IA podem executar as mesmas verificações pela API ou pelo servidor MCP.
 
-Os dados da API abrangem os bindings disponíveis na build atual do jogo (Unity 6000.3.26f1) e as implementações vazias do CCK 4.0.3-Preview.2-WASM (módulo WASM 0.0.86), com verificação feita na branch public-scripting de 2026-12-31 (build 27800895). O CCK oferece suporte às versões do Unity de 2021.3.19f1 a 2022.3.61f1 para gerar a build, mas o jogo é executado na versão 6000.3.26f1, que determina a disponibilidade da API e os links para a documentação.
+Os dados da API abrangem os bindings disponíveis na build atual do jogo (Unity 6000.3.26f1) e as implementações vazias do CCK 4.0.3-Preview.2-WASM (módulo WASM 0.0.86), com verificação feita na branch public-scripting de 2027-01-01 (build 27823568). O CCK oferece suporte às versões do Unity de 2021.3.19f1 a 2022.3.61f1 para gerar a build, mas o jogo é executado na versão 6000.3.26f1, que determina a disponibilidade da API e os links para a documentação.
 
 <ScriptValidator />
 

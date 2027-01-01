@@ -3,12 +3,12 @@ title: "Componentes permitidos"
 description: "Componentes de Unity, de terceros y del CCK admitidos en avatares, props y mundos de CVR, llamadas de UnityEvent conservadas y qué ocurre con los demás."
 tags: [cck, avatars, props, worlds, components, unity-events, reference]
 source: "ABI_RC.Core.Util.ContentFiltering.ContentProfiles (Assembly-CSharp.dll)"
-sourceHash: "0dc3fc3a954d"
+sourceHash: "22cfa51afd92"
 ---
 
 El juego mantiene una lista de tipos de componentes permitidos para cada clase de contenido. Al cargar el contenido, destruye cualquier componente que no figure en la lista correspondiente. Esta página permite averiguar por qué un componente que funciona en el editor desaparece en el juego, o comprobar de antemano si un componente necesario para un prop o un avatar solo se admite en mundos.
 
-Las listas se han obtenido de la versión pública con ID de compilación 27800784 (31 de diciembre de 2026). Las filas que indican la versión con scripting proceden de la rama public-scripting, con ID de compilación 27800895. Las etiquetas de cada componente en la [Referencia de componentes](/cck/components/) se basan en la misma lista. Los límites estrictos, como el máximo de 100 fuentes de audio por avatar, se recogen en [Límites de contenido](/cck/content-limits).
+Las listas se han obtenido de la versión pública con ID de compilación 27823470 (1 de enero de 2027). Las filas que indican la versión con scripting proceden de la rama public-scripting, con ID de compilación 27823568. Las etiquetas de cada componente en la [Referencia de componentes](/cck/components/) se basan en la misma lista. Los límites estrictos, como el máximo de 100 fuentes de audio por avatar, se recogen en [Límites de contenido](/cck/content-limits).
 
 ## Reglas de admisión de componentes [#how-the-allow-list-works]
 

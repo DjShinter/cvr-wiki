@@ -3,7 +3,7 @@ title: "Animator 参数"
 description: "ChilloutVR 读写 avatar 的全部 Animator 参数：25 个核心参数、向其他玩家传输的方式、# 本地前缀和脚本编写。"
 tags: [avatars, animator, parameters, runtime]
 source: "ABI_RC.Core.Util.AnimatorManager.AvatarDefinitions (Assembly-CSharp.dll)"
-sourceHash: "87bdd7d6ee31"
+sourceHash: "804767c9132e"
 ---
 
 游戏会驱动 avatar 的 Animator 上的 25 个参数。只需在控制器中声明名称匹配的参数，游戏就会自动写入相应的值，脚本、OSC 和 Advanced Settings 菜单均无法写入这些参数。其他玩家的客户端从佩戴者的移动数据中取得这些值，或在接收端自行计算。其余参数通过 [Advanced Avatar Settings](/avatars/aas-bookkeeping/) 同步。
@@ -45,6 +45,8 @@ sourceHash: "87bdd7d6ee31"
 ### 版本变化 [#what-changed]
 
 `Swimming`、`AFK` 和 `IsAnimatorEnabled` 现已纳入核心参数。早期游戏版本中的 `Swimming` 和 `AFK` 可写且只在本地生效，现已改为只读，并通过移动标志位传到其他玩家的客户端。`IsAnimatorEnabled` 为新增参数。
+
+CCK 4.0.4 在计算 Advanced Avatar Settings 占用的同步位数时会排除 `IsAnimatorEnabled`。
 
 ## 核心参数的远端取值 [#how-core-values-reach-other-players]
 

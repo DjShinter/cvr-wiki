@@ -3,7 +3,7 @@ title: "Écriture des paramètres"
 description: "Écriture en jeu des paramètres de l’Animator : menu Advanced Settings, OSC, déclencheurs, flux, Lua et WASM, et mécanismes synchronisés."
 tags: [avatars, animator, runtime, scripting]
 source: "ABI_RC.Core.Player.PlayerSetup (Assembly-CSharp.dll)"
-sourceHash: "d9a181474632"
+sourceHash: "a0b26afff082"
 ---
 
 Les paramètres de l’Animator d’un avatar peuvent être modifiés depuis le menu Advanced Settings, par des applications OSC, par des composants du CCK sur l’avatar ou par des scripts. La visibilité d’une modification pour les autres joueurs dépend du mécanisme d’écriture utilisé et du paramètre concerné. Cette page permet de diagnostiquer les modifications visibles uniquement sur l’écran du joueur qui porte l’avatar, ou les écritures qui semblent sans effet.
@@ -55,7 +55,7 @@ La page des paramètres de l’avatar dans le menu principal comporte une option
 
 ## Scripts WASM [#wasm-scripts]
 
-Dans le build de scripting actuel (public-scripting, build 27800895), un script WASM ne peut pas écrire dans les paramètres d’un avatar. Dans un script d’avatar, chaque méthode d’écriture de l’`Animator` (`SetFloat`, `SetInteger`, `SetBool`, `SetTrigger`, `ResetTrigger`) lève une exception, car le jeu n’attribue aux scripts d’avatar ni contexte de propriétaire ni contenu propre. Le journal du jeu indique une erreur `WasmAccessDeniedException`, mais le script reçoit une `WasmScripting.WasmRemoteException` qui contient le message du jeu, par exemple `Animator_fn_SetFloat_1 requires Self scope, the target object is ExternalContent.`. Interceptez-la donc en tant qu’`Exception` (voir [Exceptions dans un script](/wasm/errors-and-debugging#exceptions-in-your-script)). Un script de monde ou de prop peut appeler ces méthodes d’écriture uniquement sur des Animator appartenant à son propre monde ou prop. Il n’a donc accès à aucun avatar en écriture. Utilisez une entrée Advanced Settings ou Lua, qui fonctionne également uniquement dans le build de scripting. La lecture est possible depuis les scripts de monde et de prop, voir [Paramètres de l’Animator](/avatars/animator-parameters/#scripting-view).
+Dans le build de scripting actuel (public-scripting, build 27823568), un script WASM ne peut pas écrire dans les paramètres d’un avatar. Dans un script d’avatar, chaque méthode d’écriture de l’`Animator` (`SetFloat`, `SetInteger`, `SetBool`, `SetTrigger`, `ResetTrigger`) lève une exception, car le jeu n’attribue aux scripts d’avatar ni contexte de propriétaire ni contenu propre. Le journal du jeu indique une erreur `WasmAccessDeniedException`, mais le script reçoit une `WasmScripting.WasmRemoteException` qui contient le message du jeu, par exemple `Animator_fn_SetFloat_1 requires Self scope, the target object is ExternalContent.`. Interceptez-la donc en tant qu’`Exception` (voir [Exceptions dans un script](/wasm/errors-and-debugging#exceptions-in-your-script)). Un script de monde ou de prop peut appeler ces méthodes d’écriture uniquement sur des Animator appartenant à son propre monde ou prop. Il n’a donc accès à aucun avatar en écriture. Utilisez une entrée Advanced Settings ou Lua, qui fonctionne également uniquement dans le build de scripting. La lecture est possible depuis les scripts de monde et de prop, voir [Paramètres de l’Animator](/avatars/animator-parameters/#scripting-view).
 
 ## Tests [#testing]
 

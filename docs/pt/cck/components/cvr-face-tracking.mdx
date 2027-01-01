@@ -3,7 +3,7 @@ title: "CVR Face Tracking"
 description: "Rastreamento facial por hardware controla blendshapes de rosto, olhos e boca e parâmetros locais do Animator, com o conjunto legado ou Unified Expressions."
 tags: [cck, components, avatars, face-tracking]
 source: "ABI.CCK.Components.CVRFaceTracking (Assembly-CSharp.dll)"
-sourceHash: "8fc1bbcb3982"
+sourceHash: "3741224d8f80"
 ---
 
 O CVR Face Tracking associa os dados de rastreamento facial aos blendshapes de um `SkinnedMeshRenderer` do avatar e, opcionalmente, a parâmetros locais de ponto flutuante do Animator. Escolha entre o conjunto de blendshapes legado (37 expressões no estilo SRanipal) e Unified Expressions. Depois, selecione um blendshape e um parâmetro para cada expressão a ser controlada.
@@ -45,7 +45,7 @@ Os campos `PauseBuiltInBlinking` e `PauseBuiltInGaze` determinam se um component
 
 Os componentes incluídos em builds do CCK 4.0.2 ou anterior usam o formato antigo, com um blendshape por slot fixo e sem parâmetros. O Inspector do CCK ainda mostra esses slots, uma mensagem de que o componente continua funcionando como está e o botão Convert to new format. A conversão transforma cada slot preenchido em uma entrada, de acordo com a mesma correspondência entre slots e expressões que o jogo usa ao carregar um componente no formato antigo, e define `version` como `1`. Use Undo para voltar à disposição anterior.
 
-Todo componente adicionado com o CCK 4.0.3-Preview.2-WASM já usa o formato por entradas.
+Todo componente adicionado com o CCK 4.0.4 já usa o formato por entradas.
 
 ## Ferramentas do editor [#editor-helpers]
 

@@ -3,12 +3,12 @@ title: "콘텐츠 제한"
 description: "현재 게임 빌드에서 아바타, 프롭, 월드를 로드할 때 적용하는 모든 고정 한도와 초과 시 동작을 설명합니다."
 tags: [cck, avatars, props, worlds, limits, reference]
 source: "ABI_RC.Core.Util.ContentFiltering.ContentFilter (Assembly-CSharp.dll)"
-sourceHash: "1c1a7abab867"
+sourceHash: "1fb5c03f4cc2"
 ---
 
 게임은 아바타, 프롭, 월드를 표시하기 전에 허용되지 않는 컴포넌트를 제거하고 정해진 한도를 적용합니다. 콘텐츠 유형별 한도를 미리 확인하면 에디터에서만 동작하는 구성을 피할 수 있습니다.
 
-이 문서의 내용은 2026년 12월 31일 공개 빌드 27800784를 기준으로 확인했으며, 스크립트 시작에 관한 표 항목은 스크립팅 빌드(public-scripting, 빌드 27800895)를 기준으로 합니다. 사용할 수 있는 컴포넌트 자체의 목록은 [허용 컴포넌트](/cck/allowed-components)에 나와 있습니다.
+이 문서의 내용은 2027년 1월 1일 공개 빌드 27823470를 기준으로 확인했으며, 스크립트 시작에 관한 표 항목은 스크립팅 빌드(public-scripting, 빌드 27823568)를 기준으로 합니다. 사용할 수 있는 컴포넌트 자체의 목록은 [허용 컴포넌트](/cck/allowed-components)에 나와 있습니다.
 
 ## 제한 적용 방식 [#how-limits-are-applied]
 

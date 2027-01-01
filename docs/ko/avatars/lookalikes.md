@@ -3,14 +3,14 @@ title: "Lookalike"
 description: "아바타가 표시되지 않을 때 다른 플레이어에게 보이는 업로드별 Lookalike와 대체 모델, Lookalike 설정 및 테스트 방법입니다."
 tags: [avatars, runtime, content-filter]
 source: "ABI_RC.Systems.Lookalikes.LookalikeSystem (Assembly-CSharp.dll)"
-sourceHash: "43b9e84eaffb"
+sourceHash: "15b2f8eec60f"
 ---
 
 Lookalike는 ChilloutVR 서버에서 업로드된 아바타를 바탕으로 만드는 경량 복제 모델입니다. 아바타를 다운로드하는 중이거나 거리에 따라 숨겨진 경우, 상대방의 필터에 의해 차단된 경우, 상대방의 플랫폼에 맞는 버전이 없는 경우 등 아바타 자체가 표시되지 않을 때 다른 플레이어의 게임에서 대신 표시합니다. Unity에서 별도로 설정할 항목은 없지만 다른 플레이어에게 Lookalike를 제공할지는 직접 결정할 수 있으므로, 어떤 요소가 표시되는지 알아두면 좋습니다.
 
 ## Lookalike의 구성 [#what-a-lookalike-is]
 
-CCK 4.0.3-Preview.2에는 Lookalike 관련 컴포넌트나 설정이 없습니다. 업로드하면 서버에서 Lookalike를 생성합니다. 아바타를 착용하면 해당 Lookalike를 표시할 수 있는 각 플레이어의 게임에서 다른 콘텐츠와 마찬가지로 다운로드하므로, 아바타 자체가 표시되지 않을 때 바로 사용할 수 있습니다. 용량 제한은 원본 아바타에만 적용되므로 상대방의 용량 제한을 초과하는 아바타라도 Lookalike는 다운로드됩니다.
+CCK 4.0.4에는 Lookalike 관련 컴포넌트나 설정이 없습니다. 업로드하면 서버에서 Lookalike를 생성합니다. 아바타를 착용하면 해당 Lookalike를 표시할 수 있는 각 플레이어의 게임에서 다른 콘텐츠와 마찬가지로 다운로드하므로, 아바타 자체가 표시되지 않을 때 바로 사용할 수 있습니다. 용량 제한은 원본 아바타에만 적용되므로 상대방의 용량 제한을 초과하는 아바타라도 Lookalike는 다운로드됩니다.
 
 Lookalike에는 최대 세 가지 디테일 단계가 있습니다. 각 단계는 메시 하나와 최대 8192 × 8192픽셀의 압축 텍스처 하나로 구성됩니다. 휴머노이드 아바타의 메시는 원본 아마추어를 복제한 리그에 스키닝되며, Generic 아바타는 정적 모델로 만들어집니다. 파일에는 시점과 음성 지점도 저장됩니다.
 

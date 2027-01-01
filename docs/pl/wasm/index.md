@@ -3,12 +3,12 @@ title: Skrypty WASM
 description: "Skrypty WASM w ChilloutVR: czym są, możliwości skryptów światów, propów i avatarów, częste nieporozumienia oraz odsyłacze do poradników, API i przykładów."
 tags: [wasm, scripting]
 source: "WasmScripting.WasmBehaviour (Assembly-CSharp.dll)"
-sourceHash: "1eb8878be023"
+sourceHash: "fee85c1e1a73"
 ---
 
 WASM pozwala dodawać skrypty C# do światów, propów i avatarów. Skrypt oparty na `WasmBehaviour` pisze się podobnie jak skrypt Unity oparty na `MonoBehaviour`. Podczas budowania CCK kompiluje wszystkie skrypty danej zawartości do modułu WebAssembly, a gra uruchamia ten moduł w środowisku izolowanym u każdego klienta, który wczytuje zawartość.
 
-Cała dokumentacja w tej sekcji odpowiada wersji CCK 4.0.3-Preview.2-WASM (moduł WASM 0.0.86) i buildowi gry public-scripting z 2026-12-31 (build 27800895).
+Cała dokumentacja w tej sekcji odpowiada wersji CCK 4.0.3-Preview.2-WASM (moduł WASM 0.0.86) i buildowi gry public-scripting z 2027-01-01 (build 27823568).
 
 > Stan prac: zawartość ze skryptami WASM działa już w gałęzi public-scripting, aktualizowanej zgodnie z wydaniem stabilnym, oraz w gałęzi public-nightly. Wersja CCK z obsługą WASM, potrzebna do budowania takiej zawartości, nadal jest w zamkniętych testach. WASM ma docelowo zastąpić obsługę skryptów Lua w CVR, a API i narzędzia kompilacji wciąż zmieniają się między wydaniami CCK.
 

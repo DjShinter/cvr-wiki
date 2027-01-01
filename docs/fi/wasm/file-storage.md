@@ -3,7 +3,7 @@ title: Tiedostotallennus
 description: "ChilloutVR-maailmaskriptin tallennus käyntien välillä: rajapinta, tallennuskiintiö ja sen täyttyminen, tiedostonimien säännöt ja testitiedostojen sijainti."
 tags: [wasm, storage]
 source: "WasmScripting.FileStorageManager (Assembly-CSharp.dll)"
-sourceHash: "1fc588844907"
+sourceHash: "3670f716b4bc"
 ---
 
 `FileStorage` antaa maailmaskriptille mahdollisuuden tallentaa tiedostoja pelaajan tietokoneelle ja lukea ne myöhemmällä käyntikerralla. Näin voi säilyttää esimerkiksi pelitallennukset, asetukset ja ennätystulokset. Tallennus toimii vain maailmaskripteissä, kun pelaaja on sallinut sen ja tiedot mahtuvat pelaajan valitsemaan kiintiöön. Tiedostot säilyvät kunkin pelaajan omalla tietokoneella, eikä niitä jaeta tai synkronoida. Lähetä muiden pelaajien tarvitsemat tiedot [verkon kautta](networking.md).
@@ -72,7 +72,7 @@ Käyttöoikeudella `FileStorageReadRawFiles` (pyynnössä Read User Files) `Read
 
 ## Nykyisen peliversion erot [#differences-in-the-current-game-build]
 
-Pelin public-scripting-haaran buildin 27800895 tallennustoteutus on vanhempi kuin CCK-versiossa 4.0.3-Preview.2-WASM, ja Unity-editorin testitila käyttää CCK:n toteutusta. Editorissa toimiva tallennus voi siis epäonnistua pelissä. Toteuta skripti taulukon peliversiota koskevan sarakkeen mukaan.
+Pelin public-scripting-haaran buildin 27823568 tallennustoteutus on vanhempi kuin CCK-versiossa 4.0.3-Preview.2-WASM, ja Unity-editorin testitila käyttää CCK:n toteutusta. Editorissa toimiva tallennus voi siis epäonnistua pelissä. Toteuta skripti taulukon peliversiota koskevan sarakkeen mukaan.
 
 | Kutsu | Nykyinen peliversio | CCK 4.0.3-Preview.2-WASM editorissa |
 | --- | --- | --- |

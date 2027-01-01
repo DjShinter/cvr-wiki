@@ -2,7 +2,7 @@
 title: "CVR Parameter Stream"
 description: "Tempo, entrada, rastreamento ocular, velocidade de corpos rígidos e dano em parâmetros do Animator, valores float próprios ou buffers de variáveis."
 source: "ABI.CCK.Components.CVRParameterStream (Assembly-CSharp.dll)"
-sourceHash: "c15393526362"
+sourceHash: "7544c88062eb"
 ---
 
 O CVR Parameter Stream fornece valores do jogo em tempo real ao conteúdo, sem precisar de scripts. Cada entrada lê um valor (tempo, entrada de controle, rastreamento ocular, velocidade de um corpo rígido, vida e outros), pode combiná-lo com uma constante e grava o resultado em um parâmetro do Animator, um CVR Variable Buffer, o Animator do avatar local ou um valor sincronizado de um prop.
@@ -249,7 +249,7 @@ Este tipo lê os dados de um [CVR Leg](cvr-leg) no mesmo GameObject ou em um Gam
 
 ### Tipos adicionados no CCK 4.0.3 [#types-added-in-cck-403]
 
-O CCK 4.0.3-Preview.2-WASM acrescentou Local Player Eye Tracking, Local Player Mouth Tracking, Input Gesture Left e Right, os seis tipos de escala de Transform e os nove tipos de cor do proprietário. As builds do jogo anteriores à versão 2026.4.0 não ofereciam suporte a esses tipos, de modo que uma entrada que usasse qualquer um deles fornecia `0`. A partir da versão 2026.4.0, eles funcionam como os demais tipos e podem ser usados em conteúdo criado com esse CCK.
+O CCK 4.0.3 acrescentou Local Player Eye Tracking, Local Player Mouth Tracking, Input Gesture Left e Right, os seis tipos de escala de Transform e os nove tipos de cor do proprietário. As builds do jogo anteriores à versão 2026.4.0 não ofereciam suporte a esses tipos, de modo que uma entrada que usasse qualquer um deles fornecia `0`. A partir da versão 2026.4.0, eles funcionam como os demais tipos e podem ser usados em conteúdo criado com esse CCK.
 
 ## Aplicação do valor [#value-application]
 

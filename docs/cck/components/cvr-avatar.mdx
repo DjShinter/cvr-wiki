@@ -87,6 +87,8 @@ Blinking stops working if you animate the blendshapes you picked for it, so keep
 Visemes stop working if you animate the blendshapes you picked for them, so keep viseme blendshapes separate from the ones your animations use.
 :::
 
+Since 2026.6.1, changing microphone sensitivity no longer changes the lip sync threshold on your own avatar.
+
 ## Advanced Tagging
 
 Advanced tagging puts content tags on specific GameObjects so they can be filtered on their own, apart from the avatar-level tag. Enable Advanced Tagging turns on filtering from `advancedTaggingList`.
@@ -121,7 +123,9 @@ The `SettingsType` values are `Toggle`, `Dropdown`, `Color`, `Slider`, `Joystick
 | Joystick 3D | A 2D plane plus a vertical slider for a 3D coordinate. |
 | Input Single / Input Vector 2 / Input Vector 3 | Numeric input fields for 1, 2 or 3 floats. |
 
-Material Color entries always start from their own default value.
+### Player colours for Material Color
+
+To use the wearer's colour for Material Color, click **P** beside Default Color and choose Player Primary, Player Secondary or Player Emission. Click **P** again for a fixed colour. A saved profile can override the default.
 
 ## First person render settings (deprecated)
 
@@ -129,7 +133,7 @@ The CCK still has `enableCustomFPR` and `fprSettingsList` (`List<CVRAvatarFPREnt
 
 ## Animator update mode
 
-Since CCK 4.0.3-Preview.2-WASM the build checks the `Animator` on the avatar root and stops with an error when its Update Mode is anything other than Normal. The CCK's message says other modes are not supported and break some of the game's systems. The error has an autofix that sets the mode back to Normal (with Undo). Older CCKs built such avatars without a word.
+Since CCK 4.0.3 the build checks the `Animator` on the avatar root and stops with an error when its Update Mode is anything other than Normal. The CCK's message says other modes are not supported and break some of the game's systems. The error has an autofix that sets the mode back to Normal (with Undo). Older CCKs built such avatars without a word.
 
 ## Lua
 

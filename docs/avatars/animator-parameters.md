@@ -45,6 +45,8 @@ Don't rely on the default values your controller gives core parameters. The game
 
 `Swimming`, `AFK` and `IsAnimatorEnabled` are now core parameters. In earlier game builds `Swimming` and `AFK` were writable, local-only parameters. Now they are read-only and reach remote players through the movement flags. `IsAnimatorEnabled` is new.
 
+CCK 4.0.4 excludes `IsAnimatorEnabled` from the Advanced Avatar Settings sync budget.
+
 ## How core values reach other players
 
 Your movement data carries `MovementX`, `MovementY`, `GestureLeft` and `GestureRight` as floats, `Emote` and `Toggle` as bytes, and `Grounded`, `Sitting`, `Crouching`, `Flying`, `Prone`, `Swimming` and `AFK` as flag bits. Every remote client writes those into its copy of your avatar each frame. Your own `CancelEmote` is not applied on their side; they compute it, see below.

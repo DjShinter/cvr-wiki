@@ -3,7 +3,7 @@ title: "طرق ضبط المعاملات"
 description: "طرق تغيير معاملات Animator للأفاتار وقت التشغيل عبر Advanced Settings وOSC والمشغّلات وتدفّقات المعاملات وLua وWASM، وما يتزامن منها."
 tags: [avatars, animator, runtime, scripting]
 source: "ABI_RC.Core.Player.PlayerSetup (Assembly-CSharp.dll)"
-sourceHash: "d9a181474632"
+sourceHash: "a0b26afff082"
 ---
 
 يمكن أن تتغيّر معاملات مكوّن Animator للأفاتار عبر قائمة Advanced Settings أو تطبيقات OSC أو مكوّنات CCK المضافة إلى الأفاتار أو النصوص البرمجية. ويتوقّف ظهور التغيير لدى اللاعبين الآخرين على طريقة الكتابة والمعامل نفسه. توضّح هذه الصفحة أسباب تغيّر قيمة لدى اللاعب وحده أو عدم تأثّر المعامل بمحاولة الكتابة إليه.
@@ -55,7 +55,7 @@ sourceHash: "d9a181474632"
 
 ## النصوص البرمجية بلغة WASM [#wasm-scripts]
 
-لا يمكن لنص برمجي بلغة WASM الكتابة إلى معاملات الأفاتار في نسخة البرمجة الحالية (public-scripting، النسخة 27800895). تطرح كل دالة ضبط في مكوّن `Animator` (`SetFloat` و`SetInteger` و`SetBool` و`SetTrigger` و`ResetTrigger`) استثناءً عند استدعائها من نص برمجي في أفاتار، لأن اللعبة لا تمنح النصوص البرمجية في الأفاتارات سياق مالك ولا محتوى خاصًا بها. يظهر الخطأ في سجل اللعبة باسم `WasmAccessDeniedException`، لكن النص البرمجي يتلقّى استثناءً من نوع `WasmScripting.WasmRemoteException` يحمل رسالة اللعبة، مثل `Animator_fn_SetFloat_1 requires Self scope, the target object is ExternalContent.`، ولذلك يمكن التقاطه بصفته `Exception` (انظر [الاستثناءات في النص البرمجي](/wasm/errors-and-debugging#exceptions-in-your-script)). ولا يمكن لنص برمجي في عالم أو عنصر قابل للاستدعاء استدعاء هذه الدوال إلا على مكوّنات Animator الموجودة داخل عالمه أو عنصره، ولذلك لا يستطيع الكتابة إلى أفاتارات اللاعبين أيضًا. ويمكن استخدام مدخل في Advanced Settings أو نص برمجي بلغة Lua، التي لا تعمل أيضًا إلا على نسخة البرمجة. وتتاح قراءة المعاملات من النصوص البرمجية في العوالم والعناصر القابلة للاستدعاء، انظر [معاملات Animator](/avatars/animator-parameters/#scripting-view).
+لا يمكن لنص برمجي بلغة WASM الكتابة إلى معاملات الأفاتار في نسخة البرمجة الحالية (public-scripting، النسخة 27823568). تطرح كل دالة ضبط في مكوّن `Animator` (`SetFloat` و`SetInteger` و`SetBool` و`SetTrigger` و`ResetTrigger`) استثناءً عند استدعائها من نص برمجي في أفاتار، لأن اللعبة لا تمنح النصوص البرمجية في الأفاتارات سياق مالك ولا محتوى خاصًا بها. يظهر الخطأ في سجل اللعبة باسم `WasmAccessDeniedException`، لكن النص البرمجي يتلقّى استثناءً من نوع `WasmScripting.WasmRemoteException` يحمل رسالة اللعبة، مثل `Animator_fn_SetFloat_1 requires Self scope, the target object is ExternalContent.`، ولذلك يمكن التقاطه بصفته `Exception` (انظر [الاستثناءات في النص البرمجي](/wasm/errors-and-debugging#exceptions-in-your-script)). ولا يمكن لنص برمجي في عالم أو عنصر قابل للاستدعاء استدعاء هذه الدوال إلا على مكوّنات Animator الموجودة داخل عالمه أو عنصره، ولذلك لا يستطيع الكتابة إلى أفاتارات اللاعبين أيضًا. ويمكن استخدام مدخل في Advanced Settings أو نص برمجي بلغة Lua، التي لا تعمل أيضًا إلا على نسخة البرمجة. وتتاح قراءة المعاملات من النصوص البرمجية في العوالم والعناصر القابلة للاستدعاء، انظر [معاملات Animator](/avatars/animator-parameters/#scripting-view).
 
 ## الاختبار [#testing]
 

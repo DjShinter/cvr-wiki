@@ -3,7 +3,7 @@ title: "Animator-parametrit"
 description: "ChilloutVR:n lukemat tai kirjoittamat avatarin Animator-parametrit: 25 ydinparametria, välitys muille pelaajille, paikallinen #-etuliite ja skriptaus."
 tags: [avatars, animator, parameters, runtime]
 source: "ABI_RC.Core.Util.AnimatorManager.AvatarDefinitions (Assembly-CSharp.dll)"
-sourceHash: "87bdd7d6ee31"
+sourceHash: "804767c9132e"
 ---
 
 Peli ohjaa avatarin Animator-komponentissa 25 parametria. Määritä Animator-ohjaimeen oikeanniminen parametri, niin peli asettaa sen arvon automaattisesti. Skriptit, OSC ja Advanced Settings -valikko eivät voi kirjoittaa näihin parametreihin. Muut peliasiakkaat saavat arvot avatarin käyttäjän liiketiedoista tai laskevat ne itse. Muut parametrit synkronoituvat [Advanced Avatar Settingsin](/avatars/aas-bookkeeping/) kautta.
@@ -45,6 +45,8 @@ Ohjaimen ydinparametreille määrittämiin oletusarvoihin ei kannata luottaa. Pe
 ### Ydinparametrien muutokset [#what-changed]
 
 `Swimming`, `AFK` ja `IsAnimatorEnabled` ovat nykyään ydinparametreja. Aiemmissa pelin buildeissa `Swimming` ja `AFK` olivat paikallisia parametreja, joihin sai kirjoittaa. Nyt ne ovat vain luettavissa ja arvot välittyvät muille pelaajille liikelippuina. `IsAnimatorEnabled` on uusi parametri.
+
+CCK 4.0.4 jättää parametrin `IsAnimatorEnabled` pois avatarin lisäasetusten synkronointibudjetista.
 
 ## Ydinparametrien arvojen välittyminen muille pelaajille [#how-core-values-reach-other-players]
 

@@ -2,7 +2,7 @@
 title: "CVR Avatar"
 description: "Główny komponent avatara, który określa punkt widoku i punkt emisji głosu oraz pozwala konfigurować wizemy, mruganie i Advanced Avatar Settings."
 source: "ABI.CCK.Components.CVRAvatar (Assembly-CSharp.dll)"
-sourceHash: "12a8fdc4abbc"
+sourceHash: "e978d1bd6f1b"
 ---
 
 `CVRAvatar` to wymagany główny komponent każdego avatara. Umieść go na głównym obiekcie GameObject avatara. W tym komponencie ustala się punkt widoku i punkt emisji głosu oraz konfiguruje ruch oczu, mruganie, wizemy, tagi poszczególnych obiektów i Advanced Avatar Settings (AAS).
@@ -88,6 +88,8 @@ Blendshape’y przypisane do mrugania powinny służyć wyłącznie do tego celu
 Blendshape’y przypisane do wizemów powinny służyć wyłącznie do tego celu, ponieważ ich animowanie w innych klipach wyłącza wizemy.
 :::
 
+Od wersji 2026.6.1 czułość mikrofonu nie wpływa już na próg synchronizacji ruchu ust własnego avatara.
+
 ## Tagi poszczególnych obiektów [#advanced-tagging]
 
 Tagi zawartości przypisane do konkretnych obiektów GameObject pozwalają filtrować te obiekty niezależnie od tagów całego avatara. Opcja Enable Advanced Tagging włącza filtrowanie na podstawie listy `advancedTaggingList`.
@@ -122,7 +124,9 @@ Dostępne wartości `SettingsType` to `Toggle`, `Dropdown`, `Color`, `Slider`, `
 | Joystick 3D | Płaszczyzna 2D oraz pionowy suwak do określania współrzędnych 3D. |
 | Input Single / Input Vector 2 / Input Vector 3 | Pola liczbowe do wpisania 1, 2 lub 3 liczb zmiennoprzecinkowych. |
 
-Wpisy Material Color zawsze zaczynają od własnej wartości domyślnej.
+### Kolory gracza w Material Color [#player-colours-for-material-color]
+
+Aby użyć w Material Color koloru gracza korzystającego z avatara, kliknij **P** obok Default Color i wybierz Player Primary, Player Secondary lub Player Emission. Kliknij ponownie **P**, aby wrócić do stałego koloru. Zapisany profil może zastąpić wartość domyślną.
 
 ## Ustawienia renderowania w widoku pierwszoosobowym (przestarzałe) [#first-person-render-settings-deprecated]
 
@@ -130,7 +134,7 @@ CCK nadal zawiera pola `enableCustomFPR` i `fprSettingsList` (`List<CVRAvatarFPR
 
 ## Tryb aktualizacji komponentu Animator [#animator-update-mode]
 
-Od wersji CCK 4.0.3-Preview.2-WASM proces budowania sprawdza komponent `Animator` na obiekcie głównym avatara i kończy się błędem, gdy w polu Update Mode ustawiono tryb inny niż Normal. Komunikat CCK informuje, że pozostałe tryby nie są obsługiwane i zakłócają działanie niektórych systemów gry. Błąd można usunąć automatyczną poprawką, która przywraca tryb Normal (z możliwością cofnięcia przez Undo). Starsze wersje CCK budowały takie avatary bez komunikatu.
+Od wersji CCK 4.0.3 proces budowania sprawdza komponent `Animator` na obiekcie głównym avatara i kończy się błędem, gdy w polu Update Mode ustawiono tryb inny niż Normal. Komunikat CCK informuje, że pozostałe tryby nie są obsługiwane i zakłócają działanie niektórych systemów gry. Błąd można usunąć automatyczną poprawką, która przywraca tryb Normal (z możliwością cofnięcia przez Undo). Starsze wersje CCK budowały takie avatary bez komunikatu.
 
 ## Lua [#lua]
 

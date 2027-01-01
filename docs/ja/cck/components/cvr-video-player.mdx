@@ -3,7 +3,7 @@ title: "CVR Video Player"
 description: "ワールドとプロップの同期型動画プレイヤーです。プレイリスト、組み込み UI、音声モード、イベント、任意視聴、信頼済み URL、デコーダーを解説します。"
 tags: [cck, components, video, audio, world, props]
 source: "ABI.CCK.Components.CVRVideoPlayer (Assembly-CSharp.dll)"
-sourceHash: "1a2d7eba0637"
+sourceHash: "47479c669216"
 ---
 
 CVR Video Player は、URL で指定した動画や配信の映像を RenderTexture に出力し、インスタンス内の全員で URL、再生状態、再生位置を同期するコンポーネントです。ワールドの映画館のスクリーンやテレビのプロップなどに利用できます。組み込みのライブラリ UI に設定したプレイリストを表示でき、3 種類の音声再生モードを備えています。再生の開始、一時停止、終了時には UnityEvent を発火できます。
@@ -57,6 +57,8 @@ Network Sync が有効な場合、Play On Awake は動画プレイヤーの起�
 | `RoomScale` | `4` | 実験的なモードです。5.1 または 7.1 チャンネルの音声を、チャンネルごとに 1 台のスピーカーで再生します。このモードではステレオ音声の聞こえ方が悪くなります。CCK に付属の `VideoPlayerRoomScaleAudioPrefab` サンプルをもとに設定します。 |
 
 Room Scale のスピーカーに指定できるチャンネルの種類は `FrontLeft`、`FrontRight`、`FrontCenter`、`LowFrequency`、`BackLeft`、`BackRight`、`SideLeft`、`SideRight` です。
+
+AVPro で RTSP または RTMP の映像は出ても音が出ない場合は、視聴者のゲームのバージョンを確認します。2026.6.1 以降、AVPro は再生開始時と音声トラックの変更時に音声出力を接続し直します。
 
 VLC デコーダーでは、ゲームがメディア本来のチャンネル構成を最大 8 チャンネルまで維持します。`Direct` と `AudioSource` モードでは、視聴者の出力がステレオまたはモノラルの場合にサラウンド音声をダウンミックスします。`RoomScale` モードでは各スピーカーが担当するチャンネルだけを再生し、メディアに該当チャンネルがなければ音は出ません。そのため、ステレオ動画では `FrontLeft` と `FrontRight` のスピーカーからのみ、モノラル動画では `FrontCenter` からのみ音が出ます。ゲームは Room Scale の全スピーカーを完全な 3D 音声（`spatialBlend` 1）に設定します。
 

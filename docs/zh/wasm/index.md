@@ -3,12 +3,12 @@ title: WASM 脚本
 description: "ChilloutVR WASM 脚本简介、世界、道具和 avatar 脚本的功能、常见误解及指南、API 参考和示例的位置。"
 tags: [wasm, scripting]
 source: "WasmScripting.WasmBehaviour (Assembly-CSharp.dll)"
-sourceHash: "1eb8878be023"
+sourceHash: "fee85c1e1a73"
 ---
 
 WASM 脚本允许在世界、道具和 avatar 中使用 C# 脚本。`WasmBehaviour` 的编写方式与 Unity 的 `MonoBehaviour` 十分相似。构建内容时，CCK 会将该内容的所有脚本编译成一个 WebAssembly 模块，游戏则在每个加载该内容的客户端的沙箱中运行这个模块。
 
-本栏目以 CCK 4.0.3-Preview.2-WASM（WASM 模块 0.0.86）及 2026-12-31 的 public-scripting 游戏版本（构建 ID 27800895）为准。
+本栏目以 CCK 4.0.3-Preview.2-WASM（WASM 模块 0.0.86）及 2027-01-01 的 public-scripting 游戏版本（构建 ID 27823568）为准。
 
 > 当前状态：WASM 内容已经可以在跟随稳定版的 public-scripting 分支和 public-nightly 分支上运行，但构建这些内容所需的 WASM CCK 仍处于封闭测试阶段。CVR 计划用 WASM 取代 Lua 脚本，目前 API 和工具链仍会随 CCK 版本变化。
 

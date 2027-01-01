@@ -3,7 +3,7 @@ title: "البدء باستخدام Lua"
 description: "إعداد مشروع CCK لتحرير نصوص ChilloutVR المكتوبة بلغة Lua في VSCode باستخدام إضافة LuaLS، وإنشاء أول أصل لنص برمجي."
 tags: [lua, setup, vscode]
 source: "ABI.CCK.Scripting.LuaMenuItems (Assembly-CSharp-Editor.dll)"
-sourceHash: "9325510391c0"
+sourceHash: "0601a2c8ab1d"
 ---
 
 نصوص Lua البرمجية في ChilloutVR ملفات نصية عادية تُحرَّر خارج Unity. يدعم CCK محرّر VSCode مع إضافة `sumneko.lua` (LuaLS). بعد تثبيت المحرّر والإضافة، يُختار *ChilloutVR CCK* > *Scripting* > *Set Up VSCode* في Unity مرة واحدة لكل مشروع.
@@ -24,7 +24,7 @@ sourceHash: "9325510391c0"
 يضيف خيار القائمة مجلد `LuaStubs/Common` الخاص بحزمة CCK إلى `Lua.workspace.library` في ملف إعدادات المشروع `.vscode/settings.json`. يعمل الخيار بالتبديل، فتظهر بجانبه علامة اختيار ما دام المشروع معدًّا، ويؤدّي اختياره مرة أخرى إلى إزالة الإدخال. بعد الإعداد، يعرض CCK فتح صفحة الإضافة ووثائق Lua.
 
 :::note
-لا يحتوي مجلد `LuaStubs/Common` في إصدار CCK 4.0.3 Preview.2 إلا على ملف `config.json` ومجلد `library` فارغ، لذا يصل LuaLS إلى المجلد من دون أي تعريفات للواجهة البرمجية، ولا تتوفّر معلومات عن واجهة اللعبة البرمجية للإكمال التلقائي. ترد تفاصيل الواجهة المتاحة فعليًا في [مرجع الواجهة البرمجية](/lua/api/) و[دليل الربط](/lua/api/bindings/).
+لا يحتوي مجلد `LuaStubs/Common` في إصدار CCK 4.0.4 إلا على ملف `config.json` ومجلد `library` فارغ، لذا يصل LuaLS إلى المجلد من دون أي تعريفات للواجهة البرمجية، ولا تتوفّر معلومات عن واجهة اللعبة البرمجية للإكمال التلقائي. ترد تفاصيل الواجهة المتاحة فعليًا في [مرجع الواجهة البرمجية](/lua/api/) و[دليل الربط](/lua/api/bindings/).
 :::
 
 ## فتح مجلد المشروع في VSCode [#open-the-project-not-the-file]

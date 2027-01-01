@@ -7,7 +7,7 @@ source: "WasmScripting.WasmAccessManager (Assembly-CSharp.dll)"
 
 Besides plain C#, your `WasmBehaviour` scripts can call three things: the ChilloutVR API, the helpers in `WasmScripting`, and a large part of the Unity API. This page shows what is in each, how to read the availability on the type pages, which objects you are allowed to change, and what happens when a call does not work where your script runs.
 
-This section describes CCK 4.0.3-Preview.2-WASM (CCK WASM module 0.0.86) and game build public-scripting 2026-12-31 (build 27800895).
+This section describes CCK 4.0.3-Preview.2-WASM (CCK WASM module 0.0.86) and game build public-scripting 2027-01-01 (build 27823568).
 
 ## What you can call
 

@@ -71,7 +71,7 @@ With `FileStorageReadRawFiles` (Read User Files in the prompt), `ReadFile` also 
 
 ## Differences in the current game build
 
-The game's storage code in public-scripting build 27800895 is older than the copy in CCK 4.0.3-Preview.2-WASM, and test mode in the Unity editor runs the CCK's copy. A script that saves fine in the editor can still fail in the game, so write for the game column.
+The game's storage code in public-scripting build 27823568 is older than the copy in CCK 4.0.3-Preview.2-WASM, and test mode in the Unity editor runs the CCK's copy. A script that saves fine in the editor can still fail in the game, so write for the game column.
 
 | Call | Current game build | CCK 4.0.3-Preview.2-WASM in the editor |
 | --- | --- | --- |

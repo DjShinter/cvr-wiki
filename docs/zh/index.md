@@ -2,10 +2,10 @@
 title: cvr.wiki
 description: 面向 ChilloutVR 创作者的非官方参考资料，涵盖 CCK 组件、avatar 制作以及 WASM 和 Lua 脚本编写。
 tags: [cvr, overview]
-sourceHash: "5d5b610eb5d4"
+sourceHash: "46dd4a885c65"
 ---
 
-cvr.wiki 是面向 ChilloutVR 创作者的非官方参考资料。无论是制作 avatar、道具和世界，还是编写脚本，都可查阅下方对应的栏目。各页内容均已对照当前版本的 CCK（4.0.3）和游戏核对。
+cvr.wiki 是面向 ChilloutVR 创作者的非官方参考资料。无论是制作 avatar、道具和世界，还是编写脚本，都可查阅下方对应的栏目。各页内容均已对照当前版本的 CCK（4.0.4）和游戏核对。
 
 ## 栏目 [#sections]
 

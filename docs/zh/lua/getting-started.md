@@ -3,7 +3,7 @@ title: "Lua 开发环境配置"
 description: "为 CCK 项目配置 VSCode 和 LuaLS 扩展，以便编辑 ChilloutVR 的 Lua 脚本，并创建第一个脚本资源。"
 tags: [lua, setup, vscode]
 source: "ABI.CCK.Scripting.LuaMenuItems (Assembly-CSharp-Editor.dll)"
-sourceHash: "9325510391c0"
+sourceHash: "0601a2c8ab1d"
 ---
 
 ChilloutVR 的 Lua 脚本是纯文本文件，需要在 Unity 以外的编辑器中编辑。CCK 支持使用装有 `sumneko.lua`（LuaLS）扩展的 VSCode。安装编辑器和扩展后，在 Unity 中依次选择 *ChilloutVR CCK* > *Scripting* > *Set Up VSCode*，每个项目只需配置一次。
@@ -24,7 +24,7 @@ ChilloutVR 的 Lua 脚本是纯文本文件，需要在 Unity 以外的编辑器
 此菜单项会将 CCK 的 `LuaStubs/Common` 文件夹添加到 `Lua.workspace.library` 中，该设置位于项目的 `.vscode/settings.json`。再次选择即可移除该条目。菜单项带勾时表示项目已配置。配置完成后，CCK 会询问是否打开扩展页面和 Lua 文档。
 
 :::note
-CCK 4.0.3 Preview.2 随附的 `LuaStubs/Common` 文件夹只有 `config.json` 和一个空的 `library` 文件夹。因此，LuaLS 虽然能找到该文件夹，却无法获得 API 定义，自动补全也无法识别游戏的 API。实际可用的 API 见 [API 参考](/lua/api/)和[绑定目录](/lua/api/bindings/)。
+CCK 4.0.4 随附的 `LuaStubs/Common` 文件夹只有 `config.json` 和一个空的 `library` 文件夹。因此，LuaLS 虽然能找到该文件夹，却无法获得 API 定义，自动补全也无法识别游戏的 API。实际可用的 API 见 [API 参考](/lua/api/)和[绑定目录](/lua/api/bindings/)。
 :::
 
 ## VSCode 工作区 [#open-the-project-not-the-file]

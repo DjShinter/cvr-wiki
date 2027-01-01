@@ -3,12 +3,12 @@ title: "Mga Limitasyon sa Content"
 description: "Lahat ng mahigpit na limitasyon sa pag-load ng avatar, prop at world sa kasalukuyang build ng laro, ang mga value at epekto kapag lumampas ang content."
 tags: [cck, avatars, props, worlds, limits, reference]
 source: "ABI_RC.Core.Util.ContentFiltering.ContentFilter (Assembly-CSharp.dll)"
-sourceHash: "1c1a7abab867"
+sourceHash: "1fb5c03f4cc2"
 ---
 
 Bago lumitaw ang avatar, prop o world, inaalis ng laro ang mga component na hindi pinapayagan at nagpapatupad ng ilang takdang limitasyon. Nakalista rito ang mga limitasyon para sa bawat uri ng content upang malaman ang mga dapat sundin bago bumuo ng setup na sa editor lang pala gagana.
 
-Sinuri ang lahat ng impormasyon dito sa public build 27800784 (Disyembre 31, 2026). Mula naman sa scripting build (public-scripting, build 27800895) ang mga hanay tungkol sa pagsisimula ng script. Nasa [Mga Pinapayagang Component](/cck/allowed-components) ang hiwalay na listahan ng mga component na puwedeng gamitin.
+Sinuri ang lahat ng impormasyon dito sa public build 27823470 (Enero 1, 2027). Mula naman sa scripting build (public-scripting, build 27823568) ang mga hanay tungkol sa pagsisimula ng script. Nasa [Mga Pinapayagang Component](/cck/allowed-components) ang hiwalay na listahan ng mga component na puwedeng gamitin.
 
 ## Pagpapatupad ng mga limitasyon [#how-limits-are-applied]
 

@@ -3,7 +3,7 @@ title: "Parametersettere"
 description: "Alle måter å endre Animator-parametere på avatarer under kjøring: Advanced Settings, OSC, utløsere, parameterstrømmer, Lua, WASM og hva som synkroniseres."
 tags: [avatars, animator, runtime, scripting]
 source: "ABI_RC.Core.Player.PlayerSetup (Assembly-CSharp.dll)"
-sourceHash: "d9a181474632"
+sourceHash: "a0b26afff082"
 ---
 
 Avatarens Animator-parametere kan endres fra flere steder, blant annet Advanced Settings-menyen, OSC-apper, CCK-komponenter på avataren og skript. Om andre spillere ser en endring, avhenger av hvordan verdien ble satt, og hvilken parameter det gjelder. Se denne siden hvis en verdi endres på din egen skjerm uten at andre ser endringen, eller hvis en parameterendring tilsynelatende ikke har noen virkning.
@@ -55,7 +55,7 @@ Siden for avatarinnstillinger i Main Menu har en av/på-bryter for Auto Apply Ch
 
 ## WASM-skript [#wasm-scripts]
 
-I gjeldende skriptbuild (public-scripting, build 27800895) kan et WASM-skript ikke skrive til avatarparametere. I et avatarskript kaster alle settermetodene i `Animator` (`SetFloat`, `SetInteger`, `SetBool`, `SetTrigger`, `ResetTrigger`) et unntak, fordi spillet verken gir avatarskript en eierkontekst eller eget innhold. I spilloggen heter feilen `WasmAccessDeniedException`, men skriptet mottar et unntak av typen `WasmScripting.WasmRemoteException` med feilmeldingen fra spillet, for eksempel `Animator_fn_SetFloat_1 requires Self scope, the target object is ExternalContent.`. Fang derfor unntaket som `Exception` (se [Unntak i skriptet](/wasm/errors-and-debugging#exceptions-in-your-script)). Verdensskript og propskript kan bare kalle disse settermetodene på Animator-komponenter i sin egen verden eller prop, og kan derfor heller ikke endre parametere på noen spilleres avatarer. Bruk en oppføring under Advanced Settings eller Lua, som også bare kjører på skriptbuilden. Verdensskript og propskript kan lese parameterne, se [Animator-parametere](/avatars/animator-parameters/#scripting-view).
+I gjeldende skriptbuild (public-scripting, build 27823568) kan et WASM-skript ikke skrive til avatarparametere. I et avatarskript kaster alle settermetodene i `Animator` (`SetFloat`, `SetInteger`, `SetBool`, `SetTrigger`, `ResetTrigger`) et unntak, fordi spillet verken gir avatarskript en eierkontekst eller eget innhold. I spilloggen heter feilen `WasmAccessDeniedException`, men skriptet mottar et unntak av typen `WasmScripting.WasmRemoteException` med feilmeldingen fra spillet, for eksempel `Animator_fn_SetFloat_1 requires Self scope, the target object is ExternalContent.`. Fang derfor unntaket som `Exception` (se [Unntak i skriptet](/wasm/errors-and-debugging#exceptions-in-your-script)). Verdensskript og propskript kan bare kalle disse settermetodene på Animator-komponenter i sin egen verden eller prop, og kan derfor heller ikke endre parametere på noen spilleres avatarer. Bruk en oppføring under Advanced Settings eller Lua, som også bare kjører på skriptbuilden. Verdensskript og propskript kan lese parameterne, se [Animator-parametere](/avatars/animator-parameters/#scripting-view).
 
 ## Testing [#testing]
 

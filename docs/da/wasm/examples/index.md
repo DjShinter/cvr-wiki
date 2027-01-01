@@ -2,10 +2,10 @@
 title: Eksempler
 description: "Seks trinvise WASM-eksempler fra logning til netværkssynkroniseret tilstand, kontekstpakker til avatarer, props og verdener og UdonSharp-porteringer."
 tags: [wasm, examples]
-sourceHash: "3527be6aa954"
+sourceHash: "0af8a260db14"
 ---
 
-De seks komplette scripts viser almindelige måder at bruge WASM i ChilloutVR på, fra simpel logning til en tilstand, som alle i en instans deler. Dertil kommer samlinger til avatarer, props og verdener samt [UdonSharp-porteringer](/wasm/examples/ports/) til skabere, der kommer fra VRChat. Alle eksempler er beregnet til CCK 4.0.3-Preview.2-WASM og er kontrolleret mod klientbuild public-scripting 27800895.
+De seks komplette scripts viser almindelige måder at bruge WASM i ChilloutVR på, fra simpel logning til en tilstand, som alle i en instans deler. Dertil kommer samlinger til avatarer, props og verdener samt [UdonSharp-porteringer](/wasm/examples/ports/) til skabere, der kommer fra VRChat. Alle eksempler er beregnet til CCK 4.0.3-Preview.2-WASM og er kontrolleret mod klientbuild public-scripting 27823568.
 
 ## Opsætning af et eksempel [#how-to-use-an-example]
 

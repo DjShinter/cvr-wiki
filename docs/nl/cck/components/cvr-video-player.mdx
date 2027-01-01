@@ -3,7 +3,7 @@ title: "CVR Video Player"
 description: "Netwerkvideospeler voor ChilloutVR-werelden en props: afspeellijsten, ingebouwde UI, audiomodi, gebeurtenissen, kijkkeuze, vertrouwde URL's en decoders."
 tags: [cck, components, video, audio, world, props]
 source: "ABI.CCK.Components.CVRVideoPlayer (Assembly-CSharp.dll)"
-sourceHash: "1a2d7eba0637"
+sourceHash: "47479c669216"
 ---
 
 De CVR Video Player speelt een video of stream vanaf een URL af op een RenderTexture en synchroniseert de URL, afspeelstatus en afspeelpositie voor iedereen in de instantie. De component is geschikt voor een bioscoopscherm in een wereld of een televisie als prop. De videospeler kan de ingebouwde bibliotheekinterface met afspeellijsten tonen, op drie manieren geluid afspelen en UnityEvents activeren bij het starten, pauzeren of beëindigen van het afspelen.
@@ -57,6 +57,8 @@ Met Network Sync ingeschakeld wacht Play On Awake tien seconden na het starten v
 | `RoomScale` | `4` | Experimenteel. Eén luidspreker per kanaal voor 5.1- of 7.1-audio. Stereo klinkt minder goed in deze modus. Gebruik het meegeleverde CCK-voorbeeld `VideoPlayerRoomScaleAudioPrefab` als uitgangspunt. |
 
 De luidsprekers voor RoomScale gebruiken de kanaaltypen `FrontLeft`, `FrontRight`, `FrontCenter`, `LowFrequency`, `BackLeft`, `BackRight`, `SideLeft` en `SideRight`.
+
+Speelt AVPro een RTSP- of RTMP-stream zonder geluid af, controleer dan de spelversie van de kijker. Sinds 2026.6.1 verbindt AVPro de audio-uitgangen opnieuw bij het starten van de weergave en bij een wisseling van audiospoor.
 
 Met de VLC-decoder behoudt het spel de oorspronkelijke kanaalindeling van het mediabestand, tot acht kanalen. In de modi `Direct` en `AudioSource` wordt surroundaudio teruggemengd naar stereo of mono als de kijker die audio-uitvoer gebruikt. In de modus `RoomScale` speelt elke luidspreker alleen het eigen kanaal af. Luidsprekers waarvan het kanaal ontbreekt, blijven stil. Een stereovideo klinkt dus alleen via de luidsprekers `FrontLeft` en `FrontRight`, en een monovideo alleen via `FrontCenter`. Het spel maakt bovendien alle RoomScale-luidsprekers volledig ruimtelijk (`spatialBlend` 1).
 

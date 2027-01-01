@@ -8,7 +8,7 @@ An avatar script runs on every client that loads the avatar and lets its scripts
 
 ## What runs on an avatar today
 
-In the current game build (public-scripting 27800895) the game treats an avatar script as having no owner and treats every object, including the avatar's own children, as someone else's content. The result is that every call that reads or writes a Unity object throws an exception. That covers `transform.position`, `Time.time`, `GetComponent`, `GameObject.SetActive` and nearly every other Unity member, plus CVR calls such as `Player.GetUsername`, `Player.GetUserId`, `LocalPlayer.Respawn` and the `LocalPlayer.CharacterController` setters. The exception message names the member and the reason, for example `requires Any owner context, this script runs as None.` for a read or `requires Self scope, the target object is ExternalContent.` for a write, and the game log shows the same text.
+In the current game build (public-scripting 27823568) the game treats an avatar script as having no owner and treats every object, including the avatar's own children, as someone else's content. The result is that every call that reads or writes a Unity object throws an exception. That covers `transform.position`, `Time.time`, `GetComponent`, `GameObject.SetActive` and nearly every other Unity member, plus CVR calls such as `Player.GetUsername`, `Player.GetUserId`, `LocalPlayer.Respawn` and the `LocalPlayer.CharacterController` setters. The exception message names the member and the reason, for example `requires Any owner context, this script runs as None.` for a read or `requires Self scope, the target object is ExternalContent.` for a write, and the game log shows the same text.
 
 These calls still work:
 

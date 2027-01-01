@@ -3,7 +3,7 @@ title: "Начало работы с Lua"
 description: "Настройка проекта CCK для редактирования скриптов ChilloutVR на Lua в VSCode с расширением LuaLS и создание первого ресурса скрипта."
 tags: [lua, setup, vscode]
 source: "ABI.CCK.Scripting.LuaMenuItems (Assembly-CSharp-Editor.dll)"
-sourceHash: "9325510391c0"
+sourceHash: "0601a2c8ab1d"
 ---
 
 Скрипты ChilloutVR на Lua хранятся в обычных текстовых файлах и редактируются вне Unity. CCK поддерживает редактор VSCode с расширением `sumneko.lua` (LuaLS). Установите редактор и расширение, затем один раз для каждого проекта выполните в Unity команду *ChilloutVR CCK* > *Scripting* > *Set Up VSCode*.
@@ -24,7 +24,7 @@ sourceHash: "9325510391c0"
 Этот пункт меню добавляет папку `LuaStubs/Common` из CCK в параметр `Lua.workspace.library` в файле проекта `.vscode/settings.json`. Повторный выбор пункта удаляет запись, а галочка рядом с ним показывает, что проект настроен. По завершении настройки CCK предлагает открыть страницу расширения и документацию по Lua.
 
 :::note
-В CCK 4.0.3 Preview.2 папка `LuaStubs/Common` содержит только файл `config.json` и пустую папку `library`. LuaLS подключает эту папку, но не получает из неё определений API, поэтому автодополнение ничего не знает об API игры. Сведения о доступном API приведены в [справочнике по API](/lua/api/) и [каталоге привязок](/lua/api/bindings/).
+В CCK 4.0.4 папка `LuaStubs/Common` содержит только файл `config.json` и пустую папку `library`. LuaLS подключает эту папку, но не получает из неё определений API, поэтому автодополнение ничего не знает об API игры. Сведения о доступном API приведены в [справочнике по API](/lua/api/) и [каталоге привязок](/lua/api/bindings/).
 :::
 
 ## Открытие папки проекта [#open-the-project-not-the-file]

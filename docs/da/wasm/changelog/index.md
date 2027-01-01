@@ -2,7 +2,7 @@
 title: Ændringslog for CCK med WASM
 description: Hele historikken for CVR's CCK med WASM fra den første testversion til 4.0.3-Preview.2-WASM, kontrolleret mod de udgivne pakker.
 tags: [wasm, changelog, history]
-sourceHash: "c5dedabde4ff"
+sourceHash: "a7d52193b82d"
 ---
 
 Her er alle builds af CVR's CCK med WASM, som er udgivet på grenen til lukket test, fra `Preview.N-WASM.M` og `Release-WASM.M` til `4.0.2 Preview.N` og `4.0.3` (senest `4.0.3-Preview.2-WASM`). I 4.0.2 Preview.3 blev bindingskoden skrevet om, hvilket bryder kompatibiliteten med tidligere bygget indhold. Læs derfor afsnittet om den version, inden du opgraderer.
@@ -97,6 +97,10 @@ Disse klientbuilds på `feature_wasm` blev annonceret uden en ny CCK-pakke. Kolo
 ## Klientbuilds på public-scripting [#public-scripting-client-builds]
 
 Disse klientbuilds på `public-scripting` udkom uden en ny CCK-pakke og uden et udvikleropslag. Hver post beskriver derfor, hvad der konkret er ændret i klientbuildet.
+
+### 2027-01-01 [#2027-01-01]
+
+Build 27823568 bruger samme WASM-API og CCK 4.0.3-Preview.2-WASM. Se [lydrettelserne i 2026.6.1](/releases/2026-6-0#hotfix-202661).
 
 ### 2026-12-31 [#2026-12-31]
 

@@ -3,12 +3,12 @@ title: "Propien skriptaus"
 description: "WASM-skriptit propeissa: mahdollisuudet, omistajuus, propin tuoneen pelaajan poistuminen sekä tähtäys-, napsautus-, sädetesti- ja synkronointiohjeet."
 tags: [wasm, prop, guide, physics, input, camera]
 source: "WasmScripting.BindingManager (Assembly-CSharp.dll)"
-sourceHash: "a3f527bf71e1"
+sourceHash: "dadb70bfd1c1"
 ---
 
 Propin skriptiä suoritetaan jokaisessa peliasiakkaassa, jossa propi on ladattuna ja sen skriptit sallittu (oletuksena propin maailmaan tuoneen pelaajan ja hänen ystäviensä peliasiakkaissa). Skriptillä on käytettävissään fysiikkakyselyt, `Camera.main`, pelaajan katselupiste, `CVRInput` ja `Networking`, ja se saa muuttaa oman propinsa objekteja. Syötteen lukemisessa tulee usein vastaan ongelmia, sillä `UnityEngine.Input` palauttaa lukukutsuista `0` tai `false` ilman virhettä eikä peli välitä skripteille `OnMouse*`-tapahtumia. Suuntaa säde kameran `Camera.main` mukaan ja käytä tarvittaessa varalla metodia `GetViewPoint()`. Lue painallukset kentistä `CVRInput.InteractRight` (työpöytätilassa hiiren vasen painike) ja `CVRInput.GripRight` (oikea painike). Käsittele syöte vain propin maailmaan tuoneen pelaajan skriptikopiossa.
 
-Sivun tiedot on tarkistettu nykyisellä pelibuildilla (public-scripting 2026-12-31, koontitunnus 27800895) ja CCK-versiolla 4.0.3-Preview.2-WASM (WASM-moduuli 0.0.86). Avatarin skripteillä on käytettävissään samat kutsut kuin propeilla, mutta nykyisessä pelibuildissa niillä ei ole omistajaa. Siksi avatarissa lähes jokainen Unity-kutsu aiheuttaa poikkeuksen (vain `Debug.Log*`, `Object.ToString` ja `Object.GetHashCode` toimivat), ja muista kutsuista toimivat vain CVR:n lukumetodit, `Networking` ja `WasmUtils.GetOwnerContext` (katso [Käyttöoikeudet](/wasm/permissions/)).
+Sivun tiedot on tarkistettu nykyisellä pelibuildilla (public-scripting 2027-01-01, koontitunnus 27823568) ja CCK-versiolla 4.0.3-Preview.2-WASM (WASM-moduuli 0.0.86). Avatarin skripteillä on käytettävissään samat kutsut kuin propeilla, mutta nykyisessä pelibuildissa niillä ei ole omistajaa. Siksi avatarissa lähes jokainen Unity-kutsu aiheuttaa poikkeuksen (vain `Debug.Log*`, `Object.ToString` ja `Object.GetHashCode` toimivat), ja muista kutsuista toimivat vain CVR:n lukumetodit, `Networking` ja `WasmUtils.GetOwnerContext` (katso [Käyttöoikeudet](/wasm/permissions/)).
 
 ## Propin omistaja [#who-owns-a-prop]
 

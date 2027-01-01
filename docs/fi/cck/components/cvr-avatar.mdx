@@ -2,7 +2,7 @@
 title: "CVR Avatar"
 description: "Avatarin juureen lisättävä pääkomponentti, joka määrittää näkymän ja puheäänen sijainnit, viseemit, silmien räpyttelyn ja avatarin lisäasetukset."
 source: "ABI.CCK.Components.CVRAvatar (Assembly-CSharp.dll)"
-sourceHash: "12a8fdc4abbc"
+sourceHash: "e978d1bd6f1b"
 ---
 
 `CVRAvatar` on jokaisen avatarin tarvitsema juuren kuvauskomponentti. Lisää se avatarin juuren GameObjectiin. Komponentissa määritetään näkymän ja puheäänen sijainnit, silmien liike ja räpyttely, viseemit, tarkennetut sisältötunnisteet ja avatarin lisäasetukset.
@@ -88,6 +88,8 @@ Räpyttely lakkaa toimimasta, jos siihen valittuja blendshapeja animoidaan. Käy
 Viseemit lakkaavat toimimasta, jos niihin valittuja blendshapeja animoidaan. Käytä viseemeihin ja omiin animaatioihin eri blendshapeja.
 :::
 
+Versiosta 2026.6.1 alkaen mikrofonin herkkyys ei enää vaikuta oman avatarin huulisynkronoinnin kynnysarvoon.
+
 ## Tarkennetut sisältötunnisteet [#advanced-tagging]
 
 Tarkennetuilla sisältötunnisteilla merkitään yksittäisiä GameObjecteja, jotta ne voidaan suodattaa erikseen avatarin yhteisistä tunnisteista riippumatta. Enable Advanced Tagging ottaa käyttöön kenttään `advancedTaggingList` perustuvan suodatuksen.
@@ -122,7 +124,9 @@ Avatar Uses Advanced Settings (Inspectorin Advanced Settings -valinta) ottaa kä
 | Joystick 3D | Kaksiulotteinen taso ja pystysuuntainen liukusäädin kolmiulotteisen koordinaatin valintaa varten. |
 | Input Single / Input Vector 2 / Input Vector 3 | Numerokentät yhden, kahden tai kolmen liukuluvun syöttämiseen. |
 
-Material Color -kohdat käyttävät alkutilassa aina omaa oletusarvoaan.
+### Pelaajan värit Material Color -asetuksessa [#player-colours-for-material-color]
+
+Avatarin käyttäjän pelaajaväriä voi käyttää Material Color -asetuksessa. Napsauta Default Color -kentän vieressä olevaa **P**-painiketta ja valitse Player Primary, Player Secondary tai Player Emission. Palaa kiinteään väriin napsauttamalla **P**-painiketta uudelleen. Tallennettu profiili voi korvata oletusarvon.
 
 ## Ensimmäisen persoonan näkymän renderöintiasetukset (vanhentuneet) [#first-person-render-settings-deprecated]
 
@@ -130,7 +134,7 @@ CCK sisältää edelleen kentät `enableCustomFPR` ja `fprSettingsList` (tyyppi�
 
 ## Animatorin päivitystila [#animator-update-mode]
 
-CCK:n versiosta 4.0.3-Preview.2-WASM lähtien koonti tarkistaa avatarin juuressa olevan `Animator`-komponentin ja keskeytyy virheeseen, jos sen Update Mode -asetuksena on jokin muu kuin Normal. CCK:n ilmoituksen mukaan muita tiloja ei tueta, ja ne estävät osaa pelin järjestelmistä toimimasta oikein. Virheilmoituksen automaattinen korjaustoiminto palauttaa tilaksi Normal (muutoksen voi kumota Undo-toiminnolla). Vanhat CCK-versiot kokosivat tällaiset avatarit ilmoittamatta ongelmasta.
+CCK:n versiosta 4.0.3 lähtien koonti tarkistaa avatarin juuressa olevan `Animator`-komponentin ja keskeytyy virheeseen, jos sen Update Mode -asetuksena on jokin muu kuin Normal. CCK:n ilmoituksen mukaan muita tiloja ei tueta, ja ne estävät osaa pelin järjestelmistä toimimasta oikein. Virheilmoituksen automaattinen korjaustoiminto palauttaa tilaksi Normal (muutoksen voi kumota Undo-toiminnolla). Vanhat CCK-versiot kokosivat tällaiset avatarit ilmoittamatta ongelmasta.
 
 ## Lua [#lua]
 

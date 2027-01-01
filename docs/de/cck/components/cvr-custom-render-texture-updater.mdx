@@ -2,7 +2,7 @@
 title: "CVR Custom Render Texture Updater"
 description: "Ruft Update() für eine zugewiesene CustomRenderTexture pro Frame oder in einem festgelegten Intervall auf."
 source: "ABI.CCK.Components.CVRCustomRenderTextureUpdater (Assembly-CSharp.dll)"
-sourceHash: "7716fd763266"
+sourceHash: "ec1616ae48cc"
 ---
 
 Der CVR Custom Render Texture Updater ruft [`Update()`](https://docs.unity3d.com/ScriptReference/CustomRenderTexture.Update.html) für die zugewiesene [Custom Render Texture](https://docs.unity3d.com/Manual/class-CustomRenderTexture.html) auf. Standardmäßig erfolgt der Aufruf in jedem Frame, bei einem festgelegten Intervall höchstens einmal alle `updatePeriod` Sekunden.
@@ -16,7 +16,7 @@ Der CVR Custom Render Texture Updater ruft [`Update()`](https://docs.unity3d.com
 | `customRenderTexture` | `CustomRenderTexture` | Zu aktualisierende Textur. Ohne zugewiesene Textur entfällt die Aktualisierung. |
 | `updatePeriod` | `float` | Abstand zwischen den Aktualisierungen in Sekunden, Standardwert `0`. Bei `0` oder einem kleineren Wert wird die Textur in jedem Frame aktualisiert. |
 
-Bei positivem `updatePeriod` aktualisiert die Komponente die Textur höchstens einmal pro Intervall, gemessen in Spielzeit (`Time.time`). Das Feld ist seit 2026.4.0 im Spiel vorhanden, fehlt aber noch in der Komponente von CCK 4.0.3 preview 2. Daher beginnen mit diesem CCK erstellte Inhalte mit dem Wert `0`. Im Build mit Skripting-Unterstützung können Lua-Skripte `updatePeriod` an jeder Instanz des Updaters lesen und an einer Instanz im eigenen Inhalt setzen.
+Bei positivem `updatePeriod` aktualisiert die Komponente die Textur höchstens einmal pro Intervall, gemessen in Spielzeit (`Time.time`). Das Feld ist seit 2026.4.0 im Spiel vorhanden, fehlt aber noch in der Komponente von CCK 4.0.4. Daher beginnen mit diesem CCK erstellte Inhalte mit dem Wert `0`. Im Build mit Skripting-Unterstützung können Lua-Skripte `updatePeriod` an jeder Instanz des Updaters lesen und an einer Instanz im eigenen Inhalt setzen.
 
 Blockiert der Inhaltsfilter eines Spielers Kameras eines Avatars oder Props, entfernt das Spiel für diesen Spieler die Komponente.
 

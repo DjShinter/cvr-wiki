@@ -3,12 +3,12 @@ title: "Sisällön rajat"
 description: "Nykyisen peliversion avatarien, propien ja maailmojen latauksessa asettamat ehdottomat rajat, niiden arvot ja ylittämisen seuraukset."
 tags: [cck, avatars, props, worlds, limits, reference]
 source: "ABI_RC.Core.Util.ContentFiltering.ContentFilter (Assembly-CSharp.dll)"
-sourceHash: "1c1a7abab867"
+sourceHash: "1fb5c03f4cc2"
 ---
 
 Ennen avatarin, propin tai maailman ilmestymistä peli poistaa kielletyt komponentit ja tarkistaa tietyt kiinteät raja-arvot. Tältä sivulta löytyvät rajat sisältötyypeittäin, jotta sisällön voi suunnitella toimimaan myös pelissä.
 
-Tiedot on tarkistettu julkisesta buildista 27800784 (31.12.2026). Skriptien käynnistystä koskevat rivit perustuvat skriptausta tukevaan buildiin (public-scripting, build 27800895). Eri sisältötyypeissä sallittujen komponenttien luettelo on sivulla [Sallitut komponentit](/cck/allowed-components).
+Tiedot on tarkistettu julkisesta buildista 27823470 (1.1.2027). Skriptien käynnistystä koskevat rivit perustuvat skriptausta tukevaan buildiin (public-scripting, build 27823568). Eri sisältötyypeissä sallittujen komponenttien luettelo on sivulla [Sallitut komponentit](/cck/allowed-components).
 
 ## Rajojen soveltaminen [#how-limits-are-applied]
 

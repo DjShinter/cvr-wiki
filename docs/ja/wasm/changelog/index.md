@@ -2,7 +2,7 @@
 title: WASM CCK の変更履歴
 description: "CVR WASM CCK の初回テストプレビューから 4.0.3-Preview.2-WASM までの全変更履歴を配布パッケージと照合してまとめます。"
 tags: [wasm, changelog, history]
-sourceHash: "c5dedabde4ff"
+sourceHash: "a7d52193b82d"
 ---
 
 クローズドテスト用ブランチで公開された CVR WASM CCK の全ビルドを記録しています。初期の `Preview.N-WASM.M` および `Release-WASM.M` から、`4.0.2 Preview.N` と `4.0.3` 系（最新は `4.0.3-Preview.2-WASM`）までが対象です。4.0.2 Preview.3 ではバインダーが刷新され、従来のビルド済みコンテンツが動作しなくなるため、アップグレード前に該当する項目を確認します。
@@ -97,6 +97,10 @@ sourceHash: "c5dedabde4ff"
 ## public-scripting のクライアントビルド [#public-scripting-client-builds]
 
 以下の `public-scripting` のクライアントビルドでは CCK の新規配布も開発者からの投稿もなかったため、実際のゲームビルドで変わった動作を記載しています。
+
+### 2027-01-01 [#2027-01-01]
+
+ビルド 27823568 でも WASM API に変更はなく、引き続き CCK 4.0.3-Preview.2-WASM を使用します。[2026.6.1 の音声関連の修正](/releases/2026-6-0#hotfix-202661)を参照してください。
 
 ### 2026-12-31 [#2026-12-31]
 

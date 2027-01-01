@@ -3,7 +3,7 @@ title: 파일 저장소
 description: "월드 재방문 시에도 데이터를 보존하는 스크립트 API, 할당량과 가득 찼을 때의 동작, 파일 이름 규칙 및 테스트 파일 위치입니다."
 tags: [wasm, storage]
 source: "WasmScripting.FileStorageManager (Assembly-CSharp.dll)"
-sourceHash: "1fc588844907"
+sourceHash: "3670f716b4bc"
 ---
 
 `FileStorage`를 사용하면 월드 스크립트에서 게임 진행 상황, 설정, 최고 점수 등을 플레이어의 컴퓨터에 파일로 저장하고 다음 방문 때 다시 읽을 수 있습니다. 월드 스크립트에서만 사용할 수 있으며, 플레이어가 권한을 승인하고 지정한 할당량 범위 안에서 동작합니다. 저장 파일은 각 플레이어의 컴퓨터에 따로 보관되며 공유되거나 동기화되지 않습니다. 다른 플레이어에게 필요한 데이터는 [네트워킹](networking.md)으로 전송합니다.
@@ -72,7 +72,7 @@ sourceHash: "1fc588844907"
 
 ## 현재 게임 빌드의 차이점 [#differences-in-the-current-game-build]
 
-public-scripting 빌드 27800895의 파일 저장소 코드는 CCK 4.0.3-Preview.2-WASM에 들어 있는 코드보다 오래되었으며, Unity 에디터의 테스트 모드에서는 CCK 쪽 코드를 실행합니다. 에디터에서 정상적으로 저장하던 스크립트도 게임에서는 실패할 수 있으므로 표의 현재 게임 빌드를 기준으로 코드를 작성합니다.
+public-scripting 빌드 27823568의 파일 저장소 코드는 CCK 4.0.3-Preview.2-WASM에 들어 있는 코드보다 오래되었으며, Unity 에디터의 테스트 모드에서는 CCK 쪽 코드를 실행합니다. 에디터에서 정상적으로 저장하던 스크립트도 게임에서는 실패할 수 있으므로 표의 현재 게임 빌드를 기준으로 코드를 작성합니다.
 
 | 호출 | 현재 게임 빌드 | 에디터의 CCK 4.0.3-Preview.2-WASM |
 | --- | --- | --- |

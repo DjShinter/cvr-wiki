@@ -2,14 +2,14 @@
 title: Avatarin WASM-esimerkit
 description: "Avatarin WASM-skriptin käytettävissä olevat toiminnot, niiden rajoitukset pelin nykyisessä buildissa ja vaihtoehtoiset toteutustavat."
 tags: [wasm, examples, avatar]
-sourceHash: "59af78422ee4"
+sourceHash: "3f54925fe0f7"
 ---
 
 Avatarin skripti suoritetaan jokaisella peliasiakkaalla, joka lataa avatarin ja sallii sen skriptien suorituksen. Oletusarvoisesti katsojan Scripts-sisältösuodatin sallii skriptin vain, jos avatarin käyttäjä on katsoja itse tai hänen ystävänsä, tai jos katsoja pakottaa avatarin näkyviin (katso [Skriptin suoritus eri peliasiakkailla](/wasm/runtime-lifecycle#who-runs-your-code)). Pelin nykyisessä buildissa lähes jokainen Unity-objektiin kohdistuva kutsu epäonnistuu avatarin skriptissä, myös avatarin omien lapsiobjektien kohdalla. Lue seuraava osio ennen avatarin skriptin toteuttamista, sillä skripti kannattaa yleensä sijoittaa avatariin kiinnitettävään propiin.
 
 ## Avatarissa tällä hetkellä toimivat kutsut [#what-runs-on-an-avatar-today]
 
-Pelin nykyisessä buildissa (public-scripting 27800895) peli käsittelee avatarin skriptiä omistajattomana ja kaikkia objekteja, myös avatarin omia lapsiobjekteja, muiden sisältönä. Tämän vuoksi jokainen Unity-objektia lukeva tai muuttava kutsu aiheuttaa poikkeuksen. Tämä koskee jäseniä `transform.position`, `Time.time`, `GetComponent`, `GameObject.SetActive` ja lähes kaikkia muita Unityn jäseniä sekä CVR-kutsuja, kuten `Player.GetUsername`, `Player.GetUserId`, `LocalPlayer.Respawn` ja rajapinnan `LocalPlayer.CharacterController` kirjoitusmetodeja. Poikkeusviesti ilmoittaa jäsenen ja syyn, esimerkiksi lukiessa `requires Any owner context, this script runs as None.` tai kirjoittaessa `requires Self scope, the target object is ExternalContent.`. Sama teksti näkyy pelin lokissa.
+Pelin nykyisessä buildissa (public-scripting 27823568) peli käsittelee avatarin skriptiä omistajattomana ja kaikkia objekteja, myös avatarin omia lapsiobjekteja, muiden sisältönä. Tämän vuoksi jokainen Unity-objektia lukeva tai muuttava kutsu aiheuttaa poikkeuksen. Tämä koskee jäseniä `transform.position`, `Time.time`, `GetComponent`, `GameObject.SetActive` ja lähes kaikkia muita Unityn jäseniä sekä CVR-kutsuja, kuten `Player.GetUsername`, `Player.GetUserId`, `LocalPlayer.Respawn` ja rajapinnan `LocalPlayer.CharacterController` kirjoitusmetodeja. Poikkeusviesti ilmoittaa jäsenen ja syyn, esimerkiksi lukiessa `requires Any owner context, this script runs as None.` tai kirjoittaessa `requires Self scope, the target object is ExternalContent.`. Sama teksti näkyy pelin lokissa.
 
 Seuraavat kutsut toimivat edelleen.
 

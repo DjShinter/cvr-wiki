@@ -3,12 +3,12 @@ title: "Handleiding voor propscripts"
 description: "ChilloutVR WASM-propscripts: mogelijkheden, eigenaarschap, vertrek van de speler die de prop spawnde, voorbeelden voor richten, klikken, raycasts en sync."
 tags: [wasm, prop, guide, physics, input, camera]
 source: "WasmScripting.BindingManager (Assembly-CSharp.dll)"
-sourceHash: "a3f527bf71e1"
+sourceHash: "dadb70bfd1c1"
 ---
 
 Een propscript draait op elke client waarop de prop is geladen en die uitvoering van het script toestaat (standaard die van de speler die de prop heeft gespawnd en diens vrienden). Het script kan fysicaquery's uitvoeren en heeft toegang tot `Camera.main`, het kijkpunt van de speler, `CVRInput` en `Networking`. Het mag objecten binnen de eigen prop wijzigen. Bij invoer gaat het vaak mis: leesbewerkingen via `UnityEngine.Input` geven zonder foutmelding `0` of `false` terug en het spel stuurt nooit `OnMouse*`-gebeurtenissen naar scripts. Gebruik `Camera.main` om te richten, met `GetViewPoint()` als alternatief. Lees klikken uit via `CVRInput.InteractRight` (de linkermuisknop in desktopmodus) en `CVRInput.GripRight` (de rechtermuisknop) en verwerk de invoer alleen in de kopie van het script op de client van de speler die de prop heeft gespawnd.
 
-Het beschreven gedrag is gecontroleerd met de huidige build van het spel (public-scripting 2026-12-31, build 27800895) en CCK 4.0.3-Preview.2-WASM (WASM-module 0.0.86). Voor avatarscripts zijn dezelfde aanroepen beschikbaar als voor propscripts, maar de huidige build van het spel kent er geen eigenaar aan toe. Daardoor leidt op een avatar vrijwel elke Unity-aanroep tot een uitzondering (alleen `Debug.Log*`, `Object.ToString` en `Object.GetHashCode` werken), en zijn alleen de CVR-getters, `Networking` en `WasmUtils.GetOwnerContext` bruikbaar (zie [Toegang tot objecten vanuit scripts](/wasm/permissions/)).
+Het beschreven gedrag is gecontroleerd met de huidige build van het spel (public-scripting 2027-01-01, build 27823568) en CCK 4.0.3-Preview.2-WASM (WASM-module 0.0.86). Voor avatarscripts zijn dezelfde aanroepen beschikbaar als voor propscripts, maar de huidige build van het spel kent er geen eigenaar aan toe. Daardoor leidt op een avatar vrijwel elke Unity-aanroep tot een uitzondering (alleen `Debug.Log*`, `Object.ToString` en `Object.GetHashCode` werken), en zijn alleen de CVR-getters, `Networking` en `WasmUtils.GetOwnerContext` bruikbaar (zie [Toegang tot objecten vanuit scripts](/wasm/permissions/)).
 
 ## Eigenaarschap van een prop [#who-owns-a-prop]
 

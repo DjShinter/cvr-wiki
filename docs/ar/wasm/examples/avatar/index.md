@@ -2,14 +2,14 @@
 title: أمثلة سياق الأفاتار
 description: "إمكانات نصوص WASM البرمجية على الأفاتارات في نسخة اللعبة الحالية، وحدودها والأنماط البديلة."
 tags: [wasm, examples, avatar]
-sourceHash: "59af78422ee4"
+sourceHash: "3f54925fe0f7"
 ---
 
 يعمل النص البرمجي للأفاتار لدى كل عميل يحمّل الأفاتار ويسمح بتشغيل نصوصه البرمجية، بما في ذلك عميل اللاعب الذي يستخدمه. وفق الإعداد الافتراضي لمرشّح المحتوى Scripts، لا يسمح عميل المشاهد بالتشغيل إلا إذا كان الأفاتار يخصّ المشاهد نفسه أو أحد أصدقائه، أو إذا اختار Force Show للأفاتار (انظر [الجهات التي تنفّذ النص البرمجي](/wasm/runtime-lifecycle#who-runs-your-code)). وفي نسخة اللعبة الحالية، تظلّ إمكانات نصوص الأفاتار محدودة للغاية، إذ تفشل جميع الاستدعاءات التي تتعامل مع كائنات Unity تقريبًا، حتى الكائنات الفرعية للأفاتار نفسه. لذلك تنبغي مراجعة القسم التالي قبل إعداد أي نص برمجي للأفاتار، إذ يكون العنصر القابل للاستدعاء المثبّت عليه عادةً أنسب للنص البرمجي.
 
 ## الاستدعاءات المتاحة على الأفاتار حاليًا [#what-runs-on-an-avatar-today]
 
-في نسخة اللعبة الحالية (public-scripting 27800895)، تتعامل اللعبة مع النص البرمجي للأفاتار على أنه بلا مالك، وتعتبر كل كائن، حتى الكائنات الفرعية للأفاتار نفسه، جزءًا من محتوى الغير. ولذلك يطرح كل استدعاء لقراءة كائن Unity أو الكتابة إليه استثناءً. ويشمل ذلك `transform.position` و`Time.time` و`GetComponent` و`GameObject.SetActive` ومعظم أعضاء Unity الأخرى، فضلًا عن استدعاءات CVR، مثل `Player.GetUsername` و`Player.GetUserId` و`LocalPlayer.Respawn` ودوال الضبط في `LocalPlayer.CharacterController`. وتذكر رسالة الاستثناء العضو والسبب، مثل `requires Any owner context, this script runs as None.` عند القراءة أو `requires Self scope, the target object is ExternalContent.` عند الكتابة، ويظهر النص نفسه في سجلّ اللعبة.
+في نسخة اللعبة الحالية (public-scripting 27823568)، تتعامل اللعبة مع النص البرمجي للأفاتار على أنه بلا مالك، وتعتبر كل كائن، حتى الكائنات الفرعية للأفاتار نفسه، جزءًا من محتوى الغير. ولذلك يطرح كل استدعاء لقراءة كائن Unity أو الكتابة إليه استثناءً. ويشمل ذلك `transform.position` و`Time.time` و`GetComponent` و`GameObject.SetActive` ومعظم أعضاء Unity الأخرى، فضلًا عن استدعاءات CVR، مثل `Player.GetUsername` و`Player.GetUserId` و`LocalPlayer.Respawn` ودوال الضبط في `LocalPlayer.CharacterController`. وتذكر رسالة الاستثناء العضو والسبب، مثل `requires Any owner context, this script runs as None.` عند القراءة أو `requires Self scope, the target object is ExternalContent.` عند الكتابة، ويظهر النص نفسه في سجلّ اللعبة.
 
 تظلّ الاستدعاءات التالية متاحة:
 

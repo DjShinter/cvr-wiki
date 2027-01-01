@@ -3,12 +3,12 @@ title: "Dozwolone komponenty"
 description: "Dozwolone w avatarach, propach i światach ChilloutVR komponenty Unity, CCK i innych dostawców, zachowywane wywołania zdarzeń Unity i los pozostałych."
 tags: [cck, avatars, props, worlds, components, unity-events, reference]
 source: "ABI_RC.Core.Util.ContentFiltering.ContentProfiles (Assembly-CSharp.dll)"
-sourceHash: "0dc3fc3a954d"
+sourceHash: "22cfa51afd92"
 ---
 
 Gra utrzymuje listę dozwolonych typów komponentów dla każdego rodzaju zawartości. Podczas wczytywania zawartości usuwa wszystko, czego nie ma na liście. Sprawdź tę stronę, gdy coś działa w edytorze, lecz znika w grze, albo przed oparciem działania propa lub avatara na komponencie dostępnym tylko w światach.
 
-Listy pochodzą z publicznego buildu 27800784 (31 grudnia 2026 r.). Wiersze oznaczone jako dotyczące buildu skryptowego pochodzą z gałęzi public-scripting (build 27800895). Z tej samej listy pochodzą wyróżniki na stronach [dokumentacji komponentów](/cck/components/). Stałe ograniczenia, takie jak 100 źródeł dźwięku na avatar, opisuje strona [Limity zawartości](/cck/content-limits).
+Listy pochodzą z publicznego buildu 27823470 (1 stycznia 2027 r.). Wiersze oznaczone jako dotyczące buildu skryptowego pochodzą z gałęzi public-scripting (build 27823568). Z tej samej listy pochodzą wyróżniki na stronach [dokumentacji komponentów](/cck/components/). Stałe ograniczenia, takie jak 100 źródeł dźwięku na avatar, opisuje strona [Limity zawartości](/cck/content-limits).
 
 ## Reguły dopuszczania komponentów [#how-the-allow-list-works]
 

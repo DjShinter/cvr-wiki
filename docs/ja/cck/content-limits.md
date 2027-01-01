@@ -3,12 +3,12 @@ title: "コンテンツの上限"
 description: "現行のゲームビルドがアバター、プロップ、ワールドの読み込み時に適用する固定上限と、各上限を超えた場合の動作を解説します。"
 tags: [cck, avatars, props, worlds, limits, reference]
 source: "ABI_RC.Core.Util.ContentFiltering.ContentFilter (Assembly-CSharp.dll)"
-sourceHash: "1c1a7abab867"
+sourceHash: "1fb5c03f4cc2"
 ---
 
 アバター、プロップ、ワールドを表示する前に、ゲームは許可されていないコンポーネントを除去し、いくつかの固定上限を適用します。Unity エディターでしか動作しないコンテンツを作ってしまわないよう、制作前にコンテンツの種類ごとの上限を確認できます。
 
-このページの内容は public ビルド 27800784（2026 年 12 月 31 日）で確認しています。スクリプトの起動に関する項目はスクリプティング対応ビルド（public-scripting、ビルド 27800895）で確認したものです。そもそも配置できるコンポーネントの種類については、[使用可能なコンポーネント](/cck/allowed-components)にまとめています。
+このページの内容は public ビルド 27823470（2027 年 1 月 1 日）で確認しています。スクリプトの起動に関する項目はスクリプティング対応ビルド（public-scripting、ビルド 27823568）で確認したものです。そもそも配置できるコンポーネントの種類については、[使用可能なコンポーネント](/cck/allowed-components)にまとめています。
 
 ## 上限の適用方法 [#how-limits-are-applied]
 

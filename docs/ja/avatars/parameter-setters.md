@@ -3,7 +3,7 @@ title: "パラメーターの書き込み"
 description: "Animator パラメーターの全実行時変更経路（Advanced Settings、OSC、トリガー、ストリーム、Lua、WASM など）と同期対象です。"
 tags: [avatars, animator, runtime, scripting]
 source: "ABI_RC.Core.Player.PlayerSetup (Assembly-CSharp.dll)"
-sourceHash: "d9a181474632"
+sourceHash: "a0b26afff082"
 ---
 
 アバターの Animator パラメーターは、Advanced Settings メニューや OSC アプリ、アバターに追加した CCK コンポーネント、スクリプトなどから変更できます。ほかのプレイヤーにも変更が反映されるかどうかは、書き込み経路とパラメーター自体の設定によって決まります。アバターを使用しているプレイヤーの画面でしか値が変わらない場合や、書き込んでも変化がない場合は、このページで条件を確認できます。
@@ -55,7 +55,7 @@ Main Menu のアバター設定ページには、Apply Changes ボタンの横�
 
 ## WASM スクリプト [#wasm-scripts]
 
-現行のスクリプティング版（public-scripting、ビルド 27800895）では、WASM スクリプトからアバターのパラメーターを書き込めません。ゲームはアバタースクリプトにオーナーコンテキストもスクリプト自身が属するコンテンツも割り当てないため、アバタースクリプトから `Animator` のどのセッター（`SetFloat`、`SetInteger`、`SetBool`、`SetTrigger`、`ResetTrigger`）を呼び出しても例外が発生します。ゲームログには `WasmAccessDeniedException` と記録されますが、スクリプトには `WasmScripting.WasmRemoteException` としてゲーム側のエラーメッセージ（例：`Animator_fn_SetFloat_1 requires Self scope, the target object is ExternalContent.`）が届くため、`Exception` としてキャッチします（[スクリプト内の例外](/wasm/errors-and-debugging#exceptions-in-your-script)を参照）。ワールドスクリプトやプロップスクリプトからこれらのセッターを呼び出せるのは、スクリプトが属するワールドやプロップ内の Animator に対してのみで、どのプレイヤーのアバターにも書き込めません。書き込みには Advanced Settings のエントリーか Lua を使います。Lua もスクリプティング版でのみ動作します。ワールドスクリプトとプロップスクリプトからは値の読み取りができます。[Animator パラメーター](/avatars/animator-parameters/#scripting-view)を参照してください。
+現行のスクリプティング版（public-scripting、ビルド 27823568）では、WASM スクリプトからアバターのパラメーターを書き込めません。ゲームはアバタースクリプトにオーナーコンテキストもスクリプト自身が属するコンテンツも割り当てないため、アバタースクリプトから `Animator` のどのセッター（`SetFloat`、`SetInteger`、`SetBool`、`SetTrigger`、`ResetTrigger`）を呼び出しても例外が発生します。ゲームログには `WasmAccessDeniedException` と記録されますが、スクリプトには `WasmScripting.WasmRemoteException` としてゲーム側のエラーメッセージ（例：`Animator_fn_SetFloat_1 requires Self scope, the target object is ExternalContent.`）が届くため、`Exception` としてキャッチします（[スクリプト内の例外](/wasm/errors-and-debugging#exceptions-in-your-script)を参照）。ワールドスクリプトやプロップスクリプトからこれらのセッターを呼び出せるのは、スクリプトが属するワールドやプロップ内の Animator に対してのみで、どのプレイヤーのアバターにも書き込めません。書き込みには Advanced Settings のエントリーか Lua を使います。Lua もスクリプティング版でのみ動作します。ワールドスクリプトとプロップスクリプトからは値の読み取りができます。[Animator パラメーター](/avatars/animator-parameters/#scripting-view)を参照してください。
 
 ## 動作確認 [#testing]
 

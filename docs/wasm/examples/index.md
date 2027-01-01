@@ -4,7 +4,7 @@ description: Six WASM examples that build on each other, from logging to network
 tags: [wasm, examples]
 ---
 
-These are six complete scripts that cover the common shapes a CVR WASM script takes, from a plain logger up to state shared by everyone in an instance. Alongside them are context packs for avatars, props and worlds, and [UdonSharp ports](/wasm/examples/ports/) for creators coming from VRChat. Every example targets CCK 4.0.3-Preview.2-WASM and was checked against game build public-scripting 27800895.
+These are six complete scripts that cover the common shapes a CVR WASM script takes, from a plain logger up to state shared by everyone in an instance. Alongside them are context packs for avatars, props and worlds, and [UdonSharp ports](/wasm/examples/ports/) for creators coming from VRChat. Every example targets CCK 4.0.3-Preview.2-WASM and was checked against game build public-scripting 27823568.
 
 ## How to use an example
 

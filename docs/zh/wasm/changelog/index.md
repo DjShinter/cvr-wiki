@@ -2,7 +2,7 @@
 title: WASM CCK 更新日志
 description: CVR WASM CCK 从首个测试预览版到 4.0.3-Preview.2-WASM 的完整版本记录，已与实际发布的安装包交叉核对。
 tags: [wasm, changelog, history]
-sourceHash: "c5dedabde4ff"
+sourceHash: "a7d52193b82d"
 ---
 
 本页记录了 CVR WASM CCK 在封闭测试分支发布的全部构建版本，涵盖 `Preview.N-WASM.M` 和 `Release-WASM.M` 系列，直至 `4.0.2 Preview.N` 和 `4.0.3` 系列（最新版本为 `4.0.3-Preview.2-WASM`）。4.0.2 Preview.3 重写了绑定层，导致此前构建的内容不再兼容，升级前先查看该版本的记录。
@@ -97,6 +97,10 @@ sourceHash: "c5dedabde4ff"
 ## Public-scripting 客户端版本 [#public-scripting-client-builds]
 
 以下 `public-scripting` 客户端构建发布时没有新 CCK 安装包，也没有开发者公告，因此各条目记录的是游戏版本本身的变更。
+
+### 2027-01-01 [#2027-01-01]
+
+构建版本 27823568 的 WASM API 没有变化，仍使用 CCK 4.0.3-Preview.2-WASM。详见 [2026.6.1 音频修复](/releases/2026-6-0#hotfix-202661)。
 
 ### 2026-12-31 [#2026-12-31]
 

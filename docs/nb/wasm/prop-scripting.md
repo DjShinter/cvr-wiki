@@ -3,12 +3,12 @@ title: "Veiledning i propskripting"
 description: "WASM-propskript i CVR: muligheter, eierskap, følger når spilleren som satte ut proppen, går, og eksempler på sikting, klikk, raycasts og synkronisering."
 tags: [wasm, prop, guide, physics, input, camera]
 source: "WasmScripting.BindingManager (Assembly-CSharp.dll)"
-sourceHash: "a3f527bf71e1"
+sourceHash: "dadb70bfd1c1"
 ---
 
 Et propskript kjører på alle klienter som har lastet inn proppen og tillater at skriptene kjører (som standard hos spilleren som satte den ut, og spillerens venner). Skriptet kan bruke fysikkspørringer, `Camera.main`, spillerens synspunkt, `CVRInput` og `Networking`, og kan endre objekter i sin egen prop. Det er særlig inndata som kan by på problemer. Lesekall til `UnityEngine.Input` returnerer `0` eller `false` uten feilmelding, og spillet sender aldri `OnMouse*`-hendelser til skript. Bruk `Camera.main` til sikting med `GetViewPoint()` som reserve, les knappetrykk fra `CVRInput.InteractRight` (venstre museknapp i skrivebordsmodus) og `CVRInput.GripRight` (høyre museknapp), og håndter inndata bare i kopien hos spilleren som satte ut proppen.
 
-Alt på denne siden er kontrollert mot gjeldende spillbuild (public-scripting 2026-12-31, build 27800895) og CCK 4.0.3-Preview.2-WASM (WASM-modul 0.0.86). Avatarskript har samme utvalg av kall som propskript, men gjeldende spillbuild gir dem ingen eier. Dermed kaster nesten alle Unity-kall et unntak i en avatar (bare `Debug.Log*`, `Object.ToString` og `Object.GetHashCode` fungerer), og av øvrige kall fungerer bare CVR-lesemetodene, `Networking` og `WasmUtils.GetOwnerContext` (se [Tillatelser](/wasm/permissions/)).
+Alt på denne siden er kontrollert mot gjeldende spillbuild (public-scripting 2027-01-01, build 27823568) og CCK 4.0.3-Preview.2-WASM (WASM-modul 0.0.86). Avatarskript har samme utvalg av kall som propskript, men gjeldende spillbuild gir dem ingen eier. Dermed kaster nesten alle Unity-kall et unntak i en avatar (bare `Debug.Log*`, `Object.ToString` og `Object.GetHashCode` fungerer), og av øvrige kall fungerer bare CVR-lesemetodene, `Networking` og `WasmUtils.GetOwnerContext` (se [Tillatelser](/wasm/permissions/)).
 
 ## Proppens eier [#who-owns-a-prop]
 

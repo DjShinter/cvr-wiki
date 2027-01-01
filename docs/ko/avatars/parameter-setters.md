@@ -3,7 +3,7 @@ title: "파라미터 설정 경로"
 description: "아바타 Animator 파라미터 변경(Advanced Settings 메뉴, OSC, 트리거, 스트림, Lua, WASM) 경로와 동기화."
 tags: [avatars, animator, runtime, scripting]
 source: "ABI_RC.Core.Player.PlayerSetup (Assembly-CSharp.dll)"
-sourceHash: "d9a181474632"
+sourceHash: "a0b26afff082"
 ---
 
 아바타의 Animator 파라미터는 Advanced Settings 메뉴, OSC 앱, 아바타에 배치된 CCK 컴포넌트, 스크립트 등 여러 곳에서 변경할 수 있습니다. 다른 플레이어에게도 변경 사항이 보이는지는 값을 설정한 경로와 파라미터 자체에 따라 달라집니다. 착용자의 화면에서만 값이 바뀌거나 값을 써도 아무 반응이 없다면 이 문서에서 해당 경로의 동작을 확인합니다.
@@ -55,7 +55,7 @@ Main Menu의 아바타 설정 페이지에는 Apply Changes 버튼 옆에 Auto A
 
 ## WASM 스크립트 [#wasm-scripts]
 
-현재 스크립팅 빌드(public-scripting, 빌드 27800895)에서는 WASM 스크립트로 아바타 파라미터에 값을 쓸 수 없습니다. 게임이 아바타 스크립트에 소유자 컨텍스트나 스크립트 자체의 콘텐츠를 제공하지 않으므로 아바타 스크립트에서 `Animator`의 모든 설정 메서드(`SetFloat`, `SetInteger`, `SetBool`, `SetTrigger`, `ResetTrigger`)를 호출하면 예외가 발생합니다. 게임 로그에는 `WasmAccessDeniedException`으로 기록되지만, 스크립트에서는 `WasmScripting.WasmRemoteException`을 받습니다. 여기에 `Animator_fn_SetFloat_1 requires Self scope, the target object is ExternalContent.`와 같은 게임의 오류 메시지가 담겨 있으므로 예외를 `Exception`으로 잡습니다([스크립트에서 발생하는 예외](/wasm/errors-and-debugging#exceptions-in-your-script) 참고). 월드나 프롭의 스크립트도 자신이 속한 월드나 프롭 내부의 애니메이터에서만 해당 메서드를 호출할 수 있으므로 누구의 아바타에도 값을 쓸 수 없습니다. 대신 Advanced Settings 항목이나 Lua를 사용합니다. Lua도 스크립팅 빌드에서만 실행됩니다. 월드와 프롭의 스크립트에서는 값을 읽을 수 있으며, 자세한 내용은 [Animator 파라미터](/avatars/animator-parameters/#scripting-view)를 참고합니다.
+현재 스크립팅 빌드(public-scripting, 빌드 27823568)에서는 WASM 스크립트로 아바타 파라미터에 값을 쓸 수 없습니다. 게임이 아바타 스크립트에 소유자 컨텍스트나 스크립트 자체의 콘텐츠를 제공하지 않으므로 아바타 스크립트에서 `Animator`의 모든 설정 메서드(`SetFloat`, `SetInteger`, `SetBool`, `SetTrigger`, `ResetTrigger`)를 호출하면 예외가 발생합니다. 게임 로그에는 `WasmAccessDeniedException`으로 기록되지만, 스크립트에서는 `WasmScripting.WasmRemoteException`을 받습니다. 여기에 `Animator_fn_SetFloat_1 requires Self scope, the target object is ExternalContent.`와 같은 게임의 오류 메시지가 담겨 있으므로 예외를 `Exception`으로 잡습니다([스크립트에서 발생하는 예외](/wasm/errors-and-debugging#exceptions-in-your-script) 참고). 월드나 프롭의 스크립트도 자신이 속한 월드나 프롭 내부의 애니메이터에서만 해당 메서드를 호출할 수 있으므로 누구의 아바타에도 값을 쓸 수 없습니다. 대신 Advanced Settings 항목이나 Lua를 사용합니다. Lua도 스크립팅 빌드에서만 실행됩니다. 월드와 프롭의 스크립트에서는 값을 읽을 수 있으며, 자세한 내용은 [Animator 파라미터](/avatars/animator-parameters/#scripting-view)를 참고합니다.
 
 ## 테스트 [#testing]
 

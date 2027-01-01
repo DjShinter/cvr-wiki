@@ -3,12 +3,12 @@ title: CVR-rajapinta
 description: "ChilloutVR:n WASM-rajapinta tyypeittäin (Player, LocalPlayer, Avatar, Prop, Portal, Networking, World, FileStorage ym.): allekirjoitukset ja saatavuus."
 tags: [wasm, api, cvr]
 source: "CVR.Player (Assembly-CSharp.dll)"
-sourceHash: "3dac43cd83bc"
+sourceHash: "f0fec2f7b4db"
 ---
 
 Näillä ChilloutVR:n tyypeillä skripti voi hakea pelaajia, propeja, avatareja ja portaaleja, siirtää paikallista pelaajaa, lähettää verkkoviestejä ja tallentaa tiedostoja. Kustakin jäsenestä käy ilmi C#-allekirjoitus, palautusarvo tai toiminta, tuetut sisältötyypit sekä kutsussa huomioitavat asiat.
 
-Taulukot koskevat CCK:n versiota 4.0.3-Preview.2-WASM (CCK:n WASM-moduuli 0.0.86) ja pelin public-scripting-haaran 31.12.2026 päivättyä buildia (koontitunnus 27800895).
+Taulukot koskevat CCK:n versiota 4.0.3-Preview.2-WASM (CCK:n WASM-moduuli 0.0.86) ja pelin public-scripting-haaran 1.1.2027 päivättyä buildia (koontitunnus 27823568).
 
 ## Taulukoiden lukeminen [#reading-the-tables]
 
