@@ -1,8 +1,8 @@
 ---
 title: Fejlfinding
-description: De mest almindelige fejl under build og kørsel af CVR WASM-scripts, hvordan du genkender symptomerne, og hvordan du løser dem.
+description: "Når et script ikke virker: de mest almindelige fejl under build og kørsel af CVR WASM-scripts, deres symptomer og løsninger."
 tags: [wasm, troubleshooting]
-sourceHash: "edf28996e493"
+sourceHash: "f00f3ab34b0b"
 ---
 
 Her finder du de fejl, der ofte opstår ved udvikling af CVR WASM-scripts, med symptomer, årsager og løsninger. Fejlene er opdelt efter, hvornår de viser sig. Nogle opstår under build i Unity, andre under kørsel med eller uden en fejlmeddelelse i loggen. Der er også afsnit om tilladelser, lagring, netværk og UnityEvents.

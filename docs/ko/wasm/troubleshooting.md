@@ -1,8 +1,8 @@
 ---
 title: 문제 해결
-description: CVR WASM 스크립트에서 자주 발생하는 빌드 및 런타임 문제를 증상으로 식별하고 해결하는 방법입니다.
+description: "CVR WASM 스크립트가 작동하지 않을 때, 흔한 빌드 및 런타임 문제를 증상을 바탕으로 파악하고 해결하는 방법입니다."
 tags: [wasm, troubleshooting]
-sourceHash: "edf28996e493"
+sourceHash: "f00f3ab34b0b"
 ---
 
 CVR WASM 스크립트를 작성하다 실제로 겪는 문제의 증상과 원인, 수정 방법을 정리했습니다. Unity에서 빌드하는 중에 발생하는 문제, 런타임에 로그가 남는 문제와 남지 않는 문제, 권한과 저장소, 네트워킹, UnityEvent 관련 문제로 나누어 설명합니다.

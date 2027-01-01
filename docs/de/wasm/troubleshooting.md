@@ -1,8 +1,8 @@
 ---
 title: Fehlerbehebung
-description: Häufige Build- und Laufzeitfehler bei CVR-WASM-Skripten, ihre erkennbaren Symptome und Möglichkeiten zur Behebung.
+description: "Wenn ein Skript nicht funktioniert: häufige Build- und Laufzeitfehler bei CVR-WASM-Skripten, ihre Symptome und Möglichkeiten zur Behebung."
 tags: [wasm, troubleshooting]
-sourceHash: "edf28996e493"
+sourceHash: "f00f3ab34b0b"
 ---
 
 Bei der Entwicklung von CVR-WASM-Skripten treten immer wieder ähnliche Fehler auf, die sich anhand ihrer Symptome eingrenzen und beheben lassen. Die Abschnitte behandeln Build-Fehler in Unity, Laufzeitfehler mit und ohne Eintrag im Log sowie Probleme mit Berechtigungen, Speicherung, Netzwerk und UnityEvents.

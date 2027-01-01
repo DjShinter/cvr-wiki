@@ -1,9 +1,9 @@
 ---
 title: "缩放与剔除"
-description: "ChilloutVR 的通用缩放（范围、通用 avatar、旧版缩放、OSC），以及远端 avatar 的剔除、Lookalike 替代显示和卸载。"
+description: "avatar 大小与通用缩放（范围、通用 avatar、旧版缩放、OSC），以及远端 avatar 的剔除、Lookalike 替代显示和卸载。"
 tags: [avatars, runtime, scaling, culling, network, osc]
 source: "ABI_RC.Systems.AvatarScaling.UniversalScaling (Assembly-CSharp.dll)"
-sourceHash: "b5d2b85bf110"
+sourceHash: "ae7e3ab24015"
 ---
 
 无论制作者是否提供了缩放菜单，所有 avatar 都可以在游戏内调整大小。观看者无需看到某个远端 avatar 或接收其全部数据时，游戏可以隐藏该 avatar、改为显示 Lookalike 或减少网络数据传输。这些机制决定了其他玩家的客户端上 avatar 的根节点缩放、Animator 和面部动画会如何表现。

@@ -1,9 +1,9 @@
 ---
 title: "Logi gry"
-description: "Lokalizacja i zawartość logu ChilloutVR, otwieranie go z menu gry oraz log edytora Unity przy budowaniu zawartości w CCK."
+description: "Lokalizacja i zawartość pliku logu (Player.log) ChilloutVR, otwieranie go z menu gry oraz log edytora Unity przy budowaniu zawartości w CCK."
 tags: [logs, troubleshooting, support]
 source: "ABI_RC.Core.InteractionSystem.ViewManager (Assembly-CSharp.dll)"
-sourceHash: "cd1138ff0de6"
+sourceHash: "95a54ed3536a"
 ---
 
 Jeśli avatar wyświetla się jako zablokowany, świat nie chce się wczytać lub skrypt nie działa prawidłowo, przyczynę zwykle można znaleźć w logu gry. ChilloutVR zapisuje wszystkie komunikaty w standardowym logu aplikacji Unity, `Player.log`. To pierwszy plik, o który poprosi osoba udzielająca pomocy.

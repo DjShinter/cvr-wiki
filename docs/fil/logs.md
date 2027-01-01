@@ -1,9 +1,9 @@
 ---
 title: "Mga log ng laro"
-description: "Lokasyon at laman ng log ng ChilloutVR, pagbubukas nito mula sa laro, at log ng Unity Editor para sa mga CCK build."
+description: "Lokasyon at laman ng log file (Player.log) ng ChilloutVR, pagbubukas nito mula sa laro, at log ng Unity Editor para sa mga CCK build."
 tags: [logs, troubleshooting, support]
 source: "ABI_RC.Core.InteractionSystem.ViewManager (Assembly-CSharp.dll)"
-sourceHash: "cd1138ff0de6"
+sourceHash: "95a54ed3536a"
 ---
 
 Kapag naka-block ang isang avatar, hindi naglo-load ang isang world o may script na pumapalya sa laro, karaniwang nasa log ng laro ang paliwanag. Isinusulat ng ChilloutVR ang lahat sa `Player.log`, ang karaniwang log ng Unity para sa laro. Ito ang unang hihingin ng sinumang tutulong sa pag-aayos ng problema.

@@ -1,9 +1,9 @@
 ---
 title: "Spillets log"
-description: "Placering og indhold af ChilloutVRs log, adgang til loggen fra spillet samt Unitys editorlog til builds med CCK."
+description: "Hvor ChilloutVRs logfil (Player.log) ligger, hvordan den åbnes fra spillet, hvad den indeholder, samt Unitys editorlog til builds med CCK."
 tags: [logs, troubleshooting, support]
 source: "ABI_RC.Core.InteractionSystem.ViewManager (Assembly-CSharp.dll)"
-sourceHash: "cd1138ff0de6"
+sourceHash: "95a54ed3536a"
 ---
 
 Når noget går galt i spillet, f.eks. hvis en avatar vises som blokeret, en verden ikke kan indlæses, eller et script ikke virker som forventet, ligger forklaringen som regel i spillets log. ChilloutVR skriver alle beskeder til Unitys standardlog for spillet, `Player.log`. Det er typisk den første fil, andre beder om, når de skal hjælpe med et problem.

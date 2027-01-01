@@ -1,9 +1,9 @@
 ---
 title: "Pelin lokit"
-description: "ChilloutVR:n lokin sijainti, avaaminen pelistä ja lokin sisältö sekä Unity-editorin loki CCK-koontien aikana."
+description: "ChilloutVR:n lokitiedoston (Player.log) sijainti, avaaminen pelistä ja sisältö sekä Unity-editorin loki CCK-koontien aikana."
 tags: [logs, troubleshooting, support]
 source: "ABI_RC.Core.InteractionSystem.ViewManager (Assembly-CSharp.dll)"
-sourceHash: "cd1138ff0de6"
+sourceHash: "95a54ed3536a"
 ---
 
 Jos avatar näkyy estettynä, maailma ei lataudu tai skripti ei toimi odotetusti, syy löytyy yleensä pelin lokista. ChilloutVR kirjaa kaiken Unityn vakiomuotoiseen pelilokiin `Player.log`. Ongelmaa selvittävät auttajat pyytävät yleensä ensimmäisenä tätä tiedostoa.

@@ -1,6 +1,6 @@
 ---
 title: Troubleshooting
-description: The build and runtime problems CVR WASM authors run into most often, how to recognise them from what you see, and how to fix them.
+description: "What to do when a WASM script does not work: the most common build and runtime problems in ChilloutVR, how to recognise them and how to fix them."
 tags: [wasm, troubleshooting]
 ---
 

@@ -1,9 +1,9 @@
 ---
 title: "ゲームログ"
-description: "ChilloutVR のログの保存先、ゲーム内からの開き方、記録される内容と、CCK でのビルド時に確認する Unity のエディターログを解説します。"
+description: "ChilloutVR のログファイル（Player.log）の保存先、ゲーム内からの開き方、記録される内容と、CCK でのビルド時に確認する Unity のエディターログを解説します。"
 tags: [logs, troubleshooting, support]
 source: "ABI_RC.Core.InteractionSystem.ViewManager (Assembly-CSharp.dll)"
-sourceHash: "cd1138ff0de6"
+sourceHash: "95a54ed3536a"
 ---
 
 ゲーム内でアバターがブロックされたり、ワールドを読み込めなかったり、スクリプトが意図した動作をしなかったりする場合、たいていはログが原因究明の手がかりになります。ChilloutVR はすべてのログを Unity 標準のプレイヤーログである `Player.log` に記録します。問題の解決を相談するときも、まずこのファイルを求められます。

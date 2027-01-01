@@ -1,9 +1,9 @@
 ---
 title: "Échelle et masquage des avatars"
-description: "Échelle universelle dans ChilloutVR (plage, avatars génériques, ancienne échelle, OSC), exclusion des avatars distants, Lookalikes et déchargement."
+description: "Taille de l’avatar : échelle universelle (plage, avatars génériques, ancienne échelle, OSC), exclusion des avatars distants, Lookalikes et déchargement."
 tags: [avatars, runtime, scaling, culling, network, osc]
 source: "ABI_RC.Systems.AvatarScaling.UniversalScaling (Assembly-CSharp.dll)"
-sourceHash: "b5d2b85bf110"
+sourceHash: "ae7e3ab24015"
 ---
 
 La taille de chaque avatar est modifiable en jeu, même si le créateur n’a prévu aucun menu de mise à l’échelle. Le client de chaque autre joueur peut masquer l’avatar, le remplacer par son Lookalike ou recevoir moins de données réseau à son sujet en fonction de ses besoins. Ces mécanismes déterminent l’échelle de la racine de l’avatar, le fonctionnement de l’Animator et les expressions du visage sur les écrans des autres joueurs.

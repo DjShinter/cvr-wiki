@@ -1,8 +1,8 @@
 ---
 title: Vianmääritys
-description: CVR:n WASM-skriptien yleisimmät koonti- ja ajonaikaiset ongelmat, niiden tunnistaminen oireiden perusteella ja korjaaminen.
+description: "Kun skripti ei toimi: CVR:n WASM-skriptien yleisimmät koonti- ja ajonaikaiset ongelmat, niiden tunnistaminen oireista ja korjaaminen."
 tags: [wasm, troubleshooting]
-sourceHash: "edf28996e493"
+sourceHash: "f00f3ab34b0b"
 ---
 
 Tälle sivulle on koottu CVR:n WASM-skriptien kehityksessä käytännössä vastaan tulevia ongelmia, niiden oireita, syitä ja korjauskeinoja. Ongelmat on ryhmitelty sen mukaan, ilmenevätkö ne Unityssä koonnin aikana vai pelissä lokiin kirjattavan virheen kanssa tai ilman lokimerkintää. Lisäksi käsitellään käyttöoikeuksiin, tallennukseen, verkkoliikenteeseen ja Unity-tapahtumiin liittyviä ongelmia.

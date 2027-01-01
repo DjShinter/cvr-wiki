@@ -1,8 +1,8 @@
 ---
 title: Pag-aayos ng problema
-description: "Karaniwang problema sa build at runtime ng mga creator ng CVR WASM, pagkilala sa mga sintomas at paraan ng pag-aayos."
+description: "Kapag hindi gumagana ang script: mga karaniwang problema sa build at runtime ng mga CVR WASM script, mga sintomas at paraan ng pag-aayos."
 tags: [wasm, troubleshooting]
-sourceHash: "edf28996e493"
+sourceHash: "f00f3ab34b0b"
 ---
 
 Narito ang mga problemang aktuwal na nararanasan sa paggawa ng mga CVR WASM script, kasama ang mga sintomas, sanhi at kailangang baguhin. Nakapangkat ang mga problema ayon sa kung kailan lumilitaw ang mga ito. May mga problema sa pag-build sa Unity, mga problema sa runtime na may error sa log o walang tala sa log, at mga problema sa mga pahintulot, storage, networking at UnityEvent.

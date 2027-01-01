@@ -1,9 +1,9 @@
 ---
 title: "Skalowanie i ukrywanie avatarów"
-description: "Uniwersalne skalowanie avatarów w ChilloutVR (zakres, typ Generic, starsze skalowanie, OSC), ukrywanie cudzych avatarów, Lookalike i zwalnianie z pamięci."
+description: "Rozmiar avatara: uniwersalne skalowanie (zakres, typ Generic, starsze skalowanie, OSC), ukrywanie avatarów innych graczy, Lookalike i zwalnianie z pamięci."
 tags: [avatars, runtime, scaling, culling, network, osc]
 source: "ABI_RC.Systems.AvatarScaling.UniversalScaling (Assembly-CSharp.dll)"
-sourceHash: "b5d2b85bf110"
+sourceHash: "ae7e3ab24015"
 ---
 
 Rozmiar każdego avatara można zmienić w grze, nawet jeśli twórca nie przygotował menu skalowania. Klient może też ukryć avatar innego gracza, wyświetlić w jego miejscu model Lookalike lub ograniczyć ilość przesyłanych danych sieciowych, gdy oglądający ich nie potrzebuje. Oba mechanizmy wpływają na to, jak u innych graczy działa skalowanie obiektu głównego, komponent Animator i animacja twarzy avatara.

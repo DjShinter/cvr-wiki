@@ -1,9 +1,9 @@
 ---
 title: "Journaux du jeu"
-description: "Emplacement du journal de ChilloutVR, accès depuis le jeu, contenu du journal et journal de l’éditeur Unity pour les compilations avec le CCK."
+description: "Emplacement du fichier log (Player.log) de ChilloutVR, ouverture depuis le jeu, contenu et journal de l’éditeur Unity pour les compilations avec le CCK."
 tags: [logs, troubleshooting, support]
 source: "ABI_RC.Core.InteractionSystem.ViewManager (Assembly-CSharp.dll)"
-sourceHash: "cd1138ff0de6"
+sourceHash: "95a54ed3536a"
 ---
 
 Un avatar bloqué, un monde qui refuse de se charger ou un script qui se comporte mal en jeu trouvent généralement leur explication dans le journal du jeu. ChilloutVR consigne tout dans `Player.log`, le journal standard des applications Unity. C’est le premier fichier que demande généralement la personne qui aide à diagnostiquer le problème.

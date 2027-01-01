@@ -1,8 +1,8 @@
 ---
 title: Dépannage des scripts WASM
-description: Symptômes, causes et solutions des problèmes les plus fréquents lors de la compilation et de l’exécution des scripts WASM de CVR.
+description: "Quand un script ne fonctionne pas : symptômes, causes et solutions des problèmes les plus courants de compilation et d’exécution des scripts WASM de CVR."
 tags: [wasm, troubleshooting]
-sourceHash: "edf28996e493"
+sourceHash: "f00f3ab34b0b"
 ---
 
 Cette page présente les difficultés les plus courantes lors de l’écriture de scripts WASM pour CVR, avec les symptômes observables, leurs causes et les corrections à apporter. Elle distingue les problèmes à la compilation dans Unity, les problèmes en jeu avec ou sans erreur dans le journal, et ceux liés aux autorisations, au stockage, aux échanges réseau et aux UnityEvents.

@@ -1,9 +1,9 @@
 ---
 title: "크기 조절과 컬링"
-description: "범용 아바타 크기 조절(범위, Generic 아바타, 레거시 크기 조절, OSC), 원격 아바타 컬링, Lookalike 표시와 언로드입니다."
+description: "아바타 크기: 범용 크기 조절(범위, Generic 아바타, 레거시 크기 조절, OSC), 원격 아바타 컬링, Lookalike 표시 및 언로드를 설명합니다."
 tags: [avatars, runtime, scaling, culling, network, osc]
 source: "ABI_RC.Systems.AvatarScaling.UniversalScaling (Assembly-CSharp.dll)"
-sourceHash: "b5d2b85bf110"
+sourceHash: "ae7e3ab24015"
 ---
 
 제작자가 크기 조절 메뉴를 만들었는지와 관계없이 게임에서 모든 아바타의 크기를 바꿀 수 있습니다. 원격 아바타는 보는 플레이어에게 표시할 필요가 없을 때 숨겨지거나 Lookalike로 대체될 수 있으며, 전송되는 네트워크 데이터도 줄어들 수 있습니다. 다른 플레이어의 화면에서 아바타의 루트 스케일, Animator, 얼굴이 실제로 어떻게 동작하는지는 이 두 기능에 따라 달라집니다.
