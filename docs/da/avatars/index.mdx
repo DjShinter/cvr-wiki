@@ -2,12 +2,22 @@
 title: "Avatarer"
 description: "Avatarers Animator: kerneparametre, håndgestusser, pladser til erstatningsklip, OSC-ansigtssporing, parameterstrømme, AAS-sync, frasortering og Lookalikes."
 tags: [avatars, runtime, animator, overview]
-sourceHash: "c5be29eff834"
+sourceHash: "549a15af4a5f"
 ---
 
 Siderne beskriver, hvad der sker, når en avatar er i brug i spillet. De gennemgår, hvilke parametre spillet skriver til avatarens `Animator`, hvordan værdierne når frem til andre spillere, hvad de enkelte gestusværdier betyder, hvilke pladser til erstatningsklip og Animator-lag spillet bruger, alle de metoder, der kan ændre en parameterværdi, og hvad andre spillere ser, når din avatar er skjult hos dem.
 
 I de fleste vejledninger går den samme håndfuld kerneparametre igen (`MovementX`, `MovementY`, `Emote`, `Grounded`, `GestureLeft`, `GestureRight` osv.), men de udgør kun en del af sættet. Spillet styrer også `Swimming`, `AFK`, `IsLocal`, `IsFriend`, `DistanceTo`, `VelocityX/Y/Z`, `IsAnimatorEnabled` og flere andre, så længe du deklarerer dem med de tilsvarende navne.
+
+## Kom godt i gang [#start-here]
+
+<CardGrid>
+  <LinkCard
+    title="Overførsel af en VRChat-avatar"
+    description="Fra et tomt Unity-projekt til at bruge din VRChat-avatar i spillet. Eksportér avataren, opsæt ansigtsudtryk, menupunkter og hårfysik, og test og upload den."
+    href="/avatars/port-from-vrchat/"
+  />
+</CardGrid>
 
 ## Reference [#reference]
 

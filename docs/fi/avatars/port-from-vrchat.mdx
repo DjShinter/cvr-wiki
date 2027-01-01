@@ -1,0 +1,262 @@
+---
+title: "VRChat-avatarin siirtäminen ChilloutVR:ään"
+description: "Siirrä VRChat-avatar ChilloutVR:ään CCK 4:llä: vie avatar, määritä CVR Avatar, käsieleet, valikon vaihtovalinnat ja Dynamic Bones sekä testaa ja lähetä avatar."
+tags: [avatars, vrchat, porting, guide]
+source: "ABI.CCK.Components.CVRAvatar (Assembly-CSharp.dll)"
+sourceHash: "53610d83201b"
+---
+
+VRChat-avatarissa on jo suurin osa ChilloutVR:n tarvitsemista resursseista: malli, materiaalit, ilmeanimaatiot sekä silmien räpyttelyyn ja suun liikkeisiin käytettävät blendshapet. VRChatin komponentit eivät toimi ChilloutVR:ssä, joten määritä niitä vastaavat ChilloutVR:n komponentit ja asetukset kertaalleen uudessa projektissa. Tässä oppaassa käydään läpi kaikki vaiheet tyhjän Unity-projektin luomisesta avatarin käyttöönottoon pelissä. Ohje on tarkistettu versioilla CCK 4.0.4 ja Unity 2022.3.58f1.
+
+Lue avatarin lisenssi ennen aloittamista. Osa sisällöntuottajista sallii muut alustat vain henkilökohtaisessa käytössä, osa ei lainkaan. Avatarin lähettäminen omaan käyttöön on eri asia kuin sen julkaiseminen kaikkien käyttöön.
+
+| VRChatissa | ChilloutVR:ssä |
+| --- | --- |
+| Avatar Descriptor | [CVR Avatar](/cck/components/cvr-avatar) |
+| Avatar Descriptorin huulisynkronointi ja silmäluomet | CVR Avatar -komponentin Lip Sync Settings ja Eye Blink Settings |
+| FX-taso | Omat tasot CCK:n `AvatarAnimator`-ohjaimen kopiossa |
+| Expressions-valikko ja parametrit | CVR Avatar -komponentin Advanced Settings |
+| PhysBones | Dynamic Bone tai Magica Cloth (katso [Toissijainen liike](/avatars/dynamics)) |
+| Contacts | [CVR Pointer](/cck/components/cvr-pointer) ja [CVR Advanced Avatar Settings Trigger](/cck/components/cvr-advanced-avatar-settings-trigger) |
+| VRChatin rajoitteet | Unityn omat rajoitekomponentit |
+| Head Chop | [FPR Exclusion](/cck/components/fpr-exclusion) |
+| Parameter Driver ja Tracking Control | Tilatoiminnot [Animator Driver](/cck/state-behaviours/animator-driver) ja [Body Control](/cck/state-behaviours/body-control) |
+
+ChilloutVR-projektissa ei tarvita VRChat SDK:ta, Modular Avataria eikä VRCFurya.
+
+## Avatarin vienti Unity-pakettina [#get-the-avatar-as-a-unity-package]
+
+Jos kaupasta saatu avatar on `.unitypackage`-tiedostona eikä avataria ole muokattu, käytä kyseistä tiedostoa ja siirry seuraavaan osioon. Poikkeuksena ovat avatarit, joiden vaatteet tai hiukset on liitetty Modular Avatarilla tai VRCFurylla. Nämä osat eivät seuraa kehon liikkeitä ilman kyseisiä työkaluja, joten tuo avatar ensin VRChat-projektiin, jossa tarvittavat työkalut ovat käytössä, ja vie avatar sieltä.
+
+Jos avatar on jo VRChat-projektissa ja siihen on lisätty omia vaatteita tai tehty muita muutoksia, vie avatar suoraan kyseisestä projektista. Valmisteluvaiheet riippuvat avatarin käyttämistä työkaluista.
+
+| Avatarin käyttämät työkalut | Valmistelut VRChat-projektissa |
+| --- | --- |
+| Ei kumpaakaan | Vie avatar sellaisenaan. |
+| Modular Avatar | Valitse avatar ja valitse Tools, Modular Avatar, Manual bake avatar. Työkalu luo avatarin viereen valmiin kopion, johon vaatteet on yhdistetty. Vie kopio. |
+| VRCFury | Valitse avatar ja valitse Tools, VRCFury, Build an Editor Test Copy. Siirrä sitten työkalun luomat tiedostot alla olevan ohjeen mukaan. Vie kopio. |
+| Molemmat | Suorita ensin Manual bake avatar, valitse näin luotu kopio ja luo siitä VRCFuryn testikopio. |
+
+VRCFury tallentaa testikopion tiedostot Packages-kansioon, josta Unity ei pysty viemään resursseja. Kopiosta puuttuisivat meshit ja materiaalit, ja Unity ilmoittaisi tästä vain varoituksella Consolessa. Avaa Project-ikkunassa Packages, VRCFury Temp Files, Builds ja vedä sen sisältämät kansiot Assets-kansion alla olevaan kansioon. Jos Packages-kansiossa näkyy myös Modular Avatarin mukana tuleva Non-Destructive Modular Framework, siirrä samalla tavalla kansiot sen `__Generated`-kansion sisältä. Unity siirtää tiedostot, ja kopio säilyttää viitteensä niihin.
+
+Vie sitten avatar tai sen kopio:
+
+1. Vedä se Hierarchy-ikkunasta Project-ikkunassa olevaan kansioon. Jos Unity kysyy prefabin tyyppiä, valitse Original Prefab.
+2. Napsauta uutta prefabia hiiren kakkospainikkeella ja valitse Export Package.
+3. Jätä Include dependencies valituksi ja poista valinta kaikista luettelon skripteistä. Uudemmissa Unity-versioissa niille on yhteinen valintaruutu, Include all scripts.
+4. Paina Export ja tallenna tiedosto.
+5. Jos käytössä on Manual bake avatar -toiminnolla luotu kopio tai testikopio, napsauta hiiren kakkospainikkeella myös avatarin alkuperäisten ilmeanimaatioiden kansiota ja vie se samalla tavalla. Ilmeanimaatiot saattavat puuttua kopiosta. Niitä tarvitaan käsieleitä varten, joten tuo myöhemmin molemmat tiedostot uuteen projektiin.
+
+Pakettina esimerkiksi Creator Companionin kautta asennettu varjostin ei sisälly vientiin, sillä Unity ei pysty viemään resursseja Packages-kansiosta. Varjostin asennetaan joka tapauksessa uuteen projektiin.
+
+## ChilloutVR-projektin valmistelu [#prepare-the-chilloutvr-project]
+
+1. Avaa virallinen [Setup Unity and CCK](https://docs.chilloutvr.net/cck/setup/) -ohjesivu ja asenna Unity 2022.3.58f1 sivun Unity Hub -painikkeella. Unity Hub näyttää tästä versiosta tietoturvavaroituksen. ChilloutVR:n ohjeen mukaan ongelma koskee vain koottuja pelejä, ja editoria voi käyttää turvallisesti sisällön luomiseen.
+2. Luo Unity Hubissa kyseisellä versiolla projekti käyttäen mallia 3D (Built-In Render Pipeline). Toista renderöintiputkea käyttävässä projektissa avatarin materiaalit muuttuvat vaaleanpunaisiksi tai näyttävät pelissä vääränlaisilta.
+3. Lataa samalta sivulta Content Creation Kit ja tuo se valitsemalla Assets, Import Package, Custom Package. Unitylta kuluu CCK:n kääntämiseen noin minuutti.
+4. Avaa ChilloutVR CCK -valikko, valitse Control Panel ja kirjaudu ChilloutVR:n käyttäjänimellä ja Access Key -avaimella. Luo avain [Community Hubissa](https://hub.chilloutvr.net/) profiilin asetuksissa kohdassa Access Key Management. Tavallinen salasana ei kelpaa tässä.
+5. Asenna avatarin käyttämä varjostin ennen avatarin tuontia.
+6. Tuo avatarin Unity-paketti valitsemalla Assets, Import Package, Custom Package ja vedä sen prefab Project-ikkunasta Hierarchy-ikkunaan. Jos ilmeanimaatiot vietiin erilliseen tiedostoon, tuo myös se.
+
+Varjostimen asennustapa riippuu käytettävästä varjostimesta:
+
+| Varjostin | Asennus |
+| --- | --- |
+| lilToon, kun Git on asennettu | Valitse Window, Package Manager, pluspainike ja Add package from git URL. Liitä `https://github.com/lilxyzw/lilToon.git?path=Assets/lilToon#master` ja paina Add. Jos Unity ilmoittaa, ettei git-ohjelmatiedostoa löytynyt, asenna [Git](https://git-scm.com/downloads) ja käynnistä sitten Unity ja Unity Hub uudelleen. |
+| lilToon ilman Gitiä | Avaa [julkaisut](https://github.com/lilxyzw/lilToon/releases) ja lataa zip-tiedosto, jonka nimi alkaa tekstillä `jp.lilxyzw.liltoon`. Source code -tiedostot eivät sovellu tähän. Pura paketti kansioon, jota ei poisteta myöhemmin, valitse samasta valikosta Add package from disk ja avaa kansion sisältä `package.json`. |
+| Poiyomi | Lataa `.unitypackage` [julkaisuista](https://github.com/poiyomi/PoiyomiToonShader/releases) ja tuo se samaan tapaan kuin CCK. Valitse sama versio kuin VRChat-projektissa ja vältä pakettia, jonka nimessä on URP. Jos Consolessa näkyy tämän jälkeen punaisia virheilmoituksia, joissa on sana `ABI`, avaa Project-ikkunassa `_PoiyomiShaders`, Scripts, ThryEditor, External ja poista ThryExternal-tiedosto. Tällaisia virheitä esiintyy esimerkiksi Poiyomin versiosta 9.2.74 versioon 9.3.64 asti. |
+
+Poiyomi-materiaaleja ei tarvitse lukita käsin. Poiyomi lukitsee ne automaattisesti, kun CCK kokoaa avatarin. Jos valikkokohta tai animaatio muuttaa väriä tai jonkin muun materiaaliominaisuuden arvoa, napsauta kyseisen ominaisuuden nimeä materiaalissa hiiren kakkospainikkeella ja merkitse Animated (when locked) valituksi. Muutoin arvo pysyy pelissä samana. Jos arvot näkyvät harmaina, paina ensin materiaalin asetusten yläreunassa olevaa Unlock Shader -painiketta.
+
+Asenna Linuxissa ensin Unityn Windows Build Support -moduuli ja vaihda projektin kohdealustaksi Windows. Katso [Sisällön koonti CCK:lla Linuxissa](/linux#building-content-with-the-cck-on-linux).
+
+Console-ikkunassa ja avatarin Inspectorissa näkyy nyt puuttuvia skriptejä. Ne ovat VRChatin komponentteja, jotka poistetaan seuraavassa osiossa.
+
+## CVR Avatar -komponentin asetukset [#set-up-cvr-avatar]
+
+1. Napsauta avataria Hierarchy-ikkunassa hiiren kakkospainikkeella ja valitse Prefab, Unpack Completely, jotta avataria voi muokata vapaasti.
+2. Poista asut ja asusteet, joita ei tarvita. Piilotetutkin objektit sisältyvät lähetettävään avatariin, ja myös muiden pelaajien valinnainen Advanced Safety -asetus laskee ne mukaan (oletuksena 100 meshiä, katso [Sisällön rajat](/cck/content-limits)).
+3. Varmista, että avatar on sijainnissa 0, 0, 0.
+4. Valitse avatar, paina Add Component ja lisää CVR Avatar.
+5. Paina View Position -kentän vieressä olevaa Auto-painiketta ja Voice Position -kentän vieressä olevaa Auto-painiketta. Tarkista, että katselupiste on silmien välissä. Peli määrittää avatarin käyttäjän pituuden sen perusteella.
+6. Vedä kasvojen blendshapet sisältävä mesh Face Mesh -kenttään. Meshin nimi on usein Body, Face tai Head.
+7. Avaa Eye Blink Settings, valitse Use Blink Blendshapes ja valitse vasemman ja oikean silmän räpyttelyyn käytettävät blendshapet. Jos avatarissa on yksi yhteinen blendshape molemmille silmille, valitse se kahdesti. Käytä blendshapeja, joita mikään ilmeanimaatio ei käytä.
+8. Avaa Lip Sync Settings, valitse Use Lip Sync ja paina Auto Select Visemes. Toiminto etsii VRChat-avatarien suun 15 blendshapea `vrc.v_aa`-tyyppisten nimien perusteella. Täytä tyhjiksi jääneet rivit käsin.
+9. Avaa CCK:n Control Panel, siirry Builder-välilehdelle ja vieritä alas kohtaan Validations. Paina jokaisen punaisen ilmoituksen kohdalla Auto Fix, kunnes tekstinä on All good! No issues found. Varjostimia koskevissa ilmoituksissa ei ole Auto Fix -painiketta. Katso alla oleva taulukko.
+
+Avatarin suu voi liikkua ilman viseemien blendshapejakin. Valitse Lip Sync Mode -asetukseksi Single Blendshape ja valitse sitten suun avaava blendshape. Jos avatarin humanoidirigissä on määritetty leukaluu, asetukseksi voi valita myös Jaw Bone.
+
+### Validations-kohdan ilmoitukset [#what-validations-can-show]
+
+Punaisissa ilmoituksissa mainitut ongelmat on korjattava ennen koontia. Keltaiset ilmoitukset ovat neuvoja.
+
+| Ilmoituksen aihe | Väri | Toimenpide |
+| --- | --- | --- |
+| Puuttuvat skriptiviitteet | Punainen | Paina Auto Fix. Toiminto poistaa VRChatin komponenteista jäljelle jääneet viitteet. |
+| Puuttuvat tai toimimattomat varjostimet | Punainen | Auto Fix -toimintoa ei ole. Asenna materiaalin tarvitsema varjostin tai valitse materiaalille toinen varjostin. |
+| Blendshapejen normaalit | Punainen | Paina Auto Fix. |
+| Tekstuurit, joissa Read/Write on käytössä, mipmap-suoratoisto on pois käytöstä tai koko ylittää 8192 pikseliä | Punainen | Paina Auto Fix. Toiminto muuttaa kyseisten tekstuurien tuontiasetuksia. |
+| Kolmiot, materiaalipaikat ja tekstuurien muistinkäyttö | Keltainen | Avatar toimii, mutta kuormittaa muiden pelaajien laitteita enemmän. Poista tarpeettomia osia tai pienennä suurten tekstuurien Max Size -arvoa. |
+| Varjostimet, jotka eivät välttämättä tue stereorenderöintiä | Keltainen | Tällainen varjostin saattaa näkyä VR:ssä vain toiselle silmälle. Päivitä varjostin tai tarkista avatar VR-tilassa. |
+
+### Miksi iho näkyy vaatteiden läpi? [#skin-that-pokes-through-the-clothes]
+
+Monissa VRChat-avatareissa kehoa pienennetään vaatteiden alta blendshapeilla, joita ohjaa usein jokin VRChatin työkalu, esimerkiksi Modular Avatarin Shape Changer. Määritä ne uudessa projektissa käsin. Valitse kehon mesh, avaa sen Skinned Mesh Renderer -komponentista BlendShapes ja aseta pienentävien blendshapejen arvoksi 100 niissä kohdissa, joissa vaatteet peittävät ihon. Niiden nimissä on tavallisesti sanoja kuten `OFF`, `shrink` tai `hide`.
+
+Jos avatarilla on useita valikosta vaihdettavia asuja, blendshapejen on vaihduttava asujen mukana. Tallenna jokaiselle asulle oma animaatio, joka näyttää kyseisen asun vaatteet, piilottaa muut asut ja asettaa kunkin pienentävän blendshapen arvoksi `100` tai palauttaa sen arvoon `0`. Tee tämä vasta seuraavan osion jälkeen, sillä tallentamiseen tarvitaan siinä kopioitava Animator-ohjain. Animaation tallennusohje on osiossa [Ilmeet, joissa silmät ovat kiinni](#faces-with-closed-eyes). Valitse uutta animaatiota varten Animation-ikkunan vasemman reunan luettelosta Create New Clip. Käytä valmiita animaatioleikkeitä valikkokohdassa osion [Valikon vaihtovalinnat](#toggles-in-the-menu) ohjeen mukaan.
+
+## Käsieleisiin liitetyt ilmeet [#faces-on-hand-gestures]
+
+ChilloutVR kirjoittaa kummankin käden eleen arvon parametreihin `GestureLeft` ja `GestureRight`, mutta käyttää eri lukuja kuin VRChat. Siksi vanha FX-ohjain ei toimi sellaisenaan, vaikka sen ilmeanimaatiot toimivat.
+
+| Ele | VRChat | ChilloutVR |
+| --- | --- | --- |
+| Neutraali | `0` | `0` |
+| Nyrkki | `1` | `1` sekä kaikki luvut arvojen `0` ja `1` väliltä käden sulkeutuessa |
+| Avoin käsi | `2` | `-1` |
+| Osoitus etusormella | `3` | `4` |
+| V-merkki | `4` | `5` |
+| Rock-merkki | `5` | `6` |
+| Sormipistooli | `6` | `3` |
+| Peukku pystyssä | `7` | `2` |
+
+1. Etsi Project-ikkunasta `AvatarAnimator`, CCK:n Animator-ohjain, jossa on valmiina kävely- ja istumisanimaatiot sekä eleanimaatiot. Kopioi se näppäinyhdistelmällä Ctrl+C. Tyhjennä haku, avaa avatarin kansio, napsauta kansion tyhjää aluetta ja liitä kopio näppäinyhdistelmällä Ctrl+V. Anna kopiolle nimeksi esimerkiksi MyAvatarAnimator.
+2. Kaksoisnapsauta kopiota, lisää pluspainikkeella Face-niminen taso ja aseta rataskuvakkeen kautta sen Weight-arvoksi 1. Kun painoarvo on 0, tasolla ei ole vaikutusta.
+3. Luo ilmeanimaatioiden viereen tyhjä Neutral-niminen animaatio (napsauta hiiren kakkospainikkeella ja valitse Create, Animation). Jätä animaatio tyhjäksi.
+4. Napsauta Face-tasolla hiiren kakkospainikkeella ja valitse Create State, From New Blend Tree. Kaksoisnapsauta tilaa, valitse Blend Tree ja aseta sen parametriksi GestureRight.
+5. Lisää kaksi Motion-kenttää, poista Automate Thresholds -valinta ja aseta kynnysarvoiksi `-1` ja `0`. Lisää vielä kuusi kenttää, joille Unity antaa kynnysarvot arvoon `6` asti.
+6. Vedä Project-ikkunasta jokaiselle riville ilmeanimaatio ja arvon `0` riville tyhjä Neutral-animaatio. Valitse Neutral myös eleille, joihin ei liity ilmettä.
+
+<img className="guide-shot" style={{ maxWidth: "26rem" }} src="/images/avatars/port-blend-tree.webp" alt="Valmis Blend Tree Inspectorissa. Parametrina on GestureRight, ja kynnysarvoilla -1:stä 6:een on kahdeksan riviä. Jokaisella rivillä on ilmeanimaatio, arvon 0 rivillä Neutral, ja Automate Thresholds on pois käytöstä." width="710" height="812" loading="lazy" />
+
+Selvitä kunkin eleen VRChatissa käyttämä animaatio avaamalla VRChat-projektin FX-ohjain ja napsauttamalla sen eletasojen tiloja. Animaation nimi näkyy Motion-kentässä.
+
+Lisää vasemmalle kädelle toinen taso, jonka parametrina on `GestureLeft`. Kun molemmat kädet ohjaavat ilmettä, luettelossa alempana oleva taso on etusijalla.
+
+Ilmeet toimivat pelissä vasta, kun osion [Valikon vaihtovalinnat](#toggles-in-the-menu) vaiheet 1, 5 ja 6 on tehty. Tee nämä vaiheet myös silloin, kun vaihtovalintoja ei tarvita.
+
+:::caution[Älä jätä yhtään riviä None-tilaan]
+Jos arvon `0` rivillä ei ole animaatiota, Unity sekoittaa vierekkäisten rivien ilmeitä eikä avatarin ilme palaudu neutraaliksi.
+:::
+
+### Ilmeet, joissa silmät ovat kiinni [#faces-with-closed-eyes]
+
+Avatarin silmien räpyttely jatkuu ChilloutVR:ssä myös ilmeanimaation aikana. Jos ilme sulkee silmät valmiiksi, silmät saattavat aueta hetkittäin tai silmäluomet upota kasvoihin. Poista räpyttely käytöstä näissä animaatioissa:
+
+1. Valitse avatar Hierarchy-ikkunassa ja vedä kopioitu Animator-ohjain sen päälle. Unity sijoittaa ohjaimen Animator-komponenttiin, minkä jälkeen ohjaimen animaatiot näkyvät animaatioluettelossa. CCK jättää ohjaimen pois koonnista, joten kopio voi jäädä komponenttiin.
+2. Avaa Window, Animation, Animation ja valitse ilmeanimaatio ikkunan vasemmassa reunassa olevasta luettelosta.
+3. Paina punaista tallennuspainiketta. Avatarin polvet koukistuvat tallennuksen aikana, mikä on normaalia.
+4. Avaa Inspectorissa CVR Avatar -komponentin Eye Blink Settings ja poista Use Blink Blendshapes -valinta. Animaatioon ilmestyy asetusta vastaava rivi.
+5. Lopeta painamalla Preview ja toista vaiheet muille ilmeille, joissa silmät ovat kiinni.
+
+Sivulla [Käsieleet](/avatars/hand-gestures) kerrotaan, millä painikkeilla kukin ele tehdään. Sivulla [Animator-parametrit](/avatars/animator-parameters) käsitellään muita tietoja, joita peli välittää avatarin Animator-ohjaimelle, kuten `Grounded`, `Sitting` ja `AFK`.
+
+## Valikon vaihtovalinnat [#toggles-in-the-menu]
+
+CVR Avatar -komponentin Advanced Settings korvaa sekä Expressions-valikon että sen parametrit.
+
+1. Avaa CVR Avatar -komponentin Advanced Settings, valitse sen valintaruutu ja vedä kopioitu Animator-ohjain Base Controller -kenttään.
+2. Paina pluspainiketta, nimeä valikkokohta, jätä sen tyypiksi Toggle ja valitse oletusarvo. Valitse False kohteille, jotka ovat aluksi piilossa. Jokaisella valikkokohdalla on oltava oma Parameter-arvo, jonka CCK muodostaa nimen latinalaisista kirjaimista ja numeroista. Jos Parameter-kenttä jää tyhjäksi esimerkiksi japanin- tai venäjänkielisen nimen vuoksi tai sen arvo on sama kuin toisessa valikkokohdassa, napsauta Name-kentän vieressä olevaa pientä linkkikuvaketta ja kirjoita arvo itse. Käytä vain kirjaimia A:sta Z:aan ja numeroita 0:sta 9:ään.
+3. Lisää GameObject-kohde, vedä objekti siihen ja määritä, missä tilassa objekti on, kun vaihtovalinta on päällä.
+4. Lisää muut valikkokohdat. Pluspainike kopioi edellisen kohdan, joten vaihda sen nimi ja kohde sekä Parameter-arvo, jos se on määritetty käsin. Kunkin valikkokohdan punainen merkki on normaali eikä edellytä korjausta.
+5. Paina Create Controller. CCK luo animaatiot ja uuden Animator-ohjaimen, joka sisältää Face-tason ja vaihtovalinnat.
+6. Paina Attach created Override to Avatar. Avatar ottaa uuden ohjaimen käyttöön vasta tässä vaiheessa.
+
+<img className="guide-shot" style={{ maxWidth: "26rem" }} src="/images/avatars/port-menu-toggle.webp" alt="CVR Avatar -komponentin Advanced Settings, jossa Base Controller on määritetty ja valikossa on yksi Cat ears -niminen kohta. Sen tyyppi on Toggle, oletusarvo True ja GameObject-kohteena ovat korvat, joiden tila on True. Luettelon alla on Create Controller." width="678" height="985" loading="lazy" />
+
+Toista vaiheet 5 ja 6 aina, kun valikkokohtia tai kopioitua Animator-ohjainta muutetaan. Kun CCK ilmoittaa, että Animator on jo olemassa, valitse Override. Toiminto tyhjentää avatarin korvauspaikan, joten liittämispainike ilmestyy uudelleen ja sitä on painettava uudestaan.
+
+Use Animation Clip -valinnalla valikkokohta toistaa omia animaatioita objektien tilan vaihtamisen sijaan. Näin esimerkiksi vaatteita ja blendshapeja voi vaihtaa yhdessä. Valikkokohdat voivat olla myös pudotusvalikkoja, liukusäätimiä ja värivalintoja. Katso [CVR Avatar](/cck/components/cvr-avatar#input-types). Jos avatarilla on kaksi asua, niiden sijoittaminen samaan pudotusvalikkoon estää asujen samanaikaisen käytön. Synkronoituvilla parametreilla on yhteensä 3 200 bitin budjetti, ja Inspector näyttää käytössä olevien bittien määrän. Katso [AAS-synkronointi ja profiilit](/avatars/aas-bookkeeping).
+
+## Hiukset, korvat ja häntä [#hair-ears-and-tail]
+
+ChilloutVR tukee Dynamic Bonea ja Magica Clothia, jotka ovat maksullisia Unity Asset Store -resursseja. Dynamic Bone -komponentteja sisältävän avatarin koontiin riittää VRLabsin ilmainen [Dynamic Bones Stub](https://github.com/VRLabs/Dynamic-Bones-Stub/releases). Siinä on samat kentät, ja peli huolehtii liikkeestä. Tynkäversiossa osat eivät liiku editorissa. Liikkeen näkee editorissa vain maksullisella versiolla.
+
+VRChat-projektista selviää, missä luissa oli fysiikkasimulaatio. Valitse siellä jokainen PhysBone-komponentin sisältävä objekti. Root Transform -kenttä osoittaa ketjun ensimmäisen heiluvan luun. Jos kenttä on tyhjä, ensimmäinen heiluva luu on objekti itse. Jos VRChat-projektia ei ole, etsi luut nimien perusteella ja valitse hiusten, korvien, hännän tai hameen luuketjun ensimmäinen luu.
+
+1. Tuo tynkäpaketti kuten muutkin paketit.
+2. Valitse uudessa projektissa ketjun ensimmäinen luu, lisää Dynamic Bone -komponentti ja vedä luu Root-kenttään. Jos suoraan sen alla on useita luita, esimerkiksi hameen eri osien tai hupparin kahden nyörin luut, jätä Root tyhjäksi ja vedä kyseiset luut Roots-kenttään alla olevan hiuksia koskevan ohjeen mukaan.
+3. Määritä arvot alla olevien taulukoiden avulla.
+4. Jos osassa on vain yksi luu, aseta End Length -arvoksi `1`. Muuten simulaatiolla ei ole mitään liikutettavaa.
+
+<img className="guide-shot" style={{ maxWidth: "28rem" }} src="/images/avatars/port-dynamic-bone.webp" alt="Hännän Dynamic Bone -komponentti, jossa Root on Tail, Damping 0.1, Elasticity 0.1, Stiffness 0.7 ja Inert 0.6." width="680" height="548" loading="lazy" />
+
+Hiuksissa on usein monta suortuvaa, joita kaikkia voi liikuttaa yhdellä komponentilla. Lisää komponentti suortuvien yläpuolella olevaan objektiin, usein esimerkiksi `Hair_Root`-nimiseen luuhun, tai Head-luuhun, jos suortuvat ovat suoraan sen alla. Napsauta Inspectorin yläreunan lukkokuvaketta, jotta komponentti pysyy näkyvissä. Avaa suortuvien ryhmät Hierarchy-ikkunassa, valitse kunkin suortuvan ensimmäinen luu ja vedä kaikki valitut luut samalla kertaa Roots-kenttään. Napsauta lopuksi lukkokuvaketta uudelleen.
+
+| PhysBone | Dynamic Bone |
+| --- | --- |
+| Pull | Elasticity, periaate on suunnilleen sama: voima, joka palauttaa luuta lepoasentoon |
+| Spring (Momentum) | Damping-arvon vastakohta: suuri Spring vastaa vähäistä vaimennusta |
+| Stiffness | Ei vastinetta. Dynamic Bonen Stiffness tarkoittaa eri asiaa. |
+| Immobile | Inert: kuinka vähän avatarin oma liikkuminen vaikuttaa luuhun |
+| Limit ja Max Angle | Stiffness, katso seuraava taulukko |
+| Radius | Radius |
+| Gravity | Gravity, pieni negatiivinen Y-arvo |
+| Ignore Transforms | Exclusions |
+| Endpoint Position | End Length `1` |
+| PhysBone Collider | Dynamic Bone Collider |
+| Grab & Pose, Stretch & Squish, Parameter | Ei vastinetta |
+
+Dynamic Bonessa ei ole kulma-asetusta. Sen Stiffness-arvo rajoittaa luun kallistumista lepoasennosta, joten PhysBonen Max Angle -arvon voi muuntaa seuraavan taulukon avulla. VRChatissa hännän jokainen luu voi taipua edelliseen luuhun nähden määritetyn kulman verran, mutta Dynamic Bone pitää koko hännän kyseisen kulman rajoissa. Jos pitkä häntä tai pitkät hiukset liikkuvat liian vähän, pienennä Stiffness-arvoa.
+
+| Max Angle | Stiffness |
+| --- | --- |
+| 15 | 0.87 |
+| 30 | 0.74 |
+| 45 | 0.62 |
+| 60 | 0.5 |
+| 90 | 0.29 |
+| 120 | 0.13 |
+| Ei rajoitusta | 0 |
+
+Seuraavat arvot toimivat pienellä avatarilla, jolla on lyhyet hiukset ja pitkä häntä. Ne sopivat lähtökohdaksi myös muille avatareille:
+
+| Osa | Damping | Elasticity | Stiffness | Inert |
+| --- | --- | --- | --- | --- |
+| Hiukset | 0.2 | 0.1 | 0.85 | 0.3 |
+| Kissankorvat | 0.1 | 0.15 | 0.65 | 0.4 |
+| Pitkä häntä | 0.1 | 0.1 | 0.7 | 0.6 |
+| Hupparin nyörit | 0.2 | 0.15 | 0.9 | 0.6 |
+
+## Testaus pelissä [#test-it-in-the-game]
+
+1. Tallenna skene ja tarkista uudelleen Builderin Validations-kohta. Punaiset ilmoitukset estävät koonnin, ja myös keltaiset kannattaa lukea.
+2. Käynnistä ChilloutVR ja kirjaudu sisään, jos peliä ei ole aiemmin käynnistetty tällä tietokoneella.
+3. Napsauta Build & Upload -painikkeen vieressä olevaa nuolta, valitse Local Test ja paina Build & Test. Peli avautuu ja ottaa avatarin käyttöön. Avataria ei ole lähetetty, vaikka paneelissa lukee Build and upload complete.
+4. Siirry työpöytätilassa kolmannen persoonan näkymään painamalla Ctrl+T ja liikuta kameraa avatarin ympäri pitäen Alt-näppäintä painettuna. Pidä oikeaa Shift-näppäintä painettuna ja kokeile oikean käden eleitä numeronäppäimillä 1:stä 8:aan.
+5. Avaa Quick Menu Tab-näppäimellä, valitse Advanced Avatars ja kokeile vaihtovalintoja.
+6. Kävele ja käänny ja tarkista, liikkuvatko hiukset ja häntä halutulla tavalla.
+
+<img className="guide-shot" style={{ maxWidth: "28rem" }} src="/images/avatars/port-local-test.webp" alt="Builder-sivun loppuosa. Validations-kohdassa lukee All good! No issues found, ja Build &amp; Upload -painikkeen vieressä olevasta pienestä nuolesta on avattu valikko, jossa näkyvät Online Publish ja Local Test." width="724" height="530" loading="lazy" />
+
+Testibuildia käytettäessä muut pelaajat näkevät varahahmon. Katso [Paikallisten buildien testaus](/cck/testing-and-performance#testing-local-builds).
+
+| Oire | Toimenpide |
+| --- | --- |
+| Materiaalit ovat vaaleanpunaisia | Varjostin puuttuu tai projektissa on eri renderöintiputki. Asenna materiaaleissa määritetty varjostin tai aloita uudelleen Built-In Render Pipeline -renderöintiputkella. |
+| Iho näkyy vaatteiden läpi | Määritä pienentävät blendshapet [aiemman ohjeen](#skin-that-pokes-through-the-clothes) mukaan. |
+| Vaatteet tai hiukset eivät seuraa kehon liikkeitä | Nämä osat on liitetty Modular Avatarilla tai VRCFurylla. Vie avatar VRChat-projektista [sivun alussa olevan ohjeen](#get-the-avatar-as-a-unity-package) mukaan. |
+| Avatar on aivan liian pieni tai liian pitkä | View Position on liian korkealla tai liian matalalla. Sijoita se silmien väliin. |
+| Ilme ei palaudu neutraaliksi | Blend Treen arvon `0` rivillä on None. |
+| Mikään ele ei muuta ilmettä | Face-tason Weight on 0 tai uutta Animator-ohjainta ei ole liitetty avatariin. |
+| Suljetut silmät aukeavat yhtäkkiä tai silmäluomet katoavat | Poista räpyttely käytöstä animaatiossa. Katso [Ilmeet, joissa silmät ovat kiinni](#faces-with-closed-eyes). |
+| Vaihtovalinnalla ei ole vaikutusta | Paina uudelleen Create Controller ja Attach created Override to Avatar. |
+| Hiukset tai häntä eivät liiku | Pienennä Stiffness- ja Inert-arvoja ja aseta yhden luun ketjujen End Length -arvoksi `1`. |
+| Hiukset tai häntä heiluvat hallitsemattomasti | Suurenna Stiffness-, Damping- tai Inert-arvoa. |
+
+## Avatarin lähettäminen [#upload-it]
+
+1. Valitse Builderin nuolivalikosta jälleen Online Publish.
+2. Anna avatarille nimi, lisää kuva ja valitse avataria vastaavat sisältötunnisteet.
+3. Paina Build & Upload, lue molempien Legal Assurance -valintaruutujen tekstit, merkitse ruudut valituiksi ja paina Upload.
+4. Tallenna skene lähetyksen valmistuttua, sillä skene sisältää nyt avatarin tunnisteen.
+
+Avaa pelissä päävalikko Esc-näppäimellä, valitse Avatars ja sitten My Avatars. Avatar näkyy siellä. Ota se käyttöön painamalla Change Avatar. Heti lähetyksen jälkeen avatarin tilalla saattaa näkyä jonkin aikaa varahahmo, kunnes ChilloutVR:n palvelimet ovat [käsitelleet avatarin](/cck/content-filtering#server-processing).
+
+Uusi avatar on yksityinen. Muut pelaajat näkevät avatarin, kun sen lähettänyt pelaaja käyttää sitä. Vain kyseinen pelaaja voi ottaa avatarin käyttöön. Avatarin julkaiseminen Community Hubissa sallii sen käytön kaikille, joten tarkista, salliiko lisenssi sen.
+
+Kun avataria on myöhemmin tarpeen muuttaa, muokkaa sitä samassa projektissa ja paina uudelleen Build & Upload. Avatarin tunniste on tallennettu CVR Avatar -komponentin vieressä olevaan [CVR Asset Info](/cck/components/cvr-asset-info) -komponenttiin. Kun tunniste pysyy samana, lähetys päivittää olemassa olevan avatarin uuden avatarin luomisen sijaan.
+
+## Aiheesta lisää [#related]
+
+Sivu [CVR Avatar](/cck/components/cvr-avatar) kuvaa komponentin kaikki kentät, [Toissijainen liike](/avatars/dynamics) Dynamic Bone -komponenttien toiminnan pelissä ja [Sisällön rajat](/cck/content-limits) avatarin sallitut komponentit ja kokorajat. Maailmojen tekijöille vastaava skriptien siirto-opas on [UdonSharpin ja CVR WASM:n vastaavuudet](/wasm/udonsharp-mapping).

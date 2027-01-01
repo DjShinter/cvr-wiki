@@ -2,12 +2,22 @@
 title: "Avatares"
 description: "Animator de avatares: parámetros básicos, gestos, ranuras de sustitución, seguimiento facial OSC, flujos, sincronización AAS, ocultación y Lookalikes."
 tags: [avatars, runtime, animator, overview]
-sourceHash: "c5be29eff834"
+sourceHash: "549a15af4a5f"
 ---
 
 Estas páginas explican cómo funciona un avatar dentro del juego: qué parámetros escribe el juego en su `Animator`, cómo llegan sus valores a los demás jugadores, qué significa cada valor de gesto, qué ranuras de sustitución y capas utiliza el juego, qué mecanismos pueden modificar un parámetro y qué ven los demás jugadores cuando no se muestra el avatar.
 
 La mayoría de las guías recoge un grupo reducido de parámetros básicos (`MovementX`, `MovementY`, `Emote`, `Grounded`, `GestureLeft`, `GestureRight` y otros), pero el conjunto es más amplio. El juego también controla `Swimming`, `AFK`, `IsLocal`, `IsFriend`, `DistanceTo`, `VelocityX/Y/Z`, `IsAnimatorEnabled` y más parámetros, siempre que estén declarados con el nombre correspondiente.
+
+## Primeros pasos [#start-here]
+
+<CardGrid>
+  <LinkCard
+    title="Adaptación de un avatar de VRChat"
+    description="Desde un proyecto de Unity vacío hasta el uso del avatar de VRChat en el juego: exportación, configuración de expresiones faciales, controles de menú y física del pelo, pruebas y subida."
+    href="/avatars/port-from-vrchat/"
+  />
+</CardGrid>
 
 ## Referencia [#reference]
 

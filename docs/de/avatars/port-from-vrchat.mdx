@@ -1,0 +1,262 @@
+---
+title: "VRChat-Avatar nach ChilloutVR portieren"
+description: "VRChat-Avatar mit CCK 4 nach ChilloutVR portieren: Export, Einrichtung von CVR Avatar, Handgesten, Menü-Toggles und Dynamic Bones sowie Test und Upload."
+tags: [avatars, vrchat, porting, guide]
+source: "ABI.CCK.Components.CVRAvatar (Assembly-CSharp.dll)"
+sourceHash: "53610d83201b"
+---
+
+Ein VRChat-Avatar enthält bereits den Großteil dessen, was ChilloutVR benötigt: das Modell, seine Materialien, Gesichtsanimationen sowie Blendshapes für Blinzeln und Mundbewegungen. Die VRChat-Komponenten müssen dagegen einmalig in einem neuen Projekt durch ihre Entsprechungen in ChilloutVR ersetzt werden. Diese Anleitung beschreibt den gesamten Ablauf vom leeren Unity-Projekt bis zur Verwendung des Avatars im Spiel und wurde mit CCK 4.0.4 und Unity 2022.3.58f1 überprüft.
+
+Vor der Portierung ist die Lizenz des Avatars zu prüfen. Manche Creator gestatten die Nutzung auf anderen Plattformen nur für den persönlichen Gebrauch, andere schließen sie ganz aus. Ein privater Upload und die Freigabe des Avatars zur öffentlichen Nutzung sind lizenzrechtlich getrennt zu betrachten.
+
+| In VRChat | In ChilloutVR |
+| --- | --- |
+| Avatar Descriptor | [CVR Avatar](/cck/components/cvr-avatar) |
+| Lippensynchronisierung und Augenlider im Deskriptor | Lip Sync Settings und Eye Blink Settings in CVR Avatar |
+| FX-Layer | Eigene Layer in einer Kopie des CCK-Controllers `AvatarAnimator` |
+| Expressions-Menü und Parameter | Advanced Settings in CVR Avatar |
+| PhysBones | Dynamic Bone oder Magica Cloth (siehe [Dynamiksimulation](/avatars/dynamics)) |
+| Contacts | [CVR Pointer](/cck/components/cvr-pointer) und [CVR Advanced Avatar Settings Trigger](/cck/components/cvr-advanced-avatar-settings-trigger) |
+| VRChat-Constraints | Unity-eigene Constraint-Komponenten |
+| Head Chop | [FPR Exclusion](/cck/components/fpr-exclusion) |
+| Parameter Driver und Tracking Control | Die Zustandsverhalten [Animator Driver](/cck/state-behaviours/animator-driver) und [Body Control](/cck/state-behaviours/body-control) |
+
+Das VRChat-SDK, Modular Avatar und VRCFury werden im ChilloutVR-Projekt nicht benötigt.
+
+## Export des Avatars als Unity-Paket [#get-the-avatar-as-a-unity-package]
+
+Liegt eine beim Kauf erhaltene `.unitypackage`-Datei vor und wurde der Avatar noch nicht verändert, lässt sich diese Datei direkt im nächsten Abschnitt verwenden. Eine Ausnahme sind Avatare, deren Kleidung oder Haare mit Modular Avatar oder VRCFury befestigt sind. Ohne diese Tools folgen die betreffenden Teile den Bewegungen des Körpers nicht. Ein solcher Avatar muss zunächst in ein VRChat-Projekt mit den entsprechenden Tools importiert und von dort exportiert werden.
+
+Wurde der Avatar bereits in einem VRChat-Projekt mit eigener Kleidung ausgestattet oder anderweitig angepasst, wird er ebenfalls von dort exportiert. Welche Vorbereitungen dafür nötig sind, hängt von den verwendeten Tools ab.
+
+| Verwendete Tools | Vorbereitung im VRChat-Projekt |
+| --- | --- |
+| Keines der beiden Tools | Keine Vorbereitung nötig. Der Avatar lässt sich direkt exportieren. |
+| Modular Avatar | Den Avatar auswählen und Tools, Modular Avatar, Manual bake avatar wählen. Neben dem Avatar entsteht eine fertige Kopie mit integrierter Kleidung. Diese Kopie exportieren. |
+| VRCFury | Den Avatar auswählen und Tools, VRCFury, Build an Editor Test Copy wählen. Anschließend die erzeugten Dateien wie unten beschrieben verschieben und die Kopie exportieren. |
+| Beide | Zuerst Manual bake avatar ausführen, dann die erzeugte Kopie auswählen und daraus die VRCFury-Testkopie erstellen. |
+
+VRCFury speichert die Dateien seiner Testkopie unter Packages. Da Unity aus diesem Bereich keine Dateien exportieren kann, würde die Kopie beim Export ihre Meshes und Materialien verlieren. Darauf weist lediglich eine Warnung im Fenster Console hin. Im Project-Fenster Packages, VRCFury Temp Files, Builds öffnen und die darin enthaltenen Ordner in einen Ordner unter Assets ziehen. Falls unter Packages auch das zu Modular Avatar gehörende Non-Destructive Modular Framework aufgeführt ist, ebenso mit den Ordnern in dessen Verzeichnis `__Generated` verfahren. Unity verschiebt die Dateien, und die Kopie verwendet sie weiterhin.
+
+Anschließend wird der Avatar bzw. seine Kopie exportiert:
+
+1. Den Avatar bzw. seine Kopie aus dem Fenster Hierarchy in einen Ordner im Project-Fenster ziehen. Falls Unity nachfragt, Original Prefab auswählen.
+2. Mit der rechten Maustaste auf das neue Prefab klicken und Export Package auswählen.
+3. Include dependencies aktiviert lassen und alle Skripte in der Liste abwählen. Neuere Unity-Versionen bieten dafür das Kontrollkästchen Include all scripts.
+4. Export auswählen und die Datei speichern.
+5. Nach dem Ausführen von Manual bake avatar oder dem Erstellen einer Testkopie zusätzlich den Ordner mit den ursprünglichen Gesichtsanimationen des Avatars mit der rechten Maustaste anklicken und auf dieselbe Weise exportieren, da die Animationen in der Kopie fehlen können. Sie werden für die Handgesten benötigt. Daher später beide Dateien importieren.
+
+Ein Shader, der als Paket installiert wurde, etwa über den Creator Companion, ist im Export nicht enthalten, da Unity keine Dateien aus dem Ordner Packages exportieren kann. Der Shader wird ohnehin im neuen Projekt installiert.
+
+## Vorbereitung des ChilloutVR-Projekts [#prepare-the-chilloutvr-project]
+
+1. Die offizielle Seite [Einrichtung von Unity und CCK](https://docs.chilloutvr.net/cck/setup/) öffnen und Unity 2022.3.58f1 über die dortige Schaltfläche Unity Hub installieren. Unity Hub kennzeichnet diese Version mit einer Sicherheitswarnung. Laut der ChilloutVR-Dokumentation betrifft das Problem ausschließlich mit Unity erstellte Spiele, während sich der Editor sicher zur Erstellung von Inhalten verwenden lässt.
+2. In Unity Hub ein Projekt mit dieser Version und der Vorlage 3D (Built-In Render Pipeline) erstellen. In einem Projekt mit einer anderen Render-Pipeline erscheinen die Materialien des Avatars im Spiel pink oder werden fehlerhaft dargestellt.
+3. Das Content Creation Kit von derselben Seite herunterladen und über Assets, Import Package, Custom Package importieren. Unity benötigt etwa eine Minute zum Kompilieren.
+4. Im Menü ChilloutVR CCK den Eintrag Control Panel öffnen und sich mit dem ChilloutVR-Benutzernamen und dem Access Key anmelden. Der Schlüssel wird im [Community Hub](https://hub.chilloutvr.net/) in den Profileinstellungen unter Access Key Management erstellt. Eine Anmeldung mit dem Passwort ist hier nicht möglich.
+5. Den vom Avatar verwendeten Shader vor dem Import des Avatars installieren.
+6. Das Unity-Paket des Avatars über Assets, Import Package, Custom Package importieren und sein Prefab aus dem Project-Fenster in das Fenster Hierarchy ziehen. Falls die Gesichtsanimationen als zweite Datei exportiert wurden, auch diese importieren.
+
+Die Installation hängt vom verwendeten Shader ab:
+
+| Shader | Installation |
+| --- | --- |
+| lilToon, mit installiertem Git | Window, Package Manager und über die Plus-Schaltfläche Add package from git URL wählen. `https://github.com/lilxyzw/lilToon.git?path=Assets/lilToon#master` einfügen und Add auswählen. Falls Unity meldet, dass keine ausführbare Git-Datei gefunden wurde, [Git](https://git-scm.com/downloads) installieren und Unity sowie Unity Hub neu starten. |
+| lilToon, ohne Git | Die [Releases von lilToon](https://github.com/lilxyzw/lilToon/releases) öffnen und die ZIP-Datei herunterladen, deren Name mit `jp.lilxyzw.liltoon` beginnt. Die Dateien mit der Bezeichnung Source code sind dafür ungeeignet. Das Archiv in einen dauerhaft verfügbaren Ordner entpacken, im selben Menü Add package from disk wählen und im entpackten Ordner die Datei `package.json` öffnen. |
+| Poiyomi | Die `.unitypackage`-Datei aus den [Releases von Poiyomi](https://github.com/poiyomi/PoiyomiToonShader/releases) herunterladen und wie das CCK importieren. Dabei dieselbe Version wie im VRChat-Projekt verwenden und kein Paket mit URP im Namen auswählen. Falls anschließend im Fenster Console rote Fehlermeldungen erscheinen, die `ABI` enthalten, wie etwa bei den Versionen 9.2.74 bis 9.3.64, im Project-Fenster `_PoiyomiShaders`, Scripts, ThryEditor, External öffnen und die Datei ThryExternal löschen. |
+
+Poiyomi sperrt die Materialien beim Erstellen des Avatars durch das CCK automatisch. Wenn ein Menüeintrag oder eine Animation eine Farbe oder eine andere Materialeigenschaft ändert, muss die betreffende Eigenschaft zuvor als animierbar gekennzeichnet werden. Dazu wird mit der rechten Maustaste auf ihren Namen im Material geklickt und der Eintrag Animated (when locked) aktiviert. Andernfalls bleibt ihr Wert im Spiel unverändert. Sind die Werte ausgegraut, muss das Material zunächst über die Schaltfläche Unlock Shader oben im Material-Inspector entsperrt werden.
+
+Unter Linux muss zunächst das Unity-Modul Windows Build Support installiert und das Projekt auf Windows umgestellt werden (siehe [Inhalte mit dem CCK unter Linux erstellen](/linux#building-content-with-the-cck-on-linux)).
+
+Die Unity-Konsole und der Inspector des Avatars zeigen nun fehlende Skripte an. Dabei handelt es sich um die VRChat-Komponenten, die im nächsten Abschnitt entfernt werden.
+
+## Einrichtung von CVR Avatar [#set-up-cvr-avatar]
+
+1. Mit der rechten Maustaste auf den Avatar im Fenster Hierarchy klicken und Prefab, Unpack Completely auswählen, damit sich der Avatar frei bearbeiten lässt.
+2. Nicht benötigte Outfits und Zubehörteile löschen. Ausgeblendete Objekte sind weiterhin Teil des Uploads und werden auch bei der optionalen Einstellung Advanced Safety anderer Spieler mitgezählt (standardmäßig 100 Meshes, siehe [Inhaltsgrenzen](/cck/content-limits)).
+3. Sicherstellen, dass der Avatar an der Position 0, 0, 0 steht.
+4. Den Avatar auswählen und über Add Component die Komponente CVR Avatar hinzufügen.
+5. Jeweils Auto neben View Position und Voice Position auswählen. Prüfen, ob die Blickposition zwischen den Augen liegt. Anhand dieser Position wird die Körpergröße im Spiel bestimmt.
+6. Das Mesh mit den Blendshapes für das Gesicht auf Face Mesh ziehen. Es trägt häufig den Namen Body, Face oder Head.
+7. Eye Blink Settings öffnen, Use Blink Blendshapes aktivieren und die Blendshapes für das linke und rechte Auge auswählen. Besitzt der Avatar nur ein Blendshape für beide Augen, dieses zweimal auswählen. Blendshapes verwenden, die von keiner Gesichtsanimation angesteuert werden.
+8. Lip Sync Settings öffnen, Use Lip Sync aktivieren und Auto Select Visemes auswählen. Die Funktion erkennt die fünfzehn Viseme von VRChat-Avataren anhand von Namen wie `vrc.v_aa`. Leere Einträge von Hand ausfüllen.
+9. Das CCK Control Panel öffnen, zu Builder wechseln und nach unten zu Validations scrollen. Bei jedem roten Eintrag Auto Fix auswählen, bis die Meldung All good! No issues found erscheint. Für Meldungen zu Shadern ist Auto Fix nicht verfügbar (siehe folgende Tabelle).
+
+Auch ohne Visem-Blendshapes kann der Avatar den Mund bewegen. Dazu Lip Sync Mode auf Single Blendshape setzen und das Blendshape zum Öffnen des Mundes auswählen. Bei einem Humanoid-Rig mit Kieferknochen eignet sich auch Jaw Bone.
+
+### Meldungen unter Validations [#what-validations-can-show]
+
+Rote Einträge müssen vor dem Build behoben werden. Gelbe Einträge enthalten Hinweise.
+
+| Gegenstand der Meldung | Farbe | Maßnahme |
+| --- | --- | --- |
+| Fehlende Skriptverweise | Rot | Auto Fix auswählen. Die Funktion entfernt die verbliebenen Verweise auf VRChat-Komponenten. |
+| Fehlende oder fehlerhafte Shader | Rot | Auto Fix ist nicht verfügbar. Den benötigten Shader installieren oder dem Material einen anderen zuweisen. |
+| Blendshape-Normalen | Rot | Auto Fix auswählen. |
+| Texturen mit Read/Write, ohne Streaming-Mipmaps oder mit mehr als 8192 Pixeln pro Seite | Rot | Auto Fix auswählen. Die Funktion ändert die Importeinstellungen dieser Texturen. |
+| Dreiecke, Material-Slots und Texturspeicher | Gelb | Der Avatar funktioniert, belastet aber die Systeme anderer Spieler stärker. Nicht benötigte Teile entfernen oder Max Size bei großen Texturen verringern. |
+| Shader, die möglicherweise kein Stereo-Rendering unterstützen | Gelb | Ein solcher Shader wird in VR unter Umständen nur auf einem Auge dargestellt. Den Shader aktualisieren oder den Avatar in VR prüfen. |
+
+### Warum ragt die Haut durch die Kleidung? [#skin-that-pokes-through-the-clothes]
+
+Bei vielen VRChat-Avataren wird der Körper unter der Kleidung mithilfe von Blendshapes verkleinert. Oft werden diese durch ein VRChat-Tool wie Shape Changer von Modular Avatar umgeschaltet. Im neuen Projekt werden die Blendshapes von Hand eingestellt. Dazu das Körper-Mesh auswählen, BlendShapes in dessen Skinned Mesh Renderer öffnen und die Blendshapes zum Verkleinern des Körpers überall dort auf 100 setzen, wo die Kleidung die Haut bedeckt. Ihre Namen enthalten häufig Begriffe wie `OFF`, `shrink` oder `hide`.
+
+Wenn sich mehrere Outfits im Menü umschalten lassen, müssen sich die Blendshapes entsprechend ändern. Dazu wird pro Outfit eine Animation aufgezeichnet, die die zugehörige Kleidung einblendet, alle anderen Outfits ausblendet und jedes Blendshape zum Verkleinern des Körpers auf `100` oder zurück auf `0` setzt. Die Animationen werden erst nach dem nächsten Abschnitt aufgezeichnet, da hierzu die dort angelegte Kopie des Controllers benötigt wird. Die Aufnahme einer Animation ist unter [Gesichtsausdrücke mit geschlossenen Augen](#faces-with-closed-eyes) beschrieben. Eine neue Animation lässt sich über Create New Clip in der Liste links im Fenster Animation anlegen. Die fertigen Animationsclips werden wie unter [Toggles im Menü](#toggles-in-the-menu) beschrieben im Menüeintrag verwendet.
+
+## Gesichtsausdrücke bei Handgesten [#faces-on-hand-gestures]
+
+ChilloutVR schreibt die Geste jeder Hand in `GestureLeft` und `GestureRight`, verwendet dabei aber andere Zahlenwerte als VRChat. Daher lässt sich der bisherige FX-Controller nicht unverändert übernehmen, seine Gesichtsanimationen dagegen schon.
+
+| Geste | VRChat | ChilloutVR |
+| --- | --- | --- |
+| Neutral | `0` | `0` |
+| Faust | `1` | `1` sowie alle Werte zwischen `0` und `1` beim Schließen der Hand |
+| Offene Hand | `2` | `-1` |
+| Zeigegeste | `3` | `4` |
+| Victory-Zeichen | `4` | `5` |
+| Rock-and-Roll-Zeichen | `5` | `6` |
+| Fingerpistole | `6` | `3` |
+| Daumen hoch | `7` | `2` |
+
+1. Im Project-Fenster nach `AvatarAnimator` suchen. Dieser CCK-Controller enthält bereits Animationen zum Gehen und Sitzen sowie Emotes. Den Controller mit Strg+C kopieren. Die Suche zurücksetzen, den Ordner des Avatars öffnen, auf eine freie Fläche klicken und die Kopie mit Strg+V einfügen. Die Kopie umbenennen, beispielsweise in MyAvatarAnimator.
+2. Die Kopie per Doppelklick öffnen, über die Plus-Schaltfläche einen Layer namens Face hinzufügen und über das Zahnradsymbol dessen Weight auf 1 setzen. Bei einer Gewichtung von 0 hat der Layer keine Wirkung.
+3. Neben den Gesichtsanimationen eine leere Animation namens Neutral erstellen (Rechtsklick, Create, Animation) und leer lassen.
+4. Im Layer Face mit der rechten Maustaste klicken und Create State, From New Blend Tree wählen. Den Zustand per Doppelklick öffnen, den Blend Tree auswählen und GestureRight als Parameter einstellen.
+5. Zwei Motion-Felder hinzufügen, Automate Thresholds deaktivieren und die Schwellenwerte auf `-1` und `0` setzen. Sechs weitere Felder hinzufügen, die Unity bis `6` durchnummeriert.
+6. Aus dem Project-Fenster auf jede Zeile eine Gesichtsanimation ziehen, auf die Zeile für `0` die leere Animation Neutral. Gesten ohne eigenen Gesichtsausdruck ebenfalls Neutral zuweisen.
+
+<img className="guide-shot" style={{ maxWidth: "26rem" }} src="/images/avatars/port-blend-tree.webp" alt="Der fertige Blend Tree im Inspector mit dem Parameter GestureRight und acht Zeilen mit Schwellenwerten von -1 bis 6. Jede Zeile enthält eine Gesichtsanimation, die Zeile für 0 enthält Neutral. Automate Thresholds ist deaktiviert." width="710" height="812" loading="lazy" />
+
+Welche Animation VRChat für eine Geste verwendet hat, lässt sich im VRChat-Projekt nachsehen. Dazu den FX-Controller öffnen und die Zustände in den Gesten-Layern anklicken. Das Feld Motion zeigt jeweils den Namen der Animation.
+
+Für die linke Hand wird ein zweiter Layer mit `GestureLeft` angelegt. Wenn beide Hände einen Gesichtsausdruck auslösen, hat der weiter unten in der Liste stehende Layer Vorrang.
+
+Die Gesichtsausdrücke funktionieren im Spiel erst nach Ausführung der Schritte 1, 5 und 6 unter [Toggles im Menü](#toggles-in-the-menu). Diese Schritte sind auch dann erforderlich, wenn keine Toggles benötigt werden.
+
+:::caution[Keine Zeile auf None belassen]
+Fehlt in der Zeile für `0` eine Animation, mischt Unity die Gesichtsausdrücke der benachbarten Zeilen. Dadurch kehrt der Avatar nie zum neutralen Gesichtsausdruck zurück.
+:::
+
+### Gesichtsausdrücke mit geschlossenen Augen [#faces-with-closed-eyes]
+
+ChilloutVR steuert das Blinzeln auch während einer Gesichtsanimation weiter. Schließt die Animation bereits die Augen, können sie sich kurz öffnen oder die Lider im Gesicht versinken. In diesen Animationen wird das Blinzeln wie folgt deaktiviert:
+
+1. Den Avatar im Fenster Hierarchy auswählen und die Kopie des Controllers darauf ziehen. Unity weist sie dem Animator zu und führt erst dann die zugehörigen Animationen auf. Da das CCK den Controller beim Build nicht übernimmt, kann er dort zugewiesen bleiben.
+2. Window, Animation, Animation öffnen und die Gesichtsanimation aus der Liste links auswählen.
+3. Die rote Aufnahmeschaltfläche betätigen. Während der Aufnahme beugt der Avatar die Knie. Das ist normal.
+4. Im Inspector die Eye Blink Settings in CVR Avatar öffnen und Use Blink Blendshapes deaktivieren. Die Animation erhält dafür eine neue Zeile.
+5. Die Aufnahme mit Preview beenden und den Vorgang für die übrigen Gesichtsanimationen wiederholen, die die Augen schließen.
+
+Unter [Handgesten](/avatars/hand-gestures) sind die Tasten für die jeweiligen Gesten beschrieben. Die Seite [Animator-Parameter](/avatars/animator-parameters) behandelt die weiteren vom Spiel gesetzten Parameter des Controllers, etwa `Grounded`, `Sitting` oder `AFK`.
+
+## Toggles im Menü [#toggles-in-the-menu]
+
+Die Option Advanced Settings in CVR Avatar ersetzt sowohl das Expressions-Menü als auch dessen Parameter.
+
+1. Advanced Settings in CVR Avatar öffnen, das Kontrollkästchen aktivieren und die Kopie des Controllers auf Base Controller ziehen.
+2. Die Plus-Schaltfläche betätigen, den Eintrag benennen, den Typ auf Toggle belassen und den Standardwert auswählen. Für zunächst ausgeblendete Objekte False verwenden. Jeder Eintrag benötigt einen eindeutigen Wert im Feld Parameter. Das CCK erzeugt diesen aus den lateinischen Buchstaben und Ziffern im Namen. Bleibt das Feld Parameter leer, etwa bei einem japanischen oder russischen Namen, oder enthält es denselben Wert wie ein anderer Eintrag, auf das kleine Verknüpfungssymbol neben Name klicken und einen eigenen Parameter eingeben. Dabei nur die Buchstaben A bis Z und die Ziffern 0 bis 9 verwenden.
+3. Ein GameObject-Ziel hinzufügen, das Objekt darauf ziehen und den Zustand festlegen, den es bei aktiviertem Toggle annehmen soll.
+4. Die übrigen Einträge hinzufügen. Die Plus-Schaltfläche kopiert jeweils den letzten Eintrag. Deshalb dessen Namen und Ziel sowie gegebenenfalls den manuell eingegebenen Wert unter Parameter ersetzen. Die rote Markierung in jedem Eintrag ist normal und erfordert keine Korrektur.
+5. Create Controller auswählen. Das CCK erstellt die Animationen und einen neuen Controller mit dem Layer Face und den Toggles.
+6. Attach created Override to Avatar auswählen. Erst danach verwendet der Avatar den neuen Controller.
+
+<img className="guide-shot" style={{ maxWidth: "26rem" }} src="/images/avatars/port-menu-toggle.webp" alt="Advanced Settings in CVR Avatar mit zugewiesenem Base Controller und einem Menüeintrag namens Cat ears. Der Typ ist Toggle, der Standardwert ist True und die Ohren sind als GameObject-Ziel mit dem Zustand True eingetragen. Unter der Liste befindet sich Create Controller." width="678" height="985" loading="lazy" />
+
+Nach jeder Änderung an den Einträgen oder der Kopie des Controllers müssen die Schritte 5 und 6 wiederholt werden. Meldet das CCK, dass bereits ein Animator vorhanden ist, muss Override ausgewählt werden. Dadurch wird der Override-Slot des Avatars geleert, sodass die Schaltfläche zum Zuweisen erneut erscheint und betätigt werden muss.
+
+Mit Use Animation Clip spielt ein Eintrag eigene Animationen ab, anstatt Objekte umzuschalten. So lassen sich beispielsweise Kleidung und Blendshapes gemeinsam ändern. Als Einträge sind auch Auswahlmenüs, Schieberegler und Farben möglich (siehe [CVR Avatar](/cck/components/cvr-avatar#input-types)). Bei einem Avatar mit zwei Outfits verhindert ein Auswahlmenü mit beiden Outfits, dass sie gleichzeitig getragen werden. Alle synchronisierten Parameter teilen sich ein Budget von 3200 Bit. Der Inspector zeigt die Anzahl der belegten Bits an (siehe [AAS-Synchronisierung und Profile](/avatars/aas-bookkeeping)).
+
+## Haare, Ohren und Schwanz [#hair-ears-and-tail]
+
+ChilloutVR unterstützt Dynamic Bone und Magica Cloth, beides kostenpflichtige Assets aus dem Unity Asset Store. Zum Erstellen eines Avatars mit Dynamic Bone genügt der kostenlose [Dynamic Bones Stub](https://github.com/VRLabs/Dynamic-Bones-Stub/releases) von VRLabs. Er enthält dieselben Felder, und das Spiel übernimmt die Bewegung. Die Bewegungen im Editor lassen sich nur mit der kostenpflichtigen Version darstellen.
+
+Im VRChat-Projekt lässt sich erkennen, welche Knochen physikalisch simuliert wurden. Dazu jedes Objekt mit einer PhysBone-Komponente auswählen. Root Transform gibt den ersten beweglichen Knochen an. Ist das Feld leer, handelt es sich um das Objekt selbst. Ohne VRChat-Projekt lässt sich der jeweils erste Knochen der Haare, der Ohren, des Schwanzes oder des Rocks anhand der Knochennamen ermitteln.
+
+1. Den Stub wie die anderen Pakete importieren.
+2. Den ersten beweglichen Knochen im neuen Projekt auswählen, die Komponente Dynamic Bone hinzufügen und den Knochen auf Root ziehen. Sind ihm mehrere Knochen direkt untergeordnet, etwa die ersten Knochen der einzelnen Knochenketten eines Rocks oder der beiden Kordeln eines Kapuzenpullovers, Root leer lassen und diese Knochen stattdessen auf Roots ziehen, wie unten für die Haare beschrieben.
+3. Die Werte anhand der folgenden Tabellen einstellen.
+4. Wenn das betreffende Teil nur einen Knochen besitzt, End Length auf `1` setzen. Andernfalls ist keine Bewegung möglich.
+
+<img className="guide-shot" style={{ maxWidth: "28rem" }} src="/images/avatars/port-dynamic-bone.webp" alt="Die Komponente Dynamic Bone an einem Schwanz mit Tail als Root, Damping 0.1, Elasticity 0.1, Stiffness 0.7 und Inert 0.6." width="680" height="548" loading="lazy" />
+
+Haare bestehen aus vielen Strähnen, die sich mit einer einzigen Komponente bewegen lassen. Die Komponente wird am übergeordneten Objekt der Strähnen hinzugefügt, häufig an einem Knochen mit einem Namen wie `Hair_Root`. Sind die Strähnen direkt Head untergeordnet, wird die Komponente dort hinzugefügt. Damit die Komponente sichtbar bleibt, oben im Inspector auf das Schlosssymbol klicken. Anschließend im Fenster Hierarchy die Strähnengruppen aufklappen, den ersten Knochen jeder Strähne auswählen und alle gemeinsam auf Roots ziehen. Zum Abschluss erneut auf das Schlosssymbol klicken.
+
+| PhysBone | Dynamic Bone |
+| --- | --- |
+| Pull | Elasticity, mit ähnlicher Wirkung: die Rückstellkraft des Knochens |
+| Spring (Momentum) | Eine starke Federwirkung entspricht einer geringen Dämpfung (Damping) und umgekehrt. |
+| Stiffness | Keine Entsprechung, da Stiffness in Dynamic Bone eine andere Bedeutung hat. |
+| Immobile | Inert: Wie stark der Knochen die Fortbewegung des Avatarträgers ignoriert. |
+| Limit mit Max Angle | Stiffness, siehe nächste Tabelle |
+| Radius | Radius |
+| Gravity | Gravity, ein kleiner negativer Y-Wert |
+| Ignore Transforms | Exclusions |
+| Endpoint Position | End Length `1` |
+| PhysBone Collider | Dynamic Bone Collider |
+| Grab & Pose, Stretch & Squish, Parameter | Keine Entsprechung |
+
+Dynamic Bone besitzt keine Einstellung für Winkelgrenzen. Stiffness begrenzt die Auslenkung eines Knochens gegenüber seiner Ruhepose. Daher lässt sich Max Angle aus PhysBone anhand der folgenden Tabelle umrechnen. In VRChat gilt der eingestellte Maximalwinkel für jeden Knochen eines Schwanzes relativ zum jeweils vorangehenden Knochen, während bei Dynamic Bone der gesamte Schwanz innerhalb dieses Winkels bleibt. Bewegt sich ein langer Schwanz oder langes Haar zu wenig, sollte Stiffness verringert werden.
+
+| Max Angle | Stiffness |
+| --- | --- |
+| 15 | 0.87 |
+| 30 | 0.74 |
+| 45 | 0.62 |
+| 60 | 0.5 |
+| 90 | 0.29 |
+| 120 | 0.13 |
+| Ohne Begrenzung | 0 |
+
+Die folgenden Werte haben sich bei einem kleinen Avatar mit kurzen Haaren und einem langen Schwanz bewährt und eignen sich als Ausgangspunkt für andere Avatare:
+
+| Körperteil oder Zubehör | Damping | Elasticity | Stiffness | Inert |
+| --- | --- | --- | --- | --- |
+| Haare | 0.2 | 0.1 | 0.85 | 0.3 |
+| Katzenohren | 0.1 | 0.15 | 0.65 | 0.4 |
+| Langer Schwanz | 0.1 | 0.1 | 0.7 | 0.6 |
+| Kordeln eines Kapuzenpullovers | 0.2 | 0.15 | 0.9 | 0.6 |
+
+## Test im Spiel [#test-it-in-the-game]
+
+1. Die Szene speichern und unter Validations im Builder erneut die Meldungen prüfen. Rote Einträge verhindern den Build. Gelbe Einträge enthalten Hinweise, die berücksichtigt werden sollten.
+2. ChilloutVR einmal starten und sich anmelden, sofern dies auf dem verwendeten PC noch nie geschehen ist.
+3. Den Pfeil neben Build & Upload anklicken, Local Test wählen und Build & Test auswählen. Das Spiel öffnet sich mit dem Avatar. Trotz der Meldung Build and upload complete wurde nichts hochgeladen.
+4. Im Desktop-Modus Strg+T drücken, um in die Third-Person-Perspektive zu wechseln, und Alt gedrückt halten, um die Kamera um den Avatar zu bewegen. Für die Gesten der rechten Hand die rechte Umschalttaste gedrückt halten und 1 bis 8 drücken.
+5. Das Quick Menu mit Tab öffnen, Advanced Avatars wählen und die Toggles testen.
+6. Gehen und sich drehen, um die Bewegung von Haaren und Schwanz zu prüfen.
+
+<img className="guide-shot" style={{ maxWidth: "28rem" }} src="/images/avatars/port-local-test.webp" alt="Der untere Teil der Builder-Seite. Unter Validations steht All good! No issues found. Das Menü am kleinen Pfeil neben Build &amp; Upload zeigt die Auswahlmöglichkeiten Online Publish und Local Test." width="724" height="530" loading="lazy" />
+
+Andere Spieler sehen die Ersatzfigur, solange der Avatar als Test-Build getragen wird (siehe [Testen lokaler Builds](/cck/testing-and-performance#testing-local-builds)).
+
+| Symptom | Maßnahme |
+| --- | --- |
+| Materialien erscheinen pink | Der Shader fehlt oder das Projekt verwendet eine andere Render-Pipeline. Den in den Materialien angegebenen Shader installieren oder ein Projekt mit der Built-In Render Pipeline neu erstellen. |
+| Haut ist durch die Kleidung sichtbar | Die Blendshapes zum Verkleinern des Körpers einstellen (siehe [oben](#skin-that-pokes-through-the-clothes)). |
+| Kleidung oder Haare folgen den Bewegungen des Körpers nicht | Diese Teile sind mit Modular Avatar oder VRCFury befestigt. Den Avatar wie [zu Beginn beschrieben](#get-the-avatar-as-a-unity-package) aus einem VRChat-Projekt exportieren. |
+| Der Avatar ist deutlich zu klein oder zu groß | View Position liegt zu hoch oder zu niedrig. Die Position zwischen die Augen setzen. |
+| Das Gesicht kehrt nie zum neutralen Ausdruck zurück | Die Zeile für `0` im Blend Tree steht auf None. |
+| Keine Geste ändert den Gesichtsausdruck | Weight des Layers Face steht auf 0 oder der neue Controller ist nicht zugewiesen. |
+| Geschlossene Augen öffnen sich kurz oder verschwinden | Das Blinzeln in der betreffenden Animation deaktivieren (siehe [Gesichtsausdrücke mit geschlossenen Augen](#faces-with-closed-eyes)). |
+| Ein Toggle hat keine Wirkung | Create Controller und Attach created Override to Avatar erneut auswählen. |
+| Haare oder Schwanz wirken starr | Stiffness und Inert verringern und bei Teilen mit nur einem Knochen End Length auf `1` setzen. |
+| Haare oder Schwanz bewegen sich unkontrolliert | Stiffness, Damping oder Inert erhöhen. |
+
+## Upload [#upload-it]
+
+1. Im Builder über den Pfeil wieder auf Online Publish umschalten.
+2. Einen Namen eingeben, ein Avatarbild hinzufügen und die passenden Inhalts-Tags auswählen.
+3. Build & Upload auswählen, die Erklärungen unter Legal Assurance lesen, beide Kontrollkästchen aktivieren und Upload auswählen.
+4. Nach Abschluss des Uploads die Szene speichern, da sie nun die Avatar-ID enthält.
+
+Im Spiel wird das Main Menu mit Esc geöffnet. Unter Avatars und anschließend My Avatars erscheint der eigene Avatar, zu dem sich über Change Avatar wechseln lässt. Unmittelbar nach dem Upload kann vorübergehend die Ersatzfigur erscheinen, bis die Server von ChilloutVR den [Avatar verarbeitet haben](/cck/content-filtering#server-processing).
+
+Ein neuer Avatar ist privat. Andere Spieler sehen ihn am Avatarträger, verwenden kann ihn aber nur der Besitzer. Die Veröffentlichung im Community Hub macht den Avatar für alle nutzbar. Daher muss vorab geprüft werden, ob die Lizenz das erlaubt.
+
+Für spätere Änderungen wird der Avatar im selben Projekt bearbeitet und über Build & Upload erneut hochgeladen. Die Avatar-ID ist in der Komponente [CVR Asset Info](/cck/components/cvr-asset-info) neben CVR Avatar gespeichert. Solange die ID erhalten bleibt, wird der vorhandene Avatar aktualisiert, ohne einen zweiten anzulegen.
+
+## Verwandte Themen [#related]
+
+[CVR Avatar](/cck/components/cvr-avatar) erläutert alle Felder der Komponente, [Dynamiksimulation](/avatars/dynamics) die Verarbeitung von Dynamic Bones im Spiel und [Inhaltsgrenzen](/cck/content-limits) die zulässigen Komponenten und Größen eines Avatars. Für die Erstellung von Welten enthält die Seite [Portierungsreferenz für UdonSharp und CVR WASM](/wasm/udonsharp-mapping) eine entsprechende Übersicht für Skripte.

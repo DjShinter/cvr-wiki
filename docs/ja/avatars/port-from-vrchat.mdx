@@ -1,0 +1,262 @@
+---
+title: "VRChat アバターの ChilloutVR への移植"
+description: "CCK 4 を使って VRChat アバターを ChilloutVR に移植する手順を解説します。エクスポートから CVR Avatar、ハンドジェスチャー、メニューのトグル、Dynamic Bones の設定、テスト、アップロードまでを扱います。"
+tags: [avatars, vrchat, porting, guide]
+source: "ABI.CCK.Components.CVRAvatar (Assembly-CSharp.dll)"
+sourceHash: "53610d83201b"
+---
+
+VRChat 用のアバターには、モデル、マテリアル、表情アニメーション、まばたきや口の形状など、ChilloutVR で必要なものがほとんどそろっています。VRChat 専用のコンポーネントは引き継げないため、新しいプロジェクトで ChilloutVR の対応する機能を設定します。このガイドでは空の Unity プロジェクトからゲーム内でのアバターの装着までを解説します。CCK 4.0.4 と Unity 2022.3.58f1 で動作を確認しています。
+
+作業を始める前にアバターの利用規約を確認します。他のプラットフォームでの利用を個人利用に限って許可しているクリエイターもいれば、許可していないクリエイターもいます。個人用にアップロードする場合と、誰でも使えるように公開する場合とでは、許可される範囲が異なります。
+
+| VRChat での機能 | ChilloutVR での機能 |
+| --- | --- |
+| Avatar Descriptor | [CVR Avatar](/cck/components/cvr-avatar) |
+| Avatar Descriptor のリップシンクとまぶたの設定 | CVR Avatar の Lip Sync Settings と Eye Blink Settings |
+| FX レイヤー | CCK の `AvatarAnimator` のコピーに独自のレイヤーを追加 |
+| Expressions メニューとパラメーター | CVR Avatar の Advanced Settings |
+| PhysBones | Dynamic Bone または Magica Cloth（[揺れもののシミュレーション](/avatars/dynamics)を参照） |
+| Contacts | [CVR Pointer](/cck/components/cvr-pointer) と [CVR Advanced Avatar Settings Trigger](/cck/components/cvr-advanced-avatar-settings-trigger) |
+| VRChat の Constraint | Unity 標準の Constraint コンポーネント |
+| Head Chop | [FPR Exclusion](/cck/components/fpr-exclusion) |
+| Parameter Driver と Tracking Control | [Animator Driver](/cck/state-behaviours/animator-driver) と [Body Control](/cck/state-behaviours/body-control) ステートビヘイビア |
+
+ChilloutVR のプロジェクトには VRChat SDK、Modular Avatar、VRCFury は必要ありません。
+
+## アバターの Unity パッケージの用意 [#get-the-avatar-as-a-unity-package]
+
+購入先から `.unitypackage` が配布されていて、アバターを一度も改変していない場合は、そのファイルを使って次のセクションへ進みます。ただし、Modular Avatar や VRCFury で衣装や髪を取り付けるアバターは例外です。これらのツールがないと衣装や髪が体に追従しないため、必要なツールを導入済みの VRChat 用のプロジェクトにアバターをインポートし、そこからエクスポートします。
+
+衣装の追加や改変を済ませたアバターが VRChat 用のプロジェクトにある場合も、そこからエクスポートします。事前に必要な操作は、アバターが使用しているツールによって異なります。
+
+| 使用しているツール | VRChat 用のプロジェクトでの事前準備 |
+| --- | --- |
+| どちらのツールも未使用 | そのままアバターをエクスポートします。 |
+| Modular Avatar | アバターを選択し、Tools > Modular Avatar > Manual bake avatar を選択します。衣装が統合された完成状態のコピーがアバターの隣に作成されます。そのコピーをエクスポートします。 |
+| VRCFury | アバターを選択し、Tools > VRCFury > Build an Editor Test Copy を選択します。その後、生成されたファイルを以下の手順で移動し、コピーをエクスポートします。 |
+| 両方 | 先に Manual bake avatar を実行し、ベイクしたコピーを選択してから VRCFury のテスト用コピーを生成します。 |
+
+VRCFury はテスト用コピーのファイルを Packages 内に保存します。Unity はこの場所からファイルをエクスポートできないため、そのままでは Console に警告が出るだけで、コピーのメッシュやマテリアルが失われます。Project ウィンドウで Packages > VRCFury Temp Files > Builds を開き、その中にあるすべてのフォルダーを Assets 内のフォルダーへドラッグします。Modular Avatar に付属する Non-Destructive Modular Framework も Packages に表示されている場合は、その `__Generated` 内のフォルダーも同様に移動します。Unity がファイルを移動し、コピーは移動後もそれらを参照し続けます。
+
+続いてアバターまたはそのコピーをエクスポートします。
+
+1. Hierarchy から Project ウィンドウ内のフォルダーへドラッグします。Unity に選択を求められたら Original Prefab を選択します。
+2. 作成されたプレハブを右クリックし、Export Package を選択します。
+3. Include dependencies にチェックを入れたまま、一覧のすべてのスクリプトのチェックを外します。新しいバージョンの Unity では Include all scripts という一つのチェックボックスで切り替えられます。
+4. Export を押し、ファイルを保存します。
+5. ベイクした場合やテスト用コピーを作成した場合は、元のアバターの表情アニメーションが入ったフォルダーも右クリックし、同じ方法でエクスポートします。アバターのコピーには表情アニメーションが含まれていないことがあります。ハンドジェスチャーの設定に必要なので、後で両方のファイルをインポートします。
+
+Creator Companion などでパッケージとしてインストールしたシェーダーは、Unity では Packages フォルダー内のファイルをエクスポートできないため、エクスポートには含まれません。シェーダーは新しいプロジェクトで改めてインストールします。
+
+## ChilloutVR 用のプロジェクトの準備 [#prepare-the-chilloutvr-project]
+
+1. 公式の [Unity と CCK のセットアップ](https://docs.chilloutvr.net/cck/setup/) ページを開き、ページ内の Unity Hub ボタンから Unity 2022.3.58f1 をインストールします。Unity Hub ではこのバージョンにセキュリティ警告が表示されます。ChilloutVR の公式ドキュメントでは、問題がビルド済みのゲームにのみ影響することと、コンテンツの制作にはこのバージョンのエディターを安全に使用できることが説明されています。
+2. Unity Hub でそのバージョンと 3D (Built-In Render Pipeline) テンプレートを選び、プロジェクトを作成します。別のレンダーパイプラインのプロジェクトでは、ゲーム内でアバターのマテリアルがピンク色になったり、意図した見た目にならなかったりします。
+3. 同じページから Content Creation Kit をダウンロードし、Assets > Import Package > Custom Package からインポートします。Unity でのコンパイルには 1 分ほどかかります。
+4. ChilloutVR CCK メニューから Control Panel を開き、ChilloutVR のユーザー名と Access Key でサインインします。[Community Hub](https://hub.chilloutvr.net/) のプロフィール設定にある Access Key Management からキーを作成できます。ここではパスワードでのサインインはできません。
+5. アバターをインポートする前に、使用しているシェーダーをインストールします。
+6. Assets > Import Package > Custom Package からアバターの Unity パッケージをインポートし、Project ウィンドウのプレハブを Hierarchy にドラッグします。表情アニメーションを別のファイルにエクスポートした場合は、それもインポートします。
+
+シェーダーによってインストール方法が異なります。
+
+| シェーダー | インストール方法 |
+| --- | --- |
+| lilToon（PC に Git がある場合） | Window > Package Manager を開き、プラスボタンから Add package from git URL を選択します。`https://github.com/lilxyzw/lilToon.git?path=Assets/lilToon#master` を貼り付け、Add を押します。git の実行ファイルが見つからないと Unity に表示された場合は [Git](https://git-scm.com/downloads) をインストールし、Unity と Unity Hub を再起動します。 |
+| lilToon（Git がない場合） | [リリースページ](https://github.com/lilxyzw/lilToon/releases) を開き、Source code のファイルではなく、ファイル名が `jp.lilxyzw.liltoon` で始まる ZIP ファイルをダウンロードします。今後も保存しておくフォルダーに展開し、先ほどと同じメニューから Add package from disk を選択して、その中の `package.json` を開きます。 |
+| Poiyomi | [リリースページ](https://github.com/poiyomi/PoiyomiToonShader/releases) から `.unitypackage` をダウンロードし、CCK と同じ方法でインポートします。VRChat 用のプロジェクトで使用しているバージョンを選び、名前に URP が含まれるパッケージは避けます。バージョン 9.2.74 から 9.3.64 などでは、インポート後に Console に `ABI` を含む赤色のエラーが表示されることがあります。この場合は Project ウィンドウで `_PoiyomiShaders` > Scripts > ThryEditor > External を開き、ThryExternal ファイルを削除します。 |
+
+Poiyomi のマテリアルを手動でロックする必要はありません。CCK がアバターをビルドする際に Poiyomi が自動でロックします。メニューの項目やアニメーションから色などのマテリアルの値を変更する場合は、マテリアルで対象のプロパティ名を右クリックし、Animated (when locked) にチェックを入れます。設定していない値はゲーム内で変化しません。値がグレーアウトしている場合は、先にマテリアルの上部にある Unlock Shader を押します。
+
+Linux では先に Unity の Windows Build Support モジュールをインストールし、プロジェクトのビルドターゲットを Windows に切り替えます。詳しくは [Linux での CCK を使ったコンテンツのビルド](/linux#building-content-with-the-cck-on-linux) を参照します。
+
+この時点では Console とアバターの Inspector に、スクリプトが欠落しているコンポーネントが表示されます。これらは VRChat のコンポーネントで、次のセクションで除去します。
+
+## CVR Avatar の設定 [#set-up-cvr-avatar]
+
+1. Hierarchy でアバターを右クリックし、Prefab > Unpack Completely を選択して自由に編集できる状態にします。
+2. 使用しない衣装やアクセサリーを削除します。非表示のオブジェクトもアップロードに含まれ、他のプレイヤーが任意で使用する Advanced Safety の設定でも数に含まれます（既定ではメッシュ 100 個。[コンテンツの上限](/cck/content-limits)を参照）。
+3. アバターの位置が 0, 0, 0 になっていることを確認します。
+4. アバターを選択し、Add Component を押して CVR Avatar を追加します。
+5. View Position の横の Auto と Voice Position の横の Auto を押します。視点が両目の間にあることを確認します。ゲーム内での身長はこの位置を基準に算出されます。
+6. 表情用のブレンドシェイプがあるメッシュを Face Mesh にドラッグします。多くの場合、Body、Face、Head などの名前が付いています。
+7. Eye Blink Settings を開き、Use Blink Blendshapes にチェックを入れ、左右の目のまばたき用ブレンドシェイプを選択します。両目を閉じるブレンドシェイプが一つだけある場合は、左右とも同じものを選びます。表情アニメーションで使われていないブレンドシェイプを選択します。
+8. Lip Sync Settings を開き、Use Lip Sync にチェックを入れて Auto Select Visemes を押します。`vrc.v_aa` などの名前をもとに、VRChat アバターの口の形状を表す 15 個のブレンドシェイプが選択されます。空欄のままの行は手動で設定します。
+9. CCK の Control Panel を開き、Builder に移動して Validations までスクロールします。All good! No issues found と表示されるまで、赤色の項目すべてで Auto Fix を押します。シェーダーに関する項目には Auto Fix がないため、次の表を参照します。
+
+ビジーム用のブレンドシェイプがないアバターでも口を動かせます。Lip Sync Mode を Single Blendshape にして口を開くブレンドシェイプを選択するか、ヒューマノイド設定で顎のボーンが割り当てられている場合は Jaw Bone を選択します。
+
+### Validations の表示内容 [#what-validations-can-show]
+
+赤色の項目はビルド前に解決する必要があり、黄色の項目は推奨事項です。
+
+| 項目の内容 | 色 | 対処方法 |
+| --- | --- | --- |
+| スクリプト参照の欠落 | 赤 | Auto Fix を押します。残っている VRChat のコンポーネントが除去されます。 |
+| シェーダーの欠落や破損 | 赤 | Auto Fix はありません。マテリアルに必要なシェーダーをインストールするか、別のシェーダーを選択します。 |
+| ブレンドシェイプの法線 | 赤 | Auto Fix を押します。 |
+| Read/Write が有効、ミップマップストリーミングが無効、または 8192 ピクセルを超えるテクスチャ | 赤 | Auto Fix を押します。対象のテクスチャのインポート設定が変更されます。 |
+| 三角形数、マテリアルスロット、テクスチャのメモリ使用量 | 黄 | アバターは動作しますが、他のプレイヤーの PC への負荷が高くなります。不要な部分を削除するか、大きなテクスチャの Max Size を下げます。 |
+| ステレオ描画に対応していない可能性があるシェーダー | 黄 | VR では片目にしか表示されないことがあります。シェーダーを更新するか、VR でアバターの見た目を確認します。 |
+
+### 衣装から肌が突き抜ける場合はどう対処しますか？ [#skin-that-pokes-through-the-clothes]
+
+多くの VRChat アバターでは、衣装の下の体をブレンドシェイプで縮めており、Modular Avatar の Shape Changer などの VRChat 用ツールでその値を切り替えています。新しいプロジェクトでは手動で設定します。体のメッシュを選択し、Skinned Mesh Renderer の BlendShapes を開いて、衣装で覆われている部分を縮めるブレンドシェイプの値を 100 にします。これらの名前には通常 `OFF`、`shrink`、`hide` などの文字が入っています。
+
+メニューで複数の衣装を切り替えるアバターでは、衣装に合わせてブレンドシェイプの値も変更する必要があります。衣装ごとに、その衣装を表示して他の衣装を非表示にし、体を縮めるすべてのブレンドシェイプの値を `100` にするか `0` に戻すアニメーションを一つ記録します。この作業は次のセクションの手順を済ませてから行います。次のセクションでコピーするコントローラーを使用するためです。記録方法は [目を閉じる表情](#faces-with-closed-eyes) で解説しています。新しいアニメーションを作成するには、Animation ウィンドウの左側の一覧から Create New Clip を選択します。[メニューのトグル](#toggles-in-the-menu) で説明する方法で、完成したクリップをメニューの項目に設定します。
+
+## ハンドジェスチャーによる表情の切り替え [#faces-on-hand-gestures]
+
+ChilloutVR は左右の手のジェスチャーを `GestureLeft` と `GestureRight` に書き込みますが、VRChat とは値の対応が異なります。表情アニメーション自体は流用できますが、従来の FX コントローラーはそのままでは動作しません。
+
+| ジェスチャー | VRChat | ChilloutVR |
+| --- | --- | --- |
+| ニュートラル | `0` | `0` |
+| 握りこぶし | `1` | `1`（手を握る途中は `0` から `1` の連続値） |
+| 開いた手 | `2` | `-1` |
+| 指差し | `3` | `4` |
+| V サイン（ピース） | `4` | `5` |
+| ロックンロール | `5` | `6` |
+| 指鉄砲 | `6` | `3` |
+| サムズアップ | `7` | `2` |
+
+1. Project ウィンドウで `AvatarAnimator` を検索します。これは歩行や着席、エモートを備えた CCK のコントローラーです。Ctrl+C でコピーします。検索を解除してアバターのフォルダーを開き、空白部分をクリックして Ctrl+V で貼り付けます。コピーの名前を MyAvatarAnimator などに変更します。
+2. コピーをダブルクリックし、プラスボタンで Face という名前のレイヤーを追加します。歯車のメニューで Weight を 1 に設定します。0 のままではレイヤーが機能しません。
+3. 表情アニメーションと同じ場所に Neutral という名前の空のアニメーションを作成します（右クリックして Create > Animation）。中身は空のままにします。
+4. Face レイヤー内で右クリックし、Create State > From New Blend Tree を選択します。ステートをダブルクリックしてブレンドツリーを選択し、パラメーターを GestureRight に設定します。
+5. Motion の欄を二つ追加し、Automate Thresholds のチェックを外して、しきい値を `-1` と `0` に設定します。さらに六つの欄を追加すると、Unity が `6` までの値を割り当てます。
+6. Project ウィンドウから各行に表情アニメーションをドラッグし、`0` の行には空の Neutral を設定します。表情を割り当てないジェスチャーにも Neutral を設定します。
+
+<img className="guide-shot" style={{ maxWidth: "26rem" }} src="/images/avatars/port-blend-tree.webp" alt="完成したブレンドツリーの Inspector。パラメーターは GestureRight で、-1 から 6 までのしきい値を持つ 8 行があります。各行には表情アニメーションが設定され、0 の行には Neutral が設定されています。Automate Thresholds のチェックは外れています。" width="710" height="812" loading="lazy" />
+
+VRChat で各ジェスチャーにどのアニメーションを使っていたかを調べるには、VRChat 用のプロジェクトで FX コントローラーを開き、ジェスチャー用レイヤーの各ステートをクリックします。Motion フィールドにアニメーションの名前が表示されます。
+
+左手用には `GestureLeft` を使う二つ目のレイヤーを追加します。左右の手のジェスチャーで同時に表情を表示した場合は、レイヤーの一覧で下にあるほうが優先されます。
+
+表情アニメーションがゲーム内で動作するようになるのは、[メニューのトグル](#toggles-in-the-menu) の手順 1、5、6 を実行した後です。トグルを作成しない場合も、この三つの手順は必要です。
+
+:::caution[すべての行の None を解消]
+`0` の行にアニメーションが設定されていないと、Unity が隣接する行の表情をブレンドするため、アバターがニュートラルな表情に戻らなくなります。
+:::
+
+### 目を閉じる表情 [#faces-with-closed-eyes]
+
+ChilloutVR では表情アニメーションの再生中もまばたきが続きます。目を閉じる表情では一瞬目が開いたり、まぶたが顔にめり込んだりすることがあります。次の手順で該当するアニメーションのまばたきを無効にします。
+
+1. Hierarchy でアバターを選択し、コピーしたコントローラーをそのアバターにドラッグします。Unity がコントローラーを Animator に設定すると、そのアニメーションが一覧に表示されるようになります。ここで設定したコントローラーは CCK のビルドに含まれないため、Animator に割り当てたままで構いません。
+2. Window > Animation > Animation を開き、左側の一覧から表情アニメーションを選択します。
+3. 赤い記録ボタンを押します。記録中にアバターが膝を曲げるのは正常な動作です。
+4. Inspector で CVR Avatar の Eye Blink Settings を開き、Use Blink Blendshapes のチェックを外します。アニメーションにこの項目の行が追加されます。
+5. Preview を押して記録を終了し、目を閉じる他の表情でも同じ操作を繰り返します。
+
+各ジェスチャーのボタン操作は [ハンドジェスチャー](/avatars/hand-gestures) で確認できます。`Grounded`、`Sitting`、`AFK` など、ゲームがコントローラーに渡すその他の値については [Animator パラメーター](/avatars/animator-parameters) を参照します。
+
+## メニューのトグル [#toggles-in-the-menu]
+
+CVR Avatar の Advanced Settings は、VRChat の Expressions メニューとパラメーターの両方に相当します。
+
+1. CVR Avatar の Advanced Settings を開き、チェックボックスにチェックを入れて、コピーしたコントローラーを Base Controller にドラッグします。
+2. プラスボタンを押し、項目に名前を付けます。種類は Toggle のままにして既定値を選択します。最初から非表示にするものには False を使います。項目ごとに固有の Parameter が必要です。CCK は項目名に含まれる英数字を使って Parameter を生成します。日本語やロシア語の名前を使った場合など、Parameter が空欄のままか、他の項目と重複している場合は、Name の横にある小さなリンクアイコンをクリックし、手動で入力します。使用できるのは A から Z までの英字と 0 から 9 までの数字のみです。
+3. GameObject の対象を追加してオブジェクトをドラッグし、トグルがオンのときの状態を設定します。
+4. 他の項目も追加します。プラスボタンは最後の項目を複製するので、名前と対象を変更します。Parameter を手動で入力していた場合は、その値も変更します。各項目に赤いマークが付くのは正常なので、修正する必要はありません。
+5. Create Controller を押します。CCK がアニメーションと、Face レイヤーおよびトグルを含む新しいコントローラーを生成します。
+6. Attach created Override to Avatar を押します。この操作で初めて、アバターに新しいコントローラーが適用されます。
+
+<img className="guide-shot" style={{ maxWidth: "26rem" }} src="/images/avatars/port-menu-toggle.webp" alt="CVR Avatar の Advanced Settings。Base Controller が設定済みで、Cat ears というメニュー項目があります。種類は Toggle、既定値は True で、耳の GameObject が対象として設定され、状態は True です。一覧の下に Create Controller があります。" width="678" height="985" loading="lazy" />
+
+メニューの項目やコピーしたコントローラーを変更するたびに、手順 5 と 6 を繰り返します。CCK から既存の Animator についての確認が表示されたら Override を選択します。これによりアバターのオーバーライドスロットが空になるため、Attach created Override to Avatar ボタンが再び表示されます。このボタンをもう一度押す必要があります。
+
+Use Animation Clip を使うと、オブジェクトを切り替える代わりに独自のアニメーションを再生できます。たとえば衣装とブレンドシェイプを同時に切り替えられます。ドロップダウン、スライダー、色の項目も作成できます（[CVR Avatar](/cck/components/cvr-avatar#input-types)を参照）。衣装が二つあるアバターでは、両方を一つのドロップダウンにまとめておけば、同時に着用してしまうことを防げます。同期対象の全パラメーターで 3200 ビットを共有し、その使用量が Inspector に表示されます（[AAS の同期と保存](/avatars/aas-bookkeeping)を参照）。
+
+## 髪、耳、尻尾の揺れもの [#hair-ears-and-tail]
+
+ChilloutVR は Unity Asset Store の有料アセットである Dynamic Bone と Magica Cloth に対応しています。Dynamic Bone を使ったアバターをビルドするだけなら、VRLabs が無料で配布している [Dynamic Bones Stub](https://github.com/VRLabs/Dynamic-Bones-Stub/releases) で十分です。同じフィールドが用意されており、揺れもののシミュレーションはゲームが行います。スタブを使う場合、エディター内では揺れものが動きません。エディターで動きを確認できるのは有料版のみです。
+
+どのボーンに物理演算が設定されていたかは、VRChat 用のプロジェクトで確認できます。PhysBone が付いている各オブジェクトを選択します。Root Transform に指定されているのが、揺れる部分の先頭のボーンです。空欄の場合は、そのオブジェクト自体が先頭のボーンです。VRChat 用のプロジェクトがない場合は、ボーンの名前を手掛かりに、髪、耳、尻尾、スカートの先頭のボーンを探します。
+
+1. 他のパッケージと同じ方法でスタブをインポートします。
+2. 新しいプロジェクトで、先ほど確認した先頭のボーンを選択し、Dynamic Bone コンポーネントを追加して、そのボーンを Root にドラッグします。スカートの各部分やパーカーの 2 本のひものように、そのボーンの直下から複数のボーンチェーンが伸びている場合は、Root を空欄にして、各チェーンの先頭のボーンを Roots にドラッグします。詳しい手順は後述の髪の設定を参照します。
+3. 以下の表を参考に各値を設定します。
+4. ボーンが一つしかない部分では End Length を `1` に設定します。設定しないと揺れる部分がありません。
+
+<img className="guide-shot" style={{ maxWidth: "28rem" }} src="/images/avatars/port-dynamic-bone.webp" alt="尻尾の Dynamic Bone コンポーネント。Root は Tail、Damping は 0.1、Elasticity は 0.1、Stiffness は 0.7、Inert は 0.6 です。" width="680" height="548" loading="lazy" />
+
+髪には多数の毛束がありますが、一つのコンポーネントでまとめて動かせます。コンポーネントは毛束の親オブジェクト（多くの場合は `Hair_Root` などの名前のボーン）に追加します。Head の直下に毛束がある場合は Head に追加します。Inspector の上部にある鍵のアイコンをクリックし、コンポーネントの表示を固定します。Hierarchy で毛束のグループを展開し、各毛束の先頭のボーンをまとめて選択して Roots にドラッグします。設定が終わったら鍵のアイコンをもう一度クリックします。
+
+| PhysBone | Dynamic Bone |
+| --- | --- |
+| Pull | Elasticity。ボーンを元に戻す力で、ほぼ同じ意味です。 |
+| Spring (Momentum) | Damping とは逆の関係です。Spring が大きいほど Damping は小さくなります。 |
+| Stiffness | 対応する項目なし。Dynamic Bone の Stiffness は意味が異なります。 |
+| Immobile | Inert。歩行など、アバター自身の移動の影響をどの程度無視するかを決めます。 |
+| Limit の Max Angle | Stiffness。次の表を参照します。 |
+| Radius | Radius |
+| Gravity | Gravity。Y に小さな負の値を設定します。 |
+| Ignore Transforms | Exclusions |
+| Endpoint Position | End Length を `1` に設定 |
+| PhysBone Collider | Dynamic Bone Collider |
+| Grab & Pose, Stretch & Squish, Parameter | 対応する機能なし |
+
+Dynamic Bone には角度の設定がありません。Stiffness でボーンがレストポーズからどの程度まで傾くかを制限できるため、次の表を使って PhysBone の Max Angle を換算できます。VRChat では尻尾の各ボーンが一つ前のボーンに対して指定された角度まで曲がりますが、Dynamic Bone では尻尾全体がその角度の範囲に収まります。長い尻尾や長い髪の動きが小さすぎる場合は、Stiffness を下げます。
+
+| Max Angle | Stiffness |
+| --- | --- |
+| 15 | 0.87 |
+| 30 | 0.74 |
+| 45 | 0.62 |
+| 60 | 0.5 |
+| 90 | 0.29 |
+| 120 | 0.13 |
+| 制限なし | 0 |
+
+短い髪と長い尻尾を持つ小柄なアバターで動作を確認した値です。他のアバターでも調整の出発点として使えます。
+
+| 部位 | Damping | Elasticity | Stiffness | Inert |
+| --- | --- | --- | --- | --- |
+| 髪 | 0.2 | 0.1 | 0.85 | 0.3 |
+| 猫耳 | 0.1 | 0.15 | 0.65 | 0.4 |
+| 長い尻尾 | 0.1 | 0.1 | 0.7 | 0.6 |
+| パーカーのひも | 0.2 | 0.15 | 0.9 | 0.6 |
+
+## ゲーム内での動作確認 [#test-it-in-the-game]
+
+1. シーンを保存し、Builder の Validations をもう一度確認します。赤色の項目があるとビルドが止まります。黄色の項目の内容にも目を通します。
+2. この PC でまだ ChilloutVR を起動したことがなければ、一度起動してサインインします。
+3. Build & Upload の横の矢印をクリックして Local Test を選択し、Build & Test を押します。ゲームが起動し、アバターが装着されます。パネルには Build and upload complete と表示されますが、アップロードは行われていません。
+4. デスクトップモードでは Ctrl+T を押して三人称視点に切り替え、Alt を押しながらカメラをアバターの周囲で動かします。右 Shift を押しながら 1 から 8 のキーを押すと、右手のジェスチャーが切り替わります。
+5. Tab で Quick Menu を開き、Advanced Avatars を選んでトグルの動作を確認します。
+6. 歩いたり振り向いたりして、髪や尻尾が意図したとおりに動くか確認します。
+
+<img className="guide-shot" style={{ maxWidth: "28rem" }} src="/images/avatars/port-local-test.webp" alt="Builder ページの下部。Validations に All good! No issues found と表示され、Build &amp; Upload の隣の小さな矢印から Online Publish と Local Test の選択肢が開いています。" width="724" height="530" loading="lazy" />
+
+テストビルドのアバターを装着している間、他のプレイヤーには代替モデルが表示されます。詳しくは[ローカルビルドのテスト](/cck/testing-and-performance#testing-local-builds)を参照します。
+
+| 症状 | 対処方法 |
+| --- | --- |
+| マテリアルがピンク色になる | シェーダーがないか、プロジェクトが別のレンダーパイプラインを使っています。マテリアルに指定されたシェーダーをインストールするか、Built-In Render Pipeline でプロジェクトを作り直します。 |
+| 衣装から肌が突き抜ける | 体を縮めるブレンドシェイプを設定します。[前述の手順](#skin-that-pokes-through-the-clothes)を参照します。 |
+| 衣装や髪が体に追従しない | これらのパーツは Modular Avatar や VRCFury で取り付けられています。[冒頭の手順](#get-the-avatar-as-a-unity-package) に従って、VRChat 用のプロジェクトからアバターをエクスポートします。 |
+| アバターが小さすぎる、または大きすぎる | View Position が高すぎるか低すぎます。両目の間に配置します。 |
+| 表情がニュートラルに戻らない | ブレンドツリーの `0` の行が None になっています。 |
+| どのジェスチャーでも表情が変わらない | Face レイヤーの Weight が 0 か、新しいコントローラーがアバターに適用されていません。 |
+| 閉じた目が一瞬開いたり、消えたりする | そのアニメーションでまばたきを無効にします。[目を閉じる表情](#faces-with-closed-eyes)を参照します。 |
+| トグルが機能しない | Create Controller と Attach created Override to Avatar をもう一度押します。 |
+| 髪や尻尾が固まったように見える | Stiffness と Inert を下げます。ボーンが一つしかない場合は End Length を `1` に設定します。 |
+| 髪や尻尾が激しく揺れる | Stiffness、Damping、Inert のいずれかを上げます。 |
+
+## アップロード [#upload-it]
+
+1. Builder の矢印のメニューから Online Publish に戻します。
+2. アバターの名前を入力し、画像を追加して、該当するコンテンツタグを選択します。
+3. Build & Upload を押し、Legal Assurance の二つの項目の内容を読んでチェックを入れ、Upload を押します。
+4. アップロードが完了したらシーンを保存します。シーンにはアバターの ID が記録されています。
+
+ゲーム内で Esc を押してメインメニューを開き、Avatars、My Avatars の順に開きます。アップロードしたアバターが表示され、Change Avatar を押すと装着できます。アップロード直後は、ChilloutVR のサーバーで [アバターの処理](/cck/content-filtering#server-processing) が完了するまで、しばらく代替モデルが表示されることがあります。
+
+新規アバターは非公開です。装着している姿は他のプレイヤーにも見えますが、使用できるのはアップロードした本人だけです。Community Hub で公開すると誰でも使えるようになるので、利用規約で公開が許可されていることを確認します。
+
+後からアバターを変更するには、同じプロジェクトで編集して再び Build & Upload を押します。アバターの ID は CVR Avatar と同じオブジェクトにある [CVR Asset Info](/cck/components/cvr-asset-info) コンポーネントに保存されています。その ID が残っている限り、別のアバターとしてアップロードされることはなく、既存のアバターが更新されます。
+
+## 関連ページ [#related]
+
+[CVR Avatar](/cck/components/cvr-avatar) ではコンポーネントの全フィールドを、[揺れもののシミュレーション](/avatars/dynamics) ではゲーム内での Dynamic Bones の動作を、[コンテンツの上限](/cck/content-limits) ではアバターで使用できるコンポーネントと規模の上限を解説しています。ワールドを制作する場合は、スクリプトの移植に役立つ [UdonSharp と CVR WASM の対応関係](/wasm/udonsharp-mapping) も参照できます。

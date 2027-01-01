@@ -2,12 +2,22 @@
 title: "アバター"
 description: "Animator 制御：コアパラメーター、ジェスチャー、オーバーライドスロット、OSC 顔追跡、ストリーム、AAS 同期、カリング、Lookalike。"
 tags: [avatars, runtime, animator, overview]
-sourceHash: "c5be29eff834"
+sourceHash: "549a15af4a5f"
 ---
 
 アバターをゲーム内で装着してからの動作を解説します。ゲームが `Animator` のどのパラメーターに値を書き込み、他のプレイヤーにどう伝えるのか、各ジェスチャー値が何を表すのか、どのオーバーライドスロットやレイヤーを使うのかを確認できます。パラメーターの値が変わるすべての経路や、アバターが非表示の場合に他のプレイヤーに何が見えるのかも取り上げます。
 
 多くのガイドで紹介される `MovementX`、`MovementY`、`Emote`、`Grounded`、`GestureLeft`、`GestureRight` などはコアパラメーターの一部です。`Swimming`、`AFK`、`IsLocal`、`IsFriend`、`DistanceTo`、`VelocityX/Y/Z`、`IsAnimatorEnabled` なども、名前を合わせて宣言しておけばゲームが値を制御します。
+
+## はじめに [#start-here]
+
+<CardGrid>
+  <LinkCard
+    title="VRChat アバターの移植"
+    description="空の Unity プロジェクトからゲーム内で VRChat アバターを装着するまで、エクスポート、表情の切り替え、メニューのトグル、髪の揺れものの設定、テスト、アップロードの手順を解説します。"
+    href="/avatars/port-from-vrchat/"
+  />
+</CardGrid>
 
 ## リファレンス [#reference]
 

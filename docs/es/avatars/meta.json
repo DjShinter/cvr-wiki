@@ -1,6 +1,7 @@
 {
   "title": "Avatares",
   "pages": [
+    "port-from-vrchat",
     "animator-parameters",
     "hand-gestures",
     "override-slots-and-layers",

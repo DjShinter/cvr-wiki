@@ -1,0 +1,262 @@
+---
+title: "将 VRChat avatar 移植到 ChilloutVR"
+description: "使用 CCK 4 将 VRChat avatar 移植到 ChilloutVR：先导出，再配置 CVR Avatar、手势、菜单开关和 Dynamic Bones，最后测试并上传。"
+tags: [avatars, vrchat, porting, guide]
+source: "ABI.CCK.Components.CVRAvatar (Assembly-CSharp.dll)"
+sourceHash: "53610d83201b"
+---
+
+VRChat avatar 已经具备 ChilloutVR 所需的大部分资源，包括模型、材质、表情动画、眨眼和口型的 Blend Shape。VRChat 专用组件无法直接移植，需要在新项目中重新配置 ChilloutVR 中对应的组件。本指南从创建空白 Unity 项目开始，一直到在游戏中佩戴 avatar，已使用 CCK 4.0.4 和 Unity 2022.3.58f1 验证。
+
+开始前先阅读 avatar 的使用许可。有些创作者只允许在其他平台上个人使用，有些则完全不允许跨平台使用。上传后供自己使用和公开发布供所有人使用属于不同的许可范围。
+
+| VRChat 中的功能 | ChilloutVR 中的对应功能 |
+| --- | --- |
+| Avatar Descriptor | [CVR Avatar](/cck/components/cvr-avatar) |
+| Avatar Descriptor 中的口型同步与眼睑设置 | CVR Avatar 中的 Lip Sync Settings 和 Eye Blink Settings |
+| FX 层 | 在 CCK 的 `AvatarAnimator` 副本中自定义动画层 |
+| Expressions 菜单与参数 | CVR Avatar 中的 Advanced Settings |
+| PhysBones | Dynamic Bone 或 Magica Cloth（参见[动态模拟](/avatars/dynamics)） |
+| Contacts | [CVR Pointer](/cck/components/cvr-pointer) 和 [CVR Advanced Avatar Settings Trigger](/cck/components/cvr-advanced-avatar-settings-trigger) |
+| VRChat 专用约束 | Unity 自带的约束组件 |
+| Head Chop | [FPR Exclusion](/cck/components/fpr-exclusion) |
+| Parameter Driver 和 Tracking Control | [Animator Driver](/cck/state-behaviours/animator-driver) 和 [Body Control](/cck/state-behaviours/body-control) 状态行为 |
+
+ChilloutVR 项目无需安装 VRChat SDK、Modular Avatar 或 VRCFury。
+
+## 将 avatar 导出为 Unity 软件包 [#get-the-avatar-as-a-unity-package]
+
+如果商店提供了 `.unitypackage` 文件，且从未修改过该 avatar，可直接使用该文件并跳到下一节。但如果 avatar 的服装或头发通过 Modular Avatar 或 VRCFury 附加，缺少这些工具时，相应部件就不会随身体移动。此时应先将 avatar 导入已安装相应工具的 VRChat 项目，再从中导出。
+
+如果已经在 VRChat 项目中为 avatar 添加了服装或进行了其他修改，也应从该项目中导出。导出前的操作取决于 avatar 使用的工具。
+
+| avatar 使用的工具 | 在 VRChat 项目中执行的准备操作 |
+| --- | --- |
+| 两种工具均未使用 | 无需准备，直接导出 avatar。 |
+| Modular Avatar | 选择 avatar，依次选择 Tools、Modular Avatar、Manual bake avatar。该工具会在 avatar 旁创建一个已合并服装的完整副本。导出该副本。 |
+| VRCFury | 选择 avatar，依次选择 Tools、VRCFury、Build an Editor Test Copy，再按下文操作移动生成的文件。导出该副本。 |
+| 两种工具均使用 | 先执行 Manual bake avatar，再选择烘焙后的副本，从该副本构建 VRCFury 测试副本。 |
+
+VRCFury 将测试副本的文件保存在 Packages 中，Unity 无法从该目录导出文件，因此直接导出时会丢失副本的网格和材质，且 Console 中只有一条警告。在 Project 窗口中依次打开 Packages、VRCFury Temp Files、Builds，将 Builds 下的各个文件夹拖到 Assets 下的某个文件夹中。如果 Packages 中还有 Modular Avatar 自带的 Non-Destructive Modular Framework，同样将其 `__Generated` 目录下的各个文件夹拖到 Assets 下。Unity 会移动这些文件，副本仍会引用它们。
+
+按以下步骤导出 avatar 或其副本：
+
+1. 将其从 Hierarchy 拖到 Project 窗口中的一个文件夹里。如果 Unity 弹出提示，选择 Original Prefab。
+2. 右键点击新建的预制件，选择 Export Package。
+3. 保持 Include dependencies 勾选，取消勾选列表中的所有脚本。较新版的 Unity 提供 Include all scripts 复选框，取消勾选即可一次排除所有脚本。
+4. 点击 Export 并保存文件。
+5. 如果执行过烘焙或创建过测试副本，还需右键点击 avatar 原有表情动画所在的文件夹，按相同方式导出，因为副本可能不包含这些动画。手势触发表情时会用到它们，之后需导入这两个文件。
+
+由于 Unity 无法导出 Packages 文件夹中的文件，通过 Creator Companion 等方式以软件包形式安装的着色器不会包含在导出的软件包中。之后仍需在新项目中安装着色器。
+
+## ChilloutVR 项目的准备工作 [#prepare-the-chilloutvr-project]
+
+1. 打开官方的 [Unity 和 CCK 安装指南](https://docs.chilloutvr.net/cck/setup/)，通过其中的 Unity Hub 按钮安装 Unity 2022.3.58f1。Unity Hub 会对此版本显示安全警告。根据 ChilloutVR 官方文档的说明，该问题只影响构建后的游戏，编辑器仍可安全地用于制作内容。
+2. 在 Unity Hub 中使用该版本和 3D (Built-In Render Pipeline) 模板创建项目。使用其他渲染管线的项目会导致 avatar 的材质在游戏中变成粉色或显示异常。
+3. 从同一页面下载 Content Creation Kit，依次选择 Assets、Import Package、Custom Package 导入。Unity 需要大约一分钟完成编译。
+4. 打开 ChilloutVR CCK 菜单中的 Control Panel，使用 ChilloutVR 用户名和 Access Key 登录。可以在 [Community Hub](https://hub.chilloutvr.net/) 的个人资料设置中，通过 Access Key Management 创建密钥。此处无法使用账户密码登录。
+5. 在导入 avatar 之前，先安装其使用的着色器。
+6. 依次选择 Assets、Import Package、Custom Package，导入 avatar 的 Unity 软件包，再将其预制件从 Project 窗口拖到 Hierarchy 中。如果此前单独导出了表情动画软件包，也一并导入。
+
+不同着色器的安装方法如下：
+
+| 着色器 | 安装方法 |
+| --- | --- |
+| lilToon（电脑已安装 Git） | 依次选择 Window、Package Manager，点击加号按钮并选择 Add package from git URL。粘贴 `https://github.com/lilxyzw/lilToon.git?path=Assets/lilToon#master`，点击 Add。如果 Unity 提示找不到 git 可执行文件，安装 [Git](https://git-scm.com/downloads)，再重启 Unity 和 Unity Hub。 |
+| lilToon（电脑未安装 Git） | 打开[发布页面](https://github.com/lilxyzw/lilToon/releases)，下载文件名以 `jp.lilxyzw.liltoon` 开头的 zip 文件，避开 Source code 文件。将其解压到一个长期保留的文件夹中，在同一菜单中选择 Add package from disk，再打开其中的 `package.json`。 |
+| Poiyomi | 从[发布页面](https://github.com/poiyomi/PoiyomiToonShader/releases)下载 `.unitypackage` 文件，按导入 CCK 的方式导入。选择原 VRChat 项目使用的版本，避开名称中包含 URP 的软件包。如果导入后 Console 中出现含有 `ABI` 字样的红色错误（例如 9.2.74 到 9.3.64 版本），在 Project 窗口中依次打开 `_PoiyomiShaders`、Scripts、ThryEditor、External，删除 ThryExternal 文件。 |
+
+无需手动锁定 Poiyomi 材质。CCK 构建 avatar 时，Poiyomi 会自动锁定材质。如果有菜单项或动画会改变颜色或其他材质属性，需右键点击材质中对应的属性名称，勾选 Animated (when locked)，否则该属性在游戏中不会变化。如果属性值呈灰色且无法编辑，先点击材质顶部的 Unlock Shader。
+
+在 Linux 上，先安装 Unity 的 Windows Build Support 模块，并将项目的构建目标切换为 Windows，参见[在 Linux 上使用 CCK 构建内容](/linux#building-content-with-the-cck-on-linux)。
+
+此时 Console 和 avatar 的 Inspector 中会出现缺失脚本的提示。这些脚本来自 VRChat 组件，将在下一节移除。
+
+## CVR Avatar 配置 [#set-up-cvr-avatar]
+
+1. 在 Hierarchy 中右键点击 avatar，依次选择 Prefab、Unpack Completely，以便自由修改。
+2. 删除不打算使用的服装和配饰。隐藏的对象仍会随 avatar 一起上传，也会计入其他玩家启用 Advanced Safety 时的限制（默认 100 个网格，参见[内容限制](/cck/content-limits)）。
+3. 确认 avatar 位于坐标 0, 0, 0。
+4. 选中 avatar，点击 Add Component 并添加 CVR Avatar。
+5. 分别点击 View Position 和 Voice Position 旁的 Auto 按钮。检查视点是否位于双眼之间。游戏中 avatar 的身高以此处为基准。
+6. 将包含面部 Blend Shape 的网格拖到 Face Mesh 字段中。该网格通常名为 Body、Face 或 Head。
+7. 展开 Eye Blink Settings，勾选 Use Blink Blendshapes，并选择左右眼各自的眨眼 Blend Shape。如果双眼共用一个 Blend Shape，就在两处选择同一个。选择未被任何表情动画使用的 Blend Shape。
+8. 展开 Lip Sync Settings，勾选 Use Lip Sync，再点击 Auto Select Visemes。该功能会根据 `vrc.v_aa` 等名称查找 VRChat avatar 的 15 个音素口型。手动补齐仍为空的条目。
+9. 打开 CCK 的 Control Panel，进入 Builder 并向下滚动到 Validations。对每个红色条目点击 Auto Fix，直到显示 All good! No issues found。着色器相关的条目没有 Auto Fix 按钮，处理方法参见下表。
+
+即使没有音素口型 Blend Shape，avatar 仍可实现张嘴效果。将 Lip Sync Mode 设为 Single Blendshape 并选择张嘴的 Blend Shape。如果 avatar 的人形配置中指定了下颌骨骼，也可以选择 Jaw Bone。
+
+### Validations 中的提示 [#what-validations-can-show]
+
+红色条目必须在构建前解决，黄色条目则提供改进建议。
+
+| 提示内容 | 颜色 | 处理方法 |
+| --- | --- | --- |
+| 缺失脚本引用 | 红色 | 点击 Auto Fix 即可自动移除残留的 VRChat 组件。 |
+| 着色器缺失或损坏 | 红色 | 没有 Auto Fix 按钮。安装材质所需的着色器，或为其选择其他着色器。 |
+| Blend Shape 法线 | 红色 | 点击 Auto Fix。 |
+| 启用了 Read/Write、未启用流式 mipmap 或尺寸超过 8192 像素的纹理 | 红色 | 点击 Auto Fix 即可自动修改这些纹理的导入设置。 |
+| 三角形数量、材质槽位和纹理内存占用 | 黄色 | avatar 可以正常使用，但会加重其他玩家客户端的性能负担。移除不需要的部分，或降低大尺寸纹理的 Max Size。 |
+| 可能不支持立体渲染的着色器 | 黄色 | 这类着色器在 VR 中可能只在一只眼睛里显示。更新着色器，或在 VR 中查看 avatar 的实际效果。 |
+
+### 为什么皮肤会穿出服装？ [#skin-that-pokes-through-the-clothes]
+
+许多 VRChat avatar 利用 Blend Shape 缩小服装覆盖的身体部位，通常由 Modular Avatar 的 Shape Changer 等 VRChat 工具切换这些 Blend Shape。在新项目中需要手动设置。选择身体网格，展开其 Skinned Mesh Renderer 中的 BlendShapes，将服装覆盖部位对应的收缩 Blend Shape 设为 100。这些 Blend Shape 的名称通常含有 `OFF`、`shrink` 或 `hide` 等字样。
+
+如果 avatar 有多套可通过菜单切换的服装，Blend Shape 也要随之切换。为每套服装分别录制一段动画，显示该套服装、隐藏其他服装，并将每个收缩 Blend Shape 设为 `100` 或恢复为 `0`。先完成下一节，再使用其中复制的控制器录制动画。录制方法参见[闭眼表情](#faces-with-closed-eyes)。如需新建动画，在 Animation 窗口左侧的列表中选择 Create New Clip。完成后，按[菜单开关](#toggles-in-the-menu)中的方法在菜单项中使用这些动画片段。
+
+## 手势触发表情 [#faces-on-hand-gestures]
+
+ChilloutVR 将左右手的手势分别写入 `GestureLeft` 和 `GestureRight`，但手势对应的数值与 VRChat 不同。因此旧的 FX 控制器无法直接使用，其中的表情动画仍可沿用。
+
+| 手势 | VRChat | ChilloutVR |
+| --- | --- | --- |
+| 中立 | `0` | `0` |
+| 握拳 | `1` | `1`，握紧过程中包含 `0` 到 `1` 之间的连续数值 |
+| 张开手掌 | `2` | `-1` |
+| 伸出食指 | `3` | `4` |
+| V 字手势 | `4` | `5` |
+| 摇滚手势 | `5` | `6` |
+| 手枪手势 | `6` | `3` |
+| 竖起拇指 | `7` | `2` |
+
+1. 在 Project 窗口中搜索 `AvatarAnimator`。这是 CCK 自带的控制器，包含行走、坐姿和表情动作。按 Ctrl+C 复制该资源。清除搜索内容，打开 avatar 所在的文件夹，点击空白处并按 Ctrl+V 粘贴。重命名副本，例如 MyAvatarAnimator。
+2. 双击副本，通过加号按钮添加名为 Face 的动画层，点击齿轮按钮并将 Weight 设为 1。权重为 0 时，该层不会生效。
+3. 在表情动画所在的文件夹中新建一个名为 Neutral 的动画（右键点击，依次选择 Create、Animation），保持动画为空。
+4. 在 Face 层中右键点击，依次选择 Create State、From New Blend Tree。双击新状态，选择混合树并将其参数设为 GestureRight。
+5. 添加两个 Motion 条目，取消勾选 Automate Thresholds，并将阈值分别设为 `-1` 和 `0`。再添加六个条目，Unity 会自动将阈值依次设到 `6`。
+6. 从 Project 窗口将各个表情动画拖到对应的行中，将空动画 Neutral 拖到 `0` 所在的行。没有对应表情的手势也使用 Neutral。
+
+<img className="guide-shot" style={{ maxWidth: "26rem" }} src="/images/avatars/port-blend-tree.webp" alt="Inspector 中配置完成的混合树，参数为 GestureRight，共八行，阈值为 -1 到 6。每行均有表情动画，0 所在的行使用 Neutral，Automate Thresholds 未勾选。" width="710" height="812" loading="lazy" />
+
+如需确认 VRChat 中某个手势使用的动画，在原 VRChat 项目中打开 FX 控制器，点击手势动画层中的各个状态。Motion 字段会显示对应的动画名称。
+
+为左手再添加一个使用 `GestureLeft` 的动画层。当双手同时触发表情时，列表中靠下的动画层优先。
+
+完成[菜单开关](#toggles-in-the-menu)中的第 1、5 和 6 步后，表情才能在游戏中生效。即使不需要任何菜单开关，也要执行这三步。
+
+:::caution[不要将任何一行留在 None 状态]
+如果 `0` 所在的行没有动画，Unity 就会混合相邻两行的表情，导致 avatar 始终无法恢复中立表情。
+:::
+
+### 闭眼表情 [#faces-with-closed-eyes]
+
+显示表情时，ChilloutVR 仍会让 avatar 自动眨眼。如果表情本身已经闭眼，眼睛可能会突然睁开，或者眼睑陷入面部。按以下步骤在这些动画中关闭眨眼：
+
+1. 在 Hierarchy 中选中 avatar，将复制的控制器拖到 avatar 上。Unity 会将该控制器分配给 Animator，此时才会列出其中的动画。CCK 构建时不会将此处的控制器打包进去，因此可以保留此设置。
+2. 依次选择 Window、Animation、Animation，从窗口左侧的列表中选择表情动画。
+3. 点击红色录制按钮。录制期间 avatar 的膝盖会弯曲，这是正常现象。
+4. 在 Inspector 中展开 CVR Avatar 的 Eye Blink Settings，取消勾选 Use Blink Blendshapes。动画中会新增一行对应的属性。
+5. 点击 Preview 停止录制，对其他闭眼表情重复以上操作。
+
+各按键对应的手势参见[手势](/avatars/hand-gestures)。游戏还会向控制器写入 `Grounded`、`Sitting` 和 `AFK` 等参数，详见 [Animator 参数](/avatars/animator-parameters)。
+
+## 菜单开关 [#toggles-in-the-menu]
+
+CVR Avatar 中的 Advanced Settings 同时取代 VRChat 的 Expressions 菜单和参数。
+
+1. 展开 CVR Avatar 中的 Advanced Settings，勾选其复选框，并将复制的控制器拖到 Base Controller。
+2. 点击加号按钮，为条目命名，类型保持为 Toggle，再选择默认值。默认隐藏的物品应设为 False。每个条目的 Parameter 都必须唯一，CCK 会根据名称中的拉丁字母和数字自动生成参数名。如果 Parameter 为空（例如使用日语或俄语名称时），或与其他条目的参数名重复，点击 Name 旁的小链条图标，手动输入参数名。只能使用 A 到 Z 的字母和 0 到 9 的数字。
+3. 添加一个 GameObject 目标，将对象拖到对应字段，再设置开关开启时该对象的状态。
+4. 添加其余条目。加号按钮会复制最后一个条目，因此需要修改名称和目标对象，如果之前手动填写了 Parameter，也要一并修改。各条目中的红色标记属于正常现象，无需处理。
+5. 点击 Create Controller。CCK 会生成所需动画以及一个包含 Face 层和菜单开关的新控制器。
+6. 点击 Attach created Override to Avatar。执行此操作后，avatar 才会使用新控制器。
+
+<img className="guide-shot" style={{ maxWidth: "26rem" }} src="/images/avatars/port-menu-toggle.webp" alt="CVR Avatar 中的 Advanced Settings 已填写 Base Controller，并添加了名为 Cat ears 的菜单项。其类型为 Toggle，默认值为 True，猫耳为 GameObject 目标，状态为 True。Create Controller 按钮位于列表下方。" width="678" height="985" loading="lazy" />
+
+每次修改菜单项或复制出的控制器后，都要重新执行第 5 和第 6 步。CCK 提示已有 Animator 时，选择 Override。此操作会清空 avatar 的覆盖槽位，因此 Attach created Override to Avatar 按钮会重新出现，必须再点击一次。
+
+通过 Use Animation Clip，菜单项可以播放自定义动画，例如同时切换服装和 Blend Shape，而无须直接切换对象。菜单项还可以使用下拉菜单、滑动条和颜色输入，参见 [CVR Avatar](/cck/components/cvr-avatar#input-types)。如果 avatar 有两套服装，可以将两套服装放在同一个下拉菜单中，避免同时穿戴。所有同步参数共享 3200 位预算，Inspector 会显示已使用的位数，详见 [AAS 参数同步与保存](/avatars/aas-bookkeeping)。
+
+## 头发、耳朵和尾巴 [#hair-ears-and-tail]
+
+ChilloutVR 支持 Dynamic Bone 和 Magica Cloth，两者均为 Unity Asset Store 上的付费资源。如果只需构建使用 Dynamic Bone 的 avatar，VRLabs 免费提供的 [Dynamic Bones Stub](https://github.com/VRLabs/Dynamic-Bones-Stub/releases) 就已足够。它提供相同的字段，实际的动态模拟由游戏执行。使用存根时，编辑器中不会显示摆动效果，只有付费版本才能在编辑器中预览效果。
+
+可以在原 VRChat 项目中查看哪些骨骼配置了物理效果。逐个选择带有 PhysBone 的对象，Root Transform 指向参与摆动的第一根骨骼。如果该字段为空，则第一根骨骼为对象本身。如果没有 VRChat 项目，可根据骨骼名称找到头发、耳朵、尾巴或裙子的第一根骨骼。
+
+1. 按导入其他软件包的方式导入存根。
+2. 在新项目中选择上述第一根骨骼，添加 Dynamic Bone 组件，并将该骨骼拖到 Root 字段。如果该骨骼下直接挂有多根子骨骼，例如裙摆的多根骨骼或连帽衫的两根抽绳，则将 Root 留空，改为将这些子骨骼拖到 Roots，操作方法参见下文的头发设置。
+3. 参照下表设置各字段的值。
+4. 如果该部位只有一根骨骼，将 End Length 设为 `1`，否则没有可供摆动的末端。
+
+<img className="guide-shot" style={{ maxWidth: "28rem" }} src="/images/avatars/port-dynamic-bone.webp" alt="尾巴上的 Dynamic Bone 组件，Root 为 Tail，Damping 为 0.1，Elasticity 为 0.1，Stiffness 为 0.7，Inert 为 0.6。" width="680" height="548" loading="lazy" />
+
+头发通常由多缕发束组成，可通过一个组件驱动全部发束。将组件添加到所有发束共同的上级对象（通常是名称类似 `Hair_Root` 的骨骼），如果发束直接位于 Head 下，则添加到 Head。点击 Inspector 顶部的锁形按钮，使该组件保持显示。展开 Hierarchy 中的各组发束，选中每缕发束的第一根骨骼，一起拖到 Roots。完成后再次点击锁形按钮。
+
+| PhysBone | Dynamic Bone |
+| --- | --- |
+| Pull | Elasticity，作用大致相同，决定将骨骼拉回原位的力 |
+| Spring (Momentum) | 与 Damping 的作用相反，Spring 越大，Damping 就应设得越小 |
+| Stiffness | 无对应项，Dynamic Bone 的 Stiffness 含义不同 |
+| Immobile | Inert，决定骨骼在多大程度上不受佩戴者行走的影响 |
+| Limit 与 Max Angle | Stiffness，参见下一张表 |
+| Radius | Radius |
+| Gravity | Gravity，将 Y 设为一个较小的负值 |
+| Ignore Transforms | Exclusions |
+| Endpoint Position | End Length `1` |
+| PhysBone Collider | Dynamic Bone Collider |
+| Grab & Pose, Stretch & Squish, Parameter | 无对应功能 |
+
+Dynamic Bone 没有角度设置。Stiffness 限制骨骼偏离静止姿势的幅度，因此可按下表转换 PhysBone 的 Max Angle。在 VRChat 中，尾巴的每根骨骼都可以相对于前一根骨骼弯曲至该角度，而使用 Dynamic Bone 时，整条尾巴的摆动都会限制在该角度范围内。如果长尾巴或长发的摆动幅度过小，可降低 Stiffness。
+
+| Max Angle | Stiffness |
+| --- | --- |
+| 15 | 0.87 |
+| 30 | 0.74 |
+| 45 | 0.62 |
+| 60 | 0.5 |
+| 90 | 0.29 |
+| 120 | 0.13 |
+| 无限制 | 0 |
+
+下列数值在一个留短发、带长尾巴的小型 avatar 上实测可用，制作其他 avatar 时也适合作为初始配置：
+
+| 部位 | Damping | Elasticity | Stiffness | Inert |
+| --- | --- | --- | --- | --- |
+| 头发 | 0.2 | 0.1 | 0.85 | 0.3 |
+| 猫耳 | 0.1 | 0.15 | 0.65 | 0.4 |
+| 长尾巴 | 0.1 | 0.1 | 0.7 | 0.6 |
+| 连帽衫抽绳 | 0.2 | 0.15 | 0.9 | 0.6 |
+
+## 游戏内测试 [#test-it-in-the-game]
+
+1. 保存场景，再次检查 Builder 中的 Validations。红色条目会阻止构建，黄色条目也值得查看。
+2. 如果此前从未在这台电脑上登录过 ChilloutVR，先启动游戏并登录一次。
+3. 点击 Build & Upload 旁的箭头，选择 Local Test，再点击 Build & Test。游戏会启动并换上该 avatar。虽然面板会显示 Build and upload complete，但此时并未实际上传。
+4. 在桌面模式中按 Ctrl+T 切换到第三人称视角，按住 Alt 可绕 avatar 转动摄像机。按住右 Shift 并按 1 到 8 中的数字键，可切换右手手势。
+5. 按 Tab 打开 Quick Menu，选择 Advanced Avatars 并测试各菜单开关。
+6. 行走和转身，观察头发与尾巴的摆动是否符合预期。
+
+<img className="guide-shot" style={{ maxWidth: "28rem" }} src="/images/avatars/port-local-test.webp" alt="Builder 页面的底部，Validations 显示 All good! No issues found。Build &amp; Upload 旁的箭头菜单已展开，其中有 Online Publish 和 Local Test 两个选项。" width="724" height="530" loading="lazy" />
+
+佩戴本地测试版本的 avatar 时，其他玩家看到的是备用形象，参见[本地构建测试](/cck/testing-and-performance#testing-local-builds)。
+
+| 现象 | 处理方法 |
+| --- | --- |
+| 材质呈粉色 | 着色器缺失，或项目使用了其他渲染管线。安装材质所指定的着色器，或使用 Built-In Render Pipeline 重新创建项目。 |
+| 皮肤穿出服装 | 设置对应的收缩 Blend Shape，参见[上文](#skin-that-pokes-through-the-clothes)。 |
+| 服装或头发不随身体移动 | 这些部件通过 Modular Avatar 或 VRCFury 附加。按[开头的说明](#get-the-avatar-as-a-unity-package)从 VRChat 项目导出 avatar。 |
+| avatar 过小或过高 | View Position 设得过高或过低。将其放在双眼之间。 |
+| 表情始终无法恢复中立 | 混合树中 `0` 所在的行处于 None 状态。 |
+| 所有手势都无法改变表情 | Face 层的 Weight 为 0，或尚未将新控制器附加到 avatar。 |
+| 闭眼时眼睛突然睁开或消失 | 在该动画中关闭眨眼，参见[闭眼表情](#faces-with-closed-eyes)。 |
+| 菜单开关无效果 | 再次点击 Create Controller 和 Attach created Override to Avatar。 |
+| 头发或尾巴几乎不摆动 | 降低 Stiffness 和 Inert，如果只有单根骨骼，将 End Length 设为 `1`。 |
+| 头发或尾巴摆动幅度过大 | 提高 Stiffness、Damping 或 Inert。 |
+
+## 上传 avatar [#upload-it]
+
+1. 在 Builder 中通过箭头菜单切换回 Online Publish。
+2. 输入名称，添加图片，并选择符合 avatar 内容的标签。
+3. 点击 Build & Upload，阅读并勾选 Legal Assurance 下的两个复选框，再点击 Upload。
+4. 上传完成后保存场景，因为场景中此时已记录 avatar 的 ID。
+
+在游戏中按 Esc 打开主菜单，进入 Avatars，再进入 My Avatars。找到已上传的 avatar，点击 Change Avatar 即可换上。刚上传后可能会暂时显示备用形象，直到 ChilloutVR 的服务器[处理完该 avatar](/cck/content-filtering#server-processing)。
+
+新上传的 avatar 默认是私有的。其他玩家可以看到佩戴者的 avatar，但只有上传者能使用它。在 Community Hub 上公开发布后，所有玩家都可以使用，因此应先确认使用许可是否允许公开发布。
+
+后续修改 avatar 时，在同一个项目中编辑并再次点击 Build & Upload 即可。avatar 的 ID 保存在与 CVR Avatar 位于同一对象上的 [CVR Asset Info](/cck/components/cvr-asset-info) 组件中。只要保留该 ID，再次上传就会更新原有的 avatar，无需另行创建一个。
+
+## 相关页面 [#related]
+
+[CVR Avatar](/cck/components/cvr-avatar) 介绍该组件的各个字段，[动态模拟](/avatars/dynamics)介绍游戏如何运行 Dynamic Bones，[内容限制](/cck/content-limits)列出 avatar 允许使用的组件及尺寸等限制。制作世界时，可以参照 [UdonSharp 与 CVR WASM 移植对照](/wasm/udonsharp-mapping)移植脚本。

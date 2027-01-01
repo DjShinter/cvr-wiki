@@ -2,12 +2,22 @@
 title: "avatar"
 description: "ChilloutVR 驱动 avatar 的 Animator：核心参数、手势、覆盖槽位、OSC 面部追踪、参数流、AAS 同步、剔除和 Lookalike。"
 tags: [avatars, runtime, animator, overview]
-sourceHash: "c5be29eff834"
+sourceHash: "549a15af4a5f"
 ---
 
 以下页面介绍 avatar 在游戏中的运行行为，包括游戏向 `Animator` 写入哪些参数、参数值如何传到其他玩家的客户端、各手势值的含义、游戏使用的覆盖槽位和动画层、修改参数的所有途径，以及其他玩家未显示原 avatar 时看到的替代形象。
 
 多数指南只列出 `MovementX`、`MovementY`、`Emote`、`Grounded`、`GestureLeft`、`GestureRight` 等几个常见的核心参数。只要声明了名称匹配的参数，游戏还会驱动 `Swimming`、`AFK`、`IsLocal`、`IsFriend`、`DistanceTo`、`VelocityX/Y/Z`、`IsAnimatorEnabled` 等更多参数。
+
+## 入门 [#start-here]
+
+<CardGrid>
+  <LinkCard
+    title="移植 VRChat avatar"
+    description="从空白 Unity 项目到在游戏中佩戴 VRChat avatar，介绍如何导出 avatar，配置表情、菜单开关和头发动态模拟，再进行测试和上传。"
+    href="/avatars/port-from-vrchat/"
+  />
+</CardGrid>
 
 ## 参考文档 [#reference]
 
