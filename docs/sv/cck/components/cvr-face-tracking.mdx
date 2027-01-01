@@ -3,7 +3,7 @@ title: "CVR Face Tracking"
 description: "Styr blendshapes för ansikte, ögon och mun och lokala Animator-parametrar från spårningsutrustning med äldre uttrycksuppsättning eller Unified Expressions."
 tags: [cck, components, avatars, face-tracking]
 source: "ABI.CCK.Components.CVRFaceTracking (Assembly-CSharp.dll)"
-sourceHash: "8fc1bbcb3982"
+sourceHash: "3741224d8f80"
 ---
 
 CVR Face Tracking kopplar data från ansiktsspårning till blendshapes på en `SkinnedMeshRenderer` på avataren och kan även styra lokala flyttalsparametrar i avatarens Animator. Välj den äldre uttrycksuppsättningen (37 uttryck enligt SRanipal) eller Unified Expressions och ange sedan en blendshape och en parameter för varje uttryck som ska styras.
@@ -45,7 +45,7 @@ Varje `CVRFaceTrackingExpressionEntry` har tre fält som inte kan styras med nyc
 
 Komponenter som byggts med CCK 4.0.2 eller tidigare använder det äldre formatet, med en blendshape per fast plats och utan parametrar. Inspector i CCK visar fortfarande dessa platser, ett meddelande om att komponenten fortsätter fungera i befintligt skick samt knappen Convert to new format. Vid konverteringen blir varje ifylld plats en uttryckspost enligt samma koppling mellan platser och uttryck som spelet använder när en komponent i äldre format läses in. Dessutom sätts `version` till `1`. Det äldre upplägget kan återställas med Undo.
 
-Varje komponent som läggs till med CCK 4.0.3-Preview.2-WASM använder formatet med uttrycksposter från början.
+Varje komponent som läggs till med CCK 4.0.4 använder formatet med uttrycksposter från början.
 
 ## Verktyg i redigeraren [#editor-helpers]
 

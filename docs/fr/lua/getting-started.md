@@ -3,7 +3,7 @@ title: "Premiers pas avec Lua"
 description: "Configuration d’un projet CCK pour éditer les scripts Lua de ChilloutVR dans VSCode avec l’extension LuaLS et créer une première ressource de script."
 tags: [lua, setup, vscode]
 source: "ABI.CCK.Scripting.LuaMenuItems (Assembly-CSharp-Editor.dll)"
-sourceHash: "9325510391c0"
+sourceHash: "0601a2c8ab1d"
 ---
 
 Les scripts Lua de ChilloutVR sont de simples fichiers texte qui s’éditent en dehors de Unity. L’éditeur pris en charge par le CCK est VSCode avec l’extension `sumneko.lua` (LuaLS). Installez les deux, puis exécutez la commande *ChilloutVR CCK* > *Scripting* > *Set Up VSCode* dans Unity une fois par projet.
@@ -24,7 +24,7 @@ Cette configuration n’est nécessaire qu’une fois par projet.
 Cette commande ajoute le dossier `LuaStubs/Common` du CCK au paramètre `Lua.workspace.library` dans le fichier `.vscode/settings.json` du projet. Une nouvelle exécution retire cette entrée. Une coche dans le menu indique que le projet est configuré. Après cette configuration, le CCK propose d’ouvrir la page de l’extension et la documentation Lua.
 
 :::note
-Dans la version 4.0.3 Preview.2 du CCK, le dossier `LuaStubs/Common` ne contient que son fichier `config.json` et un dossier `library` vide. LuaLS accède donc au dossier mais ne reçoit aucune définition d’API, de sorte que l’autocomplétion ne connaît pas l’API du jeu. Pour connaître les API disponibles, consultez la [référence de l’API](/lua/api/) et le [catalogue des liaisons](/lua/api/bindings/).
+Dans la version 4.0.4 du CCK, le dossier `LuaStubs/Common` ne contient que son fichier `config.json` et un dossier `library` vide. LuaLS accède donc au dossier mais ne reçoit aucune définition d’API, de sorte que l’autocomplétion ne connaît pas l’API du jeu. Pour connaître les API disponibles, consultez la [référence de l’API](/lua/api/) et le [catalogue des liaisons](/lua/api/bindings/).
 :::
 
 ## Ouverture du dossier du projet [#open-the-project-not-the-file]

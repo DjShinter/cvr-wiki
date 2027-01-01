@@ -2,10 +2,10 @@
 title: WASM-esimerkit
 description: "Kuusi toisiinsa perustuvaa WASM-esimerkkiä lokituksesta jaettuun tilaan verkossa sekä avatarien, propien ja maailmojen esimerkit ja UdonSharp-sovituksia."
 tags: [wasm, examples]
-sourceHash: "3527be6aa954"
+sourceHash: "0af8a260db14"
 ---
 
-Kuusi kokonaista esimerkkiskriptiä esittelee CVR WASM -skriptauksen yleisiä toteutustapoja yksinkertaisesta lokituksesta kaikkien instanssin pelaajien jakamaan tilaan. Lisäksi tarjolla on kontekstikohtaisia esimerkkejä avatareille, propeille ja maailmoille sekä [UdonSharp-sovituksia](/wasm/examples/ports/) VRChatista siirtyville sisällöntuottajille. Kaikki esimerkit on tehty CCK-versiolle 4.0.3-Preview.2-WASM ja tarkistettu pelin buildissa public-scripting 27800895.
+Kuusi kokonaista esimerkkiskriptiä esittelee CVR WASM -skriptauksen yleisiä toteutustapoja yksinkertaisesta lokituksesta kaikkien instanssin pelaajien jakamaan tilaan. Lisäksi tarjolla on kontekstikohtaisia esimerkkejä avatareille, propeille ja maailmoille sekä [UdonSharp-sovituksia](/wasm/examples/ports/) VRChatista siirtyville sisällöntuottajille. Kaikki esimerkit on tehty CCK-versiolle 4.0.3-Preview.2-WASM ja tarkistettu pelin buildissa public-scripting 27823568.
 
 ## Käyttöönotto [#how-to-use-an-example]
 

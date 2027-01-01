@@ -3,12 +3,12 @@ title: WASM-scriptudvikling
 description: "WASM-scriptudvikling i ChilloutVR: muligheder for scripts i verdener og på props og avatarer, typiske misforståelser, vejledninger, API og eksempler."
 tags: [wasm, scripting]
 source: "WasmScripting.WasmBehaviour (Assembly-CSharp.dll)"
-sourceHash: "1eb8878be023"
+sourceHash: "fee85c1e1a73"
 ---
 
 Med WASM kan du føje C#-scripts til verdener, props og avatarer. Du skriver en `WasmBehaviour` på stort set samme måde som en `MonoBehaviour` i Unity. Under build kompilerer CCK alle indholdets scripts til ét WebAssembly-modul, og spillet afvikler modulet i en sandbox på hver klient, der indlæser indholdet.
 
-Hele dette afsnit tager udgangspunkt i CCK 4.0.3-Preview.2-WASM (WASM-modul 0.0.86) og klientbuildet public-scripting 2026-12-31 (build 27800895).
+Hele dette afsnit tager udgangspunkt i CCK 4.0.3-Preview.2-WASM (WASM-modul 0.0.86) og klientbuildet public-scripting 2027-01-01 (build 27823568).
 
 > Status: WASM-indhold kører allerede på grenen public-scripting, som følger den stabile version, og på public-nightly. Den udgave af CCK med WASM-understøttelse, der kan bygge indholdet, er dog stadig i lukket test. Efter planen skal WASM erstatte Lua til scriptudvikling i CVR, og både API'et og værktøjskæden ændrer sig stadig mellem CCK-udgivelser.
 

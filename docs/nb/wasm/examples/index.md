@@ -2,10 +2,10 @@
 title: WASM-eksempler
 description: "Seks trinnvise WASM-eksempler fra logging til nettverkssynkronisert tilstand, egne eksempler for avatarer, propper og verdener og UdonSharp-porteringer."
 tags: [wasm, examples]
-sourceHash: "3527be6aa954"
+sourceHash: "0af8a260db14"
 ---
 
-De seks fullstendige skriptene viser vanlige bruksområder for CVR WASM, fra enkel logging til tilstand som deles av alle i en instans. I tillegg finnes det egne eksempler for avatarer, propper og verdener, og [porteringer fra UdonSharp](/wasm/examples/ports/) for skapere som kommer fra VRChat. Alle eksemplene er laget for CCK 4.0.3-Preview.2-WASM og er kontrollert mot spillbuilden public-scripting 27800895.
+De seks fullstendige skriptene viser vanlige bruksområder for CVR WASM, fra enkel logging til tilstand som deles av alle i en instans. I tillegg finnes det egne eksempler for avatarer, propper og verdener, og [porteringer fra UdonSharp](/wasm/examples/ports/) for skapere som kommer fra VRChat. Alle eksemplene er laget for CCK 4.0.3-Preview.2-WASM og er kontrollert mot spillbuilden public-scripting 27823568.
 
 ## Oppsett av eksemplene [#how-to-use-an-example]
 

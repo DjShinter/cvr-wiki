@@ -3,7 +3,7 @@ title: "Paramètres de l’Animator"
 description: "Paramètres d’avatar lus ou écrits par ChilloutVR : les 25 paramètres de base de l’Animator, transmission aux autres joueurs, préfixe local # et scripts."
 tags: [avatars, animator, parameters, runtime]
 source: "ABI_RC.Core.Util.AnimatorManager.AvatarDefinitions (Assembly-CSharp.dll)"
-sourceHash: "87bdd7d6ee31"
+sourceHash: "804767c9132e"
 ---
 
 Le jeu pilote 25 paramètres de l’Animator d’un avatar. Il suffit de déclarer un paramètre avec le nom correspondant dans le contrôleur d’animation pour que le jeu le renseigne. Les scripts, OSC et le menu Advanced Settings ne peuvent pas y écrire de valeur. Chez les autres joueurs, les valeurs proviennent des données de mouvement du porteur de l’avatar ou sont calculées par le client destinataire. La synchronisation des autres paramètres passe par [Advanced Avatar Settings](/avatars/aas-bookkeeping/).
@@ -45,6 +45,8 @@ Ne comptez pas sur les valeurs par défaut des paramètres de base définies dan
 ### Évolution des paramètres de base [#what-changed]
 
 `Swimming`, `AFK` et `IsAnimatorEnabled` font désormais partie des paramètres de base. Dans les versions antérieures du jeu, `Swimming` et `AFK` étaient modifiables et restaient locaux. Ils sont maintenant en lecture seule et parviennent aux autres joueurs par les indicateurs de mouvement. `IsAnimatorEnabled` est nouveau.
+
+Le CCK 4.0.4 exclut `IsAnimatorEnabled` du budget de synchronisation des paramètres avancés de l’avatar.
 
 ## Transmission des paramètres de base aux autres joueurs [#how-core-values-reach-other-players]
 

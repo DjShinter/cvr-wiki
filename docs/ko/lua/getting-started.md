@@ -3,7 +3,7 @@ title: "Lua 개발 환경 설정"
 description: "VSCode와 LuaLS 확장으로 ChilloutVR Lua 스크립트를 편집하도록 CCK 프로젝트를 설정하고 첫 스크립트 에셋을 만듭니다."
 tags: [lua, setup, vscode]
 source: "ABI.CCK.Scripting.LuaMenuItems (Assembly-CSharp-Editor.dll)"
-sourceHash: "9325510391c0"
+sourceHash: "0601a2c8ab1d"
 ---
 
 ChilloutVR의 Lua 스크립트는 Unity 외부에서 편집하는 일반 텍스트 파일입니다. CCK에서 지원하는 편집 환경은 `sumneko.lua`(LuaLS) 확장을 설치한 VSCode입니다. 둘 다 설치한 뒤 Unity에서 프로젝트마다 *ChilloutVR CCK* > *Scripting* > *Set Up VSCode*를 한 번 실행합니다.
@@ -24,7 +24,7 @@ Unity에서 정상적으로 동작하는 CCK 프로젝트와 [Visual Studio Code
 이 메뉴 항목을 실행하면 프로젝트의 `.vscode/settings.json`에서 `Lua.workspace.library`에 CCK의 `LuaStubs/Common` 폴더가 추가됩니다. 토글 방식으로 동작하므로 다시 실행하면 항목이 제거되며, 설정이 적용된 상태에서는 메뉴에 체크 표시가 나타납니다. 설정을 마치면 CCK에서 확장 페이지와 Lua 문서를 열지 묻습니다.
 
 :::note
-CCK 4.0.3 Preview.2의 `LuaStubs/Common` 폴더에는 `config.json`과 비어 있는 `library` 폴더만 포함되어 있습니다. 따라서 LuaLS에 폴더를 등록해도 API 정의를 읽어 올 수 없어 게임 API에 대한 자동 완성이 동작하지 않습니다. 실제 API는 [API 레퍼런스](/lua/api/)와 [바인딩 목록](/lua/api/bindings/)에서 확인합니다.
+CCK 4.0.4의 `LuaStubs/Common` 폴더에는 `config.json`과 비어 있는 `library` 폴더만 포함되어 있습니다. 따라서 LuaLS에 폴더를 등록해도 API 정의를 읽어 올 수 없어 게임 API에 대한 자동 완성이 동작하지 않습니다. 실제 API는 [API 레퍼런스](/lua/api/)와 [바인딩 목록](/lua/api/bindings/)에서 확인합니다.
 :::
 
 ## VSCode에서 프로젝트 폴더 열기 [#open-the-project-not-the-file]

@@ -3,7 +3,7 @@ title: "Primeiros passos com Lua"
 description: "Configuração de um projeto do CCK para editar scripts Lua do ChilloutVR com VSCode e a extensão LuaLS e criação do primeiro asset de script."
 tags: [lua, setup, vscode]
 source: "ABI.CCK.Scripting.LuaMenuItems (Assembly-CSharp-Editor.dll)"
-sourceHash: "9325510391c0"
+sourceHash: "0601a2c8ab1d"
 ---
 
 Os scripts Lua do ChilloutVR são arquivos de texto simples editados fora do Unity. O editor compatível com o CCK é o VSCode com a extensão `sumneko.lua` (LuaLS). Instale os dois e, no Unity, selecione *ChilloutVR CCK* > *Scripting* > *Set Up VSCode* uma vez por projeto.
@@ -24,7 +24,7 @@ Essa configuração só precisa ser feita uma vez por projeto.
 A opção acrescenta a pasta `LuaStubs/Common` do CCK a `Lua.workspace.library` no arquivo `.vscode/settings.json` do projeto. A opção alterna o estado da configuração. Selecioná-la novamente remove a entrada, e uma marca de seleção no menu indica que o projeto está configurado. Depois da configuração, o CCK oferece a possibilidade de abrir a página da extensão e a documentação de Lua.
 
 :::note
-No CCK 4.0.3 Preview.2, a pasta `LuaStubs/Common` vem apenas com o arquivo `config.json` e a pasta vazia `library`. O LuaLS tem acesso à pasta, mas não recebe as definições da API, de modo que o preenchimento automático desconhece a API do jogo. Para consultar a API disponível, use a [Referência da API](/lua/api/) e o [Catálogo de bindings](/lua/api/bindings/).
+No CCK 4.0.4, a pasta `LuaStubs/Common` vem apenas com o arquivo `config.json` e a pasta vazia `library`. O LuaLS tem acesso à pasta, mas não recebe as definições da API, de modo que o preenchimento automático desconhece a API do jogo. Para consultar a API disponível, use a [Referência da API](/lua/api/) e o [Catálogo de bindings](/lua/api/bindings/).
 :::
 
 ## Abertura da pasta do projeto [#open-the-project-not-the-file]

@@ -7,7 +7,7 @@ source: "ABI_RC.Core.Util.ContentFiltering.ContentFilter (Assembly-CSharp.dll)"
 
 Before an avatar, prop or world appears, the game removes components it doesn't allow and enforces a handful of fixed caps. This page lists those caps per content type, so you know where the ceiling is before you build something that only works in the editor.
 
-Everything here was checked against the public build 27800784 (December 31, 2026); the script startup rows come from the scripting build (public-scripting, build 27800895). Which components may exist at all is a separate list, covered on [Allowed Components](/cck/allowed-components).
+Everything here was checked against the public build 27823470 (January 1, 2027); the script startup rows come from the scripting build (public-scripting, build 27823568). Which components may exist at all is a separate list, covered on [Allowed Components](/cck/allowed-components).
 
 ## How limits are applied
 

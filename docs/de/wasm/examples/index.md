@@ -2,10 +2,10 @@
 title: Beispiele
 description: "Sechs aufeinander aufbauende WASM-Beispiele von Logs bis Netzwerksync, Kurzbeispiele für Avatare, Props und Welten sowie UdonSharp-Portierungen."
 tags: [wasm, examples]
-sourceHash: "3527be6aa954"
+sourceHash: "0af8a260db14"
 ---
 
-Diese sechs vollständigen Skripte decken typische Aufgaben in CVR WASM ab, von der Logausgabe bis zur Synchronisierung eines gemeinsamen Zustands für alle Spieler einer Instanz. Hinzu kommen Kurzbeispiele für Avatare, Props und Welten sowie [UdonSharp-Portierungen](/wasm/examples/ports/) für den Umstieg von VRChat. Alle Beispiele sind auf CCK 4.0.3-Preview.2-WASM abgestimmt und wurden mit dem Spiel-Build public-scripting 27800895 abgeglichen.
+Diese sechs vollständigen Skripte decken typische Aufgaben in CVR WASM ab, von der Logausgabe bis zur Synchronisierung eines gemeinsamen Zustands für alle Spieler einer Instanz. Hinzu kommen Kurzbeispiele für Avatare, Props und Welten sowie [UdonSharp-Portierungen](/wasm/examples/ports/) für den Umstieg von VRChat. Alle Beispiele sind auf CCK 4.0.3-Preview.2-WASM abgestimmt und wurden mit dem Spiel-Build public-scripting 27823568 abgeglichen.
 
 ## Einrichtung im Unity-Projekt [#how-to-use-an-example]
 

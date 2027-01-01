@@ -3,12 +3,12 @@ title: "Indholdsgrænser"
 description: "Alle faste grænser, som det aktuelle spilbuild håndhæver ved indlæsning af avatarer, props og verdener, med værdier og konsekvenser ved overskridelse."
 tags: [cck, avatars, props, worlds, limits, reference]
 source: "ABI_RC.Core.Util.ContentFiltering.ContentFilter (Assembly-CSharp.dll)"
-sourceHash: "1c1a7abab867"
+sourceHash: "1fb5c03f4cc2"
 ---
 
 Inden en avatar, prop eller verden vises, fjerner spillet de komponenter, som ikke er tilladt, og håndhæver en række faste grænser. Her finder du grænserne for hver indholdstype, så du kan tage højde for dem, inden du bygger noget, der kun virker i editoren.
 
-Alle oplysninger er kontrolleret mod det offentlige build 27800784 (31. december 2026). Rækkerne om scriptopstart stammer fra buildet med scriptunderstøttelse (public-scripting, build 27800895). Oversigten over hvilke komponenter der overhovedet må bruges, findes på [Tilladte komponenter](/cck/allowed-components).
+Alle oplysninger er kontrolleret mod det offentlige build 27823470 (1. januar 2027). Rækkerne om scriptopstart stammer fra buildet med scriptunderstøttelse (public-scripting, build 27823568). Oversigten over hvilke komponenter der overhovedet må bruges, findes på [Tilladte komponenter](/cck/allowed-components).
 
 ## Håndhævelse af grænser [#how-limits-are-applied]
 

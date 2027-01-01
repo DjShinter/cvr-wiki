@@ -15,7 +15,7 @@ This component calls [`Update()`](https://docs.unity3d.com/ScriptReference/Custo
 | `customRenderTexture` | `CustomRenderTexture` | Texture to update. The game skips the update while it is unassigned. |
 | `updatePeriod`        | `float`               | Seconds between updates, default `0`. At `0` or below the texture updates every frame. |
 
-With a positive `updatePeriod` the component updates the texture at most once per period, measured in game time (`Time.time`). The game has this field since 2026.4.0, but the component in CCK 4.0.3 preview 2 doesn't have it yet, so content built with that CCK starts at `0`. On the scripting build, Lua scripts can read `updatePeriod` on any updater and set it on one in their own content.
+With a positive `updatePeriod` the component updates the texture at most once per period, measured in game time (`Time.time`). The game has this field since 2026.4.0, but the component in CCK 4.0.4 doesn't have it yet, so content built with that CCK starts at `0`. On the scripting build, Lua scripts can read `updatePeriod` on any updater and set it on one in their own content.
 
 If a player's content filter blocks cameras on your avatar or prop, the game removes this component for that player.
 

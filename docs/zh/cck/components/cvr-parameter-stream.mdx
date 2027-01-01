@@ -2,7 +2,7 @@
 title: "CVR Parameter Stream"
 description: "将时间、输入、眼动追踪、刚体速度和伤害等游戏状态数据写入 Animator 参数、自定义浮点值或变量缓冲区。"
 source: "ABI.CCK.Components.CVRParameterStream (Assembly-CSharp.dll)"
-sourceHash: "c15393526362"
+sourceHash: "7544c88062eb"
 ---
 
 通过参数流，无需编写脚本即可在内容中使用实时游戏数据。每个条目读取一个值（如时间、输入、眼动追踪、刚体速度或生命值），可以将其与常量进行运算，再把结果写入 Animator 参数、变量缓冲区、本地 avatar 的 Animator 或道具的同步值。
@@ -248,7 +248,7 @@ Inspector 将四个 `onlyUpdateWhen*` 字段合并为可多选的 Update Mode �
 
 ### CCK 4.0.3 新增流类型 [#types-added-in-cck-403]
 
-CCK 4.0.3-Preview.2-WASM 新增了 Local Player Eye Tracking、Local Player Mouth Tracking、Input Gesture Left 和 Right，以及六种 Transform 缩放类型和九种 Owner 颜色类型。2026.4.0 之前的游戏版本尚未支持这些类型，因此相关条目的输出均为 `0`。自 2026.4.0 起，这些类型与其他流类型一样正常工作，使用该版本 CCK 构建的内容也可以使用它们。
+CCK 4.0.3 新增了 Local Player Eye Tracking、Local Player Mouth Tracking、Input Gesture Left 和 Right，以及六种 Transform 缩放类型和九种 Owner 颜色类型。2026.4.0 之前的游戏版本尚未支持这些类型，因此相关条目的输出均为 `0`。自 2026.4.0 起，这些类型与其他流类型一样正常工作，使用该版本 CCK 构建的内容也可以使用它们。
 
 ## 应用模式 [#value-application]
 

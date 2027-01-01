@@ -7,7 +7,7 @@ source: "CVR.Player (Assembly-CSharp.dll)"
 
 These are the ChilloutVR types your script uses to find players, props, avatars and portals, move the local player, send network messages and save files. Each member is listed with its C# signature, what it returns or does, the content types it works in and the details you need when you call it.
 
-The tables describe CCK 4.0.3-Preview.2-WASM (CCK WASM module 0.0.86) running in game build public-scripting 2026-12-31 (build 27800895).
+The tables describe CCK 4.0.3-Preview.2-WASM (CCK WASM module 0.0.86) running in game build public-scripting 2027-01-01 (build 27823568).
 
 ## Reading the tables
 

@@ -9,7 +9,7 @@ A Lookalike is a lightweight copy of an uploaded avatar that ChilloutVR's server
 
 ## What a Lookalike is
 
-CCK 4.0.3-Preview.2 has no Lookalike component or setting; the servers make the Lookalike from your upload. When you put an avatar on, each viewer's game that may show your Lookalike downloads it like other content, so it is ready whenever the avatar itself isn't shown. A viewer downloads the Lookalike even when your avatar is over their size limits, because the size limits only apply to the avatar.
+CCK 4.0.4 has no Lookalike component or setting; the servers make the Lookalike from your upload. When you put an avatar on, each viewer's game that may show your Lookalike downloads it like other content, so it is ready whenever the avatar itself isn't shown. A viewer downloads the Lookalike even when your avatar is over their size limits, because the size limits only apply to the avatar.
 
 A Lookalike has up to three detail levels. Each level is one mesh with one compressed texture of at most 8192 by 8192 pixels. For a humanoid avatar the mesh is skinned to a copy of your armature; for a generic avatar it is a static model. The file also stores a view point and a voice point.
 

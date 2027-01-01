@@ -2,7 +2,7 @@
 title: Changelog ng WASM CCK
 description: Buong kasaysayan ng CVR WASM CCK mula sa unang test preview hanggang sa 4.0.3-Preview.2-WASM, na sinuri batay sa mga inilabas na package.
 tags: [wasm, changelog, history]
-sourceHash: "c5dedabde4ff"
+sourceHash: "a7d52193b82d"
 ---
 
 Nakatala rito ang bawat build ng CVR WASM CCK na inilabas sa branch para sa closed testing, mula sa mga build na `Preview.N-WASM.M` at `Release-WASM.M` hanggang sa mga build na `4.0.2 Preview.N` at `4.0.3` (pinakabago ang `4.0.3-Preview.2-WASM`). Pinalitan ang pagpapatupad ng binder sa 4.0.2 Preview.3, kaya hindi na gumagana ang mga content na na-build bago nito. Basahin ang tala para sa bersiyong iyon bago mag-upgrade.
@@ -97,6 +97,10 @@ Inanunsiyo ang mga build na ito ng client ng `feature_wasm` nang walang bagong C
 ## Mga build ng client sa public-scripting [#public-scripting-client-builds]
 
 Inilabas ang mga build na ito ng client ng `public-scripting` nang walang bagong CCK package at walang anunsiyo mula sa mga developer, kaya ang bawat tala ay naglalarawan ng mga pagbabago sa mismong build ng laro.
+
+### 2027-01-01 [#2027-01-01]
+
+Pareho pa rin ang WASM API at ang CCK 4.0.3-Preview.2-WASM sa build 27823568. Tingnan ang [mga pag-aayos sa audio sa 2026.6.1](/releases/2026-6-0#hotfix-202661).
 
 ### 2026-12-31 [#2026-12-31]
 

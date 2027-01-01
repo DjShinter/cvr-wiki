@@ -2,7 +2,7 @@
 title: Historique des modifications du CCK WASM
 description: Historique complet du CCK WASM de CVR, de la première préversion de test à 4.0.3-Preview.2-WASM, vérifié à partir des paquets publiés.
 tags: [wasm, changelog, history]
-sourceHash: "c5dedabde4ff"
+sourceHash: "a7d52193b82d"
 ---
 
 Cette page recense toutes les versions du CCK WASM de CVR publiées sur la branche de test privé, des séries `Preview.N-WASM.M` et `Release-WASM.M` aux séries `4.0.2 Preview.N` et `4.0.3` (la plus récente étant `4.0.3-Preview.2-WASM`). La refonte des liaisons dans 4.0.2 Preview.3 rend incompatibles les contenus compilés précédemment. Consultez l’entrée correspondante avant toute mise à jour.
@@ -97,6 +97,10 @@ Ces versions du client `feature_wasm` ont été annoncées sans nouveau paquet C
 ## Versions du client public-scripting [#public-scripting-client-builds]
 
 Ces versions du client `public-scripting` sont sorties sans nouveau paquet CCK ni annonce de l’équipe. Chaque entrée décrit donc les changements constatés dans le build du jeu lui-même.
+
+### 2027-01-01 [#2027-01-01]
+
+Le build 27823568 conserve la même API WASM et le CCK 4.0.3-Preview.2-WASM. Voir les [correctifs audio de la version 2026.6.1](/releases/2026-6-0#hotfix-202661).
 
 ### 2026-12-31 [#2026-12-31]
 

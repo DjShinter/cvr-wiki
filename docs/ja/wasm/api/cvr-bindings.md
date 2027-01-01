@@ -3,12 +3,12 @@ title: CVR API
 description: "ChilloutVR WASM API の全型のシグネチャと利用可否を解説します。"
 tags: [wasm, api, cvr]
 source: "CVR.Player (Assembly-CSharp.dll)"
-sourceHash: "3dac43cd83bc"
+sourceHash: "f0fec2f7b4db"
 ---
 
 ChilloutVR には、プレイヤー、プロップ、アバター、ポータルの取得、ローカルプレイヤーの移動、ネットワークメッセージの送信、ファイルの保存などをスクリプトから行うための型が用意されています。各メンバーの C# シグネチャ、戻り値や動作、利用できるコンテンツ種別、呼び出す際に必要な情報をまとめています。
 
-以下の表は、CCK 4.0.3-Preview.2-WASM（CCK WASM モジュール 0.0.86）とゲームの public-scripting 2026-12-31 版（ビルド 27800895）を組み合わせた場合のものです。
+以下の表は、CCK 4.0.3-Preview.2-WASM（CCK WASM モジュール 0.0.86）とゲームの public-scripting 2027-01-01 版（ビルド 27823568）を組み合わせた場合のものです。
 
 ## 表の読み方 [#reading-the-tables]
 

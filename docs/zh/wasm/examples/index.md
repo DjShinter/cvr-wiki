@@ -2,10 +2,10 @@
 title: WASM 脚本示例
 description: 六个循序渐进的 WASM 示例，从日志输出到联网状态同步，另有按 avatar、道具和世界分类的脚本及一组 UdonSharp 移植示例。
 tags: [wasm, examples]
-sourceHash: "3527be6aa954"
+sourceHash: "0af8a260db14"
 ---
 
-这六个完整脚本涵盖了 CVR WASM 的常见写法，从简单的日志输出到整个实例内共享状态。本节还提供按 avatar、道具和世界分类的短脚本，以及供 VRChat 创作者参考的 [UdonSharp 移植示例](/wasm/examples/ports/)。所有示例均面向 CCK 4.0.3-Preview.2-WASM，并已在游戏版本 public-scripting 27800895 上核对。
+这六个完整脚本涵盖了 CVR WASM 的常见写法，从简单的日志输出到整个实例内共享状态。本节还提供按 avatar、道具和世界分类的短脚本，以及供 VRChat 创作者参考的 [UdonSharp 移植示例](/wasm/examples/ports/)。所有示例均面向 CCK 4.0.3-Preview.2-WASM，并已在游戏版本 public-scripting 27823568 上核对。
 
 ## 示例使用方法 [#how-to-use-an-example]
 

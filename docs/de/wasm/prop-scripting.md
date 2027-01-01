@@ -3,12 +3,12 @@ title: "WASM-Skripte für Props"
 description: "CVR-WASM-Prop-Skripte: Möglichkeiten, Besitzer, Folgen, wenn der Spieler geht, der das Prop gespawnt hat, Rezepte für Zielen, Klicks, Raycasts und Sync."
 tags: [wasm, prop, guide, physics, input, camera]
 source: "WasmScripting.BindingManager (Assembly-CSharp.dll)"
-sourceHash: "a3f527bf71e1"
+sourceHash: "dadb70bfd1c1"
 ---
 
 Ein Prop-Skript läuft auf jedem Client, der das Prop geladen hat und dessen Skripte zulässt (standardmäßig auf dem Client des Spielers, der es gespawnt hat, und den Clients seiner Freunde). Physikabfragen, `Camera.main`, die Blickposition des Spielers, `CVRInput` und `Networking` sind verfügbar. Objekte innerhalb des eigenen Props lassen sich ändern. Bei Eingaben gelten besondere Einschränkungen: Lesezugriffe auf `UnityEngine.Input` liefern ohne Fehlermeldung `0` oder `false`, und das Spiel stellt Skripten keine `OnMouse*`-Ereignisse zu. Für die Zielrichtung eignet sich `Camera.main`, ersatzweise `GetViewPoint()`. Klicks lassen sich über `CVRInput.InteractRight` (linke Maustaste im Desktop-Modus) und `CVRInput.GripRight` (rechte Maustaste) abfragen. Die Eingaben sollten ausschließlich in der Skriptkopie des Spielers verarbeitet werden, der das Prop gespawnt hat.
 
-Die Angaben auf dieser Seite wurden anhand des aktuellen Spiel-Builds (public-scripting vom 31. Dezember 2026, Build 27800895) und des CCK 4.0.3-Preview.2-WASM (WASM-Modul 0.0.86) geprüft. Avatarskripten stehen dieselben Aufrufe wie Prop-Skripten zur Verfügung. Da ihnen der aktuelle Spiel-Build jedoch keinen Besitzer zuweist, lösen in Avataren fast alle Unity-Aufrufe eine Ausnahme aus (nur `Debug.Log*`, `Object.ToString` und `Object.GetHashCode` funktionieren). Von den CVR-Aufrufen funktionieren nur die Getter, `Networking` und `WasmUtils.GetOwnerContext` (siehe [Zugriffsrechte von Skripten](/wasm/permissions/)).
+Die Angaben auf dieser Seite wurden anhand des aktuellen Spiel-Builds (public-scripting vom 1. Januar 2027, Build 27823568) und des CCK 4.0.3-Preview.2-WASM (WASM-Modul 0.0.86) geprüft. Avatarskripten stehen dieselben Aufrufe wie Prop-Skripten zur Verfügung. Da ihnen der aktuelle Spiel-Build jedoch keinen Besitzer zuweist, lösen in Avataren fast alle Unity-Aufrufe eine Ausnahme aus (nur `Debug.Log*`, `Object.ToString` und `Object.GetHashCode` funktionieren). Von den CVR-Aufrufen funktionieren nur die Getter, `Networking` und `WasmUtils.GetOwnerContext` (siehe [Zugriffsrechte von Skripten](/wasm/permissions/)).
 
 ## Besitzer eines Props [#who-owns-a-prop]
 

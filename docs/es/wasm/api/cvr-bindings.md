@@ -3,12 +3,12 @@ title: API de CVR
 description: "API WASM de ChilloutVR por tipo (Player, LocalPlayer, Avatar, Prop, Portal, Networking, World, FileStorage y más), con firmas y disponibilidad."
 tags: [wasm, api, cvr]
 source: "CVR.Player (Assembly-CSharp.dll)"
-sourceHash: "3dac43cd83bc"
+sourceHash: "f0fec2f7b4db"
 ---
 
 Los scripts usan estos tipos de ChilloutVR para localizar jugadores, props, avatares y portales, mover al jugador local, enviar mensajes de red y guardar archivos. De cada miembro se indica su firma de C#, qué devuelve o qué hace, en qué tipos de contenido funciona y los detalles que hay que tener en cuenta al llamarlo.
 
-Las tablas corresponden a CCK 4.0.3-Preview.2-WASM (módulo WASM del CCK 0.0.86) con la versión public-scripting del juego del 31 de diciembre de 2026 (ID de compilación 27800895).
+Las tablas corresponden a CCK 4.0.3-Preview.2-WASM (módulo WASM del CCK 0.0.86) con la versión public-scripting del juego del 1 de enero de 2027 (ID de compilación 27823568).
 
 ## Interpretación de las tablas [#reading-the-tables]
 

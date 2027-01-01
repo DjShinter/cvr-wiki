@@ -3,12 +3,12 @@ title: "Inhaltsgrenzen"
 description: "Alle festen Grenzwerte, die der aktuelle Spiel-Build beim Laden von Avataren, Props und Welten anwendet, und die Folgen ihrer Überschreitung."
 tags: [cck, avatars, props, worlds, limits, reference]
 source: "ABI_RC.Core.Util.ContentFiltering.ContentFilter (Assembly-CSharp.dll)"
-sourceHash: "1c1a7abab867"
+sourceHash: "1fb5c03f4cc2"
 ---
 
 Bevor ein Avatar, Prop oder eine Welt erscheint, entfernt das Spiel unzulässige Komponenten und wendet feste Obergrenzen an. Die folgende Übersicht führt diese je Inhaltstyp auf, damit sich die Grenzen bereits bei der Erstellung berücksichtigen lassen und der Inhalt auch außerhalb des Editors funktioniert.
 
-Die Angaben wurden anhand des öffentlichen Builds 27800784 (31. Dezember 2026) überprüft. Die Angaben zum Skriptstart beziehen sich auf den Skripting-Build (public-scripting, Build 27800895). Welche Komponenten grundsätzlich verwendet werden dürfen, ist unter [Zulässige Komponenten](/cck/allowed-components) aufgeführt.
+Die Angaben wurden anhand des öffentlichen Builds 27823470 (1. Januar 2027) überprüft. Die Angaben zum Skriptstart beziehen sich auf den Skripting-Build (public-scripting, Build 27823568). Welche Komponenten grundsätzlich verwendet werden dürfen, ist unter [Zulässige Komponenten](/cck/allowed-components) aufgeführt.
 
 ## Anwendung der Grenzen [#how-limits-are-applied]
 

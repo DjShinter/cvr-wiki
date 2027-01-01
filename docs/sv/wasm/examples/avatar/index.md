@@ -2,14 +2,14 @@
 title: WASM-exempel för avatarer
 description: "Vad WASM-skript på avatarer kan göra i den aktuella spelbuilden, vilka begränsningar som finns och vilka alternativa lösningar som fungerar."
 tags: [wasm, examples, avatar]
-sourceHash: "59af78422ee4"
+sourceHash: "3f54925fe0f7"
 ---
 
 Ett avatarskript körs på varje klient som läser in avataren och tillåter dess skript att köras, även utanför klienten för spelaren som bär avataren. Som standard tillåter innehållsfiltret Scripts bara att skriptet körs om avataren bärs av den lokala spelaren eller en vän, såvida spelaren inte väljer att visa avataren trots filtret (se [Vilka klienter kör skriptet](/wasm/runtime-lifecycle#who-runs-your-code)). I den aktuella spelbuilden är avatarskriptens möjligheter mycket begränsade. Nästan alla anrop som använder ett Unity-objekt misslyckas, även för avatarens egna barnobjekt. Läs nästa avsnitt innan skript läggs till på en avatar, eftersom de oftast fungerar bättre på en prop som fästs vid avataren.
 
 ## Aktuellt skriptstöd på avatarer [#what-runs-on-an-avatar-today]
 
-I den aktuella spelbuilden (public-scripting 27800895) behandlar spelet avatarskript som ägarlösa och alla objekt som någon annans innehåll, även avatarens egna barnobjekt. Därför kastar varje anrop som läser från eller skriver till ett Unity-objekt ett undantag. Det gäller bland annat `transform.position`, `Time.time`, `GetComponent`, `GameObject.SetActive` och nästan alla andra Unity-medlemmar, samt CVR-anrop som `Player.GetUsername`, `Player.GetUserId`, `LocalPlayer.Respawn` och skrivmetoderna i `LocalPlayer.CharacterController`. Undantagsmeddelandet anger medlemmen och orsaken, exempelvis `requires Any owner context, this script runs as None.` vid läsning eller `requires Self scope, the target object is ExternalContent.` vid skrivning. Samma text visas i spelloggen.
+I den aktuella spelbuilden (public-scripting 27823568) behandlar spelet avatarskript som ägarlösa och alla objekt som någon annans innehåll, även avatarens egna barnobjekt. Därför kastar varje anrop som läser från eller skriver till ett Unity-objekt ett undantag. Det gäller bland annat `transform.position`, `Time.time`, `GetComponent`, `GameObject.SetActive` och nästan alla andra Unity-medlemmar, samt CVR-anrop som `Player.GetUsername`, `Player.GetUserId`, `LocalPlayer.Respawn` och skrivmetoderna i `LocalPlayer.CharacterController`. Undantagsmeddelandet anger medlemmen och orsaken, exempelvis `requires Any owner context, this script runs as None.` vid läsning eller `requires Self scope, the target object is ExternalContent.` vid skrivning. Samma text visas i spelloggen.
 
 Följande anrop fungerar fortfarande.
 

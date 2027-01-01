@@ -3,7 +3,7 @@ title: "Animator-parameters"
 description: "Alle Animator-parameters die ChilloutVR op avatars leest of instelt: 25 kernparameters, overdracht naar andere spelers, lokaal voorvoegsel # en scripts."
 tags: [avatars, animator, parameters, runtime]
 source: "ABI_RC.Core.Util.AnimatorManager.AvatarDefinitions (Assembly-CSharp.dll)"
-sourceHash: "87bdd7d6ee31"
+sourceHash: "804767c9132e"
 ---
 
 Het spel stuurt 25 parameters op de Animator van een avatar aan. Zodra de controller een parameter met de bijbehorende naam declareert, stelt het spel die in. Scripts, OSC en het menu Advanced Settings kunnen deze parameters niet wijzigen. Op de clients van andere spelers komen de waarden uit de bewegingsgegevens of worden ze lokaal berekend. Voor de overige parameters verloopt de synchronisatie via [Advanced Avatar Settings](/avatars/aas-bookkeeping/).
@@ -45,6 +45,8 @@ Vertrouw niet op de standaardwaarden van kernparameters in de controller. Het sp
 ### Wijzigingen aan de kernparameters [#what-changed]
 
 `Swimming`, `AFK` en `IsAnimatorEnabled` behoren nu tot de kernparameters. In eerdere builds van het spel waren `Swimming` en `AFK` lokale, schrijfbare parameters. Ze zijn nu alleen-lezen en hun waarden bereiken andere spelers via de bewegingsvlaggen. `IsAnimatorEnabled` is nieuw.
+
+In CCK 4.0.4 telt `IsAnimatorEnabled` niet mee voor het synchronisatiebudget van Advanced Avatar Settings.
 
 ## Overdracht van kernwaarden naar andere spelers [#how-core-values-reach-other-players]
 

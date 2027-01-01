@@ -2,7 +2,7 @@
 title: "CVR Parameter Stream"
 description: "Överför spelvärden som tid, insignaler, ögonspårning, fysikkroppars hastighet och skada till Animator-parametrar, egna flyttal eller variabelbuffertar."
 source: "ABI.CCK.Components.CVRParameterStream (Assembly-CSharp.dll)"
-sourceHash: "c15393526362"
+sourceHash: "7544c88062eb"
 ---
 
 Med CVR Parameter Stream kan innehåll använda aktuella spelvärden utan skript. Varje post läser ett värde (tid, insignaler, ögonspårning, en fysikkropps hastighet, hälsa med mera), kan kombinera det med en konstant och skriver resultatet till en Animator-parameter, en variabelbuffert, den lokala avatarens Animator eller ett synkvärde på en prop.
@@ -249,7 +249,7 @@ Värdet läses från en [CVR Leg](cvr-leg) på samma GameObject eller ett förä
 
 ### Nya typer i CCK 4.0.3 [#types-added-in-cck-403]
 
-I CCK 4.0.3-Preview.2-WASM tillkom Local Player Eye Tracking, Local Player Mouth Tracking, Input Gesture Left och Right, de sex strömtyperna för Transform-skala och de nio strömtyperna för Owner-färger. Spelbuilds före 2026.4.0 saknade stöd för dessa typer, så poster med någon av dem gav värdet `0`. Från och med 2026.4.0 fungerar de på samma sätt som övriga typer och kan användas av innehåll som byggts med den CCK-versionen.
+I CCK 4.0.3 tillkom Local Player Eye Tracking, Local Player Mouth Tracking, Input Gesture Left och Right, de sex strömtyperna för Transform-skala och de nio strömtyperna för Owner-färger. Spelbuilds före 2026.4.0 saknade stöd för dessa typer, så poster med någon av dem gav värdet `0`. Från och med 2026.4.0 fungerar de på samma sätt som övriga typer och kan användas av innehåll som byggts med den CCK-versionen.
 
 ## Operationer på strömvärden [#value-application]
 

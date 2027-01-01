@@ -2,14 +2,14 @@
 title: Exemplos no contexto de avatar
 description: "Recursos e limitações dos scripts WASM em avatares na build atual do jogo e alternativas para o que ainda não funciona nesse contexto."
 tags: [wasm, examples, avatar]
-sourceHash: "59af78422ee4"
+sourceHash: "3f54925fe0f7"
 ---
 
 Um script de avatar é executado em todos os clientes que carregam o avatar e permitem a execução dos scripts, inclusive no de quem o usa. Por padrão, o filtro de conteúdo Scripts de quem vê o avatar só permite a execução se for o próprio jogador que usa o avatar ou um amigo dele, a menos que force a exibição do avatar (consulte [Quem executa o código](/wasm/runtime-lifecycle#who-runs-your-code)). Na build atual do jogo, os scripts em avatares têm poucos recursos: quase toda chamada que acessa um objeto do Unity falha, inclusive nos objetos filhos do próprio avatar. Leia a próxima seção antes de criar um script de avatar, pois em geral é melhor colocá-lo em um prop encaixado no avatar.
 
 ## Chamadas disponíveis atualmente em avatares [#what-runs-on-an-avatar-today]
 
-Na build atual do jogo (public-scripting 27800895), o jogo considera que o script de avatar não tem proprietário e que todos os objetos pertencem a outro conteúdo, inclusive os filhos do próprio avatar. Por isso, toda chamada que lê ou altera um objeto do Unity lança uma exceção. Isso inclui `transform.position`, `Time.time`, `GetComponent`, `GameObject.SetActive` e quase todos os outros membros do Unity, além de chamadas do CVR como `Player.GetUsername`, `Player.GetUserId`, `LocalPlayer.Respawn` e os métodos de escrita de `LocalPlayer.CharacterController`. A mensagem da exceção indica o membro e o motivo, como `requires Any owner context, this script runs as None.` em uma leitura ou `requires Self scope, the target object is ExternalContent.` em uma escrita. O mesmo texto aparece no log do jogo.
+Na build atual do jogo (public-scripting 27823568), o jogo considera que o script de avatar não tem proprietário e que todos os objetos pertencem a outro conteúdo, inclusive os filhos do próprio avatar. Por isso, toda chamada que lê ou altera um objeto do Unity lança uma exceção. Isso inclui `transform.position`, `Time.time`, `GetComponent`, `GameObject.SetActive` e quase todos os outros membros do Unity, além de chamadas do CVR como `Player.GetUsername`, `Player.GetUserId`, `LocalPlayer.Respawn` e os métodos de escrita de `LocalPlayer.CharacterController`. A mensagem da exceção indica o membro e o motivo, como `requires Any owner context, this script runs as None.` em uma leitura ou `requires Self scope, the target object is ExternalContent.` em uma escrita. O mesmo texto aparece no log do jogo.
 
 As seguintes chamadas ainda funcionam.
 

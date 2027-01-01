@@ -3,12 +3,12 @@ title: "道具脚本指南"
 description: "ChilloutVR WASM 道具脚本的功能、道具所有者、生成者离开后的行为，以及瞄准、点击、射线检测和同步的常用写法。"
 tags: [wasm, prop, guide, physics, input, camera]
 source: "WasmScripting.BindingManager (Assembly-CSharp.dll)"
-sourceHash: "a3f527bf71e1"
+sourceHash: "dadb70bfd1c1"
 ---
 
 道具脚本会在所有已加载该道具且允许其脚本运行的客户端上执行（默认是生成者及其好友的客户端），因此不只是生成道具的玩家会运行脚本。道具脚本支持物理查询、`Camera.main`、玩家视点、`CVRInput` 和 `Networking`，也可以修改道具自身的对象。输入处理尤其容易出错：`UnityEngine.Input` 的读取调用只会返回 `0` 或 `false`，不会报错，游戏也不会向脚本分发 `OnMouse*` 事件。瞄准时应优先使用 `Camera.main`，取不到时再使用 `GetViewPoint()`，通过 `CVRInput.InteractRight`（桌面模式下的鼠标左键）和 `CVRInput.GripRight`（鼠标右键）读取按键，并且仅在生成者客户端上的副本中处理输入。
 
-本页内容均已对照当前游戏版本（public-scripting 2026-12-31，构建 ID 27800895）和 CCK 4.0.3-Preview.2-WASM（WASM 模块 0.0.86）核对。avatar 脚本可调用的接口与道具相同，但当前游戏版本没有为 avatar 脚本提供所有者，因此几乎所有 Unity 调用都会抛出异常（只有 `Debug.Log*`、`Object.ToString` 和 `Object.GetHashCode` 可用），CVR 一侧则只有读取方法、`Networking` 和 `WasmUtils.GetOwnerContext` 能够执行（见[脚本的访问范围](/wasm/permissions/)）。
+本页内容均已对照当前游戏版本（public-scripting 2027-01-01，构建 ID 27823568）和 CCK 4.0.3-Preview.2-WASM（WASM 模块 0.0.86）核对。avatar 脚本可调用的接口与道具相同，但当前游戏版本没有为 avatar 脚本提供所有者，因此几乎所有 Unity 调用都会抛出异常（只有 `Debug.Log*`、`Object.ToString` 和 `Object.GetHashCode` 可用），CVR 一侧则只有读取方法、`Networking` 和 `WasmUtils.GetOwnerContext` 能够执行（见[脚本的访问范围](/wasm/permissions/)）。
 
 ## 道具的所有者 [#who-owns-a-prop]
 

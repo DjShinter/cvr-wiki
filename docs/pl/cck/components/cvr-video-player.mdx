@@ -3,7 +3,7 @@ title: "CVR Video Player"
 description: "Sieciowy odtwarzacz wideo do światów i propów ChilloutVR: playlisty, wbudowany UI, tryby dźwięku, zdarzenia, włączanie oglądania, zaufane URL i dekodery."
 tags: [cck, components, video, audio, world, props]
 source: "ABI.CCK.Components.CVRVideoPlayer (Assembly-CSharp.dll)"
-sourceHash: "1a2d7eba0637"
+sourceHash: "47479c669216"
 ---
 
 CVR Video Player odtwarza materiał wideo lub strumień ze wskazanego adresu URL, renderując obraz do tekstury typu RenderTexture, i synchronizuje adres, stan oraz pozycję odtwarzania u wszystkich graczy w instancji. Sprawdza się jako ekran kinowy w świecie lub telewizor w formie propa. Może wyświetlać wbudowany interfejs biblioteki z playlistami, odtwarzać dźwięk w trzech trybach i wywoływać zdarzenia Unity przy rozpoczęciu, wstrzymaniu lub zakończeniu odtwarzania.
@@ -57,6 +57,8 @@ Przy włączonej opcji Network Sync funkcja Play On Awake czeka 10 sekund od uru
 | `RoomScale` | `4` | Tryb eksperymentalny. Jeden głośnik na kanał dźwięku 5.1 lub 7.1. Dźwięk stereo brzmi w tym trybie gorzej. Za punkt wyjścia przyjmij przykładowy prefab `VideoPlayerRoomScaleAudioPrefab` dołączony do CCK. |
 
 Głośniki w trybie Room Scale korzystają z typów kanałów `FrontLeft`, `FrontRight`, `FrontCenter`, `LowFrequency`, `BackLeft`, `BackRight`, `SideLeft` i `SideRight`.
+
+Jeśli AVPro odtwarza strumień RTSP lub RTMP bez dźwięku, sprawdź wersję gry widza. Od wersji 2026.6.1 AVPro ponownie podłącza wyjścia audio przy rozpoczęciu odtwarzania i po zmianie ścieżek dźwiękowych.
 
 Przy dekoderze VLC gra zachowuje oryginalny układ kanałów materiału, maksymalnie osiem kanałów. W trybach `Direct` i `AudioSource` dźwięk wielokanałowy jest miksowany do stereo lub mono, gdy oglądający korzysta z takiego wyjścia dźwięku. W trybie `RoomScale` każdy głośnik odtwarza wyłącznie przypisany mu kanał, a głośniki odpowiadające kanałom nieobecnym w materiale pozostają ciche. Materiał stereo słychać zatem tylko w głośnikach `FrontLeft` i `FrontRight`, a materiał mono wyłącznie w `FrontCenter`. Gra ustawia też wszystkie głośniki Room Scale tak, aby odtwarzały w pełni przestrzenny dźwięk 3D (`spatialBlend` 1).
 

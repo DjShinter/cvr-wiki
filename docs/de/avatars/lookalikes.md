@@ -3,14 +3,14 @@ title: "Lookalikes"
 description: "Darstellung für andere Spieler bei ausgeblendetem Avatar: Lookalike jedes hochgeladenen Avatars, Ersatzfigur, eigene Lookalike-Einstellungen und Tests."
 tags: [avatars, runtime, content-filter]
 source: "ABI_RC.Systems.Lookalikes.LookalikeSystem (Assembly-CSharp.dll)"
-sourceHash: "43b9e84eaffb"
+sourceHash: "15b2f8eec60f"
 ---
 
 Ein Lookalike ist eine ressourcenschonende Kopie eines hochgeladenen Avatars, die von den ChilloutVR-Servern erstellt wird. Andere Clients zeigen es anstelle des Avatars an, solange dieser heruntergeladen oder aufgrund der Entfernung ausgeblendet wird, wenn er durch Inhaltsfilter blockiert ist oder keine Version für die jeweilige Plattform vorliegt. In Unity ist dafür keine Einrichtung erforderlich. Der Avatarbesitzer entscheidet über die Freigabe des Lookalikes für andere Spieler und sollte dessen Darstellungsmöglichkeiten kennen.
 
 ## Eigenschaften eines Lookalikes [#what-a-lookalike-is]
 
-CCK 4.0.3-Preview.2 enthält weder eine Lookalike-Komponente noch eine entsprechende Einstellung, da die Server das Lookalike aus dem hochgeladenen Avatar erstellen. Beim Anlegen eines Avatars laden alle Clients, die dessen Lookalike anzeigen dürfen, dieses wie andere Inhalte herunter. Es steht damit bei Bedarf als Ersatz für den Avatar bereit. Der Download des Lookalikes erfolgt auch dann, wenn der Avatar die Größenlimits des empfangenden Clients überschreitet, da diese Limits nur für den Avatar gelten.
+CCK 4.0.4 enthält weder eine Lookalike-Komponente noch eine entsprechende Einstellung, da die Server das Lookalike aus dem hochgeladenen Avatar erstellen. Beim Anlegen eines Avatars laden alle Clients, die dessen Lookalike anzeigen dürfen, dieses wie andere Inhalte herunter. Es steht damit bei Bedarf als Ersatz für den Avatar bereit. Der Download des Lookalikes erfolgt auch dann, wenn der Avatar die Größenlimits des empfangenden Clients überschreitet, da diese Limits nur für den Avatar gelten.
 
 Ein Lookalike besitzt bis zu drei Detailstufen. Jede besteht aus einem Mesh und einer komprimierten Textur mit höchstens 8192 mal 8192 Pixeln. Bei einem humanoiden Avatar wird das Mesh an eine Kopie des Skeletts gebunden. Bei einem generischen Avatar handelt es sich um ein statisches Modell. Die Datei enthält außerdem die Blick- und Sprachposition.
 

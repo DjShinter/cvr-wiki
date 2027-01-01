@@ -2,14 +2,14 @@
 title: Exemples dans le contexte d’un avatar
 description: "Possibilités et limites d’un script WASM sur un avatar dans la version actuelle du jeu, et solutions de remplacement."
 tags: [wasm, examples, avatar]
-sourceHash: "59af78422ee4"
+sourceHash: "3f54925fe0f7"
 ---
 
 Un script d’avatar s’exécute sur chaque client qui charge l’avatar et autorise ses scripts, y compris celui du joueur qui le porte. Par défaut, le filtre de contenu Scripts d’un joueur autorise l’exécution uniquement sur son propre avatar et celui de ses amis, sauf s’il force l’affichage de l’avatar (voir [Clients qui exécutent le code](/wasm/runtime-lifecycle#who-runs-your-code)). Dans la version actuelle du jeu, les possibilités des scripts d’avatar sont très limitées : presque tous les appels qui accèdent à un objet Unity échouent, même pour les objets enfants de l’avatar. Consultez la rubrique suivante avant de créer du contenu scripté sur un avatar, car un prop fixé à l’avatar convient généralement mieux pour héberger le script.
 
 ## Appels disponibles sur un avatar actuellement [#what-runs-on-an-avatar-today]
 
-Dans la version actuelle du jeu (public-scripting 27800895), le jeu considère qu’un script d’avatar n’a aucun propriétaire et que tous les objets appartiennent à un contenu tiers, même les propres enfants de l’avatar. Par conséquent, tout appel qui lit ou modifie un objet Unity lève une exception. Cela concerne `transform.position`, `Time.time`, `GetComponent`, `GameObject.SetActive` et presque tous les autres membres Unity, ainsi que des appels CVR tels que `Player.GetUsername`, `Player.GetUserId`, `LocalPlayer.Respawn` et les méthodes d’écriture de `LocalPlayer.CharacterController`. Le message d’exception indique le membre concerné et la raison du refus, par exemple `requires Any owner context, this script runs as None.` pour une lecture ou `requires Self scope, the target object is ExternalContent.` pour une écriture. Le même texte figure dans le journal du jeu.
+Dans la version actuelle du jeu (public-scripting 27823568), le jeu considère qu’un script d’avatar n’a aucun propriétaire et que tous les objets appartiennent à un contenu tiers, même les propres enfants de l’avatar. Par conséquent, tout appel qui lit ou modifie un objet Unity lève une exception. Cela concerne `transform.position`, `Time.time`, `GetComponent`, `GameObject.SetActive` et presque tous les autres membres Unity, ainsi que des appels CVR tels que `Player.GetUsername`, `Player.GetUserId`, `LocalPlayer.Respawn` et les méthodes d’écriture de `LocalPlayer.CharacterController`. Le message d’exception indique le membre concerné et la raison du refus, par exemple `requires Any owner context, this script runs as None.` pour une lecture ou `requires Self scope, the target object is ExternalContent.` pour une écriture. Le même texte figure dans le journal du jeu.
 
 Les appels suivants restent utilisables.
 

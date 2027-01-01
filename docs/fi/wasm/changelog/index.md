@@ -2,7 +2,7 @@
 title: WASM CCK:n muutosloki
 description: CVR:n WASM CCK:n koko historia ensimmäisestä testiesiversiosta versioon 4.0.3-Preview.2-WASM julkaistujen pakettien perusteella tarkistettuna.
 tags: [wasm, changelog, history]
-sourceHash: "c5dedabde4ff"
+sourceHash: "a7d52193b82d"
 ---
 
 Tälle sivulle on koottu kaikki suljetulla testihaaralla julkaistut CVR:n WASM CCK:n buildit sarjoista `Preview.N-WASM.M` ja `Release-WASM.M` sarjoihin `4.0.2 Preview.N` ja `4.0.3` saakka (uusin on `4.0.3-Preview.2-WASM`). Versiossa 4.0.2 Preview.3 sidontaluokka kirjoitettiin uudelleen, minkä vuoksi aiemmin koottu sisältö lakkaa toimimasta. Lue kyseisen version muutokset ennen päivitystä.
@@ -97,6 +97,10 @@ Seuraavista `feature_wasm`-haaran peliasiakkaan buildeista ilmoitettiin ilman uu
 ## Public-scripting-haaran peliasiakkaan buildit [#public-scripting-client-builds]
 
 Seuraavat `public-scripting`-haaran peliasiakkaan buildit julkaistiin ilman uutta CCK-pakettia tai kehittäjien ilmoitusta. Merkinnöissä kuvataan itse peliversiossa tapahtuneet muutokset.
+
+### 2027-01-01 [#2027-01-01]
+
+Buildissa 27823568 käytetään edelleen samaa WASM-rajapintaa ja CCK:n versiota 4.0.3-Preview.2-WASM. Katso [version 2026.6.1 äänikorjaukset](/releases/2026-6-0#hotfix-202661).
 
 ### 2026-12-31 [#2026-12-31]
 

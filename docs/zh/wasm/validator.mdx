@@ -3,12 +3,12 @@ title: 脚本验证器
 description: 在交互式编辑器中按 CVR WASM 沙箱的规则检查 C# WasmBehaviour 脚本，判断它能否在世界、道具和 avatar 中运行。
 tags: [wasm, tool, validator]
 full: true
-sourceHash: "814db6c8e7f6"
+sourceHash: "2812988facac"
 ---
 
 构建前，可以在此粘贴或载入 C# 脚本进行检查。验证器会找出脚本使用的所有已绑定 API，分别说明每处用法在世界、道具和 avatar 中是否可用、是否无效果、是否会失败，或是否涉及被移除的组件。验证器也会用 CCK 自带的 WASM 构建模块编译脚本，因此可以看到 Unity 会报告的 C# 编译错误。AI 客户端可以通过 API 或 MCP 服务器执行相同的检查。
 
-API 数据覆盖当前游戏版本（Unity 6000.3.26f1）及 CCK 4.0.3-Preview.2-WASM 存根（WASM 模块 0.0.86）的绑定范围，并已在 public-scripting 分支 2026-12-31 的游戏版本（构建 ID 27800895）中核对。构建时使用 CCK 支持的 Unity 版本，范围为 2021.3.19f1 至 2022.3.61f1，但游戏本身运行在 6000.3.26f1 上，因此 API 的可用性及文档链接均以此版本为准。
+API 数据覆盖当前游戏版本（Unity 6000.3.26f1）及 CCK 4.0.3-Preview.2-WASM 存根（WASM 模块 0.0.86）的绑定范围，并已在 public-scripting 分支 2027-01-01 的游戏版本（构建 ID 27823568）中核对。构建时使用 CCK 支持的 Unity 版本，范围为 2021.3.19f1 至 2022.3.61f1，但游戏本身运行在 6000.3.26f1 上，因此 API 的可用性及文档链接均以此版本为准。
 
 <ScriptValidator />
 

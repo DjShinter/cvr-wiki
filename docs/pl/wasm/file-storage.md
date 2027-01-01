@@ -3,7 +3,7 @@ title: Przechowywanie plików
 description: "Zapis danych między wizytami przez skrypt świata ChilloutVR: API, limit miejsca i skutki jego wyczerpania, zasady nazw plików i położenie plików testowych."
 tags: [wasm, storage]
 source: "WasmScripting.FileStorageManager (Assembly-CSharp.dll)"
-sourceHash: "1fc588844907"
+sourceHash: "3670f716b4bc"
 ---
 
 Dzięki `FileStorage` skrypt świata może zapisywać pliki na komputerze gracza i odczytywać je podczas kolejnej wizyty, na przykład w celu zachowania stanu gry, ustawień lub najlepszych wyników. Mechanizm działa wyłącznie w skryptach światów, po uzyskaniu zgody gracza i w granicach wybranego przez niego limitu miejsca. Każdy gracz ma własną kopię plików na swoim komputerze. Pliki nie są udostępniane ani synchronizowane, więc dane potrzebne innym graczom należy przesłać za pomocą [komunikacji sieciowej](networking.md).
@@ -72,7 +72,7 @@ Metoda `GetFiles` wymienia pliki gracza bez względu na zgodę na Read User File
 
 ## Różnice w bieżącym buildzie gry [#differences-in-the-current-game-build]
 
-Kod obsługi przechowywania plików w grze, w buildzie 27800895 gałęzi public-scripting, jest starszy od wersji w CCK 4.0.3-Preview.2-WASM. Tryb testowy w edytorze Unity korzysta z wersji CCK. Skrypt, który prawidłowo zapisuje pliki w edytorze, może więc zawieść w grze. Pisz skrypty zgodnie z zachowaniem opisanym w kolumnie dotyczącej gry.
+Kod obsługi przechowywania plików w grze, w buildzie 27823568 gałęzi public-scripting, jest starszy od wersji w CCK 4.0.3-Preview.2-WASM. Tryb testowy w edytorze Unity korzysta z wersji CCK. Skrypt, który prawidłowo zapisuje pliki w edytorze, może więc zawieść w grze. Pisz skrypty zgodnie z zachowaniem opisanym w kolumnie dotyczącej gry.
 
 | Wywołanie | Bieżący build gry | CCK 4.0.3-Preview.2-WASM w edytorze |
 | --- | --- | --- |

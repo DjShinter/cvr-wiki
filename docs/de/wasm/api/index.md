@@ -3,12 +3,12 @@ title: API-Referenz
 description: "ChilloutVR-WASM-API: Aufrufe, Angaben zu Welt-, Prop- und Avatar-Verfügbarkeit in der Typreferenz, erlaubte Objektänderungen und verweigerte Aufrufe."
 tags: [wasm, api, reference]
 source: "WasmScripting.WasmAccessManager (Assembly-CSharp.dll)"
-sourceHash: "39eabaf4caf3"
+sourceHash: "fabb4a393921"
 ---
 
 Neben gewöhnlichem C# können Skripte auf Basis von `WasmBehaviour` die ChilloutVR-API, die Hilfsfunktionen in `WasmScripting` und einen großen Teil der Unity-API nutzen. Diese Seite beschreibt ihren Umfang, die Angaben zur Verfügbarkeit in der Typreferenz, die zulässigen Objektänderungen und das Verhalten bei Aufrufen, die im jeweiligen Inhaltstyp nicht funktionieren.
 
-Die Referenz bezieht sich auf CCK 4.0.3-Preview.2-WASM (WASM-Modul 0.0.86 des CCK) und den Spiel-Build public-scripting vom 31. Dezember 2026 (Build 27800895).
+Die Referenz bezieht sich auf CCK 4.0.3-Preview.2-WASM (WASM-Modul 0.0.86 des CCK) und den Spiel-Build public-scripting vom 1. Januar 2027 (Build 27823568).
 
 ## Verfügbare Aufrufe [#what-you-can-call]
 

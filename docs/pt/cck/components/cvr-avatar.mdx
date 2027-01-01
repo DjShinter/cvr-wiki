@@ -2,7 +2,7 @@
 title: "CVR Avatar"
 description: "Componente principal na raiz do avatar que define os pontos de vista e de voz, os visemas, as piscadas e as configurações avançadas do avatar."
 source: "ABI.CCK.Components.CVRAvatar (Assembly-CSharp.dll)"
-sourceHash: "12a8fdc4abbc"
+sourceHash: "e978d1bd6f1b"
 ---
 
 O `CVRAvatar` é o descritor da raiz obrigatório em todos os avatares. Adicione o componente ao GameObject raiz do avatar para definir os pontos de vista e de voz, o movimento dos olhos, as piscadas, os visemas e as opções de Advanced Tagging e Advanced Avatar Settings.
@@ -88,6 +88,8 @@ As piscadas deixam de funcionar se uma animação controlar os blendshapes desti
 Os visemas deixam de funcionar se uma animação controlar os blendshapes destinados a eles. Reserve blendshapes exclusivos para os visemas.
 :::
 
+Desde a versão 2026.6.1, a sensibilidade do microfone não altera mais o limiar de sincronização labial do seu avatar.
+
 ## Advanced Tagging [#advanced-tagging]
 
 Advanced Tagging permite atribuir tags de conteúdo a GameObjects específicos, para que o filtro possa atuar sobre cada um independentemente das tags do avatar. Enable Advanced Tagging ativa a filtragem com base em `advancedTaggingList`.
@@ -122,7 +124,9 @@ Os valores de `SettingsType` são `Toggle`, `Dropdown`, `Color`, `Slider`, `Joys
 | Joystick 3D | Plano 2D com um controle deslizante vertical para selecionar uma coordenada 3D. |
 | Input Single / Input Vector 2 / Input Vector 3 | Campos numéricos para 1, 2 ou 3 valores de ponto flutuante. |
 
-As entradas Material Color sempre começam com o próprio valor padrão.
+### Cores do jogador em Material Color [#player-colours-for-material-color]
+
+Para usar em Material Color uma cor de quem veste o avatar, clique em **P** ao lado de Default Color e escolha Player Primary, Player Secondary ou Player Emission. Clique em **P** novamente para voltar a usar uma cor fixa. Um perfil salvo pode substituir o valor padrão.
 
 ## Configurações de renderização em primeira pessoa (obsoletas) [#first-person-render-settings-deprecated]
 
@@ -130,7 +134,7 @@ O CCK ainda contém `enableCustomFPR` e `fprSettingsList` (`List<CVRAvatarFPREnt
 
 ## Modo de atualização do Animator [#animator-update-mode]
 
-Desde o CCK 4.0.3-Preview.2-WASM, o processo de build verifica o `Animator` da raiz do avatar e é interrompido com um erro se Update Mode tiver qualquer valor diferente de Normal. A mensagem do CCK informa que os outros modos não são compatíveis e causam falhas em alguns sistemas do jogo. O erro oferece uma correção automática que restaura Normal, com possibilidade de desfazer a alteração por meio de Undo. Versões anteriores do CCK geravam a build desses avatares sem emitir aviso.
+Desde o CCK 4.0.3, o processo de build verifica o `Animator` da raiz do avatar e é interrompido com um erro se Update Mode tiver qualquer valor diferente de Normal. A mensagem do CCK informa que os outros modos não são compatíveis e causam falhas em alguns sistemas do jogo. O erro oferece uma correção automática que restaura Normal, com possibilidade de desfazer a alteração por meio de Undo. Versões anteriores do CCK geravam a build desses avatares sem emitir aviso.
 
 ## Lua [#lua]
 

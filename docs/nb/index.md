@@ -2,10 +2,10 @@
 title: cvr.wiki
 description: En uoffisiell referanse for innholdsskapere i ChilloutVR som arbeider med CCK-komponenter, avatarer eller skripting i WASM og Lua.
 tags: [cvr, overview]
-sourceHash: "5d5b610eb5d4"
+sourceHash: "46dd4a885c65"
 ---
 
-cvr.wiki er en uoffisiell referanse for deg som lager avatarer, propper, verdener eller skript til ChilloutVR. Vi har kontrollert innholdet mot gjeldende CCK (4.0.3) og gjeldende spillbuild. Velg emnet som passer til det du arbeider med.
+cvr.wiki er en uoffisiell referanse for deg som lager avatarer, propper, verdener eller skript til ChilloutVR. Vi har kontrollert innholdet mot gjeldende CCK (4.0.4) og gjeldende spillbuild. Velg emnet som passer til det du arbeider med.
 
 ## Emner [#sections]
 

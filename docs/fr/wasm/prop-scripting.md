@@ -3,12 +3,12 @@ title: "Scripts WASM pour les props"
 description: "Scripts WASM de prop : possibilités, propriétaire, départ du joueur qui a fait apparaître le prop, visée, clics, lancers de rayon et synchronisation."
 tags: [wasm, prop, guide, physics, input, camera]
 source: "WasmScripting.BindingManager (Assembly-CSharp.dll)"
-sourceHash: "a3f527bf71e1"
+sourceHash: "dadb70bfd1c1"
 ---
 
 Un script de prop s’exécute sur tous les clients qui ont chargé le prop et autorisent l’exécution de ses scripts (par défaut, le joueur qui l’a fait apparaître et ses amis). Il dispose des requêtes physiques, de `Camera.main`, du point de vue du joueur, de `CVRInput` et de `Networking`, et peut modifier les objets de son propre prop. La difficulté la plus fréquente concerne les commandes du joueur. Les lectures via `UnityEngine.Input` renvoient `0` ou `false` sans erreur et le jeu ne transmet jamais les événements `OnMouse*` aux scripts. Pour déterminer la direction de visée, utilisez `Camera.main` avec `GetViewPoint()` en solution de repli, détectez les clics avec `CVRInput.InteractRight` (bouton gauche de la souris en mode bureau) et `CVRInput.GripRight` (bouton droit de la souris), puis traitez les commandes uniquement sur la copie du joueur qui a fait apparaître le prop.
 
-Les comportements décrits sur cette page ont été vérifiés avec la version actuelle du jeu (public-scripting du 31 décembre 2026, build 27800895) et le CCK 4.0.3-Preview.2-WASM (module WASM 0.0.86). Les scripts d’avatar disposent des mêmes appels que ceux des props, mais la version actuelle du jeu ne leur attribue aucun propriétaire. Dans un avatar, presque tous les appels Unity lèvent donc une exception (seuls `Debug.Log*`, `Object.ToString` et `Object.GetHashCode` fonctionnent) et seuls les méthodes et accesseurs en lecture de CVR, `Networking` et `WasmUtils.GetOwnerContext` restent utilisables (voir [Accès des scripts aux objets](/wasm/permissions/)).
+Les comportements décrits sur cette page ont été vérifiés avec la version actuelle du jeu (public-scripting du 1er janvier 2027, build 27823568) et le CCK 4.0.3-Preview.2-WASM (module WASM 0.0.86). Les scripts d’avatar disposent des mêmes appels que ceux des props, mais la version actuelle du jeu ne leur attribue aucun propriétaire. Dans un avatar, presque tous les appels Unity lèvent donc une exception (seuls `Debug.Log*`, `Object.ToString` et `Object.GetHashCode` fonctionnent) et seuls les méthodes et accesseurs en lecture de CVR, `Networking` et `WasmUtils.GetOwnerContext` restent utilisables (voir [Accès des scripts aux objets](/wasm/permissions/)).
 
 ## Propriétaire d’un prop [#who-owns-a-prop]
 

@@ -3,7 +3,7 @@ title: "Запись параметров"
 description: "Изменение параметров Animator аватара в игре: меню Advanced Settings, OSC, триггеры, потоки, Lua, WASM и какие параметры синхронизируются."
 tags: [avatars, animator, runtime, scripting]
 source: "ABI_RC.Core.Player.PlayerSetup (Assembly-CSharp.dll)"
-sourceHash: "d9a181474632"
+sourceHash: "a0b26afff082"
 ---
 
 Параметры Animator аватара могут изменяться через меню Advanced Settings, приложения OSC, компоненты CCK на аватаре и скрипты. Увидят ли изменение другие игроки, зависит от способа записи и самого параметра. Эта страница поможет разобраться, почему значение меняется только на экране владельца аватара или запись вообще не даёт результата.
@@ -55,7 +55,7 @@ sourceHash: "d9a181474632"
 
 ## Скрипты WASM [#wasm-scripts]
 
-В текущей сборке с поддержкой скриптов (public-scripting, сборка 27800895) скрипты WASM не могут записывать параметры аватаров. В скрипте аватара все методы записи `Animator` (`SetFloat`, `SetInteger`, `SetBool`, `SetTrigger`, `ResetTrigger`) вызывают исключение, поскольку игра не предоставляет таким скриптам ни контекста владельца, ни собственного контента. В журнале игры ошибка называется `WasmAccessDeniedException`, но скрипт получает `WasmScripting.WasmRemoteException` с сообщением игры, например `Animator_fn_SetFloat_1 requires Self scope, the target object is ExternalContent.`, поэтому перехватывайте его как `Exception` (см. [Исключения в скрипте](/wasm/errors-and-debugging#exceptions-in-your-script)). Скрипт мира или предмета может вызывать эти методы записи только у компонентов Animator в собственном мире или предмете, поэтому доступ к записи параметров чужих или собственных аватаров у него тоже отсутствует. Используйте элемент Advanced Settings или Lua, который также работает только в сборке с поддержкой скриптов. Чтение доступно из скриптов миров и предметов, см. [Параметры Animator](/avatars/animator-parameters/#scripting-view).
+В текущей сборке с поддержкой скриптов (public-scripting, сборка 27823568) скрипты WASM не могут записывать параметры аватаров. В скрипте аватара все методы записи `Animator` (`SetFloat`, `SetInteger`, `SetBool`, `SetTrigger`, `ResetTrigger`) вызывают исключение, поскольку игра не предоставляет таким скриптам ни контекста владельца, ни собственного контента. В журнале игры ошибка называется `WasmAccessDeniedException`, но скрипт получает `WasmScripting.WasmRemoteException` с сообщением игры, например `Animator_fn_SetFloat_1 requires Self scope, the target object is ExternalContent.`, поэтому перехватывайте его как `Exception` (см. [Исключения в скрипте](/wasm/errors-and-debugging#exceptions-in-your-script)). Скрипт мира или предмета может вызывать эти методы записи только у компонентов Animator в собственном мире или предмете, поэтому доступ к записи параметров чужих или собственных аватаров у него тоже отсутствует. Используйте элемент Advanced Settings или Lua, который также работает только в сборке с поддержкой скриптов. Чтение доступно из скриптов миров и предметов, см. [Параметры Animator](/avatars/animator-parameters/#scripting-view).
 
 ## Проверка работы [#testing]
 

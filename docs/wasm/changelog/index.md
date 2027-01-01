@@ -97,6 +97,10 @@ These `feature_wasm` client builds were announced without a new CCK package. The
 
 These `public-scripting` client builds shipped without a new CCK package and without a developer post, so each entry describes what the game build itself does differently.
 
+### 2027-01-01
+
+Build 27823568 keeps the same WASM API and CCK 4.0.3-Preview.2-WASM. See the [2026.6.1 audio fixes](/releases/2026-6-0#hotfix-202661).
+
 ### 2026-12-31
 
 Build 27800895, used with CCK 4.0.3-Preview.2-WASM. No binding changes. The Scripts content filter now removes WASM scripts from avatars and props on clients that filter them, and the avatar point getters follow a remote player's Lookalike. See [4.0.3 builds](./4-0-3.md#game-build-27800895).

@@ -57,6 +57,8 @@ With Network Sync on, Play On Awake waits 10 seconds after the player starts, an
 
 Room scale speakers use the channel types `FrontLeft`, `FrontRight`, `FrontCenter`, `LowFrequency`, `BackLeft`, `BackRight`, `SideLeft` and `SideRight`.
 
+If an RTSP or RTMP stream plays without sound in AVPro, check the viewer's game version. Since 2026.6.1, AVPro reconnects the audio outputs when playback starts and when audio tracks change.
+
 With the VLC decoder the game keeps the media's own channel layout, up to eight channels. In `Direct` and `AudioSource` mode, surround audio is mixed down when the viewer's output is stereo or mono. In `RoomScale` mode each speaker plays only its own channel and a speaker whose channel the media doesn't have stays silent, so a stereo video only comes out of the `FrontLeft` and `FrontRight` speakers and a mono one only out of `FrontCenter`. The game also makes every room scale speaker fully 3D (`spatialBlend` 1).
 
 In `AudioSource` mode with VLC, the generated source is placed on Custom Audio Source as a child, at its position and rotation, so it follows the template if you move it. While VLC plays, the game sets the volume, mute and pitch of these sources and of your room scale speakers every frame from the player's volume and speed. Animating their `AudioSource.volume` therefore does nothing during playback; the volume comes from Playback Volume and the volume slider in the player UI.

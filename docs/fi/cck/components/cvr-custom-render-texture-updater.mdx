@@ -2,7 +2,7 @@
 title: "CVR Custom Render Texture Updater"
 description: "Kutsuu määritetyn CustomRenderTexture-tekstuurin Update()-metodia joka ruudussa tai asetetuin välein."
 source: "ABI.CCK.Components.CVRCustomRenderTextureUpdater (Assembly-CSharp.dll)"
-sourceHash: "7716fd763266"
+sourceHash: "ec1616ae48cc"
 ---
 
 Komponentti kutsuu [`Update()`](https://docs.unity3d.com/ScriptReference/CustomRenderTexture.Update.html)-metodia sille määritetylle [Custom Render Texture](https://docs.unity3d.com/Manual/class-CustomRenderTexture.html) -tekstuurille oletusarvoisesti joka ruudussa tai enintään kerran `updatePeriod` sekunnissa.
@@ -16,7 +16,7 @@ Komponentti kutsuu [`Update()`](https://docs.unity3d.com/ScriptReference/CustomR
 | `customRenderTexture` | `CustomRenderTexture` | Päivitettävä tekstuuri. Peli ohittaa päivityksen, jos tekstuuria ei ole asetettu. |
 | `updatePeriod` | `float` | Päivitysväli sekunteina. Oletusarvo on `0`. Arvolla `0` tai sitä pienemmällä arvolla tekstuuri päivittyy joka ruudussa. |
 
-Kun `updatePeriod` on positiivinen, komponentti päivittää tekstuurin enintään kerran päivitysvälillä. Aika mitataan peliajassa (`Time.time`). Kenttä on ollut pelissä versiosta 2026.4.0 alkaen, mutta CCK 4.0.3 preview 2:n komponentissa sitä ei vielä ole, joten kyseisellä CCK-versiolla kootussa sisällössä alkuarvo on `0`. Skriptausta tukevassa peliversiossa Lua-skriptit voivat lukea kentän `updatePeriod` miltä tahansa tällaiselta komponentilta ja asettaa sen arvon oman sisältönsä komponentille.
+Kun `updatePeriod` on positiivinen, komponentti päivittää tekstuurin enintään kerran päivitysvälillä. Aika mitataan peliajassa (`Time.time`). Kenttä on ollut pelissä versiosta 2026.4.0 alkaen, mutta CCK 4.0.4:n komponentissa sitä ei vielä ole, joten kyseisellä CCK-versiolla kootussa sisällössä alkuarvo on `0`. Skriptausta tukevassa peliversiossa Lua-skriptit voivat lukea kentän `updatePeriod` miltä tahansa tällaiselta komponentilta ja asettaa sen arvon oman sisältönsä komponentille.
 
 Jos pelaajan sisältösuodatin estää kamerat kyseisessä avatarissa tai propissa, peli poistaa komponentin kyseisen pelaajan peliasiakkaassa.
 

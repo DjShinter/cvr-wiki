@@ -3,7 +3,7 @@ title: "CVR Video Player"
 description: "Vernetzter Videoplayer für CVR-Welten und Props: Playlists, integrierte UI, Audiomodi, Ereignisse, optionale Wiedergabe, vertrauenswürdige URLs, Decoder."
 tags: [cck, components, video, audio, world, props]
 source: "ABI.CCK.Components.CVRVideoPlayer (Assembly-CSharp.dll)"
-sourceHash: "1a2d7eba0637"
+sourceHash: "47479c669216"
 ---
 
 Der CVR Video Player spielt Videos oder Streams von einer URL auf einer Render-Textur ab und synchronisiert URL, Wiedergabestatus und Wiedergabeposition für alle Spieler in der Instanz. Für Kinoleinwände in Welten oder Fernseher als Props bietet er eine integrierte Bibliotheksoberfläche mit eigenen Playlists, drei Arten der Tonausgabe sowie Unity-Ereignisse für den Beginn, das Pausieren und das Ende der Wiedergabe.
@@ -57,6 +57,8 @@ Bei aktiviertem Network Sync wartet Play On Awake nach dem Start des Videoplayer
 | `RoomScale` | `4` | Experimenteller Modus mit einem Lautsprecher pro Kanal für 5.1- oder 7.1-Ton. Stereoton klingt in diesem Modus schlechter. Als Ausgangspunkt eignet sich das mit dem CCK gelieferte Beispiel-Prefab `VideoPlayerRoomScaleAudioPrefab`. |
 
 Für die Lautsprecher im Modus RoomScale stehen die Kanaltypen `FrontLeft`, `FrontRight`, `FrontCenter`, `LowFrequency`, `BackLeft`, `BackRight`, `SideLeft` und `SideRight` zur Auswahl.
+
+Wenn ein RTSP- oder RTMP-Stream in AVPro ohne Ton läuft, prüfe die Spielversion des Zuschauers. Seit 2026.6.1 verbindet AVPro die Audioausgänge beim Start der Wiedergabe und bei einem Wechsel der Tonspuren neu.
 
 Mit dem VLC-Decoder behält das Spiel die ursprüngliche Kanalanordnung des Mediums mit bis zu acht Kanälen bei. In den Modi `Direct` und `AudioSource` wird Surround-Ton auf Stereo oder Mono heruntergemischt, wenn die Audioausgabe des Betrachters entsprechend eingerichtet ist. Im Modus `RoomScale` gibt jeder Lautsprecher ausschließlich den zugeordneten Kanal wieder. Fehlt dieser Kanal im Medium, bleibt der Lautsprecher stumm. Bei einem Stereovideo erfolgt die Tonausgabe daher nur über die Lautsprecher `FrontLeft` und `FrontRight`, bei einem Monovideo ausschließlich über `FrontCenter`. Außerdem stellt das Spiel sämtliche RoomScale-Lautsprecher auf vollständig räumliche Tonausgabe (`spatialBlend` 1).
 

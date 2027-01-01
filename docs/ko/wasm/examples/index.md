@@ -2,10 +2,10 @@
 title: 예제
 description: "로그부터 네트워크 상태까지 단계별 WASM 예제 여섯 개와 아바타, 프롭, 월드 컨텍스트별 예제, UdonSharp 포팅 예제입니다."
 tags: [wasm, examples]
-sourceHash: "3527be6aa954"
+sourceHash: "0af8a260db14"
 ---
 
-간단한 로그 출력에서 인스턴스의 모든 플레이어가 공유하는 상태까지, CVR WASM에서 자주 쓰는 구현 방식을 완성된 스크립트 여섯 개로 살펴봅니다. 아바타, 프롭, 월드에 맞춘 예제와 VRChat에서 옮겨 오는 제작자를 위한 [UdonSharp 포팅 예제](/wasm/examples/ports/)도 제공합니다. 모든 예제는 CCK 4.0.3-Preview.2-WASM을 대상으로 하며 게임 빌드 public-scripting 27800895에서 확인했습니다.
+간단한 로그 출력에서 인스턴스의 모든 플레이어가 공유하는 상태까지, CVR WASM에서 자주 쓰는 구현 방식을 완성된 스크립트 여섯 개로 살펴봅니다. 아바타, 프롭, 월드에 맞춘 예제와 VRChat에서 옮겨 오는 제작자를 위한 [UdonSharp 포팅 예제](/wasm/examples/ports/)도 제공합니다. 모든 예제는 CCK 4.0.3-Preview.2-WASM을 대상으로 하며 게임 빌드 public-scripting 27823568에서 확인했습니다.
 
 ## 예제 사용 방법 [#how-to-use-an-example]
 

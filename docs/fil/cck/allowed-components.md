@@ -3,12 +3,12 @@ title: "Mga Pinapayagang Component"
 description: "Mga Unity, third-party at CCK component na pinapayagan sa avatar, prop at world sa ChilloutVR, mga tawag sa Unity Event na nananatili at nangyayari sa iba."
 tags: [cck, avatars, props, worlds, components, unity-events, reference]
 source: "ABI_RC.Core.Util.ContentFiltering.ContentProfiles (Assembly-CSharp.dll)"
-sourceHash: "0dc3fc3a954d"
+sourceHash: "22cfa51afd92"
 ---
 
 May allowlist ang laro ng mga type ng component para sa bawat uri ng content. Binubura ang anumang wala sa listahan kapag nag-load ang content. Sangguniin ang pahinang ito kapag gumagana ang component sa editor pero bigla itong nawawala sa laro, o bago bumuo ng prop o avatar na nakasalalay sa component na para lamang sa mga world.
 
-Mula sa public build 27800784 (Disyembre 31, 2026) ang mga listahan. Mula naman sa scripting build (public-scripting, build 27800895) ang mga hanay na minarkahan para sa scripting build. Batay rin sa listahang ito ang mga badge ng bawat component sa [Reperensiya ng mga component](/cck/components/). Nasa [Mga Limitasyon sa Content](/cck/content-limits) ang mga takdang limitasyon gaya ng 100 audio source bawat avatar.
+Mula sa public build 27823470 (Enero 1, 2027) ang mga listahan. Mula naman sa scripting build (public-scripting, build 27823568) ang mga hanay na minarkahan para sa scripting build. Batay rin sa listahang ito ang mga badge ng bawat component sa [Reperensiya ng mga component](/cck/components/). Nasa [Mga Limitasyon sa Content](/cck/content-limits) ang mga takdang limitasyon gaya ng 100 audio source bawat avatar.
 
 ## Mga tuntunin ng allowlist [#how-the-allow-list-works]
 

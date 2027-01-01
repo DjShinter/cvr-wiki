@@ -3,14 +3,14 @@ title: "Lookalikes"
 description: "O que os outros jogadores veem quando um avatar não é exibido: Lookalike gerado para cada avatar enviado, figura substituta, configurações e testes."
 tags: [avatars, runtime, content-filter]
 source: "ABI_RC.Systems.Lookalikes.LookalikeSystem (Assembly-CSharp.dll)"
-sourceHash: "43b9e84eaffb"
+sourceHash: "15b2f8eec60f"
 ---
 
 O Lookalike é uma cópia leve de um avatar enviado, gerada pelos servidores do ChilloutVR. Os clientes dos outros jogadores exibem essa cópia no lugar do avatar sempre que ele não é mostrado, seja durante o download, quando está oculto pela distância, quando os filtros o bloqueiam ou quando não há uma versão compatível com a plataforma desses jogadores. O recurso dispensa configurações no Unity, mas cabe ao proprietário do avatar decidir se os outros jogadores recebem o Lookalike. É importante conhecer os limites do que ele consegue representar.
 
 ## Características do Lookalike [#what-a-lookalike-is]
 
-O CCK 4.0.3-Preview.2 não tem componente nem configuração para Lookalikes, pois os servidores geram a cópia a partir do avatar enviado. Quando um jogador usa um avatar, cada cliente que pode exibir o Lookalike baixa a cópia como qualquer outro conteúdo, de modo que ela fique disponível sempre que o avatar não for exibido. O download do Lookalike ocorre mesmo quando o avatar excede os limites de tamanho de quem visualiza a cena, pois esses limites se aplicam apenas ao avatar.
+O CCK 4.0.4 não tem componente nem configuração para Lookalikes, pois os servidores geram a cópia a partir do avatar enviado. Quando um jogador usa um avatar, cada cliente que pode exibir o Lookalike baixa a cópia como qualquer outro conteúdo, de modo que ela fique disponível sempre que o avatar não for exibido. O download do Lookalike ocorre mesmo quando o avatar excede os limites de tamanho de quem visualiza a cena, pois esses limites se aplicam apenas ao avatar.
 
 O Lookalike tem até três níveis de detalhe. Cada nível contém uma malha com uma textura comprimida de até 8192 por 8192 pixels. No caso de um avatar humanoide, a malha é deformada por uma cópia do esqueleto do avatar. No caso de um avatar genérico, o Lookalike é um modelo estático. O arquivo também armazena um ponto de vista e um ponto de voz.
 

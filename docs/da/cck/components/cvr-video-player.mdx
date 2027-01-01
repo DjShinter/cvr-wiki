@@ -3,7 +3,7 @@ title: "CVR Video Player"
 description: "Netværksvideoafspiller til verdener og props: afspilningslister, indbygget UI, lydtilstande, hændelser, frivillig visning, betroede URL'er og dekodere."
 tags: [cck, components, video, audio, world, props]
 source: "ABI.CCK.Components.CVRVideoPlayer (Assembly-CSharp.dll)"
-sourceHash: "1a2d7eba0637"
+sourceHash: "47479c669216"
 ---
 
 CVR Video Player afspiller en video eller stream fra en URL til en RenderTexture og synkroniserer URL, afspilningstilstand og afspilningsposition for alle i instansen. Brug komponenten til et biograflærred i en verden eller en tv-prop. Den kan vise dine afspilningslister i videobibliotekets indbyggede brugerflade, afspille lyd i tre forskellige tilstande og udløse Unity-hændelser, når afspilningen starter, sættes på pause eller slutter.
@@ -57,6 +57,8 @@ Med Network Sync slået til venter Play On Awake 10 sekunder efter afspillerens 
 | `RoomScale` | `4` | Eksperimentel tilstand. Bruger én højttaler pr. kanal til 5.1- eller 7.1-lyd. Stereolyd gengives dårligere i denne tilstand. Tag udgangspunkt i eksemplet `VideoPlayerRoomScaleAudioPrefab`, der følger med CCK. |
 
 Højttalerne i Room Scale bruger kanaltyperne `FrontLeft`, `FrontRight`, `FrontCenter`, `LowFrequency`, `BackLeft`, `BackRight`, `SideLeft` og `SideRight`.
+
+Hvis AVPro afspiller en RTSP- eller RTMP-stream uden lyd, så kontrollér seerens spilversion. Fra og med 2026.6.1 forbinder AVPro lydudgangene igen, når afspilningen starter, og når lydsporene ændres.
 
 Med VLC-dekoderen bevarer spillet mediets eget kanallayout med op til otte kanaler. I tilstandene `Direct` og `AudioSource` mixes surroundlyden ned, når seerens lydudgang er stereo eller mono. I tilstanden `RoomScale` afspiller hver højttaler kun sin egen kanal, og højttalere, hvis kanal ikke findes i mediet, forbliver lydløse. En stereovideo høres derfor kun fra højttalerne `FrontLeft` og `FrontRight`, mens en monovideo kun høres fra `FrontCenter`. Spillet gør også lyden fra alle højttalere i Room Scale fuldt rumlig (`spatialBlend` 1).
 

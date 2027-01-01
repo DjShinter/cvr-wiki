@@ -2,14 +2,14 @@
 title: アバターコンテキストのサンプル
 description: "現行のゲームビルドでアバター上の WASM スクリプトから利用できる機能と制約、代替の実装方法を説明します。"
 tags: [wasm, examples, avatar]
-sourceHash: "59af78422ee4"
+sourceHash: "3f54925fe0f7"
 ---
 
 アバタースクリプトは、そのアバターを読み込んでスクリプトの実行を許可したすべてのクライアントで動作します。既定の Scripts コンテンツフィルターでは、アバターを使用しているプレイヤー本人とそのフレンドのクライアントでのみ実行されます。表示を強制的に許可した場合は例外です（[コードを実行するクライアント](/wasm/runtime-lifecycle#who-runs-your-code)を参照）。現行のゲームビルドではアバタースクリプトでできることが非常に限られており、同じアバター内の子オブジェクトでさえ、Unity のオブジェクトにアクセスする呼び出しはほぼすべて失敗します。アバターにスクリプトを組み込む前に次の節を確認します。通常はアバターに取り付けるプロップのほうがスクリプトの配置先に適しています。
 
 ## 現在アバターで動作する機能 [#what-runs-on-an-avatar-today]
 
-現行のゲームビルド（public-scripting 27800895）では、ゲームはアバタースクリプトにオーナーがいないものとみなし、同じアバター内の子オブジェクトも含め、すべてのオブジェクトをほかのコンテンツとして扱います。そのため Unity のオブジェクトを読み書きする呼び出しはすべて例外が発生します。`transform.position`、`Time.time`、`GetComponent`、`GameObject.SetActive` など、Unity のほぼすべてのメンバーに加え、`Player.GetUsername`、`Player.GetUserId`、`LocalPlayer.Respawn`、`LocalPlayer.CharacterController` のセッターなどの CVR API も該当します。例外メッセージにはメンバー名と理由が表示されます。例えば、読み取り時は `requires Any owner context, this script runs as None.`、書き込み時は `requires Self scope, the target object is ExternalContent.` となり、ゲームログにも同じ文言が記録されます。
+現行のゲームビルド（public-scripting 27823568）では、ゲームはアバタースクリプトにオーナーがいないものとみなし、同じアバター内の子オブジェクトも含め、すべてのオブジェクトをほかのコンテンツとして扱います。そのため Unity のオブジェクトを読み書きする呼び出しはすべて例外が発生します。`transform.position`、`Time.time`、`GetComponent`、`GameObject.SetActive` など、Unity のほぼすべてのメンバーに加え、`Player.GetUsername`、`Player.GetUserId`、`LocalPlayer.Respawn`、`LocalPlayer.CharacterController` のセッターなどの CVR API も該当します。例外メッセージにはメンバー名と理由が表示されます。例えば、読み取り時は `requires Any owner context, this script runs as None.`、書き込み時は `requires Self scope, the target object is ExternalContent.` となり、ゲームログにも同じ文言が記録されます。
 
 次の呼び出しは引き続き利用できます。
 

@@ -3,7 +3,7 @@ title: "معاملات Animator"
 description: "كل معاملات Animator التي تقرؤها ChilloutVR أو تكتبها للأفاتار: 25 معاملًا أساسيًا ووصولها إلى اللاعبين الآخرين والبادئة # للمعاملات المحلية وبرمجة النصوص."
 tags: [avatars, animator, parameters, runtime]
 source: "ABI_RC.Core.Util.AnimatorManager.AvatarDefinitions (Assembly-CSharp.dll)"
-sourceHash: "87bdd7d6ee31"
+sourceHash: "804767c9132e"
 ---
 
 تضبط اللعبة 25 معاملًا في مكوّن Animator للأفاتار. وتكتب قيمة أيّ منها تلقائيًا متى عُرّف في وحدة التحكّم في الحركة بالاسم المطابق. ولا تستطيع النصوص البرمجية أو OSC أو قائمة Advanced Settings الكتابة إليها. تصل القيم إلى عملاء اللاعبين الآخرين ضمن بيانات الحركة أو يحسبها كل عميل بنفسه، وتتزامن سائر المعاملات عبر [إعدادات الأفاتار المتقدّمة](/avatars/aas-bookkeeping/).
@@ -45,6 +45,8 @@ sourceHash: "87bdd7d6ee31"
 ### التغييرات في المعاملات الأساسية [#what-changed]
 
 تضمّ المعاملات الأساسية الآن `Swimming` و`AFK` و`IsAnimatorEnabled`. وكان `Swimming` و`AFK` في نسخ اللعبة السابقة معاملين محليين قابلين للكتابة. وأصبحا للقراءة فقط وتصل قيمتاهما إلى اللاعبين الآخرين عبر بتّات حالة الحركة. أما `IsAnimatorEnabled` فهو معامل جديد.
+
+يستبعد CCK 4.0.4 المعامل `IsAnimatorEnabled` عند حساب ميزانية مزامنة إعدادات الأفاتار المتقدّمة.
 
 ## وصول قيم المعاملات الأساسية إلى اللاعبين الآخرين [#how-core-values-reach-other-players]
 

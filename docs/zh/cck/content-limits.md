@@ -3,12 +3,12 @@ title: "内容限制"
 description: "当前游戏版本加载 avatar、道具和世界时强制执行的所有固定上限，包括具体数值及超限后的处理方式。"
 tags: [cck, avatars, props, worlds, limits, reference]
 source: "ABI_RC.Core.Util.ContentFiltering.ContentFilter (Assembly-CSharp.dll)"
-sourceHash: "1c1a7abab867"
+sourceHash: "1fb5c03f4cc2"
 ---
 
 avatar、道具或世界显示之前，游戏会移除不允许使用的组件，并执行若干固定上限。本页按内容类型列出各项上限，便于在制作前了解限制，避免内容只能在编辑器中正常运行。
 
-本页内容均依据公开版（构建版本 27800784，2026 年 12 月 31 日）核对，脚本启动相关条目依据脚本版（public-scripting，构建版本 27800895）核对。各类内容可以使用哪些组件，另见[允许使用的组件](/cck/allowed-components)。
+本页内容均依据公开版（构建版本 27823470，2027 年 1 月 1 日）核对，脚本启动相关条目依据脚本版（public-scripting，构建版本 27823568）核对。各类内容可以使用哪些组件，另见[允许使用的组件](/cck/allowed-components)。
 
 ## 上限的执行方式 [#how-limits-are-applied]
 

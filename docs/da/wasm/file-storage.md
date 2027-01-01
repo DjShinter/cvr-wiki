@@ -3,7 +3,7 @@ title: Fillager
 description: "Gem data fra ChilloutVR-verdensscripts mellem besøg: API, lagerkvote og følgerne af fuldt lager, filnavneregler og placering af testfiler."
 tags: [wasm, storage]
 source: "WasmScripting.FileStorageManager (Assembly-CSharp.dll)"
-sourceHash: "1fc588844907"
+sourceHash: "3670f716b4bc"
 ---
 
 Med `FileStorage` kan et verdensscript gemme filer på spillerens computer og læse dem igen ved et senere besøg, f.eks. til gemte spil, indstillinger eller pointrekorder. Funktionen er kun tilgængelig i verdensscripts, når spilleren har givet tilladelse, og inden for den valgte kvote. Hver spiller har sin egen kopi af filerne på sin egen computer. Lageret deles eller synkroniseres ikke, så send de data, andre spillere skal bruge, via [Netværk](networking.md).
@@ -72,7 +72,7 @@ Med `FileStorageReadRawFiles` (Read User Files i tilladelsesdialogen) finder `Re
 
 ## Forskelle i det nuværende klientbuild [#differences-in-the-current-game-build]
 
-Fillagerets kode i public-scripting build 27800895 er ældre end den i CCK 4.0.3-Preview.2-WASM. Testtilstanden i Unity-editoren bruger CCK's udgave. Et script kan derfor godt gemme filer i editoren og alligevel fejle i spillet. Skriv efter kolonnen for klientbuildet.
+Fillagerets kode i public-scripting build 27823568 er ældre end den i CCK 4.0.3-Preview.2-WASM. Testtilstanden i Unity-editoren bruger CCK's udgave. Et script kan derfor godt gemme filer i editoren og alligevel fejle i spillet. Skriv efter kolonnen for klientbuildet.
 
 | Kald | Nuværende klientbuild | CCK 4.0.3-Preview.2-WASM i editoren |
 | --- | --- | --- |

@@ -2,7 +2,7 @@
 title: "CVR Avatar"
 description: "Pangunahing component sa root ng avatar kung saan itinatakda ang mga posisyon ng view at boses, mga viseme, pagkurap at Advanced Avatar Settings."
 source: "ABI.CCK.Components.CVRAvatar (Assembly-CSharp.dll)"
-sourceHash: "12a8fdc4abbc"
+sourceHash: "e978d1bd6f1b"
 ---
 
 Ang `CVRAvatar` ang root descriptor na kailangan ng bawat avatar. Ilagay ito sa root na GameObject ng avatar. Dito itinatakda ang mga posisyon ng view at boses, galaw ng mata, pagkurap, mga viseme, Advanced Tagging at Advanced Avatar Settings.
@@ -88,6 +88,8 @@ Hindi na gagana ang pagkurap kapag in-animate ang mga blendshape na pinili para 
 Hindi na gagana ang mga viseme kapag in-animate ang mga blendshape na pinili para sa mga ito, kaya ihiwalay ang mga blendshape para sa viseme sa mga ginagamit ng mga animation.
 :::
 
+Mula sa 2026.6.1, hindi na naaapektuhan ng sensitivity ng mikropono ang threshold ng lip sync ng sarili mong avatar.
+
 ## Advanced Tagging [#advanced-tagging]
 
 Nilalagyan ng Advanced Tagging ng mga content tag ang mga partikular na GameObject upang ma-filter ang bawat isa nang hiwalay sa tag ng buong avatar. Pinapagana ng Enable Advanced Tagging ang pag-filter batay sa `advancedTaggingList`.
@@ -122,7 +124,9 @@ Ang mga value ng `SettingsType` ay `Toggle`, `Dropdown`, `Color`, `Slider`, `Joy
 | Joystick 3D | 2D plane na may patayong slider para sa 3D coordinate. |
 | Input Single / Input Vector 2 / Input Vector 3 | Mga numeric na input field para sa 1, 2 o 3 float. |
 
-Palaging nagsisimula ang mga Material Color entry sa kani-kanilang default na value.
+### Mga kulay ng manlalaro sa Material Color [#player-colours-for-material-color]
+
+Para magamit sa Material Color ang kulay ng manlalarong suot ang avatar, i-click ang **P** sa tabi ng Default Color at piliin ang Player Primary, Player Secondary o Player Emission. I-click muli ang **P** para bumalik sa nakatakdang kulay. Puwedeng mapalitan ng naka-save na profile ang default na value.
 
 ## Mga setting ng first-person rendering (hindi na inirerekomendang gamitin) [#first-person-render-settings-deprecated]
 
@@ -130,7 +134,7 @@ Nasa CCK pa rin ang `enableCustomFPR` at `fprSettingsList` (`List<CVRAvatarFPREn
 
 ## Update Mode ng Animator [#animator-update-mode]
 
-Simula sa CCK 4.0.3-Preview.2-WASM, sinusuri sa build ang `Animator` sa root ng avatar at tumitigil ang build na may error kapag iba sa Normal ang Update Mode. Ayon sa mensahe ng CCK, hindi suportado ang ibang mode at nagiging sanhi ang mga ito ng pagpalya ng ilang system ng laro. May autofix ang error na nagbabalik sa mode sa Normal (na puwedeng bawiin gamit ang Undo). Sa mga lumang CCK, natatapos ang build ng ganitong mga avatar nang walang abiso.
+Simula sa CCK 4.0.3, sinusuri sa build ang `Animator` sa root ng avatar at tumitigil ang build na may error kapag iba sa Normal ang Update Mode. Ayon sa mensahe ng CCK, hindi suportado ang ibang mode at nagiging sanhi ang mga ito ng pagpalya ng ilang system ng laro. May autofix ang error na nagbabalik sa mode sa Normal (na puwedeng bawiin gamit ang Undo). Sa mga lumang CCK, natatapos ang build ng ganitong mga avatar nang walang abiso.
 
 ## Lua [#lua]
 

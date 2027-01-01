@@ -3,12 +3,12 @@ title: "Tillatte komponenter"
 description: "Tillatte Unity-, tredjeparts- og CCK-komponenter i ChilloutVR-avatarer, propper og verdener, Unity Event-kall som beholdes, og hva som skjer med resten."
 tags: [cck, avatars, props, worlds, components, unity-events, reference]
 source: "ABI_RC.Core.Util.ContentFiltering.ContentProfiles (Assembly-CSharp.dll)"
-sourceHash: "0dc3fc3a954d"
+sourceHash: "22cfa51afd92"
 ---
 
 Spillet har en tillatelsesliste over komponenttyper for hver innholdstype og ødelegger alle komponenter som ikke står på listen, når innholdet lastes inn. Bruk denne oversikten hvis noe virker i Unity-editoren, men mangler i spillet, eller før du bygger en prop eller avatar som avhenger av en komponent som bare er tillatt i verdener.
 
-Listene er hentet fra public-builden 27800784 (31. desember 2026). Radene som gjelder skriptbuilden, er hentet fra public-scripting, build 27800895. Merkene på de enkelte komponentsidene i [Komponentreferansen](/cck/components/) kommer fra samme liste. Faste grenser, som 100 lydkilder per avatar, står under [Innholdsgrenser](/cck/content-limits).
+Listene er hentet fra public-builden 27823470 (1. januar 2027). Radene som gjelder skriptbuilden, er hentet fra public-scripting, build 27823568. Merkene på de enkelte komponentsidene i [Komponentreferansen](/cck/components/) kommer fra samme liste. Faste grenser, som 100 lydkilder per avatar, står under [Innholdsgrenser](/cck/content-limits).
 
 ## Regler for tillatte komponenter [#how-the-allow-list-works]
 

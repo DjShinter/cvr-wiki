@@ -3,12 +3,12 @@ title: API-naslag
 description: "ChilloutVR WASM-API: beschikbare aanroepen, beschikbaarheid per contenttype op typepagina's, welke objecten scripts mogen wijzigen en geweigerde aanroepen."
 tags: [wasm, api, reference]
 source: "WasmScripting.WasmAccessManager (Assembly-CSharp.dll)"
-sourceHash: "39eabaf4caf3"
+sourceHash: "fabb4a393921"
 ---
 
 Naast gewone C#-code kunnen scripts op een `WasmBehaviour` gebruikmaken van de ChilloutVR-API, de hulpfuncties in `WasmScripting` en een groot deel van de Unity-API. Deze pagina beschrijft de inhoud van die API's, de beschikbaarheidslabels op de typepagina's, welke objecten een script mag wijzigen en wat er gebeurt als een aanroep in de desbetreffende scriptcontext niet werkt.
 
-Deze naslag beschrijft CCK 4.0.3-Preview.2-WASM (CCK WASM-module 0.0.86) en de spelbuild public-scripting van 2026-12-31 (build 27800895).
+Deze naslag beschrijft CCK 4.0.3-Preview.2-WASM (CCK WASM-module 0.0.86) en de spelbuild public-scripting van 2027-01-01 (build 27823568).
 
 ## Beschikbare API's [#what-you-can-call]
 

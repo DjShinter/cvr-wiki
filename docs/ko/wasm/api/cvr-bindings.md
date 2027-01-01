@@ -3,12 +3,12 @@ title: CVR API
 description: "타입별 시그니처·범위:Player/LocalPlayer/Avatar/Prop/Portal/Networking/World/FileStorage 등"
 tags: [wasm, api, cvr]
 source: "CVR.Player (Assembly-CSharp.dll)"
-sourceHash: "3dac43cd83bc"
+sourceHash: "f0fec2f7b4db"
 ---
 
 ChilloutVR 스크립트에서 플레이어, 프롭, 아바타, 포털을 찾거나 로컬 플레이어를 이동시키고, 네트워크 메시지를 보내거나 파일을 저장할 때 사용하는 타입입니다. 각 멤버의 C# 시그니처, 반환값과 동작, 사용 가능한 콘텐츠 유형, 호출할 때 알아 둘 사항을 정리했습니다.
 
-아래 표는 CCK 4.0.3-Preview.2-WASM(CCK WASM 모듈 0.0.86)과 게임의 2026-12-31 public-scripting 빌드(27800895)를 기준으로 합니다.
+아래 표는 CCK 4.0.3-Preview.2-WASM(CCK WASM 모듈 0.0.86)과 게임의 2027-01-01 public-scripting 빌드(27823568)를 기준으로 합니다.
 
 ## 표 읽는 법 [#reading-the-tables]
 

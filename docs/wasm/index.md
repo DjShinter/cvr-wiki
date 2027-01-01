@@ -7,7 +7,7 @@ source: "WasmScripting.WasmBehaviour (Assembly-CSharp.dll)"
 
 WASM scripting lets you add C# scripts to worlds, props and avatars. You write a `WasmBehaviour` much like a Unity `MonoBehaviour`, the CCK compiles all scripts of the content into a WebAssembly module when you build, and the game runs that module in a sandbox on every client that loads the content.
 
-Everything in this section is written against CCK 4.0.3-Preview.2-WASM (WASM module 0.0.86) and the game build public-scripting 2026-12-31 (build 27800895).
+Everything in this section is written against CCK 4.0.3-Preview.2-WASM (WASM module 0.0.86) and the game build public-scripting 2027-01-01 (build 27823568).
 
 > Status: WASM content already runs on the public-scripting branch, which follows the stable release, and on public-nightly, but the WASM CCK that builds it is still in closed testing. The plan is for it to replace CVR's Lua scripting, and both the API and the toolchain still change between CCK releases.
 

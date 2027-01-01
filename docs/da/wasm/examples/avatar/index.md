@@ -2,14 +2,14 @@
 title: Eksempler til avatarer
 description: "Muligheder og begrænsninger for WASM-scripts på avatarer i det nuværende klientbuild samt alternative fremgangsmåder."
 tags: [wasm, examples, avatar]
-sourceHash: "59af78422ee4"
+sourceHash: "3f54925fe0f7"
 ---
 
 Et avatarscript kører på alle klienter, der indlæser avataren og tillader dens scripts, også hos andre spillere end den, der bruger avataren. Som standard tillader indholdsfilteret Scripts kun, at scriptet kører hos spilleren selv og spillerens venner, medmindre en anden spiller gennemtvinger visning af avataren (se [Hvem kører din kode](/wasm/runtime-lifecycle#who-runs-your-code)). Mulighederne for avatarscripts er meget begrænsede i det nuværende klientbuild. Næsten alle kald til Unity-objekter fejler, selv på avatarens egne underobjekter. Læs næste afsnit, før du bygger noget på en avatar, da en prop fastgjort til avataren som regel er bedre egnet til scriptet.
 
 ## Understøttelse på avatarer i det nuværende klientbuild [#what-runs-on-an-avatar-today]
 
-I det nuværende klientbuild (public-scripting 27800895) behandler spillet et avatarscript som ejerløst og alle objekter, også avatarens egne underobjekter, som andre spilleres indhold. Alle kald, der læser eller skriver til et Unity-objekt, kaster derfor en undtagelse. Det gælder `transform.position`, `Time.time`, `GetComponent`, `GameObject.SetActive` og næsten alle andre Unity-medlemmer samt CVR-kald som `Player.GetUsername`, `Player.GetUserId`, `LocalPlayer.Respawn` og skrivemetoderne på `LocalPlayer.CharacterController`. Fejlmeddelelsen angiver medlemmet og årsagen, f.eks. `requires Any owner context, this script runs as None.` ved læsning eller `requires Self scope, the target object is ExternalContent.` ved skrivning. Spillets log viser samme tekst.
+I det nuværende klientbuild (public-scripting 27823568) behandler spillet et avatarscript som ejerløst og alle objekter, også avatarens egne underobjekter, som andre spilleres indhold. Alle kald, der læser eller skriver til et Unity-objekt, kaster derfor en undtagelse. Det gælder `transform.position`, `Time.time`, `GetComponent`, `GameObject.SetActive` og næsten alle andre Unity-medlemmer samt CVR-kald som `Player.GetUsername`, `Player.GetUserId`, `LocalPlayer.Respawn` og skrivemetoderne på `LocalPlayer.CharacterController`. Fejlmeddelelsen angiver medlemmet og årsagen, f.eks. `requires Any owner context, this script runs as None.` ved læsning eller `requires Self scope, the target object is ExternalContent.` ved skrivning. Spillets log viser samme tekst.
 
 Følgende kald virker stadig.
 

@@ -3,12 +3,12 @@ title: "Sallitut komponentit"
 description: "Avatareissa, propeissa ja maailmoissa sallitut Unityn, kolmansien osapuolten ja CCK:n komponentit, säilyvät Unity Event -kutsut ja muiden käsittely."
 tags: [cck, avatars, props, worlds, components, unity-events, reference]
 source: "ABI_RC.Core.Util.ContentFiltering.ContentProfiles (Assembly-CSharp.dll)"
-sourceHash: "0dc3fc3a954d"
+sourceHash: "22cfa51afd92"
 ---
 
 Pelillä on kullekin sisältötyypille oma sallittujen komponenttityyppien luettelo. Sisältöä ladattaessa peli tuhoaa kaikki luettelon ulkopuoliset komponentit. Tarkista tältä sivulta, miksi editorissa toimiva komponentti puuttuu pelistä, tai varmista ennen propin tai avatarin rakentamista, ettei tarvittava komponentti ole sallittu vain maailmoissa.
 
-Luettelot perustuvat julkiseen buildiin, jonka koontitunnus on 27800784 (31. joulukuuta 2026). Skriptausversiolle merkityt rivit perustuvat skriptausbuildiin (public-scripting, koontitunnus 27800895). [Komponenttiviitteen](/cck/components/) komponenttikohtaiset merkinnät perustuvat samaan luetteloon. Kiinteät rajat, kuten avatarin 100 äänilähteen raja, on kuvattu sivulla [Sisällön rajat](/cck/content-limits).
+Luettelot perustuvat julkiseen buildiin, jonka koontitunnus on 27823470 (1. tammikuuta 2027). Skriptausversiolle merkityt rivit perustuvat skriptausbuildiin (public-scripting, koontitunnus 27823568). [Komponenttiviitteen](/cck/components/) komponenttikohtaiset merkinnät perustuvat samaan luetteloon. Kiinteät rajat, kuten avatarin 100 äänilähteen raja, on kuvattu sivulla [Sisällön rajat](/cck/content-limits).
 
 ## Sallittujen komponenttien luettelon toiminta [#how-the-allow-list-works]
 

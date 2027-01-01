@@ -2,7 +2,7 @@
 title: "CVR Parameter Stream"
 description: "시간, 입력, 눈 추적, 리지드바디 속도, 피해 등 게임 상태를 Animator 파라미터, 커스텀 부동 소수점 값, 변수 버퍼에 전달합니다."
 source: "ABI.CCK.Components.CVRParameterStream (Assembly-CSharp.dll)"
-sourceHash: "c15393526362"
+sourceHash: "7544c88062eb"
 ---
 
 CVR Parameter Stream을 사용하면 스크립트 없이 실시간 게임 값을 콘텐츠에 반영할 수 있습니다. 각 항목은 시간, 입력, 눈 추적, Rigidbody 속도, 체력 등의 값 하나를 읽고 필요에 따라 상수와 연산한 뒤 Animator 파라미터, Variable Buffer, 로컬 아바타의 Animator 또는 프롭의 동기화 값에 결과를 기록합니다.
@@ -249,7 +249,7 @@ CVR Parameter Stream이 붙은 트랜스폼에서 값을 읽습니다.
 
 ### CCK 4.0.3에 추가된 유형 [#types-added-in-cck-403]
 
-CCK 4.0.3-Preview.2-WASM에서 Local Player Eye Tracking, Local Player Mouth Tracking, Input Gesture Left와 Right, Transform 스케일 유형 6종, Owner 색상 유형 9종이 추가되었습니다. 2026.4.0 이전 게임 빌드에서는 이 유형을 처리할 수 없었으므로 해당 항목이 `0`을 전달했습니다. 2026.4.0부터는 다른 유형과 동일하게 동작하므로 해당 CCK로 빌드한 콘텐츠에서도 사용할 수 있습니다.
+CCK 4.0.3에서 Local Player Eye Tracking, Local Player Mouth Tracking, Input Gesture Left와 Right, Transform 스케일 유형 6종, Owner 색상 유형 9종이 추가되었습니다. 2026.4.0 이전 게임 빌드에서는 이 유형을 처리할 수 없었으므로 해당 항목이 `0`을 전달했습니다. 2026.4.0부터는 다른 유형과 동일하게 동작하므로 해당 CCK로 빌드한 콘텐츠에서도 사용할 수 있습니다.
 
 ## 값 적용 방식 [#value-application]
 

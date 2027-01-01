@@ -2,7 +2,7 @@
 title: "CVR Custom Render Texture Updater"
 description: "Wywołuje metodę Update() przypisanej tekstury CustomRenderTexture co klatkę lub w określonych odstępach."
 source: "ABI.CCK.Components.CVRCustomRenderTextureUpdater (Assembly-CSharp.dll)"
-sourceHash: "7716fd763266"
+sourceHash: "ec1616ae48cc"
 ---
 
 Komponent wywołuje metodę [`Update()`](https://docs.unity3d.com/ScriptReference/CustomRenderTexture.Update.html) przypisanego zasobu [Custom Render Texture](https://docs.unity3d.com/Manual/class-CustomRenderTexture.html) domyślnie co klatkę lub najwyżej raz na `updatePeriod` sekund.
@@ -16,7 +16,7 @@ Komponent wywołuje metodę [`Update()`](https://docs.unity3d.com/ScriptReferenc
 | `customRenderTexture` | `CustomRenderTexture` | Tekstura do aktualizacji. Gra pomija aktualizację, gdy pole jest puste. |
 | `updatePeriod` | `float` | Odstęp między aktualizacjami w sekundach, domyślnie `0`. Przy wartości `0` lub mniejszej tekstura aktualizuje się co klatkę. |
 
-Przy dodatniej wartości `updatePeriod` komponent aktualizuje teksturę najwyżej raz w podanym okresie, mierzonym według czasu gry (`Time.time`). Gra obsługuje to pole od wersji 2026.4.0, ale w komponencie w CCK 4.0.3 preview 2 jeszcze go nie ma, więc w zawartości zbudowanej w tej wersji CCK pole ma początkowo wartość `0`. W buildzie skryptowym skrypty Lua mogą odczytywać `updatePeriod` w dowolnym komponencie CVR Custom Render Texture Updater i ustawiać je w komponentach należących do własnej zawartości.
+Przy dodatniej wartości `updatePeriod` komponent aktualizuje teksturę najwyżej raz w podanym okresie, mierzonym według czasu gry (`Time.time`). Gra obsługuje to pole od wersji 2026.4.0, ale w komponencie w CCK 4.0.4 jeszcze go nie ma, więc w zawartości zbudowanej w tej wersji CCK pole ma początkowo wartość `0`. W buildzie skryptowym skrypty Lua mogą odczytywać `updatePeriod` w dowolnym komponencie CVR Custom Render Texture Updater i ustawiać je w komponentach należących do własnej zawartości.
 
 Jeśli filtr zawartości innego gracza blokuje kamery w oglądanym avatarze lub propie, gra usuwa u tego gracza również ten komponent.
 

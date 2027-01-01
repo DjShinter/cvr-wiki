@@ -3,7 +3,7 @@ title: "Grunnoppsett for Lua"
 description: "Klargjør et CCK-prosjekt for redigering av ChilloutVRs Lua-skript i VSCode med LuaLS, og opprett din første skriptressurs."
 tags: [lua, setup, vscode]
 source: "ABI.CCK.Scripting.LuaMenuItems (Assembly-CSharp-Editor.dll)"
-sourceHash: "9325510391c0"
+sourceHash: "0601a2c8ab1d"
 ---
 
 ChilloutVRs Lua-skript er vanlige tekstfiler som redigeres utenfor Unity. CCK støtter VSCode som editor med utvidelsen `sumneko.lua` (LuaLS). Installer begge, og velg deretter *ChilloutVR CCK* > *Scripting* > *Set Up VSCode* i Unity én gang per prosjekt.
@@ -24,7 +24,7 @@ Oppsettet gjøres én gang per prosjekt.
 Menyvalget legger CCK-mappen `LuaStubs/Common` til i `Lua.workspace.library` i prosjektets `.vscode/settings.json`. Valget fungerer som en av/på-bryter. Velger du det igjen, fjernes oppføringen, og så lenge prosjektet er konfigurert, viser menyen en hake ved valget. Etter oppsettet tilbyr CCK å åpne siden for utvidelsen og Lua-dokumentasjonen.
 
 :::note
-I CCK 4.0.3 Preview.2 inneholder `LuaStubs/Common` bare filen `config.json` og en tom `library`-mappe. LuaLS får dermed tilgang til mappen uten å få noen API-definisjoner, og autofullføringen kjenner ikke til spillets API. Bruk [API-referansen](/lua/api/) og [bindingsoversikten](/lua/api/bindings/) for å slå opp det faktiske API-et.
+I CCK 4.0.4 inneholder `LuaStubs/Common` bare filen `config.json` og en tom `library`-mappe. LuaLS får dermed tilgang til mappen uten å få noen API-definisjoner, og autofullføringen kjenner ikke til spillets API. Bruk [API-referansen](/lua/api/) og [bindingsoversikten](/lua/api/bindings/) for å slå opp det faktiske API-et.
 :::
 
 ## Prosjektmappen i VSCode [#open-the-project-not-the-file]

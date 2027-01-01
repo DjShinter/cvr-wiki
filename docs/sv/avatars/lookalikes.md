@@ -3,14 +3,14 @@ title: "Lookalikes"
 description: "Vad andra spelare ser när avataren inte visas: en Lookalike från varje uppladdad avatar, reservfigur, avatarägarens Lookalike-inställningar och testning."
 tags: [avatars, runtime, content-filter]
 source: "ABI_RC.Systems.Lookalikes.LookalikeSystem (Assembly-CSharp.dll)"
-sourceHash: "43b9e84eaffb"
+sourceHash: "15b2f8eec60f"
 ---
 
 En Lookalike är en förenklad kopia av en uppladdad avatar som ChilloutVR:s servrar skapar. Andra spelares klienter visar kopian i avatarens ställe när själva avataren inte visas, till exempel under nedladdning, när den döljs på grund av avstånd, när innehållsfiltren blockerar den eller när en version för spelarens plattform saknas. Funktionen kräver ingen konfiguration i Unity. Avatarens ägare bestämmer om kopian ska vara tillgänglig för andra spelare, och behöver därför känna till vad den kan visa och vilka begränsningar den har.
 
 ## Lookalikes uppbyggnad [#what-a-lookalike-is]
 
-CCK 4.0.3-Preview.2 har inga komponenter eller inställningar för Lookalikes. Servrarna skapar kopian från den uppladdade avataren. När en spelare tar på sig en avatar hämtar varje klient som kan komma att visa dess Lookalike kopian precis som annat innehåll, så att den finns till hands när själva avataren inte visas. Klienten hämtar kopian även om avataren överskrider dess storleksgränser, eftersom gränserna bara gäller avataren.
+CCK 4.0.4 har inga komponenter eller inställningar för Lookalikes. Servrarna skapar kopian från den uppladdade avataren. När en spelare tar på sig en avatar hämtar varje klient som kan komma att visa dess Lookalike kopian precis som annat innehåll, så att den finns till hands när själva avataren inte visas. Klienten hämtar kopian även om avataren överskrider dess storleksgränser, eftersom gränserna bara gäller avataren.
 
 En Lookalike har upp till tre detaljnivåer. Varje nivå består av en mesh med en komprimerad textur på högst 8192 gånger 8192 pixlar. För en humanoid avatar är meshen skinnad till en kopia av avatarens skelett. För en generisk avatar används en statisk modell. Filen innehåller även en vypunkt och en röstposition.
 

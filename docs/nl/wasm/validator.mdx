@@ -3,12 +3,12 @@ title: Scriptvalidator
 description: "Live-editor die een C#-WasmBehaviour-script toetst aan de CVR WASM-sandbox en aangeeft of het werkt in werelden, props en avatars."
 tags: [wasm, tool, validator]
 full: true
-sourceHash: "814db6c8e7f6"
+sourceHash: "2812988facac"
 ---
 
 Plak of laad een C#-script in de editor om het vóór het bouwen te controleren. De validator zoekt alle gebonden API-elementen die het script gebruikt en geeft voor werelden, props en avatars afzonderlijk aan of een aanroep werkt, niets doet, mislukt of betrekking heeft op een component die het spel verwijdert. De validator compileert het script ook met de WASM-buildmodule van de CCK, zodat dezelfde C#-compileerfouten verschijnen als in Unity. AI-clients kunnen dezelfde controles uitvoeren via een API of de MCP-server.
 
-De API-gegevens omvatten de beschikbare bindings van de huidige spelbuild (Unity 6000.3.26f1) en de stubs van CCK 4.0.3-Preview.2-WASM (WASM-module 0.0.86). Ze zijn gecontroleerd aan de hand van de spelbuild public-scripting van 2026-12-31 (build 27800895). Voor het bouwen ondersteunt de CCK Unity 2021.3.19f1 tot en met 2022.3.61f1. Het spel zelf draait op 6000.3.26f1, dus de beschikbaarheid van de API-elementen en de links naar de documentatie volgen die versie.
+De API-gegevens omvatten de beschikbare bindings van de huidige spelbuild (Unity 6000.3.26f1) en de stubs van CCK 4.0.3-Preview.2-WASM (WASM-module 0.0.86). Ze zijn gecontroleerd aan de hand van de spelbuild public-scripting van 2027-01-01 (build 27823568). Voor het bouwen ondersteunt de CCK Unity 2021.3.19f1 tot en met 2022.3.61f1. Het spel zelf draait op 6000.3.26f1, dus de beschikbaarheid van de API-elementen en de links naar de documentatie volgen die versie.
 
 <ScriptValidator />
 

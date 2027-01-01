@@ -3,12 +3,12 @@ title: "允许使用的组件"
 description: "ChilloutVR 的 avatar、道具和世界可使用的 Unity、第三方及 CCK 组件，可保留的 Unity 事件调用和其余内容的处理方式。"
 tags: [cck, avatars, props, worlds, components, unity-events, reference]
 source: "ABI_RC.Core.Util.ContentFiltering.ContentProfiles (Assembly-CSharp.dll)"
-sourceHash: "0dc3fc3a954d"
+sourceHash: "22cfa51afd92"
 ---
 
 游戏针对不同内容类型设有组件类型白名单，在加载内容时会销毁未列入白名单的组件。如果组件在编辑器内运行正常，进入游戏后却消失了，或计划在道具或 avatar 中使用可能仅限世界的组件，可先查阅本页。
 
-清单取自 2026 年 12 月 31 日的稳定版（构建版本 27800784）。标明适用于脚本版的条目取自 public-scripting（构建版本 27800895）。[组件参考](/cck/components/)中的各组件标记也依据此清单。每个 avatar 最多 100 个音源等硬性上限见[内容限制](/cck/content-limits)。
+清单取自 2027 年 1 月 1 日的稳定版（构建版本 27823470）。标明适用于脚本版的条目取自 public-scripting（构建版本 27823568）。[组件参考](/cck/components/)中的各组件标记也依据此清单。每个 avatar 最多 100 个音源等硬性上限见[内容限制](/cck/content-limits)。
 
 ## 白名单规则 [#how-the-allow-list-works]
 

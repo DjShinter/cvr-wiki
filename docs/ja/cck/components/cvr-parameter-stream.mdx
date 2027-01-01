@@ -2,7 +2,7 @@
 title: "CVR Parameter Stream"
 description: "時刻、入力、アイトラッキング、Rigidbody の速度、ダメージなどを Animator パラメーター、カスタム浮動小数点値、変数バッファーに書き込みます。"
 source: "ABI.CCK.Components.CVRParameterStream (Assembly-CSharp.dll)"
-sourceHash: "c15393526362"
+sourceHash: "7544c88062eb"
 ---
 
 CVR Parameter Stream は、スクリプトを使わずにゲーム内の値をコンテンツにリアルタイムで反映するためのコンポーネントです。各エントリーで、時刻や入力、アイトラッキング、Rigidbody の速度、体力などから値を 1 つ取得し、必要に応じて定数と組み合わせた結果を Animator パラメーター、CVR Variable Buffer、ローカルプレイヤーのアバターの Animator、またはプロップの同期値に書き込みます。
@@ -249,7 +249,7 @@ CVR Parameter Stream を付けたゲームオブジェクトの Transform から
 
 ### CCK 4.0.3 で追加されたストリームの種類 [#types-added-in-cck-403]
 
-CCK 4.0.3-Preview.2-WASM で Local Player Eye Tracking、Local Player Mouth Tracking、Input Gesture Left と Right、Transform のスケールを表す 6 種類、Owner のカラーを表す 9 種類が追加されました。2026.4.0 より前のゲームビルドはこれらに対応していなかったため、使用するエントリーでは `0` が書き込まれていました。2026.4.0 以降ではほかの種類と同じように動作するので、このバージョンの CCK で作成したコンテンツで使用できます。
+CCK 4.0.3 で Local Player Eye Tracking、Local Player Mouth Tracking、Input Gesture Left と Right、Transform のスケールを表す 6 種類、Owner のカラーを表す 9 種類が追加されました。2026.4.0 より前のゲームビルドはこれらに対応していなかったため、使用するエントリーでは `0` が書き込まれていました。2026.4.0 以降ではほかの種類と同じように動作するので、このバージョンの CCK で作成したコンテンツで使用できます。
 
 ## 値の適用 [#value-application]
 

@@ -2,7 +2,7 @@
 title: "CVR Avatar"
 description: "avatar 根对象上的主要组件，用于设置视点、发声位置、音素口型、眨眼和 Advanced Avatar Settings。"
 source: "ABI.CCK.Components.CVRAvatar (Assembly-CSharp.dll)"
-sourceHash: "12a8fdc4abbc"
+sourceHash: "e978d1bd6f1b"
 ---
 
 `CVRAvatar` 是每个 avatar 都需要的根对象上的内容描述组件。将其添加到 avatar 的根 GameObject 上，即可设置视点、发声位置、眼球转动、眨眼、音素口型、细分内容标签和 Advanced Avatar Settings。
@@ -88,6 +88,8 @@ Use Eye Movement（默认开启）让眼球注视附近的玩家。Switch target
 如果动画控制了指定用于音素口型的 Blend Shape，音素口型功能就会失效。因此，应将音素口型专用的 Blend Shape 与动画使用的 Blend Shape 分开。
 :::
 
+从 2026.6.1 起，调整麦克风灵敏度不再影响自己 avatar 的口型同步阈值。
+
 ## Advanced Tagging [#advanced-tagging]
 
 细分内容标签可为特定 GameObject 添加内容标签，使这些对象可以独立于 avatar 整体的标签进行过滤。启用 Enable Advanced Tagging 后，会根据 `advancedTaggingList` 进行过滤。
@@ -122,7 +124,9 @@ Avatar Uses Advanced Settings（Inspector 中的 Advanced Settings 开关）为�
 | Joystick 3D | 二维平面加一个垂直滑动条，用于选取三维坐标。 |
 | Input Single / Input Vector 2 / Input Vector 3 | 用于输入 1、2 或 3 个浮点数的数值字段。 |
 
-Material Color 条目始终从各自设置的默认值开始。
+### 在 Material Color 中使用玩家颜色 [#player-colours-for-material-color]
+
+要让 Material Color 使用穿戴者的玩家颜色，请点击 Default Color 旁的 **P**，然后选择 Player Primary、Player Secondary 或 Player Emission。再次点击 **P** 即可恢复固定颜色。已保存的预设可能会覆盖默认值。
 
 ## 第一人称渲染设置（已弃用） [#first-person-render-settings-deprecated]
 
@@ -130,7 +134,7 @@ CCK 仍保留 `enableCustomFPR` 和 `fprSettingsList`（`List<CVRAvatarFPREntry>
 
 ## Animator 更新模式 [#animator-update-mode]
 
-从 CCK 4.0.3-Preview.2-WASM 起，构建时会检查 avatar 根对象上的 `Animator`。如果其 Update Mode 为 Normal 以外的模式，就会报错并停止构建。CCK 的错误消息说明其他模式不受支持，会导致游戏的部分系统失效。可通过错误消息提供的自动修复功能将模式恢复为 Normal（支持 Undo）。旧版 CCK 在构建此类 avatar 时不会给出提示。
+从 CCK 4.0.3 起，构建时会检查 avatar 根对象上的 `Animator`。如果其 Update Mode 为 Normal 以外的模式，就会报错并停止构建。CCK 的错误消息说明其他模式不受支持，会导致游戏的部分系统失效。可通过错误消息提供的自动修复功能将模式恢复为 Normal（支持 Undo）。旧版 CCK 在构建此类 avatar 时不会给出提示。
 
 ## Lua [#lua]
 

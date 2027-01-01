@@ -3,7 +3,7 @@ title: Bestandsopslag
 description: "Gegevens van ChilloutVR-wereldscripts bewaren tussen bezoeken: API, opslagquotum, gedrag bij vol quotum, bestandsnaamregels en locatie van testbestanden."
 tags: [wasm, storage]
 source: "WasmScripting.FileStorageManager (Assembly-CSharp.dll)"
-sourceHash: "1fc588844907"
+sourceHash: "3670f716b4bc"
 ---
 
 Met `FileStorage` kan een wereldscript bestanden op de computer van de speler opslaan en bij een volgend bezoek weer uitlezen, bijvoorbeeld voor opgeslagen spelvoortgang, instellingen of recordscores. De API werkt alleen in wereldscripts, nadat de speler toestemming heeft gegeven en binnen het gekozen opslagquotum. Elke speler heeft een eigen lokale kopie van de bestanden. De gegevens worden niet gedeeld of gesynchroniseerd. Verstuur gegevens die andere spelers nodig hebben daarom via [Netwerkcommunicatie](networking.md).
@@ -72,7 +72,7 @@ Met `FileStorageReadRawFiles` (Read User Files in de toestemmingsvraag) vindt `R
 
 ## Verschillen in de huidige build van het spel [#differences-in-the-current-game-build]
 
-De opslagcode in public-scripting-build 27800895 van het spel is ouder dan de versie in CCK 4.0.3-Preview.2-WASM. De testmodus in de Unity-editor gebruikt de CCK-versie. Een script dat in de editor zonder problemen opslaat, kan daardoor in het spel mislukken. Ga bij het schrijven uit van de kolom voor het spel.
+De opslagcode in public-scripting-build 27823568 van het spel is ouder dan de versie in CCK 4.0.3-Preview.2-WASM. De testmodus in de Unity-editor gebruikt de CCK-versie. Een script dat in de editor zonder problemen opslaat, kan daardoor in het spel mislukken. Ga bij het schrijven uit van de kolom voor het spel.
 
 | Aanroep | Huidige build van het spel | CCK 4.0.3-Preview.2-WASM in de editor |
 | --- | --- | --- |

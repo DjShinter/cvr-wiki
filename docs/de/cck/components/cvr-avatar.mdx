@@ -2,7 +2,7 @@
 title: "CVR Avatar"
 description: "Hauptkomponente am Wurzelobjekt eines Avatars zur Konfiguration von Blick- und Sprachposition, Visemen, Blinzeln und Advanced Avatar Settings."
 source: "ABI.CCK.Components.CVRAvatar (Assembly-CSharp.dll)"
-sourceHash: "12a8fdc4abbc"
+sourceHash: "e978d1bd6f1b"
 ---
 
 `CVRAvatar` ist die erforderliche Beschreibungskomponente für jeden Avatar. Sie wird am Wurzelobjekt des Avatars eingerichtet und legt die Blick- und Sprachposition, Augenbewegungen, das Blinzeln, die Viseme sowie Advanced Tagging und die Advanced Avatar Settings fest.
@@ -88,6 +88,8 @@ Das Blinzeln fällt aus, sobald eine Animation die dafür ausgewählten Blendsha
 Die Visemsteuerung fällt aus, sobald eine Animation die dafür ausgewählten Blendshapes ansteuert. Daher sind für die Viseme separate Blendshapes erforderlich.
 :::
 
+Seit 2026.6.1 hat die Mikrofonempfindlichkeit keinen Einfluss mehr auf den Schwellenwert für die Lippensynchronisation des eigenen Avatars.
+
 ## Advanced Tagging [#advanced-tagging]
 
 Mit Advanced Tagging lassen sich einzelne GameObjects mit Inhalts-Tags versehen, damit der Inhaltsfilter sie unabhängig vom Tag des gesamten Avatars behandeln kann. Enable Advanced Tagging aktiviert die Filterung anhand von `advancedTaggingList`.
@@ -122,7 +124,9 @@ Die Werte für `SettingsType` sind `Toggle`, `Dropdown`, `Color`, `Slider`, `Joy
 | Joystick 3D | Zweidimensionale Fläche und vertikaler Schieberegler zur Auswahl einer 3D-Koordinate. |
 | Input Single / Input Vector 2 / Input Vector 3 | Numerische Eingabefelder für einen, zwei oder drei Float-Werte. |
 
-Einträge vom Typ Material Color beginnen stets mit ihrem eigenen Standardwert.
+### Spielerfarben für Material Color [#player-colours-for-material-color]
+
+Um für Material Color eine Spielerfarbe des Avatarträgers zu verwenden, klicke neben Default Color auf **P** und wähle Player Primary, Player Secondary oder Player Emission. Ein weiterer Klick auf **P** stellt wieder eine feste Farbe ein. Ein gespeichertes Profil kann den Standardwert überschreiben.
 
 ## Render-Einstellungen für die Ego-Perspektive (veraltet) [#first-person-render-settings-deprecated]
 
@@ -130,7 +134,7 @@ Das CCK enthält weiterhin `enableCustomFPR` und `fprSettingsList` (`List<CVRAva
 
 ## Update Mode des Animators [#animator-update-mode]
 
-Seit CCK 4.0.3-Preview.2-WASM wird beim Build der `Animator` am Wurzelobjekt des Avatars geprüft. Steht Update Mode auf einem anderen Wert als Normal, bricht der Build mit einer Fehlermeldung ab. Die Meldung weist darauf hin, dass andere Modi nicht unterstützt werden und einige Systeme des Spiels beeinträchtigen. Eine automatische Korrektur setzt den Modus auf Normal zurück und lässt sich über Undo rückgängig machen. Ältere CCK-Versionen erstellten solche Avatare ohne Meldung.
+Seit CCK 4.0.3 wird beim Build der `Animator` am Wurzelobjekt des Avatars geprüft. Steht Update Mode auf einem anderen Wert als Normal, bricht der Build mit einer Fehlermeldung ab. Die Meldung weist darauf hin, dass andere Modi nicht unterstützt werden und einige Systeme des Spiels beeinträchtigen. Eine automatische Korrektur setzt den Modus auf Normal zurück und lässt sich über Undo rückgängig machen. Ältere CCK-Versionen erstellten solche Avatare ohne Meldung.
 
 ## Lua [#lua]
 

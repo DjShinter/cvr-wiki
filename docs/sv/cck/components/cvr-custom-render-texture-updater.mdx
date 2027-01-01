@@ -2,7 +2,7 @@
 title: "CVR Custom Render Texture Updater"
 description: "Anropar Update() på en tilldelad CustomRenderTexture varje bildruta eller med ett angivet intervall."
 source: "ABI.CCK.Components.CVRCustomRenderTextureUpdater (Assembly-CSharp.dll)"
-sourceHash: "7716fd763266"
+sourceHash: "ec1616ae48cc"
 ---
 
 Komponenten anropar [`Update()`](https://docs.unity3d.com/ScriptReference/CustomRenderTexture.Update.html) på den tilldelade texturen av typen [Custom Render Texture](https://docs.unity3d.com/Manual/class-CustomRenderTexture.html). Som standard sker det varje bildruta, eller högst en gång per `updatePeriod` sekunder.
@@ -16,7 +16,7 @@ Komponenten anropar [`Update()`](https://docs.unity3d.com/ScriptReference/Custom
 | `customRenderTexture` | `CustomRenderTexture` | Textur som ska uppdateras. Spelet hoppar över uppdateringen om fältet är tomt. |
 | `updatePeriod` | `float` | Antal sekunder mellan uppdateringarna, med standardvärdet `0`. Vid `0` eller lägre uppdateras texturen varje bildruta. |
 
-Om `updatePeriod` är positivt uppdaterar komponenten texturen högst en gång per intervall, mätt i speltid (`Time.time`). Fältet finns i spelet sedan 2026.4.0 men saknas fortfarande i komponenten i CCK 4.0.3 preview 2, så innehåll som byggs med den CCK-versionen börjar med värdet `0`. I builden med skriptstöd kan Lua-skript läsa `updatePeriod` på varje uppdateringskomponent och ändra värdet på sådana komponenter i det egna innehållet.
+Om `updatePeriod` är positivt uppdaterar komponenten texturen högst en gång per intervall, mätt i speltid (`Time.time`). Fältet finns i spelet sedan 2026.4.0 men saknas fortfarande i komponenten i CCK 4.0.4, så innehåll som byggs med den CCK-versionen börjar med värdet `0`. I builden med skriptstöd kan Lua-skript läsa `updatePeriod` på varje uppdateringskomponent och ändra värdet på sådana komponenter i det egna innehållet.
 
 Om en spelares innehållsfilter blockerar kameror på en avatar eller prop tar spelet bort den här komponenten för den spelaren.
 

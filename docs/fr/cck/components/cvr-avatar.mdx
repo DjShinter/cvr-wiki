@@ -2,7 +2,7 @@
 title: "CVR Avatar"
 description: "Composant principal à la racine d’un avatar : point de vue, point vocal, visèmes, clignement des yeux et paramètres avancés de l’avatar."
 source: "ABI.CCK.Components.CVRAvatar (Assembly-CSharp.dll)"
-sourceHash: "12a8fdc4abbc"
+sourceHash: "e978d1bd6f1b"
 ---
 
 `CVRAvatar` est le descripteur obligatoire à la racine de chaque avatar. Il se place sur le GameObject racine de l’avatar et sert à définir le point de vue, le point vocal, le mouvement et le clignement des yeux, les visèmes, l’marquage avancé et les paramètres avancés de l’avatar.
@@ -88,6 +88,8 @@ Le clignement cesse de fonctionner si les blendshapes qui lui sont attribués so
 Les visèmes cessent de fonctionner si les blendshapes qui leur sont attribués sont également animés. Réservez donc des blendshapes distincts aux visèmes et aux animations.
 :::
 
+Depuis la version 2026.6.1, la sensibilité du microphone ne modifie plus le seuil de synchronisation labiale de votre avatar.
+
 ## Advanced Tagging [#advanced-tagging]
 
 L’marquage avancé attribue des étiquettes de contenu à des GameObjects précis afin que le filtre puisse les traiter individuellement, indépendamment des étiquettes de l’avatar entier. L’option Enable Advanced Tagging active le filtrage à partir de `advancedTaggingList`.
@@ -122,7 +124,9 @@ Les valeurs de `SettingsType` sont `Toggle`, `Dropdown`, `Color`, `Slider`, `Joy
 | Joystick 3D | Surface en deux dimensions et curseur vertical permettant de choisir une position en trois dimensions. |
 | Input Single / Input Vector 2 / Input Vector 3 | Champs de saisie numérique pour 1, 2 ou 3 flottants. |
 
-Les entrées Material Color partent toujours de leur propre valeur par défaut.
+### Couleurs du joueur pour Material Color [#player-colours-for-material-color]
+
+Pour utiliser une couleur de la personne qui porte l’avatar dans Material Color, cliquez sur **P** à côté de Default Color et choisissez Player Primary, Player Secondary ou Player Emission. Cliquez à nouveau sur **P** pour revenir à une couleur fixe. Un profil enregistré peut remplacer la valeur par défaut.
 
 ## Paramètres de rendu à la première personne (obsolètes) [#first-person-render-settings-deprecated]
 
@@ -130,7 +134,7 @@ Le CCK contient encore `enableCustomFPR` et `fprSettingsList` (`List<CVRAvatarFP
 
 ## Mode de mise à jour de l’Animator [#animator-update-mode]
 
-Depuis CCK 4.0.3-Preview.2-WASM, la compilation vérifie l’`Animator` à la racine de l’avatar et échoue avec une erreur si son réglage Update Mode diffère de Normal. Le message du CCK précise que les autres modes ne sont pas pris en charge et empêchent certains systèmes du jeu de fonctionner correctement. La correction automatique proposée remet le mode sur Normal (avec possibilité d’annulation via Undo). Les anciens CCK compilaient ces avatars sans avertissement.
+Depuis CCK 4.0.3, la compilation vérifie l’`Animator` à la racine de l’avatar et échoue avec une erreur si son réglage Update Mode diffère de Normal. Le message du CCK précise que les autres modes ne sont pas pris en charge et empêchent certains systèmes du jeu de fonctionner correctement. La correction automatique proposée remet le mode sur Normal (avec possibilité d’annulation via Undo). Les anciens CCK compilaient ces avatars sans avertissement.
 
 ## Lua [#lua]
 

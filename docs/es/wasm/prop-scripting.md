@@ -3,12 +3,12 @@ title: "Scripts de WASM para props"
 description: "Scripts WASM de props en ChilloutVR: funciones, propiedad, qué pasa si sale quien generó el prop y ejemplos de orientación, clics, rayos y sincronización."
 tags: [wasm, prop, guide, physics, input, camera]
 source: "WasmScripting.BindingManager (Assembly-CSharp.dll)"
-sourceHash: "a3f527bf71e1"
+sourceHash: "dadb70bfd1c1"
 ---
 
 Un script de prop se ejecuta en todos los clientes que tienen cargado el prop y permiten sus scripts (de forma predeterminada, los de quien lo generó y sus amigos). Tiene acceso a las consultas de física, `Camera.main`, el punto de vista del jugador, `CVRInput` y `Networking`, y puede modificar objetos de su propio prop. La principal dificultad está en el procesamiento de entradas: las lecturas de `UnityEngine.Input` devuelven `0` o `false` sin indicar ningún error, y el juego nunca envía los eventos `OnMouse*` a los scripts. Para apuntar se usa `Camera.main`, con `GetViewPoint()` como alternativa. Los clics se leen mediante `CVRInput.InteractRight` (botón izquierdo del mouse en modo escritorio) y `CVRInput.GripRight` (botón derecho), y la entrada solo se procesa en la copia de quien generó el prop.
 
-Todo lo descrito en esta página se ha comprobado con la versión actual del juego (public-scripting del 31 de diciembre de 2026, ID de compilación 27800895) y el CCK 4.0.3-Preview.2-WASM (módulo WASM 0.0.86). Los scripts de avatar disponen del mismo conjunto de llamadas que los de props, pero la versión actual del juego no les asigna propietario. Por eso, en un avatar casi todas las llamadas a Unity lanzan una excepción (solo funcionan `Debug.Log*`, `Object.ToString` y `Object.GetHashCode`), y de la API de CVR solo funcionan los métodos de lectura, `Networking` y `WasmUtils.GetOwnerContext` (véase [Permisos](/wasm/permissions/)).
+Todo lo descrito en esta página se ha comprobado con la versión actual del juego (public-scripting del 1 de enero de 2027, ID de compilación 27823568) y el CCK 4.0.3-Preview.2-WASM (módulo WASM 0.0.86). Los scripts de avatar disponen del mismo conjunto de llamadas que los de props, pero la versión actual del juego no les asigna propietario. Por eso, en un avatar casi todas las llamadas a Unity lanzan una excepción (solo funcionan `Debug.Log*`, `Object.ToString` y `Object.GetHashCode`), y de la API de CVR solo funcionan los métodos de lectura, `Networking` y `WasmUtils.GetOwnerContext` (véase [Permisos](/wasm/permissions/)).
 
 ## Propiedad del prop [#who-owns-a-prop]
 

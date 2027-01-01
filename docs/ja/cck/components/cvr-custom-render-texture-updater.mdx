@@ -2,7 +2,7 @@
 title: "CVR Custom Render Texture Updater"
 description: "割り当てた CustomRenderTexture の Update() を毎フレーム、または指定した間隔で呼び出します。"
 source: "ABI.CCK.Components.CVRCustomRenderTextureUpdater (Assembly-CSharp.dll)"
-sourceHash: "7716fd763266"
+sourceHash: "ec1616ae48cc"
 ---
 
 CVR Custom Render Texture Updater は [`Update()`](https://docs.unity3d.com/ScriptReference/CustomRenderTexture.Update.html) を呼び出して、指定した [Custom Render Texture](https://docs.unity3d.com/Manual/class-CustomRenderTexture.html) を更新します。既定では毎フレーム、間隔を設定している場合は `updatePeriod` 秒につき最大 1 回実行されます。
@@ -16,7 +16,7 @@ CVR Custom Render Texture Updater は [`Update()`](https://docs.unity3d.com/Scri
 | `customRenderTexture` | `CustomRenderTexture` | 更新するテクスチャです。割り当てられていない間は更新されません。 |
 | `updatePeriod` | `float` | 更新間隔（秒）です。既定値は `0` です。`0` 以下なら毎フレーム更新されます。 |
 
-`updatePeriod` が正の値の場合、ゲーム内時間（`Time.time`）を基準に、指定した間隔につき最大 1 回テクスチャが更新されます。このフィールドはゲームの 2026.4.0 で追加されました。CCK 4.0.3 preview 2 のコンポーネントにはまだこのフィールドがないため、その CCK でビルドしたコンテンツの初期値は `0` になります。スクリプティング対応ビルドでは、Lua スクリプトからどの CVR Custom Render Texture Updater の `updatePeriod` も読み取れます。値を設定できるのは、スクリプトと同じコンテンツ内のコンポーネントです。
+`updatePeriod` が正の値の場合、ゲーム内時間（`Time.time`）を基準に、指定した間隔につき最大 1 回テクスチャが更新されます。このフィールドはゲームの 2026.4.0 で追加されました。CCK 4.0.4 のコンポーネントにはまだこのフィールドがないため、その CCK でビルドしたコンテンツの初期値は `0` になります。スクリプティング対応ビルドでは、Lua スクリプトからどの CVR Custom Render Texture Updater の `updatePeriod` も読み取れます。値を設定できるのは、スクリプトと同じコンテンツ内のコンポーネントです。
 
 表示する側のプレイヤーのコンテンツフィルターでアバターやプロップのカメラが禁止されている場合、そのプレイヤーのクライアントではこのコンポーネントが除去されます。
 

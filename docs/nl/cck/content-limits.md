@@ -3,12 +3,12 @@ title: "Contentlimieten"
 description: "Alle harde limieten die de huidige spelbuild toepast bij het laden van avatars, props en werelden, met de grenswaarden en de gevolgen van overschrijding."
 tags: [cck, avatars, props, worlds, limits, reference]
 source: "ABI_RC.Core.Util.ContentFiltering.ContentFilter (Assembly-CSharp.dll)"
-sourceHash: "1c1a7abab867"
+sourceHash: "1fb5c03f4cc2"
 ---
 
 Voordat een avatar, prop of wereld verschijnt, verwijdert het spel niet-toegestane componenten en past het enkele vaste limieten toe. De limieten per contenttype op deze pagina geven aan binnen welke grenzen content ook buiten de editor werkt.
 
-Alle gegevens zijn gecontroleerd met build 27800784 van public (31 december 2026). De tabelrijen over het opstarten van scripts zijn gebaseerd op de scriptingbuild (public-scripting, build 27800895). Welke componenten überhaupt zijn toegestaan, staat op [Toegestane componenten](/cck/allowed-components).
+Alle gegevens zijn gecontroleerd met build 27823470 van public (1 januari 2027). De tabelrijen over het opstarten van scripts zijn gebaseerd op de scriptingbuild (public-scripting, build 27823568). Welke componenten überhaupt zijn toegestaan, staat op [Toegestane componenten](/cck/allowed-components).
 
 ## Toepassing van de limieten [#how-limits-are-applied]
 

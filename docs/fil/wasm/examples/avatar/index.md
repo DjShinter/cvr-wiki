@@ -2,14 +2,14 @@
 title: Mga halimbawa sa context ng avatar
 description: "Saklaw at mga limitasyon ng WASM script sa avatar sa kasalukuyang build ng laro, kasama ang mga alternatibong paraang magagamit."
 tags: [wasm, examples, avatar]
-sourceHash: "59af78422ee4"
+sourceHash: "3f54925fe0f7"
 ---
 
 Tumatakbo ang script sa avatar sa bawat client na naglo-load ng avatar at nagpapahintulot na tumakbo ang mga script nito, kasama ang client ng gumagamit ng avatar. Sa default na content filter na Scripts ng isang manlalaro, tatakbo lamang ang script kung sariling avatar ng manlalaro iyon o avatar ng isa sa mga kaibigan nito, maliban kung ginagamit ang force show sa avatar (tingnan ang [Mga nagpapatakbo ng code](/wasm/runtime-lifecycle#who-runs-your-code)). Napakalimitado ng magagawa ng mga script sa avatar sa kasalukuyang build ng laro. Halos lahat ng tawag na may access sa Unity object ay pumapalya, kahit sa mga child ng mismong avatar. Basahin ang susunod na seksiyon bago mag-build ng anumang gagana sa avatar dahil karaniwang mas angkop na ilagay ang script sa prop na nakakabit sa avatar.
 
 ## Mga suportadong tawag sa avatar sa kasalukuyan [#what-runs-on-an-avatar-today]
 
-Sa kasalukuyang build ng laro (public-scripting 27800895), itinuturing ng laro na walang may-ari ang script sa avatar at kabilang sa content ng iba ang bawat object, pati ang mga child ng mismong avatar. Dahil dito, naglalabas ng exception ang bawat tawag na nagbabasa o nagbabago ng Unity object. Saklaw nito ang `transform.position`, `Time.time`, `GetComponent`, `GameObject.SetActive` at halos lahat ng iba pang member ng Unity, pati ang mga tawag sa CVR gaya ng `Player.GetUsername`, `Player.GetUserId`, `LocalPlayer.Respawn` at mga setter ng `LocalPlayer.CharacterController`. Nakasaad sa mensahe ng exception ang member at dahilan, halimbawa `requires Any owner context, this script runs as None.` kapag nagbabasa o `requires Self scope, the target object is ExternalContent.` kapag nagsusulat, at parehong teksto ang makikita sa log ng laro.
+Sa kasalukuyang build ng laro (public-scripting 27823568), itinuturing ng laro na walang may-ari ang script sa avatar at kabilang sa content ng iba ang bawat object, pati ang mga child ng mismong avatar. Dahil dito, naglalabas ng exception ang bawat tawag na nagbabasa o nagbabago ng Unity object. Saklaw nito ang `transform.position`, `Time.time`, `GetComponent`, `GameObject.SetActive` at halos lahat ng iba pang member ng Unity, pati ang mga tawag sa CVR gaya ng `Player.GetUsername`, `Player.GetUserId`, `LocalPlayer.Respawn` at mga setter ng `LocalPlayer.CharacterController`. Nakasaad sa mensahe ng exception ang member at dahilan, halimbawa `requires Any owner context, this script runs as None.` kapag nagbabasa o `requires Self scope, the target object is ExternalContent.` kapag nagsusulat, at parehong teksto ang makikita sa log ng laro.
 
 Gumagana pa rin ang mga sumusunod na tawag:
 

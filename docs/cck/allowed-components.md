@@ -7,7 +7,7 @@ source: "ABI_RC.Core.Util.ContentFiltering.ContentProfiles (Assembly-CSharp.dll)
 
 The game keeps an allow list of component types for each kind of content, and anything not on it is destroyed when the content loads. Check this page when something works in the editor but is simply gone in game, or before you build a prop or avatar around a component that only worlds may use.
 
-The lists were taken from the public build 27800784 (December 31, 2026). The rows marked for the scripting build come from the scripting build (public-scripting, build 27800895). The per component badges on the [Components Reference](/cck/components/) come from the same list. Hard caps such as the 100 audio sources per avatar are on [Content Limits](/cck/content-limits).
+The lists were taken from the public build 27823470 (January 1, 2027). The rows marked for the scripting build come from the scripting build (public-scripting, build 27823568). The per component badges on the [Components Reference](/cck/components/) come from the same list. Hard caps such as the 100 audio sources per avatar are on [Content Limits](/cck/content-limits).
 
 ## How the allow list works
 

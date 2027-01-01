@@ -3,12 +3,12 @@ title: Referência da API
 description: "Chamadas em scripts WASM do ChilloutVR, indicadores de disponibilidade por tipo de conteúdo nas páginas de tipos, objetos alteráveis e chamadas recusadas."
 tags: [wasm, api, reference]
 source: "WasmScripting.WasmAccessManager (Assembly-CSharp.dll)"
-sourceHash: "39eabaf4caf3"
+sourceHash: "fabb4a393921"
 ---
 
 Além dos recursos da própria linguagem C#, scripts `WasmBehaviour` podem usar a API do ChilloutVR, as funções auxiliares de `WasmScripting` e grande parte da API do Unity. Esta página descreve o conteúdo de cada parte da API, os indicadores de disponibilidade nas páginas de tipos, os objetos que o script pode alterar e o que acontece quando uma chamada não funciona no contexto de execução.
 
-Esta seção descreve o CCK 4.0.3-Preview.2-WASM (módulo WASM 0.0.86 do CCK) e a build public-scripting de 2026-12-31 (build 27800895).
+Esta seção descreve o CCK 4.0.3-Preview.2-WASM (módulo WASM 0.0.86 do CCK) e a build public-scripting de 2027-01-01 (build 27823568).
 
 ## Chamadas disponíveis [#what-you-can-call]
 

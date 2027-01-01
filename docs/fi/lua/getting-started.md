@@ -3,7 +3,7 @@ title: "Lua-skriptauksen käyttöönotto"
 description: "VSCoden ja LuaLS-laajennuksen asetukset ChilloutVR:n Lua-skriptien muokkaamiseen CCK-projektissa sekä ensimmäisen skriptiresurssin luominen."
 tags: [lua, setup, vscode]
 source: "ABI.CCK.Scripting.LuaMenuItems (Assembly-CSharp-Editor.dll)"
-sourceHash: "9325510391c0"
+sourceHash: "0601a2c8ab1d"
 ---
 
 ChilloutVR:n Lua-skriptit ovat tavallisia tekstitiedostoja, joita muokataan Unityn ulkopuolella. CCK tukee editorina VSCodea, jossa on `sumneko.lua`-laajennus (LuaLS). Asenna molemmat ja valitse Unityssa kerran projektia kohden *ChilloutVR CCK* > *Scripting* > *Set Up VSCode*.
@@ -24,7 +24,7 @@ Asetukset tarvitsee määrittää vain kerran kussakin projektissa.
 Valikkokohta lisää CCK:n `LuaStubs/Common`-kansion asetukseen `Lua.workspace.library` projektin tiedostossa `.vscode/settings.json`. Kun sama valikkokohta valitaan uudelleen, merkintä poistuu asetuksesta. Valikossa näkyy valintamerkki, kun projektin asetukset ovat käytössä. Käyttöönoton jälkeen CCK tarjoaa mahdollisuuden avata laajennuksen sivun ja Lua-ohjeet.
 
 :::note
-CCK:n versiossa 4.0.3 Preview.2 kansio `LuaStubs/Common` sisältää vain tiedoston `config.json` ja tyhjän `library`-kansion. LuaLS saa siis kansion käyttöönsä, mutta ei rajapintamäärityksiä, joten automaattinen täydennys ei tunne pelin rajapintaa. Tarkista käytettävissä olevat rajapinnat [Lua-rajapintaviitteestä](/lua/api/) ja [sidontaluettelosta](/lua/api/bindings/).
+CCK:n versiossa 4.0.4 kansio `LuaStubs/Common` sisältää vain tiedoston `config.json` ja tyhjän `library`-kansion. LuaLS saa siis kansion käyttöönsä, mutta ei rajapintamäärityksiä, joten automaattinen täydennys ei tunne pelin rajapintaa. Tarkista käytettävissä olevat rajapinnat [Lua-rajapintaviitteestä](/lua/api/) ja [sidontaluettelosta](/lua/api/bindings/).
 :::
 
 ## Projektikansion avaaminen [#open-the-project-not-the-file]

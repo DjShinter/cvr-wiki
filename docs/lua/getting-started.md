@@ -23,7 +23,7 @@ You only need to do this once per project.
 The menu item adds the CCK's `LuaStubs/Common` folder to `Lua.workspace.library` in the project's `.vscode/settings.json`. It works as a toggle: running it again removes the entry, and the menu shows a check mark while the project is configured. After setup the CCK offers to open the extension page and the Lua docs.
 
 :::note
-In CCK 4.0.3 Preview.2 the `LuaStubs/Common` folder ships with only its `config.json` and an empty `library` folder, so LuaLS gets the folder but no API definitions, and autocomplete knows nothing about the game's API. For the actual API, use the [API Reference](/lua/api/) and the [Bindings Catalog](/lua/api/bindings/).
+In CCK 4.0.4 the `LuaStubs/Common` folder ships with only its `config.json` and an empty `library` folder, so LuaLS gets the folder but no API definitions, and autocomplete knows nothing about the game's API. For the actual API, use the [API Reference](/lua/api/) and the [Bindings Catalog](/lua/api/bindings/).
 :::
 
 ## Open the project, not the file

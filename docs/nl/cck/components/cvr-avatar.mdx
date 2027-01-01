@@ -2,7 +2,7 @@
 title: "CVR Avatar"
 description: "Hoofdcomponent van een avatar met instellingen voor het kijkpunt, de stempositie, visemen, knippergedrag en Advanced Avatar Settings."
 source: "ABI.CCK.Components.CVRAvatar (Assembly-CSharp.dll)"
-sourceHash: "12a8fdc4abbc"
+sourceHash: "e978d1bd6f1b"
 ---
 
 `CVRAvatar` is de verplichte descriptor van elke avatar. Plaats de component op het hoofdobject van de avatar. Hier staan de instellingen voor het kijkpunt, de stempositie, oogbewegingen, knippergedrag, visemen, Advanced Tagging en Advanced Avatar Settings.
@@ -88,6 +88,8 @@ Knipperen werkt niet meer als een animatie de daarvoor gekozen blendshapes aanst
 De visemen werken niet meer als een animatie de daarvoor gekozen blendshapes aanstuurt. Gebruik daarom aparte blendshapes voor visemen en voor animaties.
 :::
 
+Sinds 2026.6.1 heeft de microfoongevoeligheid geen invloed meer op de drempel voor lipsynchronisatie van je eigen avatar.
+
 ## Advanced Tagging [#advanced-tagging]
 
 Met Advanced Tagging krijgen specifieke GameObjects eigen contenttags, zodat het spel ze afzonderlijk van de tag op de avatar als geheel kan filteren. Enable Advanced Tagging activeert filtering op basis van `advancedTaggingList`.
@@ -122,7 +124,9 @@ De waarden van `SettingsType` zijn `Toggle`, `Dropdown`, `Color`, `Slider`, `Joy
 | Joystick 3D | Tweedimensionaal vlak met een verticale schuifregelaar voor een driedimensionale coördinaat. |
 | Input Single / Input Vector 2 / Input Vector 3 | Numerieke invoervelden voor 1, 2 of 3 floats. |
 
-Material Color-items gebruiken bij aanvang altijd hun eigen standaardwaarde.
+### Spelerskleuren voor Material Color [#player-colours-for-material-color]
+
+Klik bij Material Color op **P** naast Default Color om een kleur van de drager van de avatar te gebruiken. Kies Player Primary, Player Secondary of Player Emission. Klik nogmaals op **P** voor een vaste kleur. Een opgeslagen profiel kan de standaardwaarde overschrijven.
 
 ## Renderinstellingen voor het eigen perspectief (verouderd) [#first-person-render-settings-deprecated]
 
@@ -130,7 +134,7 @@ De CCK bevat nog `enableCustomFPR` en `fprSettingsList` (`List<CVRAvatarFPREntry
 
 ## Update Mode van de Animator [#animator-update-mode]
 
-Sinds CCK 4.0.3-Preview.2-WASM controleert de CCK bij het bouwen de `Animator` op het hoofdobject van de avatar en breekt de build met een foutmelding af als Update Mode op een andere waarde dan Normal staat. De melding geeft aan dat andere standen niet worden ondersteund en de werking van enkele spelsystemen verstoren. De automatische correctie zet de instelling terug op Normal (met Undo). Oudere CCK-versies bouwden zulke avatars zonder melding.
+Sinds CCK 4.0.3 controleert de CCK bij het bouwen de `Animator` op het hoofdobject van de avatar en breekt de build met een foutmelding af als Update Mode op een andere waarde dan Normal staat. De melding geeft aan dat andere standen niet worden ondersteund en de werking van enkele spelsystemen verstoren. De automatische correctie zet de instelling terug op Normal (met Undo). Oudere CCK-versies bouwden zulke avatars zonder melding.
 
 ## Lua [#lua]
 

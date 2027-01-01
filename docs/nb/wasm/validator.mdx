@@ -3,12 +3,12 @@ title: Skriptvalidator
 description: Editor som kontrollerer C#-skript av typen WasmBehaviour mot WASM-sandkassen i CVR og viser fortløpende om de fungerer i verdener, propper og avatarer.
 tags: [wasm, tool, validator]
 full: true
-sourceHash: "814db6c8e7f6"
+sourceHash: "2812988facac"
 ---
 
 Lim inn eller last inn et C#-skript for å kontrollere det før du bygger. Validatoren finner alle API-er med binding som skriptet bruker, og viser for hver innholdstype (verden, prop og avatar) om bruken fungerer, er uten virkning, fører til feil eller gjelder en komponent spillet fjerner. Den kompilerer også skriptet med CCKs egen WASM-byggemodul, slik at du får de samme C#-kompileringsfeilene som i Unity. KI-klienter kan kjøre de samme kontrollene via et API eller MCP-serveren.
 
-API-dataene dekker API-ene med binding i gjeldende spillbuild (Unity 6000.3.26f1) og stubbene i CCK 4.0.3-Preview.2-WASM (WASM-modul 0.0.86). Dataene er kontrollert mot public-scripting 2026-12-31 (build 27800895). Du bygger innhold med Unity 2021.3.19f1 til 2022.3.61f1, som er versjonene CCK støtter. Selve spillet kjører med 6000.3.26f1, så tilgjengeligheten til API-ene og lenkene til dokumentasjonen følger denne versjonen.
+API-dataene dekker API-ene med binding i gjeldende spillbuild (Unity 6000.3.26f1) og stubbene i CCK 4.0.3-Preview.2-WASM (WASM-modul 0.0.86). Dataene er kontrollert mot public-scripting 2027-01-01 (build 27823568). Du bygger innhold med Unity 2021.3.19f1 til 2022.3.61f1, som er versjonene CCK støtter. Selve spillet kjører med 6000.3.26f1, så tilgjengeligheten til API-ene og lenkene til dokumentasjonen følger denne versjonen.
 
 <ScriptValidator />
 

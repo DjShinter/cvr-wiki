@@ -2,7 +2,7 @@
 title: "CVR Custom Render Texture Updater"
 description: "Kalder Update() på en tilknyttet CustomRenderTexture for hvert billede eller med et angivet interval."
 source: "ABI.CCK.Components.CVRCustomRenderTextureUpdater (Assembly-CSharp.dll)"
-sourceHash: "7716fd763266"
+sourceHash: "ec1616ae48cc"
 ---
 
 Komponenten kalder [`Update()`](https://docs.unity3d.com/ScriptReference/CustomRenderTexture.Update.html) på den [Custom Render Texture](https://docs.unity3d.com/Manual/class-CustomRenderTexture.html), du tilknytter. Som standard sker det for hvert billede, ellers højst én gang pr. interval på `updatePeriod` sekunder.
@@ -16,7 +16,7 @@ Komponenten kalder [`Update()`](https://docs.unity3d.com/ScriptReference/CustomR
 | `customRenderTexture` | `CustomRenderTexture` | Tekstur, der skal opdateres. Spillet springer opdateringen over, mens feltet er tomt. |
 | `updatePeriod` | `float` | Antal sekunder mellem opdateringer, som standard `0`. Ved `0` eller derunder opdateres teksturen for hvert billede. |
 
-Ved en positiv `updatePeriod` opdaterer komponenten teksturen højst én gang pr. interval, målt i spillets tid (`Time.time`). Feltet har eksisteret i spillet siden 2026.4.0, men komponenten i CCK 4.0.3 preview 2 har det endnu ikke. Indhold bygget med den version starter derfor med værdien `0`. På buildet med scriptunderstøttelse kan Lua-scripts læse `updatePeriod` på alle komponenter af denne type og ændre værdien på en komponent i deres eget indhold.
+Ved en positiv `updatePeriod` opdaterer komponenten teksturen højst én gang pr. interval, målt i spillets tid (`Time.time`). Feltet har eksisteret i spillet siden 2026.4.0, men komponenten i CCK 4.0.4 har det endnu ikke. Indhold bygget med den version starter derfor med værdien `0`. På buildet med scriptunderstøttelse kan Lua-scripts læse `updatePeriod` på alle komponenter af denne type og ændre værdien på en komponent i deres eget indhold.
 
 Hvis en spillers indholdsfilter blokerer kameraer på din avatar eller prop, fjerner spillet denne komponent hos den pågældende spiller.
 

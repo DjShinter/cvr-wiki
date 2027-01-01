@@ -3,12 +3,12 @@ title: Справочник API
 description: "Вызовы WASM в ChilloutVR, обозначения доступности в справочнике типов для миров, предметов и аватаров, допустимые цели изменений и отклонённые вызовы."
 tags: [wasm, api, reference]
 source: "WasmScripting.WasmAccessManager (Assembly-CSharp.dll)"
-sourceHash: "39eabaf4caf3"
+sourceHash: "fabb4a393921"
 ---
 
 Помимо обычного C# скриптам на основе `WasmBehaviour` доступны API ChilloutVR, вспомогательные средства из `WasmScripting` и значительная часть API Unity. На этой странице описано, что входит в каждую из этих групп, как читать отметки доступности в справочнике типов, какие объекты разрешено изменять и что происходит при вызове API, недоступного в контексте скрипта.
 
-Раздел посвящён CCK 4.0.3-Preview.2-WASM (модуль WASM 0.0.86 для CCK) и сборке игры 27800895 от 2026-12-31 из ветки public-scripting.
+Раздел посвящён CCK 4.0.3-Preview.2-WASM (модуль WASM 0.0.86 для CCK) и сборке игры 27823568 от 2027-01-01 из ветки public-scripting.
 
 ## Доступный API [#what-you-can-call]
 

@@ -3,14 +3,14 @@ title: "Lookalikes"
 description: "Avatar masqué aux autres joueurs : Lookalike créé pour chaque avatar envoyé, silhouette de secours, paramètres de Lookalike et tests."
 tags: [avatars, runtime, content-filter]
 source: "ABI_RC.Systems.Lookalikes.LookalikeSystem (Assembly-CSharp.dll)"
-sourceHash: "43b9e84eaffb"
+sourceHash: "15b2f8eec60f"
 ---
 
 Un Lookalike est une copie allégée d’un avatar envoyé, créée par les serveurs de ChilloutVR. Le jeu des autres joueurs l’affiche à la place de l’avatar lorsqu’il est en cours de téléchargement, masqué à distance, bloqué par leurs filtres ou indisponible sur leur plateforme. Aucune configuration dans Unity n’est nécessaire. Le propriétaire de l’avatar décide si les autres joueurs peuvent voir son Lookalike, dont les possibilités d’affichage sont limitées.
 
 ## Caractéristiques d’un Lookalike [#what-a-lookalike-is]
 
-Le CCK 4.0.3-Preview.2 ne comporte aucun composant ni paramètre pour les Lookalikes. Les serveurs génèrent le Lookalike à partir de l’avatar envoyé. Lorsqu’un joueur équipe un avatar, le client de chaque joueur susceptible d’afficher son Lookalike le télécharge comme tout autre contenu, afin de pouvoir l’afficher dès que l’avatar lui-même est masqué. Le téléchargement du Lookalike a lieu même si l’avatar dépasse les limites de taille définies par le joueur qui le regarde, car ces limites s’appliquent uniquement à l’avatar.
+Le CCK 4.0.4 ne comporte aucun composant ni paramètre pour les Lookalikes. Les serveurs génèrent le Lookalike à partir de l’avatar envoyé. Lorsqu’un joueur équipe un avatar, le client de chaque joueur susceptible d’afficher son Lookalike le télécharge comme tout autre contenu, afin de pouvoir l’afficher dès que l’avatar lui-même est masqué. Le téléchargement du Lookalike a lieu même si l’avatar dépasse les limites de taille définies par le joueur qui le regarde, car ces limites s’appliquent uniquement à l’avatar.
 
 Un Lookalike comporte jusqu’à trois niveaux de détail. Chaque niveau se compose d’un maillage et d’une texture compressée de 8 192 pixels sur 8 192 au maximum. Pour un avatar humanoïde, le maillage est déformé par les os d’une copie de son armature. Pour un avatar générique, il s’agit d’un modèle statique. Le fichier contient aussi un point de vue et un point vocal.
 

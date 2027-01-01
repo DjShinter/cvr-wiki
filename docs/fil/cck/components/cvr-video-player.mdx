@@ -3,7 +3,7 @@ title: "CVR Video Player"
 description: "Naka-sync na video player para sa world at prop sa ChilloutVR: playlist, built-in na UI, audio mode, event, kusang panonood, trusted URL at decoder."
 tags: [cck, components, video, audio, world, props]
 source: "ABI.CCK.Components.CVRVideoPlayer (Assembly-CSharp.dll)"
-sourceHash: "1a2d7eba0637"
+sourceHash: "47479c669216"
 ---
 
 Nagpe-play ang CVR Video Player ng video o stream mula sa URL sa isang RenderTexture at sini-sync ang URL, state ng playback at oras sa video para sa lahat ng nasa instance. Gamitin ito para sa screen ng sinehan sa world o prop na TV. Puwede nitong ipakita ang mga itinakdang playlist sa built-in na UI ng library, mag-play ng audio sa tatlong paraan at mag-trigger ng mga Unity Event kapag nagsimula, na-pause o natapos ang playback.
@@ -57,6 +57,8 @@ Kapag naka-on ang Network Sync, naghihintay ang Play On Awake ng 10 segundo mula
 | `RoomScale` | `4` | Eksperimental. Tig-isang speaker bawat channel para sa 5.1 o 7.1 audio. Mas pangit ang tunog ng stereo sa mode na ito. Gamitin bilang panimula ang sample na `VideoPlayerRoomScaleAudioPrefab` na kasama sa CCK. |
 
 Ginagamit ng mga room scale speaker ang mga type ng channel na `FrontLeft`, `FrontRight`, `FrontCenter`, `LowFrequency`, `BackLeft`, `BackRight`, `SideLeft` at `SideRight`.
+
+Kung walang tunog ang RTSP o RTMP stream sa AVPro, tingnan ang bersiyon ng laro ng nanonood. Mula sa 2026.6.1, ikinokonekta ulit ng AVPro ang mga audio output kapag nagsimula ang playback at kapag nagbago ang mga audio track.
 
 Sa VLC decoder, pinapanatili ng laro ang sariling layout ng mga channel ng media, hanggang walong channel. Sa mga mode na `Direct` at `AudioSource`, pinagsasama ang mga channel ng surround audio kapag stereo o mono ang output ng manonood. Sa mode na `RoomScale`, sariling channel lamang ang pine-play ng bawat speaker at walang tunog ang speaker kung wala sa media ang channel nito. Kaya sa mga speaker na `FrontLeft` at `FrontRight` lamang maririnig ang stereo na video at sa `FrontCenter` lamang ang mono. Ginagawa rin ng laro na ganap na 3D ang bawat room scale speaker (`spatialBlend` 1).
 

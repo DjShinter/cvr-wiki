@@ -2,7 +2,7 @@
 title: "CVR Parameter Stream"
 description: "Aika, syöte, silmänseuranta, Rigidbody-nopeus ja vahinko välittyvät Animator-parametreihin, mukautettuihin liukulukuihin tai muuttujapuskureihin."
 source: "ABI.CCK.Components.CVRParameterStream (Assembly-CSharp.dll)"
-sourceHash: "c15393526362"
+sourceHash: "7544c88062eb"
 ---
 
 CVR Parameter Stream välittää pelin ajantasaisia arvoja sisältöön ilman skriptausta. Kukin merkintä lukee yhden arvon (esimerkiksi ajan, syötteen, silmänseurantatiedon, Rigidbody-objektin nopeuden tai terveyden), voi yhdistää sen vakioon ja kirjoittaa tuloksen Animator-parametriin, Variable Buffer -komponenttiin, paikallisen avatarin Animator-komponenttiin tai propin synkronointiarvoon.
@@ -249,7 +249,7 @@ Arvo luetaan samassa GameObjectissa tai ylempänä samassa objektihierarkiassa o
 
 ### CCK 4.0.3:ssa lisätyt virtatyypit [#types-added-in-cck-403]
 
-CCK 4.0.3-Preview.2-WASM toi mukanaan tyypit Local Player Eye Tracking, Local Player Mouth Tracking, Input Gesture Left ja Right sekä kuusi Transform-skaalatyyppiä ja yhdeksän omistajan värityyppiä. Pelin versiota 2026.4.0 edeltävät buildit eivät käsitelleet näitä tyyppejä, joten niitä käyttävät merkinnät välittivät arvon `0`. Versiosta 2026.4.0 alkaen ne toimivat muiden tyyppien tavoin, joten niitä voi käyttää kyseisellä CCK:lla kootussa sisällössä.
+CCK 4.0.3 toi mukanaan tyypit Local Player Eye Tracking, Local Player Mouth Tracking, Input Gesture Left ja Right sekä kuusi Transform-skaalatyyppiä ja yhdeksän omistajan värityyppiä. Pelin versiota 2026.4.0 edeltävät buildit eivät käsitelleet näitä tyyppejä, joten niitä käyttävät merkinnät välittivät arvon `0`. Versiosta 2026.4.0 alkaen ne toimivat muiden tyyppien tavoin, joten niitä voi käyttää kyseisellä CCK:lla kootussa sisällössä.
 
 ## Arvon käsittely [#value-application]
 

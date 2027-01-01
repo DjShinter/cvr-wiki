@@ -2,14 +2,14 @@
 title: avatar 上下文示例
 description: "当前游戏版本中 avatar WASM 脚本的可用功能、运行限制及替代实现方式。"
 tags: [wasm, examples, avatar]
-sourceHash: "59af78422ee4"
+sourceHash: "3f54925fe0f7"
 ---
 
 avatar 脚本会在每个加载该 avatar 且允许其脚本运行的客户端上执行，佩戴者和观看者都可能运行脚本。默认情况下，观看者的 Scripts 内容过滤设置只允许自己或好友的 avatar 脚本运行，除非对该 avatar 设置了 Force Show（见[脚本的执行端](/wasm/runtime-lifecycle#who-runs-your-code)）。当前游戏版本中的 avatar 脚本功能十分有限，几乎所有涉及 Unity 对象的调用都会失败，即使目标是 avatar 自身的子对象。为 avatar 制作脚本功能前，先确认下节所述的限制。通常将脚本放在附着到 avatar 的道具上更为合适。
 
 ## 当前 avatar 脚本可用的接口 [#what-runs-on-an-avatar-today]
 
-在当前游戏版本（public-scripting 27800895）中，游戏认为 avatar 脚本没有所有者，将所有对象（包括 avatar 自身的子对象）都视为其他内容的对象。因此，读写 Unity 对象的调用都会抛出异常。这包括 `transform.position`、`Time.time`、`GetComponent`、`GameObject.SetActive` 及几乎所有其他 Unity 成员，也包括 `Player.GetUsername`、`Player.GetUserId`、`LocalPlayer.Respawn` 和 `LocalPlayer.CharacterController` 的写入方法等 CVR 调用。异常消息会注明成员名称和原因，例如读取时可能出现 `requires Any owner context, this script runs as None.`，写入时可能出现 `requires Self scope, the target object is ExternalContent.`，游戏日志中也会记录同样的消息。
+在当前游戏版本（public-scripting 27823568）中，游戏认为 avatar 脚本没有所有者，将所有对象（包括 avatar 自身的子对象）都视为其他内容的对象。因此，读写 Unity 对象的调用都会抛出异常。这包括 `transform.position`、`Time.time`、`GetComponent`、`GameObject.SetActive` 及几乎所有其他 Unity 成员，也包括 `Player.GetUsername`、`Player.GetUserId`、`LocalPlayer.Respawn` 和 `LocalPlayer.CharacterController` 的写入方法等 CVR 调用。异常消息会注明成员名称和原因，例如读取时可能出现 `requires Any owner context, this script runs as None.`，写入时可能出现 `requires Self scope, the target object is ExternalContent.`，游戏日志中也会记录同样的消息。
 
 以下调用仍然可用：
 

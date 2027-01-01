@@ -2,7 +2,7 @@
 title: "CVR Custom Render Texture Updater"
 description: "Tinatawag ang Update() sa naka-assign na CustomRenderTexture kada frame o sa takdang pagitan."
 source: "ABI.CCK.Components.CVRCustomRenderTextureUpdater (Assembly-CSharp.dll)"
-sourceHash: "7716fd763266"
+sourceHash: "ec1616ae48cc"
 ---
 
 Tinatawag ng component na ito ang [`Update()`](https://docs.unity3d.com/ScriptReference/CustomRenderTexture.Update.html) sa naka-assign na [Custom Render Texture](https://docs.unity3d.com/Manual/class-CustomRenderTexture.html). Bilang default, kada frame ito tinatawag, o hanggang isang beses kada `updatePeriod` segundo.
@@ -16,7 +16,7 @@ Tinatawag ng component na ito ang [`Update()`](https://docs.unity3d.com/ScriptRe
 | `customRenderTexture` | `CustomRenderTexture` | Texture na ia-update. Nilalaktawan ng laro ang update habang walang naka-assign na texture. |
 | `updatePeriod` | `float` | Pagitan ng mga update sa segundo, na may default na `0`. Kapag `0` o mas mababa ang value, ina-update ang texture kada frame. |
 
-Kapag positibo ang `updatePeriod`, ina-update ng component ang texture nang hanggang isang beses sa bawat takdang pagitan, ayon sa oras ng laro (`Time.time`). Nasa laro ang field na ito mula 2026.4.0, pero wala pa ito sa component ng CCK 4.0.3 preview 2, kaya `0` ang panimulang value ng content na binuo gamit ang CCK na iyon. Sa scripting build, puwedeng basahin ng mga Lua script ang `updatePeriod` sa anumang updater at itakda ito sa updater na nasa sariling content ng script.
+Kapag positibo ang `updatePeriod`, ina-update ng component ang texture nang hanggang isang beses sa bawat takdang pagitan, ayon sa oras ng laro (`Time.time`). Nasa laro ang field na ito mula 2026.4.0, pero wala pa ito sa component ng CCK 4.0.4, kaya `0` ang panimulang value ng content na binuo gamit ang CCK na iyon. Sa scripting build, puwedeng basahin ng mga Lua script ang `updatePeriod` sa anumang updater at itakda ito sa updater na nasa sariling content ng script.
 
 Kapag naka-block sa content filter ng manlalaro ang mga camera ng isang avatar o prop, inaalis ng laro ang component na ito para sa manlalarong iyon.
 

@@ -2,14 +2,14 @@
 title: Beispiele im Avatarkontext
 description: "Verfügbare Funktionen von WASM-Skripten auf Avataren im aktuellen Spiel-Build, Einschränkungen und alternative Ansätze."
 tags: [wasm, examples, avatar]
-sourceHash: "59af78422ee4"
+sourceHash: "3f54925fe0f7"
 ---
 
 Ein Avatarskript läuft auf jedem Client, der den Avatar lädt und dessen Skripte ausführen lässt, einschließlich des Clients des Avatarträgers. Standardmäßig lässt der Inhaltsfilter Scripts eines Betrachters die Ausführung nur zu, wenn dieser den Avatar selbst trägt oder der Träger mit ihm befreundet ist. Der Betrachter kann die Anzeige des Avatars auch ausdrücklich erzwingen (siehe [Ausführung auf den einzelnen Clients](/wasm/runtime-lifecycle#who-runs-your-code)). Im aktuellen Spiel-Build sind Avatarskripte stark eingeschränkt, da beinahe alle Zugriffe auf Unity-Objekte fehlschlagen, selbst auf untergeordnete Objekte des eigenen Avatars. Vor der Einrichtung eines Avatarskripts sind die folgenden Einschränkungen zu berücksichtigen, da sich ein am Avatar befestigtes Prop in der Regel besser dafür eignet.
 
 ## Derzeit verfügbare Aufrufe auf Avataren [#what-runs-on-an-avatar-today]
 
-Im aktuellen Spiel-Build (public-scripting 27800895) behandelt das Spiel Avatarskripte als besitzerlos und jedes Objekt als fremden Inhalt, einschließlich der untergeordneten Objekte des eigenen Avatars. Dadurch löst jeder Lese- oder Schreibzugriff auf ein Unity-Objekt eine Ausnahme aus. Das betrifft `transform.position`, `Time.time`, `GetComponent`, `GameObject.SetActive` und beinahe alle übrigen Unity-API-Elemente sowie CVR-Aufrufe wie `Player.GetUsername`, `Player.GetUserId`, `LocalPlayer.Respawn` und die Setter von `LocalPlayer.CharacterController`. Die Ausnahmemeldung nennt das API-Element und die Ursache, etwa `requires Any owner context, this script runs as None.` bei einem Lesezugriff oder `requires Self scope, the target object is ExternalContent.` bei einem Schreibzugriff. Derselbe Text erscheint im Spiellog.
+Im aktuellen Spiel-Build (public-scripting 27823568) behandelt das Spiel Avatarskripte als besitzerlos und jedes Objekt als fremden Inhalt, einschließlich der untergeordneten Objekte des eigenen Avatars. Dadurch löst jeder Lese- oder Schreibzugriff auf ein Unity-Objekt eine Ausnahme aus. Das betrifft `transform.position`, `Time.time`, `GetComponent`, `GameObject.SetActive` und beinahe alle übrigen Unity-API-Elemente sowie CVR-Aufrufe wie `Player.GetUsername`, `Player.GetUserId`, `LocalPlayer.Respawn` und die Setter von `LocalPlayer.CharacterController`. Die Ausnahmemeldung nennt das API-Element und die Ursache, etwa `requires Any owner context, this script runs as None.` bei einem Lesezugriff oder `requires Self scope, the target object is ExternalContent.` bei einem Schreibzugriff. Derselbe Text erscheint im Spiellog.
 
 Folgende Aufrufe funktionieren weiterhin.
 

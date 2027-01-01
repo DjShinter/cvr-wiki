@@ -3,12 +3,12 @@ title: "Pisanie skryptów propów"
 description: "WASM w propach ChilloutVR: możliwości, właściciel, skutki wyjścia gracza przywołującego propa, celowanie, kliknięcia, rzutowanie promieni i synchronizacja."
 tags: [wasm, prop, guide, physics, input, camera]
 source: "WasmScripting.BindingManager (Assembly-CSharp.dll)"
-sourceHash: "a3f527bf71e1"
+sourceHash: "dadb70bfd1c1"
 ---
 
 Skrypt propa działa na każdym kliencie, który wczytał propa i zezwala na wykonywanie jego skryptów (domyślnie u gracza, który go przywołał, i jego znajomych). Może wykonywać zapytania do silnika fizyki, korzystać z `Camera.main`, punktu widoku gracza, `CVRInput` i `Networking` oraz zmieniać obiekty należące do tego propa. Najczęściej problemy sprawia obsługa sterowania, ponieważ odczyty z `UnityEngine.Input` zwracają `0` lub `false` bez błędu, a gra nigdy nie przekazuje skryptom zdarzeń `OnMouse*`. Sprawdzonym rozwiązaniem jest celowanie na podstawie `Camera.main` z zastępczym odczytem przez `GetViewPoint()`, odczyt kliknięć z `CVRInput.InteractRight` (lewy przycisk myszy w trybie desktopowym) i `CVRInput.GripRight` (prawy przycisk myszy) oraz obsługa sterowania wyłącznie w kopii na kliencie gracza, który przywołał propa.
 
-Wszystkie informacje na tej stronie sprawdzono w aktualnym buildzie gry (public-scripting z 2026-12-31, build 27800895) i CCK 4.0.3-Preview.2-WASM (moduł WASM 0.0.86). Skrypty avatarów mają dostęp do tego samego zestawu wywołań co skrypty propów, lecz w obecnym buildzie gry nie mają właściciela. W avatarze niemal każde wywołanie Unity zgłasza więc wyjątek (działają tylko `Debug.Log*`, `Object.ToString` i `Object.GetHashCode`), a poza tym działają jedynie metody odczytu CVR, `Networking` i `WasmUtils.GetOwnerContext` (zob. [Zakres dostępu skryptu](/wasm/permissions/)).
+Wszystkie informacje na tej stronie sprawdzono w aktualnym buildzie gry (public-scripting z 2027-01-01, build 27823568) i CCK 4.0.3-Preview.2-WASM (moduł WASM 0.0.86). Skrypty avatarów mają dostęp do tego samego zestawu wywołań co skrypty propów, lecz w obecnym buildzie gry nie mają właściciela. W avatarze niemal każde wywołanie Unity zgłasza więc wyjątek (działają tylko `Debug.Log*`, `Object.ToString` i `Object.GetHashCode`), a poza tym działają jedynie metody odczytu CVR, `Networking` i `WasmUtils.GetOwnerContext` (zob. [Zakres dostępu skryptu](/wasm/permissions/)).
 
 ## Właściciel propa [#who-owns-a-prop]
 

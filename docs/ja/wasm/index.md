@@ -3,12 +3,12 @@ title: WASM スクリプティング
 description: "ChilloutVR WASM スクリプティングの概要、ワールド、プロップ、アバタースクリプトでできること、よくある誤解、ガイド、API、サンプルを紹介します。"
 tags: [wasm, scripting]
 source: "WasmScripting.WasmBehaviour (Assembly-CSharp.dll)"
-sourceHash: "1eb8878be023"
+sourceHash: "fee85c1e1a73"
 ---
 
 WASM スクリプティングでは、ワールド、プロップ、アバターに C# スクリプトを追加できます。`WasmBehaviour` は Unity の `MonoBehaviour` と同じような感覚で記述できます。ビルド時に CCK がそのコンテンツの全スクリプトを 1 つの WebAssembly モジュールにコンパイルします。コンテンツを読み込んだ各クライアントで、ゲームがそのモジュールをサンドボックス内で実行します。
 
-このセクション全体は CCK 4.0.3-Preview.2-WASM（WASM モジュール 0.0.86）と、ゲームの public-scripting 2026-12-31 版（ビルド 27800895）を対象としています。
+このセクション全体は CCK 4.0.3-Preview.2-WASM（WASM モジュール 0.0.86）と、ゲームの public-scripting 2027-01-01 版（ビルド 27823568）を対象としています。
 
 > 現在の状況：WASM コンテンツは、安定版に追従する public-scripting ブランチと public-nightly の両方ですでに動作しますが、コンテンツをビルドするための WASM 対応 CCK はまだクローズドテスト中です。将来的には CVR の Lua スクリプティングを置き換える予定で、API とツールチェーンは今も CCK のリリースごとに変わります。
 

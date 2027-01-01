@@ -3,7 +3,7 @@ title: "CVR Video Player"
 description: "Verkkovideosoitin maailmoihin ja propeihin: soittolistat, oma käyttöliittymä, äänitilat, tapahtumat, valinnainen katselu, luotetut URL:t ja dekooderit."
 tags: [cck, components, video, audio, world, props]
 source: "ABI.CCK.Components.CVRVideoPlayer (Assembly-CSharp.dll)"
-sourceHash: "1a2d7eba0637"
+sourceHash: "47479c669216"
 ---
 
 CVR Video Player toistaa videon tai suoran lähetyksen URL-osoitteesta RenderTexture-tekstuuriin ja synkronoi URL-osoitteen, toiston tilan ja toistokohdan kaikkien instanssin pelaajien kesken. Käytä soitinta esimerkiksi maailman elokuvateatterin valkokankaalla tai televisiopropissa. Soitin voi näyttää soittolistat sisäänrakennetussa videokirjaston käyttöliittymässä, toistaa ääntä kolmella eri tavalla ja laukaista Unity-tapahtumia toiston alkaessa, siirtyessä tauolle tai päättyessä.
@@ -57,6 +57,8 @@ Kun Network Sync on käytössä, Play On Awake odottaa soittimen käynnistymises
 | `RoomScale` | `4` | Kokeellinen tila. 5.1- tai 7.1-äänen jokaisella kanavalla on oma kaiutin. Stereoääni kuulostaa tässä tilassa huonommalta. Käytä lähtökohtana CCK:n mukana tulevaa esimerkkiä `VideoPlayerRoomScaleAudioPrefab`. |
 
 Room Scale -tilan kaiuttimissa käytetään kanavatyyppejä `FrontLeft`, `FrontRight`, `FrontCenter`, `LowFrequency`, `BackLeft`, `BackRight`, `SideLeft` ja `SideRight`.
+
+Jos RTSP- tai RTMP-lähetys toistuu AVProssa ilman ääntä, tarkista katsojan peliversio. Versiosta 2026.6.1 alkaen AVPro yhdistää äänilähdöt uudelleen toiston alkaessa ja ääniraitojen vaihtuessa.
 
 VLC-dekooderilla peli säilyttää median oman kanavajaon enintään kahdeksaan kanavaan asti. Tiloissa `Direct` ja `AudioSource` monikanavaääni miksataan stereoksi tai monoksi katsojan äänilähdön mukaan. Tilassa `RoomScale` kukin kaiutin toistaa vain omaa kanavaansa. Kaiutin pysyy hiljaa, jos sen kanava puuttuu mediasta. Stereovideo kuuluu siten vain kaiuttimista `FrontLeft` ja `FrontRight`, ja monovideo vain kaiuttimesta `FrontCenter`. Lisäksi peli asettaa Room Scale -tilan kaikkien kaiuttimien äänen täysin kolmiulotteiseksi (`spatialBlend` 1).
 

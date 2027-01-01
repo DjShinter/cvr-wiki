@@ -2,12 +2,12 @@
 title: "Enlaces de la API"
 description: "Tipos y miembros de Unity, TMPro y ChilloutVR disponibles en WASM, con disponibilidad en mundos, props y avatares y lista de componentes permitidos."
 tags: [wasm, bindings, reference, explorer]
-sourceHash: "56aabed08014"
+sourceHash: "344ac19363e2"
 ---
 
 En la versión actual del juego, los scripts de WASM tienen acceso a 333 tipos con 4270 miembros. El explorador permite buscarlos o pegar un script para identificar cuáles utiliza. Para cada miembro se indica si funciona en scripts de mundo, prop y avatar, qué objetos admite y si el juego conserva el componente al cargar el contenido. Los scripts solo pueden llamar a los tipos y miembros de esta lista.
 
-Los datos proceden de la versión actual del juego, que utiliza Unity 6000.3.26f1, y del CCK 4.0.3-Preview.2-WASM (módulo WASM del CCK 0.0.86). Se cotejaron con la versión del juego de la rama public-scripting del 31 de diciembre de 2026 (ID de compilación 27800895). Para compilar se sigue usando Unity desde la versión 2021.3.19f1 hasta la 2022.3.61f1, que es el intervalo compatible con el CCK. Los enlaces de documentación remiten a la referencia de scripting de Unity 6000.3 y a las referencias de los paquetes uGUI, TextMeshPro y AI Navigation. Los de los tipos de ChilloutVR llevan a la [API de CVR](cvr-bindings.md).
+Los datos proceden de la versión actual del juego, que utiliza Unity 6000.3.26f1, y del CCK 4.0.3-Preview.2-WASM (módulo WASM del CCK 0.0.86). Se cotejaron con la versión del juego de la rama public-scripting del 1 de enero de 2027 (ID de compilación 27823568). Para compilar se sigue usando Unity desde la versión 2021.3.19f1 hasta la 2022.3.61f1, que es el intervalo compatible con el CCK. Los enlaces de documentación remiten a la referencia de scripting de Unity 6000.3 y a las referencias de los paquetes uGUI, TextMeshPro y AI Navigation. Los de los tipos de ChilloutVR llevan a la [API de CVR](cvr-bindings.md).
 
 El explorador requiere JavaScript. Sin JavaScript, se pueden consultar las páginas de la [referencia de tipos](/wasm/api/types/), una por tipo (por ejemplo, la de [Physics](/wasm/api/types/unityengine/physics/), con todas las sobrecargas de `Raycast`, `SphereCast` y `OverlapSphere`), o el archivo JSON en `/assets/wasm-api.json`. La [guía de scripts para props](../prop-scripting.md) ofrece un resumen más breve centrado en los props.
 

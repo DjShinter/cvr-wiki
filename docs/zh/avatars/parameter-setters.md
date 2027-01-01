@@ -3,7 +3,7 @@ title: "参数写入方式"
 description: "avatar Animator 参数的全部运行时修改途径及同步：Advanced Settings 菜单、OSC、触发器、参数流、Lua 和 WASM。"
 tags: [avatars, animator, runtime, scripting]
 source: "ABI_RC.Core.Player.PlayerSetup (Assembly-CSharp.dll)"
-sourceHash: "d9a181474632"
+sourceHash: "a0b26afff082"
 ---
 
 Advanced Settings 菜单、OSC 应用、avatar 上的 CCK 组件和脚本都可以修改 avatar 的 Animator 参数。其他玩家能否看到变化，取决于参数本身及其写入方式。如果某个值只在佩戴者的客户端上发生变化，或者写入没有效果，可以参照本页排查。
@@ -55,7 +55,7 @@ Main Menu 的 avatar 设置页面在 Apply Changes 按钮旁有一个 Auto Apply
 
 ## WASM 脚本 [#wasm-scripts]
 
-在当前脚本构建版本（public-scripting，构建 ID 27800895）中，WASM 脚本无法写入 avatar 参数。avatar 脚本调用任何 `Animator` 参数写入方法（`SetFloat`、`SetInteger`、`SetBool`、`SetTrigger`、`ResetTrigger`）都会抛出异常，因为游戏没有为 avatar 脚本提供所有者上下文或归属于该脚本的内容。游戏日志中的错误名为 `WasmAccessDeniedException`，而脚本收到的是携带游戏错误消息的 `WasmScripting.WasmRemoteException`，例如 `Animator_fn_SetFloat_1 requires Self scope, the target object is ExternalContent.`，因此应按 `Exception` 捕获异常（参见[脚本中的异常](/wasm/errors-and-debugging#exceptions-in-your-script)）。世界或道具脚本只能对自身世界或道具中的 Animator 调用这些写入方法，因此也无法修改任何玩家的 avatar。可以改用 Advanced Settings 条目或 Lua，后者同样仅在脚本构建版本中运行。世界和道具脚本可以读取参数，参见 [Animator 参数](/avatars/animator-parameters/#scripting-view)。
+在当前脚本构建版本（public-scripting，构建 ID 27823568）中，WASM 脚本无法写入 avatar 参数。avatar 脚本调用任何 `Animator` 参数写入方法（`SetFloat`、`SetInteger`、`SetBool`、`SetTrigger`、`ResetTrigger`）都会抛出异常，因为游戏没有为 avatar 脚本提供所有者上下文或归属于该脚本的内容。游戏日志中的错误名为 `WasmAccessDeniedException`，而脚本收到的是携带游戏错误消息的 `WasmScripting.WasmRemoteException`，例如 `Animator_fn_SetFloat_1 requires Self scope, the target object is ExternalContent.`，因此应按 `Exception` 捕获异常（参见[脚本中的异常](/wasm/errors-and-debugging#exceptions-in-your-script)）。世界或道具脚本只能对自身世界或道具中的 Animator 调用这些写入方法，因此也无法修改任何玩家的 avatar。可以改用 Advanced Settings 条目或 Lua，后者同样仅在脚本构建版本中运行。世界和道具脚本可以读取参数，参见 [Animator 参数](/avatars/animator-parameters/#scripting-view)。
 
 ## 测试 [#testing]
 

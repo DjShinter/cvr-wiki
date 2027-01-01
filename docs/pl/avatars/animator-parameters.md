@@ -3,7 +3,7 @@ title: "Parametry komponentu Animator"
 description: "Parametry komponentu Animator avatara w ChilloutVR: odczyt i zapis, 25 podstawowych, przekazywanie innym graczom, lokalny prefiks # i dostęp ze skryptów."
 tags: [avatars, animator, parameters, runtime]
 source: "ABI_RC.Core.Util.AnimatorManager.AvatarDefinitions (Assembly-CSharp.dll)"
-sourceHash: "87bdd7d6ee31"
+sourceHash: "804767c9132e"
 ---
 
 Gra steruje 25 parametrami komponentu Animator avatara. Wystarczy zadeklarować parametr o odpowiedniej nazwie w kontrolerze animacji, a gra będzie zapisywać jego wartość. Skrypty, OSC i menu Advanced Settings nie mogą zmieniać tych parametrów. Klienci innych graczy pobierają wartości z danych ruchu gracza korzystającego z avatara lub obliczają je samodzielnie. Za synchronizację pozostałych parametrów odpowiada funkcja [Advanced Avatar Settings](/avatars/aas-bookkeeping/).
@@ -45,6 +45,8 @@ Wartości domyślne parametrów podstawowych z kontrolera nie są miarodajne. Gr
 ### Zmiany w zestawie parametrów podstawowych [#what-changed]
 
 `Swimming`, `AFK` i `IsAnimatorEnabled` należą teraz do parametrów podstawowych. We wcześniejszych buildach gry `Swimming` i `AFK` były parametrami lokalnymi z możliwością zapisu. Obecnie są dostępne wyłącznie do odczytu i docierają do innych graczy we flagach ruchu. Nowym parametrem jest `IsAnimatorEnabled`.
+
+CCK 4.0.4 pomija `IsAnimatorEnabled` przy obliczaniu budżetu synchronizacji zaawansowanych ustawień avatara.
 
 ## Przekazywanie wartości parametrów podstawowych innym graczom [#how-core-values-reach-other-players]
 

@@ -3,12 +3,12 @@ title: CVR API
 description: "Player、LocalPlayer、Avatar、Prop、Portal、Networking、World、FileStorage 等类型的签名及适用范围。"
 tags: [wasm, api, cvr]
 source: "CVR.Player (Assembly-CSharp.dll)"
-sourceHash: "3dac43cd83bc"
+sourceHash: "f0fec2f7b4db"
 ---
 
 脚本可以通过这些 ChilloutVR 类型查找玩家、道具、avatar 和传送门，移动本地玩家、发送网络消息以及保存文件。下表列出各成员的 C# 签名、返回值或作用、适用的内容类型和调用时需要注意的细节。
 
-本页各表以 CCK 4.0.3-Preview.2-WASM（CCK WASM 模块 0.0.86）搭配游戏的 public-scripting 2026-12-31 版本（构建 ID 27800895）为准。
+本页各表以 CCK 4.0.3-Preview.2-WASM（CCK WASM 模块 0.0.86）搭配游戏的 public-scripting 2027-01-01 版本（构建 ID 27823568）为准。
 
 ## 表格说明 [#reading-the-tables]
 

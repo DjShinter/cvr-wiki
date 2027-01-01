@@ -3,14 +3,14 @@ title: "Lookalikes"
 description: "Når din avatar er skjult for andre: den Lookalike, der laves af hver uploadet avatar, reservefiguren, dine Lookalike-indstillinger og test."
 tags: [avatars, runtime, content-filter]
 source: "ABI_RC.Systems.Lookalikes.LookalikeSystem (Assembly-CSharp.dll)"
-sourceHash: "43b9e84eaffb"
+sourceHash: "15b2f8eec60f"
 ---
 
 En Lookalike er en ressourcebesparende kopi af en uploadet avatar, som ChilloutVRs servere genererer. Andre spilleres klienter viser den, når selve din avatar ikke vises, f.eks. mens avataren hentes, når den er skjult på grund af afstand, når spillernes filtre blokerer den, eller når der ikke findes en version til deres platform. Funktionen kræver ingen opsætning i Unity, men du bestemmer, om andre spillere får din Lookalike. Det er derfor relevant at kende begrænsningerne for, hvad den kan vise.
 
 ## Opbygning af en Lookalike [#what-a-lookalike-is]
 
-CCK 4.0.3-Preview.2 har ingen komponent eller indstilling til Lookalikes. Serverne genererer din Lookalike ud fra den uploadede avatar. Når du tager avataren på, henter hver klient, der må vise din Lookalike, den på samme måde som andet indhold, så den er klar, når selve avataren ikke vises. Klienten henter din Lookalike, selv om avataren overskrider spillerens størrelsesgrænser, fordi grænserne kun gælder selve avataren.
+CCK 4.0.4 har ingen komponent eller indstilling til Lookalikes. Serverne genererer din Lookalike ud fra den uploadede avatar. Når du tager avataren på, henter hver klient, der må vise din Lookalike, den på samme måde som andet indhold, så den er klar, når selve avataren ikke vises. Klienten henter din Lookalike, selv om avataren overskrider spillerens størrelsesgrænser, fordi grænserne kun gælder selve avataren.
 
 En Lookalike har op til tre detaljeniveauer. Hvert niveau består af ét mesh med én komprimeret tekstur på højst 8192 x 8192 pixels. For en humanoid avatar er meshet bundet til en kopi af avatarens skelet. For en generisk avatar er det en statisk model. Filen indeholder også en synsposition og en stemmeposition.
 

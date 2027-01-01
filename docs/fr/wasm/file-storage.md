@@ -3,7 +3,7 @@ title: Stockage de fichiers
 description: "Stockage entre visites par script de monde ChilloutVR : API, quota et effets de sa saturation, règles de nommage et emplacement des fichiers de test."
 tags: [wasm, storage]
 source: "WasmScripting.FileStorageManager (Assembly-CSharp.dll)"
-sourceHash: "1fc588844907"
+sourceHash: "3670f716b4bc"
 ---
 
 Avec `FileStorage`, un script de monde peut enregistrer des fichiers sur l’ordinateur du joueur et les relire lors d’une visite ultérieure, par exemple pour conserver une partie, des paramètres ou des records. Cette API est réservée aux scripts de monde, sous réserve de l’accord du joueur et dans la limite du quota choisi. Chaque joueur conserve sa propre copie des fichiers sur son ordinateur, sans partage ni synchronisation. Pour transmettre aux autres joueurs les données dont ils ont besoin, utilisez le [réseau](networking.md).
@@ -72,7 +72,7 @@ Avec l’autorisation `FileStorageReadRawFiles` (Read User Files dans la demande
 
 ## Particularités de la version actuelle du jeu [#differences-in-the-current-game-build]
 
-Le code de stockage du jeu dans public-scripting (build 27800895) est antérieur à celui du CCK 4.0.3-Preview.2-WASM. Le mode de test dans l’éditeur Unity utilise le code du CCK. Un script qui enregistre correctement ses fichiers dans l’éditeur peut donc échouer en jeu. Tenez compte du comportement indiqué dans la colonne du jeu.
+Le code de stockage du jeu dans public-scripting (build 27823568) est antérieur à celui du CCK 4.0.3-Preview.2-WASM. Le mode de test dans l’éditeur Unity utilise le code du CCK. Un script qui enregistre correctement ses fichiers dans l’éditeur peut donc échouer en jeu. Tenez compte du comportement indiqué dans la colonne du jeu.
 
 | Appel | Version actuelle du jeu | CCK 4.0.3-Preview.2-WASM dans l’éditeur |
 | --- | --- | --- |

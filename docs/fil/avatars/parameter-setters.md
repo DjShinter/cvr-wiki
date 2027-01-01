@@ -3,7 +3,7 @@ title: "Mga Setter ng Parameter"
 description: "Mga paraan ng pagbabago ng parameter ng Animator ng avatar sa runtime: Advanced Settings, OSC, trigger, stream, Lua at WASM, at kung alin ang nagsi-sync."
 tags: [avatars, animator, runtime, scripting]
 source: "ABI_RC.Core.Player.PlayerSetup (Assembly-CSharp.dll)"
-sourceHash: "d9a181474632"
+sourceHash: "a0b26afff082"
 ---
 
 Maraming paraan para baguhin ang mga parameter ng Animator ng avatar, gaya ng Advanced Settings menu, mga OSC app, mga CCK component sa avatar at mga script. Depende sa paraang ginamit at sa mismong parameter kung makikita rin ng ibang manlalaro ang pagbabago. Makatutulong ang pahinang ito kapag nagbabago ang value sa screen ng gumagamit ng avatar pero walang pagbabago sa screen ng ibang manlalaro, o kapag tila walang epekto ang pagsulat ng value.
@@ -55,7 +55,7 @@ Sa pahina ng mga setting ng avatar sa Main Menu, may toggle na Auto Apply Change
 
 ## Mga script na WASM [#wasm-scripts]
 
-Sa kasalukuyang scripting build (public-scripting, build 27800895), hindi maaaring magsulat ang WASM script sa mga parameter ng avatar. Sa script ng avatar, naglalabas ng exception ang bawat setter ng `Animator` (`SetFloat`, `SetInteger`, `SetBool`, `SetTrigger`, `ResetTrigger`) dahil walang ibinibigay ang laro na context ng may-ari o sariling content sa mga script ng avatar. `WasmAccessDeniedException` ang tawag sa error sa log ng laro, pero `WasmScripting.WasmRemoteException` ang natatanggap ng script kasama ang mensahe mula sa laro, gaya ng `Animator_fn_SetFloat_1 requires Self scope, the target object is ExternalContent.`, kaya saluhin ito bilang `Exception` (tingnan ang [Mga exception sa script](/wasm/errors-and-debugging#exceptions-in-your-script)). Sa mga animator lamang sa loob ng sariling world o prop maaaring tawagin ng world o prop script ang mga setter na iyon, kaya hindi rin nito mababago ang avatar ng sinumang manlalaro. Gumamit ng Advanced Settings entry o Lua, na tumatakbo rin sa scripting build lamang. Gumagana ang pagbabasa ng mga parameter mula sa mga script ng world at prop, tingnan ang [Mga Parameter ng Animator](/avatars/animator-parameters/#scripting-view).
+Sa kasalukuyang scripting build (public-scripting, build 27823568), hindi maaaring magsulat ang WASM script sa mga parameter ng avatar. Sa script ng avatar, naglalabas ng exception ang bawat setter ng `Animator` (`SetFloat`, `SetInteger`, `SetBool`, `SetTrigger`, `ResetTrigger`) dahil walang ibinibigay ang laro na context ng may-ari o sariling content sa mga script ng avatar. `WasmAccessDeniedException` ang tawag sa error sa log ng laro, pero `WasmScripting.WasmRemoteException` ang natatanggap ng script kasama ang mensahe mula sa laro, gaya ng `Animator_fn_SetFloat_1 requires Self scope, the target object is ExternalContent.`, kaya saluhin ito bilang `Exception` (tingnan ang [Mga exception sa script](/wasm/errors-and-debugging#exceptions-in-your-script)). Sa mga animator lamang sa loob ng sariling world o prop maaaring tawagin ng world o prop script ang mga setter na iyon, kaya hindi rin nito mababago ang avatar ng sinumang manlalaro. Gumamit ng Advanced Settings entry o Lua, na tumatakbo rin sa scripting build lamang. Gumagana ang pagbabasa ng mga parameter mula sa mga script ng world at prop, tingnan ang [Mga Parameter ng Animator](/avatars/animator-parameters/#scripting-view).
 
 ## Pagsubok [#testing]
 

@@ -3,12 +3,12 @@ title: Dokumentacja API
 description: "API WASM ChilloutVR: dostępność wywołań według typów w światach, propach i avatarach, obiekty dopuszczone do modyfikacji i odrzucone wywołania."
 tags: [wasm, api, reference]
 source: "WasmScripting.WasmAccessManager (Assembly-CSharp.dll)"
-sourceHash: "39eabaf4caf3"
+sourceHash: "fabb4a393921"
 ---
 
 Oprócz zwykłego kodu C# skrypty `WasmBehaviour` mogą korzystać z API ChilloutVR, narzędzi pomocniczych w `WasmScripting` i znacznej części API Unity. Strona opisuje zakres każdego z nich, znaczenie oznaczeń dostępności w dokumentacji typów, zasady modyfikowania obiektów i zachowanie składowych niedostępnych w danym skrypcie.
 
-Ta część dokumentacji dotyczy CCK 4.0.3-Preview.2-WASM (moduł WASM 0.0.86 dla CCK) i buildu gry public-scripting z 2026-12-31 (build 27800895).
+Ta część dokumentacji dotyczy CCK 4.0.3-Preview.2-WASM (moduł WASM 0.0.86 dla CCK) i buildu gry public-scripting z 2027-01-01 (build 27823568).
 
 ## Dostępne API [#what-you-can-call]
 

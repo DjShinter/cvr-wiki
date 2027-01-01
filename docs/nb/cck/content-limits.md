@@ -3,12 +3,12 @@ title: "Innholdsgrenser"
 description: "Alle faste grenser som gjeldende spillbuild håndhever ved innlasting av avatarer, propper og verdener, med verdier og følger ved overskridelse."
 tags: [cck, avatars, props, worlds, limits, reference]
 source: "ABI_RC.Core.Util.ContentFiltering.ContentFilter (Assembly-CSharp.dll)"
-sourceHash: "1c1a7abab867"
+sourceHash: "1fb5c03f4cc2"
 ---
 
 Før en avatar, prop eller verden vises i spillet, fjerner spillet komponenter som ikke er tillatt, og håndhever en rekke faste grenser. Oversikten viser grensene for hver innholdstype, slik at du kan ta hensyn til dem under byggingen og unngå at innholdet bare fungerer i Unity-editoren.
 
-Alle opplysningene er kontrollert mot den offentlige builden 27800784 (31. desember 2026). Radene om skriptoppstart gjelder builden med skriptstøtte (public-scripting, build 27800895). Se [Tillatte komponenter](/cck/allowed-components) for en egen oversikt over hvilke komponenter som kan brukes.
+Alle opplysningene er kontrollert mot den offentlige builden 27823470 (1. januar 2027). Radene om skriptoppstart gjelder builden med skriptstøtte (public-scripting, build 27823568). Se [Tillatte komponenter](/cck/allowed-components) for en egen oversikt over hvilke komponenter som kan brukes.
 
 ## Håndheving av grenser [#how-limits-are-applied]
 
