@@ -1,0 +1,253 @@
+---
+title: "Port a VRChat Avatar to ChilloutVR"
+description: "Bring a VRChat avatar into ChilloutVR with CCK 4: export it, set up CVR Avatar, hand gestures, menu toggles and Dynamic Bones, then test and upload it."
+tags: [avatars, vrchat, porting, guide]
+source: "ABI.CCK.Components.CVRAvatar (Assembly-CSharp.dll)"
+---
+
+A VRChat avatar already has most of what ChilloutVR needs: the model, its materials, face animations, blink and mouth shapes. What doesn't carry over are the VRChat components, so you set up their ChilloutVR counterparts once in a new project. This guide goes from an empty Unity project to wearing the avatar in the game, and was checked with CCK 4.0.4 and Unity 2022.3.58f1.
+
+Read the avatar's license before you start. Some creators allow other platforms only for personal use, some not at all, and uploading for yourself is not the same as publishing the avatar for everyone.
+
+| In VRChat | In ChilloutVR |
+| --- | --- |
+| Avatar Descriptor | [CVR Avatar](/cck/components/cvr-avatar) |
+| Lip sync and eyelids in the descriptor | Lip Sync Settings and Eye Blink Settings on CVR Avatar |
+| FX layer | Your own layers in a copy of the CCK's `AvatarAnimator` |
+| Expressions menu and parameters | Advanced Settings on CVR Avatar |
+| PhysBones | Dynamic Bone or Magica Cloth (see [Dynamics](/avatars/dynamics)) |
+| Contacts | [CVR Pointer](/cck/components/cvr-pointer) and [CVR Advanced Avatar Settings Trigger](/cck/components/cvr-advanced-avatar-settings-trigger) |
+| VRChat constraints | Unity's own constraint components |
+| Head Chop | [FPR Exclusion](/cck/components/fpr-exclusion) |
+| Parameter Driver and Tracking Control | [Animator Driver](/cck/state-behaviours/animator-driver) and [Body Control](/cck/state-behaviours/body-control) state behaviours |
+
+You don't need the VRChat SDK, Modular Avatar or VRCFury in the ChilloutVR project.
+
+## Get the avatar as a Unity package
+
+If the shop gave you a `.unitypackage` and you never changed the avatar, use that file and go on with the next section. If the avatar lives in a VRChat project, with your own clothes and edits, export it from there. What you do first depends on what the avatar uses.
+
+| The avatar uses | Do this first in the VRChat project |
+| --- | --- |
+| Neither tool | Nothing, export the avatar as it is. |
+| Modular Avatar | Select the avatar and choose Tools, Modular Avatar, Manual bake avatar. It puts a finished copy next to the avatar with the clothes merged into it. Export the copy. |
+| VRCFury | Select the avatar and choose Tools, VRCFury, Build an Editor Test Copy, then move the files it made as described below. Export the copy. |
+| Both | Run Manual bake avatar first, then select the baked copy and build the VRCFury test copy from that. |
+
+VRCFury keeps the files of its test copy in Packages, and Unity can't export anything from there: the copy would lose its meshes and materials, with only a warning in the Console. In the Project window open Packages, VRCFury Temp Files, Builds, and drag the folder named after your avatar into a folder under Assets. Unity moves the files and the copy keeps using them.
+
+Then export the avatar or its copy:
+
+1. Drag it from the Hierarchy into a folder in the Project window. If Unity asks, choose Original Prefab.
+2. Right click the new prefab and choose Export Package.
+3. Leave Include dependencies ticked and untick every script in the list. Newer Unity versions have one box for it, Include all scripts.
+4. Press Export and save the file.
+
+A shader that was installed as a package, through the Creator Companion for example, is not in the export for the same reason. You install it in the new project anyway.
+
+## Prepare the ChilloutVR project
+
+1. Open the official [Setup Unity and CCK](https://docs.chilloutvr.net/cck/setup/) page and install Unity 2022.3.58f1 with its Unity Hub button. Unity Hub marks this version with a security warning. The ChilloutVR docs explain that the problem only affects built games and that the editor is safe for making content.
+2. In Unity Hub create a project with that version and the template 3D (Built-In Render Pipeline). In a project with another pipeline the avatar's materials turn pink or look wrong in the game.
+3. Download the Content Creation Kit from the same page and import it with Assets, Import Package, Custom Package. Unity needs about a minute to compile it.
+4. Open the ChilloutVR CCK menu, then Control Panel, and sign in with your ChilloutVR username and your Access Key. You create the key on the [Community Hub](https://hub.chilloutvr.net/), in your profile settings under Access Key Management. Your password doesn't work here.
+5. Install the shader the avatar uses, before you import the avatar.
+6. Import the avatar's Unity package with Assets, Import Package, Custom Package, and drag its prefab from the Project window into the Hierarchy.
+
+How you install the shader depends on which one it is:
+
+| Shader | How to install it |
+| --- | --- |
+| lilToon, with Git on your PC | Window, Package Manager, plus button, Add package from git URL. Paste `https://github.com/lilxyzw/lilToon.git?path=Assets/lilToon#master` and press Add. If Unity says that no git executable was found, install [Git](https://git-scm.com/downloads), then restart Unity and Unity Hub. |
+| lilToon, without Git | Open [its releases](https://github.com/lilxyzw/lilToon/releases) and download the zip file whose name starts with `jp.lilxyzw.liltoon`, not one of the Source code files. Unzip it to a folder you keep, choose Add package from disk in the same menu and open the `package.json` inside. |
+| Poiyomi | Download the `.unitypackage` from [its releases](https://github.com/poiyomi/PoiyomiToonShader/releases) and import it like the CCK. Take the version your VRChat project uses, and not the package with URP in its name. |
+
+You don't have to lock Poiyomi materials by hand. Poiyomi does it on its own when the CCK builds an avatar. If a menu entry or an animation changes a color or another material value, mark that property as Animated in the material first, or it stays the same in the game.
+
+On Linux, install Unity's Windows Build Support module and switch the project to Windows first, see [Building content with the CCK on Linux](/linux#building-content-with-the-cck-on-linux).
+
+The Console and the avatar's Inspector now list missing scripts. These are the VRChat components, and you remove them in the next section.
+
+## Set up CVR Avatar
+
+1. Right click the avatar in the Hierarchy and choose Prefab, Unpack Completely, so that you can change it freely.
+2. Delete outfits and accessories you won't wear. Hidden objects are still part of the upload, and the optional Advanced Safety setting of other players counts them too (100 meshes by default, see [Content Limits](/cck/content-limits)).
+3. Make sure the avatar stands at position 0, 0, 0.
+4. Select it, press Add Component and add CVR Avatar.
+5. Press Auto next to View Position and Auto next to Voice Position. Check that the view point sits between the eyes. Your height in the game is measured from it.
+6. Drag the mesh with the facial blend shapes onto Face Mesh. It is often called Body, Face or Head.
+7. Open Eye Blink Settings, tick Use Blink Blendshapes and choose the left and the right blink shape. If the avatar has a single shape for both eyes, choose it twice. Take shapes that none of your face animations use.
+8. Open Lip Sync Settings, tick Use Lip Sync and press Auto Select Visemes. It finds the fifteen mouth shapes of VRChat avatars by names like `vrc.v_aa`. Rows it leaves empty you fill by hand.
+9. Open the CCK Control Panel, go to Builder and scroll down to Validations. Press Auto Fix on the missing scripts until it says All good! No issues found.
+
+Without viseme shapes the avatar can still move its mouth. Set Lip Sync Mode to Single Blendshape and choose the shape that opens the mouth, or to Jaw Bone if the avatar's humanoid setup has a jaw.
+
+### What Validations can show
+
+Red entries have to be solved before you can build, yellow ones are advice.
+
+| The entry is about | Color | What to do |
+| --- | --- | --- |
+| Missing script references | Red | Press Auto Fix. It removes what is left of the VRChat components. |
+| Missing or broken shaders | Red | There is no Auto Fix. Install the shader the material needs, or choose another one for it. |
+| Blend shape normals | Red | Press Auto Fix. |
+| Textures with Read/Write, without streaming mipmaps or above 8192 pixels | Red | Press Auto Fix. It changes the import settings of these textures. |
+| Triangles, material slots and texture memory | Yellow | The avatar works, but costs other players more performance. Remove parts you don't need or lower Max Size on large textures. |
+| Shaders that may lack stereo rendering | Yellow | Such a shader can show up in one eye only in VR. Update it or look at the avatar in VR. |
+
+### Skin that pokes through the clothes
+
+Many VRChat avatars shrink the body under the clothes with blend shapes, and often a VRChat tool such as Modular Avatar's Shape Changer switches them. In the new project you set them by hand: select the body mesh, open BlendShapes in its Skinned Mesh Renderer and set the shrink shapes to 100 wherever clothes cover the skin. Their names usually contain words like `OFF`, `shrink` or `hide`.
+
+If the avatar has several outfits that you switch in the menu, the shapes have to change with them. Record one animation per outfit that shows its clothes and sets its shapes, and use these clips in the menu entry as described under [Toggles in the menu](#toggles-in-the-menu).
+
+## Faces on hand gestures
+
+ChilloutVR writes the gesture of each hand to `GestureLeft` and `GestureRight`, but with other numbers than VRChat. That is why the old FX controller doesn't work as it is, while its face animations do.
+
+| Gesture | VRChat | ChilloutVR |
+| --- | --- | --- |
+| Neutral | `0` | `0` |
+| Fist | `1` | `1`, and everything between `0` and `1` while the hand closes |
+| Open hand | `2` | `-1` |
+| Point | `3` | `4` |
+| Victory | `4` | `5` |
+| Rock and roll | `5` | `6` |
+| Hand gun | `6` | `3` |
+| Thumbs up | `7` | `2` |
+
+1. Search the Project window for `AvatarAnimator`, the CCK's controller with walking, sitting and emotes built in. Copy it with Ctrl+C. Clear the search, open the avatar's folder, click into its empty area and paste with Ctrl+V. Rename the copy, for example to MyAvatarAnimator.
+2. Double click the copy, add a layer named Face with the plus button and set its Weight to 1 under the gear. With the weight at 0 the layer does nothing.
+3. Create an empty animation named Neutral next to your face animations (right click, Create, Animation) and leave it empty.
+4. In the Face layer right click and choose Create State, From New Blend Tree. Double click the state, select the blend tree and set its parameter to GestureRight.
+5. Add two motion fields, untick Automate Thresholds and set the thresholds to `-1` and `0`. Add six more fields, which Unity numbers up to `6`.
+6. Drag a face animation from the Project window onto every row and the empty Neutral onto the row for `0`. Gestures without a face get Neutral too.
+
+<img className="guide-shot" style={{ maxWidth: "26rem" }} src="/images/avatars/port-blend-tree.webp" alt="The finished blend tree in the Inspector: parameter GestureRight and eight rows with the thresholds -1 to 6. Each row holds a face animation, the row for 0 holds Neutral, and Automate Thresholds is not ticked." width="710" height="812" loading="lazy" />
+
+To find out which animation VRChat used for a gesture, open the FX controller in your VRChat project and click the states of its gesture layers. The Motion field names the animation.
+
+For the left hand add a second layer with `GestureLeft`. When both hands show a face, the layer further down the list wins.
+
+:::caution[Leave no row on None]
+If the row for `0` has no animation, Unity mixes the faces of the neighbouring rows, and the avatar never looks neutral.
+:::
+
+### Faces with closed eyes
+
+ChilloutVR keeps blinking while a face is shown. If the face already closes the eyes, they can flicker open or the lids sink into the face. Switch blinking off in these animations:
+
+1. Select the avatar in the Hierarchy and drag your copied controller onto it. Unity puts it into the Animator, and only then lists its animations. The CCK replaces it again when it builds, so it can stay there.
+2. Open Window, Animation, Animation and choose the face animation from the list at its left.
+3. Press the red record button. The avatar bends its knees while you record, that is normal.
+4. In the Inspector open Eye Blink Settings on CVR Avatar and untick Use Blink Blendshapes. The animation gets a new row for it.
+5. Press Preview to stop, and repeat this for the other faces that close the eyes.
+
+See [Hand Gestures](/avatars/hand-gestures) for which buttons make which gesture, and [Animator Parameters](/avatars/animator-parameters) for everything else the game tells your controller, such as `Grounded`, `Sitting` or `AFK`.
+
+## Toggles in the menu
+
+The Advanced Settings on CVR Avatar replace both the expressions menu and its parameters.
+
+1. Open Advanced Settings on CVR Avatar, tick its box and drag your copied controller onto Base Controller.
+2. Press the plus button, name the entry, leave its type on Toggle and choose the default value. Use False for things that start hidden.
+3. Add a GameObject target, drag the object onto it and set the state it gets when the toggle is on.
+4. Add the other entries. The plus button copies the last entry, so replace its name and its target.
+5. Press Create Controller. The CCK writes the animations and a new controller that holds your Face layer and the toggles.
+6. Press Attach created Override to Avatar. Only now does the avatar use the new controller.
+
+<img className="guide-shot" style={{ maxWidth: "26rem" }} src="/images/avatars/port-menu-toggle.webp" alt="Advanced Settings on CVR Avatar with the Base Controller filled in and one menu entry named Cat ears. Its type is Toggle, its default value is True, and the ears are its GameObject target with the state True. Create Controller is below the list." width="678" height="985" loading="lazy" />
+
+Do steps 5 and 6 again after every change to the entries or to your copied controller. When the CCK says that there is an animator already, choose Override. That empties the avatar's override slot, which is why the attach button comes back and has to be pressed again.
+
+With Use Animation Clip an entry plays your own animations instead of switching objects, for example to change clothes and blend shapes together. Entries can also be dropdowns, sliders and colors, see [CVR Avatar](/cck/components/cvr-avatar#input-types). For an avatar with two outfits, a dropdown with both keeps them from being worn at the same time. All synced parameters share 3200 bits, and the inspector shows how many you use, see [AAS Bookkeeping](/avatars/aas-bookkeeping).
+
+## Hair, ears and tail
+
+ChilloutVR plays Dynamic Bone and Magica Cloth, both paid assets from the Unity Asset Store. For building an avatar with Dynamic Bone the free [Dynamic Bones Stub](https://github.com/VRLabs/Dynamic-Bones-Stub/releases) from VRLabs is enough: it has the same fields, and the game does the movement. Nothing moves in the editor with it, only the paid version shows that.
+
+Your VRChat project shows which bones had physics. Select each object with a PhysBone there: Root Transform names the first bone that swings, and if that field is empty, it's the object itself.
+
+1. Import the stub like the other packages.
+2. Select that first bone in the new project, add the Dynamic Bone component and drag the bone onto Root.
+3. Set the values with the help of the tables below.
+4. If the part has only one bone, set End Length to `1`, or there is nothing that could swing.
+
+<img className="guide-shot" style={{ maxWidth: "28rem" }} src="/images/avatars/port-dynamic-bone.webp" alt="The Dynamic Bone component on a tail: Tail as Root, Damping 0.1, Elasticity 0.1, Stiffness 0.7 and Inert 0.6." width="680" height="548" loading="lazy" />
+
+Hair has many strands, and one component can move them all. Add it to the object above the strands, often a bone named like `Hair_Root`, or to Head if the strands hang directly under it. Click the padlock at the top of the Inspector so that the component stays visible. Open the groups of strands in the Hierarchy, select the first bone of every strand and drag them together onto Roots. Click the padlock again when you're done.
+
+| PhysBone | Dynamic Bone |
+| --- | --- |
+| Pull | Elasticity, about the same idea: the force that brings the bone back |
+| Spring | The opposite of Damping: lots of spring means little damping |
+| Immobile | Inert: how much of your own walking the bone ignores |
+| Limit with Max Angle | Stiffness, see the next table |
+| Radius | Radius |
+| Gravity | Gravity, a small negative Y value |
+| Ignore Transforms | Exclusions |
+| Endpoint Position | End Offset |
+| PhysBone Collider | Dynamic Bone Collider |
+| Grab and pose, squish, parameters | No counterpart |
+
+Dynamic Bone has no angle setting. Its Stiffness limits how far a bone can lean away from its rest pose, so you can convert the PhysBone's Max Angle:
+
+| Max Angle | Stiffness |
+| --- | --- |
+| 15 | 0.87 |
+| 30 | 0.74 |
+| 45 | 0.62 |
+| 60 | 0.5 |
+| 90 | 0.29 |
+| 120 | 0.13 |
+| No limit | 0 |
+
+These values worked for a small avatar with short hair and a long tail, and they are a good start for others:
+
+| Part | Damping | Elasticity | Stiffness | Inert |
+| --- | --- | --- | --- | --- |
+| Hair | 0.2 | 0.1 | 0.85 | 0.3 |
+| Cat ears | 0.1 | 0.15 | 0.65 | 0.4 |
+| Long tail | 0.1 | 0.1 | 0.7 | 0.6 |
+| Strings on a hoodie | 0.2 | 0.15 | 0.9 | 0.6 |
+
+## Test it in the game
+
+1. Save the scene and look at Validations in the Builder again. Red entries stop the build, yellow ones are worth reading.
+2. Start ChilloutVR once and sign in, if you never did on this PC.
+3. Click the arrow next to Build & Upload, choose Local Test and press Build & Test. The game opens and you wear the avatar. Nothing was uploaded, although the panel says Build and upload complete.
+4. On desktop press Ctrl+T for third person and hold Alt to move the camera around you. Hold right Shift and press 1 to 8 for the gestures of the right hand.
+5. Open the Quick Menu with Tab, choose Advanced Avatars and try your toggles.
+6. Walk and turn to see whether hair and tail move as you want.
+
+<img className="guide-shot" style={{ maxWidth: "28rem" }} src="/images/avatars/port-local-test.webp" alt="The end of the Builder page: Validations says All good! No issues found, and the small arrow beside Build &amp; Upload is open with the choices Online Publish and Local Test." width="724" height="530" loading="lazy" />
+
+Other players see the fallback figure while you wear a test build, see [Testing local builds](/cck/testing-and-performance#testing-local-builds).
+
+| What you see | What to do |
+| --- | --- |
+| Materials are pink | The shader is missing, or the project uses another render pipeline. Install the shader the materials name, or start again with the Built-In Render Pipeline. |
+| Skin shows through the clothes | Set the shrink shapes, see [above](#skin-that-pokes-through-the-clothes). |
+| You are far too small or too tall | View Position sits too high or too low. Put it between the eyes. |
+| The face never relaxes | The row for `0` in the blend tree is on None. |
+| No gesture changes the face | The Face layer's Weight is 0, or the new controller isn't attached. |
+| Closed eyes pop open or vanish | Turn blinking off in that animation, see [Faces with closed eyes](#faces-with-closed-eyes). |
+| A toggle does nothing | Press Create Controller and Attach created Override to Avatar again. |
+| Hair or tail looks frozen | Lower Stiffness and Inert, and set End Length to `1` for single bones. |
+| Hair or tail flies around | Raise Stiffness, Damping or Inert. |
+
+## Upload it
+
+1. In the Builder switch the arrow back to Online Publish.
+2. Enter a name, add a picture and choose the content tags that fit the avatar.
+3. Press Build & Upload, read and tick both Legal Assurance boxes and press Upload.
+
+In the game press Esc for the main menu, open Avatars and then My Avatars. Your avatar is there, and Change Avatar puts it on.
+
+A new avatar is private. Others see you wearing it, but only you can use it. Publishing it on the Community Hub lets everyone use it, so check that the license allows that.
+
+To change the avatar later, edit it in the same project and press Build & Upload again. The avatar's ID is stored in the [CVR Asset Info](/cck/components/cvr-asset-info) component next to CVR Avatar, and as long as it stays there, you update the same avatar instead of uploading a second one.
+
+## Related
+
+[CVR Avatar](/cck/components/cvr-avatar) explains every field of the component, [Dynamics](/avatars/dynamics) what the game does with Dynamic Bones, and [Content Limits](/cck/content-limits) which components and sizes an avatar may have. If you build worlds, [UdonSharp mapping](/wasm/udonsharp-mapping) does the same for scripts.
