@@ -1,9 +1,9 @@
 ---
 title: "Logs do jogo"
-description: "Onde o ChilloutVR grava o log, como abri-lo pelo jogo, quais informações ele contém e onde encontrar o log do editor do Unity para builds do CCK."
+description: "Localização e conteúdo do arquivo de log (Player.log) do ChilloutVR, acesso pelo jogo e log do editor do Unity para builds do CCK."
 tags: [logs, troubleshooting, support]
 source: "ABI_RC.Core.InteractionSystem.ViewManager (Assembly-CSharp.dll)"
-sourceHash: "cd1138ff0de6"
+sourceHash: "95a54ed3536a"
 ---
 
 Quando um avatar aparece bloqueado, um mundo não carrega ou um script apresenta um comportamento inesperado, a causa geralmente está registrada no log do jogo. O ChilloutVR grava tudo no log padrão de execução do Unity, o `Player.log`, que costuma ser o primeiro arquivo solicitado por quem oferece suporte.

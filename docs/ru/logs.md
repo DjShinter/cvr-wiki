@@ -1,9 +1,9 @@
 ---
 title: "Журналы игры"
-description: "Расположение и содержимое журнала ChilloutVR, его открытие из игры и журнал редактора Unity при сборке в CCK."
+description: "Расположение и содержимое лог-файла (Player.log) ChilloutVR, его открытие из игры и журнал редактора Unity при сборке в CCK."
 tags: [logs, troubleshooting, support]
 source: "ABI_RC.Core.InteractionSystem.ViewManager (Assembly-CSharp.dll)"
-sourceHash: "cd1138ff0de6"
+sourceHash: "95a54ed3536a"
 ---
 
 Если аватар заблокирован, мир не загружается или скрипт ведёт себя неожиданно, причину обычно можно найти в журнале игры. ChilloutVR записывает все сообщения в стандартный журнал Unity `Player.log`. При обращении за помощью прежде всего понадобится этот файл.

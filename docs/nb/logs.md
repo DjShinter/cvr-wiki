@@ -1,9 +1,9 @@
 ---
 title: "Spillogger"
-description: "Plassering og innhold i spilloggen til ChilloutVR, tilgang fra spillet og Unitys editorlogg ved bygging med CCK."
+description: "Plassering og innhold i loggfilen (Player.log) til ChilloutVR, tilgang fra spillet og Unitys editorlogg ved bygging med CCK."
 tags: [logs, troubleshooting, support]
 source: "ABI_RC.Core.InteractionSystem.ViewManager (Assembly-CSharp.dll)"
-sourceHash: "cd1138ff0de6"
+sourceHash: "95a54ed3536a"
 ---
 
 Hvis en avatar vises som blokkert, en verden ikke lastes inn eller et skript oppfører seg feil, finner du som regel forklaringen i spilloggen. ChilloutVR skriver alt til Unitys vanlige spillerlogg, `Player.log`. Dette er den første filen andre vil be om når de skal hjelpe deg.

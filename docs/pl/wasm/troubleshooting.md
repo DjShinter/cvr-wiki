@@ -1,8 +1,8 @@
 ---
 title: Rozwiązywanie problemów
-description: Najczęstsze problemy podczas budowania i działania skryptów CVR WASM, ich objawy i sposoby rozwiązania.
+description: "Gdy skrypt nie działa: najczęstsze problemy podczas budowania i działania skryptów CVR WASM, ich objawy i sposoby rozwiązania."
 tags: [wasm, troubleshooting]
-sourceHash: "edf28996e493"
+sourceHash: "f00f3ab34b0b"
 ---
 
 Przewodnik opisuje problemy występujące przy pisaniu skryptów CVR WASM, ich objawy, przyczyny i sposoby rozwiązania. Problemy podzielono według okoliczności wystąpienia: podczas budowania w Unity, podczas działania skryptu z błędem w logu lub bez wpisu w logu oraz w związku z uprawnieniami, przechowywaniem plików, komunikacją sieciową i zdarzeniami UnityEvent.

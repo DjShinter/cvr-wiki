@@ -1,8 +1,8 @@
 ---
 title: Solução de problemas
-description: Como identificar e corrigir os problemas de build e de execução mais comuns na criação de scripts WASM para o CVR.
+description: "Quando um script não funciona: como identificar e corrigir os problemas de build e de execução mais comuns dos scripts WASM para o CVR."
 tags: [wasm, troubleshooting]
-sourceHash: "edf28996e493"
+sourceHash: "f00f3ab34b0b"
 ---
 
 Esta página reúne falhas comuns na criação de scripts WASM para o CVR, com os sintomas, as causas e as correções de cada uma. Os problemas estão agrupados conforme o momento em que aparecem: durante a build no Unity, em tempo de execução com ou sem erros no log, e no uso de permissões, armazenamento, rede e UnityEvents.

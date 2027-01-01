@@ -1,9 +1,9 @@
 ---
 title: "Schaling en culling"
-description: "Universele avatarschaling in ChilloutVR (bereik, Generic-avatars, oudere schaalanimaties, OSC), culling, Lookalikes en ontladen van avatars van anderen."
+description: "Grootte van de avatar: universele schaling (bereik, Generic-avatars, oudere schaalanimaties, OSC), culling, Lookalikes en ontladen van avatars van anderen."
 tags: [avatars, runtime, scaling, culling, network, osc]
 source: "ABI_RC.Systems.AvatarScaling.UniversalScaling (Assembly-CSharp.dll)"
-sourceHash: "b5d2b85bf110"
+sourceHash: "ae7e3ab24015"
 ---
 
 Elke avatar is in het spel te vergroten of te verkleinen, ook zonder eigen schaalmenu. Als een kijker de volledige avatar van een andere speler niet nodig heeft, kan de ontvangende client de avatar verbergen, als Lookalike weergeven of minder netwerkgegevens opvragen. Deze mechanismen bepalen de schaal van het hoofdobject, het gedrag van de Animator en de gezichtsbewegingen zoals andere spelers die zien.

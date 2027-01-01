@@ -1,6 +1,6 @@
 ---
 title: "Game Logs"
-description: "Where ChilloutVR writes its log, how to open it from the game, what you will find in it, and the Unity editor log for CCK builds."
+description: "Where the ChilloutVR log file (Player.log) is, how to open it from the game, what you will find in it, and the Unity editor log for CCK builds."
 tags: [logs, troubleshooting, support]
 source: "ABI_RC.Core.InteractionSystem.ViewManager (Assembly-CSharp.dll)"
 ---

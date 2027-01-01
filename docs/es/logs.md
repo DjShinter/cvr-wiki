@@ -1,9 +1,9 @@
 ---
 title: "Registros del juego"
-description: "Ubicación del registro de ChilloutVR, cómo abrirlo desde el juego, qué contiene y registro del editor de Unity para las compilaciones del CCK."
+description: "Ubicación y contenido del archivo de log (Player.log) de ChilloutVR, acceso desde el juego y registro del editor de Unity para compilaciones con el CCK."
 tags: [logs, troubleshooting, support]
 source: "ABI_RC.Core.InteractionSystem.ViewManager (Assembly-CSharp.dll)"
-sourceHash: "cd1138ff0de6"
+sourceHash: "95a54ed3536a"
 ---
 
 Cuando un avatar aparece bloqueado, un mundo no termina de cargar o un script falla, el registro del juego suele dar la explicación. ChilloutVR recoge todos los mensajes en `Player.log`, el registro estándar de Unity para el juego. Es el primer archivo que suele solicitarse al prestar asistencia.

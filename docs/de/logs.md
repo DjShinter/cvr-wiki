@@ -1,9 +1,9 @@
 ---
 title: "Spiellogs"
-description: "Speicherort, Zugriff aus dem Spiel und Inhalt des Spiellogs von ChilloutVR sowie das Unity-Editor-Log für CCK-Builds."
+description: "Speicherort der Logdatei (Player.log) von ChilloutVR, Zugriff aus dem Spiel, Inhalt des Spiellogs und das Unity-Editor-Log für CCK-Builds."
 tags: [logs, troubleshooting, support]
 source: "ABI_RC.Core.InteractionSystem.ViewManager (Assembly-CSharp.dll)"
-sourceHash: "cd1138ff0de6"
+sourceHash: "95a54ed3536a"
 ---
 
 Wenn ein Avatar als blockiert erscheint, eine Welt nicht lädt oder ein Skript unerwartetes Verhalten zeigt, findet sich die Ursache meist im Spiellog. ChilloutVR protokolliert sämtliche Meldungen im Standardlog von Unity, `Player.log`. Bei Supportanfragen wird dieses Log in der Regel zuerst benötigt.

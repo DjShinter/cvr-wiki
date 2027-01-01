@@ -1,9 +1,9 @@
 ---
 title: "게임 로그"
-description: "ChilloutVR의 로그 저장 위치, 게임에서 로그를 여는 방법과 로그의 내용, CCK 빌드에 관한 Unity 에디터 로그를 설명합니다."
+description: "ChilloutVR 로그 파일(Player.log)의 위치, 게임에서 여는 방법과 내용, CCK 빌드에 관한 Unity 에디터 로그를 설명합니다."
 tags: [logs, troubleshooting, support]
 source: "ABI_RC.Core.InteractionSystem.ViewManager (Assembly-CSharp.dll)"
-sourceHash: "cd1138ff0de6"
+sourceHash: "95a54ed3536a"
 ---
 
 게임에서 아바타가 차단된 모습으로 표시되거나 월드가 로드되지 않거나 스크립트가 제대로 동작하지 않을 때는 대개 게임 로그에서 원인을 찾을 수 있습니다. ChilloutVR은 모든 기록을 Unity의 표준 플레이어 로그인 `Player.log`에 남기며, 문제 해결을 도와주는 사람도 이 파일을 가장 먼저 요청합니다.

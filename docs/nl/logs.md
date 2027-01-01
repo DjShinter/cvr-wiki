@@ -1,9 +1,9 @@
 ---
 title: "Logbestanden van het spel"
-description: "De locatie en inhoud van het logbestand van ChilloutVR, toegang vanuit het spel en het logbestand van de Unity-editor voor CCK-builds."
+description: "Locatie en inhoud van het logbestand (Player.log) van ChilloutVR, toegang vanuit het spel en het logbestand van de Unity-editor voor CCK-builds."
 tags: [logs, troubleshooting, support]
 source: "ABI_RC.Core.InteractionSystem.ViewManager (Assembly-CSharp.dll)"
-sourceHash: "cd1138ff0de6"
+sourceHash: "95a54ed3536a"
 ---
 
 Als een avatar als geblokkeerd verschijnt, een wereld niet laadt of een script anders werkt dan verwacht, staat de verklaring meestal in het logbestand van het spel. ChilloutVR schrijft alle meldingen naar het standaardlogbestand van Unity voor het spel, `Player.log`. Bij een hulpvraag is dat doorgaans het eerste bestand waar om wordt gevraagd.

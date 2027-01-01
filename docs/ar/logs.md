@@ -1,9 +1,9 @@
 ---
 title: "سجلات اللعبة"
-description: "مكان سجل ChilloutVR وطريقة فتحه من داخل اللعبة ومحتوياته، ومكان سجل محرّر Unity عند البناء باستخدام CCK."
+description: "مكان ملف السجل (Player.log) في ChilloutVR وطريقة فتحه من داخل اللعبة ومحتوياته، ومكان سجل محرّر Unity عند البناء باستخدام CCK."
 tags: [logs, troubleshooting, support]
 source: "ABI_RC.Core.InteractionSystem.ViewManager (Assembly-CSharp.dll)"
-sourceHash: "cd1138ff0de6"
+sourceHash: "95a54ed3536a"
 ---
 
 غالبًا ما يكشف سجل اللعبة سبب ظهور أفاتار محظور أو تعذّر تحميل عالم أو حدوث خلل في نص برمجي. تكتب ChilloutVR سجلّها كاملًا في ملف `Player.log`، وهو سجل Unity القياسي للعبة وأول ما يطلبه من يساعد في تشخيص المشكلة.

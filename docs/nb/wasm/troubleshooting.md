@@ -1,8 +1,8 @@
 ---
 title: Feilsøking
-description: De vanligste byggefeilene og kjøretidsfeilene i WASM-skript for ChilloutVR, med symptomer og løsninger.
+description: "Når et skript ikke virker: de vanligste byggefeilene og kjøretidsfeilene i WASM-skript for ChilloutVR, med symptomer og løsninger."
 tags: [wasm, troubleshooting]
-sourceHash: "edf28996e493"
+sourceHash: "f00f3ab34b0b"
 ---
 
 Her finner du vanlige feil som oppstår når du skriver WASM-skript for ChilloutVR, med symptomer, årsaker og løsninger. Feilene er ordnet etter når og hvor de viser seg, fra bygging i Unity til kjøring i spillet med eller uten feilmeldinger i loggen, samt problemer med tillatelser, lagring, nettverk og UnityEvents.

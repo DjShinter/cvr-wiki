@@ -1,8 +1,8 @@
 ---
 title: Felsökning
-description: De vanligaste byggfelen och körfelen vid utveckling av WASM-skript för CVR, med symtom och åtgärder.
+description: "När ett skript inte fungerar: de vanligaste byggfelen och körfelen i WASM-skript för CVR, med symtom och åtgärder."
 tags: [wasm, troubleshooting]
-sourceHash: "edf28996e493"
+sourceHash: "f00f3ab34b0b"
 ---
 
 Här beskrivs vanliga problem som uppstår vid utveckling av WASM-skript för CVR, hur de märks, vad de beror på och hur de åtgärdas. Avsnitten omfattar fel vid bygget i Unity, körfel med eller utan meddelanden i loggen samt problem med behörigheter, lagring, nätverk och Unity-händelser.

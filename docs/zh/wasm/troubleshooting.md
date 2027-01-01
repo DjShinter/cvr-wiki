@@ -1,8 +1,8 @@
 ---
 title: 故障排查
-description: 根据故障现象识别 CVR WASM 脚本编写过程中最常见的构建与运行时问题，并解决这些问题。
+description: "CVR WASM 脚本无法正常运行时，如何根据故障现象识别并解决最常见的构建与运行时问题。"
 tags: [wasm, troubleshooting]
-sourceHash: "edf28996e493"
+sourceHash: "f00f3ab34b0b"
 ---
 
 编写 CVR WASM 脚本时，可根据常见的故障现象定位原因，再针对问题修改脚本或设置。本页按故障出现的阶段和类型分类，包括 Unity 构建阶段的问题、运行时有报错日志或无日志的问题，以及权限、存储、网络通信和 UnityEvent 相关问题。

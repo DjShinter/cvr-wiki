@@ -1,9 +1,9 @@
 ---
 title: "游戏日志"
-description: "ChilloutVR 游戏日志的保存位置、游戏内的打开方式和日志内容，以及用于排查 CCK 构建问题的 Unity 编辑器日志。"
+description: "ChilloutVR 日志文件（Player.log）的位置、游戏内的打开方式和日志内容，以及用于排查 CCK 构建问题的 Unity 编辑器日志。"
 tags: [logs, troubleshooting, support]
 source: "ABI_RC.Core.InteractionSystem.ViewManager (Assembly-CSharp.dll)"
-sourceHash: "cd1138ff0de6"
+sourceHash: "95a54ed3536a"
 ---
 
 游戏中遇到 avatar 被屏蔽、世界无法加载或脚本运行异常等问题时，通常可以从游戏日志中找到原因。ChilloutVR 将所有日志写入 Unity 的标准游戏日志文件 `Player.log`，协助排查问题时通常也会先索取这份文件。

@@ -1,8 +1,8 @@
 ---
 title: Solución de problemas
-description: Los fallos más frecuentes al compilar y ejecutar scripts de WASM para CVR, cómo reconocerlos y cómo corregirlos.
+description: "Cuando un script no funciona: los fallos más frecuentes al compilar y ejecutar scripts de WASM para CVR, cómo reconocerlos y cómo corregirlos."
 tags: [wasm, troubleshooting]
-sourceHash: "edf28996e493"
+sourceHash: "f00f3ab34b0b"
 ---
 
 Esta guía describe los problemas más habituales al escribir scripts de WASM para CVR, los síntomas que permiten identificarlos, sus causas y los cambios necesarios para resolverlos. Los fallos se agrupan según el momento en que aparecen, durante la compilación en Unity o durante la ejecución, con o sin mensajes en el registro. También se tratan los problemas de permisos, almacenamiento, red y UnityEvent.

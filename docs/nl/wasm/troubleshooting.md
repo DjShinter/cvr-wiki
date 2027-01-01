@@ -1,8 +1,8 @@
 ---
 title: Problemen en oplossingen
-description: De meest voorkomende build- en uitvoeringsproblemen met CVR WASM-scripts, met herkenbare symptomen en oplossingen.
+description: "Als een script niet werkt: de meest voorkomende build- en uitvoeringsproblemen met CVR WASM-scripts, met herkenbare symptomen en oplossingen."
 tags: [wasm, troubleshooting]
-sourceHash: "edf28996e493"
+sourceHash: "f00f3ab34b0b"
 ---
 
 Deze pagina beschrijft problemen die in de praktijk optreden bij het schrijven van CVR WASM-scripts, hoe ze te herkennen zijn, wat de oorzaak is en wat er moet veranderen. De indeling volgt het moment waarop de problemen optreden: tijdens de build in Unity, tijdens het uitvoeren met of zonder foutmelding in het logbestand, en bij het gebruik van rechten, opslag, netwerkcommunicatie en UnityEvents.
